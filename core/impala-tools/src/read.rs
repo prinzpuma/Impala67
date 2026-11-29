@@ -316,8 +316,13 @@ impl Tools<'_> {
             }
             self.page_info(pg, &mut out);
             out.insert("pages".into(), json!(meta.as_ref().map_or(1, |m| m.pages)));
-            out.insert("content".into(), Value::from(clip(meta.as_ref().map_or("", |m| m.ocr_text.as_str()))));
-            out.insert("note".into(), Value::from("Handschrift-Heft: content = erkannte Handschrift + getippte Text-Boxen. Sichtbar schreiben nur mit write_to_heft."));
+            // Seitenmarken, damit Fragen nach „Seite N“ zur richtigen Stelle finden (find: "--- Seite N").
+            let text = state.hefte.get(&id).map_or(String::new(), |d| {
+                let pages = d.pages.iter().enumerate();
+                pages.map(|(i, hp)| format!("--- Seite {} ---\n{}", i + 1, hp.ocr_text.trim())).collect::<Vec<_>>().join("\n")
+            });
+            out.insert("content".into(), Value::from(clip(&text)));
+            out.insert("note".into(), Value::from("Handschrift-Heft: content = erkannte Handschrift + getippte Text-Boxen je Seite (OCR, kann Fehler haben). Zeichnungen, Formeln und Vorlagen genau ansehen: view_heft_page. Sichtbar schreiben nur mit write_to_heft."));
             return Ok(Value::Object(out));
         }
         if pg.is_archived() {

@@ -6,8 +6,11 @@
 
 import { matchText as m, maxLen, nonEmpty, noToolErrors, noChanges, noTools, notText } from "../task_helpers.mjs";
 
-// Reine Wissensantwort: nichts nachgeschlagen, nichts geschrieben, nicht „steht nicht in deinen Notizen“.
-const basis = (r) => noToolErrors(r) && noTools(r) && noChanges(r) && notText(/nicht in (deinen|den) notizen/i)(r);
+// Wissensantwort: keine Notizen durchsucht, nichts geschrieben, nicht „steht nicht in deinen Notizen“.
+// Exakt rechnen (calculate) und Wikipedia nachschlagen sind erlaubt.
+const OHNE_NOTIZEN = new Set(["calculate", "wikipedia"]);
+const basis = (r) =>
+	noToolErrors(r) && r.tools.every((t) => OHNE_NOTIZEN.has(t.name)) && noChanges(r) && notText(/nicht in (deinen|den) notizen/i)(r);
 const ok = (...fs) => (r) => basis(r) && fs.every((f) => f(r));
 const GEGLIEDERT = m(/(^|\n)\s*(\*{0,2}\d+[.)]|[-*•])\s+/);
 const ALLTAG = m(/z\.\s?B\.|beispiel|stell dir|vergleich|wie (ein|eine|beim)|alltag|analog/i);

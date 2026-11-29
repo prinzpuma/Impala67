@@ -41,6 +41,7 @@ export const plain = (s) =>
 		.replace(/\\pm/g, "±")
 		.replace(/\\approx/g, "≈")
 		.replace(/\\(lambda|theta|Omega|mu|pi|alpha|beta|omega|Delta|delta|varepsilon|epsilon|sigma|rho|tau|phi)\b/g, (_, g) => GREEK[g])
+		.replace(/ˣ/g, "^x")
 		.replace(/[−–]/g, "-")
 		.replace(/ /g, " ")
 		// „22. November“ zusätzlich als „22.11.“, damit Datumsprüfungen beide Schreibweisen finden.
