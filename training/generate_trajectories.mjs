@@ -142,6 +142,9 @@ async function serveSandbox(port) {
 
 function findChrome() {
 	const list = [
+		process.env.CHROME_PATH, // z. B. Colab: Chromium aus Playwright
+		"/usr/bin/google-chrome", "/usr/bin/chromium", "/usr/bin/chromium-browser",
+		"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
 		"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
 		"C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
 		join(process.env.LOCALAPPDATA || "", "Google\\Chrome\\Application\\chrome.exe"),
@@ -157,6 +160,7 @@ function launchHeadless(url) {
 	mkdirSync(PROFILE_DIR, { recursive: true });
 	return spawn(bin, [
 		"--headless=new", `--user-data-dir=${PROFILE_DIR}`,
+		...(process.platform === "linux" ? ["--no-sandbox", "--disable-dev-shm-usage"] : []),
 		"--no-first-run", "--no-default-browser-check", "--disable-gpu",
 		"--disable-background-timer-throttling", "--disable-renderer-backgrounding",
 		url,
@@ -300,6 +304,9 @@ async function main() {
 	const limit = Number(arg("limit", 0));
 	let list = TASKS.filter((t) => !only || String(only).split(",").includes(t.id));
 	if (limit > 0) list = list.slice(0, limit);
+	// --shard k/n: nur jede n-te Aufgabe ab k (parallele Prozesse mit eigenen Ports/Ausgabedateien).
+	const shard = /^(\d+)\/(\d+)$/.exec(String(arg("shard", "")));
+	if (shard) list = list.filter((_, i) => i % Number(shard[2]) === Number(shard[1]));
 
 	const rawPath = arg("out", null) ? resolve(String(arg("out"))) : join(DATA_DIR, "trajectories_raw.jsonl");
 	const byId = new Map();
