@@ -81,6 +81,18 @@ for (const [t, rows] of ok) {
 
 // 3. Auswahl: Lecks raus, doppelte Endantworten raus, immer gelöste Aufgaben ausdünnen.
 const lastText = (r) => [...r.messages].reverse().find((m) => m.role === "assistant" && m.content)?.content?.trim() || "";
+// Identische Werkzeugaufrufe (Name + Argumente) mehrfach = unnötige Schritte; solche Läufe nur, wenn nichts Besseres da ist.
+const repeats = (r) => {
+	const seen = new Set();
+	let n = 0;
+	for (const m of r.messages)
+		for (const tc of m.tool_calls || []) {
+			const k = tc.function.name + tc.function.arguments;
+			if (seen.has(k)) n++;
+			seen.add(k);
+		}
+	return n;
+};
 const sft = [];
 let leaks = 0, dupes = 0;
 for (const [t, rows] of [...ok].sort((a, b) => a[0].localeCompare(b[0]))) {
@@ -88,8 +100,15 @@ for (const [t, rows] of [...ok].sort((a, b) => a[0].localeCompare(b[0]))) {
 	const always = full >= 6 && !(failed.get(t) || []).length;
 	const seen = new Set();
 	let n = 0;
-	// Vollständige Läufe zuerst, dann Teilerfolge.
-	for (const r of [...rows].sort((a, b) => Number(!!a.partial) - Number(!!b.partial) || a.id.localeCompare(b.id))) {
+	// Vollständige Läufe zuerst, dann Teilerfolge; je Gruppe ohne doppelte Aufrufe zuerst.
+	const sorted = [...rows].sort(
+		(a, b) => Number(!!a.partial) - Number(!!b.partial) || repeats(a) - repeats(b) || a.id.localeCompare(b.id)
+	);
+	for (const r of sorted) {
+		if (repeats(r) && n > 0) {
+			dupes++;
+			continue;
+		}
 		if (leaksIn(r.messages).length) {
 			leaks++;
 			continue;
