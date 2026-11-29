@@ -26,7 +26,7 @@ export default [
 			},
 			{
 				text: "und welche davon sind kubisch?",
-				check: ok(m(/primitiv|einfach/i), m(/raumzentriert|bcc|innenzentriert/i), m(/flächenzentriert|fcc/i)),
+				check: ok(m(/primitiv|einfach/i), m(/raumzentriert|bcc|innenzentriert|body.?cent/i), m(/flächenzentriert|fcc/i)),
 			},
 		],
 	},

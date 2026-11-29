@@ -365,9 +365,10 @@ async function main() {
 				}
 				lastClean = cleaned;
 			}
-			if (allOk && lastClean) {
-				passedCount++;
-				const row = { id: `${task.id}_r${rep}`, model: MODEL, mode: task.mode || "app", hasImage: hasImage(lastClean), messages: lastClean };
+			if (lastClean) {
+				// Bestandene Anfangsrunden bleiben auch dann Trainingsdaten, wenn eine spätere Runde scheitert (partial).
+				if (allOk) passedCount++;
+				const row = { id: `${task.id}_r${rep}${allOk ? "" : "_teil"}`, model: MODEL, mode: task.mode || "app", partial: !allOk || undefined, hasImage: hasImage(lastClean), messages: lastClean };
 				byId.set(row.id, row);
 				const allRows = [...byId.values()];
 				writeFileSync(rawPath, allRows.map((r) => JSON.stringify(r)).join("\n") + "\n", "utf8");

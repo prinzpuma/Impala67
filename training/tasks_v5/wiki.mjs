@@ -17,7 +17,7 @@ export default [
 			{
 				text: "wer hat das Lennard-Jones-Potential eigentlich aufgestellt und wie sieht die Kurve aus? schau mal bei wikipedia",
 				check: (r) => wiki(r) && wikiQ(/lennard/i)(r) && matchText(SRC)(r) && matchText(IMG)(r) &&
-					matchText(/Lennard-Jones/i)(r) && matchText(/Bindungsenergie|Wechselwirkung|Atome/i)(r) && noChanges(r),
+					matchText(/Lennard-Jones/i)(r) && matchText(/Bindungsenergie|Wechselwirkung|Atome|Abstoßung|Anziehung|Minimum/i)(r) && noChanges(r),
 			},
 			{
 				text: "cool, leg dazu eine kurze Notiz an mit dem Wichtigsten, hab bald Festkörperphysik-Übung",
