@@ -108,6 +108,36 @@ Datensatz-Inhalt: page.create/patch/append/rename/move, card.create (LaTeX, Unic
   3. **DPO / GRPO statt reinem Fremd-SFT:** Bestandene, von Claude abgesegnete Eigen-Läufe = `chosen`; Läufe mit Denk-/Tool-Fehlern = `rejected` (für DPO) bzw. automatischer Benchmark-Reward (für GRPO).
   4. **Replay & Hyperparameter:** **5–15 % allgemeine Chat-Daten** beimischen; `r=16`, `lr=1e-4`, `1–2` Epochen, effektive Batch-Size `16–32`, `bfloat16` + PyTorch SDPA, `load_best_model_at_end=True` anhand `eval_loss`.
 
+### Phase 8: Plan Training 5 – Gemma 4 12B QAT (it) mit eigenen Läufen
+Quelle: offizielle Anleitung von Google DeepMind ([Overview](https://gemma.ai/tuning/) · [Best Practices](https://gemma.ai/tuning/best-practices/) · [Datasets](https://gemma.ai/tuning/datasets-formatting/)).
+
+**Warum Gemma 4 12B:** Finetuning bringt Werkzeug-Verhalten bei, aber kaum Wissen – das Wissen muss das Basismodell mitbringen. 12B hat ~3× so viele Parameter wie Qwen3.5-4B. Gegen Qwen3.5-9B laut veröffentlichten Zahlen etwa gleichauf (MMMLU 83,4 vs 81,2; MMLU-Pro 77,2 vs 82,5); für Faktenwissen (SimpleQA) gibt es keine Zahlen → selbst messen.
+
+**Offene Punkte vor dem Training:**
+1. **Basisvergleich** im `ai-bench`: Gemma 4 12B QAT it vs. Qwen3.5-4B vs. Qwen3.5-9B, alle untrainiert, gleiche Quantisierung (Q4), `--repeat 3`. Der `ai-bench` hat noch kein reines Wissens-Szenario (nächstes: `erklaeren`) → eins ergänzen (Fachfragen ohne Notiz, Soll-Antwort fest).
+2. **Gerät:** Q4 ≈ 7 GB + KV-Cache → Laptop und iPad mit 16 GB ja, Android-Tablets/kleinere iPads kaum. Ziel-Gerät festlegen.
+3. **Vision:** 12B gilt als „encoder-free“ – prüfen, ob Heftseiten (Handschrift) als Bild gelesen werden.
+4. **QAT-Export:** Trainieren auf `google/gemma-4-12B-it-qat-q4_0-unquantized`, mergen, dann über Unslothes Weg quantisieren (naive Q4_0-Umwandlung verliert laut Unsloth Genauigkeit). Prüfen, ob der QAT-Vorteil nach dem Merge bleibt (Basis über dieselbe Export-Kette mitmessen).
+
+**Daten (On-Policy statt Fremd-Lehrer):**
+- Jede Aufgabe 4–8× mit dem Zielmodell selbst laufen lassen (Standard-Sampling), automatisch prüfen (`task_helpers.mjs`).
+- Der Gewinn kommt aus Aufgaben, die das Modell nur *manchmal* schafft (Erfolgsquote ~20–80 %); immer gelöste Aufgaben nur sparsam.
+- Claude prüft die erfolgreichen Läufe auf Denkfehler (Zufallstreffer, unnötige Tool-Calls, Rechen-/Logikfehler) und korrigiert **minimal** – Stil und Formulierungen des Modells bleiben, sonst entsteht wieder der Distribution Shift aus v4.
+- Gescheiterte Läufe derselben Aufgabe = `rejected`, gute = `chosen` → DPO-Paare ohne Mehraufwand.
+- Ziel 500–5.000 Beispiele, ≥ 50 % mit Denkblöcken, 5–15 % allgemeine Chat-Daten (Replay), 5–10 % Holdout.
+- Optional: Gemma 4 31B als Lehrer für schwere Aufgaben (gleiche Familie → kein fremder Stil).
+
+**Format (anders als Qwen → `chat_format.py` braucht eine Gemma-Fassung):**
+- Turns `<|turn>`Rolle … `<turn|>` (ID 106); beim Evaluieren auf `<turn|>` und `<eos>` stoppen.
+- Tools: `<|tool>declaration:…<tool|>`, Aufrufe `<|tool_call>call:…<tool_call|>`, Ergebnisse `<|tool_response>…<tool_response|>`, Strings in `<|"|>`. Call, Response und Antwort in einem Model-Turn.
+- Denken: `<|think|>` im System-Turn. Denkblöcke früherer Turns entfernen, um Tool-Aufrufe herum behalten.
+- Loss nur auf Model-Turns; System, User und Tool-Response maskieren.
+
+**Hyperparameter:**
+- SFT (QLoRA): Basis `-it`, LR 1e-4–2e-4, 1–2 Epochen, effektive Batch 16–32, Cosine, Warmup 3–5 %, 8-bit AdamW, Weight Decay 0,01, Max Grad Norm 1,0, bf16 (L4/A100, keine T4), SDPA (kein FlashAttention-2), Best-Checkpoint nach `eval_loss`, Abbruch sobald `eval_loss` steigt. Vision-Tower nur bei Text-only-Training per `exclude_modules` ausschließen, Tied Embeddings beim Speichern behalten.
+- DPO (danach): LR 5e-6–1e-4 (LoRA), 1 Epoche, 16–32 Paare je Batch.
+- Erfolg nur, wenn der Finetune im `ai-bench` das **untrainierte Gemma 4 12B** schlägt (Spanne beachten).
+
 ---
 
 ## 3. Aktueller Status & Nächste Schritte
@@ -121,4 +151,5 @@ Datensatz-Inhalt: page.create/patch/append/rename/move, card.create (LaTeX, Unic
 - [x] **Option A (App):** Tool-Beschreibungen, Fehlermeldungen und Schleifenschutz umgesetzt (Phase 6).
 - [x] **v4-Finetune** mit Haiku-Lehrerdaten getestet (`ai-bench` 83/85 % → 70/59 %, siehe Phase 7) → **nicht verwenden**.
 - [ ] **Ehrlichkeit:** Endet ein Lauf nach einem gescheiterten `change` ohne späteren Erfolg, behauptet das Modell oft trotzdem „erstellt“ – die App sollte das sichtbar markieren.
-- [ ] **Training 5 (On-Policy + Claude-Denkfehler-Filter + Replay):** 500+ Aufgaben mit dem Zielmodell selbst samplen, von Claude auf Denkfehler filtern lassen, **5–15 % Replay-Daten** beimischen, `r=16` / `1–2` Epochen / Best-Checkpoint (`eval_loss`) oder direkt DPO/GRPO nutzen.
+- [ ] **Basisvergleich** Gemma 4 12B QAT it vs. Qwen3.5-4B/9B im `ai-bench` (+ Wissens-Szenario), siehe Phase 8.
+- [ ] **Training 5 (On-Policy + Claude-Denkfehler-Filter + Replay):** Ablauf und Parameter in Phase 8; Best-Checkpoint auch in `train_unsloth.py` und im Colab-Notebook (bisher `save_strategy="no"`).
