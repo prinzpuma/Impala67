@@ -226,9 +226,9 @@ async function ensureLocalModelLoaded(modelId) {
 	execFileSync("lms", ["load", modelId, "-c", String(CTX), "--parallel", "1", "--gpu", "max", "-y"], { stdio: "ignore", timeout: 10 * 60000 });
 }
 
+// Bilder (Heftseiten) bleiben erhalten; Zeilen damit tragen hasImage und brauchen beim Training den Vision-Pfad.
+const hasImage = (messages) => messages.some((m) => Array.isArray(m.content) && m.content.some((p) => p.type === "image_url"));
 function cleanMessages(messages) {
-	const hasImage = messages.some((m) => Array.isArray(m.content) && m.content.some((p) => p.type === "image_url"));
-	if (hasImage) return null;
 	return messages.map((m) => {
 		const out = { role: m.role, content: m.content ?? "" };
 		if (m.tool_call_id) out.tool_call_id = m.tool_call_id;
@@ -323,6 +323,13 @@ async function main() {
 			await evalIn(sb, `return await globalThis.__trajGen.reset(${JSON.stringify(convId)});`, 60000);
 			let allOk = true;
 			let lastClean = null;
+			// Optionaler PDF-Anhang: task.pdf = { name, heft, from, to } (Text aus einem PDF-Heft), an Runden mit attachPdf.
+			let pdfFile = null;
+			if (task.pdf) {
+				const content = await evalIn(sb, `return globalThis.__trajGen.heftText(${JSON.stringify(task.pdf.heft)}, ${Number(task.pdf.from) || 1}, ${Number(task.pdf.to) || 1});`, 60000);
+				if (!content) { log(`✗ ${task.id}: PDF-Heft „${task.pdf.heft}“ nicht gefunden – übersprungen`); continue; }
+				pdfFile = { name: task.pdf.name || task.pdf.heft + ".pdf", content };
+			}
 
 			for (const [idx, turn] of task.turns.entries()) {
 				const rec = await runTurn(sb, {
@@ -334,6 +341,7 @@ async function main() {
 					text: turn.text,
 					workspacePage: task.workspacePage || null,
 					answers: task.answers || null,
+					pdfFile: turn.attachPdf ? pdfFile : null,
 					now: NOW,
 				}, `${task.id}#${rep} R${idx + 1}`);
 				const ok = rec.state === "done" && !rec.error && turn.check(rec) && !/^\(Abgebrochen|^\(Keine Antwort/.test(String(rec.text || ""));
@@ -344,13 +352,14 @@ async function main() {
 					writeFileSync(rawPath.replace(/\.jsonl$/, "") + ".failed.jsonl", JSON.stringify({
 						id: task.id, turn: idx + 1, prompt: turn.text, text: rec.text, error: rec.error || null,
 						tools: (rec.tools || []).map((t) => ({ name: t.name, args: t.args, error: t.error || undefined })), changes: rec.changes,
+						rep, model: MODEL, messages: cleanMessages(rec.messages || []), // ganzer Verlauf: Gegenbeispiel für DPO
 					}) + "\n", { flag: "a" });
 					allOk = false;
 					break;
 				}
 				const cleaned = cleanMessages(rec.messages || []);
 				if (!cleaned || cleaned.some((m) => m.role === "assistant" && !String(m.reasoning_content || "").trim())) {
-					log(`   ↳ verworfen (Bild enthalten oder leeres reasoning_content)`);
+					log(`   ↳ verworfen (leeres reasoning_content)`);
 					allOk = false;
 					break;
 				}
@@ -358,7 +367,7 @@ async function main() {
 			}
 			if (allOk && lastClean) {
 				passedCount++;
-				const row = { id: `${task.id}_r${rep}`, model: MODEL, mode: task.mode || "app", messages: lastClean };
+				const row = { id: `${task.id}_r${rep}`, model: MODEL, mode: task.mode || "app", hasImage: hasImage(lastClean), messages: lastClean };
 				byId.set(row.id, row);
 				const allRows = [...byId.values()];
 				writeFileSync(rawPath, allRows.map((r) => JSON.stringify(r)).join("\n") + "\n", "utf8");

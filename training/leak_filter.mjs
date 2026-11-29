@@ -10,6 +10,7 @@ export const LEAKS = [
 	["BJT-Skript Analysebeispiel", /3[,.]44\d?\s*V|8[,.]8\d?\s*(µ|u)A|1[,.]33\s*mA[^\n]{0,60}8[,.]3\d?\s*V/i],
 	["Heft Aufbau-Übungsblatt", /aufbau-übungsblatt/i],
 	["KM V04 Lager-Eintrag", /V04\.pdf/i],
+	["Early-Effekt r_o = V_A / I_C", /r_?o\s*[=≈]\s*\(?\s*V_?A|V_?A\s*\/\s*I_?C/i],
 ];
 
 export function leaksIn(messages) {

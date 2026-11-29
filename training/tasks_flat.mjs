@@ -6,6 +6,7 @@ import {
 	calledTool, countCreatedCards, hasChange, hasChangeWhere, hasTool, hasToolWhere, matchText, nonEmpty, noToolErrors, noTools,
 } from "./task_helpers.mjs";
 import { V4_TASKS } from "./tasks_v4/index.mjs";
+import { V5_TASKS } from "./tasks_v5/index.mjs";
 
 const V3_TASKS = [
 	// =========================================================================
@@ -1483,4 +1484,4 @@ const V3_TASKS = [
 	},
 ];
 
-export const TASKS = [...V3_TASKS, ...V4_TASKS];
+export const TASKS = [...V3_TASKS, ...V4_TASKS, ...V5_TASKS];

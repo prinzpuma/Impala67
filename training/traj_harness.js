@@ -1,7 +1,7 @@
 // Browser-Harness zur Aufnahme echter Trainings-Trajektorien für flache Werkzeuge.
 // Läuft ausschließlich in der Spielwiese (web/sandbox.js) über den echten Rust-Agenten (CORE.AiRun)
 // und zeichnet jede Anfrage/Antwort inkl. reasoning_content und tool_calls lückenlos auf.
-const VERSION = 1;
+const VERSION = 2;
 if (globalThis.__trajGen?.version === VERSION) return { ready: true, version: VERSION, sandbox: true };
 
 const [{ S, STATE }, { TOOLS }, { CORE }, { HEFT }, { RAG }, { SANDBOX }] = await Promise.all([
@@ -180,7 +180,7 @@ async function runTurn(spec, rec) {
 	const mcp = spec.profile === "mcp";
 	const conv = convs.get(spec.convId) || { chat: [], session: { summary: null, toolsUnlocked: false }, system: null, fullTurns: [] };
 	convs.set(spec.convId, conv);
-	conv.chat.push({ mid: "traj-" + (++seq), role: "user", content: spec.text, image: null, textFile: null, pdfFile: null });
+	conv.chat.push({ mid: "traj-" + (++seq), role: "user", content: spec.text, image: null, textFile: null, pdfFile: spec.pdfFile || null });
 	const ragQuery = mcp ? "" : CORE.aiRagQuery(String(spec.text || ""));
 	let ragHits = [];
 	if (ragQuery && RAG.enabled()) { try { ragHits = (await RAG.search(ragQuery, 4)) || []; } catch {} }
@@ -278,6 +278,18 @@ globalThis.__trajGen = {
 		return out;
 	},
 	cancel(id) { runs.get(id)?.cancel?.(); return true; },
+	// PDF-Anhang aus einem importierten PDF-Heft (OCR-Text der Seiten from..to), wie im ai-bench.
+	heftText(title, from, to) {
+		const page = STATE.findPage(title);
+		if (!page || page.kind !== "heft") return null;
+		const parts = [];
+		for (let i = from - 1; i < to; i++) {
+			const pg = STATE.heftPage(page.id, i);
+			if (!pg) break;
+			parts.push(`--- Seite ${i + 1} ---\n${String(pg.ocrText || "").trim()}`);
+		}
+		return parts.join("\n\n");
+	},
 	async reset(convId) {
 		if (convId) convs.delete(convId); else convs.clear();
 		let undone = 0, failed = 0;
