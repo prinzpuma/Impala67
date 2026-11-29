@@ -5,7 +5,9 @@
 // Spätere Läufe ersetzen frühere derselben Aufgabe (z. B. v5_runs2 nach App-Korrekturen).
 // Claude-Korrekturen (Denkfehler) stehen in data/v5_corrections.jsonl:
 //   { "id": "<Lauf-ID>", "drop": true, "why": "…" }  oder
-//   { "id": "<Lauf-ID>", "msg": <Index>, "reasoning_content"?: "…", "content"?: "…", "why": "…" }
+//   { "id": "<Lauf-ID>", "msg": <Index>, "reasoning_content"?: "…", "content"?: "…", "why": "…" }  oder
+//   { "id": "<Lauf-ID>", "msg": <Index>, "field": "reasoning_content"|"content", "search": "…", "replace": "…", "why": "…" }
+// Mehrere Dateien data/v5_corrections*.jsonl werden zusammengeführt.
 // Aufruf: node training/build_v5_dataset.mjs [--runs v5_runs,v5_runs2] [--val 0.08] [--keep-easy 2]
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -51,8 +53,9 @@ for (const dir of RUNS) {
 }
 
 // 2. Claude-Korrekturen anwenden.
-const corrFile = join(DATA, "v5_corrections.jsonl");
-const corrections = existsSync(corrFile) ? readJsonl(corrFile) : [];
+const corrections = readdirSync(DATA)
+	.filter((f) => /^v5_corrections.*\.jsonl$/.test(f))
+	.flatMap((f) => readJsonl(join(DATA, f)));
 const corrById = new Map();
 for (const c of corrections) {
 	if (!corrById.has(c.id)) corrById.set(c.id, []);
@@ -72,6 +75,12 @@ for (const [t, rows] of ok) {
 			if (!m || m.role !== "assistant") throw new Error(`Korrektur ${c.id}#${c.msg}: keine Assistenten-Nachricht`);
 			if (c.reasoning_content !== undefined) m.reasoning_content = c.reasoning_content;
 			if (c.content !== undefined) m.content = c.content;
+			if (c.search !== undefined) {
+				const field = c.field || "reasoning_content";
+				const text = String(m[field] || "");
+				if (!text.includes(c.search)) throw new Error(`Korrektur ${c.id}#${c.msg}: Textstelle nicht gefunden: ${c.search.slice(0, 80)}`);
+				m[field] = text.replace(c.search, () => c.replace);
+			}
 			patched++;
 		}
 		keep.push(r);

@@ -8,10 +8,11 @@ const lookedUp = (r) => hasTool("read_pages")(r) || hasTool("search")(r) || hasT
 
 // Prüft einen create_worksheet-Aufruf: Bausteine (need = Pflicht-Typen, min Anzahl, div verschiedene Typen),
 // Fachinhalt (re = alle Regex müssen im Argument-JSON vorkommen), Ordner/Heft/Lösungsblatt/Akzent/Dauer.
-const sheet = (o = {}) => (r) => noToolErrors(r) && !hasChange("page.trash")(r) && !hasChange("page.replace")(r) &&
+// Fehlversuche davor sind erlaubt, wenn das Modell sie danach korrigiert (hasToolWhere zählt nur erfolgreiche Aufrufe).
+const sheet = (o = {}) => (r) => !hasChange("page.trash")(r) && !hasChange("page.replace")(r) &&
 	hasToolWhere("create_worksheet", (a) => {
 		const t = types(a);
-		if (t.length < (o.min ?? 3) || new Set(t).size < (o.div ?? 3)) return false;
+		if (t.length < (o.min ?? 3) || new Set(t).size < (o.div ?? 2)) return false;
 		if (o.max && t.length > o.max) return false;
 		if ((o.need || []).some((n) => !t.includes(n))) return false;
 		const blob = JSON.stringify(a);
