@@ -1,0 +1,138 @@
+#!/usr/bin/env node
+// Baut aus den On-Policy-Läufen (Colab, Phase 9 in AGENTS.md) die Daten für Training 5:
+//   data/v5_sft_train.jsonl / data/v5_sft_val.jsonl  – bestandene Läufe (+ Teilerfolge bis zur letzten bestandenen Runde)
+//   data/v5_dpo.jsonl                                – Paare: gleiche erste Nutzerfrage, bestandene vs. gescheiterte Antwort
+// Spätere Läufe ersetzen frühere derselben Aufgabe (z. B. v5_runs2 nach App-Korrekturen).
+// Claude-Korrekturen (Denkfehler) stehen in data/v5_corrections.jsonl:
+//   { "id": "<Lauf-ID>", "drop": true, "why": "…" }  oder
+//   { "id": "<Lauf-ID>", "msg": <Index>, "reasoning_content"?: "…", "content"?: "…", "why": "…" }
+// Aufruf: node training/build_v5_dataset.mjs [--runs v5_runs,v5_runs2] [--val 0.08] [--keep-easy 2]
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { leaksIn } from "./leak_filter.mjs";
+
+const DATA = join(dirname(fileURLToPath(import.meta.url)), "data");
+const arg = (k, d) => {
+	const i = process.argv.indexOf(`--${k}`);
+	return i > 0 ? process.argv[i + 1] : d;
+};
+const RUNS = arg("runs", "v5_runs,v5_runs2").split(",").filter((d) => existsSync(join(DATA, d)));
+const VAL = Number(arg("val", "0.08"));
+const KEEP_EASY = Number(arg("keep-easy", "2")); // immer gelöste Aufgaben: nur so viele Läufe behalten
+
+const taskOf = (id) => id.replace(/_r\d+(_teil)?$/, "");
+const readJsonl = (f) =>
+	readFileSync(f, "utf8")
+		.split("\n")
+		.filter((l) => l.trim())
+		.map((l) => JSON.parse(l));
+
+// 1. Läufe je Aufgabe einsammeln; ein späterer Ordner ersetzt alle Läufe einer Aufgabe, die er enthält.
+const ok = new Map(); // task → rows
+const failed = new Map(); // task → failed records
+for (const dir of RUNS) {
+	const seenOk = new Map(), seenFail = new Map();
+	for (const f of readdirSync(join(DATA, dir)).filter((f) => f.endsWith(".jsonl"))) {
+		const isFail = f.endsWith(".failed.jsonl");
+		for (const r of readJsonl(join(DATA, dir, f))) {
+			const t = isFail ? r.id : taskOf(r.id);
+			const m = isFail ? seenFail : seenOk;
+			if (!m.has(t)) m.set(t, []);
+			m.get(t).push(r);
+		}
+	}
+	const tasks = new Set([...seenOk.keys(), ...seenFail.keys()]);
+	for (const t of tasks) {
+		ok.set(t, seenOk.get(t) || []);
+		failed.set(t, seenFail.get(t) || []);
+	}
+	console.log(`${dir}: ${tasks.size} Aufgaben`);
+}
+
+// 2. Claude-Korrekturen anwenden.
+const corrFile = join(DATA, "v5_corrections.jsonl");
+const corrections = existsSync(corrFile) ? readJsonl(corrFile) : [];
+const corrById = new Map();
+for (const c of corrections) {
+	if (!corrById.has(c.id)) corrById.set(c.id, []);
+	corrById.get(c.id).push(c);
+}
+let dropped = 0, patched = 0;
+for (const [t, rows] of ok) {
+	const keep = [];
+	for (const r of rows) {
+		const cs = corrById.get(r.id) || [];
+		if (cs.some((c) => c.drop)) {
+			dropped++;
+			continue;
+		}
+		for (const c of cs) {
+			const m = r.messages[c.msg];
+			if (!m || m.role !== "assistant") throw new Error(`Korrektur ${c.id}#${c.msg}: keine Assistenten-Nachricht`);
+			if (c.reasoning_content !== undefined) m.reasoning_content = c.reasoning_content;
+			if (c.content !== undefined) m.content = c.content;
+			patched++;
+		}
+		keep.push(r);
+	}
+	ok.set(t, keep);
+}
+
+// 3. Auswahl: Lecks raus, doppelte Endantworten raus, immer gelöste Aufgaben ausdünnen.
+const lastText = (r) => [...r.messages].reverse().find((m) => m.role === "assistant" && m.content)?.content?.trim() || "";
+const sft = [];
+let leaks = 0, dupes = 0;
+for (const [t, rows] of [...ok].sort((a, b) => a[0].localeCompare(b[0]))) {
+	const full = rows.filter((r) => !r.partial).length;
+	const always = full >= 6 && !(failed.get(t) || []).length;
+	const seen = new Set();
+	let n = 0;
+	// Vollständige Läufe zuerst, dann Teilerfolge.
+	for (const r of [...rows].sort((a, b) => Number(!!a.partial) - Number(!!b.partial) || a.id.localeCompare(b.id))) {
+		if (leaksIn(r.messages).length) {
+			leaks++;
+			continue;
+		}
+		const key = lastText(r);
+		if (seen.has(key)) {
+			dupes++;
+			continue;
+		}
+		seen.add(key);
+		if (always && n >= KEEP_EASY) continue;
+		n++;
+		sft.push({ task: t, id: r.id, hasImage: !!r.hasImage, messages: r.messages });
+	}
+}
+
+// 4. Holdout je Aufgabe (nie Läufe derselben Aufgabe in Training und Validierung).
+const tasks = [...new Set(sft.map((r) => r.task))].sort();
+const valTasks = new Set(tasks.filter((_, i) => i % Math.round(1 / VAL) === 0));
+const train = sft.filter((r) => !valTasks.has(r.task));
+const val = sft.filter((r) => valTasks.has(r.task));
+
+// 5. DPO-Paare: erste Runde (gleicher Prompt bis zur ersten Nutzerfrage) – bestandener vs. gescheiterter Lauf.
+const firstTurn = (messages) => {
+	const u = messages.findIndex((m) => m.role === "user");
+	const next = messages.findIndex((m, i) => i > u && m.role === "user");
+	return { prompt: messages.slice(0, u + 1), answer: messages.slice(u + 1, next < 0 ? undefined : next) };
+};
+const dpo = [];
+for (const r of train) {
+	const fails = (failed.get(r.task) || []).filter((f) => f.turn === 1 && f.messages?.length);
+	const f = fails.find((x) => !dpo.some((d) => d.rejectedId === `${x.id}_r${x.rep}`));
+	if (!f) continue;
+	const c = firstTurn(r.messages), j = firstTurn(f.messages);
+	if (!c.answer.length || !j.answer.length) continue;
+	dpo.push({ task: r.task, chosenId: r.id, rejectedId: `${f.id}_r${f.rep}`, prompt: c.prompt, chosen: c.answer, rejected: j.answer });
+}
+
+const out = (name, rows) => writeFileSync(join(DATA, name), rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
+out("v5_sft_train.jsonl", train);
+out("v5_sft_val.jsonl", val);
+out("v5_dpo.jsonl", dpo);
+const withImg = sft.filter((r) => r.hasImage).length;
+console.log(`Korrekturen: ${patched} geändert, ${dropped} verworfen · Lecks ${leaks} · doppelt ${dupes}`);
+console.log(`SFT ${sft.length} Läufe aus ${tasks.length} Aufgaben (${withImg} mit Bild) → ${train.length} Training / ${val.length} Validierung (${valTasks.size} Aufgaben)`);
+console.log(`DPO ${dpo.length} Paare`);
