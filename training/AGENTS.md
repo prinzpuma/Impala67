@@ -109,6 +109,8 @@ Datensatz-Inhalt: page.create/patch/append/rename/move, card.create (LaTeX, Unic
   4. **Replay & Hyperparameter:** **5–15 % allgemeine Chat-Daten** beimischen; `r=16`, `lr=1e-4`, `1–2` Epochen, effektive Batch-Size `16–32`, `bfloat16` + PyTorch SDPA, `load_best_model_at_end=True` anhand `eval_loss`.
 
 ### Phase 8: Plan Training 5 – Gemma 4 12B QAT (it) mit eigenen Läufen
+
+> **Entscheidung 2026-11-29: Qwen3.5-4B statt Gemma.** `ai-bench` untrainiert: Gemma 4 12B QAT 67/69 % (sucht zu knapp, 0 Werkzeugfehler) vs. Qwen3.5-4B 83/85 %. Daten-, Hyperparameter- und DPO-Regeln dieser Phase gelten unverändert für Qwen; Format bleibt `chat_format.py` (Qwen). Ablauf der Aufnahme: Phase 9.
 Quelle: offizielle Anleitung von Google DeepMind ([Overview](https://gemma.ai/tuning/) · [Best Practices](https://gemma.ai/tuning/best-practices/) · [Datasets](https://gemma.ai/tuning/datasets-formatting/)).
 
 **Warum Gemma 4 12B:** Finetuning bringt Werkzeug-Verhalten bei, aber kaum Wissen – das Wissen muss das Basismodell mitbringen. 12B hat ~3× so viele Parameter wie Qwen3.5-4B. Gegen Qwen3.5-9B laut veröffentlichten Zahlen etwa gleichauf (MMMLU 83,4 vs 81,2; MMLU-Pro 77,2 vs 82,5); für Faktenwissen (SimpleQA) gibt es keine Zahlen → selbst messen.
@@ -138,6 +140,15 @@ Quelle: offizielle Anleitung von Google DeepMind ([Overview](https://gemma.ai/tu
 - DPO (danach): LR 5e-6–1e-4 (LoRA), 1 Epoche, 16–32 Paare je Batch.
 - Erfolg nur, wenn der Finetune im `ai-bench` das **untrainierte Gemma 4 12B** schlägt (Spanne beachten).
 
+### Phase 9: On-Policy-Aufnahme Qwen3.5-4B (Training 5)
+* **Aufgaben:** 475 (`tasks_flat.mjs` = v3 + v4 + `tasks_v5/` mit 330 neuen: gründlich suchen, Karten, Arbeitsblätter, PDF → Vorlesungsseiten/Karten/Blätter, Hefte, Wissen, Wikipedia, Kontext, Organisieren, Rechnen, Sicherheit). Regeln: `tasks_v5/BRIEF.md`.
+* **Aufnahme komplett in Colab** (`colab_sampling.ipynb`, A100): vLLM serviert `Qwen/Qwen3.5-4B` (`qwen3_coder`-Tool-Parser, `qwen3`-Reasoning-Parser, `--allowed-origins '["*"]'`), 16 Prozesse `generate_trajectories.mjs --shard k/16 --repeat 6` mit je eigener Spielwiese (headless Chromium, `CHROME_PATH`). Code + Datenkopie als `impala_sampling.tar.gz` über Drive for Desktop hochladen (privat, nie committen). Ausgabe je Aufnahme in `Drive/Impala67-Training/<RUN>/shard_XX.jsonl`: bestandene Läufe, `_teil` = bis zur ersten gescheiterten Runde, `.failed.jsonl` = gescheiterte Runden mit Verlauf (DPO-`rejected`). Fortsetzen überspringt erledigte und gescheiterte Versuche; `resample_ids.txt` im Paket beschränkt auf einzelne Aufgaben.
+* **Lauf 1 (`v5_runs`, 2.731/2.850 Versuche):** 901 komplett, 372 Teilerfolge. Arbeitsblätter 0/35 Aufgaben, Hefte 5/30, Wissen 17/40 – Ursachen lagen in App und Checks, nicht nur im Modell:
+  1. `create_worksheet` nannte die Baustein-Felder nicht (Modell riet `content`/`kind`, schrieb wörtlich `{{Lücke}}`, setzte `heft: "neu"`) → Beschreibung mit Feldern je Typ, `heft` nur zum Anhängen, `blocks` auch als JSON-Text (`630c760`).
+  2. `read_pages` auf Hefte lieferte die Handschrift ohne Seitengrenzen → `--- Seite N ---`-Marken und Hinweis auf `view_heft_page` (`37086a5`).
+  3. Wissens-Checks verboten auch `calculate`/`wikipedia` → erlaubt; `eˣ` wird wie `e^x` geprüft.
+* **Lauf 2 (`v5_runs2`):** die 119 betroffenen Aufgaben (Arbeitsblätter, Hefte, Wissen, PDF mit Arbeitsblatt) neu; beim Zusammenführen ersetzen sie die Läufe derselben Aufgaben aus Lauf 1.
+
 ---
 
 ## 3. Aktueller Status & Nächste Schritte
@@ -151,5 +162,6 @@ Quelle: offizielle Anleitung von Google DeepMind ([Overview](https://gemma.ai/tu
 - [x] **Option A (App):** Tool-Beschreibungen, Fehlermeldungen und Schleifenschutz umgesetzt (Phase 6).
 - [x] **v4-Finetune** mit Haiku-Lehrerdaten getestet (`ai-bench` 83/85 % → 70/59 %, siehe Phase 7) → **nicht verwenden**.
 - [ ] **Ehrlichkeit:** Endet ein Lauf nach einem gescheiterten `change` ohne späteren Erfolg, behauptet das Modell oft trotzdem „erstellt“ – die App sollte das sichtbar markieren.
-- [ ] **Basisvergleich** Gemma 4 12B QAT it vs. Qwen3.5-4B/9B im `ai-bench` (+ Wissens-Szenario), siehe Phase 8.
+- [x] **Basisvergleich** Gemma 4 12B QAT it (67/69 %) vs. Qwen3.5-4B (83/85 %) → Qwen, siehe Phase 8.
+- [x] **On-Policy-Aufnahme** Lauf 1 (Phase 9); Lauf 2 für Arbeitsblätter/Hefte/Wissen nach App-Korrekturen.
 - [ ] **Training 5 (On-Policy + Claude-Denkfehler-Filter + Replay):** Ablauf und Parameter in Phase 8; Best-Checkpoint auch in `train_unsloth.py` und im Colab-Notebook (bisher `save_strategy="no"`).
