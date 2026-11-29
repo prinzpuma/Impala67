@@ -319,11 +319,14 @@ pub fn parse_worksheet(input: &Value) -> Result<WorksheetSpec, String> {
     if title.is_empty() {
         return Err("create_worksheet: title fehlt.".into());
     }
-    let raw_blocks = input
-        .get("blocks")
-        .or_else(|| input.get("bausteine"))
+    // Kleine Modelle schicken die Liste manchmal als JSON-Text statt als Array.
+    let given = input.get("blocks").or_else(|| input.get("bausteine"));
+    let from_text = given.and_then(Value::as_str).and_then(|s| serde_json::from_str::<Value>(s).ok());
+    let raw_blocks = from_text
+        .as_ref()
+        .or(given)
         .and_then(Value::as_array)
-        .ok_or_else(|| "create_worksheet: blocks muss eine nicht-leere Liste sein.".to_owned())?;
+        .ok_or_else(|| "create_worksheet: blocks muss eine Liste von Baustein-Objekten sein.".to_owned())?;
     if raw_blocks.is_empty() {
         return Err("create_worksheet: blocks darf nicht leer sein.".into());
     }
