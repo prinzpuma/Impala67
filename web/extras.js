@@ -99,6 +99,8 @@ export const EXTRAS = (() => {
 		const u = undoStack.pop();
 		if (!u || !S.cards[u.id]) return;
 		await STATE.dispatch("cardReviewUndo", { id: u.id, reviewId: u.reviewId, srs: u.srs, unsuspend: !u.wasSuspended });
+		// Die zurückgenommene Karte kommt wieder dran, Rückseite verdeckt (wie in der Android-App).
+		S.reviewCardId = u.id;
 		S.reviewShowBack = false;
 		if (typeof render === "function") render();
 	}

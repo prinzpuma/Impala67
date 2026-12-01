@@ -3,6 +3,7 @@ import { COLLAPSE } from "./collapse.js";
 import { SRS } from "./srs.js";
 import { S, STATE } from "./state.js";
 import { U } from "./util.js";
+import { EXTRAS } from "./extras.js";
 import { icon, lead } from "./icons.js";
 import { BUS } from "./event-bus.js";
 import { ANALYSE } from "./lernmuster.js";
@@ -386,10 +387,13 @@ function ankiStudyHtml() {
 		'</span>';
 	// Der Lernkopf bleibt bewusst klein, bietet aber immer einen klaren Rückweg
 	// zur Stapelübersicht, nachdem die globale Tab-Leiste im Fokusmodus verborgen ist.
+	const undoBtn = '<button type="button" class="mini study-zen" data-ankiundo="1"' + (EXTRAS.canUndoReview() ? "" : " disabled") +
+		' title="Letzte Bewertung rückgängig machen" aria-label="Letzte Bewertung rückgängig machen">' + icon("undo") + "</button>";
 	const head = '<div class="study-head">' +
 		'<button class="mini" data-ankitab="decks" title="Zur Stapelübersicht">‹ Stapel' + pad("exit") + '</button>' +
 		'<span>Stapel: <b>' + U.esc(S.ankiDeck || "Alle") + "</b>" + (isCustom ? ' · ' + lead("rotate") + U.esc(S.ankiCustomTitle || "Wiederholen") : "") + (S.ankiMix ? " · " + lead("shuffle") + "gemischt" : "") + (S.ankiFeyn ? " · " + lead("explain") + "Feynman" : "") + "</span>" +
 		'<span class="study-keys hint" title="Tastatur">␣ Antwort/Gut · 1–4 bewerten</span>' +
+		undoBtn +
 		// ⛶ Vollbild (23. Juli): gleicher Schalter wie in der Kopfzeile der Übersicht
 		'<button class="mini" data-ankizen="1" title="Vollbild: Seitenleiste und Tab-Leiste aus-/einblenden">' + icon("expand") + '</button></div>';
 
@@ -460,6 +464,7 @@ function ankiStudyHtml() {
 			(c.leech ? '<span class="leech-badge" title="Leech">' + lead("bug") + 'Leech</span>' : "") +
 			'<span class="study-keys hint" title="Tastatur">␣ Antwort/Gut · 1–4 bewerten</span>' +
 			'<span class="study-meta-state">' + stLabel + "</span>" +
+			undoBtn +
 			'<button type="button" class="mini study-zen" data-ankizen="1" title="Vollbild: Seitenleiste und Tab-Leiste aus-/einblenden" aria-label="Vollbild">' + icon("expand") + '</button>' +
 		"</div>" +
 		// Bug-Fix („kommt noch“, 22. Juli): Klick/Tipp auf die Frage deckt NICHT mehr
