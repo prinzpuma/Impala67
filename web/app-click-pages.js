@@ -9,7 +9,6 @@ import { U } from "./util.js";
 import { SETTINGS } from "./settings.js";
 import { TABS } from "./tabs.js";
 import { POPOVERS } from "./popovers.js";
-import { icon } from "./icons.js";
 import { LECTURE_SCHEMA } from "./db-view.js";
 import { focusRenameInput, movePageSubtreeToWorkspace } from "./app-sidebar-events.js";
 import { PLATFORM } from "./platform.js";

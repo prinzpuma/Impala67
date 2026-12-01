@@ -12,7 +12,6 @@ import { PLATFORM } from "./platform.js";
 import { CORE } from "./rust-core.js";
 
 const renderMain = () => BUS.emit("ui:render-main");
-const render = (opts) => BUS.emit("ui:render", opts);
 const hydrateCovers = (root) => BUS.emit("ui:hydrate-covers", root);
 
 // ---------- GoodNotes Documents: Cover-Presets + Notebook-Regal ----------

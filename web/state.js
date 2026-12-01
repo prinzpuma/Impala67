@@ -619,8 +619,6 @@ export const STATE = (() => {
 	const archivedPages = () => pagesOf(pageMemo("archived", () => ids(M.archivedPages())));
 	const archivedPageRoots = () => pagesOf(pageMemo("archivedRoots", () => ids(M.archivedPageRoots())));
 	const activeCards = () => cardsOf(cardMemo("active", () => ids(M.activeCards())));
-	const archivedCards = () => cardsOf(cardMemo("archived", () => ids(M.archivedCards())));
-	const trashedCards = () => cardsOf(cardMemo("trashed", () => ids(M.trashedCards())));
 	const archivedDeckRoots = () => cardMemo("archivedDeckRoots", () => ids(M.archivedDeckRoots())).slice();
 	const trashedDeckRoots = () => cardMemo("trashedDeckRoots", () => ids(M.trashedDeckRoots())).slice();
 	const orphanArchivedCards = () => cardsOf(cardMemo("orphanArchived", () => ids(M.orphanArchivedCards())));

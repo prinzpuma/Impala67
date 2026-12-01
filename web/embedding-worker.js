@@ -11,7 +11,6 @@ let env = null;
 let extractor = null;
 let currentModel = null;
 let currentDevice = null;
-let currentDim = 256;
 let idleTimer = null;
 let isInitializing = false;
 let initPromise = null;
@@ -161,7 +160,6 @@ function postProgress(modelId, p) {
 
 async function initExtractor(modelId = "hotchpotch/bekko-embedding-v1-a8m", dim = 256, onProgress = null) {
 	if (extractor && currentModel === modelId) {
-		currentDim = dim;
 		resetIdleTimer();
 		return extractor;
 	}
@@ -192,7 +190,6 @@ async function initExtractor(modelId = "hotchpotch/bekko-embedding-v1-a8m", dim 
 			}
 			currentModel = modelId;
 			currentDevice = usedDevice;
-			currentDim = dim;
 			pendingLoadInfo = { loadMs: Math.round(performance.now() - started), device: usedDevice, fallback: usedDevice !== device, runtime: TRANSFORMERS_VERSION };
 			resetIdleTimer();
 			return extractor;

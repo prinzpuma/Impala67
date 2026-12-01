@@ -1,8 +1,6 @@
 "use strict";
 import { COLLAPSE } from "./collapse.js";
-import { PERF_PROFILER } from "./performance-profiler.js";
 import { CHATS } from "./chats.js";
-import { DB } from "./db.js";
 import { EDITOR } from "./editor.js";
 import { RAG } from "./rag.js";
 import { RENDER } from "./render.js";
@@ -20,10 +18,9 @@ import { CHAT_FULLSCREEN } from "./chat-fullscreen.js";
 import { VOICE } from "./voice.js";
 import { POPOVERS } from "./popovers.js";
 import { AI } from "./ai.js";
-import { PDFS } from "./pdfs.js";
 import { icon } from "./icons.js";
 import { wireSidebarEvents } from "./app-sidebar-events.js";
-import { closestOf, blurActive, closeTopMenu } from "./app-ui.js";
+import { closestOf, closeTopMenu } from "./app-ui.js";
 import { handleChatClick } from "./app-click-chat.js";
 import { handleDeckMenuClick, handleAnkiClick } from "./app-click-anki.js";
 import { handlePageClick } from "./app-click-pages.js";
@@ -64,7 +61,6 @@ const openReview = (...a) => RENDER.openReview(...a);
 const openCards = (...a) => RENDER.openCards(...a);
 const openIconPicker = (...a) => RENDER.openIconPicker(...a);
 const openCoverPicker = (...a) => RENDER.openCoverPicker(...a);
-const localDayKey = (...a) => RENDER.localDayKey(...a);
 const renderAnki = (...a) => RENDER_ANKI.renderAnki(...a);
 
 // app.js v2 — Init + Event-Verkabelung. KISS/DRY-Refactor, funktionsgleich.

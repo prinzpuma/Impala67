@@ -158,15 +158,6 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 		// FIX: Papierkorb-Karten (Soft-Delete, 11. Juli) wanderten mit in den Export.
 		U.downloadText("impala67-karten.csv", CORE.cardExportCsv(STATE.activeCards()));
 	}
-	function parseCsv(text) {
-		return CORE.cardParseCsv(String(text ?? ""));
-	}
-	function parseTableCards(text) {
-		return CORE.cardParseTableCards(String(text ?? ""), (S.ankiDeck || "Standard").trim());
-	}
-	function parseImpalaTxt(text) {
-		return CORE.cardParseImpalaTxt(String(text ?? ""), (S.ankiDeck || "Standard").trim());
-	}
 	function parseCardText(text) {
 		return CORE.cardParseCardText(String(text ?? ""), (S.ankiDeck || "Standard").trim());
 	}

@@ -21,7 +21,6 @@ import {
 } from "./heft-storage.js";
 import { hitBox, strokeBounds, translateStroke, strokeGeometry, applyStrokeGeometry, scaleStrokeFrom } from "./heft-geometry.js";
 import {
-	lassoBounds,
 	lassoSelectionBounds,
 	itemSnapshot,
 	lassoTouchAction,
@@ -42,7 +41,6 @@ import {
 	fileToImageData,
 	imagePage as createImagePage,
 	insertImageFile as runInsertImageFile,
-	importPdf as runImportPdf,
 	importFilesIntoHeft as runImportFilesIntoHeft,
 	openImportDialog as renderImportDialog,
 	importFiles as runImportFiles
@@ -1338,7 +1336,6 @@ export const HEFT = (() => {
 
 	// Import-, Datei- und Bildverarbeitung (ausgelagert in heft-import.js)
 	const imagePage = (im, paper) => createImagePage(im, paper, { blobRef, newPage });
-	const importPdf = (f, at, targetDoc = doc) => runImportPdf(f, at, targetDoc, { blobRef, newPage, pdfs: PDFS, toast: U.toast });
 
 	async function importFilesIntoHeft(targetId, files, position, onStatus) {
 		return runImportFilesIntoHeft(targetId, files, position, onStatus, {

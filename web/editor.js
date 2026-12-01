@@ -62,9 +62,6 @@ export const EDITOR = (() => {
 	let composing = false;    // IME aktiv → keine Live-Transformationen
 	let selRange = null;      // Blockauswahl { from, to } (Indizes in blocks)
 	let selAnchor = null;
-	let selAll = false;
-	let gutterDrag = false;
-	let gutterFrom = -1;
 	let ctrlAArmed = false;   // zweistufiges Strg+A wie in Notion
 	let lastColor = "bg:yellow"; // Strg+Shift+H = letzte Farbe erneut
 	let saveTimer = 0;
@@ -836,7 +833,7 @@ export const EDITOR = (() => {
 		}
 	}
 	function clearSelection() {
-		selRange = null; selAnchor = null; selAll = false; ctrlAArmed = false;
+		selRange = null; selAnchor = null; ctrlAArmed = false;
 		if (host) applySelectionClasses();
 	}
 	function deleteSelectedBlocks(directionKey) {
@@ -1163,7 +1160,7 @@ export const EDITOR = (() => {
 			const selText = String(window.getSelection());
 			if (ctrlAArmed || (fieldText && selText === fieldText)) {
 				e.preventDefault();
-				selAll = true; selAnchor = 0;
+				selAnchor = 0;
 				selectBlocks(0, blocks.length - 1);
 				e.target.blur();
 				return;

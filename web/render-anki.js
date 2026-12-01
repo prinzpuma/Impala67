@@ -1,14 +1,12 @@
 "use strict";
 import { COLLAPSE } from "./collapse.js";
-import { EXTRAS } from "./extras.js";
 import { SRS } from "./srs.js";
 import { S, STATE } from "./state.js";
 import { U } from "./util.js";
 import { icon, lead } from "./icons.js";
 import { BUS } from "./event-bus.js";
 import { ANALYSE } from "./lernmuster.js";
-import { TELE } from "./telemetrie.js";
-import { statHtml, ankiSec, statsData, statsPageHtml } from "./anki-stats.js";
+import { statHtml, ankiSec, statsPageHtml } from "./anki-stats.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
 import { PLATFORM } from "./platform.js";
 import { POPOVERS } from "./popovers.js";
@@ -29,10 +27,6 @@ const pad = (id) => BUS.call("controller:badge", id) ?? "";
 // ---------- Anki-Bereich (🃏-Tab): Stapel / Browser / Statistik / Lernen ----------
 // „Standard“ ist der Default-Name für Karten ohne expliziten Stapel — erscheint wie
 // jeder andere Stapel in Baum/Liste und ist löschbar (Karten im Teilbaum werden mitgelöscht).
-function collectActiveDeckSet(extraName = null) {
-	return new Set(STATE.activeDeckNames(extraName));
-}
-
 function ankiDecks() {
 	return STATE.activeDeckNames();
 }
@@ -379,7 +373,6 @@ function ankiStudyHtml() {
 		}
 		if (c) S.reviewCardId = c.id;
 	}
-	const canUndo = typeof EXTRAS !== "undefined" && EXTRAS.canUndoReview();
 	const cnt = snap ? snap.counts : { neu: 0, learn: 0, review: 0 };
 	const remainingCustom = isCustom ? S.ankiCustomQueue.length : 0;
 	// Anki-Deck-Übersicht: New | Learning | Review
