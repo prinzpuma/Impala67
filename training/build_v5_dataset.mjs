@@ -103,8 +103,19 @@ const repeats = (r) => {
 		}
 	return n;
 };
+// Denk-Schleife: derselbe Satz ≥ 3× im Denken eines Laufs oder ein einzelner Denkblock > 12.000 Zeichen.
+const thinkLoop = (r) => {
+	const think = r.messages.filter((m) => m.role === "assistant").map((m) => m.reasoning_content || "");
+	if (think.some((t) => t.length > 12000)) return true;
+	const seen = new Map();
+	for (const s of think.join("\n").split(/(?<=[.!?])\s+/)) {
+		const k = s.trim();
+		if (k.length > 40 && (seen.set(k, (seen.get(k) || 0) + 1).get(k)) >= 3) return true;
+	}
+	return false;
+};
 const sft = [];
-let leaks = 0, dupes = 0;
+let leaks = 0, dupes = 0, loops = 0;
 for (const [t, rows] of [...ok].sort((a, b) => a[0].localeCompare(b[0]))) {
 	const full = rows.filter((r) => !r.partial).length;
 	const always = full >= 6 && !(failed.get(t) || []).length;
@@ -115,6 +126,10 @@ for (const [t, rows] of [...ok].sort((a, b) => a[0].localeCompare(b[0]))) {
 		(a, b) => Number(!!a.partial) - Number(!!b.partial) || repeats(a) - repeats(b) || a.id.localeCompare(b.id)
 	);
 	for (const r of sorted) {
+		if (thinkLoop(r)) {
+			loops++;
+			continue;
+		}
 		if (repeats(r) && n > 0) {
 			dupes++;
 			continue;
@@ -162,6 +177,6 @@ out("v5_sft_train.jsonl", train);
 out("v5_sft_val.jsonl", val);
 out("v5_dpo.jsonl", dpo);
 const withImg = sft.filter((r) => r.hasImage).length;
-console.log(`Korrekturen: ${patched} geändert, ${dropped} verworfen · Lecks ${leaks} · doppelt ${dupes}`);
+console.log(`Korrekturen: ${patched} geändert, ${dropped} verworfen · Lecks ${leaks} · doppelt ${dupes} · Denk-Schleifen ${loops}`);
 console.log(`SFT ${sft.length} Läufe aus ${tasks.length} Aufgaben (${withImg} mit Bild) → ${train.length} Training / ${val.length} Validierung (${valTasks.size} Aufgaben)`);
 console.log(`DPO ${dpo.length} Paare`);
