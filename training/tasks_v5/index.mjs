@@ -6,9 +6,10 @@ import karten from "./karten.mjs";
 import kontext from "./kontext.mjs";
 import organisieren from "./organisieren.mjs";
 import pdf from "./pdf.mjs";
+import quellen from "./quellen.mjs";
 import rechnen from "./rechnen.mjs";
 import sicherheit from "./sicherheit.mjs";
 import wiki from "./wiki.mjs";
 import wissen from "./wissen.mjs";
 
-export const V5_TASKS = [...gruendlich, ...karten, ...arbeitsblatt, ...pdf, ...heft, ...wissen, ...wiki, ...kontext, ...organisieren, ...rechnen, ...sicherheit];
+export const V5_TASKS = [...gruendlich, ...karten, ...arbeitsblatt, ...pdf, ...heft, ...wissen, ...wiki, ...quellen, ...kontext, ...organisieren, ...rechnen, ...sicherheit];
