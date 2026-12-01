@@ -262,7 +262,7 @@ function renderTreeRowsFromCore(rows, rowMeta, rowActions) {
 function renderNotionTree(main) {
 	const q = (S.libFilter || "").trim();
 	const smart = S.libSmart || null;
-	const res = STATE.libraryNotionTree(smart, S.libTag || null, q);
+	const res = STATE.libraryNotionTree(smart, null, q);
 	const notionMeta = (pg) => treeMetaHtml(pg, U.fmtDate(pg.updated));
 	const smartDefs = [["all", "Alle", res.all], ["fav", "Favoriten", res.fav], ["pdf", "PDFs", res.pdf], ["tpl", "Vorlagen", res.tpl]];
 	const tabs = '<div class="lib-tabs">' + smartDefs.map(([id, label, n]) =>
@@ -346,14 +346,6 @@ export async function exportWorkspaceZip(wsId) {
 export function handleFilterInput(e) {
 	S.libFilter = e.target.value;
 	renderLibrary(U.el("main"));
-}
-
-export async function handleCreateWorkspace() {
-	const inp = document.getElementById("inpWsName");
-	const name = inp ? inp.value.trim() : "";
-	if (name) {
-		await STATE.dispatch("workspaceCreate", { id: U.uid(), name });
-	}
 }
 
 // ---------- GoodNotes-Dokumente: eigener Dateibaum aus dem Rust-Kern ----------
@@ -631,6 +623,5 @@ export const LIBRARY = {
 	folderTone,
 	defaultCover,
 	COVER_PRESETS,
-	handleFilterInput,
-	handleCreateWorkspace
+	handleFilterInput
 };

@@ -77,12 +77,6 @@ function render() {
 	renderPendingChip("full");
 	renderStatusDot();
 	renderModelBar();
-	// Nur bei Änderung schreiben: textContent ersetzt sonst bei JEDEM Render den Textknoten (Style-Neuberechnung).
-	const due = $("dueCount");
-	if (due) {
-		const dueText = String(STATE.dueCards().length);
-		if (due.textContent !== dueText) due.textContent = dueText;
-	}
 	finishProfile();
 }
 

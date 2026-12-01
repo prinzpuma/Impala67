@@ -56,7 +56,6 @@ export const S = {
 	modelMenuAnchor: "panel", // welches Chat-Fenster das Modell-Dropdown geöffnet hat: "panel" | "full"
 	modelMenuLoading: false, // true, solange listModels() die Quellen abfragt
 	modelMenuSection: "root", // "root" | "models" | "thinking"
-	customModelProviderPick: null, // im Dropdown gewählte Quelle für ein eigenes Modell
 	refineOpenMid: null, // mid einer Assistenten-Antwort, deren "Anpassen"-Menü offen ist
 	libMode: "notion", // Bibliothek-Ansicht: "notion" (Dokumente/Seitenbaum) | "hefte" (GoodNotes-Regal)
 	libFolder: null, // geöffneter GoodNotes-Ordner im Hefte-Regal (gnFolders-ID), null = Wurzel

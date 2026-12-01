@@ -23,8 +23,6 @@ export function hitBox(items, point) {
 // Form-Erkennung: Linie, Pfeil, Dreieck, Rechteck oder Ellipse; null ohne Form.
 export const fitStrokeShape = (points) => (Array.isArray(points) ? CORE.heftFitShape(points) ?? null : null);
 
-export const strokeOutline = (stroke) => CORE.heftStrokeOutline(stroke);
-
 // Grenzen samt Rand; einmal gerechnet und in stroke.bbox zwischengespeichert.
 export function strokeBounds(stroke) {
 	if (!stroke) return null;
@@ -95,9 +93,8 @@ function transformOne(stroke, geometry, run) {
 	stroke.size = target.size;
 	stroke.bbox = target.bbox;
 }
-// Verschiebt absolut von der Ausgangsgeometrie aus: Setzt ein Speichern oder Sync den Strich
+// Skaliert absolut von der Ausgangsgeometrie aus: Setzt ein Speichern oder Sync den Strich
 // mitten in der Geste auf einen älteren Stand zurück, geht keine Teilbewegung verloren.
-export const moveStrokeFrom = (stroke, geometry, deltaX, deltaY) => transformOne(stroke, geometry, (t) => t.moveBy(deltaX, deltaY));
 export const scaleStrokeFrom = (stroke, geometry, anchorX, anchorY, factor) => transformOne(stroke, geometry, (t) => t.scaleBy(anchorX, anchorY, factor));
 
 export const nearPoint = (point, x, y, radius) => CORE.heftNearPoint(point[0], point[1], x, y, radius);

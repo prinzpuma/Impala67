@@ -292,7 +292,6 @@ export async function handleModelMenuToggle(t) {
 	S.modelMenuAnchor = anchor;
 	S.modelMenuOpen = !wasOpen;
 	S.modelMenuSection = "root";
-	S.customModelProviderPick = S.settings.aiProviderId;
 	RENDER.renderModelMenu();
 	if (!S.modelMenuOpen) return;
 	// Bekannte Modelle bleiben sichtbar; parallele Abfragen werden zentral gebündelt.

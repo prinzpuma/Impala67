@@ -20,11 +20,8 @@ export const backgroundFit = (w, h) => CORE.heftBackgroundFit(Number(w) || 0, Nu
 // Leere Heftseite: eine Form für Reducer (state.js), Heft-Oberfläche und Import.
 export const emptyHeftPage = (id, paper) => CORE.heftEmptyPage(String(id), paper || undefined);
 
-// EINZIGE Stelle, die den durchsuchbaren Seitentext zusammensetzt: Stricherkennung,
-// danach der Text aller Scan-Bilder (in Reihenfolge), mit Zeilenumbruch verbunden.
-export const composePageText = (strokeText, page) => CORE.heftComposePageText(String(strokeText || ""), page || {});
+// Seitentext = Strich-Text, danach der Text aller Scan-Bilder (zusammengesetzt im Kern).
 export const ocrKey = (page) => CORE.heftOcrKey(page || {});
-export const needsOcr = (page, src = "pwa") => CORE.heftNeedsOcr(page || {}, String(src));
 export const ocrOp = (page, strokeText, src = "pwa", expectedKey = undefined) =>
 	CORE.heftOcrOp(page || {}, String(strokeText || ""), String(src), expectedKey || undefined);
 
