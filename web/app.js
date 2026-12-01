@@ -533,8 +533,10 @@ function wireEvents() {
 		}
 		if (e.target.id === "pageTitle") {
 			const pg = S.pages[e.target.dataset.pageid];
-			if (pg && e.target.value.trim()) {
-				await STATE.dispatch("pageUpdate", { id: pg.id, patch: { title: e.target.value.trim() } });
+			// Titel sind einzeilig (eingefügter Text kann Zeilenumbrüche mitbringen).
+			const title = e.target.value.replace(/\s*[\r\n]+\s*/g, " ").trim();
+			if (pg && title) {
+				await STATE.dispatch("pageUpdate", { id: pg.id, patch: { title } });
 				RAG.queuePage(pg.id);
 			}
 		}
@@ -576,7 +578,15 @@ function wireEvents() {
 	});
 	// Enter sendet, Shift+Enter = Zeilenumbruch (Seitenpanel + Vollbild-Chat)
 	document.addEventListener("keydown", (e) => {
-		if (e.key !== "Enter" || e.shiftKey) return;
+		if (e.key !== "Enter" || e.isComposing) return;
+		// Enter im Seitentitel: kein Zeilenumbruch, weiter in den ersten Textblock (change speichert den Titel).
+		if (e.target.id === "pageTitle") {
+			e.preventDefault();
+			const first = document.querySelector("#blockEditor .blk-text[contenteditable=\"true\"]");
+			if (first) first.focus(); else e.target.blur();
+			return;
+		}
+		if (e.shiftKey) return;
 		if (e.target.id === "chatInput") { e.preventDefault(); $("chatForm").requestSubmit(); }
 		else if (e.target.id === "mainChatInput") { e.preventDefault(); $("mainChatForm").requestSubmit(); }
 	});

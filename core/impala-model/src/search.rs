@@ -78,7 +78,7 @@ impl NoteSearch {
     /// geschrieben. [`crate::types::State::backlinks_of`] schrieb bei jeder Abfrage alle Seiten neu klein.
     pub fn backlinks(&mut self, model: &Model, id: &str) -> Vec<String> {
         let Some(title) = model.state().pages.get(id).map(|p| p.title().to_owned()) else { return Vec::new() };
-        if title.is_empty() || title == "Ohne Titel" {
+        if !impala_markdown::has_backlinks(&title) {
             return Vec::new();
         }
         self.refresh(model);

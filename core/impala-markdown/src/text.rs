@@ -272,13 +272,20 @@ pub fn page_link(title: &str, page_id: &str) -> String {
     format!("[{label}](#{page_id})")
 }
 
+/// Platzhaltertitel, mit denen die Apps Seiten und Hefte anlegen.
+const PLACEHOLDER_TITLES: [&str; 3] = ["Ohne Titel", "Neue Seite", "Neues Heft"];
+
+/// Kann eine Seite mit diesem Titel Backlinks haben? Nicht ohne Titel und nicht mit einem
+/// Platzhalter: Sonst wäre jede Seite, die „Neue Seite“ erwähnt, Backlink jeder frisch angelegten.
+pub fn has_backlinks(title: &str) -> bool {
+    let title = title.trim();
+    !title.is_empty() && !PLACEHOLDER_TITLES.contains(&title)
+}
+
 /// Backlink-Regel: erwähnt `content` den Titel der Zielseite (ohne Groß-/Kleinschreibung)?
-/// Seiten ohne Titel bzw. „Ohne Titel“ haben keine Backlinks. Welche Seiten durchsucht werden
-/// (aktive, nicht die Zielseite selbst), entscheidet der Aufrufer.
+/// Welche Seiten durchsucht werden (aktive, nicht die Zielseite selbst), entscheidet der Aufrufer.
 pub fn links_to(content: &str, target_title: &str) -> bool {
-    !target_title.is_empty()
-        && target_title != "Ohne Titel"
-        && content.to_lowercase().contains(&target_title.to_lowercase())
+    has_backlinks(target_title) && content.to_lowercase().contains(&target_title.to_lowercase())
 }
 
 #[cfg(test)]
