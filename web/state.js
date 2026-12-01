@@ -182,30 +182,10 @@ export const STATE = (() => {
 	}
 
 	function emitDomainEvents(ev, meta) {
-		const type = ev?.type;
 		const p = ev?.payload || {};
-		switch (type) {
-			case "pageCreate":
-				BUS.emit("state:page-created", { id: p.id, get page() { return S.pages[p.id]; }, event: ev });
-				break;
-			case "pageUpdate":
-			case "pageMove":
-			case "pageRestore":
-				BUS.emit("state:page-updated", { id: p.id, patch: p.patch, get page() { return S.pages[p.id]; }, event: ev });
-				break;
-			case "pageTrash":
-				BUS.emit("state:page-updated", { id: p.id, trashed: true, get page() { return S.pages[p.id]; }, event: ev });
-				BUS.emit("state:page-deleted", { id: p.id, trashed: true, event: ev });
-				break;
-			case "pageArchive":
-				BUS.emit("state:page-updated", { id: p.id, archived: true, get page() { return S.pages[p.id]; }, event: ev });
-				break;
-			case "pageUnarchive":
-				BUS.emit("state:page-updated", { id: p.id, archived: false, get page() { return S.pages[p.id]; }, event: ev });
-				break;
+		switch (ev?.type) {
 			case "pageDelete":
 				deletePageVector(p.id);
-				BUS.emit("state:page-deleted", { id: p.id, hard: true, event: ev });
 				break;
 			case "heftOps":
 			case "heftSnap":
@@ -213,11 +193,6 @@ export const STATE = (() => {
 				break;
 			case "heftBlob":
 				BUS.emit("state:heft-changed", { hash: p.hash, event: ev });
-				break;
-			default:
-				if (type && (type.startsWith("card") || type.startsWith("deck"))) {
-					BUS.emit("state:cards-updated", { type, payload: p, cardId: p.id, deck: p.deck || p.name, event: ev });
-				}
 				break;
 		}
 	}
@@ -315,7 +290,6 @@ export const STATE = (() => {
 		for (const fn of _dispatchHooks.after) {
 			try { fn(ev); } catch (e) { console.warn("dispatch-Hook (after):", e); }
 		}
-		BUS.emit("state:event-dispatched", ev);
 		return ev;
 	}
 	// meta (optional, nicht gespeichert): { origin } – wer das Event erzeugt hat (z.B. der Heft-Editor,
@@ -348,7 +322,6 @@ export const STATE = (() => {
 				for (const fn of _dispatchHooks.after) {
 					try { fn(ev); } catch (err) { console.warn("dispatch-Hook (after):", err); }
 				}
-				BUS.emit("state:event-dispatched", ev);
 			}
 			return out;
 		});
