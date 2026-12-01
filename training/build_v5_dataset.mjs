@@ -162,9 +162,20 @@ const firstTurn = (messages) => {
 	const next = messages.findIndex((m, i) => i > u && m.role === "user");
 	return { prompt: messages.slice(0, u + 1), answer: messages.slice(u + 1, next < 0 ? undefined : next) };
 };
+// Kaputtes JSON in Werkzeug-Argumenten lässt sich mit dem Qwen-Template nicht rendern (arguments muss ein Objekt sein).
+const validArgs = (messages) =>
+	messages.every((m) =>
+		(m.tool_calls || []).every((tc) => {
+			try {
+				return typeof JSON.parse(tc.function.arguments) === "object";
+			} catch {
+				return false;
+			}
+		}),
+	);
 const dpo = [];
 for (const r of train) {
-	const fails = (failed.get(r.task) || []).filter((f) => f.turn === 1 && f.messages?.length);
+	const fails = (failed.get(r.task) || []).filter((f) => f.turn === 1 && f.messages?.length && validArgs(f.messages));
 	const f = fails.find((x) => !dpo.some((d) => d.rejectedId === `${x.id}_r${x.rep}`));
 	if (!f) continue;
 	const c = firstTurn(r.messages), j = firstTurn(f.messages);
