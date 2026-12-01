@@ -3337,6 +3337,30 @@ export function aiRagQuery(text) {
 }
 
 /**
+ * Quellen-Werkzeug (`impala_ai::quellen`) ausführen → Ergebnis oder `{ error }`.
+ * `http` wie bei [`AiRun`] (`send(req)`).
+ * @param {string} name
+ * @param {any} http
+ * @param {any} args
+ * @returns {Promise<any>}
+ */
+export function aiSourceTool(name, http, args) {
+    const ptr0 = passStringToWasm0(name, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.aiSourceTool(ptr0, len0, addHeapObject(http), addHeapObject(args));
+    return takeObject(ret);
+}
+
+/**
+ * Namen der Quellen-Werkzeuge mit Netzabruf (`wikipedia`, `wikidata`, `search_papers`).
+ * @returns {any}
+ */
+export function aiSourceToolNames() {
+    const ret = wasm.aiSourceToolNames();
+    return takeObject(ret);
+}
+
+/**
  * Dokumentierte Thinking-Stufen für Quelle und Modell (`settings` wie bei [`AiRun::agent`]).
  * @param {any} settings
  * @returns {any}
@@ -3352,18 +3376,6 @@ export function aiThinkingCapabilities(settings) {
  */
 export function aiToolDefs() {
     const ret = wasm.aiToolDefs();
-    return takeObject(ret);
-}
-
-/**
- * Werkzeug `wikipedia` (`impala_ai::wiki`): Artikel mit Einleitung, Link und Bild oder `{ error }`.
- * `http` wie bei [`AiRun`] (`send(req)`).
- * @param {any} http
- * @param {any} args
- * @returns {Promise<any>}
- */
-export function aiWikipedia(http, args) {
-    const ret = wasm.aiWikipedia(addHeapObject(http), addHeapObject(args));
     return takeObject(ret);
 }
 
@@ -6703,7 +6715,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5775(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5853(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -6749,7 +6761,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5775(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5853(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -6842,7 +6854,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 213, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5718);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5796);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -6869,14 +6881,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_5775(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_5775(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_5853(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_5853(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_5718(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_5796(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_5718(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_5796(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

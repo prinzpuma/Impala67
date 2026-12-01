@@ -1031,6 +1031,7 @@ const TOOL_LABELS = {
 	edit_page: "Seite bearbeitet", organize_pages: "Seiten organisiert", list_cards: "Karten durchgesehen",
 	create_cards: "Karteikarten erstellt", edit_cards: "Karten bearbeitet", edit_deck: "Stapel bearbeitet",
 	search_chats: "Frühere Chats durchsucht",
+	wikipedia: "Wikipedia gelesen", wikidata: "Wikidata abgefragt", search_papers: "Fachartikel gesucht",
 };
 const toolChipHtml = (m) => `<div class="tool-chip${m.error ? " err" : ""}" title="Werkzeug: ${esc(m.name)}">${icon("gear")} ${esc(TOOL_LABELS[m.name] || m.name)}${m.detail ? ` <span class="tool-detail">· ${esc(m.detail)}</span>` : ""}${m.error ? " — Fehler" : ""}</div>`;
 

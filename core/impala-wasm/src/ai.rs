@@ -372,12 +372,21 @@ pub fn ai_flat_tool_defs() -> JsValue {
     to_js(&Value::Array(defs))
 }
 
-/// Werkzeug `wikipedia` (`impala_ai::wiki`): Artikel mit Einleitung, Link und Bild oder `{ error }`.
+/// Namen der Quellen-Werkzeuge mit Netzabruf (`wikipedia`, `wikidata`, `search_papers`).
+#[wasm_bindgen(js_name = aiSourceToolNames)]
+pub fn ai_source_tool_names() -> JsValue {
+    to_js(&Value::from(impala_ai::quellen::NAMES.to_vec()))
+}
+
+/// Quellen-Werkzeug (`impala_ai::quellen`) ausführen → Ergebnis oder `{ error }`.
 /// `http` wie bei [`AiRun`] (`send(req)`).
-#[wasm_bindgen(js_name = aiWikipedia)]
-pub fn ai_wikipedia(http: JsValue, args: JsValue) -> Promise {
+#[wasm_bindgen(js_name = aiSourceTool)]
+pub fn ai_source_tool(name: String, http: JsValue, args: JsValue) -> Promise {
     let args = value(&args);
-    future_to_promise(async move { Ok(to_js(&impala_ai::wiki::run(&JsHttp(http), &args).await)) })
+    future_to_promise(async move {
+        let out = impala_ai::quellen::run(&name, &JsHttp(http), &args).await;
+        Ok(to_js(&out.unwrap_or_else(|| json!({ "error": format!("Unbekanntes Werkzeug: {name}") }))))
+    })
 }
 
 /// Dokumentierte Thinking-Stufen für Quelle und Modell (`settings` wie bei [`AiRun::agent`]).

@@ -17,13 +17,16 @@ pub mod edit;
 pub mod error;
 pub mod flat;
 pub mod message;
+pub mod papers;
 pub mod prompt;
 pub mod provider;
+pub mod quellen;
 pub mod request;
 pub mod stream;
 pub mod think;
 pub mod tools;
 pub mod wiki;
+pub mod wikidata;
 
 pub use agent::{
     AgentEvent, AgentItem, AgentOutcome, AgentRequest, AgentSession, CancelToken, HeftPage, HeftPageContent, MAX_STEPS,

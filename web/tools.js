@@ -20,6 +20,7 @@ export const TOOLS = (() => {
 	// Definitionen im Rust-Kern (core/impala-ai/src/tool_defs.json bzw. tool_defs_flat.json).
 	const defs = CORE.aiToolDefs();
 	const flatDefs = CORE.aiFlatToolDefs();
+	const sourceTools = new Set(CORE.aiSourceToolNames());
 
 	// Gerade gelernte Karte (Lern-Ansicht, render-anki.js): nach dem Aufdecken die festgepinnte
 	// (S.reviewCardId), sonst die vorderste der aktuellen Queue.
@@ -144,8 +145,8 @@ export const TOOLS = (() => {
 		}
 		if ((name === "inspect" && a.kind === "search" && a.semantic) || (name === "search" && a.semantic)) return semantic(String(a.query || ""));
 		if (name === "create_worksheet") return createWorksheet(a, { runTool: run, undoTool: undo });
-		// Wikipedia läuft im Kern (impala_ai::wiki); der Browser liefert nur das Netz (fetch).
-		if (name === "wikipedia") { const { AI } = await import("./ai.js"); return CORE.aiWikipedia(AI.http, a); }
+		// Wissensquellen (Wikipedia, Wikidata, Fachartikel) laufen im Kern (impala_ai::quellen); der Browser liefert nur das Netz (fetch).
+		if (sourceTools.has(name)) { const { AI } = await import("./ai.js"); return CORE.aiSourceTool(name, AI.http, a); }
 		if (ZS_TOOL_NAMES.has(name)) return runZeitstrahlTool(name, a);
 		return (await core(name, a)) ?? { error: "Unbekanntes Tool: " + name };
 	}

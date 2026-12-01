@@ -186,11 +186,11 @@ impl Env<'_> {
 
 impl ToolExecutor for Env<'_> {
     async fn run(&mut self, name: &str, args: &Value) -> Result<ToolOutput, String> {
-        if name == "wikipedia" {
-            let value = match &self.http {
-                Some(h) => impala_ai::wiki::run(h, args).await,
-                None => impala_ai::wiki::run(&impala_net::UreqClient::default(), args).await,
-            };
+        let source = match &self.http {
+            Some(h) => impala_ai::quellen::run(name, h, args).await,
+            None => impala_ai::quellen::run(name, &impala_net::UreqClient::default(), args).await,
+        };
+        if let Some(value) = source {
             return Ok(ToolOutput { json: value.to_string(), undo: None });
         }
         let (value, undo) = self.exec(name, args);
@@ -268,8 +268,10 @@ impl ImpalaCore {
             notify: &notify,
             http: None,
         };
-        if name == "wikipedia" {
-            return impala_net::block_on(impala_ai::wiki::run(&impala_net::UreqClient::default(), &args)).to_string();
+        if let Some(out) =
+            impala_net::block_on(impala_ai::quellen::run(&name, &impala_net::UreqClient::default(), &args))
+        {
+            return out.to_string();
         }
         if name == "search" && truthy_at(&args, "semantic") {
             return env.semantic(&query_of(&args)).to_string();

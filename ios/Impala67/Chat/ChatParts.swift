@@ -357,4 +357,5 @@ private let toolLabels: [String: String] = [
     "edit_page": "Seite bearbeitet", "organize_pages": "Seiten organisiert", "list_cards": "Karten durchgesehen",
     "create_cards": "Karteikarten erstellt", "edit_cards": "Karten bearbeitet", "edit_deck": "Stapel bearbeitet",
     "search_chats": "Frühere Chats durchsucht",
+    "wikipedia": "Wikipedia gelesen", "wikidata": "Wikidata abgefragt", "search_papers": "Fachartikel gesucht",
 ]

@@ -296,4 +296,5 @@ val TOOL_LABELS: Map<String, String> = mapOf(
     "edit_page" to "Seite bearbeitet", "organize_pages" to "Seiten organisiert", "list_cards" to "Karten durchgesehen",
     "create_cards" to "Karteikarten erstellt", "edit_cards" to "Karten bearbeitet", "edit_deck" to "Stapel bearbeitet",
     "search_chats" to "Frühere Chats durchsucht",
+    "wikipedia" to "Wikipedia gelesen", "wikidata" to "Wikidata abgefragt", "search_papers" to "Fachartikel gesucht",
 )
