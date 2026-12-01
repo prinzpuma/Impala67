@@ -172,6 +172,8 @@ export async function initApp() {
 	if (splash) splash.remove();
 	// Gemini-Notebook-Anbindung entfernt: ihren alten lokalen Dateispeicher verwerfen (no-op, wenn leer).
 	try { indexedDB.deleteDatabase("impala67-nlm"); localStorage.removeItem("impala67.nlmSources"); } catch {}
+	// Eigenes Handschrift-Modell entfernt: Trainingsbeispiele und Index-Stand der Stricherkennung verwerfen.
+	try { for (const k of ["impala67_handwriting_training_samples", "impala67_handwriting_inflight", "impala67_heft_index_model", "impala67_heft_index_done"]) localStorage.removeItem(k); } catch {}
 	// Heft-Bilder lädt HEFT.mount (heft.js load) selbst — nur die des geöffneten Hefts.
 	// Erst nach sichtbarer, bedienbarer UI einen validierten Start-Checkpoint
 	// einplanen. Der Scheduler wartet zusätzlich fünf Sekunden ohne Nutzereingabe.
