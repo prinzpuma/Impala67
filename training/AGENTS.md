@@ -148,6 +148,11 @@ Quelle: offizielle Anleitung von Google DeepMind ([Overview](https://gemma.ai/tu
   2. `read_pages` auf Hefte lieferte die Handschrift ohne Seitengrenzen → `--- Seite N ---`-Marken und Hinweis auf `view_heft_page` (`37086a5`).
   3. Wissens-Checks verboten auch `calculate`/`wikipedia` → erlaubt; `eˣ` wird wie `e^x` geprüft.
 * **Lauf 2 (`v5_runs2`):** die 119 betroffenen Aufgaben (Arbeitsblätter, Hefte, Wissen, PDF mit Arbeitsblatt) neu; beim Zusammenführen ersetzen sie die Läufe derselben Aufgaben aus Lauf 1.
+* **Training v5 (2026-12-01, `colab_train_v5.ipynb`, A100):** Daten `build_v5_dataset.mjs --runs v5_runs,v5_runs2,v5_runs3` → 995 Training / 88 Validierung / 315 DPO-Paare (+64 Replay). Gemini-Korrekturen Lauf 3 stichprobenartig nachgerechnet (10 Stück, alle richtig).
+  * **SFT** (4-Bit-QLoRA, 2 Epochen, 126 Schritte): eval_loss 0,280 → **0,2303**, stetig fallend, kein Überanpassen.
+  * **DPO** (sigmoid, LR 2e-5, 281 Paare): **instabil** – TRL kannte `warmup_ratio`/`max_prompt_length` nicht (kein Warmup), Loss bis 3,9, grad_norm bis 1.000, Trefferquote ~0,45. Ein abgelehnter Lauf mit kaputtem JSON in den Werkzeug-Argumenten brach die Datenzelle → Build-Skript filtert solche Läufe.
+  * **`ai-bench` (app, 1 Durchgang, LM Studio, ohne mmproj):** v5-SFT **39/88 (44 %)**, v5-DPO **60/88 (68 %)** vs. Basis 73/88 (83 %, Messung vom 21.11.). DPO besser in Lernpfad (6/6 vs 2/6) und Erklären, deutlich schlechter in Organisation (4/15 vs 14/15) und Verzeichnis (5/11 vs 9/11); Hauptursache „Suche/Liste ohne Treffer“ (DPO 14, SFT 32 Punkte). Heft R1 scheiterte am fehlenden mmproj (Bild → Fehler 400). → **beide nicht verwenden.** Offen: Basis am selben Tag neu messen (App-Werkzeuge haben sich seit 21.11. geändert).
+  * **v5b** (bf16-LoRA statt QLoRA, IPO-DPO mit LR 1e-6 und Warmup) vorbereitet, Ergebnis offen.
 
 ---
 
