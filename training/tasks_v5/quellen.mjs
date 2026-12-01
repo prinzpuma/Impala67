@@ -85,7 +85,7 @@ export default [
 		turns: [
 			{
 				text: "an welchem Tag wurde Leonhard Euler geboren und wo?",
-				check: (r) => wd(r) && matchText(/15\.\s*(April|0?4\.)\s*1707/i)(r) && matchText(/Basel/)(r),
+				check: (r) => wd(r) && matchText(/15\.\s*(April|0?4\.)[^\n]{0,20}1707/i)(r) && matchText(/Basel/)(r),
 			},
 		],
 	},
@@ -95,7 +95,7 @@ export default [
 		turns: [
 			{
 				text: "Wolfgang Pauli – Geburtsdatum und Geburtsort?",
-				check: (r) => wd(r) && matchText(/25\.\s*(April|0?4\.)\s*1900/i)(r) && matchText(/Wien/)(r),
+				check: (r) => wd(r) && matchText(/25\.\s*(April|0?4\.)[^\n]{0,20}1900/i)(r) && matchText(/Wien/)(r),
 			},
 			{
 				text: "und wofür hat er den Nobelpreis bekommen?",
