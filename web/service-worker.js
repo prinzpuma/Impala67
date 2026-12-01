@@ -76,6 +76,8 @@ const APP_FILES = [
 	"./embedding-worker.js",
 	"./compact-events.js",
 	"./compact-worker.js",
+	"./log-scan.js",
+	"./log-scan-worker.js",
 	"./drive.js",
 	"./drive-status.js",
 	"./backup-status.js",

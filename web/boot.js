@@ -86,13 +86,11 @@ export async function purgeOrphanBlobs(force = false) {
 		const orphans = (await DB.allBlobKeys()).map(String).filter((key) => !alive(key));
 		let removed = 0;
 		if (orphans.length) {
-			const versions = (await DB.allEvents())
-				.map((ev) => (ev?.type === "pageCreate" ? ev.payload : ev?.type === "pageUpdate" ? ev.payload?.patch : null))
-				.filter((fields) => fields && typeof fields === "object");
-			const inHistory = blobAliveChecker(versions);
+			// Im Worker: Den ganzen Log im UI-Thread zu lesen fror die App beim Start bis zu 625 ms ein.
+			const inHistory = new Set(await DB.scanLog({ kind: "blobRefs", keys: orphans }));
 			for (const key of orphans) {
 				// Vor dem Löschen frisch nachprüfen, falls eine Seite den Blob gerade wieder referenziert.
-				if (inHistory(key) || isBlobAlive(key, S.pages)) continue;
+				if (inHistory.has(key) || isBlobAlive(key, S.pages)) continue;
 				await DB.delBlob(key);
 				removed++;
 			}

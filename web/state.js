@@ -737,7 +737,7 @@ export const STATE = (() => {
 
 	// Seitenverlauf aus dem Log (append-only, also vollständig). Nur Events dieser Seite gehen in den Kern.
 	async function pageHistory(pageId) {
-		const events = (await DB.allEvents()).filter((ev) => ev?.payload?.id === pageId);
+		const events = (await DB.scanLog({ kind: "pageEvents", ids: [pageId] })).filter((ev) => ev?.payload?.id === pageId);
 		return JSON.parse(CORE.pageHistory(JSON.stringify(events), String(pageId)));
 	}
 

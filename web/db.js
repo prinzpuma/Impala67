@@ -4,6 +4,7 @@ import { SETTINGS_SYNC } from "./settings-sync.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
 import { compactEvents, compactEventStore, EVENT_LOG_COUNT_KEY, EVENT_KNOWN_IDS_KEY } from "./compact-events.js";
 import { yieldToMain } from "./cooperative.js";
+import { scanEventStore } from "./log-scan.js";
 // IndexedDB-Persistenz für Events, Blobs und lokale Suchdaten.
 // Wichtige Regeln: Events sind unveränderlich und per ID zusammenführbar; der Replay ist
 // zeitlich deterministisch; Heft-Striche und Bilder reisen vollständig im Event-Log.
@@ -181,11 +182,11 @@ export const DB = (() => {
 	}
 	const forgetKnownEventIds = () => {
 		_knownEventIds = null; _knownMaxSeq = 0;
-		if (_importBatch) { _importBatch.unsyncedLocal = null; _importBatch.localJson = null; _importBatch.fullLog = null; }
+		if (_importBatch) { _importBatch.unsyncedLocal = null; _importBatch.localJson = null; }
 	};
 	let _importBatch = null;
 	function beginImportBatch() {
-		_importBatch = { after: null, unsyncedLocal: null, localJson: null, fullLog: null };
+		_importBatch = { after: null, unsyncedLocal: null, localJson: null };
 	}
 	function endImportBatch() { _importBatch = null; }
 	// Welche dieser Event-ids liegen schon im Log? (Drive-Backup prüft vor dem Verdichten.)
@@ -202,12 +203,9 @@ export const DB = (() => {
 		list.forEach(validateEvent);
 		const result = await rw("events", (s) => list.forEach((ev) => s.add(ev)));
 		if (_knownEventIds) list.forEach((ev) => { if (ev?.id) _knownEventIds.add(ev.id); });
-		if (_importBatch) {
-			if (list.some((ev) => !ev?._remote && !ev?._derived)) {
-				_importBatch.unsyncedLocal = null;
-				_importBatch.localJson = null;
-			}
-			_importBatch.fullLog = null;
+		if (_importBatch && list.some((ev) => !ev?._remote && !ev?._derived)) {
+			_importBatch.unsyncedLocal = null;
+			_importBatch.localJson = null;
 		}
 		return result;
 	}
@@ -568,21 +566,32 @@ export const DB = (() => {
 		if (!Array.isArray(live)) return null;
 		return { live, since: new Date(Date.now() - HEFT_BLOB_GRACE_MS).toISOString() };
 	}
-	function compactInWorker(minDrop, blobKeep) {
+	// Ein Auftrag je Worker; null = Worker nicht verfügbar oder gescheitert (dann im Hauptthread).
+	function runDbWorker(url, message, label) {
 		if (typeof Worker === "undefined") return Promise.resolve(null);
 		return new Promise((resolve) => {
 			let worker;
 			const finish = (result) => { clearTimeout(timer); worker?.terminate(); resolve(result); };
 			// terminate() bricht eine offene Transaktion ab — nichts wird halb gelöscht.
 			const timer = setTimeout(() => finish(null), COMPACT_WORKER_TIMEOUT_MS);
-			try { worker = new Worker(new URL("./compact-worker.js", import.meta.url), { type: "module" }); }
+			try { worker = new Worker(url, { type: "module" }); }
 			catch { finish(null); return; }
 			worker.onmessage = ({ data }) => {
-				if (data?.error) console.warn("Kompaktierung im Worker fehlgeschlagen:", data.error);
+				if (data?.error) console.warn(label + " im Worker fehlgeschlagen:", data.error);
 				finish(data && !data.error ? data : null);
 			};
 			worker.onerror = (e) => { e.preventDefault?.(); finish(null); };
-			worker.postMessage({ name: db.name, version: db.version, minDrop, blobKeep });
+			worker.postMessage({ name: db.name, version: db.version, ...message });
+		});
+	}
+	const compactInWorker = (minDrop, blobKeep) =>
+		runDbWorker(new URL("./compact-worker.js", import.meta.url), { minDrop, blobKeep }, "Kompaktierung");
+	// Auszug aus dem ganzen Log (Regeln und Auftragsarten: log-scan.js) statt allEvents() im UI-Thread.
+	function scanLog(job) {
+		ensureOpen();
+		return named("db.scan-log", async () => {
+			const res = await runDbWorker(new URL("./log-scan-worker.js", import.meta.url), { job }, "Log-Auszug");
+			return res ? res.result : scanEventStore(db, job);
 		});
 	}
 	async function compactLocal(minDrop = 200) {
@@ -723,13 +732,13 @@ export const DB = (() => {
 		const added = new Set();
 		const seenIds = { has: (id) => added.has(id) || !!knownEventIds?.has(id), add: (id) => { added.add(id); } };
 		local.forEach((e) => seenIds.add(e.id));
-		let fullLog = useKnownIds ? (_importBatch?.fullLog || null) : local;
-		const history = async () => {
-			if (fullLog) return fullLog;
-			fullLog = await allEvents();
-			if (_importBatch && useKnownIds) _importBatch.fullLog = fullLog;
-			return fullLog;
-		};
+		// Die Konfliktprüfung braucht aus der Historie nur die Seiten dieses Pakets (der Kern wählt
+		// in reconstruct_page per payload.id/pageId aus) – nur diese lesen, im Worker.
+		let fullLog = useKnownIds ? null : local;
+		const history = async () => (fullLog ??= await scanLog({
+			kind: "pageEvents",
+			ids: [...new Set(fresh.flatMap((ev) => [ev.payload?.id, ev.payload?.pageId]).filter((id) => typeof id === "string"))],
+		}));
 		const floor = compactFloor();
 		// [A4] EIN kaputtes Event legte bisher den ganzen Sync still: der Filter prüfte nur id,
 		// validateEvent verlangt aber auch t und type und WIRFT — damit flog die komplette
@@ -818,16 +827,7 @@ export const DB = (() => {
 				ev._remoteSource = opts.remoteSource || "drive";
 			}
 		}); // neue lokale Seq
-		if (fresh.length) {
-			const cachedBatch = _importBatch;
-			const savedLog = cachedBatch?.fullLog;
-			await addEvents(fresh);
-			// addEvents leert fullLog wegen externer Schreibzugriffe; für fresh können wir ihn fortschreiben.
-			if (cachedBatch && savedLog) {
-				savedLog.push(...fresh);
-				cachedBatch.fullLog = savedLog;
-			}
-		}
+		if (fresh.length) await addEvents(fresh);
 		const blobEntries = data.blobs && typeof data.blobs === "object" ? Object.entries(data.blobs) : [];
 		// PERF: Sync-Pakete (Cloudflare) bringen nie Blobs mit — dann auch nicht bei jedem Paket alle
 		// Blob-Schlüssel aus IndexedDB lesen. Fehlende Blobs in EINER Transaktion statt einer je Blob.
@@ -867,5 +867,5 @@ export const DB = (() => {
 		return done(t);
 	}
 
-	return { open, isOpen: () => Boolean(db), addEvent, allEvents, knownIds, eventAtSeq, eventLogInfo, eventsAfterSeqAll, filterEventsForSync, compactEvents, compactLocalIfDue, setHeftBlobPolicy, isLocalOnly, replaceHeftHistory, stateCheckpointPartHashes, pointCheckpointBlobs, heftBlobSeqs, dedupeCheckpointBlobs, storageCheck, maxSeq, putBlob, getBlob, delBlob, allBlobKeys, getStateCheckpoint, getStateCheckpointPayload, getStateCheckpointHeft, putStateCheckpoint, clearStateCheckpoint, isStateCheckpointKey, blobUrl, putVec, getVec, delVec, allVecs, exportAll, importAll, beginImportBatch, endImportBatch, clearPages };
+	return { open, isOpen: () => Boolean(db), addEvent, allEvents, scanLog, knownIds, eventAtSeq, eventLogInfo, eventsAfterSeqAll, filterEventsForSync, compactEvents, compactLocalIfDue, setHeftBlobPolicy, isLocalOnly, replaceHeftHistory, stateCheckpointPartHashes, pointCheckpointBlobs, heftBlobSeqs, dedupeCheckpointBlobs, storageCheck, maxSeq, putBlob, getBlob, delBlob, allBlobKeys, getStateCheckpoint, getStateCheckpointPayload, getStateCheckpointHeft, putStateCheckpoint, clearStateCheckpoint, isStateCheckpointKey, blobUrl, putVec, getVec, delVec, allVecs, exportAll, importAll, beginImportBatch, endImportBatch, clearPages };
 })();
