@@ -15,7 +15,6 @@ impala-crypto = { path = "../impala-crypto" }
 impala-drive = { path = "../impala-drive" }
 impala-fach = { path = "../impala-fach" }
 impala-heft = { path = "../impala-heft" }
-impala-ink = { path = "../impala-ink" }
 impala-markdown = { path = "../impala-markdown" }
 impala-model = { path = "../impala-model" }
 impala-net = { path = "../impala-net" }

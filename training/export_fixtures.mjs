@@ -71,7 +71,7 @@ async function main() {
 			if (res.inkStrokes) {
 				const file = `${h.id}_${i}.png`;
 				writeFileSync(join(OUT, "hefte", file), Buffer.from(res.image.split(",")[1], "base64"));
-				heftMeta.push({ id: h.id, title: h.title, subject: h.subject, pageIndex: i, pageCount: res.pageCount, inkStrokes: res.inkStrokes, appReading: res.appReading, file });
+				heftMeta.push({ id: h.id, title: h.title, subject: h.subject, pageIndex: i, pageCount: res.pageCount, inkStrokes: res.inkStrokes, ocrText: res.ocrText, file });
 			}
 			if (i + 1 >= res.pageCount) break;
 		}

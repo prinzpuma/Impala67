@@ -1,31 +1,15 @@
 "use strict";
 
 import { STATE } from "./state.js";
-import { HANDSCHRIFT } from "./handschrift.js";
-import { CORE } from "./rust-core.js";
 import { PAGE_W, PAGE_H, pageHeight } from "./heft-document-core.js";
 
-// web/heft-label.js — Heftseiten von einer Bild-KI beschriften lassen (MCP), damit das lokale
-// Modell aus echten Notizen lernt.
-//   1) pageImage:  Seite als Bild mit Koordinatenraster + was das lokale Modell darauf liest.
-//   2) labelLines: Die KI legt selbst fest, was eine Zeile ist (Rahmen, Leserichtung, Text).
-//      Die Striche werden zugeordnet, in Leserichtung gedreht und als Trainingsbeispiel
-//      gespeichert. Nebenbei wird gemessen, wie gut die Zeilenzerlegung der App (segmentLines) passt.
+// web/heft-label.js — Heftseite als Bild mit Koordinatenraster für KI-Assistenten (MCP impala_heft_page_image).
 
 export const HEFT_LABEL = (() => {
 	const GRID = 100;
 
-	// Schreibstriche (ohne Form, Radierer, Laser) und ihre Umrandung.
+	// Schreibstriche (ohne Form, Radierer, Laser).
 	const filterInkStrokes = (strokes) => strokes.filter((s) => s && Array.isArray(s.pts) && s.pts.length && !["shape", "eraser", "laser"].includes(s.tool));
-	function strokeBbox(stroke) {
-		let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
-		for (const [x, y] of stroke.pts) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
-		return { minX, maxX, minY, maxY, cy: (minY + maxY) / 2 };
-	}
-	// Zeilenzerlegung und Lesereihenfolge des Kerns (impala-ink), als Strich-Objekte.
-	const segmentLines = (strokes) => CORE.inkSegmentLines(JSON.stringify(strokes)).map((idx) => idx.map((i) => strokes[i]));
-	const orderLineStrokes = (strokes) => [...CORE.inkOrderLineStrokes(JSON.stringify(strokes))].map((i) => strokes[i]);
-
 	// page ist 1-basiert (wie write_to_heft/view_heft_page); altes page_index (0-basiert) bleibt als Rückfall.
 	function resolvePageIdx(page, page_index) {
 		if (page != null) {
@@ -113,118 +97,18 @@ export const HEFT_LABEL = (() => {
 		const pageIdx = resolvePageIdx(page, page_index);
 		const { doc, pg, strokes } = getPage(page_id, pageIdx);
 		const base = await appRender(page_id, pageIdx);
-		let appReading = "";
-		try {
-			appReading = strokes.length ? await HANDSCHRIFT.recognizeStrokes(pg.strokes, {}, "label") : "";
-		} catch (e) {
-			appReading = `(Erkennung fehlgeschlagen: ${e.message})`;
-		}
 		return {
 			pageId: page_id,
 			page: pageIdx + 1,
 			pageCount: doc.pages.length,
 			size: { width: PAGE_W, height: pageHeight(pg) },
 			inkStrokes: strokes.length,
-			appReading,
+			// Erkannter Seitentext (Handschrift von iPad/Android, Scan-Bilder)
+			ocrText: pg.ocrText || "",
 			background: !!pg.bg,
 			image: renderPage(strokes, pageHeight(pg), base),
 		};
 	}
 
-	// Dreht Striche um ihren Mittelpunkt, sodass die Leserichtung (angle in Grad, 0 = links→rechts,
-	// 90 = oben→unten) waagerecht von links nach rechts verläuft
-	function rotateToReading(strokes, angleDeg) {
-		if (!angleDeg) return strokes;
-		const a = (angleDeg * Math.PI) / 180, cos = Math.cos(a), sin = Math.sin(a);
-		let n = 0, sx = 0, sy = 0;
-		for (const s of strokes) for (const p of s.pts) { sx += p[0]; sy += p[1]; n++; }
-		const cx = sx / n, cy = sy / n;
-		return strokes.map((s) => ({
-			...s,
-			pts: s.pts.map((p) => {
-				const dx = p[0] - cx, dy = p[1] - cy;
-				return [cx + dx * cos + dy * sin, cy - dx * sin + dy * cos];
-			}),
-		}));
-	}
-
-	async function labelLines({ page_id, page, page_index, lines, save = true }) {
-		const pageIdx = resolvePageIdx(page, page_index);
-		const { strokes } = getPage(page_id, pageIdx);
-		if (!Array.isArray(lines) || !lines.length) throw new Error("lines fehlt: [{ box: [x0, y0, x1, y1], text, angle }]");
-		const boxes = lines.map((l, i) => {
-			const b = l.box;
-			if (!Array.isArray(b) || b.length !== 4 || b.some((v) => !Number.isFinite(Number(v)))) throw new Error(`Zeile ${i + 1}: box muss [x0, y0, x1, y1] sein`);
-			const [x0, y0, x1, y1] = b.map(Number);
-			return { x0: Math.min(x0, x1), y0: Math.min(y0, y1), x1: Math.max(x0, x1), y1: Math.max(y0, y1) };
-		});
-
-		// Jeder Strich gehört zum (kleinsten) Rahmen, in dem sein Mittelpunkt liegt
-		const owner = new Map();
-		const unassigned = [];
-		let ambiguous = 0;
-		for (const s of strokes) {
-			const b = strokeBbox(s);
-			if (!b) continue;
-			const cx = (b.minX + b.maxX) / 2, cy = b.cy;
-			const hits = boxes.map((bx, j) => (cx >= bx.x0 && cx <= bx.x1 && cy >= bx.y0 && cy <= bx.y1 ? j : -1)).filter((j) => j >= 0);
-			if (hits.length > 1) ambiguous++;
-			if (!hits.length) { unassigned.push([Math.round(cx), Math.round(cy)]); continue; }
-			const area = (j) => (boxes[j].x1 - boxes[j].x0) * (boxes[j].y1 - boxes[j].y0);
-			owner.set(s, hits.reduce((best, j) => (area(j) < area(best) ? j : best)));
-		}
-
-		// Zeilenzerlegung der App zum Vergleich
-		const appLineOf = new Map();
-		segmentLines(strokes).forEach((line, k) => line.forEach((s) => appLineOf.set(s, k)));
-		const llmLinesPerAppLine = new Map();
-		for (const [s, j] of owner) {
-			const k = appLineOf.get(s);
-			if (!llmLinesPerAppLine.has(k)) llmLinesPerAppLine.set(k, new Set());
-			llmLinesPerAppLine.get(k).add(j);
-		}
-
-		if (save) HANDSCHRIFT.removeTrainingSamples({ source: "llm", pageId: page_id, pageIdx });
-		const results = [];
-		let errApp = 0, chars = 0, saved = 0, saveFailed = 0;
-		for (let j = 0; j < lines.length; j++) {
-			const text = String(lines[j].text || "").trim();
-			const own = strokes.filter((s) => owner.get(s) === j);
-			const appLines = new Set(own.map((s) => appLineOf.get(s)));
-			const row = { nr: j + 1, text, strokes: own.length, splitByApp: appLines.size > 1 };
-			if (!own.length || !text) { results.push({ ...row, skipped: own.length ? "kein Text" : "keine Striche im Rahmen" }); continue; }
-			const lineStrokes = orderLineStrokes(rotateToReading(own, Number(lines[j].angle) || 0));
-			try {
-				row.app = String(await HANDSCHRIFT.recognizeStrokes(lineStrokes, {}, "label")).replace(/\n/g, " ");
-				row.errors = CORE.inkLevenshtein(row.app, text);
-				errApp += row.errors;
-				chars += text.length;
-			} catch (e) {
-				row.app = `(Fehler: ${e.message})`;
-			}
-			if (save) {
-				if (HANDSCHRIFT.saveTrainingSample(lineStrokes, text, { source: "llm", pageId: page_id, pageIdx })) saved++;
-				else saveFailed++;
-			}
-			results.push(row);
-		}
-
-		return {
-			pageId: page_id,
-			page: pageIdx + 1,
-			saved,
-			...(saveFailed ? { saveFailed, hint: "Speichern fehlgeschlagen (Speicher voll?) – Samples exportieren und leeren." } : {}),
-			modelCer: chars ? Math.round((1000 * errApp) / chars) / 10 : null,
-			segmentation: {
-				llmLinesSplitByApp: results.filter((r) => r.splitByApp).length,
-				appLinesMixingLlmLines: [...llmLinesPerAppLine.values()].filter((set) => set.size > 1).length,
-			},
-			ambiguousStrokes: ambiguous,
-			unassignedStrokes: unassigned.length,
-			...(unassigned.length ? { unassignedCenters: unassigned.slice(0, 15) } : {}),
-			lines: results,
-		};
-	}
-
-	return { pageImage, labelLines };
+	return { pageImage };
 })();

@@ -9,7 +9,6 @@ mod card_transfer;
 mod drive;
 mod fach;
 mod heft;
-mod ink;
 mod js;
 mod learning_time;
 mod lehrer;

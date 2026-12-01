@@ -7,7 +7,6 @@ import { AI } from "./ai.js";
 import { RAG } from "./rag.js";
 import { BUS } from "./event-bus.js";
 import { DRIVE } from "./drive.js";
-import { HANDSCHRIFT } from "./handschrift.js";
 import { TABS } from "./tabs.js";
 import { SETTINGS_SYNC } from "./settings-sync.js";
 import { normalizeDriveSyncMinutes } from "./drive-sync-policy.js";
@@ -16,7 +15,6 @@ import { renderSettingsPage, renderSettingsShell, renderSearchResults, hydrateSt
 import { backupActionState, updateActionState } from "./settings-action-state.js";
 import { CLOUDFLARE_SYNC } from "./sync-cloudflare.js";
 import { EMBEDDINGS, LOCAL_EMBED_MODEL_ID } from "./embedding.js";
-import { HEFT_INDEX_PROGRESS } from "./heft-index-progress.js";
 import { STORAGE_TOOLS } from "./storage-tools.js";
 import { lead } from "./icons.js";
 
@@ -1215,39 +1213,6 @@ export async function handleImportChange(e) {
 	}
 }
 
-export function handleExportHandwritingSamples() {
-	const count = HANDSCHRIFT.getTrainingSamples ? HANDSCHRIFT.getTrainingSamples().length : 0;
-	if (!count) {
-		U.toast("Noch keine Trainingsbeispiele gesammelt.");
-		return;
-	}
-	HANDSCHRIFT.shareTrainingSamples().then((weg) => {
-		if (weg !== "abgebrochen") U.toast(`${count} Trainingsbeispiele exportiert!`);
-	});
-}
-
-// Alle Handschrift der App (Striche aller Hefte + Abschreib-Beispiele) als eine JSON-Datei.
-export async function handleExportAllInk() {
-	const { allInk, deliverExport } = await import("./heft-export.js");
-	const data = allInk(HANDSCHRIFT.getTrainingSamples ? HANDSCHRIFT.getTrainingSamples() : []);
-	if (!data.strokeCount && !data.trainingSamples.length) {
-		U.toast("Noch keine Handschrift vorhanden.");
-		return;
-	}
-	const name = "impala67_handschrift_" + new Date().toISOString().slice(0, 10) + ".json";
-	const weg = await deliverExport([new File([JSON.stringify(data)], name, { type: "application/json" })]);
-	if (weg !== "cancelled") U.toast(`${data.strokeCount} Striche aus ${data.notebooks.length} Heften exportiert`);
-}
-
-export async function handleClearHandwritingSamples() {
-	const ok = await U.confirm("Möchtest du alle gesammelten Handschrift-Trainingsbeispiele wirklich löschen?",
-		{ title: "Trainingsbeispiele löschen", ok: "Löschen", danger: true });
-	if (!ok) return;
-	HANDSCHRIFT.clearTrainingSamples();
-	U.toast("Trainingsbeispiele gelöscht.");
-	openSettings(S.settingsSection || "ai");
-}
-
 export const SETTINGS = {
 	checkAI,
 	applyTheme,
@@ -1300,9 +1265,6 @@ export const SETTINGS = {
 	handleThemeSelect,
 	handleSystemThemeToggle,
 	handleAppearanceSelect,
-	handleExportHandwritingSamples,
-	handleExportAllInk,
-	handleClearHandwritingSamples,
 	handleEnableLocalEmbedding,
 	handleDownloadLocalEmbedding,
 	handleDeleteLocalEmbedding,
@@ -1318,12 +1280,6 @@ document.addEventListener("change", (e) => {
 	if (e.target && e.target.id === "inpEmbed") {
 		updateLocalEmbeddingManagerUi();
 	}
-});
-
-// Fortschritt der Handschrift-Analyse live nachführen, solange die Einstellungen offen sind
-window.addEventListener("impala67:heft-index-progress", () => {
-	const el = document.getElementById("handwritingProgress");
-	if (el) el.textContent = HEFT_INDEX_PROGRESS.label();
 });
 
 BUS.on("ui:open-settings", (arg) => typeof arg === "string" ? openSettings(arg) : openSettings(arg?.section || arg?.tab, arg?.focusKey));

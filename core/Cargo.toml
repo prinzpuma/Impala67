@@ -13,7 +13,6 @@ members = [
     "impala-ffi",
     "impala-heft",
     "impala-lehrer",
-    "impala-ink",
     "impala-markdown",
     "impala-model",
     "impala-net",

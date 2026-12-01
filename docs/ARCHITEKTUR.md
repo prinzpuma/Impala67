@@ -119,8 +119,7 @@ Jedes Modul exportiert ein großes Objekt (`export const HEFT = (() => { … ret
 | `heft-document-core.js`, `heft-pages-core.js`, `heft-geometry.js`, `heft-tools.js` | reine Logik (Diff, Seiten, Geometrie, Werkzeug-Einstellungen) |
 | `heft-export.js` | PDF/PNG-Export |
 | `heft-scan.js` | Scanner-Bildverarbeitung (Randerkennung, Entzerrung) |
-| `heft-indexer.js` | Hintergrund-Handschrifterkennung für die Suche |
-| `handschrift.js` | Handschrift → Text (ONNX-Modell im Worker) |
+| `heft-indexer.js` | Text gescannter Heftbilder für die Suche (Tesseract); Handschrift-Text liefern iPad/Android |
 | `pdfs.js`, `pdfpaste.js` | PDF-Import, -Anzeige, -Text |
 
 ### KI & Lernen

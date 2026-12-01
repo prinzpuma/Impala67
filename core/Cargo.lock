@@ -907,7 +907,6 @@ dependencies = [
  "impala-drive",
  "impala-fach",
  "impala-heft",
- "impala-ink",
  "impala-markdown",
  "impala-model",
  "impala-net",
@@ -985,17 +984,6 @@ dependencies = [
  "impala-sort",
  "serde",
  "serde_json",
-]
-
-[[package]]
-name = "impala-ink"
-version = "0.1.0"
-dependencies = [
- "flate2",
- "impala-net",
- "impala-sort",
- "serde_json",
- "tract-onnx",
 ]
 
 [[package]]
@@ -1119,7 +1107,6 @@ dependencies = [
  "impala-drive",
  "impala-fach",
  "impala-heft",
- "impala-ink",
  "impala-lehrer",
  "impala-markdown",
  "impala-model",

@@ -11,8 +11,6 @@ import { DRIVE_SYNC_INTERVAL_OPTIONS, driveSyncAfterChange, normalizeDriveSyncMi
 import { SETTINGS_SECTIONS, searchSettings } from "./settings-schema.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
 import { isLocalDev, mcpBridgeEnabled } from "./mcp-bridge-flag.js";
-import { HANDSCHRIFT } from "./handschrift.js";
-import { HEFT_INDEX_PROGRESS } from "./heft-index-progress.js";
 import { backupActionState, cloudflareActionState, driveActionState, updateActionState } from "./settings-action-state.js";
 import * as UI from "./settings-ui.js";
 import { LOCAL_EMBED_MODEL_ID } from "./embedding.js";
@@ -97,7 +95,7 @@ function renderAppearance(vm) {
 	const readable = UI.row({ id: "font-size", title: "Schriftgröße", description: "Gilt appweit", trailing: UI.segmented("fontSegments", [
 		{ value: "s", label: "Klein", id: "btnFontS" }, { value: "m", label: "Normal", id: "btnFontM" }, { value: "l", label: "Groß", id: "btnFontL" },
 	], vm.fontSize, "Schriftgröße") }) +
-		UI.row({ id: "motion", title: "Performance-Modus", description: "Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Handschrift-Erkennung", trailing: switchControl("inpReduceMotion", "Performance-Modus", vm.motion === "reduced") });
+		UI.row({ id: "motion", title: "Performance-Modus", description: "Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Scan-Texterkennung", trailing: switchControl("inpReduceMotion", "Performance-Modus", vm.motion === "reduced") });
 	const surface = UI.row({ id: "tabs-position", title: "Tab-Anordnung", description: vm.tabsPosition === "sidebar" ? "Vertikale Tabs in der linken Seitenleiste" : "Horizontale Leiste oben (Standard)", trailing: UI.segmented("tabsSegments", [
 		{ value: "top", label: "Oben", id: "btnTabsTop" }, { value: "sidebar", label: "Seitenleiste", id: "btnTabsSidebar" },
 	], vm.tabsPosition || "top", "Tab-Anordnung") }) +
@@ -251,27 +249,7 @@ function localAiGroup() {
 		'</div>' +
 	'</div>';
 
-	const samplesCount = (HANDSCHRIFT.getTrainingSamples ? HANDSCHRIFT.getTrainingSamples().length : 0);
-	const handwritingStatus = '<div id="ai-handwriting" data-settings-anchor>' +
-		'<div class="settings-status is-ok">' +
-			'<span class="settings-status-dot"></span>' +
-			'<span class="settings-row-copy">' +
-				'<b>Handschrifterkennung (Digital Ink)</b>' +
-				'<small>' +
-					'100 % lokal (ONNX Runtime Web, ca. 10 MB) · ' + (samplesCount > 0 ? samplesCount + ' Trainingsbeispiele gesammelt' : 'Noch keine eigenen Trainingsbeispiele') +
-				'</small>' +
-				'<small id="handwritingProgress">' + U.esc(HEFT_INDEX_PROGRESS.label()) + '</small>' +
-				'<small>Modell auf Basis von de-htr-web-v2 (naeyn, Apache-2.0); Trainingsdaten: ScaDS.AI German Handwriting (CC BY 4.0), fhswf/german_handwriting (AFL-3.0), Google MathWriting (CC BY 4.0)</small>' +
-			'</span>' +
-			'<span id="handwritingActions">' +
-				button("Alle Handschrift exportieren", "btnExportAllInk", "secondary", false, "upload") + ' ' +
-				(samplesCount > 0
-					? button("Exportieren", "btnExportHandwritingSamples", "secondary", false, "upload") + ' ' + button("Leeren", "btnClearHandwritingSamples", "secondary danger-text", false, "trash")
-					: '') +
-			'</span>' +
-		'</div>' +
-	'</div>';
-	return UI.group("Lokale KI", embedStatus + handwritingStatus, { footnote: "Beide Modelle laufen direkt im Browser; deine Inhalte verlassen dafür das Gerät nicht." });
+	return UI.group("Lokale KI", embedStatus, { footnote: "Das Modell läuft direkt im Browser; deine Inhalte verlassen dafür das Gerät nicht." });
 }
 
 function renderAi() {

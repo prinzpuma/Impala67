@@ -48,7 +48,6 @@ Ein Crate je Fachgebiet, Fassade `impala-core`, Regeln: `core/AGENT-REGELN.md`.
 | `impala-storage` | `Storage`-Trait, SQLite, Export/Import, Checkpoints |
 | `impala-drive` | Drive-Formate, API v3, Backup-Ablauf, Status-Regeln (`DriveCore`) |
 | `impala-heft` | Dokument, `heftOps`, Diff, Geometrie, Lasso, Radierer, PDF/SVG |
-| `impala-ink` | Handschrift-Vorverarbeitung, CTC-Beam-Search + Wörterbuch |
 | `impala-scan` | Dokument-Scanner (Erkennung, Entzerrung) |
 | `impala-search` | Chunking, Vektorsuche, RAG-Ranking, Unscharf-Suche |
 | `impala-markdown` | Markdown ↔ Blöcke, Text-Helfer |

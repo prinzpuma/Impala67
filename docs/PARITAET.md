@@ -125,13 +125,11 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | PWA-Funktion | Android | iPad |
 |---|---|---|
 | Speichern-Leiste und „Änderungen verwerfen?“ | 🟡 | ❌ |
-| Handschrift-Einstellungen | ❌ Platzhalter | ⚪ Apple Vision |
 | Cloudflare: Zustand „unterbrochen“, QR aus Foto/Screenshot | 🟡 | 🟡 / ❌ |
 | Drive: Fehlertexte, Ergebnis-Toasts, Sichern beim Schließen | 🟡 | 🟡 |
 | Backup-Ampel | prüfen | 🟡 nur Zeitstempel |
 | Profiler-Modus „Alle Messpunkte“ | – | ❌ |
 | Lokale KI: Embedding-Modell | ❌ nicht im Suchindex | ✅ |
-| Lokale KI: Handschrifterkennung | ❌ nicht im Suchindex | ✅ |
 | Beta-Lernfunktionen | ❌ nicht im Suchindex | ✅ |
 | Controller: Mit Controller lernen | ❌ nicht im Suchindex | ✅ |
 | Controller: Tastenbelegung | ❌ nicht im Suchindex | ❌ nicht im Suchindex |

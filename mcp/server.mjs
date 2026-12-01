@@ -351,7 +351,7 @@ function getActiveBrowserWs() {
 }
 
 // Schreibende Tools: Nach einem Timeout kann die App die Aktion trotzdem abschließen.
-const WRITE_TOOLS = new Set([...CONTENT_WRITE, "impala_heft_add_pages", "impala_heft_delete_pages", "impala_heft_label_lines", "impala_storage_cleanup", "impala_eval"]);
+const WRITE_TOOLS = new Set([...CONTENT_WRITE, "impala_heft_add_pages", "impala_heft_delete_pages", "impala_storage_cleanup", "impala_eval"]);
 
 function getToolTimeoutMs(tool, args = {}) {
 	if (args.timeoutMs && Number(args.timeoutMs) > 0) return Number(args.timeoutMs);
@@ -368,7 +368,7 @@ function getToolTimeoutMs(tool, args = {}) {
 	if (tool === "impala_search" && args.semantic) return 30000;
 	if (tool === "impala_get_performance_trace") return 15000;
 	// Handschrift-Modell muss evtl. erst laden, dann Erkennung pro Zeile
-	if (tool === "impala_heft_page_image" || tool === "impala_heft_label_lines") return 30000;
+	if (tool === "impala_heft_page_image") return 30000;
 	// PDF-Seiten werden einzeln gerendert
 	if (tool === "impala_heft_add_pages") return 60000;
 	if (tool === "impala_heft_delete_pages") return 20000;
@@ -592,7 +592,7 @@ const TOOLS = [
 	},
 	{
 		name: "impala_heft_page_image",
-		description: "Zeigt eine Handschrift-Heftseite als Bild (1000×1414, graues Koordinatenraster alle 100 Einheiten als Zielhilfe für impala_heft_label_lines; mit Seitenhintergrund wie PDF-Vorlagen, Bildern und Textboxen) plus 'appReading' = was das lokale Handschrift-Modell darauf liest. Erster Schritt zum Beschriften: Seite lesen, dann impala_heft_label_lines aufrufen. Seiten-IDs von Heften liefert impala_list_pages; pageCount nennt die Anzahl der Heftseiten.",
+		description: "Zeigt eine Handschrift-Heftseite als Bild (1000×1414, graues Koordinatenraster alle 100 Einheiten; mit Seitenhintergrund wie PDF-Vorlagen, Bildern und Textboxen) plus 'ocrText' = gespeicherter erkannter Seitentext (Handschrift von iPad/Android, Scan-Bilder). Seiten-IDs von Heften liefert impala_list_pages; pageCount nennt die Anzahl der Heftseiten.",
 		inputSchema: {
 			type: "object",
 			properties: {
@@ -631,32 +631,6 @@ const TOOLS = [
 				allow_content: { type: "boolean", description: "Auch Seiten mit Handschrift/Textboxen löschen (Standard false)" },
 			},
 			required: ["page_id", "pages"],
-		},
-	},
-	{
-		name: "impala_heft_label_lines",
-		description: "Speichert deine Lesung einer Heftseite als Trainingsbeispiele für das lokale Handschrift-Modell. Du legst selbst fest, was eine Zeile ist: pro Zeile ein Rahmen in Seitenkoordinaten (laut Raster), die Leserichtung und der exakte Text (wie geschrieben, inkl. Groß-/Kleinschreibung und Satzzeichen; Formeln als z. B. a^2+b^2=c^2). Skizzen/Zeichnungen weglassen. Jeder Strich gehört zum kleinsten Rahmen, der seinen Mittelpunkt enthält. Antwort: pro Zeile Modell-Lesung vs. dein Text, Zeichenfehlerrate des Modells, nicht zugeordnete Striche (zum Nachbessern) und wie oft die Zeilenzerlegung der App von deiner abweicht. Erneutes Beschriften derselben Seite ersetzt deren alte Beispiele; save=false prüft nur.",
-		inputSchema: {
-			type: "object",
-			properties: {
-				page_id: { type: "string", description: "ID oder Titel der Impala-Seite (des Hefts)" },
-				page: { type: "number", description: "Heftseite, ab 1 (Standard 1)" },
-				lines: {
-					type: "array",
-					description: "Zeilen der Seite",
-					items: {
-						type: "object",
-						properties: {
-							box: { type: "array", items: { type: "number" }, description: "[x0, y0, x1, y1] in Seitenkoordinaten" },
-							text: { type: "string", description: "Exakter Text der Zeile" },
-							angle: { type: "number", description: "Leserichtung in Grad: 0 = links→rechts (Standard), 90 = oben→unten, -90 = unten→oben, 180 = kopfüber" },
-						},
-						required: ["box", "text"],
-					},
-				},
-				save: { type: "boolean", description: "false = nur prüfen, nichts speichern (Standard true)" },
-			},
-			required: ["page_id", "lines"],
 		},
 	},
 ];

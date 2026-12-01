@@ -2,7 +2,6 @@
 // Wird nur im CI-Workflow ausgeführt und nicht zurück ins Repository committet.
 
 import fs from "node:fs";
-import crypto from "node:crypto";
 
 const version = process.argv[2];
 // Release: MAJOR.MINOR.PATCH. Zwischenstände von main: MAJOR.MINOR.PATCH-dev.N (siehe deploy-pwa.yml).
@@ -41,21 +40,6 @@ if (!/const CACHE = "impala67-v[^"]+"/.test(worker)) {
 }
 worker = worker.replace(/const CACHE = "impala67-v[^"]+"/, `const CACHE = "impala67-v${version}"`);
 fs.writeFileSync(workerPath, worker);
-
-// Handschrift-Modellversion = Prüfsumme von Modell und Wörterbuch: ändert sich genau dann, wenn eins davon
-// neu eingecheckt wird (neuer Cache im Worker, einmalige Neuerkennung aller Heftseiten).
-const modelPath = "./web/handwriting-model.onnx";
-const lexiconPath = "./web/handwriting-lexicon-de.txt";
-const modelVersionPath = "./web/handwriting-model-version.js";
-const modelHash = crypto.createHash("sha256").update(fs.readFileSync(modelPath)).update(fs.readFileSync(lexiconPath)).digest("hex").slice(0, 12);
-let modelVersion = fs.readFileSync(modelVersionPath, "utf8");
-if (!/export const HANDWRITING_MODEL_VERSION = "[^"]+"/.test(modelVersion)) {
-  console.error("HANDWRITING_MODEL_VERSION fehlt in web/handwriting-model-version.js");
-  process.exit(1);
-}
-modelVersion = modelVersion.replace(/export const HANDWRITING_MODEL_VERSION = "[^"]+"/, `export const HANDWRITING_MODEL_VERSION = "${modelHash}"`);
-fs.writeFileSync(modelVersionPath, modelVersion);
-console.log(`Handschrift-Modellversion gesetzt: ${modelHash}.`);
 
 // Android-APKs gibt es nur zu Releases; versionCode kennt keine Zwischenstände.
 // Schema ab 2.2.115 (vorher major*100000 + minor*1000 + patch, lokale Builds lagen darüber):

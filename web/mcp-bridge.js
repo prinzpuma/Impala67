@@ -502,15 +502,10 @@ export function initMcpBridge() {
 						result = { ok: true, deleted: wantPages, pageCount: countNow ?? (pages.length - want.length) };
 						break;
 					}
-					// PERF: Trainings-Werkzeug samt Wortliste (~75 KB) erst bei Bedarf laden, nicht bei jedem Start.
+					// PERF: erst bei Bedarf laden, nicht bei jedem Start.
 					case "impala_heft_page_image": {
 						const pageId = resolveHeftPage(args.page_id).id;
 						result = await (await import("./heft-label.js")).HEFT_LABEL.pageImage({ ...args, page_id: pageId });
-						break;
-					}
-					case "impala_heft_label_lines": {
-						const pageId = resolveHeftPage(args.page_id).id;
-						result = await (await import("./heft-label.js")).HEFT_LABEL.labelLines({ ...args, page_id: pageId });
 						break;
 					}
 					default: {

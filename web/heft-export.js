@@ -1,5 +1,5 @@
 "use strict";
-import { S, STATE } from "./state.js";
+import { S } from "./state.js";
 import { U } from "./util.js";
 import { icon } from "./icons.js";
 import { CORE } from "./rust-core.js";
@@ -75,21 +75,6 @@ export async function exportPdf(pageId, indices, { loadDoc, renderCanvas, downlo
 		: (loadDoc ? await loadDoc(pageId) : null);
 	const idxs = d ? exportIdxs(d, indices) : [];
 	if (toast) toast("PDF mit " + idxs.length + " Seite(n) gespeichert");
-}
-
-// Alle Stift-Striche der App als Rohdaten (Punkte), z. B. als Trainingsdaten für die Handschrift-Erkennung.
-// Nur Seiten mit Strichen; `index` ist die Seitennummer im Heft (ab 0).
-export function allInk(trainingSamples = []) {
-	const notebooks = [];
-	for (const pageId of STATE.heftIds()) {
-		const doc = STATE.heftDoc(pageId);
-		const pages = ((doc && doc.pages) || [])
-			.map((pg, index) => ({ index, id: pg.id, paper: pg.paper, ocrText: pg.ocrText || "", strokes: pg.strokes || [] }))
-			.filter((pg) => pg.strokes.length);
-		if (pages.length) notebooks.push({ pageId, title: S.pages[pageId]?.title || "Heft", pages });
-	}
-	const strokeCount = notebooks.reduce((n, nb) => n + nb.pages.reduce((m, pg) => m + pg.strokes.length, 0), 0);
-	return { format: "impala67-ink", version: 1, exportedAt: new Date().toISOString(), strokeCount, notebooks, trainingSamples };
 }
 
 export async function deliverExport(files, download = U.downloadBlob) {

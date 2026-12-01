@@ -116,7 +116,7 @@ neben die PWA (gleiche Breite) legen.
 | PWA | Android |
 |---|---|
 | Heft-Zeichnen (`heft*.js`) | `androidx.ink` + Heft-FFI (`heftPage`, `heftApply` …) |
-| Handschrift (`handschrift.js`, `heft-indexer.js`) | ML Kit Digital Ink |
+| Handschrift-Text (PWA ohne eigene Erkennung) | ML Kit Digital Ink |
 | Scanner (`heft-scan*.js`) | ML Kit Document Scanner oder eigener Scanner (Kern `scan_*`) |
 | QR (`qr-scanner.js`) | Google-Codescanner |
 | Sync-WebSocket, Hintergrund | OkHttp-WebSocket, WorkManager (`sync/BackgroundWork.kt`) |

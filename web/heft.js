@@ -2,7 +2,6 @@
 import { S, STATE } from "./state.js";
 import { DB } from "./db.js";
 import { U } from "./util.js";
-import { HANDSCHRIFT } from "./handschrift.js";
 import { PDFS } from "./pdfs.js";
 import { movePage, canDeletePages } from "./heft-pages-core.js";
 import { documentShadow, diffDocument, diffChangedPages, applyOpsToShadow, emptyHeftPage, pageImages, pageHeight, PAGE_W } from "./heft-document-core.js";
@@ -78,7 +77,7 @@ import { toggleSidebar } from "./sidebar-toggle.js";
 // Konflikt-Kopien — und zwei Geräte, die gleichzeitig im selben Heft zeichnen,
 // führen ihre Striche automatisch zusammen.
 //
-// Scanner: Oberfläche in heft-scanner-ui.js, Bildverarbeitung in heft-scan.js; Handschrift-OCR in handschrift.js.
+// Scanner: Oberfläche in heft-scanner-ui.js, Bildverarbeitung in heft-scan.js; Scan-Text in heft-indexer.js.
 
 export const HEFT = (() => {
 	// Zuletzt angesehene Seite je Heft (Gerätewahl): Öffnen springt dorthin, die Startseite zeigt sie als Vorschau.
@@ -368,11 +367,10 @@ export const HEFT = (() => {
 		// Der Reducer meldet das Event über state:heft-changed — damit rückt auch der Schatten vor.
 		await PERF_PROFILER.run("heft.save-dispatch", () => STATE.dispatch("heftOps", { pageId: savePid, ops }, { origin: EDITOR }), { ops: ops.length }, 16);
 		if (savePid === pid && saveDoc === doc) relinkLasso(doc);
-		// Handschrift neu lesen, wo sich Striche geändert haben – EINE Stelle für Schreiben,
-		// Radieren, Rückgängig und Lasso. Vorher nur nach Stiftstrichen: Wegradiertes blieb
-		// in der Suche auffindbar.
+		// Alle Striche einer Seite weg (Radieren, Rückgängig, Lasso): ihr erkannter Text (von iPad/Android)
+		// darf nicht weiter in der Suche stehen – heft-indexer.js leert ihn.
 		const strokePages = new Set(ops.filter((op) => op.t === "s+" || op.t === "s-" || op.t === "s=").map((op) => op.p));
-		for (const page of saveDoc.pages) if (strokePages.has(page.id)) BUS.emit("heft:schedule-page", { pageId: savePid, page });
+		for (const page of saveDoc.pages) if (strokePages.has(page.id) && !page.strokes?.length) BUS.emit("heft:strokes-cleared", { pageId: savePid, page });
 		await PERF_PROFILER.run("heft.snapshot", () => maybeSnapshot(savePid, saveDoc), {}, 30);
 	}
 
@@ -1764,7 +1762,6 @@ export const HEFT = (() => {
 			PERF_PROFILER.measure("heft.layout", () => layout(), { pages: doc.pages.length }, 16);
 			if (idx) PERF_PROFILER.measure("heft.go", () => go(idx), { page: idx }, 16);
 
-			if (doc && doc.pages && doc.pages[idx]) BUS.emit("heft:schedule-page", { pageId: pid, page: doc.pages[idx] });
 			purgeOrphanLegacyInk();
 			pruneSnapshots(pageId).catch(() => {}); // abgelaufene Verlauf-Snapshots beim Öffnen wegräumen
 		} finally {

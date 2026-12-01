@@ -6,7 +6,6 @@ pub use impala_crypto as crypto;
 pub use impala_drive as drive;
 pub use impala_fach as fach;
 pub use impala_heft as heft;
-pub use impala_ink as ink;
 pub use impala_markdown as markdown;
 pub use impala_model as model;
 pub use impala_net as net;

@@ -1599,9 +1599,6 @@ pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
 .settings-status { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 10px 13px }
 .settings-status > span:nth-child(2) { display: grid; gap: 2px; min-width: 0; flex: 1 }
 .settings-status > #localEmbeddingActions { display: flex; flex: 0 0 auto }
-/* Handschrift: vier Aktionen passen nicht neben den Text – eigene Zeile darunter */
-#ai-handwriting .settings-status { flex-wrap: wrap }
-#handwritingActions { display: flex; flex-wrap: wrap; gap: 7px; flex: 1 0 100%; padding-left: 19px }
 .settings-status-dot { width: 9px; height: 9px; flex: 0 0 9px; border-radius: 50%; background: var(--text2); box-shadow: 0 0 0 4px var(--surface) }
 .settings-status-dot.is-ok, .settings-status.is-ok > .settings-status-dot { background: var(--success); box-shadow: 0 0 0 4px var(--success-soft) }
 .settings-status-dot.is-warn, .settings-status.is-warn > .settings-status-dot { background: var(--warn); box-shadow: 0 0 0 4px rgb(var(--c-yellow) / .12) }
