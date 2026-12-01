@@ -38,6 +38,7 @@ for (const dir of RUNS) {
 	for (const f of readdirSync(join(DATA, dir)).filter((f) => f.endsWith(".jsonl"))) {
 		const isFail = f.endsWith(".failed.jsonl");
 		for (const r of readJsonl(join(DATA, dir, f))) {
+			if (isFail && !r.messages?.length) continue; // Server nicht erreichbar – kein echter Versuch
 			const t = isFail ? r.id : taskOf(r.id);
 			const m = isFail ? seenFail : seenOk;
 			if (!m.has(t)) m.set(t, []);

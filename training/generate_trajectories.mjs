@@ -316,12 +316,13 @@ async function main() {
 			try { const row = JSON.parse(line); if (row?.id) byId.set(row.id, row); } catch {}
 		}
 	}
-	// Schon gescheiterte Versuche (id + rep) beim Fortsetzen nicht wiederholen.
+	// Schon gescheiterte Versuche (id + rep) beim Fortsetzen nicht wiederholen – außer sie scheiterten
+	// ohne Verlauf (Server nicht erreichbar): die waren kein echter Versuch.
 	const failedDone = new Set();
 	const failedPath = rawPath.replace(/\.jsonl$/, "") + ".failed.jsonl";
 	if (existsSync(failedPath) && !flag("fresh-data")) {
 		for (const line of readFileSync(failedPath, "utf8").split("\n")) {
-			try { const f = JSON.parse(line); if (f?.id && f.rep) failedDone.add(`${f.id}_r${f.rep}`); } catch {}
+			try { const f = JSON.parse(line); if (f?.id && f.rep && f.messages?.length) failedDone.add(`${f.id}_r${f.rep}`); } catch {}
 		}
 	}
 	let passedCount = 0, totalCount = 0;
