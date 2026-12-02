@@ -209,7 +209,8 @@ export const DB = (() => {
 		}
 		return result;
 	}
-	const addEvent = (ev) => addEvents([ev]);
+	// Ein Event oder eine Liste (dann alle in einer Transaktion: ganz oder gar nicht).
+	const addEvent = addEvents;
 	const allEvents = () => named("db.all-events", () => ro("events", (s) => s.getAll()));
 	const eventAtSeq = (seq) => ro("events", (s) => s.get(Number(seq) || 0));
 	// Anzahl, höchste seq und letzte id des Logs (Gültigkeit des Start-Checkpoints).

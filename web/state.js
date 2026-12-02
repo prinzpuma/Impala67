@@ -309,7 +309,8 @@ export const STATE = (() => {
 			const out = JSON.parse(run(M, stamp));
 			const events = Array.isArray(out.events) ? out.events : [];
 			try {
-				for (const { ev } of events) await DB.addEvent(ev);
+				// Eine Transaktion: Scheitert das Speichern, liegt kein halber Stand im Log.
+				if (events.length) await DB.addEvent(events.map(({ ev }) => ev));
 			} catch (e) {
 				U.toast("Speichern fehlgeschlagen: " + (e && e.message ? e.message : e), "error");
 				await load();
@@ -327,6 +328,22 @@ export const STATE = (() => {
 		});
 		_dispatchChain = job.then(() => undefined, () => undefined);
 		return job;
+	}
+	// Viele eigene Events auf einmal (Import): [[type, payload], …] in einer Transaktion und mit einem
+	// Render statt einem je Event. Liefert die gespeicherten Events.
+	async function dispatchMany(list) {
+		if (!list.length) return [];
+		const out = await commitCoreEvents((m, stampOf) => JSON.stringify({
+			events: list.map(([type, raw]) => {
+				const payload = raw && typeof raw === "object" ? structuredClone(raw) : raw;
+				for (const fn of _dispatchHooks.before) {
+					try { fn(type, payload); } catch (e) { console.warn("dispatch-Hook (before):", e); }
+				}
+				const json = CORE.ModelCore.localEvent(type, payload === undefined ? "" : JSON.stringify(payload), ...stampOf());
+				return { ev: JSON.parse(json), touched: JSON.parse(m.applyLocal(json)) };
+			}),
+		}));
+		return out.events.map(({ ev }) => ev);
 	}
 
 	// ---- Start ------------------------------------------------------------------------------
@@ -738,7 +755,7 @@ export const STATE = (() => {
 	}
 
 	return {
-		onChange: null, dispatch, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied,
+		onChange: null, dispatch, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied,
 		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftIndexSummary, heftAdoptBackgroundOps, heftMeta, heftPreview,
 		scheduleCheckpoint, checkpointNow: persistCheckpoint, loadedSeq: () => M.loadedSeq(), loadedTime: () => M.loadedTime(), cardRevision: () => _cardRev, pageRevision: () => _pageRev,
 		migrateLegacySecretsToSync, importConflicts, conflictLegacyItems, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, pageInTree, deckInTree,

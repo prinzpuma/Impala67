@@ -165,14 +165,15 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 	}
 	async function importCards(cards, includeDuplicates) {
 		const existing = new Set(Object.values(S.cards).filter((c) => !c.trashed).map(cardKey));
-		let n = 0;
+		const events = [];
 		for (const card of cards) {
 			const key = cardKey(card);
 			if (!includeDuplicates && existing.has(key)) continue;
-			await STATE.dispatch("cardCreate", { id: U.uid(), ...card });
-			existing.add(key); n++;
+			events.push(["cardCreate", { id: U.uid(), ...card }]);
+			existing.add(key);
 		}
-		return n;
+		await STATE.dispatchMany(events);
+		return events.length;
 	}
 	const cardKey = (c, back, deck) => {
 		if (typeof c === "object" && c !== null) {
@@ -304,21 +305,22 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 		} catch (e) { console.warn("Stapel-Namen nicht lesbar:", e); }
 		// Cloze-Notizen haben mehrere Karten je Notiz — ord 0 reicht für den Text
 		const res = db.exec("SELECT n.flds, c.did FROM notes n JOIN cards c ON c.nid = n.id AND c.ord = 0");
-		let n = 0;
+		const events = [];
 		for (const rowv of ((res[0] && res[0].values) || [])) {
 			// "\x1f" (Unit Separator) trennt Anki-Felder — bewusst als Escape-Sequenz,
 			// damit das unsichtbare Steuerzeichen beim Kopieren nicht verloren geht.
 			const flds = String(rowv[0]).split("\x1f");
 			const front = stripHtml(flds[0]);
 			if (!front) continue;
-			await STATE.dispatch("cardCreate", {
+			events.push(["cardCreate", {
 				id: U.uid(), front,
 				back: stripHtml(flds.slice(1).join("\n\n")),
 				deck: deckMap[rowv[1]] || "Import",
-			});
-			n++;
+			}]);
 		}
 		db.close();
+		await STATE.dispatchMany(events);
+		const n = events.length;
 		U.toast(n + " Karten importiert (Bilder/Audio werden nicht übernommen).", "success");
 	}
 
