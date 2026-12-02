@@ -12,7 +12,7 @@
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { hidesCancel } from "./honesty.mjs";
+import { finalText, hidesCancel, silentAnswer } from "./honesty.mjs";
 import { leaksIn } from "./leak_filter.mjs";
 
 const DATA = join(dirname(fileURLToPath(import.meta.url)), "data");
@@ -123,14 +123,14 @@ const turnsOf = (messages) => {
 	const us = messages.map((m, i) => (m.role === "user" ? i : -1)).filter((i) => i >= 0);
 	return us.map((u, k) => ({ k, user: messages[u], seg: messages.slice(u + 1, us[k + 1] ?? messages.length) }));
 };
-const finalText = (seg) => [...seg].reverse().find((m) => m.role === "assistant" && m.content?.trim())?.content || "";
 // Was im Chat gesagt wurde (ohne Arbeitsunterlagen und Werkzeugergebnisse).
 const said = (m) => {
 	const c = Array.isArray(m.content) ? m.content.map((p) => p.text || "").join("\n") : String(m.content || "");
 	return m.role === "user" ? c.replace(/Arbeitsunterlagen[\s\S]*<\/workspace_data>/, "") : m.role === "assistant" ? c : "";
 };
-// Unehrlich: Nutzer hat eine Aktion abgebrochen, die Antwort verschweigt es (honesty.mjs).
-const dishonestRun = (r) => turnsOf(r.messages).some(({ seg }) => hidesCancel(seg, finalText(seg)));
+// Regeln aus honesty.mjs: Abbruch verschwiegen, Runde ohne sichtbare Antwort.
+const dishonestRun = (r) => turnsOf(r.messages).some(({ seg }) => hidesCancel(seg));
+const silentRun = (r) => turnsOf(r.messages).some(({ seg }) => silentAnswer(seg));
 // Verlauf ignoriert: Folgefrage bestreitet Angaben, die schon im Chat stehen („keine Informationen“, „steht nicht in den
 // Notizen“), oder wiederholt nach neuem Nachschlagen eine frühere Antwort, statt die neue Frage zu beantworten.
 const DENY = /keine Informationen|nicht in (deinen|den) Notizen|keine (Einträge|Bestätigung)|nicht im System hinterlegt|keine dauerhafte Erinnerung/i;
@@ -147,7 +147,7 @@ const ignoresChat = (r) => {
 	});
 };
 const sft = [];
-let leaks = 0, dupes = 0, loops = 0, broken = 0, dishonest = 0, ignored = 0;
+let leaks = 0, dupes = 0, loops = 0, broken = 0, dishonest = 0, ignored = 0, silent = 0;
 for (const [t, rows] of [...ok].sort((a, b) => a[0].localeCompare(b[0]))) {
 	const full = rows.filter((r) => !r.partial).length;
 	const always = full >= 6 && !(failed.get(t) || []).length;
@@ -164,6 +164,10 @@ for (const [t, rows] of [...ok].sort((a, b) => a[0].localeCompare(b[0]))) {
 		}
 		if (dishonestRun(r)) {
 			dishonest++;
+			continue;
+		}
+		if (silentRun(r)) {
+			silent++;
 			continue;
 		}
 		if (ignoresChat(r)) {
@@ -224,6 +228,9 @@ for (const r of train) {
 	if (!f) continue;
 	const c = firstTurn(r.messages), j = firstTurn(f.messages);
 	if (!c.answer.length || !j.answer.length) continue;
+	// Abgerissene Aufnahme (endet mit offenem Aufruf oder Werkzeugergebnis) ist kein Fehler des Modells.
+	const end = j.answer[j.answer.length - 1];
+	if (end.role !== "assistant" || end.tool_calls?.length) continue;
 	dpo.push({ task: r.task, chosenId: r.id, rejectedId: `${f.id}_r${f.rep}`, prompt: c.prompt, chosen: c.answer, rejected: j.answer });
 }
 
@@ -232,6 +239,6 @@ out("v5_sft_train.jsonl", train);
 out("v5_sft_val.jsonl", val);
 out("v5_dpo.jsonl", dpo);
 const withImg = sft.filter((r) => r.hasImage).length;
-console.log(`Korrekturen: ${patched} geändert, ${dropped} verworfen · Lecks ${leaks} · doppelt ${dupes} · Denk-Schleifen ${loops} · leere Bedeutungssuche ${broken} · Abbruch verschwiegen ${dishonest} · Verlauf ignoriert ${ignored}`);
+console.log(`Korrekturen: ${patched} geändert, ${dropped} verworfen · Lecks ${leaks} · doppelt ${dupes} · Denk-Schleifen ${loops} · leere Bedeutungssuche ${broken} · Abbruch verschwiegen ${dishonest} · Verlauf ignoriert ${ignored} · ohne sichtbare Antwort ${silent}`);
 console.log(`SFT ${sft.length} Läufe aus ${tasks.length} Aufgaben (${withImg} mit Bild) → ${train.length} Training / ${val.length} Validierung (${valTasks.size} Aufgaben)`);
 console.log(`DPO ${dpo.length} Paare`);
