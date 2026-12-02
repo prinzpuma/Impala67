@@ -986,9 +986,10 @@ export const EDITOR = (() => {
 		const split = splitFieldAtCaret(field, text);
 		const upto = split.vor;
 
-		// Slash-Menü öffnen/aktualisieren
-		const sm = upto.match(/\/([a-zäöüß0-9]*)$/i);
-		if (sm && (upto.length === sm[0].length || /\s\/[a-zäöüß0-9]*$/i.test(upto))) {
+		// Slash-Menü öffnen/aktualisieren. Leerzeichen und Bindestrich gehören nach dem ersten Zeichen zur
+		// Suche („/überschrift 1“, „/to-do“); passt nichts mehr, schließt openSlash das Menü.
+		const sm = upto.match(/\/((?:[a-zäöüß0-9][a-zäöüß0-9 -]*)?)$/i);
+		if (sm && (upto.length === sm[0].length || /\s$/.test(upto.slice(0, -sm[0].length)))) {
 			openSlash(bid, sm[1], upto.length);
 			return false;
 		} else if (slash) closeMenus();
