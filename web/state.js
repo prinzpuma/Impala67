@@ -140,7 +140,8 @@ export const STATE = (() => {
 	function afterApply(ev, touched, meta) {
 		_stateRevision++;
 		VIEWS.touch(touched);
-		if (touched.pages || touched.heft) _pageRev++;
+		// Workspace-Namen gehen in Seitenabfragen ein (Fach-Erkennung, Bibliothek).
+		if (touched.pages || touched.heft || touched.workspaces) _pageRev++;
 		if (touched.cards || touched.decks || touched.reviews || touched.settings) _cardRev++;
 		if (touched.learningSessions) _learningRev++;
 		if (touched.heft) _heftMeta.delete(touched.heft);
@@ -754,7 +755,9 @@ export const STATE = (() => {
 		gradesBySubject: () => JSON.parse(M.gradesBySubject()),
 		exportGradesMarkdown: (todayLabel = "") => M.exportGradesMarkdown(String(todayLabel)),
 		mergedChatSessions: (localRaw = [], now = "") => JSON.parse(M.mergedChatSessions(JSON.stringify(localRaw), String(now))),
-		pageSubject: (id, ignoreManual = false) => M.pageSubject(String(id || ""), !!ignoreManual),
+		// Je Seitenstand gemerkt: Lernzeit fragt bei jedem Render und alle 5 s, die Unterseiten-Abstimmung
+		// liest dabei die Texte aller Unterseiten.
+		pageSubject: (id, ignoreManual = false) => pageMemo("subject|" + id + "|" + !!ignoreManual, () => M.pageSubject(String(id || ""), !!ignoreManual)),
 		cardSubject: (deck = "", pageId = null) => M.cardSubject(String(deck || ""), pageId ? String(pageId) : undefined),
 	};
 })();
