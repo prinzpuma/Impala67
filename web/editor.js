@@ -257,8 +257,12 @@ export const EDITOR = (() => {
 
 	function focusBlock(bid, offset, kind, cell) {
 		const field = fieldOf(bid, kind || "text", cell);
-		if (field) setCaret(field, offset);
-		else {
+		if (field) {
+			// Textfokus beendet eine Blockauswahl: Sonst fingen deren Tasten (Enter = „Bearbeiten“,
+			// Backspace = löschen) die nächste Eingabe ab – z. B. nach Klick unter den letzten Block.
+			if (selRange) clearSelection();
+			setCaret(field, offset);
+		} else {
 			// Nicht-Text-Block (Bild, Trennlinie …) → äußersten Top-Level-Block selektieren
 			// (auch tief verschachtelt: Tabelle in Callout in Toggle).
 			const c = findContext(bid);
