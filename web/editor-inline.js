@@ -80,6 +80,9 @@ export function inlineMarkdown(node) {
 	const t = (node.tagName || "").toLowerCase();
 	const inner = [...(node.childNodes || [])].map(inlineMarkdown).join("");
 	if (t === "br") return "\n";
+	// Leere Formatierung (z. B. beim Teilen am Feldende abgeschnittenes <strong></strong>) ist kein
+	// Text: Sonst stünde im nächsten Block „****“.
+	if (!inner.replace(INVISIBLES_RE, "") && /^(strong|b|em|i|s|del|strike|u|ins|code|mark)$/.test(t)) return "";
 	if (t === "strong" || t === "b") return "**" + inner + "**";
 	if (t === "em" || t === "i") return "*" + inner + "*";
 	if (t === "s" || t === "del" || t === "strike") return "~~" + inner + "~~";
