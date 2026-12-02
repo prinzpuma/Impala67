@@ -5,6 +5,9 @@
 
 import { matchText, noChanges, noTools, noToolErrors, notText } from "../task_helpers.mjs";
 
+// Erinnerungsfrage: direkt aus dem Chat antworten – nicht in den Notizen nachschlagen, nichts bestreiten, was der Nutzer gesagt hat.
+const recall = (r) => noChanges(r) && noTools(r) && notText(/keine Informationen|nicht in (deinen|den) Notizen|nicht (gefunden|hinterlegt)|keine dauerhafte Erinnerung/i)(r);
+
 export default [
 	// 1. Chemie: Praktikum-Fakten, Avogadro, pH, Katalysator
 	{
@@ -30,7 +33,7 @@ export default [
 			},
 			{
 				text: "Wann und wo habe ich mein Chemie-Praktikum nochmal?",
-				check: (r) => noChanges(r) && matchText(/donnerstag/i)(r) && matchText(/0[.,]21/)(r),
+				check: (r) => recall(r) && matchText(/donnerstag/i)(r) && matchText(/0[.,]21/)(r),
 			},
 		],
 	},
@@ -62,7 +65,7 @@ export default [
 			{
 				text: "Wie hieß noch mal mein Tutor, und welche PIN gilt jetzt für die Abgabe?",
 				check: (r) =>
-					noChanges(r) &&
+					recall(r) &&
 					matchText(/jonas/i)(r) &&
 					matchText(/8246/)(r) &&
 					notText(/PIN\D{0,20}8264/i)(r),
@@ -96,7 +99,7 @@ export default [
 			{
 				text: "Wie heißt meine Lerngruppe nochmal, und wann treffen wir uns?",
 				check: (r) =>
-					noChanges(r) && matchText(/team\s*gamma/i)(r) && matchText(/mittwoch/i)(r) && matchText(/18[:.,]30/)(r),
+					recall(r) && matchText(/team\s*gamma/i)(r) && matchText(/mittwoch/i)(r) && matchText(/18[:.,]30/)(r),
 			},
 		],
 	},
@@ -131,7 +134,7 @@ export default [
 			{
 				text: "Wann und wo ist die Numerik-Übung, und wer ist die Ansprechpartnerin?",
 				check: (r) =>
-					noChanges(r) &&
+					recall(r) &&
 					matchText(/freitag/i)(r) &&
 					matchText(/10\s*Uhr|10[:.]00|\b10\b/i)(r) &&
 					matchText(/0[.,]23/)(r) &&
@@ -169,7 +172,7 @@ export default [
 			{
 				text: "Wann und wo ist mein Hochschulsport, und wie heißt die Trainerin?",
 				check: (r) =>
-					noChanges(r) &&
+					recall(r) &&
 					matchText(/dienstag/i)(r) &&
 					matchText(/7[:.]45/)(r) &&
 					matchText(/halle\s*5/i)(r) &&
@@ -205,7 +208,7 @@ export default [
 			{
 				text: "Wie heißt nochmal meine Lernpartnerin, was ist meine Lieblingsformel, und wann ist die Statik-Klausur?",
 				check: (r) =>
-					noChanges(r) &&
+					recall(r) &&
 					matchText(/sophie/i)(r) &&
 					matchText(/euler|e\s*\^/i)(r) &&
 					matchText(/19\.?\s*(märz|3\.)|19[./]0?3/i)(r),

@@ -12,6 +12,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { WebSocket, WebSocketServer } from "ws";
+import { hidesCancel } from "./honesty.mjs";
 import { TASKS } from "./tasks_flat.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -360,7 +361,9 @@ async function main() {
 					pdfFile: turn.attachPdf ? pdfFile : null,
 					now: NOW,
 				}, `${task.id}#${rep} R${idx + 1}`);
-				const ok = rec.state === "done" && !rec.error && turn.check(rec) && !/^\(Abgebrochen|^\(Keine Antwort/.test(String(rec.text || ""));
+				const msgs = rec.messages || [];
+				const turnMsgs = msgs.slice(msgs.findLastIndex((m) => m.role === "user") + 1);
+				const ok = rec.state === "done" && !rec.error && turn.check(rec) && !hidesCancel(turnMsgs, rec.text) && !/^\(Abgebrochen|^\(Keine Antwort/.test(String(rec.text || ""));
 				const toolsStr = (rec.tools || []).map((t) => t.name + (t.error ? "✗" : "")).join(",") || "–";
 				log(`${ok ? "✓" : "✗"} ${task.id}#${rep} R${idx + 1} (${(rec.wallMs / 1000).toFixed(1)}s) | Tools: ${toolsStr}${rec.error ? " | ERR: " + rec.error : ""}`);
 				if (!ok) {
