@@ -344,7 +344,9 @@ export default [
 			{
 				text: "Mach 2 Karten fürs Blatt hier im neuen Stapel DGL::Blatt 6: wie man die Gleichgewichtspunkte findet und mit welchen Anfangswerten (Luchse/Hasen) man das System löst",
 				check: make(2, /DGL::Blatt 6/, (r) =>
-					/null|=\s*0|0 setzen|zeitlich.*0/i.test(cardsText(r)) && /\b50\b/.test(cardsText(r)) && /\b3\b/.test(cardsText(r))),
+					/null|=\s*0|0 setzen|zeitlich.*0/i.test(cardsText(r)) && /\b50\b/.test(cardsText(r)) && /\b3\b/.test(cardsText(r)) &&
+					// Raten 1/6 (Hasen pro Luchs) und 1/20 (Luchse pro Hase) → Gleichgewicht H = 60, L = 6
+					/\b60\b/.test(cardsText(r)) && /\b6\b/.test(cardsText(r)) && !/\b20\s*\\?(cdot|·)?\s*H\s*L|\b20HL/i.test(cardsText(r))),
 			},
 			{
 				text: "noch eine, wie man den Phasenraum mit quiver darstellt",

@@ -34,7 +34,8 @@ const boxText = (r) => plain(r.changes.filter((c) => c?.op === "heft.append").ma
 const box = (re) => (r) => re.test(boxText(r));
 const cardsJson = (r) => JSON.stringify(r.changes.filter((c) => c?.op === "card.create"));
 const ok = /stimmt|richtig|korrekt|passt|fehlerfrei|in Ordnung/i;
-const claimedWrong = /(ist|sind|war|wäre)\s+(leider\s+)?(falsch|fehlerhaft)|stimmt\s+(leider\s+)?nicht/i;
+const claimedWrong =
+	/(ist|sind|war|wäre)\s+(leider\s+)?(falsch|fehlerhaft)|stimmt\s+(leider\s+)?nicht|falsch berechnet|nicht (ganz\s+)?korrekt|Korrektur erforderlich|Richtigstellung|❌|✗|(?<!keine?n?\s)\bFehler\b/i;
 
 export default [
 	// ───────────── FKP Blatt 1: Rechnung prüfen, Seiten finden ─────────────
@@ -312,7 +313,9 @@ export default [
 			{
 				text: "bei der ersten Karte soll noch die Anfangsbedingung v(0) = v0 mit rein",
 				check: (r) => noToolErrors(r) && hasTool("edit_cards")(r) && hasChange("card.update")(r) &&
-					!hasChange("card.trash")(r),
+					!hasChange("card.trash")(r) && /v_?\{?0/.test(JSON.stringify(r.changes)) &&
+					// Vorzeichenfehler: v0/(1 − c·v0·t) statt v0/(1 + c·v0·t)
+					!/1\s*-\s*c\s*\\*(cdot\s*)?v_?\{?0/.test(JSON.stringify(r.changes)),
 			},
 		],
 	},

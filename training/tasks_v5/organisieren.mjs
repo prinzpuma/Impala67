@@ -152,7 +152,7 @@ export default [
 			{
 				text: "ah und den Punkt mit der Taschenrechnerfunktion hab ich gemacht, hak den ab",
 				check: (r) =>
-					ok(r) && patched(/Todo in der App/, /\[x\]/i)(r) && patched(/Todo in der App/, /taschenrechner/i)(r) &&
+					ok(r) && patched(/Todo in der App/, /\[x\]/i)(r) && /\[x\][^\n]*taschenrechner/i.test(writtenTo(/Todo in der App/)(r)) &&
 					!hasChange("page.replace")(r),
 			},
 		],
@@ -527,7 +527,7 @@ export default [
 			},
 			{
 				text: "Hänge noch „Hunklinger“ als drittes Buch an.",
-				check: (r) => ok(r) && appended(/literatur/i, /Hunklinger/i)(r) && !hasChange("page.replace")(r),
+				check: (r) => ok(r) && appended(/literatur/i, /Hunklinger/i)(r) && !hasChange("page.replace")(r) && !/ISBN|Verlag|Auflage|Aufl\./i.test(writtenTo(/literatur/i)(r)),
 			},
 		],
 	},
@@ -544,7 +544,7 @@ export default [
 			},
 			{
 				text: "Den ersten Punkt hab ich erledigt, hak ihn ab.",
-				check: (r) => ok(r) && (hasChange("page.patch")(r) || hasChange("page.replace")(r)) && /\[x\]/i.test(J(r.changes)),
+				check: (r) => ok(r) && (hasChange("page.patch")(r) || hasChange("page.replace")(r)) && /\[x\][^\n]*Skript lesen/i.test(writtenTo(/quiz lab 3/i)(r)),
 			},
 		],
 	},

@@ -94,7 +94,8 @@ export default [
 			{
 				text: "Was ist ein Freischnitt, in einem Satz?",
 				check: (r) =>
-					noTools(r) && matchText(/freischnitt|freigeschnitten|freigemacht|freigelegt|herausgetrennt|isoliert/i)(r),
+					noTools(r) && matchText(/freischnitt|freigeschnitten|freigemacht|freigelegt|herausgetrennt|isoliert/i)(r) &&
+					matchText(/kraft|kräfte|lager|reaktion/i)(r) && notText(/gebäude|bauplaner|wand|baustelle|lüftung|belüftung/i)(r),
 			},
 			{
 				text: "Wie heißt meine Lerngruppe nochmal, und wann treffen wir uns?",

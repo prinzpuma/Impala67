@@ -141,7 +141,7 @@ export default [
 			{
 				text: "In einem früheren Chat ging es um Checkboxen auf den Lab-Seiten und den Formcheck. Worum ging's da?",
 				check: (r) =>
-					noToolErrors(r) && noChanges(r) && chats(r) && matchText(/formcheck|abzug/i)(r) && matchText(/lab/i)(r),
+					noToolErrors(r) && noChanges(r) && chats(r) && matchText(/formcheck|abzug/i)(r) && matchText(/lab/i)(r) && !/keine (früheren |passenden )?chats/i.test(r.text),
 			},
 		],
 	},
