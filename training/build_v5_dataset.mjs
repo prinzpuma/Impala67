@@ -8,7 +8,7 @@
 //   { "id": "<Lauf-ID>", "msg": <Index>, "reasoning_content"?: "…", "content"?: "…", "why": "…" }  oder
 //   { "id": "<Lauf-ID>", "msg": <Index>, "field": "reasoning_content"|"content", "search": "…", "replace": "…", "why": "…" }
 // Mehrere Dateien data/v5_corrections*.jsonl werden zusammengeführt.
-// Aufruf: node training/build_v5_dataset.mjs [--runs v5_runs,v5_runs2] [--val 0.08] [--keep-easy 2]
+// Aufruf: node training/build_v5_dataset.mjs [--runs v5_runs,v5_runs2] [--val 0.08] [--keep-easy 2] [--out <Ordner>]
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +21,7 @@ const arg = (k, d) => {
 };
 const RUNS = arg("runs", "v5_runs,v5_runs2").split(",").filter((d) => existsSync(join(DATA, d)));
 const VAL = Number(arg("val", "0.08"));
+const OUT = arg("out", DATA); // Zielordner der erzeugten Dateien
 const KEEP_EASY = Number(arg("keep-easy", "2")); // immer gelöste Aufgaben: nur so viele Läufe behalten
 
 const taskOf = (id) => id.replace(/_r\d+(_teil)?$/, "");
@@ -114,8 +115,10 @@ const thinkLoop = (r) => {
 	}
 	return false;
 };
+// Bedeutungssuche mit leerem Ergebnis = Index fehlte (vor dem Stichwort-Rückfall in web/tools.js): kein echtes App-Verhalten.
+const brokenSearch = (r) => r.messages.some((m) => m.role === "tool" && String(m.content).trim() === '{"results":[]}');
 const sft = [];
-let leaks = 0, dupes = 0, loops = 0;
+let leaks = 0, dupes = 0, loops = 0, broken = 0;
 for (const [t, rows] of [...ok].sort((a, b) => a[0].localeCompare(b[0]))) {
 	const full = rows.filter((r) => !r.partial).length;
 	const always = full >= 6 && !(failed.get(t) || []).length;
@@ -126,6 +129,10 @@ for (const [t, rows] of [...ok].sort((a, b) => a[0].localeCompare(b[0]))) {
 		(a, b) => Number(!!a.partial) - Number(!!b.partial) || repeats(a) - repeats(b) || a.id.localeCompare(b.id)
 	);
 	for (const r of sorted) {
+		if (brokenSearch(r)) {
+			broken++;
+			continue;
+		}
 		if (thinkLoop(r)) {
 			loops++;
 			continue;
@@ -175,7 +182,7 @@ const validArgs = (messages) =>
 	);
 const dpo = [];
 for (const r of train) {
-	const fails = (failed.get(r.task) || []).filter((f) => f.turn === 1 && f.messages?.length && validArgs(f.messages));
+	const fails = (failed.get(r.task) || []).filter((f) => f.turn === 1 && f.messages?.length && validArgs(f.messages) && !brokenSearch(f));
 	const f = fails.find((x) => !dpo.some((d) => d.rejectedId === `${x.id}_r${x.rep}`));
 	if (!f) continue;
 	const c = firstTurn(r.messages), j = firstTurn(f.messages);
@@ -183,11 +190,11 @@ for (const r of train) {
 	dpo.push({ task: r.task, chosenId: r.id, rejectedId: `${f.id}_r${f.rep}`, prompt: c.prompt, chosen: c.answer, rejected: j.answer });
 }
 
-const out = (name, rows) => writeFileSync(join(DATA, name), rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
+const out = (name, rows) => writeFileSync(join(OUT, name), rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
 out("v5_sft_train.jsonl", train);
 out("v5_sft_val.jsonl", val);
 out("v5_dpo.jsonl", dpo);
 const withImg = sft.filter((r) => r.hasImage).length;
-console.log(`Korrekturen: ${patched} geändert, ${dropped} verworfen · Lecks ${leaks} · doppelt ${dupes} · Denk-Schleifen ${loops}`);
+console.log(`Korrekturen: ${patched} geändert, ${dropped} verworfen · Lecks ${leaks} · doppelt ${dupes} · Denk-Schleifen ${loops} · leere Bedeutungssuche ${broken}`);
 console.log(`SFT ${sft.length} Läufe aus ${tasks.length} Aufgaben (${withImg} mit Bild) → ${train.length} Training / ${val.length} Validierung (${valTasks.size} Aufgaben)`);
 console.log(`DPO ${dpo.length} Paare`);

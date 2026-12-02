@@ -60,7 +60,9 @@ training/outputs/
 training/data/*.jsonl
 training/data/*.json
 training/data/*.log
-training/data/v5_runs/
+training/data/v5_runs*/
+training/data/*.tar.gz
+training/data/*.txt
 training/data/fixtures/
 training/*.gguf
 training/.venv/
