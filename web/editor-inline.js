@@ -224,6 +224,30 @@ export function keepCaretVisible(field) {
 	else if (cr.bottom > rr.bottom - pad) root.scrollTop += (cr.bottom - (rr.bottom - pad));
 }
 
+// Steht der Caret am Ende einer gerade gerenderten Formatierung (**fett**, *kursiv*, `code` …),
+// hinter sie setzen: Sonst schreibt der Browser alles Weitere mit in <strong>/<em>/<code>.
+// Folgt kein Text, trägt ein Nullbreiten-Leerzeichen den Caret (mdFromEditable entfernt es).
+const INLINE_TAGS = new Set(["STRONG", "B", "EM", "I", "S", "DEL", "STRIKE", "U", "INS", "CODE", "MARK", "A", "SPAN"]);
+export function caretAfterInline(field) {
+	if (typeof window === "undefined" || typeof document === "undefined") return;
+	const sel = window.getSelection();
+	if (!sel || !sel.rangeCount || !sel.isCollapsed) return;
+	const node = sel.anchorNode;
+	if (!node || node.nodeType !== 3 || sel.anchorOffset !== node.nodeValue.length || !field.contains(node)) return;
+	let outer = null;
+	for (let el = node, p = node.parentElement; p && p !== field; el = p, p = p.parentElement) {
+		if (!INLINE_TAGS.has(p.tagName) || p.lastChild !== el || p.getAttribute("contenteditable") === "false") break;
+		outer = p;
+	}
+	if (!outer) return;
+	let next = outer.nextSibling;
+	if (!next || next.nodeType !== 3) {
+		next = document.createTextNode(String.fromCharCode(8203));
+		outer.after(next);
+		sel.collapse(next, 1);
+	} else sel.collapse(next, 0);
+}
+
 // Caret an Zeichen-Offset in einem contenteditable-Feld setzen.
 export function setCaret(field, offset) {
 	if (!field) return;

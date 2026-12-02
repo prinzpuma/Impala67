@@ -45,6 +45,7 @@ import {
 	isSafeHref,
 	caretInfo,
 	setCaret,
+	caretAfterInline,
 } from "./editor-inline.js";
 import { createBlockKeys } from "./editor-keys.js";
 import { diagramLang, renderDiagram } from "./diagram.js";
@@ -1060,6 +1061,7 @@ export const EDITOR = (() => {
 			field.innerHTML = inlineHtml(text);
 			hydrateInlineMath(field);
 			setCaret(field, off);
+			caretAfterInline(field);
 			return false;
 		}
 		return false;
