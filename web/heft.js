@@ -768,6 +768,11 @@ export const HEFT = (() => {
 				a.txt = textsOf(pg).find((o) => o.id === a.txt.id) || a.txt;
 				const cur = a.txt.text; a.txt.text = a.prev; a.prev = cur;
 			}
+			else if (a.kind === "paper") {
+				const cur = pg.paper;
+				if (a.prev === undefined) delete pg.paper; else pg.paper = a.prev;
+				a.prev = cur;
+			}
 			else if (a.kind === "erase") {
 				// Radieren: Originale gegen die Reste tauschen (präzise) bzw. nur zurückholen.
 				const drop = new Set((isRedo ? a.removed : a.added || []).map((s) => s.id));
@@ -1546,6 +1551,7 @@ export const HEFT = (() => {
 		else if (d.heonlypen) { onlyPen = !onlyPen; applyTouchAction(); }
 		else if (d.hesetpaper) {
 			const pg = page(); if (!pg) return;
+			if (pg.paper !== d.hesetpaper) pushUndo({ kind: "paper", prev: pg.paper, pageIdx: idx });
 			pg.paper = d.hesetpaper;
 			closePop();
 			redrawPage(idx); scheduleSave(); renderThumb(idx);
