@@ -73,12 +73,14 @@ export const TOOLS = (() => {
 		return { ok: true };
 	}
 
-	// Bedeutungssuche (RAG im Browser); ohne Embedding-Modell die Stichwortsuche des Kerns.
+	// Bedeutungssuche (RAG im Browser); ohne Embedding-Modell oder ohne Treffer (Index leer/noch im Aufbau)
+	// die Stichwortsuche des Kerns.
 	async function semantic(query) {
 		const hits = await RAG.search(query);
-		if (hits !== null) return { results: hits };
+		if (hits?.length) return { results: hits };
 		const keyword = await core("inspect", { kind: "search", query });
-		return { info: "Kein Embedding-Modell konfiguriert — Stichwortsuche verwendet.", ...keyword };
+		const info = hits === null ? "Kein Embedding-Modell konfiguriert — Stichwortsuche verwendet." : "Bedeutungssuche ohne Treffer — Stichwortsuche verwendet.";
+		return { info, ...keyword };
 	}
 
 	function splitTopLevelArgs(source) {

@@ -90,21 +90,12 @@ impl Env<'_> {
         }
     }
 
+    // Ohne Embedding-Modell oder ohne Treffer (Index leer/noch im Aufbau) die Stichwortsuche des Kerns.
     fn semantic(&self, query: &str) -> Value {
-        match self.search {
-            None => {
-                let args = json!({ "kind": "search", "query": query });
-                let mut out = json!({ "info": "Kein Embedding-Modell konfiguriert — Stichwortsuche verwendet." });
-                if let Some((Value::Object(k), _)) =
-                    impala_tools::run(&mut *lock(self.core), &self.ctx(), "inspect", &args)
-                    && let Some(o) = out.as_object_mut()
-                {
-                    o.extend(k);
-                }
-                out
-            }
+        let info = match self.search {
+            None => "Kein Embedding-Modell konfiguriert — Stichwortsuche verwendet.",
             Some(search) => match search.search(query.to_owned(), 6) {
-                Ok(hits) => {
+                Ok(hits) if !hits.is_empty() => {
                     let list: Vec<Value> = hits
                         .iter()
                         .map(|h| json!({
@@ -112,11 +103,20 @@ impl Env<'_> {
                             "semanticScore": h.semantic_score, "lexicalScore": h.lexical_score, "archived": h.archived,
                         }))
                         .collect();
-                    json!({ "results": list })
+                    return json!({ "results": list });
                 }
-                Err(e) => error_value(&e.to_string()),
+                Ok(_) => "Bedeutungssuche ohne Treffer — Stichwortsuche verwendet.",
+                Err(e) => return error_value(&e.to_string()),
             },
+        };
+        let args = json!({ "kind": "search", "query": query });
+        let mut out = json!({ "info": info });
+        if let Some((Value::Object(k), _)) = impala_tools::run(&mut *lock(self.core), &self.ctx(), "inspect", &args)
+            && let Some(o) = out.as_object_mut()
+        {
+            o.extend(k);
         }
+        out
     }
 
     fn exec(&mut self, name: &str, a: &Value) -> (Value, Option<Value>) {
