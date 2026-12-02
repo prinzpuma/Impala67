@@ -210,7 +210,8 @@ enum BlockKey {
     case selectAll
 }
 
-private let slashTrigger = try! NSRegularExpression(pattern: #"(?:^|\s)/([a-zA-ZäöüÄÖÜß0-9]*)$"#)
+/// Leerzeichen und Bindestrich gehören nach dem ersten Zeichen zur Suche („/überschrift 1“, „/to-do“) wie in web/editor.js.
+private let slashTrigger = try! NSRegularExpression(pattern: #"(?:^|\s)/((?:[a-zA-ZäöüÄÖÜß0-9][a-zA-ZäöüÄÖÜß0-9 -]*)?)$"#)
 private let linkTrigger = try! NSRegularExpression(pattern: #"\[\[([^\[\]\n]*)$"#)
 
 extension NoteModel {
