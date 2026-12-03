@@ -97,6 +97,13 @@ pub struct CodeLine {
     pub error: Option<String>,
 }
 
+impl CodeLine {
+    /// Zeilen mit `$…$` sind Formeln und werden wie Fließtext gesetzt; sonst bleibt der Code wörtlich.
+    fn has_math(&self) -> bool {
+        self.code.contains('$')
+    }
+}
+
 #[derive(Debug, Clone)]
 pub struct MatrixCell {
     pub value: String,
@@ -484,7 +491,7 @@ pub fn parse_worksheet(input: &Value) -> Result<WorksheetSpec, String> {
                 });
             }
             "matrix" | "table" | "tabelle" => {
-                let headers: Vec<String> = b
+                let mut headers: Vec<String> = b
                     .get("headers")
                     .and_then(Value::as_array)
                     .map(|a| a.iter().filter_map(Value::as_str).map(|s| s.trim().to_owned()).collect())
@@ -514,6 +521,11 @@ pub fn parse_worksheet(input: &Value) -> Result<WorksheetSpec, String> {
                         }
                     }
                     rows.push(MatrixRow { label, cells });
+                }
+                // Fehlt die Kopfzelle über der Zeilenbeschriftung, leere voranstellen (sonst verrutschen die Spalten).
+                let max_cells = rows.iter().map(|r| r.cells.len()).max().unwrap_or(0);
+                if !headers.is_empty() && headers.len() == max_cells {
+                    headers.insert(0, String::new());
                 }
                 if rows.is_empty() {
                     return Err(format!(
@@ -663,81 +675,172 @@ fn take_braced(s: &str) -> Option<(String, &str)> {
     None
 }
 
+/// Zeichen für einen LaTeX-Befehl (ohne Backslash). Unbekannte Befehle bleiben sichtbar stehen.
+fn latex_symbol(name: &str) -> Option<&'static str> {
+    Some(match name {
+        "Rightarrow" | "implies" => "⇒",
+        "rightarrow" | "to" => "→",
+        "leftarrow" | "gets" => "←",
+        "leftrightarrow" => "↔",
+        "Leftarrow" => "⇐",
+        "iff" | "Leftrightarrow" => "⇔",
+        "approx" => "≈",
+        "equiv" => "≡",
+        "sim" => "∼",
+        "propto" => "∝",
+        "cdot" => "·",
+        "times" => "×",
+        "div" => "÷",
+        "leq" | "le" => "≤",
+        "geq" | "ge" => "≥",
+        "neq" | "ne" => "≠",
+        "ll" => "≪",
+        "gg" => "≫",
+        "pm" => "±",
+        "mp" => "∓",
+        "infty" => "∞",
+        "partial" => "∂",
+        "nabla" => "∇",
+        "forall" => "∀",
+        "exists" => "∃",
+        "in" => "∈",
+        "notin" => "∉",
+        "subset" => "⊂",
+        "subseteq" => "⊆",
+        "cup" => "∪",
+        "cap" => "∩",
+        "int" => "∫",
+        "oint" => "∮",
+        "sum" => "∑",
+        "prod" => "∏",
+        "sqrt" => "√",
+        "circ" => "∘",
+        "degree" => "°",
+        "ldots" | "dots" => "…",
+        "cdots" => "⋯",
+        "hbar" => "ħ",
+        "ell" => "ℓ",
+        "alpha" => "α",
+        "beta" => "β",
+        "gamma" => "γ",
+        "Gamma" => "Γ",
+        "delta" => "δ",
+        "Delta" => "Δ",
+        "epsilon" | "varepsilon" => "ε",
+        "zeta" => "ζ",
+        "eta" => "η",
+        "theta" | "vartheta" => "θ",
+        "Theta" => "Θ",
+        "kappa" => "κ",
+        "lambda" => "λ",
+        "Lambda" => "Λ",
+        "mu" => "μ",
+        "nu" => "ν",
+        "xi" => "ξ",
+        "pi" => "π",
+        "Pi" => "Π",
+        "rho" | "varrho" => "ρ",
+        "sigma" => "σ",
+        "Sigma" => "Σ",
+        "tau" => "τ",
+        "phi" | "varphi" => "φ",
+        "Phi" => "Φ",
+        "chi" => "χ",
+        "psi" => "ψ",
+        "Psi" => "Ψ",
+        "omega" => "ω",
+        "Omega" => "Ω",
+        "quad" | "qquad" => "  ",
+        "left" | "right" | "displaystyle" => "",
+        _ => return None,
+    })
+}
+
+/// Ersetzt `\name` über den ganzen Befehlsnamen (nicht per Präfix, sonst würde `\le` in `\left` greifen).
+fn replace_commands(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(pos) = rest.find('\\') {
+        out.push_str(&rest[..pos]);
+        let after = &rest[pos + 1..];
+        let name_len = after.bytes().take_while(u8::is_ascii_alphabetic).count();
+        if name_len > 0 {
+            if let Some(sym) = latex_symbol(&after[..name_len]) {
+                out.push_str(sym);
+                rest = &after[name_len..];
+                continue;
+            }
+            out.push('\\');
+            out.push_str(&after[..name_len]);
+            rest = &after[name_len..];
+            continue;
+        }
+        match after.chars().next() {
+            Some(',' | ';' | ':' | ' ') => {
+                out.push(' ');
+                rest = &after[1..];
+            }
+            Some('!') => rest = &after[1..],
+            _ => {
+                out.push('\\');
+                rest = after;
+            }
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// `\sqrt{x}` → „√x“, `\sqrt{N_C N_V}` → „√(N_C N_V)“, `\sqrt[3]{x}` → „^{3}√x“.
+fn replace_sqrt(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut rest = input;
+    while let Some(pos) = rest.find("\\sqrt") {
+        out.push_str(&rest[..pos]);
+        let mut after = &rest[pos + 5..];
+        if after.starts_with(|c: char| c.is_ascii_alphabetic()) {
+            out.push_str("\\sqrt");
+            rest = after;
+            continue;
+        }
+        if let Some(a) = after.strip_prefix('[')
+            && let Some(end) = a.find(']')
+        {
+            let _ = write!(out, "^{{{}}}", &a[..end]);
+            after = &a[end + 1..];
+        }
+        out.push('√');
+        if let Some(a) = after.trim_start().strip_prefix('{')
+            && let Some((inner, r)) = take_braced(a)
+        {
+            let inner = replace_sqrt(inner.trim());
+            let single = inner.chars().count() == 1
+                || (inner.starts_with('\\') && inner[1..].chars().all(|c| c.is_ascii_alphabetic()));
+            if single {
+                out.push_str(&inner);
+            } else {
+                let _ = write!(out, "({inner})");
+            }
+            rest = r;
+        } else {
+            rest = after;
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
 pub fn format_math_text(raw: &str) -> String {
-    let mut s = raw.replace("$$", "").replace('$', "");
+    // `{,}` ist die deutsche Dezimalkomma-Schreibweise in LaTeX.
+    let mut s = raw.replace("$$", "").replace('$', "").replace("{,}", ",");
+    for alias in ["\\dfrac{", "\\tfrac{"] {
+        if s.contains(alias) {
+            s = s.replace(alias, "\\frac{");
+        }
+    }
     s = replace_frac(&s);
-    const REPLACEMENTS: [(&str, &str); 41] = [
-        ("\\Rightarrow", "⇒"),
-        ("\\rightarrow", "→"),
-        ("\\leftrightarrow", "↔"),
-        ("\\Leftarrow", "⇐"),
-        ("\\implies", "⇒"),
-        ("\\iff", "⇔"),
-        ("\\approx", "≈"),
-        ("\\equiv", "≡"),
-        ("\\cdot", "·"),
-        ("\\times", "×"),
-        ("\\leq", "≤"),
-        ("\\geq", "≥"),
-        ("\\neq", "≠"),
-        ("\\le", "≤"),
-        ("\\ge", "≥"),
-        ("\\pm", "±"),
-        ("\\mp", "∓"),
-        ("\\infty", "∞"),
-        ("\\partial", "∂"),
-        ("\\nabla", "∇"),
-        ("\\forall", "∀"),
-        ("\\exists", "∃"),
-        ("\\in", "∈"),
-        ("\\notin", "∉"),
-        ("\\subset", "⊂"),
-        ("\\cup", "∪"),
-        ("\\cap", "∩"),
-        ("\\to", "→"),
-        ("\\int", "∫"),
-        ("\\sum", "∑"),
-        ("\\prod", "∏"),
-        ("\\sqrt", "√"),
-        ("\\alpha", "α"),
-        ("\\beta", "β"),
-        ("\\gamma", "γ"),
-        ("\\delta", "δ"),
-        ("\\Delta", "Δ"),
-        ("\\epsilon", "ε"),
-        ("\\lambda", "λ"),
-        ("\\Sigma", "Σ"),
-        ("\\omega", "ω"),
-    ];
-    for (k, v) in REPLACEMENTS {
-        if s.contains(k) {
-            s = s.replace(k, v);
-        }
-    }
-    for (k, v) in [
-        ("\\Omega", "Ω"),
-        ("\\mu", "μ"),
-        ("\\pi", "π"),
-        ("\\phi", "φ"),
-        ("\\Phi", "Φ"),
-        ("\\psi", "ψ"),
-        ("\\Psi", "Ψ"),
-        ("\\tau", "τ"),
-        ("\\sigma", "σ"),
-        ("\\rho", "ρ"),
-        ("\\theta", "θ"),
-        ("\\eta", "η"),
-        ("\\,", " "),
-        ("\\;", " "),
-        ("\\quad", "  "),
-        ("\\left", ""),
-        ("\\right", ""),
-    ] {
-        if s.contains(k) {
-            s = s.replace(k, v);
-        }
-    }
-    for cmd in ["\\text{", "\\mathrm{", "\\mathbf{"] {
+    s = replace_sqrt(&s);
+    for cmd in ["\\text{", "\\mathrm{", "\\mathbf{", "\\mathit{", "\\textbf{", "\\operatorname{"] {
         while let Some(pos) = s.find(cmd) {
             let after = &s[pos + cmd.len()..];
             if let Some((inner, rest)) = take_braced(after) {
@@ -747,7 +850,7 @@ pub fn format_math_text(raw: &str) -> String {
             }
         }
     }
-    s
+    replace_commands(&s)
 }
 
 fn char_width_factor(ch: char, mono: bool) -> f64 {
@@ -764,33 +867,35 @@ fn char_width_factor(ch: char, mono: bool) -> f64 {
 }
 
 fn est_width(text: &str, font_size: f64, mono: bool) -> f64 {
-    let mut w = 0.0;
-    let mut chars = text.chars().peekable();
-    while let Some(ch) = chars.next() {
-        if (ch == '^' || ch == '_') && chars.peek().is_some() {
-            if chars.peek() == Some(&'{') {
-                chars.next();
-                let mut depth = 1usize;
-                for c in chars.by_ref() {
-                    if c == '{' {
-                        depth += 1;
-                    } else if c == '}' {
-                        depth -= 1;
-                        if depth == 0 {
-                            break;
-                        }
-                    } else {
-                        w += char_width_factor(c, mono) * font_size * 0.74;
-                    }
-                }
-            } else if let Some(c) = chars.next() {
-                w += char_width_factor(c, mono) * font_size * 0.74;
-            }
-            continue;
+    script_segments(text)
+        .iter()
+        .flat_map(|seg| seg.text.chars().map(move |c| char_width_factor(c, mono) * font_size * seg.scale))
+        .sum()
+}
+
+/// Trennt an Leerraum, aber nicht innerhalb von `{…}` (sonst zerfällt `e^{(E-E_F)/k_B T}` über zwei Zeilen).
+fn split_words(text: &str) -> Vec<&str> {
+    let mut words = Vec::new();
+    let mut depth = 0usize;
+    let mut start: Option<usize> = None;
+    for (i, c) in text.char_indices() {
+        match c {
+            '{' => depth += 1,
+            '}' => depth = depth.saturating_sub(1),
+            _ => {}
         }
-        w += char_width_factor(ch, mono) * font_size;
+        if c.is_whitespace() && depth == 0 {
+            if let Some(st) = start.take() {
+                words.push(&text[st..i]);
+            }
+        } else if start.is_none() {
+            start = Some(i);
+        }
     }
-    w
+    if let Some(st) = start {
+        words.push(&text[st..]);
+    }
+    words
 }
 
 fn wrap_lines(raw: &str, max_w: f64, font_size: f64, mono: bool) -> Vec<String> {
@@ -803,7 +908,7 @@ fn wrap_lines(raw: &str, max_w: f64, font_size: f64, mono: bool) -> Vec<String> 
             continue;
         }
         let mut cur = String::new();
-        for word in trimmed.split_whitespace() {
+        for word in split_words(trimmed) {
             let probe = if cur.is_empty() { word.to_owned() } else { format!("{cur} {word}") };
             if !cur.is_empty() && est_width(&probe, font_size, mono) > max_w {
                 lines.push(cur);
@@ -888,6 +993,35 @@ fn tokenize_scripts(text: &str) -> Vec<ScriptSpan> {
     spans
 }
 
+/// Textstück mit Höhenversatz und Schriftgröße relativ zur Grundschrift.
+struct Seg {
+    text: String,
+    shift: f64,
+    scale: f64,
+}
+
+/// Zerlegt Text mit `^`/`_` in Stücke; Hoch-/Tiefstellungen innerhalb von Exponenten werden verschachtelt.
+fn script_segments(text: &str) -> Vec<Seg> {
+    fn push(text: &str, shift: f64, scale: f64, out: &mut Vec<Seg>) {
+        let child = scale * if scale < 0.99 { 0.85 } else { 0.74 };
+        for sp in tokenize_scripts(text) {
+            match sp {
+                ScriptSpan::Normal(s) => match out.last_mut() {
+                    Some(last) if (last.shift - shift).abs() < 1e-6 && (last.scale - scale).abs() < 1e-6 => {
+                        last.text.push_str(&s);
+                    }
+                    _ => out.push(Seg { text: s, shift, scale }),
+                },
+                ScriptSpan::Sup(s) => push(&s, shift - 0.34 * scale, child, out),
+                ScriptSpan::Sub(s) => push(&s, shift + 0.24 * scale, child, out),
+            }
+        }
+    }
+    let mut out = Vec::new();
+    push(text, 0.0, 1.0, &mut out);
+    out
+}
+
 struct TextStyle<'a> {
     size: f64,
     fill: &'a str,
@@ -896,39 +1030,47 @@ struct TextStyle<'a> {
     italic: bool,
 }
 
-fn render_rich_text(svg: &mut String, x: f64, y: f64, st: TextStyle<'_>, text: &str) {
-    let TextStyle { size, fill, weight, mono, italic } = st;
+/// `xml:space="preserve"`: Sonst verwerfen Renderer (rsvg) das Leerzeichen am Anfang eines `tspan`
+/// nach einer Hoch-/Tiefstellung („n_i für“ → „nifür“).
+fn open_text(svg: &mut String, x: f64, y: f64, st: &TextStyle<'_>) {
+    let TextStyle { size, fill, weight, mono, italic } = *st;
     let font = if mono { FONT_MONO } else { FONT_SANS };
     let style_attr = if italic { r##" font-style="italic""## } else { "" };
     let _ = write!(
         svg,
-        r##"<text x="{x:.1}" y="{y:.1}" font-family="{font}" font-size="{size:.1}" font-weight="{weight}" fill="{fill}"{style_attr}>"##
+        r##"<text x="{x:.1}" y="{y:.1}" xml:space="preserve" font-family="{font}" font-size="{size:.1}" font-weight="{weight}" fill="{fill}"{style_attr}>"##
     );
-    let spans = tokenize_scripts(text);
-    let mut shift = 0.0_f64;
-    for sp in spans {
-        match sp {
-            ScriptSpan::Normal(s) => {
-                if shift.abs() > 0.01 {
-                    let _ = write!(svg, r##"<tspan dy="{:.1}">{}</tspan>"##, -shift, esc_xml(&s));
-                    shift = 0.0;
-                } else {
-                    svg.push_str(&esc_xml(&s));
-                }
+}
+
+/// Text ohne Hoch-/Tiefstellung (Code, Unterstriche als Zeichen).
+fn render_plain_text(svg: &mut String, x: f64, y: f64, st: TextStyle<'_>, text: &str) {
+    open_text(svg, x, y, &st);
+    svg.push_str(&esc_xml(text));
+    svg.push_str("</text>");
+}
+
+fn render_rich_text(svg: &mut String, x: f64, y: f64, st: TextStyle<'_>, text: &str) {
+    open_text(svg, x, y, &st);
+    let size = st.size;
+    let segs = script_segments(text);
+    let mut cur = 0.0_f64;
+    for seg in segs {
+        let text = seg.text;
+        let dy = (seg.shift - cur) * size;
+        let scaled = (seg.scale - 1.0).abs() > 1e-6;
+        if dy.abs() < 0.01 && !scaled {
+            svg.push_str(&esc_xml(&text));
+        } else {
+            svg.push_str("<tspan");
+            if dy.abs() >= 0.01 {
+                let _ = write!(svg, r##" dy="{dy:.1}""##);
             }
-            ScriptSpan::Sup(s) => {
-                let target = -size * 0.34;
-                let dy = target - shift;
-                let _ = write!(svg, r##"<tspan dy="{dy:.1}" font-size="{:.1}">{}</tspan>"##, size * 0.74, esc_xml(&s));
-                shift = target;
+            if scaled {
+                let _ = write!(svg, r##" font-size="{:.1}""##, size * seg.scale);
             }
-            ScriptSpan::Sub(s) => {
-                let target = size * 0.24;
-                let dy = target - shift;
-                let _ = write!(svg, r##"<tspan dy="{dy:.1}" font-size="{:.1}">{}</tspan>"##, size * 0.74, esc_xml(&s));
-                shift = target;
-            }
+            let _ = write!(svg, ">{}</tspan>", esc_xml(&text));
         }
+        cur = seg.shift;
     }
     svg.push_str("</text>");
 }
@@ -1068,7 +1210,7 @@ fn measure_block(b: &Block) -> f64 {
                         h += (wrap_lines(&it.name, col_w, 15.0, false).len() as f64) * 20.0;
                     }
                     if !it.body.is_empty() {
-                        h += (wrap_lines(&it.body, col_w, 13.5, true).len() as f64) * 19.0;
+                        h += (wrap_lines(&it.body, col_w, 13.5, false).len() as f64) * 19.0;
                     }
                     h += 12.0;
                 }
@@ -1366,13 +1508,23 @@ fn render_block_svg(svg: &mut String, y: f64, b: &Block, pal: Palette, uid_prefi
                     INDENT_X + 44.0,
                     row_y + 27.0
                 );
-                render_rich_text(
-                    svg,
-                    INDENT_X + 56.0,
-                    row_y + 18.5,
-                    TextStyle { size: 13.5, fill: INK_DARK, weight: 400, mono: true, italic: false },
-                    &l.code,
-                );
+                if l.has_math() {
+                    render_rich_text(
+                        svg,
+                        INDENT_X + 56.0,
+                        row_y + 18.5,
+                        TextStyle { size: 14.5, fill: INK_DARK, weight: 400, mono: false, italic: false },
+                        &format_math_text(&l.code),
+                    );
+                } else {
+                    render_plain_text(
+                        svg,
+                        INDENT_X + 56.0,
+                        row_y + 18.5,
+                        TextStyle { size: 13.5, fill: INK_DARK, weight: 400, mono: true, italic: false },
+                        &l.code,
+                    );
+                }
                 let _ = write!(
                     svg,
                     r##"<circle cx="{:.1}" cy="{:.1}" r="5.5" fill="none" stroke="#a1a1aa" stroke-width="1.2"/>"##,
@@ -1505,12 +1657,12 @@ fn render_block_svg(svg: &mut String, y: f64, b: &Block, pal: Palette, uid_prefi
                         }
                     }
                     if !it.body.is_empty() {
-                        for line in wrap_lines(&it.body, col_w - 32.0, 13.5, true) {
+                        for line in wrap_lines(&it.body, col_w - 32.0, 13.5, false) {
                             render_rich_text(
                                 svg,
                                 x + 16.0,
                                 iy,
-                                TextStyle { size: 13.5, fill: INK_MUTED, weight: 400, mono: true, italic: false },
+                                TextStyle { size: 13.5, fill: INK_MUTED, weight: 400, mono: false, italic: false },
                                 &line,
                             );
                             iy += 19.0;
@@ -1613,7 +1765,8 @@ fn push_block_ocr(ocr: &mut String, b: &Block) {
                 let _ = writeln!(ocr, "{}", format_math_text(i));
             }
             for (i, l) in lines.iter().enumerate() {
-                let _ = writeln!(ocr, "{}: {}", i + 1, l.code);
+                let code = if l.has_math() { format_math_text(&l.code) } else { l.code.clone() };
+                let _ = writeln!(ocr, "{}: {code}", i + 1);
             }
         }
         Block::Matrix { nr, title, headers, rows, .. } => {
@@ -1778,16 +1931,23 @@ fn render_first_header(svg: &mut String, spec: &WorksheetSpec) -> f64 {
         &dur,
     );
     if spec.total_points > 0 {
-        let score_label = format!("____ / {} Pkt", spec.total_points);
-        let box_w = est_width(&score_label, 14.0, false) + 24.0;
+        let score_label = format!("/ {} Pkt", spec.total_points);
+        let blank_w = 40.0;
+        let box_w = blank_w + 8.0 + est_width(&score_label, 14.0, false) + 24.0;
         let bx = right_x - box_w;
         let _ = write!(
             svg,
             r##"<rect x="{bx:.1}" y="82" width="{box_w:.1}" height="32" rx="6" fill="{SOFT_BG}" stroke="{BORDER_COLOR}" stroke-width="1"/>"##
         );
-        render_rich_text(
+        let _ = write!(
             svg,
+            r##"<line x1="{:.1}" y1="105" x2="{:.1}" y2="105" stroke="{INK_DARK}" stroke-width="1.2"/>"##,
             bx + 12.0,
+            bx + 12.0 + blank_w
+        );
+        render_plain_text(
+            svg,
+            bx + 12.0 + blank_w + 8.0,
             103.0,
             TextStyle { size: 14.0, fill: INK_DARK, weight: 600, mono: false, italic: false },
             &score_label,
@@ -1993,5 +2153,79 @@ mod tests {
             render_worksheet(&json!({ "title": "X", "blocks": [{ "type": "lueckentext", "text": "Ohne Lücke" }] }))
                 .is_err()
         );
+    }
+
+    fn page_svg(blocks: Value) -> String {
+        render_worksheet(&json!({ "title": "T", "blocks": blocks })).unwrap().pages[0].svg.clone()
+    }
+
+    #[test]
+    fn fehlersuche_setzt_formeln_und_laesst_code_woertlich() {
+        let out = render_worksheet(&json!({
+            "title": "T",
+            "include_solutions": true,
+            "blocks": [{ "type": "fehlersuche", "lines": [
+                { "code": "$v_g = \\frac{1}{\\hbar} \\frac{dE}{dk}$", "error": "$m^* = \\hbar k$" },
+                "x = a_b + c"
+            ] }]
+        }))
+        .unwrap();
+        let svg = &out.pages[0].svg;
+        assert!(svg.contains("1/ħ dE/dk"), "{svg}");
+        assert!(!svg.contains('$') && !svg.contains("\\frac"));
+        assert!(svg.contains(">x = a_b + c</text>"), "Code ohne $ bleibt wörtlich");
+        assert!(out.pages[1].svg.contains("ħ k") && !out.pages[1].svg.contains("\\hbar"));
+    }
+
+    #[test]
+    fn mathe_text_dezimalkomma_wurzel_und_befehlsnamen() {
+        assert_eq!(format_math_text("$E_g = 1{,}12\\,eV$"), "E_g = 1,12 eV");
+        assert_eq!(format_math_text("\\sqrt{N_C N_V}"), "√(N_C N_V)");
+        assert_eq!(format_math_text("\\sqrt{x} + \\sqrt{\\pi}"), "√x + √π");
+        // Ganzer Befehlsname statt Präfix: `\le` darf `\left`, `\in` darf `\int` nicht zerschießen.
+        assert_eq!(format_math_text("\\left( \\int x \\right)"), "( ∫ x )");
+        assert_eq!(format_math_text("N_D \\gg n_i"), "N_D ≫ n_i");
+    }
+
+    #[test]
+    fn leerzeichen_nach_tiefstellung_bleiben_erhalten() {
+        let svg = page_svg(json!([{ "type": "merksatz", "text": "$n_i$ für $E_g = 1$" }]));
+        assert!(svg.contains(r#"xml:space="preserve""#));
+        assert!(svg.contains("> für E</tspan>"), "{svg}");
+        assert!(svg.contains("> = 1</tspan>"), "{svg}");
+    }
+
+    #[test]
+    fn indizes_im_exponenten_werden_verschachtelt() {
+        let svg = page_svg(json!([{ "type": "merksatz", "text": "$e^{(E-E_F)/k_B T}$" }]));
+        assert!(!svg.contains("E_F") && !svg.contains("k_B"), "{svg}");
+        assert!(svg.contains(">F</tspan>") && svg.contains(">B</tspan>"));
+    }
+
+    #[test]
+    fn punktekasten_zeichnet_echte_schreiblinie() {
+        let svg = page_svg(json!([{ "type": "rechenbox", "prompt": "Rechne.", "points": 24 }]));
+        assert!(svg.contains(">/ 24 Pkt</text>"), "{svg}");
+        assert!(!svg.contains("____") && !svg.contains(">_<"));
+    }
+
+    #[test]
+    fn matrix_ergaenzt_fehlende_kopfzelle_der_beschriftung() {
+        let spec = parse_worksheet(&json!({ "title": "T", "blocks": [{ "type": "matrix", "headers": ["Si", "Ge"],
+            "rows": [{ "label": "E_g", "cells": ["1,12", "0,66"] }] }] }))
+        .unwrap();
+        let Block::Matrix { headers, .. } = &spec.blocks[0] else { panic!() };
+        assert_eq!(headers, &["", "Si", "Ge"]);
+        let full = parse_worksheet(&json!({ "title": "T", "blocks": [{ "type": "matrix", "headers": ["", "Si", "Ge"],
+            "rows": [{ "label": "E_g", "cells": ["1,12", "0,66"] }] }] }))
+        .unwrap();
+        let Block::Matrix { headers, .. } = &full.blocks[0] else { panic!() };
+        assert_eq!(headers.len(), 3);
+    }
+
+    #[test]
+    fn two_col_text_in_normaler_schrift() {
+        let svg = page_svg(json!([{ "type": "two_col", "left": [{ "name": "A", "body": "Fließtext" }] }]));
+        assert!(!svg.contains(FONT_MONO), "{svg}");
     }
 }
