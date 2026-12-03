@@ -510,10 +510,11 @@ const TOOLS = [
 			properties: {
 				action: {
 					type: "string",
-					enum: ["open_page", "close_active_tab", "search_ui", "trigger_sync", "toggle_sidebar", "go_back", "dismiss"],
+					enum: ["open_page", "open_timeline", "close_active_tab", "search_ui", "trigger_sync", "toggle_sidebar", "go_back", "dismiss"],
 					description: "Die auszuführende UI-Aktion (go_back: wie ‹ zurück, schließt auf dem iPad zuerst offene Sheets; dismiss: nur iPad, schließt Sheet oder obersten Dialog)",
 				},
-				target: { type: "string", description: "Ziel für die Aktion (z.B. Seiten-ID oder Titel bei open_page)" },
+				target: { type: "string", description: "Ziel für die Aktion (Seiten-ID oder Titel bei open_page; Zeitstrahl-ID oder Titel bei open_timeline, leer = Übersicht)" },
+				node: { type: "string", description: "Bei open_timeline: Lektion (ID oder Titel) direkt öffnen" },
 				await: { type: "boolean", description: "Bei trigger_sync: Auf Abschluss des Sync-Vorgangs warten (Standard: true). Bei false wird der Sync sofort im Hintergrund angestoßen." },
 				timeoutMs: { type: "number", description: "Optionales individuelles Timeout in Millisekunden für diese Aktion." },
 			},

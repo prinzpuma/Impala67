@@ -14,6 +14,8 @@ import { STORAGE_TOOLS } from "./storage-tools.js";
 import { TOOLS } from "./tools.js";
 import { mcpBridgeEnabled, setMcpBridgeEnabled } from "./mcp-bridge-flag.js";
 import { SANDBOX } from "./sandbox.js";
+import { ZS } from "./zeitstrahl.js";
+import { ZS_STORE } from "./zeitstrahl-store.js";
 
 // web/mcp-bridge.js - Live-Verbindung zwischen Impala67 im Browser und Antigravity MCP
 let bridgeStarted = false;
@@ -363,6 +365,17 @@ export function initMcpBridge() {
 								if (!pageId) { result = { error: "Seite nicht gefunden" }; break; }
 								TABS.openPage(pageId);
 								result = { ok: true, opened: pageId, title: S.pages[pageId]?.title };
+								break;
+							}
+							case "open_timeline": {
+								if (!ZS.enabled()) { result = { error: "KI-Zeitstrahl ist ausgeschaltet (Einstellungen → Lernen → Beta-Lernfunktionen)" }; break; }
+								const tl = args.target ? await ZS_STORE.get(args.target) : null;
+								if (args.target && !tl) { result = { error: "Zeitstrahl nicht gefunden" }; break; }
+								const key = String(args.node || "").trim().toLowerCase();
+								const node = key ? tl?.nodes?.find((n) => n.id.toLowerCase() === key || n.title.trim().toLowerCase() === key) : null;
+								if (key && !node) { result = { error: "Lektion nicht gefunden" }; break; }
+								ZS.open(tl?.id || null, node?.id || null);
+								result = { ok: true, opened: tl?.id || null, title: tl?.title || "Übersicht", ...(node ? { node: node.id } : {}) };
 								break;
 							}
 							case "close_active_tab": {

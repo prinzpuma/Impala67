@@ -6,8 +6,9 @@ const MAX_CSS: usize = 20_000;
 /// `url(data:image/`, wird zu `none`), `expression(`, `javascript:`, `behavior:`, `-moz-binding`,
 /// jedes `<` (also auch `</style`) und Rückwärtsstriche (CSS-Escapes könnten `url(` tarnen).
 /// Wiederholt bis nichts mehr greift, damit zusammengesetzte Muster nicht durchrutschen.
+/// `:root` wird zu `&`: Das Theme steht verschachtelt in der Zeitstrahl-Welt, `:root` träfe dort nichts.
 pub fn sanitize_css(css: &str) -> String {
-    let mut s: String = css.chars().take(MAX_CSS).collect();
+    let mut s: String = css.chars().take(MAX_CSS).collect::<String>().replace(":root", "&");
     for _ in 0..16 {
         let before = s.clone();
         s = s.replace(['<', '\\'], "");

@@ -350,6 +350,7 @@ fn sanitize_css_entfernt_gefaehrliches() {
     assert!(!sanitize_css("javajavascript:script:x").contains("javascript:"));
     assert!(!sanitize_css("u\\72l(https://evil)").contains("url("));
     assert_eq!(sanitize_css(&"a".repeat(30_000)).len(), 20_000);
+    assert_eq!(sanitize_css(":root { --zs-bg: #111; }"), "& { --zs-bg: #111; }");
     // Über apply_edit gespeichert.
     let tl =
         edit(None, json!({ "title": "S", "theme_css": ".x{background:url(http://e)}", "accent": "#ff0000" })).timeline;
