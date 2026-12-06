@@ -93,9 +93,7 @@ export function applyAppearance() {
 	document.body.classList.toggle("density-compact", density === "compact");
 	document.body.classList.toggle("perf-mode", motion === "reduced");
 	const tabsPos = localStorage.getItem("impala67TabsPosition") || "top";
-	document.body.classList.toggle("tabs-in-sidebar", tabsPos === "sidebar");
-	document.body.classList.toggle("tabs-inline", tabsPos === "inline");
-	const fontSize = localStorage.getItem("impala67FontSize") || "m";
+	document.body.classList.toggle("tabs-in-sidebar", tabsPos === "sidebar");	const fontSize = localStorage.getItem("impala67FontSize") || "m";
 	document.body.classList.toggle("font-s", fontSize === "s");
 	document.body.classList.toggle("font-l", fontSize === "l");
 	document.body.classList.toggle("beta-ui", localStorage.getItem("impala67BetaUi") !== "0");
@@ -181,7 +179,8 @@ function settingsViewModel() {
 		density: localStorage.getItem("impala67Density") || DEFAULT_DENSITY,
 		motion: localStorage.getItem("impala67Motion") || "full",
 		fontSize: localStorage.getItem("impala67FontSize") || "m",
-		tabsPosition: localStorage.getItem("impala67TabsPosition") || "top",
+		// Nur „top“ oder „sidebar“; ein gespeichertes „inline“ (kurzzeitig angeboten) zählt als „top“.
+		tabsPosition: localStorage.getItem("impala67TabsPosition") === "sidebar" ? "sidebar" : "top",
 		betaUi: localStorage.getItem("impala67BetaUi") !== "0",
 		breakReminder: getBreakReminder(),
 	};

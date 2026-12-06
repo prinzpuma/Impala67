@@ -423,6 +423,8 @@ function sidebarTabsHtml(shown) {
 	if (!tabsInSidebar()) return "";
 	if (!Array.isArray(S.tabs) || !S.tabs.length) return "";
 	const extra = S.tabs.filter((id) => !shown || !shown.has(id));
+	// Alle offenen Tabs stehen im Baum: kein leerer Abschnitt, nur der Weg zum neuen Tab.
+	if (!extra.length) return `<div class="row sidebar-tab-new" data-tabnew="1" title="Neuen Tab öffnen"><span class="row-chevron spacer"></span><span class="row-title">${lead("plus")}Neuer Tab</span></div>`;
 
 	const chatById = new Map();
 	if (S.tabs.some((id) => id.startsWith("chat:"))) {
@@ -430,7 +432,7 @@ function sidebarTabsHtml(shown) {
 	}
 
 	let html = '<div class="ws-head ws-tabs-head">' +
-		`<span class="ws-name">Offene Tabs <span class="sidebar-tabs-count" title="Offene Seiten sind im Baum mit einem Punkt markiert">${S.tabs.length}</span></span>` +
+		'<span class="ws-name">Offene Tabs</span>' +
 		'<button type="button" class="sidebar-tab-head-add" data-tabnew="1" title="Neuen Tab öffnen" aria-label="Neuen Tab öffnen">＋</button>' +
 		'</div><div class="sidebar-tabs">';
 
@@ -625,9 +627,9 @@ function renderTabs() {
 	}
 	const canBack = canGoBack();
 	const canFwd = canGoForward();
-	let html = '<button class="navbtn" id="btnSidebarToggle" title="Linke Spalte ein-/ausklappen">☰</button>' +
-		`<button class="navbtn" id="btnNavBack" ${canBack ? "" : "disabled"} title="Zurück">‹</button>` +
-		`<button class="navbtn" id="btnNavForward" ${canFwd ? "" : "disabled"} title="Vor">›</button>` +
+	let html = `<button class="navbtn" id="btnSidebarToggle" title="Linke Spalte ein-/ausklappen">${icon("sidebar", "", 16)}</button>` +
+		`<button class="navbtn" id="btnNavBack" ${canBack ? "" : "disabled"} title="Zurück">${icon("chevron-left", "", 16)}</button>` +
+		`<button class="navbtn" id="btnNavForward" ${canFwd ? "" : "disabled"} title="Vor">${icon("chevron-right", "", 16)}</button>` +
 		'<div class="tabstrip">';
 	html += S.tabs.map((id) => {
 		const isChat = id.startsWith("chat:"), isAnki = id === "anki:main";
@@ -643,22 +645,9 @@ function renderTabs() {
 		return `<div class="tabchip${active}" data-key="tab:${id}" data-tabopen="${id}"><span class="tabchip-title">${title}</span><button class="tabchip-x" data-tabclose="${id}" title="Schließen">✕</button></div>`;
 	}).join("");
 	// „+“ öffnet einen neuen Tab (Navigation ersetzt sonst den aktuellen)
-	html += '<button class="tabchip tabchip-new" id="btnTabNew" data-tabnew="1" title="Neuen Tab öffnen">+</button></div>' +
-		'<div class="tabbar-actions" id="tabbarActions" data-key="tabactions" data-owned="1"></div>';
+	html += '<button class="tabchip tabchip-new" id="btnTabNew" data-tabnew="1" title="Neuen Tab öffnen">+</button></div>';
 	setHtmlIfChanged(bar, html);
 	bar.dataset.renderRevision = String(_tabsRevision);
-	syncTabbarActions();
-}
-
-// Tab-Anordnung „Eine Zeile“ (body.tabs-inline): Teilen/★/⋯ der offenen Seite sitzen rechts
-// in der Tab-Leiste statt in einer eigenen Seitenkopf-Zeile. Eigener Slot mit data-owned,
-// damit das Angleichen der Tab-Leiste ihn nicht leert; befüllt von renderMain und renderTabs.
-const tabsInline = () => document.body.classList.contains("tabs-inline");
-function syncTabbarActions() {
-	const slot = $("tabbarActions");
-	if (!slot) return;
-	const pg = S.view === "page" && S.currentPageId ? S.pages[S.currentPageId] : null;
-	setHtmlIfChanged(slot, tabsInline() && pg && pg.kind !== "heft" ? topbarActionsHtml(pg) : "");
 }
 
 function renderMain() {
@@ -675,7 +664,6 @@ function renderMain() {
 	document.body.classList.toggle("anki-view-open", S.view === "anki");
 	document.body.classList.toggle("anki-study-open", S.view === "anki" && S.ankiTab === "study");
 	document.body.classList.toggle("zs-view-open", S.view === "zeitstrahl");
-	syncTabbarActions();
 	// Die Lernzeiterfassung reagiert sofort auf Ansichtswechsel. So verschwindet
 	// die Idle-Frage beim Verlassen eines Lernkontexts ohne den nächsten Tick abzuwarten.
 	if (LERNZEIT.contextChanged) LERNZEIT.contextChanged();
@@ -720,20 +708,14 @@ function renderMain() {
 	// beim Wechsel Home ↔ Seite wird nicht versucht, fremde Container umzudeuten.
 	const canBack = canGoBack();
 	const canFwd = canGoForward();
-	// „Eine Zeile“: keine eigene Kopfzeile — Aktionen stehen in der Tab-Leiste, die
-	// Brotkrumen klein über dem Titel (scrollen mit dem Text weg).
-	const inline = tabsInline();
-	const archivedHtml = pg.archived ? `<div class="archived-banner"><span>${lead("archive")}Diese Seite ist archiviert.</span><button class="mini" data-pageunarchive="${pg.id}">${lead("undo")}Wiederherstellen</button></div>` : "";
 	const pageShellHtml =
-		(inline
-			? (archivedHtml ? '<div class="page-chrome page-chrome-inline" data-key="pagechrome">' + archivedHtml + "</div>" : "")
-			: '<div class="page-chrome" data-key="pagechrome"><div class="page-topbar">' +
-				'<button class="navbtn topbar-sb-toggle" id="btnPageSidebarToggle" title="Linke Spalte ein-/ausklappen">☰</button>' +
-				`<button class="navbtn topbar-sb-toggle topbar-nav-btn" id="btnPageNavBack" data-navback="1" ${canBack ? "" : "disabled"} title="Zurück">‹</button>` +
-				`<button class="navbtn topbar-sb-toggle topbar-nav-btn" id="btnPageNavForward" data-navforward="1" ${canFwd ? "" : "disabled"} title="Vor">›</button>` +
-				breadcrumbHtml(pg) + topbarActionsHtml(pg) + "</div>" + archivedHtml + "</div>") +
+		'<div class="page-chrome" data-key="pagechrome"><div class="page-topbar">' +
+		`<button class="navbtn topbar-sb-toggle" id="btnPageSidebarToggle" title="Linke Spalte ein-/ausklappen">${icon("sidebar", "", 16)}</button>` +
+		`<button class="navbtn topbar-sb-toggle topbar-nav-btn" id="btnPageNavBack" data-navback="1" ${canBack ? "" : "disabled"} title="Zurück">${icon("chevron-left", "", 16)}</button>` +
+		`<button class="navbtn topbar-sb-toggle topbar-nav-btn" id="btnPageNavForward" data-navforward="1" ${canFwd ? "" : "disabled"} title="Vor">${icon("chevron-right", "", 16)}</button>` +
+		breadcrumbHtml(pg) + topbarActionsHtml(pg) + "</div>" +
+		(pg.archived ? `<div class="archived-banner"><span>${lead("archive")}Diese Seite ist archiviert.</span><button class="mini" data-pageunarchive="${pg.id}">${lead("undo")}Wiederherstellen</button></div>` : "") + "</div>" +
 		'<div class="page-scroll" data-key="pagescroll"><div class="page-meta">' +
-			(inline ? '<div class="page-crumbs" data-key="pagecrumbs">' + breadcrumbHtml(pg) + "</div>" : "") +
 			(pg.coverImg || pg.cover
 				? `<div class="page-cover ${pg.coverImg ? "has-img" : "cover-" + pg.cover}" data-key="cover:${esc(pg.coverImg || pg.cover || "")}"${pg.coverImg ? ` data-coverimg="${esc(pg.coverImg)}"` : ""}><div class="cover-btns"><button data-coverpick="1">Cover ändern</button><button data-coverremove="1">Entfernen</button></div></div>`
 				: "") +

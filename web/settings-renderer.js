@@ -96,9 +96,8 @@ function renderAppearance(vm) {
 		{ value: "s", label: "Klein", id: "btnFontS" }, { value: "m", label: "Normal", id: "btnFontM" }, { value: "l", label: "Groß", id: "btnFontL" },
 	], vm.fontSize, "Schriftgröße") }) +
 		UI.row({ id: "motion", title: "Performance-Modus", description: "Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Scan-Texterkennung", trailing: switchControl("inpReduceMotion", "Performance-Modus", vm.motion === "reduced") });
-	const tabsDescription = { sidebar: "Vertikale Tabs in der linken Seitenleiste, offene Seiten im Baum markiert", inline: "Tabs und Seitenaktionen in einer Zeile – mehr Platz für den Inhalt" }[vm.tabsPosition] || "Horizontale Leiste oben (Standard)";
-	const surface = UI.row({ id: "tabs-position", title: "Tab-Anordnung", description: tabsDescription, trailing: UI.segmented("tabsSegments", [
-		{ value: "top", label: "Oben", id: "btnTabsTop" }, { value: "inline", label: "Eine Zeile", id: "btnTabsInline" }, { value: "sidebar", label: "Seitenleiste", id: "btnTabsSidebar" },
+	const surface = UI.row({ id: "tabs-position", title: "Tab-Anordnung", description: vm.tabsPosition === "sidebar" ? "Vertikale Tabs in der linken Seitenleiste, offene Seiten im Baum markiert" : "Horizontale Leiste oben (Standard)", trailing: UI.segmented("tabsSegments", [
+		{ value: "top", label: "Oben", id: "btnTabsTop" }, { value: "sidebar", label: "Seitenleiste", id: "btnTabsSidebar" },
 	], vm.tabsPosition || "top", "Tab-Anordnung") }) +
 		UI.row({ id: "start-library", title: "In der Heft-Bibliothek starten", description: "Öffnet beim Start das GoodNotes-Regal statt der zuletzt offenen Seite – nur auf diesem Gerät", trailing: switchControl("inpStartLibrary", "In der Heft-Bibliothek starten", localStorage.getItem("impala67StartLibrary") === "on") }) +
 		UI.field("Begrüßungsname", "inpHomeName", S.settings.homeUserName || "", { anchor: "home-name", description: "Erscheint in der Begrüßung auf der Startseite. Wird auch dem Betreiber des Sync-Servers angezeigt.", placeholder: "Optional" }) +
