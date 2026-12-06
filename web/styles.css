@@ -87,7 +87,10 @@ body.density-compact { --tab-h: 28px; --tab-pad-x: 10px; --tab-gap: 2px; --tab-b
 .tabchip-new:hover { background: var(--b-tint); color: var(--text) }
 
 /* Vertikale Tabs in der Seitenleiste — 1:1 identisch mit Seitenbaum-Design */
-.sidebar-tabs { margin: 2px 0 var(--space-2); display: flex; flex-direction: column; gap: 1px }
+.sidebar-tabs-box { margin: 2px 0 var(--space-3); padding: 6px; border: 1px solid var(--edge-soft); border-radius: var(--radius-md); background: var(--surface-subtle) }
+body.density-compact .sidebar-tabs-box { padding: 4px; margin-bottom: var(--space-2) }
+.sidebar-tabs-box .ws-tabs-head { margin-top: 0 }
+.sidebar-tabs { display: flex; flex-direction: column; gap: 1px }
 .sidebar-tab-row .sidebar-tab-x { font-size: var(--text-2xs); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-xs); cursor: pointer }
 .sidebar-tab-row .sidebar-tab-x:hover { color: var(--text); background: var(--surface-hover-strong) }
 
@@ -108,6 +111,7 @@ body.tabs-in-sidebar.page-open .topbar-sb-nav { display: inline-flex }
 /* Vertikale Tabs: offene Seiten im Baum mit Punkt markiert (render.js rowHtml); beim Darüberfahren ✕ statt Punkt */
 .row-tabdot { width: 6px; height: 6px; margin: 0 6px 0 4px; border-radius: 50%; background: var(--accent); flex-shrink: 0 }
 .row:hover .row-tabdot, .row:focus-within .row-tabdot { display: none }
+.row.tab-open { color: var(--text); font-weight: 500 }
 /* Seiten-Chrome und Dokumentfläche sind bewusst getrennt: Pfad/A… */
 .page-chrome { flex: 0 0 auto; padding: 7px 14px; min-height: 38px }
 .page-topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3) }

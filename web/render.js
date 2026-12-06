@@ -426,9 +426,9 @@ function sidebarTabsHtml() {
 		try { CHATS.load().forEach((s) => chatById.set(s.id, s)); } catch { /* ignore */ }
 	}
 
-	let html = '<div class="ws-head ws-tabs-head">' +
+	let html = '<div class="sidebar-tabs-box"><div class="ws-head ws-tabs-head">' +
 		'<span class="ws-name">Offene Tabs</span>' +
-		'<button type="button" class="sidebar-tab-head-add" data-tabnew="1" title="Neuen Tab öffnen" aria-label="Neuen Tab öffnen">＋</button>' +
+		`<button type="button" class="sidebar-tab-head-add" data-tabnew="1" title="Neuen Tab öffnen" aria-label="Neuen Tab öffnen">${icon("plus", "", 14)}</button>` +
 		'</div><div class="sidebar-tabs">';
 
 	html += S.tabs.map((id) => {
@@ -451,11 +451,11 @@ function sidebarTabsHtml() {
 		return `<div class="row sidebar-tab-row${active}" data-tabopen="${id}" data-key="sbtab:${id}" title="${esc(title)}">` +
 			'<span class="row-chevron spacer"></span>' +
 			`<span class="row-title">${tabIcon}${esc(title)}</span>` +
-			`<button type="button" class="row-add sidebar-tab-x" data-tabclose="${id}" title="Tab schließen">✕</button>` +
+			`<button type="button" class="row-add sidebar-tab-x" data-tabclose="${id}" title="Tab schließen">${icon("x", "", 12)}</button>` +
 			`</div>`;
 	}).join("");
 
-	html += '</div>';
+	html += '</div></div>';
 	return html;
 }
 
