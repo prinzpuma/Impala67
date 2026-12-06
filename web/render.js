@@ -414,17 +414,12 @@ function repositionSidebarPageMenu(tree) {
 	if (anchor && menu) POPOVERS.position(anchor, menu, { align: "end", gap: 2 });
 }
 
-// Vertikale Tabs: Offene Seiten, die im Baum eine sichtbare Zeile haben, werden dort markiert
-// (rowHtml) statt doppelt gelistet. Oben stehen nur Tabs ohne Baumzeile: Chats, Karten und
-// Seiten in eingeklappten Zweigen. shown = Seiten-IDs, die der Baum gerade zeichnet.
+// Vertikale Tabs: Alle offenen Tabs stehen oben als eigenes Feld; offene Seiten sind
+// zusätzlich im Baum markiert (rowHtml).
 const tabsInSidebar = () => document.body.classList.contains("tabs-in-sidebar");
-let _shownPageRows = null;
-function sidebarTabsHtml(shown) {
+function sidebarTabsHtml() {
 	if (!tabsInSidebar()) return "";
 	if (!Array.isArray(S.tabs) || !S.tabs.length) return "";
-	const extra = S.tabs.filter((id) => !shown || !shown.has(id));
-	// Alle offenen Tabs stehen im Baum: kein leerer Abschnitt, nur der Weg zum neuen Tab.
-	if (!extra.length) return `<div class="row sidebar-tab-new" data-tabnew="1" title="Neuen Tab öffnen"><span class="row-chevron spacer"></span><span class="row-title">${lead("plus")}Neuer Tab</span></div>`;
 
 	const chatById = new Map();
 	if (S.tabs.some((id) => id.startsWith("chat:"))) {
@@ -436,7 +431,7 @@ function sidebarTabsHtml(shown) {
 		'<button type="button" class="sidebar-tab-head-add" data-tabnew="1" title="Neuen Tab öffnen" aria-label="Neuen Tab öffnen">＋</button>' +
 		'</div><div class="sidebar-tabs">';
 
-	html += extra.map((id) => {
+	html += S.tabs.map((id) => {
 		const isChat = id.startsWith("chat:"), isAnki = id === "anki:main";
 		let tabIcon = lead("file"), title = "Unbenannt";
 		if (isChat) {
@@ -513,14 +508,12 @@ function renderSidebar() {
 	}
 	// ★ Favoriten immer oben, dann Workspaces mit Seitenbaum
 	const favs = STATE.favoritePages();
-	_shownPageRows = new Set();
 	let html = favs.length ? '<div class="ws-head"><span class="ws-name">★ Favoriten</span></div>' + favs.map((p) => rowHtml(p, 0, p.workspaceId)).join("") : "";
 	for (const ws of Object.values(S.workspaces)) {
 		html += wsHeadHtml(ws);
 		if (!COLLAPSE.isCollapsed("ws:" + ws.id)) html += branchHtml(null, 0, ws.id) || '<div class="empty small">Keine Seiten</div>';
 	}
-	html = sidebarTabsHtml(_shownPageRows) + html;
-	_shownPageRows = null;
+	html = sidebarTabsHtml() + html;
 	setHtmlIfChanged(tree, html);
 	tree.dataset.sbmode = mode;
 	tree.dataset.renderKey = sidebarKey;
@@ -569,7 +562,6 @@ function rowHtml(pg, depth, wsId) {
 	const kids = STATE.childrenOf(pg.id, ws);
 	const hasKids = kids.length > 0;
 	const collapsed = COLLAPSE.isCollapsed(pg.id);
-	if (_shownPageRows) _shownPageRows.add(pg.id);
 	const tabOpen = tabsInSidebar() && S.tabs.includes(pg.id);
 	// Bug-Fix („kommt noch“, 22. Juli): kein draggable="true" mehr — HTML5-DnD wird in
 	// iPad startet HTML5-DnD nur per Long-Press. Das Verschieben läuft deshalb über

@@ -105,7 +105,7 @@ body.tabs-in-sidebar.page-open .topbar-sb-toggle { display: inline-flex }
 /* Vertikale Tabs: offene Seiten im Baum mit Punkt markiert (render.js rowHtml); beim Darüberfahren ✕ statt Punkt */
 .row-tabdot { width: 6px; height: 6px; margin: 0 6px 0 4px; border-radius: 50%; background: var(--accent); flex-shrink: 0 }
 .row:hover .row-tabdot, .row:focus-within .row-tabdot { display: none }
-.sidebar-tab-new { color: var(--text2); margin-bottom: var(--space-2) }/* Seiten-Chrome und Dokumentfläche sind bewusst getrennt: Pfad/A… */
+/* Seiten-Chrome und Dokumentfläche sind bewusst getrennt: Pfad/A… */
 .page-chrome { flex: 0 0 auto; padding: 7px 14px; min-height: 38px }
 .page-topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3) }
 .page-meta { width: min(760px, 100%); margin: 0 auto; padding: var(--space-1) var(--space-6) var(--space-1-5); flex-shrink: 0 }

@@ -19,7 +19,7 @@
 		{ "id": "shell.chat-mehrfachauswahl", "bereich": "shell", "titel": "Chat-Verlauf: Mehrfachauswahl", "ios": "❌" },
 		{ "id": "shell.seitenleiste-merken", "bereich": "shell", "titel": "Seitenleiste eingeklappt merken, Breite ziehen", "pwa": ["setSidebarWidth"], "ios": "🟡 nicht gemerkt, Systemteiler" },
 		{ "id": "shell.seitenkopf", "bereich": "shell", "titel": "Seitenkopf: Breadcrumb, Rückverweise" },
-		{ "id": "shell.tabs-vertikal-baum", "bereich": "shell", "titel": "Vertikale Tabs: offene Seiten im Baum mit Punkt markiert, oben nur Tabs ohne Baumzeile", "pwa": ["sidebarTabsHtml"], "android": "❌", "ios": "❌" },
+		{ "id": "shell.tabs-vertikal-baum", "bereich": "shell", "titel": "Vertikale Tabs: alle offenen Tabs oben als eigenes Feld, offene Seiten zusätzlich im Baum mit Punkt markiert", "pwa": ["tab-open"], "android": "❌", "ios": "❌" },
 		{ "id": "shell.papierkorb-filter", "bereich": "shell", "titel": "Papierkorb: Filter Alle/Seiten/Stapel/Karten", "android": "❌ nur Seiten", "ios": "prüfen" },
 		{ "id": "shell.toasts", "bereich": "shell", "titel": "Toasts mit Farbe und Aktion (Rückgängig)", "android": "🟡 ohne Farbe/Aktion", "ios": "❌ Aktion, 🟡 nur im Editor" },
 		{ "id": "shell.tastatur-navigation", "bereich": "shell", "titel": "Escape-Kaskade, Palette mit ↑ ↓ Enter, Strg/⌘+K", "pwa": ["shortcuts.js"], "android": "🟡", "ios": "🟡" },
