@@ -100,8 +100,8 @@ body.density-compact .sidebar-tabs-box { padding: 4px; margin-bottom: var(--spac
 
 /* Topbar-Verhalten bei vertikalen Tabs */
 .topbar-sb-nav { display: none; align-items: center; gap: 2px; flex-shrink: 0 }
-.topbar-sb-nav .navbtn { width: 28px; height: 28px; min-height: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center }
-body.density-compact .topbar-sb-nav .navbtn { width: 24px; height: 24px }
+.topbar-sb-nav .navbtn { width: 30px; height: 30px; min-height: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px }
+body.density-compact .topbar-sb-nav .navbtn { width: 26px; height: 26px; border-radius: var(--radius-xs) }
 @media (pointer: coarse) { .topbar-sb-nav .navbtn { width: 40px; height: 40px } }
 .topbar-nav-btn:disabled { opacity: .3; cursor: default; pointer-events: none }
 body.tabs-in-sidebar #tabbar .tabstrip { display: none }
@@ -1956,7 +1956,7 @@ body.light { --sidebar-bg: color-mix(in srgb, var(--panel-solid) 97%, #000) }
 .ws-head { letter-spacing: 0; text-transform: none; font-size: var(--text-sm) }
 :is(#tree .row, #sidebar .topbar .tab) { position: relative; isolation: isolate; border-radius: var(--radius-sm) }
 #tree .row:has(> .page-menu) { z-index: 5 }
-:is(#sidebar .topbar .tab, .navbtn, .topbar-btn) { border-radius: var(--radius-pill) }
+#sidebar .topbar .tab, .navbtn, .topbar-btn { border-radius: var(--radius-pill) }
 :is(#tree .row, #sidebar .topbar .tab):hover { background: var(--b-tint) }
 :is(#tree .row, #sidebar .topbar .tab).active { background: transparent; color: var(--text) }
 :is(#tree .row, #sidebar .topbar .tab).active::before {
