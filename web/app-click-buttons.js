@@ -9,7 +9,6 @@ import { RENDER } from "./render.js";
 import { S, STATE } from "./state.js";
 import { U } from "./util.js";
 import { SETTINGS } from "./settings.js";
-import { LIBRARY } from "./library.js";
 import { TABS } from "./tabs.js";
 import { SEARCH } from "./search.js";
 import { CHAT_FULLSCREEN } from "./chat-fullscreen.js";
@@ -91,9 +90,6 @@ export async function handleButtonClick(t) {
 		case "btnPageNavForward": navForward(); break;
 		case "btnSearchToggle":
 			SEARCH.handleSearchToggle();
-			break;
-		case "btnCreateWs":
-			await LIBRARY.handleCreateWorkspace();
 			break;
 		case "btnAttach":
 		case "btnAttachFull":

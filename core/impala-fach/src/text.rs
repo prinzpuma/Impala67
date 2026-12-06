@@ -4,6 +4,8 @@
 //! hier „kein Buchstabe und keine Ziffer“ nach `char::is_alphanumeric`. Abweichung von `\p{L}\p{N}`
 //! der PWA nur bei seltenen kombinierenden Zeichen (`Other_Alphabetic`), die als Buchstabe zählen.
 
+use std::collections::HashMap;
+
 /// Länge, auf die Titel, Tags und Stapelnamen gekürzt werden (UTF-16-Einheiten wie `slice`).
 const MAX_LEN: usize = 80;
 
@@ -69,8 +71,33 @@ fn starts_with_at(text: &[char], at: usize, term: &[char]) -> Option<usize> {
     (end <= text.len() && text[at..end].iter().zip(term).all(|(&a, &b)| same(a, b))).then_some(end)
 }
 
-/// Begriffe eines Fachs, längste zuerst (wie `buildBoundaryRegex`).
-pub(crate) struct Terms(Vec<Vec<char>>);
+/// Text für die Begriffssuche, einmal aufbereitet und von allen Fächern geteilt: Zeichen, ihre
+/// Kleinform und die Stellen ohne Buchstabe/Ziffer (nur hinter ihnen darf ein Begriff beginnen).
+pub(crate) struct Haystack {
+    chars: Vec<char>,
+    folded: Vec<char>,
+    bounds: Vec<usize>,
+}
+
+impl Haystack {
+    pub(crate) fn new(text: &str) -> Haystack {
+        let chars: Vec<char> = text.chars().collect();
+        let folded = chars.iter().map(|&c| fold(c)).collect();
+        let bounds = chars.iter().enumerate().filter(|&(_, &c)| !is_word(c)).map(|(i, _)| i).collect();
+        Haystack { chars, folded, bounds }
+    }
+}
+
+/// Begriffe eines Fachs, längste zuerst (wie `buildBoundaryRegex`), in Kleinform.
+pub(crate) struct Terms {
+    list: Vec<Vec<char>>,
+    /// Erstes Zeichen → Indizes in `list`, in deren Reihenfolge. An einer Stelle kommen nur Begriffe
+    /// mit passendem Anfang in Frage; vorher wurden an jeder Wortgrenze alle verglichen (Fach einer
+    /// Seite mit vielen Unterseiten: ~60 ms je Aufruf).
+    by_first: HashMap<char, Vec<usize>>,
+    /// Leere Begriffe passen überall (als kürzeste stehen sie hinten).
+    empty: Vec<usize>,
+}
 
 impl Terms {
     pub(crate) fn new<'a>(terms: impl IntoIterator<Item = &'a String>) -> Option<Terms> {
@@ -80,33 +107,56 @@ impl Terms {
         }
         // Stabil absteigend nach UTF-16-Länge wie `sort((a, b) => b.length - a.length)`.
         list.sort_by_key(|t| std::cmp::Reverse(t.encode_utf16().count()));
-        Some(Terms(list.into_iter().map(|t| t.chars().collect()).collect()))
+        let list: Vec<Vec<char>> = list.into_iter().map(|t| t.chars().map(fold).collect()).collect();
+        let (mut by_first, mut empty) = (HashMap::<char, Vec<usize>>::new(), Vec::new());
+        for (i, t) in list.iter().enumerate() {
+            match t.first() {
+                Some(&c) => by_first.entry(c).or_default().push(i),
+                None => empty.push(i),
+            }
+        }
+        Some(Terms { list, by_first, empty })
     }
 
     /// Anzahl der Treffer wie `text.match(regex).length` für
     /// `(?:^|[^\p{L}\p{N}])(?:t1|t2…)(?=$|[^\p{L}\p{N}])` mit `giu`.
-    pub(crate) fn count(&self, text: &[char]) -> usize {
+    pub(crate) fn count(&self, text: &Haystack) -> usize {
+        if text.chars.is_empty() {
+            return 0;
+        }
         let mut count = 0;
-        let mut i = 0;
-        while i < text.len() {
-            let hit = (i == 0).then(|| self.at(text, 0)).flatten().or_else(|| {
-                // Das Trennzeichen gehört zum Treffer und steht hinter dem vorigen.
-                (!is_word(text[i])).then(|| self.at(text, i + 1)).flatten()
-            });
-            match hit {
-                Some(end) => {
-                    count += 1;
-                    i = end;
-                }
-                None => i += 1,
+        // Erste Stelle, an der weitergesucht wird (hinter dem letzten Treffer).
+        let mut next = 0;
+        if let Some(end) = self.at(text, 0) {
+            count += 1;
+            next = end;
+        }
+        // Das Trennzeichen gehört zum Treffer und steht hinter dem vorigen.
+        for &b in &text.bounds {
+            if b < next {
+                continue;
+            }
+            if let Some(end) = self.at(text, b + 1) {
+                count += 1;
+                next = end;
             }
         }
         count
     }
 
     /// Erster Begriff ab `at`, hinter dem eine Wortgrenze steht (wie das Zurückgehen der Alternative).
-    fn at(&self, text: &[char], at: usize) -> Option<usize> {
-        self.0.iter().filter_map(|t| starts_with_at(text, at, t)).find(|&end| end == text.len() || !is_word(text[end]))
+    fn at(&self, text: &Haystack, at: usize) -> Option<usize> {
+        let bucket = text.folded.get(at).and_then(|c| self.by_first.get(c));
+        bucket
+            .into_iter()
+            .flatten()
+            .chain(&self.empty)
+            .map(|&i| &self.list[i])
+            .filter_map(|t| {
+                let end = at + t.len();
+                (end <= text.folded.len() && text.folded[at..end] == t[..]).then_some(end)
+            })
+            .find(|&end| end == text.chars.len() || !is_word(text.chars[end]))
     }
 }
 
@@ -168,7 +218,11 @@ mod tests {
         Terms::new(&owned).unwrap()
     }
 
-    fn chars(s: &str) -> Vec<char> {
+    fn chars(s: &str) -> Haystack {
+        Haystack::new(s)
+    }
+
+    fn plain(s: &str) -> Vec<char> {
         s.chars().collect()
     }
 
@@ -191,9 +245,9 @@ mod tests {
 
     #[test]
     fn sammelseiten_und_tags() {
-        assert!(overview_word(&chars("— Semester 3")));
-        assert!(overview_word(&chars("Semester3")));
-        assert!(!overview_word(&chars("Semesterplanung")));
+        assert!(overview_word(&plain("— Semester 3")));
+        assert!(overview_word(&plain("Semester3")));
+        assert!(!overview_word(&plain("Semesterplanung")));
         assert_eq!(tag_value("Fach: Mathe").as_deref(), Some("Mathe"));
         assert_eq!(tag_value("fachbereich :Physik").as_deref(), Some("Physik"));
         assert_eq!(tag_value("fach"), None);

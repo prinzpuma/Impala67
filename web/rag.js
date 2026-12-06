@@ -75,6 +75,10 @@ export const RAG = (() => {
 		return rec && rec.buf ? new TextDecoder().decode(rec.buf) : undefined;
 	}
 
+	function indexPage(pageId) {
+		return PERF_PROFILER.run("rag.index-page", () => performIndexPage(pageId), { pageId }, 100);
+	}
+
 	async function performIndexPage(pageId) {
 		const identity = embeddingIdentity();
 		const pg = S.pages[pageId];

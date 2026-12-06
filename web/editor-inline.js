@@ -80,6 +80,9 @@ export function inlineMarkdown(node) {
 	const t = (node.tagName || "").toLowerCase();
 	const inner = [...(node.childNodes || [])].map(inlineMarkdown).join("");
 	if (t === "br") return "\n";
+	// Leere Formatierung (z. B. beim Teilen am Feldende abgeschnittenes <strong></strong>) ist kein
+	// Text: Sonst stünde im nächsten Block „****“.
+	if (!inner.replace(INVISIBLES_RE, "") && /^(strong|b|em|i|s|del|strike|u|ins|code|mark)$/.test(t)) return "";
 	if (t === "strong" || t === "b") return "**" + inner + "**";
 	if (t === "em" || t === "i") return "*" + inner + "*";
 	if (t === "s" || t === "del" || t === "strike") return "~~" + inner + "~~";
@@ -222,6 +225,30 @@ export function keepCaretVisible(field) {
 	const pad = 18;
 	if (cr.top < rr.top + pad) root.scrollTop -= (rr.top + pad - cr.top);
 	else if (cr.bottom > rr.bottom - pad) root.scrollTop += (cr.bottom - (rr.bottom - pad));
+}
+
+// Steht der Caret am Ende einer gerade gerenderten Formatierung (**fett**, *kursiv*, `code` …),
+// hinter sie setzen: Sonst schreibt der Browser alles Weitere mit in <strong>/<em>/<code>.
+// Folgt kein Text, trägt ein Nullbreiten-Leerzeichen den Caret (mdFromEditable entfernt es).
+const INLINE_TAGS = new Set(["STRONG", "B", "EM", "I", "S", "DEL", "STRIKE", "U", "INS", "CODE", "MARK", "A", "SPAN"]);
+export function caretAfterInline(field) {
+	if (typeof window === "undefined" || typeof document === "undefined") return;
+	const sel = window.getSelection();
+	if (!sel || !sel.rangeCount || !sel.isCollapsed) return;
+	const node = sel.anchorNode;
+	if (!node || node.nodeType !== 3 || sel.anchorOffset !== node.nodeValue.length || !field.contains(node)) return;
+	let outer = null;
+	for (let el = node, p = node.parentElement; p && p !== field; el = p, p = p.parentElement) {
+		if (!INLINE_TAGS.has(p.tagName) || p.lastChild !== el || p.getAttribute("contenteditable") === "false") break;
+		outer = p;
+	}
+	if (!outer) return;
+	let next = outer.nextSibling;
+	if (!next || next.nodeType !== 3) {
+		next = document.createTextNode(String.fromCharCode(8203));
+		outer.after(next);
+		sel.collapse(next, 1);
+	} else sel.collapse(next, 0);
 }
 
 // Caret an Zeichen-Offset in einem contenteditable-Feld setzen.

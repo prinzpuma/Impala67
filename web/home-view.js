@@ -93,7 +93,6 @@ export function homeViewHtml({ greeting, name, dateLine, conflictCount, backup, 
 	const hasCards = allCards.length > 0;
 	const open = study.neu + study.review + study.learn;
 	const estMin = Math.max(1, Math.round(open * secPerCard() / 60));
-	const todayMin = Math.round((todaySeconds || 0) / 60);
 	const weekSeconds = week.reduce((s, x) => s + x.seconds, 0);
 	const weekMin = weekSeconds / 60;
 	const nudge = CORE.lzHomeNudgeText(streak, todaySeconds || 0, weekSeconds, goalMin, new Date().getHours());

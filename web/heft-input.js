@@ -12,7 +12,7 @@ import { PAGE_W, PAGE_H, pageHeight } from "./heft-document-core.js";
 import { fitStrokeShape, hitBox, strokeBounds, strokeGeometry, applyGeometries, packStrokes, nearPoint } from "./heft-geometry.js";
 import { CORE } from "./rust-core.js";
 import {
-	lassoBounds, lassoSelectionBounds, selectStrokesByLasso, selectItemsByLasso,
+	lassoSelectionBounds, selectStrokesByLasso, selectItemsByLasso,
 	lassoTouchAction, hitLassoHandle, isLassoBodyHit, getLassoRotateHandle, hitLassoRotateHandle,
 	transformLassoItem, itemSnapshot, drawLassoPath,
 } from "./heft-lasso.js";

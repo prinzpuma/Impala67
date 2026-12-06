@@ -11,7 +11,7 @@ use std::sync::OnceLock;
 use serde::Deserialize;
 
 pub use text::sanitize;
-use text::{Terms, overview_word, tag_value, utf16_prefix};
+use text::{Haystack, Terms, overview_word, tag_value, utf16_prefix};
 
 /// Kein Fach, sondern Kategorie: nicht eindeutig zuzuordnen.
 pub const DEFAULT_SUBJECT: &str = "Sonstiges";
@@ -82,7 +82,7 @@ fn is_known(name: &str) -> bool {
 
 /// Punkte je Fach, absteigend (bei Gleichstand Katalog-Reihenfolge).
 fn rank(text: &str, alias_weight: usize, keyword_weight: usize) -> Vec<(usize, &'static str)> {
-    let chars: Vec<char> = text.chars().collect();
+    let chars = Haystack::new(text);
     let mut ranked: Vec<(usize, &'static str)> = catalog()
         .rules
         .iter()
@@ -128,7 +128,7 @@ fn content_subject(content: &str) -> Option<&'static str> {
 
 /// Nennt der Titel mehrere Fächer beim Namen („ET × Mathe × Physik“)?
 fn names_several(text: &str) -> bool {
-    let chars: Vec<char> = sanitize(text).chars().collect();
+    let chars = Haystack::new(&sanitize(text));
     catalog().rules.iter().filter(|r| r.aliases.as_ref().is_some_and(|t| t.count(&chars) > 0)).count() >= 2
 }
 

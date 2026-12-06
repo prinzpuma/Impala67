@@ -11,7 +11,7 @@ import { U } from "./util.js";
 import { BUS } from "./event-bus.js";
 import { SETTINGS_SYNC } from "./settings-sync.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
-import { CLOUD_SYNC_PROTOCOL, CLOUD_SYNC_PROTOCOL_HEADER, heftBaselineOps } from "./sync-core.js";
+import { heftBaselineOps } from "./sync-core.js";
 import { sha256Hex } from "./sync-crypto.js";
 import { requestWithStallTimeout } from "./sync-transfer.js";
 import { CORE } from "./rust-core.js";

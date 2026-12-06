@@ -94,10 +94,14 @@ fn cf_base(base: &str) -> bool {
     base.contains("workers.dev") || pattern::has_followed(base, "/api/ai", pattern::at_word_end)
 }
 
+/// Server auf diesem Gerät (`localhost`, `127.0.0.1`, `0.0.0.0`, `[::1]`).
+pub(crate) fn loopback_base(base: &str) -> bool {
+    ["localhost", "127.0.0.1", "0.0.0.0", "[::1]"].iter().any(|l| base.contains(l))
+}
+
 /// `/localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\]|\.local(?::|\/|$)/`
 fn local_base(base: &str) -> bool {
-    ["localhost", "127.0.0.1", "0.0.0.0", "[::1]"].iter().any(|l| base.contains(l))
-        || pattern::has_followed(base, ".local", |r| r.is_empty() || r.starts_with([':', '/']))
+    loopback_base(base) || pattern::has_followed(base, ".local", |r| r.is_empty() || r.starts_with([':', '/']))
 }
 
 /// `/\b(local|lm(?:-|\s)?studio|ollama|llama\.cpp|jan)\b/`

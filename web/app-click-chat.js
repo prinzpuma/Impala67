@@ -5,7 +5,6 @@
 
 import { RENDER } from "./render.js";
 import { S, STATE } from "./state.js";
-import { U } from "./util.js";
 import { SETTINGS } from "./settings.js";
 import { CHAT_FULLSCREEN } from "./chat-fullscreen.js";
 import { AI } from "./ai.js";
@@ -13,7 +12,6 @@ import { AI } from "./ai.js";
 // Spät gebunden ((...a) =>) wegen Modul-Zyklen — wie in app.js.
 const renderModelBar = (...a) => RENDER.renderModelBar(...a);
 const renderModelMenu = (...a) => RENDER.renderModelMenu(...a);
-const $ = (id) => U.el(id);
 
 // true = Klick gehört hierher und ist erledigt.
 export async function handleChatClick(t) {
@@ -48,16 +46,6 @@ export async function handleChatClick(t) {
 		if (S.modelMenuSection === "thinking") {
 			AI.detectThinkingCapabilities().then(renderModelMenu, renderModelMenu);
 		}
-		return true;
-	}
-	if (t.dataset.thinkingprobe) {
-		const store = S.thinkingCapabilities || {};
-		const pr = (S.settings.aiProviders || []).find((item) => item.id === S.settings.aiProviderId);
-		const key = [S.settings.aiProviderId || "", String((pr && pr.base) || "").replace(/\/+$/, ""), S.settings.aiModel || ""].join("::");
-		delete store[key];
-		S.thinkingCapabilities = store;
-		renderModelMenu();
-		AI.detectThinkingCapabilities().then(renderModelMenu, renderModelMenu);
 		return true;
 	}
 	if (t.dataset.modelmenuback) {
@@ -126,31 +114,6 @@ export async function handleChatClick(t) {
 		RENDER.removeProviderFavorites(t.dataset.provdel);
 		await STATE.dispatch("settingsSet", patch);
 		SETTINGS.openSettings("ai");
-		return true;
-	}
-
-	// Quelle für ein eigenes Modell wählen (Chips im Modell-Dropdown) — Eingabe bleibt erhalten
-	if (t.dataset.customprov) {
-		const keep = ($("customModelInput") || {}).value || "";
-		S.customModelProviderPick = t.dataset.customprov;
-		renderModelMenu();
-		const inp2 = $("customModelInput");
-		if (inp2) { inp2.value = keep; inp2.focus(); }
-		return true;
-	}
-
-	// Eigenes Modell für die gewählte Quelle setzen (unten im Modell-Dropdown)
-	if (t.dataset.modelcustomapply) {
-		const inp = $("customModelInput");
-		const providerId = S.customModelProviderPick || S.settings.aiProviderId;
-		const model = inp ? inp.value.trim() : "";
-		if (model) {
-			await STATE.dispatch("settingsSet", { aiProviderId: providerId, aiModel: model });
-			S.modelMenuOpen = false;
-			renderModelBar();
-			AI.detectThinkingCapabilities().then(renderModelBar, renderModelBar);
-			SETTINGS.checkAI();
-		}
 		return true;
 	}
 

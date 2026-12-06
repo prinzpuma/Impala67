@@ -255,7 +255,9 @@ impl<C: HttpClient> LlmProvider for HttpProvider<C> {
                     if e == AiError::Aborted || (e.status() == Some(429) && e.retry_after_ms() > MAX_RETRY_WAIT_MS) {
                         return Err(e);
                     }
-                    let network = matches!(e, AiError::Network(_));
+                    // Auf demselben Gerät ist ein Verbindungsfehler endgültig (LM Studio läuft nicht):
+                    // nicht noch 6 s lang wiederholen, bevor die Meldung erscheint.
+                    let network = matches!(e, AiError::Network(_)) && !crate::provider::loopback_base(&self.config.base);
                     let server = e.status().is_some_and(|s| s >= 500 || s == 429);
                     let compat = is_compatibility_error(&e, tools, tool_history);
                     if produced || !(server || network || compat) {

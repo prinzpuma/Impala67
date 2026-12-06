@@ -15,9 +15,11 @@ const TYPES = {
 };
 
 http.createServer((req, res) => {
-	const url = decodeURIComponent(new URL(req.url, "http://localhost").pathname);
+	let url;
+	try { url = decodeURIComponent(new URL(req.url, "http://localhost").pathname); } catch { res.writeHead(400).end(); return; }
 	let file = path.join(ROOT, url);
-	if (!file.startsWith(ROOT)) { res.writeHead(403).end(); return; }
+	// Mit Trenner prüfen: sonst ginge „/../web-x“ als Geschwisterordner von web/ durch.
+	if (file !== ROOT && !file.startsWith(ROOT + path.sep)) { res.writeHead(403).end(); return; }
 	if (fs.existsSync(file) && fs.statSync(file).isDirectory()) file = path.join(file, "index.html");
 	fs.readFile(file, (err, data) => {
 		if (err) { res.writeHead(404).end("Nicht gefunden"); return; }

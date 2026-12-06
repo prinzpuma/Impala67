@@ -56,7 +56,6 @@ export const S = {
 	modelMenuAnchor: "panel", // welches Chat-Fenster das Modell-Dropdown geöffnet hat: "panel" | "full"
 	modelMenuLoading: false, // true, solange listModels() die Quellen abfragt
 	modelMenuSection: "root", // "root" | "models" | "thinking"
-	customModelProviderPick: null, // im Dropdown gewählte Quelle für ein eigenes Modell
 	refineOpenMid: null, // mid einer Assistenten-Antwort, deren "Anpassen"-Menü offen ist
 	libMode: "notion", // Bibliothek-Ansicht: "notion" (Dokumente/Seitenbaum) | "hefte" (GoodNotes-Regal)
 	libFolder: null, // geöffneter GoodNotes-Ordner im Hefte-Regal (gnFolders-ID), null = Wurzel
@@ -141,7 +140,8 @@ export const STATE = (() => {
 	function afterApply(ev, touched, meta) {
 		_stateRevision++;
 		VIEWS.touch(touched);
-		if (touched.pages || touched.heft) _pageRev++;
+		// Workspace-Namen gehen in Seitenabfragen ein (Fach-Erkennung, Bibliothek).
+		if (touched.pages || touched.heft || touched.workspaces) _pageRev++;
 		if (touched.cards || touched.decks || touched.reviews || touched.settings) _cardRev++;
 		if (touched.learningSessions) _learningRev++;
 		if (touched.heft) _heftMeta.delete(touched.heft);
@@ -182,30 +182,10 @@ export const STATE = (() => {
 	}
 
 	function emitDomainEvents(ev, meta) {
-		const type = ev?.type;
 		const p = ev?.payload || {};
-		switch (type) {
-			case "pageCreate":
-				BUS.emit("state:page-created", { id: p.id, get page() { return S.pages[p.id]; }, event: ev });
-				break;
-			case "pageUpdate":
-			case "pageMove":
-			case "pageRestore":
-				BUS.emit("state:page-updated", { id: p.id, patch: p.patch, get page() { return S.pages[p.id]; }, event: ev });
-				break;
-			case "pageTrash":
-				BUS.emit("state:page-updated", { id: p.id, trashed: true, get page() { return S.pages[p.id]; }, event: ev });
-				BUS.emit("state:page-deleted", { id: p.id, trashed: true, event: ev });
-				break;
-			case "pageArchive":
-				BUS.emit("state:page-updated", { id: p.id, archived: true, get page() { return S.pages[p.id]; }, event: ev });
-				break;
-			case "pageUnarchive":
-				BUS.emit("state:page-updated", { id: p.id, archived: false, get page() { return S.pages[p.id]; }, event: ev });
-				break;
+		switch (ev?.type) {
 			case "pageDelete":
 				deletePageVector(p.id);
-				BUS.emit("state:page-deleted", { id: p.id, hard: true, event: ev });
 				break;
 			case "heftOps":
 			case "heftSnap":
@@ -213,11 +193,6 @@ export const STATE = (() => {
 				break;
 			case "heftBlob":
 				BUS.emit("state:heft-changed", { hash: p.hash, event: ev });
-				break;
-			default:
-				if (type && (type.startsWith("card") || type.startsWith("deck"))) {
-					BUS.emit("state:cards-updated", { type, payload: p, cardId: p.id, deck: p.deck || p.name, event: ev });
-				}
 				break;
 		}
 	}
@@ -315,7 +290,6 @@ export const STATE = (() => {
 		for (const fn of _dispatchHooks.after) {
 			try { fn(ev); } catch (e) { console.warn("dispatch-Hook (after):", e); }
 		}
-		BUS.emit("state:event-dispatched", ev);
 		return ev;
 	}
 	// meta (optional, nicht gespeichert): { origin } – wer das Event erzeugt hat (z.B. der Heft-Editor,
@@ -335,7 +309,8 @@ export const STATE = (() => {
 			const out = JSON.parse(run(M, stamp));
 			const events = Array.isArray(out.events) ? out.events : [];
 			try {
-				for (const { ev } of events) await DB.addEvent(ev);
+				// Eine Transaktion: Scheitert das Speichern, liegt kein halber Stand im Log.
+				if (events.length) await DB.addEvent(events.map(({ ev }) => ev));
 			} catch (e) {
 				U.toast("Speichern fehlgeschlagen: " + (e && e.message ? e.message : e), "error");
 				await load();
@@ -348,12 +323,27 @@ export const STATE = (() => {
 				for (const fn of _dispatchHooks.after) {
 					try { fn(ev); } catch (err) { console.warn("dispatch-Hook (after):", err); }
 				}
-				BUS.emit("state:event-dispatched", ev);
 			}
 			return out;
 		});
 		_dispatchChain = job.then(() => undefined, () => undefined);
 		return job;
+	}
+	// Viele eigene Events auf einmal (Import): [[type, payload], …] in einer Transaktion und mit einem
+	// Render statt einem je Event. Liefert die gespeicherten Events.
+	async function dispatchMany(list) {
+		if (!list.length) return [];
+		const out = await commitCoreEvents((m, stampOf) => JSON.stringify({
+			events: list.map(([type, raw]) => {
+				const payload = raw && typeof raw === "object" ? structuredClone(raw) : raw;
+				for (const fn of _dispatchHooks.before) {
+					try { fn(type, payload); } catch (e) { console.warn("dispatch-Hook (before):", e); }
+				}
+				const json = CORE.ModelCore.localEvent(type, payload === undefined ? "" : JSON.stringify(payload), ...stampOf());
+				return { ev: JSON.parse(json), touched: JSON.parse(m.applyLocal(json)) };
+			}),
+		}));
+		return out.events.map(({ ev }) => ev);
 	}
 
 	// ---- Start ------------------------------------------------------------------------------
@@ -619,8 +609,6 @@ export const STATE = (() => {
 	const archivedPages = () => pagesOf(pageMemo("archived", () => ids(M.archivedPages())));
 	const archivedPageRoots = () => pagesOf(pageMemo("archivedRoots", () => ids(M.archivedPageRoots())));
 	const activeCards = () => cardsOf(cardMemo("active", () => ids(M.activeCards())));
-	const archivedCards = () => cardsOf(cardMemo("archived", () => ids(M.archivedCards())));
-	const trashedCards = () => cardsOf(cardMemo("trashed", () => ids(M.trashedCards())));
 	const archivedDeckRoots = () => cardMemo("archivedDeckRoots", () => ids(M.archivedDeckRoots())).slice();
 	const trashedDeckRoots = () => cardMemo("trashedDeckRoots", () => ids(M.trashedDeckRoots())).slice();
 	const orphanArchivedCards = () => cardsOf(cardMemo("orphanArchived", () => ids(M.orphanArchivedCards())));
@@ -767,7 +755,7 @@ export const STATE = (() => {
 	}
 
 	return {
-		onChange: null, dispatch, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied,
+		onChange: null, dispatch, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied,
 		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftIndexSummary, heftAdoptBackgroundOps, heftMeta, heftPreview,
 		scheduleCheckpoint, checkpointNow: persistCheckpoint, loadedSeq: () => M.loadedSeq(), loadedTime: () => M.loadedTime(), cardRevision: () => _cardRev, pageRevision: () => _pageRev,
 		migrateLegacySecretsToSync, importConflicts, conflictLegacyItems, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, pageInTree, deckInTree,
@@ -784,7 +772,9 @@ export const STATE = (() => {
 		gradesBySubject: () => JSON.parse(M.gradesBySubject()),
 		exportGradesMarkdown: (todayLabel = "") => M.exportGradesMarkdown(String(todayLabel)),
 		mergedChatSessions: (localRaw = [], now = "") => JSON.parse(M.mergedChatSessions(JSON.stringify(localRaw), String(now))),
-		pageSubject: (id, ignoreManual = false) => M.pageSubject(String(id || ""), !!ignoreManual),
+		// Je Seitenstand gemerkt: Lernzeit fragt bei jedem Render und alle 5 s, die Unterseiten-Abstimmung
+		// liest dabei die Texte aller Unterseiten.
+		pageSubject: (id, ignoreManual = false) => pageMemo("subject|" + id + "|" + !!ignoreManual, () => M.pageSubject(String(id || ""), !!ignoreManual)),
 		cardSubject: (deck = "", pageId = null) => M.cardSubject(String(deck || ""), pageId ? String(pageId) : undefined),
 	};
 })();

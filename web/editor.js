@@ -45,6 +45,7 @@ import {
 	isSafeHref,
 	caretInfo,
 	setCaret,
+	caretAfterInline,
 } from "./editor-inline.js";
 import { createBlockKeys } from "./editor-keys.js";
 import { diagramLang, renderDiagram } from "./diagram.js";
@@ -62,9 +63,6 @@ export const EDITOR = (() => {
 	let composing = false;    // IME aktiv → keine Live-Transformationen
 	let selRange = null;      // Blockauswahl { from, to } (Indizes in blocks)
 	let selAnchor = null;
-	let selAll = false;
-	let gutterDrag = false;
-	let gutterFrom = -1;
 	let ctrlAArmed = false;   // zweistufiges Strg+A wie in Notion
 	let lastColor = "bg:yellow"; // Strg+Shift+H = letzte Farbe erneut
 	let saveTimer = 0;
@@ -259,8 +257,12 @@ export const EDITOR = (() => {
 
 	function focusBlock(bid, offset, kind, cell) {
 		const field = fieldOf(bid, kind || "text", cell);
-		if (field) setCaret(field, offset);
-		else {
+		if (field) {
+			// Textfokus beendet eine Blockauswahl: Sonst fingen deren Tasten (Enter = „Bearbeiten“,
+			// Backspace = löschen) die nächste Eingabe ab – z. B. nach Klick unter den letzten Block.
+			if (selRange) clearSelection();
+			setCaret(field, offset);
+		} else {
 			// Nicht-Text-Block (Bild, Trennlinie …) → äußersten Top-Level-Block selektieren
 			// (auch tief verschachtelt: Tabelle in Callout in Toggle).
 			const c = findContext(bid);
@@ -836,7 +838,7 @@ export const EDITOR = (() => {
 		}
 	}
 	function clearSelection() {
-		selRange = null; selAnchor = null; selAll = false; ctrlAArmed = false;
+		selRange = null; selAnchor = null; ctrlAArmed = false;
 		if (host) applySelectionClasses();
 	}
 	function deleteSelectedBlocks(directionKey) {
@@ -989,9 +991,10 @@ export const EDITOR = (() => {
 		const split = splitFieldAtCaret(field, text);
 		const upto = split.vor;
 
-		// Slash-Menü öffnen/aktualisieren
-		const sm = upto.match(/\/([a-zäöüß0-9]*)$/i);
-		if (sm && (upto.length === sm[0].length || /\s\/[a-zäöüß0-9]*$/i.test(upto))) {
+		// Slash-Menü öffnen/aktualisieren. Leerzeichen und Bindestrich gehören nach dem ersten Zeichen zur
+		// Suche („/überschrift 1“, „/to-do“); passt nichts mehr, schließt openSlash das Menü.
+		const sm = upto.match(/\/((?:[a-zäöüß0-9][a-zäöüß0-9 -]*)?)$/i);
+		if (sm && (upto.length === sm[0].length || /\s$/.test(upto.slice(0, -sm[0].length)))) {
 			openSlash(bid, sm[1], upto.length);
 			return false;
 		} else if (slash) closeMenus();
@@ -1062,6 +1065,7 @@ export const EDITOR = (() => {
 			field.innerHTML = inlineHtml(text);
 			hydrateInlineMath(field);
 			setCaret(field, off);
+			caretAfterInline(field);
 			return false;
 		}
 		return false;
@@ -1163,7 +1167,7 @@ export const EDITOR = (() => {
 			const selText = String(window.getSelection());
 			if (ctrlAArmed || (fieldText && selText === fieldText)) {
 				e.preventDefault();
-				selAll = true; selAnchor = 0;
+				selAnchor = 0;
 				selectBlocks(0, blocks.length - 1);
 				e.target.blur();
 				return;

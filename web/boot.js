@@ -207,7 +207,6 @@ export async function initApp() {
 	// Drive-Status bleibt intern und in den Einstellungen verfügbar; eine dauerhafte
 	// Anzeige in der unteren Navigation ist bewusst entfernt.
 	window.addEventListener("impala67:sync-status", (e) => {
-		const d = (e && e.detail) || {};
 		SETTINGS.refreshDriveStatusUi?.();
 		// Wenn über Google Drive neue Cloudflare-Zugangsdaten eintreffen: Automatisch verbinden!
 		if (S.settings.cfUrl && S.settings.cfSyncKey && (!CLOUDFLARE_SYNC.status().url || !CLOUDFLARE_SYNC.status().syncKey)) {

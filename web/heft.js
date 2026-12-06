@@ -21,7 +21,6 @@ import {
 } from "./heft-storage.js";
 import { hitBox, strokeBounds, translateStroke, strokeGeometry, applyStrokeGeometry, scaleStrokeFrom } from "./heft-geometry.js";
 import {
-	lassoBounds,
 	lassoSelectionBounds,
 	itemSnapshot,
 	lassoTouchAction,
@@ -42,7 +41,6 @@ import {
 	fileToImageData,
 	imagePage as createImagePage,
 	insertImageFile as runInsertImageFile,
-	importPdf as runImportPdf,
 	importFilesIntoHeft as runImportFilesIntoHeft,
 	openImportDialog as renderImportDialog,
 	importFiles as runImportFiles
@@ -770,6 +768,11 @@ export const HEFT = (() => {
 				a.txt = textsOf(pg).find((o) => o.id === a.txt.id) || a.txt;
 				const cur = a.txt.text; a.txt.text = a.prev; a.prev = cur;
 			}
+			else if (a.kind === "paper") {
+				const cur = pg.paper;
+				if (a.prev === undefined) delete pg.paper; else pg.paper = a.prev;
+				a.prev = cur;
+			}
 			else if (a.kind === "erase") {
 				// Radieren: Originale gegen die Reste tauschen (präzise) bzw. nur zurückholen.
 				const drop = new Set((isRedo ? a.removed : a.added || []).map((s) => s.id));
@@ -1338,7 +1341,6 @@ export const HEFT = (() => {
 
 	// Import-, Datei- und Bildverarbeitung (ausgelagert in heft-import.js)
 	const imagePage = (im, paper) => createImagePage(im, paper, { blobRef, newPage });
-	const importPdf = (f, at, targetDoc = doc) => runImportPdf(f, at, targetDoc, { blobRef, newPage, pdfs: PDFS, toast: U.toast });
 
 	async function importFilesIntoHeft(targetId, files, position, onStatus) {
 		return runImportFilesIntoHeft(targetId, files, position, onStatus, {
@@ -1549,6 +1551,7 @@ export const HEFT = (() => {
 		else if (d.heonlypen) { onlyPen = !onlyPen; applyTouchAction(); }
 		else if (d.hesetpaper) {
 			const pg = page(); if (!pg) return;
+			if (pg.paper !== d.hesetpaper) pushUndo({ kind: "paper", prev: pg.paper, pageIdx: idx });
 			pg.paper = d.hesetpaper;
 			closePop();
 			redrawPage(idx); scheduleSave(); renderThumb(idx);

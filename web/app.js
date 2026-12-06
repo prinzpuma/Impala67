@@ -1,8 +1,6 @@
 "use strict";
 import { COLLAPSE } from "./collapse.js";
-import { PERF_PROFILER } from "./performance-profiler.js";
 import { CHATS } from "./chats.js";
-import { DB } from "./db.js";
 import { EDITOR } from "./editor.js";
 import { RAG } from "./rag.js";
 import { RENDER } from "./render.js";
@@ -20,10 +18,9 @@ import { CHAT_FULLSCREEN } from "./chat-fullscreen.js";
 import { VOICE } from "./voice.js";
 import { POPOVERS } from "./popovers.js";
 import { AI } from "./ai.js";
-import { PDFS } from "./pdfs.js";
 import { icon } from "./icons.js";
 import { wireSidebarEvents } from "./app-sidebar-events.js";
-import { closestOf, blurActive, closeTopMenu } from "./app-ui.js";
+import { closestOf, closeTopMenu } from "./app-ui.js";
 import { handleChatClick } from "./app-click-chat.js";
 import { handleDeckMenuClick, handleAnkiClick } from "./app-click-anki.js";
 import { handlePageClick } from "./app-click-pages.js";
@@ -64,7 +61,6 @@ const openReview = (...a) => RENDER.openReview(...a);
 const openCards = (...a) => RENDER.openCards(...a);
 const openIconPicker = (...a) => RENDER.openIconPicker(...a);
 const openCoverPicker = (...a) => RENDER.openCoverPicker(...a);
-const localDayKey = (...a) => RENDER.localDayKey(...a);
 const renderAnki = (...a) => RENDER_ANKI.renderAnki(...a);
 
 // app.js v2 — Init + Event-Verkabelung. KISS/DRY-Refactor, funktionsgleich.
@@ -537,8 +533,10 @@ function wireEvents() {
 		}
 		if (e.target.id === "pageTitle") {
 			const pg = S.pages[e.target.dataset.pageid];
-			if (pg && e.target.value.trim()) {
-				await STATE.dispatch("pageUpdate", { id: pg.id, patch: { title: e.target.value.trim() } });
+			// Titel sind einzeilig (eingefügter Text kann Zeilenumbrüche mitbringen).
+			const title = e.target.value.replace(/\s*[\r\n]+\s*/g, " ").trim();
+			if (pg && title) {
+				await STATE.dispatch("pageUpdate", { id: pg.id, patch: { title } });
 				RAG.queuePage(pg.id);
 			}
 		}
@@ -580,7 +578,15 @@ function wireEvents() {
 	});
 	// Enter sendet, Shift+Enter = Zeilenumbruch (Seitenpanel + Vollbild-Chat)
 	document.addEventListener("keydown", (e) => {
-		if (e.key !== "Enter" || e.shiftKey) return;
+		if (e.key !== "Enter" || e.isComposing) return;
+		// Enter im Seitentitel: kein Zeilenumbruch, weiter in den ersten Textblock (change speichert den Titel).
+		if (e.target.id === "pageTitle") {
+			e.preventDefault();
+			const first = document.querySelector("#blockEditor .blk-text[contenteditable=\"true\"]");
+			if (first) first.focus(); else e.target.blur();
+			return;
+		}
+		if (e.shiftKey) return;
 		if (e.target.id === "chatInput") { e.preventDefault(); $("chatForm").requestSubmit(); }
 		else if (e.target.id === "mainChatInput") { e.preventDefault(); $("mainChatForm").requestSubmit(); }
 	});

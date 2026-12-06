@@ -1,10 +1,8 @@
 "use strict";
 // anki-stats.js — Statistik-Tab der Karteikarten.
-// Reine Auswertung: Eingaben sind Kennzahlen aus dem Rust-Kern (STATE.learningStats oder CORE.computeCardStats),
+// Reine Auswertung: Eingaben sind Kennzahlen aus dem Rust-Kern (STATE.learningStats),
 // Ausgabe ist Markup. Styles: styles.css („Statistik“).
 import { U } from "./util.js";
-import { CORE } from "./rust-core.js";
-import { S, STATE } from "./state.js";
 
 const MIN_N = 10; // darunter zeigen wir keine Trefferquote, nur einen Strich — zu wenig Daten
 
@@ -30,25 +28,6 @@ const shortDate = (k) => {
 		? SHORT_DATE_FMT.format(new Date(y, m - 1, d))
 		: "";
 };
-
-// Berechnet Statistik-Kennzahlen: delegiert an STATE.learningStats (bzw. CORE.computeCardStats bei expliziten Karten/Reviews).
-export function statsData(options = {}) {
-	const { cards, reviews, deck, now = new Date(), thinkMs } = options;
-	if (!cards && !reviews && typeof STATE !== "undefined" && typeof STATE.learningStats === "function") {
-		return STATE.learningStats(deck, now, thinkMs);
-	}
-	const t = now instanceof Date ? now : new Date(now);
-	const tele = (typeof S !== "undefined" && S?.telemetry) ? S.telemetry : [];
-	const res = CORE.computeCardStats(
-		JSON.stringify(cards || []),
-		JSON.stringify(reviews || []),
-		JSON.stringify(tele),
-		deck ? String(deck) : null,
-		t.getTime(),
-		thinkMs != null ? Number(thinkMs) : null
-	);
-	return JSON.parse(res);
-}
 
 // ---------- Markup ----------
 

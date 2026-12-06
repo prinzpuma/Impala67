@@ -10,7 +10,7 @@ import { U } from "./util.js";
 import { TABS } from "./tabs.js";
 import { focusRenameInput } from "./app-sidebar-events.js";
 import { PLATFORM } from "./platform.js";
-import { closestOf, blurActive } from "./app-ui.js";
+import { closestOf } from "./app-ui.js";
 import { closeOverlay, openPromptDialog, setAnkiZen, resetStudyCard, rateAndReviewCard, showStudyAnswer } from "./app-dialogs.js";
 
 // Spät gebunden ((...a) =>) wegen Modul-Zyklen — wie in app.js.

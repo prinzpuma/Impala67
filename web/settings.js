@@ -7,7 +7,6 @@ import { AI } from "./ai.js";
 import { RAG } from "./rag.js";
 import { BUS } from "./event-bus.js";
 import { DRIVE } from "./drive.js";
-import { TABS } from "./tabs.js";
 import { SETTINGS_SYNC } from "./settings-sync.js";
 import { normalizeDriveSyncMinutes } from "./drive-sync-policy.js";
 import { SETTINGS_LAST_SECTION_KEY, SETTINGS_SECTIONS, resolveSettingsSection, valuesSnapshot, valuesAreDirty, BREAK_REMINDER_KEY } from "./settings-schema.js";
@@ -21,7 +20,6 @@ import { lead } from "./icons.js";
 const renderStatusDot = () => BUS.emit("ui:render-status-dot");
 const render = (opts) => BUS.emit("ui:render", opts);
 const closeOverlay = (el) => BUS.emit("ui:close-overlay", el);
-const openPage = (...args) => TABS.openPage(...args);
 
 // Verbindungsstatus automatisch prüfen (beim Start, nach Einstellungen, alle 60s).
 // FIX (Verbesserung): Intervall, visibilitychange und „Einstellungen speichern“ konnten
@@ -594,7 +592,6 @@ export async function handleDrivePrimaryAction(t) {
 // Automatische Syncs sollen nicht alle zwei Minuten Toasts erzeugen. Nur wenn
 // ein anderes Gerät wirklich neue Änderungen geliefert hat oder ein Konflikt
 // vorliegt, informieren wir und laden für einen konsistenten Event-Log-Replay neu.
-let autoReloadScheduled = false;
 function handleAutomaticDriveSync(result) {
 	if (!result) return;
 	const details = result.conflictDetails || [];

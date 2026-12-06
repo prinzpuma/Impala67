@@ -17,7 +17,7 @@ pub use mime::mime_from_name;
 pub use ops::*;
 pub use parse::parse;
 pub use serialize::{serialize, serialize_block};
-pub use text::{card_text, excerpt, first_line, links_to, page_link, plain_text, teaser, wiki_links};
+pub use text::{card_text, excerpt, first_line, has_backlinks, links_to, page_link, plain_text, teaser, wiki_links};
 
 /// Neu formatieren: `serialize(parse(md))` (Block-IDs sind dabei egal).
 pub fn normalize(md: &str) -> String {

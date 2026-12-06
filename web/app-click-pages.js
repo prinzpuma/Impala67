@@ -9,7 +9,6 @@ import { U } from "./util.js";
 import { SETTINGS } from "./settings.js";
 import { TABS } from "./tabs.js";
 import { POPOVERS } from "./popovers.js";
-import { icon } from "./icons.js";
 import { LECTURE_SCHEMA } from "./db-view.js";
 import { focusRenameInput, movePageSubtreeToWorkspace } from "./app-sidebar-events.js";
 import { PLATFORM } from "./platform.js";
@@ -141,25 +140,6 @@ export async function handlePageClick(t, e) {
 		await movePageSubtreeToWorkspace(moveId, wsId);
 		S.movePageId = null;
 		closeOverlay();
-		return true;
-	}
-	if (t.dataset.tagfilter) {
-		S.libTag = S.libTag === t.dataset.tagfilter ? null : t.dataset.tagfilter;
-		renderMain();
-		return true;
-	}
-	if (t.dataset.tagrename) {
-		const oldTag = t.dataset.tagrename;
-		openPromptDialog('Tag „' + oldTag + '“ umbenennen', async (newTag) => {
-			for (const p of STATE.activePages()) {
-				if ((p.tags || []).includes(oldTag)) {
-					const tags = [...new Set(p.tags.map((x) => (x === oldTag ? newTag : x)))];
-					await STATE.dispatch("pageUpdate", { id: p.id, patch: { tags } });
-				}
-			}
-			if (S.libTag === oldTag) S.libTag = newTag;
-			renderMain();
-		}, oldTag);
 		return true;
 	}
 	if (t.dataset.pageopennew) {

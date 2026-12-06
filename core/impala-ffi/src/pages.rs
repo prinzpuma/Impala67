@@ -178,7 +178,7 @@ impl ImpalaCore {
         let mut out = Vec::new();
         for target in &pages {
             let title = target.title();
-            if title.is_empty() || title == "Ohne Titel" {
+            if !impala_markdown::has_backlinks(title) {
                 continue;
             }
             let t = title.to_lowercase();
