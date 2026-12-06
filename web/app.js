@@ -75,7 +75,7 @@ const $ = (id) => U.el(id);
 // Darstellungs-Buttons → handleAppearanceSelect(gruppe, wert) — statt 14 case-Zeilen
 const APPEARANCE_BTN = {
 	btnDensityComfortable: ["density", "comfortable"], btnDensityCompact: ["density", "compact"],
-	btnTabsTop: ["tabspos", "top"], btnTabsSidebar: ["tabspos", "sidebar"],
+	btnTabsTop: ["tabspos", "top"], btnTabsInline: ["tabspos", "inline"], btnTabsSidebar: ["tabspos", "sidebar"],
 	btnFontS: ["fontsize", "s"], btnFontM: ["fontsize", "m"], btnFontL: ["fontsize", "l"],
 	btnLockOn: ["overlearn", "on"], btnLockOff: ["overlearn", "off"],
 	btnConfOn: ["confidence", "on"], btnConfOff: ["confidence", "off"],

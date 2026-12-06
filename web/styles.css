@@ -102,6 +102,20 @@ body.tabs-in-sidebar #tabbar .tabstrip { display: none }
 body.tabs-in-sidebar.page-open #tabbar,
 body.tabs-in-sidebar.heft-open #tabbar { display: none }
 body.tabs-in-sidebar.page-open .topbar-sb-toggle { display: inline-flex }
+/* Vertikale Tabs: offene Seiten im Baum mit Punkt markiert (render.js rowHtml); beim Darüberfahren ✕ statt Punkt */
+.row-tabdot { width: 6px; height: 6px; margin: 0 6px 0 4px; border-radius: 50%; background: var(--accent); flex-shrink: 0 }
+.row:hover .row-tabdot, .row:focus-within .row-tabdot { display: none }
+.sidebar-tabs-count { margin-left: 4px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--surface-hover); font-weight: 500 }
+/* Tab-Anordnung „Eine Zeile“: Teilen/★/⋯ rechts in der Tab-Leiste, Brotkrumen über dem Titel.
+   Die Tab-Leiste darf nicht abschneiden (Menüs klappen nach unten auf) — scrollen tut nur .tabstrip. */
+body.tabs-inline #tabbar { overflow: visible }
+.tabbar-actions { flex: 0 0 auto; display: flex; align-items: center; margin-left: var(--space-2) }
+.tabbar-actions:empty { display: none }
+.page-chrome-inline { min-height: 0; padding-bottom: 0 }
+.page-crumbs { padding-top: var(--space-2) }
+.page-crumbs + .page-heading { margin-top: var(--space-1) }
+.page-crumbs .breadcrumb { margin-left: -8px; padding: 0; font-size: var(--text-xs) }
+.page-crumbs .crumb.current, .page-crumbs .crumb-sep:nth-last-child(2) { display: none }
 /* Seiten-Chrome und Dokumentfläche sind bewusst getrennt: Pfad/A… */
 .page-chrome { flex: 0 0 auto; padding: 7px 14px; min-height: 38px }
 .page-topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3) }

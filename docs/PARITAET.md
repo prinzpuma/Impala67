@@ -54,6 +54,8 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Stapel / Tabs per Ziehen ordnen | ✅ Stapel, ❌ Tabs | ❌ |
 | Chat-Verlauf: Mehrfachauswahl | ✅ | ❌ |
 | Seitenleiste eingeklappt merken, Breite ziehen | ✅ | 🟡 nicht gemerkt, Systemteiler |
+| Tab-Anordnung „Eine Zeile“: Teilen/★/⋯ rechts in der Tab-Leiste, Brotkrumen klein über dem Titel | ❌ | ❌ |
+| Vertikale Tabs: offene Seiten im Baum mit Punkt markiert, oben nur Tabs ohne Baumzeile | ❌ | ❌ |
 | Papierkorb: Filter Alle/Seiten/Stapel/Karten | ❌ nur Seiten | prüfen |
 | Toasts mit Farbe und Aktion (Rückgängig) | 🟡 ohne Farbe/Aktion | ❌ Aktion, 🟡 nur im Editor |
 | Escape-Kaskade, Palette mit ↑ ↓ Enter, Strg/⌘+K | 🟡 | 🟡 |

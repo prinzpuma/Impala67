@@ -414,9 +414,15 @@ function repositionSidebarPageMenu(tree) {
 	if (anchor && menu) POPOVERS.position(anchor, menu, { align: "end", gap: 2 });
 }
 
-function sidebarTabsHtml() {
-	if (!document.body.classList.contains("tabs-in-sidebar")) return "";
+// Vertikale Tabs: Offene Seiten, die im Baum eine sichtbare Zeile haben, werden dort markiert
+// (rowHtml) statt doppelt gelistet. Oben stehen nur Tabs ohne Baumzeile: Chats, Karten und
+// Seiten in eingeklappten Zweigen. shown = Seiten-IDs, die der Baum gerade zeichnet.
+const tabsInSidebar = () => document.body.classList.contains("tabs-in-sidebar");
+let _shownPageRows = null;
+function sidebarTabsHtml(shown) {
+	if (!tabsInSidebar()) return "";
 	if (!Array.isArray(S.tabs) || !S.tabs.length) return "";
+	const extra = S.tabs.filter((id) => !shown || !shown.has(id));
 
 	const chatById = new Map();
 	if (S.tabs.some((id) => id.startsWith("chat:"))) {
@@ -424,11 +430,11 @@ function sidebarTabsHtml() {
 	}
 
 	let html = '<div class="ws-head ws-tabs-head">' +
-		'<span class="ws-name">Offene Tabs</span>' +
+		`<span class="ws-name">Offene Tabs <span class="sidebar-tabs-count" title="Offene Seiten sind im Baum mit einem Punkt markiert">${S.tabs.length}</span></span>` +
 		'<button type="button" class="sidebar-tab-head-add" data-tabnew="1" title="Neuen Tab öffnen" aria-label="Neuen Tab öffnen">＋</button>' +
 		'</div><div class="sidebar-tabs">';
 
-	html += S.tabs.map((id) => {
+	html += extra.map((id) => {
 		const isChat = id.startsWith("chat:"), isAnki = id === "anki:main";
 		let tabIcon = lead("file"), title = "Unbenannt";
 		if (isChat) {
@@ -468,7 +474,7 @@ function renderSidebar() {
 	if ((S.renamingPageId || S.renamingDeck) && (renameInp || (ae && ae.dataset && (ae.dataset.renamename || ae.dataset.deckrenamename)))) return;
 
 	const selectionKey = S.chatSelection instanceof Set ? [...S.chatSelection].sort().join(",") : "";
-	const tabsKey = document.body.classList.contains("tabs-in-sidebar") ? ("tabs:" + S.tabs.join(",") + ":" + S.activeTabId) : "";
+	const tabsKey = tabsInSidebar() ? ("tabs:" + S.tabs.join(",") + ":" + S.activeTabId) : "";
 	const sidebarDeckMenu = S.deckMenuLocation === "sidebar" ? (S.deckMenuOpenName || "") : "";
 	const sidebarKey = [_sidebarRevision, S.pageMenuOpenId || "", sidebarDeckMenu,
 		S.renamingPageId || "", S.renamingDeck || "", selectionKey, tabsKey].join("|");
@@ -505,11 +511,14 @@ function renderSidebar() {
 	}
 	// ★ Favoriten immer oben, dann Workspaces mit Seitenbaum
 	const favs = STATE.favoritePages();
-	let html = sidebarTabsHtml() + (favs.length ? '<div class="ws-head"><span class="ws-name">★ Favoriten</span></div>' + favs.map((p) => rowHtml(p, 0, p.workspaceId)).join("") : "");
+	_shownPageRows = new Set();
+	let html = favs.length ? '<div class="ws-head"><span class="ws-name">★ Favoriten</span></div>' + favs.map((p) => rowHtml(p, 0, p.workspaceId)).join("") : "";
 	for (const ws of Object.values(S.workspaces)) {
 		html += wsHeadHtml(ws);
 		if (!COLLAPSE.isCollapsed("ws:" + ws.id)) html += branchHtml(null, 0, ws.id) || '<div class="empty small">Keine Seiten</div>';
 	}
+	html = sidebarTabsHtml(_shownPageRows) + html;
+	_shownPageRows = null;
 	setHtmlIfChanged(tree, html);
 	tree.dataset.sbmode = mode;
 	tree.dataset.renderKey = sidebarKey;
@@ -558,18 +567,22 @@ function rowHtml(pg, depth, wsId) {
 	const kids = STATE.childrenOf(pg.id, ws);
 	const hasKids = kids.length > 0;
 	const collapsed = COLLAPSE.isCollapsed(pg.id);
+	if (_shownPageRows) _shownPageRows.add(pg.id);
+	const tabOpen = tabsInSidebar() && S.tabs.includes(pg.id);
 	// Bug-Fix („kommt noch“, 22. Juli): kein draggable="true" mehr — HTML5-DnD wird in
 	// iPad startet HTML5-DnD nur per Long-Press. Das Verschieben läuft deshalb über
 	// Pointer-Events in app.js (ein Code-Pfad für Maus und Touch).
 	// data-key = stabile Identität der Zeile für U.morph: dieselbe Seite behält beim
 	// Neu-Rendern ihren DOM-Knoten, auch wenn sie im Baum die Position wechselt.
-	return `<div class="row${active}" data-key="pg:${pg.id}" data-page="${pg.id}" style="padding-left:${6 + depth * 16}px">` +
+	return `<div class="row${active}${tabOpen ? " tab-open" : ""}" data-key="pg:${pg.id}" data-page="${pg.id}" style="padding-left:${6 + depth * 16}px">` +
 		(hasKids ? `<button class="row-chevron${collapsed ? "" : " open"}" data-collapse="${pg.id}" title="Ein-/Ausklappen">▸</button>` : '<span class="row-chevron spacer"></span>') +
 		(S.renamingPageId === pg.id
 			? `<input class="row-rename-input" data-renamename="${esc(pg.id)}" value="${esc(pg.title)}" autocomplete="off">`
 			: `<span class="row-title">${pageIconHtml(pg, "")}${esc(pg.title)}</span>`) +
+		(tabOpen ? '<span class="row-tabdot" aria-hidden="true"></span>' : "") +
 		`<button class="row-add" data-pagemenu="${pg.id}" title="Weitere Optionen">⋯</button>` +
 		`<button class="row-add" data-addchild="${pg.id}" title="Unterseite anlegen">+</button>` +
+		(tabOpen ? `<button class="row-add" data-tabclose="${pg.id}" title="Tab schließen">✕</button>` : "") +
 		(S.pageMenuOpenId === pg.id ? pageMenuHtml(pg) : "") +
 		"</div>" + (hasKids && !collapsed && depth < 8 ? kids.map((k) => rowHtml(k, depth + 1, ws)).join("") : "");
 }
@@ -630,9 +643,22 @@ function renderTabs() {
 		return `<div class="tabchip${active}" data-key="tab:${id}" data-tabopen="${id}"><span class="tabchip-title">${title}</span><button class="tabchip-x" data-tabclose="${id}" title="Schließen">✕</button></div>`;
 	}).join("");
 	// „+“ öffnet einen neuen Tab (Navigation ersetzt sonst den aktuellen)
-	html += '<button class="tabchip tabchip-new" id="btnTabNew" data-tabnew="1" title="Neuen Tab öffnen">+</button></div>';
+	html += '<button class="tabchip tabchip-new" id="btnTabNew" data-tabnew="1" title="Neuen Tab öffnen">+</button></div>' +
+		'<div class="tabbar-actions" id="tabbarActions" data-key="tabactions" data-owned="1"></div>';
 	setHtmlIfChanged(bar, html);
 	bar.dataset.renderRevision = String(_tabsRevision);
+	syncTabbarActions();
+}
+
+// Tab-Anordnung „Eine Zeile“ (body.tabs-inline): Teilen/★/⋯ der offenen Seite sitzen rechts
+// in der Tab-Leiste statt in einer eigenen Seitenkopf-Zeile. Eigener Slot mit data-owned,
+// damit das Angleichen der Tab-Leiste ihn nicht leert; befüllt von renderMain und renderTabs.
+const tabsInline = () => document.body.classList.contains("tabs-inline");
+function syncTabbarActions() {
+	const slot = $("tabbarActions");
+	if (!slot) return;
+	const pg = S.view === "page" && S.currentPageId ? S.pages[S.currentPageId] : null;
+	setHtmlIfChanged(slot, tabsInline() && pg && pg.kind !== "heft" ? topbarActionsHtml(pg) : "");
 }
 
 function renderMain() {
@@ -649,6 +675,7 @@ function renderMain() {
 	document.body.classList.toggle("anki-view-open", S.view === "anki");
 	document.body.classList.toggle("anki-study-open", S.view === "anki" && S.ankiTab === "study");
 	document.body.classList.toggle("zs-view-open", S.view === "zeitstrahl");
+	syncTabbarActions();
 	// Die Lernzeiterfassung reagiert sofort auf Ansichtswechsel. So verschwindet
 	// die Idle-Frage beim Verlassen eines Lernkontexts ohne den nächsten Tick abzuwarten.
 	if (LERNZEIT.contextChanged) LERNZEIT.contextChanged();
@@ -693,14 +720,20 @@ function renderMain() {
 	// beim Wechsel Home ↔ Seite wird nicht versucht, fremde Container umzudeuten.
 	const canBack = canGoBack();
 	const canFwd = canGoForward();
+	// „Eine Zeile“: keine eigene Kopfzeile — Aktionen stehen in der Tab-Leiste, die
+	// Brotkrumen klein über dem Titel (scrollen mit dem Text weg).
+	const inline = tabsInline();
+	const archivedHtml = pg.archived ? `<div class="archived-banner"><span>${lead("archive")}Diese Seite ist archiviert.</span><button class="mini" data-pageunarchive="${pg.id}">${lead("undo")}Wiederherstellen</button></div>` : "";
 	const pageShellHtml =
-		'<div class="page-chrome" data-key="pagechrome"><div class="page-topbar">' +
-		'<button class="navbtn topbar-sb-toggle" id="btnPageSidebarToggle" title="Linke Spalte ein-/ausklappen">☰</button>' +
-		`<button class="navbtn topbar-sb-toggle topbar-nav-btn" id="btnPageNavBack" data-navback="1" ${canBack ? "" : "disabled"} title="Zurück">‹</button>` +
-		`<button class="navbtn topbar-sb-toggle topbar-nav-btn" id="btnPageNavForward" data-navforward="1" ${canFwd ? "" : "disabled"} title="Vor">›</button>` +
-		breadcrumbHtml(pg) + topbarActionsHtml(pg) + "</div>" +
-		(pg.archived ? `<div class="archived-banner"><span>${lead("archive")}Diese Seite ist archiviert.</span><button class="mini" data-pageunarchive="${pg.id}">${lead("undo")}Wiederherstellen</button></div>` : "") + "</div>" +
+		(inline
+			? (archivedHtml ? '<div class="page-chrome page-chrome-inline" data-key="pagechrome">' + archivedHtml + "</div>" : "")
+			: '<div class="page-chrome" data-key="pagechrome"><div class="page-topbar">' +
+				'<button class="navbtn topbar-sb-toggle" id="btnPageSidebarToggle" title="Linke Spalte ein-/ausklappen">☰</button>' +
+				`<button class="navbtn topbar-sb-toggle topbar-nav-btn" id="btnPageNavBack" data-navback="1" ${canBack ? "" : "disabled"} title="Zurück">‹</button>` +
+				`<button class="navbtn topbar-sb-toggle topbar-nav-btn" id="btnPageNavForward" data-navforward="1" ${canFwd ? "" : "disabled"} title="Vor">›</button>` +
+				breadcrumbHtml(pg) + topbarActionsHtml(pg) + "</div>" + archivedHtml + "</div>") +
 		'<div class="page-scroll" data-key="pagescroll"><div class="page-meta">' +
+			(inline ? '<div class="page-crumbs" data-key="pagecrumbs">' + breadcrumbHtml(pg) + "</div>" : "") +
 			(pg.coverImg || pg.cover
 				? `<div class="page-cover ${pg.coverImg ? "has-img" : "cover-" + pg.cover}" data-key="cover:${esc(pg.coverImg || pg.cover || "")}"${pg.coverImg ? ` data-coverimg="${esc(pg.coverImg)}"` : ""}><div class="cover-btns"><button data-coverpick="1">Cover ändern</button><button data-coverremove="1">Entfernen</button></div></div>`
 				: "") +
