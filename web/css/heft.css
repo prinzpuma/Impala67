@@ -361,8 +361,8 @@ body.density-compact .heft-scan { --scan-rail: 212px; --scan-shots: 96px; --scan
 .heft-chrome .heft-corner { top: 10px; height: 28px; min-height: 28px; min-width: 28px; padding: 0 7px; border-radius: var(--radius-md); font-size: var(--text-xs); background: var(--menu-bg); border-color: var(--edge); box-shadow: none }
 .heft-chrome .heft-corner.heft-chat { min-width: 28px; padding: 0 7px; background: var(--menu-bg); color: var(--text) }
 .heft-chrome .heft-corner.heft-plus { min-width: 28px; padding: 0 7px; font-size: 16px }
-.heft-chrome .heft-corner-l-group { left: 10px; top: 12px }
-.heft-chrome .heft-corner-r { right: 10px; top: 12px }
+.heft-chrome .heft-corner-l-group { left: 10px; top: 10px }
+.heft-chrome .heft-corner-r { right: 10px; top: 10px }
 @media (max-width: 720px) {
 	.heft-chrome .heft-float { top: 8px !important; max-width: calc(100% - 108px) }
 	.heft-chrome .heft-main { width: 28px; min-width: 28px; height: 28px; min-height: 28px; font-size: var(--text-base) }
@@ -376,15 +376,12 @@ body.density-compact .heft-scan { --scan-rail: 212px; --scan-shots: 96px; --scan
 /* == Heft-Leiste bei vertikalen Tabs: schwebende Pillen wie im horizontalen Modus und auf dem iPad == */
 /* Seitenleiste/Zurück/Vor teilen sich eine eigene Pille links neben dem Seiten-Knopf (HeftScreen.swift). */
 .heft-nav-pill { display: none }
-body.tabs-in-sidebar .heft-nav-pill { display: inline-flex; align-items: center; gap: 2px; height: 36px; padding: 0 3px; border-radius: var(--radius-pill); background: var(--menu-bg); box-shadow: var(--b-float); pointer-events: auto }
-.heft-nav-btn { width: 30px; height: 30px; min-height: 0; padding: 0; display: inline-grid; place-items: center; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text2); cursor: pointer }
-.heft-nav-btn svg { display: block; width: 17px; height: 17px; pointer-events: none }
+body.tabs-in-sidebar .heft-nav-pill { display: inline-flex; align-items: center; gap: 2px; height: 44px; padding: 0 4px; border-radius: var(--radius-pill); background: var(--menu-bg); box-shadow: var(--b-float); pointer-events: auto }
+.heft-nav-btn { width: 36px; height: 36px; min-height: 0; padding: 0; display: inline-grid; place-items: center; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text2); cursor: pointer }
+.heft-nav-btn svg { display: block; width: 18px; height: 18px; pointer-events: none }
 .heft-nav-btn:hover:not(:disabled) { background: var(--b-tint-2); color: var(--text) }
 .heft-nav-btn:disabled { cursor: default; pointer-events: none }
 .heft-nav-btn:disabled svg { opacity: .3 }
-body.density-compact.tabs-in-sidebar .heft-nav-pill { height: 34px }
-body.density-compact .heft-nav-btn { width: 28px; height: 28px }
-@media (pointer: coarse) { body.tabs-in-sidebar .heft-nav-pill { height: 40px } .heft-nav-btn { width: 34px; height: 34px } }
 
 /* ========= Heft-Toolbar: kompakt + Rückzug beim Schreiben (17. Juli) ========= */
 /* 🐛 Fix (26. Juli, "Toolbar wird schlagartig transparent"): Der Rückzug bleibt, ist aber
@@ -440,7 +437,9 @@ body.density-compact .heft-nav-btn { width: 28px; height: 28px }
 :is(.heft-chrome .heft-main.active, .heft-chrome .heft-main.open, .heft-opt.active, .heft-chrome .heft-corner.active) { background: var(--b-tint-2); color: var(--text) }
 
 /* 1. Hauptleiste: größere Treffer, Stift-Favoriten mit Farbpunkt in echter Dicke */
-:root body .heft-chrome .heft-pill { padding: 4px; gap: 2px }
+/* Alle schwebenden Teile (Werkzeug-Pille, Eckknöpfe, Navi-Pille) sind 44px hoch, ohne Rand
+   (der Ring kommt aus --b-float) und mit 36px-Knöpfen innen – so haben alle dieselbe Rundung. */
+:root body .heft-chrome .heft-pill { padding: 4px; gap: 2px; border: 0 }
 :root body .heft-chrome .heft-main { width: 36px; min-width: 36px; height: 36px; min-height: 36px }
 :root body .heft-chrome .heft-pill > .heft-sep { height: 20px; margin: 0 4px }
 :root body .heft-chrome button.heft-main.open,
@@ -483,13 +482,12 @@ body.density-compact .heft-nav-btn { width: 28px; height: 28px }
 
 /* 3. Eckknöpfe: dieselbe Pille wie die Hauptleiste */
 :root body .heft-chrome .heft-corner {
-	height: 36px; min-height: 36px; min-width: 36px; padding: 0 10px;
+	height: 44px; min-height: 44px; min-width: 44px; padding: 0 12px;
 	border: 0; border-radius: var(--radius-pill); background: var(--menu-bg); box-shadow: var(--b-float);
 }
 :root body .heft-chrome .heft-corner svg { width: 18px; height: 18px }
 /* Reine Icon-Kreise: nichts daneben, das das Symbol aus der Mitte schiebt (Seitenzahl steht an jeder Seite). */
-:root body .heft-chrome :is(.heft-corner-l, .heft-plus, .heft-chat) { width: 36px; min-width: 36px; padding: 0; gap: 0; display: inline-grid; place-items: center }
-@media (pointer: coarse) { :root body .heft-chrome :is(.heft-corner-l, .heft-plus, .heft-chat) { width: 40px; min-width: 40px; height: 40px } }
+:root body .heft-chrome :is(.heft-corner-l, .heft-plus, .heft-chat) { width: 44px; min-width: 44px; padding: 0; gap: 0; display: inline-grid; place-items: center }
 :root body .heft-chrome .heft-pageno-inline { display: none }
 
 /* 4. Gemeinsame Heft-Popups: Menü-Look der App */
