@@ -62,10 +62,7 @@ body.light .heft-swatch:not(.active) { border-color: rgba(0,0,0,.18) }
 /* 🐛 Fix (29. Juli): Hover und Aktiv-Zustand waren wirkungslos — „.heft-chrome .heft-corner" ist spezifischer und setzte Hintergrund/Rahmen zurück. Jetzt im selben Kontext notiert. */
 .heft-chrome .heft-corner:hover { background: var(--surface-hover-strong) }
 .heft-chrome .heft-corner.active { background: var(--accent-soft); color: var(--accent); border: none; box-shadow: none }
-.heft-corner-l-group { position: absolute; left: 12px; top: 12px; z-index: 51; display: flex; align-items: center; gap: var(--space-1) }
-body:not(.tabs-in-sidebar) .heft-corner-l-group .heft-sb-toggle,
-body:not(.tabs-in-sidebar) .heft-corner-l-group .heft-nav-back,
-body:not(.tabs-in-sidebar) .heft-corner-l-group .heft-nav-forward { display: none !important }
+.heft-corner-l-group { position: absolute; left: 12px; top: 12px; z-index: 51; display: flex; align-items: center; gap: var(--space-2) }
 .heft-corner-l { position: static; z-index: 51 }
 .heft-corner-r { position: absolute; right: 12px; top: 12px; z-index: 51; display: flex; gap: var(--space-1-5) }
 .heft-pageno-inline { font-weight: 600; font-size: var(--text-2xs); opacity: .75; margin-left: 5px }
@@ -376,97 +373,18 @@ body.density-compact .heft-scan { --scan-rail: 212px; --scan-shots: 96px; --scan
 	.heft-chrome .heft-corner-r { right: 8px }
 }
 
-/* == Heft Toolbar im vertikalen Modus (Tabs in der Seitenleiste) == */
-/* Feste, saubere Leiste an der Oberkante des Hefts; im horizontalen Modus bleibt alles frei schwebend */
-body.tabs-in-sidebar .heft-chrome:not(.heft-chrome-min) {
-	position: absolute;
-	top: 0;
-	left: 0;
-	right: 0;
-	height: 42px;
-	background: var(--panel-solid);
-	border-bottom: 1px solid var(--edge-soft);
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	padding: 0 10px;
-	pointer-events: auto;
-	z-index: 50;
-	box-sizing: border-box;
-}
-body.tabs-in-sidebar .heft-chrome:not(.heft-chrome-min).heft-writing {
-	opacity: 1;
-	pointer-events: auto;
-}
-body.tabs-in-sidebar .heft-chrome:not(.heft-chrome-min) .heft-corner-l-group {
-	position: static !important;
-	left: auto !important;
-	top: auto !important;
-	display: flex;
-	align-items: center;
-	gap: 3px;
-}
-body.tabs-in-sidebar .heft-chrome:not(.heft-chrome-min) .heft-sb-toggle,
-body.tabs-in-sidebar .heft-chrome:not(.heft-chrome-min) .heft-nav-back,
-body.tabs-in-sidebar .heft-chrome:not(.heft-chrome-min) .heft-nav-forward {
-	display: inline-flex !important;
-}
-.heft-chrome .heft-corner:disabled {
-	opacity: .3;
-	cursor: default;
-	pointer-events: none;
-}
-body.tabs-in-sidebar .heft-chrome:not(.heft-chrome-min) .heft-float {
-	position: static !important;
-	left: auto !important;
-	top: auto !important;
-	transform: none !important;
-	max-width: none !important;
-	display: flex;
-	align-items: center;
-}
-body.tabs-in-sidebar .heft-chrome:not(.heft-chrome-min) .heft-pill {
-	background: transparent;
-	border: none;
-	box-shadow: none;
-	padding: 0;
-}
-body.tabs-in-sidebar .heft-chrome:not(.heft-chrome-min) .heft-corner-r {
-	position: static !important;
-	right: auto !important;
-	top: auto !important;
-	display: flex;
-	align-items: center;
-	gap: 5px;
-}
-body.tabs-in-sidebar .heft-chrome:not(.heft-chrome-min) .heft-corner {
-	position: static !important;
-	top: auto !important;
-	background: transparent;
-	border: none;
-	box-shadow: none;
-	color: var(--text2);
-}
-body.tabs-in-sidebar .heft-chrome:not(.heft-chrome-min) .heft-corner:hover {
-	background: var(--surface-hover);
-	color: var(--text);
-}
-body.tabs-in-sidebar .heft-chrome:not(.heft-chrome-min) .heft-corner.active {
-	background: var(--accent-soft);
-	color: var(--accent);
-	border: none;
-	box-shadow: none;
-}
-body.tabs-in-sidebar .heft-chrome:not(.heft-chrome-min) .heft-corner.heft-chat {
-	background: var(--accent);
-	color: var(--on-accent);
-}
-body.tabs-in-sidebar .heft-chrome:not(.heft-chrome-min) .heft-tray {
-	top: 46px;
-}
-body.tabs-in-sidebar .heft-scroll {
-	margin-top: 42px;
-}
+/* == Heft-Leiste bei vertikalen Tabs: schwebende Pillen wie im horizontalen Modus und auf dem iPad == */
+/* Seitenleiste/Zurück/Vor teilen sich eine eigene Pille links neben dem Seiten-Knopf (HeftScreen.swift). */
+.heft-nav-pill { display: none }
+body.tabs-in-sidebar .heft-nav-pill { display: inline-flex; align-items: center; gap: 2px; height: 36px; padding: 0 3px; border-radius: var(--radius-pill); background: var(--menu-bg); box-shadow: var(--b-float); pointer-events: auto }
+.heft-nav-btn { width: 30px; height: 30px; min-height: 0; padding: 0; display: inline-grid; place-items: center; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text2); cursor: pointer }
+.heft-nav-btn svg { display: block; width: 17px; height: 17px; pointer-events: none }
+.heft-nav-btn:hover:not(:disabled) { background: var(--b-tint-2); color: var(--text) }
+.heft-nav-btn:disabled { cursor: default; pointer-events: none }
+.heft-nav-btn:disabled svg { opacity: .3 }
+body.density-compact.tabs-in-sidebar .heft-nav-pill { height: 34px }
+body.density-compact .heft-nav-btn { width: 28px; height: 28px }
+@media (pointer: coarse) { body.tabs-in-sidebar .heft-nav-pill { height: 40px } .heft-nav-btn { width: 34px; height: 34px } }
 
 /* ========= Heft-Toolbar: kompakt + Rückzug beim Schreiben (17. Juli) ========= */
 /* 🐛 Fix (26. Juli, "Toolbar wird schlagartig transparent"): Der Rückzug bleibt, ist aber
@@ -539,7 +457,6 @@ body.tabs-in-sidebar .heft-scroll {
 
 /* 2. Optionen (Tray): Dicken als Punkte, Farben mit Ring statt Akzent-Klotz */
 :root body .heft-chrome .heft-tray { top: 58px; padding: 4px 6px; gap: 2px }
-:root body.tabs-in-sidebar .heft-chrome:not(.heft-chrome-min) .heft-tray { top: 60px }
 @media (max-width: 720px) { :root body .heft-chrome .heft-tray { top: 54px } }
 :root body .heft-chrome .heft-tray.is-vertical { padding: 6px 4px }
 :root body .heft-chrome .heft-tray .heft-sep { height: 20px; margin: 0 4px }
@@ -682,6 +599,4 @@ body.perf-mode .heft-pages-seg::before { transition: none }
 :root body .heft-pages-foot .heft-pages-text { min-width: 0 }
 
 /* Deaktiviert (nichts rückgängig zu machen): Kreis bleibt, nur das Symbol wird blass */
-:root body .heft-chrome .heft-corner:disabled { opacity: 1 }
-:root body .heft-chrome .heft-corner:disabled svg { opacity: .3 }
 

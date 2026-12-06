@@ -117,9 +117,12 @@ export function toolbarHtml({
 
 	return '<div class="heft-chrome" aria-hidden="false">' +
 		'<div class="heft-corner-l-group">' +
-			'<button type="button" class="heft-corner heft-sb-toggle" data-hesidebar="1" title="Seitenleiste ein-/ausklappen">' + tIcon("sidebar") + '</button>' +
-			'<button type="button" class="heft-corner heft-nav-back" data-henavback="1"' + (canBack ? "" : " disabled") + ' title="Zurück">' + tIcon("chevron-left") + '</button>' +
-			'<button type="button" class="heft-corner heft-nav-forward" data-henavforward="1"' + (canForward ? "" : " disabled") + ' title="Vor">' + tIcon("chevron-right") + '</button>' +
+			// Nur bei vertikalen Tabs sichtbar: eigene Pille wie auf dem iPad (HeftScreen.swift).
+			'<span class="heft-nav-pill">' +
+				'<button type="button" class="heft-nav-btn heft-sb-toggle" data-hesidebar="1" title="Seitenleiste ein-/ausklappen">' + tIcon("sidebar") + '</button>' +
+				'<button type="button" class="heft-nav-btn heft-nav-back" data-henavback="1"' + (canBack ? "" : " disabled") + ' title="Zurück">' + tIcon("chevron-left") + '</button>' +
+				'<button type="button" class="heft-nav-btn heft-nav-forward" data-henavforward="1"' + (canForward ? "" : " disabled") + ' title="Vor">' + tIcon("chevron-right") + '</button>' +
+			'</span>' +
 			'<button type="button" class="heft-corner heft-corner-l' + (popKind === "pages" ? " active" : "") +
 				'" data-hepagesmenu="1" title="Seiten">' + svgPages +
 				'<span class="heft-pageno-inline"></span></button>' +
