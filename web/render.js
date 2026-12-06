@@ -702,9 +702,11 @@ function renderMain() {
 	const canFwd = canGoForward();
 	const pageShellHtml =
 		'<div class="page-chrome" data-key="pagechrome"><div class="page-topbar">' +
-		`<button class="navbtn topbar-sb-toggle" id="btnPageSidebarToggle" title="Linke Spalte ein-/ausklappen">${icon("sidebar", "", 16)}</button>` +
-		`<button class="navbtn topbar-sb-toggle topbar-nav-btn" id="btnPageNavBack" data-navback="1" ${canBack ? "" : "disabled"} title="Zurück">${icon("chevron-left", "", 16)}</button>` +
-		`<button class="navbtn topbar-sb-toggle topbar-nav-btn" id="btnPageNavForward" data-navforward="1" ${canFwd ? "" : "disabled"} title="Vor">${icon("chevron-right", "", 16)}</button>` +
+		'<span class="topbar-sb-nav">' +
+		`<button class="navbtn" id="btnPageSidebarToggle" title="Linke Spalte ein-/ausklappen">${icon("sidebar", "", 16)}</button>` +
+		`<button class="navbtn topbar-nav-btn" id="btnPageNavBack" data-navback="1" ${canBack ? "" : "disabled"} title="Zurück">${icon("chevron-left", "", 16)}</button>` +
+		`<button class="navbtn topbar-nav-btn" id="btnPageNavForward" data-navforward="1" ${canFwd ? "" : "disabled"} title="Vor">${icon("chevron-right", "", 16)}</button>` +
+		"</span>" +
 		breadcrumbHtml(pg) + topbarActionsHtml(pg) + "</div>" +
 		(pg.archived ? `<div class="archived-banner"><span>${lead("archive")}Diese Seite ist archiviert.</span><button class="mini" data-pageunarchive="${pg.id}">${lead("undo")}Wiederherstellen</button></div>` : "") + "</div>" +
 		'<div class="page-scroll" data-key="pagescroll"><div class="page-meta">' +

@@ -96,12 +96,15 @@ body.density-compact { --tab-h: 28px; --tab-pad-x: 10px; --tab-gap: 2px; --tab-b
 .sidebar-tab-head-add:hover { opacity: 1; background: var(--surface-hover-strong); color: var(--text) }
 
 /* Topbar-Verhalten bei vertikalen Tabs */
-.topbar-sb-toggle { display: none; margin-right: 2px }
+.topbar-sb-nav { display: none; align-items: center; gap: 2px; flex-shrink: 0 }
+.topbar-sb-nav .navbtn { width: 28px; height: 28px; min-height: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center }
+body.density-compact .topbar-sb-nav .navbtn { width: 24px; height: 24px }
+@media (pointer: coarse) { .topbar-sb-nav .navbtn { width: 40px; height: 40px } }
 .topbar-nav-btn:disabled { opacity: .3; cursor: default; pointer-events: none }
 body.tabs-in-sidebar #tabbar .tabstrip { display: none }
 body.tabs-in-sidebar.page-open #tabbar,
 body.tabs-in-sidebar.heft-open #tabbar { display: none }
-body.tabs-in-sidebar.page-open .topbar-sb-toggle { display: inline-flex }
+body.tabs-in-sidebar.page-open .topbar-sb-nav { display: inline-flex }
 /* Vertikale Tabs: offene Seiten im Baum mit Punkt markiert (render.js rowHtml); beim Darüberfahren ✕ statt Punkt */
 .row-tabdot { width: 6px; height: 6px; margin: 0 6px 0 4px; border-radius: 50%; background: var(--accent); flex-shrink: 0 }
 .row:hover .row-tabdot, .row:focus-within .row-tabdot { display: none }
