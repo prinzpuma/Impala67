@@ -68,30 +68,21 @@ export async function openQrScanner(onResult, onError) {
 
 	const modal = document.createElement("div");
 	modal.id = "qrScanModal";
-	modal.className = "exp-modal-backdrop";
-	modal.style.cssText = "display:flex;align-items:center;justify-content:center;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:99999;padding:16px;";
+	modal.className = "stack-dialog";
 
 	modal.innerHTML = `
-		<div class="card" style="max-width:440px;width:100%;background:var(--menu-bg);color:var(--text, #fff);padding:20px;border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,0.6);text-align:center;">
-			<h3 style="margin-top:0;margin-bottom:8px;">${lead("camera")}QR-Code scannen</h3>
-			<p style="font-size:0.88rem;opacity:0.85;margin-bottom:14px;line-height:1.4;">Halte die Kamera auf den QR-Code des anderen Geräts.</p>
-			
-			<div style="position:relative;width:100%;max-width:320px;margin:0 auto 16px;border-radius:12px;overflow:hidden;background:#000;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;">
-				<video id="qrScanVideo" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover;"></video>
-				<!-- Zielsucher-Rahmen -->
-				<div style="position:absolute;inset:24px;border:2px solid rgba(255,255,255,0.4);border-radius:12px;pointer-events:none;box-shadow:0 0 0 9999px rgba(0,0,0,0.35);">
-					<div style="position:absolute;top:-2px;left:-2px;width:20px;height:20px;border-top:3px solid var(--accent, #6366f1);border-left:3px solid var(--accent, #6366f1);border-top-left-radius:6px;"></div>
-					<div style="position:absolute;top:-2px;right:-2px;width:20px;height:20px;border-top:3px solid var(--accent, #6366f1);border-right:3px solid var(--accent, #6366f1);border-top-right-radius:6px;"></div>
-					<div style="position:absolute;bottom:-2px;left:-2px;width:20px;height:20px;border-bottom:3px solid var(--accent, #6366f1);border-left:3px solid var(--accent, #6366f1);border-bottom-left-radius:6px;"></div>
-					<div style="position:absolute;bottom:-2px;right:-2px;width:20px;height:20px;border-bottom:3px solid var(--accent, #6366f1);border-right:3px solid var(--accent, #6366f1);border-bottom-right-radius:6px;"></div>
-				</div>
-				<div id="qrScanStatus" style="position:absolute;bottom:10px;left:10px;right:10px;background:rgba(0,0,0,0.6);font-size:0.75rem;padding:4px 8px;border-radius:6px;">Suche QR-Code…</div>
+		<div class="modal modal-sm is-center" role="dialog" aria-modal="true" aria-label="QR-Code scannen">
+			<h3>${lead("camera")}QR-Code scannen</h3>
+			<p>Halte die Kamera auf den QR-Code des anderen Geräts.</p>
+			<div class="qr-view">
+				<video id="qrScanVideo" playsinline muted autoplay></video>
+				<div class="qr-frame" aria-hidden="true"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
+				<div id="qrScanStatus" class="qr-status">Suche QR-Code…</div>
 			</div>
-
-			<input type="file" id="qrScanFileInput" accept="image/*" style="display:none;">
-			<div style="display:flex;flex-direction:column;gap:8px;">
-				<button type="button" id="btnQrScanFile" class="btn secondary" style="width:100%;">${lead("image")}QR-Code aus Foto/Screenshot lesen</button>
-				<button type="button" id="btnQrScanClose" class="btn" style="width:100%;background:rgba(255,255,255,0.1);">Abbrechen</button>
+			<input type="file" id="qrScanFileInput" accept="image/*" hidden>
+			<div class="modal-actions is-stacked">
+				<button type="button" id="btnQrScanFile">${lead("image")}QR-Code aus Foto/Screenshot lesen</button>
+				<button type="button" id="btnQrScanClose" class="quiet">Abbrechen</button>
 			</div>
 		</div>
 	`;

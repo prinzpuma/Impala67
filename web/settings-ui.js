@@ -31,12 +31,13 @@ export function row({ id, title, description = "", descriptionId = "", descripti
 }
 
 export function toggle(id, title, description, checked, attrs = "") {
-	const control = '<label class="settings-switch"><input id="' + e(id) + '" type="checkbox"' + (checked ? " checked" : "") + (attrs ? " " + attrs : "") + ' aria-label="' + e(title) + '"><span aria-hidden="true"></span></label>';
+	const control = '<label class="switch"><input id="' + e(id) + '" type="checkbox"' + (checked ? " checked" : "") + (attrs ? " " + attrs : "") + ' aria-label="' + e(title) + '"><span aria-hidden="true"></span></label>';
 	return row({ id: attrs.includes("data-anchor-id") ? "" : undefined, title, description, trailing: control });
 }
 
-export function segmented(id, options, current, label) {
-	return '<div id="' + e(id) + '" class="settings-segmented" role="group" aria-label="' + e(label) + '">' + options.map((option) =>
+// cls: "seg" = Segmentschalter aus ui.css; andere Klasse für eigene Darstellungen (z. B. Vorschaukarten)
+export function segmented(id, options, current, label, cls = "seg") {
+	return '<div id="' + e(id) + '" class="' + cls + '" role="group" aria-label="' + e(label) + '">' + options.map((option) =>
 		'<button type="button"' + (option.id ? ' id="' + e(option.id) + '"' : "") + (option.data ? " " + option.data : "") + ' class="' + (option.value === current ? "active" : "") + '" aria-pressed="' + (option.value === current ? "true" : "false") + '">' + e(option.label) + "</button>"
 	).join("") + "</div>";
 }

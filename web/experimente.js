@@ -109,7 +109,7 @@ export const EXP = (() => {
 	function settingsHtml() {
 		let h = "";
 		FEATURES.forEach((f) => {
-			h += '<div class="settings-row"><span class="settings-row-copy"><b>' + lead(f[3]) + U.esc(f[1]) + '</b><small>' + U.esc(f[2]) + '</small></span><span class="settings-row-control"><label class="settings-switch"><input type="checkbox" data-expflag="' + f[0] + '"' + (on(f[0]) ? " checked" : "") + ' aria-label="' + U.esc(f[1]) + '"><span aria-hidden="true"></span></label></span></div>';
+			h += '<div class="settings-row"><span class="settings-row-copy"><b>' + lead(f[3]) + U.esc(f[1]) + '</b><small>' + U.esc(f[2]) + '</small></span><span class="settings-row-control"><label class="switch"><input type="checkbox" data-expflag="' + f[0] + '"' + (on(f[0]) ? " checked" : "") + ' aria-label="' + U.esc(f[1]) + '"><span aria-hidden="true"></span></label></span></div>';
 		});
 		h += '<div class="settings-actions"><button type="button" data-expfehler="1"' + (on("fehler") ? "" : " disabled") + '>Fehler-Detektor jetzt starten</button></div>';
 		return h;

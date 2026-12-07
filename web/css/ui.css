@@ -257,11 +257,19 @@ body :is(.hv-btn, .hv-ghost, .hv-alert, .hv-pin, .anki-modes button, .deck-study
 .modal-lg { width: min(760px, 100%) }
 .modal > h3, .modal-head h3 { padding-right: 36px; font-size: 17px; font-weight: var(--weight-strong); line-height: 1.35 }
 .modal .hint, .modal > p { color: var(--text2); font-size: var(--text-base) }
-.modal label:not(.switch):not(.field):not(.search-field) { display: block; margin-bottom: var(--space-1); color: var(--text2); font-size: var(--text-sm) }
+/* :where hält die Spezifität niedrig, damit Bereiche (z. B. Einstellungen) eigene Labels gestalten können */
+.modal label:where(:not(.switch, .field, .search-field)) { display: block; margin-bottom: var(--space-1); color: var(--text2); font-size: var(--text-sm) }
 .modal > input, .modal > textarea, .modal > select { width: 100% }
 .modal-x { position: absolute; top: 10px; right: 10px; z-index: 2; width: 28px; height: 28px }
 .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-1-5) }
 .modal-actions > .spacer { flex: 1 }
+/* Aktionen untereinander in voller Breite (kurze Bestätigungen, QR-Dialoge) */
+.modal-actions.is-stacked { display: grid; justify-content: stretch }
+.modal.is-center { align-items: center; text-align: center }
+.modal.is-center > h3 { padding-inline: 36px }
+/* Dialog über einem offenen Dialog (z. B. QR-Code aus den Einstellungen): eigener Abdunkler darüber */
+.stack-dialog { position: fixed; inset: 0; z-index: var(--z-scan); display: grid; place-items: center; padding: var(--space-4); background: var(--overlay-bg); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px) }
+.modal.is-center > .modal-actions { align-self: stretch }
 .move-list { display: flex; flex-direction: column; gap: 2px; max-height: 300px; margin: var(--space-2) 0; overflow-y: auto }
 
 /* 9. Meldungen (U.toast) --------------------------------------------------- */

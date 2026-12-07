@@ -24,7 +24,7 @@ import { isBlobAlive } from "./sync-core.js";
 const e = (value) => U.esc(String(value ?? ""));
 const button = (label, id, className = "", disabled = false, ic = "") => '<button type="button"' + (id ? ' id="' + e(id) + '"' : "") + ' class="' + e(className) + '"' + (disabled ? " disabled" : "") + '>' + (ic ? lead(ic) : "") + e(label) + "</button>";
 const linkButton = (label, section, anchor) => '<button type="button" class="settings-link" data-settings-go="' + e(section) + '"' + (anchor ? ' data-settings-anchor-target="' + e(anchor) + '"' : "") + '>' + e(label) + UI.icon("chevron") + "</button>";
-const switchControl = (id, label, checked) => '<label class="settings-switch"><input id="' + e(id) + '" type="checkbox"' + (checked ? " checked" : "") + ' aria-label="' + e(label) + '"><span aria-hidden="true"></span></label>';
+const switchControl = (id, label, checked) => '<label class="switch"><input id="' + e(id) + '" type="checkbox"' + (checked ? " checked" : "") + ' aria-label="' + e(label) + '"><span aria-hidden="true"></span></label>';
 const statusDot = (tone) => '<span class="settings-status-dot is-' + tone + '"></span>';
 const plainVersion = (version) => String(version).replace(/^v/i, "");
 const updateButton = () => {
@@ -91,7 +91,7 @@ function renderAppearance(vm) {
 		UI.row({ id: "accent", title: "Akzentfarbe", description: "Für Auswahl, Fokus und wichtige Aktionen", trailing: accentButtons }) +
 		UI.row({ id: "density", title: "Darstellungsdichte", description: "Bestimmt Abstände und Informationsdichte", trailing: UI.segmented("densitySegments", [
 			{ value: "compact", label: "Kompakt", id: "btnDensityCompact" }, { value: "comfortable", label: "Komfortabel", id: "btnDensityComfortable" },
-		], vm.density, "Darstellungsdichte") });
+		], vm.density, "Darstellungsdichte", "density-cards") });
 	const readable = UI.row({ id: "font-size", title: "Schriftgröße", description: "Gilt appweit", trailing: UI.segmented("fontSegments", [
 		{ value: "s", label: "Klein", id: "btnFontS" }, { value: "m", label: "Normal", id: "btnFontM" }, { value: "l", label: "Groß", id: "btnFontL" },
 	], vm.fontSize, "Schriftgröße") }) +
