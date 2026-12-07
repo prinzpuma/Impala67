@@ -227,7 +227,7 @@ function ankiDecksHtml() {
 	}).join("");
 	// 🃏 Übersicht v3 wie der Homescreen (home-view.js): ein Satz vorn — die Kartenzahl ist selbst
 	// der Startknopf —, darunter Modi und zwei Kennzahlen, dann die ruhige Stapel-Liste. Dieselben
-	// data-Attribute wie vorher, damit die app.js-Handler unverändert greifen. Styles: styles.css.
+	// data-Attribute wie vorher, damit die app.js-Handler unverändert greifen. Styles: css/anki.css.
 	const g = STATE.studySnapshot(null).counts;
 	const openAll = ankiStudyOpen(null);
 	const dis = openAll ? "" : "disabled";

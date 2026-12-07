@@ -545,7 +545,7 @@ function chatListHtml() {
 			`<button class="row-add" data-chatselall="1" title="Alle Chats auswählen">Alle</button>` +
 			`<button class="row-add" data-chatselnone="1" title="Auswahl aufheben">✕</button>` +
 			`<button class="row-add danger" data-chatdelsel="1" title="Ausgewählte Chats löschen">${icon("trash")}</button></div>`
-		: '<div class="row" data-newchat="1"><span class="row-title">+ Neuer Chat</span></div>';
+		: `<div class="row row-new" data-newchat="1">${icon("plus")}<span class="row-title">Neuer Chat</span></div>`;
 	return head + list.map((s) => {
 		const on = sel.has(s.id);
 		return `<div class="row chat-row${s.id === S.currentChatId ? " active" : ""}${on ? " selected" : ""}" data-key="chat:${s.id}" data-chat="${s.id}">` +
@@ -907,7 +907,7 @@ function renderHome(main) {
 	const favPages = STATE.favoritePages().filter((p) => !isConflictPage(p));
 	const homeName = ((S.settings || {}).homeUserName || "").trim();
 	const homeAnalysisHtml = () => { const la = lernanalyseParts(lzTotals); return la ? '<section class="la">' + homeFold("insights", la.summary, la.body, false) + "</section>" : ""; };
-	// Eine Startseite für alle Geräte (home-view.js) — schmale Bildschirme über die Container-Query in home.css
+	// Eine Startseite für alle Geräte (home-view.js) — schmale Bildschirme über die Container-Query in css/home.css
 	const homeHtml = homeViewHtml({
 		greeting, name: homeName, dateLine, conflictCount, backup: BACKUP.homeHint(), last: recent[0], favPages, study: homeStudy, cards: STATE.activeCards(),
 		todaySeconds: lz.todaySeconds, week: LERNZEIT.weekData(0, lzTotals), goalMin: LERNZEIT.weekGoalMinutes(),

@@ -1,6 +1,6 @@
 /* ==========================================================================
    Impala67 – Beta-Design (Einstellungen → Experimente → „Beta-Design“)
    Platz für neue Ideen zum Testen: Regeln hier hängen an body.beta-ui und
-   überschreiben das Standard-Design (design.css). Schalter aus = die stabile Version.
-   Was sich bewährt hat, wandert nach design.css. Aktuell leer: Beta macht nichts.
+   überschreiben das Standard-Design (css/ui.css + Bereichsdateien). Schalter aus = die stabile Version.
+   Was sich bewährt hat, wandert nach css/ui.css bzw. in die Bereichsdatei. Aktuell leer: Beta macht nichts.
    ========================================================================== */

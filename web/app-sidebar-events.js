@@ -113,7 +113,7 @@ export async function commitRename(input) {
 
 // ---------- ↔️ Breite der linken Spalte ziehen (Griff #sidebarResizer) ----------
 // EINE Quelle der Wahrheit: die CSS-Variable --sidebar-w. Sie steht inline am <body>
-// (gewinnt damit gegen die Kompakt-Regeln in styles.css), die Grid-Spalten lesen sie.
+// (gewinnt damit gegen die Kompakt-Regeln in css/tokens.css und css/nav.css), die Grid-Spalten lesen sie.
 // Pointer-Events wie beim Seiten-Verschieben — ein Pfad für Maus und Touch.
 export const SIDEBAR_W_KEY = "impala67.sidebarWidth";
 export const SIDEBAR_W_MIN = 180, SIDEBAR_W_MAX = 560;

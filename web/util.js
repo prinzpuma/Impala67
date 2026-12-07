@@ -342,7 +342,7 @@ export const U = {
 
 	// In-App-Toast statt alert(): kleine Meldung unten mittig, verschwindet von selbst.
 	// type: "info" (Standard), "success", "error" — Fehler bleiben etwas länger stehen.
-	// Styles: styles.css (#toasts/.toast). Blockiert nichts — anders als alert().
+	// Styles: css/ui.css (#toasts/.toast). Blockiert nichts — anders als alert().
 	toast(msg, type) {
 		let wrap = document.getElementById("toasts");
 		if (!wrap) {

@@ -1,7 +1,7 @@
 "use strict";
 // anki-stats.js — Statistik-Tab der Karteikarten.
 // Reine Auswertung: Eingaben sind Kennzahlen aus dem Rust-Kern (STATE.learningStats),
-// Ausgabe ist Markup. Styles: styles.css („Statistik“).
+// Ausgabe ist Markup. Styles: css/anki.css („Statistik“).
 import { U } from "./util.js";
 
 const MIN_N = 10; // darunter zeigen wir keine Trefferquote, nur einen Strich — zu wenig Daten

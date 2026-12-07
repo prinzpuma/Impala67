@@ -82,7 +82,7 @@
 #chatInput, .chat-form-full textarea { order: -1; flex: 1; width: 100%; min-height: 30px; max-height: 160px; overflow-y: auto; resize: none; border: none; outline: none; box-shadow: none; background: transparent; padding: var(--space-1-5) 0 }
 /* Felder im eigenen Rahmen (KI-Composer, Suchfelder): Rand und Fokus-Ring zeigt NUR der äußere Rahmen
    (:focus-within). Das Feld selbst bekommt nie einen zweiten, inneren Rand — auch nicht von den
-   globalen input/textarea-Regeln (css/components.css, :focus-visible weiter unten). */
+   globalen input/textarea-Regeln (css/ui.css). */
 :is(#chatForm, .chat-form-full, .settings-search, .graph-search, .palette-input-wrap) :is(input, textarea), :is(#chatForm, .chat-form-full, .settings-search, .graph-search, .palette-input-wrap) :is(input, textarea):is(:focus, :focus-visible) { border: 0; outline: 0; box-shadow: none; background: transparent }
 /* Untere Reihe behält die bestehende Reihenfolge: Anhang → Model… */
 #chatForm #btnAttach, .chat-form-full #btnAttachFull { order: 1 }

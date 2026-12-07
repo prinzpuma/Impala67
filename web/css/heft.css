@@ -428,7 +428,7 @@ body.tabs-in-sidebar .heft-nav-pill { display: inline-flex; align-items: center;
 
 /* ==========================================================================
    Heft – Oberfläche (Werkzeugleiste, Stift-Favoriten, Popups, Seitenübersicht)
-   Gleiche Sprache wie der Rest der App (design.css): getönte Flächen, Pillen,
+   Gleiche Sprache wie der Rest der App (css/ui.css): getönte Flächen, Pillen,
    weiche Schatten, ruhige Auswahl als Ring. „:root body“ hält das Gewicht von body + Klasse.
    ========================================================================== */
 

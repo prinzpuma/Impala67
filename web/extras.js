@@ -29,17 +29,17 @@ export const EXTRAS = (() => {
 		".page-footer{max-width:820px;margin:26px auto 60px;padding-top:10px;border-top:1px solid rgba(128,128,128,.25)}",
 		".backlinks h4{margin:12px 0 6px}.backlinks .crumb{margin-right:14px;cursor:pointer}",
 		// (KISS 23. Juli: Die Lernmodus-Basisregeln — .study-counts-Farben, .study-keys,
-		// .study-wait, .grade-key … — leben jetzt in styles.css bei den übrigen Lernmodus-
-		// Styles. Hier standen Duplikate mit hartkodierten Farben, die styles.css still überschrieben.)
+		// .study-wait, .grade-key … — leben jetzt in css/anki.css bei den übrigen Lernmodus-
+		// Styles. Hier standen Duplikate mit hartkodierten Farben, die das Bereichs-CSS still überschrieben.)
 		// (FIX 19. Juli: Das Topbar-CSS — Teilen/★/⋯ samt .top-menu — lebt jetzt
-		// fest in styles.css, damit die Seiten-Topbar nicht vom Laden dieses
+		// fest in css/page.css, damit die Seiten-Topbar nicht vom Laden dieses
 		// Moduls abhängt.) Rückverweise-Chip + Tool-Chips im Chat:
 		".backlinks-row{margin:2px 0 8px}.backlinks-chip{background:none;border:none;color:inherit;opacity:.65;cursor:pointer;padding:2px 4px;border-radius:4px;font-size:13px}.backlinks-chip:hover{background:rgba(128,128,128,.15);opacity:1}",
 		".tool-chip{width:fit-content;font-size:12.5px;opacity:.75;background:rgba(128,128,128,.12);border-radius:8px;padding:4px 10px;margin:2px 0}.tool-chip.err{color:#e5534b}",
 		".multitab-note{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:#3a2f14;color:#ffd66b;padding:10px 14px;border-radius:10px;z-index:1200;display:flex;gap:10px;align-items:center}",
 		// Anhang-Chips: EINE ruhige Zeile — Icon · Titel · Meta · ✕
 		// (KISS 23. Juli: #sideContextChip- und .file-chip-Regeln lebten doppelt — hier UND in
-		// styles.css mit widersprüchlichen Werten. Jetzt EINE Quelle: styles.css.)
+		// der Bereichs-CSS mit widersprüchlichen Werten. Jetzt EINE Quelle: css/anki.css.)
 		".attach-chip{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:6px 0;border:1px solid rgba(128,128,128,.25);border-radius:12px;background:rgba(128,128,128,.08)}",
 		".attach-chip .chip-ico{flex:none;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;border-radius:8px;background:rgba(128,128,128,.14);overflow:hidden}",
 		".attach-chip .chip-ico img{width:100%;height:100%;object-fit:cover}",

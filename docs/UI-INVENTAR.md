@@ -146,4 +146,23 @@ Navigation links (`web/settings-renderer.js:427`, Abschnitte `web/settings-schem
 
 - Anordnung bleibt: Kopf-Tabs oben in der Seitenleiste, Fuß-Knöpfe unten, Tab-Leiste über dem Inhalt, Seitenaktionen rechts oben, KI rechts mit Composer unten.
 - Beide Dichten (Komfortabel = Standard, Kompakt) müssen stimmen; hell und dunkel.
-- Farben, Radien, Schatten, Schrift laufen über `web/css/variables.css` – ein neuer Stil beginnt dort.
+- Farben, Radien, Schatten, Schrift, Größen laufen über `web/css/tokens.css` – ein neuer Stil beginnt dort (z. B. `--radius-btn` für die Form aller Knöpfe, `--menu-bg`/`--shadow-pop` für alle Menüs).
+
+## CSS- und Markup-Aufbau (PWA)
+
+Ladereihenfolge in `web/index.html` = Kaskade:
+
+| Datei | Inhalt |
+|---|---|
+| `css/tokens.css` | einzige Quelle für Farben, Flächen, Abstände, Radien, Schatten, Bewegung, Ebenen; Hell (`body.light`), Kompakt (`body.density-compact`, nur Größen) |
+| `css/base.css` | Reset, Schrift, Icons, Übergänge, Touch-Grundregeln, Scrollleisten |
+| `css/layout.css` | App-Raster (Seitenleiste · Inhalt · KI-Panel), Breakpoints |
+| `css/ui.css` | Baukasten: Knöpfe (`.primary`, `.quiet`, `.danger`, `.mini`, `.icon-btn`), Felder, `.switch`, `.seg`, `.tabs`, Chips, Karten, Menüs, Dialoge, Toasts |
+| `css/editor.css`, `css/heft.css`, `css/chat-start.css` | Editor, Heft, Chat-Startseite |
+| `css/nav.css`, `page.css`, `chat.css`, `anki.css`, `lernen.css`, `settings.css`, `overlays.css`, `home.css`, `library.css`, `zeitstrahl.css`, `shelf.css` | je ein Bereich; nur Lage und Besonderheiten, Aussehen der Bausteine kommt aus `ui.css` |
+
+Regeln:
+- Hover ist neutral (`--hover`), Auswahl trägt die Akzentfarbe (`--selected`); Knopfform immer `--radius-btn`.
+- Menüs entstehen aus Daten mit `UI.menu()` (`web/ui.js`): Einträge, Trenner, Überschriften, Untermenüs (`submenu`, Kopf `back`). Lage, Schließen, Untermenü-Wechsel und Pfeiltasten regelt `web/popovers.js`; Aktionen hängen wie bisher an `data-*`.
+- Dialoge: `.modal` im `#overlay` (`UI.dialog()`/`UI.openDialog()` für neue Dialoge); ein Dialog über einem offenen Dialog nutzt `.stack-dialog`.
+- Einstellungen nutzen dieselben Bausteine (`.switch`, `.seg`), keine eigenen Varianten.

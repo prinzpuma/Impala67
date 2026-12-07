@@ -287,7 +287,7 @@ window.addEventListener("gamepadconnected", (e) => {
 window.addEventListener("gamepaddisconnected", () => { hadPad = null; tick(); reopen(); });
 
 // Badge-Styles einmalig (das Modul bringt seine paar Zeilen CSS selbst mit — so bleibt
-// das Feature in EINER Datei und styles.css frei von Sonderfällen).
+// das Feature in EINER Datei und die Bereichs-CSS frei von Sonderfällen).
 const style = document.createElement("style");
 style.textContent = PAD_CSS;
 document.head.appendChild(style);

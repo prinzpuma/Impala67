@@ -626,7 +626,7 @@ export const EXP = (() => {
 
 	// ---------- Anlauf ----------
 	// Styles für die Inline-Feynman-UI kommen aus dem Modul selbst (wie die
-	// gesamte Verdrahtung hier) — styles.css bleibt unangetastet.
+	// gesamte Verdrahtung hier) — die Bereichs-CSS bleibt unangetastet.
 	function injectCss() {
 		if (document.getElementById("expFeynCss")) return;
 		const st = document.createElement("style");

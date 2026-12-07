@@ -137,7 +137,7 @@ export async function handleDeckMenuClick(e) {
 export async function handleAnkiClick(t, e) {
 	// ---------- Anki-Bereich: Tabs, Lernen, Bewerten, Sortieren, Karten-Verwaltung ----------
 	// ⛶ Vollbild (23. Juli): Body-Klasse blendet Seitenleiste + Tab-Leiste aus — rein per
-	// CSS auf die sichtbare Anki-Ansicht begrenzt (styles.css, :has), erneut klicken = zurück.
+	// CSS auf die sichtbare Anki-Ansicht begrenzt (css/anki.css, :has), erneut klicken = zurück.
 	if (t.dataset.ankizen) { setAnkiZen(!S.ankiZen); return true; }
 	if (t.dataset.ankitab) { if (t.dataset.ankitab !== "study") { S.ankiCustomQueue = null; S.ankiCustomTitle = null; } S.ankiTab = t.dataset.ankitab; resetStudyCard(); renderMain(); return true; }
 	if (t.hasAttribute("data-ankistudy")) {

@@ -62,7 +62,7 @@ window.addEventListener("pageshow", resetTransientUiLayers);
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="mobile-web-app-capable" content="yes">
 <title>Impala67 — Notizen · PDFs · KI</title>
-<!-- Teil-Stylesheets direkt verlinken (vorher @import in styles.css): der Browser lädt sie parallel statt erst nach styles.css. Reihenfolge = Kaskade. -->
+<!-- Stylesheets: tokens → base → layout → ui (Baukasten) → Bereiche. Reihenfolge = Kaskade, siehe docs/UI-INVENTAR.md. -->
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/base.css">
 <link rel="stylesheet" href="css/layout.css">
@@ -99,7 +99,7 @@ window.addEventListener("pageshow", resetTransientUiLayers);
 </head>
 <body class="panel-collapsed">
 <!-- Handy im Hochformat: Die PWA hat keine eigene Handy-Oberfläche (dafür gibt es die Android-App).
-     Nur CSS (styles.css, #rotateHint) – sichtbar, solange das Handy hochkant gehalten wird. -->
+     Nur CSS (css/nav.css, #rotateHint) – sichtbar, solange das Handy hochkant gehalten wird. -->
 <div id="rotateHint" role="alert" aria-live="polite">
 	<svg class="i" width="48" height="48" aria-hidden="true" focusable="false"><use href="icons.svg#phone"/></svg>
 	<b>Bitte quer halten</b>
@@ -143,7 +143,7 @@ window.addEventListener("pageshow", resetTransientUiLayers);
 <!-- 📱 Boot-Splash (18. Juli, spät v2): sofort sichtbares Start-Feedback statt dunklem
      Nichts am iPad. boot.js aktualisiert den Phasen-Text (#bootSplashMsg) und entfernt
      den Splash nach dem ersten Render; bei Start-Fehlern zeigt boot.js hier eine
-     Meldung mit „Neu laden“-Knopf. Styles inline, damit sie ohne styles.css wirken. -->
+     Meldung mit „Neu laden“-Knopf. Styles inline, damit sie ohne geladenes CSS wirken. -->
 <div id="bootSplash" style="position:fixed;inset:0;width:100%;height:100dvh;z-index:99999;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#111114;background:var(--panel-solid,#111114);color:#ececf1;color:var(--text,#ececf1);font-family:system-ui,-apple-system,sans-serif;user-select:none;-webkit-user-select:none">
 	<div class="boot-spinner" style="width:34px;height:34px;box-sizing:border-box;border-radius:50%;border:3px solid rgba(255,255,255,0.15);border-color:var(--edge,rgba(255,255,255,0.15));border-top-color:var(--accent,#4f8cff);will-change:transform;transform:translateZ(0);contain:strict;animation:bootspin 0.85s linear infinite"></div>
 	<div id="bootSplashMsg" style="font-size:14px;font-weight:500;opacity:0.85;text-align:center">Impala67 startet…</div>

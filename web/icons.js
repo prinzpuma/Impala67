@@ -1,6 +1,6 @@
 // Zentrale Icons: alle Symbole liegen einmal in icons.svg (Sprite) und werden hier per <use>
 // referenziert. Der Browser lädt die Datei nur einmal (Service-Worker-Cache), Farbe und
-// Strichstärke kommen per CSS (.i in styles.css). Keine Inline-SVGs oder Emojis als UI-Icons.
+// Strichstärke kommen per CSS (.i in css/base.css). Keine Inline-SVGs oder Emojis als UI-Icons.
 import { escapeHtml as esc } from "./html-escape.js";
 
 const SPRITE = "icons.svg";
