@@ -112,6 +112,65 @@ export function closeOutside(target) {
 	return closeAll(keep);
 }
 
+// ---------- Untermenüs & Tastatur (für alle Menüs aus UI.menu) ----------
+const MENU_SEL = ".menu, .page-menu, .attach-menu, .refine-menu, .model-menu, .blk-menu";
+const ITEM_SEL = ".menu-back, .menu-item:not(:disabled), :is(.page-menu, .attach-menu, .refine-menu) > button:not(:disabled)";
+
+// Hält ein fixed positioniertes Menü im Bild, nachdem sich seine Höhe geändert hat (Untermenü).
+export function reclamp(menu) {
+	if (!menu || getComputedStyle(menu).position !== "fixed") return;
+	const r = menu.getBoundingClientRect();
+	const over = r.bottom - (window.innerHeight - 8);
+	if (over > 0) menu.style.top = Math.max(8, Math.round(r.top - over)) + "px";
+}
+
+function visibleItems(menu) {
+	return [...menu.querySelectorAll(ITEM_SEL)].filter((el) => !el.closest("[hidden]") && el.offsetParent !== null);
+}
+
+// Wechselt innerhalb eines Menüs zur Ebene `name` (data-menu-panel) und fokussiert deren ersten Eintrag.
+export function showMenuPanel(menu, name) {
+	if (!menu) return;
+	menu.querySelectorAll("[data-menu-panel]").forEach((p) => { p.hidden = p.dataset.menuPanel !== name; });
+	reclamp(menu);
+	const first = visibleItems(menu)[name === "root" ? 0 : 1] || visibleItems(menu)[0];
+	if (first) first.focus({ preventScroll: true });
+}
+
+// Klick auf einen Eintrag mit Untermenü (oder „‹ Zurück“): Ebene wechseln, Menü bleibt offen.
+document.addEventListener("click", (e) => {
+	const opener = e.target.closest && e.target.closest("[data-menu-open]");
+	if (!opener) return;
+	const menu = opener.closest(MENU_SEL);
+	if (!menu || !menu.querySelector("[data-menu-panel]")) return;
+	e.preventDefault();
+	e.stopPropagation();
+	showMenuPanel(menu, opener.dataset.menuOpen);
+}, true);
+
+// Pfeiltasten bewegen den Fokus durch die Einträge, Pfeil rechts/links öffnet bzw. verlässt ein Untermenü.
+document.addEventListener("keydown", (e) => {
+	const menu = e.target.closest && e.target.closest(MENU_SEL);
+	if (!menu || e.target.matches("input, textarea")) return;
+	const items = visibleItems(menu);
+	const i = items.indexOf(e.target);
+	if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+		e.preventDefault();
+		const next = items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length];
+		if (next) next.focus();
+	} else if (e.key === "Home" || e.key === "End") {
+		e.preventDefault();
+		const next = e.key === "Home" ? items[0] : items[items.length - 1];
+		if (next) next.focus();
+	} else if (e.key === "ArrowRight" && e.target.dataset.menuOpen && !e.target.classList.contains("menu-back")) {
+		e.preventDefault();
+		showMenuPanel(menu, e.target.dataset.menuOpen);
+	} else if (e.key === "ArrowLeft") {
+		const back = menu.querySelector("[data-menu-panel]:not([hidden]) .menu-back");
+		if (back) { e.preventDefault(); showMenuPanel(menu, back.dataset.menuOpen); }
+	}
+});
+
 // Kleiner, wiederkehrender Fokus-Helfer: Notion blendet die Text-/Eingabe-
 // Auswahl konsequent aus, sobald eine Navigations- oder Menü-Aktion ausgeführt
 // wird — vorher war das in jedem Modul einzeln als "if (document.activeElement)
@@ -195,4 +254,4 @@ document.addEventListener("click", (e) => {
 	if (fresh) { e.preventDefault(); e.stopPropagation(); }
 }, true);
 
-export const POPOVERS = { position, toggleElement, closeAll, closeOutside, blurActive };
+export const POPOVERS = { position, toggleElement, closeAll, closeOutside, blurActive, reclamp, showMenuPanel };

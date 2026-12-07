@@ -5,6 +5,7 @@ import { S, STATE } from "./state.js";
 import { U } from "./util.js";
 import { EXTRAS } from "./extras.js";
 import { icon, lead } from "./icons.js";
+import { UI } from "./ui.js";
 import { BUS } from "./event-bus.js";
 import { ANALYSE } from "./lernmuster.js";
 import { statHtml, ankiSec, statsPageHtml } from "./anki-stats.js";
@@ -113,42 +114,44 @@ function deckTreeHtml() {
 	}, {}, 15);
 }
 
-// Notion-artiges ⋯-Menü je Stapel (wie pageMenuHtml bei Seiten): Umbenennen, Duplizieren, Löschen.
+// ⋯-Menü je Stapel (wie das Seiten-⋯): Wiederholen · Bearbeiten · Archiv/Papierkorb.
+// data-deckmenu-panel markiert das Stapel-Popover eindeutig (nicht mit Seiten-⋯ verwechseln).
 function deckMenuHtml(name) {
-	// data-deckmenu-panel markiert das Stapel-Popover eindeutig (nicht mit Seiten-⋯ verwechseln).
 	const todayCount = getCardsReviewedToday(name).length;
 	const allCount = ankiCardsOf(name).length;
-	return '<div class="page-menu" data-deckmenu-panel="' + U.esc(name) + '">' +
-		'<button type="button" class="menu-item" data-deckstudyrepeat="' + U.esc(name) + '">' +
-			lead("rotate") + 'Heute gelernt wiederholen' + (todayCount ? '<small class="menu-hint"> (' + todayCount + ')</small>' : "") +
-		'</button>' +
-		'<button type="button" class="menu-item" data-deckstudyall="' + U.esc(name) + '">' +
-			lead("cards") + 'Alle Karten wiederholen' + (allCount ? '<small class="menu-hint"> (' + allCount + ')</small>' : "") +
-		'</button>' +
-		'<div class="menu-sep"></div>' +
-		'<button type="button" class="menu-item" data-deckrename="' + U.esc(name) + '">' + lead("pen") + 'Umbenennen</button>' +
-		'<button type="button" class="menu-item" data-deckduplicate="' + U.esc(name) + '">' + lead("copy") + 'Duplizieren</button>' +
-		'<button type="button" class="menu-item" data-deckarchive="' + U.esc(name) + '">' + lead("archive") + 'Archivieren</button>' +
-		'<button type="button" class="menu-item danger" data-deckdel="' + U.esc(name) + '">' + lead("trash") + 'In Papierkorb</button>' +
-		"</div>";
+	return UI.menu([
+		{ label: "Heute Gelerntes wiederholen", icon: "rotate", hint: todayCount ? String(todayCount) : "", attrs: { "data-deckstudyrepeat": name } },
+		{ label: "Alle Karten wiederholen", icon: "cards", hint: allCount ? String(allCount) : "", attrs: { "data-deckstudyall": name } },
+		"-",
+		{ label: "Umbenennen", icon: "pen", attrs: { "data-deckrename": name } },
+		{ label: "Duplizieren", icon: "copy", attrs: { "data-deckduplicate": name } },
+		"-",
+		{ label: "Archivieren", icon: "archive", attrs: { "data-deckarchive": name } },
+		{ label: "In Papierkorb", icon: "trash", danger: true, attrs: { "data-deckdel": name } },
+	], { cls: "page-menu", attrs: { "data-deckmenu-panel": name } });
 }
 
 function renderAnki(main) {
 	try {
 		const tab = S.ankiTab || "decks";
 		const isStudy = tab === "study";
-		const tbtn = (id, label) => '<button data-ankitab="' + id + '" class="' + (tab === id ? "active" : "") + '">' + label + "</button>";
+		const tbtn = (id, label) => '<button type="button" data-ankitab="' + id + '" class="' + (tab === id ? "active" : "") + '">' + label + "</button>";
 		let html = '<div class="library anki' + (isStudy ? " anki-study-mode" : "") + '">';
+		// Kopf: Titel · Reiter · rechts leise Nebenaktionen und „Neu“ als Hauptaktion mit Menü
 		if (!isStudy) html += '<div class="lib-head"><h1>' + lead("cards") + (S.ankiDeck ? U.esc(S.ankiDeck) : "Karteikarten") + "</h1>" +
-			'<div class="mode-btns">' + tbtn("decks", "Stapel") + tbtn("browser", "Browser") + tbtn("stats", "Statistik") + tbtn("archive", "Archiv") + "</div>" +
-			'<button data-deckconf="' + U.esc(S.ankiDeck || "*") + '" class="anki-ghost" title="Tageslimits & Leech-Verhalten (Stapel-Optionen)">' + icon("gear", "", 17) + "<span>Optionen</span></button>" +
-			'<button data-ankizen="1" class="anki-ghost anki-icon" title="Vollbild: Seitenleiste und Tab-Leiste aus-/einblenden" aria-label="Vollbild">' + icon("expand", "", 17) + "</button>" +
-			'<details class="anki-new"><summary title="Neue Karte, neuer Stapel, Import oder Export">＋ Neu ▾</summary><div class="anki-new-menu">' +
-				'<button data-ankinewcard="1">' + lead("cards") + 'Neue Karte<small>Frage &amp; Antwort erstellen</small></button>' +
-				'<button data-decknew="1">' + lead("plus") + 'Neuer Stapel<small>Unterstapel per „Eltern::Kind“</small></button>' +
-				'<button data-ankiimport="1">' + lead("download") + 'Import<small>TXT, CSV oder Anki-Paket</small></button>' +
-				'<button data-ankiexport="1">' + lead("upload") + 'Export<small>TXT, CSV oder Anki-Paket</small></button>' +
-			"</div></details></div>";
+			'<div class="mode-btns tabs">' + tbtn("decks", "Stapel") + tbtn("browser", "Browser") + tbtn("stats", "Statistik") + tbtn("archive", "Archiv") + "</div>" +
+			'<div class="lib-head-actions">' +
+			UI.button("Optionen", { variant: "quiet", icon: "gear", title: "Tageslimits & Leech-Verhalten (Stapel-Optionen)", attrs: { "data-deckconf": S.ankiDeck || "*" } }) +
+			UI.iconButton("expand", "Vollbild: Seitenleiste und Tab-Leiste aus-/einblenden", { attrs: { "data-ankizen": "1" } }) +
+			'<details class="anki-new"><summary class="is-primary" title="Neue Karte, neuer Stapel, Import oder Export">' + icon("plus", "i-lead") + "Neu" + icon("chevron-down", "anki-new-caret") + "</summary>" +
+			UI.menu([
+				{ label: "Neue Karte", desc: "Frage & Antwort erstellen", icon: "cards", attrs: { "data-ankinewcard": "1" } },
+				{ label: "Neuer Stapel", desc: "Unterstapel per „Eltern::Kind“", icon: "plus", attrs: { "data-decknew": "1" } },
+				"-",
+				{ label: "Import", desc: "TXT, CSV oder Anki-Paket", icon: "download", attrs: { "data-ankiimport": "1" } },
+				{ label: "Export", desc: "TXT, CSV oder Anki-Paket", icon: "upload", attrs: { "data-ankiexport": "1" } },
+			], { cls: "anki-new-menu" }) +
+			"</details></div></div>";
 		// Alle Tabs teilen EIN Container (Mitte, 1120 px); der Lernmodus braucht die volle Breite.
 		if (isStudy) html += ankiStudyHtml();
 		else html += '<div class="anki-page">' + ({ browser: ankiBrowserHtml, stats: ankiStatsHtml, archive: ankiArchiveHtml }[tab] || ankiDecksHtml)() + "</div>";
@@ -169,7 +172,7 @@ function renderAnki(main) {
 		S.reviewCardId = null;
 		try {
 			let fallback = '<div class="library anki"><div class="lib-head"><h1>' + lead("cards") + 'Karteikarten</h1>' +
-				'<div class="mode-btns"><button data-ankitab="decks" class="active">Stapel</button></div></div>' +
+				'<div class="mode-btns tabs"><button type="button" data-ankitab="decks" class="active">Stapel</button></div></div>' +
 				ankiDecksHtml() + '</div>';
 			U.morph(main, fallback);
 		} catch (fallbackErr) {

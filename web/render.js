@@ -25,6 +25,7 @@ import { BACKUP } from "./backup-status.js";
 import { isConflictPage, loadPendingConflicts, openConflictResolver, resolveConflict } from "./conflict-flow.js";
 import { lernanalyseParts } from "./lernanalyse.js";
 import { icon, lead, pageIcon } from "./icons.js";
+import { UI } from "./ui.js";
 import { chatStartHtml, chatSuggestsHtml } from "./chat-start.js";
 import { relatedSlotHtml, hydrateRelated } from "./related-pages.js";
 import { dbViewHtml } from "./db-view.js";
@@ -237,44 +238,50 @@ document.addEventListener("click", (e) => {
 	if (typeof SETTINGS.paintSettingsModels === "function") SETTINGS.paintSettingsModels();
 }, true);
 
+// Modell-Menü (kleines Panel + großer Chat): Startebene mit zwei Untermenüs „Modell“ und
+// „Denkaufwand“. Die Ebene steht in S.modelMenuSection (Wechsel: data-modelsubmenu/-back),
+// weil das Menü bei jedem Modell-Update neu gezeichnet wird.
 function modelMenuInnerHtml() {
 	const providers = S.settings.aiProviders || [];
 	const curPr = S.settings.aiProviderId || "";
 	const curModel = S.settings.aiModel || "";
 	const live = S.availableModels || [];
 	const section = S.modelMenuSection || "root";
-	const back = '<button type="button" class="model-submenu-back" data-modelmenuback="1">‹ Zurück</button>';
+	const back = (title) => UI.menuItem({ back: title, attrs: { "data-modelmenuback": "1" } });
 	const enabled = S.settings.thinkingEnabled !== false;
 	const capability = currentThinkingCapability();
 	const thinkingLabel = capability?.error ? "Nicht steuerbar" : enabled ? "Automatisch" : (capability?.offLabel || "Reduziert");
 	if (section === "root") {
 		// Thinking-Eintrag nie ausblenden — die Unterseite erklärt die Fähigkeit selbst
-		return `<button type="button" class="model-submenu-row" data-modelsubmenu="models"><span>Modell</span><small>${esc(currentModelLabel())} ›</small></button>` +
-			`<button type="button" class="model-submenu-row" data-modelsubmenu="thinking"><span>Denkaufwand</span><small>${thinkingLabel} ›</small></button>`;
+		return UI.menuItems([
+			{ label: "Modell", icon: "model", hint: currentModelLabel(), arrow: true, attrs: { "data-modelsubmenu": "models" } },
+			{ label: "Denkaufwand", icon: "brain", hint: thinkingLabel, arrow: true, attrs: { "data-modelsubmenu": "thinking" } },
+		]);
 	}
 	if (section === "thinking") {
 		const cap = capability;
-		if (!cap || cap.state === "loading") return back + '<div class="menu-label">Thinking</div><div class="menu-note">API-Fähigkeiten werden geprüft…</div>';
-		if (cap.error) return back + '<div class="menu-label">Denkaufwand</div><div class="menu-note">' + esc(cap.error) + "</div>";
-		return back + '<div class="menu-label">Denkaufwand</div><div class="menu-note">Das Modell verwendet automatisch eine passende Tiefe; für schnellere Antworten lässt sie sich auf das dokumentierte Minimum begrenzen.</div>' +
-			[[true, "Automatisch"], [false, cap.offLabel || "Reduziert"]].map(([v, label]) =>
-				`<button type="button" class="menu-item${v === enabled ? " active" : ""}" data-thinkingenabled="${v ? "1" : "0"}"><span class="menu-item-label">${label}</span>${v === enabled ? '<span class="menu-check">✓</span>' : ""}</button>`).join("");
+		if (!cap || cap.state === "loading") return back("Denkaufwand") + UI.menuItem({ note: "API-Fähigkeiten werden geprüft…" });
+		if (cap.error) return back("Denkaufwand") + UI.menuItem({ note: cap.error });
+		return back("Denkaufwand") + UI.menuItems([
+			{ note: "Das Modell wählt automatisch eine passende Tiefe; für schnellere Antworten lässt sie sich auf das dokumentierte Minimum begrenzen." },
+			{ label: "Automatisch", active: enabled, attrs: { "data-thinkingenabled": "1" } },
+			{ label: cap.offLabel || "Reduziert", active: !enabled, attrs: { "data-thinkingenabled": "0" } },
+		]);
 	}
-	const head = back + '<div class="menu-label">Verfügbare Modelle</div>';
 	const favSet = favModels();
 	const opt = (prId, value, active) => {
 		const favKey = prId + "::" + value, fav = favSet.has(favKey);
-		const label = value === "impala-ai" ? "Impala AI" : value;
-		return `<div class="model-row"><button type="button" class="menu-item${active ? " active" : ""}" data-modelset="${esc(prId)}::${esc(value)}"><span class="menu-item-label">${esc(label)}</span>${active ? '<span class="menu-check">✓</span>' : ""}</button>` +
-			`<button type="button" class="model-fav${fav ? " on" : ""}" data-modelfav="${esc(favKey)}" title="${fav ? "Favorit entfernen" : "Als Favorit ganz nach oben pinnen"}">${fav ? "★" : "☆"}</button></div>`;
+		return '<div class="menu-row">' + UI.menuItem({ label: value === "impala-ai" ? "Impala AI" : value, active, attrs: { "data-modelset": prId + "::" + value } }) +
+			UI.iconButton("star", fav ? "Favorit entfernen" : "Als Favorit ganz nach oben pinnen", { cls: "model-fav" + (fav ? " on" : ""), iconCls: fav ? "i-fill" : "", attrs: { "data-modelfav": favKey } }) + "</div>";
 	};
 	const rows = (ms) => ms.map((m) => opt(m.providerId, m.id, m.providerId === curPr && m.id === curModel)).join("");
+	const label = (text) => UI.menuItem({ heading: text });
 	// ★ Favoriten quellenübergreifend zuerst
 	const favLive = live.filter((m) => favSet.has(m.providerId + "::" + m.id));
-	let body = favLive.length ? '<div class="menu-label">★ Favoriten</div>' + rows(favLive) : "";
+	let body = favLive.length ? label("Favoriten") + rows(favLive) : "";
 	for (const pr of providers) {
 		const rest = live.filter((m) => m.providerId === pr.id && !favSet.has(pr.id + "::" + m.id));
-		if (rest.length) body += `<div class="menu-label">${esc(pr.name || pr.id)}</div>` + rows(rest);
+		if (rest.length) body += label(pr.name || pr.id) + rows(rest);
 	}
 	// Beim ersten Öffnen nicht auf einen ausgeschalteten lokalen Server warten:
 	// gespeicherte Auswahl und Presets sind sofort nutzbar, die Live-Liste folgt danach.
@@ -288,10 +295,10 @@ function modelMenuInnerHtml() {
 		};
 		add({ providerId: curPr, id: curModel });
 		for (const preset of AI.MODEL_PRESETS || []) add({ providerId: preset.provider, id: preset.value });
-		if (fallback.length) body = '<div class="menu-label">Gespeichert & Vorschläge</div>' + rows(fallback);
+		if (fallback.length) body = label("Gespeichert & Vorschläge") + rows(fallback);
 	}
 	const loading = S.modelMenuLoading ? '<div class="menu-note model-refresh-note">Modelle werden aktualisiert…</div>' : "";
-	return head + loading + (body || '<div class="menu-note">Gerade ist kein Modell erreichbar oder geladen.</div>');
+	return back("Modell") + loading + (body || UI.menuItem({ note: "Gerade ist kein Modell erreichbar oder geladen." }));
 }
 
 // EIN Inhalt für beide Dropdown-Container (kleines Panel + großes Chat-Fenster)
@@ -581,19 +588,46 @@ function rowHtml(pg, depth, wsId) {
 		"</div>" + (hasKids && !collapsed && depth < 8 ? kids.map((k) => rowHtml(k, depth + 1, ws)).join("") : "");
 }
 
-// Geteilte Menüpunkte für Seiten-⋯ (Sidebar) und Topbar-⋯
-const menuBtn = (attr, id, label, cls = "") => `<button class="menu-item${cls}" data-${attr}="${id}">${label}</button>`;
-const dupTplItems = (pg) => menuBtn("pageduplicate", pg.id, lead("copy") + "Duplizieren") + menuBtn("pagetemplate", pg.id, lead("template") + (pg.isTemplate ? "Vorlage entfernen" : "Als Vorlage")) +
-	(pg.kind === "heft" ? "" : menuBtn("pagedb", pg.id, lead("grid") + (pg.db ? "Übersicht aufheben" : "Als Vorlesungsübersicht")));
-const moveTrashItems = (pg) => menuBtn("pagesubject", pg.id, lead("graduation") + "Fach: " + esc(FACH.page(pg).name) + "…") +
-	menuBtn("pagemove", pg.id, lead("folder-move") + "Verschieben nach…") +
-	(pg.archived ? menuBtn("pageunarchive", pg.id, lead("undo") + "Aus Archiv holen") : menuBtn("pagearchive", pg.id, lead("archive") + "Archivieren")) +
-	menuBtn("pagetrash", pg.id, lead("trash") + "Löschen", " danger");
+// Geteilte Menüpunkte für Seiten-⋯ (Sidebar) und Topbar-⋯ — Daten für UI.menu (ui.js).
+// Gruppen: Öffnen/Bearbeiten · Umwandeln · Ordnen (Fach als Untermenü) · Archiv/Löschen.
+const pageMenuGroups = (pg) => [
+	"-",
+	{ label: "Duplizieren", icon: "copy", attrs: { "data-pageduplicate": pg.id } },
+	{ label: pg.isTemplate ? "Vorlage entfernen" : "Als Vorlage", icon: "template", attrs: { "data-pagetemplate": pg.id } },
+	pg.kind === "heft" ? null : { label: pg.db ? "Übersicht aufheben" : "Als Vorlesungsübersicht", icon: "grid", attrs: { "data-pagedb": pg.id } },
+	"-",
+	{ label: "Fach", hint: FACH.page(pg).name, icon: "graduation", submenu: "subject" },
+	{ label: "Verschieben nach…", icon: "folder-move", attrs: { "data-pagemove": pg.id } },
+	"-",
+	pg.archived
+		? { label: "Aus Archiv holen", icon: "undo", attrs: { "data-pageunarchive": pg.id } }
+		: { label: "Archivieren", icon: "archive", attrs: { "data-pagearchive": pg.id } },
+	{ label: "Löschen", icon: "trash", danger: true, attrs: { "data-pagetrash": pg.id } },
+];
+// Untermenü „Fach“: Auswahl direkt im Menü statt eigenem Dialog (Handler: app-click-pages.js).
+function subjectPanel(pg) {
+	const current = pg.subject ? FACH.clean(pg.subject) : "";
+	const pick = (value, label) => ({ label, active: value === current, attrs: { "data-pagesubjectset": pg.id, "data-subject": value } });
+	return [
+		{ back: "Fach" },
+		{ note: "Gilt auch für alle Unterseiten." },
+		pick("", "Automatisch (" + FACH.page({ ...pg, subject: null }).name + ")"),
+		"-",
+		...FACH.KNOWN_SUBJECTS.map((name) => pick(name, name)),
+		pick(FACH.OVERVIEW_SUBJECT, FACH.OVERVIEW_SUBJECT + " (Sammelseite)"),
+		pick(FACH.DEFAULT_SUBJECT, FACH.DEFAULT_SUBJECT),
+	];
+}
 function pageMenuHtml(pg) {
-	return '<div class="page-menu">' +
-		menuBtn("pageopennew", pg.id, lead("external") + "In neuem Tab öffnen") +
-		menuBtn("pagerename", pg.id, lead("pen") + "Umbenennen") + dupTplItems(pg) +
-		menuBtn("pagefav", pg.id, lead("star") + (pg.favorite ? "Favorit entfernen" : "Zu Favoriten")) + moveTrashItems(pg) + "</div>";
+	return UI.menu({
+		root: [
+			{ label: "In neuem Tab öffnen", icon: "external", attrs: { "data-pageopennew": pg.id } },
+			{ label: "Umbenennen", icon: "pen", attrs: { "data-pagerename": pg.id } },
+			{ label: pg.favorite ? "Favorit entfernen" : "Zu Favoriten", icon: "star", attrs: { "data-pagefav": pg.id } },
+			...pageMenuGroups(pg),
+		],
+		subject: subjectPanel(pg),
+	}, { cls: "page-menu" });
 }
 
 // ---------- Tab-Leiste (Zurück/Vor + offene Seiten UND Chats) ----------
@@ -783,30 +817,31 @@ function topbarActionsHtml(pg) {
 }
 
 function shareMenuHtml(pg) {
-	return '<div class="page-menu top-menu">' + menuBtn("exportpdf", pg.id, lead("printer") + "Als PDF exportieren / drucken") +
-		menuBtn("exportmd", pg.id, lead("download") + "Als Markdown (.md) speichern") + menuBtn("copylink", pg.id, lead("link") + "Internen Link kopieren") + "</div>";
+	return UI.menu([
+		{ label: "Als PDF exportieren / drucken", icon: "printer", attrs: { "data-exportpdf": pg.id } },
+		{ label: "Als Markdown speichern", icon: "download", hint: ".md", attrs: { "data-exportmd": pg.id } },
+		{ label: "Internen Link kopieren", icon: "link", attrs: { "data-copylink": pg.id } },
+	], { cls: "page-menu top-menu" });
 }
 
+// Topbar-⋯: nur, was nicht schon als eigener Knopf daneben steht (Teilen, Stern).
 function moreMenuHtml(pg) {
 	const marks = ((pg.content || "").match(/==[^=\n]+==/g) || []).length + ((pg.content || "").match(/\{\{c\d+::/g) || []).length;
-	return '<div class="page-menu top-menu">' +
-		'<button class="menu-item" data-editundo="1">' + lead("undo") + 'Rückgängig <span class="menu-hint">Strg+Z</span></button>' +
-		'<button class="menu-item" data-editredo="1">' + lead("redo") + 'Wiederholen <span class="menu-hint">Strg+Y</span></button>' +
-		'<div class="menu-sep"></div>' +
-		menuBtn("pagefav", pg.id, lead("star") + (pg.favorite ? "Favorit entfernen" : "Zu Favoriten")) +
-		menuBtn("exportpdf", pg.id, lead("printer") + "Als PDF exportieren / drucken") +
-		menuBtn("exportmd", pg.id, lead("download") + "Als Markdown (.md) speichern") +
-		menuBtn("copylink", pg.id, lead("link") + "Internen Link kopieren") +
-		'<div class="menu-sep"></div>' +
-		'<button class="menu-item" id="btnHistory">' + lead("history") + 'Verlauf</button>' +
-		(pg.pdfId ?
-			'<button class="menu-item" id="btnOpenPdfTab" data-pdfid="' + pg.pdfId + '">' + lead("external") + 'PDF im neuen Tab öffnen</button>' +
-			'<button class="menu-item" id="btnDownloadPdf" data-pdfid="' + pg.pdfId + '" data-pdftitle="' + esc(pg.title) + '">' + lead("download") + 'PDF herunterladen</button>'
-		: "") +
-		'<button class="menu-item" data-iconpick="1">' + lead("smile") + 'Icon ändern</button>' +
-		'<button class="menu-item" data-coverpick="1">' + lead("image") + 'Cover ändern</button>' +
-		(marks ? menuBtn("cardsfromhl", pg.id, lead("cards") + `Karten aus Markierungen (${marks})`) : "") +
-		dupTplItems(pg) + moveTrashItems(pg) + "</div>";
+	return UI.menu({
+		root: [
+			{ label: "Rückgängig", icon: "undo", hint: "Strg+Z", attrs: { "data-editundo": "1" } },
+			{ label: "Wiederholen", icon: "redo", hint: "Strg+Y", attrs: { "data-editredo": "1" } },
+			"-",
+			{ label: "Verlauf", icon: "history", id: "btnHistory" },
+			{ label: "Icon ändern", icon: "smile", attrs: { "data-iconpick": "1" } },
+			{ label: "Cover ändern", icon: "image", attrs: { "data-coverpick": "1" } },
+			pg.pdfId ? { label: "PDF im neuen Tab öffnen", icon: "external", id: "btnOpenPdfTab", attrs: { "data-pdfid": pg.pdfId } } : null,
+			pg.pdfId ? { label: "PDF herunterladen", icon: "download", id: "btnDownloadPdf", attrs: { "data-pdfid": pg.pdfId, "data-pdftitle": pg.title } } : null,
+			marks ? { label: "Karten aus Markierungen", hint: String(marks), icon: "cards", attrs: { "data-cardsfromhl": pg.id } } : null,
+			...pageMenuGroups(pg),
+		],
+		subject: subjectPanel(pg),
+	}, { cls: "page-menu top-menu" });
 }
 
 // „↙ N Rückverweise“ unter dem Titel — Klick klappt die Liste auf
@@ -1341,9 +1376,9 @@ function renderChatHistMenu() {
 	m.hidden = !S.chatHistOpen;
 	if (!S.chatHistOpen) return;
 	const list = CHATS.load();
-	m.innerHTML = list.length
-		? list.map((s) => `<div class="row${s.id === S.sideChatId ? " active" : ""}" data-sidechat="${esc(s.id)}"><span class="row-title">${esc(s.title || "Chat")}</span><span class="hint">${U.fmtDate(s.updated || s.created)}</span></div>`).join("")
-		: '<div class="menu-note">Noch keine gespeicherten Chats.</div>';
+	m.innerHTML = UI.menuItems(list.length
+		? [{ heading: "Letzte Chats" }, ...list.map((c) => ({ label: c.title || "Chat", icon: "chat", hint: U.fmtDate(c.updated || c.created), active: c.id === S.sideChatId ? true : undefined, attrs: { "data-sidechat": c.id } }))]
+		: [{ note: "Noch keine gespeicherten Chats." }]);
 	POPOVERS.position($("btnChatHist"), m, { align: "end", gap: 6 });
 	if (!m._wired) { // einmalig: Klick daneben schließt das Menü
 		m._wired = true;
@@ -1426,7 +1461,7 @@ function renderFullChat(main) {
 					'<button type="button" id="btnAttachFull" title="Fotos und Dateien hinzufügen">+</button>' +
 					'<button type="button" id="btnModelChipFull" class="composer-tool" title="Modell wählen"></button>' +
 				'</div><button id="mainChatSubmit" type="submit" title="Senden" disabled>↑</button></div>' +
-				'<div id="modelMenuFull" class="model-menu" hidden></div></form>' +
+				'<div id="modelMenuFull" class="menu model-menu" role="menu" hidden></div></form>' +
 			(empty ? chatSuggestsHtml() : "") + "</div>";
 	renderMainChatLog();
 	renderPendingChip("full");
@@ -1470,7 +1505,12 @@ const thinkingLiveHtml = () => thinkBoxHtml({
 function assistantMsgHtml(m) {
 	const think = m.reasoning ? thinkBoxHtml({ text: m.reasoning, expanded: !!m.reasoningExpanded, live: false, label: "Gedankengang", toggleAttr: `data-reasoningtoggle="${m.mid}"` }) : "";
 	const refine = S.refineOpenMid === m.mid
-		? `<div class="refine-menu"><button data-refine="${m.mid}" data-mode="longer">${icon("arrow-up")} Länger</button><button data-refine="${m.mid}" data-mode="same">${icon("arrows-h")} Gleich</button><button data-refine="${m.mid}" data-mode="shorter">${icon("arrow-down")} Kürzer</button></div>`
+		? UI.menu([
+			{ heading: "Antwort anpassen" },
+			{ label: "Länger", icon: "arrow-up", attrs: { "data-refine": m.mid, "data-mode": "longer" } },
+			{ label: "Gleich lang, neu formuliert", icon: "arrows-h", attrs: { "data-refine": m.mid, "data-mode": "same" } },
+			{ label: "Kürzer", icon: "arrow-down", attrs: { "data-refine": m.mid, "data-mode": "shorter" } },
+		], { cls: "refine-menu" })
 		: "";
 	return think + '<div class="msg assistant"><div class="md">' + U.md(m.content) + "</div>" +
 		`<div class="msg-tools"><button class="msg-tool-btn" data-copymsg="${m.mid}" title="Antwort in die Zwischenablage kopieren">${icon("copy")} Kopieren</button>` +

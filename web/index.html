@@ -231,7 +231,7 @@ window.addEventListener("pageshow", resetTransientUiLayers);
 		</div>
 		<div id="chatLog"></div>
 		<!-- Verlauf-Dropdown des Seitenchats; Inhalt + Positionierung in render.js -->
-		<div id="chatHistMenu" class="model-menu" hidden></div>
+		<div id="chatHistMenu" class="menu chat-hist-menu" role="menu" hidden></div>
 		<form id="chatForm">
 			<!-- Zeigt, dass die geöffnete Seite automatisch im Kontext liegt (systemPrompt, ai.js) -->
 			<div id="sideContextChip" hidden></div>
@@ -249,7 +249,7 @@ window.addEventListener("pageshow", resetTransientUiLayers);
 				<button type="button" id="btnVoice" class="composer-tool" title="Spracheingabe starten (Alt+Leertaste)"><svg class="i" aria-hidden="true"><use href="icons.svg#mic"/></svg></button>
 				<button id="chatSubmit" type="submit" title="Senden" disabled>↑</button>
 			</div>
-			<div id="modelMenu" class="model-menu" hidden></div>
+			<div id="modelMenu" class="menu model-menu" role="menu" hidden></div>
 		</form>
 	</aside>
 </div>
@@ -262,10 +262,10 @@ window.addEventListener("pageshow", resetTransientUiLayers);
 <!-- Composer-Anhang-Menü bewusst außerhalb des kleinen KI-Panels:
      Es wird per fixed-Koordinaten an den Auslöser im Seitenpanel ODER im großen
      Chat gehängt. So ist es nicht vom eingeklappten/overflow-hidden Panel abhängig. -->
-<div id="attachMenu" class="attach-menu" hidden>
-	<button id="attachFile"><span class="attach-menu-icon">⌇</span><span>Fotos und Dateien hinzufügen</span></button>
-	<button id="attachHeft" hidden><span class="attach-menu-icon"><svg class="i" aria-hidden="true"><use href="icons.svg#notebook"/></svg></span><span>Aktuelle Heft-Seite als Bild anhängen</span></button>
-	<button id="attachMention"><span class="attach-menu-icon">@</span><span>Seiten oder Personen erwähnen…</span></button>
+<div id="attachMenu" class="menu attach-menu" role="menu" hidden>
+	<button type="button" id="attachFile" class="menu-item" role="menuitem"><svg class="i" aria-hidden="true"><use href="icons.svg#paperclip"/></svg><span class="menu-item-label">Fotos und Dateien hinzufügen</span></button>
+	<button type="button" id="attachHeft" class="menu-item" role="menuitem" hidden><svg class="i" aria-hidden="true"><use href="icons.svg#notebook"/></svg><span class="menu-item-label">Aktuelle Heft-Seite als Bild anhängen</span></button>
+	<button type="button" id="attachMention" class="menu-item" role="menuitem"><span class="menu-ic" aria-hidden="true">@</span><span class="menu-item-label">Seiten oder Personen erwähnen…</span></button>
 </div>
 
 <!-- KI- und Sidebar-Toggle sitzen in der Tab-Leiste (#tabbar), keine Floating-FABs -->

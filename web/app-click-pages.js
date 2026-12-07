@@ -13,7 +13,8 @@ import { LECTURE_SCHEMA } from "./db-view.js";
 import { focusRenameInput, movePageSubtreeToWorkspace } from "./app-sidebar-events.js";
 import { PLATFORM } from "./platform.js";
 import { closeTopMenu, focusPageTitle } from "./app-ui.js";
-import { closeOverlay, openPromptDialog, openMoveDialog, openSubjectDialog, duplicatePage, newPageFlow } from "./app-dialogs.js";
+import { closeOverlay, openPromptDialog, openMoveDialog, duplicatePage, newPageFlow } from "./app-dialogs.js";
+import { FACH } from "./fach.js";
 
 // Spät gebunden ((...a) =>) wegen Modul-Zyklen — wie in app.js.
 const render = (...a) => RENDER.render(...a);
@@ -117,11 +118,17 @@ export async function handlePageClick(t, e) {
 		if (pg) await STATE.dispatch("pageUpdate", { id: pg.id, patch: { favorite: !pg.favorite } });
 		return true;
 	}
-	if (t.dataset.pagesubject) {
+	// Untermenü „Fach“ im Seiten-⋯ (render.js subjectPanel): "" = wieder automatisch erkennen.
+	if (t.dataset.pagesubjectset) {
+		const pageId = t.dataset.pagesubjectset;
+		const pg = S.pages[pageId];
 		S.pageMenuOpenId = null;
 		closeTopMenu();
 		renderSidebar();
-		openSubjectDialog(t.dataset.pagesubject);
+		if (!pg) return true;
+		const subject = t.dataset.subject || null;
+		if ((pg.subject || null) !== subject) await STATE.dispatch("pageUpdate", { id: pageId, patch: { subject } });
+		U.toast(subject ? `Fach: ${subject}` : `Fach wird wieder automatisch erkannt (${FACH.page(S.pages[pageId]).name}).`, "success");
 		return true;
 	}
 	if (t.dataset.pagemove) {
