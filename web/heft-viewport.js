@@ -702,6 +702,25 @@ export function createHeftViewport(ctx) {
 		return best;
 	}
 
+	// Ansicht zum Merken: Seite, Punkt in der Bildschirmmitte als Bruchteil der Seite und Zoom.
+	// Unabhängig von Fenstergröße und Seitenleiste, damit sie beim nächsten Öffnen passt.
+	function anchor() {
+		const vp = viewport(), i = centerPageIndex(), pg = geometry.pages[i];
+		if (!vp || !pg) return null;
+		const cx = view.x + vp.width / view.k / 2, cy = view.y + vp.height / view.k / 2;
+		const r = (v) => Math.round(v * 1e4) / 1e4;
+		return { i, fx: r((cx - pg.x) / pg.w), fy: r((cy - pg.y) / pg.h), k: r(view.k) };
+	}
+	function restoreAnchor(a) {
+		const vp = viewport(), pg = a && geometry.pages[a.i];
+		if (!vp || !pg || !Number.isFinite(a.fx) || !Number.isFinite(a.fy) || !Number.isFinite(a.k)) return false;
+		view.k = clamp(a.k, ZOOM_MIN, ZOOM_MAX);
+		view.x = pg.x + a.fx * pg.w - vp.width / view.k / 2;
+		view.y = pg.y + a.fy * pg.h - vp.height / view.k / 2;
+		paintView(true);
+		return true;
+	}
+
 	// Beim Schließen des Hefts: Gesten, Timer und Geometrie zurücksetzen.
 	function reset() {
 		navReset();
@@ -712,7 +731,7 @@ export function createHeftViewport(ctx) {
 
 	return {
 		view, gesture, PALM_UNDO_MS, scale: () => scale,
-		viewport, contentSize, scrollEl, stopAnim, navReset, animateTo, layout, reset, centerPageIndex,
+		viewport, contentSize, scrollEl, stopAnim, navReset, animateTo, layout, reset, centerPageIndex, anchor, restoreAnchor,
 		visiblePageIndices, pageRectForTile, renderDetailTile, renderVisiblePages,
 		liveInkCtx, clearLiveInk, commitStrokeRender, redrawRect, applyTouchAction,
 		onPenBoundary, onTouchStart, onTouchMove, onTouchEnd, onTouchCancel, onWheelZoom,

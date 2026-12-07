@@ -89,6 +89,19 @@ export const HEFT = (() => {
 		all[pid] = idx;
 		try { localStorage.setItem(POS_KEY, JSON.stringify(all)); } catch { /* Speicher voll: Position ist verzichtbar */ }
 	}
+	// Genaue Ansicht je Heft (Seite, Ausschnitt, Zoom; Gerätewahl): Öffnen stellt sie wieder her.
+	// Eigener Schlüssel, damit POS_KEY für Startseite und native Apps eine reine Seitenzahl bleibt.
+	const VIEW_KEY = "impala67HeftView";
+	const savedViews = () => { try { return JSON.parse(localStorage.getItem(VIEW_KEY)) || {}; } catch { return {}; } };
+	function rememberView() {
+		if (!pid || !doc) return;
+		const a = vp.anchor();
+		if (!a) return;
+		const all = savedViews(), old = all[pid];
+		if (old && old.i === a.i && old.fx === a.fx && old.fy === a.fy && old.k === a.k) return;
+		all[pid] = a;
+		try { localStorage.setItem(VIEW_KEY, JSON.stringify(all)); } catch { /* Speicher voll: Ansicht ist verzichtbar */ }
+	}
 
 	const docs = {};
 	const thumbs = {};
@@ -1611,6 +1624,7 @@ export const HEFT = (() => {
 			if (!host || !doc) return;
 			const best = vp.centerPageIndex();
 			if (best >= 0 && best !== idx) { idx = best; updateChrome(); rememberPos(); }
+			rememberView();
 		}, 80);
 	}
 
@@ -1763,7 +1777,10 @@ export const HEFT = (() => {
 			bindTrayDrag();
 			finishView();
 			PERF_PROFILER.measure("heft.layout", () => layout(), { pages: doc.pages.length }, 16);
-			if (idx) PERF_PROFILER.measure("heft.go", () => go(idx), { page: idx }, 16);
+			// Zuletzt gesehene Ansicht (Seite + Ausschnitt + Zoom) genau wiederherstellen; sonst zur letzten Seite.
+			const savedView = savedViews()[pageId];
+			if (savedView && savedView.i === idx && vp.restoreAnchor(savedView)) { /* steht schon richtig */ }
+			else if (idx) PERF_PROFILER.measure("heft.go", () => go(idx), { page: idx }, 16);
 
 			purgeOrphanLegacyInk();
 			pruneSnapshots(pageId).catch(() => {}); // abgelaufene Verlauf-Snapshots beim Öffnen wegräumen
@@ -1775,6 +1792,7 @@ export const HEFT = (() => {
 	function unmount(discardPending = false) {
 		mountToken++;
 		rememberPos();
+		rememberView();
 		closePop();
 		scanner?.close();
 		// Offener Text-Editor MUSS vor dem Flush zu: inlineEd überlebte unmount, das nächste
