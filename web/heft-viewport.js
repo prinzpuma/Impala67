@@ -23,9 +23,7 @@ export function createHeftViewport(ctx) {
 	const ZOOM_MIN = 0.4, ZOOM_MAX = 6;
 	const view = { x: 0, y: 0, k: 1 };
 	const PAD_X = 18, PAD_BOTTOM = 56;
-	// Oberkante der ersten Seite: unter der schwebenden Leiste (10px + 44px hoch, css/heft.css) plus Luft,
-	// damit die Leiste das Blatt nicht anschneidet.
-	const padTop = () => (window.innerWidth < 640 ? 36 : 64);
+	const padTop = () => (window.innerWidth < 640 ? 36 : 46);
 
 	// Die Basis-Seite hat jetzt eine FESTE Groesse (fit, unabhaengig vom Zoom),
 	// deshalb darf sie in voller Geraeteauflaesung gefuellt werden. Die alte Grenze
