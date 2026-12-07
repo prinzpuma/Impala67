@@ -632,7 +632,7 @@ export const EXP = (() => {
 		const st = document.createElement("style");
 		st.id = "expFeynCss";
 		st.textContent =
-			".feyn-inline{margin-top:10px;padding:12px 14px;border:1px dashed var(--border,rgba(128,128,128,.4));border-radius:10px;text-align:left}" +
+			".feyn-inline{margin-top:10px;padding:12px 14px;border:1px dashed var(--edge);border-radius:10px;text-align:left}" +
 			".feyn-inline-head{margin-bottom:2px}" +
 			".feyn-inline .exp-answer{width:100%;box-sizing:border-box;margin:8px 0 6px;resize:vertical}" +
 			".feyn-inline-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}" +

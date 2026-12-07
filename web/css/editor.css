@@ -142,7 +142,7 @@ h3.blk-h { font-size: 1.12em }
 .blk-mathempty { color: var(--text2); font-size: var(--text-base) }
 .blk-imath { cursor: pointer; border-radius: var(--radius-xs); padding: 0 1px }
 .blk-imath:hover { background: var(--accent-soft) }
-.blk-mathpop { position: fixed; z-index: var(--z-editor-pop); width: 380px; max-width: 92vw; background: var(--menu-bg); border: 1px solid var(--edge-soft); border-radius: var(--radius-md); box-shadow: var(--elev-2); padding: var(--space-2) }
+.blk-mathpop { position: fixed; z-index: var(--z-editor-pop); width: 380px; max-width: 92vw; background: var(--menu-bg); border: 1px solid var(--edge-soft); border-radius: var(--radius-md); box-shadow: var(--shadow-pop); padding: var(--space-2) }
 .blk-mathinput { width: 100%; resize: vertical; background: var(--input-bg); border: 1px solid var(--edge-soft); border-radius: var(--radius-sm); color: var(--text); font-family: "SFMono-Regular", Consolas, Menlo, monospace; font-size: var(--text-sm); padding: var(--space-2); outline: none }
 .blk-mathinput:focus { border-color: var(--accent-border) }
 .blk-mathfoot { display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-1-5); color: var(--text2) }
@@ -221,7 +221,7 @@ h3.blk-h { font-size: 1.12em }
 .blk.drop-above { box-shadow: inset 0 2px 0 var(--accent) }
 .blk.drop-below { box-shadow: inset 0 -2px 0 var(--accent) }
 /* == --- Menüs: Slash / Link / Block --- == */
-.blk-menu { position: fixed; z-index: var(--z-editor-pop); min-width: 260px; max-width: 330px; max-height: 340px; overflow-y: auto; background: var(--menu-bg); border: 1px solid var(--edge-soft); border-radius: var(--radius-md); box-shadow: var(--elev-2); padding: var(--space-1-5) }
+.blk-menu { position: fixed; z-index: var(--z-editor-pop); min-width: 260px; max-width: 330px; max-height: 340px; overflow-y: auto; background: var(--menu-bg); border: 1px solid var(--edge-soft); border-radius: var(--radius-md); box-shadow: var(--shadow-pop); padding: var(--space-1-5) }
 .blk-msec { font-size: var(--text-2xs); font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text2); padding: var(--space-2) 10px 3px }
 .blk-mi { display: flex; align-items: center; gap: 10px; padding: var(--space-1-5) 10px; border-radius: var(--radius-sm); cursor: pointer; font-size: var(--text-base); color: var(--text); user-select: none }
 .blk-mi:hover, .blk-mi.active { background: var(--surface-hover-strong) }
@@ -259,12 +259,12 @@ h3.blk-h { font-size: 1.12em }
 .child-page-row .cp-icon { flex: none; width: 20px; text-align: center }
 
 /* == Editor und Seitenkopf: Cover mit weichen Ecken, Icon auf Cover-Kante == */
-#pageTitle { font-family: var(--b-display); font-weight: 600; letter-spacing: -.03em }
+#pageTitle { font-family: var(--font-display); font-weight: 600; letter-spacing: -.03em }
 .blk-callout { border-radius: var(--radius-lg) }
-.blk-quote { border-left: 3px solid var(--accent); padding: 6px 14px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--b-tint) }
+.blk-quote { border-left: 3px solid var(--accent); padding: 6px 14px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--hover) }
 :is(.blk-codewrap, .md pre) { border-radius: var(--radius-lg); background: color-mix(in srgb, var(--text) 5%, transparent) }
-.md blockquote { border-left: 3px solid var(--accent); padding: 4px 12px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--b-tint); color: var(--text) }
-.md code { border-radius: var(--radius-xs); background: var(--b-tint-2) }
+.md blockquote { border-left: 3px solid var(--accent); padding: 4px 12px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--hover); color: var(--text) }
+.md code { border-radius: var(--radius-xs); background: var(--selected) }
 .blk-check { accent-color: var(--accent) }
 .page-cover { height: 200px; border-radius: var(--radius-xl); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06) }
 .page-cover + .page-heading { position: relative; margin-top: -38px; padding-left: var(--space-4) }

@@ -1,110 +1,80 @@
-/* base.css — Impala67: CSS-Reset, Body-/HTML-Grundstile, Typografie, Keyframes & Scrollbars */
+/* ==========================================================================
+   base.css — Reset, Grundschrift, Icons, Scrollleisten, Bewegungs-Grundregeln
+   Keine Komponenten hier (die stehen in ui.css), keine Farben (tokens.css).
+   ========================================================================== */
 
 * { box-sizing: border-box; margin: 0; padding: 0 }
-/* iPadOS zeichnet die Flaeche ausserhalb/hinter der App-Box aus… */
-html, body { height: 100% }
-body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; font-size: var(--font-base, 16px); line-height: 1.5; color: var(--text); background: var(--app-bg); overflow: hidden }
-/* Hintergrund: ruhig und flach — nur eine dezente Aufhellung oben */
-/* 🎨 (29. Juli) Kein Farbverlauf mehr: eine ruhige, gleichmäßige Fläche hinter den Panels.
-   Der Radial-Glow wirkte fleckig und ließ die Panels bei jeder Fenstergröße anders aussehen. */
+html, body { height: 100%; overscroll-behavior: none }
+body { font-family: var(--font-ui); font-size: var(--font-base); line-height: 1.5; color: var(--text); background: var(--app-bg); overflow: hidden }
 #bg { position: fixed; inset: 0; z-index: 0; background: var(--app-bg) }
+img { -webkit-user-drag: none }
+::selection { background: var(--accent-soft); color: var(--text) }
 
-/* == Bewegungsprinzipien: ruhig, konsistent, performant == */
-/* Kleine direkte Interaktionen erhalten eine einheitliche Rückme… */
-button, .row, .tab, .tabchip, .navbtn, .lib-card, .cal-day, .deck-row, .page-menu button, .menu-item { transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, border-color var(--motion-fast) ease, transform var(--motion-fast) var(--ease-out), opacity var(--motion-fast) ease, box-shadow var(--motion-fast) ease }
-button:not(:disabled):active, .tabchip:active, .lib-card:active, .cal-day:active { transform: scale(.98) }
-/* WICHTIG: Baum- und Stapelzeilen bekommen beim Antippen KEIN transform, damit Text und Einrückung ruhig bleiben */
-.row:active, .deck-row:active { background: var(--surface-active) }
+/* Typografie-Details: ruhige Zeilenumbrüche, gleich breite Ziffern in Zählern */
+h1, h2, h3, .blk-h, .home-hero h1, .change-page-title, .study-side-label { text-wrap: balance }
+.md, .blk-body, .card-face { text-wrap: pretty }
+.kpi-num, .deck-badge, .study-counts-row, .lib-tab-n, .badge, kbd { font-variant-numeric: tabular-nums }
+.hint { line-height: 1.5 }
 
-/* Touchscreens (iPad, Tablets, Touch-Monitore): Kein Skalierungs-Zucken bei Berührung */
+/* Icons aus icons.svg (icons.js → icon("name")): Größe folgt der Schrift, Farbe dem Text */
+.i { display: inline-block; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: -0.15em; overflow: visible }
+:where(svg.i:not([width])) { width: 1.1em; height: 1.1em }
+.i-strong { stroke-width: 2.2 }
+.i-fill { fill: currentColor }
+.i-lead { margin-right: .4em }   /* Icon vor Text (lead() in icons.js) */
+.i-ok { color: var(--success) }
+.i-warn { color: var(--warn) }
+.i-bad { color: var(--danger) }
+.page-emoji { font-style: normal }
+
+/* Bewegung: eine Übergangsregel für alle direkten Interaktionen */
+button, .row, .tab, .tabchip, .navbtn, .lib-card, .cal-day, .deck-row, .menu-item {
+	transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease, opacity var(--motion-fast) ease, transform var(--motion-fast) var(--ease-out);
+}
+/* Drücken: Knöpfe geben nach, Listenzeilen bleiben ruhig (nur Fläche) */
+button:not(:disabled):active, .tabchip:active, .lib-card:active, .cal-day:active { transform: scale(.97) }
+.row:active, .deck-row:active { background: var(--pressed) }
 @media (hover: none), (pointer: coarse) {
-	button:not(:disabled):active,
-	.tabchip:active,
-	.lib-card:active,
-	.cal-day:active,
-	.deck-row:active,
-	.navbtn:active,
-	.row:active,
-	.home-pill:active,
-	.home-continue:active {
-		transform: none !important;
-	}
+	:is(button, .tabchip, .lib-card, .cal-day, .deck-row, .navbtn, .row, .home-pill, .home-continue):active { transform: none !important }
 }
-/* Flächen heben sich beim Öffnen und beim Hover nur über Transfo… */
-.lib-card:hover { transform: translateY(-2px) }
-/* Schwebende Menüs und Dialoge verwenden dieselbe dezente Einble… */
-@keyframes uiEnter {
-	from { opacity: 0; transform: translateY(6px) scale(.985) }
-}
-#overlay:not([hidden]) .modal, .page-menu, .attach-menu:not([hidden]), .model-menu:not([hidden]) { animation: uiEnter var(--motion-base) var(--ease-out) both }
-/* Der aktive Arbeitsbereich reagiert beim Ein-/Ausblenden der Na… */
-#sidebar, #mainWrap, #panel { transition: background-color var(--motion-base) ease, border-color var(--motion-base) ease, opacity var(--motion-base) ease }
+@keyframes uiEnter { from { opacity: 0; transform: translateY(6px) scale(.985) } }
+@keyframes popIn { from { opacity: 0; transform: translateY(-4px) scale(.98) } }
+@keyframes riseIn { from { opacity: 0; transform: translateY(10px) } }
+@keyframes softPulse { 50% { opacity: .4 } }   /* EIN Puls für alle „arbeitet gerade“-Anzeigen */
 
-/* Drive-Status: ruhig, direkt am vorhandenen Sync-Knopf. */
-/* Feinschliff v11 (23. Juli, Nacht): EIN gemeinsamer Puls für alle „arbeitet gerade“-Anzeigen
-   (Sync-Wolke, KI-Status-Punkt, Thinking-Icon) — gleicher Rhythmus statt 3 fast identischer
-   Keyframes; der Reduce-Motion-Sonderfall entfällt, das globale Reduce-Motion greift ohnehin. */
-@keyframes softPulse {
-	50% { opacity: .4 }
+/* Ansichtswechsel (motion.js setzt .bm-enter kurz nach dem Wechsel; .bm-ghost = Morph-Hülle) */
+@keyframes bm-grow-x { from { transform: scaleX(0) } }
+@keyframes bm-grow-y { from { transform: scaleY(0) } }
+#main.bm-enter :is(.hv, .anki-page, .lib-docs) > * {
+	animation: riseIn .5s var(--ease-out) both;
 }
+#main.bm-enter :is(.hv, .anki-page, .lib-docs) > *:nth-child(2) { animation-delay: 40ms }
+#main.bm-enter :is(.hv, .anki-page, .lib-docs) > *:nth-child(3) { animation-delay: 80ms }
+#main.bm-enter :is(.hv, .anki-page, .lib-docs) > *:nth-child(n+4) { animation-delay: 120ms }
+#main.bm-enter :is(.hv-goalbar, .la-meter, .lz-progress, .lz-subject-track) i { transform-origin: left; animation: bm-grow-x .9s var(--ease-spring) .15s both }
+#main.bm-enter :is(.hv-bar, .lz-bar-col) i { transform-origin: bottom; animation: bm-grow-y .8s var(--ease-spring) .1s both }
+
+/* Morph-Hülle (wandert von der angeklickten Fläche zur neuen Ansicht) */
+.bm-ghost { position: fixed; z-index: 9000; pointer-events: none; margin: 0; contain: strict }
+
+/* Touch: keine Doppeltipp-Zoom-Verzögerung, kein grauer Tipp-Blitz */
+button, .row, .tab, .tabchip, .lib-card, .cal-day, .menu-item, .palette-item { touch-action: manipulation }
+button, input, textarea, select, .row, .lib-card, .cal-day { -webkit-tap-highlight-color: transparent }
+
+/* Leerer Zustand */
 .empty { color: var(--text2); padding: var(--space-4); text-align: center }
 
-/* == Scrollbars & Responsive == */
-/* 🐛 Fix (27. Juli): EINE globale Scrollleiste. Die von :root geerbten Standard-Eigenschaften
-   (scrollbar-width/-color) schalten in Chromium die ::-webkit-Regeln ab — die waren dort toter
-   Code mit anderen Farben, in älteren Safaris blieb nur die unsichtbare Overlay-Leiste. Beide
-   Wege nutzen jetzt dieselben Tokens: überall sichtbar, überall identisch. */
-/* 🎨 (29. Juli) Ruhige, schlanke Leiste wie in macOS/Notion: keine Spur, keine Kanten —
-   nur ein voll gerundeter Daumen mit Luft drumherum. Gilt global (überall dieselben Tokens). */
+/* Scrollleisten: schlank, ohne Spur, überall gleich */
 ::-webkit-scrollbar { width: 8px; height: 8px; background: transparent }
-::-webkit-scrollbar-track, ::-webkit-scrollbar-track-piece { background: transparent; border: none }
+::-webkit-scrollbar-track, ::-webkit-scrollbar-track-piece, ::-webkit-scrollbar-corner { background: transparent; border: none }
 ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: var(--radius-pill); border: 2px solid transparent; background-clip: content-box; min-height: 28px }
 ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); background-clip: content-box }
 ::-webkit-scrollbar-button { display: none; width: 0; height: 0 }
-::-webkit-scrollbar-corner { background: transparent }
-/* Nur ohne ::-webkit-Leiste (Firefox): Standard-Eigenschaften. In Chrome würden sie die Regeln
-   oben abschalten und die Windows-Leiste mit Pfeilen zurückbringen. */
+/* Nur ohne ::-webkit-Leiste (Firefox): sonst würden diese Eigenschaften die Regeln oben abschalten */
 @supports not selector(::-webkit-scrollbar) {
 	:root { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent }
 }
 
-/* iOS/iPadOS: Gummiband-Scrollen der ganzen App und Doppeltipp-Z… */
-html, body { overscroll-behavior: none }
-button, .row, .tab, .tabchip, .lib-card, .cal-day, .menu-item, .palette-item { touch-action: manipulation }
-
-/* == ✨ Feinschliff v12 (25. Juli): Typografie-Details, keine neue Struktur == */
-/* Zahlen springen beim Hochzählen nicht mehr in der Breite (Timer, Fällig-Zähler, Statistik). */
-.kpi-num, .deck-badge, .study-counts-row, .lib-tab-n, .palette-foot kbd { font-variant-numeric: tabular-nums }
-/* Überschriften brechen ausgewogen statt mit einem einzelnen Restwort in der letzten Zeile. */
-h1, h2, h3, .blk-h, .home-hero h1, .change-page-title, .study-side-label { text-wrap: balance }
-/* Fließtext vermeidet einzeln stehende Schlusszeilen — eine Regel, wirkt in Editor, Chat und Karten. */
-.md, .blk-body, .card-face { text-wrap: pretty }
-
-
-button, input, textarea, select, .row, .lib-card, .cal-day { -webkit-tap-highlight-color: transparent }
-
+/* Performance-Modus: keine Animationen, kein Milchglas */
 body.perf-mode *:not(.boot-spinner):not(#bootSplash *) { animation: none !important; transition: none !important }
-/* Performance-Modus: kein Milchglas. backdrop-filter muss bei jedem Scroll-Frame den
-   Hintergrund neu weichzeichnen — auf alten Geräten die Hauptursache für Ruckeln. */
 body.perf-mode * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important }
-
-/* Einheitliche Linien-Icons aus icons.svg (icons.js → icon("name")). Größe folgt der Schrift,
-   Farbe dem Text. Kontexte dürfen width/height/stroke-width überschreiben. */
-/* display explizit: fremde CSS-Resets (z. B. von Dark-Mode-Erweiterungen eingeschleust) setzen sonst svg { display: block } */
-.i { display: inline-block; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: -0.15em; overflow: visible }
-:where(svg.i:not([width])) { width: 1.1em; height: 1.1em }
-.i-strong { stroke-width: 2.2 }
-/* Icon vor Text (lead() in icons.js): fester Abstand statt Leerzeichen */
-.i-lead { margin-right: .4em }
-.page-emoji { font-style: normal }
-.i-ok { color: var(--success) }
-.i-warn { color: var(--warn) }
-.i-bad { color: var(--danger) }
-.i-ok { color: var(--success) }
-.i-warn { color: var(--warn) }
-.i-bad { color: var(--danger) }
-.i-fill { fill: currentColor }
-/* Menüeinträge mit Icon: Icon + Text links, Tastenhinweis rechts (Abstand kommt vom gap) */
-.menu-item:has(> .i:first-child) { justify-content: flex-start }
-.menu-item > .menu-hint { margin-left: auto }
-:is(.menu-item, .heft-pop-row) > .i-lead { margin-right: 0 }

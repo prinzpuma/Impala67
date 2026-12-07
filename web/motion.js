@@ -17,7 +17,7 @@ function enabled() {
 }
 
 function spring() {
-	return getComputedStyle(document.body).getPropertyValue("--b-spring").trim() || EASE;
+	return getComputedStyle(document.body).getPropertyValue("--ease-spring").trim() || EASE;
 }
 
 function viewKey() {

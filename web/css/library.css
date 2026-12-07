@@ -11,19 +11,19 @@
 /* ---------- Papier-Panel: oben die Leiste (Ansichten + Suche), darunter Filter/Pfad, dann der Inhalt.
    .lib-top und .lib-body bilden zusammen eine Fläche. Innerhalb gelten warme Töne statt der Akzent-Tönung. ---------- */
 .lib-docs :is(.lib-top, .lib-body) {
-	--b-tint: rgb(255 250 240 / .07);
-	--b-tint-2: rgb(255 250 240 / .13);
-	--b-tint-3: rgb(255 250 240 / .19);
-	--b-hover-bg: rgb(255 250 240 / .055);
+	--hover: rgb(255 250 240 / .07);
+	--selected: rgb(255 250 240 / .13);
+	--selected-hover: rgb(255 250 240 / .19);
+	--hover-bg: rgb(255 250 240 / .055);
 	--panel-solid: var(--gn-sheet);
 	background: var(--gn-paper);
 	border: 1px solid var(--gn-paper-edge);
 }
 body.light .lib-docs :is(.lib-top, .lib-body) {
-	--b-tint: color-mix(in srgb, var(--gn-wood) 16%, transparent);
-	--b-tint-2: color-mix(in srgb, var(--gn-wood) 26%, transparent);
-	--b-tint-3: color-mix(in srgb, var(--gn-wood) 38%, transparent);
-	--b-hover-bg: color-mix(in srgb, var(--gn-wood) 13%, transparent);
+	--hover: color-mix(in srgb, var(--gn-wood) 16%, transparent);
+	--selected: color-mix(in srgb, var(--gn-wood) 26%, transparent);
+	--selected-hover: color-mix(in srgb, var(--gn-wood) 38%, transparent);
+	--hover-bg: color-mix(in srgb, var(--gn-wood) 13%, transparent);
 }
 .lib-top { padding: 16px 26px 0; border-bottom: 0 !important; border-radius: 24px 24px 0 0 }
 .lib-docs .lib-body { min-height: 320px; margin: -1px 0 0; padding: 18px 26px 26px; border-top: 0; border-radius: 0 0 24px 24px }
@@ -31,10 +31,10 @@ body.light .lib-docs :is(.lib-top, .lib-body) {
 .lib-modes { flex: none; display: flex; gap: 2px; margin: 0; overflow-x: auto; scrollbar-width: none }
 .lib-modes::-webkit-scrollbar { display: none }
 body .lib-modes .lib-mode { flex: none; display: inline-flex; align-items: center; gap: 2px; height: 36px; min-height: 0; padding: 0 12px; border: 0; border-radius: 11px; background: none; box-shadow: none; color: var(--text2); font-size: var(--text-sm); font-weight: 600; white-space: nowrap; cursor: pointer; transition: color .15s ease, background-color .15s ease }
-body .lib-modes .lib-mode:hover { color: var(--gn-ink); background: var(--b-tint) }
-body .lib-modes .lib-mode.active { color: var(--gn-ink); background: var(--b-tint-2) }
+body .lib-modes .lib-mode:hover { color: var(--gn-ink); background: var(--hover) }
+body .lib-modes .lib-mode.active { color: var(--gn-ink); background: var(--selected) }
 .lib-bar .lib-head-tools { flex: 1; display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; min-width: 0 }
-.lib-search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 11px; background: var(--b-tint); color: var(--text2); cursor: text; transition: box-shadow .15s ease }
+.lib-search { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 11px; background: var(--hover); color: var(--text2); cursor: text; transition: box-shadow .15s ease }
 .lib-search:focus-within { box-shadow: inset 0 0 0 1px var(--gn-wood), 0 0 0 3px rgb(196 154 108 / .22) }
 .lib-search .i { flex: none; width: 16px; height: 16px }
 .library .lib-search #libFilter { flex: 1; width: auto; min-width: 0; min-height: 0; height: 100%; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; outline: none; color: var(--text); font-size: 14px }
@@ -44,7 +44,7 @@ body .lib-modes .lib-mode.active { color: var(--gn-ink); background: var(--b-tin
 .lib-toolbar-left .lib-tabs:empty { display: none }
 
 /* ---------- Abschnitte + Leerzustand (ein leeres Regalbrett) ---------- */
-.notion-tree-workspace-name { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 2px 10px; color: var(--gn-ink); font-family: var(--b-display); font-size: 15.5px; font-weight: 650; letter-spacing: -.005em }
+.notion-tree-workspace-name { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 2px 10px; color: var(--gn-ink); font-family: var(--font-display); font-size: 15.5px; font-weight: 650; letter-spacing: -.005em }
 .lib-docs .lib-body > .empty { position: relative; margin: 0 -14px; padding: 70px 24px 34px; border: 0; color: var(--text2); text-align: center; line-height: 1.5 }
 .lib-docs .lib-body > .empty::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--gn-ledge); border-top: 3px solid var(--gn-wood-top); background: var(--gn-wood); box-shadow: 0 9px 9px -6px rgb(0 0 0 / .2) }
 
@@ -74,7 +74,7 @@ body .lib-modes .lib-mode.active { color: var(--gn-ink); background: var(--b-tin
 /* ---------- Seitenbaum (Notion + Archiv): je Ordner eine Karte mit ruhigen Zeilen ---------- */
 .notion-tree-workspace { margin-top: 22px }
 .lib-body > .notion-tree-workspace:first-child { margin-top: 0 }
-.notion-tree-workspace-name span { padding: 1px 8px; border-radius: 999px; background: var(--b-tint); color: var(--text2); font-family: inherit; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums }
+.notion-tree-workspace-name span { padding: 1px 8px; border-radius: 999px; background: var(--hover); color: var(--text2); font-family: inherit; font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums }
 .notion-tree-list { padding: 6px; border-radius: 16px; background: var(--gn-sheet); box-shadow: inset 0 0 0 1px var(--gn-paper-edge), 0 2px 6px -3px rgb(60 35 15 / .25) }
 .notion-tree-row {
 	display: flex;
@@ -89,19 +89,19 @@ body .lib-modes .lib-mode.active { color: var(--gn-ink); background: var(--b-tin
 	background: repeating-linear-gradient(to right, transparent 0 10px, var(--edge-soft) 10px 11px, transparent 11px 22px) 6px 0 / calc(var(--tree-depth) * 22px) 100% no-repeat;
 	transition: background-color .12s ease;
 }
-.notion-tree-row:hover { background-color: var(--b-hover-bg) }
+.notion-tree-row:hover { background-color: var(--hover-bg) }
 .notion-tree-caret { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; min-height: 0; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text2); cursor: pointer }
-.notion-tree-caret .i { width: 13px; height: 13px; margin: 0; transition: transform .16s var(--b-ease) }
+.notion-tree-caret .i { width: 13px; height: 13px; margin: 0; transition: transform .16s var(--ease-out) }
 .notion-tree-caret.open .i { transform: rotate(90deg) }
-.notion-tree-caret:hover { background: var(--b-tint-2); color: var(--text) }
+.notion-tree-caret:hover { background: var(--selected); color: var(--text) }
 .notion-tree-caret.spacer, .notion-tree-caret.spacer:hover { background: transparent; cursor: inherit }
-.notion-tree-icon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--b-tint); font-size: 14px; line-height: 1 }
+.notion-tree-icon { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: var(--hover); font-size: 14px; line-height: 1 }
 .notion-tree-icon .i { margin: 0 }
 .notion-tree-row.is-heft .notion-tree-icon { color: var(--accent) }
 .notion-tree-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600 }
 .notion-tree-row:not([style*="depth:0"]) .notion-tree-title { font-weight: 500 }
 .notion-tree-meta { flex: none; display: flex; align-items: center; gap: 10px; margin-left: auto; padding-left: 12px; color: var(--text2); font-size: 12px; white-space: nowrap }
-.lib-kind { padding: 2px 9px; border-radius: 999px; background: var(--b-tint); font-size: 11px; font-weight: 600 }
+.lib-kind { padding: 2px 9px; border-radius: 999px; background: var(--hover); font-size: 11px; font-weight: 600 }
 .notion-tree-row.is-heft .lib-kind { color: var(--accent) }
 .lib-date { min-width: 58px; text-align: right; font-variant-numeric: tabular-nums }
 .archive-row-actions { flex: none; display: flex; align-items: center; gap: 4px; margin-left: 4px }

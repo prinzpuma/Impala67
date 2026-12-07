@@ -298,7 +298,7 @@ function cloudflareContent() {
 	const statusType = cf.status === "connected" ? "ok" : cf.status === "syncing" || cf.status === "connecting" ? "warn" : cf.status === "error" ? "error" : "idle";
 	const progressHtml = (cf.status === "syncing" && cf.progress && cf.progress.total > 0)
 		? '<div style="margin: 8px 0 12px 0; padding: 10px 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px;">' +
-			'<div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px; color:var(--text-muted, #888); font-weight:500;">' +
+			'<div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:6px; color:var(--text2); font-weight:500;">' +
 				'<span>' + e(cf.progress.label || "Synchronisiere…") + '</span>' +
 				'<span>' + cf.progress.percent + ' %</span>' +
 			'</div>' +

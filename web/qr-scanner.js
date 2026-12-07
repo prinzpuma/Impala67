@@ -72,7 +72,7 @@ export async function openQrScanner(onResult, onError) {
 	modal.style.cssText = "display:flex;align-items:center;justify-content:center;position:fixed;inset:0;background:rgba(0,0,0,0.8);z-index:99999;padding:16px;";
 
 	modal.innerHTML = `
-		<div class="card" style="max-width:440px;width:100%;background:var(--bg-card, #1e1e2e);color:var(--text, #fff);padding:20px;border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,0.6);text-align:center;">
+		<div class="card" style="max-width:440px;width:100%;background:var(--menu-bg);color:var(--text, #fff);padding:20px;border-radius:16px;box-shadow:0 12px 36px rgba(0,0,0,0.6);text-align:center;">
 			<h3 style="margin-top:0;margin-bottom:8px;">${lead("camera")}QR-Code scannen</h3>
 			<p style="font-size:0.88rem;opacity:0.85;margin-bottom:14px;line-height:1.4;">Halte die Kamera auf den QR-Code des anderen Geräts.</p>
 			

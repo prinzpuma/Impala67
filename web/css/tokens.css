@@ -1,0 +1,254 @@
+/* ==========================================================================
+   tokens.css — Impala67 Design-Tokens
+   Die EINZIGE Stelle für Farben, Flächen, Schrift, Abstände, Radien, Schatten,
+   Bewegung und Ebenen. Komponenten (ui.css) und Bereiche (sidebar.css, chat.css …)
+   verwenden nur diese Variablen – ein neuer Stil heißt: diese Datei ändern.
+
+   Aufbau
+     1. Skalen (gelten in jedem Thema)
+     2. Dunkles Thema (Standard)
+     3. Helles Thema            body.light
+     4. Abgeleitete Farben       aus Akzent/Text/Fläche gemischt
+     5. Dichte „Kompakt“         body.density-compact – nur Größen, nie Farben
+     6. Schriftgröße             body.font-s / body.font-l
+   Die Akzentfarbe aus den Einstellungen setzt settings.js inline am body
+   (--accent-rgb, --accent, --accent-soft, --accent-border).
+   ========================================================================== */
+
+/* 1. Skalen ---------------------------------------------------------------- */
+:root {
+	/* Abstände: 4er-Raster */
+	--space-1: 4px;
+	--space-1-5: 6px;
+	--space-2: 8px;
+	--space-3: 12px;
+	--space-4: 16px;
+	--space-5: 20px;
+	--space-6: 24px;
+	--space-8: 32px;
+
+	/* Radien: Bedienelement < Menü/Karte < Dialog */
+	--radius-xs: 6px;      /* Badges, kleine Marker */
+	--radius-sm: 10px;     /* Menüeinträge, Listenzeilen, kleine Knöpfe */
+	--radius-md: 12px;     /* Eingabefelder, Knöpfe */
+	--radius-lg: 16px;     /* Menüs, Karten, Panels */
+	--radius-xl: 22px;     /* Dialoge, große Karten */
+	--radius-pill: 999px;
+	--radius-btn: var(--radius-pill);   /* Form ALLER Text- und Symbolknöpfe */
+
+	/* Schrift */
+	--font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+	--font-display: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+	--font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+	--font-base: 16px;     /* Fließtext; Schriftgröße-Einstellung ändert nur diesen Wert */
+	--text-3xs: 10px;
+	--text-2xs: 11px;
+	--text-xs: 12px;
+	--text-sm: 13px;
+	--text-base: 14px;
+	--text-md: 15px;
+	--text-lg: 20px;
+	--text-xl: 30px;
+	--weight-medium: 500;
+	--weight-strong: 600;
+
+	/* Bedienelemente: eine Höhe je Größe, überall gleich */
+	--control-h-sm: 28px;
+	--control-h: 32px;
+	--control-h-lg: 40px;
+	--menu-item-h: 32px;
+	--menu-w: 220px;
+	--icon-btn: 30px;
+	--touch-min: 44px;     /* Mindest-Tippfläche auf Touch-Geräten */
+
+	/* Layout */
+	--sidebar-w: 260px;
+	--panel-w: 340px;
+	--content-width: 920px;
+	--app-gap: var(--space-1-5);
+
+	/* Bewegung: kurz und funktional */
+	--ease-out: cubic-bezier(.2, .8, .2, 1);
+	--ease-spring: linear(0, .109, .342, .593, .805, .954, 1.041, 1.078, 1.082, 1.068, 1.047, 1.027, 1.011, 1.001, .995, .993, .993, .995, .997, .998, .999, 1);
+	--motion-fast: 120ms;
+	--motion-base: 180ms;
+	--motion-slow: 260ms;
+
+	/* Ebenen (z-index) – nur diese Werte verwenden */
+	--z-menu: 40;          /* Seiten-/Modell-/Kontextmenüs */
+	--z-editor-pop: 400;   /* Slash-, Block- und Mathe-Menüs im Editor */
+	--z-fab: 1100;         /* runder KI-Knopf */
+	--z-dock: 1210;
+	--z-scrim: 1240;
+	--z-graph: 1280;
+	--z-ai-sheet: 1300;
+	--z-attach: 1350;      /* Anhang-Menü über dem KI-Bereich */
+	--z-overlay: 1400;     /* Dialoge */
+	--z-palette: 1500;     /* Strg+K */
+	--z-scan: 1600;
+	--z-scan-edit: 1700;
+	--z-toast: 2000;       /* Meldungen immer zuoberst */
+}
+
+/* 2. Dunkles Thema (Standard) ---------------------------------------------- */
+/* Auch am body: Tokens, die andere Tokens mischen (z. B. --btn-bg, --shadow-card), werden dort
+   neu berechnet und sehen so die Werte von body.light und der Akzentfarbe. */
+:root, body {
+	color-scheme: dark;
+	accent-color: var(--accent);
+
+	/* Flächen: von hinten nach vorne */
+	--app-bg: #1a1a19;          /* hinter den Panels */
+	--panel-solid: #1a1a19;     /* Hauptfläche (Mitte), Karten */
+	--sidebar-bg: #201f1e;      /* linke Spalte */
+	--aside-bg: var(--panel-solid);  /* KI-Panel */
+	--tabbar-bg: var(--panel-solid);
+	--menu-bg: #242423;         /* schwebend: Menüs, Dialoge, Meldungen */
+	--bubble: #2d2c2a;          /* eigene Chat-Nachricht */
+	--input-bg: rgba(0, 0, 0, .25);
+	--overlay-bg: rgba(0, 0, 0, .45);
+	--btn-bg: var(--surface-hover);              /* neutraler Knopf */
+	--btn-bg-hover: var(--surface-hover-strong);
+
+	/* Text */
+	--text: rgba(245, 244, 240, .93);
+	--text2: rgba(240, 239, 234, .66);
+
+	/* Neutrale Füllungen (für Zustände, Spuren, Hintergründe) */
+	--surface-faint: rgba(255, 255, 248, .02);
+	--surface-subtle: rgba(255, 255, 248, .035);
+	--surface: rgba(255, 255, 248, .045);
+	--surface-hover: rgba(255, 255, 248, .065);
+	--surface-hover-strong: rgba(255, 255, 248, .095);
+	--surface-active: rgba(255, 255, 248, .11);
+
+	/* Linien */
+	--edge-soft: rgba(255, 255, 248, .07);
+	--edge: rgba(255, 255, 248, .14);
+
+	/* Akzent und Status (RGB-Tripel, damit Transparenzen möglich sind) */
+	--accent-rgb: 110 160 220;
+	--danger-rgb: 232 112 98;
+	--success-rgb: 120 186 140;
+	--warn: #e8c65a;
+	--on-accent: #0f1114;
+
+	/* Schatten */
+	--shadow-sm: 0 1px 3px rgba(0, 0, 0, .35);
+	--shadow-card: 0 0 0 1px var(--edge-soft), 0 1px 2px rgb(0 0 0 / .04);
+	--shadow-card-hover: 0 0 0 1px var(--edge), 0 1px 2px rgb(0 0 0 / .06);
+	--shadow-pop: 0 0 0 1px var(--edge-soft), 0 12px 32px -12px rgb(0 0 0 / .55);
+	--shadow-dialog: 0 0 0 1px var(--edge-soft), 0 24px 64px -16px rgb(0 0 0 / .6);
+	--shadow-knob: 0 0 0 1px var(--edge-soft), 0 4px 12px -6px rgb(0 0 0 / .35);
+	--shadow-object: 0 8px 18px rgba(0, 0, 0, .30);       /* Hefte, Ordner (drop-shadow) */
+	--shadow-object-hover: 0 14px 24px rgba(0, 0, 0, .40);
+
+	/* Scrollleisten */
+	--scroll-thumb: rgba(255, 255, 248, .16);
+	--scroll-thumb-hover: rgba(255, 255, 248, .30);
+
+	/* Textfarben im Editor ({red}…{/}) */
+	--c-gray: 155 155 155;
+	--c-red: 255 115 105;
+	--c-orange: 255 163 68;
+	--c-yellow: 255 220 73;
+	--c-green: 77 171 154;
+	--c-blue: 82 156 202;
+	--c-purple: 154 109 215;
+	--c-pink: 226 85 161;
+}
+
+/* 3. Helles Thema: warmes Papier ------------------------------------------ */
+body.light {
+	color-scheme: light;
+
+	--app-bg: #ecebe7;
+	--panel-solid: #f9f8f6;
+	--sidebar-bg: #ebeae5;
+	--aside-bg: #f1f0ec;
+	--tabbar-bg: #f1f0ec;
+	--menu-bg: #fdfdfc;
+	--bubble: color-mix(in srgb, var(--accent) 10%, var(--panel-solid));
+	--input-bg: #f3f2ee;
+	--overlay-bg: rgba(30, 30, 26, .26);
+
+	--text: #1c1c1a;
+	--text2: #5d5c57;
+
+	--surface-faint: #f6f5f2;
+	--surface-subtle: #f1f0ec;
+	--surface: #ebeae5;
+	--surface-hover: #e4e2dc;
+	--surface-hover-strong: #d9d7cf;
+	--surface-active: #cfccc3;
+
+	--edge-soft: #dddbd4;
+	--edge: #c7c4bb;
+
+	--accent-rgb: 38 104 176;
+	--danger-rgb: 184 50 45;
+	--success-rgb: 52 120 78;
+	--on-accent: #ffffff;
+	--accent-soft: color-mix(in srgb, var(--accent) 14%, var(--panel-solid));
+	--accent-border: rgb(var(--accent-rgb) / .36);
+	--danger-soft: #f5dcd6;
+	--success-soft: #e1eadb;
+
+	--shadow-sm: 0 1px 2px rgba(63, 53, 38, .10);
+	--shadow-pop: 0 0 0 1px var(--edge-soft), 0 12px 28px -12px rgba(63, 53, 38, .28);
+	--shadow-dialog: 0 0 0 1px var(--edge-soft), 0 24px 56px -16px rgba(63, 53, 38, .32);
+	--shadow-object: 0 6px 14px rgba(63, 53, 38, .14);
+	--shadow-object-hover: 0 12px 22px rgba(63, 53, 38, .20);
+
+	--scroll-thumb: rgba(40, 40, 35, .28);
+	--scroll-thumb-hover: rgba(40, 40, 35, .45);
+
+	--c-gray: 120 119 116;
+	--c-red: 196 85 77;
+	--c-orange: 203 123 55;
+	--c-yellow: 194 147 67;
+	--c-green: 84 129 100;
+	--c-blue: 72 124 165;
+	--c-purple: 138 103 171;
+	--c-pink: 179 84 136;
+}
+
+/* 4. Abgeleitete Farben ---------------------------------------------------- */
+/* Am body (nicht nur :root), damit sie die inline gesetzte Akzentfarbe sehen. */
+:root, body {
+	--accent: rgb(var(--accent-rgb));
+	--danger: rgb(var(--danger-rgb));
+	--success: rgb(var(--success-rgb));
+
+	/* Interaktion: Hover ist neutral, Auswahl trägt die Akzentfarbe. */
+	--hover: color-mix(in srgb, var(--text) 6%, transparent);
+	--pressed: color-mix(in srgb, var(--text) 10%, transparent);
+	--selected: color-mix(in srgb, var(--accent) 16%, transparent);
+	--selected-hover: color-mix(in srgb, var(--accent) 24%, transparent);
+	--focus-ring: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+	--hover-bg: color-mix(in srgb, var(--text) 4%, var(--panel-solid)); /* deckende Hover-Fläche für Karten */
+
+	--due-soft: color-mix(in srgb, var(--warn) 18%, transparent);
+}
+:root, body {
+	--accent-soft: rgb(var(--accent-rgb) / .14);
+	--accent-border: rgb(var(--accent-rgb) / .25);
+	--danger-soft: rgb(var(--danger-rgb) / .14);
+	--danger-border: rgb(var(--danger-rgb) / .5);
+	--success-soft: rgb(var(--success-rgb) / .15);
+	--success-border: rgb(var(--success-rgb) / .45);
+}
+
+/* 5. Dichte „Kompakt“: nur Größen ------------------------------------------ */
+body.density-compact {
+	--sidebar-w: 236px;
+	--panel-w: 320px;
+	--app-gap: 0px;
+	--control-h: 30px;
+	--menu-item-h: 30px;
+	--app-bg: var(--panel-solid);
+}
+
+/* 6. Schriftgröße (Einstellungen → Darstellung) ---------------------------- */
+body.font-s { --font-base: 15px }
+body.font-l { --font-base: 18px }

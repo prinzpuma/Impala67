@@ -81,15 +81,15 @@ body { --tab-h: 34px; --tab-pad-x: 12px; --tab-gap: 4px; --tab-bar-pad: var(--sp
 body.density-compact { --tab-h: 28px; --tab-pad-x: 10px; --tab-gap: 2px; --tab-bar-pad: var(--space-1); --tab-font: var(--text-sm) }
 .tabchip { display: flex; align-items: center; gap: var(--space-1-5); height: var(--tab-h); padding: 0 var(--space-1) 0 var(--tab-pad-x); border-radius: var(--radius-sm); cursor: pointer; font-size: var(--tab-font); color: var(--text2); white-space: nowrap; flex: 0 1 180px; min-width: 96px; max-width: 180px; border: none; background: transparent; transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease }
 .tabchip-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.tabchip:hover { background: var(--b-tint); color: var(--text) }
-.tabchip.active, .tabchip.active:hover { background: var(--b-tint-2); color: var(--text) }
+.tabchip:hover { background: var(--hover); color: var(--text) }
+.tabchip.active, .tabchip.active:hover { background: var(--selected); color: var(--text) }
 .tabchip-x { flex-shrink: 0; width: 20px; height: 20px; min-height: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: var(--text2); font-size: var(--text-2xs); border-radius: var(--radius-xs); opacity: 0; transition: opacity var(--motion-fast), background var(--motion-fast) }
 .tabchip:hover .tabchip-x, .tabchip.active .tabchip-x, .tabchip-x:focus-visible { opacity: 1 }
 @media (hover: none) { .tabchip-x { opacity: 1 } }
-.tabchip-x:hover { color: var(--text); background: var(--b-tint-2) }
+.tabchip-x:hover { color: var(--text); background: var(--selected) }
 /* Neuer-Tab-„+“: runder Knopf hinter dem letzten Tab */
 .tabchip-new { flex: 0 0 auto; width: var(--tab-h); min-width: var(--tab-h); max-width: var(--tab-h); min-height: 0; justify-content: center; padding: 0; font-size: 17px; line-height: 1; color: var(--text2); background: transparent; border: none; border-radius: var(--radius-sm) }
-.tabchip-new:hover { background: var(--b-tint); color: var(--text) }
+.tabchip-new:hover { background: var(--hover); color: var(--text) }
 
 /* Vertikale Tabs in der Seitenleiste — 1:1 identisch mit Seitenbaum-Design */
 .sidebar-tabs-box { margin: 2px 0 var(--space-3); padding: 6px; border: 1px solid var(--edge-soft); border-radius: var(--radius-md); background: var(--surface-subtle) }
@@ -202,7 +202,7 @@ body.tabs-in-sidebar.page-open .topbar-sb-nav { display: inline-flex }
 .msg-tool-btn svg, .tool-chip svg, .think-icon svg, .refine-menu svg { width: 14px; height: 14px; display: inline-block; vertical-align: -3px }
 .panel-head-right button svg { width: 15px; height: 15px; display: block }
 /* Einheitliches Dropdown (öffnet über der Eingabezeile) — gleich… */
-.model-menu { position: fixed; left: 8px; z-index: var(--z-menu); width: 300px; max-width: calc(100vw - 40px); max-height: 340px; overflow-y: auto; background: var(--menu-bg); border: 1px solid var(--edge); border-radius: var(--radius-lg); box-shadow: var(--elev-2); padding: var(--space-1-5) }
+.model-menu { position: fixed; left: 8px; z-index: var(--z-menu); width: 300px; max-width: calc(100vw - 40px); max-height: 340px; overflow-y: auto; background: var(--menu-bg); border: 1px solid var(--edge); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop); padding: var(--space-1-5) }
 .model-menu[hidden] { display: none }
 /* Die feste Rechtsausrichtung wird bewusst aufgehoben: popovers.… */
 #modelMenuFull { left: auto; right: auto }
@@ -272,7 +272,7 @@ body.tabs-in-sidebar.page-open .topbar-sb-nav { display: inline-flex }
 .change-page-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 48px 10px 14px; background: var(--menu-bg); border: 1px solid var(--edge); border-bottom: none; border-radius: var(--radius-lg) var(--radius-lg) 0 0 }
 .change-page-badge { font-size: var(--text-2xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 3px var(--space-2); border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent) }
 .change-page-toolbar .btn-undo-change { margin-left: auto }
-.change-page-sheet { flex: 1; min-height: 0; overflow-y: auto; background: var(--panel-solid); border: 1px solid var(--edge); border-radius: 0 0 var(--radius-lg) var(--radius-lg); box-shadow: var(--elev-3); padding: 28px 48px 48px; max-height: min(78dvh, 780px) }
+.change-page-sheet { flex: 1; min-height: 0; overflow-y: auto; background: var(--panel-solid); border: 1px solid var(--edge); border-radius: 0 0 var(--radius-lg) var(--radius-lg); box-shadow: var(--shadow-dialog); padding: 28px 48px 48px; max-height: min(78dvh, 780px) }
 .change-page-heading { display: flex; align-items: center; gap: var(--space-3); margin-bottom: 18px; padding-bottom: var(--space-3); border-bottom: 1px solid var(--edge-soft) }
 .change-page-icon { font-size: 36px; line-height: 1 }
 .change-page-title { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; color: var(--text) }
@@ -366,7 +366,7 @@ body.tabs-in-sidebar.page-open .topbar-sb-nav { display: inline-flex }
 /* #tabbar-Grundlayout steht bereits im Hauptbereich; hier nur di… */
 #tabbar .tabstrip { flex: 1; min-width: 0 }
 /* Ruhiger Notion-artiger KI-Kreis unten rechts. */
-#btnAiFab { position: fixed; right: 22px; bottom: 22px; z-index: var(--z-fab); display: grid; place-items: center; width: 42px; height: 42px; min-height: 42px; padding: 0; border: 1px solid var(--edge); border-radius: 50%; background: var(--menu-bg); color: var(--text2); box-shadow: var(--elev-2) }
+#btnAiFab { position: fixed; right: 22px; bottom: 22px; z-index: var(--z-fab); display: grid; place-items: center; width: 42px; height: 42px; min-height: 42px; padding: 0; border: 1px solid var(--edge); border-radius: 50%; background: var(--menu-bg); color: var(--text2); box-shadow: var(--shadow-pop) }
 #btnAiFab svg { width: 19px; height: 19px }
 #btnAiFab:hover { color: var(--text); background: var(--surface-hover-strong); transform: translateY(-1px) }
 /* Heft-Ausblendung folgt demselben expliziten Bühnen-Zustand wie das restliche Layout. */
@@ -460,7 +460,7 @@ body.density-compact.sidebar-collapsed.panel-collapsed #app { grid-template-colu
 .related-pages { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1-5); width: min(760px, 100%); margin: 0 auto; padding: 0 var(--space-6) var(--space-8) }
 .related-pages[hidden] { display: none }
 .related-label { font-size: var(--text-xs); color: var(--text2); margin-right: var(--space-1) }
-.related-chip { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 240px; padding: var(--space-1) var(--space-2); border: 1px solid var(--edge); border-radius: 999px; background: var(--b-card, transparent); color: var(--text); font-size: var(--text-sm); cursor: pointer }
+.related-chip { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 240px; padding: var(--space-1) var(--space-2); border: 1px solid var(--edge); border-radius: 999px; background: var(--shadow-card, transparent); color: var(--text); font-size: var(--text-sm); cursor: pointer }
 .related-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .related-chip:hover { border-color: var(--accent) }
 .related-off { display: inline-flex; padding: var(--space-1); border: 0; background: none; color: var(--text2); cursor: pointer; opacity: .6 }
@@ -586,8 +586,8 @@ mark { background: rgb(var(--c-yellow) / .33); color: inherit; border-radius: va
 .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 28px var(--space-5); align-items: start }
 .lib-card { cursor: pointer; display: flex; flex-direction: column; gap: 0; background: transparent; border: none; padding: 0; text-align: left }
 .lib-card-visual { position: relative }
-.lib-notebook { display: flex; align-items: stretch; height: 196px; filter: drop-shadow(var(--drop-1)); transition: transform .14s ease, filter .14s ease }
-.lib-card:hover .lib-notebook, .lib-newdoc:hover .lib-newdoc-notebook { transform: translateY(-3px); filter: drop-shadow(var(--drop-2)) }
+.lib-notebook { display: flex; align-items: stretch; height: 196px; filter: drop-shadow(var(--shadow-object)); transition: transform .14s ease, filter .14s ease }
+.lib-card:hover .lib-notebook, .lib-newdoc:hover .lib-newdoc-notebook { transform: translateY(-3px); filter: drop-shadow(var(--shadow-object-hover)) }
 /* Rücken: dunkler Stoffstreifen mit Steppnaht; Cover: weiche Ecken, Namensschild im oberen Drittel */
 .lib-spine { width: 11px; flex-shrink: 0; border-radius: 5px 0 0 5px; background: linear-gradient(90deg, rgb(0 0 0 / .42), rgb(0 0 0 / .22) 70%, rgb(255 255 255 / .06)), #2a2622; box-shadow: inset -2px 0 0 -1px rgb(255 255 255 / .1) }
 .lib-cover { flex: 1; min-width: 0; height: 100%; border-radius: 2px 12px 12px 2px; overflow: hidden; position: relative; display: flex; flex-direction: column; align-items: center; padding: 22% 12% 0; background-size: cover; background-position: center; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .14), inset 1px 0 0 rgb(255 255 255 / .12) }
@@ -601,15 +601,15 @@ mark { background: rgb(var(--c-yellow) / .33); color: inherit; border-radius: va
 .lib-fav { position: absolute; top: 6px; right: 10px; z-index: 2; font-size: var(--text-xs); color: var(--warn); text-shadow: 0 1px 3px rgba(0,0,0,.5); pointer-events: none }
 /* Farbige Ordner (GoodNotes-ähnlich), flach und token-basiert */
 .lib-folder { display: flex; flex-direction: column; align-items: stretch; gap: 10px; text-align: left; padding: 0; background: transparent; border: none; min-height: 0 }
-.lib-folder-visual { position: relative; height: 118px; filter: drop-shadow(var(--drop-1)); transition: transform .14s ease, filter .14s ease }
-.lib-folder:hover .lib-folder-visual { transform: translateY(-2px); filter: drop-shadow(var(--drop-2)) }
+.lib-folder-visual { position: relative; height: 118px; filter: drop-shadow(var(--shadow-object)); transition: transform .14s ease, filter .14s ease }
+.lib-folder:hover .lib-folder-visual { transform: translateY(-2px); filter: drop-shadow(var(--shadow-object-hover)) }
 .lib-folder-tab { position: absolute; top: 18px; left: 0; width: 42%; height: 22px; border-radius: 8px 10px 0 0; background: var(--folder, #6a8fbf); box-shadow: inset 0 1px 0 rgba(255,255,255,.18) }
 .lib-folder-body { position: absolute; left: 0; right: 0; bottom: 0; top: 32px; border-radius: 8px 12px 10px 10px; background: linear-gradient(160deg, color-mix(in srgb, var(--folder, #6a8fbf) 88%, #fff), var(--folder, #6a8fbf)); box-shadow: inset 0 1px 0 rgba(255,255,255,.16) }
 .lib-folder-name { font-weight: 600; font-size: var(--text-base); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .lib-folder-count { font-size: var(--text-xs); color: var(--text2); margin-top: -6px }
 /* + Neue Notiz als leerer Notebook-Slot */
 .lib-newdoc { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; background: transparent; border: none; color: var(--text2); text-align: left }
-.lib-newdoc-notebook { display: flex; height: 196px; filter: drop-shadow(var(--drop-1)); transition: transform .14s ease, filter .14s ease }
+.lib-newdoc-notebook { display: flex; height: 196px; filter: drop-shadow(var(--shadow-object)); transition: transform .14s ease, filter .14s ease }
 .lib-newdoc .lib-spine { background: linear-gradient(90deg, rgba(255,255,255,.04), rgba(255,255,255,.08)) }
 .lib-newdoc-plus { font-size: 32px; line-height: 1; color: var(--text2) }
 .lib-newdoc:hover .lib-cover-empty { border-color: var(--accent); background: var(--accent-soft) }
@@ -777,7 +777,7 @@ mark { background: rgb(var(--c-yellow) / .33); color: inherit; border-radius: va
 /* == Befehls-Menü (Strg+K) — Suche + Aktionen in einem Overlay == */
 #palette { position: fixed; inset: 0; z-index: var(--z-palette); background: var(--overlay-bg); display: flex; align-items: flex-start; justify-content: center; padding-top: 12dvh }
 #palette[hidden] { display: none }
-.palette-box { width: min(620px, 92vw); max-height: 65dvh; display: flex; flex-direction: column; background: var(--menu-bg); border: 1px solid var(--edge); border-radius: var(--radius-lg); box-shadow: var(--elev-3); overflow: hidden }
+.palette-box { width: min(620px, 92vw); max-height: 65dvh; display: flex; flex-direction: column; background: var(--menu-bg); border: 1px solid var(--edge); border-radius: var(--radius-lg); box-shadow: var(--shadow-dialog); overflow: hidden }
 #paletteInput { border: none; border-bottom: 1px solid var(--edge); border-radius: 0; background: transparent; padding: 14px var(--space-4); font-size: var(--text-md) }
 .palette-list { overflow-y: auto; padding: var(--space-1-5) }
 .palette-head { padding: var(--space-2) 10px var(--space-1); font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: .06em; color: var(--text2) }
@@ -826,10 +826,10 @@ body.perf-mode *:not(.boot-spinner):not(#bootSplash *), body.perf-mode *::before
    Unten rechts sitzt der KI-Knopf (#btnAiFab, 22px + 42px): .lz-tier--fab weicht ihm aus, „badge“ zieht hinein. */
 .lz-tier { position:fixed; z-index:var(--z-toast); pointer-events:none }
 .lz-tier-art, .lz-tier-art svg { display:block; width:100% }
-.lz-tier--peek, .lz-tier--sleep { right:28px; bottom:0; width:72px; height:54px; overflow:hidden; animation: lz-peek .7s var(--b-spring) both }
+.lz-tier--peek, .lz-tier--sleep { right:28px; bottom:0; width:72px; height:54px; overflow:hidden; animation: lz-peek .7s var(--ease-spring) both }
 .lz-tier--sleep { overflow:visible; clip-path: inset(-40px -40px 0 -40px); animation-duration: .9s }
-.lz-tier--side { right:-14px; bottom:44px; width:72px; transform-origin:50% 75%; transform: rotate(-62deg); animation: lz-side .7s var(--b-spring) both }
-.lz-tier--badge { right:22px; bottom:22px; width:42px; height:42px; border:1px solid var(--edge); border-radius:50%; background:var(--menu-bg); box-shadow:var(--elev-2); animation: lz-pop .45s var(--b-spring) both }
+.lz-tier--side { right:-14px; bottom:44px; width:72px; transform-origin:50% 75%; transform: rotate(-62deg); animation: lz-side .7s var(--ease-spring) both }
+.lz-tier--badge { right:22px; bottom:22px; width:42px; height:42px; border:1px solid var(--edge); border-radius:50%; background:var(--menu-bg); box-shadow:var(--shadow-pop); animation: lz-pop .45s var(--ease-spring) both }
 .lz-tier--fab.lz-tier--peek, .lz-tier--fab.lz-tier--sleep { right:84px }
 .lz-tier--fab.lz-tier--side { bottom:104px }
 .lz-tier-pause { position:absolute; top:-6px; left:-6px; display:grid; place-items:center; width:18px; height:18px; border:1px solid var(--edge); border-radius:50%; background:var(--menu-bg); color:var(--text2) }
@@ -837,7 +837,7 @@ body.perf-mode *:not(.boot-spinner):not(#bootSplash *), body.perf-mode *::before
 .lz-tier--sleep .lz-z { position:absolute; right:-4px; bottom:40px; font-size:13px; font-weight:600; font-style:normal; line-height:1; color:var(--text2); animation: lz-z 2.4s infinite both }
 .lz-tier--sleep .lz-z + .lz-z { right:-14px; bottom:50px; font-size:11px; animation-delay:1.2s }
 #btnAiFab.lz-idle > svg.i { display:none }
-.lz-tier--infab { position:absolute; inset:0; overflow:visible; animation: lz-pop .45s var(--b-spring) both }
+.lz-tier--infab { position:absolute; inset:0; overflow:visible; animation: lz-pop .45s var(--ease-spring) both }
 :is(.lz-tier--infab, .lz-tier--badge) .lz-tier-art { position:absolute; inset:0; overflow:hidden; border-radius:50% }
 :is(.lz-tier--infab, .lz-tier--badge) .lz-tier-art svg { width:50px; margin:5px 0 0 -5px }
 .lz-eye { transform-box:fill-box; transform-origin:center; animation: lz-blink 4s infinite }
@@ -1069,8 +1069,8 @@ body.panel-collapsed.anki-study-open .anki-study-mode .study-footer { padding-ri
 .deck-name .hint { font-weight: 400; font-size: var(--text-xs) }
 /* .lib-ink-badge sitzt bei den Documents-Regal-Styles weiter oben */
 /* Bibliothek: Notion-Seiten als flaches Dokumentblatt — nur Heft… */
-.lib-docsheet { display: flex; flex-direction: column; gap: var(--space-1-5); height: 196px; padding: 14px var(--space-3); border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--panel-solid); box-shadow: var(--elev-2); transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease }
-.lib-card:hover .lib-docsheet { transform: translateY(-3px); box-shadow: var(--elev-2); border-color: var(--edge) }
+.lib-docsheet { display: flex; flex-direction: column; gap: var(--space-1-5); height: 196px; padding: 14px var(--space-3); border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--panel-solid); box-shadow: var(--shadow-pop); transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease }
+.lib-card:hover .lib-docsheet { transform: translateY(-3px); box-shadow: var(--shadow-pop); border-color: var(--edge) }
 .lib-docsheet-icon { font-size: 22px; line-height: 1 }
 .lib-docsheet-title { font-size: var(--text-sm); font-weight: 700; line-height: 1.3; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
 .lib-docsheet-text { font-size: var(--text-2xs); color: var(--text2); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
@@ -1204,7 +1204,7 @@ body.anki-study-open #mainWrap, body.anki-study-open #main { min-height: 0; heig
 .anki-new { position: relative }
 .anki-new summary { list-style: none; display: inline-flex; align-items: center; min-height: 34px; padding: var(--space-1-5) var(--space-3); border-radius: var(--radius-md); font-size: var(--text-base); font-weight: 700; cursor: pointer; user-select: none }
 .anki-new summary::-webkit-details-marker { display: none }
-.anki-new-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-menu); display: flex; flex-direction: column; gap: 2px; width: 230px; padding: var(--space-1-5); background: var(--menu-bg); border: 1px solid var(--edge); border-radius: var(--radius-lg); box-shadow: var(--elev-2); animation: uiEnter var(--motion-base) var(--ease-out) both }
+.anki-new-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-menu); display: flex; flex-direction: column; gap: 2px; width: 230px; padding: var(--space-1-5); background: var(--menu-bg); border: 1px solid var(--edge); border-radius: var(--radius-lg); box-shadow: var(--shadow-pop); animation: uiEnter var(--motion-base) var(--ease-out) both }
 .anki-new-menu button { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; padding: var(--space-2) 10px; border-radius: var(--radius-md); background: transparent; color: var(--text); font-size: var(--text-sm); font-weight: 600; text-align: left }
 .anki-new-menu button:hover { background: var(--accent-soft) }
 .anki-new-menu button small { color: var(--text2); font-size: var(--text-2xs); font-weight: 400 }
@@ -1253,25 +1253,19 @@ body.anki-study-open #mainWrap, body.anki-study-open #main { min-height: 0; heig
 /* == Compact mode + Light theme polish — 14. Juli 2026 == */
 /* Heller Modus: echte Papierflächen mit klarer, aber ruhiger Hie… */
 /* Dunkle, fest codierte Restflächen für den Hellmodus überschrei… */
-body.light #chatForm, body.light .chat-form-full { background: var(--panel-solid); border-color: var(--edge); box-shadow: var(--elev-1) }
+body.light #chatForm, body.light .chat-form-full { background: var(--panel-solid); border-color: var(--edge); box-shadow: var(--shadow-sm) }
 body.light #chatForm:focus-within, body.light .chat-form-full:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft) }
 body.light .msg.user { background: var(--bubble); border: 1px solid var(--accent-border) }
 body.light .md pre, body.light .blk-codewrap { background: var(--surface-subtle); border-color: var(--edge) }
 body.light .blk-text a { color: var(--text); text-decoration-color: rgba(44, 44, 43, .35) }
 /* == Light theme v2 — warmes Papier statt klinischem Weiß == */
-body.light { --bg0: #ecebe7; --bg1: #f4f3f0; --panel-solid: #f9f8f6; --menu-bg: #fdfdfc; --bubble: color-mix(in srgb, var(--accent) 10%, var(--panel-solid)); --text: #1c1c1a; --text2: #5d5c57; --accent-rgb: 38 104 176; --danger-rgb: 184 50 45; --success-rgb: 52 120 78; --accent: rgb(var(--accent-rgb)); --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--panel-solid)); --accent-border: rgb(var(--accent-rgb) / .36); --danger: rgb(var(--danger-rgb)); --danger-soft: #f5dcd6; --danger-border: rgb(var(--danger-rgb) / .5); --success: rgb(var(--success-rgb)); --success-soft: #e1eadb; --success-border: rgb(var(--success-rgb) / .45); --surface-faint: #f6f5f2; --surface-subtle: #f1f0ec; --surface: #ebeae5; --surface-hover: #e4e2dc; --surface-hover-strong: #d9d7cf; --surface-active: #cfccc3; --edge-soft: #dddbd4; --edge: #c7c4bb; --input-bg: #f3f2ee; --overlay-bg: rgba(30, 30, 26, .26); --elev-1: 0 1px 2px rgba(63,53,38,.10); --elev-2: 0 8px 20px rgba(63,53,38,.12); --elev-3: 0 18px 44px rgba(63,53,38,.16); --drop-1: 0 6px 14px rgba(63,53,38,.14); --drop-2: 0 12px 22px rgba(63,53,38,.20); --glow-1: #fcfbf9; --glow-2: #f3f2ee; --glow-3: #e8e6e0; --on-accent: #ffffff; --c-gray: 120 119 116; --c-red: 196 85 77; --c-orange: 203 123 55; --c-yellow: 194 147 67; --c-green: 84 129 100; --c-blue: 72 124 165; --c-purple: 138 103 171; --c-pink: 179 84 136; --scroll-thumb: rgba(40, 40, 35, .28); --scroll-thumb-hover: rgba(40, 40, 35, .45); --scroll-track: rgba(40, 40, 35, .06) }
 /* Drei ruhige Ebenen statt einer endlosen weißen Fläche. */
-body.light #bg { background: radial-gradient(1200px 760px at 76% -12%, var(--glow-1) 0%, #f1f0ec 52%, #e6e4de 100%) }
-body.light #sidebar { background: var(--surface) }
-body.light #mainWrap { background: var(--panel-solid) }
-body.light #panel { background: var(--surface-subtle) }
 body.light .hist-list { background: var(--surface-hover) }
 /* Unterschiedliche, funktionale Flächen machen Orientierung leicht. */
-body.light #tabbar { background: var(--surface-subtle) }
 body.light .tabchip-x:hover, body.light button:hover { background: var(--surface-hover) }
 body.light .row.active { box-shadow: none }
 body.light .think-box { background: var(--surface-subtle); border-color: var(--edge-soft) }
-body.light .file-chip, body.light .edit-files-list { background: var(--bg0); border-color: var(--edge) }
+body.light .file-chip, body.light .edit-files-list { background: var(--app-bg); border-color: var(--edge) }
 body.light .graph-skill { background: var(--panel-solid); border-color: var(--edge-soft) }
 body.light .graph-lane { background: linear-gradient(180deg, var(--surface-subtle), transparent 45%) }
 /* == Home v3 (15. Juli 2026) — persönliches Dashboard: Hero-Chips == */
@@ -1295,10 +1289,7 @@ body.light .graph-lane { background: linear-gradient(180deg, var(--surface-subtl
 /* Konfidenz-Abfrage im Lernmodus (telemetrie.js) */
 .confidence-row { display: flex; align-items: center; justify-content: center; gap: var(--space-1-5); flex-wrap: wrap; margin-top: 14px }
 /* native Controls (Datum, Checkbox, Scroll) im Dunkel-Look */
-body.light { color-scheme: light }
 ::selection { background: var(--accent-soft); color: var(--text) }
-body.font-s { --font-base: 15px }
-body.font-l { --font-base: 18px }
 button:not(:disabled) { cursor: pointer }
 img { -webkit-user-drag: none }
 #tabbar, .deck-row, .study-head, .grades { -webkit-user-select: none; user-select: none }
@@ -1386,7 +1377,7 @@ pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
 .graph-brand small { color: var(--text2); font-size: var(--text-2xs) }
 .graph-modes { display: flex; padding: 3px; border-radius: var(--radius-md); background: var(--surface) }
 .graph-modes button { min-height: 32px; padding: 0 13px; border: 0; color: var(--text2); background: transparent; box-shadow: none }
-.graph-modes button.active { color: var(--text); background: var(--surface-hover-strong); box-shadow: var(--elev-1) }
+.graph-modes button.active { color: var(--text); background: var(--surface-hover-strong); box-shadow: var(--shadow-sm) }
 .graph-actions { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-1-5) }
 .graph-actions > button { width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text2); font-size: var(--text-lg) }
 .graph-actions > button:hover { color: var(--text); background: var(--surface-hover) }
@@ -1402,7 +1393,7 @@ pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
 .graph-shell { min-height: 0; flex: 1; display: flex; position: relative }
 .graph-stage { min-width: 0; flex: 1; position: relative; overflow: auto; scrollbar-gutter: stable; scroll-behavior: smooth }
 .graph-lanes { position: relative; z-index: 2; min-width: max-content; min-height: 100%; display: flex; align-items: stretch; gap: 22px; padding: 42px 54px 70px }
-.graph-lane { width: 250px; min-height: 100%; display: flex; flex-direction: column; border: 1px solid var(--edge-soft); border-radius: var(--radius-xl); background: linear-gradient(180deg, var(--surface), transparent 45%); box-shadow: var(--elev-1) }
+.graph-lane { width: 250px; min-height: 100%; display: flex; flex-direction: column; border: 1px solid var(--edge-soft); border-radius: var(--radius-xl); background: linear-gradient(180deg, var(--surface), transparent 45%); box-shadow: var(--shadow-sm) }
 .graph-lane > header { position: sticky; top: 12px; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: var(--space-3); padding: 10px var(--space-3); border: 1px solid var(--edge); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--menu-bg) 92%, transparent); backdrop-filter: blur(12px); font-weight: 700 }
 .graph-lane > header small { color: var(--accent); font-size: var(--text-xs) }
 .graph-topics { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 18px; padding: 18px var(--space-3) 22px }
@@ -1412,7 +1403,7 @@ pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
 .graph-topic > header span { color: var(--accent); font-size: var(--text-2xs) }
 .graph-levels { display: flex; flex-direction: column; justify-content: flex-end; gap: 34px; padding: var(--space-6) var(--space-2) var(--space-3) }
 .graph-level { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); position: relative }
-.graph-skill { position: relative; z-index: 3; width: 100%; min-height: 66px; display: flex; align-items: center; gap: 11px; padding: 9px 11px; border: 1px solid var(--edge); border-radius: var(--radius-lg); text-align: left; color: var(--text); background: var(--surface); box-shadow: var(--elev-1); transition: transform var(--motion-base) var(--ease-out), border-color var(--motion-base), opacity var(--motion-fast) }
+.graph-skill { position: relative; z-index: 3; width: 100%; min-height: 66px; display: flex; align-items: center; gap: 11px; padding: 9px 11px; border: 1px solid var(--edge); border-radius: var(--radius-lg); text-align: left; color: var(--text); background: var(--surface); box-shadow: var(--shadow-sm); transition: transform var(--motion-base) var(--ease-out), border-color var(--motion-base), opacity var(--motion-fast) }
 .graph-skill:hover { transform: translateY(-2px); border-color: rgb(var(--accent-rgb) / .45) }
 .graph-skill.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 10px 26px rgb(0 0 0 / .28) }
 .graph-skill.dim { opacity: .18 }
@@ -1426,7 +1417,7 @@ pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
 .graph-skill.state-fragile { --skill-color: var(--danger) }
 .graph-skill.state-mastered { --skill-color: var(--success) }
 .graph-skill.state-gap { --skill-color: rgb(var(--c-purple)); border-style: dashed; background: rgb(var(--c-purple) / .08) }
-.graph-next { position: absolute; right: 8px; top: -10px; padding: 2px 7px; border-radius: var(--radius-pill); color: var(--on-accent); background: var(--accent); font-size: var(--text-3xs); font-weight: 700; box-shadow: var(--elev-1) }
+.graph-next { position: absolute; right: 8px; top: -10px; padding: 2px 7px; border-radius: var(--radius-pill); color: var(--on-accent); background: var(--accent); font-size: var(--text-3xs); font-weight: 700; box-shadow: var(--shadow-sm) }
 .graph-lines { position: absolute; inset: 0; z-index: 1; overflow: visible; pointer-events: none }
 .graph-lines path { fill: none; stroke-linecap: round }
 .graph-lines .prereq { stroke: var(--edge); stroke-width: 1.5 }
@@ -1469,7 +1460,7 @@ pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
 	.graph-shell { display: block }
 	.graph-lanes { gap: var(--space-3); padding: var(--space-6) 18px 180px }
 	.graph-lane { width: min(82vw, 290px) }
-	.graph-overlay.inspector-open .graph-inspector { position: absolute; z-index: 8; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 48%; padding: var(--space-4); border: 1px solid var(--edge); border-radius: var(--radius-xl); box-shadow: var(--elev-3) }
+	.graph-overlay.inspector-open .graph-inspector { position: absolute; z-index: 8; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 48%; padding: var(--space-4); border: 1px solid var(--edge); border-radius: var(--radius-xl); box-shadow: var(--shadow-dialog) }
 	.graph-status { justify-content: flex-start; overflow-x: auto }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1485,14 +1476,14 @@ pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
 .model-fav:hover { background: var(--surface-hover); color: var(--warn) }
 .model-fav.on { color: var(--warn) }
 /* == Einstellungen: große, gut lesbare Schrift, ruhige Karten mit Trennlinien, visuelle Auswahl == */
-.settings-modal-v2 { position: relative; display: grid; grid-template-columns: 252px minmax(0, 1fr); width: min(980px, 94vw); height: min(720px, 90dvh); max-height: 90dvh; padding: 0; gap: 0; overflow: hidden; border-color: var(--edge-soft); border-radius: var(--radius-xl); background: var(--panel-solid); box-shadow: var(--elev-3); -webkit-transform: translateZ(0); transform: translateZ(0); }
+.settings-modal-v2 { position: relative; display: grid; grid-template-columns: 252px minmax(0, 1fr); width: min(980px, 94vw); height: min(720px, 90dvh); max-height: 90dvh; padding: 0; gap: 0; overflow: hidden; border-color: var(--edge-soft); border-radius: var(--radius-xl); background: var(--panel-solid); box-shadow: var(--shadow-dialog); -webkit-transform: translateZ(0); transform: translateZ(0); }
 .settings-modal-v2 > .modal-x { top: 12px; right: 14px; z-index: 5; width: 32px; height: 32px; color: var(--text2); background: transparent }
 .settings-sidebar { min-width: 0; padding: var(--space-5) var(--space-3); overflow-y: auto; -webkit-overflow-scrolling: touch; border-right: 1px solid var(--edge-soft); background: color-mix(in srgb, var(--surface-subtle) 88%, transparent) }
 .settings-sidebar-title { padding: 0 10px 14px; font-size: var(--text-md); font-weight: 700; letter-spacing: -.02em }
 .settings-sidebar nav { display: grid; gap: 3px; margin-top: var(--space-3) }
 .settings-nav-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: var(--space-1-5) 9px; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text2); font-size: var(--text-base); font-weight: 600; text-align: left }
 .settings-nav-item:hover { background: var(--surface-hover); color: var(--text) }
-.settings-nav-item.active { color: var(--text); background: var(--b-tint-2); border: none; box-shadow: none }
+.settings-nav-item.active { color: var(--text); background: var(--selected); border: none; box-shadow: none }
 .settings-nav-icon { display: grid; place-items: center; width: 25px; height: 25px; flex: 0 0 25px; color: var(--text2) }
 .settings-nav-item.active .settings-nav-icon { color: var(--accent) }
 .settings-icon { width: 17px; height: 17px; display: block }
@@ -1501,7 +1492,7 @@ pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
 .settings-search .settings-icon { width: 15px; height: 15px; flex: 0 0 15px }
 .settings-search input { min-width: 0; width: 100%; height: 30px; padding: 0; font-size: var(--text-sm) }
 .settings-search kbd { padding: 1px 5px; border: 1px solid var(--edge-soft); border-radius: var(--radius-xs); color: var(--text2); background: var(--surface); font: 500 var(--text-3xs)/1.5 inherit; white-space: nowrap }
-.settings-search-results { position: absolute; z-index: 4; width: 228px; max-height: 340px; margin-top: var(--space-1-5); padding: 5px; overflow-y: auto; border: 1px solid var(--edge); border-radius: var(--radius-md); background: var(--menu-bg); box-shadow: var(--elev-3) }
+.settings-search-results { position: absolute; z-index: 4; width: 228px; max-height: 340px; margin-top: var(--space-1-5); padding: 5px; overflow-y: auto; border: 1px solid var(--edge); border-radius: var(--radius-md); background: var(--menu-bg); box-shadow: var(--shadow-dialog) }
 .settings-search-results[hidden] { display: none }
 .settings-search-results button { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 48px; padding: 7px var(--space-2); border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text); text-align: left }
 .settings-search-results button:hover { background: var(--surface-hover) }
@@ -1512,7 +1503,7 @@ pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
 .settings-search-empty { padding: 14px 10px; color: var(--text2); font-size: var(--text-xs); text-align: center }
 .settings-main { min-width: 0; min-height: 0; padding: 38px clamp(var(--space-6), 4vw, 48px) 48px; overflow-y: auto; -webkit-overflow-scrolling: touch; background: var(--panel-solid) }
 .settings-page-head { max-width: 680px; margin: 0 auto 28px }
-.settings-page-head h2 { margin: 0 0 5px; font-family: var(--b-display); font-size: clamp(25px, 3vw, 32px); font-weight: 600; line-height: 1.12; letter-spacing: -.035em }
+.settings-page-head h2 { margin: 0 0 5px; font-family: var(--font-display); font-size: clamp(25px, 3vw, 32px); font-weight: 600; line-height: 1.12; letter-spacing: -.035em }
 .settings-page-head p { margin: 0; color: var(--text2); font-size: var(--text-base); line-height: 1.5 }
 .settings-page-content { display: grid; max-width: 680px; margin: 0 auto; gap: 26px }
 .settings-group { display: grid; gap: 7px; scroll-margin: 80px }
@@ -1537,11 +1528,11 @@ pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
 .settings-modal-v2 .settings-switch { position: relative; display: inline-flex; width: 42px; height: 24px; margin: 0; flex: 0 0 42px; cursor: pointer }
 .settings-switch input { position: absolute; width: 1px !important; height: 1px; opacity: 0; pointer-events: none }
 .settings-switch > span { width: 42px; height: 24px; border: 1px solid var(--edge); border-radius: var(--radius-pill); background: var(--surface-active); transition: background-color .16s ease, border-color .16s ease }
-.settings-switch > span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--menu-bg); box-shadow: var(--elev-1); transition: transform .16s ease }
+.settings-switch > span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--menu-bg); box-shadow: var(--shadow-sm); transition: transform .16s ease }
 .settings-switch input:checked + span { border-color: var(--accent); background: var(--accent) }
 .settings-switch input:checked + span::after { transform: translateX(18px) }
 .settings-switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px }
-.settings-segmented { display: flex; gap: 2px; padding: 3px; border-radius: var(--radius-pill); background: var(--b-tint) }
+.settings-segmented { display: flex; gap: 2px; padding: 3px; border-radius: var(--radius-pill); background: var(--hover) }
 .settings-segmented button { min-height: 30px; padding: var(--space-1) 12px; border: 0; border-radius: var(--radius-pill); background: transparent; color: var(--text2); font-size: var(--text-sm); font-weight: 600 }
 .settings-segmented button.active { color: var(--text); background: var(--panel-solid); box-shadow: 0 0 0 1px var(--edge-soft), 0 3px 10px -6px rgb(0 0 0 / .4) }
 /* Darstellungsdichte: zwei Vorschaukarten statt Knöpfen */
@@ -1549,7 +1540,7 @@ pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
 #density .settings-row-control { flex: 1 0 100% }
 #densitySegments { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; padding: 0; overflow: visible; background: none }
 #densitySegments button { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: 10px; border: 1px solid var(--edge-soft); border-radius: var(--radius-md); background: var(--panel-solid); box-shadow: none }
-#densitySegments button.active { border-color: var(--accent); background: var(--b-tint); color: var(--text) }
+#densitySegments button.active { border-color: var(--accent); background: var(--hover); color: var(--text) }
 #densitySegments button::before { content: ""; width: 100%; height: 54px; border: 1px solid var(--edge-soft); border-radius: var(--radius-sm); background: linear-gradient(90deg, var(--surface-active) 0 22%, transparent 22%) 0 0 / 100% 100% no-repeat, var(--surface-faint) }
 #densitySegments #btnDensityComfortable::before { background: linear-gradient(90deg, transparent 0 4%, var(--surface-active) 4% 24%, transparent 24% 28%, var(--surface-hover) 28% 96%, transparent 96%) 0 50% / 100% 80% no-repeat, var(--surface-faint) }
 /* Akzentfarbe: Farbpunkte, der Name steht in aria-label und title */
@@ -1575,12 +1566,12 @@ pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
 #overview-status .settings-row-leading { padding-top: 7px }
 #overview-status .settings-row-control { flex: 1 0 100%; justify-content: flex-start; padding-left: 25px; margin-top: 10px }
 /* Alle Übersicht-Aktionen: gleicher Pill-Button, ob Navigation (Chevron) oder Aktion */
-#overview-status .settings-row-control > button { min-height: 30px; padding: var(--space-1) 12px; white-space: nowrap; border: 0; border-radius: var(--radius-pill); background: var(--b-tint-2); color: var(--text); font-size: var(--text-sm); font-weight: 600 }
+#overview-status .settings-row-control > button { min-height: 30px; padding: var(--space-1) 12px; white-space: nowrap; border: 0; border-radius: var(--radius-pill); background: var(--selected); color: var(--text); font-size: var(--text-sm); font-weight: 600 }
 #overview-status .settings-row-control > .settings-link { color: var(--text) }
-#overview-status .settings-row-control > .settings-link:hover { background: var(--b-tint-3, var(--b-tint-2)) }
+#overview-status .settings-row-control > .settings-link:hover { background: var(--selected-hover, var(--selected)) }
 #overview-status .settings-row-control > button:disabled { opacity: .5 }
 /* Speicher-Auslastung als Balken unter dem Text */
-.settings-meter { display: block; height: 6px; margin-top: 8px; border-radius: 3px; background: var(--b-tint-2); overflow: hidden }
+.settings-meter { display: block; height: 6px; margin-top: 8px; border-radius: 3px; background: var(--selected); overflow: hidden }
 .settings-meter > span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--accent); transition: width .3s ease }
 /* Erweiterte Speicheruebersicht */
 .settings-storage-details { margin-top: 14px }
@@ -1595,7 +1586,7 @@ pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
 .storage-card { display: flex; flex-direction: column; gap: 8px; padding: 13px 14px; border: 1px solid var(--edge-soft); border-radius: var(--radius-md); background: var(--surface-faint) }
 .storage-card-header { display: flex; align-items: center; justify-content: space-between; gap: 8px }
 .storage-card-header b { font-size: var(--text-sm); color: var(--text) }
-.storage-badge { font-size: var(--text-2xs); font-weight: 600; padding: 2px 7px; border-radius: var(--radius-pill); background: var(--b-tint-2); color: var(--text2); white-space: nowrap }
+.storage-badge { font-size: var(--text-2xs); font-weight: 600; padding: 2px 7px; border-radius: var(--radius-pill); background: var(--selected); color: var(--text2); white-space: nowrap }
 .storage-card-desc { margin: 0; font-size: var(--text-xs); color: var(--text2); line-height: 1.4 }
 .storage-sublist { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--text-xs) }
 .storage-sublist li { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 3px 0; border-top: 1px dashed var(--edge-soft) }
@@ -1638,7 +1629,7 @@ pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
 .settings-modal-v2 .provider-status { margin: 0 13px 10px; font-size: var(--text-xs) }
 .settings-field-action { display: flex; align-items: center; gap: 7px }
 .settings-field-action button { flex: 0 0 30px }
-.settings-savebar { position: sticky; z-index: 10; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin: var(--space-4) -12px 0; padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); border: 1px solid var(--edge); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--menu-bg) 95%, transparent); box-shadow: var(--elev-3); backdrop-filter: blur(16px) }
+.settings-savebar { position: sticky; z-index: 10; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin: var(--space-4) -12px 0; padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); border: 1px solid var(--edge); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--menu-bg) 95%, transparent); box-shadow: var(--shadow-dialog); backdrop-filter: blur(16px) }
 .settings-savebar[hidden] { display: none }
 .settings-savebar > span { color: var(--text2); font-size: var(--text-xs) }
 .settings-savebar > div { display: flex; gap: 7px }
@@ -1653,7 +1644,7 @@ pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
 .settings-range input { width: 100% }
 .settings-empty { padding: 18px; color: var(--text2); font-size: var(--text-sm); text-align: center }
 .settings-guard { position: absolute; inset: 0; z-index: 10; display: grid; place-items: center; padding: 18px; border-radius: inherit; background: rgba(0,0,0,.34); backdrop-filter: blur(5px) }
-.settings-guard-dialog { width: min(360px, 100%); padding: var(--space-5); border: 1px solid var(--edge); border-radius: var(--radius-lg); background: var(--menu-bg); box-shadow: var(--elev-3) }
+.settings-guard-dialog { width: min(360px, 100%); padding: var(--space-5); border: 1px solid var(--edge); border-radius: var(--radius-lg); background: var(--menu-bg); box-shadow: var(--shadow-dialog) }
 .settings-guard-dialog h3 { margin: 0 0 var(--space-1-5); font-size: var(--text-md) }
 .settings-guard-dialog p { margin: 0; color: var(--text2); font-size: var(--text-sm) }
 .settings-guard-dialog .settings-actions { padding: 18px 0 0 }
@@ -1727,7 +1718,7 @@ pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
 	border: 1px solid var(--edge);
 	border-radius: var(--radius-xl);
 	background: linear-gradient(145deg, var(--surface-hover), var(--surface-subtle));
-	box-shadow: var(--elev-3), inset 0 1px 0 rgba(255,255,255,.05);
+	box-shadow: var(--shadow-dialog), inset 0 1px 0 rgba(255,255,255,.05);
 }
 /* Kopfzeile in der Karte: Stapel links, Status rechts als Pille — bewusst klein und ruhig */
 .study-meta-bar { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-2xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text2) }
@@ -1877,61 +1868,60 @@ body.density-compact .library.anki { padding: 18px var(--space-6) 88px }
 }
 
 /* Helles Theme: dort ist die Navigation umgekehrt eine Spur DUNKLER als die weiße Dokumentfläche. */
-body.light { --sidebar-bg: color-mix(in srgb, var(--panel-solid) 97%, #000) }
 
 /* == Design-Schicht: Komponenten-Regeln (ehemals design.css) == */
 
 /* 2. Schrift: Überschriften & Zahlen */
 .anki-page .anki-lead, .lib-head h1, .anki-stat > b, .anki-study-mode .card-face {
-	font-family: var(--b-display);
+	font-family: var(--font-display);
 }
 .anki-page .anki-lead { font-size: 28px; line-height: 1.3; letter-spacing: -.02em; font-weight: 500 }
 
 /* 5. Karteikarten-Übersicht */
-.anki-page .anki-modes button { border-color: transparent; border-radius: var(--radius-pill); font-weight: 600; background: var(--b-tint-2) }
-.anki-page .anki-modes button:hover:not(:disabled) { background: var(--b-tint-3) }
-.anki-page .anki-stat { padding: 20px 22px; border: 0; border-radius: var(--radius-xl); background: var(--panel-solid); box-shadow: var(--b-card); transition: box-shadow .2s var(--b-ease), background .2s var(--b-ease), transform .3s var(--b-spring) }
-.anki-page button.anki-stat:not(:disabled):hover { transform: none; box-shadow: var(--b-lift); background: var(--b-hover-bg) }
+.anki-page .anki-modes button { border-color: transparent; border-radius: var(--radius-pill); font-weight: 600; background: var(--selected) }
+.anki-page .anki-modes button:hover:not(:disabled) { background: var(--selected-hover) }
+.anki-page .anki-stat { padding: 20px 22px; border: 0; border-radius: var(--radius-xl); background: var(--panel-solid); box-shadow: var(--shadow-card); transition: box-shadow .2s var(--ease-out), background .2s var(--ease-out), transform .3s var(--ease-spring) }
+.anki-page button.anki-stat:not(:disabled):hover { transform: none; box-shadow: var(--shadow-card-hover); background: var(--hover-bg) }
 .anki-page button.anki-stat:active:not(:disabled) { transform: scale(.99) }
 .anki-page .anki-stat > b { font-size: 30px; font-variant-numeric: tabular-nums }
-.anki-page button.anki-stat.due { background: var(--b-tint-2); color: var(--text); box-shadow: 0 0 0 1px var(--accent-border); filter: none }
-.anki-page button.anki-stat.due:hover:not(:disabled) { background: var(--b-tint-3); filter: none }
+.anki-page button.anki-stat.due { background: var(--selected); color: var(--text); box-shadow: 0 0 0 1px var(--accent-border); filter: none }
+.anki-page button.anki-stat.due:hover:not(:disabled) { background: var(--selected-hover); filter: none }
 .anki-page button.anki-stat.due :is(small, span) { color: var(--text2); opacity: 1 }
 .anki-page button.anki-stat.due > b { color: var(--accent) }
 .anki-page .deck-list { gap: 8px }
-.anki-page .deck-row { padding: 12px 16px; min-height: 0; border: 0; border-radius: var(--radius-xl); background: var(--panel-solid); box-shadow: var(--b-card); transition: box-shadow .2s var(--b-ease), background .2s var(--b-ease), transform .3s var(--b-spring) }
-.anki-page .deck-row:hover { transform: none; box-shadow: var(--b-lift); background: var(--b-hover-bg) }
+.anki-page .deck-row { padding: 12px 16px; min-height: 0; border: 0; border-radius: var(--radius-xl); background: var(--panel-solid); box-shadow: var(--shadow-card); transition: box-shadow .2s var(--ease-out), background .2s var(--ease-out), transform .3s var(--ease-spring) }
+.anki-page .deck-row:hover { transform: none; box-shadow: var(--shadow-card-hover); background: var(--hover-bg) }
 .anki-page .deck-row:active:not(:disabled) { transform: scale(.99) }
 /* Das ⋯-Menü sitzt IN der Zeile und ist position: fixed. Jede Transformation der Zeile
    (Drück-Effekt oben, 0,3 s Rückfedern) macht sie zum Bezugsrahmen – das Menü stand dann
    außerhalb des Bildes und erschien erst nach dem Rückfedern. Offenes Menü = keine Transformation. */
 .anki-page .deck-row:has(> [data-deckmenu-panel]) { transform: none; transition: none }
-.anki-page .deck-ico { width: 34px; height: 34px; border-radius: 50%; background: var(--b-tint); font-size: 17px }
-.anki-page .cnt-due { display: inline-block; padding: 1px 9px; border-radius: var(--radius-pill); background: var(--b-due); color: color-mix(in srgb, var(--warn) 70%, var(--text)) }
-.anki-page .deck-study { border: 0; border-radius: var(--radius-pill); padding: 6px 16px; background: var(--accent); color: var(--on-accent); transition: transform .45s var(--b-spring), filter .2s }
+.anki-page .deck-ico { width: 34px; height: 34px; border-radius: 50%; background: var(--hover); font-size: 17px }
+.anki-page .cnt-due { display: inline-block; padding: 1px 9px; border-radius: var(--radius-pill); background: var(--due-soft); color: color-mix(in srgb, var(--warn) 70%, var(--text)) }
+.anki-page .deck-study { border: 0; border-radius: var(--radius-pill); padding: 6px 16px; background: var(--accent); color: var(--on-accent); transition: transform .45s var(--ease-spring), filter .2s }
 .anki-page .deck-study:hover:not(:disabled) { transform: none; filter: brightness(1.06) }
-.anki-page .deck-feyn { border: 0; border-radius: var(--radius-pill); background: var(--b-tint-2) }
+.anki-page .deck-feyn { border: 0; border-radius: var(--radius-pill); background: var(--selected) }
 .anki-page .deck-actions button:disabled { background: var(--surface-hover); color: var(--text2); opacity: 1 }
 .anki-page .deck-actions .deck-iconbtn { border-radius: var(--radius-pill) }
 
 /* 6. Lernmodus */
 .anki-study-mode .study-card { border-radius: var(--radius-xl) }
-.anki-study-mode .study-meta-state, .anki-study-mode .study-side-label { display: inline-block; padding: 2px 12px; border-radius: var(--radius-pill); background: var(--b-tint-2); color: var(--text); font-weight: 600 }
+.anki-study-mode .study-meta-state, .anki-study-mode .study-side-label { display: inline-block; padding: 2px 12px; border-radius: var(--radius-pill); background: var(--selected); color: var(--text); font-weight: 600 }
 .anki-study-mode .study-side-label { align-self: center }
-.anki-study-mode .grades [data-ankigrade] { --gc: var(--accent); border: 0; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--gc) 14%, transparent); color: var(--text); transition: transform .45s var(--b-spring), background .2s var(--b-ease) }
+.anki-study-mode .grades [data-ankigrade] { --gc: var(--accent); border: 0; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--gc) 14%, transparent); color: var(--text); transition: transform .45s var(--ease-spring), background .2s var(--ease-out) }
 .anki-study-mode .grades [data-ankigrade]:hover:not(:disabled) { transform: none; background: color-mix(in srgb, var(--gc) 24%, transparent) }
 .anki-study-mode .grades [data-ankigrade="1"] { --gc: var(--danger, #e5484d) }
 .anki-study-mode .grades [data-ankigrade="2"] { --gc: var(--warn) }
 .anki-study-mode .grades [data-ankigrade="3"] { --gc: var(--success) }
 .anki-study-mode .grades [data-ankigrade] .grade-key { opacity: .6 }
-.anki-study-mode [data-ankishowback]:not(.mini) { border: 0; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font-weight: 600; transition: transform .45s var(--b-spring), filter .2s }
+.anki-study-mode [data-ankishowback]:not(.mini) { border: 0; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font-weight: 600; transition: transform .45s var(--ease-spring), filter .2s }
 .anki-study-mode [data-ankishowback]:not(.mini):hover:not(:disabled) { transform: none; filter: brightness(1.06) }
 .anki-study-mode .exp-answer { border-radius: var(--radius-lg) }
 .anki-study-mode .study-reveal-controls [data-ankishowback]:not(.mini), .anki-study-mode .study-reveal-controls [data-ankishowback]:not(.mini):hover:not(:disabled) { box-shadow: none }
 .anki-study-mode :is(.study-exit-btn, .study-footer .mini) { border-radius: var(--radius-pill) }
 
 /* 7. Umschalter mit gleitender Markierung */
-:is(.lib-tabs, .mode-btns) { border-color: transparent; border-radius: var(--radius-pill); background: var(--b-tint); padding: 3px }
+:is(.lib-tabs, .mode-btns) { border-color: transparent; border-radius: var(--radius-pill); background: var(--hover); padding: 3px }
 :is(.lib-tab, .mode-btns button) { position: relative; isolation: isolate; border: 0; border-radius: var(--radius-pill); background: transparent; font-weight: 600 }
 :is(.lib-tab, .mode-btns button).active { background: transparent; color: var(--text) }
 :is(.lib-tab, .mode-btns button).active::before {
@@ -1941,28 +1931,28 @@ body.light { --sidebar-bg: color-mix(in srgb, var(--panel-solid) 97%, #000) }
 	z-index: -1;
 	border-radius: inherit;
 	background: var(--panel-solid);
-	box-shadow: var(--b-knob);
+	box-shadow: var(--shadow-knob);
 }
 .library.anki .lib-head .mode-btns { padding: 0; border-radius: 0; background: none }
 .library.anki .lib-head .mode-btns button.active { border-bottom-color: transparent }
 .library.anki .lib-head .mode-btns button.active::before { inset: auto 0 0; height: 2px; border-radius: 2px; background: var(--accent); box-shadow: none }
-.lib-tab-n { padding: 0 7px; border-radius: var(--radius-pill); background: var(--b-tint-2); opacity: 1 }
+.lib-tab-n { padding: 0 7px; border-radius: var(--radius-pill); background: var(--selected); opacity: 1 }
 .lib-tab.active .lib-tab-n { color: var(--text) }
 
 /* 8. Seitenleiste, Tab-Leiste, Kopfzeile */
 .notion-tree-workspace { border-top: 0; margin-top: 12px }
 .notion-tree-row { border-top: 0; border-radius: var(--radius-sm); margin: 1px 0 }
-.notion-tree-row:hover { background: var(--b-tint) }
+.notion-tree-row:hover { background: var(--hover) }
 .notion-tree-caret { border-radius: var(--radius-pill) }
-.notion-tree-caret:hover { background: var(--b-tint-2) }
+.notion-tree-caret:hover { background: var(--selected) }
 .notion-tree-meta { padding: 1px 8px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text) 6%, transparent) }
 .side-foot button { border-radius: var(--radius-sm) }
-.side-foot button:hover { background: var(--b-tint) }
+.side-foot button:hover { background: var(--hover) }
 .ws-head { letter-spacing: 0; text-transform: none; font-size: var(--text-sm) }
 :is(#tree .row, #sidebar .topbar .tab) { position: relative; isolation: isolate; border-radius: var(--radius-sm) }
 #tree .row:has(> .page-menu) { z-index: 5 }
 #sidebar .topbar .tab, .navbtn, .topbar-btn { border-radius: var(--radius-pill) }
-:is(#tree .row, #sidebar .topbar .tab):hover { background: var(--b-tint) }
+:is(#tree .row, #sidebar .topbar .tab):hover { background: var(--hover) }
 :is(#tree .row, #sidebar .topbar .tab).active { background: transparent; color: var(--text) }
 :is(#tree .row, #sidebar .topbar .tab).active::before {
 	content: "";
@@ -1970,34 +1960,32 @@ body.light { --sidebar-bg: color-mix(in srgb, var(--panel-solid) 97%, #000) }
 	inset: 0;
 	z-index: -1;
 	border-radius: inherit;
-	background: var(--b-tint-2);
+	background: var(--selected);
 }
-:is(.navbtn, .topbar-btn):hover:not(:disabled) { background: var(--b-tint) }
-.tab.active { background: var(--b-tint-2); color: var(--text) }
+:is(.navbtn, .topbar-btn):hover:not(:disabled) { background: var(--hover) }
+.tab.active { background: var(--selected); color: var(--text) }
 .crumb { padding: 1px 8px; border-radius: var(--radius-pill) }
-.crumb:not(.current):hover { background: var(--b-tint); color: var(--text) }
+.crumb:not(.current):hover { background: var(--hover); color: var(--text) }
 
 /* 10. Lernanalyse & Lernzeit */
-.la-block { padding: 18px; border: 0; border-radius: var(--radius-xl); background: var(--panel-solid); box-shadow: var(--b-card); transition: box-shadow .2s var(--b-ease), background .2s var(--b-ease), transform .3s var(--b-spring) }
+.la-block { padding: 18px; border: 0; border-radius: var(--radius-xl); background: var(--panel-solid); box-shadow: var(--shadow-card); transition: box-shadow .2s var(--ease-out), background .2s var(--ease-out), transform .3s var(--ease-spring) }
 .la-row { border-radius: var(--radius-lg) }
-.la-row:hover { background: var(--b-tint) }
+.la-row:hover { background: var(--hover) }
 .la-answer { border-radius: var(--radius-lg) }
-.la-act { border: 0; border-radius: var(--radius-pill); padding: 4px 12px; background: var(--b-tint-2) }
+.la-act { border: 0; border-radius: var(--radius-pill); padding: 4px 12px; background: var(--selected) }
 .la-meter { height: 8px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text) 8%, transparent) }
 .la-meter i { border-radius: var(--radius-pill); background: var(--accent) }
 .la-row.best .la-meter i { background: var(--success) }
 .la-row.down .la-meter i { background: var(--warn) }
 
 /* 11. Überlagerungen: Suche, Menüs, Dialoge, Hinweise */
-@keyframes bm-rise { from { opacity: 0; transform: translateY(10px) } }
-@keyframes bm-pop { from { opacity: 0; transform: translateY(-4px) scale(.98) } }
 
-:is(.modal, .palette-box, .blk-menu, .model-menu, .page-menu, .attach-menu, .toast) { box-shadow: var(--elev-3) }
-:is(.modal, .palette-box) { border-radius: var(--radius-xl); animation: bm-pop .32s var(--b-spring) both }
-:is(.blk-menu, .model-menu, .page-menu, .attach-menu) { border-radius: var(--radius-lg); padding: 6px; animation: bm-pop .26s var(--b-spring) both; transform-origin: top }
-.toast { border-radius: var(--radius-lg); animation: bm-rise .32s var(--b-spring) both }
-:is(.palette-item, .blk-mi, .menu-item, .page-menu button, .attach-menu button) { border-radius: var(--radius-sm); transition: background .15s var(--b-ease) }
-:is(.palette-item.selected, .palette-item:hover, .blk-mi:hover, .blk-mi.active, .menu-item:hover, .page-menu button:hover, .attach-menu button:hover) { background: var(--b-tint-2) }
+:is(.modal, .palette-box, .blk-menu, .model-menu, .page-menu, .attach-menu, .toast) { box-shadow: var(--shadow-dialog) }
+:is(.modal, .palette-box) { border-radius: var(--radius-xl); animation: popIn .32s var(--ease-spring) both }
+:is(.blk-menu, .model-menu, .page-menu, .attach-menu) { border-radius: var(--radius-lg); padding: 6px; animation: popIn .26s var(--ease-spring) both; transform-origin: top }
+.toast { border-radius: var(--radius-lg); animation: riseIn .32s var(--ease-spring) both }
+:is(.palette-item, .blk-mi, .menu-item, .page-menu button, .attach-menu button) { border-radius: var(--radius-sm); transition: background .15s var(--ease-out) }
+:is(.palette-item.selected, .palette-item:hover, .blk-mi:hover, .blk-mi.active, .menu-item:hover, .page-menu button:hover, .attach-menu button:hover) { background: var(--selected) }
 .palette-input-wrap { display: flex; align-items: center; gap: var(--space-2); padding-right: 10px; border-bottom: 1px solid var(--edge-soft) }
 #paletteInput { flex: 1; min-width: 0; border: 0 }
 .palette-input-wrap > button { border-radius: var(--radius-pill) }
@@ -2006,28 +1994,28 @@ body.light { --sidebar-bg: color-mix(in srgb, var(--panel-solid) 97%, #000) }
 :is(.modal-actions button, .modal-x) { border-radius: var(--radius-pill) }
 
 /* 12. KI-Chat und KI-Knopf */
-.msg.user { border-radius: var(--radius-lg) var(--radius-lg) var(--radius-xs) var(--radius-lg); background: var(--b-tint-2) }
-:is(#chatForm, .chat-form-full) { border-color: var(--edge-soft); border-radius: var(--radius-xl); background: var(--panel-solid); box-shadow: var(--b-card) }
-:is(#chatForm, .chat-form-full):focus-within { border-color: var(--accent-border); box-shadow: 0 0 0 3px var(--b-tint-2) }
+.msg.user { border-radius: var(--radius-lg) var(--radius-lg) var(--radius-xs) var(--radius-lg); background: var(--selected) }
+:is(#chatForm, .chat-form-full) { border-color: var(--edge-soft); border-radius: var(--radius-xl); background: var(--panel-solid); box-shadow: var(--shadow-card) }
+:is(#chatForm, .chat-form-full):focus-within { border-color: var(--accent-border); box-shadow: 0 0 0 3px var(--selected) }
 :is(#chatForm, .chat-form-full) button[type="submit"]:not(:disabled) { background: var(--accent); color: var(--on-accent) }
-#btnAiFab { border: 0; background: var(--b-tint-2); color: var(--text); box-shadow: var(--b-card); backdrop-filter: blur(12px) }
-#btnAiFab:hover:not(:disabled) { transform: none; background: var(--b-tint-3) }
+#btnAiFab { border: 0; background: var(--selected); color: var(--text); box-shadow: var(--shadow-card); backdrop-filter: blur(12px) }
+#btnAiFab:hover:not(:disabled) { transform: none; background: var(--selected-hover) }
 
 /* 13. Wissensgraph, PDF, Papierkorb */
 .graph-overlay { background: var(--panel-solid) }
-.graph-modes { border-radius: var(--radius-pill); background: var(--b-tint) }
+.graph-modes { border-radius: var(--radius-pill); background: var(--hover) }
 .graph-modes button, .graph-actions > button { border-radius: var(--radius-pill) }
-.graph-modes button.active { background: var(--panel-solid); box-shadow: var(--b-knob) }
-.graph-lane { border-radius: var(--radius-xl); background: var(--b-tint); box-shadow: none }
-.graph-lane > header { border-radius: var(--radius-lg); box-shadow: var(--b-card) }
-.graph-skill { border-radius: var(--radius-lg); background: var(--panel-solid); box-shadow: var(--b-card); transition: box-shadow .2s var(--b-ease), background .2s var(--b-ease), transform .3s var(--b-spring) }
-.graph-skill:hover { transform: none; box-shadow: var(--b-lift); background: var(--b-hover-bg) }
+.graph-modes button.active { background: var(--panel-solid); box-shadow: var(--shadow-knob) }
+.graph-lane { border-radius: var(--radius-xl); background: var(--hover); box-shadow: none }
+.graph-lane > header { border-radius: var(--radius-lg); box-shadow: var(--shadow-card) }
+.graph-skill { border-radius: var(--radius-lg); background: var(--panel-solid); box-shadow: var(--shadow-card); transition: box-shadow .2s var(--ease-out), background .2s var(--ease-out), transform .3s var(--ease-spring) }
+.graph-skill:hover { transform: none; box-shadow: var(--shadow-card-hover); background: var(--hover-bg) }
 .graph-skill:active:not(:disabled) { transform: scale(.99) }
-.graph-skill.selected { box-shadow: 0 0 0 2px var(--accent), var(--b-lift) }
-.pdf-toolbar button.pdf-action-btn { border: 0; border-radius: var(--radius-pill); background: var(--b-tint) }
+.graph-skill.selected { box-shadow: 0 0 0 2px var(--accent), var(--shadow-card-hover) }
+.pdf-toolbar button.pdf-action-btn { border: 0; border-radius: var(--radius-pill); background: var(--hover) }
 .pdf-toolbar button.pdf-action-btn.icon-only { background: transparent }
-.pdf-toolbar button.pdf-action-btn:hover:not(:disabled) { background: var(--b-tint-2) }
-.trash-row { border-radius: var(--radius-lg); background: var(--panel-solid); box-shadow: var(--b-card) }
+.pdf-toolbar button.pdf-action-btn:hover:not(:disabled) { background: var(--selected) }
+.trash-row { border-radius: var(--radius-lg); background: var(--panel-solid); box-shadow: var(--shadow-card) }
 
 /* 14. Touch: Menüs, Chips, Sidebar-Aktionen, Auswahlschutz */
 @media (pointer: coarse) {
@@ -2049,3 +2037,28 @@ body .library.anki.anki-study-mode { padding-bottom: max(var(--space-3), env(saf
 @container (min-width: 1200px) {
 	body.panel-collapsed.anki-study-open .anki-study-mode .study-footer { padding-right: 0 }
 }
+
+/* == Gemeinsame Karten-Flächen (ehemals design.css) == */
+
+/* Gemeinsame Bausteine: Karten, Pillen, Drücken */
+body :is(.hv-continue, .hv-stat, .anki-stat, .deck-row, .la-block, .lz-panel, .study-card) {
+	border: 0;
+	border-radius: var(--radius-xl);
+	background: var(--panel-solid);
+	box-shadow: var(--shadow-card);
+}
+body :is(.hv-continue, .hv-stat, .anki-stat, .deck-row, .la-block, .lz-panel, .study-card, .lib-card, .graph-skill) {
+	transition: box-shadow .2s var(--ease-out), background .2s var(--ease-out), transform .3s var(--ease-spring);
+}
+/* Ruhiger Hover: große Flächen heben sich nicht, nur Fläche und Rand ändern sich */
+body :is(.hv-continue, button.hv-stat, button.anki-stat:not(:disabled), .deck-row, .lib-card, .graph-skill):hover {
+	transform: none;
+	box-shadow: var(--shadow-card-hover);
+	background: var(--hover-bg);
+}
+body :is(.hv .hv-pin, .anki-page .deck-study, .anki-study-mode [data-ankishowback]:not(.mini), .anki-study-mode .grades [data-ankigrade], #btnAiFab):hover:not(:disabled) { transform: none }
+body :is(.hv-btn, .hv-ghost, .hv-alert, .hv-pin, .anki-modes button, .deck-study, .deck-feyn, .deck-iconbtn, .la-act, .lib-mode, .modal-actions button, .modal-x, .study-exit-btn, .study-footer .mini, .archive-row-actions .mini) {
+	border-radius: var(--radius-pill);
+}
+body :is(button, [role="button"]):active:not(:disabled) { transform: scale(.97) }
+body :is(.hv-continue, button.hv-stat, button.anki-stat, .deck-row, .lib-card, .graph-skill):active:not(:disabled) { transform: scale(.99) }
