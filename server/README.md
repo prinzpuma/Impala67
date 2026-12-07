@@ -51,9 +51,9 @@ Im Cloudflare-Dashboard beim Worker ein Secret `GROQ_API_KEY` anlegen.
 Die App spricht den Worker gebündelt unter dem Modellnamen `impala-ai` (Impala AI) an. Der Worker übernimmt das automatische Routing:
 - Bildnachrichten (`Vision`) werden automatisch an `qwen/qwen3.8-27b` geleitet.
 - Bei Rate-Limits (`429`) oder Modellfehlern (`404`/`400`) greift die automatische Fallback-Kette:
-  1. `qwen/qwen3.8-27b`
-  2. `openai/gpt-oss-120b`
-  3. `openai/gpt-oss-20b`
+  1. `openai/gpt-oss-120b`
+  2. `openai/gpt-oss-20b`
+  3. `qwen/qwen3.8-27b` (Vorschaumodell bei Groq, kann kurzfristig wegfallen)
 
 ---
 
