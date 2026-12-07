@@ -1,3 +1,75 @@
+/* ==========================================================================
+   home.css — Startseite
+   Nur Tokens aus tokens.css verwenden; Bausteine (Knöpfe, Menüs, Felder) stehen in ui.css.
+   ========================================================================== */
+
+.home { padding: 28px var(--space-8); overflow-y: auto }
+.home h1 { margin-bottom: var(--space-1) }
+.home h3 { margin: 22px 0 10px; color: var(--text2); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.5px }
+.home-customize { background: transparent; color: var(--text2); border: 1px solid var(--edge-soft); min-width: 36px; min-height: 36px; padding: 0 10px; border-radius: var(--radius-lg) }
+.home-customize:hover { color: var(--text); border-color: var(--edge) }
+.quick-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4) }
+.quick-actions button { background: var(--surface-subtle); border: 1px solid var(--edge-soft); color: var(--text2); min-height: 34px; padding: var(--space-1-5) var(--space-3); font-size: var(--text-sm); border-radius: var(--radius-pill) }
+.quick-actions button:first-child { background: var(--accent); color: var(--on-accent); border-color: transparent; font-weight: 600 }
+.quick-actions button:hover { color: var(--text); border-color: var(--edge) }
+/* Alte Widget-Kacheln: keine Deko-Kreise mehr; Layout bleibt nur… */
+/* Eine klare „Weitermachen“-Zeile statt großer Kachel */
+.home-section-continue { margin-top: var(--space-1) }
+.home-continue { width: 100%; display: flex; align-items: center; gap: var(--space-3); text-align: left; padding: 14px 14px; border-radius: var(--radius-lg); border: 1px solid var(--edge-soft); background: var(--surface-subtle); color: var(--text) }
+.home-continue:hover { background: var(--surface-hover); border-color: var(--edge) }
+.home-continue.muted { color: var(--text2) }
+.home-continue .recent-copy { gap: 2px }
+.home-continue .recent-copy small:first-child { text-transform: none; letter-spacing: 0; font-size: var(--text-xs); color: var(--text2) }
+.home-continue .recent-copy b { font-size: var(--text-md) }
+/* Kompakte Heute-Leiste (Daily / Karten / Backup nur wenn fällig) */
+.home-section { margin-top: 28px }
+.section-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); margin-bottom: var(--space-2) }
+.section-head h2 { margin: 0; font-size: var(--text-sm); font-weight: 600; color: var(--text2); letter-spacing: .02em }
+.section-head > button { background: transparent; color: var(--text2); font-size: var(--text-sm); min-height: 28px; padding: 2px var(--space-1-5) }
+.section-head > button:hover { color: var(--accent) }
+.home-list-row { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; background: transparent; border: 1px solid transparent; border-radius: var(--radius-md); padding: var(--space-2) 10px }
+.home-list-row:hover { background: var(--surface-subtle); border-color: var(--edge-soft) }
+.recent-icon { display: grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px; border-radius: var(--radius-lg); background: var(--surface); font-size: 18px }
+.recent-icon.sm { width: 28px; height: 28px; font-size: var(--text-base); border-radius: var(--radius-md) }
+.recent-copy { min-width: 0; flex: 1; display: flex; flex-direction: column }
+.recent-copy b, .home-list-row b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: var(--text-base) }
+.recent-copy small, .home-list-row small { color: var(--text2); font-weight: 400; font-size: var(--text-xs) }
+.recent-arrow, .home-list-row i { margin-left: auto; color: var(--text2); font-style: normal; flex-shrink: 0 }
+.home-list { display: flex; flex-direction: column; gap: 2px }
+.home-list-row small { margin-left: auto }
+.empty-state { min-height: 160px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); text-align: center; color: var(--text2); border: 1px dashed var(--edge); border-radius: var(--radius-lg); background: var(--surface-faint) }
+.empty-state.compact { min-height: 100px; padding: 18px }
+.empty-state > span { font-size: var(--text-xl); color: var(--accent) }
+.empty-state b { color: var(--text); font-size: var(--text-md) }
+.empty-state p { max-width: 320px; font-size: var(--text-sm) }
+.empty-state button { margin-top: var(--space-1); background: var(--accent); color: var(--on-accent) }
+/* Wiederverwendbarer Ladezustand für spätere asynchrone Bereiche */
+@media (max-width: 600px) {
+	.quick-actions { display: grid; grid-template-columns: repeat(2, 1fr) }
+	.quick-actions button { min-height: 42px }
+	.section-head { align-items: center }
+	.section-head > button { min-height: 40px }
+	.home-list-row small { display: none }
+}
+/* == Home v3 (15. Juli 2026) — persönliches Dashboard: Hero-Chips == */
+/* Ausklappbare Home-Bereiche */
+.home-fold { border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--surface-faint); margin-top: var(--space-3) }
+.home-fold > summary { list-style: none; display: flex; align-items: center; gap: var(--space-2); padding: 11px 14px; cursor: pointer; font-size: var(--text-sm); font-weight: 600; color: var(--text2); user-select: none }
+.home-fold > summary::-webkit-details-marker { display: none }
+.home-fold > summary .fold-meta { margin-left: auto; font-weight: 400; font-size: var(--text-xs); color: var(--text2) }
+.home-fold > summary::after { content: "›"; margin-left: var(--space-1-5); font-size: var(--text-md); color: var(--text2); transition: transform .12s ease }
+.home-fold[open] > summary { color: var(--text) }
+.home-fold[open] > summary::after { transform: rotate(90deg) }
+.home-fold-body { padding: 2px 14px var(--space-3) }
+.fold-foot { margin-top: var(--space-2); display: flex; justify-content: flex-end }
+/* Telemetrie-Insights */
+.insight-list { display: flex; flex-direction: column; gap: var(--space-1-5) }
+.insight { display: flex; gap: 10px; align-items: flex-start; padding: 9px 11px; border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--surface-subtle); font-size: var(--text-sm) }
+.insight-ico { flex-shrink: 0; font-size: var(--text-md); line-height: 1.4 }
+.insight b { display: block }
+.insight small { display: block; color: var(--text2); font-size: var(--text-xs); margin-top: 1px }
+.insight.empty { border-style: dashed; background: transparent }
+
 /* Startseite PC & Tablet — Markup: home-view.js (Seite) und lernanalyse.js (Analyse).
    Ruhig und fast einfarbig: Farbe trägt nur, was jetzt zu tun ist (fällige Karten).
    Abstände auf einem 8-px-Raster. */

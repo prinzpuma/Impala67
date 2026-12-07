@@ -304,7 +304,7 @@ export function openMathPop(bid, spanEl) {
 	const pop = document.createElement("div");
 	pop.className = "blk-mathpop";
 	pop.innerHTML = '<textarea class="blk-mathinput" rows="2" placeholder="E = mc^2">' + esc(src) + "</textarea>" +
-		'<div class="blk-mathfoot"><small>Esc = abbrechen</small><button class="blk-mathok">Fertig ↵</button></div>';
+		'<div class="blk-mathfoot"><small>Esc = abbrechen</small><button class="blk-mathok primary">Fertig ↵</button></div>';
 	document.body.appendChild(pop);
 	const r = anchor.getBoundingClientRect();
 	const winW = typeof window !== "undefined" ? window.innerWidth : 1200;

@@ -1,3 +1,98 @@
+/* == Aus styles.css: Bibliothek, Papierkorb, Vorlagen == */
+/* Papierkorb: Liste gelöschter Seiten mit Wiederherstellen/Endgü… */
+.trash-list { display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--space-3) }
+.trash-row { display: flex; align-items: center; gap: 10px; padding: var(--space-2) 10px; border-radius: var(--radius-md); border: 1px solid var(--edge-soft) }
+.trash-row .row-title { flex: 1 }
+.trash-row button { font-size: var(--text-sm); min-height: 28px }
+/* == Bibliothek = GoodNotes Documents-Regal (Impala67-Tokens) == */
+.lib-docs .lib-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 14px 18px; margin-bottom: 14px }
+.lib-head-left h1 { margin: 0 0 2px; letter-spacing: -.02em }
+.lib-sub { margin: 0; font-size: var(--text-sm) }
+.lib-head-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) }
+#libFilter { width: min(240px, 100%); background: var(--input-bg) }
+.lib-table th[data-libsort] { cursor: pointer; user-select: none }
+.lib-table th[data-libsort]:hover { color: var(--text) }
+.tpl-badge, .lib-tpl { font-size: var(--text-3xs); text-transform: uppercase; letter-spacing: 0.5px; color: var(--accent); border: 1px solid var(--accent-border); border-radius: var(--radius-xs); padding: 0 5px; margin-right: var(--space-1); font-weight: 600 }
+/* Documents-Tabs (Alle / Favoriten / …) — schlank wie GoodNotes,… */
+.lib-tabs { flex-wrap: wrap; margin: 0 0 var(--space-3); max-width: 100% }
+.lib-tab { display: inline-flex; align-items: center; gap: var(--space-1-5) }
+.lib-tab-n { padding: 0 7px; border-radius: var(--radius-pill); background: var(--selected); color: var(--text2); font-size: var(--text-2xs); font-weight: 600 }
+.lib-tab.active .lib-tab-n { color: var(--text) }
+.lib-tags { margin: 0 0 14px }
+.lib-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1-5); margin: 2px 0 var(--space-4); font-size: var(--text-sm); color: var(--text2) }
+.lib-crumb { cursor: pointer }
+.lib-crumb:hover { color: var(--text); text-decoration: underline }
+.lib-crumb.current { color: var(--text); cursor: default; text-decoration: none; font-weight: 600 }
+.lib-crumb-sep { opacity: .4 }
+.lib-back { min-height: 0; width: 28px; height: 28px; padding: 0; border-radius: var(--radius-md); font-size: 16px; background: var(--surface); color: var(--text2) }
+.lib-back:hover { background: var(--surface-hover); color: var(--text) }
+/* Regal: Portrait-Notebooks + farbige Ordner */
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 28px var(--space-5); align-items: start }
+.lib-card { cursor: pointer; display: flex; flex-direction: column; gap: 0; background: transparent; border: none; padding: 0; text-align: left }
+.lib-card-visual { position: relative }
+.lib-notebook { display: flex; align-items: stretch; height: 196px; filter: drop-shadow(var(--shadow-object)); transition: transform .14s ease, filter .14s ease }
+.lib-card:hover .lib-notebook, .lib-newdoc:hover .lib-newdoc-notebook { transform: translateY(-3px); filter: drop-shadow(var(--shadow-object-hover)) }
+/* Rücken: dunkler Stoffstreifen mit Steppnaht; Cover: weiche Ecken, Namensschild im oberen Drittel */
+.lib-spine { width: 11px; flex-shrink: 0; border-radius: 5px 0 0 5px; background: linear-gradient(90deg, rgb(0 0 0 / .42), rgb(0 0 0 / .22) 70%, rgb(255 255 255 / .06)), #2a2622; box-shadow: inset -2px 0 0 -1px rgb(255 255 255 / .1) }
+.lib-cover { flex: 1; min-width: 0; height: 100%; border-radius: 2px 12px 12px 2px; overflow: hidden; position: relative; display: flex; flex-direction: column; align-items: center; padding: 22% 12% 0; background-size: cover; background-position: center; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .14), inset 1px 0 0 rgb(255 255 255 / .12) }
+.lib-cover::before { content: ""; position: absolute; top: 0; bottom: 0; left: 5px; border-left: 1px dashed rgb(255 255 255 / .22); pointer-events: none }
+.lib-cover-label { position: relative; z-index: 1; width: 100%; display: flex; flex-direction: column; gap: 7px; padding: 8px 9px 10px; border-radius: 6px; background: #fbf7ee; color: #2c2823; box-shadow: 0 0 0 2px #fbf7ee, 0 0 0 3px rgb(44 40 35 / .55), 0 3px 8px rgb(0 0 0 / .28) }
+.lib-cover-label b { font-size: 12px; font-weight: 750; line-height: 1.2; letter-spacing: .01em; text-align: center; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow-wrap: anywhere }
+.lib-cover-label i { display: block; height: 1px; background: rgb(44 40 35 / .28) }
+.lib-cover-empty { align-items: center; justify-content: center; border-style: dashed; background: var(--surface-subtle) }
+.lib-card-title { font-size: var(--text-sm); font-weight: 600; margin-top: 10px; line-height: 1.3; color: var(--text); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical }
+.lib-card-date { font-size: var(--text-xs); color: var(--text2); margin-top: 2px }
+.lib-fav { position: absolute; top: 6px; right: 10px; z-index: 2; font-size: var(--text-xs); color: var(--warn); text-shadow: 0 1px 3px rgba(0,0,0,.5); pointer-events: none }
+/* Farbige Ordner (GoodNotes-ähnlich), flach und token-basiert */
+.lib-folder { display: flex; flex-direction: column; align-items: stretch; gap: 10px; text-align: left; padding: 0; background: transparent; border: none; min-height: 0 }
+.lib-folder-visual { position: relative; height: 118px; filter: drop-shadow(var(--shadow-object)); transition: transform .14s ease, filter .14s ease }
+.lib-folder:hover .lib-folder-visual { transform: translateY(-2px); filter: drop-shadow(var(--shadow-object-hover)) }
+.lib-folder-tab { position: absolute; top: 18px; left: 0; width: 42%; height: 22px; border-radius: 8px 10px 0 0; background: var(--folder, #6a8fbf); box-shadow: inset 0 1px 0 rgba(255,255,255,.18) }
+.lib-folder-body { position: absolute; left: 0; right: 0; bottom: 0; top: 32px; border-radius: 8px 12px 10px 10px; background: linear-gradient(160deg, color-mix(in srgb, var(--folder, #6a8fbf) 88%, #fff), var(--folder, #6a8fbf)); box-shadow: inset 0 1px 0 rgba(255,255,255,.16) }
+.lib-folder-name { font-weight: 600; font-size: var(--text-base); color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.lib-folder-count { font-size: var(--text-xs); color: var(--text2); margin-top: -6px }
+/* + Neue Notiz als leerer Notebook-Slot */
+.lib-newdoc { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; background: transparent; border: none; color: var(--text2); text-align: left }
+.lib-newdoc-notebook { display: flex; height: 196px; filter: drop-shadow(var(--shadow-object)); transition: transform .14s ease, filter .14s ease }
+.lib-newdoc .lib-spine { background: linear-gradient(90deg, rgba(255,255,255,.04), rgba(255,255,255,.08)) }
+.lib-newdoc-plus { font-size: 32px; line-height: 1; color: var(--text2) }
+.lib-newdoc:hover .lib-cover-empty { border-color: var(--accent); background: var(--accent-soft) }
+.lib-newdoc:hover .lib-newdoc-plus, .lib-newdoc:hover .lib-card-title { color: var(--accent) }
+.lib-new { display: flex; gap: var(--space-2); margin-top: 28px; max-width: 360px }
+.lib-new input { flex: 1 }
+/* Board-Ansicht: eine Spalte je Workspace (einfaches Kanban) */
+.board { display: flex; gap: var(--space-3); align-items: flex-start; overflow-x: auto; padding-bottom: var(--space-2) }
+/* Vorlagen-Auswahl beim Seiten-Anlegen */
+.tpl-opt { text-align: left }
+.lib-table { width: 100%; border-collapse: collapse; margin-top: var(--space-2) }
+.lib-table th { text-align: left; font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: 0.5px; color: var(--text2); padding: var(--space-1-5) 10px; border-bottom: 1px solid var(--edge) }
+.lib-table td { padding: var(--space-2) 10px; border-bottom: 1px solid var(--surface); font-size: var(--text-base); cursor: pointer }
+.lib-table tr:hover td { background: var(--surface-hover) }
+/* == Bibliothek (Vollbild) & Chat-Verlauf == */
+.library { padding: 28px 36px 48px; overflow-y: auto; flex: 1 }
+/* Inhalt höchstens 1180px breit, die Scrollbox aber randvoll – so sitzt die Leiste am Fensterrand */
+.library.lib-docs { padding-right: max(36px, 100% - 1144px) }
+.library h1 { margin-bottom: var(--space-3) }
+.library .row { font-size: var(--text-md); padding: var(--space-2) 10px }
+/* == Suche: Fundstellen-Vorschau == */
+/* == Backup-Erinnerung (Home) == */
+/* == Tag-Chips + Vorlagen-Galerie (Bibliothek) == */
+.tag-row { display: flex; flex-wrap: wrap; gap: var(--space-1-5); margin: var(--space-2) 0 }
+/* .lib-ink-badge sitzt bei den Documents-Regal-Styles weiter oben */
+/* Bibliothek: Notion-Seiten als flaches Dokumentblatt — nur Heft… */
+.lib-docsheet { display: flex; flex-direction: column; gap: var(--space-1-5); height: 196px; padding: 14px var(--space-3); border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--panel-solid); box-shadow: var(--shadow-pop); transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease }
+.lib-card:hover .lib-docsheet { transform: translateY(-3px); box-shadow: var(--shadow-pop); border-color: var(--edge) }
+.lib-docsheet-icon { font-size: 22px; line-height: 1 }
+.lib-docsheet-title { font-size: var(--text-sm); font-weight: 700; line-height: 1.3; color: var(--text); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+.lib-docsheet-text { font-size: var(--text-2xs); color: var(--text2); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden }
+.lib-docsheet-lines { margin-top: auto; display: flex; flex-direction: column; gap: var(--space-1-5) }
+.lib-docsheet-lines i { display: block; height: 4px; border-radius: 2px; background: var(--surface-active) }
+.lib-docsheet-lines i:nth-child(2) { width: 82% }
+.lib-docsheet-lines i:last-child { width: 58% }
+@media (max-width: 600px) {
+	.lib-docsheet { height: 168px }
+}
+
 /* library.css — Bibliothek: gemeinsamer Aufbau aller Ansichten (Titel, Papier-Panel mit Leiste,
    Seitenbaum, Gemini-Notebook-Mediathek, Heft-Cover, Dialoge, Drag-and-drop).
    Papier-/Holzfarben und die Regalbretter stehen in shelf.css (lädt danach). */
@@ -159,4 +254,11 @@ body .lib-modes .lib-mode.active { color: var(--gn-ink); background: var(--selec
 	.archive-row-actions { margin-left: auto; opacity: 1 }
 	.archive-row-actions .mini { font-size: 0 }
 	.archive-row-actions .mini .i { margin: 0 }
+}
+
+.lib-head h1 { font-family: var(--font-display) }
+@media (max-width: 600px) {
+	.lib-grid { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 22px 14px }
+	.lib-notebook, .lib-newdoc-notebook { height: 168px }
+	.lib-folder-visual { height: 100px }
 }

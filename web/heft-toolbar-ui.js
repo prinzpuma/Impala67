@@ -150,7 +150,7 @@ export function toolbarHtml({
 		'</div>' +
 		tray +
 		'<div class="heft-corner-r">' +
-			'<button type="button" class="heft-corner heft-chat" data-hechat="1" title="KI-Chat">' + svgSpark + '</button>' +
+			'<button type="button" class="heft-corner heft-chat primary" data-hechat="1" title="KI-Chat">' + svgSpark + '</button>' +
 			'<button type="button" class="heft-corner heft-plus' + (popKind === "plus" ? " active" : "") +
 				'" data-heplusmenu="1" title="Seite hinzufügen">' + svgPlus + '</button>' +
 		'</div>' +

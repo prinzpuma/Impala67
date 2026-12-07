@@ -265,7 +265,7 @@ function renderNotionTree(main) {
 	const res = STATE.libraryNotionTree(smart, null, q);
 	const notionMeta = (pg) => treeMetaHtml(pg, U.fmtDate(pg.updated));
 	const smartDefs = [["all", "Alle", res.all], ["fav", "Favoriten", res.fav], ["pdf", "PDFs", res.pdf], ["tpl", "Vorlagen", res.tpl]];
-	const tabs = '<div class="lib-tabs">' + smartDefs.map(([id, label, n]) =>
+	const tabs = '<div class="lib-tabs seg">' + smartDefs.map(([id, label, n]) =>
 		'<button class="lib-tab' + ((smart === id || (!smart && id === "all")) ? " active" : "") + '" data-libsmart="' + id + '">' + U.esc(label) + '<span class="lib-tab-n">' + n + "</span></button>").join("") + "</div>";
 	let html = '<div class="library lib-docs lib-notion-tree" data-key="lib:notion">' + libToolbarHtml(tabs, libSearchHtml("Seiten suchen…")) + '<div class="lib-body">';
 	for (const sec of res.sections) {
@@ -391,7 +391,7 @@ export function renderArchiveLibrary(main) {
 		["hefte", lead("notebook") + "Hefte", res.hefte],
 		["pages", lead("note") + "Seiten", res.pages],
 	];
-	const tabs = '<div class="lib-tabs">' + filterTabs.map(([id, label, n]) =>
+	const tabs = '<div class="lib-tabs seg">' + filterTabs.map(([id, label, n]) =>
 		'<button class="lib-tab' + (typeFilter === id ? " active" : "") + '" data-libarchivefilter="' + id + '">' + label + '<span class="lib-tab-n">' + n + "</span></button>").join("") + "</div>";
 	let html = '<div class="library lib-docs lib-notion-tree lib-archive" data-key="lib:archive">' + libToolbarHtml(tabs, libSearchHtml("Archiv durchsuchen…")) + '<div class="lib-body">';
 	if (!res.all) {

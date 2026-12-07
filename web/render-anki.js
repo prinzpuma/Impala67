@@ -139,7 +139,7 @@ function renderAnki(main) {
 		let html = '<div class="library anki' + (isStudy ? " anki-study-mode" : "") + '">';
 		// Kopf: Titel · Reiter · rechts leise Nebenaktionen und „Neu“ als Hauptaktion mit Menü
 		if (!isStudy) html += '<div class="lib-head"><h1>' + lead("cards") + (S.ankiDeck ? U.esc(S.ankiDeck) : "Karteikarten") + "</h1>" +
-			'<div class="mode-btns tabs">' + tbtn("decks", "Stapel") + tbtn("browser", "Browser") + tbtn("stats", "Statistik") + tbtn("archive", "Archiv") + "</div>" +
+			'<div class="tabs mode-btns">' + tbtn("decks", "Stapel") + tbtn("browser", "Browser") + tbtn("stats", "Statistik") + tbtn("archive", "Archiv") + "</div>" +
 			'<div class="lib-head-actions">' +
 			UI.button("Optionen", { variant: "quiet", icon: "gear", title: "Tageslimits & Leech-Verhalten (Stapel-Optionen)", attrs: { "data-deckconf": S.ankiDeck || "*" } }) +
 			UI.iconButton("expand", "Vollbild: Seitenleiste und Tab-Leiste aus-/einblenden", { attrs: { "data-ankizen": "1" } }) +
@@ -172,7 +172,7 @@ function renderAnki(main) {
 		S.reviewCardId = null;
 		try {
 			let fallback = '<div class="library anki"><div class="lib-head"><h1>' + lead("cards") + 'Karteikarten</h1>' +
-				'<div class="mode-btns tabs"><button type="button" data-ankitab="decks" class="active">Stapel</button></div></div>' +
+				'<div class="tabs mode-btns"><button type="button" data-ankitab="decks" class="active">Stapel</button></div></div>' +
 				ankiDecksHtml() + '</div>';
 			U.morph(main, fallback);
 		} catch (fallbackErr) {
@@ -217,7 +217,7 @@ function ankiDecksHtml() {
 				// 🗑 Direkt-Löschen — nutzt weiterhin den bestehenden [data-deckdel]-Handler
 				// in app.js (Nachfrage + Soft-Delete via deckTrash).
 				'<button class="deck-iconbtn danger" data-deckdel="' + U.esc(d) + '" title="Stapel in den Papierkorb">' + icon("trash") + '</button>' +
-				'<button class="deck-study" data-ankistudy="' + U.esc(d) + '" ' + (open ? "" : "disabled") + ">Lernen</button>" +
+				'<button class="deck-study primary" data-ankistudy="' + U.esc(d) + '" ' + (open ? "" : "disabled") + ">Lernen</button>" +
 				// 🧑‍🏫 Feynman-Modus als eigene Lern-Option je Stapel (Phase 2, beim Start wählbar)
 				'<button class="deck-feyn" data-ankistudy="' + U.esc(d) + '" data-ankifeyn="1" ' + (open ? "" : "disabled") + ' title="Feynman-Modus: erst selbst erklären (tippen oder diktieren), die KI prüft gegen die Rückseite und schlägt die Note vor">' + lead("explain") + 'Feynman</button>' +
 				'<button type="button" class="deck-iconbtn deck-more-btn" data-deckmenu="' + U.esc(d) + '" title="Weitere Optionen">' + icon("dots") + '</button>' +

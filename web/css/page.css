@@ -1,0 +1,172 @@
+/* ==========================================================================
+   page.css — Seitenkopf (Pfad, Cover, Titel, Aktionen), Markdown, PDF, Mermaid, Formeln, Seitenverlauf
+   Nur Tokens aus tokens.css verwenden; Bausteine (Knöpfe, Menüs, Felder) stehen in ui.css.
+   ========================================================================== */
+
+/* == Archiv-Banner für archivierte Seiten/Hefte == */
+.archived-banner { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-4); background: var(--surface-subtle); border-bottom: 1px solid var(--edge-soft); font-size: var(--text-sm); color: var(--text2) }
+.archived-banner span { font-weight: 500; color: var(--text) }
+.archived-banner button { padding: 3px 10px; font-size: var(--text-xs); font-weight: 600; border-radius: var(--radius-sm); background: var(--accent); color: #fff; border: none; cursor: pointer }
+.heft-archived-banner { position: sticky; top: 0; z-index: 10 }
+/* Seiten-Chrome und Dokumentfläche sind bewusst getrennt: Pfad/A… */
+.page-chrome { flex: 0 0 auto; padding: 7px 14px; min-height: 38px }
+.page-topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3) }
+.page-meta { width: min(760px, 100%); margin: 0 auto; padding: var(--space-1) var(--space-6) var(--space-1-5); flex-shrink: 0 }
+.breadcrumb { font-size: var(--text-sm); color: var(--text2); padding: 3px 0; display: flex; flex-wrap: nowrap; gap: var(--space-1); align-items: center; overflow-x: auto; scrollbar-width: none; white-space: nowrap }
+.breadcrumb::-webkit-scrollbar { display: none }
+.crumb { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 1; cursor: pointer }
+.crumb:hover { color: var(--text); text-decoration: underline }
+.crumb.current { max-width: 220px; color: var(--text); cursor: default; text-decoration: none; font-weight: 600; flex-shrink: 0 }
+.crumb-sep, .crumb-ellipsis { opacity: .4; flex-shrink: 0 }
+.page-cover { height: 180px; border-radius: var(--radius-lg); margin: var(--space-2) 0 0; position: relative }
+.cover-btns { position: absolute; bottom: 8px; right: 8px; display: flex; gap: var(--space-1-5); opacity: 0; transition: opacity .15s }
+.page-cover:hover .cover-btns, .page-cover:focus-within .cover-btns { opacity: 1 }
+.cover-btns button { font-size: var(--text-2xs); padding: 3px var(--space-2); min-height: 0; background: rgba(0,0,0,.55); color: #fff }
+/* Heft-Cover wie gemütliche Stoff-/Kartonhefte (Namen bleiben, damit gespeicherte Hefte und
+   die nativen Apps dieselben Werte nutzen): Terrakotta, Jeansblau, Salbei, Pflaume, Composition-Marmor. */
+.cover-sunset, .cover-ocean, .cover-forest, .cover-grape { background-image: repeating-linear-gradient(45deg, rgb(255 255 255 / .035) 0 2px, transparent 2px 5px), linear-gradient(160deg, var(--c1), var(--c2)) }
+.cover-sunset { --c1: #c48467; --c2: #9d5a41 }
+.cover-ocean { --c1: #4f6d93; --c2: #2f4668 }
+.cover-forest { --c1: #8ba67c; --c2: #5d7a55 }
+.cover-grape { --c1: #9a6b8c; --c2: #6c4461 }
+.cover-mono { background: radial-gradient(circle at 20% 30%, rgb(255 255 255 / .09) 0 1px, transparent 1.6px), radial-gradient(circle at 70% 60%, rgb(255 255 255 / .07) 0 1.4px, transparent 2px), radial-gradient(ellipse 40% 26% at 30% 70%, rgb(255 255 255 / .05), transparent 70%), radial-gradient(ellipse 34% 22% at 75% 25%, rgb(255 255 255 / .045), transparent 70%), #1f1d1b; background-size: 9px 11px, 13px 10px, 38px 44px, 46px 36px, auto }
+/* Neuere Cover: aus der Akzentfarbe abgeleitet (Farbwolken bzw. Heftpapier) */
+.cover-aurora { background: radial-gradient(60% 90% at 15% 20%, var(--accent), transparent 62%), radial-gradient(50% 85% at 82% 25%, color-mix(in oklab, var(--accent) 45%, #ff8fb1), transparent 62%), radial-gradient(70% 90% at 55% 110%, color-mix(in oklab, var(--accent) 40%, #5eead4), transparent 62%), color-mix(in srgb, var(--accent) 22%, #10121c) }
+:is(.cover-karo, .cover-linien, .cover-punkte) { --paper: color-mix(in srgb, var(--accent) 28%, #121722); --ink: rgb(255 255 255 / .09); background-color: var(--paper); box-shadow: inset 6px 0 0 var(--accent) }
+.cover-karo { background-image: linear-gradient(var(--ink) 1px, transparent 1px), linear-gradient(90deg, var(--ink) 1px, transparent 1px); background-size: 14px 14px }
+.cover-linien { background-image: linear-gradient(transparent 17px, var(--ink) 17px, var(--ink) 18px); background-size: 100% 18px }
+.cover-punkte { background-image: radial-gradient(rgb(255 255 255 / .16) 1.2px, transparent 1.6px); background-size: 14px 14px }
+.page-cover.has-img { background-size: cover; background-position: center; background-color: var(--surface-hover) }
+.page-heading { display: flex; align-items: center; gap: 10px; margin: 14px 0 2px }
+.page-icon { font-size: 40px; line-height: 1; background: transparent; padding: 2px var(--space-1-5); border-radius: var(--radius-md) }
+.page-icon:hover { background: var(--surface-hover) }
+.addcover-btn { font-size: var(--text-xs); color: var(--text2); background: transparent; opacity: 0; transition: opacity .15s }
+.page-meta:hover .addcover-btn, .page-meta:focus-within .addcover-btn { opacity: 1 }
+#pageTitle { display: block; width: 100%; min-height: 44px; resize: none; overflow: hidden; font-size: 36px; font-weight: 700; letter-spacing: -.025em; line-height: 1.2; background: transparent; border: none; padding: 2px 0 var(--space-2); white-space: pre-wrap; overflow-wrap: anywhere }
+.page-toolbar { display: flex; gap: var(--space-2); align-items: center; padding: var(--space-1-5) 0 10px; border-bottom: 1px solid var(--edge-soft) }
+/* == Markdown == */
+.md h1, .md h2, .md h3 { margin: 0.9em 0 0.4em; line-height: 1.3 }
+.md h1 { font-size: 1.6em }
+.md h2 { font-size: 1.3em }
+.md h3 { font-size: 1.1em }
+.md p, .md ul, .md ol, .md pre, .md blockquote, .md table { margin: 0.5em 0 }
+.md ul, .md ol { padding-left: 1.4em }
+.md code { background: var(--surface-hover); border-radius: var(--radius-xs); padding: 1px 5px; font-family: Menlo, Consolas, monospace; font-size: 0.9em }
+.md pre { position: relative; background: var(--input-bg); border: 1px solid var(--edge); border-radius: var(--radius-md); padding: 10px var(--space-3); overflow-x: auto; white-space: pre; text-align: left; tab-size: 4; overflow-wrap: normal; word-break: normal }
+.md pre code { display: block; background: none; padding: 0; white-space: inherit; text-align: inherit; tab-size: inherit }
+.md blockquote { border-left: 2px solid var(--accent); padding-left: var(--space-3); color: var(--text2) }
+/* ✨ Design-Politur v13: Links mit dezenter Unterstreichung (40 % Akzent) statt nur Farbe — als Link erkennbar auch bei Farbenblindheit; Hover zieht die Linie auf volle Akzentfarbe. */
+.md a { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 2px }
+.md a:hover { text-decoration-color: var(--accent) }
+.md table { border-collapse: collapse }
+.md th, .md td { border: 1px solid var(--edge); padding: var(--space-1) 10px }
+.md img { max-width: 100%; border-radius: var(--radius-md); display: block; margin: var(--space-1-5) 0 }
+.icon-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-1-5); max-width: 320px }
+.icon-opt { font-size: var(--text-lg); padding: var(--space-1-5); background: var(--surface) }
+.icon-opt:hover { background: var(--surface-active) }
+.cover-grid { display: flex; gap: var(--space-2) }
+.cover-swatch { width: 52px; height: 36px; border-radius: var(--radius-sm); border: 1px solid var(--edge); padding: 0 }
+.cover-swatch:hover { outline: 2px solid var(--accent) }
+.page-scroll { flex: 1; min-height: 0; width: 100%; overflow-y: auto; overflow-x: hidden }
+.editor-wrap { display: flex; width: 100%; min-height: 0; justify-content: center }
+/* Verwandte Seiten (related-pages.js): ruhige Chip-Zeile am Ende der Notiz */
+.related-pages { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1-5); width: min(760px, 100%); margin: 0 auto; padding: 0 var(--space-6) var(--space-8) }
+.related-pages[hidden] { display: none }
+.related-label { font-size: var(--text-xs); color: var(--text2); margin-right: var(--space-1) }
+.related-chip { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 240px; padding: var(--space-1) var(--space-2); border: 1px solid var(--edge); border-radius: 999px; background: var(--shadow-card, transparent); color: var(--text); font-size: var(--text-sm); cursor: pointer }
+.related-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.related-chip:hover { border-color: var(--accent) }
+.related-off { display: inline-flex; padding: var(--space-1); border: 0; background: none; color: var(--text2); cursor: pointer; opacity: .6 }
+.related-off:hover { opacity: 1 }
+.pdf-frame { height: 45%; min-height: 220px; border: none; border-top: 1px solid var(--edge); background: #fff }
+.pdf-embed-wrap { width: min(860px, calc(100% - 32px)); margin: var(--space-3) auto var(--space-5); flex-shrink: 0; box-sizing: border-box }
+.pdf-viewer.embedded, .pdf-viewer { display: flex; flex-direction: column; background: var(--surface-subtle); border: 1px solid var(--edge-soft); border-radius: var(--radius-md); box-shadow: 0 1px 3px rgba(0,0,0,0.05); overflow: hidden; position: relative; transition: background .15s ease, border-color .15s ease, box-shadow .15s ease }
+.pdf-viewer.collapsed { height: auto !important; background: var(--surface-subtle); border: 1px solid var(--edge-soft); border-radius: var(--radius-sm); box-shadow: none }
+.pdf-viewer.collapsed:hover { background: var(--surface-hover); border-color: var(--edge) }
+.pdf-viewer.is-fullscreen { position: fixed !important; inset: 0 !important; z-index: 99999 !important; width: 100vw !important; height: 100vh !important; max-height: none !important; border-radius: 0 !important; border: none !important; margin: 0 !important; box-shadow: none !important }
+.pdf-toolbar { display: flex; align-items: center; justify-content: space-between; padding: var(--space-1) 10px; background: var(--surface-subtle); border-bottom: 1px solid var(--edge-soft); font-size: var(--text-xs); color: var(--text); flex-wrap: nowrap; gap: var(--space-2); user-select: none; flex-shrink: 0; min-height: 34px; box-sizing: border-box; transition: background .12s ease }
+.pdf-viewer.collapsed .pdf-toolbar { background: transparent; border-bottom: none; min-height: 34px; padding: var(--space-1) var(--space-2) }
+.pdf-toolbar-group { display: flex; align-items: center; gap: var(--space-1-5); min-width: 0 }
+.pdf-toggle-btn { display: inline-flex; align-items: center; gap: var(--space-1-5); background: transparent; border: none; padding: 3px var(--space-1-5); border-radius: var(--radius-xs); color: var(--text); font-weight: 500; font-size: var(--text-sm); cursor: pointer; min-height: 26px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background .12s, color .12s }
+.pdf-toggle-btn:hover { background: var(--surface-active) }
+.pdf-toggle-icon { flex-shrink: 0; opacity: .7; transition: transform .15s ease }
+.pdf-viewer.collapsed .pdf-toggle-icon { transform: rotate(-90deg) }
+.pdf-doc-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.pdf-page-count { color: var(--text2); font-size: var(--text-2xs); opacity: .75; font-weight: 400; flex-shrink: 0; margin-left: 2px }
+.pdf-viewer.collapsed .pdf-zoom-pill,
+.pdf-viewer.collapsed .pdf-fit-btn,
+.pdf-viewer.collapsed .pdf-fullscreen-btn { display: none !important }
+.pdf-zoom-pill { display: inline-flex; align-items: center; background: var(--surface); border: 1px solid var(--edge-soft); border-radius: var(--radius-sm); padding: 1px; gap: 1px; height: 24px; box-sizing: border-box }
+.pdf-zoom-btn { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border: none; background: transparent; color: var(--text2); border-radius: var(--radius-xs); cursor: pointer; padding: 0; transition: background .12s, color .12s }
+.pdf-zoom-btn:hover:not(:disabled) { background: var(--surface-hover); color: var(--text) }
+.pdf-zoom-btn:disabled { opacity: .35; cursor: not-allowed }
+.pdf-zoom-val { font-size: var(--text-2xs); font-weight: 500; font-variant-numeric: tabular-nums; color: var(--text2); min-width: 34px; text-align: center; border: none; background: transparent; padding: 0 3px; cursor: pointer; border-radius: 3px; line-height: 20px; transition: color .12s, background .12s }
+.pdf-zoom-val:hover { color: var(--text); background: var(--surface-hover) }
+.pdf-toolbar button.pdf-action-btn { min-height: 24px; height: 24px; padding: 0 7px; border-radius: var(--radius-xs); border: 1px solid var(--edge-soft); background: var(--surface); color: var(--text2); cursor: pointer; font-size: var(--text-2xs); font-weight: 500; transition: background .12s, border-color .12s, color .12s; display: inline-flex; align-items: center; gap: var(--space-1); box-sizing: border-box }
+.pdf-toolbar button.pdf-action-btn:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--edge); color: var(--text) }
+.pdf-toolbar button.pdf-action-btn.icon-only { width: 24px; padding: 0; justify-content: center; border: none; background: transparent }
+.pdf-toolbar button.pdf-action-btn.icon-only:hover:not(:disabled) { background: var(--surface-hover); color: var(--text) }
+.pdf-viewer.collapsed .pdf-toolbar button.pdf-action-btn.icon-only { border: none; background: transparent }
+.pdf-viewer.collapsed .pdf-toolbar button.pdf-action-btn.icon-only:hover:not(:disabled) { background: var(--surface-active) }
+.pdf-toolbar button.pdf-action-btn:disabled { opacity: .45; cursor: not-allowed }
+.pdf-body { flex: 1; overflow-y: auto; overflow-x: hidden; padding: var(--space-5) 14px; background: var(--bg-body, #18191b); min-height: 0; outline: none }
+.pdf-viewer.collapsed .pdf-body { display: none }
+body.light .pdf-body { background: #eaebed }
+.pdf-pages-stack { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); width: 100% }
+.pdf-page-sheet { position: relative; box-shadow: 0 4px 18px rgba(0,0,0,0.32); border-radius: 4px; background: #fff; display: flex; justify-content: center; align-items: center; overflow: hidden }
+.pdf-page-canvas { display: block; max-width: 100%; border-radius: 4px }
+.pdf-page-badge { position: absolute; bottom: 8px; right: 10px; background: rgba(0,0,0,0.65); color: #fff; font-size: var(--text-2xs); padding: 2px 7px; border-radius: var(--radius-sm); pointer-events: none; user-select: none }
+.pdf-resizer { height: 9px; background: var(--surface-subtle); border-top: 1px solid var(--edge-soft); cursor: row-resize; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background .12s; user-select: none }
+.pdf-viewer.collapsed .pdf-resizer { display: none }
+.pdf-viewer.is-fullscreen .pdf-resizer { display: none }
+.pdf-resizer-pill { width: 28px; height: 3px; border-radius: 2px; background: var(--edge); transition: width .15s, background .15s }
+.pdf-resizer:hover { background: var(--surface-hover) }
+.pdf-resizer:hover .pdf-resizer-pill { width: 44px; background: var(--accent) }
+.pdf-loading { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; color: var(--text2); gap: 10px; font-size: var(--text-sm) }
+mark { background: rgb(var(--c-yellow) / .33); color: inherit; border-radius: var(--radius-xs); padding: 0 2px }
+.katex-display { overflow-x: auto; overflow-y: hidden; margin: 0.6em 0 !important }
+.katex { font-size: 1.02em }
+/* Seitenverlauf: Versionsliste links, Vorschau rechts (wie das E… */
+.hist-modal { flex-direction: row; gap: 0; padding: 0; width: min(860px, 96vw); height: min(560px, 86dvh); overflow: hidden; position: relative }
+.hist-list { width: 220px; border-right: 1px solid var(--edge); padding: var(--space-4) 10px; display: flex; flex-direction: column; gap: var(--space-1); overflow-y: auto; background: var(--surface) }
+.hist-list h3 { padding: 0 var(--space-1) var(--space-1-5) }
+.hist-item { text-align: left; background: transparent; font-size: var(--text-sm); color: var(--text2) }
+.hist-item:hover { background: var(--surface-hover); color: var(--text) }
+.hist-item.active { background: var(--accent-soft); color: var(--text) }
+.hist-preview { flex: 1; padding: 18px 22px; display: flex; flex-direction: column; gap: var(--space-2); overflow: hidden }
+.hist-preview .hist-md { flex: 1; overflow-y: auto; border: 1px solid var(--edge-soft); border-radius: var(--radius-md); padding: 10px 14px }
+/* == Mermaid-Diagramme (aus ```mermaid-Codeblöcken gerendert) == */
+.mermaid-diagram { margin: 10px 0; padding: 14px; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--surface-hover); overflow-x: auto; text-align: center }
+.mermaid-diagram svg { max-width: 100%; height: auto }
+/* == Topbar (Teilen/★/⋯) + .top-menu == aus extras.js hierher (FIX 19.7); bewusst NACH .page-menu (gleiche Spezifität) */
+.page-topbar .breadcrumb { flex:1; min-width:0 }
+.topbar-actions { display:flex; align-items:center; gap:2px }
+.topbar-wrap { position:relative; display:inline-block }
+.topbar-btn { display: inline-flex; align-items: center; min-height: var(--control-h); padding: var(--space-1) 10px; border-radius: var(--radius-btn); background: transparent; color: inherit; font-size: var(--text-base) }
+.topbar-btn:hover:not(:disabled) { background: var(--hover) }
+.topbar-btn.fav-active { color: var(--warn) }
+.top-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: var(--z-editor-pop); min-width: 240px }
+.child-page-row .cp-img { width: 18px; height: 18px; object-fit: cover; border-radius: var(--radius-xs); vertical-align: -3px }
+.child-page-row .cp-title { font-weight: 600; border-bottom: 1px solid var(--edge) }
+pre { position: relative }
+.code-copy { position: absolute; top: 6px; right: 6px; min-height: 0; width: 28px; height: 28px; padding: 0; font-size: var(--text-xs); line-height: 1; background: color-mix(in srgb, var(--menu-bg) 80%, transparent); color: var(--text2); border: 1px solid var(--edge); border-radius: var(--radius-sm); opacity: 0; display: grid; place-items: center; cursor: pointer; transition: opacity .15s, background .12s, color .12s; z-index: 2 }
+.code-copy:hover { background: var(--surface-hover-strong); color: var(--text) }
+.code-copy.copied { background: var(--success-soft); color: var(--success); border-color: var(--success-border); opacity: 1 }
+pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
+@media (pointer: coarse) {
+	/* Touch hat kein Hover: Bearbeiten/Kopieren/Anpassen und Code-Kopieren immer zeigen */
+	.msg-tool-btn, .msg-edit, .code-copy { opacity: 1 }
+}
+
+.md { max-width: 76ch }
+body.light .md pre { background: var(--surface-subtle); border-color: var(--edge) }
+body.light .hist-list { background: var(--surface-hover) }
+@media (pointer: coarse) {
+	.addcover-btn, .cover-btns { opacity: 1 }
+}
+@media (max-width: 600px) {
+	.hist-modal { height: 92dvh; flex-direction: column; padding-bottom: 0 }
+	.hist-list { width: 100%; max-height: 30dvh; border-right: none; border-bottom: 1px solid var(--edge) }
+	.page-meta { padding: 10px var(--space-4) var(--space-1) }
+	#pageTitle { font-size: 26px }
+}

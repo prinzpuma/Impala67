@@ -1,0 +1,524 @@
+/* ==========================================================================
+   anki.css — Karteikarten: Stapel-Übersicht, Kartenliste, Karten-Editor, Statistik, Lernbühne
+   Nur Tokens aus tokens.css verwenden; Bausteine (Knöpfe, Menüs, Felder) stehen in ui.css.
+   ========================================================================== */
+
+.anki-import-modal { width: min(600px, 92vw) }
+.anki-import-format { max-height: 220px; overflow: auto; padding: 10px; margin-top: var(--space-2); white-space: pre-wrap; color: var(--text2); background: var(--surface); border: 1px solid var(--edge-soft); border-radius: var(--radius-md); font-size: var(--text-xs) }
+.anki-import-summary { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding: 10px; background: var(--surface); border-radius: var(--radius-md) }
+.anki-import-errors { display: grid; gap: var(--space-1); padding: 10px; color: var(--danger); background: rgb(var(--danger-rgb) / .1); border-radius: var(--radius-md) }
+.anki-import-errors small { white-space: pre-line }
+.anki-import-sample { max-height: 220px; overflow: auto; padding-left: 22px }
+.anki-import-sample li { padding: 5px 0 }
+.anki-import-sample small { display: block; color: var(--text2) }
+.anki-import-modal label.check { display: flex; align-items: center; gap: var(--space-2); color: var(--text) }
+.anki-import-modal label.check input { width: auto }
+.card-face { padding: 18px; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--edge) }
+.card-face.back { border-color: var(--accent-border) }
+.grades { display: flex; gap: var(--space-2) }
+.grades button { flex: 1 }
+.cards-list { max-height: 55dvh; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-2) }
+.card-row { display: flex; flex-direction: column; gap: var(--space-1-5); padding: 10px; border: 1px solid var(--edge); border-radius: var(--radius-md) }
+.card-row textarea { resize: vertical; font-size: var(--text-sm) }
+.card-row .card-meta { display: flex; justify-content: space-between; align-items: center; font-size: var(--text-xs); color: var(--text2) }
+/* == Karten-Editor (Modal): klar, mit echtem Stapel-Select == */
+.card-editor { display: flex; flex-direction: column; gap: 10px }
+.card-editor h3 { margin: 0 0 2px }
+.card-editor label { font-size: var(--text-sm); color: var(--text2); font-weight: 600 }
+.card-editor textarea, .card-editor select, .card-editor .card-deck-new { width: 100% }
+.card-editor textarea { min-height: 88px; resize: vertical; line-height: 1.45 }
+.card-deck-row { display: flex; flex-direction: column; gap: var(--space-1-5) }
+/* erbt globales select-Styling (kein OS-Menülist-Look) */
+.card-deck-row select { width: 100%; cursor: pointer }
+.card-deck-new { margin-top: 0 }
+.card-advanced { margin-top: 2px; border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); padding: var(--space-2) 10px }
+.card-advanced summary { cursor: pointer; color: var(--text2); font-size: var(--text-sm); user-select: none }
+.card-advanced[open] summary { margin-bottom: var(--space-2); color: var(--text) }
+.card-editor .modal-actions { margin-top: var(--space-1) }
+/* == Anki-Bereich: Stapel, Browser, Statistik, Lernen == */
+/* ♻️ Nur noch, was hier wirklich gilt: max-width/gap kommen aus „Stapel-Übersicht v2". */
+.deck-list { display: flex; flex-direction: column }
+/* .deck-row-Layout: EINE kanonische Regel — siehe „Stapel-Übersicht v2“ (Grid mit deck-depth) */
+/* ♻️ Schriftgrad/-gewicht setzt „Stapel-Übersicht v2" weiter unten; display:block bleibt, sonst greift dort das Abkürzen mit Auslassungspunkten nicht. */
+.deck-name { display: block }
+.cnt-due { color: var(--accent) }
+.cnt-new { color: var(--success) }
+.deck-actions { display: flex; gap: var(--space-1-5); flex-shrink: 0 }
+.deck-actions button:disabled, .row-btns button:disabled { opacity: .4; cursor: default }
+.anki-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4) }
+#ankiSearch { flex: 1; min-width: 180px; min-height: 40px; max-width: 360px }
+.anki-table td.anki-front { max-width: 340px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.anki-table tr.suspended td { opacity: .45 }
+.anki-rowbtns { white-space: nowrap }
+.anki-rowbtns button { min-height: 26px; padding: 2px 7px; font-size: var(--text-xs); background: transparent }
+.anki-rowbtns button:hover { background: var(--surface-active) }
+@media (pointer: fine) {
+	.anki-rowbtns button { opacity: 0; transition: opacity var(--motion-fast) }
+	.anki-table tr:hover .anki-rowbtns button, .anki-rowbtns button:focus-visible { opacity: 1 }
+}
+/* Lernen auf Touch: Bewertungsleiste u. */
+/* == Anki-Lern-UI v5 (11. Juli 2026) — Lern-Ansicht wie in echtem == */
+/* Karte als ruhige Bühne: Vorder-/Rückseite ohne Boxen, Trennlin… */
+.study-done { text-align: center; display: flex; flex-direction: column; gap: 10px; align-items: center }
+.grades button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: var(--space-2) var(--space-1-5) }
+.grade-ivl { font-size: var(--text-2xs); color: var(--text2) }
+/* Statistik: Aktivitäts-Heatmap und Retention-Tabelle (vorher als Strings in extras.js) */
+.heatmap-wrap { width: 100%; overflow-x: auto; padding: 4px 0 10px; -webkit-overflow-scrolling: touch; scrollbar-width: thin }
+.heatmap { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 10px); gap: 2px; min-width: max-content; padding: 2px 0 6px }
+.heat-cell { width: 10px; height: 10px; border-radius: 2px; background: var(--surface-hover-strong) }
+.heat-cell.l1 { background: rgb(var(--accent-rgb) / .3) }
+.heat-cell.l2 { background: rgb(var(--accent-rgb) / .55) }
+.heat-cell.l3 { background: rgb(var(--accent-rgb) / .8) }
+.heat-cell.l4 { background: var(--accent) }
+.retention-table { max-width: 520px }
+/* Statistik (anki-stats.js): Lernbestand, Trefferquoten, Liste der schwierigen Karten */
+.anki-stack { display: flex; gap: 2px; height: 14px; border-radius: var(--radius-sm); overflow: hidden; background: var(--surface-hover) }
+.anki-stack i { min-width: 4px }
+.st-neu { background: rgb(var(--accent-rgb) / .35) }
+.st-lernen { background: var(--warn) }
+.st-wiederholen { background: var(--accent) }
+.st-ausgesetzt { background: var(--edge) }
+.anki-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin-top: var(--space-3); font-size: var(--text-sm); color: var(--text2) }
+.anki-legend span { display: inline-flex; align-items: center; gap: var(--space-1-5) }
+.anki-legend i { width: 8px; height: 8px; border-radius: 50% }
+.anki-legend b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums }
+.anki-meter { display: inline-block; width: 72px; height: 6px; margin-right: var(--space-2); vertical-align: middle; border-radius: 3px; background: var(--surface-hover); overflow: hidden }
+.anki-meter i { display: block; height: 100%; background: var(--accent) }
+.anki-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--edge-soft) }
+.anki-row:last-child { border-bottom: 0 }
+.anki-row > span { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
+.anki-row b { font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.anki-row small { color: var(--text2); font-size: var(--text-xs) }
+.anki-row button { flex-shrink: 0; height: 30px; padding: 0 var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--edge); color: var(--text2); font-size: var(--text-sm) }
+.anki-row button:hover { background: var(--surface-hover); color: var(--text) }
+.bar-label b { display: block; color: var(--text); font-weight: 600; font-size: var(--text-2xs) }
+.library h3 { margin: 18px 0 var(--space-2); color: var(--text2); font-size: var(--text-sm); text-transform: uppercase; letter-spacing: 0.5px }
+.bar-chart { display: flex; align-items: flex-end; gap: var(--space-1); height: 130px; max-width: 720px; padding: var(--space-2); border: 1px solid var(--edge-soft); border-radius: var(--radius-lg) }
+.bar-wrap { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px }
+.bar { width: 100%; min-height: 2px; background: var(--accent); border-radius: 3px 3px 0 0; opacity: .8 }
+.bar-wrap:hover .bar { opacity: 1 }
+.bar-label { font-size: var(--text-3xs); color: var(--text2) }
+.bar-chart.forecast .bar { background: var(--accent); opacity: .5 }
+/* Block-Menü (Klick auf ⠿) und [[Seiten-Link-Menü nutzen den Sla… */
+/* KI-Menü der Auswahl-Toolbar (✦) */
+/* Wort-/Zeichenzähler unten rechts im Editor */
+/* Review-Overlay: Bearbeiten/Aussetzen links, Beenden rechts */
+.review-tools { justify-content: flex-start }
+.review-tools #btnCloseOverlay { margin-left: auto }
+.study-head { text-align: center; color: var(--text2); font-size: var(--text-sm) }
+.study-head button { margin-left: 10px }
+/* KISS (23. Juli): Lernmodus-Basisregeln aus extras.js hierher zusammengelegt — dort lebten
+   Duplikate mit hartkodierten Farben, die diese Datei still überschrieben. Jetzt EINE Quelle,
+   und die Zähler folgen der Akzentfarbe statt hartem Hellblau. */
+.study-counts b { font-weight: 600 }
+.study-counts .cnt-learn { color: var(--accent) }
+.study-counts .cnt-due { color: var(--success) }
+.study-counts .cnt-new { color: var(--warn) }
+.study-counts .cnt-wait { color: rgb(var(--c-orange)) }
+.study-keys { margin-left: 10px; opacity: .65 }
+.study-wait { text-align: center; padding: 28px 18px }
+.study-countdown { font-size: 1.35rem; margin: var(--space-3) 0 }
+.grades button { position: relative }
+.grade-key { display: block; font-size: var(--text-2xs); opacity: .55; margin-top: 2px }
+/* Reiche Karten (Mermaid, Formeln, Bilder) mittig präsentieren */
+.study-card .card-face .mermaid-diagram { text-align: center }
+.study-card .card-face img { margin-left: auto; margin-right: auto }
+/* Bewertungsbuttons wie Anki: Nochmal rot · Schwer orange · Gut… */
+@media (max-width: 480px) {
+	/* Nur die Schriftgröße: Höhe und Innenabstand regelt der 600px-Block darunter. */
+	.anki-study-mode .grades [data-ankigrade] { font-size: var(--text-sm) }
+}
+/* „Antwort zeigen“ groß und mittig wie in Anki */
+/* Selbsteinschätzung+Fälligkeitszähler: fester Block direkt über Aufdecken, unabhängig von Bühnenhöhe */
+.study-reveal-controls .confidence-row, .study-reveal-controls .study-counts-row { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--space-1-5) }
+.study-reveal-controls .study-counts-row { min-height: 20px }
+.study-card .modal-actions { justify-content: center; margin: 0 }
+/* Fußleiste so breit wie die Karte (--study-w), damit „Bearbeiten“ und „Optionen“ an den Kartenkanten stehen. */
+.study-footer { display: flex; align-items: center; justify-content: space-between; width: var(--study-w, 100%); max-width: none; margin: 10px auto 0; padding: 0 }
+.study-footer-options { display: flex; align-items: center; gap: var(--space-1) }
+.study-footer .mini { min-height: 32px }
+/* 🐛 Fix (28. Juli): Der KI-Kreis bleibt im Lernmodus sichtbar — die Fußleiste bekommt nur
+   rechts Freiraum (42px Kreis + Rand), solange der Kreis eingeblendet ist. So liegt
+   „⚙️ Optionen“ nie unter dem Kreis, ohne dass sich sonst irgendetwas verschiebt. */
+body.panel-collapsed.anki-study-open .anki-study-mode .study-footer { padding-right: 76px }
+.study-card .modal-actions [data-ankishowback]:not(.mini) { min-width: 220px; min-height: 44px; background: var(--accent); color: var(--on-accent); font-weight: 600; border-radius: var(--radius-lg) }
+.study-card .modal-actions [data-ankishowback] .grade-key { opacity: .55; margin-left: var(--space-1-5) }
+/* Stapel-Liste: „Standard (ohne Stapel)“-Zeile dezenter */
+.deck-name .hint { font-weight: 400; font-size: var(--text-xs) }
+/* == Fokusmodus Karteikarten — beim Lernen keine Verwaltungsleist == */
+/* Die Verwaltungsaktionen werden in render-anki.js im Lernmodus… */
+/* FIX 17.7: Tab-Leiste beim Lernen nicht mehr ausblenden; Sidebar bleibt über ☰ einklappbar */
+/* Chrome-sicheres Bühnenraster: Flex-Ketten mit height:100% könn… */
+body.anki-study-open #mainWrap, body.anki-study-open #main { min-height: 0; height: 100%; overflow: hidden }
+/* Kopf-Zeile: lange Stapelnamen/Zähler brechen nicht um, sondern… */
+.anki-study-mode .study-head > span:not(.study-keys) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+@media (max-width: 980px) {
+	body.anki-study-open #app { height: 100dvh; min-height: 0 }
+	body.anki-study-open #mainWrap { min-height: 0 }
+}
+/* Breite von Karte und Fußleiste: auf großen Schirmen breit, damit lange Antworten (Formeln, Grafiken) weniger Höhe brauchen. */
+.anki-study-mode { --study-w: min(1040px, 100%); display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; height: 100%; max-width: none; padding: clamp(var(--space-3), 2.5vw, 28px) clamp(14px, 5vw, 72px) max(18px, env(safe-area-inset-bottom)); overflow: hidden }
+.anki-study-mode .study-head { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: var(--space-1-5) 10px; flex: 0 0 auto; margin: 0 0 var(--space-3); text-align: center; font-size: var(--text-xs); letter-spacing: .06em; text-transform: uppercase; color: var(--text2) }
+/* Karte, Kartenflächen und Bewertung stehen kanonisch weiter unten (Lern-Bühne). */
+/* Mermaid erhält in Lernkarten die volle Antwortbreite. */
+.anki-study-mode .study-card .card-face .mermaid-diagram { width: 100%; max-width: 980px; margin: 18px auto; padding: 0; background: transparent }
+.anki-study-mode .study-card .card-face .mermaid-diagram svg { display: block; width: 100% !important; max-width: none !important; height: auto !important; margin: 0 auto }
+@media (max-width: 600px) {
+	.anki-study-mode { padding: 10px max(var(--space-3), env(safe-area-inset-right)) max(var(--space-3), env(safe-area-inset-bottom)) max(var(--space-3), env(safe-area-inset-left)) }
+	.anki-study-mode .study-head { justify-content: flex-start; margin-bottom: var(--space-1-5); font-size: var(--text-xs) }
+	.anki-study-mode .study-keys { display: none }
+	.anki-study-mode .study-card .grades { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2) }
+	.anki-study-mode .study-card .grades button { min-height: 50px; padding: 7px var(--space-1) }
+	.anki-study-mode .study-card .modal-actions button { width: 100%; min-height: 48px }
+}
+/* Tablet (iPad Hoch-/Querformat, 769–1024px): spürbarer, aber ni… */
+@media (min-width: 769px) and (max-width: 1024px) {
+	.anki-study-mode { padding: clamp(var(--space-4), 2.4vw, 28px) clamp(var(--space-6), 4vw, 56px) }
+}
+/* Touch-Geräte jeder Bildschirmbreite: Bewertungs-/Aktionsknöpfe… */
+@media (pointer: coarse) {
+	.anki-study-mode .study-card .grades button, .anki-study-mode .study-card .modal-actions button { min-height: 54px }
+}
+/* == Karteikarten — ruhige, Anki-inspirierte Stapel- und Browsera == */
+/* Kopf: Titel links, Werkzeuge rechts (Icon-Knöpfe), Tabs als Unterstreichung in eigener Zeile */
+.library.anki { width: 100%; max-width: none; padding: var(--space-6) clamp(var(--space-5), 4vw, 56px) 96px; scrollbar-gutter: stable }
+.library.anki .lib-head { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); max-width: 1120px; margin: 0 auto var(--space-6) }
+.library.anki .lib-head h1 { margin: 0 auto 0 0; font-size: var(--text-lg); font-weight: 600; letter-spacing: -.01em }
+/* Reiter (ui.css .tabs) in eigener Zeile unter Titel und Aktionen */
+.library.anki .lib-head > .tabs { order: 3; flex: 1 0 100%; gap: var(--space-5) }
+.lib-head-actions { display: flex; align-items: center; gap: var(--space-1-5) }
+/* == 🃏 Stapel-Übersicht v2 (23. Juli): Hero „Heute“ + ruhige Karten-Zeilen statt Tabelle ==
+   DRY: EIN Grid je Zeile; Zähler/Aktionen erben die globalen Button-Basisstile. Die alte
+   Tabellen-/Fußleisten-CSS (anki-deck-table/-head/-footer, deck-number) ist ersetzt. */
+/* Karteikarten-Ansicht im Stil des Homescreens (home.css): ein Container (.anki-page) für alle Tabs,
+   eine Form für Kennzahlen (.anki-stat) und Abschnitte (.anki-sec). Farbe nur, wo heute etwas ansteht. */
+.anki-page { max-width: 1120px; margin: 0 auto }
+.anki-home { margin: 0 }
+.anki-lead { margin: 0; max-width: 720px; font-size: clamp(20px, 2.4vw, 30px); line-height: 1.4; letter-spacing: -.015em; color: var(--text2); text-wrap: pretty }
+
+
+.anki-home button.anki-link { font: inherit; color: var(--text); background: none; border: 0; border-bottom: 1.5px solid var(--accent-border); border-radius: 0; padding: 0; line-height: 1.15; cursor: pointer }
+.anki-home button.anki-link:hover:not(:disabled) { border-bottom-color: var(--accent) }
+.anki-modes { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4) }
+.anki-modes button { height: 32px; padding: 0 var(--space-3); border-radius: var(--radius-md); border: 1px solid var(--edge); color: var(--text); font-size: var(--text-sm) }
+.anki-modes button:hover:not(:disabled) { background: var(--surface-hover) }
+.anki-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-6) }
+.anki-stat { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4) var(--space-5); border-radius: var(--radius-xl); border: 1px solid var(--edge-soft); min-width: 0; text-align: left; transition: background var(--motion-fast), filter var(--motion-fast) }
+.anki-stat small { font-size: var(--text-xs); color: var(--text2) }
+.anki-stat > b { font-size: clamp(22px, 2.4vw, 26px); font-weight: 600; letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums }
+.anki-stat > b.done { color: var(--success) }
+.anki-stat > span { font-size: var(--text-sm); color: var(--text2) }
+.anki-home button.anki-stat { font: inherit; text-align: left; color: inherit; background: none; border: 1px solid var(--edge-soft); min-height: 0; cursor: pointer }
+.anki-home button.anki-stat:disabled { cursor: default; opacity: .4 }
+.anki-page button.anki-stat:hover:not(:disabled) { background: var(--surface-hover) }
+.anki-page button.anki-stat.due { padding: var(--space-4) var(--space-5); background: var(--accent); border-color: transparent; color: #081018 }
+/* Dunkler Text auf dem Akzent: rund 5:1 in Hell und Dunkel (Weiß kam im Hellmodus nur auf 3,5:1) */
+.anki-page button.anki-stat.due small, .anki-page button.anki-stat.due > span, .anki-page button.anki-stat.due > b { color: #081018 }
+.anki-page button.anki-stat.due:hover:not(:disabled) { background: var(--accent); filter: brightness(1.07) }
+.anki-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) }
+.anki-sec { margin: var(--space-8) 0 var(--space-3) }
+.anki-page > .anki-sec:first-child { margin-top: 0 }
+.anki-sec h2 { margin: 0; font-size: var(--text-md); font-weight: 600 }
+.anki-note { margin: var(--space-1) 0 0; max-width: 720px; font-size: var(--text-sm); color: var(--text2); line-height: 1.5 }
+.anki-page .bar-chart { max-width: none }
+.deck-list { display: flex; flex-direction: column }
+/* Ruhige Liste: Zeilen nur durch feine Trennlinien getrennt, Hover statt Kästchen */
+.deck-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-3); min-height: 60px; padding: var(--space-2) var(--space-2); margin-left: calc(var(--deck-depth, 0) * 22px); border-bottom: 1px solid var(--edge-soft); border-radius: var(--radius-md); transition: background var(--motion-fast) ease }
+.deck-row:last-child { border-bottom-color: transparent }
+.deck-row:hover { background: var(--surface-hover) }
+.deck-ico { display: grid; place-items: center; width: 28px; height: 28px; font-size: var(--text-md); color: var(--text2) }
+.deck-collapse { padding: 0; font-size: var(--text-base) }
+.deck-collapse:hover { background: var(--surface-active); color: var(--text) }
+.deck-info { display: flex; flex-direction: column; min-width: 0 }
+.deck-name { min-width: 0; font-size: var(--text-md); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.deck-meta { margin-top: 1px; color: var(--text2); font-size: var(--text-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.deck-counts { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-variant-numeric: tabular-nums }
+.deck-counts .cnt-due { font-size: var(--text-base); font-weight: 700 }
+.deck-counts .cnt-open { font-size: var(--text-base); font-weight: 600; color: var(--text) }
+.deck-counts small { color: var(--text2); font-size: var(--text-2xs) }
+.deck-done { color: var(--success); font-size: var(--text-xs) }
+.cnt-learn { color: var(--accent) }
+.deck-actions { justify-content: flex-end; gap: var(--space-1-5); align-items: center }
+.deck-actions button { min-height: 34px; padding: 5px 10px; font-size: var(--text-sm) }
+.deck-study { font-weight: 700 }
+.deck-feyn { border: 1px solid var(--accent-border); background: var(--accent-soft) }
+.deck-actions .deck-iconbtn { min-width: 32px; padding: 5px 0; background: transparent; color: var(--text2); opacity: 0; transition: opacity .12s ease }
+.deck-row:hover .deck-iconbtn, .deck-row:focus-within .deck-iconbtn { opacity: 1 }
+.deck-iconbtn:hover { background: var(--surface-active); color: var(--text) }
+@media (pointer: coarse) { .deck-iconbtn { opacity: 1 } }
+/* 🐛 Doppeltipp-Fix (28. Juli, Teil 2): Das Hover-Einblenden der ⋯-Knopfe in der Stapelzeile
+   (opacity 0 → 1) ist GENAU das Muster, bei dem iPadOS den ersten Tipp als Hover verbraucht —
+   deshalb brauchte „Lernen“ zwei Tipps. (pointer: coarse) verfehlt iPads im Desktop-Modus,
+   darum hängt die Regel zusätzlich an body.is-touch. */
+
+/* ＋ Neu: Hauptknopf (.is-primary) öffnet ein Menü aus dem Baukasten (natives <details>) */
+.anki-new { position: relative }
+.anki-new > summary { list-style: none; display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--control-h); padding: var(--space-1-5) var(--space-3); border-radius: var(--radius-btn); font-size: var(--text-base); cursor: pointer; -webkit-user-select: none; user-select: none }
+.anki-new > summary::-webkit-details-marker { display: none }
+.anki-new-caret { width: 14px; height: 14px; opacity: .8 }
+.anki-new-menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-menu) }
+.anki-toolbar .menu-chips { margin: 0; overflow-x: auto; flex-wrap: nowrap; max-width: 100%; padding-bottom: 2px }
+.anki-toolbar .menu-chip { white-space: nowrap; min-height: 30px }
+.anki-browser-table { overflow: auto; border: 1px solid var(--edge); border-radius: var(--radius-lg); background: var(--surface-faint) }
+.anki-table { min-width: 760px; margin: 0 }
+.anki-table th { position: sticky; top: 0; z-index: 1; padding: 11px var(--space-3); background: var(--menu-bg) }
+.anki-table td { padding: 10px var(--space-3) }
+/* Gruppen-Zeile ist keine Aktion: gleiche Fläche im Ruhe- und Hover-Zustand (eine Regel statt zwei). */
+.anki-table .anki-deck-group td, .anki-table .anki-deck-group:hover td { padding: var(--space-2) var(--space-3); cursor: default; background: none; color: var(--text2); font-size: var(--text-2xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase }
+.anki-rowbtns { text-align: right }
+@media (max-width: 700px) {
+	.library.anki { padding: var(--space-5) var(--space-4) calc(112px + env(safe-area-inset-bottom)) }
+	.library.anki .lib-head { align-items: stretch; gap: 10px; margin-bottom: 18px; padding-bottom: 14px }
+	.library.anki .lib-head h1 { flex: 1 0 100%; font-size: 26px }
+	.lib-head-actions { flex: 1 0 100% }
+	.library.anki .lib-head > .tabs { order: 2; justify-content: space-between }
+	.anki-home { margin-bottom: var(--space-5) }
+	.anki-modes button { flex: 1 1 calc(50% - 4px); min-height: 40px }
+	.anki-new { margin-left: auto }
+	.deck-row { grid-template-columns: 34px minmax(0, 1fr) auto; row-gap: var(--space-2); padding: 10px; margin-left: calc(var(--deck-depth, 0) * var(--space-3)) }
+	.deck-actions { grid-column: 1 / -1 }
+	.deck-actions .deck-study, .deck-actions .deck-feyn { flex: 1; min-height: 40px }
+	.deck-name { font-size: var(--text-base) }
+	.deck-meta { font-size: var(--text-2xs) }
+	#ankiSearch { flex-basis: 100%; max-width: none; width: 100% }
+	.anki-browser-table { margin-inline: -2px; border-radius: var(--radius-lg) }
+	.anki-table { min-width: 590px }
+	.anki-table th:nth-child(5), .anki-table td:nth-child(5), .anki-table th:nth-child(6), .anki-table td:nth-child(6), .anki-table th:nth-child(7), .anki-table td:nth-child(7) { display: none }
+	.anki-table .anki-deck-group td { display: table-cell !important }
+	.anki-table td, .anki-table th { padding-inline: 9px }
+	.anki-rowbtns button { min-width: 36px; min-height: 36px }
+}
+@media (pointer: coarse) {
+	.deck-actions button, .anki-toolbar .menu-chip { min-height: 40px }
+}
+/* ================= Anki-Lernlayout (17. Juli) ================= */
+/* Zähler „neu · lernen · wdh.“ stehen wie in Anki direkt ÜBER der Aktion */
+.study-counts-row { text-align: center; font-size: var(--text-sm); color: var(--text2); margin: 10px 0 2px }
+/* Duplikat entfernt (28. Juli): Die Fußleiste steht kanonisch weiter oben bei .study-footer —
+   diese zweite, abweichende Regel überschrieb dort still die Abstände. */
+/* ---------- Stapel-Übersicht: 🧑‍🏫 Feynman-Start je Stapel ---------- */
+.deck-feyn { white-space: nowrap }
+/* ---------- 📈 Lern-Analyse (lernmuster.js) ---------- */
+.card-face.tappable { cursor: pointer }
+.deck-actions .deck-del { color: var(--danger) }
+
+/* == 🃏 Lern-Bühne (kanonisch) ==
+   EINE klar erkennbare Karte: Frage oben, „Antwort zeigen“ als eindeutiger nächster Schritt,
+   Bewertung als farbkodierte Leiste. Karte, Kartenflächen und Bewertung standen vorher an vier
+   Stellen der Datei; mehrere dieser Regeln waren durch Spezifität bereits wirkungslos.
+   Dichte und Höhe laufen jetzt über vier Variablen — die Breakpoints setzen nur noch diese. */
+.anki-study-mode .study-card {
+	/* Kartenhöhe: so groß wie möglich, aber 100dvh minus Reserve für Kopfzeile + Fußleiste —
+	   so bleibt „Bearbeiten/Aussetzen/Optionen“ IMMER im sichtbaren Bereich. */
+	--stage-min-h: min(62dvh, calc(100dvh - 200px), 620px);
+	--stage-pad: clamp(20px, 4vw, 44px);
+	--stage-top: 24px;
+	--stage-gap: 12px;
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	justify-content: flex-start;
+	gap: var(--stage-gap);
+	width: var(--study-w);
+	max-width: none;
+	min-height: var(--stage-min-h);
+	margin: var(--stage-top) auto 0;
+	padding: var(--stage-pad);
+	overflow: hidden;
+	border: 1px solid var(--edge);
+	border-radius: var(--radius-xl);
+	background: linear-gradient(145deg, var(--surface-hover), var(--surface-subtle));
+	box-shadow: var(--shadow-dialog), inset 0 1px 0 rgba(255,255,255,.05);
+}
+/* Kopfzeile in der Karte: Stapel links, Status rechts als Pille — bewusst klein und ruhig */
+.study-meta-bar { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-2xs); font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--text2) }
+.study-meta-deck { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left }
+.study-meta-bar .study-keys { flex-shrink: 0; margin-left: 0; font-weight: 500 }
+.study-meta-bar .study-zen { flex-shrink: 0; margin: 0 }
+.study-meta-state { flex-shrink: 0; padding: 2px var(--space-2); border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent) }
+/* FRAGE/ANTWORT-Labels: sofort klar, was gerade abgerufen werden soll */
+.study-side-label { font-size: var(--text-3xs); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--text2); text-align: center; margin-top: 2px }
+/* Kartenflächen: keine eigenen Boxen — die Bühne IST die Karte.
+   Die Frage behält ihre natürliche Höhe, nur die Antwort scrollt. */
+.anki-study-mode .study-card .card-face {
+	/* Spalte: mehrere Blöcke (Absätze, Formel, Grafik) stehen untereinander, nicht nebeneinander.
+	   „safe“: zu hohe Antworten laufen nach unten über statt oben unerreichbar abgeschnitten. */
+	display: flex;
+	flex-direction: column;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: safe center;
+	min-height: 0;
+	/* .md begrenzt Text auf 76ch — die Fläche selbst steht trotzdem mittig in der Karte
+	   (sonst klebt die kleine Frage nach dem Aufdecken links). */
+	margin-left: auto;
+	margin-right: auto;
+	padding: clamp(18px, 4vw, 40px) clamp(var(--space-2), 3vw, 28px);
+	overflow: visible;
+	overscroll-behavior: contain;
+	border: none;
+	background: transparent;
+	text-align: center;
+	font-size: clamp(17px, 2.2vw, 22px);
+	line-height: 1.5;
+}
+.anki-study-mode .study-card .card-face.back { flex: 1 1 auto; overflow: auto }
+.anki-study-mode .study-card .card-face > * { width: 100% }
+.anki-study-mode .study-card .card-face .md { max-width: 34rem; margin: 0 auto }
+/* Die Breakpoints der Kartenfläche stehen direkt hier: gleiche Spezifität wie die Regel darüber,
+   also entscheidet die Reihenfolge — getrennt aufbewahrt wäre das eine Falle. */
+@media (max-width: 600px) {
+	.anki-study-mode .study-card .card-face { padding: 18px var(--space-1); font-size: 17px }
+}
+@media (min-width: 769px) and (max-width: 1024px) {
+	.anki-study-mode .study-card .card-face { font-size: clamp(18px, 2vw, 21px) }
+}
+/* Aufgedeckt: Die Antwort bekommt den Platz. Ihr Scrollbereich braucht keinen großen Innenabstand,
+   und die schon bekannte Frage rückt klein und ruhig darüber (wie bei Anki).
+   Höhere Spezifität als die Breakpoints oben — gilt auf jeder Breite. */
+.anki-study-mode .study-card .card-face.back { padding-top: var(--space-2); padding-bottom: var(--space-2) }
+.anki-study-mode .study-card.revealed .card-face.front { padding-top: var(--space-1); padding-bottom: var(--space-2); font-size: clamp(15px, 1.5vw, 17px); color: var(--text2) }
+/* Die Frage füllt den freien Platz nach unten, damit Bewertung und Aktion fest sitzen. */
+.anki-study-mode .study-card .grades,
+.anki-study-mode .study-card .modal-actions { flex: 0 0 auto; margin: auto 0 0; padding-top: var(--space-4) }
+/* Trennlinie mit Label statt nacktem <hr> — border-top der Basisregel explizit aus, sonst Doppellinie über dem Label */
+.anki-study-mode .study-divider { display: flex; align-items: center; gap: var(--space-3); margin: 2px 0; border-top: none }
+.anki-study-mode .study-divider::before, .anki-study-mode .study-divider::after { content: ""; flex: 1; height: 1px; background: var(--edge) }
+.anki-study-mode .study-divider span { font-size: var(--text-3xs); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent) }
+/* „Antwort zeigen“ = DER nächste Schritt: groß, mittig, akzentfarben (Feynman-Mini-Variante bleibt klein).
+   Akzent-Schatten statt Vollton-Block, Hover hebt den Knopf leicht an. */
+.anki-study-mode .study-reveal-controls { display: flex; flex-direction: column; gap: 10px; margin-top: auto }
+.anki-study-mode .study-reveal-controls .modal-actions { justify-content: center; margin-top: 0 }
+.anki-study-mode .study-reveal-controls [data-ankishowback]:not(.mini) { min-width: 220px; min-height: 48px; border-radius: var(--radius-lg); background: var(--accent); color: var(--on-accent); font-size: var(--text-md); font-weight: 700; box-shadow: 0 6px 24px rgb(var(--accent-rgb) / .28); transition: box-shadow var(--motion-base) var(--ease-out), transform var(--motion-base) var(--ease-out) }
+.anki-study-mode .study-reveal-controls [data-ankishowback]:not(.mini):hover:not(:disabled) { box-shadow: 0 8px 30px rgb(var(--accent-rgb) / .38); transform: translateY(-1px) }
+/* Bewertung: vier gleiche Karten, Farbe zeigt sich erst im Hover — die Leiste wirkt ruhig,
+   die Bedeutung bleibt über den farbigen Text lesbar. Spaltenzahl und Abstand hängen am Breakpoint. */
+.anki-study-mode .grades { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 10px }
+.anki-study-mode .grades [data-ankigrade] { min-height: 58px; border: 1px solid var(--edge); border-radius: var(--radius-lg); background: var(--surface-subtle); box-shadow: none; font-weight: 600; transition: background var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out), transform var(--motion-fast) var(--ease-out) }
+.anki-study-mode .grades [data-ankigrade]:hover { transform: translateY(-1px) }
+.anki-study-mode .grades [data-ankigrade="1"] { color: var(--danger) }
+.anki-study-mode .grades [data-ankigrade="2"] { color: rgb(var(--c-orange)) }
+.anki-study-mode .grades [data-ankigrade="3"] { color: var(--accent) }
+.anki-study-mode .grades [data-ankigrade="4"] { color: var(--success) }
+.anki-study-mode .grades [data-ankigrade="1"]:hover { background: var(--danger-soft); border-color: var(--danger-border) }
+.anki-study-mode .grades [data-ankigrade="2"]:hover { background: rgb(var(--c-orange) / .14); border-color: rgb(var(--c-orange) / .5) }
+.anki-study-mode .grades [data-ankigrade="3"]:hover { background: var(--accent-soft); border-color: var(--accent-border) }
+.anki-study-mode .grades [data-ankigrade="4"]:hover { background: var(--success-soft); border-color: var(--success-border) }
+.anki-study-mode .grades .grade-ivl { order: -1; font-size: var(--text-2xs); color: var(--text2) }
+.anki-study-mode .grades .grade-key { font-size: var(--text-3xs); color: var(--text2); opacity: .9 }
+/* Zähler-Zeile bleibt zentriert, rückt aber dichter an die Aktion */
+.anki-study-mode .study-counts-row { margin: var(--space-1) 0 0 }
+/* Mobil: kompaktere Bühne (die 2×2-Bewertung regelt der 600px-Block weiter oben). */
+@media (max-width: 560px) {
+	.anki-study-mode .study-card { --stage-min-h: 58dvh; --stage-pad: 18px 14px }
+}
+
+/* Der feste KI-Kreis unten rechts darf die Lern-Fußleiste nicht verdecken: die 96px
+   Bodenabstand stehen kanonisch in .library.anki, und die Kompakt-Regel nutzt :where(),
+   damit sie absichtlich dagegen verliert. */
+/* Folge-Fix zum Redesign: „Gratulation“-/Warte-Karten erben die große Bühne (min-height 62dvh),
+   ihr Inhalt klebte aber oben — jetzt auch vertikal zentriert. */
+.anki-study-mode .study-done, .anki-study-mode .study-wait { justify-content: center }
+
+/* == ⛶ Karteikarten-Vollbild (23. Juli): Body-Klasse "anki-zen" (app.js, data-ankizen) == */
+/* Nur wirksam, solange renderMain die sichtbare Anki-Ansicht am Body markiert. Beim
+   Ansichtswechsel kommen Seitenleiste und Tab-Leiste sofort zurück. */
+body.anki-zen.anki-view-open #sidebar, body.anki-zen.anki-view-open #tabbar { display: none }
+body.anki-zen.anki-view-open #app { grid-template-columns: minmax(0, 1fr) 340px }
+body.anki-zen.anki-view-open.panel-collapsed #app { grid-template-columns: minmax(0, 1fr) }
+body.anki-zen.anki-view-open.density-compact #app { grid-template-columns: minmax(0, 1fr) 320px }
+body.anki-zen.anki-view-open.density-compact.panel-collapsed #app { grid-template-columns: minmax(0, 1fr) }
+
+/* == 📐 Dichte ab Tablet-Breite ==
+   Werkzeugleiste und Kennzahlen sind auf jedem großen Schirm gleich dicht — das steht
+   einmal hier. Danach folgt nur noch, was sich zwischen Finger und Maus unterscheidet. */
+/* Touch ab Tablet-Breite: größere Bühne, weil Finger mehr Fläche brauchen. */
+@media (pointer: coarse) {
+	.library.anki { padding: 14px var(--space-4) 88px }
+	.anki-study-mode .study-card { --stage-top: 10px; --stage-min-h: min(80dvh, calc(100dvh - 210px), 900px); --stage-pad: clamp(16px, 2vw, 32px) }
+}
+/* Kompakt-Modus (randlose Fläche): weniger Außenabstand, dafür mehr Karteninhalt — der Modus
+   fehlte in der Lernansicht bisher komplett und erbte die komfortablen Abstände. */
+body.density-compact .anki-study-mode { padding: clamp(var(--space-2), 1.6vw, 18px) clamp(var(--space-3), 3vw, 40px) max(var(--space-3), env(safe-area-inset-bottom)) }
+body.density-compact .anki-study-mode .study-card { --stage-top: 8px; --stage-pad: clamp(14px, 1.8vw, 28px) }
+body.density-compact .library.anki { padding: 18px var(--space-6) 88px }
+
+
+/* Maus ab Desktop-Breite: dichter als Touch — der Zeiger trifft auch kleinere Ziele.
+   Der gewonnene Platz geht an den Karteninhalt. */
+@media (pointer: fine) and (min-width: 981px) {
+	.library.anki { padding: var(--space-4) 22px 88px }
+	.anki-study-mode .study-card { --stage-top: 8px; --stage-min-h: min(74dvh, calc(100dvh - 190px), 780px); --stage-pad: clamp(16px, 1.6vw, 28px); --stage-gap: 10px }
+	.anki-study-mode .grades { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2) }
+	.anki-study-mode .grades button { padding: var(--space-1-5) }
+	.anki-study-mode .study-reveal-controls { gap: var(--space-2) }
+	.anki-study-mode .study-reveal-controls [data-ankishowback]:not(.mini) { min-height: 42px }
+	.deck-row { padding: 10px 14px }
+}
+
+/* Helles Theme: dort ist die Navigation umgekehrt eine Spur DUNKLER als die weiße Dokumentfläche. */
+
+/* 5. Karteikarten-Übersicht */
+.anki-page .anki-modes button { border-color: transparent; border-radius: var(--radius-pill); font-weight: 600; background: var(--selected) }
+.anki-page .anki-modes button:hover:not(:disabled) { background: var(--selected-hover) }
+.anki-page .anki-stat { padding: 20px 22px; border: 0; border-radius: var(--radius-xl); background: var(--panel-solid); box-shadow: var(--shadow-card); transition: box-shadow .2s var(--ease-out), background .2s var(--ease-out), transform .3s var(--ease-spring) }
+.anki-page button.anki-stat:not(:disabled):hover { transform: none; box-shadow: var(--shadow-card-hover); background: var(--hover-bg) }
+.anki-page button.anki-stat:active:not(:disabled) { transform: scale(.99) }
+.anki-page .anki-stat > b { font-size: 30px; font-variant-numeric: tabular-nums }
+.anki-page button.anki-stat.due { background: var(--selected); color: var(--text); box-shadow: 0 0 0 1px var(--accent-border); filter: none }
+.anki-page button.anki-stat.due:hover:not(:disabled) { background: var(--selected-hover); filter: none }
+.anki-page button.anki-stat.due :is(small, span) { color: var(--text2); opacity: 1 }
+.anki-page button.anki-stat.due > b { color: var(--accent) }
+.anki-page .deck-list { gap: 8px }
+.anki-page .deck-row { padding: 12px 16px; min-height: 0; border: 0; border-radius: var(--radius-xl); background: var(--panel-solid); box-shadow: var(--shadow-card); transition: box-shadow .2s var(--ease-out), background .2s var(--ease-out), transform .3s var(--ease-spring) }
+.anki-page .deck-row:hover { transform: none; box-shadow: var(--shadow-card-hover); background: var(--hover-bg) }
+.anki-page .deck-row:active:not(:disabled) { transform: scale(.99) }
+/* Das ⋯-Menü sitzt IN der Zeile und ist position: fixed. Jede Transformation der Zeile
+   (Drück-Effekt oben, 0,3 s Rückfedern) macht sie zum Bezugsrahmen – das Menü stand dann
+   außerhalb des Bildes und erschien erst nach dem Rückfedern. Offenes Menü = keine Transformation. */
+.anki-page .deck-row:has(> [data-deckmenu-panel]) { transform: none; transition: none }
+.anki-page .deck-ico { width: 34px; height: 34px; border-radius: 50%; background: var(--hover); font-size: 17px }
+.anki-page .cnt-due { display: inline-block; padding: 1px 9px; border-radius: var(--radius-pill); background: var(--due-soft); color: color-mix(in srgb, var(--warn) 70%, var(--text)) }
+.anki-page .deck-study { border: 0; border-radius: var(--radius-pill); padding: 6px 16px; background: var(--accent); color: var(--on-accent); transition: transform .45s var(--ease-spring), filter .2s }
+.anki-page .deck-study:hover:not(:disabled) { transform: none; filter: brightness(1.06) }
+.anki-page .deck-feyn { border: 0; border-radius: var(--radius-pill); background: var(--selected) }
+.anki-page .deck-actions button:disabled { background: var(--surface-hover); color: var(--text2); opacity: 1 }
+.anki-page .deck-actions .deck-iconbtn { border-radius: var(--radius-pill) }
+
+/* 6. Lernmodus */
+.anki-study-mode .study-card { border-radius: var(--radius-xl) }
+.anki-study-mode .study-meta-state, .anki-study-mode .study-side-label { display: inline-block; padding: 2px 12px; border-radius: var(--radius-pill); background: var(--selected); color: var(--text); font-weight: 600 }
+.anki-study-mode .study-side-label { align-self: center }
+.anki-study-mode .grades [data-ankigrade] { --gc: var(--accent); border: 0; border-radius: var(--radius-lg); background: color-mix(in srgb, var(--gc) 14%, transparent); color: var(--text); transition: transform .45s var(--ease-spring), background .2s var(--ease-out) }
+.anki-study-mode .grades [data-ankigrade]:hover:not(:disabled) { transform: none; background: color-mix(in srgb, var(--gc) 24%, transparent) }
+.anki-study-mode .grades [data-ankigrade="1"] { --gc: var(--danger, #e5484d) }
+.anki-study-mode .grades [data-ankigrade="2"] { --gc: var(--warn) }
+.anki-study-mode .grades [data-ankigrade="3"] { --gc: var(--success) }
+.anki-study-mode .grades [data-ankigrade] .grade-key { opacity: .6 }
+.anki-study-mode [data-ankishowback]:not(.mini) { border: 0; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font-weight: 600; transition: transform .45s var(--ease-spring), filter .2s }
+.anki-study-mode [data-ankishowback]:not(.mini):hover:not(:disabled) { transform: none; filter: brightness(1.06) }
+.anki-study-mode .exp-answer { border-radius: var(--radius-lg) }
+.anki-study-mode .study-reveal-controls [data-ankishowback]:not(.mini), .anki-study-mode .study-reveal-controls [data-ankishowback]:not(.mini):hover:not(:disabled) { box-shadow: none }
+.anki-study-mode :is(.study-exit-btn, .study-footer .mini) { border-radius: var(--radius-pill) }
+
+/* == Lernansicht: Höhe bis unten nutzen ==
+   Die 88–96px Bodenabstand von .library.anki halten in Listen den KI-Kreis (#btnAiFab, unten
+   rechts) frei. In der Lernansicht steht darunter nur die Fußleiste: Sie ist so breit wie die
+   Karte, der Kreis liegt also daneben. Nur wenn die Fläche so schmal ist, dass die Fußleiste
+   bis an den Rand reicht, hält ihr padding-right (76px, siehe .study-footer) ihn frei.
+   Steht am Dateiende, damit es alle .library.anki-Varianten (Touch, Maus, Kompakt) schlägt. */
+body .library.anki.anki-study-mode { padding-bottom: max(var(--space-3), env(safe-area-inset-bottom)); container-type: inline-size }
+@container (min-width: 1200px) {
+	body.panel-collapsed.anki-study-open .anki-study-mode .study-footer { padding-right: 0 }
+}
+
+.deck-row, .study-head, .grades { -webkit-user-select: none; user-select: none }
+.anki-page .anki-lead, .anki-stat > b, .anki-study-mode .card-face { font-family: var(--font-display) }
+.anki-page .anki-lead { font-size: 28px; line-height: 1.3; letter-spacing: -.02em; font-weight: 500 }
+@media (pointer: coarse) {
+	.grade-key, .study-keys { display: none }   /* Touch: Tastatur-Hinweise ergeben keinen Sinn */
+}
+@media (max-width: 600px) {
+	.grades { flex-wrap: wrap }
+	.grades button { min-height: 48px }
+}

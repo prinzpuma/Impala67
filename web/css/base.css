@@ -11,10 +11,16 @@ img { -webkit-user-drag: none }
 ::selection { background: var(--accent-soft); color: var(--text) }
 
 /* Typografie-Details: ruhige Zeilenumbrüche, gleich breite Ziffern in Zählern */
-h1, h2, h3, .blk-h, .home-hero h1, .change-page-title, .study-side-label { text-wrap: balance }
+h1, h2, h3, h4, .blk-h, .home-hero h1, .change-page-title, .study-side-label { text-wrap: balance }
 .md, .blk-body, .card-face { text-wrap: pretty }
-.kpi-num, .deck-badge, .study-counts-row, .lib-tab-n, .badge, kbd { font-variant-numeric: tabular-nums }
+.kpi-num, .deck-badge, .study-counts-row, .lib-tab-n, .badge, kbd, .bar-label, .study-head, .row .hint, .ai-provider-count { font-variant-numeric: tabular-nums }
 .hint { line-height: 1.5 }
+.hint, small { font-size: var(--text-sm) }
+
+/* Ansichten (Home, Bibliothek, Chat): eine Titel- und Textgröße */
+.home, .library, .chat-full-wrap { font-size: var(--text-md) }
+.home h1, .library h1, .chat-full-wrap h1 { font-size: var(--text-xl); letter-spacing: -.025em; line-height: 1.15 }
+.home h2, .library h2 { font-size: var(--text-lg); letter-spacing: -.015em }
 
 /* Icons aus icons.svg (icons.js → icon("name")): Größe folgt der Schrift, Farbe dem Text */
 .i { display: inline-block; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; flex: none; vertical-align: -0.15em; overflow: visible }
@@ -60,9 +66,19 @@ button:not(:disabled):active, .tabchip:active, .lib-card:active, .cal-day:active
 /* Touch: keine Doppeltipp-Zoom-Verzögerung, kein grauer Tipp-Blitz */
 button, .row, .tab, .tabchip, .lib-card, .cal-day, .menu-item, .palette-item { touch-action: manipulation }
 button, input, textarea, select, .row, .lib-card, .cal-day { -webkit-tap-highlight-color: transparent }
+button, .tabchip, .row, .deck-row { -webkit-touch-callout: none }   /* kein iPad-Langdruck-Menü auf Bedienelementen */
+/* Touch kennt kein echtes Hover: angetippte Flächen bleiben sonst angehoben stehen. Volle Selektoren
+   (nicht :where), damit die Regeln gegen die Hover-Regeln der Bereiche gewinnen; any-pointer greift
+   auch am iPad mit Trackpad, sonst bräuchte „Lernen“ zwei Tipps. */
+@media (any-pointer: coarse) {
+	.lib-card:hover, .deck-row:hover, .heft-swatch:hover, .blk-calloutdot:hover, .blk-cdot:hover, .grades [data-ankigrade]:hover, .study-reveal-controls [data-ankishowback]:hover { transform: none }
+	.lib-card:active, .deck-row:active { transform: none; background: var(--surface-hover) }
+	.deck-actions .deck-iconbtn { opacity: 1 }
+}
 
 /* Leerer Zustand */
 .empty { color: var(--text2); padding: var(--space-4); text-align: center }
+.empty.small { padding: var(--space-1) 10px; font-size: var(--text-sm); text-align: left }
 
 /* Scrollleisten: schlank, ohne Spur, überall gleich */
 ::-webkit-scrollbar { width: 8px; height: 8px; background: transparent }
@@ -76,5 +92,10 @@ button, input, textarea, select, .row, .lib-card, .cal-day { -webkit-tap-highlig
 }
 
 /* Performance-Modus: keine Animationen, kein Milchglas */
-body.perf-mode *:not(.boot-spinner):not(#bootSplash *) { animation: none !important; transition: none !important }
 body.perf-mode * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important }
+
+/* Performance-Modus: auch manuell wählbar, zusätzlich zum Betr… */
+body.perf-mode *:not(.boot-spinner):not(#bootSplash *), body.perf-mode *::before, body.perf-mode *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important }
+@media (prefers-reduced-motion: reduce) {
+	*:not(.boot-spinner):not(#bootSplash *), *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important }
+}

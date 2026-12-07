@@ -1,0 +1,224 @@
+/* ==========================================================================
+   nav.css — Seitenleiste (Baum, Bereichs-Tabs, Fußleiste), Tab-Leiste, Hochformat-Hinweis
+   Nur Tokens aus tokens.css verwenden; Bausteine (Knöpfe, Menüs, Felder) stehen in ui.css.
+   ========================================================================== */
+
+/* Touch generell (iPad in JEDER Groesse und Ausrichtung): Ohne u… */
+@media (pointer: coarse) {
+	#tree .row, .deck-tree-row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none }
+}
+/* == Sidebar == */
+#sidebar { display: flex; flex-direction: column; padding: 14px 10px; gap: 10px }
+#search { width: 100% }
+#tree { flex: 1; overflow-y: auto }
+/* Seitenleiste: Scrollleiste nur beim Darüberfahren und schmal, damit sie neben dem Baum nicht stört. */
+#tree::-webkit-scrollbar { width: 6px }
+#tree::-webkit-scrollbar-thumb { background: transparent; border-width: 1px }
+#tree:hover::-webkit-scrollbar-thumb { background: var(--scroll-thumb); background-clip: content-box }
+#tree::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); background-clip: content-box }
+.row { display: flex; align-items: center; gap: 2px; padding: 7px var(--space-2); border-radius: var(--radius-md); cursor: pointer; color: var(--text2) }
+.row-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 2px }
+.row-add { opacity: 0; min-height: 0; height: 22px; padding: 0 7px; border: none; background: transparent; color: var(--text2); font-size: var(--text-md); line-height: 1 }
+.row:hover .row-add, .row:focus-within .row-add { opacity: 1 }
+.row-add:hover { color: var(--accent); background: var(--surface-active) }
+/* 🖥 Maus/Desktop: Der Name nutzt die GANZE Zeilenbreite und steht voll ausgeschrieben da.
+   Erst beim Hover belegen ⋯ und + wirklich Platz — dann kürzt der Titel links davon mit „…“
+   (genau wie in Notion). Vorher reservierten die unsichtbaren Knöpfe den Platz dauerhaft,
+   deshalb waren Heft-/Seitennamen auch ohne Hover abgeschnitten. */
+@media (hover: hover) and (pointer: fine) {
+	.row .row-add { width: 0; min-width: 0; padding: 0; border: 0; overflow: hidden; flex: 0 0 auto }
+	.row:hover .row-add, .row:focus-within .row-add { width: auto; min-width: 22px; padding: 0 7px }
+	.chat-row:hover .chat-date, .chat-row:focus-within .chat-date { display: none }
+}
+.chat-row-actions { display: flex; align-items: center; gap: 2px }
+/* ↔️ Breite der linken Spalte ziehbar: Griff an der rechten Kante, Wert lebt in --sidebar-w
+   (app.js schreibt sie inline auf <body> und merkt sie lokal). Doppelklick = Standardbreite. */
+#sidebar { position: relative }
+#sidebarResizer { position: absolute; top: 0; right: -4px; bottom: 0; width: 8px; z-index: 6; cursor: col-resize; background: transparent; touch-action: none }
+#sidebarResizer:hover, body.sidebar-resizing #sidebarResizer { background: var(--accent-soft) }
+body.sidebar-resizing { cursor: col-resize; user-select: none }
+body.sidebar-collapsed #sidebarResizer { display: none }
+@media (max-width: 980px) {
+	#sidebarResizer { display: none }
+}
+.row:hover { background: var(--surface); color: var(--text) }
+.row-rename-input { flex: 1; min-width: 0; font: inherit; font-size: var(--text-base); color: var(--text); background: var(--input-bg); border: 1px solid var(--accent); border-radius: var(--radius-xs); padding: 1px var(--space-1-5); outline: none; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default }
+.row.active { background: var(--accent-soft); color: var(--text); border: none; box-shadow: none }
+.side-foot { display: flex; flex-direction: column; gap: 2px; padding-top: var(--space-2); border-top: 1px solid var(--edge-soft) }
+.side-foot button { display: flex; align-items: center; gap: var(--space-2); background: transparent; text-align: left; color: var(--text2) }
+.side-foot button:hover { background: var(--edge-soft); color: var(--text) }
+#btnReview.attention { color: var(--accent) }
+/* Ein-/Ausklapp-Pfeile (Workspaces und Seiten mit Unterseiten) */
+.row-chevron { min-height: 0; width: 16px; height: 16px; padding: 0; background: transparent; color: var(--text2); font-size: var(--text-3xs); display: flex; align-items: center; justify-content: center; transition: transform .12s; flex-shrink: 0 }
+.row-chevron.open { transform: rotate(90deg) }
+.row-chevron.spacer { visibility: hidden }
+/* 🖱 (29. Juli) Aufklapp-Pfeile erscheinen erst beim Hover (wie in Notion) — der Baum wirkt ruhig,
+   der Platz bleibt aber reserviert, damit beim Hover nichts verrutscht. Aktive Zeile zeigt ihn immer. */
+@media (hover: hover) and (pointer: fine) {
+	.row .row-chevron:not(.spacer) { opacity: 0; transition: opacity var(--motion-fast) ease, transform .12s }
+	.row:hover .row-chevron, .row:focus-within .row-chevron, .row.active .row-chevron { opacity: 1 }
+}
+.row-chevron:hover { background: var(--surface-active) }
+/* Floating-Menüs: eine Surface für ⋯/Teilen/Anhang/Refine (wie m… */
+.row { position: relative }
+#tabbar { display: flex; align-items: center; gap: 2px; padding: var(--tab-bar-pad) var(--space-2); border-bottom: 1px solid var(--edge-soft); flex-shrink: 0; overflow-x: auto; background: var(--panel-solid) }
+.navbtn { min-height: 26px; padding: 2px var(--space-2); background: transparent; color: var(--text2); font-size: 16px }
+.navbtn:disabled { opacity: .3; cursor: default }
+.navbtn:hover:not(:disabled) { background: var(--surface-hover); color: var(--text) }
+.tabstrip { display: flex; align-items: center; gap: var(--tab-gap); overflow-x: auto }
+/* Tabs: wie Zeilen der Seitenliste (Ecke, Hover, aktive Tönung); Größe je Dichte-Modus */
+body { --tab-h: 34px; --tab-pad-x: 12px; --tab-gap: 4px; --tab-bar-pad: var(--space-2); --tab-font: var(--text-base) }
+body.density-compact { --tab-h: 28px; --tab-pad-x: 10px; --tab-gap: 2px; --tab-bar-pad: var(--space-1); --tab-font: var(--text-sm) }
+.tabchip { display: flex; align-items: center; gap: var(--space-1-5); height: var(--tab-h); padding: 0 var(--space-1) 0 var(--tab-pad-x); border-radius: var(--radius-sm); cursor: pointer; font-size: var(--tab-font); color: var(--text2); white-space: nowrap; flex: 0 1 180px; min-width: 96px; max-width: 180px; border: none; background: transparent; transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease }
+.tabchip-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.tabchip:hover { background: var(--hover); color: var(--text) }
+.tabchip.active, .tabchip.active:hover { background: var(--selected); color: var(--text) }
+.tabchip-x { flex-shrink: 0; width: 20px; height: 20px; min-height: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: var(--text2); font-size: var(--text-2xs); border-radius: var(--radius-xs); opacity: 0; transition: opacity var(--motion-fast), background var(--motion-fast) }
+.tabchip:hover .tabchip-x, .tabchip.active .tabchip-x, .tabchip-x:focus-visible { opacity: 1 }
+@media (hover: none) { .tabchip-x { opacity: 1 } }
+.tabchip-x:hover { color: var(--text); background: var(--selected) }
+/* Neuer-Tab-„+“: runder Knopf hinter dem letzten Tab */
+.tabchip-new { flex: 0 0 auto; width: var(--tab-h); min-width: var(--tab-h); max-width: var(--tab-h); min-height: 0; justify-content: center; padding: 0; font-size: 17px; line-height: 1; color: var(--text2); background: transparent; border: none; border-radius: var(--radius-sm) }
+.tabchip-new:hover { background: var(--hover); color: var(--text) }
+
+/* Vertikale Tabs in der Seitenleiste — 1:1 identisch mit Seitenbaum-Design */
+.sidebar-tabs-box { margin: 2px 0 var(--space-3); padding: 6px; border: 1px solid var(--edge-soft); border-radius: var(--radius-md); background: var(--surface-subtle) }
+body.density-compact .sidebar-tabs-box { padding: 4px; margin-bottom: var(--space-2) }
+.sidebar-tabs-box .ws-tabs-head { margin-top: 0 }
+.sidebar-tabs { display: flex; flex-direction: column; gap: 1px }
+.sidebar-tab-row .sidebar-tab-x { font-size: var(--text-2xs); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-xs); cursor: pointer }
+.sidebar-tab-row .sidebar-tab-x:hover { color: var(--text); background: var(--surface-hover-strong) }
+
+/* Offene Tabs: ＋-Button im Header */
+.sidebar-tab-head-add { width: 22px; height: 22px; min-height: 22px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: none; border-radius: var(--radius-xs); color: var(--text2); font-size: var(--text-base); line-height: 1; cursor: pointer; opacity: 0.85; transition: opacity var(--motion-fast), background var(--motion-fast), color var(--motion-fast) }
+.sidebar-tab-head-add:hover { opacity: 1; background: var(--surface-hover-strong); color: var(--text) }
+
+/* Topbar-Verhalten bei vertikalen Tabs */
+.topbar-sb-nav { display: none; align-items: center; gap: 2px; flex-shrink: 0 }
+.topbar-sb-nav .navbtn { width: 30px; height: 30px; min-height: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px }
+body.density-compact .topbar-sb-nav .navbtn { width: 26px; height: 26px; border-radius: var(--radius-xs) }
+@media (pointer: coarse) { .topbar-sb-nav .navbtn { width: 40px; height: 40px } }
+.topbar-nav-btn:disabled { opacity: .3; cursor: default; pointer-events: none }
+body.tabs-in-sidebar #tabbar .tabstrip { display: none }
+body.tabs-in-sidebar.page-open #tabbar,
+body.tabs-in-sidebar.heft-open #tabbar { display: none }
+body.tabs-in-sidebar.page-open .topbar-sb-nav { display: inline-flex }
+/* Vertikale Tabs: offene Seiten im Baum mit Punkt markiert (render.js rowHtml); beim Darüberfahren ✕ statt Punkt */
+.row-tabdot { width: 6px; height: 6px; margin: 0 6px 0 4px; border-radius: 50%; background: var(--accent); flex-shrink: 0 }
+.row:hover .row-tabdot, .row:focus-within .row-tabdot { display: none }
+.row.tab-open { color: var(--text); font-weight: 500 }
+/* == Linke Sidebar + runder KI-Schnellzugriff == */
+/* #tabbar-Grundlayout steht bereits im Hauptbereich; hier nur di… */
+#tabbar .tabstrip { flex: 1; min-width: 0 }
+/* Handy im Hochformat: statt eigener Handy-UI nur der Hinweis „Bitte quer halten“ (index.html). */
+#rotateHint { display: none }
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 700px) {
+	#rotateHint { position: fixed; inset: 0; z-index: 100000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-3); padding: var(--space-6); text-align: center; background: var(--panel-solid); color: var(--text) }
+	#rotateHint svg { animation: rotate-hint 2.4s ease-in-out infinite }
+	#rotateHint b { font-size: var(--text-lg) }
+	#rotateHint p { margin: 0; max-width: 28ch; color: var(--text2); line-height: 1.5 }
+	body:has(#rotateHint) { overflow: hidden }
+}
+@keyframes rotate-hint { 0%, 30% { transform: rotate(0) } 50%, 80% { transform: rotate(-90deg) } 100% { transform: rotate(0) } }
+@media (prefers-reduced-motion: reduce) { #rotateHint svg { animation: none } }
+/* Seitenleiste ein-/ausklappbar auf allen Breiten (keine eigene Handy-UI mehr). */
+#btnSidebarToggle { display: inline-flex }
+body.sidebar-collapsed #sidebar { display: none }
+body.sidebar-collapsed #app { grid-template-columns: minmax(0, 1fr) 340px }
+body.sidebar-collapsed.panel-collapsed #app { grid-template-columns: minmax(0, 1fr) }
+body.density-compact.sidebar-collapsed #app { grid-template-columns: minmax(0, 1fr) 320px }
+body.density-compact.sidebar-collapsed.panel-collapsed #app { grid-template-columns: minmax(0, 1fr) }
+/* == Topbar-Tabs (Home / Chats / Bibliothek / Suche) == */
+/* Einzeilig halten: Ein Umbruch während des Pillenwechsels verschiebt sonst den Baum. */
+.topbar { display: flex; align-items: center; gap: var(--space-1); flex-wrap: nowrap; padding-bottom: var(--space-2); border-bottom: 1px solid var(--edge-soft) }
+/* Such-Taste immer am rechten Rand der Sidebar-Topbar (unabhängi… */
+.topbar #btnSearchToggle { margin-left: auto }
+.tab { display: flex; align-items: center; border: none; background: transparent; border-radius: var(--radius-pill); padding: var(--space-1-5) 9px; color: var(--text2); min-height: 32px; flex-shrink: 0; transition: background .18s ease, color .18s ease }
+.tab:hover { background: var(--surface-hover) }
+.tab.active { background: var(--surface-active); color: var(--text); min-width: 0; flex-shrink: 1 }
+/* 🐛 Fix (28. Juli, JS-frei): Auf Geräten mit Touch-Eingabe klebt :hover nach dem Tipp auf der
+   zuletzt berührten Pille fest — dadurch sah die falsche Pille „ausgewählt“ aus. (any-pointer:
+   coarse) greift auch am iPad mit Trackpad oder im Desktop-Modus und braucht kein Skript.
+   Statt Hover gibt es kurzes Antipp-Feedback; die aktive Pille behält ihre Fläche. */
+@media (any-pointer: coarse) {
+	.tab:hover { background: transparent }
+	.tab.active, .tab.active:hover { background: var(--surface-active) }
+	.tab:active { background: var(--surface-hover-strong) }
+}
+.tab svg { display: block }
+.tab .tab-label { font-weight: 600; font-size: var(--text-base); white-space: nowrap; overflow: hidden; max-width: 0; opacity: 0; margin-left: 0; transition: opacity .16s ease }
+/* Nur die aktive Pille zeigt das Label — renderTopbar setzt gena… */
+.tab.active .tab-label { max-width: 110px; opacity: 1; margin-left: var(--space-1-5) }
+#search[hidden] { display: none }
+.ws-head { display: flex; align-items: center; gap: 2px; padding: 2px var(--space-1); margin-top: var(--space-1); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.5px; color: var(--text2); text-transform: uppercase }
+.ws-head .ws-name { flex: 1; padding-left: 2px }
+.row.drop-target { box-shadow: inset 0 0 0 1px var(--accent) }
+.row .hint { font-size: var(--text-2xs); flex-shrink: 0 }
+/* == Mobile Touch-Feinschliff: größere Tipp-Flächen, kein Callout == */
+@media (max-width: 768px) {
+	/* Größere Tipp-Flächen nur auf kleinen Ansichten. Touch-Laptops behalten die kompakte UI. */
+	.navbtn, .row-add, .tabchip-x, .tab { min-height: 44px }
+	.navbtn, .tab { min-width: 44px }
+	.navbtn, .row-add, .tabchip-x, .tabchip, .tab, .row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none }
+	.navbtn:active, .row-add:active, .tabchip-x:active, .tabchip:active, .tab:active, .row:active, .home-continue:active { opacity: 0.6 }
+	#tree, #chatLog, .tabstrip, .block-editor, .library, .home, #main { -webkit-overflow-scrolling: touch }
+}
+/* == Stapel-Baum in der Sidebar (Anki-Tab) == */
+/* UI-Fix v7 */
+.deck-badge { flex-shrink: 0; font-size: var(--text-2xs); min-width: 18px; text-align: center; border-radius: var(--radius-lg); padding: 1px 5px; margin-left: 2px; background: var(--success-soft); color: var(--success) }
+.deck-badge.due { background: var(--accent-soft); color: var(--accent) }
+.deck-tree-row .row-add { font-size: var(--text-xs) }
+/* == Helles Theme (Gerätewahl in den Einstellungen) == */
+/* == Feinschliff: einheitliche dezente Übergänge + kleine Spieler == */
+/* DRY: Button-Übergänge + :active-Scale sind kanonisch oben im Bewegungssystem (Design-System v2) definiert */
+.side-foot button svg, .tab svg { flex-shrink: 0 }
+#btnReview.attention svg { animation: wiggle 2.6s ease-in-out infinite }
+@keyframes wiggle {
+	0%, 88%, 100% { transform: none }
+	92% { transform: rotate(-8deg) }
+	96% { transform: rotate(8deg) }
+}
+/* Desktop: Karteikarten bleiben in der Topbar (rechts neben Chat). */
+@media (min-width: 769px) {
+	.side-foot #btnCards { display: none }
+}
+/* 8. Seitenleiste, Tab-Leiste, Kopfzeile */
+.notion-tree-workspace { border-top: 0; margin-top: 12px }
+.notion-tree-row { border-top: 0; border-radius: var(--radius-sm); margin: 1px 0 }
+.notion-tree-row:hover { background: var(--hover) }
+.notion-tree-caret { border-radius: var(--radius-pill) }
+.notion-tree-caret:hover { background: var(--selected) }
+.notion-tree-meta { padding: 1px 8px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text) 6%, transparent) }
+.side-foot button { border-radius: var(--radius-sm) }
+.side-foot button:hover { background: var(--hover) }
+.ws-head { letter-spacing: 0; text-transform: none; font-size: var(--text-sm) }
+:is(#tree .row, #sidebar .topbar .tab) { position: relative; isolation: isolate; border-radius: var(--radius-sm) }
+#tree .row:has(> .page-menu) { z-index: 5 }
+#sidebar .topbar .tab, .navbtn { border-radius: var(--radius-btn) }
+:is(#tree .row, #sidebar .topbar .tab):hover { background: var(--hover) }
+:is(#tree .row, #sidebar .topbar .tab).active { background: transparent; color: var(--text) }
+:is(#tree .row, #sidebar .topbar .tab).active::before {
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: -1;
+	border-radius: inherit;
+	background: var(--selected);
+}
+.navbtn:hover:not(:disabled) { background: var(--hover) }
+.tab.active { background: var(--selected); color: var(--text) }
+.crumb { padding: 1px 8px; border-radius: var(--radius-pill) }
+.crumb:not(.current):hover { background: var(--hover); color: var(--text) }
+
+/* Tab-Leiste: keine Textauswahl, keine Scrollleiste */
+#tabbar { -webkit-user-select: none; user-select: none; scrollbar-width: none }
+#tabbar::-webkit-scrollbar { display: none }
+body.light .row.active { box-shadow: none }
+@media (max-width: 768px) {
+	.side-foot button, .row { min-height: 44px }
+}
+/* Touch (auch iPad mit Trackpad): ＋ in Baumzeilen immer sichtbar, Tippfläche höher als das Symbol */
+@media (any-pointer: coarse) {
+	.row-add { position: relative; min-width: 36px; opacity: 1 }
+	.row-add::after { content: ""; position: absolute; inset: -8px 0 }
+}

@@ -221,12 +221,16 @@ h3.blk-h { font-size: 1.12em }
 .blk.drop-above { box-shadow: inset 0 2px 0 var(--accent) }
 .blk.drop-below { box-shadow: inset 0 -2px 0 var(--accent) }
 /* == --- Menüs: Slash / Link / Block --- == */
-.blk-menu { position: fixed; z-index: var(--z-editor-pop); min-width: 260px; max-width: 330px; max-height: 340px; overflow-y: auto; background: var(--menu-bg); border: 1px solid var(--edge-soft); border-radius: var(--radius-md); box-shadow: var(--shadow-pop); padding: var(--space-1-5) }
-.blk-msec { font-size: var(--text-2xs); font-weight: 600; letter-spacing: 0.03em; text-transform: uppercase; color: var(--text2); padding: var(--space-2) 10px 3px }
-.blk-mi { display: flex; align-items: center; gap: 10px; padding: var(--space-1-5) 10px; border-radius: var(--radius-sm); cursor: pointer; font-size: var(--text-base); color: var(--text); user-select: none }
-.blk-mi:hover, .blk-mi.active { background: var(--surface-hover-strong) }
-.blk-mi small { margin-left: auto; color: var(--text2); font-size: var(--text-xs) }
+/* Aussehen wie jedes Menü (ui.css .menu); hier nur Lage, Größe und die div-Einträge des Editors */
+.blk-menu { position: fixed; z-index: var(--z-editor-pop); min-width: 260px; max-width: 330px; max-height: 340px }
+.blk-msec { padding: var(--space-2) var(--space-2) var(--space-1); color: var(--text2); font-size: var(--text-2xs); font-weight: var(--weight-strong); letter-spacing: .02em }
+.blk-msec:empty { flex: none; height: 1px; margin: var(--space-1) var(--space-2); padding: 0; background: var(--edge-soft) }   /* leere Überschrift = Trennlinie */
+.blk-mi { display: flex; align-items: center; gap: 10px; min-height: var(--menu-item-h); padding: var(--space-1) var(--space-2); border-radius: var(--radius-sm); cursor: pointer; font-size: var(--text-sm); line-height: 1.3; color: var(--text); -webkit-user-select: none; user-select: none }
+.blk-mi:hover { background: var(--hover) }
+.blk-mi.active { background: var(--selected) }   /* Tastatur-Auswahl bzw. aktueller Blocktyp */
+.blk-mi small { margin-left: auto; padding-left: var(--space-3); color: var(--text2); font-size: var(--text-2xs); white-space: nowrap }
 .blk-mi.danger { color: var(--danger) }
+.blk-mi.danger:hover { background: var(--danger-soft) }
 .blk-mi.disabled { color: var(--text2); cursor: default }
 .blk-mi.disabled:hover { background: transparent }
 .blk-mi-ic { width: 24px; height: 24px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; background: var(--surface-subtle); border: 1px solid var(--edge-soft); border-radius: var(--radius-xs); font-size: var(--text-sm) }
@@ -327,3 +331,18 @@ body.light .db-pill { color: color-mix(in srgb, rgb(var(--tone)) 70%, #000) }
 .db-add-row { display: flex; align-items: center; gap: var(--space-1-5); width: 100%; min-height: 38px; margin-top: var(--space-1-5); padding: 0 var(--space-3); background: none; border: 1px dashed var(--edge-soft); border-radius: var(--radius-lg); color: var(--text2); font-size: var(--text-sm); text-align: left; cursor: pointer; transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease }
 .db-add-row:hover { background: var(--surface-hover); color: var(--text) }
 @media (max-width: 600px) { .db-view { padding: 0 var(--space-4) } .db-props { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)) } }
+
+body.light .blk-codewrap { background: var(--surface-subtle); border-color: var(--edge) }
+body.light .blk-text a { color: var(--text); text-decoration-color: rgba(44, 44, 43, .35) }
+.blk-check:checked { animation: pop .18s ease }
+@keyframes pop { 50% { transform: scale(1.3) } }
+/* Touch: Griffe dauerhaft sichtbar, größere Ziele */
+@media (pointer: coarse) {
+	.blk-gutter { opacity: .55 }
+	.blk-plus, .blk-handle { width: 28px; height: 30px; font-size: 16px }
+	.blk-tablewrap .blk-tbtn { opacity: .6 }
+}
+@media (max-width: 600px) {
+	.block-editor { padding-right: var(--space-2) }
+	.blk-gutter { width: 38px }
+}
