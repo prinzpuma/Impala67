@@ -99,6 +99,7 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Handballen-Rücknahme (350 ms), zweiter Finger bricht Strich ab | ❌ | prüfen |
 | Seitenhintergrund (PDF-Seite, Arbeitsblatt): liegt fest, nicht auswählbar; ältere Apps zeigen „bitte aktualisieren“ | 🟡 Scans als Hintergrund, kein PDF-Import ins Heft | ✅ |
 | Import-Dialog mit Ziel und Position; PDF-Text übernehmen | 🟡 | 🟡 |
+| Heft öffnet mit genau dem Ausschnitt und Zoom, mit dem man es verlassen hat | ❌ | ❌ |
 | „Heft-Seite als Bild an KI anhängen“ | prüfen | prüfen |
 | KI-Arbeitsblätter aus Vorlagen direkt als Heftseiten erzeugen (`create_worksheet`) | ❌ | ❌ |
 
