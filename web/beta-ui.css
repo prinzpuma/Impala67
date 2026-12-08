@@ -3,10 +3,10 @@
    Alle Regeln hängen an body.beta-ui; Schalter aus = das Standard-Design, unverändert.
 
    Idee: Anordnung wie im Standard (abgesetzte Bereiche). Eine Form je Dichte, überall gleich:
-   Komfortabel ist rund mit EINER Rundung je Ebene – Bereiche (Seitenleiste, Tab-Leiste, Inhalt,
-   KI-Bereich), Karten und Menüs --radius-lg, alles Anklickbare darin (Knöpfe, Tabs, Zeilen)
-   --radius-md; das passt genau ineinander (16px außen − 4px Rand = 12px innen). Die Tab-Leiste
-   ist ein eigener schmaler Bereich über dem Inhalt, die Leiste oben links steht bündig daneben.
+   Komfortabel ist rund, abgeleitet aus zwei Werten: Bereiche (Seitenleiste, Tab-Leiste, Inhalt,
+   KI-Bereich), Karten und Menüs runden mit --radius-lg; die Kopfzeilen (Home-Leiste, Tab-Leiste,
+   KI-Kopf) haben ringsum --bar-pad Luft; alles Anklickbare (Knöpfe, Tabs, Zeilen) rundet mit
+   --radius-lg − --bar-pad und passt damit genau in die Ecke seines Bereichs.
    Kompakt ist eckig – keine Rundungen, nirgends.
    Notizen und Titel in der Leseschrift Literata, die Bedienung bleibt in der Systemschrift.
    Die Hintergrundfläche ist ein warmes Grau, die Inhaltsfläche weißes Papier (dunkel: fast schwarz,
@@ -32,10 +32,12 @@ body.beta-ui {
 	--font-display: var(--font-read);                     /* alle Titel */
 	--font-read-size: 17px;                               /* Fließtext im Editor (Schriftgröße M) */
 
-	/* Knöpfe und Zeilen (Seitenbaum, Tabs, Menüs, Navigation) haben dieselbe Form.
-	   Hier auf body ableiten: tokens.css löst --radius-btn schon auf :root auf, dann folgte es Kompakt nicht. */
-	--radius-btn: var(--radius-md);
-	--radius-row: var(--radius-md);
+	/* Kopfzeilen: Luft ringsum. Knöpfe und Zeilen (Seitenbaum, Tabs, Menüs, Navigation) haben dieselbe
+	   Form, abgeleitet aus Bereichs-Rundung minus Luft (Kompakt: 0). Auf body ableiten: tokens.css löst
+	   --radius-btn schon auf :root auf, dann folgte es Kompakt nicht. */
+	--bar-pad: 4px;
+	--radius-btn: max(0px, var(--radius-lg) - var(--bar-pad));
+	--radius-row: var(--radius-btn);
 }
 
 /* Dunkel: fast schwarzer Hintergrund, die Bereiche heben sich heller ab, der Inhalt am hellsten */
@@ -92,20 +94,20 @@ body.beta-ui.density-compact {
 body.beta-ui.font-s { --font-read-size: 16px }
 body.beta-ui.font-l { --font-read-size: 19px }
 
-/* 3. Tab-Leiste als eigener Bereich (Komfortabel) ---------------------------
-   Statt Leiste mit Trennstrich über dem Inhalt: schmaler Bereich (30px Tabs + 3px Luft + 1px Rand),
-   darunter der Inhalt als eigener Bereich. */
+/* 3. Kopfzeilen (Komfortabel) ------------------------------------------------
+   Tab-Leiste: eigener schmaler Bereich über dem Inhalt (Rand + --bar-pad + Tabs + --bar-pad + Rand).
+   Home-Leiste und KI-Kopf sind die Kopfzeilen ihrer Bereiche mit derselben Luft ringsum; ihr
+   Trennstrich liegt auf Höhe der Oberkante des Inhalts (Luft unten = --bar-pad + Abstand + 1px Rand). */
 body.beta-ui:not(.density-compact) { --tab-h: 30px }
 body.beta-ui:not(.density-compact) #mainWrap { gap: var(--app-gap); overflow: visible; border: 0; border-radius: 0; background: transparent }
-body.beta-ui:not(.density-compact) #tabbar { padding: 3px; border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--panel-solid) }
+body.beta-ui:not(.density-compact) #tabbar { padding: var(--bar-pad); border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--panel-solid) }
 body.beta-ui:not(.density-compact) #main { border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--panel-solid) }
-/* Leiste oben links (Home, Chats, Karten, Suche) auf derselben Höhe wie die Tabs, ihr Trennstrich
-   auf Höhe der Oberkante des Inhalts */
-body.beta-ui:not(.density-compact) #sidebar { padding-top: 3px }
-body.beta-ui:not(.density-compact) #sidebar .topbar { padding-bottom: calc(4px + var(--app-gap)) }
+body.beta-ui:not(.density-compact) #sidebar { padding: 0 10px 10px }
+body.beta-ui:not(.density-compact) :is(#sidebar .topbar, #panel .panel-head) { padding: var(--bar-pad) var(--bar-pad) calc(var(--bar-pad) + var(--app-gap) + 1px) }
+body.beta-ui:not(.density-compact) #sidebar .topbar { margin-inline: -10px }
 body.beta-ui:not(.density-compact) #sidebar .topbar .tab { min-height: var(--tab-h); padding-block: 0 }
-/* Kopf des KI-Bereichs ebenso: Inhalt auf Tab-Höhe, Trennstrich auf Höhe der Oberkante des Inhalts */
-body.beta-ui:not(.density-compact) #panel .panel-head { padding-top: 3px; padding-bottom: calc(4px + var(--app-gap)) }
+/* Titel im KI-Kopf mit derselben Einrückung wie die Beschriftungen der Knöpfe */
+body.beta-ui:not(.density-compact) #panel .panel-head-left { padding-left: var(--space-2) }
 /* Heft-Vollbild am Tablet (layout.css): Inhalt bis zum Rand, die Tab-Pille behält ihren Abstand */
 @media (pointer: coarse) and (max-width: 1024px) {
 	body.beta-ui.heft-open.sidebar-collapsed #main { border-radius: 0; border-color: transparent }
