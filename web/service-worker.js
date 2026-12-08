@@ -221,9 +221,85 @@ async function cacheAppFile(cache, path) {
 	await cache.put(path, res);
 }
 
+// --- Delta-Update -----------------------------------------------------------
+// assets.json (bei jedem Deploy vom CI aus dem echten Deploy-Stand erzeugt) nennt
+// den SHA-256-Hash jeder App-Datei. Beim Installieren wird eine Datei nur dann neu
+// geladen, wenn ihr Hash vom Hash der Vorversion abweicht; gleiche Dateien werden
+// direkt aus dem alten Cache übernommen. Ein Update lädt dadurch nur noch Geändertes
+// statt aller ~170 Dateien (~5 MB) — deutlich schneller, bleibt aber prüffähig:
+// Fehlt das Manifest, passt seine Version nicht oder stimmt ein Hash nicht,
+// lädt der bisherige Pfad die Datei normal aus dem Netz.
+const MANIFEST_PATH = "./assets.json";
+
+async function sha256Hex(buffer) {
+	const digest = await crypto.subtle.digest("SHA-256", buffer);
+	return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function fetchAssetManifest() {
+	try {
+		const url = new URL(MANIFEST_PATH, self.location.href);
+		url.searchParams.set("v", VERSION);
+		const res = await fetch(url, { cache: "reload" });
+		if (!res.ok) return null;
+		const data = await res.json();
+		if (!data || data.version !== VERSION || !data.files || typeof data.files !== "object") return null;
+		return data.files;
+	} catch {
+		return null;
+	}
+}
+
+// Neuester Cache einer früheren App-Version — Quelle für übernehmbare Dateien.
+async function findPreviousCache() {
+	const keys = (await caches.keys()).filter((k) => k !== CACHE && /^impala67-v.+/.test(k));
+	keys.sort((a, b) => compareCacheVersions(b.slice("impala67-v".length), a.slice("impala67-v".length)));
+	for (const key of keys) {
+		const cache = await caches.open(key);
+		if (await cache.keys().then((reqs) => reqs.length > 0)) return cache;
+	}
+	return null;
+}
+
+// Nur Cache-Namen vergleichen (impala67-v<version>): Zahlsegmente aufsteigend,
+// ein Präfix wie "-dev.N" zählt als älter als der Reinrelease. Die Reihenfolge
+// ist nicht kritisch — was ein alter Cache nicht deckt, lädt der Download-Pfad.
+function compareCacheVersions(a, b) {
+	const pa = String(a).split("-"), pb = String(b).split("-");
+	const na = pa[0].split(".").map(Number), nb = pb[0].split(".").map(Number);
+	for (let i = 0; i < Math.max(na.length, nb.length); i++) {
+		const d = (na[i] || 0) - (nb[i] || 0);
+		if (d) return d;
+	}
+	if (pa.length > 1 !== pb.length > 1) return pa.length > 1 ? -1 : 1;
+	return String(pa[1] || "").localeCompare(String(pb[1] || ""));
+}
+
+// Übernimmt eine Datei aus dem Vorversion-Cache, wenn ihr Hash dem Manifest
+// entspricht. Jeder Zweifel (fehlend, HTML-Fallback, Hash anders, Fehler) => false,
+// dann lädt cacheAppFile sie normal aus dem Netz.
+async function reuseFromPrevious(prev, cache, path, wantHash) {
+	try {
+		const old = await prev.match(path);
+		if (!old || isHtmlFallback(path, old)) return false;
+		const body = await old.clone().arrayBuffer();
+		if (await sha256Hex(body) !== wantHash) return false;
+		await cache.put(path, old);
+		return true;
+	} catch {
+		return false;
+	}
+}
+
 async function installApp() {
 	const cache = await caches.open(CACHE);
-	await Promise.all(APP_FILES.map((path) => cacheAppFile(cache, path)));
+	const manifest = await fetchAssetManifest();
+	const prev = manifest ? await findPreviousCache() : null;
+	await Promise.all(APP_FILES.map(async (path) => {
+		const want = manifest ? manifest[path] : undefined;
+		const reused = want && prev ? await reuseFromPrevious(prev, cache, path, want) : false;
+		if (!reused) await cacheAppFile(cache, path);
+	}));
 	const updater = await (await cache.match("./updater.js"))?.text();
 	if (!updater?.includes('const BUILD_VERSION = "' + VERSION + '"')) {
 		throw new Error("updater.js passt nicht zu Version " + VERSION);

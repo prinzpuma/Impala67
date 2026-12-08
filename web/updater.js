@@ -95,7 +95,9 @@ async function loadUpdateWorker(expected) {
 	if (!reg || !want) return null;
 	const matches = async (worker) => (await workerVersion(worker, 1500)) === want;
 	for (let attempt = 0; attempt < 3; attempt++) {
-		if (attempt) await delay(3000 * attempt);
+		// Kurze Wartefenster statt früherer 3+6 s: Delta-Installation dauert nur noch
+		// Sekunden; ob die neue Version wirklich ladbar ist, meldet der Worker selbst.
+		if (attempt) await delay(1000 * attempt);
 		if (reg.installing) {
 			reportStatus("Update wird geladen…");
 			await waitForWorkerState(reg.installing, ["installed", "activating", "activated"], 120000);
@@ -269,7 +271,6 @@ window.installAppUpdate = async function installAppUpdate(onStatus) {
 	pendingUpdate = null;
 	preparing = null;
 	say(expectedVersion ? "Update aktiv · App wird neu geladen…" : "App wird neu geladen…");
-	await delay(150);
 	reloadWithCacheBust();
 	return { reloaded: true };
 };

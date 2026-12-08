@@ -2,6 +2,8 @@ node_modules/
 .agents/
 web/config.local.js
 web/.env
+# Beim Deploy generiertes Hash-Manifest für Delta-Updates (siehe build-assets-manifest.mjs)
+web/assets.json
 .wrangler/
 .wrangler-config/
 web/test-*
