@@ -141,6 +141,11 @@
 	--warn-text: #e8c65a;         /* Warnschrift auf --warn-soft */
 	--on-accent: #0f1114;
 	--paper: #fbf8f1;             /* Heftpapier, Namensschilder: in beiden Themen hell */
+	--heft-paper: #fdfdf8;        /* Heftseite: Canvas, Seitenvorschau, Vorlagen */
+	--paper-rule: 92 120 170;     /* Linien und Raster auf Papier-Vorschauen (RGB) */
+	--scan-bg: #03050a;           /* Scanner: Kameraansicht, in beiden Themen dunkel */
+	--scan-ok-rgb: 97 214 142;    /* Scanner: Blatt erkannt, bereit */
+	--seg-on: color-mix(in srgb, var(--text) 12%, var(--menu-bg));   /* Umschalter-Markierung auf Popups: heller als die Fläche */
 
 	/* Schatten */
 	--shadow-sm: 0 1px 3px rgba(0, 0, 0, .35);
@@ -188,6 +193,7 @@ body.light {
 
 	--app-bg: #ecebe7;
 	--panel-solid: #f9f8f6;
+	--seg-on: var(--panel-solid);
 	--sidebar-bg: #ebeae5;
 	--aside-bg: #f1f0ec;
 	--tabbar-bg: #f1f0ec;

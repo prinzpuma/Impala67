@@ -13,7 +13,7 @@ function head(tab, sub, left) {
 	return '<div class="heft-pages-top">' +
 		'<div class="heft-pages-manager-head">' + left +
 			'<div class="heft-pp-title"><b>Seiten</b><small>' + sub + '</small></div>' +
-			'<button type="button" class="heft-pages-icon" data-hepagesclose="1" aria-label="Schließen" title="Schließen">✕</button></div>' +
+			'<button type="button" class="icon-btn" data-hepagesclose="1" aria-label="Schließen" title="Schließen">' + icon("x") + '</button></div>' +
 		'<div class="heft-seg-row heft-pages-seg' + (tab === "history" ? " is-history" : "") + '">' +
 			'<button type="button" class="heft-seg' + (tab === "grid" ? " active" : "") + '" data-hepagesback="1">Raster</button>' +
 			'<button type="button" class="heft-seg' + (tab === "history" ? " active" : "") + '" data-heverlauf="1">Verlauf</button></div></div>';
@@ -35,15 +35,15 @@ export function pagesGridHtml({ total, idx, exportSel }) {
 			(!picking ? '<button type="button" class="heft-page-drag" data-hepagedrag="' + i + '" aria-label="Seite verschieben" title="Ziehen zum Verschieben">⠿</button>' : '<i class="heft-page-check">✓</i>') +
 		'</div>';
 	}
-	if (picking) return head("grid", selectionSub(n), '<button type="button" class="heft-pages-text" data-heselectall="1">' + selectAllLabel(n, total) + '</button>') +
+	if (picking) return head("grid", selectionSub(n), '<button type="button" class="link-btn" data-heselectall="1">' + selectAllLabel(n, total) + '</button>') +
 		'<div class="heft-pop-grid">' + thumbs + '</div>' +
-		foot('<button type="button" class="heft-pages-text" data-heexpcancel="1">Fertig</button><span class="heft-pp-grow"></span>' +
-			'<button type="button" class="heft-pages-btn danger" data-hepagesdelete="1"' + (deletable ? '' : ' disabled') + '>' + lead("trash") + 'Löschen (' + n + ')</button>' +
-			'<button type="button" class="heft-pages-btn" data-heexportopen="1"' + (n ? '' : ' disabled') + '>Exportieren (' + n + ')</button>');
+		foot('<button type="button" class="link-btn" data-heexpcancel="1">Fertig</button><span class="heft-pp-grow"></span>' +
+			'<button type="button" class="danger" data-hepagesdelete="1"' + (deletable ? '' : ' disabled') + '>' + lead("trash") + 'Löschen (' + n + ')</button>' +
+			'<button type="button" class="tonal" data-heexportopen="1"' + (n ? '' : ' disabled') + '>Exportieren (' + n + ')</button>');
 	return head("grid", plural(total), spacer) +
 		'<div class="heft-pop-grid">' + thumbs + '<button type="button" class="heft-pop-add" data-headdend="1"><span>+</span>Neue Seite</button></div>' +
-		foot('<button type="button" class="heft-pages-text" data-heexpstart="1">Auswählen</button><span class="heft-pp-grow"></span>' +
-			'<button type="button" class="heft-pages-btn" data-heimport="1">' + icon("upload") + 'Importieren</button>');
+		foot('<button type="button" class="link-btn" data-heexpstart="1">Auswählen</button><span class="heft-pp-grow"></span>' +
+			'<button type="button" class="tonal" data-heimport="1">' + lead("upload") + 'Importieren</button>');
 }
 
 // snaps: Array von Snapshot-Einträgen ({ t, key }); null = lädt noch, [] = keine Stände vorhanden.
