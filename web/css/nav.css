@@ -16,7 +16,7 @@
 #tree::-webkit-scrollbar-thumb { background: transparent; border-width: 1px }
 #tree:hover::-webkit-scrollbar-thumb { background: var(--scroll-thumb); background-clip: content-box }
 #tree::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); background-clip: content-box }
-.row { display: flex; align-items: center; gap: 2px; padding: 7px var(--space-2); border-radius: var(--radius-md); cursor: pointer; color: var(--text2) }
+.row { display: flex; align-items: center; gap: 2px; padding: 7px var(--space-2); border-radius: var(--radius-row); cursor: pointer; color: var(--text2) }
 .row[data-page], .row.deck-tree-row { padding-left: calc(6px + var(--row-depth, 0) * 16px) }
 .row-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 2px }
 .row-add { opacity: 0; min-height: 0; height: 22px; padding: 0 7px; border: none; background: transparent; color: var(--text2); font-size: var(--text-md); line-height: 1 }
@@ -69,16 +69,16 @@ body.sidebar-collapsed #sidebarResizer { display: none }
 /* Tabs: wie Zeilen der Seitenliste (Ecke, Hover, aktive Tönung); Größe je Dichte-Modus */
 body { --tab-h: 34px; --tab-pad-x: 12px; --tab-gap: 4px; --tab-bar-pad: var(--space-2); --tab-font: var(--text-base) }
 body.density-compact { --tab-h: 28px; --tab-pad-x: 10px; --tab-gap: 2px; --tab-bar-pad: var(--space-1); --tab-font: var(--text-sm) }
-.tabchip { display: flex; align-items: center; gap: var(--space-1-5); height: var(--tab-h); padding: 0 var(--space-1) 0 var(--tab-pad-x); border-radius: var(--radius-sm); cursor: pointer; font-size: var(--tab-font); color: var(--text2); white-space: nowrap; flex: 0 1 180px; min-width: 96px; max-width: 180px; border: none; background: transparent; transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease }
+.tabchip { display: flex; align-items: center; gap: var(--space-1-5); height: var(--tab-h); padding: 0 var(--space-1) 0 var(--tab-pad-x); border-radius: var(--radius-row); cursor: pointer; font-size: var(--tab-font); color: var(--text2); white-space: nowrap; flex: 0 1 180px; min-width: 96px; max-width: 180px; border: none; background: transparent; transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease }
 .tabchip-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .tabchip:hover { background: var(--hover); color: var(--text) }
 .tabchip.active, .tabchip.active:hover { background: var(--selected); color: var(--text) }
-.tabchip-x { flex-shrink: 0; width: 20px; height: 20px; min-height: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: var(--text2); font-size: var(--text-2xs); border-radius: var(--radius-xs); opacity: 0; transition: opacity var(--motion-fast), background var(--motion-fast) }
+.tabchip-x { flex-shrink: 0; width: 20px; height: 20px; min-height: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: var(--text2); font-size: var(--text-2xs); border-radius: var(--radius-btn); opacity: 0; transition: opacity var(--motion-fast), background var(--motion-fast) }
 .tabchip:hover .tabchip-x, .tabchip.active .tabchip-x, .tabchip-x:focus-visible { opacity: 1 }
 @media (hover: none) { .tabchip-x { opacity: 1 } }
 .tabchip-x:hover { color: var(--text); background: var(--selected) }
 /* Neuer-Tab-„+“: runder Knopf hinter dem letzten Tab */
-.tabchip-new { flex: 0 0 auto; width: var(--tab-h); min-width: var(--tab-h); max-width: var(--tab-h); min-height: 0; justify-content: center; padding: 0; font-size: var(--text-md); line-height: 1; color: var(--text2); background: transparent; border: none; border-radius: var(--radius-sm) }
+.tabchip-new { flex: 0 0 auto; width: var(--tab-h); min-width: var(--tab-h); max-width: var(--tab-h); min-height: 0; justify-content: center; padding: 0; font-size: var(--text-md); line-height: 1; color: var(--text2); background: transparent; border: none; border-radius: var(--radius-row) }
 .tabchip-new:hover { background: var(--hover); color: var(--text) }
 
 /* Vertikale Tabs in der Seitenleiste — 1:1 identisch mit Seitenbaum-Design */
@@ -86,17 +86,17 @@ body.density-compact { --tab-h: 28px; --tab-pad-x: 10px; --tab-gap: 2px; --tab-b
 body.density-compact .sidebar-tabs-box { padding: 4px; margin-bottom: var(--space-2) }
 .sidebar-tabs-box .ws-tabs-head { margin-top: 0 }
 .sidebar-tabs { display: flex; flex-direction: column; gap: 1px }
-.sidebar-tab-row .sidebar-tab-x { font-size: var(--text-2xs); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-xs); cursor: pointer }
+.sidebar-tab-row .sidebar-tab-x { font-size: var(--text-2xs); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn); cursor: pointer }
 .sidebar-tab-row .sidebar-tab-x:hover { color: var(--text); background: var(--surface-hover-strong) }
 
 /* Offene Tabs: ＋-Button im Header */
-.sidebar-tab-head-add { width: 22px; height: 22px; min-height: 22px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: none; border-radius: var(--radius-xs); color: var(--text2); font-size: var(--text-base); line-height: 1; cursor: pointer; opacity: 0.85; transition: opacity var(--motion-fast), background var(--motion-fast), color var(--motion-fast) }
+.sidebar-tab-head-add { width: 22px; height: 22px; min-height: 22px; padding: 0; display: inline-flex; align-items: center; justify-content: center; background: transparent; border: none; border-radius: var(--radius-btn); color: var(--text2); font-size: var(--text-base); line-height: 1; cursor: pointer; opacity: 0.85; transition: opacity var(--motion-fast), background var(--motion-fast), color var(--motion-fast) }
 .sidebar-tab-head-add:hover { opacity: 1; background: var(--surface-hover-strong); color: var(--text) }
 
 /* Topbar-Verhalten bei vertikalen Tabs */
 .topbar-sb-nav { display: none; align-items: center; gap: 2px; flex-shrink: 0 }
-.topbar-sb-nav .navbtn { width: 30px; height: 30px; min-height: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 8px }
-body.density-compact .topbar-sb-nav .navbtn { width: 26px; height: 26px; border-radius: var(--radius-xs) }
+.topbar-sb-nav .navbtn { width: 30px; height: 30px; min-height: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center }
+body.density-compact .topbar-sb-nav .navbtn { width: 26px; height: 26px }
 @media (pointer: coarse) { .topbar-sb-nav .navbtn { width: 40px; height: 40px } }
 .topbar-nav-btn:disabled { opacity: .3; cursor: default; pointer-events: none }
 body.tabs-in-sidebar #tabbar .tabstrip { display: none }
@@ -133,7 +133,7 @@ body.density-compact.sidebar-collapsed.panel-collapsed #app { grid-template-colu
 .topbar { display: flex; align-items: center; gap: var(--space-1); flex-wrap: nowrap; padding-bottom: var(--space-2); border-bottom: 1px solid var(--edge-soft) }
 /* Such-Taste immer am rechten Rand der Topbar der Seitenleiste */
 .topbar #btnSearchToggle { margin-left: auto }
-.tab { display: flex; align-items: center; border: none; background: transparent; border-radius: var(--radius-pill); padding: var(--space-1-5) 9px; color: var(--text2); min-height: 32px; flex-shrink: 0; transition: background .18s ease, color .18s ease }
+.tab { display: flex; align-items: center; border: none; background: transparent; border-radius: var(--radius-btn); padding: var(--space-1-5) 9px; color: var(--text2); min-height: 32px; flex-shrink: 0; transition: background .18s ease, color .18s ease }
 .tab:hover { background: var(--surface-hover) }
 .tab.active { background: var(--surface-active); color: var(--text); min-width: 0; flex-shrink: 1 }
 /* Touch: :hover klebt nach dem Tipp an der zuletzt berührten Pille – dort nur Antipp-Feedback,
@@ -181,10 +181,10 @@ body.density-compact.sidebar-collapsed.panel-collapsed #app { grid-template-colu
 	.side-foot #btnCards { display: none }
 }
 /* 8. Seitenleiste, Tab-Leiste, Kopfzeile */
-.side-foot button { border-radius: var(--radius-sm) }
+.side-foot button { border-radius: var(--radius-row) }
 .side-foot button:hover { background: var(--hover) }
 .ws-head { letter-spacing: 0; text-transform: none; font-size: var(--text-sm) }
-:is(#tree .row, #sidebar .topbar .tab) { position: relative; isolation: isolate; border-radius: var(--radius-sm) }
+:is(#tree .row, #sidebar .topbar .tab) { position: relative; isolation: isolate }
 #tree .row:has(> .page-menu) { z-index: 5 }
 #sidebar .topbar .tab, .navbtn { border-radius: var(--radius-btn) }
 :is(#tree .row, #sidebar .topbar .tab):hover { background: var(--hover) }

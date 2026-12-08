@@ -229,7 +229,7 @@
       "section": "app",
       "platform": null,
       "title": "beta design",
-      "haystack": "beta design neues aussehen zum ausprobieren notizen und titel in leseschrift warme papierfarben experimente beta ui design modern experimentell oberflache layout aussehen papier farben leseschrift serif app speicher"
+      "haystack": "beta design neues aussehen zum ausprobieren leseschrift warme papierfarben komfortabel rund und kompakt eckig experimente beta ui design modern experimentell oberflache layout aussehen papier farben leseschrift serif rund eckig pillen app speicher"
     },
     {
       "id": "danger-zone",
@@ -442,17 +442,17 @@
           "score": 1
         },
         {
+          "id": "beta-ui",
+          "section": "app",
+          "score": 1
+        },
+        {
           "id": "learning-beta",
           "section": "learning",
           "score": 1
         },
         {
           "id": "ai-models",
-          "section": "ai",
-          "score": 1
-        },
-        {
-          "id": "ai-instructions",
           "section": "ai",
           "score": 1
         }
@@ -488,17 +488,17 @@
           "score": 1
         },
         {
+          "id": "beta-ui",
+          "section": "app",
+          "score": 1
+        },
+        {
           "id": "learning-beta",
           "section": "learning",
           "score": 1
         },
         {
           "id": "ai-models",
-          "section": "ai",
-          "score": 1
-        },
-        {
-          "id": "ai-instructions",
           "section": "ai",
           "score": 1
         }
@@ -534,17 +534,17 @@
           "score": 1
         },
         {
+          "id": "beta-ui",
+          "section": "app",
+          "score": 1
+        },
+        {
           "id": "learning-beta",
           "section": "learning",
           "score": 1
         },
         {
           "id": "ai-models",
-          "section": "ai",
-          "score": 1
-        },
-        {
-          "id": "ai-instructions",
           "section": "ai",
           "score": 1
         }

@@ -12,7 +12,7 @@
 #paletteInput { flex: 1; min-width: 0; padding: 14px var(--space-4); border-radius: 0; font-size: var(--text-md) }
 .palette-list { padding: var(--space-1-5); overflow-y: auto }
 .palette-head { padding: var(--space-2) 10px var(--space-1); color: var(--text2); font-size: var(--text-xs); font-weight: var(--weight-strong) }
-.palette-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: var(--space-2) 10px; border-radius: var(--radius-sm); background: transparent; color: var(--text); text-align: left; transition: background var(--motion-fast) var(--ease-out) }
+.palette-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: var(--space-2) 10px; border-radius: var(--radius-row); background: transparent; color: var(--text); text-align: left; transition: background var(--motion-fast) var(--ease-out) }
 .palette-item:hover:not(:disabled) { background: var(--hover) }
 .palette-item.selected { background: var(--selected) }
 .palette-icon { flex-shrink: 0; width: 22px; text-align: center }

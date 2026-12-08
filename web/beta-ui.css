@@ -2,16 +2,19 @@
    Impala67 – Beta-Design „Leseschrift und Papierfarben“ (Einstellungen → Experimente → „Beta-Design“)
    Alle Regeln hängen an body.beta-ui; Schalter aus = das Standard-Design, unverändert.
 
-   Idee: Anordnung und Formen bleiben wie im Standard (abgesetzte Bereiche, Pillen-Knöpfe).
-   Neu sind nur Schrift und Farben: Notizen und Titel in der Leseschrift Literata, die Bedienung
-   bleibt in der Systemschrift. Die Hintergrundfläche ist ein warmes Grau, die Inhaltsfläche
-   weißes Papier (dunkel: fast schwarz, der Inhalt hebt sich heller ab).
+   Idee: Anordnung wie im Standard (abgesetzte Bereiche). Eine Form je Dichte, überall gleich:
+   Komfortabel ist rund – alle Knöpfe, Tabs und anklickbaren Zeilen sind Pillen, die Tab-Leiste ist
+   selbst eine schmale Pille über dem Inhalt. Kompakt ist eckig – keine Rundungen, nirgends.
+   Notizen und Titel in der Leseschrift Literata, die Bedienung bleibt in der Systemschrift.
+   Die Hintergrundfläche ist ein warmes Grau, die Inhaltsfläche weißes Papier (dunkel: fast schwarz,
+   der Inhalt hebt sich heller ab).
 
    Aufbau
      1. Schrift (Literata, eingebettet, nur im Beta-Design geladen)
-     2. Tokens: Schrift, Dunkel, Hell, Dichte, Schriftgröße
-     3. Notiz-Seite: Leseschrift, Satzspiegel
-     4. Weitere Bereiche (Titel, Karteikarten)
+     2. Tokens: Schrift, Formen, Dunkel, Hell, Dichte, Schriftgröße
+     3. Tab-Leiste als eigene Pille (Komfortabel)
+     4. Notiz-Seite: Leseschrift, Satzspiegel
+     5. Weitere Bereiche (Titel, Karteikarten)
    Was sich bewährt, wandert nach tokens.css/ui.css bzw. in die Bereichsdatei.
    ========================================================================== */
 
@@ -25,6 +28,11 @@ body.beta-ui {
 	--font-read: "Literata", ui-serif, Georgia, serif;   /* Notizen, Karteikarten */
 	--font-display: var(--font-read);                     /* alle Titel */
 	--font-read-size: 17px;                               /* Fließtext im Editor (Schriftgröße M) */
+
+	/* Komfortabel: auch Zeilen (Seitenbaum, Tabs, Menüs, Navigation) sind Pillen wie die Knöpfe.
+	   --radius-btn hier neu ableiten: tokens.css löst es schon auf :root auf, dann folgte es Kompakt nicht. */
+	--radius-btn: var(--radius-pill);
+	--radius-row: var(--radius-pill);
 }
 
 /* Dunkel: fast schwarzer Hintergrund, die Bereiche heben sich heller ab, der Inhalt am hellsten */
@@ -33,7 +41,6 @@ body.beta-ui:not(.light) {
 	--sidebar-bg: #1c1b1a;
 	--aside-bg: #1e1d1b;
 	--panel-solid: #22211f;
-	--tabbar-bg: var(--panel-solid);
 	--menu-bg: #2a2927;
 
 	--shadow-pop: 0 0 0 1px rgb(255 255 248 / .08), 0 6px 14px -4px rgb(0 0 0 / .5), 0 22px 44px -14px rgb(0 0 0 / .7);
@@ -45,7 +52,6 @@ body.beta-ui.light {
 	--app-bg: #e4e1da;
 	--sidebar-bg: #efede8;
 	--aside-bg: #f7f6f2;
-	--tabbar-bg: var(--aside-bg);
 	--panel-solid: #ffffff;
 	--menu-bg: #ffffff;
 	--input-bg: rgb(60 50 30 / .045);
@@ -67,14 +73,38 @@ body.beta-ui.light {
 	--shadow-dialog: 0 0 0 1px rgb(60 50 30 / .09), 0 10px 24px -8px rgb(60 50 30 / .18), 0 40px 80px -24px rgb(60 50 30 / .36);
 }
 
-/* Kompakt wie im Standard: kein eigener Hintergrund hinter den Bereichen (steht nach den Themen, damit es gewinnt) */
-body.beta-ui.density-compact { --app-bg: var(--panel-solid) }
+/* Kompakt: eckig – alle Radien 0 (Knöpfe und Zeilen folgen über --radius-btn/--radius-row, Kreise mit 50 % bleiben rund).
+   Kein eigener Hintergrund hinter den Bereichen wie im Standard; steht nach den Themen, damit es gewinnt. */
+body.beta-ui.density-compact {
+	--radius-xs: 0px;
+	--radius-sm: 0px;
+	--radius-md: 0px;
+	--radius-lg: 0px;
+	--radius-xl: 0px;
+	--radius-pill: 0px;
+	--app-bg: var(--panel-solid);
+}
 
 /* Schriftgröße S/L verschiebt die Leseschrift mit */
 body.beta-ui.font-s { --font-read-size: 16px }
 body.beta-ui.font-l { --font-read-size: 19px }
 
-/* 3. Notiz-Seite: Leseschrift und Satzspiegel (~75 Zeichen je Zeile) ---------- */
+/* 3. Tab-Leiste als eigene Pille (Komfortabel) ------------------------------
+   Statt Leiste mit Trennstrich über dem Inhalt: schmale Pille, darunter der Inhalt als eigener Bereich. */
+body.beta-ui:not(.density-compact) #mainWrap { gap: var(--app-gap); overflow: visible; border: 0; border-radius: 0; background: transparent }
+body.beta-ui:not(.density-compact) #tabbar { --tab-h: 30px; padding: 3px; border: 1px solid var(--edge-soft); border-radius: var(--radius-pill); background: var(--panel-solid) }
+body.beta-ui:not(.density-compact) #main { border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--panel-solid) }
+/* Heft-Vollbild am Tablet (layout.css): Inhalt bis zum Rand, die Tab-Pille behält ihren Abstand */
+@media (pointer: coarse) and (max-width: 1024px) {
+	body.beta-ui.heft-open.sidebar-collapsed #main { border-radius: 0; border-color: transparent }
+	body.beta-ui:not(.density-compact).heft-open.sidebar-collapsed #tabbar { margin: max(var(--space-1-5), env(safe-area-inset-top)) var(--space-1-5) 0 }
+}
+@media (pointer: coarse) and (min-width: 1025px) {
+	body.beta-ui.heft-open.sidebar-collapsed.panel-collapsed #main { border-radius: 0; border-color: transparent }
+	body.beta-ui:not(.density-compact).heft-open.sidebar-collapsed.panel-collapsed #tabbar { margin: max(var(--space-1-5), env(safe-area-inset-top)) var(--space-1-5) 0 }
+}
+
+/* 4. Notiz-Seite: Leseschrift und Satzspiegel (~75 Zeichen je Zeile) ---------- */
 body.beta-ui .block-editor { --font-base: var(--font-read-size); max-width: 720px; font-family: var(--font-read); font-size: var(--font-base) }
 body.beta-ui .page-meta { width: min(720px, 100%) }
 body.beta-ui .blk-text { line-height: 1.65 }
@@ -86,7 +116,7 @@ body.beta-ui #pageTitle { font-weight: 650; letter-spacing: -.015em }
 body.beta-ui .block-editor :is(code, pre, kbd) { font-family: var(--font-mono) }
 body.beta-ui .block-editor :is(input, textarea, select, button) { font-family: var(--font-ui) }
 
-/* 4. Weitere Bereiche ------------------------------------------------------- */
+/* 5. Weitere Bereiche ------------------------------------------------------- */
 /* Titel in der Leseschrift: leichte Laufweite statt der engen Rundschrift-Werte */
 body.beta-ui :is(.hv-lead, .hv-cont-copy b, .anki-lead, .settings-page-head h2, .lib-head h1, .cs-title, .change-page-title) { letter-spacing: -.01em }
 body.beta-ui :is(.hv-stat > b, .anki-stat > b) { letter-spacing: -.01em; font-weight: 650 }

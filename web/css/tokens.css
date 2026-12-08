@@ -35,6 +35,7 @@
 	--radius-xl: 22px;     /* Dialoge, große Karten */
 	--radius-pill: 999px;
 	--radius-btn: var(--radius-pill);   /* Form ALLER Text- und Symbolknöpfe */
+	--radius-row: var(--radius-sm);     /* Form ALLER anklickbaren Zeilen: Seitenbaum, Tabs, Menü- und Navigationseinträge */
 
 	/* Schrift */
 	--font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
@@ -110,7 +111,6 @@
 	--panel-solid: #1a1a19;     /* Hauptfläche (Mitte), Karten */
 	--sidebar-bg: #201f1e;      /* linke Spalte */
 	--aside-bg: var(--panel-solid);  /* KI-Panel */
-	--tabbar-bg: var(--panel-solid);
 	--menu-bg: #242423;         /* schwebend: Menüs, Dialoge, Meldungen */
 	--bubble: #2d2c2a;          /* eigene Chat-Nachricht */
 	--input-bg: rgba(0, 0, 0, .25);
@@ -202,7 +202,6 @@ body.light {
 	--seg-on: var(--panel-solid);
 	--sidebar-bg: #ebeae5;
 	--aside-bg: #f1f0ec;
-	--tabbar-bg: #f1f0ec;
 	--menu-bg: #fdfdfc;
 	--bubble: color-mix(in srgb, var(--accent) 10%, var(--panel-solid));
 	--input-bg: #f3f2ee;

@@ -152,7 +152,7 @@ Navigation links (`renderSettingsShell` in `web/settings-renderer.js`, Abschnitt
 
 - Anordnung bleibt: Kopf-Tabs oben in der Seitenleiste, Fuß-Knöpfe unten, Tab-Leiste über dem Inhalt, Seitenaktionen rechts oben, KI rechts mit Composer unten.
 - Beide Dichten (Komfortabel = Standard, Kompakt) müssen stimmen; hell und dunkel.
-- Farben, Radien, Schatten, Schrift, Größen laufen über `web/css/tokens.css` – ein neuer Stil beginnt dort (z. B. `--radius-btn` für die Form aller Knöpfe, `--menu-bg`/`--shadow-pop` für alle Menüs).
+- Farben, Radien, Schatten, Schrift, Größen laufen über `web/css/tokens.css` – ein neuer Stil beginnt dort (z. B. `--radius-btn` für die Form aller Knöpfe, `--radius-row` für alle anklickbaren Zeilen wie Seitenbaum, Tabs, Menü- und Navigationseinträge, `--menu-bg`/`--shadow-pop` für alle Menüs).
 
 ## CSS- und Markup-Aufbau (PWA)
 
@@ -166,10 +166,10 @@ Ladereihenfolge in `web/index.html` = Kaskade:
 | `css/ui.css` | Baukasten: Knöpfe (`.primary`, `.tonal`, `.quiet`, `.danger`, `.mini`, `.icon-btn`, Größen `.btn-sm`/`.btn-lg`, Textknöpfe `.link-btn`/`.text-link`), Felder (`.field`, `.search-field`), `.switch`, `.seg`, `.tabs`, `.chip`, `.badge`, `kbd`, `.status-dot` (`is-ok`/`is-warn`/`is-bad`/`is-busy`), `.card`, `.choice`, `.progress`, Menüs, Dialoge, Toasts (`.toast.warn`, `.toast-fixed`) |
 | `css/editor.css`, `css/heft.css`, `css/chat-start.css` | Editor, Heft, Chat-Startseite |
 | `css/nav.css`, `page.css`, `chat.css`, `anki.css`, `lernen.css`, `settings.css`, `overlays.css`, `home.css`, `library.css`, `zeitstrahl.css`, `shelf.css` | je ein Bereich; nur Lage und Besonderheiten, Aussehen der Bausteine kommt aus `ui.css` (z. B. Chat-Eingabe `.composer` in `chat.css` für Panel und großen Chat) |
-| `beta-ui.css` | Beta-Design „Leseschrift und Papierfarben“, nur mit `body.beta-ui` (Einstellungen → App & Speicher → Experimente, standardmäßig aus): Anordnung und Pillen-Formen wie im Standard, neu sind nur Schrift und Farben – Notizen und Titel in Literata (`--font-read`, `--font-display`, Dateien in `fonts/`), warmgrauer Hintergrund mit weißer Inhaltsfläche (dunkel: fast schwarz, Inhalt heller), Karteikarte mit roter Kopflinie. Fast nur Token-Überschreibungen; Bewährtes wandert nach `tokens.css`/`ui.css`. |
+| `beta-ui.css` | Beta-Design, nur mit `body.beta-ui` (Einstellungen → App & Speicher → Experimente, standardmäßig aus). Anordnung wie im Standard, eine Form je Dichte: Komfortabel rund (`--radius-row` = Pille, die Tab-Leiste ist selbst eine schmale Pille über dem Inhalt, kein Trennstrich), Kompakt eckig (alle Radius-Tokens 0). Notizen und Titel in Literata (`--font-read`, `--font-display`, Dateien in `fonts/`), warmgrauer Hintergrund mit weißer Inhaltsfläche (dunkel: fast schwarz, Inhalt heller), Karteikarte mit roter Kopflinie. Fast nur Token-Überschreibungen; Bewährtes wandert nach `tokens.css`/`ui.css`. |
 
 Regeln:
-- Hover ist neutral (`--hover`), Auswahl trägt die Akzentfarbe (`--selected`); Knopfform immer `--radius-btn`.
+- Hover ist neutral (`--hover`), Auswahl trägt die Akzentfarbe (`--selected`); Knopfform immer `--radius-btn`, Zeilenform immer `--radius-row` – nie feste Pixelwerte, sonst folgt das Element keiner Design-Variante.
 - Menüs entstehen aus Daten mit `UI.menu()` (`web/ui.js`): Einträge, Trenner, Überschriften, Untermenüs (`submenu`, Kopf `back`). Lage, Schließen, Untermenü-Wechsel und Pfeiltasten regelt `web/popovers.js`; Aktionen hängen wie bisher an `data-*`.
 - Dialoge: `.modal` im `#overlay` über `UI.openDialog(overlay, { title, icon, hint, body, actions, size })` – gleicher Kopf (Titel, Schließen-X), gleiche Aktionszeile (`.modal-actions`). Ein Dialog über einem offenen Dialog (z. B. aus den Einstellungen) öffnet `UI.openStackDialog()` als `.stack-dialog`; Rückfragen dort `UI.confirmStack()`.
 - Dialog-Inhalt nur aus Bausteinen: Felder `UI.field()` (`.field`), Kästchen `UI.check()` (`.check`), Auswahlkarten `.choice-grid`/`.choice`, Auswahllisten `.modal-list` mit `.menu-item`. Schließende Aktionen (`close: true`) tragen `data-overlay-close`, das Kreuz `#btnCloseOverlay`; keine Inline-Styles.

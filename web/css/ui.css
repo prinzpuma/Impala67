@@ -118,7 +118,7 @@ select option, select optgroup { background: var(--menu-bg); color: var(--text) 
 .switch { position: relative; display: inline-flex; flex: 0 0 42px; width: 42px; height: 24px; margin: 0; cursor: pointer }
 .switch input { position: absolute; width: 1px !important; height: 1px; opacity: 0; pointer-events: none }
 .switch > span { width: 42px; height: 24px; border: 1px solid var(--edge); border-radius: var(--radius-pill); background: var(--surface-active); transition: background-color var(--motion-base) ease, border-color var(--motion-base) ease }
-.switch > span::after { content: ""; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--menu-bg); box-shadow: var(--shadow-sm); transition: transform var(--motion-base) var(--ease-out) }
+.switch > span::after { content: ""; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: var(--radius-pill); background: var(--menu-bg); box-shadow: var(--shadow-sm); transition: transform var(--motion-base) var(--ease-out) }
 .switch input:checked + span { border-color: var(--accent); background: var(--accent) }
 .switch input:checked + span::after { transform: translateX(18px) }
 .switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 3px }
@@ -205,7 +205,7 @@ kbd, .kbd { display: inline-block; min-width: 1.5em; padding: 1px 5px; border: 1
 	min-height: var(--menu-item-h);
 	padding: var(--space-1) var(--space-2);
 	border: 0;
-	border-radius: var(--radius-sm);
+	border-radius: var(--radius-row);
 	background: transparent;
 	color: var(--text);
 	font-size: var(--text-sm);

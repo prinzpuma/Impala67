@@ -17,7 +17,7 @@
 .settings-search > kbd { flex: none }
 .settings-search-results { position: absolute; top: 96px; left: var(--space-3); right: var(--space-3); z-index: 4; width: auto; min-width: 0; max-width: none }
 .settings-sidebar nav { display: grid; gap: 2px }
-.settings-nav-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--control-h-lg); padding: var(--space-1-5) var(--space-2); border-radius: var(--radius-sm); background: transparent; color: var(--text2); font-size: var(--text-base); font-weight: var(--weight-medium); text-align: left }
+.settings-nav-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--control-h-lg); padding: var(--space-1-5) var(--space-2); border-radius: var(--radius-row); background: transparent; color: var(--text2); font-size: var(--text-base); font-weight: var(--weight-medium); text-align: left }
 .settings-nav-item:hover:not(:disabled) { background: var(--hover); color: var(--text) }
 .settings-nav-item.active { background: var(--selected); color: var(--text) }
 .settings-nav-item > .settings-icon { width: 17px; height: 17px; color: var(--text2) }
