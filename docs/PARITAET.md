@@ -102,7 +102,7 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Handballen-Rücknahme (350 ms), zweiter Finger bricht Strich ab | ❌ | prüfen |
 | Seitenhintergrund (PDF-Seite, Arbeitsblatt): liegt fest, nicht auswählbar; ältere Apps zeigen „bitte aktualisieren“ | 🟡 Scans als Hintergrund, kein PDF-Import ins Heft | ✅ |
 | Import-Dialog mit Ziel und Position; PDF-Text übernehmen | 🟡 | 🟡 |
-| Heft öffnet mit genau dem Ausschnitt und Zoom, mit dem man es verlassen hat | ❌ | ❌ |
+| Heft öffnet mit genau dem Ausschnitt und Zoom, mit dem man es verlassen hat | ❌ | ✅ |
 | „Heft-Seite als Bild an KI anhängen“ | prüfen | prüfen |
 | KI-Arbeitsblätter aus Vorlagen direkt als Heftseiten erzeugen (`create_worksheet`) | ❌ | ❌ |
 
@@ -136,9 +136,9 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Übersicht: Backup-Kachel zeigt Ungesichertes und das Alter der letzten Drive- oder Datei-Sicherung (ab 14 Tagen Warnung), „Jetzt sichern“ wie auf der Startseite | prüfen | prüfen |
 | Design „Leseschrift und Papierfarben“: Notizen und Titel in Literata, warmgrauer Hintergrund mit Papier-Inhalt, Komfortabel rund (Kopfzeilen mit gleicher Luft, Knöpfe passen in die Ecken), Kompakt eckig; Tab-Stil „Kopfzeile“ oder „Reiter“ | ❌ | ❌ |
 | Profiler-Modus „Alle Messpunkte“ | – | ❌ |
-| Abschnitte: Übersicht · KI · Darstellung · Lernen · Sync & Backup · App & Speicher | ❌ Darstellung vor KI | ❌ Darstellung vor KI |
-| KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht | 🟡 nur Modellzeile | 🟡 nur Modellzeile |
-| Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach | 🟡 aufklappbar, ohne Zustandspunkt und Rückfrage | 🟡 ohne Zustandspunkt |
+| Abschnitte: Übersicht · KI · Darstellung · Lernen · Sync & Backup · App & Speicher | ❌ Darstellung vor KI | ✅ |
+| KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht | 🟡 nur Modellzeile | ✅ |
+| Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach | 🟡 aufklappbar, ohne Zustandspunkt und Rückfrage | ✅ |
 | Oberfläche: Tab-Stil | ❌ nicht im Suchindex | ❌ nicht im Suchindex |
 | Anbieter: KI-Anbieter | ❌ nicht im Suchindex | ✅ |
 | Lokale KI: Semantische Suche | ❌ nicht im Suchindex | ✅ |

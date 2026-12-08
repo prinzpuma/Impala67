@@ -79,6 +79,7 @@ struct HeftCanvas: UIViewRepresentable {
     }
 
     static func dismantleUIView(_ canvas: PKCanvasView, coordinator: Coordinator) {
+        coordinator.rememberView()
         coordinator.flush()
         coordinator.stopObserving()
     }
@@ -847,6 +848,8 @@ struct HeftCanvas: UIViewRepresentable {
             if let target = pendingScroll, slot[target.id] != nil {
                 pendingScroll = nil
                 scroll(to: target.id, animated: false)
+            } else if restoreView() {
+                // Zuletzt gesehene Ansicht (Seite + Ausschnitt + Zoom) steht wieder.
             } else if let id = initialPageId, slot[id] != nil, slot[id] != 0 {
                 scroll(to: id, animated: false)
             } else {
@@ -869,6 +872,44 @@ struct HeftCanvas: UIViewRepresentable {
             let maxY = max(minY, canvas.contentSize.height + canvas.contentInset.bottom - canvas.bounds.height)
             currentPage = id
             canvas.setContentOffset(CGPoint(x: canvas.contentOffset.x, y: min(max(y, minY), maxY)), animated: animated)
+        }
+
+        /// Ansicht merken wie `anchor()`/`rememberView` der PWA: Seite unter der Bildmitte, Mittelpunkt als
+        /// Bruchteil der Seite und Zoom relativ zur Passbreite – unabhängig von Fenstergröße und Seitenleiste.
+        func rememberView() {
+            guard fitted, let canvas, canvas.bounds.width > 0, !order.isEmpty, tops.count == order.count else { return }
+            let z = max(canvas.zoomScale, 0.01)
+            let fit = (canvas.bounds.width - 2 * Self.gutter) / Self.pageSize.width
+            guard fit > 0 else { return }
+            let cx = (canvas.contentOffset.x + canvas.bounds.width / 2) / z
+            let cy = (canvas.contentOffset.y + canvas.bounds.height / 2) / z
+            let i = index(at: cy)
+            let o = origin(i)
+            let r = { (v: CGFloat) in (Double(v) * 1e4).rounded() / 1e4 }
+            let anchor = [Double(i), r((cx - o.x) / Self.pageSize.width), r((cy - o.y) / pageHeight(order[i])), r(z / fit)]
+            if HeftLastPage.view[pageId] != anchor { HeftLastPage.view[pageId] = anchor }
+        }
+
+        /// Gemerkte Ansicht wiederherstellen (`restoreAnchor` der PWA), nur wenn sie zur Startseite passt.
+        private func restoreView() -> Bool {
+            guard let canvas, canvas.bounds.width > 0, canvas.bounds.height > 0,
+                  let a = HeftLastPage.view[pageId], a.count == 4, a.allSatisfy(\.isFinite),
+                  a[0] >= 0, Int(a[0]) < order.count, tops.count == order.count else { return false }
+            let i = Int(a[0]), id = order[i]
+            guard id == (initialPageId ?? order[0]) else { return false }
+            let fit = (canvas.bounds.width - 2 * Self.gutter) / Self.pageSize.width
+            let z = min(max(CGFloat(a[3]) * fit, canvas.minimumZoomScale), canvas.maximumZoomScale)
+            canvas.setZoomScale(z, animated: false)
+            canvas.contentSize = CGSize(width: contentSize.width * z, height: contentSize.height * z)
+            layoutPage()
+            let o = origin(i), inset = canvas.contentInset
+            let x = (o.x + CGFloat(a[1]) * Self.pageSize.width) * z - canvas.bounds.width / 2
+            let y = (o.y + CGFloat(a[2]) * pageHeight(id)) * z - canvas.bounds.height / 2
+            let minX = -inset.left, maxX = max(minX, canvas.contentSize.width + inset.right - canvas.bounds.width)
+            let minY = -inset.top, maxY = max(minY, canvas.contentSize.height + inset.bottom - canvas.bounds.height)
+            currentPage = id
+            canvas.contentOffset = CGPoint(x: min(max(x, minX), maxX), y: min(max(y, minY), maxY))
+            return true
         }
 
         /// Doppeltipp wie `heft-viewport.js`: ab 1,9× zurück auf Passbreite, sonst auf mindestens 2,2×
@@ -920,7 +961,11 @@ struct HeftCanvas: UIViewRepresentable {
             let inset = scrollView.contentInset
             let maxY = max(-inset.top, scrollView.contentSize.height + inset.bottom - scrollView.bounds.height)
             if scrollView.contentOffset.y - maxY > 70, !order.isEmpty { onPullAdd?() }
+            if !decelerate { rememberView() }
         }
+
+        func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { rememberView() }
+        func scrollViewDidEndZooming(_ scrollView: UIScrollView, with view: UIView?, atScale scale: CGFloat) { rememberView() }
 
         // MARK: Abgleich Zeichnung → Kern
 

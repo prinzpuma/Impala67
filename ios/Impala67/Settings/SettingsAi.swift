@@ -4,8 +4,11 @@ import SwiftUI
 /// lokale KI und Verhalten. API-Schlüssel liegen nur im Schlüsselbund dieses iPads (`AiKeychain`), nie in den
 /// synchronisierten Einstellungen.
 struct AiSettingsSections: View {
+    let open: (SettingsSection) -> Void
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
+    /// „Zugang eintragen“ klappt die Zeile dieser Quelle auf (`data-provopen` der PWA).
+    @State private var focus = (id: "", tick: 0)
 
     var body: some View {
         let _ = store.settingsRevision
@@ -15,10 +18,48 @@ struct AiSettingsSections: View {
                 title: "KI",
                 description: "Modelle, Zugänge und lokale KI – alles auf einer Seite."
             )
+            AiStatusHero(summary: AiStatus.summary(s, online: shell.chat.online), open: open) { id in
+                focus = (id, focus.tick + 1)
+            }
             AiModelSection(s: s)
-            AiSourcesSection(s: s)
+            AiSourcesSection(s: s, focusId: focus.id, focusTick: focus.tick)
             AiLocalSection()
             AiBehaviorSection(s: s)
+        }
+        .onAppear { shell.chat.refreshModels() }
+    }
+}
+
+/// Status-Kopf der KI-Seite (`aiStatusSettings`): Zustand, genau ein nächster Schritt, „Erneut prüfen“.
+private struct AiStatusHero: View {
+    let summary: AiStatus.Summary
+    let open: (SettingsSection) -> Void
+    let editSource: (String) -> Void
+    @Environment(ShellModel.self) private var shell
+
+    var body: some View {
+        SettingsCardGroup {
+            SettingsRow(
+                title: summary.title,
+                description: summary.detail,
+                leading: { StatusIndicator(tone: summary.tone) },
+                trailing: {
+                    HStack(spacing: Space.s2) {
+                        if let action = summary.action {
+                            Button(action.label) {
+                                switch action.kind {
+                                case .setupSync: open(.sync)
+                                case .editSource(let id): editSource(id)
+                                }
+                            }
+                            .settingsButton(.primary)
+                        }
+                        Button("Erneut prüfen") { shell.chat.refreshModels(force: true) }
+                            .settingsButton(.secondary)
+                            .disabled(shell.chat.modelsLoading)
+                    }
+                }
+            )
         }
     }
 }
@@ -287,6 +328,8 @@ private struct AiModelSection: View {
 /// „Quellen“: je Quelle Name, Server-URL und API-Key (aufklappbar, aktive offen), Verbindung testen.
 private struct AiSourcesSection: View {
     let s: AiSettings
+    let focusId: String
+    let focusTick: Int
     @Environment(ImpalaStore.self) private var store
 
     var body: some View {
@@ -295,7 +338,7 @@ private struct AiSourcesSection: View {
             footnote: "API-Schlüssel bleiben nur auf diesem iPad (Schlüsselbund) und werden nicht synchronisiert. Zugangsdaten gelten erst nach „Speichern“."
         ) {
             ForEach(s.sources) { src in
-                SourceRow(source: src, s: s, active: src.id == s.activeId)
+                SourceRow(source: src, s: s, active: src.id == s.activeId, focusTick: focusId == src.id ? focusTick : 0)
                 SettingsDivider()
             }
 
@@ -326,6 +369,8 @@ private struct SourceRow: View {
     let source: AiSource
     let s: AiSettings
     let active: Bool
+    /// Ändert sich, wenn der Status-Kopf genau diese Quelle aufklappen will.
+    let focusTick: Int
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
     @State private var open = false
@@ -338,10 +383,12 @@ private struct SourceRow: View {
 
     var body: some View {
         let dirty = name != source.name || base != source.base || key != source.key
+        let state = AiStatus.source(source, syncKey: !s.syncKey.isEmpty)
         SettingsDisclosure(
             title: source.label,
-            subtitle: active ? "Aktive Quelle" : cleanDisplayUrl(source.base),
+            subtitle: state.text,
             badge: active ? "Aktiv" : nil,
+            tone: state.tone,
             isExpanded: $open
         ) {
             SettingsInputRow(title: "Name") {
@@ -417,6 +464,7 @@ private struct SourceRow: View {
             reset()
         }
         .onChange(of: source) { reset() }
+        .onChange(of: focusTick) { if focusTick > 0 { withAnimation(.snappy(duration: 0.2)) { open = true } } }
         .confirmationDialog("Quelle entfernen", isPresented: $confirmRemove, titleVisibility: .visible) {
             Button("Entfernen", role: .destructive) { s.remove(store.core, source.id) }
             Button("Abbrechen", role: .cancel) {}
@@ -449,10 +497,6 @@ private struct SourceRow: View {
                 }
             }
         }
-    }
-
-    private func cleanDisplayUrl(_ url: String) -> String {
-        url.replacingOccurrences(of: "https://", with: "").replacingOccurrences(of: "http://", with: "")
     }
 
     private func cleanBase(_ s: String) -> String {

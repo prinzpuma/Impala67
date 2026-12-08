@@ -67,7 +67,7 @@
 		{ "id": "heft.seitenformat", "bereich": "heft", "titel": "Seite übernimmt das Format des Hintergrunds (Querformat, Letter …)", "pwa": ["heft-import.js"], "android": "✅", "ios": "✅" },
 		{ "id": "heft.import-dialog", "bereich": "heft", "titel": "Import-Dialog mit Ziel und Position; PDF-Text übernehmen", "pwa": ["heft-import.js"], "android": "🟡", "ios": "🟡" },
 		{ "id": "heft.letzte-seite", "bereich": "heft", "titel": "Zuletzt angesehene Seite merken" },
-		{ "id": "heft.letzte-ansicht", "bereich": "heft", "titel": "Heft öffnet mit genau dem Ausschnitt und Zoom, mit dem man es verlassen hat", "pwa": ["impala67HeftView"], "android": "❌", "ios": "❌" },
+		{ "id": "heft.letzte-ansicht", "bereich": "heft", "titel": "Heft öffnet mit genau dem Ausschnitt und Zoom, mit dem man es verlassen hat", "pwa": ["impala67HeftView"], "android": "❌" },
 		{ "id": "heft.seite-an-ki", "bereich": "heft", "titel": "„Heft-Seite als Bild an KI anhängen“", "android": "prüfen", "ios": "prüfen" },
 		{ "id": "heft.arbeitsblatt", "bereich": "heft", "titel": "KI-Arbeitsblätter aus Vorlagen direkt als Heftseiten erzeugen (`create_worksheet`)", "pwa": ["worksheet.js"], "android": "❌", "ios": "❌" },
 
@@ -95,9 +95,9 @@
 		{ "id": "einstellung.mcp-bridge", "bereich": "einstellungen", "titel": "MCP-Live-Bridge (Einstellung)", "android": "⚪ nur PWA", "ios": "⚪ nur PWA" },
 		{ "id": "design.leseschrift-papier", "bereich": "einstellungen", "titel": "Design „Leseschrift und Papierfarben“: Notizen und Titel in Literata, warmgrauer Hintergrund mit Papier-Inhalt, Komfortabel rund (Kopfzeilen mit gleicher Luft, Knöpfe passen in die Ecken), Kompakt eckig; Tab-Stil „Kopfzeile“ oder „Reiter“", "pwa": ["--font-read", "--bar-pad", "impala67TabStyle"], "android": "❌", "ios": "❌" },
 		{ "id": "einstellungen.profiler-alle", "bereich": "einstellungen", "titel": "Profiler-Modus „Alle Messpunkte“", "pwa": ["performance-profiler-settings.js"], "android": "–", "ios": "❌" },
-		{ "id": "einstellungen.reihenfolge", "bereich": "einstellungen", "titel": "Abschnitte: Übersicht · KI · Darstellung · Lernen · Sync & Backup · App & Speicher", "pwa": ["SETTINGS_SECTIONS"], "android": "❌ Darstellung vor KI", "ios": "❌ Darstellung vor KI" },
-		{ "id": "einstellungen.ki-status", "bereich": "einstellungen", "titel": "KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht", "pwa": ["aiStatusView", "btnRecheckAI"], "android": "🟡 nur Modellzeile", "ios": "🟡 nur Modellzeile" },
-		{ "id": "einstellungen.ki-anbieter", "bereich": "einstellungen", "titel": "Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach", "pwa": ["providerState"], "android": "🟡 aufklappbar, ohne Zustandspunkt und Rückfrage", "ios": "🟡 ohne Zustandspunkt" },
+		{ "id": "einstellungen.reihenfolge", "bereich": "einstellungen", "titel": "Abschnitte: Übersicht · KI · Darstellung · Lernen · Sync & Backup · App & Speicher", "pwa": ["SETTINGS_SECTIONS"], "android": "❌ Darstellung vor KI" },
+		{ "id": "einstellungen.ki-status", "bereich": "einstellungen", "titel": "KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht", "pwa": ["aiStatusView", "btnRecheckAI"], "android": "🟡 nur Modellzeile" },
+		{ "id": "einstellungen.ki-anbieter", "bereich": "einstellungen", "titel": "Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach", "pwa": ["providerState"], "android": "🟡 aufklappbar, ohne Zustandspunkt und Rückfrage" },
 
 		{ "id": "telefon.seitenoptionen", "bereich": "telefon", "titel": "Seitenoptionen (⋯) im Editor-Kopf mit allen Einträgen des Desk-Menüs", "android": "❌" },
 		{ "id": "telefon.kopf-faellig", "bereich": "telefon", "titel": "Kopf-Untertitel „N fällig“, Badge-Kappung „99+“", "pwa": ["app-badge.js"], "android": "❌" },

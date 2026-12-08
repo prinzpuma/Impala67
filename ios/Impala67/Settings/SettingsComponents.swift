@@ -580,6 +580,8 @@ struct SettingsDisclosure<Content: View>: View {
     let title: String
     var subtitle: String? = nil
     var badge: String? = nil
+    /// Zustandspunkt vor dem Untertitel (Anbieterliste der KI-Einstellungen).
+    var tone: StatusTone? = nil
     @Binding var isExpanded: Bool
     @ViewBuilder let content: () -> Content
 
@@ -587,12 +589,14 @@ struct SettingsDisclosure<Content: View>: View {
         title: String,
         subtitle: String? = nil,
         badge: String? = nil,
+        tone: StatusTone? = nil,
         isExpanded: Binding<Bool>,
         @ViewBuilder content: @escaping () -> Content
     ) {
         self.title = title
         self.subtitle = subtitle
         self.badge = badge
+        self.tone = tone
         self._isExpanded = isExpanded
         self.content = content
     }
@@ -610,10 +614,13 @@ struct SettingsDisclosure<Content: View>: View {
                             .font(.system(size: TextSize.base, weight: .semibold))
                             .foregroundStyle(Impala.text)
                         if let subtitle, !subtitle.isEmpty {
-                            Text(subtitle)
-                                .font(.system(size: TextSize.xs))
-                                .foregroundStyle(Impala.text2)
-                                .fixedSize(horizontal: false, vertical: true)
+                            HStack(spacing: 6) {
+                                if let tone { StatusIndicator(tone: tone) }
+                                Text(subtitle)
+                                    .font(.system(size: TextSize.xs))
+                                    .foregroundStyle(Impala.text2)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
                         }
                     }
 

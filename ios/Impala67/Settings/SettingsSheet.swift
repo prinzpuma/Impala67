@@ -4,7 +4,8 @@ import UIKit
 /// Bereiche der Einstellungen wie `SETTINGS_SECTIONS` in settings-schema.js (gleiche Reihenfolge,
 /// Namen, Beschreibungen und Icons).
 enum SettingsSection: String, CaseIterable, Identifiable, Hashable {
-    case overview, appearance, ai, learning, sync, app
+    // funktion: einstellungen.reihenfolge
+    case overview, ai, appearance, learning, sync, app
 
     var id: String { rawValue }
 
@@ -423,7 +424,7 @@ private struct SettingsDetail: View {
             case .appearance:
                 AppearanceSettingsSections()
             case .ai:
-                AiSettingsSections()
+                AiSettingsSections(open: open)
             case .learning:
                 LearningSettingsSections()
             case .sync:
@@ -449,6 +450,7 @@ private struct OverviewSection: View {
     @Environment(ImpalaStore.self) private var store
     @Environment(SyncController.self) private var sync
     @Environment(DriveController.self) private var drive
+    @Environment(ShellModel.self) private var shell
     @AppStorage("impala67LastBackup") private var lastBackup: String = ""
     let open: (SettingsSection) -> Void
     /// KI-Einstellungen: JSON-Lesen und Schlüsselbund im Hintergrund (`.task` unten), nicht im Body.
@@ -458,7 +460,9 @@ private struct OverviewSection: View {
 
     var body: some View {
         let _ = (store.settingsRevision, store.pageMetaRevision)
-        let aiReady = ai.map { !$0.model.isEmpty } ?? false
+        // KI-Kachel wie `aiOverviewRow`: bereit → Modell, sonst der Zustand mit „Einrichten“.
+        let aiState = ai.map { AiStatus.summary($0, online: shell.chat.online) }
+        let aiReady = aiState?.tone == .ok
 
         VStack(alignment: .leading, spacing: 0) {
             SettingsPageHead(
@@ -476,9 +480,9 @@ private struct OverviewSection: View {
                 // 1. KI
                 SettingsOverviewTile(
                     title: "KI",
-                    description: aiReady ? (ai?.label ?? "") : (ai == nil ? "…" : "Noch kein Modell gewählt"),
-                    statusTone: aiReady ? .ok : .idle,
-                    actionTitle: aiReady ? "Konfigurieren" : "Einrichten",
+                    description: aiState.map { aiReady ? $0.detail : $0.title } ?? "…",
+                    statusTone: aiState?.tone ?? .idle,
+                    actionTitle: aiReady ? "Verwalten" : "Einrichten",
                     action: { open(.ai) }
                 )
 
@@ -526,6 +530,7 @@ private struct OverviewSection: View {
             let core = store.core
             let next = await Task.detached(priority: .userInitiated) { AiSettings.read(core) }.value
             if !Task.isCancelled { ai = next }
+            shell.chat.refreshModels()
         }
     }
 

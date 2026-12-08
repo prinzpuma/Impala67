@@ -38,6 +38,13 @@ enum HeftLastPage {
     static var index: [String: Int] = UserDefaults.standard.dictionary(forKey: key) as? [String: Int] ?? [:] {
         didSet { if index != oldValue { UserDefaults.standard.set(index, forKey: key) } }
     }
+    /// Genaue Ansicht je Heft wie `impala67HeftView` der PWA: [Seitenindex, Mitte x und y als Bruchteil der
+    /// Seite, Zoom relativ zur Passbreite]. Eigener Schlüssel, damit `index` eine reine Seitenzahl bleibt.
+    // funktion: heft.letzte-ansicht
+    private static let viewKey = "impala67HeftView"
+    static var view: [String: [Double]] = UserDefaults.standard.dictionary(forKey: viewKey) as? [String: [Double]] ?? [:] {
+        didSet { if view != oldValue { UserDefaults.standard.set(view, forKey: viewKey) } }
+    }
     /// Zuletzt geöffnetes Heft (Seiten-ID), für den Profiler-Bericht.
     static var open: String?
 }
