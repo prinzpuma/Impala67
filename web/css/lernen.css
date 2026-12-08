@@ -1,12 +1,9 @@
 /* ==========================================================================
-   lernen.css — Lernzeit-Tier, Experimente, Lernanalyse
+   lernen.css — Lernzeit-Tier, Experimente, Schulnoten
    Nur Tokens aus tokens.css verwenden; Bausteine (Knöpfe, Menüs, Felder) stehen in ui.css.
    ========================================================================== */
 
-/* Persönliches Home — schlank, ohne Widget-Wand und ohne Deko-Kr… */
-/* 🧭 FIX 18.7 v2: Home scrollt volle Breite, Scrollbar am rechten Rand (vorher war 720px-Spalte selbst der Scroller) */
-/* 🏠 FIX 18.7 v3: Home erzwingt echte 1-Spalten-Anordnung; Kacheln/Heute-Pillen nie neben Hero/Bereichen */
-/* == ⏱ Lernzeit: Idle-Tierchen, Pausen- und Timer-Dialog (lernzeit.js) == */
+/* 1. Lernzeit: Leerlauf-Tier (lernzeit.js) ---------------------------------- */
 /* Leerlauf-Tier (lernzeit.js, Zeichnung: lernzeit-tier.js): vier Posen im Wechsel, fängt keine Eingaben ab.
    Unten rechts sitzt der KI-Knopf (#btnAiFab, 22px + 42px): .lz-tier--fab weicht ihm aus, „badge“ zieht hinein. */
 .lz-tier { position:fixed; z-index:var(--z-toast); pointer-events:none }
@@ -19,8 +16,8 @@
 .lz-tier--fab.lz-tier--side { bottom:104px }
 .lz-tier-pause { position:absolute; top:-6px; left:-6px; display:grid; place-items:center; width:18px; height:18px; border:1px solid var(--edge); border-radius:50%; background:var(--menu-bg); color:var(--text2) }
 .lz-tier-pause .i { width:9px; height:9px }
-.lz-tier--sleep .lz-z { position:absolute; right:-4px; bottom:40px; font-size:13px; font-weight:600; font-style:normal; line-height:1; color:var(--text2); animation: lz-z 2.4s infinite both }
-.lz-tier--sleep .lz-z + .lz-z { right:-14px; bottom:50px; font-size:11px; animation-delay:1.2s }
+.lz-tier--sleep .lz-z { position:absolute; right:-4px; bottom:40px; font-size:var(--text-sm); font-weight:var(--weight-strong); font-style:normal; line-height:1; color:var(--text2); animation: lz-z 2.4s infinite both }
+.lz-tier--sleep .lz-z + .lz-z { right:-14px; bottom:50px; font-size:var(--text-2xs); animation-delay:1.2s }
 #btnAiFab.lz-idle > svg.i { display:none }
 .lz-tier--infab { position:absolute; inset:0; overflow:visible; animation: lz-pop .45s var(--ease-spring) both }
 :is(.lz-tier--infab, .lz-tier--badge) .lz-tier-art { position:absolute; inset:0; overflow:hidden; border-radius:50% }
@@ -36,7 +33,7 @@
 @keyframes lz-z { 0% { opacity:0; transform: none } 30% { opacity:1 } 100% { opacity:0; transform: translate(10px,-20px) } }
 body.perf-mode :is(.lz-tier, .lz-eye, .lz-z) { animation:none }
 @media (prefers-reduced-motion: reduce) { :is(.lz-tier, .lz-eye, .lz-z) { animation:none } }
-/* ================= 🧪 Experimente (experimente.js) ================= */
+/* 2. Experimente (experimente.js) -------------------------------------------- */
 .exp-modal { width: min(640px, 100%) }   /* Dialog aus UI.openStackDialog */
 .exp-answer { width: 100%; min-height: 64px; margin: var(--space-2) 0 }
 .exp-feedback, .exp-feynout:not(:empty), .exp-hint-box { border: 1px solid var(--edge); border-radius: var(--radius-lg); padding: 10px var(--space-3); margin-top: 10px }
@@ -45,14 +42,14 @@ body.perf-mode :is(.lz-tier, .lz-eye, .lz-z) { animation:none }
 .exp-hint-line + .exp-hint-line { border-top: 1px dashed var(--edge) }
 .exp-mc-opt { display: block; width: 100%; text-align: left; margin: var(--space-1-5) 0; padding: 10px var(--space-3); border: 1px solid var(--edge); border-radius: var(--radius-lg) }
 .exp-mc-opt.correct { border-color: rgb(var(--success-rgb) / .8); background: rgb(var(--success-rgb) / .12) }
-.exp-mc-opt.wrong { border-color: rgba(255, 115, 105, .8); background: rgba(255, 115, 105, .12) }
+.exp-mc-opt.wrong { border-color: rgb(var(--danger-rgb) / .8); background: var(--danger-soft) }
 .exp-mc-opt.off { opacity: .55 }
 .exp-pretest-q { margin: 10px 0 }
 .exp-pretest-q textarea { width: 100%; min-height: 44px; margin-top: var(--space-1) }
 .exp-wait { padding: 14px 0; color: var(--text2) }
 .exp-honesty { text-align: center; margin: var(--space-1-5) 0 }
 
-/* ================= Schulnoten (schulnoten.js) ================= */
+/* 3. Schulnoten (schulnoten.js) ---------------------------------------------- */
 .noten-wrap { width: min(980px, 100%); margin: 0 auto; padding: 28px var(--space-6); overflow: auto }
 .noten-wrap .section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3) }
 .noten-wrap .section-head h2 { margin-right: auto; font-size: var(--text-lg) }

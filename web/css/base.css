@@ -40,11 +40,11 @@ button, .row, .tab, .tabchip, .navbtn, .lib-card, .cal-day, .deck-row, .menu-ite
 	transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease, opacity var(--motion-fast) ease, transform var(--motion-fast) var(--ease-out);
 }
 /* Drücken: Knöpfe geben nach, Listenzeilen bleiben ruhig (nur Fläche) */
-button:not(:disabled):active, .tabchip:active, .lib-card:active, .cal-day:active { transform: scale(.97) }
-.row:active, .deck-row:active { background: var(--pressed) }
-@media (hover: none), (pointer: coarse) {
-	:is(button, .tabchip, .lib-card, .cal-day, .deck-row, .navbtn, .row):active { transform: none !important }
+/* Nur mit Maus/Trackpad: auf Touch würde das Schrumpfen beim Scrollen flackern */
+@media (hover: hover) and (pointer: fine) {
+	button:not(:disabled):active, .tabchip:active, .lib-card:active, .cal-day:active { transform: scale(.97) }
 }
+.row:active, .deck-row:active { background: var(--pressed) }
 @keyframes uiEnter { from { opacity: 0; transform: translateY(6px) scale(.985) } }
 @keyframes popIn { from { opacity: 0; transform: translateY(-4px) scale(.98) } }
 @keyframes riseIn { from { opacity: 0; transform: translateY(10px) } }

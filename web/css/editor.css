@@ -1,6 +1,6 @@
 /* editor.css — Impala67: Notion-artiger Block-Editor, Blöcke, Slash-Menü, Tabellen & KaTeX */
 
-/* == Block-Editor (Notion-artig): Blöcke, Handles, Slash-Menü, Au == */
+/* == Block-Editor: Blöcke, Griffe, Slash-Menü == */
 /* Blockfläche: Beim Schreiben bleibt derselbe Block als Dokument… */
 .block-editor { position: relative; overflow: visible; padding: var(--space-2) var(--space-6) clamp(140px, 24vh, 260px); max-width: 760px; width: 100%; margin: 0 auto }
 .blk { display: flex; align-items: flex-start; gap: 2px; border-radius: var(--radius-sm); position: relative }
@@ -24,19 +24,12 @@
 .blk.drop-before { box-shadow: 0 -2px 0 var(--accent) }
 .blk.drop-after { box-shadow: 0 2px 0 var(--accent) }
 .blk-tail { min-height: clamp(120px, 20vh, 240px); cursor: text }
-.blk-input { width: 100%; resize: none; border: 1px solid transparent; background: transparent; border-radius: var(--radius-xs); padding: 1px 2px; line-height: 1.6; overflow: hidden; display: block; color: var(--text); font-family: inherit; font-size: 16px }
-.blk-input:hover { background: var(--surface-faint) }
-.blk-input:focus { background: var(--surface-subtle); border-color: transparent; box-shadow: none }
 /* Rich-Text-Blöcke sind dauerhaft editierbar und sehen im Fokus… */
 .blk-rich-edit { min-width: 0; min-height: 1.6em; outline: none; caret-color: var(--accent) }
 .blk-rich-edit:focus { outline: none; box-shadow: none }
 .blk-rich-edit:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-border); border-radius: var(--radius-xs) }
 .blk-rich-edit > .md { pointer-events: none }
 .blk-rich-edit > .md * { pointer-events: none }
-.blk-input-h1 { font-size: 1.7em; font-weight: 700; letter-spacing: -.025em; line-height: 1.3 }
-.blk-input-h2 { font-size: 1.35em; font-weight: 700; letter-spacing: -.018em; line-height: 1.3 }
-.blk-input-h3 { font-size: 1.12em; font-weight: 600 }
-.blk-input-code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--text-base); background: var(--surface-subtle); padding: var(--space-2) 10px }
 @media (max-width: 600px) {
 	.page-chrome { padding: var(--space-1-5) 10px }
 	.page-meta, .block-editor { padding-left: var(--space-4); padding-right: var(--space-4) }
@@ -49,7 +42,7 @@ h3.blk-h { font-size: 1.12em }
 .blk-hr { width: 100%; border: none; border-top: 1px solid var(--edge); margin: 13px 0 }
 /* == --- Listen (Bullet / Nummer / To-do) --- == */
 .blk-li { gap: var(--space-2); display: flex; align-items: flex-start; width: 100% }
-.blk-marker { min-width: 18px; text-align: right; width: 24px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; min-height: 1.5em; padding-top: 3px; color: var(--text); font-size: 16px; user-select: none }
+.blk-marker { min-width: 18px; text-align: right; width: 24px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; min-height: 1.5em; padding-top: 3px; color: var(--text); font-size: var(--font-base); user-select: none }
 .blk-litext { flex: 1; min-width: 0 }
 .blk-litext.done { color: var(--text2); text-decoration: line-through }
 .blk-check { margin-top: 5px; accent-color: var(--accent); cursor: pointer }
@@ -81,13 +74,13 @@ h3.blk-h { font-size: 1.12em }
 .hl-pink { background: rgb(var(--c-pink) / .28); border-radius: var(--radius-xs); padding: 0 2px }
 /* Farbige Callouts (> [!blue] …) */
 
-/* == WYSIWYG-Editor (editor.js) — Notion-Look, 13. Juli 2026 Alle == */
+/* == WYSIWYG-Editor (editor.js) == */
 /* == --- Editierbare Felder --- == */
-.blk-text { position: relative; flex: 1; min-width: 0; min-height: 1.5em; padding: 3px 2px; outline: none; border: none; white-space: pre-wrap; word-break: break-word; line-height: 1.5; font-size: 16px; color: var(--text); caret-color: var(--text) }
-.blk-text a { color: var(--text); text-decoration: underline; text-decoration-color: rgba(255,255,255,0.35); text-underline-offset: 2px }
+.blk-text { position: relative; flex: 1; min-width: 0; min-height: 1.5em; padding: 3px 2px; outline: none; border: none; white-space: pre-wrap; word-break: break-word; line-height: 1.5; font-size: var(--font-base); color: var(--text); caret-color: var(--text) }
+.blk-text a { color: var(--text); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 2px }
 .blk-text a:hover { text-decoration-color: currentColor }
 .blk-text u { text-decoration: underline; text-underline-offset: 2px }
-.blk-text code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; font-size: 85%; color: rgb(var(--c-red)); background: var(--surface-hover); border-radius: var(--radius-xs); padding: 0.2em 0.4em }
+.blk-text code { font-family: var(--font-mono); font-size: 85%; color: rgb(var(--c-red)); background: var(--surface-hover); border-radius: var(--radius-xs); padding: 0.2em 0.4em }
 /* Platzhalter: Überschriften/Listen immer wenn leer, Absätze nur bei Fokus */
 .blk-text:empty::before { content: ""; color: color-mix(in srgb, var(--text2) 45%, transparent); pointer-events: none; position: absolute; left: 2px; top: 3px }
 .blk-text:empty:focus::before, .blk-h1:empty::before, .blk-h2:empty::before, .blk-h3:empty::before, [data-bsummary]:empty::before, .blk[data-btype="todo"] .blk-text:empty::before, .blk[data-btype="bullet"] .blk-text:empty::before, .blk[data-btype="number"] .blk-text:empty::before, .blk-quote .blk-text:empty::before { content: attr(data-placeholder) }
@@ -111,15 +104,15 @@ h3.blk-h { font-size: 1.12em }
 .blk-h1 { font-size: 1.875em; font-weight: 700; line-height: 1.3; margin: 0 }
 .blk-h2 { font-size: 1.5em; font-weight: 600; line-height: 1.3; margin: 0 }
 .blk-h3 { font-size: 1.25em; font-weight: 600; line-height: 1.3; margin: 0 }
-.blk-num { font-size: var(--text-md); padding-right: 2px; justify-content: flex-end; font-variant-numeric: tabular-nums }
+.blk-num { padding-right: 2px; justify-content: flex-end; font-variant-numeric: tabular-nums }
 .blk-marker input[type="checkbox"] { width: 16px; height: 16px; margin: 3px 0 0; accent-color: var(--accent); cursor: pointer }
 .blk-done { text-decoration: line-through; color: var(--text2) }
 /* == --- Zitat --- == */
-.blk-quote { margin: 0; width: 100%; border-left: 3px solid var(--text); padding: 2px 0 2px 14px; font-size: 16px }
+.blk-quote { margin: 0; width: 100%; border-left: 3px solid var(--accent); padding: 6px 14px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--hover); font-size: var(--font-base) }
 /* == --- Codeblock --- == */
-.blk-codewrap { position: relative; width: 100%; margin: var(--space-1) 0; background: var(--surface-subtle); border: 1px solid var(--edge-soft); border-radius: var(--radius-sm) }
+.blk-codewrap { position: relative; width: 100%; margin: var(--space-1) 0; background: color-mix(in srgb, var(--text) 5%, transparent); border: 1px solid var(--edge-soft); border-radius: var(--radius-lg) }
 .blk-code { margin: 0; padding: 34px var(--space-4) 30px var(--space-8); overflow-x: auto; background: transparent; border: none }
-.blk-code .blk-text, .blk-code code.blk-text { display: block; padding: 0; background: transparent; color: var(--text); font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace; font-size: 85%; line-height: 1.6; white-space: pre-wrap; tab-size: 2; border-radius: 0 }
+.blk-code .blk-text, .blk-code code.blk-text { display: block; padding: 0; background: transparent; color: var(--text); font-family: var(--font-mono); font-size: 85%; line-height: 1.6; white-space: pre-wrap; tab-size: 2; border-radius: 0 }
 .blk-codelang { position: absolute; top: 6px; left: 8px; z-index: 1; background: transparent; border: none; color: var(--text2); font-size: var(--text-xs); padding: 2px var(--space-1-5); border-radius: var(--radius-xs); cursor: pointer; opacity: 0; transition: opacity .1s }
 .blk-codewrap:hover .blk-codelang, .blk-codewrap:focus-within .blk-codelang { opacity: 1 }
 .blk-codelang:hover { background: var(--surface-hover); color: var(--text) }
@@ -143,7 +136,7 @@ h3.blk-h { font-size: 1.12em }
 .blk-imath { cursor: pointer; border-radius: var(--radius-xs); padding: 0 1px }
 .blk-imath:hover { background: var(--accent-soft) }
 .blk-mathpop { position: fixed; z-index: var(--z-editor-pop); width: 380px; max-width: 92vw; background: var(--menu-bg); border: 1px solid var(--edge-soft); border-radius: var(--radius-md); box-shadow: var(--shadow-pop); padding: var(--space-2) }
-.blk-mathinput { width: 100%; resize: vertical; background: var(--input-bg); border: 1px solid var(--edge-soft); border-radius: var(--radius-sm); color: var(--text); font-family: "SFMono-Regular", Consolas, Menlo, monospace; font-size: var(--text-sm); padding: var(--space-2); outline: none }
+.blk-mathinput { width: 100%; resize: vertical; background: var(--input-bg); border: 1px solid var(--edge-soft); border-radius: var(--radius-sm); color: var(--text); font-family: var(--font-mono); font-size: var(--text-sm); padding: var(--space-2); outline: none }
 .blk-mathinput:focus { border-color: var(--accent-border) }
 .blk-mathfoot { display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-1-5); color: var(--text2) }
 .blk-mathok { background: var(--accent); color: var(--on-accent); border: none; border-radius: var(--radius-sm); padding: 5px var(--space-3); font-size: var(--text-sm); cursor: pointer }
@@ -151,7 +144,7 @@ h3.blk-h { font-size: 1.12em }
 .blk-img { margin: var(--space-1) 0; width: 100% }
 .blk-img img { max-width: 100%; border-radius: var(--radius-xs); display: block }
 .blk-img figcaption { font-size: var(--text-sm); color: var(--text2); padding-top: var(--space-1-5) }
-/* == --- Tabelle (wie Notion: dezente volle Rahmen, Kopfzeile lei == */
+/* == --- Tabelle: dezente volle Rahmen --- == */
 .blk-tablewrap { position: relative; width: 100%; padding: var(--space-1-5) 26px 26px 0; overflow-x: auto; overflow-y: hidden }
 /* Viele Spalten behalten ihre Mindestbreite und werden auf schmalen Ansichten
    horizontal gescrollt, statt durch das feste Layout auf Zeichenbreite zu schrumpfen. */
@@ -164,26 +157,21 @@ h3.blk-h { font-size: 1.12em }
 .blk-tbtn:hover { opacity: 1; background: var(--accent); color: var(--on-accent); border-color: var(--accent) }
 .blk-tbtn-col { top: 6px; right: 2px; width: 22px; height: calc(100% - 32px) }
 .blk-tbtn-row { bottom: 2px; left: 0; height: 22px; width: calc(100% - 28px) }
-@media (pointer: coarse) {
-	.blk-tablewrap .blk-tbtn { opacity: .75 }
-	.blk-tbtn-col { width: 26px }
-	.blk-tbtn-row { height: 26px }
-}
-/* == --- Callout (kanonisch, UI-Fix v7: Rahmen aus dem früheren D == */
-.blk-callout { display: flex; gap: 10px; width: 100%; margin: var(--space-1) 0; padding: var(--space-4) var(--space-4) var(--space-4) 14px; border-radius: var(--radius-sm); border: 1px solid var(--surface-hover); background: var(--surface) }
+/* == --- Callout --- == */
+.blk-callout { display: flex; gap: 10px; width: 100%; margin: var(--space-1) 0; padding: var(--space-4) var(--space-4) var(--space-4) 14px; border-radius: var(--radius-lg); border: 1px solid var(--surface-hover); background: var(--surface) }
 .blk-callout .blk-children { flex: 1; min-width: 0 }
 .blk-callout .blk { border-radius: var(--radius-xs) }
-.blk-calloutdot { width: 18px; height: 18px; flex-shrink: 0; margin-top: 3px; border: none; border-radius: 50%; cursor: pointer; padding: 0; min-height: 0; background: var(--text2) }
+.blk-calloutdot { width: 18px; height: 18px; flex-shrink: 0; margin-top: 6px; border: none; border-radius: 50%; cursor: pointer; padding: 0; min-height: 0; background: var(--text2) }
 .blk-calloutdot:hover { transform: scale(1.15) }
-/* Farbvarianten — Hintergründe wie Notion-Dark */
-.blk-callout-gray { background: rgba(155,155,155,0.13) }
-.blk-callout-red { background: rgba(255,115,105,0.14) }
-.blk-callout-orange { background: rgba(255,163,68,0.14) }
-.blk-callout-yellow { background: rgba(255,220,73,0.12) }
-.blk-callout-green { background: rgba(77,171,154,0.14) }
-.blk-callout-blue { background: rgba(82,156,202,0.15) }
-.blk-callout-purple { background: rgba(154,109,215,0.14) }
-.blk-callout-pink { background: rgba(226,85,161,0.13) }
+/* Farbvarianten */
+.blk-callout-gray { background: rgb(var(--c-gray) / .13) }
+.blk-callout-red { background: rgb(var(--c-red) / .14) }
+.blk-callout-orange { background: rgb(var(--c-orange) / .14) }
+.blk-callout-yellow { background: rgb(var(--c-yellow) / .12) }
+.blk-callout-green { background: rgb(var(--c-green) / .14) }
+.blk-callout-blue { background: rgb(var(--c-blue) / .15) }
+.blk-callout-purple { background: rgb(var(--c-purple) / .14) }
+.blk-callout-pink { background: rgb(var(--c-pink) / .13) }
 .blk-callout-gray .blk-calloutdot { background: rgb(var(--c-gray)) }
 .blk-callout-red .blk-calloutdot { background: rgb(var(--c-red)) }
 .blk-callout-orange .blk-calloutdot { background: rgb(var(--c-orange)) }
@@ -270,30 +258,15 @@ audio.blk-media { width: 100%; margin-top: var(--space-1-5) }
 .child-page-row:hover { background: var(--surface-hover) }
 .child-page-row .cp-icon { flex: none; width: 20px; text-align: center }
 
-/* == Editor und Seitenkopf: Cover mit weichen Ecken, Icon auf Cover-Kante == */
-#pageTitle { font-family: var(--font-display); font-weight: 600; letter-spacing: -.03em }
-.blk-callout { border-radius: var(--radius-lg) }
-.blk-quote { border-left: 3px solid var(--accent); padding: 6px 14px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--hover) }
-:is(.blk-codewrap, .md pre) { border-radius: var(--radius-lg); background: color-mix(in srgb, var(--text) 5%, transparent) }
-.md blockquote { border-left: 3px solid var(--accent); padding: 4px 12px; border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--hover); color: var(--text) }
-.md code { border-radius: var(--radius-xs); background: var(--selected) }
-.blk-check { accent-color: var(--accent) }
-.page-cover { height: 200px; border-radius: var(--radius-xl); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06) }
-.page-cover + .page-heading { position: relative; margin-top: -38px; padding-left: var(--space-4) }
-.page-cover + .page-heading .page-icon { background: var(--panel-solid); border-radius: var(--radius-lg); padding: 6px 8px; box-shadow: 0 0 0 4px var(--panel-solid) }
-.page-heading .page-icon:not(:has(.page-emoji)) { opacity: 0; transition: opacity .15s }
-.page-meta:hover .page-heading .page-icon:not(:has(.page-emoji)), .page-heading .page-icon:not(:has(.page-emoji)):focus-visible { opacity: .45 }
-.page-heading:has(.page-icon:not(:has(.page-emoji))):not(:has(.addcover-btn)) { min-height: 0 }
-
+/* Touch: Griffe nur am aktiven Block, mit größerer unsichtbarer Trefferfläche */
 @media (pointer: coarse) {
-	.blk-gutter { opacity: .55 }
-	.blk-plus, .blk-handle { width: 28px; height: 30px; font-size: 16px }
+	.blk-gutter { pointer-events: none }
+	:is(.blk:focus-within, .blk:hover) > .blk-gutter { pointer-events: auto }
+	.blk-plus, .blk-handle { position: relative }
+	:is(.blk-plus, .blk-handle)::after { content: ""; position: absolute; inset: -10px 0 }
 	.blk-tablewrap .blk-tbtn { opacity: .6 }
-	body .blk-gutter { opacity: 0; pointer-events: none }
-	body :is(.blk:focus-within, .blk:hover) > .blk-gutter { opacity: 1; pointer-events: auto }
-	body :is(.blk-plus, .blk-handle) { position: relative; width: 20px; height: 22px; font-size: var(--text-base) }
-	body .blk-handle { font-size: var(--text-xs) }
-	body :is(.blk-plus, .blk-handle)::after { content: ""; position: absolute; inset: -10px 0 }
+	.blk-tbtn-col { width: 26px }
+	.blk-tbtn-row { height: 26px }
 }
 
 @media (max-width: 600px) {
@@ -338,16 +311,5 @@ body.light .db-pill { color: color-mix(in srgb, rgb(var(--tone)) 70%, #000) }
 @media (max-width: 600px) { .db-view { padding: 0 var(--space-4) } .db-props { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)) } }
 
 body.light .blk-codewrap { background: var(--surface-subtle); border-color: var(--edge) }
-body.light .blk-text a { color: var(--text); text-decoration-color: rgba(44, 44, 43, .35) }
 .blk-check:checked { animation: pop .18s ease }
 @keyframes pop { 50% { transform: scale(1.3) } }
-/* Touch: Griffe dauerhaft sichtbar, größere Ziele */
-@media (pointer: coarse) {
-	.blk-gutter { opacity: .55 }
-	.blk-plus, .blk-handle { width: 28px; height: 30px; font-size: 16px }
-	.blk-tablewrap .blk-tbtn { opacity: .6 }
-}
-@media (max-width: 600px) {
-	.block-editor { padding-right: var(--space-2) }
-	.blk-gutter { width: 38px }
-}

@@ -20,7 +20,7 @@
 /* Rückverweise unter dem Seitentitel (render.js) */
 .backlinks-row { margin: 2px 0 var(--space-2) }
 .backlinks { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); padding: var(--space-1) var(--space-3); color: var(--text2); font-size: var(--text-sm) }
-.page-cover { height: 180px; border-radius: var(--radius-lg); margin: var(--space-2) 0 0; position: relative }
+.page-cover { height: 180px; border-radius: var(--radius-lg); margin: var(--space-2) 0 0; position: relative; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .06) }
 .cover-btns { position: absolute; right: var(--space-2); bottom: var(--space-2); display: flex; gap: var(--space-1-5); opacity: 0; transition: opacity var(--motion-fast) }
 .page-cover:hover .cover-btns, .page-cover:focus-within .cover-btns, body.is-touch .cover-btns { opacity: 1 }
 /* Knöpfe liegen auf dem Cover: dunkles Glas, unabhängig vom Thema */
@@ -43,10 +43,16 @@
 .page-cover.has-img { background-size: cover; background-position: center; background-color: var(--surface-hover) }
 .page-heading { display: flex; align-items: center; gap: 10px; margin: 14px 0 2px }
 .page-icon { padding: 2px var(--space-1-5); border-radius: var(--radius-md); background: transparent; font-size: 40px; line-height: 1 }
+/* Mit Cover sitzt das Icon auf der Cover-Kante; ohne Emoji erscheint es erst beim Zeigen */
+.page-cover + .page-heading { position: relative; margin-top: -38px; padding-left: var(--space-4) }
+.page-cover + .page-heading .page-icon { background: var(--panel-solid); border-radius: var(--radius-lg); padding: 6px 8px; box-shadow: 0 0 0 4px var(--panel-solid) }
+.page-heading .page-icon:not(:has(.page-emoji)) { opacity: 0; transition: opacity .15s }
+.page-meta:hover .page-heading .page-icon:not(:has(.page-emoji)), .page-heading .page-icon:not(:has(.page-emoji)):focus-visible { opacity: .45 }
+.page-heading:has(.page-icon:not(:has(.page-emoji))):not(:has(.addcover-btn)) { min-height: 0 }
 .page-icon:hover:not(:disabled) { background: var(--hover) }
 .addcover-btn { opacity: 0; transition: opacity var(--motion-fast) }
 .page-meta:hover .addcover-btn, .page-meta:focus-within .addcover-btn, body.is-touch .addcover-btn { opacity: 1 }
-#pageTitle { display: block; width: 100%; min-height: 44px; padding: 2px 0 var(--space-2); overflow: hidden; border: 0; background: transparent; font-size: 36px; font-weight: 700; line-height: 1.2; letter-spacing: -.025em; white-space: pre-wrap; overflow-wrap: anywhere; resize: none }
+#pageTitle { display: block; width: 100%; min-height: 44px; padding: 2px 0 var(--space-2); overflow: hidden; border: 0; background: transparent; font-family: var(--font-display); font-size: 36px; font-weight: 700; line-height: 1.2; letter-spacing: -.025em; white-space: pre-wrap; overflow-wrap: anywhere; resize: none }
 .page-toolbar { display: flex; gap: var(--space-2); align-items: center; padding: var(--space-1-5) 0 10px; border-bottom: 1px solid var(--edge-soft) }
 /* == Markdown == */
 .md h1, .md h2, .md h3 { margin: 0.9em 0 0.4em; line-height: 1.3 }
@@ -58,7 +64,7 @@
 .md code { padding: 1px 5px; border-radius: var(--radius-xs); background: var(--surface-hover); font-family: var(--font-mono); font-size: .9em }
 .md pre { position: relative; background: var(--input-bg); border: 1px solid var(--edge-soft); border-radius: var(--radius-md); padding: 10px var(--space-3); overflow-x: auto; white-space: pre; text-align: left; tab-size: 4; overflow-wrap: normal; word-break: normal }
 .md pre code { display: block; background: none; padding: 0; white-space: inherit; text-align: inherit; tab-size: inherit }
-.md blockquote { border-left: 2px solid var(--accent); padding-left: var(--space-3); color: var(--text2) }
+.md blockquote { border-left: 2px solid var(--accent); padding: var(--space-1) var(--space-3); border-radius: 0 var(--radius-sm) var(--radius-sm) 0; background: var(--hover); color: var(--text2) }
 /* Links mit dezenter Unterstreichung: auch ohne Farbe als Link erkennbar */
 .md a { color: var(--accent); text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 2px }
 .md a:hover { text-decoration-color: var(--accent) }
