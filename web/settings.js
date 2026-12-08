@@ -98,6 +98,7 @@ export function applyAppearance() {
 	document.body.classList.toggle("font-s", fontSize === "s");
 	document.body.classList.toggle("font-l", fontSize === "l");
 	document.body.classList.toggle("beta-ui", localStorage.getItem("impala67BetaUi") === "1");
+	document.body.classList.toggle("beta-tabs-reiter", localStorage.getItem("impala67BetaTabs") === "reiter");
 	// Alle vier Werte inline am body: --accent aus :root wäre sonst mit dem Dunkel-Akzent festgelegt.
 	const rgb = isLight ? accent.light : accent.dark;
 	document.body.style.setProperty("--accent-rgb", rgb);
@@ -169,6 +170,7 @@ function settingsViewModel() {
 		// Nur „top“ oder „sidebar“; ein gespeichertes „inline“ (kurzzeitig angeboten) zählt als „top“.
 		tabsPosition: localStorage.getItem("impala67TabsPosition") === "sidebar" ? "sidebar" : "top",
 		betaUi: localStorage.getItem("impala67BetaUi") === "1",
+		betaTabs: localStorage.getItem("impala67BetaTabs") === "reiter" ? "reiter" : "kopf",
 		breakReminder: getBreakReminder(),
 	};
 }
@@ -1208,7 +1210,7 @@ document.addEventListener("click", (e) => {
 }, true);
 
 export function handleAppearanceSelect(kind, value) {
-	const keys = { accent: "impala67Accent", density: "impala67Density", motion: "impala67Motion", fontsize: "impala67FontSize", tabspos: "impala67TabsPosition", tabsposition: "impala67TabsPosition", overlearn: "impala67Overlearn", confidence: "impala67Confidence", telemetry: "impala67Telemetry", breakReminder: BREAK_REMINDER_KEY, impala67BreakReminder: BREAK_REMINDER_KEY, betaUi: "impala67BetaUi" };
+	const keys = { accent: "impala67Accent", density: "impala67Density", motion: "impala67Motion", fontsize: "impala67FontSize", tabspos: "impala67TabsPosition", tabsposition: "impala67TabsPosition", overlearn: "impala67Overlearn", confidence: "impala67Confidence", telemetry: "impala67Telemetry", breakReminder: BREAK_REMINDER_KEY, impala67BreakReminder: BREAK_REMINDER_KEY, betaUi: "impala67BetaUi", betaTabs: "impala67BetaTabs" };
 	if (!keys[kind]) return;
 	localStorage.setItem(keys[kind], value);
 	applyAppearance();

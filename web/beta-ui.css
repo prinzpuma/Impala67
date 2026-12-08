@@ -15,7 +15,7 @@
    Aufbau
      1. Schrift (Literata, eingebettet, nur im Beta-Design geladen)
      2. Tokens: Schrift, Formen, Dunkel, Hell, Dichte, Schriftgröße
-     3. Tab-Leiste als eigene Pille (Komfortabel)
+     3. Kopfzeilen und Tabs (Tab-Stil Kopfzeile oder Reiter)
      4. Notiz-Seite: Leseschrift, Satzspiegel
      5. Weitere Bereiche (Titel, Karteikarten)
    Was sich bewährt, wandert nach tokens.css/ui.css bzw. in die Bereichsdatei.
@@ -94,35 +94,47 @@ body.beta-ui.density-compact {
 body.beta-ui.font-s { --font-read-size: 16px }
 body.beta-ui.font-l { --font-read-size: 19px }
 
-/* 3. Kopfzeilen (Komfortabel) ------------------------------------------------
-   Tab-Leiste (nur bei Tabs oben): eigener schmaler Bereich über dem Inhalt (Rand + --bar-pad + Tabs + --bar-pad + Rand).
-   Home-Leiste und KI-Kopf sind die Kopfzeilen ihrer Bereiche mit derselben Luft ringsum; ihr
-   Trennstrich liegt auf Höhe der Oberkante des Inhalts (Luft unten = --bar-pad + Abstand + 1px Rand). */
+/* 3. Kopfzeilen und Tabs ------------------------------------------------------
+   Jeder Bereich trägt seine Kopfzeile selbst: Home-Leiste (Seitenleiste), Tab-Leiste (Inhalt) und
+   KI-Kopf liegen in ihrem Bereich, mit --bar-pad Luft ringsum und ohne Trennstrich darunter.
+   Tabs sind so breit wie ihr Titel (bis 260px). */
 body.beta-ui:not(.density-compact) { --tab-h: 30px }
-body.beta-ui:not(.density-compact):not(.tabs-in-sidebar) #mainWrap { gap: var(--app-gap); overflow: visible; border: 0; border-radius: 0; background: transparent }
-body.beta-ui:not(.density-compact):not(.tabs-in-sidebar) #tabbar { padding: var(--bar-pad); border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--panel-solid) }
-body.beta-ui:not(.density-compact):not(.tabs-in-sidebar) #main { border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--panel-solid) }
-/* Tabs in der Seitenleiste: keine eigene Tab-Leiste. Die übrigen Knöpfe (Seitenleiste, Zurück, Vor)
-   stehen wie der Seitenkopf oben im Inhalt, ohne Trennstrich, auf Höhe der Home-Leiste. */
-body.beta-ui.tabs-in-sidebar #tabbar { border-bottom: 0 }
-body.beta-ui:not(.density-compact).tabs-in-sidebar #tabbar { min-height: calc(var(--tab-h) + 2 * var(--bar-pad)); padding: var(--bar-pad) }
-body.beta-ui:not(.density-compact).tabs-in-sidebar .page-chrome { padding-top: 0 }
-/* Kasten „Offene Tabs“: Bereich mit Kopfzeilen-Luft, damit die Zeilen darin genau in seine Ecken passen */
-body.beta-ui:not(.density-compact) .sidebar-tabs-box { padding: var(--bar-pad); border-radius: var(--radius-lg) }
+body.beta-ui #tabbar { border-bottom: 0 }
+body.beta-ui :is(#sidebar .topbar, #panel .panel-head) { border-bottom-color: transparent }
+body.beta-ui .tabchip { flex: 0 1 auto; max-width: 260px }
+body.beta-ui:not(.density-compact) #tabbar { min-height: calc(var(--tab-h) + 2 * var(--bar-pad)); padding: var(--bar-pad) }
+body.beta-ui:not(.density-compact) :is(#sidebar .topbar, #panel .panel-head) { padding: var(--bar-pad) }
 body.beta-ui:not(.density-compact) #sidebar { padding: 0 10px 10px }
-body.beta-ui:not(.density-compact) :is(#sidebar .topbar, #panel .panel-head) { padding: var(--bar-pad) var(--bar-pad) calc(var(--bar-pad) + var(--app-gap) + 1px) }
 body.beta-ui:not(.density-compact) #sidebar .topbar { margin-inline: -10px }
 body.beta-ui:not(.density-compact) #sidebar .topbar .tab { min-height: var(--tab-h); padding-block: 0 }
 /* Titel im KI-Kopf mit derselben Einrückung wie die Beschriftungen der Knöpfe */
 body.beta-ui:not(.density-compact) #panel .panel-head-left { padding-left: var(--space-2) }
-/* Heft-Vollbild am Tablet (layout.css): Inhalt bis zum Rand, die Tab-Pille behält ihren Abstand */
+/* Tabs in der Seitenleiste: Seitenleiste, Zurück und Vor stehen über dem Seitenkopf */
+body.beta-ui:not(.density-compact).tabs-in-sidebar .page-chrome { padding-top: 0 }
+/* Kasten „Offene Tabs“: Bereich mit Kopfzeilen-Luft, damit die Zeilen darin genau in seine Ecken passen */
+body.beta-ui:not(.density-compact) .sidebar-tabs-box { padding: var(--bar-pad); border-radius: var(--radius-lg) }
+
+/* Tab-Stil „Reiter“ (Einstellungen → Experimente, nur Komfortabel mit Tabs oben): Die Tabs hängen als
+   Karteikarten-Reiter am Inhalt. Die hinteren liegen etwas dunkler zurück, der vordere geht nahtlos in
+   die Seite über: Die Tab-Reihe ragt 1px über die Oberkante des Inhalts, der vordere Reiter deckt sie ab. */
+body.beta-ui.beta-tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) #mainWrap { overflow: visible; border: 0; border-radius: 0; background: transparent }
+body.beta-ui.beta-tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) #main { border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--panel-solid) }
+body.beta-ui.beta-tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) #tabbar { align-items: flex-end; min-height: 0; padding: 0; background: transparent; overflow: visible }
+body.beta-ui.beta-tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) #tabbar .tabstrip { position: relative; z-index: 1; align-items: flex-end; gap: 2px; margin-bottom: -1px; padding-left: var(--space-1) }
+body.beta-ui.beta-tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) #tabbar > .navbtn { margin-bottom: 3px }
+body.beta-ui.beta-tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) .tabchip { height: var(--tab-h); margin-bottom: 1px; padding-inline: 12px 4px; border: 1px solid var(--edge-soft); border-bottom: 0; border-radius: var(--radius-btn) var(--radius-btn) 0 0; background: var(--surface) }
+body.beta-ui.beta-tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) .tabchip:hover { background: var(--surface-hover) }
+body.beta-ui.beta-tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) .tabchip.active, body.beta-ui.beta-tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) .tabchip.active:hover { height: calc(var(--tab-h) + 3px); margin-bottom: 0; background: var(--panel-solid) }
+body.beta-ui.beta-tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) .tabchip-new { height: var(--tab-h); margin-bottom: 3px; padding: 0; border: 0; border-radius: var(--radius-btn); background: transparent }
+body.beta-ui.beta-tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) .tabchip-new:hover { background: var(--hover) }
+/* Heft-Vollbild am Tablet (layout.css): Inhalt bis zum Rand; die Reiter behalten ihren Abstand */
 @media (pointer: coarse) and (max-width: 1024px) {
-	body.beta-ui.heft-open.sidebar-collapsed #main { border-radius: 0; border-color: transparent }
-	body.beta-ui:not(.density-compact):not(.tabs-in-sidebar).heft-open.sidebar-collapsed #tabbar { margin: max(var(--space-1-5), env(safe-area-inset-top)) var(--space-1-5) 0 }
+	body.beta-ui.beta-tabs-reiter.heft-open.sidebar-collapsed #main { border-radius: 0; border-color: transparent }
+	body.beta-ui.beta-tabs-reiter:not(.density-compact):not(.tabs-in-sidebar).heft-open.sidebar-collapsed #tabbar { margin: max(var(--space-1-5), env(safe-area-inset-top)) var(--space-1-5) 0 }
 }
 @media (pointer: coarse) and (min-width: 1025px) {
-	body.beta-ui.heft-open.sidebar-collapsed.panel-collapsed #main { border-radius: 0; border-color: transparent }
-	body.beta-ui:not(.density-compact):not(.tabs-in-sidebar).heft-open.sidebar-collapsed.panel-collapsed #tabbar { margin: max(var(--space-1-5), env(safe-area-inset-top)) var(--space-1-5) 0 }
+	body.beta-ui.beta-tabs-reiter.heft-open.sidebar-collapsed.panel-collapsed #main { border-radius: 0; border-color: transparent }
+	body.beta-ui.beta-tabs-reiter:not(.density-compact):not(.tabs-in-sidebar).heft-open.sidebar-collapsed.panel-collapsed #tabbar { margin: max(var(--space-1-5), env(safe-area-inset-top)) var(--space-1-5) 0 }
 }
 
 /* 4. Notiz-Seite: Leseschrift und Satzspiegel (~75 Zeichen je Zeile) ---------- */

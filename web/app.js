@@ -74,6 +74,7 @@ const $ = (id) => U.el(id);
 const APPEARANCE_BTN = {
 	btnDensityComfortable: ["density", "comfortable"], btnDensityCompact: ["density", "compact"],
 	btnTabsTop: ["tabspos", "top"], btnTabsSidebar: ["tabspos", "sidebar"],
+	btnBetaTabsKopf: ["betaTabs", "kopf"], btnBetaTabsReiter: ["betaTabs", "reiter"],
 	btnFontS: ["fontsize", "s"], btnFontM: ["fontsize", "m"], btnFontL: ["fontsize", "l"],
 	btnLockOn: ["overlearn", "on"], btnLockOff: ["overlearn", "off"],
 	btnConfOn: ["confidence", "on"], btnConfOff: ["confidence", "off"],

@@ -434,7 +434,10 @@ function renderApp(vm) {
 	const storageDetails = '<div id="settingsStorageDetails" class="settings-storage-details"><p class="settings-loading"><span class="status-dot is-busy" aria-hidden="true"></span>Speicher wird analysiert …</p></div>';
 	const updateValues = '<span class="settings-version-values"><span>Installiert <b id="updateLocalVer">v' + e(plainVersion(vm.version)) + '</b></span><span>Verfügbar <b id="updateRemoteVer">—</b></span></span>';
 	const update = UI.row({ title: "App-Version", description: "Updates werden nur auf Wunsch geprüft", descriptionId: "updateStatus", descriptionLive: true, trailing: updateValues + updateButton(), className: "settings-update-row" });
-	const experiments = UI.toggle("inpBetaUi", "Beta-Design", "Neues Aussehen zum Ausprobieren: Leseschrift, warme Papierfarben, Komfortabel rund und Kompakt eckig", !!vm.betaUi, { anchor: "beta-ui" });
+	const experiments = UI.toggle("inpBetaUi", "Beta-Design", "Neues Aussehen zum Ausprobieren: Leseschrift, warme Papierfarben, Komfortabel rund und Kompakt eckig", !!vm.betaUi, { anchor: "beta-ui" }) +
+		(vm.betaUi ? UI.row({ title: "Tabs im Beta-Design", description: vm.betaTabs === "reiter" ? "Reiter, die am Inhalt hängen (Komfortabel, Tabs oben)" : "Erste Zeile im Inhaltsbereich (Komfortabel, Tabs oben)", trailing: UI.segmented("betaTabsSegments", [
+			{ value: "kopf", label: "Kopfzeile", id: "btnBetaTabsKopf" }, { value: "reiter", label: "Reiter", id: "btnBetaTabsReiter" },
+		], vm.betaTabs, "Tabs im Beta-Design") }) : "");
 	const chats = CHATS.load();
 	const cardCount = Object.keys(S.cards || {}).length;
 	const deckCount = Object.keys(S.decks || {}).length;
