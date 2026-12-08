@@ -1,7 +1,7 @@
 /* editor.css — Impala67: Notion-artiger Block-Editor, Blöcke, Slash-Menü, Tabellen & KaTeX */
 
 /* == Block-Editor: Blöcke, Griffe, Slash-Menü == */
-/* Blockfläche: Beim Schreiben bleibt derselbe Block als Dokument… */
+/* Blockfläche: eine Textspalte, unten Luft zum Weiterschreiben */
 .block-editor { position: relative; overflow: visible; padding: var(--space-2) var(--space-6) clamp(140px, 24vh, 260px); max-width: 760px; width: 100%; margin: 0 auto }
 .blk { display: flex; align-items: flex-start; gap: 2px; border-radius: var(--radius-sm); position: relative }
 .blk-gutter { display: flex; justify-content: flex-end; width: 44px; flex-shrink: 0; padding-top: var(--space-1-5); opacity: 0; transition: opacity .1s }
@@ -24,7 +24,7 @@
 .blk.drop-before { box-shadow: 0 -2px 0 var(--accent) }
 .blk.drop-after { box-shadow: 0 2px 0 var(--accent) }
 .blk-tail { min-height: clamp(120px, 20vh, 240px); cursor: text }
-/* Rich-Text-Blöcke sind dauerhaft editierbar und sehen im Fokus… */
+/* Rich-Text-Blöcke sind dauerhaft editierbar; Fokusrahmen nur bei Tastaturbedienung */
 .blk-rich-edit { min-width: 0; min-height: 1.6em; outline: none; caret-color: var(--accent) }
 .blk-rich-edit:focus { outline: none; box-shadow: none }
 .blk-rich-edit:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-border); border-radius: var(--radius-xs) }
@@ -55,7 +55,7 @@ h3.blk-h { font-size: 1.12em }
 	.blk-cols { flex-direction: column }
 }
 /* Slash-Menü und schwebende Auswahl-Toolbar */
-/* Textfarben ({red}…{/}) und Hintergrundfarben ({bg-red}…{/}) —… */
+/* Textfarben ({red}…{/}) und Hintergrundfarben ({bg-red}…{/}) aus den Farbtokens */
 .c-gray { color: rgb(var(--c-gray)) }
 .c-red { color: rgb(var(--c-red)) }
 .c-orange { color: rgb(var(--c-orange)) }

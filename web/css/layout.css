@@ -71,8 +71,7 @@ body.density-compact #panel { border-left: 1px solid var(--edge) }
 /* == Hauptbereich == */
 #mainWrap { display: flex; flex-direction: column; overflow: hidden }
 #main { flex: 1; display: flex; flex-direction: column; overflow: hidden }
-/* == Feature-Politur v3 — Block-Menü, KI-Auswahl, [[Links, Mobile == */
-/* dvh statt vh: die mobile Browser-Adressleiste verdeckt sonst d… */
+/* == App-Höhe: dvh statt vh, sonst verdeckt die mobile Adressleiste den unteren Rand == */
 #app { height: 100dvh }
 @media (max-width: 980px) {
 	/* Ein auto-hohes Grid wuchs auf iPad-Hochformat mit dem Inhalt über den Viewport,

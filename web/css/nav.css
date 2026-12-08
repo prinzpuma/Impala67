@@ -3,7 +3,7 @@
    Nur Tokens aus tokens.css verwenden; Bausteine (Knöpfe, Menüs, Felder) stehen in ui.css.
    ========================================================================== */
 
-/* Touch generell (iPad in JEDER Groesse und Ausrichtung): Ohne u… */
+/* Touch (iPad in jeder Größe und Ausrichtung): Langdruck auf Zeilen zieht statt zu markieren */
 @media (pointer: coarse) {
 	#tree .row, .deck-tree-row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none }
 }
@@ -107,7 +107,7 @@ body.tabs-in-sidebar.page-open .topbar-sb-nav { display: inline-flex }
 .row:hover .row-tabdot, .row:focus-within .row-tabdot { display: none }
 .row.tab-open { color: var(--text); font-weight: 500 }
 /* == Linke Sidebar + runder KI-Schnellzugriff == */
-/* #tabbar-Grundlayout steht bereits im Hauptbereich; hier nur di… */
+/* Tab-Leiste: Grundlayout in layout.css, hier nur die Tabs selbst */
 #tabbar .tabstrip { flex: 1; min-width: 0 }
 /* Handy im Hochformat: statt eigener Handy-UI nur der Hinweis „Bitte quer halten“ (index.html). */
 #rotateHint { display: none }
@@ -130,7 +130,7 @@ body.density-compact.sidebar-collapsed.panel-collapsed #app { grid-template-colu
 /* == Topbar-Tabs (Home / Chats / Bibliothek / Suche) == */
 /* Einzeilig halten: Ein Umbruch während des Pillenwechsels verschiebt sonst den Baum. */
 .topbar { display: flex; align-items: center; gap: var(--space-1); flex-wrap: nowrap; padding-bottom: var(--space-2); border-bottom: 1px solid var(--edge-soft) }
-/* Such-Taste immer am rechten Rand der Sidebar-Topbar (unabhängi… */
+/* Such-Taste immer am rechten Rand der Topbar der Seitenleiste */
 .topbar #btnSearchToggle { margin-left: auto }
 .tab { display: flex; align-items: center; border: none; background: transparent; border-radius: var(--radius-pill); padding: var(--space-1-5) 9px; color: var(--text2); min-height: 32px; flex-shrink: 0; transition: background .18s ease, color .18s ease }
 .tab:hover { background: var(--surface-hover) }
@@ -149,6 +149,9 @@ body.density-compact.sidebar-collapsed.panel-collapsed #app { grid-template-colu
 .ws-head { display: flex; align-items: center; gap: 2px; padding: 2px var(--space-1); margin-top: var(--space-1); font-size: var(--text-xs); font-weight: 600; letter-spacing: 0.5px; color: var(--text2); text-transform: uppercase }
 .ws-head .ws-name { flex: 1; padding-left: 2px }
 .row.drop-target { box-shadow: inset 0 0 0 1px var(--accent) }
+/* Einfügelinie beim Ziehen: Schatten statt Rahmen, damit die Zeile nicht springt */
+.row.drop-before { box-shadow: inset 0 2px 0 var(--accent) }
+.row.drop-after { box-shadow: inset 0 -2px 0 var(--accent) }
 .row .hint { font-size: var(--text-2xs); flex-shrink: 0 }
 /* == Mobile Touch-Feinschliff: größere Tipp-Flächen, kein Callout == */
 @media (max-width: 768px) {

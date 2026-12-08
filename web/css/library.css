@@ -139,8 +139,8 @@ button.lib-crumb:hover:not(:disabled) { background: none; color: var(--text); te
 .lib-tpl { margin-right: var(--space-1); padding: 0 5px; border: 1px solid var(--accent-border); border-radius: var(--radius-xs); color: var(--accent); font-size: var(--text-3xs); font-weight: var(--weight-strong); letter-spacing: .5px; text-transform: uppercase }
 .lib-fav { position: absolute; top: var(--space-1-5); right: 10px; z-index: 2; color: var(--warn); font-size: var(--text-xs); text-shadow: 0 1px 3px rgb(0 0 0 / .5); pointer-events: none }
 /* ⋯ auf dem Cover: dunkles Glas, erscheint beim Überfahren (Touch: immer) */
-.lib-cover-btn { position: absolute; right: 5px; bottom: 5px; z-index: 3; width: 28px; height: 28px; background: rgb(15 16 19 / .58); color: #fff; opacity: 0; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px) }
-.lib-cover-btn:hover:not(:disabled) { background: rgb(15 16 19 / .75); color: #fff }
+.lib-cover-btn { position: absolute; right: 5px; bottom: 5px; z-index: 3; width: 28px; height: 28px; background: var(--glass); color: #fff; opacity: 0; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px) }
+.lib-cover-btn:hover:not(:disabled) { background: var(--glass-hover); color: #fff }
 .lib-card:hover .lib-cover-btn, .lib-cover-btn:focus-visible, body.is-touch .lib-cover-btn { opacity: 1 }
 
 /* 5. Tabelle (auch Karteikarten-Browser) ------------------------------------ */

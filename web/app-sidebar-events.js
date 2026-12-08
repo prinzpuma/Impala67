@@ -15,17 +15,13 @@ const $ = (id) => U.el(id);
 const clearDropMarks = () => {
 	document.querySelectorAll(".row.drop-target,.row.drop-before,.row.drop-after").forEach((r) => {
 		r.classList.remove("drop-target", "drop-before", "drop-after");
-		r.style.borderTop = "";
-		r.style.borderBottom = "";
 	});
 };
 
 const markDropZone = (row, zone) => {
 	clearDropMarks();
 	if (!row) return;
-	if (zone === "before") { row.classList.add("drop-before"); row.style.borderTop = "2px solid #4a9eff"; }
-	else if (zone === "after") { row.classList.add("drop-after"); row.style.borderBottom = "2px solid #4a9eff"; }
-	else row.classList.add("drop-target");
+	row.classList.add(zone === "before" ? "drop-before" : zone === "after" ? "drop-after" : "drop-target");
 };
 
 // Drei Zonen: oberes Viertel = DAVOR, unteres = DANACH, Mitte = als Kind/Unterstapel

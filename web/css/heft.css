@@ -192,7 +192,7 @@ body.perf-mode .heft-pages-seg::before { transition: none }
 .heft-pop-thumb > span { position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); padding: 1px var(--space-2); border-radius: var(--radius-pill); color: var(--text2); font-size: var(--text-2xs); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none }
 .heft-pop-thumb.active > span { background: var(--selected); color: var(--text) }
 /* Ziehgriff: dunkles Glas auf dem Papier, unabhängig vom Thema; erscheint beim Zeigen */
-.heft-page-drag, .heft-page-drag:hover:not(:disabled) { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: var(--radius-pill); background: rgb(20 20 20 / .45); color: #fff; font-size: 13px; opacity: 0; cursor: grab; touch-action: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: opacity .15s var(--ease-out) }
+.heft-page-drag, .heft-page-drag:hover:not(:disabled) { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: var(--radius-pill); background: var(--glass); color: #fff; font-size: 13px; opacity: 0; cursor: grab; touch-action: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: opacity .15s var(--ease-out) }
 .heft-pop-thumb:hover .heft-page-drag, .heft-page-drag:focus-visible { opacity: .9 }
 @media (hover: none) { .heft-page-drag { opacity: .7 } }
 .heft-page-drag:active { cursor: grabbing }

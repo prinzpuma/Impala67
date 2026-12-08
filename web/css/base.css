@@ -96,7 +96,7 @@ button, .tabchip, .row, .deck-row { -webkit-touch-callout: none }   /* kein iPad
 /* Performance-Modus: keine Animationen, kein Milchglas */
 body.perf-mode * { -webkit-backdrop-filter: none !important; backdrop-filter: none !important }
 
-/* Performance-Modus: auch manuell wählbar, zusätzlich zum Betr… */
+/* Performance-Modus (automatisch oder in den Einstellungen) und reduzierte Bewegung: Animationen praktisch aus */
 body.perf-mode *:not(.boot-spinner):not(#bootSplash *), body.perf-mode *::before, body.perf-mode *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important }
 @media (prefers-reduced-motion: reduce) {
 	*:not(.boot-spinner):not(#bootSplash *), *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important }
