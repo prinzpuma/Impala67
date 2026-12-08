@@ -3,6 +3,15 @@ import SwiftUI
 // Felder wie die PWA (db-view.js): Pillen samt Farbe, deutsches Datum, Breite und Schreibschutz
 // liefert der Kern (`dbCell`), die Vorlage „Vorlesungsübersicht“ `dbLectureSchema`.
 
+/// ISO-Tag („2026-12-08“) für den Datumswähler.
+private let isoDay: DateFormatter = {
+    let f = DateFormatter()
+    f.calendar = Calendar(identifier: .gregorian)
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.dateFormat = "yyyy-MM-dd"
+    return f
+}()
+
 /// Rasterbreite eines Felds (`Int.max` = ganze Zeile).
 private func dbSpan(_ kind: String) -> Int {
     let span = Int(dbCell(kind: kind, raw: "").span)
