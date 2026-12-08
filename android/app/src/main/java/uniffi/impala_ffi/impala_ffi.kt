@@ -3037,7 +3037,7 @@ fun uniffi_impala_ffi_fn_method_impalacore_restore_deck(`ptr`: Pointer,`name`: R
 ): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_restore_page(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
-fun uniffi_impala_ffi_fn_method_impalacore_review_card(`ptr`: Pointer,`cardId`: RustBuffer.ByValue,`grade`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+fun uniffi_impala_ffi_fn_method_impalacore_review_card(`ptr`: Pointer,`cardId`: RustBuffer.ByValue,`grade`: Byte,`log`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_review_preview(`ptr`: Pointer,`cardId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -4421,7 +4421,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_restore_page() != 9933.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_review_card() != 23804.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_review_card() != 20208.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_review_preview() != 8984.toShort()) {
@@ -10088,9 +10088,10 @@ public interface ImpalaCoreInterface {
     fun `restorePage`(`id`: kotlin.String)
     
     /**
-     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`.
+     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`. Mit `log`
+     * (Telemetrie an) folgt die Telemetrie `review` wie `onGrade` in web/telemetrie.js.
      */
-    fun `reviewCard`(`cardId`: kotlin.String, `grade`: kotlin.UByte)
+    fun `reviewCard`(`cardId`: kotlin.String, `grade`: kotlin.UByte, `log`: ReviewLog?)
     
     /**
      * Intervall-Texte der vier Antwort-Knöpfe (Nochmal, Schwer, Gut, Einfach), z. B. „10 Min“.
@@ -12824,14 +12825,15 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`.
+     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`. Mit `log`
+     * (Telemetrie an) folgt die Telemetrie `review` wie `onGrade` in web/telemetrie.js.
      */
-    @Throws(CoreException::class)override fun `reviewCard`(`cardId`: kotlin.String, `grade`: kotlin.UByte)
+    @Throws(CoreException::class)override fun `reviewCard`(`cardId`: kotlin.String, `grade`: kotlin.UByte, `log`: ReviewLog?)
         = 
     callWithPointer {
     uniffiRustCallWithError(CoreException) { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_review_card(
-        it, FfiConverterString.lower(`cardId`),FfiConverterUByte.lower(`grade`),_status)
+        it, FfiConverterString.lower(`cardId`),FfiConverterUByte.lower(`grade`),FfiConverterOptionalTypeReviewLog.lower(`log`),_status)
 }
     }
     
@@ -20320,6 +20322,100 @@ public object FfiConverterTypeRetentionRecord: FfiConverterRustBuffer<RetentionR
 
 
 /**
+ * Zeiten und Umstände einer Bewertung für die Telemetrie `review` (nur die Oberfläche kennt sie).
+ */
+data class ReviewLog (
+    /**
+     * Denkzeit: Frage → „Antwort zeigen“ (ms).
+     */
+    var `thinkMs`: kotlin.Long, 
+    /**
+     * Bewertungszeit: „Antwort zeigen“ → Note (ms).
+     */
+    var `gradeMs`: kotlin.Long, 
+    /**
+     * Wievielte Karte der Sitzung.
+     */
+    var `pos`: kotlin.UInt, 
+    /**
+     * Ortszeit: Stunde (0–23) und Wochentag (0 = Sonntag).
+     */
+    var `hour`: kotlin.UByte, 
+    var `dow`: kotlin.UByte, 
+    /**
+     * Selbsteinschätzung (`sure`, `unsure`, `guess`).
+     */
+    var `confidence`: kotlin.String?, 
+    /**
+     * Erklärung getippt/diktiert.
+     */
+    var `typed`: kotlin.Boolean, 
+    /**
+     * App während der Karte verlassen.
+     */
+    var `distracted`: kotlin.Boolean, 
+    /**
+     * Lern-Timer lief.
+     */
+    var `timer`: kotlin.Boolean, 
+    /**
+     * Auf der Karte benutzte Experimente (z. B. `feynman`).
+     */
+    var `exp`: List<kotlin.String>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeReviewLog: FfiConverterRustBuffer<ReviewLog> {
+    override fun read(buf: ByteBuffer): ReviewLog {
+        return ReviewLog(
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ReviewLog) = (
+            FfiConverterLong.allocationSize(value.`thinkMs`) +
+            FfiConverterLong.allocationSize(value.`gradeMs`) +
+            FfiConverterUInt.allocationSize(value.`pos`) +
+            FfiConverterUByte.allocationSize(value.`hour`) +
+            FfiConverterUByte.allocationSize(value.`dow`) +
+            FfiConverterOptionalString.allocationSize(value.`confidence`) +
+            FfiConverterBoolean.allocationSize(value.`typed`) +
+            FfiConverterBoolean.allocationSize(value.`distracted`) +
+            FfiConverterBoolean.allocationSize(value.`timer`) +
+            FfiConverterSequenceString.allocationSize(value.`exp`)
+    )
+
+    override fun write(value: ReviewLog, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`thinkMs`, buf)
+            FfiConverterLong.write(value.`gradeMs`, buf)
+            FfiConverterUInt.write(value.`pos`, buf)
+            FfiConverterUByte.write(value.`hour`, buf)
+            FfiConverterUByte.write(value.`dow`, buf)
+            FfiConverterOptionalString.write(value.`confidence`, buf)
+            FfiConverterBoolean.write(value.`typed`, buf)
+            FfiConverterBoolean.write(value.`distracted`, buf)
+            FfiConverterBoolean.write(value.`timer`, buf)
+            FfiConverterSequenceString.write(value.`exp`, buf)
+    }
+}
+
+
+
+/**
  * Qualität eines Kamerabilds: unscharf, zu flau, zu dunkel, Spiegelung.
  */
 data class ScanCheck (
@@ -25669,6 +25765,38 @@ public object FfiConverterOptionalTypePageSummary: FfiConverterRustBuffer<PageSu
         } else {
             buf.put(1)
             FfiConverterTypePageSummary.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeReviewLog: FfiConverterRustBuffer<ReviewLog?> {
+    override fun read(buf: ByteBuffer): ReviewLog? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeReviewLog.read(buf)
+    }
+
+    override fun allocationSize(value: ReviewLog?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeReviewLog.allocationSize(value)
+        }
+    }
+
+    override fun write(value: ReviewLog?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeReviewLog.write(value, buf)
         }
     }
 }

@@ -1704,7 +1704,7 @@ void uniffi_impala_ffi_fn_method_impalacore_restore_page(void*_Nonnull ptr, Rust
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_REVIEW_CARD
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_REVIEW_CARD
-void uniffi_impala_ffi_fn_method_impalacore_review_card(void*_Nonnull ptr, RustBuffer card_id, uint8_t grade, RustCallStatus *_Nonnull out_status
+void uniffi_impala_ffi_fn_method_impalacore_review_card(void*_Nonnull ptr, RustBuffer card_id, uint8_t grade, RustBuffer log, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_REVIEW_PREVIEW

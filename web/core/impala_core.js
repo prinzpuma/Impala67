@@ -2563,6 +2563,42 @@ export class ModelCore {
         }
     }
     /**
+     * Payload für `cardReview` (`rateAndReviewCard`): Stand der Karte vor der Bewertung samt Fach,
+     * `srs` = neuer Lernstand. `null` = unbekannte Karte.
+     * @param {string} card_id
+     * @param {any} srs
+     * @param {number} grade
+     * @param {string} review_id
+     * @param {number} now_ms
+     * @returns {any}
+     */
+    reviewPayload(card_id, srs, grade, review_id, now_ms) {
+        const ptr0 = passStringToWasm0(card_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(review_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.modelcore_reviewPayload(this.__wbg_ptr, ptr0, len0, addHeapObject(srs), grade, ptr1, len1, now_ms);
+        return takeObject(ret);
+    }
+    /**
+     * Daten der Telemetrie `review` (`telemetrie.js` `onGrade`); `timing` = `{ thinkMs, gradeMs, pos,
+     * hour, dow, confidence, typed, distracted, timer, exp }`. `null` = unbekannte Karte.
+     * @param {string} card_id
+     * @param {number} grade
+     * @param {string} review_id
+     * @param {any} timing
+     * @param {number} now_ms
+     * @returns {any}
+     */
+    reviewTele(card_id, grade, review_id, timing, now_ms) {
+        const ptr0 = passStringToWasm0(card_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(review_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        const ret = wasm.modelcore_reviewTele(this.__wbg_ptr, ptr0, len0, grade, ptr1, len1, addHeapObject(timing), now_ms);
+        return takeObject(ret);
+    }
+    /**
      * @returns {string}
      */
     reviews() {
@@ -6846,7 +6882,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5806(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5820(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -6888,7 +6924,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5806(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5820(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -6978,7 +7014,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 213, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5750);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5764);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -7005,14 +7041,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_5806(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_5806(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_5820(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_5820(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_5750(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_5764(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_5750(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_5764(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

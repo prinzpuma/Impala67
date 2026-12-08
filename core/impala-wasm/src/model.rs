@@ -1071,6 +1071,49 @@ impl ModelCore {
         text(&stats)
     }
 
+    /// Payload für `cardReview` (`rateAndReviewCard`): Stand der Karte vor der Bewertung samt Fach,
+    /// `srs` = neuer Lernstand. `null` = unbekannte Karte.
+    #[wasm_bindgen(js_name = reviewPayload)]
+    pub fn review_payload(&self, card_id: &str, srs: JsValue, grade: u8, review_id: &str, now_ms: f64) -> JsValue {
+        let now = impala_srs::Timestamp::from_millis(now_ms as i64);
+        let srs = crate::js::from_js(&srs).unwrap_or(Value::Null);
+        match self.m.state().review_context(card_id, now) {
+            Some(ctx) => to_js(&ctx.card_review(srs, grade, review_id)),
+            None => JsValue::NULL,
+        }
+    }
+
+    /// Daten der Telemetrie `review` (`telemetrie.js` `onGrade`); `timing` = `{ thinkMs, gradeMs, pos,
+    /// hour, dow, confidence, typed, distracted, timer, exp }`. `null` = unbekannte Karte.
+    #[wasm_bindgen(js_name = reviewTele)]
+    pub fn review_tele(&self, card_id: &str, grade: u8, review_id: &str, timing: JsValue, now_ms: f64) -> JsValue {
+        let now = impala_srs::Timestamp::from_millis(now_ms as i64);
+        let v = crate::js::from_js(&timing).unwrap_or(Value::Null);
+        let num = |k: &str| v.get(k).and_then(Value::as_f64).unwrap_or(0.0);
+        let flag = |k: &str| v.get(k).and_then(Value::as_bool).unwrap_or(false);
+        let t = impala_model::review_log::ReviewTiming {
+            think_ms: num("thinkMs") as i64,
+            grade_ms: num("gradeMs") as i64,
+            pos: num("pos") as u32,
+            hour: num("hour") as u8,
+            dow: num("dow") as u8,
+            confidence: v.get("confidence").and_then(Value::as_str).map(str::to_owned),
+            typed: flag("typed"),
+            distracted: flag("distracted"),
+            timer: flag("timer"),
+            exp: v
+                .get("exp")
+                .and_then(Value::as_array)
+                .map(|a| a.iter().filter_map(Value::as_str).map(str::to_owned).collect())
+                .unwrap_or_default(),
+        };
+        let state = self.m.state();
+        match state.review_context(card_id, now) {
+            Some(ctx) => to_js(&ctx.tele_data(grade, review_id, &t, state.think_median())),
+            None => JsValue::NULL,
+        }
+    }
+
     /// Denkzeit-Median aus der Telemetrie (`telemetrie.js` `thinkMedian`).
     #[wasm_bindgen(js_name = thinkMedian)]
     pub fn think_median(&self) -> f64 {

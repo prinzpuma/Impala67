@@ -1,8 +1,8 @@
 //! Fächer der Seiten (`impala-fach`): erkanntes Fach, festlegen und Katalog – wie der Fach-Dialog der PWA.
 
-use impala_fach::{PageFacts, Pages};
-use impala_model::{Page, State};
-use serde_json::{Value, json};
+use impala_fach::PageFacts;
+use impala_model::fach_pages::{ModelPages, page_facts};
+use serde_json::json;
 
 use crate::{CoreError, ImpalaCore, invalid};
 
@@ -17,58 +17,6 @@ pub struct PageSubject {
     pub chosen: Option<String>,
     /// Was die Erkennung ohne festgelegten Wert ergäbe („Automatisch (erkannt: …)“).
     pub automatic: String,
-}
-
-/// Wahrheitswerte wie `if (pageObj.subject)` als Text (`String(...)`).
-fn truthy_text(v: Option<&Value>) -> Option<String> {
-    match v? {
-        Value::String(s) if !s.is_empty() => Some(s.clone()),
-        Value::Number(n) if n.as_f64() != Some(0.0) => Some(n.to_string()),
-        Value::Bool(true) => Some("true".into()),
-        _ => None,
-    }
-}
-
-fn js_text(v: &Value) -> String {
-    match v {
-        Value::String(s) => s.clone(),
-        Value::Null => "null".into(),
-        Value::Array(_) | Value::Object(_) => "[object Object]".into(),
-        other => other.to_string(),
-    }
-}
-
-fn facts(p: &Page) -> PageFacts {
-    PageFacts {
-        id: p.id().to_owned(),
-        title: p.title().to_owned(),
-        content: p.content().to_owned(),
-        subject: truthy_text(p.extra.get("subject")),
-        tags: p
-            .extra
-            .get("tags")
-            .and_then(Value::as_array)
-            .map(|a| a.iter().map(js_text).collect())
-            .unwrap_or_default(),
-        parent: p.parent().map(str::to_owned),
-        workspace: p.workspace().to_owned(),
-        trashed: p.is_trashed(),
-    }
-}
-
-/// Seiten des Datenmodells für die Erkennung.
-struct ModelPages<'a>(&'a State);
-
-impl Pages for ModelPages<'_> {
-    fn page(&self, id: &str) -> Option<PageFacts> {
-        self.0.pages.get(id).map(facts)
-    }
-    fn children(&self, id: &str) -> Vec<PageFacts> {
-        self.0.child_pages_of(Some(id)).into_iter().map(facts).collect()
-    }
-    fn workspace_name(&self, id: &str) -> Option<String> {
-        self.0.workspaces.get(id).and_then(|w| w.name.clone())
-    }
 }
 
 /// Die echten Fächer der Auswahl (ohne „Übersicht“ und „Sonstiges“).
@@ -97,7 +45,7 @@ impl ImpalaCore {
         let state = inner.model.state();
         let page = state.pages.get(&id)?;
         let pages = ModelPages(state);
-        let own = facts(page);
+        let own = page_facts(page);
         let effective = impala_fach::page_subject(&pages, &own);
         let chosen = own.subject.as_deref().map(|s| impala_fach::clean(s).to_owned());
         let automatic = impala_fach::page_subject(&pages, &PageFacts { subject: None, ..own }).name.to_owned();
@@ -117,7 +65,7 @@ impl ImpalaCore {
             return Err(invalid(format!("Unbekannte Seite {id}")));
         };
         let subject = subject.filter(|s| !s.trim().is_empty());
-        if truthy_text(page.extra.get("subject")) == subject {
+        if page_facts(page).subject == subject {
             return Ok(());
         }
         inner.dispatch("pageUpdate", json!({ "id": id, "patch": { "subject": subject } }))?;

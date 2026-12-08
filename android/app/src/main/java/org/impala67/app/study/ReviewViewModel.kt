@@ -10,6 +10,7 @@ import org.impala67.app.core.ImpalaStore
 import org.impala67.app.settings.DevicePrefs
 import uniffi.impala_ffi.CardInfo
 import uniffi.impala_ffi.FeynmanVerdict
+import uniffi.impala_ffi.ReviewLog
 import uniffi.impala_ffi.StudyHints
 import uniffi.impala_ffi.StudyQueue
 import uniffi.impala_ffi.StudyReviewSignal
@@ -97,36 +98,29 @@ class ReviewViewModel(
         _state.value = _state.value?.takeIf { it.card != null }?.copy(showBack = true)
     }
 
-    /** `review`-Telemetrie wie `TELE` in der PWA: Denkzeit, Bewertungszeit, Position, Uhrzeit (nur wenn aufzeichnen an). */
-    private suspend fun logReview(card: CardInfo, grade: Int) {
+    /**
+     * Bewerten samt `review`-Telemetrie (`TELE` der PWA): Die App liefert Zeiten und Umstände, den
+     * Kartenstand vor der Bewertung, das Fach und die Auto-Sicherheit ergänzt der Kern. Danach der
+     * Ehrlichkeits- und Pausen-Hinweis (web/lernmuster.js, impala_model::study_hints).
+     */
+    private suspend fun rate(card: CardInfo, grade: Int) {
         val now = System.currentTimeMillis()
         val revealed = if (revealedAt > 0) revealedAt else now
         val clamp = { ms: Long -> ms.coerceIn(0, 300_000) }
+        val think = clamp(revealed - shownAt)
         val typed = feynman && explanation.value.isNotBlank()
-        // funktion: lernen.lern-hinweise
-        // Ehrlichkeits- und Pausen-Hinweis aus dem Kern (web/lernmuster.js, impala_model::study_hints).
         val helpers = verdict.value?.cardId == card.id
-        val signal = StudyReviewSignal(grade.toUByte(), clamp(revealed - shownAt), graded.toUInt(), typed, false, helpers, false)
-        runCatching { store.write { hints.onReview(it, signal) } }.getOrNull()?.let { hint.value = it }
-        if (!telemetry()) { graded++; return }
         val at = java.time.LocalDateTime.now()
-        runCatching {
-            store.dispatch(
-                "teleEvent",
-                mapOf(
-                    "id" to java.util.UUID.randomUUID().toString(),
-                    "kind" to "review",
-                    "data" to mapOf(
-                        "reviewId" to java.util.UUID.randomUUID().toString(), "cardId" to card.id, "deck" to card.deck,
-                        "grade" to grade, "thinkMs" to clamp(revealed - shownAt), "gradeMs" to clamp(now - revealed),
-                        "pos" to graded, "hour" to at.hour, "dow" to at.dayOfWeek.value % 7, "typed" to typed,
-                        "distracted" to false, "timer" to false,
-                        // Auf dieser Karte benutzte Experimente (`TELE.mark`): Feynman-Prüfung.
-                        "exp" to if (verdict.value?.cardId == card.id) listOf("feynman") else null,
-                    ),
-                ),
+        val log = if (telemetry()) {
+            ReviewLog(
+                think, clamp(now - revealed), graded.toUInt(), at.hour.toUByte(), (at.dayOfWeek.value % 7).toUByte(),
+                null, typed, false, false, if (helpers) listOf("feynman") else emptyList(),
             )
-        }
+        } else null
+        store.write { it.reviewCard(card.id, grade.toUByte(), log) }
+        // funktion: lernen.lern-hinweise
+        val signal = StudyReviewSignal(grade.toUByte(), think, graded.toUInt(), typed, false, helpers, false)
+        runCatching { store.write { hints.onReview(it, signal) } }.getOrNull()?.let { hint.value = it }
         graded++
     }
 
@@ -137,8 +131,7 @@ class ReviewViewModel(
         busy = true
         viewModelScope.guarded(_error) {
             try {
-                store.write { it.reviewCard(card.id, grade.toUByte()) }
-                logReview(card, grade)
+                rate(card, grade)
                 refresh(unpin = true)
             } finally {
                 busy = false

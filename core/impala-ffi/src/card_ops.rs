@@ -281,7 +281,7 @@ mod tests {
         let (core, _a, b) = core_with_cards();
         assert!(!core.can_undo_review());
         let before = core.card(b.clone()).unwrap();
-        core.review_card(b.clone(), 3).unwrap();
+        core.review_card(b.clone(), 3, None).unwrap();
         assert!(core.can_undo_review());
         assert_ne!(core.card(b.clone()).unwrap().stage, before.stage);
         assert_eq!(core.undo_review().unwrap().as_deref(), Some(b.as_str()));
@@ -301,8 +301,8 @@ mod tests {
             let core = ImpalaCore::open(path.clone()).unwrap();
             let a = core.create_card("A".into(), "a".into(), None, None).unwrap();
             let b = core.create_card("B".into(), "b".into(), None, None).unwrap();
-            core.review_card(a.clone(), 3).unwrap();
-            core.review_card(b.clone(), 3).unwrap();
+            core.review_card(a.clone(), 3, None).unwrap();
+            core.review_card(b.clone(), 3, None).unwrap();
             (a, b)
         };
         let core = ImpalaCore::open(path).unwrap();

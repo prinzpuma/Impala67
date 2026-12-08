@@ -1,9 +1,7 @@
 //! WASM-Anbindung für `impala-fach`: Fach-Erkennung für Seiten, Stapel und Karten in der PWA.
 
-use impala_fach::{PageFacts, Pages};
-use impala_model::State;
-use impala_model::types::Page;
-use serde_json::{Value, json};
+use impala_model::fach_pages::{ModelPages, page_facts};
+use serde_json::json;
 use wasm_bindgen::prelude::*;
 
 use crate::js::to_js;
@@ -11,56 +9,6 @@ use crate::model::ModelCore;
 
 fn subject_js(s: impala_fach::Subject) -> JsValue {
     to_js(&json!({ "name": s.name, "source": s.source.as_str() }))
-}
-
-fn truthy_text(v: Option<&Value>) -> Option<String> {
-    match v? {
-        Value::String(s) if !s.is_empty() => Some(s.clone()),
-        Value::Number(n) if n.as_f64() != Some(0.0) => Some(n.to_string()),
-        Value::Bool(true) => Some("true".into()),
-        _ => None,
-    }
-}
-
-fn js_text(v: &Value) -> String {
-    match v {
-        Value::String(s) => s.clone(),
-        Value::Null => "null".into(),
-        Value::Array(_) | Value::Object(_) => "[object Object]".into(),
-        other => other.to_string(),
-    }
-}
-
-fn facts(p: &Page) -> PageFacts {
-    PageFacts {
-        id: p.id().to_owned(),
-        title: p.title().to_owned(),
-        content: p.content().to_owned(),
-        subject: truthy_text(p.extra.get("subject")),
-        tags: p
-            .extra
-            .get("tags")
-            .and_then(Value::as_array)
-            .map(|a| a.iter().map(js_text).collect())
-            .unwrap_or_default(),
-        parent: p.parent().map(str::to_owned),
-        workspace: p.workspace().to_owned(),
-        trashed: p.is_trashed(),
-    }
-}
-
-struct ModelPages<'a>(&'a State);
-
-impl Pages for ModelPages<'_> {
-    fn page(&self, id: &str) -> Option<PageFacts> {
-        self.0.pages.get(id).map(facts)
-    }
-    fn children(&self, id: &str) -> Vec<PageFacts> {
-        self.0.child_pages_of(Some(id)).into_iter().map(facts).collect()
-    }
-    fn workspace_name(&self, id: &str) -> Option<String> {
-        self.0.workspaces.get(id).and_then(|w| w.name.clone())
-    }
 }
 
 #[wasm_bindgen(js_name = fachKnownSubjects)]
@@ -95,7 +43,7 @@ impl ModelCore {
             });
         };
         let pages = ModelPages(state);
-        let mut own = facts(page);
+        let mut own = page_facts(page);
         if ignore_manual {
             own.subject = None;
         }
@@ -104,8 +52,6 @@ impl ModelCore {
 
     #[wasm_bindgen(js_name = cardSubject)]
     pub fn card_subject_js(&self, deck: &str, page_id: Option<String>) -> JsValue {
-        let state = self.m.state();
-        let pages = ModelPages(state);
-        subject_js(impala_fach::card_subject(&pages, deck, page_id.as_deref()))
+        subject_js(self.m.state().card_subject(deck, page_id.as_deref()))
     }
 }

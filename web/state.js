@@ -779,6 +779,9 @@ export const STATE = (() => {
 		// liest dabei die Texte aller Unterseiten.
 		pageSubject: (id, ignoreManual = false) => pageMemo("subject|" + id + "|" + !!ignoreManual, () => M.pageSubject(String(id || ""), !!ignoreManual)),
 		cardSubject: (deck = "", pageId = null) => M.cardSubject(String(deck || ""), pageId ? String(pageId) : undefined),
+		// Bewertung protokollieren (Kern: impala_model::review_log): Stand der Karte VOR der Bewertung.
+		reviewPayload: (cardId, srs, grade, reviewId) => M.reviewPayload(String(cardId), srs, Number(grade) || 0, String(reviewId), Date.now()),
+		reviewTele: (cardId, grade, reviewId, timing) => M.reviewTele(String(cardId), Number(grade) || 0, String(reviewId), timing, Date.now()),
 	};
 })();
 

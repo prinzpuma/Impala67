@@ -161,7 +161,7 @@ final class ReviewModel {
         let gradeTime = max(0, min(300_000, Int64(((now - revealed) * 1000).rounded())))
         self.thinkMs = think
         self.gradeMs = gradeTime
-        let tele = reviewTelemetry(card: card, grade: grade, thinkMs: think, gradeMs: gradeTime)
+        let log = reviewLog(card: card, thinkMs: think, gradeMs: gradeTime)
         let id = card.id
         let signal = StudyReviewSignal(
             grade: UInt8(grade), thinkMs: think, pos: UInt32(graded),
@@ -169,8 +169,7 @@ final class ReviewModel {
             helpers: verdict?.cardId == id, unsure: confidence == "unsure" || confidence == "guess")
         let hints = self.hints
         perform {
-            try $0.reviewCard(cardId: id, grade: UInt8(grade))
-            if let tele { _ = try? $0.dispatch(kind: "teleEvent", payloadJson: tele) }
+            try $0.reviewCard(cardId: id, grade: UInt8(grade), log: log)
             if let h = hints.onReview(core: $0, signal: signal) {
                 Task { @MainActor [weak self] in self?.hint = h }
             }
@@ -209,41 +208,19 @@ final class ReviewModel {
         }
     }
 
-    /// Telemetrie für Lernstatistiken wie `TELE` in der PWA und `ReviewViewModel.kt` auf Android (JSON
-    /// für `teleEvent`); auf dem Hauptthread gebaut, weil sie den Zustand der Sitzung liest.
-    private func reviewTelemetry(card: CardInfo, grade: Int, thinkMs: Int64, gradeMs: Int64) -> String? {
+    /// Umstände der Bewertung für die Telemetrie `review` (`TELE` der PWA); den Kartenstand, das Fach und
+    /// die Auto-Sicherheit ergänzt der Kern. `nil`, wenn „Lernverhalten aufzeichnen“ aus ist.
+    private func reviewLog(card: CardInfo, thinkMs: Int64, gradeMs: Int64) -> ReviewLog? {
+        guard UserDefaults.standard.object(forKey: "impala67Telemetry") as? Bool ?? true else { return nil }
         let cal = Calendar.current
         let now = Date()
-        let hour = cal.component(.hour, from: now)
-        let dow = cal.component(.weekday, from: now) - 1
-        let typed = !feynText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        var data: [String: Any] = [
-            "reviewId": UUID().uuidString.lowercased(),
-            "cardId": card.id,
-            "deck": card.deck,
-            "grade": grade,
-            "thinkMs": thinkMs,
-            "gradeMs": gradeMs,
-            "pos": graded,
-            "hour": hour,
-            "dow": dow,
-            "typed": typed,
-            "distracted": false,
-            "timer": false,
-        ]
-        if verdict?.cardId == card.id {
-            data["exp"] = ["feynman"]
-        }
-        if let conf = confidence {
-            data["confidence"] = conf
-        }
-        let payload: [String: Any] = [
-            "id": UUID().uuidString.lowercased(),
-            "kind": "review",
-            "data": data,
-        ]
-        guard let json = try? JSONSerialization.data(withJSONObject: payload) else { return nil }
-        return String(data: json, encoding: .utf8)
+        return ReviewLog(
+            thinkMs: thinkMs, gradeMs: gradeMs, pos: UInt32(graded),
+            hour: UInt8(cal.component(.hour, from: now)), dow: UInt8(cal.component(.weekday, from: now) - 1),
+            confidence: confidence,
+            typed: !feynText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            distracted: false, timer: false,
+            exp: verdict?.cardId == card.id ? ["feynman"] : [])
     }
 
     /// Erklärung von der KI prüfen lassen, danach aufdecken (die Note wählt weiter der Lernende).

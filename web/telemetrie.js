@@ -19,57 +19,18 @@ import { FACH } from "./fach.js";
 // 4. Telemetrie darf den UI-Fluss NIE stören: fire-and-forget, alle Fehler werden geschluckt.
 
 export const TELE = (() => {
-	const clamp = (ms) => Math.min(300000, Math.max(0, ms)); // AFK-Schutz: > 5 min sind keine Lernzeit
 	// bewusst über localStorage statt Import — vermeidet einen Zyklus mit lernzeit.js
 	const timerActive = () => Number(localStorage.getItem("impala67_lernzeit_timer_end") || 0) > Date.now();
 
-	// ⏱ Persönliche Denkzeit-Basis (25. Juli): Feste Sekunden-Schwellen taugen nichts —
-	// 20 s sind bei einer Formel-Karte normal und bei einer Vokabel eine Ewigkeit. Jede
-	// Karte wird deshalb mit dem EIGENEN Median verglichen (letzte 300 Bewertungen,
-	// ohne getippte Feynman-Karten). Ergebnis wird gecacht — das Log kann groß sein.
-	// EIN Median-Helfer für die ganze Datei (war doppelt: hier grob per Index, unten exakt).
+	// Median-Helfer für den Export (exportDump).
 	const median = (list) => {
 		if (!list.length) return 0;
 		const s = [...list].sort((a, b) => a - b), m = s.length >> 1;
 		return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 	};
-	// Cache-Schlüssel: Länge ALLEIN reicht nicht — Log-Merge (drive.js) und Verdichtung
-	// (db.js) können gleich viele Events zurücklassen; die Caches blieben dann stale.
-	const logStamp = (list) => list.length + ":" + (list.length ? (list[list.length - 1].t || list[list.length - 1].id || "") : "");
-
-	let _medKey = "", _medVal = 0;
-	function thinkMedian() {
-		if (typeof STATE !== "undefined" && typeof STATE.thinkMedian === "function") {
-			return STATE.thinkMedian();
-		}
-		const tele = S.telemetry || [];
-		const key = logStamp(tele);
-		if (key === _medKey) return _medVal;
-		const rs = reviewEvents(); // zurückgenommene Bewertungen sind hier schon draußen
-		const vals = [];
-		for (let i = rs.length - 1; i >= 0 && vals.length < 300; i--) {
-			const e = rs[i];
-			if (e.data.typed) continue;
-			const ms = e.data.thinkMs;
-			if (Number.isFinite(ms) && ms > 400 && ms < 120000) vals.push(ms);
-		}
-		_medKey = key;
-		_medVal = vals.length >= 12 ? median(vals) : 0; // zu wenig eigene Daten → kein Urteil
-		return _medVal;
-	}
-	// Selbsteinschätzung automatisch (25. Juli): „Wie sicher bist du?“ muss niemand mehr
-	// anklicken — zügige Antworten saßen sicher, sehr zögerliche waren geraten. Nur wenn
-	// genug eigene Daten vorliegen UND die Zeit nicht durch Tippen oder einen App-Wechsel
-	// verfälscht ist (im Feynman-Modus misst die Uhr Schreibarbeit, kein Zögern).
-	function autoConfidence(thinkMs, ctx) {
-		const med = thinkMedian();
-		if (!med || !Number.isFinite(thinkMs) || thinkMs <= 0) return null;
-		if (ctx && (ctx.typed || ctx.distracted)) return null;
-		if (thinkMs <= med * 0.6) return "sure";
-		if (thinkMs >= med * 2.5) return "guess";
-		if (thinkMs >= med * 1.4) return "unsure";
-		return null;
-	}
+	// ⏱ Persönliche Denkzeit-Basis: eigener Median der letzten 300 Bewertungen (Kern: State::think_median).
+	// Daraus leitet der Kern auch die automatische Selbsteinschätzung ab (review_log::auto_confidence).
+	const thinkMedian = () => STATE.thinkMedian();
 
 	function log(kind, data) {
 		if (localStorage.getItem("impala67Telemetry") === "off") return; // Einstellung: Aufzeichnung aus
@@ -103,46 +64,25 @@ export const TELE = (() => {
 			durationMs: Date.now() - session.startedAt, distractions: session.hiddenCount, reason: reason || "leave" });
 		session = null;
 	}
-	function previousReview(cardId, now) {
-		let previous = null;
-		for (const item of S.reviews || []) {
-			if (!item || item.cardId !== cardId || item.grade <= 0) continue;
-			const t = new Date(item.t).getTime();
-			if (Number.isFinite(t) && t < now && (!previous || t > new Date(previous.t).getTime())) previous = item;
-		}
-		return previous;
-	}
 	function onGrade(cardId, grade, renderedReviewId) {
-		if (!cardId) return;
+		if (!cardId || !S.cards[cardId]) return;
 		const now = Date.now();
-		const card = S.cards[cardId] || {};
-		const srs = card.srs || {}; // Capture-Phase: srs ist hier noch der Stand VOR der Bewertung
-		const previous = previousReview(cardId, now);
-		const subject = FACH.card(card);
 		const base = session || { frontShownAt: now, revealedAt: 0, graded: 0, confidence: null, cardHidden: false, typed: false };
 		const revealed = base.revealedAt || now;
 		const d = new Date();
-		const thinkMs = clamp(revealed - base.frontShownAt);
 		// Getippt/diktiert (Feynman-Erklärfeld) → die Uhr maß Schreibarbeit, keine Denkpause.
 		const typed = !!base.typed || !!S.ankiFeyn || expUsed.has("feynman");
-		const data = {
-			reviewId: renderedReviewId || U.uid(), cardId, subject: subject.name, subjectSource: subject.source,
-			deck: card.deck || "Standard", grade: Number(grade) || 0,
-			state: srs.state || null, reps: srs.reps || 0, lapses: srs.lapses || 0,
-			first: srs.state === "new", learning: srs.state === "learning" || srs.state === "relearning",
-			dueAt: srs.due || null, previousReviewAt: previous?.t || null,
-			intervalDays: previous ? Math.max(0, (now - new Date(previous.t).getTime()) / 864e5) : null,
-			thinkMs, // Denkzeit: Frage → „Antwort zeigen“
-			gradeMs: clamp(now - revealed), // Bewertungszeit: „Antwort zeigen“ → Note
+		// Kartenstand VOR der Bewertung (Capture-Phase), Fach und Auto-Sicherheit kommen aus dem Kern.
+		const data = STATE.reviewTele(cardId, grade, renderedReviewId || U.uid(), {
+			thinkMs: revealed - base.frontShownAt, // Denkzeit: Frage → „Antwort zeigen“
+			gradeMs: now - revealed, // Bewertungszeit: „Antwort zeigen“ → Note
 			pos: base.graded, // wievielte Karte der Sitzung (Ermüdungs-Analyse)
 			hour: d.getHours(), dow: d.getDay(),
-			confidence: base.confidence, // "sure" | "unsure" | "guess" | null (manuelle Chips, jetzt optional)
-			confidenceAuto: base.confidence ? null : autoConfidence(thinkMs, { typed, distracted: base.cardHidden }), // aus der Antwortzeit erkannt
-			typed, // Erklärung getippt/diktiert → Denkzeit NICHT als Zögern lesen
-			distracted: base.cardHidden, // App während dieser Karte verlassen?
-			timer: timerActive(),
-			exp: expUsed.size ? [...expUsed] : null, // 🧪 auf dieser Karte benutzte Experimente (TELE.mark)
-		};
+			confidence: base.confidence, // "sure" | "unsure" | "guess" | null (manuelle Chips, optional)
+			typed, distracted: base.cardHidden, timer: timerActive(),
+			exp: [...expUsed], // 🧪 auf dieser Karte benutzte Experimente (TELE.mark)
+		});
+		if (!data) return;
 		log("review", data);
 		expUsed = new Set(); // Marker gelten pro Karte
 		reviewSubs.forEach((fn) => { try { fn(data); } catch (err) { /* Abonnenten sind nie kritisch */ } });

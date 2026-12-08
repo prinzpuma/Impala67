@@ -18,6 +18,47 @@ pub enum CardStage {
     Relearning,
 }
 
+/// Zeiten und Umstände einer Bewertung für die Telemetrie `review` (nur die Oberfläche kennt sie).
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct ReviewLog {
+    /// Denkzeit: Frage → „Antwort zeigen“ (ms).
+    pub think_ms: i64,
+    /// Bewertungszeit: „Antwort zeigen“ → Note (ms).
+    pub grade_ms: i64,
+    /// Wievielte Karte der Sitzung.
+    pub pos: u32,
+    /// Ortszeit: Stunde (0–23) und Wochentag (0 = Sonntag).
+    pub hour: u8,
+    pub dow: u8,
+    /// Selbsteinschätzung (`sure`, `unsure`, `guess`).
+    pub confidence: Option<String>,
+    /// Erklärung getippt/diktiert.
+    pub typed: bool,
+    /// App während der Karte verlassen.
+    pub distracted: bool,
+    /// Lern-Timer lief.
+    pub timer: bool,
+    /// Auf der Karte benutzte Experimente (z. B. `feynman`).
+    pub exp: Vec<String>,
+}
+
+impl From<ReviewLog> for impala_model::review_log::ReviewTiming {
+    fn from(l: ReviewLog) -> Self {
+        Self {
+            think_ms: l.think_ms,
+            grade_ms: l.grade_ms,
+            pos: l.pos,
+            hour: l.hour,
+            dow: l.dow,
+            confidence: l.confidence,
+            typed: l.typed,
+            distracted: l.distracted,
+            timer: l.timer,
+            exp: l.exp,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct CardInfo {
     pub id: String,
@@ -192,8 +233,9 @@ impl ImpalaCore {
         Ok(srs_of(inner.card(&card_id)?, now)?.preview(now).to_vec())
     }
 
-    /// Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`.
-    pub fn review_card(&self, card_id: String, grade: u8) -> Result<(), CoreError> {
+    /// Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`. Mit `log`
+    /// (Telemetrie an) folgt die Telemetrie `review` wie `onGrade` in web/telemetrie.js.
+    pub fn review_card(&self, card_id: String, grade: u8, log: Option<ReviewLog>) -> Result<(), CoreError> {
         if !(1..=4).contains(&grade) {
             return Err(invalid(format!("Bewertung {grade} ist nicht 1…4")));
         }
@@ -214,29 +256,15 @@ impl ImpalaCore {
             was_suspended: card.is_suspended(),
         };
         let srs = before.rate(Rating::from_grade(f64::from(grade)), now, Fuzz::Sample(fuzz_sample()));
-        let stage = info(card).stage;
-        let previous = inner
-            .model
-            .state()
-            .reviews
-            .iter()
-            .filter(|r| r.card_id.as_deref() == Some(card_id.as_str()) && r.grade.is_some_and(|g| g > 0.0))
-            .max_by(|a, b| a.t().cmp(b.t()))
-            .map(|r| r.t().to_owned());
-        let interval_days = previous.as_deref().and_then(Timestamp::parse_iso).map(|t| (now.days_since(t)).max(0.0));
-        let payload = json!({
-            "id": card_id,
-            "srs": serde_json::to_value(&srs).map_err(|e| invalid(e.to_string()))?,
-            "grade": grade,
-            "reviewId": review_id,
-            "deck": card.deck_name(),
-            "first": stage == CardStage::New,
-            "learning": matches!(stage, CardStage::Learning | CardStage::Relearning),
-            "dueAt": card.srs_due(),
-            "previousReviewAt": previous,
-            "intervalDays": interval_days,
-        });
+        let state = inner.model.state();
+        let ctx = state.review_context(&card_id, now).ok_or_else(|| invalid(format!("Unbekannte Karte {card_id}")))?;
+        let tele = log.map(|l| ctx.tele_data(grade, &review_id, &l.into(), state.think_median()));
+        let payload = ctx.card_review(serde_json::to_value(&srs).map_err(|e| invalid(e.to_string()))?, grade, &review_id);
         inner.dispatch("cardReview", payload)?;
+        if let Some(data) = tele {
+            let id = uuid::Uuid::new_v4().to_string();
+            inner.dispatch("teleEvent", json!({ "id": id, "kind": "review", "data": data }))?;
+        }
         inner.push_review_undo(undo)
     }
 
@@ -319,18 +347,36 @@ mod tests {
         assert_eq!(core.study_queue(Some("Mathe".into()), 60, false).due_now[0].id, a);
 
         assert_eq!(core.review_preview(b.clone()).unwrap().len(), 4);
-        core.review_card(b.clone(), 3).unwrap();
+        core.review_card(b.clone(), 3, None).unwrap();
         let card = core.card(b.clone()).unwrap();
         assert_ne!(card.stage, CardStage::New);
         assert!(card.due > wall_now().to_iso());
         // Zweite Bewertung kennt die erste (Abstand in Tagen).
-        core.review_card(b.clone(), 1).unwrap();
+        let log = ReviewLog {
+            think_ms: 4000,
+            grade_ms: 900,
+            pos: 1,
+            hour: 9,
+            dow: 2,
+            confidence: None,
+            typed: false,
+            distracted: false,
+            timer: false,
+            exp: vec!["feynman".into()],
+        };
+        core.review_card(b.clone(), 1, Some(log)).unwrap();
         let inner = core.lock();
         let reviews = &inner.model.state().reviews;
         assert_eq!(reviews.len(), 2);
         assert!(reviews[1].interval_days.is_some());
+        // Telemetrie mit derselben reviewId und dem Stand vor der Bewertung.
+        let tele = inner.model.state().telemetry.last().map(|t| serde_json::to_value(t).unwrap()).unwrap();
+        assert_eq!(tele["kind"], "review");
+        assert_eq!(tele["data"]["reviewId"].as_str(), reviews[1].id.as_deref());
+        assert_eq!(tele["data"]["reps"], 1);
+        assert_eq!(tele["data"]["exp"], json!(["feynman"]));
         drop(inner);
-        assert!(matches!(core.review_card(b.clone(), 5), Err(CoreError::Invalid { .. })));
+        assert!(matches!(core.review_card(b.clone(), 5, None), Err(CoreError::Invalid { .. })));
 
         core.update_card(a.clone(), None, Some("vier".into()), Some("Mathe".into())).unwrap();
         let card = core.card(a.clone()).unwrap();

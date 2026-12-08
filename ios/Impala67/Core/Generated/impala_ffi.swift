@@ -4272,9 +4272,10 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func restorePage(id: String) throws 
     
     /**
-     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`.
+     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`. Mit `log`
+     * (Telemetrie an) folgt die Telemetrie `review` wie `onGrade` in web/telemetrie.js.
      */
-    func reviewCard(cardId: String, grade: UInt8) throws 
+    func reviewCard(cardId: String, grade: UInt8, log: ReviewLog?) throws 
     
     /**
      * Intervall-Texte der vier Antwort-Knöpfe (Nochmal, Schwer, Gut, Einfach), z. B. „10 Min“.
@@ -6438,12 +6439,14 @@ open func restorePage(id: String)throws   {try rustCallWithError(FfiConverterTyp
 }
     
     /**
-     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`.
+     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`. Mit `log`
+     * (Telemetrie an) folgt die Telemetrie `review` wie `onGrade` in web/telemetrie.js.
      */
-open func reviewCard(cardId: String, grade: UInt8)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+open func reviewCard(cardId: String, grade: UInt8, log: ReviewLog?)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_review_card(self.uniffiClonePointer(),
         FfiConverterString.lower(cardId),
-        FfiConverterUInt8.lower(grade),$0
+        FfiConverterUInt8.lower(grade),
+        FfiConverterOptionTypeReviewLog.lower(log),$0
     )
 }
 }
@@ -19286,6 +19289,197 @@ public func FfiConverterTypeRetentionRecord_lower(_ value: RetentionRecord) -> R
 
 
 /**
+ * Zeiten und Umstände einer Bewertung für die Telemetrie `review` (nur die Oberfläche kennt sie).
+ */
+public struct ReviewLog {
+    /**
+     * Denkzeit: Frage → „Antwort zeigen“ (ms).
+     */
+    public var thinkMs: Int64
+    /**
+     * Bewertungszeit: „Antwort zeigen“ → Note (ms).
+     */
+    public var gradeMs: Int64
+    /**
+     * Wievielte Karte der Sitzung.
+     */
+    public var pos: UInt32
+    /**
+     * Ortszeit: Stunde (0–23) und Wochentag (0 = Sonntag).
+     */
+    public var hour: UInt8
+    public var dow: UInt8
+    /**
+     * Selbsteinschätzung (`sure`, `unsure`, `guess`).
+     */
+    public var confidence: String?
+    /**
+     * Erklärung getippt/diktiert.
+     */
+    public var typed: Bool
+    /**
+     * App während der Karte verlassen.
+     */
+    public var distracted: Bool
+    /**
+     * Lern-Timer lief.
+     */
+    public var timer: Bool
+    /**
+     * Auf der Karte benutzte Experimente (z. B. `feynman`).
+     */
+    public var exp: [String]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Denkzeit: Frage → „Antwort zeigen“ (ms).
+         */thinkMs: Int64, 
+        /**
+         * Bewertungszeit: „Antwort zeigen“ → Note (ms).
+         */gradeMs: Int64, 
+        /**
+         * Wievielte Karte der Sitzung.
+         */pos: UInt32, 
+        /**
+         * Ortszeit: Stunde (0–23) und Wochentag (0 = Sonntag).
+         */hour: UInt8, dow: UInt8, 
+        /**
+         * Selbsteinschätzung (`sure`, `unsure`, `guess`).
+         */confidence: String?, 
+        /**
+         * Erklärung getippt/diktiert.
+         */typed: Bool, 
+        /**
+         * App während der Karte verlassen.
+         */distracted: Bool, 
+        /**
+         * Lern-Timer lief.
+         */timer: Bool, 
+        /**
+         * Auf der Karte benutzte Experimente (z. B. `feynman`).
+         */exp: [String]) {
+        self.thinkMs = thinkMs
+        self.gradeMs = gradeMs
+        self.pos = pos
+        self.hour = hour
+        self.dow = dow
+        self.confidence = confidence
+        self.typed = typed
+        self.distracted = distracted
+        self.timer = timer
+        self.exp = exp
+    }
+}
+
+#if compiler(>=6)
+extension ReviewLog: Sendable {}
+#endif
+
+
+extension ReviewLog: Equatable, Hashable {
+    public static func ==(lhs: ReviewLog, rhs: ReviewLog) -> Bool {
+        if lhs.thinkMs != rhs.thinkMs {
+            return false
+        }
+        if lhs.gradeMs != rhs.gradeMs {
+            return false
+        }
+        if lhs.pos != rhs.pos {
+            return false
+        }
+        if lhs.hour != rhs.hour {
+            return false
+        }
+        if lhs.dow != rhs.dow {
+            return false
+        }
+        if lhs.confidence != rhs.confidence {
+            return false
+        }
+        if lhs.typed != rhs.typed {
+            return false
+        }
+        if lhs.distracted != rhs.distracted {
+            return false
+        }
+        if lhs.timer != rhs.timer {
+            return false
+        }
+        if lhs.exp != rhs.exp {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(thinkMs)
+        hasher.combine(gradeMs)
+        hasher.combine(pos)
+        hasher.combine(hour)
+        hasher.combine(dow)
+        hasher.combine(confidence)
+        hasher.combine(typed)
+        hasher.combine(distracted)
+        hasher.combine(timer)
+        hasher.combine(exp)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeReviewLog: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ReviewLog {
+        return
+            try ReviewLog(
+                thinkMs: FfiConverterInt64.read(from: &buf), 
+                gradeMs: FfiConverterInt64.read(from: &buf), 
+                pos: FfiConverterUInt32.read(from: &buf), 
+                hour: FfiConverterUInt8.read(from: &buf), 
+                dow: FfiConverterUInt8.read(from: &buf), 
+                confidence: FfiConverterOptionString.read(from: &buf), 
+                typed: FfiConverterBool.read(from: &buf), 
+                distracted: FfiConverterBool.read(from: &buf), 
+                timer: FfiConverterBool.read(from: &buf), 
+                exp: FfiConverterSequenceString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ReviewLog, into buf: inout [UInt8]) {
+        FfiConverterInt64.write(value.thinkMs, into: &buf)
+        FfiConverterInt64.write(value.gradeMs, into: &buf)
+        FfiConverterUInt32.write(value.pos, into: &buf)
+        FfiConverterUInt8.write(value.hour, into: &buf)
+        FfiConverterUInt8.write(value.dow, into: &buf)
+        FfiConverterOptionString.write(value.confidence, into: &buf)
+        FfiConverterBool.write(value.typed, into: &buf)
+        FfiConverterBool.write(value.distracted, into: &buf)
+        FfiConverterBool.write(value.timer, into: &buf)
+        FfiConverterSequenceString.write(value.exp, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeReviewLog_lift(_ buf: RustBuffer) throws -> ReviewLog {
+    return try FfiConverterTypeReviewLog.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeReviewLog_lower(_ value: ReviewLog) -> RustBuffer {
+    return FfiConverterTypeReviewLog.lower(value)
+}
+
+
+/**
  * Qualität eines Kamerabilds: unscharf, zu flau, zu dunkel, Spiegelung.
  */
 public struct ScanCheck {
@@ -25922,6 +26116,30 @@ fileprivate struct FfiConverterOptionTypePageSummary: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeReviewLog: FfiConverterRustBuffer {
+    typealias SwiftType = ReviewLog?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeReviewLog.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeReviewLog.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeSlot: FfiConverterRustBuffer {
     typealias SwiftType = Slot?
 
@@ -30135,7 +30353,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_restore_page() != 9933) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_review_card() != 23804) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_review_card() != 20208) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_review_preview() != 8984) {

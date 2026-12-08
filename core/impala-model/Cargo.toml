@@ -16,6 +16,7 @@ impala-markdown = { path = "../impala-markdown" }
 impala-search = { path = "../impala-search", default-features = false }
 impala-srs = { path = "../impala-srs" }
 impala-storage = { path = "../impala-storage", default-features = false }
+impala-fach = { path = "../impala-fach" }
 indexmap = "2"
 serde = { version = "1", features = ["derive"] }
 # preserve_order: Schlüsselreihenfolge wie JS-Objekte; float_roundtrip: Zahlen exakt wie JSON.parse.

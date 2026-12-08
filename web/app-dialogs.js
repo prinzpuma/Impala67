@@ -1,7 +1,6 @@
 "use strict";
 import { BACKUP } from "./backup-status.js";
 import { CHAT_FULLSCREEN } from "./chat-fullscreen.js";
-import { FACH } from "./fach.js";
 import { icon, lead, pageIcon } from "./icons.js";
 import { RENDER } from "./render.js";
 import { S, STATE } from "./state.js";
@@ -156,19 +155,8 @@ export async function rateAndReviewCard(cardId, grade, renderedReviewId) {
 	if (!card) return null;
 	_ratingInFlight = true;
 	try {
-		const wasNew = card.srs.state === "new";
-		const wasLearning = card.srs.state === "learning" || card.srs.state === "relearning";
-		const previous = (S.reviews || []).filter((item) => item && item.cardId === card.id && item.grade > 0)
-			.sort((a, b) => String(b.t).localeCompare(String(a.t)))[0] || null;
-		const subject = FACH.card(card);
-		const reviewId = renderedReviewId || U.uid();
-		const intervalDays = previous ? Math.max(0, (Date.now() - new Date(previous.t).getTime()) / 864e5) : null;
 		const srs = SRS.rate(card.srs, grade);
-		await STATE.dispatch("cardReview", {
-			id: card.id, srs, grade, reviewId, deck: card.deck || "Standard", first: wasNew, learning: wasLearning,
-			subject: subject.name, subjectSource: subject.source, dueAt: card.srs.due || null,
-			previousReviewAt: previous?.t || null, intervalDays,
-		});
+		await STATE.dispatch("cardReview", STATE.reviewPayload(card.id, srs, grade, renderedReviewId || U.uid()));
 		if (Array.isArray(S.ankiCustomQueue)) {
 			const idx = S.ankiCustomQueue.indexOf(card.id);
 			if (idx !== -1) S.ankiCustomQueue.splice(idx, 1);
