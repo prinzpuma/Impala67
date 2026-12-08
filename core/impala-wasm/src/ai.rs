@@ -352,6 +352,46 @@ impl AiRun {
     }
 }
 
+/// Eine Quelle aus den Einstellungen; fehlende oder falsch getippte Felder zählen als leer.
+fn provider_of(v: &Value) -> Option<Provider> {
+    v.is_object().then(|| Provider {
+        id: text(v, "id"),
+        name: text(v, "name"),
+        base: text(v, "base"),
+        key: text(v, "key"),
+    })
+}
+
+/// Zustand einer KI-Quelle für ihre Zeile: `{ tone, text, fix? }` (`impala_ai::status`).
+#[wasm_bindgen(js_name = aiProviderState)]
+pub fn ai_provider_state(provider: JsValue, sync_key: bool) -> JsValue {
+    let p = provider_of(&value(&provider)).unwrap_or_default();
+    to_js(&serde_json::to_value(impala_ai::status::provider_state(&p, sync_key)).unwrap_or(Value::Null))
+}
+
+/// „KI bereit?“: `{ provider, model, online, syncKey }` → `{ tone, title, detail, action? }`;
+/// `action` ist `{ label, go: "sync", anchor }` oder `{ label, provider }`.
+#[wasm_bindgen(js_name = aiStatusView)]
+pub fn ai_status_view(input: JsValue) -> JsValue {
+    use impala_ai::status::{StatusAction, ai_status};
+    let v = value(&input);
+    let provider = provider_of(&v["provider"]);
+    let s = ai_status(
+        provider.as_ref(),
+        v["model"].as_str().unwrap_or(""),
+        v["online"].as_bool(),
+        v["syncKey"].as_bool() == Some(true),
+    );
+    let mut out = json!({ "tone": s.tone, "title": s.title, "detail": s.detail });
+    if let Some((label, action)) = s.action {
+        out["action"] = match action {
+            StatusAction::SetupSync => json!({ "label": label, "go": "sync", "anchor": "cf-sync" }),
+            StatusAction::EditProvider(id) => json!({ "label": label, "provider": id }),
+        };
+    }
+    to_js(&out)
+}
+
 /// Wann die automatische Notizsuche läuft: Suchtext oder `undefined`.
 #[wasm_bindgen(js_name = aiRagQuery)]
 pub fn ai_rag_query(text: &str) -> Option<String> {

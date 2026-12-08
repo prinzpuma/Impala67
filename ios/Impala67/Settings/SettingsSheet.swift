@@ -462,7 +462,7 @@ private struct OverviewSection: View {
         let _ = (store.settingsRevision, store.pageMetaRevision)
         // KI-Kachel wie `aiOverviewRow`: bereit → Modell, sonst der Zustand mit „Einrichten“.
         let aiState = ai.map { AiStatus.summary($0, online: shell.chat.online) }
-        let aiReady = aiState?.tone == .ok
+        let aiReady = aiState?.tone.status == .ok
 
         VStack(alignment: .leading, spacing: 0) {
             SettingsPageHead(
@@ -481,7 +481,7 @@ private struct OverviewSection: View {
                 SettingsOverviewTile(
                     title: "KI",
                     description: aiState.map { aiReady ? $0.detail : $0.title } ?? "…",
-                    statusTone: aiState?.tone ?? .idle,
+                    statusTone: aiState?.tone.status ?? .idle,
                     actionTitle: aiReady ? "Verwalten" : "Einrichten",
                     action: { open(.ai) }
                 )

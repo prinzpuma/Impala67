@@ -32,7 +32,7 @@ struct AiSettingsSections: View {
 
 /// Status-Kopf der KI-Seite (`aiStatusSettings`): Zustand, genau ein nächster Schritt, „Erneut prüfen“.
 private struct AiStatusHero: View {
-    let summary: AiStatus.Summary
+    let summary: AiStatusView
     let open: (SettingsSection) -> Void
     let editSource: (String) -> Void
     @Environment(ShellModel.self) private var shell
@@ -42,12 +42,12 @@ private struct AiStatusHero: View {
             SettingsRow(
                 title: summary.title,
                 description: summary.detail,
-                leading: { StatusIndicator(tone: summary.tone) },
+                leading: { StatusIndicator(tone: summary.tone.status) },
                 trailing: {
                     HStack(spacing: Space.s2) {
-                        if let action = summary.action {
-                            Button(action.label) {
-                                switch action.kind {
+                        if let label = summary.actionLabel, let action = summary.action {
+                            Button(label) {
+                                switch action {
                                 case .setupSync: open(.sync)
                                 case .editSource(let id): editSource(id)
                                 }
@@ -388,7 +388,7 @@ private struct SourceRow: View {
             title: source.label,
             subtitle: state.text,
             badge: active ? "Aktiv" : nil,
-            tone: state.tone,
+            tone: state.tone.status,
             isExpanded: $open
         ) {
             SettingsInputRow(title: "Name") {

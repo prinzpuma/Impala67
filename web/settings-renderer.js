@@ -25,6 +25,7 @@ import { BUS } from "./event-bus.js";
 import { STORAGE_TOOLS } from "./storage-tools.js";
 import { DB } from "./db.js";
 import { isBlobAlive } from "./sync-core.js";
+import { CORE } from "./rust-core.js";
 
 const e = (value) => U.esc(String(value ?? ""));
 const plainVersion = (version) => String(version).replace(/^v/i, "");
@@ -50,40 +51,13 @@ const cfLive = (cf = cloudflareSession()) => ["connected", "syncing", "connectin
 
 
 // ---------- KI-Zustand (Anzeige) ----------
-// Server im eigenen Netz/Gerät (LM Studio, Ollama …) und Clouds, die ohne Schlüssel nie antworten.
-const LOCAL_BASE = /^https?:\/\/(localhost|127\.|0\.0\.0\.0|\[::1\]|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i;
-const KEY_REQUIRED = /api\.openai\.com|generativelanguage\.googleapis\.com/i;
-
-// Kurzer Zustand einer Quelle für ihre Zeile und den Status oben. fix: was fehlt (sync | edit).
-export function providerState(provider, syncKey = false) {
-	const base = String(provider?.base || "").trim();
-	if (provider?.id === "cloudflare") return syncKey ? { tone: "ok", text: "Über deinen Sync-Schlüssel" } : { tone: "warn", text: "Braucht Cloudflare Live-Sync", fix: "sync" };
-	if (!base) return { tone: "warn", text: "Server-URL fehlt", fix: "edit" };
-	if (provider.key) return { tone: "ok", text: "Schlüssel gespeichert" };
-	if (KEY_REQUIRED.test(base)) return { tone: "warn", text: "Schlüssel fehlt", fix: "edit" };
-	if (LOCAL_BASE.test(base)) return { tone: "idle", text: "Server auf diesem Gerät oder im WLAN" };
-	return { tone: "idle", text: "Ohne Schlüssel" };
-}
+// Regeln im Kern (`impala_ai::status`, gleich für Android und iPad): Zustand einer Quelle
+// ({ tone, text, fix }) und der Status „KI bereit?“ mit genau einem nächsten Schritt.
+const providerState = (provider, syncKey = false) => CORE.aiProviderState(provider || null, !!syncKey);
+const aiStatusView = ({ online, provider, model, syncKey }) =>
+	CORE.aiStatusView({ provider: provider || null, model: model || "", online: typeof online === "boolean" ? online : null, syncKey: !!syncKey });
 
 const modelLabel = (model) => (model === "impala-ai" ? "Impala AI" : model);
-
-// Was der Status „KI bereit?“ zeigt – mit genau einem nächsten Schritt, falls etwas fehlt.
-export function aiStatusView({ online, provider, model, syncKey }) {
-	if (!provider) return { tone: "warn", title: "Kein Anbieter eingerichtet", detail: "Füge unten einen Anbieter hinzu." };
-	const name = provider.name || provider.id;
-	const detail = name + (model ? " · " + modelLabel(model) : "");
-	const state = providerState(provider, syncKey);
-	if (state.fix === "sync") return { tone: "warn", title: "Impala AI braucht den Cloudflare-Sync", detail: "Impala AI meldet sich mit deinem Sync-Schlüssel an.", action: { label: "Sync einrichten", go: "sync", anchor: "cf-sync" } };
-	if (state.fix === "edit") return { tone: "warn", title: name + ": " + state.text, detail: "Trag den Zugang ein – die Verbindung wird danach gleich geprüft.", action: { label: "Zugang eintragen", provider: provider.id } };
-	if (!model) return { tone: "warn", title: "Noch kein Modell gewählt", detail: "Wähle unten ein Modell aus der Liste." };
-	if (online === true) return { tone: "ok", title: "KI bereit", detail };
-	if (online === false) {
-		return LOCAL_BASE.test(String(provider.base || ""))
-			? { tone: "bad", title: "Lokaler KI-Server nicht erreichbar", detail: detail + " – starte den Server (z. B. in LM Studio) und lade dort ein Modell." }
-			: { tone: "bad", title: "KI nicht erreichbar", detail: detail + " antwortet nicht. Server-URL und Schlüssel prüfen.", action: { label: "Zugang prüfen", provider: provider.id } };
-	}
-	return { tone: "busy", title: "Verbindung wird geprüft …", detail };
-}
 
 function aiStatusInput() {
 	const providers = S.settings.aiProviders || [];

@@ -2007,6 +2007,16 @@ RustBuffer uniffi_impala_ffi_fn_method_textembedder_provider_id(void*_Nonnull pt
 RustBuffer uniffi_impala_ffi_fn_method_textembedder_embed(void*_Nonnull ptr, RustBuffer texts, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_SOURCE_STATE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_SOURCE_STATE
+RustBuffer uniffi_impala_ffi_fn_func_ai_source_state(RustBuffer source, int8_t sync_key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_STATUS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_STATUS
+RustBuffer uniffi_impala_ffi_fn_func_ai_status(RustBuffer source, RustBuffer model, RustBuffer online, int8_t sync_key, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_BLOCKS_TO_MARKDOWN
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_BLOCKS_TO_MARKDOWN
 RustBuffer uniffi_impala_ffi_fn_func_blocks_to_markdown(RustBuffer blocks, RustCallStatus *_Nonnull out_status
@@ -2741,6 +2751,18 @@ void ffi_impala_ffi_rust_future_free_void(uint64_t handle
 #ifndef UNIFFI_FFIDEF_FFI_IMPALA_FFI_RUST_FUTURE_COMPLETE_VOID
 #define UNIFFI_FFIDEF_FFI_IMPALA_FFI_RUST_FUTURE_COMPLETE_VOID
 void ffi_impala_ffi_rust_future_complete_void(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_SOURCE_STATE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_SOURCE_STATE
+uint16_t uniffi_impala_ffi_checksum_func_ai_source_state(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_STATUS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_STATUS
+uint16_t uniffi_impala_ffi_checksum_func_ai_status(void
+    
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_BLOCKS_TO_MARKDOWN

@@ -4,6 +4,7 @@
 //! Die Plattform zeichnet nur und ruft grobe Funktionen; Daten wandern als einfache DatensÃ¤tze.
 
 mod ai;
+mod ai_status;
 mod ai_tools;
 mod analysis;
 mod busy;

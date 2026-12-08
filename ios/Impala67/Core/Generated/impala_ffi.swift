@@ -8458,6 +8458,265 @@ public func FfiConverterTypeAiRunRequest_lower(_ value: AiRunRequest) -> RustBuf
 }
 
 
+/**
+ * Zustand einer Quelle für ihre Zeile.
+ */
+public struct AiSourceState {
+    public var tone: AiTone
+    public var text: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(tone: AiTone, text: String) {
+        self.tone = tone
+        self.text = text
+    }
+}
+
+#if compiler(>=6)
+extension AiSourceState: Sendable {}
+#endif
+
+
+extension AiSourceState: Equatable, Hashable {
+    public static func ==(lhs: AiSourceState, rhs: AiSourceState) -> Bool {
+        if lhs.tone != rhs.tone {
+            return false
+        }
+        if lhs.text != rhs.text {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(tone)
+        hasher.combine(text)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAiSourceState: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AiSourceState {
+        return
+            try AiSourceState(
+                tone: FfiConverterTypeAiTone.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AiSourceState, into buf: inout [UInt8]) {
+        FfiConverterTypeAiTone.write(value.tone, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiSourceState_lift(_ buf: RustBuffer) throws -> AiSourceState {
+    return try FfiConverterTypeAiSourceState.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiSourceState_lower(_ value: AiSourceState) -> RustBuffer {
+    return FfiConverterTypeAiSourceState.lower(value)
+}
+
+
+/**
+ * Eine Quelle, wie die App sie kennt; den Schlüssel selbst braucht der Zustand nicht.
+ */
+public struct AiStatusSource {
+    public var id: String
+    public var name: String
+    public var base: String
+    public var hasKey: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, name: String, base: String, hasKey: Bool) {
+        self.id = id
+        self.name = name
+        self.base = base
+        self.hasKey = hasKey
+    }
+}
+
+#if compiler(>=6)
+extension AiStatusSource: Sendable {}
+#endif
+
+
+extension AiStatusSource: Equatable, Hashable {
+    public static func ==(lhs: AiStatusSource, rhs: AiStatusSource) -> Bool {
+        if lhs.id != rhs.id {
+            return false
+        }
+        if lhs.name != rhs.name {
+            return false
+        }
+        if lhs.base != rhs.base {
+            return false
+        }
+        if lhs.hasKey != rhs.hasKey {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(name)
+        hasher.combine(base)
+        hasher.combine(hasKey)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAiStatusSource: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AiStatusSource {
+        return
+            try AiStatusSource(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                base: FfiConverterString.read(from: &buf), 
+                hasKey: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AiStatusSource, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.base, into: &buf)
+        FfiConverterBool.write(value.hasKey, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiStatusSource_lift(_ buf: RustBuffer) throws -> AiStatusSource {
+    return try FfiConverterTypeAiStatusSource.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiStatusSource_lower(_ value: AiStatusSource) -> RustBuffer {
+    return FfiConverterTypeAiStatusSource.lower(value)
+}
+
+
+/**
+ * Was „KI bereit?“ zeigt.
+ */
+public struct AiStatusView {
+    public var tone: AiTone
+    public var title: String
+    public var detail: String
+    public var actionLabel: String?
+    public var action: AiStatusAction?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(tone: AiTone, title: String, detail: String, actionLabel: String?, action: AiStatusAction?) {
+        self.tone = tone
+        self.title = title
+        self.detail = detail
+        self.actionLabel = actionLabel
+        self.action = action
+    }
+}
+
+#if compiler(>=6)
+extension AiStatusView: Sendable {}
+#endif
+
+
+extension AiStatusView: Equatable, Hashable {
+    public static func ==(lhs: AiStatusView, rhs: AiStatusView) -> Bool {
+        if lhs.tone != rhs.tone {
+            return false
+        }
+        if lhs.title != rhs.title {
+            return false
+        }
+        if lhs.detail != rhs.detail {
+            return false
+        }
+        if lhs.actionLabel != rhs.actionLabel {
+            return false
+        }
+        if lhs.action != rhs.action {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(tone)
+        hasher.combine(title)
+        hasher.combine(detail)
+        hasher.combine(actionLabel)
+        hasher.combine(action)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAiStatusView: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AiStatusView {
+        return
+            try AiStatusView(
+                tone: FfiConverterTypeAiTone.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                detail: FfiConverterString.read(from: &buf), 
+                actionLabel: FfiConverterOptionString.read(from: &buf), 
+                action: FfiConverterOptionTypeAiStatusAction.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AiStatusView, into buf: inout [UInt8]) {
+        FfiConverterTypeAiTone.write(value.tone, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.detail, into: &buf)
+        FfiConverterOptionString.write(value.actionLabel, into: &buf)
+        FfiConverterOptionTypeAiStatusAction.write(value.action, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiStatusView_lift(_ buf: RustBuffer) throws -> AiStatusView {
+    return try FfiConverterTypeAiStatusView.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiStatusView_lower(_ value: AiStatusView) -> RustBuffer {
+    return FfiConverterTypeAiStatusView.lower(value)
+}
+
+
 public struct ArchiveLibraryView {
     public var allCount: UInt32
     public var pageCount: UInt32
@@ -20353,6 +20612,179 @@ extension AiFailure: Foundation.LocalizedError {
 
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Der eine nächste Schritt.
+ */
+
+public enum AiStatusAction {
+    
+    /**
+     * Zu „Sync & Backup“ → Cloudflare.
+     */
+    case setupSync
+    /**
+     * Zeile dieser Quelle aufklappen.
+     */
+    case editSource(sourceId: String
+    )
+}
+
+
+#if compiler(>=6)
+extension AiStatusAction: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAiStatusAction: FfiConverterRustBuffer {
+    typealias SwiftType = AiStatusAction
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AiStatusAction {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .setupSync
+        
+        case 2: return .editSource(sourceId: try FfiConverterString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: AiStatusAction, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .setupSync:
+            writeInt(&buf, Int32(1))
+        
+        
+        case let .editSource(sourceId):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(sourceId, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiStatusAction_lift(_ buf: RustBuffer) throws -> AiStatusAction {
+    return try FfiConverterTypeAiStatusAction.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiStatusAction_lower(_ value: AiStatusAction) -> RustBuffer {
+    return FfiConverterTypeAiStatusAction.lower(value)
+}
+
+
+extension AiStatusAction: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum AiTone {
+    
+    case ok
+    case warn
+    case bad
+    case idle
+    case busy
+}
+
+
+#if compiler(>=6)
+extension AiTone: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAiTone: FfiConverterRustBuffer {
+    typealias SwiftType = AiTone
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AiTone {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .ok
+        
+        case 2: return .warn
+        
+        case 3: return .bad
+        
+        case 4: return .idle
+        
+        case 5: return .busy
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: AiTone, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .ok:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .warn:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .bad:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .idle:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .busy:
+            writeInt(&buf, Int32(5))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiTone_lift(_ buf: RustBuffer) throws -> AiTone {
+    return try FfiConverterTypeAiTone.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiTone_lower(_ value: AiTone) -> RustBuffer {
+    return FfiConverterTypeAiTone.lower(value)
+}
+
+
+extension AiTone: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 
 public enum CardStage {
     
@@ -23886,6 +24318,30 @@ fileprivate struct FfiConverterOptionTypeAiFile: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeAiStatusSource: FfiConverterRustBuffer {
+    typealias SwiftType = AiStatusSource?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeAiStatusSource.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeAiStatusSource.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeCardInfo: FfiConverterRustBuffer {
     typealias SwiftType = CardInfo?
 
@@ -24358,6 +24814,30 @@ fileprivate struct FfiConverterOptionTypeSubjectRow: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeSubjectRow.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeAiStatusAction: FfiConverterRustBuffer {
+    typealias SwiftType = AiStatusAction?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeAiStatusAction.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeAiStatusAction.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -26384,6 +26864,31 @@ fileprivate struct FfiConverterDictionaryStringString: FfiConverterRustBuffer {
     }
 }
 /**
+ * Zustandspunkt und Satz einer Quelle; `sync_key`: Cloudflare-Sync-Schlüssel eingerichtet.
+ */
+public func aiSourceState(source: AiStatusSource, syncKey: Bool) -> AiSourceState  {
+    return try!  FfiConverterTypeAiSourceState_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_ai_source_state(
+        FfiConverterTypeAiStatusSource_lower(source),
+        FfiConverterBool.lower(syncKey),$0
+    )
+})
+}
+/**
+ * Status der aktiven Quelle (`None` = keine eingerichtet). `online`: letzte Verbindungsprüfung,
+ * `None` solange sie läuft.
+ */
+public func aiStatus(source: AiStatusSource?, model: String, online: Bool?, syncKey: Bool) -> AiStatusView  {
+    return try!  FfiConverterTypeAiStatusView_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_ai_status(
+        FfiConverterOptionTypeAiStatusSource.lower(source),
+        FfiConverterString.lower(model),
+        FfiConverterOptionBool.lower(online),
+        FfiConverterBool.lower(syncKey),$0
+    )
+})
+}
+/**
  * Blöcke zurück in Markdown (Block-IDs gehen dabei verloren).
  */
 public func blocksToMarkdown(blocks: [MdBlock]) -> String  {
@@ -27331,6 +27836,12 @@ private let initializationResult: InitializationResult = {
     let scaffolding_contract_version = ffi_impala_ffi_uniffi_contract_version()
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_ai_source_state() != 56236) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_ai_status() != 26943) {
+        return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_blocks_to_markdown() != 45823) {
         return InitializationResult.apiChecksumMismatch

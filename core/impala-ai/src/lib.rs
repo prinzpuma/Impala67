@@ -22,6 +22,7 @@ pub mod prompt;
 pub mod provider;
 pub mod quellen;
 pub mod request;
+pub mod status;
 pub mod stream;
 pub mod think;
 pub mod tools;
