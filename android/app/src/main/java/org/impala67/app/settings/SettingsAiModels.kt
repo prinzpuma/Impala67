@@ -41,15 +41,8 @@ import org.impala67.app.R
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Space
 import uniffi.impala_ffi.AiModel
-
-/** Voreinstellungen der Schnell-Schaltflächen (extras.js `data-provpreset`). */
-private val PROVIDER_PRESETS = listOf(
-    AiProvider("cloudflare", "Impala AI", "https://impala67-sync.joshuagayer1.workers.dev", ""),
-    AiProvider("local", "Lokal (LM Studio)", "http://localhost:1234/v1", ""),
-    AiProvider("google", "Google Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", ""),
-    AiProvider("openai", "OpenAI", "https://api.openai.com/v1", ""),
-)
-private val PRESET_LABELS = mapOf("cloudflare" to "Impala AI", "local" to "LM Studio", "google" to "Gemini", "openai" to "OpenAI")
+import uniffi.impala_ffi.AiProvider
+import uniffi.impala_ffi.aiProviderPresets
 
 /**
  * „Aktives Modell“ (settings-renderer.js `aiModelsGroup` + `renderSettingsModelList`): Modelle aller
@@ -166,8 +159,9 @@ fun AiSourcesGroup(vm: SettingsViewModel, s: SettingsValues) {
             verticalArrangement = Arrangement.spacedBy(Space.s2),
         ) {
             OutlinedButton(onClick = vm::addProvider) { Text("Quelle hinzufügen") }
-            PROVIDER_PRESETS.forEach { preset ->
-                TextButton(onClick = { vm.addPreset(preset) }) { Text(PRESET_LABELS.getValue(preset.id)) }
+            // Nur noch fehlende Vorlagen wie `aiSourcesGroup` der PWA (Liste im Kern).
+            aiProviderPresets().filter { p -> s.providers.none { it.id == p.id } }.forEach { preset ->
+                TextButton(onClick = { vm.addPreset(preset) }) { Text(preset.name) }
             }
         }
     }

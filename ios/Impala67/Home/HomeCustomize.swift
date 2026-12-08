@@ -9,12 +9,12 @@ struct HomeSettings {
     var relatedPages = true
 
     static func read(_ core: ImpalaCore) -> HomeSettings {
-        let s = (try? JSONSerialization.jsonObject(with: Data(core.settingsJson().utf8))) as? [String: Any] ?? [:]
+        let s = core.settingsView()
         return HomeSettings(
-            name: (s["homeUserName"] as? String ?? "").trimmingCharacters(in: .whitespaces),
-            article: s["homeArticle"] as? Bool ?? true,
-            topics: s["homeArticleTopics"] as? String ?? "",
-            relatedPages: s["relatedPages"] as? Bool ?? true
+            name: s.userName.trimmingCharacters(in: .whitespaces),
+            article: s.homeArticle,
+            topics: s.homeTopics,
+            relatedPages: s.relatedPages
         )
     }
 }

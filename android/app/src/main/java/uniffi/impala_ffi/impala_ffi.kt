@@ -1744,6 +1744,12 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1759,7 +1765,11 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 // when the library is loaded.
 internal interface IntegrityCheckingUniffiLib : Library {
     // Integrity check functions only
-    fun uniffi_impala_ffi_checksum_func_ai_source_state(
+    fun uniffi_impala_ffi_checksum_func_ai_model_label(
+): Short
+fun uniffi_impala_ffi_checksum_func_ai_provider_presets(
+): Short
+fun uniffi_impala_ffi_checksum_func_ai_source_state(
 ): Short
 fun uniffi_impala_ffi_checksum_func_ai_status(
 ): Short
@@ -2410,6 +2420,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_set_tree_open(
 fun uniffi_impala_ffi_checksum_method_impalacore_set_ui_tabs(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_settings_json(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_settings_view(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_sidebar_tree_rows(
 ): Short
@@ -3079,6 +3091,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_set_ui_tabs(`ptr`: Pointer,`tabs`: Ru
 ): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_settings_json(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_settings_view(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_sidebar_tree_rows(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_storage_check(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -3172,6 +3186,10 @@ fun uniffi_impala_ffi_fn_method_textembedder_model_key(`ptr`: Pointer,uniffi_out
 fun uniffi_impala_ffi_fn_method_textembedder_provider_id(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_textembedder_embed(`ptr`: Pointer,`texts`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_ai_model_label(`providers`: RustBuffer.ByValue,`providerId`: RustBuffer.ByValue,`model`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_ai_provider_presets(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_ai_source_state(`source`: RustBuffer.ByValue,`syncKey`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3509,6 +3527,12 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if (lib.uniffi_impala_ffi_checksum_func_ai_model_label() != 23910.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_ai_provider_presets() != 25438.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_ai_source_state() != 56236.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4485,6 +4509,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_settings_json() != 60537.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_settings_view() != 324.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_sidebar_tree_rows() != 51321.toShort()) {
@@ -10206,6 +10233,11 @@ public interface ImpalaCoreInterface {
     fun `settingsJson`(): kotlin.String
     
     /**
+     * Die Einstellungen als typisierte Sicht.
+     */
+    fun `settingsView`(): SettingsView
+    
+    /**
      * Sichtbare Zeilen der Seitenleiste (Favoriten + Arbeitsbereiche + ausgeklappte Seiten).
      */
     fun `sidebarTreeRows`(): List<SidebarRowInfo>
@@ -13137,6 +13169,21 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
+     * Die Einstellungen als typisierte Sicht.
+     */override fun `settingsView`(): SettingsView {
+            return FfiConverterTypeSettingsView.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_settings_view(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Sichtbare Zeilen der Seitenleiste (Favoriten + Arbeitsbereiche + ausgeklappte Seiten).
      */override fun `sidebarTreeRows`(): List<SidebarRowInfo> {
             return FfiConverterSequenceTypeSidebarRowInfo.lift(
@@ -15128,6 +15175,52 @@ public object FfiConverterTypeAiPing: FfiConverterRustBuffer<AiPing> {
             FfiConverterOptionalUShort.write(value.`status`, buf)
             FfiConverterOptionalString.write(value.`suggestedBase`, buf)
             FfiConverterOptionalString.write(value.`error`, buf)
+    }
+}
+
+
+
+/**
+ * Eine KI-Quelle aus `aiProviders`.
+ */
+data class AiProvider (
+    var `id`: kotlin.String, 
+    var `name`: kotlin.String, 
+    var `base`: kotlin.String, 
+    /**
+     * Mitsynchronisierter Schlüssel (leer, wenn er nur auf dem Gerät liegt).
+     */
+    var `key`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAiProvider: FfiConverterRustBuffer<AiProvider> {
+    override fun read(buf: ByteBuffer): AiProvider {
+        return AiProvider(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AiProvider) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`base`) +
+            FfiConverterString.allocationSize(value.`key`)
+    )
+
+    override fun write(value: AiProvider, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`base`, buf)
+            FfiConverterString.write(value.`key`, buf)
     }
 }
 
@@ -20827,6 +20920,122 @@ public object FfiConverterTypeSettingsSearchHit: FfiConverterRustBuffer<Settings
 
 
 
+/**
+ * Was die Apps aus den Einstellungen lesen (fehlende Werte mit den Standards der PWA).
+ */
+data class SettingsView (
+    var `providers`: List<AiProvider>, 
+    /**
+     * Aktive Quelle und Modell (`aiProviderId`, `aiModel`); leer = nichts gewählt.
+     */
+    var `providerId`: kotlin.String, 
+    var `model`: kotlin.String, 
+    var `thinkingEnabled`: kotlin.Boolean, 
+    var `alwaysSendTools`: kotlin.Boolean, 
+    var `customInstructions`: kotlin.String, 
+    /**
+     * Begrüßungsname (`homeUserName`).
+     */
+    var `userName`: kotlin.String, 
+    var `homeArticle`: kotlin.Boolean, 
+    var `homeTopics`: kotlin.String, 
+    var `relatedPages`: kotlin.Boolean, 
+    /**
+     * Auto-Sync-Intervall in Minuten; `None`, solange nichts gespeichert ist.
+     */
+    var `driveAutoSyncMinutes`: kotlin.UInt?, 
+    var `driveSyncAfterChange`: kotlin.Boolean, 
+    /**
+     * Cloudflare-Worker und Sync-Schlüssel (auch für „Impala AI“).
+     */
+    var `cfUrl`: kotlin.String, 
+    var `cfSyncKey`: kotlin.String, 
+    /**
+     * KI-Schlüssel mitsynchronisieren.
+     */
+    var `syncSecrets`: kotlin.Boolean, 
+    /**
+     * Google-Client-ID für Drive.
+     */
+    var `driveClientId`: kotlin.String, 
+    /**
+     * Beschriftung des aktiven Modells (`currentModelLabel`).
+     */
+    var `modelLabel`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSettingsView: FfiConverterRustBuffer<SettingsView> {
+    override fun read(buf: ByteBuffer): SettingsView {
+        return SettingsView(
+            FfiConverterSequenceTypeAiProvider.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SettingsView) = (
+            FfiConverterSequenceTypeAiProvider.allocationSize(value.`providers`) +
+            FfiConverterString.allocationSize(value.`providerId`) +
+            FfiConverterString.allocationSize(value.`model`) +
+            FfiConverterBoolean.allocationSize(value.`thinkingEnabled`) +
+            FfiConverterBoolean.allocationSize(value.`alwaysSendTools`) +
+            FfiConverterString.allocationSize(value.`customInstructions`) +
+            FfiConverterString.allocationSize(value.`userName`) +
+            FfiConverterBoolean.allocationSize(value.`homeArticle`) +
+            FfiConverterString.allocationSize(value.`homeTopics`) +
+            FfiConverterBoolean.allocationSize(value.`relatedPages`) +
+            FfiConverterOptionalUInt.allocationSize(value.`driveAutoSyncMinutes`) +
+            FfiConverterBoolean.allocationSize(value.`driveSyncAfterChange`) +
+            FfiConverterString.allocationSize(value.`cfUrl`) +
+            FfiConverterString.allocationSize(value.`cfSyncKey`) +
+            FfiConverterBoolean.allocationSize(value.`syncSecrets`) +
+            FfiConverterString.allocationSize(value.`driveClientId`) +
+            FfiConverterString.allocationSize(value.`modelLabel`)
+    )
+
+    override fun write(value: SettingsView, buf: ByteBuffer) {
+            FfiConverterSequenceTypeAiProvider.write(value.`providers`, buf)
+            FfiConverterString.write(value.`providerId`, buf)
+            FfiConverterString.write(value.`model`, buf)
+            FfiConverterBoolean.write(value.`thinkingEnabled`, buf)
+            FfiConverterBoolean.write(value.`alwaysSendTools`, buf)
+            FfiConverterString.write(value.`customInstructions`, buf)
+            FfiConverterString.write(value.`userName`, buf)
+            FfiConverterBoolean.write(value.`homeArticle`, buf)
+            FfiConverterString.write(value.`homeTopics`, buf)
+            FfiConverterBoolean.write(value.`relatedPages`, buf)
+            FfiConverterOptionalUInt.write(value.`driveAutoSyncMinutes`, buf)
+            FfiConverterBoolean.write(value.`driveSyncAfterChange`, buf)
+            FfiConverterString.write(value.`cfUrl`, buf)
+            FfiConverterString.write(value.`cfSyncKey`, buf)
+            FfiConverterBoolean.write(value.`syncSecrets`, buf)
+            FfiConverterString.write(value.`driveClientId`, buf)
+            FfiConverterString.write(value.`modelLabel`, buf)
+    }
+}
+
+
+
 data class SidebarRowInfo (
     var `rowId`: kotlin.String, 
     var `kind`: kotlin.String, 
@@ -26417,6 +26626,34 @@ public object FfiConverterSequenceTypeAiModel: FfiConverterRustBuffer<List<AiMod
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeAiProvider: FfiConverterRustBuffer<List<AiProvider>> {
+    override fun read(buf: ByteBuffer): List<AiProvider> {
+        val len = buf.getInt()
+        return List<AiProvider>(len) {
+            FfiConverterTypeAiProvider.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<AiProvider>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeAiProvider.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<AiProvider>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeAiProvider.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeArticleNoteItem: FfiConverterRustBuffer<List<ArticleNoteItem>> {
     override fun read(buf: ByteBuffer): List<ArticleNoteItem> {
         val len = buf.getInt()
@@ -28414,6 +28651,30 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
         }
     }
 }
+        /**
+         * `currentModelLabel` für eine (geänderte) Quellenliste.
+         */ fun `aiModelLabel`(`providers`: List<AiProvider>, `providerId`: kotlin.String, `model`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_ai_model_label(
+        FfiConverterSequenceTypeAiProvider.lower(`providers`),FfiConverterString.lower(`providerId`),FfiConverterString.lower(`model`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Fertige Anbieter zum Hinzufügen (`PROVIDER_PRESETS` der PWA).
+         */ fun `aiProviderPresets`(): List<AiProvider> {
+            return FfiConverterSequenceTypeAiProvider.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_ai_provider_presets(
+        _status)
+}
+    )
+    }
+    
+
         /**
          * Zustandspunkt und Satz einer Quelle; `sync_key`: Cloudflare-Sync-Schlüssel eingerichtet.
          */ fun `aiSourceState`(`source`: AiStatusSource, `syncKey`: kotlin.Boolean): AiSourceState {

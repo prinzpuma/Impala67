@@ -195,13 +195,8 @@ function renderStatusDot() {
 	SETTINGS.refreshAiStatusUi?.();
 }
 
-function currentModelLabel() {
-	const cur = S.settings.aiModel || "";
-	const pr = (S.settings.aiProviders || []).find((p) => p.id === S.settings.aiProviderId);
-	if (!cur) return "Kein Modell";
-	if (cur === "impala-ai") return pr?.name || "Impala AI";
-	return (pr ? pr.name + " · " : "") + cur;
-}
+// Beschriftung im Kern (impala_model::settings_view::model_label), gleich für iPad und Android.
+const currentModelLabel = () => CORE.aiModelLabel(S.settings.aiProviders || [], S.settings.aiProviderId || "", S.settings.aiModel || "");
 
 // Beide Auslöser (kleines Panel + großer Chat) bekommen dasselbe Icon/Label
 function renderModelBar() {

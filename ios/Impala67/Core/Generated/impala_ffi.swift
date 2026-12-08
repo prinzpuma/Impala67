@@ -4381,6 +4381,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func settingsJson()  -> String
     
     /**
+     * Die Einstellungen als typisierte Sicht.
+     */
+    func settingsView()  -> SettingsView
+    
+    /**
      * Sichtbare Zeilen der Seitenleiste (Favoriten + Arbeitsbereiche + ausgeklappte Seiten).
      */
     func sidebarTreeRows()  -> [SidebarRowInfo]
@@ -6666,6 +6671,16 @@ open func settingsJson() -> String  {
 }
     
     /**
+     * Die Einstellungen als typisierte Sicht.
+     */
+open func settingsView() -> SettingsView  {
+    return try!  FfiConverterTypeSettingsView_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_settings_view(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
      * Sichtbare Zeilen der Seitenleiste (Favoriten + Arbeitsbereiche + ausgeklappte Seiten).
      */
 open func sidebarTreeRows() -> [SidebarRowInfo]  {
@@ -8430,6 +8445,101 @@ public func FfiConverterTypeAiPing_lift(_ buf: RustBuffer) throws -> AiPing {
 #endif
 public func FfiConverterTypeAiPing_lower(_ value: AiPing) -> RustBuffer {
     return FfiConverterTypeAiPing.lower(value)
+}
+
+
+/**
+ * Eine KI-Quelle aus `aiProviders`.
+ */
+public struct AiProvider {
+    public var id: String
+    public var name: String
+    public var base: String
+    /**
+     * Mitsynchronisierter Schlüssel (leer, wenn er nur auf dem Gerät liegt).
+     */
+    public var key: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, name: String, base: String, 
+        /**
+         * Mitsynchronisierter Schlüssel (leer, wenn er nur auf dem Gerät liegt).
+         */key: String) {
+        self.id = id
+        self.name = name
+        self.base = base
+        self.key = key
+    }
+}
+
+#if compiler(>=6)
+extension AiProvider: Sendable {}
+#endif
+
+
+extension AiProvider: Equatable, Hashable {
+    public static func ==(lhs: AiProvider, rhs: AiProvider) -> Bool {
+        if lhs.id != rhs.id {
+            return false
+        }
+        if lhs.name != rhs.name {
+            return false
+        }
+        if lhs.base != rhs.base {
+            return false
+        }
+        if lhs.key != rhs.key {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(name)
+        hasher.combine(base)
+        hasher.combine(key)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAiProvider: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AiProvider {
+        return
+            try AiProvider(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                base: FfiConverterString.read(from: &buf), 
+                key: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AiProvider, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.base, into: &buf)
+        FfiConverterString.write(value.key, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiProvider_lift(_ buf: RustBuffer) throws -> AiProvider {
+    return try FfiConverterTypeAiProvider.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiProvider_lower(_ value: AiProvider) -> RustBuffer {
+    return FfiConverterTypeAiProvider.lower(value)
 }
 
 
@@ -20317,6 +20427,241 @@ public func FfiConverterTypeSettingsSearchHit_lower(_ value: SettingsSearchHit) 
 }
 
 
+/**
+ * Was die Apps aus den Einstellungen lesen (fehlende Werte mit den Standards der PWA).
+ */
+public struct SettingsView {
+    public var providers: [AiProvider]
+    /**
+     * Aktive Quelle und Modell (`aiProviderId`, `aiModel`); leer = nichts gewählt.
+     */
+    public var providerId: String
+    public var model: String
+    public var thinkingEnabled: Bool
+    public var alwaysSendTools: Bool
+    public var customInstructions: String
+    /**
+     * Begrüßungsname (`homeUserName`).
+     */
+    public var userName: String
+    public var homeArticle: Bool
+    public var homeTopics: String
+    public var relatedPages: Bool
+    /**
+     * Auto-Sync-Intervall in Minuten; `None`, solange nichts gespeichert ist.
+     */
+    public var driveAutoSyncMinutes: UInt32?
+    public var driveSyncAfterChange: Bool
+    /**
+     * Cloudflare-Worker und Sync-Schlüssel (auch für „Impala AI“).
+     */
+    public var cfUrl: String
+    public var cfSyncKey: String
+    /**
+     * KI-Schlüssel mitsynchronisieren.
+     */
+    public var syncSecrets: Bool
+    /**
+     * Google-Client-ID für Drive.
+     */
+    public var driveClientId: String
+    /**
+     * Beschriftung des aktiven Modells (`currentModelLabel`).
+     */
+    public var modelLabel: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(providers: [AiProvider], 
+        /**
+         * Aktive Quelle und Modell (`aiProviderId`, `aiModel`); leer = nichts gewählt.
+         */providerId: String, model: String, thinkingEnabled: Bool, alwaysSendTools: Bool, customInstructions: String, 
+        /**
+         * Begrüßungsname (`homeUserName`).
+         */userName: String, homeArticle: Bool, homeTopics: String, relatedPages: Bool, 
+        /**
+         * Auto-Sync-Intervall in Minuten; `None`, solange nichts gespeichert ist.
+         */driveAutoSyncMinutes: UInt32?, driveSyncAfterChange: Bool, 
+        /**
+         * Cloudflare-Worker und Sync-Schlüssel (auch für „Impala AI“).
+         */cfUrl: String, cfSyncKey: String, 
+        /**
+         * KI-Schlüssel mitsynchronisieren.
+         */syncSecrets: Bool, 
+        /**
+         * Google-Client-ID für Drive.
+         */driveClientId: String, 
+        /**
+         * Beschriftung des aktiven Modells (`currentModelLabel`).
+         */modelLabel: String) {
+        self.providers = providers
+        self.providerId = providerId
+        self.model = model
+        self.thinkingEnabled = thinkingEnabled
+        self.alwaysSendTools = alwaysSendTools
+        self.customInstructions = customInstructions
+        self.userName = userName
+        self.homeArticle = homeArticle
+        self.homeTopics = homeTopics
+        self.relatedPages = relatedPages
+        self.driveAutoSyncMinutes = driveAutoSyncMinutes
+        self.driveSyncAfterChange = driveSyncAfterChange
+        self.cfUrl = cfUrl
+        self.cfSyncKey = cfSyncKey
+        self.syncSecrets = syncSecrets
+        self.driveClientId = driveClientId
+        self.modelLabel = modelLabel
+    }
+}
+
+#if compiler(>=6)
+extension SettingsView: Sendable {}
+#endif
+
+
+extension SettingsView: Equatable, Hashable {
+    public static func ==(lhs: SettingsView, rhs: SettingsView) -> Bool {
+        if lhs.providers != rhs.providers {
+            return false
+        }
+        if lhs.providerId != rhs.providerId {
+            return false
+        }
+        if lhs.model != rhs.model {
+            return false
+        }
+        if lhs.thinkingEnabled != rhs.thinkingEnabled {
+            return false
+        }
+        if lhs.alwaysSendTools != rhs.alwaysSendTools {
+            return false
+        }
+        if lhs.customInstructions != rhs.customInstructions {
+            return false
+        }
+        if lhs.userName != rhs.userName {
+            return false
+        }
+        if lhs.homeArticle != rhs.homeArticle {
+            return false
+        }
+        if lhs.homeTopics != rhs.homeTopics {
+            return false
+        }
+        if lhs.relatedPages != rhs.relatedPages {
+            return false
+        }
+        if lhs.driveAutoSyncMinutes != rhs.driveAutoSyncMinutes {
+            return false
+        }
+        if lhs.driveSyncAfterChange != rhs.driveSyncAfterChange {
+            return false
+        }
+        if lhs.cfUrl != rhs.cfUrl {
+            return false
+        }
+        if lhs.cfSyncKey != rhs.cfSyncKey {
+            return false
+        }
+        if lhs.syncSecrets != rhs.syncSecrets {
+            return false
+        }
+        if lhs.driveClientId != rhs.driveClientId {
+            return false
+        }
+        if lhs.modelLabel != rhs.modelLabel {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(providers)
+        hasher.combine(providerId)
+        hasher.combine(model)
+        hasher.combine(thinkingEnabled)
+        hasher.combine(alwaysSendTools)
+        hasher.combine(customInstructions)
+        hasher.combine(userName)
+        hasher.combine(homeArticle)
+        hasher.combine(homeTopics)
+        hasher.combine(relatedPages)
+        hasher.combine(driveAutoSyncMinutes)
+        hasher.combine(driveSyncAfterChange)
+        hasher.combine(cfUrl)
+        hasher.combine(cfSyncKey)
+        hasher.combine(syncSecrets)
+        hasher.combine(driveClientId)
+        hasher.combine(modelLabel)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSettingsView: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SettingsView {
+        return
+            try SettingsView(
+                providers: FfiConverterSequenceTypeAiProvider.read(from: &buf), 
+                providerId: FfiConverterString.read(from: &buf), 
+                model: FfiConverterString.read(from: &buf), 
+                thinkingEnabled: FfiConverterBool.read(from: &buf), 
+                alwaysSendTools: FfiConverterBool.read(from: &buf), 
+                customInstructions: FfiConverterString.read(from: &buf), 
+                userName: FfiConverterString.read(from: &buf), 
+                homeArticle: FfiConverterBool.read(from: &buf), 
+                homeTopics: FfiConverterString.read(from: &buf), 
+                relatedPages: FfiConverterBool.read(from: &buf), 
+                driveAutoSyncMinutes: FfiConverterOptionUInt32.read(from: &buf), 
+                driveSyncAfterChange: FfiConverterBool.read(from: &buf), 
+                cfUrl: FfiConverterString.read(from: &buf), 
+                cfSyncKey: FfiConverterString.read(from: &buf), 
+                syncSecrets: FfiConverterBool.read(from: &buf), 
+                driveClientId: FfiConverterString.read(from: &buf), 
+                modelLabel: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SettingsView, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeAiProvider.write(value.providers, into: &buf)
+        FfiConverterString.write(value.providerId, into: &buf)
+        FfiConverterString.write(value.model, into: &buf)
+        FfiConverterBool.write(value.thinkingEnabled, into: &buf)
+        FfiConverterBool.write(value.alwaysSendTools, into: &buf)
+        FfiConverterString.write(value.customInstructions, into: &buf)
+        FfiConverterString.write(value.userName, into: &buf)
+        FfiConverterBool.write(value.homeArticle, into: &buf)
+        FfiConverterString.write(value.homeTopics, into: &buf)
+        FfiConverterBool.write(value.relatedPages, into: &buf)
+        FfiConverterOptionUInt32.write(value.driveAutoSyncMinutes, into: &buf)
+        FfiConverterBool.write(value.driveSyncAfterChange, into: &buf)
+        FfiConverterString.write(value.cfUrl, into: &buf)
+        FfiConverterString.write(value.cfSyncKey, into: &buf)
+        FfiConverterBool.write(value.syncSecrets, into: &buf)
+        FfiConverterString.write(value.driveClientId, into: &buf)
+        FfiConverterString.write(value.modelLabel, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSettingsView_lift(_ buf: RustBuffer) throws -> SettingsView {
+    return try FfiConverterTypeSettingsView.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSettingsView_lower(_ value: SettingsView) -> RustBuffer {
+    return FfiConverterTypeSettingsView.lower(value)
+}
+
+
 public struct SidebarRowInfo {
     public var rowId: String
     public var kind: String
@@ -26679,6 +27024,31 @@ fileprivate struct FfiConverterSequenceTypeAiModel: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeAiProvider: FfiConverterRustBuffer {
+    typealias SwiftType = [AiProvider]
+
+    public static func write(_ value: [AiProvider], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeAiProvider.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [AiProvider] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [AiProvider]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeAiProvider.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeArticleNoteItem: FfiConverterRustBuffer {
     typealias SwiftType = [ArticleNoteItem]
 
@@ -28430,6 +28800,27 @@ fileprivate struct FfiConverterDictionaryStringString: FfiConverterRustBuffer {
     }
 }
 /**
+ * `currentModelLabel` für eine (geänderte) Quellenliste.
+ */
+public func aiModelLabel(providers: [AiProvider], providerId: String, model: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_ai_model_label(
+        FfiConverterSequenceTypeAiProvider.lower(providers),
+        FfiConverterString.lower(providerId),
+        FfiConverterString.lower(model),$0
+    )
+})
+}
+/**
+ * Fertige Anbieter zum Hinzufügen (`PROVIDER_PRESETS` der PWA).
+ */
+public func aiProviderPresets() -> [AiProvider]  {
+    return try!  FfiConverterSequenceTypeAiProvider.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_ai_provider_presets($0
+    )
+})
+}
+/**
  * Zustandspunkt und Satz einer Quelle; `sync_key`: Cloudflare-Sync-Schlüssel eingerichtet.
  */
 public func aiSourceState(source: AiStatusSource, syncKey: Bool) -> AiSourceState  {
@@ -29553,6 +29944,12 @@ private let initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_ai_model_label() != 23910) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_ai_provider_presets() != 25438) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_ai_source_state() != 56236) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -30529,6 +30926,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_settings_json() != 60537) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_settings_view() != 324) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_sidebar_tree_rows() != 51321) {

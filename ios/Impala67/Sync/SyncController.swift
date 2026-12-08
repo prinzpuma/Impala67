@@ -57,8 +57,8 @@ final class SyncController {
 
     /// Worker-URL und Schlüssel aus den Kern-Einstellungen (`cfUrl`, `cfSyncKey`, wie die PWA).
     var settings: (url: String, key: String) {
-        let json = (try? JSONSerialization.jsonObject(with: Data(store.core.settingsJson().utf8))) as? [String: Any] ?? [:]
-        return (json["cfUrl"] as? String ?? "", json["cfSyncKey"] as? String ?? "")
+        let s = store.core.settingsView()
+        return (s.cfUrl, s.cfSyncKey)
     }
 
     init(store: ImpalaStore) {

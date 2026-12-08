@@ -26,7 +26,7 @@ Stand: 28.11.2026.
 - **In den Kern umziehen** (Analyse 08.12., doppelt in iPad und Android zuerst; erledigt: KI-Status, Seite duplizieren,
   Sync-Konflikt-Texte, relative Zeiten/Begrüßung, Inline-Markdown-Läufe für iPad/Android, Cloudflare-Kopplungslink, Feynman-Prüfung,
   Datenbank-Werte/Farben, Slash-Befehlskatalog, Lern-Hinweise Ehrlichkeit/Pause, Bewertungsprotokoll/Review-Telemetrie,
-  Backup-Kachel der Übersicht): KI-Einstellungen als typisierte Sicht statt `settingsJson`; danach Android-Graph/Lernauswertung,
+  Backup-Kachel der Übersicht, KI-Einstellungen als typisierte Sicht `settingsView`): danach Android-Graph/Lernauswertung,
   Tagesartikel-Prompt, Sync-Statustexte, Einstellungs-Suchkatalog, KI-Karten-Prompt.
   Bewusst nicht (Einzeiler/Textkonstanten, Umzug spart nichts): Statistik-Leitsatz, Markdown-Export-Name, Export-Dateinamen.
 

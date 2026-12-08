@@ -42,6 +42,7 @@ mod start_workflow_tests;
 mod stats;
 mod storage_care;
 mod study_records;
+mod settings_view;
 mod study_hints;
 mod subjects;
 mod sync;

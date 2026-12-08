@@ -18,6 +18,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import uniffi.impala_ffi.AiModel
 import uniffi.impala_ffi.AiPing
+import uniffi.impala_ffi.AiProvider
 
 /** Gefundene Modelle aller Quellen (`S.availableModels`); [error] nur, wenn alle Quellen scheitern. */
 data class ModelList(val loading: Boolean = false, val models: List<AiModel> = emptyList(), val error: String? = null)
@@ -32,19 +33,19 @@ data class DataCounts(val chats: Int, val cards: Int, val decks: Int)
 class SettingsViewModel(private val store: ImpalaStore, private val prefs: DevicePrefs) : ViewModel() {
     /** `null` bis zum ersten Lesen. */
     val values: StateFlow<SettingsValues?> = store.query(Touches.settings) { core ->
-        val s = runCatching { JSONObject(core.settingsJson()) }.getOrDefault(JSONObject())
+        val v = core.settingsView()
         SettingsValues(
-            providers = providersOf(s.optJSONArray("aiProviders")),
-            providerId = s.optString("aiProviderId"),
-            model = s.optString("aiModel"),
-            userName = s.optString("homeUserName"),
-            homeArticle = s.optBoolean("homeArticle", true),
-            homeTopics = s.optString("homeArticleTopics"),
-            relatedPages = s.optBoolean("relatedPages", true),
-            alwaysSendTools = s.optBoolean("alwaysSendTools", true),
-            customInstructions = s.optString("customInstructions"),
-            driveAutoSyncMinutes = s.optInt("driveAutoSyncMinutes", -1).takeIf { it > 0 },
-            driveSyncAfterChange = s.optBoolean("driveSyncAfterChange", false),
+            providers = v.providers,
+            providerId = v.providerId,
+            model = v.model,
+            userName = v.userName,
+            homeArticle = v.homeArticle,
+            homeTopics = v.homeTopics,
+            relatedPages = v.relatedPages,
+            alwaysSendTools = v.alwaysSendTools,
+            customInstructions = v.customInstructions,
+            driveAutoSyncMinutes = v.driveAutoSyncMinutes?.toInt(),
+            driveSyncAfterChange = v.driveSyncAfterChange,
         )
     }
 
@@ -201,12 +202,6 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
         val ENDPOINT = Regex("/(chat/completions|completions|responses|models|embeddings)$", RegexOption.IGNORE_CASE)
 
         fun cleanBase(raw: String) = raw.trim().trimEnd('/').replace(ENDPOINT, "")
-
-        fun providersOf(arr: JSONArray?): List<AiProvider> = (0 until (arr?.length() ?: 0)).mapNotNull { i ->
-            arr!!.optJSONObject(i)?.let {
-                AiProvider(it.optString("id"), it.optString("name"), it.optString("base"), it.optString("key"))
-            }
-        }
 
         /**
          * Quellen als Patch. Ein leerer Schlüssel geht als `null` hinaus (der Kern entfernt ihn ausdrücklich);

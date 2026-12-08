@@ -26,7 +26,6 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.impala67.app.ai.semanticIndex
-import org.json.JSONObject
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -138,7 +137,7 @@ private fun RelatedPages(store: ImpalaStore, pageId: String, onOpenPage: (String
     val semantic = semanticIndex()
     val revision by semantic.revision.collectAsStateWithLifecycle()
     val on by remember(store) {
-        store.query(Touches.settings) { core -> runCatching { JSONObject(core.settingsJson()).optBoolean("relatedPages", true) }.getOrDefault(true) }
+        store.query(Touches.settings) { core -> core.settingsView().relatedPages }
     }.collectAsStateWithLifecycle()
     var related by remember(pageId) { mutableStateOf(emptyList<PageSummary>()) }
     LaunchedEffect(pageId, revision, on) {

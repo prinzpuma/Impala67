@@ -18,7 +18,6 @@ import org.impala67.app.study.stats.HomeAnalysis
 import org.impala67.app.study.stats.homeAnalysis
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.flowOn
-import org.json.JSONObject
 import uniffi.impala_ffi.CardInfo
 import uniffi.impala_ffi.CardStage
 import uniffi.impala_ffi.ImpalaCore
@@ -44,9 +43,9 @@ class HomeViewModel(private val store: ImpalaStore, private val prefs: DevicePre
     }
     private val learning = store.query(Touches.learning) { LearningTime(it.learningSessions()) }
     private val articles = store.query(Touches.any(Touches.articles, Touches.settings)) { core ->
-        val settings = runCatching { JSONObject(core.settingsJson()) }.getOrDefault(JSONObject())
-        val name = settings.optString("homeUserName").trim()
-        val list = if (settings.optBoolean("homeArticle", true)) core.homeArticles(30u) else emptyList()
+        val settings = core.settingsView()
+        val name = settings.userName.trim()
+        val list = if (settings.homeArticle) core.homeArticles(30u) else emptyList()
         name to list.firstOrNull()
             ?.takeIf { it.readAt == null || it.day == LocalDate.now().toString() }
             ?.let { ArticleState(it, markdownTeaser(it.body), markdownPlainText(it.body), list.size) }

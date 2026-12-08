@@ -516,6 +516,33 @@ pub fn ai_model_presets() -> JsValue {
     to_js(&Value::Array(presets))
 }
 
+/// Fertige Anbieter zum Hinzufügen (`PROVIDER_PRESETS`): `[{ id, name, base }]`.
+#[wasm_bindgen(js_name = aiProviderPresets)]
+pub fn ai_provider_presets() -> JsValue {
+    let list: Vec<Value> = impala_model::settings_view::provider_presets()
+        .into_iter()
+        .map(|p| json!({ "id": p.id, "name": p.name, "base": p.base }))
+        .collect();
+    to_js(&Value::Array(list))
+}
+
+/// `currentModelLabel`: Name der aktiven Quelle und Modell (`providers` = `settings.aiProviders`).
+#[wasm_bindgen(js_name = aiModelLabel)]
+pub fn ai_model_label(providers: JsValue, provider_id: &str, model: &str) -> String {
+    use impala_model::settings_view::ProviderView;
+    let list = from_js(&providers).unwrap_or(Value::Null);
+    let text = |v: &Value, k: &str| v.get(k).and_then(Value::as_str).unwrap_or("").to_owned();
+    let providers: Vec<ProviderView> = list
+        .as_array()
+        .map(|a| {
+            a.iter()
+                .map(|v| ProviderView { id: text(v, "id"), name: text(v, "name"), base: text(v, "base"), key: String::new() })
+                .collect()
+        })
+        .unwrap_or_default();
+    impala_model::settings_view::model_label(&providers, provider_id, model)
+}
+
 /// Argumente von `ask_choice` säubern: `{ question, options }` oder `{ error }`.
 #[wasm_bindgen(js_name = aiNormalizeAskChoice)]
 pub fn ai_normalize_ask_choice(args: JsValue) -> JsValue {

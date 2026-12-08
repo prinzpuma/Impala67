@@ -235,8 +235,8 @@ struct DriveSections: View {
         interval = drive.intervalMinutes
         let core = store.core
         let loaded = await Task.detached(priority: .userInitiated) { () -> (after: Bool, secrets: Bool, client: String) in
-            let s = (try? JSONSerialization.jsonObject(with: Data(core.settingsJson().utf8))) as? [String: Any] ?? [:]
-            return (s["driveSyncAfterChange"] as? Bool ?? false, s["syncSecrets"] as? Bool ?? false, s["driveClientId"] as? String ?? "")
+            let s = core.settingsView()
+            return (s.driveSyncAfterChange, s.syncSecrets, s.driveClientId)
         }.value
         if Task.isCancelled { return }
         syncAfterChange = loaded.after

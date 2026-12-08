@@ -29,6 +29,7 @@ pub mod reduce;
 pub mod relative_time;
 pub mod review_log;
 pub mod search;
+pub mod settings_view;
 pub mod stats;
 pub mod study;
 pub mod study_hints;

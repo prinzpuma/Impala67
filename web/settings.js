@@ -11,7 +11,7 @@ import { BACKUP } from "./backup-status.js";
 import { SETTINGS_SYNC } from "./settings-sync.js";
 import { normalizeDriveSyncMinutes } from "./drive-sync-policy.js";
 import { SETTINGS_LAST_SECTION_KEY, SETTINGS_SECTIONS, resolveSettingsSection, valuesSnapshot, valuesAreDirty, BREAK_REMINDER_KEY } from "./settings-schema.js";
-import { renderSettingsPage, renderSettingsShell, renderSearchResults, hydrateStorageUsage, hydrateDriveStorage, refreshDriveStatusUi, refreshCloudflareStatusUi, renderSettingsModelList, localEmbeddingStatusView, refreshAiStatusUi, PROVIDER_PRESETS } from "./settings-renderer.js";
+import { renderSettingsPage, renderSettingsShell, renderSearchResults, hydrateStorageUsage, hydrateDriveStorage, refreshDriveStatusUi, refreshCloudflareStatusUi, renderSettingsModelList, localEmbeddingStatusView, refreshAiStatusUi, providerPresets } from "./settings-renderer.js";
 import { backupActionState, updateActionState } from "./settings-action-state.js";
 import { CLOUDFLARE_SYNC, DEFAULT_WORKER_URL } from "./sync-cloudflare.js";
 import { CORE } from "./rust-core.js";
@@ -778,7 +778,7 @@ export function openProviderCard(id) {
 // Anbieter hinzufügen: fertige Vorlage oder eigener (leerer) Eintrag. Offene Eingaben bleiben erhalten.
 export async function handleAddProvider(presetId) {
 	const providers = providersFromForm();
-	const preset = PROVIDER_PRESETS.find((p) => p.id === presetId);
+	const preset = providerPresets().find((p) => p.id === presetId);
 	if (preset && providers.some((p) => p.id === preset.id)) { openProviderCard(preset.id); return; }
 	const entry = preset ? { id: preset.id, name: preset.name, base: preset.base || DEFAULT_WORKER_URL, key: "" } : { id: U.uid(), name: "Neuer Anbieter", base: "", key: "" };
 	providers.push(entry);

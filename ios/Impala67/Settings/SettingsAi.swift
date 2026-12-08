@@ -349,11 +349,11 @@ private struct AiSourcesSection: View {
                     }
                     .settingsButton(.primary)
 
-                    ForEach(Array(AiSettings.presets.enumerated()), id: \.offset) { _, preset in
-                        Button(preset.label) {
-                            var p = preset.source
-                            if s.sources.contains(where: { $0.id == p.id }) { p.id += "-\(UUID().uuidString.prefix(4).lowercased())" }
-                            s.save(store.core, p)
+                    // Nur noch fehlende Vorlagen wie `aiSourcesGroup` der PWA; „Lokal“ wird gleich aktiv.
+                    ForEach(aiProviderPresets().filter { p in !s.sources.contains { $0.id == p.id } }, id: \.id) { preset in
+                        Button(preset.name) {
+                            s.save(store.core, AiSource(id: preset.id, name: preset.name, base: preset.base, key: ""))
+                            if preset.id == "local" { AiSettings.patch(store.core, ["aiProviderId": "local"]) }
                         }
                         .settingsButton(.secondary)
                     }

@@ -20,18 +20,9 @@ data class AiChoice(
     val providerId: String,
     val model: String,
     val thinkingEnabled: Boolean,
+    /** Wie `currentModelLabel` in render.js (Regel im Kern, `SettingsView.modelLabel`). */
+    val label: String,
 ) {
-    /** Wie `currentModelLabel` in render.js. */
-    val label: String
-        get() {
-            val name = providers.firstOrNull { it.first == providerId }?.second
-            return when {
-                model.isEmpty() -> "Kein Modell"
-                model == "impala-ai" -> name ?: "Impala AI"
-                else -> (name?.let { "$it · " } ?: "") + model
-            }
-        }
-
     /** Schlüssel, bei dessen Änderung der Assistent neu gebaut wird. */
     val key get() = "$providerId::$model::$thinkingEnabled"
 }
@@ -59,12 +50,9 @@ fun ModelMenuState.status(choice: AiChoice?): AiStatus = when {
  */
 class AiModels(private val store: ImpalaStore, private val prefs: DevicePrefs, private val scope: CoroutineScope) {
     val choice: StateFlow<AiChoice?> = store.query(Touches.settings) { core ->
-        val s = runCatching { JSONObject(core.settingsJson()) }.getOrDefault(JSONObject())
-        val arr = s.optJSONArray("aiProviders")
-        val providers = (0 until (arr?.length() ?: 0)).mapNotNull { i ->
-            arr!!.optJSONObject(i)?.let { it.optString("id") to it.optString("name").ifEmpty { it.optString("id") } }
-        }
-        AiChoice(providers, s.optString("aiProviderId"), s.optString("aiModel"), s.optBoolean("thinkingEnabled", true))
+        val v = core.settingsView()
+        val providers = v.providers.map { it.id to it.name.ifEmpty { it.id } }
+        AiChoice(providers, v.providerId, v.model, v.thinkingEnabled, v.modelLabel)
     }
 
     val favorites: StateFlow<Set<String>> = prefs.favModels.stateIn(scope, SharingStarted.Eagerly, emptySet())

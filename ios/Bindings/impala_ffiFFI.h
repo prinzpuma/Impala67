@@ -1797,6 +1797,11 @@ void uniffi_impala_ffi_fn_method_impalacore_set_ui_tabs(void*_Nonnull ptr, RustB
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_settings_json(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SETTINGS_VIEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SETTINGS_VIEW
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_settings_view(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SIDEBAR_TREE_ROWS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SIDEBAR_TREE_ROWS
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_sidebar_tree_rows(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
@@ -2031,6 +2036,17 @@ RustBuffer uniffi_impala_ffi_fn_method_textembedder_provider_id(void*_Nonnull pt
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TEXTEMBEDDER_EMBED
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_TEXTEMBEDDER_EMBED
 RustBuffer uniffi_impala_ffi_fn_method_textembedder_embed(void*_Nonnull ptr, RustBuffer texts, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_MODEL_LABEL
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_MODEL_LABEL
+RustBuffer uniffi_impala_ffi_fn_func_ai_model_label(RustBuffer providers, RustBuffer provider_id, RustBuffer model, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_PROVIDER_PRESETS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_PROVIDER_PRESETS
+RustBuffer uniffi_impala_ffi_fn_func_ai_provider_presets(RustCallStatus *_Nonnull out_status
+    
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_AI_SOURCE_STATE
@@ -2848,6 +2864,18 @@ void ffi_impala_ffi_rust_future_free_void(uint64_t handle
 #ifndef UNIFFI_FFIDEF_FFI_IMPALA_FFI_RUST_FUTURE_COMPLETE_VOID
 #define UNIFFI_FFIDEF_FFI_IMPALA_FFI_RUST_FUTURE_COMPLETE_VOID
 void ffi_impala_ffi_rust_future_complete_void(uint64_t handle, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_MODEL_LABEL
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_MODEL_LABEL
+uint16_t uniffi_impala_ffi_checksum_func_ai_model_label(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_PROVIDER_PRESETS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_PROVIDER_PRESETS
+uint16_t uniffi_impala_ffi_checksum_func_ai_provider_presets(void
+    
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_SOURCE_STATE
@@ -4803,6 +4831,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_set_ui_tabs(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SETTINGS_JSON
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SETTINGS_JSON
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_settings_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SETTINGS_VIEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SETTINGS_VIEW
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_settings_view(void
     
 );
 #endif

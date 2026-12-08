@@ -55,33 +55,19 @@ struct AiSettings: Equatable {
     /// Sync-Schlüssel für „Impala AI“ (Cloudflare-Worker).
     var syncKey: String
 
-    /// Schnell-Schaltflächen „Quelle hinzufügen“ (extras.js `data-provpreset`), zugleich die Voreinstellung.
-    static let presets: [(label: String, source: AiSource)] = [
-        ("Impala AI", AiSource(id: "cloudflare", name: "Impala AI", base: "https://impala67-sync.joshuagayer1.workers.dev", key: "")),
-        ("LM Studio", AiSource(id: "local", name: "Lokal (LM Studio)", base: "http://localhost:1234/v1", key: "")),
-        ("Gemini", AiSource(id: "google", name: "Google Gemini", base: "https://generativelanguage.googleapis.com/v1beta/openai", key: "")),
-        ("OpenAI", AiSource(id: "openai", name: "OpenAI", base: "https://api.openai.com/v1", key: "")),
-    ]
-
+    /// Liest die typisierte Sicht des Kerns (`settingsView`: Standardwerte wie die PWA); ohne Quellen die
+    /// Vorlagen (`aiProviderPresets`). Schlüssel aus dem Schlüsselbund gehen vor mitsynchronisierten.
     static func read(_ core: ImpalaCore) -> AiSettings {
-        let s = (try? JSONSerialization.jsonObject(with: Data(core.settingsJson().utf8))) as? [String: Any] ?? [:]
-        var sources = (s["aiProviders"] as? [[String: Any]] ?? []).compactMap { p -> AiSource? in
-            guard let id = p["id"] as? String, !id.isEmpty else { return nil }
-            let synced = p["key"] as? String ?? ""
-            return AiSource(id: id, name: p["name"] as? String ?? "", base: p["base"] as? String ?? "",
-                            key: AiKeychain.key(id) ?? synced)
-        }
-        if sources.isEmpty {
-            sources = presets.map { var p = $0.source; p.key = AiKeychain.key(p.id) ?? ""; return p }
-        }
+        let v = core.settingsView()
+        let list = v.providers.isEmpty ? aiProviderPresets() : v.providers
         return AiSettings(
-            sources: sources,
-            providerId: s["aiProviderId"] as? String ?? "",
-            model: s["aiModel"] as? String ?? "",
-            thinkingEnabled: s["thinkingEnabled"] as? Bool ?? true,
-            alwaysSendTools: s["alwaysSendTools"] as? Bool ?? true,
-            customInstructions: s["customInstructions"] as? String ?? "",
-            syncKey: s["cfSyncKey"] as? String ?? ""
+            sources: list.map { AiSource(id: $0.id, name: $0.name, base: $0.base, key: AiKeychain.key($0.id) ?? $0.key) },
+            providerId: v.providerId,
+            model: v.model,
+            thinkingEnabled: v.thinkingEnabled,
+            alwaysSendTools: v.alwaysSendTools,
+            customInstructions: v.customInstructions,
+            syncKey: v.cfSyncKey
         )
     }
 
@@ -89,12 +75,10 @@ struct AiSettings: Equatable {
 
     func name(of providerId: String) -> String { sources.first { $0.id == providerId }?.label ?? providerId }
 
-    /// Wie `currentModelLabel` in render.js.
+    /// Wie `currentModelLabel` in render.js (Regel im Kern).
     var label: String {
-        let name = sources.first { $0.id == activeId }?.label
-        if model.isEmpty { return "Kein Modell" }
-        if model == "impala-ai" { return name ?? "Impala AI" }
-        return (name.map { "\($0) · " } ?? "") + model
+        aiModelLabel(providers: sources.map { AiProvider(id: $0.id, name: $0.name, base: $0.base, key: "") },
+                     providerId: providerId, model: model)
     }
 
     /// Quellen samt Schlüssel (nur an den Kern, nie gespeichert).

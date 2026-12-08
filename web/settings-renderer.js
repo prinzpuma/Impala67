@@ -154,13 +154,9 @@ function aiModelsGroup() {
 		UI.disclosure("Modell nicht in der Liste?", "Modell-ID von Hand eintragen", manual);
 }
 
-// Fertige Anbieter zum Hinzufügen (Impala AI = eigener Cloudflare-Worker über den Sync-Schlüssel).
-export const PROVIDER_PRESETS = [
-	{ id: "cloudflare", name: "Impala AI" },
-	{ id: "google", name: "Google Gemini", base: "https://generativelanguage.googleapis.com/v1beta/openai" },
-	{ id: "openai", name: "OpenAI", base: "https://api.openai.com/v1" },
-	{ id: "local", name: "Lokal (LM Studio)", base: "http://localhost:1234/v1" },
-];
+// Fertige Anbieter zum Hinzufügen (Impala AI = eigener Cloudflare-Worker über den Sync-Schlüssel),
+// Liste im Kern (impala_model::settings_view::provider_presets).
+export const providerPresets = () => CORE.aiProviderPresets();
 
 function providerCard(provider, activeId, openId) {
 	const id = provider.id;
@@ -187,7 +183,7 @@ function providerCard(provider, activeId, openId) {
 function aiSourcesGroup(openId) {
 	const providers = S.settings.aiProviders || [];
 	const activeId = S.settings.aiProviderId || providers[0]?.id || "";
-	const missing = PROVIDER_PRESETS.filter((p) => !providers.some((x) => x.id === p.id));
+	const missing = providerPresets().filter((p) => !providers.some((x) => x.id === p.id));
 	const add = '<div class="settings-provider-add"><span>Hinzufügen</span>' +
 		missing.map((p) => '<button type="button" class="chip" data-provpreset="' + e(p.id) + '">' + icon("plus") + e(p.name) + "</button>").join("") +
 		'<button type="button" class="chip" id="btnAddProvider">' + icon("plus") + "Eigener Anbieter</button></div>";

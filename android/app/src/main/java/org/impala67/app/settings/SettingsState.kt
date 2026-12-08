@@ -2,6 +2,7 @@ package org.impala67.app.settings
 
 import androidx.annotation.DrawableRes
 import org.impala67.app.R
+import uniffi.impala_ffi.AiProvider
 
 /**
  * Bereiche der Einstellungen (web/settings-schema.js `SETTINGS_SECTIONS`). Die IDs sind dieselben wie
@@ -60,12 +61,9 @@ enum class SettingsSectionInfo(
 }
 
 /**
- * Eine KI-Quelle wie in `settings.aiProviders`. [key] ist der API-Schlüssel; er reist wie in der PWA
- * Ende-zu-Ende-verschlüsselt mit dem Sync zu den eigenen Geräten.
+ * Die Felder aus den Kern-Einstellungen (`settingsView`). Eine KI-Quelle ([AiProvider]) trägt ihren
+ * API-Schlüssel; er reist wie in der PWA Ende-zu-Ende-verschlüsselt mit dem Sync zu den eigenen Geräten.
  */
-data class AiProvider(val id: String, val name: String, val base: String, val key: String)
-
-/** Die Felder, die über `settingsJson` kommen (nur diese). */
 data class SettingsValues(
     val providers: List<AiProvider> = emptyList(),
     /** Aktive Quelle und Modell (`aiProviderId`, `aiModel`); leer = nichts gewählt. */
