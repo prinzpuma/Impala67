@@ -13,7 +13,7 @@ import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { webcrypto, createHash } from "node:crypto";
 
-import { buildAssetsManifest } from "../.github/scripts/build-assets-manifest.mjs";
+import { buildAssetsManifest, parseAppFiles } from "../.github/scripts/build-assets-manifest.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SW_PATH = path.join(ROOT, "web", "service-worker.js");
@@ -23,13 +23,9 @@ const VERSION = SW_SOURCE.match(/const CACHE = "impala67-v([^"]+)"/)[1];
 const CACHE_NAME = "impala67-v" + VERSION;
 const ORIGIN = "https://app.test";
 
-function appFileList(source) {
-	const block = source.match(/const APP_FILES = \[([\s\S]*?)\];/)[1];
-	const list = block.split("\n").filter((l) => !l.trim().startsWith("//")).join("\n");
-	return [...list.matchAll(/["'](\.\/[^"']*)["']/g)].map((m) => m[1]);
-}
-const APP_FILES = appFileList(SW_SOURCE);
-const CDN_COUNT = (SW_SOURCE.match(/const CDN_FILES = \[([\s\S]*?)\];/)[1].match(/["']https?:/g) || []).length;
+const APP_FILES = parseAppFiles(SW_SOURCE);
+const CDN_FILES = [...SW_SOURCE.match(/const CDN_FILES = \[([\s\S]*?)\];/)[1].matchAll(/["'](https?:[^"']+)["']/g)].map((m) => m[1]);
+const CDN_COUNT = CDN_FILES.length;
 
 const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 const encoder = new TextEncoder();
@@ -83,7 +79,7 @@ function buildManifest(serverFiles, version = VERSION) {
 }
 
 // ---Mocks: CacheStorage + fetch -------------------------------------------------
-function makeMocks({ serverFiles, manifest, cdnFail = false }) {
+function makeMocks({ serverFiles, manifest, manifestRaw = null, cdnFail = false }) {
 	const stores = new Map(); // Cache-Name -> Map(Schlüssel -> Response)
 	const deleted = [];
 	const fetchLog = [];
@@ -96,12 +92,13 @@ function makeMocks({ serverFiles, manifest, cdnFail = false }) {
 			return new Response("// cdn-lib", { headers: { "content-type": "text/javascript" } });
 		}
 		if (u.pathname === "/assets.json") {
+			if (manifestRaw) return manifestRaw.clone();
 			if (manifest == null) return new Response("", { status: 404 });
 			return new Response(JSON.stringify(manifest), { headers: { "content-type": "application/json" } });
 		}
 		const hit = serverFiles.get(u.pathname);
 		if (!hit) return new Response("", { status: 404 });
-		return new Response(hit.bytes, { headers: { "content-type": hit.type } });
+		return new Response(hit.bytes, { status: hit.status || 200, headers: { "content-type": hit.type } });
 	}
 
 	const caches = {
@@ -296,6 +293,78 @@ test("CDN-Ausfall blockiert die Installation nicht", async () => {
 	const { handlers } = loadServiceWorker(mocks);
 	await runInstall(handlers); // darf ohne Fehler durchlaufen
 	assertCacheComplete(mocks, "App-Dateien sind auch bei CDN-Ausfall vollständig");
+});
+
+test("Vorversion-Cache-Auswahl ordnet -dev.N numerisch (dev.10 > dev.2)", async () => {
+	const serverFiles = buildServerFiles();
+	const mocks = makeMocks({ serverFiles, manifest: buildManifest(serverFiles) });
+	// dev.2 hat veraltete Inhalte, dev.10 den aktuellen Stand — alphabetisch läge dev.2 vorne.
+	mocks.addStore("impala67-v0.0.9-dev.2", previousCacheEntries((entry) => encoder.encode("alt:" + entry)));
+	mocks.addStore("impala67-v0.0.9-dev.10", previousCacheEntries());
+
+	const { handlers } = loadServiceWorker(mocks);
+	await runInstall(handlers);
+
+	const downloads = sameOriginFetches(mocks.fetchLog).filter((f) => f.path !== "/assets.json");
+	assert.deepEqual(downloads, [], "dev.10 wurde gewählt — keine App-Datei musste neu geladen werden");
+	assertCacheComplete(mocks);
+});
+
+test("CDN-Dateien werden bei Delta-Update aus dem Vorversion-Cache übernommen (ohne HTML-Gift)", async () => {
+	const serverFiles = buildServerFiles();
+	const mocks = makeMocks({ serverFiles, manifest: buildManifest(serverFiles) });
+	const entries = previousCacheEntries();
+	entries.push([CDN_FILES[0], new Response("// cached-cdn-0", { headers: { "content-type": "text/javascript" } })]);
+	// Zweite CDN-Datei ist mit HTML vergiftet — muss neu aus dem Netz geholt werden.
+	entries.push([CDN_FILES[1], new Response("<html>portal</html>", { headers: { "content-type": "text/html" } })]);
+	mocks.addStore("impala67-v0.0.9", entries);
+
+	const { handlers } = loadServiceWorker(mocks);
+	await runInstall(handlers);
+
+	const cdnFetches = mocks.fetchLog.filter((f) => f.host !== "app.test").map((f) => f.href);
+	assert.deepEqual(cdnFetches, [CDN_FILES[1]], "saubere CDN-Datei übernommen, vergiftete neu geladen");
+	assert.equal(await storedText(mocks, CACHE_NAME, CDN_FILES[0]), "// cached-cdn-0");
+	assert.equal(await storedText(mocks, CACHE_NAME, CDN_FILES[1]), "// cdn-lib");
+});
+
+test("Kaputtes oder HTML-Manifest fällt sauber auf Voll-Download zurück", async () => {
+	for (const bad of [
+		new Response("<!doctype html><html>404</html>", { status: 200, headers: { "content-type": "text/html" } }),
+		new Response("{kaputtes json", { status: 200, headers: { "content-type": "application/json" } }),
+	]) {
+		const serverFiles = buildServerFiles();
+		const mocks = makeMocks({ serverFiles, manifestRaw: bad });
+		mocks.addStore("impala67-v0.0.9", previousCacheEntries());
+		const { handlers } = loadServiceWorker(mocks);
+		await runInstall(handlers);
+		const downloads = sameOriginFetches(mocks.fetchLog).filter((f) => f.path !== "/assets.json");
+		assert.equal(downloads.length, APP_FILES.length, "kaputtes Manifest löst vollständigen Fallback aus");
+	}
+});
+
+test("Unvollständiger Vorversion-Cache: fehlende Dateien werden gezielt nachgeladen", async () => {
+	const serverFiles = buildServerFiles();
+	const mocks = makeMocks({ serverFiles, manifest: buildManifest(serverFiles) });
+	// Zwei Dateien fehlen im alten Cache (wie neu hinzugekommene Module beim Update).
+	const partial = previousCacheEntries().filter(([key]) => key !== "./util.js" && key !== "./rag.js");
+	mocks.addStore("impala67-v0.0.9", partial);
+
+	const { handlers } = loadServiceWorker(mocks);
+	await runInstall(handlers);
+
+	const downloads = sameOriginFetches(mocks.fetchLog).filter((f) => f.path !== "/assets.json").map((f) => f.path).sort();
+	assert.deepEqual(downloads, ["/rag.js", "/util.js"], "nur die fehlenden Dateien wurden nachgeladen");
+	assertCacheComplete(mocks);
+});
+
+test("Netzfehler oder HTML-Fallback bei einer Pflichtdatei bricht die Installation ab", async () => {
+	const serverFiles = buildServerFiles({
+		"./util.js": { bytes: encoder.encode("<html>fehler</html>"), type: "text/html" },
+	});
+	const mocks = makeMocks({ serverFiles, manifest: buildManifest(serverFiles) });
+	const { handlers } = loadServiceWorker(mocks);
+	await assert.rejects(runInstall(handlers), /App-Datei nicht ladbar: \.\/util\.js/);
 });
 
 // ---Worker-Nachrichten & Aktivierung---------------------------------------------

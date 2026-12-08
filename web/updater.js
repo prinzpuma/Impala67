@@ -89,15 +89,17 @@ async function workerVersion(worker, timeoutMs = 2000) {
 // (~150 Dateien) länger oder schlug sie fehl, startete die App wieder im alten Stand.
 // Jeder Worker muss genau die Zielversion melden: ein wartender Worker kann auch
 // eine ältere Neuinstallation sein (z. B. nach geänderter ?build=-Registrierungs-URL).
+const RETRY_DELAYS_MS = [0, 1000, 3000];
+
 async function loadUpdateWorker(expected) {
 	const reg = await getRegistration();
 	const want = normVer(expected);
 	if (!reg || !want) return null;
 	const matches = async (worker) => (await workerVersion(worker, 1500)) === want;
-	for (let attempt = 0; attempt < 3; attempt++) {
-		// Kurze Wartefenster statt früherer 3+6 s: Delta-Installation dauert nur noch
-		// Sekunden; ob die neue Version wirklich ladbar ist, meldet der Worker selbst.
-		if (attempt) await delay(1000 * attempt);
+	for (const waitMs of RETRY_DELAYS_MS) {
+		// Erster Versuch sofort, dann 1 s + 3 s: schnell bei Delta-Updates, aber genug
+		// Puffer, falls GitHub Pages service-worker.js kurz nach version.json ausliefert.
+		if (waitMs) await delay(waitMs);
 		if (reg.installing) {
 			reportStatus("Update wird geladen…");
 			await waitForWorkerState(reg.installing, ["installed", "activating", "activated"], 120000);

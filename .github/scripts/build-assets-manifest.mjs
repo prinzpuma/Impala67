@@ -9,17 +9,21 @@ import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 
-export function buildAssetsManifest(webDir) {
-	const root = path.resolve(webDir);
-	const workerPath = path.join(root, "service-worker.js");
-	if (!fs.existsSync(workerPath)) throw new Error("service-worker.js fehlt in " + root);
-	const worker = fs.readFileSync(workerPath, "utf8");
-	const block = worker.match(/const APP_FILES = \[([\s\S]*?)\];/);
+export function parseAppFiles(workerSource) {
+	const block = workerSource.match(/const APP_FILES = \[([\s\S]*?)\];/);
 	if (!block) throw new Error("APP_FILES fehlt in service-worker.js");
 	// Kommentarzeilen ignorieren, damit keine Beispielpfade aus Text mitgezählt werden.
 	const list = block[1].split("\n").filter((line) => !line.trim().startsWith("//")).join("\n");
 	const files = [...list.matchAll(/["'](\.\/[^"']*)["']/g)].map((m) => m[1]);
 	if (!files.length) throw new Error("APP_FILES ist leer");
+	return files;
+}
+
+export function buildAssetsManifest(webDir) {
+	const root = path.resolve(webDir);
+	const workerPath = path.join(root, "service-worker.js");
+	if (!fs.existsSync(workerPath)) throw new Error("service-worker.js fehlt in " + root);
+	const files = parseAppFiles(fs.readFileSync(workerPath, "utf8"));
 
 	const versionPath = path.join(root, "version.json");
 	if (!fs.existsSync(versionPath)) throw new Error("version.json fehlt in " + root);

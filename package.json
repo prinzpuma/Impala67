@@ -9,7 +9,7 @@
     "release": "node .github/scripts/release.mjs",
     "test": "node --test test/*.test.mjs",
     "test:e2e": "node --test test/sync-v4-browser.e2e.mjs test/db-loginfo.e2e.mjs test/update-browser.e2e.mjs",
-    "test:all": "node --test test/*.test.mjs test/sync-v4-browser.e2e.mjs test/db-loginfo.e2e.mjs",
+    "test:all": "node --test test/*.test.mjs test/sync-v4-browser.e2e.mjs test/db-loginfo.e2e.mjs test/update-browser.e2e.mjs",
     "check:syntax": "node test/check-syntax.mjs",
     "check:pwa": "node .github/scripts/check-pwa-cache.mjs",
     "check:version": "node .github/scripts/check-version-sync.mjs",
