@@ -166,6 +166,7 @@ Ladereihenfolge in `web/index.html` = Kaskade:
 | `css/ui.css` | Baukasten: Knöpfe (`.primary`, `.tonal`, `.quiet`, `.danger`, `.mini`, `.icon-btn`, Größen `.btn-sm`/`.btn-lg`, Textknöpfe `.link-btn`/`.text-link`), Felder (`.field`, `.search-field`), `.switch`, `.seg`, `.tabs`, `.chip`, `.badge`, `kbd`, `.status-dot` (`is-ok`/`is-warn`/`is-bad`/`is-busy`), `.card`, `.choice`, `.progress`, Menüs, Dialoge, Toasts (`.toast.warn`, `.toast-fixed`) |
 | `css/editor.css`, `css/heft.css`, `css/chat-start.css` | Editor, Heft, Chat-Startseite |
 | `css/nav.css`, `page.css`, `chat.css`, `anki.css`, `lernen.css`, `settings.css`, `overlays.css`, `home.css`, `library.css`, `zeitstrahl.css`, `shelf.css` | je ein Bereich; nur Lage und Besonderheiten, Aussehen der Bausteine kommt aus `ui.css` (z. B. Chat-Eingabe `.composer` in `chat.css` für Panel und großen Chat) |
+| `beta-ui.css` | Beta-Design „Papier auf dem Tisch“, nur mit `body.beta-ui` (Einstellungen → App & Speicher → Experimente, standardmäßig aus): Seitenleiste, Tabs und KI-Bereich liegen rahmenlos auf der Tischfläche, nur `#main` ist ein erhöhtes Blatt (`--shadow-sheet`), Auswahl als Papierzettel (`--shadow-slip`), Hefte liegen direkt auf dem Tisch. Notizen und Titel in Literata (`--font-read`, `--font-display`, Dateien in `fonts/`). Fast nur Token-Überschreibungen; Bewährtes wandert nach `tokens.css`/`ui.css`. |
 
 Regeln:
 - Hover ist neutral (`--hover`), Auswahl trägt die Akzentfarbe (`--selected`); Knopfform immer `--radius-btn`.

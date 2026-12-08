@@ -56,6 +56,8 @@ const APP_FILES = [
 	"./anki-stats.js",
 	"./lernanalyse.js",
 	"./beta-ui.css",
+	"./fonts/literata.woff2",
+	"./fonts/literata-italic.woff2",
 	"./motion.js",
 	"./platform.js",
 	"./collapse.js",

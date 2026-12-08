@@ -1,7 +1,7 @@
 {
-	"sources": "44b8f4edba86032f804d54f276c98f205b8b60334a4437c95e676d962440379d",
+	"sources": "f4e6b820ba791b33623779c526acd8161dda8d3fdf1f18e0179a9cd76e053ff1",
 	"output": {
 		"impala_core.js": "6a464775cd4ab3d04c2c3c47d9e64fbefadebcda5569407ddc2c61493c1aa3b7",
-		"impala_core_bg.wasm": "c3a5cd339740cdc6ef31a64255f885031d3dcec27736848628c52d120e77fbf8"
+		"impala_core_bg.wasm": "1b2faace332c83a8cb5890f68633fa550f44481f405b09fc8f5b2d0299a8e623"
 	}
 }

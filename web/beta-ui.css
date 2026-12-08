@@ -1,6 +1,161 @@
 /* ==========================================================================
-   Impala67 – Beta-Design (Einstellungen → Experimente → „Beta-Design“)
-   Platz für neue Ideen zum Testen: Regeln hier hängen an body.beta-ui und
-   überschreiben das Standard-Design (css/ui.css + Bereichsdateien). Schalter aus = die stabile Version.
-   Was sich bewährt hat, wandert nach css/ui.css bzw. in die Bereichsdatei. Aktuell leer: Beta macht nichts.
+   Impala67 – Beta-Design „Papier auf dem Tisch“ (Einstellungen → Experimente → „Beta-Design“)
+   Alle Regeln hängen an body.beta-ui; Schalter aus = das Standard-Design, unverändert.
+
+   Idee: Nur EIN Gegenstand liegt erhöht – das Blatt mit dem Inhalt (#main) mit echtem
+   Papierschatten. Seitenleiste, Tab-Leiste und KI-Bereich liegen ohne Rahmen direkt auf
+   der Tischfläche. Auswahl (aktiver Tab, aktive Seite) ist ein kleiner Papierzettel.
+   Hefte liegen selbst auf dem Tisch (ihre Seiten sind das Papier). Notizen und Titel
+   stehen in der Leseschrift Literata, die Bedienung bleibt in der Systemschrift.
+
+   Aufbau
+     1. Schrift (Literata, eingebettet, nur im Beta-Design geladen)
+     2. Tokens: Skalen, Dunkel, Hell, Dichte, Schriftgröße
+     3. Tisch und Blatt (Grundgerüst)
+     4. Seitenleiste und Tab-Leiste: Auswahl als Papierzettel
+     5. Notiz-Seite: Leseschrift, Satzspiegel
+     6. KI-Bereich
+     7. Weitere Bereiche (Einstellungen, Karteikarten, Heft)
+   Was sich bewährt, wandert nach tokens.css/ui.css bzw. in die Bereichsdatei.
    ========================================================================== */
+
+/* 1. Schrift: Literata (SIL OFL 1.1, fonts/OFL.txt), variable Stärke 400–700, nur Latein-Zeichensatz.
+   Der Browser lädt die Dateien erst, wenn eine Regel unten die Schrift benutzt. */
+@font-face { font-family: "Literata"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("fonts/literata.woff2") format("woff2") }
+@font-face { font-family: "Literata"; font-style: italic; font-weight: 400 700; font-display: swap; src: url("fonts/literata-italic.woff2") format("woff2") }
+
+/* 2. Tokens ----------------------------------------------------------------- */
+/* Skalen (beide Themen) */
+body.beta-ui {
+	--font-read: "Literata", ui-serif, Georgia, serif;   /* Notizen, Karteikarten */
+	--font-display: var(--font-read);                     /* alle Titel */
+	--font-read-size: 17px;                               /* Fließtext im Editor (Schriftgröße M) */
+
+	/* Formen: Papier hat kleine Ecken, Knöpfe sind abgerundete Rechtecke statt Pillen */
+	--radius-sm: 7px;
+	--radius-md: 9px;
+	--radius-lg: 12px;
+	--radius-xl: 16px;
+	--radius-btn: 8px;
+	--radius-sheet: 10px;
+
+	--app-gap: var(--space-2);
+}
+
+/* Dunkel: fast schwarzer Tisch, das Blatt ist heller (erhöht = heller) */
+body.beta-ui:not(.light) {
+	--app-bg: #141413;
+	--sidebar-bg: var(--app-bg);
+	--aside-bg: var(--app-bg);
+	--tabbar-bg: var(--app-bg);
+	--panel-solid: #22211f;
+	--menu-bg: #2a2927;
+	--bubble: var(--panel-solid);
+	--pdf-desk: var(--app-bg);
+
+	--shadow-sheet: 0 0 0 1px rgb(255 255 248 / .06), 0 1px 2px rgb(0 0 0 / .5), 0 10px 24px -10px rgb(0 0 0 / .65), 0 30px 60px -24px rgb(0 0 0 / .75);
+	--shadow-slip: 0 0 0 1px rgb(255 255 248 / .07), 0 1px 3px rgb(0 0 0 / .5);
+	--shadow-card: 0 0 0 1px var(--edge-soft);
+	--shadow-card-hover: 0 0 0 1px var(--edge);
+	--shadow-pop: 0 0 0 1px rgb(255 255 248 / .08), 0 6px 14px -4px rgb(0 0 0 / .5), 0 22px 44px -14px rgb(0 0 0 / .7);
+	--shadow-dialog: 0 0 0 1px rgb(255 255 248 / .08), 0 10px 24px -8px rgb(0 0 0 / .55), 0 40px 80px -24px rgb(0 0 0 / .8);
+}
+
+/* Hell: graubeiger Tisch, weißes Papier. Flächen und Linien durchscheinend, damit sie auf Tisch UND Papier stimmen. */
+body.beta-ui.light {
+	--app-bg: #e4e1da;
+	--sidebar-bg: var(--app-bg);
+	--aside-bg: var(--app-bg);
+	--tabbar-bg: var(--app-bg);
+	--panel-solid: #ffffff;
+	--menu-bg: #ffffff;
+	--bubble: var(--panel-solid);
+	--input-bg: rgb(60 50 30 / .045);
+	--pdf-desk: var(--app-bg);
+	--seg-on: #ffffff;
+
+	--text: #1d1c1a;
+	--text2: #5f5d57;
+
+	--surface-faint: rgb(60 50 30 / .025);
+	--surface-subtle: rgb(60 50 30 / .04);
+	--surface: rgb(60 50 30 / .06);
+	--surface-hover: rgb(60 50 30 / .08);
+	--surface-hover-strong: rgb(60 50 30 / .11);
+	--surface-active: rgb(60 50 30 / .14);
+	--edge-soft: rgb(60 50 30 / .11);
+	--edge: rgb(60 50 30 / .2);
+
+	--shadow-sheet: 0 0 0 1px rgb(60 50 30 / .07), 0 1px 2px rgb(60 50 30 / .07), 0 8px 18px -8px rgb(60 50 30 / .16), 0 28px 56px -22px rgb(60 50 30 / .26);
+	--shadow-slip: 0 0 0 1px rgb(60 50 30 / .08), 0 1px 2px rgb(60 50 30 / .1), 0 3px 8px -3px rgb(60 50 30 / .12);
+	--shadow-card: 0 0 0 1px var(--edge-soft);
+	--shadow-card-hover: 0 0 0 1px var(--edge);
+	--shadow-pop: 0 0 0 1px rgb(60 50 30 / .09), 0 6px 14px -4px rgb(60 50 30 / .14), 0 22px 44px -14px rgb(60 50 30 / .28);
+	--shadow-dialog: 0 0 0 1px rgb(60 50 30 / .09), 0 10px 24px -8px rgb(60 50 30 / .18), 0 40px 80px -24px rgb(60 50 30 / .36);
+}
+
+/* Kompakt: nur Größen – das Blatt reicht bis an die Kanten */
+body.beta-ui.density-compact { --app-gap: 0px; --radius-sheet: 0px }
+
+/* Schriftgröße S/L verschiebt die Leseschrift mit */
+body.beta-ui.font-s { --font-read-size: 16px }
+body.beta-ui.font-l { --font-read-size: 19px }
+
+/* 3. Tisch und Blatt --------------------------------------------------------- */
+/* Seitenleiste und KI-Bereich sind Tisch: keine Rahmen, keine eigene Karte (die Fläche bleibt deckend,
+   weil der KI-Bereich auf Tablets über dem Inhalt schwebt). */
+body.beta-ui :is(#sidebar, #panel) { border: 0; border-radius: 0 }
+body.beta-ui #mainWrap { overflow: visible; border: 0; border-radius: 0; background: transparent }
+body.beta-ui #tabbar { border-bottom: 0; background: transparent }
+/* Das Blatt */
+body.beta-ui #main { border-radius: var(--radius-sheet); background: var(--panel-solid); box-shadow: var(--shadow-sheet) }
+/* Hefte (und ihr Seitenüberblick) liegen selbst auf dem Tisch: kein Blatt darunter */
+body.beta-ui.heft-open #main { background: transparent; box-shadow: none }
+/* Kompakt: keine Trennlinien, der Schatten des Blatts trennt */
+body.beta-ui.density-compact #app { background: var(--app-bg) }
+body.beta-ui.density-compact :is(#sidebar, #panel) { border: 0 }
+
+/* 4. Seitenleiste und Tab-Leiste: Auswahl als Papierzettel ------------------- */
+body.beta-ui :is(#tree .row, #sidebar .topbar .tab).active::before { background: var(--panel-solid); box-shadow: var(--shadow-slip) }
+body.beta-ui #sidebar .topbar .tab.active { background: transparent }
+body.beta-ui #tree .row.active .row-title > svg { color: var(--accent) }
+body.beta-ui .topbar { border-bottom: 0 }
+body.beta-ui .side-foot { border-top-color: var(--edge-soft) }
+body.beta-ui .tabchip.active, body.beta-ui .tabchip.active:hover { background: var(--panel-solid); box-shadow: var(--shadow-slip) }
+body.beta-ui .tabchip.active .tabchip-x:hover { background: var(--hover) }
+body.beta-ui .ws-head { color: var(--text2); font-size: var(--text-xs); font-weight: var(--weight-strong) }
+
+/* 5. Notiz-Seite: Leseschrift und Satzspiegel (~75 Zeichen je Zeile) ---------- */
+body.beta-ui .block-editor { --font-base: var(--font-read-size); max-width: 720px; font-family: var(--font-read); font-size: var(--font-base) }
+body.beta-ui .page-meta { width: min(720px, 100%) }
+body.beta-ui .blk-text { line-height: 1.65 }
+body.beta-ui .blk-marker { min-height: 1.65em }
+body.beta-ui .blk-check { margin-top: 7px }
+body.beta-ui .blk-h { line-height: 1.25; letter-spacing: -.005em }
+body.beta-ui #pageTitle { font-weight: 650; letter-spacing: -.015em }
+/* Code, Formeln und Eingabefelder im Editor bleiben bei ihren Schriften */
+body.beta-ui .block-editor :is(code, pre, kbd) { font-family: var(--font-mono) }
+body.beta-ui .block-editor :is(input, textarea, select, button) { font-family: var(--font-ui) }
+
+/* Titel in der Leseschrift: leichte Laufweite statt der engen Rundschrift-Werte */
+body.beta-ui :is(.hv-lead, .hv-cont-copy b, .anki-lead, .settings-page-head h2, .lib-head h1, .cs-title, .change-page-title) { letter-spacing: -.01em }
+body.beta-ui :is(.hv-stat > b, .anki-stat > b) { letter-spacing: -.01em; font-weight: 650 }
+
+/* 6. KI-Bereich: liegt auf dem Tisch; eigene Nachrichten und die Eingabe sind Zettel --- */
+body.beta-ui .panel-head { border-bottom: 0 }
+body.beta-ui .msg.user, body.beta-ui.light .msg.user { background: var(--panel-solid); box-shadow: var(--shadow-slip) }
+body.beta-ui #panel .composer { box-shadow: var(--shadow-slip) }
+body.beta-ui #panel .composer:focus-within { box-shadow: var(--shadow-slip), 0 0 0 1px var(--accent-border), var(--focus-ring) }
+body.beta-ui #btnAiFab { background: var(--panel-solid); color: var(--text); box-shadow: var(--shadow-pop); backdrop-filter: none; -webkit-backdrop-filter: none }
+body.beta-ui #btnAiFab:hover:not(:disabled) { background: var(--panel-solid); color: var(--accent) }
+
+/* 7. Weitere Bereiche ------------------------------------------------------- */
+/* Einstellungen: Navigation auf dem Tisch, Inhalt auf Papier – wie die App selbst */
+body.beta-ui .settings-sidebar { border-right: 0 }
+body.beta-ui .settings-nav-item.active { background: var(--panel-solid); box-shadow: var(--shadow-slip) }
+body.beta-ui .settings-group-card { background: var(--panel-solid) }
+
+/* Karteikarten: die Lernkarte ist eine Karteikarte – weiß, mit roter Kopflinie */
+body.beta-ui .study-card { background: var(--panel-solid); box-shadow: var(--shadow-sheet) }
+body.beta-ui .study-meta-bar { padding-bottom: var(--space-2); border-bottom: 1.5px solid rgb(var(--c-red) / .45) }
+body.beta-ui .study-card .card-face { font-family: var(--font-read) }
