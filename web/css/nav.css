@@ -62,7 +62,7 @@ body.sidebar-collapsed #sidebarResizer { display: none }
 .row-chevron:hover { background: var(--surface-active) }
 .row { position: relative }
 #tabbar { display: flex; align-items: center; gap: 2px; padding: var(--tab-bar-pad) var(--space-2); border-bottom: 1px solid var(--edge-soft); flex-shrink: 0; overflow-x: auto; background: var(--panel-solid) }
-.navbtn { min-height: 26px; padding: 2px var(--space-2); background: transparent; color: var(--text2); font-size: var(--text-md) }
+.navbtn { display: inline-flex; align-items: center; justify-content: center; min-height: 26px; padding: 2px var(--space-2); background: transparent; color: var(--text2); font-size: var(--text-md) }
 .navbtn:disabled { opacity: .3; cursor: default }
 .navbtn:hover:not(:disabled) { background: var(--surface-hover); color: var(--text) }
 .tabstrip { display: flex; align-items: center; gap: var(--tab-gap); overflow-x: auto }
@@ -122,7 +122,6 @@ body.tabs-in-sidebar.page-open .topbar-sb-nav { display: inline-flex }
 @keyframes rotate-hint { 0%, 30% { transform: rotate(0) } 50%, 80% { transform: rotate(-90deg) } 100% { transform: rotate(0) } }
 @media (prefers-reduced-motion: reduce) { #rotateHint svg { animation: none } }
 /* Seitenleiste ein-/ausklappbar auf allen Breiten (keine eigene Handy-UI mehr). */
-#btnSidebarToggle { display: inline-flex }
 body.sidebar-collapsed #sidebar { display: none }
 body.sidebar-collapsed #app { grid-template-columns: minmax(0, 1fr) 340px }
 body.sidebar-collapsed.panel-collapsed #app { grid-template-columns: minmax(0, 1fr) }
