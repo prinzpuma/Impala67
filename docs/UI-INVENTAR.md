@@ -93,7 +93,7 @@ Es gibt keine feste Formatierungsleiste und kein Auswahl-Menü (Formatierung üb
 | Seitenzahl | unter der Seite | „Seite 1“ | – |
 | Eingeklappt | kleine Pille | Leiste wieder ausklappen | `heft-toolbar-ui.js:80` |
 
-Lasso (`heft-lasso.js`), Vorlagen/Seiten (`heft-pages-ui.js`), Scanner (`heft-scanner-ui.js`) haben eigene Menüs, hier noch nicht einzeln erfasst.
+Lasso (`heft-lasso.js`), Vorlagen/Seiten (`heft-pages-ui.js`), Scanner (`heft-scanner-ui.js`) haben eigene Menüs, hier noch nicht einzeln erfasst. Die Seitenübersicht nutzt die Baukasten-Knöpfe (`icon-btn`, `link-btn`, `tonal`, `danger`); Werkzeugleiste und Popups liegen in einer Schicht in `css/heft.css` (Stifte, Ablage, Eckknöpfe, Popups, Seitenübersicht, Scanner).
 
 ## 6. PDF-Ansicht
 
@@ -108,7 +108,7 @@ Lasso (`heft-lasso.js`), Vorlagen/Seiten (`heft-pages-ui.js`), Scanner (`heft-sc
 
 | Element | Position | Funktion | Fundstelle |
 |---|---|---|---|
-| KI-Status-Punkt `#aiStatusChip` | Kopf links | erreichbar/offline | `index.html:224` |
+| KI-Status `#aiStatusChip` (`.chip` mit `.status-dot`) | Kopf links | erreichbar/offline | `index.html:224` |
 | Titel „KI-Coach“ | Kopf links | – | `index.html:225` |
 | Verlauf, Neuer Chat, Als Tab öffnen, Einklappen ✕ | Kopf rechts | – | `index.html:228-231` |
 | Verlauf-Menü `#chatHistMenu` | Dropdown unter dem Kopf | alte Chats | `render.js:1329` |
@@ -119,7 +119,7 @@ Lasso (`heft-lasso.js`), Vorlagen/Seiten (`heft-pages-ui.js`), Scanner (`heft-sc
 | Modell | daneben | Modell-Menü | `index.html:247, 254` |
 | Mikrofon | unten rechts | Spracheingabe (Alt+Leertaste) | `index.html:251` |
 | Senden ↑ | ganz rechts unten | – | `index.html:252` |
-| Großer Chat | eigener Tab | gleicher Composer, Chat-Liste mit Auswahl/Löschen | `render.js:533-545, 1350-1427` |
+| Großer Chat | eigener Tab | gleicher Composer (`.composer`), Chat-Liste mit Auswahl/Löschen | `render.js:533-545, 1350-1427` |
 
 ## 8. Karteikarten
 
@@ -163,9 +163,9 @@ Ladereihenfolge in `web/index.html` = Kaskade:
 | `css/tokens.css` | einzige Quelle für Farben, Flächen, Abstände, Radien, Schatten, Bewegung, Ebenen; Hell (`body.light`), Kompakt (`body.density-compact`, nur Größen) |
 | `css/base.css` | Reset, Schrift, Icons, Übergänge, Touch-Grundregeln, Scrollleisten |
 | `css/layout.css` | App-Raster (Seitenleiste · Inhalt · KI-Panel), Breakpoints |
-| `css/ui.css` | Baukasten: Knöpfe (`.primary`, `.quiet`, `.danger`, `.mini`, `.icon-btn`), Felder, `.switch`, `.seg`, `.tabs`, Chips, Karten, Menüs, Dialoge, Toasts |
+| `css/ui.css` | Baukasten: Knöpfe (`.primary`, `.tonal`, `.quiet`, `.danger`, `.mini`, `.icon-btn`, Größen `.btn-sm`/`.btn-lg`, Textknöpfe `.link-btn`/`.text-link`), Felder (`.field`, `.search-field`), `.switch`, `.seg`, `.tabs`, `.chip`, `.badge`, `kbd`, `.status-dot` (`is-ok`/`is-warn`/`is-bad`/`is-busy`), `.card`, `.choice`, `.progress`, Menüs, Dialoge, Toasts (`.toast.warn`, `.toast-fixed`) |
 | `css/editor.css`, `css/heft.css`, `css/chat-start.css` | Editor, Heft, Chat-Startseite |
-| `css/nav.css`, `page.css`, `chat.css`, `anki.css`, `lernen.css`, `settings.css`, `overlays.css`, `home.css`, `library.css`, `zeitstrahl.css`, `shelf.css` | je ein Bereich; nur Lage und Besonderheiten, Aussehen der Bausteine kommt aus `ui.css` |
+| `css/nav.css`, `page.css`, `chat.css`, `anki.css`, `lernen.css`, `settings.css`, `overlays.css`, `home.css`, `library.css`, `zeitstrahl.css`, `shelf.css` | je ein Bereich; nur Lage und Besonderheiten, Aussehen der Bausteine kommt aus `ui.css` (z. B. Chat-Eingabe `.composer` in `chat.css` für Panel und großen Chat) |
 
 Regeln:
 - Hover ist neutral (`--hover`), Auswahl trägt die Akzentfarbe (`--selected`); Knopfform immer `--radius-btn`.
@@ -174,3 +174,8 @@ Regeln:
 - Dialog-Inhalt nur aus Bausteinen: Felder `UI.field()` (`.field`), Kästchen `UI.check()` (`.check`), Auswahlkarten `.choice-grid`/`.choice`, Auswahllisten `.modal-list` mit `.menu-item`. Schließende Aktionen (`close: true`) tragen `data-overlay-close`, das Kreuz `#btnCloseOverlay`; keine Inline-Styles.
 - `[hidden]` blendet immer aus (`base.css`), auch wenn eine Komponente `display` setzt – keine Einzelregeln je Element.
 - Einstellungen nutzen dieselben Bausteine (`.switch`, `.seg`), keine eigenen Varianten.
+- Bereichs-CSS nutzt nur Tokens und Baukasten-Klassen. Feste Farbwerte stehen nur in `tokens.css`; Ausnahmen sind Inhalts-Paletten, die gespeicherte Namen abbilden (Cover, Ordner-Töne, Zeitstrahl-Epochen), weiße Flächen unter Bildern/PDFs und die immer dunkle Scanner-Ansicht.
+- Bereichs-Tokens: Bibliothek/GoodNotes `--gn-*`, `--book-spine`, `--paper`, `--paper-ink`; Heft `--heft-paper`, `--paper-rule`, `--seg-on` (Umschalter auf Popups), Scanner `--scan-bg`, `--scan-ok-rgb`; PDF `--pdf-desk`, `--z-pdf-full`; Knöpfe auf Bildern `--glass`/`--glass-hover`; Warnschrift `--warn-text`.
+- Kein CSS aus JS: keine `<style>`-Einspielungen, keine Inline-Styles für Aussehen. Inline nur Datenwerte (Farben und Größen aus Inhalten als Custom Property, z. B. `--sw`, `--pen`, `--d`, PDF-Höhe `--pdf-h`) und von JS berechnete Positionen. Zustände über Klassen (`.drop-before`/`.drop-after`, `.is-error`, `.is-fullscreen`).
+- Kein `!important` und keine Gewichts-Tricks (`:root body …`); einzige Ausnahmen sind globale Schalter (`[hidden]`, Performance-Modus, reduzierte Bewegung). Eigene Hover-Regeln an Knöpfen als `:hover:not(:disabled)`, damit sie die allgemeine Knopf-Regel aus `ui.css` schlagen.
+- Editor-Text, Zitate und Listen folgen der Schriftgröße-Einstellung (`--font-base`).
