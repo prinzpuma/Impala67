@@ -434,7 +434,7 @@ function renderApp(vm) {
 	const storageDetails = '<div id="settingsStorageDetails" class="settings-storage-details"><p class="settings-loading"><span class="status-dot is-busy" aria-hidden="true"></span>Speicher wird analysiert …</p></div>';
 	const updateValues = '<span class="settings-version-values"><span>Installiert <b id="updateLocalVer">v' + e(plainVersion(vm.version)) + '</b></span><span>Verfügbar <b id="updateRemoteVer">—</b></span></span>';
 	const update = UI.row({ title: "App-Version", description: "Updates werden nur auf Wunsch geprüft", descriptionId: "updateStatus", descriptionLive: true, trailing: updateValues + updateButton(), className: "settings-update-row" });
-	const experiments = UI.toggle("inpBetaUi", "Beta-Design", "Neues Aussehen zum Ausprobieren: Inhalt als Papierblatt auf dem Tisch, Notizen und Titel in Leseschrift", !!vm.betaUi, { anchor: "beta-ui" });
+	const experiments = UI.toggle("inpBetaUi", "Beta-Design", "Neues Aussehen zum Ausprobieren: Notizen und Titel in Leseschrift, warme Papierfarben", !!vm.betaUi, { anchor: "beta-ui" });
 	const chats = CHATS.load();
 	const cardCount = Object.keys(S.cards || {}).length;
 	const deckCount = Object.keys(S.decks || {}).length;

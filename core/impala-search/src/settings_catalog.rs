@@ -232,7 +232,7 @@ pub(crate) static DEFAULT_CATALOG: &[(&str, &str, Option<&str>, &str, &str)] = &
         "app",
         None,
         "beta design",
-        "beta design neues aussehen zum ausprobieren inhalt als papierblatt auf dem tisch notizen und titel in leseschrift experimente beta ui design modern experimentell oberflache layout aussehen papier tisch leseschrift serif app speicher",
+        "beta design neues aussehen zum ausprobieren notizen und titel in leseschrift warme papierfarben experimente beta ui design modern experimentell oberflache layout aussehen papier farben leseschrift serif app speicher",
     ),
     (
         "danger-zone",
