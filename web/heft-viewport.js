@@ -276,6 +276,10 @@ export function createHeftViewport(ctx) {
 		cv.style.top = snap((page.y + t.y - view.y) * view.k) + "px";
 		cv.style.width = (t.w * view.k) + "px";
 		cv.style.height = (t.h * view.k) + "px";
+		// Liegt eine Kachelecke auf einer Seitenecke, rundet sie wie die Seite (CSS-Radius der Seite,
+		// mit dem Zoom skaliert). Sonst deckt die eckige Kachel die runde Seitenecke ab und es entsteht eine Kerbe.
+		const rr = t.r * view.k, l = t.x <= 0, tp = t.y <= 0, rt = t.x + t.w >= page.w - .5, b = t.y + t.h >= page.h - .5;
+		cv.style.borderRadius = t.r ? `${l && tp ? rr : 0}px ${rt && tp ? rr : 0}px ${rt && b ? rr : 0}px ${l && b ? rr : 0}px` : "";
 	}
 	function positionDetailLayers() {
 		ctx.detailCanvases().forEach(positionDetailLayer);
@@ -290,7 +294,10 @@ export function createHeftViewport(ctx) {
 		if (cv.width !== pw) cv.width = pw;
 		if (cv.height !== ph) cv.height = ph;
 		cv.__heftDpr = dpr; cv.__heftScale = fitScale * k;
-		cv.__heftTile = { pageIndex: i, x: r.x, y: r.y, w: r.w, h: r.h, dpr, k, scale: fitScale * k };
+		// r: Eckradius der Seite (folgt Design und Dichte), einmal je Platzierung gelesen statt in jedem Zoom-Frame
+		const base = ctx.canvases()[i];
+		const radius = base ? parseFloat(getComputedStyle(base).borderTopLeftRadius) || 0 : 0;
+		cv.__heftTile = { pageIndex: i, x: r.x, y: r.y, w: r.w, h: r.h, dpr, k, scale: fitScale * k, r: radius };
 		cv.style.display = "block";
 		positionDetailLayer(cv);
 	}

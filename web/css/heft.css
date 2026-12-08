@@ -24,11 +24,11 @@
 .heft-chrome input, .heft-chrome textarea, .heft-chrome [contenteditable="true"] { -webkit-user-select: text; user-select: text }
 /* Kein will-change hier: heft.js setzt will-change: transform nur während der Zoom-Animation */
 /* Detail- und Nass-Ebene liegen direkt in .heft-scroll; JS setzt Lage, Größe und display.
-   Die Seite bleibt eckig wie Papier: die Ebenen darüber sind eckig, runde Ecken gäben dort eine Kerbe. */
+   Ihre Ecken auf Seitenecken rundet heft-viewport.js wie die Seite (--radius-xs, Kompakt im Beta-Design: 0). */
 .heft-detail-canvas, .heft-wet-canvas { position: absolute; pointer-events: none }
 .heft-detail-canvas { z-index: 2 }
 .heft-wet-canvas { z-index: 3 }
-.heft-page-slot .heft-canvas { display: block; width: var(--heft-page-w); height: calc(var(--heft-page-w) * var(--heft-ratio, 1.414)); touch-action: none; user-select: none; -webkit-user-select: none; background: var(--heft-paper); box-shadow: 0 1px 0 rgb(255 255 255 / .06), var(--shadow-dialog) }
+.heft-page-slot .heft-canvas { display: block; width: var(--heft-page-w); height: calc(var(--heft-page-w) * var(--heft-ratio, 1.414)); touch-action: none; user-select: none; -webkit-user-select: none; border-radius: var(--radius-xs); background: var(--heft-paper); box-shadow: 0 1px 0 rgb(255 255 255 / .06), var(--shadow-dialog) }
 .heft-page-label { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: var(--text-2xs); color: var(--text2); white-space: nowrap; pointer-events: none }
 /* Text auf der Seite, Seite anhängen, Radierer-Ring */
 .heft-text-editor { position: absolute; z-index: 30; background: color-mix(in srgb, var(--heft-paper) 93%, transparent); border: 1.5px dashed var(--accent); border-radius: var(--radius-sm); padding: 10px; margin: 0; resize: none; overflow: hidden; box-sizing: border-box; outline: none; min-height: 44px; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default }
