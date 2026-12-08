@@ -15,7 +15,7 @@ import { DRIVE_SYNC_INTERVAL_OPTIONS, driveSyncAfterChange, normalizeDriveSyncMi
 import { SETTINGS_SECTIONS, searchSettings } from "./settings-schema.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
 import { isLocalDev, mcpBridgeEnabled } from "./mcp-bridge-flag.js";
-import { backupActionState, cloudflareActionState, driveActionState, updateActionState } from "./settings-action-state.js";
+import { backupActionState, backupOverviewState, cloudflareActionState, driveActionState, updateActionState } from "./settings-action-state.js";
 import * as UI from "./settings-ui.js";
 import { menuItem, iconButton } from "./ui.js";
 import { LOCAL_EMBED_MODEL_ID } from "./embedding.js";
@@ -46,9 +46,8 @@ const hasSyncKey = () => !!(cloudflareSession().syncKey || S.settings.cfSyncKey)
 // wenn backup-status.js wirklich Ungesichertes meldet, das älter als einen Tag ist.
 const backupTone = () => (BACKUP.view().level === "stale" ? "warn" : "idle");
 const driveLastOk = (session) => (session.lastOkAt ? "Zuletzt gesichert " + U.fmtDate(session.lastOkAt) : "Pausiert");
+const cfLive = (cf = cloudflareSession()) => ["connected", "syncing", "connecting"].includes(cf.status);
 
-// Ein lokaler Export ist nur dringend, wenn kein Sync die Daten schon vom Gerät holt.
-const localBackupTone = () => (BACKUP.view().cloudflare || BACKUP.view().drive ? "idle" : "warn");
 
 // ---------- KI-Zustand (Anzeige) ----------
 // Server im eigenen Netz/Gerät (LM Studio, Ollama …) und Clouds, die ohne Schlüssel nie antworten.
@@ -131,21 +130,33 @@ export function refreshAiStatusUi() {
 function syncOverviewRow() {
 	const cf = cloudflareSession();
 	const drive = driveSession();
-	const [tone, description] = ["connected", "syncing", "connecting"].includes(cf.status) ? ["ok", "Cloudflare Live-Sync aktiv"]
+	const [tone, description] = cfLive(cf) ? ["ok", "Cloudflare Live-Sync aktiv"]
 		: drive.connected ? ["ok", drive.email ? "Google Drive · " + drive.email : "Google Drive verbunden"]
 			: drive.needsLogin ? [backupTone(), "Google Drive · " + driveLastOk(drive)]
 				: ["idle", "Noch nicht eingerichtet"];
 	return UI.row({ id: "sync-overview-status", title: "Sync", description, leading: UI.statusDot(tone), trailing: UI.link(description.startsWith("Noch") ? "Einrichten" : "Verwalten", "sync") });
 }
 
+// Kachel „Backup“: Liegt Ungesichertes nur hier (backup-status.js), und wie alt ist die letzte
+// eigenständige Sicherung? „Jetzt sichern“ nutzt denselben Weg wie der Hinweis auf der Startseite.
+function backupOverviewRow() {
+	const view = BACKUP.view();
+	const drive = driveSession();
+	const state = backupOverviewState({
+		level: view.level, since: view.since, cloudflare: cfLive(), drive: !!(drive.connected || drive.needsLogin),
+		lastDrive: drive.lastOkAt, lastExport: localStorage.getItem("impala67LastBackup"), fmt: U.fmtDate,
+	});
+	const trailing = state.action === "manage" ? UI.link("Verwalten", "sync", "backup")
+		: UI.button(state.label, state.action === "now" ? { data: 'data-homeaction="backup-now"' } : { id: "btnExport" });
+	return UI.row({ id: "overview-backup", title: "Backup", description: state.text, leading: UI.statusDot(state.tone), trailing });
+}
+
 function overviewTiles(vm) {
-	const lastBackup = localStorage.getItem("impala67LastBackup");
-	const backupAction = backupActionState({ hasBackup: !!lastBackup });
 	const storageMeter = '<span class="progress settings-meter" aria-hidden="true"><span id="settingsStorageBar"></span></span>';
 	return [
 		aiOverviewRow(aiStatusView(aiStatusInput())),
 		syncOverviewRow(),
-		UI.row({ title: "Backup", description: lastBackup ? "Zuletzt " + U.fmtDate(lastBackup) : "Noch kein lokales Backup", leading: UI.statusDot(lastBackup ? "ok" : localBackupTone()), trailing: UI.button(backupAction.label, { id: "btnExport" }) }),
+		backupOverviewRow(),
 		UI.row({ title: "Speicher", description: "Wird berechnet …", descriptionId: "settingsStorageOverview", extra: storageMeter, leading: UI.statusDot("idle"), trailing: UI.link("Verwalten", "app", "storage") }),
 		UI.row({ title: "App-Version", description: "v" + plainVersion(vm.version) + " · Offline-App", leading: UI.statusDot("ok"), trailing: updateButton() }),
 	].join("");
@@ -393,7 +404,10 @@ function renderSync() {
 function refreshSyncOverview() {
 	const overview = document.getElementById("sync-overview-status");
 	if (overview) overview.outerHTML = syncOverviewRow();
+	const backup = document.getElementById("overview-backup");
+	if (backup) backup.outerHTML = backupOverviewRow();
 }
+if (typeof window !== "undefined") window.addEventListener("impala67:backup-status", refreshSyncOverview);
 
 export function refreshDriveStatusUi() {
 	refreshSyncOverview();

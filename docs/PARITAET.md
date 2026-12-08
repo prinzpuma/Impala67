@@ -61,6 +61,7 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Toasts mit Farbe und Aktion (Rückgängig) | 🟡 ohne Farbe/Aktion | ❌ Aktion, 🟡 nur im Editor |
 | Escape-Kaskade, Palette mit ↑ ↓ Enter, Strg/⌘+K | 🟡 | 🟡 |
 | Befehlspalette: Präfix „Archiv · “, Gruppe „Chats“ | prüfen | 🟡 Präfix fehlt |
+| Befehlspalette: Gruppe „Einstellungen“ springt direkt zur gefundenen Einstellung; „Helles/Dunkles Design“ legt den Modus fest (auch bei „System folgen“) | prüfen | prüfen |
 | Wissensgraph: Modi, Suche, Analyse | ✅ | 🟡 nur Erkunden |
 | Performance-Hinweis „Einschalten“ | ❌ | ❌ |
 | Heft-Vollbild blendet Seitenleiste und Tabs aus | 🟡 nur KI-Knopf | prüfen |
@@ -132,6 +133,7 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Cloudflare: Zustand „unterbrochen“, QR aus Foto/Screenshot | 🟡 | 🟡 / ❌ |
 | Drive: Fehlertexte, Ergebnis-Toasts, Sichern beim Schließen | 🟡 | 🟡 |
 | Backup-Ampel | prüfen | 🟡 nur Zeitstempel |
+| Übersicht: Backup-Kachel zeigt Ungesichertes und das Alter der letzten Drive- oder Datei-Sicherung (ab 14 Tagen Warnung), „Jetzt sichern“ wie auf der Startseite | prüfen | prüfen |
 | Profiler-Modus „Alle Messpunkte“ | – | ❌ |
 | Abschnitte: Übersicht · KI · Darstellung · Lernen · Sync & Backup · App & Speicher | ❌ Darstellung vor KI | ❌ Darstellung vor KI |
 | KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht | 🟡 nur Modellzeile | 🟡 nur Modellzeile |

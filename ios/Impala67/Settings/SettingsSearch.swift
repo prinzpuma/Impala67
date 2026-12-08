@@ -78,6 +78,14 @@ enum SettingsSearchIndex {
             keywords: "tabs leiste vertikal horizontal seitenleiste navigation anordnung"
         ),
         SettingsSearchItem(
+            id: "start-library",
+            section: .appearance,
+            group: "Oberfläche",
+            label: "In der Heft-Bibliothek starten",
+            description: "Beim Start das Regal statt der zuletzt offenen Seite zeigen",
+            keywords: "start startansicht bibliothek regal hefte öffnen"
+        ),
+        SettingsSearchItem(
             id: "home-name",
             section: .appearance,
             group: "Oberfläche",

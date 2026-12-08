@@ -39,8 +39,8 @@
       "id": "motion",
       "section": "appearance",
       "platform": null,
-      "title": "bewegung reduzieren",
-      "haystack": "bewegung reduzieren weniger ubergange und animationen keine handschrift erkennung lesbarkeit animation motion barrierefreiheit performance handschrift erkennung speicher darstellung"
+      "title": "performance modus",
+      "haystack": "performance modus fur altere gerate ohne animationen milchglas effekte und scan texterkennung lesbarkeit bewegung reduzieren animation motion barrierefreiheit langsam scan erkennung speicher darstellung"
     },
     {
       "id": "tabs-position",
@@ -54,14 +54,21 @@
       "section": "appearance",
       "platform": null,
       "title": "begru ungsname",
-      "haystack": "begru ungsname name in der begru ung auf der startseite oberflache anzeigename profil startseite home darstellung"
+      "haystack": "begru ungsname name in der begru ung auf der startseite startseite anzeigename profil startseite home darstellung"
     },
     {
       "id": "home-article",
       "section": "appearance",
       "platform": null,
       "title": "tagesartikel",
-      "haystack": "tagesartikel ki zusammenfassung deiner notizen auf der startseite oberflache artikel zusammenfassung ki startseite home taglich darstellung"
+      "haystack": "tagesartikel ki zusammenfassung deiner notizen auf der startseite startseite artikel zusammenfassung ki startseite home taglich darstellung"
+    },
+    {
+      "id": "start-library",
+      "section": "appearance",
+      "platform": null,
+      "title": "in der heft bibliothek starten",
+      "haystack": "in der heft bibliothek starten beim start das regal statt der zuletzt offenen seite zeigen oberflache start startansicht bibliothek regal hefte offnen darstellung"
     },
     {
       "id": "related-pages",
@@ -75,42 +82,35 @@
       "section": "appearance",
       "platform": null,
       "title": "themen fur den tagesartikel",
-      "haystack": "themen fur den tagesartikel themen uber die der tagesartikel schreibt oberflache artikel themen facher startseite darstellung"
+      "haystack": "themen fur den tagesartikel themen uber die der tagesartikel schreibt startseite artikel themen facher startseite darstellung"
     },
     {
       "id": "ai-models",
       "section": "ai",
       "platform": null,
       "title": "chat modell",
-      "haystack": "chat modell aktives modell suchen und auswahlen aktives modell llm modell provider quelle ki"
+      "haystack": "chat modell modell suchen wahlen und als favorit anheften modell llm modell provider quelle favorit stern status erreichbar online offline ki"
     },
     {
       "id": "ai-sources",
       "section": "ai",
       "platform": null,
-      "title": "ki quellen",
-      "haystack": "ki quellen openai gemini lm studio und eigene endpunkte quellen api key schlussel token url endpoint anbieter ki"
+      "title": "ki anbieter",
+      "haystack": "ki anbieter impala ai gemini openai lm studio und eigene endpunkte anbieter api key schlussel token url endpoint anbieter quelle zugang verbindung testen ki"
     },
     {
       "id": "ai-embedding",
       "section": "ai",
       "platform": null,
-      "title": "embedding modell",
-      "haystack": "embedding modell modell fur semantische suche lokale ki rag vektor suche bekko ki"
-    },
-    {
-      "id": "ai-handwriting",
-      "section": "ai",
-      "platform": null,
-      "title": "handschrifterkennung",
-      "haystack": "handschrifterkennung lokales modell trainingsbeispiele und handschrift export lokale ki handschrift ink stift heft training onnx ki"
+      "title": "semantische suche",
+      "haystack": "semantische suche lokales modell fur die suche nach bedeutung lokale ki rag vektor suche bekko embedding offline ki"
     },
     {
       "id": "ai-tools",
       "section": "ai",
       "platform": null,
-      "title": "tools mitsenden",
-      "haystack": "tools mitsenden der ki die app werkzeuge zur verfugung stellen verhalten werkzeuge tools funktionen ki"
+      "title": "app werkzeuge erlauben",
+      "haystack": "app werkzeuge erlauben die ki darf notizen suchen lesen und andern verhalten werkzeuge tools funktionen mitsenden ki"
     },
     {
       "id": "ai-instructions",
@@ -186,8 +186,8 @@
       "id": "token-sync",
       "section": "sync",
       "platform": null,
-      "title": "tokens uber drive synchronisieren",
-      "haystack": "tokens uber drive synchronisieren ki keys lokal behalten oder auf eigene gerate ubertragen google drive secrets api schlussel privat sicherheit datenschutz sync backup"
+      "title": "ki schlussel mitsynchronisieren",
+      "haystack": "ki schlussel mitsynchronisieren api schlussel lokal behalten oder auf eigene gerate ubertragen privatsphare secrets api schlussel tokens privat sicherheit datenschutz drive cloudflare sync backup"
     },
     {
       "id": "sync-advanced",
@@ -372,6 +372,11 @@
           "id": "overview-status",
           "section": "overview",
           "score": 2
+        },
+        {
+          "id": "ai-models",
+          "section": "ai",
+          "score": 1
         }
       ]
     },
@@ -383,6 +388,11 @@
           "id": "overview-status",
           "section": "overview",
           "score": 2
+        },
+        {
+          "id": "ai-models",
+          "section": "ai",
+          "score": 1
         }
       ]
     },
@@ -394,6 +404,11 @@
           "id": "overview-status",
           "section": "overview",
           "score": 2
+        },
+        {
+          "id": "ai-models",
+          "section": "ai",
+          "score": 1
         }
       ]
     },
@@ -407,6 +422,11 @@
           "score": 4
         },
         {
+          "id": "token-sync",
+          "section": "sync",
+          "score": 4
+        },
+        {
           "id": "danger-cards",
           "section": "app",
           "score": 1
@@ -414,6 +434,11 @@
         {
           "id": "overview-status",
           "section": "overview",
+          "score": 1
+        },
+        {
+          "id": "ai-tools",
+          "section": "ai",
           "score": 1
         },
         {
@@ -428,16 +453,6 @@
         },
         {
           "id": "ai-instructions",
-          "section": "ai",
-          "score": 1
-        },
-        {
-          "id": "ai-embedding",
-          "section": "ai",
-          "score": 1
-        },
-        {
-          "id": "ai-handwriting",
           "section": "ai",
           "score": 1
         }
@@ -453,6 +468,11 @@
           "score": 4
         },
         {
+          "id": "token-sync",
+          "section": "sync",
+          "score": 4
+        },
+        {
           "id": "danger-cards",
           "section": "app",
           "score": 1
@@ -460,6 +480,11 @@
         {
           "id": "overview-status",
           "section": "overview",
+          "score": 1
+        },
+        {
+          "id": "ai-tools",
+          "section": "ai",
           "score": 1
         },
         {
@@ -474,16 +499,6 @@
         },
         {
           "id": "ai-instructions",
-          "section": "ai",
-          "score": 1
-        },
-        {
-          "id": "ai-embedding",
-          "section": "ai",
-          "score": 1
-        },
-        {
-          "id": "ai-handwriting",
           "section": "ai",
           "score": 1
         }
@@ -499,6 +514,11 @@
           "score": 4
         },
         {
+          "id": "token-sync",
+          "section": "sync",
+          "score": 4
+        },
+        {
           "id": "danger-cards",
           "section": "app",
           "score": 1
@@ -506,6 +526,11 @@
         {
           "id": "overview-status",
           "section": "overview",
+          "score": 1
+        },
+        {
+          "id": "ai-tools",
+          "section": "ai",
           "score": 1
         },
         {
@@ -520,16 +545,6 @@
         },
         {
           "id": "ai-instructions",
-          "section": "ai",
-          "score": 1
-        },
-        {
-          "id": "ai-embedding",
-          "section": "ai",
-          "score": 1
-        },
-        {
-          "id": "ai-handwriting",
           "section": "ai",
           "score": 1
         }
@@ -708,12 +723,12 @@
           "score": 1
         },
         {
-          "id": "motion",
-          "section": "appearance",
+          "id": "cf-sync",
+          "section": "sync",
           "score": 1
         },
         {
-          "id": "cf-sync",
+          "id": "drive",
           "section": "sync",
           "score": 1
         }
@@ -754,12 +769,12 @@
           "score": 1
         },
         {
-          "id": "motion",
-          "section": "appearance",
+          "id": "cf-sync",
+          "section": "sync",
           "score": 1
         },
         {
-          "id": "cf-sync",
+          "id": "drive",
           "section": "sync",
           "score": 1
         }
@@ -800,12 +815,12 @@
           "score": 1
         },
         {
-          "id": "motion",
-          "section": "appearance",
+          "id": "cf-sync",
+          "section": "sync",
           "score": 1
         },
         {
-          "id": "cf-sync",
+          "id": "drive",
           "section": "sync",
           "score": 1
         }
@@ -816,6 +831,11 @@
       "context": "all",
       "hits": [
         {
+          "id": "motion",
+          "section": "appearance",
+          "score": 2
+        },
+        {
           "id": "theme",
           "section": "appearance",
           "score": 1
@@ -827,6 +847,11 @@
       "context": "web",
       "hits": [
         {
+          "id": "motion",
+          "section": "appearance",
+          "score": 2
+        },
+        {
           "id": "theme",
           "section": "appearance",
           "score": 1
@@ -838,6 +863,11 @@
       "context": "native",
       "hits": [
         {
+          "id": "motion",
+          "section": "appearance",
+          "score": 2
+        },
+        {
           "id": "theme",
           "section": "appearance",
           "score": 1
@@ -973,17 +1003,50 @@
     {
       "query": "offline",
       "context": "all",
-      "hits": []
+      "hits": [
+        {
+          "id": "ai-models",
+          "section": "ai",
+          "score": 1
+        },
+        {
+          "id": "ai-embedding",
+          "section": "ai",
+          "score": 1
+        }
+      ]
     },
     {
       "query": "offline",
       "context": "web",
-      "hits": []
+      "hits": [
+        {
+          "id": "ai-models",
+          "section": "ai",
+          "score": 1
+        },
+        {
+          "id": "ai-embedding",
+          "section": "ai",
+          "score": 1
+        }
+      ]
     },
     {
       "query": "offline",
       "context": "native",
-      "hits": []
+      "hits": [
+        {
+          "id": "ai-models",
+          "section": "ai",
+          "score": 1
+        },
+        {
+          "id": "ai-embedding",
+          "section": "ai",
+          "score": 1
+        }
+      ]
     },
     {
       "query": "erscheinungsbild",
@@ -1282,11 +1345,6 @@
           "score": 5
         },
         {
-          "id": "token-sync",
-          "section": "sync",
-          "score": 3
-        },
-        {
           "id": "drive-automation",
           "section": "sync",
           "score": 2
@@ -1308,11 +1366,6 @@
           "score": 5
         },
         {
-          "id": "token-sync",
-          "section": "sync",
-          "score": 3
-        },
-        {
           "id": "drive-automation",
           "section": "sync",
           "score": 2
@@ -1332,11 +1385,6 @@
           "id": "sync-advanced",
           "section": "sync",
           "score": 5
-        },
-        {
-          "id": "token-sync",
-          "section": "sync",
-          "score": 3
         },
         {
           "id": "drive-automation",
@@ -1348,35 +1396,17 @@
     {
       "query": "ki quellen",
       "context": "all",
-      "hits": [
-        {
-          "id": "ai-sources",
-          "section": "ai",
-          "score": 6
-        }
-      ]
+      "hits": []
     },
     {
       "query": "ki quellen",
       "context": "web",
-      "hits": [
-        {
-          "id": "ai-sources",
-          "section": "ai",
-          "score": 6
-        }
-      ]
+      "hits": []
     },
     {
       "query": "ki quellen",
       "context": "native",
-      "hits": [
-        {
-          "id": "ai-sources",
-          "section": "ai",
-          "score": 6
-        }
-      ]
+      "hits": []
     },
     {
       "query": "tagesartikel",

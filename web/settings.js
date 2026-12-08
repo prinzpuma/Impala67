@@ -7,6 +7,7 @@ import { AI } from "./ai.js";
 import { RAG } from "./rag.js";
 import { BUS } from "./event-bus.js";
 import { DRIVE } from "./drive.js";
+import { BACKUP } from "./backup-status.js";
 import { SETTINGS_SYNC } from "./settings-sync.js";
 import { normalizeDriveSyncMinutes } from "./drive-sync-policy.js";
 import { SETTINGS_LAST_SECTION_KEY, SETTINGS_SECTIONS, resolveSettingsSection, valuesSnapshot, valuesAreDirty, BREAK_REMINDER_KEY } from "./settings-schema.js";
@@ -228,6 +229,8 @@ export function openSettings(section, anchor) {
 	hydrateStorageUsage();
 	hydrateDriveStorage();
 	refreshAiStatusUi();
+	// Backup-Kachel: frischen Stand holen; ändert er sich, zeichnet das Status-Event sie neu.
+	if (resolved === "overview") BACKUP.refresh();
 	if (resolved === "ai") {
 		renderStatusDot();
 		queueMicrotask(() => {
@@ -1223,11 +1226,16 @@ export function handleSystemThemeToggle(enabled) {
 	openSettings("look");
 }
 
-export function handleThemeSelect(theme) {
+// Fester Modus „light“/„dark“; schaltet „System folgen“ ab, sonst bliebe die Wahl wirkungslos.
+export function setTheme(theme) {
 	localStorage.setItem(SYSTEM_THEME_KEY, "0");
 	localStorage.setItem("impala67Theme", theme);
 	localStorage.removeItem("notionTheme");
 	applyAppearance();
+}
+
+export function handleThemeSelect(theme) {
+	setTheme(theme);
 	openSettings("look");
 }
 
@@ -1294,6 +1302,7 @@ export const SETTINGS = {
 	handleStorageCompact,
 	handleStorageDetachPdfs,
 	handleBackupNow,
+	setTheme,
 	handleThemeSelect,
 	handleSystemThemeToggle,
 	handleAppearanceSelect,

@@ -15,6 +15,8 @@ import { SETTINGS } from "./settings.js";
 import { newPageFlow, openAnki, startNewChat, createPageInNewTab } from "./app-dialogs.js";
 import { icon, pageIcon } from "./icons.js";
 import { PLATFORM } from "./platform.js";
+import { BUS } from "./event-bus.js";
+import { searchSettings } from "./settings-schema.js";
 
 let items = []; // aktuell angezeigte, auswählbare Einträge (für ↑/↓ und Enter)
 let selIdx = 0;
@@ -105,7 +107,8 @@ export function handleSearchToggle(opts) {
 
 function actionItems() {
 	const due = STATE.dueCards().length;
-	const light = (localStorage.getItem("impala67Theme") || localStorage.getItem("notionTheme")) === "light";
+	// Sichtbarer Modus (auch bei „System folgen“), nicht der zuletzt gespeicherte
+	const light = document.body.classList.contains("light");
 	const click = (id) => () => { const b = U.el(id); if (b) b.click(); };
 	return [
 		{ id: "new-page", type: "action", icon: "plus", label: "Neue Seite", run: () => newPageFlow(Object.keys(S.workspaces)[0] || "default", null) },
@@ -113,19 +116,23 @@ function actionItems() {
 		// FIX: #btnCards gibt es in index.html nicht mehr (UI-Entrümpelung) —
 		// stummer No-Op. Direkt den Anki-Browser öffnen (wie case "btnCards" in app.js).
 		{ id: "manage-cards", type: "action", icon: "cards", label: "Karten verwalten", run: () => openAnki("browser") },
-		{ id: "toggle-theme", type: "action", icon: light ? "moon" : "sun", label: light ? "Dunkles Design" : "Helles Design", run: () => {
-			localStorage.setItem("impala67Theme", light ? "dark" : "light");
-			SETTINGS.applyTheme();
-		} },
+		{ id: "toggle-theme", type: "action", icon: light ? "moon" : "sun", label: light ? "Dunkles Design" : "Helles Design", run: () => SETTINGS.setTheme(light ? "dark" : "light") },
 		{ id: "open-archive", type: "action", icon: "archive", label: "Archiv in Bibliothek öffnen", run: () => {
 			S.view = "library";
 			S.libMode = "archive";
 			RENDER.render();
 		} },
 		{ id: "open-trash", type: "action", icon: "trash", label: "Papierkorb öffnen", run: click("btnTrash") },
-		{ id: "open-sync-settings", type: "action", icon: "cloud", label: "Drive-Sync in Einstellungen öffnen", run: click("btnSettings") },
 		{ id: "open-settings", type: "action", icon: "sliders", label: "Einstellungen öffnen", run: click("btnSettings") }
 	];
+}
+
+// Treffer aus dem Einstellungs-Suchindex: Enter öffnet die Einstellungen direkt an dieser Stelle.
+function settingItems(ql) {
+	return searchSettings(ql, 4).map((it) => ({
+		id: "setting:" + it.id, type: "action", icon: "sliders", label: it.label, kind: it.sectionLabel,
+		run: () => BUS.emit("ui:open-settings", { section: it.section, focusKey: it.id }),
+	}));
 }
 
 // Aktionen nur für das „+ Tab“-Menü (wie in Notion oben: Neuer Chat / Neue Seite)
@@ -205,8 +212,10 @@ function gather(q) {
 		: recentPages(6).map((p) => ({ type: "page", page: p }));
 	const chats = filterChatsByQuery(loadChats(), ql, true, ql ? 5 : 3);
 	const acts = filterActionsByQuery(actionItems(), ql);
+	const prefs = ql.length >= 2 ? settingItems(ql) : [];
 	if (pages.length) rows.push({ head: ql ? "Seiten" : "Zuletzt bearbeitet" }, ...pages);
 	if (chats.length) rows.push({ head: "Chats" }, ...chats.map((s) => ({ type: "chat", chat: s })));
+	if (prefs.length) rows.push({ head: "Einstellungen" }, ...prefs);
 	if (acts.length) rows.push({ head: "Aktionen" }, ...acts);
 	return rows;
 }
