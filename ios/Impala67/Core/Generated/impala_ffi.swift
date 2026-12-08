@@ -10974,6 +10974,127 @@ public func FfiConverterTypeDailyNote_lower(_ value: DailyNote) -> RustBuffer {
 
 
 /**
+ * Anzeige eines Felds (`impala_model::db_view::db_cell`).
+ */
+public struct DbCell {
+    public var readOnly: Bool
+    /**
+     * Breite im Raster: 1 oder 2 Spalten, 0 = ganze Zeile.
+     */
+    public var span: UInt32
+    /**
+     * Als Datumsfeld bearbeiten.
+     */
+    public var dateInput: Bool
+    /**
+     * Auswahl-Werte als Pillen (leer bei anderen Typen).
+     */
+    public var pills: [DbPill]
+    /**
+     * Anzeigetext sonst (ISO-Tage deutsch).
+     */
+    public var text: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(readOnly: Bool, 
+        /**
+         * Breite im Raster: 1 oder 2 Spalten, 0 = ganze Zeile.
+         */span: UInt32, 
+        /**
+         * Als Datumsfeld bearbeiten.
+         */dateInput: Bool, 
+        /**
+         * Auswahl-Werte als Pillen (leer bei anderen Typen).
+         */pills: [DbPill], 
+        /**
+         * Anzeigetext sonst (ISO-Tage deutsch).
+         */text: String) {
+        self.readOnly = readOnly
+        self.span = span
+        self.dateInput = dateInput
+        self.pills = pills
+        self.text = text
+    }
+}
+
+#if compiler(>=6)
+extension DbCell: Sendable {}
+#endif
+
+
+extension DbCell: Equatable, Hashable {
+    public static func ==(lhs: DbCell, rhs: DbCell) -> Bool {
+        if lhs.readOnly != rhs.readOnly {
+            return false
+        }
+        if lhs.span != rhs.span {
+            return false
+        }
+        if lhs.dateInput != rhs.dateInput {
+            return false
+        }
+        if lhs.pills != rhs.pills {
+            return false
+        }
+        if lhs.text != rhs.text {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(readOnly)
+        hasher.combine(span)
+        hasher.combine(dateInput)
+        hasher.combine(pills)
+        hasher.combine(text)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDbCell: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DbCell {
+        return
+            try DbCell(
+                readOnly: FfiConverterBool.read(from: &buf), 
+                span: FfiConverterUInt32.read(from: &buf), 
+                dateInput: FfiConverterBool.read(from: &buf), 
+                pills: FfiConverterSequenceTypeDbPill.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DbCell, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.readOnly, into: &buf)
+        FfiConverterUInt32.write(value.span, into: &buf)
+        FfiConverterBool.write(value.dateInput, into: &buf)
+        FfiConverterSequenceTypeDbPill.write(value.pills, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDbCell_lift(_ buf: RustBuffer) throws -> DbCell {
+    return try FfiConverterTypeDbCell.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDbCell_lower(_ value: DbCell) -> RustBuffer {
+    return FfiConverterTypeDbCell.lower(value)
+}
+
+
+/**
  * Eine Spalte; `kind` ist der Notion-Typ (`title`, `text`, `number`, `date`, `select`, `status`,
  * `multi_select`, `url` …).
  */
@@ -11044,6 +11165,79 @@ public func FfiConverterTypeDbColumn_lift(_ buf: RustBuffer) throws -> DbColumn 
 #endif
 public func FfiConverterTypeDbColumn_lower(_ value: DbColumn) -> RustBuffer {
     return FfiConverterTypeDbColumn.lower(value)
+}
+
+
+/**
+ * Ein Auswahl-Wert als Pille; `tone` ist ein Farbname (`green`, `gray` …).
+ */
+public struct DbPill {
+    public var text: String
+    public var tone: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(text: String, tone: String) {
+        self.text = text
+        self.tone = tone
+    }
+}
+
+#if compiler(>=6)
+extension DbPill: Sendable {}
+#endif
+
+
+extension DbPill: Equatable, Hashable {
+    public static func ==(lhs: DbPill, rhs: DbPill) -> Bool {
+        if lhs.text != rhs.text {
+            return false
+        }
+        if lhs.tone != rhs.tone {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(text)
+        hasher.combine(tone)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDbPill: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DbPill {
+        return
+            try DbPill(
+                text: FfiConverterString.read(from: &buf), 
+                tone: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DbPill, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterString.write(value.tone, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDbPill_lift(_ buf: RustBuffer) throws -> DbPill {
+    return try FfiConverterTypeDbPill.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDbPill_lower(_ value: DbPill) -> RustBuffer {
+    return FfiConverterTypeDbPill.lower(value)
 }
 
 
@@ -26050,6 +26244,31 @@ fileprivate struct FfiConverterSequenceTypeDbColumn: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeDbPill: FfiConverterRustBuffer {
+    typealias SwiftType = [DbPill]
+
+    public static func write(_ value: [DbPill], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeDbPill.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [DbPill] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [DbPill]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeDbPill.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeDeckEntry: FfiConverterRustBuffer {
     typealias SwiftType = [DeckEntry]
 
@@ -27669,6 +27888,36 @@ public func coreLongLockHolds() -> [CoreLockHold]  {
 })
 }
 /**
+ * Feld mit Spaltentyp `kind` und Rohwert `raw`.
+ */
+public func dbCell(kind: String, raw: String) -> DbCell  {
+    return try!  FfiConverterTypeDbCell_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_db_cell(
+        FfiConverterString.lower(kind),
+        FfiConverterString.lower(raw),$0
+    )
+})
+}
+/**
+ * Spalten der Vorlage „Als Vorlesungsübersicht“.
+ */
+public func dbLectureSchema() -> [DbColumn]  {
+    return try!  FfiConverterSequenceTypeDbColumn.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_db_lecture_schema($0
+    )
+})
+}
+/**
+ * Farbe eines Auswahl-Werts (bekannte Stufe oder stabil aus dem Namen).
+ */
+public func dbTone(value: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_db_tone(
+        FfiConverterString.lower(value),$0
+    )
+})
+}
+/**
  * Kurzname eines Stapels („Mathe::Analysis“ → „Analysis“).
  */
 public func deckLabel(name: String) -> String  {
@@ -28594,6 +28843,15 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_core_long_lock_holds() != 58262) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_db_cell() != 11303) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_db_lecture_schema() != 20849) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_db_tone() != 17869) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_deck_label() != 20186) {

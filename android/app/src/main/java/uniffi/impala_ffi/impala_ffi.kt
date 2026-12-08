@@ -1728,6 +1728,12 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1778,6 +1784,12 @@ fun uniffi_impala_ffi_checksum_func_conflict_diff_rows(
 fun uniffi_impala_ffi_checksum_func_core_lock_holder(
 ): Short
 fun uniffi_impala_ffi_checksum_func_core_long_lock_holds(
+): Short
+fun uniffi_impala_ffi_checksum_func_db_cell(
+): Short
+fun uniffi_impala_ffi_checksum_func_db_lecture_schema(
+): Short
+fun uniffi_impala_ffi_checksum_func_db_tone(
 ): Short
 fun uniffi_impala_ffi_checksum_func_deck_label(
 ): Short
@@ -3171,6 +3183,12 @@ fun uniffi_impala_ffi_fn_func_core_lock_holder(uniffi_out_err: UniffiRustCallSta
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_core_long_lock_holds(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_db_cell(`kind`: RustBuffer.ByValue,`raw`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_db_lecture_schema(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_db_tone(`value`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_deck_label(`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_deck_parent(`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3513,6 +3531,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_core_long_lock_holds() != 58262.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_db_cell() != 11303.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_db_lecture_schema() != 20849.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_db_tone() != 17869.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_deck_label() != 20186.toShort()) {
@@ -16107,6 +16134,65 @@ public object FfiConverterTypeDailyNote: FfiConverterRustBuffer<DailyNote> {
 
 
 /**
+ * Anzeige eines Felds (`impala_model::db_view::db_cell`).
+ */
+data class DbCell (
+    var `readOnly`: kotlin.Boolean, 
+    /**
+     * Breite im Raster: 1 oder 2 Spalten, 0 = ganze Zeile.
+     */
+    var `span`: kotlin.UInt, 
+    /**
+     * Als Datumsfeld bearbeiten.
+     */
+    var `dateInput`: kotlin.Boolean, 
+    /**
+     * Auswahl-Werte als Pillen (leer bei anderen Typen).
+     */
+    var `pills`: List<DbPill>, 
+    /**
+     * Anzeigetext sonst (ISO-Tage deutsch).
+     */
+    var `text`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDbCell: FfiConverterRustBuffer<DbCell> {
+    override fun read(buf: ByteBuffer): DbCell {
+        return DbCell(
+            FfiConverterBoolean.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceTypeDbPill.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: DbCell) = (
+            FfiConverterBoolean.allocationSize(value.`readOnly`) +
+            FfiConverterUInt.allocationSize(value.`span`) +
+            FfiConverterBoolean.allocationSize(value.`dateInput`) +
+            FfiConverterSequenceTypeDbPill.allocationSize(value.`pills`) +
+            FfiConverterString.allocationSize(value.`text`)
+    )
+
+    override fun write(value: DbCell, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`readOnly`, buf)
+            FfiConverterUInt.write(value.`span`, buf)
+            FfiConverterBoolean.write(value.`dateInput`, buf)
+            FfiConverterSequenceTypeDbPill.write(value.`pills`, buf)
+            FfiConverterString.write(value.`text`, buf)
+    }
+}
+
+
+
+/**
  * Eine Spalte; `kind` ist der Notion-Typ (`title`, `text`, `number`, `date`, `select`, `status`,
  * `multi_select`, `url` …).
  */
@@ -16137,6 +16223,41 @@ public object FfiConverterTypeDbColumn: FfiConverterRustBuffer<DbColumn> {
     override fun write(value: DbColumn, buf: ByteBuffer) {
             FfiConverterString.write(value.`name`, buf)
             FfiConverterString.write(value.`kind`, buf)
+    }
+}
+
+
+
+/**
+ * Ein Auswahl-Wert als Pille; `tone` ist ein Farbname (`green`, `gray` …).
+ */
+data class DbPill (
+    var `text`: kotlin.String, 
+    var `tone`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDbPill: FfiConverterRustBuffer<DbPill> {
+    override fun read(buf: ByteBuffer): DbPill {
+        return DbPill(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: DbPill) = (
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterString.allocationSize(value.`tone`)
+    )
+
+    override fun write(value: DbPill, buf: ByteBuffer) {
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterString.write(value.`tone`, buf)
     }
 }
 
@@ -26011,6 +26132,34 @@ public object FfiConverterSequenceTypeDbColumn: FfiConverterRustBuffer<List<DbCo
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeDbPill: FfiConverterRustBuffer<List<DbPill>> {
+    override fun read(buf: ByteBuffer): List<DbPill> {
+        val len = buf.getInt()
+        return List<DbPill>(len) {
+            FfiConverterTypeDbPill.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<DbPill>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeDbPill.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<DbPill>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeDbPill.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeDeckEntry: FfiConverterRustBuffer<List<DeckEntry>> {
     override fun read(buf: ByteBuffer): List<DeckEntry> {
         val len = buf.getInt()
@@ -27855,6 +28004,42 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_core_long_lock_holds(
         _status)
+}
+    )
+    }
+    
+
+        /**
+         * Feld mit Spaltentyp `kind` und Rohwert `raw`.
+         */ fun `dbCell`(`kind`: kotlin.String, `raw`: kotlin.String): DbCell {
+            return FfiConverterTypeDbCell.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_db_cell(
+        FfiConverterString.lower(`kind`),FfiConverterString.lower(`raw`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Spalten der Vorlage „Als Vorlesungsübersicht“.
+         */ fun `dbLectureSchema`(): List<DbColumn> {
+            return FfiConverterSequenceTypeDbColumn.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_db_lecture_schema(
+        _status)
+}
+    )
+    }
+    
+
+        /**
+         * Farbe eines Auswahl-Werts (bekannte Stufe oder stabil aus dem Namen).
+         */ fun `dbTone`(`value`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_db_tone(
+        FfiConverterString.lower(`value`),_status)
 }
     )
     }

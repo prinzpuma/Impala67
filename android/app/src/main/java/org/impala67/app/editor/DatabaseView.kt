@@ -59,47 +59,14 @@ import org.impala67.app.ui.theme.ImpalaColors
 import org.impala67.app.ui.theme.Radius
 import uniffi.impala_ffi.DbColumn
 import uniffi.impala_ffi.PageSummary
+import uniffi.impala_ffi.dbCell
+import uniffi.impala_ffi.dbTone
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 
-/** Spalten für „Als Vorlesungsübersicht“ (LECTURE_SCHEMA in web/db-view.js); die erste Zahlenspalte ist die Laufnummer. */
-internal val LECTURE_SCHEMA = listOf(
-    DbColumn("Thema", "title"), DbColumn("Nr", "number"), DbColumn("Datum", "date"),
-    DbColumn("Schwierigkeit", "select"), DbColumn("Status", "select"), DbColumn("Klausurrelevanz", "select"),
-    DbColumn("Themen", "multi_select"), DbColumn("Folien", "text"),
-)
-
-private val READ_ONLY = setOf(
-    "formula", "rollup", "created_time", "last_edited_time", "created_by", "last_edited_by",
-    "people", "relation", "files", "button", "unique_id", "verification",
-)
-private val PILL = setOf("select", "status", "multi_select")
-private val WIDE = setOf("text", "rich_text", "url", "email")
-private val ISO_DATE = Regex("^\\d{4}-\\d{2}-\\d{2}$")
-
-// Bekannte Stufen bekommen eine sprechende Farbe, alles andere eine stabile aus dem Namen (db-view.js `tone`).
-private val TONE_BY_VALUE = mapOf(
-    "leicht" to "green", "niedrig" to "green", "gering" to "green", "erledigt" to "green", "fertig" to "green",
-    "done" to "green", "zusammengefasst" to "green", "bestanden" to "green",
-    "mittel" to "yellow", "in arbeit" to "yellow", "in bearbeitung" to "yellow", "in progress" to "yellow", "teilweise" to "yellow",
-    "schwer" to "orange", "hoch" to "orange", "wichtig" to "orange",
-    "sehr schwer" to "red", "sehr hoch" to "red", "offen" to "red", "nicht begonnen" to "gray", "not started" to "gray",
-)
-private val TONES = listOf("blue", "purple", "pink", "green", "orange", "yellow", "red", "gray")
-
-private fun tone(v: String): String {
-    TONE_BY_VALUE[v.lowercase()]?.let { return it }
-    var h = 0
-    for (ch in v) h = h * 31 + ch.code
-    return TONES[Math.floorMod(h, TONES.size)]
-}
-
-private fun pillValues(kind: String, v: String) = (if (kind == "multi_select") v.split(",") else listOf(v)).map { it.trim() }.filter { it.isNotEmpty() }
-
-private val DE_DATE = DateTimeFormatter.ofPattern("d. MMM yyyy", Locale.GERMAN)
+// Felder wie die PWA (db-view.js): Pillen samt Farbe, deutsches Datum, Breite und Schreibschutz liefert
+// der Kern (`dbCell`), die Vorlage „Vorlesungsübersicht“ `dbLectureSchema`.
 
 private class DbRow(val page: PageSummary, val props: Map<String, String>)
 private class DbData(val number: DbColumn?, val columns: List<DbColumn>, val rows: List<DbRow>)
@@ -172,7 +139,7 @@ private fun DbItem(
             val cell = maxWidth / cols
             FlowRow(Modifier.fillMaxWidth()) {
                 db.columns.forEach { col ->
-                    val span = when (col.kind) { "multi_select" -> cols; in WIDE -> minOf(2, cols); else -> 1 }
+                    val span = dbCell(col.kind, "").span.toInt().let { if (it == 0) cols else minOf(it, cols) }
                     DbField(row.page.id, col, row.props[col.name].orEmpty(), suggestions[col.name].orEmpty(), Modifier.width(cell * span), set)
                 }
             }
@@ -184,9 +151,10 @@ private fun DbItem(
 @Composable
 private fun DbField(rowId: String, col: DbColumn, raw: String, suggestions: List<String>, modifier: Modifier, set: (String, String, String) -> Unit) {
     val c = Impala.colors
-    val readOnly = col.kind in READ_ONLY
+    val cell = dbCell(col.kind, raw)
+    val readOnly = cell.readOnly
     // Nur echte ISO-Tage als Datumsfeld; Bereiche/Freitext bleiben Text, sonst gingen sie verloren.
-    val isDate = col.kind == "date" && (raw.isEmpty() || ISO_DATE.matches(raw))
+    val isDate = cell.dateInput
     var editing by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(Radius.sm)
     Column(modifier.padding(horizontal = 3.dp, vertical = 2.dp)) {
@@ -203,7 +171,7 @@ private fun DbField(rowId: String, col: DbColumn, raw: String, suggestions: List
         }
     }
     if (editing && isDate) {
-        val initial = raw.takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }
+        val initial = raw.takeIf { it.isNotEmpty() }?.let { runCatching { LocalDate.parse(it).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }.getOrNull() }
         val state = rememberDatePickerState(initialSelectedDateMillis = initial)
         DatePickerDialog(
             onDismissRequest = { editing = false },
@@ -225,19 +193,19 @@ private fun DbField(rowId: String, col: DbColumn, raw: String, suggestions: List
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DbShow(kind: String, raw: String, readOnly: Boolean, c: ImpalaColors) {
+    val cell = dbCell(kind, raw)
     when {
         raw.isEmpty() -> Text("–", color = c.text2.copy(alpha = 0.45f), fontSize = 14.sp)
-        kind in PILL -> FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            pillValues(kind, raw).forEach { v ->
-                val tc = inlineColor(if (kind == "multi_select") "gray" else tone(v), c.isDark)
+        cell.pills.isNotEmpty() -> FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            cell.pills.forEach { pill ->
+                val tc = inlineColor(pill.tone, c.isDark)
                 Text(
-                    v, color = tc, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    pill.text, color = tc, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.clip(RoundedCornerShape(Radius.xs)).background(tc.copy(alpha = 0.16f)).padding(horizontal = 6.dp, vertical = 1.dp),
                 )
             }
         }
-        kind == "date" && ISO_DATE.matches(raw) -> Text(runCatching { LocalDate.parse(raw).format(DE_DATE) }.getOrDefault(raw), color = c.text, fontSize = 14.sp)
-        else -> Text(raw, color = if (readOnly) c.text2 else c.text, fontSize = 14.sp)
+        else -> Text(cell.text, color = if (readOnly) c.text2 else c.text, fontSize = 14.sp)
     }
 }
 
@@ -268,7 +236,7 @@ private fun DbInput(raw: String, kind: String, suggestions: List<String>, done: 
     if (offer.isNotEmpty()) {
         FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             offer.forEach { v ->
-                val tc = inlineColor(tone(v), c.isDark)
+                val tc = inlineColor(dbTone(v), c.isDark)
                 Text(
                     v, color = tc, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clip(RoundedCornerShape(Radius.xs)).background(tc.copy(alpha = 0.16f)).clickable { finish(v) }

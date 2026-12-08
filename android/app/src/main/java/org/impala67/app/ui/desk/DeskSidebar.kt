@@ -44,7 +44,6 @@ import org.impala67.app.ai.AiChatViewModel
 import org.impala67.app.ai.ChatList
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.core.Touches
-import org.impala67.app.editor.LECTURE_SCHEMA
 import org.impala67.app.notes.MovePageDialog
 import org.impala67.app.notes.duplicatePage
 import org.impala67.app.study.reason
@@ -59,6 +58,7 @@ import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
 import uniffi.impala_ffi.PageSummary
+import uniffi.impala_ffi.dbLectureSchema
 
 /** Inhalt der Seitenleiste wie die Pillen oben in der PWA (`renderTopbar`): Seiten, Chats oder Karten. */
 enum class SidebarMode { Files, Chats, Cards }
@@ -174,7 +174,7 @@ private fun PageTree(store: ImpalaStore, nav: ShellNav) {
         },
         favorite = { patch(it.id, mapOf("favorite" to !it.favorite)) },
         template = { patch(it.id, mapOf("isTemplate" to !it.isTemplate)) },
-        lectureDb = { p, on -> scope.launch { store.write { it.setPageDb(p.id, if (on) LECTURE_SCHEMA else null) } } },
+        lectureDb = { p, on -> scope.launch { store.write { it.setPageDb(p.id, if (on) dbLectureSchema() else null) } } },
         archive = { p -> nav.closeTab(p.id); scope.launch { store.write { it.archivePage(p.id) } } },
         trash = { p -> nav.closeTab(p.id); scope.launch { store.write { it.trashPage(p.id) } } },
         duplicate = { p -> scope.launch { duplicatePage(store, p.id)?.let { nav.open(PageRoute(it)) } } },

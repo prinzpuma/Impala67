@@ -2104,6 +2104,22 @@ RustBuffer uniffi_impala_ffi_fn_func_core_long_lock_holds(RustCallStatus *_Nonnu
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DB_CELL
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DB_CELL
+RustBuffer uniffi_impala_ffi_fn_func_db_cell(RustBuffer kind, RustBuffer raw, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DB_LECTURE_SCHEMA
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DB_LECTURE_SCHEMA
+RustBuffer uniffi_impala_ffi_fn_func_db_lecture_schema(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DB_TONE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DB_TONE
+RustBuffer uniffi_impala_ffi_fn_func_db_tone(RustBuffer value, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DECK_LABEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DECK_LABEL
 RustBuffer uniffi_impala_ffi_fn_func_deck_label(RustBuffer name, RustCallStatus *_Nonnull out_status
@@ -2908,6 +2924,24 @@ uint16_t uniffi_impala_ffi_checksum_func_core_lock_holder(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CORE_LONG_LOCK_HOLDS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CORE_LONG_LOCK_HOLDS
 uint16_t uniffi_impala_ffi_checksum_func_core_long_lock_holds(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DB_CELL
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DB_CELL
+uint16_t uniffi_impala_ffi_checksum_func_db_cell(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DB_LECTURE_SCHEMA
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DB_LECTURE_SCHEMA
+uint16_t uniffi_impala_ffi_checksum_func_db_lecture_schema(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DB_TONE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DB_TONE
+uint16_t uniffi_impala_ffi_checksum_func_db_tone(void
     
 );
 #endif

@@ -1208,6 +1208,22 @@ fn card_ids(cards: Vec<&impala_model::Card>) -> String {
 }
 
 /// Liegt der Stapel `deck` im Teilbaum `root` (`"Eltern::Kind"`)?
+/// Anzeige eines Datenbank-Felds: `{ readOnly, span, dateInput, pills: [{ text, tone }], text }`.
+#[wasm_bindgen(js_name = dbCell)]
+pub fn db_cell(kind: &str, raw: &str) -> JsValue {
+    let c = impala_model::db_view::db_cell(kind, raw);
+    let pills: Vec<Value> = c.pills.iter().map(|p| json!({ "text": p.text, "tone": p.tone })).collect();
+    to_js(&json!({ "readOnly": c.read_only, "span": c.span, "dateInput": c.date_input, "pills": pills, "text": c.text }))
+}
+
+/// Spalten der Vorlage „Als Vorlesungsübersicht“ als `[{ name, type }]` (Format von `db.schema`).
+#[wasm_bindgen(js_name = dbLectureSchema)]
+pub fn db_lecture_schema() -> JsValue {
+    let cols: Vec<Value> =
+        impala_model::db_view::LECTURE_SCHEMA.iter().map(|(name, kind)| json!({ "name": name, "type": kind })).collect();
+    to_js(&Value::Array(cols))
+}
+
 #[wasm_bindgen(js_name = deckInTree)]
 pub fn deck_in_tree_js(deck: &str, root: &str) -> bool {
     deck_in_tree(deck, root)

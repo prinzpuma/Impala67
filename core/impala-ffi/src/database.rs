@@ -15,6 +15,55 @@ pub struct DbColumn {
     pub kind: String,
 }
 
+/// Ein Auswahl-Wert als Pille; `tone` ist ein Farbname (`green`, `gray` …).
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct DbPill {
+    pub text: String,
+    pub tone: String,
+}
+
+/// Anzeige eines Felds (`impala_model::db_view::db_cell`).
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct DbCell {
+    pub read_only: bool,
+    /// Breite im Raster: 1 oder 2 Spalten, 0 = ganze Zeile.
+    pub span: u32,
+    /// Als Datumsfeld bearbeiten.
+    pub date_input: bool,
+    /// Auswahl-Werte als Pillen (leer bei anderen Typen).
+    pub pills: Vec<DbPill>,
+    /// Anzeigetext sonst (ISO-Tage deutsch).
+    pub text: String,
+}
+
+/// Feld mit Spaltentyp `kind` und Rohwert `raw`.
+#[uniffi::export]
+pub fn db_cell(kind: String, raw: String) -> DbCell {
+    let c = impala_model::db_view::db_cell(&kind, &raw);
+    DbCell {
+        read_only: c.read_only,
+        span: c.span,
+        date_input: c.date_input,
+        pills: c.pills.into_iter().map(|p| DbPill { text: p.text, tone: p.tone.to_owned() }).collect(),
+        text: c.text,
+    }
+}
+
+/// Farbe eines Auswahl-Werts (bekannte Stufe oder stabil aus dem Namen).
+#[uniffi::export]
+pub fn db_tone(value: String) -> String {
+    impala_model::db_view::db_tone(&value).to_owned()
+}
+
+/// Spalten der Vorlage „Als Vorlesungsübersicht“.
+#[uniffi::export]
+pub fn db_lecture_schema() -> Vec<DbColumn> {
+    impala_model::db_view::LECTURE_SCHEMA
+        .iter()
+        .map(|(name, kind)| DbColumn { name: (*name).to_owned(), kind: (*kind).to_owned() })
+        .collect()
+}
+
 /// Werte wie `String(props[name])` in der PWA: Text bleibt, Zahlen und Wahrheitswerte als Text.
 fn text_of(v: &Value) -> Option<String> {
     match v {

@@ -760,7 +760,7 @@ private struct PageChrome: View {
                     }
 
                     MenuItem(isDb ? "Übersicht aufheben" : "Als Vorlesungsübersicht", icon: "grid") {
-                        attempt("setPageDb", { try store.core.setPageDb(id: model.pageId, schema: isDb ? nil : lectureSchema) })
+                        attempt("setPageDb", { try store.core.setPageDb(id: model.pageId, schema: isDb ? nil : dbLectureSchema()) })
                     }
 
                     MenuItem("Fach…", icon: "graduation") {

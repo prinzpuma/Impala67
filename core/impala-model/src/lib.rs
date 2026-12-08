@@ -10,6 +10,7 @@ pub mod card_transfer;
 pub mod changes;
 pub mod conflict;
 pub mod conflict_text;
+pub mod db_view;
 pub mod duplicate;
 pub mod event;
 pub mod js;
