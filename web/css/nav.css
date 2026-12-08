@@ -182,12 +182,6 @@ body.density-compact.sidebar-collapsed.panel-collapsed #app { grid-template-colu
 	.side-foot #btnCards { display: none }
 }
 /* 8. Seitenleiste, Tab-Leiste, Kopfzeile */
-.notion-tree-workspace { border-top: 0; margin-top: 12px }
-.notion-tree-row { border-top: 0; border-radius: var(--radius-sm); margin: 1px 0 }
-.notion-tree-row:hover { background: var(--hover) }
-.notion-tree-caret { border-radius: var(--radius-pill) }
-.notion-tree-caret:hover { background: var(--selected) }
-.notion-tree-meta { padding: 1px 8px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text) 6%, transparent) }
 .side-foot button { border-radius: var(--radius-sm) }
 .side-foot button:hover { background: var(--hover) }
 .ws-head { letter-spacing: 0; text-transform: none; font-size: var(--text-sm) }

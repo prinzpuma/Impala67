@@ -1,48 +1,27 @@
-/* shelf.css — GoodNotes-Ansicht der Bibliothek als gemütliches Bücherregal.
-   Warmes Papier-Panel, Hefte stehen auf Holzbrettern. Die Bretter sind ein wiederholter
-   Hintergrund des Rasters (feste Zeilenhöhe), dadurch laufen sie über die ganze Breite
-   und brauchen kein eigenes Element. Farben werden aus den App-Tokens abgeleitet. */
+/* shelf.css — GoodNotes-Ansicht der Bibliothek als Bücherregal (library.js renderHefteShelf).
+   Hefte und Ordner stehen auf Holzbrettern. Die Bretter sind ein wiederholter Hintergrund des
+   Rasters (feste Zeilenhöhe), dadurch laufen sie über die ganze Breite und brauchen kein eigenes
+   Element. Farben: --gn-*, --paper, --paper-ink aus tokens.css; hier nur Maße. */
 
 .lib-docs {
-	--gn-paper: #1e1d1b;
-	--gn-paper-edge: rgb(255 250 240 / .08);
-	--gn-wood-top: #3d352e;
-	--gn-wood: #2c2621;
-	--gn-ink: var(--text);
-	--gn-sheet: #252422;
-	--gn-btn: #8c6543;
-	--gn-btn-hover: #9d734e;
 	--gn-book-h: 196px;
 	--gn-folder-h: 118px;
 	--gn-ledge: 12px;
 	--gn-row-h: 266px;
 	--gn-row-gap: 24px;
-	--gn-top: 0px;
-}
-body.light .lib-docs {
-	--gn-paper: color-mix(in srgb, var(--panel-solid) 74%, #ead8bd);
-	--gn-paper-edge: rgb(150 112 70 / .14);
-	--gn-wood-top: #ead9bd;
-	--gn-wood: #cfb38b;
-	--gn-ink: color-mix(in srgb, var(--text) 80%, #8a6440);
-	--gn-sheet: color-mix(in srgb, var(--gn-paper) 45%, #fff);
-	--gn-btn: #a8754c;
-	--gn-btn-hover: #b98459;
 }
 @media (max-width: 600px) {
 	.lib-docs { --gn-book-h: 168px; --gn-folder-h: 100px; --gn-row-h: 236px; --gn-row-gap: 20px }
 }
 
-/* Raster mit fester Zeilenhöhe, darunter je Zeile ein Brett (heller Rand + Vorderkante + Schatten) */
+/* 1. Raster mit fester Zeilenhöhe, darunter je Zeile ein Brett (heller Rand + Vorderkante + Schatten) */
 .lib-docs .gn-grid {
-	--gn-l0: calc(var(--gn-top) + var(--gn-book-h));
+	--gn-l0: var(--gn-book-h);
 	grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
 	grid-auto-rows: var(--gn-row-h);
 	gap: var(--gn-row-gap) 26px;
-	align-items: start;
-	min-height: 0;
 	margin: 0 -14px;
-	padding: var(--gn-top) 14px 0;
+	padding: 0 14px;
 	background-image: linear-gradient(to bottom,
 		transparent var(--gn-l0),
 		var(--gn-wood-top) var(--gn-l0), var(--gn-wood-top) calc(var(--gn-l0) + 3px),
@@ -52,7 +31,8 @@ body.light .lib-docs {
 	background-repeat: repeat-y;
 	background-attachment: local;
 }
-.lib-docs .gn-grid:empty { min-height: 56px; background: none }
+.lib-docs .gn-grid:empty { display: none }
+.gn-grid.gn-drop-active { border-radius: var(--radius-lg); outline: 2px dashed var(--accent); outline-offset: 10px }
 
 /* Deko am rechten Ende des letzten Bretts: Topfpflanze oder Bücherstapel (wechselt mit der Anzahl
    der Objekte). Das Pseudo-Element ist ein Rasterfeld in der letzten Spalte und steht auf dem Brett. */
@@ -67,96 +47,72 @@ body.light .lib-docs {
 .lib-docs .gn-grid:has(> :nth-child(even):last-child)::after {
 	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 100'%3E%3Crect x='8' y='84' width='64' height='16' rx='2.5' fill='%237f98b4'/%3E%3Crect x='60' y='87' width='12' height='10' fill='%23fbf7ee'/%3E%3Crect x='14' y='69' width='54' height='15' rx='2.5' fill='%23c48e84'/%3E%3Crect x='14' y='72' width='11' height='9' fill='%23fbf7ee'/%3E%3Crect x='11' y='56' width='52' height='13' rx='2.5' fill='%23cfa970'/%3E%3Crect x='52' y='59' width='11' height='7' fill='%23fbf7ee'/%3E%3Ccircle cx='38' cy='44' r='12' fill='%23c98562'/%3E%3Cpath d='M38 32c-2-8 2-14 8-16-1 7-3 12-8 16Z' fill='%236f9a6a'/%3E%3C/svg%3E");
 }
-.lib-docs .gn-grid:empty::after { display: none }
 @media (max-width: 600px) { .lib-docs .gn-grid::after { display: none } }
-.lib-docs .gn-grid + .empty { margin: 0 0 8px }
 
-/* Neu-Knopf in der Leiste */
-.gn-new {
-	display: inline-flex;
-	align-items: center;
-	gap: 6px;
-	height: 36px;
-	min-height: 0;
-	padding: 0 16px 0 12px;
-	border: 0;
-	border-radius: 11px;
-	background: var(--gn-btn);
-	color: #fffaf2;
-	font-size: 14px;
-	font-weight: 650;
-	box-shadow: inset 0 1px 0 rgb(255 255 255 / .18), 0 2px 6px -2px rgb(60 35 15 / .45);
-}
-.gn-new:hover { background: var(--gn-btn-hover) }
-.gn-new .i { width: 16px; height: 16px; stroke-width: 2.4 }
+/* Leerzustand (alle Ansichten): ein leeres Regalbrett */
+.lib-docs .lib-body > .empty { position: relative; margin: 0 -14px; padding: 70px var(--space-6) 34px; border: 0; color: var(--text2); line-height: 1.5; text-align: center }
+.lib-docs .lib-body > .empty::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--gn-ledge); border-top: 3px solid var(--gn-wood-top); background: var(--gn-wood); box-shadow: 0 9px 9px -6px rgb(0 0 0 / .2) }
+.lib-shelf-hint { margin-top: 14px; opacity: .7 }
 
-/* Ordner: Mappe mit Reiter, herausschauendem Blatt und kleinem Namensschild wie auf den Heften */
-.lib-docs .gn-folder { --folder: #8c9db0 }
-.lib-docs .gn-folder.tone-sky { --folder: #7f98b4 }
-.lib-docs .gn-folder.tone-mint { --folder: #8aab90 }
-.lib-docs .gn-folder.tone-lilac { --folder: #a493b3 }
-.lib-docs .gn-folder.tone-sand { --folder: #cfa970 }
-.lib-docs .gn-folder.tone-rose { --folder: #c48e84 }
-.lib-docs .gn-folder.tone-slate { --folder: #7d8186 }
-.lib-docs .lib-folder-visual::after {
-	content: "";
-	position: absolute;
-	inset: 14px 0 0;
-	border-radius: 6px 10px 8px 8px;
-	background: color-mix(in srgb, var(--folder) 72%, #2a2016);
-}
-.lib-docs .lib-folder-tab {
-	z-index: 1;
-	top: 4px;
-	width: 44%;
-	height: 22px;
-	border-radius: 7px 9px 0 0;
-	background: color-mix(in srgb, var(--folder) 72%, #2a2016);
-	box-shadow: none;
-}
-.lib-docs .lib-folder-visual::before {
+/* 2. Hefte und Ordner stehen auf dem Brett, Titel darunter; ziehen zum Einsortieren */
+.lib-docs .lib-notebook { height: var(--gn-book-h); transform-origin: bottom center }
+.lib-docs .lib-card-title { margin-top: calc(var(--gn-ledge) + 10px); color: var(--gn-ink) }
+:is(.gn-folder, .gn-card) { user-select: none; -webkit-user-select: none }
+:is(.gn-folder, .gn-card)[draggable=true] { cursor: grab }
+:is(.gn-folder, .gn-card)[draggable=true]:active { cursor: grabbing }
+:is(.gn-folder, .gn-card).gn-dragging { opacity: .35 }
+.gn-folder.gn-drop-target .lib-folder-visual, .gn-card.gn-drop-target .lib-notebook { filter: drop-shadow(0 0 0 2px var(--accent)) drop-shadow(0 10px 22px rgb(var(--accent-rgb) / .35)) }
+
+/* 3. Ordner: Mappe mit Reiter, herausschauendem Blatt und Namensschild wie auf den Heften.
+   Die Ordnerfarben sind Motivfarben (wie die Heft-Cover) und hängen nicht am Thema. */
+.lib-folder { position: relative; display: flex; flex-direction: column; align-items: stretch; text-align: left }
+.lib-folder { --folder: #8c9db0; --folder-back: color-mix(in srgb, var(--folder) 72%, #2a2016) }
+.lib-folder.tone-sky { --folder: #7f98b4 }
+.lib-folder.tone-mint { --folder: #8aab90 }
+.lib-folder.tone-lilac { --folder: #a493b3 }
+.lib-folder.tone-sand { --folder: #cfa970 }
+.lib-folder.tone-rose { --folder: #c48e84 }
+.lib-folder.tone-slate { --folder: #7d8186 }
+.lib-folder-visual { position: relative; height: var(--gn-folder-h); margin-top: calc(var(--gn-book-h) - var(--gn-folder-h)); filter: drop-shadow(var(--shadow-object)); transition: transform var(--motion-fast) ease, filter var(--motion-fast) ease }
+.lib-folder:hover .lib-folder-visual { transform: translateY(-3px); filter: drop-shadow(var(--shadow-object-hover)) }
+.lib-folder-visual::after { content: ""; position: absolute; inset: 14px 0 0; border-radius: var(--radius-xs) var(--radius-sm) var(--radius-xs) var(--radius-xs); background: var(--folder-back) }
+.lib-folder-tab { position: absolute; z-index: 1; top: 4px; left: 0; width: 44%; height: 22px; border-radius: 7px 9px 0 0; background: var(--folder-back) }
+.lib-folder-visual::before {
 	content: "";
 	position: absolute;
 	z-index: 2;
-	left: 9%;
-	right: 11%;
-	top: 20px;
-	bottom: 18px;
+	inset: 20px 11% 18px 9%;
 	border-radius: 3px;
-	background: repeating-linear-gradient(to bottom, transparent 0 9px, rgb(44 40 35 / .14) 9px 10px), #fbf7ee;
-	transform: rotate(-2.5deg);
+	background: repeating-linear-gradient(to bottom, transparent 0 9px, color-mix(in srgb, var(--paper-ink) 14%, transparent) 9px 10px), var(--paper);
 	box-shadow: 0 1px 3px rgb(0 0 0 / .18);
+	transform: rotate(-2.5deg);
 }
-.lib-docs .lib-folder-body {
+.lib-folder-body {
+	position: absolute;
 	z-index: 3;
-	top: 36%;
+	inset: 36% 0 0;
 	border-radius: 4px 4px 9px 9px;
 	background: repeating-linear-gradient(45deg, rgb(255 255 255 / .04) 0 2px, transparent 2px 5px), linear-gradient(170deg, color-mix(in srgb, var(--folder) 86%, #fff), var(--folder));
 	box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 -1px 3px rgb(0 0 0 / .12);
 }
-.lib-docs .lib-folder-body::after {
+.lib-folder-body::after {
 	content: "";
 	position: absolute;
 	left: 50%;
 	top: 50%;
 	width: 42%;
 	height: 22px;
-	transform: translate(-50%, -50%);
 	border-radius: 4px;
-	background: linear-gradient(transparent 9px, rgb(44 40 35 / .25) 9px 10px, transparent 10px 15px, rgb(44 40 35 / .25) 15px 16px, transparent 16px), #fbf7ee;
-	box-shadow: 0 0 0 1.5px #fbf7ee, 0 0 0 2.5px rgb(44 40 35 / .45), 0 2px 5px rgb(0 0 0 / .2);
+	background: linear-gradient(transparent 9px, color-mix(in srgb, var(--paper-ink) 25%, transparent) 9px 10px, transparent 10px 15px, color-mix(in srgb, var(--paper-ink) 25%, transparent) 15px 16px, transparent 16px), var(--paper);
+	box-shadow: 0 0 0 1.5px var(--paper), 0 0 0 2.5px color-mix(in srgb, var(--paper-ink) 45%, transparent), 0 2px 5px rgb(0 0 0 / .2);
+	transform: translate(-50%, -50%);
 }
-.lib-docs .lib-folder:hover .lib-folder-visual { transform: translateY(-3px) }
-
-/* Hefte und Ordner stehen auf dem Brett; Titel darunter */
-body .library.lib-docs .lib-card { padding: 0; min-height: 0; background: transparent; box-shadow: none }
-body .library.lib-docs .lib-card:hover { background: transparent; box-shadow: none }
-.lib-docs .lib-notebook { height: var(--gn-book-h); transform-origin: bottom center }
-.lib-docs .lib-card-title { margin-top: calc(var(--gn-ledge) + 10px); color: var(--gn-ink) }
-.lib-docs .lib-folder-visual { height: var(--gn-folder-h); margin-top: calc(var(--gn-book-h) - var(--gn-folder-h)) }
-.lib-docs .lib-folder-name { margin-top: var(--gn-ledge); color: var(--gn-ink) }
-.lib-docs .gn-folder-more { bottom: auto; top: calc(var(--gn-book-h) + var(--gn-ledge) + 2px) }
+.lib-folder-name { margin-top: calc(var(--gn-ledge) + 10px); overflow: hidden; color: var(--gn-ink); font-size: var(--text-sm); font-weight: var(--weight-strong); text-overflow: ellipsis; white-space: nowrap }
+.lib-folder-count { margin-top: 2px; color: var(--text2); font-size: var(--text-xs) }
+/* ⋯ rechts neben dem Namen, erscheint beim Überfahren (Touch: immer) */
+.gn-folder-more { position: absolute; right: -4px; top: calc(var(--gn-book-h) + var(--gn-ledge) + 4px); width: 28px; height: 28px; opacity: 0 }
+.gn-folder:hover .gn-folder-more, .gn-folder-more:focus-visible, body.is-touch .gn-folder-more { opacity: 1 }
 
 @media (max-width: 600px) {
-	.lib-docs .gn-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--gn-row-gap) 16px; margin: 0 -8px; padding-inline: 8px }
+	.lib-docs .gn-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: var(--gn-row-gap) var(--space-4); margin: 0 -8px; padding-inline: 8px }
 }

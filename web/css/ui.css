@@ -163,11 +163,8 @@ kbd, .kbd { display: inline-block; min-width: 1.5em; padding: 1px 5px; border: 1
 :is(button, a).card:active:not(:disabled) { transform: scale(.99) }
 /* Bestehende Kacheln, die (noch) nicht .card heißen, bekommen dieselbe Fläche */
 body .lz-panel { border: 0; border-radius: var(--radius-xl); background: var(--panel-solid); box-shadow: var(--shadow-card) }
-body :is(.lz-panel, .lib-card, .graph-skill) { transition: box-shadow .2s var(--ease-out), background .2s var(--ease-out), transform .3s var(--ease-spring) }
-/* Ruhiger Hover: große Flächen heben sich nicht, nur Fläche und Rand ändern sich */
-body :is(.lib-card, .graph-skill):hover { transform: none; box-shadow: var(--shadow-card-hover); background: var(--hover-bg) }
+body .lz-panel { transition: box-shadow .2s var(--ease-out), background .2s var(--ease-out), transform .3s var(--ease-spring) }
 body #btnAiFab:hover:not(:disabled) { transform: none }
-body :is(.lib-mode, .archive-row-actions .mini) { border-radius: var(--radius-btn) }
 /* Auswahlkarten (Neu anlegen): <div class="choice-grid"><button class="choice">{Icon/Bild}<b>Titel</b><small>Text</small></button></div> */
 .choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-2) }
 .choice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-height: 0; padding: var(--space-3); border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--surface-subtle); color: var(--text); text-align: left }

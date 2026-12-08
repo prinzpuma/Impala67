@@ -73,7 +73,7 @@ export function libCardHtml(pg) {
 	const visual = isHeft ? libCoverHtml(pg) : libDocHtml(pg);
 	// Ruhiges Kontextmenü statt eines dauerhaften Emoji-Buttons auf dem Cover.
 	const coverBtn = isHeft
-		? '<button class="lib-cover-btn" data-libcover="' + pg.id + '" title="Heftoptionen" aria-label="Heftoptionen">•••</button>'
+		? '<button class="icon-btn lib-cover-btn" data-libcover="' + pg.id + '" title="Heftoptionen" aria-label="Heftoptionen">' + icon("dots") + "</button>"
 		: "";
 	const heftPages = STATE.heftMeta(pg.id)?.pages || 1;
 	const meta = isHeft
@@ -95,7 +95,7 @@ function gnFolderHtml(folder, directCount, orderVal) {
 		'<span class="lib-folder-visual" aria-hidden="true"><span class="lib-folder-tab"></span><span class="lib-folder-body"></span></span>' +
 		'<span class="lib-folder-name">' + U.esc(folder.title) + "</span>" +
 		'<span class="lib-folder-count">' + direct + (direct === 1 ? " Objekt" : " Objekte") + "</span>" +
-		'<button class="gn-folder-more" data-gnfoldermenu="' + U.esc(folder.id) + '" title="Ordneroptionen" aria-label="Ordneroptionen">•••</button></div>';
+		'<button class="icon-btn gn-folder-more" data-gnfoldermenu="' + U.esc(folder.id) + '" title="Ordneroptionen" aria-label="Ordneroptionen">' + icon("dots") + "</button></div>";
 }
 
 // GoodNotes-artiger Neu-Dialog: eine Aktion, danach klarer Typ statt permanenter
@@ -189,8 +189,8 @@ function openLibCoverPicker(pageId) {
 // GoodNotes = flaches Regal mit Ordnern (= Workspaces). Keine Kopien, nie zwei IDs.
 function libModeTabsHtml() {
 	const mode = S.libMode || "notion";
-	const b = (m, label) => '<button class="lib-mode' + (mode === m ? " active" : "") + '" data-libmode="' + m + '">' + label + "</button>";
-	return '<div class="lib-modes">' + b("notion", lead("note") + "Notion") + b("hefte", lead("notebook") + "GoodNotes") + b("archive", lead("archive") + "Archiv") + "</div>";
+	const b = (m, label) => '<button type="button"' + (mode === m ? ' class="active"' : "") + ' data-libmode="' + m + '">' + label + "</button>";
+	return '<div class="seg lib-modes">' + b("notion", lead("note") + "Notion") + b("hefte", lead("notebook") + "GoodNotes") + b("archive", lead("archive") + "Archiv") + "</div>";
 }
 
 // Einheitlicher Aufbau aller Bibliotheks-Ansichten: Titel + Modi, darunter eine feste Werkzeugzeile
@@ -205,7 +205,7 @@ function libToolbarHtml(left, right) {
 		'<div class="lib-toolbar-left">' + left + "</div></div>";
 }
 function libSearchHtml(placeholder) {
-	return '<label class="lib-search">' + icon("search") +
+	return '<label class="search-field lib-search">' + icon("search") +
 		'<input id="libFilter" placeholder="' + placeholder + '" autocomplete="off" value="' + U.esc(S.libFilter || "") + '"></label>';
 }
 // Zeilen-Info rechts: Typ als kleine Marke, daneben das Datum.
@@ -232,7 +232,7 @@ function renderTreeRowsFromCore(rows, rowMeta, rowActions) {
 		const pg = S.pages[r.id];
 		if (!pg) return "";
 		const caret = r.hasKids
-			? '<button class="notion-tree-caret' + (r.collapsed ? "" : " open") + '" data-collapse="' + pg.id + '" title="Ein-/Ausklappen">' + icon("chevron-right") + "</button>"
+			? '<button class="icon-btn notion-tree-caret' + (r.collapsed ? "" : " open") + '" data-collapse="' + pg.id + '" title="Ein-/Ausklappen">' + icon("chevron-right") + "</button>"
 			: '<span class="notion-tree-caret spacer"></span>';
 		return '<div class="notion-tree-row' + (pg.kind === "heft" ? " is-heft" : "") + '" data-page="' + pg.id + '" style="--tree-depth:' + r.depth + '">' +
 			caret +
@@ -341,9 +341,9 @@ export function renderHefteShelf(main) {
 	S.libFolder = view.folderId || null;
 	const current = view.folderId ? S.gnFolders[view.folderId] : null;
 	const crumbs = q ? '<span class="lib-crumb current">Suche</span>'
-		: '<button class="gn-crumb-root" data-gnroot="1">Dokumente</button>' + view.ancestors.map((fid) => {
+		: '<button class="lib-crumb" data-gnroot="1">Dokumente</button>' + view.ancestors.map((fid) => {
 			const f = S.gnFolders[fid];
-			return f ? '<span class="lib-crumb-sep">/</span><button class="gn-crumb" data-gnfolder="' + f.id + '">' + U.esc(f.title) + "</button>" : "";
+			return f ? '<span class="lib-crumb-sep">/</span><button class="lib-crumb" data-gnfolder="' + f.id + '">' + U.esc(f.title) + "</button>" : "";
 		}).join("");
 	const cards = view.items.map((item) => {
 		if (item.kind === "folder") {
@@ -355,7 +355,7 @@ export function renderHefteShelf(main) {
 	}).join("");
 	let html = '<div class="library lib-docs lib-shelf gn-shelf" data-key="lib:shelf">' + libToolbarHtml('<div class="lib-crumbs gn-crumbs">' + crumbs + "</div>",
 			libSearchHtml("Hefte suchen") +
-			'<button class="gn-new" data-libshelfnew="1">' + icon("plus") + "<span>Neu</span></button>") +
+			'<button class="primary" data-libshelfnew="1">' + icon("plus", "i-lead") + "Neu</button>") +
 		'<div class="lib-body"><div class="lib-grid gn-grid" data-gndrop-root="1">' + cards + "</div>" +
 		(view.items.length ? "" : '<div class="empty small">' + (q ? "Keine Treffer" : (current ? "Dieser Ordner ist leer." : "Noch keine Hefte oder Ordner.")) + "</div>") +
 		'<p class="hint lib-shelf-hint">Ziehe Hefte auf Ordner zum Einsortieren. Ziehe Ordner auf Ordner, um Unterordner anzulegen. Die Reihenfolge hier ist unabhängig von Notion.</p></div></div>';

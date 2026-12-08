@@ -209,7 +209,6 @@
 .pdf-toolbar button.pdf-action-btn { border: 0; border-radius: var(--radius-pill); background: var(--hover) }
 .pdf-toolbar button.pdf-action-btn.icon-only { background: transparent }
 .pdf-toolbar button.pdf-action-btn:hover:not(:disabled) { background: var(--selected) }
-.trash-row { border-radius: var(--radius-lg); background: var(--panel-solid); box-shadow: var(--shadow-card) }
 
 /* Befehlsmenü: Form wie ein Dialog */
 .palette-box { border: 0; border-radius: var(--radius-xl); box-shadow: var(--shadow-dialog); animation: popIn .32s var(--ease-spring) both }

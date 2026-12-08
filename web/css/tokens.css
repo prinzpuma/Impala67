@@ -139,7 +139,7 @@
 	--warn: #e8c65a;
 	--warn-text: #e8c65a;         /* Warnschrift auf --warn-soft */
 	--on-accent: #0f1114;
-	--paper: #fbf9f4;             /* Heftpapier: in beiden Themen hell */
+	--paper: #fbf8f1;             /* Heftpapier, Namensschilder: in beiden Themen hell */
 
 	/* Schatten */
 	--shadow-sm: 0 1px 3px rgba(0, 0, 0, .35);
@@ -164,6 +164,20 @@
 	--c-blue: 82 156 202;
 	--c-purple: 154 109 215;
 	--c-pink: 226 85 161;
+
+	/* Bibliothek-Regal (library.css, shelf.css): warmes Papier, Holzbretter, Hefte */
+	--gn-paper: #1e1d1b;
+	--gn-paper-edge: rgb(255 250 240 / .08);
+	--gn-sheet: #252422;
+	--gn-wood-top: #3d352e;
+	--gn-wood: #2c2621;
+	--gn-ink: var(--text);
+	--gn-hover: rgb(255 250 240 / .07);
+	--gn-selected: rgb(255 250 240 / .13);
+	--gn-selected-hover: rgb(255 250 240 / .19);
+	--gn-hover-bg: rgb(255 250 240 / .055);
+	--book-spine: #2a2622;      /* Heftrücken */
+	--paper-ink: #2c2823;       /* Schrift auf Namensschildern (Papier ist in beiden Themen hell) */
 }
 
 /* 3. Helles Thema: warmes Papier ------------------------------------------ */
@@ -221,6 +235,17 @@ body.light {
 	--c-blue: 72 124 165;
 	--c-purple: 138 103 171;
 	--c-pink: 179 84 136;
+
+	--gn-paper: color-mix(in srgb, var(--panel-solid) 74%, #ead8bd);
+	--gn-paper-edge: rgb(150 112 70 / .14);
+	--gn-sheet: color-mix(in srgb, var(--gn-paper) 45%, #fff);
+	--gn-wood-top: #ead9bd;
+	--gn-wood: #cfb38b;
+	--gn-ink: color-mix(in srgb, var(--text) 80%, #8a6440);
+	--gn-hover: color-mix(in srgb, var(--gn-wood) 16%, transparent);
+	--gn-selected: color-mix(in srgb, var(--gn-wood) 26%, transparent);
+	--gn-selected-hover: color-mix(in srgb, var(--gn-wood) 38%, transparent);
+	--gn-hover-bg: color-mix(in srgb, var(--gn-wood) 13%, transparent);
 }
 
 /* 4. Abgeleitete Farben ---------------------------------------------------- */
