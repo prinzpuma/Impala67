@@ -72,7 +72,7 @@ function updateSubmitButtons() {
 		const busy = isActiveRun(isSide);
 		const inp = U.el(isSide ? "chatInput" : "mainChatInput");
 		btn.disabled = busy ? false : !inp?.value.trim();
-		btn.innerHTML = busy ? icon("stop") : "↑";
+		btn.innerHTML = icon(busy ? "stop" : "arrow-up");
 		btn.title = busy ? "Antwort abbrechen" : "Senden";
 		btn.classList.toggle("busy", busy);
 	}

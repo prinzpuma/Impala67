@@ -25,7 +25,7 @@ export function chatStartHtml() {
 
 export function chatSuggestsHtml() {
 	return '<div class="chat-suggests">' + SUGGESTS.map(([ico, title, sub, prompt]) =>
-		'<button type="button" data-chatsuggest="' + U.esc(prompt) + '">' +
+		'<button type="button" class="card" data-chatsuggest="' + U.esc(prompt) + '">' +
 			'<span class="cs-ico">' + icon(ico) + "</span>" +
 			'<span class="cs-copy"><b>' + U.esc(title) + "</b><small>" + U.esc(sub) + "</small></span>" +
 		"</button>").join("") + "</div>";

@@ -225,20 +225,20 @@ window.addEventListener("pageshow", resetTransientUiLayers);
 	<aside id="panel">
 		<div class="panel-head">
 			<div class="panel-head-left">
-				<button type="button" class="ai-status-chip" id="aiStatusChip" title="KI-Status" data-aistatus="1"></button>
+				<button type="button" class="chip ai-status-chip" id="aiStatusChip" title="KI-Status" data-aistatus="1"></button>
 				<span class="panel-title">KI-Coach</span>
 			</div>
 			<span class="panel-head-right">
-				<button id="btnChatHist" title="Alte Chats öffnen (Verlauf)"><svg class="i" width="15" height="15" aria-hidden="true"><use href="icons.svg#history"/></svg></button>
-				<button id="btnChatNew" title="Neuen Chat starten">＋</button>
-				<button id="btnChatExpand" title="Chat in eigenem Tab öffnen"><svg class="i" width="15" height="15" aria-hidden="true"><use href="icons.svg#external"/></svg></button>
-				<button id="btnTogglePanel" title="KI einklappen">✕</button>
+				<button id="btnChatHist" class="icon-btn" title="Alte Chats öffnen (Verlauf)" aria-label="Verlauf"><svg class="i" aria-hidden="true"><use href="icons.svg#history"/></svg></button>
+				<button id="btnChatNew" class="icon-btn" title="Neuen Chat starten" aria-label="Neuer Chat"><svg class="i" aria-hidden="true"><use href="icons.svg#plus"/></svg></button>
+				<button id="btnChatExpand" class="icon-btn" title="Chat in eigenem Tab öffnen" aria-label="Im Tab öffnen"><svg class="i" aria-hidden="true"><use href="icons.svg#external"/></svg></button>
+				<button id="btnTogglePanel" class="icon-btn" title="KI einklappen" aria-label="Schließen"><svg class="i" aria-hidden="true"><use href="icons.svg#x"/></svg></button>
 			</span>
 		</div>
 		<div id="chatLog"></div>
 		<!-- Verlauf-Dropdown des Seitenchats; Inhalt + Positionierung in render.js -->
 		<div id="chatHistMenu" class="menu chat-hist-menu" role="menu" hidden></div>
-		<form id="chatForm">
+		<form id="chatForm" class="composer">
 			<!-- Zeigt, dass die geöffnete Seite automatisch im Kontext liegt (systemPrompt, ai.js) -->
 			<div id="sideContextChip" hidden></div>
 			<div id="pendingChip" hidden></div>
@@ -247,13 +247,13 @@ window.addEventListener("pageshow", resetTransientUiLayers);
 			</div>
 			<div class="composer-actions">
 				<div class="composer-actions-left">
-					<button type="button" id="btnAttach" title="PDF oder Bild anhängen">+</button>
-					<button type="button" id="btnModelMenu" class="composer-tool" title="Modell wählen">
+					<button type="button" id="btnAttach" class="icon-btn composer-tool" title="PDF oder Bild anhängen" aria-label="Anhängen"><svg class="i" aria-hidden="true"><use href="icons.svg#plus"/></svg></button>
+					<button type="button" id="btnModelMenu" class="icon-btn composer-tool" title="Modell wählen">
 						<svg class="i" aria-hidden="true"><use href="icons.svg#model"/></svg>
 					</button>
 				</div>
-				<button type="button" id="btnVoice" class="composer-tool" title="Spracheingabe starten (Alt+Leertaste)"><svg class="i" aria-hidden="true"><use href="icons.svg#mic"/></svg></button>
-				<button id="chatSubmit" type="submit" title="Senden" disabled>↑</button>
+				<button type="button" id="btnVoice" class="icon-btn composer-tool" title="Spracheingabe starten (Alt+Leertaste)"><svg class="i" aria-hidden="true"><use href="icons.svg#mic"/></svg></button>
+				<button id="chatSubmit" class="composer-send" type="submit" title="Senden" aria-label="Senden" disabled><svg class="i" aria-hidden="true"><use href="icons.svg#arrow-up"/></svg></button>
 			</div>
 			<div id="modelMenu" class="menu model-menu" role="menu" hidden></div>
 		</form>

@@ -46,7 +46,7 @@ export function mountFullChatVoiceButton() {
 	const submit = $("mainChatSubmit");
 	if (!submit || $("btnVoiceFull")) return;
 	// SVG statt Emoji — konsistent mit den übrigen Icons (voice.js pflegt den Zustand)
-	const voiceBtn = Object.assign(document.createElement("button"), { type: "button", id: "btnVoiceFull", className: "composer-tool", title: "Spracheingabe starten (Alt+Leertaste)" });
+	const voiceBtn = Object.assign(document.createElement("button"), { type: "button", id: "btnVoiceFull", className: "icon-btn composer-tool", title: "Spracheingabe starten (Alt+Leertaste)" });
 	voiceBtn.innerHTML = icon("mic");
 	submit.before(voiceBtn);
 }

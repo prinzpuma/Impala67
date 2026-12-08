@@ -158,10 +158,6 @@ pre { position: relative }
 .code-copy:hover { background: var(--surface-hover-strong); color: var(--text) }
 .code-copy.copied { background: var(--success-soft); color: var(--success); border-color: var(--success-border); opacity: 1 }
 pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
-@media (pointer: coarse) {
-	/* Touch hat kein Hover: Bearbeiten/Kopieren/Anpassen und Code-Kopieren immer zeigen */
-	.msg-tool-btn, .msg-edit, .code-copy { opacity: 1 }
-}
 
 .md { max-width: 76ch }
 body.light .md pre { background: var(--surface-subtle); border-color: var(--edge) }

@@ -158,9 +158,9 @@ function renderTopbar() {
 }
 
 function aiStatusMeta() {
-	if (S.aiOnline === true) return { cls: "online", title: "KI verbunden", label: "KI online" };
-	if (S.aiOnline === false) return { cls: "offline", title: "KI nicht erreichbar (Einstellungen → KI prüfen)", label: "KI offline" };
-	return { cls: "checking", title: "KI-Status wird geprüft…", label: "KI …" };
+	if (S.aiOnline === true) return { cls: "online", dot: "is-ok", title: "KI verbunden", label: "KI online" };
+	if (S.aiOnline === false) return { cls: "offline", dot: "is-bad", title: "KI nicht erreichbar (Einstellungen → KI prüfen)", label: "KI offline" };
+	return { cls: "checking", dot: "is-busy", title: "KI-Status wird geprüft…", label: "KI …" };
 }
 
 // KI-Status-Pille nur im Chat (Side-Panel + Vollbild)
@@ -173,9 +173,9 @@ function fillAiStatusChip(chip, meta) {
 	// eindeutig an cls, deshalb genügt cls als Kennung.
 	if (chip._statusKey === meta.cls) return;
 	chip._statusKey = meta.cls;
-	chip.className = "ai-status-chip " + meta.cls;
+	chip.className = "chip ai-status-chip " + meta.cls;
 	chip.title = meta.title + " — Klick: erneut prüfen";
-	chip.innerHTML = `<span class="dot ${meta.cls}"></span><span class="ai-status-label">${esc(meta.label)}</span>`;
+	chip.innerHTML = `<span class="status-dot ${meta.dot}"></span><span class="ai-status-label">${esc(meta.label)}</span>`;
 }
 function renderStatusDot() {
 	const meta = aiStatusMeta();
@@ -1034,7 +1034,7 @@ function renderHistoryModal() {
 // Liste bestimmt statt pro Blase — vorher findIndex + slice je Nachricht, also quadratisch.
 function userMsgHtml(m, locked) {
 	return '<div class="msg user">' +
-		`<button class="msg-edit${locked ? " locked" : ""}" data-editmsg="${m.mid}" title="${locked ? "Erst spätere Änderungen rückgängig machen" : "Bearbeiten"}">${icon(locked ? "lock" : "pen")}</button>` +
+		`<button class="icon-btn msg-edit${locked ? " locked" : ""}" data-editmsg="${m.mid}" title="${locked ? "Erst spätere Änderungen rückgängig machen" : "Bearbeiten"}">${icon(locked ? "lock" : "pen")}</button>` +
 		(m.content ? esc(m.content) : "") +
 		(m.image ? `<img class="msg-img" src="${m.image}" alt="Anhang">` : "") +
 		(m.textFile ? fileChipHtml(m) : "") +
@@ -1043,7 +1043,7 @@ function userMsgHtml(m, locked) {
 }
 
 // Lange geklebte Texte als .txt-Karte (Modell bekommt den Inhalt trotzdem als Kontext)
-const fileChipHtml = (m) => `<div class="file-chip"><span>${lead("file")}${esc(m.textFile.name)} · ${m.textFile.size} Zeichen</span><button data-filedownload="${m.mid}">Herunterladen</button></div>`;
+const fileChipHtml = (m) => `<div class="file-chip"><span>${lead("file")}${esc(m.textFile.name)} · ${m.textFile.size} Zeichen</span><button class="btn-sm" data-filedownload="${m.mid}">Herunterladen</button></div>`;
 
 // Werkzeug-Karte je Tool-Aufruf („Hat … verwendet“)
 const TOOL_LABELS = {
@@ -1324,7 +1324,7 @@ function questionCardHtml(m) {
 	}
 	const opts = Array.isArray(m.options) ? m.options : [];
 	return `<div class="msg assistant question-card pending" data-qmid="${esc(m.mid)}"><div class="q-label">Rückfrage</div><div class="q-text">${esc(m.question)}</div><div class="q-options">` +
-		opts.map((o, i) => `<button type="button" class="q-opt" data-answerq="${esc(m.mid)}" data-answeridx="${i}"><span class="q-opt-label">${esc(o)}</span></button>`).join("") + "</div></div>";
+		opts.map((o, i) => `<button type="button" class="tonal btn-sm q-opt" data-answerq="${esc(m.mid)}" data-answeridx="${i}"><span class="q-opt-label">${esc(o)}</span></button>`).join("") + "</div></div>";
 }
 
 // Seitenkontext ist einfach ein weiterer Anhang-Chip: gleiches Markup, gleiche Klassen
@@ -1447,16 +1447,16 @@ function renderFullChat(main) {
 	}
 	main.innerHTML =
 		`<div class="chat-full-wrap${empty ? " is-empty" : ""}" data-chatid="${esc(String(S.currentChatId || ""))}">` +
-			'<div class="chat-full-head"><button type="button" class="ai-status-chip" id="aiStatusChipFull" title="KI-Status" data-aistatus="1"></button>' +
+			'<div class="chat-full-head"><button type="button" class="chip ai-status-chip" id="aiStatusChipFull" title="KI-Status" data-aistatus="1"></button>' +
 			`<h1>✦ ${esc(title)}</h1></div>` +
 			(empty ? chatStartHtml() : "") +
 			'<div id="mainChatLog" class="chat-log-full"></div>' +
-			'<form id="mainChatForm" class="chat-form-full"><div id="mainPendingChip" hidden></div>' +
+			'<form id="mainChatForm" class="composer chat-form-full"><div id="mainPendingChip" hidden></div>' +
 				'<div class="composer-body"><textarea id="mainChatInput" rows="1" placeholder="Frag deinen KI-Coach…"></textarea></div>' +
 				'<div class="composer-actions"><div class="composer-actions-left">' +
-					'<button type="button" id="btnAttachFull" title="Fotos und Dateien hinzufügen">+</button>' +
-					'<button type="button" id="btnModelChipFull" class="composer-tool" title="Modell wählen"></button>' +
-				'</div><button id="mainChatSubmit" type="submit" title="Senden" disabled>↑</button></div>' +
+					'<button type="button" id="btnAttachFull" class="icon-btn composer-tool" title="Fotos und Dateien hinzufügen" aria-label="Anhängen">' + icon("plus") + '</button>' +
+					'<button type="button" id="btnModelChipFull" class="icon-btn composer-tool" title="Modell wählen"></button>' +
+				'</div><button id="mainChatSubmit" class="composer-send" type="submit" title="Senden" aria-label="Senden" disabled>' + icon("arrow-up") + '</button></div>' +
 				'<div id="modelMenuFull" class="menu model-menu" role="menu" hidden></div></form>' +
 			(empty ? chatSuggestsHtml() : "") + "</div>";
 	renderMainChatLog();
@@ -1488,7 +1488,7 @@ function thinkBoxHtml(opts) {
 	}
 	return `<div class="think-box${opts.live ? " live" : ""}${expanded ? " expanded" : opts.live ? " peek" : ""}">` +
 		`<button type="button" class="think-toggle" ${opts.toggleAttr} aria-expanded="${expanded ? "true" : "false"}">` +
-			`<span class="think-icon">${icon("bulb")}</span><span class="think-label">${esc(label)}</span><span class="think-chevron">▸</span></button>` +
+			`<span class="think-icon">${icon("bulb")}</span><span class="think-label">${esc(label)}</span><span class="think-chevron">${icon("chevron-right")}</span></button>` +
 		`<div class="think-body-wrap"><div class="think-body">${esc(text || "…denkt nach…")}</div></div></div>`;
 }
 
@@ -1509,20 +1509,20 @@ function assistantMsgHtml(m) {
 		], { cls: "refine-menu" })
 		: "";
 	return think + '<div class="msg assistant"><div class="md">' + U.md(m.content) + "</div>" +
-		`<div class="msg-tools"><button class="msg-tool-btn" data-copymsg="${m.mid}" title="Antwort in die Zwischenablage kopieren">${icon("copy")} Kopieren</button>` +
-		`<button class="msg-tool-btn" data-refinetoggle="${m.mid}" title="Antwort anpassen">✦ Anpassen</button>${refine}</div></div>`;
+		`<div class="msg-tools"><button class="quiet btn-sm msg-tool-btn" data-copymsg="${m.mid}" title="Antwort in die Zwischenablage kopieren">${lead("copy")}Kopieren</button>` +
+		`<button class="quiet btn-sm msg-tool-btn" data-refinetoggle="${m.mid}" title="Antwort anpassen">${lead("sparkles")}Anpassen</button>${refine}</div></div>`;
 }
 
 function editCardHtml(m) {
 	if (m.undo) return `<div class="edit-card${m.undone ? " undone" : ""}"><div class="edit-title">${esc(m.summary || "KI-Änderungen")}</div>` +
 		`<div class="edit-actions-row"><span class="edit-subtitle">${m.undone ? "Rückgängig gemacht" : "Atomar gespeichert"}</span>` +
-		`<button class="btn-undo-icon" data-undo="${m.mid}" ${m.undone ? "disabled" : ""} title="Gesamte KI-Aktion rückgängig machen">↺</button></div></div>`;
+		`<button class="icon-btn edit-undo" data-undo="${m.mid}" ${m.undone ? "disabled" : ""} title="Gesamte KI-Aktion rückgängig machen" aria-label="Rückgängig">${icon("undo")}</button></div></div>`;
 	const title = m.pageTitle || "Unbenannt";
 	const label = m.created ? "Hat erstellt" : "Hat geändert";
 	const pgIco = pageIcon({ icon: m.after?.icon || S.pages[m.pageId]?.icon }, "file", "i-lead");
 	return `<div class="edit-card${m.undone ? " undone" : ""}"><div class="edit-title">${esc(m.summary || (label + " " + title))}</div>` +
-		`<div class="edit-actions-row"><button class="btn-show-changes" data-difftoggle="${m.mid}">Änderungen anzeigen</button>` +
-		`<button class="btn-undo-icon" data-undo="${m.mid}" ${m.undone ? "disabled" : ""} title="Rückgängig machen">↺</button></div>` +
+		`<div class="edit-actions-row"><button class="tonal btn-sm" data-difftoggle="${m.mid}">Änderungen anzeigen</button>` +
+		`<button class="icon-btn edit-undo" data-undo="${m.mid}" ${m.undone ? "disabled" : ""} title="Rückgängig machen" aria-label="Rückgängig">${icon("undo")}</button></div>` +
 		`<div class="edit-subtitle">${label}</div><div class="edit-files-list"><div class="edit-file-item">${pgIco}${esc(title)}</div></div></div>`;
 }
 

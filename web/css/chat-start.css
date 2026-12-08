@@ -11,13 +11,9 @@
 .chat-full-wrap.is-empty .chat-form-full textarea { min-height: 52px; font-size: var(--text-md) }
 .chat-full-wrap.is-empty .chat-suggests { order: 3 }
 
-/* Kopf im Gesprächsverlauf: Titel zuerst, Status rechts daneben */
-.chat-full-head h1 { order: 0 }
-.chat-full-head .ai-status-chip { order: 1; flex-shrink: 0 }
-
 /* Begrüßung */
 .chat-start { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); width: 100%; max-width: 680px; margin: 0 auto; padding: 0 var(--space-5); text-align: center }
-.cs-title { margin: 0; font-family: var(--font-display, inherit); font-size: clamp(26px, 3.2vw, 34px); font-weight: 600; line-height: 1.2; letter-spacing: -.025em; text-wrap: balance }
+.cs-title { margin: 0; font-family: var(--font-display); font-size: clamp(26px, 3.2vw, 34px); font-weight: var(--weight-strong); line-height: 1.2; letter-spacing: -.025em; text-wrap: balance }
 .cs-title span { color: var(--text2) }
 .cs-sub { margin: 0; max-width: 46ch; color: var(--text2); font-size: var(--text-sm); line-height: 1.55; text-wrap: pretty }
 
@@ -28,19 +24,18 @@
 .cs-orb span { color: #fff; font-size: 28px; line-height: 1; text-shadow: 0 1px 8px rgb(0 0 0 / .25) }
 @keyframes cs-spin { to { transform: rotate(1turn) } }
 @keyframes cs-breathe { 50% { opacity: .65; transform: scale(1.08) } }
-body:not(.perf-mode) .cs-orb i { animation: cs-spin 9s linear infinite }
-body:not(.perf-mode) .cs-orb::before { animation: cs-breathe 4.5s ease-in-out infinite }
-@media (prefers-reduced-motion: reduce) { .cs-orb i, .cs-orb::before { animation: none !important } }
+@media (prefers-reduced-motion: no-preference) {
+	body:not(.perf-mode) .cs-orb i { animation: cs-spin 9s linear infinite }
+	body:not(.perf-mode) .cs-orb::before { animation: cs-breathe 4.5s ease-in-out infinite }
+}
 
 /* Vorschlagskarten */
 .chat-suggests { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); width: 100%; max-width: 720px; margin: 0 auto; padding: 0 var(--space-5) }
-.chat-suggests button { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); min-height: 0; padding: var(--space-3); border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--panel-solid); color: var(--text); text-align: left; transition: border-color .15s, background .15s, transform .3s var(--ease-spring, ease) }
-.chat-suggests button:hover { border-color: var(--accent-border); background: color-mix(in srgb, var(--accent) 7%, var(--panel-solid)) }
-.chat-suggests button:active { transform: scale(.98) }
+.chat-suggests .card { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-lg) }
 .cs-ico { display: grid; place-items: center; width: 30px; height: 30px; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent) }
 .cs-ico svg { width: 16px; height: 16px }
 .cs-copy { display: flex; flex-direction: column; gap: 2px; min-width: 0 }
-.cs-copy b { font-size: var(--text-sm); font-weight: 600 }
+.cs-copy b { font-size: var(--text-sm); font-weight: var(--weight-strong) }
 .cs-copy small { color: var(--text2); font-size: var(--text-xs); line-height: 1.4 }
 
 @media (max-width: 760px) {
