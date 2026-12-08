@@ -18,7 +18,7 @@
 .hv-alert .hv-alert-later { opacity: .7 }
 
 /* Begrüßung mit Tagesstand */
-.hv-lead { margin: var(--space-6) 0 0; max-width: 720px; font-family: var(--font-display); font-size: 28px; line-height: 1.3; letter-spacing: -.02em; font-weight: var(--weight-medium); color: var(--text2); text-wrap: pretty }
+.hv-lead { margin: var(--space-6) 0 0; max-width: 720px; font-family: var(--font-display); font-size: 28px; line-height: 1.3; letter-spacing: -.01em; font-weight: var(--weight-medium); color: var(--text2); text-wrap: pretty }
 .hv-hello { color: var(--text) }
 .hv-lead .text-link { color: var(--text) }
 
@@ -40,7 +40,7 @@ body:not(.light) .hv-prev.text { background: var(--bubble) }
 .hv-prev.text .hv-empty { font-size: var(--text-sm) }
 .hv-cont-copy { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0 }
 .hv-cont-copy small { font-size: var(--text-xs); color: var(--text2) }
-.hv-cont-copy b { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-family: var(--font-display); font-size: 24px; font-weight: var(--weight-strong); letter-spacing: -.015em; line-height: 1.2 }
+.hv-cont-copy b { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; font-family: var(--font-display); font-size: 24px; font-weight: var(--weight-strong); letter-spacing: -.01em; line-height: 1.2 }
 .hv-cont-copy > span { font-size: var(--text-sm); color: var(--text2) }
 .hv-continue:hover .hv-cont-copy b { text-decoration: underline 1px var(--edge); text-underline-offset: 4px }
 .hv-ico { margin-right: var(--space-1-5) }
@@ -54,7 +54,7 @@ body:not(.light) .hv-prev.text { background: var(--bubble) }
 .hv-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-content: start }
 .hv .hv-stat { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-5) 22px }
 .hv-stat small { font-size: var(--text-xs); color: var(--text2) }
-.hv-stat > b { font-family: var(--font-display); font-size: var(--text-xl); font-weight: var(--weight-strong); letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums }
+.hv-stat > b { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 650; letter-spacing: -.01em; line-height: 1.2; font-variant-numeric: tabular-nums }
 .hv-stat > b span { font-size: var(--text-md); font-weight: 400; letter-spacing: 0; color: var(--text2) }
 .hv-cards > span:last-child { font-size: var(--text-sm); color: var(--text2) }
 .hv .hv-cards.due { background: var(--selected); box-shadow: 0 0 0 1px var(--accent-border) }

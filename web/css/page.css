@@ -10,7 +10,7 @@
 /* Seiten-Chrome (Pfad, Aktionen) und Dokumentfläche sind getrennt */
 .page-chrome { flex: 0 0 auto; padding: 7px 14px; min-height: 38px }
 .page-topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3) }
-.page-meta { width: min(760px, 100%); margin: 0 auto; padding: var(--space-1) var(--space-6) var(--space-1-5); flex-shrink: 0 }
+.page-meta { width: min(720px, 100%); margin: 0 auto; padding: var(--space-1) var(--space-6) var(--space-1-5); flex-shrink: 0 }
 .breadcrumb { font-size: var(--text-sm); color: var(--text2); padding: 3px 0; display: flex; flex-wrap: nowrap; gap: var(--space-1); align-items: center; overflow-x: auto; scrollbar-width: none; white-space: nowrap }
 .breadcrumb::-webkit-scrollbar { display: none }
 .crumb { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex-shrink: 1; cursor: pointer }
@@ -52,7 +52,7 @@
 .page-icon:hover:not(:disabled) { background: var(--hover) }
 .addcover-btn { opacity: 0; transition: opacity var(--motion-fast) }
 .page-meta:hover .addcover-btn, .page-meta:focus-within .addcover-btn, body.is-touch .addcover-btn { opacity: 1 }
-#pageTitle { display: block; width: 100%; min-height: 44px; padding: 2px 0 var(--space-2); overflow: hidden; border: 0; background: transparent; font-family: var(--font-display); font-size: 36px; font-weight: 700; line-height: 1.2; letter-spacing: -.025em; white-space: pre-wrap; overflow-wrap: anywhere; resize: none }
+#pageTitle { display: block; width: 100%; min-height: 44px; padding: 2px 0 var(--space-2); overflow: hidden; border: 0; background: transparent; font-family: var(--font-display); font-size: 36px; font-weight: 650; line-height: 1.2; letter-spacing: -.015em; white-space: pre-wrap; overflow-wrap: anywhere; resize: none }
 .page-toolbar { display: flex; gap: var(--space-2); align-items: center; padding: var(--space-1-5) 0 10px; border-bottom: 1px solid var(--edge-soft) }
 /* == Markdown == */
 .md h1, .md h2, .md h3 { margin: 0.9em 0 0.4em; line-height: 1.3 }

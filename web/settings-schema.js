@@ -10,7 +10,7 @@ export const SETTINGS_SECTIONS = [
 	{ id: "appearance", label: "Darstellung", icon: "appearance", description: "Design, Lesbarkeit und Startseite" },
 	{ id: "learning", label: "Lernen", icon: "graduation", description: "Lernverhalten, Pausen und Controller" },
 	{ id: "sync", label: "Sync & Backup", icon: "sync", description: "Live-Sync, Google Drive und Backups" },
-	{ id: "app", label: "App & Speicher", icon: "gear", description: "Speicher, Updates und Experimente" },
+	{ id: "app", label: "App & Speicher", icon: "gear", description: "Speicher und Updates" },
 ];
 
 // Frühere Bereichs-IDs und Kurzformen führen weiter an die passende Stelle.
@@ -33,6 +33,7 @@ export const SETTINGS_ITEMS = [
 	{ id: "font-size", section: "appearance", group: "Lesbarkeit", label: "Schriftgröße", description: "Klein, normal oder groß", keywords: "text schrift lesbar zoom" },
 	{ id: "motion", section: "appearance", group: "Lesbarkeit", label: "Performance-Modus", description: "Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Scan-Texterkennung", keywords: "bewegung reduzieren animation motion barrierefreiheit langsam scan erkennung speicher" },
 	{ id: "tabs-position", section: "appearance", group: "Oberfläche", label: "Tab-Anordnung", description: "Horizontale Leiste oben oder vertikale Tabs in der Seitenleiste", keywords: "tabs leiste vertikal horizontal seitenleiste navigation anordnung" },
+	{ id: "tab-style", section: "appearance", group: "Oberfläche", label: "Tab-Stil", description: "Tabs als erste Zeile im Inhalt oder als Reiter, die am Inhalt hängen", keywords: "tabs reiter kopfzeile karteikarte leiste aussehen" },
 	{ id: "home-name", section: "appearance", group: "Startseite", label: "Begrüßungsname", description: "Name in der Begrüßung auf der Startseite", keywords: "anzeigename profil startseite home" },
 	{ id: "home-article", section: "appearance", group: "Startseite", label: "Tagesartikel", description: "KI-Zusammenfassung deiner Notizen auf der Startseite", keywords: "artikel zusammenfassung ki startseite home täglich" },
 	{ id: "start-library", section: "appearance", group: "Oberfläche", label: "In der Heft-Bibliothek starten", description: "Beim Start das Regal statt der zuletzt offenen Seite zeigen", keywords: "start startansicht bibliothek regal hefte öffnen" },
@@ -58,7 +59,6 @@ export const SETTINGS_ITEMS = [
 	{ id: "data-export", section: "sync", group: "Backup", label: "Weitere Exporte", description: "Lerndaten und Markdown-Workspace exportieren", keywords: "telemetrie zip markdown rohdatei" },
 	{ id: "storage", section: "app", group: "Speicher", label: "Lokaler Speicher", description: "Verwendeten Gerätespeicher anzeigen", keywords: "indexeddb quota größe" },
 	{ id: "updates", section: "app", group: "App", label: "App-Updates", description: "Version prüfen und Update installieren", keywords: "pwa version neu laden cache" },
-	{ id: "beta-ui", section: "app", group: "Experimente", label: "Beta-Design", description: "Neues Aussehen zum Ausprobieren: Leseschrift, warme Papierfarben, Komfortabel rund und Kompakt eckig", keywords: "beta ui design modern experimentell oberfläche layout aussehen papier farben leseschrift serif rund eckig pillen tabs reiter kopfzeile" },
 	{ id: "danger-zone", section: "app", group: "Gefahrenzone", label: "Lokale Seiten löschen", description: "Alle lokalen Seiten unwiderruflich entfernen", keywords: "reset löschen zurücksetzen" },
 	{ id: "danger-chats", section: "app", group: "Gefahrenzone", label: "Alle Chats löschen", description: "Gespeicherte Chats auf diesem und synchronisierten Geräten entfernen", keywords: "chat verlauf unterhaltung löschen zurücksetzen" },
 	{ id: "danger-cards", section: "app", group: "Gefahrenzone", label: "Alle Karteikarten löschen", description: "Alle Karteikarten, Stapel und Lernfortschritte entfernen", keywords: "karteikarten anki karten stapel deck löschen zurücksetzen" },

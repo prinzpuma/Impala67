@@ -293,6 +293,9 @@ function renderAppearance(vm) {
 	const surface = UI.row({ id: "tabs-position", title: "Tab-Anordnung", description: vm.tabsPosition === "sidebar" ? "Vertikale Tabs in der Seitenleiste, offene Seiten im Baum markiert" : "Horizontale Leiste über dem Inhalt", trailing: UI.segmented("tabsSegments", [
 		{ value: "top", label: "Oben", id: "btnTabsTop" }, { value: "sidebar", label: "Seitenleiste", id: "btnTabsSidebar" },
 	], vm.tabsPosition || "top", "Tab-Anordnung") }) +
+		UI.row({ id: "tab-style", title: "Tab-Stil", description: vm.tabStyle === "reiter" ? "Reiter, die am Inhalt hängen (Komfortabel, Tabs oben)" : "Erste Zeile im Inhaltsbereich", trailing: UI.segmented("tabStyleSegments", [
+			{ value: "kopf", label: "Kopfzeile", id: "btnTabStyleKopf" }, { value: "reiter", label: "Reiter", id: "btnTabStyleReiter" },
+		], vm.tabStyle, "Tab-Stil") }) +
 		UI.toggle("inpStartLibrary", "In der Heft-Bibliothek starten", "Öffnet beim Start das Regal statt der zuletzt offenen Seite – nur auf diesem Gerät", localStorage.getItem("impala67StartLibrary") === "on", { anchor: "start-library" }) +
 		UI.toggle("inpRelatedPages", "Verwandte Seiten", "Bis zu drei inhaltlich ähnliche Seiten unter jeder Notiz (braucht die lokale KI)", S.settings.relatedPages !== false, { anchor: "related-pages" });
 	const home = UI.field("Begrüßungsname", "inpHomeName", S.settings.homeUserName || "", { anchor: "home-name", description: "Erscheint in der Begrüßung. Sieht auch der Betreiber des Sync-Servers.", placeholder: "Optional" }) +
@@ -434,10 +437,6 @@ function renderApp(vm) {
 	const storageDetails = '<div id="settingsStorageDetails" class="settings-storage-details"><p class="settings-loading"><span class="status-dot is-busy" aria-hidden="true"></span>Speicher wird analysiert …</p></div>';
 	const updateValues = '<span class="settings-version-values"><span>Installiert <b id="updateLocalVer">v' + e(plainVersion(vm.version)) + '</b></span><span>Verfügbar <b id="updateRemoteVer">—</b></span></span>';
 	const update = UI.row({ title: "App-Version", description: "Updates werden nur auf Wunsch geprüft", descriptionId: "updateStatus", descriptionLive: true, trailing: updateValues + updateButton(), className: "settings-update-row" });
-	const experiments = UI.toggle("inpBetaUi", "Beta-Design", "Neues Aussehen zum Ausprobieren: Leseschrift, warme Papierfarben, Komfortabel rund und Kompakt eckig", !!vm.betaUi, { anchor: "beta-ui" }) +
-		(vm.betaUi ? UI.row({ title: "Tabs im Beta-Design", description: vm.betaTabs === "reiter" ? "Reiter, die am Inhalt hängen (Komfortabel, Tabs oben)" : "Erste Zeile im Inhaltsbereich (Komfortabel, Tabs oben)", trailing: UI.segmented("betaTabsSegments", [
-			{ value: "kopf", label: "Kopfzeile", id: "btnBetaTabsKopf" }, { value: "reiter", label: "Reiter", id: "btnBetaTabsReiter" },
-		], vm.betaTabs, "Tabs im Beta-Design") }) : "");
 	const chats = CHATS.load();
 	const cardCount = Object.keys(S.cards || {}).length;
 	const deckCount = Object.keys(S.decks || {}).length;
@@ -455,10 +454,9 @@ function renderApp(vm) {
 		UI.toggle("inpPerformanceProfiler", "Performance-Profiler", countPrefix + "Erfasst lokal Hänger in Eingabe, Rendern und Sync sowie App- und KI-Fehler – nie Inhalte oder Zugangsdaten", perf.enabled) +
 		(perf.records ? UI.actions([{ label: "Diagnose kopieren", id: "btnPerfCopy", icon: "copy" }, { label: "JSON exportieren", id: "btnPerfExport" }, { label: "Protokoll löschen", id: "btnPerfClear", variant: "quiet" }]) : "") + "</div>" +
 		UI.toggle("inpMcpBridge", "MCP-Live-Bridge", isLocalDev() ? "Auf dem lokalen Dev-Server immer aktiv" : "Verbindet die App mit einem KI-Assistenten auf diesem Rechner (ws://127.0.0.1:8765). Chrome fragt einmal nach Zugriff aufs lokale Netzwerk.", mcpBridgeEnabled(), { anchor: "mcp-bridge" });
-	return UI.page("App & Speicher", "Speicher im Blick behalten, die App aktuell halten und Neues ausprobieren.",
+	return UI.page("App & Speicher", "Speicher im Blick behalten und die App aktuell halten.",
 		UI.group("Lokaler Speicher", '<div class="settings-group-card">' + storageRow + "</div>" + storageDetails, { id: "storage", plain: true }) +
 		UI.group("App-Updates", update, { id: "updates" }) +
-		UI.group("Experimente", experiments, { footnote: "Experimente können sich noch ändern und gelten nur auf diesem Gerät." }) +
 		UI.group("Gefahrenzone", danger, { id: "danger-zone", danger: true }) +
 		UI.disclosure("Für Entwickler", "Performance-Profiler und MCP-Live-Bridge", developer));
 }

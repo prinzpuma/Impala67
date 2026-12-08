@@ -160,13 +160,12 @@ Ladereihenfolge in `web/index.html` = Kaskade:
 
 | Datei | Inhalt |
 |---|---|
-| `css/tokens.css` | einzige Quelle für Farben, Flächen, Abstände, Radien, Schatten, Bewegung, Ebenen; Hell (`body.light`), Kompakt (`body.density-compact`, nur Größen) |
+| `css/tokens.css` | einzige Quelle für Farben, Flächen, Abstände, Radien, Schatten, Bewegung, Ebenen; Hell (`body.light`), Kompakt (`body.density-compact`, nur Größen, eckig); Leseschrift Literata (`--font-read`, Dateien in `fonts/`), Kopfzeilen-Luft `--bar-pad`, Knopf-/Zeilenform `--radius-lg` − `--bar-pad` |
 | `css/base.css` | Reset, Schrift, Icons, Übergänge, Touch-Grundregeln, Scrollleisten |
 | `css/layout.css` | App-Raster (Seitenleiste · Inhalt · KI-Panel), Breakpoints |
 | `css/ui.css` | Baukasten: Knöpfe (`.primary`, `.tonal`, `.quiet`, `.danger`, `.mini`, `.icon-btn`, Größen `.btn-sm`/`.btn-lg`, Textknöpfe `.link-btn`/`.text-link`), Felder (`.field`, `.search-field`), `.switch`, `.seg`, `.tabs`, `.chip`, `.badge`, `kbd`, `.status-dot` (`is-ok`/`is-warn`/`is-bad`/`is-busy`), `.card`, `.choice`, `.progress`, Menüs, Dialoge, Toasts (`.toast.warn`, `.toast-fixed`) |
 | `css/editor.css`, `css/heft.css`, `css/chat-start.css` | Editor, Heft, Chat-Startseite |
 | `css/nav.css`, `page.css`, `chat.css`, `anki.css`, `lernen.css`, `settings.css`, `overlays.css`, `home.css`, `library.css`, `zeitstrahl.css`, `shelf.css` | je ein Bereich; nur Lage und Besonderheiten, Aussehen der Bausteine kommt aus `ui.css` (z. B. Chat-Eingabe `.composer` in `chat.css` für Panel und großen Chat) |
-| `beta-ui.css` | Beta-Design, nur mit `body.beta-ui` (Einstellungen → App & Speicher → Experimente, standardmäßig aus). Anordnung wie im Standard, eine Form je Dichte: Komfortabel rund, abgeleitet aus zwei Werten (Bereiche, Karten, Menüs `--radius-lg`; Kopfzeilen mit `--bar-pad` Luft ringsum; Knöpfe, Tabs, Zeilen `--radius-lg` − `--bar-pad`, passt genau in die Ecke), jeder Bereich trägt seine Kopfzeile selbst (Home-Leiste, Tab-Leiste, KI-Kopf, ohne Trennstrich darunter), Tabs so breit wie ihr Titel; Tab-Stil wählbar (`impala67BetaTabs`, `body.beta-tabs-reiter`): „Kopfzeile“ (Standard, erste Zeile im Inhalt) oder „Reiter“ (Komfortabel mit Tabs oben: Karteikarten-Reiter am Inhalt, der vordere geht nahtlos in die Seite über); Kompakt eckig (alle Radius-Tokens 0). Notizen und Titel in Literata (`--font-read`, `--font-display`, Dateien in `fonts/`), warmgrauer Hintergrund mit weißer Inhaltsfläche (dunkel: fast schwarz, Inhalt heller), Karteikarte mit roter Kopflinie. Fast nur Token-Überschreibungen; Bewährtes wandert nach `tokens.css`/`ui.css`. |
 
 Regeln:
 - Hover ist neutral (`--hover`), Auswahl trägt die Akzentfarbe (`--selected`); Knopfform immer `--radius-btn`, Zeilenform immer `--radius-row` – nie feste Pixelwerte, sonst folgt das Element keiner Design-Variante.

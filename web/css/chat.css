@@ -16,8 +16,9 @@
 
 /* 2. Seitenpanel ------------------------------------------------------------ */
 #panel { position: relative; display: flex; flex-direction: column; overflow: hidden }
-.panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 10px var(--space-2) var(--space-2); border-bottom: 1px solid var(--edge-soft) }
-.panel-head-left { display: flex; align-items: center; gap: var(--space-1); min-width: 0 }
+/* KI-Kopf: Kopfzeile des KI-Bereichs, mit --bar-pad Luft ringsum und ohne Trennstrich; der Titel steht so weit eingerückt wie die Knopf-Beschriftungen */
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--bar-pad) }
+.panel-head-left { display: flex; align-items: center; gap: var(--space-1); min-width: 0; padding-left: var(--space-2) }
 .panel-title { color: var(--text2); font-size: var(--text-sm); font-weight: var(--weight-strong); white-space: nowrap }
 .panel-head-right { display: flex; flex-shrink: 0; align-items: center; gap: 2px }
 #panel > #chatLog { flex: 1 1 auto; min-height: 0 }
@@ -150,7 +151,7 @@ body.light .msg.user { box-shadow: inset 0 0 0 1px var(--accent-border) }
 .change-page-sheet { flex: 1; min-height: 0; max-height: min(78dvh, 780px); padding: 28px 48px 48px; overflow-y: auto; border-radius: 0 0 var(--radius-xl) var(--radius-xl); background: var(--panel-solid); box-shadow: var(--shadow-dialog) }
 .change-page-heading { display: flex; align-items: center; gap: var(--space-3); margin-bottom: 18px; padding-bottom: var(--space-3); border-bottom: 1px solid var(--edge-soft) }
 .change-page-icon { font-size: 36px; line-height: 1 }
-.change-page-title { margin: 0; color: var(--text); font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; line-height: 1.25; letter-spacing: -.02em }
+.change-page-title { margin: 0; color: var(--text); font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; line-height: 1.25; letter-spacing: -.01em }
 .change-page-body { max-width: 720px }
 .change-page-body.md, .change-block.md { font-size: var(--text-md); line-height: 1.6 }
 .change-block { margin: 2px 0; padding: 2px var(--space-2); border-radius: var(--radius-sm) }

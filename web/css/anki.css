@@ -38,14 +38,14 @@
 .anki-note { max-width: 720px; margin-top: var(--space-1); color: var(--text2); font-size: var(--text-sm); line-height: 1.5 }
 
 /* 3. Übersicht: ein Satz, Lernarten, zwei Kennzahlen (wie die Startseite) --- */
-.anki-lead { max-width: 720px; font-family: var(--font-display); font-size: 28px; font-weight: var(--weight-medium); line-height: 1.3; letter-spacing: -.02em; color: var(--text2); text-wrap: pretty }
+.anki-lead { max-width: 720px; font-family: var(--font-display); font-size: 28px; font-weight: var(--weight-medium); line-height: 1.3; letter-spacing: -.01em; color: var(--text2); text-wrap: pretty }
 .anki-lead .text-link { color: var(--text) }
 .anki-modes { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4) }
 .anki-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-6) }
 .anki-kpis { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)) }
 .library.anki .anki-stat { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; padding: var(--space-5) 22px }
 .anki-stat small { color: var(--text2); font-size: var(--text-xs) }
-.anki-stat > b { font-family: var(--font-display); font-size: var(--text-xl); font-weight: var(--weight-strong); letter-spacing: -.02em; line-height: 1.2; font-variant-numeric: tabular-nums }
+.anki-stat > b { font-family: var(--font-display); font-size: var(--text-xl); font-weight: 650; letter-spacing: -.01em; line-height: 1.2; font-variant-numeric: tabular-nums }
 .anki-stat > b.done { color: var(--success) }
 .anki-stat > span { color: var(--text2); font-size: var(--text-sm) }
 .library.anki .anki-stat.due { background: var(--selected); box-shadow: 0 0 0 1px var(--accent-border) }
@@ -155,12 +155,12 @@ body.anki-study-open #mainWrap, body.anki-study-open #main { min-height: 0; heig
 	padding: var(--stage-pad);
 	overflow: hidden;
 	border-radius: var(--radius-xl);
-	background: linear-gradient(145deg, var(--surface-hover), var(--surface-subtle));
+	background: var(--panel-solid);
 	box-shadow: var(--shadow-dialog);
 }
 .study-done, .study-wait { align-items: center; justify-content: center; text-align: center }
-/* Kopfzeile in der Karte: Rückweg · Stapel · Status-Pille · Rückgängig · Vollbild */
-.study-meta-bar { display: flex; align-items: center; gap: var(--space-2); color: var(--text2); font-size: var(--text-2xs); font-weight: var(--weight-strong); letter-spacing: .06em; text-transform: uppercase }
+/* Kopfzeile in der Karte: Rückweg · Stapel · Status-Pille · Rückgängig · Vollbild; rote Kopflinie wie auf einer Karteikarte */
+.study-meta-bar { display: flex; align-items: center; gap: var(--space-2); padding-bottom: var(--space-2); border-bottom: 1.5px solid rgb(var(--c-red) / .45); color: var(--text2); font-size: var(--text-2xs); font-weight: var(--weight-strong); letter-spacing: .06em; text-transform: uppercase }
 .study-meta-deck { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap }
 .study-meta-bar > :not(.study-meta-deck) { flex-shrink: 0 }
 .study-meta-bar .study-keys { font-weight: var(--weight-medium) }
@@ -168,7 +168,7 @@ body.anki-study-open #mainWrap, body.anki-study-open #main { min-height: 0; heig
 .study-side-label { align-self: center; margin-top: 2px; font-size: var(--text-3xs); letter-spacing: .12em; text-transform: uppercase }
 .leech-badge { color: var(--danger); font-weight: var(--weight-strong) }
 /* Kartenflächen: keine eigenen Kästen — die Bühne ist die Karte. Die Frage behält ihre Höhe, nur die Antwort scrollt. */
-.study-card .card-face { display: flex; flex: 0 0 auto; flex-direction: column; align-items: center; justify-content: safe center; min-height: 0; margin-inline: auto; padding: clamp(18px, 4vw, 40px) clamp(var(--space-2), 3vw, 28px); font-family: var(--font-display); font-size: clamp(17px, 2.2vw, 22px); line-height: 1.5; text-align: center; overscroll-behavior: contain }
+.study-card .card-face { display: flex; flex: 0 0 auto; flex-direction: column; align-items: center; justify-content: safe center; min-height: 0; margin-inline: auto; padding: clamp(18px, 4vw, 40px) clamp(var(--space-2), 3vw, 28px); font-family: var(--font-read); font-size: clamp(17px, 2.2vw, 22px); line-height: 1.5; text-align: center; overscroll-behavior: contain }
 .study-card .card-face > * { width: 100% }
 .study-card .card-face .md { max-width: 34rem; margin: 0 auto }
 .study-card .card-face img { margin-inline: auto }

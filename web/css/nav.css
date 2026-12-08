@@ -8,7 +8,8 @@
 	#tree .row, .deck-tree-row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none }
 }
 /* == Sidebar == */
-#sidebar { display: flex; flex-direction: column; padding: 14px 10px; gap: 10px }
+/* Seitenleiste mit Kopfzeilen-Luft: Home-Leiste, Baum und Fußleiste stehen an einer Kante, ihre Zeilen passen genau in die Ecken */
+#sidebar { display: flex; flex-direction: column; padding: 0 var(--bar-pad) var(--bar-pad); gap: 10px }
 #search { width: 100% }
 #tree { flex: 1; overflow-y: auto }
 /* Seitenleiste: Scrollleiste nur beim Darüberfahren und schmal, damit sie neben dem Baum nicht stört. */
@@ -61,15 +62,17 @@ body.sidebar-collapsed #sidebarResizer { display: none }
 }
 .row-chevron:hover { background: var(--surface-active) }
 .row { position: relative }
-#tabbar { display: flex; align-items: center; gap: 2px; padding: var(--tab-bar-pad) var(--space-2); border-bottom: 1px solid var(--edge-soft); flex-shrink: 0; overflow-x: auto; background: var(--panel-solid) }
+/* Tab-Leiste = erste Zeile im Inhalt, mit --bar-pad Luft ringsum und ohne Trennstrich */
+#tabbar { display: flex; align-items: center; gap: 2px; min-height: calc(var(--tab-h) + 2 * var(--bar-pad)); padding: var(--bar-pad); flex-shrink: 0; overflow-x: auto; background: var(--panel-solid) }
+#tabbar > .navbtn { height: var(--tab-h) }
 .navbtn { display: inline-flex; align-items: center; justify-content: center; min-height: 26px; padding: 2px var(--space-2); background: transparent; color: var(--text2); font-size: var(--text-md) }
 .navbtn:disabled { opacity: .3; cursor: default }
 .navbtn:hover:not(:disabled) { background: var(--surface-hover); color: var(--text) }
 .tabstrip { display: flex; align-items: center; gap: var(--tab-gap); overflow-x: auto }
-/* Tabs: wie Zeilen der Seitenliste (Ecke, Hover, aktive Tönung); Größe je Dichte-Modus */
-body { --tab-h: 34px; --tab-pad-x: 12px; --tab-gap: 4px; --tab-bar-pad: var(--space-2); --tab-font: var(--text-base) }
-body.density-compact { --tab-h: 28px; --tab-pad-x: 10px; --tab-gap: 2px; --tab-bar-pad: var(--space-1); --tab-font: var(--text-sm) }
-.tabchip { display: flex; align-items: center; gap: var(--space-1-5); height: var(--tab-h); padding: 0 var(--space-1) 0 var(--tab-pad-x); border-radius: var(--radius-row); cursor: pointer; font-size: var(--tab-font); color: var(--text2); white-space: nowrap; flex: 0 1 180px; min-width: 96px; max-width: 180px; border: none; background: transparent; transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease }
+/* Tabs: wie Zeilen der Seitenliste (Ecke, Hover, aktive Tönung), so breit wie ihr Titel; Größe je Dichte-Modus */
+body { --tab-h: 30px; --tab-pad-x: 12px; --tab-gap: 4px; --tab-font: var(--text-base) }
+body.density-compact { --tab-h: 28px; --tab-pad-x: 10px; --tab-gap: 2px; --tab-font: var(--text-sm) }
+.tabchip { display: flex; align-items: center; gap: var(--space-1-5); height: var(--tab-h); padding: 0 var(--space-1) 0 var(--tab-pad-x); border-radius: var(--radius-row); cursor: pointer; font-size: var(--tab-font); color: var(--text2); white-space: nowrap; flex: 0 1 auto; min-width: 96px; max-width: 260px; border: none; background: transparent; transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease }
 .tabchip-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .tabchip:hover { background: var(--hover); color: var(--text) }
 .tabchip.active, .tabchip.active:hover { background: var(--selected); color: var(--text) }
@@ -82,8 +85,9 @@ body.density-compact { --tab-h: 28px; --tab-pad-x: 10px; --tab-gap: 2px; --tab-b
 .tabchip-new:hover { background: var(--hover); color: var(--text) }
 
 /* Vertikale Tabs in der Seitenleiste — 1:1 identisch mit Seitenbaum-Design */
-.sidebar-tabs-box { margin: 2px 0 var(--space-3); padding: 6px; border: 1px solid var(--edge-soft); border-radius: var(--radius-md); background: var(--surface-subtle) }
-body.density-compact .sidebar-tabs-box { padding: 4px; margin-bottom: var(--space-2) }
+/* Kasten „Offene Tabs“: Bereich mit Kopfzeilen-Luft, damit die Zeilen darin genau in seine Ecken passen */
+.sidebar-tabs-box { margin: 2px 0 var(--space-3); padding: var(--bar-pad); border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--surface-subtle) }
+body.density-compact .sidebar-tabs-box { margin-bottom: var(--space-2) }
 .sidebar-tabs-box .ws-tabs-head { margin-top: 0 }
 .sidebar-tabs { display: flex; flex-direction: column; gap: 1px }
 .sidebar-tab-row .sidebar-tab-x { font-size: var(--text-2xs); display: inline-flex; align-items: center; justify-content: center; border-radius: var(--radius-btn); cursor: pointer }
@@ -129,7 +133,9 @@ body.density-compact.sidebar-collapsed #app { grid-template-columns: minmax(0, 1
 body.density-compact.sidebar-collapsed.panel-collapsed #app { grid-template-columns: minmax(0, 1fr) }
 /* == Topbar-Tabs (Home / Chats / Bibliothek / Suche) == */
 /* Einzeilig halten: Ein Umbruch während des Pillenwechsels verschiebt sonst den Baum. */
-.topbar { display: flex; align-items: center; gap: var(--space-1); flex-wrap: nowrap; padding-bottom: var(--space-2); border-bottom: 1px solid var(--edge-soft) }
+/* Home-Leiste: Kopfzeile der Seitenleiste, so hoch wie die Tab-Leiste, ohne Trennstrich */
+.topbar { display: flex; align-items: center; gap: var(--space-1); flex-wrap: nowrap; padding: var(--bar-pad) 0 }
+#sidebar .topbar .tab { min-height: var(--tab-h); padding-block: 0 }
 /* Such-Taste immer am rechten Rand der Topbar der Seitenleiste */
 .topbar #btnSearchToggle { margin-left: auto }
 .tab { display: flex; align-items: center; border: none; background: transparent; border-radius: var(--radius-btn); padding: var(--space-1-5) 9px; color: var(--text2); min-height: 32px; flex-shrink: 0; transition: background .18s ease, color .18s ease }
@@ -200,6 +206,29 @@ body.density-compact.sidebar-collapsed.panel-collapsed #app { grid-template-colu
 .tab.active { background: var(--selected); color: var(--text) }
 .crumb { padding: 1px 8px; border-radius: var(--radius-pill) }
 .crumb:not(.current):hover { background: var(--hover); color: var(--text) }
+
+/* Tab-Stil „Reiter“ (Einstellungen → Darstellung, nur Komfortabel mit Tabs oben): Die Tabs hängen als
+   Karteikarten-Reiter am Inhalt. Die hinteren liegen etwas dunkler zurück, der vordere geht nahtlos in
+   die Seite über: Die Tab-Reihe ragt 1px über die Oberkante des Inhalts, der vordere Reiter deckt sie ab. */
+body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) #mainWrap { overflow: visible; border: 0; border-radius: 0; background: transparent }
+body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) #main { border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--panel-solid) }
+body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) #tabbar { align-items: flex-end; min-height: 0; padding: 0; background: transparent; overflow: visible }
+body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) #tabbar .tabstrip { position: relative; z-index: 1; align-items: flex-end; gap: 2px; margin-bottom: -1px; padding-left: var(--space-1) }
+body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) #tabbar > .navbtn { margin-bottom: 3px }
+body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) .tabchip { height: var(--tab-h); margin-bottom: 1px; padding-inline: 12px 4px; border: 1px solid var(--edge-soft); border-bottom: 0; border-radius: var(--radius-btn) var(--radius-btn) 0 0; background: var(--surface) }
+body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) .tabchip:hover { background: var(--surface-hover) }
+body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) .tabchip.active, body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) .tabchip.active:hover { height: calc(var(--tab-h) + 3px); margin-bottom: 0; background: var(--panel-solid) }
+body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) .tabchip-new { height: var(--tab-h); margin-bottom: 3px; padding: 0; border: 0; border-radius: var(--radius-btn); background: transparent }
+body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) .tabchip-new:hover { background: var(--hover) }
+/* Heft-Vollbild am Tablet (layout.css): Inhalt bis zum Rand; die Reiter behalten ihren Abstand */
+@media (pointer: coarse) and (max-width: 1024px) {
+	body.tabs-reiter.heft-open.sidebar-collapsed #main { border-radius: 0; border-color: transparent }
+	body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar).heft-open.sidebar-collapsed #tabbar { margin: max(var(--space-1-5), env(safe-area-inset-top)) var(--space-1-5) 0 }
+}
+@media (pointer: coarse) and (min-width: 1025px) {
+	body.tabs-reiter.heft-open.sidebar-collapsed.panel-collapsed #main { border-radius: 0; border-color: transparent }
+	body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar).heft-open.sidebar-collapsed.panel-collapsed #tabbar { margin: max(var(--space-1-5), env(safe-area-inset-top)) var(--space-1-5) 0 }
+}
 
 /* Tab-Leiste: keine Textauswahl, keine Scrollleiste */
 #tabbar { -webkit-user-select: none; user-select: none; scrollbar-width: none }

@@ -24,7 +24,7 @@
 .heft-chrome input, .heft-chrome textarea, .heft-chrome [contenteditable="true"] { -webkit-user-select: text; user-select: text }
 /* Kein will-change hier: heft.js setzt will-change: transform nur während der Zoom-Animation */
 /* Detail- und Nass-Ebene liegen direkt in .heft-scroll; JS setzt Lage, Größe und display.
-   Ihre Ecken auf Seitenecken rundet heft-viewport.js wie die Seite (--radius-xs, Kompakt im Beta-Design: 0). */
+   Ihre Ecken auf Seitenecken rundet heft-viewport.js wie die Seite (--radius-xs, Kompakt: 0). */
 .heft-detail-canvas, .heft-wet-canvas { position: absolute; pointer-events: none }
 .heft-detail-canvas { z-index: 2 }
 .heft-wet-canvas { z-index: 3 }

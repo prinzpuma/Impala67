@@ -13,7 +13,7 @@
 
 /* Begrüßung */
 .chat-start { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); width: 100%; max-width: 680px; margin: 0 auto; padding: 0 var(--space-5); text-align: center }
-.cs-title { margin: 0; font-family: var(--font-display); font-size: clamp(26px, 3.2vw, 34px); font-weight: var(--weight-strong); line-height: 1.2; letter-spacing: -.025em; text-wrap: balance }
+.cs-title { margin: 0; font-family: var(--font-display); font-size: clamp(26px, 3.2vw, 34px); font-weight: var(--weight-strong); line-height: 1.2; letter-spacing: -.01em; text-wrap: balance }
 .cs-title span { color: var(--text2) }
 .cs-sub { margin: 0; max-width: 46ch; color: var(--text2); font-size: var(--text-sm); line-height: 1.55; text-wrap: pretty }
 

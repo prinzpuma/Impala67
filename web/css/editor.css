@@ -2,7 +2,10 @@
 
 /* == Block-Editor: Blöcke, Griffe, Slash-Menü == */
 /* Blockfläche: eine Textspalte, unten Luft zum Weiterschreiben */
-.block-editor { position: relative; overflow: visible; padding: var(--space-2) var(--space-6) clamp(140px, 24vh, 260px); max-width: 760px; width: 100%; margin: 0 auto }
+/* Notizen in der Leseschrift, Satzspiegel ~75 Zeichen je Zeile; Code, Formeln und Eingabefelder behalten ihre Schriften */
+.block-editor { --font-base: var(--font-read-size); position: relative; overflow: visible; padding: var(--space-2) var(--space-6) clamp(140px, 24vh, 260px); max-width: 720px; width: 100%; margin: 0 auto; font-family: var(--font-read); font-size: var(--font-base) }
+.block-editor :is(code, pre, kbd) { font-family: var(--font-mono) }
+.block-editor :is(input, textarea, select, button) { font-family: var(--font-ui) }
 .blk { display: flex; align-items: flex-start; gap: 2px; border-radius: var(--radius-sm); position: relative }
 .blk-gutter { display: flex; justify-content: flex-end; width: 44px; flex-shrink: 0; padding-top: var(--space-1-5); opacity: 0; transition: opacity .1s }
 .blk:hover .blk-gutter, .blk:focus-within .blk-gutter { opacity: 1 }
@@ -34,7 +37,7 @@
 	.page-chrome { padding: var(--space-1-5) 10px }
 	.page-meta, .block-editor { padding-left: var(--space-4); padding-right: var(--space-4) }
 }
-.blk-h { margin: 0.35em 0 0.1em; line-height: 1.3 }
+.blk-h { margin: 0.35em 0 0.1em; line-height: 1.25; letter-spacing: -.005em }
 h1.blk-h { font-size: 1.7em }
 h2.blk-h { font-size: 1.35em }
 h3.blk-h { font-size: 1.12em }
@@ -42,10 +45,10 @@ h3.blk-h { font-size: 1.12em }
 .blk-hr { width: 100%; border: none; border-top: 1px solid var(--edge); margin: 13px 0 }
 /* == --- Listen (Bullet / Nummer / To-do) --- == */
 .blk-li { gap: var(--space-2); display: flex; align-items: flex-start; width: 100%; margin-left: calc(var(--indent, 0) * 26px) }
-.blk-marker { min-width: 18px; text-align: right; width: 24px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; min-height: 1.5em; padding-top: 3px; color: var(--text); font-size: var(--font-base); user-select: none }
+.blk-marker { min-width: 18px; text-align: right; width: 24px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; min-height: 1.65em; padding-top: 3px; color: var(--text); font-size: var(--font-base); user-select: none }
 .blk-litext { flex: 1; min-width: 0 }
 .blk-litext.done { color: var(--text2); text-decoration: line-through }
-.blk-check { margin-top: 5px; accent-color: var(--accent); cursor: pointer }
+.blk-check { margin-top: 7px; accent-color: var(--accent); cursor: pointer }
 .blk-p p { margin: 0 }
 .blk .md > :first-child { margin-top: 0 }
 .blk .md > :last-child { margin-bottom: 0 }
@@ -76,7 +79,7 @@ h3.blk-h { font-size: 1.12em }
 
 /* == WYSIWYG-Editor (editor.js) == */
 /* == --- Editierbare Felder --- == */
-.blk-text { position: relative; flex: 1; min-width: 0; min-height: 1.5em; padding: 3px 2px; outline: none; border: none; white-space: pre-wrap; word-break: break-word; line-height: 1.5; font-size: var(--font-base); color: var(--text); caret-color: var(--text) }
+.blk-text { position: relative; flex: 1; min-width: 0; min-height: 1.5em; padding: 3px 2px; outline: none; border: none; white-space: pre-wrap; word-break: break-word; line-height: 1.65; font-size: var(--font-base); color: var(--text); caret-color: var(--text) }
 .blk-text a { color: var(--text); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 2px }
 .blk-text a:hover { text-decoration-color: currentColor }
 .blk-text u { text-decoration: underline; text-underline-offset: 2px }

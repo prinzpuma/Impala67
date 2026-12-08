@@ -81,11 +81,10 @@ window.addEventListener("pageshow", resetTransientUiLayers);
 <link rel="stylesheet" href="css/library.css">
 <link rel="stylesheet" href="css/zeitstrahl.css">
 <link rel="stylesheet" href="css/shelf.css">
-<link rel="stylesheet" href="beta-ui.css?build=19">
 <!-- PWA: installierbar + Offline-Cache (Service-Worker wird unten registriert) -->
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#f9f8f6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#1a1a19" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#e4e1da" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
 <!-- Favicon & Touch-Icon -->
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -127,15 +126,15 @@ window.addEventListener("pageshow", resetTransientUiLayers);
 		document.body.classList.toggle("light", theme === "light");
 		document.body.classList.toggle("density-compact", density === "compact");
 		document.body.classList.toggle("perf-mode", motion === "reduced");
-		document.body.classList.toggle("tabs-in-sidebar", tabsPos === "sidebar");		document.body.classList.toggle("font-s", fontSize === "s");
+		document.body.classList.toggle("tabs-in-sidebar", tabsPos === "sidebar");
+		document.body.classList.toggle("tabs-reiter", localStorage.getItem("impala67TabStyle") === "reiter");
+		document.body.classList.toggle("font-s", fontSize === "s");
 		document.body.classList.toggle("font-l", fontSize === "l");
-		document.body.classList.toggle("beta-ui", localStorage.getItem("impala67BetaUi") === "1");
-		document.body.classList.toggle("beta-tabs-reiter", localStorage.getItem("impala67BetaTabs") === "reiter");
 		document.body.classList.toggle("sidebar-collapsed", localStorage.getItem("impala67.sidebarCollapsed") === "1");
 		var sidebarWidth = Number(localStorage.getItem("impala67.sidebarWidth") || 0);
 		if (sidebarWidth) document.body.style.setProperty("--sidebar-w", Math.max(200, Math.min(420, sidebarWidth)) + "px");
 		document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
-			m.content = theme === "light" ? "#f9f8f6" : "#1a1a19";
+			m.content = theme === "light" ? "#e4e1da" : "#141413";
 		});
 	} catch (_) { /* Private-/gesperrter Speicher: sichere CSS-Standards verwenden. */ }
 })();

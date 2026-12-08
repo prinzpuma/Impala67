@@ -89,16 +89,16 @@ export function applyAppearance() {
 	const isLight = theme === "light";
 	document.body.classList.toggle("light", theme === "light");
 	document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
-		m.content = theme === "light" ? "#f9f8f6" : "#1a1a19";
+		m.content = theme === "light" ? "#e4e1da" : "#141413";
 	});
 	document.body.classList.toggle("density-compact", density === "compact");
 	document.body.classList.toggle("perf-mode", motion === "reduced");
 	const tabsPos = localStorage.getItem("impala67TabsPosition") || "top";
-	document.body.classList.toggle("tabs-in-sidebar", tabsPos === "sidebar");	const fontSize = localStorage.getItem("impala67FontSize") || "m";
+	document.body.classList.toggle("tabs-in-sidebar", tabsPos === "sidebar");
+	document.body.classList.toggle("tabs-reiter", localStorage.getItem("impala67TabStyle") === "reiter");
+	const fontSize = localStorage.getItem("impala67FontSize") || "m";
 	document.body.classList.toggle("font-s", fontSize === "s");
 	document.body.classList.toggle("font-l", fontSize === "l");
-	document.body.classList.toggle("beta-ui", localStorage.getItem("impala67BetaUi") === "1");
-	document.body.classList.toggle("beta-tabs-reiter", localStorage.getItem("impala67BetaTabs") === "reiter");
 	// Alle vier Werte inline am body: --accent aus :root wäre sonst mit dem Dunkel-Akzent festgelegt.
 	const rgb = isLight ? accent.light : accent.dark;
 	document.body.style.setProperty("--accent-rgb", rgb);
@@ -169,8 +169,7 @@ function settingsViewModel() {
 		fontSize: localStorage.getItem("impala67FontSize") || "m",
 		// Nur „top“ oder „sidebar“; ein gespeichertes „inline“ (kurzzeitig angeboten) zählt als „top“.
 		tabsPosition: localStorage.getItem("impala67TabsPosition") === "sidebar" ? "sidebar" : "top",
-		betaUi: localStorage.getItem("impala67BetaUi") === "1",
-		betaTabs: localStorage.getItem("impala67BetaTabs") === "reiter" ? "reiter" : "kopf",
+		tabStyle: localStorage.getItem("impala67TabStyle") === "reiter" ? "reiter" : "kopf",
 		breakReminder: getBreakReminder(),
 	};
 }
@@ -1210,7 +1209,7 @@ document.addEventListener("click", (e) => {
 }, true);
 
 export function handleAppearanceSelect(kind, value) {
-	const keys = { accent: "impala67Accent", density: "impala67Density", motion: "impala67Motion", fontsize: "impala67FontSize", tabspos: "impala67TabsPosition", tabsposition: "impala67TabsPosition", overlearn: "impala67Overlearn", confidence: "impala67Confidence", telemetry: "impala67Telemetry", breakReminder: BREAK_REMINDER_KEY, impala67BreakReminder: BREAK_REMINDER_KEY, betaUi: "impala67BetaUi", betaTabs: "impala67BetaTabs" };
+	const keys = { accent: "impala67Accent", density: "impala67Density", motion: "impala67Motion", fontsize: "impala67FontSize", tabspos: "impala67TabsPosition", tabsposition: "impala67TabsPosition", overlearn: "impala67Overlearn", confidence: "impala67Confidence", telemetry: "impala67Telemetry", breakReminder: BREAK_REMINDER_KEY, impala67BreakReminder: BREAK_REMINDER_KEY, tabStyle: "impala67TabStyle" };
 	if (!keys[kind]) return;
 	localStorage.setItem(keys[kind], value);
 	applyAppearance();

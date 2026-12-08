@@ -13,7 +13,7 @@
 /* 1. Titel + Zähler -------------------------------------------------------- */
 .lib-docs .lib-head { margin: 0 0 var(--space-3) }
 .lib-head-left { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px }
-.lib-head h1 { margin: 0; font-family: var(--font-display); letter-spacing: -.02em }
+.lib-head h1 { margin: 0; font-family: var(--font-display); letter-spacing: -.01em }
 .lib-sub { color: var(--text2); font-size: var(--text-sm); font-variant-numeric: tabular-nums }
 
 /* 2. Papier-Panel: oben die Leiste, darunter Filter/Pfad, dann der Inhalt --------

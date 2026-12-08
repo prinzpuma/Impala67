@@ -74,7 +74,7 @@ const $ = (id) => U.el(id);
 const APPEARANCE_BTN = {
 	btnDensityComfortable: ["density", "comfortable"], btnDensityCompact: ["density", "compact"],
 	btnTabsTop: ["tabspos", "top"], btnTabsSidebar: ["tabspos", "sidebar"],
-	btnBetaTabsKopf: ["betaTabs", "kopf"], btnBetaTabsReiter: ["betaTabs", "reiter"],
+	btnTabStyleKopf: ["tabStyle", "kopf"], btnTabStyleReiter: ["tabStyle", "reiter"],
 	btnFontS: ["fontsize", "s"], btnFontM: ["fontsize", "m"], btnFontL: ["fontsize", "l"],
 	btnLockOn: ["overlearn", "on"], btnLockOff: ["overlearn", "off"],
 	btnConfOn: ["confidence", "on"], btnConfOff: ["confidence", "off"],
@@ -465,10 +465,6 @@ function wireEvents() {
 		}
 		if (e.target.id === "inpDriveSyncAfterChange") {
 			await SETTINGS.handleDriveSyncAfterChange(!!e.target.checked);
-			return;
-		}
-		if (e.target.id === "inpBetaUi") {
-			SETTINGS.handleAppearanceSelect("betaUi", e.target.checked ? "1" : "0");
 			return;
 		}
 		if (e.target.id === "inpReduceMotion") {

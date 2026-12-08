@@ -50,6 +50,13 @@
       "haystack": "tab anordnung horizontale leiste oben oder vertikale tabs in der seitenleiste oberflache tabs leiste vertikal horizontal seitenleiste navigation anordnung darstellung"
     },
     {
+      "id": "tab-style",
+      "section": "appearance",
+      "platform": null,
+      "title": "tab stil",
+      "haystack": "tab stil tabs als erste zeile im inhalt oder als reiter die am inhalt hangen oberflache tabs reiter kopfzeile karteikarte leiste aussehen darstellung"
+    },
+    {
       "id": "home-name",
       "section": "appearance",
       "platform": null,
@@ -223,13 +230,6 @@
       "platform": null,
       "title": "app updates",
       "haystack": "app updates version prufen und update installieren app pwa version neu laden cache app speicher"
-    },
-    {
-      "id": "beta-ui",
-      "section": "app",
-      "platform": null,
-      "title": "beta design",
-      "haystack": "beta design neues aussehen zum ausprobieren leseschrift warme papierfarben komfortabel rund und kompakt eckig experimente beta ui design modern experimentell oberflache layout aussehen papier farben leseschrift serif rund eckig pillen tabs reiter kopfzeile app speicher"
     },
     {
       "id": "danger-zone",
@@ -442,17 +442,17 @@
           "score": 1
         },
         {
-          "id": "beta-ui",
-          "section": "app",
-          "score": 1
-        },
-        {
           "id": "learning-beta",
           "section": "learning",
           "score": 1
         },
         {
           "id": "ai-models",
+          "section": "ai",
+          "score": 1
+        },
+        {
+          "id": "ai-instructions",
           "section": "ai",
           "score": 1
         }
@@ -488,17 +488,17 @@
           "score": 1
         },
         {
-          "id": "beta-ui",
-          "section": "app",
-          "score": 1
-        },
-        {
           "id": "learning-beta",
           "section": "learning",
           "score": 1
         },
         {
           "id": "ai-models",
+          "section": "ai",
+          "score": 1
+        },
+        {
+          "id": "ai-instructions",
           "section": "ai",
           "score": 1
         }
@@ -534,17 +534,17 @@
           "score": 1
         },
         {
-          "id": "beta-ui",
-          "section": "app",
-          "score": 1
-        },
-        {
           "id": "learning-beta",
           "section": "learning",
           "score": 1
         },
         {
           "id": "ai-models",
+          "section": "ai",
+          "score": 1
+        },
+        {
+          "id": "ai-instructions",
           "section": "ai",
           "score": 1
         }
@@ -718,11 +718,6 @@
           "score": 1
         },
         {
-          "id": "beta-ui",
-          "section": "app",
-          "score": 1
-        },
-        {
           "id": "cf-sync",
           "section": "sync",
           "score": 1
@@ -730,6 +725,11 @@
         {
           "id": "drive",
           "section": "sync",
+          "score": 1
+        },
+        {
+          "id": "danger-zone",
+          "section": "app",
           "score": 1
         }
       ]
@@ -764,11 +764,6 @@
           "score": 1
         },
         {
-          "id": "beta-ui",
-          "section": "app",
-          "score": 1
-        },
-        {
           "id": "cf-sync",
           "section": "sync",
           "score": 1
@@ -776,6 +771,11 @@
         {
           "id": "drive",
           "section": "sync",
+          "score": 1
+        },
+        {
+          "id": "danger-zone",
+          "section": "app",
           "score": 1
         }
       ]
@@ -810,11 +810,6 @@
           "score": 1
         },
         {
-          "id": "beta-ui",
-          "section": "app",
-          "score": 1
-        },
-        {
           "id": "cf-sync",
           "section": "sync",
           "score": 1
@@ -822,6 +817,11 @@
         {
           "id": "drive",
           "section": "sync",
+          "score": 1
+        },
+        {
+          "id": "danger-zone",
+          "section": "app",
           "score": 1
         }
       ]

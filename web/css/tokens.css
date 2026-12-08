@@ -11,9 +11,18 @@
      4. Abgeleitete Farben       aus Akzent/Text/Fläche gemischt
      5. Dichte „Kompakt“         body.density-compact – nur Größen, nie Farben
      6. Schriftgröße             body.font-s / body.font-l
+   Formen: Komfortabel ist rund, abgeleitet aus zwei Werten: Bereiche (Seitenleiste, Tab-Leiste,
+   Inhalt, KI-Bereich), Karten und Menüs runden mit --radius-lg; Kopfzeilen und Seitenleiste haben
+   ringsum --bar-pad Luft; alles Anklickbare (Knöpfe, Tabs, Zeilen) rundet mit --radius-lg − --bar-pad
+   und passt damit genau in die Ecke seines Bereichs. Kompakt ist eckig – keine Rundungen.
+   Notizen und Titel stehen in der Leseschrift Literata, die Bedienung in der Systemschrift.
    Die Akzentfarbe aus den Einstellungen setzt settings.js inline am body
    (--accent-rgb, --accent, --accent-soft, --accent-border).
    ========================================================================== */
+
+/* Leseschrift Literata (SIL OFL 1.1, fonts/OFL.txt), variable Stärke 400–700, nur Latein-Zeichensatz */
+@font-face { font-family: "Literata"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("../fonts/literata.woff2") format("woff2") }
+@font-face { font-family: "Literata"; font-style: italic; font-weight: 400 700; font-display: swap; src: url("../fonts/literata-italic.woff2") format("woff2") }
 
 /* 1. Skalen ---------------------------------------------------------------- */
 :root {
@@ -34,12 +43,14 @@
 	--radius-lg: 16px;     /* Menüs, Karten, Panels */
 	--radius-xl: 22px;     /* Dialoge, große Karten */
 	--radius-pill: 999px;
-	--radius-btn: var(--radius-pill);   /* Form ALLER Text- und Symbolknöpfe */
-	--radius-row: var(--radius-sm);     /* Form ALLER anklickbaren Zeilen: Seitenbaum, Tabs, Menü- und Navigationseinträge */
+	--bar-pad: 6px;        /* Luft ringsum in Kopfzeilen und Seitenleiste */
+	/* --radius-btn / --radius-row (Form aller Knöpfe und Zeilen) stehen unter 4., abgeleitet aus --radius-lg − --bar-pad */
 
 	/* Schrift */
 	--font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-	--font-display: ui-rounded, "SF Pro Rounded", "Nunito", system-ui, sans-serif;
+	--font-read: "Literata", ui-serif, Georgia, serif;   /* Notizen, Karteikarten */
+	--font-display: var(--font-read);                     /* alle Titel */
+	--font-read-size: 17px;                               /* Fließtext im Editor; Schriftgröße-Einstellung verschiebt ihn mit */
 	--font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 	--font-base: 16px;     /* Fließtext; Schriftgröße-Einstellung ändert nur diesen Wert */
 	--text-3xs: 10px;
@@ -99,7 +110,7 @@
 	--z-drag: 2100;        /* Zieh-Vorschau der Seitenleiste folgt dem Zeiger über allem */
 }
 
-/* 2. Dunkles Thema (Standard) ---------------------------------------------- */
+/* 2. Dunkles Thema (Standard): fast schwarzer Hintergrund, die Bereiche heben sich heller ab, der Inhalt am hellsten */
 /* Auch am body: Tokens, die andere Tokens mischen (z. B. --btn-bg, --shadow-card), werden dort
    neu berechnet und sehen so die Werte von body.light und der Akzentfarbe. */
 :root, body {
@@ -107,11 +118,11 @@
 	accent-color: var(--accent);
 
 	/* Flächen: von hinten nach vorne */
-	--app-bg: #1a1a19;          /* hinter den Panels */
-	--panel-solid: #1a1a19;     /* Hauptfläche (Mitte), Karten */
-	--sidebar-bg: #201f1e;      /* linke Spalte */
-	--aside-bg: var(--panel-solid);  /* KI-Panel */
-	--menu-bg: #242423;         /* schwebend: Menüs, Dialoge, Meldungen */
+	--app-bg: #141413;          /* hinter den Panels */
+	--panel-solid: #22211f;     /* Hauptfläche (Mitte), Karten */
+	--sidebar-bg: #1c1b1a;      /* linke Spalte */
+	--aside-bg: #1e1d1b;        /* KI-Panel */
+	--menu-bg: #2a2927;         /* schwebend: Menüs, Dialoge, Meldungen */
 	--bubble: #2d2c2a;          /* eigene Chat-Nachricht */
 	--input-bg: rgba(0, 0, 0, .25);
 	--overlay-bg: rgba(0, 0, 0, .45);
@@ -157,8 +168,8 @@
 	--shadow-sm: 0 1px 3px rgba(0, 0, 0, .35);
 	--shadow-card: 0 0 0 1px var(--edge-soft), 0 1px 2px rgb(0 0 0 / .04);
 	--shadow-card-hover: 0 0 0 1px var(--edge), 0 1px 2px rgb(0 0 0 / .06);
-	--shadow-pop: 0 0 0 1px var(--edge-soft), 0 12px 32px -12px rgb(0 0 0 / .55);
-	--shadow-dialog: 0 0 0 1px var(--edge-soft), 0 24px 64px -16px rgb(0 0 0 / .6);
+	--shadow-pop: 0 0 0 1px rgb(255 255 248 / .08), 0 6px 14px -4px rgb(0 0 0 / .5), 0 22px 44px -14px rgb(0 0 0 / .7);
+	--shadow-dialog: 0 0 0 1px rgb(255 255 248 / .08), 0 10px 24px -8px rgb(0 0 0 / .55), 0 40px 80px -24px rgb(0 0 0 / .8);
 	--shadow-knob: 0 0 0 1px var(--edge-soft), 0 4px 12px -6px rgb(0 0 0 / .35);
 	--shadow-object: 0 8px 18px rgba(0, 0, 0, .30);       /* Hefte, Ordner (drop-shadow) */
 	--shadow-object-hover: 0 14px 24px rgba(0, 0, 0, .40);
@@ -193,32 +204,33 @@
 	--pdf-desk: #18191b;        /* Fläche hinter PDF-Seiten */
 }
 
-/* 3. Helles Thema: warmes Papier ------------------------------------------ */
+/* 3. Helles Thema: warmgrauer Hintergrund, weißes Papier ------------------- */
+/* Flächen und Linien durchscheinend, damit sie auf jedem Bereich stimmen. */
 body.light {
 	color-scheme: light;
 
-	--app-bg: #ecebe7;
-	--panel-solid: #f9f8f6;
+	--app-bg: #e4e1da;
+	--panel-solid: #ffffff;
 	--seg-on: var(--panel-solid);
-	--sidebar-bg: #ebeae5;
-	--aside-bg: #f1f0ec;
-	--menu-bg: #fdfdfc;
+	--sidebar-bg: #efede8;
+	--aside-bg: #f7f6f2;
+	--menu-bg: #ffffff;
 	--bubble: color-mix(in srgb, var(--accent) 10%, var(--panel-solid));
-	--input-bg: #f3f2ee;
+	--input-bg: rgb(60 50 30 / .045);
 	--overlay-bg: rgba(30, 30, 26, .26);
 
-	--text: #1c1c1a;
-	--text2: #5d5c57;
+	--text: #1d1c1a;
+	--text2: #5f5d57;
 
-	--surface-faint: #f6f5f2;
-	--surface-subtle: #f1f0ec;
-	--surface: #ebeae5;
-	--surface-hover: #e4e2dc;
-	--surface-hover-strong: #d9d7cf;
-	--surface-active: #cfccc3;
+	--surface-faint: rgb(60 50 30 / .025);
+	--surface-subtle: rgb(60 50 30 / .04);
+	--surface: rgb(60 50 30 / .06);
+	--surface-hover: rgb(60 50 30 / .08);
+	--surface-hover-strong: rgb(60 50 30 / .11);
+	--surface-active: rgb(60 50 30 / .14);
 
-	--edge-soft: #dddbd4;
-	--edge: #c7c4bb;
+	--edge-soft: rgb(60 50 30 / .11);
+	--edge: rgb(60 50 30 / .2);
 
 	--accent-rgb: 38 104 176;
 	--danger-rgb: 184 50 45;
@@ -232,8 +244,8 @@ body.light {
 	--success-soft: #e1eadb;
 
 	--shadow-sm: 0 1px 2px rgba(63, 53, 38, .10);
-	--shadow-pop: 0 0 0 1px var(--edge-soft), 0 12px 28px -12px rgba(63, 53, 38, .28);
-	--shadow-dialog: 0 0 0 1px var(--edge-soft), 0 24px 56px -16px rgba(63, 53, 38, .32);
+	--shadow-pop: 0 0 0 1px rgb(60 50 30 / .09), 0 6px 14px -4px rgb(60 50 30 / .14), 0 22px 44px -14px rgb(60 50 30 / .28);
+	--shadow-dialog: 0 0 0 1px rgb(60 50 30 / .09), 0 10px 24px -8px rgb(60 50 30 / .18), 0 40px 80px -24px rgb(60 50 30 / .36);
 	--shadow-object: 0 6px 14px rgba(63, 53, 38, .14);
 	--shadow-object-hover: 0 12px 22px rgba(63, 53, 38, .20);
 
@@ -263,8 +275,13 @@ body.light {
 }
 
 /* 4. Abgeleitete Farben ---------------------------------------------------- */
-/* Am body (nicht nur :root), damit sie die inline gesetzte Akzentfarbe sehen. */
+/* Am body (nicht nur :root), damit sie die inline gesetzte Akzentfarbe und die Radien von Kompakt sehen. */
 :root, body {
+	/* Form ALLER Knöpfe und anklickbaren Zeilen (Seitenbaum, Tabs, Menü- und Navigationseinträge):
+	   passt genau in die Ecke ihres Bereichs (Kompakt: 0) */
+	--radius-btn: max(0px, var(--radius-lg) - var(--bar-pad));
+	--radius-row: var(--radius-btn);
+
 	--accent: rgb(var(--accent-rgb));
 	--danger: rgb(var(--danger-rgb));
 	--success: rgb(var(--success-rgb));
@@ -290,8 +307,15 @@ body.light {
 	--success-border: rgb(var(--success-rgb) / .45);
 }
 
-/* 5. Dichte „Kompakt“: nur Größen ------------------------------------------ */
+/* 5. Dichte „Kompakt“: nur Größen; eckig – alle Radien 0 (Kreise mit 50 % bleiben rund) */
 body.density-compact {
+	--radius-xs: 0px;
+	--radius-sm: 0px;
+	--radius-md: 0px;
+	--radius-lg: 0px;
+	--radius-xl: 0px;
+	--radius-pill: 0px;
+	--bar-pad: 4px;
 	--sidebar-w: 236px;
 	--panel-w: 320px;
 	--app-gap: 0px;
@@ -301,5 +325,5 @@ body.density-compact {
 }
 
 /* 6. Schriftgröße (Einstellungen → Darstellung) ---------------------------- */
-body.font-s { --font-base: 15px }
-body.font-l { --font-base: 18px }
+body.font-s { --font-base: 15px; --font-read-size: 16px }
+body.font-l { --font-base: 18px; --font-read-size: 19px }
