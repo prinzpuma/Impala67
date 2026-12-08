@@ -425,6 +425,42 @@ export function refreshCloudflareStatusUi() {
 }
 
 // ---------- App & Speicher ----------
+function shortcutsHtml() {
+	const sections = [
+		["Navigation & Ansicht", [
+			["Suche & Befehlsmenü", ["Strg", "K"]],
+			["Treffer im neuen Tab öffnen", ["⇧", "↵"]],
+			["Seitenleiste ein-/ausklappen", ["Strg", "B"]],
+			["Direkt zu offenem Tab wechseln", ["Strg", "1–9"]],
+			["Neuen Tab öffnen", ["Alt", "T"]],
+			["Im Verlauf zurück / vor", ["Alt", "← / →"]],
+			["Geteilte Ansicht (Split-View)", ["Alt", "S"]],
+			["Seite in rechter Spalte öffnen", ["Alt", "Klick"]],
+			["Spracheingabe für KI-Coach", ["Alt", "Leertaste"]],
+			["Menüs, Suche oder Dialog schließen", ["Esc"]],
+		]],
+		["Editor", [
+			["Block-Menü an der Schreibmarke", ["/"]],
+			["Fett / Kursiv / Unterstrichen", ["Strg", "B / I / U"]],
+			["Inline-Code", ["Strg", "E"]],
+			["Durchgestrichen", ["Strg", "⇧", "S"]],
+			["Rückgängig / Wiederholen", ["Strg", "Z / Y"]],
+			["Block bzw. ganze Seite markieren", ["Strg", "A"]],
+		]],
+		["Karteikarten", [
+			["Antwort zeigen / als „Gut“ bewerten", ["Leertaste", "↵"]],
+			["Bewerten (Nochmal · Schwer · Gut · Einfach)", ["1–4"]],
+		]],
+	];
+	return sections.map(([head, list]) =>
+		'<div class="settings-sc-block"><h4 class="settings-sc-head">' + e(head) + "</h4>" +
+		list.map(([label, keys]) =>
+			'<div class="settings-sc-row"><span>' + e(label) + '</span><span class="settings-sc-keys">' +
+			keys.map((k) => "<kbd>" + e(k) + "</kbd>").join("") + "</span></div>"
+		).join("") + "</div>"
+	).join("");
+}
+
 function renderApp(vm) {
 	const storageMeter = '<span class="progress settings-meter" aria-hidden="true"><span id="settingsStorageBar"></span></span>';
 	const storageRow = UI.row({
@@ -454,8 +490,9 @@ function renderApp(vm) {
 		UI.toggle("inpPerformanceProfiler", "Performance-Profiler", countPrefix + "Erfasst lokal Hänger in Eingabe, Rendern und Sync sowie App- und KI-Fehler – nie Inhalte oder Zugangsdaten", perf.enabled) +
 		(perf.records ? UI.actions([{ label: "Diagnose kopieren", id: "btnPerfCopy", icon: "copy" }, { label: "JSON exportieren", id: "btnPerfExport" }, { label: "Protokoll löschen", id: "btnPerfClear", variant: "quiet" }]) : "") + "</div>" +
 		UI.toggle("inpMcpBridge", "MCP-Live-Bridge", isLocalDev() ? "Auf dem lokalen Dev-Server immer aktiv" : "Verbindet die App mit einem KI-Assistenten auf diesem Rechner (ws://127.0.0.1:8765). Chrome fragt einmal nach Zugriff aufs lokale Netzwerk.", mcpBridgeEnabled(), { anchor: "mcp-bridge" });
-	return UI.page("App & Speicher", "Speicher im Blick behalten und die App aktuell halten.",
+	return UI.page("App & Speicher", "Speicher im Blick behalten, Tastenkürzel nachschlagen und die App aktuell halten.",
 		UI.group("Lokaler Speicher", '<div class="settings-group-card">' + storageRow + "</div>" + storageDetails, { id: "storage", plain: true }) +
+		UI.group("Tastenkürzel", shortcutsHtml(), { id: "shortcuts", footnote: "Auf macOS ersetzt Cmd die Strg-Taste." }) +
 		UI.group("App-Updates", update, { id: "updates" }) +
 		UI.group("Gefahrenzone", danger, { id: "danger-zone", danger: true }) +
 		UI.disclosure("Für Entwickler", "Performance-Profiler und MCP-Live-Bridge", developer));

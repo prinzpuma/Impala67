@@ -12,6 +12,7 @@ import { SETTINGS } from "./settings.js";
 import { BACKUP } from "./backup-status.js";
 import { LIBRARY } from "./library.js";
 import { TABS } from "./tabs.js";
+import { SPLIT } from "./split-view.js";
 import { SEARCH } from "./search.js";
 import { SHORTCUTS } from "./shortcuts.js";
 import { CHAT_FULLSCREEN } from "./chat-fullscreen.js";
@@ -394,6 +395,7 @@ function wireEvents() {
 
 		// Seite öffnen (Sidebar, Home-Karte, Bibliothek oder Breadcrumb-Vorfahre)
 		if (t.dataset.page) {
+			if (e.altKey) { SPLIT.open(t.dataset.page); return; }
 			const newTab = !!(e.ctrlKey || e.metaKey);
 			openPage(t.dataset.page, { newTab });
 			return;

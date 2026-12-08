@@ -558,8 +558,10 @@ function readCardEditorDeck() {
 
 // Karten-Editor: echtes <select> mit aktuellen Stapeln (kein unzuverlässiges datalist),
 // optionales Feld für neuen Stapel, Cloze unter „Mehr“ versteckt.
-function openCardEditor(cardId) {
+function openCardEditor(cardId, prefill) {
 	const c = cardId ? S.cards[cardId] : null;
+	const initFront = c ? c.front : (prefill && prefill.front ? prefill.front : "");
+	const initBack = c ? c.back : (prefill && prefill.back ? prefill.back : "");
 	const decks = editorDecks();
 	// Vorauswahl: bestehende Karte → ihr Stapel; sonst aktiver Anki-Stapel; sonst erster Eintrag
 	let current = (c && (c.deck || "Standard")) || S.ankiDeck || decks[0] || "Standard";
@@ -574,8 +576,8 @@ function openCardEditor(cardId) {
 		body: '<div class="field"><label for="cardDeck">Stapel</label>' +
 				'<select id="cardDeck">' + opts + '<option value="__new__">+ Neuer Stapel …</option></select>' +
 				'<input id="cardDeckNew" placeholder="Name des neuen Stapels" aria-label="Name des neuen Stapels" autocomplete="off" hidden></div>' +
-			UI.field("Vorderseite", '<textarea id="cardFront" rows="4" placeholder="Frage …">' + U.esc(c ? c.front : "") + "</textarea>") +
-			UI.field("Rückseite", '<textarea id="cardBack" rows="4" placeholder="Antwort …">' + U.esc(c ? c.back : "") + "</textarea>") +
+			UI.field("Vorderseite", '<textarea id="cardFront" rows="4" placeholder="Frage …">' + U.esc(initFront) + "</textarea>") +
+			UI.field("Rückseite", '<textarea id="cardBack" rows="4" placeholder="Antwort …">' + U.esc(initBack) + "</textarea>") +
 			'<details class="card-advanced"><summary>Cloze / Lückentext</summary>' +
 				'<p class="hint">Text markieren → „Lücke einfügen“. „Als Cloze speichern“ erzeugt pro Lücke eine Karte.</p>' +
 				'<div class="row-btns">' +
@@ -605,7 +607,9 @@ function openCardEditor(cardId) {
 		});
 	}
 	const front = U.el("cardFront");
-	if (front) front.focus();
+	const back = U.el("cardBack");
+	if (initFront && !initBack && back) back.focus();
+	else if (front) front.focus();
 }
 
 export const RENDER_ANKI = {

@@ -12,6 +12,7 @@
 #sidebar { display: flex; flex-direction: column; padding: 0 var(--bar-pad) var(--bar-pad); gap: 10px }
 #search { width: 100% }
 #tree { flex: 1; overflow-y: auto }
+#tree.is-scrolled { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 100%) }
 /* Seitenleiste: Scrollleiste nur beim Darüberfahren und schmal, damit sie neben dem Baum nicht stört. */
 #tree::-webkit-scrollbar { width: 6px }
 #tree::-webkit-scrollbar-thumb { background: transparent; border-width: 1px }
@@ -211,7 +212,7 @@ body.density-compact.sidebar-collapsed.panel-collapsed #app { grid-template-colu
    Karteikarten-Reiter am Inhalt. Die hinteren liegen etwas dunkler zurück, der vordere geht nahtlos in
    die Seite über: Die Tab-Reihe ragt 1px über die Oberkante des Inhalts, der vordere Reiter deckt sie ab. */
 body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) #mainWrap { overflow: visible; border: 0; border-radius: 0; background: transparent }
-body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) #main { border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--panel-solid) }
+body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) #mainStage { border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--panel-solid) }
 body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) #tabbar { align-items: flex-end; min-height: 0; padding: 0; background: transparent; overflow: visible }
 body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) #tabbar .tabstrip { position: relative; z-index: 1; align-items: flex-end; gap: 2px; margin-bottom: -1px; padding-left: var(--space-1) }
 body.tabs-reiter:not(.density-compact):not(.tabs-in-sidebar) #tabbar > .navbtn { margin-bottom: 3px }

@@ -62,7 +62,7 @@ function openPaletteUi(mode, placeholder, opts = {}) {
 		'<div id="paletteList" class="palette-list"></div>' +
 		(paletteMode === "newTab"
 			? '<div class="palette-foot"><span><kbd>↵</kbd> Öffnen</span><span><kbd>Esc</kbd> Schließen</span></div>'
-			: "") +
+			: '<div class="palette-foot"><span><kbd>↵</kbd> Öffnen</span><span><kbd>⇧↵</kbd> Neuer Tab</span><span><kbd>Esc</kbd> Schließen</span></div>') +
 		"</div>";
 	selIdx = 0;
 	renderList("");
@@ -188,9 +188,33 @@ function filterChatsByQuery(allChats, q, includeMessages, limit) {
 	return allChats.filter((s) => ids.has(String(s.id || "")));
 }
 
+function quickCreateItem(rawQ) {
+	const title = rawQ.trim();
+	if (title.length < 2) return null;
+	const lower = title.toLowerCase();
+	const exists = STATE.activePages().some((p) => String(p.title || "").trim().toLowerCase() === lower);
+	if (exists) return null;
+	return {
+		id: "quick-create",
+		type: "action",
+		icon: "plus",
+		label: "„" + title + "“ als neue Seite anlegen",
+		kind: "Schnell-Notiz",
+		run: async (opts) => {
+			const wsId = S.currentWorkspaceId || Object.keys(S.workspaces)[0] || "default";
+			const id = U.uid();
+			await STATE.dispatch("pageCreate", {
+				id, title, parentId: null, content: "", icon: null, tags: [], workspaceId: wsId,
+			});
+			TABS.openPage(id, opts && opts.newTab ? { newTab: true } : undefined);
+		},
+	};
+}
+
 function gather(q) {
 	const ql = q.trim().toLowerCase();
 	const rows = [];
+	const quick = quickCreateItem(q);
 
 	// Plus-Tab-Menü: Schnellaktionen oben, dann Seiten/Chats (Titel-Suche, mehr Treffer)
 	if (paletteMode === "newTab") {
@@ -204,6 +228,7 @@ function gather(q) {
 		const chats = filterChatsByQuery(loadChats(), ql, false, ql ? 8 : 4);
 		if (pages.length) rows.push({ head: ql ? "Seiten" : "Zuletzt" }, ...pages);
 		if (chats.length) rows.push({ head: "Chats" }, ...chats.map((s) => ({ type: "chat", chat: s })));
+		if (quick) rows.push({ head: "Neu anlegen" }, quick);
 		return rows;
 	}
 
@@ -217,6 +242,7 @@ function gather(q) {
 	if (chats.length) rows.push({ head: "Chats" }, ...chats.map((s) => ({ type: "chat", chat: s })));
 	if (prefs.length) rows.push({ head: "Einstellungen" }, ...prefs);
 	if (acts.length) rows.push({ head: "Aktionen" }, ...acts);
+	if (quick) rows.push({ head: "Neu anlegen" }, quick);
 	return rows;
 }
 
@@ -293,22 +319,22 @@ function moveSel(delta) {
 	if (selEl) selEl.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
-function runItem(it) {
-	const asNewTab = paletteMode === "newTab";
+function runItem(it, opts) {
+	const asNewTab = paletteMode === "newTab" || !!(opts && opts.newTab);
 	// WARUM: bei Treffer/Aktion keinen alten Fokus zurueckgeben - das Ziel setzt ihn selbst.
 	if (it) lastFocus = null;
 	closePalette();
 	if (!it) return;
 	if (it.type === "page") TABS.openPage(it.page.id, asNewTab ? { newTab: true } : undefined);
 	else if (it.type === "chat") TABS.openPage("chat:" + it.chat.id, asNewTab ? { newTab: true } : undefined);
-	else if (it.run) it.run();
+	else if (it.run) it.run({ newTab: asNewTab });
 }
 
 function wirePalette(el) {
 	el.addEventListener("click", (e) => {
 		if (e.target.closest("[data-palclose]")) { closePalette(); return; }
 		const btn = e.target.closest("[data-palidx]");
-		if (btn) { runItem(items[Number(btn.dataset.palidx)]); return; }
+		if (btn) { runItem(items[Number(btn.dataset.palidx)], { newTab: e.shiftKey || e.ctrlKey || e.metaKey }); return; }
 		// Klick/Tap auf Hintergrund, leeren Listenbereich oder Box schließt das Menü
 		if (e.target === el || e.target.id === "paletteList" || e.target.classList.contains("palette-box") || e.target.classList.contains("empty")) {
 			closePalette();
@@ -343,7 +369,7 @@ function wirePalette(el) {
 		if (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === "Escape") e.stopPropagation();
 		if (e.key === "ArrowDown") { e.preventDefault(); moveSel(1); }
 		else if (e.key === "ArrowUp") { e.preventDefault(); moveSel(-1); }
-		else if (e.key === "Enter") { e.preventDefault(); runItem(items[selIdx]); }
+		else if (e.key === "Enter") { e.preventDefault(); runItem(items[selIdx], { newTab: e.shiftKey || e.ctrlKey || e.metaKey }); }
 		else if (e.key === "Escape") { e.preventDefault(); closePalette(); }
 	});
 }

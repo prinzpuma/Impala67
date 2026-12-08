@@ -8,7 +8,8 @@
 .archived-banner span { color: var(--text); font-weight: var(--weight-medium) }
 .heft-archived-banner { position: sticky; top: 0; z-index: 10 }
 /* Seiten-Chrome (Pfad, Aktionen) und Dokumentfläche sind getrennt */
-.page-chrome { flex: 0 0 auto; padding: 7px 14px; min-height: 38px }
+.page-chrome { position: relative; z-index: 2; flex: 0 0 auto; padding: 7px 14px; min-height: 38px; transition: box-shadow var(--motion-fast) ease }
+.page-chrome.is-scrolled { box-shadow: 0 1px 0 var(--edge-soft), var(--shadow-sm) }
 .page-topbar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3) }
 .page-meta { width: min(720px, 100%); margin: 0 auto; padding: var(--space-1) var(--space-6) var(--space-1-5); flex-shrink: 0 }
 .breadcrumb { font-size: var(--text-sm); color: var(--text2); padding: 3px 0; display: flex; flex-wrap: nowrap; gap: var(--space-1); align-items: center; overflow-x: auto; scrollbar-width: none; white-space: nowrap }
@@ -52,13 +53,14 @@
 .page-icon:hover:not(:disabled) { background: var(--hover) }
 .addcover-btn { opacity: 0; transition: opacity var(--motion-fast) }
 .page-meta:hover .addcover-btn, .page-meta:focus-within .addcover-btn, body.is-touch .addcover-btn { opacity: 1 }
-#pageTitle { display: block; width: 100%; min-height: 44px; padding: 2px 0 var(--space-2); overflow: hidden; border: 0; background: transparent; font-family: var(--font-display); font-size: 36px; font-weight: 650; line-height: 1.2; letter-spacing: -.015em; white-space: pre-wrap; overflow-wrap: anywhere; resize: none }
+#pageTitle { display: block; width: 100%; min-height: 44px; padding: 2px 0 var(--space-2); overflow: hidden; border: 0; background: transparent; font-family: var(--font-display); font-optical-sizing: auto; font-size: 36px; font-weight: 650; line-height: 1.2; letter-spacing: -.015em; text-wrap: balance; white-space: pre-wrap; overflow-wrap: anywhere; resize: none }
 .page-toolbar { display: flex; gap: var(--space-2); align-items: center; padding: var(--space-1-5) 0 10px; border-bottom: 1px solid var(--edge-soft) }
 /* == Markdown == */
-.md h1, .md h2, .md h3 { margin: 0.9em 0 0.4em; line-height: 1.3 }
+.md h1, .md h2, .md h3 { margin: 0.9em 0 0.4em; line-height: 1.3; text-wrap: balance }
 .md h1 { font-size: 1.6em }
 .md h2 { font-size: 1.3em }
 .md h3 { font-size: 1.1em }
+.md p { text-wrap: pretty }
 .md p, .md ul, .md ol, .md pre, .md blockquote, .md table { margin: 0.5em 0 }
 .md ul, .md ol { padding-left: 1.4em }
 .md code { padding: 1px 5px; border-radius: var(--radius-xs); background: var(--surface-hover); font-family: var(--font-mono); font-size: .9em }
@@ -78,7 +80,8 @@
 .cover-grid { display: flex; flex-wrap: wrap; gap: var(--space-2) }
 .cover-swatch { width: 52px; height: 36px; min-height: 0; padding: 0; border: 1px solid var(--edge); border-radius: var(--radius-sm) }
 .cover-swatch:hover, .cover-swatch.active { outline: 2px solid var(--accent); outline-offset: 2px }
-.page-scroll { flex: 1; min-height: 0; width: 100%; overflow-y: auto; overflow-x: hidden }
+.page-scroll { position: relative; flex: 1; min-height: 0; width: 100%; overflow-y: auto; overflow-x: hidden }
+.page-scroll.is-scrolled { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 100%) }
 .editor-wrap { display: flex; width: 100%; min-height: 0; justify-content: center }
 /* Verwandte Seiten (related-pages.js): ruhige Chip-Zeile am Ende der Notiz */
 .related-pages { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1-5); width: min(760px, 100%); margin: 0 auto; padding: 0 var(--space-6) var(--space-8) }
@@ -118,6 +121,43 @@
 .pdf-viewer.collapsed .pdf-body { display: none }
 .pdf-fallback { text-align: center }
 .pdf-fallback p { margin: 0 0 var(--space-3); color: var(--text) }
+
+/* == Geteilte Ansicht (split-view.js) == */
+#splitResizer { flex: 0 0 5px; margin-left: -2px; position: relative; z-index: 4; cursor: col-resize; touch-action: none; background: transparent }
+#splitResizer::after { content: ""; position: absolute; top: 0; bottom: 0; left: 2px; width: 1px; background: var(--edge-soft); transition: background-color var(--motion-fast) ease, width var(--motion-fast) ease }
+#splitResizer:hover::after, body.split-resizing #splitResizer::after { left: 1px; width: 3px; background: var(--accent-border) }
+body.split-resizing { cursor: col-resize; user-select: none }
+.split-pane { flex: 0 0 50%; min-width: 280px; display: flex; flex-direction: column; overflow: hidden; background: var(--panel-solid) }
+.split-chrome { position: relative; z-index: 3; flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: 38px; padding: 7px 14px; transition: box-shadow var(--motion-fast) ease }
+.split-chrome.is-scrolled { box-shadow: 0 1px 0 var(--edge-soft), var(--shadow-sm) }
+.split-head-left { position: relative; min-width: 0; flex: 1 }
+.split-picker-btn { display: inline-flex; align-items: center; gap: var(--space-1-5); max-width: 100%; min-height: 28px; padding: 2px var(--space-2); border-radius: var(--radius-btn); font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--text) }
+.split-head-ic { flex-shrink: 0; display: inline-flex; align-items: center }
+.split-head-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.split-head-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0 }
+.split-picker { position: absolute; top: calc(100% + 4px); left: 0; z-index: var(--z-menu); width: min(290px, 75vw); padding: var(--bar-pad); border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--menu-bg); box-shadow: var(--shadow-pop) }
+.split-picker .search-field { width: 100%; margin-bottom: var(--space-1-5) }
+.split-pick-list { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 1px }
+.split-pick-item { display: flex; align-items: center; gap: var(--space-2); width: 100%; text-align: left }
+.split-pick-item.active { background: var(--selected); color: var(--text) }
+.split-pick-ic { flex-shrink: 0; display: inline-flex; align-items: center }
+.split-pick-t { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.split-pick-empty { padding: var(--space-3); text-align: center; color: var(--text2); font-size: var(--text-xs) }
+.split-scroll { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden }
+.split-scroll.is-scrolled { -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 100%); mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 100%) }
+.split-doc { width: min(680px, 100%); margin: 0 auto; padding: var(--space-4) var(--space-6) var(--space-8) }
+.split-title { margin: 0 0 var(--space-4); font-family: var(--font-display); font-optical-sizing: auto; font-size: 28px; font-weight: 650; line-height: 1.25; letter-spacing: -.015em; text-wrap: balance; color: var(--text) }
+.split-body { font-family: var(--font-read); font-optical-sizing: auto; font-size: var(--font-read-size); line-height: 1.65; color: var(--text); text-wrap: pretty }
+.split-empty { color: var(--text2); font-size: var(--text-sm) }
+.split-pdf-wrap { margin: 0 0 var(--space-4) }
+.split-heft { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); padding-top: var(--space-2) }
+.split-heft-preview { width: 100%; border-radius: var(--radius-md); overflow: hidden; box-shadow: var(--shadow-card); background: var(--heft-paper) }
+.split-heft-preview img { display: block; width: 100%; height: auto }
+@media (max-width: 980px) {
+	#mainStage { flex-direction: column }
+	#splitResizer { display: none }
+	.split-pane { flex: 1 1 50%; min-width: 0; border-top: 1px solid var(--edge-soft) }
+}
 .pdf-pages-stack { display: flex; flex-direction: column; align-items: center; gap: var(--space-4); width: 100% }
 .pdf-page-sheet { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; border-radius: 4px; background: #fff; box-shadow: 0 4px 18px rgb(0 0 0 / .32) }
 .pdf-page-canvas { display: block; max-width: 100%; border-radius: 4px }

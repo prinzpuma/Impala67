@@ -324,4 +324,12 @@ export function wireSidebarEvents() {
 		document.body.style.removeProperty("--sidebar-w");
 		try { localStorage.removeItem(SIDEBAR_W_KEY); } catch { /* ignore */ }
 	});
+	// Weiche Scroll-Kante am Seitenbaum, sobald nach unten gescrollt wird
+	const tree = $("tree");
+	if (tree && !tree._scrollFadeWired) {
+		tree._scrollFadeWired = true;
+		tree.addEventListener("scroll", () => {
+			tree.classList.toggle("is-scrolled", tree.scrollTop > 4);
+		}, { passive: true });
+	}
 }

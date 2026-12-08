@@ -219,7 +219,11 @@ window.addEventListener("pageshow", resetTransientUiLayers);
 
 	<div id="mainWrap">
 		<div id="tabbar"></div>
-		<main id="main"></main>
+		<div id="mainStage">
+			<main id="main"></main>
+			<div id="splitResizer" hidden title="Ziehen zum Anpassen · Doppelklick = 50/50"></div>
+			<aside id="splitPane" class="split-pane" hidden aria-label="Geteilte Ansicht"></aside>
+		</div>
 	</div>
 
 	<aside id="panel">

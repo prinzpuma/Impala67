@@ -70,7 +70,8 @@ body.density-compact #panel { border-left: 1px solid var(--edge) }
 
 /* == Hauptbereich == */
 #mainWrap { display: flex; flex-direction: column; overflow: hidden }
-#main { flex: 1; display: flex; flex-direction: column; overflow: hidden }
+#mainStage { flex: 1; min-height: 0; display: flex; overflow: hidden }
+#main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; overflow: hidden }
 /* == App-Höhe: dvh statt vh, sonst verdeckt die mobile Adressleiste den unteren Rand == */
 #app { height: 100dvh }
 @media (max-width: 980px) {

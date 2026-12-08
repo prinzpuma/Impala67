@@ -4,6 +4,8 @@ import { S } from "./state.js";
 import { U } from "./util.js";
 import { RENDER } from "./render.js";
 import { SEARCH } from "./search.js";
+import { TABS } from "./tabs.js";
+import { SPLIT } from "./split-view.js";
 import { POPOVERS } from "./popovers.js";
 import { VOICE } from "./voice.js";
 import { toggleSidebar } from "./sidebar-toggle.js";
@@ -62,6 +64,7 @@ export function wireShortcuts() {
 		if (e.key === "Escape") {
 			if (VOICE.isActive()) { VOICE.stop(); return; }
 			if (SEARCH.isPaletteOpen()) { SEARCH.closePalette(); return; }
+			if (SPLIT.closePicker()) return;
 			const closed = POPOVERS.closeAll();
 			if (closed.model) RENDER.renderModelMenu();
 			if (closed.sidebar) RENDER.renderSidebar();
@@ -94,6 +97,27 @@ export function wireShortcuts() {
 			e.preventDefault();
 			SEARCH.handleSearchToggle({ focus: true });
 			return;
+		}
+
+		// Strg/Cmd+1..9 wechselt direkt zu offenen Tabs (9 = letzter Tab)
+		if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key >= "1" && e.key <= "9") {
+			if (S.tabs && S.tabs.length) {
+				const n = Number(e.key);
+				const idx = n === 9 ? S.tabs.length - 1 : n - 1;
+				if (idx >= 0 && idx < S.tabs.length) {
+					e.preventDefault();
+					TABS.openPage(S.tabs[idx]);
+					return;
+				}
+			}
+		}
+
+		// Alt+← / Alt+→ navigiert im Verlauf; Alt+T öffnet das Neue-Tab-Menü; Alt+S schaltet Split-View um
+		if (e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !isTypingTarget(e.target)) {
+			if (e.key === "ArrowLeft") { e.preventDefault(); TABS.navBack(); return; }
+			if (e.key === "ArrowRight") { e.preventDefault(); TABS.navForward(); return; }
+			if (e.key.toLowerCase() === "t") { e.preventDefault(); SEARCH.openNewTabMenu({ focus: true }); return; }
+			if (e.key.toLowerCase() === "s") { e.preventDefault(); SPLIT.toggle(); return; }
 		}
 
 		// Anki-Study: ␣/Enter = Antwort, bei Rückseite = Gut; 1–4 = bewerten

@@ -12,6 +12,7 @@ import { POPOVERS } from "./popovers.js";
 import { LECTURE_SCHEMA } from "./db-view.js";
 import { focusRenameInput, movePageSubtreeToWorkspace } from "./app-sidebar-events.js";
 import { PLATFORM } from "./platform.js";
+import { SPLIT } from "./split-view.js";
 import { closeTopMenu, focusPageTitle } from "./app-ui.js";
 import { closeOverlay, openPromptDialog, openMoveDialog, duplicatePage, newPageFlow } from "./app-dialogs.js";
 import { FACH } from "./fach.js";
@@ -147,6 +148,12 @@ export async function handlePageClick(t, e) {
 		await movePageSubtreeToWorkspace(moveId, wsId);
 		S.movePageId = null;
 		closeOverlay();
+		return true;
+	}
+	if (t.dataset.splittoggle) {
+		S.topMenu = null;
+		SPLIT.toggle();
+		renderMain();
 		return true;
 	}
 	if (t.dataset.pageopennew) {

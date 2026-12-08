@@ -3,6 +3,9 @@ import { CHATS } from "./chats.js";
 import { COLLAPSE } from "./collapse.js";
 import { DB } from "./db.js";
 import { EDITOR } from "./editor.js";
+import { hideOutline } from "./editor-outline.js";
+import { hideSelBar } from "./editor-selbar.js";
+import { SPLIT } from "./split-view.js";
 import { AI } from "./ai.js";
 import { PDFS } from "./pdfs.js";
 import { RENDER_ANKI } from "./render-anki.js";
@@ -680,7 +683,9 @@ function renderMain() {
 	// Klassen sind O(1), werden vor dem DOM-Abgleich gesetzt und verhindern außerdem
 	// einen kurzen Zwischenzustand beim Wechsel in Heft- oder Lernansichten.
 	document.body.classList.toggle("heft-open", S.view === "page" && pg?.kind === "heft");
-	document.body.classList.toggle("page-open", S.view === "page" && pg?.kind !== "heft");
+	const isNotePage = S.view === "page" && pg?.kind !== "heft";
+	document.body.classList.toggle("page-open", isNotePage);
+	if (!isNotePage) { hideOutline(); hideSelBar(); }
 	document.body.classList.toggle("anki-view-open", S.view === "anki");
 	document.body.classList.toggle("anki-study-open", S.view === "anki" && S.ankiTab === "study");
 	document.body.classList.toggle("zs-view-open", S.view === "zeitstrahl");
@@ -794,6 +799,7 @@ function renderMain() {
 			PDFS.mountViewer(v, pg.pdfId, { title: pg.title });
 		}
 	}
+	if (SPLIT.isOpen()) SPLIT.refresh();
 }
 
 function pdfEmbedBlockHtml(pg) {
@@ -826,6 +832,7 @@ function moreMenuHtml(pg) {
 			{ label: "Rückgängig", icon: "undo", hint: "Strg+Z", attrs: { "data-editundo": "1" } },
 			{ label: "Wiederholen", icon: "redo", hint: "Strg+Y", attrs: { "data-editredo": "1" } },
 			"-",
+			{ label: SPLIT.isOpen() ? "Geteilte Ansicht schließen" : "Geteilte Ansicht", icon: "columns", hint: "Alt+S", attrs: { "data-splittoggle": pg.id } },
 			{ label: "Verlauf", icon: "history", id: "btnHistory" },
 			{ label: "Icon ändern", icon: "smile", attrs: { "data-iconpick": "1" } },
 			{ label: "Cover ändern", icon: "image", attrs: { "data-coverpick": "1" } },

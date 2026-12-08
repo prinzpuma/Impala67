@@ -35,6 +35,8 @@ import {
 	linkMenu,
 	mathEdit,
 } from "./editor-menus.js";
+import { attachOutline, scheduleOutlineRefresh } from "./editor-outline.js";
+import { wireSelBar, hideSelBar } from "./editor-selbar.js";
 import {
 	inlineHtml,
 	mdFromEditable,
@@ -346,6 +348,7 @@ export const EDITOR = (() => {
 
 	// ---------- Speichern (Hintergrund-Markdown) ----------
 	function save(now) {
+		scheduleOutlineRefresh();
 		clearTimeout(saveTimer);
 		saveTimer = 0;
 		const run = () => {
@@ -1880,6 +1883,9 @@ export const EDITOR = (() => {
 			render();
 			wire();
 			wireGlobal();
+			attachOutline(host);
+			wireSelBar({ wrapSelection, hasOpenMenu: () => !!(slash || linkMenu || mathEdit) });
+			if (pageChanged) hideSelBar();
 		} finally {
 			finish();
 		}
