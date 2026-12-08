@@ -4,7 +4,6 @@ import org.impala67.app.study.LearningTime
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
-import kotlin.math.roundToInt
 
 // UniFFI-Datensätze aus dem Rust-Kern (core/impala-ffi/src/analysis.rs)
 typealias RateRow = uniffi.impala_ffi.RateRow
@@ -30,12 +29,7 @@ fun uniffi.impala_ffi.ImpalaCore.patterns(livePages: Collection<String>? = null)
 
 // ---------- Lernanalyse der Startseite (lernanalyse.js) ----------
 
-fun dur(minutes: Double): String {
-    val m0 = minutes.roundToInt()
-    val h = m0 / 60
-    val m = m0 % 60
-    return if (h > 0) "$h h" + (if (m > 0) " $m" else "") else "$m Min"
-}
+fun dur(minutes: Double): String = uniffi.impala_ffi.formatDuration(minutes)
 
 fun goalOf(time: LearningTime, goalMin: Int, today: LocalDate = LocalDate.now()): Goal {
     val days = time.week(today).map { it / 60.0 }

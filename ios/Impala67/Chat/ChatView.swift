@@ -98,7 +98,7 @@ private struct EmptyChat: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s3) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("\(greeting).").font(.system(size: TextSize.lg, weight: .semibold))
+                Text("\(HomeFormat.greet()).").font(.system(size: TextSize.lg, weight: .semibold))
                 Text("Was möchtest du heute verstehen?").font(.system(size: TextSize.lg))
             }
             .foregroundStyle(Impala.text)
@@ -127,11 +127,6 @@ private struct EmptyChat: View {
             }
         }
         .padding(.top, Space.s6)
-    }
-
-    private var greeting: String {
-        let h = Calendar.current.component(.hour, from: Date())
-        return h < 5 ? "Gute Nacht" : h < 11 ? "Guten Morgen" : h < 18 ? "Guten Tag" : "Guten Abend"
     }
 }
 

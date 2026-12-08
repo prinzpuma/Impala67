@@ -11,31 +11,9 @@ import { CORE } from "./rust-core.js";
 const esc = (s) => U.esc(s);
 const DAY = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const GEAR = icon("gear", "", 17);
-// PERF: Formatter einmal bauen; toLocale*String erzeugt bei jedem Aufruf (pro Listenzeile) einen neuen.
-const TIME_FMT = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" });
-const WEEKDAY_FMT = new Intl.DateTimeFormat("de-DE", { weekday: "long" });
-const SHORT_DATE_FMT = new Intl.DateTimeFormat("de-DE", { day: "numeric", month: "short" });
-
-
-function when(iso) {
-	const d = new Date(iso);
-	if (isNaN(d)) return "";
-	const min = Math.round((Date.now() - d) / 60000);
-	if (min < 1) return "gerade eben";
-	if (min < 60) return `vor ${min} Min.`;
-	const today = new Date(); today.setHours(0, 0, 0, 0);
-	const time = TIME_FMT.format(d);
-	if (d >= today) return `heute ${time}`;
-	if (d >= today - 864e5) return `gestern ${time}`;
-	if (d >= today - 6 * 864e5) return WEEKDAY_FMT.format(d);
-	return SHORT_DATE_FMT.format(d);
-}
-
-function dur(min) {
-	min = Math.round(min);
-	const h = Math.floor(min / 60), m = min % 60;
-	return h ? `${h} h${m ? " " + m : ""}` : `${m} Min`;
-}
+// Zeitangaben aus dem Kern (relative_time.rs, learning_time.rs), gleich in allen Versionen.
+const when = (iso) => CORE.relativeTime(String(iso || ""), Date.now());
+const dur = (min) => CORE.formatDuration(Number(min) || 0);
 
 // Sekunden pro Karte: eigene Denkzeit (Median) plus Aufdecken und Bewerten; ohne Daten 20 s
 function secPerCard() {

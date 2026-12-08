@@ -24,6 +24,7 @@ pub mod order;
 pub mod query;
 mod record;
 pub mod reduce;
+pub mod relative_time;
 pub mod search;
 pub mod stats;
 pub mod study;

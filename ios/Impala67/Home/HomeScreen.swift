@@ -115,7 +115,7 @@ struct HomeScreen: View {
                     .transition(.opacity.combined(with: .move(edge: .top)))
                 }
                 VStack(alignment: .leading, spacing: Space.s2) {
-                    Text("\(Self.greeting())\(settings.name.isEmpty ? "" : ", " + settings.name).")
+                    Text("\(HomeFormat.greet())\(settings.name.isEmpty ? "" : ", " + settings.name).")
                         .font(.system(size: TextSize.xl, weight: .bold, design: .rounded))
                         .foregroundStyle(Impala.text)
                     lead(fresh: last == nil && !hasCards, open: open, hasCards: hasCards, estMin: estMin, nudge: nudge)
@@ -279,12 +279,6 @@ struct HomeScreen: View {
                 }
             }
         }
-    }
-
-    /// Wie render.js: Nacht bis 5, Morgen bis 11, Tag bis 18.
-    static func greeting(_ date: Date = .now) -> String {
-        let h = Calendar.current.component(.hour, from: date)
-        return h < 5 ? "Gute Nacht" : h < 11 ? "Guten Morgen" : h < 18 ? "Guten Tag" : "Guten Abend"
     }
 
     private func create(_ choice: NewPageChoice) {

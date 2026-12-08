@@ -1,5 +1,6 @@
 "use strict";
 import { CHATS } from "./chats.js";
+import { CORE } from "./rust-core.js";
 import { COLLAPSE } from "./collapse.js";
 import { DB } from "./db.js";
 import { EDITOR } from "./editor.js";
@@ -900,8 +901,7 @@ function renderHome(main) {
 	const conflictCount = Math.max(loadPendingConflicts().length, pages.filter(isConflictPage).length);
 	const recent = pages.filter((p) => !isConflictPage(p)).sort(U.byNewest).slice(0, 6);
 	const homeStudy = STATE.studySnapshot(null).counts;
-	const hour = new Date().getHours();
-	const greeting = hour < 5 ? "Gute Nacht" : hour < 11 ? "Guten Morgen" : hour < 18 ? "Guten Tag" : "Guten Abend";
+	const greeting = CORE.greeting(new Date().getHours());
 	const dateLine = new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
 	const lzTotals = (LERNZEIT.totalsByDay && LERNZEIT.totalsByDay()) || null;
 	const lz = (LERNZEIT.statsForHome && (lzTotals ? LERNZEIT.statsForHome(lzTotals) : LERNZEIT.statsForHome())) || { goalPct: 0 };

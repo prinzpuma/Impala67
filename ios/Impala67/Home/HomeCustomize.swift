@@ -154,12 +154,13 @@ struct HomeSettingsSections: View {
 enum HomeFormat {
     static let days = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 
-    /// `dur()`: „45 Min“, „2 h“, „1 h 30“.
-    static func dur(_ minutes: Double) -> String {
-        let m = Int(minutes.rounded())
-        let h = m / 60, r = m % 60
-        return h > 0 ? "\(h) h" + (r > 0 ? " \(r)" : "") : "\(m) Min"
+    /// Begrüßung nach Uhrzeit wie render.js (Kern): Nacht bis 5, Morgen bis 11, Tag bis 18.
+    static func greet(_ date: Date = .now) -> String {
+        greeting(hour: UInt32(Calendar.current.component(.hour, from: date)))
     }
+
+    /// `dur()`: „45 Min“, „2 h“, „1 h 30“ (Kern).
+    static func dur(_ minutes: Double) -> String { formatDuration(minutes: minutes) }
 
     static func days(_ n: Int, _ one: String = "Tag", _ many: String = "Tagen") -> String { "\(n) " + (n == 1 ? one : many) }
 
@@ -176,40 +177,8 @@ enum HomeFormat {
         )
     }
 
-    private static func parseIsoDate(_ iso: String) -> Date? {
-        if let d = try? Date(iso, strategy: .iso8601) { return d }
-        let f1 = ISO8601DateFormatter()
-        f1.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let d = f1.date(from: iso) { return d }
-        let f2 = ISO8601DateFormatter()
-        f2.formatOptions = [.withInternetDateTime]
-        return f2.date(from: iso)
-    }
-
-    /// `when()`: „gerade eben“, „vor 5 Min.“, „heute 14:02“, „gestern …“, Wochentag, Datum.
+    /// `when()`: „gerade eben“, „vor 5 Min.“, „heute 14:02“, „gestern …“, Wochentag, Datum (Kern).
     static func whenText(_ iso: String, now: Date = .now) -> String {
-        guard !iso.isEmpty, let date = parseIsoDate(iso) else { return "" }
-        let diffSec = now.timeIntervalSince(date)
-        let min = Int((diffSec / 60.0).rounded())
-        if min < 1 { return "gerade eben" }
-        if min < 60 { return "vor \(min) Min." }
-        let cal = Calendar.current
-        let timeFormatter = DateFormatter()
-        timeFormatter.locale = Locale(identifier: "de_DE")
-        timeFormatter.dateFormat = "HH:mm"
-        let time = timeFormatter.string(from: date)
-        if cal.isDateInToday(date) { return "heute \(time)" }
-        if cal.isDateInYesterday(date) { return "gestern \(time)" }
-        let daysAgo = cal.dateComponents([.day], from: cal.startOfDay(for: date), to: cal.startOfDay(for: now)).day ?? 0
-        if daysAgo <= 6 {
-            let weekdayFormatter = DateFormatter()
-            weekdayFormatter.locale = Locale(identifier: "de_DE")
-            weekdayFormatter.dateFormat = "EEEE"
-            return weekdayFormatter.string(from: date)
-        }
-        let shortDateFormatter = DateFormatter()
-        shortDateFormatter.locale = Locale(identifier: "de_DE")
-        shortDateFormatter.dateFormat = "d. MMM"
-        return shortDateFormatter.string(from: date)
+        relativeTime(iso: iso, nowMs: Int64(now.timeIntervalSince1970 * 1000), zone: SystemZone.shared)
     }
 }

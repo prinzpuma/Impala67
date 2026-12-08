@@ -1,15 +1,12 @@
 package org.impala67.app.home
 
+import org.impala67.app.study.SystemZone
 import uniffi.impala_ffi.HomeArticleInfo
 import uniffi.impala_ffi.PageKind
 import uniffi.impala_ffi.PageSummary
-import java.time.Duration
-import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
-import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -57,47 +54,21 @@ data class ArticleState(val article: HomeArticleInfo, val teaser: String, val bo
     val read get() = article.readAt != null
 }
 
-/** Texte und Zeitangaben wie in home-view.js (deutsch, relative Zeiten). */
+/** Texte und Zeitangaben wie in home-view.js; Begrüßung, relative Zeit und Dauer aus dem Kern. */
 object HomeText {
-    private val de = Locale.GERMAN
-    private val time = DateTimeFormatter.ofPattern("HH:mm", de)
-    private val shortDate = DateTimeFormatter.ofPattern("d. MMM", de)
-    private val dateLine = DateTimeFormatter.ofPattern("EEEE, d. MMMM", de)
+    private val dateLine = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMAN)
+    private val zone = SystemZone()
     val days = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
-    fun greeting(now: LocalTime = LocalTime.now()) = when (now.hour) {
-        in 0..4 -> "Gute Nacht"
-        in 5..10 -> "Guten Morgen"
-        in 11..17 -> "Guten Tag"
-        else -> "Guten Abend"
-    }
+    fun greeting(now: LocalTime = LocalTime.now()) = uniffi.impala_ffi.greeting(now.hour.toUInt())
 
     fun dateLine(day: LocalDate = LocalDate.now()): String = day.format(dateLine)
 
     /** `when()`: „gerade eben“, „vor 5 Min.“, „heute 14:02“, „gestern …“, Wochentag, Datum. */
-    fun whenText(iso: String, zone: ZoneId = ZoneId.systemDefault()): String {
-        val at = runCatching { Instant.parse(iso) }.getOrNull() ?: return ""
-        val min = Duration.between(at, Instant.now()).toMillis() / 60_000.0
-        if (min < 1) return "gerade eben"
-        if (min < 60) return "vor ${min.roundToInt()} Min."
-        val local = at.atZone(zone)
-        val today = LocalDate.now(zone)
-        val day = local.toLocalDate()
-        return when {
-            !day.isBefore(today) -> "heute ${local.format(time)}"
-            !day.isBefore(today.minusDays(1)) -> "gestern ${local.format(time)}"
-            !day.isBefore(today.minusDays(6)) -> day.dayOfWeek.getDisplayName(TextStyle.FULL, de)
-            else -> local.format(shortDate)
-        }
-    }
+    fun whenText(iso: String): String = uniffi.impala_ffi.relativeTime(iso, System.currentTimeMillis(), zone)
 
     /** `dur()`: „45 Min“, „2 h“, „1 h 30“. */
-    fun dur(minutes: Double): String {
-        val m = minutes.roundToInt()
-        val h = m / 60
-        val r = m % 60
-        return if (h > 0) "$h h" + (if (r > 0) " $r" else "") else "$m Min"
-    }
+    fun dur(minutes: Double): String = uniffi.impala_ffi.formatDuration(minutes)
 
     fun cards(n: Int) = "$n " + if (n == 1) "Karte" else "Karten"
     fun dayCount(n: Int, singular: String = "Tag", plural: String = "Tagen") = "$n " + if (n == 1) singular else plural

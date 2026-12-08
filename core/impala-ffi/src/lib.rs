@@ -34,6 +34,7 @@ mod markdown;
 mod pages;
 mod palette;
 mod rag;
+mod relative_time;
 mod scan;
 #[cfg(test)]
 mod start_workflow_tests;

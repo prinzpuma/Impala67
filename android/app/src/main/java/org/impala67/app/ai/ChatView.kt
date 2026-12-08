@@ -260,8 +260,7 @@ private fun RoundButton(icon: Int, label: String, background: Color, tint: Color
 @Composable
 private fun EmptyChat(modifier: Modifier, onSuggest: (String) -> Unit) {
     val c = Impala.colors
-    val hour = LocalTime.now().hour
-    val greeting = if (hour < 5) "Gute Nacht" else if (hour < 11) "Guten Morgen" else if (hour < 18) "Guten Tag" else "Guten Abend"
+    val greeting = uniffi.impala_ffi.greeting(LocalTime.now().hour.toUInt())
     Column(modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s5), verticalArrangement = Arrangement.spacedBy(Space.s3)) {
         ChatOrb()
         Text("$greeting.", color = c.text, fontSize = TextSize.lg, fontWeight = FontWeight.SemiBold)

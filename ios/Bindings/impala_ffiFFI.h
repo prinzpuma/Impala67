@@ -2192,6 +2192,11 @@ RustBuffer uniffi_impala_ffi_fn_func_embedding_setup(void*_Nonnull core, RustBuf
 RustBuffer uniffi_impala_ffi_fn_func_flatten_decks(RustBuffer overview, RustBuffer collapsed, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FORMAT_DURATION
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FORMAT_DURATION
+RustBuffer uniffi_impala_ffi_fn_func_format_duration(double minutes, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FORMAT_SYNC_USAGE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FORMAT_SYNC_USAGE
 RustBuffer uniffi_impala_ffi_fn_func_format_sync_usage(double bytes, RustCallStatus *_Nonnull out_status
@@ -2206,6 +2211,11 @@ RustBuffer uniffi_impala_ffi_fn_func_generate_sync_key(RustCallStatus *_Nonnull 
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRADE_TIER
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRADE_TIER
 uint8_t uniffi_impala_ffi_fn_func_grade_tier(double grade, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GREETING
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GREETING
+RustBuffer uniffi_impala_ffi_fn_func_greeting(uint32_t hour, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_BUILD_PDF
@@ -2409,6 +2419,11 @@ RustBuffer uniffi_impala_ffi_fn_func_overview_subject(RustCallStatus *_Nonnull o
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_PICK_ARTICLE_TOPIC
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_PICK_ARTICLE_TOPIC
 RustBuffer uniffi_impala_ffi_fn_func_pick_article_topic(RustBuffer topics_raw, RustBuffer history_first_topics, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_RELATIVE_TIME
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_RELATIVE_TIME
+RustBuffer uniffi_impala_ffi_fn_func_relative_time(RustBuffer iso, int64_t now_ms, void*_Nonnull zone, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_RESOLVED_HEFT_COVER
@@ -2968,6 +2983,12 @@ uint16_t uniffi_impala_ffi_checksum_func_flatten_decks(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_FORMAT_DURATION
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_FORMAT_DURATION
+uint16_t uniffi_impala_ffi_checksum_func_format_duration(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_FORMAT_SYNC_USAGE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_FORMAT_SYNC_USAGE
 uint16_t uniffi_impala_ffi_checksum_func_format_sync_usage(void
@@ -2983,6 +3004,12 @@ uint16_t uniffi_impala_ffi_checksum_func_generate_sync_key(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRADE_TIER
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRADE_TIER
 uint16_t uniffi_impala_ffi_checksum_func_grade_tier(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GREETING
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GREETING
+uint16_t uniffi_impala_ffi_checksum_func_greeting(void
     
 );
 #endif
@@ -3223,6 +3250,12 @@ uint16_t uniffi_impala_ffi_checksum_func_overview_subject(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_PICK_ARTICLE_TOPIC
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_PICK_ARTICLE_TOPIC
 uint16_t uniffi_impala_ffi_checksum_func_pick_article_topic(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_RELATIVE_TIME
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_RELATIVE_TIME
+uint16_t uniffi_impala_ffi_checksum_func_relative_time(void
     
 );
 #endif

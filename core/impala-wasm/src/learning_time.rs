@@ -78,6 +78,24 @@ pub fn lz_home_nudge_text(
     nudge.message()
 }
 
+/// Lernzeit: „45 Min“, „2 h“, „1 h 30“.
+#[wasm_bindgen(js_name = formatDuration)]
+pub fn format_duration(minutes: f64) -> String {
+    learning_time::format_duration(minutes)
+}
+
+/// „gerade eben“, „vor 5 Min.“, „heute 14:02“, „gestern …“, Wochentag, „8. Dez.“ (Ortszeit des Browsers).
+#[wasm_bindgen(js_name = relativeTime)]
+pub fn relative_time(iso: &str, now_ms: f64) -> String {
+    impala_model::relative_time::relative_time(iso, now_ms as i64, &browser_zone())
+}
+
+/// Begrüßung nach Stunde der Ortszeit.
+#[wasm_bindgen(js_name = greeting)]
+pub fn greeting(hour: u32) -> String {
+    impala_model::relative_time::greeting(hour).into()
+}
+
 /// Erfassungs-Zustandsmaschine (Tracker) für die PWA.
 #[wasm_bindgen]
 pub struct LzSessionTracker(learning_time::SessionTracker);

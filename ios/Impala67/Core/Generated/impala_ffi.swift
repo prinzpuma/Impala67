@@ -27329,6 +27329,16 @@ public func flattenDecks(overview: [DeckOverview], collapsed: [String]) -> [Deck
 })
 }
 /**
+ * Lernzeit: „45 Min“, „2 h“, „1 h 30“.
+ */
+public func formatDuration(minutes: Double) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_format_duration(
+        FfiConverterDouble.lower(minutes),$0
+    )
+})
+}
+/**
  * Speicheranzeige vor dem ersten Abruf.
  */
 public func formatSyncUsage(bytes: Double) -> String  {
@@ -27354,6 +27364,16 @@ public func gradeTier(grade: Double) -> UInt8  {
     return try!  FfiConverterUInt8.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_grade_tier(
         FfiConverterDouble.lower(grade),$0
+    )
+})
+}
+/**
+ * „Gute Nacht“ / „Guten Morgen“ / „Guten Tag“ / „Guten Abend“ nach Stunde der Ortszeit.
+ */
+public func greeting(hour: UInt32) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_greeting(
+        FfiConverterUInt32.lower(hour),$0
     )
 })
 }
@@ -27764,6 +27784,18 @@ public func pickArticleTopic(topicsRaw: String, historyFirstTopics: [String]) ->
     )
 })
 }
+/**
+ * „gerade eben“, „vor 5 Min.“, „heute 14:02“, „gestern …“, Wochentag, „8. Dez.“; ungültig: „“.
+ */
+public func relativeTime(iso: String, nowMs: Int64, zone: DeviceZone) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_relative_time(
+        FfiConverterString.lower(iso),
+        FfiConverterInt64.lower(nowMs),
+        FfiConverterTypeDeviceZone_lower(zone),$0
+    )
+})
+}
 public func resolvedHeftCover(cover: String, title: String, id: String) -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_resolved_heft_cover(
@@ -28020,6 +28052,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_flatten_decks() != 50954) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_format_duration() != 3183) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_format_sync_usage() != 35532) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -28027,6 +28062,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_grade_tier() != 15175) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_greeting() != 33026) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_heft_build_pdf() != 18652) {
@@ -28147,6 +28185,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_pick_article_topic() != 28913) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_relative_time() != 26256) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_resolved_heft_cover() != 12440) {
