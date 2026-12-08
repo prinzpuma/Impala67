@@ -3,38 +3,22 @@
    Nur Tokens aus tokens.css verwenden; Bausteine (Knöpfe, Menüs, Felder) stehen in ui.css.
    ========================================================================== */
 
-.anki-import-modal { width: min(600px, 92vw) }
-.anki-import-format { max-height: 220px; overflow: auto; padding: 10px; margin-top: var(--space-2); white-space: pre-wrap; color: var(--text2); background: var(--surface); border: 1px solid var(--edge-soft); border-radius: var(--radius-md); font-size: var(--text-xs) }
-.anki-import-summary { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding: 10px; background: var(--surface); border-radius: var(--radius-md) }
-.anki-import-errors { display: grid; gap: var(--space-1); padding: 10px; color: var(--danger); background: rgb(var(--danger-rgb) / .1); border-radius: var(--radius-md) }
+.anki-import-format { max-height: 220px; overflow: auto; padding: var(--space-2) var(--space-3); margin-top: var(--space-2); white-space: pre-wrap; color: var(--text2); background: var(--surface); border: 1px solid var(--edge-soft); border-radius: var(--radius-md); font-size: var(--text-xs) }
+.anki-import-summary { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); padding: var(--space-2) var(--space-3); background: var(--surface); border-radius: var(--radius-md) }
+.anki-import-errors { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); color: var(--danger); background: var(--danger-soft); border-radius: var(--radius-md) }
 .anki-import-errors small { white-space: pre-line }
-.anki-import-sample { max-height: 220px; overflow: auto; padding-left: 22px }
-.anki-import-sample li { padding: 5px 0 }
+.anki-import-sample { max-height: 220px; overflow: auto; padding-left: var(--space-5) }
+.anki-import-sample li { padding: var(--space-1) 0 }
 .anki-import-sample small { display: block; color: var(--text2) }
-.anki-import-modal label.check { display: flex; align-items: center; gap: var(--space-2); color: var(--text) }
-.anki-import-modal label.check input { width: auto }
 .card-face { padding: 18px; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--edge) }
 .card-face.back { border-color: var(--accent-border) }
 .grades { display: flex; gap: var(--space-2) }
 .grades button { flex: 1 }
-.cards-list { max-height: 55dvh; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-2) }
-.card-row { display: flex; flex-direction: column; gap: var(--space-1-5); padding: 10px; border: 1px solid var(--edge); border-radius: var(--radius-md) }
-.card-row textarea { resize: vertical; font-size: var(--text-sm) }
-.card-row .card-meta { display: flex; justify-content: space-between; align-items: center; font-size: var(--text-xs); color: var(--text2) }
-/* == Karten-Editor (Modal): klar, mit echtem Stapel-Select == */
-.card-editor { display: flex; flex-direction: column; gap: 10px }
-.card-editor h3 { margin: 0 0 2px }
-.card-editor label { font-size: var(--text-sm); color: var(--text2); font-weight: 600 }
-.card-editor textarea, .card-editor select, .card-editor .card-deck-new { width: 100% }
+/* Karten-Editor (Dialog) */
 .card-editor textarea { min-height: 88px; resize: vertical; line-height: 1.45 }
-.card-deck-row { display: flex; flex-direction: column; gap: var(--space-1-5) }
-/* erbt globales select-Styling (kein OS-Menülist-Look) */
-.card-deck-row select { width: 100%; cursor: pointer }
-.card-deck-new { margin-top: 0 }
-.card-advanced { margin-top: 2px; border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); padding: var(--space-2) 10px }
-.card-advanced summary { cursor: pointer; color: var(--text2); font-size: var(--text-sm); user-select: none }
+.card-advanced { padding: var(--space-2) var(--space-3); border: 1px solid var(--edge-soft); border-radius: var(--radius-lg) }
+.card-advanced summary { color: var(--text2); font-size: var(--text-sm); cursor: pointer; user-select: none }
 .card-advanced[open] summary { margin-bottom: var(--space-2); color: var(--text) }
-.card-editor .modal-actions { margin-top: var(--space-1) }
 /* == Anki-Bereich: Stapel, Browser, Statistik, Lernen == */
 /* ♻️ Nur noch, was hier wirklich gilt: max-width/gap kommen aus „Stapel-Übersicht v2". */
 .deck-list { display: flex; flex-direction: column }

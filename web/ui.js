@@ -79,28 +79,43 @@ export function iconButton(name, label, opts = {}) {
 	return "<button" + attrs(a) + ">" + icon(name, opts.iconCls || "") + "</button>";
 }
 
+// ---------- Felder ----------
+// Beschriftetes Feld aus dem Baukasten (.field): label und hint sind Text, control ist HTML.
+export function field(label, control, hint = "") {
+	return '<label class="field"><span>' + esc(label) + "</span>" + control + (hint ? "<small>" + esc(hint) + "</small>" : "") + "</label>";
+}
+
+// Kästchen mit Text (.check): label ist Text, inputAttrs die Attribute des Kästchens.
+export function check(label, inputAttrs = {}) {
+	return '<label class="check"><input' + attrs(Object.assign({ type: "checkbox" }, inputAttrs)) + "><span>" + esc(label) + "</span></label>";
+}
+
 // ---------- Dialoge ----------
 // Einheitlicher Dialog: Kopf (optional Icon + Titel), Hinweis, eigener Inhalt (HTML), Aktionszeile.
 // actions: [{ label, variant?, id?, icon?, attrs?, disabled?, close? } | "spacer"] – close: true schließt nur.
-// stack: Dialog liegt über einem offenen Dialog (openStackDialog); Schließen-Knöpfe tragen dann
-// data-stack-close statt der ID btnCloseOverlay. Liefert HTML; openDialog() schreibt es ins #overlay.
-export function dialog({ title, icon: ic = "", hint = "", body = "", actions = [], size = "sm", cls = "", closeButton = true, stack = false, center = false, attrs: boxAttrs = null } = {}) {
-	const closeAttrs = stack ? { "data-stack-close": "" } : { id: "btnCloseOverlay" };
-	const acts = actions.length
-		? '<div class="modal-actions">' + actions.map((a) => a === "spacer" ? '<span class="spacer"></span>'
-			: button(a.label, { variant: a.variant, id: a.close ? undefined : a.id, attrs: a.close ? Object.assign({}, closeAttrs, a.attrs) : a.attrs, icon: a.icon, disabled: a.disabled })).join("") + "</div>"
+// Das Kreuz oben trägt die ID btnCloseOverlay (Hintergrund-Klick, popovers.js), schließende
+// Aktionen data-overlay-close (app.js). stack: Dialog liegt über einem offenen Dialog
+// (openStackDialog); beide tragen dann data-stack-close. hint ist Text (Zeilenumbrüche bleiben).
+// stackActions: Aktionen untereinander in voller Breite. Liefert HTML; openDialog() schreibt es ins #overlay.
+export function dialog({ title, icon: ic = "", hint = "", body = "", actions = [], size = "sm", cls = "", closeButton = true, stack = false, center = false, stackActions = false, attrs: boxAttrs = null } = {}) {
+	const xAttrs = stack ? { "data-stack-close": "" } : { id: "btnCloseOverlay" };
+	const closeAttrs = stack ? xAttrs : { "data-overlay-close": "" };
+	const acts = actions.filter(Boolean).length
+		? '<div class="modal-actions' + (stackActions ? " is-stacked" : "") + '">' + actions.filter(Boolean).map((a) => a === "spacer" ? '<span class="spacer"></span>'
+			: button(a.label, { variant: a.variant, id: a.id, title: a.title, attrs: a.close ? Object.assign({}, closeAttrs, a.attrs) : a.attrs, icon: a.icon, disabled: a.disabled })).join("") + "</div>"
 		: "";
 	const box = Object.assign({ class: ["modal", size ? "modal-" + size : "", center ? "is-center" : "", cls].filter(Boolean).join(" "), role: "dialog", "aria-modal": "true", "aria-label": title || null }, boxAttrs);
 	return "<div" + attrs(box) + ">" +
-		(closeButton ? iconButton("x", "Schließen", { cls: "modal-x", attrs: closeAttrs }) : "") +
+		(closeButton ? iconButton("x", "Schließen", { cls: "modal-x", attrs: xAttrs }) : "") +
 		(title ? "<h3>" + (ic ? icon(ic, "i-lead") : "") + esc(title) + "</h3>" : "") +
-		(hint ? '<p class="hint">' + esc(hint) + "</p>" : "") +
+		(hint ? '<p class="hint modal-hint">' + esc(hint) + "</p>" : "") +
 		body + acts + "</div>";
 }
 
+// Erstes Eingabefeld, sonst die Hauptaktion (nie eine zerstörende) fokussieren.
 function focusFirst(box, opts) {
 	if (!box || opts.focus === false) return;
-	const field = box.querySelector("input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea, select") || box.querySelector(".modal-actions .primary, .modal-actions button");
+	const field = box.querySelector("input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea, select") || box.querySelector(".modal-actions .primary:not(.danger)");
 	if (!field) return;
 	field.focus();
 	if (opts.select && typeof field.select === "function") field.select();
@@ -157,12 +172,15 @@ export function confirmStack({ title, hint = "", ok = "OK", cancel = "Abbrechen"
 	return new Promise((resolve) => {
 		let result = false;
 		const dlg = openStackDialog({
-			title, hint, closeButton: false, attrs: alert ? { role: "alertdialog" } : null,
-			actions: [{ label: cancel, close: true }, { label: ok, variant: danger ? "danger" : "primary", attrs: { "data-stack-ok": "" } }],
+			title, hint, closeButton: false, focus: false, attrs: alert ? { role: "alertdialog" } : null,
+			actions: [{ label: cancel, close: true }, { label: ok, variant: danger ? "primary danger" : "primary", attrs: { "data-stack-ok": "" } }],
 			onClose: () => resolve(result),
 		});
-		dlg.box.querySelector("[data-stack-ok]").addEventListener("click", () => { result = true; dlg.close(); });
+		const okBtn = dlg.box.querySelector("[data-stack-ok]");
+		okBtn.addEventListener("click", () => { result = true; dlg.close(); });
+		// Zerstörend: Fokus auf „Abbrechen“, damit ein reflexhaftes Enter nichts löscht.
+		(danger ? dlg.box.querySelector("[data-stack-close]") : okBtn).focus();
 	});
 }
 
-export const UI = { attrs, menu, menuItem, menuItems, button, iconButton, dialog, openDialog, openStackDialog, confirmStack };
+export const UI = { attrs, menu, menuItem, menuItems, button, iconButton, field, check, dialog, openDialog, openStackDialog, confirmStack };

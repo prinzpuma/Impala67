@@ -7,6 +7,7 @@
 // dieses Gerät keinen eigenen; „Gelesen“ gilt auf allen Geräten.
 import { S, STATE } from "./state.js";
 import { U } from "./util.js";
+import { UI } from "./ui.js";
 import { AI } from "./ai.js";
 import { RAG } from "./rag.js";
 import { BUS } from "./event-bus.js";
@@ -208,16 +209,16 @@ function homeHtml() {
 }
 
 function openHistory() {
-	const o = U.takeOverlay();
-	if (!o) return;
 	const items = load().map((a, i) =>
 		`<details class="hv-article-past"${i === 0 ? " open" : ""}><summary><small>${esc(DATE_FMT.format(new Date(a.created)))} · ${esc((a.topics || []).join(" · "))}</small><b>${esc(a.title)}</b></summary>` +
 		`<div class="md">${U.md(a.body)}</div>${sourcesHtml(a)}</details>`).join("");
-	o.innerHTML = `<div class="modal hv-article-modal"><h3>Tagesartikel</h3><div class="hv-article-list">${items || '<p class="hint">Noch keine Artikel.</p>'}</div>` +
-		'<div class="modal-actions"><button id="dlgArticleClose">Schließen</button></div></div>';
-	o.hidden = false;
+	const o = UI.openDialog(U.el("overlay"), {
+		title: "Tagesartikel", size: "lg", cls: "hv-article-modal", focus: false,
+		body: `<div class="hv-article-list">${items || '<p class="hint">Noch keine Artikel.</p>'}</div>`,
+		actions: [{ label: "Schließen", close: true }],
+	});
+	if (!o) return;
 	U.renderMath(o);
-	document.getElementById("dlgArticleClose").addEventListener("click", () => U.closeOverlay());
 	// Quellen-Klick: Das Öffnen übernimmt der globale data-page-Handler, danach Overlay schließen
 	o.querySelector(".hv-article-list").addEventListener("click", (e) => { if (e.target.closest("[data-page]")) setTimeout(() => U.closeOverlay(), 0); });
 }

@@ -372,12 +372,11 @@ export async function handleCfPairing() {
 	const qrSvg = generateQrSvg(pairingLink, 220);
 
 	const dlg = openStackDialog({
-		id: "cfPairModal", icon: "phone", title: "Gerät koppeln", center: true,
+		id: "cfPairModal", icon: "phone", title: "Gerät koppeln", center: true, stackActions: true,
 		hint: "Scanne den QR-Code mit Impala67 auf dem anderen Gerät (Einstellungen → Sync & Backup → QR-Code scannen).",
 		body: '<div class="qr-code">' + qrSvg + "</div>",
 		actions: [{ label: "Kopplungs-Link kopieren", icon: "link", variant: "primary", id: "btnCopyPairLink" }, { label: "Schließen", close: true }],
 	});
-	dlg.box.querySelector(".modal-actions").classList.add("is-stacked");
 	dlg.box.querySelector("#btnCopyPairLink").addEventListener("click", async () => {
 		try {
 			await navigator.clipboard.writeText(pairingLink);

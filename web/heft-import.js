@@ -2,6 +2,7 @@
 
 import { S } from "./state.js";
 import { U } from "./util.js";
+import { UI } from "./ui.js";
 import { PDFS } from "./pdfs.js";
 import { insertAt } from "./heft-pages-core.js";
 import { PAGE_W, PAGE_H, emptyHeftPage, backgroundFit, pageHeight } from "./heft-document-core.js";
@@ -27,26 +28,16 @@ export const niceBytes = (bytes) =>
 		? Math.max(1, Math.round(bytes / 1024)) + " KB"
 		: (bytes / 1024 / 1024).toLocaleString("de-DE", { maximumFractionDigits: 1 }) + " MB";
 
+// Import-/Export-Dialog der Hefte (UI.dialog). body und actions sind fertiges HTML.
 export function transferOverlay(title, subtitle, body, actions) {
 	const o = U.el("overlay");
 	if (!o) return null;
-	o.hidden = false;
-	o.innerHTML =
-		'<section class="heft-transfer" role="dialog" aria-modal="true"><header><div><h2>' +
-		U.esc(title) +
-		'</h2><p>' +
-		U.esc(subtitle) +
-		'</p></div><button type="button" id="btnCloseOverlay" aria-label="Schließen">×</button></header><div class="heft-transfer-body">' +
-		body +
-		'</div><footer>' +
-		actions +
-		'</footer></section>';
+	UI.openDialog(o, { title, hint: subtitle, size: "", cls: "heft-transfer", focus: false, body: body + '<div class="modal-actions">' + actions + "</div>" });
 	return o;
 }
 
 export function closeTransferOverlay() {
-	const o = U.el("overlay");
-	if (o) o.hidden = true;
+	U.closeOverlay();
 }
 
 export function fileToImageData(f, maxDim, mime = "image/jpeg", quality = 0.86) {
@@ -262,9 +253,9 @@ export function openImportDialog(files, initialHeftId, {
 		.map((f) => '<div class="heft-transfer-file"><span>' + (f.type === "application/pdf" || /\.pdf$/i.test(f.name) ? "PDF" : "IMG") + '</span><div><b>' + U.esc(f.name) + '</b><small>' + niceBytes(f.size || 0) + '</small></div></div>')
 		.join("");
 	const body =
-		'<div class="heft-transfer-files">' + rows + '</div><div class="heft-transfer-field"><label for="heftImportTarget">Ort</label><select id="heftImportTarget">' + destinations + '</select></div>' +
-		'<div class="heft-transfer-field" id="heftImportPositionWrap"><label for="heftImportPosition">Einfügen</label><select id="heftImportPosition"><option value="after">Nach der aktuellen Seite</option><option value="before">Vor der aktuellen Seite</option><option value="start">Am Anfang</option><option value="end">Am Ende</option></select></div>' +
-		'<p class="heft-transfer-hint">PDF-Seiten werden als unveränderliche Heftseiten eingefügt. Als Notiz entsteht pro PDF eine eigene Seite mit durchsuchbarem Inhalt.</p>';
+		'<div class="heft-transfer-files">' + rows + '</div><label class="field"><span>Ort</span><select id="heftImportTarget">' + destinations + '</select></label>' +
+		'<label class="field" id="heftImportPositionWrap"><span>Einfügen</span><select id="heftImportPosition"><option value="after">Nach der aktuellen Seite</option><option value="before">Vor der aktuellen Seite</option><option value="start">Am Anfang</option><option value="end">Am Ende</option></select></label>' +
+		'<p class="hint">PDF-Seiten werden als unveränderliche Heftseiten eingefügt. Als Notiz entsteht pro PDF eine eigene Seite mit durchsuchbarem Inhalt.</p>';
 	const o = makeOverlay(
 		"In Impala67 importieren",
 		files.length + (files.length === 1 ? " Datei" : " Dateien") + " ausgewählt",

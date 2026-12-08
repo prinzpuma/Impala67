@@ -57,8 +57,6 @@ const renderModelBar = (...a) => RENDER.renderModelBar(...a);
 const renderModelMenu = (...a) => RENDER.renderModelMenu(...a);
 const renderSidebar = (...a) => RENDER.renderSidebar(...a);
 const renderMain = (...a) => RENDER.renderMain(...a);
-const openReview = (...a) => RENDER.openReview(...a);
-const openCards = (...a) => RENDER.openCards(...a);
 const openIconPicker = (...a) => RENDER.openIconPicker(...a);
 const openCoverPicker = (...a) => RENDER.openCoverPicker(...a);
 const renderAnki = (...a) => RENDER_ANKI.renderAnki(...a);
@@ -159,7 +157,7 @@ function wireEvents() {
 
 	// Klicks (Delegation) — alle interaktiven Elemente sind explizit gelistet,
 	// damit sie unabhängig vom Tag (button/span) zuverlässig ausgelöst werden.
-	const CLICKABLE = "[data-page],[data-grade],[data-set],[data-chat],[data-sidechat],[data-newchat],[data-newpage]," +
+	const CLICKABLE = "[data-page],[data-set],[data-chat],[data-sidechat],[data-newchat],[data-newpage]," +
 		"[data-collapse],[data-crumbws],[data-tabopen],[data-tabclose],[data-tabnew],[data-undo],[data-difftoggle]," +
 		"[data-reasoningtoggle],[data-iconset],[data-coverset],[data-coverpick],[data-coverremove]," +
 		"[data-iconpick],[data-filedownload],[data-modelset],[data-chatdel],[data-chatsel],[data-chatselall],[data-chatselnone],[data-chatdelsel],[data-editmsg]," +
@@ -199,6 +197,8 @@ function wireEvents() {
 		if (closedPopovers.sidebar) renderSidebar();
 		if (closedPopovers.main) renderMain();
 		if (!t) return;
+		// Schließende Aktion eines Dialogs (UI.dialog: „Abbrechen“, „Schließen“)
+		if (t.hasAttribute("data-overlay-close")) { closeOverlay(); return; }
 
 		// Darstellung: dieselben zentralen Optionen steuern alle Komponenten über CSS-Tokens.
 		if (t.dataset.accent) { SETTINGS.handleAppearanceSelect("accent", t.dataset.accent); return; }
@@ -255,12 +255,6 @@ function wireEvents() {
 			return;
 		}
 		// Review-Overlay: Karte aussetzen und direkt mit der nächsten fälligen weitermachen
-		if (t.dataset.reviewsuspend) {
-			await STATE.dispatch("cardUpdate", { id: t.dataset.reviewsuspend, patch: { suspended: true } });
-			S.reviewShowBack = false;
-			openReview();
-			return;
-		}
 		// Bibliothek: Smart-Sammlungen (Alle/Favoriten/PDFs/Vorlagen/ohne Tag)
 		if (t.dataset.libsmart) {
 			const v = t.dataset.libsmart;
@@ -388,23 +382,6 @@ function wireEvents() {
 			return;
 		}
 
-		// Kartenmanager: Speichern / Löschen
-		if (t.dataset.cardsave) {
-			const id = t.dataset.cardsave;
-			const f = document.querySelector('[data-front="' + id + '"]');
-			const b = document.querySelector('[data-back="' + id + '"]');
-			if (f && b) await STATE.dispatch("cardUpdate", { id, patch: { front: f.value, back: b.value } });
-			openCards();
-			return;
-		}
-		if (t.dataset.carddel) {
-			if (await U.confirm("Diese Karte in den Papierkorb legen?", { title: "Karte löschen", ok: "In Papierkorb", danger: true })) {
-				await STATE.dispatch("cardTrash", { id: t.dataset.carddel });
-				openCards();
-			}
-			return;
-		}
-
 		// Undo/Redo aus dem ⋯-Menü der Seite — nutzt dieselben Stapel wie Strg+Z / Strg+Y
 		if (t.dataset.editundo || t.dataset.editredo) {
 			const redo = !!t.dataset.editredo;
@@ -418,14 +395,6 @@ function wireEvents() {
 		if (t.dataset.page) {
 			const newTab = !!(e.ctrlKey || e.metaKey);
 			openPage(t.dataset.page, { newTab });
-			return;
-		}
-
-		// Karten-Bewertung im Review
-		if (t.dataset.grade) {
-			await rateAndReviewCard(t.dataset.card, Number(t.dataset.grade));
-			S.reviewShowBack = false;
-			openReview();
 			return;
 		}
 

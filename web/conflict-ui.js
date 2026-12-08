@@ -5,6 +5,7 @@
 // Rust-Kern (impala-model conflict.rs); hier stehen nur Texte und HTML.
 import { U } from "./util.js";
 import { icon } from "./icons.js";
+import { iconButton } from "./ui.js";
 import { CORE } from "./rust-core.js";
 
 const esc = (s) => U.esc(s);
@@ -162,13 +163,13 @@ export function conflictDialogHtml(items, i, { copyText = "" } = {}) {
 	const bulkN = items.filter((x) => recommendedAction(x)).length;
 	const list = `<nav class="cf-list" aria-label="Offene Konflikte"><ul>${items.map((x, k) => listItemHtml(x, k, k === i)).join("")}</ul></nav>`;
 	const nav = n > 1
-		? `<div class="cf-compact-nav"><button type="button" class="mini" data-conflictnav="-1" aria-label="Vorheriger Konflikt">‹</button>` +
+		? `<div class="cf-compact-nav">${iconButton("chevron-left", "Vorheriger Konflikt", { cls: "mini", attrs: { "data-conflictnav": "-1" } })}` +
 			`<span class="cf-counter">${i + 1} / ${n}</span>` +
-			`<button type="button" class="mini" data-conflictnav="1" aria-label="Nächster Konflikt">›</button></div>`
+			`${iconButton("chevron-right", "Nächster Konflikt", { cls: "mini", attrs: { "data-conflictnav": "1" } })}</div>`
 		: "";
-	const bulk = bulkN >= 2 ? `<button type="button" class="cf-bulk" data-conflictbulk="1">Alle ${bulkN} Konflikte mit Empfehlung lösen</button>` : "";
+	const bulk = bulkN >= 2 ? `<button type="button" class="btn-sm primary" data-conflictbulk="1">Alle ${bulkN} Konflikte mit Empfehlung lösen</button>` : "";
 	return '<div class="modal conflict-modal" role="dialog" aria-modal="true" aria-labelledby="conflictDialogTitle" tabindex="-1">' +
-		'<button class="modal-x" id="btnCloseOverlay" title="Schließen (Esc)" aria-label="Schließen">✕</button>' +
+		iconButton("x", "Schließen (Esc)", { cls: "modal-x", id: "btnCloseOverlay" }) +
 		'<header class="cf-top"><h1 class="cf-top-title" id="conflictDialogTitle"><span class="cf-warn" aria-hidden="true">' + icon("alert") + '</span>' +
 		"Synchronisation braucht eine Entscheidung</h1>" +
 		`<div class="cf-top-tools">${bulk}${nav}</div></header>` +

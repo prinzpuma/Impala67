@@ -143,7 +143,7 @@ Navigation links (`renderSettingsShell` in `web/settings-renderer.js`, Abschnitt
 
 ## 10. Weitere Ebenen
 
-- Dialoge über `#overlay` (Neu anlegen: Notiz-Seite / Heft, Vorlagen, Verlauf) – `render.js:38, 961-990`, `app-dialogs.js`
+- Dialoge über `#overlay`, alle mit `UI.dialog()`: Neu anlegen (Notiz-Seite / Heft, Vorlagen), Verlauf, Icon, Cover (`render.js`), Umbenennen, Verschieben (`app-dialogs.js`), Bestätigen (`U.confirm`), Stapel-Optionen, Karten-Import/-Export (`extras.js`), Karten-Editor (`render-anki.js`), Bibliothek Neu/Ordner/Heft/Heftoptionen (`library.js`), Tagesartikel (`home-article.js`), Pausen (`lernzeit.js`), Zeitstrahl anlegen/Lektion/Assistent/Quelle (`zeitstrahl-*.js`), Heft-Import/-Export (`heft-import.js`). Über offenen Dialogen bzw. dem Heft-Scanner: `UI.openStackDialog`/`UI.confirmStack` (QR-Scanner, Gerät koppeln, „Scans verwerfen?“). Eigenes Layout behalten nur der Sync-Konflikt-Dialog (`conflict-ui.js`) und die KI-Änderungsvorschau (`openChangePreview`), nutzen aber dieselben Knöpfe.
 - Papierkorb: Filter-Chips, „Papierkorb leeren“, je Zeile Wiederherstellen / Endgültig – `render.js:888-925`
 - Toasts unten (`U.toast`, `web/util.js`)
 - Zeitstrahl, Wissensgraph, Bibliothek: eigene Vollansichten (`zeitstrahl*.js`, `graph.js`, `library.js`), noch nicht einzeln erfasst
@@ -171,4 +171,6 @@ Regeln:
 - Hover ist neutral (`--hover`), Auswahl trägt die Akzentfarbe (`--selected`); Knopfform immer `--radius-btn`.
 - Menüs entstehen aus Daten mit `UI.menu()` (`web/ui.js`): Einträge, Trenner, Überschriften, Untermenüs (`submenu`, Kopf `back`). Lage, Schließen, Untermenü-Wechsel und Pfeiltasten regelt `web/popovers.js`; Aktionen hängen wie bisher an `data-*`.
 - Dialoge: `.modal` im `#overlay` über `UI.openDialog(overlay, { title, icon, hint, body, actions, size })` – gleicher Kopf (Titel, Schließen-X), gleiche Aktionszeile (`.modal-actions`). Ein Dialog über einem offenen Dialog (z. B. aus den Einstellungen) öffnet `UI.openStackDialog()` als `.stack-dialog`; Rückfragen dort `UI.confirmStack()`.
+- Dialog-Inhalt nur aus Bausteinen: Felder `UI.field()` (`.field`), Kästchen `UI.check()` (`.check`), Auswahlkarten `.choice-grid`/`.choice`, Auswahllisten `.modal-list` mit `.menu-item`. Schließende Aktionen (`close: true`) tragen `data-overlay-close`, das Kreuz `#btnCloseOverlay`; keine Inline-Styles.
+- `[hidden]` blendet immer aus (`base.css`), auch wenn eine Komponente `display` setzt – keine Einzelregeln je Element.
 - Einstellungen nutzen dieselben Bausteine (`.switch`, `.seg`), keine eigenen Varianten.

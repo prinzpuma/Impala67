@@ -109,7 +109,7 @@ function actionItems() {
 	const click = (id) => () => { const b = U.el(id); if (b) b.click(); };
 	return [
 		{ id: "new-page", type: "action", icon: "plus", label: "Neue Seite", run: () => newPageFlow(Object.keys(S.workspaces)[0] || "default", null) },
-		{ id: "review-cards", type: "action", icon: "cards", label: "Karten wiederholen" + (due ? " — " + due + " fällig" : ""), run: () => RENDER.openReview() },
+		{ id: "review-cards", type: "action", icon: "cards", label: "Karten wiederholen" + (due ? " — " + due + " fällig" : ""), run: () => openAnki("study", null) },
 		// FIX: #btnCards gibt es in index.html nicht mehr (UI-Entrümpelung) —
 		// stummer No-Op. Direkt den Anki-Browser öffnen (wie case "btnCards" in app.js).
 		{ id: "manage-cards", type: "action", icon: "cards", label: "Karten verwalten", run: () => openAnki("browser") },

@@ -2,11 +2,12 @@
 
 import { S, STATE } from "./state.js";
 import { U } from "./util.js";
+import { UI } from "./ui.js";
 import { TELE } from "./telemetrie.js";
 import { FACH } from "./fach.js";
 import { idlePromptContextKind } from "./lernzeit-context.js";
 import { TIER_SVG, TIER_SCHLAF_SVG } from "./lernzeit-tier.js";
-import { icon, lead } from "./icons.js";
+import { icon } from "./icons.js";
 import { CORE } from "./rust-core.js";
 
 // lernzeit.js — automatische Lernzeit-Erfassung: Segmente je Kontext (Karten, Heft, Notiz,
@@ -179,22 +180,20 @@ export const LERNZEIT = (() => {
 	}
 
 	function showBreakReminderPrompt() {
-		const overlay = U.takeOverlay();
-		if (!overlay) return;
-		overlay.hidden = false;
-		overlay.innerHTML = '<div class="modal lz-break-modal"><h3>' + lead("coffee") + 'Zeit für eine kurze Pause?</h3>' +
-			'<p>Du lernst schon <b>40 Minuten</b> am Stück. Eine 5-minütige Pause hilft deinem Gehirn, das Gelernte zu festigen.</p>' +
-			'<div class="modal-actions">' +
-			'<button class="primary" data-lz-break="5">5 Min Pause</button>' +
-			'<button data-lz-break="dismiss">Weiterlernen</button>' +
-			'</div></div>';
+		UI.openDialog(U.el("overlay"), {
+			title: "Zeit für eine kurze Pause?", icon: "coffee", center: true,
+			body: '<p class="hint">Du lernst schon <b>40 Minuten</b> am Stück. Eine 5-minütige Pause hilft deinem Gehirn, das Gelernte zu festigen.</p>',
+			actions: [{ label: "Weiterlernen", attrs: { "data-lz-break": "dismiss" } }, { label: "5 Min Pause", variant: "primary", attrs: { "data-lz-break": "5" } }],
+		});
 	}
 
 	function openTimerDone(minutes) {
-		const overlay = U.takeOverlay();
-		if (!overlay) { U.toast("Lernblock geschafft — " + minutes + " Minuten.", "success"); return; }
-		overlay.hidden = false;
-		overlay.innerHTML = '<div class="modal lz-done"><h3>' + lead("party") + 'Lernblock geschafft</h3><p><b>' + minutes + ' Minuten</b> fokussiert gelernt. Gute Arbeit!</p><div class="modal-actions"><button data-lz-start="5">5 Min weiter</button><button data-lz-close="1">Pause machen</button></div></div>';
+		const box = UI.openDialog(U.el("overlay"), {
+			title: "Lernblock geschafft", icon: "party", center: true, focus: false,
+			body: '<p class="hint"><b>' + minutes + ' Minuten</b> fokussiert gelernt. Gute Arbeit!</p>',
+			actions: [{ label: "5 Min weiter", attrs: { "data-lz-start": "5" } }, { label: "Pause machen", variant: "primary", attrs: { "data-lz-close": "1" } }],
+		});
+		if (!box) U.toast("Lernblock geschafft — " + minutes + " Minuten.", "success");
 	}
 
 	// ---------- Timer (v3: mit Pause/Fortsetzen + Fortschritt) ----------

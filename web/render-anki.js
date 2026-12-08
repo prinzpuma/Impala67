@@ -14,9 +14,6 @@ import { PLATFORM } from "./platform.js";
 import { POPOVERS } from "./popovers.js";
 
 const hydrateImages = (root) => BUS.emit("ui:hydrate-images", root);
-// Reiner String-Wrapper. FIX: lief vorher über BUS.emit — emit liefert aber keinen Rückgabewert,
-// der Karten-Editor zeigte deshalb nur „undefined“ statt Formular.
-const modal = (inner) => '<div class="modal">' + inner + "</div>";
 // 🎮 Controller (27. Juli): Der Tastenhinweis steckt DIREKT in der Schaltfläche, die
 // die Taste auslöst — kein schwebendes Overlay, das etwas überdecken kann. Liefert
 // einen leeren String, solange kein Pad verbunden bzw. die Steuerung aus ist.
@@ -572,33 +569,21 @@ function openCardEditor(cardId) {
 		'<option value="' + U.esc(d) + '"' + (d === current ? " selected" : "") + ">" + U.esc(d) + "</option>"
 	).join("");
 
-	const o = U.takeOverlay();
-	o.hidden = false;
-	o.innerHTML = modal(
-		'<div class="card-editor">' +
-		"<h3>" + (c ? "Karte bearbeiten" : "Neue Karte") + "</h3>" +
-		'<label for="cardDeck">Stapel</label>' +
-		'<div class="card-deck-row">' +
-			'<select id="cardDeck">' + opts +
-				'<option value="__new__">+ Neuer Stapel…</option>' +
-			"</select>" +
-			'<input id="cardDeckNew" class="card-deck-new" placeholder="Name des neuen Stapels" autocomplete="off" hidden>' +
-		"</div>" +
-		'<label for="cardFront">Vorderseite</label>' +
-		'<textarea id="cardFront" rows="4" placeholder="Frage…">' + U.esc(c ? c.front : "") + "</textarea>" +
-		'<label for="cardBack">Rückseite</label>' +
-		'<textarea id="cardBack" rows="4" placeholder="Antwort…">' + U.esc(c ? c.back : "") + "</textarea>" +
-		'<details class="card-advanced"><summary>Cloze / Lückentext</summary>' +
-			'<p class="hint">Text markieren → „Lücke einfügen“. „Als Cloze speichern“ erzeugt pro Lücke eine Karte.</p>' +
-			'<div class="row-btns">' +
-				'<button type="button" data-clozewrap="1">［…］ Lücke einfügen</button>' +
-				'<button type="button" data-clozesave="1">Als Cloze speichern</button>' +
-			"</div></details>" +
-		'<div class="modal-actions">' +
-			'<button type="button" class="primary" data-cardeditorsave="' + (c ? c.id : "new") + '">Speichern</button>' +
-			'<button type="button" id="btnCloseOverlay">Abbrechen</button>' +
-		"</div></div>"
-	);
+	UI.openDialog(U.el("overlay"), {
+		title: c ? "Karte bearbeiten" : "Neue Karte", size: "", cls: "card-editor", focus: false,
+		body: '<div class="field"><label for="cardDeck">Stapel</label>' +
+				'<select id="cardDeck">' + opts + '<option value="__new__">+ Neuer Stapel …</option></select>' +
+				'<input id="cardDeckNew" placeholder="Name des neuen Stapels" aria-label="Name des neuen Stapels" autocomplete="off" hidden></div>' +
+			UI.field("Vorderseite", '<textarea id="cardFront" rows="4" placeholder="Frage …">' + U.esc(c ? c.front : "") + "</textarea>") +
+			UI.field("Rückseite", '<textarea id="cardBack" rows="4" placeholder="Antwort …">' + U.esc(c ? c.back : "") + "</textarea>") +
+			'<details class="card-advanced"><summary>Cloze / Lückentext</summary>' +
+				'<p class="hint">Text markieren → „Lücke einfügen“. „Als Cloze speichern“ erzeugt pro Lücke eine Karte.</p>' +
+				'<div class="row-btns">' +
+					'<button type="button" class="btn-sm" data-clozewrap="1">［…］ Lücke einfügen</button>' +
+					'<button type="button" class="btn-sm" data-clozesave="1">Als Cloze speichern</button>' +
+				"</div></details>",
+		actions: [{ label: "Abbrechen", close: true }, { label: "Speichern", variant: "primary", attrs: { "data-cardeditorsave": c ? c.id : "new" } }],
+	});
 
 	const sel = U.el("cardDeck");
 	const neu = U.el("cardDeckNew");

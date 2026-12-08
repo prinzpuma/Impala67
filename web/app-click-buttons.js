@@ -24,7 +24,6 @@ const openPage = (...a) => TABS.openPage(...a);
 const navBack = (...a) => TABS.navBack(...a);
 const navForward = (...a) => TABS.navForward(...a);
 const renderTabs = (...a) => RENDER.renderTabs(...a);
-const openReview = (...a) => RENDER.openReview(...a);
 const $ = (id) => U.el(id);
 
 
@@ -246,8 +245,6 @@ export async function handleButtonClick(t) {
 		case "btnReviewHome":
 			openAnki("study", null);
 			break;
-		case "btnShowBack": S.reviewShowBack = true; openReview(); break;
-		case "btnReviewRefresh": openReview(); break;
 		case "btnCards": openAnki("browser"); break;
 		case "btnHistory":
 			closeTopMenu(); // sonst bleibt das ⋯-Menü hinter dem Verlauf-Dialog offen

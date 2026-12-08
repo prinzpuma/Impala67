@@ -3,6 +3,7 @@
 // Hintergrund-Warteschlange, Nachbearbeitung (Ecken, Filter, Drehen) und Abschluss als PDF oder Heftseiten.
 // Bildverarbeitung: heft-scan.js (SCANCORE, läuft im Web-Worker).
 import { U } from "./util.js";
+import { confirmStack } from "./ui.js";
 import { SCANCORE } from "./heft-scan.js";
 import { buildPdf } from "./heft-export.js";
 import { icon, lead } from "./icons.js";
@@ -200,21 +201,20 @@ export function createScanner(host) {
 	}
 
 	// Schließen mit Aufnahmen, die noch nicht eingefügt oder gespeichert sind: erst nachfragen.
-	// Eigener Dialog im Scanner, weil #overlay (U.confirm) unter dem Scanner liegt.
-	function requestClose() {
+	// Rückfrage über dem Scanner (UI.confirmStack), weil #overlay (U.confirm) darunter liegt.
+	async function requestClose() {
 		const owner = scanUI;
 		if (!owner) return;
 		const n = owner.shots.length;
 		if (!n) { closeScanner(); return; }
-		if (owner.wrap.querySelector(".heft-scan-ask")) return;
-		const ask = document.createElement("div");
-		ask.className = "heft-scan-busy heft-scan-ask";
-		ask.innerHTML = '<div role="alertdialog" aria-modal="true" aria-labelledby="heftScanAskText">' +
-			'<p id="heftScanAskText">' + (n === 1 ? "1 Scan ist" : n + " Scans sind") + ' noch nicht gespeichert. Trotzdem schließen?</p>' +
-			'<div><button type="button" data-hescankeep="1">Weiter scannen</button>' +
-			'<button type="button" class="danger" data-hescandiscard="1">Verwerfen</button></div></div>';
-		owner.wrap.appendChild(ask);
-		ask.querySelector("[data-hescankeep]").focus();
+		if (owner.asking) return;
+		owner.asking = true;
+		const discard = await confirmStack({
+			title: "Scans verwerfen?", hint: (n === 1 ? "1 Scan ist" : n + " Scans sind") + " noch nicht gespeichert.",
+			ok: "Verwerfen", cancel: "Weiter scannen", danger: true, alert: true,
+		});
+		owner.asking = false;
+		if (discard && scanUI === owner) closeScanner();
 	}
 
 	// Drehen oder Fenstergröße ändern: Kamerabild und Rahmen wechseln die Lage. Erkennung neu
@@ -366,8 +366,6 @@ export function createScanner(host) {
 		if (!b || !owner) return;
 		const d = b.dataset;
 		if (d.hescanclose) requestClose();
-		else if (d.hescankeep) b.closest(".heft-scan-ask")?.remove();
-		else if (d.hescandiscard) closeScanner();
 		else if (d.hescanshot) scanCapture();
 		else if (d.hescanpdf) scanFinishPdf();
 		else if (d.hescanheft) scanFinishHeft();
@@ -881,8 +879,6 @@ export function createScanner(host) {
 
 	// Escape schließt zuerst die Nachbearbeitung, dann den Scanner. true = behandelt.
 	function handleEscape() {
-		const ask = scanUI && scanUI.wrap.querySelector(".heft-scan-ask");
-		if (ask) { ask.remove(); return true; }
 		if (scanUI && scanUI.edit) { closeEdit(); return true; }
 		if (scanUI) { requestClose(); return true; }
 		return false;

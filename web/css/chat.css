@@ -87,9 +87,6 @@
 /* folgt der Akzentfarbe statt hartem Hellblau */
 #chatForm button[type="submit"]:disabled, .chat-form-full button[type="submit"]:disabled { background: var(--surface-active); color: var(--text2); opacity: .6 }
 /* Seitenkontext hat kein eigenes Design mehr — er nutzt die Anhang-Chip-Regeln unten. */
-/* UI-Fix v7: Kontrast/Lesbarkeit */
-.btn-undo-change { min-height: 28px; padding: 3px 9px; background: transparent; color: var(--text2); font-size: var(--text-xs) }
-.btn-undo-change:hover { background: var(--surface-hover); color: var(--text) }
 /* == Notion-artige Änderungs-Vorschau: große „Seite“ fliegt herau == */
 #overlay.change-overlay { place-items: center; align-content: center; padding: var(--space-6) var(--space-4); background: var(--overlay-bg); overflow: auto }
 .change-page-flyout { position: relative; width: min(820px, 96vw); max-height: min(92dvh, 920px); display: flex; flex-direction: column; gap: 0; animation: changeFlyIn .28s cubic-bezier(.2,.8,.2,1) }
@@ -98,7 +95,7 @@
 }
 .change-page-toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 48px 10px 14px; background: var(--menu-bg); border: 1px solid var(--edge); border-bottom: none; border-radius: var(--radius-lg) var(--radius-lg) 0 0 }
 .change-page-badge { font-size: var(--text-2xs); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 3px var(--space-2); border-radius: var(--radius-pill); background: var(--accent-soft); color: var(--accent) }
-.change-page-toolbar .btn-undo-change { margin-left: auto }
+.change-page-toolbar .spacer { flex: 1 }
 .change-page-sheet { flex: 1; min-height: 0; overflow-y: auto; background: var(--panel-solid); border: 1px solid var(--edge); border-radius: 0 0 var(--radius-lg) var(--radius-lg); box-shadow: var(--shadow-dialog); padding: 28px 48px 48px; max-height: min(78dvh, 780px) }
 .change-page-heading { display: flex; align-items: center; gap: var(--space-3); margin-bottom: 18px; padding-bottom: var(--space-3); border-bottom: 1px solid var(--edge-soft) }
 .change-page-icon { font-size: 36px; line-height: 1 }
@@ -177,7 +174,6 @@ body:not(.panel-collapsed) #btnAiFab, body.heft-open #btnAiFab { display: none }
 #pendingChip .chip-body, #mainPendingChip .chip-body, #sideContextChip .chip-body { display: flex; align-items: center; min-width: 0; line-height: 1.35 }
 #pendingChip .chip-body b, #mainPendingChip .chip-body b, #sideContextChip .chip-body b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600 }
 #pendingChip .chip-body small, #mainPendingChip .chip-body small, #sideContextChip .chip-body small { display: none }
-#pendingChip[hidden], #mainPendingChip[hidden], #sideContextChip[hidden] { display: none }
 #pendingChip img, #mainPendingChip img { width: 16px; height: 16px; object-fit: cover; border-radius: var(--radius-xs); flex-shrink: 0 }
 #pendingChip button, #mainPendingChip button, #sideContextChip button { min-height: 0; margin-left: 2px; padding: 0 3px; border: none; background: transparent; color: var(--text2); font-size: var(--text-2xs) }
 #pendingChip button:hover, #mainPendingChip button:hover, #sideContextChip button:hover { color: var(--text) }

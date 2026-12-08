@@ -36,11 +36,6 @@
 @keyframes lz-z { 0% { opacity:0; transform: none } 30% { opacity:1 } 100% { opacity:0; transform: translate(10px,-20px) } }
 body.perf-mode :is(.lz-tier, .lz-eye, .lz-z) { animation:none }
 @media (prefers-reduced-motion: reduce) { :is(.lz-tier, .lz-eye, .lz-z) { animation:none } }
-.lz-done { text-align:center }
-.lz-done p { margin:10px 0 18px }
-.lz-break-modal { text-align:center; max-width:380px; padding:var(--space-6) }
-.lz-break-modal h3 { margin:0 0 var(--space-2); font-size:var(--text-lg) }
-.lz-break-modal p { margin:0 0 var(--space-5); color:var(--text2); font-size:var(--text-sm) }
 /* Konfidenz-Abfrage im Lernmodus (telemetrie.js) */
 .confidence-row { display: flex; align-items: center; justify-content: center; gap: var(--space-1-5); flex-wrap: wrap; margin-top: 14px }
 /* ================= 🧪 Experimente (experimente.js) ================= */

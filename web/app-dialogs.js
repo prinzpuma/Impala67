@@ -8,6 +8,7 @@ import { S, STATE } from "./state.js";
 import { SRS } from "./srs.js";
 import { TABS } from "./tabs.js";
 import { U } from "./util.js";
+import { UI } from "./ui.js";
 import { BUS } from "./event-bus.js";
 import { PLATFORM } from "./platform.js";
 import { blurActive, focusPageTitle } from "./app-ui.js";
@@ -52,15 +53,15 @@ export function mountFullChatVoiceButton() {
 
 // Eigener Eingabe-Dialog statt window.prompt() — nutzt #overlay wie alle Dialoge
 export function openPromptDialog(title, onSubmit, initial) {
-	const o = U.takeOverlay();
+	const o = UI.openDialog(U.el("overlay"), {
+		title, focus: false,
+		body: `<input id="dlgPromptInput" autocomplete="off" aria-label="${esc(title)}" value="${esc(initial || "")}">`,
+		actions: [{ label: "Abbrechen", close: true }, { label: "OK", variant: "primary", id: "dlgPromptOk" }],
+	});
 	if (!o) return;
-	o.innerHTML = `<div class="modal modal-sm"><h3>${esc(title)}</h3><input id="dlgPromptInput" autocomplete="off" value="${esc(initial || "")}">` +
-		'<div class="modal-actions"><button id="dlgPromptCancel">Abbrechen</button><button id="dlgPromptOk">OK</button></div></div>';
-	o.hidden = false;
 	const inp = $("dlgPromptInput");
 	const submit = () => { const v = inp.value.trim(); closeOverlay(); if (v) onSubmit(v); };
 	$("dlgPromptOk").addEventListener("click", submit);
-	$("dlgPromptCancel").addEventListener("click", () => closeOverlay());
 	inp.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
 	inp.focus();
 	if (!isTouch()) {
@@ -75,27 +76,29 @@ export function openPromptDialog(title, onSubmit, initial) {
 
 // „Verschieben nach…“: Ziel = Workspace-Wurzel oder Seite (ohne eigene Nachfahren)
 export function openMoveDialog(pageId) {
-	const o = U.takeOverlay();
 	const pg = S.pages[pageId];
-	if (!o || !pg) return;
+	if (!pg) return;
 	const bad = STATE.pageSubtreeIds(pageId);
-	let items = "";
-	for (const ws of Object.values(S.workspaces)) {
-		items += `<button class="menu-item" data-movetarget="ws:${esc(ws.id)}">${lead("folder")}${esc(ws.name)}</button>`;
-		const walk = (parentId, depth) => {
-			for (const p of STATE.childrenOf(parentId, ws.id)) {
-				if (bad.has(p.id) || p.trashed) continue;
-				items += `<button class="menu-item" data-movetarget="pg:${p.id}" style="padding-left:${14 + depth * 16}px">${pageIcon(p, "note", "i-lead")}${esc(p.title)}</button>`;
-				walk(p.id, depth + 1);
-			}
-		};
-		walk(null, 1);
-	}
-	o.innerHTML = `<div class="modal modal-sm"><h3>„${esc(pg.title)}“ verschieben nach…</h3><div class="move-list">${items}</div>` +
-		'<div class="modal-actions"><button id="dlgMoveCancel">Abbrechen</button></div></div>';
-	o.hidden = false;
-	S.movePageId = pageId;
-	$("dlgMoveCancel").addEventListener("click", () => closeOverlay());
+	// Unterseiten stecken in .move-sub (eingerückt über CSS, je Ebene eine Stufe)
+	const walk = (parentId, wsId) => {
+		let html = "";
+		for (const p of STATE.childrenOf(parentId, wsId)) {
+			if (bad.has(p.id) || p.trashed) continue;
+			const sub = walk(p.id, wsId);
+			html += `<button class="menu-item" data-movetarget="pg:${p.id}">${pageIcon(p, "note", "i-lead")}${esc(p.title)}</button>` + (sub ? `<div class="move-sub">${sub}</div>` : "");
+		}
+		return html;
+	};
+	const items = Object.values(S.workspaces).map((ws) => {
+		const sub = walk(null, ws.id);
+		return `<button class="menu-item" data-movetarget="ws:${esc(ws.id)}">${lead("folder")}${esc(ws.name)}</button>` + (sub ? `<div class="move-sub">${sub}</div>` : "");
+	}).join("");
+	const o = UI.openDialog(U.el("overlay"), {
+		title: "„" + pg.title + "“ verschieben nach …", focus: false,
+		body: `<div class="modal-list">${items}</div>`,
+		actions: [{ label: "Abbrechen", close: true }],
+	});
+	if (o) S.movePageId = pageId;
 }
 
 // „Fach festlegen“: Fachfeld der Seite setzen (gilt auch für alle Unterseiten) oder zurück auf

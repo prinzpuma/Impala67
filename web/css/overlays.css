@@ -5,7 +5,6 @@
 
 /* == Befehls-Menü (Strg+K) — Suche + Aktionen in einem Overlay == */
 #palette { position: fixed; inset: 0; z-index: var(--z-palette); background: var(--overlay-bg); display: flex; align-items: flex-start; justify-content: center; padding-top: 12dvh }
-#palette[hidden] { display: none }
 .palette-box { width: min(620px, 92vw); max-height: 65dvh; display: flex; flex-direction: column; background: var(--menu-bg); border: 1px solid var(--edge); border-radius: var(--radius-lg); box-shadow: var(--shadow-dialog); overflow: hidden }
 #paletteInput { border: none; border-bottom: 1px solid var(--edge); border-radius: 0; background: transparent; padding: 14px var(--space-4); font-size: var(--text-md) }
 .palette-list { overflow-y: auto; padding: var(--space-1-5) }
@@ -29,8 +28,6 @@
 .cf-top-title { margin: 0; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: var(--text-md); font-weight: 600 }
 .cf-warn { color: var(--warn) }
 .cf-top-tools { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) }
-.cf-bulk { min-height: 32px; padding: 6px 12px; border-radius: var(--radius-md); background: var(--accent-soft); color: var(--text); font-weight: 600; font-size: var(--text-sm) }
-.cf-bulk:hover { background: var(--accent-border) }
 .cf-compact-nav { display: none; align-items: center; gap: var(--space-2) }
 .cf-counter { min-width: 56px; text-align: center; color: var(--text2); font-size: var(--text-sm); font-variant-numeric: tabular-nums }
 .cf-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 240px minmax(0, 1fr) }
@@ -86,7 +83,7 @@
 .cf-badge { padding: 2px 8px; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font-size: var(--text-2xs); font-weight: 600 }
 .modal.conflict-modal button:focus-visible, .cf-item:focus-visible, .cf-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
 @media (pointer: coarse) {
-	.cf-bulk, .cf-next, .cf-compact-nav .mini { min-height: 44px }
+	.cf-next, .cf-compact-nav .mini { min-height: 44px }
 }
 @media (max-width: 699px) {
 	.modal.conflict-modal { width: 96vw; height: 92dvh; max-height: 92dvh }
@@ -117,7 +114,6 @@
 .graph-search:focus-within { border-color: var(--accent-border); box-shadow: 0 0 0 3px var(--accent-soft) }
 .graph-search input { width: 100%; min-width: 0; padding: 0 }
 .graph-status { flex: 0 0 auto; min-height: 42px; display: flex; align-items: center; justify-content: center; gap: var(--space-3); padding: 7px var(--space-4); border-bottom: 1px solid var(--edge-soft); background: rgb(var(--accent-rgb) / .06); font-size: var(--text-sm) }
-.graph-status[hidden] { display: none }
 .graph-status span { color: var(--text2) }
 .graph-status.busy::before { content: ""; width: 14px; height: 14px; border: 2px solid var(--accent-border); border-top-color: var(--accent); border-radius: 50%; animation: graph-spin .8s linear infinite }
 .graph-status button { min-height: 29px; padding: 0 10px }

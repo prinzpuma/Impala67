@@ -72,7 +72,6 @@
 
 /* Fortschritt (ui.css .progress) unter einem Text */
 .settings-progress { margin-top: var(--space-2) }
-.settings-progress[hidden] { display: none }
 .settings-progress-label { display: flex; justify-content: space-between; margin-top: var(--space-2); color: var(--text2); font-size: var(--text-xs) }
 
 /* Aufklappbarer Abschnitt */
@@ -195,7 +194,6 @@
 
 /* ---------- Speichern-Leiste ---------- */
 .settings-savebar { position: sticky; z-index: 10; bottom: 0; display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin: 0 calc(-1 * var(--space-3)); padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom, 0px)); border-radius: var(--radius-lg); background: var(--menu-bg); box-shadow: var(--shadow-pop) }
-.settings-savebar[hidden] { display: none }
 .settings-savebar > span { color: var(--text2); font-size: var(--text-sm) }
 .settings-savebar > div { display: flex; gap: var(--space-2) }
 

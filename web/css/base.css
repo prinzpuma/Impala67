@@ -8,6 +8,8 @@ html, body { height: 100%; overscroll-behavior: none }
 body { font-family: var(--font-ui); font-size: var(--font-base); line-height: 1.5; color: var(--text); background: var(--app-bg); overflow: hidden }
 #bg { position: fixed; inset: 0; z-index: 0; background: var(--app-bg) }
 img { -webkit-user-drag: none }
+/* hidden blendet immer aus – auch wenn eine Komponente display setzt (eine Regel statt vieler) */
+[hidden] { display: none !important }
 ::selection { background: var(--accent-soft); color: var(--text) }
 
 /* Typografie-Details: ruhige Zeilenumbrüche, gleich breite Ziffern in Zählern */

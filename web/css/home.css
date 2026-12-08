@@ -275,8 +275,7 @@ body.light .la-col.peak i { background: #c58a14 }
 .hv-article-src small { flex-basis: 100% }
 .hv-article-foot { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-5) }
 .hv-article-note { margin: 40px 0 0; font-size: var(--text-sm); color: var(--text2) }
-.hv-article-modal { max-width: 720px }
-.hv-article-list { max-height: 70vh; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-2) }
+.hv-article-list { display: flex; flex-direction: column; gap: var(--space-2) }
 .hv-article-past { border-bottom: 1px solid var(--edge-soft); padding: var(--space-3) 0 }
 .hv-article-past > summary { cursor: pointer; display: flex; flex-direction: column; gap: 2px }
 .hv-article-past > .md { margin-top: var(--space-3); line-height: 1.6 }

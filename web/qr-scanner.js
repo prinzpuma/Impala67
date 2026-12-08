@@ -1,4 +1,4 @@
-import { lead } from "./icons.js";
+import { openStackDialog } from "./ui.js";
 
 /**
  * Extrahiert Cloudflare Worker URL und Sync-Schlüssel aus einem gescannten Text.
@@ -66,32 +66,27 @@ export async function openQrScanner(onResult, onError) {
 	let scanTimer = null;
 	let closed = false;
 
-	const modal = document.createElement("div");
-	modal.id = "qrScanModal";
-	modal.className = "stack-dialog";
-
-	modal.innerHTML = `
-		<div class="modal modal-sm is-center" role="dialog" aria-modal="true" aria-label="QR-Code scannen">
-			<h3>${lead("camera")}QR-Code scannen</h3>
-			<p>Halte die Kamera auf den QR-Code des anderen Geräts.</p>
-			<div class="qr-view">
+	// Kreuz, „Abbrechen“, Escape und Klick daneben schließen über onClose (= Abbruch).
+	const dlg = openStackDialog({
+		id: "qrScanModal", title: "QR-Code scannen", icon: "camera", center: true, stackActions: true, closeButton: false, focus: false,
+		hint: "Halte die Kamera auf den QR-Code des anderen Geräts.",
+		body: `<div class="qr-view">
 				<video id="qrScanVideo" playsinline muted autoplay></video>
 				<div class="qr-frame" aria-hidden="true"><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i></div>
-				<div id="qrScanStatus" class="qr-status">Suche QR-Code…</div>
+				<div id="qrScanStatus" class="qr-status">Suche QR-Code …</div>
 			</div>
-			<input type="file" id="qrScanFileInput" accept="image/*" hidden>
-			<div class="modal-actions is-stacked">
-				<button type="button" id="btnQrScanFile">${lead("image")}QR-Code aus Foto/Screenshot lesen</button>
-				<button type="button" id="btnQrScanClose" class="quiet">Abbrechen</button>
-			</div>
-		</div>
-	`;
-
-	document.body.appendChild(modal);
+			<input type="file" id="qrScanFileInput" accept="image/*" hidden>`,
+		actions: [{ label: "QR-Code aus Foto/Screenshot lesen", icon: "image", id: "btnQrScanFile" }, { label: "Abbrechen", variant: "quiet", close: true }],
+		onClose: () => {
+			if (closed) return;
+			cleanup();
+			onError?.("Scan abgebrochen");
+		},
+	});
+	const modal = dlg.el;
 
 	const video = modal.querySelector("#qrScanVideo");
 	const statusEl = modal.querySelector("#qrScanStatus");
-	const btnClose = modal.querySelector("#btnQrScanClose");
 	const btnFile = modal.querySelector("#btnQrScanFile");
 	const fileInput = modal.querySelector("#qrScanFileInput");
 
@@ -107,20 +102,8 @@ export async function openQrScanner(onResult, onError) {
 			} catch {}
 			stream = null;
 		}
-		modal.remove();
+		dlg.close();
 	}
-
-	btnClose.addEventListener("click", () => {
-		cleanup();
-		onError?.("Scan abgebrochen");
-	});
-
-	modal.addEventListener("click", (e) => {
-		if (e.target.id === "qrScanModal") {
-			cleanup();
-			onError?.("Scan abgebrochen");
-		}
-	});
 
 	let barcodeDetector = null;
 	if (typeof window !== "undefined" && "BarcodeDetector" in window) {

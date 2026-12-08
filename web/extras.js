@@ -2,6 +2,7 @@
 import { lead } from "./icons.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
 import { U } from "./util.js";
+import { UI } from "./ui.js";
 import { S, STATE } from "./state.js";
 import { BUS } from "./event-bus.js";
 import { HEFT } from "./heft.js";
@@ -328,17 +329,23 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 	function openDeckConf(deck) {
 		const key = deck || "*";
 		const conf = STATE.deckConfOf(key === "*" ? "" : key);
-		const o = U.takeOverlay();
-		o.hidden = false;
-		o.innerHTML = '<div class="modal"><h3>' + lead("gear") + 'Stapel-Optionen — ' + U.esc(key === "*" ? "Standardwerte (alle Stapel)" : key) + "</h3>" +
-			'<div><label for="dcNew">Neue Karten pro Tag</label><input id="dcNew" type="number" min="0" value="' + conf.newPerDay + '"></div>' +
-			'<div><label for="dcRev">Wiederholungen pro Tag</label><input id="dcRev" type="number" min="0" value="' + conf.revPerDay + '"></div>' +
-			'<div><label for="dcLeech">Leech-Schwelle (Fehler bis zur Markierung)</label><input id="dcLeech" type="number" min="1" value="' + conf.leechThreshold + '"></div>' +
-			'<div><label for="dcLeechAct">Leech-Aktion</label><select id="dcLeechAct">' +
-				'<option value="suspend"' + (conf.leechAction === "suspend" ? " selected" : "") + ">Karte aussetzen</option>" +
-				'<option value="mark"' + (conf.leechAction === "mark" ? " selected" : "") + ">Nur markieren</option></select></div>" +
-			'<p class="hint">Unterstapel erben die Einstellungen ihres Eltern-Stapels; „*“ gilt für alle.</p>' +
-			'<div class="modal-actions"><button id="btnDeckConfUndo" ' + (canUndoReview() ? "" : "disabled") + ' title="Letzte Bewertung rückgängig machen">↺ Rückgängig</button><button id="btnDeckConfSave">Speichern</button><button id="btnCloseOverlay">Abbrechen</button></div></div>';
+		const num = (id, min, value) => '<input id="' + id + '" type="number" min="' + min + '" value="' + value + '">';
+		UI.openDialog(U.el("overlay"), {
+			title: "Stapel-Optionen — " + (key === "*" ? "Standardwerte (alle Stapel)" : key), icon: "gear", size: "", focus: false,
+			hint: "Unterstapel erben die Einstellungen ihres Eltern-Stapels; „*“ gilt für alle.",
+			body: UI.field("Neue Karten pro Tag", num("dcNew", 0, conf.newPerDay)) +
+				UI.field("Wiederholungen pro Tag", num("dcRev", 0, conf.revPerDay)) +
+				UI.field("Leech-Schwelle", num("dcLeech", 1, conf.leechThreshold), "Fehler, bis eine Karte als Leech markiert wird") +
+				UI.field("Leech-Aktion", '<select id="dcLeechAct">' +
+					'<option value="suspend"' + (conf.leechAction === "suspend" ? " selected" : "") + ">Karte aussetzen</option>" +
+					'<option value="mark"' + (conf.leechAction === "mark" ? " selected" : "") + ">Nur markieren</option></select>"),
+			actions: [
+				{ label: "Letzte Bewertung rückgängig", variant: "quiet", icon: "undo", id: "btnDeckConfUndo", disabled: !canUndoReview() },
+				"spacer",
+				{ label: "Abbrechen", close: true },
+				{ label: "Speichern", variant: "primary", id: "btnDeckConfSave" },
+			],
+		});
 		const undoButton = U.el("btnDeckConfUndo");
 		if (undoButton) undoButton.addEventListener("click", async () => {
 			U.closeOverlay();
@@ -359,18 +366,18 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 
 	// ---- Import-/Export-Dialog (TXT, CSV/TSV + .apkg) ----
 	function showImportPreview(file, parsed) {
-		const o = U.el("overlay");
 		const decks = [...new Set(parsed.cards.map((c) => c.deck))];
 		const duplicates = duplicateCount(parsed.cards);
 		const sample = parsed.cards.slice(0, 5).map((c) =>
 			'<li><b>' + U.esc(c.front) + '</b><small>' + U.esc(c.deck) + '</small></li>').join("");
-		o.innerHTML = '<div class="modal anki-import-modal"><h3>Import prüfen</h3>' +
-			'<p class="hint">' + U.esc(file.name) + ' · ' + parsed.format + '</p>' +
-			'<div class="anki-import-summary"><b>' + parsed.cards.length + ' Karten</b><span>' + decks.length + ' Stapel</span><span>' + duplicates + ' Duplikate</span></div>' +
-			(parsed.errors.length ? '<div class="anki-import-errors"><b>' + parsed.errors.length + ' Problem(e)</b><small>' + U.esc(parsed.errors.slice(0, 4).join("\n")) + '</small></div>' : '') +
-			(sample ? '<ul class="anki-import-sample">' + sample + '</ul>' : '<p>Keine gültigen Karten gefunden.</p>') +
-			(duplicates ? '<label class="check"><input id="ankiImportDuplicates" type="checkbox"> Duplikate ebenfalls importieren</label>' : '') +
-			'<div class="modal-actions"><button id="btnCloseOverlay">Abbrechen</button><button id="btnConfirmCardImport" class="primary"' + (!parsed.cards.length ? ' disabled' : '') + '>Importieren</button></div></div>';
+		UI.openDialog(U.el("overlay"), {
+			title: "Import prüfen", hint: file.name + " · " + parsed.format, size: "", focus: false,
+			body: '<div class="anki-import-summary"><b>' + parsed.cards.length + ' Karten</b><span>' + decks.length + ' Stapel</span><span>' + duplicates + ' Duplikate</span></div>' +
+				(parsed.errors.length ? '<div class="anki-import-errors"><b>' + parsed.errors.length + ' Problem(e)</b><small>' + U.esc(parsed.errors.slice(0, 4).join("\n")) + '</small></div>' : '') +
+				(sample ? '<ul class="anki-import-sample">' + sample + '</ul>' : '<p class="hint">Keine gültigen Karten gefunden.</p>') +
+				(duplicates ? UI.check("Duplikate ebenfalls importieren", { id: "ankiImportDuplicates" }) : ''),
+			actions: [{ label: "Abbrechen", close: true }, { label: "Importieren", variant: "primary", id: "btnConfirmCardImport", disabled: !parsed.cards.length }],
+		});
 		U.el("btnConfirmCardImport").addEventListener("click", async () => {
 			const button = U.el("btnConfirmCardImport");
 			button.disabled = true;
@@ -385,7 +392,7 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 			}
 		});
 	}
-	async function pickCardImport(o) {
+	async function pickCardImport() {
 		const inp = document.createElement("input");
 		inp.type = "file";
 		inp.accept = ".txt,.csv,.tsv,.apkg";
@@ -403,23 +410,26 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 		inp.click();
 	}
 	function openAnkiIo(mode) {
-		const o = U.takeOverlay();
-		o.hidden = false;
+		const overlay = U.el("overlay");
 		if (mode === "export") {
-			o.innerHTML = '<div class="modal"><h3>' + lead("upload") + 'Karten exportieren</h3>' +
-				'<p class="hint">.apkg lädt beim ersten Mal sql.js nach (einmalig Internet nötig, wird danach gecacht).</p>' +
-				'<div class="row-btns"><button id="btnExpTxt">Textdatei</button><button id="btnExpCsv">CSV</button><button id="btnExpApkg">Anki-Paket</button></div>' +
-				'<div class="modal-actions"><button id="btnCloseOverlay">Schließen</button></div></div>';
+			UI.openDialog(overlay, {
+				title: "Karten exportieren", icon: "upload", focus: false,
+				hint: "Das Anki-Paket lädt beim ersten Mal sql.js nach (einmalig Internet nötig, danach im Cache).",
+				body: '<div class="row-btns"><button type="button" id="btnExpTxt">Textdatei</button><button type="button" id="btnExpCsv">CSV</button><button type="button" id="btnExpApkg">Anki-Paket</button></div>',
+				actions: [{ label: "Schließen", close: true }],
+			});
 			U.el("btnExpTxt").addEventListener("click", exportTxt);
 			U.el("btnExpCsv").addEventListener("click", exportCsv);
 			U.el("btnExpApkg").addEventListener("click", () => exportApkg().catch((e) => U.toast("Export fehlgeschlagen: " + (e.message || e), "error")));
 		} else {
-			o.innerHTML = '<div class="modal anki-import-modal"><h3>' + lead("download") + 'Karten importieren</h3>' +
-				'<p class="hint">Textdatei (empfohlen), CSV/TSV bzw. Anki-Text oder Anki-Paket (.apkg ohne Medien).</p>' +
-				'<div class="row-btns"><button id="btnPickImport" class="primary">Datei wählen…</button><button id="btnCopyCardPrompt">KI-Anweisung kopieren</button></div>' +
-				'<details><summary>TXT-Format anzeigen</summary><pre class="anki-import-format">' + U.esc(AI_CARD_PROMPT.split("\n\n").slice(1).join("\n\n")) + '</pre></details>' +
-				'<div class="modal-actions"><button id="btnCloseOverlay">Schließen</button></div></div>';
-			U.el("btnPickImport").addEventListener("click", () => pickCardImport(o));
+			UI.openDialog(overlay, {
+				title: "Karten importieren", icon: "download", size: "", focus: false,
+				hint: "Textdatei (empfohlen), CSV/TSV bzw. Anki-Text oder Anki-Paket (.apkg ohne Medien).",
+				body: '<div class="row-btns"><button type="button" id="btnPickImport" class="primary">Datei wählen …</button><button type="button" id="btnCopyCardPrompt">KI-Anweisung kopieren</button></div>' +
+					'<details class="anki-import-details"><summary>TXT-Format anzeigen</summary><pre class="anki-import-format">' + U.esc(AI_CARD_PROMPT.split("\n\n").slice(1).join("\n\n")) + '</pre></details>',
+				actions: [{ label: "Schließen", close: true }],
+			});
+			U.el("btnPickImport").addEventListener("click", () => pickCardImport());
 			U.el("btnCopyCardPrompt").addEventListener("click", () => {
 				(navigator.clipboard ? navigator.clipboard.writeText(AI_CARD_PROMPT) : Promise.reject()).then(
 					() => U.toast("KI-Anweisung kopiert.", "success"),

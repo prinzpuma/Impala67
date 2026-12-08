@@ -1,6 +1,7 @@
 "use strict";
 import { icon } from "./icons.js";
 import { escapeHtml } from "./html-escape.js";
+import { dialog } from "./ui.js";
 import { OPTIONAL_MODULE_URLS, OPTIONAL_MODULE_INTEGRITY, MERMAID_VERSION } from "./optional-modules.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
 // util.js — kleine Helfer
@@ -321,25 +322,6 @@ export const U = {
 
 	el: (id) => document.getElementById(id),
 
-	// Sicherer DOM-Bau statt innerHTML-String-Konkatenation (XSS-anfällig, sobald ein
-	// U.esc() vergessen wird): U.h("button", { id: "x", class: "danger", onclick: fn }, "Label").
-	// Strings werden Textknoten (automatisch escaped), Elemente werden angehängt,
-	// on*-Funktionen werden als Event-Listener registriert, true/false/null steuern
-	// Attribute. Für neue Dialoge bevorzugen — U.confirm() unten ist die Referenz.
-	h(tag, attrs, ...children) {
-		const node = document.createElement(tag);
-		for (const [k, v] of Object.entries(attrs || {})) {
-			if (v == null || v === false) continue;
-			if (k.startsWith("on") && typeof v === "function") node.addEventListener(k.slice(2), v);
-			else if (v === true) node.setAttribute(k, "");
-			else node.setAttribute(k, String(v));
-		}
-		for (const c of children.flat()) {
-			if (c != null) node.append(c.nodeType ? c : String(c));
-		}
-		return node;
-	},
-
 	// In-App-Toast statt alert(): kleine Meldung unten mittig, verschwindet von selbst.
 	// type: "info" (Standard), "success", "error" — Fehler bleiben etwas länger stehen.
 	// Styles: css/ui.css (#toasts/.toast). Blockiert nichts — anders als alert().
@@ -399,16 +381,14 @@ export const U = {
 			const okLabel = opts.ok || "OK";
 			const cancelLabel = opts.cancel || "Abbrechen";
 			const danger = !!opts.danger;
-			// Referenz-Umsetzung für U.h(): DOM-Bau statt innerHTML-Strings — Texte sind
-			// automatisch escaped, kein vergessenes U.esc() mehr möglich.
+			// Einheitlicher Dialog (UI.dialog escaped alle Texte). Kein Kreuz: Schließen läuft
+			// über „Abbrechen“, Escape oder den Hintergrund (o._close unten).
 			U.closeOverlay();
-			const box = U.h("div", { class: "modal modal-sm" },
-				U.h("h3", null, title),
-				U.h("p", { class: "hint", style: "white-space:pre-wrap" }, String(message ?? "")),
-				U.h("div", { class: "modal-actions" },
-					U.h("button", { type: "button", id: "dlgConfirmCancel" }, cancelLabel),
-					U.h("button", { type: "button", id: "dlgConfirmOk", class: danger ? "danger" : null }, okLabel)));
-			o.appendChild(box);
+			o.innerHTML = dialog({
+				title, hint: String(message ?? ""), closeButton: false, attrs: danger ? { role: "alertdialog" } : null,
+				actions: [{ label: cancelLabel, id: "dlgConfirmCancel" }, { label: okLabel, id: "dlgConfirmOk", variant: danger ? "primary danger" : "primary" }],
+			});
+			const box = o.firstElementChild;
 			o.hidden = false;
 			let done = false;
 			const onKey = (e) => {

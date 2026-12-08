@@ -2,6 +2,7 @@
 
 import { STATE } from "./state.js";
 import { U } from "./util.js";
+import { UI } from "./ui.js";
 import { icon, lead } from "./icons.js";
 import { ZS_STORE, ZS_CORE } from "./zeitstrahl-store.js";
 
@@ -10,10 +11,11 @@ import { ZS_STORE, ZS_CORE } from "./zeitstrahl-store.js";
 
 const esc = (s) => U.esc(String(s ?? ""));
 
-function overlay(html, cls) {
+// html: fertige Box (UI.dialog oder Lightbox). Ein Schließweg über o._close (Vertrag aus U.confirm).
+function overlay(html) {
 	const o = U.takeOverlay();
 	if (!o) return null;
-	o.innerHTML = `<div class="${cls}" role="dialog" aria-modal="true">${html}</div>`;
+	o.innerHTML = html;
 	o.hidden = false;
 	const box = o.firstElementChild;
 	const onKey = (e) => { if (!box.isConnected) return close(); if (e.key === "Escape") { e.preventDefault(); close(); } };
@@ -32,12 +34,11 @@ function overlay(html, cls) {
 export function openLightbox(src, caption = "") {
 	if (!src) return;
 	const ov = overlay(
-		`<div class="zs-lb-inner">` +
-		`<button type="button" class="zs-lb-close" data-zso-close aria-label="Schließen">${icon("x")}</button>` +
+		`<div class="zs-lightbox" role="dialog" aria-modal="true" aria-label="${esc(caption || "Bild")}"><div class="zs-lb-inner">` +
+		UI.iconButton("x", "Schließen", { cls: "zs-lb-close", attrs: { "data-zso-close": "" } }) +
 		`<img class="zs-lb-img" src="${esc(src)}" alt="${esc(caption)}" referrerpolicy="no-referrer">` +
 		(caption ? `<p class="zs-lb-cap">${esc(caption)}</p>` : "") +
-		`</div>`,
-		"zs-lightbox",
+		`</div></div>`,
 	);
 	if (!ov) return;
 	const img = ov.box.querySelector(".zs-lb-img");
@@ -51,13 +52,11 @@ export function openSourcePreview(pageId) {
 	const body = pg.kind === "heft"
 		? `<p class="hint">Dies ist ein Handschrift-Heft. Öffne es direkt im Editor, um darin zu blättern oder zu schreiben.</p>`
 		: (pg.content ? `<div class="zs-src-md md">${U.md(pg.content)}</div>` : `<p class="hint">Diese Seite ist leer.</p>`);
-	const ov = overlay(
-		`<div class="zs-dlg-head"><h3>${lead(pg.kind === "heft" ? "notebook" : "note")}${esc(pg.title || "Ohne Titel")}</h3>` +
-		`<div class="zs-src-actions"><button type="button" class="zs-btn quiet" data-src-tab="1">${lead("external")}Im Tab öffnen</button>` +
-		`<button type="button" class="modal-x" data-zso-close aria-label="Schließen">${icon("x")}</button></div></div>` +
-		`<div class="zs-src-body">${body}</div>`,
-		"modal zs-dialog zs-src-modal",
-	);
+	const ov = overlay(UI.dialog({
+		title: pg.title || "Ohne Titel", icon: pg.kind === "heft" ? "notebook" : "note", size: "lg", cls: "zs-dialog",
+		body: `<div class="zs-src-body">${body}</div>`,
+		actions: [{ label: "Im Tab öffnen", variant: "quiet", icon: "external", attrs: { "data-src-tab": "1" } }, "spacer", { label: "Schließen", close: true }],
+	}));
 	if (!ov) return;
 	U.renderMath?.(ov.box.querySelector(".zs-src-body"));
 	ov.box.querySelector("[data-src-tab]")?.addEventListener("click", () => {

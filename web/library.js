@@ -2,6 +2,7 @@
 
 import { S, STATE } from "./state.js";
 import { U } from "./util.js";
+import { UI } from "./ui.js";
 import { DB } from "./db.js";
 import { BUS } from "./event-bus.js";
 import { TABS } from "./tabs.js";
@@ -100,61 +101,48 @@ function gnFolderHtml(folder, directCount, orderVal) {
 // GoodNotes-artiger Neu-Dialog: eine Aktion, danach klarer Typ statt permanenter
 // "Neue Ordner"-Kachel und Eingabezeile in der Bibliothek.
 function openShelfNewDialog() {
-	const o = U.takeOverlay();
-	if (!o) return;
 	const currentFolder = typeof S.libFolder === "string" ? S.gnFolders[S.libFolder] : null;
-	const where = currentFolder ? "in „" + U.esc(currentFolder.title) + "“" : "in Dokumente";
-	o.hidden = false;
-	o.innerHTML = '<div class="modal modal-sm lib-create-modal">' +
-		'<button class="modal-x" id="btnCloseOverlay" title="Schließen">✕</button>' +
-		'<h3>Neu</h3><p class="hint">Was möchtest du ' + where + ' anlegen?</p>' +
-		'<div class="lib-create-choices">' +
-		'<button type="button" data-libnewkind="heft"><span>' + icon("notebook") + '</span><b>Neues Heft</b><small>Cover wählen und direkt losschreiben</small></button>' +
-		'<button type="button" data-libnewkind="folder"><span>' + icon("folder") + '</span><b>Neuer Ordner</b><small>Hefte und weitere Ordner organisieren</small></button>' +
-		'</div></div>';
+	UI.openDialog(U.el("overlay"), {
+		title: "Neu", hint: "Was möchtest du " + (currentFolder ? "in „" + currentFolder.title + "“" : "in Dokumente") + " anlegen?", focus: false,
+		body: '<div class="choice-grid">' +
+			'<button type="button" class="choice" data-libnewkind="heft">' + icon("notebook") + '<b>Neues Heft</b><small>Cover wählen und direkt losschreiben</small></button>' +
+			'<button type="button" class="choice" data-libnewkind="folder">' + icon("folder") + '<b>Neuer Ordner</b><small>Hefte und weitere Ordner organisieren</small></button>' +
+			"</div>",
+	});
 }
 
 function openGnFolderMenu(folderId) {
 	const folder = S.gnFolders[folderId];
-	const o = U.takeOverlay();
-	if (!folder || !o) return;
-	o.hidden = false;
-	o.innerHTML = '<div class="modal modal-sm lib-create-modal">' +
-		'<button class="modal-x" id="btnCloseOverlay" title="Schließen">✕</button>' +
-		'<h3>„' + U.esc(folder.title) + '“</h3>' +
-		'<p class="hint">Beim Löschen bleiben Hefte und Unterordner erhalten und wandern eine Ebene nach oben.</p>' +
-		'<div class="modal-actions"><button id="btnCloseOverlay">Abbrechen</button>' +
-		'<button class="danger" data-gnfolderdelete="' + folder.id + '">Ordner löschen</button></div></div>';
+	if (!folder) return;
+	UI.openDialog(U.el("overlay"), {
+		title: "„" + folder.title + "“", hint: "Beim Löschen bleiben Hefte und Unterordner erhalten und wandern eine Ebene nach oben.",
+		actions: [{ label: "Abbrechen", close: true }, { label: "Ordner löschen", variant: "danger", attrs: { "data-gnfolderdelete": folder.id } }],
+	});
 }
 
 function openShelfFolderDialog() {
-	const o = U.takeOverlay();
-	if (!o) return;
-	o.innerHTML = '<div class="modal modal-sm lib-create-modal">' +
-		'<button class="modal-x" id="btnCloseOverlay" title="Schließen">✕</button>' +
-		'<h3>Neuer Ordner</h3><p class="hint">Der Ordner erscheint nur in Dokumente, nie im Notion-Baum.</p>' +
-		'<input id="libFolderName" placeholder="Ordnername" autocomplete="off">' +
-		'<div class="modal-actions"><button id="btnCloseOverlay">Abbrechen</button><button class="primary" data-libcreatefolder="1">Erstellen</button></div></div>';
-	const inp = U.el("libFolderName");
-	if (inp) inp.focus();
+	UI.openDialog(U.el("overlay"), {
+		title: "Neuer Ordner", hint: "Der Ordner erscheint nur in Dokumente, nie im Notion-Baum.",
+		body: '<input id="libFolderName" placeholder="Ordnername" aria-label="Ordnername" autocomplete="off">',
+		actions: [{ label: "Abbrechen", close: true }, { label: "Erstellen", variant: "primary", attrs: { "data-libcreatefolder": "1" } }],
+	});
 }
 
 function openShelfHeftDialog() {
-	const o = U.takeOverlay();
-	if (!o) return;
 	const swatches = COVER_PRESETS.map((c, i) =>
 		'<button type="button" class="cover-swatch cover-' + c + (i === 0 ? " active" : "") +
-		'" data-libnewcover="' + c + '" title="Cover auswählen"></button>').join("");
+		'" data-libnewcover="' + c + '" title="Cover auswählen" aria-label="Cover ' + c + '"></button>').join("");
 	S.libNewCover = COVER_PRESETS[0];
 	S.libNewCoverFile = null;
-	o.innerHTML = '<div class="modal modal-sm lib-create-modal">' +
-		'<button class="modal-x" id="btnCloseOverlay" title="Schließen">✕</button>' +
-		'<h3>Neues Heft</h3><input id="libHeftName" value="Neues Heft" aria-label="Heftname" autocomplete="off">' +
-		'<label class="lib-create-label">Eigenes Cover</label><div class="lib-create-img">' +
-		'<button type="button" id="btnLibNewCoverImg">' + lead("image") + 'Eigenes Bild wählen</button><span id="libNewCoverImgName" class="hint"></span></div>' +
-		'<label class="lib-create-label">Oder eine Farbe</label><div class="cover-grid lib-create-covers">' + swatches + '</div>' +
-		'<div class="modal-actions"><button id="btnCloseOverlay">Abbrechen</button><button class="primary" data-libcreateheft="1">Heft erstellen</button></div></div>';
-	const inp = U.el("libHeftName");
+	const o = UI.openDialog(U.el("overlay"), {
+		title: "Neues Heft", focus: false,
+		body: UI.field("Name", '<input id="libHeftName" value="Neues Heft" autocomplete="off">') +
+			'<div class="field"><span>Cover</span><div class="lib-create-img">' +
+			'<button type="button" class="btn-sm" id="btnLibNewCoverImg">' + lead("image") + 'Eigenes Bild wählen</button><span id="libNewCoverImgName" class="hint"></span></div>' +
+			'<div class="cover-grid">' + swatches + "</div></div>",
+		actions: [{ label: "Abbrechen", close: true }, { label: "Heft erstellen", variant: "primary", attrs: { "data-libcreateheft": "1" } }],
+	});
+	const inp = o && U.el("libHeftName");
 	if (inp) {
 		inp.focus();
 		if (!PLATFORM.isTouch()) {
@@ -173,28 +161,26 @@ function openLibCoverPicker(pageId) {
 	const pg = S.pages[pageId];
 	if (!pg) return;
 	S.libCoverPageId = pageId;
-	const o = U.takeOverlay();
-	if (!o) return;
 	const swatches = COVER_PRESETS.map((c) =>
 		'<button type="button" class="cover-swatch cover-' + c + (pg.cover === c && !pg.coverImg ? " active" : "") +
-		'" data-libcoverset="' + c + '" title="' + c + '"></button>').join("");
-	o.hidden = false;
-	o.innerHTML = '<div class="modal modal-sm lib-create-modal">' +
-		'<button class="modal-x" id="btnCloseOverlay" title="Schließen">✕</button>' +
-		'<h3>Heftoptionen</h3><p class="hint">„' + U.esc(pg.title || "Heft") + '“</p>' +
-		'<div class="lib-cover-hero"><div class="lib-cover-preview">' + libCoverHtml(pg) + "</div>" +
-		'<div class="lib-cover-hero-text"><b>Eigenes Cover</b><p class="hint">' +
-		(pg.coverImg ? "Dein Bild ist das Cover dieses Hefts." : "Ein eigenes Bild füllt das ganze Cover – so erkennst du das Heft im Regal sofort.") + "</p>" +
-		'<button type="button" class="primary" id="btnLibCoverUpload">' + lead("image") + (pg.coverImg ? "Anderes Bild wählen" : "Eigenes Bild wählen") + "</button></div></div>" +
-		'<label class="lib-create-label">' + (pg.coverImg ? "Oder eine Farbe" : "Farbe") + '</label><div class="cover-grid">' + swatches + "</div>" +
-		'<div class="modal-actions">' +
-		'<button type="button" data-libcoverset="">' + (pg.coverImg ? "Bild entfernen" : "Farbe zurücksetzen") + "</button>" +
-		(pg.archived
-			? '<button type="button" data-pageunarchive="' + pg.id + '">' + lead("undo") + 'Aus Archiv holen</button>'
-			: '<button type="button" data-libheftarchive="' + pg.id + '">' + lead("archive") + 'Archivieren</button>') +
-		'<button type="button" class="danger" data-libhefttrash="' + pg.id + '">In Papierkorb</button>' +
-		'<button type="button" id="btnCloseOverlay">Schließen</button></div></div>';
-	hydrateCovers(o);
+		'" data-libcoverset="' + c + '" title="' + c + '" aria-label="Cover ' + c + '"></button>').join("");
+	const o = UI.openDialog(U.el("overlay"), {
+		title: "Heftoptionen", hint: "„" + (pg.title || "Heft") + "“", focus: false,
+		body: '<div class="lib-cover-hero"><div class="lib-cover-preview">' + libCoverHtml(pg) + "</div>" +
+			'<div class="lib-cover-hero-text"><b>Eigenes Cover</b><p class="hint">' +
+			(pg.coverImg ? "Dein Bild ist das Cover dieses Hefts." : "Ein eigenes Bild füllt das ganze Cover – so erkennst du das Heft im Regal sofort.") + "</p>" +
+			'<button type="button" class="btn-sm primary" id="btnLibCoverUpload">' + lead("image") + (pg.coverImg ? "Anderes Bild wählen" : "Eigenes Bild wählen") + "</button></div></div>" +
+			'<div class="field"><span>' + (pg.coverImg ? "Oder eine Farbe" : "Farbe") + '</span><div class="cover-grid">' + swatches + "</div></div>",
+		actions: [
+			{ label: pg.coverImg ? "Bild entfernen" : "Farbe zurücksetzen", variant: "quiet", attrs: { "data-libcoverset": "" } },
+			"spacer",
+			pg.archived
+				? { label: "Aus Archiv holen", icon: "undo", attrs: { "data-pageunarchive": pg.id } }
+				: { label: "Archivieren", icon: "archive", attrs: { "data-libheftarchive": pg.id } },
+			{ label: "In Papierkorb", variant: "danger", attrs: { "data-libhefttrash": pg.id } },
+		],
+	});
+	if (o) hydrateCovers(o);
 }
 
 // ---------- Ansichts-Umschalter: 📝 Notion · 📓 GoodNotes · 🗄 Archiv ----------

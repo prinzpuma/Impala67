@@ -998,16 +998,16 @@ function localDayKey(x) {
 // Anlege-Dialog: Notion-Seite oder GoodNotes-Heft, Vorlagen darunter
 function openTemplatePicker() {
 	const tpls = STATE.activePages().filter((p) => p.isTemplate);
-	openOverlay(modal(
-		"<h3>Neu anlegen</h3>" +
-		'<div class="newpage-cards">' +
-			'<button type="button" class="newpage-card" data-tplblank="1"><span class="newpage-visual is-notion" aria-hidden="true"><i></i><i></i><i></i></span><b>Notion-Seite</b><small>Blöcke · Markdown · Verlinkungen</small></button>' +
-			'<button type="button" class="newpage-card" data-tplheft="1"><span class="newpage-visual is-heft" aria-hidden="true"><span></span></span><b>GoodNotes-Heft</b><small>Papier · Stift · Seiten</small></button>' +
-		"</div>" +
-		(tpls.length ? '<p class="hint">Oder aus einer Vorlage:</p>' : "") +
-		tpls.map((p) => `<button class="tpl-opt" data-tpluse="${p.id}">${pageIcon(p, "template", "i-lead")}${esc(p.title)}</button>`).join("") +
-		'<div class="modal-actions"><button id="btnCloseOverlay">Abbrechen</button></div>'
-	));
+	openOverlay(UI.dialog({
+		title: "Neu anlegen",
+		body: '<div class="choice-grid">' +
+			'<button type="button" class="choice" data-tplblank="1"><span class="newpage-visual is-notion" aria-hidden="true"><i></i><i></i><i></i></span><b>Notion-Seite</b><small>Blöcke · Markdown · Verlinkungen</small></button>' +
+			'<button type="button" class="choice" data-tplheft="1"><span class="newpage-visual is-heft" aria-hidden="true"><span></span></span><b>GoodNotes-Heft</b><small>Papier · Stift · Seiten</small></button>' +
+			"</div>" +
+			(tpls.length ? '<p class="hint">Oder aus einer Vorlage:</p><div class="modal-list">' +
+				tpls.map((p) => `<button type="button" class="menu-item" data-tpluse="${p.id}">${pageIcon(p, "template", "i-lead")}<span class="menu-item-label">${esc(p.title)}</span></button>`).join("") + "</div>" : ""),
+		actions: [{ label: "Abbrechen", close: true }],
+	}));
 }
 
 // Verlauf: Versionsliste (Event-Log) links, Vorschau rechts; Wiederherstellen
@@ -1017,12 +1017,13 @@ function renderHistoryModal() {
 	const idx = Math.max(0, Math.min(S.histIndex, vs.length - 1));
 	const v = vs[idx];
 	const items = vs.map((x, i) => ({ x, i })).reverse().slice(0, 50).map(({ x, i }) =>
-		`<button class="hist-item${i === idx ? " active" : ""}" data-histversion="${i}">${new Date(x.t).toLocaleString("de-DE", DATETIME_OPTS)}${i === vs.length - 1 ? ' <span class="hint">aktuell</span>' : ""}</button>`).join("");
-	const o = openOverlay('<div class="modal hist-modal">' +
-		'<button class="modal-x" id="btnCloseOverlay" title="Schließen">✕</button>' +
-		'<div class="hist-list"><h3>' + lead("history") + 'Verlauf</h3>' + (items || '<p class="hint">Keine Versionen</p>') + "</div>" +
-		`<div class="hist-preview"><h3>${esc(v ? v.title : "")}</h3><div class="md hist-md">${v ? U.md(v.content) : ""}</div>` +
-		`<div class="modal-actions"><button id="btnHistRestore" ${!v || idx === vs.length - 1 ? "disabled" : ""}>${lead("undo")}Diese Version wiederherstellen</button></div></div></div>`);
+		`<button type="button" class="menu-item${i === idx ? " active" : ""}" data-histversion="${i}"><span class="menu-item-label">${new Date(x.t).toLocaleString("de-DE", DATETIME_OPTS)}</span>${i === vs.length - 1 ? '<span class="menu-hint">aktuell</span>' : ""}</button>`).join("");
+	const o = openOverlay(UI.dialog({
+		title: "Verlauf", icon: "history", size: "lg",
+		body: '<div class="hist-split"><div class="hist-list">' + (items || '<p class="hint">Keine Versionen</p>') + "</div>" +
+			`<div class="hist-preview"><b class="hist-title">${esc(v ? v.title : "")}</b><div class="md hist-md">${v ? U.md(v.content) : ""}</div></div></div>`,
+		actions: [{ label: "Diese Version wiederherstellen", variant: "primary", icon: "undo", id: "btnHistRestore", disabled: !v || idx === vs.length - 1 }],
+	}));
 	const pv = o && o.querySelector(".hist-md");
 	if (pv) { U.renderMath(pv); U.highlightCode(pv); hydrateImages(pv); }
 }
@@ -1557,11 +1558,11 @@ function openChangePreview(m) {
 	o.classList.add("change-overlay");
 	o.innerHTML =
 		'<div class="change-page-flyout" role="dialog" aria-label="Änderungsvorschau">' +
-			'<button class="modal-x" id="btnCloseOverlay" title="Schließen">✕</button>' +
+			UI.iconButton("x", "Schließen", { cls: "modal-x", id: "btnCloseOverlay" }) +
 			`<div class="change-page-toolbar"><span class="change-page-badge">${m.created ? "Neu" : "Geändert"} · KI</span>` +
-			`<span class="hint">${m.created ? "Seite erstellt" : "Seite geändert"}</span>` +
-			`<button class="btn-undo-change" data-undo="${m.mid}" ${m.undone ? "disabled" : ""}>↺ Rückgängig</button>` +
-			(m.pageId ? `<button type="button" class="mini" data-openchangepage="${esc(m.pageId)}">Seite öffnen</button>` : "") + "</div>" +
+			`<span class="hint">${m.created ? "Seite erstellt" : "Seite geändert"}</span><span class="spacer"></span>` +
+			`<button type="button" class="btn-sm" data-undo="${m.mid}" ${m.undone ? "disabled" : ""}>${lead("undo")}Rückgängig</button>` +
+			(m.pageId ? `<button type="button" class="btn-sm quiet" data-openchangepage="${esc(m.pageId)}">Seite öffnen</button>` : "") + "</div>" +
 			`<article class="change-page-sheet"><div class="change-page-heading"><span class="change-page-icon">${pgIco}</span><h1 class="change-page-title">${esc(title)}</h1></div>` +
 			changePageBodyHtml(before.content, after.content) + "</article>" +
 			'<div class="change-page-legend"><span class="leg add">+ hinzugefügt</span><span class="leg del">− entfernt</span><span class="leg same">unverändert</span></div></div>';
@@ -1603,71 +1604,26 @@ function renderPendingChip(type) {
 	chip.innerHTML = single;
 }
 
-// ---------- Modals ----------
-function modal(inner) {
-	return '<div class="modal">' + inner + "</div>";
-}
-const closeAction = '<div class="modal-actions"><button id="btnCloseOverlay">Schließen</button></div>';
-
+// ---------- Dialoge ----------
 function openIconPicker() {
 	if (!S.currentPageId) return;
 	const icons = ["📝", "📘", "📕", "📙", "📗", "🧪", "🧮", "⚡", "🧢", "📐", "🔬", "💡", "🎯", "📊", "🗂", "📎", "✅", "⭐", "🔥", "🎓", "🧠", "📚", "🛠", "🚀"];
-	openOverlay(modal(
-		"<h3>Icon wählen</h3>" +
-		'<div class="icon-grid">' + icons.map((i) => `<button class="icon-opt" data-iconset="${i}">${i}</button>`).join("") + "</div>" +
-		'<div class="modal-actions"><button data-iconset="">Entfernen</button><button id="btnCloseOverlay">Schließen</button></div>'
-	));
+	openOverlay(UI.dialog({
+		title: "Icon wählen",
+		body: '<div class="icon-grid">' + icons.map((i) => `<button type="button" class="icon-opt" data-iconset="${i}">${i}</button>`).join("") + "</div>",
+		actions: [{ label: "Entfernen", variant: "quiet", attrs: { "data-iconset": "" } }, "spacer", { label: "Schließen", close: true }],
+	}));
 }
 
 function openCoverPicker() {
 	if (!S.currentPageId) return;
-	openOverlay(modal(
-		"<h3>Cover wählen</h3>" +
-		'<div class="cover-grid">' + [...LIBRARY.COVER_PRESETS, "aurora", "karo", "linien", "punkte"].map((c) => `<button class="cover-swatch cover-${c}" data-coverset="${c}"></button>`).join("") + "</div>" +
-		'<p class="hint">Oder ein eigenes Bild als Deckblatt (wird lokal gespeichert):</p>' +
-		'<div class="row-btns"><button id="btnCoverUpload">' + lead("image") + 'Eigenes Bild wählen</button></div>' +
-		'<div class="modal-actions"><button data-coverset="">Entfernen</button><button id="btnCloseOverlay">Schließen</button></div>'
-	));
-}
-
-function openReview() {
-	const snap = STATE.studySnapshot(null);
-	if (snap.done) {
-		return void openOverlay(modal("<h3>" + lead("party") + "Gratulation!</h3>" +
-			'<p class="hint">Dieser Stapel ist für heute fertig — keine fälligen Karten und keine offenen Lernschritte mehr.</p>' + closeAction));
-	}
-	// Wie Anki: statische Meldung, kein Live-Countdown. „Erneut prüfen“ baut neu auf
-	// OHNE reviewShowBack — sonst zeigte eine inzwischen fällige Karte direkt die Rückseite
-	if (snap.finishedForNow && snap.learnWaiting && snap.learnWaiting.length) {
-		return void openOverlay(modal("<h3>" + lead("party") + "Geschafft!</h3>" +
-			`<p class="hint">Du hast diesen Stapel für den Moment fertig gelernt. ${snap.learnWaiting.length} Lernkarte(n) sind später heute wieder dran.</p>` +
-			'<div class="modal-actions"><button id="btnReviewRefresh">Erneut prüfen</button><button id="btnCloseOverlay">Später</button></div>'));
-	}
-	const c = snap.dueNow[0];
-	// FIX: leere dueNow-Queue crashte hier vorher (undefined.front)
-	if (!c) return void openOverlay(modal("<h3>" + lead("party") + "Gratulation!</h3>" + '<p class="hint">Gerade ist keine Karte fällig.</p>' + closeAction));
-	const cnt = snap.counts;
-	openOverlay(modal(
-		`<h3>${cnt.neu} neu · ${cnt.learn} lernen · ${cnt.review} wdh.</h3>` +
-		'<div class="card-face md">' + U.md(c.front) + "</div>" +
-		(S.reviewShowBack
-			? '<div class="card-face back md">' + U.md(c.back) + '</div><div class="grades">' +
-				[[1, "Nochmal"], [2, "Schwer"], [3, "Gut"], [4, "Einfach"]].map(([g, l]) => `<button data-grade="${g}" data-card="${c.id}">${l}</button>`).join("") + "</div>"
-			: '<div class="modal-actions"><button id="btnShowBack">Antwort zeigen</button></div>') +
-		`<div class="modal-actions review-tools"><button data-ankiedit="${c.id}" title="Karte bearbeiten">${lead("pen")}Bearbeiten</button>` +
-		`<button data-reviewsuspend="${c.id}" title="Karte aussetzen (zählt nicht mehr als fällig)">${lead("pause")}Aussetzen</button>` +
-		'<button id="btnCloseOverlay">Beenden</button></div>'
-	));
-}
-
-function openCards() {
-	const cards = STATE.activeCards().sort((a, b) => (a.srs.due < b.srs.due ? -1 : a.srs.due > b.srs.due ? 1 : 0));
-	const rows = cards.map((c) =>
-		`<div class="card-row"><textarea data-front="${c.id}" rows="2">${esc(c.front)}</textarea><textarea data-back="${c.id}" rows="2">${esc(c.back)}</textarea>` +
-		`<div class="card-meta"><span>fällig: ${U.fmtDate(c.srs.due)} · Wdh. ${c.srs.reps || 0}</span>` +
-		`<span><button data-cardsave="${c.id}">Speichern</button> <button data-carddel="${c.id}" class="danger">Löschen</button></span></div></div>`).join("");
-	openOverlay(modal(`<h3>Karten verwalten (${cards.length})</h3>` +
-		'<div class="cards-list">' + (rows || '<p class="hint">Noch keine Karten.</p>') + "</div>" + closeAction));
+	openOverlay(UI.dialog({
+		title: "Cover wählen",
+		body: '<div class="cover-grid">' + [...LIBRARY.COVER_PRESETS, "aurora", "karo", "linien", "punkte"].map((c) => `<button type="button" class="cover-swatch cover-${c}" data-coverset="${c}" aria-label="Cover ${c}"></button>`).join("") + "</div>" +
+			'<p class="hint">Oder ein eigenes Bild als Deckblatt (wird lokal gespeichert):</p>' +
+			'<div><button type="button" class="btn-sm" id="btnCoverUpload">' + lead("image") + "Eigenes Bild wählen</button></div>",
+		actions: [{ label: "Entfernen", variant: "quiet", attrs: { "data-coverset": "" } }, "spacer", { label: "Schließen", close: true }],
+	}));
 }
 
 export const RENDER = {
@@ -1675,7 +1631,7 @@ export const RENDER = {
 	renderModelMenu, renderModelBar,
 	renderSidebar, renderTabs, renderMain, renderHistoryModal,
 	renderChat, renderMainChatLog, renderPendingChip, openChangePreview,
-	openTemplatePicker, openReview, openCards, openIconPicker, openCoverPicker,
+	openTemplatePicker, openIconPicker, openCoverPicker,
 	localDayKey, ancestorsOf,
 	loadPendingConflicts, openConflictResolver, resolveConflict,
 	removeProviderFavorites, // Modell-Favoriten (Chat + Einstellungen → KI)

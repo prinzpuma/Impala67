@@ -9,7 +9,7 @@
      3. Schalter          .switch
      4. Segmente / Tabs   .seg · .tabs
      5. Chips & Badges    .chip · .badge · .kbd · .status-dot
-     6. Flächen           .card · .progress
+     6. Flächen           .card · .choice · .progress
      7. Menüs             .menu (+ Einträge, Trenner, Überschriften, Untermenüs)
      8. Dialoge           #overlay · .modal
      9. Meldungen         #toasts · .toast
@@ -96,6 +96,9 @@ select option, select optgroup { background: var(--menu-bg); color: var(--text) 
 .field > span, .field > b { color: var(--text); font-weight: var(--weight-strong) }
 .field > :is(input, textarea, select) { width: 100%; font-size: var(--text-base) }
 .field > small { font-size: var(--text-xs); color: var(--text2) }
+/* Kästchen mit Text: <label class="check"><input type="checkbox"><span>Text</span></label> */
+.check { display: flex; align-items: center; gap: var(--space-2); color: var(--text); font-size: var(--text-base); cursor: pointer }
+.check > input { flex: none; width: auto; margin: 0; accent-color: var(--accent) }
 
 /* Suchfeld mit Lupe: <label class="search-field">{icon}<input></label> */
 .search-field { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-h); padding: 0 var(--space-3); border-radius: var(--radius-md); background: var(--surface); color: var(--text2) }
@@ -159,6 +162,13 @@ body :is(.hv-continue, .hv-stat, .anki-stat, .deck-row, .la-block, .lz-panel, .s
 body :is(.hv-continue, button.hv-stat, button.anki-stat:not(:disabled), .deck-row, .lib-card, .graph-skill):hover { transform: none; box-shadow: var(--shadow-card-hover); background: var(--hover-bg) }
 body :is(.hv .hv-pin, .anki-page .deck-study, .anki-study-mode [data-ankishowback]:not(.mini), .anki-study-mode .grades [data-ankigrade], #btnAiFab):hover:not(:disabled) { transform: none }
 body :is(.hv-btn, .hv-ghost, .hv-alert, .hv-pin, .anki-modes button, .deck-study, .deck-feyn, .deck-iconbtn, .la-act, .lib-mode, .study-exit-btn, .study-footer .mini, .archive-row-actions .mini) { border-radius: var(--radius-btn) }
+/* Auswahlkarten (Neu anlegen): <div class="choice-grid"><button class="choice">{Icon/Bild}<b>Titel</b><small>Text</small></button></div> */
+.choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-2) }
+.choice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-height: 0; padding: var(--space-3); border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--surface-subtle); color: var(--text); text-align: left }
+.choice:hover:not(:disabled) { border-color: var(--accent-border); background: var(--surface-hover) }
+.choice > b { font-size: var(--text-base); font-weight: var(--weight-strong) }
+.choice > small { color: var(--text2); font-size: var(--text-xs); line-height: 1.35 }
+.choice > .i { width: 22px; height: 22px; margin-bottom: var(--space-1); color: var(--accent) }
 .progress { height: 6px; overflow: hidden; border-radius: var(--radius-pill); background: var(--surface-active) }
 .progress > i, .progress > span { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width var(--motion-slow) var(--ease-out) }
 
@@ -185,7 +195,6 @@ body :is(.hv-btn, .hv-ghost, .hv-alert, .hv-pin, .anki-modes button, .deck-study
 	animation: popIn var(--motion-base) var(--ease-out) both;
 	transform-origin: top;
 }
-:is(.menu, .page-menu, .attach-menu, .refine-menu, .model-menu, .blk-menu)[hidden] { display: none !important; pointer-events: none !important }
 /* Eintrag: Icon · Text · rechts Hinweis/Haken/Pfeil */
 .menu-item, :is(.page-menu, .attach-menu, .refine-menu) > button {
 	display: flex;
@@ -237,7 +246,6 @@ body :is(.hv-btn, .hv-ghost, .hv-alert, .hv-pin, .anki-modes button, .deck-study
 /* 8. Dialoge --------------------------------------------------------------- */
 /* #overlay ist der EINE Abdunkler für alle Dialoge (U.takeOverlay / UI.dialog). */
 #overlay { position: fixed; inset: 0; z-index: var(--z-overlay); display: grid; place-items: center; padding: var(--space-4); background: var(--overlay-bg); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px) }
-#overlay[hidden], #palette[hidden] { display: none !important; pointer-events: none !important }
 .modal {
 	position: relative;
 	display: flex;
@@ -257,6 +265,7 @@ body :is(.hv-btn, .hv-ghost, .hv-alert, .hv-pin, .anki-modes button, .deck-study
 .modal-lg { width: min(760px, 100%) }
 .modal > h3, .modal-head h3 { padding-right: 36px; font-size: 17px; font-weight: var(--weight-strong); line-height: 1.35 }
 .modal .hint, .modal > p { color: var(--text2); font-size: var(--text-base) }
+.modal-hint { white-space: pre-line }
 /* Nur Labels ohne eigene Klasse; :where hält die Spezifität niedrig */
 .modal label:where(:not([class])) { display: block; margin-bottom: var(--space-1); color: var(--text2); font-size: var(--text-sm) }
 .modal > input, .modal > textarea, .modal > select { width: 100% }
@@ -270,7 +279,10 @@ body :is(.hv-btn, .hv-ghost, .hv-alert, .hv-pin, .anki-modes button, .deck-study
 /* Dialog über einem offenen Dialog (z. B. QR-Code aus den Einstellungen): eigener Abdunkler darüber */
 .stack-dialog { position: fixed; inset: 0; z-index: var(--z-scan); display: grid; place-items: center; padding: var(--space-4); background: var(--overlay-bg); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px) }
 .modal.is-center > .modal-actions { align-self: stretch }
-.move-list { display: flex; flex-direction: column; gap: 2px; max-height: 300px; margin: var(--space-2) 0; overflow-y: auto }
+/* Auswahlliste im Dialog (Ziele, Vorlagen): Einträge sind .menu-item; .move-sub rückt Unterseiten ein */
+.modal-list, .move-sub { display: flex; flex-direction: column; gap: 2px }
+.modal-list { max-height: 300px; overflow-y: auto }
+.move-sub { padding-left: var(--space-4) }
 
 /* 9. Meldungen (U.toast) --------------------------------------------------- */
 #toasts { position: fixed; left: 50%; bottom: max(var(--space-6), env(safe-area-inset-bottom)); z-index: var(--z-toast); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); transform: translateX(-50%); pointer-events: none }

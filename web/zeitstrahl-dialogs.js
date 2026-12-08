@@ -2,7 +2,8 @@
 
 import { S, STATE } from "./state.js";
 import { U } from "./util.js";
-import { icon, lead } from "./icons.js";
+import { UI } from "./ui.js";
+import { icon } from "./icons.js";
 import { ZS_STORE, ZS_CORE } from "./zeitstrahl-store.js";
 import { fmtYear } from "./zeitstrahl-graph.js";
 
@@ -21,13 +22,12 @@ export async function sendAi(text) {
 	return true;
 }
 
-// Ein Dialog im #overlay mit EINEM Schließweg (Vertrag aus U.confirm / popovers.js).
-function openDialog(html, cls) {
-	const o = U.takeOverlay();
-	if (!o) return null;
-	o.innerHTML = `<div class="modal zs-dialog ${cls || ""}" role="dialog" aria-modal="true">${html}</div>`;
-	o.hidden = false;
-	const box = o.firstElementChild;
+// Ein Dialog im #overlay (UI.dialog) mit EINEM Schließweg (Vertrag aus U.confirm / popovers.js):
+// Kreuz, „Abbrechen“, Escape und Hintergrund laufen alle über o._close.
+function openDialog(opts) {
+	const box = UI.openDialog(U.el("overlay"), Object.assign({ size: "", focus: false }, opts, { cls: "zs-dialog " + (opts.cls || "") }));
+	if (!box) return null;
+	const o = box.parentElement;
 	const onKey = (e) => {
 		if (!box.isConnected) return close();
 		if (e.key === "Escape") { e.preventDefault(); close(); }
@@ -39,7 +39,6 @@ function openDialog(html, cls) {
 	};
 	o._close = close;
 	document.addEventListener("keydown", onKey, true);
-	box.addEventListener("click", (e) => { if (e.target.closest("[data-zsdlg-close]")) close(); });
 	return { box, close };
 }
 
@@ -54,7 +53,7 @@ function materialRows(parentId, depth, selected) {
 		const sub = depth < 2 ? materialRows(pg.id, depth + 1, selected) : "";
 		const kind = pg.kind === "heft" ? "notebook" : sub ? "folder" : "note";
 		const checked = selected?.has(pg.id) ? " checked" : "";
-		const row = `<label class="zs-mat-row" style="--depth:${depth}" data-title="${esc(String(pg.title || "").toLowerCase())}">` +
+		const row = `<label class="zs-mat-row" data-depth="${depth}" data-title="${esc(String(pg.title || "").toLowerCase())}">` +
 			`<input type="checkbox" value="${esc(pg.id)}"${checked}>${icon(kind)}<span>${esc(pg.title || "Ohne Titel")}</span></label>`;
 		return row + sub;
 	}).join("");
@@ -67,8 +66,8 @@ function wireMaterial(box) {
 	list.addEventListener("change", (e) => {
 		// Ordner wählt seine Unterseiten mit.
 		const row = e.target.closest(".zs-mat-row");
-		const d = Number(row?.style.getPropertyValue("--depth") || 0);
-		for (let n = row?.nextElementSibling; n && Number(n.style.getPropertyValue("--depth")) > d; n = n.nextElementSibling) {
+		const d = Number(row?.dataset.depth || 0);
+		for (let n = row?.nextElementSibling; n && Number(n.dataset.depth || 0) > d; n = n.nextElementSibling) {
 			n.querySelector("input").checked = e.target.checked;
 		}
 		update();
@@ -161,30 +160,33 @@ export function openTimelineDialog(tl, { onOpen } = {}) {
 	const brief = tl?.brief || {};
 	const selectedPages = new Set(brief.material_pages || []);
 	const wikiChecked = brief.wiki !== false;
-	const html =
-		`<div class="zs-dlg-head"><h3>${isNew ? "Neuer Zeitstrahl" : "Zeitstrahl bearbeiten"}</h3>` +
-		`<button type="button" class="modal-x" data-zsdlg-close aria-label="Schließen">${icon("x")}</button></div>` +
-		`<div class="zs-dlg-grid">` +
-		`<label>Name<input name="title" value="${esc(tl?.title || "")}" placeholder="Elektronik 1" autocomplete="off"></label>` +
-		`<label>Fach<input name="subject" value="${esc(tl?.subject || "")}" placeholder="E-Technik" autocomplete="off"></label></div>` +
-		`<div class="zs-dlg-field"><span class="zs-dlg-label">Aufbau</span>` +
-		segHtml("kind", kind, [["history", "timeline", "Geschichte", "Entdeckungen auf einer Zeitachse"], ["path", "trending-up", "Lernpfad", "Kapitel und Voraussetzungen"]]) + `</div>` +
-		`<div class="zs-dlg-grid">` +
-		`<label>Klausur am<input type="date" name="exam" value="${esc(tl?.exam || "")}"></label>` +
-		`<label>Schwerpunkt<input name="description" value="${esc(tl?.description || "")}" placeholder="Netzwerkanalyse, Operationsverstärker" autocomplete="off"></label></div>` +
-		`<div class="zs-dlg-grid">` +
-		`<label>Lernziel<input name="goal" value="${esc(brief.goal || "")}" placeholder="z. B. Klausur sicher bestehen / 1,3" autocomplete="off"></label>` +
-		`<label>Vorwissen & Stil<input name="level" value="${esc(brief.level || "")}" placeholder="z. B. Grundlagen da, viel rechnen" autocomplete="off"></label></div>` +
-		`<div class="zs-dlg-field"><span class="zs-dlg-label">Verknüpftes Material <span class="zs-mat-count hint"></span></span>` +
-		`<input class="zs-mat-filter" placeholder="Seiten und Hefte filtern" autocomplete="off">` +
-		`<div class="zs-mat-list">${materialRows(null, 0, selectedPages) || `<p class="hint">Keine Seiten im aktuellen Bereich.</p>`}</div>` +
-		`<label class="zs-check"><input type="checkbox" name="wiki"${wikiChecked ? " checked" : ""}> Wikipedia für Geschichte und Bilder nutzen</label></div>` +
-		`<div class="modal-actions">` +
-		(isNew
-			? `<button type="button" data-zsdlg="empty">Leer anlegen</button><button type="button" class="primary" data-zsdlg="build">${lead("sparkles")}Gerüst bauen lassen</button>`
-			: `<button type="button" class="danger zs-dlg-left" data-zsdlg="delete">${lead("trash")}Löschen</button><button type="button" data-zsdlg="export">${lead("download")}Export</button><button type="button" data-zsdlg-close>Abbrechen</button><button type="button" class="primary" data-zsdlg="save">Speichern</button>`) +
-		`</div>`;
-	const dlg = openDialog(html, "zs-dlg-timeline");
+	const input = (name, value, attrs = "") => `<input name="${name}" value="${esc(value)}" autocomplete="off"${attrs ? " " + attrs : ""}>`;
+	const dlg = openDialog({
+		title: isNew ? "Neuer Zeitstrahl" : "Zeitstrahl bearbeiten",
+		body: `<div class="zs-dlg-grid">` +
+			UI.field("Name", input("title", tl?.title || "", 'placeholder="Elektronik 1"')) +
+			UI.field("Fach", input("subject", tl?.subject || "", 'placeholder="E-Technik"')) + `</div>` +
+			`<div class="field"><span>Aufbau</span>` +
+			segHtml("kind", kind, [["history", "timeline", "Geschichte", "Entdeckungen auf einer Zeitachse"], ["path", "trending-up", "Lernpfad", "Kapitel und Voraussetzungen"]]) + `</div>` +
+			`<div class="zs-dlg-grid">` +
+			UI.field("Klausur am", `<input type="date" name="exam" value="${esc(tl?.exam || "")}">`) +
+			UI.field("Schwerpunkt", input("description", tl?.description || "", 'placeholder="Netzwerkanalyse, Operationsverstärker"')) + `</div>` +
+			`<div class="zs-dlg-grid">` +
+			UI.field("Lernziel", input("goal", brief.goal || "", 'placeholder="z. B. Klausur sicher bestehen / 1,3"')) +
+			UI.field("Vorwissen & Stil", input("level", brief.level || "", 'placeholder="z. B. Grundlagen da, viel rechnen"')) + `</div>` +
+			`<div class="field"><span class="zs-mat-head">Verknüpftes Material <small class="zs-mat-count"></small></span>` +
+			`<input class="zs-mat-filter" placeholder="Seiten und Hefte filtern" aria-label="Seiten und Hefte filtern" autocomplete="off">` +
+			`<div class="zs-mat-list">${materialRows(null, 0, selectedPages) || `<p class="hint">Keine Seiten im aktuellen Bereich.</p>`}</div>` +
+			UI.check("Wikipedia für Geschichte und Bilder nutzen", { name: "wiki", checked: wikiChecked }) + `</div>`,
+		actions: isNew
+			? [{ label: "Leer anlegen", attrs: { "data-zsdlg": "empty" } }, { label: "Gerüst bauen lassen", variant: "primary", icon: "sparkles", attrs: { "data-zsdlg": "build" } }]
+			: [
+				{ label: "Löschen", variant: "danger", icon: "trash", attrs: { "data-zsdlg": "delete" } }, "spacer",
+				{ label: "Export", icon: "download", attrs: { "data-zsdlg": "export" } },
+				{ label: "Abbrechen", close: true },
+				{ label: "Speichern", variant: "primary", attrs: { "data-zsdlg": "save" } },
+			],
+	});
 	if (!dlg) return;
 	const { box, close } = dlg;
 	wireMaterial(box);
@@ -245,25 +247,27 @@ export function openNodeDialog(tl, node, { onSaved, view } = {}) {
 	const strands = [...new Set((tl.nodes || []).map((n) => String(n.strand || "").trim()).filter(Boolean))];
 	const others = (view?.nodes || tl.nodes || []).filter((n) => n.id !== node?.id).slice().sort((a, b) => (a.col ?? 0) - (b.col ?? 0));
 	const parents = new Set(node?.parents || []);
-	const html =
-		`<div class="zs-dlg-head"><h3>${isNew ? "Neue Lektion" : "Lektion bearbeiten"}</h3>` +
-		`<button type="button" class="modal-x" data-zsdlg-close aria-label="Schließen">${icon("x")}</button></div>` +
-		`<label>Titel<input name="title" value="${esc(node?.title || "")}" placeholder="Das ohmsche Gesetz" autocomplete="off"></label>` +
-		`<div class="zs-dlg-grid three">` +
-		(history ? `<label>Jahr<input name="year" inputmode="numeric" value="${esc(node?.year != null ? Math.round(node.year) : "")}" placeholder="1827" autocomplete="off"></label>` : "") +
-		`<label>Epoche<input name="era" value="${esc(node?.era || "")}" placeholder="Frühe Elektrizität" autocomplete="off"></label>` +
-		`<label>Strang<input name="strand" list="zsStrands" value="${esc(node?.strand || "")}" placeholder="Gleichstrom" autocomplete="off"></label>` +
-		`<datalist id="zsStrands">${strands.map((s) => `<option value="${esc(s)}">`).join("")}</datalist></div>` +
-		`<label>Kurzbeschreibung<textarea name="summary" rows="2" placeholder="Worum es in der Lektion geht">${esc(node?.summary || "")}</textarea></label>` +
-		(others.length
-			? `<div class="zs-dlg-field"><span class="zs-dlg-label">Baut auf auf</span><div class="zs-mat-list zs-parents">${others.map((n) =>
-				`<label class="zs-mat-row"><input type="checkbox" value="${esc(n.id)}"${parents.has(n.id) ? " checked" : ""}><span>${esc(n.title)}</span>` +
-				(n.year != null ? `<span class="hint">${esc(fmtYear(n.year))}</span>` : "") + `</label>`).join("")}</div></div>`
-			: "") +
-		`<div class="modal-actions">` +
-		(isNew ? "" : `<button type="button" class="danger zs-dlg-left" data-zsdlg="delete">${lead("trash")}Löschen</button>`) +
-		`<button type="button" data-zsdlg-close>Abbrechen</button><button type="button" class="primary" data-zsdlg="save">${isNew ? "Anlegen" : "Speichern"}</button></div>`;
-	const dlg = openDialog(html, "zs-dlg-node");
+	const input = (name, value, attrs = "") => `<input name="${name}" value="${esc(value)}" autocomplete="off"${attrs ? " " + attrs : ""}>`;
+	const dlg = openDialog({
+		title: isNew ? "Neue Lektion" : "Lektion bearbeiten",
+		body: UI.field("Titel", input("title", node?.title || "", 'placeholder="Das ohmsche Gesetz"')) +
+			`<div class="zs-dlg-grid three">` +
+			(history ? UI.field("Jahr", input("year", node?.year != null ? Math.round(node.year) : "", 'inputmode="numeric" placeholder="1827"')) : "") +
+			UI.field("Epoche", input("era", node?.era || "", 'placeholder="Frühe Elektrizität"')) +
+			UI.field("Strang", input("strand", node?.strand || "", 'list="zsStrands" placeholder="Gleichstrom"')) +
+			`<datalist id="zsStrands">${strands.map((s) => `<option value="${esc(s)}">`).join("")}</datalist></div>` +
+			UI.field("Kurzbeschreibung", `<textarea name="summary" rows="2" placeholder="Worum es in der Lektion geht">${esc(node?.summary || "")}</textarea>`) +
+			(others.length
+				? `<div class="field"><span>Baut auf auf</span><div class="zs-mat-list zs-parents">${others.map((n) =>
+					`<label class="zs-mat-row"><input type="checkbox" value="${esc(n.id)}"${parents.has(n.id) ? " checked" : ""}><span>${esc(n.title)}</span>` +
+					(n.year != null ? `<span class="hint">${esc(fmtYear(n.year))}</span>` : "") + `</label>`).join("")}</div></div>`
+				: ""),
+		actions: [
+			isNew ? null : { label: "Löschen", variant: "danger", icon: "trash", attrs: { "data-zsdlg": "delete" } }, isNew ? null : "spacer",
+			{ label: "Abbrechen", close: true },
+			{ label: isNew ? "Anlegen" : "Speichern", variant: "primary", attrs: { "data-zsdlg": "save" } },
+		],
+	});
 	if (!dlg) return;
 	const { box, close } = dlg;
 	box.querySelector('[name="title"]').focus();

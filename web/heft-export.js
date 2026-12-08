@@ -104,9 +104,9 @@ export function openExportDialog({
 	toast = U.toast,
 }) {
 	const body = '<div class="heft-transfer-summary"><span>' + icon("upload") + '</span><div><small>Auswahl</small><b>' + indices.length + (indices.length === 1 ? ' Seite' : ' Seiten') + '</b><em>' + U.esc(title) + '</em></div></div>' +
-		'<div class="heft-transfer-field"><label for="heftExportName">Dateiname</label><input id="heftExportName" value="' + U.esc(defaultName) + '"></div><h3>Format</h3><div class="heft-transfer-formats">' +
+		'<label class="field"><span>Dateiname</span><input id="heftExportName" value="' + U.esc(defaultName) + '"></label><div class="field"><span>Format</span><div class="heft-transfer-formats">' +
 		'<label><input type="radio" name="heftExportFormat" value="pdf" checked><span><b>PDF-Dokument</b><small>Alle ausgewählten Seiten in einer Datei</small></span><i>✓</i></label>' +
-		'<label><input type="radio" name="heftExportFormat" value="images"><span><b>Einzelne Bilder</b><small>Eine PNG-Datei pro ausgewählter Seite</small></span><i>✓</i></label></div>';
+		'<label><input type="radio" name="heftExportFormat" value="images"><span><b>Einzelne Bilder</b><small>Eine PNG-Datei pro ausgewählter Seite</small></span><i>✓</i></label></div></div>';
 	const o = transferOverlay("Heft exportieren", "Format prüfen und anschließend teilen", body, '<button type="button" data-hetransfercancel="1">Abbrechen</button><button type="button" class="primary" data-hetransferexport="1">Exportieren</button>');
 	o.querySelector("[data-hetransfercancel]").addEventListener("click", closeTransferOverlay);
 	o.querySelector("[data-hetransferexport]").addEventListener("click", async (e) => {
