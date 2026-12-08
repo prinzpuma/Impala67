@@ -24,7 +24,7 @@ function wrapOpenQuestion(body, next) {
 		el = nx;
 	}
 	if (next) {
-		box.insertAdjacentHTML("beforeend", `<button type="button" class="zs-btn primary" data-zsnode="${esc(next.id)}">Weiter: ${esc([fmtYear(next.year), next.title].filter(Boolean).join(", "))}</button>`);
+		box.insertAdjacentHTML("beforeend", `<button type="button" class="primary" data-zsnode="${esc(next.id)}">Weiter: ${esc([fmtYear(next.year), next.title].filter(Boolean).join(", "))}</button>`);
 	}
 	return box;
 }

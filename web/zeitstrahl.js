@@ -75,13 +75,13 @@ function homeHtml() {
 		return `<div class="zs-welcome"><div class="zs-welcome-art" aria-hidden="true"><i class="is-mastered"></i><i class="is-mastered"></i><i class="is-next"></i><i></i><i></i><b>${icon("target", "", 22)}</b></div>` +
 			`<h1>Lern dein Fach als Geschichte</h1>` +
 			`<p>Die KI baut aus deinen Skripten, Notizen und Altklausuren einen Zeitstrahl: erst ein kurzes Interview zu deinem Ziel, dann ein Gerüst und Lektionen mit Story, Bildern, Kontrollfragen und Arbeitsblättern – bis zur Klausur.</p>` +
-			`<div class="zs-actions center"><button type="button" class="zs-btn primary big" data-zsnew="1">${lead("sparkles")}Ersten Zeitstrahl starten</button>` +
-			`<button type="button" class="zs-btn" data-zsimport="1">${lead("upload")}Backup importieren</button></div></div>`;
+			`<div class="zs-actions center"><button type="button" class="primary btn-lg" data-zsnew="1">${lead("sparkles")}Ersten Zeitstrahl starten</button>` +
+			`<button type="button" class="tonal" data-zsimport="1">${lead("upload")}Backup importieren</button></div></div>`;
 	}
 	return `<div class="zs-home"><header class="zs-home-head"><div><div class="zs-eyebrow">${icon("timeline")}KI-Zeitstrahl</div><h1>Deine Lernwelten</h1></div>` +
-		`<div class="zs-hero-actions"><button type="button" class="zs-btn quiet" data-zsimport="1" title="JSON-Backup importieren">${lead("upload")}Import</button>` +
-		`<button type="button" class="zs-btn quiet" data-zsexport="all" title="Alle Zeitstrahlen als JSON sichern">${lead("download")}Backup</button>` +
-		`<button type="button" class="zs-btn primary" data-zsnew="1">${lead("sparkles")}Neuer Zeitstrahl</button></div></header>` +
+		`<div class="zs-hero-actions"><button type="button" class="quiet" data-zsimport="1" title="JSON-Backup importieren">${lead("upload")}Import</button>` +
+		`<button type="button" class="quiet" data-zsexport="all" title="Alle Zeitstrahlen als JSON sichern">${lead("download")}Backup</button>` +
+		`<button type="button" class="primary" data-zsnew="1">${lead("sparkles")}Neuer Zeitstrahl</button></div></header>` +
 		`<div class="zs-cards">${list.map(cardHtml).join("")}` +
 		`<button type="button" class="zs-card zs-card-new" data-zsnew="1">${icon("plus", "", 26)}<span>Neuer Zeitstrahl</span><small>Interview oder MCP</small></button></div></div>`;
 }
@@ -93,17 +93,17 @@ function heroHtml(tl, v) {
 	const ex = examInfo(tl.exam);
 	const meta = [tl.subject || kLabel, `${v.stats.mastered} von ${v.stats.total} geschafft`, ex ? `Klausur ${ex.rel}` : ""].filter(Boolean).join(" · ");
 	return `<header class="zs-hero">` +
-		`<button type="button" class="zs-iconbtn" data-zshome="1" aria-label="Alle Zeitstrahlen" title="Alle Zeitstrahlen">${icon("chevron-left")}</button>` +
+		`<button type="button" class="icon-btn" data-zshome="1" aria-label="Alle Zeitstrahlen" title="Alle Zeitstrahlen">${icon("chevron-left")}</button>` +
 		`<div class="zs-hero-copy"><h1 class="zs-title">${esc(tl.title)}</h1><p class="zs-sub">${esc(meta)}</p></div>` +
 		`<div class="zs-hero-actions">` +
-		`<div class="zs-vseg" role="group" aria-label="Ansicht">` +
+		`<div class="seg zs-vseg" role="group" aria-label="Ansicht">` +
 		[["faden", "Faden"], ["reel", "Streifen"]].map(([k, l]) => `<button type="button" data-zslayout="${k}" aria-pressed="${ui.layout === k}">${l}</button>`).join("") + `</div>` +
-		`<button type="button" class="zs-iconbtn" data-zsadd="1" aria-label="Lektion hinzufügen" title="Lektion hinzufügen">${icon("plus")}</button>` +
-		`<button type="button" class="zs-iconbtn" data-zsedit="tl" aria-label="Zeitstrahl bearbeiten" title="Zeitstrahl bearbeiten">${icon("gear")}</button>` +
-		(next ? `<button type="button" class="zs-btn primary" data-zsnode="${esc(next.id)}">${lead("play")}Weiterlernen</button>` : "") +
+		`<button type="button" class="icon-btn" data-zsadd="1" aria-label="Lektion hinzufügen" title="Lektion hinzufügen">${icon("plus")}</button>` +
+		`<button type="button" class="icon-btn" data-zsedit="tl" aria-label="Zeitstrahl bearbeiten" title="Zeitstrahl bearbeiten">${icon("gear")}</button>` +
+		(next ? `<button type="button" class="primary" data-zsnode="${esc(next.id)}">${lead("play")}Weiterlernen</button>` : "") +
 		`</div></header>` +
 		(v.stats.drafts
-			? `<p class="zs-note">${v.stats.drafts} von ${v.stats.total} Lektionen sind noch Entwürfe – prüfen, dann <button type="button" class="zs-link" data-zsask="fill">ausarbeiten lassen</button>.</p>`
+			? `<p class="zs-note">${v.stats.drafts} von ${v.stats.total} Lektionen sind noch Entwürfe – prüfen, dann <button type="button" class="text-link" data-zsask="fill">ausarbeiten lassen</button>.</p>`
 			: "");
 }
 
@@ -115,7 +115,7 @@ function todayBandHtml(v) {
 	if (!hasRefresh && !weak.length && !hasPace) return "";
 	const parts = [];
 	if (hasRefresh) {
-		parts.push(`<button type="button" class="zs-btn primary" data-zsrefresh="1">${lead("zap")}Heute auffrischen (${t.refresh_nodes} · ca. ${t.refresh_minutes} Min.)</button>`);
+		parts.push(`<button type="button" class="primary" data-zsrefresh="1">${lead("zap")}Heute auffrischen (${t.refresh_nodes} · ca. ${t.refresh_minutes} Min.)</button>`);
 	}
 	if (hasPace) {
 		parts.push(`<span class="zs-chip">${icon("target")}Ziel: ca. ${t.new_per_day} neue ${t.new_per_day === 1 ? "Lektion" : "Lektionen"}/Tag (${t.days_to_exam} Tage)</span>`);
@@ -124,7 +124,7 @@ function todayBandHtml(v) {
 		? `<div class="zs-radar"><span class="zs-chip bad">${icon("alert")}Schwachstellen:</span>` +
 			weak.slice(0, 3).map((w) =>
 				`<button type="button" class="zs-pill is-weak" data-zsnode="${esc(w.id)}">${esc(w.title)}</button>` +
-				`<button type="button" class="zs-link" data-zsweak="${esc(w.id)}" title="KI um vertiefende Übung / Zwischenlektion bitten">${icon("sparkles")}Übung</button>`
+				`<button type="button" class="link-btn" data-zsweak="${esc(w.id)}" title="KI um vertiefende Übung / Zwischenlektion bitten">${icon("sparkles")}Übung</button>`
 			).join("") + `</div>`
 		: "";
 	return `<div class="zs-today"><div class="zs-today-row">${parts.join("")}</div>${radar}</div>`;
@@ -133,8 +133,8 @@ function todayBandHtml(v) {
 function graphViewHtml(tl, v) {
 	if (!v.nodes.length) {
 		return heroHtml(tl, v) + `<div class="zs-empty">${icon("sprout", "", 36)}<h2>Noch keine Lektionen</h2><p>Lass die KI ein Gerüst bauen oder lege die erste Lektion selbst an.</p>` +
-			`<div class="zs-actions center"><button type="button" class="zs-btn primary" data-zsask="build">${lead("sparkles")}Gerüst bauen lassen</button>` +
-			`<button type="button" class="zs-btn" data-zsadd="1">${lead("plus")}Lektion anlegen</button></div></div>`;
+			`<div class="zs-actions center"><button type="button" class="primary" data-zsask="build">${lead("sparkles")}Gerüst bauen lassen</button>` +
+			`<button type="button" class="tonal" data-zsadd="1">${lead("plus")}Lektion anlegen</button></div></div>`;
 	}
 	return heroHtml(tl, v) + todayBandHtml(v) + overviewHtml(v, ui.layout);
 }
@@ -151,10 +151,10 @@ function sourcesHtml(sources) {
 		const label = esc(s.title || s.ref);
 		if (s.kind === "page") {
 			const pg = STATE.findPage?.(String(s.ref || "")) || null;
-			return pg ? `<li><button type="button" class="zs-link" data-zsopen="${esc(pg.id)}">${lead("note")}${label}</button></li>` : `<li>${lead("note")}${label} <span class="hint">(nicht gefunden)</span></li>`;
+			return pg ? `<li><button type="button" class="link-btn" data-zsopen="${esc(pg.id)}">${lead("note")}${label}</button></li>` : `<li>${lead("note")}${label} <span class="hint">(nicht gefunden)</span></li>`;
 		}
 		const href = /^https?:\/\//.test(String(s.ref || "")) ? s.ref : s.kind === "wiki" ? `https://de.wikipedia.org/wiki/${encodeURIComponent(String(s.ref || ""))}` : "";
-		return href ? `<li><a class="zs-link" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${lead(s.kind === "wiki" ? "book" : "external")}${label}</a></li>` : `<li>${label}</li>`;
+		return href ? `<li><a class="zs-src" href="${esc(href)}" target="_blank" rel="noopener noreferrer">${lead(s.kind === "wiki" ? "book" : "external")}${label}</a></li>` : `<li>${label}</li>`;
 	}).join("");
 	return `<section class="zs-sec"><h3>${lead("link")}Quellen</h3><ul class="zs-sources">${items}</ul></section>`;
 }
@@ -205,7 +205,7 @@ function quizHtml(node) {
 	return `<section class="zs-sec zs-quiz"><h3>${lead("help")}Abruf-Check ${status}</h3>` +
 		`<p class="hint">Der Lesetext ist ausgeblendet, damit du wirklich aus dem Gedächtnis antwortest. Klicke optional kurz an, wie sicher du dir bist.</p>` +
 		`<ol class="zs-qs">${quiz.map((q, i) => questionHtml(q, i, attempt?.answers?.[i], results[i], !!attempt)).join("")}</ol>` +
-		`<div class="zs-actions"><button type="button" class="zs-btn primary" data-zsquiz="1">${lead("check")}Antworten prüfen</button>` +
+		`<div class="zs-actions"><button type="button" class="primary" data-zsquiz="1">${lead("check")}Antworten prüfen</button>` +
 		(pending ? askButton("quiz", "Freitext von der KI bewerten lassen") : "") +
 		askButton("more-questions", "Neue Fragen-Varianten ergänzen") + `</div></section>`;
 }
@@ -234,9 +234,9 @@ function pretestHtml(node) {
 			`<b>${res.correct === true ? "Volltreffer!" : "Guter Einstieg – genau das klärt die Lektion gleich:"}</b>` +
 			(res.expected ? `<div class="zs-expected">Hinweis: <span class="md">${U.md(String(res.expected))}</span></div>` : "") +
 			(res.explain ? `<div class="zs-explain md">${U.md(res.explain)}</div>` : "") +
-			`<div class="zs-actions"><button type="button" class="zs-btn primary" data-zsphase="read">Jetzt Lektion lesen${icon("chevron-right")}</button></div></div>`
-		: `<div class="zs-actions"><button type="button" class="zs-btn primary" data-zspretest="1">${lead("check")}Tipp abgeben</button>` +
-			`<button type="button" class="zs-btn quiet" data-zsphase="read">Überspringen &amp; lesen</button></div>`;
+			`<div class="zs-actions"><button type="button" class="primary" data-zsphase="read">Jetzt Lektion lesen${icon("chevron-right")}</button></div></div>`
+		: `<div class="zs-actions"><button type="button" class="primary" data-zspretest="1">${lead("check")}Tipp abgeben</button>` +
+			`<button type="button" class="quiet" data-zsphase="read">Überspringen &amp; lesen</button></div>`;
 	return `<section class="zs-sec zs-pretest" data-zsptbox="1"><div class="zs-eyebrow">${icon("bulb")}Einstiegsfrage (Pre-Test)</div>` +
 		`<p class="hint">Kurz raten vor dem Lesen aktiviert Vorwissen – selbst wenn du falsch liegst, bleibt die Erklärung danach deutlich besser hängen.</p>` +
 		`${prompt}${input}${fb}</section>`;
@@ -254,7 +254,7 @@ function worksheetHtml(node) {
 		(ws.feedback ? `<div class="zs-feedback">${esc(ws.feedback)}</div>` : "") +
 		`<div class="zs-actions">` +
 		(heft
-			? `<button type="button" class="zs-btn" data-zsopen="${esc(heft.id)}">${lead("notebook")}„${esc(heft.title)}“ öffnen</button>` + (st !== "passed" ? askButton("worksheet", "Fertig – prüfen lassen") : "")
+			? `<button type="button" class="tonal" data-zsopen="${esc(heft.id)}">${lead("notebook")}„${esc(heft.title)}“ öffnen</button>` + (st !== "passed" ? askButton("worksheet", "Fertig – prüfen lassen") : "")
 			: `<span class="hint">Heft „${esc(node.worksheet)}“ nicht gefunden.</span>` + askButton("make-worksheet", "Arbeitsblatt erstellen lassen")) +
 		`</div></section>`;
 }
@@ -265,13 +265,13 @@ function doneHtml(node) {
 	const done = !!node.progress?.done;
 	return `<section class="zs-sec"><div class="zs-actions">` +
 		(done
-			? `<span class="zs-chip ok">${icon("check")}erledigt</span><button type="button" class="zs-btn quiet" data-zsdone="0">Wieder öffnen</button>`
-			: `<button type="button" class="zs-btn primary" data-zsdone="1">${lead("check")}Gelesen – als erledigt markieren</button>`) +
+			? `<span class="zs-chip ok">${icon("check")}erledigt</span><button type="button" class="quiet" data-zsdone="0">Wieder öffnen</button>`
+			: `<button type="button" class="primary" data-zsdone="1">${lead("check")}Gelesen – als erledigt markieren</button>`) +
 		`</div></section>`;
 }
 
 function askButton(kind, label) {
-	return `<button type="button" class="zs-btn quiet" data-zsask="${esc(kind)}">${lead("sparkles")}${esc(label)}</button>`;
+	return `<button type="button" class="quiet" data-zsask="${esc(kind)}">${lead("sparkles")}${esc(label)}</button>`;
 }
 
 function nextCards(kids) {
@@ -300,13 +300,13 @@ function lessonHtml(tl, node, entry, v) {
 		node.strand ? `<span class="zs-strand-chip">${esc(node.strand)}</span>` : ""].filter(Boolean).join("");
 	const draft = entry?.draft
 		? `<div class="zs-draft-box">${icon("pen-tool", "", 22)}<div><b>Diese Lektion ist noch ein Entwurf.</b><p>Prüfe Titel, Jahr und Verbindungen – dann schreibt die KI Story, Bilder und Kontrollfragen.</p>` +
-			`<div class="zs-actions"><button type="button" class="zs-btn primary" data-zsask="fill-one">${lead("sparkles")}Ausarbeiten lassen</button><button type="button" class="zs-btn" data-zsedtoggle="1">${lead("pen")}Selbst schreiben</button></div></div></div>`
+			`<div class="zs-actions"><button type="button" class="primary" data-zsask="fill-one">${lead("sparkles")}Ausarbeiten lassen</button><button type="button" class="tonal" data-zsedtoggle="1">${lead("pen")}Selbst schreiben</button></div></div></div>`
 		: "";
 	const prev = parents.length ? `<div class="zs-prev"><span class="hint">Baut auf auf</span>${parents.map((n) => `<button type="button" class="zs-pill is-${esc(n.state)}" data-zsnode="${esc(n.id)}">${esc(n.title)}</button>`).join("")}</div>` : "";
 	const nav = `<div class="zs-lesson-nav">` +
-		`<button type="button" class="zs-iconbtn" ${prevNode ? `data-zsnode="${esc(prevNode.id)}" title="Vorherige: ${esc(prevNode.title)} (Alt+←)"` : "disabled"} aria-label="Vorherige Lektion">${icon("chevron-left")}</button>` +
+		`<button type="button" class="icon-btn" ${prevNode ? `data-zsnode="${esc(prevNode.id)}" title="Vorherige: ${esc(prevNode.title)} (Alt+←)"` : "disabled"} aria-label="Vorherige Lektion">${icon("chevron-left")}</button>` +
 		`<span class="zs-nav-pos hint">${pos >= 0 ? `${pos + 1}/${seq.length}` : ""}</span>` +
-		`<button type="button" class="zs-iconbtn" ${nextNode ? `data-zsnode="${esc(nextNode.id)}" title="Nächste: ${esc(nextNode.title)} (Alt+→)"` : "disabled"} aria-label="Nächste Lektion">${icon("chevron-right")}</button></div>`;
+		`<button type="button" class="icon-btn" ${nextNode ? `data-zsnode="${esc(nextNode.id)}" title="Nächste: ${esc(nextNode.title)} (Alt+→)"` : "disabled"} aria-label="Nächste Lektion">${icon("chevron-right")}</button></div>`;
 	const hasPretest = !!node.pretest;
 	const hasQuiz = (node.quiz || []).length > 0;
 	const phase = ui.phase || (hasPretest && !node.progress?.pretest_done ? "pretest" : "read");
@@ -321,7 +321,7 @@ function lessonHtml(tl, node, entry, v) {
 		? `<span class="zs-chip ${entry.memory_state === "weak" ? "bad" : entry.memory_state === "due" || entry.memory_state === "fading" ? "warn" : "ok"}">Frische ${entry.freshness}%</span>`
 		: "";
 	const readCta = hasQuiz && phase === "read" && !entry?.draft
-		? `<div class="zs-phase-cta"><button type="button" class="zs-btn primary" data-zsphase="quiz">${lead("help")}Text schließen &amp; Abruf-Check starten</button></div>`
+		? `<div class="zs-phase-cta"><button type="button" class="primary" data-zsphase="quiz">${lead("help")}Text schließen &amp; Abruf-Check starten</button></div>`
 		: "";
 	const phaseContent = phase === "pretest" && hasPretest
 		? pretestHtml(node)
@@ -333,11 +333,11 @@ function lessonHtml(tl, node, entry, v) {
 				readCta +
 				(entry?.draft ? "" : (!hasQuiz ? worksheetHtml(node) + doneHtml(node) : "")) +
 				sourcesHtml(node.sources) + nextCards(kids);
-	return `<header class="zs-lesson-top"><button type="button" class="zs-btn quiet" data-zsback="1">${lead("chevron-left")}${esc(tl.title)}</button>` +
+	return `<header class="zs-lesson-top"><button type="button" class="quiet" data-zsback="1">${lead("chevron-left")}${esc(tl.title)}</button>` +
 		nav + freshChip +
 		`<span class="zs-chip ${entry?.state === "mastered" ? "ok" : entry?.state === "next" ? "next" : ""}">${esc(STATE_LABEL[entry?.state] || "")}</span>` +
-		`<button type="button" class="zs-btn quiet" data-zsedtoggle="1" title="Text und Quiz direkt bearbeiten">${lead("pen")}${ui.editing ? "Fertig" : "Inhalt"}</button>` +
-		`<button type="button" class="zs-iconbtn" data-zsedit="node" aria-label="Metadaten bearbeiten" title="Titel, Jahr & Verbindungen bearbeiten">${icon("gear")}</button></header>` +
+		`<button type="button" class="quiet" data-zsedtoggle="1" title="Text und Quiz direkt bearbeiten">${lead("pen")}${ui.editing ? "Fertig" : "Inhalt"}</button>` +
+		`<button type="button" class="icon-btn" data-zsedit="node" aria-label="Metadaten bearbeiten" title="Titel, Jahr & Verbindungen bearbeiten">${icon("gear")}</button></header>` +
 		`<article class="zs-lesson" style="${eraStyleOf(v)(node)}">` +
 		`<div class="zs-lesson-hero">` +
 		(node.year != null || svg ? `<div class="zs-lesson-head">${node.year != null ? `<div class="zs-lesson-year">${esc(fmtYear(node.year))}</div>` : ""}` +

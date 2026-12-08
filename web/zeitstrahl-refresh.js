@@ -45,14 +45,14 @@ export function readInput(container, q) {
 
 export function refreshHtml(tl, session, outcome) {
 	if (!session?.items?.length) {
-		return `<header class="zs-lesson-top"><button type="button" class="zs-btn quiet" data-zsback="1">${lead("chevron-left")}${esc(tl.title)}</button></header>` +
+		return `<header class="zs-lesson-top"><button type="button" class="quiet" data-zsback="1">${lead("chevron-left")}${esc(tl.title)}</button></header>` +
 			`<div class="zs-empty">${icon("check-circle", "", 36)}<h2>Alles frisch!</h2><p>Aktuell verblasst kein Thema – du kannst direkt mit der nächsten Lektion weitermachen.</p>` +
-			`<div class="zs-actions center"><button type="button" class="zs-btn primary" data-zsback="1">Zurück zum Zeitstrahl</button></div></div>`;
+			`<div class="zs-actions center"><button type="button" class="primary" data-zsback="1">Zurück zum Zeitstrahl</button></div></div>`;
 	}
 	const resMap = outcome?.results || [];
 	const banner = outcome
 		? `<div class="zs-ref-done"><b>${outcome.correct_count} von ${outcome.total_count} richtig</b> – ${outcome.refreshed_nodes.length} Knoten aufgefrischt!` +
-			`<div class="zs-actions"><button type="button" class="zs-btn primary" data-zsback="1">Zurück zum Zeitstrahl</button></div></div>`
+			`<div class="zs-actions"><button type="button" class="primary" data-zsback="1">Zurück zum Zeitstrahl</button></div></div>`
 		: "";
 	const cards = session.items.map((it, i) => {
 		const q = it.question || {};
@@ -70,14 +70,14 @@ export function refreshHtml(tl, session, outcome) {
 			`</li>`;
 	}).join("");
 
-	return `<header class="zs-lesson-top"><button type="button" class="zs-btn quiet" data-zsback="1">${lead("chevron-left")}${esc(tl.title)}</button>` +
+	return `<header class="zs-lesson-top"><button type="button" class="quiet" data-zsback="1">${lead("chevron-left")}${esc(tl.title)}</button>` +
 		`<span class="zs-chip next">${icon("zap")}Kurz-Auffrischung · ${session.node_count} Knoten · ca. ${session.estimated_minutes} Min.</span></header>` +
 		`<article class="zs-lesson">` +
 		`<div class="zs-lesson-hero"><h1 class="zs-lesson-title">Gemischte Auffrischung</h1>` +
 		`<p class="zs-lead">Fragen aus allen verblassenden Themen gemischt – kurzes aktives Erinnern hält den Stoff bis zur Klausur stabil.</p></div>` +
 		banner +
 		`<ol class="zs-qs">${cards}</ol>` +
-		(!outcome ? `<div class="zs-actions"><button type="button" class="zs-btn primary" data-zsrefsubmit="1">${lead("check")}Auffrischung auswerten</button></div>` : "") +
+		(!outcome ? `<div class="zs-actions"><button type="button" class="primary" data-zsrefsubmit="1">${lead("check")}Auffrischung auswerten</button></div>` : "") +
 		`</article>`;
 }
 

@@ -43,8 +43,10 @@ button.primary.danger { background: var(--danger); color: #fff }
 /* Leise: ohne Fläche (Nebenaktionen, Werkzeugleisten) */
 button.quiet { background: transparent; color: var(--text2) }
 button.quiet:hover:not(:disabled) { background: var(--hover); color: var(--text) }
-/* Klein */
+/* Klein / groß */
 button.btn-sm { min-height: var(--control-h-sm); padding: var(--space-1) 10px; font-size: var(--text-sm) }
+/* Groß: einzelne Hauptaktion im Leerzustand */
+button.btn-lg { min-height: var(--control-h-lg); padding: var(--space-2) var(--space-5); font-size: var(--text-md) }
 /* Text-Link-Knopf: Akzentschrift, Fläche nur beim Hover */
 button.link-btn { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--control-h-sm); padding: var(--space-1) var(--space-2); background: transparent; color: var(--accent); font-size: var(--text-sm); font-weight: var(--weight-strong) }
 button.link-btn:hover:not(:disabled) { background: var(--accent-soft) }

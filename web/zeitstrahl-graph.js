@@ -75,7 +75,7 @@ function threadHtml(v) {
 			(n.era ? `<div class="zs-ch-era">${esc(n.era)}</div>` : "") +
 			`<h2 class="zs-ch-title">${esc(n.title)}</h2>` +
 			(n.summary ? `<p class="zs-ch-hook">${esc(n.summary)}</p>` : "") +
-			`<div class="zs-ch-act"><button type="button" class="zs-btn${n.state === "next" ? " primary" : ""}" data-zsnode="${esc(n.id)}">${n.state === "mastered" ? "Nochmal lesen" : "Kapitel lesen"}</button>` +
+			`<div class="zs-ch-act"><button type="button" class="${n.state === "next" ? "primary" : "tonal"}" data-zsnode="${esc(n.id)}">${n.state === "mastered" ? "Nochmal lesen" : "Kapitel lesen"}</button>` +
 			`<span class="zs-ch-state">${esc(stateHint(n))}</span></div></div></article>`;
 		if (!nx) return ch;
 		const gap = history && n.year != null && nx.year != null && nx.year > n.year
@@ -106,8 +106,8 @@ function reelHtml(v) {
 			`<span class="zs-frame-foot"><span class="zs-dot"></span>${esc(stateHint(n) || "Noch offen")}</span></span></button>`;
 	}).join("");
 	return `<div class="zs-reel-wrap"><div class="zs-reel" data-zsreel="1">${frames}</div><div class="zs-reel-bar" aria-hidden="true"><i></i></div>` +
-		`<div class="zs-reel-nav"><button type="button" class="zs-iconbtn" data-zsreelnav="-1" aria-label="Zurück">${icon("chevron-left")}</button>` +
-		`<button type="button" class="zs-iconbtn" data-zsreelnav="1" aria-label="Weiter">${icon("chevron-right")}</button></div></div>`;
+		`<div class="zs-reel-nav"><button type="button" class="icon-btn" data-zsreelnav="-1" aria-label="Zurück">${icon("chevron-left")}</button>` +
+		`<button type="button" class="icon-btn" data-zsreelnav="1" aria-label="Weiter">${icon("chevron-right")}</button></div></div>`;
 }
 
 /** Epochenfarbe einer Lektion (wie in der Übersicht), z. B. für die Lektionsansicht. */

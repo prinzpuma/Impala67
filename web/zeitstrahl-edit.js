@@ -89,7 +89,7 @@ function quizEditorRow(q, i) {
 	return `<li class="zs-qe-item" data-qe="${i}" data-qtype="${esc(type)}">` +
 		`<div class="zs-qe-head"><span class="zs-q-no">${i + 1}</span>` +
 		`<select data-qf="type"><option value="choice"${type === "choice" ? " selected" : ""}>Auswahl</option><option value="number"${type === "number" ? " selected" : ""}>Zahl</option><option value="cloze"${type === "cloze" ? " selected" : ""}>Lückentext</option><option value="text"${type === "text" ? " selected" : ""}>Freitext</option></select>` +
-		`<button type="button" class="zs-iconbtn" data-qe-del="${i}" aria-label="Frage entfernen">${icon("trash")}</button></div>` +
+		`<button type="button" class="icon-btn" data-qe-del="${i}" aria-label="Frage entfernen">${icon("trash")}</button></div>` +
 		fields +
 		`<label>Erklärung (optional)<input data-qf="explain" value="${esc(q.explain || "")}" placeholder="Warum ist das richtig?"></label></li>`;
 }
@@ -98,14 +98,14 @@ export function lessonEditorHtml(node) {
 	const qs = node.quiz || [];
 	return `<div class="zs-editor" data-zseditor="1">` +
 		`<div class="zs-ed-bar"><b>Inhalt bearbeiten</b>` +
-		`<div class="zs-actions"><button type="button" class="zs-btn quiet" data-zsed="cancel">Abbrechen</button>` +
-		`<button type="button" class="zs-btn primary" data-zsed="save">${lead("check")}Änderungen speichern</button></div></div>` +
+		`<div class="zs-actions"><button type="button" class="quiet" data-zsed="cancel">Abbrechen</button>` +
+		`<button type="button" class="primary" data-zsed="save">${lead("check")}Änderungen speichern</button></div></div>` +
 		`<label class="zs-ed-field"><span>Kurzbeschreibung</span><textarea name="ed-summary" rows="2">${esc(node.summary || "")}</textarea></label>` +
-		`<div class="zs-ed-field"><div class="zs-ed-head"><span>Lektionstext (Markdown &amp; LaTeX)</span><button type="button" class="zs-link" data-zsed="preview">Vorschau umschalten</button></div>` +
+		`<div class="zs-ed-field"><div class="zs-ed-head"><span>Lektionstext (Markdown &amp; LaTeX)</span><button type="button" class="link-btn" data-zsed="preview">Vorschau umschalten</button></div>` +
 		`<textarea class="zs-ed-body" name="ed-body" rows="14" placeholder="Story, Kernkonzept, Formeln …">${esc(node.body || "")}</textarea>` +
 		`<div class="zs-ed-preview md" hidden></div></div>` +
 		`<div class="zs-ed-field"><div class="zs-ed-head"><span>Kontrollfragen (${qs.length})</span>` +
-		`<button type="button" class="zs-btn quiet" data-zsed="addq">${lead("plus")}Frage hinzufügen</button></div>` +
+		`<button type="button" class="quiet" data-zsed="addq">${lead("plus")}Frage hinzufügen</button></div>` +
 		`<ol class="zs-qe-list">${qs.map(quizEditorRow).join("")}</ol></div></div>`;
 }
 
