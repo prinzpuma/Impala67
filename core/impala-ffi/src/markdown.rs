@@ -307,6 +307,62 @@ pub fn md_wrap_markers(text: String, start_utf16: u32, end_utf16: u32, before: S
     MdWrapResult { text, caret }
 }
 
+/// Art eines Inline-Laufs: Text, Markierungszeichen oder Formelquelltext.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum MdInlineKind {
+    Text,
+    Marker,
+    Math,
+}
+
+/// Ein Lauf des Inline-Markdowns (`impala_markdown::inline_runs`): UTF-16-Bereich `[start, end)`
+/// samt Gestaltung. `link` ist eine Adresse oder `wiki:<Titel>`.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct MdInlineRun {
+    pub start: u32,
+    pub end: u32,
+    pub kind: MdInlineKind,
+    pub bold: bool,
+    pub italic: bool,
+    pub strike: bool,
+    pub underline: bool,
+    pub code: bool,
+    pub color: Option<String>,
+    pub bg: Option<String>,
+    pub link: Option<String>,
+}
+
+/// Inline-Markdown eines Textblocks in lückenlose Läufe zerlegen (Anzeige und Live-Formatierung).
+#[uniffi::export]
+pub fn md_inline_runs(text: String) -> Vec<MdInlineRun> {
+    impala_markdown::inline_runs(&text)
+        .into_iter()
+        .map(|r| MdInlineRun {
+            start: r.start,
+            end: r.end,
+            kind: match r.kind {
+                impala_markdown::InlineKind::Text => MdInlineKind::Text,
+                impala_markdown::InlineKind::Marker => MdInlineKind::Marker,
+                impala_markdown::InlineKind::Math => MdInlineKind::Math,
+            },
+            bold: r.style.bold,
+            italic: r.style.italic,
+            strike: r.style.strike,
+            underline: r.style.underline,
+            code: r.style.code,
+            color: r.style.color,
+            bg: r.style.bg,
+            link: r.style.link,
+        })
+        .collect()
+}
+
+/// Ob der Text Inline-Formeln (`$…$`, `\(…\)`) enthält.
+#[uniffi::export]
+pub fn md_has_inline_math(text: String) -> bool {
+    impala_markdown::has_inline_math(&text)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -166,7 +166,7 @@ private struct BlockText: View {
         let color = block.textColor.map(noteColor) ?? Impala.text
         if editing {
             BlockInput(block: block, color: color, model: model)
-        } else if !block.isCode, hasInlineMath(block.text) {
+        } else if !block.isCode, mdHasInlineMath(text: block.text) {
             // Formeln wie in der PWA gesetzt (`hydrateInlineMath`), nicht als roher `$…$`-Text.
             RichBlock(kind: .inline(size: font.size, weight: font.weight == .regular ? 400 : 600,
                                     lineHeight: font.size + font.lineSpacing + 3),

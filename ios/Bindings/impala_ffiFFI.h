@@ -2385,9 +2385,19 @@ RustBuffer uniffi_impala_ffi_fn_func_md_continuation_block(RustBuffer block, Rus
 RustBuffer uniffi_impala_ffi_fn_func_md_convert_block(RustBuffer block, RustBuffer target_type, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_HAS_INLINE_MATH
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_HAS_INLINE_MATH
+int8_t uniffi_impala_ffi_fn_func_md_has_inline_math(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_INDENT_BLOCK
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_INDENT_BLOCK
 RustBuffer uniffi_impala_ffi_fn_func_md_indent_block(RustBuffer block, int32_t delta, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_INLINE_RUNS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_INLINE_RUNS
+RustBuffer uniffi_impala_ffi_fn_func_md_inline_runs(RustBuffer text, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_LIST_NUMBERS
@@ -3211,9 +3221,21 @@ uint16_t uniffi_impala_ffi_checksum_func_md_convert_block(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_HAS_INLINE_MATH
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_HAS_INLINE_MATH
+uint16_t uniffi_impala_ffi_checksum_func_md_has_inline_math(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_INDENT_BLOCK
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_INDENT_BLOCK
 uint16_t uniffi_impala_ffi_checksum_func_md_indent_block(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_INLINE_RUNS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_INLINE_RUNS
+uint16_t uniffi_impala_ffi_checksum_func_md_inline_runs(void
     
 );
 #endif

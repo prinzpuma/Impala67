@@ -1704,6 +1704,22 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1719,7 +1735,11 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 // when the library is loaded.
 internal interface IntegrityCheckingUniffiLib : Library {
     // Integrity check functions only
-    fun uniffi_impala_ffi_checksum_func_blocks_to_markdown(
+    fun uniffi_impala_ffi_checksum_func_ai_source_state(
+): Short
+fun uniffi_impala_ffi_checksum_func_ai_status(
+): Short
+fun uniffi_impala_ffi_checksum_func_blocks_to_markdown(
 ): Short
 fun uniffi_impala_ffi_checksum_func_card_duplicate_count(
 ): Short
@@ -1785,11 +1805,15 @@ fun uniffi_impala_ffi_checksum_func_embedding_setup(
 ): Short
 fun uniffi_impala_ffi_checksum_func_flatten_decks(
 ): Short
+fun uniffi_impala_ffi_checksum_func_format_duration(
+): Short
 fun uniffi_impala_ffi_checksum_func_format_sync_usage(
 ): Short
 fun uniffi_impala_ffi_checksum_func_generate_sync_key(
 ): Short
 fun uniffi_impala_ffi_checksum_func_grade_tier(
+): Short
+fun uniffi_impala_ffi_checksum_func_greeting(
 ): Short
 fun uniffi_impala_ffi_checksum_func_heft_build_pdf(
 ): Short
@@ -1857,7 +1881,11 @@ fun uniffi_impala_ffi_checksum_func_md_continuation_block(
 ): Short
 fun uniffi_impala_ffi_checksum_func_md_convert_block(
 ): Short
+fun uniffi_impala_ffi_checksum_func_md_has_inline_math(
+): Short
 fun uniffi_impala_ffi_checksum_func_md_indent_block(
+): Short
+fun uniffi_impala_ffi_checksum_func_md_inline_runs(
 ): Short
 fun uniffi_impala_ffi_checksum_func_md_list_numbers(
 ): Short
@@ -1870,6 +1898,8 @@ fun uniffi_impala_ffi_checksum_func_merge_texts(
 fun uniffi_impala_ffi_checksum_func_overview_subject(
 ): Short
 fun uniffi_impala_ffi_checksum_func_pick_article_topic(
+): Short
+fun uniffi_impala_ffi_checksum_func_relative_time(
 ): Short
 fun uniffi_impala_ffi_checksum_func_resolved_heft_cover(
 ): Short
@@ -2088,6 +2118,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_dispatch(
 fun uniffi_impala_ffi_checksum_method_impalacore_duplicate_count(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_duplicate_deck(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_duplicate_page(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_empty_card_trash(
 ): Short
@@ -2751,6 +2783,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_duplicate_count(`ptr`: Pointer,`cards
 ): Long
 fun uniffi_impala_ffi_fn_method_impalacore_duplicate_deck(`ptr`: Pointer,`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_duplicate_page(`ptr`: Pointer,`id`: RustBuffer.ByValue,`newParent`: RustBuffer.ByValue,`workspace`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_empty_card_trash(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 fun uniffi_impala_ffi_fn_method_impalacore_empty_page_trash(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -3085,6 +3119,10 @@ fun uniffi_impala_ffi_fn_method_textembedder_provider_id(`ptr`: Pointer,uniffi_o
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_textembedder_embed(`ptr`: Pointer,`texts`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_ai_source_state(`source`: RustBuffer.ByValue,`syncKey`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_ai_status(`source`: RustBuffer.ByValue,`model`: RustBuffer.ByValue,`online`: RustBuffer.ByValue,`syncKey`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_blocks_to_markdown(`blocks`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_card_duplicate_count(`cards`: RustBuffer.ByValue,`seenKeys`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3151,12 +3189,16 @@ fun uniffi_impala_ffi_fn_func_embedding_setup(`core`: Pointer,`modelDir`: RustBu
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_flatten_decks(`overview`: RustBuffer.ByValue,`collapsed`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_format_duration(`minutes`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_format_sync_usage(`bytes`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_generate_sync_key(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_grade_tier(`grade`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_impala_ffi_fn_func_greeting(`hour`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_build_pdf(`pages`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_export_file_name(`title`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3223,7 +3265,11 @@ fun uniffi_impala_ffi_fn_func_md_continuation_block(`block`: RustBuffer.ByValue,
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_md_convert_block(`block`: RustBuffer.ByValue,`targetType`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_md_has_inline_math(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 fun uniffi_impala_ffi_fn_func_md_indent_block(`block`: RustBuffer.ByValue,`delta`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_md_inline_runs(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_md_list_numbers(`blocks`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3236,6 +3282,8 @@ fun uniffi_impala_ffi_fn_func_merge_texts(`base`: RustBuffer.ByValue,`mine`: Rus
 fun uniffi_impala_ffi_fn_func_overview_subject(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_pick_article_topic(`topicsRaw`: RustBuffer.ByValue,`historyFirstTopics`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_relative_time(`iso`: RustBuffer.ByValue,`nowMs`: Long,`zone`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_resolved_heft_cover(`cover`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3389,6 +3437,12 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if (lib.uniffi_impala_ffi_checksum_func_ai_source_state() != 56236.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_ai_status() != 26943.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_blocks_to_markdown() != 45823.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3488,6 +3542,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_flatten_decks() != 50954.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_format_duration() != 3183.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_format_sync_usage() != 35532.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3495,6 +3552,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_grade_tier() != 15175.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_greeting() != 33026.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_heft_build_pdf() != 18652.toShort()) {
@@ -3596,7 +3656,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_md_convert_block() != 26821.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_md_has_inline_math() != 63719.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_md_indent_block() != 65217.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_md_inline_runs() != 22095.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_md_list_numbers() != 12994.toShort()) {
@@ -3615,6 +3681,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_pick_article_topic() != 28913.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_relative_time() != 26256.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_resolved_heft_cover() != 12440.toShort()) {
@@ -3942,6 +4011,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_duplicate_deck() != 23948.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_duplicate_page() != 46810.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_empty_card_trash() != 49638.toShort()) {
@@ -9369,6 +9441,12 @@ public interface ImpalaCoreInterface {
     fun `duplicateDeck`(`name`: kotlin.String): kotlin.String
     
     /**
+     * Seite samt Unterseiten duplizieren (`impala_model::duplicate`): ohne `new_parent` neben dem
+     * Original mit „(Kopie)“. Liefert die ID der Kopie.
+     */
+    fun `duplicatePage`(`id`: kotlin.String, `newParent`: kotlin.String?, `workspace`: kotlin.String?): kotlin.String
+    
+    /**
      * Papierkorb der Karten leeren: gelöschte Stapel samt Karten und einzelne gelöschte Karten
      * endgültig entfernen (die Seiten im Papierkorb bleiben, siehe `trashed_pages`). Liefert die
      * Zahl der entfernten Stapel-Wurzeln und Einzelkarten.
@@ -10981,6 +11059,23 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCallWithError(CoreException) { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_duplicate_deck(
         it, FfiConverterString.lower(`name`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Seite samt Unterseiten duplizieren (`impala_model::duplicate`): ohne `new_parent` neben dem
+     * Original mit „(Kopie)“. Liefert die ID der Kopie.
+     */
+    @Throws(CoreException::class)override fun `duplicatePage`(`id`: kotlin.String, `newParent`: kotlin.String?, `workspace`: kotlin.String?): kotlin.String {
+            return FfiConverterString.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_duplicate_page(
+        it, FfiConverterString.lower(`id`),FfiConverterOptionalString.lower(`newParent`),FfiConverterOptionalString.lower(`workspace`),_status)
 }
     }
     )
@@ -14772,6 +14867,131 @@ public object FfiConverterTypeAiRunRequest: FfiConverterRustBuffer<AiRunRequest>
 
 
 
+/**
+ * Zustand einer Quelle für ihre Zeile.
+ */
+data class AiSourceState (
+    var `tone`: AiTone, 
+    var `text`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAiSourceState: FfiConverterRustBuffer<AiSourceState> {
+    override fun read(buf: ByteBuffer): AiSourceState {
+        return AiSourceState(
+            FfiConverterTypeAiTone.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AiSourceState) = (
+            FfiConverterTypeAiTone.allocationSize(value.`tone`) +
+            FfiConverterString.allocationSize(value.`text`)
+    )
+
+    override fun write(value: AiSourceState, buf: ByteBuffer) {
+            FfiConverterTypeAiTone.write(value.`tone`, buf)
+            FfiConverterString.write(value.`text`, buf)
+    }
+}
+
+
+
+/**
+ * Eine Quelle, wie die App sie kennt; den Schlüssel selbst braucht der Zustand nicht.
+ */
+data class AiStatusSource (
+    var `id`: kotlin.String, 
+    var `name`: kotlin.String, 
+    var `base`: kotlin.String, 
+    var `hasKey`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAiStatusSource: FfiConverterRustBuffer<AiStatusSource> {
+    override fun read(buf: ByteBuffer): AiStatusSource {
+        return AiStatusSource(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AiStatusSource) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`base`) +
+            FfiConverterBoolean.allocationSize(value.`hasKey`)
+    )
+
+    override fun write(value: AiStatusSource, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`base`, buf)
+            FfiConverterBoolean.write(value.`hasKey`, buf)
+    }
+}
+
+
+
+/**
+ * Was „KI bereit?“ zeigt.
+ */
+data class AiStatusView (
+    var `tone`: AiTone, 
+    var `title`: kotlin.String, 
+    var `detail`: kotlin.String, 
+    var `actionLabel`: kotlin.String?, 
+    var `action`: AiStatusAction?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAiStatusView: FfiConverterRustBuffer<AiStatusView> {
+    override fun read(buf: ByteBuffer): AiStatusView {
+        return AiStatusView(
+            FfiConverterTypeAiTone.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalTypeAiStatusAction.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AiStatusView) = (
+            FfiConverterTypeAiTone.allocationSize(value.`tone`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`detail`) +
+            FfiConverterOptionalString.allocationSize(value.`actionLabel`) +
+            FfiConverterOptionalTypeAiStatusAction.allocationSize(value.`action`)
+    )
+
+    override fun write(value: AiStatusView, buf: ByteBuffer) {
+            FfiConverterTypeAiTone.write(value.`tone`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`detail`, buf)
+            FfiConverterOptionalString.write(value.`actionLabel`, buf)
+            FfiConverterOptionalTypeAiStatusAction.write(value.`action`, buf)
+    }
+}
+
+
+
 data class ArchiveLibraryView (
     var `allCount`: kotlin.UInt, 
     var `pageCount`: kotlin.UInt, 
@@ -15568,14 +15788,20 @@ public object FfiConverterTypeClozeWrap: FfiConverterRustBuffer<ClozeWrap> {
 
 
 /**
- * Eine angebotene Entscheidung.
+ * Eine angebotene Entscheidung samt Text (`impala_model::conflict_text`).
  */
 data class ConflictChoice (
     var `resolution`: ConflictResolution, 
     /**
      * Der neuere Stand bzw. „Löschen gewinnt“.
      */
-    var `recommended`: kotlin.Boolean
+    var `recommended`: kotlin.Boolean, 
+    var `title`: kotlin.String, 
+    var `sub`: kotlin.String, 
+    /**
+     * Nur an der Empfehlung („Empfohlen · neuer“ …).
+     */
+    var `badge`: kotlin.String?
 ) {
     
     companion object
@@ -15589,17 +15815,26 @@ public object FfiConverterTypeConflictChoice: FfiConverterRustBuffer<ConflictCho
         return ConflictChoice(
             FfiConverterTypeConflictResolution.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
         )
     }
 
     override fun allocationSize(value: ConflictChoice) = (
             FfiConverterTypeConflictResolution.allocationSize(value.`resolution`) +
-            FfiConverterBoolean.allocationSize(value.`recommended`)
+            FfiConverterBoolean.allocationSize(value.`recommended`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`sub`) +
+            FfiConverterOptionalString.allocationSize(value.`badge`)
     )
 
     override fun write(value: ConflictChoice, buf: ByteBuffer) {
             FfiConverterTypeConflictResolution.write(value.`resolution`, buf)
             FfiConverterBoolean.write(value.`recommended`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`sub`, buf)
+            FfiConverterOptionalString.write(value.`badge`, buf)
     }
 }
 
@@ -15615,6 +15850,14 @@ data class ConflictInfo (
      * Titel ohne „⚠ Konflikt“-Präfix und Zeitstempel.
      */
     var `title`: kotlin.String, 
+    /**
+     * Art für Liste und Kopf („Beide geändert“, „3 Zeilen neu“ …).
+     */
+    var `kindLabel`: kotlin.String, 
+    /**
+     * Ein Satz, was passiert ist.
+     */
+    var `explanation`: kotlin.String, 
     /**
      * Zeitpunkt für die Liste.
      */
@@ -15668,6 +15911,8 @@ public object FfiConverterTypeConflictInfo: FfiConverterRustBuffer<ConflictInfo>
             FfiConverterString.read(buf),
             FfiConverterTypeConflictType.read(buf),
             FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalString.read(buf),
@@ -15690,6 +15935,8 @@ public object FfiConverterTypeConflictInfo: FfiConverterRustBuffer<ConflictInfo>
             FfiConverterString.allocationSize(value.`key`) +
             FfiConverterTypeConflictType.allocationSize(value.`kind`) +
             FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`kindLabel`) +
+            FfiConverterString.allocationSize(value.`explanation`) +
             FfiConverterOptionalString.allocationSize(value.`time`) +
             FfiConverterOptionalString.allocationSize(value.`reason`) +
             FfiConverterOptionalString.allocationSize(value.`pageId`) +
@@ -15711,6 +15958,8 @@ public object FfiConverterTypeConflictInfo: FfiConverterRustBuffer<ConflictInfo>
             FfiConverterString.write(value.`key`, buf)
             FfiConverterTypeConflictType.write(value.`kind`, buf)
             FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`kindLabel`, buf)
+            FfiConverterString.write(value.`explanation`, buf)
             FfiConverterOptionalString.write(value.`time`, buf)
             FfiConverterOptionalString.write(value.`reason`, buf)
             FfiConverterOptionalString.write(value.`pageId`, buf)
@@ -18616,6 +18865,78 @@ public object FfiConverterTypeMdBlock: FfiConverterRustBuffer<MdBlock> {
 
 
 
+/**
+ * Ein Lauf des Inline-Markdowns (`impala_markdown::inline_runs`): UTF-16-Bereich `[start, end)`
+ * samt Gestaltung. `link` ist eine Adresse oder `wiki:<Titel>`.
+ */
+data class MdInlineRun (
+    var `start`: kotlin.UInt, 
+    var `end`: kotlin.UInt, 
+    var `kind`: MdInlineKind, 
+    var `bold`: kotlin.Boolean, 
+    var `italic`: kotlin.Boolean, 
+    var `strike`: kotlin.Boolean, 
+    var `underline`: kotlin.Boolean, 
+    var `code`: kotlin.Boolean, 
+    var `color`: kotlin.String?, 
+    var `bg`: kotlin.String?, 
+    var `link`: kotlin.String?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMdInlineRun: FfiConverterRustBuffer<MdInlineRun> {
+    override fun read(buf: ByteBuffer): MdInlineRun {
+        return MdInlineRun(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterTypeMdInlineKind.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MdInlineRun) = (
+            FfiConverterUInt.allocationSize(value.`start`) +
+            FfiConverterUInt.allocationSize(value.`end`) +
+            FfiConverterTypeMdInlineKind.allocationSize(value.`kind`) +
+            FfiConverterBoolean.allocationSize(value.`bold`) +
+            FfiConverterBoolean.allocationSize(value.`italic`) +
+            FfiConverterBoolean.allocationSize(value.`strike`) +
+            FfiConverterBoolean.allocationSize(value.`underline`) +
+            FfiConverterBoolean.allocationSize(value.`code`) +
+            FfiConverterOptionalString.allocationSize(value.`color`) +
+            FfiConverterOptionalString.allocationSize(value.`bg`) +
+            FfiConverterOptionalString.allocationSize(value.`link`)
+    )
+
+    override fun write(value: MdInlineRun, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`start`, buf)
+            FfiConverterUInt.write(value.`end`, buf)
+            FfiConverterTypeMdInlineKind.write(value.`kind`, buf)
+            FfiConverterBoolean.write(value.`bold`, buf)
+            FfiConverterBoolean.write(value.`italic`, buf)
+            FfiConverterBoolean.write(value.`strike`, buf)
+            FfiConverterBoolean.write(value.`underline`, buf)
+            FfiConverterBoolean.write(value.`code`, buf)
+            FfiConverterOptionalString.write(value.`color`, buf)
+            FfiConverterOptionalString.write(value.`bg`, buf)
+            FfiConverterOptionalString.write(value.`link`, buf)
+    }
+}
+
+
+
 data class MdShortcutResult (
     var `shortcutType`: MdShortcutType, 
     var `rest`: kotlin.String
@@ -20558,6 +20879,112 @@ public object FfiConverterTypeAiFailure : FfiConverterRustBuffer<AiFailure> {
     }
 
 }
+
+
+
+/**
+ * Der eine nächste Schritt.
+ */
+sealed class AiStatusAction {
+    
+    /**
+     * Zu „Sync & Backup“ → Cloudflare.
+     */
+    object SetupSync : AiStatusAction()
+    
+    
+    /**
+     * Zeile dieser Quelle aufklappen.
+     */
+    data class EditSource(
+        val `sourceId`: kotlin.String) : AiStatusAction() {
+        companion object
+    }
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAiStatusAction : FfiConverterRustBuffer<AiStatusAction>{
+    override fun read(buf: ByteBuffer): AiStatusAction {
+        return when(buf.getInt()) {
+            1 -> AiStatusAction.SetupSync
+            2 -> AiStatusAction.EditSource(
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: AiStatusAction) = when(value) {
+        is AiStatusAction.SetupSync -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is AiStatusAction.EditSource -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`sourceId`)
+            )
+        }
+    }
+
+    override fun write(value: AiStatusAction, buf: ByteBuffer) {
+        when(value) {
+            is AiStatusAction.SetupSync -> {
+                buf.putInt(1)
+                Unit
+            }
+            is AiStatusAction.EditSource -> {
+                buf.putInt(2)
+                FfiConverterString.write(value.`sourceId`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+
+enum class AiTone {
+    
+    OK,
+    WARN,
+    BAD,
+    IDLE,
+    BUSY;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAiTone: FfiConverterRustBuffer<AiTone> {
+    override fun read(buf: ByteBuffer) = try {
+        AiTone.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: AiTone) = 4UL
+
+    override fun write(value: AiTone, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
 
 
 
@@ -22789,6 +23216,40 @@ public object FfiConverterTypeMdHeadingLevel: FfiConverterRustBuffer<MdHeadingLe
 
 
 
+/**
+ * Art eines Inline-Laufs: Text, Markierungszeichen oder Formelquelltext.
+ */
+
+enum class MdInlineKind {
+    
+    TEXT,
+    MARKER,
+    MATH;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMdInlineKind: FfiConverterRustBuffer<MdInlineKind> {
+    override fun read(buf: ByteBuffer) = try {
+        MdInlineKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: MdInlineKind) = 4UL
+
+    override fun write(value: MdInlineKind, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
 sealed class MdListStyle {
     
     object Bullet : MdListStyle()
@@ -23921,6 +24382,38 @@ public object FfiConverterOptionalTypeAiFile: FfiConverterRustBuffer<AiFile?> {
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeAiStatusSource: FfiConverterRustBuffer<AiStatusSource?> {
+    override fun read(buf: ByteBuffer): AiStatusSource? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeAiStatusSource.read(buf)
+    }
+
+    override fun allocationSize(value: AiStatusSource?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeAiStatusSource.allocationSize(value)
+        }
+    }
+
+    override fun write(value: AiStatusSource?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeAiStatusSource.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeCardInfo: FfiConverterRustBuffer<CardInfo?> {
     override fun read(buf: ByteBuffer): CardInfo? {
         if (buf.get().toInt() == 0) {
@@ -24551,6 +25044,38 @@ public object FfiConverterOptionalTypeSubjectRow: FfiConverterRustBuffer<Subject
         } else {
             buf.put(1)
             FfiConverterTypeSubjectRow.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeAiStatusAction: FfiConverterRustBuffer<AiStatusAction?> {
+    override fun read(buf: ByteBuffer): AiStatusAction? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeAiStatusAction.read(buf)
+    }
+
+    override fun allocationSize(value: AiStatusAction?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeAiStatusAction.allocationSize(value)
+        }
+    }
+
+    override fun write(value: AiStatusAction?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeAiStatusAction.write(value, buf)
         }
     }
 }
@@ -26049,6 +26574,34 @@ public object FfiConverterSequenceTypeMdBlock: FfiConverterRustBuffer<List<MdBlo
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeMdInlineRun: FfiConverterRustBuffer<List<MdInlineRun>> {
+    override fun read(buf: ByteBuffer): List<MdInlineRun> {
+        val len = buf.getInt()
+        return List<MdInlineRun>(len) {
+            FfiConverterTypeMdInlineRun.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<MdInlineRun>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeMdInlineRun.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<MdInlineRun>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeMdInlineRun.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypePageLink: FfiConverterRustBuffer<List<PageLink>> {
     override fun read(buf: ByteBuffer): List<PageLink> {
         val len = buf.getInt()
@@ -26899,6 +27452,31 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     }
 }
         /**
+         * Zustandspunkt und Satz einer Quelle; `sync_key`: Cloudflare-Sync-Schlüssel eingerichtet.
+         */ fun `aiSourceState`(`source`: AiStatusSource, `syncKey`: kotlin.Boolean): AiSourceState {
+            return FfiConverterTypeAiSourceState.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_ai_source_state(
+        FfiConverterTypeAiStatusSource.lower(`source`),FfiConverterBoolean.lower(`syncKey`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Status der aktiven Quelle (`None` = keine eingerichtet). `online`: letzte Verbindungsprüfung,
+         * `None` solange sie läuft.
+         */ fun `aiStatus`(`source`: AiStatusSource?, `model`: kotlin.String, `online`: kotlin.Boolean?, `syncKey`: kotlin.Boolean): AiStatusView {
+            return FfiConverterTypeAiStatusView.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_ai_status(
+        FfiConverterOptionalTypeAiStatusSource.lower(`source`),FfiConverterString.lower(`model`),FfiConverterOptionalBoolean.lower(`online`),FfiConverterBoolean.lower(`syncKey`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Blöcke zurück in Markdown (Block-IDs gehen dabei verloren).
          */ fun `blocksToMarkdown`(`blocks`: List<MdBlock>): kotlin.String {
             return FfiConverterString.lift(
@@ -27301,6 +27879,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Lernzeit: „45 Min“, „2 h“, „1 h 30“.
+         */ fun `formatDuration`(`minutes`: kotlin.Double): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_format_duration(
+        FfiConverterDouble.lower(`minutes`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Speicheranzeige vor dem ersten Abruf.
          */ fun `formatSyncUsage`(`bytes`: kotlin.Double): kotlin.String {
             return FfiConverterString.lift(
@@ -27332,6 +27922,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_grade_tier(
         FfiConverterDouble.lower(`grade`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * „Gute Nacht“ / „Guten Morgen“ / „Guten Tag“ / „Guten Abend“ nach Stunde der Ortszeit.
+         */ fun `greeting`(`hour`: kotlin.UInt): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_greeting(
+        FfiConverterUInt.lower(`hour`),_status)
 }
     )
     }
@@ -27706,11 +28308,35 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     )
     }
     
+
+        /**
+         * Ob der Text Inline-Formeln (`$…$`, `\(…\)`) enthält.
+         */ fun `mdHasInlineMath`(`text`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_md_has_inline_math(
+        FfiConverterString.lower(`text`),_status)
+}
+    )
+    }
+    
  fun `mdIndentBlock`(`block`: MdBlock, `delta`: kotlin.Int): MdBlock {
             return FfiConverterTypeMdBlock.lift(
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_md_indent_block(
         FfiConverterTypeMdBlock.lower(`block`),FfiConverterInt.lower(`delta`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Inline-Markdown eines Textblocks in lückenlose Läufe zerlegen (Anzeige und Live-Formatierung).
+         */ fun `mdInlineRuns`(`text`: kotlin.String): List<MdInlineRun> {
+            return FfiConverterSequenceTypeMdInlineRun.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_md_inline_runs(
+        FfiConverterString.lower(`text`),_status)
 }
     )
     }
@@ -27775,6 +28401,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_pick_article_topic(
         FfiConverterString.lower(`topicsRaw`),FfiConverterSequenceString.lower(`historyFirstTopics`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * „gerade eben“, „vor 5 Min.“, „heute 14:02“, „gestern …“, Wochentag, „8. Dez.“; ungültig: „“.
+         */ fun `relativeTime`(`iso`: kotlin.String, `nowMs`: kotlin.Long, `zone`: DeviceZone): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_relative_time(
+        FfiConverterString.lower(`iso`),FfiConverterLong.lower(`nowMs`),FfiConverterTypeDeviceZone.lower(`zone`),_status)
 }
     )
     }

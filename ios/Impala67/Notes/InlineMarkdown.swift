@@ -1,130 +1,12 @@
 import SwiftUI
 import UIKit
 
-/// Inline-Markdown der PWA (web/editor-inline.js `inlineHtml`, wie `InlineMarkdown.kt`): fett, kursiv,
-/// durchgestrichen, unterstrichen, Markierung `==…==`, Farben `{red}…{/}` / `{bg-red}…{/}`, Code,
-/// Formeln `$…$`, Links und `[[Wiki-Links]]`. Einmal in Läufe zerlegt, daraus entstehen Anzeige
-/// (Marker verschwinden), Live-Formatierung im Eingabefeld (Marker abgeblendet) und HTML für Formeln.
-struct InlineStyle: Equatable {
-    var bold = false
-    var italic = false
-    var strike = false
-    var underline = false
-    var code = false
-    var color: String?
-    var bg: String?
-    var link: String?
-}
-
-struct InlineRun {
-    enum Kind { case text, marker, math }
-    let range: NSRange
-    let kind: Kind
-    let style: InlineStyle
-}
-
-private let inlinePattern: NSRegularExpression = {
-    // Reihenfolge wie in editor-inline.js; Gruppen 1…15, siehe `walk`.
-    let parts = [
-        #"\[\[([^\]\n]+)\]\]"#,
-        #"`([^`\n]+)`"#,
-        #"\{(bg-)?(gray|red|orange|yellow|green|blue|purple|pink)\}([\s\S]*?)\{/\}"#,
-        #"==([^=\n]+)=="#,
-        #"\*\*\*([^*]+)\*\*\*"#,
-        #"\*\*([^*]+)\*\*"#,
-        #"~~([^~]+)~~"#,
-        #"<u>([\s\S]*?)</u>"#,
-        #"(?<![*\\])\*([^*\n]+)\*"#,
-        #"\[([^\]]+)\]\(([^)\s]+)\)"#,
-        #"(?<!\\)\$([^$\n]+?)(?<!\\)\$"#,
-        #"\\\((.+?)\\\)"#,
-    ]
-    return try! NSRegularExpression(pattern: parts.joined(separator: "|"))
-}()
-
-private let safeHref = try! NSRegularExpression(pattern: #"^(https?:|mailto:|tel:|#)"#, options: .caseInsensitive)
-
-/// Text in Läufe zerlegen (UTF-16-Bereiche des Originals, lückenlos).
-func inlineRuns(_ text: String) -> [InlineRun] {
-    let s = text as NSString
-    var out: [InlineRun] = []
-    walk(s, NSRange(location: 0, length: s.length), InlineStyle(), &out)
-    return out
-}
-
-private func walk(_ s: NSString, _ range: NSRange, _ style: InlineStyle, _ out: inout [InlineRun]) {
-    var pos = range.location
-    let end = NSMaxRange(range)
-    while pos < end, let m = inlinePattern.firstMatch(in: s as String, range: NSRange(location: pos, length: end - pos)) {
-        let whole = m.range
-        if whole.location > pos { out.append(InlineRun(range: NSRange(location: pos, length: whole.location - pos), kind: .text, style: style)) }
-        func g(_ i: Int) -> NSRange? {
-            let r = m.range(at: i)
-            return r.location == NSNotFound || r.length == 0 ? nil : r
-        }
-        func marker(_ from: Int, _ to: Int) {
-            if to > from { out.append(InlineRun(range: NSRange(location: from, length: to - from), kind: .marker, style: style)) }
-        }
-        func wrap(_ inner: NSRange, _ st: InlineStyle) {
-            marker(whole.location, inner.location)
-            walk(s, inner, st, &out)
-            marker(NSMaxRange(inner), NSMaxRange(whole))
-        }
-        func plain(_ inner: NSRange, _ st: InlineStyle, kind: InlineRun.Kind = .text) {
-            marker(whole.location, inner.location)
-            out.append(InlineRun(range: inner, kind: kind, style: st))
-            marker(NSMaxRange(inner), NSMaxRange(whole))
-        }
-        var st = style
-        if let r = g(1) {
-            st.link = "wiki:" + s.substring(with: r)
-            plain(r, st)
-        } else if let r = g(2) {
-            st.code = true
-            plain(r, st)
-        } else if let name = g(4) {
-            if g(3) != nil { st.bg = s.substring(with: name) } else { st.color = s.substring(with: name) }
-            if let inner = g(5) { wrap(inner, st) } else { marker(whole.location, NSMaxRange(whole)) }
-        } else if let r = g(6) {
-            st.bg = "yellow"
-            wrap(r, st)
-        } else if let r = g(7) {
-            st.bold = true
-            st.italic = true
-            wrap(r, st)
-        } else if let r = g(8) {
-            st.bold = true
-            wrap(r, st)
-        } else if let r = g(9) {
-            st.strike = true
-            wrap(r, st)
-        } else if let r = g(10) {
-            st.underline = true
-            wrap(r, st)
-        } else if let r = g(11) {
-            st.italic = true
-            wrap(r, st)
-        } else if let label = g(12), let hrefRange = g(13) {
-            let href = s.substring(with: hrefRange)
-            if safeHref.firstMatch(in: href, range: NSRange(location: 0, length: (href as NSString).length)) != nil {
-                st.link = href
-                wrap(label, st)
-            } else {
-                out.append(InlineRun(range: whole, kind: .text, style: style))
-            }
-        } else if let r = g(14) ?? g(15) {
-            plain(r, st, kind: .math)
-        } else {
-            out.append(InlineRun(range: whole, kind: .text, style: style))
-        }
-        pos = NSMaxRange(whole)
-    }
-    if pos < end { out.append(InlineRun(range: NSRange(location: pos, length: end - pos), kind: .text, style: style)) }
-}
-
-/// Ob der Text Inline-Formeln enthält (dann zeigt die Anzeige ihn mit KaTeX, `RichView`).
-func hasInlineMath(_ text: String) -> Bool {
-    text.contains("$") || text.contains("\\(") ? inlineRuns(text).contains { $0.kind == .math } : false
+/// Inline-Markdown der PWA (web/editor-inline.js `inlineHtml`): Die Läufe (fett, kursiv, Farben, Code,
+/// Formeln, Links …) liefert der Kern (`mdInlineRuns`), hier entstehen daraus Anzeige (Marker
+/// verschwinden), Live-Formatierung im Eingabefeld (Marker abgeblendet) und HTML für Formeln.
+extension MdInlineRun {
+    /// UTF-16-Bereich im Originaltext.
+    var range: NSRange { NSRange(location: Int(start), length: Int(end) - Int(start)) }
 }
 
 /// Link-Ziel als URL für SwiftUI-`Text`: Seiten über `impala://page/<id>`, Wiki-Links über
@@ -142,12 +24,11 @@ func inlineLinkURL(_ target: String) -> URL? {
 func inlineMarkdown(_ text: String) -> AttributedString {
     let s = text as NSString
     var out = AttributedString()
-    for run in inlineRuns(text) where run.kind != .marker {
-        var a = AttributedString(s.substring(with: run.range))
-        let st = run.style
+    for st in mdInlineRuns(text: text) where st.kind != .marker {
+        var a = AttributedString(s.substring(with: st.range))
         var intent: InlinePresentationIntent = []
         if st.bold { intent.insert(.stronglyEmphasized) }
-        if st.italic || run.kind == .math { intent.insert(.emphasized) }
+        if st.italic || st.kind == .math { intent.insert(.emphasized) }
         if st.strike { intent.insert(.strikethrough) }
         if st.code { intent.insert(.code) }
         if !intent.isEmpty { a.inlinePresentationIntent = intent }
@@ -174,13 +55,12 @@ func styleInline(_ storage: NSTextStorage, base: [NSAttributedString.Key: Any], 
     let full = NSRange(location: 0, length: storage.length)
     storage.beginEditing()
     storage.setAttributes(base, range: full)
-    for run in inlineRuns(storage.string) {
-        let st = run.style
+    for st in mdInlineRuns(text: storage.string) {
         var attrs: [NSAttributedString.Key: Any] = [:]
         var traits: UIFontDescriptor.SymbolicTraits = []
         if st.bold { traits.insert(.traitBold) }
         if st.italic { traits.insert(.traitItalic) }
-        if st.code || run.kind == .math {
+        if st.code || st.kind == .math {
             attrs[.font] = UIFont.monospacedSystemFont(ofSize: font.size * 0.92, weight: st.bold ? .bold : .regular)
         } else if !traits.isEmpty, let d = font.uiFont.fontDescriptor.withSymbolicTraits(traits) {
             attrs[.font] = UIFont(descriptor: d, size: font.size)
@@ -191,8 +71,8 @@ func styleInline(_ storage: NSTextStorage, base: [NSAttributedString.Key: Any], 
         if st.strike { attrs[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
         if st.underline || st.link != nil { attrs[.underlineStyle] = NSUnderlineStyle.single.rawValue }
         if st.link != nil { attrs[.foregroundColor] = UIColor(Impala.accent) }
-        if run.kind == .marker { attrs[.foregroundColor] = UIColor(Impala.text2).withAlphaComponent(0.55) }
-        if !attrs.isEmpty { storage.addAttributes(attrs, range: run.range) }
+        if st.kind == .marker { attrs[.foregroundColor] = UIColor(Impala.text2).withAlphaComponent(0.55) }
+        if !attrs.isEmpty { storage.addAttributes(attrs, range: st.range) }
     }
     storage.endEditing()
 }
@@ -201,13 +81,12 @@ func styleInline(_ storage: NSTextStorage, base: [NSAttributedString.Key: Any], 
 func inlineHTML(_ text: String) -> String {
     let s = text as NSString
     var html = ""
-    for run in inlineRuns(text) where run.kind != .marker {
-        let t = htmlEscape(s.substring(with: run.range))
-        if run.kind == .math {
+    for st in mdInlineRuns(text: text) where st.kind != .marker {
+        let t = htmlEscape(s.substring(with: st.range))
+        if st.kind == .math {
             html += "<span class=\"m\" data-tex=\"\(t)\">\(t)</span>"
             continue
         }
-        let st = run.style
         var open = "", close = ""
         func tag(_ name: String, _ attrs: String = "") {
             open += "<\(name)\(attrs)>"
