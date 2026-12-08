@@ -95,13 +95,20 @@ body.beta-ui.font-s { --font-read-size: 16px }
 body.beta-ui.font-l { --font-read-size: 19px }
 
 /* 3. Kopfzeilen (Komfortabel) ------------------------------------------------
-   Tab-Leiste: eigener schmaler Bereich über dem Inhalt (Rand + --bar-pad + Tabs + --bar-pad + Rand).
+   Tab-Leiste (nur bei Tabs oben): eigener schmaler Bereich über dem Inhalt (Rand + --bar-pad + Tabs + --bar-pad + Rand).
    Home-Leiste und KI-Kopf sind die Kopfzeilen ihrer Bereiche mit derselben Luft ringsum; ihr
    Trennstrich liegt auf Höhe der Oberkante des Inhalts (Luft unten = --bar-pad + Abstand + 1px Rand). */
 body.beta-ui:not(.density-compact) { --tab-h: 30px }
-body.beta-ui:not(.density-compact) #mainWrap { gap: var(--app-gap); overflow: visible; border: 0; border-radius: 0; background: transparent }
-body.beta-ui:not(.density-compact) #tabbar { padding: var(--bar-pad); border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--panel-solid) }
-body.beta-ui:not(.density-compact) #main { border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--panel-solid) }
+body.beta-ui:not(.density-compact):not(.tabs-in-sidebar) #mainWrap { gap: var(--app-gap); overflow: visible; border: 0; border-radius: 0; background: transparent }
+body.beta-ui:not(.density-compact):not(.tabs-in-sidebar) #tabbar { padding: var(--bar-pad); border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--panel-solid) }
+body.beta-ui:not(.density-compact):not(.tabs-in-sidebar) #main { border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--panel-solid) }
+/* Tabs in der Seitenleiste: keine eigene Tab-Leiste. Die übrigen Knöpfe (Seitenleiste, Zurück, Vor)
+   stehen wie der Seitenkopf oben im Inhalt, ohne Trennstrich, auf Höhe der Home-Leiste. */
+body.beta-ui.tabs-in-sidebar #tabbar { border-bottom: 0 }
+body.beta-ui:not(.density-compact).tabs-in-sidebar #tabbar { min-height: calc(var(--tab-h) + 2 * var(--bar-pad)); padding: var(--bar-pad) }
+body.beta-ui:not(.density-compact).tabs-in-sidebar .page-chrome { padding-top: 0 }
+/* Kasten „Offene Tabs“: Bereich mit Kopfzeilen-Luft, damit die Zeilen darin genau in seine Ecken passen */
+body.beta-ui:not(.density-compact) .sidebar-tabs-box { padding: var(--bar-pad); border-radius: var(--radius-lg) }
 body.beta-ui:not(.density-compact) #sidebar { padding: 0 10px 10px }
 body.beta-ui:not(.density-compact) :is(#sidebar .topbar, #panel .panel-head) { padding: var(--bar-pad) var(--bar-pad) calc(var(--bar-pad) + var(--app-gap) + 1px) }
 body.beta-ui:not(.density-compact) #sidebar .topbar { margin-inline: -10px }
@@ -111,11 +118,11 @@ body.beta-ui:not(.density-compact) #panel .panel-head-left { padding-left: var(-
 /* Heft-Vollbild am Tablet (layout.css): Inhalt bis zum Rand, die Tab-Pille behält ihren Abstand */
 @media (pointer: coarse) and (max-width: 1024px) {
 	body.beta-ui.heft-open.sidebar-collapsed #main { border-radius: 0; border-color: transparent }
-	body.beta-ui:not(.density-compact).heft-open.sidebar-collapsed #tabbar { margin: max(var(--space-1-5), env(safe-area-inset-top)) var(--space-1-5) 0 }
+	body.beta-ui:not(.density-compact):not(.tabs-in-sidebar).heft-open.sidebar-collapsed #tabbar { margin: max(var(--space-1-5), env(safe-area-inset-top)) var(--space-1-5) 0 }
 }
 @media (pointer: coarse) and (min-width: 1025px) {
 	body.beta-ui.heft-open.sidebar-collapsed.panel-collapsed #main { border-radius: 0; border-color: transparent }
-	body.beta-ui:not(.density-compact).heft-open.sidebar-collapsed.panel-collapsed #tabbar { margin: max(var(--space-1-5), env(safe-area-inset-top)) var(--space-1-5) 0 }
+	body.beta-ui:not(.density-compact):not(.tabs-in-sidebar).heft-open.sidebar-collapsed.panel-collapsed #tabbar { margin: max(var(--space-1-5), env(safe-area-inset-top)) var(--space-1-5) 0 }
 }
 
 /* 4. Notiz-Seite: Leseschrift und Satzspiegel (~75 Zeichen je Zeile) ---------- */
