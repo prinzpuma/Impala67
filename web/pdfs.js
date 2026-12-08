@@ -169,7 +169,7 @@ export const PDFS = (() => {
 			if (sessionId !== container._pdfSessionId) return;
 			const buf = rec && (rec.buf || rec.data);
 			if (!buf || !buf.byteLength) {
-				container.innerHTML = '<div class="pdf-loading" style="color:var(--danger,#e53935);"><span>PDF-Datei konnte nicht geladen werden.</span></div>';
+				container.innerHTML = '<div class="pdf-loading is-error"><span>PDF-Datei konnte nicht geladen werden.</span></div>';
 				return;
 			}
 
@@ -180,12 +180,15 @@ export const PDFS = (() => {
 			const totalPages = doc.numPages;
 			const docTitle = opts.title || (rec.meta && rec.meta.name) || "PDF-Dokument";
 
+			// Höhe als CSS-Variable: eingeklappt und Vollbild setzen ihre Höhe per Klasse (page.css)
+			const setHeight = (h) => container.style.setProperty("--pdf-h", h);
+			const savedHeight = () => container.style.getPropertyValue("--pdf-h");
 			let isCollapsed = false;
 			try {
 				isCollapsed = localStorage.getItem("impala_pdf_collapsed_" + pdfId) === "1";
 				const savedH = localStorage.getItem("impala_pdf_height_" + pdfId) || localStorage.getItem("impala_pdf_height");
-				if (savedH) container.style.height = savedH;
-				else container.style.height = opts.height || "560px";
+				if (savedH) setHeight(savedH);
+				else setHeight(opts.height || "560px");
 			} catch {}
 
 			if (isCollapsed) container.classList.add("collapsed");
@@ -413,10 +416,10 @@ export const PDFS = (() => {
 
 			if (resizer) {
 				resizer.ondblclick = () => {
-					container.style.height = opts.height || "560px";
+					setHeight(opts.height || "560px");
 					try {
-						localStorage.setItem("impala_pdf_height_" + pdfId, container.style.height);
-						localStorage.setItem("impala_pdf_height", container.style.height);
+						localStorage.setItem("impala_pdf_height_" + pdfId, savedHeight());
+						localStorage.setItem("impala_pdf_height", savedHeight());
 					} catch {}
 				};
 				let startY = 0;
@@ -424,28 +427,28 @@ export const PDFS = (() => {
 				const onMouseMove = (e) => {
 					const delta = e.clientY - startY;
 					const newH = Math.max(240, Math.min(1400, startH + delta));
-					container.style.height = newH + "px";
+					setHeight(newH + "px");
 				};
 				const onMouseUp = () => {
 					window.removeEventListener("mousemove", onMouseMove);
 					window.removeEventListener("mouseup", onMouseUp);
 					try {
-						localStorage.setItem("impala_pdf_height_" + pdfId, container.style.height);
-						localStorage.setItem("impala_pdf_height", container.style.height);
+						localStorage.setItem("impala_pdf_height_" + pdfId, savedHeight());
+						localStorage.setItem("impala_pdf_height", savedHeight());
 					} catch {}
 				};
 				const onTouchMove = (e) => {
 					if (!e.touches || !e.touches[0]) return;
 					const delta = e.touches[0].clientY - startY;
 					const newH = Math.max(240, Math.min(1400, startH + delta));
-					container.style.height = newH + "px";
+					setHeight(newH + "px");
 				};
 				const onTouchEnd = () => {
 					window.removeEventListener("touchmove", onTouchMove);
 					window.removeEventListener("touchend", onTouchEnd);
 					try {
-						localStorage.setItem("impala_pdf_height_" + pdfId, container.style.height);
-						localStorage.setItem("impala_pdf_height", container.style.height);
+						localStorage.setItem("impala_pdf_height_" + pdfId, savedHeight());
+						localStorage.setItem("impala_pdf_height", savedHeight());
 					} catch {}
 				};
 				resizer.addEventListener("mousedown", (e) => {
@@ -470,9 +473,9 @@ export const PDFS = (() => {
 					'<span class="pdf-doc-title">' + lead("file") + U.esc(opts.title || "PDF-Dokument") + '</span>' +
 					'<button type="button" class="pdf-action-btn pdf-open-tab-btn">' + lead("external") + 'Im neuen Tab öffnen</button>' +
 				'</div>' +
-				'<div class="pdf-body" style="padding:24px;text-align:center;">' +
-					'<p style="color:var(--text);margin-bottom:12px;">Der interne Viewer konnte das PDF nicht direkt darstellen.</p>' +
-					'<button type="button" class="mini pdf-fallback-open btn-primary" style="padding:8px 16px;cursor:pointer;">' + lead("external") + 'Im neuen Tab öffnen</button>' +
+				'<div class="pdf-body pdf-fallback">' +
+					'<p>Der interne Viewer konnte das PDF nicht direkt darstellen.</p>' +
+					'<button type="button" class="primary pdf-fallback-open">' + lead("external") + 'Im neuen Tab öffnen</button>' +
 				'</div>';
 			const fBtn = container.querySelector(".pdf-fallback-open");
 			if (fBtn) fBtn.onclick = () => openViewer(pdfId);

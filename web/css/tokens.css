@@ -90,6 +90,7 @@
 	--z-ai-sheet: 1300;
 	--z-attach: 1350;      /* Anhang-Menü über dem KI-Bereich */
 	--z-overlay: 1400;     /* Dialoge */
+	--z-pdf-full: 1450;    /* PDF im Vollbild (über Dialogen, unter Strg+K) */
 	--z-palette: 1500;     /* Strg+K */
 	--z-scan: 1600;
 	--z-scan-edit: 1700;
@@ -178,6 +179,7 @@
 	--gn-hover-bg: rgb(255 250 240 / .055);
 	--book-spine: #2a2622;      /* Heftrücken */
 	--paper-ink: #2c2823;       /* Schrift auf Namensschildern (Papier ist in beiden Themen hell) */
+	--pdf-desk: #18191b;        /* Fläche hinter PDF-Seiten */
 }
 
 /* 3. Helles Thema: warmes Papier ------------------------------------------ */
@@ -246,6 +248,7 @@ body.light {
 	--gn-selected: color-mix(in srgb, var(--gn-wood) 26%, transparent);
 	--gn-selected-hover: color-mix(in srgb, var(--gn-wood) 38%, transparent);
 	--gn-hover-bg: color-mix(in srgb, var(--gn-wood) 13%, transparent);
+	--pdf-desk: #eaebed;
 }
 
 /* 4. Abgeleitete Farben ---------------------------------------------------- */

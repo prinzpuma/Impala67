@@ -152,8 +152,8 @@ function listItemHtml(c, k, active) {
 }
 
 function actionHtml(a) {
-	return `<button type="button" class="cf-action${a.recommended ? " is-rec" : ""}" data-conflictresolve="${a.action}">` +
-		`<span class="cf-action-head"><b>${esc(a.title)}</b>${a.recommended ? `<span class="cf-badge">${esc(a.badge)}</span>` : ""}</span>` +
+	return `<button type="button" class="choice cf-action${a.recommended ? " is-rec" : ""}" data-conflictresolve="${a.action}">` +
+		`<span class="cf-action-head"><b>${esc(a.title)}</b>${a.recommended ? `<span class="badge cf-badge">${esc(a.badge)}</span>` : ""}</span>` +
 		`<span class="cf-action-sub">${esc(a.sub)}</span></button>`;
 }
 

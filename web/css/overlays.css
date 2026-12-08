@@ -1,182 +1,181 @@
 /* ==========================================================================
-   overlays.css — Befehlsmenü (Strg+K), Sync-Konflikt-Dialog, Wissensgraph
-   Nur Tokens aus tokens.css verwenden; Bausteine (Knöpfe, Menüs, Felder) stehen in ui.css.
+   overlays.css — Befehlsmenü (Strg+K, search.js), Sync-Konflikt-Dialog (conflict-ui.js),
+   Wissensgraph (graph.js), QR-Koppeln (settings.js, qr-scanner.js).
+   Knöpfe aus ui.css: Graph-Modi .seg, Suche .search-field, Symbole .icon-btn,
+   Konflikt-Entscheidungen .choice, Kennzeichen .badge.
    ========================================================================== */
 
-/* == Befehls-Menü (Strg+K) — Suche + Aktionen in einem Overlay == */
-#palette { position: fixed; inset: 0; z-index: var(--z-palette); background: var(--overlay-bg); display: flex; align-items: flex-start; justify-content: center; padding-top: 12dvh }
-.palette-box { width: min(620px, 92vw); max-height: 65dvh; display: flex; flex-direction: column; background: var(--menu-bg); border: 1px solid var(--edge); border-radius: var(--radius-lg); box-shadow: var(--shadow-dialog); overflow: hidden }
-#paletteInput { border: none; border-bottom: 1px solid var(--edge); border-radius: 0; background: transparent; padding: 14px var(--space-4); font-size: var(--text-md) }
-.palette-list { overflow-y: auto; padding: var(--space-1-5) }
-.palette-head { padding: var(--space-2) 10px var(--space-1); font-size: var(--text-2xs); text-transform: uppercase; letter-spacing: .06em; color: var(--text2) }
-.palette-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: var(--space-2) 10px; background: transparent; border: none; border-radius: var(--radius-md); text-align: left; color: var(--text); cursor: pointer; font: inherit }
-.palette-item:hover { background: var(--hover) }
+/* 1. Befehlsmenü: Suche + Aktionen, Form wie ein Dialog -------------------- */
+#palette { position: fixed; inset: 0; z-index: var(--z-palette); display: flex; align-items: flex-start; justify-content: center; padding-top: 12dvh; background: var(--overlay-bg) }
+.palette-box { display: flex; flex-direction: column; width: min(620px, 92vw); max-height: 65dvh; overflow: hidden; border-radius: var(--radius-xl); background: var(--menu-bg); box-shadow: var(--shadow-dialog); animation: popIn .32s var(--ease-spring) both }
+.palette-input-wrap { display: flex; align-items: center; gap: var(--space-2); padding-right: 10px; border-bottom: 1px solid var(--edge-soft) }
+#paletteInput { flex: 1; min-width: 0; padding: 14px var(--space-4); border-radius: 0; font-size: var(--text-md) }
+.palette-list { padding: var(--space-1-5); overflow-y: auto }
+.palette-head { padding: var(--space-2) 10px var(--space-1); color: var(--text2); font-size: var(--text-xs); font-weight: var(--weight-strong) }
+.palette-item { display: flex; align-items: center; gap: 10px; width: 100%; padding: var(--space-2) 10px; border-radius: var(--radius-sm); background: transparent; color: var(--text); text-align: left; transition: background var(--motion-fast) var(--ease-out) }
+.palette-item:hover:not(:disabled) { background: var(--hover) }
 .palette-item.selected { background: var(--selected) }
 .palette-icon { flex-shrink: 0; width: 22px; text-align: center }
-.palette-main { flex: 1; min-width: 0; display: flex; flex-direction: column }
+.palette-main { display: flex; flex: 1; flex-direction: column; min-width: 0 }
 .palette-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.palette-snip { font-size: var(--text-xs); color: var(--text2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.palette-item mark { background: transparent; color: var(--accent); font-weight: 600 }
-.palette-kind { flex-shrink: 0; font-size: var(--text-xs); color: var(--text2); max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-/* Plus-Tab-Menü (Notion: „In neuem Tab öffnen…“) */
-.palette-newtab #paletteInput { font-size: var(--text-md) }
-.palette-foot { display: flex; gap: 14px; flex-wrap: wrap; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--edge-soft); font-size: var(--text-xs); color: var(--text2) }
-.palette-foot kbd { display: inline-block; min-width: 1.4em; padding: 1px 5px; margin-right: var(--space-1); border: 1px solid var(--edge); border-radius: var(--radius-xs); background: var(--surface); font: 11px/1.3 ui-monospace, Menlo, Consolas, monospace; color: var(--text2) }
-/* == Sync-Konflikt-Dialog (conflict-ui.js): Liste links, Entscheidung rechts == */
-.modal.conflict-modal { width: min(980px, 96vw); height: min(780px, 92dvh); max-height: 92dvh; padding: 0; gap: 0; overflow: hidden }
-.cf-top { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; padding: 14px 52px 12px 20px; border-bottom: 1px solid var(--edge-soft) }
-.cf-top-title { margin: 0; flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: var(--text-md); font-weight: 600 }
+.palette-snip { overflow: hidden; color: var(--text2); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap }
+.palette-item mark { background: transparent; color: var(--accent); font-weight: var(--weight-strong) }
+.palette-kind { flex-shrink: 0; max-width: 140px; overflow: hidden; color: var(--text2); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap }
+.palette-foot { display: flex; flex-wrap: wrap; gap: 14px; padding: var(--space-2) var(--space-3); border-top: 1px solid var(--edge-soft); background: var(--surface-faint); color: var(--text2); font-size: var(--text-xs) }
+.palette-foot kbd { margin-right: var(--space-1) }
+@media (max-width: 768px) {
+	#palette { padding-top: 6dvh; padding-bottom: 70px }
+	.palette-box { max-height: 76dvh }
+}
+
+/* 2. Sync-Konflikt-Dialog: Liste links, Entscheidung rechts ----------------- */
+.modal.conflict-modal { gap: 0; width: min(980px, 96vw); height: min(780px, 92dvh); max-height: 92dvh; padding: 0; overflow: hidden }
+.cf-top { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: 14px 52px var(--space-3) var(--space-5); border-bottom: 1px solid var(--edge-soft) }
+.cf-top-title { display: flex; flex: 1 1 auto; align-items: center; gap: var(--space-2); min-width: 0; margin: 0; font-size: var(--text-md); font-weight: var(--weight-strong) }
 .cf-warn { color: var(--warn) }
-.cf-top-tools { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) }
+.cf-top-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) }
 .cf-compact-nav { display: none; align-items: center; gap: var(--space-2) }
-.cf-counter { min-width: 56px; text-align: center; color: var(--text2); font-size: var(--text-sm); font-variant-numeric: tabular-nums }
-.cf-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 240px minmax(0, 1fr) }
-.cf-list { min-height: 0; overflow: auto; padding: var(--space-2); border-right: 1px solid var(--edge-soft) }
-.cf-list ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px }
-.cf-item { width: 100%; min-height: 44px; display: grid; gap: 2px; justify-items: start; text-align: left; padding: 8px 10px; border-radius: var(--radius-md); background: transparent; color: var(--text) }
-.cf-item:hover { background: var(--surface-hover) }
-.cf-item[aria-current="true"] { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent) }
-.cf-item-title { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--text-sm); font-weight: 600 }
-.cf-item-kind, .cf-item-time { font-size: var(--text-2xs); color: var(--text2) }
-.cf-detail { min-width: 0; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 16px 20px 18px }
-.cf-kicker { margin: 0; font-size: var(--text-xs); color: var(--text2) }
-.cf-title { margin: 0; font-size: 18px; line-height: 1.3; overflow-wrap: anywhere }
-.cf-explain { margin: 0; font-size: var(--text-base); line-height: 1.45; color: var(--text2) }
-.cf-more { font-size: var(--text-sm); color: var(--text2) }
-.cf-more summary { cursor: pointer; width: max-content }
-.cf-more p { margin: 6px 0 0; line-height: 1.5 }
-.cf-compare { flex: 1 1 300px; min-height: 220px; min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); overflow: hidden; background: var(--surface-faint) }
-.cf-compare--empty { flex: none; min-height: 0; padding: 12px 14px }
-.cf-compare-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--edge-soft) }
-.cf-note { font-size: var(--text-xs); line-height: 1.4; color: var(--text2) }
-.cf-legend { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: var(--text-xs); color: var(--text2) }
-.cf-key { padding: 2px 8px; border-radius: var(--radius-pill) }
-.cf-key.is-del { background: rgb(var(--danger-rgb) / .18) }
-.cf-key.is-add { background: rgb(var(--success-rgb) / .18) }
-.cf-next { min-height: 32px; white-space: nowrap }
-.cf-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace }
-.cf-table { width: 100%; table-layout: fixed; border-collapse: collapse }
-.cf-table th { position: sticky; top: 0; z-index: 1; background: var(--panel-solid); text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--edge-soft); font-family: inherit; font-size: var(--text-sm); font-weight: 600 }
-.cf-table th small { display: block; font-size: var(--text-2xs); font-weight: 400; color: var(--text2) }
-.cf-table td { width: 50%; vertical-align: top; padding: 0 6px }
-.cf-gap td { padding: 6px 0; text-align: center; font-size: var(--text-xs); color: var(--text2) }
-.cf-line { display: grid; grid-template-columns: 16px minmax(0, 1fr); padding: 1px 6px; white-space: pre-wrap; overflow-wrap: anywhere; border-radius: var(--radius-xs) }
+.cf-counter { min-width: 56px; color: var(--text2); font-size: var(--text-sm); font-variant-numeric: tabular-nums; text-align: center }
+.cf-body { display: grid; flex: 1 1 auto; grid-template-columns: 240px minmax(0, 1fr); min-height: 0 }
+.cf-list { min-height: 0; padding: var(--space-2); overflow: auto; border-right: 1px solid var(--edge-soft) }
+.cf-list ul { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none }
+.cf-item { display: grid; justify-items: start; gap: 2px; width: 100%; min-height: 44px; padding: var(--space-2) 10px; border-radius: var(--radius-md); background: transparent; color: var(--text); text-align: left }
+.cf-item:hover:not(:disabled) { background: var(--hover) }
+.cf-item[aria-current="true"] { background: var(--selected); box-shadow: inset 3px 0 0 var(--accent) }
+.cf-item-title { max-width: 100%; overflow: hidden; font-size: var(--text-sm); font-weight: var(--weight-strong); text-overflow: ellipsis; white-space: nowrap }
+.cf-item-kind, .cf-item-time { color: var(--text2); font-size: var(--text-2xs) }
+.cf-detail { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; padding: var(--space-4) var(--space-5) 18px; overflow: auto }
+.cf-kicker { margin: 0; color: var(--text2); font-size: var(--text-xs) }
+.cf-title { margin: 0; font-size: var(--text-lg); line-height: 1.3; overflow-wrap: anywhere }
+.cf-explain { margin: 0; color: var(--text2); font-size: var(--text-base); line-height: 1.45 }
+.cf-more { color: var(--text2); font-size: var(--text-sm) }
+.cf-more summary { width: max-content; cursor: pointer }
+.cf-more p { margin: var(--space-1-5) 0 0; line-height: 1.5 }
+.cf-compare { display: flex; flex: 1 1 300px; flex-direction: column; min-width: 0; min-height: 220px; overflow: hidden; border-radius: var(--radius-lg); background: var(--surface-faint); box-shadow: inset 0 0 0 1px var(--edge-soft) }
+.cf-compare--empty { flex: none; min-height: 0; padding: var(--space-3) 14px }
+.cf-compare-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 10px; border-bottom: 1px solid var(--edge-soft) }
+.cf-note { color: var(--text2); font-size: var(--text-xs); line-height: 1.4 }
+.cf-legend { display: flex; flex-wrap: wrap; gap: var(--space-1-5) 10px; color: var(--text2); font-size: var(--text-xs) }
+.cf-key { padding: 2px var(--space-2); border-radius: var(--radius-pill) }
+.cf-key.is-del, .cf-line.is-del { background: var(--danger-soft) }
+.cf-key.is-add, .cf-line.is-add { background: var(--success-soft) }
+.cf-next { white-space: nowrap }
+.cf-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; font: var(--text-sm)/1.5 var(--font-mono) }
+.cf-table { width: 100%; border-collapse: collapse; table-layout: fixed }
+.cf-table th { position: sticky; top: 0; z-index: 1; padding: var(--space-2) 10px; border-bottom: 1px solid var(--edge-soft); background: var(--panel-solid); font-family: var(--font-ui); font-size: var(--text-sm); font-weight: var(--weight-strong); text-align: left }
+.cf-table th small { display: block; color: var(--text2); font-size: var(--text-2xs); font-weight: 400 }
+.cf-table td { width: 50%; padding: 0 var(--space-1-5); vertical-align: top }
+.cf-gap td { padding: var(--space-1-5) 0; color: var(--text2); font-size: var(--text-xs); text-align: center }
+.cf-line { display: grid; grid-template-columns: 16px minmax(0, 1fr); padding: 1px var(--space-1-5); border-radius: var(--radius-xs); white-space: pre-wrap; overflow-wrap: anywhere }
 .cf-line.is-empty { opacity: .3 }
-.cf-line.is-del { background: rgb(var(--danger-rgb) / .16) }
-.cf-line.is-add { background: rgb(var(--success-rgb) / .16) }
 .cf-line-mark { color: var(--text2); font-weight: 700; text-align: center }
-.cf-body-single { flex: 1 1 auto; min-height: 0; display: flex; padding: 8px }
-.cf-panes { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 8px }
-.cf-pane { min-width: 0; min-height: 0; flex: 1 1 auto; display: flex; flex-direction: column; border: 1px solid var(--edge-soft); border-radius: var(--radius-md); overflow: hidden }
-.cf-body-single .cf-pane { flex: 1 1 auto; border: none; border-radius: 0 }
-.cf-pane-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--edge-soft); font-size: var(--text-sm) }
-.cf-pane-head small { font-size: var(--text-2xs); color: var(--text2); white-space: nowrap }
-.cf-pane.is-local .cf-pane-head { border-left: 3px solid rgb(var(--danger-rgb) / .72) }
-.cf-pane.is-remote .cf-pane-head { border-left: 3px solid rgb(var(--success-rgb) / .72) }
-.cf-pane-text { flex: 1 1 auto; min-height: 0; margin: 0; padding: 8px 10px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 12.5px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--text) }
+.cf-body-single { display: flex; flex: 1 1 auto; min-height: 0; padding: var(--space-2) }
+.cf-panes { display: grid; flex: 1 1 auto; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-2); min-height: 0; padding: var(--space-2) }
+.cf-pane { display: flex; flex: 1 1 auto; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--radius-md); box-shadow: inset 0 0 0 1px var(--edge-soft) }
+.cf-body-single .cf-pane { border-radius: 0; box-shadow: none }
+.cf-pane-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 10px; border-bottom: 1px solid var(--edge-soft); font-size: var(--text-sm) }
+.cf-pane-head small { color: var(--text2); font-size: var(--text-2xs); white-space: nowrap }
+.cf-pane.is-local .cf-pane-head { box-shadow: inset 3px 0 0 rgb(var(--danger-rgb) / .72) }
+.cf-pane.is-remote .cf-pane-head { box-shadow: inset 3px 0 0 rgb(var(--success-rgb) / .72) }
+.cf-pane-text { flex: 1 1 auto; min-height: 0; margin: 0; padding: var(--space-2) 10px; overflow: auto; color: var(--text); font: var(--text-sm)/1.5 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere }
 .cf-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px }
-.cf-action { min-height: 44px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 10px 12px; text-align: left; white-space: normal; border-radius: var(--radius-lg); border: 1px solid var(--edge); background: var(--surface); color: var(--text) }
-.cf-action:hover { background: var(--surface-hover-strong) }
+.cf-action { min-height: 44px; white-space: normal }
 .cf-action.is-rec { border-color: var(--accent-border); background: var(--accent-soft) }
-.cf-action-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: var(--text-base) }
-.cf-action-sub { font-size: var(--text-xs); line-height: 1.4; font-weight: 400; color: var(--text2) }
-.cf-badge { padding: 2px 8px; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font-size: var(--text-2xs); font-weight: 600 }
-.modal.conflict-modal button:focus-visible, .cf-item:focus-visible, .cf-action:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px }
+.cf-action-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1-5) var(--space-2); font-size: var(--text-base) }
+.cf-action-sub { color: var(--text2); font-size: var(--text-xs); font-weight: 400; line-height: 1.4 }
+.cf-badge { background: var(--accent); color: var(--on-accent) }
 @media (pointer: coarse) {
 	.cf-next, .cf-compact-nav .mini { min-height: 44px }
 }
 @media (max-width: 699px) {
-	.modal.conflict-modal { width: 96vw; height: 92dvh; max-height: 92dvh }
+	.modal.conflict-modal { width: 96vw; height: 92dvh }
 	.cf-list { display: none }
 	.cf-body { grid-template-columns: minmax(0, 1fr) }
 	.cf-compact-nav { display: flex }
-	.cf-top { padding: 12px 52px 10px 16px }
-	.cf-detail { padding: 14px 16px 16px }
+	.cf-top { padding: var(--space-3) 52px 10px var(--space-4) }
+	.cf-detail { padding: 14px var(--space-4) var(--space-4) }
 	.cf-actions { grid-template-columns: minmax(0, 1fr) }
 	.cf-compare { flex: none; height: 46dvh; min-height: 200px }
 	.cf-panes { grid-template-columns: minmax(0, 1fr); grid-auto-rows: minmax(140px, auto); overflow: auto }
-	.cf-table { font-size: 12px }
+	.cf-scroll, .cf-pane-text { font-size: var(--text-xs) }
 }
-/* ---------- ✦ Wissensgraph v4: Fach → Thema → Skill ---------- */
-.graph-overlay { position: fixed; inset: 0; z-index: var(--z-graph); display: flex; flex-direction: column; overflow: hidden; color: var(--text); background: radial-gradient(circle at 50% -20%, rgb(var(--accent-rgb) / .09), transparent 38%), var(--panel-solid) }
-.graph-head { flex: 0 0 auto; min-height: 64px; display: grid; grid-template-columns: minmax(180px, 1fr) auto minmax(180px, 1fr); align-items: center; gap: var(--space-4); padding: var(--space-2) 18px; border-bottom: 1px solid var(--edge-soft); background: color-mix(in srgb, var(--panel-solid) 88%, transparent); backdrop-filter: blur(16px) }
+
+/* 3. Wissensgraph: Fach → Thema → Unterthema -------------------------------- */
+.graph-overlay { position: fixed; inset: 0; z-index: var(--z-graph); display: flex; flex-direction: column; overflow: hidden; background: var(--panel-solid); color: var(--text) }
+.graph-head { display: grid; flex: 0 0 auto; grid-template-columns: minmax(180px, 1fr) auto minmax(180px, 1fr); align-items: center; gap: var(--space-4); min-height: 64px; padding: var(--space-2) 18px; border-bottom: 1px solid var(--edge-soft); background: color-mix(in srgb, var(--panel-solid) 88%, transparent); backdrop-filter: blur(16px) }
 .graph-brand { display: flex; align-items: center; gap: 10px; min-width: 0 }
-.graph-brand > span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-sm); color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-border) }
+.graph-brand > span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--radius-sm); background: var(--accent-soft); color: var(--accent) }
+.graph-brand > span > svg { width: 18px; height: 18px }
 .graph-brand h1 { margin: 0; font-size: var(--text-md); line-height: 1.2 }
 .graph-brand small { color: var(--text2); font-size: var(--text-2xs) }
-.graph-modes { display: flex; padding: 3px; border-radius: var(--radius-md); background: var(--surface) }
-.graph-modes button { min-height: 32px; padding: 0 13px; border: 0; color: var(--text2); background: transparent; box-shadow: none }
-.graph-modes button.active { color: var(--text); background: var(--surface-hover-strong); box-shadow: var(--shadow-sm) }
-.graph-actions { display: flex; justify-content: flex-end; align-items: center; gap: var(--space-1-5) }
-.graph-actions > button { width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--radius-md); background: transparent; color: var(--text2); font-size: var(--text-lg) }
-.graph-actions > button:hover { color: var(--text); background: var(--surface-hover) }
-.graph-search { width: min(230px, 25vw); display: flex; align-items: center; gap: 7px; min-height: 36px; padding: 0 10px; border: 1px solid var(--edge-soft); border-radius: var(--radius-md); background: var(--input-bg); color: var(--text2) }
-.graph-search:focus-within { border-color: var(--accent-border); box-shadow: 0 0 0 3px var(--accent-soft) }
-.graph-search input { width: 100%; min-width: 0; padding: 0 }
-.graph-status { flex: 0 0 auto; min-height: 42px; display: flex; align-items: center; justify-content: center; gap: var(--space-3); padding: 7px var(--space-4); border-bottom: 1px solid var(--edge-soft); background: rgb(var(--accent-rgb) / .06); font-size: var(--text-sm) }
+.graph-actions { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-1-5) }
+.graph-search { width: min(230px, 25vw); min-height: var(--control-h) }
+.graph-status { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; gap: var(--space-3); min-height: 42px; padding: var(--space-1-5) var(--space-4); border-bottom: 1px solid var(--edge-soft); background: var(--accent-soft); font-size: var(--text-sm) }
 .graph-status span { color: var(--text2) }
 .graph-status.busy::before { content: ""; width: 14px; height: 14px; border: 2px solid var(--accent-border); border-top-color: var(--accent); border-radius: 50%; animation: graph-spin .8s linear infinite }
-.graph-status button { min-height: 29px; padding: 0 10px }
 @keyframes graph-spin { to { transform: rotate(360deg) } }
-.graph-shell { min-height: 0; flex: 1; display: flex; position: relative }
-.graph-stage { min-width: 0; flex: 1; position: relative; overflow: auto; scrollbar-gutter: stable; scroll-behavior: smooth }
-.graph-lanes { position: relative; z-index: 2; min-width: max-content; min-height: 100%; display: flex; align-items: stretch; gap: 22px; padding: 42px 54px 70px }
-.graph-lane { width: 250px; min-height: 100%; display: flex; flex-direction: column; border: 1px solid var(--edge-soft); border-radius: var(--radius-xl); background: linear-gradient(180deg, var(--surface), transparent 45%); box-shadow: var(--shadow-sm) }
-.graph-lane > header { position: sticky; top: 12px; z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: var(--space-3); padding: 10px var(--space-3); border: 1px solid var(--edge); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--menu-bg) 92%, transparent); backdrop-filter: blur(12px); font-weight: 700 }
+.graph-shell { position: relative; display: flex; flex: 1; min-height: 0 }
+.graph-stage { position: relative; flex: 1; min-width: 0; overflow: auto; scroll-behavior: smooth; scrollbar-gutter: stable }
+.graph-lanes { position: relative; z-index: 2; display: flex; align-items: stretch; gap: 22px; min-width: max-content; min-height: 100%; padding: 42px 54px 70px }
+/* Spalte je Fach, darin Themen-Karten mit Unterthemen als Kacheln */
+.graph-lane { display: flex; flex-direction: column; width: 250px; min-height: 100%; border-radius: var(--radius-xl); background: var(--hover) }
+.graph-lane > header { position: sticky; top: var(--space-3); z-index: 4; display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: var(--space-3); padding: 10px var(--space-3); border-radius: var(--radius-lg); background: color-mix(in srgb, var(--menu-bg) 92%, transparent); box-shadow: var(--shadow-card); backdrop-filter: blur(12px); font-weight: 700 }
 .graph-lane > header small { color: var(--accent); font-size: var(--text-xs) }
-.graph-topics { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; gap: 18px; padding: 18px var(--space-3) 22px }
-.graph-topic { position: relative; border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--surface-subtle) }
+.graph-topics { display: flex; flex: 1; flex-direction: column; justify-content: flex-end; gap: 18px; padding: 18px var(--space-3) 22px }
+.graph-topic { position: relative; border-radius: var(--radius-lg); background: var(--surface-subtle); box-shadow: inset 0 0 0 1px var(--edge-soft) }
 .graph-topic > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); padding: 9px 10px; border-bottom: 1px solid var(--edge-soft); color: var(--text2); font-size: var(--text-xs) }
 .graph-topic > header b { color: var(--text); font-size: var(--text-sm) }
 .graph-topic > header span { color: var(--accent); font-size: var(--text-2xs) }
 .graph-levels { display: flex; flex-direction: column; justify-content: flex-end; gap: 34px; padding: var(--space-6) var(--space-2) var(--space-3) }
-.graph-level { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); position: relative }
-.graph-skill { position: relative; z-index: 3; width: 100%; min-height: 66px; display: flex; align-items: center; gap: 11px; padding: 9px 11px; border: 1px solid var(--edge); border-radius: var(--radius-lg); text-align: left; color: var(--text); background: var(--surface); box-shadow: var(--shadow-sm); transition: transform var(--motion-base) var(--ease-out), border-color var(--motion-base), opacity var(--motion-fast) }
-.graph-skill:hover { transform: translateY(-2px); border-color: rgb(var(--accent-rgb) / .45) }
-.graph-skill.selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 10px 26px rgb(0 0 0 / .28) }
+.graph-level { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3) }
+.graph-skill { position: relative; z-index: 3; display: flex; align-items: center; gap: 11px; width: 100%; min-height: 66px; padding: 9px 11px; border-radius: var(--radius-lg); background: var(--panel-solid); color: var(--text); text-align: left; box-shadow: var(--shadow-card); transition: box-shadow var(--motion-base) var(--ease-out), background var(--motion-base) var(--ease-out), opacity var(--motion-fast) }
+.graph-skill:hover:not(:disabled) { background: var(--hover-bg); box-shadow: var(--shadow-card-hover) }
+.graph-skill.selected { box-shadow: 0 0 0 2px var(--accent), var(--shadow-card-hover) }
 .graph-skill.dim { opacity: .18 }
-.graph-skill-ring { flex: 0 0 auto; width: 31px; height: 31px; border-radius: 50%; background: conic-gradient(var(--skill-color) var(--progress), var(--surface-active) 0); position: relative }
-.graph-skill-ring::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--menu-bg) }
-.graph-skill-copy { min-width: 0; display: flex; flex-direction: column; gap: 3px }
-.graph-skill-copy b { overflow: hidden; text-overflow: ellipsis; font-size: var(--text-sm) }
+.graph-skill-ring { position: relative; flex: 0 0 auto; width: 31px; height: 31px; border-radius: 50%; background: conic-gradient(var(--skill-color) var(--progress), var(--surface-active) 0) }
+.graph-skill-ring::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--panel-solid) }
+.graph-skill-copy { display: flex; flex-direction: column; gap: 3px; min-width: 0 }
+.graph-skill-copy b { overflow: hidden; font-size: var(--text-sm); text-overflow: ellipsis }
 .graph-skill-copy small { color: var(--text2); font-size: var(--text-2xs) }
-.graph-skill.state-discover { --skill-color: #7c8188 }
-.graph-skill.state-building { --skill-color: #d4ae55 }
+/* Lernstand: entdecken (grau) · im Aufbau (gelb) · wackelig (rot) · sicher (grün) · Lücke (lila, gestrichelt) */
+.graph-skill.state-discover { --skill-color: var(--text2) }
+.graph-skill.state-building { --skill-color: var(--warn) }
 .graph-skill.state-fragile { --skill-color: var(--danger) }
 .graph-skill.state-mastered { --skill-color: var(--success) }
-.graph-skill.state-gap { --skill-color: rgb(var(--c-purple)); border-style: dashed; background: rgb(var(--c-purple) / .08) }
-.graph-next { position: absolute; right: 8px; top: -10px; padding: 2px 7px; border-radius: var(--radius-pill); color: var(--on-accent); background: var(--accent); font-size: var(--text-3xs); font-weight: 700; box-shadow: var(--shadow-sm) }
+.graph-skill.state-gap { --skill-color: rgb(var(--c-purple)); background: rgb(var(--c-purple) / .08); box-shadow: inset 0 0 0 1px rgb(var(--c-purple) / .45) }
+.graph-next { position: absolute; top: -10px; right: var(--space-2); padding: 2px 7px; border-radius: var(--radius-pill); background: var(--accent); color: var(--on-accent); font-size: var(--text-3xs); font-weight: 700; box-shadow: var(--shadow-sm) }
 .graph-lines { position: absolute; inset: 0; z-index: 1; overflow: visible; pointer-events: none }
 .graph-lines path { fill: none; stroke-linecap: round }
 .graph-lines .prereq { stroke: var(--edge); stroke-width: 1.5 }
 .graph-lines .bridge { stroke: rgb(var(--accent-rgb) / .62); stroke-width: 2; stroke-dasharray: 5 7 }
 .graph-lines .bridge.gap { stroke: rgb(var(--c-purple) / .72); stroke-dasharray: 3 6 }
-.graph-inspector { flex: 0 0 0; width: 0; overflow: hidden auto; border-left: 1px solid transparent; background: color-mix(in srgb, var(--menu-bg) 97%, transparent); transition: width var(--motion-slow) var(--ease-out), flex-basis var(--motion-slow) var(--ease-out) }
+/* Rechte Leiste mit Details zum gewählten Unterthema */
+.graph-inspector { flex: 0 0 0; width: 0; overflow: hidden auto; border-left: 1px solid transparent; background: var(--menu-bg); transition: width var(--motion-slow) var(--ease-out), flex-basis var(--motion-slow) var(--ease-out) }
 .graph-overlay.inspector-open .graph-inspector { flex-basis: 330px; width: 330px; padding: 18px; border-left-color: var(--edge-soft) }
 .graph-inspector h2 { margin: var(--space-3) 0 5px; font-size: var(--text-lg) }
-.graph-inspector h3 { margin: 22px 0 var(--space-2); color: var(--text2); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: .08em }
+.graph-inspector h3 { margin: 22px 0 var(--space-2); color: var(--text2); font-size: var(--text-xs); font-weight: var(--weight-strong) }
 .graph-inspector p { margin: 0 0 var(--space-4); color: var(--text2); font-size: var(--text-sm); line-height: 1.5 }
 .graph-inspector-head { display: flex; align-items: center; justify-content: space-between; color: var(--accent); font-size: var(--text-xs); font-weight: 700 }
-.graph-inspector-head button { width: 30px; height: 30px; padding: 0; border: 0; background: transparent; font-size: var(--text-lg) }
-.graph-inspector-empty { width: 260px; display: flex; flex-direction: column; gap: var(--space-1-5); padding: 30px var(--space-2); color: var(--text2) }
+.graph-inspector-empty { display: flex; flex-direction: column; gap: var(--space-1-5); width: 260px; padding: 30px var(--space-2); color: var(--text2) }
 .graph-inspector-empty span { font-size: var(--text-sm); line-height: 1.45 }
 .graph-mastery { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-1-5); margin: 18px 0 }
 .graph-mastery > div { min-width: 0; padding: 10px 7px; border-radius: var(--radius-md); background: var(--surface); text-align: center }
 .graph-mastery b, .graph-mastery span { display: block }
 .graph-mastery b { font-size: var(--text-md) }
 .graph-mastery span { margin-top: 2px; color: var(--text2); font-size: var(--text-3xs) }
-.graph-learn { width: 100%; min-height: 42px }
-.graph-gap-note { padding: 11px var(--space-3); border: 1px dashed rgb(var(--c-purple) / .45); border-radius: var(--radius-md); color: rgb(var(--c-purple)); background: rgb(var(--c-purple) / .08); font-size: var(--text-xs); line-height: 1.4 }
+.graph-learn, .graph-synth { width: 100%; min-height: var(--control-h-lg) }
+.graph-synth { margin-top: var(--space-3) }
+.graph-gap-note { padding: 11px var(--space-3); border: 1px dashed rgb(var(--c-purple) / .45); border-radius: var(--radius-md); background: rgb(var(--c-purple) / .08); color: rgb(var(--c-purple)); font-size: var(--text-xs); line-height: 1.4 }
 .graph-relations { display: flex; flex-wrap: wrap; gap: var(--space-1-5) }
-.graph-relations button { min-height: 30px; padding: var(--space-1) 9px; font-size: var(--text-xs) }
 .graph-edit { margin-top: var(--space-6); padding-top: 2px; border-top: 1px solid var(--edge-soft) }
 .graph-edit label { display: grid; gap: 5px; margin: 10px 0; color: var(--text2); font-size: var(--text-xs) }
 .graph-edit input, .graph-edit select { width: 100% }
 .graph-edit > button { width: 100%; margin-top: var(--space-1) }
 .graph-edit-links { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1-5); margin-top: var(--space-3) }
-.graph-edit-links button { min-height: 44px; padding: var(--space-1-5); font-size: var(--text-xs) }
+.graph-edit-links button { min-height: 44px; white-space: normal }
 .graph-empty { width: min(440px, calc(100% - 40px)); margin: min(18vh, 150px) auto; text-align: center }
-.graph-empty > span { display: grid; place-items: center; width: 62px; height: 62px; margin: 0 auto 18px; border-radius: var(--radius-xl); color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-border); font-size: 27px }
+.graph-empty > span { display: grid; place-items: center; width: 62px; height: 62px; margin: 0 auto 18px; border-radius: var(--radius-xl); background: var(--accent-soft); color: var(--accent) }
+.graph-empty > span > svg { width: 28px; height: 28px }
 .graph-empty h2 { margin: 0 0 var(--space-2); font-size: var(--text-lg) }
 .graph-empty p { color: var(--text2); line-height: 1.5 }
 .graph-empty button { margin-top: 10px }
@@ -188,50 +187,22 @@
 	.graph-shell { display: block }
 	.graph-lanes { gap: var(--space-3); padding: var(--space-6) 18px 180px }
 	.graph-lane { width: min(82vw, 290px) }
-	.graph-overlay.inspector-open .graph-inspector { position: absolute; z-index: 8; left: 8px; right: 8px; bottom: 8px; width: auto; max-height: 48%; padding: var(--space-4); border: 1px solid var(--edge); border-radius: var(--radius-xl); box-shadow: var(--shadow-dialog) }
+	.graph-overlay.inspector-open .graph-inspector { position: absolute; z-index: 8; left: var(--space-2); right: var(--space-2); bottom: var(--space-2); width: auto; max-height: 48%; padding: var(--space-4); border: 0; border-radius: var(--radius-xl); box-shadow: var(--shadow-dialog) }
 	.graph-status { justify-content: flex-start; overflow-x: auto }
 }
 @media (prefers-reduced-motion: reduce) {
 	.graph-stage { scroll-behavior: auto }
 	.graph-skill, .graph-inspector { transition: none }
 }
-/* 13. Wissensgraph, PDF, Papierkorb */
-.graph-overlay { background: var(--panel-solid) }
-.graph-modes { border-radius: var(--radius-pill); background: var(--hover) }
-.graph-modes button, .graph-actions > button { border-radius: var(--radius-pill) }
-.graph-modes button.active { background: var(--panel-solid); box-shadow: var(--shadow-knob) }
-.graph-lane { border-radius: var(--radius-xl); background: var(--hover); box-shadow: none }
-.graph-lane > header { border-radius: var(--radius-lg); box-shadow: var(--shadow-card) }
-.graph-skill { border-radius: var(--radius-lg); background: var(--panel-solid); box-shadow: var(--shadow-card); transition: box-shadow .2s var(--ease-out), background .2s var(--ease-out), transform .3s var(--ease-spring) }
-.graph-skill:hover { transform: none; box-shadow: var(--shadow-card-hover); background: var(--hover-bg) }
-.graph-skill:active:not(:disabled) { transform: scale(.99) }
-.graph-skill.selected { box-shadow: 0 0 0 2px var(--accent), var(--shadow-card-hover) }
-.pdf-toolbar button.pdf-action-btn { border: 0; border-radius: var(--radius-pill); background: var(--hover) }
-.pdf-toolbar button.pdf-action-btn.icon-only { background: transparent }
-.pdf-toolbar button.pdf-action-btn:hover:not(:disabled) { background: var(--selected) }
 
-/* Befehlsmenü: Form wie ein Dialog */
-.palette-box { border: 0; border-radius: var(--radius-xl); box-shadow: var(--shadow-dialog); animation: popIn .32s var(--ease-spring) both }
-.palette-item { border-radius: var(--radius-sm); transition: background .15s var(--ease-out) }
-.palette-input-wrap { display: flex; align-items: center; gap: var(--space-2); padding-right: 10px; border-bottom: 1px solid var(--edge-soft) }
-#paletteInput { flex: 1; min-width: 0; border: 0 }
-.palette-head { text-transform: none; letter-spacing: 0; font-size: var(--text-xs); font-weight: 600 }
-.palette-foot { background: color-mix(in srgb, var(--text) 3%, transparent) }
-@media (max-width: 768px) {
-	#palette { padding-top: 6dvh; padding-bottom: 70px }
-	.palette-box { max-height: 76dvh }
-}
-body.light .graph-skill { background: var(--panel-solid); border-color: var(--edge-soft) }
-body.light .graph-lane { background: linear-gradient(180deg, var(--surface-subtle), transparent 45%) }
-
-/* QR-Code koppeln / scannen (settings.js, qr-scanner.js) */
+/* 4. QR-Code koppeln / scannen: Kamerabild bleibt immer dunkel ------------- */
 .qr-code { display: flex; justify-content: center; margin: var(--space-2) auto }
 .qr-view { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; max-width: 320px; aspect-ratio: 1; margin: 0 auto; overflow: hidden; border-radius: var(--radius-md); background: #000 }
 .qr-view > video { width: 100%; height: 100%; object-fit: cover }
-.qr-frame { position: absolute; inset: 24px; border: 2px solid rgba(255, 255, 255, .4); border-radius: var(--radius-md); box-shadow: 0 0 0 9999px rgba(0, 0, 0, .35); pointer-events: none }
+.qr-frame { position: absolute; inset: var(--space-6); border: 2px solid rgb(255 255 255 / .4); border-radius: var(--radius-md); box-shadow: 0 0 0 9999px rgb(0 0 0 / .35); pointer-events: none }
 .qr-frame > i { position: absolute; width: 20px; height: 20px; border: 0 solid var(--accent) }
 .qr-frame > .tl { top: -2px; left: -2px; border-width: 3px 0 0 3px; border-top-left-radius: var(--radius-xs) }
 .qr-frame > .tr { top: -2px; right: -2px; border-width: 3px 3px 0 0; border-top-right-radius: var(--radius-xs) }
 .qr-frame > .bl { bottom: -2px; left: -2px; border-width: 0 0 3px 3px; border-bottom-left-radius: var(--radius-xs) }
 .qr-frame > .br { bottom: -2px; right: -2px; border-width: 0 3px 3px 0; border-bottom-right-radius: var(--radius-xs) }
-.qr-status { position: absolute; left: 10px; right: 10px; bottom: 10px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-xs); background: rgba(0, 0, 0, .6); color: #fff; font-size: var(--text-xs) }
+.qr-status { position: absolute; left: 10px; right: 10px; bottom: 10px; padding: var(--space-1) var(--space-2); border-radius: var(--radius-xs); background: rgb(0 0 0 / .6); color: #fff; font-size: var(--text-xs) }

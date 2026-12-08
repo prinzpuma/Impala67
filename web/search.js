@@ -55,7 +55,7 @@ function openPaletteUi(mode, placeholder, opts = {}) {
 	el.innerHTML = '<div class="palette-box' + (paletteMode === "newTab" ? " palette-newtab" : "") + '">' +
 		'<div class="palette-input-wrap">' +
 			'<input id="paletteInput" placeholder="' + U.esc(placeholder || "Suchen oder Befehl eingeben…") + '" autocomplete="off">' +
-			'<button type="button" class="palette-close-btn" data-palclose="1" aria-label="Schließen">✕</button>' +
+			'<button type="button" class="icon-btn" data-palclose="1" aria-label="Schließen">' + icon("x") + '</button>' +
 		'</div>' +
 		'<div id="paletteList" class="palette-list"></div>' +
 		(paletteMode === "newTab"

@@ -25,8 +25,8 @@ export function hydrateRelated(root) {
 	RAG.related(pageId, 3).then((hits) => {
 		if (!el.isConnected || !hits.length) return;
 		el.innerHTML = `<span class="related-label">Verwandt</span>` +
-			hits.map(({ id }) => `<button class="related-chip" data-page="${U.esc(id)}">${pageIcon(S.pages[id], "note", "i-lead")}<span>${U.esc(S.pages[id].title || "Ohne Titel")}</span></button>`).join("") +
-			`<button class="related-off" data-relatedoff="1" title="Verwandte Seiten ausblenden" aria-label="Verwandte Seiten ausblenden">${icon("x", "", 14)}</button>`;
+			hits.map(({ id }) => `<button class="chip related-chip" data-page="${U.esc(id)}">${pageIcon(S.pages[id], "note", "i-lead")}<span>${U.esc(S.pages[id].title || "Ohne Titel")}</span></button>`).join("") +
+			`<button class="icon-btn related-off" data-relatedoff="1" title="Verwandte Seiten ausblenden" aria-label="Verwandte Seiten ausblenden">${icon("x", "", 14)}</button>`;
 		el.hidden = false;
 	}).catch(() => { /* ohne Vektoren bleibt die Leiste einfach weg */ });
 }

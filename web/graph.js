@@ -7,6 +7,7 @@ import { DB } from "./db.js";
 import { vectorModelKey } from "./embedding.js";
 import { TABS } from "./tabs.js";
 import { U } from "./util.js";
+import { icon } from "./icons.js";
 import { dot, norm } from "./vector-math.js";
 
 // Kompakter Wissensgraph: Embeddings ordnen Karten, das LLM benennt die
@@ -353,7 +354,7 @@ export const GRAPH = (() => {
 			setStatus("<b>Themenlandkarte aktualisiert</b><span>" + skills.filter((skill) => !skill.gap).length + " gelernte Unterthemen · " + skills.filter((skill) => skill.gap).length + " mögliche Lücken · " + cards.length + " Karten.</span>");
 			render();
 		} catch (error) {
-			setStatus("<b>Analyse fehlgeschlagen</b><span>" + U.esc(String(error && error.message || error)) + "</span><button type=\"button\" data-graph-analyse>Erneut versuchen</button>");
+			setStatus("<b>Analyse fehlgeschlagen</b><span>" + U.esc(String(error && error.message || error)) + "</span><button type=\"button\" class=\"btn-sm\" data-graph-analyse>Erneut versuchen</button>");
 		} finally { analysing = false; }
 	}
 
@@ -407,17 +408,17 @@ export const GRAPH = (() => {
 		const topic = (g.topics || []).find((item) => item.id === skill.topicId);
 		const prereqs = (skill.prereqIds || []).map((id) => skillById(g, id)).filter(Boolean);
 		const related = (g.bridges || []).filter((edge) => edge.a === skill.id || edge.b === skill.id).map((edge) => ({ edge, skill: skillById(g, edge.a === skill.id ? edge.b : edge.a) })).filter((x) => x.skill);
-		let html = '<div class="graph-inspector-head"><span>' + U.esc(subject && subject.name || "") + (topic ? " › " + U.esc(topic.name) : "") + '</span><button type="button" data-graph-inspector-close aria-label="Details schließen">×</button></div>' +
+		let html = '<div class="graph-inspector-head"><span>' + U.esc(subject && subject.name || "") + (topic ? " › " + U.esc(topic.name) : "") + '</span><button type="button" class="icon-btn" data-graph-inspector-close aria-label="Details schließen">' + icon("x") + '</button></div>' +
 			'<h2>' + U.esc(skill.title) + '</h2><p>' + U.esc(skill.description || "Aus deinen Karten abgeleitetes Unterthema.") + '</p>' +
 			'<div class="graph-mastery"><div><b>' + Math.round(m.value * 100) + '%</b><span>' + stateLabel(m) + '</span></div><div><b>' + m.due + '</b><span>jetzt fällig</span></div><div><b>' + m.rated + '/' + m.cards + '</b><span>bewertet</span></div></div>' +
 			(skill.gap ? '<div class="graph-gap-note">Noch keine Karte deckt dieses Unterthema ab.</div>' : '<button type="button" class="primary graph-learn" data-graph-learn="' + U.esc(skill.id) + '">Zugehörige Karten lernen</button>');
-		if (prereqs.length) html += '<h3>Voraussetzungen</h3><div class="graph-relations">' + prereqs.map((item) => '<button data-skill="' + U.esc(item.id) + '">' + U.esc(item.title) + '</button>').join("") + '</div>';
-		if (related.length) html += '<h3>Verwandte Unterthemen</h3><div class="graph-relations">' + related.map((item) => '<button data-skill="' + U.esc(item.skill.id) + '">' + U.esc(item.skill.title) + '</button>').join("") + '</div><button type="button" data-graph-synth="' + U.esc(skill.id) + '">Verbindung als Synthese-Frage</button>';
+		if (prereqs.length) html += '<h3>Voraussetzungen</h3><div class="graph-relations">' + prereqs.map((item) => '<button type="button" class="btn-sm" data-skill="' + U.esc(item.id) + '">' + U.esc(item.title) + '</button>').join("") + '</div>';
+		if (related.length) html += '<h3>Verwandte Unterthemen</h3><div class="graph-relations">' + related.map((item) => '<button type="button" class="btn-sm" data-skill="' + U.esc(item.skill.id) + '">' + U.esc(item.skill.title) + '</button>').join("") + '</div><button type="button" class="tonal graph-synth" data-graph-synth="' + U.esc(skill.id) + '">Verbindung als Synthese-Frage</button>';
 		if (mode === "edit") {
 			html += '<div class="graph-edit"><h3>Bearbeiten</h3><label>Name<input data-graph-title value="' + U.esc(skill.title) + '"></label>' +
 				'<label>Fach › Thema<select data-graph-topic>' + (g.topics || []).map((item) => { const owner = g.subjects.find((subject2) => subject2.id === item.subjectId); return '<option value="' + U.esc(item.id) + '"' + (item.id === skill.topicId ? " selected" : "") + '>' + U.esc((owner && owner.name || "") + " › " + item.name) + '</option>'; }).join("") + '</select></label>' +
-				'<button type="button" data-graph-save="' + U.esc(skill.id) + '">Änderungen speichern</button>' +
-				'<div class="graph-edit-links"><button type="button" data-graph-link="bridge">Unterthemen verbinden</button><button type="button" data-graph-link="prereq">Als Voraussetzung verbinden</button></div></div>';
+				'<button type="button" class="primary" data-graph-save="' + U.esc(skill.id) + '">Änderungen speichern</button>' +
+				'<div class="graph-edit-links"><button type="button" class="btn-sm" data-graph-link="bridge">Unterthemen verbinden</button><button type="button" class="btn-sm" data-graph-link="prereq">Als Voraussetzung verbinden</button></div></div>';
 		}
 		return html;
 	}
@@ -428,7 +429,7 @@ export const GRAPH = (() => {
 		const stage = overlay.querySelector(".graph-stage");
 		const inspector = overlay.querySelector(".graph-inspector");
 		if (!g || !g.skills || !g.skills.length) {
-			stage.innerHTML = '<div class="graph-empty"><span>✦</span><h2>Baue deine Themenlandkarte</h2><p>Die KI ordnet deine Karten in Fächer, Teilgebiete und verknüpfte Unterthemen.</p><button type="button" class="primary" data-graph-analyse>Jetzt analysieren</button></div>';
+			stage.innerHTML = '<div class="graph-empty"><span>' + icon("graph") + '</span><h2>Baue deine Themenlandkarte</h2><p>Die KI ordnet deine Karten in Fächer, Teilgebiete und verknüpfte Unterthemen.</p><button type="button" class="primary" data-graph-analyse>Jetzt analysieren</button></div>';
 			inspector.innerHTML = "";
 			return;
 		}
@@ -523,7 +524,7 @@ export const GRAPH = (() => {
 		try {
 			const raw = await AI.complete('Formuliere eine anspruchsvolle Abruf- und Transferfrage zwischen „' + skill.title + '“ und „' + other.title + '“ samt knapper Musterantwort. Antworte nur als JSON {"frage":"...","antwort":"..."}.', "Du bist ein präziser Lerncoach.");
 			const result = parseJson(raw);
-			setStatus('<b>' + U.esc(result.frage || "Synthese-Frage") + '</b><span>' + U.esc(result.antwort || "") + '</span><button type="button" data-graph-save-synth data-front="' + U.esc(result.frage || "") + '" data-back="' + U.esc(result.antwort || "") + '">Als Karte speichern</button>');
+			setStatus('<b>' + U.esc(result.frage || "Synthese-Frage") + '</b><span>' + U.esc(result.antwort || "") + '</span><button type="button" class="btn-sm" data-graph-save-synth data-front="' + U.esc(result.frage || "") + '" data-back="' + U.esc(result.antwort || "") + '">Als Karte speichern</button>');
 		} catch (error) { setStatus("<b>Synthese fehlgeschlagen</b><span>" + U.esc(String(error && error.message || error)) + "</span>"); }
 	}
 
@@ -551,9 +552,9 @@ export const GRAPH = (() => {
 		close();
 		overlay = document.createElement("div");
 		overlay.className = "graph-overlay";
-		overlay.innerHTML = '<header class="graph-head"><div class="graph-brand"><span>✦</span><div><h1>Wissensgraph</h1><small>Deine Themenlandkarte</small></div></div>' +
-			'<nav class="graph-modes" aria-label="Graph-Modus"><button data-mode="explore" class="active">Erkunden</button><button data-mode="learn">Lernen</button><button data-mode="edit">Bearbeiten</button></nav>' +
-			'<div class="graph-actions"><label class="graph-search"><span>⌕</span><input type="search" placeholder="Unterthemen suchen" autocomplete="off"></label><button type="button" data-graph-analyse title="Analyse aktualisieren">↻</button><button type="button" data-graph-close aria-label="Schließen">×</button></div></header>' +
+		overlay.innerHTML = '<header class="graph-head"><div class="graph-brand"><span>' + icon("graph") + '</span><div><h1>Wissensgraph</h1><small>Deine Themenlandkarte</small></div></div>' +
+			'<nav class="seg graph-modes" aria-label="Graph-Modus"><button type="button" data-mode="explore" class="active">Erkunden</button><button type="button" data-mode="learn">Lernen</button><button type="button" data-mode="edit">Bearbeiten</button></nav>' +
+			'<div class="graph-actions"><label class="search-field graph-search">' + icon("search") + '<input type="search" placeholder="Unterthemen suchen" autocomplete="off"></label><button type="button" class="icon-btn" data-graph-analyse title="Analyse aktualisieren" aria-label="Analyse aktualisieren">' + icon("sync") + '</button><button type="button" class="icon-btn" data-graph-close aria-label="Schließen">' + icon("x") + '</button></div></header>' +
 			'<div class="graph-status" hidden></div><main class="graph-shell"><div class="graph-stage"></div><aside class="graph-inspector"></aside></main>';
 		document.body.appendChild(overlay);
 		overlay.addEventListener("click", onClick);
@@ -562,7 +563,7 @@ export const GRAPH = (() => {
 		resizeObserver = new ResizeObserver(() => requestAnimationFrame(drawLines));
 		resizeObserver.observe(overlay.querySelector(".graph-stage"));
 		const g = graph();
-		if (g && isStale(g)) setStatus('<b>Neue Lerninhalte erkannt</b><span>Die Themenlandkarte kann kontrolliert aktualisiert werden.</span><button type="button" data-graph-analyse>Jetzt aktualisieren</button>');
+		if (g && isStale(g)) setStatus('<b>Neue Lerninhalte erkannt</b><span>Die Themenlandkarte kann kontrolliert aktualisiert werden.</span><button type="button" class="btn-sm" data-graph-analyse>Jetzt aktualisieren</button>');
 		else if (!g) {
 			const old = U.storage.getJson(OLD_KEY, null);
 			if (old && old.topics) setStatus("<b>Alter Wissensgraph erkannt</b><span>Die neue Analyse ordnet deine Karten als verknüpfte Unterthemen.</span>");

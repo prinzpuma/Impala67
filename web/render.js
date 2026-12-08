@@ -714,7 +714,7 @@ function renderMain() {
 		// data-owned: der Canvas gehört HEFT — U.morph fasst diesen Teilbaum nie an.
 		// data-key: sonst gleicht der nächste Renderer (Karten, Bibliothek …) sein
 		// schlüsselloses Wurzel-<div> per Position mit der Bühne ab und lässt sie stehen.
-		main.innerHTML = (pg.archived ? `<div class="archived-banner heft-archived-banner"><span>${lead("archive")}Dieses Heft ist archiviert.</span><button class="mini" data-pageunarchive="${pg.id}">${lead("undo")}Wiederherstellen</button></div>` : "") +
+		main.innerHTML = (pg.archived ? `<div class="archived-banner heft-archived-banner"><span>${lead("archive")}Dieses Heft ist archiviert.</span><button class="primary btn-sm" data-pageunarchive="${pg.id}">${lead("undo")}Wiederherstellen</button></div>` : "") +
 			`<div id="heftStage" class="heft-stage" data-key="heftstage" data-owned="1" aria-label="${esc(pg.title)}"></div>`;
 		const stage = $("heftStage");
 		if (stage) HEFT.mount(stage, pg.id);
@@ -736,14 +736,14 @@ function renderMain() {
 		`<button class="navbtn topbar-nav-btn" id="btnPageNavForward" data-navforward="1" ${canFwd ? "" : "disabled"} title="Vor">${icon("chevron-right", "", 16)}</button>` +
 		"</span>" +
 		breadcrumbHtml(pg) + topbarActionsHtml(pg) + "</div>" +
-		(pg.archived ? `<div class="archived-banner"><span>${lead("archive")}Diese Seite ist archiviert.</span><button class="mini" data-pageunarchive="${pg.id}">${lead("undo")}Wiederherstellen</button></div>` : "") + "</div>" +
+		(pg.archived ? `<div class="archived-banner"><span>${lead("archive")}Diese Seite ist archiviert.</span><button class="primary btn-sm" data-pageunarchive="${pg.id}">${lead("undo")}Wiederherstellen</button></div>` : "") + "</div>" +
 		'<div class="page-scroll" data-key="pagescroll"><div class="page-meta">' +
 			(pg.coverImg || pg.cover
-				? `<div class="page-cover ${pg.coverImg ? "has-img" : "cover-" + pg.cover}" data-key="cover:${esc(pg.coverImg || pg.cover || "")}"${pg.coverImg ? ` data-coverimg="${esc(pg.coverImg)}"` : ""}><div class="cover-btns"><button data-coverpick="1">Cover ändern</button><button data-coverremove="1">Entfernen</button></div></div>`
+				? `<div class="page-cover ${pg.coverImg ? "has-img" : "cover-" + pg.cover}" data-key="cover:${esc(pg.coverImg || pg.cover || "")}"${pg.coverImg ? ` data-coverimg="${esc(pg.coverImg)}"` : ""}><div class="cover-btns"><button class="btn-sm" data-coverpick="1">Cover ändern</button><button class="btn-sm" data-coverremove="1">Entfernen</button></div></div>`
 				: "") +
 			'<div class="page-heading">' +
 				`<button class="page-icon" data-iconpick="1" title="Icon ändern">${pageIcon(pg)}</button>` +
-				(!pg.cover && !pg.coverImg ? '<button class="addcover-btn" data-coverpick="1">+ Cover</button>' : "") +
+				(!pg.cover && !pg.coverImg ? `<button class="quiet btn-sm addcover-btn" data-coverpick="1">${lead("image")}Cover</button>` : "") +
 			"</div>" +
 			// Mehrzeilig wachsender Titel (ein <input> würde lange Namen abschneiden). data-pageid
 			// bindet das Feld an seine Seite: Beim Seitenwechsel feuert „change“ erst durch das
@@ -805,9 +805,9 @@ function pdfEmbedBlockHtml(pg) {
 // Topbar rechts: Teilen, Favoriten-Stern, ⋯ (Stern/Menüpunkte via app.js, Auf/Zu via extras.js)
 function topbarActionsHtml(pg) {
 	return '<div class="topbar-actions">' +
-		`<span class="topbar-wrap"><button class="topbar-btn" data-sharemenu="1" title="Exportieren & Teilen">${lead("upload")}Teilen</button>${S.topMenu === "share" ? shareMenuHtml(pg) : ""}</span>` +
-		`<button class="topbar-btn${pg.favorite ? " fav-active" : ""}" data-pagefav="${pg.id}" title="${pg.favorite ? "Aus Favoriten entfernen" : "Zu Favoriten hinzufügen"}">${icon("star", pg.favorite ? "i-fill" : "")}</button>` +
-		`<span class="topbar-wrap"><button class="topbar-btn" data-morepagemenu="1" title="Weitere Optionen">⋯</button>${S.topMenu === "more" ? moreMenuHtml(pg) : ""}</span></div>`;
+		`<span class="topbar-wrap"><button class="quiet topbar-btn" data-sharemenu="1" title="Exportieren & Teilen">${lead("upload")}Teilen</button>${S.topMenu === "share" ? shareMenuHtml(pg) : ""}</span>` +
+		`<button class="icon-btn topbar-btn${pg.favorite ? " fav-active" : ""}" data-pagefav="${pg.id}" title="${pg.favorite ? "Aus Favoriten entfernen" : "Zu Favoriten hinzufügen"}">${icon("star", pg.favorite ? "i-fill" : "")}</button>` +
+		`<span class="topbar-wrap"><button class="icon-btn topbar-btn" data-morepagemenu="1" title="Weitere Optionen" aria-label="Weitere Optionen">${icon("dots")}</button>${S.topMenu === "more" ? moreMenuHtml(pg) : ""}</span></div>`;
 }
 
 function shareMenuHtml(pg) {
