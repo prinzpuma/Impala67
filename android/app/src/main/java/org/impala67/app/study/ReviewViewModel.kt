@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.settings.DevicePrefs
 import uniffi.impala_ffi.CardInfo
+import uniffi.impala_ffi.FeynmanVerdict
 import uniffi.impala_ffi.StudyQueue
 
 /** Stand des Lernmodus. [total] ist die größte offene Kartenzahl dieser Sitzung (für den Fortschritt). */

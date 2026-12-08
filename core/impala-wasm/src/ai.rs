@@ -362,6 +362,23 @@ fn provider_of(v: &Value) -> Option<Provider> {
     })
 }
 
+/// Feynman-Prüfung: Anfrage `{ prompt, system }` an die KI.
+#[wasm_bindgen(js_name = feynmanRequest)]
+pub fn feynman_request(front: &str, back: &str, explanation: &str) -> JsValue {
+    use impala_ai::feynman::{COACH_SYSTEM, feynman_prompt};
+    to_js(&serde_json::json!({ "prompt": feynman_prompt(front, back, explanation), "system": COACH_SYSTEM }))
+}
+
+/// Feynman-Prüfung: KI-Antwort als `{ hit, missing, wrong, comment, note, suggestion }`.
+#[wasm_bindgen(js_name = feynmanVerdict)]
+pub fn feynman_verdict(raw: &str) -> JsValue {
+    let v = impala_ai::feynman::parse_feynman(raw);
+    to_js(&serde_json::json!({
+        "hit": v.hit, "missing": v.missing, "wrong": v.wrong, "comment": v.comment, "note": v.note,
+        "suggestion": v.suggestion(),
+    }))
+}
+
 /// Zustand einer KI-Quelle für ihre Zeile: `{ tone, text, fix? }` (`impala_ai::status`).
 #[wasm_bindgen(js_name = aiProviderState)]
 pub fn ai_provider_state(provider: JsValue, sync_key: bool) -> JsValue {

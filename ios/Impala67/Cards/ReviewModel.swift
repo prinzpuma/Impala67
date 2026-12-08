@@ -246,7 +246,7 @@ final class ReviewModel {
         Task {
             defer { checking = false }
             do {
-                let v = try await FeynmanVerdict.check(chat: chat, card: card, explanation: text)
+                let v = try await feynmanCheck(chat: chat, card: card, explanation: text)
                 guard self.card?.id == card.id else { return }
                 verdict = v
                 flip()

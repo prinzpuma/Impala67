@@ -12719,6 +12719,192 @@ public func FfiConverterTypeExpRow_lower(_ value: ExpRow) -> RustBuffer {
 }
 
 
+/**
+ * Anfrage an die KI: Prompt und System-Prompt.
+ */
+public struct FeynmanRequest {
+    public var prompt: String
+    public var system: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(prompt: String, system: String) {
+        self.prompt = prompt
+        self.system = system
+    }
+}
+
+#if compiler(>=6)
+extension FeynmanRequest: Sendable {}
+#endif
+
+
+extension FeynmanRequest: Equatable, Hashable {
+    public static func ==(lhs: FeynmanRequest, rhs: FeynmanRequest) -> Bool {
+        if lhs.prompt != rhs.prompt {
+            return false
+        }
+        if lhs.system != rhs.system {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(prompt)
+        hasher.combine(system)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFeynmanRequest: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FeynmanRequest {
+        return
+            try FeynmanRequest(
+                prompt: FfiConverterString.read(from: &buf), 
+                system: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FeynmanRequest, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.prompt, into: &buf)
+        FfiConverterString.write(value.system, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFeynmanRequest_lift(_ buf: RustBuffer) throws -> FeynmanRequest {
+    return try FfiConverterTypeFeynmanRequest.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFeynmanRequest_lower(_ value: FeynmanRequest) -> RustBuffer {
+    return FfiConverterTypeFeynmanRequest.lower(value)
+}
+
+
+/**
+ * Rubrik der KI zu einer Karte, Note 1–4 und der Vorschlagssatz darunter.
+ */
+public struct FeynmanVerdict {
+    public var cardId: String
+    public var hit: [String]
+    public var missing: [String]
+    public var wrong: [String]
+    public var comment: String
+    public var note: Int32
+    public var suggestion: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(cardId: String, hit: [String], missing: [String], wrong: [String], comment: String, note: Int32, suggestion: String) {
+        self.cardId = cardId
+        self.hit = hit
+        self.missing = missing
+        self.wrong = wrong
+        self.comment = comment
+        self.note = note
+        self.suggestion = suggestion
+    }
+}
+
+#if compiler(>=6)
+extension FeynmanVerdict: Sendable {}
+#endif
+
+
+extension FeynmanVerdict: Equatable, Hashable {
+    public static func ==(lhs: FeynmanVerdict, rhs: FeynmanVerdict) -> Bool {
+        if lhs.cardId != rhs.cardId {
+            return false
+        }
+        if lhs.hit != rhs.hit {
+            return false
+        }
+        if lhs.missing != rhs.missing {
+            return false
+        }
+        if lhs.wrong != rhs.wrong {
+            return false
+        }
+        if lhs.comment != rhs.comment {
+            return false
+        }
+        if lhs.note != rhs.note {
+            return false
+        }
+        if lhs.suggestion != rhs.suggestion {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(cardId)
+        hasher.combine(hit)
+        hasher.combine(missing)
+        hasher.combine(wrong)
+        hasher.combine(comment)
+        hasher.combine(note)
+        hasher.combine(suggestion)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFeynmanVerdict: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FeynmanVerdict {
+        return
+            try FeynmanVerdict(
+                cardId: FfiConverterString.read(from: &buf), 
+                hit: FfiConverterSequenceString.read(from: &buf), 
+                missing: FfiConverterSequenceString.read(from: &buf), 
+                wrong: FfiConverterSequenceString.read(from: &buf), 
+                comment: FfiConverterString.read(from: &buf), 
+                note: FfiConverterInt32.read(from: &buf), 
+                suggestion: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FeynmanVerdict, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.cardId, into: &buf)
+        FfiConverterSequenceString.write(value.hit, into: &buf)
+        FfiConverterSequenceString.write(value.missing, into: &buf)
+        FfiConverterSequenceString.write(value.wrong, into: &buf)
+        FfiConverterString.write(value.comment, into: &buf)
+        FfiConverterInt32.write(value.note, into: &buf)
+        FfiConverterString.write(value.suggestion, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFeynmanVerdict_lift(_ buf: RustBuffer) throws -> FeynmanVerdict {
+    return try FfiConverterTypeFeynmanVerdict.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFeynmanVerdict_lower(_ value: FeynmanVerdict) -> RustBuffer {
+    return FfiConverterTypeFeynmanVerdict.lower(value)
+}
+
+
 public struct FileData {
     public var bytes: Data
     /**
@@ -27686,6 +27872,26 @@ public func embeddingSetup(core: ImpalaCore, modelDir: String) -> EmbeddingSetup
     )
 })
 }
+public func feynmanRequest(front: String, back: String, explanation: String) -> FeynmanRequest  {
+    return try!  FfiConverterTypeFeynmanRequest_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_feynman_request(
+        FfiConverterString.lower(front),
+        FfiConverterString.lower(back),
+        FfiConverterString.lower(explanation),$0
+    )
+})
+}
+/**
+ * KI-Antwort `raw` zur Karte `card_id` auswerten (kaputte Antworten ergeben eine leere Rubrik, Note 3).
+ */
+public func feynmanVerdict(cardId: String, raw: String) -> FeynmanVerdict  {
+    return try!  FfiConverterTypeFeynmanVerdict_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_feynman_verdict(
+        FfiConverterString.lower(cardId),
+        FfiConverterString.lower(raw),$0
+    )
+})
+}
 /**
  * Stapel-Übersicht in hierarchische Tiefenreihenfolge bringen; eingeklappte Äste entfallen.
  */
@@ -28442,6 +28648,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_embedding_setup() != 54402) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_feynman_request() != 37324) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_feynman_verdict() != 16824) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_flatten_decks() != 50954) {

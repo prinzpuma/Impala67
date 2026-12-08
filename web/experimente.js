@@ -7,6 +7,7 @@ import { PDFS } from "./pdfs.js";
 import { TELE } from "./telemetrie.js";
 import { icon, lead } from "./icons.js";
 import { BUS } from "./event-bus.js";
+import { CORE } from "./rust-core.js";
 import { openStackDialog } from "./ui.js";
 import * as SUI from "./settings-ui.js";
 
@@ -411,17 +412,16 @@ export const EXP = (() => {
 		const oldLabel = btn.textContent;
 		btn.textContent = "Prüfe …";
 		try {
-			const raw = await ask("Karteikarte:\nFrage: " + card.front + "\nMusterantwort: " + card.back +
-				"\n\nErklärung des Lernenden:\n" + txt.trim() +
-				'\n\nBewerte die Erklärung als Rubrik. Antworte NUR als JSON:\n{"getroffen":["Kernpunkt …"],"fehlend":["…"],"falsch":["…"],"note":3,"kommentar":"1–2 Sätze"}\nnote: 1=Nochmal, 2=Schwer, 3=Gut, 4=Einfach.');
-			const j = parseJson(raw) || {};
-			const li = (arr, ic) => (Array.isArray(arr) ? arr : []).map((x) => "<li>" + ic + " " + U.esc(String(x)) + "</li>").join("");
-			const names = { 1: "Nochmal", 2: "Schwer", 3: "Gut", 4: "Einfach" };
-			const note = names[j.note] ? Number(j.note) : 3;
-			const rubric = "<ul>" + li(j.getroffen, icon("check-circle", "i-ok")) + li(j.fehlend, icon("alert", "i-warn") + " fehlt:") + li(j.falsch, icon("x-circle", "i-bad")) + "</ul>" +
-				"<p>" + U.esc(String(j.kommentar || "")) + "</p>";
+			// Prompt und Auswertung im Kern (impala_ai::feynman), gleich für iPad und Android.
+			const req = CORE.feynmanRequest(card.front, card.back, txt);
+			const v = CORE.feynmanVerdict(await ask(req.prompt, req.system));
+			const li = (arr, ic) => arr.map((x) => "<li>" + ic + " " + U.esc(x) + "</li>").join("");
+			const note = v.note;
+			const rubric = "<ul>" + li(v.hit, icon("check-circle", "i-ok")) + li(v.missing, icon("alert", "i-warn") + " fehlt:") + li(v.wrong, icon("x-circle", "i-bad")) + "</ul>" +
+				"<p>" + U.esc(v.comment) + "</p>";
 			trackCard("feynman", { cardId: card.id, note });
-			const verdictHtml = rubric + "<p><b>KI-Vorschlag: „" + names[note] + "“</b> — bestätige mit den Bewertungs-Buttons. Die Entscheidung bleibt bei dir.</p>";
+			const [head, tail] = v.suggestion.split(" — ");
+			const verdictHtml = rubric + "<p><b>" + U.esc(head) + "</b> — " + U.esc(tail) + "</p>";
 			if (inline) {
 				// Lernmodus: Feedback wandert auf die Rückseite (enhance() rendert es
 				// über den Bewertungs-Buttons) — Karte automatisch aufdecken.

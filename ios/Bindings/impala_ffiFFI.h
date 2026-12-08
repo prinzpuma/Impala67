@@ -2197,6 +2197,16 @@ RustBuffer uniffi_impala_ffi_fn_func_embedding_model_key(RustBuffer model, RustC
 RustBuffer uniffi_impala_ffi_fn_func_embedding_setup(void*_Nonnull core, RustBuffer model_dir, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FEYNMAN_REQUEST
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FEYNMAN_REQUEST
+RustBuffer uniffi_impala_ffi_fn_func_feynman_request(RustBuffer front, RustBuffer back, RustBuffer explanation, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FEYNMAN_VERDICT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FEYNMAN_VERDICT
+RustBuffer uniffi_impala_ffi_fn_func_feynman_verdict(RustBuffer card_id, RustBuffer raw, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FLATTEN_DECKS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FLATTEN_DECKS
 RustBuffer uniffi_impala_ffi_fn_func_flatten_decks(RustBuffer overview, RustBuffer collapsed, RustCallStatus *_Nonnull out_status
@@ -3006,6 +3016,18 @@ uint16_t uniffi_impala_ffi_checksum_func_embedding_model_key(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_EMBEDDING_SETUP
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_EMBEDDING_SETUP
 uint16_t uniffi_impala_ffi_checksum_func_embedding_setup(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_FEYNMAN_REQUEST
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_FEYNMAN_REQUEST
+uint16_t uniffi_impala_ffi_checksum_func_feynman_request(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_FEYNMAN_VERDICT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_FEYNMAN_VERDICT
+uint16_t uniffi_impala_ffi_checksum_func_feynman_verdict(void
     
 );
 #endif

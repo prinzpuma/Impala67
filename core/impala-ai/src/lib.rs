@@ -15,6 +15,7 @@ pub mod calc;
 pub mod chat;
 pub mod edit;
 pub mod error;
+pub mod feynman;
 pub mod flat;
 pub mod message;
 pub mod papers;

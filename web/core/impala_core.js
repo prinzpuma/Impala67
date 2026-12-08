@@ -4213,6 +4213,36 @@ export function fachResolveSubject(value) {
 }
 
 /**
+ * Feynman-Prüfung: Anfrage `{ prompt, system }` an die KI.
+ * @param {string} front
+ * @param {string} back
+ * @param {string} explanation
+ * @returns {any}
+ */
+export function feynmanRequest(front, back, explanation) {
+    const ptr0 = passStringToWasm0(front, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passStringToWasm0(back, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len1 = WASM_VECTOR_LEN;
+    const ptr2 = passStringToWasm0(explanation, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len2 = WASM_VECTOR_LEN;
+    const ret = wasm.feynmanRequest(ptr0, len0, ptr1, len1, ptr2, len2);
+    return takeObject(ret);
+}
+
+/**
+ * Feynman-Prüfung: KI-Antwort als `{ hit, missing, wrong, comment, note, suggestion }`.
+ * @param {string} raw
+ * @returns {any}
+ */
+export function feynmanVerdict(raw) {
+    const ptr0 = passStringToWasm0(raw, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.feynmanVerdict(ptr0, len0);
+    return takeObject(ret);
+}
+
+/**
  * @param {string} key
  * @returns {string}
  */
@@ -6733,7 +6763,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5774(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5779(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -6775,7 +6805,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5774(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5779(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -6865,7 +6895,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 213, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5718);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5723);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -6892,14 +6922,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_5774(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_5774(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_5779(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_5779(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_5718(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_5723(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_5718(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_5723(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

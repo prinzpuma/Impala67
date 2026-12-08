@@ -1724,6 +1724,10 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1810,6 +1814,10 @@ fun uniffi_impala_ffi_checksum_func_drive_typing_idle_ms(
 fun uniffi_impala_ffi_checksum_func_embedding_model_key(
 ): Short
 fun uniffi_impala_ffi_checksum_func_embedding_setup(
+): Short
+fun uniffi_impala_ffi_checksum_func_feynman_request(
+): Short
+fun uniffi_impala_ffi_checksum_func_feynman_verdict(
 ): Short
 fun uniffi_impala_ffi_checksum_func_flatten_decks(
 ): Short
@@ -3199,6 +3207,10 @@ fun uniffi_impala_ffi_fn_func_embedding_model_key(`model`: RustBuffer.ByValue,un
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_embedding_setup(`core`: Pointer,`modelDir`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_feynman_request(`front`: RustBuffer.ByValue,`back`: RustBuffer.ByValue,`explanation`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_feynman_verdict(`cardId`: RustBuffer.ByValue,`raw`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_flatten_decks(`overview`: RustBuffer.ByValue,`collapsed`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_format_duration(`minutes`: Double,uniffi_out_err: UniffiRustCallStatus, 
@@ -3555,6 +3567,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_embedding_setup() != 54402.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_feynman_request() != 37324.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_feynman_verdict() != 16824.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_flatten_decks() != 50954.toShort()) {
@@ -16924,6 +16942,96 @@ public object FfiConverterTypeExpRow: FfiConverterRustBuffer<ExpRow> {
 
 
 
+/**
+ * Anfrage an die KI: Prompt und System-Prompt.
+ */
+data class FeynmanRequest (
+    var `prompt`: kotlin.String, 
+    var `system`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFeynmanRequest: FfiConverterRustBuffer<FeynmanRequest> {
+    override fun read(buf: ByteBuffer): FeynmanRequest {
+        return FeynmanRequest(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FeynmanRequest) = (
+            FfiConverterString.allocationSize(value.`prompt`) +
+            FfiConverterString.allocationSize(value.`system`)
+    )
+
+    override fun write(value: FeynmanRequest, buf: ByteBuffer) {
+            FfiConverterString.write(value.`prompt`, buf)
+            FfiConverterString.write(value.`system`, buf)
+    }
+}
+
+
+
+/**
+ * Rubrik der KI zu einer Karte, Note 1–4 und der Vorschlagssatz darunter.
+ */
+data class FeynmanVerdict (
+    var `cardId`: kotlin.String, 
+    var `hit`: List<kotlin.String>, 
+    var `missing`: List<kotlin.String>, 
+    var `wrong`: List<kotlin.String>, 
+    var `comment`: kotlin.String, 
+    var `note`: kotlin.Int, 
+    var `suggestion`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFeynmanVerdict: FfiConverterRustBuffer<FeynmanVerdict> {
+    override fun read(buf: ByteBuffer): FeynmanVerdict {
+        return FeynmanVerdict(
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FeynmanVerdict) = (
+            FfiConverterString.allocationSize(value.`cardId`) +
+            FfiConverterSequenceString.allocationSize(value.`hit`) +
+            FfiConverterSequenceString.allocationSize(value.`missing`) +
+            FfiConverterSequenceString.allocationSize(value.`wrong`) +
+            FfiConverterString.allocationSize(value.`comment`) +
+            FfiConverterInt.allocationSize(value.`note`) +
+            FfiConverterString.allocationSize(value.`suggestion`)
+    )
+
+    override fun write(value: FeynmanVerdict, buf: ByteBuffer) {
+            FfiConverterString.write(value.`cardId`, buf)
+            FfiConverterSequenceString.write(value.`hit`, buf)
+            FfiConverterSequenceString.write(value.`missing`, buf)
+            FfiConverterSequenceString.write(value.`wrong`, buf)
+            FfiConverterString.write(value.`comment`, buf)
+            FfiConverterInt.write(value.`note`, buf)
+            FfiConverterString.write(value.`suggestion`, buf)
+    }
+}
+
+
+
 data class FileData (
     var `bytes`: kotlin.ByteArray, 
     /**
@@ -27970,6 +28078,27 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_embedding_setup(
         FfiConverterTypeImpalaCore.lower(`core`),FfiConverterString.lower(`modelDir`),_status)
+}
+    )
+    }
+    
+ fun `feynmanRequest`(`front`: kotlin.String, `back`: kotlin.String, `explanation`: kotlin.String): FeynmanRequest {
+            return FfiConverterTypeFeynmanRequest.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_feynman_request(
+        FfiConverterString.lower(`front`),FfiConverterString.lower(`back`),FfiConverterString.lower(`explanation`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * KI-Antwort `raw` zur Karte `card_id` auswerten (kaputte Antworten ergeben eine leere Rubrik, Note 3).
+         */ fun `feynmanVerdict`(`cardId`: kotlin.String, `raw`: kotlin.String): FeynmanVerdict {
+            return FfiConverterTypeFeynmanVerdict.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_feynman_verdict(
+        FfiConverterString.lower(`cardId`),FfiConverterString.lower(`raw`),_status)
 }
     )
     }
