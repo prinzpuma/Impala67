@@ -284,14 +284,13 @@ function showUpdateNotification(latest, retry = false) {
 	const wrap = document.createElement("div");
 	wrap.id = "updateNotificationBanner";
 	wrap.className = "toast success";
-	wrap.style.cssText = "display:flex;align-items:center;gap:10px;cursor:default;";
 
 	const msg = document.createElement("span");
 	msg.textContent = retry ? `Update v${latest} wurde nicht übernommen` : `Update v${latest} verfügbar`;
 
 	const btn = document.createElement("button");
+	btn.className = "primary btn-sm";
 	btn.textContent = "Aktualisieren";
-	btn.style.cssText = "font:inherit;font-size:12px;padding:3px 10px;border-radius:6px;border:none;background:var(--accent,#4f8cff);color:#fff;cursor:pointer;";
 	btn.addEventListener("click", () => {
 		btn.disabled = true;
 		btn.textContent = "Lade…";
@@ -303,8 +302,9 @@ function showUpdateNotification(latest, retry = false) {
 	});
 
 	const closeBtn = document.createElement("button");
+	closeBtn.className = "icon-btn";
+	closeBtn.setAttribute("aria-label", "Schließen");
 	closeBtn.textContent = "✕";
-	closeBtn.style.cssText = "background:transparent;border:none;color:inherit;opacity:0.7;font-size:12px;cursor:pointer;padding:0 2px;";
 	closeBtn.addEventListener("click", () => {
 		wrap.classList.add("hide");
 		setTimeout(() => wrap.remove(), 350);

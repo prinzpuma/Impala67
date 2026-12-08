@@ -177,6 +177,13 @@ body:not(.panel-collapsed) #btnAiFab, body.heft-open #btnAiFab { display: none }
 #pendingChip img, #mainPendingChip img { width: 16px; height: 16px; object-fit: cover; border-radius: var(--radius-xs); flex-shrink: 0 }
 #pendingChip button, #mainPendingChip button, #sideContextChip button { min-height: 0; margin-left: 2px; padding: 0 3px; border: none; background: transparent; color: var(--text2); font-size: var(--text-2xs) }
 #pendingChip button:hover, #mainPendingChip button:hover, #sideContextChip button:hover { color: var(--text) }
+/* Zwei Chips gleichzeitig (Vollbild: Seitenkontext + Anhang): je eine eigene Pille */
+.attach-chip { display: inline-flex; align-items: center; gap: var(--space-1-5); min-width: 0; max-width: 100% }
+.chip-ico { display: inline-flex; flex: none; align-items: center; color: var(--text2) }
+.chip-ico > .i { width: 14px; height: 14px }
+/* Werkzeug-Aufruf im Chat-Verlauf */
+.tool-chip { width: fit-content; margin: 2px 0; padding: var(--space-1) 10px; border-radius: var(--radius-sm); background: var(--surface); color: var(--text2); font-size: var(--text-xs) }
+.tool-chip.err { color: var(--danger) }
 /* Der Anhang erweitert die Eingabeleiste ausschließlich nach obe… */
 .chat-form-full { flex-wrap: wrap }
 .chat-form-full #mainPendingChip { margin: 0 }

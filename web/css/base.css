@@ -13,7 +13,7 @@ img { -webkit-user-drag: none }
 ::selection { background: var(--accent-soft); color: var(--text) }
 
 /* Typografie-Details: ruhige Zeilenumbrüche, gleich breite Ziffern in Zählern */
-h1, h2, h3, h4, .blk-h, .home-hero h1, .change-page-title, .study-side-label { text-wrap: balance }
+h1, h2, h3, h4, .blk-h, .change-page-title, .study-side-label { text-wrap: balance }
 .md, .blk-body, .card-face { text-wrap: pretty }
 .kpi-num, .deck-badge, .study-counts-row, .lib-tab-n, .badge, kbd, .bar-label, .study-head, .row .hint, .ai-provider-count { font-variant-numeric: tabular-nums }
 .hint { line-height: 1.5 }
@@ -43,7 +43,7 @@ button, .row, .tab, .tabchip, .navbtn, .lib-card, .cal-day, .deck-row, .menu-ite
 button:not(:disabled):active, .tabchip:active, .lib-card:active, .cal-day:active { transform: scale(.97) }
 .row:active, .deck-row:active { background: var(--pressed) }
 @media (hover: none), (pointer: coarse) {
-	:is(button, .tabchip, .lib-card, .cal-day, .deck-row, .navbtn, .row, .home-pill, .home-continue):active { transform: none !important }
+	:is(button, .tabchip, .lib-card, .cal-day, .deck-row, .navbtn, .row):active { transform: none !important }
 }
 @keyframes uiEnter { from { opacity: 0; transform: translateY(6px) scale(.985) } }
 @keyframes popIn { from { opacity: 0; transform: translateY(-4px) scale(.98) } }
@@ -75,7 +75,7 @@ button, .tabchip, .row, .deck-row { -webkit-touch-callout: none }   /* kein iPad
 @media (any-pointer: coarse) {
 	.lib-card:hover, .deck-row:hover, .heft-swatch:hover, .blk-calloutdot:hover, .blk-cdot:hover, .grades [data-ankigrade]:hover, .study-reveal-controls [data-ankishowback]:hover { transform: none }
 	.lib-card:active, .deck-row:active { transform: none; background: var(--surface-hover) }
-	.deck-actions .deck-iconbtn { opacity: 1 }
+	.deck-tool { opacity: 1 }
 }
 
 /* Leerer Zustand */

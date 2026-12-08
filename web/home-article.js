@@ -186,7 +186,7 @@ STATE.onRemoteApplied((types) => { if (types && types.has && types.has("homeArti
 
 const sourcesHtml = (a) => (a.sources || []).length
 	? '<nav class="hv-article-src" aria-label="Quellen"><small>Aus deinen Notizen</small>' +
-		a.sources.map((s) => `<button class="hv-pin" data-page="${esc(s.id)}">${esc(s.title)}${s.archived ? " · Archiv" : ""}</button>`).join("") + "</nav>"
+		a.sources.map((s) => `<button class="chip" data-page="${esc(s.id)}">${esc(s.title)}${s.archived ? " · Archiv" : ""}</button>`).join("") + "</nav>"
 	: "";
 // Erster Fließtext-Absatz, ohne Überschriften, Listen und Formeln
 const teaser = (body) => CORE.mdTeaser(String(body || ""));
@@ -195,16 +195,16 @@ const teaser = (body) => CORE.mdTeaser(String(body || ""));
 function homeHtml() {
 	if (!enabled()) return "";
 	const a = current(), count = load().length;
-	const hist = count > 1 ? `<button class="hv-link" data-homeaction="article-history">Verlauf (${count})</button>` : "";
-	if (a && a.readAt) return `<p class="hv-article-note">Tagesartikel „${esc(a.title)}“ gelesen. <button class="hv-link" data-homeaction="article-history">Nochmal lesen</button></p>`;
+	const hist = count > 1 ? `<button class="text-link" data-homeaction="article-history">Verlauf (${count})</button>` : "";
+	if (a && a.readAt) return `<p class="hv-article-note">Tagesartikel „${esc(a.title)}“ gelesen. <button class="text-link" data-homeaction="article-history">Nochmal lesen</button></p>`;
 	if (a) {
 		return `<details class="hv-article" data-key="article:${esc(a.id)}"><summary>` +
 			`<small>Tagesartikel · ${esc((a.topics || []).join(" · "))}</small><b>${esc(a.title)}</b><span>${esc(teaser(a.body))}</span><em>Weiterlesen</em></summary>` +
 			`<div class="hv-article-body md">${U.md(a.body)}</div>${sourcesHtml(a)}` +
-			`<footer class="hv-article-foot"><button class="hv-btn" data-homeaction="article-read">Gelesen</button>${hist}</footer></details>`;
+			`<footer class="hv-article-foot"><button class="tonal" data-homeaction="article-read">Gelesen</button>${hist}</footer></details>`;
 	}
 	if (phase === "busy") return '<p class="hv-article-note">Dein Tagesartikel wird geschrieben …</p>';
-	if (error) return `<p class="hv-article-note">Kein Tagesartikel: ${esc(error)} <button class="hv-link" data-homeaction="article-retry">Erneut versuchen</button> ${hist}</p>`;
+	if (error) return `<p class="hv-article-note">Kein Tagesartikel: ${esc(error)} <button class="text-link" data-homeaction="article-retry">Erneut versuchen</button> ${hist}</p>`;
 	return "";
 }
 

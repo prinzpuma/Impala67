@@ -736,7 +736,6 @@ export const U = {
 				if (pre && !pre.querySelector(".mermaid-status")) {
 					const status = document.createElement("div");
 					status.className = "mermaid-status";
-					status.style.cssText = "font-size:12px;opacity:0.7;padding:4px 0;";
 					status.textContent = "Diagramm-Engine wird geladen…";
 					pre.insertBefore(status, b);
 				}

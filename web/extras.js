@@ -1,5 +1,5 @@
 "use strict";
-import { lead } from "./icons.js";
+import { icon } from "./icons.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
 import { U } from "./util.js";
 import { UI } from "./ui.js";
@@ -23,35 +23,6 @@ export const EXTRAS = (() => {
 	const CO = "{" + "{";
 	const CC = "}" + "}";
 
-	// ---- Zusätzliche Styles (Heatmap, Leech, Fußbereich, Mobile-Panel, Multi-Tab) ----
-	const style = document.createElement("style");
-	style.textContent = [
-		".leech-badge{color:#e5534b;font-weight:600}",
-		".page-footer{max-width:820px;margin:26px auto 60px;padding-top:10px;border-top:1px solid rgba(128,128,128,.25)}",
-		".backlinks h4{margin:12px 0 6px}.backlinks .crumb{margin-right:14px;cursor:pointer}",
-		// (KISS 23. Juli: Die Lernmodus-Basisregeln — .study-counts-Farben, .study-keys,
-		// .study-wait, .grade-key … — leben jetzt in css/anki.css bei den übrigen Lernmodus-
-		// Styles. Hier standen Duplikate mit hartkodierten Farben, die das Bereichs-CSS still überschrieben.)
-		// (FIX 19. Juli: Das Topbar-CSS — Teilen/★/⋯ samt .top-menu — lebt jetzt
-		// fest in css/page.css, damit die Seiten-Topbar nicht vom Laden dieses
-		// Moduls abhängt.) Rückverweise-Chip + Tool-Chips im Chat:
-		".backlinks-row{margin:2px 0 8px}.backlinks-chip{background:none;border:none;color:inherit;opacity:.65;cursor:pointer;padding:2px 4px;border-radius:4px;font-size:13px}.backlinks-chip:hover{background:rgba(128,128,128,.15);opacity:1}",
-		".tool-chip{width:fit-content;font-size:12.5px;opacity:.75;background:rgba(128,128,128,.12);border-radius:8px;padding:4px 10px;margin:2px 0}.tool-chip.err{color:#e5534b}",
-		".multitab-note{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;background:#3a2f14;color:#ffd66b;padding:10px 14px;border-radius:10px;z-index:1200;display:flex;gap:10px;align-items:center}",
-		// Anhang-Chips: EINE ruhige Zeile — Icon · Titel · Meta · ✕
-		// (KISS 23. Juli: #sideContextChip- und .file-chip-Regeln lebten doppelt — hier UND in
-		// der Bereichs-CSS mit widersprüchlichen Werten. Jetzt EINE Quelle: css/anki.css.)
-		".attach-chip{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:6px 0;border:1px solid rgba(128,128,128,.25);border-radius:12px;background:rgba(128,128,128,.08)}",
-		".attach-chip .chip-ico{flex:none;width:34px;height:34px;display:flex;align-items:center;justify-content:center;font-size:17px;border-radius:8px;background:rgba(128,128,128,.14);overflow:hidden}",
-		".attach-chip .chip-ico img{width:100%;height:100%;object-fit:cover}",
-		".attach-chip .chip-body{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}",
-		".attach-chip .chip-body b{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
-		".attach-chip .chip-body small{font-size:11px;opacity:.6}",
-		".attach-chip .chip-x{flex:none;border:none;background:none;color:inherit;opacity:.55;cursor:pointer;font-size:13px;padding:4px 6px;border-radius:6px}",
-		".attach-chip .chip-x:hover{opacity:1;background:rgba(128,128,128,.15)}",
-	].join("\n");
-	document.head.appendChild(style);
-
 	// ---- Multi-Tab: Events live zwischen Tabs abgleichen + einmalige Warnung ----
 	const TAB_ID = U.uid();
 	const bc = (typeof window !== "undefined" && !window.__DISABLE_BROADCAST__ && "BroadcastChannel" in window) ? new BroadcastChannel("impala67") : null;
@@ -60,8 +31,9 @@ export const EXTRAS = (() => {
 		if (warned) return;
 		warned = true;
 		const div = document.createElement("div");
-		div.className = "multitab-note";
-		div.innerHTML = lead("alert") + "Die App ist in einem weiteren Tab geöffnet. Änderungen werden live abgeglichen — trotzdem besser nur in einem Tab arbeiten. <button>OK</button>";
+		div.className = "toast warn toast-fixed";
+		div.setAttribute("role", "status");
+		div.innerHTML = icon("alert", "i-lead") + "<span>Die App ist in einem weiteren Tab geöffnet. Änderungen werden live abgeglichen — trotzdem besser nur in einem Tab arbeiten.</span><button type=\"button\" class=\"btn-sm\">OK</button>";
 		div.querySelector("button").addEventListener("click", () => div.remove());
 		document.body.appendChild(div);
 	}

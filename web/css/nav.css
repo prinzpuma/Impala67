@@ -159,7 +159,7 @@ body.density-compact.sidebar-collapsed.panel-collapsed #app { grid-template-colu
 	.navbtn, .row-add, .tabchip-x, .tab { min-height: 44px }
 	.navbtn, .tab { min-width: 44px }
 	.navbtn, .row-add, .tabchip-x, .tabchip, .tab, .row { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none }
-	.navbtn:active, .row-add:active, .tabchip-x:active, .tabchip:active, .tab:active, .row:active, .home-continue:active { opacity: 0.6 }
+	.navbtn:active, .row-add:active, .tabchip-x:active, .tabchip:active, .tab:active, .row:active { opacity: 0.6 }
 	#tree, #chatLog, .tabstrip, .block-editor, .library, .home, #main { -webkit-overflow-scrolling: touch }
 }
 /* == Stapel-Baum in der Sidebar (Anki-Tab) == */

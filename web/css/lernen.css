@@ -36,8 +36,6 @@
 @keyframes lz-z { 0% { opacity:0; transform: none } 30% { opacity:1 } 100% { opacity:0; transform: translate(10px,-20px) } }
 body.perf-mode :is(.lz-tier, .lz-eye, .lz-z) { animation:none }
 @media (prefers-reduced-motion: reduce) { :is(.lz-tier, .lz-eye, .lz-z) { animation:none } }
-/* Konfidenz-Abfrage im Lernmodus (telemetrie.js) */
-.confidence-row { display: flex; align-items: center; justify-content: center; gap: var(--space-1-5); flex-wrap: wrap; margin-top: 14px }
 /* ================= 🧪 Experimente (experimente.js) ================= */
 .exp-modal { width: min(640px, 100%) }   /* Dialog aus UI.openStackDialog */
 .exp-answer { width: 100%; min-height: 64px; margin: var(--space-2) 0 }
@@ -53,15 +51,26 @@ body.perf-mode :is(.lz-tier, .lz-eye, .lz-z) { animation:none }
 .exp-pretest-q textarea { width: 100%; min-height: 44px; margin-top: var(--space-1) }
 .exp-wait { padding: 14px 0; color: var(--text2) }
 .exp-honesty { text-align: center; margin: var(--space-1-5) 0 }
-/* 10. Lernanalyse & Lernzeit */
-.la-block { padding: 18px; border: 0; border-radius: var(--radius-xl); background: var(--panel-solid); box-shadow: var(--shadow-card); transition: box-shadow .2s var(--ease-out), background .2s var(--ease-out), transform .3s var(--ease-spring) }
-.la-row { border-radius: var(--radius-lg) }
-.la-row:hover { background: var(--hover) }
-.la-answer { border-radius: var(--radius-lg) }
-.la-act { border: 0; border-radius: var(--radius-pill); padding: 4px 12px; background: var(--selected) }
-.la-meter { height: 8px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--text) 8%, transparent) }
-.la-meter i { border-radius: var(--radius-pill); background: var(--accent) }
-.la-row.best .la-meter i { background: var(--success) }
-.la-row.down .la-meter i { background: var(--warn) }
 
-.confidence-row .menu-chip.active { background: var(--accent-soft); color: var(--accent); border: none; box-shadow: none }
+/* ================= Schulnoten (schulnoten.js) ================= */
+.noten-wrap { width: min(980px, 100%); margin: 0 auto; padding: 28px var(--space-6); overflow: auto }
+.noten-wrap .section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-3) }
+.noten-wrap .section-head h2 { margin-right: auto; font-size: var(--text-lg) }
+.noten-form { display: grid; grid-template-columns: minmax(140px, 1.4fr) minmax(80px, .7fr) minmax(80px, .7fr) minmax(130px, 1.1fr) minmax(160px, 1.8fr) auto; align-items: center; gap: var(--space-2); margin: 14px 0 var(--space-5) }
+.noten-form button { white-space: nowrap }
+.noten-subject { margin: 14px 0; overflow: hidden; border-radius: var(--radius-sm); background: var(--surface-subtle); box-shadow: inset 0 0 0 1px var(--edge-soft) }
+.noten-subject header { display: flex; align-items: center; justify-content: space-between; padding: 10px var(--space-3); background: var(--surface) }
+.noten-subject header span { font-weight: var(--weight-strong) }
+.noten-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm) }
+.noten-table :is(th, td) { padding: var(--space-2) var(--space-3); border-top: 1px solid var(--edge-soft); text-align: left }
+.noten-table th { color: var(--text2); font-weight: var(--weight-strong) }
+.noten-table td:last-child { width: 48px; text-align: right }
+.noten-empty { padding: 18px 0 }
+@media (max-width: 980px) {
+	.noten-form { grid-template-columns: 1fr 1fr }
+	.noten-form :is(input[name="comment"], button) { grid-column: 1 / -1 }
+}
+@media (max-width: 760px) {
+	.noten-wrap { padding: 18px var(--space-4) }
+	.noten-table :is(th, td):nth-child(3) { display: none }
+}

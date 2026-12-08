@@ -615,25 +615,7 @@ export const EXP = (() => {
 	}
 
 	// ---------- Anlauf ----------
-	// Styles für die Inline-Feynman-UI kommen aus dem Modul selbst (wie die
-	// gesamte Verdrahtung hier) — die Bereichs-CSS bleibt unangetastet.
-	function injectCss() {
-		if (document.getElementById("expFeynCss")) return;
-		const st = document.createElement("style");
-		st.id = "expFeynCss";
-		st.textContent =
-			".feyn-inline{margin-top:10px;padding:12px 14px;border:1px dashed var(--edge);border-radius:10px;text-align:left}" +
-			".feyn-inline-head{margin-bottom:2px}" +
-			".feyn-inline .exp-answer{width:100%;box-sizing:border-box;margin:8px 0 6px;resize:vertical}" +
-			".feyn-inline-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}" +
-			".feyn-verdict{margin:10px auto 4px;padding:10px 14px;border-radius:10px;background:var(--surface-hover,rgba(128,128,128,.12));text-align:left;max-width:640px}" +
-			".feyn-verdict ul{margin:4px 0;padding-left:18px}" +
-			".grades .grade-suggest{outline:2px solid var(--accent,#2f6fed);outline-offset:2px}" +
-			".grade-ai{display:block;font-size:10px;opacity:.8}";
-		document.head.appendChild(st);
-	}
 	function init() {
-		injectCss();
 		new MutationObserver(scheduleEnhance).observe(document.body, { childList: true, subtree: true });
 		scheduleEnhance();
 	}

@@ -842,7 +842,7 @@ function moreMenuHtml(pg) {
 function backlinksChipHtml(pg) {
 	const links = STATE.backlinksOf(pg.id);
 	if (!links.length) return "";
-	return `<div class="backlinks-row"><button class="backlinks-chip" data-backlinks="1">${lead("backlink")}${links.length} Rückverweise</button>` +
+	return `<div class="backlinks-row"><button class="quiet btn-sm" data-backlinks="1">${lead("backlink")}${links.length} Rückverweise</button>` +
 		(S.backlinksOpen ? '<div class="backlinks">' + links.slice(0, 20).map((l) => `<span class="crumb" data-page="${l.id}">${pageIconHtml(l)}${esc(l.title)}</span>`).join("") + "</div>" : "") + "</div>";
 }
 

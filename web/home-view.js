@@ -101,33 +101,33 @@ export function homeViewHtml({ greeting, name, dateLine, conflictCount, backup, 
 	const sum = fresh
 		? "Leg deine erste Seite an. Sobald du lernst, füllt sich diese Seite."
 		: (open
-			? `<button class="hv-link" data-homeaction="cards">${open} ${open === 1 ? "Karte" : "Karten"}</button> ${open === 1 ? "wartet" : "warten"}, etwa ${estMin} ${estMin === 1 ? "Minute" : "Minuten"}.`
+			? `<button class="text-link" data-homeaction="cards">${open} ${open === 1 ? "Karte" : "Karten"}</button> ${open === 1 ? "wartet" : "warten"}, etwa ${estMin} ${estMin === 1 ? "Minute" : "Minuten"}.`
 			: hasCards ? "Für heute ist alles gelernt." : "Noch keine Karteikarten angelegt.") +
 		nudge;
 
 	const head = '<header class="hv-top">' +
 		`<span class="hv-date">${esc(dateLine)}</span>` +
 		'<span class="hv-tools">' +
-		'<button class="hv-btn" data-homeaction="newpage">+ Neue Seite</button>' +
-		`<button class="hv-ghost" data-set="home" aria-label="Startseite anpassen" title="Startseite anpassen">${GEAR}</button>` +
+		'<button class="tonal" data-homeaction="newpage">+ Neue Seite</button>' +
+		`<button class="icon-btn" data-set="home" aria-label="Startseite anpassen" title="Startseite anpassen">${GEAR}</button>` +
 		"</span></header>";
 
 	const alert = conflictCount
-		? `<p class="hv-alert"><span>${conflictCount === 1 ? "Ein Sync-Konflikt wartet" : conflictCount + " Sync-Konflikte warten"} auf deine Entscheidung.</span><button data-conflictopen="0">Lösen</button></p>`
+		? `<p class="hv-alert"><span>${conflictCount === 1 ? "Ein Sync-Konflikt wartet" : conflictCount + " Sync-Konflikte warten"} auf deine Entscheidung.</span><button class="text-link" data-conflictopen="0">Lösen</button></p>`
 		: "";
 	// Nur bei echtem Handlungsbedarf (backup-status.js): Sync hängt hinterher oder es gibt gar keinen.
 	const backupAlert = !backup ? ""
 		: backup.level === "stale"
-			? `<p class="hv-alert"><span>Änderungen seit ${esc(when(backup.since))} sind noch nicht gesichert.</span><button data-homeaction="backup-now">Jetzt sichern</button><button class="hv-alert-later" data-homeaction="backup-later">Später</button></p>`
-			: `<p class="hv-alert"><span>Deine Notizen liegen bisher nur auf diesem Gerät.</span><button data-homeaction="backup-setup">Sync einrichten</button><button class="hv-alert-later" data-homeaction="backup-later">Später</button></p>`;
+			? `<p class="hv-alert"><span>Änderungen seit ${esc(when(backup.since))} sind noch nicht gesichert.</span><button class="text-link" data-homeaction="backup-now">Jetzt sichern</button><button class="text-link hv-alert-later" data-homeaction="backup-later">Später</button></p>`
+			: `<p class="hv-alert"><span>Deine Notizen liegen bisher nur auf diesem Gerät.</span><button class="text-link" data-homeaction="backup-setup">Sync einrichten</button><button class="text-link hv-alert-later" data-homeaction="backup-later">Später</button></p>`;
 
 	const cont = last
-		? `<button class="hv-continue" data-page="${esc(last.id)}">${preview(last)}` +
+		? `<button class="card hv-continue" data-page="${esc(last.id)}">${preview(last)}` +
 			`<span class="hv-cont-copy"><small>Weitermachen</small><b>${title(last)}</b><span>${contMeta(last)} · ${esc(when(last.updated))}</span></span></button>`
-		: '<button class="hv-continue empty" data-homeaction="newpage"><span class="hv-prev text"><span class="hv-empty">+</span></span><span class="hv-cont-copy"><small>Noch keine Seiten</small><b>Erste Seite anlegen</b></span></button>';
+		: '<button class="card hv-continue empty" data-homeaction="newpage"><span class="hv-prev text"><span class="hv-empty">+</span></span><span class="hv-cont-copy"><small>Noch keine Seiten</small><b>Erste Seite anlegen</b></span></button>';
 
 	const pins = favPages.length
-		? '<nav class="hv-pins" aria-label="Angeheftet">' + favPages.slice(0, 6).map((pg) => `<button class="hv-pin" data-page="${esc(pg.id)}">${title(pg)}</button>`).join("") + "</nav>"
+		? '<nav class="hv-pins" aria-label="Angeheftet">' + favPages.slice(0, 6).map((pg) => `<button class="chip" data-page="${esc(pg.id)}"><span class="hv-pin-t">${title(pg)}</span></button>`).join("") + "</nav>"
 		: "";
 
 	const todayIdx = (new Date().getDay() + 6) % 7;
@@ -141,17 +141,17 @@ export function homeViewHtml({ greeting, name, dateLine, conflictCount, backup, 
 	const CHECK = icon("check", "i-strong", 18);
 
 	const cards = open
-		? `<button class="hv-stat hv-cards due" data-homeaction="cards"><small>Heute fällig</small><b>${open} ${open === 1 ? "Karte" : "Karten"}</b><span>etwa ${estMin} Min · Lernen starten</span></button>`
+		? `<button class="card hv-stat hv-cards due" data-homeaction="cards"><small>Heute fällig</small><b>${open} ${open === 1 ? "Karte" : "Karten"}</b><span>etwa ${estMin} Min · Lernen starten</span></button>`
 		: hasCards
-			? `<button class="hv-stat hv-cards done" data-homeaction="cards"><small>Heute fällig</small><b>${CHECK} Alles gelernt</b><span>Morgen geht's weiter</span></button>`
-			: '<button class="hv-stat hv-cards" data-homeaction="cards"><small>Heute fällig</small><b>Keine Karten</b><span>Karten anlegen</span></button>';
-	const weekCard = `<div class="hv-stat hv-week${pctGoal >= 100 ? " reached" : ""}">` +
+			? `<button class="card hv-stat hv-cards done" data-homeaction="cards"><small>Heute fällig</small><b>${CHECK} Alles gelernt</b><span>Morgen geht's weiter</span></button>`
+			: '<button class="card hv-stat hv-cards" data-homeaction="cards"><small>Heute fällig</small><b>Keine Karten</b><span>Karten anlegen</span></button>';
+	const weekCard = `<div class="card hv-stat hv-week${pctGoal >= 100 ? " reached" : ""}">` +
 		`<small>Diese Woche gelernt</small>` +
 		`<b>${dur(weekMin)} <span>${pctGoal >= 100 ? "· Ziel geschafft" : "von " + dur(goalMin)}</span></b>` +
 		`<span class="hv-goalbar" role="progressbar" aria-valuenow="${pctGoal}" aria-valuemin="0" aria-valuemax="100" aria-label="Wochenziel"><i style="width:${pctGoal}%"></i></span>` +
 		`<span class="hv-bars">${bars}</span>` +
 		`<span class="hv-week-foot"><span>${streak ? `${streak} ${streak === 1 ? "Tag" : "Tage"} am Stück` : "Heute lernen startet einen Streak"}</span>` +
-		'<button data-lz-goal="1" title="Wochenziel umschalten">Ziel ändern</button></span></div>';
+		'<button class="text-link" data-lz-goal="1" title="Wochenziel umschalten">Ziel ändern</button></span></div>';
 
 	return '<div class="home hv" data-key="home"><div class="hv-page">' +
 		head + alert + backupAlert + `<p class="hv-lead">${hello} ${sum}</p>` +

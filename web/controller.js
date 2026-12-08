@@ -136,9 +136,6 @@ function badge(id) {
 	const key = map()[id];
 	return key == null ? "" : '<span class="pad-key" title="Controller">' + U.esc(labelOf(key)) + "</span>";
 }
-const PAD_CSS = ".pad-key{display:inline-flex;margin-left:6px;padding:0 5px;border:1px solid var(--edge);border-radius:var(--radius-xs);" +
-	"font-size:var(--text-3xs);font-weight:650;line-height:1.6;color:var(--text2);white-space:nowrap}" +
-	".grades .pad-key,.grade-key .pad-key{margin-left:4px}";
 // Die Hinweise stecken im gerenderten HTML: beim An-/Abstecken des Pads (oder beim
 // Umschalten) wird die Lern-Ansicht EINMAL neu gezeichnet — nicht pro Frame.
 let hadPad = null;
@@ -292,11 +289,6 @@ window.addEventListener("gamepadconnected", (e) => {
 });
 window.addEventListener("gamepaddisconnected", () => { hadPad = null; tick(); reopen(); });
 
-// Badge-Styles einmalig (das Modul bringt seine paar Zeilen CSS selbst mit — so bleibt
-// das Feature in EINER Datei und die Bereichs-CSS frei von Sonderfällen).
-const style = document.createElement("style");
-style.textContent = PAD_CSS;
-document.head.appendChild(style);
 if (enabled() && pads().length) ensureWatch();
 
 export const CONTROLLER = {

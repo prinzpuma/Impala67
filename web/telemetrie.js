@@ -3,7 +3,6 @@
 import { S, STATE } from "./state.js";
 import { U } from "./util.js";
 import { FACH } from "./fach.js";
-import { icon } from "./icons.js";
 
 // telemetrie.js — Lern-Telemetrie v4 (4. August 2026: Fach + verzögerte Retention)
 // Neu in v3 (DRY): TELE.mark(feature) — experimente.js markiert Nutzung pro Karte,
@@ -14,7 +13,7 @@ import { icon } from "./icons.js";
 // 2. KEINE Hooks in fremden Modulen: ein Capture-Click-Listener beobachtet die
 //    data-Attribute des Lernmodus (render-anki.js) — app.js, srs.js & Co. bleiben unangetastet.
 // 3. Öffentliche API: TELE.log / TELE.mark / TELE.onReview / TELE.reviewEvents / TELE.passRate /
-//    TELE.thinkMedian / TELE.homeInsightsHtml / TELE.exportDump
+//    TELE.thinkMedian / TELE.exportDump
 //    (Nutzer: lernzeit.js, render.js, experimente.js, lernmuster.js; #btnTeleExport aus settings.js wird weiter HIER behandelt).
 //    thinkMedian ist NICHT tot: lernmuster.js nutzt es als Schwelle für den Ehrlichkeits-Hinweis.
 // 4. Telemetrie darf den UI-Fluss NIE stören: fire-and-forget, alle Fehler werden geschluckt.
@@ -208,7 +207,6 @@ export const TELE = (() => {
 		return out;
 	};
 	const passRate = (list) => (list.length ? list.filter((e) => e.data.grade > 1).length / list.length : 0);
-	const pct = (x) => Math.round(x * 100);
 	const localDayKey = (value) => {
 		const d = new Date(value);
 		return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
@@ -296,114 +294,6 @@ export const TELE = (() => {
 		};
 	}
 
-	// Insights für die Home-Seite: nur Aussagen mit genug Daten, sonst Hinweis.
-	// PERF (Audit 21. Juli): Ergebnis cachen — die Home-Seite rendert bei jedem
-	// State-Event (auch Sync-Ticks), und diese Auswertung scannt das gesamte
-	// Telemetrie-Log mehrfach. Neu gerechnet wird nur bei neuen Daten oder neuer
-	// Stunde (die 7-/30-Tage-Fenster bewegen sich langsamer als eine Stunde).
-	let _insightsKey = "", _insightsHtml = "";
-	function homeInsightsHtml() {
-		const tele = S.telemetry || [];
-		const cacheKey = logStamp(tele) + ":" + logStamp(S.reviews || []) + ":" + new Date().getHours();
-		if (cacheKey === _insightsKey && _insightsHtml) return _insightsHtml;
-		const reviews = reviewEvents();
-		const row = (ic, title, sub) => `<div class="insight"><span class="insight-ico">${icon(ic)}</span><span><b>${title}</b><small>${sub}</small></span></div>`;
-		const out = [];
-
-		// 1) Beste Tageszeit (Erfolgsquote nach Tagesabschnitt, min. 15 Bewertungen)
-		const slots = [["morgens (5–11 Uhr)", 5, 11], ["mittags (11–15 Uhr)", 11, 15], ["nachmittags (15–19 Uhr)", 15, 19], ["abends (19–24 Uhr)", 19, 24], ["nachts (0–5 Uhr)", 0, 5]]
-			.map(([label, from, to]) => {
-				const list = reviews.filter((e) => e.data.hour >= from && e.data.hour < to);
-				return { label, n: list.length, rate: list.length ? passRate(list) : 0 };
-			}).filter((s) => s.n >= 15).sort((a, b) => b.rate - a.rate);
-		if (slots.length >= 2) {
-			const best = slots[0], worst = slots.at(-1);
-			out.push(row("sunrise", `Du lernst ${best.label} am besten`,
-				`${pct(best.rate)} % richtig (${best.n} Karten) — ${worst.label} nur ${pct(worst.rate)} %. Lege schwere Stapel in deine starke Zeit.`));
-		}
-
-		// 2) Denkzeit (Median) + Trend: letzte 7 Tage vs. davor
-		const timed = reviews.filter((e) => Number.isFinite(e.data.thinkMs) && e.data.thinkMs > 0 && e.data.thinkMs < 120000);
-		if (timed.length >= 15) {
-			const cut7 = new Date(Date.now() - 7 * 864e5).toISOString();
-			const med = (list) => median(list.map((e) => e.data.thinkMs));
-			const recent = timed.filter((e) => e.t >= cut7), older = timed.filter((e) => e.t < cut7);
-			let trend = ".";
-			if (recent.length >= 10 && older.length >= 10) {
-				const diff = Math.round((med(older) - med(recent)) / Math.max(1, med(older)) * 100);
-				trend = diff > 5 ? ` — zuletzt ${diff} % schneller.` : diff < -5 ? ` — zuletzt ${-diff} % langsamer.` : " — stabil.";
-			}
-			out.push(row("zap", `Denkzeit: ${(med(timed) / 1000).toFixed(1)} s pro Karte (Median)`, "Zeit von Frage bis „Antwort zeigen“" + trend));
-		}
-
-		// 3) Kalibrierung: Einschätzung vs. tatsächlicher Erfolg. Bevorzugt die (jetzt
-		// optionalen) Chips; ohne sie zählt die automatisch aus der Antwortzeit erkannte
-		// Sicherheit — dann auch mit ehrlicher Formulierung („zügig“ statt „du warst sicher“).
-		const manualConf = reviews.filter((e) => e.data.confidence);
-		const useAuto = manualConf.filter((e) => e.data.confidence === "sure").length < 10;
-		const confKey = useAuto ? "confidenceAuto" : "confidence";
-		const withConf = useAuto ? reviews.filter((e) => !e.data.confidence && e.data.confidenceAuto) : manualConf;
-		const confRate = (key) => {
-			const list = withConf.filter((e) => e.data[confKey] === key);
-			return list.length >= 10 ? { n: list.length, rate: passRate(list) } : null;
-		};
-		const sure = confRate("sure"), guess = confRate("guess");
-		if (sure) {
-			const p = pct(sure.rate);
-			out.push(row("target", useAuto
-				? `Zügig beantwortete Karten stimmen zu ${p} %`
-				: `Kalibrierung: „Sicher“-Karten stimmen zu ${p} %`,
-				p < 85
-					? (useAuto
-						? "Schnell heißt bei dir noch nicht sicher — lieber die Antwort erst vollständig im Kopf formulieren, dann aufdecken."
-						: "Du überschätzt dich etwas — bei „Sicher“ sollten ≥ 85 % stimmen. Antwort erst im Kopf formulieren, dann aufdecken.")
-					: (useAuto ? "Dein Bauchgefühl passt: schnelle Karten sitzen wirklich." : "Deine Selbsteinschätzung ist verlässlich.") +
-						(guess ? ` Lange gezögerte Karten: ${pct(guess.rate)} % Treffer.` : "")));
-		}
-
-		// 4) Ermüdung: Erfolg der ersten 20 Karten vs. Rest der Sitzung
-		const early = reviews.filter((e) => e.data.pos < 20), late = reviews.filter((e) => e.data.pos >= 40);
-		if (early.length >= 30 && late.length >= 30) {
-			const er = passRate(early), lr = passRate(late);
-			if (er - lr > 0.08) out.push(row("battery-low", `Lange Sitzungen kosten dich ${pct(er - lr)} Punkte`,
-				`Ab Karte 40 sinkt deine Quote von ${pct(er)} % auf ${pct(lr)} % — lieber mehrere kurze Blöcke mit Timer.`));
-		}
-
-		// 5) Fokus: Ablenkungen pro Lernstunde
-		const ends = tele.filter((e) => e.kind === "studyEnd" && e.data && e.data.durationMs > 60000);
-		if (ends.length >= 3) {
-			const hours = ends.reduce((sum, e) => sum + e.data.durationMs, 0) / 3600000;
-			const perHour = ends.reduce((sum, e) => sum + (e.data.distractions || 0), 0) / Math.max(0.1, hours);
-			out.push(row("headphones", `Fokus: ${perHour.toFixed(1)} Ablenkungen pro Lernstunde`,
-				perHour > 6 ? "Viele App-Wechsel beim Lernen — probiere den Lerntimer mit stummem Gerät." : "Guter Fokus — App-Wechsel während des Lernens sind selten."));
-		}
-
-		// 6) Schwierigster Stapel (30 Tage) — nutzt S.reviews und funktioniert damit
-		//    auch für die Zeit VOR Einführung der Telemetrie.
-		const cut30 = new Date(Date.now() - 30 * 864e5).toISOString();
-		const byDeck = {};
-		for (const r of S.reviews || []) {
-			if (r.t < cut30 || !(r.grade > 0) || r.first) continue;
-			const d = (byDeck[r.deck || "Standard"] ??= { n: 0, pass: 0 });
-			d.n++;
-			if (r.grade > 1) d.pass++;
-		}
-		const decks = Object.entries(byDeck).filter(([, v]) => v.n >= 15)
-			.map(([name, v]) => ({ name, n: v.n, rate: v.pass / v.n })).sort((a, b) => a.rate - b.rate);
-		if (decks.length && decks[0].rate < 0.88) {
-			const hard = decks[0];
-			out.push(row("mountain", "Schwierigster Stapel: " + U.esc(hard.name),
-				`${pct(hard.rate)} % Erfolgsquote (${hard.n} Reviews in 30 Tagen) — Karten vereinfachen oder in kleinere Schritte teilen.`));
-		}
-
-		_insightsHtml = out.length
-			? `<div class="insight-list">${out.join("")}</div>`
-			: '<div class="insight empty"><span class="insight-ico">' + icon("brain") + '</span><span><b>Noch zu wenig Daten für Insights</b>' +
-				'<small>Ab jetzt wird jede Bewertung mit Denkzeit, Tageszeit, Selbsteinschätzung und Fokus protokolliert. Nach ein paar Lerntagen erscheinen hier konkrete Empfehlungen.</small></span></div>';
-		_insightsKey = cacheKey;
-		return _insightsHtml;
-	}
-
 	// ---------- Export (Einstellungen → Backup) ----------
 	// Rohdaten als JSON für eigene Auswertungen (Tabellenkalkulation, Python, …).
 	function exportDump() {
@@ -424,5 +314,5 @@ export const TELE = (() => {
 		U.toast("Lerndaten exportiert.", "success");
 	}
 
-	return { log, mark, onReview, reviewEvents, passRate, thinkMedian, rangeStats, retentionStatsForReviews, homeInsightsHtml, exportDump };
+	return { log, mark, onReview, reviewEvents, passRate, thinkMedian, rangeStats, retentionStatsForReviews, exportDump };
 })();

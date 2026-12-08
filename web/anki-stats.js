@@ -12,7 +12,7 @@ const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
 
 // Kennzahl-Karte und Abschnittstitel: auch Übersicht und Archiv (render-anki.js) nutzen diese Form.
 export function statHtml({ label, value, note = "", tag = "div", cls = "", valueCls = "", attrs = "" }) {
-	return "<" + tag + ' class="anki-stat ' + cls + '"' + (attrs ? " " + attrs : "") + "><small>" + label + '</small><b class="' + valueCls + '">' + value + "</b>" +
+	return "<" + tag + ' class="card anki-stat ' + cls + '"' + (attrs ? " " + attrs : "") + "><small>" + label + '</small><b class="' + valueCls + '">' + value + "</b>" +
 		(note ? "<span>" + note + "</span>" : "") + "</" + tag + ">";
 }
 export function ankiSec(title, note = "") {
@@ -114,7 +114,7 @@ function hardHtml(d) {
 		const stab = c.stability ?? c.srs?.stability ?? 0;
 		return '<div class="anki-row"><span><b>' + esc(cut || "Ohne Vorderseite") + "</b><small>" + esc(c.deck || "Standard") + " · " +
 			lapses + "× vergessen · Intervall " + Math.max(1, Math.round(stab)) + " T</small></span>" +
-			'<button data-ankiedit="' + esc(c.id) + '">Bearbeiten</button></div>';
+			'<button class="btn-sm" data-ankiedit="' + esc(c.id) + '">Bearbeiten</button></div>';
 	}).join("");
 	return ankiSec("Schwierigste Karten", "Am häufigsten vergessen. Ein Klick öffnet die Karte zum Bearbeiten.") + '<div class="anki-rows">' + rows + "</div>";
 }

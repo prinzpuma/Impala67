@@ -137,7 +137,9 @@
 	--danger-rgb: 232 112 98;
 	--success-rgb: 120 186 140;
 	--warn: #e8c65a;
+	--warn-text: #e8c65a;         /* Warnschrift auf --warn-soft */
 	--on-accent: #0f1114;
+	--paper: #fbf9f4;             /* Heftpapier: in beiden Themen hell */
 
 	/* Schatten */
 	--shadow-sm: 0 1px 3px rgba(0, 0, 0, .35);
@@ -194,6 +196,8 @@ body.light {
 	--accent-rgb: 38 104 176;
 	--danger-rgb: 184 50 45;
 	--success-rgb: 52 120 78;
+	--warn: #c58a14;
+	--warn-text: #8a6412;
 	--on-accent: #ffffff;
 	--accent-soft: color-mix(in srgb, var(--accent) 14%, var(--panel-solid));
 	--accent-border: rgb(var(--accent-rgb) / .36);

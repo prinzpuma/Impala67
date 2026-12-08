@@ -79,7 +79,6 @@ export const EDITOR = (() => {
 	// ganze Anker-Rechnerei samt End-Reserve wird nicht mehr gebraucht.
 	const undoStacks = {};    // je Seite: [{ json, focus }]
 	const redoStacks = {};
-	let styleInjected = false;
 	let globalWired = false;
 	// mount() kann für denselben DOM-Host mehrfach laufen (z. B. nach einem
 	// App-Render). Listener dürfen dann nicht doppelt hängen: doppelte input-/
@@ -1837,24 +1836,6 @@ export const EDITOR = (() => {
 		});
 	}
 
-	// ---------- Styles für Datei-/Medienblöcke (einmalig injiziert) ----------
-	function injectStyles() {
-		if (styleInjected) return;
-		styleInjected = true;
-		const st = document.createElement("style");
-		st.textContent = [
-			".blk-file{margin:3px 0;max-width:100%}",
-			".blk-media{display:block;max-width:100%;border-radius:8px}",
-			"video.blk-media{width:100%;max-height:480px;background:#000}",
-			"audio.blk-media{width:100%;margin-top:6px}",
-			".blk-file-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid rgba(128,128,128,.35);border-radius:8px}",
-			".blk-file-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
-			".blk-file-dl{flex:none;font:inherit;font-size:12px;padding:4px 10px;border-radius:6px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;cursor:pointer}",
-			".blk-file figcaption{font-size:12px;opacity:.65;margin-top:3px}",
-		].join("\n");
-		document.head.appendChild(st);
-	}
-
 	// ---------- mount() ----------
 	// render.js ruft mount(host, pageId) bei jedem renderMain — parse nur dann,
 	// wenn die Seite gewechselt hat oder der Inhalt extern (Sync) geändert wurde.
@@ -1880,7 +1861,6 @@ export const EDITOR = (() => {
 			const externallyChanged = !pageChanged && (pg.content || "") !== lastSaved && !histPending && !ownPending.has(pid);
 			host = el;
 			host.classList.add("block-editor");
-			injectStyles();
 			if (pageChanged || externallyChanged || !blocks.length) {
 				if (pageChanged) { clearSelection(); closeMenus(); touchHistoryPage(pid); }
 				pageId = pid;

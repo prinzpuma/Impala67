@@ -173,7 +173,7 @@ function renderAnki(main) {
 				ankiDecksHtml() + '</div>';
 			U.morph(main, fallback);
 		} catch (fallbackErr) {
-			main.innerHTML = '<div class="library anki" style="padding:24px"><div class="empty"><b>Karteikarten-Ansicht wird neu geladen…</b><br><small>' + U.esc(String(err?.message || err)) + '</small><br><br><button data-ankitab="decks" class="primary">Zu den Stapeln</button></div></div>';
+			main.innerHTML = '<div class="library anki"><div class="empty"><b>Karteikarten-Ansicht wird neu geladen…</b><br><small>' + U.esc(String(err?.message || err)) + '</small><br><br><button data-ankitab="decks" class="primary">Zu den Stapeln</button></div></div>';
 		}
 	}
 }
@@ -194,9 +194,9 @@ function ankiDecksHtml() {
 		const cnt = { review: entry.review, learn: entry.learn, neu: entry.new };
 		const open = entry.open;
 		const deckIco = hasKids
-			? '<button class="deck-ico deck-collapse" data-collapse="deck:' + U.esc(d) + '" aria-expanded="' + (!isCollapsed) + '" title="Unterstapel ' + (isCollapsed ? "anzeigen" : "ausblenden") + '">' + (isCollapsed ? "▸" : "▾") + "</button>"
+			? '<button class="icon-btn deck-ico deck-collapse" data-collapse="deck:' + U.esc(d) + '" aria-expanded="' + (!isCollapsed) + '" title="Unterstapel ' + (isCollapsed ? "anzeigen" : "ausblenden") + '">' + (isCollapsed ? "▸" : "▾") + "</button>"
 			: '<span class="deck-ico" aria-hidden="true">' + (depth ? "↳" : icon("cards")) + "</span>";
-		return '<div class="deck-row" style="--deck-depth:' + depth + '">' + deckIco +
+		return '<div class="card deck-row" style="--deck-depth:' + depth + '">' + deckIco +
 			'<span class="deck-info">' +
 				(S.renamingDeck === d
 					? '<input class="row-rename-input" data-deckrenamename="' + U.esc(d) + '" value="' + U.esc(label) + '" autocomplete="off">'
@@ -208,16 +208,16 @@ function ankiDecksHtml() {
 					: '<small class="deck-done">✓ fertig für heute</small>') +
 			"</span>" +
 			'<span class="deck-actions">' +
-				'<button class="deck-iconbtn" data-ankideckfilter="' + U.esc(d) + '" title="Stapel durchsuchen">' + icon("search") + '</button>' +
-				'<button class="deck-iconbtn" data-decksub="' + U.esc(d) + '" title="Unterstapel anlegen">' + icon("plus") + '</button>' +
-				'<button class="deck-iconbtn" data-deckarchive="' + U.esc(d) + '" title="Stapel archivieren">' + icon("archive") + '</button>' +
+				'<button class="icon-btn deck-tool" data-ankideckfilter="' + U.esc(d) + '" title="Stapel durchsuchen">' + icon("search") + '</button>' +
+				'<button class="icon-btn deck-tool" data-decksub="' + U.esc(d) + '" title="Unterstapel anlegen">' + icon("plus") + '</button>' +
+				'<button class="icon-btn deck-tool" data-deckarchive="' + U.esc(d) + '" title="Stapel archivieren">' + icon("archive") + '</button>' +
 				// 🗑 Direkt-Löschen — nutzt weiterhin den bestehenden [data-deckdel]-Handler
 				// in app.js (Nachfrage + Soft-Delete via deckTrash).
-				'<button class="deck-iconbtn danger" data-deckdel="' + U.esc(d) + '" title="Stapel in den Papierkorb">' + icon("trash") + '</button>' +
-				'<button class="deck-study primary" data-ankistudy="' + U.esc(d) + '" ' + (open ? "" : "disabled") + ">Lernen</button>" +
+				'<button class="icon-btn deck-tool danger" data-deckdel="' + U.esc(d) + '" title="Stapel in den Papierkorb">' + icon("trash") + '</button>' +
+				'<button class="primary deck-study" data-ankistudy="' + U.esc(d) + '" ' + (open ? "" : "disabled") + ">Lernen</button>" +
 				// 🧑‍🏫 Feynman-Modus als eigene Lern-Option je Stapel (Phase 2, beim Start wählbar)
-				'<button class="deck-feyn" data-ankistudy="' + U.esc(d) + '" data-ankifeyn="1" ' + (open ? "" : "disabled") + ' title="Feynman-Modus: erst selbst erklären (tippen oder diktieren), die KI prüft gegen die Rückseite und schlägt die Note vor">' + lead("explain") + 'Feynman</button>' +
-				'<button type="button" class="deck-iconbtn deck-more-btn" data-deckmenu="' + U.esc(d) + '" title="Weitere Optionen">' + icon("dots") + '</button>' +
+				'<button class="tonal deck-feyn" data-ankistudy="' + U.esc(d) + '" data-ankifeyn="1" ' + (open ? "" : "disabled") + ' title="Feynman-Modus: erst selbst erklären (tippen oder diktieren), die KI prüft gegen die Rückseite und schlägt die Note vor">' + lead("explain") + 'Feynman</button>' +
+				'<button type="button" class="icon-btn deck-tool" data-deckmenu="' + U.esc(d) + '" title="Weitere Optionen">' + icon("dots") + '</button>' +
 			"</span>" +
 			(S.deckMenuOpenName === d && S.deckMenuLocation === "main" ? deckMenuHtml(d) : "") +
 			"</div>";
@@ -235,13 +235,13 @@ function ankiDecksHtml() {
 	const dueTitle = g.review + " Wiederholungen, " + g.learn + " Lernschritte, " + g.neu + " neue Karten";
 	const leadText = !flat.length ? "Lege deinen ersten Stapel an — über „＋ Neu“."
 		: g.total
-			? (openAll ? '<button type="button" class="anki-link" data-ankistudy="">' + g.total + " " + word + "</button>" : g.total + " " + word) + " warten auf dich, etwa " + minText + "."
+			? (openAll ? '<button type="button" class="text-link" data-ankistudy="">' + g.total + " " + word + "</button>" : g.total + " " + word) + " warten auf dich, etwa " + minText + "."
 			: "Für heute ist alles gelernt.";
 	// Modi nur, wenn es etwas zu starten gibt — sonst wären sie tote, ausgegraute Knöpfe
 	const modes = openAll
 		? '<div class="anki-modes">' +
-			'<button type="button" data-ankistudy="" data-ankifeyn="1" title="Alle Stapel im Feynman-Modus: erst in eigenen Worten erklären, dann von der KI prüfen lassen">' + lead("explain") + 'Feynman-Modus</button>' +
-			'<button type="button" data-ankistudy="" data-ankimix="1" title="Fällige Karten aller Stapel gemischt statt Stapel für Stapel — Interleaved Practice festigt das Langzeitgedächtnis">' + lead("shuffle") + 'Gemischt</button>' +
+			'<button type="button" class="tonal" data-ankistudy="" data-ankifeyn="1" title="Alle Stapel im Feynman-Modus: erst in eigenen Worten erklären, dann von der KI prüfen lassen">' + lead("explain") + 'Feynman-Modus</button>' +
+			'<button type="button" class="tonal" data-ankistudy="" data-ankimix="1" title="Fällige Karten aller Stapel gemischt statt Stapel für Stapel — Interleaved Practice festigt das Langzeitgedächtnis">' + lead("shuffle") + 'Gemischt</button>' +
 		"</div>"
 		: "";
 	const dueCard = g.total
@@ -312,13 +312,13 @@ function ankiBrowserHtml() {
 				"<td>" + (c.srs.reps || 0) + "</td>" +
 				"<td>" + (c.srs.lapses || 0) + "</td>" +
 				'<td class="anki-rowbtns">' +
-					'<button data-ankiedit="' + c.id + '" title="Bearbeiten">' + icon("pen") + '</button>' +
-					'<button data-ankisuspend="' + c.id + '" title="' + (c.suspended ? "Fortsetzen" : "Aussetzen") + '">' + icon(c.suspended ? "play" : "pause") + "</button>" +
-					'<button data-ankiarchive="' + c.id + '" title="Archivieren">' + icon("archive") + '</button>' +
-					'<button data-ankidel="' + c.id + '" class="danger" title="Löschen">' + icon("trash") + '</button>' +
+					'<button class="icon-btn" data-ankiedit="' + c.id + '" title="Bearbeiten">' + icon("pen") + '</button>' +
+					'<button class="icon-btn" data-ankisuspend="' + c.id + '" title="' + (c.suspended ? "Fortsetzen" : "Aussetzen") + '">' + icon(c.suspended ? "play" : "pause") + "</button>" +
+					'<button class="icon-btn" data-ankiarchive="' + c.id + '" title="Archivieren">' + icon("archive") + '</button>' +
+					'<button class="icon-btn danger" data-ankidel="' + c.id + '" title="Löschen">' + icon("trash") + '</button>' +
 				"</td></tr>"
 		).join("") + "</tbody></table></div>" +
-		(cards.length > shown.length ? '<div class="row-btns" style="margin-top:8px"><button data-ankimore="1">↓ ' + (cards.length - shown.length) + " weitere Karten anzeigen</button></div>" : "") +
+		(cards.length > shown.length ? '<div class="row-btns anki-more"><button data-ankimore="1">↓ ' + (cards.length - shown.length) + " weitere Karten anzeigen</button></div>" : "") +
 		(!cards.length ? '<div class="empty small">Keine Karten' + (q ? " für diese Suche" : "") + "</div>" : "");
 }
 
@@ -327,13 +327,13 @@ function ankiBrowserHtml() {
 function ankiArchiveHtml() {
 	const deckRows = STATE.archivedDeckRoots().map((name) => {
 		const count = Object.values(S.cards).filter((c) => c && !c.trashed && STATE.deckInTree(c.deck || "Standard", name)).length;
-		return '<div class="deck-row"><span class="deck-ico" aria-hidden="true">' + icon("archive") + '</span>' +
+		return '<div class="card deck-row"><span class="deck-ico" aria-hidden="true">' + icon("archive") + '</span>' +
 			'<span class="deck-info"><span class="deck-name">' + U.esc(name) + '</span><span class="deck-meta">' + count + (count === 1 ? " Karte" : " Karten") + ' inklusive Unterstapel</span></span>' +
-			'<span class="deck-actions"><button data-deckunarchive="' + U.esc(name) + '">Wiederherstellen</button></span></div>';
+			'<span class="deck-actions"><button class="btn-sm" data-deckunarchive="' + U.esc(name) + '">Wiederherstellen</button></span></div>';
 	}).join("");
-	const cardRows = STATE.orphanArchivedCards().map((card) => '<div class="deck-row"><span class="deck-ico" aria-hidden="true">' + icon("cards") + '</span>' +
+	const cardRows = STATE.orphanArchivedCards().map((card) => '<div class="card deck-row"><span class="deck-ico" aria-hidden="true">' + icon("cards") + '</span>' +
 		'<span class="deck-info"><span class="deck-name">' + U.esc(String(card.front || "Ohne Vorderseite").slice(0, 100)) + '</span><span class="deck-meta">' + U.esc(card.deck || "Standard") + '</span></span>' +
-		'<span class="deck-actions"><button data-ankiunarchive="' + U.esc(card.id) + '">Wiederherstellen</button></span></div>').join("");
+		'<span class="deck-actions"><button class="btn-sm" data-ankiunarchive="' + U.esc(card.id) + '">Wiederherstellen</button></span></div>').join("");
 	return ankiSec("Archiv", "Archivierte Karten bleiben erhalten, erscheinen aber nicht beim Lernen, in der aktiven Kartensuche oder im Wissensgraphen.") +
 		ankiSec("Stapel") + '<div class="deck-list">' + (deckRows || '<div class="empty small">Keine archivierten Stapel</div>') + "</div>" +
 		ankiSec("Einzelne Karten") + '<div class="deck-list">' + (cardRows || '<div class="empty small">Keine einzeln archivierten Karten</div>') + "</div>";
@@ -458,7 +458,7 @@ function ankiStudyHtml() {
 	let html = '<div class="study-card' + (S.reviewShowBack ? " revealed" : "") + '">' +
 		'<div class="study-meta-bar" title="' + (c.srs.reps || 0) + " Wiederholungen · " + (c.srs.lapses || 0) + " Fehler · " +
 			(c.srs.state === "review" ? Math.max(1, Math.round(c.srs.stability)) + " Tage Intervall" : "Lernschritt") + '">' +
-			'<button type="button" class="study-exit-btn" data-ankitab="decks" data-ankiexit="1" aria-label="Lernen beenden">← Stapel' + pad("exit") + '</button>' +
+			'<button type="button" class="quiet btn-sm study-exit-btn" data-ankitab="decks" data-ankiexit="1" aria-label="Lernen beenden">← Stapel' + pad("exit") + '</button>' +
 			'<span class="study-meta-deck">' + U.esc(c.deck || "Standard") +
 				(isCustom ? ' · ' + lead("rotate") + U.esc(S.ankiCustomTitle || "Wiederholen") : "") + (S.ankiMix ? " · " + lead("shuffle") + "gemischt" : "") + (S.ankiFeyn ? " · " + lead("explain") + "Feynman" : "") + "</span>" +
 			(c.leech ? '<span class="leech-badge" title="Leech">' + lead("bug") + 'Leech</span>' : "") +
@@ -517,7 +517,7 @@ function ankiStudyHtml() {
 				'</div>'
 				: "") +
 			'<div class="modal-actions">' +
-				'<button data-ankishowback="1" data-card="' + c.id + '"' + (S.ankiFeyn ? ' class="mini" title="Direkt aufdecken, ohne vorher zu erklären"' : "") + '>' + (S.ankiFeyn ? "Ohne Erklärung aufdecken" : "Antwort zeigen") + pad("show") + '</button></div>' +
+				'<button data-ankishowback="1" data-card="' + c.id + '"' + (S.ankiFeyn ? ' class="mini" title="Direkt aufdecken, ohne vorher zu erklären"' : ' class="primary study-show"') + '>' + (S.ankiFeyn ? "Ohne Erklärung aufdecken" : "Antwort zeigen") + pad("show") + '</button></div>' +
 			'</div>';
 	}
 	html += "</div>" + studyFooterHtml(c);

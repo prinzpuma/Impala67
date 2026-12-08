@@ -4,7 +4,7 @@
    Markup-Helfer dazu: web/ui.js (UI.menu, UI.dialog …). Werte nur aus tokens.css.
 
    Inhalt
-     1. Knöpfe            button · .primary · .danger · .quiet · .mini · .icon-btn · .btn-sm · .link-btn
+     1. Knöpfe            button · .primary · .danger · .quiet · .tonal · .mini · .icon-btn · .btn-sm · .link-btn · .text-link
      2. Eingaben          input/textarea/select · .field · .search-field
      3. Schalter          .switch
      4. Segmente / Tabs   .seg · .tabs
@@ -48,6 +48,12 @@ button.btn-sm { min-height: var(--control-h-sm); padding: var(--space-1) 10px; f
 /* Text-Link-Knopf: Akzentschrift, Fläche nur beim Hover */
 button.link-btn { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--control-h-sm); padding: var(--space-1) var(--space-2); background: transparent; color: var(--accent); font-size: var(--text-sm); font-weight: var(--weight-strong) }
 button.link-btn:hover:not(:disabled) { background: var(--accent-soft) }
+/* Getönt: leise Akzentfläche für häufige Nebenaktionen („+ Neue Seite“, „Gelesen“) */
+button.tonal { background: var(--selected); color: var(--text); font-weight: var(--weight-strong) }
+button.tonal:hover:not(:disabled) { background: var(--selected-hover) }
+/* Textlink im Fließtext: erbt Schrift und Farbe, nur unterstrichen */
+button.text-link { display: inline; min-height: 0; padding: 0; border-radius: 0; background: none; color: inherit; font: inherit; text-decoration: underline 1.5px var(--accent-border); text-underline-offset: .2em }
+button.text-link:hover:not(:disabled) { background: none; text-decoration-color: var(--accent) }
 
 /* Symbolknopf: quadratisch/rund, ohne Fläche. .mini = kleine Variante in Zeilen, .modal-x = Schließen-Kreuz. */
 .icon-btn, button.mini, .modal-x {
@@ -156,12 +162,12 @@ kbd, .kbd { display: inline-block; min-width: 1.5em; padding: 1px 5px; border: 1
 :is(button, a).card:hover:not(:disabled) { background: var(--hover-bg); box-shadow: var(--shadow-card-hover) }
 :is(button, a).card:active:not(:disabled) { transform: scale(.99) }
 /* Bestehende Kacheln, die (noch) nicht .card heißen, bekommen dieselbe Fläche */
-body :is(.hv-continue, .hv-stat, .anki-stat, .deck-row, .la-block, .lz-panel, .study-card) { border: 0; border-radius: var(--radius-xl); background: var(--panel-solid); box-shadow: var(--shadow-card) }
-body :is(.hv-continue, .hv-stat, .anki-stat, .deck-row, .la-block, .lz-panel, .study-card, .lib-card, .graph-skill) { transition: box-shadow .2s var(--ease-out), background .2s var(--ease-out), transform .3s var(--ease-spring) }
+body .lz-panel { border: 0; border-radius: var(--radius-xl); background: var(--panel-solid); box-shadow: var(--shadow-card) }
+body :is(.lz-panel, .lib-card, .graph-skill) { transition: box-shadow .2s var(--ease-out), background .2s var(--ease-out), transform .3s var(--ease-spring) }
 /* Ruhiger Hover: große Flächen heben sich nicht, nur Fläche und Rand ändern sich */
-body :is(.hv-continue, button.hv-stat, button.anki-stat:not(:disabled), .deck-row, .lib-card, .graph-skill):hover { transform: none; box-shadow: var(--shadow-card-hover); background: var(--hover-bg) }
-body :is(.hv .hv-pin, .anki-page .deck-study, .anki-study-mode [data-ankishowback]:not(.mini), .anki-study-mode .grades [data-ankigrade], #btnAiFab):hover:not(:disabled) { transform: none }
-body :is(.hv-btn, .hv-ghost, .hv-alert, .hv-pin, .anki-modes button, .deck-study, .deck-feyn, .deck-iconbtn, .la-act, .lib-mode, .study-exit-btn, .study-footer .mini, .archive-row-actions .mini) { border-radius: var(--radius-btn) }
+body :is(.lib-card, .graph-skill):hover { transform: none; box-shadow: var(--shadow-card-hover); background: var(--hover-bg) }
+body #btnAiFab:hover:not(:disabled) { transform: none }
+body :is(.lib-mode, .archive-row-actions .mini) { border-radius: var(--radius-btn) }
 /* Auswahlkarten (Neu anlegen): <div class="choice-grid"><button class="choice">{Icon/Bild}<b>Titel</b><small>Text</small></button></div> */
 .choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: var(--space-2) }
 .choice { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-height: 0; padding: var(--space-3); border: 1px solid var(--edge-soft); border-radius: var(--radius-lg); background: var(--surface-subtle); color: var(--text); text-align: left }
@@ -288,12 +294,17 @@ body :is(.hv-btn, .hv-ghost, .hv-alert, .hv-pin, .anki-modes button, .deck-study
 #toasts { position: fixed; left: 50%; bottom: max(var(--space-6), env(safe-area-inset-bottom)); z-index: var(--z-toast); display: flex; flex-direction: column; align-items: center; gap: var(--space-2); transform: translateX(-50%); pointer-events: none }
 .toast { display: flex; align-items: flex-start; gap: var(--space-2); max-width: min(480px, 90vw); padding: 10px var(--space-4); border: 1px solid var(--edge); border-radius: var(--radius-lg); background: var(--menu-bg); color: var(--text); font-size: var(--text-base); box-shadow: var(--shadow-pop); animation: riseIn var(--motion-slow) var(--ease-spring) both; pointer-events: auto }
 .toast > .i-lead { margin: .2em 0 0 }
+.toast:has(> button) { align-items: center }   /* Meldung mit Knopf (z. B. Update verfügbar) */
 .toast.success { border-color: var(--success-border) }
 .toast.success > .i-lead { color: var(--success) }
 .toast.error { border-color: var(--danger-border) }
 .toast.error > .i-lead { color: var(--danger) }
 .toast.hide { opacity: 0; transform: translateY(var(--space-1-5)); transition: opacity .3s, transform .3s }
 .toast-actions { display: flex; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-2) }
+.toast.warn { border-color: var(--warn-border) }
+.toast.warn > .i-lead { color: var(--warn) }
+/* Bleibender Hinweis mit eigenem Knopf (z. B. App in zweitem Tab offen): steht wie ein Toast unten mittig */
+.toast-fixed { position: fixed; left: 50%; bottom: max(var(--space-6), env(safe-area-inset-bottom)); z-index: var(--z-toast); align-items: center; transform: translateX(-50%) }
 
 /* Schmale Fenster: Dialoge als Blatt von unten */
 @media (max-width: 600px) {
@@ -310,6 +321,6 @@ body :is(.hv-btn, .hv-ghost, .hv-alert, .hv-pin, .anki-modes button, .deck-study
 	.modal-x { width: 44px; height: 44px }
 	input, textarea, select { font-size: max(16px, 1em) }   /* verhindert iOS-Auto-Zoom */
 	.chip, .tag-chip, .menu-chip { min-height: 36px; padding-inline: var(--space-3) }
-	:is(button, .menu, .page-menu, .attach-menu, .model-menu, .blk-menu, .menu-chips, .lib-card, .home-list-row, .home-pill, .home-continue, .tabstrip, .side-foot, .ws-head, .deck-row, .cal-day) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
+	:is(button, .menu, .page-menu, .attach-menu, .model-menu, .blk-menu, .menu-chips, .lib-card, .tabstrip, .side-foot, .ws-head, .deck-row, .cal-day) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
 	:is(input, textarea, [contenteditable="true"]) { -webkit-user-select: text; user-select: text }
 }

@@ -18,6 +18,9 @@
 .crumb:hover { color: var(--text); text-decoration: underline }
 .crumb.current { max-width: 220px; color: var(--text); cursor: default; text-decoration: none; font-weight: 600; flex-shrink: 0 }
 .crumb-sep, .crumb-ellipsis { opacity: .4; flex-shrink: 0 }
+/* Rückverweise unter dem Seitentitel (render.js) */
+.backlinks-row { margin: 2px 0 var(--space-2) }
+.backlinks { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); padding: var(--space-1) var(--space-3); color: var(--text2); font-size: var(--text-sm) }
 .page-cover { height: 180px; border-radius: var(--radius-lg); margin: var(--space-2) 0 0; position: relative }
 .cover-btns { position: absolute; bottom: 8px; right: 8px; display: flex; gap: var(--space-1-5); opacity: 0; transition: opacity .15s }
 .page-cover:hover .cover-btns, .page-cover:focus-within .cover-btns { opacity: 1 }
@@ -136,7 +139,8 @@ mark { background: rgb(var(--c-yellow) / .33); color: inherit; border-radius: va
 	.hist-list { width: auto; max-height: 160px }
 	.hist-md { max-height: 45dvh }
 }
-/* == Mermaid-Diagramme (aus ```mermaid-Codeblöcken gerendert) == */
+/* Mermaid-Diagramme (aus ```mermaid-Codeblöcken gerendert) */
+.mermaid-status { padding: var(--space-1) 0; color: var(--text2); font-size: var(--text-xs) }
 .mermaid-diagram { margin: 10px 0; padding: 14px; border-radius: var(--radius-lg); background: var(--surface); border: 1px solid var(--surface-hover); overflow-x: auto; text-align: center }
 .mermaid-diagram svg { max-width: 100%; height: auto }
 /* == Topbar (Teilen/★/⋯) + .top-menu == aus extras.js hierher (FIX 19.7); bewusst NACH .page-menu (gleiche Spezifität) */

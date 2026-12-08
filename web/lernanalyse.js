@@ -62,7 +62,7 @@ function forecastBars(f) {
 }
 
 function block(q, a, tone, visual) {
-	return `<section class="la-block"><h3>${q}</h3><p class="la-answer ${tone}">${esc(a)}</p>${visual}</section>`;
+	return `<section class="card la-block"><h3>${q}</h3><p class="la-answer ${tone}">${esc(a)}</p>${visual}</section>`;
 }
 
 // summary = Kernaussage, body = die vier Fragen. render.js legt beides in den Fold.
@@ -80,7 +80,7 @@ export function lernanalyseParts(totals = null) {
 	if (!d) return null;
 
 	const summary = `<span class="la-head">${esc(d.headline)}</span>` +
-		(d.action ? `<button class="hv-link la-act" ${studyAttr(d.actionDeck)}>${esc(d.action)}</button>` : "") +
+		(d.action ? `<button class="btn-sm tonal la-act" ${studyAttr(d.actionDeck)}>${esc(d.action)}</button>` : "") +
 		'<span class="la-toggle">Lernanalyse</span>';
 	const body = '<div class="la-grid">' +
 		block("Schaffe ich das Wochenziel?", d.goal.text, d.goal.tone, goalChart(d.goal)) +
