@@ -17,6 +17,7 @@
 #tree:hover::-webkit-scrollbar-thumb { background: var(--scroll-thumb); background-clip: content-box }
 #tree::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); background-clip: content-box }
 .row { display: flex; align-items: center; gap: 2px; padding: 7px var(--space-2); border-radius: var(--radius-md); cursor: pointer; color: var(--text2) }
+.row[data-page], .row.deck-tree-row { padding-left: calc(6px + var(--row-depth, 0) * 16px) }
 .row-title { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-left: 2px }
 .row-add { opacity: 0; min-height: 0; height: 22px; padding: 0 7px; border: none; background: transparent; color: var(--text2); font-size: var(--text-md); line-height: 1 }
 .row:hover .row-add, .row:focus-within .row-add { opacity: 1 }
@@ -152,6 +153,8 @@ body.density-compact.sidebar-collapsed.panel-collapsed #app { grid-template-colu
 /* Einfügelinie beim Ziehen: Schatten statt Rahmen, damit die Zeile nicht springt */
 .row.drop-before { box-shadow: inset 0 2px 0 var(--accent) }
 .row.drop-after { box-shadow: inset 0 -2px 0 var(--accent) }
+/* Zieh-Vorschau (app-sidebar-events.js): JS setzt nur Breite und transform */
+.row.drag-ghost { position: fixed; left: 0; top: 0; z-index: var(--z-drag); opacity: .9; pointer-events: none; background: var(--menu-bg); box-shadow: var(--shadow-pop) }
 .row .hint { font-size: var(--text-2xs); flex-shrink: 0 }
 /* == Mobile Touch-Feinschliff: größere Tipp-Flächen, kein Callout == */
 @media (max-width: 768px) {

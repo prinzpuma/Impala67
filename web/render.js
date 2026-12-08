@@ -569,7 +569,7 @@ function rowHtml(pg, depth, wsId) {
 	// Pointer-Events in app.js (ein Code-Pfad für Maus und Touch).
 	// data-key = stabile Identität der Zeile für U.morph: dieselbe Seite behält beim
 	// Neu-Rendern ihren DOM-Knoten, auch wenn sie im Baum die Position wechselt.
-	return `<div class="row${active}${tabOpen ? " tab-open" : ""}" data-key="pg:${pg.id}" data-page="${pg.id}" style="padding-left:${6 + depth * 16}px">` +
+	return `<div class="row${active}${tabOpen ? " tab-open" : ""}" data-key="pg:${pg.id}" data-page="${pg.id}" style="--row-depth:${depth}">` +
 		(hasKids ? `<button class="row-chevron${collapsed ? "" : " open"}" data-collapse="${pg.id}" title="Ein-/Ausklappen">▸</button>` : '<span class="row-chevron spacer"></span>') +
 		(S.renamingPageId === pg.id
 			? `<input class="row-rename-input" data-renamename="${esc(pg.id)}" value="${esc(pg.title)}" autocomplete="off">`

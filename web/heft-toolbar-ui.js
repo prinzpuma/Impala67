@@ -78,7 +78,7 @@ export function toolbarHtml({
 			'<div class="heft-float" role="toolbar" aria-label="Werkzeuge">' +
 				'<div class="heft-pill heft-pill-min">' +
 					'<button type="button" data-heexpand="1" class="heft-main" title="Werkzeugleiste ausklappen">' +
-						writeIcon + '<span class="heft-color-dot" style="background:' + color + '"></span>' +
+						writeIcon + '<span class="heft-color-dot" style="--pen:' + color + '"></span>' +
 						'<span class="heft-chev">▾</span></button>' +
 				'</div>' +
 			'</div>' +
@@ -96,7 +96,7 @@ export function toolbarHtml({
 				SIZES.map((sz) => sizeDotHtml(sz[0], sz[1], size === sz[1], color)).join("") +
 				'<span class="heft-sep" aria-hidden="true"></span>' +
 				COLORS.map((c) => '<button type="button" class="heft-swatch' + (color === c ? " active" : "") +
-					'" data-hecolor="' + c + '" style="--sw:' + c + ';background:' + c + '" title="Farbe"></button>').join("") +
+					'" data-hecolor="' + c + '" style="--sw:' + c + '" title="Farbe"></button>').join("") +
 				'<span class="heft-sep" aria-hidden="true"></span>' +
 				'<button type="button" data-heonlypen="1" class="heft-opt' + (onlyPen ? " active" : "") +
 					'" title="' + (onlyPen ? "Nur Stift zeichnet" : "Finger dürfen zeichnen") + '">' +
@@ -107,7 +107,7 @@ export function toolbarHtml({
 			'<div class="' + trayClass + '" data-hetray="1" data-key="tray-eraser" role="group" aria-label="Radierer-Optionen"' + trayStyle + '>' +
 				'<button type="button" class="heft-tray-drag" data-hetraydrag="1" title="Optionen verschieben" aria-label="Optionen verschieben">⠿</button>' +
 				[["Klein", 10], ["Mittel", 16], ["Groß", 30]].map((z) => '<button type="button" class="heft-size' + (eraserSize === z[1] ? " active" : "") +
-					'" data-heerasersize="' + z[1] + '" title="Radierer: ' + z[0] + '"><i style="height:' + Math.max(2, Math.round(z[1] / 5)) + 'px"></i></button>').join("") +
+					'" data-heerasersize="' + z[1] + '" title="Radierer: ' + z[0] + '"><i style="--d:' + Math.max(2, Math.round(z[1] / 5)) + 'px"></i></button>').join("") +
 				'<span class="heft-sep" aria-hidden="true"></span>' +
 				[["precise", "Präzise", "Nur die überfahrene Stelle radieren"], ["stroke", "Strich", "Ganze Striche radieren"]].map((m) =>
 					'<button type="button" class="heft-size heft-mode' + (eraserMode === m[0] ? " active" : "") + '" data-heerasermode="' + m[0] +

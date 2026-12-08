@@ -452,7 +452,7 @@ export const EDITOR = (() => {
 
 	function blockHtml(b, ctx) {
 		const nested = ctx && ctx.nested;
-		const ind = b.indent ? ' style="margin-left:' + (b.indent * 26) + 'px"' : "";
+		const ind = b.indent ? ' style="--indent:' + b.indent + '"' : "";
 		let inner = "";
 
 		switch (b.type) {

@@ -225,11 +225,7 @@ export function wireSidebarEvents() {
 			const pg = S.pages[pageDrag.id];
 			const ghost = document.createElement("div");
 			ghost.className = "row drag-ghost";
-			Object.assign(ghost.style, {
-				position: "fixed", left: "0", top: "0", width: pageDrag.row.getBoundingClientRect().width + "px",
-				pointerEvents: "none", opacity: "0.9", zIndex: "9999",
-				background: "var(--menu-bg)", boxShadow: "0 4px 14px rgba(0,0,0,.18)",
-			});
+			ghost.style.width = pageDrag.row.getBoundingClientRect().width + "px";
 			ghost.textContent = (pg?.icon ? pg.icon + " " : "") + (pg?.title || "");
 			document.body.appendChild(ghost);
 			// Touch-Scroll erst JETZT unterbinden (Drag erkannt) — ein normaler Wisch zum

@@ -468,7 +468,7 @@ function treeHtml() {
 				lastGroup = grp;
 			}
 			const yr = v.kind !== "path" && n.year != null ? `<span class="zs-tree-yr">${esc(fmtYear(n.year))}</span>` : "";
-			html += `<div class="row zs-row zs-sub is-${esc(n.state)}${n.draft ? " is-draft" : ""}${ui.node === n.id ? " active" : ""}" data-zsnode="${esc(n.id)}" style="--depth:1"><span class="zs-dot"></span>${yr}<span class="row-title">${esc(n.title)}</span></div>`;
+			html += `<div class="row zs-row zs-sub is-${esc(n.state)}${n.draft ? " is-draft" : ""}${ui.node === n.id ? " active" : ""}" data-zsnode="${esc(n.id)}"><span class="zs-dot"></span>${yr}<span class="row-title">${esc(n.title)}</span></div>`;
 		}
 	}
 	return html + `<div class="row zs-row zs-new-row" data-zsnew="1"><span class="row-title">${lead("plus")}Neuer Zeitstrahl</span></div>`;

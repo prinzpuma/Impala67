@@ -24,7 +24,7 @@
 .cover-btns { position: absolute; right: var(--space-2); bottom: var(--space-2); display: flex; gap: var(--space-1-5); opacity: 0; transition: opacity var(--motion-fast) }
 .page-cover:hover .cover-btns, .page-cover:focus-within .cover-btns, body.is-touch .cover-btns { opacity: 1 }
 /* Knöpfe liegen auf dem Cover: dunkles Glas, unabhängig vom Thema */
-.cover-btns > button { background: var(--glass); color: #fff; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px) }
+.cover-btns > button { background: var(--glass); color: var(--on-glass); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px) }
 .cover-btns > button:hover:not(:disabled) { background: var(--glass-hover) }
 /* Heft-Cover wie gemütliche Stoff-/Kartonhefte (Namen bleiben, damit gespeicherte Hefte und
    die nativen Apps dieselben Werte nutzen): Terrakotta, Jeansblau, Salbei, Pflaume, Composition-Marmor. */

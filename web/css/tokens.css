@@ -95,6 +95,7 @@
 	--z-scan: 1600;
 	--z-scan-edit: 1700;
 	--z-toast: 2000;       /* Meldungen immer zuoberst */
+	--z-drag: 2100;        /* Zieh-Vorschau der Seitenleiste folgt dem Zeiger über allem */
 }
 
 /* 2. Dunkles Thema (Standard) ---------------------------------------------- */
@@ -143,8 +144,11 @@
 	--paper: #fbf8f1;             /* Heftpapier, Namensschilder: in beiden Themen hell */
 	--glass: rgb(15 16 19 / .58);       /* Knöpfe auf Bildern und Papier: dunkles Glas, Schrift weiß */
 	--glass-hover: rgb(15 16 19 / .75);
+	--on-glass: #fff;             /* Schrift und Symbole auf --glass */
 	--heft-paper: #fdfdf8;        /* Heftseite: Canvas, Seitenvorschau, Vorlagen */
 	--paper-rule: 92 120 170;     /* Linien und Raster auf Papier-Vorschauen (RGB) */
+	--heft-eraser: 150 150 150;   /* Radierer-Kreis auf der Heftseite (RGB) */
+	--heft-cover: linear-gradient(120deg, #2b5876, #4e4376); /* Muster-Heft in „Neu anlegen“ */
 	--scan-bg: #03050a;           /* Scanner: Kameraansicht, in beiden Themen dunkel */
 	--scan-ok-rgb: 97 214 142;    /* Scanner: Blatt erkannt, bereit */
 	--seg-on: color-mix(in srgb, var(--text) 12%, var(--menu-bg));   /* Umschalter-Markierung auf Popups: heller als die Fläche */

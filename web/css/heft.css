@@ -7,7 +7,7 @@
 .newpage-visual.is-notion i:first-child { width: 55%; height: 8px }
 .newpage-visual.is-notion i:nth-child(2) { width: 90% }
 .newpage-visual.is-notion i:last-child { width: 72% }
-.newpage-visual.is-heft { background: linear-gradient(120deg, #2b5876, #4e4376) }
+.newpage-visual.is-heft { background: var(--heft-cover) }
 .newpage-visual.is-heft span { width: 9px; height: 100%; background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.10) 45%, rgba(0,0,0,.22)) }
 
 /* == Bühne: Werkzeug-Pillen schweben über einer frei zoombaren Papierfläche == */
@@ -23,17 +23,21 @@
 .heft-scroll input, .heft-scroll textarea, .heft-scroll [contenteditable="true"],
 .heft-chrome input, .heft-chrome textarea, .heft-chrome [contenteditable="true"] { -webkit-user-select: text; user-select: text }
 /* Kein will-change hier: heft.js setzt will-change: transform nur während der Zoom-Animation */
+/* Detail- und Nass-Ebene liegen direkt in .heft-scroll; JS setzt Lage, Größe und display */
+.heft-detail-canvas, .heft-wet-canvas { position: absolute; pointer-events: none }
+.heft-detail-canvas { z-index: 2 }
+.heft-wet-canvas { z-index: 3 }
 .heft-page-slot .heft-canvas { display: block; width: var(--heft-page-w); height: calc(var(--heft-page-w) * var(--heft-ratio, 1.414)); touch-action: none; user-select: none; -webkit-user-select: none; border-radius: var(--radius-xs); background: var(--heft-paper); box-shadow: 0 1px 0 rgb(255 255 255 / .06), var(--shadow-dialog) }
 .heft-page-label { position: absolute; bottom: -20px; left: 50%; transform: translateX(-50%); font-size: var(--text-2xs); color: var(--text2); white-space: nowrap; pointer-events: none }
 /* Text auf der Seite, Seite anhängen, Radierer-Ring */
-.heft-text-editor { position: absolute; z-index: 30; background: rgba(255, 255, 255, .93); border: 1.5px dashed var(--accent); border-radius: var(--radius-sm); padding: 10px; margin: 0; resize: none; overflow: hidden; box-sizing: border-box; outline: none; min-height: 44px; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default }
+.heft-text-editor { position: absolute; z-index: 30; background: color-mix(in srgb, var(--heft-paper) 93%, transparent); border: 1.5px dashed var(--accent); border-radius: var(--radius-sm); padding: 10px; margin: 0; resize: none; overflow: hidden; box-sizing: border-box; outline: none; min-height: 44px; -webkit-user-select: text; user-select: text; -webkit-touch-callout: default }
 /* Geist-Knopf bleibt im Layout (die Scroll-Geometrie für atEnd() darf sich nicht ändern),
    ist aber unsichtbar, bis man die letzte Seite nach oben zieht (heft.js/bindPullToAdd). */
 .heft-addpage { display: block; margin: var(--space-3) auto 30px; min-height: 44px; padding: 0 var(--space-6); border: 1.5px dashed var(--edge); border-radius: var(--radius-lg); background: transparent; color: var(--text2); font-size: var(--text-base); opacity: 0; transform: translateY(6px); transition: opacity .15s ease, transform .15s ease; pointer-events: none }
 .heft-addpage.pulling { opacity: 1; transform: none; pointer-events: auto }
 .heft-addpage.armed { border-color: var(--accent); color: var(--accent) }
 /* Radierer: Ring zeigt Ort UND Größe der Wirkung (heft.js/showEraserRing) */
-.heft-eraser-ring { position: absolute; z-index: 5; transform: translate(-50%, -50%); border: 1.5px solid rgba(150,150,150,.9); border-radius: 50%; background: rgba(150,150,150,.15); pointer-events: none }
+.heft-eraser-ring { position: absolute; z-index: 5; transform: translate(-50%, -50%); border: 1.5px solid rgb(var(--heft-eraser) / .9); border-radius: 50%; background: rgb(var(--heft-eraser) / .15); pointer-events: none }
 
 /* == Werkzeugleiste: schwebende Pillen über dem Papier ==
    Alle schwebenden Teile (Werkzeug-Pille, Eckknöpfe, Navi-Pille) sind 44px hoch, ohne Rand (der Ring
@@ -59,7 +63,7 @@
 .heft-penfav-dot { position: absolute; right: 4px; bottom: 4px; width: var(--d); height: var(--d); border-radius: 50%; background: var(--pen); box-shadow: 0 0 0 1.5px var(--menu-bg), 0 0 0 2.5px color-mix(in srgb, var(--text) 22%, transparent); pointer-events: none }
 .heft-penfav:not(.active) svg { opacity: .72 }
 /* Eingeklappte Leiste: nur der aktive Stift mit Farbstrich */
-.heft-color-dot { position: absolute; left: 7px; right: 7px; bottom: 3px; height: 3px; border-radius: 2px; pointer-events: none }
+.heft-color-dot { position: absolute; left: 7px; right: 7px; bottom: 3px; height: 3px; border-radius: 2px; background: var(--pen); pointer-events: none }
 .heft-chev { margin-left: -1px; font-size: 7px; line-height: 1; opacity: .65 }
 .heft-min-btn { opacity: .8 }
 
@@ -83,13 +87,13 @@ body.perf-mode .heft-tray { animation: none }
 .heft-chrome :is(.heft-opt, .heft-size).active { background: var(--selected); color: var(--text) }
 .heft-chrome .heft-size.heft-mode { width: auto; padding: 0 var(--space-2); font-weight: 600; white-space: nowrap }
 /* Dicken: Radierer als Balken, Stift als Punkt in echter Größe */
-.heft-size i { display: block; width: 15px; border-radius: var(--radius-pill); background: currentColor; opacity: .9 }
+.heft-size i { display: block; width: 15px; height: var(--d); border-radius: var(--radius-pill); background: currentColor; opacity: .9 }
 .heft-size.active i { opacity: 1; background: var(--accent) }
 .heft-size-dot i { width: var(--d); height: var(--d); border-radius: 50%; background: var(--text2); opacity: 1 }
 .heft-size-dot.active i { background: var(--text) }
 /* Farben: Ring statt Akzent-Klotz */
 .heft-chrome .heft-swatch { width: 22px; height: 22px; min-width: 22px; min-height: 0; margin: 0 3px; padding: 0; border-radius: 50%; background: var(--sw); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent); transition: box-shadow .15s var(--ease-out), transform .2s var(--ease-spring) }
-.heft-chrome .heft-swatch:hover:not(:disabled) { transform: scale(1.08) }
+.heft-chrome .heft-swatch:hover:not(:disabled) { background: var(--sw); transform: scale(1.08) }
 .heft-chrome .heft-swatch.active { box-shadow: 0 0 0 2px var(--menu-bg), 0 0 0 3.5px var(--text) }
 .heft-tray.is-vertical .heft-swatch { margin: 3px 0 }
 
@@ -192,7 +196,7 @@ body.perf-mode .heft-pages-seg::before { transition: none }
 .heft-pop-thumb > span { position: absolute; left: 50%; bottom: -24px; transform: translateX(-50%); padding: 1px var(--space-2); border-radius: var(--radius-pill); color: var(--text2); font-size: var(--text-2xs); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none }
 .heft-pop-thumb.active > span { background: var(--selected); color: var(--text) }
 /* Ziehgriff: dunkles Glas auf dem Papier, unabhängig vom Thema; erscheint beim Zeigen */
-.heft-page-drag, .heft-page-drag:hover:not(:disabled) { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: var(--radius-pill); background: var(--glass); color: #fff; font-size: 13px; opacity: 0; cursor: grab; touch-action: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: opacity .15s var(--ease-out) }
+.heft-page-drag, .heft-page-drag:hover:not(:disabled) { position: absolute; top: 6px; right: 6px; display: grid; place-items: center; width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: var(--radius-pill); background: var(--glass); color: var(--on-glass); font-size: 13px; opacity: 0; cursor: grab; touch-action: none; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: opacity .15s var(--ease-out) }
 .heft-pop-thumb:hover .heft-page-drag, .heft-page-drag:focus-visible { opacity: .9 }
 @media (hover: none) { .heft-page-drag { opacity: .7 } }
 .heft-page-drag:active { cursor: grabbing }

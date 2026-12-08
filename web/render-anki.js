@@ -93,7 +93,7 @@ function deckTreeHtml() {
 				: '<span class="row-chevron spacer"></span>';
 			const menuOpen = S.deckMenuOpenName === name && S.deckMenuLocation === "sidebar";
 			const renaming = S.renamingDeck === name;
-			return '<div class="row deck-tree-row' + (S.ankiDeck === name ? " active" : "") + '" draggable="true" data-deck="' + U.esc(name) + '" data-deckopen="' + U.esc(name) + '" style="padding-left:' + (6 + depth * 16) + 'px">' +
+			return '<div class="row deck-tree-row' + (S.ankiDeck === name ? " active" : "") + '" draggable="true" data-deck="' + U.esc(name) + '" data-deckopen="' + U.esc(name) + '" style="--row-depth:' + depth + '">' +
 				chevron +
 				(renaming
 					? '<input class="row-rename-input" data-deckrenamename="' + U.esc(name) + '" value="' + U.esc(label) + '" autocomplete="off">'

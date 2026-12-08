@@ -1652,7 +1652,7 @@ export const HEFT = (() => {
 			if (!slot || !scroll) return null;
 			const d = document.createElement("canvas");
 			d.className = "heft-detail-canvas";
-			Object.assign(d.style, { position: "absolute", pointerEvents: "none", zIndex: "2", display: "none" });
+			d.style.display = "none";
 			scroll.appendChild(d);
 			return d;
 		});
@@ -1661,7 +1661,7 @@ export const HEFT = (() => {
 			if (!slot || !scroll) return null;
 			const d = document.createElement("canvas");
 			d.className = "heft-wet-canvas";
-			Object.assign(d.style, { position: "absolute", pointerEvents: "none", zIndex: "3", display: "none" });
+			d.style.display = "none";
 			scroll.appendChild(d);
 			return d;
 		});

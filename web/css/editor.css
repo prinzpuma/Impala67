@@ -41,7 +41,7 @@ h3.blk-h { font-size: 1.12em }
 /* == --- Trennlinie --- == */
 .blk-hr { width: 100%; border: none; border-top: 1px solid var(--edge); margin: 13px 0 }
 /* == --- Listen (Bullet / Nummer / To-do) --- == */
-.blk-li { gap: var(--space-2); display: flex; align-items: flex-start; width: 100% }
+.blk-li { gap: var(--space-2); display: flex; align-items: flex-start; width: 100%; margin-left: calc(var(--indent, 0) * 26px) }
 .blk-marker { min-width: 18px; text-align: right; width: 24px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; min-height: 1.5em; padding-top: 3px; color: var(--text); font-size: var(--font-base); user-select: none }
 .blk-litext { flex: 1; min-width: 0 }
 .blk-litext.done { color: var(--text2); text-decoration: line-through }

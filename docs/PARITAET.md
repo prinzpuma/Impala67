@@ -54,6 +54,8 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Stapel / Tabs per Ziehen ordnen | ✅ Stapel, ❌ Tabs | ❌ |
 | Chat-Verlauf: Mehrfachauswahl | ✅ | ❌ |
 | Seitenleiste eingeklappt merken, Breite ziehen | ✅ | 🟡 nicht gemerkt, Systemteiler |
+| Menüs (Seite, Teilen, Mehr, Modell, Stapel, Anhang) mit Untermenüs statt Zusatzdialogen, Pfeiltasten | prüfen | prüfen |
+| Dialoge einheitlich: Kopf mit Titel und Schließen, Aktionen unten; zerstörende Rückfragen mit Fokus auf „Abbrechen“ | prüfen | prüfen |
 | Vertikale Tabs: alle offenen Tabs oben als eigenes Feld, offene Seiten zusätzlich im Baum mit Punkt markiert | ❌ | ❌ |
 | Papierkorb: Filter Alle/Seiten/Stapel/Karten | ❌ nur Seiten | prüfen |
 | Toasts mit Farbe und Aktion (Rückgängig) | 🟡 ohne Farbe/Aktion | ❌ Aktion, 🟡 nur im Editor |
@@ -131,6 +133,9 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Drive: Fehlertexte, Ergebnis-Toasts, Sichern beim Schließen | 🟡 | 🟡 |
 | Backup-Ampel | prüfen | 🟡 nur Zeitstempel |
 | Profiler-Modus „Alle Messpunkte“ | – | ❌ |
+| Abschnitte: Übersicht · KI · Darstellung · Lernen · Sync & Backup · App & Speicher | ❌ Darstellung vor KI | ❌ Darstellung vor KI |
+| KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht | 🟡 nur Modellzeile | 🟡 nur Modellzeile |
+| Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach | 🟡 aufklappbar, ohne Zustandspunkt und Rückfrage | 🟡 ohne Zustandspunkt |
 | Anbieter: KI-Anbieter | ❌ nicht im Suchindex | ✅ |
 | Lokale KI: Semantische Suche | ❌ nicht im Suchindex | ✅ |
 | Verhalten: App-Werkzeuge erlauben | ❌ nicht im Suchindex | ✅ |

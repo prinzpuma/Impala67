@@ -54,13 +54,10 @@ export const SCHULNOTEN = (() => {
 		return STATE.exportGradesMarkdown(localDate());
 	}
 
-	function gradeColor(value) {
+	// Farbe der Note über die Klassen .grade-t1 … .grade-t5 (css/lernen.css)
+	function gradeClass(value) {
 		const tier = CORE.gradeTier(Number(value));
-		if (tier === 1) return "var(--success)";
-		if (tier === 2) return "color-mix(in srgb, var(--success) 70%, var(--accent))";
-		if (tier === 3) return "var(--warn, #eac26b)";
-		if (tier === 4) return "color-mix(in srgb, var(--danger) 60%, var(--warn, #eac26b))";
-		return "var(--danger)";
+		return "grade-t" + (tier >= 1 && tier <= 4 ? tier : 5);
 	}
 
 	function render(container) {
@@ -84,10 +81,10 @@ export const SCHULNOTEN = (() => {
 		} else {
 			for (const [subject, entries] of Object.entries(groups).sort(([a], [b]) => U.cmpDe(a, b))) {
 				const avg = average(entries);
-				html += '<article class="noten-subject"><header><b>' + U.esc(subject) + '</b><span style="color:' + gradeColor(Number(avg)) + '">Ø ' + avg + '</span></header>' +
+				html += '<article class="noten-subject"><header><b>' + U.esc(subject) + '</b><span class="' + gradeClass(avg) + '">Ø ' + avg + '</span></header>' +
 					'<table class="noten-table"><thead><tr><th>Note</th><th>Gew.</th><th>Datum</th><th>Kommentar</th><th></th></tr></thead><tbody>';
 				for (const entry of entries) {
-					html += '<tr><td style="color:' + gradeColor(entry.grade) + '"><b>' + entry.grade + '</b></td><td>' + entry.weight + '</td><td>' + U.esc(entry.date) + '</td><td>' + U.esc(entry.comment || '') + '</td>' +
+					html += '<tr><td class="' + gradeClass(entry.grade) + '"><b>' + entry.grade + '</b></td><td>' + entry.weight + '</td><td>' + U.esc(entry.date) + '</td><td>' + U.esc(entry.comment || '') + '</td>' +
 						'<td><button type="button" class="mini danger" data-noten-delete="' + entry.id + '" title="Note löschen">' + icon("trash") + '</button></td></tr>';
 				}
 				html += '</tbody></table></article>';
