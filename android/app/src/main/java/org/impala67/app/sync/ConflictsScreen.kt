@@ -62,6 +62,7 @@ import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
+import uniffi.impala_ffi.ConflictChoice
 import uniffi.impala_ffi.ConflictInfo
 
 /** Ab dieser Breite stehen Liste und Konflikt nebeneinander (`min-width: 760px` der PWA, hier Tablet). */
@@ -100,7 +101,7 @@ fun ConflictsScreen(store: ImpalaStore, onDone: () -> Unit, modifier: Modifier =
 
     LaunchedEffect(vm) { vm.messages.collect { snackbar.showSnackbar(it) } }
 
-    fun choose(action: ConflictAction) {
+    fun choose(action: ConflictChoice) {
         scope.launch { if (vm.resolve(current, action.resolution)) resolvedOne = true }
     }
 
@@ -229,7 +230,7 @@ private fun ListRow(c: ConflictInfo, active: Boolean, onClick: () -> Unit) {
     ) {
         Column(Modifier.padding(horizontal = Space.s3, vertical = Space.s2)) {
             Text(c.title, fontSize = TextSize.sm, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(ConflictText.kindLabel(c), fontSize = TextSize.xs3, color = colors.text2)
+            Text(c.kindLabel, fontSize = TextSize.xs3, color = colors.text2)
             Text(ConflictText.time(c.time), fontSize = TextSize.xs3, color = colors.text2)
         }
     }
@@ -243,19 +244,19 @@ private fun ConflictDetail(
     count: Int,
     copyText: String,
     wide: Boolean,
-    onChoose: (ConflictAction) -> Unit,
+    onChoose: (ConflictChoice) -> Unit,
     modifier: Modifier,
 ) {
     val colors = Impala.colors
-    val actions = remember(c) { ConflictText.actions(c) }
+    val actions = c.choices
     var more by rememberSaveable(c.key) { mutableStateOf(false) }
     Column(
         modifier.verticalScroll(rememberScrollState()).padding(horizontal = Space.s4, vertical = Space.s3),
         verticalArrangement = Arrangement.spacedBy(Space.s2),
     ) {
-        Text("Konflikt ${index + 1} von $count · ${ConflictText.kindLabel(c)}", fontSize = TextSize.xs, color = colors.text2)
+        Text("Konflikt ${index + 1} von $count · ${c.kindLabel}", fontSize = TextSize.xs, color = colors.text2)
         Text(c.title, style = MaterialTheme.typography.titleLarge, overflow = TextOverflow.Ellipsis)
-        Text(ConflictText.explain(c), fontSize = TextSize.base, color = colors.text2, lineHeight = 21.sp)
+        Text(c.explanation, fontSize = TextSize.base, color = colors.text2, lineHeight = 21.sp)
         c.reason?.let { reason ->
             TextButton({ more = !more }) { Text(if (more) "Weniger dazu" else "Mehr dazu", fontSize = TextSize.sm) }
             if (more) Text(reason, fontSize = TextSize.sm, color = colors.text2, lineHeight = 21.sp)
@@ -275,7 +276,7 @@ private fun ConflictDetail(
 
 /** Entscheidungskarte (`cf-action`): Empfohlene mit Akzent-Tönung und Badge. */
 @Composable
-private fun ActionCard(a: ConflictAction, modifier: Modifier, onClick: () -> Unit) {
+private fun ActionCard(a: ConflictChoice, modifier: Modifier, onClick: () -> Unit) {
     val c = Impala.colors
     Surface(
         onClick = onClick,
@@ -287,9 +288,10 @@ private fun ActionCard(a: ConflictAction, modifier: Modifier, onClick: () -> Uni
         Column(Modifier.padding(horizontal = Space.s3, vertical = Space.s3), verticalArrangement = Arrangement.spacedBy(Space.s1)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
                 Text(a.title, fontSize = TextSize.base, fontWeight = FontWeight.SemiBold, color = c.text)
-                if (a.recommended && a.badge != null) {
+                val badge = a.badge
+                if (a.recommended && badge != null) {
                     Text(
-                        a.badge, fontSize = TextSize.xs2, fontWeight = FontWeight.SemiBold, color = c.onAccent,
+                        badge, fontSize = TextSize.xs2, fontWeight = FontWeight.SemiBold, color = c.onAccent,
                         modifier = Modifier.clip(CircleShape).background(c.accent).padding(horizontal = Space.s2, vertical = 2.dp),
                     )
                 }

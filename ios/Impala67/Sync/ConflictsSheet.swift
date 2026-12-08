@@ -93,7 +93,7 @@ struct ConflictsSheet: View {
         withAnimation(.smooth(duration: 0.25)) { selected = list[(index + delta + list.count) % list.count].key }
     }
 
-    private func choose(_ c: ConflictInfo, _ action: ConflictAction) {
+    private func choose(_ c: ConflictInfo, _ action: ConflictChoice) {
         do {
             try store.core.resolveConflict(key: c.key, resolution: action.resolution)
             resolvedOne = true
@@ -130,7 +130,7 @@ private struct ConflictList: View {
                     Button { onSelect(c.key) } label: {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(c.title).font(.system(size: TextSize.sm, weight: .semibold)).foregroundStyle(Impala.text).lineLimit(1)
-                            Text(ConflictText.kindLabel(c)).font(.system(size: 11)).foregroundStyle(Impala.text2)
+                            Text(c.kindLabel).font(.system(size: 11)).foregroundStyle(Impala.text2)
                             Text(ConflictText.time(c.time)).font(.system(size: 11)).foregroundStyle(Impala.text2)
                         }
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
@@ -159,18 +159,18 @@ private struct ConflictDetail: View {
     let index: Int
     let count: Int
     let wide: Bool
-    let onChoose: (ConflictAction) -> Void
+    let onChoose: (ConflictChoice) -> Void
     @State private var more = false
 
     var body: some View {
-        let actions = ConflictText.actions(c)
+        let actions = c.choices
         let copyText = c.copyPageId.flatMap { store.core.page(id: $0)?.content } ?? ""
         ScrollView {
             VStack(alignment: .leading, spacing: Space.s2) {
-                Text("Konflikt \(index + 1) von \(count) · \(ConflictText.kindLabel(c))")
+                Text("Konflikt \(index + 1) von \(count) · \(c.kindLabel)")
                     .font(.system(size: TextSize.xs)).foregroundStyle(Impala.text2)
                 Text(c.title).font(.system(size: TextSize.lg, weight: .semibold)).foregroundStyle(Impala.text)
-                Text(ConflictText.explain(c)).font(.system(size: TextSize.base)).foregroundStyle(Impala.text2)
+                Text(c.explanation).font(.system(size: TextSize.base)).foregroundStyle(Impala.text2)
                 if let reason = c.reason {
                     Button(more ? "Weniger dazu" : "Mehr dazu") { withAnimation(.smooth) { more.toggle() } }
                         .font(.system(size: TextSize.sm))
@@ -183,7 +183,7 @@ private struct ConflictDetail: View {
                     .padding(.vertical, Space.s2)
                 let layout = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: Space.s2)) : AnyLayout(VStackLayout(spacing: Space.s2))
                 layout {
-                    ForEach(Array(actions.enumerated()), id: \.element.id) { i, a in
+                    ForEach(Array(actions.enumerated()), id: \.element.title) { i, a in
                         ActionCard(action: a) { onChoose(a) }.riseIn(i)
                     }
                 }
@@ -196,7 +196,7 @@ private struct ConflictDetail: View {
 
 /// Entscheidungskarte (`cf-action`): die empfohlene mit Akzent-Tönung und Badge.
 private struct ActionCard: View {
-    let action: ConflictAction
+    let action: ConflictChoice
     let onTap: () -> Void
 
     var body: some View {

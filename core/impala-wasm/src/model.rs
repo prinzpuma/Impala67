@@ -1257,10 +1257,15 @@ pub fn conflict_info(conflict: &str) -> Result<String, JsError> {
     let choices: Vec<Value> = c
         .choices()
         .iter()
-        .map(|ch| json!({ "action": ch.resolution.as_str(), "recommended": ch.recommended }))
+        .map(|ch| {
+            let t = impala_model::conflict_text::choice_text(&c, ch.resolution, ch.recommended);
+            json!({ "action": ch.resolution.as_str(), "recommended": ch.recommended, "title": t.title, "sub": t.sub, "badge": t.badge })
+        })
         .collect();
     Ok(json!({
         "kind": kind,
+        "kindLabel": impala_model::conflict_text::kind_label(&c),
+        "explain": impala_model::conflict_text::explain(&c),
         "title": c.display_title(),
         "time": c.time(),
         "choices": choices,

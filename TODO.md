@@ -23,8 +23,8 @@ Stand: 28.11.2026.
 
 ## 3. Kern und Leistung
 
-- **In den Kern umziehen** (Analyse 08.12., doppelt in iPad und Android zuerst; erledigt: KI-Status, Seite duplizieren):
-  Sync-Konflikt-Texte (`ConflictText.swift/.kt`, `conflict-ui.js`), Cloudflare-Kopplungslink, Feynman-Prüfung
+- **In den Kern umziehen** (Analyse 08.12., doppelt in iPad und Android zuerst; erledigt: KI-Status, Seite duplizieren,
+  Sync-Konflikt-Texte): Cloudflare-Kopplungslink, Feynman-Prüfung
   (Prompt, JSON, Note), Inline-Markdown-Parser, Statistik-Leitsatz, relative Zeiten/Begrüßung (`HomeCustomize`,
   `HomeState`, `home-view.js`), Slash-Befehlskatalog, Übersichtskacheln Sync/Backup, KI-Einstellungen als
   typisierte Sicht statt `settingsJson`, Review-Telemetrie, Datenbank-Werte/Farben, Markdown-Export-Name,

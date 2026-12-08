@@ -15,6 +15,7 @@ use impala_model::conflict::{
     Conflict, ConflictKind, Resolution, ResolveError, Row, align_diff_rows, conflict_diff, legacy_conflict_items,
     merge_pending,
 };
+use impala_model::conflict_text;
 use impala_model::{Merge3, merge3};
 use impala_storage::{Storage, Write};
 use serde_json::Value;
@@ -55,12 +56,16 @@ pub enum ConflictSide {
     Remote,
 }
 
-/// Eine angebotene Entscheidung.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+/// Eine angebotene Entscheidung samt Text (`impala_model::conflict_text`).
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct ConflictChoice {
     pub resolution: ConflictResolution,
     /// Der neuere Stand bzw. „Löschen gewinnt“.
     pub recommended: bool,
+    pub title: String,
+    pub sub: String,
+    /// Nur an der Empfehlung („Empfohlen · neuer“ …).
+    pub badge: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -70,6 +75,10 @@ pub struct ConflictInfo {
     pub kind: ConflictType,
     /// Titel ohne „⚠ Konflikt“-Präfix und Zeitstempel.
     pub title: String,
+    /// Art für Liste und Kopf („Beide geändert“, „3 Zeilen neu“ …).
+    pub kind_label: String,
+    /// Ein Satz, was passiert ist.
+    pub explanation: String,
     /// Zeitpunkt für die Liste.
     pub time: Option<String>,
     /// Erklärung für den Dialog.
@@ -143,6 +152,8 @@ fn info(c: &Conflict) -> ConflictInfo {
         key: c.key(),
         kind,
         title: c.display_title(),
+        kind_label: conflict_text::kind_label(c),
+        explanation: conflict_text::explain(c),
         time: c.time(),
         reason: c.reason.clone(),
         page_id: c.page_id.clone().filter(|p| !p.is_empty()),
@@ -164,7 +175,16 @@ fn info(c: &Conflict) -> ConflictInfo {
         choices: c
             .choices()
             .into_iter()
-            .map(|ch| ConflictChoice { resolution: resolution_of(ch.resolution), recommended: ch.recommended })
+            .map(|ch| {
+                let text = conflict_text::choice_text(c, ch.resolution, ch.recommended);
+                ConflictChoice {
+                    resolution: resolution_of(ch.resolution),
+                    recommended: ch.recommended,
+                    title: text.title.into(),
+                    sub: text.sub.into(),
+                    badge: text.badge.map(Into::into),
+                }
+            })
             .collect(),
         recommended: c.recommended().map(resolution_of),
     }

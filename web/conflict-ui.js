@@ -2,7 +2,7 @@
 // nur HTML-Strings zurück. Kein DOM-Zugriff, kein Zugriff auf Seiten oder Speicher.
 // Zustand, Aktionen und Events bleiben in render.js.
 // Welche Entscheidungen es gibt, was empfohlen ist und der Zeilenvergleich kommen aus dem
-// Rust-Kern (impala-model conflict.rs); hier stehen nur Texte und HTML.
+// Rust-Kern (impala-model conflict.rs, Texte: conflict_text.rs); hier steht nur HTML.
 import { U } from "./util.js";
 import { icon } from "./icons.js";
 import { iconButton } from "./ui.js";
@@ -16,11 +16,6 @@ export function fmtConflictTime(iso) {
 	try { return new Date(iso).toLocaleString("de-DE", DATETIME_OPTS); } catch { return String(iso); }
 }
 
-const KIND_LABEL = { both: "Beide geändert", delete: "Gelöscht vs. geändert" };
-const KIND_EXPLAIN = {
-	both: "Auf diesem Gerät und auf Drive wurde die Seite unterschiedlich geändert.",
-	delete: "Auf einem Gerät wurde die Seite gelöscht, auf dem anderen geändert oder verschoben.",
-};
 const HERE = "Dieses Gerät";
 const OTHER = "Anderes Gerät / Drive";
 
@@ -31,54 +26,13 @@ export const conflictTitle = (c) => CORE.conflictTitle(String(c?.title || ""));
 
 // Kann die Kopie weg, ohne dass etwas verloren geht? (Dann empfiehlt der Kern das Verwerfen.)
 const legacySafe = (c) => infoOf(c).recommended === "keep-winner";
-const lineCount = (n) => n + (n === 1 ? " Zeile" : " Zeilen");
-function legacyLabel(c) {
-	if (c.nested) return "Alte Kopie";
-	if (!c.pageId) return "Original fehlt";
-	return c.extraLines ? lineCount(c.extraLines) + " neu" : "Nichts Neues";
-}
-function legacyExplain(c) {
-	if (c.nested) return "Kopie einer älteren Konfliktkopie, die schon verworfen war. Sie kann weg.";
-	if (!c.pageId) return "Die ursprüngliche Seite gibt es nicht mehr (umbenannt oder gelöscht). Schau kurz rein, ob du den Text noch brauchst.";
-	const page = `„${c.originalTitle || "Seite"}“`;
-	if (!c.extraLines) return `Alles aus dieser Kopie steht schon in ${page}. Du verlierst nichts, wenn du sie verwirfst.`;
-	return `Die Kopie enthält ${lineCount(c.extraLines)}, die in ${page} fehlen (unten grün markiert). Brauchst du sie, behalte die Kopie als eigene Seite.`;
-}
-export const conflictKindLabel = (c) => (conflictKind(c) === "legacy" ? legacyLabel(c) : KIND_LABEL[conflictKind(c)]);
-const conflictExplain = (c) => (conflictKind(c) === "legacy" ? legacyExplain(c) : KIND_EXPLAIN[conflictKind(c)]);
+// Kurzlabel, Erklärung und Texte der Entscheidungen kommen aus dem Kern (conflict_text.rs).
+export const conflictKindLabel = (c) => infoOf(c).kindLabel;
+const conflictExplain = (c) => infoOf(c).explain;
 export const conflictTime = (c) => infoOf(c).time || null;
 
-// Texte der Entscheidungen; welche es gibt und welche empfohlen ist, sagt der Kern.
-// `action` ist der Wert für resolveConflict() in render.js.
-const ACTION_TEXT = {
-	delete: {
-		"use-loser": { title: "Seite behalten (wiederherstellen)", sub: "Die Seite kommt mit dem geänderten Stand zurück." },
-		"keep-winner": { title: "Gelöscht lassen", sub: "Die Seite bleibt gelöscht. Der geänderte Stand landet im Papierkorb.", badge: "Empfohlen · Löschen gewinnt" },
-	},
-	legacy: {
-		"keep-winner": { title: "Kopie verwerfen", sub: "Die Kopie landet im Papierkorb. Die Seite bleibt unverändert.", badge: "Empfohlen · nichts geht verloren" },
-		"keep-both": { title: "Als eigene Seite behalten", sub: "Die Kopie wird eine normale Seite mit dem Zusatz „(Kopie)“. Nichts wird gelöscht." },
-	},
-};
-function bothText(action, localWins) {
-	const keepHere = localWins ? "keep-winner" : "use-loser";
-	if (action === "keep-both") return { title: "Beide behalten", sub: "Die Konfliktkopie bleibt als eigene Seite. Nichts wird gelöscht." };
-	if (action === keepHere) return {
-		title: "Dieses Gerät behalten", badge: "Empfohlen · neuer",
-		sub: localWins ? "Die Fassung von Drive kommt in den Papierkorb." : "Die Seite bekommt diesen Stand. Der Drive-Stand bleibt im Verlauf.",
-	};
-	return {
-		title: "Anderen Stand behalten", badge: "Empfohlen · neuer",
-		sub: localWins ? "Die Seite bekommt den Drive-Stand. Der Stand von diesem Gerät bleibt im Verlauf." : "Die Fassung von diesem Gerät kommt in den Papierkorb.",
-	};
-}
-export function conflictActions(c) {
-	const info = infoOf(c);
-	return info.choices.map(({ action, recommended }) => ({
-		action, recommended,
-		...(info.kind === "both" ? bothText(action, c.winner !== "remote") : ACTION_TEXT[info.kind][action]),
-	}));
-}
+// `action` ist der Wert für resolveConflict() in render.js; badge nur bei der Empfehlung.
+export const conflictActions = (c) => infoOf(c).choices;
 
 // Aktion für „Alle … mit Empfehlung lösen“. Gerettete Alt-Kopien haben ggf. keine Empfehlung.
 export const recommendedAction = (c) => infoOf(c).recommended || null;

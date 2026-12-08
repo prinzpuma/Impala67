@@ -10390,7 +10390,7 @@ public func FfiConverterTypeClozeWrap_lower(_ value: ClozeWrap) -> RustBuffer {
 
 
 /**
- * Eine angebotene Entscheidung.
+ * Eine angebotene Entscheidung samt Text (`impala_model::conflict_text`).
  */
 public struct ConflictChoice {
     public var resolution: ConflictResolution
@@ -10398,15 +10398,27 @@ public struct ConflictChoice {
      * Der neuere Stand bzw. „Löschen gewinnt“.
      */
     public var recommended: Bool
+    public var title: String
+    public var sub: String
+    /**
+     * Nur an der Empfehlung („Empfohlen · neuer“ …).
+     */
+    public var badge: String?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
     public init(resolution: ConflictResolution, 
         /**
          * Der neuere Stand bzw. „Löschen gewinnt“.
-         */recommended: Bool) {
+         */recommended: Bool, title: String, sub: String, 
+        /**
+         * Nur an der Empfehlung („Empfohlen · neuer“ …).
+         */badge: String?) {
         self.resolution = resolution
         self.recommended = recommended
+        self.title = title
+        self.sub = sub
+        self.badge = badge
     }
 }
 
@@ -10423,12 +10435,24 @@ extension ConflictChoice: Equatable, Hashable {
         if lhs.recommended != rhs.recommended {
             return false
         }
+        if lhs.title != rhs.title {
+            return false
+        }
+        if lhs.sub != rhs.sub {
+            return false
+        }
+        if lhs.badge != rhs.badge {
+            return false
+        }
         return true
     }
 
     public func hash(into hasher: inout Hasher) {
         hasher.combine(resolution)
         hasher.combine(recommended)
+        hasher.combine(title)
+        hasher.combine(sub)
+        hasher.combine(badge)
     }
 }
 
@@ -10442,13 +10466,19 @@ public struct FfiConverterTypeConflictChoice: FfiConverterRustBuffer {
         return
             try ConflictChoice(
                 resolution: FfiConverterTypeConflictResolution.read(from: &buf), 
-                recommended: FfiConverterBool.read(from: &buf)
+                recommended: FfiConverterBool.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                sub: FfiConverterString.read(from: &buf), 
+                badge: FfiConverterOptionString.read(from: &buf)
         )
     }
 
     public static func write(_ value: ConflictChoice, into buf: inout [UInt8]) {
         FfiConverterTypeConflictResolution.write(value.resolution, into: &buf)
         FfiConverterBool.write(value.recommended, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.sub, into: &buf)
+        FfiConverterOptionString.write(value.badge, into: &buf)
     }
 }
 
@@ -10478,6 +10508,14 @@ public struct ConflictInfo {
      * Titel ohne „⚠ Konflikt“-Präfix und Zeitstempel.
      */
     public var title: String
+    /**
+     * Art für Liste und Kopf („Beide geändert“, „3 Zeilen neu“ …).
+     */
+    public var kindLabel: String
+    /**
+     * Ein Satz, was passiert ist.
+     */
+    public var explanation: String
     /**
      * Zeitpunkt für die Liste.
      */
@@ -10528,6 +10566,12 @@ public struct ConflictInfo {
          * Titel ohne „⚠ Konflikt“-Präfix und Zeitstempel.
          */title: String, 
         /**
+         * Art für Liste und Kopf („Beide geändert“, „3 Zeilen neu“ …).
+         */kindLabel: String, 
+        /**
+         * Ein Satz, was passiert ist.
+         */explanation: String, 
+        /**
          * Zeitpunkt für die Liste.
          */time: String?, 
         /**
@@ -10554,6 +10598,8 @@ public struct ConflictInfo {
         self.key = key
         self.kind = kind
         self.title = title
+        self.kindLabel = kindLabel
+        self.explanation = explanation
         self.time = time
         self.reason = reason
         self.pageId = pageId
@@ -10586,6 +10632,12 @@ extension ConflictInfo: Equatable, Hashable {
             return false
         }
         if lhs.title != rhs.title {
+            return false
+        }
+        if lhs.kindLabel != rhs.kindLabel {
+            return false
+        }
+        if lhs.explanation != rhs.explanation {
             return false
         }
         if lhs.time != rhs.time {
@@ -10640,6 +10692,8 @@ extension ConflictInfo: Equatable, Hashable {
         hasher.combine(key)
         hasher.combine(kind)
         hasher.combine(title)
+        hasher.combine(kindLabel)
+        hasher.combine(explanation)
         hasher.combine(time)
         hasher.combine(reason)
         hasher.combine(pageId)
@@ -10670,6 +10724,8 @@ public struct FfiConverterTypeConflictInfo: FfiConverterRustBuffer {
                 key: FfiConverterString.read(from: &buf), 
                 kind: FfiConverterTypeConflictType.read(from: &buf), 
                 title: FfiConverterString.read(from: &buf), 
+                kindLabel: FfiConverterString.read(from: &buf), 
+                explanation: FfiConverterString.read(from: &buf), 
                 time: FfiConverterOptionString.read(from: &buf), 
                 reason: FfiConverterOptionString.read(from: &buf), 
                 pageId: FfiConverterOptionString.read(from: &buf), 
@@ -10692,6 +10748,8 @@ public struct FfiConverterTypeConflictInfo: FfiConverterRustBuffer {
         FfiConverterString.write(value.key, into: &buf)
         FfiConverterTypeConflictType.write(value.kind, into: &buf)
         FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.kindLabel, into: &buf)
+        FfiConverterString.write(value.explanation, into: &buf)
         FfiConverterOptionString.write(value.time, into: &buf)
         FfiConverterOptionString.write(value.reason, into: &buf)
         FfiConverterOptionString.write(value.pageId, into: &buf)
