@@ -3,43 +3,9 @@ import CoreImage.CIFilterBuiltins
 import SwiftUI
 import VisionKit
 
-/// Kopplung per QR-Code wie die PWA (settings.js `handleCfPairing`, qr-scanner.js `parseCfPairingData`)
-/// und `CloudflarePairing.kt`: Link auf die PWA mit `#cf-pair=<Base64(JSON {url, key})>`.
+/// Kopplung per QR-Code wie die PWA (settings.js `handleCfPairing`): Link und Auslesen liefert der Kern
+/// (`cfPairingLink`, `cfPairingParse`), hier nur das QR-Bild.
 enum CfPairing {
-    static let pwaUrl = "https://prinzpuma.github.io/Impala67/"
-
-    static func link(url: String, key: String) -> String {
-        let json = (try? JSONSerialization.data(withJSONObject: ["url": url, "key": key], options: [.sortedKeys])) ?? Data()
-        return pwaUrl + "#cf-pair=" + json.base64EncodedString()
-    }
-
-    /// Kopplungs-Link, rohes JSON oder nur die Base64-Daten; `nil`, wenn URL oder Schlüssel fehlen.
-    static func parse(_ scanned: String) -> (url: String, key: String)? {
-        let text = scanned.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let range = text.range(of: "#cf-pair=") {
-            return fromBase64(String(text[range.upperBound...]))
-        }
-        return fromJson(Data(text.utf8)) ?? fromBase64(text)
-    }
-
-    private static func fromJson(_ data: Data) -> (url: String, key: String)? {
-        guard let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return nil }
-        let url = (obj["url"] as? String ?? "").trimmingCharacters(in: .whitespaces)
-        let key = (obj["key"] as? String ?? "").trimmingCharacters(in: .whitespaces)
-        return url.isEmpty || key.isEmpty ? nil : (url, key)
-    }
-
-    /// `atob` verzeiht fehlendes Padding; URL-sichere Zeichen gleich mit annehmen.
-    private static func fromBase64(_ raw: String) -> (url: String, key: String)? {
-        var s = (raw.removingPercentEncoding ?? raw)
-            .replacingOccurrences(of: "-", with: "+")
-            .replacingOccurrences(of: "_", with: "/")
-            .filter { !$0.isWhitespace }
-        while s.count % 4 != 0 { s.append("=") }
-        guard let data = Data(base64Encoded: s) else { return nil }
-        return fromJson(data)
-    }
-
     /// QR-Code als scharfes Bild (CoreImage, Fehlerkorrektur M).
     static func qrImage(_ text: String, size: CGFloat = 640) -> UIImage? {
         let filter = CIFilter.qrCodeGenerator()
@@ -62,7 +28,7 @@ struct CfPairingSheet: View {
     @State private var copied = false
 
     var body: some View {
-        let link = CfPairing.link(url: url, key: key)
+        let link = cfPairingLink(url: url, key: key)
         NavigationStack {
             VStack(spacing: Space.s4) {
                 Text("Scanne diesen QR-Code mit der Impala67-App auf deinem Smartphone/Tablet (unter Einstellungen → Sync → QR-Code scannen).")
@@ -118,7 +84,7 @@ struct CfScannerSheet: View {
             Group {
                 if DataScannerViewController.isSupported && DataScannerViewController.isAvailable {
                     QrScanner { text in
-                        guard let pairing = CfPairing.parse(text) else {
+                        guard let pairing = cfPairingParse(scanned: text) else {
                             status = "Unbekannter QR-Code. Bitte Impala67-Code scannen."
                             return false
                         }

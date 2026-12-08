@@ -14,6 +14,7 @@ import { SETTINGS_LAST_SECTION_KEY, SETTINGS_SECTIONS, resolveSettingsSection, v
 import { renderSettingsPage, renderSettingsShell, renderSearchResults, hydrateStorageUsage, hydrateDriveStorage, refreshDriveStatusUi, refreshCloudflareStatusUi, renderSettingsModelList, localEmbeddingStatusView, refreshAiStatusUi, PROVIDER_PRESETS } from "./settings-renderer.js";
 import { backupActionState, updateActionState } from "./settings-action-state.js";
 import { CLOUDFLARE_SYNC, DEFAULT_WORKER_URL } from "./sync-cloudflare.js";
+import { CORE } from "./rust-core.js";
 import { EMBEDDINGS, LOCAL_EMBED_MODEL_ID } from "./embedding.js";
 import { STORAGE_TOOLS } from "./storage-tools.js";
 import { openStackDialog, confirmStack } from "./ui.js";
@@ -369,9 +370,7 @@ export async function handleCfPairing() {
 		return;
 	}
 
-	const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ url, key }))));
-	const baseAppUrl = location.origin + location.pathname;
-	const pairingLink = `${baseAppUrl}#cf-pair=${payload}`;
+	const pairingLink = CORE.cfPairingLink(location.origin + location.pathname, url, key);
 	const { generateQrSvg } = await import("./qrcode.js");
 	const qrSvg = generateQrSvg(pairingLink, 220);
 

@@ -213,6 +213,18 @@ fn action_json(a: WsAction) -> Value {
     }
 }
 
+/// Kopplungslink auf diese App (`app_url` ohne Hash) für QR-Code und „Kopplungs-Link kopieren“.
+#[wasm_bindgen(js_name = cfPairingLink)]
+pub fn cf_pairing_link(app_url: &str, url: &str, key: &str) -> String {
+    impala_sync::pairing_link(app_url, url, key)
+}
+
+/// Kopplungslink, rohes JSON oder Base64 auslesen: `{ url, key }` oder `null`.
+#[wasm_bindgen(js_name = cfPairingParse)]
+pub fn cf_pairing_parse(scanned: &str) -> JsValue {
+    impala_sync::parse_pairing(scanned).map_or(JsValue::NULL, |p| to_js(&json!({ "url": p.url, "key": p.key })))
+}
+
 /// Teurer Teil der Schlüsselableitung (100 000 PBKDF2-Runden) als Hex-Text, für einen Worker:
 /// Das Ergebnis geht als `derived_key` an [`SyncCore::open`].
 #[wasm_bindgen(js_name = deriveSyncKey)]

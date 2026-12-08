@@ -1,39 +1,5 @@
 import { openStackDialog } from "./ui.js";
-
-/**
- * Extrahiert Cloudflare Worker URL und Sync-Schlüssel aus einem gescannten Text.
- * Unterstützt App-Kopplungs-URLs (#cf-pair=...), rohes JSON oder direkte Base64-Payloads.
- */
-export function parseCfPairingData(scannedText) {
-	if (!scannedText || typeof scannedText !== "string") return null;
-	const text = scannedText.trim();
-
-	// 1. URL oder Hash-Fragment mit #cf-pair=
-	const hashIdx = text.indexOf("#cf-pair=");
-	if (hashIdx !== -1) {
-		const payload = text.slice(hashIdx + 9);
-		try {
-			const decoded = JSON.parse(decodeURIComponent(escape(atob(payload))));
-			if (decoded?.url && decoded?.key) return { url: String(decoded.url).trim(), key: String(decoded.key).trim() };
-		} catch {}
-	}
-
-	// 2. Rohes JSON-Objekt { url, key }
-	if (text.startsWith("{") && text.endsWith("}")) {
-		try {
-			const parsed = JSON.parse(text);
-			if (parsed?.url && parsed?.key) return { url: String(parsed.url).trim(), key: String(parsed.key).trim() };
-		} catch {}
-	}
-
-	// 3. Direkter Base64-Payload
-	try {
-		const decoded = JSON.parse(decodeURIComponent(escape(atob(text))));
-		if (decoded?.url && decoded?.key) return { url: String(decoded.url).trim(), key: String(decoded.key).trim() };
-	} catch {}
-
-	return null;
-}
+import { CORE } from "./rust-core.js";
 
 let jsqrLoadingPromise = null;
 function loadJsQrFallback() {
@@ -123,7 +89,7 @@ export async function openQrScanner(onResult, onError) {
 	const ctx = canvas.getContext("2d", { willReadFrequently: true });
 
 	async function processDetectedString(rawText) {
-		const parsed = parseCfPairingData(rawText);
+		const parsed = CORE.cfPairingParse(rawText);
 		if (parsed) {
 			cleanup();
 			onResult(parsed);

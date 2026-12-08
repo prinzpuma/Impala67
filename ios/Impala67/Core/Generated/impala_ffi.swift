@@ -20245,6 +20245,79 @@ public func FfiConverterTypeSubjects_lower(_ value: Subjects) -> RustBuffer {
 }
 
 
+/**
+ * Verbindungsdaten aus einem Kopplungscode (QR oder Link).
+ */
+public struct SyncPairing {
+    public var url: String
+    public var key: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(url: String, key: String) {
+        self.url = url
+        self.key = key
+    }
+}
+
+#if compiler(>=6)
+extension SyncPairing: Sendable {}
+#endif
+
+
+extension SyncPairing: Equatable, Hashable {
+    public static func ==(lhs: SyncPairing, rhs: SyncPairing) -> Bool {
+        if lhs.url != rhs.url {
+            return false
+        }
+        if lhs.key != rhs.key {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(url)
+        hasher.combine(key)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSyncPairing: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SyncPairing {
+        return
+            try SyncPairing(
+                url: FfiConverterString.read(from: &buf), 
+                key: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SyncPairing, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.url, into: &buf)
+        FfiConverterString.write(value.key, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncPairing_lift(_ buf: RustBuffer) throws -> SyncPairing {
+    return try FfiConverterTypeSyncPairing.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncPairing_lower(_ value: SyncPairing) -> RustBuffer {
+    return FfiConverterTypeSyncPairing.lower(value)
+}
+
+
 public struct SyncReport {
     /**
      * Abgerufene Fremd-Events.
@@ -25126,6 +25199,30 @@ fileprivate struct FfiConverterOptionTypeSubjectRow: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeSyncPairing: FfiConverterRustBuffer {
+    typealias SwiftType = SyncPairing?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeSyncPairing.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeSyncPairing.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeAiStatusAction: FfiConverterRustBuffer {
     typealias SwiftType = AiStatusAction?
 
@@ -27314,6 +27411,27 @@ public func cardStripHtml(html: String) -> String  {
 })
 }
 /**
+ * Kopplungslink auf die PWA (`…#cf-pair=<Base64(JSON)>`) für QR-Code und „Kopplungs-Link kopieren“.
+ */
+public func cfPairingLink(url: String, key: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_cf_pairing_link(
+        FfiConverterString.lower(url),
+        FfiConverterString.lower(key),$0
+    )
+})
+}
+/**
+ * Gescannten oder eingefügten Kopplungscode auslesen; `None`, wenn Adresse oder Schlüssel fehlen.
+ */
+public func cfPairingParse(scanned: String) -> SyncPairing?  {
+    return try!  FfiConverterOptionTypeSyncPairing.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_cf_pairing_parse(
+        FfiConverterString.lower(scanned),$0
+    )
+})
+}
+/**
  * Maskiert alle Lücken mit `＿＿＿` und liefert die Antworten der Reihe nach.
  * Liefert `None`, wenn der Text keine Cloze-Lücke enthält.
  */
@@ -28249,6 +28367,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_card_strip_html() != 53707) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_cf_pairing_link() != 53897) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_cf_pairing_parse() != 62826) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_cloze_recall() != 52584) {

@@ -656,6 +656,25 @@ pub fn generate_sync_key() -> Result<String, SyncFailure> {
         .map_err(|e| SyncFailure::InvalidKey { reason: e.to_string() })
 }
 
+/// Verbindungsdaten aus einem Kopplungscode (QR oder Link).
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct SyncPairing {
+    pub url: String,
+    pub key: String,
+}
+
+/// Kopplungslink auf die PWA (`…#cf-pair=<Base64(JSON)>`) für QR-Code und „Kopplungs-Link kopieren“.
+#[uniffi::export]
+pub fn cf_pairing_link(url: String, key: String) -> String {
+    impala_sync::pairing_link(impala_sync::PWA_URL, &url, &key)
+}
+
+/// Gescannten oder eingefügten Kopplungscode auslesen; `None`, wenn Adresse oder Schlüssel fehlen.
+#[uniffi::export]
+pub fn cf_pairing_parse(scanned: String) -> Option<SyncPairing> {
+    impala_sync::parse_pairing(&scanned).map(|p| SyncPairing { url: p.url, key: p.key })
+}
+
 /// Wartezeit vor dem n-ten Wiederholversuch nach einem `retryable`-Fehler.
 #[uniffi::export]
 pub fn sync_retry_delay_ms(attempt: u32) -> u64 {

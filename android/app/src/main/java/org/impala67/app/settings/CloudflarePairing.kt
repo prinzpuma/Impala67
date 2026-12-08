@@ -3,7 +3,6 @@ package org.impala67.app.settings
 import android.content.ClipData
 import android.content.Context
 import android.graphics.Bitmap
-import android.util.Base64
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -32,34 +31,9 @@ import com.google.zxing.BarcodeFormat
 import com.google.zxing.qrcode.QRCodeWriter
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import org.json.JSONObject
 import org.impala67.app.ui.theme.Space
 import kotlin.coroutines.resume
-
-/** Verbindungsdaten aus einem Kopplungs-QR-Code. */
-data class CfPairing(val url: String, val key: String)
-
-/** Wie die PWA (settings.js `handleCfPairing`): Link auf die PWA mit `#cf-pair=<Base64(JSON)>`. */
-fun cfPairingLink(url: String, key: String): String {
-    val json = JSONObject(mapOf("url" to url, "key" to key)).toString()
-    return PWA_URL + "#cf-pair=" + Base64.encodeToString(json.toByteArray(), Base64.NO_WRAP)
-}
-
-/** Wie `parseCfPairingData` (qr-scanner.js): Kopplungs-Link, rohes JSON oder nur die Base64-Daten. */
-fun parseCfPairing(scanned: String): CfPairing? {
-    val text = scanned.trim()
-    val fromJson = { raw: String ->
-        runCatching { JSONObject(raw) }.getOrNull()
-            ?.let { CfPairing(it.optString("url").trim(), it.optString("key").trim()) }
-            ?.takeIf { it.url.isNotEmpty() && it.key.isNotEmpty() }
-    }
-    val fromBase64 = { raw: String ->
-        runCatching { String(Base64.decode(raw, Base64.DEFAULT)) }.getOrNull()?.let(fromJson)
-    }
-    val hash = text.indexOf("#cf-pair=")
-    if (hash >= 0) return fromBase64(text.substring(hash + 9))
-    return fromJson(text) ?: fromBase64(text)
-}
+import uniffi.impala_ffi.cfPairingLink
 
 /** Googles Code-Scanner (eigenes Fenster, keine Kamera-Berechtigung). `null`: abgebrochen/fehlgeschlagen. */
 suspend fun scanQrCode(context: Context): String? = suspendCancellableCoroutine { cont ->
@@ -70,7 +44,7 @@ suspend fun scanQrCode(context: Context): String? = suspendCancellableCoroutine 
         .addOnFailureListener { cont.resume(null) }
 }
 
-/** „Gerät automatisch koppeln“: QR-Code mit dem Kopplungs-Link und „Kopplungs-Link kopieren“. */
+/** „Gerät automatisch koppeln“ (settings.js `handleCfPairing`, Link aus dem Kern): QR-Code mit dem Kopplungs-Link und „Kopplungs-Link kopieren“. */
 @Composable
 fun CfPairingDialog(url: String, key: String, toast: (String) -> Unit, onDismiss: () -> Unit) {
     val link = remember(url, key) { cfPairingLink(url, key) }
@@ -109,5 +83,3 @@ private fun qrBitmap(text: String, size: Int): Bitmap {
     val pixels = IntArray(size * size) { i -> if (matrix.get(i % size, i / size)) 0xFF000000.toInt() else 0xFFFFFFFF.toInt() }
     return Bitmap.createBitmap(pixels, size, size, Bitmap.Config.ARGB_8888)
 }
-
-private const val PWA_URL = "https://prinzpuma.github.io/Impala67/"

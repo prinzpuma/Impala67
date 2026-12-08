@@ -43,6 +43,7 @@ import org.impala67.app.sync.CloudSyncUi
 import org.impala67.app.sync.SyncProgress
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Space
+import uniffi.impala_ffi.cfPairingParse
 
 /**
  * Cloudflare Live-Sync (settings-renderer.js `cloudflareContent`). Der Ablauf liegt im Rust-Kern;
@@ -111,7 +112,7 @@ fun CloudflareSyncGroup(toast: (String) -> Unit) {
             OutlinedButton(enabled = !busy, onClick = {
                 scope.launch {
                     val text = scanQrCode(context) ?: return@launch
-                    val pairing = parseCfPairing(text) ?: return@launch toast("Ungültige Verbindungsdaten im QR-Code.")
+                    val pairing = cfPairingParse(text) ?: return@launch toast("Ungültige Verbindungsdaten im QR-Code.")
                     url = pairing.url
                     syncKey = pairing.key
                     toast("Kopplungscode erkannt. Verbinde…")

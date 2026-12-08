@@ -87,7 +87,7 @@
 		{ "id": "lernen.controller", "bereich": "lernen", "titel": "Controller/Gamepad-Lernen", "pwa": ["controller.js"], "android": "❌ Platzhalter", "ios": "❌" },
 
 		{ "id": "einstellungen.speichern-leiste", "bereich": "einstellungen", "titel": "Speichern-Leiste und „Änderungen verwerfen?“", "pwa": ["hasUnsavedSettings"], "android": "🟡", "ios": "❌" },
-		{ "id": "einstellungen.cloudflare-zustand", "bereich": "einstellungen", "titel": "Cloudflare: Zustand „unterbrochen“, QR aus Foto/Screenshot", "pwa": ["parseCfPairingData"], "android": "🟡", "ios": "🟡 / ❌" },
+		{ "id": "einstellungen.cloudflare-zustand", "bereich": "einstellungen", "titel": "Cloudflare: Zustand „unterbrochen“, QR aus Foto/Screenshot", "pwa": ["cfPairingParse"], "android": "🟡", "ios": "🟡 / ❌" },
 		{ "id": "einstellungen.cloudflare-sync", "bereich": "einstellungen", "titel": "Cloudflare-Sync-Durchlauf", "pwa": ["sync-cloudflare.js"], "leistung": { "ms": 500, "pwa": "cloudflare.sync", "android": "cloudflare:sync", "ios": "cloudflare.sync" } },
 		{ "id": "einstellungen.drive-meldungen", "bereich": "einstellungen", "titel": "Drive: Fehlertexte, Ergebnis-Toasts, Sichern beim Schließen", "pwa": ["drive.js"], "android": "🟡", "ios": "🟡" },
 		{ "id": "einstellungen.backup-ampel", "bereich": "einstellungen", "titel": "Backup-Ampel", "pwa": ["BACKUP_STALE_MS"], "android": "prüfen", "ios": "🟡 nur Zeitstempel" },

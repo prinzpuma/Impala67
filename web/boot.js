@@ -14,6 +14,7 @@ import { LERNZEIT } from "./lernzeit.js";
 import { ANALYSE } from "./lernmuster.js";
 import { blobAliveChecker, isBlobAlive } from "./sync-core.js";
 import { CLOUDFLARE_SYNC } from "./sync-cloudflare.js";
+import { CORE } from "./rust-core.js";
 import { scheduleOptionalModulePrefetch } from "./optional-modules.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
 import { initMcpBridge } from "./mcp-bridge.js";
@@ -226,8 +227,8 @@ export async function initApp() {
 		if (!hash || !hash.startsWith("#cf-pair=")) return false;
 		const clearHash = () => history.replaceState?.(null, "", location.pathname + location.search);
 		try {
-			const decoded = JSON.parse(decodeURIComponent(escape(atob(hash.slice(9)))));
-			if (!decoded.url || !decoded.key) return false;
+			const decoded = CORE.cfPairingParse(hash);
+			if (!decoded) return false;
 			const cf = CLOUDFLARE_SYNC.status();
 			if (cf.url === decoded.url && cf.syncKey === decoded.key) { clearHash(); return true; }
 			let host = String(decoded.url);

@@ -2067,6 +2067,16 @@ RustBuffer uniffi_impala_ffi_fn_func_card_parse_table_cards(RustBuffer text, Rus
 RustBuffer uniffi_impala_ffi_fn_func_card_strip_html(RustBuffer html, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CF_PAIRING_LINK
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CF_PAIRING_LINK
+RustBuffer uniffi_impala_ffi_fn_func_cf_pairing_link(RustBuffer url, RustBuffer key, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CF_PAIRING_PARSE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CF_PAIRING_PARSE
+RustBuffer uniffi_impala_ffi_fn_func_cf_pairing_parse(RustBuffer scanned, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CLOZE_RECALL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CLOZE_RECALL
 RustBuffer uniffi_impala_ffi_fn_func_cloze_recall(RustBuffer front, RustCallStatus *_Nonnull out_status
@@ -2846,6 +2856,18 @@ uint16_t uniffi_impala_ffi_checksum_func_card_parse_table_cards(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CARD_STRIP_HTML
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CARD_STRIP_HTML
 uint16_t uniffi_impala_ffi_checksum_func_card_strip_html(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CF_PAIRING_LINK
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CF_PAIRING_LINK
+uint16_t uniffi_impala_ffi_checksum_func_cf_pairing_link(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CF_PAIRING_PARSE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CF_PAIRING_PARSE
+uint16_t uniffi_impala_ffi_checksum_func_cf_pairing_parse(void
     
 );
 #endif

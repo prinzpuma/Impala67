@@ -1720,6 +1720,10 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1756,6 +1760,10 @@ fun uniffi_impala_ffi_checksum_func_card_parse_impala_txt(
 fun uniffi_impala_ffi_checksum_func_card_parse_table_cards(
 ): Short
 fun uniffi_impala_ffi_checksum_func_card_strip_html(
+): Short
+fun uniffi_impala_ffi_checksum_func_cf_pairing_link(
+): Short
+fun uniffi_impala_ffi_checksum_func_cf_pairing_parse(
 ): Short
 fun uniffi_impala_ffi_checksum_func_cloze_recall(
 ): Short
@@ -3141,6 +3149,10 @@ fun uniffi_impala_ffi_fn_func_card_parse_table_cards(`text`: RustBuffer.ByValue,
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_card_strip_html(`html`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_cf_pairing_link(`url`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_cf_pairing_parse(`scanned`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_cloze_recall(`front`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_compute_goal(`goalMin`: Int,`days`: RustBuffer.ByValue,`today`: Int,`pace`: Double,uniffi_out_err: UniffiRustCallStatus, 
@@ -3468,6 +3480,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_card_strip_html() != 53707.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_cf_pairing_link() != 53897.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_cf_pairing_parse() != 62826.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_cloze_recall() != 52584.toShort()) {
@@ -20495,6 +20513,41 @@ public object FfiConverterTypeSubjects: FfiConverterRustBuffer<Subjects> {
 
 
 
+/**
+ * Verbindungsdaten aus einem Kopplungscode (QR oder Link).
+ */
+data class SyncPairing (
+    var `url`: kotlin.String, 
+    var `key`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSyncPairing: FfiConverterRustBuffer<SyncPairing> {
+    override fun read(buf: ByteBuffer): SyncPairing {
+        return SyncPairing(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SyncPairing) = (
+            FfiConverterString.allocationSize(value.`url`) +
+            FfiConverterString.allocationSize(value.`key`)
+    )
+
+    override fun write(value: SyncPairing, buf: ByteBuffer) {
+            FfiConverterString.write(value.`url`, buf)
+            FfiConverterString.write(value.`key`, buf)
+    }
+}
+
+
+
 data class SyncReport (
     /**
      * Abgerufene Fremd-Events.
@@ -25054,6 +25107,38 @@ public object FfiConverterOptionalTypeSubjectRow: FfiConverterRustBuffer<Subject
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeSyncPairing: FfiConverterRustBuffer<SyncPairing?> {
+    override fun read(buf: ByteBuffer): SyncPairing? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeSyncPairing.read(buf)
+    }
+
+    override fun allocationSize(value: SyncPairing?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeSyncPairing.allocationSize(value)
+        }
+    }
+
+    override fun write(value: SyncPairing?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeSyncPairing.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeAiStatusAction: FfiConverterRustBuffer<AiStatusAction?> {
     override fun read(buf: ByteBuffer): AiStatusAction? {
         if (buf.get().toInt() == 0) {
@@ -27579,6 +27664,30 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_card_strip_html(
         FfiConverterString.lower(`html`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Kopplungslink auf die PWA (`…#cf-pair=<Base64(JSON)>`) für QR-Code und „Kopplungs-Link kopieren“.
+         */ fun `cfPairingLink`(`url`: kotlin.String, `key`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_cf_pairing_link(
+        FfiConverterString.lower(`url`),FfiConverterString.lower(`key`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Gescannten oder eingefügten Kopplungscode auslesen; `None`, wenn Adresse oder Schlüssel fehlen.
+         */ fun `cfPairingParse`(`scanned`: kotlin.String): SyncPairing? {
+            return FfiConverterOptionalTypeSyncPairing.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_cf_pairing_parse(
+        FfiConverterString.lower(`scanned`),_status)
 }
     )
     }
