@@ -5,6 +5,8 @@ import { U } from "./util.js";
 import { BUS } from "./event-bus.js";
 import { LERNZEIT } from "./lernzeit.js";
 import { RENDER_ANKI } from "./render-anki.js";
+import * as SUI from "./settings-ui.js";
+import { iconButton } from "./ui.js";
 
 // controller.js — 🎮 Gamepad-Steuerung für den Lernmodus (Roadmap „Controller für
 // Karteikarten“, umgesetzt 27. Juli 2026). Vier Grundsätze:
@@ -230,24 +232,28 @@ function learnBind(inputId) {
 	reopen();
 }
 
-// ---------- Einstellungen → 🎮 Controller (verdrahtet sich selbst, s. unten) ----------
+// ---------- Einstellungen → Controller (verdrahtet sich selbst, s. unten) ----------
+// Markup aus denselben Bausteinen wie alle Einstellungen (settings-ui.js).
 function settingsHtml() {
 	const p = pads()[0];
 	const m = map();
 	const status = p
-		? U.esc(String(p.id).slice(0, 60)) + " · " + (p.mapping === "standard" ? "Standard-Belegung" : "Belegung anlernen")
-		: "Kein Pad gemeldet — einmal eine Taste am Controller drücken (Browser meldet Pads erst nach einem Tastendruck).";
+		? String(p.id).slice(0, 60) + " · " + (p.mapping === "standard" ? "Standard-Belegung" : "Belegung anlernen")
+		: "Kein Pad gemeldet – einmal eine Taste am Controller drücken (Browser melden Pads erst danach).";
 	const rows = ACTIONS.map((a) =>
-		'<div class="settings-map-row"><span><b>' + U.esc(a.label) + '</b><small>' + U.esc(labelOf(m[a.id])) + '</small></span><span><button type="button" data-padlearn="' + a.id + '">Anlernen</button><button type="button" data-padclear="' + a.id + '" class="icon-only" aria-label="Belegung entfernen">×</button></span></div>').join("");
-	const toggle = (id, label, description, on) => '<div class="settings-row"><span class="settings-row-copy"><b>' + label + '</b><small>' + description + '</small></span><span class="settings-row-control"><label class="switch"><input id="' + id + '" type="checkbox"' + (on ? " checked" : "") + ' aria-label="' + label + '"><span aria-hidden="true"></span></label></span></div>';
-	const group = (title, id, content, note = "") => '<section class="settings-group" id="' + id + '" data-settings-anchor><h3>' + title + '</h3><div class="settings-group-card">' + content + '</div>' + (note ? '<p class="settings-footnote">' + note + '</p>' : "") + '</section>';
-	const statusRow = '<div class="settings-status is-' + (p ? "ok" : "idle") + '"><span class="settings-status-dot"></span><span><b>' + (p ? "Controller verbunden" : "Kein Controller verbunden") + '</b><small>' + status + '</small></span></div>' +
-		toggle("inpController", "Controller-Steuerung", "Bedient denselben Lernmodus wie Maus und Tastatur", enabled()) +
-		toggle("inpPadHud", "Tastenhinweise", "Zeigt die zugehörige Taste direkt an Aktionen", hudOn()) +
-		toggle("inpPadVib", "Vibration", "Kurze Rückmeldung nach einer Bewertung", vibOn());
-	const learning = learn ? '<div class="settings-learn-callout"><b>Drücke jetzt die Taste für „' + U.esc((BY_ID.get(learn) || {}).label || "") + '“</b><button type="button" data-padlearncancel="1">Abbrechen</button></div>' : "";
-	const advanced = '<details class="settings-disclosure"><summary><span><b>Erweitert</b><small>Deadzone und nicht standardisierte HID-Geräte</small></span><span aria-hidden="true">›</span></summary><div class="settings-disclosure-body" id="controller-advanced" data-settings-anchor><label class="settings-range"><span><b>Deadzone</b><small>Aktuell ' + deadzone().toFixed(2) + '</small></span><input id="padDead" type="range" min="0.2" max="0.9" step="0.05" value="' + deadzone() + '"></label><div class="settings-actions"><button type="button" data-padreset="1">Standard-Belegung</button></div><p class="settings-footnote">Generische Controller können Tasten und Achsen roh anlernen; technische HID-Indizes bleiben hier bewusst verborgen.</p></div></details>';
-	return group("Controller", "controller-status", statusRow, "Der Controller wird nur im Lernmodus abgefragt.") + group("Tastenbelegung", "controller-map", learning + rows, "Bewertungstasten decken eine verdeckte Antwort zuerst nur auf.") + advanced;
+		'<div class="settings-map-row"><span class="settings-row-copy"><b>' + U.esc(a.label) + "</b><small>" + U.esc(labelOf(m[a.id])) + "</small></span>" +
+		SUI.button("Anlernen", { data: 'data-padlearn="' + a.id + '"' }) + iconButton("x", "Belegung entfernen", { attrs: { "data-padclear": a.id } }) + "</div>").join("");
+	const statusRow = SUI.status(p ? "ok" : "idle", p ? "Controller verbunden" : "Kein Controller verbunden", status) +
+		SUI.toggle("inpController", "Controller-Steuerung", "Bedient denselben Lernmodus wie Maus und Tastatur", enabled()) +
+		SUI.toggle("inpPadHud", "Tastenhinweise", "Zeigt die zugehörige Taste direkt an Aktionen", hudOn()) +
+		SUI.toggle("inpPadVib", "Vibration", "Kurze Rückmeldung nach einer Bewertung", vibOn());
+	const learning = learn ? '<div class="settings-learn-callout"><b>Drücke jetzt die Taste für „' + U.esc((BY_ID.get(learn) || {}).label || "") + "“</b>" + SUI.button("Abbrechen", { data: 'data-padlearncancel="1"', variant: "quiet" }) + "</div>" : "";
+	const advanced = '<div id="controller-advanced" class="settings-stack" data-settings-anchor>' +
+		'<label class="settings-input-row settings-range"><span><b>Deadzone</b><small>Aktuell ' + deadzone().toFixed(2) + '</small></span><input id="padDead" type="range" min="0.2" max="0.9" step="0.05" value="' + deadzone() + '"></label>' +
+		SUI.actions([{ label: "Standard-Belegung", data: 'data-padreset="1"' }]) + "</div>";
+	return SUI.group("Controller", statusRow, { id: "controller-status", footnote: "Der Controller wird nur im Lernmodus abgefragt." }) +
+		SUI.group("Tastenbelegung", learning + rows, { id: "controller-map", footnote: "Bewertungstasten decken eine verdeckte Antwort zuerst nur auf." }) +
+		SUI.disclosure("Erweitert", "Deadzone und nicht standardisierte HID-Geräte", advanced + '<p class="settings-footnote">Generische Controller können Tasten und Achsen roh anlernen; technische HID-Indizes bleiben bewusst verborgen.</p>');
 }
 
 // Verdrahtung per Capture-Listener — genau wie experimente.js/telemetrie.js. settings.js

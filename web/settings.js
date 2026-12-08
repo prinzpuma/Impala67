@@ -1,6 +1,6 @@
 "use strict";
 
-import { S, STATE, favModels } from "./state.js";
+import { S, STATE, favModels, removeProviderFavorites } from "./state.js";
 import { U } from "./util.js";
 import { DB } from "./db.js";
 import { AI } from "./ai.js";
@@ -10,12 +10,12 @@ import { DRIVE } from "./drive.js";
 import { SETTINGS_SYNC } from "./settings-sync.js";
 import { normalizeDriveSyncMinutes } from "./drive-sync-policy.js";
 import { SETTINGS_LAST_SECTION_KEY, SETTINGS_SECTIONS, resolveSettingsSection, valuesSnapshot, valuesAreDirty, BREAK_REMINDER_KEY } from "./settings-schema.js";
-import { renderSettingsPage, renderSettingsShell, renderSearchResults, hydrateStorageUsage, hydrateDriveStorage, refreshDriveStatusUi, refreshCloudflareStatusUi, renderSettingsModelList, localEmbeddingStatusView } from "./settings-renderer.js";
+import { renderSettingsPage, renderSettingsShell, renderSearchResults, hydrateStorageUsage, hydrateDriveStorage, refreshDriveStatusUi, refreshCloudflareStatusUi, renderSettingsModelList, localEmbeddingStatusView, refreshAiStatusUi, PROVIDER_PRESETS } from "./settings-renderer.js";
 import { backupActionState, updateActionState } from "./settings-action-state.js";
-import { CLOUDFLARE_SYNC } from "./sync-cloudflare.js";
+import { CLOUDFLARE_SYNC, DEFAULT_WORKER_URL } from "./sync-cloudflare.js";
 import { EMBEDDINGS, LOCAL_EMBED_MODEL_ID } from "./embedding.js";
 import { STORAGE_TOOLS } from "./storage-tools.js";
-import { lead } from "./icons.js";
+import { openStackDialog, confirmStack } from "./ui.js";
 
 const renderStatusDot = () => BUS.emit("ui:render-status-dot");
 const render = (opts) => BUS.emit("ui:render", opts);
@@ -153,21 +153,7 @@ async function allowDiscardSettings() {
 	// geschlossenen Fensters weiter als „ungespeichert“ — jeder Einstellungs-Knopf tat dann nichts.
 	const modal = document.querySelector(".settings-modal-v2");
 	if (!modal || !hasUnsavedSettings()) return true;
-	return new Promise((resolve) => {
-		const cancel = U.h("button", { type: "button" }, "Weiter bearbeiten");
-		const discard = U.h("button", { type: "button", class: "danger" }, "Verwerfen");
-		const guard = U.h("div", { class: "settings-guard", role: "presentation" },
-			U.h("div", { class: "settings-guard-dialog", role: "alertdialog", "aria-modal": "true", "aria-labelledby": "settingsGuardTitle" },
-				U.h("h3", { id: "settingsGuardTitle" }, "Änderungen verwerfen?"),
-				U.h("p", null, "Du hast Änderungen noch nicht gespeichert."),
-				U.h("div", { class: "settings-actions" }, cancel, discard)));
-		const finish = (result) => { guard.remove(); resolve(result); };
-		cancel.addEventListener("click", () => finish(false));
-		discard.addEventListener("click", () => finish(true));
-		guard.addEventListener("click", (e) => { if (e.target === guard) finish(false); });
-		modal.appendChild(guard);
-		cancel.focus();
-	});
+	return confirmStack({ title: "Änderungen verwerfen?", hint: "Du hast Änderungen noch nicht gespeichert.", ok: "Verwerfen", cancel: "Weiter bearbeiten", danger: true, alert: true });
 }
 
 function settingsViewModel() {
@@ -232,7 +218,8 @@ export function openSettings(section, anchor) {
 		if (main) fillMain(main, renderSettingsPage(resolved, settingsViewModel()));
 	} else {
 		overlay.hidden = false;
-		overlay.innerHTML = renderSettingsShell(resolved, renderSettingsPage(resolved, settingsViewModel()), settingsSearchQuery);
+		const vm = settingsViewModel();
+		overlay.innerHTML = renderSettingsShell(resolved, renderSettingsPage(resolved, vm), settingsSearchQuery, vm);
 	}
 
 	settingsDraftInitial = valuesSnapshot(explicitSettingsValues());
@@ -240,6 +227,7 @@ export function openSettings(section, anchor) {
 	focusSettingsAnchor(anchor || legacyAnchor);
 	hydrateStorageUsage();
 	hydrateDriveStorage();
+	refreshAiStatusUi();
 	if (resolved === "ai") {
 		renderStatusDot();
 		queueMicrotask(() => {
@@ -286,7 +274,7 @@ export async function handleSyncSecretsToggle(enabled) {
 		// manuellen Sync; offline bleibt die lokale Einstellung sofort wirksam.
 		localStorage.setItem("impala67_drive_secret_scrub", "1");
 	}
-	U.toast(enabled ? "Token-Sync aktiviert." : "Token-Sync deaktiviert: Tokens bleiben lokal.", "success");
+	U.toast(enabled ? "KI-Schlüssel werden mitsynchronisiert." : "KI-Schlüssel bleiben nur auf diesem Gerät.", "success");
 	openSettings("sync");
 }
 
@@ -383,35 +371,20 @@ export async function handleCfPairing() {
 	const { generateQrSvg } = await import("./qrcode.js");
 	const qrSvg = generateQrSvg(pairingLink, 220);
 
-	const modalHtml = `
-		<div class="stack-dialog" id="cfPairModal">
-			<div class="modal modal-sm is-center" role="dialog" aria-modal="true" aria-label="Gerät automatisch koppeln">
-				<h3>${lead("phone")}Gerät automatisch koppeln</h3>
-				<p>Scanne diesen QR-Code mit der Impala67-App auf deinem Smartphone/Tablet (unter <em>Einstellungen → Sync → QR-Code scannen</em>).</p>
-				<div class="qr-code">${qrSvg}</div>
-				<div class="modal-actions is-stacked">
-					<button type="button" id="btnCopyPairLink" class="primary">${lead("link")}Kopplungs-Link kopieren</button>
-					<button type="button" id="btnClosePairModal">Schließen</button>
-				</div>
-			</div>
-		</div>
-	`;
-
-	document.body.insertAdjacentHTML("beforeend", modalHtml);
-
-	document.getElementById("btnCopyPairLink")?.addEventListener("click", async () => {
+	const dlg = openStackDialog({
+		id: "cfPairModal", icon: "phone", title: "Gerät koppeln", center: true,
+		hint: "Scanne den QR-Code mit Impala67 auf dem anderen Gerät (Einstellungen → Sync & Backup → QR-Code scannen).",
+		body: '<div class="qr-code">' + qrSvg + "</div>",
+		actions: [{ label: "Kopplungs-Link kopieren", icon: "link", variant: "primary", id: "btnCopyPairLink" }, { label: "Schließen", close: true }],
+	});
+	dlg.box.querySelector(".modal-actions").classList.add("is-stacked");
+	dlg.box.querySelector("#btnCopyPairLink").addEventListener("click", async () => {
 		try {
 			await navigator.clipboard.writeText(pairingLink);
-			U.toast("Kopplungs-Link kopiert! Sende ihn an dein Smartphone (z. B. via Notizen/Mail).", "success");
+			U.toast("Kopplungs-Link kopiert – schick ihn an dein anderes Gerät (z. B. per Notiz oder Mail).", "success");
 		} catch {
 			U.toast("Kopieren nicht möglich. Bitte manuell teilen.", "warn");
 		}
-	});
-
-	const closeModal = () => document.getElementById("cfPairModal")?.remove();
-	document.getElementById("btnClosePairModal")?.addEventListener("click", closeModal);
-	document.getElementById("cfPairModal")?.addEventListener("click", (e) => {
-		if (e.target.id === "cfPairModal") closeModal();
 	});
 }
 
@@ -614,19 +587,6 @@ export function startAutoDriveSync() {
 	return DRIVE.startAutoSync(handleAutomaticDriveSync);
 }
 
-export async function handleAddProvider() {
-	// FIX: aktuelle (ungespeicherte) Feldwerte übernehmen — vorher verwarf das
-	// Neu-Rendern beim Hinzufügen einer Quelle alle noch nicht gespeicherten Eingaben.
-	const rows = Array.from(document.querySelectorAll("[data-provrow]"));
-	const providers = rows.length ? rows.map((row) => {
-		const val = (sel) => { const el = row.querySelector(sel); return el ? el.value.trim() : ""; };
-		return { id: row.dataset.provrow, name: val("[data-provname]") || row.dataset.provrow, base: val("[data-provbase]"), key: val("[data-provkey]") };
-	}) : (S.settings.aiProviders || []).slice();
-	providers.push({ id: U.uid(), name: "Neue Quelle", base: "", key: "" });
-	await STATE.dispatch("settingsSet", { aiProviders: providers });
-	openSettings("ai", "ai-sources");
-}
-
 function paintUpdateAction(button, mode, version = "") {
 	if (!button) return;
 	const state = updateActionState(mode, version);
@@ -762,33 +722,116 @@ export async function handleApplyCustomModel() {
 	U.toast("Modell übernommen: " + model, "success");
 }
 
-// Verbindungstest für EINE Quellen-Karte mit den aktuellen (auch ungespeicherten)
+// Verbindungstest für EINE Anbieter-Karte mit den aktuellen (auch ungespeicherten)
 // Feldwerten — man muss also nicht erst speichern, um eine Änderung zu prüfen.
 export async function testProviderRow(id, btn) {
 	const row = document.querySelector('[data-provrow="' + id + '"]');
-	if (!row) return;
+	if (!row) return null;
 	const val = (sel) => { const el = row.querySelector(sel); return el ? el.value.trim() : ""; };
 	const box = row.querySelector("[data-provstatus]");
-	if (btn) { btn.disabled = true; btn.textContent = "…"; }
-	if (box) { box.classList.remove("ok", "warn", "bad"); box.textContent = "Prüfe…"; }
+	const label = btn ? btn.textContent : "";
+	if (btn) { btn.disabled = true; btn.textContent = "Prüfe …"; }
+	if (box) { box.className = "settings-provider-status"; box.textContent = "Verbindung wird geprüft …"; }
 	const r = await AI.pingProvider({ id, name: val("[data-provname]") || id, base: val("[data-provbase]"), key: val("[data-provkey]") });
-	if (btn) { btn.disabled = false; btn.textContent = "Testen"; }
-	if (!box) return; // Einstellungen wurden inzwischen geschlossen/gewechselt
-	box.classList.remove("ok", "warn", "bad");
+	if (btn) { btn.disabled = false; btn.textContent = label; }
+	const live = document.querySelector('[data-provrow="' + id + '"] [data-provstatus]');
+	if (!live) return r; // Einstellungen wurden inzwischen geschlossen/gewechselt
 	if (r.ok) {
-		box.classList.add("ok");
-		box.textContent = "Verbunden · " + r.models + " Modelle · " + r.ms + " ms";
+		live.className = "settings-provider-status is-ok";
+		live.textContent = "Verbunden · " + r.models + " Modelle · " + r.ms + " ms";
 	} else if (r.suggestedBase) {
 		// Diagnose mit Lösungsvorschlag (z. B. fehlendes /v1) — ein Klick übernimmt die URL.
-		box.classList.add("warn");
-		box.innerHTML = U.esc(r.error || "URL unvollständig") + ' <button type="button" class="ai-ghost-btn" data-provfixbase="' + U.esc(id) + '" data-base="' + U.esc(r.suggestedBase) + '">/v1 übernehmen</button>';
+		live.className = "settings-provider-status is-warn";
+		live.innerHTML = U.esc(r.error || "URL unvollständig") + ' <button type="button" class="link-btn" data-provfixbase="' + U.esc(id) + '" data-base="' + U.esc(r.suggestedBase) + '">Vorschlag übernehmen</button>';
 	} else {
-		box.classList.add("bad");
-		box.textContent = r.error || "Keine Verbindung";
+		live.className = "settings-provider-status is-bad";
+		live.textContent = r.error || "Keine Verbindung";
 	}
+	return r;
 }
-export const handleProviderTest = (t) => testProviderTestRow(t);
-const testProviderTestRow = (t) => testProviderRow(t.dataset.provtest, t);
+
+// Aktuelle Feldwerte aller Anbieter-Karten (auch ungespeichert), sonst der gespeicherte Stand.
+function providersFromForm() {
+	const rows = Array.from(document.querySelectorAll("[data-provrow]"));
+	if (!rows.length) return (S.settings.aiProviders || []).slice();
+	return rows.map((row) => {
+		const val = (sel) => { const el = row.querySelector(sel); return el ? el.value.trim() : ""; };
+		const known = (S.settings.aiProviders || []).find((p) => p.id === row.dataset.provrow) || {};
+		return { id: row.dataset.provrow, name: val("[data-provname]") || row.dataset.provrow, base: val("[data-provbase]"), key: row.querySelector("[data-provkey]") ? val("[data-provkey]") : known.key || "" };
+	});
+}
+
+// Öffnet die Karte eines Anbieters (z. B. „Zugang eintragen“ im Status oben) und setzt den
+// Fokus ins erste leere Feld.
+export function openProviderCard(id) {
+	const card = document.querySelector('[data-provcard="' + id + '"]');
+	if (!card) return;
+	card.open = true;
+	card.scrollIntoView({ block: "center", behavior: "smooth" });
+	const field = card.querySelector("[data-provkey]") || card.querySelector("[data-provbase]");
+	const empty = [card.querySelector("[data-provbase]"), field].find((el) => el && !el.value.trim());
+	(empty || field)?.focus({ preventScroll: true });
+}
+
+// Anbieter hinzufügen: fertige Vorlage oder eigener (leerer) Eintrag. Offene Eingaben bleiben erhalten.
+export async function handleAddProvider(presetId) {
+	const providers = providersFromForm();
+	const preset = PROVIDER_PRESETS.find((p) => p.id === presetId);
+	if (preset && providers.some((p) => p.id === preset.id)) { openProviderCard(preset.id); return; }
+	const entry = preset ? { id: preset.id, name: preset.name, base: preset.base || DEFAULT_WORKER_URL, key: "" } : { id: U.uid(), name: "Neuer Anbieter", base: "", key: "" };
+	providers.push(entry);
+	// LM Studio direkt aktiv setzen, damit die Modell-Liste ihn sofort zeigt
+	await STATE.dispatch("settingsSet", { aiProviders: providers, ...(entry.id === "local" ? { aiProviderId: "local" } : {}) });
+	S.settingsOpenProvider = entry.id;
+	openSettings("ai");
+	S.settingsOpenProvider = "";
+	queueMicrotask(() => openProviderCard(entry.id));
+	if (entry.id !== "cloudflare") refreshChatModels(true);
+}
+
+async function handleRemoveProvider(id) {
+	const providers = providersFromForm().filter((p) => p.id !== id);
+	const patch = { aiProviders: providers };
+	// War der entfernte Anbieter aktiv, zeigten aiProviderId/aiModel sonst ins Leere.
+	if (S.settings.aiProviderId === id) {
+		patch.aiProviderId = providers[0] ? providers[0].id : "";
+		patch.aiModel = "";
+	}
+	if (S.settings.embedProviderId === id) patch.embedProviderId = "";
+	removeProviderFavorites(id);
+	await STATE.dispatch("settingsSet", patch);
+	openSettings("ai");
+	checkAI();
+}
+
+// „Speichern & testen“: alle offenen Eingaben speichern, dann diesen Anbieter prüfen und bei
+// Erfolg die Modell-Liste neu laden.
+async function handleSaveProvider(id, btn) {
+	await handleSaveSettings();
+	const r = await testProviderRow(id, btn);
+	if (r?.ok) refreshChatModels(true);
+}
+
+// Klicks der Anbieter-Karten (Einstellungen → KI)
+document.addEventListener("click", async (e) => {
+	const t = e.target?.closest?.("[data-provopen],[data-provpreset],[data-provtest],[data-provsave],[data-provdel],[data-provfixbase]");
+	if (!t || !t.closest(".settings-modal-v2")) return;
+	e.preventDefault();
+	e.stopPropagation();
+	const d = t.dataset;
+	if (d.provopen) openProviderCard(d.provopen);
+	else if (d.provpreset) await handleAddProvider(d.provpreset);
+	else if (d.provtest) await testProviderRow(d.provtest, t);
+	else if (d.provsave) await handleSaveProvider(d.provsave, t);
+	else if (d.provdel) {
+		const name = (S.settings.aiProviders || []).find((p) => p.id === d.provdel)?.name || "diesen Anbieter";
+		if (await confirmStack({ title: "Anbieter entfernen?", hint: "„" + name + "“ und seine Zugangsdaten werden entfernt.", ok: "Entfernen", danger: true })) await handleRemoveProvider(d.provdel);
+	} else if (d.provfixbase) {
+		const base = document.querySelector('[data-provrow="' + d.provfixbase + '"] [data-provbase]');
+		if (base) { base.value = d.base || ""; refreshSettingsDirtyState(); }
+		await testProviderRow(d.provfixbase);
+	}
+}, true);
 
 // Das Produkt bietet bewusst nur das geprüfte lokale Bekko-Modell an.
 // Lokales Embedding-Modell (Bekko a8m): Status aktualisieren und UI synchronisieren.
@@ -796,31 +839,34 @@ export async function refreshEmbeddingModels() {
 	await updateLocalEmbeddingManagerUi();
 }
 
-export async function updateLocalEmbeddingManagerUi() {
-	const statusEl = U.el("localEmbeddingStatus");
-	if (!statusEl) return;
-	const msgEl = U.el("localEmbeddingMsg");
-	const actionsEl = U.el("localEmbeddingActions");
+// Zustand der Zeile „Semantische Suche“: Punkt, Text, Knöpfe, Fortschritt
+function embeddingUi() {
+	const status = U.el("localEmbeddingStatus");
 	const progress = U.el("localEmbeddingProgress");
-	const inpEmbed = U.el("inpEmbed");
-	const modelId = LOCAL_EMBED_MODEL_ID;
-	const configured = inpEmbed?.value === "local::" + modelId;
+	return {
+		status,
+		msg: U.el("localEmbeddingMsg"),
+		actions: U.el("localEmbeddingActions"),
+		progress,
+		fill: progress?.firstElementChild,
+		tone(tone) { const dot = status?.querySelector(".status-dot"); if (dot) dot.className = "status-dot is-" + tone; },
+	};
+}
 
+export async function updateLocalEmbeddingManagerUi() {
+	const ui = embeddingUi();
+	if (!ui.status) return;
+	const configured = U.el("inpEmbed")?.value === "local::" + LOCAL_EMBED_MODEL_ID;
 	try {
-		const status = await EMBEDDINGS.getLocalStatus(modelId);
-		const view = localEmbeddingStatusView({
-			configured,
-			cached: !!status.cached,
-			partial: !!status.partial,
-			sizeMb: status.sizeMb || 165,
-		});
-		statusEl.className = view.statusClass;
-		if (msgEl) msgEl.textContent = view.msg;
-		if (actionsEl) actionsEl.innerHTML = view.actionHtml;
-		if (progress) progress.hidden = true;
+		const status = await EMBEDDINGS.getLocalStatus(LOCAL_EMBED_MODEL_ID);
+		const view = localEmbeddingStatusView({ configured, cached: !!status.cached, partial: !!status.partial, sizeMb: status.sizeMb || 165 });
+		ui.tone(view.tone);
+		if (ui.msg) ui.msg.textContent = view.msg;
+		if (ui.actions) ui.actions.innerHTML = view.actionHtml;
+		if (ui.progress) ui.progress.hidden = true;
 	} catch (err) {
-		statusEl.className = "settings-status is-warn";
-		if (msgEl) msgEl.textContent = "Status konnte nicht ermittelt werden: " + (err.message || err);
+		ui.tone("warn");
+		if (ui.msg) ui.msg.textContent = "Status konnte nicht ermittelt werden: " + (err.message || err);
 	}
 }
 
@@ -840,39 +886,33 @@ export async function handleEnableLocalEmbedding() {
 let isDownloadingLocalEmbedding = false;
 export async function handleDownloadLocalEmbedding() {
 	if (isDownloadingLocalEmbedding) return;
-	const statusEl = U.el("localEmbeddingStatus");
-	const actionsEl = U.el("localEmbeddingActions");
-	const progress = U.el("localEmbeddingProgress");
-	const fill = progress?.querySelector(".progress-fill");
-	const msgEl = U.el("localEmbeddingMsg");
+	const ui = embeddingUi();
 	const inpEmbed = U.el("inpEmbed");
 	const modelId = LOCAL_EMBED_MODEL_ID;
+	const busyButton = (label) => '<button type="button" id="btnDownloadLocalEmbedding" class="btn-sm" disabled>' + U.esc(label) + "</button>";
 
 	isDownloadingLocalEmbedding = true;
-	if (statusEl) statusEl.className = "settings-status is-warn";
-	if (actionsEl) actionsEl.innerHTML = '<button type="button" id="btnDownloadLocalEmbedding" class="secondary" disabled>Lädt…</button>';
-	if (progress) progress.hidden = false;
-	if (fill) fill.style.width = "0%";
-	if (msgEl) msgEl.textContent = "Lade Modell-Dateien herunter… Bitte warten.";
+	ui.tone("busy");
+	if (ui.actions) ui.actions.innerHTML = busyButton("Lädt …");
+	if (ui.progress) ui.progress.hidden = false;
+	if (ui.fill) ui.fill.style.width = "0%";
+	if (ui.msg) ui.msg.textContent = "Lade Modell-Dateien herunter …";
 
 	const unsub = EMBEDDINGS.onProgress((p) => {
-		if (p.progress !== undefined) {
-			const pct = Math.min(100, Math.max(0, Math.round(p.progress)));
-			if (fill) fill.style.width = pct + "%";
-			const btn = actionsEl?.querySelector("button");
-			if (btn) btn.textContent = `Lädt… ${pct}%`;
-			if (msgEl) {
-				const fileInfo = p.file ? ` (${p.file})` : "";
-				msgEl.textContent = `Gesamtfortschritt: ${pct}%${fileInfo}`;
-			}
-		}
+		if (p.progress === undefined) return;
+		const pct = Math.min(100, Math.max(0, Math.round(p.progress)));
+		if (ui.fill) ui.fill.style.width = pct + "%";
+		ui.progress?.setAttribute("aria-valuenow", String(pct));
+		const btn = ui.actions?.querySelector("button");
+		if (btn) btn.textContent = "Lädt … " + pct + " %";
+		if (ui.msg) ui.msg.textContent = "Fortschritt " + pct + " %" + (p.file ? " (" + p.file + ")" : "");
 	});
 
 	try {
 		await EMBEDDINGS.downloadLocal(modelId);
 		unsub();
-		if (fill) fill.style.width = "100%";
-		U.toast("Lokales Modell erfolgreich heruntergeladen!", "success");
+		if (ui.fill) ui.fill.style.width = "100%";
+		U.toast("Lokales Modell heruntergeladen.", "success");
 		await STATE.dispatch("settingsSet", { embedProviderId: "local", embedModel: modelId });
 		if (inpEmbed) inpEmbed.value = "local::" + modelId;
 		await updateLocalEmbeddingManagerUi();
@@ -880,12 +920,12 @@ export async function handleDownloadLocalEmbedding() {
 	} catch (err) {
 		unsub();
 		U.toast("Fehler beim Herunterladen: " + (err.message || err), "error");
-		if (msgEl) msgEl.textContent = "Fehler: " + (err.message || err);
-		if (statusEl) statusEl.className = "settings-status is-warn";
-		if (actionsEl) actionsEl.innerHTML = '<button type="button" id="btnDownloadLocalEmbedding" class="primary">Erneut versuchen</button>';
+		if (ui.msg) ui.msg.textContent = "Fehler: " + (err.message || err);
+		ui.tone("warn");
+		if (ui.actions) ui.actions.innerHTML = '<button type="button" id="btnDownloadLocalEmbedding" class="btn-sm primary">Erneut versuchen</button>';
 	} finally {
 		isDownloadingLocalEmbedding = false;
-		if (progress) progress.hidden = true;
+		if (ui.progress) ui.progress.hidden = true;
 	}
 }
 
@@ -1142,16 +1182,12 @@ document.addEventListener("change", (e) => {
 
 document.addEventListener("keydown", (e) => {
 	if (!document.querySelector(".settings-modal-v2")) return;
-	const guard = document.querySelector(".settings-guard");
-	if (guard && e.key === "Escape") {
-		e.preventDefault();
-		guard.querySelector("button")?.click();
-		return;
-	}
+	// Ein Dialog über den Einstellungen (Rückfrage, QR-Code, Experiment) regelt Escape selbst.
+	if (document.querySelector(".stack-dialog, .exp-modal-backdrop")) return;
 	if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
 		e.preventDefault();
 		U.el("settingsSearch")?.focus();
-	} else if (e.key === "Escape" && !document.querySelector(".exp-modal-backdrop")) {
+	} else if (e.key === "Escape") {
 		e.preventDefault();
 		requestCloseSettings();
 	}
@@ -1222,6 +1258,7 @@ export const SETTINGS = {
 	refreshSettingsDirtyState,
 	refreshDriveStatusUi,
 	refreshCloudflareStatusUi,
+	refreshAiStatusUi,
 	hasUnsavedSettings,
 	SETTINGS_SECTIONS,
 	handleDriveLogin,
@@ -1244,7 +1281,6 @@ export const SETTINGS = {
 	paintSettingsModels,
 	handleApplyCustomModel,
 	testProviderRow,
-	handleProviderTest,
 	handleCheckUpdate,
 	handleApplyPwaUpdate,
 	handleUpdateAction,

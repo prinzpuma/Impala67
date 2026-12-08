@@ -131,12 +131,14 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Drive: Fehlertexte, Ergebnis-Toasts, Sichern beim Schließen | 🟡 | 🟡 |
 | Backup-Ampel | prüfen | 🟡 nur Zeitstempel |
 | Profiler-Modus „Alle Messpunkte“ | – | ❌ |
-| Lokale KI: Embedding-Modell | ❌ nicht im Suchindex | ✅ |
+| Anbieter: KI-Anbieter | ❌ nicht im Suchindex | ✅ |
+| Lokale KI: Semantische Suche | ❌ nicht im Suchindex | ✅ |
+| Verhalten: App-Werkzeuge erlauben | ❌ nicht im Suchindex | ✅ |
 | Beta-Lernfunktionen | ❌ nicht im Suchindex | ✅ |
 | Controller: Mit Controller lernen | ❌ nicht im Suchindex | ✅ |
 | Controller: Tastenbelegung | ❌ nicht im Suchindex | ❌ nicht im Suchindex |
 | Controller: Deadzone & HID | ❌ nicht im Suchindex | ❌ nicht im Suchindex |
-| Google Drive: Tokens über Drive synchronisieren | ❌ nicht im Suchindex | ✅ |
+| Privatsphäre: KI-Schlüssel mitsynchronisieren | ❌ nicht im Suchindex | ✅ |
 | Erweitert: Google Client-ID | ❌ nicht im Suchindex | ✅ |
 | App: App-Updates | ❌ nicht im Suchindex | ✅ |
 

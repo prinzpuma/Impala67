@@ -142,10 +142,10 @@ select option, select optgroup { background: var(--menu-bg); color: var(--text) 
 kbd, .kbd { display: inline-block; min-width: 1.5em; padding: 1px 5px; border: 1px solid var(--edge); border-radius: var(--radius-xs); background: var(--surface); color: var(--text2); font: 500 var(--text-2xs)/1.4 var(--font-mono); text-align: center; white-space: nowrap }
 .status-dot { display: inline-block; flex: 0 0 9px; width: 9px; height: 9px; border-radius: 50%; background: var(--text2); box-shadow: 0 0 0 4px var(--surface) }
 .status-dot.is-ok { background: var(--success); box-shadow: 0 0 0 4px var(--success-soft) }
-.status-dot.is-warn { background: var(--warn); box-shadow: 0 0 0 4px rgb(var(--c-yellow) / .12) }
+.status-dot.is-warn { background: var(--warn); box-shadow: 0 0 0 4px var(--warn-soft) }
 .status-dot.is-bad { background: var(--danger); box-shadow: 0 0 0 4px var(--danger-soft) }
 .status-dot.is-idle { opacity: .7 }
-.status-dot.is-busy { animation: softPulse 1.4s ease-in-out infinite }
+.status-dot.is-busy { background: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); animation: softPulse 1.4s ease-in-out infinite }
 
 /* 6. Flächen --------------------------------------------------------------- */
 .card { border-radius: var(--radius-xl); background: var(--panel-solid); box-shadow: var(--shadow-card) }
@@ -257,8 +257,8 @@ body :is(.hv-btn, .hv-ghost, .hv-alert, .hv-pin, .anki-modes button, .deck-study
 .modal-lg { width: min(760px, 100%) }
 .modal > h3, .modal-head h3 { padding-right: 36px; font-size: 17px; font-weight: var(--weight-strong); line-height: 1.35 }
 .modal .hint, .modal > p { color: var(--text2); font-size: var(--text-base) }
-/* :where hält die Spezifität niedrig, damit Bereiche (z. B. Einstellungen) eigene Labels gestalten können */
-.modal label:where(:not(.switch, .field, .search-field)) { display: block; margin-bottom: var(--space-1); color: var(--text2); font-size: var(--text-sm) }
+/* Nur Labels ohne eigene Klasse; :where hält die Spezifität niedrig */
+.modal label:where(:not([class])) { display: block; margin-bottom: var(--space-1); color: var(--text2); font-size: var(--text-sm) }
 .modal > input, .modal > textarea, .modal > select { width: 100% }
 .modal-x { position: absolute; top: 10px; right: 10px; z-index: 2; width: 28px; height: 28px }
 .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); margin-top: var(--space-1-5) }

@@ -7,6 +7,8 @@ import { PDFS } from "./pdfs.js";
 import { TELE } from "./telemetrie.js";
 import { icon, lead } from "./icons.js";
 import { BUS } from "./event-bus.js";
+import { openStackDialog } from "./ui.js";
+import * as SUI from "./settings-ui.js";
 
 // experimente.js — 🧪 Experimentelle KI-Lernmodi (Phase 2 aus „kommt noch“)
 // ---------------------------------------------------------------------------
@@ -85,34 +87,22 @@ export const EXP = (() => {
 	// Quiz) lief nie durch U.renderMath. Helfer nach jedem innerHTML aufrufen.
 	const mathify = (el) => { try { if (el && typeof U.renderMath === "function") U.renderMath(el); } catch (err) { /* KaTeX optional */ } };
 
-	// ---------- Leichtes eigenes Modal ----------
-	function openModal(title, bodyHtml) {
+	// ---------- Dialog (Baukasten: UI.openStackDialog, liegt auch über dem Lernmodus) ----------
+	let currentModal = null;
+	function openModal(iconName, title, bodyHtml) {
 		closeModal();
-		const bd = document.createElement("div");
-		bd.className = "exp-modal-backdrop";
-		bd.innerHTML = '<div class="exp-modal"><div class="exp-modal-head"><b>' + title + "</b>" +
-			'<button type="button" class="mini" data-expclose="1" title="Schließen">✕</button></div>' +
-			'<div class="exp-modal-body">' + bodyHtml + "</div></div>";
-		bd.addEventListener("click", (e) => {
-			if (e.target === bd || (e.target.closest && e.target.closest("[data-expclose]"))) closeModal();
-		});
-		document.body.appendChild(bd);
-		mathify(bd);
-		return bd;
+		currentModal = openStackDialog({ icon: iconName, title, size: "", cls: "exp-modal", wrapCls: "exp-modal-backdrop", body: '<div class="exp-modal-body">' + bodyHtml + "</div>", focus: false, onClose: () => { currentModal = null; } });
+		mathify(currentModal.el);
+		return currentModal.el;
 	}
 	function closeModal() {
-		const old = document.querySelector(".exp-modal-backdrop");
-		if (old) old.remove();
+		if (currentModal) currentModal.close();
 	}
 
 	// ---------- Einstellungs-Sektion (settings.js ruft settingsHtml auf) ----------
 	function settingsHtml() {
-		let h = "";
-		FEATURES.forEach((f) => {
-			h += '<div class="settings-row"><span class="settings-row-copy"><b>' + lead(f[3]) + U.esc(f[1]) + '</b><small>' + U.esc(f[2]) + '</small></span><span class="settings-row-control"><label class="switch"><input type="checkbox" data-expflag="' + f[0] + '"' + (on(f[0]) ? " checked" : "") + ' aria-label="' + U.esc(f[1]) + '"><span aria-hidden="true"></span></label></span></div>';
-		});
-		h += '<div class="settings-actions"><button type="button" data-expfehler="1"' + (on("fehler") ? "" : " disabled") + '>Fehler-Detektor jetzt starten</button></div>';
-		return h;
+		return FEATURES.map((f) => SUI.toggle("", f[1], f[2], on(f[0]), { attrs: 'data-expflag="' + f[0] + '"' })).join("") +
+			SUI.actions([{ label: "Fehler-Detektor jetzt starten", data: 'data-expfehler="1"', disabled: !on("fehler") }]);
 	}
 
 	// Toggles verdrahten sich selbst (Capture) — settings.js braucht keine Logik.
@@ -311,7 +301,7 @@ export const EXP = (() => {
 	async function openMc(btn) {
 		const card = S.cards[btn && btn.dataset.card] || displayedCard();
 		if (!card) return;
-		const bd = openModal(lead("target") + "Distraktor-Quiz", '<div class="exp-wait">Quiz wird erstellt …</div>');
+		const bd = openModal("target", "Distraktor-Quiz", '<div class="exp-wait">Quiz wird erstellt …</div>');
 		try {
 			const raw = await ask("Karteikarte:\nFrage: " + card.front + "\nAntwort: " + card.back +
 				'\n\nBaue daraus eine Multiple-Choice-Frage: 1 korrekte Antwort + 3 PLAUSIBLE Falschantworten (typische Denkfehler/Verwechslungen). Erkläre zu JEDER Option in einem Satz, warum sie richtig bzw. falsch ist.\nAntworte NUR als JSON: {"frage":"…","optionen":[{"text":"…","korrekt":true,"warum":"…"}]}');
@@ -396,7 +386,7 @@ export const EXP = (() => {
 		const card = S.cards[cardId] || displayedCard();
 		if (!card) return;
 		feynCard = card;
-		openModal(lead("explain") + "Feynman-Modus",
+		openModal("explain", "Feynman-Modus",
 			'<div class="md">' + U.md(card.front) + "</div>" +
 			'<p class="hint">Erkläre die Antwort in eigenen Worten — so einfach, dass es ein Kind versteht.</p>' +
 			'<textarea class="exp-answer" rows="5" placeholder="Meine Erklärung …"></textarea>' +
@@ -479,7 +469,7 @@ export const EXP = (() => {
 
 	// ---------- 🤔 Elaborative Interrogation ----------
 	async function askWhy(card) {
-		const bd = openModal(lead("help") + "Und warum?",
+		const bd = openModal("help", "Und warum?",
 			'<p class="hint">Elaborative Interrogation: kurz begründen verankert das Wissen tiefer. Überspringen ist ok.</p>' +
 			'<div class="exp-wait">Folgefrage wird erstellt …</div>');
 		try {
@@ -491,7 +481,7 @@ export const EXP = (() => {
 			body.innerHTML = '<div class="md">' + U.md(q) + "</div>" +
 				'<textarea class="exp-answer" rows="3" placeholder="Deine Begründung …"></textarea>' +
 				'<div class="row-btns"><button type="button" data-expwhy="1">Prüfen</button>' +
-				'<button type="button" data-expclose="1">Überspringen</button></div>';
+				'<button type="button" data-stack-close>Überspringen</button></div>';
 			mathify(body);
 			body.querySelector("[data-expwhy]").addEventListener("click", async (ev) => {
 				const b = ev.currentTarget;
@@ -522,7 +512,7 @@ export const EXP = (() => {
 		const thema = window.prompt("Zu welchem Thema soll die KI eine Erklärung mit eingebauten Fehlern schreiben?");
 		if (!thema) return;
 		track("fehler", { thema });
-		const bd = openModal(lead("bug") + "Fehler-Detektor", '<div class="exp-wait">Text wird erstellt …</div>');
+		const bd = openModal("bug", "Fehler-Detektor", '<div class="exp-wait">Text wird erstellt …</div>');
 		try {
 			const raw = await ask('Schreibe eine kurze Erklärung (5–8 Sätze) zum Thema „' + thema +
 				'“ und baue GENAU 2 sachliche Fehler ein (plausibel, keine Tippfehler).\nAntworte NUR als JSON: {"text":"…","fehler":[{"falsch":"Zitat aus dem Text","richtig":"Korrektur","warum":"…"}]}');
@@ -561,7 +551,7 @@ export const EXP = (() => {
 		const src = String(page.content || "").slice(0, 6000);
 		if (src.length < 200) return;
 		track("pretest", { pageId: page.id });
-		const bd = openModal(lead("book-open") + "Pre-Testing: " + U.esc(page.title || "Neues PDF"), '<div class="exp-wait">Vorab-Fragen werden erstellt …</div>');
+		const bd = openModal("book-open", "Pre-Testing: " + (page.title || "Neues PDF"), '<div class="exp-wait">Vorab-Fragen werden erstellt …</div>');
 		try {
 			const raw = await ask("Textauszug:\n" + src +
 				'\n\nErzeuge 4 kurze Vorab-Fragen mit knapper Musterantwort, die das Kernwissen dieses Textes abfragen.\nAntworte NUR als JSON: {"fragen":[{"q":"…","a":"…"}]}');

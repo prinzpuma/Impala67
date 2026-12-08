@@ -80,34 +80,89 @@ export function iconButton(name, label, opts = {}) {
 }
 
 // ---------- Dialoge ----------
-// Einheitlicher Dialog im #overlay: Titel, optionaler Hinweis, eigener Inhalt (HTML), Aktionen.
-// actions: [{ label, variant?, id?, attrs?, close? }] – close: true schließt nur (id btnCloseOverlay).
-// Liefert HTML; openDialog() schreibt es ins Overlay.
-export function dialog({ title, hint = "", body = "", actions = [], size = "sm", cls = "", closeButton = true } = {}) {
+// Einheitlicher Dialog: Kopf (optional Icon + Titel), Hinweis, eigener Inhalt (HTML), Aktionszeile.
+// actions: [{ label, variant?, id?, icon?, attrs?, disabled?, close? } | "spacer"] – close: true schließt nur.
+// stack: Dialog liegt über einem offenen Dialog (openStackDialog); Schließen-Knöpfe tragen dann
+// data-stack-close statt der ID btnCloseOverlay. Liefert HTML; openDialog() schreibt es ins #overlay.
+export function dialog({ title, icon: ic = "", hint = "", body = "", actions = [], size = "sm", cls = "", closeButton = true, stack = false, center = false, attrs: boxAttrs = null } = {}) {
+	const closeAttrs = stack ? { "data-stack-close": "" } : { id: "btnCloseOverlay" };
 	const acts = actions.length
 		? '<div class="modal-actions">' + actions.map((a) => a === "spacer" ? '<span class="spacer"></span>'
-			: button(a.label, { variant: a.variant, id: a.close ? "btnCloseOverlay" : a.id, attrs: a.attrs, icon: a.icon, disabled: a.disabled })).join("") + "</div>"
+			: button(a.label, { variant: a.variant, id: a.close ? undefined : a.id, attrs: a.close ? Object.assign({}, closeAttrs, a.attrs) : a.attrs, icon: a.icon, disabled: a.disabled })).join("") + "</div>"
 		: "";
-	return '<div class="' + ["modal", size ? "modal-" + size : "", cls].filter(Boolean).join(" ") + '" role="dialog" aria-modal="true"' + (title ? ' aria-label="' + esc(title) + '"' : "") + ">" +
-		(closeButton ? iconButton("x", "Schließen", { cls: "modal-x", id: "btnCloseOverlay" }) : "") +
-		(title ? "<h3>" + esc(title) + "</h3>" : "") +
+	const box = Object.assign({ class: ["modal", size ? "modal-" + size : "", center ? "is-center" : "", cls].filter(Boolean).join(" "), role: "dialog", "aria-modal": "true", "aria-label": title || null }, boxAttrs);
+	return "<div" + attrs(box) + ">" +
+		(closeButton ? iconButton("x", "Schließen", { cls: "modal-x", attrs: closeAttrs }) : "") +
+		(title ? "<h3>" + (ic ? icon(ic, "i-lead") : "") + esc(title) + "</h3>" : "") +
 		(hint ? '<p class="hint">' + esc(hint) + "</p>" : "") +
 		body + acts + "</div>";
 }
 
-// Öffnet einen Dialog im #overlay (beendet vorher einen offenen, siehe U.takeOverlay) und
-// fokussiert das erste Eingabefeld. Gibt die Dialog-Box zurück (oder null ohne #overlay).
+function focusFirst(box, opts) {
+	if (!box || opts.focus === false) return;
+	const field = box.querySelector("input:not([type=hidden]):not([type=checkbox]):not([type=radio]), textarea, select") || box.querySelector(".modal-actions .primary, .modal-actions button");
+	if (!field) return;
+	field.focus();
+	if (opts.select && typeof field.select === "function") field.select();
+}
+
+// Öffnet einen Dialog im #overlay. Ein noch offener Dialog mit Schließweg (U.confirm) wird vorher
+// beendet – dieselbe Regel wie U.takeOverlay in util.js. Fokussiert das erste Eingabefeld.
+// Gibt die Dialog-Box zurück (oder null ohne #overlay).
 export function openDialog(overlay, opts) {
 	if (!overlay) return null;
+	if (typeof overlay._close === "function") { const close = overlay._close; delete overlay._close; close(); }
+	overlay.classList.remove("change-overlay");
 	overlay.innerHTML = dialog(opts);
 	overlay.hidden = false;
 	const box = overlay.firstElementChild;
-	const field = box && box.querySelector("input:not([type=hidden]):not([type=checkbox]), textarea, select");
-	if (field && opts.focus !== false) {
-		field.focus();
-		if (opts.select && typeof field.select === "function") field.select();
-	}
+	focusFirst(box, opts);
 	return box;
 }
 
-export const UI = { attrs, menu, menuItem, menuItems, button, iconButton, dialog, openDialog };
+// Dialog über einem offenen Dialog (z. B. QR-Code aus den Einstellungen): eigener Abdunkler im body.
+// Schließt bei Klick daneben, Escape und Knöpfen mit data-stack-close; opts.onClose läuft genau einmal.
+// Gibt { el, box, close } zurück.
+export function openStackDialog(opts = {}) {
+	const wrap = document.createElement("div");
+	wrap.className = ("stack-dialog " + (opts.wrapCls || "")).trim();
+	if (opts.id) wrap.id = opts.id;
+	wrap.innerHTML = dialog(Object.assign({}, opts, { stack: true }));
+	let open = true;
+	const close = () => {
+		if (!open) return;
+		open = false;
+		document.removeEventListener("keydown", onKey, true);
+		wrap.remove();
+		if (opts.onClose) opts.onClose();
+	};
+	const onKey = (e) => {
+		const all = document.querySelectorAll(".stack-dialog");
+		if (e.key !== "Escape" || all[all.length - 1] !== wrap) return;
+		e.preventDefault();
+		e.stopPropagation();
+		close();
+	};
+	wrap.addEventListener("click", (e) => { if (e.target === wrap || e.target.closest("[data-stack-close]")) close(); });
+	document.addEventListener("keydown", onKey, true);
+	document.body.appendChild(wrap);
+	const box = wrap.firstElementChild;
+	focusFirst(box, opts);
+	return { el: wrap, box, close };
+}
+
+// Rückfrage über einem offenen Dialog (z. B. in den Einstellungen, deren Eingaben erhalten bleiben
+// sollen). Liefert true nur bei „ok“; Escape, Klick daneben und „Abbrechen“ liefern false.
+export function confirmStack({ title, hint = "", ok = "OK", cancel = "Abbrechen", danger = false, alert = false } = {}) {
+	return new Promise((resolve) => {
+		let result = false;
+		const dlg = openStackDialog({
+			title, hint, closeButton: false, attrs: alert ? { role: "alertdialog" } : null,
+			actions: [{ label: cancel, close: true }, { label: ok, variant: danger ? "danger" : "primary", attrs: { "data-stack-ok": "" } }],
+			onClose: () => resolve(result),
+		});
+		dlg.box.querySelector("[data-stack-ok]").addEventListener("click", () => { result = true; dlg.close(); });
+	});
+}
+
+export const UI = { attrs, menu, menuItem, menuItems, button, iconButton, dialog, openDialog, openStackDialog, confirmStack };

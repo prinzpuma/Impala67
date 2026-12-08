@@ -74,6 +74,12 @@
 	--motion-base: 180ms;
 	--motion-slow: 260ms;
 
+	/* Musterfarben der Akzent-Auswahl (RGB, wie die dunklen Akzente in settings.js) */
+	--swatch-blue: 110 160 220;
+	--swatch-violet: 164 140 220;
+	--swatch-green: 120 180 130;
+	--swatch-orange: 236 128 72;
+
 	/* Ebenen (z-index) – nur diese Werte verwenden */
 	--z-menu: 40;          /* Seiten-/Modell-/Kontextmenüs */
 	--z-editor-pop: 400;   /* Slash-, Block- und Mathe-Menüs im Editor */
@@ -229,6 +235,8 @@ body.light {
 	--hover-bg: color-mix(in srgb, var(--text) 4%, var(--panel-solid)); /* deckende Hover-Fläche für Karten */
 
 	--due-soft: color-mix(in srgb, var(--warn) 18%, transparent);
+	--warn-soft: color-mix(in srgb, var(--warn) 14%, transparent);
+	--warn-border: color-mix(in srgb, var(--warn) 45%, transparent);
 }
 :root, body {
 	--accent-soft: rgb(var(--accent-rgb) / .14);

@@ -44,9 +44,7 @@ body.perf-mode :is(.lz-tier, .lz-eye, .lz-z) { animation:none }
 /* Konfidenz-Abfrage im Lernmodus (telemetrie.js) */
 .confidence-row { display: flex; align-items: center; justify-content: center; gap: var(--space-1-5); flex-wrap: wrap; margin-top: 14px }
 /* ================= 🧪 Experimente (experimente.js) ================= */
-.exp-modal-backdrop { position: fixed; inset: 0; z-index: var(--z-ai-sheet); background: var(--overlay-bg); display: flex; align-items: center; justify-content: center; padding: 18px }
-.exp-modal { background: var(--menu-bg); border: 1px solid var(--edge); border-radius: var(--radius-lg); width: min(640px, 100%); max-height: 85dvh; overflow: auto; padding: var(--space-4) 18px }
-.exp-modal-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2) }
+.exp-modal { width: min(640px, 100%) }   /* Dialog aus UI.openStackDialog */
 .exp-answer { width: 100%; min-height: 64px; margin: var(--space-2) 0 }
 .exp-feedback, .exp-feynout:not(:empty), .exp-hint-box { border: 1px solid var(--edge); border-radius: var(--radius-lg); padding: 10px var(--space-3); margin-top: 10px }
 .exp-hint-box { max-width: 560px; margin: 10px auto 0; text-align: left }

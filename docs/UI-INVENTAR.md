@@ -132,8 +132,14 @@ Lasso (`heft-lasso.js`), Vorlagen/Seiten (`heft-pages-ui.js`), Scanner (`heft-sc
 
 ## 9. Einstellungen (Dialog)
 
-Navigation links (`web/settings-renderer.js:427`, Abschnitte `web/settings-schema.js:7-13`):
-Übersicht · Darstellung · KI · Lernen · Sync & Backup · App & Speicher. Inhalt rechts.
+Navigation links (`renderSettingsShell` in `web/settings-renderer.js`, Abschnitte `SETTINGS_SECTIONS` in `web/settings-schema.js`):
+Übersicht · KI · Darstellung · Lernen · Sync & Backup · App & Speicher. Inhalt rechts, Suche oben in der Navigation (Strg K).
+
+- **Übersicht**: je eine Statuszeile für KI (`#overview-ai`), Sync, Backup, Speicher und Version, jeweils mit Sprung in den Bereich.
+- **KI**: oben der Status „KI bereit / nicht erreichbar / Einrichtung fehlt“ (`aiStatusView`, Knopf „Erneut prüfen“ `#btnRecheckAI`) mit genau einem nächsten Schritt; darunter Modell (Suche, Favoriten), Anbieter als Liste mit Zustandspunkt (Impala AI über den Sync-Schlüssel, Google, OpenAI, lokal) – Bearbeiten klappt die Zeile auf, Entfernen fragt über `UI.confirmStack`; dann Lokale KI (Semantische Suche/Embeddings) und Verhalten (App-Werkzeuge, Systemprompt).
+- **Sync & Backup**: Cloudflare Live-Sync, Google Drive, Privatsphäre („KI-Schlüssel mitsynchronisieren“, gilt für beide Wege), Backup & Wiederherstellung, weitere Exporte, Erweitert.
+- **App & Speicher**: Speicherbalken und Aufteilung, App-Updates, Experimente, Gefahrenzone, Für Entwickler.
+- Bausteine: `web/settings-ui.js` (Zeile, Schalter, Feld, Statuszeile, Gruppe, Aufklapper) – Aussehen nur aus `ui.css`, `css/settings.css` regelt Lage und Abstände.
 
 ## 10. Weitere Ebenen
 
@@ -164,5 +170,5 @@ Ladereihenfolge in `web/index.html` = Kaskade:
 Regeln:
 - Hover ist neutral (`--hover`), Auswahl trägt die Akzentfarbe (`--selected`); Knopfform immer `--radius-btn`.
 - Menüs entstehen aus Daten mit `UI.menu()` (`web/ui.js`): Einträge, Trenner, Überschriften, Untermenüs (`submenu`, Kopf `back`). Lage, Schließen, Untermenü-Wechsel und Pfeiltasten regelt `web/popovers.js`; Aktionen hängen wie bisher an `data-*`.
-- Dialoge: `.modal` im `#overlay` (`UI.dialog()`/`UI.openDialog()` für neue Dialoge); ein Dialog über einem offenen Dialog nutzt `.stack-dialog`.
+- Dialoge: `.modal` im `#overlay` über `UI.openDialog(overlay, { title, icon, hint, body, actions, size })` – gleicher Kopf (Titel, Schließen-X), gleiche Aktionszeile (`.modal-actions`). Ein Dialog über einem offenen Dialog (z. B. aus den Einstellungen) öffnet `UI.openStackDialog()` als `.stack-dialog`; Rückfragen dort `UI.confirmStack()`.
 - Einstellungen nutzen dieselben Bausteine (`.switch`, `.seg`), keine eigenen Varianten.

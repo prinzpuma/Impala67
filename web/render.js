@@ -187,14 +187,8 @@ function renderStatusDot() {
 		if (S.view === "chat") fillAiStatusChip(fullChip, meta);
 		else fullChip.hidden = true;
 	}
-	const set = $("aiStatusSettings");
-	// dito im Einstellungs-Banner: der „Erneut prüfen“-Knopf wurde bei jedem Frame ersetzt —
-	// ein Klick konnte dabei zwischen Drücken und Loslassen verloren gehen.
-	if (set && set._statusKey !== meta.cls) {
-		set._statusKey = meta.cls;
-		set.className = "ai-status-banner " + meta.cls;
-		set.innerHTML = `<span class="dot ${meta.cls}"></span><span>${esc(meta.title)}</span><button type="button" id="btnRecheckAI" class="mini">Erneut prüfen</button>`;
-	}
+	// Status-Kopf der KI-Einstellungen und KI-Kachel der Übersicht (schreiben nur bei Änderung)
+	SETTINGS.refreshAiStatusUi?.();
 }
 
 function currentModelLabel() {

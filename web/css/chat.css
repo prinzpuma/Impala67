@@ -19,11 +19,6 @@
    (Titel + Verlauf/Neu/Schließen). Tooltip und Klick-zum-Prüfen bleiben. */
 .panel-head .ai-status-chip { padding: var(--space-1); border-radius: var(--radius-pill) }
 .panel-head .ai-status-label { display: none }
-.ai-status-banner { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; padding: 10px var(--space-3); border-radius: var(--radius-lg); border: 1px solid var(--edge-soft); background: var(--surface-subtle); font-size: var(--text-sm); color: var(--text2) }
-.ai-status-banner .dot { margin-left: 0 }
-.ai-status-banner.online { border-color: var(--success-border) }
-.ai-status-banner.offline { border-color: var(--danger-border) }
-.ai-status-banner #btnRecheckAI { margin-left: auto }
 /* ask_choice-Karten */
 .question-card.pending { border-color: var(--accent-border) }
 /* == Panel (KI) == */
