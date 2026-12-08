@@ -1129,7 +1129,7 @@ export const EDITOR = (() => {
 				document.querySelectorAll(".blk-menu .blk-mi").forEach((el, k) => el.classList.toggle("active", k === menu.index));
 				return;
 			}
-			if (slash && slash.items[slash.index]) void applySlash(slash.items[slash.index].k).catch((error) => {
+			if (slash && slash.items[slash.index]) void applySlash(slash.items[slash.index].key).catch((error) => {
 				console.warn("Slash-Befehl fehlgeschlagen", error);
 				U.toast("Befehl konnte nicht ausgeführt werden", "error");
 			});

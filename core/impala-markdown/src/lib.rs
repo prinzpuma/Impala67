@@ -11,6 +11,7 @@ mod mime;
 mod ops;
 mod parse;
 mod serialize;
+mod slash;
 mod text;
 
 pub use block::{Block, BlockKind, HeadingLevel, ListStyle};
@@ -19,6 +20,7 @@ pub use mime::mime_from_name;
 pub use ops::*;
 pub use parse::parse;
 pub use serialize::{serialize, serialize_block};
+pub use slash::{SLASH_COMMANDS, SlashCommand, slash_commands};
 pub use text::{card_text, excerpt, first_line, has_backlinks, links_to, page_link, plain_text, teaser, wiki_links};
 
 /// Neu formatieren: `serialize(parse(md))` (Block-IDs sind dabei egal).

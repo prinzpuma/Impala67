@@ -2512,6 +2512,11 @@ RustBuffer uniffi_impala_ffi_fn_func_search_settings_catalog(RustBuffer query, u
 RustBuffer uniffi_impala_ffi_fn_func_search_settings_items(RustBuffer entries, RustBuffer query, uint32_t limit, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SLASH_COMMANDS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SLASH_COMMANDS
+RustBuffer uniffi_impala_ffi_fn_func_slash_commands(RustBuffer query, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_RECONNECT_DELAY_MS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_RECONNECT_DELAY_MS
 uint64_t uniffi_impala_ffi_fn_func_sync_reconnect_delay_ms(uint32_t attempt, RustCallStatus *_Nonnull out_status
@@ -3404,6 +3409,12 @@ uint16_t uniffi_impala_ffi_checksum_func_search_settings_catalog(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SEARCH_SETTINGS_ITEMS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SEARCH_SETTINGS_ITEMS
 uint16_t uniffi_impala_ffi_checksum_func_search_settings_items(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SLASH_COMMANDS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SLASH_COMMANDS
+uint16_t uniffi_impala_ffi_checksum_func_slash_commands(void
     
 );
 #endif

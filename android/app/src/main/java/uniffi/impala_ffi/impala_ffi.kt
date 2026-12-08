@@ -1734,6 +1734,8 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1944,6 +1946,8 @@ fun uniffi_impala_ffi_checksum_func_search_preview(
 fun uniffi_impala_ffi_checksum_func_search_settings_catalog(
 ): Short
 fun uniffi_impala_ffi_checksum_func_search_settings_items(
+): Short
+fun uniffi_impala_ffi_checksum_func_slash_commands(
 ): Short
 fun uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms(
 ): Short
@@ -3343,6 +3347,8 @@ fun uniffi_impala_ffi_fn_func_search_settings_catalog(`query`: RustBuffer.ByValu
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_search_settings_items(`entries`: RustBuffer.ByValue,`query`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_slash_commands(`query`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_sync_reconnect_delay_ms(`attempt`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 fun uniffi_impala_ffi_fn_func_sync_retry_delay_ms(`attempt`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -3771,6 +3777,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_search_settings_items() != 40169.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_slash_commands() != 14131.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms() != 27487.toShort()) {
@@ -20453,6 +20462,53 @@ public object FfiConverterTypeSidebarRowInfo: FfiConverterRustBuffer<SidebarRowI
 
 
 
+/**
+ * Befehl des Slash-Menüs; `icon` ist ein Name aus icons.svg, sonst zeigt die App `glyph`.
+ */
+data class SlashCommandInfo (
+    var `key`: kotlin.String, 
+    var `label`: kotlin.String, 
+    var `hint`: kotlin.String, 
+    var `icon`: kotlin.String?, 
+    var `glyph`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSlashCommandInfo: FfiConverterRustBuffer<SlashCommandInfo> {
+    override fun read(buf: ByteBuffer): SlashCommandInfo {
+        return SlashCommandInfo(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SlashCommandInfo) = (
+            FfiConverterString.allocationSize(value.`key`) +
+            FfiConverterString.allocationSize(value.`label`) +
+            FfiConverterString.allocationSize(value.`hint`) +
+            FfiConverterOptionalString.allocationSize(value.`icon`) +
+            FfiConverterString.allocationSize(value.`glyph`)
+    )
+
+    override fun write(value: SlashCommandInfo, buf: ByteBuffer) {
+            FfiConverterString.write(value.`key`, buf)
+            FfiConverterString.write(value.`label`, buf)
+            FfiConverterString.write(value.`hint`, buf)
+            FfiConverterOptionalString.write(value.`icon`, buf)
+            FfiConverterString.write(value.`glyph`, buf)
+    }
+}
+
+
+
 data class Slot (
     var `label`: kotlin.String, 
     var `hint`: kotlin.String, 
@@ -27364,6 +27420,34 @@ public object FfiConverterSequenceTypeSidebarRowInfo: FfiConverterRustBuffer<Lis
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeSlashCommandInfo: FfiConverterRustBuffer<List<SlashCommandInfo>> {
+    override fun read(buf: ByteBuffer): List<SlashCommandInfo> {
+        val len = buf.getInt()
+        return List<SlashCommandInfo>(len) {
+            FfiConverterTypeSlashCommandInfo.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<SlashCommandInfo>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeSlashCommandInfo.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<SlashCommandInfo>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeSlashCommandInfo.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeSlot: FfiConverterRustBuffer<List<Slot>> {
     override fun read(buf: ByteBuffer): List<Slot> {
         val len = buf.getInt()
@@ -28932,6 +29016,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_search_settings_items(
         FfiConverterSequenceTypeSettingsSearchEntry.lower(`entries`),FfiConverterString.lower(`query`),FfiConverterUInt.lower(`limit`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Befehle des Slash-Menüs, deren Name oder Schlüssel `query` enthält (leer = alle).
+         */ fun `slashCommands`(`query`: kotlin.String): List<SlashCommandInfo> {
+            return FfiConverterSequenceTypeSlashCommandInfo.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_slash_commands(
+        FfiConverterString.lower(`query`),_status)
 }
     )
     }

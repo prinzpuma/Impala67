@@ -137,6 +137,16 @@ pub fn list_numbers(blocks: &JsValue) -> Result<JsValue, JsError> {
     Ok(to_js(&serde_json::to_value(&map).map_err(|e| JsError::new(&e.to_string()))?))
 }
 
+/// Befehle des Slash-Menüs: `[{ key, label, hint, icon, glyph }]` (`icon` ist `null` oder ein Name aus icons.svg).
+#[wasm_bindgen(js_name = slashCommands)]
+pub fn slash_commands(query: &str) -> JsValue {
+    let list: Vec<serde_json::Value> = impala_markdown::slash_commands(query)
+        .into_iter()
+        .map(|c| serde_json::json!({ "key": c.key, "label": c.label, "hint": c.hint, "icon": c.icon, "glyph": c.glyph }))
+        .collect();
+    to_js(&serde_json::Value::Array(list))
+}
+
 #[wasm_bindgen(js_name = mdWrapMarkers)]
 pub fn wrap_markers(text: &str, start_utf16: u32, end_utf16: u32, before: &str, after: &str) -> JsValue {
     let (new_text, caret) = impala_markdown::wrap_markers(text, start_utf16, end_utf16, before, after);

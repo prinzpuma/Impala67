@@ -20017,6 +20017,103 @@ public func FfiConverterTypeSidebarRowInfo_lower(_ value: SidebarRowInfo) -> Rus
 }
 
 
+/**
+ * Befehl des Slash-Menüs; `icon` ist ein Name aus icons.svg, sonst zeigt die App `glyph`.
+ */
+public struct SlashCommandInfo {
+    public var key: String
+    public var label: String
+    public var hint: String
+    public var icon: String?
+    public var glyph: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(key: String, label: String, hint: String, icon: String?, glyph: String) {
+        self.key = key
+        self.label = label
+        self.hint = hint
+        self.icon = icon
+        self.glyph = glyph
+    }
+}
+
+#if compiler(>=6)
+extension SlashCommandInfo: Sendable {}
+#endif
+
+
+extension SlashCommandInfo: Equatable, Hashable {
+    public static func ==(lhs: SlashCommandInfo, rhs: SlashCommandInfo) -> Bool {
+        if lhs.key != rhs.key {
+            return false
+        }
+        if lhs.label != rhs.label {
+            return false
+        }
+        if lhs.hint != rhs.hint {
+            return false
+        }
+        if lhs.icon != rhs.icon {
+            return false
+        }
+        if lhs.glyph != rhs.glyph {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(key)
+        hasher.combine(label)
+        hasher.combine(hint)
+        hasher.combine(icon)
+        hasher.combine(glyph)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSlashCommandInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SlashCommandInfo {
+        return
+            try SlashCommandInfo(
+                key: FfiConverterString.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf), 
+                hint: FfiConverterString.read(from: &buf), 
+                icon: FfiConverterOptionString.read(from: &buf), 
+                glyph: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SlashCommandInfo, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterString.write(value.hint, into: &buf)
+        FfiConverterOptionString.write(value.icon, into: &buf)
+        FfiConverterString.write(value.glyph, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSlashCommandInfo_lift(_ buf: RustBuffer) throws -> SlashCommandInfo {
+    return try FfiConverterTypeSlashCommandInfo.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSlashCommandInfo_lower(_ value: SlashCommandInfo) -> RustBuffer {
+    return FfiConverterTypeSlashCommandInfo.lower(value)
+}
+
+
 public struct Slot {
     public var label: String
     public var hint: String
@@ -27344,6 +27441,31 @@ fileprivate struct FfiConverterSequenceTypeSidebarRowInfo: FfiConverterRustBuffe
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeSlashCommandInfo: FfiConverterRustBuffer {
+    typealias SwiftType = [SlashCommandInfo]
+
+    public static func write(_ value: [SlashCommandInfo], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeSlashCommandInfo.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SlashCommandInfo] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [SlashCommandInfo]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeSlashCommandInfo.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeSlot: FfiConverterRustBuffer {
     typealias SwiftType = [Slot]
 
@@ -28731,6 +28853,16 @@ public func searchSettingsItems(entries: [SettingsSearchEntry], query: String, l
 })
 }
 /**
+ * Befehle des Slash-Menüs, deren Name oder Schlüssel `query` enthält (leer = alle).
+ */
+public func slashCommands(query: String) -> [SlashCommandInfo]  {
+    return try!  FfiConverterSequenceTypeSlashCommandInfo.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_slash_commands(
+        FfiConverterString.lower(query),$0
+    )
+})
+}
+/**
  * Wartezeit vor dem n-ten WebSocket-Neuaufbau (ab 1, mit Streuung).
  */
 public func syncReconnectDelayMs(attempt: UInt32) -> UInt64  {
@@ -29083,6 +29215,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_search_settings_items() != 40169) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_slash_commands() != 14131) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms() != 27487) {

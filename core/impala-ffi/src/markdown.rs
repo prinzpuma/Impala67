@@ -363,6 +363,31 @@ pub fn md_has_inline_math(text: String) -> bool {
     impala_markdown::has_inline_math(&text)
 }
 
+/// Befehl des Slash-Menüs; `icon` ist ein Name aus icons.svg, sonst zeigt die App `glyph`.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct SlashCommandInfo {
+    pub key: String,
+    pub label: String,
+    pub hint: String,
+    pub icon: Option<String>,
+    pub glyph: String,
+}
+
+/// Befehle des Slash-Menüs, deren Name oder Schlüssel `query` enthält (leer = alle).
+#[uniffi::export]
+pub fn slash_commands(query: String) -> Vec<SlashCommandInfo> {
+    impala_markdown::slash_commands(&query)
+        .into_iter()
+        .map(|c| SlashCommandInfo {
+            key: c.key.to_owned(),
+            label: c.label.to_owned(),
+            hint: c.hint.to_owned(),
+            icon: c.icon.map(str::to_owned),
+            glyph: c.glyph.to_owned(),
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

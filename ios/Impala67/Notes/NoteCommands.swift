@@ -23,126 +23,20 @@ struct LinkPrompt: Equatable {
 /// Slash „Bild“, „PDF“, „Datei / Medien“.
 enum MediaKind: Equatable { case image, pdf, file }
 
-/// Befehle des Slash-Menüs, Texte wörtlich aus SLASH in web/editor-menus.js.
-enum SlashCmd: CaseIterable {
-    case paragraph, h1, h2, h3, todo, bullet, number, toggle, quote, callout, code, math, mermaid, svg,
+/// Befehle des Slash-Menüs; Name, Hinweis, Symbol und Filter kommen aus dem Kern (`slashCommands`,
+/// wie `SLASH` in web/editor-menus.js), hier nur, was der Befehl im Editor tut.
+enum SlashCmd: String, CaseIterable {
+    case paragraph = "p", h1, h2, h3, todo, bullet, number, toggle, quote, callout, code, math, mermaid, svg,
          table, columns, divider, image, pdf, file, heft, link
 
-    var key: String {
-        switch self {
-        case .paragraph: "p"
-        case .h1: "h1"
-        case .h2: "h2"
-        case .h3: "h3"
-        case .todo: "todo"
-        case .bullet: "bullet"
-        case .number: "number"
-        case .toggle: "toggle"
-        case .quote: "quote"
-        case .callout: "callout"
-        case .code: "code"
-        case .math: "math"
-        case .mermaid: "mermaid"
-        case .svg: "svg"
-        case .table: "table"
-        case .columns: "columns"
-        case .divider: "divider"
-        case .image: "image"
-        case .pdf: "pdf"
-        case .file: "file"
-        case .heft: "heft"
-        case .link: "link"
-        }
-    }
+    private static let info = Dictionary(uniqueKeysWithValues: slashCommands(query: "").map { ($0.key, $0) })
 
-    var label: String {
-        switch self {
-        case .paragraph: "Text"
-        case .h1: "Überschrift 1"
-        case .h2: "Überschrift 2"
-        case .h3: "Überschrift 3"
-        case .todo: "To-do-Liste"
-        case .bullet: "Aufzählung"
-        case .number: "Nummerierte Liste"
-        case .toggle: "Toggle-Liste"
-        case .quote: "Zitat"
-        case .callout: "Callout"
-        case .code: "Code"
-        case .math: "Gleichung"
-        case .mermaid: "Diagramm"
-        case .svg: "SVG-Grafik"
-        case .table: "Tabelle"
-        case .columns: "2 Spalten"
-        case .divider: "Trennlinie"
-        case .image: "Bild"
-        case .pdf: "PDF"
-        case .file: "Datei / Medien"
-        case .heft: "Heft"
-        case .link: "Seite verlinken"
-        }
-    }
-
-    var hint: String {
-        switch self {
-        case .paragraph: "Einfacher Absatz"
-        case .h1: "# "
-        case .h2: "## "
-        case .h3: "### "
-        case .todo: "[] "
-        case .bullet: "- "
-        case .number: "1. "
-        case .toggle: "> aufklappbar"
-        case .quote: "> "
-        case .callout: "Hervorgehobener Kasten"
-        case .code: "Codeblock mit Syntax"
-        case .math: "KaTeX-Formel"
-        case .mermaid: "Mermaid: Ablauf, Zustände, Zeitachse"
-        case .svg: "Zeichnung als SVG-Code"
-        case .table: "Einfache Tabelle"
-        case .columns: "Nebeneinander"
-        case .divider: "---"
-        case .image: "Hochladen"
-        case .pdf: "PDF einbetten"
-        case .file: "Video, Audio, Sonstige"
-        case .heft: "Handschrift-Einbettung"
-        case .link: "[["
-        }
-    }
-
+    var key: String { rawValue }
+    var label: String { Self.info[rawValue]?.label ?? rawValue }
+    var hint: String { Self.info[rawValue]?.hint ?? "" }
     /// Sprite-Icon oder (nil) das Zeichen aus `glyph`.
-    var icon: String? {
-        switch self {
-        case .todo: "check-square"
-        case .callout: "bulb"
-        case .mermaid: "graph"
-        case .svg: "pen-tool"
-        case .columns: "columns"
-        case .image: "image"
-        case .pdf: "file"
-        case .file: "paperclip"
-        case .heft: "notebook"
-        case .link: "link"
-        default: nil
-        }
-    }
-
-    var glyph: String {
-        switch self {
-        case .paragraph: "¶"
-        case .h1: "H1"
-        case .h2: "H2"
-        case .h3: "H3"
-        case .bullet: "•"
-        case .number: "1."
-        case .toggle: "▸"
-        case .quote: "”"
-        case .code: "</>"
-        case .math: "√"
-        case .table: "▦"
-        case .divider: "—"
-        default: ""
-        }
-    }
+    var icon: String? { Self.info[rawValue]?.icon }
+    var glyph: String { Self.info[rawValue]?.glyph ?? "" }
 
     var type: BlockType? {
         switch self {
@@ -162,8 +56,7 @@ enum SlashCmd: CaseIterable {
 
 /// Befehle, deren Name oder Schlüssel `query` enthält (leer = alle), wie in web/editor-menus.js.
 func slashItems(_ query: String) -> [SlashCmd] {
-    let q = query.lowercased()
-    return SlashCmd.allCases.filter { q.isEmpty || $0.label.lowercased().contains(q) || $0.key.contains(q) }
+    slashCommands(query: query).compactMap { SlashCmd(rawValue: $0.key) }
 }
 
 /// Ziele von „Umwandeln in“ (TURN_TYPES in editor-menus.js); Toggle und Callout sind keine Textblöcke.
