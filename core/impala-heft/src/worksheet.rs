@@ -678,15 +678,38 @@ fn take_braced(s: &str) -> Option<(String, &str)> {
 /// Zeichen für einen LaTeX-Befehl (ohne Backslash). Unbekannte Befehle bleiben sichtbar stehen.
 fn latex_symbol(name: &str) -> Option<&'static str> {
     Some(match name {
+        // Pfeile
         "Rightarrow" | "implies" => "⇒",
         "rightarrow" | "to" => "→",
         "leftarrow" | "gets" => "←",
         "leftrightarrow" => "↔",
         "Leftarrow" => "⇐",
         "iff" | "Leftrightarrow" => "⇔",
+        "mapsto" => "↦",
+        "longrightarrow" => "⟶",
+        "longleftarrow" => "⟵",
+        "longleftrightarrow" => "⟷",
+        "Longrightarrow" => "⟹",
+        "Longleftarrow" => "⟸",
+        "Longleftrightarrow" => "⟺",
+        "uparrow" => "↑",
+        "downarrow" => "↓",
+        "updownarrow" => "↕",
+        "Uparrow" => "⇑",
+        "Downarrow" => "⇓",
+        "nearrow" => "↗",
+        "searrow" => "↘",
+        "rightharpoonup" => "⇀",
+        // Relationen & Logik
         "approx" => "≈",
         "equiv" => "≡",
         "sim" => "∼",
+        "simeq" => "≃",
+        "cong" => "≅",
+        "asymp" => "≍",
+        "doteq" => "≐",
+        "coloneqq" => "≔",
+        "eqqcolon" => "≕",
         "propto" => "∝",
         "cdot" => "·",
         "times" => "×",
@@ -703,23 +726,123 @@ fn latex_symbol(name: &str) -> Option<&'static str> {
         "nabla" => "∇",
         "forall" => "∀",
         "exists" => "∃",
+        "land" | "wedge" => "∧",
+        "lor" | "vee" => "∨",
+        "lnot" | "neg" => "¬",
+        "vdash" => "⊢",
+        "models" => "⊨",
+        "bot" | "perp" => "⊥",
+        "top" => "⊤",
+        "parallel" => "∥",
+        "angle" => "∠",
+        "triangle" => "△",
+        // Mengen
         "in" => "∈",
         "notin" => "∉",
+        "ni" => "∋",
         "subset" => "⊂",
         "subseteq" => "⊆",
+        "subsetneq" => "⊊",
+        "supset" => "⊃",
+        "supseteq" => "⊇",
         "cup" => "∪",
         "cap" => "∩",
+        "emptyset" | "varnothing" => "∅",
+        "setminus" => "∖",
+        "mid" => "∣",
+        "nmid" => "∤",
+        // Operatoren, Integrale & Begrenzer
         "int" => "∫",
+        "iint" => "∬",
+        "iiint" => "∭",
         "oint" => "∮",
         "sum" => "∑",
         "prod" => "∏",
+        "coprod" => "∐",
+        "oplus" | "bigoplus" => "⊕",
+        "otimes" | "bigotimes" => "⊗",
+        "odot" => "⊙",
+        "ast" => "∗",
+        "star" => "⋆",
+        "bullet" => "•",
+        "diamond" => "◇",
+        "dagger" => "†",
+        "ddagger" => "‡",
+        "prime" => "′",
         "sqrt" => "√",
         "circ" => "∘",
         "degree" => "°",
         "ldots" | "dots" => "…",
         "cdots" => "⋯",
+        "vdots" => "⋮",
+        "ddots" => "⋱",
+        "lfloor" => "⌊",
+        "rfloor" => "⌋",
+        "lceil" => "⌈",
+        "rceil" => "⌉",
+        "langle" => "⟨",
+        "rangle" => "⟩",
+        "lvert" | "rvert" | "vert" => "|",
+        "lVert" | "rVert" | "Vert" => "‖",
+        "colon" => ":",
+        // Standardfunktionen & Operatoren
+        "sin" => "sin",
+        "cos" => "cos",
+        "tan" => "tan",
+        "cot" => "cot",
+        "sec" => "sec",
+        "csc" => "csc",
+        "arcsin" => "arcsin",
+        "arccos" => "arccos",
+        "arctan" => "arctan",
+        "arccot" => "arccot",
+        "sinh" => "sinh",
+        "cosh" => "cosh",
+        "tanh" => "tanh",
+        "coth" => "coth",
+        "arsinh" => "arsinh",
+        "arcosh" => "arcosh",
+        "artanh" => "artanh",
+        "ln" => "ln",
+        "log" => "log",
+        "lg" => "lg",
+        "exp" => "exp",
+        "lim" => "lim",
+        "limsup" => "lim sup",
+        "liminf" => "lim inf",
+        "sup" => "sup",
+        "inf" => "inf",
+        "max" => "max",
+        "min" => "min",
+        "arg" => "arg",
+        "argmax" => "arg max",
+        "argmin" => "arg min",
+        "det" => "det",
+        "dim" => "dim",
+        "ker" => "ker",
+        "hom" => "hom",
+        "deg" => "deg",
+        "gcd" => "gcd",
+        "lcm" => "lcm",
+        "mod" | "bmod" | "pmod" => "mod",
+        "Pr" => "Pr",
+        "Re" => "Re",
+        "Im" => "Im",
+        "sgn" => "sgn",
+        "tr" => "tr",
+        "rang" => "rang",
+        "grad" => "grad",
+        "rot" => "rot",
+        "curl" => "curl",
+        "span" => "span",
+        "diag" => "diag",
+        "const" => "const",
+        // Sonderzeichen & Griechisch
         "hbar" => "ħ",
         "ell" => "ℓ",
+        "aleph" => "ℵ",
+        "imath" => "ı",
+        "jmath" => "ȷ",
         "alpha" => "α",
         "beta" => "β",
         "gamma" => "γ",
@@ -731,18 +854,24 @@ fn latex_symbol(name: &str) -> Option<&'static str> {
         "eta" => "η",
         "theta" | "vartheta" => "θ",
         "Theta" => "Θ",
+        "iota" => "ι",
         "kappa" => "κ",
         "lambda" => "λ",
         "Lambda" => "Λ",
         "mu" => "μ",
         "nu" => "ν",
         "xi" => "ξ",
+        "Xi" => "Ξ",
         "pi" => "π",
+        "varpi" => "ϖ",
         "Pi" => "Π",
         "rho" | "varrho" => "ρ",
         "sigma" => "σ",
+        "varsigma" => "ς",
         "Sigma" => "Σ",
         "tau" => "τ",
+        "upsilon" => "υ",
+        "Upsilon" => "Υ",
         "phi" | "varphi" => "φ",
         "Phi" => "Φ",
         "chi" => "χ",
@@ -750,8 +879,13 @@ fn latex_symbol(name: &str) -> Option<&'static str> {
         "Psi" => "Ψ",
         "omega" => "ω",
         "Omega" => "Ω",
+        // Abstände & unsichtbare Größen-/Stilbefehle
         "quad" | "qquad" => "  ",
-        "left" | "right" | "displaystyle" => "",
+        "enspace" | "thinspace" | "medspace" | "thickspace" => " ",
+        "left" | "right" | "displaystyle" | "textstyle" | "scriptstyle" | "scriptscriptstyle"
+        | "limits" | "nolimits" | "negthinspace" | "nonumber" | "notag"
+        | "big" | "Big" | "bigg" | "Bigg" | "bigl" | "bigr" | "Bigl" | "Bigr"
+        | "biggl" | "biggr" | "Biggl" | "Biggr" => "",
         _ => return None,
     })
 }
@@ -765,13 +899,18 @@ fn replace_commands(s: &str) -> String {
         let after = &rest[pos + 1..];
         let name_len = after.bytes().take_while(u8::is_ascii_alphabetic).count();
         if name_len > 0 {
-            if let Some(sym) = latex_symbol(&after[..name_len]) {
+            let name = &after[..name_len];
+            if let Some(sym) = latex_symbol(name) {
                 out.push_str(sym);
                 rest = &after[name_len..];
+                // Unsichtbarer Begrenzer `\left.` / `\right.` schluckt den Punkt.
+                if (name == "left" || name == "right") && rest.starts_with('.') {
+                    rest = &rest[1..];
+                }
                 continue;
             }
             out.push('\\');
-            out.push_str(&after[..name_len]);
+            out.push_str(name);
             rest = &after[name_len..];
             continue;
         }
@@ -780,7 +919,15 @@ fn replace_commands(s: &str) -> String {
                 out.push(' ');
                 rest = &after[1..];
             }
-            Some('!') => rest = &after[1..],
+            Some('!' | '(' | ')' | '[' | ']') => rest = &after[1..],
+            Some(c @ ('{' | '}' | '%' | '_' | '&' | '#' | '$')) => {
+                out.push(c);
+                rest = &after[1..];
+            }
+            Some('|') => {
+                out.push('‖');
+                rest = &after[1..];
+            }
             _ => {
                 out.push('\\');
                 rest = after;
@@ -789,6 +936,191 @@ fn replace_commands(s: &str) -> String {
     }
     out.push_str(rest);
     out
+}
+
+/// Kombinierendes Diakritikum für LaTeX-Akzentbefehle (`\dot{x}` → `ẋ`, `\tilde{C}` → `C̃`).
+fn accent_mark(name: &str) -> Option<char> {
+    Some(match name {
+        "dot" => '\u{0307}',
+        "ddot" => '\u{0308}',
+        "dddot" => '\u{20DB}',
+        "tilde" | "widetilde" => '\u{0303}',
+        "hat" | "widehat" => '\u{0302}',
+        "bar" | "overline" => '\u{0304}',
+        "vec" => '\u{20D7}',
+        "acute" => '\u{0301}',
+        "grave" => '\u{0300}',
+        "breve" => '\u{0306}',
+        "check" => '\u{030C}',
+        _ => return None,
+    })
+}
+
+fn apply_accent(inner: &str, name: &str, mark: char) -> String {
+    let t = inner.trim();
+    if t.is_empty() {
+        return String::new();
+    }
+    // Mehrzeichen-Überstrich (`\overline{AB}`) markiert jedes Zeichen mit Combining Overline.
+    if name == "overline" && t.chars().count() > 1 {
+        let mut out = String::with_capacity(t.len() * 3);
+        for c in t.chars() {
+            out.push(c);
+            out.push('\u{0305}');
+        }
+        return out;
+    }
+    let mut chars = t.chars();
+    let mut out = String::with_capacity(t.len() + 4);
+    if let Some(first) = chars.next() {
+        out.push(first);
+        out.push(mark);
+        out.push_str(chars.as_str());
+    }
+    out
+}
+
+/// Ersetzt LaTeX-Akzente (`\dot{x}`, `\ddot{x}`, `\tilde{C}`, `\hat{\omega}`, auch `\dot x`).
+fn replace_accents(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut rest = s;
+    while let Some(pos) = rest.find('\\') {
+        out.push_str(&rest[..pos]);
+        let after = &rest[pos + 1..];
+        let name_len = after.bytes().take_while(u8::is_ascii_alphabetic).count();
+        if name_len > 0
+            && let Some(mark) = accent_mark(&after[..name_len])
+        {
+            let name = &after[..name_len];
+            let tail = &after[name_len..];
+            let tail_trim = tail.trim_start();
+            if let Some(a) = tail_trim.strip_prefix('{')
+                && let Some((inner, r)) = take_braced(a)
+            {
+                let inner_done = replace_accents(&inner);
+                out.push_str(&apply_accent(&inner_done, name, mark));
+                rest = r;
+                continue;
+            }
+            if tail.starts_with(char::is_whitespace)
+                && let Some(ch) = tail_trim.chars().next()
+                && !ch.is_whitespace()
+            {
+                out.push(ch);
+                out.push(mark);
+                rest = &tail_trim[ch.len_utf8()..];
+                continue;
+            }
+        }
+        out.push('\\');
+        rest = after;
+    }
+    out.push_str(rest);
+    out
+}
+
+/// `\mathbb{R}` → `ℝ`, `\mathbb{C}` → `ℂ` usw.
+fn replace_mathbb(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut rest = input;
+    while let Some(pos) = rest.find("\\mathbb{") {
+        out.push_str(&rest[..pos]);
+        let after = &rest[pos + 8..];
+        if let Some((inner, r)) = take_braced(after) {
+            for ch in inner.chars() {
+                let mapped = match ch {
+                    'R' => 'ℝ',
+                    'N' => 'ℕ',
+                    'Z' => 'ℤ',
+                    'Q' => 'ℚ',
+                    'C' => 'ℂ',
+                    'K' => '𝕂',
+                    'E' => '𝔼',
+                    'P' => 'ℙ',
+                    'H' => 'ℍ',
+                    'F' => '𝔽',
+                    '1' => '𝟙',
+                    other => other,
+                };
+                out.push(mapped);
+            }
+            rest = r;
+        } else {
+            out.push_str("\\mathbb{");
+            rest = after;
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// `\binom{n}{k}` → `binom(n, k)`.
+fn replace_binom(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut rest = input;
+    while let Some(pos) = rest.find("\\binom{") {
+        out.push_str(&rest[..pos]);
+        let after = &rest[pos + 7..];
+        if let Some((n, r1)) = take_braced(after)
+            && let Some(a2) = r1.trim_start().strip_prefix('{')
+            && let Some((k, r2)) = take_braced(a2)
+        {
+            let _ = write!(out, "binom({}, {})", n.trim(), k.trim());
+            rest = r2;
+            continue;
+        }
+        out.push_str("\\binom{");
+        rest = after;
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Entpackt Stil-Hüllen wie `\text{...}`, `\mathrm{...}`, `\mathcal{...}` auch verschachtelt.
+fn unwrap_style_commands(input: &str) -> String {
+    const WRAPPERS: &[&str] = &[
+        "\\text{",
+        "\\textrm{",
+        "\\textit{",
+        "\\textbf{",
+        "\\texttt{",
+        "\\textsf{",
+        "\\emph{",
+        "\\mathrm{",
+        "\\mathbf{",
+        "\\mathit{",
+        "\\mathsf{",
+        "\\mathtt{",
+        "\\mathcal{",
+        "\\mathfrak{",
+        "\\mathscr{",
+        "\\boldsymbol{",
+        "\\bm{",
+        "\\operatorname*{",
+        "\\operatorname{",
+        "\\underline{",
+        "\\boxed{",
+        "\\phantom{",
+    ];
+    let mut s = input.to_owned();
+    loop {
+        let mut changed = false;
+        for cmd in WRAPPERS {
+            while let Some(pos) = s.find(cmd) {
+                let after = &s[pos + cmd.len()..];
+                if let Some((inner, rest)) = take_braced(after) {
+                    s = format!("{}{}{}", &s[..pos], inner, rest);
+                    changed = true;
+                } else {
+                    break;
+                }
+            }
+        }
+        if !changed {
+            break;
+        }
+    }
+    s
 }
 
 /// `\sqrt{x}` → „√x“, `\sqrt{N_C N_V}` → „√(N_C N_V)“, `\sqrt[3]{x}` → „^{3}√x“.
@@ -833,27 +1165,71 @@ fn replace_sqrt(input: &str) -> String {
 pub fn format_math_text(raw: &str) -> String {
     // `{,}` ist die deutsche Dezimalkomma-Schreibweise in LaTeX.
     let mut s = raw.replace("$$", "").replace('$', "").replace("{,}", ",");
-    for alias in ["\\dfrac{", "\\tfrac{"] {
+    for alias in ["\\dfrac{", "\\tfrac{", "\\cfrac{"] {
         if s.contains(alias) {
             s = s.replace(alias, "\\frac{");
         }
     }
-    s = replace_frac(&s);
-    s = replace_sqrt(&s);
-    for cmd in ["\\text{", "\\mathrm{", "\\mathbf{", "\\mathit{", "\\textbf{", "\\operatorname{"] {
-        while let Some(pos) = s.find(cmd) {
-            let after = &s[pos + cmd.len()..];
-            if let Some((inner, rest)) = take_braced(after) {
-                s = format!("{}{}{}", &s[..pos], inner, rest);
-            } else {
-                break;
-            }
+    for alias in ["\\dbinom{", "\\tbinom{"] {
+        if s.contains(alias) {
+            s = s.replace(alias, "\\binom{");
         }
     }
-    replace_commands(&s)
+    s = replace_mathbb(&s);
+    s = unwrap_style_commands(&s);
+    s = replace_binom(&s);
+    s = replace_frac(&s);
+    s = replace_sqrt(&s);
+    s = replace_commands(&s);
+    replace_accents(&s)
+}
+
+/// Zerlegt `**Fett**`-Abschnitte; unpaarige `**` bleiben unverändert stehen.
+fn split_bold(text: &str) -> Vec<(bool, &str)> {
+    let mut out = Vec::new();
+    let mut rest = text;
+    while let Some(pos) = rest.find("**") {
+        let after = &rest[pos + 2..];
+        if let Some(end) = after.find("**")
+            && end > 0
+        {
+            if pos > 0 {
+                out.push((false, &rest[..pos]));
+            }
+            out.push((true, &after[..end]));
+            rest = &after[end + 2..];
+            continue;
+        }
+        break;
+    }
+    if !rest.is_empty() {
+        out.push((false, rest));
+    }
+    out
+}
+
+fn count_bold_markers(text: &str) -> usize {
+    let mut count = 0;
+    let mut rest = text;
+    while let Some(pos) = rest.find("**") {
+        count += 1;
+        rest = &rest[pos + 2..];
+    }
+    count
+}
+
+fn strip_bold_markers(text: &str) -> String {
+    split_bold(text).into_iter().map(|(_, s)| s).collect()
+}
+
+fn plain_math_text(raw: &str) -> String {
+    strip_bold_markers(&format_math_text(raw))
 }
 
 fn char_width_factor(ch: char, mono: bool) -> f64 {
+    if matches!(ch, '\u{0300}'..='\u{036F}' | '\u{20D0}'..='\u{20FF}') {
+        return 0.0;
+    }
     if mono {
         return 0.60;
     }
@@ -907,12 +1283,24 @@ fn wrap_lines(raw: &str, max_w: f64, font_size: f64, mono: bool) -> Vec<String> 
             lines.push(String::new());
             continue;
         }
+        let balanced_bold = count_bold_markers(trimmed).is_multiple_of(2);
         let mut cur = String::new();
         for word in split_words(trimmed) {
             let probe = if cur.is_empty() { word.to_owned() } else { format!("{cur} {word}") };
-            if !cur.is_empty() && est_width(&probe, font_size, mono) > max_w {
-                lines.push(cur);
-                cur = word.to_owned();
+            let probe_w = if balanced_bold && count_bold_markers(&probe) % 2 == 1 {
+                est_width(&format!("{probe}**"), font_size, mono)
+            } else {
+                est_width(&probe, font_size, mono)
+            };
+            if !cur.is_empty() && probe_w > max_w {
+                if balanced_bold && count_bold_markers(&cur) % 2 == 1 {
+                    cur.push_str("**");
+                    lines.push(cur);
+                    cur = format!("**{word}");
+                } else {
+                    lines.push(cur);
+                    cur = word.to_owned();
+                }
             } else {
                 cur = probe;
             }
@@ -993,32 +1381,39 @@ fn tokenize_scripts(text: &str) -> Vec<ScriptSpan> {
     spans
 }
 
-/// Textstück mit Höhenversatz und Schriftgröße relativ zur Grundschrift.
+/// Textstück mit Höhenversatz, Schriftgröße und Fettdruck relativ zur Grundschrift.
 struct Seg {
     text: String,
     shift: f64,
     scale: f64,
+    bold: bool,
 }
 
-/// Zerlegt Text mit `^`/`_` in Stücke; Hoch-/Tiefstellungen innerhalb von Exponenten werden verschachtelt.
+/// Zerlegt Text mit `**Fett**` und `^`/`_` in Stücke; Hoch-/Tiefstellungen innerhalb von Exponenten werden verschachtelt.
 fn script_segments(text: &str) -> Vec<Seg> {
-    fn push(text: &str, shift: f64, scale: f64, out: &mut Vec<Seg>) {
+    fn push(text: &str, shift: f64, scale: f64, bold: bool, out: &mut Vec<Seg>) {
         let child = scale * if scale < 0.99 { 0.85 } else { 0.74 };
         for sp in tokenize_scripts(text) {
             match sp {
                 ScriptSpan::Normal(s) => match out.last_mut() {
-                    Some(last) if (last.shift - shift).abs() < 1e-6 && (last.scale - scale).abs() < 1e-6 => {
+                    Some(last)
+                        if last.bold == bold
+                            && (last.shift - shift).abs() < 1e-6
+                            && (last.scale - scale).abs() < 1e-6 =>
+                    {
                         last.text.push_str(&s);
                     }
-                    _ => out.push(Seg { text: s, shift, scale }),
+                    _ => out.push(Seg { text: s, shift, scale, bold }),
                 },
-                ScriptSpan::Sup(s) => push(&s, shift - 0.34 * scale, child, out),
-                ScriptSpan::Sub(s) => push(&s, shift + 0.24 * scale, child, out),
+                ScriptSpan::Sup(s) => push(&s, shift - 0.34 * scale, child, bold, out),
+                ScriptSpan::Sub(s) => push(&s, shift + 0.24 * scale, child, bold, out),
             }
         }
     }
     let mut out = Vec::new();
-    push(text, 0.0, 1.0, &mut out);
+    for (bold, chunk) in split_bold(text) {
+        push(chunk, 0.0, 1.0, bold, &mut out);
+    }
     out
 }
 
@@ -1058,7 +1453,8 @@ fn render_rich_text(svg: &mut String, x: f64, y: f64, st: TextStyle<'_>, text: &
         let text = seg.text;
         let dy = (seg.shift - cur) * size;
         let scaled = (seg.scale - 1.0).abs() > 1e-6;
-        if dy.abs() < 0.01 && !scaled {
+        let bold_attr = seg.bold && st.weight < 700;
+        if dy.abs() < 0.01 && !scaled && !bold_attr {
             svg.push_str(&esc_xml(&text));
         } else {
             svg.push_str("<tspan");
@@ -1067,6 +1463,9 @@ fn render_rich_text(svg: &mut String, x: f64, y: f64, st: TextStyle<'_>, text: &
             }
             if scaled {
                 let _ = write!(svg, r##" font-size="{:.1}""##, size * seg.scale);
+            }
+            if bold_attr {
+                svg.push_str(r##" font-weight="700""##);
             }
             let _ = write!(svg, ">{}</tspan>", esc_xml(&text));
         }
@@ -1089,8 +1488,11 @@ fn measure_cloze_lines(parts: &[ClozePart], max_w: f64) -> Vec<Vec<ClozeToken>> 
         match p {
             ClozePart::Text(t) => {
                 let clean = format_math_text(t);
-                for word in clean.split_whitespace() {
-                    tokens.push(ClozeToken::Word(word.to_owned()));
+                for (bold, chunk) in split_bold(&clean) {
+                    for word in chunk.split_whitespace() {
+                        let tok = if bold { format!("**{word}**") } else { word.to_owned() };
+                        tokens.push(ClozeToken::Word(tok));
+                    }
                 }
             }
             ClozePart::Blank(nr) => tokens.push(ClozeToken::Blank(*nr)),
@@ -1727,12 +2129,12 @@ fn render_block_svg(svg: &mut String, y: f64, b: &Block, pal: Palette, uid_prefi
 fn push_block_ocr(ocr: &mut String, b: &Block) {
     match b {
         Block::Merksatz { label, text } => {
-            let _ = writeln!(ocr, "{label}: {}", format_math_text(text));
+            let _ = writeln!(ocr, "{label}: {}", plain_math_text(text));
         }
         Block::Rechenbox { nr, title, prompt, hint, .. } => {
-            let _ = writeln!(ocr, "Aufgabe {nr}: {title}\n{}", format_math_text(prompt));
+            let _ = writeln!(ocr, "Aufgabe {nr}: {title}\n{}", plain_math_text(prompt));
             if let Some(h) = hint {
-                let _ = writeln!(ocr, "Hinweis: {}", format_math_text(h));
+                let _ = writeln!(ocr, "Hinweis: {}", plain_math_text(h));
             }
         }
         Block::Lueckentext { nr, title, parts, wordbank, .. } => {
@@ -1742,7 +2144,7 @@ fn push_block_ocr(ocr: &mut String, b: &Block) {
             }
             for p in parts {
                 match p {
-                    ClozePart::Text(t) => ocr.push_str(&format_math_text(t)),
+                    ClozePart::Text(t) => ocr.push_str(&plain_math_text(t)),
                     ClozePart::Blank(n) => {
                         let _ = write!(ocr, " ({n}) ____ ");
                     }
@@ -1753,19 +2155,19 @@ fn push_block_ocr(ocr: &mut String, b: &Block) {
         Block::Zuordnung { nr, title, pairs, shuffled_right, .. } => {
             let _ = writeln!(ocr, "Aufgabe {nr}: {title}");
             for p in pairs {
-                let _ = writeln!(ocr, "- {}", format_math_text(&p.left));
+                let _ = writeln!(ocr, "- {}", plain_math_text(&p.left));
             }
             for (l, r) in shuffled_right {
-                let _ = writeln!(ocr, "{l}: {}", format_math_text(r));
+                let _ = writeln!(ocr, "{l}: {}", plain_math_text(r));
             }
         }
         Block::Fehlersuche { nr, title, intro, lines, .. } => {
             let _ = writeln!(ocr, "Aufgabe {nr}: {title}");
             if let Some(i) = intro {
-                let _ = writeln!(ocr, "{}", format_math_text(i));
+                let _ = writeln!(ocr, "{}", plain_math_text(i));
             }
             for (i, l) in lines.iter().enumerate() {
-                let code = if l.has_math() { format_math_text(&l.code) } else { l.code.clone() };
+                let code = if l.has_math() { plain_math_text(&l.code) } else { l.code.clone() };
                 let _ = writeln!(ocr, "{}: {code}", i + 1);
             }
         }
@@ -1781,17 +2183,17 @@ fn push_block_ocr(ocr: &mut String, b: &Block) {
         Block::TwoCol { left_title, left, right_title, right } => {
             let _ = writeln!(ocr, "{left_title}:");
             for it in left {
-                let _ = writeln!(ocr, "{} — {}", format_math_text(&it.name), format_math_text(&it.body));
+                let _ = writeln!(ocr, "{} — {}", plain_math_text(&it.name), plain_math_text(&it.body));
             }
             let _ = writeln!(ocr, "{right_title}:");
             for it in right {
-                let _ = writeln!(ocr, "{} — {}", format_math_text(&it.name), format_math_text(&it.body));
+                let _ = writeln!(ocr, "{} — {}", plain_math_text(&it.name), plain_math_text(&it.body));
             }
         }
         Block::Kurzcheck { nr, title, items, .. } => {
             let _ = writeln!(ocr, "Aufgabe {nr}: {title}");
             for it in items {
-                let _ = writeln!(ocr, "- {}", format_math_text(&it.q));
+                let _ = writeln!(ocr, "- {}", plain_math_text(&it.q));
             }
         }
     }
@@ -2227,5 +2629,46 @@ mod tests {
     fn two_col_text_in_normaler_schrift() {
         let svg = page_svg(json!([{ "type": "two_col", "left": [{ "name": "A", "body": "Fließtext" }] }]));
         assert!(!svg.contains(FONT_MONO), "{svg}");
+    }
+
+    #[test]
+    fn mathe_funktionen_akzente_und_mengen() {
+        assert_eq!(format_math_text("$\\sin(x) + \\cos(x) + \\ln(y)$"), "sin(x) + cos(x) + ln(y)");
+        assert_eq!(format_math_text("$\\dot{x} + \\ddot{x} = \\tilde{C}$"), "x\u{0307} + x\u{0308} = C\u{0303}");
+        assert_eq!(format_math_text("$\\dot{\\theta}, \\hat{\\omega}, \\vec{F}, \\bar{z}$"), "θ\u{0307}, ω\u{0302}, F\u{20D7}, z\u{0304}");
+        assert_eq!(format_math_text("$x \\in \\mathbb{R}, \\{a, b\\}$"), "x ∈ ℝ, {a, b}");
+        assert_eq!(format_math_text("$\\left. \\frac{dy}{dx} \\right|_{0}$"), " dy/dx |_{0}");
+    }
+
+    #[test]
+    fn markdown_fett_wird_als_tspan_gerendert_und_im_ocr_bereinigt() {
+        let out = render_worksheet(&json!({
+            "title": "T",
+            "blocks": [
+                { "type": "merksatz", "text": "Beachte **wichtiges Gesetz** und **E_g**!" },
+                { "type": "fehlersuche", "lines": ["y = x**2"] }
+            ]
+        }))
+        .unwrap();
+        let svg = &out.pages[0].svg;
+        assert!(svg.contains(r#"font-weight="700">wichtiges Gesetz</tspan>"#), "{svg}");
+        assert!(!svg.contains("**wichtiges"), "{svg}");
+        assert!(svg.contains(">y = x**2</text>"), "Code-** bleibt erhalten");
+        assert!(out.pages[0].ocr_text.contains("Beachte wichtiges Gesetz und E_g!"));
+        assert!(!out.pages[0].ocr_text.contains("**wichtiges"));
+    }
+
+    #[test]
+    fn markdown_fett_bleibt_ueber_zeilenumbruch_erhalten() {
+        let lines = wrap_lines(
+            "Anfang **sehr langer fetter Text der sicher umbricht** Ende",
+            180.0,
+            16.0,
+            false,
+        );
+        assert!(lines.len() >= 2, "{lines:?}");
+        for line in &lines {
+            assert!(count_bold_markers(line).is_multiple_of(2), "unbalancierte ** in Zeile: {line:?}");
+        }
     }
 }
