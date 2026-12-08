@@ -193,6 +193,79 @@ pub fn backup_view(has_channel: bool, unsafe_since: Option<&str>, now_ms: f64) -
     (level, Some(since.to_owned()))
 }
 
+/// Ab diesem Alter gilt die letzte eigenständige Sicherung (Drive oder Datei) als alt.
+pub const BACKUP_SNAPSHOT_OLD_MS: f64 = 14.0 * 24.0 * 3600e3;
+
+/// Kachel „Backup“ der Einstellungs-Übersicht (`backupOverviewState`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BackupOverview {
+    /// `ok`, `warn` oder `idle` (Farbe des Statuspunkts).
+    pub tone: &'static str,
+    pub text: String,
+    /// `now` (Sync + Drive, Drive darf neu anmelden) · `export` (JSON-Datei) · `manage` (nur Verweis).
+    pub action: &'static str,
+    pub label: &'static str,
+}
+
+/// Kurzes deutsches Datum wie `U.fmtDate` („08.12.26“) in Ortszeit (`utc_offset_min`).
+pub fn short_date(iso: &str, utc_offset_min: i64) -> String {
+    let Some(ms) = parse_iso_ms(iso) else { return "Invalid Date".into() };
+    let local = ms as i64 + utc_offset_min * 60_000;
+    let (y, m, d) = impala_srs::civil_from_days(local.div_euclid(86_400_000));
+    format!("{d:02}.{m:02}.{:02}", y.rem_euclid(100))
+}
+
+/// `backupOverviewState`: `level`/`since` aus [`backup_view`] (liegt Ungesichertes nur hier?), dazu
+/// das Alter der jüngsten eigenständigen Sicherung. Der Live-Sync gleicht auch Löschungen ab und
+/// ersetzt deshalb kein Backup. `drive`: Drive angemeldet oder wartet auf neue Anmeldung.
+#[allow(clippy::too_many_arguments)]
+pub fn backup_overview(
+    level: BackupLevel,
+    since: Option<&str>,
+    cloudflare: bool,
+    drive: bool,
+    last_drive: Option<&str>,
+    last_export: Option<&str>,
+    now_ms: f64,
+    utc_offset_min: i64,
+) -> BackupOverview {
+    let live = if cloudflare { " · Live-Sync aktiv" } else { "" };
+    let fresh = |tone, text: String| {
+        let (action, label) = if drive { ("now", "Jetzt sichern") } else { ("export", "Backup erstellen") };
+        BackupOverview { tone, text, action, label }
+    };
+    if level == BackupLevel::Stale {
+        let text = format!("Ungesichert seit {}", short_date(since.unwrap_or(""), utc_offset_min));
+        return BackupOverview { tone: "warn", text, action: "now", label: "Jetzt sichern" };
+    }
+    let last_export = last_export.filter(|s| !s.is_empty());
+    // Ohne Sync zählt eine exportierte Datei; deren Alter bewertet der Rest unten.
+    if level == BackupLevel::Local && last_export.is_none() {
+        return fresh("warn", "Daten liegen nur auf diesem Gerät".into());
+    }
+    let latest = [("Google Drive", last_drive), ("Datei", last_export)]
+        .into_iter()
+        .filter_map(|(source, iso)| Some((source, iso?, parse_iso_ms(iso?)?)))
+        .fold(None, |best: Option<(&str, &str, f64)>, s| match best {
+            Some(b) if b.2 >= s.2 => Some(b),
+            _ => Some(s),
+        });
+    let Some((source, iso, t)) = latest else {
+        let text = if cloudflare { "Live-Sync aktiv · noch keine eigene Sicherung" } else { "Noch kein Backup" };
+        return fresh("idle", text.into());
+    };
+    if now_ms - t >= BACKUP_SNAPSHOT_OLD_MS {
+        let days = ((now_ms - t) / 864e5).floor();
+        return fresh("warn", format!("Letzte Sicherung vor {days} Tagen ({source}){live}"));
+    }
+    BackupOverview {
+        tone: "ok",
+        text: format!("Gesichert {} ({source}){live}", short_date(iso, utc_offset_min)),
+        action: "manage",
+        label: "Verwalten",
+    }
+}
+
 /// Bis zu welcher lokalen `seq` alles außerhalb des Geräts liegt (Cloudflare nur, wenn aktiv;
 /// der Drive-Wasserstand gilt auch nach dem Abmelden).
 pub fn protected_seq(cloudflare_active: bool, cloudflare_uploaded: u64, drive_uploaded: u64) -> u64 {
@@ -245,6 +318,33 @@ pub fn parse_iso_ms(s: &str) -> Option<f64> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn backup_overview_like_pwa() {
+        let now = parse_iso_ms("2026-12-08T12:00:00Z").unwrap();
+        let o = |level, since, cf, drive, ld, le| {
+            let b = backup_overview(level, since, cf, drive, ld, le, now, 0);
+            (b.tone, b.text, b.action)
+        };
+        use BackupLevel::*;
+        assert_eq!(o(Stale, Some("2026-12-01T10:00:00Z"), false, true, None, None), ("warn", "Ungesichert seit 01.12.26".into(), "now"));
+        assert_eq!(o(Local, None, false, false, None, None), ("warn", "Daten liegen nur auf diesem Gerät".into(), "export"));
+        assert_eq!(o(Local, None, false, true, None, None).2, "now");
+        assert_eq!(o(Safe, None, true, false, None, None), ("idle", "Live-Sync aktiv · noch keine eigene Sicherung".into(), "export"));
+        assert_eq!(o(Safe, None, false, false, None, None).1, "Noch kein Backup");
+        assert_eq!(
+            o(Safe, None, true, false, Some("2026-11-01T00:00:00Z"), Some("2026-11-02T00:00:00Z")),
+            ("warn", "Letzte Sicherung vor 36 Tagen (Datei) · Live-Sync aktiv".into(), "export")
+        );
+        assert_eq!(
+            o(Safe, None, true, false, Some("2026-12-07T00:00:00Z"), Some("2026-12-01T00:00:00Z")),
+            ("ok", "Gesichert 07.12.26 (Google Drive) · Live-Sync aktiv".into(), "manage")
+        );
+        assert_eq!(o(Local, None, false, false, None, Some("2026-12-05T00:00:00Z")), ("ok", "Gesichert 05.12.26 (Datei)".into(), "manage"));
+        // Ortszeit: kurz vor Mitternacht UTC ist in Berlin schon der nächste Tag.
+        assert_eq!(short_date("2026-12-07T23:30:00Z", 60), "08.12.26");
+        assert_eq!(short_date("kaputt", 0), "Invalid Date");
+    }
+
     use serde_json::json;
 
     use super::*;

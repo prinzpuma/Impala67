@@ -172,6 +172,46 @@ pub fn drive_mode(cf_sync_key: &str, setting: &str) -> String {
     impala_drive::policy::drive_mode(Some(&Value::from(cf_sync_key)), Some(&Value::from(setting))).as_str().to_owned()
 }
 
+/// `backupView` (backup-status.js): `{ level, since }` aus dem ältesten ungesicherten eigenen Event.
+#[wasm_bindgen(js_name = backupView)]
+pub fn backup_view(has_channel: bool, unsafe_since: Option<String>, now_ms: f64) -> JsValue {
+    let (level, since) = impala_drive::status::backup_view(has_channel, unsafe_since.as_deref(), now_ms);
+    to_js(&json!({ "level": level.as_str(), "since": since }))
+}
+
+/// `backupOverviewState` (Kachel „Backup“ der Übersicht): `{ tone, text, action, label }`.
+#[wasm_bindgen(js_name = backupOverview)]
+#[allow(clippy::too_many_arguments)]
+pub fn backup_overview(
+    level: &str,
+    since: Option<String>,
+    cloudflare: bool,
+    drive: bool,
+    last_drive: Option<String>,
+    last_export: Option<String>,
+    now_ms: f64,
+    utc_offset_min: f64,
+) -> JsValue {
+    use impala_drive::status::BackupLevel;
+    let level = match level {
+        "pending" => BackupLevel::Pending,
+        "stale" => BackupLevel::Stale,
+        "local" => BackupLevel::Local,
+        _ => BackupLevel::Safe,
+    };
+    let o = impala_drive::status::backup_overview(
+        level,
+        since.as_deref(),
+        cloudflare,
+        drive,
+        last_drive.as_deref(),
+        last_export.as_deref(),
+        now_ms,
+        utc_offset_min as i64,
+    );
+    to_js(&json!({ "tone": o.tone, "text": o.text, "action": o.action, "label": o.label }))
+}
+
 /// Darf „Sync“ gewählt werden? Nur ohne Cloudflare-Schlüssel.
 #[wasm_bindgen(js_name = driveModeSelectable)]
 pub fn drive_mode_selectable(cf_sync_key: &str) -> bool {

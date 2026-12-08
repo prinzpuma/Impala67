@@ -9132,6 +9132,107 @@ public func FfiConverterTypeArticleSource_lower(_ value: ArticleSource) -> RustB
 }
 
 
+/**
+ * Kachel „Backup“ der Einstellungs-Übersicht (`backupOverviewState` der PWA).
+ */
+public struct BackupOverview {
+    /**
+     * `ok`, `warn` oder `idle` (Statuspunkt).
+     */
+    public var tone: String
+    public var text: String
+    /**
+     * `now` (Cloudflare + Drive sichern) · `export` (Backup-Datei) · `manage` (zu „Sync & Backup“).
+     */
+    public var action: String
+    public var label: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * `ok`, `warn` oder `idle` (Statuspunkt).
+         */tone: String, text: String, 
+        /**
+         * `now` (Cloudflare + Drive sichern) · `export` (Backup-Datei) · `manage` (zu „Sync & Backup“).
+         */action: String, label: String) {
+        self.tone = tone
+        self.text = text
+        self.action = action
+        self.label = label
+    }
+}
+
+#if compiler(>=6)
+extension BackupOverview: Sendable {}
+#endif
+
+
+extension BackupOverview: Equatable, Hashable {
+    public static func ==(lhs: BackupOverview, rhs: BackupOverview) -> Bool {
+        if lhs.tone != rhs.tone {
+            return false
+        }
+        if lhs.text != rhs.text {
+            return false
+        }
+        if lhs.action != rhs.action {
+            return false
+        }
+        if lhs.label != rhs.label {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(tone)
+        hasher.combine(text)
+        hasher.combine(action)
+        hasher.combine(label)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeBackupOverview: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> BackupOverview {
+        return
+            try BackupOverview(
+                tone: FfiConverterString.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf), 
+                action: FfiConverterString.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: BackupOverview, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.tone, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterString.write(value.action, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBackupOverview_lift(_ buf: RustBuffer) throws -> BackupOverview {
+    return try FfiConverterTypeBackupOverview.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeBackupOverview_lower(_ value: BackupOverview) -> RustBuffer {
+    return FfiConverterTypeBackupOverview.lower(value)
+}
+
+
 public struct BestTime {
     public var slots: [Slot]
     public var best: Slot?
@@ -28631,6 +28732,23 @@ public func driveAutoSyncGate(reason: DriveAutoReason, force: Bool, connected: B
 })
 }
 /**
+ * Kachel „Backup“: `view` aus [`drive_backup_view`]; `cloudflare` = Live-Sync aktiv, `drive_active` =
+ * Drive angemeldet oder wartet auf neue Anmeldung; `last_drive`/`last_export` als ISO-Zeit.
+ */
+public func driveBackupOverview(view: DriveBackupView, cloudflare: Bool, driveActive: Bool, lastDrive: String?, lastExport: String?, nowMs: Double, utcOffsetMinutes: Int32) -> BackupOverview  {
+    return try!  FfiConverterTypeBackupOverview_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_drive_backup_overview(
+        FfiConverterTypeDriveBackupView_lower(view),
+        FfiConverterBool.lower(cloudflare),
+        FfiConverterBool.lower(driveActive),
+        FfiConverterOptionString.lower(lastDrive),
+        FfiConverterOptionString.lower(lastExport),
+        FfiConverterDouble.lower(nowMs),
+        FfiConverterInt32.lower(utcOffsetMinutes),$0
+    )
+})
+}
+/**
  * Zustand der Datensicherheit aus Drive-Wasserstand und (falls aktiv) Cloudflare-Wasserstand.
  * `cloudflare_uploaded_seq`: `Some(letzte hochgeladene seq)` bei aktivem Cloudflare-Sync, sonst `None`.
  * `drive_active`: Drive ist angemeldet (oder wartet auf neue Anmeldung) – wie in backup-status.js
@@ -29517,6 +29635,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_drive_auto_sync_gate() != 25236) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_drive_backup_overview() != 63553) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_drive_backup_view() != 56366) {

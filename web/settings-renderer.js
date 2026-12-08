@@ -15,7 +15,7 @@ import { DRIVE_SYNC_INTERVAL_OPTIONS, driveSyncAfterChange, normalizeDriveSyncMi
 import { SETTINGS_SECTIONS, searchSettings } from "./settings-schema.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
 import { isLocalDev, mcpBridgeEnabled } from "./mcp-bridge-flag.js";
-import { backupActionState, backupOverviewState, cloudflareActionState, driveActionState, updateActionState } from "./settings-action-state.js";
+import { backupActionState, cloudflareActionState, driveActionState, updateActionState } from "./settings-action-state.js";
 import * as UI from "./settings-ui.js";
 import { menuItem, iconButton } from "./ui.js";
 import { LOCAL_EMBED_MODEL_ID } from "./embedding.js";
@@ -116,10 +116,9 @@ function syncOverviewRow() {
 function backupOverviewRow() {
 	const view = BACKUP.view();
 	const drive = driveSession();
-	const state = backupOverviewState({
-		level: view.level, since: view.since, cloudflare: cfLive(), drive: !!(drive.connected || drive.needsLogin),
-		lastDrive: drive.lastOkAt, lastExport: localStorage.getItem("impala67LastBackup"), fmt: U.fmtDate,
-	});
+	// Regeln im Kern (impala_drive::status::backup_overview), gleich für iPad und Android.
+	const state = CORE.backupOverview(view.level, view.since || undefined, cfLive(), !!(drive.connected || drive.needsLogin),
+		drive.lastOkAt || undefined, localStorage.getItem("impala67LastBackup") || undefined, Date.now(), -new Date().getTimezoneOffset());
 	const trailing = state.action === "manage" ? UI.link("Verwalten", "sync", "backup")
 		: UI.button(state.label, state.action === "now" ? { data: 'data-homeaction="backup-now"' } : { id: "btnExport" });
 	return UI.row({ id: "overview-backup", title: "Backup", description: state.text, leading: UI.statusDot(state.tone), trailing });

@@ -133,7 +133,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Cloudflare: Zustand „unterbrochen“, QR aus Foto/Screenshot | 🟡 | 🟡 / ❌ |
 | Drive: Fehlertexte, Ergebnis-Toasts, Sichern beim Schließen | 🟡 | 🟡 |
 | Backup-Ampel | prüfen | 🟡 nur Zeitstempel |
-| Übersicht: Backup-Kachel zeigt Ungesichertes und das Alter der letzten Drive- oder Datei-Sicherung (ab 14 Tagen Warnung), „Jetzt sichern“ wie auf der Startseite | prüfen | prüfen |
 | Design „Leseschrift und Papierfarben“: Notizen und Titel in Literata, warmgrauer Hintergrund mit Papier-Inhalt, Komfortabel rund (Kopfzeilen mit gleicher Luft, Knöpfe passen in die Ecken), Kompakt eckig; Tab-Stil „Kopfzeile“ oder „Reiter“ | ❌ | ❌ |
 | Profiler-Modus „Alle Messpunkte“ | – | ❌ |
 | Abschnitte: Übersicht · KI · Darstellung · Lernen · Sync & Backup · App & Speicher | ❌ Darstellung vor KI | ✅ |

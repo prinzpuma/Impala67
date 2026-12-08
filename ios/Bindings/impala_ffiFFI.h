@@ -2177,6 +2177,11 @@ RustBuffer uniffi_impala_ffi_fn_func_drive_auth_state(int8_t token_valid, int8_t
 RustBuffer uniffi_impala_ffi_fn_func_drive_auto_sync_gate(RustBuffer reason, int8_t force, int8_t connected, int8_t online, int8_t editing, int8_t in_flight, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_BACKUP_OVERVIEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_BACKUP_OVERVIEW
+RustBuffer uniffi_impala_ffi_fn_func_drive_backup_overview(RustBuffer view, int8_t cloudflare, int8_t drive_active, RustBuffer last_drive, RustBuffer last_export, double now_ms, int32_t utc_offset_minutes, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_BACKUP_VIEW
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_BACKUP_VIEW
 RustBuffer uniffi_impala_ffi_fn_func_drive_backup_view(void*_Nonnull core, RustBuffer cloudflare_uploaded_seq, int8_t drive_active, double now_ms, RustCallStatus *_Nonnull out_status
@@ -3010,6 +3015,12 @@ uint16_t uniffi_impala_ffi_checksum_func_drive_auth_state(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DRIVE_AUTO_SYNC_GATE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DRIVE_AUTO_SYNC_GATE
 uint16_t uniffi_impala_ffi_checksum_func_drive_auto_sync_gate(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DRIVE_BACKUP_OVERVIEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DRIVE_BACKUP_OVERVIEW
+uint16_t uniffi_impala_ffi_checksum_func_drive_backup_overview(void
     
 );
 #endif

@@ -455,7 +455,8 @@ private struct OverviewSection: View {
     let open: (SettingsSection) -> Void
     /// KI-Einstellungen: JSON-Lesen und Schlüsselbund im Hintergrund (`.task` unten), nicht im Body.
     @State private var ai: AiSettings?
-    /// Backup-Kachel erstellt das Backup direkt wie `btnExport` in der PWA-Übersicht.
+    /// Backup-Kachel wie `backupOverviewRow`: Text, Farbe und Aktion aus dem Kern (`driveBackupOverview`).
+    @State private var backup: BackupOverview?
     @State private var backupFile: SharedFile?
 
     var body: some View {
@@ -496,12 +497,13 @@ private struct OverviewSection: View {
                 )
 
                 // 3. Backup
+                // funktion: einstellungen.uebersicht-backup
                 SettingsOverviewTile(
                     title: "Backup",
-                    description: !lastBackup.isEmpty ? "Zuletzt \(lastBackup)" : "Noch kein lokales Backup",
-                    statusTone: !lastBackup.isEmpty ? .ok : (sync.isPaired || drive.connected ? .idle : .warn),
-                    actionTitle: !lastBackup.isEmpty ? "Backup erneut erstellen" : "Backup erstellen",
-                    action: { backupFile = (try? BackupExport.write(store)).map { SharedFile(url: $0) } }
+                    description: backup?.text ?? "…",
+                    statusTone: backupTone,
+                    actionTitle: backup?.label ?? "Backup erstellen",
+                    action: backupAction
                 )
 
                 // 4. Speicher
@@ -526,12 +528,53 @@ private struct OverviewSection: View {
             .padding(.top, 10)
         }
         .sheet(item: $backupFile) { ShareSheet(items: [$0.url]) }
+        .task(id: "\(sync.state)|\(drive.connected)|\(drive.needsLogin)|\(drive.lastOk ?? "")|\(lastBackup)") {
+            await refreshBackup()
+        }
         .task(id: store.settingsRevision) {
             let core = store.core
             let next = await Task.detached(priority: .userInitiated) { AiSettings.read(core) }.value
             if !Task.isCancelled { ai = next }
             shell.chat.refreshModels()
         }
+    }
+
+    /// „Jetzt sichern“ (Cloudflare + Drive), „Backup erstellen“ (Datei) oder „Verwalten“.
+    private func backupAction() {
+        switch backup?.action ?? "" {
+        case "now":
+            sync.syncNow()
+            if drive.connected { Task { await drive.sync() } }
+        case "manage":
+            open(.sync)
+        default:
+            backupFile = (try? BackupExport.write(store)).map { SharedFile(url: $0) }
+        }
+    }
+
+    private var backupTone: StatusTone {
+        switch backup?.tone {
+        case "ok"?: return .ok
+        case "warn"?: return .warn
+        default: return .idle
+        }
+    }
+
+    private func refreshBackup() async {
+        let core = store.core
+        let cfSeq = sync.uploadedSeq()
+        let cloudflare = sync.state == .connected || sync.state == .syncing || sync.state == .connecting
+        let driveActive = drive.connected || drive.needsLogin
+        let lastDrive = drive.lastOk
+        let lastExport = BackupExport.iso(lastBackup)
+        let nowMs = Date().timeIntervalSince1970 * 1000
+        let offset = Int32(TimeZone.current.secondsFromGMT() / 60)
+        let next = await Task.detached(priority: .utility) {
+            let view = driveBackupView(core: core, cloudflareUploadedSeq: cfSeq, driveActive: driveActive, nowMs: nowMs)
+            return driveBackupOverview(view: view, cloudflare: cloudflare, driveActive: driveActive, lastDrive: lastDrive,
+                                       lastExport: lastExport, nowMs: nowMs, utcOffsetMinutes: offset)
+        }.value
+        if !Task.isCancelled { backup = next }
     }
 
     private var syncDescription: String {

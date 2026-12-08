@@ -622,6 +622,48 @@ pub fn drive_backup_view(
     DriveBackupView { level, unsafe_since, needs_hint, snooze_ms }
 }
 
+/// Kachel „Backup“ der Einstellungs-Übersicht (`backupOverviewState` der PWA).
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct BackupOverview {
+    /// `ok`, `warn` oder `idle` (Statuspunkt).
+    pub tone: String,
+    pub text: String,
+    /// `now` (Cloudflare + Drive sichern) · `export` (Backup-Datei) · `manage` (zu „Sync & Backup“).
+    pub action: String,
+    pub label: String,
+}
+
+/// Kachel „Backup“: `view` aus [`drive_backup_view`]; `cloudflare` = Live-Sync aktiv, `drive_active` =
+/// Drive angemeldet oder wartet auf neue Anmeldung; `last_drive`/`last_export` als ISO-Zeit.
+#[uniffi::export]
+pub fn drive_backup_overview(
+    view: DriveBackupView,
+    cloudflare: bool,
+    drive_active: bool,
+    last_drive: Option<String>,
+    last_export: Option<String>,
+    now_ms: f64,
+    utc_offset_minutes: i32,
+) -> BackupOverview {
+    let level = match view.level {
+        DriveBackupLevel::Safe => BackupLevel::Safe,
+        DriveBackupLevel::Pending => BackupLevel::Pending,
+        DriveBackupLevel::Stale => BackupLevel::Stale,
+        DriveBackupLevel::Local => BackupLevel::Local,
+    };
+    let o = status::backup_overview(
+        level,
+        view.unsafe_since.as_deref(),
+        cloudflare,
+        drive_active,
+        last_drive.as_deref(),
+        last_export.as_deref(),
+        now_ms,
+        i64::from(utc_offset_minutes),
+    );
+    BackupOverview { tone: o.tone.into(), text: o.text, action: o.action.into(), label: o.label.into() }
+}
+
 // ---------------------------------------------------------------------------
 // Timer-Regeln (die App besitzt Timer und Ereignisse)
 

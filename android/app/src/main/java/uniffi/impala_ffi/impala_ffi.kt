@@ -1742,6 +1742,8 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1812,6 +1814,8 @@ fun uniffi_impala_ffi_checksum_func_drive_action_state(
 fun uniffi_impala_ffi_checksum_func_drive_auth_state(
 ): Short
 fun uniffi_impala_ffi_checksum_func_drive_auto_sync_gate(
+): Short
+fun uniffi_impala_ffi_checksum_func_drive_backup_overview(
 ): Short
 fun uniffi_impala_ffi_checksum_func_drive_backup_view(
 ): Short
@@ -3225,6 +3229,8 @@ fun uniffi_impala_ffi_fn_func_drive_auth_state(`tokenValid`: Byte,`sessionKnown`
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_drive_auto_sync_gate(`reason`: RustBuffer.ByValue,`force`: Byte,`connected`: Byte,`online`: Byte,`editing`: Byte,`inFlight`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_drive_backup_overview(`view`: RustBuffer.ByValue,`cloudflare`: Byte,`driveActive`: Byte,`lastDrive`: RustBuffer.ByValue,`lastExport`: RustBuffer.ByValue,`nowMs`: Double,`utcOffsetMinutes`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_drive_backup_view(`core`: Pointer,`cloudflareUploadedSeq`: RustBuffer.ByValue,`driveActive`: Byte,`nowMs`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_drive_failed_ui(`message`: RustBuffer.ByValue,`sessionExpired`: Byte,`online`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -3585,6 +3591,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_drive_auto_sync_gate() != 25236.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_drive_backup_overview() != 63553.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_drive_backup_view() != 56366.toShort()) {
@@ -15455,6 +15464,55 @@ public object FfiConverterTypeArticleSource: FfiConverterRustBuffer<ArticleSourc
             FfiConverterString.write(value.`id`, buf)
             FfiConverterString.write(value.`title`, buf)
             FfiConverterBoolean.write(value.`archived`, buf)
+    }
+}
+
+
+
+/**
+ * Kachel „Backup“ der Einstellungs-Übersicht (`backupOverviewState` der PWA).
+ */
+data class BackupOverview (
+    /**
+     * `ok`, `warn` oder `idle` (Statuspunkt).
+     */
+    var `tone`: kotlin.String, 
+    var `text`: kotlin.String, 
+    /**
+     * `now` (Cloudflare + Drive sichern) · `export` (Backup-Datei) · `manage` (zu „Sync & Backup“).
+     */
+    var `action`: kotlin.String, 
+    var `label`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeBackupOverview: FfiConverterRustBuffer<BackupOverview> {
+    override fun read(buf: ByteBuffer): BackupOverview {
+        return BackupOverview(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: BackupOverview) = (
+            FfiConverterString.allocationSize(value.`tone`) +
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterString.allocationSize(value.`action`) +
+            FfiConverterString.allocationSize(value.`label`)
+    )
+
+    override fun write(value: BackupOverview, buf: ByteBuffer) {
+            FfiConverterString.write(value.`tone`, buf)
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterString.write(value.`action`, buf)
+            FfiConverterString.write(value.`label`, buf)
     }
 }
 
@@ -28689,6 +28747,19 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_drive_auto_sync_gate(
         FfiConverterTypeDriveAutoReason.lower(`reason`),FfiConverterBoolean.lower(`force`),FfiConverterBoolean.lower(`connected`),FfiConverterBoolean.lower(`online`),FfiConverterBoolean.lower(`editing`),FfiConverterBoolean.lower(`inFlight`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Kachel „Backup“: `view` aus [`drive_backup_view`]; `cloudflare` = Live-Sync aktiv, `drive_active` =
+         * Drive angemeldet oder wartet auf neue Anmeldung; `last_drive`/`last_export` als ISO-Zeit.
+         */ fun `driveBackupOverview`(`view`: DriveBackupView, `cloudflare`: kotlin.Boolean, `driveActive`: kotlin.Boolean, `lastDrive`: kotlin.String?, `lastExport`: kotlin.String?, `nowMs`: kotlin.Double, `utcOffsetMinutes`: kotlin.Int): BackupOverview {
+            return FfiConverterTypeBackupOverview.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_drive_backup_overview(
+        FfiConverterTypeDriveBackupView.lower(`view`),FfiConverterBoolean.lower(`cloudflare`),FfiConverterBoolean.lower(`driveActive`),FfiConverterOptionalString.lower(`lastDrive`),FfiConverterOptionalString.lower(`lastExport`),FfiConverterDouble.lower(`nowMs`),FfiConverterInt.lower(`utcOffsetMinutes`),_status)
 }
     )
     }

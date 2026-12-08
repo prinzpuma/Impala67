@@ -3438,6 +3438,45 @@ export function aiToolDefs() {
 }
 
 /**
+ * `backupOverviewState` (Kachel „Backup“ der Übersicht): `{ tone, text, action, label }`.
+ * @param {string} level
+ * @param {string | null | undefined} since
+ * @param {boolean} cloudflare
+ * @param {boolean} drive
+ * @param {string | null | undefined} last_drive
+ * @param {string | null | undefined} last_export
+ * @param {number} now_ms
+ * @param {number} utc_offset_min
+ * @returns {any}
+ */
+export function backupOverview(level, since, cloudflare, drive, last_drive, last_export, now_ms, utc_offset_min) {
+    const ptr0 = passStringToWasm0(level, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    var ptr1 = isLikeNone(since) ? 0 : passStringToWasm0(since, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    var len1 = WASM_VECTOR_LEN;
+    var ptr2 = isLikeNone(last_drive) ? 0 : passStringToWasm0(last_drive, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    var len2 = WASM_VECTOR_LEN;
+    var ptr3 = isLikeNone(last_export) ? 0 : passStringToWasm0(last_export, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    var len3 = WASM_VECTOR_LEN;
+    const ret = wasm.backupOverview(ptr0, len0, ptr1, len1, cloudflare, drive, ptr2, len2, ptr3, len3, now_ms, utc_offset_min);
+    return takeObject(ret);
+}
+
+/**
+ * `backupView` (backup-status.js): `{ level, since }` aus dem ältesten ungesicherten eigenen Event.
+ * @param {boolean} has_channel
+ * @param {string | null | undefined} unsafe_since
+ * @param {number} now_ms
+ * @returns {any}
+ */
+export function backupView(has_channel, unsafe_since, now_ms) {
+    var ptr0 = isLikeNone(unsafe_since) ? 0 : passStringToWasm0(unsafe_since, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    var len0 = WASM_VECTOR_LEN;
+    const ret = wasm.backupView(has_channel, ptr0, len0, now_ms);
+    return takeObject(ret);
+}
+
+/**
  * Zählt Duplikate innerhalb der Karten und gegenüber bestehenden Schlüsseln/Karten.
  * @param {any} cards
  * @param {any} existing
@@ -6882,7 +6921,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5820(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5835(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -6924,7 +6963,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5820(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5835(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7014,7 +7053,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 213, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5764);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5779);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -7041,14 +7080,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_5820(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_5820(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_5835(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_5835(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_5764(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_5779(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_5764(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_5779(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

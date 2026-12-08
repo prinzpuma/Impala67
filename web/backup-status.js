@@ -5,21 +5,16 @@
 import { DB } from "./db.js";
 import { CLOUDFLARE_SYNC } from "./sync-cloudflare.js";
 import { DRIVE } from "./drive.js";
+import { CORE } from "./rust-core.js";
 
-export const BACKUP_STALE_MS = 24 * 3600e3;
-// Wer bewusst ohne Sync arbeitet, wird seltener erinnert als bei einem hängenden Sync.
 const SNOOZE_MS = { stale: 3 * 24 * 3600e3, local: 14 * 24 * 3600e3 };
 const SNOOZE_KEY = "impala67_backup_snooze_until";
 const SCAN_CHUNK = 500;
 
-// Rein: safe = nichts Ungesichertes · pending = frisch, wird gleich mitgenommen ·
+// safe = nichts Ungesichertes · pending = frisch, wird gleich mitgenommen ·
 // stale = Sync eingerichtet, hängt aber hinterher · local = gar kein Sync, Daten nur hier
-export function backupView({ hasChannel = false, unsafeSince = null, now = Date.now() } = {}) {
-	const since = unsafeSince ? Date.parse(unsafeSince) : NaN;
-	if (!Number.isFinite(since)) return { level: "safe", since: null };
-	if (now - since < BACKUP_STALE_MS) return { level: "pending", since: unsafeSince };
-	return { level: hasChannel ? "stale" : "local", since: unsafeSince };
-}
+// (Regeln im Kern: impala_drive::status::backup_view).
+const backupView = ({ hasChannel, unsafeSince }) => CORE.backupView(hasChannel, unsafeSince || undefined, Date.now());
 
 const LS = typeof localStorage !== "undefined" ? localStorage : { getItem: () => null, setItem() {}, removeItem() {} };
 let current = { level: "safe", since: null };

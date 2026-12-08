@@ -20,6 +20,7 @@ impala-crypto = { path = "../impala-crypto", default-features = false }
 impala-net = { path = "../impala-net", default-features = false }
 impala-storage = { path = "../impala-storage", default-features = false }
 impala-sync = { path = "../impala-sync" }
+impala-srs = { path = "../impala-srs" }
 # Große Snapshots entpackt `stream` nebenher statt am Stück.
 flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 serde = "1"

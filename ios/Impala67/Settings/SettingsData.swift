@@ -86,7 +86,7 @@ struct BackupSettingsSections: View {
     }
 
     private var backupDescription: String {
-        let prefix = !lastBackup.isEmpty ? "Zuletzt \(lastBackup) · " : ""
+        let prefix = !lastBackup.isEmpty ? "Zuletzt \(BackupExport.display(lastBackup)) · " : ""
         return "\(prefix)Event-Log und Dateien als JSON; Importe werden konfliktfrei zusammengeführt"
     }
 
@@ -174,14 +174,25 @@ enum BackupExport {
         let dateStr = Date().formatted(Date.FormatStyle().year().month().day())
         let fileUrl = FileManager.default.temporaryDirectory.appendingPathComponent("impala67-export-\(dateStr).json")
         try json.write(to: fileUrl, atomically: true, encoding: .utf8)
-        let now = Date().formatted(
-            Date.FormatStyle()
-                .day(.twoDigits).month(.twoDigits).year(.defaultDigits)
-                .hour(.twoDigits(amPM: .omitted)).minute(.twoDigits)
-                .locale(Locale(identifier: "de_DE"))
-        )
-        UserDefaults.standard.set(now, forKey: "impala67LastBackup")
+        // ISO-Zeit wie `impala67LastBackup` der PWA (die Übersicht bewertet ihr Alter im Kern).
+        UserDefaults.standard.set(ISO8601DateFormatter().string(from: Date()), forKey: "impala67LastBackup")
         return fileUrl
+    }
+
+    /// Gemerkte Zeit als ISO; ältere Versionen speicherten „08.12.2026, 14:05“.
+    static func iso(_ stored: String) -> String? {
+        if stored.isEmpty { return nil }
+        if ISO8601DateFormatter().date(from: stored) != nil { return stored }
+        let legacy = DateFormatter()
+        legacy.locale = Locale(identifier: "de_DE")
+        legacy.dateFormat = "dd.MM.yyyy, HH:mm"
+        return legacy.date(from: stored).map { ISO8601DateFormatter().string(from: $0) }
+    }
+
+    /// Kurzes Datum wie `U.fmtDate` der PWA („08.12.26“).
+    static func display(_ stored: String) -> String {
+        guard let iso = iso(stored), let date = ISO8601DateFormatter().date(from: iso) else { return stored }
+        return date.formatted(Date.FormatStyle().day(.twoDigits).month(.twoDigits).year(.twoDigits).locale(Locale(identifier: "de_DE")))
     }
 }
 

@@ -3,6 +3,8 @@ package org.impala67.app.settings
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
@@ -12,17 +14,30 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.impala67.app.ImpalaApp
 import org.impala67.app.sync.CloudSyncState
 import org.impala67.app.ui.theme.Impala
+import uniffi.impala_ffi.BackupOverview
+import uniffi.impala_ffi.driveBackupOverview
+import uniffi.impala_ffi.driveBackupView
 
 /** Übersicht (settings-renderer.js `overviewTiles`): Status von KI, Sync, Backup, Speicher und Version. */
 @Composable
@@ -33,6 +48,27 @@ fun OverviewSettings(vm: SettingsViewModel, prefs: DevicePrefs, onOpen: (String)
     val cloud by app.cloudSync.ui.collectAsStateWithLifecycle()
     val drive by app.drive.ui.collectAsStateWithLifecycle()
     val last by prefs.lastBackup.collectAsStateWithLifecycle(null)
+    val scope = rememberCoroutineScope()
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) vm.exportBackup(context.contentResolver, uri)
+    }
+    // Kachel „Backup“ wie `backupOverviewRow`: Text, Farbe und Aktion aus dem Kern (`driveBackupOverview`).
+    var backup by remember { mutableStateOf<BackupOverview?>(null) }
+    LaunchedEffect(drive.running, drive.connected, drive.needsLogin, drive.lastOk, cloud.state, last) {
+        val store = app.store.await()
+        val cf = app.cloudSync.uploadedSeq()
+        val cfOn = cloud.state in setOf(CloudSyncState.CONNECTED, CloudSyncState.SYNCING, CloudSyncState.CONNECTING)
+        val active = drive.connected || drive.needsLogin
+        val now = System.currentTimeMillis()
+        val offset = java.util.TimeZone.getDefault().getOffset(now) / 60_000
+        val lastExport = last?.let { java.time.Instant.ofEpochMilli(it).toString() }
+        backup = withContext(Dispatchers.IO) {
+            runCatching {
+                val view = driveBackupView(store.core, cf, active, now.toDouble())
+                driveBackupOverview(view, cfOn, active, drive.lastOk, lastExport, now.toDouble(), offset)
+            }.getOrNull()
+        }
+    }
     val storage = rememberStorageUse()
     val version = appVersion()
     val c = Impala.colors
@@ -54,10 +90,22 @@ fun OverviewSettings(vm: SettingsViewModel, prefs: DevicePrefs, onOpen: (String)
             if (aiReady) c.accent else c.text2, if (aiReady) "Konfigurieren" else "Einrichten",
         ) { onOpen("ai") }
         StatusRow("Sync", syncText, syncDot, if (syncText.startsWith("Noch")) "Einrichten" else "Verwalten") { onOpen("sync") }
+        // funktion: einstellungen.uebersicht-backup
+        val b = backup
         StatusRow(
-            "Backup", last?.let { "Zuletzt ${formatBackupTime(it)}" } ?: "Noch kein lokales Backup",
-            if (last != null) c.accent else c.warn, "Backup",
-        ) { onOpen("sync") }
+            "Backup", b?.text ?: "…",
+            when (b?.tone) { "ok" -> c.accent; "warn" -> c.warn; else -> c.text2 }, b?.label ?: "Backup erstellen",
+        ) {
+            when (b?.action) {
+                // „Jetzt sichern“ wie BACKUP.backupNow: Cloudflare sofort abgleichen, Drive synchronisieren.
+                "now" -> scope.launch {
+                    app.cloudSync.syncNow()
+                    if (drive.connected) app.drive.sync()
+                }
+                "manage" -> onOpen("sync")
+                else -> export.launch("impala67-export-" + SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date()) + ".json")
+            }
+        }
         StatusRow(
             "Speicher", storage?.let { "${formatBytes(context, it.used)} belegt · ${formatBytes(context, it.free)} frei" } ?: "Wird berechnet …",
             c.text2, "Verwalten",

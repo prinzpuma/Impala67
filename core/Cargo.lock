@@ -938,6 +938,7 @@ dependencies = [
  "impala-crypto",
  "impala-net",
  "impala-sort",
+ "impala-srs",
  "impala-storage",
  "impala-sync",
  "serde",
