@@ -920,7 +920,7 @@ private struct PageChrome: View {
 
     private func duplicate() {
         model.flush()
-        if let newId = store.core.duplicatePage(id: model.pageId) {
+        if let newId = store.core.duplicate(model.pageId) {
             shell.open(newId)
             model.showToast("Seite dupliziert.", style: .success)
         }

@@ -10,44 +10,16 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.impala67.app.core.ImpalaStore
 import uniffi.impala_ffi.ImpalaCore
-import uniffi.impala_ffi.PageKind
-import java.util.UUID
 
 /** Ein Ziel im Verschieben-Dialog: Arbeitsbereich (`pageId` null) oder Seite. */
 data class MoveTarget(val label: String, val depth: Int, val workspaceId: String, val pageId: String?)
 
 /**
- * Seite samt Unterseiten duplizieren wie `duplicatePage` in web/app-dialogs.js. Ohne [newParentId]
- * entsteht das Duplikat neben dem Original („(Kopie)“ am Titel); Unterseiten bekommen die neue Seite
- * als Eltern. Leeres Cover wird wie in der PWA `null`; Tags und PDF-Verweis gehen mit.
- *
- * Kandidat für den Rust-Kern (Logik nur in JS, `duplicatePage`).
+ * Seite samt Unterseiten duplizieren (Kern `duplicate_page`, gleich in PWA und iPad): Kopie neben dem
+ * Original mit „(Kopie)“. Liefert ihre ID, `null` wenn es die Seite nicht gibt.
  */
-suspend fun duplicatePage(store: ImpalaStore, pageId: String, newParentId: String? = null, newWsId: String? = null): String? {
-    val detail = store.write { it.page(pageId) } ?: return null
-    val pg = detail.summary
-    val id = UUID.randomUUID().toString()
-    val wsId = newWsId ?: pg.workspaceId
-    val title = if (newParentId == null) pg.title + " (Kopie)" else pg.title
-    store.dispatch(
-        "pageCreate",
-        mapOf(
-            "id" to id,
-            "title" to title,
-            "parentId" to (newParentId ?: pg.parentId),
-            "content" to detail.content,
-            "workspaceId" to wsId,
-            "icon" to pg.icon.ifEmpty { null },
-            "cover" to pg.cover.ifEmpty { null },
-            "tags" to pg.tags,
-            "pdfId" to pg.pdfId,
-            "kind" to if (pg.kind == PageKind.HEFT) "heft" else "notion",
-        ),
-    )
-    val kids = store.write { it.childrenOf(pg.id, pg.workspaceId) }
-    for (kid in kids) duplicatePage(store, kid.id, id, wsId)
-    return id
-}
+suspend fun duplicatePage(store: ImpalaStore, pageId: String): String? =
+    runCatching { store.write { it.duplicatePage(pageId, null, null) } }.getOrNull()
 
 /** Dateiname wie `exportPageMd` in web/extras.js. */
 fun markdownFileName(title: String): String =

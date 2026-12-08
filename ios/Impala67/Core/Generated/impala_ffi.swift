@@ -3721,6 +3721,12 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func duplicateDeck(name: String) throws  -> String
     
     /**
+     * Seite samt Unterseiten duplizieren (`impala_model::duplicate`): ohne `new_parent` neben dem
+     * Original mit „(Kopie)“. Liefert die ID der Kopie.
+     */
+    func duplicatePage(id: String, newParent: String?, workspace: String?) throws  -> String
+    
+    /**
      * Papierkorb der Karten leeren: gelöschte Stapel samt Karten und einzelne gelöschte Karten
      * endgültig entfernen (die Seiten im Papierkorb bleiben, siehe `trashed_pages`). Liefert die
      * Zahl der entfernten Stapel-Wurzeln und Einzelkarten.
@@ -5109,6 +5115,20 @@ open func duplicateDeck(name: String)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_duplicate_deck(self.uniffiClonePointer(),
         FfiConverterString.lower(name),$0
+    )
+})
+}
+    
+    /**
+     * Seite samt Unterseiten duplizieren (`impala_model::duplicate`): ohne `new_parent` neben dem
+     * Original mit „(Kopie)“. Liefert die ID der Kopie.
+     */
+open func duplicatePage(id: String, newParent: String?, workspace: String?)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_duplicate_page(self.uniffiClonePointer(),
+        FfiConverterString.lower(id),
+        FfiConverterOptionString.lower(newParent),
+        FfiConverterOptionString.lower(workspace),$0
     )
 })
 }
@@ -28396,6 +28416,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_duplicate_deck() != 23948) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_duplicate_page() != 46810) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_empty_card_trash() != 49638) {

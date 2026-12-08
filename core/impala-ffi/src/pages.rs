@@ -55,6 +55,30 @@ impl Inner {
 
 #[uniffi::export]
 impl ImpalaCore {
+    /// Seite samt Unterseiten duplizieren (`impala_model::duplicate`): ohne `new_parent` neben dem
+    /// Original mit „(Kopie)“. Liefert die ID der Kopie.
+    // funktion: seite.duplizieren
+    pub fn duplicate_page(
+        &self,
+        id: String,
+        new_parent: Option<String>,
+        workspace: Option<String>,
+    ) -> Result<String, CoreError> {
+        let mut inner = self.lock();
+        let (root, payloads) = impala_model::duplicate::duplicate_page(
+            inner.model.state(),
+            &id,
+            new_parent.as_deref().filter(|p| !p.is_empty()),
+            workspace.as_deref(),
+            &mut || uuid::Uuid::new_v4().to_string(),
+        )
+        .ok_or_else(|| invalid(format!("Unbekannte Seite {id}")))?;
+        for payload in payloads {
+            inner.dispatch("pageCreate", payload)?;
+        }
+        Ok(root)
+    }
+
     /// Seite unter `parent_id` (`None`: Wurzel) an Position `index` der sichtbaren Geschwister
     /// (`None`: ans Ende ohne eigene Reihenfolge, wie „hineinziehen“ in der PWA). Der Teilbaum
     /// wechselt in den Workspace des Ziels; ohne Ziel bleibt er in seinem.

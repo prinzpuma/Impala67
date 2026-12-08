@@ -1172,6 +1172,11 @@ uint64_t uniffi_impala_ffi_fn_method_impalacore_duplicate_count(void*_Nonnull pt
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_duplicate_deck(void*_Nonnull ptr, RustBuffer name, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DUPLICATE_PAGE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DUPLICATE_PAGE
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_duplicate_page(void*_Nonnull ptr, RustBuffer id, RustBuffer new_parent, RustBuffer workspace, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EMPTY_CARD_TRASH
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EMPTY_CARD_TRASH
 uint64_t uniffi_impala_ffi_fn_method_impalacore_empty_card_trash(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
@@ -3872,6 +3877,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_duplicate_count(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DUPLICATE_DECK
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DUPLICATE_DECK
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_duplicate_deck(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DUPLICATE_PAGE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DUPLICATE_PAGE
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_duplicate_page(void
     
 );
 #endif

@@ -9,6 +9,7 @@ pub mod analysis;
 pub mod card_transfer;
 pub mod changes;
 pub mod conflict;
+pub mod duplicate;
 pub mod event;
 pub mod js;
 pub mod jsmap;

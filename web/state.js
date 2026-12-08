@@ -594,6 +594,9 @@ export const STATE = (() => {
 		return pagesOf(sidebarChildren().get((id || "") + "\u0000" + ws) || []);
 	};
 	const pageSubtreeIds = (id) => new Set(ids(M.pageSubtree(String(id))));
+	// Seite samt Unterseiten duplizieren (Kern): { id, payloads } der `pageCreate`-Events oder null.
+	const duplicatePagePlan = (id, parentId, wsId, newId) =>
+		JSON.parse(M.duplicatePagePlan(String(id), parentId ?? undefined, wsId || undefined, newId));
 	const pageInTree = (pageId, rootId) => M.pageInTree(pageId || undefined, String(rootId));
 	const deckInTree = (deck, root) => !!root && CORE.deckInTree(String(deck || ""), String(root));
 	const isDeckArchived = (name) => M.isDeckArchived(String(name || ""));
@@ -758,7 +761,7 @@ export const STATE = (() => {
 		onChange: null, dispatch, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied,
 		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftIndexSummary, heftAdoptBackgroundOps, heftMeta, heftPreview,
 		scheduleCheckpoint, checkpointNow: persistCheckpoint, loadedSeq: () => M.loadedSeq(), loadedTime: () => M.loadedTime(), cardRevision: () => _cardRev, pageRevision: () => _pageRev,
-		migrateLegacySecretsToSync, importConflicts, conflictLegacyItems, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, pageInTree, deckInTree,
+		migrateLegacySecretsToSync, importConflicts, conflictLegacyItems, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, duplicatePagePlan, pageInTree, deckInTree,
 		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, favoritePages, archivedPages, archivedPageRoots, activeCards,
 		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, searchNotes,
 		pageTexts: () => M.pageTexts(),

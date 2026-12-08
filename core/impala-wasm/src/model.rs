@@ -835,6 +835,27 @@ impl ModelCore {
         ids_of(self.m.state().child_pages_of(id.as_deref()))
     }
 
+    /// Seite samt Unterseiten duplizieren (`impala_model::duplicate`): `{ id, payloads }` mit den
+    /// `pageCreate`-Payloads (Eltern zuerst) oder `null`. `new_id` liefert neue Seiten-IDs (`U.uid`).
+    #[wasm_bindgen(js_name = duplicatePagePlan)]
+    pub fn duplicate_page_plan(
+        &self,
+        id: &str,
+        new_parent: Option<String>,
+        workspace: Option<String>,
+        new_id: &Function,
+    ) -> String {
+        let mut next = || new_id.call0(&JsValue::NULL).ok().and_then(|v| v.as_string()).unwrap_or_default();
+        let plan = impala_model::duplicate::duplicate_page(
+            self.m.state(),
+            id,
+            new_parent.as_deref().filter(|p| !p.is_empty()),
+            workspace.as_deref(),
+            &mut next,
+        );
+        text(&plan.map(|(root, payloads)| json!({ "id": root, "payloads": payloads })))
+    }
+
     #[wasm_bindgen(js_name = childrenOf)]
     pub fn children_of(&self, id: Option<String>, workspace: Option<String>, current: Option<String>) -> String {
         ids_of(self.m.state().children_of(id.as_deref(), workspace.as_deref(), current.as_deref()))

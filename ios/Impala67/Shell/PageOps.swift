@@ -49,35 +49,10 @@ extension ImpalaCore {
         recentPages(limit: UInt32.max).filter(\.isTemplate)
     }
 
-    /// Seite samt Unterseiten duplizieren wie `duplicatePage` in app-dialogs.js (`PageOps.kt`): Ohne
-    /// `newParent` entsteht die Kopie neben dem Original mit „(Kopie)“; Unterseiten hängen an der Kopie.
-    func duplicate(_ pageId: String, newParent: String? = nil, workspace: String? = nil) -> String? {
-        guard let detail = page(id: pageId) else { return nil }
-        let pg = detail.summary
-        let id = UUID().uuidString.lowercased()
-        let ws = workspace ?? pg.workspaceId
-        let payload: [String: Any?] = [
-            "id": id,
-            "title": newParent == nil ? pg.title + " (Kopie)" : pg.title,
-            "parentId": newParent ?? pg.parentId,
-            "content": detail.content,
-            "workspaceId": ws,
-            "icon": pg.icon.isEmpty ? nil : pg.icon,
-            "cover": pg.cover.isEmpty ? nil : pg.cover,
-            "tags": pg.tags,
-            "pdfId": pg.pdfId,
-            "kind": pg.kind == .heft ? "heft" : "notion",
-        ]
-        guard (try? dispatch("pageCreate", payload)) != nil else { return nil }
-        for kid in childrenOf(parentId: pg.id, workspaceId: pg.workspaceId) {
-            _ = duplicate(kid.id, newParent: id, workspace: ws)
-        }
-        return id
-    }
-
-    /// Seite samt Unterseiten duplizieren (wie in DeskPageActions.kt).
-    func duplicatePage(id: String) -> String? {
-        duplicate(id)
+    /// Seite samt Unterseiten duplizieren (Kern `duplicate_page`, gleich in PWA und Android): Kopie neben
+    /// dem Original mit „(Kopie)“. Liefert ihre ID.
+    func duplicate(_ pageId: String) -> String? {
+        attempt("duplicatePage", { try duplicatePage(id: pageId, newParent: nil, workspace: nil) })
     }
 
     /// PDF als Seite (`PDFS.ingest` ohne KI, wie `importPdfPage` in LibraryImport.kt): Datei in den Kern,

@@ -103,20 +103,13 @@ export function openMoveDialog(pageId) {
 
 // „Fach festlegen“: Fachfeld der Seite setzen (gilt auch für alle Unterseiten) oder zurück auf
 // automatisch. „Übersicht“ markiert Sammelseiten, deren Unterseiten eigene Fächer haben.
-// Seite samt Unterseiten duplizieren (parallel); "(Kopie)" nur am Wurzel-Titel
+// Seite samt Unterseiten duplizieren; welche Seiten und Felder, legt der Kern fest
+// (`impala_model::duplicate`, gleich in Android und iPad). "(Kopie)" nur am Wurzel-Titel.
 export async function duplicatePage(pageId, newParentId, newWsId) {
-	const pg = S.pages[pageId];
-	if (!pg) return null;
-	const id = U.uid();
-	const wsId = newWsId || pg.workspaceId;
-	await STATE.dispatch("pageCreate", {
-		id, title: pg.title + (newParentId === undefined ? " (Kopie)" : ""),
-		parentId: newParentId !== undefined ? newParentId : pg.parentId,
-		content: pg.content, workspaceId: wsId, icon: pg.icon, cover: pg.cover,
-		coverImg: pg.coverImg, tags: pg.tags, kind: pg.kind || "notion",
-	});
-	await Promise.all(STATE.childrenOf(pg.id, pg.workspaceId).map((kid) => duplicatePage(kid.id, id, wsId)));
-	return id;
+	const plan = STATE.duplicatePagePlan(pageId, newParentId, newWsId, U.uid);
+	if (!plan) return null;
+	await STATE.dispatchMany(plan.payloads.map((payload) => ["pageCreate", payload]));
+	return plan.id;
 }
 
 // Anlegen zeigt IMMER den Typ-Dialog (Seite/Heft); Vorlagen darin als Zusatzoptionen
