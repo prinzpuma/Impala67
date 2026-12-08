@@ -29,6 +29,7 @@ pub mod relative_time;
 pub mod search;
 pub mod stats;
 pub mod study;
+pub mod study_hints;
 pub mod tree;
 pub mod types;
 

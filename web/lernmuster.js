@@ -7,6 +7,7 @@ import { AI } from "./ai.js";
 import { TELE } from "./telemetrie.js";
 import { ankiSec } from "./anki-stats.js";
 import { lead } from "./icons.js";
+import { CORE } from "./rust-core.js";
 
 // lernmuster.js — 📈 Lern-Analyse
 // Wertet die gesammelte Telemetrie über den Rust-Kern (core/impala-model/src/analysis.rs) aus
@@ -100,36 +101,14 @@ export const ANALYSE = (() => {
 	// ---------- 4) Ehrlichkeits-Hinweis + 5) Pausen-Hinweis ----------
 	// DRY: telemetrie.js liefert die fertigen Review-Daten (grade, thinkMs, pos)
 	// per TELE.onReview — keine eigene Zustandsmaschine über die Lern-Buttons mehr.
-	let recent = [], lastHint = 0, lastPause = 0, hintShownThisSession = false;
+	// Regeln im Kern (impala_model::study_hints), gleich für iPad und Android.
+	const hints = new CORE.StudyHints();
 	TELE.onReview((r) => {
-		const now = Date.now();
-		if (r.pos === 0) { recent = []; hintShownThisSession = false; } // neue Sitzung
-		// Getippte Karten (Feynman) liefern KEINE brauchbare Denkzeit — Note zählt, Zeit nicht.
-		recent.push({ grade: r.grade, thinkMs: r.typed ? null : r.thinkMs });
-		if (recent.length > 12) recent.shift();
-		const helpers = Array.isArray(r.exp) && r.exp.length > 0;
-		const gezoegert = !r.typed && !r.distracted && !helpers && r.confidence !== "unsure" && r.confidence !== "guess";
-		const med = (typeof TELE.thinkMedian === "function" && TELE.thinkMedian()) || 0;
-		const langsam = med ? r.thinkMs > Math.max(25000, med * 4) : r.thinkMs > 45000;
-		if (gezoegert && langsam && r.grade >= 3 && !hintShownThisSession && now - lastHint > 600000) {
-			hintShownThisSession = true;
-			lastHint = now;
-			U.toast(Math.round(r.thinkMs / 1000) + " s bis zum Aufdecken und dann „" + (r.grade >= 4 ? "Einfach" : "Gut") + "“? Ehrlich bewerten hilft dem Planer.");
-		}
-		if (recent.length >= 10 && now - lastPause > 20 * 60000) {
-			const half = Math.floor(recent.length / 2);
-			const a = recent.slice(0, half), b = recent.slice(half);
-			const errRate = (l) => l.filter((x) => x.grade === 1).length / Math.max(1, l.length);
-			const think = (l) => {
-				const v = l.filter((x) => Number.isFinite(x.thinkMs));
-				return v.length >= 3 ? v.reduce((s, x) => s + x.thinkMs, 0) / v.length : 0;
-			};
-			const ta = think(a), tb = think(b);
-			if (errRate(b) >= 0.4 && errRate(b) > errRate(a) + 0.15 && ta && tb && tb > ta * 1.3) {
-				lastPause = now;
-				U.toast("Fehler und Denkzeit steigen — 5 Minuten Pause bringen hier mehr als Weitermachen.");
-			}
-		}
+		const text = hints.onReview({
+			grade: r.grade, thinkMs: r.thinkMs, pos: r.pos, typed: !!r.typed, distracted: !!r.distracted,
+			helpers: Array.isArray(r.exp) && r.exp.length > 0, unsure: r.confidence === "unsure" || r.confidence === "guess",
+		}, (typeof TELE.thinkMedian === "function" && TELE.thinkMedian()) || 0, Date.now());
+		if (text) U.toast(text);
 	});
 	// Der ＋-Karte-Button aus den Problemzonen ist der einzige verbliebene Klick-Handler.
 	document.addEventListener("click", (e) => {

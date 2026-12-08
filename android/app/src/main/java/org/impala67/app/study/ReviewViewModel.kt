@@ -10,7 +10,9 @@ import org.impala67.app.core.ImpalaStore
 import org.impala67.app.settings.DevicePrefs
 import uniffi.impala_ffi.CardInfo
 import uniffi.impala_ffi.FeynmanVerdict
+import uniffi.impala_ffi.StudyHints
 import uniffi.impala_ffi.StudyQueue
+import uniffi.impala_ffi.StudyReviewSignal
 
 /** Stand des Lernmodus. [total] ist die größte offene Kartenzahl dieser Sitzung (für den Fortschritt). */
 data class ReviewState(
@@ -101,7 +103,11 @@ class ReviewViewModel(
         val revealed = if (revealedAt > 0) revealedAt else now
         val clamp = { ms: Long -> ms.coerceIn(0, 300_000) }
         val typed = feynman && explanation.value.isNotBlank()
-        hints.onReview(grade, clamp(revealed - shownAt), graded, typed)?.let { hint.value = it }
+        // funktion: lernen.lern-hinweise
+        // Ehrlichkeits- und Pausen-Hinweis aus dem Kern (web/lernmuster.js, impala_model::study_hints).
+        val helpers = verdict.value?.cardId == card.id
+        val signal = StudyReviewSignal(grade.toUByte(), clamp(revealed - shownAt), graded.toUInt(), typed, false, helpers, false)
+        runCatching { store.write { hints.onReview(it, signal) } }.getOrNull()?.let { hint.value = it }
         if (!telemetry()) { graded++; return }
         val at = java.time.LocalDateTime.now()
         runCatching {

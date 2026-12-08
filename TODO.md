@@ -25,10 +25,10 @@ Stand: 28.11.2026.
 
 - **In den Kern umziehen** (Analyse 08.12., doppelt in iPad und Android zuerst; erledigt: KI-Status, Seite duplizieren,
   Sync-Konflikt-Texte, relative Zeiten/Begrüßung, Inline-Markdown-Läufe für iPad/Android, Cloudflare-Kopplungslink, Feynman-Prüfung,
-  Datenbank-Werte/Farben, Slash-Befehlskatalog): Statistik-Leitsatz, Übersichtskacheln Sync/Backup, KI-Einstellungen als
-  typisierte Sicht statt `settingsJson`, Review-Telemetrie, Markdown-Export-Name,
-  Export-Dateinamen; danach Android-Graph/Lernauswertung/Lern-Hinweise, Tagesartikel-Prompt, Sync-Statustexte,
-  Einstellungs-Suchkatalog, KI-Karten-Prompt.
+  Datenbank-Werte/Farben, Slash-Befehlskatalog, Lern-Hinweise Ehrlichkeit/Pause): Übersichtskacheln Sync/Backup,
+  KI-Einstellungen als typisierte Sicht statt `settingsJson`, Review-Telemetrie; danach Android-Graph/Lernauswertung,
+  Tagesartikel-Prompt, Sync-Statustexte, Einstellungs-Suchkatalog, KI-Karten-Prompt.
+  Bewusst nicht (Einzeiler/Textkonstanten, Umzug spart nichts): Statistik-Leitsatz, Markdown-Export-Name, Export-Dateinamen.
 
 - Bekko-Embedding mit tract Ende-zu-Ende prüfen; `ort`-Feature oder Plattform-Erkenner statt tract.
 

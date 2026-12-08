@@ -7196,6 +7196,145 @@ public func FfiConverterTypeSemanticSearch_lower(_ value: SemanticSearch) -> Uns
 
 
 
+public protocol StudyHintsProtocol: AnyObject, Sendable {
+    
+    /**
+     * Nach jeder Bewertung: höchstens ein Hinweistext. Die eigene Median-Denkzeit kommt aus der
+     * Telemetrie des Kerns.
+     */
+    func onReview(core: ImpalaCore, signal: StudyReviewSignal)  -> String?
+    
+}
+open class StudyHints: StudyHintsProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_impala_ffi_fn_clone_studyhints(self.pointer, $0) }
+    }
+public convenience init() {
+    let pointer =
+        try! rustCall() {
+    uniffi_impala_ffi_fn_constructor_studyhints_new($0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_impala_ffi_fn_free_studyhints(pointer, $0) }
+    }
+
+    
+
+    
+    /**
+     * Nach jeder Bewertung: höchstens ein Hinweistext. Die eigene Median-Denkzeit kommt aus der
+     * Telemetrie des Kerns.
+     */
+open func onReview(core: ImpalaCore, signal: StudyReviewSignal) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_studyhints_on_review(self.uniffiClonePointer(),
+        FfiConverterTypeImpalaCore_lower(core),
+        FfiConverterTypeStudyReviewSignal_lower(signal),$0
+    )
+})
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStudyHints: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = StudyHints
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> StudyHints {
+        return StudyHints(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: StudyHints) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StudyHints {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: StudyHints, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyHints_lift(_ pointer: UnsafeMutableRawPointer) throws -> StudyHints {
+    return try FfiConverterTypeStudyHints.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyHints_lower(_ value: StudyHints) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeStudyHints.lower(value)
+}
+
+
+
+
+
+
 /**
  * Rückrufe der App. Werden vom Sync-Thread aufgerufen: schnell zurückkehren.
  */
@@ -20458,6 +20597,161 @@ public func FfiConverterTypeStudyQueue_lower(_ value: StudyQueue) -> RustBuffer 
 
 
 /**
+ * Eine Bewertung für die Hinweise.
+ */
+public struct StudyReviewSignal {
+    /**
+     * 1 = Nochmal … 4 = Einfach.
+     */
+    public var grade: UInt8
+    /**
+     * Denkzeit bis zum Aufdecken.
+     */
+    public var thinkMs: Int64
+    /**
+     * Wievielte Karte der Sitzung (0 = neue Sitzung).
+     */
+    public var pos: UInt32
+    /**
+     * Erklärung getippt/diktiert (Feynman).
+     */
+    public var typed: Bool
+    /**
+     * App während der Karte verlassen.
+     */
+    public var distracted: Bool
+    /**
+     * Lernhilfen (Experimente) auf dieser Karte benutzt.
+     */
+    public var helpers: Bool
+    /**
+     * Selbst als „unsicher“ oder „geraten“ markiert.
+     */
+    public var unsure: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * 1 = Nochmal … 4 = Einfach.
+         */grade: UInt8, 
+        /**
+         * Denkzeit bis zum Aufdecken.
+         */thinkMs: Int64, 
+        /**
+         * Wievielte Karte der Sitzung (0 = neue Sitzung).
+         */pos: UInt32, 
+        /**
+         * Erklärung getippt/diktiert (Feynman).
+         */typed: Bool, 
+        /**
+         * App während der Karte verlassen.
+         */distracted: Bool, 
+        /**
+         * Lernhilfen (Experimente) auf dieser Karte benutzt.
+         */helpers: Bool, 
+        /**
+         * Selbst als „unsicher“ oder „geraten“ markiert.
+         */unsure: Bool) {
+        self.grade = grade
+        self.thinkMs = thinkMs
+        self.pos = pos
+        self.typed = typed
+        self.distracted = distracted
+        self.helpers = helpers
+        self.unsure = unsure
+    }
+}
+
+#if compiler(>=6)
+extension StudyReviewSignal: Sendable {}
+#endif
+
+
+extension StudyReviewSignal: Equatable, Hashable {
+    public static func ==(lhs: StudyReviewSignal, rhs: StudyReviewSignal) -> Bool {
+        if lhs.grade != rhs.grade {
+            return false
+        }
+        if lhs.thinkMs != rhs.thinkMs {
+            return false
+        }
+        if lhs.pos != rhs.pos {
+            return false
+        }
+        if lhs.typed != rhs.typed {
+            return false
+        }
+        if lhs.distracted != rhs.distracted {
+            return false
+        }
+        if lhs.helpers != rhs.helpers {
+            return false
+        }
+        if lhs.unsure != rhs.unsure {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(grade)
+        hasher.combine(thinkMs)
+        hasher.combine(pos)
+        hasher.combine(typed)
+        hasher.combine(distracted)
+        hasher.combine(helpers)
+        hasher.combine(unsure)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStudyReviewSignal: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StudyReviewSignal {
+        return
+            try StudyReviewSignal(
+                grade: FfiConverterUInt8.read(from: &buf), 
+                thinkMs: FfiConverterInt64.read(from: &buf), 
+                pos: FfiConverterUInt32.read(from: &buf), 
+                typed: FfiConverterBool.read(from: &buf), 
+                distracted: FfiConverterBool.read(from: &buf), 
+                helpers: FfiConverterBool.read(from: &buf), 
+                unsure: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StudyReviewSignal, into buf: inout [UInt8]) {
+        FfiConverterUInt8.write(value.grade, into: &buf)
+        FfiConverterInt64.write(value.thinkMs, into: &buf)
+        FfiConverterUInt32.write(value.pos, into: &buf)
+        FfiConverterBool.write(value.typed, into: &buf)
+        FfiConverterBool.write(value.distracted, into: &buf)
+        FfiConverterBool.write(value.helpers, into: &buf)
+        FfiConverterBool.write(value.unsure, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyReviewSignal_lift(_ buf: RustBuffer) throws -> StudyReviewSignal {
+    return try FfiConverterTypeStudyReviewSignal.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyReviewSignal_lower(_ value: StudyReviewSignal) -> RustBuffer {
+    return FfiConverterTypeStudyReviewSignal.lower(value)
+}
+
+
+/**
  * Noten eines Fachs mit gewichtetem Durchschnitt.
  */
 public struct SubjectGrades {
@@ -29982,6 +30276,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_semanticsearch_update() != 49830) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_studyhints_on_review() != 54165) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_synclistener_on_progress() != 49308) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -30022,6 +30319,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_constructor_semanticsearch_with_local_model() != 5876) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_constructor_studyhints_new() != 34887) {
         return InitializationResult.apiChecksumMismatch
     }
 

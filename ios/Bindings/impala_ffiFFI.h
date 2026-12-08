@@ -1957,6 +1957,27 @@ void uniffi_impala_ffi_fn_method_semanticsearch_store_pdf_text(void*_Nonnull ptr
 RustBuffer uniffi_impala_ffi_fn_method_semanticsearch_update(void*_Nonnull ptr, uint32_t max_pages, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CLONE_STUDYHINTS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CLONE_STUDYHINTS
+void*_Nonnull uniffi_impala_ffi_fn_clone_studyhints(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FREE_STUDYHINTS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FREE_STUDYHINTS
+void uniffi_impala_ffi_fn_free_studyhints(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CONSTRUCTOR_STUDYHINTS_NEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CONSTRUCTOR_STUDYHINTS_NEW
+void*_Nonnull uniffi_impala_ffi_fn_constructor_studyhints_new(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_STUDYHINTS_ON_REVIEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_STUDYHINTS_ON_REVIEW
+RustBuffer uniffi_impala_ffi_fn_method_studyhints_on_review(void*_Nonnull ptr, void*_Nonnull core, RustBuffer signal, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CLONE_SYNCLISTENER
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CLONE_SYNCLISTENER
 void*_Nonnull uniffi_impala_ffi_fn_clone_synclistener(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
@@ -4942,6 +4963,12 @@ uint16_t uniffi_impala_ffi_checksum_method_semanticsearch_update(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_STUDYHINTS_ON_REVIEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_STUDYHINTS_ON_REVIEW
+uint16_t uniffi_impala_ffi_checksum_method_studyhints_on_review(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_SYNCLISTENER_ON_PROGRESS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_SYNCLISTENER_ON_PROGRESS
 uint16_t uniffi_impala_ffi_checksum_method_synclistener_on_progress(void
@@ -5023,6 +5050,12 @@ uint16_t uniffi_impala_ffi_checksum_constructor_semanticsearch_new(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_CONSTRUCTOR_SEMANTICSEARCH_WITH_LOCAL_MODEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_CONSTRUCTOR_SEMANTICSEARCH_WITH_LOCAL_MODEL
 uint16_t uniffi_impala_ffi_checksum_constructor_semanticsearch_with_local_model(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_CONSTRUCTOR_STUDYHINTS_NEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_CONSTRUCTOR_STUDYHINTS_NEW
+uint16_t uniffi_impala_ffi_checksum_constructor_studyhints_new(void
     
 );
 #endif

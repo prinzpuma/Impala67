@@ -35,6 +35,10 @@ final class ReviewModel {
     var feynText = ""
     private(set) var checking = false
     private(set) var verdict: FeynmanVerdict?
+    /// Lern-Hinweis nach einer Bewertung (Ehrlichkeit/Pause), Regeln im Kern (`StudyHints`).
+    // funktion: lernen.lern-hinweise
+    var hint: String?
+    @ObservationIgnored private let hints = StudyHints()
 
     /// Zuletzt gemessene Denkzeit (Frage → Aufdecken) in Millisekunden.
     private(set) var thinkMs: Int64 = 0
@@ -159,9 +163,17 @@ final class ReviewModel {
         self.gradeMs = gradeTime
         let tele = reviewTelemetry(card: card, grade: grade, thinkMs: think, gradeMs: gradeTime)
         let id = card.id
+        let signal = StudyReviewSignal(
+            grade: UInt8(grade), thinkMs: think, pos: UInt32(graded),
+            typed: !feynText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, distracted: false,
+            helpers: verdict?.cardId == id, unsure: confidence == "unsure" || confidence == "guess")
+        let hints = self.hints
         perform {
             try $0.reviewCard(cardId: id, grade: UInt8(grade))
             if let tele { _ = try? $0.dispatch(kind: "teleEvent", payloadJson: tele) }
+            if let h = hints.onReview(core: $0, signal: signal) {
+                Task { @MainActor [weak self] in self?.hint = h }
+            }
             return nil
         } done: { [weak self] _ in
             self?.lastGrade = grade

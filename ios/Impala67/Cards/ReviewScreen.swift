@@ -78,6 +78,26 @@ private struct ReviewBody: View {
             guard AppHaptics.isEnabled else { return nil }
             return model.lastGrade == 1 ? SensoryFeedback.warning : SensoryFeedback.impact(flexibility: .solid, intensity: 0.7)
         }
+        // Lern-Hinweis (Ehrlichkeit/Pause) als Meldung wie `U.toast` der PWA; verschwindet nach 6 s.
+        .overlay(alignment: .bottom) {
+            if let hint = model.hint {
+                Text(hint)
+                    .font(.system(size: TextSize.base))
+                    .foregroundStyle(Impala.text)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, Space.s4).padding(.vertical, 10)
+                    .impalaGlass(in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .padding(.horizontal, Space.s4)
+                    .padding(.bottom, 96)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .onTapGesture { model.hint = nil }
+                    .task(id: hint) {
+                        try? await Task.sleep(for: .seconds(6))
+                        if !Task.isCancelled { model.hint = nil }
+                    }
+            }
+        }
+        .animation(reduceMotion ? nil : .snappy, value: model.hint)
         .alert("Das hat nicht geklappt", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(model.error ?? "") }

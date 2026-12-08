@@ -1224,6 +1224,36 @@ pub fn db_lecture_schema() -> JsValue {
     to_js(&Value::Array(cols))
 }
 
+/// Hinweise während des Lernens (Ehrlichkeit, Pause); je Lernansicht eine Instanz.
+#[wasm_bindgen]
+pub struct StudyHints(impala_model::study_hints::StudyHints);
+
+#[wasm_bindgen]
+impl StudyHints {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> StudyHints {
+        StudyHints(impala_model::study_hints::StudyHints::new())
+    }
+
+    /// `review`: `{ grade, thinkMs, pos, typed, distracted, helpers, unsure }`; `medianMs` = eigene
+    /// Median-Denkzeit (0 = unbekannt). Liefert den Hinweistext oder `undefined`.
+    #[wasm_bindgen(js_name = onReview)]
+    pub fn on_review(&mut self, review: JsValue, median_ms: f64, now_ms: f64) -> Option<String> {
+        let v = crate::js::from_js(&review).unwrap_or(Value::Null);
+        let flag = |k: &str| v.get(k).and_then(Value::as_bool).unwrap_or(false);
+        let signal = impala_model::study_hints::ReviewSignal {
+            grade: v.get("grade").and_then(Value::as_u64).unwrap_or(0) as u8,
+            think_ms: v.get("thinkMs").and_then(Value::as_f64).unwrap_or(0.0) as i64,
+            pos: v.get("pos").and_then(Value::as_u64).unwrap_or(0) as u32,
+            typed: flag("typed"),
+            distracted: flag("distracted"),
+            helpers: flag("helpers"),
+            unsure: flag("unsure"),
+        };
+        self.0.on_review(&signal, median_ms as i64, now_ms as i64)
+    }
+}
+
 #[wasm_bindgen(js_name = deckInTree)]
 pub fn deck_in_tree_js(deck: &str, root: &str) -> bool {
     deck_in_tree(deck, root)
