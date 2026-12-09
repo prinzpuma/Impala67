@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.impala67.app.editor.MarkdownView
 import org.impala67.app.ui.components.PanelCard
 import org.impala67.app.ui.components.TintButton
@@ -42,7 +43,7 @@ import uniffi.impala_ffi.HomeArticleInfo
 
 /**
  * Tagesartikel (home-article.js): aufklappbar mit Anriss, Quellen und „Gelesen“; gelesen nur ein Hinweis.
- * Das Schreiben per KI kommt mit dem KI-Modul; der Text erscheint bis zum Markdown-Renderer als Klartext.
+ * Geschrieben wird er von [HomeArticleWriter].
  */
 @Composable
 fun ArticleCard(a: ArticleState, width: HomeWidth, onOpenPage: (String) -> Unit, onRead: () -> Unit, onHistory: () -> Unit) {
@@ -118,6 +119,24 @@ fun ArticleHistorySheet(articles: List<HomeArticleInfo>, onOpenPage: (String) ->
                 }
                 HorizontalDivider(color = Impala.colors.edgeSoft)
             }
+        }
+    }
+}
+
+/** Ohne Artikel (`homeHtml`): Zeile während des Schreibens bzw. nach einem Fehler mit „Erneut versuchen“. */
+@Composable
+fun ArticleNote(vm: HomeViewModel, onHistory: () -> Unit, hasHistory: Boolean) {
+    val w by vm.articleWriting.collectAsStateWithLifecycle()
+    val text = when {
+        w.busy -> "Dein Tagesartikel wird geschrieben …"
+        w.error.isNotEmpty() -> "Kein Tagesartikel: ${w.error}"
+        else -> return
+    }
+    Row(Modifier.fillMaxWidth().padding(top = Space.s4), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f, fill = false), color = Impala.colors.text2, fontSize = TextSize.sm)
+        if (!w.busy) {
+            TextButton(onClick = vm::retryArticle) { Text("Erneut versuchen") }
+            if (hasHistory) TextButton(onClick = onHistory) { Text("Verlauf") }
         }
     }
 }

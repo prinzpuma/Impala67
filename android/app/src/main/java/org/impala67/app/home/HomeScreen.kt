@@ -104,6 +104,7 @@ fun HomeScreen(vm: HomeViewModel, actions: HomeActions, modifier: Modifier = Mod
                 val analysis by vm.analysis.collectAsStateWithLifecycle()
                 analysis?.let { HomeAnalysisCard(it, narrow, actions.study, actions.studyDeck ?: { actions.study() }, Modifier.padding(top = Space.s6)) }
                 s.article?.let { ArticleCard(it, width, actions.openPage, { vm.markArticleRead(it.article.id) }, { showHistory = true }) }
+                    ?: ArticleNote(vm, onHistory = { showHistory = true }, hasHistory = history.orEmpty().isNotEmpty())
             }
         }
     }

@@ -83,6 +83,15 @@ class HomeViewModel(private val store: ImpalaStore, private val prefs: DevicePre
 
     fun markArticleRead(id: String) = viewModelScope.launch { store.write { it.markHomeArticleRead(id) } }
 
+    /** Tagesartikel schreiben lassen (einmal je App-Start) und sein Zustand für die Startseite. */
+    val articleWriting: StateFlow<ArticleWriting> = HomeArticleWriter.state
+
+    init {
+        HomeArticleWriter.ensure(viewModelScope, store, prefs)
+    }
+
+    fun retryArticle() = HomeArticleWriter.retry(viewModelScope, store, prefs)
+
     private data class Pages(val last: ContinueItem?, val pins: List<uniffi.impala_ffi.PageSummary>, val conflicts: Int)
     private data class Cards(val open: Int, val hasCards: Boolean, val recall: Recall?)
 
