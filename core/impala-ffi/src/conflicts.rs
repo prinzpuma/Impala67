@@ -200,15 +200,17 @@ fn copy_is_open(state: &State, c: &Conflict) -> bool {
 }
 
 impl Inner {
-    fn pending_conflicts(&self) -> Vec<Conflict> {
-        let raw = self.storage.meta(PENDING_KEY).ok().flatten();
-        // Beschädigter Eintrag: leere Liste statt Fehler (die Alt-Kopien bleiben auffindbar).
-        match raw.and_then(|r| serde_json::from_str::<Value>(&r).ok()) {
+    /// Vorgemerkte Konflikte. Ein Lesefehler der Ablage ist ein Fehler (wer danach schreibt, würde
+    /// sonst alle Vormerkungen löschen); ein beschädigter Eintrag gilt als leer (die Alt-Kopien
+    /// bleiben auffindbar).
+    fn pending_conflicts(&self) -> Result<Vec<Conflict>, CoreError> {
+        let raw = self.storage.meta(PENDING_KEY)?;
+        Ok(match raw.and_then(|r| serde_json::from_str::<Value>(&r).ok()) {
             Some(Value::Array(list)) => {
                 list.into_iter().filter_map(|v| v.as_object().cloned()).map(Conflict::from_object).collect()
             }
             _ => Vec::new(),
-        }
+        })
     }
 
     fn save_pending(&mut self, list: &[Conflict]) -> Result<(), CoreError> {
@@ -224,7 +226,7 @@ impl Inner {
         if found.is_empty() {
             return Ok(());
         }
-        let merged = merge_pending(self.pending_conflicts(), found);
+        let merged = merge_pending(self.pending_conflicts()?, found);
         self.save_pending(&merged)
     }
 
@@ -232,8 +234,10 @@ impl Inner {
     /// Alt-Kopien, die dazu nicht schon gehören.
     fn open_conflicts(&self) -> Vec<Conflict> {
         let state = self.model.state();
+        // Nur Anzeige: Liest die Ablage nicht, zeigt die Liste wenigstens die Alt-Kopien.
         let mut list: Vec<Conflict> = self
             .pending_conflicts()
+            .unwrap_or_default()
             .into_iter()
             .filter(|c| copy_is_open(state, c))
             .map(|c| c.with_texts_from(state))
@@ -257,11 +261,12 @@ impl Inner {
                 invalid("Der andere Stand ist nicht mehr vorhanden. Es wurde nichts geändert.")
             }
         })?;
+        // Vor dem Ändern lesen: Scheitert das, bleibt alles unverändert.
+        let rest: Vec<Conflict> = self.pending_conflicts()?.into_iter().filter(|c| c.key() != key).collect();
         for (kind, payload) in events {
             self.dispatch(&kind, payload)?;
         }
         // Quittieren: aus der Liste nehmen (sonst käme derselbe Dialog nach dem Neustart wieder).
-        let rest: Vec<Conflict> = self.pending_conflicts().into_iter().filter(|c| c.key() != key).collect();
         self.save_pending(&rest)
     }
 }

@@ -39,24 +39,32 @@ Aufwand: **S** < 1 Std., **M** ≈ halber Tag, **L** 1–2 Tage.
 - `core/impala-heft/src/worksheet.rs` (2564 Z.): `render_block_svg` (~470 Z.), `parse_worksheet` (~300 Z.) aufteilen; Kern-Crates
   sonst überwiegend „groß, aber ordentlich“. **M**
 
-## FFI-Hülle: Bug-Kandidaten (aus dem Bericht, noch nicht einzeln geprüft)
+## FFI-Hülle: Bug-Kandidaten (Phase 1 geprüft am 10.12., Neuschreib-Auftrag)
 
-1. `heft_items.rs:1145` `trashed.is_some()` statt `is_trashed()` → wiederhergestellte Hefte bekommen keine OCR mehr.
-2. `ai.rs:464/564` KI-Lauf schreibt am Ende den Chat-Stand vom Start zurück → „Rückgängig“-Markierung und Sync-Änderungen gehen verloren.
-3. `ai.rs:644` `refine` ersetzt das Abbruch-Token ohne Sperre → `cancel()` stoppt einen laufenden `run` nicht.
-4. `conflicts.rs:203-229` Lesefehler → leere Liste → `remember_conflicts` überschreibt alle offenen Konflikte.
-5. `sync.rs:243` Lesefehler der Historie wird leere Historie → falsche Merge-Entscheidungen möglich.
-6. `ai.rs:602-608` gescheiterter Thread-Start ohne `on_failed` → Oberfläche hängt.
-7. `ai.rs:564`, `ai_tools.rs:114/129`, `drive.rs:368` schreiben über `crate::lock` ohne Änderungsmeldung → Änderungen erscheinen verspätet.
-8. `drive.rs:368` Fehler beim Übernehmen des Cloudflare-Schlüssels verschluckt.
-9. `study_records.rs:378` Note ohne Datum bekommt den UTC-Tag (nachts der Vortag).
-10. `ui.rs:30-34` ab 13 Tabs schreibt jeder `set_ui_tabs` ein synchronisiertes Event.
-11. `heft.rs:162` + `heft_items.rs:188` Formen werden beim Zurückschreiben mit falschen `pts` gespeichert; Punkte runden über `f32`.
-12. `cards.rs:239-240` Bewertung gespeichert, aber Fehler gemeldet → doppelte Bewertung möglich.
-13. `cards.rs:90` SRS-Fälligkeit mit unkorrigierter Systemzeit, Event-Zeit mit korrigierter Uhr.
-14. `decks.rs:296-302` zweites Duplizieren verschmilzt mit vorhandener „(Kopie)“.
-15. `rag.rs:565` eine dauerhaft scheiternde Seite blockiert weiteres Indexieren.
-16. `sync.rs:518`, `drive.rs:460` `expect` beim Thread-Start → Panic über die FFI-Grenze.
+Behoben (mit Rust-Test, wo sinnvoll belegbar):
+1. ✅ `heft_ocr_jobs`: `is_trashed()` statt `trashed.is_some()` – wiederhergestellte Hefte bekommen wieder OCR (Test).
+2. ✅ KI-Lauf hängt seine Nachrichten an den *aktuellen* Chat (`save_run`), Rückgängig-Markierung/Sync bleiben (Test).
+3. ✅ `refine` nimmt wie `run` die Lauf-Sperre (`begin`), `cancel()` trifft den laufenden Lauf (Test).
+4. ✅ `pending_conflicts` meldet Lesefehler; Vormerken/Auflösen schreiben dann nicht (nur die Anzeige fällt auf Alt-Kopien zurück).
+5. ✅ Nicht lesbare Historie bricht den Import ab statt als leer zu gelten (nächster Durchgang versucht es erneut).
+6. ✅ `run_async`: gescheiterter Thread-Start meldet `on_failed`.
+7. ✅ Neuer Helfer `guard(shared)` (Sperre mit Änderungsmeldung) für KI-Werkzeuge, Chat-Speichern, Drive-Schlüssel. Rest → Phase 2.
+8. ✅ Scheitert das Übernehmen des Cloudflare-Schlüssels, scheitert wie in der PWA der Drive-Durchgang.
+10. ✅ `set_ui_tabs` kürzt vor dem Vergleich (Test).
+11. ✅ Formen behalten beim Zurückschreiben Anfang/Ende (`pts`) statt kollabierter Umriss-Enden (Test). Offen: `f32`-Runden der
+    Punkte (Typänderung der FFI → Phase 4).
+12. ✅ Fehler beim Merken fürs Bewertungs-Rückgängig meldet die Bewertung nicht mehr als gescheitert.
+15. ✅ Wie PWA: scheiternde Seite wird übersprungen (bis zur nächsten Änderung), gleicher Fehler zweimal = Abbruch (Test).
+
+Offen bzw. verworfen:
+9. Bestätigt, aber `add_grade` hat keinen App-Aufrufer → mit Phase 4 (Noten ins Fach-Crate) lösen.
+13. Verworfen: die PWA rechnet genauso (Fälligkeit nach Wanduhr, Event-Zeit nach Sync-Uhr).
+14. Kein FFI-Fehler: Der Reducer (`impala-model` `duplicate_deck`, = PWA) verschmilzt in allen Versionen; Lösung braucht ein
+    kompatibles neues Event-Feld → eigene Aufgabe.
+16. Bestätigt, geringes Risiko (nur bei Ressourcenmangel; UniFFI fängt den Panic, Swift-`try!` stürzt trotzdem ab).
+    Konstruktoren mit `Result` ändern beide Apps → Phase 2.
+
+Swift-/Kotlin-Bindings nicht neu erzeugt: keine Signatur geändert (nur Doc-Kommentar an `refine`).
 
 **Reihenfolge der Neufassung** (Vorschlag aus dem Bericht): erst Bugs 1–8 beheben (S je Bug), dann Sperrweg vereinheitlichen
 (nur `CoreGuard`), dann je Fachgebiet Logik und Typen ins Fach-Crate ziehen (Heft-Undo, Uhr, Noten, Konflikte zuerst),

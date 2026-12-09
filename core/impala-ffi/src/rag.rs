@@ -314,6 +314,9 @@ pub struct SemanticSearch {
     cache: Mutex<Cache>,
     /// Ein Indexlauf zur Zeit.
     run: Mutex<()>,
+    /// Seiten, deren Einbetten scheiterte, während andere gelangen (Seiten-ID → Stand): bis zur
+    /// nächsten Änderung übersprungen, damit sie den Index nicht aufhalten.
+    skipped: Mutex<HashMap<String, String>>,
 }
 
 enum Outcome {
@@ -394,6 +397,7 @@ impl SemanticSearch {
             local: None,
             cache: Mutex::new(Cache { index: None, queries: QueryCache::default() }),
             run: Mutex::new(()),
+            skipped: Mutex::new(HashMap::new()),
         })
     }
 
@@ -447,10 +451,12 @@ impl SemanticSearch {
         // Nur die Kopfdaten: Die Vektoren aller Seiten zu parsen hielte die Sperre unnötig lange.
         let stored: HashMap<String, Value> = inner.storage.vec_headers().map_err(storage_err)?.into_iter().collect();
         let state = inner.model.state();
+        let skipped = self.skipped.lock().unwrap_or_else(|e| e.into_inner());
         let mut stale = Vec::new();
         for pg in state.pages.values().filter(|p| !p.is_trashed()) {
             let rec = stored.get(pg.id()).map(header_of);
-            if needs_reindex(&stamp_of(&inner, pg.id()), rec.as_ref(), &ident) {
+            let stamp = stamp_of(&inner, pg.id());
+            if needs_reindex(&stamp, rec.as_ref(), &ident) && skipped.get(pg.id()) != Some(&stamp) {
                 stale.push(pg.id().to_owned());
             }
         }
@@ -527,6 +533,7 @@ impl SemanticSearch {
             local: Some(local),
             cache: Mutex::new(Cache { index: None, queries: QueryCache::default() }),
             run: Mutex::new(()),
+            skipped: Mutex::new(HashMap::new()),
         };
         Ok(Arc::new(search))
     }
@@ -561,14 +568,39 @@ impl SemanticSearch {
             self.mark_dirty();
         }
         let limit = if max_pages == 0 { stale.len() } else { max_pages as usize };
+        let mut failed: Vec<(&String, SearchFailure)> = Vec::new();
         for id in stale.iter().take(limit) {
-            match self.index_one(id)? {
-                Outcome::Indexed(n) => {
+            match self.index_one(id) {
+                Ok(Outcome::Indexed(n)) => {
                     report.indexed += 1;
                     report.embedded_chunks += n;
                 }
-                Outcome::Removed => report.removed += 1,
-                Outcome::Unchanged => {}
+                Ok(Outcome::Removed) => report.removed += 1,
+                Ok(Outcome::Unchanged) => {}
+                Err(e @ SearchFailure::Storage { .. }) => return Err(e),
+                // Wie die PWA (`indexQueued`): eine scheiternde Seite überspringen; zweimal derselbe
+                // Fehler ohne Erfolg dazwischen heißt Einrichtung oder Netz – dann aufhören.
+                Err(e) => {
+                    let repeated =
+                        report.indexed == 0 && failed.last().is_some_and(|(_, l)| l.to_string() == e.to_string());
+                    failed.push((id, e));
+                    if repeated {
+                        break;
+                    }
+                }
+            }
+        }
+        if report.indexed == 0
+            && let Some((_, e)) = failed.pop()
+        {
+            return Err(e);
+        }
+        if !failed.is_empty() {
+            // Das Einbetten geht, nur diese Seiten nicht: bis zu ihrer nächsten Änderung überspringen.
+            let inner = lock(&self.core);
+            let mut skipped = self.skipped.lock().unwrap_or_else(|e| e.into_inner());
+            for (id, _) in failed {
+                skipped.insert(id.clone(), stamp_of(&inner, id));
             }
         }
         report.remaining = stale.len().saturating_sub(limit) as u32;
@@ -714,6 +746,52 @@ mod tests {
         assert_eq!(again.update(0).unwrap().indexed, 0);
         assert_eq!(bag.calls.load(Ordering::Relaxed), calls);
         assert_eq!(again.search("katze".into(), 3).unwrap()[0].title, "Haustiere");
+    }
+
+    /// Scheitert an Texten mit „kaputt“ (seitenbezogen) bzw. an allem, wenn `offline`.
+    struct Picky {
+        offline: bool,
+    }
+
+    impl TextEmbedder for Picky {
+        fn model_key(&self) -> String {
+            "test-picky".into()
+        }
+        fn provider_id(&self) -> String {
+            "test".into()
+        }
+        fn embed(&self, texts: Vec<String>) -> Result<Vec<Vec<f32>>, EmbedFailure> {
+            if self.offline {
+                return Err(EmbedFailure::Failed { reason: "offline".into() });
+            }
+            match texts.iter().find(|t| t.contains("kaputt")) {
+                Some(t) => Err(EmbedFailure::Failed { reason: format!("abgelehnt: {}", t.len()) }),
+                None => Ok(texts.iter().map(|_| vec![1.0, 0.01]).collect()),
+            }
+        }
+    }
+
+    #[test]
+    fn scheiternde_seite_haelt_den_index_nicht_auf() {
+        let core = ImpalaCore::open_in_memory().unwrap();
+        let bad = core.create_page("A".into(), "kaputt".into(), None, None).unwrap();
+        for i in 0..3 {
+            core.create_page(format!("Seite {i}"), "Text".into(), None, None).unwrap();
+        }
+        let search = SemanticSearch::new(core.clone(), Arc::new(Picky { offline: false }));
+        let r = search.update(0).unwrap();
+        assert_eq!(r.indexed, 3);
+        // Bis zur nächsten Änderung übersprungen; danach wieder versucht.
+        assert_eq!(search.pending_pages().unwrap(), 0);
+        core.update_page(bad, None, Some("jetzt gut".into())).unwrap();
+        assert_eq!(search.update(0).unwrap().indexed, 1);
+
+        // Scheitert alles gleich (Netz, Einrichtung): Fehler und nichts gemerkt.
+        core.create_page("B".into(), "Neu".into(), None, None).unwrap();
+        core.create_page("C".into(), "Neu".into(), None, None).unwrap();
+        let offline = SemanticSearch::new(core, Arc::new(Picky { offline: true }));
+        assert!(offline.update(0).is_err());
+        assert!(offline.pending_pages().unwrap() >= 2);
     }
 
     #[test]

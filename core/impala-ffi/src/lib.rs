@@ -370,6 +370,12 @@ impl Drop for CoreGuard<'_> {
     }
 }
 
+/// Sperre mit Änderungsmeldung für Abläufe, die nur den geteilten Zustand halten (KI-Lauf, Drive).
+#[track_caller]
+fn guard(shared: &Shared) -> CoreGuard<'_> {
+    CoreGuard { guard: Some(lock(shared)), shared }
+}
+
 impl ImpalaCore {
     fn new(inner: Inner) -> Arc<Self> {
         Arc::new(ImpalaCore { inner: Arc::new(Mutex::new(inner)) })
@@ -377,7 +383,7 @@ impl ImpalaCore {
 
     #[track_caller]
     fn lock(&self) -> CoreGuard<'_> {
-        CoreGuard { guard: Some(lock(&self.inner)), shared: &self.inner }
+        guard(&self.inner)
     }
 
     fn shared(&self) -> Shared {

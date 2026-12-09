@@ -12,7 +12,7 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::future::Future;
 use std::pin::Pin;
-use std::sync::{Arc, Mutex, TryLockError};
+use std::sync::{Arc, Mutex, MutexGuard, TryLockError};
 use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -29,7 +29,7 @@ use serde_json::{Value, json};
 use crate::ai_tools::Env;
 use crate::chats::{ChatMessage, message_of};
 use crate::rag::SemanticSearch;
-use crate::{ImpalaCore, Inner, Shared, lock};
+use crate::{CoreError, ImpalaCore, Inner, Shared, guard, lock};
 
 // ---------------------------------------------------------------------------
 // Einstellungen
@@ -423,6 +423,25 @@ fn workspace_of(inner: &Inner, req: &AiRunRequest) -> WorkspaceParts {
     (Workspace::Page { title: pg.title().to_owned(), context: Some(context) }, None, active)
 }
 
+/// Chat nach einem Lauf sichern. Die Nachrichten des Laufs (`transcript[stored..]`) kommen an den
+/// *jetzt* gespeicherten Chat; was sich während des Laufs dort änderte (Rückgängig-Markierung,
+/// Sync von einem anderen Gerät), bleibt so erhalten. Nachrichten gleicher `mid` ersetzt der Lauf.
+fn save_run(core: &Shared, prep: &Prepared, stored: usize, mut transcript: Vec<Value>) -> Result<(), CoreError> {
+    let mut inner = guard(core);
+    let Some((title, created, _, mut messages)) = inner.chat_raw(&prep.chat_id) else {
+        // Neuer (oder inzwischen gelöschter) Chat: alles, was der Lauf kennt.
+        return inner.save_chat_raw(&prep.chat_id, &prep.title, &prep.created, transcript);
+    };
+    for m in transcript.split_off(stored.min(transcript.len())) {
+        let same = m.get("mid").and_then(Value::as_str).and_then(|mid| messages.iter().position(|o| o["mid"] == mid));
+        match same {
+            Some(i) => messages[i] = m,
+            None => messages.push(m),
+        }
+    }
+    inner.save_chat_raw(&prep.chat_id, &title, &created, messages)
+}
+
 /// Der KI-Assistent eines Kerns. Ein Lauf zur Zeit; `run` blockiert bis zum Ende.
 #[derive(uniffi::Object)]
 pub struct AiAssistant {
@@ -468,15 +487,22 @@ impl AiAssistant {
         Ok(Prepared { chat_id, title, created, messages, resolved, workspace, heft, active })
     }
 
-    /// Lauf auf dem aufrufenden Thread.
-    fn run_blocking(&self, req: AiRunRequest, listener: Option<Arc<dyn AiListener>>) -> Result<AiOutcome, AiFailure> {
-        let _busy = match self.busy.try_lock() {
+    /// Belegt den Assistenten für einen Lauf und gibt ihm ein frisches Abbruch-Token. Nur unter dieser
+    /// Sperre wird das Token getauscht, sonst träfe `cancel()` den falschen Lauf.
+    fn begin(&self) -> Result<(MutexGuard<'_, ()>, CancelToken), AiFailure> {
+        let busy = match self.busy.try_lock() {
             Ok(g) => g,
             Err(TryLockError::Poisoned(p)) => p.into_inner(),
             Err(TryLockError::WouldBlock) => return Err(AiFailure::Busy),
         };
         let cancel = CancelToken::default();
         *self.cancel.lock().unwrap_or_else(|e| e.into_inner()) = cancel.clone();
+        Ok((busy, cancel))
+    }
+
+    /// Lauf auf dem aufrufenden Thread.
+    fn run_blocking(&self, req: AiRunRequest, listener: Option<Arc<dyn AiListener>>) -> Result<AiOutcome, AiFailure> {
+        let (_busy, cancel) = self.begin()?;
         let text = req.text.trim().to_owned();
         if text.is_empty() && req.image.is_none() && req.text_file.is_none() && req.pdf_file.is_none() {
             return Err(AiFailure::Other { reason: "Leere Nachricht.".into() });
@@ -515,6 +541,8 @@ impl AiAssistant {
         let now = local_time(wall_ms(), req.utc_offset_minutes);
         let chat: Vec<ChatEntry> =
             prep.messages.iter().filter_map(|m| serde_json::from_value(m.clone()).ok()).collect();
+        // Gespeicherte Nachrichten vor der neuen Nutzernachricht: nur was danach kommt, ist von diesem Lauf.
+        let stored = prep.messages.len() - 1;
         let transcript = RefCell::new(std::mem::take(&mut prep.messages));
 
         let result = {
@@ -561,7 +589,7 @@ impl AiAssistant {
         };
 
         // Auch nach Fehler und Abbruch sichern, was bis dahin entstand (die Nutzernachricht zuerst).
-        let saved = lock(&self.core).save_chat_raw(&prep.chat_id, &prep.title, &prep.created, transcript.into_inner());
+        let saved = save_run(&self.core, &prep, stored, transcript.into_inner());
         self.sessions.lock().unwrap_or_else(|e| e.into_inner()).insert(prep.chat_id.clone(), session);
         let out = result.map_err(AiFailure::from)?;
         saved.map_err(|e| AiFailure::Other { reason: e.to_string() })?;
@@ -598,14 +626,17 @@ impl AiAssistant {
 
     /// Wie `run` auf einem eigenen Thread; das Ende meldet der Listener (`on_finished`/`on_failed`).
     pub fn run_async(self: Arc<Self>, request: AiRunRequest, listener: Arc<dyn AiListener>) {
-        let me = self.clone();
+        let (me, l) = (self.clone(), listener.clone());
         let spawned = thread::Builder::new().name("impala-ai".into()).spawn(move || {
-            match me.run_blocking(request, Some(listener.clone())) {
-                Ok(outcome) => listener.on_finished(outcome),
-                Err(e) => listener.on_failed(e.to_string(), e == AiFailure::Aborted),
+            match me.run_blocking(request, Some(l.clone())) {
+                Ok(outcome) => l.on_finished(outcome),
+                Err(e) => l.on_failed(e.to_string(), e == AiFailure::Aborted),
             }
         });
-        drop(spawned);
+        // Ohne Thread kein Lauf: die Oberfläche darf nicht auf ein Ende warten, das nie kommt.
+        if let Err(e) = spawned {
+            listener.on_failed(format!("KI-Lauf konnte nicht starten: {e}"), false);
+        }
     }
 
     /// Bricht den laufenden Lauf ab (`Aborted`); eine offene Rückfrage beantwortet die Plattform mit `None`.
@@ -633,7 +664,8 @@ impl AiAssistant {
     }
 
     /// Antwort umformulieren („Anpassen“: länger/gleich/kürzer). `history_json`: `[{ role, content }]`
-    /// bis einschließlich der Antwort; der neue Text kommt gestreamt über `on_draft`. Abbruch mit `cancel`.
+    /// bis einschließlich der Antwort; der neue Text kommt gestreamt über `on_draft`. Abbruch mit `cancel`;
+    /// wie `run` einer zur Zeit (`Busy`).
     pub fn refine(
         &self,
         history_json: String,
@@ -641,8 +673,7 @@ impl AiAssistant {
         utc_offset_minutes: i32,
         listener: Option<Arc<dyn AiListener>>,
     ) -> Result<String, AiFailure> {
-        let cancel = CancelToken::default();
-        *self.cancel.lock().unwrap_or_else(|e| e.into_inner()) = cancel.clone();
+        let (_busy, cancel) = self.begin()?;
         let resolved = resolve(&mut lock(&self.core), &self.options);
         let config = ChatConfig::resolve(&resolved.settings);
         let provider = HttpProvider::new(HttpHandle(self.http.clone()), config, resolved.request.clone());
@@ -890,6 +921,56 @@ mod tests {
         core.undo_ai_change(chat.id.clone(), edit.mid.clone().unwrap()).unwrap();
         assert!(core.children_of(None, None).iter().all(|p| p.title != "Zusammenfassung"));
         assert_eq!(core.chat(chat.id).unwrap().messages.iter().find(|m| m.role == "edit").unwrap().undone, Some(true));
+    }
+
+    /// Anbieter, der beim ersten Aufruf `hook` ausführt (Änderung „während des Laufs“) und dann antwortet.
+    struct During(Mutex<Option<Box<dyn FnOnce() + Send>>>);
+
+    impl HttpClient for During {
+        async fn send(&self, _: &Request) -> Result<Response, NetError> {
+            if let Some(hook) = self.0.lock().unwrap().take() {
+                hook();
+            }
+            Ok(sse(&[json!({ "content": "Gut." })]))
+        }
+    }
+
+    #[test]
+    fn lauf_behaelt_aenderungen_am_chat_waehrend_des_laufs() {
+        let core = ImpalaCore::open_in_memory().unwrap();
+        let ai = AiAssistant::start(&core, Provider::default(), options(), None, None);
+        let first = ai.run(AiRunRequest { text: "Lege eine Zusammenfassung an.".into(), ..Default::default() }, None);
+        let chat_id = first.unwrap().chat_id;
+        let edit_mid =
+            core.chat(chat_id.clone()).unwrap().messages.iter().find(|m| m.role == "edit").unwrap().mid.clone();
+
+        // Zweiter Lauf im selben Chat; währenddessen nimmt die Nutzerin die erste Änderung zurück.
+        let (c, id) = (core.clone(), chat_id.clone());
+        let hook: Box<dyn FnOnce() + Send> = Box::new(move || c.undo_ai_change(id, edit_mid.unwrap()).unwrap());
+        let ai = AiAssistant::start(&core, During(Mutex::new(Some(hook))), options(), None, None);
+        let req = AiRunRequest { chat_id: chat_id.clone(), text: "Danke!".into(), ..Default::default() };
+        assert_eq!(ai.run(req, None).unwrap().text, "Gut.");
+
+        let chat = core.chat(chat_id).unwrap();
+        let roles: Vec<&str> = chat.messages.iter().map(|m| m.role.as_str()).collect();
+        assert_eq!(
+            roles,
+            ["user", "thought", "tool", "assistant", "edit", "user", "thought", "assistant"],
+            "{roles:?}"
+        );
+        assert_eq!(chat.messages.iter().find(|m| m.role == "edit").unwrap().undone, Some(true));
+    }
+
+    #[test]
+    fn anpassen_ersetzt_das_abbruch_token_nicht_waehrend_eines_laufs() {
+        let core = ImpalaCore::open_in_memory().unwrap();
+        let ai = AiAssistant::start(&core, Provider::default(), options(), None, None);
+        let running = ai.busy.lock().unwrap();
+        let token = ai.cancel.lock().unwrap().clone();
+        assert_eq!(ai.refine("[]".into(), "kürzer".into(), 0, None), Err(AiFailure::Busy));
+        ai.cancel();
+        assert!(token.is_cancelled(), "cancel() muss den laufenden Lauf treffen");
+        drop(running);
     }
 
     #[test]

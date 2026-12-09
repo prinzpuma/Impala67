@@ -358,14 +358,18 @@ fn options(inner: &Inner) -> DriveOptions {
 }
 
 /// Zugang aus dem Backup übernehmen (erster Durchgang ohne Schlüssel): Der Bestand kommt dann
-/// über Cloudflare statt als zweiter Voll-Import aus Drive.
-fn adopt_cloudflare(shared: &Shared, login: &impala_drive::CloudflareLogin) {
+/// über Cloudflare statt als zweiter Voll-Import aus Drive. Scheitert das Speichern, scheitert wie in
+/// der PWA der Durchgang (sonst käme beim nächsten Mal unbemerkt der Voll-Import).
+fn adopt_cloudflare(shared: &Shared, login: &impala_drive::CloudflareLogin) -> Result<(), DriveError> {
     let mut patch = serde_json::Map::new();
     patch.insert("cfSyncKey".into(), Value::from(login.key.as_str()));
     if !login.url.is_empty() {
         patch.insert("cfUrl".into(), Value::from(login.url.as_str()));
     }
-    let _ = crate::lock(shared).dispatch("settingsSet", Value::Object(patch));
+    crate::guard(shared)
+        .dispatch("settingsSet", Value::Object(patch))
+        .map(drop)
+        .map_err(|e| DriveError::Store(format!("Cloudflare-Zugang nicht übernommen: {e}")))
 }
 
 fn run<H: HttpClient>(
@@ -390,13 +394,15 @@ fn run<H: HttpClient>(
                         l.on_progress(label, p.fraction());
                     }
                 };
-                let r = if restore {
+                let mut r = if restore {
                     block_on(backup.restore(&mut on_phase))
                 } else {
                     block_on(backup.sync(&mut on_phase))
                 };
-                if let Some(login) = r.as_ref().ok().and_then(|r| r.cloudflare.as_ref()) {
-                    adopt_cloudflare(&shared, login);
+                if let Some(Err(e)) =
+                    r.as_ref().ok().and_then(|r| r.cloudflare.as_ref()).map(|l| adopt_cloudflare(&shared, l))
+                {
+                    r = Err(e);
                 }
                 // Verdichten erst mit dem Checkpoint im Hintergrund (siehe `sync.rs`).
                 settle_remote(&shared);

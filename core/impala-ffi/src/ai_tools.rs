@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 
 use crate::ai::{AiPlatform, HttpHandle};
 use crate::rag::SemanticSearch;
-use crate::{CoreError, ImpalaCore, Inner, Shared, invalid, lock};
+use crate::{CoreError, ImpalaCore, Inner, Shared, guard, invalid, lock};
 
 fn wall_ms() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
@@ -126,7 +126,8 @@ impl Env<'_> {
             }
             "inspect" | "change" => {
                 let ctx = self.ctx();
-                impala_tools::run(&mut *lock(self.core), &ctx, name, a).unwrap_or((Value::Null, None))
+                // `change` schreibt: Sperre mit Änderungsmeldung, damit die Oberfläche sofort nachzieht.
+                impala_tools::run(&mut *guard(self.core), &ctx, name, a).unwrap_or((Value::Null, None))
             }
             other => {
                 let text = self.platform.and_then(|p| p.run_tool(other.to_owned(), a.to_string()));

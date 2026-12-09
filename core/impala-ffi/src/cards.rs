@@ -237,7 +237,10 @@ impl ImpalaCore {
             "intervalDays": interval_days,
         });
         inner.dispatch("cardReview", payload)?;
-        inner.push_review_undo(undo)
+        // Die Bewertung steht. Ein Fehler beim Merken fürs „Rückgängig“ darf sie nicht als
+        // gescheitert melden (die Oberfläche bewertete sonst ein zweites Mal); es fehlt nur der Eintrag.
+        let _ = inner.push_review_undo(undo);
+        Ok(())
     }
 
     /// Neue Karte; liefert ihre ID. Ohne `deck`: „Standard“.

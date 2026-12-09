@@ -235,12 +235,20 @@ impl Inner {
         let local = storage.own_events_after(unsynced_after_seq)?;
         let fresh_ids: HashSet<String> =
             prepared.fresh.iter().filter_map(|ev| ev.get("id").and_then(impala_storage::event::id_key)).collect();
+        // Eine nicht lesbare Historie ist ein Fehler, keine leere (sonst falsche Merge-Entscheidungen);
+        // dann wird nichts übernommen und der nächste Durchgang versucht es erneut.
+        let mut history_err = None;
         let found = {
             let storage: &dyn Storage = &*storage;
             let known = |id: &str| {
                 fresh_ids.contains(id) || storage.known_ids(&[id.to_owned()]).is_ok_and(|ids| !ids.is_empty())
             };
-            let mut history = || storage.events_after(0, None, None).unwrap_or_default();
+            let mut history = || {
+                storage.events_after(0, None, None).unwrap_or_else(|e| {
+                    history_err = Some(e);
+                    Vec::new()
+                })
+            };
             let state = model.state();
             let page_info = |id: &str| state.page_info(id);
             let mut now = || clock.now();
@@ -256,6 +264,9 @@ impl Inner {
                 },
             )
         };
+        if let Some(e) = history_err {
+            return Err(e.into());
+        }
         let imported = storage.commit_import(prepared)?.imported;
         let imported_count = imported.len();
         self.remote_imported |= imported_count > 0;

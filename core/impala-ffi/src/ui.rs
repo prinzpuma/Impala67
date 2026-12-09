@@ -26,12 +26,13 @@ impl ImpalaCore {
     /// Tabs speichern (wie `saveSessionNow` in web/tabs.js; höchstens die letzten 12).
     pub fn set_ui_tabs(&self, tabs: Vec<String>, active_tab_id: Option<String>) -> Result<(), CoreError> {
         let mut inner = self.lock();
+        // Erst kürzen, dann vergleichen: Sonst wäre jeder Aufruf mit mehr als 12 Tabs ein neues Event.
+        let tabs = &tabs[tabs.len().saturating_sub(12)..];
         let s = inner.model.state();
         if s.tabs == tabs && s.active_tab_id == active_tab_id {
             return Ok(());
         }
-        let keep = tabs.len().saturating_sub(12);
-        inner.dispatch("uiTabsSet", json!({ "tabs": &tabs[keep..], "activeTabId": active_tab_id }))?;
+        inner.dispatch("uiTabsSet", json!({ "tabs": tabs, "activeTabId": active_tab_id }))?;
         Ok(())
     }
 
@@ -67,5 +68,20 @@ mod tests {
         assert_eq!(open.get("ws:default"), Some(&false));
         core.set_tree_open(id.clone(), false).unwrap();
         assert!(!core.tree_open().contains_key(&id));
+    }
+
+    #[test]
+    fn viele_tabs_schreiben_nur_einmal() {
+        use impala_storage::Storage;
+        let core = ImpalaCore::open_in_memory().unwrap();
+        let tabs: Vec<String> =
+            (0..15).map(|i| core.create_page(format!("S{i}"), "".into(), None, None).unwrap()).collect();
+        let active = Some(tabs[14].clone());
+        let seq = || core.lock().storage.log_info().unwrap().max_seq;
+        core.set_ui_tabs(tabs.clone(), active.clone()).unwrap();
+        let after_first = seq();
+        assert_eq!(core.ui_tabs().tabs, tabs[3..]);
+        core.set_ui_tabs(tabs, active).unwrap();
+        assert_eq!(seq(), after_first);
     }
 }

@@ -185,8 +185,12 @@ pub(crate) fn build_stroke(existing: Option<&Stroke>, s: &HeftStroke) -> Result<
             let shape = shape.to_core();
             let ends = shape_ends(&shape);
             finite(&ends.concat(), "Form")?;
-            stroke.pts = match (pts.first(), pts.last()) {
-                (Some(a), Some(b)) if pts.len() >= 2 => vec![*a, *b],
+            // `pts` einer Form = Anfang und Ende des Zugs (PWA). Nur zwei Punkte sind das; mehr ist der
+            // abgetastete Umriss aus `stroke_data` (bei Rechteck und Ellipse fallen dessen Enden zusammen).
+            let unchanged = existing.is_some_and(|e| e.shape.as_ref() == Some(&shape) && e.pts.len() >= 2);
+            stroke.pts = match pts.as_slice() {
+                [a, b] => vec![*a, *b],
+                _ if unchanged => std::mem::take(&mut stroke.pts),
                 _ => ends.iter().map(|[x, y]| Point::new(*x, *y, 1.0)).collect(),
             };
             stroke.shape = Some(shape);
@@ -1142,7 +1146,7 @@ impl ImpalaCore {
         let state = inner.model.state();
         let mut out = Vec::new();
         for (page_id, doc) in state.hefte.iter() {
-            if state.pages.get(page_id).is_some_and(|p| p.trashed.is_some()) {
+            if state.pages.get(page_id).is_some_and(|p| p.is_trashed()) {
                 continue;
             }
             for pg in &doc.pages {
@@ -1300,6 +1304,34 @@ mod tests {
         // Werkzeug shape ohne Form ist ungültig.
         let bad = HeftStroke { tool: "shape".into(), ..stroke("x", 0.0) };
         assert!(core.heft_set_strokes(heft, page, vec![bad]).is_err());
+    }
+
+    #[test]
+    fn form_behaelt_anfang_und_ende_beim_zurueckschreiben() {
+        let (core, heft, page) = setup();
+        let rect = HeftShape::Rect { x1: 10.0, y1: 20.0, x2: 110.0, y2: 70.0 };
+        core.heft_add_shape(heft.clone(), page.clone(), "#000".into(), 2.0, rect).unwrap();
+        let pts = |core: &ImpalaCore| {
+            let s = core.lock().heft(&heft).unwrap().pages[0].strokes[0].pts.clone();
+            s.iter().map(|p| (p.x, p.y)).collect::<Vec<_>>()
+        };
+        assert_eq!(pts(&core), [(10.0, 20.0), (110.0, 70.0)]);
+        // Die Plattform schreibt den Strich so zurück, wie sie ihn bekam (Punkte = Umriss).
+        core.heft_set_strokes(heft.clone(), page.clone(), strokes(&core, &heft, &page)).unwrap();
+        assert_eq!(pts(&core), [(10.0, 20.0), (110.0, 70.0)]);
+    }
+
+    #[test]
+    fn ocr_auftraege_nach_wiederherstellen() {
+        let (core, heft, page) = setup();
+        core.heft_set_strokes(heft.clone(), page.clone(), vec![stroke("a", 100.0)]).unwrap();
+        let has_job = |core: &ImpalaCore| core.heft_ocr_jobs("pwa".into()).iter().any(|j| j.page_id == heft);
+        assert!(has_job(&core));
+        core.trash_page(heft.clone()).unwrap();
+        assert!(!has_job(&core));
+        // Wiederherstellen setzt `trashed: false` – das Heft muss wieder erkannt werden.
+        core.restore_page(heft.clone()).unwrap();
+        assert!(has_job(&core));
     }
 
     fn png(n: u8) -> Vec<u8> {
