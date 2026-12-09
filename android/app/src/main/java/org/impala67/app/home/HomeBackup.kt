@@ -38,6 +38,7 @@ import uniffi.impala_ffi.driveBackupView
  * dieses Geräts seit über 24 h nirgends gesichert sind. „Später“ blendet ihn 3 Tage (Sync hängt) bzw.
  * 14 Tage (gar kein Sync) aus. Den Zustand berechnet der Kern (`driveBackupView`).
  */
+// funktion: einstellungen.backup-ampel
 @Composable
 fun BackupAlert(onSetup: () -> Unit, onToast: (String) -> Unit, modifier: Modifier = Modifier) {
     val c = Impala.colors

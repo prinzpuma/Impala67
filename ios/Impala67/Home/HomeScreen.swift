@@ -232,6 +232,7 @@ struct HomeScreen: View {
         let cfSeq = sync?.uploadedSeq()
         let driveActive = (drive?.connected == true) || (drive?.needsLogin == true)
         let nowMs = Date().timeIntervalSince1970 * 1000
+        // funktion: einstellungen.backup-ampel
         let v = await Task.detached(priority: .utility) {
             driveBackupView(core: core, cloudflareUploadedSeq: cfSeq, driveActive: driveActive, nowMs: nowMs)
         }.value
