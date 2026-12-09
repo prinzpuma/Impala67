@@ -1364,8 +1364,8 @@ struct HeftCanvas: UIViewRepresentable {
                     if abs(s - 1) > 0.001, let sz = tb.size { tb.size = min(96, max(10, sz * Double(s))) }
                     _ = attempt("heftSetText", { try core.heftSetText(pageId: pageId, heftPageId: item.page, text: tb) })
                 }
-                for p in changedPages { if let d = try? core.heftPageData(pageId: pageId, heftPageId: p) { loaded[p] = d } }
-                updateObjects()
+                for p in changedPages { if let d = try? core.heftPage(pageId: pageId, heftPageId: p) { loaded[p] = d } }
+                refreshObjects(force: true)
             }
             refreshLasso()
         }
@@ -1396,9 +1396,9 @@ struct HeftCanvas: UIViewRepresentable {
             }
             if !imgsByPage.isEmpty || !txtsByPage.isEmpty {
                 for p in Set(imgsByPage.keys).union(txtsByPage.keys) {
-                    if let d = try? core.heftPageData(pageId: pageId, heftPageId: p) { loaded[p] = d }
+                    if let d = try? core.heftPage(pageId: pageId, heftPageId: p) { loaded[p] = d }
                 }
-                updateObjects()
+                refreshObjects(force: true)
             }
         }
 
@@ -1428,13 +1428,13 @@ struct HeftCanvas: UIViewRepresentable {
                 }) {
                     newImgs.append(contentsOf: dup.imageIds.map { (page, $0) })
                     newTxts.append(contentsOf: dup.textIds.map { (page, $0) })
-                    if let d = try? core.heftPageData(pageId: pageId, heftPageId: page) { loaded[page] = d }
+                    if let d = try? core.heftPage(pageId: pageId, heftPageId: page) { loaded[page] = d }
                 }
             }
             if !objPages.isEmpty {
                 lassoImageIds = newImgs
                 lassoTextIds = newTxts
-                updateObjects()
+                refreshObjects(force: true)
                 refreshLasso()
             }
         }
