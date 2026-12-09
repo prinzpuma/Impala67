@@ -1003,6 +1003,15 @@ impl ModelCore {
         s.cards.get(id).is_some_and(|c| s.is_card_archived(c))
     }
 
+    /// Lernstand eines Unterthemas im Wissensgraph: `{ cards, rated, due, value, state, label }`.
+    #[wasm_bindgen(js_name = skillMastery)]
+    pub fn skill_mastery(&self, card_ids: Vec<String>, gap: bool, now_ms: f64) -> String {
+        let m = impala_model::mastery::skill_mastery(self.m.state(), &card_ids, gap, Timestamp(now_ms as i64));
+        let mut v = serde_json::to_value(m).unwrap_or_default();
+        v["label"] = m.state.label().into();
+        text(&v)
+    }
+
     #[wasm_bindgen(js_name = cardsInDeckTree)]
     pub fn cards_in_deck_tree(&self, root: &str, include_trashed: bool) -> String {
         text(&self.m.state().cards_in_deck_tree(root, include_trashed))

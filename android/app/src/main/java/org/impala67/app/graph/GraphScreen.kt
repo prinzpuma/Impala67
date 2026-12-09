@@ -170,7 +170,7 @@ private fun Stage(g: KnowledgeGraph, cards: Map<String, SCard>, vm: GraphViewMod
     val c = Impala.colors
     val rects = remember(g) { mutableStateMapOf<String, Rect>() }
     val origin = remember { arrayOfNulls<LayoutCoordinates>(1) }
-    val masteries = remember(g, cards) { g.skills.associate { it.id to mastery(it, cards) } }
+    val masteries = g.masteries
     val rec = if (vm.mode == GraphMode.LEARN) g.skills.maxByOrNull { s ->
         val m = masteries[s.id]!!
         m.due * 100 + (if (m.state == "fragile") 40 else 0) + (if (m.state == "discover") 15 else 0) + (1 - m.value) * 10

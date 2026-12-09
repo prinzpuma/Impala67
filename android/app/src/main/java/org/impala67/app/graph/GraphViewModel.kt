@@ -33,7 +33,7 @@ class GraphViewModel(private val store: ImpalaStore, private val prefs: DevicePr
         val cards = LearnData.parse(core.learningStatsJson()).cards.filter { it.front.isNotBlank() }
         val byId = cards.associateBy { it.id }
         val settings = runCatching { JSONObject(core.settingsJson()) }.getOrDefault(JSONObject())
-        val g = KnowledgeGraph.of(settings, byId)
+        val g = KnowledgeGraph.of(settings, byId) { core.skillMastery(it.cardIds, it.gap, null) }
         // Nur eigene Analysen lassen sich vergleichen; der Fingerabdruck der PWA enthält auch die Rückseiten.
         GraphView(g, byId, g != null && g.raw.optString("model") == ANDROID_MODEL && g.raw.optString("sourceFingerprint") != fingerprint(cards))
     }

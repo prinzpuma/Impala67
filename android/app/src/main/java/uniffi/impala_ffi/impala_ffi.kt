@@ -1780,6 +1780,8 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2485,6 +2487,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_settings_view(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_sidebar_tree_rows(
 ): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_skill_mastery(
+): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_storage_check(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_study_queue(
@@ -3154,6 +3158,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_settings_json(`ptr`: Pointer,uniffi_o
 fun uniffi_impala_ffi_fn_method_impalacore_settings_view(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_sidebar_tree_rows(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_skill_mastery(`ptr`: Pointer,`cardIds`: RustBuffer.ByValue,`gap`: Byte,`nowMs`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_storage_check(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -4650,6 +4656,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_sidebar_tree_rows() != 51321.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_skill_mastery() != 7350.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_storage_check() != 52100.toShort()) {
@@ -10378,6 +10387,11 @@ public interface ImpalaCoreInterface {
     fun `sidebarTreeRows`(): List<SidebarRowInfo>
     
     /**
+     * Lernstand aus den Karten `card_ids` (ohne Papierkorb und Archiv); `gap` = Lücke ohne Karten.
+     */
+    fun `skillMastery`(`cardIds`: List<kotlin.String>, `gap`: kotlin.Boolean, `nowMs`: kotlin.Long?): SkillMastery
+    
+    /**
      * Kontrolle gegen doppelten oder verwaisten Speicher (Speicheranzeige). Liest alle Bild-Events
      * einmal: nur auf Nachfrage aufrufen, nie beim Start.
      */
@@ -13326,6 +13340,21 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_sidebar_tree_rows(
         it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Lernstand aus den Karten `card_ids` (ohne Papierkorb und Archiv); `gap` = Lücke ohne Karten.
+     */override fun `skillMastery`(`cardIds`: List<kotlin.String>, `gap`: kotlin.Boolean, `nowMs`: kotlin.Long?): SkillMastery {
+            return FfiConverterTypeSkillMastery.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_skill_mastery(
+        it, FfiConverterSequenceString.lower(`cardIds`),FfiConverterBoolean.lower(`gap`),FfiConverterOptionalLong.lower(`nowMs`),_status)
 }
     }
     )
@@ -21370,6 +21399,57 @@ public object FfiConverterTypeSidebarRowInfo: FfiConverterRustBuffer<SidebarRowI
             FfiConverterBoolean.write(value.`hasKids`, buf)
             FfiConverterBoolean.write(value.`collapsed`, buf)
             FfiConverterString.write(value.`section`, buf)
+    }
+}
+
+
+
+/**
+ * Lernstand eines Unterthemas (graph.js `mastery`); `state`: `gap`, `discover`, `building`, `fragile`, `mastered`.
+ */
+data class SkillMastery (
+    var `cards`: kotlin.Int, 
+    var `rated`: kotlin.Int, 
+    var `due`: kotlin.Int, 
+    var `value`: kotlin.Double, 
+    var `state`: kotlin.String, 
+    var `label`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSkillMastery: FfiConverterRustBuffer<SkillMastery> {
+    override fun read(buf: ByteBuffer): SkillMastery {
+        return SkillMastery(
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SkillMastery) = (
+            FfiConverterInt.allocationSize(value.`cards`) +
+            FfiConverterInt.allocationSize(value.`rated`) +
+            FfiConverterInt.allocationSize(value.`due`) +
+            FfiConverterDouble.allocationSize(value.`value`) +
+            FfiConverterString.allocationSize(value.`state`) +
+            FfiConverterString.allocationSize(value.`label`)
+    )
+
+    override fun write(value: SkillMastery, buf: ByteBuffer) {
+            FfiConverterInt.write(value.`cards`, buf)
+            FfiConverterInt.write(value.`rated`, buf)
+            FfiConverterInt.write(value.`due`, buf)
+            FfiConverterDouble.write(value.`value`, buf)
+            FfiConverterString.write(value.`state`, buf)
+            FfiConverterString.write(value.`label`, buf)
     }
 }
 

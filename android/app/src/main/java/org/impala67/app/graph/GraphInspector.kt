@@ -55,7 +55,7 @@ internal fun Inspector(
     modifier: Modifier,
 ) {
     val c = Impala.colors
-    val m = mastery(s, cards)
+    val m = g.masteries[s.id] ?: return
     val subject = g.subjects.firstOrNull { it.id == s.subjectId }?.name.orEmpty()
     val topic = g.topics.firstOrNull { it.id == s.topicId }?.name
     val prereqs = s.prereqIds.mapNotNull(g::skill)

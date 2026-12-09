@@ -1,6 +1,9 @@
 //! Wissensgraph der Karteikarten (`impala_ai::graph`): IDs, Einordnung der Stapel und Synthese-Frage.
 //! Die Anfragen schickt die App über ihren KI-Weg.
 
+use impala_srs::Timestamp;
+
+use crate::ImpalaCore;
 use crate::feynman::AiRequest;
 
 /// Eine Karte für die Einordnung: Stapel und Vorderseite.
@@ -85,4 +88,37 @@ pub fn graph_synthesis_request(a: String, b: String) -> AiRequest {
 #[uniffi::export]
 pub fn graph_synthesis(raw: String) -> Option<GraphSynthesis> {
     impala_ai::graph::parse_synthesis(&raw).map(|(question, answer)| GraphSynthesis { question, answer })
+}
+
+/// Lernstand eines Unterthemas (graph.js `mastery`); `state`: `gap`, `discover`, `building`, `fragile`, `mastered`.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct SkillMastery {
+    pub cards: i32,
+    pub rated: i32,
+    pub due: i32,
+    pub value: f64,
+    pub state: String,
+    pub label: String,
+}
+
+#[uniffi::export]
+impl ImpalaCore {
+    /// Lernstand aus den Karten `card_ids` (ohne Papierkorb und Archiv); `gap` = Lücke ohne Karten.
+    pub fn skill_mastery(&self, card_ids: Vec<String>, gap: bool, now_ms: Option<i64>) -> SkillMastery {
+        let mut inner = self.lock();
+        let now = now_ms
+            .map(Timestamp::from_millis)
+            .unwrap_or_else(|| Timestamp::parse_iso(&inner.clock.now()).unwrap_or(Timestamp(0)));
+        let m = impala_model::mastery::skill_mastery(inner.model.state(), &card_ids, gap, now);
+        let state = serde_json::to_value(m.state).ok().and_then(|v| v.as_str().map(str::to_owned)).unwrap_or_default();
+        let count = |n: u32| i32::try_from(n).unwrap_or(i32::MAX);
+        SkillMastery {
+            cards: count(m.cards),
+            rated: count(m.rated),
+            due: count(m.due),
+            value: m.value,
+            label: m.state.label().into(),
+            state,
+        }
+    }
 }

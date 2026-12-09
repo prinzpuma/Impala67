@@ -601,6 +601,8 @@ export const STATE = (() => {
 	const deckInTree = (deck, root) => !!root && CORE.deckInTree(String(deck || ""), String(root));
 	const isDeckArchived = (name) => M.isDeckArchived(String(name || ""));
 	const isCardArchived = (c) => !!c && M.isCardArchived(String(c.id));
+	// Lernstand eines Wissensgraph-Unterthemas { cards, rated, due, value, state, label } (impala_model::mastery)
+	const skillMastery = (cardIds, gap) => JSON.parse(M.skillMastery((cardIds || []).map(String), !!gap, Date.now()));
 	const isPageArchived = (pgOrId) => {
 		const id = typeof pgOrId === "object" ? pgOrId?.id : pgOrId;
 		return !!id && M.isPageArchived(String(id));
@@ -762,7 +764,7 @@ export const STATE = (() => {
 		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftIndexSummary, heftAdoptBackgroundOps, heftMeta, heftPreview,
 		scheduleCheckpoint, checkpointNow: persistCheckpoint, loadedSeq: () => M.loadedSeq(), loadedTime: () => M.loadedTime(), cardRevision: () => _cardRev, pageRevision: () => _pageRev,
 		migrateLegacySecretsToSync, importConflicts, conflictLegacyItems, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, duplicatePagePlan, pageInTree, deckInTree,
-		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, favoritePages, archivedPages, archivedPageRoots, activeCards,
+		isDeckArchived, isCardArchived, skillMastery, isPageArchived, sortKeyOf, trashedPages, activePages, favoritePages, archivedPages, archivedPageRoots, activeCards,
 		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, searchNotes,
 		pageTexts: () => M.pageTexts(),
 		dueCards, studySnapshot, learningStats, thinkMedian, retentionStats, deckConfOf, backlinksOf, pageHistory,

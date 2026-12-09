@@ -1,7 +1,6 @@
 "use strict";
 
 import { S, STATE } from "./state.js";
-import { SRS } from "./srs.js";
 import { AI } from "./ai.js";
 import { DB } from "./db.js";
 import { vectorModelKey } from "./embedding.js";
@@ -66,22 +65,9 @@ export const GRAPH = (() => {
 	const isStale = (g = graph()) => !!g && (g.sourceFingerprint !== fingerprint() || g.model !== vectorModelKey(S.settings.embedModel));
 	const skillById = (g, id) => (g && g.skills || []).find((skill) => skill.id === id) || null;
 
-	// Erinnerungswahrscheinlichkeit jetzt (null bei neuen Karten).
-	const retrievability = (card) => SRS.retrievability(card?.srs) ?? null;
+	// Lernstand eines Unterthemas aus dem Rust-Kern (impala_model::mastery), gleich für Android.
+	const mastery = (skill) => STATE.skillMastery(skill.cardIds, skill.gap);
 
-	function mastery(skill) {
-		if (skill.gap) return { cards: 0, rated: 0, due: 0, value: 0, state: "gap" };
-		const cards = (skill.cardIds || []).map((id) => S.cards[id]).filter((c) => c && !c.trashed && !STATE.isCardArchived(c));
-		const rated = cards.map((card) => ({ card, r: retrievability(card) })).filter((x) => x.r != null);
-		const due = rated.filter((x) => new Date(x.card.srs.due).getTime() <= Date.now()).length;
-		const value = rated.length ? rated.reduce((sum, x) => sum + x.r, 0) / rated.length : 0;
-		let state = "discover";
-		if (rated.length) state = due || value < .7 ? "fragile" : "building";
-		if (rated.length >= 3 && !due && value >= .85) state = "mastered";
-		return { cards: cards.length, rated: rated.length, due, value, state };
-	}
-
-	const stateLabel = (m) => ({ gap: "Lernlücke", discover: "Noch nicht gelernt", building: "Im Aufbau", fragile: "Auffrischen", mastered: "Gelernt" })[m.state];
 	const subjectId = (name) => "sub:" + hash(String(name).toLowerCase());
 	const topicId = (subject, name) => "topic:" + hash(String(subject).toLowerCase() + "|" + String(name).toLowerCase());
 	const normalizeTopic = (value, subject) => CORE.graphNormalizeTopic(String(value || ""), String(subject || ""));
@@ -333,7 +319,7 @@ export const GRAPH = (() => {
 		const topic = (g.topics || []).find((item) => item.id === skill.topicId);
 		const dim = query && ![skill.title, skill.description, subject && subject.name, topic && topic.name].join(" ").toLowerCase().includes(query.toLowerCase());
 		return '<button type="button" class="graph-skill state-' + m.state + (selected ? " selected" : "") + (dim ? " dim" : "") + '" data-skill="' + U.esc(skill.id) + '" data-level="' + levelOf(skill, g) + '" style="--progress:' + Math.round(m.value * 100) + '%">' +
-			'<span class="graph-skill-ring"></span><span class="graph-skill-copy"><b>' + U.esc(skill.title) + '</b><small>' + stateLabel(m) + (skill.gap ? " · keine Karten" : " · " + m.cards + " Karten") + '</small></span>' +
+			'<span class="graph-skill-ring"></span><span class="graph-skill-copy"><b>' + U.esc(skill.title) + '</b><small>' + m.label + (skill.gap ? " · keine Karten" : " · " + m.cards + " Karten") + '</small></span>' +
 			(recommended && recommended.skill.id === skill.id ? '<span class="graph-next">Nächster Schritt</span>' : "") + '</button>';
 	}
 
@@ -365,7 +351,7 @@ export const GRAPH = (() => {
 		const related = (g.bridges || []).filter((edge) => edge.a === skill.id || edge.b === skill.id).map((edge) => ({ edge, skill: skillById(g, edge.a === skill.id ? edge.b : edge.a) })).filter((x) => x.skill);
 		let html = '<div class="graph-inspector-head"><span>' + U.esc(subject && subject.name || "") + (topic ? " › " + U.esc(topic.name) : "") + '</span><button type="button" class="icon-btn" data-graph-inspector-close aria-label="Details schließen">' + icon("x") + '</button></div>' +
 			'<h2>' + U.esc(skill.title) + '</h2><p>' + U.esc(skill.description || "Aus deinen Karten abgeleitetes Unterthema.") + '</p>' +
-			'<div class="graph-mastery"><div><b>' + Math.round(m.value * 100) + '%</b><span>' + stateLabel(m) + '</span></div><div><b>' + m.due + '</b><span>jetzt fällig</span></div><div><b>' + m.rated + '/' + m.cards + '</b><span>bewertet</span></div></div>' +
+			'<div class="graph-mastery"><div><b>' + Math.round(m.value * 100) + '%</b><span>' + m.label + '</span></div><div><b>' + m.due + '</b><span>jetzt fällig</span></div><div><b>' + m.rated + '/' + m.cards + '</b><span>bewertet</span></div></div>' +
 			(skill.gap ? '<div class="graph-gap-note">Noch keine Karte deckt dieses Unterthema ab.</div>' : '<button type="button" class="primary graph-learn" data-graph-learn="' + U.esc(skill.id) + '">Zugehörige Karten lernen</button>');
 		if (prereqs.length) html += '<h3>Voraussetzungen</h3><div class="graph-relations">' + prereqs.map((item) => '<button type="button" class="btn-sm" data-skill="' + U.esc(item.id) + '">' + U.esc(item.title) + '</button>').join("") + '</div>';
 		if (related.length) html += '<h3>Verwandte Unterthemen</h3><div class="graph-relations">' + related.map((item) => '<button type="button" class="btn-sm" data-skill="' + U.esc(item.skill.id) + '">' + U.esc(item.skill.title) + '</button>').join("") + '</div><button type="button" class="tonal graph-synth" data-graph-synth="' + U.esc(skill.id) + '">Verbindung als Synthese-Frage</button>';

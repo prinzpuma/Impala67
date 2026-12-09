@@ -4391,6 +4391,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func sidebarTreeRows()  -> [SidebarRowInfo]
     
     /**
+     * Lernstand aus den Karten `card_ids` (ohne Papierkorb und Archiv); `gap` = Lücke ohne Karten.
+     */
+    func skillMastery(cardIds: [String], gap: Bool, nowMs: Int64?)  -> SkillMastery
+    
+    /**
      * Kontrolle gegen doppelten oder verwaisten Speicher (Speicheranzeige). Liest alle Bild-Events
      * einmal: nur auf Nachfrage aufrufen, nie beim Start.
      */
@@ -6686,6 +6691,19 @@ open func settingsView() -> SettingsView  {
 open func sidebarTreeRows() -> [SidebarRowInfo]  {
     return try!  FfiConverterSequenceTypeSidebarRowInfo.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_sidebar_tree_rows(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * Lernstand aus den Karten `card_ids` (ohne Papierkorb und Archiv); `gap` = Lücke ohne Karten.
+     */
+open func skillMastery(cardIds: [String], gap: Bool, nowMs: Int64?) -> SkillMastery  {
+    return try!  FfiConverterTypeSkillMastery_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_skill_mastery(self.uniffiClonePointer(),
+        FfiConverterSequenceString.lower(cardIds),
+        FfiConverterBool.lower(gap),
+        FfiConverterOptionInt64.lower(nowMs),$0
     )
 })
 }
@@ -21089,6 +21107,111 @@ public func FfiConverterTypeSidebarRowInfo_lower(_ value: SidebarRowInfo) -> Rus
 
 
 /**
+ * Lernstand eines Unterthemas (graph.js `mastery`); `state`: `gap`, `discover`, `building`, `fragile`, `mastered`.
+ */
+public struct SkillMastery {
+    public var cards: Int32
+    public var rated: Int32
+    public var due: Int32
+    public var value: Double
+    public var state: String
+    public var label: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(cards: Int32, rated: Int32, due: Int32, value: Double, state: String, label: String) {
+        self.cards = cards
+        self.rated = rated
+        self.due = due
+        self.value = value
+        self.state = state
+        self.label = label
+    }
+}
+
+#if compiler(>=6)
+extension SkillMastery: Sendable {}
+#endif
+
+
+extension SkillMastery: Equatable, Hashable {
+    public static func ==(lhs: SkillMastery, rhs: SkillMastery) -> Bool {
+        if lhs.cards != rhs.cards {
+            return false
+        }
+        if lhs.rated != rhs.rated {
+            return false
+        }
+        if lhs.due != rhs.due {
+            return false
+        }
+        if lhs.value != rhs.value {
+            return false
+        }
+        if lhs.state != rhs.state {
+            return false
+        }
+        if lhs.label != rhs.label {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(cards)
+        hasher.combine(rated)
+        hasher.combine(due)
+        hasher.combine(value)
+        hasher.combine(state)
+        hasher.combine(label)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSkillMastery: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SkillMastery {
+        return
+            try SkillMastery(
+                cards: FfiConverterInt32.read(from: &buf), 
+                rated: FfiConverterInt32.read(from: &buf), 
+                due: FfiConverterInt32.read(from: &buf), 
+                value: FfiConverterDouble.read(from: &buf), 
+                state: FfiConverterString.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SkillMastery, into buf: inout [UInt8]) {
+        FfiConverterInt32.write(value.cards, into: &buf)
+        FfiConverterInt32.write(value.rated, into: &buf)
+        FfiConverterInt32.write(value.due, into: &buf)
+        FfiConverterDouble.write(value.value, into: &buf)
+        FfiConverterString.write(value.state, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSkillMastery_lift(_ buf: RustBuffer) throws -> SkillMastery {
+    return try FfiConverterTypeSkillMastery.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSkillMastery_lower(_ value: SkillMastery) -> RustBuffer {
+    return FfiConverterTypeSkillMastery.lower(value)
+}
+
+
+/**
  * Befehl des Slash-Menüs; `icon` ist ein Name aus icons.svg, sonst zeigt die App `glyph`.
  */
 public struct SlashCommandInfo {
@@ -31521,6 +31644,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_sidebar_tree_rows() != 51321) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_skill_mastery() != 7350) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_storage_check() != 52100) {

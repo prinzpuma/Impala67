@@ -1807,6 +1807,11 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_settings_view(void*_Nonnull pt
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_sidebar_tree_rows(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SKILL_MASTERY
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SKILL_MASTERY
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_skill_mastery(void*_Nonnull ptr, RustBuffer card_ids, int8_t gap, RustBuffer now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_STORAGE_CHECK
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_STORAGE_CHECK
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_storage_check(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
@@ -5010,6 +5015,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_settings_view(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SIDEBAR_TREE_ROWS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SIDEBAR_TREE_ROWS
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_sidebar_tree_rows(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SKILL_MASTERY
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SKILL_MASTERY
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_skill_mastery(void
     
 );
 #endif
