@@ -26,11 +26,13 @@ Stand: 28.11.2026.
 - **In den Kern umziehen** (Analyse 08.12., doppelt in iPad und Android zuerst; erledigt: KI-Status, Seite duplizieren,
   Sync-Konflikt-Texte, relative Zeiten/Begrüßung, Inline-Markdown-Läufe für iPad/Android, Cloudflare-Kopplungslink, Feynman-Prüfung,
   Datenbank-Werte/Farben, Slash-Befehlskatalog, Lern-Hinweise Ehrlichkeit/Pause, Bewertungsprotokoll/Review-Telemetrie,
-  Backup-Kachel der Übersicht, KI-Einstellungen als typisierte Sicht `settingsView`, Einstellungs-Katalog samt Suche, Tagesartikel-Anfrage, KI-Karten-Anweisung und Problemzonen-Karte, Wissensgraph-IDs/Einordnung/Synthese):
-  danach Wissensgraph-Lernstand (`mastery`) und Unterthemen-Benennung (PWA mit Embeddings, Android nur KI),
-  Sync-Statustexte. Tagesartikel: Fach-Erkennung fürs iPad
+  Backup-Kachel der Übersicht, KI-Einstellungen als typisierte Sicht `settingsView`, Einstellungs-Katalog samt Suche,
+  Tagesartikel-Anfrage, KI-Karten-Anweisung und Problemzonen-Karte, Wissensgraph-IDs/Einordnung/Synthese):
+  danach Wissensgraph-Lernstand (`mastery`) und Unterthemen-Benennung (PWA mit Embeddings, Android nur KI).
+  Tagesartikel: Fach-Erkennung fürs iPad
   (`chooseArticleNotes` nativ ohne `FACH`), Android schreibt noch keine Artikel.
-  Bewusst nicht (Einzeiler/Textkonstanten, Umzug spart nichts): Statistik-Leitsatz, Markdown-Export-Name, Export-Dateinamen.
+  Bewusst nicht (Einzeiler/Textkonstanten, Umzug spart nichts): Statistik-Leitsatz, Markdown-Export-Name, Export-Dateinamen,
+  Sync-Statustexte (Texte an den Zustandswechseln; nur an die PWA angeglichen).
 
 - Bekko-Embedding mit tract Ende-zu-Ende prüfen; `ort`-Feature oder Plattform-Erkenner statt tract.
 

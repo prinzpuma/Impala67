@@ -216,7 +216,7 @@ class CloudSyncController(
             if (foreground && socket == null) openSocket()
             return null
         }
-        _ui.update { it.copy(state = CloudSyncState.CONNECTING, label = "Verbinde …", progress = null) }
+        _ui.update { it.copy(state = CloudSyncState.CONNECTING, label = "Verbindung wird aufgebaut…", progress = null) }
         val store = storeAsync.await()
         val created = try {
             withContext(Dispatchers.IO) { CloudSync(store.core, key, url.ifBlank { null }, listener) }
@@ -261,7 +261,7 @@ class CloudSyncController(
     private suspend fun runPasses() {
         for (ignored in requests) {
             val current = sync ?: continue
-            _ui.update { it.copy(state = CloudSyncState.SYNCING, label = "Synchronisiere …") }
+            _ui.update { it.copy(state = CloudSyncState.SYNCING, label = "Synchronisiere…") }
             var attempt = 0u
             while (scope.isActive) {
                 try {
@@ -272,7 +272,7 @@ class CloudSyncController(
                     _ui.update {
                         it.copy(
                             state = if (socket != null) CloudSyncState.CONNECTED else CloudSyncState.CONNECTING,
-                            label = if (socket != null) "Verbunden" else "Synchronisiert",
+                            label = if (socket != null) "Live verbunden" else "Synchronisiert",
                             detail = detail, progress = null, usage = current.status().usageText,
                         )
                     }
@@ -337,7 +337,7 @@ class CloudSyncController(
                 if (socket !== webSocket) return@launch
                 closeSocket()
                 if (!foreground || sync == null) return@launch
-                _ui.update { if (it.state == CloudSyncState.ERROR) it else it.copy(state = CloudSyncState.CONNECTING, label = "Verbinde …") }
+                _ui.update { if (it.state == CloudSyncState.ERROR) it else it.copy(state = CloudSyncState.CONNECTING, label = "Verbindung unterbrochen") }
                 reconnectJob?.cancel()
                 reconnectJob = scope.launch {
                     delay(syncReconnectDelayMs((++reconnectAttempt).toUInt()).toLong())

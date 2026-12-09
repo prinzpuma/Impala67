@@ -144,7 +144,7 @@ final class SyncController {
         do {
             let r = try await Task.detached { try sync.refetchAll() }.value
             state = socket != nil ? .connected : .connecting
-            label = socket != nil ? "Verbunden" : "Synchronisiert"
+            label = socket != nil ? "Live verbunden" : "Synchronisiert"
             progress = nil
             let message = r.added > 0
                 ? "\(r.added) fehlende Änderungen nachgeholt (von \(r.fetched) abgerufenen)."
@@ -230,7 +230,7 @@ final class SyncController {
 
     private func createSync(key: String, url: String) async -> String? {
         state = .connecting
-        label = "Verbinde …"
+        label = "Verbindung wird aufgebaut…"
         progress = nil
         let core = store.core
         let listener = self.listener
@@ -268,7 +268,7 @@ final class SyncController {
         while pending, let current = sync {
             pending = false
             state = .syncing
-            label = "Synchronisiere …"
+            label = "Synchronisiere…"
             var attempt: UInt32 = 0
             while true {
                 let all = forceAll
@@ -280,7 +280,7 @@ final class SyncController {
                         return try current.sync(forceAll: all)
                     }.value
                     state = socket != nil ? .connected : .connecting
-                    label = socket != nil ? "Verbunden" : "Synchronisiert"
+                    label = socket != nil ? "Live verbunden" : "Synchronisiert"
                     detail = report.conflicts > 0 ? "\(report.conflicts) Konflikt(e) – siehe Konflikte" : "Alle Geräte auf demselben Stand"
                     progress = nil
                     usage = current.status().usageText
@@ -368,7 +368,7 @@ final class SyncController {
         guard socket === task else { return }
         closeSocket()
         guard foreground, sync != nil else { return }
-        if state != .error { state = .connecting; label = "Verbinde …" }
+        if state != .error { state = .connecting; label = "Verbindung unterbrochen" }
         reconnectAttempt += 1
         let delay = syncReconnectDelayMs(attempt: reconnectAttempt)
         reconnectTask?.cancel()

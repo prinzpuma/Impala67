@@ -213,7 +213,7 @@ private fun ProgressBlock(progress: SyncProgress) {
     Column(Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s2)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(
-                progress.label.ifBlank { "Synchronisiere …" },
+                progress.label.ifBlank { "Synchronisiere…" },
                 style = MaterialTheme.typography.bodySmall,
                 color = Impala.colors.text2,
             )
