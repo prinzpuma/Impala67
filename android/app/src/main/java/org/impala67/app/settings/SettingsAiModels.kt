@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -42,6 +43,8 @@ import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Space
 import uniffi.impala_ffi.AiModel
 import uniffi.impala_ffi.AiProvider
+import uniffi.impala_ffi.AiStatusSource
+import uniffi.impala_ffi.aiSourceState
 import uniffi.impala_ffi.aiProviderPresets
 
 /**
@@ -149,10 +152,10 @@ private fun ManualModel(s: SettingsValues, activeId: String, onApply: (String, S
  * ist offen. Zugangsdaten gelten erst nach „Speichern“.
  */
 @Composable
-fun AiSourcesGroup(vm: SettingsViewModel, s: SettingsValues, focus: Pair<String, Int> = "" to 0) {
+fun AiSourcesGroup(vm: SettingsViewModel, s: SettingsValues, focus: Pair<String, Int> = "" to 0, syncKey: Boolean = false) {
     val activeId = s.providerId.ifEmpty { s.providers.firstOrNull()?.id.orEmpty() }
     SettingsGroup("Quellen", footnote = "Zugangsdaten werden erst mit Speichern übernommen.") {
-        s.providers.forEach { p -> ProviderCard(vm, p, active = p.id == activeId, focus) }
+        s.providers.forEach { p -> ProviderCard(vm, p, active = p.id == activeId, focus, syncKey) }
         FlowRow(
             Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s3),
             horizontalArrangement = Arrangement.spacedBy(Space.s2),
@@ -168,7 +171,8 @@ fun AiSourcesGroup(vm: SettingsViewModel, s: SettingsValues, focus: Pair<String,
 }
 
 @Composable
-private fun ProviderCard(vm: SettingsViewModel, p: AiProvider, active: Boolean, focus: Pair<String, Int>) {
+// funktion: einstellungen.ki-anbieter
+private fun ProviderCard(vm: SettingsViewModel, p: AiProvider, active: Boolean, focus: Pair<String, Int>, syncKey: Boolean) {
     var open by remember(p.id) { mutableStateOf(active) }
     LaunchedEffect(focus) { if (focus.first == p.id) open = true }
     var name by remember(p) { mutableStateOf(p.name) }
@@ -176,7 +180,10 @@ private fun ProviderCard(vm: SettingsViewModel, p: AiProvider, active: Boolean, 
     var key by remember(p) { mutableStateOf(p.key) }
     var status by remember(p) { mutableStateOf<Pair<Boolean, String>?>(null) }
     var testing by remember { mutableStateOf(false) }
+    var askRemove by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    // Zustandspunkt und Satz der Quelle aus dem Kern (wie `providerState` der PWA).
+    val state = aiSourceState(AiStatusSource(p.id, p.name, p.base, p.key.isNotEmpty()), syncKey)
     val dirty = name != p.name || base != p.base || key != p.key
 
     Row(
@@ -184,11 +191,14 @@ private fun ProviderCard(vm: SettingsViewModel, p: AiProvider, active: Boolean, 
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(p.name.ifEmpty { p.id }, style = MaterialTheme.typography.titleSmall)
-            Text(
-                if (active) "Aktive Quelle" else p.base.removePrefix("https://").removePrefix("http://"),
-                style = MaterialTheme.typography.bodySmall, color = Impala.colors.text2,
-            )
+            Text(p.name.ifEmpty { p.id } + if (active) " · Aktiv" else "", style = MaterialTheme.typography.titleSmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(aiToneColor(state.tone)))
+                Text(
+                    state.text, style = MaterialTheme.typography.bodySmall, color = Impala.colors.text2,
+                    modifier = Modifier.padding(start = Space.s2),
+                )
+            }
         }
         Icon(
             painterResource(R.drawable.ic_i_chevron_right), null,
@@ -211,7 +221,7 @@ private fun ProviderCard(vm: SettingsViewModel, p: AiProvider, active: Boolean, 
         }
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s2, Alignment.End)) {
             TextButton(
-                onClick = { vm.removeProvider(p.id) },
+                onClick = { askRemove = true },
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
             ) { Text("Entfernen") }
             OutlinedButton(enabled = !testing, onClick = {
@@ -232,6 +242,20 @@ private fun ProviderCard(vm: SettingsViewModel, p: AiProvider, active: Boolean, 
             }) { Text(if (testing) "Teste …" else "Verbindung testen") }
             OutlinedButton(enabled = dirty, onClick = { vm.saveProvider(AiProvider(p.id, name, base, key)) }) { Text("Speichern") }
         }
+    }
+    if (askRemove) {
+        AlertDialog(
+            onDismissRequest = { askRemove = false },
+            title = { Text("Anbieter entfernen?") },
+            text = { Text("„${p.name.ifEmpty { p.id }}“ und seine Zugangsdaten werden entfernt.") },
+            confirmButton = {
+                TextButton(
+                    onClick = { askRemove = false; vm.removeProvider(p.id) },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                ) { Text("Entfernen") }
+            },
+            dismissButton = { TextButton(onClick = { askRemove = false }) { Text("Abbrechen") } },
+        )
     }
 }
 

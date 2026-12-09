@@ -35,7 +35,7 @@ fun AiSettings(vm: SettingsViewModel, prefs: DevicePrefs, onOpen: (String) -> Un
     if (s != null) {
         AiStatusHero(vm, s, syncKey.isNotBlank(), onOpen) { id -> focus = id to focus.second + 1 }
         AiModelsGroup(vm, s)
-        AiSourcesGroup(vm, s, focus)
+        AiSourcesGroup(vm, s, focus, syncKey.isNotBlank())
     }
     SettingsGroup(
         "Lokale KI",
