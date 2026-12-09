@@ -184,6 +184,7 @@ private struct SearchSheet: View {
 }
 /// Papierkorb: wiederherstellen oder endgültig löschen.
 private struct TrashSheet: View {
+    // funktion: shell.papierkorb-filter
     private enum TrashFilter: String, CaseIterable, Identifiable {
         case all = "Alle"
         case pages = "Seiten"

@@ -22,7 +22,7 @@
 		{ "id": "shell.dialoge-einheitlich", "bereich": "shell", "titel": "Dialoge einheitlich: Kopf mit Titel und Schließen, Aktionen unten; zerstörende Rückfragen mit Fokus auf „Abbrechen“", "pwa": ["openStackDialog", "confirmStack"], "android": "prüfen", "ios": "prüfen" },
 		{ "id": "shell.seitenkopf", "bereich": "shell", "titel": "Seitenkopf: Breadcrumb, Rückverweise" },
 		{ "id": "shell.tabs-vertikal-baum", "bereich": "shell", "titel": "Vertikale Tabs: alle offenen Tabs oben als eigenes Feld, offene Seiten zusätzlich im Baum mit Punkt markiert", "pwa": ["tab-open"], "android": "❌", "ios": "❌" },
-		{ "id": "shell.papierkorb-filter", "bereich": "shell", "titel": "Papierkorb: Filter Alle/Seiten/Stapel/Karten", "android": "❌ nur Seiten", "ios": "prüfen" },
+		{ "id": "shell.papierkorb-filter", "bereich": "shell", "titel": "Papierkorb: Filter Alle/Seiten/Stapel/Karten", "android": "❌ nur Seiten" },
 		{ "id": "shell.toasts", "bereich": "shell", "titel": "Toasts mit Farbe und Aktion (Rückgängig)", "android": "🟡 ohne Farbe/Aktion", "ios": "❌ Aktion, 🟡 nur im Editor" },
 		{ "id": "shell.tastatur-navigation", "bereich": "shell", "titel": "Escape-Kaskade, Palette mit ↑ ↓ Enter, Strg/⌘+K", "pwa": ["shortcuts.js"], "android": "🟡", "ios": "🟡" },
 		{ "id": "shell.palette-gruppen", "bereich": "shell", "titel": "Befehlspalette: Präfix „Archiv · “, Gruppe „Chats“", "android": "prüfen" },
