@@ -2,8 +2,8 @@
 //! Nutzt die Logik aus `impala-search::palette` und `impala-search::settings`.
 
 use impala_search::{
-    ChatSearchDoc, SettingsIndex, SettingsItemDef, filter_actions, format_page_path, highlight_ranges_utf16,
-    normalize_settings_text, preview, search_chats,
+    ChatSearchDoc, filter_actions, format_page_path, highlight_ranges_utf16, preview, resolve_settings_section,
+    search_chats, search_settings, settings_items,
 };
 use serde_json::Value;
 
@@ -34,12 +34,11 @@ pub struct PaletteActionDef {
     pub label: String,
 }
 
-/// Ein Eintrag des Einstellungs-Suchindex (von der App übergeben oder aus dem Standard-Katalog).
+/// Ein Eintrag der Einstellungen (Katalog im Kern, für alle Versionen gleich).
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct SettingsSearchEntry {
+pub struct SettingsCatalogItem {
     pub id: String,
     pub section: String,
-    pub section_label: String,
     pub group: String,
     pub label: String,
     pub description: String,
@@ -73,36 +72,35 @@ pub fn search_filter_actions(actions: Vec<PaletteActionDef>, query: String) -> V
     filter_actions(&pairs, &query)
 }
 
-/// Durchsucht den Standard-Einstellungskatalog (`platform`: `"web"`, `"native"`, oder `None` für alle).
+/// Einstellungen, die es in `platform` gibt (`"android"`, `"ios"`, `"web"`), in Anzeigereihenfolge.
 #[uniffi::export]
-pub fn search_settings_catalog(query: String, limit: u32, platform: Option<String>) -> Vec<SettingsSearchHit> {
-    let plat = platform.as_deref().filter(|s| !s.is_empty());
-    SettingsIndex::default_catalog()
-        .search(&query, limit as usize, plat)
+pub fn settings_catalog(platform: String) -> Vec<SettingsCatalogItem> {
+    settings_items(Some(&platform))
+        .into_iter()
+        .map(|i| SettingsCatalogItem {
+            id: i.id.into(),
+            section: i.section.into(),
+            group: i.group.into(),
+            label: i.label.into(),
+            description: i.description.into(),
+            keywords: i.keywords.into(),
+        })
+        .collect()
+}
+
+/// Durchsucht die Einstellungen von `platform` wie `searchSettings` der PWA.
+#[uniffi::export]
+pub fn search_settings_catalog(query: String, limit: u32, platform: String) -> Vec<SettingsSearchHit> {
+    search_settings(&query, limit as usize, Some(&platform))
         .into_iter()
         .map(|h| SettingsSearchHit { id: h.id, section: h.section, score: h.score })
         .collect()
 }
 
-/// Durchsucht übergebene Einstellungs-Einträge nach `query` wie `searchSettings` der PWA.
+/// Bereich zu einem Namen oder einer früheren Kurzform (`resolveSettingsSection`); sonst `"overview"`.
 #[uniffi::export]
-pub fn search_settings_items(entries: Vec<SettingsSearchEntry>, query: String, limit: u32) -> Vec<SettingsSearchHit> {
-    let defs: Vec<SettingsItemDef> = entries
-        .into_iter()
-        .map(|e| {
-            let title = normalize_settings_text(&e.label);
-            let haystack = normalize_settings_text(&format!(
-                "{} {} {} {} {}",
-                e.label, e.description, e.group, e.keywords, e.section_label
-            ));
-            SettingsItemDef { id: e.id, section: e.section, platform: None, title, haystack }
-        })
-        .collect();
-    SettingsIndex::from_items(defs)
-        .search(&query, limit as usize, None)
-        .into_iter()
-        .map(|h| SettingsSearchHit { id: h.id, section: h.section, score: h.score })
-        .collect()
+pub fn settings_resolve_section(name: String) -> String {
+    resolve_settings_section(&name).into()
 }
 
 fn text_of(v: Option<Value>) -> String {

@@ -2549,9 +2549,14 @@ RustBuffer uniffi_impala_ffi_fn_func_search_preview(RustBuffer snippet, RustCall
 RustBuffer uniffi_impala_ffi_fn_func_search_settings_catalog(RustBuffer query, uint32_t limit, RustBuffer platform, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SEARCH_SETTINGS_ITEMS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SEARCH_SETTINGS_ITEMS
-RustBuffer uniffi_impala_ffi_fn_func_search_settings_items(RustBuffer entries, RustBuffer query, uint32_t limit, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SETTINGS_CATALOG
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SETTINGS_CATALOG
+RustBuffer uniffi_impala_ffi_fn_func_settings_catalog(RustBuffer platform, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SETTINGS_RESOLVE_SECTION
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SETTINGS_RESOLVE_SECTION
+RustBuffer uniffi_impala_ffi_fn_func_settings_resolve_section(RustBuffer name, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SLASH_COMMANDS
@@ -3466,9 +3471,15 @@ uint16_t uniffi_impala_ffi_checksum_func_search_settings_catalog(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SEARCH_SETTINGS_ITEMS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SEARCH_SETTINGS_ITEMS
-uint16_t uniffi_impala_ffi_checksum_func_search_settings_items(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SETTINGS_CATALOG
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SETTINGS_CATALOG
+uint16_t uniffi_impala_ffi_checksum_func_settings_catalog(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SETTINGS_RESOLVE_SECTION
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SETTINGS_RESOLVE_SECTION
+uint16_t uniffi_impala_ffi_checksum_func_settings_resolve_section(void
     
 );
 #endif

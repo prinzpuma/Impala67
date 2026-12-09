@@ -1750,6 +1750,8 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1965,7 +1967,9 @@ fun uniffi_impala_ffi_checksum_func_search_preview(
 ): Short
 fun uniffi_impala_ffi_checksum_func_search_settings_catalog(
 ): Short
-fun uniffi_impala_ffi_checksum_func_search_settings_items(
+fun uniffi_impala_ffi_checksum_func_settings_catalog(
+): Short
+fun uniffi_impala_ffi_checksum_func_settings_resolve_section(
 ): Short
 fun uniffi_impala_ffi_checksum_func_slash_commands(
 ): Short
@@ -3387,7 +3391,9 @@ fun uniffi_impala_ffi_fn_func_search_preview(`snippet`: RustBuffer.ByValue,uniff
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_search_settings_catalog(`query`: RustBuffer.ByValue,`limit`: Int,`platform`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_func_search_settings_items(`entries`: RustBuffer.ByValue,`query`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
+fun uniffi_impala_ffi_fn_func_settings_catalog(`platform`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_settings_resolve_section(`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_slash_commands(`query`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3824,10 +3830,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_search_preview() != 5993.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_func_search_settings_catalog() != 27008.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_func_search_settings_catalog() != 12102.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_func_search_settings_items() != 40169.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_func_settings_catalog() != 40625.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_settings_resolve_section() != 30264.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_slash_commands() != 14131.toShort()) {
@@ -20827,12 +20836,11 @@ public object FfiConverterTypeSeriesDayRecord: FfiConverterRustBuffer<SeriesDayR
 
 
 /**
- * Ein Eintrag des Einstellungs-Suchindex (von der App übergeben oder aus dem Standard-Katalog).
+ * Ein Eintrag der Einstellungen (Katalog im Kern, für alle Versionen gleich).
  */
-data class SettingsSearchEntry (
+data class SettingsCatalogItem (
     var `id`: kotlin.String, 
     var `section`: kotlin.String, 
-    var `sectionLabel`: kotlin.String, 
     var `group`: kotlin.String, 
     var `label`: kotlin.String, 
     var `description`: kotlin.String, 
@@ -20845,10 +20853,9 @@ data class SettingsSearchEntry (
 /**
  * @suppress
  */
-public object FfiConverterTypeSettingsSearchEntry: FfiConverterRustBuffer<SettingsSearchEntry> {
-    override fun read(buf: ByteBuffer): SettingsSearchEntry {
-        return SettingsSearchEntry(
-            FfiConverterString.read(buf),
+public object FfiConverterTypeSettingsCatalogItem: FfiConverterRustBuffer<SettingsCatalogItem> {
+    override fun read(buf: ByteBuffer): SettingsCatalogItem {
+        return SettingsCatalogItem(
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
@@ -20858,20 +20865,18 @@ public object FfiConverterTypeSettingsSearchEntry: FfiConverterRustBuffer<Settin
         )
     }
 
-    override fun allocationSize(value: SettingsSearchEntry) = (
+    override fun allocationSize(value: SettingsCatalogItem) = (
             FfiConverterString.allocationSize(value.`id`) +
             FfiConverterString.allocationSize(value.`section`) +
-            FfiConverterString.allocationSize(value.`sectionLabel`) +
             FfiConverterString.allocationSize(value.`group`) +
             FfiConverterString.allocationSize(value.`label`) +
             FfiConverterString.allocationSize(value.`description`) +
             FfiConverterString.allocationSize(value.`keywords`)
     )
 
-    override fun write(value: SettingsSearchEntry, buf: ByteBuffer) {
+    override fun write(value: SettingsCatalogItem, buf: ByteBuffer) {
             FfiConverterString.write(value.`id`, buf)
             FfiConverterString.write(value.`section`, buf)
-            FfiConverterString.write(value.`sectionLabel`, buf)
             FfiConverterString.write(value.`group`, buf)
             FfiConverterString.write(value.`label`, buf)
             FfiConverterString.write(value.`description`, buf)
@@ -28110,24 +28115,24 @@ public object FfiConverterSequenceTypeSeriesDayRecord: FfiConverterRustBuffer<Li
 /**
  * @suppress
  */
-public object FfiConverterSequenceTypeSettingsSearchEntry: FfiConverterRustBuffer<List<SettingsSearchEntry>> {
-    override fun read(buf: ByteBuffer): List<SettingsSearchEntry> {
+public object FfiConverterSequenceTypeSettingsCatalogItem: FfiConverterRustBuffer<List<SettingsCatalogItem>> {
+    override fun read(buf: ByteBuffer): List<SettingsCatalogItem> {
         val len = buf.getInt()
-        return List<SettingsSearchEntry>(len) {
-            FfiConverterTypeSettingsSearchEntry.read(buf)
+        return List<SettingsCatalogItem>(len) {
+            FfiConverterTypeSettingsCatalogItem.read(buf)
         }
     }
 
-    override fun allocationSize(value: List<SettingsSearchEntry>): ULong {
+    override fun allocationSize(value: List<SettingsCatalogItem>): ULong {
         val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeSettingsSearchEntry.allocationSize(it) }.sum()
+        val sizeForItems = value.map { FfiConverterTypeSettingsCatalogItem.allocationSize(it) }.sum()
         return sizeForLength + sizeForItems
     }
 
-    override fun write(value: List<SettingsSearchEntry>, buf: ByteBuffer) {
+    override fun write(value: List<SettingsCatalogItem>, buf: ByteBuffer) {
         buf.putInt(value.size)
         value.iterator().forEach {
-            FfiConverterTypeSettingsSearchEntry.write(it, buf)
+            FfiConverterTypeSettingsCatalogItem.write(it, buf)
         }
     }
 }
@@ -29809,24 +29814,36 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
-         * Durchsucht den Standard-Einstellungskatalog (`platform`: `"web"`, `"native"`, oder `None` für alle).
-         */ fun `searchSettingsCatalog`(`query`: kotlin.String, `limit`: kotlin.UInt, `platform`: kotlin.String?): List<SettingsSearchHit> {
+         * Durchsucht die Einstellungen von `platform` wie `searchSettings` der PWA.
+         */ fun `searchSettingsCatalog`(`query`: kotlin.String, `limit`: kotlin.UInt, `platform`: kotlin.String): List<SettingsSearchHit> {
             return FfiConverterSequenceTypeSettingsSearchHit.lift(
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_search_settings_catalog(
-        FfiConverterString.lower(`query`),FfiConverterUInt.lower(`limit`),FfiConverterOptionalString.lower(`platform`),_status)
+        FfiConverterString.lower(`query`),FfiConverterUInt.lower(`limit`),FfiConverterString.lower(`platform`),_status)
 }
     )
     }
     
 
         /**
-         * Durchsucht übergebene Einstellungs-Einträge nach `query` wie `searchSettings` der PWA.
-         */ fun `searchSettingsItems`(`entries`: List<SettingsSearchEntry>, `query`: kotlin.String, `limit`: kotlin.UInt): List<SettingsSearchHit> {
-            return FfiConverterSequenceTypeSettingsSearchHit.lift(
+         * Einstellungen, die es in `platform` gibt (`"android"`, `"ios"`, `"web"`), in Anzeigereihenfolge.
+         */ fun `settingsCatalog`(`platform`: kotlin.String): List<SettingsCatalogItem> {
+            return FfiConverterSequenceTypeSettingsCatalogItem.lift(
     uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_search_settings_items(
-        FfiConverterSequenceTypeSettingsSearchEntry.lower(`entries`),FfiConverterString.lower(`query`),FfiConverterUInt.lower(`limit`),_status)
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_settings_catalog(
+        FfiConverterString.lower(`platform`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Bereich zu einem Namen oder einer früheren Kurzform (`resolveSettingsSection`); sonst `"overview"`.
+         */ fun `settingsResolveSection`(`name`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_settings_resolve_section(
+        FfiConverterString.lower(`name`),_status)
 }
     )
     }

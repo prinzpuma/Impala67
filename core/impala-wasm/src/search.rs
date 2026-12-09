@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use impala_search::store::ChunkVec;
 use impala_search::vector::{best_k, cosine_scores, norm, rows};
-use impala_search::{ChatSearchDoc, EmbeddingIdentity, PageMeta, SettingsIndex, VecRecord};
+use impala_search::{ChatSearchDoc, EmbeddingIdentity, PageMeta, VecRecord};
 use serde_json::json;
 use wasm_bindgen::prelude::*;
 
@@ -244,17 +244,22 @@ pub fn search_chats_js(chats_json: &str, query: &str, include_messages: bool, li
     serde_json::to_string(&ids).unwrap_or_else(|_| "[]".into())
 }
 
-/// Normalisiert Einstellungstext wie `normalize` in `settings-schema.js`.
-#[wasm_bindgen(js_name = normalizeSettingsText)]
-pub fn normalize_settings_text_js(text: &str) -> String {
-    impala_search::normalize_settings_text(text)
-}
-
-/// Durchsucht den Standard-Einstellungskatalog (`platform`: `"web"`, `"native"`, oder leer für alle).
+/// Durchsucht den Einstellungskatalog (`platform`: `"web"`, `"android"`, `"ios"`, leer = alle).
 /// Liefert `[{ id, section, score }]` als JSON.
 #[wasm_bindgen(js_name = searchSettingsCatalog)]
 pub fn search_settings_catalog(query: &str, limit: usize, platform: Option<String>) -> String {
-    let plat = platform.as_deref().filter(|s| !s.is_empty());
-    let hits = SettingsIndex::default_catalog().search(query, limit, plat);
+    let hits = impala_search::search_settings(query, limit, platform.as_deref());
     serde_json::to_string(&hits).unwrap_or_else(|_| "[]".into())
+}
+
+/// Einstellungen einer Version als JSON `[{ id, section, group, label, description, keywords }]`.
+#[wasm_bindgen(js_name = settingsCatalog)]
+pub fn settings_catalog(platform: &str) -> String {
+    serde_json::to_string(&impala_search::settings_items(Some(platform))).unwrap_or_else(|_| "[]".into())
+}
+
+/// Bereich zu einem Namen oder einer früheren Kurzform (`resolveSettingsSection`); sonst `"overview"`.
+#[wasm_bindgen(js_name = resolveSettingsSection)]
+pub fn resolve_settings_section(name: &str) -> String {
+    impala_search::resolve_settings_section(name).into()
 }

@@ -6,7 +6,7 @@ iPad-App (`ios/`) – was nicht hier steht, gilt als erledigt oder bewusst ander
 **Quelle ist der Funktionskatalog `docs/funktionen.json`**, nicht diese Datei: Die Tabellen unten erzeugt
 `npm run check:paritaet -- --schreiben`. Neue PWA-Funktion → Zeile im Katalog; Lücke geschlossen → Status in
 der Zeile löschen und im nativen Code `// funktion: <id>` an die Umsetzung schreiben. Einstellungen gleicht das
-Skript selbst ab (`web/settings-schema.js` gegen die Suchindizes der Apps). `npm run check:paritaet -- --details`
+Skript selbst ab (Kern-Katalog `core/impala-search/src/settings_catalog.rs`: welche Einträge es je Version gibt). `npm run check:paritaet -- --details`
 zeigt unmarkierte Funktionen und PWA-Module ohne Katalogeintrag.
 
 Stand: 15.11.2026. Grundlage: Android-Inventar vom 01.11. und iPad-Abgleich vom 05.–12.11., gegen die
@@ -138,17 +138,13 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Abschnitte: Übersicht · KI · Darstellung · Lernen · Sync & Backup · App & Speicher | ❌ Darstellung vor KI | ✅ |
 | KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht | 🟡 nur Modellzeile | ✅ |
 | Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach | 🟡 aufklappbar, ohne Zustandspunkt und Rückfrage | ✅ |
-| Oberfläche: Tab-Stil | ❌ nicht im Suchindex | ❌ nicht im Suchindex |
-| Anbieter: KI-Anbieter | ❌ nicht im Suchindex | ✅ |
-| Lokale KI: Semantische Suche | ❌ nicht im Suchindex | ✅ |
-| Verhalten: App-Werkzeuge erlauben | ❌ nicht im Suchindex | ✅ |
-| Beta-Lernfunktionen | ❌ nicht im Suchindex | ✅ |
-| Controller: Mit Controller lernen | ❌ nicht im Suchindex | ✅ |
-| Controller: Tastenbelegung | ❌ nicht im Suchindex | ❌ nicht im Suchindex |
-| Controller: Deadzone & HID | ❌ nicht im Suchindex | ❌ nicht im Suchindex |
-| Privatsphäre: KI-Schlüssel mitsynchronisieren | ❌ nicht im Suchindex | ✅ |
-| Erweitert: Google Client-ID | ❌ nicht im Suchindex | ✅ |
-| App: App-Updates | ❌ nicht im Suchindex | ✅ |
+| Oberfläche: Tab-Stil | ❌ fehlt | ❌ fehlt |
+| Beta-Lernfunktionen | ❌ fehlt | ✅ |
+| Controller: Mit Controller lernen | ❌ fehlt | ✅ |
+| Controller: Tastenbelegung | ❌ fehlt | ❌ fehlt |
+| Controller: Deadzone & HID | ❌ fehlt | ❌ fehlt |
+| Privatsphäre: KI-Schlüssel mitsynchronisieren | ❌ fehlt | ✅ |
+| Erweitert: Google Client-ID | ❌ fehlt | ✅ |
 
 ## 6. Telefon (nur Android)
 

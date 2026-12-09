@@ -3,6 +3,7 @@ package org.impala67.app.settings
 import androidx.annotation.DrawableRes
 import org.impala67.app.R
 import uniffi.impala_ffi.AiProvider
+import uniffi.impala_ffi.settingsResolveSection
 
 /**
  * Bereiche der Einstellungen (web/settings-schema.js `SETTINGS_SECTIONS`). Die IDs sind dieselben wie
@@ -43,20 +44,9 @@ enum class SettingsSectionInfo(
     );
 
     companion object {
-        /** Wie `resolveSettingsSection`: unbekannte Namen landen in der Übersicht. */
-        fun resolve(id: String?): SettingsSectionInfo {
-            val key = id.orEmpty().lowercase().replace(" ", "")
-            return ALIASES[key]?.let { entries.firstOrNull { s -> s.id == it } }
-                ?: entries.firstOrNull { it.id == key } ?: OVERVIEW
-        }
-
-        private val ALIASES = mapOf(
-            "ki" to "ai", "look" to "appearance", "home" to "appearance", "general" to "appearance",
-            "notion" to "sync", "cloudflare" to "sync", "drive" to "sync", "backup" to "sync",
-            "data" to "app", "update" to "app", "storage" to "app",
-            "devices" to "learning", "controller" to "learning", "experimente" to "learning",
-            "pause" to "learning", "lernzeit" to "learning",
-        )
+        /** Wie `resolveSettingsSection` (Kern): unbekannte Namen landen in der Übersicht. */
+        fun resolve(id: String?): SettingsSectionInfo =
+            settingsResolveSection(id.orEmpty()).let { key -> entries.firstOrNull { it.id == key } } ?: OVERVIEW
     }
 }
 

@@ -90,22 +90,23 @@ for (const f of katalog.funktionen) {
 	}
 }
 
-// ---- Einstellungen: Suchindex der PWA gegen die Suchindizes der Apps ----
+// ---- Einstellungen: Katalog der PWA gegen die Einträge der Apps ----
 const { SETTINGS_ITEMS } = await import(pathToFileURL(path.join(webDir, "settings-schema.js")).href);
-const iosSettings = fs.readFileSync(path.join(ROOT, "ios/Impala67/Settings/SettingsSearch.swift"), "utf8");
-const iosSettingIds = new Set([...iosSettings.matchAll(/id:\s*"([a-z0-9-]+)"/g)].map((m) => m[1]));
-const androidSettings = fs.readFileSync(path.join(ROOT, "android/app/src/main/java/org/impala67/app/settings/SettingsSearch.kt"), "utf8");
-const androidLabels = new Set([...androidSettings.matchAll(/SettingsItem\(\s*"[^"]*"\s*,\s*"[^"]*"\s*,\s*"([^"]*)"/g)].map((m) => m[1]));
+const { CORE } = await import(pathToFileURL(path.join(webDir, "rust-core.js")).href);
+// Welche Einstellungen eine App hat, steht im Kern-Katalog (impala_search::settings_catalog).
+const appSettingIds = (platform) => new Set(JSON.parse(CORE.settingsCatalog(platform)).map((item) => item.id));
+const iosSettingIds = appSettingIds("ios");
+const androidSettingIds = appSettingIds("android");
 const einstellungen = SETTINGS_ITEMS.map((item) => {
 	const over = ids.get("einstellung." + item.id) || {};
 	return {
 		titel: item.group === item.label ? item.label : `${item.group}: ${item.label}`,
-		android: over.android ?? (androidLabels.has(item.label) ? undefined : "❌ nicht im Suchindex"),
-		ios: over.ios ?? (iosSettingIds.has(item.id) ? undefined : "❌ nicht im Suchindex"),
+		android: over.android ?? (androidSettingIds.has(item.id) ? undefined : "❌ fehlt"),
+		ios: over.ios ?? (iosSettingIds.has(item.id) ? undefined : "❌ fehlt"),
 	};
 });
 for (const f of katalog.funktionen) {
-	if (f.id.startsWith("einstellung.") && !SETTINGS_ITEMS.some((i) => "einstellung." + i.id === f.id)) errors.push(`${f.id}: keine Einstellung mit dieser ID in settings-schema.js`);
+	if (f.id.startsWith("einstellung.") && !SETTINGS_ITEMS.some((i) => "einstellung." + i.id === f.id)) errors.push(`${f.id}: keine Einstellung mit dieser ID im Kern-Katalog`);
 }
 
 // ---- Markdown erzeugen ----

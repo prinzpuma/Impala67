@@ -1,11 +1,12 @@
-//! Einstellungssuche (nach Vorbild von `web/settings-schema.js: searchSettings`).
-//! Sucht über normalisierte Stichwörter, IDs und Bereichs-IDs.
-//! Formatierte UI-Texte (Labels, Beschreibungen, Icons) verbleiben in der jeweiligen App.
+//! Einstellungssuche über den Katalog (`settings_catalog`) für alle Versionen, dazu die Auflösung von
+//! Bereichsnamen (`resolveSettingsSection`).
 
 use impala_sort::SortExt;
 use unicode_normalization::UnicodeNormalization;
 
-use crate::settings_catalog::DEFAULT_CATALOG;
+use std::sync::OnceLock;
+
+use crate::settings_catalog::{SECTION_ALIASES, SECTION_LABELS, SETTINGS_ITEMS, platform_mask, section_label};
 
 /// Normalisierung wie `normalize` in `settings-schema.js`:
 /// Kleinbuchstaben, diakritische Zeichen (NFD) entfernen, Zeichen außerhalb von [a-z0-9] zu Leerzeichen, getrimmt.
@@ -37,87 +38,88 @@ pub struct SettingsHit {
     pub score: u32,
 }
 
-/// Definition eines Eintrags im Einstellungsindex.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
-pub struct SettingsItemDef {
-    pub id: String,
-    pub section: String,
-    pub platform: Option<String>,
-    pub title: String,
-    pub haystack: String,
-}
-
-/// Suchindex für Einstellungen.
-#[derive(Debug, Clone, Default)]
-pub struct SettingsIndex {
-    items: Vec<SettingsItemDef>,
-}
-
-impl SettingsIndex {
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    pub fn from_items(items: Vec<SettingsItemDef>) -> Self {
-        Self { items }
-    }
-
-    /// Standard-Katalog aller Einstellungs-Punkte aus `web/settings-schema.js`.
-    pub fn default_catalog() -> Self {
-        let items = DEFAULT_CATALOG
+/// Normalisierter Titel und Suchtext je Katalogeintrag (gleiche Reihenfolge wie `SETTINGS_ITEMS`).
+fn index() -> &'static [(String, String)] {
+    static INDEX: OnceLock<Vec<(String, String)>> = OnceLock::new();
+    INDEX.get_or_init(|| {
+        SETTINGS_ITEMS
             .iter()
-            .map(|&(id, section, platform, title, haystack)| SettingsItemDef {
-                id: id.to_owned(),
-                section: section.to_owned(),
-                platform: platform.map(str::to_owned),
-                title: title.to_owned(),
-                haystack: haystack.to_owned(),
+            .map(|i| {
+                let haystack = [i.label, i.description, i.group, i.keywords, section_label(i.section)].join(" ");
+                (normalize_settings_text(i.label), normalize_settings_text(&haystack))
             })
-            .collect();
-        Self { items }
+            .collect()
+    })
+}
+
+/// Sucht Einstellungen nach `query` wie `searchSettings` der PWA: Jedes Wort muss im Suchtext stehen;
+/// Titelanfang zählt 4, Treffer im Titel 2, sonst 1. `platform` wie bei [`platform_mask`].
+pub fn search_settings(query: &str, limit: usize, platform: Option<&str>) -> Vec<SettingsHit> {
+    let norm_q = normalize_settings_text(query);
+    let terms: Vec<&str> = norm_q.split_whitespace().collect();
+    if terms.is_empty() {
+        return Vec::new();
+    }
+    let mask = platform_mask(platform);
+    let mut hits: Vec<(SettingsHit, &str)> = Vec::new();
+    for (item, (title, haystack)) in SETTINGS_ITEMS.iter().zip(index()) {
+        if item.platforms & mask == 0 || !terms.iter().all(|&t| haystack.contains(t)) {
+            continue;
+        }
+        let score = terms
+            .iter()
+            .map(|&t| if title.starts_with(t) { 4 } else if title.contains(t) { 2 } else { 1 })
+            .sum();
+        hits.push((SettingsHit { id: item.id.to_owned(), section: item.section.to_owned(), score }, title));
+    }
+    hits.sort_small_by(|a, b| b.0.score.cmp(&a.0.score).then_with(|| a.1.cmp(b.1)));
+    hits.truncate(limit);
+    hits.into_iter().map(|(h, _)| h).collect()
+}
+
+/// Bereich zu einem Namen oder einer früheren Kurzform; Unbekanntes landet in der Übersicht.
+pub fn resolve_settings_section(name: &str) -> &'static str {
+    let key = normalize_settings_text(name).replace(' ', "");
+    let id = SECTION_ALIASES.iter().find(|(alias, _)| *alias == key).map_or(key.as_str(), |(_, id)| id);
+    SECTION_LABELS.iter().find(|(s, _)| *s == id).map_or("overview", |(s, _)| s)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::settings_catalog::settings_items;
+
+    #[test]
+    fn plattformen_filtern_den_katalog() {
+        let ids = |p| settings_items(Some(p)).iter().map(|i| i.id).collect::<Vec<_>>();
+        assert!(ids("web").contains(&"mcp-bridge") && !ids("web").contains(&"scanner"));
+        assert!(ids("android").contains(&"scanner") && !ids("ios").contains(&"scanner"));
+        assert!(ids("ios").contains(&"ai-handwriting") && !ids("android").contains(&"token-sync"));
+        for p in ["web", "android", "ios"] {
+            let all = ids(p);
+            let mut unique = all.clone();
+            unique.sort_unstable();
+            unique.dedup();
+            assert_eq!(all.len(), unique.len(), "doppelte ID in {p}");
+        }
     }
 
-    pub fn add(&mut self, item: SettingsItemDef) {
-        self.items.push(item);
+    #[test]
+    fn suche_nutzt_den_text_der_version() {
+        let first = |q, p| search_settings(q, 8, Some(p)).first().map(|h| h.id.clone());
+        assert_eq!(first("handschrift erkennung", "android").as_deref(), Some("motion"));
+        assert_eq!(first("handschrift erkennung", "web"), None);
+        assert_eq!(first("vibration", "ios").as_deref(), Some("native-haptics"));
+        assert_eq!(first("scanner", "android").as_deref(), Some("scanner"));
+        assert!(search_settings("  ", 8, None).is_empty());
     }
 
-    /// Sucht Einstellungen nach `query`. `platform`: optionaler Filter ("web" oder "native"; None = alle).
-    pub fn search(&self, query: &str, limit: usize, platform: Option<&str>) -> Vec<SettingsHit> {
-        let norm_q = normalize_settings_text(query);
-        let terms: Vec<&str> = norm_q.split_whitespace().collect();
-        if terms.is_empty() {
-            return Vec::new();
-        }
-
-        let mut hits: Vec<(SettingsHit, String)> = Vec::new();
-        for item in &self.items {
-            if let Some(plat) = &item.platform
-                && let Some(req_plat) = platform
-                && plat != req_plat
-            {
-                continue;
-            }
-
-            if !terms.iter().all(|&t| item.haystack.contains(t)) {
-                continue;
-            }
-
-            let mut score = 0u32;
-            for &term in &terms {
-                if item.title.starts_with(term) {
-                    score += 4;
-                } else if item.title.contains(term) {
-                    score += 2;
-                } else {
-                    score += 1;
-                }
-            }
-
-            hits.push((SettingsHit { id: item.id.clone(), section: item.section.clone(), score }, item.title.clone()));
-        }
-
-        hits.sort_small_by(|a, b| b.0.score.cmp(&a.0.score).then_with(|| a.1.cmp(&b.1)));
-        hits.truncate(limit);
-        hits.into_iter().map(|(h, _)| h).collect()
+    #[test]
+    fn bereiche_aufloesen() {
+        assert_eq!(resolve_settings_section("Cloudflare"), "sync");
+        assert_eq!(resolve_settings_section("ki"), "ai");
+        assert_eq!(resolve_settings_section("learning"), "learning");
+        assert_eq!(resolve_settings_section("unbekannt"), "overview");
+        assert_eq!(resolve_settings_section(""), "overview");
     }
 }

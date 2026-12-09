@@ -6187,30 +6187,6 @@ export function normalizeChatSession(raw_json, now) {
 }
 
 /**
- * Normalisiert Einstellungstext wie `normalize` in `settings-schema.js`.
- * @param {string} text
- * @returns {string}
- */
-export function normalizeSettingsText(text) {
-    let deferred2_0;
-    let deferred2_1;
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-        const len0 = WASM_VECTOR_LEN;
-        wasm.normalizeSettingsText(retptr, ptr0, len0);
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        deferred2_0 = r0;
-        deferred2_1 = r1;
-        return getStringFromWasm0(r0, r1);
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-        wasm.__wbindgen_export5(deferred2_0, deferred2_1, 1);
-    }
-}
-
-/**
  * Seitenverlauf aus dem Log (`[{ t, title, content }]`).
  * @param {string} events
  * @param {string} id
@@ -6412,6 +6388,30 @@ export function relativeTime(iso, now_ms) {
 }
 
 /**
+ * Bereich zu einem Namen oder einer früheren Kurzform (`resolveSettingsSection`); sonst `"overview"`.
+ * @param {string} name
+ * @returns {string}
+ */
+export function resolveSettingsSection(name) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(name, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.resolveSettingsSection(retptr, ptr0, len0);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred2_0 = r0;
+        deferred2_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export5(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
  * Filtert und begrenzt Chats (`[{ id, title, messages: [..] }]` als JSON) für das Befehls-Menü; liefert passende Chat-IDs als JSON-Array.
  * @param {string} chats_json
  * @param {string} query
@@ -6546,7 +6546,7 @@ export function searchPreview(snippet) {
 }
 
 /**
- * Durchsucht den Standard-Einstellungskatalog (`platform`: `"web"`, `"native"`, oder leer für alle).
+ * Durchsucht den Einstellungskatalog (`platform`: `"web"`, `"android"`, `"ios"`, leer = alle).
  * Liefert `[{ id, section, score }]` als JSON.
  * @param {string} query
  * @param {number} limit
@@ -6571,6 +6571,30 @@ export function searchSettingsCatalog(query, limit, platform) {
     } finally {
         wasm.__wbindgen_add_to_stack_pointer(16);
         wasm.__wbindgen_export5(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
+ * Einstellungen einer Version als JSON `[{ id, section, group, label, description, keywords }]`.
+ * @param {string} platform
+ * @returns {string}
+ */
+export function settingsCatalog(platform) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(platform, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.settingsCatalog(retptr, ptr0, len0);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred2_0 = r0;
+        deferred2_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export5(deferred2_0, deferred2_1, 1);
     }
 }
 
@@ -6958,7 +6982,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5844(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5847(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7000,7 +7024,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5844(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5847(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7090,7 +7114,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 213, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5788);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5791);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -7117,14 +7141,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_5844(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_5844(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_5847(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_5847(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_5788(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_5791(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_5788(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_5791(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

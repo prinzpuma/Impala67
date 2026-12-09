@@ -20234,12 +20234,11 @@ public func FfiConverterTypeSeriesDayRecord_lower(_ value: SeriesDayRecord) -> R
 
 
 /**
- * Ein Eintrag des Einstellungs-Suchindex (von der App übergeben oder aus dem Standard-Katalog).
+ * Ein Eintrag der Einstellungen (Katalog im Kern, für alle Versionen gleich).
  */
-public struct SettingsSearchEntry {
+public struct SettingsCatalogItem {
     public var id: String
     public var section: String
-    public var sectionLabel: String
     public var group: String
     public var label: String
     public var description: String
@@ -20247,10 +20246,9 @@ public struct SettingsSearchEntry {
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(id: String, section: String, sectionLabel: String, group: String, label: String, description: String, keywords: String) {
+    public init(id: String, section: String, group: String, label: String, description: String, keywords: String) {
         self.id = id
         self.section = section
-        self.sectionLabel = sectionLabel
         self.group = group
         self.label = label
         self.description = description
@@ -20259,19 +20257,16 @@ public struct SettingsSearchEntry {
 }
 
 #if compiler(>=6)
-extension SettingsSearchEntry: Sendable {}
+extension SettingsCatalogItem: Sendable {}
 #endif
 
 
-extension SettingsSearchEntry: Equatable, Hashable {
-    public static func ==(lhs: SettingsSearchEntry, rhs: SettingsSearchEntry) -> Bool {
+extension SettingsCatalogItem: Equatable, Hashable {
+    public static func ==(lhs: SettingsCatalogItem, rhs: SettingsCatalogItem) -> Bool {
         if lhs.id != rhs.id {
             return false
         }
         if lhs.section != rhs.section {
-            return false
-        }
-        if lhs.sectionLabel != rhs.sectionLabel {
             return false
         }
         if lhs.group != rhs.group {
@@ -20292,7 +20287,6 @@ extension SettingsSearchEntry: Equatable, Hashable {
     public func hash(into hasher: inout Hasher) {
         hasher.combine(id)
         hasher.combine(section)
-        hasher.combine(sectionLabel)
         hasher.combine(group)
         hasher.combine(label)
         hasher.combine(description)
@@ -20305,13 +20299,12 @@ extension SettingsSearchEntry: Equatable, Hashable {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public struct FfiConverterTypeSettingsSearchEntry: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SettingsSearchEntry {
+public struct FfiConverterTypeSettingsCatalogItem: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SettingsCatalogItem {
         return
-            try SettingsSearchEntry(
+            try SettingsCatalogItem(
                 id: FfiConverterString.read(from: &buf), 
                 section: FfiConverterString.read(from: &buf), 
-                sectionLabel: FfiConverterString.read(from: &buf), 
                 group: FfiConverterString.read(from: &buf), 
                 label: FfiConverterString.read(from: &buf), 
                 description: FfiConverterString.read(from: &buf), 
@@ -20319,10 +20312,9 @@ public struct FfiConverterTypeSettingsSearchEntry: FfiConverterRustBuffer {
         )
     }
 
-    public static func write(_ value: SettingsSearchEntry, into buf: inout [UInt8]) {
+    public static func write(_ value: SettingsCatalogItem, into buf: inout [UInt8]) {
         FfiConverterString.write(value.id, into: &buf)
         FfiConverterString.write(value.section, into: &buf)
-        FfiConverterString.write(value.sectionLabel, into: &buf)
         FfiConverterString.write(value.group, into: &buf)
         FfiConverterString.write(value.label, into: &buf)
         FfiConverterString.write(value.description, into: &buf)
@@ -20334,15 +20326,15 @@ public struct FfiConverterTypeSettingsSearchEntry: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeSettingsSearchEntry_lift(_ buf: RustBuffer) throws -> SettingsSearchEntry {
-    return try FfiConverterTypeSettingsSearchEntry.lift(buf)
+public func FfiConverterTypeSettingsCatalogItem_lift(_ buf: RustBuffer) throws -> SettingsCatalogItem {
+    return try FfiConverterTypeSettingsCatalogItem.lift(buf)
 }
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeSettingsSearchEntry_lower(_ value: SettingsSearchEntry) -> RustBuffer {
-    return FfiConverterTypeSettingsSearchEntry.lower(value)
+public func FfiConverterTypeSettingsCatalogItem_lower(_ value: SettingsCatalogItem) -> RustBuffer {
+    return FfiConverterTypeSettingsCatalogItem.lower(value)
 }
 
 
@@ -28349,23 +28341,23 @@ fileprivate struct FfiConverterSequenceTypeSeriesDayRecord: FfiConverterRustBuff
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterSequenceTypeSettingsSearchEntry: FfiConverterRustBuffer {
-    typealias SwiftType = [SettingsSearchEntry]
+fileprivate struct FfiConverterSequenceTypeSettingsCatalogItem: FfiConverterRustBuffer {
+    typealias SwiftType = [SettingsCatalogItem]
 
-    public static func write(_ value: [SettingsSearchEntry], into buf: inout [UInt8]) {
+    public static func write(_ value: [SettingsCatalogItem], into buf: inout [UInt8]) {
         let len = Int32(value.count)
         writeInt(&buf, len)
         for item in value {
-            FfiConverterTypeSettingsSearchEntry.write(item, into: &buf)
+            FfiConverterTypeSettingsCatalogItem.write(item, into: &buf)
         }
     }
 
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SettingsSearchEntry] {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SettingsCatalogItem] {
         let len: Int32 = try readInt(&buf)
-        var seq = [SettingsSearchEntry]()
+        var seq = [SettingsCatalogItem]()
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
-            seq.append(try FfiConverterTypeSettingsSearchEntry.read(from: &buf))
+            seq.append(try FfiConverterTypeSettingsCatalogItem.read(from: &buf))
         }
         return seq
     }
@@ -29850,26 +29842,34 @@ public func searchPreview(snippet: String) -> String  {
 })
 }
 /**
- * Durchsucht den Standard-Einstellungskatalog (`platform`: `"web"`, `"native"`, oder `None` für alle).
+ * Durchsucht die Einstellungen von `platform` wie `searchSettings` der PWA.
  */
-public func searchSettingsCatalog(query: String, limit: UInt32, platform: String?) -> [SettingsSearchHit]  {
+public func searchSettingsCatalog(query: String, limit: UInt32, platform: String) -> [SettingsSearchHit]  {
     return try!  FfiConverterSequenceTypeSettingsSearchHit.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_search_settings_catalog(
         FfiConverterString.lower(query),
         FfiConverterUInt32.lower(limit),
-        FfiConverterOptionString.lower(platform),$0
+        FfiConverterString.lower(platform),$0
     )
 })
 }
 /**
- * Durchsucht übergebene Einstellungs-Einträge nach `query` wie `searchSettings` der PWA.
+ * Einstellungen, die es in `platform` gibt (`"android"`, `"ios"`, `"web"`), in Anzeigereihenfolge.
  */
-public func searchSettingsItems(entries: [SettingsSearchEntry], query: String, limit: UInt32) -> [SettingsSearchHit]  {
-    return try!  FfiConverterSequenceTypeSettingsSearchHit.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_func_search_settings_items(
-        FfiConverterSequenceTypeSettingsSearchEntry.lower(entries),
-        FfiConverterString.lower(query),
-        FfiConverterUInt32.lower(limit),$0
+public func settingsCatalog(platform: String) -> [SettingsCatalogItem]  {
+    return try!  FfiConverterSequenceTypeSettingsCatalogItem.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_settings_catalog(
+        FfiConverterString.lower(platform),$0
+    )
+})
+}
+/**
+ * Bereich zu einem Namen oder einer früheren Kurzform (`resolveSettingsSection`); sonst `"overview"`.
+ */
+public func settingsResolveSection(name: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_settings_resolve_section(
+        FfiConverterString.lower(name),$0
     )
 })
 }
@@ -30241,10 +30241,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_search_preview() != 5993) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_func_search_settings_catalog() != 27008) {
+    if (uniffi_impala_ffi_checksum_func_search_settings_catalog() != 12102) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_func_search_settings_items() != 40169) {
+    if (uniffi_impala_ffi_checksum_func_settings_catalog() != 40625) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_settings_resolve_section() != 30264) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_slash_commands() != 14131) {

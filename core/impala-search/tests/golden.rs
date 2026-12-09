@@ -316,24 +316,20 @@ fn palette_golden() {
     }
 }
 
+/// Der Katalog ist seit dem Umzug Rust-only; der eingefrorene JS-Stand gilt für die PWA (`web`).
+/// Die Kontexte `all`/`native` enthielten damals keine App-Einträge und werden nicht mehr verglichen.
 #[test]
 fn settings_search_golden() {
     let g = golden("settings_search.json");
-    let index = impala_search::SettingsIndex::default_catalog();
-    for c in g["cases"].as_array().unwrap() {
+    for c in g["cases"].as_array().unwrap().iter().filter(|c| c["context"] == "web") {
         let q = c["query"].as_str().unwrap();
-        let ctx = c["context"].as_str().unwrap();
-        let plat = match ctx {
-            "all" => None,
-            p => Some(p),
-        };
-        let hits = index.search(q, 8, plat);
+        let hits = impala_search::search_settings(q, 8, Some("web"));
         let want = c["hits"].as_array().unwrap();
-        assert_eq!(hits.len(), want.len(), "Trefferanzahl für '{q}' ({ctx})");
+        assert_eq!(hits.len(), want.len(), "Trefferanzahl für '{q}'");
         for (h, w) in hits.iter().zip(want) {
-            assert_eq!(h.id, s(&w["id"]), "'{q}' ({ctx}) id");
-            assert_eq!(h.section, s(&w["section"]), "'{q}' ({ctx}) section");
-            assert_eq!(h.score, w["score"].as_u64().unwrap() as u32, "'{q}' ({ctx}) score");
+            assert_eq!(h.id, s(&w["id"]), "'{q}' id");
+            assert_eq!(h.section, s(&w["section"]), "'{q}' section");
+            assert_eq!(h.score, w["score"].as_u64().unwrap() as u32, "'{q}' score");
         }
     }
 }
