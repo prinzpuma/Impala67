@@ -132,9 +132,9 @@ struct CardEditorSheet: View {
     }
 
     private func save() {
-        guard !front.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            || !back.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
-            error = "Die Karte braucht eine Vorder- oder Rückseite."
+        // funktion: lernen.vorderseite-pflicht
+        guard !front.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            error = "Die Vorderseite darf nicht leer sein."
             return
         }
         run {

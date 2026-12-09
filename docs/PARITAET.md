@@ -116,7 +116,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Vollbild-Kopf „✦ Titel“ mit Status | 🟡 | 🟡 |
 | Modellwahl: Favoriten ★, Denkaufwand Automatisch/Reduziert | prüfen | ❌ |
 | Karten: Tabs Stapel/Browser/Statistik/Archiv | 🟡 | 🟡 Kopf/Menü |
-| Speichern verlangt Vorderseite | 🟡 | 🟡 |
 | Lernansicht: Selbsteinschätzung, Tastatur ␣/1–4 | ❌ | prüfen |
 | Lernanalyse (Statistik-Tab, Startseite), Wochenziel-Prognose | ✅ | ❌ |
 | Beta-Lernfunktionen / Experimente (Hinweise, Quiz, Variation, Fehler-Detektor, Pre-Testing, Wissenslücken) | ❌ Platzhalter | ❌ teilweise |

@@ -124,7 +124,8 @@ private fun EditorBody(store: ImpalaStore, card: CardInfo?, decks: List<String>,
         error?.let { Text(it, color = Impala.colors.danger, fontSize = TextSize.sm) }
         Row(Modifier.fillMaxWidth().padding(top = Space.s2), horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
             TintButton({
-                if (front.text.isBlank() && back.isBlank()) error = "Die Karte braucht eine Vorder- oder Rückseite."
+                // funktion: lernen.vorderseite-pflicht
+                if (front.text.isBlank()) error = "Die Vorderseite darf nicht leer sein."
                 else run {
                     store.write {
                         if (card == null) it.createCard(front.text, back, target, null)

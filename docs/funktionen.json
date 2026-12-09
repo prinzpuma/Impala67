@@ -77,7 +77,7 @@
 		{ "id": "lernen.vollbild-kopf", "bereich": "lernen", "titel": "Vollbild-Kopf „✦ Titel“ mit Status", "pwa": ["chat-fullscreen.js"], "android": "🟡", "ios": "🟡" },
 		{ "id": "lernen.modellwahl", "bereich": "lernen", "titel": "Modellwahl: Favoriten ★, Denkaufwand Automatisch/Reduziert", "android": "prüfen", "ios": "❌" },
 		{ "id": "lernen.karten-tabs", "bereich": "lernen", "titel": "Karten: Tabs Stapel/Browser/Statistik/Archiv", "pwa": ["render-anki.js"], "android": "🟡", "ios": "🟡 Kopf/Menü" },
-		{ "id": "lernen.vorderseite-pflicht", "bereich": "lernen", "titel": "Speichern verlangt Vorderseite", "android": "🟡", "ios": "🟡" },
+		{ "id": "lernen.vorderseite-pflicht", "bereich": "lernen", "titel": "Speichern verlangt Vorderseite", "pwa": ["Die Vorderseite darf nicht leer sein."] },
 		{ "id": "lernen.selbsteinschaetzung", "bereich": "lernen", "titel": "Lernansicht: Selbsteinschätzung, Tastatur ␣/1–4", "pwa": ["gradeStudyCard"], "android": "❌", "ios": "prüfen" },
 		{ "id": "lernen.lernanalyse", "bereich": "lernen", "titel": "Lernanalyse (Statistik-Tab, Startseite), Wochenziel-Prognose", "pwa": ["lernanalyse.js"], "ios": "❌" },
 		{ "id": "lernen.experimente", "bereich": "lernen", "titel": "Beta-Lernfunktionen / Experimente (Hinweise, Quiz, Variation, Fehler-Detektor, Pre-Testing, Wissenslücken)", "pwa": ["experimente.js"], "android": "❌ Platzhalter", "ios": "❌ teilweise" },
