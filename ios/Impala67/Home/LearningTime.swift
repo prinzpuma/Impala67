@@ -130,6 +130,12 @@ final class LearningTracker {
     private(set) var pose = IdlePose.allCases.randomElement() ?? .peek
     /// Der KI-Knopf unten rechts ist sichtbar (setzt `AiOrbButton`): Tier weicht aus, Plakette zieht hinein.
     var orbShown = false
+    /// Pausen-Erinnerung fällig (lernzeit.js `showBreakReminderPrompt`): einmal je Lernblock nach 40 min am Stück.
+    var breakReminder = false
+    static let breakAfter: TimeInterval = 40 * 60
+    @ObservationIgnored private var activeStretch: TimeInterval = 0
+    @ObservationIgnored private var lastActiveTick: Date?
+    @ObservationIgnored private var reminderShown = false
     @ObservationIgnored private var current: Session?
     @ObservationIgnored private var lastActivity = Date()
     @ObservationIgnored private weak var core: ImpalaCore?
@@ -150,6 +156,8 @@ final class LearningTracker {
                 return
             }
         }
+        // Nach mehr als 15 min Pause beginnt ein neuer Lernblock (auch für die Pausen-Erinnerung).
+        if let p = current?.pausedAt, Date().timeIntervalSince(p) > Self.sessionGap { resetStretch() }
         pause()
         var s = Session(ctx: ctx)
         s.activeStart = Date()
@@ -192,9 +200,10 @@ final class LearningTracker {
 
     /// Takt (alle 5 s): nach 60 s (Notizen: 3 min) ohne Eingabe rückwirkend pausieren.
     func tick() {
-        guard let s = current, s.activeStart != nil else { return }
+        guard let s = current, s.activeStart != nil else { lastActiveTick = nil; return }
         let limit = s.ctx.category == "notes" ? Self.notesIdleAfter : Self.idleAfter
-        guard Date().timeIntervalSince(lastActivity) > limit else { return }
+        guard Date().timeIntervalSince(lastActivity) > limit else { countStretch(); return }
+        lastActiveTick = nil
         pause(at: lastActivity)
         let all = IdlePose.allCases
         pose = all[((all.firstIndex(of: pose) ?? 0) + 1) % all.count]
@@ -203,8 +212,35 @@ final class LearningTracker {
         idle = true
     }
 
+    // funktion: lernen.pausen-erinnerung
+    /// Aktive Lernzeit am Stück zählen (Takt höchstens 15 s, wie `TICK_MS * 3`) und nach 40 min einmal erinnern.
+    private func countStretch() {
+        let now = Date()
+        if let last = lastActiveTick { activeStretch += min(now.timeIntervalSince(last), 15) }
+        lastActiveTick = now
+        guard activeStretch >= Self.breakAfter, !reminderShown,
+              UserDefaults.standard.bool(forKey: "impala67BreakReminder") else { return }
+        reminderShown = true
+        breakReminder = true
+    }
+
+    private func resetStretch() {
+        activeStretch = 0
+        lastActiveTick = nil
+        reminderShown = false
+    }
+
+    /// „5 Min Pause“: Abschnitt schließen und einen neuen Lernblock beginnen; die nächste Eingabe setzt fort.
+    func takeBreak() {
+        breakReminder = false
+        pause()
+        resetStretch()
+        idle = true
+    }
+
     /// Ansicht verlassen: pausieren, ohne nachzufragen.
     func leave() {
+        lastActiveTick = nil
         pause()
         idle = false
         hideAnimal()
@@ -244,6 +280,15 @@ private struct LearningTimeModifier: ViewModifier {
                 }
             }
             .animation(.spring(duration: 0.4, bounce: 0.2), value: tracker.showsAnimal)
+            .alert("Zeit für eine kurze Pause?", isPresented: Binding(
+                get: { tracker.breakReminder },
+                set: { if !$0 { tracker.breakReminder = false } }
+            )) {
+                Button("Weiterlernen", role: .cancel) {}
+                Button("5 Min Pause") { tracker.takeBreak() }
+            } message: {
+                Text("Du lernst schon 40 Minuten am Stück. Eine 5-minütige Pause hilft deinem Gehirn, das Gelernte zu festigen.")
+            }
             .onAppear { tracker.open(ctx, core: store.core) }
             .onDisappear { tracker.leave() }
             .onChange(of: ctx) { tracker.open(ctx, core: store.core) }

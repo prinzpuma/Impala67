@@ -82,7 +82,7 @@
 		{ "id": "lernen.lernanalyse", "bereich": "lernen", "titel": "Lernanalyse (Statistik-Tab, Startseite), Wochenziel-Prognose", "pwa": ["lernanalyse.js"], "ios": "❌" },
 		{ "id": "lernen.experimente", "bereich": "lernen", "titel": "Beta-Lernfunktionen / Experimente (Hinweise, Quiz, Variation, Fehler-Detektor, Pre-Testing, Wissenslücken)", "pwa": ["experimente.js"], "android": "❌ Platzhalter", "ios": "❌ teilweise" },
 		{ "id": "lernen.lern-hinweise", "bereich": "lernen", "titel": "Lern-Hinweise nach Bewertung (Ehrlichkeit, Pause)", "pwa": ["StudyHints"] },
-		{ "id": "lernen.pausen-erinnerung", "bereich": "lernen", "titel": "Pausen-Erinnerung (Logik)", "pwa": ["setBreakReminder"], "android": "prüfen", "ios": "🟡 nur Schalter" },
+		{ "id": "lernen.pausen-erinnerung", "bereich": "lernen", "titel": "Pausen-Erinnerung (Logik)", "pwa": ["setBreakReminder"] },
 		{ "id": "lernen.faecher", "bereich": "lernen", "titel": "Fächer: Liste in den Einstellungen, „+ Fach“-Chips", "pwa": ["fach.js"], "android": "❌", "ios": "🟡 Zuordnung da" },
 		{ "id": "lernen.schulnoten", "bereich": "lernen", "titel": "Schulnoten", "pwa": ["schulnoten.js"], "android": "❌", "ios": "❌ (Kern-API vorhanden)" },
 		{ "id": "lernen.controller", "bereich": "lernen", "titel": "Controller/Gamepad-Lernen", "pwa": ["controller.js"], "android": "❌ Platzhalter", "ios": "❌" },

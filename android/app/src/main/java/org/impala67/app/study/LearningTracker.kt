@@ -154,6 +154,7 @@ fun LearningTimeHost(store: ImpalaStore, prefs: DevicePrefs, current: NavKey, pa
     val active = record && foreground && !paused && !idle
     LaunchedEffect(ctx, active) { tracker.open(if (active) ctx else null) }
     // Takt alle 5 s: Leerlauf erkennen, Pausen-Erinnerung nach 40 Minuten am Stück.
+    // funktion: lernen.pausen-erinnerung
     LaunchedEffect(ctx, active, breakOn) {
         while (active && ctx != null) {
             delay(5_000)

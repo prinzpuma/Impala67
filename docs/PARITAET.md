@@ -120,7 +120,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Lernansicht: Selbsteinschätzung, Tastatur ␣/1–4 | ❌ | prüfen |
 | Lernanalyse (Statistik-Tab, Startseite), Wochenziel-Prognose | ✅ | ❌ |
 | Beta-Lernfunktionen / Experimente (Hinweise, Quiz, Variation, Fehler-Detektor, Pre-Testing, Wissenslücken) | ❌ Platzhalter | ❌ teilweise |
-| Pausen-Erinnerung (Logik) | prüfen | 🟡 nur Schalter |
 | Fächer: Liste in den Einstellungen, „+ Fach“-Chips | ❌ | 🟡 Zuordnung da |
 | Schulnoten | ❌ | ❌ (Kern-API vorhanden) |
 | Controller/Gamepad-Lernen | ❌ Platzhalter | ❌ |
