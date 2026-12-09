@@ -111,7 +111,7 @@ export function openExportDialog({
 	o.querySelector("[data-hetransfercancel]").addEventListener("click", closeTransferOverlay);
 	o.querySelector("[data-hetransferexport]").addEventListener("click", async (e) => {
 		const button = e.currentTarget, label = button.textContent, format = o.querySelector('input[name="heftExportFormat"]:checked').value;
-		const name = (o.querySelector("#heftExportName").value || defaultName).replace(/[\\/:*?"<>|#]/g, "_").trim().slice(0, 80) || defaultName;
+		const name = CORE.safeFileName(o.querySelector("#heftExportName").value || undefined, defaultName);
 		button.disabled = true; button.textContent = "Wird erstellt …";
 		try {
 			let files;

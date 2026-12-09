@@ -33,12 +33,9 @@ enum HeftBackground: String, CaseIterable, Identifiable, Sendable {
 /// PDF aller Seiten oder SVG einer Einzelseite.
 /// Das Rendern erfolgt unabhängig vom Hauptthread im Hintergrund.
 enum HeftExport {
-    /// Dateiname ohne verbotene Zeichen, maximal 80 Zeichen (wie PWA und Android `cleanName`).
+    /// Dateiname ohne verbotene Zeichen, maximal 80 Zeichen (Kernfunktion `safeFileName`).
     static func cleanName(_ name: String, fallback: String) -> String {
-        let cleaned = name.replacingOccurrences(of: "[\\\\/:*?\"<>|#]", with: "_", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        let truncated = String(cleaned.prefix(80))
-        return truncated.isEmpty ? fallback : truncated
+        safeFileName(title: name, fallback: fallback)
     }
 
     /// Basis-Dateiname aus dem Titel der Seite (Kernfunktion `heftExportFileName`).

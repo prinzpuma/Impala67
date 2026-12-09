@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.impala67.app.ui.theme.Impala
 import uniffi.impala_ffi.CoreException
+import uniffi.impala_ffi.MdInlineKind
+import uniffi.impala_ffi.mdInlineRuns
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -70,24 +72,21 @@ fun formatTime(iso: String): String = runCatching {
     DateTimeFormatter.ofPattern("HH:mm").format(Instant.parse(iso).atZone(ZoneId.systemDefault()))
 }.getOrDefault("")
 
-private val INLINE = Regex("""\*\*(.+?)\*\*|==(.+?)==|\*(.+?)\*|`(.+?)`""")
 private val IMAGE = Regex("""!\[[^\]]*]\([^)]*\)""")
 private val TAGS = Regex("""<[^>]+>""")
 
+/** Läufe aus dem Kern (`mdInlineRuns`); Marker entfallen, Markierungen/Farben als Hintergrund. */
 private fun AnnotatedString.Builder.inline(text: String, mark: Color, code: Color) {
-    var last = 0
-    for (m in INLINE.findAll(text)) {
-        append(text.substring(last, m.range.first))
-        val g = m.groups
-        when {
-            g[1] != null -> withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { inline(g[1]!!.value, mark, code) }
-            g[2] != null -> withStyle(SpanStyle(background = mark)) { inline(g[2]!!.value, mark, code) }
-            g[3] != null -> withStyle(SpanStyle(fontStyle = FontStyle.Italic)) { inline(g[3]!!.value, mark, code) }
-            else -> withStyle(SpanStyle(background = code)) { append(g[4]!!.value) }
-        }
-        last = m.range.last + 1
+    for (run in mdInlineRuns(text)) {
+        if (run.kind == MdInlineKind.MARKER) continue
+        val st = run.style
+        var style = SpanStyle()
+        if (st.bold) style = style.merge(SpanStyle(fontWeight = FontWeight.Bold))
+        if (st.italic) style = style.merge(SpanStyle(fontStyle = FontStyle.Italic))
+        if (st.bg != null) style = style.merge(SpanStyle(background = mark))
+        if (st.code) style = style.merge(SpanStyle(background = code))
+        withStyle(style) { append(text.substring(run.start.toInt(), run.end.toInt())) }
     }
-    append(text.substring(last))
 }
 
 /** Markdown einer Kartenseite als Text: **fett**, ==Markierung==, *kursiv*, `Code`; Bilder/HTML entfallen. */

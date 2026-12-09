@@ -2067,6 +2067,16 @@ RustBuffer uniffi_impala_ffi_fn_func_card_parse_table_cards(RustBuffer text, Rus
 RustBuffer uniffi_impala_ffi_fn_func_card_strip_html(RustBuffer html, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CLOZE_MARK_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CLOZE_MARK_COUNT
+uint32_t uniffi_impala_ffi_fn_func_cloze_mark_count(RustBuffer content, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CLOZE_PLAIN
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CLOZE_PLAIN
+RustBuffer uniffi_impala_ffi_fn_func_cloze_plain(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CLOZE_RECALL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CLOZE_RECALL
 RustBuffer uniffi_impala_ffi_fn_func_cloze_recall(RustBuffer front, RustCallStatus *_Nonnull out_status
@@ -2175,6 +2185,11 @@ double uniffi_impala_ffi_fn_func_drive_token_expiry_ms(double now_ms, RustBuffer
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_TYPING_IDLE_MS
 double uniffi_impala_ffi_fn_func_drive_typing_idle_ms(RustCallStatus *_Nonnull out_status
     
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_EDITOR_TRIGGER
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_EDITOR_TRIGGER
+RustBuffer uniffi_impala_ffi_fn_func_editor_trigger(RustBuffer before_caret, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_EMBEDDING_MODEL_KEY
@@ -2390,6 +2405,11 @@ RustBuffer uniffi_impala_ffi_fn_func_md_convert_block(RustBuffer block, RustBuff
 RustBuffer uniffi_impala_ffi_fn_func_md_indent_block(RustBuffer block, int32_t delta, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_INLINE_RUNS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_INLINE_RUNS
+RustBuffer uniffi_impala_ffi_fn_func_md_inline_runs(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_LIST_NUMBERS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_LIST_NUMBERS
 RustBuffer uniffi_impala_ffi_fn_func_md_list_numbers(RustBuffer blocks, RustCallStatus *_Nonnull out_status
@@ -2431,6 +2451,11 @@ RustBuffer uniffi_impala_ffi_fn_func_relative_time(RustBuffer iso, int64_t now_m
 RustBuffer uniffi_impala_ffi_fn_func_resolved_heft_cover(RustBuffer cover, RustBuffer title, RustBuffer id, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SAFE_FILE_NAME
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SAFE_FILE_NAME
+RustBuffer uniffi_impala_ffi_fn_func_safe_file_name(RustBuffer title, RustBuffer fallback, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SCAN_DETECT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SCAN_DETECT
 RustBuffer uniffi_impala_ffi_fn_func_scan_detect(RustBuffer img, RustCallStatus *_Nonnull out_status
@@ -2464,6 +2489,11 @@ RustBuffer uniffi_impala_ffi_fn_func_search_settings_catalog(RustBuffer query, u
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SEARCH_SETTINGS_ITEMS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SEARCH_SETTINGS_ITEMS
 RustBuffer uniffi_impala_ffi_fn_func_search_settings_items(RustBuffer entries, RustBuffer query, uint32_t limit, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SLASH_COMMANDS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SLASH_COMMANDS
+RustBuffer uniffi_impala_ffi_fn_func_slash_commands(RustBuffer query, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_RECONNECT_DELAY_MS
@@ -2839,6 +2869,18 @@ uint16_t uniffi_impala_ffi_checksum_func_card_strip_html(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CLOZE_MARK_COUNT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CLOZE_MARK_COUNT
+uint16_t uniffi_impala_ffi_checksum_func_cloze_mark_count(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CLOZE_PLAIN
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CLOZE_PLAIN
+uint16_t uniffi_impala_ffi_checksum_func_cloze_plain(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CLOZE_RECALL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CLOZE_RECALL
 uint16_t uniffi_impala_ffi_checksum_func_cloze_recall(void
@@ -2962,6 +3004,12 @@ uint16_t uniffi_impala_ffi_checksum_func_drive_token_expiry_ms(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DRIVE_TYPING_IDLE_MS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DRIVE_TYPING_IDLE_MS
 uint16_t uniffi_impala_ffi_checksum_func_drive_typing_idle_ms(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_EDITOR_TRIGGER
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_EDITOR_TRIGGER
+uint16_t uniffi_impala_ffi_checksum_func_editor_trigger(void
     
 );
 #endif
@@ -3217,6 +3265,12 @@ uint16_t uniffi_impala_ffi_checksum_func_md_indent_block(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_INLINE_RUNS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_INLINE_RUNS
+uint16_t uniffi_impala_ffi_checksum_func_md_inline_runs(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_LIST_NUMBERS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_LIST_NUMBERS
 uint16_t uniffi_impala_ffi_checksum_func_md_list_numbers(void
@@ -3265,6 +3319,12 @@ uint16_t uniffi_impala_ffi_checksum_func_resolved_heft_cover(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SAFE_FILE_NAME
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SAFE_FILE_NAME
+uint16_t uniffi_impala_ffi_checksum_func_safe_file_name(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SCAN_DETECT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SCAN_DETECT
 uint16_t uniffi_impala_ffi_checksum_func_scan_detect(void
@@ -3304,6 +3364,12 @@ uint16_t uniffi_impala_ffi_checksum_func_search_settings_catalog(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SEARCH_SETTINGS_ITEMS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SEARCH_SETTINGS_ITEMS
 uint16_t uniffi_impala_ffi_checksum_func_search_settings_items(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SLASH_COMMANDS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SLASH_COMMANDS
+uint16_t uniffi_impala_ffi_checksum_func_slash_commands(void
     
 );
 #endif

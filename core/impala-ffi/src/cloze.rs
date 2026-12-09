@@ -35,6 +35,18 @@ pub fn cloze_recall(front: String) -> Option<ClozeRecall> {
     cloze::cloze_recall(&front).map(|r| ClozeRecall { question: r.question, answers: r.answers })
 }
 
+/// Text mit aufgelösten Lücken (nur Antworten), Leerraum zusammengefasst.
+#[uniffi::export]
+pub fn cloze_plain(text: String) -> String {
+    cloze::cloze_plain(&text)
+}
+
+/// Lernmarken einer Seite: `==Markierungen==` plus Lücken.
+#[uniffi::export]
+pub fn cloze_mark_count(content: String) -> u32 {
+    cloze::mark_count(&content)
+}
+
 impl Inner {
     fn create_cloze(&mut self, text: &str, deck: Option<&str>, page_id: Option<&str>) -> Result<u32, CoreError> {
         let idxs = cloze::indexes(text);

@@ -23,103 +23,22 @@ struct InlineRun {
     let style: InlineStyle
 }
 
-private let inlinePattern: NSRegularExpression = {
-    // Reihenfolge wie in editor-inline.js; Gruppen 1…15, siehe `walk`.
-    let parts = [
-        #"\[\[([^\]\n]+)\]\]"#,
-        #"`([^`\n]+)`"#,
-        #"\{(bg-)?(gray|red|orange|yellow|green|blue|purple|pink)\}([\s\S]*?)\{/\}"#,
-        #"==([^=\n]+)=="#,
-        #"\*\*\*([^*]+)\*\*\*"#,
-        #"\*\*([^*]+)\*\*"#,
-        #"~~([^~]+)~~"#,
-        #"<u>([\s\S]*?)</u>"#,
-        #"(?<![*\\])\*([^*\n]+)\*"#,
-        #"\[([^\]]+)\]\(([^)\s]+)\)"#,
-        #"(?<!\\)\$([^$\n]+?)(?<!\\)\$"#,
-        #"\\\((.+?)\\\)"#,
-    ]
-    return try! NSRegularExpression(pattern: parts.joined(separator: "|"))
-}()
-
-private let safeHref = try! NSRegularExpression(pattern: #"^(https?:|mailto:|tel:|#)"#, options: .caseInsensitive)
-
-/// Text in Läufe zerlegen (UTF-16-Bereiche des Originals, lückenlos).
+/// Text in Läufe zerlegen (UTF-16-Bereiche des Originals, lückenlos) – Regeln im Kern (`mdInlineRuns`).
 func inlineRuns(_ text: String) -> [InlineRun] {
-    let s = text as NSString
-    var out: [InlineRun] = []
-    walk(s, NSRange(location: 0, length: s.length), InlineStyle(), &out)
-    return out
-}
-
-private func walk(_ s: NSString, _ range: NSRange, _ style: InlineStyle, _ out: inout [InlineRun]) {
-    var pos = range.location
-    let end = NSMaxRange(range)
-    while pos < end, let m = inlinePattern.firstMatch(in: s as String, range: NSRange(location: pos, length: end - pos)) {
-        let whole = m.range
-        if whole.location > pos { out.append(InlineRun(range: NSRange(location: pos, length: whole.location - pos), kind: .text, style: style)) }
-        func g(_ i: Int) -> NSRange? {
-            let r = m.range(at: i)
-            return r.location == NSNotFound || r.length == 0 ? nil : r
+    mdInlineRuns(text: text).map { r in
+        let st = r.style
+        let kind: InlineRun.Kind = switch r.kind {
+        case .text: .text
+        case .marker: .marker
+        case .math: .math
         }
-        func marker(_ from: Int, _ to: Int) {
-            if to > from { out.append(InlineRun(range: NSRange(location: from, length: to - from), kind: .marker, style: style)) }
-        }
-        func wrap(_ inner: NSRange, _ st: InlineStyle) {
-            marker(whole.location, inner.location)
-            walk(s, inner, st, &out)
-            marker(NSMaxRange(inner), NSMaxRange(whole))
-        }
-        func plain(_ inner: NSRange, _ st: InlineStyle, kind: InlineRun.Kind = .text) {
-            marker(whole.location, inner.location)
-            out.append(InlineRun(range: inner, kind: kind, style: st))
-            marker(NSMaxRange(inner), NSMaxRange(whole))
-        }
-        var st = style
-        if let r = g(1) {
-            st.link = "wiki:" + s.substring(with: r)
-            plain(r, st)
-        } else if let r = g(2) {
-            st.code = true
-            plain(r, st)
-        } else if let name = g(4) {
-            if g(3) != nil { st.bg = s.substring(with: name) } else { st.color = s.substring(with: name) }
-            if let inner = g(5) { wrap(inner, st) } else { marker(whole.location, NSMaxRange(whole)) }
-        } else if let r = g(6) {
-            st.bg = "yellow"
-            wrap(r, st)
-        } else if let r = g(7) {
-            st.bold = true
-            st.italic = true
-            wrap(r, st)
-        } else if let r = g(8) {
-            st.bold = true
-            wrap(r, st)
-        } else if let r = g(9) {
-            st.strike = true
-            wrap(r, st)
-        } else if let r = g(10) {
-            st.underline = true
-            wrap(r, st)
-        } else if let r = g(11) {
-            st.italic = true
-            wrap(r, st)
-        } else if let label = g(12), let hrefRange = g(13) {
-            let href = s.substring(with: hrefRange)
-            if safeHref.firstMatch(in: href, range: NSRange(location: 0, length: (href as NSString).length)) != nil {
-                st.link = href
-                wrap(label, st)
-            } else {
-                out.append(InlineRun(range: whole, kind: .text, style: style))
-            }
-        } else if let r = g(14) ?? g(15) {
-            plain(r, st, kind: .math)
-        } else {
-            out.append(InlineRun(range: whole, kind: .text, style: style))
-        }
-        pos = NSMaxRange(whole)
+        return InlineRun(
+            range: NSRange(location: Int(r.start), length: Int(r.end - r.start)),
+            kind: kind,
+            style: InlineStyle(bold: st.bold, italic: st.italic, strike: st.strike, underline: st.underline,
+                               code: st.code, color: st.color, bg: st.bg, link: st.link)
+        )
     }
-    if pos < end { out.append(InlineRun(range: NSRange(location: pos, length: end - pos), kind: .text, style: style)) }
 }
 
 /// Ob der Text Inline-Formeln enthält (dann zeigt die Anzeige ihn mit KaTeX, `RichView`).

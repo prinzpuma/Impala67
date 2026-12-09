@@ -121,9 +121,7 @@ struct PdfScreen: View {
 
     /// Dateiname wie `cachePdf` in LibraryPdf.kt.
     static func fileName(_ title: String) -> String {
-        let clean = title.replacingOccurrences(of: #"[\\/:*?"<>|]"#, with: "_", options: .regularExpression)
-            .trimmingCharacters(in: .whitespaces)
-        return (clean.isEmpty ? "Dokument" : clean) + ".pdf"
+        safeFileName(title: title, fallback: "Dokument") + ".pdf"
     }
 }
 

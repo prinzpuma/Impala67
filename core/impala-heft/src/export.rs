@@ -86,13 +86,16 @@ pub fn build_pdf(pages: &[PdfPage]) -> Vec<u8> {
     out
 }
 
-/// Dateiname für den Export (`exportName`): verbotene Zeichen → `_`, getrimmt, höchstens
-/// 80 UTF-16-Einheiten, sonst „Heft“.
-///
-/// Abweichung: JS kürzt mitten in einem Ersatzzeichenpaar (Emoji) und lässt dann eine halbe
-/// Kodierung stehen; Rust kürzt davor.
+/// Dateiname für den Heft-Export (`exportName`), Ersatzname „Heft“.
 pub fn export_file_name(title: Option<&str>) -> String {
-    let title = title.filter(|t| !t.is_empty()).unwrap_or("Heft");
+    safe_file_name(title, "Heft")
+}
+
+/// Sicherer Dateiname (ohne Endung) für jeden Export aller Versionen: in Dateisystemen
+/// verbotene Zeichen und `#` → `_`, getrimmt, höchstens 80 UTF-16-Einheiten (nie mitten in
+/// einem Emoji gekürzt); leer → `fallback`.
+pub fn safe_file_name(title: Option<&str>, fallback: &str) -> String {
+    let title = title.filter(|t| !t.trim_matches(js_is_space).is_empty()).unwrap_or(fallback);
     let cleaned: String = title.chars().map(|c| if r#"\/:*?"<>|#"#.contains(c) { '_' } else { c }).collect();
     let trimmed = cleaned.trim_matches(js_is_space);
     let mut units = 0;
@@ -103,7 +106,7 @@ pub fn export_file_name(title: Option<&str>) -> String {
             units <= 80
         })
         .collect();
-    if cut.is_empty() { "Heft".to_owned() } else { cut }
+    if cut.is_empty() { fallback.to_owned() } else { cut }
 }
 
 /// Zu exportierende Seiten (`exportIdxs`): die gewählten, sonst alle.

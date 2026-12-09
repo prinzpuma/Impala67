@@ -151,7 +151,7 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
 
     fun downloadPdf(page: PageSummary, fileId: String) {
         pendingPdf = fileId
-        savePdf.launch(pageTitle(page).replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "Dokument" } + ".pdf")
+        savePdf.launch(uniffi.impala_ffi.safeFileName(pageTitle(page), "Dokument") + ".pdf")
     }
 
     /** `cardsFromHighlights` (extras.js): Lückenkarten aus `==…==` und `{{c1::…}}`, Doppelte übersprungen. */
@@ -227,10 +227,8 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
     moving?.let { page -> MovePageDialog(store, page) { moving = null } }
 }
 
-/** Zahl für „Karten aus Markierungen (n)“ wie `moreMenuHtml`: `==…==` und `{{cN::`. */
-private val HIGHLIGHT = Regex("==[^=\\n]+==")
-private val CLOZE = Regex("\\{\\{c\\d+::")
-private fun highlightCount(content: String) = HIGHLIGHT.findAll(content).count() + CLOZE.findAll(content).count()
+/** Zahl für „Karten aus Markierungen (n)“ wie `moreMenuHtml`: `==…==` und Lücken (Kern). */
+private fun highlightCount(content: String) = uniffi.impala_ffi.clozeMarkCount(content).toInt()
 
 /** Dialoge der offenen Seite aus dem ⋯-Menü. */
 private enum class PageDialog { History, Icon, Cover }

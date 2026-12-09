@@ -469,7 +469,7 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 	function exportPageMd(pageId) {
 		const pg = S.pages[pageId];
 		if (!pg) return;
-		const safe = String(pg.title || "Seite").replace(/[\\/:*?"<>|#]/g, "_").trim().slice(0, 80) || "Seite";
+		const safe = EXPORT_MEDIA.safeExportName(pg.title, "Seite");
 		U.downloadText(safe + ".md", "# " + pg.title + "\n\n" + (pg.content || ""));
 	}
 

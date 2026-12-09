@@ -524,6 +524,12 @@ pub fn heft_export_name(title: Option<String>) -> String {
     export::export_file_name(title.as_deref())
 }
 
+/// Sicherer Dateiname (ohne Endung) für jeden Export: Seiten, PDFs, Medien.
+#[wasm_bindgen(js_name = safeFileName)]
+pub fn safe_file_name(title: Option<String>, fallback: String) -> String {
+    export::safe_file_name(title.as_deref(), &fallback)
+}
+
 /// PDF aus JPEG-Seitenbildern (A4, zentriert). `jpegs` hintereinander, `lengths`/`widths`/`heights` je Seite.
 #[wasm_bindgen(js_name = heftBuildPdf)]
 pub fn heft_build_pdf(jpegs: &[u8], lengths: &[u32], widths: &[u32], heights: &[u32]) -> Result<Vec<u8>, JsError> {

@@ -862,10 +862,7 @@ private struct PageChrome: View {
         let page = store.core.page(id: model.pageId)
         let title = model.title.trimmingCharacters(in: .whitespaces)
         let content = page?.content ?? blocksToMarkdown(blocks: model.blocks)
-        let safeTitle = title.replacingOccurrences(of: #"[\\/:*?\"<>|#]"#, with: "_", options: .regularExpression)
-            .trimmingCharacters(in: .whitespaces)
-            .prefix(80)
-        let fileName = (safeTitle.isEmpty ? "Seite" : String(safeTitle)) + ".md"
+        let fileName = safeFileName(title: title, fallback: "Seite") + ".md"
         let md = title.isEmpty ? content : "# \(title)\n\n\(content)"
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
         do {
@@ -887,9 +884,7 @@ private struct PageChrome: View {
     private func downloadPdf(pdfId: String) {
         let core = store.core
         let title = model.title.trimmingCharacters(in: .whitespaces)
-        let clean = title.replacingOccurrences(of: #"[\\/:*?"<>|]"#, with: "_", options: .regularExpression)
-            .trimmingCharacters(in: .whitespaces)
-        let fileName = (clean.isEmpty ? "Dokument" : clean) + ".pdf"
+        let fileName = safeFileName(title: title, fallback: "Dokument") + ".pdf"
         Task {
             let url = await Task.detached { () -> URL? in
                 guard let file = attempt("file", { try core.file(id: pdfId) }) ?? nil else { return nil }
@@ -1178,10 +1173,7 @@ private func renderPdfFile(title: String, html: String) -> URL? {
         renderer.drawPage(at: i, in: UIGraphicsGetPDFContextBounds())
     }
     UIGraphicsEndPDFContext()
-    let safeTitle = title.replacingOccurrences(of: #"[\\/:*?\"<>|#]"#, with: "_", options: .regularExpression)
-        .trimmingCharacters(in: .whitespaces)
-        .prefix(80)
-    let fileName = (safeTitle.isEmpty ? "Dokument" : String(safeTitle)) + ".pdf"
+    let fileName = safeFileName(title: title, fallback: "Dokument") + ".pdf"
     let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
     do {
         try (pdfData as Data).write(to: url, options: .atomic)
@@ -1192,9 +1184,7 @@ private func renderPdfFile(title: String, html: String) -> URL? {
 }
 
 /// Zahl für „Karten aus Markierungen (n)“ wie `moreMenuHtml` und `highlightCount` in DeskPageActions.kt:
-/// `==…==` und `{{cN::`.
+/// `==…==` und Lücken (Kern).
 private func highlightCount(_ content: String) -> Int {
-    let hl = (try? NSRegularExpression(pattern: #"==[^=\n]+=="#))?.numberOfMatches(in: content, range: NSRange(content.startIndex..., in: content)) ?? 0
-    let cloze = (try? NSRegularExpression(pattern: #"\{\{c\d+::"#))?.numberOfMatches(in: content, range: NSRange(content.startIndex..., in: content)) ?? 0
-    return hl + cloze
+    Int(clozeMarkCount(content: content))
 }

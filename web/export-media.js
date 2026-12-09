@@ -2,6 +2,7 @@
 
 import { DB } from "./db.js";
 import { U } from "./util.js";
+import { CORE } from "./rust-core.js";
 
 // Gemeinsame Medienauflösung für Markdown-ZIP und Druck/PDF. Lokale Editor-
 // Medien stehen im Markdown nur als IndexedDB-ID (img:/file:); außerhalb der
@@ -17,7 +18,7 @@ const MIME_EXT = {
 };
 
 export function safeExportName(value, fallback = "Datei") {
-	return String(value || fallback).replace(/[\\/:*?"<>|#]/g, "_").trim().slice(0, 100) || fallback;
+	return CORE.safeFileName(value ? String(value) : undefined, fallback);
 }
 
 export function mediaReferences(markdown) {

@@ -4,6 +4,7 @@ import { S, STATE } from "./state.js";
 import { U } from "./util.js";
 import { icon, pageIcon } from "./icons.js";
 import { PLATFORM } from "./platform.js";
+import { slashCommands } from "./editor-markdown.js";
 
 // ---------- Menü- und Popover-Zustand ----------
 export let slash = null;      // { items, index, bid, query }
@@ -96,42 +97,19 @@ export function openMenu(anchorEl, html, cls) {
 }
 
 // ---------- Slash-Menü ----------
-export const SLASH = [
-	{ k: "p", icon: "¶", label: "Text", hint: "Einfacher Absatz" },
-	{ k: "h1", icon: "H1", label: "Überschrift 1", hint: "# " },
-	{ k: "h2", icon: "H2", label: "Überschrift 2", hint: "## " },
-	{ k: "h3", icon: "H3", label: "Überschrift 3", hint: "### " },
-	{ k: "todo", icon: icon("check-square"), label: "To-do-Liste", hint: "[] " },
-	{ k: "bullet", icon: "•", label: "Aufzählung", hint: "- " },
-	{ k: "number", icon: "1.", label: "Nummerierte Liste", hint: "1. " },
-	{ k: "toggle", icon: "▸", label: "Toggle-Liste", hint: "> aufklappbar" },
-	{ k: "quote", icon: "”", label: "Zitat", hint: "> " },
-	{ k: "callout", icon: icon("bulb"), label: "Callout", hint: "Hervorgehobener Kasten" },
-	{ k: "code", icon: "</>", label: "Code", hint: "Codeblock mit Syntax" },
-	{ k: "math", icon: "√", label: "Gleichung", hint: "KaTeX-Formel" },
-	{ k: "mermaid", icon: icon("graph"), label: "Diagramm", hint: "Mermaid: Ablauf, Zustände, Zeitachse" },
-	{ k: "svg", icon: icon("pen-tool"), label: "SVG-Grafik", hint: "Zeichnung als SVG-Code" },
-	{ k: "table", icon: "▦", label: "Tabelle", hint: "Einfache Tabelle" },
-	{ k: "columns", icon: icon("columns"), label: "2 Spalten", hint: "Nebeneinander" },
-	{ k: "divider", icon: "—", label: "Trennlinie", hint: "---" },
-	{ k: "image", icon: icon("image"), label: "Bild", hint: "Hochladen" },
-	{ k: "pdf", icon: icon("file"), label: "PDF", hint: "PDF einbetten" },
-	{ k: "file", icon: icon("paperclip"), label: "Datei / Medien", hint: "Video, Audio, Sonstige" },
-	{ k: "heft", icon: icon("notebook"), label: "Heft", hint: "Handschrift-Einbettung" },
-	{ k: "link", icon: icon("link"), label: "Seite verlinken", hint: "[[" },
-];
+// Katalog und Suche kommen aus dem Kern (impala_markdown::slash_commands), gleich für alle Versionen.
 
 // end = Markdown-Position direkt hinter "/befehl" (Caret beim Tippen).
 export function openSlash(bid, query, end) {
 	const q = (query || "").toLowerCase();
-	const items = SLASH.filter((s) => !q || s.label.toLowerCase().includes(q) || s.k.includes(q));
+	const items = slashCommands(q);
 	if (!items.length) { closeMenus(); return; }
 	const field = env.fieldOf(bid, "text");
 	if (!field) return;
 	const keepIndex = slash && slash.bid === bid ? Math.min(slash.index, items.length - 1) : 0;
 	const html = items.map((s, k) =>
-		'<div class="blk-mi' + (k === keepIndex ? " active" : "") + '" data-slashpick="' + s.k + '">' +
-		'<span class="blk-mi-ic">' + s.icon + '</span><span>' + esc(s.label) +
+		'<div class="blk-mi' + (k === keepIndex ? " active" : "") + '" data-slashpick="' + s.key + '">' +
+		'<span class="blk-mi-ic">' + (s.icon ? icon(s.icon) : esc(s.glyph)) + '</span><span>' + esc(s.label) +
 		'<small>' + esc(s.hint) + "</small></span></div>").join("");
 	const existing = slash?.bid === bid ? document.querySelector(".blk-slashmenu") : null;
 	if (existing) {

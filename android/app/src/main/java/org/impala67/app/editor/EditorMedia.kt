@@ -87,7 +87,7 @@ internal suspend fun openBlob(context: Context, store: ImpalaStore, src: String,
     val data = store.write { it.file(id) } ?: return "Datei wird geladen…"
     val file = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "files").apply { mkdirs() }
-        File(dir, name.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { data.name.ifBlank { "Datei" } }).apply { writeBytes(data.bytes) }
+        File(dir, uniffi.impala_ffi.safeFileName(name.ifBlank { data.name }, "Datei")).apply { writeBytes(data.bytes) }
     }
     val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
     val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, data.mime.ifBlank { "*/*" }).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

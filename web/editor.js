@@ -19,6 +19,7 @@ import {
 	convertBlock,
 	listNumbers,
 	wrapMarkers,
+	editorTrigger,
 } from "./editor-markdown.js";
 import {
 	initEditorMenus,
@@ -993,23 +994,21 @@ export const EDITOR = (() => {
 		const split = splitFieldAtCaret(field, text);
 		const upto = split.vor;
 
-		// Slash-Menü öffnen/aktualisieren. Leerzeichen und Bindestrich gehören nach dem ersten Zeichen zur
-		// Suche („/überschrift 1“, „/to-do“); passt nichts mehr, schließt openSlash das Menü.
-		const sm = upto.match(/\/((?:[a-zäöüß0-9][a-zäöüß0-9 -]*)?)$/i);
-		if (sm && (upto.length === sm[0].length || /\s$/.test(upto.slice(0, -sm[0].length)))) {
-			openSlash(bid, sm[1], upto.length);
+		// Slash- und [[-Menü: welcher Auslöser vor dem Caret steht, entscheidet der Kern
+		// (impala_markdown::editor_trigger, gleich in allen Versionen; „[[“ hat Vorrang).
+		const trigger = editorTrigger(upto);
+		if (trigger?.kind === "slash") {
+			openSlash(bid, trigger.query, upto.length);
 			return false;
 		} else if (slash) closeMenus();
 
 		// [[ Link-Menü — PERF (18. Juli, Audit-Punkt): Folgezeichen debounced (80 ms).
-		// Vorher lief STATE.activePages() + Titel-Filter bei JEDEM Tastendruck hinter
-		// "[[". Das erste Öffnen bleibt sofort; nur die Suche beim Weitertippen wird
-		// gebündelt. Der Guard im Timer verhindert ein Wiederöffnen nach closeMenus().
-		const lm = upto.match(/\[\[([^\]]*)$/);
-		if (lm) {
+		// Das erste Öffnen bleibt sofort; nur die Suche beim Weitertippen wird gebündelt.
+		// Der Guard im Timer verhindert ein Wiederöffnen nach closeMenus().
+		if (trigger?.kind === "link") {
 			clearTimeout(linkMenuTimer);
-			if (!linkMenu) openLinkMenu(bid, lm[1], upto.length);
-			else linkMenuTimer = setTimeout(() => { if (linkMenu) openLinkMenu(bid, lm[1], upto.length); }, 80);
+			if (!linkMenu) openLinkMenu(bid, trigger.query, upto.length);
+			else linkMenuTimer = setTimeout(() => { if (linkMenu) openLinkMenu(bid, trigger.query, upto.length); }, 80);
 			return false;
 		}
 		else if (linkMenu) { clearTimeout(linkMenuTimer); closeMenus(); }
@@ -1129,7 +1128,7 @@ export const EDITOR = (() => {
 				document.querySelectorAll(".blk-menu .blk-mi").forEach((el, k) => el.classList.toggle("active", k === menu.index));
 				return;
 			}
-			if (slash && slash.items[slash.index]) void applySlash(slash.items[slash.index].k).catch((error) => {
+			if (slash && slash.items[slash.index]) void applySlash(slash.items[slash.index].key).catch((error) => {
 				console.warn("Slash-Befehl fehlgeschlagen", error);
 				U.toast("Befehl konnte nicht ausgeführt werden", "error");
 			});

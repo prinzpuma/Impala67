@@ -17,7 +17,7 @@ suspend fun cachePdf(context: Context, store: ImpalaStore, fileId: String, title
     val data = store.write { it.file(fileId) } ?: return null
     return withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "pdf").apply { mkdirs() }
-        val name = title.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "Dokument" }
+        val name = uniffi.impala_ffi.safeFileName(title, "Dokument")
         File(dir, "$name.pdf").apply { writeBytes(data.bytes) }
     }
 }

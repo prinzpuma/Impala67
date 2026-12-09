@@ -40,6 +40,12 @@ pub fn heft_export_file_name(title: Option<String>) -> String {
     export::export_file_name(title.as_deref())
 }
 
+/// Sicherer Dateiname (ohne Endung) für jeden Export: Seiten, Stapel, PDFs, Medien.
+#[uniffi::export]
+pub fn safe_file_name(title: Option<String>, fallback: String) -> String {
+    export::safe_file_name(title.as_deref(), &fallback)
+}
+
 /// PDF mit einer A4-Seite je Bild, in der gegebenen Reihenfolge.
 #[uniffi::export]
 pub fn heft_build_pdf(pages: Vec<HeftPdfPage>) -> Result<Vec<u8>, CoreError> {
@@ -110,6 +116,8 @@ mod tests {
         assert_eq!(heft_export_size(Some(1000), 707.0).height, 707);
         assert_eq!(heft_export_file_name(Some("a/b:c".into())), "a_b_c");
         assert_eq!(heft_export_file_name(None), "Heft");
+        assert_eq!(safe_file_name(Some("  #1: Bio?  ".into()), "Seite".into()), "_1_ Bio_");
+        assert_eq!(safe_file_name(Some("   ".into()), "Seite".into()), "Seite");
 
         let page = HeftPdfPage { jpeg: vec![0xff, 0xd8, 0xff, 0xd9], width: 100, height: 141 };
         let pdf = heft_build_pdf(vec![page.clone(), page]).unwrap();

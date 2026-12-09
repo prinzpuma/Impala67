@@ -23,7 +23,7 @@ suspend fun duplicatePage(store: ImpalaStore, pageId: String): String? =
 
 /** Dateiname wie `exportPageMd` in web/extras.js. */
 fun markdownFileName(title: String): String =
-    title.replace(Regex("[\\\\/:*?\"<>|#]"), "_").trim().take(80).ifEmpty { "Seite" } + ".md"
+    uniffi.impala_ffi.safeFileName(title, "Seite") + ".md"
 
 /** Inhalt der Markdown-Datei: Titel als Überschrift, dann der Text (wie web/extras.js). */
 fun markdownText(title: String, content: String): String = "# $title\n\n$content"

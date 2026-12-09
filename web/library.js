@@ -266,7 +266,7 @@ function renderNotionTree(main) {
 
 export async function exportWorkspaceZip(wsId) {
 	const ws = S.workspaces[wsId];
-	const safe = (s) => EXPORT_MEDIA.safeExportName(s || "Ohne Titel", "Seite").slice(0, 80);
+	const safe = (s) => EXPORT_MEDIA.safeExportName(s || "Ohne Titel", "Seite");
 	const files = [];
 	const used = new Set();
 	const assets = new Map();

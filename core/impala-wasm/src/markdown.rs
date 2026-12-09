@@ -145,3 +145,15 @@ pub fn wrap_markers(text: &str, start_utf16: u32, end_utf16: u32, before: &str, 
     arr.push(&JsValue::from_f64(caret as f64));
     arr.into()
 }
+
+/// Slash-Befehle, deren Name oder Schlüssel `query` enthält: `[{ key, label, hint, icon, glyph }]`.
+#[wasm_bindgen(js_name = mdSlashCommands)]
+pub fn slash_commands(query: &str) -> JsValue {
+    to_js(&serde_json::to_value(impala_markdown::slash_commands(query)).unwrap_or(Value::Null))
+}
+
+/// Menü-Auslöser vor der Schreibmarke: `{ kind: "link" | "slash", query }` oder `null`.
+#[wasm_bindgen(js_name = mdEditorTrigger)]
+pub fn editor_trigger(before_caret: &str) -> JsValue {
+    to_js(&serde_json::to_value(impala_markdown::editor_trigger(before_caret)).unwrap_or(Value::Null))
+}

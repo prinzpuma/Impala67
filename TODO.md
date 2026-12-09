@@ -23,11 +23,13 @@ Stand: 28.11.2026.
 
 ## 3. Kern und Leistung
 
+- **Altlasten & Codequalität** (10.12.): `docs/ALTLASTEN.md` – Neuschreib-Kandidaten (FFI-Hülle, Heft-Undo, `heft.js`,
+  `HeftCanvas.swift`) und 16 Bug-Kandidaten der FFI-Hülle; Entscheidung offen.
+
 - **In den Kern umziehen** (Analyse 08.12., doppelt in iPad und Android zuerst; erledigt: KI-Status, Seite duplizieren,
-  Sync-Konflikt-Texte, relative Zeiten/Begrüßung): Cloudflare-Kopplungslink, Feynman-Prüfung
-  (Prompt, JSON, Note), Inline-Markdown-Parser, Statistik-Leitsatz, Slash-Befehlskatalog, Übersichtskacheln Sync/Backup, KI-Einstellungen als
-  typisierte Sicht statt `settingsJson`, Review-Telemetrie, Datenbank-Werte/Farben, Markdown-Export-Name,
-  Export-Dateinamen; danach Android-Graph/Lernauswertung/Lern-Hinweise, Tagesartikel-Prompt, Sync-Statustexte,
+  Sync-Konflikt-Texte, relative Zeiten/Begrüßung, Slash-Katalog, Inline-Markdown der Apps, Dateinamen):
+  Cloudflare-Kopplungslink, Feynman-Prüfung (Prompt, JSON, Note), Inline-Markdown der PWA, Statistik-Leitsatz, Übersichtskacheln Sync/Backup, KI-Einstellungen als
+  typisierte Sicht statt `settingsJson`, Review-Telemetrie, Datenbank-Werte/Farben; danach Android-Graph/Lernauswertung/Lern-Hinweise, Tagesartikel-Prompt, Sync-Statustexte,
   Einstellungs-Suchkatalog, KI-Karten-Prompt.
 
 - Bekko-Embedding mit tract Ende-zu-Ende prüfen; `ort`-Feature oder Plattform-Erkenner statt tract.

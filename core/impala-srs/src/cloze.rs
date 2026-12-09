@@ -96,6 +96,35 @@ pub fn replace_gaps(text: &str, f: impl Fn(&Gap) -> String) -> String {
     out
 }
 
+/// Text mit aufgelösten Lücken (nur die Antwort, ohne Hinweis), Leerraum zusammengefasst –
+/// für Listen wie „Schwierigste Karten“.
+pub fn cloze_plain(text: &str) -> String {
+    replace_gaps(text, |g| g.answer.to_owned()).split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Lernmarken einer Seite: `==Markierungen==` plus gültige Lücken.
+pub fn mark_count(content: &str) -> u32 {
+    let highlights = content
+        .lines()
+        .map(|line| {
+            let mut n = 0;
+            let mut rest = line;
+            while let Some(a) = rest.find("==") {
+                let after = &rest[a + 2..];
+                match after.find("==") {
+                    Some(b) if b > 0 && !after[..b].contains('=') => {
+                        n += 1;
+                        rest = &after[b + 2..];
+                    }
+                    _ => rest = after,
+                }
+            }
+            n
+        })
+        .sum::<u32>();
+    highlights + gaps(content).len() as u32
+}
+
 /// Lücken-Nummern, aufsteigend und ohne Doppelte.
 pub fn indexes(text: &str) -> Vec<u32> {
     let mut v: Vec<u32> = gaps(text).iter().map(|g| g.n).collect();
@@ -273,6 +302,13 @@ mod tests {
         assert_eq!(w_sel.text, "A{{c1::😀}}B");
         // "A" (1) + "{{c1::" (6) + "😀" (2) + "}}" (2) = 11
         assert_eq!(w_sel.cursor, 11);
+    }
+
+    #[test]
+    fn klartext_und_lernmarken() {
+        assert_eq!(cloze_plain("Die  {{c1::Zelle::Bio}} ist\n{{c2::klein}}."), "Die Zelle ist klein.");
+        assert_eq!(mark_count("==a== und ==b==\n{{c1::x}} {{c9 kaputt"), 3);
+        assert_eq!(mark_count("a = b == c"), 0);
     }
 
     #[test]

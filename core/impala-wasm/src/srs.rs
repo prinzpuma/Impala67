@@ -60,6 +60,18 @@ pub fn cloze_indexes(text: &str) -> Vec<u32> {
     impala_srs::cloze::indexes(text)
 }
 
+/// Text mit aufgelösten Lücken (nur Antworten), Leerraum zusammengefasst.
+#[wasm_bindgen(js_name = clozePlain)]
+pub fn cloze_plain(text: &str) -> String {
+    impala_srs::cloze::cloze_plain(text)
+}
+
+/// Lernmarken einer Seite: `==Markierungen==` plus Lücken.
+#[wasm_bindgen(js_name = clozeMarkCount)]
+pub fn cloze_mark_count(content: &str) -> u32 {
+    impala_srs::cloze::mark_count(content)
+}
+
 /// Vorderseite einer Karte: Lücke `idx` wird verdeckt, andere bleiben unmaskiert.
 #[wasm_bindgen(js_name = clozeFront)]
 pub fn cloze_front(text: &str, idx: u32) -> String {

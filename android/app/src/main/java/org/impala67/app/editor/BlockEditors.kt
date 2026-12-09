@@ -40,6 +40,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
+import uniffi.impala_ffi.EditorTrigger
 import uniffi.impala_ffi.MdBlock
 import uniffi.impala_ffi.MdBlockKind
 
@@ -94,10 +95,9 @@ internal fun BlockTextField(block: MdBlock, a: Active, vm: EditorViewModel, menu
                     }
                     else -> {
                         val typing = !isCode && v.selection.collapsed
-                        val sm = if (typing) SLASH_TRIGGER.find(upto) else null
-                        if (sm != null) menus.slash.open(block.id, sm.groupValues[1], upto.length) else menus.slash.close()
-                        val lm = if (typing) LINK_TRIGGER.find(upto) else null
-                        if (lm != null) menus.links.open(block.id, lm.groupValues[1], upto.length) else menus.links.close()
+                        val trigger = if (typing) uniffi.impala_ffi.editorTrigger(upto) else null
+                        if (trigger is EditorTrigger.Slash) menus.slash.open(block.id, trigger.query, upto.length) else menus.slash.close()
+                        if (trigger is EditorTrigger.Link) menus.links.open(block.id, trigger.query, upto.length) else menus.links.close()
                         value = v
                         vm.onCursor(v.selection.min, v.selection.max)
                         if (v.text != text) vm.setText(block.id, v.text)

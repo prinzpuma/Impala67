@@ -93,8 +93,7 @@ fun renderHeftPage(data: HeftPageData, images: Map<String, ImageBitmap>, width: 
 }
 
 /** Dateiname ohne verbotene Zeichen, höchstens 80 Zeichen (heft-export.js `openExportDialog`). */
-private fun cleanName(name: String, fallback: String) =
-    name.replace(Regex("[\\\\/:*?\"<>|#]"), "_").trim().take(80).ifEmpty { fallback }
+private fun cleanName(name: String, fallback: String) = uniffi.impala_ffi.safeFileName(name, fallback)
 
 /**
  * Seiten [ids] (in Heft-Reihenfolge) mit 300 dpi rendern: als eine PDF (`pdfBlob`) oder als PNG je Seite

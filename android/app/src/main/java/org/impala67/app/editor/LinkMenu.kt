@@ -37,8 +37,6 @@ internal class LinkState {
     fun close() { current = null }
 }
 
-/** „[[suche“ direkt vor dem Caret (Gruppe 1 = Suchbegriff). */
-internal val LINK_TRIGGER = Regex("""\[\[([^\[\]\n]*)$""")
 
 /** Höchstens 8 Seiten ohne die aktuelle, Titel enthält [query] (`openLinkMenu`). */
 internal fun linkItems(pages: List<PageSummary>, currentId: String, query: String): List<PageSummary> {

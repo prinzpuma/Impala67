@@ -71,7 +71,7 @@ private suspend fun markdownZip(context: Context): ByteArray {
     val store = (context.applicationContext as ImpalaApp).store.await()
     val pages = store.write { core -> core.recentPages(UInt.MAX_VALUE).filter { it.kind == PageKind.NOTE }.map { it to (core.page(it.id)?.content.orEmpty()) } }
     val byId = pages.associate { it.first.id to it.first }
-    fun clean(s: String) = s.replace(Regex("[\\\\/:*?\"<>|#]"), "_").trim().take(80).ifEmpty { "Ohne Titel" }
+    fun clean(s: String) = uniffi.impala_ffi.safeFileName(s, "Ohne Titel")
     fun path(id: String, depth: Int = 0): String {
         val p = byId[id] ?: return ""
         val parent = p.parentId?.takeIf { depth < 20 }?.let { path(it, depth + 1) }.orEmpty()

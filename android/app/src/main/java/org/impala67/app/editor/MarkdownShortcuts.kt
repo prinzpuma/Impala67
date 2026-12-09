@@ -22,9 +22,3 @@ internal fun shortcutType(prefix: String): BlockType? {
     }
 }
 
-/**
- * `/befehl` direkt vor dem Caret, am Zeilenanfang oder nach einem Leerzeichen (Gruppe 1 = Suchbegriff).
- * Leerzeichen und Bindestrich gehören nach dem ersten Zeichen dazu („/überschrift 1“, „/to-do“) wie in
- * web/editor.js; ohne Treffer bleibt das Menü zu.
- */
-internal val SLASH_TRIGGER = Regex("""(?:^|\s)/((?:[a-zA-ZäöüÄÖÜß0-9][a-zA-ZäöüÄÖÜß0-9 -]*)?)$""")

@@ -3,6 +3,7 @@
 // Reine Auswertung: Eingaben sind Kennzahlen aus dem Rust-Kern (STATE.learningStats),
 // Ausgabe ist Markup. Styles: css/anki.css („Statistik“).
 import { U } from "./util.js";
+import { CORE } from "./rust-core.js";
 
 const MIN_N = 10; // darunter zeigen wir keine Trefferquote, nur einen Strich — zu wenig Daten
 
@@ -108,7 +109,7 @@ function hardHtml(d) {
 	if (!d.hard || !d.hard.length) return "";
 	const rows = d.hard.map((c) => {
 		const rawFront = c.front || "";
-		const front = String(rawFront).replace(/\{\{c\d+::|\}\}/g, "").replace(/\s+/g, " ").trim();
+		const front = CORE.clozePlain(String(rawFront));
 		const cut = front.length > 110 ? front.slice(0, 109) + "…" : front;
 		const lapses = c.lapses ?? c.srs?.lapses ?? 0;
 		const stab = c.stability ?? c.srs?.stability ?? 0;

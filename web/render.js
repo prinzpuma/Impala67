@@ -827,7 +827,7 @@ function shareMenuHtml(pg) {
 
 // Topbar-⋯: nur, was nicht schon als eigener Knopf daneben steht (Teilen, Stern).
 function moreMenuHtml(pg) {
-	const marks = ((pg.content || "").match(/==[^=\n]+==/g) || []).length + ((pg.content || "").match(/\{\{c\d+::/g) || []).length;
+	const marks = CORE.clozeMarkCount(pg.content || "");
 	return UI.menu({
 		root: [
 			{ label: "Rückgängig", icon: "undo", hint: "Strg+Z", attrs: { "data-editundo": "1" } },

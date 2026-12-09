@@ -16820,6 +16820,219 @@ public func FfiConverterTypeMdBlock_lower(_ value: MdBlock) -> RustBuffer {
 }
 
 
+/**
+ * Lauf eines Textblocks; `start`/`end` in UTF-16 (Kotlin-/Swift-Indizes).
+ */
+public struct MdInlineRun {
+    public var start: UInt32
+    public var end: UInt32
+    public var kind: MdInlineKind
+    public var style: MdInlineStyle
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(start: UInt32, end: UInt32, kind: MdInlineKind, style: MdInlineStyle) {
+        self.start = start
+        self.end = end
+        self.kind = kind
+        self.style = style
+    }
+}
+
+#if compiler(>=6)
+extension MdInlineRun: Sendable {}
+#endif
+
+
+extension MdInlineRun: Equatable, Hashable {
+    public static func ==(lhs: MdInlineRun, rhs: MdInlineRun) -> Bool {
+        if lhs.start != rhs.start {
+            return false
+        }
+        if lhs.end != rhs.end {
+            return false
+        }
+        if lhs.kind != rhs.kind {
+            return false
+        }
+        if lhs.style != rhs.style {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(start)
+        hasher.combine(end)
+        hasher.combine(kind)
+        hasher.combine(style)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMdInlineRun: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MdInlineRun {
+        return
+            try MdInlineRun(
+                start: FfiConverterUInt32.read(from: &buf), 
+                end: FfiConverterUInt32.read(from: &buf), 
+                kind: FfiConverterTypeMdInlineKind.read(from: &buf), 
+                style: FfiConverterTypeMdInlineStyle.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: MdInlineRun, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.start, into: &buf)
+        FfiConverterUInt32.write(value.end, into: &buf)
+        FfiConverterTypeMdInlineKind.write(value.kind, into: &buf)
+        FfiConverterTypeMdInlineStyle.write(value.style, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMdInlineRun_lift(_ buf: RustBuffer) throws -> MdInlineRun {
+    return try FfiConverterTypeMdInlineRun.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMdInlineRun_lower(_ value: MdInlineRun) -> RustBuffer {
+    return FfiConverterTypeMdInlineRun.lower(value)
+}
+
+
+public struct MdInlineStyle {
+    public var bold: Bool
+    public var italic: Bool
+    public var strike: Bool
+    public var underline: Bool
+    public var code: Bool
+    public var color: String?
+    public var bg: String?
+    /**
+     * Link-Ziel; `wiki:<Titel>` für `[[Titel]]`.
+     */
+    public var link: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(bold: Bool, italic: Bool, strike: Bool, underline: Bool, code: Bool, color: String?, bg: String?, 
+        /**
+         * Link-Ziel; `wiki:<Titel>` für `[[Titel]]`.
+         */link: String?) {
+        self.bold = bold
+        self.italic = italic
+        self.strike = strike
+        self.underline = underline
+        self.code = code
+        self.color = color
+        self.bg = bg
+        self.link = link
+    }
+}
+
+#if compiler(>=6)
+extension MdInlineStyle: Sendable {}
+#endif
+
+
+extension MdInlineStyle: Equatable, Hashable {
+    public static func ==(lhs: MdInlineStyle, rhs: MdInlineStyle) -> Bool {
+        if lhs.bold != rhs.bold {
+            return false
+        }
+        if lhs.italic != rhs.italic {
+            return false
+        }
+        if lhs.strike != rhs.strike {
+            return false
+        }
+        if lhs.underline != rhs.underline {
+            return false
+        }
+        if lhs.code != rhs.code {
+            return false
+        }
+        if lhs.color != rhs.color {
+            return false
+        }
+        if lhs.bg != rhs.bg {
+            return false
+        }
+        if lhs.link != rhs.link {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(bold)
+        hasher.combine(italic)
+        hasher.combine(strike)
+        hasher.combine(underline)
+        hasher.combine(code)
+        hasher.combine(color)
+        hasher.combine(bg)
+        hasher.combine(link)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMdInlineStyle: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MdInlineStyle {
+        return
+            try MdInlineStyle(
+                bold: FfiConverterBool.read(from: &buf), 
+                italic: FfiConverterBool.read(from: &buf), 
+                strike: FfiConverterBool.read(from: &buf), 
+                underline: FfiConverterBool.read(from: &buf), 
+                code: FfiConverterBool.read(from: &buf), 
+                color: FfiConverterOptionString.read(from: &buf), 
+                bg: FfiConverterOptionString.read(from: &buf), 
+                link: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: MdInlineStyle, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.bold, into: &buf)
+        FfiConverterBool.write(value.italic, into: &buf)
+        FfiConverterBool.write(value.strike, into: &buf)
+        FfiConverterBool.write(value.underline, into: &buf)
+        FfiConverterBool.write(value.code, into: &buf)
+        FfiConverterOptionString.write(value.color, into: &buf)
+        FfiConverterOptionString.write(value.bg, into: &buf)
+        FfiConverterOptionString.write(value.link, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMdInlineStyle_lift(_ buf: RustBuffer) throws -> MdInlineStyle {
+    return try FfiConverterTypeMdInlineStyle.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMdInlineStyle_lower(_ value: MdInlineStyle) -> RustBuffer {
+    return FfiConverterTypeMdInlineStyle.lower(value)
+}
+
+
 public struct MdShortcutResult {
     public var shortcutType: MdShortcutType
     public var rest: String
@@ -19488,6 +19701,103 @@ public func FfiConverterTypeSidebarRowInfo_lift(_ buf: RustBuffer) throws -> Sid
 #endif
 public func FfiConverterTypeSidebarRowInfo_lower(_ value: SidebarRowInfo) -> RustBuffer {
     return FfiConverterTypeSidebarRowInfo.lower(value)
+}
+
+
+/**
+ * Eintrag des Slash-Menüs; `icon`: Name im Icon-Sprite, sonst `glyph` als Zeichen.
+ */
+public struct SlashCommand {
+    public var key: String
+    public var label: String
+    public var hint: String
+    public var icon: String?
+    public var glyph: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(key: String, label: String, hint: String, icon: String?, glyph: String) {
+        self.key = key
+        self.label = label
+        self.hint = hint
+        self.icon = icon
+        self.glyph = glyph
+    }
+}
+
+#if compiler(>=6)
+extension SlashCommand: Sendable {}
+#endif
+
+
+extension SlashCommand: Equatable, Hashable {
+    public static func ==(lhs: SlashCommand, rhs: SlashCommand) -> Bool {
+        if lhs.key != rhs.key {
+            return false
+        }
+        if lhs.label != rhs.label {
+            return false
+        }
+        if lhs.hint != rhs.hint {
+            return false
+        }
+        if lhs.icon != rhs.icon {
+            return false
+        }
+        if lhs.glyph != rhs.glyph {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(key)
+        hasher.combine(label)
+        hasher.combine(hint)
+        hasher.combine(icon)
+        hasher.combine(glyph)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSlashCommand: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SlashCommand {
+        return
+            try SlashCommand(
+                key: FfiConverterString.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf), 
+                hint: FfiConverterString.read(from: &buf), 
+                icon: FfiConverterOptionString.read(from: &buf), 
+                glyph: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SlashCommand, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.key, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterString.write(value.hint, into: &buf)
+        FfiConverterOptionString.write(value.icon, into: &buf)
+        FfiConverterString.write(value.glyph, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSlashCommand_lift(_ buf: RustBuffer) throws -> SlashCommand {
+    return try FfiConverterTypeSlashCommand.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSlashCommand_lower(_ value: SlashCommand) -> RustBuffer {
+    return FfiConverterTypeSlashCommand.lower(value)
 }
 
 
@@ -22270,6 +22580,82 @@ extension DriveUiState: Equatable, Hashable {}
 
 
 
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum EditorTrigger {
+    
+    case link(query: String
+    )
+    case slash(query: String
+    )
+}
+
+
+#if compiler(>=6)
+extension EditorTrigger: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeEditorTrigger: FfiConverterRustBuffer {
+    typealias SwiftType = EditorTrigger
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> EditorTrigger {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .link(query: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 2: return .slash(query: try FfiConverterString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: EditorTrigger, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .link(query):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(query, into: &buf)
+            
+        
+        case let .slash(query):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(query, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeEditorTrigger_lift(_ buf: RustBuffer) throws -> EditorTrigger {
+    return try FfiConverterTypeEditorTrigger.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeEditorTrigger_lower(_ value: EditorTrigger) -> RustBuffer {
+    return FfiConverterTypeEditorTrigger.lower(value)
+}
+
+
+extension EditorTrigger: Equatable, Hashable {}
+
+
+
+
+
+
 
 /**
  * Fehler im Rückruf der Plattform.
@@ -23368,6 +23754,83 @@ public func FfiConverterTypeMdHeadingLevel_lower(_ value: MdHeadingLevel) -> Rus
 
 
 extension MdHeadingLevel: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum MdInlineKind {
+    
+    case text
+    case marker
+    case math
+}
+
+
+#if compiler(>=6)
+extension MdInlineKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMdInlineKind: FfiConverterRustBuffer {
+    typealias SwiftType = MdInlineKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MdInlineKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .text
+        
+        case 2: return .marker
+        
+        case 3: return .math
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: MdInlineKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .text:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .marker:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .math:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMdInlineKind_lift(_ buf: RustBuffer) throws -> MdInlineKind {
+    return try FfiConverterTypeMdInlineKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMdInlineKind_lower(_ value: MdInlineKind) -> RustBuffer {
+    return FfiConverterTypeMdInlineKind.lower(value)
+}
+
+
+extension MdInlineKind: Equatable, Hashable {}
 
 
 
@@ -24972,6 +25435,30 @@ fileprivate struct FfiConverterOptionTypeConflictSide: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeEditorTrigger: FfiConverterRustBuffer {
+    typealias SwiftType = EditorTrigger?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeEditorTrigger.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeEditorTrigger.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeHeftShape: FfiConverterRustBuffer {
     typealias SwiftType = HeftShape?
 
@@ -26216,6 +26703,31 @@ fileprivate struct FfiConverterSequenceTypeMdBlock: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeMdInlineRun: FfiConverterRustBuffer {
+    typealias SwiftType = [MdInlineRun]
+
+    public static func write(_ value: [MdInlineRun], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeMdInlineRun.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [MdInlineRun] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [MdInlineRun]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeMdInlineRun.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypePageLink: FfiConverterRustBuffer {
     typealias SwiftType = [PageLink]
 
@@ -26583,6 +27095,31 @@ fileprivate struct FfiConverterSequenceTypeSidebarRowInfo: FfiConverterRustBuffe
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeSidebarRowInfo.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeSlashCommand: FfiConverterRustBuffer {
+    typealias SwiftType = [SlashCommand]
+
+    public static func write(_ value: [SlashCommand], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeSlashCommand.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SlashCommand] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [SlashCommand]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeSlashCommand.read(from: &buf))
         }
         return seq
     }
@@ -27063,6 +27600,26 @@ public func cardStripHtml(html: String) -> String  {
 })
 }
 /**
+ * Lernmarken einer Seite: `==Markierungen==` plus Lücken.
+ */
+public func clozeMarkCount(content: String) -> UInt32  {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_cloze_mark_count(
+        FfiConverterString.lower(content),$0
+    )
+})
+}
+/**
+ * Text mit aufgelösten Lücken (nur Antworten), Leerraum zusammengefasst.
+ */
+public func clozePlain(text: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_cloze_plain(
+        FfiConverterString.lower(text),$0
+    )
+})
+}
+/**
  * Maskiert alle Lücken mit `＿＿＿` und liefert die Antworten der Reihe nach.
  * Liefert `None`, wenn der Text keine Cloze-Lücke enthält.
  */
@@ -27293,6 +27850,16 @@ public func driveTokenExpiryMs(nowMs: Double, expiresInS: Double?) -> Double  {
 public func driveTypingIdleMs() -> Double  {
     return try!  FfiConverterDouble.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_drive_typing_idle_ms($0
+    )
+})
+}
+/**
+ * Menü-Auslöser direkt vor der Schreibmarke (`[[suche` vor `/befehl`), sonst `None`.
+ */
+public func editorTrigger(beforeCaret: String) -> EditorTrigger?  {
+    return try!  FfiConverterOptionTypeEditorTrigger.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_editor_trigger(
+        FfiConverterString.lower(beforeCaret),$0
     )
 })
 }
@@ -27726,6 +28293,17 @@ public func mdIndentBlock(block: MdBlock, delta: Int32) -> MdBlock  {
     )
 })
 }
+/**
+ * Inline-Markdown eines Textblocks in lückenlose Läufe zerlegen (fett, kursiv, Farben, Code,
+ * Formeln, Links, Wiki-Links).
+ */
+public func mdInlineRuns(text: String) -> [MdInlineRun]  {
+    return try!  FfiConverterSequenceTypeMdInlineRun.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_md_inline_runs(
+        FfiConverterString.lower(text),$0
+    )
+})
+}
 public func mdListNumbers(blocks: [MdBlock]) -> [String: UInt32]  {
     return try!  FfiConverterDictionaryStringUInt32.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_md_list_numbers(
@@ -27802,6 +28380,17 @@ public func resolvedHeftCover(cover: String, title: String, id: String) -> Strin
         FfiConverterString.lower(cover),
         FfiConverterString.lower(title),
         FfiConverterString.lower(id),$0
+    )
+})
+}
+/**
+ * Sicherer Dateiname (ohne Endung) für jeden Export: Seiten, Stapel, PDFs, Medien.
+ */
+public func safeFileName(title: String?, fallback: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_safe_file_name(
+        FfiConverterOptionString.lower(title),
+        FfiConverterString.lower(fallback),$0
     )
 })
 }
@@ -27883,6 +28472,16 @@ public func searchSettingsItems(entries: [SettingsSearchEntry], query: String, l
         FfiConverterSequenceTypeSettingsSearchEntry.lower(entries),
         FfiConverterString.lower(query),
         FfiConverterUInt32.lower(limit),$0
+    )
+})
+}
+/**
+ * Slash-Befehle, deren Name oder Schlüssel `query` enthält (leer = alle).
+ */
+public func slashCommands(query: String) -> [SlashCommand]  {
+    return try!  FfiConverterSequenceTypeSlashCommand.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_slash_commands(
+        FfiConverterString.lower(query),$0
     )
 })
 }
@@ -27980,6 +28579,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_card_strip_html() != 53707) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_cloze_mark_count() != 32407) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_cloze_plain() != 41415) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_cloze_recall() != 52584) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -28041,6 +28646,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_drive_typing_idle_ms() != 41193) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_editor_trigger() != 30422) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_embedding_model_key() != 6125) {
@@ -28169,6 +28777,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_md_indent_block() != 65217) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_md_inline_runs() != 62833) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_md_list_numbers() != 12994) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -28193,6 +28804,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_resolved_heft_cover() != 12440) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_safe_file_name() != 29072) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_scan_detect() != 8517) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -28212,6 +28826,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_search_settings_items() != 40169) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_slash_commands() != 12554) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms() != 27487) {

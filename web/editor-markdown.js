@@ -20,4 +20,6 @@ export const convertBlock = (block, targetType) => CORE.mdConvertBlock(block, ta
 export const continuationBlock = (block, newId) => CORE.mdContinuationBlock(block, newId);
 export const indentBlock = (block, delta) => CORE.mdIndentBlock(block, delta);
 export const listNumbers = (blocks) => CORE.mdListNumbers(blocks);
-export const wrapMarkers = (text, start, end, before, after) => CORE.mdWrapMarkers(String(text || ""), start, end, before, after);
+export const editorTrigger = (beforeCaret) => CORE.mdEditorTrigger(String(beforeCaret || ""));
+export const slashCommands = (query) => CORE.mdSlashCommands(String(query || ""));
+export const wrapMarkers =(text, start, end, before, after) => CORE.mdWrapMarkers(String(text || ""), start, end, before, after);
