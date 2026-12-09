@@ -352,17 +352,9 @@ private struct TrashSheet: View {
 
     private func loadTrash() async {
         let core = store.core
-        let sep = Deck.sep
+        // Einzelne Karten ohne die, die schon über einen gelöschten Stapel im Papierkorb liegen (Kern).
         let loaded = await Task.detached(priority: .userInitiated) { () -> ([PageSummary], [DeckInfo], [CardInfo]) in
-            let p = core.trashedPages()
-            let d = core.trashedDecks()
-            let deckNames = d.map(\.name)
-            let c = core.trashedCards().filter { card in
-                !deckNames.contains { name in
-                    card.deck == name || card.deck.hasPrefix(name + sep)
-                }
-            }
-            return (p, d, c)
+            (core.trashedPages(), core.trashedDecks(), core.orphanTrashedCards())
         }.value
         if !Task.isCancelled {
             pages = loaded.0
