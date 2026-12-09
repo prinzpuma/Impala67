@@ -1752,6 +1752,10 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1774,6 +1778,10 @@ fun uniffi_impala_ffi_checksum_func_ai_provider_presets(
 fun uniffi_impala_ffi_checksum_func_ai_source_state(
 ): Short
 fun uniffi_impala_ffi_checksum_func_ai_status(
+): Short
+fun uniffi_impala_ffi_checksum_func_article_request(
+): Short
+fun uniffi_impala_ffi_checksum_func_article_text(
 ): Short
 fun uniffi_impala_ffi_checksum_func_blocks_to_markdown(
 ): Short
@@ -3199,6 +3207,10 @@ fun uniffi_impala_ffi_fn_func_ai_source_state(`source`: RustBuffer.ByValue,`sync
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_ai_status(`source`: RustBuffer.ByValue,`model`: RustBuffer.ByValue,`online`: RustBuffer.ByValue,`syncKey`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_article_request(`subject`: RustBuffer.ByValue,`notes`: RustBuffer.ByValue,`earlierTitles`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_article_text(`raw`: RustBuffer.ByValue,`fallbackTitle`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_blocks_to_markdown(`blocks`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_card_duplicate_count(`cards`: RustBuffer.ByValue,`seenKeys`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3545,6 +3557,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_ai_status() != 26943.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_article_request() != 29844.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_article_text() != 49168.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_blocks_to_markdown() != 45823.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3659,7 +3677,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_embedding_setup() != 54402.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_func_feynman_request() != 37324.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_func_feynman_request() != 36663.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_feynman_verdict() != 16824.toShort()) {
@@ -15236,6 +15254,41 @@ public object FfiConverterTypeAiProvider: FfiConverterRustBuffer<AiProvider> {
 
 
 /**
+ * Anfrage an die KI: Prompt und System-Prompt.
+ */
+data class AiRequest (
+    var `prompt`: kotlin.String, 
+    var `system`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeAiRequest: FfiConverterRustBuffer<AiRequest> {
+    override fun read(buf: ByteBuffer): AiRequest {
+        return AiRequest(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: AiRequest) = (
+            FfiConverterString.allocationSize(value.`prompt`) +
+            FfiConverterString.allocationSize(value.`system`)
+    )
+
+    override fun write(value: AiRequest, buf: ByteBuffer) {
+            FfiConverterString.write(value.`prompt`, buf)
+            FfiConverterString.write(value.`system`, buf)
+    }
+}
+
+
+
+/**
  * Eine Nutzernachricht samt Umfeld.
  */
 data class AiRunRequest (
@@ -15566,6 +15619,41 @@ public object FfiConverterTypeArticleSource: FfiConverterRustBuffer<ArticleSourc
             FfiConverterString.write(value.`id`, buf)
             FfiConverterString.write(value.`title`, buf)
             FfiConverterBoolean.write(value.`archived`, buf)
+    }
+}
+
+
+
+/**
+ * Fertiger Artikel aus der KI-Antwort.
+ */
+data class ArticleText (
+    var `title`: kotlin.String, 
+    var `body`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeArticleText: FfiConverterRustBuffer<ArticleText> {
+    override fun read(buf: ByteBuffer): ArticleText {
+        return ArticleText(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ArticleText) = (
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`body`)
+    )
+
+    override fun write(value: ArticleText, buf: ByteBuffer) {
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`body`, buf)
     }
 }
 
@@ -17504,41 +17592,6 @@ public object FfiConverterTypeExpRow: FfiConverterRustBuffer<ExpRow> {
             FfiConverterString.write(value.`label`, buf)
             FfiConverterInt.write(value.`n`, buf)
             FfiConverterDouble.write(value.`average`, buf)
-    }
-}
-
-
-
-/**
- * Anfrage an die KI: Prompt und System-Prompt.
- */
-data class FeynmanRequest (
-    var `prompt`: kotlin.String, 
-    var `system`: kotlin.String
-) {
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeFeynmanRequest: FfiConverterRustBuffer<FeynmanRequest> {
-    override fun read(buf: ByteBuffer): FeynmanRequest {
-        return FeynmanRequest(
-            FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: FeynmanRequest) = (
-            FfiConverterString.allocationSize(value.`prompt`) +
-            FfiConverterString.allocationSize(value.`system`)
-    )
-
-    override fun write(value: FeynmanRequest, buf: ByteBuffer) {
-            FfiConverterString.write(value.`prompt`, buf)
-            FfiConverterString.write(value.`system`, buf)
     }
 }
 
@@ -25471,6 +25524,38 @@ public object FfiConverterOptionalTypeAiStatusSource: FfiConverterRustBuffer<AiS
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeArticleText: FfiConverterRustBuffer<ArticleText?> {
+    override fun read(buf: ByteBuffer): ArticleText? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeArticleText.read(buf)
+    }
+
+    override fun allocationSize(value: ArticleText?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeArticleText.allocationSize(value)
+        }
+    }
+
+    override fun write(value: ArticleText?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeArticleText.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeCardInfo: FfiConverterRustBuffer<CardInfo?> {
     override fun read(buf: ByteBuffer): CardInfo? {
         if (buf.get().toInt() == 0) {
@@ -28706,6 +28791,30 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Anfrage für den Tagesartikel zu `subject` aus `notes` (siehe `chooseArticleNotes`).
+         */ fun `articleRequest`(`subject`: kotlin.String, `notes`: List<ArticleNoteItem>, `earlierTitles`: List<kotlin.String>): AiRequest {
+            return FfiConverterTypeAiRequest.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_article_request(
+        FfiConverterString.lower(`subject`),FfiConverterSequenceTypeArticleNoteItem.lower(`notes`),FfiConverterSequenceString.lower(`earlierTitles`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * KI-Antwort in Überschrift und Text zerlegen; `None`, wenn sie leer ist.
+         */ fun `articleText`(`raw`: kotlin.String, `fallbackTitle`: kotlin.String): ArticleText? {
+            return FfiConverterOptionalTypeArticleText.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_article_text(
+        FfiConverterString.lower(`raw`),FfiConverterString.lower(`fallbackTitle`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Blöcke zurück in Markdown (Block-IDs gehen dabei verloren).
          */ fun `blocksToMarkdown`(`blocks`: List<MdBlock>): kotlin.String {
             return FfiConverterString.lift(
@@ -29167,8 +29276,8 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     )
     }
     
- fun `feynmanRequest`(`front`: kotlin.String, `back`: kotlin.String, `explanation`: kotlin.String): FeynmanRequest {
-            return FfiConverterTypeFeynmanRequest.lift(
+ fun `feynmanRequest`(`front`: kotlin.String, `back`: kotlin.String, `explanation`: kotlin.String): AiRequest {
+            return FfiConverterTypeAiRequest.lift(
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_feynman_request(
         FfiConverterString.lower(`front`),FfiConverterString.lower(`back`),FfiConverterString.lower(`explanation`),_status)

@@ -26,8 +26,9 @@ Stand: 28.11.2026.
 - **In den Kern umziehen** (Analyse 08.12., doppelt in iPad und Android zuerst; erledigt: KI-Status, Seite duplizieren,
   Sync-Konflikt-Texte, relative Zeiten/Begrüßung, Inline-Markdown-Läufe für iPad/Android, Cloudflare-Kopplungslink, Feynman-Prüfung,
   Datenbank-Werte/Farben, Slash-Befehlskatalog, Lern-Hinweise Ehrlichkeit/Pause, Bewertungsprotokoll/Review-Telemetrie,
-  Backup-Kachel der Übersicht, KI-Einstellungen als typisierte Sicht `settingsView`, Einstellungs-Katalog samt Suche):
-  danach Android-Graph/Lernauswertung, Tagesartikel-Prompt, Sync-Statustexte, KI-Karten-Prompt.
+  Backup-Kachel der Übersicht, KI-Einstellungen als typisierte Sicht `settingsView`, Einstellungs-Katalog samt Suche, Tagesartikel-Anfrage):
+  danach Android-Graph/Lernauswertung, Sync-Statustexte, KI-Karten-Prompt. Tagesartikel: Fach-Erkennung fürs iPad
+  (`chooseArticleNotes` nativ ohne `FACH`), Android schreibt noch keine Artikel.
   Bewusst nicht (Einzeiler/Textkonstanten, Umzug spart nichts): Statistik-Leitsatz, Markdown-Export-Name, Export-Dateinamen.
 
 - Bekko-Embedding mit tract Ende-zu-Ende prüfen; `ort`-Feature oder Plattform-Erkenner statt tract.

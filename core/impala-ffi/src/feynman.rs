@@ -3,7 +3,7 @@
 
 /// Anfrage an die KI: Prompt und System-Prompt.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct FeynmanRequest {
+pub struct AiRequest {
     pub prompt: String,
     pub system: String,
 }
@@ -21,8 +21,8 @@ pub struct FeynmanVerdict {
 }
 
 #[uniffi::export]
-pub fn feynman_request(front: String, back: String, explanation: String) -> FeynmanRequest {
-    FeynmanRequest {
+pub fn feynman_request(front: String, back: String, explanation: String) -> AiRequest {
+    AiRequest {
         prompt: impala_ai::feynman::feynman_prompt(&front, &back, &explanation),
         system: impala_ai::feynman::COACH_SYSTEM.to_owned(),
     }

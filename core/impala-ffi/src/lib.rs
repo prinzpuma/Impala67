@@ -7,6 +7,7 @@ mod ai;
 mod ai_status;
 mod ai_tools;
 mod analysis;
+mod article;
 mod busy;
 mod card_ops;
 mod card_transfer;

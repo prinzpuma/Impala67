@@ -3,11 +3,10 @@ import SwiftUI
 /// Tagesartikel (web/home-article.js): Die KI fasst Notizen einmal am Tag als kurzen Artikel zusammen.
 /// Speichern, Gelesen und Sync macht der Kern (`homeArticles`, `saveHomeArticle`, `markHomeArticleRead`);
 /// liegt der Artikel eines anderen Geräts schon vor, schreibt das iPad keinen eigenen. Geschrieben wird
-/// über den Rust-Assistenten (`AiAssistant.complete`, gleiche Anweisung wie die PWA).
+/// über den Rust-Assistenten (`AiAssistant.complete`); Anfrage und Antwort-Zerlegung aus dem Kern.
 ///
-/// Auswahl vereinfacht gegenüber der PWA (ohne Fach-Erkennung `FACH`): Thema aus `homeArticleTopics`
-/// (das am längsten nicht behandelte), daraus bevorzugt Notizen, die in den letzten 7 Artikeln nicht
-/// vorkamen, neueste zuerst; archivierte nur als Randnotiz. Kandidat für den Kern.
+/// Thema und Notizen wählt der Kern (`pickArticleTopic`, `articlePoolIds`, `chooseArticleNotes`), bisher
+/// ohne die Fach-Erkennung der PWA (`FACH`).
 @MainActor @Observable
 final class HomeArticleWriter {
     /// Eine Instanz je App-Start (die Startseite wird bei jedem Tabwechsel neu gebaut).
@@ -19,9 +18,6 @@ final class HomeArticleWriter {
     private(set) var error = ""
     /// Ein automatischer Versuch je App-Start (wie `tried`).
     @ObservationIgnored private var tried = false
-
-    private static let recent = 7, activeNotes = 4, archivedNotes = 2, minText = 40
-    private static let noteChars = 1800, archivedChars = 500, notesTotal = 9000
 
     static func enabled(_ core: ImpalaCore) -> Bool { HomeSettings.read(core).article }
 
@@ -62,66 +58,29 @@ final class HomeArticleWriter {
         ensure(core: core, chat: chat, manual: true)
     }
 
-    private struct Note {
-        let id: String
-        let title: String
-        let text: String
-        let archived: Bool
-    }
-
     private struct ArticleError: Error { let text: String }
 
     private func write(core: ImpalaCore, chat: ChatModel) async throws -> HomeArticleInput {
         let history = core.homeArticles(limit: 30)
-        let topic = Self.pickTopic(HomeSettings.read(core).topics, history)
-        let notes = Self.chooseNotes(core: core, ids: Self.pool(core: core, topic: topic), history: history)
+        // Thema (das am längsten nicht behandelte) und Notizen wählt der Rust-Kern.
+        let topic = pickArticleTopic(
+            topicsRaw: HomeSettings.read(core).topics, historyFirstTopics: history.map { $0.topics.first ?? "" }
+        )
+        let notes = core.chooseArticleNotes(candidateIds: core.articlePoolIds(topic: topic))
         if notes.isEmpty && topic == nil {
             throw ArticleError(text: "Noch keine Notizen mit Inhalt — trag Themen in den Einstellungen ein.")
         }
         let subject = topic ?? notes.first?.title ?? "Notizen"
-        let earlier = history.prefix(5).map { "„\($0.title)“" }.joined(separator: ", ")
-        var prompt = "Schreibe einen kurzen Artikel (250–400 Wörter) über: \(subject).\n"
-        prompt += notes.isEmpty
-            ? "Zu diesem Thema gibt es noch keine Notizen — schreibe aus allgemeinem Wissen.\n"
-            : "Grundlage sind meine Notizen unten: Fasse ihre Kernaussagen verständlich zusammen und verknüpfe sie. "
-                + "Was nicht aus den Notizen stammt (Hintergrund, Beispiele, Zusammenhänge), schreibst du in einen eigenen Abschnitt „## Hintergrund“ am Ende. "
-                + "Widerspricht eine Notiz gesichertem Wissen, weise im Hintergrund kurz darauf hin. "
-                + "Archivierte Notizen sind älterer Stoff: höchstens am Rand als Verweis oder Zusammenhang erwähnen, nie zum Hauptthema machen.\n"
-        if !earlier.isEmpty { prompt += "Frühere Artikel hießen \(earlier) — wähle einen anderen Schwerpunkt oder Blickwinkel.\n" }
-        prompt += "Format: Erste Zeile „# Überschrift“ — sie nennt das konkrete Thema (z. B. „Wechselstrom mit komplexen Zeigern“), nicht nur das Fach. "
-            + "Danach Markdown-Fließtext. Keine Einleitung wie „Hier ist dein Artikel“."
-        for n in notes { prompt += "\n\n--- \(n.archived ? "Archivierte Notiz" : "Notiz"): \(n.title) ---\n\(n.text)" }
-
-        let raw = try await chat.complete(prompt, system: "Du schreibst kurze, gut lesbare Wissensartikel auf Deutsch für Lernende. Sachlich, anschaulich, ohne Floskeln.")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !raw.isEmpty else { throw ArticleError(text: "Die KI hat keinen Text geliefert.") }
-        var title = notes.first?.title ?? subject
-        var body = raw
-        if let first = raw.split(separator: "\n", maxSplits: 1, omittingEmptySubsequences: false).first,
-           first.hasPrefix("# ") {
-            title = first.dropFirst(2).trimmingCharacters(in: .whitespaces)
-            body = String(raw.dropFirst(first.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+        // Anfrage und Zerlegen der Antwort im Rust-Kern (impala_ai::article), wie die PWA.
+        let request = articleRequest(subject: subject, notes: notes, earlierTitles: history.map(\.title))
+        let raw = try await chat.complete(request.prompt, system: request.system)
+        guard let text = articleText(raw: raw, fallbackTitle: notes.first?.title ?? subject) else {
+            throw ArticleError(text: "Die KI hat keinen Text geliefert.")
         }
         return HomeArticleInput(
-            id: nil, day: ISODate.today(), title: title, body: body, topics: [subject], focus: nil,
+            id: nil, day: ISODate.today(), title: text.title, body: text.body, topics: [subject], focus: nil,
             sources: notes.map { ArticleSource(id: $0.id, title: $0.title, archived: $0.archived) }
         )
-    }
-
-    /// Eigenes Thema: das am längsten nicht mehr behandelte (aus dem Rust-Kern).
-    private static func pickTopic(_ raw: String, _ history: [HomeArticleInfo]) -> String? {
-        pickArticleTopic(topicsRaw: raw, historyFirstTopics: history.map { $0.topics.first ?? "" })
-    }
-
-    /// Notizen zum Thema (aus dem Rust-Kern).
-    private static func pool(core: ImpalaCore, topic: String?) -> [String] {
-        core.articlePoolIds(topic: topic)
-    }
-
-    private static func chooseNotes(core: ImpalaCore, ids: [String], history: [HomeArticleInfo]) -> [Note] {
-        core.chooseArticleNotes(candidateIds: ids).map {
-            Note(id: $0.id, title: $0.title, text: $0.text, archived: $0.archived)
-        }
     }
 }
 

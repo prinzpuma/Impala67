@@ -362,6 +362,25 @@ fn provider_of(v: &Value) -> Option<Provider> {
     })
 }
 
+/// Tagesartikel: Anfrage `{ prompt, system }` aus `notes_json` (`[{ title, text, archived }]`) und den
+/// früheren Titeln (`earlier_json`, neueste zuerst).
+#[wasm_bindgen(js_name = articleRequest)]
+pub fn article_request(subject: &str, notes_json: &str, earlier_json: &str) -> Result<JsValue, JsError> {
+    use impala_ai::article::{ARTICLE_SYSTEM, ArticleNote, article_prompt};
+    let notes: Vec<ArticleNote> = serde_json::from_str(notes_json).map_err(|e| JsError::new(&e.to_string()))?;
+    let earlier: Vec<String> = serde_json::from_str(earlier_json).map_err(|e| JsError::new(&e.to_string()))?;
+    Ok(to_js(&serde_json::json!({ "prompt": article_prompt(subject, &notes, &earlier), "system": ARTICLE_SYSTEM })))
+}
+
+/// Tagesartikel: KI-Antwort als `{ title, body }`; `null`, wenn sie leer ist.
+#[wasm_bindgen(js_name = articleText)]
+pub fn article_text(raw: &str, fallback_title: &str) -> JsValue {
+    match impala_ai::article::split_article(raw, fallback_title) {
+        Some((title, body)) => to_js(&serde_json::json!({ "title": title, "body": body })),
+        None => JsValue::NULL,
+    }
+}
+
 /// Feynman-Prüfung: Anfrage `{ prompt, system }` an die KI.
 #[wasm_bindgen(js_name = feynmanRequest)]
 pub fn feynman_request(front: &str, back: &str, explanation: &str) -> JsValue {

@@ -2059,6 +2059,16 @@ RustBuffer uniffi_impala_ffi_fn_func_ai_source_state(RustBuffer source, int8_t s
 RustBuffer uniffi_impala_ffi_fn_func_ai_status(RustBuffer source, RustBuffer model, RustBuffer online, int8_t sync_key, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_ARTICLE_REQUEST
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_ARTICLE_REQUEST
+RustBuffer uniffi_impala_ffi_fn_func_article_request(RustBuffer subject, RustBuffer notes, RustBuffer earlier_titles, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_ARTICLE_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_ARTICLE_TEXT
+RustBuffer uniffi_impala_ffi_fn_func_article_text(RustBuffer raw, RustBuffer fallback_title, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_BLOCKS_TO_MARKDOWN
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_BLOCKS_TO_MARKDOWN
 RustBuffer uniffi_impala_ffi_fn_func_blocks_to_markdown(RustBuffer blocks, RustCallStatus *_Nonnull out_status
@@ -2892,6 +2902,18 @@ uint16_t uniffi_impala_ffi_checksum_func_ai_source_state(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_STATUS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_AI_STATUS
 uint16_t uniffi_impala_ffi_checksum_func_ai_status(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_ARTICLE_REQUEST
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_ARTICLE_REQUEST
+uint16_t uniffi_impala_ffi_checksum_func_article_request(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_ARTICLE_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_ARTICLE_TEXT
+uint16_t uniffi_impala_ffi_checksum_func_article_text(void
     
 );
 #endif

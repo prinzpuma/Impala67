@@ -3475,6 +3475,51 @@ export function aiToolDefs() {
 }
 
 /**
+ * Tagesartikel: Anfrage `{ prompt, system }` aus `notes_json` (`[{ title, text, archived }]`) und den
+ * früheren Titeln (`earlier_json`, neueste zuerst).
+ * @param {string} subject
+ * @param {string} notes_json
+ * @param {string} earlier_json
+ * @returns {any}
+ */
+export function articleRequest(subject, notes_json, earlier_json) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(subject, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(notes_json, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passStringToWasm0(earlier_json, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len2 = WASM_VECTOR_LEN;
+        wasm.articleRequest(retptr, ptr0, len0, ptr1, len1, ptr2, len2);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * Tagesartikel: KI-Antwort als `{ title, body }`; `null`, wenn sie leer ist.
+ * @param {string} raw
+ * @param {string} fallback_title
+ * @returns {any}
+ */
+export function articleText(raw, fallback_title) {
+    const ptr0 = passStringToWasm0(raw, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passStringToWasm0(fallback_title, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len1 = WASM_VECTOR_LEN;
+    const ret = wasm.articleText(ptr0, len0, ptr1, len1);
+    return takeObject(ret);
+}
+
+/**
  * `backupOverviewState` (Kachel „Backup“ der Übersicht): `{ tone, text, action, label }`.
  * @param {string} level
  * @param {string | null | undefined} since
@@ -6982,7 +7027,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5847(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5855(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7024,7 +7069,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5847(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5855(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7114,7 +7159,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 213, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5791);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5799);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -7141,14 +7186,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_5847(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_5847(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_5855(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_5855(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_5791(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_5799(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_5791(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_5799(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

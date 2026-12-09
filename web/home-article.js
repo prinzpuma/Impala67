@@ -124,25 +124,13 @@ async function write(pages) {
 		return { id: p.id, title: p.title || "Ohne Titel", text, archived };
 	}).filter((n) => n.text);
 	const label = [topic, focus].filter((x, i, all) => x && (i === 0 || x !== all[0]) && x !== FACH.DEFAULT_SUBJECT);
-	const earlier = history.slice(0, 5).map((a) => `„${a.title}“`).join(", ");
-	const prompt = `Schreibe einen kurzen Artikel (250–400 Wörter) über: ${label.join(" – ") || topic || focus}.\n` +
-		(notes.length
-			? "Grundlage sind meine Notizen unten: Fasse ihre Kernaussagen verständlich zusammen und verknüpfe sie. " +
-			"Was nicht aus den Notizen stammt (Hintergrund, Beispiele, Zusammenhänge), schreibst du in einen eigenen Abschnitt „## Hintergrund“ am Ende. " +
-			"Widerspricht eine Notiz gesichertem Wissen, weise im Hintergrund kurz darauf hin. " +
-			"Archivierte Notizen sind älterer Stoff: höchstens am Rand als Verweis oder Zusammenhang erwähnen, nie zum Hauptthema machen.\n"
-			: "Zu diesem Thema gibt es noch keine Notizen — schreibe aus allgemeinem Wissen.\n") +
-		(earlier ? `Frühere Artikel hießen ${earlier} — wähle einen anderen Schwerpunkt oder Blickwinkel.\n` : "") +
-		"Format: Erste Zeile „# Überschrift“ — sie nennt das konkrete Thema (z. B. „Wechselstrom mit komplexen Zeigern“), nicht nur das Fach. " +
-		"Danach Markdown-Fließtext. Keine Einleitung wie „Hier ist dein Artikel“." +
-		notes.map((n) => `\n\n--- ${n.archived ? "Archivierte Notiz" : "Notiz"}: ${n.title} ---\n${n.text}`).join("");
-	const raw = String(await AI.complete(prompt, "Du schreibst kurze, gut lesbare Wissensartikel auf Deutsch für Lernende. Sachlich, anschaulich, ohne Floskeln.") || "").trim();
-	if (!raw) throw new Error("Die KI hat keinen Text geliefert.");
-	const m = raw.match(/^\s*#\s+(.+)\n?/);
+	// Anfrage und Zerlegen der Antwort im Rust-Kern (impala_ai::article)
+	const req = CORE.articleRequest(String(label.join(" – ") || topic || focus), JSON.stringify(notes), JSON.stringify(history.map((a) => String(a.title ?? ""))));
+	const text = CORE.articleText(String(await AI.complete(req.prompt, req.system) || ""), (notes[0] && notes[0].title) || label.join(" · "));
+	if (!text) throw new Error("Die KI hat keinen Text geliefert.");
 	return {
 		id: U.uid(), day: today(), created: U.now(), readAt: null, topics: label.length ? label : [topic || focus], focus,
-		title: m ? m[1].trim() : (notes[0] && notes[0].title) || label.join(" · "),
-		body: (m ? raw.slice(m[0].length) : raw).trim(),
+		title: text.title, body: text.body,
 		sources: notes.map((n) => ({ id: n.id, title: n.title, ...(n.archived ? { archived: true } : {}) })),
 	};
 }

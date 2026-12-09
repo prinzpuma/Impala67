@@ -8544,6 +8544,79 @@ public func FfiConverterTypeAiProvider_lower(_ value: AiProvider) -> RustBuffer 
 
 
 /**
+ * Anfrage an die KI: Prompt und System-Prompt.
+ */
+public struct AiRequest {
+    public var prompt: String
+    public var system: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(prompt: String, system: String) {
+        self.prompt = prompt
+        self.system = system
+    }
+}
+
+#if compiler(>=6)
+extension AiRequest: Sendable {}
+#endif
+
+
+extension AiRequest: Equatable, Hashable {
+    public static func ==(lhs: AiRequest, rhs: AiRequest) -> Bool {
+        if lhs.prompt != rhs.prompt {
+            return false
+        }
+        if lhs.system != rhs.system {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(prompt)
+        hasher.combine(system)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeAiRequest: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> AiRequest {
+        return
+            try AiRequest(
+                prompt: FfiConverterString.read(from: &buf), 
+                system: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: AiRequest, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.prompt, into: &buf)
+        FfiConverterString.write(value.system, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiRequest_lift(_ buf: RustBuffer) throws -> AiRequest {
+    return try FfiConverterTypeAiRequest.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeAiRequest_lower(_ value: AiRequest) -> RustBuffer {
+    return FfiConverterTypeAiRequest.lower(value)
+}
+
+
+/**
  * Eine Nutzernachricht samt Umfeld.
  */
 public struct AiRunRequest {
@@ -9239,6 +9312,79 @@ public func FfiConverterTypeArticleSource_lift(_ buf: RustBuffer) throws -> Arti
 #endif
 public func FfiConverterTypeArticleSource_lower(_ value: ArticleSource) -> RustBuffer {
     return FfiConverterTypeArticleSource.lower(value)
+}
+
+
+/**
+ * Fertiger Artikel aus der KI-Antwort.
+ */
+public struct ArticleText {
+    public var title: String
+    public var body: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(title: String, body: String) {
+        self.title = title
+        self.body = body
+    }
+}
+
+#if compiler(>=6)
+extension ArticleText: Sendable {}
+#endif
+
+
+extension ArticleText: Equatable, Hashable {
+    public static func ==(lhs: ArticleText, rhs: ArticleText) -> Bool {
+        if lhs.title != rhs.title {
+            return false
+        }
+        if lhs.body != rhs.body {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(title)
+        hasher.combine(body)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeArticleText: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ArticleText {
+        return
+            try ArticleText(
+                title: FfiConverterString.read(from: &buf), 
+                body: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ArticleText, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.body, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeArticleText_lift(_ buf: RustBuffer) throws -> ArticleText {
+    return try FfiConverterTypeArticleText.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeArticleText_lower(_ value: ArticleText) -> RustBuffer {
+    return FfiConverterTypeArticleText.lower(value)
 }
 
 
@@ -13263,79 +13409,6 @@ public func FfiConverterTypeExpRow_lift(_ buf: RustBuffer) throws -> ExpRow {
 #endif
 public func FfiConverterTypeExpRow_lower(_ value: ExpRow) -> RustBuffer {
     return FfiConverterTypeExpRow.lower(value)
-}
-
-
-/**
- * Anfrage an die KI: Prompt und System-Prompt.
- */
-public struct FeynmanRequest {
-    public var prompt: String
-    public var system: String
-
-    // Default memberwise initializers are never public by default, so we
-    // declare one manually.
-    public init(prompt: String, system: String) {
-        self.prompt = prompt
-        self.system = system
-    }
-}
-
-#if compiler(>=6)
-extension FeynmanRequest: Sendable {}
-#endif
-
-
-extension FeynmanRequest: Equatable, Hashable {
-    public static func ==(lhs: FeynmanRequest, rhs: FeynmanRequest) -> Bool {
-        if lhs.prompt != rhs.prompt {
-            return false
-        }
-        if lhs.system != rhs.system {
-            return false
-        }
-        return true
-    }
-
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(prompt)
-        hasher.combine(system)
-    }
-}
-
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeFeynmanRequest: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FeynmanRequest {
-        return
-            try FeynmanRequest(
-                prompt: FfiConverterString.read(from: &buf), 
-                system: FfiConverterString.read(from: &buf)
-        )
-    }
-
-    public static func write(_ value: FeynmanRequest, into buf: inout [UInt8]) {
-        FfiConverterString.write(value.prompt, into: &buf)
-        FfiConverterString.write(value.system, into: &buf)
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeFeynmanRequest_lift(_ buf: RustBuffer) throws -> FeynmanRequest {
-    return try FfiConverterTypeFeynmanRequest.lift(buf)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeFeynmanRequest_lower(_ value: FeynmanRequest) -> RustBuffer {
-    return FfiConverterTypeFeynmanRequest.lower(value)
 }
 
 
@@ -26122,6 +26195,30 @@ fileprivate struct FfiConverterOptionTypeAiStatusSource: FfiConverterRustBuffer 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeArticleText: FfiConverterRustBuffer {
+    typealias SwiftType = ArticleText?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeArticleText.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeArticleText.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeCardInfo: FfiConverterRustBuffer {
     typealias SwiftType = CardInfo?
 
@@ -28838,6 +28935,29 @@ public func aiStatus(source: AiStatusSource?, model: String, online: Bool?, sync
 })
 }
 /**
+ * Anfrage für den Tagesartikel zu `subject` aus `notes` (siehe `chooseArticleNotes`).
+ */
+public func articleRequest(subject: String, notes: [ArticleNoteItem], earlierTitles: [String]) -> AiRequest  {
+    return try!  FfiConverterTypeAiRequest_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_article_request(
+        FfiConverterString.lower(subject),
+        FfiConverterSequenceTypeArticleNoteItem.lower(notes),
+        FfiConverterSequenceString.lower(earlierTitles),$0
+    )
+})
+}
+/**
+ * KI-Antwort in Überschrift und Text zerlegen; `None`, wenn sie leer ist.
+ */
+public func articleText(raw: String, fallbackTitle: String) -> ArticleText?  {
+    return try!  FfiConverterOptionTypeArticleText.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_article_text(
+        FfiConverterString.lower(raw),
+        FfiConverterString.lower(fallbackTitle),$0
+    )
+})
+}
+/**
  * Blöcke zurück in Markdown (Block-IDs gehen dabei verloren).
  */
 public func blocksToMarkdown(blocks: [MdBlock]) -> String  {
@@ -29256,8 +29376,8 @@ public func embeddingSetup(core: ImpalaCore, modelDir: String) -> EmbeddingSetup
     )
 })
 }
-public func feynmanRequest(front: String, back: String, explanation: String) -> FeynmanRequest  {
-    return try!  FfiConverterTypeFeynmanRequest_lift(try! rustCall() {
+public func feynmanRequest(front: String, back: String, explanation: String) -> AiRequest  {
+    return try!  FfiConverterTypeAiRequest_lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_feynman_request(
         FfiConverterString.lower(front),
         FfiConverterString.lower(back),
@@ -29956,6 +30076,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_ai_status() != 26943) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_article_request() != 29844) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_article_text() != 49168) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_blocks_to_markdown() != 45823) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -30070,7 +30196,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_embedding_setup() != 54402) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_func_feynman_request() != 37324) {
+    if (uniffi_impala_ffi_checksum_func_feynman_request() != 36663) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_feynman_verdict() != 16824) {

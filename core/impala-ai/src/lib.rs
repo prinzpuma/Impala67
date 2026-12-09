@@ -10,6 +10,7 @@ mod js;
 mod pattern;
 
 pub mod agent;
+pub mod article;
 pub mod api;
 pub mod calc;
 pub mod chat;
