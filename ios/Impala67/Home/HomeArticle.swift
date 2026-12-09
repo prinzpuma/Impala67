@@ -5,8 +5,8 @@ import SwiftUI
 /// liegt der Artikel eines anderen Geräts schon vor, schreibt das iPad keinen eigenen. Geschrieben wird
 /// über den Rust-Assistenten (`AiAssistant.complete`); Anfrage und Antwort-Zerlegung aus dem Kern.
 ///
-/// Thema und Notizen wählt der Kern (`pickArticleTopic`, `articlePoolIds`, `chooseArticleNotes`), bisher
-/// ohne die Fach-Erkennung der PWA (`FACH`).
+/// Thema, Notizen, Schwerpunkt-Fach und Themen-Label wählt der Kern (`pickArticleTopic`, `planArticle`) wie
+/// home-article.js.
 @MainActor @Observable
 final class HomeArticleWriter {
     /// Eine Instanz je App-Start (die Startseite wird bei jedem Tabwechsel neu gebaut).
@@ -66,19 +66,19 @@ final class HomeArticleWriter {
         let topic = pickArticleTopic(
             topicsRaw: HomeSettings.read(core).topics, historyFirstTopics: history.map { $0.topics.first ?? "" }
         )
-        let notes = core.chooseArticleNotes(candidateIds: core.articlePoolIds(topic: topic))
+        let plan = core.planArticle(topic: topic)
+        let notes = plan.notes
         if notes.isEmpty && topic == nil {
             throw ArticleError(text: "Noch keine Notizen mit Inhalt — trag Themen in den Einstellungen ein.")
         }
-        let subject = topic ?? notes.first?.title ?? "Notizen"
         // Anfrage und Zerlegen der Antwort im Rust-Kern (impala_ai::article), wie die PWA.
-        let request = articleRequest(subject: subject, notes: notes, earlierTitles: history.map(\.title))
+        let request = articleRequest(subject: plan.subject, notes: notes, earlierTitles: history.map(\.title))
         let raw = try await chat.complete(request.prompt, system: request.system)
-        guard let text = articleText(raw: raw, fallbackTitle: notes.first?.title ?? subject) else {
+        guard let text = articleText(raw: raw, fallbackTitle: notes.first?.title ?? plan.topics.joined(separator: " · ")) else {
             throw ArticleError(text: "Die KI hat keinen Text geliefert.")
         }
         return HomeArticleInput(
-            id: nil, day: ISODate.today(), title: text.title, body: text.body, topics: [subject], focus: nil,
+            id: nil, day: ISODate.today(), title: text.title, body: text.body, topics: plan.topics, focus: plan.focus,
             sources: notes.map { ArticleSource(id: $0.id, title: $0.title, archived: $0.archived) }
         )
     }

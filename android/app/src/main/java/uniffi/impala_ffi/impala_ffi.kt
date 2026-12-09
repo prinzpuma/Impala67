@@ -1780,8 +1780,6 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
-
-
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2159,8 +2157,6 @@ fun uniffi_impala_ffi_checksum_method_impalacore_archived_decks(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_archived_pages(
 ): Short
-fun uniffi_impala_ffi_checksum_method_impalacore_article_pool_ids(
-): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_backlinks(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_can_undo_review(
@@ -2180,8 +2176,6 @@ fun uniffi_impala_ffi_checksum_method_impalacore_chat(
 fun uniffi_impala_ffi_checksum_method_impalacore_chats(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_children_of(
-): Short
-fun uniffi_impala_ffi_checksum_method_impalacore_choose_article_notes(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_clear_pages(
 ): Short
@@ -2424,6 +2418,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_palette_chats(
 fun uniffi_impala_ffi_checksum_method_impalacore_palette_pages(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_pattern_data(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_plan_article(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_recent_pages(
 ): Short
@@ -2831,8 +2827,6 @@ fun uniffi_impala_ffi_fn_method_impalacore_archived_decks(`ptr`: Pointer,uniffi_
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_archived_pages(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_method_impalacore_article_pool_ids(`ptr`: Pointer,`topic`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_backlinks(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_can_undo_review(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -2852,8 +2846,6 @@ fun uniffi_impala_ffi_fn_method_impalacore_chat(`ptr`: Pointer,`id`: RustBuffer.
 fun uniffi_impala_ffi_fn_method_impalacore_chats(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_children_of(`ptr`: Pointer,`parentId`: RustBuffer.ByValue,`workspaceId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_method_impalacore_choose_article_notes(`ptr`: Pointer,`candidateIds`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_clear_pages(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -3096,6 +3088,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_palette_chats(`ptr`: Pointer,`query`:
 fun uniffi_impala_ffi_fn_method_impalacore_palette_pages(`ptr`: Pointer,`query`: RustBuffer.ByValue,`recentLimit`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_pattern_data(`ptr`: Pointer,`livePages`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_plan_article(`ptr`: Pointer,`topic`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_recent_pages(`ptr`: Pointer,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3635,7 +3629,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_ai_status() != 26943.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_func_article_request() != 29844.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_func_article_request() != 46324.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_article_text() != 49168.toShort()) {
@@ -4166,9 +4160,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_archived_pages() != 19295.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_article_pool_ids() != 45343.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_backlinks() != 31340.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4197,9 +4188,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_children_of() != 44896.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_choose_article_notes() != 59499.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_clear_pages() != 2531.toShort()) {
@@ -4563,6 +4551,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_pattern_data() != 63352.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_plan_article() != 59665.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_recent_pages() != 24241.toShort()) {
@@ -9524,11 +9515,6 @@ public interface ImpalaCoreInterface {
     fun `archivedPages`(): List<PageSummary>
     
     /**
-     * Notizen-Pool für ein Tagesartikel-Thema (`None` = alle Seiten).
-     */
-    fun `articlePoolIds`(`topic`: kotlin.String?): List<kotlin.String>
-    
-    /**
      * Seiten, die per `[[Titel]]` auf diese verweisen.
      */
     fun `backlinks`(`id`: kotlin.String): List<PageSummary>
@@ -9576,11 +9562,6 @@ public interface ImpalaCoreInterface {
      * Sichtbare Unterseiten in Seitenleisten-Reihenfolge; ohne `parent_id` die Wurzeln von `workspace_id`.
      */
     fun `childrenOf`(`parentId`: kotlin.String?, `workspaceId`: kotlin.String?): List<PageSummary>
-    
-    /**
-     * Notizen für den Tagesartikel auswählen und auf das Zeichen-Budget kürzen.
-     */
-    fun `chooseArticleNotes`(`candidateIds`: List<kotlin.String>): List<ArticleNoteItem>
     
     /**
      * Seiten-Reset (`DB.clearPages`): Seiten- und Heft-Events, Vektoren und Dateien entfernen;
@@ -10213,6 +10194,12 @@ public interface ImpalaCoreInterface {
     fun `patternData`(`livePages`: List<kotlin.String>?): PatternData
     
     /**
+     * Tagesartikel planen wie home-article.js (`poolFor`, `chooseNotes`, Themen-Label): Notizen zum Thema
+     * `topic` (Fach, Seitenbaum oder Suche; `None` = alle Seiten), Schwerpunkt-Fach, gekürzte Notiztexte.
+     */
+    fun `planArticle`(`topic`: kotlin.String?): ArticlePlan
+    
+    /**
      * Alle Seiten auÃŸerhalb von Papierkorb und Archiv, zuletzt geÃ¤nderte zuerst.
      */
     fun `recentPages`(`limit`: kotlin.UInt): List<PageSummary>
@@ -10780,21 +10767,6 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Notizen-Pool für ein Tagesartikel-Thema (`None` = alle Seiten).
-     */override fun `articlePoolIds`(`topic`: kotlin.String?): List<kotlin.String> {
-            return FfiConverterSequenceString.lift(
-    callWithPointer {
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_article_pool_ids(
-        it, FfiConverterOptionalString.lower(`topic`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
      * Seiten, die per `[[Titel]]` auf diese verweisen.
      */override fun `backlinks`(`id`: kotlin.String): List<PageSummary> {
             return FfiConverterSequenceTypePageSummary.lift(
@@ -10937,21 +10909,6 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_children_of(
         it, FfiConverterOptionalString.lower(`parentId`),FfiConverterOptionalString.lower(`workspaceId`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Notizen für den Tagesartikel auswählen und auf das Zeichen-Budget kürzen.
-     */override fun `chooseArticleNotes`(`candidateIds`: List<kotlin.String>): List<ArticleNoteItem> {
-            return FfiConverterSequenceTypeArticleNoteItem.lift(
-    callWithPointer {
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_choose_article_notes(
-        it, FfiConverterSequenceString.lower(`candidateIds`),_status)
 }
     }
     )
@@ -12851,6 +12808,22 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_pattern_data(
         it, FfiConverterOptionalSequenceString.lower(`livePages`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Tagesartikel planen wie home-article.js (`poolFor`, `chooseNotes`, Themen-Label): Notizen zum Thema
+     * `topic` (Fach, Seitenbaum oder Suche; `None` = alle Seiten), Schwerpunkt-Fach, gekürzte Notiztexte.
+     */override fun `planArticle`(`topic`: kotlin.String?): ArticlePlan {
+            return FfiConverterTypeArticlePlan.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_plan_article(
+        it, FfiConverterOptionalString.lower(`topic`),_status)
 }
     }
     )
@@ -15717,6 +15690,52 @@ public object FfiConverterTypeArticleNoteItem: FfiConverterRustBuffer<ArticleNot
             FfiConverterString.write(value.`title`, buf)
             FfiConverterString.write(value.`text`, buf)
             FfiConverterBoolean.write(value.`archived`, buf)
+    }
+}
+
+
+
+/**
+ * Geplanter Tagesartikel: Thema für die Anfrage, Themen und Schwerpunkt fürs Speichern, Notizen.
+ */
+data class ArticlePlan (
+    /**
+     * Thema der Anfrage („Physik – Optik“).
+     */
+    var `subject`: kotlin.String, 
+    var `topics`: List<kotlin.String>, 
+    var `focus`: kotlin.String?, 
+    var `notes`: List<ArticleNoteItem>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeArticlePlan: FfiConverterRustBuffer<ArticlePlan> {
+    override fun read(buf: ByteBuffer): ArticlePlan {
+        return ArticlePlan(
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterSequenceTypeArticleNoteItem.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ArticlePlan) = (
+            FfiConverterString.allocationSize(value.`subject`) +
+            FfiConverterSequenceString.allocationSize(value.`topics`) +
+            FfiConverterOptionalString.allocationSize(value.`focus`) +
+            FfiConverterSequenceTypeArticleNoteItem.allocationSize(value.`notes`)
+    )
+
+    override fun write(value: ArticlePlan, buf: ByteBuffer) {
+            FfiConverterString.write(value.`subject`, buf)
+            FfiConverterSequenceString.write(value.`topics`, buf)
+            FfiConverterOptionalString.write(value.`focus`, buf)
+            FfiConverterSequenceTypeArticleNoteItem.write(value.`notes`, buf)
     }
 }
 
@@ -29176,7 +29195,7 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
-         * Anfrage für den Tagesartikel zu `subject` aus `notes` (siehe `chooseArticleNotes`).
+         * Anfrage für den Tagesartikel zu `subject` aus `notes` (siehe `planArticle`).
          */ fun `articleRequest`(`subject`: kotlin.String, `notes`: List<ArticleNoteItem>, `earlierTitles`: List<kotlin.String>): AiRequest {
             return FfiConverterTypeAiRequest.lift(
     uniffiRustCall() { _status ->

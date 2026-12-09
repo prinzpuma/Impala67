@@ -3,6 +3,7 @@
 //! Events und Payloads wie die PWA (`gradeAdd`/`gradeDelete`, `learningSessionUpsert`/`Delete`,
 //! `homeArticleUpsert`).
 
+use impala_model::fach_pages::{ModelPages, page_facts};
 use impala_model::js;
 use impala_model::types::{Grade, HomeArticle, LearningSession};
 use serde_json::{Value, json};
@@ -529,6 +530,25 @@ mod tests {
     use super::*;
 
     #[test]
+    fn tagesartikel_plan_mit_fach() {
+        let core = ImpalaCore::open_in_memory().unwrap();
+        let text = "Die Ableitung beschreibt die momentane Änderungsrate einer Funktion an einer Stelle.";
+        let analysis = core.create_page("Analysis".into(), text.into(), None, None).unwrap();
+        core.create_page("Optik".into(), "Licht wird an Grenzflächen gebrochen und teilweise reflektiert, Snellius.".into(), None, None)
+            .unwrap();
+        // Thema = Fach: nur Notizen dieses Fachs.
+        let plan = core.plan_article(Some("mathematik".into()));
+        assert_eq!(plan.notes.iter().map(|n| n.id.as_str()).collect::<Vec<_>>(), [analysis.as_str()]);
+        assert_eq!(plan.focus.as_deref(), Some("Mathematik"));
+        assert_eq!((plan.subject.as_str(), plan.topics.len()), ("mathematik – Mathematik", 2));
+        // Ohne Thema: Schwerpunkt-Fach als Thema.
+        let plan = core.plan_article(None);
+        assert_eq!(plan.topics.len(), 1);
+        assert_eq!(plan.subject, plan.topics[0]);
+        assert_eq!(plan.notes.len(), 1);
+    }
+
+    #[test]
     fn noten() {
         let core = ImpalaCore::open_in_memory().unwrap();
         let a = core
@@ -713,6 +733,16 @@ pub fn pick_article_topic(topics_raw: String, history_first_topics: Vec<String>)
     impala_model::kleinteile::pick_article_topic(&topics_raw, &history_first_topics)
 }
 
+/// Geplanter Tagesartikel: Thema für die Anfrage, Themen und Schwerpunkt fürs Speichern, Notizen.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct ArticlePlan {
+    /// Thema der Anfrage („Physik – Optik“).
+    pub subject: String,
+    pub topics: Vec<String>,
+    pub focus: Option<String>,
+    pub notes: Vec<ArticleNoteItem>,
+}
+
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct ArticleNoteItem {
     pub id: String,
@@ -729,35 +759,45 @@ impl ImpalaCore {
         impala_model::kleinteile::export_grades_markdown(inner.model.state(), &today_label)
     }
 
-    /// Notizen-Pool für ein Tagesartikel-Thema (`None` = alle Seiten).
-    pub fn article_pool_ids(&self, topic: Option<String>) -> Vec<String> {
+    /// Tagesartikel planen wie home-article.js (`poolFor`, `chooseNotes`, Themen-Label): Notizen zum Thema
+    /// `topic` (Fach, Seitenbaum oder Suche; `None` = alle Seiten), Schwerpunkt-Fach, gekürzte Notiztexte.
+    pub fn plan_article(&self, topic: Option<String>) -> ArticlePlan {
         let mut guard = self.lock();
         let inner = &mut *guard;
+        let topic = topic.filter(|t| !t.trim().is_empty());
         let state = inner.model.state();
-        let Some(topic) = topic.filter(|t| !t.trim().is_empty()) else {
-            let mut active = state.active_pages();
-            active.sort_by(|a, b| b.updated().cmp(a.updated()));
-            active.truncate(200);
-            let mut ids: Vec<String> = active.into_iter().map(|p| p.id().to_owned()).collect();
-            ids.extend(state.archived_pages().into_iter().map(|p| p.id().to_owned()));
-            return ids;
+        let pages = ModelPages(state);
+        let subject_of = |pg: &impala_model::types::Page| impala_fach::page_subject(&pages, &page_facts(pg)).name;
+        let known = impala_fach::known_subjects();
+        // Notizen, aus denen der Artikel schöpfen darf.
+        let candidates: Vec<String> = match topic.as_deref() {
+            None => {
+                let mut active = state.active_pages();
+                active.sort_by(|a, b| b.updated().cmp(a.updated()));
+                active.truncate(200);
+                let mut ids: Vec<String> = active.into_iter().map(|p| p.id().to_owned()).collect();
+                ids.extend(state.archived_pages().into_iter().map(|p| p.id().to_owned()));
+                ids
+            }
+            Some(t) => match known.iter().find(|s| s.to_lowercase() == t.to_lowercase()) {
+                Some(subject) => state
+                    .active_pages()
+                    .into_iter()
+                    .chain(state.archived_pages())
+                    .filter(|p| subject_of(p) == *subject)
+                    .map(|p| p.id().to_owned())
+                    .collect(),
+                None => match state.find_page(t, true).filter(|root| root.title().to_lowercase() == t.to_lowercase()) {
+                    Some(root) => state.page_subtree(root.id()),
+                    None => inner.search.search(&inner.model, t, true).into_iter().take(8).map(|h| h.id).collect(),
+                },
+            },
         };
-        if let Some(root) = state.find_page(&topic, true)
-            && root.title().to_lowercase() == topic.to_lowercase()
-        {
-            return state.page_subtree(root.id());
-        }
-        inner.search.search(&inner.model, &topic, true).into_iter().take(8).map(|h| h.id).collect()
-    }
-
-    /// Notizen für den Tagesartikel auswählen und auf das Zeichen-Budget kürzen.
-    pub fn choose_article_notes(&self, candidate_ids: Vec<String>) -> Vec<ArticleNoteItem> {
-        let inner = self.lock();
         let state = inner.model.state();
         let (_, used_ids, recent_focuses) = impala_model::kleinteile::article_history_meta(state);
         let mut seen = std::collections::HashSet::new();
         let mut pool = Vec::new();
-        for id in &candidate_ids {
+        for id in &candidates {
             if !seen.insert(id.clone()) {
                 continue;
             }
@@ -770,30 +810,47 @@ impl ImpalaCore {
                 content_len: pg.content().trim().chars().count(),
                 updated: pg.updated().to_owned(),
                 archived: state.is_page_archived(pg.id()),
-                subject: "Allgemein".into(),
+                subject: subject_of(pg).to_owned(),
             });
         }
-        let choice = impala_model::kleinteile::choose_article_notes(&pool, &used_ids, &recent_focuses, &[]);
+        let known: Vec<String> = known.into_iter().map(str::to_owned).collect();
+        let choice = impala_model::kleinteile::choose_article_notes(&pool, &used_ids, &recent_focuses, &known);
         let mut budget = 9000usize;
-        let mut out = Vec::new();
+        let mut notes = Vec::new();
         for id in choice.note_ids {
             let Some(pg) = state.pages.get(&id) else { continue };
             let archived = state.is_page_archived(&id);
             let limit = (if archived { 500 } else { 1800 }).min(budget);
             let text: String = pg.content().trim().chars().take(limit).collect();
-            let count = text.chars().count();
-            budget = budget.saturating_sub(count);
+            budget = budget.saturating_sub(text.chars().count());
             if text.is_empty() {
                 continue;
             }
             let title = pg.title();
-            out.push(ArticleNoteItem {
+            notes.push(ArticleNoteItem {
                 id,
                 title: if title.is_empty() { "Ohne Titel".into() } else { title.to_owned() },
                 text,
                 archived,
             });
         }
-        out
+        // Themen-Label: eigenes Thema, dann das Schwerpunkt-Fach (ohne Doppel und ohne „Sonstiges“).
+        let focus = choice.focus;
+        let mut topics: Vec<String> = Vec::new();
+        if let Some(t) = topic.as_deref().filter(|t| *t != impala_fach::DEFAULT_SUBJECT) {
+            topics.push(t.to_owned());
+        }
+        if let Some(f) = focus.as_deref().filter(|f| !f.is_empty() && Some(*f) != topic.as_deref() && *f != impala_fach::DEFAULT_SUBJECT) {
+            topics.push(f.to_owned());
+        }
+        let subject = if topics.is_empty() {
+            topic.clone().or_else(|| focus.clone()).unwrap_or_default()
+        } else {
+            topics.join(" – ")
+        };
+        if topics.is_empty() && !subject.is_empty() {
+            topics.push(subject.clone());
+        }
+        ArticlePlan { subject, topics, focus, notes }
     }
 }

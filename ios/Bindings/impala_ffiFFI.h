@@ -987,11 +987,6 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_archived_decks(void*_Nonnull p
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_archived_pages(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_ARTICLE_POOL_IDS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_ARTICLE_POOL_IDS
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_article_pool_ids(void*_Nonnull ptr, RustBuffer topic, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_BACKLINKS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_BACKLINKS
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_backlinks(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
@@ -1040,11 +1035,6 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_chats(void*_Nonnull ptr, RustC
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CHILDREN_OF
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CHILDREN_OF
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_children_of(void*_Nonnull ptr, RustBuffer parent_id, RustBuffer workspace_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CHOOSE_ARTICLE_NOTES
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CHOOSE_ARTICLE_NOTES
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_choose_article_notes(void*_Nonnull ptr, RustBuffer candidate_ids, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CLEAR_PAGES
@@ -1650,6 +1640,11 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_palette_pages(void*_Nonnull pt
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_PATTERN_DATA
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_PATTERN_DATA
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_pattern_data(void*_Nonnull ptr, RustBuffer live_pages, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_PLAN_ARTICLE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_PLAN_ARTICLE
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_plan_article(void*_Nonnull ptr, RustBuffer topic, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_RECENT_PAGES
@@ -4034,12 +4029,6 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_archived_pages(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_ARTICLE_POOL_IDS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_ARTICLE_POOL_IDS
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_article_pool_ids(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_BACKLINKS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_BACKLINKS
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_backlinks(void
@@ -4097,12 +4086,6 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_chats(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_CHILDREN_OF
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_CHILDREN_OF
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_children_of(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_CHOOSE_ARTICLE_NOTES
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_CHOOSE_ARTICLE_NOTES
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_choose_article_notes(void
     
 );
 #endif
@@ -4829,6 +4812,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_palette_pages(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_PATTERN_DATA
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_PATTERN_DATA
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_pattern_data(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_PLAN_ARTICLE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_PLAN_ARTICLE
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_plan_article(void
     
 );
 #endif

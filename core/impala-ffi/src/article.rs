@@ -11,7 +11,7 @@ pub struct ArticleText {
     pub body: String,
 }
 
-/// Anfrage für den Tagesartikel zu `subject` aus `notes` (siehe `chooseArticleNotes`).
+/// Anfrage für den Tagesartikel zu `subject` aus `notes` (siehe `planArticle`).
 #[uniffi::export]
 pub fn article_request(subject: String, notes: Vec<ArticleNoteItem>, earlier_titles: Vec<String>) -> AiRequest {
     let notes: Vec<impala_ai::article::ArticleNote> = notes

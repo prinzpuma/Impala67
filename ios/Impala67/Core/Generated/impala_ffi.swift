@@ -3528,11 +3528,6 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func archivedPages()  -> [PageSummary]
     
     /**
-     * Notizen-Pool für ein Tagesartikel-Thema (`None` = alle Seiten).
-     */
-    func articlePoolIds(topic: String?)  -> [String]
-    
-    /**
      * Seiten, die per `[[Titel]]` auf diese verweisen.
      */
     func backlinks(id: String)  -> [PageSummary]
@@ -3580,11 +3575,6 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Sichtbare Unterseiten in Seitenleisten-Reihenfolge; ohne `parent_id` die Wurzeln von `workspace_id`.
      */
     func childrenOf(parentId: String?, workspaceId: String?)  -> [PageSummary]
-    
-    /**
-     * Notizen für den Tagesartikel auswählen und auf das Zeichen-Budget kürzen.
-     */
-    func chooseArticleNotes(candidateIds: [String])  -> [ArticleNoteItem]
     
     /**
      * Seiten-Reset (`DB.clearPages`): Seiten- und Heft-Events, Vektoren und Dateien entfernen;
@@ -4217,6 +4207,12 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func patternData(livePages: [String]?)  -> PatternData
     
     /**
+     * Tagesartikel planen wie home-article.js (`poolFor`, `chooseNotes`, Themen-Label): Notizen zum Thema
+     * `topic` (Fach, Seitenbaum oder Suche; `None` = alle Seiten), Schwerpunkt-Fach, gekürzte Notiztexte.
+     */
+    func planArticle(topic: String?)  -> ArticlePlan
+    
+    /**
      * Alle Seiten auÃŸerhalb von Papierkorb und Archiv, zuletzt geÃ¤nderte zuerst.
      */
     func recentPages(limit: UInt32)  -> [PageSummary]
@@ -4715,17 +4711,6 @@ open func archivedPages() -> [PageSummary]  {
 }
     
     /**
-     * Notizen-Pool für ein Tagesartikel-Thema (`None` = alle Seiten).
-     */
-open func articlePoolIds(topic: String?) -> [String]  {
-    return try!  FfiConverterSequenceString.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_method_impalacore_article_pool_ids(self.uniffiClonePointer(),
-        FfiConverterOptionString.lower(topic),$0
-    )
-})
-}
-    
-    /**
      * Seiten, die per `[[Titel]]` auf diese verweisen.
      */
 open func backlinks(id: String) -> [PageSummary]  {
@@ -4830,17 +4815,6 @@ open func childrenOf(parentId: String?, workspaceId: String?) -> [PageSummary]  
     uniffi_impala_ffi_fn_method_impalacore_children_of(self.uniffiClonePointer(),
         FfiConverterOptionString.lower(parentId),
         FfiConverterOptionString.lower(workspaceId),$0
-    )
-})
-}
-    
-    /**
-     * Notizen für den Tagesartikel auswählen und auf das Zeichen-Budget kürzen.
-     */
-open func chooseArticleNotes(candidateIds: [String]) -> [ArticleNoteItem]  {
-    return try!  FfiConverterSequenceTypeArticleNoteItem.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_method_impalacore_choose_article_notes(self.uniffiClonePointer(),
-        FfiConverterSequenceString.lower(candidateIds),$0
     )
 })
 }
@@ -6335,6 +6309,18 @@ open func patternData(livePages: [String]?) -> PatternData  {
     return try!  FfiConverterTypePatternData_lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_pattern_data(self.uniffiClonePointer(),
         FfiConverterOptionSequenceString.lower(livePages),$0
+    )
+})
+}
+    
+    /**
+     * Tagesartikel planen wie home-article.js (`poolFor`, `chooseNotes`, Themen-Label): Notizen zum Thema
+     * `topic` (Fach, Seitenbaum oder Suche; `None` = alle Seiten), Schwerpunkt-Fach, gekürzte Notiztexte.
+     */
+open func planArticle(topic: String?) -> ArticlePlan  {
+    return try!  FfiConverterTypeArticlePlan_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_plan_article(self.uniffiClonePointer(),
+        FfiConverterOptionString.lower(topic),$0
     )
 })
 }
@@ -9249,6 +9235,101 @@ public func FfiConverterTypeArticleNoteItem_lift(_ buf: RustBuffer) throws -> Ar
 #endif
 public func FfiConverterTypeArticleNoteItem_lower(_ value: ArticleNoteItem) -> RustBuffer {
     return FfiConverterTypeArticleNoteItem.lower(value)
+}
+
+
+/**
+ * Geplanter Tagesartikel: Thema für die Anfrage, Themen und Schwerpunkt fürs Speichern, Notizen.
+ */
+public struct ArticlePlan {
+    /**
+     * Thema der Anfrage („Physik – Optik“).
+     */
+    public var subject: String
+    public var topics: [String]
+    public var focus: String?
+    public var notes: [ArticleNoteItem]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Thema der Anfrage („Physik – Optik“).
+         */subject: String, topics: [String], focus: String?, notes: [ArticleNoteItem]) {
+        self.subject = subject
+        self.topics = topics
+        self.focus = focus
+        self.notes = notes
+    }
+}
+
+#if compiler(>=6)
+extension ArticlePlan: Sendable {}
+#endif
+
+
+extension ArticlePlan: Equatable, Hashable {
+    public static func ==(lhs: ArticlePlan, rhs: ArticlePlan) -> Bool {
+        if lhs.subject != rhs.subject {
+            return false
+        }
+        if lhs.topics != rhs.topics {
+            return false
+        }
+        if lhs.focus != rhs.focus {
+            return false
+        }
+        if lhs.notes != rhs.notes {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(subject)
+        hasher.combine(topics)
+        hasher.combine(focus)
+        hasher.combine(notes)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeArticlePlan: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ArticlePlan {
+        return
+            try ArticlePlan(
+                subject: FfiConverterString.read(from: &buf), 
+                topics: FfiConverterSequenceString.read(from: &buf), 
+                focus: FfiConverterOptionString.read(from: &buf), 
+                notes: FfiConverterSequenceTypeArticleNoteItem.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ArticlePlan, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.subject, into: &buf)
+        FfiConverterSequenceString.write(value.topics, into: &buf)
+        FfiConverterOptionString.write(value.focus, into: &buf)
+        FfiConverterSequenceTypeArticleNoteItem.write(value.notes, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeArticlePlan_lift(_ buf: RustBuffer) throws -> ArticlePlan {
+    return try FfiConverterTypeArticlePlan.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeArticlePlan_lower(_ value: ArticlePlan) -> RustBuffer {
+    return FfiConverterTypeArticlePlan.lower(value)
 }
 
 
@@ -29359,7 +29440,7 @@ public func aiStatus(source: AiStatusSource?, model: String, online: Bool?, sync
 })
 }
 /**
- * Anfrage für den Tagesartikel zu `subject` aus `notes` (siehe `chooseArticleNotes`).
+ * Anfrage für den Tagesartikel zu `subject` aus `notes` (siehe `planArticle`).
  */
 public func articleRequest(subject: String, notes: [ArticleNoteItem], earlierTitles: [String]) -> AiRequest  {
     return try!  FfiConverterTypeAiRequest_lift(try! rustCall() {
@@ -30623,7 +30704,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_ai_status() != 26943) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_func_article_request() != 29844) {
+    if (uniffi_impala_ffi_checksum_func_article_request() != 46324) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_article_text() != 49168) {
@@ -31154,9 +31235,6 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_archived_pages() != 19295) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_article_pool_ids() != 45343) {
-        return InitializationResult.apiChecksumMismatch
-    }
     if (uniffi_impala_ffi_checksum_method_impalacore_backlinks() != 31340) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -31185,9 +31263,6 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_children_of() != 44896) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_method_impalacore_choose_article_notes() != 59499) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_clear_pages() != 2531) {
@@ -31551,6 +31626,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_pattern_data() != 63352) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_plan_article() != 59665) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_recent_pages() != 24241) {
