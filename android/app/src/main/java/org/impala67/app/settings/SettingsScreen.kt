@@ -73,7 +73,7 @@ fun SettingsSection(
                 OverviewSettings(vm, prefs, onOpen)
             }
             SettingsSectionInfo.APPEARANCE -> AppearanceSettings(vm, prefs)
-            SettingsSectionInfo.AI -> AiSettings(vm)
+            SettingsSectionInfo.AI -> AiSettings(vm, prefs, onOpen)
             SettingsSectionInfo.LEARNING -> LearningSettings(vm, prefs)
             SettingsSectionInfo.SYNC -> SyncSettings(vm, prefs, toast)
             SettingsSectionInfo.APP -> AppSettings(vm, prefs)

@@ -97,7 +97,7 @@
 		{ "id": "design.leseschrift-papier", "bereich": "einstellungen", "titel": "Design „Leseschrift und Papierfarben“: Notizen und Titel in Literata, warmgrauer Hintergrund mit Papier-Inhalt, Komfortabel rund (Kopfzeilen mit gleicher Luft, Knöpfe passen in die Ecken), Kompakt eckig; Tab-Stil „Kopfzeile“ oder „Reiter“", "pwa": ["--font-read", "--bar-pad", "impala67TabStyle"], "android": "❌", "ios": "❌" },
 		{ "id": "einstellungen.profiler-alle", "bereich": "einstellungen", "titel": "Profiler-Modus „Alle Messpunkte“", "pwa": ["performance-profiler-settings.js"], "android": "–", "ios": "❌" },
 		{ "id": "einstellungen.reihenfolge", "bereich": "einstellungen", "titel": "Abschnitte: Übersicht · KI · Darstellung · Lernen · Sync & Backup · App & Speicher", "pwa": ["SETTINGS_SECTIONS"] },
-		{ "id": "einstellungen.ki-status", "bereich": "einstellungen", "titel": "KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht", "pwa": ["aiStatusView", "btnRecheckAI"], "android": "🟡 nur Modellzeile" },
+		{ "id": "einstellungen.ki-status", "bereich": "einstellungen", "titel": "KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht", "pwa": ["aiStatusView", "btnRecheckAI"] },
 		{ "id": "einstellungen.ki-anbieter", "bereich": "einstellungen", "titel": "Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach", "pwa": ["providerState"], "android": "🟡 aufklappbar, ohne Zustandspunkt und Rückfrage" },
 
 		{ "id": "telefon.seitenoptionen", "bereich": "telefon", "titel": "Seitenoptionen (⋯) im Editor-Kopf mit allen Einträgen des Desk-Menüs", "android": "❌" },

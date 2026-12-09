@@ -25,13 +25,17 @@ import org.impala67.app.ui.theme.Space
 
 /** KI (settings-renderer.js `renderAi`): Modell, Quellen, lokale KI und Verhalten. */
 @Composable
-fun AiSettings(vm: SettingsViewModel) {
+fun AiSettings(vm: SettingsViewModel, prefs: DevicePrefs, onOpen: (String) -> Unit) {
     val values by vm.values.collectAsStateWithLifecycle()
+    val syncKey by prefs.cfSyncKey.collectAsStateWithLifecycle("")
+    // „Quelle bearbeiten“ im Status-Kopf klappt die Zeile der Quelle auf (ID + Zähler für erneutes Tippen).
+    var focus by remember { mutableStateOf("" to 0) }
     val s = values
 
     if (s != null) {
+        AiStatusHero(vm, s, syncKey.isNotBlank(), onOpen) { id -> focus = id to focus.second + 1 }
         AiModelsGroup(vm, s)
-        AiSourcesGroup(vm, s)
+        AiSourcesGroup(vm, s, focus)
     }
     SettingsGroup(
         "Lokale KI",
@@ -41,7 +45,7 @@ fun AiSettings(vm: SettingsViewModel) {
         SettingsPlaceholderRow("Handschrifterkennung (Digital Ink)", "Folgt mit dem Heft-Modul")
     }
     SettingsGroup("Verhalten") {
-        SettingsSwitchRow("Tools mitsenden", "Stellt der KI die App-Werkzeuge zur Verfügung", s?.alwaysSendTools ?: true) {
+        SettingsSwitchRow("App-Werkzeuge erlauben", "Die KI darf Notizen suchen, lesen und ändern", s?.alwaysSendTools ?: true) {
             vm.setAlwaysSendTools(it)
         }
         CustomInstructionsField(stored = s?.customInstructions ?: "") { vm.saveCustomInstructions(it) }

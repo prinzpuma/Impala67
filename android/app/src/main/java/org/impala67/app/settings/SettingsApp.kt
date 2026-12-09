@@ -38,6 +38,7 @@ import org.impala67.app.ui.theme.Impala
 import uniffi.impala_ffi.BackupOverview
 import uniffi.impala_ffi.driveBackupOverview
 import uniffi.impala_ffi.driveBackupView
+import uniffi.impala_ffi.AiTone
 
 /** Übersicht (settings-renderer.js `overviewTiles`): Status von KI, Sync, Backup, Speicher und Version. */
 @Composable
@@ -74,8 +75,12 @@ fun OverviewSettings(vm: SettingsViewModel, prefs: DevicePrefs, onOpen: (String)
     val c = Impala.colors
 
     val s = values
-    val provider = s?.let { v -> v.providers.firstOrNull { it.id == v.providerId } ?: v.providers.firstOrNull() }
-    val aiReady = s != null && s.model.isNotEmpty() && provider != null
+    // KI-Kachel wie `aiOverviewRow`: bereit → Modell, sonst der Zustand mit „Einrichten“ (Kern `aiStatus`).
+    val models by vm.models.collectAsStateWithLifecycle()
+    val syncKey by prefs.cfSyncKey.collectAsStateWithLifecycle("")
+    LaunchedEffect(vm) { if (models.models.isEmpty() && !models.loading) vm.loadModels() }
+    val ai = s?.let { aiStatusOf(it, models, syncKey.isNotBlank()) }
+    val aiReady = ai?.tone == AiTone.OK
     val cfOn = cloud.state in setOf(CloudSyncState.CONNECTED, CloudSyncState.SYNCING, CloudSyncState.CONNECTING)
     val (syncDot, syncText) = when {
         cfOn -> c.accent to "Cloudflare Live-Sync aktiv"
@@ -86,8 +91,8 @@ fun OverviewSettings(vm: SettingsViewModel, prefs: DevicePrefs, onOpen: (String)
 
     SettingsGroup("Status") {
         StatusRow(
-            "KI", if (aiReady) provider!!.name.ifEmpty { provider.id } + " · " + s!!.model else "Noch kein Modell gewählt",
-            if (aiReady) c.accent else c.text2, if (aiReady) "Konfigurieren" else "Einrichten",
+            "KI", ai?.let { if (aiReady) it.detail else it.title } ?: "…",
+            ai?.let { aiToneColor(it.tone) } ?: c.text2, if (aiReady) "Verwalten" else "Einrichten",
         ) { onOpen("ai") }
         StatusRow("Sync", syncText, syncDot, if (syncText.startsWith("Noch")) "Einrichten" else "Verwalten") { onOpen("sync") }
         // funktion: einstellungen.uebersicht-backup

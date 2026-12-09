@@ -149,10 +149,10 @@ private fun ManualModel(s: SettingsValues, activeId: String, onApply: (String, S
  * ist offen. Zugangsdaten gelten erst nach „Speichern“.
  */
 @Composable
-fun AiSourcesGroup(vm: SettingsViewModel, s: SettingsValues) {
+fun AiSourcesGroup(vm: SettingsViewModel, s: SettingsValues, focus: Pair<String, Int> = "" to 0) {
     val activeId = s.providerId.ifEmpty { s.providers.firstOrNull()?.id.orEmpty() }
     SettingsGroup("Quellen", footnote = "Zugangsdaten werden erst mit Speichern übernommen.") {
-        s.providers.forEach { p -> ProviderCard(vm, p, active = p.id == activeId) }
+        s.providers.forEach { p -> ProviderCard(vm, p, active = p.id == activeId, focus) }
         FlowRow(
             Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s3),
             horizontalArrangement = Arrangement.spacedBy(Space.s2),
@@ -168,8 +168,9 @@ fun AiSourcesGroup(vm: SettingsViewModel, s: SettingsValues) {
 }
 
 @Composable
-private fun ProviderCard(vm: SettingsViewModel, p: AiProvider, active: Boolean) {
+private fun ProviderCard(vm: SettingsViewModel, p: AiProvider, active: Boolean, focus: Pair<String, Int>) {
     var open by remember(p.id) { mutableStateOf(active) }
+    LaunchedEffect(focus) { if (focus.first == p.id) open = true }
     var name by remember(p) { mutableStateOf(p.name) }
     var base by remember(p) { mutableStateOf(p.base) }
     var key by remember(p) { mutableStateOf(p.key) }
