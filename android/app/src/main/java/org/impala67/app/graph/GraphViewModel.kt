@@ -8,7 +8,6 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.impala67.app.ai.aiComplete
-import org.impala67.app.ai.jsonIn
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.core.Touches
 import org.impala67.app.settings.DevicePrefs
@@ -18,6 +17,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 import java.util.UUID
+import uniffi.impala_ffi.graphHash
+import uniffi.impala_ffi.graphSynthesis
+import uniffi.impala_ffi.graphSynthesisRequest
 
 /** Statuszeile über dem Graphen (`.graph-status`); [synth] = Frage/Antwort zum Speichern als Karte. */
 data class GraphStatus(val title: String, val text: String = "", val busy: Boolean = false, val retry: Boolean = false, val synth: Pair<String, String>? = null)
@@ -100,13 +102,10 @@ class GraphViewModel(private val store: ImpalaStore, private val prefs: DevicePr
         status = GraphStatus("Erzeuge Synthese-Frage", "„${skill.title}“ × „${other.title}“", busy = true)
         viewModelScope.launch {
             status = runCatching {
-                val raw = aiComplete(
-                    store, prefs,
-                    "Formuliere eine anspruchsvolle Abruf- und Transferfrage zwischen „${skill.title}“ und „${other.title}“ samt knapper Musterantwort. Antworte nur als JSON {\"frage\":\"...\",\"antwort\":\"...\"}.",
-                    "Du bist ein präziser Lerncoach.",
-                )
-                val j = JSONObject(jsonIn(raw) ?: error("Die KI lieferte kein JSON."))
-                GraphStatus(j.optString("frage", "Synthese-Frage"), j.optString("antwort"), synth = j.optString("frage") to j.optString("antwort"))
+                // Anfrage und Auswertung im Kern (impala_ai::graph).
+                val request = graphSynthesisRequest(skill.title, other.title)
+                val result = graphSynthesis(aiComplete(store, prefs, request.prompt, request.system)) ?: error("Die KI lieferte kein JSON.")
+                GraphStatus(result.question.ifEmpty { "Synthese-Frage" }, result.answer, synth = result.question to result.answer)
             }.getOrElse { GraphStatus("Synthese fehlgeschlagen", it.message.orEmpty()) }
         }
     }

@@ -13941,6 +13941,233 @@ public func FfiConverterTypeGradeInfo_lower(_ value: GradeInfo) -> RustBuffer {
 }
 
 
+/**
+ * Eine Karte für die Einordnung: Stapel und Vorderseite.
+ */
+public struct GraphDeckCard {
+    public var deck: String
+    public var front: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(deck: String, front: String) {
+        self.deck = deck
+        self.front = front
+    }
+}
+
+#if compiler(>=6)
+extension GraphDeckCard: Sendable {}
+#endif
+
+
+extension GraphDeckCard: Equatable, Hashable {
+    public static func ==(lhs: GraphDeckCard, rhs: GraphDeckCard) -> Bool {
+        if lhs.deck != rhs.deck {
+            return false
+        }
+        if lhs.front != rhs.front {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(deck)
+        hasher.combine(front)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGraphDeckCard: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphDeckCard {
+        return
+            try GraphDeckCard(
+                deck: FfiConverterString.read(from: &buf), 
+                front: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GraphDeckCard, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.deck, into: &buf)
+        FfiConverterString.write(value.front, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphDeckCard_lift(_ buf: RustBuffer) throws -> GraphDeckCard {
+    return try FfiConverterTypeGraphDeckCard.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphDeckCard_lower(_ value: GraphDeckCard) -> RustBuffer {
+    return FfiConverterTypeGraphDeckCard.lower(value)
+}
+
+
+/**
+ * Transferfrage zwischen zwei Unterthemen.
+ */
+public struct GraphSynthesis {
+    public var question: String
+    public var answer: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(question: String, answer: String) {
+        self.question = question
+        self.answer = answer
+    }
+}
+
+#if compiler(>=6)
+extension GraphSynthesis: Sendable {}
+#endif
+
+
+extension GraphSynthesis: Equatable, Hashable {
+    public static func ==(lhs: GraphSynthesis, rhs: GraphSynthesis) -> Bool {
+        if lhs.question != rhs.question {
+            return false
+        }
+        if lhs.answer != rhs.answer {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(question)
+        hasher.combine(answer)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGraphSynthesis: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphSynthesis {
+        return
+            try GraphSynthesis(
+                question: FfiConverterString.read(from: &buf), 
+                answer: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GraphSynthesis, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.question, into: &buf)
+        FfiConverterString.write(value.answer, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphSynthesis_lift(_ buf: RustBuffer) throws -> GraphSynthesis {
+    return try FfiConverterTypeGraphSynthesis.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphSynthesis_lower(_ value: GraphSynthesis) -> RustBuffer {
+    return FfiConverterTypeGraphSynthesis.lower(value)
+}
+
+
+/**
+ * Fach und Thema eines Stapels.
+ */
+public struct GraphTaxonomy {
+    public var deck: String
+    public var subject: String
+    public var topic: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(deck: String, subject: String, topic: String) {
+        self.deck = deck
+        self.subject = subject
+        self.topic = topic
+    }
+}
+
+#if compiler(>=6)
+extension GraphTaxonomy: Sendable {}
+#endif
+
+
+extension GraphTaxonomy: Equatable, Hashable {
+    public static func ==(lhs: GraphTaxonomy, rhs: GraphTaxonomy) -> Bool {
+        if lhs.deck != rhs.deck {
+            return false
+        }
+        if lhs.subject != rhs.subject {
+            return false
+        }
+        if lhs.topic != rhs.topic {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(deck)
+        hasher.combine(subject)
+        hasher.combine(topic)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGraphTaxonomy: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphTaxonomy {
+        return
+            try GraphTaxonomy(
+                deck: FfiConverterString.read(from: &buf), 
+                subject: FfiConverterString.read(from: &buf), 
+                topic: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GraphTaxonomy, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.deck, into: &buf)
+        FfiConverterString.write(value.subject, into: &buf)
+        FfiConverterString.write(value.topic, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphTaxonomy_lift(_ buf: RustBuffer) throws -> GraphTaxonomy {
+    return try FfiConverterTypeGraphTaxonomy.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphTaxonomy_lower(_ value: GraphTaxonomy) -> RustBuffer {
+    return FfiConverterTypeGraphTaxonomy.lower(value)
+}
+
+
 public struct HardCardRecord {
     public var id: String
     public var front: String
@@ -26387,6 +26614,30 @@ fileprivate struct FfiConverterOptionTypeFileData: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeGraphSynthesis: FfiConverterRustBuffer {
+    typealias SwiftType = GraphSynthesis?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeGraphSynthesis.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeGraphSynthesis.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeHeftImageData: FfiConverterRustBuffer {
     typealias SwiftType = HeftImageData?
 
@@ -27630,6 +27881,56 @@ fileprivate struct FfiConverterSequenceTypeGradeInfo: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeGradeInfo.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeGraphDeckCard: FfiConverterRustBuffer {
+    typealias SwiftType = [GraphDeckCard]
+
+    public static func write(_ value: [GraphDeckCard], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeGraphDeckCard.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GraphDeckCard] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [GraphDeckCard]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeGraphDeckCard.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeGraphTaxonomy: FfiConverterRustBuffer {
+    typealias SwiftType = [GraphTaxonomy]
+
+    public static func write(_ value: [GraphTaxonomy], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeGraphTaxonomy.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GraphTaxonomy] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [GraphTaxonomy]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeGraphTaxonomy.read(from: &buf))
         }
         return seq
     }
@@ -29465,6 +29766,89 @@ public func gradeTier(grade: Double) -> UInt8  {
 })
 }
 /**
+ * Einordnung eines Stapels ohne KI.
+ */
+public func graphFallbackTaxonomy(deck: String) -> GraphTaxonomy  {
+    return try!  FfiConverterTypeGraphTaxonomy_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_graph_fallback_taxonomy(
+        FfiConverterString.lower(deck),$0
+    )
+})
+}
+/**
+ * FNV-1a-Kennung wie `hash` in graph.js (IDs von Unterthemen, Lücken und Verbindungen).
+ */
+public func graphHash(text: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_graph_hash(
+        FfiConverterString.lower(text),$0
+    )
+})
+}
+/**
+ * ID eines Fachs (`sub:…`).
+ */
+public func graphSubjectId(name: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_graph_subject_id(
+        FfiConverterString.lower(name),$0
+    )
+})
+}
+/**
+ * Frage und Antwort aus der KI-Antwort; `None` ohne JSON.
+ */
+public func graphSynthesis(raw: String) -> GraphSynthesis?  {
+    return try!  FfiConverterOptionTypeGraphSynthesis.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_graph_synthesis(
+        FfiConverterString.lower(raw),$0
+    )
+})
+}
+/**
+ * Anfrage: Transferfrage zwischen den Unterthemen `a` und `b`.
+ */
+public func graphSynthesisRequest(a: String, b: String) -> AiRequest  {
+    return try!  FfiConverterTypeAiRequest_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_graph_synthesis_request(
+        FfiConverterString.lower(a),
+        FfiConverterString.lower(b),$0
+    )
+})
+}
+/**
+ * Einordnung aller Stapel aus der KI-Antwort `raw` (leer = ohne KI, nur Ersatzregeln).
+ */
+public func graphTaxonomy(raw: String, cards: [GraphDeckCard]) -> [GraphTaxonomy]  {
+    return try!  FfiConverterSequenceTypeGraphTaxonomy.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_graph_taxonomy(
+        FfiConverterString.lower(raw),
+        FfiConverterSequenceTypeGraphDeckCard.lower(cards),$0
+    )
+})
+}
+/**
+ * Anfrage: Stapel in Fach und Thema einordnen.
+ */
+public func graphTaxonomyRequest(cards: [GraphDeckCard]) -> AiRequest  {
+    return try!  FfiConverterTypeAiRequest_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_graph_taxonomy_request(
+        FfiConverterSequenceTypeGraphDeckCard.lower(cards),$0
+    )
+})
+}
+/**
+ * ID eines Themas (`topic:…`).
+ */
+public func graphTopicId(subject: String, name: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_graph_topic_id(
+        FfiConverterString.lower(subject),
+        FfiConverterString.lower(name),$0
+    )
+})
+}
+/**
  * „Gute Nacht“ / „Guten Morgen“ / „Guten Tag“ / „Guten Abend“ nach Stunde der Ortszeit.
  */
 public func greeting(hour: UInt32) -> String  {
@@ -30261,6 +30645,30 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_grade_tier() != 15175) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_graph_fallback_taxonomy() != 3809) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_graph_hash() != 10546) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_graph_subject_id() != 27263) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_graph_synthesis() != 45251) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_graph_synthesis_request() != 15427) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_graph_taxonomy() != 50881) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_graph_taxonomy_request() != 38814) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_graph_topic_id() != 25451) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_greeting() != 33026) {

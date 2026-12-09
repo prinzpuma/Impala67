@@ -4630,6 +4630,145 @@ export function gradesWeightedAverage(list_json) {
 }
 
 /**
+ * Wissensgraph: Einordnung eines Stapels ohne KI `{ deck, subject, topic }`.
+ * @param {string} deck
+ * @returns {any}
+ */
+export function graphFallbackTaxonomy(deck) {
+    const ptr0 = passStringToWasm0(deck, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.graphFallbackTaxonomy(ptr0, len0);
+    return takeObject(ret);
+}
+
+/**
+ * Wissensgraph: FNV-1a-Kennung wie früher `hash` in graph.js.
+ * @param {string} text
+ * @returns {string}
+ */
+export function graphHash(text) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.graphHash(retptr, ptr0, len0);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred2_0 = r0;
+        deferred2_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export5(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
+ * Wissensgraph: Kurzform eines Themas normalisieren (gleich dem Fach = „Grundlagen“).
+ * @param {string} value
+ * @param {string} subject
+ * @returns {string}
+ */
+export function graphNormalizeTopic(value, subject) {
+    let deferred3_0;
+    let deferred3_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(value, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(subject, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        wasm.graphNormalizeTopic(retptr, ptr0, len0, ptr1, len1);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred3_0 = r0;
+        deferred3_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export5(deferred3_0, deferred3_1, 1);
+    }
+}
+
+/**
+ * Wissensgraph: `{ frage, antwort }` aus der KI-Antwort, `null` ohne JSON.
+ * @param {string} raw
+ * @returns {any}
+ */
+export function graphSynthesis(raw) {
+    const ptr0 = passStringToWasm0(raw, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.graphSynthesis(ptr0, len0);
+    return takeObject(ret);
+}
+
+/**
+ * Wissensgraph: Anfrage `{ prompt, system }` für die Synthese-Frage.
+ * @param {string} a
+ * @param {string} b
+ * @returns {any}
+ */
+export function graphSynthesisRequest(a, b) {
+    const ptr0 = passStringToWasm0(a, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passStringToWasm0(b, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len1 = WASM_VECTOR_LEN;
+    const ret = wasm.graphSynthesisRequest(ptr0, len0, ptr1, len1);
+    return takeObject(ret);
+}
+
+/**
+ * Wissensgraph: `[{ deck, subject, topic }]` aus der KI-Antwort (leer = nur Ersatzregeln).
+ * @param {string} raw
+ * @param {string} cards_json
+ * @returns {any}
+ */
+export function graphTaxonomy(raw, cards_json) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(raw, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(cards_json, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        wasm.graphTaxonomy(retptr, ptr0, len0, ptr1, len1);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * Wissensgraph: Anfrage `{ prompt, system }`, die Stapel einzuordnen; `cards_json`: `[[stapel, vorderseite]]`.
+ * @param {string} cards_json
+ * @returns {any}
+ */
+export function graphTaxonomyRequest(cards_json) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(cards_json, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.graphTaxonomyRequest(retptr, ptr0, len0);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
  * Begrüßung nach Stunde der Ortszeit.
  * @param {number} hour
  * @returns {string}
@@ -7099,7 +7238,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5861(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5886(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7141,7 +7280,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5861(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5886(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7231,7 +7370,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 213, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5805);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5830);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -7258,14 +7397,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_5861(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_5861(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_5886(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_5886(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_5805(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_5830(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_5805(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_5830(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

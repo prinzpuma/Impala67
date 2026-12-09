@@ -9,6 +9,7 @@ import { TABS } from "./tabs.js";
 import { U } from "./util.js";
 import { icon } from "./icons.js";
 import { dot, norm } from "./vector-math.js";
+import { CORE } from "./rust-core.js";
 
 // Kompakter Wissensgraph: Embeddings ordnen Karten, das LLM benennt die
 // resultierenden Skills. Fachliche Daten synchronisieren über settingsSet;
@@ -58,11 +59,8 @@ export const GRAPH = (() => {
 	const deckName = (card) => String(card.deck || "Standard").trim() || "Standard";
 	const cardText = (card) => (String(card.front || "") + " — " + String(card.back || "")).replace(/\s+/g, " ").trim().slice(0, 600);
 
-	function hash(text) {
-		let h = 2166136261;
-		for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
-		return (h >>> 0).toString(36);
-	}
+	// IDs, Einordnung der Stapel und Synthese-Frage im Rust-Kern (impala_ai::graph), gleich für Android.
+	const hash = (text) => CORE.graphHash(text);
 
 	const fingerprint = (cards = activeCards()) => hash(cards.map((c) => c.id + "|" + deckName(c) + "|" + cardText(c)).sort().join("\n"));
 	const isStale = (g = graph()) => !!g && (g.sourceFingerprint !== fingerprint() || g.model !== vectorModelKey(S.settings.embedModel));
@@ -86,15 +84,7 @@ export const GRAPH = (() => {
 	const stateLabel = (m) => ({ gap: "Lernlücke", discover: "Noch nicht gelernt", building: "Im Aufbau", fragile: "Auffrischen", mastered: "Gelernt" })[m.state];
 	const subjectId = (name) => "sub:" + hash(String(name).toLowerCase());
 	const topicId = (subject, name) => "topic:" + hash(String(subject).toLowerCase() + "|" + String(name).toLowerCase());
-	function normalizeSubject(value) {
-		const raw = String(value || "").trim(), key = raw.toLowerCase();
-		return ({ mathe: "Mathematik", math: "Mathematik", mathematics: "Mathematik", bio: "Biologie", geschichte: "Geschichte", history: "Geschichte", info: "Informatik", computer_science: "Informatik" })[key] || raw;
-	}
-	function normalizeTopic(value, subject) {
-		const raw = String(value || "").trim(), key = raw.toLowerCase();
-		const aliases = { geo: "Geometrie", geometry: "Geometrie", geometrie: "Geometrie", stoch: "Stochastik", stochastik: "Stochastik", statistik: "Stochastik", probability: "Stochastik", wahrscheinlichkeitsrechnung: "Stochastik", wahrscheinlichkeitstheorie: "Stochastik", analysis: "Analysis", calculus: "Analysis", mathe: "Grundlagen", mathematik: "Grundlagen" };
-		return aliases[key] || (raw === subject ? "Grundlagen" : raw);
-	}
+	const normalizeTopic = (value, subject) => CORE.graphNormalizeTopic(String(value || ""), String(subject || ""));
 	const normalizeNodeTitle = (value) => String(value || "").trim().replace(/^wie (man|du)\s+/i, "").replace(/\s+(anwenden|lernen|verstehen|erklären|berechnen|bestimmen|lösen|analysieren|kennen)$/i, "").trim();
 
 	function parseJson(raw) {
@@ -139,54 +129,19 @@ export const GRAPH = (() => {
 		return out;
 	}
 
-	function fallbackTaxonomy(deck) {
-		const leaf = deck.split("::").pop().trim() || "Grundlagen";
-		const value = deck.toLowerCase();
-		const rules = [
-			[/mathe|analysis|algebra|geometr|\bgeo\b|stochast|statistik|wahrscheinlich|trigonom|integral|differential/, "Mathematik"],
-			[/biolog|zell|genetik|ökolog|evolution|anatom/, "Biologie"],
-			[/physik|mechanik|elektr|optik|thermodynam/, "Physik"],
-			[/chemie|organik|anorganik|reaktion|atom/, "Chemie"],
-			[/geschicht|antike|mittelalter|neuzeit|krieg/, "Geschichte"],
-			[/informatik|programm|algorithm|datenbank|netzwerk/, "Informatik"],
-			[/deutsch|literatur|grammatik|sprache/, "Deutsch"],
-			[/englisch|english/, "Englisch"],
-		];
-		const subject = normalizeSubject((rules.find(([pattern]) => pattern.test(value)) || [null, deck.split("::")[0].trim() || "Allgemeines Wissen"])[1]);
-		return { deck, subject, topic: normalizeTopic(leaf, subject) || "Grundlagen" };
-	}
+	const fallbackTaxonomy = (deck) => CORE.graphFallbackTaxonomy(deck);
 
 	async function taxonomyFor(cards) {
-		const byDeck = new Map();
-		for (const card of cards) {
-			const deck = deckName(card);
-			if (!byDeck.has(deck)) byDeck.set(deck, []);
-			if (byDeck.get(deck).length < 3) byDeck.get(deck).push(String(card.front || "").replace(/\s+/g, " ").slice(0, 140));
-		}
-		const decks = [...byDeck.keys()];
+		const pairs = JSON.stringify(cards.map((card) => [deckName(card), String(card.front || "")]));
 		setStatus("<b>Erkenne Fächer und Themen</b><span>Stapel sind nur Hinweise – die KI baut eine allgemeine Taxonomie.</span>", true);
+		let raw = "";
 		try {
-			const input = decks.map((deck, index) => "D" + index + " [" + deck + "]:\n" + byDeck.get(deck).map((text) => "- " + text).join("\n")).join("\n\n");
-			const raw = await AI.complete(
-				"Ordne die folgenden Karteikarten-Stapel in eine allgemeine, fachlich sinnvolle Wissenshierarchie ein. " +
-				"Das Fach ist breit und standardisiert (z. B. Mathematik, Biologie, Geschichte). Das Thema ist ein Teilgebiet " +
-				"(z. B. Analysis, Geometrie, Stochastik). Stapelnamen sind nur Hinweise: nicht jeden Stapel zu einem eigenen Fach machen, " +
-				"Abkürzungen normalisieren und verwandte Stapel zusammenführen.\n\n" + input +
-				'\n\nAntworte nur als JSON: {"decks":[{"index":0,"subject":"Mathematik","topic":"Analysis"}]}',
-				"Du bist ein präziser Lern-Bibliothekar. Verwende kurze deutsche Standardbezeichnungen und antworte nur mit gültigem JSON."
-			);
-			const result = parseJson(raw), mapped = new Map();
-			for (const item of result.decks || []) {
-				const index = Number(item.index), deck = decks[index];
-				const subject = normalizeSubject(String(item.subject || "").trim().slice(0, 50));
-				const topic = normalizeTopic(String(item.topic || "").trim().slice(0, 60), subject);
-				if (deck && subject && topic) mapped.set(deck, { deck, subject, topic });
-			}
-			return new Map(decks.map((deck) => [deck, mapped.get(deck) || fallbackTaxonomy(deck)]));
+			const req = CORE.graphTaxonomyRequest(pairs);
+			raw = String(await AI.complete(req.prompt, req.system) || "");
 		} catch (error) {
-			console.warn("Graph-Taxonomie: KI-Antwort unbrauchbar, lokale Einordnung wird verwendet.", error);
-			return new Map(decks.map((deck) => [deck, fallbackTaxonomy(deck)]));
+			console.warn("Graph-Taxonomie: KI nicht erreichbar, lokale Einordnung wird verwendet.", error);
 		}
+		return new Map(CORE.graphTaxonomy(raw, pairs).map((tax) => [tax.deck, tax]));
 	}
 
 	function clusterInWorker(cards, vectors, taxonomy) {
@@ -522,8 +477,9 @@ export const GRAPH = (() => {
 		if (!skill || !other) return;
 		setStatus("<b>Erzeuge Synthese-Frage</b><span>„" + U.esc(skill.title) + "“ × „" + U.esc(other.title) + "“</span>", true);
 		try {
-			const raw = await AI.complete('Formuliere eine anspruchsvolle Abruf- und Transferfrage zwischen „' + skill.title + '“ und „' + other.title + '“ samt knapper Musterantwort. Antworte nur als JSON {"frage":"...","antwort":"..."}.', "Du bist ein präziser Lerncoach.");
-			const result = parseJson(raw);
+			const req = CORE.graphSynthesisRequest(String(skill.title || ""), String(other.title || ""));
+			const result = CORE.graphSynthesis(String(await AI.complete(req.prompt, req.system) || ""));
+			if (!result) throw new Error("Die KI lieferte kein JSON.");
 			setStatus('<b>' + U.esc(result.frage || "Synthese-Frage") + '</b><span>' + U.esc(result.antwort || "") + '</span><button type="button" class="btn-sm" data-graph-save-synth data-front="' + U.esc(result.frage || "") + '" data-back="' + U.esc(result.antwort || "") + '">Als Karte speichern</button>');
 		} catch (error) { setStatus("<b>Synthese fehlgeschlagen</b><span>" + U.esc(String(error && error.message || error)) + "</span>"); }
 	}

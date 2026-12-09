@@ -8,6 +8,13 @@ import org.impala67.app.study.stats.SCard
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
+import uniffi.impala_ffi.GraphDeckCard
+import uniffi.impala_ffi.graphFallbackTaxonomy
+import uniffi.impala_ffi.graphSubjectId
+import uniffi.impala_ffi.graphTaxonomy
+import uniffi.impala_ffi.graphTaxonomyRequest
+import uniffi.impala_ffi.graphTopicId
+import uniffi.impala_ffi.graphHash
 
 /** Kennung der nativen Analyse im gespeicherten Graphen (`model`). */
 const val ANDROID_MODEL = "android-ai"
@@ -18,11 +25,9 @@ const val ANDROID_MODEL = "android-ai"
  * Lücken. Eigene Namen und manuelle Verbindungen aus dem alten Graphen bleiben erhalten.
  */
 class GraphAnalysis(private val store: ImpalaStore, private val prefs: DevicePrefs, private val onStatus: (String, String) -> Unit) {
-    private data class Tax(val subject: String, val topic: String)
-
     suspend fun run(cards: List<SCard>, old: JSONObject?, fingerprint: String): JSONObject {
         val tax = taxonomy(cards)
-        val groups = cards.groupBy { tax[it.deck] ?: fallback(it.deck) }
+        val groups = cards.groupBy { tax[it.deck] ?: graphFallbackTaxonomy(it.deck).let { t -> Tax(t.subject, t.topic) } }
         val skills = ArrayList<JSONObject>()
         val used = HashSet<String>()
         for ((t, list) in groups) {
@@ -40,30 +45,13 @@ class GraphAnalysis(private val store: ImpalaStore, private val prefs: DevicePre
             .put("subjects", JSONArray(subjects)).put("topics", JSONArray(topics)).put("skills", JSONArray(unique)).put("bridges", JSONArray(bridges(unique, old)))
     }
 
+    /** Fach und Thema je Stapel: Anfrage, Auswertung und Ersatzregeln im Kern (impala_ai::graph). */
     private suspend fun taxonomy(cards: List<SCard>): Map<String, Tax> {
-        val byDeck = cards.groupBy { it.deck }.mapValues { (_, l) -> l.take(3).map { it.front.replace(Regex("\\s+"), " ").take(140) } }
-        val decks = byDeck.keys.toList()
         onStatus("Erkenne Fächer und Themen", "Stapel sind nur Hinweise – die KI baut eine allgemeine Taxonomie.")
-        return runCatching {
-            val input = decks.mapIndexed { i, d -> "D$i [$d]:\n" + byDeck[d]!!.joinToString("\n") { "- $it" } }.joinToString("\n\n")
-            val raw = aiComplete(
-                store, prefs,
-                "Ordne die folgenden Karteikarten-Stapel in eine allgemeine, fachlich sinnvolle Wissenshierarchie ein. " +
-                    "Das Fach ist breit und standardisiert (z. B. Mathematik, Biologie, Geschichte). Das Thema ist ein Teilgebiet " +
-                    "(z. B. Analysis, Geometrie, Stochastik). Stapelnamen sind nur Hinweise: nicht jeden Stapel zu einem eigenen Fach machen, " +
-                    "Abkürzungen normalisieren und verwandte Stapel zusammenführen.\n\n" + input +
-                    "\n\nAntworte nur als JSON: {\"decks\":[{\"index\":0,\"subject\":\"Mathematik\",\"topic\":\"Analysis\"}]}",
-                "Du bist ein präziser Lern-Bibliothekar. Verwende kurze deutsche Standardbezeichnungen und antworte nur mit gültigem JSON.",
-            )
-            val mapped = HashMap<String, Tax>()
-            JSONObject(jsonIn(raw)!!).optJSONArray("decks").objects().forEach {
-                val deck = decks.getOrNull(it.optInt("index", -1)) ?: return@forEach
-                val subject = it.optString("subject").trim().take(50)
-                val topic = it.optString("topic").trim().take(60)
-                if (subject.isNotEmpty() && topic.isNotEmpty()) mapped[deck] = Tax(subject, if (topic == subject) "Grundlagen" else topic)
-            }
-            decks.associateWith { mapped[it] ?: fallback(it) }
-        }.getOrElse { decks.associateWith(::fallback) }
+        val input = cards.map { GraphDeckCard(it.deck, it.front) }
+        val request = graphTaxonomyRequest(input)
+        val raw = runCatching { aiComplete(store, prefs, request.prompt, request.system) }.getOrDefault("")
+        return graphTaxonomy(raw, input).associate { it.deck to Tax(it.subject, it.topic) }
     }
 
     private suspend fun nameGroup(t: Tax, cards: List<SCard>, old: JSONObject?, used: MutableSet<String>): List<JSONObject> {
@@ -157,23 +145,8 @@ class GraphAnalysis(private val store: ImpalaStore, private val prefs: DevicePre
         return (manual + gaps).filter { seen.add(listOf(it.optString("a"), it.optString("b")).sorted().joinToString("|")) }
     }
 
-    private fun fallback(deck: String): Tax {
-        val leaf = deck.split("::").last().trim().ifEmpty { "Grundlagen" }
-        val v = deck.lowercase()
-        val rules = listOf(
-            Regex("mathe|analysis|algebra|geometr|\\bgeo\\b|stochast|statistik|wahrscheinlich|trigonom|integral|differential") to "Mathematik",
-            Regex("biolog|zell|genetik|ökolog|evolution|anatom") to "Biologie",
-            Regex("physik|mechanik|elektr|optik|thermodynam") to "Physik",
-            Regex("chemie|organik|anorganik|reaktion|atom") to "Chemie",
-            Regex("geschicht|antike|mittelalter|neuzeit|krieg") to "Geschichte",
-            Regex("informatik|programm|algorithm|datenbank|netzwerk") to "Informatik",
-            Regex("deutsch|literatur|grammatik|sprache") to "Deutsch",
-            Regex("englisch|english") to "Englisch",
-        )
-        val subject = rules.firstOrNull { it.first.containsMatchIn(v) }?.second ?: deck.split("::").first().trim().ifEmpty { "Allgemeines Wissen" }
-        return Tax(subject, if (leaf == subject) "Grundlagen" else leaf)
-    }
+    private data class Tax(val subject: String, val topic: String)
 
-    private fun subjectId(name: String) = "sub:" + graphHash(name.lowercase())
-    private fun topicId(subject: String, name: String) = "topic:" + graphHash(subject.lowercase() + "|" + name.lowercase())
+    private fun subjectId(name: String) = graphSubjectId(name)
+    private fun topicId(subject: String, name: String) = graphTopicId(subject, name)
 }

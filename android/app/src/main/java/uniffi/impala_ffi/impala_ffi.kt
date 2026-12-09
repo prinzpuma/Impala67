@@ -1764,6 +1764,22 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1884,6 +1900,22 @@ fun uniffi_impala_ffi_checksum_func_format_sync_usage(
 fun uniffi_impala_ffi_checksum_func_generate_sync_key(
 ): Short
 fun uniffi_impala_ffi_checksum_func_grade_tier(
+): Short
+fun uniffi_impala_ffi_checksum_func_graph_fallback_taxonomy(
+): Short
+fun uniffi_impala_ffi_checksum_func_graph_hash(
+): Short
+fun uniffi_impala_ffi_checksum_func_graph_subject_id(
+): Short
+fun uniffi_impala_ffi_checksum_func_graph_synthesis(
+): Short
+fun uniffi_impala_ffi_checksum_func_graph_synthesis_request(
+): Short
+fun uniffi_impala_ffi_checksum_func_graph_taxonomy(
+): Short
+fun uniffi_impala_ffi_checksum_func_graph_taxonomy_request(
+): Short
+fun uniffi_impala_ffi_checksum_func_graph_topic_id(
 ): Short
 fun uniffi_impala_ffi_checksum_func_greeting(
 ): Short
@@ -3321,6 +3353,22 @@ fun uniffi_impala_ffi_fn_func_generate_sync_key(uniffi_out_err: UniffiRustCallSt
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_grade_tier(`grade`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_impala_ffi_fn_func_graph_fallback_taxonomy(`deck`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_graph_hash(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_graph_subject_id(`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_graph_synthesis(`raw`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_graph_synthesis_request(`a`: RustBuffer.ByValue,`b`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_graph_taxonomy(`raw`: RustBuffer.ByValue,`cards`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_graph_taxonomy_request(`cards`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_graph_topic_id(`subject`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_greeting(`hour`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_build_pdf(`pages`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3726,6 +3774,30 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_grade_tier() != 15175.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_graph_fallback_taxonomy() != 3809.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_graph_hash() != 10546.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_graph_subject_id() != 27263.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_graph_synthesis() != 45251.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_graph_synthesis_request() != 15427.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_graph_taxonomy() != 50881.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_graph_taxonomy_request() != 38814.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_graph_topic_id() != 25451.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_greeting() != 33026.toShort()) {
@@ -17884,6 +17956,115 @@ public object FfiConverterTypeGradeInfo: FfiConverterRustBuffer<GradeInfo> {
 
 
 
+/**
+ * Eine Karte für die Einordnung: Stapel und Vorderseite.
+ */
+data class GraphDeckCard (
+    var `deck`: kotlin.String, 
+    var `front`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGraphDeckCard: FfiConverterRustBuffer<GraphDeckCard> {
+    override fun read(buf: ByteBuffer): GraphDeckCard {
+        return GraphDeckCard(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GraphDeckCard) = (
+            FfiConverterString.allocationSize(value.`deck`) +
+            FfiConverterString.allocationSize(value.`front`)
+    )
+
+    override fun write(value: GraphDeckCard, buf: ByteBuffer) {
+            FfiConverterString.write(value.`deck`, buf)
+            FfiConverterString.write(value.`front`, buf)
+    }
+}
+
+
+
+/**
+ * Transferfrage zwischen zwei Unterthemen.
+ */
+data class GraphSynthesis (
+    var `question`: kotlin.String, 
+    var `answer`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGraphSynthesis: FfiConverterRustBuffer<GraphSynthesis> {
+    override fun read(buf: ByteBuffer): GraphSynthesis {
+        return GraphSynthesis(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GraphSynthesis) = (
+            FfiConverterString.allocationSize(value.`question`) +
+            FfiConverterString.allocationSize(value.`answer`)
+    )
+
+    override fun write(value: GraphSynthesis, buf: ByteBuffer) {
+            FfiConverterString.write(value.`question`, buf)
+            FfiConverterString.write(value.`answer`, buf)
+    }
+}
+
+
+
+/**
+ * Fach und Thema eines Stapels.
+ */
+data class GraphTaxonomy (
+    var `deck`: kotlin.String, 
+    var `subject`: kotlin.String, 
+    var `topic`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGraphTaxonomy: FfiConverterRustBuffer<GraphTaxonomy> {
+    override fun read(buf: ByteBuffer): GraphTaxonomy {
+        return GraphTaxonomy(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GraphTaxonomy) = (
+            FfiConverterString.allocationSize(value.`deck`) +
+            FfiConverterString.allocationSize(value.`subject`) +
+            FfiConverterString.allocationSize(value.`topic`)
+    )
+
+    override fun write(value: GraphTaxonomy, buf: ByteBuffer) {
+            FfiConverterString.write(value.`deck`, buf)
+            FfiConverterString.write(value.`subject`, buf)
+            FfiConverterString.write(value.`topic`, buf)
+    }
+}
+
+
+
 data class HardCardRecord (
     var `id`: kotlin.String, 
     var `front`: kotlin.String, 
@@ -25816,6 +25997,38 @@ public object FfiConverterOptionalTypeFileData: FfiConverterRustBuffer<FileData?
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeGraphSynthesis: FfiConverterRustBuffer<GraphSynthesis?> {
+    override fun read(buf: ByteBuffer): GraphSynthesis? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeGraphSynthesis.read(buf)
+    }
+
+    override fun allocationSize(value: GraphSynthesis?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeGraphSynthesis.allocationSize(value)
+        }
+    }
+
+    override fun write(value: GraphSynthesis?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeGraphSynthesis.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeHeftImageData: FfiConverterRustBuffer<HeftImageData?> {
     override fun read(buf: ByteBuffer): HeftImageData? {
         if (buf.get().toInt() == 0) {
@@ -27330,6 +27543,62 @@ public object FfiConverterSequenceTypeGradeInfo: FfiConverterRustBuffer<List<Gra
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeGradeInfo.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeGraphDeckCard: FfiConverterRustBuffer<List<GraphDeckCard>> {
+    override fun read(buf: ByteBuffer): List<GraphDeckCard> {
+        val len = buf.getInt()
+        return List<GraphDeckCard>(len) {
+            FfiConverterTypeGraphDeckCard.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<GraphDeckCard>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeGraphDeckCard.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<GraphDeckCard>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeGraphDeckCard.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeGraphTaxonomy: FfiConverterRustBuffer<List<GraphTaxonomy>> {
+    override fun read(buf: ByteBuffer): List<GraphTaxonomy> {
+        val len = buf.getInt()
+        return List<GraphTaxonomy>(len) {
+            FfiConverterTypeGraphTaxonomy.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<GraphTaxonomy>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeGraphTaxonomy.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<GraphTaxonomy>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeGraphTaxonomy.write(it, buf)
         }
     }
 }
@@ -29414,6 +29683,102 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_grade_tier(
         FfiConverterDouble.lower(`grade`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Einordnung eines Stapels ohne KI.
+         */ fun `graphFallbackTaxonomy`(`deck`: kotlin.String): GraphTaxonomy {
+            return FfiConverterTypeGraphTaxonomy.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_fallback_taxonomy(
+        FfiConverterString.lower(`deck`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * FNV-1a-Kennung wie `hash` in graph.js (IDs von Unterthemen, Lücken und Verbindungen).
+         */ fun `graphHash`(`text`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_hash(
+        FfiConverterString.lower(`text`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * ID eines Fachs (`sub:…`).
+         */ fun `graphSubjectId`(`name`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_subject_id(
+        FfiConverterString.lower(`name`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Frage und Antwort aus der KI-Antwort; `None` ohne JSON.
+         */ fun `graphSynthesis`(`raw`: kotlin.String): GraphSynthesis? {
+            return FfiConverterOptionalTypeGraphSynthesis.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_synthesis(
+        FfiConverterString.lower(`raw`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Anfrage: Transferfrage zwischen den Unterthemen `a` und `b`.
+         */ fun `graphSynthesisRequest`(`a`: kotlin.String, `b`: kotlin.String): AiRequest {
+            return FfiConverterTypeAiRequest.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_synthesis_request(
+        FfiConverterString.lower(`a`),FfiConverterString.lower(`b`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Einordnung aller Stapel aus der KI-Antwort `raw` (leer = ohne KI, nur Ersatzregeln).
+         */ fun `graphTaxonomy`(`raw`: kotlin.String, `cards`: List<GraphDeckCard>): List<GraphTaxonomy> {
+            return FfiConverterSequenceTypeGraphTaxonomy.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_taxonomy(
+        FfiConverterString.lower(`raw`),FfiConverterSequenceTypeGraphDeckCard.lower(`cards`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Anfrage: Stapel in Fach und Thema einordnen.
+         */ fun `graphTaxonomyRequest`(`cards`: List<GraphDeckCard>): AiRequest {
+            return FfiConverterTypeAiRequest.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_taxonomy_request(
+        FfiConverterSequenceTypeGraphDeckCard.lower(`cards`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * ID eines Themas (`topic:…`).
+         */ fun `graphTopicId`(`subject`: kotlin.String, `name`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_topic_id(
+        FfiConverterString.lower(`subject`),FfiConverterString.lower(`name`),_status)
 }
     )
     }

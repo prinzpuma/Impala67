@@ -18,6 +18,7 @@ pub mod edit;
 pub mod error;
 pub mod feynman;
 pub mod flat;
+pub mod graph;
 pub mod message;
 pub mod papers;
 pub mod prompt;

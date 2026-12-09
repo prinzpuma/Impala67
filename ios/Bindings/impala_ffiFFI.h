@@ -2313,6 +2313,46 @@ RustBuffer uniffi_impala_ffi_fn_func_generate_sync_key(RustCallStatus *_Nonnull 
 uint8_t uniffi_impala_ffi_fn_func_grade_tier(double grade, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_FALLBACK_TAXONOMY
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_FALLBACK_TAXONOMY
+RustBuffer uniffi_impala_ffi_fn_func_graph_fallback_taxonomy(RustBuffer deck, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_HASH
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_HASH
+RustBuffer uniffi_impala_ffi_fn_func_graph_hash(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_SUBJECT_ID
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_SUBJECT_ID
+RustBuffer uniffi_impala_ffi_fn_func_graph_subject_id(RustBuffer name, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_SYNTHESIS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_SYNTHESIS
+RustBuffer uniffi_impala_ffi_fn_func_graph_synthesis(RustBuffer raw, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_SYNTHESIS_REQUEST
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_SYNTHESIS_REQUEST
+RustBuffer uniffi_impala_ffi_fn_func_graph_synthesis_request(RustBuffer a, RustBuffer b, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_TAXONOMY
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_TAXONOMY
+RustBuffer uniffi_impala_ffi_fn_func_graph_taxonomy(RustBuffer raw, RustBuffer cards, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_TAXONOMY_REQUEST
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_TAXONOMY_REQUEST
+RustBuffer uniffi_impala_ffi_fn_func_graph_taxonomy_request(RustBuffer cards, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_TOPIC_ID
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_TOPIC_ID
+RustBuffer uniffi_impala_ffi_fn_func_graph_topic_id(RustBuffer subject, RustBuffer name, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GREETING
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GREETING
 RustBuffer uniffi_impala_ffi_fn_func_greeting(uint32_t hour, RustCallStatus *_Nonnull out_status
@@ -3218,6 +3258,54 @@ uint16_t uniffi_impala_ffi_checksum_func_generate_sync_key(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRADE_TIER
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRADE_TIER
 uint16_t uniffi_impala_ffi_checksum_func_grade_tier(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_FALLBACK_TAXONOMY
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_FALLBACK_TAXONOMY
+uint16_t uniffi_impala_ffi_checksum_func_graph_fallback_taxonomy(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_HASH
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_HASH
+uint16_t uniffi_impala_ffi_checksum_func_graph_hash(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_SUBJECT_ID
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_SUBJECT_ID
+uint16_t uniffi_impala_ffi_checksum_func_graph_subject_id(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_SYNTHESIS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_SYNTHESIS
+uint16_t uniffi_impala_ffi_checksum_func_graph_synthesis(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_SYNTHESIS_REQUEST
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_SYNTHESIS_REQUEST
+uint16_t uniffi_impala_ffi_checksum_func_graph_synthesis_request(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_TAXONOMY
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_TAXONOMY
+uint16_t uniffi_impala_ffi_checksum_func_graph_taxonomy(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_TAXONOMY_REQUEST
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_TAXONOMY_REQUEST
+uint16_t uniffi_impala_ffi_checksum_func_graph_taxonomy_request(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_TOPIC_ID
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_TOPIC_ID
+uint16_t uniffi_impala_ffi_checksum_func_graph_topic_id(void
     
 );
 #endif

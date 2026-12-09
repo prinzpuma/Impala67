@@ -396,6 +396,59 @@ pub fn weak_spot_card(title: &str, raw: &str) -> JsValue {
     to_js(&serde_json::json!({ "front": front, "back": back, "deck": WEAK_SPOT_DECK }))
 }
 
+/// Wissensgraph: FNV-1a-Kennung wie früher `hash` in graph.js.
+#[wasm_bindgen(js_name = graphHash)]
+pub fn graph_hash(text: &str) -> String {
+    impala_ai::graph::graph_hash(text)
+}
+
+fn deck_cards(cards_json: &str) -> Result<Vec<(String, String)>, JsError> {
+    serde_json::from_str(cards_json).map_err(|e| JsError::new(&e.to_string()))
+}
+
+/// Wissensgraph: Anfrage `{ prompt, system }`, die Stapel einzuordnen; `cards_json`: `[[stapel, vorderseite]]`.
+#[wasm_bindgen(js_name = graphTaxonomyRequest)]
+pub fn graph_taxonomy_request(cards_json: &str) -> Result<JsValue, JsError> {
+    use impala_ai::graph::{TAXONOMY_SYSTEM, taxonomy_prompt};
+    let cards = deck_cards(cards_json)?;
+    Ok(to_js(&serde_json::json!({ "prompt": taxonomy_prompt(&cards), "system": TAXONOMY_SYSTEM })))
+}
+
+/// Wissensgraph: `[{ deck, subject, topic }]` aus der KI-Antwort (leer = nur Ersatzregeln).
+#[wasm_bindgen(js_name = graphTaxonomy)]
+pub fn graph_taxonomy(raw: &str, cards_json: &str) -> Result<JsValue, JsError> {
+    let list = impala_ai::graph::parse_taxonomy(raw, &deck_cards(cards_json)?);
+    Ok(to_js(&serde_json::to_value(list).unwrap_or_default()))
+}
+
+/// Wissensgraph: Kurzform eines Themas normalisieren (gleich dem Fach = „Grundlagen“).
+#[wasm_bindgen(js_name = graphNormalizeTopic)]
+pub fn graph_normalize_topic(value: &str, subject: &str) -> String {
+    impala_ai::graph::normalize_topic(value, subject)
+}
+
+/// Wissensgraph: Einordnung eines Stapels ohne KI `{ deck, subject, topic }`.
+#[wasm_bindgen(js_name = graphFallbackTaxonomy)]
+pub fn graph_fallback_taxonomy(deck: &str) -> JsValue {
+    to_js(&serde_json::to_value(impala_ai::graph::fallback_taxonomy(deck)).unwrap_or_default())
+}
+
+/// Wissensgraph: Anfrage `{ prompt, system }` für die Synthese-Frage.
+#[wasm_bindgen(js_name = graphSynthesisRequest)]
+pub fn graph_synthesis_request(a: &str, b: &str) -> JsValue {
+    use impala_ai::graph::{SYNTHESIS_SYSTEM, synthesis_prompt};
+    to_js(&serde_json::json!({ "prompt": synthesis_prompt(a, b), "system": SYNTHESIS_SYSTEM }))
+}
+
+/// Wissensgraph: `{ frage, antwort }` aus der KI-Antwort, `null` ohne JSON.
+#[wasm_bindgen(js_name = graphSynthesis)]
+pub fn graph_synthesis(raw: &str) -> JsValue {
+    match impala_ai::graph::parse_synthesis(raw) {
+        Some((frage, antwort)) => to_js(&serde_json::json!({ "frage": frage, "antwort": antwort })),
+        None => JsValue::NULL,
+    }
+}
+
 /// Feynman-Prüfung: Anfrage `{ prompt, system }` an die KI.
 #[wasm_bindgen(js_name = feynmanRequest)]
 pub fn feynman_request(front: &str, back: &str, explanation: &str) -> JsValue {

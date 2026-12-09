@@ -22,6 +22,7 @@ mod database;
 mod decks;
 mod drive;
 mod feynman;
+mod graph;
 mod heft;
 mod heft_erase;
 mod heft_export;
