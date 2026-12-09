@@ -37,6 +37,18 @@ impl From<CoreParsedCards> for ParsedCards {
     }
 }
 
+/// Anweisung für eine beliebige KI, Karten im TXT-Format zu schreiben („KI-Anweisung kopieren“).
+#[uniffi::export]
+pub fn card_ai_prompt() -> String {
+    card_transfer::card_ai_prompt()
+}
+
+/// Beispiel des TXT-Formats („TXT-Format anzeigen“).
+#[uniffi::export]
+pub fn card_format_example() -> String {
+    card_transfer::CARD_FORMAT_EXAMPLE.to_owned()
+}
+
 /// Impala-TXT-Format schreiben (`impala67-karten.txt`).
 #[uniffi::export]
 pub fn card_export_txt(cards: Vec<PlainCard>) -> String {

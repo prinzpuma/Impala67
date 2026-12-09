@@ -11,6 +11,29 @@ use serde_json::Value;
 
 pub const TXT_HEADER: &str = "# Impala67-Karteikarten v1";
 
+/// Beispiel des TXT-Formats („TXT-Format anzeigen“), beginnt mit [`TXT_HEADER`].
+pub const CARD_FORMAT_EXAMPLE: &str = "# Impala67-Karteikarten v1
+
+@stapel Biologie::Zellbiologie
+@frage
+Welche Aufgabe haben Mitochondrien?
+@antwort
+Sie erzeugen den Großteil des ATP durch Zellatmung.
+---";
+
+/// Anweisung zum Kopieren in eine beliebige KI („KI-Anweisung kopieren“): erzeugt Karten im TXT-Format.
+pub fn card_ai_prompt() -> String {
+    format!(
+        "Erstelle eine UTF-8-Textdatei mit Karteikarten im Impala67-Format.
+Nutze für jede Themengruppe \"@stapel Eltern::Unterstapel\". Schreibe jede Karte als
+\"@frage\", danach die Frage, dann \"@antwort\" und danach die Antwort. Frage und
+Antwort dürfen mehrere Zeilen und Markdown enthalten. Trenne Karten mit \"---\".
+Gib ausschließlich den Inhalt der Textdatei aus.
+
+{CARD_FORMAT_EXAMPLE}"
+    )
+}
+
 fn deserialize_lenient_string<'de, D>(deserializer: D) -> Result<String, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -726,6 +749,17 @@ pub fn strip_html(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ki_anweisung_endet_mit_lesbarem_beispiel() {
+        let prompt = card_ai_prompt();
+        assert!(prompt.starts_with("Erstelle eine UTF-8-Textdatei"));
+        assert!(prompt.ends_with(&format!("\n\n{CARD_FORMAT_EXAMPLE}")));
+        assert!(CARD_FORMAT_EXAMPLE.starts_with(TXT_HEADER));
+        let parsed = parse_impala_txt(CARD_FORMAT_EXAMPLE, "Standard");
+        assert_eq!(parsed.cards.len(), 1);
+        assert_eq!(parsed.cards[0].deck, "Biologie::Zellbiologie");
+    }
 
     #[test]
     fn test_plain_card_lenient_deserialization() {

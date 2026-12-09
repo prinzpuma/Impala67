@@ -28968,6 +28968,15 @@ public func blocksToMarkdown(blocks: [MdBlock]) -> String  {
 })
 }
 /**
+ * Anweisung für eine beliebige KI, Karten im TXT-Format zu schreiben („KI-Anweisung kopieren“).
+ */
+public func cardAiPrompt() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_card_ai_prompt($0
+    )
+})
+}
+/**
  * Zählt Duplikate innerhalb der Karten und gegenüber bestehenden Schlüsseln.
  */
 public func cardDuplicateCount(cards: [PlainCard], seenKeys: [String]) -> UInt64  {
@@ -28995,6 +29004,15 @@ public func cardExportTxt(cards: [PlainCard]) -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_card_export_txt(
         FfiConverterSequenceTypePlainCard.lower(cards),$0
+    )
+})
+}
+/**
+ * Beispiel des TXT-Formats („TXT-Format anzeigen“).
+ */
+public func cardFormatExample() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_card_format_example($0
     )
 })
 }
@@ -30024,6 +30042,28 @@ public func syncRetryDelayMs(attempt: UInt32) -> UInt64  {
 })
 }
 /**
+ * Karte aus der KI-Antwort `raw` (ohne brauchbare Antwort eine Erklär-Karte), Stapel „Problemzonen“.
+ */
+public func weakSpotCard(title: String, raw: String) -> PlainCard  {
+    return try!  FfiConverterTypePlainCard_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_weak_spot_card(
+        FfiConverterString.lower(title),
+        FfiConverterString.lower(raw),$0
+    )
+})
+}
+/**
+ * Problemzone der Lernanalyse: Anfrage für eine Abruf-Karte aus der Notiz.
+ */
+public func weakSpotRequest(title: String, content: String) -> AiRequest  {
+    return try!  FfiConverterTypeAiRequest_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_weak_spot_request(
+        FfiConverterString.lower(title),
+        FfiConverterString.lower(content),$0
+    )
+})
+}
+/**
  * Markierten Text in `{{cN::…}}` setzen (N = nächste freie Nummer); ohne Markierung eine
  * leere Lücke an der Schreibmarke. Positionen als UTF-16-Code-Units (Swift / Kotlin).
  */
@@ -30085,6 +30125,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_blocks_to_markdown() != 45823) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_card_ai_prompt() != 100) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_card_duplicate_count() != 52385) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -30092,6 +30135,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_card_export_txt() != 20181) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_card_format_example() != 58715) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_card_key() != 32824) {
@@ -30383,6 +30429,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_sync_retry_delay_ms() != 52390) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_weak_spot_card() != 44977) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_weak_spot_request() != 30625) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_wrap_cloze() != 62727) {

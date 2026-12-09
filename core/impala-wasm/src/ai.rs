@@ -381,6 +381,21 @@ pub fn article_text(raw: &str, fallback_title: &str) -> JsValue {
     }
 }
 
+/// Problemzone der Lernanalyse: Anfrage `{ prompt, system }` für eine Abruf-Karte aus der Notiz.
+#[wasm_bindgen(js_name = weakSpotRequest)]
+pub fn weak_spot_request(title: &str, content: &str) -> JsValue {
+    use impala_ai::weak_card::{CARD_AUTHOR_SYSTEM, weak_spot_prompt};
+    to_js(&serde_json::json!({ "prompt": weak_spot_prompt(title, content), "system": CARD_AUTHOR_SYSTEM }))
+}
+
+/// Problemzone: Karte `{ front, back, deck }` aus der KI-Antwort (sonst Erklär-Karte).
+#[wasm_bindgen(js_name = weakSpotCard)]
+pub fn weak_spot_card(title: &str, raw: &str) -> JsValue {
+    use impala_ai::weak_card::{WEAK_SPOT_DECK, weak_spot_card};
+    let (front, back) = weak_spot_card(title, raw);
+    to_js(&serde_json::json!({ "front": front, "back": back, "deck": WEAK_SPOT_DECK }))
+}
+
 /// Feynman-Prüfung: Anfrage `{ prompt, system }` an die KI.
 #[wasm_bindgen(js_name = feynmanRequest)]
 pub fn feynman_request(front: &str, back: &str, explanation: &str) -> JsValue {

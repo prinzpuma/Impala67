@@ -11,25 +11,11 @@ typealias ParsedCards = uniffi.impala_ffi.ParsedCards
  * Reines Datenformat, delegiert an den Rust-Kern (`uniffi.impala_ffi` / `impala-model`).
  */
 object CardText {
-    const val TXT_HEADER = "# Impala67-Karteikarten v1"
+    /** Anweisung für eine beliebige KI, Karten im TXT-Format zu schreiben (aus dem Kern). */
+    val AI_CARD_PROMPT: String get() = uniffi.impala_ffi.cardAiPrompt()
 
-    val AI_CARD_PROMPT = """Erstelle eine UTF-8-Textdatei mit Karteikarten im Impala67-Format.
-Nutze für jede Themengruppe "@stapel Eltern::Unterstapel". Schreibe jede Karte als
-"@frage", danach die Frage, dann "@antwort" und danach die Antwort. Frage und
-Antwort dürfen mehrere Zeilen und Markdown enthalten. Trenne Karten mit "---".
-Gib ausschließlich den Inhalt der Textdatei aus.
-
-$TXT_HEADER
-
-@stapel Biologie::Zellbiologie
-@frage
-Welche Aufgabe haben Mitochondrien?
-@antwort
-Sie erzeugen den Großteil des ATP durch Zellatmung.
----"""
-
-    /** Beispiel ohne die Einleitung (Aufklappbereich „TXT-Format anzeigen“). */
-    val FORMAT_EXAMPLE get() = AI_CARD_PROMPT.split("\n\n").drop(1).joinToString("\n\n")
+    /** Beispiel des TXT-Formats (Aufklappbereich „TXT-Format anzeigen“). */
+    val FORMAT_EXAMPLE: String get() = uniffi.impala_ffi.cardFormatExample()
 
     fun exportTxt(cards: List<PlainCard>): String = uniffi.impala_ffi.cardExportTxt(cards)
 

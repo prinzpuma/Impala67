@@ -2074,6 +2074,12 @@ RustBuffer uniffi_impala_ffi_fn_func_article_text(RustBuffer raw, RustBuffer fal
 RustBuffer uniffi_impala_ffi_fn_func_blocks_to_markdown(RustBuffer blocks, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CARD_AI_PROMPT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CARD_AI_PROMPT
+RustBuffer uniffi_impala_ffi_fn_func_card_ai_prompt(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CARD_DUPLICATE_COUNT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CARD_DUPLICATE_COUNT
 uint64_t uniffi_impala_ffi_fn_func_card_duplicate_count(RustBuffer cards, RustBuffer seen_keys, RustCallStatus *_Nonnull out_status
@@ -2087,6 +2093,12 @@ RustBuffer uniffi_impala_ffi_fn_func_card_export_csv(RustBuffer cards, RustCallS
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CARD_EXPORT_TXT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CARD_EXPORT_TXT
 RustBuffer uniffi_impala_ffi_fn_func_card_export_txt(RustBuffer cards, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CARD_FORMAT_EXAMPLE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CARD_FORMAT_EXAMPLE
+RustBuffer uniffi_impala_ffi_fn_func_card_format_example(RustCallStatus *_Nonnull out_status
+    
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CARD_KEY
@@ -2584,6 +2596,16 @@ uint64_t uniffi_impala_ffi_fn_func_sync_reconnect_delay_ms(uint32_t attempt, Rus
 uint64_t uniffi_impala_ffi_fn_func_sync_retry_delay_ms(uint32_t attempt, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_WEAK_SPOT_CARD
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_WEAK_SPOT_CARD
+RustBuffer uniffi_impala_ffi_fn_func_weak_spot_card(RustBuffer title, RustBuffer raw, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_WEAK_SPOT_REQUEST
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_WEAK_SPOT_REQUEST
+RustBuffer uniffi_impala_ffi_fn_func_weak_spot_request(RustBuffer title, RustBuffer content, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_WRAP_CLOZE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_WRAP_CLOZE
 RustBuffer uniffi_impala_ffi_fn_func_wrap_cloze(RustBuffer text, uint32_t selection_start, uint32_t selection_end, RustCallStatus *_Nonnull out_status
@@ -2923,6 +2945,12 @@ uint16_t uniffi_impala_ffi_checksum_func_blocks_to_markdown(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CARD_AI_PROMPT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CARD_AI_PROMPT
+uint16_t uniffi_impala_ffi_checksum_func_card_ai_prompt(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CARD_DUPLICATE_COUNT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CARD_DUPLICATE_COUNT
 uint16_t uniffi_impala_ffi_checksum_func_card_duplicate_count(void
@@ -2938,6 +2966,12 @@ uint16_t uniffi_impala_ffi_checksum_func_card_export_csv(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CARD_EXPORT_TXT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CARD_EXPORT_TXT
 uint16_t uniffi_impala_ffi_checksum_func_card_export_txt(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CARD_FORMAT_EXAMPLE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CARD_FORMAT_EXAMPLE
+uint16_t uniffi_impala_ffi_checksum_func_card_format_example(void
     
 );
 #endif
@@ -3520,6 +3554,18 @@ uint16_t uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_RETRY_DELAY_MS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_RETRY_DELAY_MS
 uint16_t uniffi_impala_ffi_checksum_func_sync_retry_delay_ms(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_WEAK_SPOT_CARD
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_WEAK_SPOT_CARD
+uint16_t uniffi_impala_ffi_checksum_func_weak_spot_card(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_WEAK_SPOT_REQUEST
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_WEAK_SPOT_REQUEST
+uint16_t uniffi_impala_ffi_checksum_func_weak_spot_request(void
     
 );
 #endif

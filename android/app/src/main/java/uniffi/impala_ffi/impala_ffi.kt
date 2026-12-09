@@ -1756,6 +1756,14 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1785,11 +1793,15 @@ fun uniffi_impala_ffi_checksum_func_article_text(
 ): Short
 fun uniffi_impala_ffi_checksum_func_blocks_to_markdown(
 ): Short
+fun uniffi_impala_ffi_checksum_func_card_ai_prompt(
+): Short
 fun uniffi_impala_ffi_checksum_func_card_duplicate_count(
 ): Short
 fun uniffi_impala_ffi_checksum_func_card_export_csv(
 ): Short
 fun uniffi_impala_ffi_checksum_func_card_export_txt(
+): Short
+fun uniffi_impala_ffi_checksum_func_card_format_example(
 ): Short
 fun uniffi_impala_ffi_checksum_func_card_key(
 ): Short
@@ -1984,6 +1996,10 @@ fun uniffi_impala_ffi_checksum_func_slash_commands(
 fun uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms(
 ): Short
 fun uniffi_impala_ffi_checksum_func_sync_retry_delay_ms(
+): Short
+fun uniffi_impala_ffi_checksum_func_weak_spot_card(
+): Short
+fun uniffi_impala_ffi_checksum_func_weak_spot_request(
 ): Short
 fun uniffi_impala_ffi_checksum_func_wrap_cloze(
 ): Short
@@ -3213,11 +3229,15 @@ fun uniffi_impala_ffi_fn_func_article_text(`raw`: RustBuffer.ByValue,`fallbackTi
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_blocks_to_markdown(`blocks`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_card_ai_prompt(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_card_duplicate_count(`cards`: RustBuffer.ByValue,`seenKeys`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 fun uniffi_impala_ffi_fn_func_card_export_csv(`cards`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_card_export_txt(`cards`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_card_format_example(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_card_key(`front`: RustBuffer.ByValue,`back`: RustBuffer.ByValue,`deck`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3413,6 +3433,10 @@ fun uniffi_impala_ffi_fn_func_sync_reconnect_delay_ms(`attempt`: Int,uniffi_out_
 ): Long
 fun uniffi_impala_ffi_fn_func_sync_retry_delay_ms(`attempt`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
+fun uniffi_impala_ffi_fn_func_weak_spot_card(`title`: RustBuffer.ByValue,`raw`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_weak_spot_request(`title`: RustBuffer.ByValue,`content`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_wrap_cloze(`text`: RustBuffer.ByValue,`selectionStart`: Int,`selectionEnd`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_ws_ping_interval_ms(uniffi_out_err: UniffiRustCallStatus, 
@@ -3566,6 +3590,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_blocks_to_markdown() != 45823.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_card_ai_prompt() != 100.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_card_duplicate_count() != 52385.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3573,6 +3600,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_card_export_txt() != 20181.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_card_format_example() != 58715.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_card_key() != 32824.toShort()) {
@@ -3864,6 +3894,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_sync_retry_delay_ms() != 52390.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_weak_spot_card() != 44977.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_weak_spot_request() != 30625.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_wrap_cloze() != 62727.toShort()) {
@@ -28827,6 +28863,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Anweisung für eine beliebige KI, Karten im TXT-Format zu schreiben („KI-Anweisung kopieren“).
+         */ fun `cardAiPrompt`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_card_ai_prompt(
+        _status)
+}
+    )
+    }
+    
+
+        /**
          * Zählt Duplikate innerhalb der Karten und gegenüber bestehenden Schlüsseln.
          */ fun `cardDuplicateCount`(`cards`: List<PlainCard>, `seenKeys`: List<kotlin.String>): kotlin.ULong {
             return FfiConverterULong.lift(
@@ -28857,6 +28905,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_card_export_txt(
         FfiConverterSequenceTypePlainCard.lower(`cards`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Beispiel des TXT-Formats („TXT-Format anzeigen“).
+         */ fun `cardFormatExample`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_card_format_example(
+        _status)
 }
     )
     }
@@ -29989,6 +30049,30 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_sync_retry_delay_ms(
         FfiConverterUInt.lower(`attempt`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Karte aus der KI-Antwort `raw` (ohne brauchbare Antwort eine Erklär-Karte), Stapel „Problemzonen“.
+         */ fun `weakSpotCard`(`title`: kotlin.String, `raw`: kotlin.String): PlainCard {
+            return FfiConverterTypePlainCard.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_weak_spot_card(
+        FfiConverterString.lower(`title`),FfiConverterString.lower(`raw`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Problemzone der Lernanalyse: Anfrage für eine Abruf-Karte aus der Notiz.
+         */ fun `weakSpotRequest`(`title`: kotlin.String, `content`: kotlin.String): AiRequest {
+            return FfiConverterTypeAiRequest.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_weak_spot_request(
+        FfiConverterString.lower(`title`),FfiConverterString.lower(`content`),_status)
 }
     )
     }

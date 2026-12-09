@@ -84,17 +84,14 @@ export const ANALYSE = (() => {
 	async function cardFromPage(pageId) {
 		const pg = S.pages[pageId];
 		if (!pg) return;
-		let front = "Erkläre die Kernaussagen von „" + pg.title + "“ aus dem Gedächtnis.";
-		let back = "Selbst prüfen: Seite öffnen und mit der eigenen Erklärung vergleichen.";
+		// Anfrage und Auswertung im Rust-Kern (impala_ai::weak_card); ohne KI-Antwort eine Erklär-Karte
+		let raw = "";
 		try {
-			const raw = await AI.complete(
-				'Erstelle aus dieser Notiz GENAU EINE Karteikarte zur schwierigsten Kernidee. Antworte NUR als JSON {"front":"…","back":"…"}.\n\n' +
-				pg.title + "\n\n" + String(pg.content || "").slice(0, 6000),
-				"Du bist ein präziser Karteikarten-Autor. Antworte NUR mit gültigem JSON.");
-			const j = JSON.parse((raw.match(/\{[\s\S]*\}/) || ["{}"])[0]);
-			if (j.front && j.back) { front = j.front; back = j.back; }
-		} catch (err) { PERF_PROFILER.error("analyse-card-ai-error", err); /* Fallback-Karte reicht */ }
-		await STATE.dispatch("cardCreate", { id: U.uid(), front, back, pageId, deck: "Problemzonen" });
+			const req = CORE.weakSpotRequest(String(pg.title || ""), String(pg.content || ""));
+			raw = String(await AI.complete(req.prompt, req.system) || "");
+		} catch (err) { PERF_PROFILER.error("analyse-card-ai-error", err); }
+		const { front, back, deck } = CORE.weakSpotCard(String(pg.title || ""), raw);
+		await STATE.dispatch("cardCreate", { id: U.uid(), front, back, pageId, deck });
 		U.toast("Karte in „Problemzonen“ angelegt.", "success");
 	}
 

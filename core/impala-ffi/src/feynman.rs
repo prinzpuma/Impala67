@@ -42,3 +42,19 @@ pub fn feynman_verdict(card_id: String, raw: String) -> FeynmanVerdict {
         comment: v.comment,
     }
 }
+
+/// Problemzone der Lernanalyse: Anfrage für eine Abruf-Karte aus der Notiz.
+#[uniffi::export]
+pub fn weak_spot_request(title: String, content: String) -> AiRequest {
+    AiRequest {
+        prompt: impala_ai::weak_card::weak_spot_prompt(&title, &content),
+        system: impala_ai::weak_card::CARD_AUTHOR_SYSTEM.to_owned(),
+    }
+}
+
+/// Karte aus der KI-Antwort `raw` (ohne brauchbare Antwort eine Erklär-Karte), Stapel „Problemzonen“.
+#[uniffi::export]
+pub fn weak_spot_card(title: String, raw: String) -> crate::card_transfer::PlainCard {
+    let (front, back) = impala_ai::weak_card::weak_spot_card(&title, &raw);
+    crate::card_transfer::PlainCard { front, back, deck: impala_ai::weak_card::WEAK_SPOT_DECK.to_owned() }
+}

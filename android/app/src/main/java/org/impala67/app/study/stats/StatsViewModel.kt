@@ -9,9 +9,9 @@ import kotlinx.coroutines.launch
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.core.Touches
 import org.impala67.app.ai.aiComplete
-import org.impala67.app.ai.jsonIn
 import org.impala67.app.settings.DevicePrefs
-import org.json.JSONObject
+import uniffi.impala_ffi.weakSpotCard
+import uniffi.impala_ffi.weakSpotRequest
 
 /** Statistik-Tab: Kennzahlen, Lern-Analyse und die Titel der Problemzonen-Seiten. */
 data class StatsView(val stats: StatsData, val patterns: PatternData, val titles: Map<String, String>)
@@ -37,20 +37,13 @@ class StatsViewModel(private val store: ImpalaStore, private val prefs: DevicePr
         viewModelScope.launch {
             val page = runCatching { store.write { it.page(pageId) } }.getOrNull()
             if (page == null) { _busy.value = null; return@launch }
-            var front = "Erkläre die Kernaussagen von „${page.summary.title}“ aus dem Gedächtnis."
-            var back = "Selbst prüfen: Seite öffnen und mit der eigenen Erklärung vergleichen."
+            // Anfrage und Auswertung im Rust-Kern (impala_ai::weak_card); ohne KI-Antwort eine Erklär-Karte.
+            val title = page.summary.title
+            val request = weakSpotRequest(title, page.content)
+            val raw = runCatching { aiComplete(store, prefs, request.prompt, request.system) }.getOrDefault("")
+            val card = weakSpotCard(title, raw)
             runCatching {
-                val raw = aiComplete(
-                    store, prefs,
-                    "Erstelle aus dieser Notiz GENAU EINE Karteikarte zur schwierigsten Kernidee. Antworte NUR als JSON {\"front\":\"…\",\"back\":\"…\"}.\n\n" +
-                        page.summary.title + "\n\n" + page.content.take(6000),
-                    "Du bist ein präziser Karteikarten-Autor. Antworte NUR mit gültigem JSON.",
-                )
-                val j = JSONObject(jsonIn(raw) ?: "{}")
-                if (j.optString("front").isNotBlank() && j.optString("back").isNotBlank()) { front = j.getString("front"); back = j.getString("back") }
-            }
-            runCatching {
-                store.dispatch("cardCreate", mapOf("id" to java.util.UUID.randomUUID().toString(), "front" to front, "back" to back, "pageId" to pageId, "deck" to "Problemzonen"))
+                store.dispatch("cardCreate", mapOf("id" to java.util.UUID.randomUUID().toString(), "front" to card.front, "back" to card.back, "pageId" to pageId, "deck" to card.deck))
             }.onSuccess { onDone("Karte in „Problemzonen“ angelegt.") }.onFailure { onDone("Karte konnte nicht angelegt werden.") }
             _busy.value = null
         }

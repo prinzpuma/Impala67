@@ -111,21 +111,6 @@ export const EXTRAS = (() => {
 	// ---- Text-/CSV-Export und -Import ---------------------------------------
 	// TXT ist das menschen- und KI-freundliche Hauptformat. CSV/TSV bleibt als
 	// kompakter Austauschweg (auch für Anki-Text-Exporte) vollständig erhalten.
-	const TXT_HEADER = "# Impala67-Karteikarten v1";
-	const AI_CARD_PROMPT = `Erstelle eine UTF-8-Textdatei mit Karteikarten im Impala67-Format.
-Nutze für jede Themengruppe \"@stapel Eltern::Unterstapel\". Schreibe jede Karte als
-\"@frage\", danach die Frage, dann \"@antwort\" und danach die Antwort. Frage und
-Antwort dürfen mehrere Zeilen und Markdown enthalten. Trenne Karten mit \"---\".
-Gib ausschließlich den Inhalt der Textdatei aus.
-
-${TXT_HEADER}
-
-@stapel Biologie::Zellbiologie
-@frage
-Welche Aufgabe haben Mitochondrien?
-@antwort
-Sie erzeugen den Großteil des ATP durch Zellatmung.
----`;
 	function exportTxt() {
 		U.downloadText("impala67-karten.txt", CORE.cardExportTxt(STATE.activeCards()));
 	}
@@ -398,14 +383,14 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 				title: "Karten importieren", icon: "download", size: "", focus: false,
 				hint: "Textdatei (empfohlen), CSV/TSV bzw. Anki-Text oder Anki-Paket (.apkg ohne Medien).",
 				body: '<div class="row-btns"><button type="button" id="btnPickImport" class="primary">Datei wählen …</button><button type="button" id="btnCopyCardPrompt">KI-Anweisung kopieren</button></div>' +
-					'<details class="anki-import-details"><summary>TXT-Format anzeigen</summary><pre class="anki-import-format">' + U.esc(AI_CARD_PROMPT.split("\n\n").slice(1).join("\n\n")) + '</pre></details>',
+					'<details class="anki-import-details"><summary>TXT-Format anzeigen</summary><pre class="anki-import-format">' + U.esc(CORE.cardFormatExample()) + '</pre></details>',
 				actions: [{ label: "Schließen", close: true }],
 			});
 			U.el("btnPickImport").addEventListener("click", () => pickCardImport());
 			U.el("btnCopyCardPrompt").addEventListener("click", () => {
-				(navigator.clipboard ? navigator.clipboard.writeText(AI_CARD_PROMPT) : Promise.reject()).then(
+				(navigator.clipboard ? navigator.clipboard.writeText(CORE.cardAiPrompt()) : Promise.reject()).then(
 					() => U.toast("KI-Anweisung kopiert.", "success"),
-					() => prompt("KI-Anweisung (mit Strg+C kopieren):", AI_CARD_PROMPT));
+					() => prompt("KI-Anweisung (mit Strg+C kopieren):", CORE.cardAiPrompt()));
 			});
 		}
 	}

@@ -3,27 +3,11 @@ import Foundation
 /// Text-, CSV- und Anki-Text-Format der Karteikarten (web/extras.js, `CardText.kt`).
 /// Reines Datenformat, delegiert an den Rust-Kern (`impala-ffi` / `impala-model`).
 enum CardText {
-    static let header = "# Impala67-Karteikarten v1"
+    /// Anweisung für eine beliebige KI, Karten im TXT-Format zu schreiben (aus dem Kern).
+    static var aiPrompt: String { cardAiPrompt() }
 
-    static let aiPrompt = """
-    Erstelle eine UTF-8-Textdatei mit Karteikarten im Impala67-Format.
-    Nutze für jede Themengruppe "@stapel Eltern::Unterstapel". Schreibe jede Karte als
-    "@frage", danach die Frage, dann "@antwort" und danach die Antwort. Frage und
-    Antwort dürfen mehrere Zeilen und Markdown enthalten. Trenne Karten mit "---".
-    Gib ausschließlich den Inhalt der Textdatei aus.
-
-    \(header)
-
-    @stapel Biologie::Zellbiologie
-    @frage
-    Welche Aufgabe haben Mitochondrien?
-    @antwort
-    Sie erzeugen den Großteil des ATP durch Zellatmung.
-    ---
-    """
-
-    /// Beispiel ohne die Einleitung („TXT-Format anzeigen“).
-    static var formatExample: String { aiPrompt.components(separatedBy: "\n\n").dropFirst().joined(separator: "\n\n") }
+    /// Beispiel des TXT-Formats („TXT-Format anzeigen“).
+    static var formatExample: String { cardFormatExample() }
 
     // MARK: Export
 

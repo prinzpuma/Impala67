@@ -29,6 +29,7 @@ pub mod stream;
 pub mod think;
 pub mod tools;
 pub mod wiki;
+pub mod weak_card;
 pub mod wikidata;
 
 pub use agent::{

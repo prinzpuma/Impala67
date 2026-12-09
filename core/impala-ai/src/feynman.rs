@@ -43,7 +43,7 @@ pub fn feynman_prompt(front: &str, back: &str, explanation: &str) -> String {
 }
 
 /// Erstes JSON-Objekt der Antwort (vom ersten `{` bis zum letzten `}`), sonst `Null`.
-fn json_in(raw: &str) -> Value {
+pub(crate) fn json_in(raw: &str) -> Value {
     match (raw.find('{'), raw.rfind('}')) {
         (Some(a), Some(b)) if a < b => serde_json::from_str(&raw[a..=b]).unwrap_or(Value::Null),
         _ => Value::Null,
