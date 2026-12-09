@@ -18,17 +18,18 @@ enum class SettingsSectionInfo(
     val pageTitle: String,
     val pageSubtitle: String,
 ) {
+    // funktion: einstellungen.reihenfolge
     OVERVIEW(
         "overview", "Übersicht", "KI, Sync, Backup, Speicher und Version auf einen Blick", R.drawable.ic_i_home,
         "Übersicht", "Alles Wichtige auf einen Blick – ohne technische Details.",
     ),
-    APPEARANCE(
-        "appearance", "Darstellung", "Design, Lesbarkeit und Oberfläche", R.drawable.ic_i_palette,
-        "Darstellung", "Ein ruhiges Erscheinungsbild, das zu deinem Gerät und deinem Lernstil passt.",
-    ),
     AI(
         "ai", "KI", "Modelle, Quellen und lokale KI", R.drawable.ic_i_sparkles,
         "KI", "Modelle, Zugänge und lokale KI – alles auf einer Seite.",
+    ),
+    APPEARANCE(
+        "appearance", "Darstellung", "Design, Lesbarkeit und Oberfläche", R.drawable.ic_i_palette,
+        "Darstellung", "Ein ruhiges Erscheinungsbild, das zu deinem Gerät und deinem Lernstil passt.",
     ),
     LEARNING(
         "learning", "Lernen", "Lernverhalten, Pausen und Controller", R.drawable.ic_i_graduation,

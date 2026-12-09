@@ -96,12 +96,18 @@ private struct SearchSheet: View {
                 Section(ql.isEmpty ? "Zuletzt bearbeitet" : "Seiten") {
                     ForEach(pages, id: \.summary.id) { p in
                         Button { dismiss(); shell.open(p.summary.id) } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(p.summary.title.isEmpty ? "Ohne Titel" : p.summary.title)
-                                    .font(.system(size: TextSize.md, weight: .medium)).foregroundStyle(Impala.text)
-                                if !p.snippet.isEmpty {
-                                    Text(p.snippet).font(.system(size: TextSize.sm)).foregroundStyle(Impala.text2).lineLimit(2)
+                            HStack(alignment: .firstTextBaseline, spacing: Space.s2) {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(p.summary.title.isEmpty ? "Ohne Titel" : p.summary.title)
+                                        .font(.system(size: TextSize.md, weight: .medium)).foregroundStyle(Impala.text)
+                                    if !p.snippet.isEmpty {
+                                        Text(p.snippet).font(.system(size: TextSize.sm)).foregroundStyle(Impala.text2).lineLimit(2)
+                                    }
                                 }
+                                Spacer(minLength: 0)
+                                // funktion: shell.palette-gruppen
+                                Text((p.archived ? "Archiv · " : "") + BackupExport.display(p.summary.updated))
+                                    .font(.system(size: TextSize.xs)).foregroundStyle(Impala.text2)
                             }
                         }
                         .contextMenu {

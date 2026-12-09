@@ -60,7 +60,7 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Papierkorb: Filter Alle/Seiten/Stapel/Karten | ❌ nur Seiten | prüfen |
 | Toasts mit Farbe und Aktion (Rückgängig) | 🟡 ohne Farbe/Aktion | ❌ Aktion, 🟡 nur im Editor |
 | Escape-Kaskade, Palette mit ↑ ↓ Enter, Strg/⌘+K | 🟡 | 🟡 |
-| Befehlspalette: Präfix „Archiv · “, Gruppe „Chats“ | prüfen | 🟡 Präfix fehlt |
+| Befehlspalette: Präfix „Archiv · “, Gruppe „Chats“ | prüfen | ✅ |
 | Befehlspalette: Gruppe „Einstellungen“ springt direkt zur gefundenen Einstellung; „Helles/Dunkles Design“ legt den Modus fest (auch bei „System folgen“) | prüfen | prüfen |
 | Wissensgraph: Modi, Suche, Analyse | ✅ | 🟡 nur Erkunden |
 | Performance-Hinweis „Einschalten“ | ❌ | ❌ |
@@ -135,7 +135,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Backup-Ampel | prüfen | 🟡 nur Zeitstempel |
 | Design „Leseschrift und Papierfarben“: Notizen und Titel in Literata, warmgrauer Hintergrund mit Papier-Inhalt, Komfortabel rund (Kopfzeilen mit gleicher Luft, Knöpfe passen in die Ecken), Kompakt eckig; Tab-Stil „Kopfzeile“ oder „Reiter“ | ❌ | ❌ |
 | Profiler-Modus „Alle Messpunkte“ | – | ❌ |
-| Abschnitte: Übersicht · KI · Darstellung · Lernen · Sync & Backup · App & Speicher | ❌ Darstellung vor KI | ✅ |
 | KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht | 🟡 nur Modellzeile | ✅ |
 | Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach | 🟡 aufklappbar, ohne Zustandspunkt und Rückfrage | ✅ |
 | Oberfläche: Tab-Stil | ❌ fehlt | ❌ fehlt |

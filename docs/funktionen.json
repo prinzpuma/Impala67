@@ -25,7 +25,7 @@
 		{ "id": "shell.papierkorb-filter", "bereich": "shell", "titel": "Papierkorb: Filter Alle/Seiten/Stapel/Karten", "android": "❌ nur Seiten", "ios": "prüfen" },
 		{ "id": "shell.toasts", "bereich": "shell", "titel": "Toasts mit Farbe und Aktion (Rückgängig)", "android": "🟡 ohne Farbe/Aktion", "ios": "❌ Aktion, 🟡 nur im Editor" },
 		{ "id": "shell.tastatur-navigation", "bereich": "shell", "titel": "Escape-Kaskade, Palette mit ↑ ↓ Enter, Strg/⌘+K", "pwa": ["shortcuts.js"], "android": "🟡", "ios": "🟡" },
-		{ "id": "shell.palette-gruppen", "bereich": "shell", "titel": "Befehlspalette: Präfix „Archiv · “, Gruppe „Chats“", "android": "prüfen", "ios": "🟡 Präfix fehlt" },
+		{ "id": "shell.palette-gruppen", "bereich": "shell", "titel": "Befehlspalette: Präfix „Archiv · “, Gruppe „Chats“", "android": "prüfen" },
 		{ "id": "shell.palette-einstellungen", "bereich": "shell", "titel": "Befehlspalette: Gruppe „Einstellungen“ springt direkt zur gefundenen Einstellung; „Helles/Dunkles Design“ legt den Modus fest (auch bei „System folgen“)", "pwa": ["settingItems", "setTheme"], "android": "prüfen", "ios": "prüfen" },
 		{ "id": "shell.wissensgraph", "bereich": "shell", "titel": "Wissensgraph: Modi, Suche, Analyse", "pwa": ["graph.js"], "ios": "🟡 nur Erkunden" },
 		{ "id": "shell.perf-hinweis", "bereich": "shell", "titel": "Performance-Hinweis „Einschalten“", "pwa": ["perf-hint.js"], "android": "❌", "ios": "❌" },
@@ -96,7 +96,7 @@
 		{ "id": "einstellung.mcp-bridge", "bereich": "einstellungen", "titel": "MCP-Live-Bridge (Einstellung)", "android": "⚪ nur PWA", "ios": "⚪ nur PWA" },
 		{ "id": "design.leseschrift-papier", "bereich": "einstellungen", "titel": "Design „Leseschrift und Papierfarben“: Notizen und Titel in Literata, warmgrauer Hintergrund mit Papier-Inhalt, Komfortabel rund (Kopfzeilen mit gleicher Luft, Knöpfe passen in die Ecken), Kompakt eckig; Tab-Stil „Kopfzeile“ oder „Reiter“", "pwa": ["--font-read", "--bar-pad", "impala67TabStyle"], "android": "❌", "ios": "❌" },
 		{ "id": "einstellungen.profiler-alle", "bereich": "einstellungen", "titel": "Profiler-Modus „Alle Messpunkte“", "pwa": ["performance-profiler-settings.js"], "android": "–", "ios": "❌" },
-		{ "id": "einstellungen.reihenfolge", "bereich": "einstellungen", "titel": "Abschnitte: Übersicht · KI · Darstellung · Lernen · Sync & Backup · App & Speicher", "pwa": ["SETTINGS_SECTIONS"], "android": "❌ Darstellung vor KI" },
+		{ "id": "einstellungen.reihenfolge", "bereich": "einstellungen", "titel": "Abschnitte: Übersicht · KI · Darstellung · Lernen · Sync & Backup · App & Speicher", "pwa": ["SETTINGS_SECTIONS"] },
 		{ "id": "einstellungen.ki-status", "bereich": "einstellungen", "titel": "KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht", "pwa": ["aiStatusView", "btnRecheckAI"], "android": "🟡 nur Modellzeile" },
 		{ "id": "einstellungen.ki-anbieter", "bereich": "einstellungen", "titel": "Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach", "pwa": ["providerState"], "android": "🟡 aufklappbar, ohne Zustandspunkt und Rückfrage" },
 
