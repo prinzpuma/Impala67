@@ -4,6 +4,13 @@ Ausgangsstand: `main` lokal bei `a3ae511`, Arbeitskopie sauber, **nichts gepusht
 statt `dispatch` (`357c556`), Import ohne Sperre beim Lesen, `heft_items.rs`/`drive.rs` geteilt, Testmodule ausgelagert.
 Ziel und Phasen: `docs/FFI-ZIELBILD.md`, Messbasis: `docs/ffi-umbau/vorher.json`, Beleg: `docs/ffi-umbau/BELEG.md`.
 
+## Stand nachts (bis `e3954ce`, nichts gepusht)
+
+Phasen 2, 3, 4 erledigt; Phase 1 Grundstock (`impala-app` mit `Session`) und ein Teil von Phase 6 erledigt.
+Offen und als Prompt für die nächste Session übergeben: Phase 5 (Sperrmodell, vorher/nachher messen), Phase 6 Rest
+(5 Dateien über 300 Zeilen, 23 `json!`), Phase 1 Rest (Sync-Import, Konflikte, Drive-Adapter in die Sitzung).
+Details und Zahlen: `BELEG.md`, Abschnitt „Nacht 10.12.“.
+
 ## Stand 21:05
 
 - **Schritt 2 weitgehend erledigt** (`e8f2e91`, `fdaf9c7`, `5c68bb6`, `97a94ff`): ai, sync, rag, lib, study_records, drive,
