@@ -13,7 +13,7 @@ impl Host for Session {
         &self.model
     }
     fn model_search(&mut self) -> (&Model, &mut NoteSearch) {
-        (&self.model, &mut self.search)
+        (&self.model, self.search.get_mut().unwrap_or_else(|e| e.into_inner()))
     }
     fn dispatch(&mut self, kind: &str, payload: Value) -> Result<(), String> {
         Session::dispatch(self, kind, payload).map(drop).map_err(|e| e.to_string())

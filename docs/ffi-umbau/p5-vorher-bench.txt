@@ -1,0 +1,47 @@
+﻿Phase 5 vorher (Stand 941a814), cargo run -p impala-ffi --example bench_workflows --profile native
+
+--- Lauf 1 ---
+=== Heft-Abläufe (15 Seiten × 1 000 = 15 000 Striche) ===
+  heft_page lesen (1 000 Striche):                0.18 ms
+  Lasso verschieben (300 Striche):                5.47 ms
+  Lasso drehen (300 Striche):                     5.82 ms
+  Undo/Redo (300 Striche):                        7.11 ms
+  Lasso löschen + Undo (50 Striche):              1.00 ms
+  Checkpoint speichern (nach 1 Notiz-Event):      0.74 ms
+
+=== Start-Abläufe (SQLite auf Disk) ===
+  Warmstart vom Checkpoint (0 Tail-Events):      19.20 ms
+  Warmstart + 50 Tail-Events:                    18.01 ms
+  Kaltstart ohne Checkpoint (Voll-Replay):      303.40 ms
+
+=== Sync-Abläufe (Pakete bauen, öffnen & Import) ===
+  Sync-Pakete packen & verschlüsseln (361 Ev):   479.01 ms
+  Sync-Pakete entschlüsseln & öffnen (17 Pkt):  221.86 ms
+  Voll-Import in leere DB (361 Events):          972.87 ms
+
+=== Sperre: Oberfläche liest, während im Hintergrund gearbeitet wird ===
+  Seitenliste lesen während Import:  p50    0.10 ms  p99    0.24 ms  max  231.42 ms  (430 Lesungen)
+  Seitenliste lesen während Checkpoint: p50 62.65 ms  p99   62.65 ms  max   62.65 ms  (2 Lesungen)
+
+--- Lauf 2 ---
+=== Heft-Abläufe (15 Seiten × 1 000 = 15 000 Striche) ===
+  heft_page lesen (1 000 Striche):                0.21 ms
+  Lasso verschieben (300 Striche):                8.37 ms
+  Lasso drehen (300 Striche):                     8.59 ms
+  Undo/Redo (300 Striche):                       13.87 ms
+  Lasso löschen + Undo (50 Striche):              1.32 ms
+  Checkpoint speichern (nach 1 Notiz-Event):      0.86 ms
+
+=== Start-Abläufe (SQLite auf Disk) ===
+  Warmstart vom Checkpoint (0 Tail-Events):      18.97 ms
+  Warmstart + 50 Tail-Events:                    19.35 ms
+  Kaltstart ohne Checkpoint (Voll-Replay):      316.19 ms
+
+=== Sync-Abläufe (Pakete bauen, öffnen & Import) ===
+  Sync-Pakete packen & verschlüsseln (361 Ev):   480.31 ms
+  Sync-Pakete entschlüsseln & öffnen (17 Pkt):  243.76 ms
+  Voll-Import in leere DB (361 Events):          948.86 ms
+
+=== Sperre: Oberfläche liest, während im Hintergrund gearbeitet wird ===
+  Seitenliste lesen während Import:  p50    0.12 ms  p99    0.55 ms  max  250.22 ms  (436 Lesungen)
+  Seitenliste lesen während Checkpoint: p50  0.33 ms  p99   72.07 ms  max   72.07 ms  (3 Lesungen)

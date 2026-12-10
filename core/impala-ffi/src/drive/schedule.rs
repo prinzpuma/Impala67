@@ -86,12 +86,12 @@ impl ImpalaCore {
     /// Intervall des Auto-Sync-Timers in ms aus der Einstellung `driveAutoSyncMinutes` (fehlt oder
     /// ungültig: Standard).
     pub fn drive_sync_interval_ms(&self) -> u64 {
-        policy::sync_interval_ms(self.lock().model.state().settings.get("driveAutoSyncMinutes").as_ref())
+        policy::sync_interval_ms(self.read().model.state().settings.get("driveAutoSyncMinutes").as_ref())
     }
 
     /// Einstellung „Nach jeder Änderung syncen“ (`driveSyncAfterChange`): nur ausdrücklich `true`.
     pub fn drive_sync_after_change(&self) -> bool {
-        policy::sync_after_change(self.lock().model.state().settings.get("driveSyncAfterChange").as_ref())
+        policy::sync_after_change(self.read().model.state().settings.get("driveSyncAfterChange").as_ref())
     }
 }
 

@@ -1,6 +1,7 @@
 //! Exportierte Methoden des Kerns: Laden, Seiten, Suche, Checkpoint, Import/Export.
 
 use super::*;
+use impala_model::CheckpointPrep;
 use impala_model::command::{NewPdfPage, PageCommand};
 
 /// Datei mit Name, Größe und Typ ablegen (wie `DB.putBlob` der PWA).
@@ -26,7 +27,7 @@ impl ImpalaCore {
     }
 
     pub fn load_info(&self) -> LoadInfo {
-        let l = self.lock().load.clone();
+        let l = self.read().load.clone();
         LoadInfo {
             event_count: l.event_count,
             max_seq: l.max_seq,
@@ -63,7 +64,7 @@ impl ImpalaCore {
     }
 
     pub fn page(&self, id: String) -> Option<PageDetail> {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         let pg = state.pages.get(&id)?;
         Some(PageDetail {
@@ -76,7 +77,7 @@ impl ImpalaCore {
 
     /// Sichtbare Unterseiten in Seitenleisten-Reihenfolge; ohne `parent_id` die Wurzeln von `workspace_id`.
     pub fn children_of(&self, parent_id: Option<String>, workspace_id: Option<String>) -> Vec<PageSummary> {
-        let inner = self.lock();
+        let inner = self.read();
         summaries(inner.model.state().children_of(parent_id.as_deref(), workspace_id.as_deref(), None))
     }
 
@@ -84,7 +85,7 @@ impl ImpalaCore {
     /// Reihenfolge): für Seitenbaum und Bibliothek. Je Knoten [`Self::children_of`] zu rufen
     /// durchsucht jedes Mal alle Seiten, der ganze Baum kostete so quadratisch viel.
     pub fn page_children_index(&self) -> Vec<ChildList> {
-        let inner = self.lock();
+        let inner = self.read();
         inner
             .model
             .state()
@@ -100,12 +101,12 @@ impl ImpalaCore {
 
     /// Elternkette (Wurzel zuerst) für Brotkrumen.
     pub fn ancestors_of(&self, id: String) -> Vec<PageSummary> {
-        summaries(self.lock().model.state().ancestors_of(&id))
+        summaries(self.read().model.state().ancestors_of(&id))
     }
 
     /// Alle Seiten außerhalb von Papierkorb und Archiv, zuletzt geänderte zuerst.
     pub fn recent_pages(&self, limit: u32) -> Vec<PageSummary> {
-        let inner = self.lock();
+        let inner = self.read();
         inner
             .model
             .recent_pages(limit as usize, |_| true)
@@ -124,7 +125,7 @@ impl ImpalaCore {
     /// Kopfdaten (ohne Inhalt) der Seiten `ids` in dieser Reihenfolge; unbekannte und gelöschte fehlen.
     /// Für die Tab-Leiste: je Änderung nur Titel und Icon statt jeder offenen Seite samt Inhalt.
     pub fn page_summaries(&self, ids: Vec<String>) -> Vec<PageSummary> {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         ids.iter().filter_map(|id| state.pages.get(id)).filter(|p| !p.is_trashed()).map(summary).collect()
     }
@@ -132,7 +133,7 @@ impl ImpalaCore {
     /// Link-Menü (`[[`, `openLinkMenu` der PWA): höchstens `limit` zuletzt bearbeitete aktive Seiten außer
     /// `exclude`, deren Titel `query` enthält (ohne Groß-/Kleinschreibung).
     pub fn link_candidates(&self, query: String, exclude: String, limit: u32) -> Vec<PageSummary> {
-        let inner = self.lock();
+        let inner = self.read();
         let q = query.to_lowercase();
         summaries(inner.model.recent_pages(limit as usize, |p| {
             p.id() != exclude && (q.is_empty() || p.title().to_lowercase().contains(&q))
@@ -140,11 +141,11 @@ impl ImpalaCore {
     }
 
     pub fn trashed_pages(&self) -> Vec<PageSummary> {
-        summaries(self.lock().model.state().trashed_pages())
+        summaries(self.read().model.state().trashed_pages())
     }
 
     pub fn workspaces(&self) -> Vec<WorkspaceInfo> {
-        let inner = self.lock();
+        let inner = self.read();
         inner
             .model
             .state()
@@ -156,9 +157,8 @@ impl ImpalaCore {
 
     /// Volltextsuche über Titel, Inhalt und Handschrift-Text.
     pub fn search(&self, query: String, include_archived: bool) -> Vec<SearchHit> {
-        let mut guard = self.lock();
-        let inner = &mut guard.session;
-        let hits = inner.search.search(&inner.model, &query, include_archived);
+        let inner = self.read();
+        let hits = inner.search(&query, include_archived);
         let pages = &inner.model.state().pages;
         hits.into_iter()
             .map(|h| SearchHit {
@@ -175,10 +175,23 @@ impl ImpalaCore {
     /// liest den ganzen Log und hält die Kern-Sperre, gehört also nicht in einen Sync-Durchgang,
     /// während die Oberfläche bedient wird. Fehler beim Verdichten sind harmlos und werden übersprungen.
     pub fn save_checkpoint(&self) -> Result<CheckpointResult, CoreError> {
-        let mut guard = self.lock();
-        let inner = &mut guard.session;
-        let _ = inner.compact_local(false);
-        Ok(match inner.model.save_checkpoint(&mut inner.storage)? {
+        let _ = self.lock().compact_local(false);
+        // Prüfen und Serialisieren (bei einem großen geänderten Heft der teure Teil) unter der
+        // Lesesperre: Die Oberfläche liest derweil weiter. Geschrieben wird danach exklusiv; hat
+        // sich dazwischen etwas geändert, bereitet `commit_checkpoint` neu vor.
+        let prepared = {
+            let inner = self.read();
+            inner.model.prepare_checkpoint(&inner.storage)?
+        };
+        let saved = match prepared {
+            CheckpointPrep::Done(result) => result,
+            CheckpointPrep::Draft(draft) => {
+                let mut guard = self.lock();
+                let inner = &mut guard.session;
+                inner.model.commit_checkpoint(&mut inner.storage, draft)?
+            }
+        };
+        Ok(match saved {
             CheckpointSave::Written => CheckpointResult::Written,
             CheckpointSave::Unchanged => CheckpointResult::Unchanged,
             CheckpointSave::OutOfOrder => CheckpointResult::OutOfOrder,
@@ -226,7 +239,7 @@ impl ImpalaCore {
 
     /// Gespeichertes Bild bzw. Datei (`img:…`, `file:…`); `None`, solange es noch nicht geladen ist.
     pub fn file(&self, id: String) -> Result<Option<FileData>, CoreError> {
-        let blob = self.lock().storage.blob(&id)?;
+        let blob = self.read().storage.blob(&id)?;
         Ok(blob.map(|b| {
             let mime = b.mime().to_owned();
             let name = b.meta.as_ref().and_then(|m| m.get("name")).and_then(Value::as_str).unwrap_or("").to_owned();

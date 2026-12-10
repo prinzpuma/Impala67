@@ -101,13 +101,13 @@ fn article_info(a: &HomeArticle) -> HomeArticleInfo {
 impl ImpalaCore {
     /// Alle Noten (ohne gelöschte), neueste zuerst.
     pub fn grades(&self) -> Vec<GradeInfo> {
-        kleinteile::all_grades(self.lock().model.state()).into_iter().map(grade_info).collect()
+        kleinteile::all_grades(self.read().model.state()).into_iter().map(grade_info).collect()
     }
 
     /// Noten je Fach mit gewichtetem Durchschnitt, Fächer alphabetisch.
     pub fn grades_by_subject(&self) -> Vec<SubjectGrades> {
         let round = |a: f64| (a * 100.0).round() / 100.0;
-        kleinteile::grades_by_subject(self.lock().model.state())
+        kleinteile::grades_by_subject(self.read().model.state())
             .into_iter()
             .map(|s| SubjectGrades {
                 subject: s.subject,
@@ -139,7 +139,7 @@ impl ImpalaCore {
 
     /// Lernsitzungen (ohne gelöschte), neueste zuerst.
     pub fn learning_sessions(&self) -> Vec<LearningSessionInfo> {
-        let inner = self.lock();
+        let inner = self.read();
         let mut list: Vec<LearningSessionInfo> =
             inner.model.state().learning_sessions.values().filter(|s| !s.truthy("deleted")).map(session_info).collect();
         list.sort_by(|a, b| js::cmp(&b.started_at, &a.started_at));
@@ -147,7 +147,7 @@ impl ImpalaCore {
     }
 
     pub fn learning_session(&self, id: String) -> Option<LearningSessionInfo> {
-        let inner = self.lock();
+        let inner = self.read();
         inner.model.state().learning_sessions.get(&id).filter(|s| !s.truthy("deleted")).map(session_info)
     }
 
@@ -182,7 +182,7 @@ impl ImpalaCore {
 
     /// Tagesartikel der Startseite, neueste zuerst (`limit` 0 = alle; die PWA zeigt 30).
     pub fn home_articles(&self, limit: u32) -> Vec<HomeArticleInfo> {
-        let inner = self.lock();
+        let inner = self.read();
         let mut list: Vec<HomeArticleInfo> = inner.model.state().home_articles.values().map(article_info).collect();
         list.sort_by(|a, b| js::cmp(&b.created, &a.created));
         if limit > 0 {
@@ -192,7 +192,7 @@ impl ImpalaCore {
     }
 
     pub fn home_article(&self, id: String) -> Option<HomeArticleInfo> {
-        self.lock().model.state().home_articles.get(&id).map(article_info)
+        self.read().model.state().home_articles.get(&id).map(article_info)
     }
 
     /// Tagesartikel anlegen oder (mit bekannter `id`) ändern; liefert die ID. Anlagezeit und

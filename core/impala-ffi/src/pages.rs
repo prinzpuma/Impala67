@@ -149,20 +149,19 @@ impl ImpalaCore {
 
     /// Wurzeln archivierter Teilbäume, zuletzt archivierte zuerst.
     pub fn archived_pages(&self) -> Vec<PageSummary> {
-        summaries(self.lock().model.state().archived_page_roots())
+        summaries(self.read().model.state().archived_page_roots())
     }
 
     /// Alle Seiten-IDs des Teilbaums (die Seite selbst zuerst).
     pub fn page_subtree(&self, id: String) -> Vec<String> {
-        self.lock().model.state().page_subtree(&id)
+        self.read().model.state().page_subtree(&id)
     }
 
     /// Seiten, die per `[[Titel]]` auf diese verweisen.
     pub fn backlinks(&self, id: String) -> Vec<PageSummary> {
-        let mut inner = self.lock();
-        let impala_app::Session { model, search, .. } = &mut inner.session;
-        let ids = search.backlinks(model, &id);
-        let state = model.state();
+        let inner = self.read();
+        let ids = inner.backlinks(&id);
+        let state = inner.model.state();
         summaries(ids.iter().filter_map(|i| state.pages.get(i)).collect())
     }
 
@@ -170,7 +169,7 @@ impl ImpalaCore {
     /// `backlinks`, dazu Eltern → Kind. Jede Kante höchstens einmal; Inhalte werden nur einmal klein
     /// geschrieben. Bei vielen Seiten aus einem Hintergrund-Thread rufen.
     pub fn page_links(&self) -> Vec<PageLink> {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         let pages = state.active_pages();
         let lower: Vec<String> = pages.iter().map(|p| p.content().to_lowercase()).collect();
@@ -199,12 +198,12 @@ impl ImpalaCore {
 
     /// `[[Wiki-Link]]` auflösen: exakter Titel vor Teilstring, aktive vor archivierten.
     pub fn find_page_by_title(&self, title: String) -> Option<PageSummary> {
-        self.lock().model.state().find_page(&title, true).map(summary)
+        self.read().model.state().find_page(&title, true).map(summary)
     }
 
     /// Alle Versionen (Titel/Inhalt) aus dem Log, älteste zuerst. Liest das ganze Log: im Hintergrund rufen.
     pub fn page_history(&self, id: String) -> Result<Vec<PageVersion>, CoreError> {
-        let events = self.lock().storage.events_after(0, None, None)?;
+        let events = self.read().storage.events_after(0, None, None)?;
         let events: Vec<LogEvent> = events.iter().filter_map(LogEvent::from_object).collect();
         Ok(page_history(events, &id)
             .into_iter()
@@ -222,7 +221,7 @@ impl ImpalaCore {
     /// Alle Einstellungen als JSON-Objekt (dieselben Schlüssel wie in der PWA, z. B. `aiProviders`,
     /// `deckConf`, `driveAutoSyncMinutes`). Geheimnisse (`cfSyncKey`, KI-Schlüssel) sind enthalten.
     pub fn settings_json(&self) -> String {
-        serde_json::to_string(&self.lock().model.state().settings).unwrap_or_else(|_| "{}".into())
+        serde_json::to_string(&self.read().model.state().settings).unwrap_or_else(|_| "{}".into())
     }
 
     /// Einstellungen ändern: `patch_json` ist ein Objekt mit den neuen Werten (`settingsSet`).

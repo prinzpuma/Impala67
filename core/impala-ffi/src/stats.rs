@@ -214,7 +214,7 @@ impl ImpalaCore {
     /// `{ cards: [{ id, front, deck, pageId, state, stability, lapses, due, suspended }], reviews: [...],
     /// telemetry: [...] }` als JSON; Bewertungen und Telemetrie wie in `S.reviews` / `S.telemetry`.
     pub fn learning_stats_json(&self) -> String {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         let cards: Vec<Value> = state
             .active_cards()

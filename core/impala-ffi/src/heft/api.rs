@@ -19,20 +19,20 @@ impl ImpalaCore {
 
     /// IDs der Heftseiten in Reihenfolge (leer, wenn `page_id` kein Heft ist).
     pub fn heft_page_ids(&self, page_id: String) -> Vec<String> {
-        let inner = self.lock();
+        let inner = self.read();
         inner.heft(&page_id).map(|d| d.pages.iter().map(|p| p.id.clone()).collect()).unwrap_or_default()
     }
 
     /// Höhe jeder Seite in derselben Reihenfolge wie `heft_page_ids` (Breite immer 1000, A4 = 1414):
     /// fürs Layout, ohne jede Seite einzeln zu lesen.
     pub fn heft_page_heights(&self, page_id: String) -> Vec<f64> {
-        let inner = self.lock();
+        let inner = self.read();
         inner.heft(&page_id).map(|d| d.pages.iter().map(HeftPage::page_height).collect()).unwrap_or_default()
     }
 
     /// Eine Heftseite zum Zeichnen.
     pub fn heft_page(&self, page_id: String, heft_page_id: String) -> Result<HeftPageData, CoreError> {
-        Ok(page_data(self.lock().heft_page(&page_id, &heft_page_id)?))
+        Ok(page_data(self.read().heft_page(&page_id, &heft_page_id)?))
     }
 
     /// Neue Seite an Position `at` (`None`: hinten); liefert ihre ID.
@@ -80,7 +80,7 @@ impl ImpalaCore {
         y: f64,
         radius: f64,
     ) -> Result<Vec<String>, CoreError> {
-        let inner = self.lock();
+        let inner = self.read();
         let pg = inner.heft_page(&page_id, &heft_page_id)?;
         Ok(pg.strokes.iter().rev().filter(|s| s.hit_at(x, y, radius)).map(|s| s.id.clone()).collect())
     }

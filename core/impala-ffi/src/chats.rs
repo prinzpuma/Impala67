@@ -180,7 +180,7 @@ impl Inner {
 impl ImpalaCore {
     /// Alle Chats (ohne gelöschte), zuletzt geänderte zuerst.
     pub fn chats(&self) -> Vec<ChatInfo> {
-        let inner = self.lock();
+        let inner = self.read();
         let mut list: Vec<ChatInfo> = inner
             .model
             .state()
@@ -204,7 +204,7 @@ impl ImpalaCore {
 
     /// Ein Chat mit allen Nachrichten.
     pub fn chat(&self, id: String) -> Option<ChatData> {
-        let (title, created, updated, messages) = self.lock().chat_raw(&id)?;
+        let (title, created, updated, messages) = self.read().chat_raw(&id)?;
         Some(ChatData { id, title, created, updated, messages: messages.iter().map(message_of).collect() })
     }
 

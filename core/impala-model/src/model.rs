@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use impala_heft::HeftDoc;
 use impala_storage::checkpoint::HeftPart;
 use impala_storage::checkpoint::{self, HeftJson, LoadedTyped, Reject};
-use impala_storage::{Error, PartKind, Storage, StorageExt};
+use impala_storage::{Error, LogInfo, PartKind, Storage, StorageExt};
 use serde_json::Value;
 
 use crate::event::LogEvent;
@@ -45,6 +45,30 @@ pub enum CheckpointSave {
     OutOfOrder,
     /// Im Log liegen Events, die dieses Modell noch nicht angewandt hat: später erneut versuchen.
     Stale,
+}
+
+/// Vorbereiteter Checkpoint ([`Model::prepare_checkpoint`]): geprüft und serialisiert, noch nicht
+/// geschrieben. Gilt nur für den Modell-Stand, aus dem er stammt ([`Model::commit_checkpoint`]).
+#[derive(Debug)]
+pub struct CheckpointDraft {
+    revision: u64,
+    base_seq: u64,
+    /// Bis hier sind die Event-IDs nach dem letzten Checkpoint geprüft.
+    scanned_to: u64,
+    current: LogInfo,
+    state: String,
+    sizes: Object,
+    dirty: Vec<(String, String)>,
+    times: Option<String>,
+    hefte: Vec<HeftPart>,
+}
+
+/// Ergebnis von [`Model::prepare_checkpoint`].
+#[derive(Debug)]
+pub enum CheckpointPrep {
+    /// Nichts zu schreiben (unverändert, außer der Reihe, noch nicht angewandte Events).
+    Done(CheckpointSave),
+    Draft(Box<CheckpointDraft>),
 }
 
 /// Ergebnis von [`Model::dispatch`]: ID und bereits serialisierte Log-Form (für den Sync).
@@ -511,8 +535,18 @@ impl Model {
 
     /// Checkpoint speichern (`persistCheckpoint`).
     pub fn save_checkpoint<S: Storage + ?Sized>(&mut self, storage: &mut S) -> Result<CheckpointSave, Error> {
+        match self.prepare_checkpoint(&*storage)? {
+            CheckpointPrep::Done(result) => Ok(result),
+            CheckpointPrep::Draft(draft) => self.write_checkpoint(storage, draft),
+        }
+    }
+
+    /// Erster Teil von [`Model::save_checkpoint`], nur lesend: prüfen und serialisieren (bei einem
+    /// großen geänderten Heft der teure Teil). Währenddessen darf die Sitzung weiter gelesen werden;
+    /// geschrieben wird danach mit [`Model::commit_checkpoint`].
+    pub fn prepare_checkpoint<S: Storage + ?Sized>(&self, storage: &S) -> Result<CheckpointPrep, Error> {
         if !self.replay_ordered {
-            return Ok(CheckpointSave::OutOfOrder);
+            return Ok(CheckpointPrep::Done(CheckpointSave::OutOfOrder));
         }
         let current = storage.log_info()?;
         // Nur die IDs, portionsweise gelesen: Nach einem großen Import liegt fast das ganze Log hier.
@@ -532,7 +566,7 @@ impl Model {
                     other => self.applied_after_load.contains(&js::to_string(other)),
                 };
                 if !known {
-                    return Ok(CheckpointSave::Stale);
+                    return Ok(CheckpointPrep::Done(CheckpointSave::Stale));
                 }
             }
         }
@@ -542,7 +576,7 @@ impl Model {
                 && ci.event_count == current.count
                 && ci.last_event_id == current.last_event_id
         }) {
-            return Ok(CheckpointSave::Unchanged);
+            return Ok(CheckpointPrep::Done(CheckpointSave::Unchanged));
         }
         let mut sizes: Object = self.blob_sizes.iter().map(|(h, n)| (h.clone(), Value::from(*n))).collect();
         for (h, d) in &self.state.hefte.blobs {
@@ -582,6 +616,39 @@ impl Model {
                 .collect()
         };
         let times = self.order_complete.then(|| order::times_to_json(&self.order));
+        Ok(CheckpointPrep::Draft(Box::new(CheckpointDraft {
+            revision: self.revision,
+            base_seq: self.base_seq,
+            scanned_to: after,
+            current,
+            state,
+            sizes,
+            dirty,
+            times,
+            hefte,
+        })))
+    }
+
+    /// Zweiter Teil von [`Model::save_checkpoint`]: einen vorbereiteten Checkpoint schreiben. Hat
+    /// sich das Modell seit dem Vorbereiten geändert (Event, Kompaktierung, anderer Checkpoint),
+    /// wird neu vorbereitet.
+    pub fn commit_checkpoint<S: Storage + ?Sized>(
+        &mut self,
+        storage: &mut S,
+        draft: Box<CheckpointDraft>,
+    ) -> Result<CheckpointSave, Error> {
+        if draft.revision != self.revision || draft.base_seq != self.base_seq {
+            return self.save_checkpoint(storage);
+        }
+        self.write_checkpoint(storage, draft)
+    }
+
+    fn write_checkpoint<S: Storage + ?Sized>(
+        &mut self,
+        storage: &mut S,
+        draft: Box<CheckpointDraft>,
+    ) -> Result<CheckpointSave, Error> {
+        let CheckpointDraft { scanned_to, current, state, sizes, dirty, times, hefte, .. } = *draft;
         let written = storage.save_checkpoint_json(state, &self.loaded_time, sizes, &dirty, times, &hefte)?;
         for part in hefte {
             self.state.hefte.set_stored_hash(&part.page_id, part.hash);
@@ -597,7 +664,7 @@ impl Model {
         });
         self.base_seq = written.max_seq;
         self.loaded_seq = written.max_seq;
-        if after >= current.max_seq && written.max_seq <= current.max_seq {
+        if scanned_to >= current.max_seq && written.max_seq <= current.max_seq {
             if self.applied_after_load.capacity() > 256 {
                 self.applied_after_load = HashSet::new();
             } else {
@@ -634,6 +701,10 @@ impl Model {
             let loaded = self.state.hefte.blobs.remove(h).is_some();
             self.dirty_blobs.remove(h);
             n += usize::from(known || loaded);
+        }
+        if n > 0 {
+            // Ein vorbereiteter Checkpoint mit diesen Bildern gilt nicht mehr.
+            self.revision = next_revision();
         }
         n
     }

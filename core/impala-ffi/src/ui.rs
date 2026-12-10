@@ -18,7 +18,7 @@ pub struct UiTabs {
 impl ImpalaCore {
     /// Zuletzt gespeicherte Tabs (auch von anderen Geräten).
     pub fn ui_tabs(&self) -> UiTabs {
-        let inner = self.lock();
+        let inner = self.read();
         let s = inner.model.state();
         UiTabs { tabs: s.tabs.clone(), active_tab_id: s.active_tab_id.clone() }
     }
@@ -31,7 +31,7 @@ impl ImpalaCore {
     /// Aufklapp-Zustand des Baums: offene Seiten (`true`) und ausdrücklich zugeklappte
     /// Arbeitsbereiche (`ws:<id>` → `false`). Seiten sind sonst zu, Arbeitsbereiche offen.
     pub fn tree_open(&self) -> HashMap<String, bool> {
-        self.lock().model.state().tree_open.iter().map(|(k, v)| (k.clone(), *v)).collect()
+        self.read().model.state().tree_open.iter().map(|(k, v)| (k.clone(), *v)).collect()
     }
 
     /// Einen Eintrag auf- oder zuklappen (`COLLAPSE.toggle` in der PWA).

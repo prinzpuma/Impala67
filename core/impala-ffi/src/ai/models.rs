@@ -41,7 +41,7 @@ impl ImpalaCore {
     /// Schlüsselbund) und nicht in die Einstellungen schreiben.
     pub fn ai_list_models_with(&self, providers_json: String) -> Result<Vec<AiModel>, AiFailure> {
         let (providers, sync_url) = {
-            let inner = self.lock();
+            let inner = self.read();
             let own = serde_json::from_str::<Vec<Provider>>(&providers_json).ok().filter(|p| !p.is_empty());
             (own.unwrap_or_else(|| ai_providers(&inner)), setting_text(&inner, "cfUrl"))
         };
@@ -55,7 +55,7 @@ impl ImpalaCore {
     /// Verbindungstest einer (auch ungespeicherten) Quelle (`aiPingProvider`). Blockiert (Netz).
     pub fn ai_ping_provider(&self, base: String, key: String) -> AiPing {
         let (providers, sync_url) = {
-            let inner = self.lock();
+            let inner = self.read();
             (ai_providers(&inner), setting_text(&inner, "cfUrl"))
         };
         let provider = Provider { base, key, ..Default::default() };

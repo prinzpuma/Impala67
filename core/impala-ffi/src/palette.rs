@@ -128,7 +128,7 @@ fn path_of(state: &State, pg: &Page) -> String {
 impl ImpalaCore {
     /// Brotkrumen-Pfad einer Seite (`Workspace › Eltern › …`).
     pub fn page_path_label(&self, page_id: String) -> String {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         state.pages.get(&page_id).map_or_else(String::new, |pg| path_of(state, pg))
     }
@@ -138,7 +138,7 @@ impl ImpalaCore {
     pub fn palette_pages(&self, query: String, recent_limit: u32) -> Vec<PalettePageHit> {
         let ql = query.trim();
         if ql.is_empty() {
-            let inner = self.lock();
+            let inner = self.read();
             let state = inner.model.state();
             return inner
                 .model
@@ -155,7 +155,7 @@ impl ImpalaCore {
         }
         let mut guard = self.lock();
         let inner = &mut guard.session;
-        let hits = inner.search.search(&inner.model, ql, true);
+        let hits = inner.search(ql, true);
         let state = inner.model.state();
         hits.into_iter()
             .filter_map(|h| {
@@ -174,7 +174,7 @@ impl ImpalaCore {
     /// Durchsucht Chats für die Befehlspalette (sortiert nach `updated` absteigend):
     /// ohne `query` die ersten `limit` Chats, mit `query` Treffer in Titel oder Nachrichteninhalt.
     pub fn palette_chats(&self, query: String, include_messages: bool, limit: u32) -> Vec<ChatInfo> {
-        let inner = self.lock();
+        let inner = self.read();
         let mut raw_chats: Vec<(&impala_model::ChatSession, ChatInfo)> = inner
             .model
             .state()

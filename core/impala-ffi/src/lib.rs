@@ -63,7 +63,7 @@ pub use heft_items::HeftSelection;
 pub use views::*;
 
 use std::fmt;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, RwLock};
 
 use impala_app::Session;
 use impala_model::command::NewPage;
@@ -71,7 +71,7 @@ use impala_model::{CheckpointSave, Page};
 use impala_storage::{ExportOptions, ImportOptions, SqliteStorage, Storage, StorageExt};
 use serde_json::{Value, json};
 
-use crate::changes::{ChangeListener, CoreGuard, guard};
+use crate::changes::{ChangeListener, CoreGuard, ReadGuard, guard};
 
 uniffi::setup_scaffolding!();
 
@@ -146,7 +146,7 @@ struct Inner {
 }
 
 /// Zustand, den [`ImpalaCore`] und ein [`sync::CloudSync`] teilen.
-type Shared = Arc<Mutex<Inner>>;
+type Shared = Arc<RwLock<Inner>>;
 
 impl std::ops::Deref for Inner {
     type Target = Session;
@@ -172,7 +172,7 @@ impl Inner {
 }
 
 /// Der Kern einer nativen App: eine Datenbank, ein Zustand. Alle Methoden sind threadsicher
-/// (intern serialisiert); lange Aufrufe (Öffnen, Import, Export) gehören in einen Hintergrund-Thread.
+/// (Lesen parallel, Ändern nacheinander); lange Aufrufe (Öffnen, Import, Export) gehören in einen Hintergrund-Thread.
 #[derive(uniffi::Object)]
 pub struct ImpalaCore {
     inner: Shared,
@@ -180,12 +180,18 @@ pub struct ImpalaCore {
 
 impl ImpalaCore {
     fn new(inner: Inner) -> Arc<Self> {
-        Arc::new(ImpalaCore { inner: Arc::new(Mutex::new(inner)) })
+        Arc::new(ImpalaCore { inner: Arc::new(RwLock::new(inner)) })
     }
 
     #[track_caller]
     fn lock(&self) -> CoreGuard<'_> {
         guard(&self.inner)
+    }
+
+    /// Nur lesen: andere Leser (Oberfläche, Checkpoint-Vorbereitung) laufen gleichzeitig.
+    #[track_caller]
+    fn read(&self) -> ReadGuard<'_> {
+        changes::read(&self.inner)
     }
 
     fn shared(&self) -> Shared {

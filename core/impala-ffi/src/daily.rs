@@ -24,7 +24,7 @@ fn str_extra(v: Option<&Value>) -> Option<&str> {
 impl ImpalaCore {
     /// Aktive Tagesseiten, deren Tag mit `prefix` beginnt (z. B. `"2026-11"` für einen Monat).
     pub fn daily_notes(&self, prefix: String) -> Vec<DailyNote> {
-        let inner = self.lock();
+        let inner = self.read();
         let mut out: Vec<DailyNote> = inner
             .model
             .state()

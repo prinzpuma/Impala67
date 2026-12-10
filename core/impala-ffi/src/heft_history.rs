@@ -13,7 +13,7 @@ use crate::{CoreError, ImpalaCore, invalid};
 impl ImpalaCore {
     /// Aktueller Stand eines Hefts als `{ v: 2, pages }` (wie `encodeDoc` der PWA).
     pub fn heft_snapshot(&self, page_id: String) -> Result<String, CoreError> {
-        let inner = self.lock();
+        let inner = self.read();
         let doc = inner.heft(&page_id)?;
         serde_json::to_string(&json!({ "v": 2, "pages": doc.pages })).map_err(|e| invalid(e.to_string()))
     }

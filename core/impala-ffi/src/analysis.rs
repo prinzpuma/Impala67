@@ -218,7 +218,7 @@ impl ImpalaCore {
         days: Vec<f64>,
         pace: f64,
     ) -> Option<HomeAnalysis> {
-        let inner = self.lock();
+        let inner = self.read();
         inner
             .model
             .state()
@@ -228,7 +228,7 @@ impl ImpalaCore {
 
     /// Lernmuster des Statistik-Tabs (Position, Timer, Tageszeit, Experimente, Problemzonen).
     pub fn pattern_data(&self, live_pages: Option<Vec<String>>) -> PatternData {
-        let inner = self.lock();
+        let inner = self.read();
         let set = live_pages.map(|pages| pages.into_iter().collect::<HashSet<String>>());
         inner.model.state().pattern_data(set.as_ref()).into()
     }

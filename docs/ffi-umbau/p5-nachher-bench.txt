@@ -1,0 +1,98 @@
+﻿Phase 5 nachher (RwLock, Checkpoint unter der Lesesperre), cargo run -p impala-ffi --example bench_workflows --profile native
+
+--- Lauf 1 ---
+=== Heft-Abläufe (15 Seiten × 1 000 = 15 000 Striche) ===
+  heft_page lesen (1 000 Striche):                0.19 ms
+  Lasso verschieben (300 Striche):                4.88 ms
+  Lasso drehen (300 Striche):                     5.57 ms
+  Undo/Redo (300 Striche):                        8.07 ms
+  Lasso löschen + Undo (50 Striche):              0.99 ms
+  Checkpoint speichern (nach 1 Notiz-Event):      0.92 ms
+
+=== Start-Abläufe (SQLite auf Disk) ===
+  Warmstart vom Checkpoint (0 Tail-Events):      17.03 ms
+  Warmstart + 50 Tail-Events:                    17.56 ms
+  Kaltstart ohne Checkpoint (Voll-Replay):      263.91 ms
+
+=== Sync-Abläufe (Pakete bauen, öffnen & Import) ===
+  Sync-Pakete packen & verschlüsseln (361 Ev):   450.71 ms
+  Sync-Pakete entschlüsseln & öffnen (17 Pkt):  210.74 ms
+  Voll-Import in leere DB (361 Events):          776.56 ms
+
+=== Sperre: Oberfläche liest, während im Hintergrund gearbeitet wird ===
+  Seitenliste lesen während Import:  p50    0.11 ms  p99    0.19 ms  max  155.21 ms  (366 Lesungen)
+  Seitenliste lesen während Checkpoint: p50  0.11 ms  p99    2.82 ms  max    2.82 ms  (40 Lesungen)
+
+--- Lauf 2 ---
+=== Heft-Abläufe (15 Seiten × 1 000 = 15 000 Striche) ===
+  heft_page lesen (1 000 Striche):                0.18 ms
+  Lasso verschieben (300 Striche):                5.25 ms
+  Lasso drehen (300 Striche):                     5.65 ms
+  Undo/Redo (300 Striche):                        7.93 ms
+  Lasso löschen + Undo (50 Striche):              0.99 ms
+  Checkpoint speichern (nach 1 Notiz-Event):      0.76 ms
+
+=== Start-Abläufe (SQLite auf Disk) ===
+  Warmstart vom Checkpoint (0 Tail-Events):      17.46 ms
+  Warmstart + 50 Tail-Events:                    17.73 ms
+  Kaltstart ohne Checkpoint (Voll-Replay):      269.83 ms
+
+=== Sync-Abläufe (Pakete bauen, öffnen & Import) ===
+  Sync-Pakete packen & verschlüsseln (361 Ev):   471.53 ms
+  Sync-Pakete entschlüsseln & öffnen (17 Pkt):  213.89 ms
+  Voll-Import in leere DB (361 Events):          806.49 ms
+
+=== Sperre: Oberfläche liest, während im Hintergrund gearbeitet wird ===
+  Seitenliste lesen während Import:  p50    0.11 ms  p99    0.22 ms  max  155.49 ms  (369 Lesungen)
+  Seitenliste lesen während Checkpoint: p50  0.11 ms  p99   42.33 ms  max   42.33 ms  (40 Lesungen)
+
+--- Lauf 3 ---
+=== Heft-Abläufe (15 Seiten × 1 000 = 15 000 Striche) ===
+  heft_page lesen (1 000 Striche):                0.19 ms
+  Lasso verschieben (300 Striche):                5.14 ms
+  Lasso drehen (300 Striche):                     5.85 ms
+  Undo/Redo (300 Striche):                        7.45 ms
+  Lasso löschen + Undo (50 Striche):              1.03 ms
+  Checkpoint speichern (nach 1 Notiz-Event):      1.01 ms
+
+=== Start-Abläufe (SQLite auf Disk) ===
+  Warmstart vom Checkpoint (0 Tail-Events):      17.08 ms
+  Warmstart + 50 Tail-Events:                    17.67 ms
+  Kaltstart ohne Checkpoint (Voll-Replay):      265.80 ms
+
+=== Sync-Abläufe (Pakete bauen, öffnen & Import) ===
+  Sync-Pakete packen & verschlüsseln (361 Ev):   459.71 ms
+  Sync-Pakete entschlüsseln & öffnen (17 Pkt):  223.25 ms
+  Voll-Import in leere DB (361 Events):          809.03 ms
+
+=== Sperre: Oberfläche liest, während im Hintergrund gearbeitet wird ===
+  Seitenliste lesen während Import:  p50    0.11 ms  p99    0.22 ms  max  159.24 ms  (372 Lesungen)
+  Seitenliste lesen während Checkpoint: p50  0.11 ms  p99    1.31 ms  max    1.31 ms  (40 Lesungen)
+
+--- Lauf 4 ---
+=== Heft-Abläufe (15 Seiten × 1 000 = 15 000 Striche) ===
+  heft_page lesen (1 000 Striche):                0.31 ms
+  Lasso verschieben (300 Striche):                7.91 ms
+  Lasso drehen (300 Striche):                     8.75 ms
+  Undo/Redo (300 Striche):                        9.67 ms
+  Lasso löschen + Undo (50 Striche):              1.45 ms
+  Checkpoint speichern (nach 1 Notiz-Event):      1.04 ms
+
+=== Start-Abläufe (SQLite auf Disk) ===
+  Warmstart vom Checkpoint (0 Tail-Events):      22.41 ms
+  Warmstart + 50 Tail-Events:                    27.08 ms
+  Kaltstart ohne Checkpoint (Voll-Replay):      280.68 ms
+
+=== Sync-Abläufe (Pakete bauen, öffnen & Import) ===
+  Sync-Pakete packen & verschlüsseln (361 Ev):   464.73 ms
+  Sync-Pakete entschlüsseln & öffnen (17 Pkt):  219.98 ms
+  Voll-Import in leere DB (361 Events):          798.26 ms
+
+=== Sperre: Oberfläche liest, während im Hintergrund gearbeitet wird ===
+  Seitenliste lesen während Import:  p50    0.09 ms  p99    0.20 ms  max  165.28 ms  (377 Lesungen)
+  Seitenliste lesen während Checkpoint: p50  0.09 ms  p99    0.92 ms  max    0.92 ms  (39 Lesungen)
+
+--- Gegenprobe alt (941a814) gegen neu, gleiches Profil, abwechselnd (Mikro-Lauf: 380× Notiz + Checkpoint, 200× Undo/Redo 250 Striche) ---
+Notiz + Checkpoint p50 ms: alt 1.425 1.377 1.398 1.742 1.454 | neu 1.386 1.367 1.335 1.676 1.907
+Undo/Redo p50 ms:          alt 4.222 4.127             | neu 4.158 4.289
+Befund: Abweichungen bei 'Checkpoint speichern' und 'Undo/Redo' im Benchmark sind Rauschen.

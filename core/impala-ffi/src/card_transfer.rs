@@ -92,17 +92,17 @@ pub fn card_strip_html(html: String) -> String {
 impl ImpalaCore {
     /// Aktive Karten für den Export (ohne Papierkorb und Archiv).
     pub fn active_plain_cards(&self) -> Vec<PlainCard> {
-        self.lock().model.state().active_plain_cards().into_iter().map(Into::into).collect()
+        self.read().model.state().active_plain_cards().into_iter().map(Into::into).collect()
     }
 
     /// Bestehende Kartenschlüssel für Duplikaterkennung.
     pub fn existing_card_keys(&self) -> Vec<String> {
-        self.lock().model.state().existing_card_keys().into_iter().collect()
+        self.read().model.state().existing_card_keys().into_iter().collect()
     }
 
     /// Duplikate in den übergebenen Karten gegenüber der Datenbank zählen.
     pub fn duplicate_count(&self, cards: Vec<PlainCard>) -> u64 {
-        let seen = self.lock().model.state().existing_card_keys();
+        let seen = self.read().model.state().existing_card_keys();
         let plain: Vec<CorePlainCard> = cards.into_iter().map(Into::into).collect();
         card_transfer::duplicate_count(&plain, seen) as u64
     }

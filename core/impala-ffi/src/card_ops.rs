@@ -108,14 +108,14 @@ impl ImpalaCore {
     /// Karten eines Stapels samt Unterstapeln. Ohne `include_trashed` nur aktive
     /// (weder gelöscht noch archiviert).
     pub fn cards_in_deck_tree(&self, deck: String, include_trashed: bool) -> Vec<CardInfo> {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         state.cards_in_deck_tree(&deck, include_trashed).iter().filter_map(|id| state.cards.get(id)).map(info).collect()
     }
 
     /// Einzeln oder über ihren Stapel archivierte Karten, neueste zuerst.
     pub fn archived_cards(&self) -> Vec<CardInfo> {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         let mut list: Vec<&impala_model::Card> = state.archived_cards();
         let via_deck =
@@ -127,17 +127,17 @@ impl ImpalaCore {
     /// Einzeln archivierte Karten, deren Stapel nicht archiviert ist (die Liste „Archiv“ der PWA
     /// neben den archivierten Stapeln).
     pub fn orphan_archived_cards(&self) -> Vec<CardInfo> {
-        self.lock().model.state().orphan_archived_cards().into_iter().map(info).collect()
+        self.read().model.state().orphan_archived_cards().into_iter().map(info).collect()
     }
 
     /// Alle Karten im Papierkorb, neueste zuerst.
     pub fn trashed_cards(&self) -> Vec<CardInfo> {
-        self.lock().model.state().trashed_cards().into_iter().map(info).collect()
+        self.read().model.state().trashed_cards().into_iter().map(info).collect()
     }
 
     /// Karten im Papierkorb, die nicht schon mit einem gelöschten Stapel dort liegen.
     pub fn orphan_trashed_cards(&self) -> Vec<CardInfo> {
-        self.lock().model.state().orphan_trashed_cards().into_iter().map(info).collect()
+        self.read().model.state().orphan_trashed_cards().into_iter().map(info).collect()
     }
 
     /// Papierkorb der Karten leeren: gelöschte Stapel samt Karten und einzelne gelöschte Karten
@@ -152,7 +152,7 @@ impl ImpalaCore {
 
     /// Alle Karten und Stapel, auch archivierte und gelöschte (Anzeige der Gefahrenzone).
     pub fn card_totals(&self) -> CardTotals {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         CardTotals { cards: state.cards.len() as u64, decks: state.decks.len() as u64 }
     }
@@ -168,7 +168,7 @@ impl ImpalaCore {
 
     /// Gibt es eine Bewertung zum Zurücknehmen?
     pub fn can_undo_review(&self) -> bool {
-        let inner = self.lock();
+        let inner = self.read();
         inner.undo_stack().iter().any(|u| inner.model.state().cards.contains_key(&u.id))
     }
 

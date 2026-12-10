@@ -46,7 +46,7 @@ impl ImpalaCore {
     /// Ordner direkt unter `parent_id` (`None`: im Stamm), nach Regal-Reihenfolge.
     pub fn heft_folders(&self, parent_id: Option<String>) -> Vec<HeftFolder> {
         let parent = parent_id.filter(|p| !p.is_empty());
-        let inner = self.lock();
+        let inner = self.read();
         let mut list: Vec<HeftFolder> = inner
             .model
             .state()
@@ -61,7 +61,7 @@ impl ImpalaCore {
 
     /// Ordnerkette bis zu `folder_id` (Stamm zuerst, der Ordner selbst zuletzt) für Brotkrumen.
     pub fn heft_folder_path(&self, folder_id: String) -> Vec<HeftFolder> {
-        let inner = self.lock();
+        let inner = self.read();
         let folders = &inner.model.state().gn_folders;
         let mut path = Vec::new();
         let mut cur = folders.get(&folder_id);
@@ -79,7 +79,7 @@ impl ImpalaCore {
     /// Hefte direkt in `folder_id` (`None`: im Stamm), nach Regal-Reihenfolge; ohne Papierkorb und Archiv.
     pub fn heft_in_folder(&self, folder_id: Option<String>) -> Vec<PageSummary> {
         let folder = folder_id.filter(|f| !f.is_empty());
-        let inner = self.lock();
+        let inner = self.read();
         let mut list: Vec<_> = inner
             .model
             .state()
@@ -201,7 +201,7 @@ pub fn resolved_heft_cover(cover: String, title: String, id: String) -> String {
 impl ImpalaCore {
     /// Notion-Seitenbaum für die Bibliothek samt Filter-Zählern.
     pub fn library_notion_view(&self, smart: String, query: String) -> NotionLibraryView {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         let res = impala_model::library::notion_tree(state, Some(&smart), None, &query);
         let sections = res
@@ -238,7 +238,7 @@ impl ImpalaCore {
 
     /// GoodNotes-Regal für die Bibliothek (Ordner, Hefte mit Seitenzahl, Zähler, Brotkrumen).
     pub fn library_heft_shelf(&self, folder_id: Option<String>, filter: String, query: String) -> HeftShelfData {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         let view = impala_model::library::gn_shelf(state, folder_id.as_deref(), &filter, &query);
         let mut folders = Vec::new();
@@ -259,7 +259,7 @@ impl ImpalaCore {
 
     /// Archiv-Liste für die Bibliothek samt Filter-Zählern.
     pub fn library_archive_view(&self, filter: String, query: String) -> ArchiveLibraryView {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         let all = state.archived_pages();
         let all_count = all.len() as u32;
@@ -282,7 +282,7 @@ impl ImpalaCore {
 
     /// Sichtbare Zeilen der Seitenleiste (Favoriten + Arbeitsbereiche + ausgeklappte Seiten).
     pub fn sidebar_tree_rows(&self) -> Vec<SidebarRowInfo> {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         impala_model::library::sidebar_tree_rows(state)
             .into_iter()

@@ -347,7 +347,7 @@ impl ImpalaCore {
     /// Alle Heftseiten (nicht im Papierkorb), die für die Plattform `src` (`pwa`, `android`,
     /// `apple`) noch erkannt oder aufgewertet werden sollten.
     pub fn heft_ocr_jobs(&self, src: String) -> Vec<HeftOcrJob> {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         let mut out = Vec::new();
         for (page_id, doc) in state.hefte.iter() {

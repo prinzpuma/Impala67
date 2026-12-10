@@ -5,7 +5,7 @@
 //! idempotent (gleiche ID = einmal), Entfernen ebenso (fehlt schon = nichts zu tun),
 //! Ersetzen ist Last-Write-Wins über die Log-Reihenfolge.
 
-use std::cell::{OnceCell, RefCell};
+use std::sync::{Mutex, OnceLock};
 use std::collections::{BTreeMap, HashMap};
 
 use impala_sort::SortExt;
@@ -580,20 +580,28 @@ impl HeftEvent {
 /// Ein Heft im Speicher: gelesen oder – nach dem Start aus einem Checkpoint – noch als gespeicherter
 /// JSON-Text, der erst beim ersten Zugriff gelesen wird. Ein großes Heft kostet so beim Start
 /// fast nichts, und solange es unverändert bleibt, schreibt der nächste Checkpoint es nicht neu.
-#[derive(Debug, Clone, Default)]
+/// Threadsicher (`OnceLock`), damit die nativen Apps den Zustand unter einer Lesesperre teilen.
+#[derive(Debug, Default)]
 struct Slot {
-    doc: OnceCell<HeftDoc>,
+    doc: OnceLock<HeftDoc>,
     /// Gespeicherter Text, bis er gelesen wird (danach freigegeben).
-    json: RefCell<Option<String>>,
+    json: Mutex<Option<String>>,
     /// Inhalts-Hash des gespeicherten Stands, solange das Heft seitdem unverändert ist.
     hash: Option<String>,
+}
+
+impl Clone for Slot {
+    fn clone(&self) -> Self {
+        let json = self.json.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        Slot { doc: self.doc.clone(), json: Mutex::new(json), hash: self.hash.clone() }
+    }
 }
 
 impl Slot {
     fn doc(&self) -> &HeftDoc {
         self.doc.get_or_init(|| {
             // Der Text wurde beim Start geprüft; lesbares JSON ergibt immer ein Heft.
-            let json = self.json.borrow_mut().take();
+            let json = self.json.lock().unwrap_or_else(|e| e.into_inner()).take();
             json.and_then(|j| serde_json::from_str(&j).ok()).unwrap_or_default()
         })
     }
@@ -631,13 +639,13 @@ impl Hefte {
     }
 
     pub fn insert(&mut self, page_id: String, doc: HeftDoc) {
-        self.docs.insert(page_id, Slot { doc: OnceCell::from(doc), ..Slot::default() });
+        self.docs.insert(page_id, Slot { doc: OnceLock::from(doc), ..Slot::default() });
     }
 
     /// Ein gespeichertes Heft (JSON-Text samt Inhalts-Hash) übernehmen, ohne es schon zu lesen.
     /// Der Aufrufer prüft vorher, dass der Text gültiges JSON ist.
     pub fn insert_stored(&mut self, page_id: String, json: String, hash: String) {
-        self.docs.insert(page_id, Slot { doc: OnceCell::new(), json: RefCell::new(Some(json)), hash: Some(hash) });
+        self.docs.insert(page_id, Slot { doc: OnceLock::new(), json: Mutex::new(Some(json)), hash: Some(hash) });
     }
 
     pub fn remove(&mut self, page_id: &str) -> bool {
@@ -707,7 +715,7 @@ impl Hefte {
         let mut out: Vec<&str> = Vec::new();
         for slot in self.docs.values() {
             // Ungeparstes Heft ohne `"ref"`-Schlüssel im JSON kann keine Bild-Referenz tragen.
-            if slot.doc.get().is_none() && !slot.json.borrow().as_deref().is_some_and(|j| j.contains("\"ref\"")) {
+            if slot.doc.get().is_none() && !slot.json.lock().unwrap_or_else(|e| e.into_inner()).as_deref().is_some_and(|j| j.contains("\"ref\"")) {
                 continue;
             }
             out.extend(

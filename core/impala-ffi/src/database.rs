@@ -20,7 +20,7 @@ pub struct DbColumn {
 impl ImpalaCore {
     /// Spalten der Datenbank-Seite `id`; `None`, wenn die Seite keine Datenbank ist.
     pub fn page_db(&self, id: String) -> Option<Vec<DbColumn>> {
-        let inner = self.lock();
+        let inner = self.read();
         let schema = inner.model.state().pages.get(&id)?.extra.get("db")?.get("schema")?.as_array()?.clone();
         Some(
             schema
@@ -36,7 +36,7 @@ impl ImpalaCore {
 
     /// Eigenschaften (`props`) einer Seite als Text.
     pub fn page_props(&self, id: String) -> HashMap<String, String> {
-        let inner = self.lock();
+        let inner = self.read();
         let Some(props) = inner.model.state().pages.get(&id).and_then(|p| p.extra.get("props")) else {
             return HashMap::new();
         };

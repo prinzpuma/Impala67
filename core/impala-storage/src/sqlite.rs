@@ -6,6 +6,7 @@
 
 use std::collections::HashSet;
 use std::path::Path;
+use std::sync::{Mutex, MutexGuard};
 
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde_json::Value;
@@ -89,7 +90,9 @@ fn parse_object(text: &str) -> Result<Object, Error> {
 }
 
 pub struct SqliteStorage {
-    conn: Connection,
+    /// SQLite-Verbindungen sind nicht `Sync`; die kleine Sperre macht den Speicher teilbar (Lesen
+    /// unter der Lesesperre des Kerns). Ungeteilt kostet sie nur wenige Nanosekunden je Aufruf.
+    conn: Mutex<Connection>,
 }
 
 impl SqliteStorage {
@@ -99,6 +102,10 @@ impl SqliteStorage {
 
     pub fn open_in_memory() -> Result<Self, Error> {
         Self::init(Connection::open_in_memory().map_err(db)?)
+    }
+
+    fn conn(&self) -> MutexGuard<'_, Connection> {
+        self.conn.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     fn init(mut conn: Connection) -> Result<Self, Error> {
@@ -111,7 +118,7 @@ impl SqliteStorage {
         )
         .map_err(db)?;
         migrate(&mut conn)?;
-        Ok(Self { conn })
+        Ok(Self { conn: Mutex::new(conn) })
     }
 
     /// Platz gelöschter Zeilen ans System zurückgeben: SQLite verwendet freie Seiten nur wieder,
@@ -119,19 +126,19 @@ impl SqliteStorage {
     /// (und ≥ 1 MB) leer steht, denn es schreibt die ganze Datei. Liefert, ob neu gebaut wurde.
     pub fn reclaim(&self) -> Result<bool, Error> {
         let pragma =
-            |name: &str| self.conn.query_row(&format!("PRAGMA {name}"), [], |r| r.get::<_, i64>(0)).map_err(db);
+            |name: &str| self.conn().query_row(&format!("PRAGMA {name}"), [], |r| r.get::<_, i64>(0)).map_err(db);
         let (pages, free, page_size) = (pragma("page_count")?, pragma("freelist_count")?, pragma("page_size")?);
         let vacuum = free * page_size >= 1 << 20 && free * 4 >= pages;
         if vacuum {
-            self.conn.execute_batch("VACUUM").map_err(db)?;
+            self.conn().execute_batch("VACUUM").map_err(db)?;
         }
         // Liefert eine Zeile (busy, log, checkpointed).
-        self.conn.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(())).map_err(db)?;
+        self.conn().query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |_| Ok(())).map_err(db)?;
         Ok(vacuum)
     }
 
     pub fn schema_version(&self) -> Result<u32, Error> {
-        self.conn.query_row("PRAGMA user_version", [], |r| r.get(0)).map_err(db)
+        self.conn().query_row("PRAGMA user_version", [], |r| r.get(0)).map_err(db)
     }
 
     /// Kontrolle gegen doppelten Speicher (wie `DB.storageCheck()` der PWA); im Normalfall alles 0.
@@ -140,7 +147,7 @@ impl SqliteStorage {
     pub fn storage_check(&self, blobs: Option<&impala_sync::BlobKeep>) -> Result<StorageCheck, Error> {
         let blob = kind_id(PartKind::HeftBlob);
         let (copies, copies_bytes): (i64, i64) = self
-            .conn
+            .conn()
             .query_row(
                 "SELECT COUNT(*), COALESCE(SUM(length(data)), 0) FROM checkpoint_parts p
                 WHERE kind = ?1 AND seq IS NULL AND EXISTS (SELECT 1 FROM events e WHERE e.blob_hash = p.hash)",
@@ -149,7 +156,7 @@ impl SqliteStorage {
             )
             .map_err(db)?;
         let dead: i64 = self
-            .conn
+            .conn()
             .query_row(
                 "SELECT COUNT(*) FROM checkpoint_parts p WHERE kind = ?1 AND seq IS NOT NULL
                 AND NOT EXISTS (SELECT 1 FROM events e WHERE e.seq = p.seq AND e.blob_hash = p.hash)",
@@ -165,8 +172,8 @@ impl SqliteStorage {
             ..StorageCheck::default()
         };
         if let Some(keep) = blobs {
-            let mut stmt = self
-                .conn
+            let conn = self.conn();
+            let mut stmt = conn
                 .prepare(
                     "SELECT blob_hash, COALESCE(json_extract(body, '$.t'), ''), length(json_extract(body, '$.payload.data'))
                     FROM events WHERE blob_hash IS NOT NULL",
@@ -357,24 +364,24 @@ impl Storage for SqliteStorage {
             return Ok(Vec::new());
         }
         let limit = limit.map_or(-1, |n| i64::try_from(n).unwrap_or(i64::MAX));
-        let mut stmt = self
-            .conn
+        let conn = self.conn();
+        let mut stmt = conn
             .prepare_cached("SELECT seq, body FROM events WHERE seq > ?1 AND seq <= ?2 ORDER BY seq LIMIT ?3")
             .map_err(db)?;
         read_events(stmt.query(params![lower, upper, limit]).map_err(db)?)
     }
 
     fn own_events_after(&self, after: Seq) -> Result<Vec<Object>, Error> {
-        let mut stmt = self
-            .conn
+        let conn = self.conn();
+        let mut stmt = conn
             .prepare_cached("SELECT seq, body FROM events WHERE own = 1 AND seq > ?1 ORDER BY seq")
             .map_err(db)?;
         read_events(stmt.query([to_i64(after)]).map_err(db)?)
     }
 
     fn first_own_event_after(&self, after: Seq) -> Result<Option<Object>, Error> {
-        let mut stmt = self
-            .conn
+        let conn = self.conn();
+        let mut stmt = conn
             .prepare_cached("SELECT seq, body FROM events WHERE own = 1 AND seq > ?1 ORDER BY seq LIMIT 1")
             .map_err(db)?;
         Ok(read_events(stmt.query([to_i64(after)]).map_err(db)?)?.into_iter().next())
@@ -382,7 +389,7 @@ impl Storage for SqliteStorage {
 
     fn event_at(&self, seq: Seq) -> Result<Option<Object>, Error> {
         let body: Option<String> = self
-            .conn
+            .conn()
             .prepare_cached("SELECT body FROM events WHERE seq = ?1")
             .and_then(|mut s| s.query_row([to_i64(seq)], |r| r.get(0)).optional())
             .map_err(db)?;
@@ -390,9 +397,9 @@ impl Storage for SqliteStorage {
     }
 
     fn log_info(&self) -> Result<LogInfo, Error> {
-        let count: i64 = self.conn.query_row("SELECT COUNT(*) FROM events", [], |r| r.get(0)).map_err(db)?;
+        let count: i64 = self.conn().query_row("SELECT COUNT(*) FROM events", [], |r| r.get(0)).map_err(db)?;
         let last: Option<(i64, String)> = self
-            .conn
+            .conn()
             .query_row("SELECT seq, body FROM events ORDER BY seq DESC LIMIT 1", [], |r| Ok((r.get(0)?, r.get(1)?)))
             .optional()
             .map_err(db)?;
@@ -408,7 +415,8 @@ impl Storage for SqliteStorage {
     }
 
     fn known_ids(&self, keys: &[String]) -> Result<HashSet<String>, Error> {
-        let mut stmt = self.conn.prepare_cached("SELECT 1 FROM events WHERE id = ?1 LIMIT 1").map_err(db)?;
+        let conn = self.conn();
+        let mut stmt = conn.prepare_cached("SELECT 1 FROM events WHERE id = ?1 LIMIT 1").map_err(db)?;
         let mut found = HashSet::new();
         for key in keys {
             if !found.contains(key) && stmt.exists([key]).map_err(db)? {
@@ -420,7 +428,7 @@ impl Storage for SqliteStorage {
 
     fn blob(&self, key: &str) -> Result<Option<Blob>, Error> {
         let row: Option<(Vec<u8>, Option<String>)> = self
-            .conn
+            .conn()
             .prepare_cached("SELECT bytes, meta FROM blobs WHERE key = ?1")
             .and_then(|mut s| s.query_row([key], |r| Ok((r.get(0)?, r.get(1)?))).optional())
             .map_err(db)?;
@@ -430,14 +438,15 @@ impl Storage for SqliteStorage {
     }
 
     fn blob_keys(&self) -> Result<Vec<String>, Error> {
-        let mut stmt = self.conn.prepare_cached("SELECT key FROM blobs ORDER BY key").map_err(db)?;
+        let conn = self.conn();
+        let mut stmt = conn.prepare_cached("SELECT key FROM blobs ORDER BY key").map_err(db)?;
         let keys = stmt.query_map([], |r| r.get(0)).map_err(db)?;
         keys.collect::<Result<_, _>>().map_err(db)
     }
 
     fn vec(&self, key: &str) -> Result<Option<Value>, Error> {
         let rec: Option<String> = self
-            .conn
+            .conn()
             .prepare_cached("SELECT rec FROM vecs WHERE key = ?1")
             .and_then(|mut s| s.query_row([key], |r| r.get(0)).optional())
             .map_err(db)?;
@@ -445,7 +454,8 @@ impl Storage for SqliteStorage {
     }
 
     fn vecs(&self) -> Result<Vec<(String, Value)>, Error> {
-        let mut stmt = self.conn.prepare_cached("SELECT key, rec FROM vecs ORDER BY key").map_err(db)?;
+        let conn = self.conn();
+        let mut stmt = conn.prepare_cached("SELECT key, rec FROM vecs ORDER BY key").map_err(db)?;
         let rows = stmt.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?))).map_err(db)?;
         let mut out = Vec::new();
         for row in rows {
@@ -457,8 +467,8 @@ impl Storage for SqliteStorage {
 
     fn vec_headers(&self) -> Result<Vec<(String, Value)>, Error> {
         // SQLite liest die drei Felder selbst aus dem JSON; die Zahlenreihen werden nie geparst.
-        let mut stmt = self
-            .conn
+        let conn = self.conn();
+        let mut stmt = conn
             .prepare_cached(
                 "SELECT key, json_object('updated', json_extract(rec, '$.updated'), \
                  'model', json_extract(rec, '$.model'), 'providerId', json_extract(rec, '$.providerId')) \
@@ -479,7 +489,7 @@ impl Storage for SqliteStorage {
     }
 
     fn checkpoint_json(&self, slot: CheckpointSlot) -> Result<Option<String>, Error> {
-        self.conn
+        self.conn()
             .prepare_cached("SELECT rec FROM checkpoints WHERE slot = ?1")
             .and_then(|mut s| s.query_row([slot_id(slot)], |r| r.get(0)).optional())
             .map_err(db)
@@ -487,14 +497,14 @@ impl Storage for SqliteStorage {
 
     fn part(&self, kind: PartKind, hash: &str) -> Result<Option<String>, Error> {
         let row: Option<(String, Option<i64>)> = self
-            .conn
+            .conn()
             .prepare_cached("SELECT data, seq FROM checkpoint_parts WHERE kind = ?1 AND hash = ?2")
             .and_then(|mut s| s.query_row(params![kind_id(kind), hash], |r| Ok((r.get(0)?, r.get(1)?))).optional())
             .map_err(db)?;
         let Some((data, seq)) = row else { return Ok(None) };
         let Some(seq) = seq else { return Ok(Some(data)) };
         // Verweis: Daten aus dem Event; zeigt er ins Leere, aus einem anderen Event desselben Bildes.
-        self.conn
+        self.conn()
             .prepare_cached(
                 "SELECT json_extract(body, '$.payload.data') FROM events WHERE blob_hash = ?1
                 ORDER BY seq = ?2 DESC, seq DESC LIMIT 1",
@@ -504,21 +514,22 @@ impl Storage for SqliteStorage {
     }
 
     fn part_hashes(&self, kind: PartKind) -> Result<Vec<String>, Error> {
-        let mut stmt =
-            self.conn.prepare_cached("SELECT hash FROM checkpoint_parts WHERE kind = ?1 ORDER BY hash").map_err(db)?;
+        let conn = self.conn();
+        let mut stmt = conn.prepare_cached("SELECT hash FROM checkpoint_parts WHERE kind = ?1 ORDER BY hash").map_err(db)?;
         let rows = stmt.query_map([kind_id(kind)], |r| r.get(0)).map_err(db)?;
         rows.collect::<Result<_, _>>().map_err(db)
     }
 
     fn meta(&self, key: &str) -> Result<Option<String>, Error> {
-        self.conn
+        self.conn()
             .prepare_cached("SELECT value FROM meta WHERE key = ?1")
             .and_then(|mut s| s.query_row([key], |r| r.get(0)).optional())
             .map_err(db)
     }
 
     fn apply(&mut self, writes: Vec<Write>) -> Result<Vec<Seq>, Error> {
-        let tx = self.conn.transaction().map_err(db)?;
+        let conn = self.conn.get_mut().unwrap_or_else(|e| e.into_inner());
+        let tx = conn.transaction().map_err(db)?;
         let mut added = Vec::new();
         for w in writes {
             apply_one(&tx, w, &mut added)?; // Fehler: tx fällt ohne commit → Rollback
@@ -545,7 +556,7 @@ mod tests {
         {
             let s = SqliteStorage::open(&dir).unwrap();
             assert_eq!(s.log_info().unwrap().count, 1, "erneutes Öffnen migriert nicht neu");
-            s.conn.pragma_update(None, "user_version", SCHEMA_VERSION + 1).unwrap();
+            s.conn().pragma_update(None, "user_version", SCHEMA_VERSION + 1).unwrap();
         }
         assert!(matches!(SqliteStorage::open(&dir), Err(Error::NewerSchema { .. })));
         for suffix in ["", "-wal", "-shm"] {
@@ -564,7 +575,7 @@ mod tests {
     }
 
     fn stored(s: &SqliteStorage, hash: &str) -> (String, Option<i64>) {
-        s.conn
+        s.conn()
             .query_row("SELECT data, seq FROM checkpoint_parts WHERE kind = 1 AND hash = ?1", [hash], |r| {
                 Ok((r.get(0)?, r.get(1)?))
             })
@@ -609,7 +620,7 @@ mod tests {
         conn.execute("INSERT INTO checkpoint_parts VALUES (1, 'A', 'data:A'), (1, 'X', 'data:X'), (2, 'A', '{}')", [])
             .unwrap();
         migrate(&mut conn).unwrap();
-        let s = SqliteStorage { conn };
+        let s = SqliteStorage { conn: Mutex::new(conn) };
         assert_eq!(stored(&s, "A"), (String::new(), Some(1)));
         assert_eq!(stored(&s, "X"), ("data:X".into(), None));
         assert_eq!(s.part(PartKind::HeftBlob, "A").unwrap().as_deref(), Some("data:A"));

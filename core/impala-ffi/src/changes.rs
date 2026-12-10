@@ -1,15 +1,15 @@
-//! Kern-Sperre und Änderungs-Meldungen an die Oberfläche. Jede angewandte Änderung (eigene wie
+//! Kern-Sperre (Lese-/Schreibsperre) und Änderungs-Meldungen an die Oberfläche. Jede angewandte Änderung (eigene wie
 //! fremde aus dem Sync) sammelt der Kern als [`Changes`]; beim Freigeben der Sperre – außerhalb
 //! von ihr, damit die Plattform im Rückruf gleich wieder lesen darf – geht die Sammlung an den
 //! [`ChangeListener`]. An den Zustand kommt man nur über [`guard`]; die rohe Sperre ist privat,
 //! damit keine Änderung ungemeldet bleibt.
 
-use std::sync::{Arc, MutexGuard};
+use std::sync::{Arc, RwLockReadGuard, RwLockWriteGuard};
 
 use crate::{ImpalaCore, Inner, Shared, busy};
 
-/// Genommene Kern-Sperre; merkt sich für den Profiler, wer sie hält ([`busy`]).
-struct Locked<'a>(MutexGuard<'a, Inner>);
+/// Genommene Kern-Sperre (schreibend); merkt sich für den Profiler, wer sie hält ([`busy`]).
+struct Locked<'a>(RwLockWriteGuard<'a, Inner>);
 
 impl Drop for Locked<'_> {
     fn drop(&mut self) {
@@ -21,9 +21,35 @@ impl Drop for Locked<'_> {
 fn lock(shared: &Shared) -> Locked<'_> {
     let site = std::panic::Location::caller();
     // Ein Panic in einem früheren Aufruf lässt den Zustand stehen; weiterarbeiten statt abstürzen.
-    let guard = shared.lock().unwrap_or_else(|e| e.into_inner());
+    let guard = shared.write().unwrap_or_else(|e| e.into_inner());
     busy::acquired(site);
     Locked(guard)
+}
+
+/// Lesesperre: Mehrere Leser dürfen gleichzeitig, Änderungen warten. Ändert nichts, meldet also
+/// auch nichts.
+pub(crate) struct ReadGuard<'a>(RwLockReadGuard<'a, Inner>);
+
+impl Drop for ReadGuard<'_> {
+    fn drop(&mut self) {
+        busy::released();
+    }
+}
+
+impl std::ops::Deref for ReadGuard<'_> {
+    type Target = Inner;
+    fn deref(&self) -> &Inner {
+        &self.0
+    }
+}
+
+/// Die Kern-Sperre nur zum Lesen.
+#[track_caller]
+pub(crate) fn read(shared: &Shared) -> ReadGuard<'_> {
+    let site = std::panic::Location::caller();
+    let guard = shared.read().unwrap_or_else(|e| e.into_inner());
+    busy::acquired(site);
+    ReadGuard(guard)
 }
 
 /// Sperre auf den Zustand; meldet beim Freigeben gesammelte Änderungen ([`notify`]).

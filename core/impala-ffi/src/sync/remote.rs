@@ -12,8 +12,8 @@ pub(crate) fn allow_secrets(inner: &Inner) -> bool {
 
 /// Nach einem Durchgang mit Importen: falls Events außer der Reihe angewandt wurden, den Zustand
 /// sortiert neu laden – einmal je Durchgang, nicht je Portion. Einen Checkpoint schreibt diese
-/// Funktion nicht: Er serialisiert den ganzen Zustand und hält dabei die Sperre, an der jeder
-/// Aufruf der Oberfläche wartet (wie `checkpoint-scheduler.js` der PWA nicht nach jedem Sync).
+/// Funktion nicht: Er serialisiert den ganzen Zustand, und Änderungen warten so lange (wie
+/// `checkpoint-scheduler.js` der PWA nicht nach jedem Sync).
 /// Das übernimmt die App beim Wechsel in den Hintergrund ([`ImpalaCore::save_checkpoint`]).
 pub(crate) fn settle_remote(shared: &Shared) {
     // Gemeldet wird beim Freigeben der Sperre.

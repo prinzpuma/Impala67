@@ -13,7 +13,9 @@ pub use changes::{Changes, content_only, probe_event};
 
 use impala_heft::HeftOp;
 use impala_model::clock::Clock;
-use impala_model::search::NoteSearch;
+use std::sync::Mutex;
+
+use impala_model::search::{NoteHit, NoteSearch};
 use impala_model::{Dispatched, Model};
 use impala_storage::{Error, SqliteStorage, Storage};
 use serde_json::{Value, json};
@@ -37,7 +39,8 @@ const DEVICE_ID_KEY: &str = "deviceId";
 pub struct Session {
     pub storage: SqliteStorage,
     pub model: Model,
-    pub search: NoteSearch,
+    /// Such-Cache unter eigener kleiner Sperre: Suchen geht auch unter einer Lesesperre der Sitzung.
+    search: Mutex<NoteSearch>,
     pub clock: Clock,
     pub load: LoadSummary,
     /// Noch nicht gemeldete Änderungen.
@@ -49,7 +52,7 @@ pub struct Session {
 }
 
 /// Empfänger eigener Events in Log-Form (der verbundene Sync).
-pub type LocalSink = Box<dyn Fn(Value) + Send>;
+pub type LocalSink = Box<dyn Fn(Value) + Send + Sync>;
 
 impl Session {
     /// Öffnet die Sitzung und lädt den Zustand aus Checkpoint und Log.
@@ -57,7 +60,7 @@ impl Session {
         let mut session = Session {
             storage,
             model: Model::new(),
-            search: NoteSearch::new(),
+            search: Mutex::new(NoteSearch::new()),
             clock: Clock::default(),
             load: LoadSummary::default(),
             pending: Changes::default(),
@@ -66,6 +69,16 @@ impl Session {
         };
         session.reload()?;
         Ok(session)
+    }
+
+    /// Volltextsuche über Titel, Inhalt und Handschrift-Text (frischt den Index bei Bedarf auf).
+    pub fn search(&self, query: &str, include_archived: bool) -> Vec<NoteHit> {
+        self.search.lock().unwrap_or_else(|e| e.into_inner()).search(&self.model, query, include_archived)
+    }
+
+    /// Seiten, die per `[[Titel]]` auf diese verweisen.
+    pub fn backlinks(&self, id: &str) -> Vec<String> {
+        self.search.lock().unwrap_or_else(|e| e.into_inner()).backlinks(&self.model, id)
     }
 
     /// Nur im Speicher (Tests, Vorschau).
@@ -90,7 +103,7 @@ impl Session {
         let (model, report) = Model::load(&mut self.storage, &now)?;
         self.clock.observe(&report.max_time);
         self.model = model;
-        self.search = NoteSearch::new();
+        *self.search.get_mut().unwrap_or_else(|e| e.into_inner()) = NoteSearch::new();
         self.load = LoadSummary {
             event_count: report.count,
             max_seq: report.max_seq,
@@ -156,3 +169,9 @@ impl Session {
         Ok(())
     }
 }
+
+/// Die Hülle teilt die Sitzung unter einer Lese-/Schreibsperre zwischen Threads.
+const _: fn() = || {
+    fn sync<T: Send + Sync>() {}
+    sync::<Session>();
+};

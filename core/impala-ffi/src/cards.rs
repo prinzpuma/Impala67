@@ -114,7 +114,7 @@ impl Inner {
 impl ImpalaCore {
     /// Stapel außerhalb von Papierkorb und Archiv, mit Kartenzahl.
     pub fn decks(&self) -> Vec<DeckInfo> {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         let mut counts: std::collections::HashMap<&str, u64> = std::collections::HashMap::new();
         for c in state.active_cards() {
@@ -144,18 +144,18 @@ impl ImpalaCore {
 
     /// Karten eines Stapels (ohne Unterstapel), außerhalb von Papierkorb und Archiv.
     pub fn cards_in_deck(&self, deck: String) -> Vec<CardInfo> {
-        let inner = self.lock();
+        let inner = self.read();
         inner.model.state().active_cards().into_iter().filter(|c| c.deck_name() == deck).map(info).collect()
     }
 
     pub fn card(&self, id: String) -> Option<CardInfo> {
-        self.lock().model.state().cards.get(&id).map(info)
+        self.read().model.state().cards.get(&id).map(info)
     }
 
     /// Lernwarteschlange jetzt. `deck`: Stapel samt Unterstapeln (`None`: alle).
     /// `utc_offset_minutes`: aktueller Versatz der Ortszeit (MEZ +60, MESZ +120) für die Tagesgrenze.
     pub fn study_queue(&self, deck: Option<String>, utc_offset_minutes: i32, mix: bool) -> StudyQueue {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         let mut opts = StudyOptions::with_offset(deck.as_deref(), wall_now(), i64::from(utc_offset_minutes));
         opts.mix = mix;
@@ -173,7 +173,7 @@ impl ImpalaCore {
 
     /// Intervall-Texte der vier Antwort-Knöpfe (Nochmal, Schwer, Gut, Einfach), z. B. „10 Min“.
     pub fn review_preview(&self, card_id: String) -> Result<Vec<String>, CoreError> {
-        let inner = self.lock();
+        let inner = self.read();
         let now = wall_now();
         Ok(card_srs(inner.card(&card_id)?, now).map_err(rule_error)?.preview(now).to_vec())
     }

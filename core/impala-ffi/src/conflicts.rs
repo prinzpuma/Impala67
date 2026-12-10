@@ -255,12 +255,12 @@ impl Inner {
 impl ImpalaCore {
     /// Offene Konflikte in Anzeigereihenfolge (ältere Vormerkungen zuerst).
     pub fn conflicts(&self) -> Vec<ConflictInfo> {
-        self.lock().open_conflicts().iter().map(info).collect()
+        self.read().open_conflicts().iter().map(info).collect()
     }
 
     /// Zahl der offenen Konflikte (Hinweis-Zähler).
     pub fn conflict_count(&self) -> u32 {
-        self.lock().open_conflicts().len() as u32
+        self.read().open_conflicts().len() as u32
     }
 
     /// Einen Konflikt auflösen. `key` ist `ConflictInfo::key`; erlaubt sind die `choices`. Scheitert

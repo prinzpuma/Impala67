@@ -35,7 +35,7 @@ impl ImpalaCore {
     ) -> Result<HeftLassoSelection, CoreError> {
         let poly: Vec<[f64; 2]> =
             polygon.as_chunks::<2>().0.iter().map(|&[x, y]| [f64::from(x), f64::from(y)]).collect();
-        let inner = self.lock();
+        let inner = self.read();
         let (selection, bounds) = edit::select(inner.heft_page(&page_id, &heft_page_id)?, &poly);
         Ok(HeftLassoSelection { selection: selection.into(), bounds: bounds.map(HeftRect::from) })
     }
@@ -47,7 +47,7 @@ impl ImpalaCore {
         heft_page_id: String,
         selection: HeftSelection,
     ) -> Result<Option<HeftRect>, CoreError> {
-        let inner = self.lock();
+        let inner = self.read();
         let pg = inner.heft_page(&page_id, &heft_page_id)?;
         Ok(edit::bounds(pg, &selection.into()).map(HeftRect::from))
     }

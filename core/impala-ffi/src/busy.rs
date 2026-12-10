@@ -1,4 +1,4 @@
-//! Wer hält die Kern-Sperre? Für den Hänger-Profiler der Apps: Hängt der Hauptthread, weil er auf
+//! Wer hält die Kern-Sperre (schreibend oder lesend)? Für den Hänger-Profiler der Apps: Hängt der Hauptthread, weil er auf
 //! die Sperre wartet, nennt [`core_lock_holder`] die Stelle, die sie gerade hält (Sync-Import,
 //! Checkpoint, Handschrift …); [`core_long_lock_holds`] liefert alle Sperren ab
 //! [`LONG_HOLD_MS`] seit dem letzten Abruf. Die Stelle ist die aufrufende Zeile in dieser Hülle
@@ -29,6 +29,7 @@ pub struct CoreLockHold {
 struct Holder {
     site: &'static Location<'static>,
     thread: String,
+    id: std::thread::ThreadId,
     since: Instant,
 }
 
@@ -43,15 +44,17 @@ fn site(l: &Location) -> String {
     format!("{}:{}", l.file().replace('\\', "/"), l.line())
 }
 
-/// Die Sperre ist genommen: Halter merken.
+/// Die Sperre ist genommen: Halter merken. Bei mehreren Lesern gilt der neueste.
 pub(crate) fn acquired(site: &'static Location<'static>) {
-    let thread = std::thread::current().name().unwrap_or("").to_owned();
-    *slot(&HOLDER) = Some(Holder { site, thread, since: Instant::now() });
+    let current = std::thread::current();
+    let thread = current.name().unwrap_or("").to_owned();
+    *slot(&HOLDER) = Some(Holder { site, thread, id: current.id(), since: Instant::now() });
 }
 
-/// Die Sperre wird freigegeben: lange Halter vormerken.
+/// Die Sperre wird freigegeben: lange Halter vormerken. Ein Leser, dessen Platz schon ein
+/// anderer Leser übernommen hat, lässt ihn stehen.
 pub(crate) fn released() {
-    let Some(h) = slot(&HOLDER).take() else { return };
+    let Some(h) = slot(&HOLDER).take_if(|h| h.id == std::thread::current().id()) else { return };
     let ms = h.since.elapsed().as_secs_f64() * 1000.0;
     if ms >= LONG_HOLD_MS {
         let mut long = slot(&LONG);

@@ -2,7 +2,7 @@
 //! Konflikt-Auflösung, Anbieter-Schlüssel.
 
 use impala_model::conflict::{Conflict, Resolution, ResolveError};
-use impala_model::{CheckpointSave, LogEvent, Model};
+use impala_model::{CheckpointPrep, CheckpointSave, LogEvent, Model};
 use impala_storage::{MemoryStorage, StorageExt};
 use serde_json::json;
 
@@ -48,6 +48,26 @@ fn dispatch_checkpoint_und_heftbilder() {
     assert_eq!(again.state().page("h").unwrap().updated(), t(3));
 }
 
+#[test]
+fn checkpoint_vorbereiten_und_spaeter_schreiben() {
+    let mut s = MemoryStorage::new();
+    let (mut m, _) = Model::load(&mut s, &t(0)).unwrap();
+    m.dispatch(&mut s, "pageCreate", json!({ "id": "a", "title": "A" }), "e1", &t(1)).unwrap();
+    // Zwischen Vorbereiten und Schreiben kommt ein Event dazu: Geschrieben wird der neue Stand.
+    let CheckpointPrep::Draft(draft) = m.prepare_checkpoint(&s).unwrap() else { panic!("Entwurf erwartet") };
+    m.dispatch(&mut s, "pageCreate", json!({ "id": "b", "title": "B" }), "e2", &t(2)).unwrap();
+    assert_eq!(m.commit_checkpoint(&mut s, draft).unwrap(), CheckpointSave::Written);
+    assert!(matches!(m.prepare_checkpoint(&s).unwrap(), CheckpointPrep::Done(CheckpointSave::Unchanged)));
+    let (again, report) = Model::load(&mut s, &t(9)).unwrap();
+    assert!(report.checkpoint_used);
+    assert_eq!(report.replayed, 0);
+    assert!(again.state().pages.contains_key("b"));
+    // Ohne Änderung dazwischen wird der Entwurf unverändert geschrieben.
+    m.dispatch(&mut s, "pageCreate", json!({ "id": "c", "title": "C" }), "e3", &t(3)).unwrap();
+    let CheckpointPrep::Draft(draft) = m.prepare_checkpoint(&s).unwrap() else { panic!("Entwurf erwartet") };
+    assert_eq!(m.commit_checkpoint(&mut s, draft).unwrap(), CheckpointSave::Written);
+    assert_eq!(m.save_checkpoint(&mut s).unwrap(), CheckpointSave::Unchanged);
+}
 #[test]
 fn hefte_bleiben_text_bis_gebraucht() {
     let mut s = MemoryStorage::new();

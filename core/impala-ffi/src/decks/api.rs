@@ -79,14 +79,14 @@ impl ImpalaCore {
 
     /// Wurzeln archivierter Stapel-Teilbäume, neueste zuerst; `cards` zählt den ganzen Teilbaum.
     pub fn archived_decks(&self) -> Vec<DeckInfo> {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         state.archived_deck_roots().into_iter().map(|name| tree_info(state, name)).collect()
     }
 
     /// Wurzeln gelöschter Stapel-Teilbäume, neueste zuerst; `cards` zählt den ganzen Teilbaum.
     pub fn trashed_decks(&self) -> Vec<DeckInfo> {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         state.trashed_deck_roots().into_iter().map(|name| tree_info(state, name)).collect()
     }
@@ -94,7 +94,7 @@ impl ImpalaCore {
     /// Fertiger Stapelbaum: Hierarchie aus "A::B"-Namen, Tiefe, Elternteil, Kurzname,
     /// aktive Stapel, eingeklappt-Zustand als Eingabe, Zähler je Knoten summiert.
     pub fn deck_tree(&self, collapsed: Vec<String>, utc_offset_minutes: i32, mix: bool) -> Vec<DeckEntry> {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         let now = wall_now();
         let collapsed_set: std::collections::HashSet<String> = collapsed.into_iter().collect();
@@ -110,7 +110,7 @@ impl ImpalaCore {
     /// dann alphabetisch; Eltern ohne eigenen Eintrag sind ergänzt. `utc_offset_minutes` wie bei
     /// `study_queue`.
     pub fn deck_overview(&self, utc_offset_minutes: i32, mix: bool) -> Vec<DeckOverview> {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         let now = wall_now();
         state
@@ -134,7 +134,7 @@ impl ImpalaCore {
 
     /// Stapel-Optionen mit Vererbung. `deck`: `None` = die Standardwerte aller Stapel (`"*"`).
     pub fn deck_config(&self, deck: Option<String>) -> DeckConfig {
-        let inner = self.lock();
+        let inner = self.read();
         to_config(&inner.model.state().deck_conf(deck.as_deref().unwrap_or("")))
     }
 

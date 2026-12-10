@@ -9292,7 +9292,7 @@ public object FfiConverterTypeHeftEraseGesture: FfiConverter<HeftEraseGesture, P
 
 /**
  * Der Kern einer nativen App: eine Datenbank, ein Zustand. Alle Methoden sind threadsicher
- * (intern serialisiert); lange Aufrufe (Öffnen, Import, Export) gehören in einen Hintergrund-Thread.
+ * (Lesen parallel, Ändern nacheinander); lange Aufrufe (Öffnen, Import, Export) gehören in einen Hintergrund-Thread.
  */
 public interface ImpalaCoreInterface {
     
@@ -10326,7 +10326,7 @@ public interface ImpalaCoreInterface {
 
 /**
  * Der Kern einer nativen App: eine Datenbank, ein Zustand. Alle Methoden sind threadsicher
- * (intern serialisiert); lange Aufrufe (Öffnen, Import, Export) gehören in einen Hintergrund-Thread.
+ * (Lesen parallel, Ändern nacheinander); lange Aufrufe (Öffnen, Import, Export) gehören in einen Hintergrund-Thread.
  */
 open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 {

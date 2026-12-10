@@ -84,7 +84,7 @@ pub fn default_subject() -> String {
 impl ImpalaCore {
     /// Fach einer Seite samt festgelegtem Wert und automatischer Erkennung; `None` = unbekannte Seite.
     pub fn page_subject(&self, id: String) -> Option<PageSubject> {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         let page = state.pages.get(&id)?;
         let pages = ModelPages(state);

@@ -26,7 +26,7 @@ pub struct ArticleNoteItem {
 impl ImpalaCore {
     /// Markdown-Export aller Schulnoten (`today_label` z. B. `"07.11.2026"`).
     pub fn export_grades_markdown(&self, today_label: String) -> String {
-        let inner = self.lock();
+        let inner = self.read();
         impala_model::kleinteile::export_grades_markdown(inner.model.state(), &today_label)
     }
 
@@ -48,12 +48,12 @@ impl ImpalaCore {
         {
             return state.page_subtree(root.id());
         }
-        inner.search.search(&inner.model, &topic, true).into_iter().take(8).map(|h| h.id).collect()
+        inner.search(&topic, true).into_iter().take(8).map(|h| h.id).collect()
     }
 
     /// Notizen für den Tagesartikel auswählen und auf das Zeichen-Budget kürzen.
     pub fn choose_article_notes(&self, candidate_ids: Vec<String>) -> Vec<ArticleNoteItem> {
-        let inner = self.lock();
+        let inner = self.read();
         let state = inner.model.state();
         let (_, used_ids, recent_focuses) = impala_model::kleinteile::article_history_meta(state);
         let mut seen = std::collections::HashSet::new();
