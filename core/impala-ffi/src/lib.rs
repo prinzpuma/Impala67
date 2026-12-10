@@ -19,6 +19,7 @@ mod daily;
 mod database;
 mod decks;
 mod drive;
+mod graph;
 mod heft;
 mod heft_erase;
 mod heft_export;

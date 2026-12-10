@@ -8,7 +8,7 @@ import { vectorModelKey } from "./embedding.js";
 import { TABS } from "./tabs.js";
 import { U } from "./util.js";
 import { icon } from "./icons.js";
-import { dot, norm } from "./vector-math.js";
+import { CORE } from "./rust-core.js";
 
 // Kompakter Wissensgraph: Embeddings ordnen Karten, das LLM benennt die
 // resultierenden Skills. Fachliche Daten synchronisieren über settingsSet;
@@ -57,14 +57,10 @@ export const GRAPH = (() => {
 	}
 	const deckName = (card) => String(card.deck || "Standard").trim() || "Standard";
 	const cardText = (card) => (String(card.front || "") + " — " + String(card.back || "")).replace(/\s+/g, " ").trim().slice(0, 600);
+	const toGraphCard = (c) => ({ id: c.id, deck: deckName(c), front: String(c.front || ""), back: String(c.back || ""), pageId: c.pageId || null });
+	const hash = (text) => CORE.graphHash(String(text));
 
-	function hash(text) {
-		let h = 2166136261;
-		for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
-		return (h >>> 0).toString(36);
-	}
-
-	const fingerprint = (cards = activeCards()) => hash(cards.map((c) => c.id + "|" + deckName(c) + "|" + cardText(c)).sort().join("\n"));
+	const fingerprint = (cards = activeCards()) => CORE.graphFingerprint(cards.map(toGraphCard), true);
 	const isStale = (g = graph()) => !!g && (g.sourceFingerprint !== fingerprint() || g.model !== vectorModelKey(S.settings.embedModel));
 	const skillById = (g, id) => (g && g.skills || []).find((skill) => skill.id === id) || null;
 
@@ -84,24 +80,6 @@ export const GRAPH = (() => {
 	}
 
 	const stateLabel = (m) => ({ gap: "Lernlücke", discover: "Noch nicht gelernt", building: "Im Aufbau", fragile: "Auffrischen", mastered: "Gelernt" })[m.state];
-	const subjectId = (name) => "sub:" + hash(String(name).toLowerCase());
-	const topicId = (subject, name) => "topic:" + hash(String(subject).toLowerCase() + "|" + String(name).toLowerCase());
-	function normalizeSubject(value) {
-		const raw = String(value || "").trim(), key = raw.toLowerCase();
-		return ({ mathe: "Mathematik", math: "Mathematik", mathematics: "Mathematik", bio: "Biologie", geschichte: "Geschichte", history: "Geschichte", info: "Informatik", computer_science: "Informatik" })[key] || raw;
-	}
-	function normalizeTopic(value, subject) {
-		const raw = String(value || "").trim(), key = raw.toLowerCase();
-		const aliases = { geo: "Geometrie", geometry: "Geometrie", geometrie: "Geometrie", stoch: "Stochastik", stochastik: "Stochastik", statistik: "Stochastik", probability: "Stochastik", wahrscheinlichkeitsrechnung: "Stochastik", wahrscheinlichkeitstheorie: "Stochastik", analysis: "Analysis", calculus: "Analysis", mathe: "Grundlagen", mathematik: "Grundlagen" };
-		return aliases[key] || (raw === subject ? "Grundlagen" : raw);
-	}
-	const normalizeNodeTitle = (value) => String(value || "").trim().replace(/^wie (man|du)\s+/i, "").replace(/\s+(anwenden|lernen|verstehen|erklären|berechnen|bestimmen|lösen|analysieren|kennen)$/i, "").trim();
-
-	function parseJson(raw) {
-		const hit = String(raw || "").match(/\{[\s\S]*\}/);
-		if (!hit) throw new Error("Die KI lieferte kein JSON.");
-		return JSON.parse(hit[0]);
-	}
 
 	function setStatus(html, busy = false) {
 		const box = overlay && overlay.querySelector(".graph-status");
@@ -139,54 +117,18 @@ export const GRAPH = (() => {
 		return out;
 	}
 
-	function fallbackTaxonomy(deck) {
-		const leaf = deck.split("::").pop().trim() || "Grundlagen";
-		const value = deck.toLowerCase();
-		const rules = [
-			[/mathe|analysis|algebra|geometr|\bgeo\b|stochast|statistik|wahrscheinlich|trigonom|integral|differential/, "Mathematik"],
-			[/biolog|zell|genetik|ökolog|evolution|anatom/, "Biologie"],
-			[/physik|mechanik|elektr|optik|thermodynam/, "Physik"],
-			[/chemie|organik|anorganik|reaktion|atom/, "Chemie"],
-			[/geschicht|antike|mittelalter|neuzeit|krieg/, "Geschichte"],
-			[/informatik|programm|algorithm|datenbank|netzwerk/, "Informatik"],
-			[/deutsch|literatur|grammatik|sprache/, "Deutsch"],
-			[/englisch|english/, "Englisch"],
-		];
-		const subject = normalizeSubject((rules.find(([pattern]) => pattern.test(value)) || [null, deck.split("::")[0].trim() || "Allgemeines Wissen"])[1]);
-		return { deck, subject, topic: normalizeTopic(leaf, subject) || "Grundlagen" };
-	}
-
-	async function taxonomyFor(cards) {
-		const byDeck = new Map();
-		for (const card of cards) {
-			const deck = deckName(card);
-			if (!byDeck.has(deck)) byDeck.set(deck, []);
-			if (byDeck.get(deck).length < 3) byDeck.get(deck).push(String(card.front || "").replace(/\s+/g, " ").slice(0, 140));
-		}
-		const decks = [...byDeck.keys()];
+	async function taxonomyFor(graphCards) {
+		const spec = CORE.graphTaxonomyPrompt(graphCards);
 		setStatus("<b>Erkenne Fächer und Themen</b><span>Stapel sind nur Hinweise – die KI baut eine allgemeine Taxonomie.</span>", true);
+		let list;
 		try {
-			const input = decks.map((deck, index) => "D" + index + " [" + deck + "]:\n" + byDeck.get(deck).map((text) => "- " + text).join("\n")).join("\n\n");
-			const raw = await AI.complete(
-				"Ordne die folgenden Karteikarten-Stapel in eine allgemeine, fachlich sinnvolle Wissenshierarchie ein. " +
-				"Das Fach ist breit und standardisiert (z. B. Mathematik, Biologie, Geschichte). Das Thema ist ein Teilgebiet " +
-				"(z. B. Analysis, Geometrie, Stochastik). Stapelnamen sind nur Hinweise: nicht jeden Stapel zu einem eigenen Fach machen, " +
-				"Abkürzungen normalisieren und verwandte Stapel zusammenführen.\n\n" + input +
-				'\n\nAntworte nur als JSON: {"decks":[{"index":0,"subject":"Mathematik","topic":"Analysis"}]}',
-				"Du bist ein präziser Lern-Bibliothekar. Verwende kurze deutsche Standardbezeichnungen und antworte nur mit gültigem JSON."
-			);
-			const result = parseJson(raw), mapped = new Map();
-			for (const item of result.decks || []) {
-				const index = Number(item.index), deck = decks[index];
-				const subject = normalizeSubject(String(item.subject || "").trim().slice(0, 50));
-				const topic = normalizeTopic(String(item.topic || "").trim().slice(0, 60), subject);
-				if (deck && subject && topic) mapped.set(deck, { deck, subject, topic });
-			}
-			return new Map(decks.map((deck) => [deck, mapped.get(deck) || fallbackTaxonomy(deck)]));
+			const raw = await AI.complete(spec.prompt, spec.system);
+			list = CORE.graphParseTaxonomy(raw, spec.decks);
 		} catch (error) {
 			console.warn("Graph-Taxonomie: KI-Antwort unbrauchbar, lokale Einordnung wird verwendet.", error);
-			return new Map(decks.map((deck) => [deck, fallbackTaxonomy(deck)]));
+			list = spec.decks.map((deck) => CORE.graphFallbackTaxonomy(deck));
 		}
+		return new Map(list.map((item) => [item.deck, item]));
 	}
 
 	function clusterInWorker(cards, vectors, taxonomy) {
@@ -201,7 +143,7 @@ export const GRAPH = (() => {
 			worker.onerror = (event) => { clearTimeout(timer); worker.terminate(); reject(new Error(event.message || "Clustering fehlgeschlagen.")); };
 			const groups = new Map();
 			for (const card of cards) {
-				const tax = taxonomy.get(deckName(card)) || fallbackTaxonomy(deckName(card));
+				const tax = taxonomy.get(deckName(card)) || CORE.graphFallbackTaxonomy(deckName(card));
 				const key = tax.subject + "\u0000" + tax.topic;
 				if (!groups.has(key)) groups.set(key, { key, subject: tax.subject, topic: tax.topic, items: [] });
 				groups.get(key).items.push({ id: card.id, vec: vectors.get(card.id) });
@@ -210,112 +152,16 @@ export const GRAPH = (() => {
 		});
 	}
 
-	function bestOldSkill(old, subject, topic, ids, used) {
-		let best = null, score = 0;
-		const set = new Set(ids);
-		for (const skill of old && old.skills || []) {
-			const legacy = Number(old && old.v || 0) < VERSION;
-			if (used.has(skill.id) || (!legacy && !skill.customSubject && skill.subjectId !== subjectId(subject)) || (!legacy && !skill.customTopic && skill.topicId && skill.topicId !== topicId(subject, topic))) continue;
-			const overlap = (skill.cardIds || []).filter((id) => set.has(id)).length;
-			const union = new Set([...(skill.cardIds || []), ...ids]).size || 1;
-			if (overlap / union > score) { score = overlap / union; best = skill; }
-		}
-		return score >= .55 ? best : null;
-	}
-
-	async function nameClusters(group, cardsById, old, used) {
-		const prepared = group.clusters.map((cluster, index) => {
-			const previous = bestOldSkill(old, group.subject, group.topic, cluster.ids, used);
-			if (previous) used.add(previous.id);
-			return { cluster, index, previous };
-		});
-		const unnamed = prepared.filter((x) => !x.previous || !x.previous.customTitle);
-		let labels = {}, gapSpecs = [];
-		if (unnamed.length) {
+	async function nameClusters(group, graphCards, old, used) {
+		const clusters = group.clusters.map((c) => ({ ids: c.ids, center: c.center ? Array.from(c.center) : null }));
+		const plan = CORE.graphPlanClusters(group.subject, group.topic, clusters, graphCards, old, [...used]);
+		for (const id of plan.used) used.add(id);
+		let raw = null;
+		if (plan.prompt) {
 			setStatus("<b>Strukturiere „" + U.esc(group.subject) + " › " + U.esc(group.topic) + "“</b><span>Die KI benennt " + group.clusters.length + " Unterthemen.</span>", true);
-			const body = unnamed.map((entry) => {
-				const examples = entry.cluster.ids.slice(0, 4).map((id) => "- " + cardText(cardsById.get(id)).slice(0, 180)).join("\n");
-				return "Cluster " + entry.index + ":\n" + examples;
-			}).join("\n\n");
-			const raw = await AI.complete(
-				"Benenne die folgenden Karten-Cluster aus „" + group.subject + " › " + group.topic + "“ als fachliche Unterthemen. " +
-				"Bestimme für jeden Cluster außerdem das passende Teilgebiet innerhalb von „" + group.subject + "“; der bisherige Themenhinweis „" + group.topic + "“ darf korrigiert werden. " +
-				"Der Titel ist eine kurze deutsche Nominalbezeichnung ohne Lernverb, zum Beispiel „Kurvendiskussion“, „Integralrechnung“ oder „Binomialverteilung“ – niemals „… anwenden/lernen/verstehen“. " +
-				"Ordne nur zwingende Voraussetzungen zu. Nenne außerdem höchstens zwei fachlich sichere, direkt angrenzende Unterthemen, zu denen im Material offenbar noch keine Karten existieren; keine spekulativen Vollständigkeitslisten.\n\n" + body +
-				'\n\nAntworte nur als JSON: {"skills":[{"cluster":0,"topic":"Analysis","title":"Kurvendiskussion","description":"ein kurzer Satz","prerequisites":[1]}],"gaps":[{"topic":"Analysis","title":"Grenzwerte","description":"Warum dieses Unterthema hier fehlt","connectTo":[0]}]}',
-				"Du erstellst eine klare Themenlandkarte aus vorhandenem Lernstoff. Verwende kurze deutsche Fachbegriffe und antworte nur mit gültigem JSON."
-			);
-			const parsed = parseJson(raw);
-			for (const item of parsed.skills || []) labels[Number(item.cluster)] = item;
-			gapSpecs = Array.isArray(parsed.gaps) ? parsed.gaps.slice(0, 2) : [];
+			raw = await AI.complete(plan.prompt.prompt, plan.prompt.system);
 		}
-		const idAt = prepared.map((entry) => entry.previous && entry.previous.id || "skill:" + hash(group.subject + "|" + group.topic + "|" + entry.cluster.ids.slice().sort().join("|")));
-		return prepared.map((entry) => {
-			const label = labels[entry.index] || {};
-			const previous = entry.previous;
-			const oldTopic = previous && old && (old.topics || []).find((item) => item.id === previous.topicId);
-			const topicName = previous && previous.customTopic && oldTopic ? oldTopic.name : normalizeTopic(String(label.topic || group.topic || "Grundlagen").trim().slice(0, 60), group.subject);
-			let title = previous && previous.customTitle ? previous.title : normalizeNodeTitle(label.title || previous && previous.title || "").slice(0, 60);
-			if (!title || title.toLowerCase() === topicName.toLowerCase()) title = topicName + (entry.index ? " – Vertiefung" : " – Grundlagen");
-			const finalSubjectId = previous && previous.customSubject ? previous.subjectId : subjectId(group.subject);
-			return {
-				id: idAt[entry.index],
-				subjectId: finalSubjectId,
-				topicId: previous && previous.customTopic ? previous.topicId : topicId(group.subject, topicName), topicName, title,
-				description: String(label.description || previous && previous.description || "").slice(0, 240),
-				cardIds: entry.cluster.ids, pageIds: [...new Set(entry.cluster.ids.map((id) => cardsById.get(id) && cardsById.get(id).pageId).filter(Boolean))],
-				prereqIds: [...new Set((label.prerequisites || []).map((i) => idAt[Number(i)]).filter((id) => id && id !== idAt[entry.index]).concat(previous && previous.manualPrereqIds || []))],
-				manualPrereqIds: (previous && previous.manualPrereqIds || []).slice(),
-				customTitle: !!(previous && previous.customTitle), customSubject: !!(previous && previous.customSubject), customTopic: !!(previous && previous.customTopic), center: entry.cluster.center,
-			};
-		}).concat(gapSpecs.map((gap) => {
-			const title = normalizeNodeTitle(gap.title).slice(0, 60);
-			if (!title) return null;
-			const gapTopic = normalizeTopic(String(gap.topic || group.topic || "Grundlagen").trim().slice(0, 60), group.subject);
-			return {
-				id: "gap:" + hash(group.subject + "|" + gapTopic + "|" + title.toLowerCase()),
-				subjectId: subjectId(group.subject), topicId: topicId(group.subject, gapTopic), topicName: gapTopic,
-				title, description: String(gap.description || "Für dieses angrenzende Unterthema wurden keine Karten gefunden.").slice(0, 240),
-				cardIds: [], pageIds: [], prereqIds: [], manualPrereqIds: [], relatedIds: (gap.connectTo || []).map((i) => idAt[Number(i)]).filter(Boolean),
-				gap: true, customTitle: false, customSubject: false, customTopic: false, center: null,
-			};
-		}).filter(Boolean));
-	}
-
-	function removeCycles(skills) {
-		const byId = new Map(skills.map((skill) => [skill.id, skill]));
-		const reaches = (from, target, seen = new Set()) => {
-			if (from === target) return true;
-			if (seen.has(from)) return false;
-			seen.add(from);
-			const skill = byId.get(from);
-			return !!skill && (skill.prereqIds || []).some((id) => reaches(id, target, seen));
-		};
-		for (const skill of skills) skill.prereqIds = (skill.prereqIds || []).filter((parent) => byId.has(parent) && parent !== skill.id && !reaches(parent, skill.id));
-		return skills;
-	}
-
-	const cosine = (a, b) => dot(a, b) / (norm(a) * norm(b));
-
-	function bridgesFor(skills, old) {
-		const candidates = [];
-		for (let i = 0; i < skills.length; i++) for (let j = i + 1; j < skills.length; j++) {
-			if (!skills[i].center || !skills[j].center) continue;
-			const score = cosine(skills[i].center || [], skills[j].center || []);
-			if (score >= .62) candidates.push({ a: skills[i].id, b: skills[j].id, score });
-		}
-		candidates.sort((a, b) => b.score - a.score);
-		const manual = (old && old.bridges || []).filter((edge) => edge.manual && skillById({ skills }, edge.a) && skillById({ skills }, edge.b));
-		const gaps = skills.filter((skill) => skill.gap).flatMap((skill) => (skill.relatedIds || []).map((id) => ({ id: "bridge:" + hash([skill.id, id].sort().join("|")), a: skill.id, b: id, score: 1, gap: true, manual: false })));
-		const degree = new Map(), semantic = [];
-		for (const edge of candidates) {
-			if ((degree.get(edge.a) || 0) >= 3 || (degree.get(edge.b) || 0) >= 3) continue;
-			degree.set(edge.a, (degree.get(edge.a) || 0) + 1); degree.set(edge.b, (degree.get(edge.b) || 0) + 1);
-			semantic.push({ id: "bridge:" + hash([edge.a, edge.b].sort().join("|")), ...edge, manual: false });
-			if (semantic.length >= Math.min(36, skills.length * 2)) break;
-		}
-		const seen = new Set();
-		return manual.concat(gaps, semantic).filter((edge) => { const key = [edge.a, edge.b].sort().join("|"); if (seen.has(key)) return false; seen.add(key); return true; });
+		return CORE.graphApplyClusters(group.subject, group.topic, clusters, plan.matchedIds, graphCards, raw, old);
 	}
 
 	async function analyse() {
@@ -328,30 +174,26 @@ export const GRAPH = (() => {
 		if (cards.length < 4) { setStatus("<b>Noch zu wenig Lernstoff</b><span>Mindestens vier Karteikarten werden benötigt.</span>"); return; }
 		analysing = true;
 		try {
+			const graphCards = cards.map(toGraphCard);
 			const vectors = await vectorsFor(cards);
-			const taxonomy = await taxonomyFor(cards);
+			const taxonomy = await taxonomyFor(graphCards);
 			setStatus("<b>Ordne Wissen</b><span>Lokales Clustering läuft außerhalb der Oberfläche.</span>", true);
 			const groups = await clusterInWorker(cards, vectors, taxonomy);
 			const old = S.settings.knowledgeGraph || null;
-			const cardsById = new Map(cards.map((card) => [card.id, card]));
-			const used = new Set(); let skills = [];
-			for (const group of groups) skills.push(...await nameClusters(group, cardsById, old, used));
-			skills = [...new Map(skills.map((skill) => [skill.id, skill])).values()];
-			removeCycles(skills);
-			const bridges = bridgesFor(skills, old);
-			// Zentren sind nur ein Analyse-Zwischenergebnis. Sie zu synchronisieren würde
-			// den kleinen Graph-Snapshot um mehrere Megabyte aufblasen.
-			const storedSkills = skills.map(({ center, topicName, ...skill }) => skill);
-			const subjects = [...new Map(groups.map((group) => [subjectId(group.subject), { id: subjectId(group.subject), name: group.subject }])).values()];
-			const topics = [...new Map(skills.map((skill) => [skill.topicId, { id: skill.topicId, subjectId: skill.subjectId, name: skill.topicName || "Grundlagen" }])).values()];
-			const next = {
-				v: VERSION, updated: U.now(), model: vectorModelKey(S.settings.embedModel), sourceFingerprint: fingerprint(cards),
-				subjects, topics,
-				skills: storedSkills, bridges,
-			};
+			const used = new Set();
+			const drafts = [];
+			for (const group of groups) drafts.push(...await nameClusters(group, graphCards, old, used));
+			const next = CORE.graphFinalize(
+				groups.map((group) => group.subject),
+				drafts,
+				old,
+				U.now(),
+				vectorModelKey(S.settings.embedModel),
+				CORE.graphFingerprint(graphCards, true),
+			);
 			await STATE.dispatch("settingsSet", { knowledgeGraph: next });
 			selectedId = null;
-			setStatus("<b>Themenlandkarte aktualisiert</b><span>" + skills.filter((skill) => !skill.gap).length + " gelernte Unterthemen · " + skills.filter((skill) => skill.gap).length + " mögliche Lücken · " + cards.length + " Karten.</span>");
+			setStatus("<b>Themenlandkarte aktualisiert</b><span>" + next.skills.filter((skill) => !skill.gap).length + " gelernte Unterthemen · " + next.skills.filter((skill) => skill.gap).length + " mögliche Lücken · " + cards.length + " Karten.</span>");
 			render();
 		} catch (error) {
 			setStatus("<b>Analyse fehlgeschlagen</b><span>" + U.esc(String(error && error.message || error)) + "</span><button type=\"button\" class=\"btn-sm\" data-graph-analyse>Erneut versuchen</button>");
@@ -522,8 +364,9 @@ export const GRAPH = (() => {
 		if (!skill || !other) return;
 		setStatus("<b>Erzeuge Synthese-Frage</b><span>„" + U.esc(skill.title) + "“ × „" + U.esc(other.title) + "“</span>", true);
 		try {
-			const raw = await AI.complete('Formuliere eine anspruchsvolle Abruf- und Transferfrage zwischen „' + skill.title + '“ und „' + other.title + '“ samt knapper Musterantwort. Antworte nur als JSON {"frage":"...","antwort":"..."}.', "Du bist ein präziser Lerncoach.");
-			const result = parseJson(raw);
+			const spec = CORE.graphSynthPrompt(skill.title, other.title);
+			const raw = await AI.complete(spec.prompt, spec.system);
+			const result = CORE.graphParseSynth(raw);
 			setStatus('<b>' + U.esc(result.frage || "Synthese-Frage") + '</b><span>' + U.esc(result.antwort || "") + '</span><button type="button" class="btn-sm" data-graph-save-synth data-front="' + U.esc(result.frage || "") + '" data-back="' + U.esc(result.antwort || "") + '">Als Karte speichern</button>');
 		} catch (error) { setStatus("<b>Synthese fehlgeschlagen</b><span>" + U.esc(String(error && error.message || error)) + "</span>"); }
 	}
@@ -544,7 +387,9 @@ export const GRAPH = (() => {
 		if (target.dataset.graphLink) { pendingLink = { from: selectedId, type: target.dataset.graphLink }; setStatus("<b>Ziel auswählen</b><span>Tippe jetzt auf den Skill, den du verbinden möchtest.</span>"); return; }
 		if (target.dataset.graphSynth) { synthesize(target.dataset.graphSynth); return; }
 		if (target.dataset.graphSaveSynth !== undefined) {
-			STATE.dispatch("cardCreate", { id: U.uid(), front: "🧩 " + target.dataset.front, back: target.dataset.back, deck: "Synthese" }).then(() => setStatus("<b>Synthese-Karte gespeichert</b>"));
+			STATE.dispatch("cardCreate", { id: U.uid(), front: "🧩 " + target.dataset.front, back: target.dataset.back, deck: "Synthese" })
+				.then(() => setStatus("<b>Synthese-Karte gespeichert</b>"))
+				.catch((error) => setStatus("<b>Speichern fehlgeschlagen</b><span>" + U.esc(String(error && error.message || error)) + "</span>"));
 		}
 	}
 

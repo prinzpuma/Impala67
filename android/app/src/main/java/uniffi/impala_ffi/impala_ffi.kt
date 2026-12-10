@@ -1714,6 +1714,26 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1812,6 +1832,26 @@ fun uniffi_impala_ffi_checksum_func_format_sync_usage(
 fun uniffi_impala_ffi_checksum_func_generate_sync_key(
 ): Short
 fun uniffi_impala_ffi_checksum_func_grade_tier(
+): Short
+fun uniffi_impala_ffi_checksum_func_graph_apply_group(
+): Short
+fun uniffi_impala_ffi_checksum_func_graph_fallback_taxonomy(
+): Short
+fun uniffi_impala_ffi_checksum_func_graph_finalize(
+): Short
+fun uniffi_impala_ffi_checksum_func_graph_fingerprint(
+): Short
+fun uniffi_impala_ffi_checksum_func_graph_group_prompt(
+): Short
+fun uniffi_impala_ffi_checksum_func_graph_hash(
+): Short
+fun uniffi_impala_ffi_checksum_func_graph_parse_synth(
+): Short
+fun uniffi_impala_ffi_checksum_func_graph_parse_taxonomy(
+): Short
+fun uniffi_impala_ffi_checksum_func_graph_synth_prompt(
+): Short
+fun uniffi_impala_ffi_checksum_func_graph_taxonomy_prompt(
 ): Short
 fun uniffi_impala_ffi_checksum_func_greeting(
 ): Short
@@ -3177,6 +3217,26 @@ fun uniffi_impala_ffi_fn_func_generate_sync_key(uniffi_out_err: UniffiRustCallSt
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_grade_tier(`grade`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_impala_ffi_fn_func_graph_apply_group(`subject`: RustBuffer.ByValue,`topic`: RustBuffer.ByValue,`cards`: RustBuffer.ByValue,`rawLlm`: RustBuffer.ByValue,`oldJson`: RustBuffer.ByValue,`usedIds`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_graph_fallback_taxonomy(`deck`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_graph_finalize(`subjects`: RustBuffer.ByValue,`draftsJsonList`: RustBuffer.ByValue,`oldJson`: RustBuffer.ByValue,`updated`: RustBuffer.ByValue,`model`: RustBuffer.ByValue,`fingerprint`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_graph_fingerprint(`cards`: RustBuffer.ByValue,`includeBack`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_graph_group_prompt(`subject`: RustBuffer.ByValue,`topic`: RustBuffer.ByValue,`cards`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_graph_hash(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_graph_parse_synth(`raw`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_graph_parse_taxonomy(`raw`: RustBuffer.ByValue,`decks`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_graph_synth_prompt(`skillA`: RustBuffer.ByValue,`skillB`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_graph_taxonomy_prompt(`cards`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_greeting(`hour`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_build_pdf(`pages`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3543,6 +3603,36 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_grade_tier() != 15175.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_graph_apply_group() != 37380.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_graph_fallback_taxonomy() != 13839.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_graph_finalize() != 27913.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_graph_fingerprint() != 50688.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_graph_group_prompt() != 30918.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_graph_hash() != 36007.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_graph_parse_synth() != 36796.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_graph_parse_taxonomy() != 18114.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_graph_synth_prompt() != 50516.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_graph_taxonomy_prompt() != 4601.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_greeting() != 33026.toShort()) {
@@ -16934,6 +17024,186 @@ public object FfiConverterTypeGradeInfo: FfiConverterRustBuffer<GradeInfo> {
 
 
 
+data class GraphCardInput (
+    var `id`: kotlin.String, 
+    var `deck`: kotlin.String, 
+    var `front`: kotlin.String, 
+    var `back`: kotlin.String, 
+    var `pageId`: kotlin.String?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGraphCardInput: FfiConverterRustBuffer<GraphCardInput> {
+    override fun read(buf: ByteBuffer): GraphCardInput {
+        return GraphCardInput(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GraphCardInput) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`deck`) +
+            FfiConverterString.allocationSize(value.`front`) +
+            FfiConverterString.allocationSize(value.`back`) +
+            FfiConverterOptionalString.allocationSize(value.`pageId`)
+    )
+
+    override fun write(value: GraphCardInput, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`deck`, buf)
+            FfiConverterString.write(value.`front`, buf)
+            FfiConverterString.write(value.`back`, buf)
+            FfiConverterOptionalString.write(value.`pageId`, buf)
+    }
+}
+
+
+
+data class GraphGroupResult (
+    var `draftsJson`: kotlin.String, 
+    var `usedIds`: List<kotlin.String>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGraphGroupResult: FfiConverterRustBuffer<GraphGroupResult> {
+    override fun read(buf: ByteBuffer): GraphGroupResult {
+        return GraphGroupResult(
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GraphGroupResult) = (
+            FfiConverterString.allocationSize(value.`draftsJson`) +
+            FfiConverterSequenceString.allocationSize(value.`usedIds`)
+    )
+
+    override fun write(value: GraphGroupResult, buf: ByteBuffer) {
+            FfiConverterString.write(value.`draftsJson`, buf)
+            FfiConverterSequenceString.write(value.`usedIds`, buf)
+    }
+}
+
+
+
+data class GraphPromptSpec (
+    var `prompt`: kotlin.String, 
+    var `system`: kotlin.String, 
+    var `decks`: List<kotlin.String>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGraphPromptSpec: FfiConverterRustBuffer<GraphPromptSpec> {
+    override fun read(buf: ByteBuffer): GraphPromptSpec {
+        return GraphPromptSpec(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GraphPromptSpec) = (
+            FfiConverterString.allocationSize(value.`prompt`) +
+            FfiConverterString.allocationSize(value.`system`) +
+            FfiConverterSequenceString.allocationSize(value.`decks`)
+    )
+
+    override fun write(value: GraphPromptSpec, buf: ByteBuffer) {
+            FfiConverterString.write(value.`prompt`, buf)
+            FfiConverterString.write(value.`system`, buf)
+            FfiConverterSequenceString.write(value.`decks`, buf)
+    }
+}
+
+
+
+data class GraphSynthQuestion (
+    var `frage`: kotlin.String, 
+    var `antwort`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGraphSynthQuestion: FfiConverterRustBuffer<GraphSynthQuestion> {
+    override fun read(buf: ByteBuffer): GraphSynthQuestion {
+        return GraphSynthQuestion(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GraphSynthQuestion) = (
+            FfiConverterString.allocationSize(value.`frage`) +
+            FfiConverterString.allocationSize(value.`antwort`)
+    )
+
+    override fun write(value: GraphSynthQuestion, buf: ByteBuffer) {
+            FfiConverterString.write(value.`frage`, buf)
+            FfiConverterString.write(value.`antwort`, buf)
+    }
+}
+
+
+
+data class GraphTaxonomy (
+    var `deck`: kotlin.String, 
+    var `subject`: kotlin.String, 
+    var `topic`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGraphTaxonomy: FfiConverterRustBuffer<GraphTaxonomy> {
+    override fun read(buf: ByteBuffer): GraphTaxonomy {
+        return GraphTaxonomy(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GraphTaxonomy) = (
+            FfiConverterString.allocationSize(value.`deck`) +
+            FfiConverterString.allocationSize(value.`subject`) +
+            FfiConverterString.allocationSize(value.`topic`)
+    )
+
+    override fun write(value: GraphTaxonomy, buf: ByteBuffer) {
+            FfiConverterString.write(value.`deck`, buf)
+            FfiConverterString.write(value.`subject`, buf)
+            FfiConverterString.write(value.`topic`, buf)
+    }
+}
+
+
+
 data class HardCardRecord (
     var `id`: kotlin.String, 
     var `front`: kotlin.String, 
@@ -26050,6 +26320,62 @@ public object FfiConverterSequenceTypeGradeInfo: FfiConverterRustBuffer<List<Gra
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeGraphCardInput: FfiConverterRustBuffer<List<GraphCardInput>> {
+    override fun read(buf: ByteBuffer): List<GraphCardInput> {
+        val len = buf.getInt()
+        return List<GraphCardInput>(len) {
+            FfiConverterTypeGraphCardInput.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<GraphCardInput>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeGraphCardInput.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<GraphCardInput>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeGraphCardInput.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeGraphTaxonomy: FfiConverterRustBuffer<List<GraphTaxonomy>> {
+    override fun read(buf: ByteBuffer): List<GraphTaxonomy> {
+        val len = buf.getInt()
+        return List<GraphTaxonomy>(len) {
+            FfiConverterTypeGraphTaxonomy.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<GraphTaxonomy>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeGraphTaxonomy.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<GraphTaxonomy>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeGraphTaxonomy.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeHardCardRecord: FfiConverterRustBuffer<List<HardCardRecord>> {
     override fun read(buf: ByteBuffer): List<HardCardRecord> {
         val len = buf.getInt()
@@ -27994,6 +28320,99 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_grade_tier(
         FfiConverterDouble.lower(`grade`),_status)
+}
+    )
+    }
+    
+
+    @Throws(CoreException::class) fun `graphApplyGroup`(`subject`: kotlin.String, `topic`: kotlin.String, `cards`: List<GraphCardInput>, `rawLlm`: kotlin.String, `oldJson`: kotlin.String?, `usedIds`: List<kotlin.String>): GraphGroupResult {
+            return FfiConverterTypeGraphGroupResult.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_apply_group(
+        FfiConverterString.lower(`subject`),FfiConverterString.lower(`topic`),FfiConverterSequenceTypeGraphCardInput.lower(`cards`),FfiConverterString.lower(`rawLlm`),FfiConverterOptionalString.lower(`oldJson`),FfiConverterSequenceString.lower(`usedIds`),_status)
+}
+    )
+    }
+    
+ fun `graphFallbackTaxonomy`(`deck`: kotlin.String): GraphTaxonomy {
+            return FfiConverterTypeGraphTaxonomy.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_fallback_taxonomy(
+        FfiConverterString.lower(`deck`),_status)
+}
+    )
+    }
+    
+
+    @Throws(CoreException::class) fun `graphFinalize`(`subjects`: List<kotlin.String>, `draftsJsonList`: List<kotlin.String>, `oldJson`: kotlin.String?, `updated`: kotlin.String, `model`: kotlin.String, `fingerprint`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_finalize(
+        FfiConverterSequenceString.lower(`subjects`),FfiConverterSequenceString.lower(`draftsJsonList`),FfiConverterOptionalString.lower(`oldJson`),FfiConverterString.lower(`updated`),FfiConverterString.lower(`model`),FfiConverterString.lower(`fingerprint`),_status)
+}
+    )
+    }
+    
+ fun `graphFingerprint`(`cards`: List<GraphCardInput>, `includeBack`: kotlin.Boolean): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_fingerprint(
+        FfiConverterSequenceTypeGraphCardInput.lower(`cards`),FfiConverterBoolean.lower(`includeBack`),_status)
+}
+    )
+    }
+    
+ fun `graphGroupPrompt`(`subject`: kotlin.String, `topic`: kotlin.String, `cards`: List<GraphCardInput>): GraphPromptSpec {
+            return FfiConverterTypeGraphPromptSpec.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_group_prompt(
+        FfiConverterString.lower(`subject`),FfiConverterString.lower(`topic`),FfiConverterSequenceTypeGraphCardInput.lower(`cards`),_status)
+}
+    )
+    }
+    
+ fun `graphHash`(`text`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_hash(
+        FfiConverterString.lower(`text`),_status)
+}
+    )
+    }
+    
+
+    @Throws(CoreException::class) fun `graphParseSynth`(`raw`: kotlin.String): GraphSynthQuestion {
+            return FfiConverterTypeGraphSynthQuestion.lift(
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_parse_synth(
+        FfiConverterString.lower(`raw`),_status)
+}
+    )
+    }
+    
+ fun `graphParseTaxonomy`(`raw`: kotlin.String, `decks`: List<kotlin.String>): List<GraphTaxonomy> {
+            return FfiConverterSequenceTypeGraphTaxonomy.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_parse_taxonomy(
+        FfiConverterString.lower(`raw`),FfiConverterSequenceString.lower(`decks`),_status)
+}
+    )
+    }
+    
+ fun `graphSynthPrompt`(`skillA`: kotlin.String, `skillB`: kotlin.String): GraphPromptSpec {
+            return FfiConverterTypeGraphPromptSpec.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_synth_prompt(
+        FfiConverterString.lower(`skillA`),FfiConverterString.lower(`skillB`),_status)
+}
+    )
+    }
+    
+ fun `graphTaxonomyPrompt`(`cards`: List<GraphCardInput>): GraphPromptSpec {
+            return FfiConverterTypeGraphPromptSpec.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_taxonomy_prompt(
+        FfiConverterSequenceTypeGraphCardInput.lower(`cards`),_status)
 }
     )
     }

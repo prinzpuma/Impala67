@@ -94,12 +94,5 @@ fun mastery(s: Skill, cards: Map<String, SCard>, now: Instant = Instant.now()): 
     return Mastery(list.size, rated.size, due, value, state)
 }
 
-/** FNV-1a wie `hash` in graph.js (gleiche IDs auf allen Geräten). */
-fun graphHash(text: String): String {
-    var h = 2166136261L.toInt()
-    for (ch in text) { h = h xor ch.code; h *= 16777619 }
-    return (h.toLong() and 0xFFFFFFFFL).toString(36)
-}
-
 internal fun JSONArray?.objects(): List<JSONObject> = (0 until (this?.length() ?: 0)).mapNotNull { this!!.optJSONObject(it) }
 internal fun JSONArray?.strings(): List<String> = (0 until (this?.length() ?: 0)).mapNotNull { this!!.optString(it).takeIf { s -> s.isNotEmpty() } }

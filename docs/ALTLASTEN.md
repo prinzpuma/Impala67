@@ -120,8 +120,14 @@ Offen bzw. verworfen:
 - `web/render.js`: Chat-Rendering in `web/render-chat.js` ausgelagert (in `APP_FILES` im Service Worker), kein Zustand mehr am DOM.
 - `web/editor-inline.js`: `inlineHtml` nutzt `CORE.mdInlineRuns` (gepackter Batch-Abruf mit `prefetchInline`, HTML-Cache, `opt-level = 3` für `impala-markdown`); Rundreise und Escaping (`\$`) verlustfrei.
 
-**Stand Neuschreib-Auftrag** (`docs/altlasten/NEUSCHREIB-AUFTRAG.md`, 10.12.): Phasen 1–5 und 8 erledigt und lokal committet.
-Offen: Phase 7 (Wissenslandkarte in den Kern), Phase 6 (iPad `HeftCanvas.swift` aufteilen, Rückgängig über den Kern).
+## Wissenslandkarte im Kern (Phase 7, 10.12.)
+
+- Neues Kern-Modul `core/impala-model/src/graph.rs` (über `impala-wasm/src/graph.rs` und `impala-ffi/src/graph.rs` freigegeben): FNV-1a-Hash, Fingerabdruck, Fächer-/Themen-/Titel-Normalisierung, Taxonomie-Fallback, alle KI-Prompts (Taxonomie, Cluster-/Gruppen-Benennung, Synthese-Frage), Auswertung der KI-Antworten, Zyklus-Entfernung und Brückenbau (manuell, Lücken, semantisch).
+- `web/graph.js` (-155 Z.) und `android/.../graph/` (`GraphAnalysis.kt`, `GraphViewModel.kt`, `GraphModel.kt`) rufen den Kern und zeichnen/steuern nur noch.
+- `saveSynth` in `GraphViewModel.kt` (und `web/graph.js`) meldet Fehler beim Speichern statt trotzdem Erfolg anzuzeigen.
+
+**Stand Neuschreib-Auftrag** (`docs/altlasten/NEUSCHREIB-AUFTRAG.md`, 10.12.): Phasen 1–5, 7 und 8 erledigt und lokal committet.
+Offen: Phase 6 (iPad `HeftCanvas.swift` aufteilen, Rückgängig über den Kern).
 
 **Reihenfolge der Neufassung** (Vorschlag aus dem Bericht): erst Bugs 1–8 beheben (S je Bug), dann Sperrweg vereinheitlichen
 (nur `CoreGuard`), dann je Fachgebiet Logik und Typen ins Fach-Crate ziehen (Heft-Undo, Uhr, Noten, Konflikte zuerst),

@@ -8,7 +8,6 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import org.impala67.app.ai.aiComplete
-import org.impala67.app.ai.jsonIn
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.core.Touches
 import org.impala67.app.settings.DevicePrefs
@@ -16,6 +15,10 @@ import org.impala67.app.study.stats.LearnData
 import org.impala67.app.study.stats.SCard
 import org.json.JSONArray
 import org.json.JSONObject
+import uniffi.impala_ffi.graphFingerprint
+import uniffi.impala_ffi.graphHash
+import uniffi.impala_ffi.graphParseSynth
+import uniffi.impala_ffi.graphSynthPrompt
 import java.time.Instant
 import java.util.UUID
 
@@ -100,13 +103,10 @@ class GraphViewModel(private val store: ImpalaStore, private val prefs: DevicePr
         status = GraphStatus("Erzeuge Synthese-Frage", "„${skill.title}“ × „${other.title}“", busy = true)
         viewModelScope.launch {
             status = runCatching {
-                val raw = aiComplete(
-                    store, prefs,
-                    "Formuliere eine anspruchsvolle Abruf- und Transferfrage zwischen „${skill.title}“ und „${other.title}“ samt knapper Musterantwort. Antworte nur als JSON {\"frage\":\"...\",\"antwort\":\"...\"}.",
-                    "Du bist ein präziser Lerncoach.",
-                )
-                val j = JSONObject(jsonIn(raw) ?: error("Die KI lieferte kein JSON."))
-                GraphStatus(j.optString("frage", "Synthese-Frage"), j.optString("antwort"), synth = j.optString("frage") to j.optString("antwort"))
+                val spec = graphSynthPrompt(skill.title, other.title)
+                val raw = aiComplete(store, prefs, spec.prompt, spec.system)
+                val q = graphParseSynth(raw)
+                GraphStatus(q.frage.ifEmpty { "Synthese-Frage" }, q.antwort, synth = q.frage to q.antwort)
             }.getOrElse { GraphStatus("Synthese fehlgeschlagen", it.message.orEmpty()) }
         }
     }
@@ -114,7 +114,8 @@ class GraphViewModel(private val store: ImpalaStore, private val prefs: DevicePr
     fun saveSynth(front: String, back: String) {
         viewModelScope.launch {
             runCatching { store.dispatch("cardCreate", mapOf("id" to UUID.randomUUID().toString(), "front" to "🧩 $front", "back" to back, "deck" to "Synthese")) }
-            status = GraphStatus("Synthese-Karte gespeichert")
+                .onSuccess { status = GraphStatus("Synthese-Karte gespeichert") }
+                .onFailure { status = GraphStatus("Speichern fehlgeschlagen", it.message.orEmpty()) }
         }
     }
 
@@ -150,6 +151,6 @@ class GraphViewModel(private val store: ImpalaStore, private val prefs: DevicePr
     }
 
     private companion object {
-        fun fingerprint(cards: List<SCard>) = graphHash(cards.map { it.id + "|" + it.deck + "|" + it.front.replace(Regex("\\s+"), " ").trim().take(600) }.sorted().joinToString("\n"))
+        fun fingerprint(cards: List<SCard>) = graphFingerprint(cards.map { it.toGraphInput() }, false)
     }
 }

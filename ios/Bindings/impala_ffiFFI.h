@@ -2193,6 +2193,56 @@ RustBuffer uniffi_impala_ffi_fn_func_generate_sync_key(RustCallStatus *_Nonnull 
 uint8_t uniffi_impala_ffi_fn_func_grade_tier(double grade, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_APPLY_GROUP
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_APPLY_GROUP
+RustBuffer uniffi_impala_ffi_fn_func_graph_apply_group(RustBuffer subject, RustBuffer topic, RustBuffer cards, RustBuffer raw_llm, RustBuffer old_json, RustBuffer used_ids, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_FALLBACK_TAXONOMY
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_FALLBACK_TAXONOMY
+RustBuffer uniffi_impala_ffi_fn_func_graph_fallback_taxonomy(RustBuffer deck, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_FINALIZE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_FINALIZE
+RustBuffer uniffi_impala_ffi_fn_func_graph_finalize(RustBuffer subjects, RustBuffer drafts_json_list, RustBuffer old_json, RustBuffer updated, RustBuffer model, RustBuffer fingerprint, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_FINGERPRINT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_FINGERPRINT
+RustBuffer uniffi_impala_ffi_fn_func_graph_fingerprint(RustBuffer cards, int8_t include_back, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_GROUP_PROMPT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_GROUP_PROMPT
+RustBuffer uniffi_impala_ffi_fn_func_graph_group_prompt(RustBuffer subject, RustBuffer topic, RustBuffer cards, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_HASH
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_HASH
+RustBuffer uniffi_impala_ffi_fn_func_graph_hash(RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_PARSE_SYNTH
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_PARSE_SYNTH
+RustBuffer uniffi_impala_ffi_fn_func_graph_parse_synth(RustBuffer raw, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_PARSE_TAXONOMY
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_PARSE_TAXONOMY
+RustBuffer uniffi_impala_ffi_fn_func_graph_parse_taxonomy(RustBuffer raw, RustBuffer decks, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_SYNTH_PROMPT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_SYNTH_PROMPT
+RustBuffer uniffi_impala_ffi_fn_func_graph_synth_prompt(RustBuffer skill_a, RustBuffer skill_b, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_TAXONOMY_PROMPT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GRAPH_TAXONOMY_PROMPT
+RustBuffer uniffi_impala_ffi_fn_func_graph_taxonomy_prompt(RustBuffer cards, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GREETING
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_GREETING
 RustBuffer uniffi_impala_ffi_fn_func_greeting(uint32_t hour, RustCallStatus *_Nonnull out_status
@@ -3017,6 +3067,66 @@ uint16_t uniffi_impala_ffi_checksum_func_generate_sync_key(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRADE_TIER
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRADE_TIER
 uint16_t uniffi_impala_ffi_checksum_func_grade_tier(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_APPLY_GROUP
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_APPLY_GROUP
+uint16_t uniffi_impala_ffi_checksum_func_graph_apply_group(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_FALLBACK_TAXONOMY
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_FALLBACK_TAXONOMY
+uint16_t uniffi_impala_ffi_checksum_func_graph_fallback_taxonomy(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_FINALIZE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_FINALIZE
+uint16_t uniffi_impala_ffi_checksum_func_graph_finalize(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_FINGERPRINT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_FINGERPRINT
+uint16_t uniffi_impala_ffi_checksum_func_graph_fingerprint(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_GROUP_PROMPT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_GROUP_PROMPT
+uint16_t uniffi_impala_ffi_checksum_func_graph_group_prompt(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_HASH
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_HASH
+uint16_t uniffi_impala_ffi_checksum_func_graph_hash(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_PARSE_SYNTH
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_PARSE_SYNTH
+uint16_t uniffi_impala_ffi_checksum_func_graph_parse_synth(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_PARSE_TAXONOMY
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_PARSE_TAXONOMY
+uint16_t uniffi_impala_ffi_checksum_func_graph_parse_taxonomy(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_SYNTH_PROMPT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_SYNTH_PROMPT
+uint16_t uniffi_impala_ffi_checksum_func_graph_synth_prompt(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_TAXONOMY_PROMPT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_GRAPH_TAXONOMY_PROMPT
+uint16_t uniffi_impala_ffi_checksum_func_graph_taxonomy_prompt(void
     
 );
 #endif

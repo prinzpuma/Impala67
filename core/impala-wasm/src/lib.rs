@@ -9,6 +9,7 @@ mod card_transfer;
 mod clock;
 mod drive;
 mod fach;
+mod graph;
 mod heft;
 mod js;
 mod learning_time;

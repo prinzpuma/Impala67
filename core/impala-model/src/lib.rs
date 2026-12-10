@@ -13,6 +13,7 @@ pub mod conflict;
 pub mod conflict_text;
 pub mod duplicate;
 pub mod event;
+pub mod graph;
 pub mod js;
 pub mod jsmap;
 pub mod kleinteile;
