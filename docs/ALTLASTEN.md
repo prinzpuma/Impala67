@@ -17,6 +17,10 @@ Aufwand: **S** < 1 Std., **M** ≈ halber Tag, **L** 1–2 Tage.
 - **Inline-Markdown der Apps**: `impala-markdown/src/inline.rs` (`inline_runs`: Läufe mit UTF-16-Bereichen) ersetzt die
   gleichen 12-teiligen Regex in `InlineMarkdown.swift` und `InlineMarkdown.kt` sowie die eigene Regex in `StudyCommon.kt`.
 
+- **`web/util.js`** (904 → 120 Z.): Themen-Module `asset-loader.js`, `dom-morph.js`, `overlay.js`, `md-html.js`,
+  `rich-content.js`, `file-io.js`, `scroll-anchor.js`; `U` bündelt sie (Aufrufer unverändert), interne Zustände liegen
+  modul-lokal statt als `U._…`. Die Uhr war schon im Kern.
+
 ## Offen: neu schreiben (schlechte Codequalität)
 
 | Fundstelle | Warum neu | Aufwand |
@@ -30,7 +34,6 @@ Heft-Undo in allen Versionen über den Kern, `app.js` `wireEvents` als Aktionsta
 ## Offen: umbauen (schlecht, aber kein Neubau)
 
 - `web/editor.js` `wire` (~300 Z.), `onKeydown` (~200 Z.): Tastenbefehle als Tabelle. **M**
-- `web/util.js` (~980 Z.): Sammelbecken (Lader, Sync-Uhr, DOM-Morph, Dialoge, Markdown, Diff, ZIP) aufteilen; Uhr in den Kern. **M**
 - `ios/.../Settings/SettingsSheet.swift` (~1500 Z.), `Notes/NoteEditor.swift` (~1200 Z.): ein File je Abschnitt. **M**
 - `core/impala-heft/src/worksheet.rs` (2564 Z.): `render_block_svg` (~470 Z.), `parse_worksheet` (~300 Z.) aufteilen; Kern-Crates
   sonst überwiegend „groß, aber ordentlich“. **M**

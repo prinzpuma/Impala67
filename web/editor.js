@@ -669,7 +669,7 @@ export const EDITOR = (() => {
 				const tpl = document.createElement("template");
 				tpl.innerHTML = html;
 				const fresh = tpl.content.firstElementChild;
-				if (node && node.nodeName === fresh.nodeName) U._morphNode(node, fresh);
+				if (node && node.nodeName === fresh.nodeName) U.morphNode(node, fresh);
 				else {
 					if (node) { if (node === cursor) cursor = node.nextSibling; node.remove(); }
 					node = fresh;
