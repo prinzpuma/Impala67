@@ -30,9 +30,10 @@ impl ImpalaCore {
     }
 
     /// Geschwister-Stapel in die gegebene Reihenfolge bringen (`deckReorder` mit 1000, 2000 …, wie
-    /// das Ziehen in der Seitenleiste der PWA). Erst alle prüfen, dann schreiben.
+    /// das Ziehen in der Seitenleiste der PWA).
     pub fn reorder_decks(&self, names: Vec<String>) -> Result<(), CoreError> {
         let mut inner = self.lock();
+        // Erst alle prüfen, dann schreiben.
         let events = names
             .into_iter()
             .zip(1u64..)
