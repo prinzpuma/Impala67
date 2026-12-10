@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use impala_model::conflict::{Conflict, Resolution, ResolveError, legacy_conflict_items};
 use impala_model::{CheckpointSave, LogEvent, Model};
 use impala_storage::{MemoryStorage, StorageExt};
-use serde_json::{Value, json};
+use serde_json::json;
 
 fn t(i: u32) -> String {
     format!("2026-05-01T10:{:02}:00.000Z", i)
@@ -165,12 +165,12 @@ fn konflikt_aufloesen() {
 }
 
 #[test]
-fn alte_zugangsdaten_werden_einstellungen() {
+fn anbieter_schluessel_bleibt_bei_patch_ohne_schluessel() {
     let mut s = MemoryStorage::new();
     let (mut m, _) = Model::load(&mut s, &t(0)).unwrap();
-    let legacy = impala_model::migrate::parse_legacy_secrets(Some(r#"{"providerKeys":{"google":"g-key"}}"#), None);
-    let patch = impala_model::migrate::legacy_secrets_patch(&m.state().settings, &legacy).unwrap();
-    m.dispatch(&mut s, "settingsSet", Value::Object(patch), "e1", &t(1)).unwrap();
+    let mut providers = m.state().settings.ai_providers.clone().unwrap();
+    providers[1]["key"] = json!("g-key");
+    m.dispatch(&mut s, "settingsSet", json!({ "aiProviders": providers }), "e1", &t(1)).unwrap();
     let providers = m.state().settings.ai_providers.clone().unwrap();
     assert_eq!(providers[1]["key"], json!("g-key"));
     // Ein späterer Patch ohne Schlüssel löscht ihn nicht.

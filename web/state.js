@@ -569,18 +569,6 @@ export const STATE = (() => {
 		scheduleCheckpoint();
 	}
 
-	// ---- Migration --------------------------------------------------------------------------
-	// Alte localStorage-Ablage der Zugangsdaten einmalig ins Log übernehmen.
-	async function migrateLegacySecretsToSync() {
-		let current = null, older = null;
-		try { current = localStorage.getItem("impala67.secrets"); older = localStorage.getItem("notion.secrets"); } catch { return; }
-		const patch = M.legacySecretsPatch(current ?? undefined, older ?? undefined);
-		if (!patch) return;
-		await dispatch("settingsSet", JSON.parse(patch));
-		localStorage.removeItem("impala67.secrets");
-		localStorage.removeItem("notion.secrets");
-	}
-
 	// ---- Abfragen ---------------------------------------------------------------------------
 	const pagesOf = (list) => list.map(page).filter(Boolean);
 	const cardsOf = (list) => list.map(card).filter(Boolean);
@@ -735,7 +723,6 @@ export const STATE = (() => {
 	// Konflikt-Prüfung eines Imports (db.js importAll) mit dem aktuellen Zustand.
 	const importConflicts = (...args) => M.importConflicts(...args);
 	// Konflikt-Dialog: gerettete Alt-Kopien, fehlende Texte ergänzen, Events einer Entscheidung.
-	const conflictLegacyItems = (resolvedIds) => JSON.parse(M.conflictLegacyItems(JSON.stringify([...(resolvedIds || [])])));
 	const conflictWithTexts = (c) => JSON.parse(M.conflictWithTexts(JSON.stringify(c)));
 	const conflictResolve = (c, action) => JSON.parse(M.conflictResolve(JSON.stringify(c), String(action)));
 
@@ -761,7 +748,7 @@ export const STATE = (() => {
 		onChange: null, dispatch, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied,
 		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftIndexSummary, heftAdoptBackgroundOps, heftMeta, heftPreview,
 		scheduleCheckpoint, checkpointNow: persistCheckpoint, loadedSeq: () => M.loadedSeq(), loadedTime: () => M.loadedTime(), cardRevision: () => _cardRev, pageRevision: () => _pageRev,
-		migrateLegacySecretsToSync, importConflicts, conflictLegacyItems, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, duplicatePagePlan, pageInTree, deckInTree,
+		importConflicts, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, duplicatePagePlan, pageInTree, deckInTree,
 		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, favoritePages, archivedPages, archivedPageRoots, activeCards,
 		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, searchNotes,
 		pageTexts: () => M.pageTexts(),

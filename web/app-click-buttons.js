@@ -300,9 +300,6 @@ export async function handleButtonClick(t) {
 		case "btnResetAll":
 			await SETTINGS.handleResetAll(t);
 			break;
-		case "btnDeleteLegacyDb":
-			await SETTINGS.handleDeleteLegacyDb(t);
-			break;
 		case "btnStorageCompact":
 			await SETTINGS.handleStorageCompact(t);
 			break;

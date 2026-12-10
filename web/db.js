@@ -50,9 +50,8 @@ export const DB = (() => {
 
 	function openRaw(name, version) {
 		return new Promise((resolve, reject) => {
-			const req = version ? indexedDB.open(name, version) : indexedDB.open(name);
+			const req = indexedDB.open(name, version);
 			req.onupgradeneeded = () => {
-				if (!version) { req.transaction.abort(); resolve(null); return; } // ohne Version: nur Existenz prüfen, nie anlegen
 				const d = req.result;
 				if (!d.objectStoreNames.contains("events")) d.createObjectStore("events", { keyPath: "seq", autoIncrement: true });
 				for (const s of ["blobs", "vecs"]) if (!d.objectStoreNames.contains(s)) d.createObjectStore(s);
@@ -62,24 +61,15 @@ export const DB = (() => {
 		});
 	}
 
-	// Einmalige Migration der Alt-DB "notion"; die Alt-DB bleibt als Sicherheitsnetz liegen.
-	async function migrateLegacy() {
-		// Nur „gibt es schon ein Event?“: count() liest in Chrome den ganzen Store (67k Events ≈ 300 ms warm).
-		if (await ro("events", (s) => s.openKeyCursor())) return;
-		let legacy = null;
-		try { legacy = await openRaw("notion"); } catch { return; }
-		if (!legacy || !legacy.objectStoreNames.contains("events")) { legacy?.close(); return; }
-		// "events" bewusst ZULETZT: jeder Store kopiert atomar in EINER Transaktion, und
-		// der Migrations-Check oben schaut, ob events leer ist. Bricht die Migration mitten-
-		// drin ab (Tab zu, Crash), ist events noch leer und der nächste Start setzt die
-		// Kopie einfach fort — vorher blockierte ein teilmigrierter Stand für immer.
-		for (const store of ["blobs", "vecs", "events"]) {
-			if (!legacy.objectStoreNames.contains(store)) continue;
-			const src = legacy.transaction(store).objectStore(store);
-			const [keys, vals] = await Promise.all([val(src.getAllKeys()), val(src.getAll())]);
-			await rw(store, (dst) => vals.forEach((v, i) => (store === "events" ? dst.put(v) : dst.put(v, keys[i]))));
-		}
-		legacy.close();
+	// Die Alt-DB "notion" (vor der Umbenennung) wird nicht mehr übernommen, nur noch entfernt –
+	// und nur, wenn die eigene DB schon Daten hat. Läuft im Hintergrund (blockiert den Start nicht).
+	// Nur „gibt es schon ein Event?“: count() liest in Chrome den ganzen Store (67k Events ≈ 300 ms warm).
+	async function dropLegacyDb() {
+		try {
+			if (!(await ro("events", (s) => s.openKeyCursor()))) return;
+			const names = indexedDB.databases ? (await indexedDB.databases()).map((d) => d.name) : ["notion"];
+			if (names.includes("notion")) indexedDB.deleteDatabase("notion");
+		} catch {  }
 	}
 
 	// iPadOS/Safari: open() kann nach App-Kill ewig hängen (weder onsuccess noch onerror) → Timeout + Retry.
@@ -115,7 +105,7 @@ export const DB = (() => {
 			const finish = PERF_PROFILER.start("db.open", {}, 50);
 			try {
 				db = await openWithRetry();
-				await migrateLegacy();
+				dropLegacyDb();
 			} catch (e) {
 				PERF_PROFILER.error("db.open-error", e);
 				throw e;

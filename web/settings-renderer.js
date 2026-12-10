@@ -539,10 +539,6 @@ function storageCard(ic, title, badge, desc, items, empty, action = "") {
 function renderStorageDetailsHtml(rep) {
 	if (!rep) return "";
 	let html = "";
-	if (rep.legacyDb?.exists) {
-		html += storageAlert("Alte „Notion“-Datenbank gefunden", "Sie stammt aus der Zeit vor der Umbenennung zu Impala67, wird nicht mehr gebraucht und belegt Speicher.",
-			UI.button("Jetzt löschen", { id: "btnDeleteLegacyDb", variant: "danger" }));
-	}
 	// Kontrolle: Speicher darf nicht doppelt oder verwaist liegen (db.js storageCheck).
 	const c = rep.check;
 	if (c && !c.ok) {

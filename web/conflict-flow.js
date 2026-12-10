@@ -54,15 +54,8 @@ export function mergePendingConflicts(details) {
 	savePendingConflicts([...map.values()]);
 }
 
-// Gerettete Kopien aus früheren Konflikten (ohne gespeicherte Details), verglichen mit der
-// heutigen Seite gleichen Titels (Kern: legacy_conflict_items).
-const legacyConflictItems = () => STATE.conflictLegacyItems(loadResolvedConflictIds());
-
-// Quelle der offenen Konflikte: Pending-Liste, sonst gerettete Alt-Kopien
-function conflictSource() {
-	const items = loadPendingConflicts();
-	return items.length ? items : legacyConflictItems();
-}
+// Quelle der offenen Konflikte: die gespeicherte Pending-Liste.
+const conflictSource = () => loadPendingConflicts();
 
 const closeConflictDialog = () => U.closeOverlay();
 

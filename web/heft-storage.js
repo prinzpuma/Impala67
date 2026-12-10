@@ -1,14 +1,10 @@
 "use strict";
-import { S, STATE } from "./state.js";
+import { STATE } from "./state.js";
 import { DB } from "./db.js";
 import { U } from "./util.js";
 import { blobId, pageImages } from "./heft-document-core.js";
 
 const enc = new TextEncoder(), dec = new TextDecoder();
-
-// ---- Schlüssel-Helfer für Persistenz und Altbestände ----
-export const KEY = (p) => "heft:" + p;
-export const INK_LEGACY = (p) => "impala67.ink." + p;
 
 // ---- Bilder, Scans und PDF-Seiten als eigene, unveränderliche Blob-Events ----
 // Ein Foto oder Scan ist schnell 1–3 MB groß. Bisher steckte die komplette dataURL
@@ -71,10 +67,8 @@ export function toRefImage(im) {
 	return { ...rest, ref: blobRef(src) };
 }
 
-// ---- Alt-Bestände & Normalisierung ----
-// Alt-Bestände (Blob je Heft bzw. localStorage-Ink) werden beim ersten Öffnen
-// EINMAL in ein heftSnap-Event überführt. Danach lebt das Heft nur noch im Log.
-export function normalizeDoc(d) {
+// ---- Normalisierung (Verlauf-Snapshots): fehlende IDs ergänzen, Bilder als Referenz ----
+function normalizeDoc(d) {
 	const withId = (o) => (o && o.id ? o : { ...o, id: U.uid() });
 	const pages = (d && Array.isArray(d.pages) ? d.pages : []).map((pg) => ({
 		id: pg.id || U.uid(),
@@ -85,49 +79,6 @@ export function normalizeDoc(d) {
 		ocrText: pg.ocrText || "",
 	}));
 	return pages.length ? { v: 2, rev: 0, pages } : null;
-}
-
-export async function readLegacyDoc(p) {
-	try {
-		const rec = await DB.getBlob(KEY(p));
-		if (rec && rec.buf && rec.buf.byteLength) {
-			const parsed = JSON.parse(dec.decode(rec.buf));
-			const norm = normalizeDoc(parsed);
-			if (norm) return norm;
-		}
-	} catch (e) { console.warn("Heft: Alt-Blob lesen fehlgeschlagen", e); }
-	const legacy = takeLegacyInk(p);
-	if (legacy) return normalizeDoc({ pages: [{ paper: "lined", strokes: legacy }] });
-	return null;
-}
-
-export function takeLegacyInk(p) {
-	try {
-		if (typeof localStorage === "undefined") return null;
-		const raw = localStorage.getItem(INK_LEGACY(p));
-		if (!raw) return null;
-		const d = JSON.parse(raw);
-		localStorage.removeItem(INK_LEGACY(p));
-		if (d && Array.isArray(d.strokes) && d.strokes.length) return d.strokes;
-	} catch (e) { console.warn("Heft: Legacy-Ink lesen fehlgeschlagen", e); }
-	return null;
-}
-
-export function purgeOrphanLegacyInk() {
-	try {
-		if (typeof localStorage === "undefined") return;
-		const doomed = [];
-		for (let i = 0; i < localStorage.length; i++) {
-			const k = localStorage.key(i);
-			if (k && k.startsWith("impala67.ink.")) doomed.push(k);
-		}
-		doomed.forEach((k) => {
-			const id = k.slice("impala67.ink.".length);
-			const pg = S.pages && S.pages[id];
-			if (pg && pg.kind === "heft") return;
-			localStorage.removeItem(k);
-		});
-	} catch {  }
 }
 
 // ---- Verlauf: lokale Snapshots je Heft ----

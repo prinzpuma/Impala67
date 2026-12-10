@@ -6,7 +6,6 @@ import { CORE } from "./rust-core.js";
 
 // chats.js — Chat-Sitzungen: localStorage ist Cache, das Event-Log ist die Wahrheit.
 const KEY = "impala67.chats";
-const LEGACY_KEY = "notion.chats";
 const CACHE_LIMIT = 200; // kürzt NUR den lokalen Cache — niemals das Event-Log
 
 const atLeast = (a, b) => String(a || "") >= String(b || "");
@@ -19,7 +18,7 @@ let _localParsed = null;
 function readLocal() {
 	if (_localParsed) return _localParsed;
 	try {
-		const parsed = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem(LEGACY_KEY) || "[]");
+		const parsed = JSON.parse(localStorage.getItem(KEY) || "[]");
 		_localParsed = Array.isArray(parsed) ? parsed : [];
 		return _localParsed;
 	} catch { _localParsed = []; return _localParsed; }

@@ -150,9 +150,6 @@ export async function initApp() {
 	} catch (e) {
 		console.warn("[boot] v4-Heft-Migration fehlgeschlagen:", e);
 	}
-	// Einmalig: bereits lokal gespeicherte API-/Notion-Zugangsdaten in den
-	// synchronisierten Event-Log übernehmen, bevor der Start-Sync nach Drive läuft.
-	await STATE.migrateLegacySecretsToSync();
 	// Alte lokale Chat-Verläufe einmalig in Event-Log/Drive übernehmen.
 	await CHATS.migrateLocal();
 	await seedIfEmpty();

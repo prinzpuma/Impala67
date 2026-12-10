@@ -3,7 +3,6 @@
 //! | Datei                                         | Inhalt                                                 |
 //! |-----------------------------------------------|--------------------------------------------------------|
 //! | `impala67-snapshot-v2.json.gz`                | `exportAll` ohne Blobs, gzip                           |
-//! | `impala67-sync.json`, `notion-sync.json` (v1) | `exportAll` mit Blobs, unkomprimiert (nur noch lesen)  |
 //! | `impala67-delta-v2-<gerät>-<von>-<bis>.json.gz` | `{app, version: 2, exportedAt, events, blobs: {}}`, gzip |
 //! | `impala67-blob-v2-<sha256>.json.gz`           | `{id, meta, b64}`, gzip; Hash über den JSON-Text       |
 //!
@@ -18,12 +17,11 @@ use impala_sync::files::RemoteFile;
 use serde_json::{Map, Value, json};
 
 pub const SNAPSHOT_NAME: &str = "impala67-snapshot-v2.json.gz";
-/// Snapshot-Format v1 (Blobs im selben Dokument). Wird nur noch gelesen.
-pub const V1_SNAPSHOT_NAME: &str = "impala67-sync.json";
-/// v1 aus der Zeit, als das Projekt „notion“ hieß.
-pub const LEGACY_SNAPSHOT_NAME: &str = "notion-sync.json";
-/// Gesucht wird der neueste dieser Snapshots.
-pub const SNAPSHOT_NAMES: [&str; 3] = [SNAPSHOT_NAME, V1_SNAPSHOT_NAME, LEGACY_SNAPSHOT_NAME];
+/// Gesucht wird der neueste dieser Snapshots. v1-Sicherungen (`impala67-sync.json`,
+/// `notion-sync.json`) werden seit 10.12.2026 nicht mehr gelesen.
+pub const SNAPSHOT_NAMES: [&str; 1] = [SNAPSHOT_NAME];
+/// Namen der alten v1-Sicherungen: nur noch zum Löschen beim Bereinigen von Zugangsdaten.
+pub const OLD_V1_NAMES: [&str; 2] = ["impala67-sync.json", "notion-sync.json"];
 pub const DELTA_PREFIX: &str = "impala67-delta-v2-";
 pub const BLOB_PREFIX: &str = "impala67-blob-v2-";
 const GZ_JSON: &str = ".json.gz";
@@ -46,8 +44,6 @@ pub struct DriveFile {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum FileKind<'a> {
     Snapshot,
-    /// v1-Snapshot (`impala67-sync.json` oder `notion-sync.json`).
-    V1Snapshot,
     Delta,
     /// Blob-Datei; `hash` ist der SHA-256 ihres JSON-Inhalts (aus dem Namen).
     Blob {
@@ -109,7 +105,6 @@ impl DriveFile {
     pub fn kind(&self) -> FileKind<'_> {
         match self.name.as_str() {
             SNAPSHOT_NAME => FileKind::Snapshot,
-            V1_SNAPSHOT_NAME | LEGACY_SNAPSHOT_NAME => FileKind::V1Snapshot,
             n if n.starts_with(DELTA_PREFIX) => FileKind::Delta,
             n if n.starts_with(BLOB_PREFIX) => {
                 let rest = &n[BLOB_PREFIX.len()..];
@@ -225,7 +220,7 @@ mod tests {
     #[test]
     fn kinds_and_encoding() {
         assert_eq!(file(SNAPSHOT_NAME, None).kind(), FileKind::Snapshot);
-        assert_eq!(file("notion-sync.json", None).kind(), FileKind::V1Snapshot);
+        assert_eq!(file("notion-sync.json", None).kind(), FileKind::Other);
         assert_eq!(file(&delta_name("d", 1, 3), None).kind(), FileKind::Delta);
         assert_eq!(file(&blob_name("ab"), None).kind(), FileKind::Blob { hash: "ab" });
         assert_eq!(file("impala67-blob-v2-cd", None).kind(), FileKind::Blob { hash: "cd" });

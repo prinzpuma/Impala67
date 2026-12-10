@@ -147,8 +147,12 @@ Spiegeltypen durch `uniffi`-Derive am Fachtyp ersetzen. Gleichzeitig dieselben D
 
 ## Offen: tote Pfade und Altformate
 
-- Altformate ohne Ablaufdatum (IndexedDB „notion“ `web/db.js:66`, Heft-Tinte in `localStorage` `web/heft-storage.js:90-116`,
-  `ConflictKind::Legacy`, Drive-V1 `notion-sync.json`, Android `LEGACY_BLOB`): erst zählen, ob Geräte sie noch haben, dann mit Datum entfernen.
+- Altformate am 10.12.2026 ohne Zählung entfernt (Entscheidung des Nutzers): Übernahme der IndexedDB „notion“ (wird jetzt
+  nur noch gelöscht, wenn die eigene DB Daten hat; Prüfung und Lösch-Knopf im Speicherbericht entfallen), Alt-Hefte
+  (Blob `heft:<id>`, Tinte im `localStorage`), alte Zugangsdaten `impala67.secrets`/`notion.secrets` (Kern `migrate.rs`),
+  `notion.chats`, Lesen der Drive-v1-Sicherung (Dateien werden beim Bereinigen von Zugangsdaten weiter gelöscht),
+  Android `blob:<uuid>`, PWA-Seite der geretteten Alt-Konflikte. Offen bei der FFI-Session: `ConflictKind::Legacy` samt
+  `legacy_conflict_items` im Modell, FFI und den Apps.
 
 Erledigt am 10.12.: tote WASM-Exporte (`heftPointInPolygon`, `heftStrokeOutline`, `heftComposePageText`, `lehrerView`,
 `lehrerRecordQuiz`) samt Rückfall in `zeitstrahl-store.js` entfernt; Umlaute in `ios/…/App/Profiler.swift` repariert

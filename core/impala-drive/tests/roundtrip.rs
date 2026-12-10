@@ -386,15 +386,12 @@ fn compaction_keeps_everything_restorable() {
 }
 
 #[test]
-fn v1_snapshot_and_broken_blob_files() {
+fn old_v1_snapshot_ignored_and_broken_blob_files() {
     let drive = Arc::new(Mutex::new(Drive::new()));
     let v1 = json!({
         "app": "notion", "version": 1, "exportedAt": "2025-01-01T00:00:00.000Z",
         "events": [{"id": "v1", "t": "2025-01-01T00:00:00.000Z", "type": "pageCreate", "payload": {"id": "q"}}],
-        "blobs": {
-            "img:55555555-5555-4555-8555-555555555555": {"meta": {"name": "e.png"}, "b64": base64_encode(&[1, 1, 2])},
-            "__impala67_state_checkpoint_v2__": {"b64": "AA=="}
-        }
+        "blobs": {"img:55555555-5555-4555-8555-555555555555": {"meta": {"name": "e.png"}, "b64": base64_encode(&[1, 1, 2])}}
     });
     drive.lock().unwrap().add("notion-sync.json", Value::Null, v1.to_string().into_bytes());
     let broken = json!({"id": "img:66666666-6666-4666-8666-666666666666", "b64": "§§"}).to_string();
@@ -405,10 +402,9 @@ fn v1_snapshot_and_broken_blob_files() {
     );
     let mut a = device(&drive, 3);
     let r = sync(&mut a);
-    assert_eq!((r.imported, r.skipped_blob_files), (1, 1));
-    let storage = &a.store().storage;
-    assert_eq!(storage.blob("img:55555555-5555-4555-8555-555555555555").unwrap().unwrap().bytes, [1, 1, 2]);
-    assert_eq!(storage.blob_keys().unwrap(), ["img:55555555-5555-4555-8555-555555555555"]);
+    // Die v1-Sicherung wird nicht mehr gelesen, die kaputte Blob-Datei übersprungen.
+    assert_eq!((r.imported, r.skipped_blob_files), (0, 1));
+    assert!(a.store().storage.blob_keys().unwrap().is_empty());
 }
 
 #[test]

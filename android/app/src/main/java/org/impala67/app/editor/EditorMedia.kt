@@ -69,14 +69,8 @@ private suspend fun storeUri(context: Context, store: ImpalaStore, uri: Uri): Md
     else MdBlockKind.File(id, name)
 }
 
-/** Blob-ID eines Medienverweises: `img:…`, `file:…` oder das Altformat `blob:<uuid>` des Android-Teilens. */
-internal fun blobId(src: String): String? = when {
-    src.startsWith("img:") || src.startsWith("file:") -> src
-    src.startsWith("blob:") -> src.removePrefix("blob:").takeIf { LEGACY_BLOB.matches(it) }
-    else -> null
-}
-
-private val LEGACY_BLOB = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", RegexOption.IGNORE_CASE)
+/** Blob-ID eines Medienverweises: `img:…` oder `file:…`. */
+internal fun blobId(src: String): String? = src.takeIf { it.startsWith("img:") || it.startsWith("file:") }
 
 /**
  * Dateiblock antippen: Blob in den Cache schreiben und mit der passenden App des Geräts öffnen

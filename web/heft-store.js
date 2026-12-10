@@ -4,10 +4,9 @@
 // Wiederherstellen. Arbeitet auf dem Zustand st aus heft.js, andere Teile über fx.
 
 import { STATE } from "./state.js";
-import { DB } from "./db.js";
 import { U } from "./util.js";
 import { documentShadow, diffDocument, diffChangedPages, applyOpsToShadow } from "./heft-document-core.js";
-import { KEY, INK_LEGACY, persistReferencedBlobs, readLegacyDoc, maybeSnapshot, restoreSnapshot as runRestoreSnapshot } from "./heft-storage.js";
+import { persistReferencedBlobs, maybeSnapshot, restoreSnapshot as runRestoreSnapshot } from "./heft-storage.js";
 import { lassoSelectionBounds } from "./heft-lasso.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
 import { BUS } from "./event-bus.js";
@@ -101,18 +100,12 @@ export function createHeftStore(st, fx) {
 		}
 		let d = PERF_PROFILER.measure("heft.fetch", () => STATE.heftDoc(p), { pages: meta?.pages }, 16);
 		if (!d || !d.pages.length) {
-			const legacy = await readLegacyDoc(p);
-			if (legacy) await STATE.dispatch("heftOps", { pageId: p, ops: diffDocument(null, legacy).ops }, { origin: EDITOR });
-			// FIX: Eine Vorschau schrieb hier bisher selbst eine leere erste Seite ins Log. Kam ein
-			// Heft per Sync an, bevor seine Seiten da waren (oder wurde es woanders gerade angelegt),
-			// hatte es danach eine überzählige leere Seite VOR den echten — auf allen Geräten.
-			else if (!create) return null;
-			else await STATE.dispatch("heftOps", { pageId: p, ops: [{ t: "pg+", at: 0, page: { id: U.uid(), paper: "lined" } }] }, { origin: EDITOR });
+			// Eine Vorschau (create: false) legt keine Seite an: Kam ein Heft per Sync an, bevor seine
+			// Seiten da waren, hätte es sonst eine überzählige leere Seite VOR den echten.
+			if (!create) return null;
+			await STATE.dispatch("heftOps", { pageId: p, ops: [{ t: "pg+", at: 0, page: { id: U.uid(), paper: "lined" } }] }, { origin: EDITOR });
 			d = STATE.heftDoc(p);
-			// Der Alt-Blob hat seine Schuldigkeit getan — der Inhalt steht jetzt im Log.
-			if (legacy) DB.delBlob(KEY(p)).catch(() => {});
 		}
-		try { localStorage.removeItem(INK_LEGACY(p)); } catch {  }
 		if (!d) return null;
 		// Wer das Heft öffnet, übernimmt ältere PDF-Seiten und Scans (seitenfüllendes Bild) als Hintergrund.
 		const adopt = create && STATE.heftAdoptBackgroundOps(p);

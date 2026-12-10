@@ -13,7 +13,7 @@ use impala_model::search::NoteSearch;
 use impala_model::study::StudyOptions;
 use impala_model::tree::deck_in_tree;
 use impala_model::types::Page;
-use impala_model::{CheckpointSave, LogEvent, Merge3, Model, merge3, migrate, touched};
+use impala_model::{CheckpointSave, LogEvent, Merge3, Model, merge3, touched};
 use impala_sort::SortExt;
 use impala_srs::Timestamp;
 use impala_storage::{Blob, CheckpointSlot, Error, LogInfo, Object, PartKind, Storage, Write};
@@ -1101,24 +1101,6 @@ impl ModelCore {
     }
 
     // ---- Migration --------------------------------------------------------------------------
-
-    /// Patch für alte, lokal gespeicherte Zugangsdaten (`impala67.secrets`/`notion.secrets`), sonst `undefined`.
-    #[wasm_bindgen(js_name = legacySecretsPatch)]
-    pub fn legacy_secrets_patch(&self, current: Option<String>, older: Option<String>) -> Option<String> {
-        let legacy = migrate::parse_legacy_secrets(current.as_deref(), older.as_deref());
-        migrate::legacy_secrets_patch(&self.m.state().settings, &legacy).map(|p| Value::Object(p).to_string())
-    }
-
-    /// Gerettete Alt-Kopien früherer Konflikte (`resolved`: schon quittierte Kopien, JSON-Liste).
-    #[wasm_bindgen(js_name = conflictLegacyItems)]
-    pub fn conflict_legacy_items(&self, resolved: &str) -> Result<String, JsError> {
-        let resolved: std::collections::HashSet<String> = strings(parse(resolved)?).into_iter().collect();
-        let items: Vec<Value> = conflict::legacy_conflict_items(self.m.state(), &resolved)
-            .into_iter()
-            .map(|c| Value::Object(c.to_object()))
-            .collect();
-        Ok(Value::Array(items).to_string())
-    }
 
     /// Fehlende Texte eines gespeicherten Konflikts aus dem Zustand ergänzen.
     #[wasm_bindgen(js_name = conflictWithTexts)]

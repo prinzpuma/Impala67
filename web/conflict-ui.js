@@ -19,13 +19,11 @@ export function fmtConflictTime(iso) {
 const HERE = "Dieses Gerät";
 const OTHER = "Anderes Gerät / Drive";
 
-// Art ("both" | "delete" | "legacy"), Titel, Zeit und Entscheidungen eines Konflikts (Kern).
+// Art ("both" | "delete"), Titel, Zeit und Entscheidungen eines Konflikts (Kern).
 const infoOf = (c) => JSON.parse(CORE.conflictInfo(JSON.stringify(c || {})));
 export const conflictKind = (c) => infoOf(c).kind;
 export const conflictTitle = (c) => CORE.conflictTitle(String(c?.title || ""));
 
-// Kann die Kopie weg, ohne dass etwas verloren geht? (Dann empfiehlt der Kern das Verwerfen.)
-const legacySafe = (c) => infoOf(c).recommended === "keep-winner";
 // Kurzlabel, Erklärung und Texte der Entscheidungen kommen aus dem Kern (conflict_text.rs).
 export const conflictKindLabel = (c) => infoOf(c).kindLabel;
 const conflictExplain = (c) => infoOf(c).explain;
@@ -34,7 +32,7 @@ export const conflictTime = (c) => infoOf(c).time || null;
 // `action` ist der Wert für resolveConflict() in render.js; badge nur bei der Empfehlung.
 export const conflictActions = (c) => infoOf(c).choices;
 
-// Aktion für „Alle … mit Empfehlung lösen“. Gerettete Alt-Kopien haben ggf. keine Empfehlung.
+// Aktion für „Alle … mit Empfehlung lösen“ (null: keine Empfehlung).
 export const recommendedAction = (c) => infoOf(c).recommended || null;
 
 // Zeilenvergleich beider Fassungen, zeilengenau ausgerichtet (Kern): gleicher Anfang/Ende
@@ -66,24 +64,9 @@ const compareShell = (barHtml, bodyHtml) => `<div class="cf-compare">${barHtml ?
 const pane = (cls, label, time, text) => `<section class="cf-pane ${cls}"><header class="cf-pane-head"><b>${esc(label)}</b>` +
 	`${time ? `<small>${esc(fmtConflictTime(time))}</small>` : ""}</header><pre class="cf-pane-text">${esc(text) || "(Kein Text vorhanden.)"}</pre></section>`;
 
-// copyText = Volltext der gerretteten Konfliktkopie (aus dem Live-Zustand, von render.js übergeben).
-function legacyCompareHtml(c, copyText) {
-	const copy = c.loserContent ?? copyText;
-	const single = () => `<div class="cf-body-single">${pane("is-single", "Gerettete Kopie", c.loserTime, copy)}</div>`;
-	if (legacySafe(c)) return `<details class="cf-more"><summary>Inhalt der Kopie ansehen</summary>${compareShell("", single())}</details>`;
-	if (!c.pageId) return compareShell("", single());
-	const rows = diffRows(c.remoteContent, copy);
-	if (!rows) return compareShell("", single());
-	const table = diffTableHtml(rows, { leftTime: c.remoteTime, rightTime: c.loserTime, leftLabel: "Aktuelle Seite", rightLabel: "Gerettete Kopie" });
-	const bar = '<span class="cf-legend"><span class="cf-key is-del">− nur in der aktuellen Seite</span><span class="cf-key is-add">+ nur in der Kopie</span></span>' +
-		(table.changes ? `<button type="button" class="mini cf-next" data-conflictdiffnext="1">Nächste Änderung (${table.changes})</button>` : "");
-	return compareShell(bar, `<div class="cf-scroll" id="conflictDiffScroll">${table.html}</div>`);
-}
-
+// copyText = Volltext der Konfliktkopie (aus dem Live-Zustand, von conflict-flow.js übergeben).
 function compareHtml(c, copyText) {
-	const kind = conflictKind(c);
-	if (kind === "legacy") return legacyCompareHtml(c, copyText);
-	if (kind === "delete") return compareShell(note("Das Löschen gewinnt beim Zusammenführen. Der geänderte Stand ist hier gerettet."),
+	if (conflictKind(c) === "delete") return compareShell(note("Das Löschen gewinnt beim Zusammenführen. Der geänderte Stand ist hier gerettet."),
 		`<div class="cf-body-single">${pane("is-single", "Geänderter Stand", c.changedAt, copyText)}</div>`);
 	const left = c.localContent || "", right = c.remoteContent || "";
 	if (!left && !right) return `<div class="cf-compare cf-compare--empty">${note("Die Änderung betrifft nur den Seitenstatus, nicht den Text.")}</div>`;

@@ -898,7 +898,7 @@ function renderHome(main) {
 	// .home beim Rebuild ersetzt werden kann und dann neu gesucht werden muss.
 	const restoreScroll = U.scrollAnchor(() => main.querySelector(".home") || main);
 	const pages = STATE.activePages();
-	const conflictCount = Math.max(loadPendingConflicts().length, pages.filter(isConflictPage).length);
+	const conflictCount = loadPendingConflicts().length;
 	const recent = pages.filter((p) => !isConflictPage(p)).sort(U.byNewest).slice(0, 6);
 	const homeStudy = STATE.studySnapshot(null).counts;
 	const greeting = CORE.greeting(new Date().getHours());

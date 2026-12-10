@@ -120,7 +120,7 @@ private fun FileBlock(k: MdBlockKind.File, store: ImpalaStore?) {
 @Composable
 private fun ImageBlock(k: MdBlockKind.Image, store: ImpalaStore?) {
     val c = Impala.colors
-    // Bilder liegen als Blob im Kern (`img:…`, auch `file:…` und das Altformat `blob:<uuid>`).
+    // Bilder liegen als Blob im Kern (`img:…`, auch `file:…`).
     val id = blobId(k.src)
     val bitmap by produceState<Bitmap?>(null, id, store) {
         value = if (id == null || store == null) null else withContext(Dispatchers.IO) {

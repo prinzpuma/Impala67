@@ -25,7 +25,7 @@ use crate::api::{self, Change, Outcome, Upload};
 use crate::clock::{Clock, ClockSkew, retry_delay_ms};
 use crate::cloudflare::{CloudflareLogin, Finder};
 use crate::format::{
-    BLOB_PREFIX, DriveFile, Encoding, FileKind, SNAPSHOT_NAME, SNAPSHOT_NAMES, blob_hash, blob_name, blob_payload,
+    BLOB_PREFIX, DriveFile, Encoding, FileKind, OLD_V1_NAMES, SNAPSHOT_NAME, SNAPSHOT_NAMES, blob_hash, blob_name, blob_payload,
     delta_name, delta_payload, delta_properties, import_payload, parse_blob_payload,
 };
 use crate::policy::DriveMode;
@@ -598,8 +598,11 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
         let text = self.store.export_snapshot(true, &self.now_iso()).await?;
         let created =
             self.upload_snapshot(st, files, &text, vec![("protocol", "2".into()), ("redacted", "1".into())]).await?;
-        let old: Vec<&DriveFile> =
-            files.iter().filter(|f| matches!(f.kind(), FileKind::Delta | FileKind::V1Snapshot)).collect();
+        // Alte v1-Sicherungen werden nicht mehr gelesen, können aber Zugangsdaten enthalten: mit weg.
+        let old: Vec<&DriveFile> = files
+            .iter()
+            .filter(|f| f.kind() == FileKind::Delta || OLD_V1_NAMES.contains(&f.name.as_str()))
+            .collect();
         // Abweichung von JS: JS vergaß ALLE gelesenen Delta-IDs; hier nur die gelöschten –
         // ein Delta, dessen Löschen scheiterte, wird so nicht erneut geladen.
         self.delete_all(st, &old).await;

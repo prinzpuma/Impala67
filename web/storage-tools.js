@@ -58,53 +58,6 @@ export const STORAGE_TOOLS = (() => {
     return { patch: { pdfId: null, content }, pdfId: page.pdfId };
   }
 
-  // Prüft, ob die alte, ungenutzte Datenbank "notion" (vor der Umbenennung zu impala67) noch im Browser liegt.
-  async function checkLegacyDatabase(idb = typeof indexedDB !== "undefined" ? indexedDB : null) {
-    if (!idb) return { exists: false };
-    if (typeof idb.databases === "function") {
-      try {
-        const dbs = await idb.databases();
-        const hasLegacy = (dbs || []).some((d) => d && d.name === "notion");
-        if (!hasLegacy) return { exists: false };
-        return { exists: true };
-      } catch { /* Fallback auf open-Check */ }
-    }
-    return new Promise((resolve) => {
-      let createdNew = false;
-      let req;
-      try {
-        req = idb.open("notion");
-      } catch {
-        resolve({ exists: false });
-        return;
-      }
-      req.onupgradeneeded = (e) => {
-        createdNew = true;
-        try { e.target.transaction.abort(); } catch {}
-        resolve({ exists: false });
-      };
-      req.onsuccess = (e) => {
-        if (createdNew) { resolve({ exists: false }); return; }
-        const d = e.target.result;
-        const stores = Array.from(d?.objectStoreNames || []);
-        d?.close();
-        resolve({ exists: stores.length > 0, stores });
-      };
-      req.onerror = () => resolve({ exists: false });
-    });
-  }
-
-  // Löscht die Alt-Datenbank "notion" restlos aus dem Browser.
-  async function deleteLegacyDatabase(idb = typeof indexedDB !== "undefined" ? indexedDB : null) {
-    if (!idb) return false;
-    return new Promise((resolve, reject) => {
-      const req = idb.deleteDatabase("notion");
-      req.onsuccess = () => resolve(true);
-      req.onerror = () => reject(req.error || new Error("Löschen der Alt-Datenbank fehlgeschlagen"));
-      req.onblocked = () => resolve(false);
-    });
-  }
-
   // Prüft alle CacheStorage-Einträge (Service Worker, Offline-Module, KI).
   async function inspectCaches(cachesObj = typeof caches !== "undefined" ? caches : null) {
     if (!cachesObj?.keys) return { totalBytes: 0, items: [] };
@@ -149,7 +102,7 @@ export const STORAGE_TOOLS = (() => {
   }
 
   // Detaillierte Speicher-Aufschlüsselung aller Bereiche.
-  async function inspectDetailedStorage({ pages = {}, db = null, state = null, cachesObj = null, idb = null, aliveChecker = null } = {}) {
+  async function inspectDetailedStorage({ pages = {}, db = null, state = null, cachesObj = null, aliveChecker = null } = {}) {
     let estimate = null;
     if (typeof navigator !== "undefined" && navigator.storage?.estimate) {
       try {
@@ -161,8 +114,6 @@ export const STORAGE_TOOLS = (() => {
         };
       } catch {}
     }
-
-    const legacyDb = await checkLegacyDatabase(idb);
 
     let eventLog = { count: 0, maxSeq: 0 };
     if (db?.eventLogInfo) {
@@ -234,7 +185,6 @@ export const STORAGE_TOOLS = (() => {
     return {
       check,
       estimate,
-      legacyDb,
       eventLog,
       blobStats,
       heftStats,
@@ -247,8 +197,6 @@ export const STORAGE_TOOLS = (() => {
     collectPdfPages,
     storageReport,
     buildDetachPatch,
-    checkLegacyDatabase,
-    deleteLegacyDatabase,
     inspectCaches,
     inspectDetailedStorage,
   };

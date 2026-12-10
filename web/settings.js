@@ -995,27 +995,7 @@ export async function handleSaveSettings() {
 	AI.detectThinkingCapabilities().catch(() => {});
 }
 
-export async function handleDeleteLegacyDb(t) {
-	const ok = await U.confirm(
-		"Möchtest du die alte „notion“-Datenbank wirklich endgültig löschen?\n\nDeine aktuellen Notizen und Hefte liegen sicher in der Impala67-Datenbank. Das Löschen gibt den belegten Speicherplatz im Browser frei.",
-		{ title: "Alte Datenbank löschen", ok: "Jetzt löschen", danger: true }
-	);
-	if (!ok) return;
-	if (t) { t.disabled = true; t.textContent = "Lösche…"; }
-	try {
-		const deleted = await STORAGE_TOOLS.deleteLegacyDatabase();
-		if (deleted) {
-			U.toast("Alte Notion-Datenbank gelöscht. Speicher freigegeben.", "success");
-		} else {
-			U.toast("Löschen blockiert (bitte eventuelle andere Tabs der App schließen).", "error");
-		}
-	} catch (e) {
-		U.toast("Fehler beim Löschen: " + (e?.message || e), "error");
-	} finally {
-		if (t) { t.disabled = false; t.textContent = "Alte Datenbank löschen"; }
-		await hydrateStorageUsage();
-	}
-}
+
 
 export async function handleStorageCompact(t) {
 	if (t) { t.disabled = true; t.textContent = "Verdichte…"; }
@@ -1299,7 +1279,6 @@ export const SETTINGS = {
 	handleDriveMode,
 	handleDriveRestore,
 	handleResetAll,
-	handleDeleteLegacyDb,
 	handleStorageCompact,
 	handleStorageDetachPdfs,
 	handleBackupNow,

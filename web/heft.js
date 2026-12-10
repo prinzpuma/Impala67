@@ -2,7 +2,7 @@
 import { S, STATE } from "./state.js";
 import { U } from "./util.js";
 import { pageImages } from "./heft-document-core.js";
-import { purgeOrphanLegacyInk, pruneSnapshots } from "./heft-storage.js";
+import { pruneSnapshots } from "./heft-storage.js";
 import { strokeGeometry, scaleStrokeFrom } from "./heft-geometry.js";
 import { createHeftUndo } from "./heft-undo.js";
 import { lassoSelectionBounds, lassoTouchAction } from "./heft-lasso.js";
@@ -307,7 +307,6 @@ export const HEFT = (() => {
 			if (savedView && savedView.i === st.idx && vp.restoreAnchor(savedView)) { /* steht schon richtig */ }
 			else if (st.idx) PERF_PROFILER.measure("heft.go", () => fx.go(st.idx), { page: st.idx }, 16);
 
-			purgeOrphanLegacyInk();
 			pruneSnapshots(pageId).catch(() => {}); // abgelaufene Verlauf-Snapshots beim Öffnen wegräumen
 		} finally {
 			finishView?.(); // idempotent: schließt die Messung auch nach einem Fehler

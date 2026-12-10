@@ -264,23 +264,7 @@ test("Sync Server: Reset setzt Daten zurück, das nächste Gerät baut die Cloud
 	ca.free(); cb.free();
 });
 
-test("Storage Tools: Detaillierte Speicher-Analyse und Alt-DB-Prüfung", async () => {
-	const mockIdb = {
-		databases: async () => [{ name: "impala67" }, { name: "notion" }],
-		deleteDatabase: (name) => {
-			assert.equal(name, "notion");
-			return { onsuccess: null, onerror: null, onblocked: null };
-		},
-	};
-	const legacyCheck = await STORAGE_TOOLS.checkLegacyDatabase(mockIdb);
-	assert.equal(legacyCheck.exists, true);
-
-	const mockIdbClean = {
-		databases: async () => [{ name: "impala67" }],
-	};
-	const cleanCheck = await STORAGE_TOOLS.checkLegacyDatabase(mockIdbClean);
-	assert.equal(cleanCheck.exists, false);
-
+test("Storage Tools: Detaillierte Speicher-Analyse", async () => {
 	const mockCaches = {
 		keys: async () => ["impala67-v2.2.87", "impala67-v2.2.86", "impala67-optional-modules"],
 		open: async (name) => ({
@@ -317,11 +301,9 @@ test("Storage Tools: Detaillierte Speicher-Analyse und Alt-DB-Prüfung", async (
 			heftImageRefs: () => ["img-1", "img-2"],
 		},
 		cachesObj: mockCaches,
-		idb: mockIdb,
 		aliveChecker: (k) => k === "blob-123",
 	});
 
-	assert.equal(rep.legacyDb.exists, true);
 	assert.equal(rep.eventLog.count, 42);
 	assert.equal(rep.blobStats.total, 3);
 	assert.equal(rep.blobStats.orphans, 1);
