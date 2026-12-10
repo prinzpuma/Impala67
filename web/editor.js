@@ -1409,6 +1409,68 @@ export const EDITOR = (() => {
 		return true;
 	}
 
+	// Klick-Aktionen an Block-Bedienelementen: [Selektor, Aktion(element, event)].
+	// Der erste Selektor, den das Klickziel (oder ein Vorfahr) trifft, gewinnt.
+	const CALLOUT_COLORS = ["blue", "green", "yellow", "red", "gray", "purple"];
+	const BLOCK_CLICK_ACTIONS = [
+		["[data-btodo]", (el) => {
+			const b = findBlock(el.dataset.btodo);
+			if (b) mutate(() => { b.checked = el.checked; });
+		}],
+		["[data-bplus]", (el) => {
+			const c = findContext(el.dataset.bplus);
+			if (!c) return;
+			const nb = newBlock("p");
+			nb.text = "/";
+			mutate(() => { c.list.splice(c.index + 1, 0, nb); });
+			focusBlock(nb.id, 1);
+			openSlash(nb.id, "", 1);
+		}],
+		["[data-bhandle]", (el, e) => { e.preventDefault(); openBlockMenu(el.dataset.bhandle, el); }],
+		["[data-btogglearrow]", (el) => {
+			const b = findBlock(el.dataset.btogglearrow);
+			if (b) mutate(() => { b.open = !b.open; }, { soft: true });
+		}],
+		["[data-btablerow]", (el) => {
+			const b = findBlock(el.dataset.btablerow);
+			if (!b || !b.rows) return;
+			const colCount = (b.rows[0] && b.rows[0].length) || 2;
+			mutate(() => { b.rows.push(Array(colCount).fill("")); });
+		}],
+		["[data-btablecol]", (el) => {
+			const b = findBlock(el.dataset.btablecol);
+			if (b && b.rows) mutate(() => { b.rows.forEach((r) => r.push("")); });
+		}],
+		["[data-bcalloutcolor]", (el) => {
+			const b = findBlock(el.dataset.bcalloutcolor);
+			if (b) mutate(() => { b.color = CALLOUT_COLORS[(CALLOUT_COLORS.indexOf(b.color || "blue") + 1) % CALLOUT_COLORS.length]; });
+		}],
+		["[data-bcodelang]", (el) => {
+			const b = findBlock(el.dataset.bcodelang);
+			if (!b) return;
+			const next = prompt("Sprache:", b.language || "javascript");
+			if (next != null) mutate(() => { b.language = next.trim() || "text"; });
+		}],
+		[".blk-dgwrap:not(.is-editing) [data-bdiagram]", (el) => editDiagram(el.dataset.bdiagram)],
+		["[data-bmath]", (el) => openMathPop(el.dataset.bmath)],
+		[".blk-imath", (el) => {
+			const caret = caretInfo();
+			openMathPop(caret && caret.bid, el);
+		}],
+		// Download-Knopf eines Dateiblocks (Format ohne Inline-Ansicht)
+		["[data-fdl]", (el) => {
+			const b = findBlock(el.dataset.fdl);
+			if (b && String(b.src || "").startsWith("file:")) {
+				DB.getBlob(b.src).then((rec) => {
+					if (rec) U.downloadBlob(b.name || "Datei", new Blob([rec.buf || rec.data], { type: rec.meta && rec.meta.type || "" }));
+					else U.toast("Datei nicht gefunden", "error");
+				});
+			} else if (b && b.src) {
+				window.open(b.src, "_blank", "noopener");
+			}
+		}],
+	];
+
 	// ---------- Verkabelung am Host (pro mount) ----------
 	function wire() {
 		if (!host || wiredHosts.has(host)) return;
@@ -1464,90 +1526,11 @@ export const EDITOR = (() => {
 		// Klicks: Checkboxen, Handles, Plus, Toggles, Tabellen-Buttons, Formeln …
 		host.addEventListener("click", (e) => {
 			const t = e.target;
-
-			const todo = t.closest && t.closest("[data-btodo]");
-			if (todo) {
-				const b = findBlock(todo.dataset.btodo);
-				if (b) mutate(() => { b.checked = todo.checked; });
-				return;
-			}
-			const plus = t.closest && t.closest("[data-bplus]");
-			if (plus) {
-				const c = findContext(plus.dataset.bplus);
-				if (c) {
-					const nb = newBlock("p");
-					nb.text = "/";
-					mutate(() => { c.list.splice(c.index + 1, 0, nb); });
-					focusBlock(nb.id, 1);
-					openSlash(nb.id, "", 1);
+			if (t.closest) {
+				for (const [selector, run] of BLOCK_CLICK_ACTIONS) {
+					const el = t.closest(selector);
+					if (el) { run(el, e); return; }
 				}
-				return;
-			}
-			const handle = t.closest && t.closest("[data-bhandle]");
-			if (handle) { e.preventDefault(); openBlockMenu(handle.dataset.bhandle, handle); return; }
-
-			const arrow = t.closest && t.closest("[data-btogglearrow]");
-			if (arrow) {
-				const b = findBlock(arrow.dataset.btogglearrow);
-				if (b) mutate(() => { b.open = !b.open; }, { soft: true });
-				return;
-			}
-			const tRow = t.closest && t.closest("[data-btablerow]");
-			if (tRow) {
-				const b = findBlock(tRow.dataset.btablerow);
-				if (b && b.rows) {
-					const colCount = (b.rows[0] && b.rows[0].length) || 2;
-					mutate(() => { b.rows.push(Array(colCount).fill("")); });
-				}
-				return;
-			}
-			const tCol = t.closest && t.closest("[data-btablecol]");
-			if (tCol) {
-				const b = findBlock(tCol.dataset.btablecol);
-				if (b && b.rows) mutate(() => { b.rows.forEach((r) => r.push("")); });
-				return;
-			}
-			const coDot = t.closest && t.closest("[data-bcalloutcolor]");
-			if (coDot) {
-				const b = findBlock(coDot.dataset.bcalloutcolor);
-				if (b) mutate(() => {
-					const order = ["blue", "green", "yellow", "red", "gray", "purple"];
-					b.color = order[(order.indexOf(b.color || "blue") + 1) % order.length];
-				});
-				return;
-			}
-			const lang = t.closest && t.closest("[data-bcodelang]");
-			if (lang) {
-				const b = findBlock(lang.dataset.bcodelang);
-				if (!b) return;
-				const next = prompt("Sprache:", b.language || "javascript");
-				if (next != null) mutate(() => { b.language = next.trim() || "text"; });
-				return;
-			}
-			const dgView = t.closest && t.closest(".blk-dgwrap:not(.is-editing) [data-bdiagram]");
-			if (dgView) { editDiagram(dgView.dataset.bdiagram); return; }
-			const mathBlk = t.closest && t.closest("[data-bmath]");
-			if (mathBlk) { openMathPop(mathBlk.dataset.bmath); return; }
-			const imath = t.closest && t.closest(".blk-imath");
-			if (imath) {
-				const caret = caretInfo();
-				openMathPop(caret && caret.bid, imath);
-				return;
-			}
-
-			// Download-Knopf eines Dateiblocks (Format ohne Inline-Ansicht)
-			const fdl = t.closest && t.closest("[data-fdl]");
-			if (fdl) {
-				const b = findBlock(fdl.dataset.fdl);
-				if (b && String(b.src || "").startsWith("file:")) {
-					DB.getBlob(b.src).then((rec) => {
-						if (rec) U.downloadBlob(b.name || "Datei", new Blob([rec.buf || rec.data], { type: rec.meta && rec.meta.type || "" }));
-						else U.toast("Datei nicht gefunden", "error");
-					});
-				} else if (b && b.src) {
-					window.open(b.src, "_blank", "noopener");
-				}
-				return;
 			}
 
 			// contenteditable folgt externen Links nicht selbst. Interne #seiten-Links

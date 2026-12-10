@@ -36,7 +36,7 @@ Stand: 28.11.2026.
 
 ## 4. Optional / bewusst offen (gemessen unkritisch)
 
-- `web/editor.js`: Blockauswahl-Tasten und `wire` nur mit Getter/Setter-Schnittstelle schneiden; `web/app.js`: `wireEvents()`.
+- `web/editor.js`: Tasten- und Klick-Tabellen (seit 10.12.) nur mit Getter/Setter-Schnittstelle in eigene Module schneiden.
 - KI-Werkzeug `change` kopiert vor jeder Änderung alle Seiten/Karten fürs Undo (`tools.js` `managedSnapshot`).
 - RAG `related()` liest alle Vektoren im Hauptthread (~200 Einträge).
 - Verspätetes, kollidierendes Fremd-Event erscheint bis zum Neustart in Ankunftsreihenfolge.

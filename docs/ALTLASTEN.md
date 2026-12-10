@@ -21,7 +21,8 @@ Aufwand: **S** < 1 Std., **M** ≈ halber Tag, **L** 1–2 Tage.
   `rich-content.js`, `file-io.js`, `scroll-anchor.js`; `U` bündelt sie (Aufrufer unverändert), interne Zustände liegen
   modul-lokal statt als `U._…`. Die Uhr war schon im Kern.
 - **Editor-Tasten**: Format-Kürzel (`INLINE_SHORTCUTS`), Blocktyp-Kürzel (`BLOCK_TYPE_SHORTCUTS`) und Blockauswahl-Tasten
-  (`SELECTION_KEYS`) in `web/editor.js` als Tabellen statt `if`-Ketten.
+  (`SELECTION_KEYS`) in `web/editor.js` als Tabellen statt `if`-Ketten; ebenso die Klicks an Block-Bedienelementen
+  in `wire()` (`BLOCK_CLICK_ACTIONS`, Muster wie `CLICK_ACTIONS` in `app.js`).
 
 ## Offen: neu schreiben (schlechte Codequalität)
 
@@ -35,7 +36,6 @@ Heft-Undo in allen Versionen über den Kern, `app.js` `wireEvents` als Aktionsta
 
 ## Offen: umbauen (schlecht, aber kein Neubau)
 
-- `web/editor.js` `wire` (~300 Z.): Ereignisse als Tabelle wie `app.js` (Tastenbefehle sind seit 10.12. Tabellen). **M**
 - `ios/.../Settings/SettingsSheet.swift` (~1500 Z.), `Notes/NoteEditor.swift` (~1200 Z.): ein File je Abschnitt. **M**
 - `core/impala-heft/src/worksheet.rs` (2564 Z.): `render_block_svg` (~470 Z.), `parse_worksheet` (~300 Z.) aufteilen; Kern-Crates
   sonst überwiegend „groß, aber ordentlich“. **M**
