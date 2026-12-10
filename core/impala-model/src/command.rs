@@ -9,11 +9,13 @@ use serde_json::Value;
 
 use crate::types::State;
 
+mod card;
 mod deck;
 mod page;
 #[cfg(test)]
 mod tests;
 
+pub use card::*;
 pub use deck::*;
 pub use page::*;
 
@@ -36,6 +38,8 @@ pub enum Rule {
     IntoOwnSubtree,
     /// Den Stapel gibt es nicht (weder angelegt noch von Karten benutzt).
     DeckNotFound(String),
+    /// Die Karte gibt es nicht.
+    CardNotFound(String),
     /// Nicht erlaubt; die Meldung ist für den Nutzer.
     Invalid(String),
 }

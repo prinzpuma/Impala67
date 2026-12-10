@@ -2,11 +2,12 @@
 //! wiederherstellen, endgültig löschen, Bewertung rückgängig machen. Jede Änderung ist ein Event
 //! mit dem Payload der PWA (`web/app-click-anki.js`, `web/app-click-pages.js`, `web/extras.js`).
 
+use impala_model::command::CardCommand;
 use impala_storage::{Storage, Write};
 use serde_json::{Value, json};
 
 use crate::cards::{CardInfo, info, wall_now};
-use crate::{CoreError, ImpalaCore, Inner, invalid};
+use crate::{CoreError, ImpalaCore, Inner};
 
 /// Meta-Schlüssel des Rückgängig-Stapels (überlebt einen Neustart der App).
 const UNDO_KEY: &str = "reviewUndo";
@@ -68,56 +69,40 @@ impl Inner {
         }
         self.save_undo_stack(&stack)
     }
-
-    /// Karte muss existieren; Fehlermeldung wie bei den anderen Karten-Aufrufen.
-    fn trashed_card(&self, id: &str) -> Result<(), CoreError> {
-        if self.card(id)?.is_trashed() { Ok(()) } else { Err(invalid("Die Karte liegt nicht im Papierkorb")) }
-    }
 }
 
 #[uniffi::export]
 impl ImpalaCore {
     /// Karte archivieren (verschwindet aus Lernen und Liste, bleibt erhalten).
     pub fn archive_card(&self, id: String) -> Result<(), CoreError> {
-        self.card_event("cardArchive", &id)
+        self.run_command(CardCommand::Archive { id })
     }
 
     /// Archivierte Karte zurückholen.
     pub fn unarchive_card(&self, id: String) -> Result<(), CoreError> {
-        self.card_event("cardUnarchive", &id)
+        self.run_command(CardCommand::Unarchive { id })
     }
 
     /// Karte aus dem Papierkorb holen (ein gelöschter Stapel wird dabei wieder angelegt).
     pub fn restore_card(&self, id: String) -> Result<(), CoreError> {
-        self.card_event("cardRestore", &id)
+        self.run_command(CardCommand::Restore { id })
     }
 
     /// Karte endgültig löschen. Abweichung von der PWA: nur aus dem Papierkorb heraus; so löscht ein
     /// verirrter Aufruf keine lebende Karte.
     pub fn delete_card(&self, id: String) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        inner.trashed_card(&id)?;
-        inner.dispatch("cardDelete", json!({ "id": id }))?;
-        Ok(())
+        self.run_command(CardCommand::Delete { id })
     }
 
     /// Karte aussetzen oder wieder freigeben (`suspended` per `cardUpdate`).
     pub fn set_card_suspended(&self, id: String, suspended: bool) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        inner.card(&id)?;
-        inner.dispatch("cardUpdate", json!({ "id": id, "patch": { "suspended": suspended } }))?;
-        Ok(())
+        self.run_command(CardCommand::SetSuspended { id, suspended })
     }
 
     /// Lernstand zurücksetzen: Karte ist wieder neu, nicht ausgesetzt, ohne Leech-Markierung
     /// (wie das Werkzeug `reset_flashcards` der PWA).
     pub fn reset_card(&self, id: String) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        inner.card(&id)?;
-        let srs = serde_json::to_value(impala_srs::Srs::new(wall_now())).map_err(|e| invalid(e.to_string()))?;
-        inner
-            .dispatch("cardUpdate", json!({ "id": id, "patch": { "srs": srs, "leech": false, "suspended": false } }))?;
-        Ok(())
+        self.run_command(CardCommand::Reset { id, now: wall_now() })
     }
 
     /// Karten eines Stapels samt Unterstapeln. Ohne `include_trashed` nur aktive
@@ -223,16 +208,6 @@ impl ImpalaCore {
         }
         inner.save_undo_stack(&stack)?;
         Ok(found.map(|u| u.id))
-    }
-}
-
-impl ImpalaCore {
-    /// Ein Karten-Event mit `{ id }`; die Karte muss existieren.
-    fn card_event(&self, kind: &str, id: &str) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        inner.card(id)?;
-        inner.dispatch(kind, json!({ "id": id }))?;
-        Ok(())
     }
 }
 

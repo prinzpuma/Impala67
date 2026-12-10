@@ -11,6 +11,7 @@ pub(crate) fn rule_error(rule: Rule) -> CoreError {
         Rule::PageNotFound(id) => not_found("page", &id),
         Rule::IntoOwnSubtree => invalid("Seite kann nicht in ihren eigenen Teilbaum."),
         Rule::DeckNotFound(name) => not_found("deck", &name),
+        Rule::CardNotFound(id) => not_found("card", &id),
         Rule::Invalid(message) => invalid(message),
     }
 }

@@ -4,6 +4,7 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use impala_model::Card;
+use impala_model::command::{CardCommand, card_deck};
 use impala_model::study::StudyOptions;
 use impala_srs::{Fuzz, Rating, Srs, Timestamp};
 use serde_json::{Value, json};
@@ -273,29 +274,21 @@ impl ImpalaCore {
         deck: Option<String>,
     ) -> Result<(), CoreError> {
         let mut inner = self.lock();
-        inner.card(&id)?;
-        let mut patch = serde_json::Map::new();
-        for (k, v) in [("front", front), ("back", back)] {
-            if let Some(v) = v {
-                patch.insert(k.into(), Value::from(v));
-            }
-        }
-        if let Some(d) = deck.filter(|d| !d.trim().is_empty()) {
+        let new_deck = card_deck(&deck).map(str::to_owned);
+        // Erst prüfen und bauen, dann einen neuen Stapel anlegen, dann die Karte ändern.
+        let event = inner.command_event(&CardCommand::Edit { id, front, back, deck })?;
+        if let Some(d) = new_deck {
             inner.ensure_deck(&d)?;
-            patch.insert("deck".into(), Value::from(d));
         }
-        if !patch.is_empty() {
-            inner.dispatch("cardUpdate", json!({ "id": id, "patch": patch }))?;
+        if let Some((kind, payload)) = event {
+            inner.dispatch(kind, payload)?;
         }
         Ok(())
     }
 
     /// Karte in den Papierkorb.
     pub fn trash_card(&self, id: String) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        inner.card(&id)?;
-        inner.dispatch("cardTrash", json!({ "id": id }))?;
-        Ok(())
+        self.run_command(CardCommand::Trash { id })
     }
 }
 

@@ -151,3 +151,38 @@ fn nicht_in_den_eigenen_teilbaum() {
     let cmd = PageCommand::Move { id: "p1".into(), parent: Some("p1".into()), order: None };
     assert_eq!(cmd.event(&state()), Err(Rule::IntoOwnSubtree));
 }
+
+/// Karte `c1` (lebend) und `c2` (im Papierkorb).
+fn card_state() -> State {
+    build([
+        ("cardCreate", json!({ "id": "c1", "front": "F", "back": "B", "deck": "Mathe" })),
+        ("cardCreate", json!({ "id": "c2", "front": "F", "back": "B", "deck": "Mathe" })),
+        ("cardTrash", json!({ "id": "c2" })),
+    ])
+}
+
+#[test]
+fn karten_befehle_byte_gleich_und_geprueft() {
+    let s = card_state();
+    let t = |cmd: CardCommand| cmd.event(&s).map(|ev| ev.map(|(k, p)| format!("{k} {}", serde_json::to_string(&p).unwrap())));
+    let ok = |v: &str| Ok(Some(v.to_owned()));
+    let id = |v: &str| v.to_owned();
+    assert_eq!(t(CardCommand::Archive { id: id("c1") }), ok(r#"cardArchive {"id":"c1"}"#));
+    assert_eq!(t(CardCommand::Trash { id: id("c1") }), ok(r#"cardTrash {"id":"c1"}"#));
+    assert_eq!(t(CardCommand::Restore { id: id("c2") }), ok(r#"cardRestore {"id":"c2"}"#));
+    assert_eq!(t(CardCommand::Delete { id: id("c2") }), ok(r#"cardDelete {"id":"c2"}"#));
+    assert!(matches!(t(CardCommand::Delete { id: id("c1") }), Err(Rule::Invalid(_))));
+    assert_eq!(t(CardCommand::Archive { id: id("fehlt") }), Err(Rule::CardNotFound(id("fehlt"))));
+    assert_eq!(t(CardCommand::SetSuspended { id: id("c1"), suspended: true }), ok(r#"cardUpdate {"id":"c1","patch":{"suspended":true}}"#));
+    let now = impala_srs::Timestamp::from_millis(1_700_000_000_000);
+    let srs = serde_json::to_string(&impala_srs::Srs::new(now)).unwrap();
+    assert_eq!(
+        t(CardCommand::Reset { id: id("c1"), now }),
+        Ok(Some(format!(r#"cardUpdate {{"id":"c1","patch":{{"srs":{srs},"leech":false,"suspended":false}}}}"#)))
+    );
+    assert_eq!(
+        t(CardCommand::Edit { id: id("c1"), front: Some(id("V")), back: None, deck: Some(id("Bio")) }),
+        ok(r#"cardUpdate {"id":"c1","patch":{"front":"V","deck":"Bio"}}"#)
+    );
+    assert_eq!(t(CardCommand::Edit { id: id("c1"), front: None, back: None, deck: Some(id("  ")) }), Ok(None));
+}
