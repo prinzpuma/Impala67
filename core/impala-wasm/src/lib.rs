@@ -6,6 +6,7 @@ mod ai;
 mod ai_tools;
 mod analysis;
 mod card_transfer;
+mod clock;
 mod drive;
 mod fach;
 mod heft;

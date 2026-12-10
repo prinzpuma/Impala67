@@ -8,7 +8,7 @@
 use impala_heft::{HeftDoc, HeftOp, HeftPage, Image, Item, ItemKind, PAGE_W, Paper, Shape, Stroke, Tool};
 use serde_json::{Value, json};
 
-use crate::heft_items::build_stroke;
+use crate::heft_items::{HeftEdit, build_stroke};
 use crate::{CoreError, ImpalaCore, Inner, invalid};
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -322,8 +322,49 @@ impl ImpalaCore {
         inner.heft_ops(&page_id, vec![HeftOp::PageRemove { page: heft_page_id }])
     }
 
-    /// Fertigen Strich speichern (`points`: `[x, y, druck, …]`); liefert seine ID.
-    pub fn heft_add_stroke(
+    /// Gesammelte Strich-Änderungen einer Heftseite als *ein* `heftOps`-Event (wie `scheduleSave` in
+    /// heft.js der PWA: 350 ms Ruhe, dann ein Event statt eines je Strich). Erst `remove`, dann `add`;
+    /// neue Striche bringen ihre ID mit (die App vergibt sie, damit der Stift nicht auf den Kern wartet).
+    /// Liefert die Umkehr fürs Rückgängig (leer, wenn nichts zu tun war).
+    pub fn heft_commit_strokes(
+        &self,
+        page_id: String,
+        heft_page_id: String,
+        add: Vec<HeftStroke>,
+        remove: Vec<String>,
+    ) -> Result<HeftEdit, CoreError> {
+        let ids: Vec<String> = add.iter().map(|s| s.id.clone()).collect();
+        let mut ops = Vec::with_capacity(add.len() + 1);
+        if !remove.is_empty() {
+            ops.push(HeftOp::Remove { page: heft_page_id.clone(), kind: ItemKind::Stroke, ids: remove });
+        }
+        for s in &add {
+            ops.push(HeftOp::Add { page: heft_page_id.clone(), item: Item::Stroke(build_stroke(None, s)?) });
+        }
+        let mut inner = self.lock();
+        inner.heft_page(&page_id, &heft_page_id)?;
+        inner.heft_edit(&page_id, ops, ids)
+    }
+
+    /// Striche unter dem Radierer (Kreis um `x`/`y`), oberster zuerst.
+    pub fn heft_strokes_at(
+        &self,
+        page_id: String,
+        heft_page_id: String,
+        x: f64,
+        y: f64,
+        radius: f64,
+    ) -> Result<Vec<String>, CoreError> {
+        let inner = self.lock();
+        let pg = inner.heft_page(&page_id, &heft_page_id)?;
+        Ok(pg.strokes.iter().rev().filter(|s| s.hit_at(x, y, radius)).map(|s| s.id.clone()).collect())
+    }
+}
+
+#[cfg(test)]
+impl ImpalaCore {
+    /// Testhilfe: fertigen Strich speichern (`points`: `[x, y, druck, …]`); liefert seine ID.
+    pub(crate) fn heft_add_stroke(
         &self,
         page_id: String,
         heft_page_id: String,
@@ -340,8 +381,8 @@ impl ImpalaCore {
         Ok(data.id)
     }
 
-    /// Striche entfernen (Radierer, Rückgängig).
-    pub fn heft_remove_strokes(
+    /// Testhilfe: Striche entfernen.
+    pub(crate) fn heft_remove_strokes(
         &self,
         page_id: String,
         heft_page_id: String,
@@ -353,45 +394,6 @@ impl ImpalaCore {
         let mut inner = self.lock();
         inner.heft_page(&page_id, &heft_page_id)?;
         inner.heft_ops(&page_id, vec![HeftOp::Remove { page: heft_page_id, kind: ItemKind::Stroke, ids }])
-    }
-
-    /// Gesammelte Strich-Änderungen einer Heftseite als *ein* `heftOps`-Event (wie `scheduleSave` in
-    /// heft.js der PWA: 350 ms Ruhe, dann ein Event statt eines je Strich). Erst `remove`, dann `add`;
-    /// neue Striche bringen ihre ID mit (die App vergibt sie, damit der Stift nicht auf den Kern wartet).
-    pub fn heft_commit_strokes(
-        &self,
-        page_id: String,
-        heft_page_id: String,
-        add: Vec<HeftStroke>,
-        remove: Vec<String>,
-    ) -> Result<(), CoreError> {
-        if add.is_empty() && remove.is_empty() {
-            return Ok(());
-        }
-        let mut ops = Vec::with_capacity(add.len() + 1);
-        if !remove.is_empty() {
-            ops.push(HeftOp::Remove { page: heft_page_id.clone(), kind: ItemKind::Stroke, ids: remove });
-        }
-        for s in &add {
-            ops.push(HeftOp::Add { page: heft_page_id.clone(), item: Item::Stroke(build_stroke(None, s)?) });
-        }
-        let mut inner = self.lock();
-        inner.heft_page(&page_id, &heft_page_id)?;
-        inner.heft_ops(&page_id, ops)
-    }
-
-    /// Striche unter dem Radierer (Kreis um `x`/`y`), oberster zuerst.
-    pub fn heft_strokes_at(
-        &self,
-        page_id: String,
-        heft_page_id: String,
-        x: f64,
-        y: f64,
-        radius: f64,
-    ) -> Result<Vec<String>, CoreError> {
-        let inner = self.lock();
-        let pg = inner.heft_page(&page_id, &heft_page_id)?;
-        Ok(pg.strokes.iter().rev().filter(|s| s.hit_at(x, y, radius)).map(|s| s.id.clone()).collect())
     }
 }
 

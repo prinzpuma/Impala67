@@ -172,18 +172,14 @@ fn info(c: &Conflict) -> ConflictInfo {
         changed_at: c.changed_at.clone(),
         original_title: c.original_title.clone(),
         extra_lines: c.extra_lines.map(|n| n.max(0.0) as u32),
-        choices: c
-            .choices()
+        choices: conflict_text::labelled_choices(c)
             .into_iter()
-            .map(|ch| {
-                let text = conflict_text::choice_text(c, ch.resolution, ch.recommended);
-                ConflictChoice {
-                    resolution: resolution_of(ch.resolution),
-                    recommended: ch.recommended,
-                    title: text.title.into(),
-                    sub: text.sub.into(),
-                    badge: text.badge.map(Into::into),
-                }
+            .map(|ch| ConflictChoice {
+                resolution: resolution_of(ch.resolution),
+                recommended: ch.recommended,
+                title: ch.text.title.into(),
+                sub: ch.text.sub.into(),
+                badge: ch.text.badge.map(Into::into),
             })
             .collect(),
         recommended: c.recommended().map(resolution_of),

@@ -63,6 +63,26 @@ pub fn explain(c: &Conflict) -> String {
     }
 }
 
+/// Eine angebotene Entscheidung samt Beschriftung (für Dialog und Liste aller Versionen).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LabelledChoice {
+    pub resolution: Resolution,
+    pub recommended: bool,
+    pub text: ChoiceText,
+}
+
+/// [`Conflict::choices`] mit ihren Texten.
+pub fn labelled_choices(c: &Conflict) -> Vec<LabelledChoice> {
+    c.choices()
+        .into_iter()
+        .map(|ch| LabelledChoice {
+            resolution: ch.resolution,
+            recommended: ch.recommended,
+            text: choice_text(c, ch.resolution, ch.recommended),
+        })
+        .collect()
+}
+
 /// Text einer Entscheidung; `recommended` wie in [`Conflict::choices`].
 pub fn choice_text(c: &Conflict, r: Resolution, recommended: bool) -> ChoiceText {
     let (title, sub, badge) = match c.kind() {

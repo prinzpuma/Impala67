@@ -3592,6 +3592,49 @@ export function chooseArticleNotes(pool_json, recent_used_ids_json, recent_focus
 }
 
 /**
+ * Nächster Event-Zeitstempel (ISO) bei Wanduhr `wall` (`Date.now()`); nie gleich oder früher als der vorige.
+ * @param {number} wall
+ * @returns {string}
+ */
+export function clockNow(wall) {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.clockNow(retptr, wall);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred1_0 = r0;
+        deferred1_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export5(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
+ * Fremden Zeitstempel sehen: `true`, wenn die Uhr ihn übernommen hat (höchstens 24 h voraus).
+ * @param {string} iso
+ * @param {number} wall
+ * @returns {boolean}
+ */
+export function clockObserve(iso, wall) {
+    const ptr0 = passStringToWasm0(iso, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.clockObserve(ptr0, len0, wall);
+    return ret !== 0;
+}
+
+/**
+ * Gemessener Versatz der Geräteuhr in ms (positiv = Gerät geht vor).
+ * @param {number} ms
+ */
+export function clockSetOffset(ms) {
+    wasm.clockSetOffset(ms);
+}
+
+/**
  * Rückseite einer Karte: Lücke `idx` wird markiert, andere bleiben unmaskiert.
  * @param {string} text
  * @param {number} idx
@@ -6827,7 +6870,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5768(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5775(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -6869,7 +6912,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5768(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5775(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -6959,7 +7002,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 200, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5711);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5718);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -6986,14 +7029,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_5768(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_5768(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_5775(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_5775(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_5711(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_5718(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_5711(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_5718(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

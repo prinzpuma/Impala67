@@ -1,7 +1,8 @@
-//! Hybride logische Uhr für Event-Zeitstempel (wie `U.now`/`U.observeTime` in `web/util.js`):
+//! Hybride logische Uhr für Event-Zeitstempel (PWA über WASM `clockNow`/`clockObserve`, Apps über die FFI):
 //! monoton, um einen gemessenen Versatz korrigiert, und auf gesehene fremde Zeitstempel
 //! nachgezogen, solange sie nicht mehr als 24 h in der Zukunft liegen (kaputte Uhr).
 
+#[cfg(not(target_arch = "wasm32"))]
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use impala_srs::Timestamp;
@@ -15,6 +16,8 @@ pub struct Clock {
     last_ms: i64,
 }
 
+/// Wanduhr in ms (nicht im Browser: dort reicht die PWA `Date.now()` herein).
+#[cfg(not(target_arch = "wasm32"))]
 fn wall_ms() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
 }
@@ -26,22 +29,26 @@ impl Clock {
     }
 
     /// Nächster Zeitstempel als ISO-Text; nie gleich oder früher als der vorige.
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn now(&mut self) -> String {
         self.now_at(wall_ms())
     }
 
-    fn now_at(&mut self, wall: i64) -> String {
+    /// Wie [`Clock::now`] bei Wanduhr `wall` (ms seit 1970).
+    pub fn now_at(&mut self, wall: i64) -> String {
         let t = (wall - self.offset_ms).max(self.last_ms + 1);
         self.last_ms = t;
         Timestamp::from_millis(t).to_iso()
     }
 
     /// Fremden Zeitstempel sehen: `true`, wenn die Uhr ihn übernommen hat.
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn observe(&mut self, iso: &str) -> bool {
         self.observe_at(iso, wall_ms())
     }
 
-    fn observe_at(&mut self, iso: &str, wall: i64) -> bool {
+    /// Wie [`Clock::observe`] bei Wanduhr `wall` (ms seit 1970).
+    pub fn observe_at(&mut self, iso: &str, wall: i64) -> bool {
         let Some(ms) = Timestamp::parse_iso(iso).map(Timestamp::millis) else {
             return false;
         };

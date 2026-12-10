@@ -5,6 +5,7 @@ use impala_search::{
     ChatSearchDoc, SettingsIndex, SettingsItemDef, filter_actions, format_page_path, highlight_ranges_utf16,
     normalize_settings_text, preview, search_chats,
 };
+use impala_model::types::{Page, State};
 use serde_json::Value;
 
 use crate::chats::ChatInfo;
@@ -112,20 +113,24 @@ fn text_of(v: Option<Value>) -> String {
     }
 }
 
+/// Brotkrumen-Pfad (`Workspace › Eltern › …`) einer Seite.
+fn path_of(state: &State, pg: &Page) -> String {
+    let ws_name = state
+        .workspaces
+        .get(pg.workspace())
+        .or_else(|| state.workspaces.get("default"))
+        .and_then(|w| w.name.as_deref());
+    let ancestors: Vec<String> = state.ancestors_of(pg.id()).into_iter().map(|p| p.title().to_owned()).collect();
+    format_page_path(ws_name, &ancestors)
+}
+
 #[uniffi::export]
 impl ImpalaCore {
     /// Brotkrumen-Pfad einer Seite (`Workspace › Eltern › …`).
     pub fn page_path_label(&self, page_id: String) -> String {
         let inner = self.lock();
         let state = inner.model.state();
-        let Some(pg) = state.pages.get(&page_id) else { return String::new() };
-        let ws_name = state
-            .workspaces
-            .get(pg.workspace())
-            .or_else(|| state.workspaces.get("default"))
-            .and_then(|w| w.name.as_deref());
-        let ancestors: Vec<String> = state.ancestors_of(&page_id).into_iter().map(|p| p.title().to_owned()).collect();
-        format_page_path(ws_name, &ancestors)
+        state.pages.get(&page_id).map_or_else(String::new, |pg| path_of(state, pg))
     }
 
     /// Seitentreffer für die Befehlspalette: ohne `query` die `recent_limit` zuletzt bearbeiteten Seiten,
@@ -135,26 +140,16 @@ impl ImpalaCore {
         if ql.is_empty() {
             let inner = self.lock();
             let state = inner.model.state();
-            let mut pages = state.active_pages();
-            pages.sort_by(|a, b| b.updated().cmp(a.updated()));
-            pages.truncate(recent_limit as usize);
-            return pages
+            return inner
+                .model
+                .recent_pages(recent_limit as usize, |_| true)
                 .into_iter()
-                .map(|pg| {
-                    let ws_name = state
-                        .workspaces
-                        .get(pg.workspace())
-                        .or_else(|| state.workspaces.get("default"))
-                        .and_then(|w| w.name.as_deref());
-                    let ancestors: Vec<String> =
-                        state.ancestors_of(pg.id()).into_iter().map(|p| p.title().to_owned()).collect();
-                    PalettePageHit {
-                        summary: summary(pg),
-                        archived: false,
-                        snippet: String::new(),
-                        path: format_page_path(ws_name, &ancestors),
-                        terms: Vec::new(),
-                    }
+                .map(|pg| PalettePageHit {
+                    summary: summary(pg),
+                    archived: false,
+                    snippet: String::new(),
+                    path: path_of(state, pg),
+                    terms: Vec::new(),
                 })
                 .collect();
         }
@@ -165,18 +160,11 @@ impl ImpalaCore {
         hits.into_iter()
             .filter_map(|h| {
                 let pg = state.pages.get(&h.id)?;
-                let ws_name = state
-                    .workspaces
-                    .get(pg.workspace())
-                    .or_else(|| state.workspaces.get("default"))
-                    .and_then(|w| w.name.as_deref());
-                let ancestors: Vec<String> =
-                    state.ancestors_of(&h.id).into_iter().map(|p| p.title().to_owned()).collect();
                 Some(PalettePageHit {
                     summary: summary(pg),
                     archived: state.is_page_archived(&h.id),
                     snippet: preview(&h.snippet),
-                    path: format_page_path(ws_name, &ancestors),
+                    path: path_of(state, pg),
                     terms: h.terms.unwrap_or_default(),
                 })
             })

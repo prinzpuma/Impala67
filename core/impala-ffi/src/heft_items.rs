@@ -15,12 +15,12 @@ use impala_heft::lasso::{
     select_images_by_lasso, select_texts_by_lasso, transform_image, transform_text,
 };
 use impala_heft::{
-    BBox, HeftOp, Image, Item, ItemKind, Point, Shape, Stroke, TextBox, Tool, blob_id, fit_stroke_shape, lasso_bounds,
+    BBox, HeftOp, Image, Item, ItemKind, Point, Shape, Stroke, TextBox, Tool, blob_id, fit_stroke_shape,
     select_strokes_by_lasso,
 };
 use serde_json::{Value, json};
 
-use crate::heft::{HeftImage, HeftPageData, HeftShape, HeftStroke, HeftText, image_data, page_data, parse_paper};
+use crate::heft::{HeftImage, HeftShape, HeftStroke, HeftText, image_data, parse_paper};
 use impala_heft::undo::inverse;
 use crate::{CoreError, ImpalaCore, Inner, invalid};
 
@@ -562,21 +562,6 @@ impl ImpalaCore {
         self.lock().heft_edit(&page_id, ops, Vec::new())
     }
 
-    /// Arbeitskopie einer Seite mit noch nicht gespeicherten Änderungen (Gestenvorschau; schreibt nichts).
-    pub fn heft_preview(
-        &self,
-        page_id: String,
-        heft_page_id: String,
-        changes: Vec<HeftChange>,
-    ) -> Result<HeftPageData, CoreError> {
-        let inner = self.lock();
-        let ops = inner.change_ops(&page_id, changes)?;
-        let ops = serde_json::to_value(&ops).map_err(|e| invalid(e.to_string()))?;
-        let doc = inner.model.heft_preview(&page_id, ops).ok_or_else(|| invalid(format!("Kein Heft {page_id}")))?;
-        let page = doc.page(&heft_page_id).ok_or_else(|| invalid(format!("Keine Heftseite {heft_page_id}")))?;
-        Ok(page_data(page))
-    }
-
     // ---------- Striche und Formen ----------
 
     /// Striche ersetzen (`s=`), z. B. nach Umfärben oder Verschieben in der App.
@@ -617,26 +602,6 @@ impl ImpalaCore {
         self.lock().stroke_edit(&page_id, &heft_page_id, &ids, |s| s.translate(dx, dy))
     }
 
-    /// Striche um den Anker (`ax`, `ay`) skalieren; die Dicke wächst mit (Lasso-Eckgriff).
-    pub fn heft_scale_strokes(
-        &self,
-        page_id: String,
-        heft_page_id: String,
-        ids: Vec<String>,
-        ax: f64,
-        ay: f64,
-        factor: f64,
-    ) -> Result<HeftEdit, CoreError> {
-        finite(&[ax, ay, factor], "Skalierung")?;
-        if factor <= 0.0 {
-            return Err(invalid("Skalierfaktor muss positiv sein"));
-        }
-        self.lock().stroke_edit(&page_id, &heft_page_id, &ids, |s| {
-            let start = s.geometry();
-            s.scale_from(&start, ax, ay, factor);
-        })
-    }
-
     /// Farbe und/oder Dicke der Striche ändern (`None`: unverändert).
     pub fn heft_style_strokes(
         &self,
@@ -658,50 +623,6 @@ impl ImpalaCore {
                 s.refresh_bounds();
             }
         })
-    }
-
-    /// Kopien der Striche, um 28 Einheiten versetzt; `ids` der Antwort sind die neuen Striche.
-    pub fn heft_duplicate_strokes(
-        &self,
-        page_id: String,
-        heft_page_id: String,
-        ids: Vec<String>,
-    ) -> Result<HeftEdit, CoreError> {
-        let mut inner = self.lock();
-        let want: HashSet<&str> = ids.iter().map(String::as_str).collect();
-        let pg = inner.heft_page(&page_id, &heft_page_id)?;
-        let copies = duplicate_strokes(pg.strokes.iter().filter(|s| want.contains(s.id.as_str())), &mut new_id);
-        let new_ids = copies.iter().map(|s| s.id.clone()).collect();
-        let ops =
-            copies.into_iter().map(|s| HeftOp::Add { page: heft_page_id.clone(), item: Item::Stroke(s) }).collect();
-        inner.heft_edit(&page_id, ops, new_ids)
-    }
-
-    /// Striche, die das Lasso (`polygon`: `[x, y, …]`) umschließt.
-    pub fn heft_select_by_lasso(
-        &self,
-        page_id: String,
-        heft_page_id: String,
-        polygon: Vec<f32>,
-    ) -> Result<Vec<String>, CoreError> {
-        let poly: Vec<[f64; 2]> =
-            polygon.as_chunks::<2>().0.iter().map(|&[x, y]| [f64::from(x), f64::from(y)]).collect();
-        let inner = self.lock();
-        let pg = inner.heft_page(&page_id, &heft_page_id)?;
-        Ok(select_strokes_by_lasso(&pg.strokes, &poly).into_iter().map(|i| pg.strokes[i].id.clone()).collect())
-    }
-
-    /// Gemeinsame Grenzen der Striche (für den Auswahlrahmen); `None` ohne Treffer.
-    pub fn heft_strokes_bounds(
-        &self,
-        page_id: String,
-        heft_page_id: String,
-        ids: Vec<String>,
-    ) -> Result<Option<HeftRect>, CoreError> {
-        let want: HashSet<&str> = ids.iter().map(String::as_str).collect();
-        let inner = self.lock();
-        let pg = inner.heft_page(&page_id, &heft_page_id)?;
-        Ok(lasso_bounds(pg.strokes.iter().filter(|s| want.contains(s.id.as_str()))).map(HeftRect::from))
     }
 
     /// Striche, Bilder und Textfelder, die das Lasso (`polygon`: `[x, y, …]`) umschließt.
@@ -1253,24 +1174,24 @@ mod tests {
         let (core, heft, page) = setup();
         core.heft_set_strokes(heft.clone(), page.clone(), vec![stroke("a", 100.0)]).unwrap();
         let (h, p) = (heft.clone(), page.clone());
-        let scaled = core.heft_scale_strokes(h, p, vec!["a".into()], 100.0, 100.0, 2.0).unwrap();
+        let scaled = core.heft_scale_lasso(h, p, vec!["a".into()], vec![], vec![], 100.0, 100.0, 2.0).unwrap();
         let s = &strokes(&core, &heft, &page)[0];
         assert_eq!((s.points[3], s.size), (200.0, 6.0));
         core.heft_apply_ops(heft.clone(), scaled.undo).unwrap();
         assert_eq!(strokes(&core, &heft, &page)[0].points[3], 150.0);
-        assert!(core.heft_scale_strokes(heft.clone(), page.clone(), vec![], 0.0, 0.0, -1.0).is_err());
+        assert!(core.heft_scale_lasso(heft.clone(), page.clone(), vec![], vec![], vec![], 0.0, 0.0, -1.0).is_err());
 
-        let dup = core.heft_duplicate_strokes(heft.clone(), page.clone(), vec!["a".into()]).unwrap();
-        assert_eq!(dup.ids.len(), 1);
+        let dup = core.heft_duplicate_lasso(heft.clone(), page.clone(), vec!["a".into()], vec![], vec![]).unwrap();
+        assert_eq!(dup.stroke_ids.len(), 1);
         let all = strokes(&core, &heft, &page);
         assert_eq!((all[1].points[0], all[1].points[1]), (128.0, 128.0));
 
         let around = vec![50.0, 50.0, 400.0, 50.0, 400.0, 300.0, 50.0, 300.0];
-        let hit = core.heft_select_by_lasso(heft.clone(), page.clone(), around).unwrap();
-        assert_eq!(hit.len(), 2);
+        let hit = core.heft_select_lasso(heft.clone(), page.clone(), around).unwrap();
+        assert_eq!(hit.stroke_ids.len(), 2);
         let far = vec![600.0, 600.0, 700.0, 600.0, 700.0, 700.0];
-        assert!(core.heft_select_by_lasso(heft.clone(), page.clone(), far).unwrap().is_empty());
-        let b = core.heft_strokes_bounds(heft, page, hit).unwrap().unwrap();
+        assert!(core.heft_select_lasso(heft.clone(), page.clone(), far).unwrap().stroke_ids.is_empty());
+        let b = hit.bounds.unwrap();
         assert!(b.min_x <= 100.0 && b.max_x >= 228.0);
     }
 
@@ -1455,16 +1376,5 @@ mod tests {
         assert_eq!(core.heft_page_ids(heft.clone()), [second, first.clone()]);
         let back = core.heft_page(heft.clone(), first.clone()).unwrap();
         assert_eq!((back.paper.as_str(), back.strokes.len(), back.ocr_text.as_str()), ("dots", 1, "Integral"));
-    }
-
-    #[test]
-    fn vorschau_schreibt_nichts() {
-        let (core, heft, page) = setup();
-        let before = rev(&core, &heft);
-        let change = HeftChange::AddStroke { page: page.clone(), stroke: stroke("v", 100.0) };
-        let preview = core.heft_preview(heft.clone(), page.clone(), vec![change]).unwrap();
-        assert_eq!(preview.strokes.len(), 1);
-        assert_eq!(rev(&core, &heft), before);
-        assert!(strokes(&core, &heft, &page).is_empty());
     }
 }

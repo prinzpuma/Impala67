@@ -3472,9 +3472,9 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     
     /**
      * Note eintragen; liefert ihre ID. `grade` 1…6, `weight` mindestens 0,25 (Standard 1), `date`
-     * als `JJJJ-MM-TT` (ohne: heute nach der Kernuhr, UTC).
+     * als `JJJJ-MM-TT` im Ortskalender der App (wie die PWA; der Kern kennt nur den UTC-Tag).
      */
-    func addGrade(subject: String, grade: Double, weight: Double?, date: String?, comment: String?) throws  -> String
+    func addGrade(subject: String, grade: Double, weight: Double?, date: String, comment: String?) throws  -> String
     
     /**
      * Modelle aller abfragbaren KI-Quellen (`aiListModels` der PWA). Blockiert (Netz): aus einem
@@ -3800,11 +3800,6 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func heftAddShape(pageId: String, heftPageId: String, color: String, size: Double, shape: HeftShape) throws  -> HeftEdit
     
     /**
-     * Fertigen Strich speichern (`points`: `[x, y, druck, …]`); liefert seine ID.
-     */
-    func heftAddStroke(pageId: String, heftPageId: String, tool: String, color: String, size: Double, points: [Float]) throws  -> String
-    
-    /**
      * Neues Textfeld; die ID steht in `HeftEdit::ids`. `w` begrenzt die Zeilenbreite (`None`: frei).
      */
     func heftAddText(pageId: String, heftPageId: String, text: String, x: Double, y: Double, w: Double?, color: String?, size: Double?) throws  -> HeftEdit
@@ -3830,8 +3825,9 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Gesammelte Strich-Änderungen einer Heftseite als *ein* `heftOps`-Event (wie `scheduleSave` in
      * heft.js der PWA: 350 ms Ruhe, dann ein Event statt eines je Strich). Erst `remove`, dann `add`;
      * neue Striche bringen ihre ID mit (die App vergibt sie, damit der Stift nicht auf den Kern wartet).
+     * Liefert die Umkehr fürs Rückgängig (leer, wenn nichts zu tun war).
      */
-    func heftCommitStrokes(pageId: String, heftPageId: String, add: [HeftStroke], remove: [String]) throws 
+    func heftCommitStrokes(pageId: String, heftPageId: String, add: [HeftStroke], remove: [String]) throws  -> HeftEdit
     
     /**
      * Gemischte Lasso-Auswahl in einem Undo-Schritt löschen.
@@ -3842,11 +3838,6 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Gemischte Lasso-Auswahl 28 Einheiten versetzt duplizieren; liefert die neuen IDs + Grenzen.
      */
     func heftDuplicateLasso(pageId: String, heftPageId: String, strokeIds: [String], imageIds: [String], textIds: [String]) throws  -> HeftLassoSelection
-    
-    /**
-     * Kopien der Striche, um 28 Einheiten versetzt; `ids` der Antwort sind die neuen Striche.
-     */
-    func heftDuplicateStrokes(pageId: String, heftPageId: String, ids: [String]) throws  -> HeftEdit
     
     /**
      * Neuer Ordner (hinten) unter `parent_id`; liefert seine ID.
@@ -3940,11 +3931,6 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func heftPageSvg(pageId: String, heftPageId: String, paperInk: String) throws  -> String
     
     /**
-     * Arbeitskopie einer Seite mit noch nicht gespeicherten Änderungen (Gestenvorschau; schreibt nichts).
-     */
-    func heftPreview(pageId: String, heftPageId: String, changes: [HeftChange]) throws  -> HeftPageData
-    
-    /**
      * Speichert das Ergebnis der Handschrift-Erkennung (`stroke_text`) der Plattform `src`
      * (`pwa`, `android`, `apple`) unter Beachtung der Rangfolge und hängt den Text der Scan-Bilder
      * an (`compose_page_text`). `expected_key`: Fingerabdruck beim Start der Erkennung (`None`:
@@ -3958,11 +3944,6 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Seite löschen; die letzte Seite bleibt (ein Heft ohne Seiten ließe sich nicht öffnen).
      */
     func heftRemovePage(pageId: String, heftPageId: String) throws 
-    
-    /**
-     * Striche entfernen (Radierer, Rückgängig).
-     */
-    func heftRemoveStrokes(pageId: String, heftPageId: String, ids: [String]) throws 
     
     func heftRemoveTexts(pageId: String, heftPageId: String, ids: [String]) throws  -> HeftEdit
     
@@ -3980,16 +3961,6 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Gemischte Lasso-Auswahl in einem Undo-Schritt skalieren.
      */
     func heftScaleLasso(pageId: String, heftPageId: String, strokeIds: [String], imageIds: [String], textIds: [String], ax: Double, ay: Double, factor: Double) throws  -> HeftEdit
-    
-    /**
-     * Striche um den Anker (`ax`, `ay`) skalieren; die Dicke wächst mit (Lasso-Eckgriff).
-     */
-    func heftScaleStrokes(pageId: String, heftPageId: String, ids: [String], ax: Double, ay: Double, factor: Double) throws  -> HeftEdit
-    
-    /**
-     * Striche, die das Lasso (`polygon`: `[x, y, …]`) umschließt.
-     */
-    func heftSelectByLasso(pageId: String, heftPageId: String, polygon: [Float]) throws  -> [String]
     
     /**
      * Striche, Bilder und Textfelder, die das Lasso (`polygon`: `[x, y, …]`) umschließt.
@@ -4035,11 +4006,6 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Striche unter dem Radierer (Kreis um `x`/`y`), oberster zuerst.
      */
     func heftStrokesAt(pageId: String, heftPageId: String, x: Double, y: Double, radius: Double) throws  -> [String]
-    
-    /**
-     * Gemeinsame Grenzen der Striche (für den Auswahlrahmen); `None` ohne Treffer.
-     */
-    func heftStrokesBounds(pageId: String, heftPageId: String, ids: [String]) throws  -> HeftRect?
     
     /**
      * Farbe und/oder Dicke der Striche ändern (`None`: unverändert).
@@ -4584,15 +4550,15 @@ open func addFile(bytes: Data, mime: String, name: String)throws  -> String  {
     
     /**
      * Note eintragen; liefert ihre ID. `grade` 1…6, `weight` mindestens 0,25 (Standard 1), `date`
-     * als `JJJJ-MM-TT` (ohne: heute nach der Kernuhr, UTC).
+     * als `JJJJ-MM-TT` im Ortskalender der App (wie die PWA; der Kern kennt nur den UTC-Tag).
      */
-open func addGrade(subject: String, grade: Double, weight: Double?, date: String?, comment: String?)throws  -> String  {
+open func addGrade(subject: String, grade: Double, weight: Double?, date: String, comment: String?)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_add_grade(self.uniffiClonePointer(),
         FfiConverterString.lower(subject),
         FfiConverterDouble.lower(grade),
         FfiConverterOptionDouble.lower(weight),
-        FfiConverterOptionString.lower(date),
+        FfiConverterString.lower(date),
         FfiConverterOptionString.lower(comment),$0
     )
 })
@@ -5299,22 +5265,6 @@ open func heftAddShape(pageId: String, heftPageId: String, color: String, size: 
 }
     
     /**
-     * Fertigen Strich speichern (`points`: `[x, y, druck, …]`); liefert seine ID.
-     */
-open func heftAddStroke(pageId: String, heftPageId: String, tool: String, color: String, size: Double, points: [Float])throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
-    uniffi_impala_ffi_fn_method_impalacore_heft_add_stroke(self.uniffiClonePointer(),
-        FfiConverterString.lower(pageId),
-        FfiConverterString.lower(heftPageId),
-        FfiConverterString.lower(tool),
-        FfiConverterString.lower(color),
-        FfiConverterDouble.lower(size),
-        FfiConverterSequenceFloat.lower(points),$0
-    )
-})
-}
-    
-    /**
      * Neues Textfeld; die ID steht in `HeftEdit::ids`. `w` begrenzt die Zeilenbreite (`None`: frei).
      */
 open func heftAddText(pageId: String, heftPageId: String, text: String, x: Double, y: Double, w: Double?, color: String?, size: Double?)throws  -> HeftEdit  {
@@ -5373,15 +5323,17 @@ open func heftApplyOps(pageId: String, opsJson: String)throws  -> HeftEdit  {
      * Gesammelte Strich-Änderungen einer Heftseite als *ein* `heftOps`-Event (wie `scheduleSave` in
      * heft.js der PWA: 350 ms Ruhe, dann ein Event statt eines je Strich). Erst `remove`, dann `add`;
      * neue Striche bringen ihre ID mit (die App vergibt sie, damit der Stift nicht auf den Kern wartet).
+     * Liefert die Umkehr fürs Rückgängig (leer, wenn nichts zu tun war).
      */
-open func heftCommitStrokes(pageId: String, heftPageId: String, add: [HeftStroke], remove: [String])throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+open func heftCommitStrokes(pageId: String, heftPageId: String, add: [HeftStroke], remove: [String])throws  -> HeftEdit  {
+    return try  FfiConverterTypeHeftEdit_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_heft_commit_strokes(self.uniffiClonePointer(),
         FfiConverterString.lower(pageId),
         FfiConverterString.lower(heftPageId),
         FfiConverterSequenceTypeHeftStroke.lower(add),
         FfiConverterSequenceString.lower(remove),$0
     )
-}
+})
 }
     
     /**
@@ -5410,19 +5362,6 @@ open func heftDuplicateLasso(pageId: String, heftPageId: String, strokeIds: [Str
         FfiConverterSequenceString.lower(strokeIds),
         FfiConverterSequenceString.lower(imageIds),
         FfiConverterSequenceString.lower(textIds),$0
-    )
-})
-}
-    
-    /**
-     * Kopien der Striche, um 28 Einheiten versetzt; `ids` der Antwort sind die neuen Striche.
-     */
-open func heftDuplicateStrokes(pageId: String, heftPageId: String, ids: [String])throws  -> HeftEdit  {
-    return try  FfiConverterTypeHeftEdit_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
-    uniffi_impala_ffi_fn_method_impalacore_heft_duplicate_strokes(self.uniffiClonePointer(),
-        FfiConverterString.lower(pageId),
-        FfiConverterString.lower(heftPageId),
-        FfiConverterSequenceString.lower(ids),$0
     )
 })
 }
@@ -5644,19 +5583,6 @@ open func heftPageSvg(pageId: String, heftPageId: String, paperInk: String)throw
 }
     
     /**
-     * Arbeitskopie einer Seite mit noch nicht gespeicherten Änderungen (Gestenvorschau; schreibt nichts).
-     */
-open func heftPreview(pageId: String, heftPageId: String, changes: [HeftChange])throws  -> HeftPageData  {
-    return try  FfiConverterTypeHeftPageData_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
-    uniffi_impala_ffi_fn_method_impalacore_heft_preview(self.uniffiClonePointer(),
-        FfiConverterString.lower(pageId),
-        FfiConverterString.lower(heftPageId),
-        FfiConverterSequenceTypeHeftChange.lower(changes),$0
-    )
-})
-}
-    
-    /**
      * Speichert das Ergebnis der Handschrift-Erkennung (`stroke_text`) der Plattform `src`
      * (`pwa`, `android`, `apple`) unter Beachtung der Rangfolge und hängt den Text der Scan-Bilder
      * an (`compose_page_text`). `expected_key`: Fingerabdruck beim Start der Erkennung (`None`:
@@ -5692,18 +5618,6 @@ open func heftRemovePage(pageId: String, heftPageId: String)throws   {try rustCa
     uniffi_impala_ffi_fn_method_impalacore_heft_remove_page(self.uniffiClonePointer(),
         FfiConverterString.lower(pageId),
         FfiConverterString.lower(heftPageId),$0
-    )
-}
-}
-    
-    /**
-     * Striche entfernen (Radierer, Rückgängig).
-     */
-open func heftRemoveStrokes(pageId: String, heftPageId: String, ids: [String])throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
-    uniffi_impala_ffi_fn_method_impalacore_heft_remove_strokes(self.uniffiClonePointer(),
-        FfiConverterString.lower(pageId),
-        FfiConverterString.lower(heftPageId),
-        FfiConverterSequenceString.lower(ids),$0
     )
 }
 }
@@ -5762,35 +5676,6 @@ open func heftScaleLasso(pageId: String, heftPageId: String, strokeIds: [String]
         FfiConverterDouble.lower(ax),
         FfiConverterDouble.lower(ay),
         FfiConverterDouble.lower(factor),$0
-    )
-})
-}
-    
-    /**
-     * Striche um den Anker (`ax`, `ay`) skalieren; die Dicke wächst mit (Lasso-Eckgriff).
-     */
-open func heftScaleStrokes(pageId: String, heftPageId: String, ids: [String], ax: Double, ay: Double, factor: Double)throws  -> HeftEdit  {
-    return try  FfiConverterTypeHeftEdit_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
-    uniffi_impala_ffi_fn_method_impalacore_heft_scale_strokes(self.uniffiClonePointer(),
-        FfiConverterString.lower(pageId),
-        FfiConverterString.lower(heftPageId),
-        FfiConverterSequenceString.lower(ids),
-        FfiConverterDouble.lower(ax),
-        FfiConverterDouble.lower(ay),
-        FfiConverterDouble.lower(factor),$0
-    )
-})
-}
-    
-    /**
-     * Striche, die das Lasso (`polygon`: `[x, y, …]`) umschließt.
-     */
-open func heftSelectByLasso(pageId: String, heftPageId: String, polygon: [Float])throws  -> [String]  {
-    return try  FfiConverterSequenceString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
-    uniffi_impala_ffi_fn_method_impalacore_heft_select_by_lasso(self.uniffiClonePointer(),
-        FfiConverterString.lower(pageId),
-        FfiConverterString.lower(heftPageId),
-        FfiConverterSequenceFloat.lower(polygon),$0
     )
 })
 }
@@ -5913,19 +5798,6 @@ open func heftStrokesAt(pageId: String, heftPageId: String, x: Double, y: Double
         FfiConverterDouble.lower(x),
         FfiConverterDouble.lower(y),
         FfiConverterDouble.lower(radius),$0
-    )
-})
-}
-    
-    /**
-     * Gemeinsame Grenzen der Striche (für den Auswahlrahmen); `None` ohne Treffer.
-     */
-open func heftStrokesBounds(pageId: String, heftPageId: String, ids: [String])throws  -> HeftRect?  {
-    return try  FfiConverterOptionTypeHeftRect.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
-    uniffi_impala_ffi_fn_method_impalacore_heft_strokes_bounds(self.uniffiClonePointer(),
-        FfiConverterString.lower(pageId),
-        FfiConverterString.lower(heftPageId),
-        FfiConverterSequenceString.lower(ids),$0
     )
 })
 }
@@ -28992,7 +28864,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_add_file() != 32184) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_add_grade() != 22455) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_add_grade() != 44024) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_ai_list_models() != 36417) {
@@ -29178,9 +29050,6 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_add_shape() != 8781) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_heft_add_stroke() != 57691) {
-        return InitializationResult.apiChecksumMismatch
-    }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_add_text() != 7381) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -29193,16 +29062,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_apply_ops() != 13662) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_heft_commit_strokes() != 59468) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_heft_commit_strokes() != 9656) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_delete_lasso() != 63779) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_duplicate_lasso() != 19826) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_method_impalacore_heft_duplicate_strokes() != 20887) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_folder_create() != 10010) {
@@ -29256,9 +29122,6 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_page_svg() != 25974) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_heft_preview() != 62299) {
-        return InitializationResult.apiChecksumMismatch
-    }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_record_ocr() != 18707) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -29266,9 +29129,6 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_remove_page() != 19764) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_method_impalacore_heft_remove_strokes() != 29424) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_remove_texts() != 43896) {
@@ -29281,12 +29141,6 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_scale_lasso() != 5764) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_method_impalacore_heft_scale_strokes() != 16014) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_method_impalacore_heft_select_by_lasso() != 52656) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_select_lasso() != 17261) {
@@ -29314,9 +29168,6 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_strokes_at() != 26703) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_method_impalacore_heft_strokes_bounds() != 6163) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_style_strokes() != 61548) {

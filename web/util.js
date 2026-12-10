@@ -4,6 +4,7 @@ import { escapeHtml } from "./html-escape.js";
 import { dialog } from "./ui.js";
 import { OPTIONAL_MODULE_URLS, OPTIONAL_MODULE_INTEGRITY, MERMAID_VERSION } from "./optional-modules.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
+import { CORE } from "./rust-core.js";
 // util.js — kleine Helfer
 const OPTIONAL_LOAD_TIMEOUT_MS = 15000;
 function withLoadTimeout(task, label) {
@@ -136,28 +137,13 @@ export const U = {
 	//    fremden Änderung passiert ist, gewinnt damit auch dann, wenn die eigene Uhr
 	//    nachgeht. Genau diese Happens-before-Garantie fehlt reinem Wall-Clock-LWW.
 	// Der Wert bleibt ein normaler ISO-String: kein Schema-Wechsel, alte Events und
-	// ältere App-Versionen bleiben vollständig kompatibel.
-	_clockOffsetMs: 0,
-	_lastNowMs: 0,
-	// Fremde Zeitstempel, die weiter als das in der Zukunft liegen, gelten als kaputte Uhr
-	// und werden NICHT übernommen — sonst zöge ein einziges Gerät mit falsch gestelltem
-	// Jahr die logische Uhr aller anderen dauerhaft mit sich.
-	_maxAdoptAheadMs: 864e5, // 24 h
-	setClockOffset(ms) { U._clockOffsetMs = Number(ms) || 0; },
-	now: () => {
-		let t = Date.now() - U._clockOffsetMs;
-		if (t <= U._lastNowMs) t = U._lastNowMs + 1;
-		U._lastNowMs = t;
-		return new Date(t).toISOString();
-	},
+	// ältere App-Versionen bleiben vollständig kompatibel. Fremde Zeitstempel mehr als 24 h in
+	// der Zukunft gelten als kaputte Uhr und werden nicht übernommen.
+	// Die Uhr selbst lebt im Kern (impala_model::clock) – dieselbe Regel wie in den Apps.
+	setClockOffset(ms) { CORE.clockSetOffset(Number(ms) || 0); },
+	now: () => CORE.clockNow(Date.now()),
 	// Vor dem Verarbeiten importierter Events aufrufen. true = Zeitstempel übernommen.
-	observeTime(iso) {
-		const ms = Date.parse(iso);
-		if (!Number.isFinite(ms)) return false;
-		if (ms > Date.now() - U._clockOffsetMs + U._maxAdoptAheadMs) return false;
-		if (ms > U._lastNowMs) U._lastNowMs = ms;
-		return true;
-	},
+	observeTime: (iso) => typeof iso === "string" && CORE.clockObserve(iso, Date.now()),
 	observeTimes(list) {
 		let n = 0;
 		for (const ev of list || []) if (ev && ev.t && U.observeTime(ev.t)) n++;

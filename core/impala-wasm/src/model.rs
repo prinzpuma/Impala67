@@ -1254,11 +1254,10 @@ pub fn conflict_info(conflict: &str) -> Result<String, JsError> {
         ConflictKind::Delete => "delete",
         ConflictKind::Legacy => "legacy",
     };
-    let choices: Vec<Value> = c
-        .choices()
+    let choices: Vec<Value> = impala_model::conflict_text::labelled_choices(&c)
         .iter()
         .map(|ch| {
-            let t = impala_model::conflict_text::choice_text(&c, ch.resolution, ch.recommended);
+            let t = ch.text;
             json!({ "action": ch.resolution.as_str(), "recommended": ch.recommended, "title": t.title, "sub": t.sub, "badge": t.badge })
         })
         .collect();

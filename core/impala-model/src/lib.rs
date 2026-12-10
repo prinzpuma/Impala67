@@ -8,6 +8,7 @@
 pub mod analysis;
 pub mod card_transfer;
 pub mod changes;
+pub mod clock;
 pub mod conflict;
 pub mod conflict_text;
 pub mod duplicate;

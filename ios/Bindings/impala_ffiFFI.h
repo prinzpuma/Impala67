@@ -1242,11 +1242,6 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_add_page(void*_Nonnull pt
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_add_shape(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer color, double size, RustBuffer shape, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_ADD_STROKE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_ADD_STROKE
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_add_stroke(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer tool, RustBuffer color, double size, RustBuffer points, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_ADD_TEXT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_ADD_TEXT
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_add_text(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer text, double x, double y, RustBuffer w, RustBuffer color, RustBuffer size, RustCallStatus *_Nonnull out_status
@@ -1269,7 +1264,7 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_apply_ops(void*_Nonnull p
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_COMMIT_STROKES
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_COMMIT_STROKES
-void uniffi_impala_ffi_fn_method_impalacore_heft_commit_strokes(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer add, RustBuffer remove, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_commit_strokes(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer add, RustBuffer remove, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_DELETE_LASSO
@@ -1280,11 +1275,6 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_delete_lasso(void*_Nonnul
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_DUPLICATE_LASSO
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_DUPLICATE_LASSO
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_duplicate_lasso(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer stroke_ids, RustBuffer image_ids, RustBuffer text_ids, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_DUPLICATE_STROKES
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_DUPLICATE_STROKES
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_duplicate_strokes(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer ids, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_FOLDER_CREATE
@@ -1372,11 +1362,6 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_page_ids(void*_Nonnull pt
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_page_svg(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer paper_ink, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_PREVIEW
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_PREVIEW
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_preview(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer changes, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_RECORD_OCR
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_RECORD_OCR
 int8_t uniffi_impala_ffi_fn_method_impalacore_heft_record_ocr(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer stroke_text, RustBuffer background_text, RustBuffer src, RustBuffer expected_key, RustCallStatus *_Nonnull out_status
@@ -1390,11 +1375,6 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_remove_images(void*_Nonnu
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_REMOVE_PAGE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_REMOVE_PAGE
 void uniffi_impala_ffi_fn_method_impalacore_heft_remove_page(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_REMOVE_STROKES
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_REMOVE_STROKES
-void uniffi_impala_ffi_fn_method_impalacore_heft_remove_strokes(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer ids, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_REMOVE_TEXTS
@@ -1415,16 +1395,6 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_rotate_lasso(void*_Nonnul
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_SCALE_LASSO
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_SCALE_LASSO
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_scale_lasso(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer stroke_ids, RustBuffer image_ids, RustBuffer text_ids, double ax, double ay, double factor, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_SCALE_STROKES
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_SCALE_STROKES
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_scale_strokes(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer ids, double ax, double ay, double factor, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_SELECT_BY_LASSO
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_SELECT_BY_LASSO
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_select_by_lasso(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer polygon, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_SELECT_LASSO
@@ -1470,11 +1440,6 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_snapshot(void*_Nonnull pt
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_STROKES_AT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_STROKES_AT
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_strokes_at(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, double x, double y, double radius, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_STROKES_BOUNDS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_STROKES_BOUNDS
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_strokes_bounds(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer ids, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_STYLE_STROKES
@@ -4063,12 +4028,6 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_add_shape(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_ADD_STROKE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_ADD_STROKE
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_add_stroke(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_ADD_TEXT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_ADD_TEXT
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_add_text(void
@@ -4108,12 +4067,6 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_delete_lasso(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_DUPLICATE_LASSO
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_DUPLICATE_LASSO
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_duplicate_lasso(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_DUPLICATE_STROKES
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_DUPLICATE_STROKES
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_duplicate_strokes(void
     
 );
 #endif
@@ -4219,12 +4172,6 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_page_svg(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_PREVIEW
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_PREVIEW
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_preview(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_RECORD_OCR
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_RECORD_OCR
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_record_ocr(void
@@ -4240,12 +4187,6 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_remove_images(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_REMOVE_PAGE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_REMOVE_PAGE
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_remove_page(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_REMOVE_STROKES
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_REMOVE_STROKES
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_remove_strokes(void
     
 );
 #endif
@@ -4270,18 +4211,6 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_rotate_lasso(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_SCALE_LASSO
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_SCALE_LASSO
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_scale_lasso(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_SCALE_STROKES
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_SCALE_STROKES
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_scale_strokes(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_SELECT_BY_LASSO
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_SELECT_BY_LASSO
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_select_by_lasso(void
     
 );
 #endif
@@ -4336,12 +4265,6 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_snapshot(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_STROKES_AT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_STROKES_AT
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_strokes_at(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_STROKES_BOUNDS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_STROKES_BOUNDS
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_strokes_bounds(void
     
 );
 #endif

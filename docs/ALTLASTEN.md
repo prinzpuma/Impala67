@@ -21,10 +21,10 @@ Aufwand: **S** < 1 Std., **M** ≈ halber Tag, **L** 1–2 Tage.
 
 | Fundstelle | Warum neu | Aufwand |
 |---|---|---|
-| `core/impala-ffi/src/` (≈ 15 000 Z.) | keine dünne Hülle, sondern zweite Fachschicht (Heft-Undo, Sync-Uhr, Notenschnitt, Review-Ablauf, Konfliktliste nur hier); ⅓ reine Spiegeltypen. Bugs (Phase 1) und Sperrweg (Phase 2) erledigt, s. u.; offen: Phasen 3–4 | L (schrittweise) |
+| `core/impala-ffi/src/` (≈ 15 000 Z.) | keine dünne Hülle, sondern zweite Fachschicht (Heft-Undo, Sync-Uhr, Notenschnitt, Review-Ablauf, Konfliktliste nur hier); ⅓ reine Spiegeltypen. Phasen 1–4 erledigt, s. u.; offen: Spiegeltypen, Drive-Spiegel | L (schrittweise) |
 | `web/heft.js` + `web/heft-input.js` | ein Riesen-Abschluss mit 35 veränderlichen Variablen, geteilter Zustand über Getter/Setter, eigener Undo-Stapel in JS (Android nutzt den Kern), Timer als Reparatur (`heft.js:218-222`, `715-761`) | L |
 | `ios/Impala67/Heft/HeftCanvas.swift` | ~40 veränderliche Felder, vier parallele Strichlisten (`249-263`), Änderungen werden aus einem Vergleich der ganzen Zeichnung erraten (`994-1064`), gelöschte Bilder/Textfelder nicht rückgängig zu machen (`1391-1396`) | L |
-| Heft-Undo quer durch alle Versionen | drei Modelle: PWA in JS, Android über Kern, iPad nur für Striche – Hauptursache der beiden Punkte oben. Ziel: ein Undo in `impala-heft` (heute `impala-ffi/src/heft_undo.rs`), PWA und iPad darauf umstellen | M (vor den beiden L) |
+| Heft-Undo quer durch alle Versionen | Kern und PWA erledigt (Phase 3, s. u.); offen: iPad (mit Phase 6) | M |
 | `web/app.js` `wireEvents` (Z. 85–629) | eine Funktion, ~110 Selektoren von Hand (`162-173`), Tastatur-Reset über drei Timer (`609-613`) → Aktionstabelle | M |
 | `web/experimente.js` | `MutationObserver` auf `document.body` verändert fremde Ansichten (`619`, `182`), Listener drängeln sich vor `app.js` (`121`, `137`), 7 leere `catch`, nie aufgeräumte `localStorage`-Schlüssel je Karte | M |
 | Wissenslandkarte `web/graph.js` + `android/.../graph/` | derselbe KI-Prompt wörtlich in JS und Kotlin (`GraphAnalysis.kt:51-56` = `graph.js:171-176`), zwei Algorithmen auf ungetyptem JSON, `saveSynth` meldet Erfolg auch bei Fehler (`GraphViewModel.kt:114-118`) → Kern-Modul | M |
@@ -57,7 +57,7 @@ Behoben (mit Rust-Test, wo sinnvoll belegbar):
 15. ✅ Wie PWA: scheiternde Seite wird übersprungen (bis zur nächsten Änderung), gleicher Fehler zweimal = Abbruch (Test).
 
 Offen bzw. verworfen:
-9. Bestätigt, aber `add_grade` hat keinen App-Aufrufer → mit Phase 4 (Noten ins Fach-Crate) lösen.
+9. ✅ (Phase 4) `add_grade` verlangt das Datum der App (Ortskalender) statt des UTC-Tags.
 13. Verworfen: die PWA rechnet genauso (Fälligkeit nach Wanduhr, Event-Zeit nach Sync-Uhr).
 14. Kein FFI-Fehler: Der Reducer (`impala-model` `duplicate_deck`, = PWA) verschmilzt in allen Versionen; Lösung braucht ein
     kompatibles neues Event-Feld → eigene Aufgabe.
@@ -80,6 +80,28 @@ Offen bzw. verworfen:
   Hintergrund), Import-Historie in `import_remote` (nur bei Konfliktprüfung), `heft_ocr_jobs` (`content_key` je
   Heftseite), `conflict_count` (baut die volle Liste).
 
+## Heft-Rückgängig im Kern (Phase 3, 10.12.)
+
+- Umkehr-Algorithmus `impala-heft/src/undo.rs` (vorher `impala-ffi/src/heft_undo.rs`), über WASM `heftInverse`/`heftApplyOps`.
+- PWA: `web/heft-undo.js` (Op-Stapel, Umkehr und Anwenden im Kern, nur berührte Elemente über die Grenze) ersetzt den
+  eigenen JS-Stapel mit 13 Eintragsarten. Neue Seiten: Wiederholen bringt auch ihren Inhalt zurück.
+- Android nutzte den Kern schon. iPad: `heft_commit_strokes` liefert jetzt die Umkehr (`HeftEdit`); die Umstellung von
+  `HeftCanvas.swift` (heute PencilKit-`UndoManager`, Bilder/Textfelder ohne Rückgängig) gehört zu Phase 6.
+
+## Fachlogik aus der FFI-Hülle (Phase 4, 10.12.)
+
+- Sync-Uhr: `impala_model::clock` für alle; PWA `U.now`/`U.observeTime`/`setClockOffset` über WASM (`clockNow` …).
+- Noten: `grades`/`grades_by_subject` nutzen `impala_model::kleinteile` (Regeln der PWA). Bug 9 behoben: `add_grade`
+  verlangt das Datum aus dem Ortskalender der App (vorher UTC-Tag, nachts der Vortag).
+- Konflikte: Entscheidungen samt Texten aus `conflict_text::labelled_choices` (FFI und WASM bauten sie je selbst).
+- „Zuletzt bearbeitet“: eine Regel `Model::recent_pages` (ohne Konfliktkopien, Heft-Striche zählen) für Startseite,
+  Link-Menü und Befehlspalette; Brotkrumen-Pfad in `palette.rs` einmal statt dreimal.
+- Heft: ungenutzte Doppel-APIs entfernt (`heft_select_by_lasso`, `heft_strokes_bounds`, `heft_duplicate_strokes`,
+  `heft_scale_strokes`, `heft_preview`); `heft_add_stroke`/`heft_remove_strokes` nur noch Testhilfen.
+- Zurückgestellt: Spiegeltypen per `uniffi`-Derive am Fachtyp. UniFFI erzeugt für Typen aus anderen Crates eigene
+  Binding-Module (`uniffi.impala_model` …); das ändert alle Importe in Kotlin und Swift, die lokal nicht kompilieren.
+  Ebenso typisierte Ops statt `HeftEdit.undo: String` (Android reicht den Text nur durch).
+
 **Reihenfolge der Neufassung** (Vorschlag aus dem Bericht): erst Bugs 1–8 beheben (S je Bug), dann Sperrweg vereinheitlichen
 (nur `CoreGuard`), dann je Fachgebiet Logik und Typen ins Fach-Crate ziehen (Heft-Undo, Uhr, Noten, Konflikte zuerst),
 Spiegeltypen durch `uniffi`-Derive am Fachtyp ersetzen. Gleichzeitig dieselben Doppelungen in `impala-wasm` abbauen
@@ -87,7 +109,6 @@ Spiegeltypen durch `uniffi`-Derive am Fachtyp ersetzen. Gleichzeitig dieselben D
 
 ## Offen: weitere Doppelungen (Kern fehlt noch)
 
-- Sync-Uhr (HLC) in `web/util.js:126-165` und `impala-ffi/src/clock.rs` → `impala-model`, PWA über WASM. **S–M**
 - PWA-Inline-Markdown `web/editor-inline.js` `inlineHtml`: noch eigene Regex-Kette (Rundreise über `contenteditable`, Wiki-Links
   nur zu vorhandenen Seiten, `\$`-Maskierung) → auf `mdInlineRuns` umstellen, dann ist die Regel nur noch im Kern. **M**
 - Kopplungslink (`web/qr-scanner.js:7`, `CloudflarePairing.kt:49`, `CloudflarePairing.swift:19`) und Feynman-Prüfung

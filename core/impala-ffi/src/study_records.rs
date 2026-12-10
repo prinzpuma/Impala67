@@ -3,8 +3,8 @@
 //! Events und Payloads wie die PWA (`gradeAdd`/`gradeDelete`, `learningSessionUpsert`/`Delete`,
 //! `homeArticleUpsert`).
 
-use impala_model::js;
-use impala_model::types::{Grade, HomeArticle, LearningSession};
+use impala_model::types::{HomeArticle, LearningSession};
+use impala_model::{js, kleinteile};
 use serde_json::{Value, json};
 
 use std::sync::Arc;
@@ -39,33 +39,11 @@ pub struct SubjectGrades {
     pub grades: Vec<GradeInfo>,
 }
 
-fn grade_info(g: &Grade) -> GradeInfo {
-    let text = |v: &Option<String>| v.clone().unwrap_or_default();
-    GradeInfo {
-        id: text(&g.id),
-        subject: text(&g.subject),
-        grade: g.grade.unwrap_or(0.0),
-        weight: g.weight.unwrap_or(1.0),
-        date: text(&g.date),
-        comment: text(&g.comment),
-        created: text(&g.created),
-    }
-}
-
-/// Wie `average()` in der PWA: Gewicht 0 oder fehlend zählt als 1.
-fn weighted_average(grades: &[GradeInfo]) -> Option<f64> {
-    let (mut sum, mut total) = (0.0, 0.0);
-    for g in grades {
-        let w = if g.weight == 0.0 || !g.weight.is_finite() { 1.0 } else { g.weight };
-        sum += g.grade * w;
-        total += w;
-    }
-    (total != 0.0).then(|| (sum / total * 100.0).round() / 100.0)
-}
-
-/// Neueste zuerst: Datum, dann Anlagezeit.
-fn newest(a: &GradeInfo, b: &GradeInfo) -> std::cmp::Ordering {
-    js::cmp(&b.date, &a.date).then_with(|| js::cmp(&b.created, &a.created))
+// Regeln (gültige Noten, Fach „Allgemein“, Datum aus Anlagezeit, Reihenfolge, Schnitt) wie in der
+// PWA aus `impala_model::kleinteile`; hier nur die Übersetzung in UniFFI-Typen.
+fn grade_info(g: kleinteile::GradeInfo) -> GradeInfo {
+    let kleinteile::GradeInfo { id, subject, grade, weight, date, comment, created } = g;
+    GradeInfo { id, subject, grade, weight, date, comment, created }
 }
 
 // ---------------------------------------------------------------------------
@@ -350,52 +328,43 @@ fn article_payload(a: &HomeArticleInfo) -> Value {
 impl ImpalaCore {
     /// Alle Noten (ohne gelöschte), neueste zuerst.
     pub fn grades(&self) -> Vec<GradeInfo> {
-        let inner = self.lock();
-        let mut list: Vec<GradeInfo> =
-            inner.model.state().grades.values().filter(|g| !g.truthy("deleted")).map(grade_info).collect();
-        list.sort_by(newest);
-        list
+        kleinteile::all_grades(self.lock().model.state()).into_iter().map(grade_info).collect()
     }
 
     /// Noten je Fach mit gewichtetem Durchschnitt, Fächer alphabetisch.
     pub fn grades_by_subject(&self) -> Vec<SubjectGrades> {
-        let mut out: Vec<SubjectGrades> = Vec::new();
-        for g in self.grades() {
-            match out.iter_mut().find(|s| s.subject == g.subject) {
-                Some(s) => s.grades.push(g),
-                None => out.push(SubjectGrades { subject: g.subject.clone(), average: None, grades: vec![g] }),
-            }
-        }
-        for s in &mut out {
-            s.average = weighted_average(&s.grades);
-        }
-        out.sort_by_key(|s| s.subject.to_lowercase());
-        out
+        let round = |a: f64| (a * 100.0).round() / 100.0;
+        kleinteile::grades_by_subject(self.lock().model.state())
+            .into_iter()
+            .map(|s| SubjectGrades {
+                subject: s.subject,
+                average: s.average.map(round),
+                grades: s.grades.into_iter().map(grade_info).collect(),
+            })
+            .collect()
     }
 
     /// Note eintragen; liefert ihre ID. `grade` 1…6, `weight` mindestens 0,25 (Standard 1), `date`
-    /// als `JJJJ-MM-TT` (ohne: heute nach der Kernuhr, UTC).
+    /// als `JJJJ-MM-TT` im Ortskalender der App (wie die PWA; der Kern kennt nur den UTC-Tag).
     pub fn add_grade(
         &self,
         subject: String,
         grade: f64,
         weight: Option<f64>,
-        date: Option<String>,
+        date: String,
         comment: Option<String>,
     ) -> Result<String, CoreError> {
         let subject = subject.trim().to_owned();
-        if subject.is_empty() || !grade.is_finite() || !(1.0..=6.0).contains(&grade) {
-            return Err(invalid("Bitte Fach und eine Note von 1 bis 6 angeben"));
+        let date = date.trim().to_owned();
+        if subject.is_empty() || !grade.is_finite() || !(1.0..=6.0).contains(&grade) || date.len() != 10 {
+            return Err(invalid("Bitte Fach, Datum und eine Note von 1 bis 6 angeben"));
         }
         let weight = weight.filter(|w| w.is_finite() && *w != 0.0).unwrap_or(1.0).max(0.25);
         let id = uuid::Uuid::new_v4().to_string();
-        let mut payload = json!({
-            "id": id, "subject": subject, "grade": grade, "weight": weight,
+        let payload = json!({
+            "id": id, "subject": subject, "grade": grade, "weight": weight, "date": date,
             "comment": comment.unwrap_or_default().trim(),
         });
-        if let Some(d) = date.filter(|d| !d.trim().is_empty()) {
-            payload["date"] = Value::from(d.trim());
-        }
         self.lock().dispatch("gradeAdd", payload)?;
         Ok(id)
     }
@@ -532,13 +501,15 @@ mod tests {
     fn noten() {
         let core = ImpalaCore::open_in_memory().unwrap();
         let a = core
-            .add_grade(" Mathe ".into(), 2.0, Some(2.0), Some("2026-05-01".into()), Some(" Klausur ".into()))
+            .add_grade(" Mathe ".into(), 2.0, Some(2.0), "2026-05-01".into(), Some(" Klausur ".into()))
             .unwrap();
-        core.add_grade("Mathe".into(), 3.0, None, Some("2026-06-01".into()), None).unwrap();
-        core.add_grade("Bio".into(), 1.0, Some(0.0), None, None).unwrap();
-        assert!(core.add_grade("".into(), 2.0, None, None, None).is_err());
-        assert!(core.add_grade("Mathe".into(), 7.0, None, None, None).is_err());
-        assert!(core.add_grade("Mathe".into(), f64::NAN, None, None, None).is_err());
+        core.add_grade("Mathe".into(), 3.0, None, "2026-06-01".into(), None).unwrap();
+        core.add_grade("Bio".into(), 1.0, Some(0.0), "2026-06-02".into(), None).unwrap();
+        assert!(core.add_grade("".into(), 2.0, None, "2026-06-02".into(), None).is_err());
+        assert!(core.add_grade("Mathe".into(), 7.0, None, "2026-06-02".into(), None).is_err());
+        assert!(core.add_grade("Mathe".into(), f64::NAN, None, "2026-06-02".into(), None).is_err());
+        // Ohne Datum gäbe es nachts den UTC-Vortag: das Datum kommt deshalb immer von der App.
+        assert!(core.add_grade("Mathe".into(), 2.0, None, " ".into(), None).is_err());
 
         let by = core.grades_by_subject();
         assert_eq!(by.iter().map(|s| s.subject.as_str()).collect::<Vec<_>>(), ["Bio", "Mathe"]);
@@ -547,7 +518,7 @@ mod tests {
         assert_eq!(mathe.grades[0].date, "2026-06-01");
         assert_eq!((mathe.grades[1].weight, mathe.grades[1].comment.as_str()), (2.0, "Klausur"));
         assert_eq!(by[0].grades[0].weight, 1.0);
-        assert_eq!(by[0].grades[0].date.len(), 10);
+        assert_eq!(by[0].grades[0].date, "2026-06-02");
 
         core.delete_grade(a).unwrap();
         assert_eq!(core.grades().len(), 2);

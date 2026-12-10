@@ -729,6 +729,20 @@ impl Model {
         }
     }
 
+    /// „Zuletzt bearbeitet“ – eine Regel für Startseite, Link-Menü und Befehlspalette: aktive Seiten
+    /// ohne Konfliktkopien, die `keep` gelten lässt, neueste Änderung (bei Heften auch die Striche) zuerst.
+    pub fn recent_pages(&self, limit: usize, keep: impl Fn(&Page) -> bool) -> Vec<&Page> {
+        let mut pages: Vec<&Page> = self
+            .state
+            .active_pages()
+            .into_iter()
+            .filter(|p| !p.id().starts_with("conflictpg-") && !p.truthy("isConflict") && keep(p))
+            .collect();
+        pages.sort_by(|a, b| self.page_updated(b).cmp(self.page_updated(a)));
+        pages.truncate(limit);
+        pages
+    }
+
     /// Kennzahlen eines Hefts (`S.heftMeta[pageId]`).
     pub fn heft_meta(&self, page_id: &str) -> Option<HeftMeta> {
         let doc = self.state.hefte.get(page_id)?;

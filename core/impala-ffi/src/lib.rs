@@ -13,7 +13,6 @@ mod card_transfer;
 mod cards;
 mod changes;
 mod chats;
-mod clock;
 mod cloze;
 mod conflicts;
 mod daily;
@@ -57,7 +56,7 @@ use impala_storage::{ExportOptions, ImportOptions, SqliteStorage, Storage, Stora
 use serde_json::{Value, json};
 
 use crate::changes::{ChangeListener, Changes, CoreGuard, guard};
-use crate::clock::Clock;
+use impala_model::clock::Clock;
 
 uniffi::setup_scaffolding!();
 
@@ -472,16 +471,9 @@ impl ImpalaCore {
     /// Alle Seiten außerhalb von Papierkorb und Archiv, zuletzt geänderte zuerst.
     pub fn recent_pages(&self, limit: u32) -> Vec<PageSummary> {
         let inner = self.lock();
-        let mut pages: Vec<&Page> = inner
+        inner
             .model
-            .state()
-            .active_pages()
-            .into_iter()
-            .filter(|p| !p.id().starts_with("conflictpg-") && !p.truthy("isConflict"))
-            .collect();
-        pages.sort_by(|a, b| inner.model.page_updated(b).cmp(inner.model.page_updated(a)));
-        pages.truncate(limit as usize);
-        pages
+            .recent_pages(limit as usize, |_| true)
             .into_iter()
             .map(|p| {
                 let mut s = summary(p);
@@ -507,16 +499,9 @@ impl ImpalaCore {
     pub fn link_candidates(&self, query: String, exclude: String, limit: u32) -> Vec<PageSummary> {
         let inner = self.lock();
         let q = query.to_lowercase();
-        let mut pages: Vec<&Page> = inner
-            .model
-            .state()
-            .active_pages()
-            .into_iter()
-            .filter(|p| p.id() != exclude && (q.is_empty() || p.title().to_lowercase().contains(&q)))
-            .collect();
-        pages.sort_by(|a, b| b.updated().cmp(a.updated()));
-        pages.truncate(limit as usize);
-        summaries(pages)
+        summaries(inner.model.recent_pages(limit as usize, |p| {
+            p.id() != exclude && (q.is_empty() || p.title().to_lowercase().contains(&q))
+        }))
     }
 
     pub fn trashed_pages(&self) -> Vec<PageSummary> {
