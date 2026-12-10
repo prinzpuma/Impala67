@@ -1,61 +1,55 @@
 //! Kleine Seiten-Eigenschaften (Favorit, Vorlage, Symbol, Cover, Schlagwörter) als typisierte
-//! Methoden. Sie schreiben `pageUpdate` mit denselben Feldern wie die PWA (`web/app.js`,
-//! `web/app-click-pages.js`); die Apps bauen dafür kein JSON mehr.
+//! Methoden. Die Payloads baut `impala_model::command` (dieselben Felder wie die PWA in
+//! `web/app.js`, `web/app-click-pages.js`); die Hülle führt den Befehl nur aus.
 
-use serde_json::{Map, Value, json};
+use impala_model::command::{Command, Rule};
 
 use crate::{CoreError, ImpalaCore, not_found};
 
 impl ImpalaCore {
-    fn patch_page(&self, id: &str, patch: Map<String, Value>) -> Result<(), CoreError> {
+    /// Befehl gegen den Zustand prüfen und sein Event schreiben.
+    fn run_command(&self, cmd: Command) -> Result<(), CoreError> {
         let mut inner = self.lock();
-        if !inner.model.state().pages.contains_key(id) {
-            return Err(not_found("page", id));
-        }
-        inner.dispatch("pageUpdate", json!({ "id": id, "patch": patch }))?;
+        cmd.check(inner.model.state()).map_err(|rule| match rule {
+            Rule::PageNotFound(id) => not_found("page", &id),
+        })?;
+        let (kind, payload) = cmd.to_event();
+        inner.dispatch(kind, payload)?;
         Ok(())
     }
-}
-
-fn one(key: &str, value: Value) -> Map<String, Value> {
-    Map::from_iter([(key.to_owned(), value)])
 }
 
 #[uniffi::export]
 impl ImpalaCore {
     pub fn set_page_favorite(&self, id: String, favorite: bool) -> Result<(), CoreError> {
-        self.patch_page(&id, one("favorite", favorite.into()))
+        self.run_command(Command::PageSetFavorite { id, favorite })
     }
 
     /// Seite als Vorlage markieren bzw. die Markierung entfernen.
     pub fn set_page_template(&self, id: String, is_template: bool) -> Result<(), CoreError> {
-        self.patch_page(&id, one("isTemplate", is_template.into()))
+        self.run_command(Command::PageSetTemplate { id, is_template })
     }
 
     /// Symbol setzen; `None` oder leer entfernt es.
     pub fn set_page_icon(&self, id: String, icon: Option<String>) -> Result<(), CoreError> {
-        self.patch_page(&id, one("icon", icon.filter(|i| !i.is_empty()).into()))
+        self.run_command(Command::PageSetIcon { id, icon })
     }
 
     /// Farb- bzw. Muster-Cover (`None`: keins). Ein eigenes Cover-Bild entfällt dabei.
     pub fn set_page_cover(&self, id: String, cover: Option<String>) -> Result<(), CoreError> {
-        let cover = cover.filter(|c| !c.is_empty());
-        self.patch_page(&id, Map::from_iter([("cover".to_owned(), cover.into()), ("coverImg".to_owned(), Value::Null)]))
+        self.run_command(Command::PageSetCover { id, cover })
     }
 
     /// Symbol und Schlagwörter einer Vorlage übernehmen (ein Event). Ohne Symbol bleibt das alte.
     pub fn apply_template_look(&self, id: String, icon: Option<String>, tags: Vec<String>) -> Result<(), CoreError> {
-        let mut patch = one("tags", tags.into());
-        if let Some(icon) = icon.filter(|i| !i.is_empty()) {
-            patch.insert("icon".into(), icon.into());
-        }
-        self.patch_page(&id, patch)
+        self.run_command(Command::PageApplyTemplateLook { id, icon, tags })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::{Value, json};
 
     #[test]
     fn seiten_eigenschaften_wie_pwa() {
