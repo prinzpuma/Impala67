@@ -2,9 +2,10 @@
 //! wiederherstellen, endgültig löschen, Bewertung rückgängig machen. Jede Änderung ist ein Event
 //! mit dem Payload der PWA (`web/app-click-anki.js`, `web/app-click-pages.js`, `web/extras.js`).
 
-use impala_model::command::{self, CardCommand, ReviewCommand};
+use impala_model::command::{self, CardCommand};
+pub(crate) use impala_model::command::ReviewUndo;
 use impala_storage::{Storage, Write};
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::cards::{CardInfo, info, wall_now};
 use crate::{CoreError, ImpalaCore, Inner};
@@ -18,30 +19,6 @@ const UNDO_DEPTH: usize = 50;
 pub struct CardTotals {
     pub cards: u64,
     pub decks: u64,
-}
-
-/// Stand einer Karte vor einer Bewertung.
-pub(crate) struct ReviewUndo {
-    pub id: String,
-    pub review_id: String,
-    /// Lernstand vor der Bewertung, wie gespeichert.
-    pub srs: Value,
-    pub was_suspended: bool,
-}
-
-impl ReviewUndo {
-    fn to_value(&self) -> Value {
-        json!({ "id": self.id, "reviewId": self.review_id, "srs": self.srs, "wasSuspended": self.was_suspended })
-    }
-
-    fn from_value(v: &Value) -> Option<ReviewUndo> {
-        Some(ReviewUndo {
-            id: v.get("id")?.as_str()?.to_owned(),
-            review_id: v.get("reviewId")?.as_str()?.to_owned(),
-            srs: v.get("srs")?.clone(),
-            was_suspended: v.get("wasSuspended").and_then(Value::as_bool).unwrap_or(false),
-        })
-    }
 }
 
 impl Inner {
@@ -186,12 +163,7 @@ impl ImpalaCore {
             }
         };
         if let Some(u) = &found {
-            inner.run_command(ReviewCommand::Undo {
-                id: u.id.clone(),
-                review_id: u.review_id.clone(),
-                srs: u.srs.clone(),
-                was_suspended: u.was_suspended,
-            })?;
+            inner.run_command(u.clone().command())?;
         }
         inner.save_undo_stack(&stack)?;
         Ok(found.map(|u| u.id))
@@ -201,6 +173,7 @@ impl ImpalaCore {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
 
     fn core_with_cards() -> (std::sync::Arc<ImpalaCore>, String, String) {
         let core = ImpalaCore::open_in_memory().unwrap();

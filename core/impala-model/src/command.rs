@@ -12,6 +12,7 @@ use crate::types::State;
 mod app;
 mod article;
 mod card;
+pub mod chat_message;
 mod create;
 mod deck;
 mod heft;

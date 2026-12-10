@@ -24,7 +24,7 @@ use impala_ai::{
 use impala_crypto::SyncKey;
 use impala_net::{HttpClient, NetError, Request, Response, UreqClient, block_on};
 use impala_storage::{Storage, Write};
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::ai_tools::Env;
 use crate::chats::{ChatMessage, message_of};

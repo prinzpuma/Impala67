@@ -2,6 +2,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::assistant::AiAssistant;
 use super::*;
+use serde_json::json;
 use crate::rag::{EmbedFailure, TextEmbedder};
 
 /// Falscher Anbieter: erster Aufruf ruft `create_pages` auf, danach kommt die Antwort.

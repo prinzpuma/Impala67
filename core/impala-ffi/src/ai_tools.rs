@@ -184,8 +184,7 @@ impl ToolExecutor for Env<'_> {
 
     async fn ask(&mut self, question: &str, options: &[String]) -> Option<String> {
         let mid = new_id();
-        let card =
-            json!({ "mid": mid, "role": "question", "question": question, "options": options, "answered": false });
+        let card = impala_model::command::chat_message::question(&mid, question, options);
         self.transcript.borrow_mut().push(card.clone());
         (self.notify)(&card);
         // Ohne Plattform gibt es niemanden zum Fragen: Bestätigungen gelten dann als abgelehnt.

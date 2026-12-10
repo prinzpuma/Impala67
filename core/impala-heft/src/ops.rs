@@ -5,8 +5,8 @@
 //! idempotent (gleiche ID = einmal), Entfernen ebenso (fehlt schon = nichts zu tun),
 //! Ersetzen ist Last-Write-Wins über die Log-Reihenfolge.
 
-use std::sync::{Mutex, OnceLock};
 use std::collections::{BTreeMap, HashMap};
+use std::sync::{Mutex, OnceLock};
 
 use impala_sort::SortExt;
 use serde::de::{Deserialize, Deserializer};
@@ -715,7 +715,14 @@ impl Hefte {
         let mut out: Vec<&str> = Vec::new();
         for slot in self.docs.values() {
             // Ungeparstes Heft ohne `"ref"`-Schlüssel im JSON kann keine Bild-Referenz tragen.
-            if slot.doc.get().is_none() && !slot.json.lock().unwrap_or_else(|e| e.into_inner()).as_deref().is_some_and(|j| j.contains("\"ref\"")) {
+            if slot.doc.get().is_none()
+                && !slot
+                    .json
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .as_deref()
+                    .is_some_and(|j| j.contains("\"ref\""))
+            {
                 continue;
             }
             out.extend(

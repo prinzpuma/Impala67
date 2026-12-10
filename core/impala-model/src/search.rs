@@ -3,8 +3,8 @@
 //! an eine andere Stelle der Seitenreihenfolge (Papierkorb → zurück), wird neu aufgebaut, damit
 //! gleich bewertete Treffer in derselben Reihenfolge wie im JS erscheinen.
 
-use impala_search::{NoteDoc, NoteIndex};
 pub use impala_search::NoteHit;
+use impala_search::{NoteDoc, NoteIndex};
 
 use std::collections::HashSet;
 

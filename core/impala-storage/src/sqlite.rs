@@ -373,9 +373,8 @@ impl Storage for SqliteStorage {
 
     fn own_events_after(&self, after: Seq) -> Result<Vec<Object>, Error> {
         let conn = self.conn();
-        let mut stmt = conn
-            .prepare_cached("SELECT seq, body FROM events WHERE own = 1 AND seq > ?1 ORDER BY seq")
-            .map_err(db)?;
+        let mut stmt =
+            conn.prepare_cached("SELECT seq, body FROM events WHERE own = 1 AND seq > ?1 ORDER BY seq").map_err(db)?;
         read_events(stmt.query([to_i64(after)]).map_err(db)?)
     }
 
@@ -515,7 +514,8 @@ impl Storage for SqliteStorage {
 
     fn part_hashes(&self, kind: PartKind) -> Result<Vec<String>, Error> {
         let conn = self.conn();
-        let mut stmt = conn.prepare_cached("SELECT hash FROM checkpoint_parts WHERE kind = ?1 ORDER BY hash").map_err(db)?;
+        let mut stmt =
+            conn.prepare_cached("SELECT hash FROM checkpoint_parts WHERE kind = ?1 ORDER BY hash").map_err(db)?;
         let rows = stmt.query_map([kind_id(kind)], |r| r.get(0)).map_err(db)?;
         rows.collect::<Result<_, _>>().map_err(db)
     }

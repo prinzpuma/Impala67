@@ -78,3 +78,35 @@ impl Command for ReviewCommand {
         }
     }
 }
+
+/// Eintrag des Rückgängig-Stapels (gerätelokal gespeichert, wie `undoStack` in `web/extras.js`):
+/// Stand einer Karte vor einer Bewertung.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ReviewUndo {
+    pub id: String,
+    pub review_id: String,
+    /// Lernstand vor der Bewertung, wie gespeichert ([`stored_srs`]).
+    pub srs: Value,
+    pub was_suspended: bool,
+}
+
+impl ReviewUndo {
+    pub fn to_value(&self) -> Value {
+        json!({ "id": self.id, "reviewId": self.review_id, "srs": self.srs, "wasSuspended": self.was_suspended })
+    }
+
+    /// `None` für einen unvollständigen Eintrag.
+    pub fn from_value(v: &Value) -> Option<ReviewUndo> {
+        Some(ReviewUndo {
+            id: v.get("id")?.as_str()?.to_owned(),
+            review_id: v.get("reviewId")?.as_str()?.to_owned(),
+            srs: v.get("srs")?.clone(),
+            was_suspended: v.get("wasSuspended").and_then(Value::as_bool).unwrap_or(false),
+        })
+    }
+
+    /// Der Befehl, der diese Bewertung zurücknimmt.
+    pub fn command(self) -> ReviewCommand {
+        ReviewCommand::Undo { id: self.id, review_id: self.review_id, srs: self.srs, was_suspended: self.was_suspended }
+    }
+}
