@@ -181,7 +181,7 @@ final class DriveController {
     var intervalOptions: [DriveIntervalOption] { driveSyncIntervalOptions() }
 
     var intervalMinutes: UInt32 {
-        get { UInt32(driveSyncIntervalMs(settingJson: settingJson("driveAutoSyncMinutes")) / 60_000) }
+        get { UInt32(store.core.driveSyncIntervalMs() / 60_000) }
         set {
             if let data = try? JSONSerialization.data(withJSONObject: ["driveAutoSyncMinutes": newValue]),
                let patch = String(data: data, encoding: .utf8) {
@@ -207,7 +207,7 @@ final class DriveController {
         intervalTask?.cancel()
         intervalTask = Task { [weak self] in
             while !Task.isCancelled {
-                guard let ms = self.map({ driveSyncIntervalMs(settingJson: $0.settingJson("driveAutoSyncMinutes")) }) else { return }
+                guard let ms = self.map({ $0.store.core.driveSyncIntervalMs() }) else { return }
                 try? await Task.sleep(for: .milliseconds(Int(ms)))
                 guard !Task.isCancelled, let self else { return }
                 if self.foreground { await self.sync() }
@@ -223,15 +223,6 @@ final class DriveController {
             lastOk = status.lastOk
             if let info { storage = info }
         }
-    }
-
-    /// Ein Wert der Kern-Einstellungen als JSON-Text (für die Timer-Regeln des Kerns).
-    private func settingJson(_ key: String) -> String? {
-        let json = (try? JSONSerialization.jsonObject(with: Data(store.core.settingsJson().utf8))) as? [String: Any]
-        guard let value = json?[key], !(value is NSNull),
-              let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed])
-        else { return nil }
-        return String(data: data, encoding: .utf8)
     }
 
     fileprivate func progressed(_ label: String, _ fraction: Double?) {

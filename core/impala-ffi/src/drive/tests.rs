@@ -457,12 +457,21 @@ fn zustand_zuruecksetzen_und_sicherheitsanzeige() {
 
 #[test]
 fn regeln_fuer_timer_und_anzeige() {
-    assert_eq!(drive_sync_interval_ms(None), 30 * 60_000);
-    assert_eq!(drive_sync_interval_ms(Some("5".into())), 5 * 60_000);
-    assert_eq!(drive_sync_interval_ms(Some("\"60\"".into())), 60 * 60_000);
-    assert_eq!(drive_sync_interval_ms(Some("7".into())), 30 * 60_000);
+    let core = ImpalaCore::open_in_memory().unwrap();
+    let set = |patch: &str| core.update_settings(patch.into()).unwrap();
+    assert_eq!(core.drive_sync_interval_ms(), 30 * 60_000);
+    set(r#"{"driveAutoSyncMinutes":5}"#);
+    assert_eq!(core.drive_sync_interval_ms(), 5 * 60_000);
+    set(r#"{"driveAutoSyncMinutes":"60"}"#);
+    assert_eq!(core.drive_sync_interval_ms(), 60 * 60_000);
+    set(r#"{"driveAutoSyncMinutes":7}"#);
+    assert_eq!(core.drive_sync_interval_ms(), 30 * 60_000);
     assert_eq!(drive_sync_interval_options().len(), 6);
-    assert!(drive_sync_after_change(Some("true".into())) && !drive_sync_after_change(Some("\"true\"".into())));
+    assert!(!core.drive_sync_after_change());
+    set(r#"{"driveSyncAfterChange":"true"}"#);
+    assert!(!core.drive_sync_after_change());
+    set(r#"{"driveSyncAfterChange":true}"#);
+    assert!(core.drive_sync_after_change());
 
     let t = DriveChangeTimer::new();
     assert_eq!(t.on_change(0.0, true, "uiTabsSet".into()), DriveChangeStep::Ignore);

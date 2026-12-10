@@ -66,11 +66,6 @@ pub fn drive_backup_view(
 // ---------------------------------------------------------------------------
 // Timer-Regeln (die App besitzt Timer und Ereignisse)
 
-fn setting(json: Option<String>) -> Option<Value> {
-    // Ein Wert, der kein JSON ist, gilt als Text (wie ein String-Wert der Einstellung).
-    json.map(|s| serde_json::from_str(&s).unwrap_or(Value::String(s)))
-}
-
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct DriveIntervalOption {
     pub minutes: u32,
@@ -86,16 +81,18 @@ pub fn drive_sync_interval_options() -> Vec<DriveIntervalOption> {
         .collect()
 }
 
-/// Intervall des Auto-Sync-Timers in ms aus dem Einstellungswert (JSON-Text; fehlt oder ungültig: Standard).
 #[uniffi::export]
-pub fn drive_sync_interval_ms(setting_json: Option<String>) -> u64 {
-    policy::sync_interval_ms(setting(setting_json).as_ref())
-}
+impl ImpalaCore {
+    /// Intervall des Auto-Sync-Timers in ms aus der Einstellung `driveAutoSyncMinutes` (fehlt oder
+    /// ungültig: Standard).
+    pub fn drive_sync_interval_ms(&self) -> u64 {
+        policy::sync_interval_ms(self.lock().model.state().settings.get("driveAutoSyncMinutes").as_ref())
+    }
 
-/// Einstellung „Nach jeder Änderung syncen“ (`driveSyncAfterChange`): nur ausdrücklich `true`.
-#[uniffi::export]
-pub fn drive_sync_after_change(setting_json: Option<String>) -> bool {
-    policy::sync_after_change(setting(setting_json).as_ref())
+    /// Einstellung „Nach jeder Änderung syncen“ (`driveSyncAfterChange`): nur ausdrücklich `true`.
+    pub fn drive_sync_after_change(&self) -> bool {
+        policy::sync_after_change(self.lock().model.state().settings.get("driveSyncAfterChange").as_ref())
+    }
 }
 
 /// Fokus allein ist keine Eingabe: nur ein Tastendruck in dieser Zeit zählt als Tippen.

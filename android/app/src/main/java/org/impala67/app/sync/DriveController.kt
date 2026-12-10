@@ -27,13 +27,11 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.settings.DevicePrefs
-import org.json.JSONObject
 import uniffi.impala_ffi.DriveFailure
 import uniffi.impala_ffi.DriveModeInfo
 import uniffi.impala_ffi.DriveProgress
 import uniffi.impala_ffi.DriveSync
 import uniffi.impala_ffi.DriveTokens
-import uniffi.impala_ffi.driveSyncIntervalMs
 import java.util.concurrent.TimeUnit
 
 /** Was die Einstellungen über Google Drive zeigen (driveContent in settings-renderer.js). */
@@ -247,8 +245,7 @@ class DriveController(
     }
 
     private suspend fun intervalMs(): Long {
-        val settings = runCatching { JSONObject(storeAsync.await().write { it.settingsJson() }) }.getOrDefault(JSONObject())
-        return driveSyncIntervalMs(settings.opt("driveAutoSyncMinutes")?.toString()).toLong()
+        return storeAsync.await().write { it.driveSyncIntervalMs() }.toLong()
     }
 
     private suspend fun refreshStatus() {

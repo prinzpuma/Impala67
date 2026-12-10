@@ -1162,6 +1162,16 @@ void uniffi_impala_ffi_fn_method_impalacore_delete_learning_session(void*_Nonnul
 void uniffi_impala_ffi_fn_method_impalacore_delete_page_forever(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DRIVE_SYNC_AFTER_CHANGE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DRIVE_SYNC_AFTER_CHANGE
+int8_t uniffi_impala_ffi_fn_method_impalacore_drive_sync_after_change(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DRIVE_SYNC_INTERVAL_MS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DRIVE_SYNC_INTERVAL_MS
+uint64_t uniffi_impala_ffi_fn_method_impalacore_drive_sync_interval_ms(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DUPLICATE_COUNT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DUPLICATE_COUNT
 uint64_t uniffi_impala_ffi_fn_method_impalacore_duplicate_count(void*_Nonnull ptr, RustBuffer cards, RustCallStatus *_Nonnull out_status
@@ -2150,16 +2160,6 @@ RustBuffer uniffi_impala_ffi_fn_func_drive_failed_ui(RustBuffer message, int8_t 
 RustBuffer uniffi_impala_ffi_fn_func_drive_status_view(RustBuffer auth, RustBuffer sync_state, RustBuffer sync_label, RustBuffer sync_detail, int8_t online, RustBuffer email, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_SYNC_AFTER_CHANGE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_SYNC_AFTER_CHANGE
-int8_t uniffi_impala_ffi_fn_func_drive_sync_after_change(RustBuffer setting_json, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_SYNC_INTERVAL_MS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_SYNC_INTERVAL_MS
-uint64_t uniffi_impala_ffi_fn_func_drive_sync_interval_ms(RustBuffer setting_json, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_SYNC_INTERVAL_OPTIONS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_SYNC_INTERVAL_OPTIONS
 RustBuffer uniffi_impala_ffi_fn_func_drive_sync_interval_options(RustCallStatus *_Nonnull out_status
@@ -3013,18 +3013,6 @@ uint16_t uniffi_impala_ffi_checksum_func_drive_failed_ui(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DRIVE_STATUS_VIEW
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DRIVE_STATUS_VIEW
 uint16_t uniffi_impala_ffi_checksum_func_drive_status_view(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DRIVE_SYNC_AFTER_CHANGE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DRIVE_SYNC_AFTER_CHANGE
-uint16_t uniffi_impala_ffi_checksum_func_drive_sync_after_change(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DRIVE_SYNC_INTERVAL_MS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DRIVE_SYNC_INTERVAL_MS
-uint16_t uniffi_impala_ffi_checksum_func_drive_sync_interval_ms(void
     
 );
 #endif
@@ -4069,6 +4057,18 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_delete_learning_session(vo
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DELETE_PAGE_FOREVER
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DELETE_PAGE_FOREVER
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_delete_page_forever(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DRIVE_SYNC_AFTER_CHANGE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DRIVE_SYNC_AFTER_CHANGE
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_drive_sync_after_change(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DRIVE_SYNC_INTERVAL_MS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DRIVE_SYNC_INTERVAL_MS
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_drive_sync_interval_ms(void
     
 );
 #endif

@@ -3712,6 +3712,17 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func deletePageForever(id: String) throws 
     
     /**
+     * Einstellung „Nach jeder Änderung syncen“ (`driveSyncAfterChange`): nur ausdrücklich `true`.
+     */
+    func driveSyncAfterChange()  -> Bool
+    
+    /**
+     * Intervall des Auto-Sync-Timers in ms aus der Einstellung `driveAutoSyncMinutes` (fehlt oder
+     * ungültig: Standard).
+     */
+    func driveSyncIntervalMs()  -> UInt64
+    
+    /**
      * Duplikate in den übergebenen Karten gegenüber der Datenbank zählen.
      */
     func duplicateCount(cards: [PlainCard])  -> UInt64
@@ -5089,6 +5100,27 @@ open func deletePageForever(id: String)throws   {try rustCallWithError(FfiConver
         FfiConverterString.lower(id),$0
     )
 }
+}
+    
+    /**
+     * Einstellung „Nach jeder Änderung syncen“ (`driveSyncAfterChange`): nur ausdrücklich `true`.
+     */
+open func driveSyncAfterChange() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_drive_sync_after_change(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * Intervall des Auto-Sync-Timers in ms aus der Einstellung `driveAutoSyncMinutes` (fehlt oder
+     * ungültig: Standard).
+     */
+open func driveSyncIntervalMs() -> UInt64  {
+    return try!  FfiConverterUInt64.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_drive_sync_interval_ms(self.uniffiClonePointer(),$0
+    )
+})
 }
     
     /**
@@ -28259,26 +28291,6 @@ public func driveStatusView(auth: DriveAuth, syncState: DriveUiState, syncLabel:
 })
 }
 /**
- * Einstellung „Nach jeder Änderung syncen“ (`driveSyncAfterChange`): nur ausdrücklich `true`.
- */
-public func driveSyncAfterChange(settingJson: String?) -> Bool  {
-    return try!  FfiConverterBool.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_func_drive_sync_after_change(
-        FfiConverterOptionString.lower(settingJson),$0
-    )
-})
-}
-/**
- * Intervall des Auto-Sync-Timers in ms aus dem Einstellungswert (JSON-Text; fehlt oder ungültig: Standard).
- */
-public func driveSyncIntervalMs(settingJson: String?) -> UInt64  {
-    return try!  FfiConverterUInt64.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_func_drive_sync_interval_ms(
-        FfiConverterOptionString.lower(settingJson),$0
-    )
-})
-}
-/**
  * Wählbare Auto-Sync-Intervalle (Einstellung `driveAutoSyncMinutes`).
  */
 public func driveSyncIntervalOptions() -> [DriveIntervalOption]  {
@@ -29179,12 +29191,6 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_drive_status_view() != 61290) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_func_drive_sync_after_change() != 59452) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_func_drive_sync_interval_ms() != 11893) {
-        return InitializationResult.apiChecksumMismatch
-    }
     if (uniffi_impala_ffi_checksum_func_drive_sync_interval_options() != 28289) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -29705,6 +29711,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_delete_page_forever() != 55557) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_drive_sync_after_change() != 56363) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_drive_sync_interval_ms() != 50726) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_duplicate_count() != 9008) {

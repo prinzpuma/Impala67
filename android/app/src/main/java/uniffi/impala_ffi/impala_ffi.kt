@@ -1817,10 +1817,6 @@ fun uniffi_impala_ffi_checksum_func_drive_failed_ui(
 ): Short
 fun uniffi_impala_ffi_checksum_func_drive_status_view(
 ): Short
-fun uniffi_impala_ffi_checksum_func_drive_sync_after_change(
-): Short
-fun uniffi_impala_ffi_checksum_func_drive_sync_interval_ms(
-): Short
 fun uniffi_impala_ffi_checksum_func_drive_sync_interval_options(
 ): Short
 fun uniffi_impala_ffi_checksum_func_drive_synced_ui(
@@ -2168,6 +2164,10 @@ fun uniffi_impala_ffi_checksum_method_impalacore_delete_grade(
 fun uniffi_impala_ffi_checksum_method_impalacore_delete_learning_session(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_delete_page_forever(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_drive_sync_after_change(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_drive_sync_interval_ms(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_duplicate_count(
 ): Short
@@ -2831,6 +2831,10 @@ fun uniffi_impala_ffi_fn_method_impalacore_delete_learning_session(`ptr`: Pointe
 ): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_delete_page_forever(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+fun uniffi_impala_ffi_fn_method_impalacore_drive_sync_after_change(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_impala_ffi_fn_method_impalacore_drive_sync_interval_ms(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Long
 fun uniffi_impala_ffi_fn_method_impalacore_duplicate_count(`ptr`: Pointer,`cards`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 fun uniffi_impala_ffi_fn_method_impalacore_duplicate_deck(`ptr`: Pointer,`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3225,10 +3229,6 @@ fun uniffi_impala_ffi_fn_func_drive_failed_ui(`message`: RustBuffer.ByValue,`ses
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_drive_status_view(`auth`: RustBuffer.ByValue,`syncState`: RustBuffer.ByValue,`syncLabel`: RustBuffer.ByValue,`syncDetail`: RustBuffer.ByValue,`online`: Byte,`email`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_func_drive_sync_after_change(`settingJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Byte
-fun uniffi_impala_ffi_fn_func_drive_sync_interval_ms(`settingJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Long
 fun uniffi_impala_ffi_fn_func_drive_sync_interval_options(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_drive_synced_ui(`label`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3597,12 +3597,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_drive_status_view() != 61290.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_func_drive_sync_after_change() != 59452.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_func_drive_sync_interval_ms() != 11893.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_drive_sync_interval_options() != 28289.toShort()) {
@@ -4125,6 +4119,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_delete_page_forever() != 55557.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_drive_sync_after_change() != 56363.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_drive_sync_interval_ms() != 50726.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_duplicate_count() != 9008.toShort()) {
@@ -9549,6 +9549,17 @@ public interface ImpalaCoreInterface {
     fun `deletePageForever`(`id`: kotlin.String)
     
     /**
+     * Einstellung „Nach jeder Änderung syncen“ (`driveSyncAfterChange`): nur ausdrücklich `true`.
+     */
+    fun `driveSyncAfterChange`(): kotlin.Boolean
+    
+    /**
+     * Intervall des Auto-Sync-Timers in ms aus der Einstellung `driveAutoSyncMinutes` (fehlt oder
+     * ungültig: Standard).
+     */
+    fun `driveSyncIntervalMs`(): kotlin.ULong
+    
+    /**
      * Duplikate in den übergebenen Karten gegenüber der Datenbank zählen.
      */
     fun `duplicateCount`(`cards`: List<PlainCard>): kotlin.ULong
@@ -11142,6 +11153,37 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 }
     }
     
+    
+
+    
+    /**
+     * Einstellung „Nach jeder Änderung syncen“ (`driveSyncAfterChange`): nur ausdrücklich `true`.
+     */override fun `driveSyncAfterChange`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_drive_sync_after_change(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Intervall des Auto-Sync-Timers in ms aus der Einstellung `driveAutoSyncMinutes` (fehlt oder
+     * ungültig: Standard).
+     */override fun `driveSyncIntervalMs`(): kotlin.ULong {
+            return FfiConverterULong.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_drive_sync_interval_ms(
+        it, _status)
+}
+    }
+    )
+    }
     
 
     
@@ -28404,30 +28446,6 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_drive_status_view(
         FfiConverterTypeDriveAuth.lower(`auth`),FfiConverterTypeDriveUiState.lower(`syncState`),FfiConverterString.lower(`syncLabel`),FfiConverterString.lower(`syncDetail`),FfiConverterBoolean.lower(`online`),FfiConverterString.lower(`email`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * Einstellung „Nach jeder Änderung syncen“ (`driveSyncAfterChange`): nur ausdrücklich `true`.
-         */ fun `driveSyncAfterChange`(`settingJson`: kotlin.String?): kotlin.Boolean {
-            return FfiConverterBoolean.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_drive_sync_after_change(
-        FfiConverterOptionalString.lower(`settingJson`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * Intervall des Auto-Sync-Timers in ms aus dem Einstellungswert (JSON-Text; fehlt oder ungültig: Standard).
-         */ fun `driveSyncIntervalMs`(`settingJson`: kotlin.String?): kotlin.ULong {
-            return FfiConverterULong.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_drive_sync_interval_ms(
-        FfiConverterOptionalString.lower(`settingJson`),_status)
 }
     )
     }
