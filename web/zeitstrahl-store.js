@@ -129,9 +129,8 @@ const safe = (fn) => { try { return fn(); } catch (err) { return { error: String
 
 export const ZS_CORE = {
 	applyEdit: (tl, edit) => safe(() => CORE.lehrerApplyEdit(tl || null, edit, now())),
-	view: (tl) => (CORE.lehrerViewAt ? CORE.lehrerViewAt(tl, now()) : CORE.lehrerView(tl)),
-	recordQuiz: (tl, node, answers, confidences) => safe(() =>
-		CORE.lehrerRecordQuizFull ? CORE.lehrerRecordQuizFull(tl, node, answers, confidences || null, now()) : CORE.lehrerRecordQuiz(tl, node, answers, now())),
+	view: (tl) => CORE.lehrerViewAt(tl, now()),
+	recordQuiz: (tl, node, answers, confidences) => safe(() => CORE.lehrerRecordQuizFull(tl, node, answers, confidences || null, now())),
 	recordPretest: (tl, node, answer) => safe(() => CORE.lehrerRecordPretest(tl, node, answer, now())),
 	buildRefresh: (tl, max = 6) => safe(() => CORE.lehrerBuildRefresh(tl, now(), max)),
 	recordRefresh: (tl, submissions) => safe(() => CORE.lehrerRecordRefresh(tl, submissions, now())),

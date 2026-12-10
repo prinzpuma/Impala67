@@ -8,10 +8,11 @@
 // Eingabe braucht (aktive Stifte, Laser-Timer, Doppeltipp, Radierer-Frame) lebt hier.
 
 import { U } from "./util.js";
-import { PAGE_W, PAGE_H, pageHeight } from "./heft-document-core.js";
-import { fitStrokeShape, hitBox, strokeBounds, applyGeometries, packStrokes, nearPoint } from "./heft-geometry.js";
+import { PAGE_W, pageHeight } from "./heft-document-core.js";
+import { fitStrokeShape, strokeBounds, applyGeometries, packStrokes } from "./heft-geometry.js";
 import { snapshotItems } from "./heft-undo.js";
 import { CORE } from "./rust-core.js";
+import { createHeftPick } from "./heft-pick.js";
 import {
 	lassoSelectionBounds, selectStrokesByLasso, selectItemsByLasso,
 	lassoTouchAction, hitLassoHandle, isLassoBodyHit, getLassoRotateHandle, hitLassoRotateHandle,
@@ -40,7 +41,6 @@ export function createHeftInput(st, H) {
 	const touchNavigates = () => st.onlyPen && !penRecently();
 	// Nur der Zeiger, der die Geste begonnen hat, bewegt oder beendet sie.
 	const ownsDrawing = (e) => st.drawing.pointerId == null || e.pointerId === st.drawing.pointerId;
-	const hitImage = (pg, p) => hitBox(imagesOf(pg), p);
 	// PERF: gedrosselter Redraw für Radierer & Lasso — höchstens einer pro Frame und nur im
 	// Ausschnitt, der sich geändert hat (dirty: Seitenkoordinaten, null = ganze Seite).
 	let eraseFrame = 0, framePage = -1, dirty = null, fullFrame = false, afterFrame = null;
@@ -167,7 +167,7 @@ export function createHeftInput(st, H) {
 			// „Nur Stift“: Finger blättert; ein Tipp wählt Bild/Text aus, Halten auch Scans.
 			// Ein zweiter Finger (Zoom, Rückgängig) ist kein Tipp.
 			if (e.pointerType === "touch" && !penRecently() && pickable()) {
-				if (pick) cancelPick();
+				if (pickPending()) cancelPick();
 				else armPick(e, cv, pg, pi, p, objectAt(pg, p), true);
 			}
 			return;
@@ -271,91 +271,9 @@ export function createHeftInput(st, H) {
 		setWriting(true);
 	}
 
-	// ── Bilder & Texte direkt auswählen ──
-	// Mit „Nur Stift“ wählt ein Fingertipp aus, sonst (Finger zeichnet, Maus) das Halten.
-	// Eine bestehende Auswahl greift jeder Zeiger: Griff oben rechts löscht, unten rechts
-	// skaliert, die Fläche verschiebt; Antippen eines ausgewählten Texts bearbeitet ihn.
-	const PICK_HOLD_MS = 450, PICK_SLOP_PX = 8;
-	let pick = null;
-	const pickable = () => st.tool !== "lasso" && st.tool !== "laser";
-	// Seitenfüllende Bilder (Scans, PDF-Seiten) nur per Halten – sonst griffe jeder Tipp die Seite.
-	const pageSized = (im) => im.w * im.h > PAGE_W * PAGE_H * 0.6;
-	function objectAt(pg, p) {
-		const t = hitText(pg, p);
-		if (t) return { im: t, isText: true };
-		const im = hitImage(pg, p);
-		return im ? { im, isText: false } : null;
-	}
-	function selectObject(pi, obj) {
-		const old = st.sel && st.sel.pageIdx;
-		st.sel = obj.isText ? { pageIdx: pi, txtId: obj.im.id } : { pageIdx: pi, imgId: obj.im.id };
-		if (old != null && old !== pi) redrawPage(old);
-		redrawPage(pi);
-		updateChrome();
-	}
-	function clearSelection() {
-		if (!st.sel) return;
-		const spi = st.sel.pageIdx; st.sel = null; redrawPage(spi); updateChrome();
-	}
-	function grabObject(e, cv, pg, pi, start, obj, extra) {
-		const im = obj.im;
-		try { cv.setPointerCapture(e.pointerId); } catch {  }
-		st.idx = pi;
-		st.drawing = { pointerId: e.pointerId, pointerType: e.pointerType, pageId: pg.id, byTouch: e.pointerType === "touch", im, isText: obj.isText, cv, pageIdx: pi, start, orig: { x: im.x, y: im.y, w: im.w, h: im.h }, imgMove: true, ...extra };
-	}
-	function grabSelection(e, cv, pg, pi, p) {
-		if (!st.sel || st.sel.pageIdx !== pi || !pickable() || (e.pointerType === "touch" && penRecently())) return false;
-		const isText = !!st.sel.txtId;
-		const im = isText ? textsOf(pg).find((t) => t.id === st.sel.txtId) : imagesOf(pg).find((i) => i.id === st.sel.imgId);
-		if (!im) return false;
-		const tol = e.pointerType === "touch" ? 22 : 16, h = im.h || 60;
-		if (nearPoint(p, im.x + im.w, im.y, tol)) {
-			e.preventDefault();
-			if (isText) { pg.texts = textsOf(pg).filter((t) => t !== im); recordEdit(pi, { texts: [im] }); }
-			else { pg.images = imagesOf(pg).filter((i) => i !== im); recordEdit(pi, { images: [im] }); }
-			st.sel = null;
-			refresh(pi);
-			return true;
-		}
-		const resize = nearPoint(p, im.x + im.w, im.y + h, tol);
-		if (!resize && !hitBox([{ x: im.x, y: im.y, w: im.w, h }], p)) return false;
-		e.preventDefault();
-		grabObject(e, cv, pg, pi, p, { im, isText }, resize ? { imgMove: false, imgResize: true } : { tapEdit: isText });
-		return true;
-	}
-	function armPick(e, cv, pg, pi, p, obj, nav) {
-		cancelPick();
-		pick = { pointerId: e.pointerId, pointerType: e.pointerType, cx: e.clientX, cy: e.clientY, t: Date.now(), cv, pg, pi, p, obj, nav };
-		if (obj) pick.timer = setTimeout(() => holdPick(e), PICK_HOLD_MS);
-	}
-	function cancelPick() {
-		if (pick && pick.timer) clearTimeout(pick.timer);
-		pick = null;
-	}
-	function holdPick(e) {
-		const pk = pick; pick = null;
-		if (!pk || !st.doc || st.doc.pages[pk.pi] !== pk.pg) return;
-		if (!pk.nav) {
-			// Angefangenen Strich verwerfen – das Halten war ein Griff, kein Punkt.
-			if (!st.drawing || st.drawing.pointerId !== pk.pointerId || !st.drawing.pts) return;
-			if (snapTimer) { clearTimeout(snapTimer); snapTimer = null; }
-			st.drawing = null;
-			clearLiveInk(pk.pi);
-		}
-		selectObject(pk.pi, pk.obj);
-		grabObject(e, pk.cv, pk.pg, pk.pi, pk.p, pk.obj, {});
-		if (navigator.vibrate) { try { navigator.vibrate(12); } catch {  } }
-	}
-	function movePick(e) {
-		if (pick && e.pointerId === pick.pointerId && Math.hypot(e.clientX - pick.cx, e.clientY - pick.cy) > PICK_SLOP_PX) cancelPick();
-	}
-	function endPick(e) {
-		if (!pick || !e || e.pointerId !== pick.pointerId) return;
-		const pk = pick; cancelPick();
-		if (!pk.nav || e.type !== "pointerup" || Date.now() - pk.t > PICK_HOLD_MS) return;
-		if (pk.obj && !pageSized(pk.obj.im)) selectObject(pk.pi, pk.obj);
-		else clearSelection();
-	}
+	// Bilder & Texte direkt auswählen, verschieben, skalieren, löschen: heft-pick.js.
+	const { pickable, objectAt, grabSelection, armPick, cancelPick, movePick, endPick, pending: pickPending } =
+		createHeftPick(st, H, { penRecently, cancelSnap: () => { if (snapTimer) { clearTimeout(snapTimer); snapTimer = null; } } });
 
 	let snapTimer = null;
 	function armHoldSnap(p) {

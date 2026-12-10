@@ -1,10 +1,10 @@
 import Foundation
 import UIKit
 
-/// Performance-Profiler wie web/performance-profiler.js (Einstellungen â†’ App & Speicher â†’ FÃ¼r Entwickler):
-/// protokolliert nur AuffÃ¤lligkeiten â€“ HÃ¤nger des Hauptthreads, Fehler des Rust-Kerns, Sync- und KI-Fehler,
-/// langsamer Start. Gleiche AuffÃ¤lligkeiten werden zusammengefasst (Anzahl, lÃ¤ngste/mittlere Dauer), hÃ¶chstens
-/// 180 EintrÃ¤ge, gespeichert nur auf diesem GerÃ¤t. Aus jedem Thread aufrufbar.
+/// Performance-Profiler wie web/performance-profiler.js (Einstellungen → App & Speicher → Für Entwickler):
+/// protokolliert nur Auffälligkeiten – Hänger des Hauptthreads, Fehler des Rust-Kerns, Sync- und KI-Fehler,
+/// langsamer Start. Gleiche Auffälligkeiten werden zusammengefasst (Anzahl, längste/mittlere Dauer), höchstens
+/// 180 Einträge, gespeichert nur auf diesem Gerät. Aus jedem Thread aufrufbar.
 final class Profiler: @unchecked Sendable {
     static let shared = Profiler()
 
@@ -19,7 +19,7 @@ final class Profiler: @unchecked Sendable {
         var maxDurationMs: Double
         var totalDurationMs: Double
         var version: String
-        /// Angezeigte Ansicht beim (lÃ¤ngsten) Auftreten, z. B. â€žheftâ€œ, â€žlibraryâ€œ.
+        /// Angezeigte Ansicht beim (längsten) Auftreten, z. B. „heft“, „library“.
         var screen: String
         /// Stelle im Code (`Datei:Zeile`) bei Kern-Fehlern.
         var source: String
@@ -39,16 +39,16 @@ final class Profiler: @unchecked Sendable {
     private var loaded = false
     private let queue = DispatchQueue(label: "org.impala67.profiler", qos: .utility)
     private var watchdog: HangWatchdog?
-    /// Ansicht fÃ¼r den Kontext (setzt die Shell).
+    /// Ansicht für den Kontext (setzt die Shell).
     private var currentScreen = "home"
-    /// Kern-Aufruf, der gerade auf dem Hauptthread lÃ¤uft (`attempt`), fÃ¼r die Zuordnung von HÃ¤ngern.
+    /// Kern-Aufruf, der gerade auf dem Hauptthread läuft (`attempt`), für die Zuordnung von Hängern.
     private var mainOp: String?
-    /// Zusatzangaben fÃ¼r den Bericht (Sync-Stand, Kern, offenes Heft); setzt die App.
+    /// Zusatzangaben für den Bericht (Sync-Stand, Kern, offenes Heft); setzt die App.
     var context: (@MainActor () -> [String: Any])?
 
     var isEnabled: Bool { UserDefaults.standard.bool(forKey: Self.enabledKey) }
 
-    /// Beim Start: gespeicherte EintrÃ¤ge laden und bei aktivem Profiler die HÃ¤nger-Erkennung starten.
+    /// Beim Start: gespeicherte Einträge laden und bei aktivem Profiler die Hänger-Erkennung starten.
     func start() {
         lock.withLock { loadIfNeeded() }
         updateWatchdog()
@@ -68,7 +68,7 @@ final class Profiler: @unchecked Sendable {
 
     // MARK: Aufzeichnen
 
-    /// Fehler des Rust-Kerns (Ã¼ber `attempt`).
+    /// Fehler des Rust-Kerns (über `attempt`).
     func coreError(_ error: Error, op: String, file: String, line: Int) {
         record(kind: "core-error", name: op, message: String(describing: error), durationMs: 0,
                source: "\((file as NSString).lastPathComponent):\(line)")
@@ -110,8 +110,8 @@ final class Profiler: @unchecked Sendable {
         }
     }
 
-    /// HÃ¤nger mit Zuordnung: `op` lief auf dem Hauptthread (nil: kein Kern-Aufruf Ã¼ber `attempt`, also
-    /// OberflÃ¤che oder ein direkter Kern-Aufruf); `holder` hielt dabei die Kern-Sperre.
+    /// Hänger mit Zuordnung: `op` lief auf dem Hauptthread (nil: kein Kern-Aufruf über `attempt`, also
+    /// Oberfläche oder ein direkter Kern-Aufruf); `holder` hielt dabei die Kern-Sperre.
     fileprivate func stall(_ durationMs: Double, op: String?, holder: CoreLockHold?) {
         var parts: [String] = []
         if let holder {
@@ -131,7 +131,7 @@ final class Profiler: @unchecked Sendable {
                durationMs: h.ms, source: Self.shortSite(h.site))
     }
 
-    /// `â€¦/impala-ffi/src/heft.rs:274` â†’ `heft.rs:274`.
+    /// `…/impala-ffi/src/heft.rs:274` → `heft.rs:274`.
     private static func shortSite(_ site: String) -> String {
         site.split(separator: "/").last.map(String.init) ?? site
     }
@@ -144,7 +144,7 @@ final class Profiler: @unchecked Sendable {
         lock.withLock {
             loadIfNeeded()
             let screen = currentScreen
-            // Wie `anomalySignature`: Fehler nach Art, Name und Meldungsanfang; HÃ¤nger nach Ansicht,
+            // Wie `anomalySignature`: Fehler nach Art, Name und Meldungsanfang; Hänger nach Ansicht,
             // Hauptthread-Aufruf und Sperren-Halter (verschiedene Ursachen bleiben getrennt).
             let sig: String = switch kind {
             case "main-thread-stall": "stall:" + screen + ":" + name + ":" + source
@@ -172,7 +172,7 @@ final class Profiler: @unchecked Sendable {
         }
     }
 
-    // MARK: Lesen, Bericht, LÃ¶schen
+    // MARK: Lesen, Bericht, Löschen
 
     /// Neueste zuerst.
     func snapshot() -> [Record] {
@@ -192,7 +192,7 @@ final class Profiler: @unchecked Sendable {
         }
     }
 
-    /// Bericht als JSON zum Kopieren/Teilen (Ã¤hnlich `PERF_PROFILER.report()`).
+    /// Bericht als JSON zum Kopieren/Teilen (ähnlich `PERF_PROFILER.report()`).
     func report() -> String {
         let device = UIDevice.current
         var extra: [String: Any] = [:]
@@ -201,7 +201,7 @@ final class Profiler: @unchecked Sendable {
             "context": extra,
             "app": "ipad",
             "version": Self.version,
-            "device": device.model + " Â· " + device.systemName + " " + device.systemVersion,
+            "device": device.model + " · " + device.systemName + " " + device.systemVersion,
             "createdAt": ISO8601DateFormatter().string(from: Date()),
             "records": snapshot().map { r -> [String: Any] in
                 [
@@ -218,7 +218,7 @@ final class Profiler: @unchecked Sendable {
         return String(decoding: data, as: UTF8.self)
     }
 
-    /// Bericht als Datei fÃ¼r das Teilen-Blatt.
+    /// Bericht als Datei für das Teilen-Blatt.
     func reportFile() -> URL {
         let day = ISO8601DateFormatter().string(from: Date()).prefix(10)
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("impala67-performance-ipad-\(day).json")
@@ -247,7 +247,7 @@ final class Profiler: @unchecked Sendable {
         records = saved
     }
 
-    /// Nur unter `lock` aufrufen; schreibt gebÃ¼ndelt nach einer Sekunde.
+    /// Nur unter `lock` aufrufen; schreibt gebündelt nach einer Sekunde.
     private func scheduleSave() {
         guard !saveScheduled else { return }
         saveScheduled = true
@@ -293,10 +293,10 @@ final class Profiler: @unchecked Sendable {
     }
 }
 
-/// PrÃ¼ft alle 250 ms, ob der Hauptthread antwortet (wie `LAG_INTERVAL_MS` der PWA); hÃ¤ngt er lÃ¤nger als
-/// 100 ms, wird nach seiner RÃ¼ckkehr die ganze Dauer als `main-thread-stall` gemeldet â€“ mit dem Kern-Aufruf,
-/// der auf dem Hauptthread lief, und dem Halter der Kern-Sperre (beide wÃ¤hrend des HÃ¤ngers abgefragt, ohne
-/// selbst auf die Sperre zu warten). Lange gehaltene Kern-Sperren (â‰¥ 100 ms, jeder Thread) kommen als
+/// Prüft alle 250 ms, ob der Hauptthread antwortet (wie `LAG_INTERVAL_MS` der PWA); hängt er länger als
+/// 100 ms, wird nach seiner Rückkehr die ganze Dauer als `main-thread-stall` gemeldet – mit dem Kern-Aufruf,
+/// der auf dem Hauptthread lief, und dem Halter der Kern-Sperre (beide während des Hängers abgefragt, ohne
+/// selbst auf die Sperre zu warten). Lange gehaltene Kern-Sperren (≥ 100 ms, jeder Thread) kommen als
 /// `core-lock` dazu.
 private final class HangWatchdog: Thread, @unchecked Sendable {
     private let mainOp: @Sendable () -> String?
@@ -320,7 +320,7 @@ private final class HangWatchdog: Thread, @unchecked Sendable {
             let pong = DispatchSemaphore(value: 0)
             DispatchQueue.main.async { pong.signal() }
             if pong.wait(timeout: start + .milliseconds(100)) == .timedOut {
-                // Mitten im HÃ¤nger nachsehen; der Halter zÃ¤hlt, solange der Hauptthread noch hÃ¤ngt.
+                // Mitten im Hänger nachsehen; der Halter zählt, solange der Hauptthread noch hängt.
                 var op = mainOp()
                 var holder = coreLockHolder()
                 while pong.wait(timeout: .now() + .milliseconds(250)) == .timedOut {
@@ -338,12 +338,12 @@ private final class HangWatchdog: Thread, @unchecked Sendable {
 
 
 /// Wie `try?`, aber ein Fehler landet im Profiler (Art `core-error`, mit Aufrufstelle), statt still zu
-/// verschwinden. Aufruf: `attempt("trashPage", { try core.trashPage(id: id) })`. AusdrÃ¼ckliche Closure statt
-/// `@autoclosure`: Ein `try` im Argument wÃ¼rde sonst die umgebende Closure zur werfenden machen. Liefert der
+/// verschwinden. Aufruf: `attempt("trashPage", { try core.trashPage(id: id) })`. Ausdrückliche Closure statt
+/// `@autoclosure`: Ein `try` im Argument würde sonst die umgebende Closure zur werfenden machen. Liefert der
 /// Kern selbst schon optional, mit `?? nil` flach machen.
 @discardableResult
 func attempt<T>(_ op: String, _ body: () throws -> T, file: String = #fileID, line: Int = #line) -> T? {
-    // Auf dem Hauptthread merken, welcher Kern-Aufruf lÃ¤uft: HÃ¤ngt er, nennt der Profiler ihn.
+    // Auf dem Hauptthread merken, welcher Kern-Aufruf läuft: Hängt er, nennt der Profiler ihn.
     if Thread.isMainThread {
         let previous = Profiler.shared.enterMain(op)
         defer { _ = Profiler.shared.enterMain(previous) }

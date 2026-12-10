@@ -60,7 +60,7 @@
 		{ "id": "heft.seitenuebersicht-auswahl", "bereich": "heft", "titel": "Seitenübersicht: Wischen wählt mehrere, Auto-Scroll, Export/Import aus Auswahl", "pwa": ["heft-pages-ui.js"], "android": "🟡", "ios": "❌" },
 		{ "id": "heft.pdf-export", "bereich": "heft", "titel": "PDF-Export aus dem Seitenkopf/Teilen-Menü", "pwa": ["heft-export.js"], "android": "🟡 Dialog da, Kopf-Menü Stub" },
 		{ "id": "heft.mehr-menue", "bereich": "heft", "titel": "⋯-Menü im Heft: Favorit, Icon, Cover, Duplizieren, Verlauf", "android": "❌", "ios": "🟡" },
-		{ "id": "heft.mausrad-zoom", "bereich": "heft", "titel": "Mausrad/Trackpad blättert, Strg/⌘ zoomt", "pwa": ["heft-viewport.js"], "android": "❌", "ios": "❌" },
+		{ "id": "heft.mausrad-zoom", "bereich": "heft", "titel": "Mausrad/Trackpad blättert, Strg/⌘ zoomt", "pwa": ["heft-gestures.js"], "android": "❌", "ios": "❌" },
 		{ "id": "heft.handballen", "bereich": "heft", "titel": "Handballen-Rücknahme (350 ms), zweiter Finger bricht Strich ab", "pwa": ["heft-input.js"], "android": "❌", "ios": "prüfen" },
 		{ "id": "heft.seitenhintergrund", "bereich": "heft", "titel": "Seitenhintergrund (PDF-Seite, Arbeitsblatt): liegt fest, nicht auswählbar; ältere Apps zeigen „bitte aktualisieren“", "pwa": ["heft-import.js"], "android": "🟡 Scans als Hintergrund, kein PDF-Import ins Heft", "ios": "✅" },
 		{ "id": "heft.hintergrund-text", "bereich": "heft", "titel": "Text von Scans/PDF-Seiten/Arbeitsblättern lesen, zusammen mit der Handschrift (Suche)", "pwa": ["heft-indexer.js"], "android": "✅ ML Kit Text", "ios": "✅ Vision" },

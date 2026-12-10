@@ -107,7 +107,8 @@ Offen bzw. verworfen:
   Zustand, Verdrahtung, mount/unmount und die öffentliche API. Querverweise laufen über `fx`.
 - Reparatur-Timer entfernt: Fremdänderungen während eines Strichs wurden alle 120 ms neu versucht – jetzt stößt das
   Gestenende sie an; Menü-Schließen ohne `setTimeout(0)`; Radierer-Halten ohne Timer für die Klick-Sperre.
-- Offen: `heft-input.js` (642) und `heft-viewport.js` (746) liegen noch leicht über ~600 Zeilen.
+- Nachtrag: Finger-Gesten in `heft-gestures.js`, Bild-/Text-Auswahl in `heft-pick.js`; damit liegen `heft-input.js`
+  (560) und `heft-viewport.js` (584) unter ~600 Zeilen.
 
 ## PWA-Aufräumen (Phase 8, 10.12.)
 
@@ -145,10 +146,11 @@ Spiegeltypen durch `uniffi`-Derive am Fachtyp ersetzen. Gleichzeitig dieselben D
 
 ## Offen: tote Pfade und Altformate
 
-- WASM-Exporte ohne Aufrufer: `heftPointInPolygon`, `heftStrokeOutline`, `heftComposePageText` (`impala-wasm/src/heft.rs`). **S**
-- `web/zeitstrahl-store.js:132/134`: Rückfall für `lehrerView`/`lehrerRecordQuiz`, die es im Kern gibt. **S**
 - Altformate ohne Ablaufdatum (IndexedDB „notion“ `web/db.js:66`, Heft-Tinte in `localStorage` `web/heft-storage.js:90-116`,
   `ConflictKind::Legacy`, Drive-V1 `notion-sync.json`, Android `LEGACY_BLOB`): erst zählen, ob Geräte sie noch haben, dann mit Datum entfernen.
-- iPad `App/DevBridge.swift:366-374`: private Apple-API ohne `#if DEBUG` in jeder IPA; `App/Profiler.swift` mit
-  kaputt kodierten Umlauten (`impala-ffi/src/lib.rs` erledigt). **S**
-- Android `heft/scan/ImpalaScanner.kt:467-500`: Kamera wird nach dem Schließen trotzdem angebunden. **S**
+
+Erledigt am 10.12.: tote WASM-Exporte (`heftPointInPolygon`, `heftStrokeOutline`, `heftComposePageText`, `lehrerView`,
+`lehrerRecordQuiz`) samt Rückfall in `zeitstrahl-store.js` entfernt; Umlaute in `ios/…/App/Profiler.swift` repariert
+(Bericht zeigt „·“ statt „Â·“); Android-Scanner bindet die Kamera nach dem Schließen nicht mehr an.
+Verworfen: `DevBridge.swift` hinter `#if DEBUG` – die IPA wird als Release gebaut und braucht `_AXSSetAutomationEnabled`
+für `impala_ui_tree`/`impala_tap` bei Gerätetests; geladen wird sie erst beim ersten Bridge-Aufruf.

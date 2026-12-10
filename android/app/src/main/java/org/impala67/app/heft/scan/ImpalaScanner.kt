@@ -464,7 +464,10 @@ private fun CameraPane(auto: Boolean, active: Boolean, shootRequest: Int, onRead
     DisposableEffect(owner) {
         val future = ProcessCameraProvider.getInstance(context)
         var provider: ProcessCameraProvider? = null
+        // Schließt der Scanner, bevor die Kamera bereit ist, darf der Listener sie nicht mehr anbinden.
+        var disposed = false
         future.addListener({
+            if (disposed) return@addListener
             provider = future.get()
             preview.setSurfaceProvider { request = it }
             var lastRun = 0L
@@ -497,7 +500,7 @@ private fun CameraPane(auto: Boolean, active: Boolean, shootRequest: Int, onRead
                 camera = provider?.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis, capture)
             }.onFailure { onToast("Kamera nicht verfügbar. Bitte Foto wählen.") }
         }, ContextCompat.getMainExecutor(context))
-        onDispose { provider?.unbindAll(); executor.shutdown() }
+        onDispose { disposed = true; provider?.unbindAll(); executor.shutdown() }
     }
     // Auslöser sitzt in der Bedienleiste (ImpalaScanner) und meldet sich hier über den Zähler.
     LaunchedEffect(shootRequest) { if (shootRequest > 0) shoot() }

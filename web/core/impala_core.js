@@ -4779,40 +4779,6 @@ export function heftCanDeletePages(total, selected) {
 }
 
 /**
- * Durchsuchbarer Seitentext: Stricherkennung, danach der Text aller Scan-Bilder.
- * @param {string} stroke_text
- * @param {any} page
- * @returns {string}
- */
-export function heftComposePageText(stroke_text, page) {
-    let deferred3_0;
-    let deferred3_1;
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        const ptr0 = passStringToWasm0(stroke_text, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-        const len0 = WASM_VECTOR_LEN;
-        wasm.heftComposePageText(retptr, ptr0, len0, addBorrowedObject(page));
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-        var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-        var ptr2 = r0;
-        var len2 = r1;
-        if (r3) {
-            ptr2 = 0; len2 = 0;
-            throw takeObject(r2);
-        }
-        deferred3_0 = ptr2;
-        deferred3_1 = len2;
-        return getStringFromWasm0(ptr2, len2);
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-        heap[stack_pointer++] = undefined;
-        wasm.__wbindgen_export5(deferred3_0, deferred3_1, 1);
-    }
-}
-
-/**
  * Operationen, die ein leeres Heft in `doc` überführen.
  * @param {any} doc
  * @returns {HeftDiff}
@@ -5276,20 +5242,6 @@ export function heftOcrOp(page, stroke_text, src, expected_key) {
 }
 
 /**
- * Punkt im Polygon (`poly` flach `[x, y, …]`).
- * @param {number} x
- * @param {number} y
- * @param {Float64Array} poly
- * @returns {boolean}
- */
-export function heftPointInPolygon(x, y, poly) {
-    const ptr0 = passArrayF64ToWasm0(poly, wasm.__wbindgen_export);
-    const len0 = WASM_VECTOR_LEN;
-    const ret = wasm.heftPointInPolygon(x, y, ptr0, len0);
-    return ret !== 0;
-}
-
-/**
  * Arbeitsblatt-Bausteine in DIN-A4-SVG-Seiten (`1000 × 1414`) und Klartext (`ocrText`) umsetzen.
  * @param {any} spec
  * @returns {any}
@@ -5385,28 +5337,6 @@ export function heftStrokeBounds(s) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
         wasm.heftStrokeBounds(retptr, addBorrowedObject(s));
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-        if (r2) {
-            throw takeObject(r1);
-        }
-        return takeObject(r0);
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-        heap[stack_pointer++] = undefined;
-    }
-}
-
-/**
- * Umriss (Punkte bzw. abgetastete Form) zum Zeichnen der Auswahl.
- * @param {any} s
- * @returns {any}
- */
-export function heftStrokeOutline(s) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.heftStrokeOutline(retptr, addBorrowedObject(s));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
@@ -5603,37 +5533,7 @@ export function lehrerRecordPretest(tl, node, answer, now) {
 }
 
 /**
- * Wertet einen Quiz-Versuch aus: `{ timeline, grade }`.
- * @param {any} tl
- * @param {string} node
- * @param {any} answers
- * @param {string} now
- * @returns {any}
- */
-export function lehrerRecordQuiz(tl, node, answers, now) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        const ptr0 = passStringToWasm0(node, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-        const len0 = WASM_VECTOR_LEN;
-        const ptr1 = passStringToWasm0(now, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-        const len1 = WASM_VECTOR_LEN;
-        wasm.lehrerRecordQuiz(retptr, addBorrowedObject(tl), ptr0, len0, addBorrowedObject(answers), ptr1, len1);
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-        if (r2) {
-            throw takeObject(r1);
-        }
-        return takeObject(r0);
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-        heap[stack_pointer++] = undefined;
-        heap[stack_pointer++] = undefined;
-    }
-}
-
-/**
- * Wertet einen Quiz-Versuch inkl. Konfidenz-Liste (`"sure"|"unsure"|"guess"`) aus.
+ * Wertet einen Quiz-Versuch inkl. Konfidenz-Liste (`"sure"|"unsure"|"guess"`) aus: `{ timeline, grade }`.
  * @param {any} tl
  * @param {string} node
  * @param {any} answers
@@ -5713,27 +5613,6 @@ export function lehrerToolDefs() {
 
 /**
  * Anzeigedaten: `{ cols, lanes, nodes, edges, stats, today }` (mit Frische zum Zeitpunkt `now`).
- * @param {any} tl
- * @returns {any}
- */
-export function lehrerView(tl) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.lehrerView(retptr, addBorrowedObject(tl));
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-        if (r2) {
-            throw takeObject(r1);
-        }
-        return takeObject(r0);
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-        heap[stack_pointer++] = undefined;
-    }
-}
-
-/**
  * @param {any} tl
  * @param {string} now
  * @returns {any}
@@ -7162,7 +7041,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5913(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5902(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7204,7 +7083,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5913(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5902(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7294,7 +7173,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 208, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5856);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5845);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -7321,14 +7200,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_5913(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_5913(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_5902(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_5902(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_5856(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_5845(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_5856(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_5845(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

@@ -6,8 +6,8 @@
 use impala_heft::geometry::StrokeGeometry;
 use impala_heft::lasso::{LassoTouch, duplicate_strokes, hit_lasso_handle, is_lasso_body_hit, lasso_handles};
 use impala_heft::{
-    BBox, HeftDoc, HeftPage, Image, Paper, Point, EraseMode, Shadow, Stroke, StrokeEraser, compose_page_text, diff_document,
-    export, fit_stroke_shape, hit_box, lasso_bounds, near_point, parse_ops, point_in_polygon, select_strokes_by_lasso,
+    BBox, HeftDoc, HeftPage, Image, Paper, Point, EraseMode, Shadow, Stroke, StrokeEraser, diff_document,
+    export, fit_stroke_shape, hit_box, lasso_bounds, near_point, parse_ops, select_strokes_by_lasso,
 };
 use js_sys::{Float64Array, Function, JSON, Object};
 use serde_json::{Value, json};
@@ -130,12 +130,6 @@ pub fn heft_near_point(px: f64, py: f64, x: f64, y: f64, radius: f64) -> bool {
     near_point(&[px, py], x, y, radius)
 }
 
-/// Punkt im Polygon (`poly` flach `[x, y, …]`).
-#[wasm_bindgen(js_name = heftPointInPolygon)]
-pub fn heft_point_in_polygon(x: f64, y: f64, poly: &[f64]) -> bool {
-    point_in_polygon(x, y, &polygon(poly))
-}
-
 /// Formerkennung (Linie, Pfeil, Dreieck, Rechteck, Ellipse) aus Stiftpunkten; `null` ohne Form.
 #[wasm_bindgen(js_name = heftFitShape)]
 pub fn heft_fit_shape(points: &JsValue) -> Result<JsValue, JsError> {
@@ -149,12 +143,6 @@ pub fn heft_stroke_bounds(s: &JsValue) -> Result<JsValue, JsError> {
     let mut s = stroke(s)?;
     s.bbox = None;
     Ok(out(s.refresh_bounds()))
-}
-
-/// Umriss (Punkte bzw. abgetastete Form) zum Zeichnen der Auswahl.
-#[wasm_bindgen(js_name = heftStrokeOutline)]
-pub fn heft_stroke_outline(s: &JsValue) -> Result<JsValue, JsError> {
-    Ok(out(stroke(s)?.outline().to_vec()))
 }
 
 /// Verschobene Geometrie `{ pts, shape, size, bbox }` (`translateStroke`).
@@ -394,12 +382,6 @@ pub fn heft_empty_page(id: &str, paper: Option<String>) -> JsValue {
 pub fn heft_background_fit(w: f64, h: f64) -> JsValue {
     let (height, [x, y, iw, ih]) = impala_heft::background::background_fit(w, h);
     out(serde_json::json!({ "height": height, "x": x, "y": y, "w": iw, "h": ih }))
-}
-
-/// Durchsuchbarer Seitentext: Stricherkennung, danach der Text aller Scan-Bilder.
-#[wasm_bindgen(js_name = heftComposePageText)]
-pub fn heft_compose_page_text(stroke_text: &str, page: &JsValue) -> Result<String, JsError> {
-    Ok(compose_page_text(stroke_text, &HeftPage::from_value(value(page)?)))
 }
 
 /// Fingerabdruck der Striche und Scan-Texte einer Seite.

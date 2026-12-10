@@ -29,23 +29,12 @@ pub fn lehrer_apply_edit(tl: &JsValue, edit: &JsValue, now: &str) -> Result<JsVa
 }
 
 /// Anzeigedaten: `{ cols, lanes, nodes, edges, stats, today }` (mit Frische zum Zeitpunkt `now`).
-#[wasm_bindgen(js_name = lehrerView)]
-pub fn lehrer_view(tl: &JsValue) -> Result<JsValue, JsError> {
-    Ok(to_js(&impala_lehrer::view(&value(tl)?)))
-}
-
 #[wasm_bindgen(js_name = lehrerViewAt)]
 pub fn lehrer_view_at(tl: &JsValue, now: &str) -> Result<JsValue, JsError> {
     Ok(to_js(&impala_lehrer::view_at(&value(tl)?, now)))
 }
 
-/// Wertet einen Quiz-Versuch aus: `{ timeline, grade }`.
-#[wasm_bindgen(js_name = lehrerRecordQuiz)]
-pub fn lehrer_record_quiz(tl: &JsValue, node: &str, answers: &JsValue, now: &str) -> Result<JsValue, JsError> {
-    impala_lehrer::record_quiz(&value(tl)?, node, &value(answers)?, now).map(out).map_err(err)
-}
-
-/// Wertet einen Quiz-Versuch inkl. Konfidenz-Liste (`"sure"|"unsure"|"guess"`) aus.
+/// Wertet einen Quiz-Versuch inkl. Konfidenz-Liste (`"sure"|"unsure"|"guess"`) aus: `{ timeline, grade }`.
 #[wasm_bindgen(js_name = lehrerRecordQuizFull)]
 pub fn lehrer_record_quiz_full(
     tl: &JsValue,

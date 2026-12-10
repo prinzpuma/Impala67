@@ -172,6 +172,8 @@ const APP_FILES = [
 	"./zeitstrahl-store.js",
 	"./zeitstrahl-tools.js",
 	"./heft-viewport.js",
+	"./heft-gestures.js",
+	"./heft-pick.js",
 	"./heft-stroke-draw.js",
 	"./heft-ink-render.js",
 	"./heft-ink-worker.js",
