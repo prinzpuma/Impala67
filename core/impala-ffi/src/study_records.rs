@@ -3,6 +3,7 @@
 //! Events und Payloads wie die PWA (`gradeAdd`/`gradeDelete`, `learningSessionUpsert`/`Delete`,
 //! `homeArticleUpsert`).
 
+use impala_model::command::{RecordCommand, SessionInput};
 use impala_model::types::{HomeArticle, LearningSession};
 use impala_model::{js, kleinteile};
 use serde_json::{Value, json};
@@ -172,29 +173,14 @@ impl ImpalaCore {
         date: String,
         comment: Option<String>,
     ) -> Result<String, CoreError> {
-        let subject = subject.trim().to_owned();
-        let date = date.trim().to_owned();
-        if subject.is_empty() || !grade.is_finite() || !(1.0..=6.0).contains(&grade) || date.len() != 10 {
-            return Err(invalid("Bitte Fach, Datum und eine Note von 1 bis 6 angeben"));
-        }
-        let weight = weight.filter(|w| w.is_finite() && *w != 0.0).unwrap_or(1.0).max(0.25);
         let id = uuid::Uuid::new_v4().to_string();
-        let payload = json!({
-            "id": id, "subject": subject, "grade": grade, "weight": weight, "date": date,
-            "comment": comment.unwrap_or_default().trim(),
-        });
-        self.lock().dispatch("gradeAdd", payload)?;
+        self.run_command(RecordCommand::GradeAdd { id: id.clone(), subject, grade, weight, date, comment })?;
         Ok(id)
     }
 
     /// Note löschen (bleibt im Log als gelöscht markiert).
     pub fn delete_grade(&self, id: String) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        if !inner.model.state().grades.contains_key(&id) {
-            return Err(not_found("grade", &id));
-        }
-        inner.dispatch("gradeDelete", json!({ "id": id }))?;
-        Ok(())
+        self.run_command(RecordCommand::GradeDelete { id })
     }
 
     /// Lernsitzungen (ohne gelöschte), neueste zuerst.
@@ -214,37 +200,25 @@ impl ImpalaCore {
     /// Lernsitzung anlegen oder (mit bekannter `id`) ersetzen; liefert die ID. Abschnitte ohne Anfang
     /// oder Ende fallen weg. Eine gelöschte Sitzung bleibt gelöscht, wenn die Löschung neuer ist.
     pub fn save_learning_session(&self, input: LearningSessionInput) -> Result<String, CoreError> {
-        if input.started_at.is_empty() || input.ended_at.is_empty() {
-            return Err(invalid("Beginn und Ende der Lernsitzung fehlen"));
-        }
         let id = input.id.filter(|i| !i.is_empty()).unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
-        let segments: Vec<Value> =
-            input.segments.iter().map(|s| json!({ "startedAt": s.started_at, "endedAt": s.ended_at })).collect();
-        let mut payload = json!({
-            "id": id, "startedAt": input.started_at, "endedAt": input.ended_at,
-            "durationSeconds": input.duration_seconds, "segments": segments,
-            "category": if input.category.is_empty() { "other" } else { input.category.as_str() },
-        });
-        // Fehlende Felder bleiben weg: der Kern behält dann den alten Wert.
-        for (key, value) in
-            [("subject", input.subject), ("subjectSource", input.subject_source), ("sourceId", input.source_id)]
-        {
-            if let Some(v) = value {
-                payload[key] = Value::from(v);
-            }
-        }
-        self.lock().dispatch("learningSessionUpsert", payload)?;
+        let session = SessionInput {
+            id: id.clone(),
+            started_at: input.started_at,
+            ended_at: input.ended_at,
+            duration_seconds: input.duration_seconds,
+            segments: input.segments.into_iter().map(|s| (s.started_at, s.ended_at)).collect(),
+            category: input.category,
+            subject: input.subject,
+            subject_source: input.subject_source,
+            source_id: input.source_id,
+        };
+        self.run_command(RecordCommand::SessionSave(Box::new(session)))?;
         Ok(id)
     }
 
     /// Lernsitzung löschen (bleibt im Log als gelöscht markiert).
     pub fn delete_learning_session(&self, id: String) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        if !inner.model.state().learning_sessions.contains_key(&id) {
-            return Err(not_found("learning_session", &id));
-        }
-        inner.dispatch("learningSessionDelete", json!({ "id": id }))?;
-        Ok(())
+        self.run_command(RecordCommand::SessionDelete { id })
     }
 
     /// Gesamte Lernzeit in Sekunden aller Sitzungen (ohne gelöschte).

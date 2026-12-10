@@ -63,7 +63,7 @@ pub enum DeckCommand {
 impl Command for DeckCommand {
     fn event(&self, state: &State) -> Result<Option<Out>, Rule> {
         let known = |name: &str| {
-            if deck_known(state, name) { Ok(()) } else { Err(Rule::DeckNotFound(name.to_owned())) }
+            if deck_known(state, name) { Ok(()) } else { Err(Rule::not_found("deck", name)) }
         };
         let invalid = |msg: String| Err(Rule::Invalid(msg));
         let named = |kind, name: &str| Ok(Some((kind, json!({ "name": name }))));

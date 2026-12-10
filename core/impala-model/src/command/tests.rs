@@ -49,7 +49,7 @@ fn stapel_befehle_byte_gleich_und_geprueft() {
     assert_eq!(t(DeckCommand::Rename { from: name("Mathe"), to: name("Mathe") }), Ok(None));
     assert!(matches!(t(DeckCommand::Rename { from: name("Standard"), to: name("X") }), Err(Rule::Invalid(_))));
     assert!(matches!(t(DeckCommand::Rename { from: name("Mathe"), to: name("Mathe::Analysis::X") }), Err(Rule::Invalid(_))));
-    assert_eq!(t(DeckCommand::Rename { from: name("Fehlt"), to: name("X") }), Err(Rule::DeckNotFound(name("Fehlt"))));
+    assert_eq!(t(DeckCommand::Rename { from: name("Fehlt"), to: name("X") }), Err(Rule::not_found("deck", "Fehlt")));
     assert_eq!(
         t(DeckCommand::Move { name: name("Mathe::Analysis"), target: None }),
         ok(r#"deckMove {"from":"Mathe::Analysis","target":null}"#)
@@ -141,9 +141,9 @@ fn ohne_aenderung_kein_event() {
 #[test]
 fn unbekannte_seite_wird_abgelehnt() {
     let cmd = PageCommand::SetFavorite { id: "fehlt".into(), favorite: true };
-    assert_eq!(cmd.event(&state()), Err(Rule::PageNotFound("fehlt".into())));
+    assert_eq!(cmd.event(&state()), Err(Rule::not_found("page", "fehlt")));
     let cmd = PageCommand::Move { id: "p1".into(), parent: Some("fehlt".into()), order: None };
-    assert_eq!(cmd.event(&state()), Err(Rule::PageNotFound("fehlt".into())));
+    assert_eq!(cmd.event(&state()), Err(Rule::not_found("page", "fehlt")));
 }
 
 #[test]
@@ -172,7 +172,7 @@ fn karten_befehle_byte_gleich_und_geprueft() {
     assert_eq!(t(CardCommand::Restore { id: id("c2") }), ok(r#"cardRestore {"id":"c2"}"#));
     assert_eq!(t(CardCommand::Delete { id: id("c2") }), ok(r#"cardDelete {"id":"c2"}"#));
     assert!(matches!(t(CardCommand::Delete { id: id("c1") }), Err(Rule::Invalid(_))));
-    assert_eq!(t(CardCommand::Archive { id: id("fehlt") }), Err(Rule::CardNotFound(id("fehlt"))));
+    assert_eq!(t(CardCommand::Archive { id: id("fehlt") }), Err(Rule::not_found("card", "fehlt")));
     assert_eq!(t(CardCommand::SetSuspended { id: id("c1"), suspended: true }), ok(r#"cardUpdate {"id":"c1","patch":{"suspended":true}}"#));
     let now = impala_srs::Timestamp::from_millis(1_700_000_000_000);
     let srs = serde_json::to_string(&impala_srs::Srs::new(now)).unwrap();
@@ -185,4 +185,45 @@ fn karten_befehle_byte_gleich_und_geprueft() {
         ok(r#"cardUpdate {"id":"c1","patch":{"front":"V","deck":"Bio"}}"#)
     );
     assert_eq!(t(CardCommand::Edit { id: id("c1"), front: None, back: None, deck: Some(id("  ")) }), Ok(None));
+}
+
+#[test]
+fn noten_und_lernzeit_byte_gleich_und_geprueft() {
+    let s = State::default();
+    let t = |cmd: RecordCommand| cmd.event(&s).map(|ev| ev.map(|(k, p)| format!("{k} {}", serde_json::to_string(&p).unwrap())));
+    let grade = |grade: f64, weight: Option<f64>| RecordCommand::GradeAdd {
+        id: "g1".into(),
+        subject: " Mathe ".into(),
+        grade,
+        weight,
+        date: "2026-12-10".into(),
+        comment: Some(" Klausur ".into()),
+    };
+    assert_eq!(
+        t(grade(2.0, None)),
+        Ok(Some(r#"gradeAdd {"id":"g1","subject":"Mathe","grade":2.0,"weight":1.0,"date":"2026-12-10","comment":"Klausur"}"#.into()))
+    );
+    assert!(t(grade(2.0, Some(0.1))).unwrap().unwrap().contains(r#""weight":0.25"#));
+    assert!(matches!(t(grade(7.0, None)), Err(Rule::Invalid(_))));
+    assert_eq!(t(RecordCommand::GradeDelete { id: "g1".into() }), Err(Rule::not_found("grade", "g1")));
+    let session = SessionInput {
+        id: "s1".into(),
+        started_at: "a".into(),
+        ended_at: "b".into(),
+        duration_seconds: 60,
+        segments: vec![("a".into(), "b".into())],
+        category: String::new(),
+        subject: Some("Mathe".into()),
+        subject_source: None,
+        source_id: Some("p1".into()),
+    };
+    assert_eq!(
+        t(RecordCommand::SessionSave(Box::new(session.clone()))),
+        Ok(Some(
+            r#"learningSessionUpsert {"id":"s1","startedAt":"a","endedAt":"b","durationSeconds":60,"segments":[{"startedAt":"a","endedAt":"b"}],"category":"other","subject":"Mathe","sourceId":"p1"}"#.into()
+        ))
+    );
+    let empty = SessionInput { ended_at: String::new(), ..session };
+    assert!(matches!(t(RecordCommand::SessionSave(Box::new(empty))), Err(Rule::Invalid(_))));
+    assert_eq!(t(RecordCommand::SessionDelete { id: "s1".into() }), Err(Rule::not_found("learning_session", "s1")));
 }

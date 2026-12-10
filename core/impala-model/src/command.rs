@@ -12,12 +12,14 @@ use crate::types::State;
 mod card;
 mod deck;
 mod page;
+mod records;
 #[cfg(test)]
 mod tests;
 
 pub use card::*;
 pub use deck::*;
 pub use page::*;
+pub use records::*;
 
 /// Event-Art und Payload, wie sie ins Log gehen.
 pub type Out = (&'static str, Value);
@@ -32,14 +34,17 @@ pub trait Command {
 /// Warum ein Befehl nicht ausgeführt werden darf.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Rule {
-    /// Die Seite gibt es nicht.
-    PageNotFound(String),
+    /// Den Eintrag gibt es nicht (`kind`: `page`, `deck`, `card` …). Ein Stapel gilt als vorhanden,
+    /// wenn er angelegt ist oder Karten trägt.
+    NotFound { kind: &'static str, id: String },
     /// Eine Seite kann nicht unter sich selbst oder in ihren eigenen Teilbaum.
     IntoOwnSubtree,
-    /// Den Stapel gibt es nicht (weder angelegt noch von Karten benutzt).
-    DeckNotFound(String),
-    /// Die Karte gibt es nicht.
-    CardNotFound(String),
     /// Nicht erlaubt; die Meldung ist für den Nutzer.
     Invalid(String),
+}
+
+impl Rule {
+    pub fn not_found(kind: &'static str, id: impl Into<String>) -> Rule {
+        Rule::NotFound { kind, id: id.into() }
+    }
 }

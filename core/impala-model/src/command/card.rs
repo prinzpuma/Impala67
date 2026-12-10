@@ -48,7 +48,7 @@ impl CardCommand {
 impl Command for CardCommand {
     fn event(&self, state: &State) -> Result<Option<Out>, Rule> {
         let id = self.id();
-        let card = state.cards.get(id).ok_or_else(|| Rule::CardNotFound(id.to_owned()))?;
+        let card = state.cards.get(id).ok_or_else(|| Rule::not_found("card", id))?;
         let only_id = |kind| Ok(Some((kind, json!({ "id": id }))));
         let update = |patch: Value| Ok(Some(("cardUpdate", json!({ "id": id, "patch": patch }))));
         match self {

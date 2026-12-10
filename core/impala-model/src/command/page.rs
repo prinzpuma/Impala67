@@ -79,7 +79,7 @@ fn obj<const N: usize>(pairs: [(&str, Value); N]) -> Map<String, Value> {
 impl Command for PageCommand {
     fn event(&self, state: &State) -> Result<Option<Out>, Rule> {
         let id = self.page_id();
-        let page = state.pages.get(id).ok_or_else(|| Rule::PageNotFound(id.to_owned()))?;
+        let page = state.pages.get(id).ok_or_else(|| Rule::not_found("page", id))?;
         let only_id = |kind| Some((kind, json!({ "id": id })));
         Ok(match self {
             PageCommand::Trash { .. } => only_id("pageTrash"),
@@ -90,7 +90,7 @@ impl Command for PageCommand {
             PageCommand::Move { parent, order, .. } => {
                 if let Some(p) = parent.as_deref().filter(|p| !p.is_empty()) {
                     if !state.pages.contains_key(p) {
-                        return Err(Rule::PageNotFound(p.to_owned()));
+                        return Err(Rule::not_found("page", p));
                     }
                     if state.page_in_tree(Some(p), id) {
                         return Err(Rule::IntoOwnSubtree);
