@@ -17,7 +17,7 @@ import * as SUI from "./settings-ui.js";
 // S.settings.experiments = { feynman: true, … } — synct wie jede Einstellung.
 //
 // Architektur wie telemetrie.js: Das Modul koppelt sich von außen an —
-// MutationObserver auf die Lernkarte, Capture-Listener für Klicks/Toggles und
+// Ereignis „anki:study-rendered“ für die Lernkarte, Capture-Listener für Klicks/Toggles und
 // sanfte Wrapper um TOOLS.run bzw. PDFS.ingest. Nötige Kern-Änderungen sind
 // minimal: settings-renderer.js holt EXP.settingsHtml() und ai.js EXP.extraToolDefs()
 // über den Event-Bus (BUS.provide unten), main.js importiert das Modul.
@@ -615,8 +615,10 @@ export const EXP = (() => {
 	}
 
 	// ---------- Anlauf ----------
+	// Nach jedem Zeichnen der Lernkarte (render-anki.js) statt eines MutationObservers auf ganz body:
+	// der lief bei jeder DOM-Änderung der App, auch beim Tippen und im Heft.
 	function init() {
-		new MutationObserver(scheduleEnhance).observe(document.body, { childList: true, subtree: true });
+		BUS.on("anki:study-rendered", scheduleEnhance);
 		scheduleEnhance();
 	}
 	if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);

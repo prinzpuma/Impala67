@@ -2,71 +2,159 @@
 
 import { STATE } from "./state.js";
 import { U } from "./util.js";
+import { CORE } from "./rust-core.js";
 import { inlineMathParts } from "./editor-menus.js";
 
 // ---------- Inline: Markdown → Rich-HTML → Markdown (verlustfreier Roundtrip) ----------
 const LT = String.fromCharCode(60);
-const tag = (name, inner, attrs) => LT + name + (attrs || "") + ">" + inner + LT + "/" + name + ">";
 const esc = (t) => U.esc(String(t ?? ""));
 
-// Escapter Titel → Seite; neu gebaut nur, wenn sich der Titel-Index im State ändert. Vorher
-// lief je [[Link]] ein Durchlauf über ALLE Seiten samt Escaping — große Seiten mit vielen
-// Links öffneten dadurch spürbar langsamer.
-let linkIdx = { src: null, map: null };
-function pageForLabel(label) {
-	const src = STATE.pagesByTitle();
-	if (linkIdx.src !== src) {
-		const map = new Map();
-		for (const [title, pg] of src) map.set(esc(title), pg);
-		linkIdx = { src, map };
-	}
-	return linkIdx.map.get(label);
-}
-
-// Rendert den Inline-Markdown eines Textblocks als echten Rich-Text.
-// Inline-Formeln ($…$ und \(…\)) werden zu nicht-editierbaren Chips mit data-md —
 // Nur harmlose Link-Ziele werden klickbar. [x](javascript:…) aus Import oder KI-Text bleibt
 // sichtbarer Markdown-Text: window.open hätte das Skript sonst unter der App-Herkunft
-// ausgeführt (Zugriff auf alle lokalen Daten).
+// ausgeführt (Zugriff auf alle lokalen Daten). Dieselbe Regel prüft der Kern (is_safe_href).
 export const isSafeHref = (href) => /^(https?:|mailto:|tel:|#|\/|\.{1,2}\/)/i.test(String(href || "").trim());
 
-// KaTeX-DOM darf nie Teil des editierbaren Textflusses werden.
+// Reiner Text: Umbrüche (auch als <br> geschrieben) werden zu <br>; \$ wird ein kleiner Chip, der
+// seinen Backslash behält (vorher zeigte der Editor „$“ und speicherte ihn ohne Backslash).
+const textHtml = (t) => esc(t).split("\\$").join(LT + 'span class="md-esc" contenteditable="false" data-md="\\$">$' + LT + "/span>")
+	.replace(/&lt;br\s*\/?&gt;/gi, LT + "br>").replace(/\n/g, LT + "br>");
+// Ohne diese Zeichen gibt es kein Inline-Markdown: kein Weg über den Kern nötig.
+const MD_CHARS = /[*~=`{$\\[<]/;
+
+// Läufe aus dem Kern (gepacktes Format, siehe impala-wasm/src/markdown.rs mdInlineRuns).
+const SEP = "\u0003";
+function unpackRuns(packed) {
+	const parts = packed.split("\u0001");
+	const runs = new Array(parts.length);
+	for (let i = 0; i < parts.length; i++) {
+		const f = parts[i].split("\u0002");
+		runs[i] = { start: +f[0], end: +f[1], kind: f[2], bits: +f[3], color: f[4], bg: f[5], link: f[6] };
+	}
+	return runs;
+}
+
+// Fertiges HTML je Text, gültig solange der Titel-Index (Wiki-Links) derselbe ist. Der Editor baut bei
+// jedem Rendern alle Blöcke neu; aus dem Speicher kostet ein unveränderter Block nur einen Map-Zugriff.
+const HTML_CACHE_MAX = 4000;
+let htmlCache = new Map(), cacheTitles = null;
+function cachedHtml(text) {
+	const titles = STATE.pagesByTitle();
+	if (cacheTitles !== titles) { htmlCache = new Map(); cacheTitles = titles; }
+	return htmlCache.get(text);
+}
+function remember(text, html) {
+	if (htmlCache.size >= HTML_CACHE_MAX) htmlCache.delete(htmlCache.keys().next().value);
+	htmlCache.set(text, html);
+	return html;
+}
+// Seite rendern: alle noch unbekannten Texte in EINEM Kern-Aufruf (je Block einer kostete das Vielfache).
+const pendingRuns = new Map();
+export function prefetchInline(texts) {
+	const todo = [...new Set(texts)].filter((t) => t && MD_CHARS.test(t) && !t.includes(SEP) && cachedHtml(t) == null && !pendingRuns.has(t));
+	if (todo.length < 2) return;
+	CORE.mdInlineRuns(todo.join(SEP)).split(SEP).forEach((packed, i) => pendingRuns.set(todo[i], packed));
+}
+function inlineRuns(text) {
+	const packed = pendingRuns.get(text);
+	if (packed != null) pendingRuns.delete(text);
+	return unpackRuns(packed ?? CORE.mdInlineRuns(text));
+}
+
+const EMPTY_LAYERS = [];
+// Ebenen eines Laufs; bei gleichzeitigem Öffnen (***) in dieser Reihenfolge.
+function layersOf(r) {
+	const b = r.bits;
+	if (!b && !r.link && !r.color && !r.bg) return EMPTY_LAYERS;
+	const l = [];
+	if (r.link) l.push("a:" + r.link);
+	if (r.color) l.push("c:" + r.color);
+	if (r.bg) l.push("bg:" + r.bg);
+	if (b & 1) l.push("strong");
+	if (b & 2) l.push("em");
+	if (b & 4) l.push("s");
+	if (b & 8) l.push("u");
+	if (b & 16) l.push("code");
+	return l;
+}
+// „==…==“ ist im Kern Hintergrund gelb – vom {bg-yellow} über den öffnenden Marker unterschieden.
+function tagPair(layer, marker, titles) {
+	if (layer.startsWith("a:")) {
+		const href = layer.slice(2);
+		if (href.startsWith("wiki:")) {
+			const title = href.slice(5);
+			return [LT + 'a href="#' + esc(titles.get(title).id) + '" data-md="' + esc("[[" + title + "]]") + '">', LT + "/a>"];
+		}
+		return [LT + 'a href="' + esc(href) + '">', LT + "/a>"];
+	}
+	if (layer.startsWith("c:")) return [LT + 'span class="c-' + layer.slice(2) + '">', LT + "/span>"];
+	if (layer.startsWith("bg:")) return marker === "==" ? [LT + "mark>", LT + "/mark>"] : [LT + 'span class="hl-' + layer.slice(3) + '">', LT + "/span>"];
+	return [LT + layer + ">", LT + "/" + layer + ">"];
+}
+
+// Rendert den Inline-Markdown eines Textblocks als echten Rich-Text. Die Regel (was fett, ein
+// Link, eine Formel … ist) kommt aus dem Kern (CORE.mdInlineRuns, wie in den nativen Apps); hier
+// wird nur HTML daraus. Verschachtelung und Grenzen folgen den Markern, damit inlineMarkdown den
+// Text exakt zurückgibt. Inline-Formeln werden nicht-editierbare Chips mit data-md (KaTeX-DOM
+// darf nie Teil des editierbaren Textflusses werden); data-key enthält die Formel, damit U.morph
+// den Chip nur bei geänderter Formel ersetzt. Wiki-Links: nur ein exakter, aktiver Seitentitel
+// wird verlinkt, sonst bleibt [[Titel]] normaler, bearbeitbarer Text.
 export function inlineHtml(text) {
-	// Wiki-Links, Formeln und Inline-Code werden nach dem Umwandeln als Platzhalter
-	// geparkt: Sonst griffen die *-, ~~- und ==-Regeln in ihren Inhalt und ihre
-	// Attribute (aus $a * b * c$ wurde im data-md „$a <em> b </em> c$“ gespeichert).
-	const stash = [];
-	const hold = (html) => "" + (stash.push(html) - 1) + "";
-	const restore = (s) => s.replace(/(\d+)/g, (_, i) => restore(stash[+i]));
-	return restore(esc(text)
-		// Ausgeschriebene Wiki-Links bleiben als [[Titel]] gespeichert, werden im
-		// Editor aber wie die vom Link-Menü erzeugte Markdown-Variante anklickbar.
-		// Nur ein exakter, aktiver Seitentitel wird verlinkt; unbekannte Titel
-		// bleiben normaler Text und können weiter bearbeitet werden.
-		.replace(/\[\[([^\]\n]+)\]\]/g, (md, label) => {
-			const page = pageForLabel(label);
-			return page ? hold(tag("a", label, ' href="#' + esc(page.id) + '" data-md="' + md + '"')) : md;
-		})
-		// data-key enthält die Formel: ändert sie sich, ersetzt U.morph den Chip (frisches
-		// KaTeX); bleibt sie gleich, bleibt der gerenderte Chip unangetastet stehen.
-		// Formeln matchen nur echte Delimiter; maskierte \$ bleiben reiner Text.
-		.replace(/\\\((.+?)\\\)|(?<!\\)\$([^$\n]+?)(?<!\\)\$/g, (md, paren, dollar) => {
-			const f = paren == null ? dollar : paren;
-			return hold(LT + 'span class="blk-imath" contenteditable="false" data-key="im:' + f + '" data-md="' + md + '" title="Formel bearbeiten">' + f + LT + "/span>");
-		})
-		.replace(/\\(\$)/g, "$1")
-		.replace(/\x60([^\x60]+)\x60/g, (_, v) => hold(tag("code", v)))
-		.replace(/\{(bg-)?(gray|red|orange|yellow|green|blue|purple|pink)\}([\s\S]*?)\{\/\}/g,
-			(_, bg, color, v) => tag("span", v, ' class="' + (bg ? "hl-" : "c-") + color + '"'))
-		.replace(/==([^=\n]+)==/g, (_, v) => tag("mark", v))
-		.replace(/\*\*\*([^*]+)\*\*\*/g, (_, v) => tag("strong", tag("em", v)))
-		.replace(/\*\*([^*]+)\*\*/g, (_, v) => tag("strong", v))
-		.replace(/~~([^~]+)~~/g, (_, v) => tag("s", v))
-		.replace(/&lt;u&gt;([\s\S]*?)&lt;\/u&gt;/gi, (_, v) => tag("u", v))
-		.replace(/&lt;br\s*\/?&gt;/gi, LT + "br>")
-		.replace(/(^|[^*])\*([^*\n]+)\*/g, (_, pre, v) => pre + tag("em", v))
-		.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (md, label, href) => (isSafeHref(href) ? tag("a", label, ' href="' + href + '"') : md))
-		.replace(/\n/g, LT + "br>"));
+	text = String(text ?? "");
+	if (!MD_CHARS.test(text) || text.includes(SEP)) return textHtml(text); // \u0003 trennt Texte im Kern-Aufruf
+	return cachedHtml(text) ?? remember(text, runsHtml(text, inlineRuns(text)));
+}
+function runsHtml(text, runs) {
+	if (runs.length === 1 && runs[0].kind === "t" && !runs[0].bits && !runs[0].color && !runs[0].bg && !runs[0].link) return textHtml(text);
+	const titles = STATE.pagesByTitle();
+	for (let i = 0; i < runs.length; i++) {
+		const r = runs[i];
+		if (!r.link || !r.link.startsWith("wiki:") || titles.get(r.link.slice(5))) continue;
+		r.link = "";
+		if (runs[i - 1]?.kind === "m") runs[i - 1].kind = "t";
+		if (runs[i + 1]?.kind === "m") runs[i + 1].kind = "t";
+	}
+	let html = "";
+	const stack = []; // offene Ebenen { layer, close }
+	// Stapel auf `want` bringen: was nicht mehr passt (samt allem darüber) schließen, Fehlendes öffnen.
+	const sync = (want, marker, openMissing) => {
+		let k = 0;
+		while (k < stack.length && want.includes(stack[k].layer)) k++;
+		while (stack.length > k) html += stack.pop().close;
+		if (!openMissing || !want.length) return;
+		for (let j = 0; j < want.length; j++) {
+			const layer = want[j];
+			let found = false;
+			for (let s = 0; s < stack.length; s++) if (stack[s].layer === layer) { found = true; break; }
+			if (!found) { const [open, close] = tagPair(layer, marker, titles); stack.push({ layer, close }); html += open; }
+		}
+	};
+	for (let i = 0; i < runs.length; i++) {
+		const r = runs[i];
+		if (r.kind === "f") {
+			const f = text.slice(r.start, r.end);
+			const md = text.slice(runs[i - 1].start, runs[i - 1].end) + f + text.slice(runs[i + 1].start, runs[i + 1].end);
+			sync(layersOf(r), "", true);
+			html += LT + 'span class="blk-imath" contenteditable="false" data-key="im:' + esc(f) + '" data-md="' + esc(md) + '" title="Formel bearbeiten">' + esc(f) + LT + "/span>";
+			i++; // schließender Formel-Marker gehört zum Chip
+			continue;
+		}
+		if (r.kind === "m") {
+			if (runs[i + 1]?.kind === "f") continue; // öffnender Formel-Marker gehört zum Chip
+			const mine = layersOf(r), before = stack.length;
+			sync(mine, "", false); // schließt, was dieser Marker beendet
+			const next = runs[i + 1];
+			const inner = next ? layersOf(next) : EMPTY_LAYERS;
+			const opens = next && inner.length > mine.length && mine.every((l) => inner.includes(l));
+			if (opens) sync(inner, text.slice(r.start, r.end), true);
+			else if (stack.length === before) html += textHtml(text.slice(r.start, r.end)); // weder auf noch zu (z. B. „{red}{/}“)
+			continue;
+		}
+		sync(layersOf(r), "", true);
+		const slice = text.slice(r.start, r.end);
+		html += (r.bits & 16) ? esc(slice) : textHtml(slice);
+	}
+	while (stack.length) html += stack.pop().close;
+	return html;
 }
 
 // DOM eines editierbaren Feldes → Inline-Markdown (exakte Umkehrung von inlineHtml).

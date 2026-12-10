@@ -82,6 +82,210 @@ const APPEARANCE_BTN = {
 	btnTeleOn: ["telemetry", "on"], btnTeleOff: ["telemetry", "off"],
 };
 
+// Schnellaktionen des Home-Dashboards (data-homeaction).
+const HOME_ACTIONS = {
+	search: () => SEARCH.openPalette(),
+	newpage: () => newPageFlow(S.currentWorkspaceId || Object.keys(S.workspaces)[0] || "default", null),
+	newchat: () => startNewChat(),
+	chats: () => { S.sidebarMode = "chats"; render(); },
+	library: () => { S.view = "library"; S.libFolder = null; render(); },
+	cards: () => openAnki("study", null),
+	backup: () => SETTINGS.handleBackupNow(),
+	"backup-now": (t) => backupFromHome(t),
+	"backup-setup": () => SETTINGS.openSettings("sync"),
+	"backup-later": () => BACKUP.snooze(),
+	conflicts: () => RENDER.openConflictResolver(0),
+	"article-read": () => HOME_ARTICLE.markRead(),
+	"article-history": () => HOME_ARTICLE.openHistory(),
+	"article-retry": () => HOME_ARTICLE.retry(),
+};
+
+// Codeblock kopieren (Knopf wird in U.highlightCode eingefügt)
+function copyCodeBlock(copyBtn) {
+	const pre = copyBtn.closest("pre");
+	const code = pre && pre.querySelector("code");
+	if (!code) return;
+	const text = code.innerText.replace(/\s*$/, "\n");
+	navigator.clipboard.writeText(text).then(() => {
+		copyBtn.classList.add("copied");
+		const prevHtml = copyBtn.innerHTML;
+		copyBtn.innerHTML = icon("check", "i-strong");
+		setTimeout(() => {
+			copyBtn.classList.remove("copied");
+			copyBtn.innerHTML = prevHtml;
+		}, 1600);
+		U.toast("Code kopiert.", "success");
+	}, () => U.toast("Zwischenablage blockiert.", "error"));
+}
+
+// Klick-Aktionen: [passt?, Aktion] in Vorrangreihenfolge – die erste passende gewinnt. Liefert eine
+// Aktion false, geht es mit der nächsten weiter (die Bereichs-Handler für Chat, Karten und Seiten).
+const data = (k) => (t) => t.dataset[k];
+const CLICK_ACTIONS = [
+	// Schließende Aktion eines Dialogs (UI.dialog: „Abbrechen“, „Schließen“)
+	[(t) => t.hasAttribute("data-overlay-close"), () => closeOverlay()],
+	// Darstellung: dieselben zentralen Optionen steuern alle Komponenten über CSS-Tokens.
+	[data("accent"), (t) => SETTINGS.handleAppearanceSelect("accent", t.dataset.accent)],
+	[data("removeattachment"), () => CHAT_FULLSCREEN.handleRemoveAttachment()],
+	// Seitenkontext abwählen — wie ein Anhang entfernen, gilt nur für die aktuelle Seite
+	[data("removecontext"), () => { S.sideContextOff = S.currentPageId; RENDER.renderChat(); }],
+	[(t) => t.id === "btnVoice", () => VOICE.toggle("side")],
+	[(t) => t.id === "btnVoiceFull", () => VOICE.toggle("full")],
+	// Chat umbenennen (Sidebar-Chatliste) — gleicher Dialog wie bei Stapeln
+	[data("chatrename"), (t) => {
+		const list = CHATS.load();
+		const s = list.find((x) => x.id === t.dataset.chatrename);
+		if (!s) return;
+		openPromptDialog("Chat umbenennen", (name) => {
+			s.title = name;
+			CHATS.save(list);
+			render();
+		}, s.title || "");
+	}],
+	// Schnellstart-Chip im leeren Chat: Prompt-Anfang einsetzen, Cursor ans Ende
+	[data("chatsuggest"), (t) => {
+		const inp = $("mainChatInput") || $("chatInput");
+		if (inp) { inp.value = t.dataset.chatsuggest; inp.focus(); inp.dispatchEvent(new Event("input", { bubbles: true })); }
+	}],
+	[(t) => t.dataset.codecopy || t.closest("[data-codecopy]"), (t) => copyCodeBlock(t.dataset.codecopy ? t : t.closest("[data-codecopy]"))],
+	// KI-Antwort in die Zwischenablage kopieren
+	[data("copymsg"), (t) => {
+		const m = S.chat.find((x) => x.mid === t.dataset.copymsg) || S.sideChat.find((x) => x.mid === t.dataset.copymsg);
+		if (m) navigator.clipboard.writeText(m.content || "").then(
+			() => U.toast("Antwort kopiert.", "success"),
+			() => U.toast("Zwischenablage blockiert.", "error"));
+	}],
+	// Bibliothek: Smart-Sammlungen (Alle/Favoriten/PDFs/Vorlagen/ohne Tag)
+	[data("libsmart"), (t) => {
+		const v = t.dataset.libsmart;
+		S.libSmart = v === "all" || S.libSmart === v ? null : v;
+		renderMain();
+	}],
+	// Sync-Konflikt-Dialog (Popup + Homescreen-Banner/Widget)
+	[(t) => t.dataset.conflictopen != null, (t) => RENDER.openConflictResolver(t.dataset.conflictopen)],
+	[data("conflictnav"), (t) => RENDER.openConflictResolver((S.conflictResolveIndex || 0) + Number(t.dataset.conflictnav))],
+	[data("conflictresolve"), (t) => RENDER.resolveConflict(t.dataset.conflictresolve)],
+	[data("conflictpage"), (t) => { closeOverlay(); openPage(t.dataset.conflictpage); }],
+	[data("homeaction"), (t) => HOME_ACTIONS[t.dataset.homeaction]?.(t)],
+	// Ein-/Ausklappen — erst nach Persistenz zeichnen (kein Aufblitzen des Defaults)
+	[data("collapse"), async (t) => {
+		const key = t.dataset.collapse;
+		await COLLAPSE.toggle(key);
+		if (S.view === "library") renderMain();
+		else if (S.view === "anki" && key.startsWith("deck:")) render();
+		else renderSidebar();
+	}],
+	// Icon-/Cover-Auswahl (auch aus dem Topbar-⋯-Menü erreichbar — Menü vorher schließen,
+	// sonst bleibt es hinter dem Auswahl-Dialog offen)
+	[data("iconpick"), () => { closeTopMenu(); openIconPicker(); }],
+	[data("coverpick"), () => { closeTopMenu(); openCoverPicker(); }],
+	[data("coverremove"), async () => {
+		if (S.currentPageId) await STATE.dispatch("pageUpdate", { id: S.currentPageId, patch: { cover: null, coverImg: null } });
+	}],
+	[(t) => t.hasAttribute("data-iconset"), async (t) => {
+		if (S.currentPageId) await STATE.dispatch("pageUpdate", { id: S.currentPageId, patch: { icon: t.dataset.iconset || null } });
+		closeOverlay();
+	}],
+	[(t) => t.hasAttribute("data-coverset"), async (t) => {
+		if (S.currentPageId) await STATE.dispatch("pageUpdate", { id: S.currentPageId, patch: { cover: t.dataset.coverset || null, coverImg: null } });
+		closeOverlay();
+	}],
+	// Breadcrumb: Workspace-Segment öffnet Home für diesen Workspace
+	[data("crumbws"), () => {
+		const pg = S.currentPageId ? S.pages[S.currentPageId] : null;
+		if (pg) S.currentWorkspaceId = pg.workspaceId || "default";
+		openHomeOverview();
+	}],
+	// Tab-Leiste: Tab öffnen / schließen / neuer Tab (Plus: Menü „In neuem Tab öffnen…“)
+	[data("tabopen"), (t) => openPage(t.dataset.tabopen, { replaceHistory: true })],
+	[data("tabclose"), (t) => closeTab(t.dataset.tabclose)],
+	[(t) => t.dataset.tabnew != null || t.id === "btnTabNew", () => SEARCH.openNewTabMenu()],
+	// Bereiche: liefern false, wenn der Klick nicht ihrer ist.
+	[() => true, async (t) => !!(await handleChatClick(t))],
+	[() => true, async (t, e) => !!(await handleAnkiClick(t, e))],
+	// Workspace als Markdown-ZIP exportieren (Einstellungen → Backup)
+	[data("zipws"), async (t) => {
+		try { await LIBRARY.exportWorkspaceZip(t.dataset.zipws); }
+		catch (error) { U.toast("Workspace-Export fehlgeschlagen: " + (error?.message || error), "error"); }
+	}],
+	[() => true, async (t, e) => !!(await handlePageClick(t, e))],
+	// Chat-Verlauf: laufende Antworten bleiben an ihrer Sitzung gebunden.
+	[data("newchat"), () => startNewChat()],
+	// Verlauf im Seitenchat: alte Unterhaltung direkt im Panel weiterführen (kein Tab-Wechsel wie bei data-chat).
+	[data("sidechat"), (t) => {
+		CHAT_FULLSCREEN.saveSideChat();
+		const s = CHATS.get(t.dataset.sidechat);
+		S.chatHistOpen = false;
+		S.sideChat = CHATS.messages(s?.id);
+		S.sideChatId = s ? s.id : null;
+		render();
+	}],
+	[data("chat"), (t) => { saveCurrentChat(); openPage("chat:" + t.dataset.chat); }],
+	// Undo/Redo aus dem ⋯-Menü der Seite — nutzt dieselben Stapel wie Strg+Z / Strg+Y
+	[(t) => t.dataset.editundo || t.dataset.editredo, async (t) => {
+		S.topMenu = null;
+		RENDER.renderMain();
+		await EDITOR.undoRedo(!!t.dataset.editredo);
+	}],
+	// Seite öffnen (Sidebar, Home-Karte, Bibliothek oder Breadcrumb-Vorfahre)
+	[data("page"), (t, e) => {
+		if (e.altKey) { SPLIT.open(t.dataset.page); return; }
+		openPage(t.dataset.page, { newTab: !!(e.ctrlKey || e.metaKey) });
+	}],
+	// Darstellungs-Umschalter (Dichte, Tabs, Schrift …) über APPEARANCE_BTN
+	[(t) => APPEARANCE_BTN[t.id], (t) => SETTINGS.handleAppearanceSelect(...APPEARANCE_BTN[t.id])],
+	[() => true, (t) => handleButtonClick(t)],
+];
+async function runClickAction(t, e) {
+	for (const [match, run] of CLICK_ACTIONS) {
+		if (!match(t)) continue;
+		if ((await run(t, e)) !== false) return;
+	}
+}
+
+// Einstellungs- und Dateifelder (change) nach Element-ID.
+const appearanceToggle = (key, on, off) => (e) => SETTINGS.handleAppearanceSelect(key, e.target.checked ? on : off);
+const withFile = (fn) => (e) => e.target.files[0] && fn(e);
+const CHANGE_BY_ID = {
+	inpThemeFollowSystem: (e) => SETTINGS.handleSystemThemeToggle(!!e.target.checked),
+	inpSyncSecrets: (e) => SETTINGS.handleSyncSecretsToggle(!!e.target.checked),
+	inpDriveAutoSyncMinutes: (e) => SETTINGS.handleDriveAutoSyncMinutes(e.target.value),
+	inpDriveMode: (e) => SETTINGS.handleDriveMode(e.target.value),
+	inpDriveSyncAfterChange: (e) => SETTINGS.handleDriveSyncAfterChange(!!e.target.checked),
+	inpReduceMotion: appearanceToggle("motion", "reduced", "full"),
+	inpOverlearn: appearanceToggle("overlearn", "on", "off"),
+	inpConfidence: appearanceToggle("confidence", "on", "off"),
+	inpBreakReminder: appearanceToggle("breakReminder", "1", "0"),
+	inpTelemetry: appearanceToggle("telemetry", "on", "off"),
+	inpAlwaysTools: (e) => STATE.dispatch("settingsSet", { alwaysSendTools: !!e.target.checked }),
+	inpEmbed: async (e) => {
+		const [embedProviderId = "", ...modelParts] = e.target.value.split("::");
+		await STATE.dispatch("settingsSet", { embedProviderId, embedModel: modelParts.join("::") });
+		RAG.reindexStale();
+	},
+	pageTitle: async (e) => {
+		const pg = S.pages[e.target.dataset.pageid];
+		// Titel sind einzeilig (eingefügter Text kann Zeilenumbrüche mitbringen).
+		const title = e.target.value.replace(/\s*[\r\n]+\s*/g, " ").trim();
+		if (pg && title) {
+			await STATE.dispatch("pageUpdate", { id: pg.id, patch: { title } });
+			RAG.queuePage(pg.id);
+		}
+	},
+	modelSelect: async (e) => {
+		await STATE.dispatch("settingsSet", { aiModel: e.target.value });
+		AI.detectThinkingCapabilities().then(renderModelBar, renderModelBar);
+		SETTINGS.checkAI();
+	},
+	fileAttachment: withFile(async (e) => {
+		if (e.target.files[0].type === "application/pdf") await CHAT_FULLSCREEN.handleFilePdfChange(e);
+		else if (e.target.files[0].type.startsWith("image/")) CHAT_FULLSCREEN.handleFileImgChange(e);
+	}),
+	filePdf: withFile((e) => CHAT_FULLSCREEN.handleFilePdfChange(e)),
+	fileImg: withFile((e) => CHAT_FULLSCREEN.handleFileImgChange(e)),
+	fileImport: withFile((e) => SETTINGS.handleImportChange(e)),
+};
+
 function wireEvents() {
 	// dispatch() rendert bereits rAF-gebündelt → nach dispatch kein extra render();
 	// reine UI-Navigation ohne dispatch rendert sofort.
@@ -199,213 +403,7 @@ function wireEvents() {
 		if (closedPopovers.sidebar) renderSidebar();
 		if (closedPopovers.main) renderMain();
 		if (!t) return;
-		// Schließende Aktion eines Dialogs (UI.dialog: „Abbrechen“, „Schließen“)
-		if (t.hasAttribute("data-overlay-close")) { closeOverlay(); return; }
-
-		// Darstellung: dieselben zentralen Optionen steuern alle Komponenten über CSS-Tokens.
-		if (t.dataset.accent) { SETTINGS.handleAppearanceSelect("accent", t.dataset.accent); return; }
-		if (t.dataset.removeattachment) { CHAT_FULLSCREEN.handleRemoveAttachment(); return; }
-		// Seitenkontext abwählen — wie ein Anhang entfernen, gilt nur für die aktuelle Seite
-		if (t.dataset.removecontext) { S.sideContextOff = S.currentPageId; RENDER.renderChat(); return; }
-		if (t.id === "btnVoice") { VOICE.toggle("side"); return; }
-		if (t.id === "btnVoiceFull") { VOICE.toggle("full"); return; }
-
-		// Chat umbenennen (Sidebar-Chatliste) — gleicher Dialog wie bei Stapeln
-		if (t.dataset.chatrename) {
-			const list = CHATS.load();
-			const s = list.find((x) => x.id === t.dataset.chatrename);
-			if (!s) return;
-			openPromptDialog("Chat umbenennen", (name) => {
-				s.title = name;
-				CHATS.save(list);
-				render();
-			}, s.title || "");
-			return;
-		}
-		// Schnellstart-Chip im leeren Chat: Prompt-Anfang einsetzen, Cursor ans Ende
-		if (t.dataset.chatsuggest) {
-			const inp = $("mainChatInput") || $("chatInput");
-			if (inp) { inp.value = t.dataset.chatsuggest; inp.focus(); inp.dispatchEvent(new Event("input", { bubbles: true })); }
-			return;
-		}
-		// Codeblock kopieren (Knopf wird in U.highlightCode eingefügt)
-		const copyBtn = t.dataset.codecopy ? t : t.closest("[data-codecopy]");
-		if (copyBtn) {
-			const pre = copyBtn.closest("pre");
-			const code = pre && pre.querySelector("code");
-			if (code) {
-				const text = code.innerText.replace(/\s*$/, "\n");
-				navigator.clipboard.writeText(text).then(() => {
-					copyBtn.classList.add("copied");
-					const prevHtml = copyBtn.innerHTML;
-					copyBtn.innerHTML = icon("check", "i-strong");
-					setTimeout(() => {
-						copyBtn.classList.remove("copied");
-						copyBtn.innerHTML = prevHtml;
-					}, 1600);
-					U.toast("Code kopiert.", "success");
-				}, () => U.toast("Zwischenablage blockiert.", "error"));
-			}
-			return;
-		}
-		// KI-Antwort in die Zwischenablage kopieren
-		if (t.dataset.copymsg) {
-			const m = S.chat.find((x) => x.mid === t.dataset.copymsg) || S.sideChat.find((x) => x.mid === t.dataset.copymsg);
-			if (m) navigator.clipboard.writeText(m.content || "").then(
-				() => U.toast("Antwort kopiert.", "success"),
-				() => U.toast("Zwischenablage blockiert.", "error"));
-			return;
-		}
-		// Review-Overlay: Karte aussetzen und direkt mit der nächsten fälligen weitermachen
-		// Bibliothek: Smart-Sammlungen (Alle/Favoriten/PDFs/Vorlagen/ohne Tag)
-		if (t.dataset.libsmart) {
-			const v = t.dataset.libsmart;
-			S.libSmart = v === "all" || S.libSmart === v ? null : v;
-			renderMain();
-			return;
-		}
-
-		// Sync-Konflikt-Dialog (Popup + Homescreen-Banner/Widget)
-		if (t.dataset.conflictopen != null) {
-			RENDER.openConflictResolver(t.dataset.conflictopen);
-			return;
-		}
-		if (t.dataset.conflictnav) {
-			const cur = S.conflictResolveIndex || 0;
-			RENDER.openConflictResolver(cur + Number(t.dataset.conflictnav));
-			return;
-		}
-		if (t.dataset.conflictresolve) {
-			await RENDER.resolveConflict(t.dataset.conflictresolve);
-			return;
-		}
-		if (t.dataset.conflictpage) {
-			closeOverlay();
-			openPage(t.dataset.conflictpage);
-			return;
-		}
-
-		// Schnellaktionen des Home-Dashboards
-		if (t.dataset.homeaction) {
-			switch (t.dataset.homeaction) {
-				case "search": SEARCH.openPalette(); break;
-				case "newpage": await newPageFlow(S.currentWorkspaceId || Object.keys(S.workspaces)[0] || "default", null); break;
-				case "newchat": startNewChat(); break;
-				case "chats": S.sidebarMode = "chats"; render(); break;
-				case "library": S.view = "library"; S.libFolder = null; render(); break;
-				case "cards": openAnki("study", null); break;
-				case "backup": await SETTINGS.handleBackupNow(); break;
-				case "backup-now": await backupFromHome(t); break;
-				case "backup-setup": SETTINGS.openSettings("sync"); break;
-				case "backup-later": BACKUP.snooze(); break;
-				case "conflicts": RENDER.openConflictResolver(0); break;
-				case "article-read": HOME_ARTICLE.markRead(); break;
-				case "article-history": HOME_ARTICLE.openHistory(); break;
-				case "article-retry": HOME_ARTICLE.retry(); break;
-			}
-			return;
-		}
-
-		// Ein-/Ausklappen — erst nach Persistenz zeichnen (kein Aufblitzen des Defaults)
-		if (t.dataset.collapse) {
-			const key = t.dataset.collapse;
-			await COLLAPSE.toggle(key);
-			if (S.view === "library") renderMain();
-			else if (S.view === "anki" && key.startsWith("deck:")) render();
-			else renderSidebar();
-			return;
-		}
-
-		// Icon-/Cover-Auswahl (auch aus dem Topbar-⋯-Menü erreichbar — Menü vorher schließen,
-		// sonst bleibt es hinter dem Auswahl-Dialog offen)
-		if (t.dataset.iconpick) { closeTopMenu(); openIconPicker(); return; }
-		if (t.dataset.coverpick) { closeTopMenu(); openCoverPicker(); return; }
-		if (t.dataset.coverremove) {
-			if (S.currentPageId) await STATE.dispatch("pageUpdate", { id: S.currentPageId, patch: { cover: null, coverImg: null } });
-			return;
-		}
-		if (t.hasAttribute("data-iconset")) {
-			if (S.currentPageId) await STATE.dispatch("pageUpdate", { id: S.currentPageId, patch: { icon: t.dataset.iconset || null } });
-			closeOverlay();
-			return;
-		}
-		if (t.hasAttribute("data-coverset")) {
-			if (S.currentPageId) await STATE.dispatch("pageUpdate", { id: S.currentPageId, patch: { cover: t.dataset.coverset || null, coverImg: null } });
-			closeOverlay();
-			return;
-		}
-
-		// Breadcrumb: Workspace-Segment öffnet Home für diesen Workspace
-		if (t.dataset.crumbws) {
-			const pg = S.currentPageId ? S.pages[S.currentPageId] : null;
-			if (pg) S.currentWorkspaceId = pg.workspaceId || "default";
-			openHomeOverview();
-			return;
-		}
-
-		// Tab-Leiste: Tab öffnen / schließen / neuer Tab (Notion-artig: + = neuer Tab)
-		if (t.dataset.tabopen) { openPage(t.dataset.tabopen, { replaceHistory: true }); return; }
-		if (t.dataset.tabclose) { closeTab(t.dataset.tabclose); return; }
-		if (t.dataset.tabnew != null || t.id === "btnTabNew") {
-			// Plus: Notion-artiges Menü „In neuem Tab öffnen…“ (Suche + Neue Seite / Chat)
-			SEARCH.openNewTabMenu();
-			return;
-		}
-
-		if (await handleChatClick(t)) return;
-
-		if (await handleAnkiClick(t, e)) return;
-
-		// Workspace als Markdown-ZIP exportieren (Einstellungen → Backup)
-		if (t.dataset.zipws) {
-			try { await LIBRARY.exportWorkspaceZip(t.dataset.zipws); }
-			catch (error) { U.toast("Workspace-Export fehlgeschlagen: " + (error?.message || error), "error"); }
-			return;
-		}
-
-		if (await handlePageClick(t, e)) return;
-
-		// Chat-Verlauf: laufende Antworten bleiben an ihrer Sitzung gebunden.
-		if (t.dataset.newchat) { startNewChat(); return; }
-		// Verlauf im Seitenchat: alte Unterhaltung direkt im Panel weiterführen
-		// (kein Tab-Wechsel wie bei data-chat).
-		if (t.dataset.sidechat) {
-			CHAT_FULLSCREEN.saveSideChat();
-			const s = CHATS.get(t.dataset.sidechat);
-			S.chatHistOpen = false;
-			S.sideChat = CHATS.messages(s?.id);
-			S.sideChatId = s ? s.id : null;
-			render();
-			return;
-		}
-		if (t.dataset.chat) {
-			saveCurrentChat();
-			openPage("chat:" + t.dataset.chat);
-			return;
-		}
-
-		// Undo/Redo aus dem ⋯-Menü der Seite — nutzt dieselben Stapel wie Strg+Z / Strg+Y
-		if (t.dataset.editundo || t.dataset.editredo) {
-			const redo = !!t.dataset.editredo;
-			S.topMenu = null;
-			RENDER.renderMain();
-			await EDITOR.undoRedo(redo);
-			return;
-		}
-
-		// Seite öffnen (Sidebar, Home-Karte, Bibliothek oder Breadcrumb-Vorfahre)
-		if (t.dataset.page) {
-			if (e.altKey) { SPLIT.open(t.dataset.page); return; }
-			const newTab = !!(e.ctrlKey || e.metaKey);
-			openPage(t.dataset.page, { newTab });
-			return;
-		}
-
-		// Darstellungs-Umschalter über die Map statt 14 case-Zeilen
-		const appearance = APPEARANCE_BTN[t.id];
-		if (appearance) { SETTINGS.handleAppearanceSelect(...appearance); return; }
-
-		await handleButtonClick(t);
+		await runClickAction(t, e);
 	});
 
 	// Eingaben (Delegation) — inkl. Live-Vorschau im Split-Modus
@@ -449,83 +447,7 @@ function wireEvents() {
 			await STATE.dispatch("pageUpdate", { id: row.id, patch: { props } });
 			return;
 		}
-		if (e.target.id === "inpThemeFollowSystem") {
-			SETTINGS.handleSystemThemeToggle(!!e.target.checked);
-			return;
-		}
-		if (e.target.id === "inpSyncSecrets") {
-			await SETTINGS.handleSyncSecretsToggle(!!e.target.checked);
-			return;
-		}
-		if (e.target.id === "inpDriveAutoSyncMinutes") {
-			await SETTINGS.handleDriveAutoSyncMinutes(e.target.value);
-			return;
-		}
-		if (e.target.id === "inpDriveMode") {
-			await SETTINGS.handleDriveMode(e.target.value);
-			return;
-		}
-		if (e.target.id === "inpDriveSyncAfterChange") {
-			await SETTINGS.handleDriveSyncAfterChange(!!e.target.checked);
-			return;
-		}
-		if (e.target.id === "inpReduceMotion") {
-			SETTINGS.handleAppearanceSelect("motion", e.target.checked ? "reduced" : "full");
-			return;
-		}
-		if (e.target.id === "inpOverlearn") {
-			SETTINGS.handleAppearanceSelect("overlearn", e.target.checked ? "on" : "off");
-			return;
-		}
-		if (e.target.id === "inpConfidence") {
-			SETTINGS.handleAppearanceSelect("confidence", e.target.checked ? "on" : "off");
-			return;
-		}
-		if (e.target.id === "inpBreakReminder") {
-			SETTINGS.handleAppearanceSelect("breakReminder", e.target.checked ? "1" : "0");
-			return;
-		}
-		if (e.target.id === "inpTelemetry") {
-			SETTINGS.handleAppearanceSelect("telemetry", e.target.checked ? "on" : "off");
-			return;
-		}
-		if (e.target.id === "inpAlwaysTools") {
-			await STATE.dispatch("settingsSet", { alwaysSendTools: !!e.target.checked });
-			return;
-		}
-		if (e.target.id === "inpEmbed") {
-			const [embedProviderId = "", ...modelParts] = e.target.value.split("::");
-			await STATE.dispatch("settingsSet", { embedProviderId, embedModel: modelParts.join("::") });
-			RAG.reindexStale();
-			return;
-		}
-		if (e.target.id === "pageTitle") {
-			const pg = S.pages[e.target.dataset.pageid];
-			// Titel sind einzeilig (eingefügter Text kann Zeilenumbrüche mitbringen).
-			const title = e.target.value.replace(/\s*[\r\n]+\s*/g, " ").trim();
-			if (pg && title) {
-				await STATE.dispatch("pageUpdate", { id: pg.id, patch: { title } });
-				RAG.queuePage(pg.id);
-			}
-		}
-		if (e.target.id === "modelSelect") {
-			await STATE.dispatch("settingsSet", { aiModel: e.target.value });
-			AI.detectThinkingCapabilities().then(renderModelBar, renderModelBar);
-			SETTINGS.checkAI();
-		}
-		if (e.target.id === "fileAttachment" && e.target.files[0]) {
-			if (e.target.files[0].type === "application/pdf") await CHAT_FULLSCREEN.handleFilePdfChange(e);
-			else if (e.target.files[0].type.startsWith("image/")) CHAT_FULLSCREEN.handleFileImgChange(e);
-		}
-		if (e.target.id === "filePdf" && e.target.files[0]) {
-			await CHAT_FULLSCREEN.handleFilePdfChange(e);
-		}
-		if (e.target.id === "fileImg" && e.target.files[0]) {
-			CHAT_FULLSCREEN.handleFileImgChange(e);
-		}
-		if (e.target.id === "fileImport" && e.target.files[0]) {
-			await SETTINGS.handleImportChange(e);
-		}
+		await CHANGE_BY_ID[e.target.id]?.(e);
 	});
 
 	wireSidebarEvents();

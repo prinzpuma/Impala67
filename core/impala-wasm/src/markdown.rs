@@ -22,6 +22,37 @@ fn block_from(v: &JsValue) -> Result<Block, JsError> {
     serde_json::from_value(v).map_err(|e| JsError::new(&format!("Block unlesbar: {e}")))
 }
 
+/// Inline-Markdown eines Textblocks in lückenlose Läufe (UTF-16) – dieselbe Regel wie in den nativen
+/// Apps; der Editor baut daraus sein HTML (`web/editor-inline.js`). Gepackt statt als Objekte, weil
+/// der Editor das je Textblock aufruft (JSON kostete das 15-Fache): Läufe durch `\u{1}` getrennt, je
+/// Lauf `start \u{2} end \u{2} Art (t/m/f) \u{2} Bits (fett 1, kursiv 2, durch 4, unter 8, Code 16)
+/// \u{2} Farbe \u{2} Hintergrund \u{2} Link`. Mehrere Texte auf einmal (ein Aufruf je Seite statt je
+/// Block): Texte und Ergebnisse durch `\u{3}` getrennt.
+#[wasm_bindgen(js_name = mdInlineRuns)]
+pub fn inline_runs(texts: &str) -> String {
+    texts.split('\u{3}').map(pack_runs).collect::<Vec<_>>().join("\u{3}")
+}
+
+fn pack_runs(text: &str) -> String {
+    use impala_markdown::InlineKind;
+    let mut out = String::new();
+    for r in impala_markdown::inline_runs(text) {
+        let s = &r.style;
+        let bits = s.bold as u8 | (s.italic as u8) << 1 | (s.strike as u8) << 2 | (s.underline as u8) << 3 | (s.code as u8) << 4;
+        let kind = match r.kind {
+            InlineKind::Text => 't',
+            InlineKind::Marker => 'm',
+            InlineKind::Math => 'f',
+        };
+        if !out.is_empty() {
+            out.push('\u{1}');
+        }
+        let opt = |o: &Option<String>| o.as_deref().unwrap_or("").to_owned();
+        out.push_str(&format!("{}\u{2}{}\u{2}{kind}\u{2}{bits}\u{2}{}\u{2}{}\u{2}{}", r.start, r.end, opt(&s.color), opt(&s.bg), opt(&s.link)));
+    }
+    out
+}
+
 /// Markdown → Blöcke. `uid` liefert die Block-IDs (`U.uid`).
 #[wasm_bindgen(js_name = mdParse)]
 pub fn parse(md: &str, uid: &Function) -> JsValue {

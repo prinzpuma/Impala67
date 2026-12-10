@@ -175,6 +175,7 @@ const APP_FILES = [
 	"./heft-stroke-draw.js",
 	"./heft-ink-render.js",
 	"./heft-ink-worker.js",
+	"./render-chat.js",
 	"./heft-input.js",
 	"./heft-store.js",
 	"./heft-paint.js",

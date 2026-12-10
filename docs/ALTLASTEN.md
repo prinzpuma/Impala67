@@ -113,9 +113,15 @@ Offen bzw. verworfen:
   Gestenende sie an; Menü-Schließen ohne `setTimeout(0)`; Radierer-Halten ohne Timer für die Klick-Sperre.
 - Offen: `heft-input.js` (642) und `heft-viewport.js` (746) liegen noch leicht über ~600 Zeilen.
 
-**Stand Neuschreib-Auftrag** (`docs/altlasten/NEUSCHREIB-AUFTRAG.md`, 10.12.): Phasen 1–5 erledigt und lokal committet.
-Phase 6 (iPad `HeftCanvas.swift` aufteilen, Rückgängig über den Kern) ist angehalten: Swift baut nur auf macOS, prüfbar
-erst über `ios-build.yml` (Push nötig). Danach: Phase 7 (Wissenslandkarte in den Kern), Phase 8 (PWA-Aufräumen).
+## PWA-Aufräumen (Phase 8, 10.12.)
+
+- `web/app.js` `wireEvents`: von Einzel-Selektoren auf Aktionstabelle umgestellt.
+- `web/experimente.js`: `MutationObserver` auf `document.body` durch Ereignis `anki:study-rendered` aus `web/render-anki.js` ersetzt.
+- `web/render.js`: Chat-Rendering in `web/render-chat.js` ausgelagert (in `APP_FILES` im Service Worker), kein Zustand mehr am DOM.
+- `web/editor-inline.js`: `inlineHtml` nutzt `CORE.mdInlineRuns` (gepackter Batch-Abruf mit `prefetchInline`, HTML-Cache, `opt-level = 3` für `impala-markdown`); Rundreise und Escaping (`\$`) verlustfrei.
+
+**Stand Neuschreib-Auftrag** (`docs/altlasten/NEUSCHREIB-AUFTRAG.md`, 10.12.): Phasen 1–5 und 8 erledigt und lokal committet.
+Offen: Phase 7 (Wissenslandkarte in den Kern), Phase 6 (iPad `HeftCanvas.swift` aufteilen, Rückgängig über den Kern).
 
 **Reihenfolge der Neufassung** (Vorschlag aus dem Bericht): erst Bugs 1–8 beheben (S je Bug), dann Sperrweg vereinheitlichen
 (nur `CoreGuard`), dann je Fachgebiet Logik und Typen ins Fach-Crate ziehen (Heft-Undo, Uhr, Noten, Konflikte zuerst),

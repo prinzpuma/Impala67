@@ -40,6 +40,7 @@ import { attachOutline, scheduleOutlineRefresh } from "./editor-outline.js";
 import { wireSelBar, hideSelBar } from "./editor-selbar.js";
 import {
 	inlineHtml,
+	prefetchInline,
 	mdFromEditable,
 	splitFieldAtCaret,
 	hydrateKatex,
@@ -628,6 +629,11 @@ export const EDITOR = (() => {
 		const pg = S.pages[pageId];
 		const displayBlocks = blocks.filter((b) => !isPdfDuplicateBlock(b, pg));
 		listNums = numberBlocks();
+		// Inline-Markdown aller Blöcke in einem Kern-Aufruf (sonst je Block einer, siehe editor-inline.js).
+		const texts = [];
+		const collect = (bs) => bs.forEach((b) => { if (b.text) texts.push(b.text); if (b.children) collect(b.children); });
+		collect(displayBlocks);
+		prefetchInline(texts);
 		const parts = displayBlocks.map((b) => [b.id, blockHtml(b)]);
 		const kids = childPagesHtml();
 		if (kids) parts.push(["childpages", kids]);

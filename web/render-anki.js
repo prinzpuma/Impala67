@@ -157,6 +157,8 @@ function renderAnki(main) {
 		U.renderMath(main);
 		U.highlightCode(main);
 		hydrateImages(main);
+		// Lernkarte steht im DOM: Experimente (experimente.js) hängen ihre Knöpfe an.
+		if (isStudy) BUS.emit("anki:study-rendered", main);
 		if (S.deckMenuOpenName && S.deckMenuLocation === "main") {
 			const name = CSS.escape(S.deckMenuOpenName);
 			const anchor = main.querySelector(`[data-deckmenu="${name}"]`);

@@ -46,6 +46,10 @@ opt-level = 3
 [profile.release.package.impala-heft]
 opt-level = 3
 
+# Inline-Markdown läuft je Textblock bei jedem Editor-Rendern.
+[profile.release.package.impala-markdown]
+opt-level = 3
+
 [workspace.lints.rust]
 unsafe_code = "forbid"
 

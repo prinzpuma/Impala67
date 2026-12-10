@@ -5802,6 +5802,35 @@ export function mdIndentBlock(block, delta) {
 }
 
 /**
+ * Inline-Markdown eines Textblocks in lückenlose Läufe (UTF-16) – dieselbe Regel wie in den nativen
+ * Apps; der Editor baut daraus sein HTML (`web/editor-inline.js`). Gepackt statt als Objekte, weil
+ * der Editor das je Textblock aufruft (JSON kostete das 15-Fache): Läufe durch `\u{1}` getrennt, je
+ * Lauf `start \u{2} end \u{2} Art (t/m/f) \u{2} Bits (fett 1, kursiv 2, durch 4, unter 8, Code 16)
+ * \u{2} Farbe \u{2} Hintergrund \u{2} Link`. Mehrere Texte auf einmal (ein Aufruf je Seite statt je
+ * Block): Texte und Ergebnisse durch `\u{3}` getrennt.
+ * @param {string} texts
+ * @returns {string}
+ */
+export function mdInlineRuns(texts) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(texts, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.mdInlineRuns(retptr, ptr0, len0);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred2_0 = r0;
+        deferred2_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export5(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
  * @param {any} blocks
  * @returns {any}
  */
@@ -6870,7 +6899,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5775(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5733(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -6912,7 +6941,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5775(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_5733(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7001,8 +7030,8 @@ function __wbg_get_imports() {
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 200, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5718);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 199, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5676);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -7029,14 +7058,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_5775(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_5775(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_5733(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_5733(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_5718(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_5676(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_5718(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_5676(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

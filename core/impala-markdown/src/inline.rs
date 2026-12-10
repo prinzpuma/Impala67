@@ -42,15 +42,16 @@ pub struct InlineRun {
     pub style: InlineStyle,
 }
 
-/// Link-Ziel, das angetippt werden darf (kein `javascript:` aus Import oder KI-Text).
+/// Link-Ziel, das angetippt werden darf (kein `javascript:` aus Import oder KI-Text). Relative
+/// Pfade (`/`, `./`, `../`) gelten wie in der PWA als harmlos.
 pub fn is_safe_href(href: &str) -> bool {
     let h = href.trim_start().to_ascii_lowercase();
-    ["http:", "https:", "mailto:", "tel:", "#"].iter().any(|p| h.starts_with(p))
+    ["http:", "https:", "mailto:", "tel:", "#", "/", "./", "../"].iter().any(|p| h.starts_with(p))
 }
 
 /// Text in Läufe zerlegen.
 pub fn inline_runs(text: &str) -> Vec<InlineRun> {
-    let mut w = Walker { text, out: Vec::new() };
+    let mut w = Walker { text, out: Vec::new(), mark: (0, 0) };
     w.walk(0, text.len(), &InlineStyle::default());
     w.out
 }
@@ -78,11 +79,16 @@ enum Wrap {
 struct Walker<'a> {
     text: &'a str,
     out: Vec<InlineRun>,
+    /// Zuletzt umgerechnete Stelle (Byte, UTF-16): Läufe kommen aufsteigend, so zählt jedes Zeichen nur einmal.
+    mark: (usize, u32),
 }
 
 impl Walker<'_> {
-    fn u16(&self, byte: usize) -> u32 {
-        self.text[..byte].encode_utf16().count() as u32
+    fn u16(&mut self, byte: usize) -> u32 {
+        let (b, u) = if byte >= self.mark.0 { self.mark } else { (0, 0) };
+        let u = u + self.text[b..byte].encode_utf16().count() as u32;
+        self.mark = (byte, u);
+        u
     }
 
     fn push(&mut self, from: usize, to: usize, kind: InlineKind, style: &InlineStyle) {
@@ -166,6 +172,8 @@ impl Walker<'_> {
         let s = &self.text[..to];
         let mut at = pos;
         while at < to {
+            // Nur an diesen Zeichen kann eine Regel beginnen (alle ASCII): den Rest überspringen.
+            at += s.as_bytes()[at..to].iter().position(|b| b"[`{=*~<$\\".contains(b))?;
             if let Some((end, hit)) = rule_at(s, at, seg) {
                 return Some((at, end, hit));
             }
