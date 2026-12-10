@@ -1,3 +1,4 @@
+use super::helpers::*;
 use super::*;
 use impala_net::{Method, NetError, Request, Response};
 use std::sync::atomic::AtomicUsize;

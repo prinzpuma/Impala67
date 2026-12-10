@@ -1,0 +1,109 @@
+//! Fremde Events übernehmen: Import, Zugangsdaten-Regel, Nacharbeit.
+
+use super::*;
+
+// ---------------------------------------------------------------------------
+// Fremd-Events übernehmen (gemeinsam für alle Transporte)
+
+/// `settings.syncSecrets !== false`.
+pub(crate) fn allow_secrets(inner: &Inner) -> bool {
+    inner.model.state().settings.get("syncSecrets") != Some(Value::Bool(false))
+}
+
+/// Nach einem Durchgang mit Importen: falls Events außer der Reihe angewandt wurden, den Zustand
+/// sortiert neu laden – einmal je Durchgang, nicht je Portion. Einen Checkpoint schreibt diese
+/// Funktion nicht: Er serialisiert den ganzen Zustand und hält dabei die Sperre, an der jeder
+/// Aufruf der Oberfläche wartet (wie `checkpoint-scheduler.js` der PWA nicht nach jedem Sync).
+/// Das übernimmt die App beim Wechsel in den Hintergrund ([`ImpalaCore::save_checkpoint`]).
+pub(crate) fn settle_remote(shared: &Shared) {
+    // Gemeldet wird beim Freigeben der Sperre.
+    let mut inner = crate::guard(shared);
+    if !std::mem::take(&mut inner.remote_imported) || inner.model.replay_ordered() {
+        return;
+    }
+    if inner.reload().is_ok() {
+        inner.note_everything(true);
+    }
+}
+
+/// Ergebnis von [`Inner::import_remote`].
+#[derive(Debug, Default)]
+pub(crate) struct RemoteImport {
+    /// Zahl neu geschriebener Events.
+    pub imported_count: usize,
+    pub conflicts: Vec<Conflict>,
+    pub merged: Vec<Merged>,
+}
+
+impl Inner {
+    /// Wie `DB.importAll` mit Konflikt-Prüfung, danach `applyRemoteEvents`. `payload` hat das
+    /// `exportAll`-Format (`events`, optional `blobs`); `allow_secrets` aus der Einstellung
+    /// `syncSecrets`. Gemeinsam für alle Transporte (Cloudflare, Drive).
+    ///
+    /// Abweichung von der PWA: Kollidiert ein verspätetes Fremd-Event mit neueren Events (z. B. eine
+    /// ältere fremde Änderung derselben Seite nach einer neueren eigenen), überschrieb es dort den
+    /// neueren Stand bis zum nächsten Start. Hier wird der Zustand dann gleich sortiert neu geladen.
+    pub(crate) fn import_remote(
+        &mut self,
+        payload: &Value,
+        unsynced_after_seq: u64,
+        source: &str,
+        allow_secrets: bool,
+    ) -> Result<RemoteImport, crate::CoreError> {
+        let opts = ImportOptions { remote: Some(source.to_owned()), deny_secrets: !allow_secrets };
+        let Inner { storage, model, clock, .. } = self;
+        let mut prepared = storage.prepare_import(payload, &opts)?;
+        let has_blobs = payload.get("blobs").and_then(Value::as_object).is_some_and(|b| !b.is_empty());
+        if prepared.fresh.is_empty() && !has_blobs {
+            return Ok(RemoteImport::default());
+        }
+        // Uhr vor den abgeleiteten Events nachziehen (Merge/Konfliktkopien müssen später datiert sein).
+        for t in prepared.fresh.iter().filter_map(|ev| ev.get("t").and_then(Value::as_str)) {
+            clock.observe(t);
+        }
+        let local = storage.own_events_after(unsynced_after_seq)?;
+        let fresh_ids: HashSet<String> =
+            prepared.fresh.iter().filter_map(|ev| ev.get("id").and_then(impala_storage::event::id_key)).collect();
+        // Eine nicht lesbare Historie ist ein Fehler, keine leere (sonst falsche Merge-Entscheidungen);
+        // dann wird nichts übernommen und der nächste Durchgang versucht es erneut.
+        let mut history_err = None;
+        let found = {
+            let storage: &dyn Storage = &*storage;
+            let known = |id: &str| {
+                fresh_ids.contains(id) || storage.known_ids(&[id.to_owned()]).is_ok_and(|ids| !ids.is_empty())
+            };
+            let mut history = || {
+                storage.events_after(0, None, None).unwrap_or_else(|e| {
+                    history_err = Some(e);
+                    Vec::new()
+                })
+            };
+            let state = model.state();
+            let page_info = |id: &str| state.page_info(id);
+            let mut now = || clock.now();
+            conflict::detect_import_conflicts(
+                &mut prepared.fresh,
+                ImportContext {
+                    local: &local,
+                    unsynced_after_seq,
+                    known: &known,
+                    history: &mut history,
+                    page_info: &page_info,
+                    now: &mut now,
+                },
+            )
+        };
+        if let Some(e) = history_err {
+            return Err(e.into());
+        }
+        let imported = storage.commit_import(prepared)?.imported;
+        let imported_count = imported.len();
+        self.remote_imported |= imported_count > 0;
+        // Außer der Reihe angewandt (`replay_ordered`): neu geladen wird erst in `settle_remote`.
+        self.apply_remote(imported.into_iter().filter_map(LogEvent::from_object_owned).collect());
+        // Die Events sind übernommen; scheitert nur das Vormerken, findet `conflicts()` die
+        // Konfliktkopien trotzdem (als gerettete Alt-Kopien).
+        let _ = self.remember_conflicts(found.conflicts.clone());
+        Ok(RemoteImport { imported_count, conflicts: found.conflicts, merged: found.merged })
+    }
+}

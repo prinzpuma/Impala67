@@ -1,5 +1,6 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+use super::assistant::AiAssistant;
 use super::*;
 use crate::rag::{EmbedFailure, TextEmbedder};
 
