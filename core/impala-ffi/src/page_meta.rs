@@ -5,13 +5,14 @@
 use impala_model::command::{Command, Rule};
 use serde_json::Value;
 
-use crate::{CoreError, ImpalaCore, Inner, not_found};
+use crate::{CoreError, ImpalaCore, Inner, invalid, not_found};
 
 impl Inner {
     /// Befehl prüfen und sein Event bauen, ohne es zu schreiben (`None`: ändert nichts).
     pub(crate) fn command_event(&self, cmd: &Command) -> Result<Option<(&'static str, Value)>, CoreError> {
         cmd.event(self.model.state()).map_err(|rule| match rule {
             Rule::PageNotFound(id) => not_found("page", &id),
+            Rule::IntoOwnSubtree => invalid("Seite kann nicht in ihren eigenen Teilbaum."),
         })
     }
 

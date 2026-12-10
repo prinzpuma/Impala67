@@ -1,6 +1,7 @@
 //! Seiten über das Anlegen/Ändern hinaus: Verschieben, Archiv, Papierkorb, endgültig löschen,
 //! Rückverweise, Verlauf, Workspaces und Einstellungen – mit denselben Events wie die PWA.
 
+use impala_model::command::Command;
 use impala_model::query::{page_history, sort_key_of};
 use impala_model::{LogEvent, Page};
 use impala_storage::Storage;
@@ -87,17 +88,10 @@ impl ImpalaCore {
         let moved_ws = inner.page_ref(&id)?.workspace().to_owned();
         let parent = parent_id.filter(|p| !p.is_empty());
         let workspace = match &parent {
-            Some(p) => {
-                let ws = inner.page_ref(p)?.workspace().to_owned();
-                if inner.model.state().page_in_tree(Some(p), &id) {
-                    return Err(invalid("Seite kann nicht in ihren eigenen Teilbaum."));
-                }
-                ws
-            }
+            Some(p) => inner.page_ref(p)?.workspace().to_owned(),
             None => moved_ws,
         };
-        let mut payload = json!({ "id": id, "parentId": parent });
-        if let Some(index) = index {
+        let order = index.map(|index| {
             let state = inner.model.state();
             let sibs: Vec<&Page> = state
                 .children_of(parent.as_deref(), Some(&workspace), None)
@@ -107,44 +101,36 @@ impl ImpalaCore {
             let pos = (index as usize).min(sibs.len());
             let prev = pos.checked_sub(1).and_then(|i| sibs.get(i)).map(|p| sort_key_of(p));
             let next = sibs.get(pos).map(|p| sort_key_of(p));
-            let order = match (prev, next) {
+            match (prev, next) {
                 (Some(a), Some(b)) => (a + b) / 2.0,
                 (Some(a), None) => a + ORDER_STEP,
                 (None, Some(b)) => b - ORDER_STEP,
                 (None, None) => std::time::SystemTime::now()
                     .duration_since(std::time::UNIX_EPOCH)
                     .map_or(0.0, |d| d.as_millis() as f64),
-            };
-            payload["order"] = Value::from(order);
-        }
-        inner.dispatch("pageMove", payload)?;
+            }
+        });
+        inner.run_command(Command::PageMove { id: id.clone(), parent, order })?;
         inner.move_subtree_to_workspace(&id, &workspace)
     }
 
     /// Seite samt Unterseiten in einen anderen Workspace (als Wurzel).
     pub fn move_page_to_workspace(&self, id: String, workspace_id: String) -> Result<(), CoreError> {
         let mut inner = self.lock();
-        inner.page_ref(&id)?;
         if inner.page_ref(&id)?.parent().is_some() {
-            inner.dispatch("pageMove", json!({ "id": id, "parentId": Value::Null }))?;
+            inner.run_command(Command::PageMove { id: id.clone(), parent: None, order: None })?;
         }
         inner.move_subtree_to_workspace(&id, &workspace_id)
     }
 
     /// Aus dem Papierkorb zurückholen.
     pub fn restore_page(&self, id: String) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        inner.page_ref(&id)?;
-        inner.dispatch("pageRestore", json!({ "id": id }))?;
-        Ok(())
+        self.run_command(Command::PageRestore { id })
     }
 
     /// Endgültig löschen (nur aus dem Papierkorb anbieten).
     pub fn delete_page_forever(&self, id: String) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        inner.page_ref(&id)?;
-        inner.dispatch("pageDelete", json!({ "id": id }))?;
-        Ok(())
+        self.run_command(Command::PageDelete { id })
     }
 
     /// Papierkorb leeren.
@@ -152,24 +138,18 @@ impl ImpalaCore {
         let mut inner = self.lock();
         let ids: Vec<String> = inner.model.state().trashed_pages().iter().map(|p| p.id().to_owned()).collect();
         for id in &ids {
-            inner.dispatch("pageDelete", json!({ "id": id }))?;
+            inner.run_command(Command::PageDelete { id: id.clone() })?;
         }
         Ok(ids.len() as u32)
     }
 
     /// Seite samt Unterseiten ins Archiv.
     pub fn archive_page(&self, id: String) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        inner.page_ref(&id)?;
-        inner.dispatch("pageArchive", json!({ "id": id }))?;
-        Ok(())
+        self.run_command(Command::PageArchive { id })
     }
 
     pub fn unarchive_page(&self, id: String) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        inner.page_ref(&id)?;
-        inner.dispatch("pageUnarchive", json!({ "id": id }))?;
-        Ok(())
+        self.run_command(Command::PageUnarchive { id })
     }
 
     /// Wurzeln archivierter Teilbäume, zuletzt archivierte zuerst.

@@ -44,8 +44,7 @@ impl ImpalaCore {
 
     /// Seite in den Papierkorb.
     pub fn trash_page(&self, id: String) -> Result<(), CoreError> {
-        self.lock().dispatch("pageTrash", json!({ "id": id }))?;
-        Ok(())
+        self.run_command(Command::PageTrash { id })
     }
 
     pub fn page(&self, id: String) -> Option<PageDetail> {

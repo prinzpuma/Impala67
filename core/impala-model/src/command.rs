@@ -19,6 +19,18 @@ pub struct DbColumn {
 /// Eine Nutzerabsicht, die höchstens ein Event erzeugt.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Command {
+    /// Seite (samt Unterseiten) in den Papierkorb.
+    PageTrash { id: String },
+    /// Aus dem Papierkorb zurückholen.
+    PageRestore { id: String },
+    /// Endgültig löschen.
+    PageDelete { id: String },
+    /// Seite samt Unterseiten ins Archiv.
+    PageArchive { id: String },
+    /// Aus dem Archiv zurückholen.
+    PageUnarchive { id: String },
+    /// Unter neue Eltern (`None`: Wurzel) verschieben, auf Wunsch mit neuem Sortierwert.
+    PageMove { id: String, parent: Option<String>, order: Option<f64> },
     /// Titel und/oder Inhalt ändern (`None` = unverändert; beides `None`: kein Event).
     PageEdit { id: String, title: Option<String>, content: Option<String> },
     /// Seite als Favorit markieren oder die Markierung entfernen.
@@ -46,6 +58,8 @@ pub enum Command {
 pub enum Rule {
     /// Die Seite gibt es nicht.
     PageNotFound(String),
+    /// Eine Seite kann nicht unter sich selbst oder in ihren eigenen Teilbaum.
+    IntoOwnSubtree,
 }
 
 /// Wahrheitswerte wie `if (pageObj.subject)` als Text (`String(...)`).
@@ -81,11 +95,41 @@ impl Command {
     pub fn event(&self, state: &State) -> Result<Option<(&'static str, Value)>, Rule> {
         let id = self.page_id();
         let page = state.pages.get(id).ok_or_else(|| Rule::PageNotFound(id.to_owned()))?;
-        Ok(self.patch(page).map(|patch| ("pageUpdate", json!({ "id": id, "patch": patch }))))
+        let only_id = |kind| Some((kind, json!({ "id": id })));
+        Ok(match self {
+            Command::PageTrash { .. } => only_id("pageTrash"),
+            Command::PageRestore { .. } => only_id("pageRestore"),
+            Command::PageDelete { .. } => only_id("pageDelete"),
+            Command::PageArchive { .. } => only_id("pageArchive"),
+            Command::PageUnarchive { .. } => only_id("pageUnarchive"),
+            Command::PageMove { parent, order, .. } => {
+                if let Some(p) = parent.as_deref().filter(|p| !p.is_empty()) {
+                    if !state.pages.contains_key(p) {
+                        return Err(Rule::PageNotFound(p.to_owned()));
+                    }
+                    if state.page_in_tree(Some(p), id) {
+                        return Err(Rule::IntoOwnSubtree);
+                    }
+                }
+                let mut payload = json!({ "id": id, "parentId": parent });
+                if let Some(order) = order {
+                    payload["order"] = Value::from(*order);
+                }
+                Some(("pageMove", payload))
+            }
+            _ => self.patch(page).map(|patch| ("pageUpdate", json!({ "id": id, "patch": patch }))),
+        })
     }
 
+    /// Änderungen über `pageUpdate`; `None`: nichts zu ändern.
     fn patch(&self, page: &Page) -> Option<Map<String, Value>> {
         Some(match self {
+            Command::PageTrash { .. }
+            | Command::PageRestore { .. }
+            | Command::PageDelete { .. }
+            | Command::PageArchive { .. }
+            | Command::PageUnarchive { .. }
+            | Command::PageMove { .. } => return None,
             Command::PageEdit { title, content, .. } => {
                 let mut patch = Map::new();
                 if let Some(t) = title {
@@ -137,7 +181,13 @@ impl Command {
 
     fn page_id(&self) -> &str {
         match self {
-            Command::PageEdit { id, .. }
+            Command::PageTrash { id }
+            | Command::PageRestore { id }
+            | Command::PageDelete { id }
+            | Command::PageArchive { id }
+            | Command::PageUnarchive { id }
+            | Command::PageMove { id, .. }
+            | Command::PageEdit { id, .. }
             | Command::PageSetFavorite { id, .. }
             | Command::PageSetTemplate { id, .. }
             | Command::PageSetIcon { id, .. }
@@ -157,10 +207,11 @@ mod tests {
     use crate::event::Event;
     use crate::model::Model;
 
-    /// Seite `p1` mit Fach „Mathe“ und einem Zellwert.
+    /// Seite `p1` mit Fach „Mathe“ und einem Zellwert, daneben `p0`.
     fn state() -> State {
         let mut m = Model::new();
         let events = [
+            ("pageCreate", json!({ "id": "p0", "title": "Z" })),
             ("pageCreate", json!({ "id": "p1", "title": "A" })),
             ("pageUpdate", json!({ "id": "p1", "patch": { "subject": "Mathe", "props": { "Note": "1" } } })),
         ];
@@ -175,7 +226,13 @@ mod tests {
         let (kind, payload) = cmd.event(state).unwrap()?;
         // Gegenprobe: der Leser des Modells versteht das Event als Änderung derselben Seite.
         match Event::parse(kind, &payload) {
-            Event::PageUpdate { id, .. } => assert_eq!(id.as_deref(), Some("p1")),
+            Event::PageUpdate { id, .. }
+            | Event::PageMove { id, .. }
+            | Event::PageTrash { id }
+            | Event::PageRestore { id }
+            | Event::PageDelete { id }
+            | Event::PageArchive { id }
+            | Event::PageUnarchive { id } => assert_eq!(id.as_deref(), Some("p1")),
             other => panic!("falsch gedeutet: {other:?}"),
         }
         Some(format!("{kind} {}", serde_json::to_string(&payload).unwrap()))
@@ -213,6 +270,23 @@ mod tests {
     }
 
     #[test]
+    fn lebenszyklus_und_verschieben_byte_gleich() {
+        let s = state();
+        let id = || "p1".to_owned();
+        let t = |cmd| text(&s, cmd).unwrap_or_default();
+        assert_eq!(t(Command::PageTrash { id: id() }), r#"pageTrash {"id":"p1"}"#);
+        assert_eq!(t(Command::PageRestore { id: id() }), r#"pageRestore {"id":"p1"}"#);
+        assert_eq!(t(Command::PageDelete { id: id() }), r#"pageDelete {"id":"p1"}"#);
+        assert_eq!(t(Command::PageArchive { id: id() }), r#"pageArchive {"id":"p1"}"#);
+        assert_eq!(t(Command::PageUnarchive { id: id() }), r#"pageUnarchive {"id":"p1"}"#);
+        assert_eq!(t(Command::PageMove { id: id(), parent: None, order: None }), r#"pageMove {"id":"p1","parentId":null}"#);
+        assert_eq!(
+            t(Command::PageMove { id: id(), parent: Some("p0".into()), order: Some(1.5) }),
+            r#"pageMove {"id":"p1","parentId":"p0","order":1.5}"#
+        );
+    }
+
+    #[test]
     fn ohne_aenderung_kein_event() {
         let s = state();
         let id = || "p1".to_owned();
@@ -225,5 +299,13 @@ mod tests {
     fn unbekannte_seite_wird_abgelehnt() {
         let cmd = Command::PageSetFavorite { id: "fehlt".into(), favorite: true };
         assert_eq!(cmd.event(&state()), Err(Rule::PageNotFound("fehlt".into())));
+        let cmd = Command::PageMove { id: "p1".into(), parent: Some("fehlt".into()), order: None };
+        assert_eq!(cmd.event(&state()), Err(Rule::PageNotFound("fehlt".into())));
+    }
+
+    #[test]
+    fn nicht_in_den_eigenen_teilbaum() {
+        let cmd = Command::PageMove { id: "p1".into(), parent: Some("p1".into()), order: None };
+        assert_eq!(cmd.event(&state()), Err(Rule::IntoOwnSubtree));
     }
 }
