@@ -18,28 +18,16 @@ import { EMBEDDINGS, LOCAL_EMBED_MODEL_ID } from "./embedding.js";
 import { STORAGE_TOOLS } from "./storage-tools.js";
 import { openStackDialog, confirmStack } from "./ui.js";
 
+const byId = (id) => document.getElementById(id);
 const renderStatusDot = () => BUS.emit("ui:render-status-dot");
 const render = (opts) => BUS.emit("ui:render", opts);
 const closeOverlay = (el) => BUS.emit("ui:close-overlay", el);
+const getAppVersion = () => (typeof window.getAppVersion === "function" ? window.getAppVersion() : null) || window.APP_VERSION || "unbekannt";
+const rowVal = (row, sel) => { const el = row.querySelector(sel); return el ? el.value.trim() : ""; };
 
-// Verbindungsstatus automatisch prüfen (beim Start, nach Einstellungen, alle 60s).
-// FIX (Verbesserung): Intervall, visibilitychange und „Einstellungen speichern“ konnten
-// sich überlappen — ein später eintreffendes, veraltetes Ping-Ergebnis überschrieb dann
-// ein neueres. Ein Lauf-Token lässt nur das Ergebnis des jüngsten Aufrufs zählen.
-let _checkAiRun = 0;
-export async function checkAI() {
-	const run = ++_checkAiRun;
-	S.aiOnline = null;
-	renderStatusDot();
-	const online = await AI.ping();
-	if (run !== _checkAiRun) return; // inzwischen läuft ein neuerer Check
-	S.aiOnline = online;
-	renderStatusDot();
-}
-
-// Zentrale Darstellungsoptionen. Alles wird als Gerätewahl in localStorage gespeichert,
-// damit Theme, Akzent, Dichte und Bewegung nicht durch den Drive-Sync überschrieben werden.
-// Akzent als RGB-Tripel je Theme. Hell ist kräftiger, damit Weiß darauf mind. 4,5:1 Kontrast hat.
+// Darstellungsoptionen sind Gerätewahl in localStorage, damit Theme, Akzent, Dichte und
+// Bewegung nicht durch den Sync überschrieben werden. Akzent als RGB-Tripel je Theme; Hell ist
+// kräftiger, damit Weiß darauf mind. 4,5:1 Kontrast hat.
 const ACCENT_THEMES = {
 	blue:   { dark: "110 160 220", light: "38 104 176" },
 	orange: { dark: "236 128 72", light: "196 84 32" },
@@ -47,12 +35,50 @@ const ACCENT_THEMES = {
 	green:  { dark: "120 180 130", light: "52 120 78" },
 };
 
-// Standard: Theme automatisch vom Betriebssystem übernehmen. Nur ein explizites
-// "0" deaktiviert die Erkennung; so erhalten auch bestehende Installationen ohne
-// gespeicherten Schlüssel direkt die sinnvolle Standard-Einstellung.
+const LEGACY_ANCHORS = {
+	ki: "ai-models", home: "home-name", look: "theme", backup: "backup", update: "updates",
+	controller: "controller-status", devices: "controller-status", experimente: "learning-beta",
+	pause: "break-reminder", lernzeit: "break-reminder",
+};
+
+const APPEARANCE_KEYS = {
+	accent: "impala67Accent", density: "impala67Density", motion: "impala67Motion",
+	fontsize: "impala67FontSize", tabspos: "impala67TabsPosition", tabsposition: "impala67TabsPosition",
+	overlearn: "impala67Overlearn", confidence: "impala67Confidence", telemetry: "impala67Telemetry",
+	breakReminder: BREAK_REMINDER_KEY, impala67BreakReminder: BREAK_REMINDER_KEY, tabStyle: "impala67TabStyle",
+};
+
+// Standard: Theme vom Betriebssystem übernehmen. Nur ein explizites "0" schaltet das ab, so
+// bekommen auch Installationen ohne gespeicherten Schlüssel den sinnvollen Standard.
 const SYSTEM_THEME_KEY = "impala67FollowSystemTheme";
+const TRAILING_SLASH_RE = /\/+$/;
+const ENDPOINT_SUFFIX_RE = /\/(chat\/completions|completions|responses|models|embeddings)$/i;
+const PROV_ACTION_SEL = "[data-provopen],[data-provpreset],[data-provtest],[data-provsave],[data-provdel],[data-provfixbase]";
+
+// FIX: Intervall, visibilitychange und „Speichern“ können sich bei checkAI() überlappen; ein
+// spät eintreffendes, veraltetes Ping-Ergebnis überschrieb dann ein neueres. Das Lauf-Token
+// lässt nur das Ergebnis des jüngsten Aufrufs zählen.
+let _checkAiRun = 0;
 let systemThemeQuery = null;
 let systemThemeListenerInstalled = false;
+let settingsDraftInitial = "[]";
+let settingsSearchQuery = "";
+let isDownloadingLocalEmbedding = false;
+
+// Standard-Darstellungsdichte (auch inline in index.html, Android `Density.DEFAULT`,
+// iPad `AppDensity.standard`) — nur gemeinsam ändern.
+export const DEFAULT_DENSITY = "comfortable";
+export { BREAK_REMINDER_KEY };
+
+export async function checkAI() {
+	const run = ++_checkAiRun;
+	S.aiOnline = null;
+	renderStatusDot();
+	const online = await AI.ping();
+	if (run !== _checkAiRun) return;
+	S.aiOnline = online;
+	renderStatusDot();
+}
 
 function followsSystemTheme() {
 	return localStorage.getItem(SYSTEM_THEME_KEY) !== "0";
@@ -68,51 +94,46 @@ function resolvedTheme() {
 function installSystemThemeListener() {
 	if (systemThemeListenerInstalled || !window.matchMedia) return;
 	systemThemeQuery = window.matchMedia("(prefers-color-scheme: light)");
-	const onThemeChange = () => {
-		if (followsSystemTheme()) applyAppearance();
-	};
+	const onThemeChange = () => { if (followsSystemTheme()) applyAppearance(); };
 	if (systemThemeQuery.addEventListener) systemThemeQuery.addEventListener("change", onThemeChange);
 	else if (systemThemeQuery.addListener) systemThemeQuery.addListener(onThemeChange);
 	systemThemeListenerInstalled = true;
 }
 
-// Standard-Darstellungsdichte (auch inline in index.html, Android `Density.DEFAULT`, iPad `AppDensity.standard`).
-export const DEFAULT_DENSITY = "comfortable";
-
 export function applyAppearance() {
 	installSystemThemeListener();
-	const theme = resolvedTheme();
-	const density = localStorage.getItem("impala67Density") || DEFAULT_DENSITY;
-	const motion = localStorage.getItem("impala67Motion") || "full";
-	const accentName = localStorage.getItem("impala67Accent") || "blue";
-	const accent = ACCENT_THEMES[accentName] || ACCENT_THEMES.blue;
-	const isLight = theme === "light";
-	document.body.classList.toggle("light", theme === "light");
-	document.querySelectorAll('meta[name="theme-color"]').forEach((m) => {
-		m.content = theme === "light" ? "#e4e1da" : "#141413";
-	});
-	document.body.classList.toggle("density-compact", density === "compact");
-	document.body.classList.toggle("perf-mode", motion === "reduced");
-	const tabsPos = localStorage.getItem("impala67TabsPosition") || "top";
-	document.body.classList.toggle("tabs-in-sidebar", tabsPos === "sidebar");
-	document.body.classList.toggle("tabs-reiter", localStorage.getItem("impala67TabStyle") === "reiter");
-	const fontSize = localStorage.getItem("impala67FontSize") || "m";
-	document.body.classList.toggle("font-s", fontSize === "s");
-	document.body.classList.toggle("font-l", fontSize === "l");
-	// Alle vier Werte inline am body: --accent aus :root wäre sonst mit dem Dunkel-Akzent festgelegt.
+	const ls = localStorage;
+	const isLight = resolvedTheme() === "light";
+	const density = ls.getItem("impala67Density") || DEFAULT_DENSITY;
+	const motion = ls.getItem("impala67Motion") || "full";
+	const accent = ACCENT_THEMES[ls.getItem("impala67Accent") || "blue"] || ACCENT_THEMES.blue;
+	const tabsPos = ls.getItem("impala67TabsPosition") || "top";
+	const fontSize = ls.getItem("impala67FontSize") || "m";
+	const { classList, style } = document.body;
+
+	classList.toggle("light", isLight);
+	for (const m of document.querySelectorAll('meta[name="theme-color"]')) {
+		m.content = isLight ? "#e4e1da" : "#141413";
+	}
+	classList.toggle("density-compact", density === "compact");
+	classList.toggle("perf-mode", motion === "reduced");
+	classList.toggle("tabs-in-sidebar", tabsPos === "sidebar");
+	classList.toggle("tabs-reiter", ls.getItem("impala67TabStyle") === "reiter");
+	classList.toggle("font-s", fontSize === "s");
+	classList.toggle("font-l", fontSize === "l");
+
+	// Alle vier Werte inline am body: --accent aus :root wäre sonst auf den Dunkel-Akzent fixiert.
 	const rgb = isLight ? accent.light : accent.dark;
-	document.body.style.setProperty("--accent-rgb", rgb);
-	document.body.style.setProperty("--accent", `rgb(${rgb})`);
-	document.body.style.setProperty("--accent-soft", isLight ? `color-mix(in srgb, rgb(${rgb}) 14%, var(--panel-solid))` : `rgb(${rgb} / .14)`);
-	document.body.style.setProperty("--accent-border", `rgb(${rgb} / ${isLight ? ".36" : ".25"})`);
+	style.setProperty("--accent-rgb", rgb);
+	style.setProperty("--accent", `rgb(${rgb})`);
+	style.setProperty("--accent-soft", isLight ? `color-mix(in srgb, rgb(${rgb}) 14%, var(--panel-solid))` : `rgb(${rgb} / .14)`);
+	style.setProperty("--accent-border", `rgb(${rgb} / ${isLight ? ".36" : ".25"})`);
 }
 
 export function applyTheme() { applyAppearance(); }
 
-export { BREAK_REMINDER_KEY };
-
+// Standardmäßig aus: nur ein ausdrückliches Einschalten zählt.
 export function getBreakReminder() {
-	// Standardmäßig aus: nur ein ausdrückliches Einschalten zählt.
 	const val = localStorage.getItem(BREAK_REMINDER_KEY);
 	return val === "on" || val === "true" || val === "1";
 }
@@ -125,15 +146,10 @@ export function setBreakReminder(enabled) {
 
 export const isBreakReminderEnabled = getBreakReminder;
 
-
-// ---------- Settings-System: Schema, Shell und einheitlicher Entwurfszustand ----------
-let settingsDraftInitial = "[]";
-let settingsSearchQuery = "";
-
 function explicitSettingsValues() {
-	return Array.from(document.querySelectorAll("[data-settings-explicit]")).map((element, index) => ({
-		key: element.id || element.dataset.provname || element.dataset.provbase || element.dataset.provkey || String(index),
-		value: element.type === "checkbox" ? element.checked : element.value,
+	return Array.from(document.querySelectorAll("[data-settings-explicit]"), (el, i) => ({
+		key: el.id || el.dataset.provname || el.dataset.provbase || el.dataset.provkey || String(i),
+		value: el.type === "checkbox" ? el.checked : el.value,
 	}));
 }
 
@@ -150,26 +166,33 @@ export function refreshSettingsDirtyState() {
 	return dirty;
 }
 
+// Ohne offenes Fenster gibt es nichts zu verwerfen. Vorher galt der Schnappschuss eines
+// geschlossenen Fensters weiter als „ungespeichert“ — jeder Einstellungs-Knopf tat dann nichts.
 async function allowDiscardSettings() {
-	// Ohne offenes Fenster gibt es nichts zu verwerfen. Vorher galt der Schnappschuss eines
-	// geschlossenen Fensters weiter als „ungespeichert“ — jeder Einstellungs-Knopf tat dann nichts.
-	const modal = document.querySelector(".settings-modal-v2");
-	if (!modal || !hasUnsavedSettings()) return true;
-	return confirmStack({ title: "Änderungen verwerfen?", hint: "Du hast Änderungen noch nicht gespeichert.", ok: "Verwerfen", cancel: "Weiter bearbeiten", danger: true, alert: true });
+	if (!document.querySelector(".settings-modal-v2") || !hasUnsavedSettings()) return true;
+	return confirmStack({
+		title: "Änderungen verwerfen?",
+		hint: "Du hast Änderungen noch nicht gespeichert.",
+		ok: "Verwerfen",
+		cancel: "Weiter bearbeiten",
+		danger: true,
+		alert: true,
+	});
 }
 
 function settingsViewModel() {
+	const ls = localStorage;
 	return {
-		version: (typeof window.getAppVersion === "function" ? window.getAppVersion() : null) || window.APP_VERSION || "unbekannt",
+		version: getAppVersion(),
 		followSystemTheme: followsSystemTheme(),
 		theme: resolvedTheme(),
-		accent: localStorage.getItem("impala67Accent") || "blue",
-		density: localStorage.getItem("impala67Density") || DEFAULT_DENSITY,
-		motion: localStorage.getItem("impala67Motion") || "full",
-		fontSize: localStorage.getItem("impala67FontSize") || "m",
-		// Nur „top“ oder „sidebar“; ein gespeichertes „inline“ (kurzzeitig angeboten) zählt als „top“.
-		tabsPosition: localStorage.getItem("impala67TabsPosition") === "sidebar" ? "sidebar" : "top",
-		tabStyle: localStorage.getItem("impala67TabStyle") === "reiter" ? "reiter" : "kopf",
+		accent: ls.getItem("impala67Accent") || "blue",
+		density: ls.getItem("impala67Density") || DEFAULT_DENSITY,
+		motion: ls.getItem("impala67Motion") || "full",
+		fontSize: ls.getItem("impala67FontSize") || "m",
+		// Nur „top“ oder „sidebar“; ein altes „inline“ zählt als „top“.
+		tabsPosition: ls.getItem("impala67TabsPosition") === "sidebar" ? "sidebar" : "top",
+		tabStyle: ls.getItem("impala67TabStyle") === "reiter" ? "reiter" : "kopf",
 		breakReminder: getBreakReminder(),
 	};
 }
@@ -177,7 +200,7 @@ function settingsViewModel() {
 function focusSettingsAnchor(anchor) {
 	if (!anchor) return;
 	queueMicrotask(() => {
-		const target = document.getElementById(anchor);
+		const target = byId(anchor);
 		if (!target) return;
 		target.closest("details")?.setAttribute("open", "");
 		target.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -187,9 +210,8 @@ function focusSettingsAnchor(anchor) {
 }
 
 export function openSettings(section, anchor) {
-	const stored = localStorage.getItem(SETTINGS_LAST_SECTION_KEY);
-	const resolved = resolveSettingsSection(section || stored || "overview");
-	const legacyAnchor = { ki: "ai-models", home: "home-name", look: "theme", backup: "backup", update: "updates", controller: "controller-status", devices: "controller-status", experimente: "learning-beta", pause: "break-reminder", lernzeit: "break-reminder" }[section];
+	const resolved = resolveSettingsSection(section || localStorage.getItem(SETTINGS_LAST_SECTION_KEY) || "overview");
+	const legacyAnchor = LEGACY_ANCHORS[section];
 	const previousSec = S.settingsSection;
 	S.settingsSection = resolved;
 	localStorage.setItem(SETTINGS_LAST_SECTION_KEY, resolved);
@@ -198,26 +220,30 @@ export function openSettings(section, anchor) {
 	const existingModal = !overlay.hidden ? overlay.querySelector(".settings-modal-v2") : null;
 
 	if (existingModal) {
-		const previousMain = existingModal.querySelector(".settings-main");
-		const keepScroll = previousMain ? previousMain.scrollTop : 0;
+		const main = existingModal.querySelector(".settings-main");
+		const sameSec = previousSec === resolved;
+		const keepScroll = main ? main.scrollTop : 0;
 		// Aufgeklappte Abschnitte bleiben beim Neuzeichnen desselben Bereichs offen.
-		const openDisclosures = previousSec === resolved && previousMain
-			? Array.from(previousMain.querySelectorAll("details[open] > summary b"), (b) => b.textContent) : [];
-		const fillMain = (main, html) => {
-			main.innerHTML = html;
-			main.querySelectorAll("details > summary b").forEach((b) => { if (openDisclosures.includes(b.textContent)) b.closest("details").open = true; });
-			if (keepScroll && previousSec === resolved) main.scrollTop = keepScroll;
-			else if (!anchor && !legacyAnchor) main.scrollTop = 0;
-		};
-		existingModal.setAttribute("data-sec", resolved);
+		const openDisclosures = sameSec && main
+			? new Set(Array.from(main.querySelectorAll("details[open] > summary b"), (b) => b.textContent))
+			: null;
 
-		existingModal.querySelectorAll(".settings-nav-item").forEach((btn) => {
+		existingModal.setAttribute("data-sec", resolved);
+		for (const btn of existingModal.querySelectorAll(".settings-nav-item")) {
 			const active = btn.dataset.settingsGo === resolved;
 			btn.classList.toggle("active", active);
 			btn.setAttribute("aria-current", active ? "page" : "false");
-		});
-		const main = existingModal.querySelector(".settings-main");
-		if (main) fillMain(main, renderSettingsPage(resolved, settingsViewModel()));
+		}
+		if (main) {
+			main.innerHTML = renderSettingsPage(resolved, settingsViewModel());
+			if (openDisclosures?.size) {
+				for (const b of main.querySelectorAll("details > summary b")) {
+					if (openDisclosures.has(b.textContent)) b.closest("details").open = true;
+				}
+			}
+			if (keepScroll && sameSec) main.scrollTop = keepScroll;
+			else if (!anchor && !legacyAnchor) main.scrollTop = 0;
+		}
 	} else {
 		overlay.hidden = false;
 		const vm = settingsViewModel();
@@ -230,7 +256,6 @@ export function openSettings(section, anchor) {
 	hydrateStorageUsage();
 	hydrateDriveStorage();
 	refreshAiStatusUi();
-	// Backup-Kachel: frischen Stand holen; ändert er sich, zeichnet das Status-Event sie neu.
 	if (resolved === "overview") BACKUP.refresh();
 	if (resolved === "ai") {
 		renderStatusDot();
@@ -266,18 +291,13 @@ export function updateSettingsSearch(value) {
 }
 
 export async function handleSyncSecretsToggle(enabled) {
-	const wasEnabled = SETTINGS_SYNC.allowsSecrets(S.settings);
-	if (wasEnabled === enabled) return;
+	if (SETTINGS_SYNC.allowsSecrets(S.settings) === enabled) return;
 	await STATE.dispatch("settingsSet", { syncSecrets: enabled });
-	if (enabled) {
-		// Durch den neuen Event-Zeitpunkt wird ein zuvor bewusst zurückgehaltener
-		// lokaler Token-Stand beim nächsten Sync zuverlässig angeboten.
-		await STATE.dispatch("settingsSet", SETTINGS_SYNC.secretSnapshot(S.settings));
-	} else {
-		// Drive bereinigt alte Delta-/Snapshot-Kopien beim nächsten erfolgreichen
-		// manuellen Sync; offline bleibt die lokale Einstellung sofort wirksam.
-		localStorage.setItem("impala67_drive_secret_scrub", "1");
-	}
+	// An: Der neue Event-Zeitpunkt sorgt dafür, dass ein zurückgehaltener lokaler Schlüsselstand
+	// beim nächsten Sync angeboten wird. Aus: Drive bereinigt alte Kopien beim nächsten
+	// manuellen Sync; offline wirkt die Einstellung lokal sofort.
+	if (enabled) await STATE.dispatch("settingsSet", SETTINGS_SYNC.secretSnapshot(S.settings));
+	else localStorage.setItem("impala67_drive_secret_scrub", "1");
 	U.toast(enabled ? "KI-Schlüssel werden mitsynchronisiert." : "KI-Schlüssel bleiben nur auf diesem Gerät.", "success");
 	openSettings("sync");
 }
@@ -285,7 +305,7 @@ export async function handleSyncSecretsToggle(enabled) {
 export async function handleDriveAutoSyncMinutes(value) {
 	const minutes = normalizeDriveSyncMinutes({ driveAutoSyncMinutes: value });
 	await STATE.dispatch("settingsSet", { driveAutoSyncMinutes: minutes });
-	U.toast("Automatischer Sync: alle " + (minutes === 60 ? "60 Minuten" : minutes + " Minuten") + ".", "success");
+	U.toast("Automatischer Sync: alle " + minutes + " Minuten.", "success");
 }
 
 export async function handleDriveSyncAfterChange(enabled) {
@@ -293,33 +313,18 @@ export async function handleDriveSyncAfterChange(enabled) {
 	U.toast(enabled ? "Sync nach jeder Änderung aktiviert." : "Sync nach jeder Änderung deaktiviert.", "success");
 }
 
-// Einstellungen-Aktionen aus wireEvents:
-
 export async function handleCfConnect(t) {
-	const urlEl = document.getElementById("inpCfUrl");
-	const keyEl = document.getElementById("inpCfKey");
-	const url = urlEl ? urlEl.value.trim() : String(S.settings.cfUrl || "").trim();
-	const syncKey = keyEl ? keyEl.value.trim() : String(S.settings.cfSyncKey || "").trim();
+	const urlEl = byId("inpCfUrl");
+	const keyEl = byId("inpCfKey");
+	const url = (urlEl ? urlEl.value : String(S.settings.cfUrl || "")).trim();
+	const syncKey = (keyEl ? keyEl.value : String(S.settings.cfSyncKey || "")).trim();
 
-	if (!url) {
-		U.toast("Bitte gib eine Cloudflare Worker URL ein.", "warn");
-		return;
-	}
-	if (!syncKey) {
-		U.toast("Bitte gib einen Sync-Schlüssel ein oder generiere einen neuen.", "warn");
-		return;
-	}
+	if (!url) return void U.toast("Bitte gib eine Cloudflare Worker URL ein.", "warn");
+	if (!syncKey) return void U.toast("Bitte gib einen Sync-Schlüssel ein oder generiere einen neuen.", "warn");
 
-	if (t) {
-		t.disabled = true;
-		t.textContent = "Verbinde…";
-	}
-
+	if (t) { t.disabled = true; t.textContent = "Verbinde…"; }
 	const success = await CLOUDFLARE_SYNC.configure(url, syncKey);
-	if (t) {
-		t.disabled = false;
-		t.textContent = "Verbinden & Synchronisieren";
-	}
+	if (t) { t.disabled = false; t.textContent = "Verbinden & Synchronisieren"; }
 
 	if (success) {
 		await STATE.dispatch("settingsSet", { cfUrl: url, cfSyncKey: syncKey });
@@ -332,14 +337,11 @@ export async function handleCfConnect(t) {
 
 export async function handleCfPrimaryAction(t) {
 	const cf = CLOUDFLARE_SYNC.status();
-	if (cf.status === "connected") {
-		await handleCfSyncNow(t);
-		return;
-	}
-	const url = document.getElementById("inpCfUrl")?.value.trim() || cf.url || S.settings.cfUrl;
-	const key = document.getElementById("inpCfKey")?.value.trim() || cf.syncKey || S.settings.cfSyncKey;
+	if (cf.status === "connected") return void (await handleCfSyncNow(t));
+	const url = byId("inpCfUrl")?.value.trim() || cf.url || S.settings.cfUrl;
+	const key = byId("inpCfKey")?.value.trim() || cf.syncKey || S.settings.cfSyncKey;
 	if (!url || !key) {
-		const missing = document.getElementById(url ? "inpCfKey" : "inpCfUrl");
+		const missing = byId(url ? "inpCfKey" : "inpCfUrl");
 		if (missing) {
 			missing.focus();
 			U.toast(url ? "Bitte Sync-Schlüssel eintragen oder generieren." : "Bitte Cloudflare Worker URL eintragen.", "warn");
@@ -358,27 +360,20 @@ export async function handleCfDisconnect() {
 	refreshCloudflareStatusUi();
 }
 
-// PERF: QR-Erzeugung/-Scanner (~25 KB) erst beim Koppeln laden, nicht bei jedem Start.
 export async function handleCfPairing() {
 	const cf = CLOUDFLARE_SYNC.status();
-	const url = cf.url || document.getElementById("inpCfUrl")?.value.trim();
-	const key = cf.syncKey || document.getElementById("inpCfKey")?.value.trim();
-
-	if (!url || !key) {
-		U.toast("Bitte zuerst eine Worker-URL und einen Sync-Schlüssel eintragen.", "warn");
-		return;
-	}
+	const url = cf.url || byId("inpCfUrl")?.value.trim();
+	const key = cf.syncKey || byId("inpCfKey")?.value.trim();
+	if (!url || !key) return void U.toast("Bitte zuerst eine Worker-URL und einen Sync-Schlüssel eintragen.", "warn");
 
 	const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ url, key }))));
-	const baseAppUrl = location.origin + location.pathname;
-	const pairingLink = `${baseAppUrl}#cf-pair=${payload}`;
+	const pairingLink = `${location.origin}${location.pathname}#cf-pair=${payload}`;
+	// PERF: QR-Erzeugung/-Scanner (~25 KB) erst beim Koppeln laden, nicht bei jedem Start.
 	const { generateQrSvg } = await import("./qrcode.js");
-	const qrSvg = generateQrSvg(pairingLink, 220);
-
 	const dlg = openStackDialog({
 		id: "cfPairModal", icon: "phone", title: "Gerät koppeln", center: true, stackActions: true,
 		hint: "Scanne den QR-Code mit Impala67 auf dem anderen Gerät (Einstellungen → Sync & Backup → QR-Code scannen).",
-		body: '<div class="qr-code">' + qrSvg + "</div>",
+		body: '<div class="qr-code">' + generateQrSvg(pairingLink, 220) + "</div>",
 		actions: [{ label: "Kopplungs-Link kopieren", icon: "link", variant: "primary", id: "btnCopyPairLink" }, { label: "Schließen", close: true }],
 	});
 	dlg.box.querySelector("#btnCopyPairLink").addEventListener("click", async () => {
@@ -394,18 +389,14 @@ export async function handleCfPairing() {
 export async function handleCfScanPairing() {
 	const { openQrScanner } = await import("./qr-scanner.js");
 	await openQrScanner(async (data) => {
-		if (!data?.url || !data?.key) {
-			U.toast("Ungültige Verbindungsdaten im QR-Code.", "error");
-			return;
-		}
-		const urlEl = document.getElementById("inpCfUrl");
-		const keyEl = document.getElementById("inpCfKey");
+		if (!data?.url || !data?.key) return void U.toast("Ungültige Verbindungsdaten im QR-Code.", "error");
+		const urlEl = byId("inpCfUrl");
+		const keyEl = byId("inpCfKey");
 		if (urlEl) urlEl.value = data.url;
 		if (keyEl) keyEl.value = data.key;
 
 		U.toast("Kopplungscode erkannt. Verbinde…", "neutral");
-		const success = await CLOUDFLARE_SYNC.configure(data.url, data.key);
-		if (success) {
+		if (await CLOUDFLARE_SYNC.configure(data.url, data.key)) {
 			await STATE.dispatch("settingsSet", { cfUrl: data.url, cfSyncKey: data.key });
 			U.toast("Cloudflare-Sync erfolgreich gekoppelt!", "success");
 		} else {
@@ -416,48 +407,39 @@ export async function handleCfScanPairing() {
 }
 
 export async function handleCfSyncNow(t) {
-	if (t) {
-		t.disabled = true;
-		t.textContent = "Synchronisiere…";
-	}
+	if (t) { t.disabled = true; t.textContent = "Synchronisiere…"; }
 	try {
 		await CLOUDFLARE_SYNC.syncNow();
 		U.toast("Cloudflare-Sync abgeschlossen.", "success");
 	} catch (e) {
 		U.toast("Sync-Fehler: " + ((e && e.message) ? e.message : String(e || "Unbekannter Fehler")), "error");
 	} finally {
-		if (t) {
-			t.disabled = false;
-			t.textContent = "Jetzt synchronisieren";
-		}
+		if (t) { t.disabled = false; t.textContent = "Jetzt synchronisieren"; }
 		refreshCloudflareStatusUi();
 	}
 }
 
 export async function handleCfGenKey() {
-	const keyEl = document.getElementById("inpCfKey");
+	const keyEl = byId("inpCfKey");
 	const newKey = await CLOUDFLARE_SYNC.generateSyncKey();
 	if (keyEl) {
 		keyEl.value = newKey;
 		keyEl.type = "text";
-		setTimeout(() => { if (keyEl) keyEl.type = "password"; }, 5000);
+		setTimeout(() => { keyEl.type = "password"; }, 5000);
 	}
-	const generate = document.getElementById("btnCfGenKey");
-	const copy = document.getElementById("btnCfCopyKey");
-	const pairing = document.getElementById("btnCfPairing");
+	const generate = byId("btnCfGenKey");
+	const copy = byId("btnCfCopyKey");
+	const pairing = byId("btnCfPairing");
 	if (generate) generate.hidden = true;
 	if (copy) copy.hidden = false;
-	if (pairing) pairing.hidden = !document.getElementById("inpCfUrl")?.value.trim();
+	if (pairing) pairing.hidden = !byId("inpCfUrl")?.value.trim();
 	U.toast("Neuer Sync-Schlüssel generiert. Kopiere ihn auf deine anderen Geräte!", "success");
 }
 
 export async function handleCfCopyKey() {
-	const keyEl = document.getElementById("inpCfKey");
+	const keyEl = byId("inpCfKey");
 	const key = keyEl ? keyEl.value.trim() : (CLOUDFLARE_SYNC.status().syncKey || "");
-	if (!key) {
-		U.toast("Kein Schlüssel zum Kopieren vorhanden.", "warn");
-		return;
-	}
+	if (!key) return void U.toast("Kein Schlüssel zum Kopieren vorhanden.", "warn");
 	try {
 		await navigator.clipboard.writeText(key);
 		U.toast("Sync-Schlüssel in die Zwischenablage kopiert.", "success");
@@ -472,13 +454,8 @@ export async function handleCfPurge() {
 		{ title: "Cloud-Daten löschen", ok: "Cloud leeren", danger: true }
 	);
 	if (!ok) return;
-
 	const success = await CLOUDFLARE_SYNC.purgeCloudData();
-	if (success) {
-		U.toast("Cloud-Daten wurden erfolgreich gelöscht.", "success");
-	} else {
-		U.toast("Löschen fehlgeschlagen.", "error");
-	}
+	U.toast(success ? "Cloud-Daten wurden erfolgreich gelöscht." : "Löschen fehlgeschlagen.", success ? "success" : "error");
 	refreshCloudflareStatusUi();
 }
 
@@ -501,28 +478,25 @@ export function handleDriveLogout() {
 	openSettings("sync");
 }
 
-// Nach Drive-Sync: Konfliktdetails merken, Popup öffnen (oder nach Reload via boot.js).
+// Nach Drive-Sync: Konfliktdetails merken, Popup öffnen. drive.js hat importierte Events schon
+// deterministisch eingespielt — kein location.reload(), Editor, Tabs und Scroll bleiben.
 function finishDriveSync({ imported, conflicts, conflictDetails }) {
 	const details = conflictDetails || [];
 	if (details.length) BUS.emit("ui:merge-pending-conflicts", details);
 	const n = details.length || conflicts || 0;
-	// drive.js hat importierte Events bereits deterministisch in STATE eingespielt;
-	// kein location.reload() mehr — Editor, Tabs und Scrollposition bleiben erhalten.
 	if (n > 0) {
 		U.toast("Sync fertig — " + imported + " Änderungen, " + n + " Konflikt(e).", "error");
 		BUS.emit("ui:open-conflict-resolver", 0);
-		return;
-	}
-	if (imported > 0) {
+	} else if (imported > 0) {
 		U.toast(imported + " Änderungen von einem anderen Gerät übernommen.", "success");
 		render();
-		return;
+	} else {
+		U.toast("Sync abgeschlossen — alles aktuell.", "success");
 	}
-	U.toast("Sync abgeschlossen — alles aktuell.", "success");
 }
 
-// Der Seitenleisten-Knopf enthält ein SVG-Icon, der Einstellungen-Knopf nur Text —
-// innerHTML sichert die Beschriftung in beiden Fällen verlustfrei.
+// Der Seitenleisten-Knopf enthält ein SVG-Icon, der Einstellungen-Knopf nur Text — innerHTML
+// sichert die Beschriftung in beiden Fällen verlustfrei.
 async function runDriveSync(t, prefix, options = {}) {
 	t.disabled = true;
 	const old = t.innerHTML;
@@ -550,42 +524,31 @@ export async function handleDriveRestore(t) {
 }
 
 export async function handleDriveMode(value) {
-	const mode = value === "sync" ? "sync" : "backup";
-	await STATE.dispatch("settingsSet", { driveMode: mode });
+	await STATE.dispatch("settingsSet", { driveMode: value === "sync" ? "sync" : "backup" });
 	U.toast(DRIVE.mode() === "sync" ? "Drive synchronisiert jetzt mit anderen Geräten." : "Drive sichert jetzt nur.", "success");
 	openSettings("sync");
 }
 
 export async function handleDrivePrimaryAction(t) {
-	const hasId = (window.APP_CONFIG && window.APP_CONFIG.GOOGLE_WEB_CLIENT_ID) || S.settings.driveClientId;
-	if (!hasId) {
+	if (!((window.APP_CONFIG && window.APP_CONFIG.GOOGLE_WEB_CLIENT_ID) || S.settings.driveClientId)) {
 		openSettings("sync", "sync-advanced");
 		return;
 	}
 	await runDriveSync(t, "");
 }
 
-// Automatische Syncs sollen nicht alle zwei Minuten Toasts erzeugen. Nur wenn
-// ein anderes Gerät wirklich neue Änderungen geliefert hat oder ein Konflikt
-// vorliegt, informieren wir und laden für einen konsistenten Event-Log-Replay neu.
+// Automatische Syncs zeigen keine Toasts; nur bei echten neuen Änderungen oder Konflikten wird
+// gezielt neu gerendert, ohne den Nutzer aus Editor, Heft oder Tab zu werfen.
 function handleAutomaticDriveSync(result) {
 	if (!result) return;
 	const details = result.conflictDetails || [];
 	if (details.length) BUS.emit("ui:merge-pending-conflicts", details);
-	if (details.length || result.conflicts) {
-		BUS.emit("ui:open-conflict-resolver", 0);
-		return;
-	}
-	if (result.imported > 0) {
-		// Live-Replay ist bereits erfolgt; nur gezielt neu rendern, ohne den Nutzer
-		// aus Editor, Heft oder Tab-Kontext zu werfen.
-		render();
-	}
+	if (details.length || result.conflicts) BUS.emit("ui:open-conflict-resolver", 0);
+	else if (result.imported > 0) render();
 }
 
-// Wird einmal beim App-Start aufgerufen. Der erste Lauf zieht den aktuellen
-// Drive-Stand; danach sichern das gewählte Intervall, Sichtbarkeitswechsel und
-// pagehide automatisch. Der Änderungs-Debounce ist eine eigene Einstellung.
+// Einmal beim App-Start: Der erste Lauf zieht den Drive-Stand; danach sichern Intervall,
+// Sichtbarkeitswechsel und pagehide automatisch.
 export function startAutoDriveSync() {
 	return DRIVE.startAutoSync(handleAutomaticDriveSync);
 }
@@ -600,8 +563,7 @@ function paintUpdateAction(button, mode, version = "") {
 
 export async function handleUpdateAction(button) {
 	const mode = button?.dataset.updateAction || "check";
-	if (mode === "install" || mode === "reload") return handleApplyPwaUpdate(button);
-	return handleCheckUpdate(button);
+	return mode === "install" || mode === "reload" ? handleApplyPwaUpdate(button) : handleCheckUpdate(button);
 }
 
 export async function handleCheckUpdate(button = U.el("btnPwaUpdateAction")) {
@@ -610,41 +572,30 @@ export async function handleCheckUpdate(button = U.el("btnPwaUpdateAction")) {
 	const remoteEl = U.el("updateRemoteVer");
 	paintUpdateAction(button, "checking");
 	if (status) status.textContent = "Prüfe…";
-	// Lokal = laufendes Bundle (nie Remote darüber schreiben)
-	const running = (typeof window.getAppVersion === "function" && window.getAppVersion())
-		|| window.APP_VERSION || "unbekannt";
-	if (localEl) localEl.textContent = "v" + String(running).replace(/^v/i, "");
+	// Lokal = laufendes Bundle (nie den Remote-Stand darüber schreiben).
+	if (localEl) localEl.textContent = "v" + String(getAppVersion()).replace(/^v/i, "");
 	try {
-		if (typeof window.checkAppUpdate !== "function") {
-			throw new Error("Update-Modul nicht geladen (updater.js)");
-		}
+		if (typeof window.checkAppUpdate !== "function") throw new Error("Update-Modul nicht geladen (updater.js)");
 		const r = await window.checkAppUpdate();
 		if (localEl && r.current) localEl.textContent = "v" + r.current;
-		if (remoteEl) {
-			remoteEl.textContent = r.latest
-				? ("v" + r.latest + (r.source ? " · " + r.source : ""))
-				: "—";
-		}
+		if (remoteEl) remoteEl.textContent = r.latest ? ("v" + r.latest + (r.source ? " · " + r.source : "")) : "—";
 		if (r.hasUpdate) {
 			if (status) status.textContent = "Update v" + r.latest + " verfügbar (du: v" + r.current + "). Tippe „Update laden“.";
 			paintUpdateAction(button, "install", r.latest);
 			U.toast("Update v" + r.latest + " verfügbar.", "success");
 		} else if (r.remoteOlder) {
-			if (status) status.textContent = "Bundle v" + r.current + " · Server v" + r.latest +
-				" (Server älter — version.json beim Deploy mitbumpen).";
+			if (status) status.textContent = "Bundle v" + r.current + " · Server v" + r.latest + " (Server älter — version.json beim Deploy mitbumpen).";
 			U.toast("Lokal neuer als Server-Stand.", "success");
 			paintUpdateAction(button, "check");
 		} else {
-			if (status) status.textContent = "Aktuell: v" + (r.current || "?") +
-				(r.latest ? " · Server v" + r.latest : "") + ".";
+			if (status) status.textContent = "Aktuell: v" + (r.current || "?") + (r.latest ? " · Server v" + r.latest : "") + ".";
 			U.toast("Kein Update nötig.", "success");
 			paintUpdateAction(button, "check");
 		}
 	} catch (e) {
-		// FIX iPad: früher window.open(GitHub) → Safari. Nie mehr extern öffnen.
+		// FIX iPad: früher window.open(GitHub) → Safari. Nie extern öffnen, nur Neuladen anbieten.
 		const msg = (e && e.message) ? e.message : String(e);
-		if (status) status.textContent = "Check fehlgeschlagen: " + msg +
-			" — du kannst die App trotzdem neu laden.";
+		if (status) status.textContent = "Check fehlgeschlagen: " + msg + " — du kannst die App trotzdem neu laden.";
 		if (remoteEl) remoteEl.textContent = "nicht erreichbar";
 		paintUpdateAction(button, "reload");
 		U.toast("Update-Check fehlgeschlagen.", "error");
@@ -656,13 +607,9 @@ export async function handleApplyPwaUpdate(button = U.el("btnPwaUpdateAction")) 
 	paintUpdateAction(button, "installing");
 	if (status) status.textContent = "Update wird geladen…";
 	try {
-		if (typeof window.installAppUpdate === "function") {
-			await window.installAppUpdate((st) => { if (status) status.textContent = st; });
-		} else if (typeof window.applyPwaUpdate === "function") {
-			await window.applyPwaUpdate();
-		} else {
-			location.reload();
-		}
+		if (typeof window.installAppUpdate === "function") await window.installAppUpdate((st) => { if (status) status.textContent = st; });
+		else if (typeof window.applyPwaUpdate === "function") await window.applyPwaUpdate();
+		else location.reload();
 	} catch (e) {
 		if (status) status.textContent = "Update fehlgeschlagen: " + (e.message || e);
 		U.toast("Update fehlgeschlagen.", "error");
@@ -670,52 +617,44 @@ export async function handleApplyPwaUpdate(button = U.el("btnPwaUpdateAction")) 
 	}
 }
 
-// Zeichnet die Modell-Liste in den offenen KI-Einstellungen (Favoriten oben).
-// Nutzt S.availableModels (Cache) — ohne Netz. Nach Laden: refreshChatModels().
 export function paintSettingsModels() {
-	renderSettingsModelList({
-		favSet: favModels(),
-		presets: AI.MODEL_PRESETS || [],
-	});
+	renderSettingsModelList({ favSet: favModels(), presets: AI.MODEL_PRESETS || [] });
 }
 
-// Lädt Chat-Modelle ALLER Quellen und zeichnet die Liste (inkl. Favoriten).
 export async function refreshChatModels(force = false) {
 	const host = U.el("settingsModelList");
 	const hint = U.el("settingsModelHint");
 	const btn = U.el("btnRefreshModels");
 	if (!host) return;
 	if (btn) btn.disabled = true;
-	// GLITCH-WURZEL: Die bereits bekannte Liste wurde bei jedem Öffnen durch
-	// „Modelle werden geladen…“ ersetzt und blinkte so jedes Mal leer, obwohl der Cache steht.
-	// Jetzt sofort aus dem Cache zeichnen; der Ladezustand erscheint nur, wenn nichts da ist.
-	const cached = Array.isArray(S.availableModels) && S.availableModels.length;
-	if (cached) paintSettingsModels();
+	// Sofort aus dem Cache zeichnen: früher blinkte die bekannte Liste bei jedem Öffnen leer.
+	if (Array.isArray(S.availableModels) && S.availableModels.length) paintSettingsModels();
 	else host.innerHTML = '<div class="menu-note">Modelle werden geladen…</div>';
 	try {
 		const found = await AI.listModels({ force });
 		S.availableModels = found;
 		paintSettingsModels();
 		if (hint) {
-			// Meta-Zeile nur bei Fehlern zeigen — Erfolg braucht keinen Fließtext.
-			if (found.length) { hint.hidden = true; hint.textContent = ""; }
-			else { hint.hidden = false; hint.textContent = "Keine Modelle erreichbar — Quelle prüfen."; }
+			hint.hidden = !!found.length;
+			hint.textContent = found.length ? "" : "Keine Modelle erreichbar — Quelle prüfen.";
 		}
-	} catch (err) {
+	} catch {
 		paintSettingsModels();
-		// FIX: Der Hinweis startet versteckt — ohne hidden=false war diese Fehlermeldung
-		// unsichtbar, ein Ladefehler sah aus wie „einfach keine Modelle da“.
-		if (hint) { hint.hidden = false; hint.textContent = "Modelle konnten nicht geladen werden; die letzte Liste bleibt verfügbar."; }
+		// FIX: Der Hinweis startet versteckt — ohne hidden=false sah ein Ladefehler aus wie
+		// „keine Modelle da“.
+		if (hint) {
+			hint.hidden = false;
+			hint.textContent = "Modelle konnten nicht geladen werden; die letzte Liste bleibt verfügbar.";
+		}
 	} finally {
 		if (btn) btn.disabled = false;
 	}
 }
 
-// Manuelles Modell + Quelle aus den Feldern unter der Liste übernehmen.
 export async function handleApplyCustomModel() {
 	const model = (U.el("inpCustomModel") || {}).value?.trim() || "";
 	const providerId = (U.el("inpCustomModelProv") || {}).value || S.settings.aiProviderId || "";
-	if (!model) { U.toast("Bitte eine Modell-ID eintragen.", "error"); return; }
+	if (!model) return void U.toast("Bitte eine Modell-ID eintragen.", "error");
 	await STATE.dispatch("settingsSet", { aiProviderId: providerId, aiModel: model });
 	paintSettingsModels();
 	renderStatusDot();
@@ -725,25 +664,28 @@ export async function handleApplyCustomModel() {
 	U.toast("Modell übernommen: " + model, "success");
 }
 
-// Verbindungstest für EINE Anbieter-Karte mit den aktuellen (auch ungespeicherten)
-// Feldwerten — man muss also nicht erst speichern, um eine Änderung zu prüfen.
+// Verbindungstest für EINE Anbieter-Karte mit den aktuellen (auch ungespeicherten) Feldwerten.
+// Liefert ggf. einen Lösungsvorschlag (z. B. fehlendes /v1), den ein Klick übernimmt.
 export async function testProviderRow(id, btn) {
 	const row = document.querySelector('[data-provrow="' + id + '"]');
 	if (!row) return null;
-	const val = (sel) => { const el = row.querySelector(sel); return el ? el.value.trim() : ""; };
 	const box = row.querySelector("[data-provstatus]");
 	const label = btn ? btn.textContent : "";
 	if (btn) { btn.disabled = true; btn.textContent = "Prüfe …"; }
 	if (box) { box.className = "settings-provider-status"; box.textContent = "Verbindung wird geprüft …"; }
-	const r = await AI.pingProvider({ id, name: val("[data-provname]") || id, base: val("[data-provbase]"), key: val("[data-provkey]") });
+	const r = await AI.pingProvider({
+		id,
+		name: rowVal(row, "[data-provname]") || id,
+		base: rowVal(row, "[data-provbase]"),
+		key: rowVal(row, "[data-provkey]"),
+	});
 	if (btn) { btn.disabled = false; btn.textContent = label; }
 	const live = document.querySelector('[data-provrow="' + id + '"] [data-provstatus]');
-	if (!live) return r; // Einstellungen wurden inzwischen geschlossen/gewechselt
+	if (!live) return r;
 	if (r.ok) {
 		live.className = "settings-provider-status is-ok";
 		live.textContent = "Verbunden · " + r.models + " Modelle · " + r.ms + " ms";
 	} else if (r.suggestedBase) {
-		// Diagnose mit Lösungsvorschlag (z. B. fehlendes /v1) — ein Klick übernimmt die URL.
 		live.className = "settings-provider-status is-warn";
 		live.innerHTML = U.esc(r.error || "URL unvollständig") + ' <button type="button" class="link-btn" data-provfixbase="' + U.esc(id) + '" data-base="' + U.esc(r.suggestedBase) + '">Vorschlag übernehmen</button>';
 	} else {
@@ -753,37 +695,42 @@ export async function testProviderRow(id, btn) {
 	return r;
 }
 
-// Aktuelle Feldwerte aller Anbieter-Karten (auch ungespeichert), sonst der gespeicherte Stand.
 function providersFromForm() {
-	const rows = Array.from(document.querySelectorAll("[data-provrow]"));
-	if (!rows.length) return (S.settings.aiProviders || []).slice();
-	return rows.map((row) => {
-		const val = (sel) => { const el = row.querySelector(sel); return el ? el.value.trim() : ""; };
-		const known = (S.settings.aiProviders || []).find((p) => p.id === row.dataset.provrow) || {};
-		return { id: row.dataset.provrow, name: val("[data-provname]") || row.dataset.provrow, base: val("[data-provbase]"), key: row.querySelector("[data-provkey]") ? val("[data-provkey]") : known.key || "" };
+	const rows = document.querySelectorAll("[data-provrow]");
+	const saved = S.settings.aiProviders || [];
+	if (!rows.length) return saved.slice();
+	return Array.from(rows, (row) => {
+		const id = row.dataset.provrow;
+		const keyEl = row.querySelector("[data-provkey]");
+		const known = saved.find((p) => p.id === id) || {};
+		return {
+			id,
+			name: rowVal(row, "[data-provname]") || id,
+			base: rowVal(row, "[data-provbase]"),
+			key: keyEl ? keyEl.value.trim() : known.key || "",
+		};
 	});
 }
 
-// Öffnet die Karte eines Anbieters (z. B. „Zugang eintragen“ im Status oben) und setzt den
-// Fokus ins erste leere Feld.
 export function openProviderCard(id) {
 	const card = document.querySelector('[data-provcard="' + id + '"]');
 	if (!card) return;
 	card.open = true;
 	card.scrollIntoView({ block: "center", behavior: "smooth" });
-	const field = card.querySelector("[data-provkey]") || card.querySelector("[data-provbase]");
-	const empty = [card.querySelector("[data-provbase]"), field].find((el) => el && !el.value.trim());
+	const base = card.querySelector("[data-provbase]");
+	const field = card.querySelector("[data-provkey]") || base;
+	const empty = [base, field].find((el) => el && !el.value.trim());
 	(empty || field)?.focus({ preventScroll: true });
 }
 
-// Anbieter hinzufügen: fertige Vorlage oder eigener (leerer) Eintrag. Offene Eingaben bleiben erhalten.
 export async function handleAddProvider(presetId) {
 	const providers = providersFromForm();
 	const preset = PROVIDER_PRESETS.find((p) => p.id === presetId);
-	if (preset && providers.some((p) => p.id === preset.id)) { openProviderCard(preset.id); return; }
-	const entry = preset ? { id: preset.id, name: preset.name, base: preset.base || DEFAULT_WORKER_URL, key: "" } : { id: U.uid(), name: "Neuer Anbieter", base: "", key: "" };
+	if (preset && providers.some((p) => p.id === preset.id)) return void openProviderCard(preset.id);
+	const entry = preset
+		? { id: preset.id, name: preset.name, base: preset.base || DEFAULT_WORKER_URL, key: "" }
+		: { id: U.uid(), name: "Neuer Anbieter", base: "", key: "" };
 	providers.push(entry);
-	// LM Studio direkt aktiv setzen, damit die Modell-Liste ihn sofort zeigt
 	await STATE.dispatch("settingsSet", { aiProviders: providers, ...(entry.id === "local" ? { aiProviderId: "local" } : {}) });
 	S.settingsOpenProvider = entry.id;
 	openSettings("ai");
@@ -807,20 +754,13 @@ async function handleRemoveProvider(id) {
 	checkAI();
 }
 
-// „Speichern & testen“: alle offenen Eingaben speichern, dann diesen Anbieter prüfen und bei
-// Erfolg die Modell-Liste neu laden.
 async function handleSaveProvider(id, btn) {
 	await handleSaveSettings();
 	const r = await testProviderRow(id, btn);
 	if (r?.ok) refreshChatModels(true);
 }
 
-// Klicks der Anbieter-Karten (Einstellungen → KI)
-document.addEventListener("click", async (e) => {
-	const t = e.target?.closest?.("[data-provopen],[data-provpreset],[data-provtest],[data-provsave],[data-provdel],[data-provfixbase]");
-	if (!t || !t.closest(".settings-modal-v2")) return;
-	e.preventDefault();
-	e.stopPropagation();
+async function handleProviderClick(t) {
 	const d = t.dataset;
 	if (d.provopen) openProviderCard(d.provopen);
 	else if (d.provpreset) await handleAddProvider(d.provpreset);
@@ -828,21 +768,21 @@ document.addEventListener("click", async (e) => {
 	else if (d.provsave) await handleSaveProvider(d.provsave, t);
 	else if (d.provdel) {
 		const name = (S.settings.aiProviders || []).find((p) => p.id === d.provdel)?.name || "diesen Anbieter";
-		if (await confirmStack({ title: "Anbieter entfernen?", hint: "„" + name + "“ und seine Zugangsdaten werden entfernt.", ok: "Entfernen", danger: true })) await handleRemoveProvider(d.provdel);
+		if (await confirmStack({ title: "Anbieter entfernen?", hint: "„" + name + "“ und seine Zugangsdaten werden entfernt.", ok: "Entfernen", danger: true })) {
+			await handleRemoveProvider(d.provdel);
+		}
 	} else if (d.provfixbase) {
 		const base = document.querySelector('[data-provrow="' + d.provfixbase + '"] [data-provbase]');
 		if (base) { base.value = d.base || ""; refreshSettingsDirtyState(); }
 		await testProviderRow(d.provfixbase);
 	}
-}, true);
+}
 
-// Das Produkt bietet bewusst nur das geprüfte lokale Bekko-Modell an.
-// Lokales Embedding-Modell (Bekko a8m): Status aktualisieren und UI synchronisieren.
+// Bewusst nur das geprüfte lokale Bekko-Modell (a8m) für die semantische Suche.
 export async function refreshEmbeddingModels() {
 	await updateLocalEmbeddingManagerUi();
 }
 
-// Zustand der Zeile „Semantische Suche“: Punkt, Text, Knöpfe, Fortschritt
 function embeddingUi() {
 	const status = U.el("localEmbeddingStatus");
 	const progress = U.el("localEmbeddingProgress");
@@ -886,17 +826,15 @@ export async function handleEnableLocalEmbedding() {
 	}
 }
 
-let isDownloadingLocalEmbedding = false;
 export async function handleDownloadLocalEmbedding() {
 	if (isDownloadingLocalEmbedding) return;
 	const ui = embeddingUi();
 	const inpEmbed = U.el("inpEmbed");
 	const modelId = LOCAL_EMBED_MODEL_ID;
-	const busyButton = (label) => '<button type="button" id="btnDownloadLocalEmbedding" class="btn-sm" disabled>' + U.esc(label) + "</button>";
 
 	isDownloadingLocalEmbedding = true;
 	ui.tone("busy");
-	if (ui.actions) ui.actions.innerHTML = busyButton("Lädt …");
+	if (ui.actions) ui.actions.innerHTML = '<button type="button" id="btnDownloadLocalEmbedding" class="btn-sm" disabled>Lädt …</button>';
 	if (ui.progress) ui.progress.hidden = false;
 	if (ui.fill) ui.fill.style.width = "0%";
 	if (ui.msg) ui.msg.textContent = "Lade Modell-Dateien herunter …";
@@ -933,10 +871,9 @@ export async function handleDownloadLocalEmbedding() {
 }
 
 export async function handleDeleteLocalEmbedding() {
-	const modelId = LOCAL_EMBED_MODEL_ID;
 	const inpEmbed = U.el("inpEmbed");
 	try {
-		await EMBEDDINGS.deleteLocal(modelId);
+		await EMBEDDINGS.deleteLocal(LOCAL_EMBED_MODEL_ID);
 		await STATE.dispatch("settingsSet", { embedProviderId: "", embedModel: "" });
 		if (inpEmbed) inpEmbed.value = "";
 		U.toast("Lokales Modell aus dem Cache gelöscht.", "success");
@@ -946,56 +883,55 @@ export async function handleDeleteLocalEmbedding() {
 	}
 }
 
+// FIX: Server-URL normalisieren — Nutzer kleben oft komplette Endpunkt-Pfade (…/chat/completions,
+// …/models) oder Slash-Enden ein; ai.js hängt bewusst nichts an und schneidet nichts ab.
+const cleanBase = (raw) => String(raw || "").trim().replace(TRAILING_SLASH_RE, "").replace(ENDPOINT_SUFFIX_RE, "");
+
 export async function handleSaveSettings() {
 	const patch = {};
-	const g = (id) => document.getElementById(id);
 	const provRows = document.querySelectorAll("[data-provrow]");
 	if (provRows.length) {
-		// FIX: Server-URL normalisieren — Nutzer kleben oft komplette Endpunkt-Pfade
-		// (…/chat/completions, …/models) oder Slash-Enden ein; beides verhinderte danach
-		// jede Verbindung, weil ai.js selbst bewusst nichts anhängt oder abschneidet.
-		const cleanBase = (raw) => String(raw || "").trim()
-			.replace(/\/+$/, "")
-			.replace(/\/(chat\/completions|completions|responses|models|embeddings)$/i, "");
-		patch.aiProviders = Array.from(provRows).map((row) => {
+		patch.aiProviders = Array.from(provRows, (row) => {
 			const id = row.dataset.provrow;
-			const nameEl = row.querySelector("[data-provname]");
 			const baseEl = row.querySelector("[data-provbase]");
 			const keyEl = row.querySelector("[data-provkey]");
 			return {
 				id,
-				name: nameEl && nameEl.value.trim() ? nameEl.value.trim() : id,
+				name: rowVal(row, "[data-provname]") || id,
 				base: baseEl ? cleanBase(baseEl.value) : "",
 				// Geleertes Feld = Schlüssel entfernen (null; der Reducer im Kern führt Schlüssel zusammen).
 				key: keyEl ? (keyEl.value.trim() || null) : "",
 			};
 		});
 	}
-	if (g("inpEmbed")) {
-		// Option-Wert "quelleId::modell" → Quelle + Modell getrennt speichern; Embeddings
-		// laufen damit unabhängig von der im Chat aktiven Quelle. [F4]
-		const raw = g("inpEmbed").value;
+	const embedEl = byId("inpEmbed");
+	if (embedEl) {
+		// "quelleId::modell" → Quelle und Modell getrennt; Embeddings laufen unabhängig von der
+		// im Chat aktiven Quelle.
+		const raw = embedEl.value;
 		const sep = raw.indexOf("::");
 		patch.embedProviderId = sep === -1 ? "" : raw.slice(0, sep);
 		patch.embedModel = (sep === -1 ? raw : raw.slice(sep + 2)).trim();
 	}
-	if (g("inpDrive")) patch.driveClientId = g("inpDrive").value.trim();
-	if (g("inpCustomInstructions")) patch.customInstructions = g("inpCustomInstructions").value;
-	if (g("inpAlwaysTools")) patch.alwaysSendTools = g("inpAlwaysTools").checked; // Tool-Angebot v3
+	const driveEl = byId("inpDrive");
+	if (driveEl) patch.driveClientId = driveEl.value.trim();
+	const instrEl = byId("inpCustomInstructions");
+	if (instrEl) patch.customInstructions = instrEl.value;
+	const toolsEl = byId("inpAlwaysTools");
+	if (toolsEl) patch.alwaysSendTools = toolsEl.checked;
+
 	await STATE.dispatch("settingsSet", patch);
 	settingsDraftInitial = valuesSnapshot(explicitSettingsValues());
 	refreshSettingsDirtyState();
 	U.toast("Einstellungen gespeichert.", "success");
 	checkAI();
 	RAG.reindexStale();
+	// Endpoint, Zugang oder Modell können sich geändert haben — alte Capability-Ergebnisse dürfen
+	// das Thinking-Menü nicht überleben.
 	S.availableModels = [];
-	// Endpoint, Zugangsdaten oder Modell können sich geändert haben. Alte
-	// Capability-Ergebnisse dürfen das Thinking-Menü deshalb nicht überleben.
 	S.thinkingCapabilities = Object.create(null);
 	AI.detectThinkingCapabilities().catch(() => {});
 }
-
-
 
 export async function handleStorageCompact(t) {
 	if (t) { t.disabled = true; t.textContent = "Verdichte…"; }
@@ -1017,12 +953,8 @@ export async function handleStorageCompact(t) {
 }
 
 export async function handleStorageDetachPdfs(t) {
-	const all = STORAGE_TOOLS.collectPdfPages(S.pages);
-	const plan = all.filter((r) => r.pdfId);
-	if (!plan.length) {
-		U.toast("Keine auslagerbaren PDFs gefunden.", "info");
-		return;
-	}
+	const plan = STORAGE_TOOLS.collectPdfPages(S.pages).filter((r) => r.pdfId);
+	if (!plan.length) return void U.toast("Keine auslagerbaren PDFs gefunden.", "info");
 	const totalMb = Math.round(plan.reduce((s, r) => s + (r.kb || 0), 0) / 1024);
 	const ok = await U.confirm(
 		`Möchtest du die Binärdaten von ${plan.length} PDF(s) (ca. ${totalMb} MB) auslagern?\n\nZusammenfassung, Text und Volltextsuche bleiben erhalten. Das Original-PDF lässt sich danach aber auf keinem Gerät mehr öffnen oder herunterladen – vorher bei Bedarf selbst sichern.`,
@@ -1033,8 +965,7 @@ export async function handleStorageDetachPdfs(t) {
 	let detached = 0;
 	try {
 		for (const item of plan) {
-			const page = S.pages[item.id];
-			const d = STORAGE_TOOLS.buildDetachPatch(page);
+			const d = STORAGE_TOOLS.buildDetachPatch(S.pages[item.id]);
 			if (!d) continue;
 			await STATE.dispatch("pageUpdate", { id: item.id, patch: d.patch });
 			try { await DB.delBlob(d.pdfId); } catch {}
@@ -1080,25 +1011,14 @@ export async function handleDeleteAllCards(t) {
 	const msg = count
 		? "Möchtest du wirklich alle " + count + (count === 1 ? " Karteikarte" : " Karteikarten") + " unwiderruflich löschen?\n\nAlle Karten, Stapel und Lernfortschritte werden gelöscht. Die Löschung wird auch mit deinen anderen Geräten synchronisiert."
 		: "Möchtest du wirklich alle Stapel unwiderruflich löschen? Die Löschung wird auch mit deinen anderen Geräten synchronisiert.";
-	const ok = await U.confirm(msg, {
-		title: "Alle Karteikarten löschen",
-		ok: "Alle löschen",
-		danger: true,
-	});
-	if (!ok) return false;
+	if (!(await U.confirm(msg, { title: "Alle Karteikarten löschen", ok: "Alle löschen", danger: true }))) return false;
 
-	if (t) {
-		t.disabled = true;
-		t.textContent = "Lösche Karten…";
-	}
+	if (t) { t.disabled = true; t.textContent = "Lösche Karten…"; }
 	try {
-		const deckRoots = deckNames.filter((name) => !name.includes("::"));
-		for (const name of deckRoots) {
-			await STATE.dispatch("deckDelete", { name });
+		for (const name of deckNames) {
+			if (!name.includes("::")) await STATE.dispatch("deckDelete", { name });
 		}
-		for (const id of cardIds) {
-			await STATE.dispatch("cardDelete", { id });
-		}
+		for (const id of cardIds) await STATE.dispatch("cardDelete", { id });
 		if (S.ankiDeck) S.ankiDeck = null;
 		S.reviewShowBack = false;
 		S.reviewCardId = null;
@@ -1108,26 +1028,20 @@ export async function handleDeleteAllCards(t) {
 		return true;
 	} catch (err) {
 		U.toast("Fehler beim Löschen der Karteikarten: " + err.message, "error");
-		if (t) {
-			t.disabled = false;
-			t.textContent = "Karten löschen";
-		}
+		if (t) { t.disabled = false; t.textContent = "Karten löschen"; }
 		return false;
 	}
 }
 
-
 export async function handleBackupNow(button) {
 	const old = button?.textContent || "";
 	if (button) {
-		const busy = backupActionState({ busy: true });
-		button.textContent = busy.label;
+		button.textContent = backupActionState({ busy: true }).label;
 		button.disabled = true;
 	}
 	try {
 		const filename = "impala67-export-" + new Date().toISOString().slice(0, 10) + ".json";
-		const json = await DB.exportAll();
-		const saved = (await U.download(filename, json)).success;
+		const saved = (await U.download(filename, await DB.exportAll())).success;
 		if (saved) localStorage.setItem("impala67LastBackup", new Date().toISOString());
 		if (button) button.textContent = saved ? backupActionState({ hasBackup: true }).label : old;
 	} catch (error) {
@@ -1140,74 +1054,23 @@ export async function handleBackupNow(button) {
 	if (document.querySelector(".settings-modal-v2")) openSettings(S.settingsSection);
 }
 
-// Begrüßungsname speichert sich selbst (Capture-Muster wie telemetrie.js) und synct als
-// normale Einstellung – unabhängig von der Speichern-Leiste.
-document.addEventListener("change", (e) => {
-	if (!e.target || e.target.id !== "inpHomeName") return;
-	STATE.dispatch("settingsSet", { homeUserName: e.target.value.trim() }).then(() => U.toast("Name gespeichert.", "success"));
-});
-// Tagesartikel (home-article.js): gleiches Muster wie der Begrüßungsname
-document.addEventListener("click", (e) => {
-	const b = e.target.closest && e.target.closest("[data-topicadd]");
-	const input = b && document.getElementById("inpHomeTopics");
-	if (!input) return;
-	input.value = [input.value.trim(), b.dataset.topicadd].filter(Boolean).join(", ");
-	b.remove();
-	STATE.dispatch("settingsSet", { homeArticleTopics: input.value }).then(() => U.toast("Themen gespeichert.", "success"));
-});
-document.addEventListener("change", (e) => {
-	const id = e.target && e.target.id;
-	if (id === "inpHomeArticle") STATE.dispatch("settingsSet", { homeArticle: e.target.checked });
-	else if (id === "inpRelatedPages") STATE.dispatch("settingsSet", { relatedPages: e.target.checked });
-	else if (id === "inpStartLibrary") localStorage.setItem("impala67StartLibrary", e.target.checked ? "on" : "off");
-	else if (id === "inpHomeTopics") STATE.dispatch("settingsSet", { homeArticleTopics: e.target.value.trim() }).then(() => U.toast("Themen gespeichert.", "success"));
-});
-
-document.addEventListener("keydown", (e) => {
-	if (!document.querySelector(".settings-modal-v2")) return;
-	// Ein Dialog über den Einstellungen (Rückfrage, QR-Code, Experiment) regelt Escape selbst.
-	if (document.querySelector(".stack-dialog, .exp-modal-backdrop")) return;
-	if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
-		e.preventDefault();
-		U.el("settingsSearch")?.focus();
-	} else if (e.key === "Escape") {
-		e.preventDefault();
-		requestCloseSettings();
-	}
-}, true);
-
-document.addEventListener("click", (e) => {
-	const target = e.target?.closest?.("[data-settings-go]");
-	if (!target) return;
-	e.preventDefault();
-	e.stopPropagation();
-	// Treffer gewählt: Suchfeld leeren und Trefferliste schließen
-	const search = U.el("settingsSearch");
-	if (search) search.value = "";
-	updateSettingsSearch("");
-	navigateSettings(target.dataset.settingsGo, target.dataset.settingsAnchorTarget || "");
-}, true);
-
 export function handleAppearanceSelect(kind, value) {
-	const keys = { accent: "impala67Accent", density: "impala67Density", motion: "impala67Motion", fontsize: "impala67FontSize", tabspos: "impala67TabsPosition", tabsposition: "impala67TabsPosition", overlearn: "impala67Overlearn", confidence: "impala67Confidence", telemetry: "impala67Telemetry", breakReminder: BREAK_REMINDER_KEY, impala67BreakReminder: BREAK_REMINDER_KEY, tabStyle: "impala67TabStyle" };
-	if (!keys[kind]) return;
-	localStorage.setItem(keys[kind], value);
+	if (!APPEARANCE_KEYS[kind]) return;
+	localStorage.setItem(APPEARANCE_KEYS[kind], value);
 	applyAppearance();
 	render();
 	openSettings(S.settingsSection || "appearance");
 }
 
-
-
+// Beim Ausschalten den gerade sichtbaren Modus als manuelle Auswahl behalten.
 export function handleSystemThemeToggle(enabled) {
-	// Beim Ausschalten den gerade sichtbaren Modus als manuelle Auswahl behalten.
 	if (!enabled) localStorage.setItem("impala67Theme", resolvedTheme());
 	localStorage.setItem(SYSTEM_THEME_KEY, enabled ? "1" : "0");
 	applyAppearance();
 	openSettings("look");
 }
 
-// Fester Modus „light“/„dark“; schaltet „System folgen“ ab, sonst bliebe die Wahl wirkungslos.
+// Fester Modus „light“/„dark“ schaltet „System folgen“ ab, sonst bliebe die Wahl wirkungslos.
 export function setTheme(theme) {
 	localStorage.setItem(SYSTEM_THEME_KEY, "0");
 	localStorage.setItem("impala67Theme", theme);
@@ -1221,16 +1084,15 @@ export function handleThemeSelect(theme) {
 }
 
 export async function handleImportChange(e) {
-	if (e.target.files[0]) {
-		const file = e.target.files[0];
-		e.target.value = "";
-		try {
-			const { added } = await DB.importAll(await U.readAsText(file));
-			U.toast(added + " Änderungen importiert — die App lädt neu.", "success");
-			setTimeout(() => location.reload(), 900);
-		} catch (err) {
-			U.toast("Import fehlgeschlagen: " + err.message, "error");
-		}
+	const file = e.target.files[0];
+	if (!file) return;
+	e.target.value = "";
+	try {
+		const { added } = await DB.importAll(await U.readAsText(file));
+		U.toast(added + " Änderungen importiert — die App lädt neu.", "success");
+		setTimeout(() => location.reload(), 900);
+	} catch (err) {
+		U.toast("Import fehlgeschlagen: " + err.message, "error");
 	}
 }
 
@@ -1297,11 +1159,71 @@ export const SETTINGS = {
 	isBreakReminderEnabled,
 };
 
+// Capture: Klicks der Anbieter-Karten (Einstellungen → KI) und Sprünge zu Bereichen/Suchtreffern.
+document.addEventListener("click", (e) => {
+	const provBtn = e.target?.closest?.(PROV_ACTION_SEL);
+	if (provBtn && provBtn.closest(".settings-modal-v2")) {
+		e.preventDefault();
+		e.stopPropagation();
+		void handleProviderClick(provBtn);
+	}
+	const navBtn = e.target?.closest?.("[data-settings-go]");
+	if (navBtn) {
+		e.preventDefault();
+		e.stopPropagation();
+		const search = U.el("settingsSearch");
+		if (search) search.value = "";
+		updateSettingsSearch("");
+		navigateSettings(navBtn.dataset.settingsGo, navBtn.dataset.settingsAnchorTarget || "");
+	}
+}, true);
+
+document.addEventListener("click", (e) => {
+	const b = e.target?.closest?.("[data-topicadd]");
+	const input = b && byId("inpHomeTopics");
+	if (!input) return;
+	input.value = [input.value.trim(), b.dataset.topicadd].filter(Boolean).join(", ");
+	b.remove();
+	STATE.dispatch("settingsSet", { homeArticleTopics: input.value }).then(() => U.toast("Themen gespeichert.", "success"));
+});
+
+// Startseiten-Felder speichern sich selbst und syncen als normale Einstellung — unabhängig von
+// der Speichern-Leiste.
 document.addEventListener("change", (e) => {
-	if (e.target && e.target.id === "inpEmbed") {
-		updateLocalEmbeddingManagerUi();
+	const t = e.target;
+	switch (t?.id) {
+		case "inpHomeName":
+			STATE.dispatch("settingsSet", { homeUserName: t.value.trim() }).then(() => U.toast("Name gespeichert.", "success"));
+			break;
+		case "inpHomeArticle":
+			STATE.dispatch("settingsSet", { homeArticle: t.checked });
+			break;
+		case "inpRelatedPages":
+			STATE.dispatch("settingsSet", { relatedPages: t.checked });
+			break;
+		case "inpStartLibrary":
+			localStorage.setItem("impala67StartLibrary", t.checked ? "on" : "off");
+			break;
+		case "inpHomeTopics":
+			STATE.dispatch("settingsSet", { homeArticleTopics: t.value.trim() }).then(() => U.toast("Themen gespeichert.", "success"));
+			break;
+		case "inpEmbed":
+			updateLocalEmbeddingManagerUi();
+			break;
 	}
 });
 
-BUS.on("ui:open-settings", (arg) => typeof arg === "string" ? openSettings(arg) : openSettings(arg?.section || arg?.tab, arg?.focusKey));
+document.addEventListener("keydown", (e) => {
+	if (!document.querySelector(".settings-modal-v2")) return;
+	// Ein Dialog über den Einstellungen (Rückfrage, QR-Code, Experiment) regelt Escape selbst.
+	if (document.querySelector(".stack-dialog, .exp-modal-backdrop")) return;
+	if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+		e.preventDefault();
+		U.el("settingsSearch")?.focus();
+	} else if (e.key === "Escape") {
+		e.preventDefault();
+		requestCloseSettings();
+	}
+}, true);
 
+BUS.on("ui:open-settings", (arg) => typeof arg === "string" ? openSettings(arg) : openSettings(arg?.section || arg?.tab, arg?.focusKey));

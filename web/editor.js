@@ -54,90 +54,110 @@ import {
 import { createBlockKeys } from "./editor-keys.js";
 import { diagramLang, renderDiagram } from "./diagram.js";
 
+// Block-Editor (Notion-Stil). Wahrheit ist `blocks` (Blockobjekte); gespeichert wird Markdown
+// über STATE.dispatch("pageUpdate", { viaEditor: true }). Jeder Block ist ein eigenes
+// contenteditable. Undo/Redo ist app-eigen (Snapshots), NIE die Browser-History.
 export const EDITOR = (() => {
+	const FIELD_SEL = "[data-btext],[data-bcell],[data-bsummary],[data-bcode]";
+	const HISTORY_LIMIT = 200;
+	// Verlauf nur für die letzten HISTORY_PAGES Seiten — vorher wuchs der Speicher in langen
+	// Sitzungen unbegrenzt (Schnappschüsse JEDER geöffneten Seite).
+	const HISTORY_PAGES = 3;
+	const CALLOUT_COLORS = ["blue", "green", "yellow", "red", "gray", "purple"];
+	const BLOCK_TYPE_SHORTCUTS = { 0: "p", 1: "h1", 2: "h2", 3: "h3", 4: "todo", 5: "bullet", 6: "number", 7: "toggle", 8: "code" };
+	const LEGACY_BLOB_RE = /^blob:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+	const INLINE_TRIGGER_CHAR_RE = /[*\x60~=$)\/}>]/;
+	const INLINE_TRIGGER_PATTERN_RE = /(\*\*[^*]+\*\*|(^|[^*])\*[^*\n]+\*|\x60[^\x60]+\x60|~~[^~]+~~|==[^=\n]+==|<u>[\s\S]*?<\/u>|\$[^$\n]+\$|\\\(.+?\\\)|\[[^\]]+\]\([^)\s]+\)|\{(bg-)?[a-z]+\}[\s\S]*?\{\/\})/;
+	const PASTE_MD_RE = /\n\s*\n|^(#{1,3}\s|[-*+]\s|\d+[.)]\s|>|\||\$\$|\\\[)/m;
+	const DIGIT_CODE_RE = /^(?:Digit|Numpad)([0-8])$/;
+	const PDF_EXT_RE = /\.pdf$/i;
+	const PDF_QUOTE_RE = /^📄\s*(\*\*.*?\*\*|[^\n]+?\.pdf)\s*·/i;
+	const PDF_QUOTE_HINT_RE = /\.pdf\b|Seiten\b|\b(?:KB|MB)\b/i;
 
-	// ---------- Zustand ----------
-	let host = null;          // #blockEditor-Container (pro renderMain neu)
+	let host = null;
 	let pageId = null;
-	let blocks = [];          // Blockobjekte = interne Wahrheit dieser Sitzung
-	let linkMenuTimer = 0;    // PERF: Debounce für openLinkMenu beim Tippen hinter "[["
+	let blocks = [];
+	let linkMenuTimer = 0; // PERF: Debounce für openLinkMenu beim Tippen hinter "[["
+	let previewTimer = 0;
 	let dragBid = null;
-	let mouseSelFrom = -1;    // Startblock eines Maus-Drags — Markieren über Blockgrenzen
+	let dropMarkEl = null;
+	let mouseSelFrom = -1;
 	let crossSelJust = false; // Klick direkt nach Cross-Block-Drag darf die Auswahl nicht löschen
-	let composing = false;    // IME aktiv → keine Live-Transformationen
-	let selRange = null;      // Blockauswahl { from, to } (Indizes in blocks)
+	let composing = false; // IME aktiv → keine Live-Transformationen
+	let selRange = null; // Blockauswahl { from, to } (Indizes in blocks)
 	let selAnchor = null;
-	let ctrlAArmed = false;   // zweistufiges Strg+A wie in Notion
+	let ctrlAArmed = false; // zweistufiges Strg+A wie in Notion
 	let lastColor = "bg:yellow"; // Strg+Shift+H = letzte Farbe erneut
 	let saveTimer = 0;
-	let lastSaved = "";      // Inhalt, den der Editor selbst zuletzt geschrieben hat
-	const ownPending = new Map(); // pageId → Zahl eigener, noch nicht angewandter pageUpdate-Dispatches
+	// Stand, den der Editor selbst zuletzt geschrieben hat: unterscheidet EXTERNE Änderungen (Sync)
+	// von eigenen, ohne bei jedem Render die Seite zu serialisieren.
+	let lastSaved = "";
 	let histTimer = 0;
 	let histPending = false;
-	let histState = "";       // letzter festgeschriebener Snapshot (JSON)
+	let histState = "";
 	let histFocus = null;
-	let renderBoundary = null; // einmalige DOM-Marke für exakte Merge-Caretposition
-	let listNums = new Map(); // Block-ID → Listennummer, vor jedem render() berechnet	// v3 (25. Juli): scrollReserve entfallen. Der Editor baut seinen DOM nicht mehr bei
-	// jedem Render neu auf (U.morph gleicht nur Unterschiede an) — dadurch ändert sich die
-	// Gesamthöhe nicht mehr schlagartig, der Browser klemmt scrollTop nicht mehr, und die
-	// ganze Anker-Rechnerei samt End-Reserve wird nicht mehr gebraucht.
-	const undoStacks = {};    // je Seite: [{ json, focus }]
-	const redoStacks = {};
+	let renderBoundary = null; // einmalige DOM-Marke für die exakte Caret-Position nach Merge
+	let listNums = new Map(); // Block-ID → Listennummer, vor jedem render() berechnet
 	let globalWired = false;
-	// mount() kann für denselben DOM-Host mehrfach laufen (z. B. nach einem
-	// App-Render). Listener dürfen dann nicht doppelt hängen: doppelte input-/
-	// keydown-Handler erzeugen sonst doppelte Mutationen, ungleiches Löschtempo
+	// PERF: Blockzugriff über Index statt Baumsuche — findContext lief bei JEDEM Tastendruck
+	// mehrfach rekursiv durch den ganzen Baum (Haupt-Ruckeln auf langen Seiten). Tippen ändert
+	// die Struktur nicht; mutate() verwirft den Index und sucht währenddessen direkt (ctxLive).
+	let ctxIdx = null;
+	let ctxLive = true;
+	let morphTpl = null;
+	let scratchDiv = null;
+
+	const ownPending = new Map(); // pageId → Zahl eigener, noch nicht angewandter pageUpdate-Dispatches
+	const undoStacks = {};
+	const redoStacks = {};
+	const histPages = [];
+	// mount() läuft für denselben Host mehrfach. Doppelte Listener erzeugten doppelte Mutationen
 	// und eine History, die scheinbar zufällig Schritte überspringt.
 	const wiredHosts = new WeakSet();
-	const HISTORY_LIMIT = 200;
-	// Verlaufsspeicher bleibt beschränkt: pro Seite bis HISTORY_LIMIT Schritte, aber nur
-	// für die letzten HISTORY_PAGES besuchten Seiten. Vorher hielt die App jeden
-	// Schnappschuss JEDER je geöffneten Seite bis zum Neuladen im Speicher — bei langen
-	// Sitzungen wuchs der Verbrauch unbegrenzt.
-	const HISTORY_PAGES = 3;
-	const histPages = [];
+	const diagramEdit = new Set(); // Diagramm-Blöcke mit offenem Code (nur Anzeige, nie gespeichert)
+
+	const uid = () => U.uid();
+	const esc = (t) => U.esc(String(t ?? ""));
+	const bustCtxIdx = () => { ctxIdx = null; };
+	const getMorphTpl = () => morphTpl || (morphTpl = document.createElement("template"));
+	const getScratch = () => scratchDiv || (scratchDiv = document.createElement("div"));
+	const focusKindOf = (type) => (type === "toggle" ? "summary" : type === "code" ? "code" : "text");
+	const dropKeys = (obj, keys) => { for (const k of keys) delete obj[k]; };
+
 	function touchHistoryPage(pid) {
 		const k = histPages.indexOf(pid);
 		if (k >= 0) histPages.splice(k, 1);
 		histPages.unshift(pid);
-		for (const alt of histPages.splice(HISTORY_PAGES)) { delete undoStacks[alt]; delete redoStacks[alt]; }
+		for (const alt of histPages.splice(HISTORY_PAGES)) {
+			delete undoStacks[alt];
+			delete redoStacks[alt];
+		}
 	}
 
-	// Object-URLs je Blob-ID EINMAL erzeugen und wiederverwenden.
-	// FIX (25. Juli, Speicherleck): hydrate() lief bisher bei JEDEM Render — also bei
-	// jedem Enter, jeder Listen-Umwandlung, jedem Undo — komplett neu, weil host.innerHTML
-	// alle Elemente ersetzte und die dataset.hydrated-Wachen deshalb nie greifen konnten.
-	// Pro Durchlauf entstand für JEDES Bild und JEDE Datei ein neuer Object-URL, der nie
-	// freigegeben wurde: auf einer bildlastigen Seite wuchs der Speicher mit jedem
-	// Tastendruck. Der gemeinsame Cache liegt jetzt in db.js (DB.blobUrl) — ein
-	// Object-URL je Blob für die ganze App, freigegeben beim Löschen des Blobs.
-
-	// LISTY (editor-markdown.js) und TEXTY (editor-menus.js) kommen aus den Teilmodulen.
-
-	const uid = () => U.uid();
-	// Diagramm-Blöcke, deren Code gerade offen ist (nur Anzeige, wird nie gespeichert)
-	const diagramEdit = new Set();
-	const esc = (t) => U.esc(String(t ?? ""));
-
-	// ---------- Modell: Block-Fabriken & Baum-Navigation ----------
+	// Eine Blockauswahl erzeugt NUR Struktur, nie Platzhaltertext.
 	function newBlock(kind) {
-		// Eine Blockauswahl erzeugt NUR Struktur, nie Platzhaltertext.
-		if (kind === "table") return { id: uid(), type: "table", rows: [["", ""], ["", ""]] };
-		if (kind === "columns") return { id: uid(), type: "columns", columns: [[newBlock("p")], [newBlock("p")]] };
-		if (kind === "code") return { id: uid(), type: "code", language: "javascript", text: "" };
-		if (kind === "mermaid" || kind === "svg") return { id: uid(), type: "code", language: kind, text: "" };
-		if (kind === "math") return { id: uid(), type: "math", text: "" };
-		if (kind === "divider") return { id: uid(), type: "divider" };
-		if (kind === "callout") return { id: uid(), type: "callout", color: "blue", children: [newBlock("p")] };
-		if (kind === "toggle") return { id: uid(), type: "toggle", summary: "", open: true, children: [newBlock("p")] };
-		if (kind === "todo") return { id: uid(), type: "todo", checked: false, indent: 0, text: "" };
-		if (kind === "bullet" || kind === "number") return { id: uid(), type: kind, indent: 0, text: "" };
-		if (kind === "h1" || kind === "h2" || kind === "h3" || kind === "quote") return { id: uid(), type: kind, text: "" };
-		return { id: uid(), type: "p", text: "" };
+		const id = uid();
+		switch (kind) {
+			case "table": return { id, type: "table", rows: [["", ""], ["", ""]] };
+			case "columns": return { id, type: "columns", columns: [[newBlock("p")], [newBlock("p")]] };
+			case "code": return { id, type: "code", language: "javascript", text: "" };
+			case "mermaid":
+			case "svg": return { id, type: "code", language: kind, text: "" };
+			case "math": return { id, type: "math", text: "" };
+			case "divider": return { id, type: "divider" };
+			case "callout": return { id, type: "callout", color: "blue", children: [newBlock("p")] };
+			case "toggle": return { id, type: "toggle", summary: "", open: true, children: [newBlock("p")] };
+			case "todo": return { id, type: "todo", checked: false, indent: 0, text: "" };
+			case "bullet":
+			case "number": return { id, type: kind, indent: 0, text: "" };
+			case "h1":
+			case "h2":
+			case "h3":
+			case "quote": return { id, type: kind, text: "" };
+			default: return { id, type: "p", text: "" };
+		}
 	}
 
-	// Sucht einen Block auch in Callout-Kindern, Toggle-Kindern und Spalten.
-	// parent = umschließender Block (macht verschachtelte Blöcke als Einheit behandelbar).
 	function scanContext(id, list, parent) {
 		for (let index = 0; index < list.length; index++) {
 			const block = list[index];
@@ -155,48 +175,51 @@ export const EDITOR = (() => {
 		}
 		return null;
 	}
-	// PERF: Blockzugriff über einen Index statt Baumsuche. findContext lief bei JEDEM
-	// Tastendruck mehrfach rekursiv durch den GANZEN Blockbaum (input →
-	// syncFieldToModel → findBlock, caretInfo → findContext, topIndexOf sogar je
-	// Elternebene erneut) — auf langen Seiten der Hauptgrund fürs Tipp-Ruckeln.
-	// Reines Tippen ändert die Struktur nicht, der Index bleibt also gültig.
-	let ctxIdx = null;
-	let ctxLive = true; // false = laufende Strukturmutation, Index nicht vertrauenswürdig
-	const bustCtxIdx = () => { ctxIdx = null; };
+
 	function buildCtxIdx(list, parent, map) {
 		for (let index = 0; index < list.length; index++) {
 			const block = list[index];
-			map.set(block.id, { list, index, block, parent });
+			if (!map.has(block.id)) map.set(block.id, { list, index, block, parent });
 			if (block.children) buildCtxIdx(block.children, block, map);
 			if (block.columns) for (const column of block.columns) buildCtxIdx(column, block, map);
 		}
 		return map;
 	}
+
 	function findContext(id) {
-		// Während fn() in mutate() verschieben sich Indizes laufend — dort exakt wie
-		// früher direkt suchen, statt einen halbfertigen Index zu befragen.
 		if (!ctxLive) return scanContext(id, blocks, null);
 		if (!ctxIdx) ctxIdx = buildCtxIdx(blocks, null, new Map());
 		return ctxIdx.get(id) || null;
 	}
-	const findBlock = (id) => { const c = findContext(id); return c && c.block; };
-	// Index im TOP-LEVEL-Array. Für verschachtelte Blöcke (Callout/Toggle/Spalte)
-	// wandert die Suche den Elternpfad hoch — sonst schlägt selectBlocks fehl
-	// (topIndexOf fand z. B. ein Bild in einem Callout nie).
-	const topIndexOf = (b) => {
+
+	const findBlock = (id) => {
+		const c = findContext(id);
+		return c && c.block;
+	};
+
+	// Index im TOP-LEVEL-Array; für verschachtelte Blöcke den Elternpfad hochwandern
+	// (sonst fand selectBlocks z. B. ein Bild in einem Callout nie).
+	function topIndexOf(b) {
 		if (!b) return -1;
 		let c = findContext(b.id || b);
 		while (c && c.parent) c = findContext(c.parent.id);
 		return c ? c.index : -1;
-	};
-	// Selektiert den äußersten Top-Level-Block eines (ggf. verschachtelten) Blocks.
-	function selectTopOf(b) {
-		const i = topIndexOf(b);
-		if (i >= 0) { selAnchor = i; selectBlocks(i, i); return true; }
-		return false;
 	}
 
-	// Tiefe Kopie mit NEUEN IDs (für Duplizieren) — sonst kollidieren DOM-Anker.
+	function directTopIndex(id) {
+		const c = findContext(id);
+		return c && !c.parent ? c.index : -1;
+	}
+
+	function selectTopOf(b) {
+		const i = topIndexOf(b);
+		if (i < 0) return false;
+		selAnchor = i;
+		selectBlocks(i, i);
+		return true;
+	}
+
+	// Tiefe Kopie mit NEUEN IDs (Duplizieren) — sonst kollidieren DOM-Anker.
 	function reassignIds(b) {
 		b.id = uid();
 		if (b.children) b.children.forEach(reassignIds);
@@ -205,31 +228,41 @@ export const EDITOR = (() => {
 	}
 	const cloneBlock = (b) => reassignIds(JSON.parse(JSON.stringify(b)));
 
-	// ---------- Markdown-Parsing und Serialisierung (editor-markdown.js) ----------
-	const parse = (md, customUid) => PERF_PROFILER.measure("editor.parse", () => parseMarkdown(md, customUid || uid), { length: (md || "").length }, 15);
+	const parse = (md, customUid) => PERF_PROFILER.measure(
+		"editor.parse",
+		() => parseMarkdown(md, customUid || uid),
+		{ length: (md || "").length },
+		15,
+	);
 	const serializeList = (list) => serializeMarkdown(list);
-	const serialize = (customBlocks) => PERF_PROFILER.measure("editor.serialize", () => serializeMarkdown(customBlocks !== undefined ? customBlocks : blocks), { blocks: (customBlocks || blocks)?.length }, 15);
+	const serialize = (customBlocks) => PERF_PROFILER.measure(
+		"editor.serialize",
+		() => serializeMarkdown(customBlocks !== undefined ? customBlocks : blocks),
+		{ blocks: (customBlocks || blocks)?.length },
+		15,
+	);
 
-	// Notion hat genau EINEN Seitenscroller am rechten Fensterrand. Nur dieser
-	// darf bewegt werden; niemals #blockEditor oder ein beliebiger Vorfahr.
-	function scrollRoot() {
-		return host && (host.closest(".page-scroll") || host);
+	// Genau EIN Seitenscroller (.page-scroll); niemals #blockEditor oder einen Vorfahr bewegen.
+	const scrollRoot = () => host && (host.closest(".page-scroll") || host);
+
+	function scrollRectIntoView(rect, pad) {
+		const root = scrollRoot();
+		if (!root || !rect) return;
+		const rr = root.getBoundingClientRect();
+		if (rect.top < rr.top + pad) root.scrollTop -= rr.top + pad - rect.top;
+		else if (rect.bottom > rr.bottom - pad) root.scrollTop += rect.bottom - (rr.bottom - pad);
 	}
 
 	function keepCaretVisible() {
-		const root = scrollRoot();
 		const sel = window.getSelection();
-		if (!root || !sel || !sel.rangeCount) return;
-		const rr = root.getBoundingClientRect();
+		if (!scrollRoot() || !sel || !sel.rangeCount) return;
 		let cr = sel.getRangeAt(0).getBoundingClientRect();
 		if (!cr || (!cr.width && !cr.height)) {
-			const el = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
-			cr = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+			const an = sel.anchorNode;
+			const el = an && (an.nodeType === 1 ? an : an.parentElement);
+			cr = el?.getBoundingClientRect ? el.getBoundingClientRect() : null;
 		}
-		if (!cr) return;
-		const pad = 18;
-		if (cr.top < rr.top + pad) root.scrollTop -= (rr.top + pad - cr.top);
-		else if (cr.bottom > rr.bottom - pad) root.scrollTop += (cr.bottom - (rr.bottom - pad));
+		scrollRectIntoView(cr, 18);
 	}
 
 	function focusBoundary(marker) {
@@ -243,8 +276,7 @@ export const EDITOR = (() => {
 		range.collapse(true);
 		sel.removeAllRanges();
 		sel.addRange(range);
-		// Die Marke darf beim nächsten Backspace nicht als „leeres Zeichen“ im Weg
-		// stehen. Nach remove() bleibt die Range am gleichen DOM-Grenzpunkt.
+		// Die Marke darf beim nächsten Backspace nicht als „leeres Zeichen“ im Weg stehen.
 		marker.remove();
 		keepCaretVisible();
 		return true;
@@ -252,31 +284,25 @@ export const EDITOR = (() => {
 
 	function fieldOf(bid, kind, cell) {
 		if (!host) return null;
-		if (kind === "cell" && cell) return host.querySelector('[data-bcell="' + cell + '"]');
-		if (kind === "summary") return host.querySelector('[data-bsummary="' + bid + '"]');
-		if (kind === "code") return host.querySelector('[data-bcode="' + bid + '"]');
-		return host.querySelector('[data-btext="' + bid + '"]');
+		if (kind === "cell" && cell) return host.querySelector(`[data-bcell="${cell}"]`);
+		const attr = kind === "summary" ? "data-bsummary" : kind === "code" ? "data-bcode" : "data-btext";
+		return host.querySelector(`[${attr}="${bid}"]`);
 	}
 
 	function focusBlock(bid, offset, kind, cell) {
 		const field = fieldOf(bid, kind || "text", cell);
 		if (field) {
-			// Textfokus beendet eine Blockauswahl: Sonst fingen deren Tasten (Enter = „Bearbeiten“,
-			// Backspace = löschen) die nächste Eingabe ab – z. B. nach Klick unter den letzten Block.
 			if (selRange) clearSelection();
 			setCaret(field, offset);
-		} else {
-			// Nicht-Text-Block (Bild, Trennlinie …) → äußersten Top-Level-Block selektieren
-			// (auch tief verschachtelt: Tabelle in Callout in Toggle).
-			const c = findContext(bid);
-			if (c) selectTopOf(c.block);
+			return;
 		}
+		// Nicht-Text-Block (Bild, Trennlinie …) → äußersten Top-Level-Block auswählen.
+		const c = findContext(bid);
+		if (c) selectTopOf(c.block);
 	}
 
-	// Slash-Befehle ändern nicht nur die Blockstruktur, sondern auch den Text im
-	// gerade fokussierten contenteditable. U.morph bewahrt diesen DOM absichtlich,
-	// damit normales Tippen nie überschrieben wird. Befehle müssen den sichtbaren
-	// Feldinhalt deshalb ausdrücklich mit ihrer Modelländerung synchronisieren.
+	// U.morph/patchBlocks bewahren das fokussierte Feld absichtlich, damit Tippen nie überschrieben
+	// wird. Befehle, die den Text des fokussierten Felds ändern, müssen ihn deshalb hier selbst malen.
 	function paintTextField(bid, text, offset, refocus = true) {
 		const field = fieldOf(bid, "text");
 		if (!field) return false;
@@ -286,9 +312,7 @@ export const EDITOR = (() => {
 		return true;
 	}
 
-	// ---------- Undo/Redo: seitenweite Snapshots + Caret-Restore ----------
-	// Wie Notion: App-eigene History, NIE die Browser-History (execCommand).
-	function snapshotJson() { return JSON.stringify(blocks); }
+	const snapshotJson = () => JSON.stringify(blocks);
 
 	function commitHistory(skipSnapshot) {
 		if (!histPending) return;
@@ -298,13 +322,9 @@ export const EDITOR = (() => {
 		stack.push({ json: histState, focus: histFocus, scrollTop: root ? root.scrollTop : 0 });
 		if (stack.length > HISTORY_LIMIT) stack.shift();
 		redoStacks[pageId] = [];
-		// mutate() schreibt histState nach fn() selbst — ein Snapshot hier wäre doppelte Arbeit.
 		if (!skipSnapshot) histState = snapshotJson();
 	}
 
-	// checkpoint(): VOR einer Änderung aufrufen. Tipp-Änderungen werden 700ms
-	// gebündelt (ein Undo-Schritt pro Tipp-Phase, wie in Notion), strukturelle
-	// Änderungen (force) schreiben sofort fest.
 	function checkpoint(force, skipSnapshot) {
 		if (!histPending) {
 			histPending = true;
@@ -318,29 +338,28 @@ export const EDITOR = (() => {
 	function undoRedo(redo) {
 		commitHistory();
 		const from = redo ? redoStacks[pageId] : undoStacks[pageId];
-		const to = redo ? (undoStacks[pageId] || (undoStacks[pageId] = [])) : (redoStacks[pageId] || (redoStacks[pageId] = []));
-		if (!from || !from.length) { U.toast(redo ? "Nichts zu wiederholen" : "Nichts rückgängig zu machen"); return; }
+		const to = redo
+			? (undoStacks[pageId] || (undoStacks[pageId] = []))
+			: (redoStacks[pageId] || (redoStacks[pageId] = []));
+		if (!from?.length) {
+			U.toast(redo ? "Nichts zu wiederholen" : "Nichts rückgängig zu machen");
+			return;
+		}
 		const entry = from.pop();
 		const root = scrollRoot();
 		to.push({ json: snapshotJson(), focus: caretInfo(), scrollTop: root ? root.scrollTop : 0 });
 		if (to.length > HISTORY_LIMIT) to.shift();
 		blocks = JSON.parse(entry.json);
-		bustCtxIdx(); // andere Blockobjekte → alter Index zeigt ins Leere
+		bustCtxIdx();
 		histState = entry.json;
 		histPending = false;
-		// Alte Blockauswahl verwerfen — ihre Indizes zeigen nach dem Undo ins Leere
 		selRange = null;
 		selAnchor = null;
-		// Der DOM-Abgleich schützt das gerade fokussierte contenteditable beim Tippen
-		// absichtlich vor Überschreiben. Beim Undo/Redo ist aber der wiederhergestellte
-		// Snapshot führend; ohne Fokusverlust blieb deshalb der alte Text sichtbar und
-		// das erste Strg+Z wirkte nach Enter + Tippen scheinbar wirkungslos.
 		const active = document.activeElement;
-		if (active && host.contains(active) && typeof active.blur === "function") active.blur();
+		if (active && host?.contains(active) && typeof active.blur === "function") active.blur();
 		render({ anchorId: entry.focus && entry.focus.bid });
 		if (entry.focus) focusBlock(entry.focus.bid, entry.focus.offset, entry.focus.kind, entry.focus.cell);
-		// Scroll NACH dem Fokus wiederherstellen, sonst zieht keepCaretVisible/focus
-		// den Viewport oft an den Seitenanfang.
+		// Scroll NACH dem Fokus wiederherstellen, sonst zieht focus den Viewport an den Anfang.
 		if (root && typeof entry.scrollTop === "number") {
 			root.scrollTop = entry.scrollTop;
 			requestAnimationFrame(() => { root.scrollTop = entry.scrollTop; });
@@ -348,7 +367,6 @@ export const EDITOR = (() => {
 		save(true);
 	}
 
-	// ---------- Speichern (Hintergrund-Markdown) ----------
 	function save(now) {
 		scheduleOutlineRefresh();
 		clearTimeout(saveTimer);
@@ -357,28 +375,14 @@ export const EDITOR = (() => {
 			const pg = S.pages[pageId];
 			if (!pg) return;
 			const content = serialize();
-			// lastSaved = Stand, den der Editor selbst geschrieben hat. Nur damit lässt sich
-			// später eine EXTERNE Änderung (Sync) von eigenen, noch nicht gespeicherten
-			// Tastendrücken unterscheiden — ohne bei jedem Render die ganze Seite neu zu
-			// serialisieren.
 			lastSaved = content;
 			if (content === pg.content) return;
-			// viaEditor: dieser Autosave kommt vom Editor selbst — sein DOM/Scroll ist
-			// längst konsistent (render() lief schon in mutate()/undoRedo()). dispatch()
-			// persistiert asynchron (erst nach dem IndexedDB-Write feuert onStateChange),
-			// also lange NACH unserer eigenen Fokus-/Scroll-Wiederherstellung — und oft
-			// genau dann, wenn der Fokus (z.B. nach einem strukturellen Undo mit reiner
-			// Blockauswahl statt Textfokus) nicht mehr in einem Textfeld liegt. render.js
-			// hielt das für eine EXTERNE Änderung und baute #main komplett neu auf —
-			// der frische Scroll-Container begann dann immer bei 0 („springt nach oben“).
-			// Bis reduce() läuft, hat pg.content noch den ALTEN Stand. mount() darf das in
-			// diesem Fenster nicht für eine externe Änderung halten (sonst parst ein
-			// dazwischenkommender App-Render den veralteten Inhalt, z.B. nach schnellem Undo/Redo).
 			const pid = pageId;
 			ownPending.set(pid, (ownPending.get(pid) || 0) + 1);
 			STATE.dispatch("pageUpdate", { id: pid, patch: { content }, viaEditor: true }).finally(() => {
 				const n = (ownPending.get(pid) || 1) - 1;
-				if (n) ownPending.set(pid, n); else ownPending.delete(pid);
+				if (n) ownPending.set(pid, n);
+				else ownPending.delete(pid);
 			});
 			RAG.queuePage(pid);
 		};
@@ -386,255 +390,260 @@ export const EDITOR = (() => {
 		else saveTimer = setTimeout(() => { saveTimer = 0; run(); }, 450);
 	}
 
-	// mutate(): die eine Transaktions-Klammer für ALLE Strukturänderungen.
+	// Die eine Transaktions-Klammer für ALLE Strukturänderungen. Danach muss histState dem
+	// IST-Zustand entsprechen — sonst stellt Strg+Z oft denselben Stand wieder her.
+	// checkpoint() hat den Vorzustand bereits festgeschrieben.
 	function mutate(fn, opts) {
-		const soft = !!(opts && opts.soft);
+		const soft = !!opts?.soft;
 		checkpoint(!soft, true);
-		// Strukturänderung: Blockindex verwerfen und während fn() direkt suchen.
 		ctxLive = false;
-		try { fn(); } finally {
-			bustCtxIdx(); ctxLive = true;
-			// Nach Struktur-Mutation muss histState dem IST-Zustand entsprechen — sonst
-			// hinkt die History hinterher und Strg+Z stellt oft denselben Stand wieder her.
-			// checkpoint() hat den Vorzustand bereits festgeschrieben (ohne eigenen Snapshot).
-			if (!soft) { histState = snapshotJson(); histPending = false; }
+		try {
+			fn();
+		} finally {
+			bustCtxIdx();
+			ctxLive = true;
+			if (!soft) {
+				histState = snapshotJson();
+				histPending = false;
+			}
 		}
-		if (!(opts && opts.noRender)) render(opts);
-		save(!!(opts && opts.saveNow));
+		if (!opts?.noRender) render(opts);
+		save(!!opts?.saveNow);
 	}
 
-	// ---------- Rendern (WYSIWYG — identisches Design in Ruhe & Bearbeitung) ----------
-	const colorStyle = (b) => {
+	function colorStyle(b) {
 		let s = "";
-		if (b.textColor) s += "color:var(--c-" + b.textColor + ");";
-		if (b.bgColor) s += "background:var(--bg-" + b.bgColor + ");";
-		return s ? ' style="' + s + '"' : "";
-	};
+		if (b.textColor) s += `color:var(--c-${b.textColor});`;
+		if (b.bgColor) s += `background:var(--bg-${b.bgColor});`;
+		return s ? ` style="${s}"` : "";
+	}
 
-	// Ein editierbares Rich-Text-Feld. data-btext/-bsummary/-bcell/-bcode sind
-	// die einzigen Anker, über die Events dem Modell zugeordnet werden.
 	function editable(b, opts) {
 		const o = opts || {};
-		const attr = o.attr || ('data-btext="' + b.id + '"');
-		const cls = "blk-text" + (o.cls ? " " + o.cls : "");
+		const attr = o.attr || `data-btext="${b.id}"`;
+		const cls = o.cls ? `blk-text ${o.cls}` : "blk-text";
 		const raw = o.raw != null ? o.raw : (b.text || "");
 		let html = o.plain ? esc(raw) : inlineHtml(raw);
 		if (!o.plain && renderBoundary && renderBoundary.bid === b.id && o.attr == null) {
-			html = inlineHtml(renderBoundary.before) + '<span data-caret-boundary="1"></span>' + inlineHtml(renderBoundary.after);
+			html = `${inlineHtml(renderBoundary.before)}<span data-caret-boundary="1"></span>${inlineHtml(renderBoundary.after)}`;
 		}
-		return '<div class="' + cls + '" ' + attr + ' contenteditable="true" spellcheck="false" data-placeholder="' +
-			esc(o.ph || "") + '"' + (o.style || "") + ">" + html + "</div>";
+		return `<div class="${cls}" ${attr} contenteditable="true" spellcheck="false" data-placeholder="${esc(o.ph || "")}"${o.style || ""}>${html}</div>`;
 	}
 
-	// Code-Text → HTML mit Syntax-Highlight. U.highlightCode arbeitet auf DOM-
-	// Elementen — hier brauchen wir aber einen HTML-String (hljs global per CDN).
+	// Code ist immer ein contenteditable-<pre>. Highlight nur bei render()/Fokusverlust, nie beim
+	// Tippen (sonst springt der Caret).
 	function codeHtml(text, language) {
 		const src = String(text || "");
-		if (window.hljs) {
+		if (window.hljs && language) {
 			try {
-				if (language && hljs.getLanguage(language)) return hljs.highlight(src, { language }).value;
-			} catch { /* unten escaped */ }
+				if (hljs.getLanguage(language)) return hljs.highlight(src, { language }).value;
+			} catch { /* fallback */ }
 		}
 		return esc(src);
 	}
 
-	// Diagramm-Codeblock (```mermaid / ```svg): fertig gerendert anzeigen, Klick öffnet
-	// den Code darüber mit Live-Vorschau darunter; Fokusverlust schließt ihn wieder.
-	// data-key = Quelle: unveränderte Diagramme behalten ihr SVG (kein Neu-Rendern).
 	function diagramBlockHtml(b) {
 		const src = String(b.text || "");
 		const editing = diagramEdit.has(b.id) || !src.trim();
-		const view = '<div class="blk-diagram" data-bdiagram="' + b.id + '" data-key="dg:' + esc(b.language) + ":" + esc(src) +
-			'" data-owned="1" data-dglang="' + esc(b.language) + '" data-dgsrc="' + esc(src) + '" contenteditable="false"' +
-			(editing ? "" : ' tabindex="0" role="button" aria-label="Diagramm bearbeiten"') + "></div>";
-		if (!editing) return '<div class="blk-codewrap blk-dgwrap">' + view + "</div>";
-		return '<div class="blk-codewrap blk-dgwrap is-editing">' +
-			'<button class="blk-codelang" data-bcodelang="' + b.id + '">' + esc(b.language) + "</button>" +
-			'<pre class="blk-code"><code class="blk-text" data-bcode="' + b.id +
-			'" contenteditable="true" spellcheck="false">' + codeHtml(b.text, b.language === "svg" ? "xml" : "") + "</code></pre>" +
-			view + "</div>";
+		const lang = esc(b.language);
+		const esrc = esc(src);
+		const view = `<div class="blk-diagram" data-bdiagram="${b.id}" data-key="dg:${lang}:${esrc}" data-owned="1" data-dglang="${lang}" data-dgsrc="${esrc}" contenteditable="false"${editing ? "" : ' tabindex="0" role="button" aria-label="Diagramm bearbeiten"'}></div>`;
+		if (!editing) return `<div class="blk-codewrap blk-dgwrap">${view}</div>`;
+		return `<div class="blk-codewrap blk-dgwrap is-editing"><button class="blk-codelang" data-bcodelang="${b.id}">${lang}</button><pre class="blk-code"><code class="blk-text" data-bcode="${b.id}" contenteditable="true" spellcheck="false">${codeHtml(b.text, b.language === "svg" ? "xml" : "")}</code></pre>${view}</div>`;
 	}
 
-	function blockHtml(b, ctx) {
-		const nested = ctx && ctx.nested;
-		const ind = b.indent ? ' style="--indent:' + b.indent + '"' : "";
+	function blockHtml(b, nested) {
+		const ind = b.indent ? ` style="--indent:${b.indent}"` : "";
 		let inner = "";
 
 		switch (b.type) {
-			case "h1": case "h2": case "h3":
-				inner = editable(b, { cls: "blk-" + b.type, ph: "Überschrift " + b.type[1], style: colorStyle(b) });
+			case "h1":
+			case "h2":
+			case "h3":
+				inner = editable(b, { cls: `blk-${b.type}`, ph: `Überschrift ${b.type[1]}`, style: colorStyle(b) });
 				break;
 			case "bullet":
-				inner = '<div class="blk-li"' + ind + '><span class="blk-marker">•</span>' +
-					editable(b, { ph: "Liste", style: colorStyle(b) }) + "</div>";
+				inner = `<div class="blk-li"${ind}><span class="blk-marker">•</span>${editable(b, { ph: "Liste", style: colorStyle(b) })}</div>`;
 				break;
-			case "number": {
-				inner = '<div class="blk-li"' + ind + '><span class="blk-marker blk-num">' + (listNums.get(b.id) || 1) + '.</span>' +
-					editable(b, { ph: "Liste", style: colorStyle(b) }) + "</div>";
+			case "number":
+				inner = `<div class="blk-li"${ind}><span class="blk-marker blk-num">${listNums.get(b.id) || 1}.</span>${editable(b, { ph: "Liste", style: colorStyle(b) })}</div>`;
 				break;
-			}
 			case "todo":
-				inner = '<div class="blk-li"' + ind + '><span class="blk-marker"><input type="checkbox" data-btodo="' +
-					b.id + '"' + (b.checked ? " checked" : "") + "></span>" +
-					editable(b, { cls: b.checked ? "blk-done" : "", ph: "To-do", style: colorStyle(b) }) + "</div>";
+				inner = `<div class="blk-li"${ind}><span class="blk-marker"><input type="checkbox" data-btodo="${b.id}"${b.checked ? " checked" : ""}></span>${editable(b, { cls: b.checked ? "blk-done" : "", ph: "To-do", style: colorStyle(b) })}</div>`;
 				break;
 			case "quote":
-				inner = '<blockquote class="blk-quote"' + colorStyle(b) + ">" + editable(b, { ph: "Zitat" }) + "</blockquote>";
+				inner = `<blockquote class="blk-quote"${colorStyle(b)}>${editable(b, { ph: "Zitat" })}</blockquote>`;
 				break;
 			case "divider":
 				inner = '<hr class="blk-hr">';
 				break;
 			case "code":
-				if (diagramLang(b.language)) { inner = diagramBlockHtml(b); break; }
-				// Immer contenteditable-<pre> — nie eine Textarea (kein Designwechsel).
-				// Syntax-Highlight passiert nur bei render(), nicht während des Tippens
-				// (sonst springt der Caret); beim Verlassen wird neu gerendert.
-				inner = '<div class="blk-codewrap">' +
-					'<button class="blk-codelang" data-bcodelang="' + b.id + '">' + esc(b.language || "text") + "</button>" +
-					'<pre class="blk-code"><code class="blk-text" data-bcode="' + b.id +
-					'" contenteditable="true" spellcheck="false">' + codeHtml(b.text, b.language) +
-					"</code></pre></div>";
+				inner = diagramLang(b.language)
+					? diagramBlockHtml(b)
+					: `<div class="blk-codewrap"><button class="blk-codelang" data-bcodelang="${b.id}">${esc(b.language || "text")}</button><pre class="blk-code"><code class="blk-text" data-bcode="${b.id}" contenteditable="true" spellcheck="false">${codeHtml(b.text, b.language)}</code></pre></div>`;
 				break;
-			case "math":
-				// Gleichung wie in Notion: gerendert anzeigen, Klick öffnet Popover.
-				inner = '<div class="blk-math" data-bmath="' + b.id + '" tabindex="0">' +
-					(String(b.text || "").trim()
-						? '<span class="blk-mathview" data-key="mv:' + esc(b.text) + '" data-mathsrc="' + esc(b.text) + '">' + esc(b.text) + "</span>"
-						: '<span class="blk-mathempty">Neue Gleichung — klicken zum Bearbeiten</span>') +
-					"</div>";
+			case "math": {
+				const esrc = esc(b.text);
+				inner = `<div class="blk-math" data-bmath="${b.id}" tabindex="0">${
+					String(b.text || "").trim()
+						? `<span class="blk-mathview" data-key="mv:${esrc}" data-mathsrc="${esrc}">${esrc}</span>`
+						: '<span class="blk-mathempty">Neue Gleichung — klicken zum Bearbeiten</span>'
+				}</div>`;
 				break;
-			case "image":
-				// data-key = Quelle: gleiche Quelle → U.morph behält das bereits geladene <img>
-				// samt Blob-URL; andere Quelle → frisches Element, das neu hydriert wird.
-				inner = '<figure class="blk-img"><img data-key="img:' + esc(b.src || "") + '" data-imgsrc="' + esc(b.src || "") + '" alt="' + esc(b.alt || "") +
-					'" draggable="false">' + (b.alt ? "<figcaption>" + esc(b.alt) + "</figcaption>" : "") + "</figure>";
+			}
+			case "image": {
+				const esrc = esc(b.src || "");
+				const ealt = esc(b.alt || "");
+				inner = `<figure class="blk-img"><img data-key="img:${esrc}" data-imgsrc="${esrc}" alt="${ealt}" draggable="false">${b.alt ? `<figcaption>${ealt}</figcaption>` : ""}</figure>`;
 				break;
-			case "file":
-				// contenteditable="false": Player-Bedienelemente (Video/Audio/PDF) müssen
-				// klickbar sein und dürfen nie Teil des editierbaren Textflusses werden.
-				inner = '<figure class="blk-file" data-key="file:' + esc(b.src || "") + '" data-filesrc="' + esc(b.src || "") + '" data-fileblk="' + b.id +
-					'" contenteditable="false"><div class="blk-file-row"><span class="blk-file-ic">' + icon("paperclip") + '</span>' +
-					'<span class="blk-file-name">' + esc(b.name || "Datei") + "</span></div></figure>";
+			}
+			case "file": {
+				// contenteditable="false": Player-Bedienelemente müssen klickbar bleiben und gehören
+				// nie zum Textfluss.
+				const esrc = esc(b.src || "");
+				inner = `<figure class="blk-file" data-key="file:${esrc}" data-filesrc="${esrc}" data-fileblk="${b.id}" contenteditable="false"><div class="blk-file-row"><span class="blk-file-ic">${icon("paperclip")}</span><span class="blk-file-name">${esc(b.name || "Datei")}</span></div></figure>`;
 				break;
-			case "heft":
-				// data-owned: den Inhalt füllt HEFT.hydrateEmbeds — U.morph fasst ihn nie an.
-				inner = '<button type="button" class="blk-heft" data-key="heft:' + esc(b.heftId || "") + '" data-owned="1" data-heftembed="' + esc(b.heftId || "") + '" data-page="' + esc(b.heftId || "") + '" contenteditable="false" aria-label="Heft öffnen"></button>';
+			}
+			case "heft": {
+				// data-owned: Den Inhalt füllt HEFT.hydrateEmbeds — U.morph fasst ihn nie an.
+				const hid = esc(b.heftId || "");
+				inner = `<button type="button" class="blk-heft" data-key="heft:${hid}" data-owned="1" data-heftembed="${hid}" data-page="${hid}" contenteditable="false" aria-label="Heft öffnen"></button>`;
 				break;
+			}
 			case "table": {
-				const rows = (b.rows || []).map((row, ri) =>
-					"<tr>" + row.map((cell, ci) => {
-						const t = ri === 0 ? "th" : "td";
-						return "<" + t + ">" + editable(b, {
-							attr: 'data-bcell="' + b.id + ":" + ri + ":" + ci + '"',
-							raw: cell, cls: "blk-cell",
-						}) + "</" + t + ">";
-					}).join("") + "</tr>").join("");
-				inner = '<div class="blk-tablewrap"><table class="blk-table">' + rows + "</table>" +
-					'<button class="blk-tbtn blk-tbtn-col" data-btablecol="' + b.id + '" title="Spalte hinzufügen">+</button>' +
-					'<button class="blk-tbtn blk-tbtn-row" data-btablerow="' + b.id + '" title="Zeile hinzufügen">+</button></div>';
+				const rows = (b.rows || []).map((row, ri) => {
+					const tag = ri === 0 ? "th" : "td";
+					return `<tr>${row.map((cell, ci) => `<${tag}>${editable(b, { attr: `data-bcell="${b.id}:${ri}:${ci}"`, raw: cell, cls: "blk-cell" })}</${tag}>`).join("")}</tr>`;
+				}).join("");
+				inner = `<div class="blk-tablewrap"><table class="blk-table">${rows}</table><button class="blk-tbtn blk-tbtn-col" data-btablecol="${b.id}" title="Spalte hinzufügen">+</button><button class="blk-tbtn blk-tbtn-row" data-btablerow="${b.id}" title="Zeile hinzufügen">+</button></div>`;
 				break;
 			}
 			case "callout":
-				inner = '<div class="blk-callout blk-callout-' + (b.color || "blue") + '"' + colorStyle(b) + ">" +
-					'<button class="blk-calloutdot" data-bcalloutcolor="' + b.id + '" title="Farbe"></button>' +
-					'<div class="blk-children">' + (b.children || []).map((ch) => blockHtml(ch, { nested: true })).join("") + "</div></div>";
+				inner = `<div class="blk-callout blk-callout-${b.color || "blue"}"${colorStyle(b)}><button class="blk-calloutdot" data-bcalloutcolor="${b.id}" title="Farbe"></button><div class="blk-children">${(b.children || []).map((ch) => blockHtml(ch, true)).join("")}</div></div>`;
 				break;
 			case "toggle":
-				inner = '<div class="blk-toggle' + (b.open ? " open" : "") + '">' +
-					'<div class="blk-togglehead"><button class="blk-togglearrow" data-btogglearrow="' + b.id + '">' +
-					(b.open ? "▾" : "▸") + "</button>" +
-					editable(b, { attr: 'data-bsummary="' + b.id + '"', raw: b.summary || "", ph: "Toggle" }) + "</div>" +
-					(b.open ? '<div class="blk-children blk-togglebody">' +
-						(b.children || []).map((ch) => blockHtml(ch, { nested: true })).join("") + "</div>" : "") +
-					"</div>";
+				inner = `<div class="blk-toggle${b.open ? " open" : ""}"><div class="blk-togglehead"><button class="blk-togglearrow" data-btogglearrow="${b.id}">${b.open ? "▾" : "▸"}</button>${editable(b, { attr: `data-bsummary="${b.id}"`, raw: b.summary || "", ph: "Toggle" })}</div>${
+					b.open ? `<div class="blk-children blk-togglebody">${(b.children || []).map((ch) => blockHtml(ch, true)).join("")}</div>` : ""
+				}</div>`;
 				break;
 			case "columns":
-				inner = '<div class="blk-columns">' + (b.columns || []).map((col, ci) =>
-					'<div class="blk-column" data-bcolumn="' + b.id + ":" + ci + '">' +
-					col.map((ch) => blockHtml(ch, { nested: true })).join("") + "</div>").join("") + "</div>";
+				inner = `<div class="blk-columns">${(b.columns || []).map((col, ci) => `<div class="blk-column" data-bcolumn="${b.id}:${ci}">${col.map((ch) => blockHtml(ch, true)).join("")}</div>`).join("")}</div>`;
 				break;
 			default:
 				inner = editable(b, { ph: "Schreib etwas, oder drücke „/“ für Befehle …", style: colorStyle(b) });
 		}
 
-		// Jeder Block bekommt Handle (⋮⋮) + Plus — wie in Notion links im Gutter.
-		// data-key = Block-ID: U.morph erkennt denselben Block wieder, auch wenn er im
-		// Dokument verrutscht. Nur wirklich geänderte Blöcke werden angefasst — daher
-		// bleiben Cursor, Auswahl, Scroll und laufende Medien beim Rendern erhalten.
-		return '<div class="blk" data-key="' + b.id + '" data-blk="' + b.id + '" data-btype="' + b.type + '">' +
-			(nested ? "" : '<div class="blk-gutter" contenteditable="false">' +
-				'<button class="blk-plus" data-bplus="' + b.id + '" title="Block darunter einfügen">+</button>' +
-				'<button class="blk-handle" data-bhandle="' + b.id + '" draggable="true" title="Ziehen oder klicken">⋮⋮</button></div>') +
-			'<div class="blk-body">' + inner + "</div></div>";
+		return `<div class="blk" data-key="${b.id}" data-blk="${b.id}" data-btype="${b.type}">${
+			nested ? "" : `<div class="blk-gutter" contenteditable="false"><button class="blk-plus" data-bplus="${b.id}" title="Block darunter einfügen">+</button><button class="blk-handle" data-bhandle="${b.id}" draggable="true" title="Ziehen oder klicken">⋮⋮</button></div>`
+		}<div class="blk-body">${inner}</div></div>`;
 	}
 
-	// render(): kompletter Neuaufbau des Editors aus `blocks`.
-	// Wird NUR bei Strukturänderungen aufgerufen — reines Tippen verändert den
-	// DOM direkt (contenteditable) und synchronisiert nur das Modell.
-	// Unterseiten-Verweise wie in Notion am Ende des Inhalts — klickbare
-	// Seitenzeilen (die Navigation übernimmt die data-page-Delegation in app.js).
 	function childPagesHtml() {
 		const pg = S.pages[pageId];
-		// Datenbank-Seiten zeigen ihre Unterseiten schon als Karten (db-view.js).
 		if (!pg || pg.db) return "";
-		// Eingebettete Hefte sind bereits als große, klickbare Vorschau Teil der Seite.
-		// Dieselbe Unterseite darunter ein zweites Mal als Textzeile zu zeigen, erzeugt
-		// zwei konkurrierende Navigationselemente für dasselbe Dokument.
+		const allChildren = STATE.childrenOf(pageId, pg.workspaceId);
+		if (!allChildren.length) return "";
 		const embedded = new Set();
-		const collect = (list) => (list || []).forEach((block) => {
-			if (block.type === "heft" && block.heftId) embedded.add(block.heftId);
-			if (block.children) collect(block.children);
-			if (block.columns) block.columns.forEach(collect);
-		});
+		const collect = (list) => {
+			if (!list) return;
+			for (const block of list) {
+				if (block.type === "heft" && block.heftId) embedded.add(block.heftId);
+				if (block.children) collect(block.children);
+				if (block.columns) block.columns.forEach(collect);
+			}
+		};
 		collect(blocks);
-		const kinder = STATE.childrenOf(pageId, pg.workspaceId).filter((child) => !embedded.has(child.id));
+		const kinder = allChildren.filter((child) => !embedded.has(child.id));
 		if (!kinder.length) return "";
-		return '<div class="child-pages" data-key="childpages" contenteditable="false">' + kinder.map((k) => {
-			const icHtml = /^(https?:|data:)/.test(k.icon || "") ? '<img class="cp-img" src="' + esc(k.icon) + '" alt="">' : pageIcon(k);
-			return '<button type="button" class="child-page-row" data-page="' + esc(k.id) + '">' +
-				'<span class="cp-icon">' + icHtml + "</span>" +
-				'<span class="cp-title">' + esc(k.title || "Ohne Titel") + "</span>" +
-				"</button>";
-		}).join("") + "</div>";
+		return `<div class="child-pages" data-key="childpages" contenteditable="false">${kinder.map((k) => {
+			const icHtml = /^(https?:|data:)/.test(k.icon || "") ? `<img class="cp-img" src="${esc(k.icon)}" alt="">` : pageIcon(k);
+			return `<button type="button" class="child-page-row" data-page="${esc(k.id)}"><span class="cp-icon">${icHtml}</span><span class="cp-title">${esc(k.title || "Ohne Titel")}</span></button>`;
+		}).join("")}</div>`;
 	}
 
 	function isPdfDuplicateBlock(b, pg) {
-		if (!pg || !pg.pdfId) return false;
+		if (!pg?.pdfId) return false;
 		if (b.type === "file") {
 			const s = String(b.src || "");
-			if (s === pg.pdfId || s === "file:" + pg.pdfId || s.includes(pg.pdfId)) return true;
-			if (b.name && pg.title && pg.title.toLowerCase().includes(b.name.replace(/\.pdf$/i, "").toLowerCase())) return true;
+			if (s.includes(pg.pdfId)) return true;
+			if (b.name && pg.title && pg.title.toLowerCase().includes(b.name.replace(PDF_EXT_RE, "").toLowerCase())) return true;
 		}
 		if (b.type === "quote") {
 			const txt = String(b.text || "").trim();
-			if (/^📄\s*(\*\*.*?\*\*|[^\n]+?\.pdf)\s*·/i.test(txt)) return true;
-			if (txt.startsWith("📄") && txt.includes("·") && (/\.pdf\b/i.test(txt) || /Seiten\b/i.test(txt) || /\b(KB|MB)\b/i.test(txt))) return true;
+			if (PDF_QUOTE_RE.test(txt)) return true;
+			if (txt.startsWith("📄") && txt.includes("·") && PDF_QUOTE_HINT_RE.test(txt)) return true;
 		}
 		return false;
+	}
+
+	// PERF: Listennummern stehen schon im erzeugten HTML (vorher „1.“ + DOM-Korrektur nach jedem
+	// Render = zwei Textänderungen pro Listenpunkt und Tastendruck).
+	function numberBlocks() {
+		const res = listNumbers(blocks);
+		if (res instanceof Map) return res;
+		return res && typeof res === "object" ? new Map(Object.entries(res)) : new Map();
+	}
+
+	// Gleicht die Top-Level-Blöcke per data-key an. Weggefallene/fremde Knoten zuerst entfernen —
+	// sonst müssten die übrigen verschoben werden (ein verschobenes Feld verliert den Fokus).
+	// _edHtml merkt das zuletzt gesetzte Markup; der Block mit Fokus wird nie als „gleich“ gemerkt.
+	function patchBlocks(parts) {
+		const wanted = new Set();
+		for (const p of parts) wanted.add(p[0]);
+		const old = new Map();
+		for (let n = host.firstChild, next; n; n = next) {
+			next = n.nextSibling;
+			const k = n.nodeType === 1 ? n.getAttribute("data-key") : null;
+			if (k != null && wanted.has(k) && !old.has(k)) old.set(k, n);
+			else n.remove();
+		}
+		const active = document.activeElement;
+		const activeInHost = active && host.contains(active) ? active : null;
+		const tpl = getMorphTpl();
+		let cursor = host.firstChild;
+		for (const [key, html] of parts) {
+			let node = old.get(key);
+			if (!node || node._edHtml !== html) {
+				tpl.innerHTML = html;
+				const fresh = tpl.content.firstElementChild;
+				if (node && node.nodeName === fresh.nodeName) U.morphNode(node, fresh);
+				else {
+					if (node) {
+						if (node === cursor) cursor = node.nextSibling;
+						node.remove();
+					}
+					node = fresh;
+				}
+			}
+			if (node === cursor) cursor = node.nextSibling;
+			else host.insertBefore(node, cursor);
+			node._edHtml = (activeInHost && node.contains(activeInHost)) || html.includes("data-caret-boundary") ? null : html;
+		}
+		tpl.innerHTML = "";
 	}
 
 	function render(opts) {
 		if (!host) return;
 		const finish = PERF_PROFILER.start("editor.render", { blocks: blocks?.length }, 16);
-		if (!blocks.length) { blocks.push(newBlock("p")); bustCtxIdx(); }
-		const o = opts || {};
-		renderBoundary = o.boundary || null;
-		// v3 (25. Juli): DOM ANGLEICHEN statt wegwerfen. Vorher ersetzte jedes render()
-		// den kompletten Editor-Inhalt per innerHTML — bei jedem Enter, jeder Listen-
-		// Umwandlung, jedem Undo. Folgen: alle Bilder, Formeln, Codeblocks und Medien
-		// wurden neu aufgebaut (Tipp-Ruckeln auf langen Seiten), laufende Videos sprangen
-		// zurück auf Anfang, und die Scrollposition musste hinterher mühsam nachgerechnet
-		// werden. U.morph fasst jetzt nur die Blöcke an, die sich wirklich geändert haben
-		// (data-key = Block-ID) — alles andere bleibt physisch dasselbe DOM-Element.
+		if (!blocks.length) {
+			blocks.push(newBlock("p"));
+			bustCtxIdx();
+		}
+		renderBoundary = opts?.boundary || null;
 		const pg = S.pages[pageId];
-		const displayBlocks = blocks.filter((b) => !isPdfDuplicateBlock(b, pg));
+		const displayBlocks = pg?.pdfId ? blocks.filter((b) => !isPdfDuplicateBlock(b, pg)) : blocks;
 		listNums = numberBlocks();
-		// Inline-Markdown aller Blöcke in einem Kern-Aufruf (sonst je Block einer, siehe editor-inline.js).
+		// Inline-Markdown aller Blöcke in EINEM Kern-Aufruf vorwärmen (siehe editor-inline.js).
 		const texts = [];
-		const collect = (bs) => bs.forEach((b) => { if (b.text) texts.push(b.text); if (b.children) collect(b.children); });
-		collect(displayBlocks);
+		const collectTexts = (bs) => {
+			for (const b of bs) {
+				if (b.text) texts.push(b.text);
+				if (b.children) collectTexts(b.children);
+			}
+		};
+		collectTexts(displayBlocks);
 		prefetchInline(texts);
-		const parts = displayBlocks.map((b) => [b.id, blockHtml(b)]);
+		const parts = displayBlocks.map((b) => [b.id, blockHtml(b, false)]);
 		const kids = childPagesHtml();
 		if (kids) parts.push(["childpages", kids]);
 		parts.push(["tail", '<div class="blk-tail" data-key="tail" data-btail="1"></div>']);
@@ -645,146 +654,86 @@ export const EDITOR = (() => {
 		finish();
 	}
 
-	// PERF: Blockweise angleichen. Vorher wurde bei jedem Render (Enter, Sync, Chat-Stream …)
-	// die ganze Seite als ein HTML-String geparst und verglichen — bei 400 Blöcken ~8 ms
-	// für einen einzigen neuen Block. Jetzt merkt sich jeder Blockknoten das Markup, auf
-	// das er zuletzt vollständig angeglichen wurde (_edHtml); nur geänderte Blöcke werden
-	// geparst und per U.morph-Regeln angeglichen. _edHtml = null heißt „DOM weicht evtl.
-	// ab“: nach Tippen (input-Handler), wenn morph das fokussierte Feld auslassen musste,
-	// und bei der Caret-Marke, die placeCaret gleich wieder entfernt.
-	function patchBlocks(parts) {
-		const wanted = new Set(parts.map((p) => p[0]));
-		const old = new Map();
-		// Weggefallene und fremde Knoten zuerst entfernen — sonst müssten die übrigen
-		// verschoben werden (ein verschobenes Feld verliert den Fokus).
-		for (const n of [...host.childNodes]) {
-			const k = n.nodeType === 1 ? n.getAttribute("data-key") : null;
-			if (k != null && wanted.has(k) && !old.has(k)) old.set(k, n);
-			else n.remove();
-		}
-		let cursor = host.firstChild;
-		for (const [key, html] of parts) {
-			let node = old.get(key);
-			if (!node || node._edHtml !== html) {
-				const tpl = document.createElement("template");
-				tpl.innerHTML = html;
-				const fresh = tpl.content.firstElementChild;
-				if (node && node.nodeName === fresh.nodeName) U.morphNode(node, fresh);
-				else {
-					if (node) { if (node === cursor) cursor = node.nextSibling; node.remove(); }
-					node = fresh;
-				}
-			}
-			if (node === cursor) cursor = node.nextSibling;
-			else host.insertBefore(node, cursor);
-			node._edHtml = node.contains(document.activeElement) || html.includes("data-caret-boundary") ? null : html;
-		}
-	}
+	const fileErrorHtml = (msg) => `<div class="blk-file-row"><span class="blk-file-ic">${icon("alert")}</span><span class="blk-file-name">${msg}</span></div>`;
 
-	// Nummerierte Listen: fortlaufende Zähler je Ebene (wie Notion). PERF: Die Nummer
-	// steht schon im erzeugten HTML. Vorher kam jeder Marker als „1.“ heraus, U.morph
-	// setzte ihn bei jedem Render zurück und ein DOM-Durchlauf schrieb ihn danach neu —
-	// zwei Textänderungen pro Listenpunkt und Tastendruck (Style + Layout jedes Mal).
-	function numberBlocks() {
-		const res = listNumbers(blocks);
-		if (res instanceof Map) return res;
-		const map = new Map();
-		if (res && typeof res === "object") {
-			for (const [k, v] of Object.entries(res)) map.set(k, v);
-		}
-		return map;
-	}
-	// Asynchrone Anreicherung nach dem HTML-Aufbau: Bilder, Hefte, Formeln, Code.
-	function hydrate() {
-		// Bild-Blobs aus IndexedDB laden. Die dataset.hydrated-Wache greift jetzt wirklich:
-		// U.morph behält bereits geladene <img> als dasselbe Element, also läuft das hier
-		// pro Bild genau EINMAL statt bei jedem Tastendruck.
-		host.querySelectorAll("img[data-imgsrc]").forEach(async (img) => {
-			if (img.dataset.hydrated) return;
-			const src = img.dataset.imgsrc;
-			if (!src) return;
-			img.dataset.hydrated = "1";
-			// Altformat „blob:<uuid>“: so legte das Android-Teilen Bilder ab (Blob unter der nackten UUID).
-			const legacyId = /^blob:([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(src)?.[1];
-			if (src.startsWith("img:") || legacyId) {
-				try {
-					// DB.putBlob speichert { buf, meta } — blob.data bleibt als Fallback für
-					// Alt-Datensätze aus der früheren "notion"-DB lesbar (siehe DB.blobUrl).
-					const u = await DB.blobUrl(legacyId || src, "image/png");
-					if (u) img.src = u; else img.alt = "Bild fehlt";
-				} catch { img.alt = "Bild fehlt"; }
-			} else {
-				img.src = src;
-			}
-		});
-		// Datei-/Medienblöcke: Blob (oder externe URL) laden und je nach MIME-Typ als
-		// Video-, Audio-, PDF-, Bild- oder Download-Element anzeigen.
-		host.querySelectorAll(".blk-file[data-filesrc]").forEach(hydrateFileBlock);
-		// Heft-Einbettungen
-		try { HEFT.hydrateEmbeds(host); } catch { /* Heft-Modul optional */ }
-		// Diagramme (Mermaid/SVG): nur neue oder geänderte Quellen rendern
-		host.querySelectorAll(".blk-diagram[data-dgsrc]:not([data-hydrated])").forEach((el) => {
-			el.dataset.hydrated = "1";
-			renderDiagram(el, el.dataset.dglang, el.dataset.dgsrc);
-		});
-		// Formel-Blöcke mit KaTeX rendern (Quelle bleibt in data-mathsrc)
-		// data-key hängt an der Formel: unveränderte Formeln behalten ihr KaTeX-DOM,
-		// geänderte bekommen ein frisches Element und werden hier neu gerendert.
-		host.querySelectorAll(".blk-mathview").forEach((el) => {
-			const f = String(el.dataset.mathsrc || el.textContent || "");
-			hydrateKatex(el, f, true);
-		});
-		hydrateInlineMath(host);
-	}
-
-	// Medien-Ansicht eines Dateiblocks: der MIME-Typ entscheidet, nicht der Blocktyp.
 	function fileViewHtml(url, mime, name, bid, src) {
-		const cap = name ? "<figcaption>" + esc(name) + "</figcaption>" : "";
-		if (mime.startsWith("video/")) return '<video class="blk-media" src="' + esc(url) + '" controls preload="metadata" playsinline></video>' + cap;
-		if (mime.startsWith("audio/")) return '<div class="blk-file-row"><span class="blk-file-ic">' + icon("headphones") + '</span><span class="blk-file-name">' + esc(name || "Audio") + '</span></div><audio class="blk-media" src="' + esc(url) + '" controls preload="metadata"></audio>';
-		if (mime.startsWith("image/")) return '<img class="blk-media" src="' + esc(url) + '" alt="' + esc(name) + '" draggable="false">' + cap;
-		if (mime === "application/pdf") return '<div class="pdf-viewer embedded" data-key="pdf:' + esc(src || bid) + '" data-owned="1"></div>';
-		// Unbekanntes Format: Zeile mit Download-Knopf (Delegation über data-fdl in wire()).
-		return '<div class="blk-file-row"><span class="blk-file-ic">' + icon("paperclip") + '</span><span class="blk-file-name">' + esc(name || "Datei") + '</span><button type="button" class="blk-file-dl" data-fdl="' + bid + '">' + lead("download") + 'Herunterladen</button></div>';
+		const cap = name ? `<figcaption>${esc(name)}</figcaption>` : "";
+		if (mime.startsWith("video/")) return `<video class="blk-media" src="${esc(url)}" controls preload="metadata" playsinline></video>${cap}`;
+		if (mime.startsWith("audio/")) return `<div class="blk-file-row"><span class="blk-file-ic">${icon("headphones")}</span><span class="blk-file-name">${esc(name || "Audio")}</span></div><audio class="blk-media" src="${esc(url)}" controls preload="metadata"></audio>`;
+		if (mime.startsWith("image/")) return `<img class="blk-media" src="${esc(url)}" alt="${esc(name)}" draggable="false">${cap}`;
+		if (mime === "application/pdf") return `<div class="pdf-viewer embedded" data-key="pdf:${esc(src || bid)}" data-owned="1"></div>`;
+		return `<div class="blk-file-row"><span class="blk-file-ic">${icon("paperclip")}</span><span class="blk-file-name">${esc(name || "Datei")}</span><button type="button" class="blk-file-dl" data-fdl="${bid}">${lead("download")}Herunterladen</button></div>`;
+	}
+
+	async function hydrateImage(img) {
+		const src = img.dataset.imgsrc;
+		if (!src) return;
+		img.dataset.hydrated = "1";
+		const legacyId = LEGACY_BLOB_RE.exec(src)?.[1];
+		if (!src.startsWith("img:") && !legacyId) {
+			img.src = src;
+			return;
+		}
+		// blob:<uuid> = Alt-Verweis aus der früheren "notion"-DB, DB.blobUrl liest ihn weiter.
+		try {
+			const u = await DB.blobUrl(legacyId || src, "image/png");
+			if (u) img.src = u;
+			else img.alt = "Bild fehlt";
+		} catch {
+			img.alt = "Bild fehlt";
+		}
 	}
 
 	async function hydrateFileBlock(fig) {
 		if (fig.dataset.hydrated) return;
 		fig.dataset.hydrated = "1";
-		// data-owned: ab jetzt gehört dieser Teilbaum dem Medien-Player. U.morph fasst ihn
-		// nie wieder an — ein laufendes Video läuft während Hintergrund-Renders weiter.
+		// data-owned: Der Teilbaum gehört ab jetzt dem Medien-Player; ein laufendes Video läuft
+		// während Hintergrund-Renders weiter.
 		fig.dataset.owned = "1";
 		const src = fig.dataset.filesrc || "";
 		const bid = fig.dataset.fileblk || "";
-		const b = findBlock(bid) || {};
-		const name = b.name || "";
-		let url = src, mime = mimeFromName(name) || mimeFromName(src);
-		let isPdf = mime === "application/pdf" || (name && /\.pdf$/i.test(name)) || (src && /\.pdf$/i.test(src));
+		const name = findBlock(bid)?.name || "";
+		let url = src;
+		let mime = mimeFromName(name) || mimeFromName(src);
+		let isPdf = mime === "application/pdf" || (name && PDF_EXT_RE.test(name)) || (src && PDF_EXT_RE.test(src));
 		if (src.startsWith("file:") || (!src.includes("/") && !src.startsWith("http"))) {
 			try {
 				const rec = await DB.getBlob(src);
-				if (!rec) { fig.innerHTML = '<div class="blk-file-row"><span class="blk-file-ic">' + icon("alert") + '</span><span class="blk-file-name">Datei fehlt: ' + esc(name || src) + "</span></div>"; return; }
-				mime = (rec.meta && rec.meta.type) || mime;
-				if (mime === "application/pdf" || (rec.meta && /\.pdf$/i.test(rec.meta.name))) isPdf = true;
-				// Bei PDF lädt PDFS.mountViewer die Daten direkt per DB.getBlob — keine Blob-URL nötig
+				if (!rec) { fig.innerHTML = fileErrorHtml(`Datei fehlt: ${esc(name || src)}`); return; }
+				mime = rec.meta?.type || mime;
+				if (mime === "application/pdf" || (rec.meta && PDF_EXT_RE.test(rec.meta.name))) isPdf = true;
 				if (!isPdf) {
 					const u = await DB.blobUrl(src, mime);
-					if (!u) { fig.innerHTML = '<div class="blk-file-row"><span class="blk-file-ic">' + icon("alert") + '</span><span class="blk-file-name">Datei fehlt: ' + esc(name || src) + "</span></div>"; return; }
+					if (!u) { fig.innerHTML = fileErrorHtml(`Datei fehlt: ${esc(name || src)}`); return; }
 					url = u;
 				}
-			} catch { fig.innerHTML = '<div class="blk-file-row"><span class="blk-file-ic">' + icon("alert") + '</span><span class="blk-file-name">Datei konnte nicht geladen werden</span></div>'; return; }
+			} catch {
+				fig.innerHTML = fileErrorHtml("Datei konnte nicht geladen werden");
+				return;
+			}
 		}
 		if (isPdf) mime = "application/pdf";
 		fig.innerHTML = fileViewHtml(url, mime || "", name, bid, src);
 		if (mime === "application/pdf") {
 			const viewer = fig.querySelector(".pdf-viewer");
-			if (viewer) {
-				PDFS.mountViewer(viewer, src, { title: name });
-			}
+			if (viewer) PDFS.mountViewer(viewer, src, { title: name });
 		}
 	}
 
-	// Diagramm in den Bearbeiten-Modus schalten (Code + Vorschau) und Caret ans Ende.
+	function hydrate() {
+		host.querySelectorAll("img[data-imgsrc]:not([data-hydrated])").forEach(hydrateImage);
+		host.querySelectorAll(".blk-file[data-filesrc]:not([data-hydrated])").forEach(hydrateFileBlock);
+		try { HEFT.hydrateEmbeds(host); } catch { /* optional */ }
+		host.querySelectorAll(".blk-diagram[data-dgsrc]:not([data-hydrated])").forEach((el) => {
+			el.dataset.hydrated = "1";
+			renderDiagram(el, el.dataset.dglang, el.dataset.dgsrc);
+		});
+		host.querySelectorAll(".blk-mathview").forEach((el) => {
+			hydrateKatex(el, String(el.dataset.mathsrc || el.textContent || ""), true);
+		});
+		hydrateInlineMath(host);
+	}
+
 	function editDiagram(bid) {
 		const b = findBlock(bid);
 		if (!b) return;
@@ -793,63 +742,59 @@ export const EDITOR = (() => {
 		focusBlock(bid, String(b.text || "").length, "code");
 	}
 
-	// Live-Vorschau beim Tippen (entprellt): rendert direkt in die Vorschau, ohne render().
-	let previewTimer = 0;
 	function previewDiagram(bid) {
 		const b = findBlock(bid);
 		if (!b || !diagramLang(b.language)) return;
 		clearTimeout(previewTimer);
 		previewTimer = setTimeout(() => {
-			const view = host && host.querySelector('[data-bdiagram="' + bid + '"]');
+			const view = host?.querySelector(`[data-bdiagram="${bid}"]`);
 			if (view) renderDiagram(view, b.language, b.text);
 		}, 350);
 	}
 
-	// Highlight eines Codeblocks neu aufbauen (nur bei Fokusverlust — nie beim
-	// Tippen, sonst springt der Caret).
 	function rehighlight(bid) {
 		const b = findBlock(bid);
 		const el = fieldOf(bid, "code");
-		if (b && el && document.activeElement !== el) {
-			el.innerHTML = codeHtml(b.text, b.language);
-		}
+		if (b && el && document.activeElement !== el) el.innerHTML = codeHtml(b.text, b.language);
 	}
 
-	// ---------- Blockauswahl (Esc / Handle-Klick / Gutter-Drag / Strg+A Stufe 2) ----------
 	function applySelectionClasses() {
 		host.querySelectorAll(".blk.selected").forEach((el) => el.classList.remove("selected"));
 		if (!selRange) return;
-		for (let k = selRange.from; k <= selRange.to; k++) {
-			const b = blocks[k];
-			const el = b && host.querySelector('[data-blk="' + b.id + '"]');
-			if (el) el.classList.add("selected");
+		const { from, to } = selRange;
+		if (to - from < 8) {
+			for (let k = from; k <= to; k++) {
+				const b = blocks[k];
+				const el = b && host.querySelector(`[data-blk="${b.id}"]`);
+				if (el) el.classList.add("selected");
+			}
+			return;
+		}
+		const ids = new Set();
+		for (let k = from; k <= to; k++) if (blocks[k]) ids.add(blocks[k].id);
+		for (const el of host.children) {
+			if (ids.has(el.dataset?.blk)) el.classList.add("selected");
 		}
 	}
+
 	function selectBlocks(from, to) {
 		if (from < 0 || to < 0 || !blocks.length) { clearSelection(); return; }
 		selRange = { from: Math.min(from, to), to: Math.max(from, to) };
 		if (selAnchor == null) selAnchor = from;
-		const sel = window.getSelection();
-		if (sel) sel.removeAllRanges(); // Text-Caret raus — jetzt gilt Blockauswahl
+		window.getSelection()?.removeAllRanges();
 		applySelectionClasses();
-		// Auswahl sichtbar halten OHNE scrollIntoView — das wirft den Viewport
-		// in Chromium oft an den Seitenanfang, sobald KaTeX/Bilder die Höhe ändern.
 		const erster = blocks[selRange.from];
-		const el = erster && host ? host.querySelector('.blk[data-blk="' + erster.id + '"]') : null;
-		if (el) {
-			const root = scrollRoot();
-			if (root) {
-				const er = el.getBoundingClientRect();
-				const rr = root.getBoundingClientRect();
-				if (er.top < rr.top + 8) root.scrollTop -= (rr.top + 8 - er.top);
-				else if (er.bottom > rr.bottom - 8) root.scrollTop += (er.bottom - (rr.bottom - 8));
-			}
-		}
+		const el = erster && host?.querySelector(`.blk[data-blk="${erster.id}"]`);
+		if (el) scrollRectIntoView(el.getBoundingClientRect(), 8);
 	}
+
 	function clearSelection() {
-		selRange = null; selAnchor = null; ctrlAArmed = false;
+		selRange = null;
+		selAnchor = null;
+		ctrlAArmed = false;
 		if (host) applySelectionClasses();
 	}
+
 	function deleteSelectedBlocks(directionKey) {
 		if (!selRange) return;
 		const { from, to } = selRange;
@@ -857,20 +802,399 @@ export const EDITOR = (() => {
 		const nextBlock = to + 1 < blocks.length ? blocks[to + 1] : null;
 		mutate(() => { blocks.splice(from, to - from + 1); });
 		clearSelection();
-		// Backspace: ans ENDE des vorherigen Blocks (wie Notion).
-		// Delete/Entf: an den ANFANG des folgenden Blocks.
-		if (directionKey === "Backspace" && prevBlock && findBlock(prevBlock.id)) {
-			focusNeighbor(prevBlock, -1);
-		} else if (nextBlock && findBlock(nextBlock.id)) {
-			focusNeighbor(nextBlock, 1);
-		} else if (prevBlock && findBlock(prevBlock.id)) {
-			focusNeighbor(prevBlock, -1);
-		} else if (blocks[0]) {
-			focusNeighbor(blocks[0], 1);
-		}
+		// Backspace: ans ENDE des vorherigen Blocks; Entf: an den ANFANG des folgenden (wie Notion).
+		if (directionKey === "Backspace" && prevBlock && findBlock(prevBlock.id)) focusNeighbor(prevBlock, -1);
+		else if (nextBlock && findBlock(nextBlock.id)) focusNeighbor(nextBlock, 1);
+		else if (prevBlock && findBlock(prevBlock.id)) focusNeighbor(prevBlock, -1);
+		else if (blocks[0]) focusNeighbor(blocks[0], 1);
 	}
 
-	// ---------- Popover- & Menü-Verbindung (editor-menus.js) ----------
+	function pickFile(bid, accept) {
+		const input = document.createElement("input");
+		input.type = "file";
+		if (accept) input.accept = accept;
+		input.multiple = true;
+		input.onchange = async () => {
+			let after = bid;
+			for (const file of input.files || []) after = await insertFileBlock(file, after);
+		};
+		input.click();
+	}
+
+	// EINE Funktion für ALLE Uploads: Bilder → Bildblock, alles andere → Dateiblock. Liefert die
+	// neue ID, damit sich mehrere Dateien der Reihe nach anhängen.
+	async function insertFileBlock(file, afterBid) {
+		const isImg = (file.type || mimeFromName(file.name)).startsWith("image/");
+		const isPdf = file.type === "application/pdf" || PDF_EXT_RE.test(file.name);
+		const mime = file.type || (isPdf ? "application/pdf" : mimeFromName(file.name));
+		const buf = await U.readAsBuffer(file);
+		const blobId = (isImg ? "img:" : "file:") + uid();
+		await DB.putBlob(blobId, buf, { type: mime, name: file.name });
+		if (isPdf) {
+			try {
+				const { text } = await PDFS.extractText(buf.slice(0));
+				if (text) await DB.putBlob(`pdftext:${blobId}`, new TextEncoder().encode(text).buffer, { name: `${file.name}.txt`, type: "text/plain" });
+			} catch (e) {
+				console.warn("PDF-Textextraktion fehlgeschlagen:", e);
+			}
+		}
+		const nb = isImg
+			? { id: uid(), type: "image", src: blobId, alt: file.name.replace(/\.[a-z0-9]+$/i, "") }
+			: { id: uid(), type: "file", src: blobId, name: file.name };
+		mutate(() => {
+			const c = afterBid && findContext(afterBid);
+			if (!c) { blocks.push(nb); return; }
+			if (TEXTY[c.block.type] && !String(c.block.text || "").trim()) c.list.splice(c.index, 1, nb);
+			else c.list.splice(c.index + 1, 0, nb);
+		});
+		return nb.id;
+	}
+
+	function turnInto(b, kind) {
+		if (b.type === kind) return;
+		const keepText = plainTextOf(b);
+		if (kind === "callout") {
+			const child = { id: uid(), type: "p", text: TEXTY[b.type] ? String(b.text || "") : keepText };
+			dropKeys(b, ["text", "indent", "checked", "summary", "open", "rows", "columns"]);
+			b.type = "callout";
+			b.color = b.color || "blue";
+			b.children = [child];
+			return;
+		}
+		if (kind === "toggle") {
+			b.summary = TEXTY[b.type] ? String(b.text || "") : "";
+			dropKeys(b, ["text", "indent", "checked", "color", "rows", "columns"]);
+			b.type = "toggle";
+			b.open = true;
+			b.children = b.children || [newBlock("p")];
+			return;
+		}
+		if (kind === "code") {
+			b.text = keepText;
+			b.language = b.language || "javascript";
+			dropKeys(b, ["children", "indent", "checked", "summary", "open", "color", "rows", "columns"]);
+			b.type = "code";
+			return;
+		}
+		const baseText = TEXTY[b.type] || b.type === "code" ? String(b.text || "") : keepText;
+		const keepChecked = !!b.checked;
+		const conv = convertBlock({ ...b, text: baseText }, kind);
+		dropKeys(b, Object.keys(b));
+		Object.assign(b, conv);
+		if (kind === "todo") b.checked = keepChecked;
+	}
+
+	function writeFieldModel(kind, bid, cell, val) {
+		if (kind === "cell") {
+			const [id, ri, ci] = cell.split(":");
+			const b = findBlock(id);
+			if (b?.rows?.[+ri]) b.rows[+ri][+ci] = val.replace(/\n/g, "<br>");
+			return id;
+		}
+		const b = findBlock(bid);
+		if (b) {
+			if (kind === "summary") b.summary = val;
+			else b.text = val;
+		}
+		return bid;
+	}
+
+	function syncFieldToModel(field) {
+		const ds = field.dataset;
+		if (ds.bcode) return writeFieldModel("code", ds.bcode, null, field.textContent || "");
+		const md = mdFromEditable(field);
+		if (ds.bcell) return writeFieldModel("cell", null, ds.bcell, md);
+		if (ds.bsummary) return writeFieldModel("summary", ds.bsummary, null, md);
+		return writeFieldModel("text", ds.btext, null, md);
+	}
+
+	function handleLiveTriggers(field, e) {
+		if (composing || !field.dataset.btext) return false;
+		const bid = field.dataset.btext;
+		const c = findContext(bid);
+		if (!c || !TEXTY[c.block.type]) return false;
+		const text = String(c.block.text || "");
+		const split = splitFieldAtCaret(field, text);
+		const upto = split.vor;
+		const trigger = editorTrigger(upto);
+
+		if (trigger?.kind === "slash") {
+			openSlash(bid, trigger.query, upto.length);
+			return false;
+		}
+		if (slash) closeMenus();
+
+		// [[ Link-Menü: erstes Öffnen sofort, Suche beim Weitertippen 80 ms gebündelt. Der Guard im
+		// Timer verhindert ein Wiederöffnen nach closeMenus().
+		if (trigger?.kind === "link") {
+			clearTimeout(linkMenuTimer);
+			if (!linkMenu) openLinkMenu(bid, trigger.query, upto.length);
+			else linkMenuTimer = setTimeout(() => { if (linkMenu) openLinkMenu(bid, trigger.query, upto.length); }, 80);
+			return false;
+		}
+		if (linkMenu) {
+			clearTimeout(linkMenuTimer);
+			closeMenus();
+		}
+
+		if (e?.data === " " && c.block.type === "p") {
+			const st = shortcutType(upto);
+			if (st && st.type !== "code" && !st.rest) {
+				const remaining = text.slice(upto.length);
+				mutate(() => {
+					turnInto(c.block, st.type);
+					if (st.type === "todo" && st.checked) c.block.checked = true;
+					c.block.text = remaining;
+				});
+				paintTextField(bid, remaining, 0);
+				return true;
+			}
+		}
+		if (text === "---") {
+			const nb = newBlock("p");
+			mutate(() => { c.list.splice(c.index, 1, { id: c.block.id, type: "divider" }, nb); });
+			focusBlock(nb.id, 0);
+			return true;
+		}
+		if (text.startsWith(FENCE)) {
+			const language = text.slice(3).trim() || "javascript";
+			mutate(() => { c.list.splice(c.index, 1, { id: c.block.id, type: "code", language, text: "" }); });
+			focusBlock(c.block.id, 0, "code");
+			return true;
+		}
+		if (text === "$$") {
+			mutate(() => {
+				c.list.splice(c.index, 1, { id: c.block.id, type: "math", text: "" });
+				setTimeout(() => openMathPop(c.block.id), 0);
+			});
+			return true;
+		}
+		if (e && INLINE_TRIGGER_CHAR_RE.test(e.data || "") && INLINE_TRIGGER_PATTERN_RE.test(upto)) {
+			const probe = getScratch();
+			probe.innerHTML = inlineHtml(split.vor);
+			const off = visibleLength(probe);
+			probe.textContent = "";
+			field.innerHTML = inlineHtml(text);
+			hydrateInlineMath(field);
+			setCaret(field, off);
+			caretAfterInline(field);
+		}
+		return false;
+	}
+
+	function fragToMd(frag) {
+		const box = getScratch();
+		box.appendChild(frag);
+		const md = mdFromEditable(box);
+		box.textContent = "";
+		return md;
+	}
+
+	function wrapSelection(before, after) {
+		const sel = window.getSelection();
+		if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+		const caret = caretInfo();
+		if (!caret) return;
+		const field = fieldOf(caret.bid, caret.kind, caret.cell);
+		if (!field) return;
+		const r = sel.getRangeAt(0);
+		const vorR = document.createRange();
+		vorR.selectNodeContents(field);
+		vorR.setEnd(r.startContainer, r.startOffset);
+		const nachR = document.createRange();
+		nachR.selectNodeContents(field);
+		nachR.setStart(r.endContainer, r.endOffset);
+		const vorFrag = vorR.cloneContents();
+		const midFrag = r.cloneContents();
+		const domStartOff = visibleLength(vorFrag);
+		const domMidLen = visibleLength(midFrag);
+		const pre = fragToMd(vorFrag);
+		const mid = fragToMd(midFrag);
+		const post = fragToMd(nachR.cloneContents());
+		const [next] = wrapMarkers(pre + mid + post, pre.length, pre.length + mid.length, before, after);
+		checkpoint(true);
+		writeFieldModel(caret.kind, caret.bid, caret.cell, next);
+		field.innerHTML = inlineHtml(next);
+		hydrateInlineMath(field);
+		setCaret(field, domStartOff + domMidLen);
+		save();
+	}
+
+	function colorWrap(spec) {
+		lastColor = spec;
+		const [kind2, cname] = spec.split(":");
+		wrapSelection(`{${kind2 === "bg" ? "bg-" : ""}${cname}}`, "{/}");
+	}
+
+	const INLINE_SHORTCUTS = {
+		b: { wrap: ["**", "**"], when: () => !window.getSelection()?.isCollapsed },
+		i: { wrap: ["*", "*"] },
+		u: { wrap: ["<u>", "</u>"] },
+		e: { wrap: ["\x60", "\x60"] },
+		"shift+s": { wrap: ["~~", "~~"] },
+		"shift+h": { run: () => colorWrap(lastColor) },
+		k: { run: () => { const url = prompt("Link-Adresse:"); if (url) wrapSelection("[", `](${url})`); } },
+	};
+
+	function runSlash(key) {
+		void applySlash(key).catch((error) => {
+			console.warn("Slash-Befehl fehlgeschlagen", error);
+			U.toast("Befehl konnte nicht ausgeführt werden", "error");
+		});
+	}
+
+	function handleSummaryKeys(e, field) {
+		const bid = field.dataset.bsummary;
+		if (e.key === "Enter" && !e.shiftKey) {
+			e.preventDefault();
+			const b = findBlock(bid);
+			if (!b) return true;
+			mutate(() => {
+				b.open = true;
+				if (!b.children?.length) b.children = [newBlock("p")];
+			});
+			focusBlock(b.children[0].id, 0);
+			return true;
+		}
+		if (e.key === "Backspace") {
+			const b = findBlock(bid);
+			const caret = caretInfo();
+			if (b && caret && caret.offset === 0 && !String(b.summary || "").length) {
+				e.preventDefault();
+				const c = findContext(b.id);
+				if (c) {
+					// Nur leere TEXT-Kinder dürfen mit dem Toggle verschwinden — ein Bild oder eine
+					// Tabelle ohne .text wäre sonst kommentarlos gelöscht worden.
+					const kids = b.children || [];
+					const leer = !kids.length || (kids.length === 1 && TEXTY[kids[0].type] && !String(kids[0].text || "").trim());
+					mutate(() => {
+						if (leer) turnInto(b, "p");
+						else c.list.splice(c.index, 1, ...kids);
+					});
+					if (leer) focusBlock(b.id, 0);
+					else focusNeighbor(kids[0], 1);
+					return true;
+				}
+			}
+		}
+		if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+			const b = findBlock(bid);
+			const caret = caretInfo();
+			const d = e.key === "ArrowUp" ? -1 : 1;
+			// Sichtlänge statt Markdown-Länge: bei **fett** im Titel kam ↓ sonst nie heraus.
+			const edge = d < 0 ? caret && caret.offset === 0 : caret && caret.offset >= visibleLength(field);
+			if (edge) {
+				const c = findContext(bid);
+				if (d > 0 && b?.open && b.children?.length) {
+					e.preventDefault();
+					focusNeighbor(b.children[0], 1);
+					return true;
+				}
+				const neighbor = c && c.list[c.index + d];
+				if (neighbor) {
+					e.preventDefault();
+					focusNeighbor(neighbor, d);
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	function onKeydown(e) {
+		const field = e.target.closest?.(FIELD_SEL);
+		const mod = e.ctrlKey || e.metaKey;
+		const menu = slash || linkMenu;
+
+		if (menu && (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === "Tab" || e.key === "Escape")) {
+			e.preventDefault();
+			if (e.key === "Escape") { closeMenus(); return; }
+			if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+				menu.index = (menu.index + (e.key === "ArrowDown" ? 1 : -1) + menu.items.length) % Math.max(1, menu.items.length);
+				document.querySelectorAll(".blk-menu .blk-mi").forEach((el, k) => el.classList.toggle("active", k === menu.index));
+				return;
+			}
+			if (slash?.items[slash.index]) runSlash(slash.items[slash.index].key);
+			else if (linkMenu?.items[linkMenu.index]) applyLink(linkMenu.items[linkMenu.index].id);
+			return;
+		}
+		if (mathEdit && e.key === "Escape") { e.preventDefault(); closeMenus(); return; }
+
+		const keyLow = (e.key || "").toLowerCase();
+		if (mod && !e.shiftKey && keyLow === "z") { e.preventDefault(); undoRedo(false); return; }
+		if (mod && (keyLow === "y" || (e.shiftKey && keyLow === "z"))) { e.preventDefault(); undoRedo(true); return; }
+		if (selRange && handleSelectionKeys(e)) return;
+		if (!field) return;
+
+		const caret = caretInfo();
+		if (e.key === "Escape") {
+			const c0 = caret && findContext(caret.bid);
+			if (c0 && selectTopOf(c0.block)) {
+				e.preventDefault();
+				e.target.blur();
+			}
+			return;
+		}
+
+		if (mod && keyLow === "a") {
+			const fieldText = field.textContent || "";
+			if (ctrlAArmed || (fieldText && String(window.getSelection()) === fieldText)) {
+				e.preventDefault();
+				selAnchor = 0;
+				selectBlocks(0, blocks.length - 1);
+				e.target.blur();
+				return;
+			}
+			ctrlAArmed = true;
+			return;
+		}
+		ctrlAArmed = false;
+
+		const inline = mod && INLINE_SHORTCUTS[(e.shiftKey ? "shift+" : "") + keyLow];
+		if (inline && (!inline.when || inline.when())) {
+			e.preventDefault();
+			if (inline.wrap) wrapSelection(...inline.wrap);
+			else inline.run();
+			return;
+		}
+
+		const bid = caret?.bid;
+		const c = bid && findContext(bid);
+
+		if (mod && !e.shiftKey && keyLow === "d" && c) {
+			e.preventDefault();
+			mutate(() => { c.list.splice(c.index + 1, 0, cloneBlock(c.block)); });
+			return;
+		}
+
+		const digitMatch = DIGIT_CODE_RE.exec(String(e.code || ""));
+		const blockShortcut = digitMatch ? digitMatch[1] : (/^[0-8]$/.test(e.key) ? e.key : null);
+		if (mod && e.shiftKey && blockShortcut != null && c) {
+			e.preventDefault();
+			const type = BLOCK_TYPE_SHORTCUTS[blockShortcut];
+			const off = caret.offset;
+			mutate(() => { turnInto(c.block, type); });
+			focusBlock(bid, off, focusKindOf(type));
+			return;
+		}
+
+		if (mod && e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && c) {
+			e.preventDefault();
+			const ni = c.index + (e.key === "ArrowUp" ? -1 : 1);
+			if (ni < 0 || ni >= c.list.length) return;
+			const off = caret.offset;
+			mutate(() => { c.list.splice(ni, 0, c.list.splice(c.index, 1)[0]); });
+			focusBlock(bid, off, caret.kind, caret.cell);
+			return;
+		}
+
+		if (field.dataset.bcell && handleTableKeys(e, field)) return;
+		if (field.dataset.bcode && handleCodeKeys(e, field)) return;
+		if (field.dataset.bsummary && handleSummaryKeys(e, field)) return;
+		if (!c || !field.dataset.btext) return;
+		handleTextBlockKeys(e, field, c, caret);
+	}
+
 	initEditorMenus({
 		getHost: () => host,
 		getPageId: () => pageId,
@@ -886,483 +1210,55 @@ export const EDITOR = (() => {
 		syncFieldToModel,
 	});
 
-
-	// ---------- Datei/Bild auswählen & hochladen (EIN Pfad für alle Formate) ----------
-	// accept="image/*" nur für den Bild-Befehl; der Datei-Befehl nimmt alles.
-	function pickFile(bid, accept) {
-		const input = document.createElement("input");
-		input.type = "file";
-		if (accept) input.accept = accept;
-		input.multiple = true;
-		input.onchange = async () => {
-			let after = bid;
-			for (const file of input.files || []) after = await insertFileBlock(file, after);
-		};
-		input.click();
-	}
-	// EINE Funktion für ALLE Uploads (DRY — ersetzt insertImageFile): Bilder werden
-	// Bildblöcke, alles andere (Video, Audio, PDF, beliebige Dateien) ein Dateiblock.
-	// Liefert die ID des neuen Blocks: Mehrere Dateien hängen sich so der Reihe nach
-	// an (vorher: umgekehrte Reihenfolge bzw. ab der zweiten ans Seitenende).
-	async function insertFileBlock(file, afterBid) {
-		const isImg = (file.type || mimeFromName(file.name)).startsWith("image/");
-		const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-		const mime = file.type || (isPdf ? "application/pdf" : mimeFromName(file.name));
-		const buf = await U.readAsBuffer(file);
-		const blobId = (isImg ? "img:" : "file:") + uid();
-		await DB.putBlob(blobId, buf, { type: mime, name: file.name });
-		if (isPdf) {
-			try {
-				const { text } = await PDFS.extractText(buf.slice(0));
-				if (text) await DB.putBlob("pdftext:" + blobId, new TextEncoder().encode(text).buffer, { name: file.name + ".txt", type: "text/plain" });
-			} catch (e) {
-				console.warn("PDF-Textextraktion fehlgeschlagen:", e);
-			}
-		}
-		const nb = isImg
-			? { id: uid(), type: "image", src: blobId, alt: file.name.replace(/\.[a-z0-9]+$/i, "") }
-			: { id: uid(), type: "file", src: blobId, name: file.name };
-		mutate(() => {
-			const c = afterBid && findContext(afterBid);
-			if (c) {
-				if (TEXTY[c.block.type] && !String(c.block.text || "").trim()) c.list.splice(c.index, 1, nb);
-				else c.list.splice(c.index + 1, 0, nb);
-			} else {
-				blocks.push(nb);
-			}
-		});
-		return nb.id;
-	}
-
-	// ---------- Umwandeln ("Turn into") ----------
-	function turnInto(b, kind) {
-		if (b.type === kind) return;
-		const keepText = plainTextOf(b);
-		if (kind === "callout") {
-			const child = { id: uid(), type: "p", text: TEXTY[b.type] ? String(b.text || "") : keepText };
-			delete b.text; delete b.indent; delete b.checked; delete b.summary; delete b.open; delete b.rows; delete b.columns;
-			b.type = "callout"; b.color = b.color || "blue"; b.children = [child];
-			return;
-		}
-		if (kind === "toggle") {
-			b.summary = TEXTY[b.type] ? String(b.text || "") : "";
-			delete b.text; delete b.indent; delete b.checked; delete b.color; delete b.rows; delete b.columns;
-			b.type = "toggle"; b.open = true; b.children = b.children || [newBlock("p")];
-			return;
-		}
-		if (kind === "code") {
-			b.text = keepText; b.language = b.language || "javascript";
-			delete b.children; delete b.indent; delete b.checked; delete b.summary; delete b.open; delete b.color; delete b.rows; delete b.columns;
-			b.type = "code";
-			return;
-		}
-		const baseText = TEXTY[b.type] || b.type === "code" ? String(b.text || "") : keepText;
-		const keepChecked = !!b.checked;
-		const conv = convertBlock({ ...b, text: baseText }, kind);
-		for (const k of Object.keys(b)) delete b[k];
-		Object.assign(b, conv);
-		if (kind === "todo") b.checked = keepChecked;
-	}
-	// ---------- Modell-Sync beim Tippen ----------
-	// Der DOM ist während des Tippens führend; nach jedem input-Event wird der
-	// betroffene Feldinhalt zurück ins Modell geschrieben (kein Re-Render!).
-	function syncFieldToModel(field) {
-		const md = mdFromEditable(field);
-		if (field.dataset.bcell) {
-			const [bid, ri, ci] = field.dataset.bcell.split(":");
-			const b = findBlock(bid);
-			if (b && b.rows && b.rows[+ri]) b.rows[+ri][+ci] = md.replace(/\n/g, "<br>");
-			return bid;
-		}
-		if (field.dataset.bsummary) {
-			const b = findBlock(field.dataset.bsummary);
-			if (b) b.summary = md;
-			return field.dataset.bsummary;
-		}
-		if (field.dataset.bcode) {
-			const b = findBlock(field.dataset.bcode);
-			if (b) b.text = field.textContent || ""; // Code: reiner Text, kein Inline-MD
-			return field.dataset.bcode;
-		}
-		const b = findBlock(field.dataset.btext);
-		if (b) b.text = md;
-		return field.dataset.btext;
-	}
-
-	// ---------- Live-Transformationen (Markdown-Auslöser wie in Notion) ----------
-	// Nach input prüfen: "/befehl", "[[", Markdown-Trigger, "---", FENCE, "".
-	function handleLiveTriggers(field, e) {
-		if (composing || !field.dataset.btext) return false;
-		const bid = field.dataset.btext;
-		const c = findContext(bid);
-		if (!c || !TEXTY[c.block.type]) return false;
-		const text = String(c.block.text || "");
-		const split = splitFieldAtCaret(field, text);
-		const upto = split.vor;
-
-		// Slash- und [[-Menü: welcher Auslöser vor dem Caret steht, entscheidet der Kern
-		// (impala_markdown::editor_trigger, gleich in allen Versionen; „[[“ hat Vorrang).
-		const trigger = editorTrigger(upto);
-		if (trigger?.kind === "slash") {
-			openSlash(bid, trigger.query, upto.length);
-			return false;
-		} else if (slash) closeMenus();
-
-		// [[ Link-Menü — PERF (18. Juli, Audit-Punkt): Folgezeichen debounced (80 ms).
-		// Das erste Öffnen bleibt sofort; nur die Suche beim Weitertippen wird gebündelt.
-		// Der Guard im Timer verhindert ein Wiederöffnen nach closeMenus().
-		if (trigger?.kind === "link") {
-			clearTimeout(linkMenuTimer);
-			if (!linkMenu) openLinkMenu(bid, trigger.query, upto.length);
-			else linkMenuTimer = setTimeout(() => { if (linkMenu) openLinkMenu(bid, trigger.query, upto.length); }, 80);
-			return false;
-		}
-		else if (linkMenu) { clearTimeout(linkMenuTimer); closeMenus(); }
-
-		// Nur bei Leerzeichen als letztem Zeichen: Blocktyp-Trigger
-		if (e && e.data === " " && c.block.type === "p") {
-			const st = shortcutType(upto);
-			if (st && st.type !== "code" && !st.rest) {
-				const remaining = text.slice(upto.length);
-				mutate(() => {
-					turnInto(c.block, st.type);
-					if (st.type === "todo" && st.checked) c.block.checked = true;
-					c.block.text = remaining;
-				});
-				paintTextField(bid, remaining, 0);
-				return true;
-			}
-		}
-		// "---" → Trennlinie
-		if (text === "---") {
-			const nb = newBlock("p");
-			mutate(() => { c.list.splice(c.index, 1, { id: c.block.id, type: "divider" }, nb); });
-			focusBlock(nb.id, 0);
-			return true;
-		}
-		// Code-Zaun → Codeblock
-		if (text.startsWith(FENCE)) {
-			const language = text.slice(3).trim() || "javascript";
-			mutate(() => { c.list.splice(c.index, 1, { id: c.block.id, type: "code", language, text: "" }); });
-			focusBlock(c.block.id, 0, "code");
-			return true;
-		}
-		// "$$" → Gleichungsblock mit Popover
-		if (text === "$$") {
-			mutate(() => {
-				c.list.splice(c.index, 1, { id: c.block.id, type: "math", text: "" });
-				setTimeout(() => openMathPop(c.block.id), 0);
-			});
-			return true;
-		}
-		// Inline-Markdown sofort hübsch rendern, sobald ein Muster VOLLSTÄNDIG ist
-		// (z.B. zweiter Stern von **fett** getippt) — Feld neu rendern + Caret halten.
-		if (e && /[*\x60~=$)\/}>]/.test(e.data || "") &&
-			/(\*\*[^*]+\*\*|(^|[^*])\*[^*\n]+\*|\x60[^\x60]+\x60|~~[^~]+~~|==[^=\n]+==|<u>[\s\S]*?<\/u>|\$[^$\n]+\$|\\\(.+?\\\)|\[[^\]]+\]\([^)\s]+\)|\{(bg-)?[a-z]+\}[\s\S]*?\{\/\})/.test(upto)) {
-			// Der Caret muss in SICHTBAREN Zeichen gesetzt werden: nach dem Rendern sind die
-			// Markdown-Zeichen (** **, == ==, $…$) verschwunden. Mit dem rohen Markdown-Offset
-			// sprang der Caret um genau diese Zeichen zu weit nach rechts, sobald hinter der
-			// Fundstelle noch Text stand. splitFieldAtCaret liefert das Markdown VOR dem Caret
-			// exakt über DOM-Ranges — dessen Sichtlänge ist die gesuchte Position.
-			// visibleLength wie setCaret: Formel-Chips zählen nicht (textContent zählte ihr
-			// Innenleben mit – hinter einer Formel stand der Cursor um diese Länge zu weit rechts).
-			const probe = document.createElement("div");
-			probe.innerHTML = inlineHtml(split.vor);
-			const off = visibleLength(probe);
-			field.innerHTML = inlineHtml(text);
-			hydrateInlineMath(field);
-			setCaret(field, off);
-			caretAfterInline(field);
-			return false;
-		}
-		return false;
-	}
-
-	// ---------- Inline-Formatierung (Auswahl → Strg+B/I/E/K, Farben) ----------
-	function wrapSelection(before, after) {
-		const sel = window.getSelection();
-		if (!sel || sel.isCollapsed || !sel.rangeCount) return;
-		const caret = caretInfo();
-		if (!caret) return;
-		const field = fieldOf(caret.bid, caret.kind, caret.cell);
-		if (!field) return;
-		const r = sel.getRangeAt(0);
-		const vorR = document.createRange(); vorR.selectNodeContents(field); vorR.setEnd(r.startContainer, r.startOffset);
-		const midR = r.cloneRange();
-		const nachR = document.createRange(); nachR.selectNodeContents(field); nachR.setStart(r.endContainer, r.endOffset);
-		const zuMd = (frag) => { const t = document.createElement("div"); t.appendChild(frag); return mdFromEditable(t); };
-		const pre = zuMd(vorR.cloneContents()), mid = zuMd(midR.cloneContents()), post = zuMd(nachR.cloneContents());
-		// Sichtbare Zeichen wie setCaret (Range.toString zählte KaTeX-Innenleben mit).
-		const domStartOff = visibleLength(vorR.cloneContents());
-		const domMidLen = visibleLength(midR.cloneContents());
-		const full = pre + mid + post;
-		const [next] = wrapMarkers(full, pre.length, pre.length + mid.length, before, after);
-		checkpoint(true);
-		if (caret.kind === "cell") {
-			const [bid, ri, ci] = caret.cell.split(":");
-			const b = findBlock(bid);
-			if (b && b.rows && b.rows[+ri]) b.rows[+ri][+ci] = next.replace(/\n/g, "<br>");
-		} else if (caret.kind === "summary") {
-			const b = findBlock(caret.bid); if (b) b.summary = next;
-		} else {
-			const b = findBlock(caret.bid); if (b) b.text = next;
-		}
-		field.innerHTML = inlineHtml(next);
-		hydrateInlineMath(field);
-		setCaret(field, domStartOff + domMidLen);
-		save();
-	}
-	const colorWrap = (spec) => {
-		lastColor = spec;
-		const [kind2, cname] = spec.split(":");
-		wrapSelection("{" + (kind2 === "bg" ? "bg-" : "") + cname + "}", "{/}");
-	};
-	// Inline-Format-Kürzel: Strg (+Shift) + Taste → Markdown-Hülle um die Markierung.
-	// `when` false = Taste nicht übernehmen: Strg+B ohne Markierung klappt die Seitenleiste (shortcuts.js).
-	const INLINE_SHORTCUTS = {
-		b: { wrap: ["**", "**"], when: () => !window.getSelection()?.isCollapsed },
-		i: { wrap: ["*", "*"] },
-		u: { wrap: ["<u>", "</u>"] },
-		e: { wrap: ["\x60", "\x60"] },
-		"shift+s": { wrap: ["~~", "~~"] },
-		"shift+h": { run: () => colorWrap(lastColor) },
-		k: { run: () => { const url = prompt("Link-Adresse:"); if (url) wrapSelection("[", "](" + url + ")"); } },
-	};
-	// Strg+Shift+0-8: Blocktyp wechseln (wie Notion) und wohin der Cursor danach gehört.
-	const BLOCK_TYPE_SHORTCUTS = { 0: "p", 1: "h1", 2: "h2", 3: "h3", 4: "todo", 5: "bullet", 6: "number", 7: "toggle", 8: "code" };
-	const focusKindOf = (type) => type === "toggle" ? "summary" : type === "code" ? "code" : "text";
-
-	// ---------- Tastatur (das Herzstück der Notion-Kopie) ----------
-	function onKeydown(e) {
-		const field = e.target.closest && e.target.closest("[data-btext],[data-bcell],[data-bsummary],[data-bcode]");
-		const mod = e.ctrlKey || e.metaKey;
-
-		// --- Menü-Navigation hat Vorrang ---
-		const menu = slash || linkMenu;
-		if (menu && (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === "Tab" || e.key === "Escape")) {
-			e.preventDefault();
-			if (e.key === "Escape") { closeMenus(); return; }
-			if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-				const d = e.key === "ArrowDown" ? 1 : -1;
-				menu.index = (menu.index + d + menu.items.length) % Math.max(1, menu.items.length);
-				document.querySelectorAll(".blk-menu .blk-mi").forEach((el, k) => el.classList.toggle("active", k === menu.index));
-				return;
-			}
-			if (slash && slash.items[slash.index]) void applySlash(slash.items[slash.index].key).catch((error) => {
-				console.warn("Slash-Befehl fehlgeschlagen", error);
-				U.toast("Befehl konnte nicht ausgeführt werden", "error");
-			});
-			else if (linkMenu && linkMenu.items[linkMenu.index]) applyLink(linkMenu.items[linkMenu.index].id);
-			return;
-		}
-		if (mathEdit && e.key === "Escape") { e.preventDefault(); closeMenus(); return; }
-
-		// --- Undo/Redo IMMER app-eigen (nie Browser) ---
-		if (mod && !e.shiftKey && e.key.toLowerCase() === "z") { e.preventDefault(); undoRedo(false); return; }
-		if (mod && (e.key.toLowerCase() === "y" || (e.shiftKey && e.key.toLowerCase() === "z"))) { e.preventDefault(); undoRedo(true); return; }
-
-		// --- Blockauswahl-Modus ---
-		// Wichtig: Nach Maus-Markierung über mehrere Blöcke bleibt oft noch ein
-		// contenteditable fokussiert. selectBlocks() hat die DOM-Textselektion
-		// bereits geleert — der Browser hätte bei Strg+C also nichts zu kopieren.
-		// Deshalb dieselben Blockauswahl-Tasten (Copy, Entf, Pfeile …) IMMER
-		// bevorzugen, sobald selRange gesetzt ist — nicht nur ohne Textfokus.
-		if (selRange && handleSelectionKeys(e)) return;
-
-		if (!field) return;
-		const caret = caretInfo();
-
-		// --- Esc: Textfokus → Blockauswahl (wie Notion) ---
-		if (e.key === "Escape") {
-			const c0 = caret && findContext(caret.bid);
-			if (c0 && selectTopOf(c0.block)) {
-				e.preventDefault();
-				e.target.blur();
-			}
-			return;
-		}
-
-		// --- Zweistufiges Strg+A ---
-		if (mod && e.key.toLowerCase() === "a") {
-			const fieldText = field.textContent || "";
-			const selText = String(window.getSelection());
-			if (ctrlAArmed || (fieldText && selText === fieldText)) {
-				e.preventDefault();
-				selAnchor = 0;
-				selectBlocks(0, blocks.length - 1);
-				e.target.blur();
-				return;
-			}
-			ctrlAArmed = true; // Browser macht Stufe 1 (Feld auswählen)
-			return;
-		}
-		ctrlAArmed = false;
-
-		// --- Inline-Format-Kürzel (Tabelle INLINE_SHORTCUTS) ---
-		const inline = mod && INLINE_SHORTCUTS[(e.shiftKey ? "shift+" : "") + e.key.toLowerCase()];
-		if (inline && (!inline.when || inline.when())) {
-			e.preventDefault();
-			if (inline.wrap) wrapSelection(...inline.wrap);
-			else inline.run();
-			return;
-		}
-
-		const bid = caret && caret.bid;
-		const c = bid && findContext(bid);
-
-		// --- Strg+D: Block duplizieren ---
-		if (mod && !e.shiftKey && e.key.toLowerCase() === "d" && c) {
-			e.preventDefault();
-			mutate(() => { c.list.splice(c.index + 1, 0, cloneBlock(c.block)); });
-			return;
-		}
-
-		// --- Strg+Shift+0-8: Blocktyp wechseln (Tabelle BLOCK_TYPE_SHORTCUTS) ---
-		// Mit Shift ist e.key auf Standardlayouts ein Satzzeichen (!, ", §, …).
-		// e.code bezeichnet dagegen stabil die tatsächlich gedrückte Zifferntaste.
-		const digitMatch = String(e.code || "").match(/^(?:Digit|Numpad)([0-8])$/);
-		const blockShortcut = digitMatch ? digitMatch[1] : (/^[0-8]$/.test(e.key) ? e.key : null);
-		if (mod && e.shiftKey && blockShortcut != null && c) {
-			e.preventDefault();
-			const type = BLOCK_TYPE_SHORTCUTS[blockShortcut];
-			const off = caret.offset;
-			mutate(() => { turnInto(c.block, type); });
-			focusBlock(bid, off, focusKindOf(type));
-			return;
-		}
-
-		// --- Strg+Shift+↑/↓: Block verschieben ---
-		if (mod && e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && c) {
-			e.preventDefault();
-			const d = e.key === "ArrowUp" ? -1 : 1;
-			const ni = c.index + d;
-			if (ni < 0 || ni >= c.list.length) return;
-			const off = caret.offset;
-			mutate(() => { c.list.splice(ni, 0, c.list.splice(c.index, 1)[0]); });
-			focusBlock(bid, off, caret.kind, caret.cell);
-			return;
-		}
-
-		// --- Tabellen-Navigation: Tab/Shift+Tab/Enter, letzte Zelle+Tab = neue Zeile ---
-		if (field.dataset.bcell) { if (handleTableKeys(e, field)) return; }
-
-		// --- Codeblock: Tab = 2 Spaces, Enter = Zeilenumbruch, Escape via Pfeil unten am Ende ---
-		if (field.dataset.bcode) { if (handleCodeKeys(e, field)) return; }
-
-		// --- Toggle-Summary: Enter / Backspace / Navigation ---
-		if (field.dataset.bsummary) {
-			if (e.key === "Enter" && !e.shiftKey) {
-				e.preventDefault();
-				const b = findBlock(field.dataset.bsummary);
-				if (!b) return;
-				mutate(() => {
-					b.open = true;
-					if (!b.children || !b.children.length) b.children = [newBlock("p")];
-				});
-				focusBlock(b.children[0].id, 0);
-				return;
-			}
-			if (e.key === "Backspace") {
-				const b = findBlock(field.dataset.bsummary);
-				const caret = caretInfo();
-				if (b && caret && caret.offset === 0 && !String(b.summary || "").length) {
-					e.preventDefault();
-					const c = findContext(b.id);
-					if (c) {
-						// Nur leere TEXT-Kinder dürfen mit dem Toggle verschwinden — ein einzelnes
-						// Bild oder eine Tabelle ohne .text wäre sonst kommentarlos gelöscht worden.
-						const kids = b.children || [];
-						const leer = !kids.length || (kids.length === 1 && TEXTY[kids[0].type] && !String(kids[0].text || "").trim());
-						mutate(() => {
-							if (leer) turnInto(b, "p");
-							else c.list.splice(c.index, 1, ...kids);
-						});
-						// Beim Auspacken existiert der Toggle nicht mehr: Fokus ins erste Kind.
-						if (leer) focusBlock(b.id, 0);
-						else focusNeighbor(kids[0], 1);
-						return;
-					}
-				}
-			}
-			if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-				const b = findBlock(field.dataset.bsummary);
-				const caret = caretInfo();
-				const d = e.key === "ArrowUp" ? -1 : 1;
-				// Sichtlänge statt Markdown-Länge: bei **fett** im Titel kam ↓ sonst nie raus
-				const edge = d < 0 ? caret && caret.offset === 0 : caret && caret.offset >= visibleLength(field);
-				if (edge) {
-					const c = findContext(field.dataset.bsummary);
-					if (d > 0 && b && b.open && b.children && b.children.length) {
-						e.preventDefault();
-						focusNeighbor(b.children[0], 1);
-						return;
-					}
-					const neighbor = c && c.list[c.index + d];
-					if (neighbor) {
-						e.preventDefault();
-						focusNeighbor(neighbor, d);
-						return;
-					}
-				}
-			}
-		}
-
-		if (!c || !field.dataset.btext) return;
-		handleTextBlockKeys(e, field, c, caret);
-	}
-
-	// Tasten in Text-, Tabellen- und Codeblöcken (editor-keys.js)
 	const { handleTextBlockKeys, focusNeighbor, handleTableKeys, handleCodeKeys } = createBlockKeys({
 		getHost: () => host,
 		getBlocks: () => blocks,
-		mutate, focusBlock, findBlock, findContext, turnInto, newBlock, focusBoundary, selectTopOf,
+		mutate,
+		focusBlock,
+		findBlock,
+		findContext,
+		turnInto,
+		newBlock,
+		focusBoundary,
+		selectTopOf,
 		selectBlockAt: (i) => { selAnchor = i; selectBlocks(i, i); },
 	});
 
-	// Markdown synchron in die Zwischenablage. In einigen WebView-Umgebungen ist
-	// navigator.clipboard zwar vorhanden, writeText() wird aber teilweise trotzdem mit
-	// NotAllowedError abgelehnt. execCommand muss deshalb zuerst und synchron im
-	// Tastatur-Event laufen; nur falls das nicht geht, kommt die Clipboard-API dran.
-	// Liefert true (kopiert), ein Promise (asynchroner Versuch) oder false (geht nicht).
 	function copyMarkdown(md) {
 		const ta = document.createElement("textarea");
 		ta.value = md;
 		ta.setAttribute("readonly", "");
-		ta.style.position = "fixed";
-		ta.style.left = "-9999px";
-		ta.style.top = "0";
+		ta.style.cssText = "position:fixed;left:-9999px;top:0";
 		document.body.appendChild(ta);
 		ta.select();
 		let copied = false;
-		try { copied = document.execCommand("copy"); } catch { /* unten Clipboard-API */ }
+		try { copied = document.execCommand("copy"); } catch { /* fallback */ }
 		ta.remove();
 		if (copied) return true;
-		if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(md);
-		return false;
+		return navigator.clipboard?.writeText ? navigator.clipboard.writeText(md) : false;
 	}
 
-	// Tasten im Blockauswahl-Modus (kein Textfokus). Strg-Kürzel stehen unter „mod+<taste>“;
-	// alle anderen Tasten gelten mit und ohne Strg (Strg+Entf löscht wie Entf).
 	const selectedMarkdown = () => serializeList(blocks.slice(selRange.from, selRange.to + 1));
-	const moveSelection = (d, extend) => {
+
+	function moveSelection(d, extend) {
 		if (extend) {
-			// Auswahl erweitern/verkleinern relativ zum Anker
-			const edge = d < 0 ? (selRange.from < selAnchor ? selRange.from : selRange.to)
+			const edge = d < 0
+				? (selRange.from < selAnchor ? selRange.from : selRange.to)
 				: (selRange.to > selAnchor ? selRange.to : selRange.from);
 			const ne = Math.max(0, Math.min(blocks.length - 1, edge + d));
 			selectBlocks(Math.min(selAnchor, ne), Math.max(selAnchor, ne));
-		} else {
-			const k = Math.max(0, Math.min(blocks.length - 1, (d < 0 ? selRange.from : selRange.to) + d));
-			selAnchor = k;
-			selectBlocks(k, k);
+			return;
 		}
-	};
+		const k = Math.max(0, Math.min(blocks.length - 1, (d < 0 ? selRange.from : selRange.to) + d));
+		selAnchor = k;
+		selectBlocks(k, k);
+	}
+
 	const SELECTION_KEYS = {
 		Escape: () => clearSelection(),
 		Backspace: () => deleteSelectedBlocks("Backspace"),
 		Delete: () => deleteSelectedBlocks("Delete"),
-		// Enter = Bearbeiten. focusNeighbor gibt true bei Blockauswahl zurück; sonst hat es
-		// den Caret selbst gesetzt. Kein zweiter focusBlock-Fallback danach.
+		// Enter = Bearbeiten. focusNeighbor gibt true bei Blockauswahl zurück, sonst setzt es den Caret.
 		Enter: () => {
 			const b = blocks[selRange.from];
 			clearSelection();
@@ -1370,20 +1266,18 @@ export const EDITOR = (() => {
 		},
 		ArrowUp: (e) => moveSelection(-1, e.shiftKey),
 		ArrowDown: (e) => moveSelection(1, e.shiftKey),
-		// FIX „Strg+A doppelt → Strg+C kopiert nichts“: Stufe 2 blurt das Textfeld
-		// (Blockauswahl statt DOM-Textselektion) — der Browser hat dann NICHTS zu
-		// kopieren. Deshalb die ausgewählten Blöcke selbst als Markdown serialisieren
-		// und in die Zwischenablage schreiben.
+		// FIX „Strg+A doppelt → Strg+C kopiert nichts“: Stufe 2 blurt das Feld, der Browser hat dann
+		// nichts zu kopieren — deshalb die Blöcke selbst als Markdown in die Zwischenablage.
 		"mod+c": () => {
 			const result = copyMarkdown(selectedMarkdown());
 			if (result === true) U.toast("Kopiert");
 			else if (result) result.then(() => U.toast("Kopiert"), () => U.toast("Kopieren fehlgeschlagen", "error"));
 			else U.toast("Kopieren fehlgeschlagen", "error");
 		},
+		// Ausschneiden löscht gleich danach — scheitert das Kopieren, muss der Nutzer es erfahren
+		// (FIX: ohne Clipboard-API wurde früher kommentarlos gelöscht).
 		"mod+x": () => {
 			const result = copyMarkdown(selectedMarkdown());
-			// Ausschneiden löscht gleich danach: scheitert das Kopieren, muss der Nutzer es erfahren.
-			// FIX: Ohne Clipboard-API wurde bisher kommentarlos gelöscht.
 			const cutFailed = (err) => {
 				if (err) PERF_PROFILER.error("clipboard-error", err, { source: "editor-cut" });
 				U.toast("Ausschneiden: Zwischenablage nicht verfügbar — mit Strg+Z rückgängig machen.", "error");
@@ -1394,24 +1288,30 @@ export const EDITOR = (() => {
 		},
 		"mod+d": () => {
 			const { from, to } = selRange;
-			mutate(() => {
-				const copies = blocks.slice(from, to + 1).map(cloneBlock);
-				blocks.splice(to + 1, 0, ...copies);
-			});
+			mutate(() => { blocks.splice(to + 1, 0, ...blocks.slice(from, to + 1).map(cloneBlock)); });
 			selectBlocks(to + 1, to + 1 + (to - from));
 		},
 	};
+
 	function handleSelectionKeys(e) {
-		const run = ((e.ctrlKey || e.metaKey) && SELECTION_KEYS["mod+" + e.key.toLowerCase()]) || SELECTION_KEYS[e.key];
+		const run = ((e.ctrlKey || e.metaKey) && SELECTION_KEYS[`mod+${(e.key || "").toLowerCase()}`]) || SELECTION_KEYS[e.key];
 		if (!run) return false;
 		e.preventDefault();
 		run(e);
 		return true;
 	}
 
-	// Klick-Aktionen an Block-Bedienelementen: [Selektor, Aktion(element, event)].
-	// Der erste Selektor, den das Klickziel (oder ein Vorfahr) trifft, gewinnt.
-	const CALLOUT_COLORS = ["blue", "green", "yellow", "red", "gray", "purple"];
+	function dispatchClick(target, e, actions) {
+		if (!target?.closest) return false;
+		for (const [sel, run] of actions) {
+			const el = target.closest(sel);
+			if (el) { run(el, e); return true; }
+		}
+		return false;
+	}
+
+	// Klick-Aktionen: [Selektor, Aktion(element, event)]. Der erste Selektor, den das Klickziel
+	// (oder ein Vorfahr) trifft, gewinnt.
 	const BLOCK_CLICK_ACTIONS = [
 		["[data-btodo]", (el) => {
 			const b = findBlock(el.dataset.btodo);
@@ -1433,13 +1333,13 @@ export const EDITOR = (() => {
 		}],
 		["[data-btablerow]", (el) => {
 			const b = findBlock(el.dataset.btablerow);
-			if (!b || !b.rows) return;
-			const colCount = (b.rows[0] && b.rows[0].length) || 2;
+			if (!b?.rows) return;
+			const colCount = b.rows[0]?.length || 2;
 			mutate(() => { b.rows.push(Array(colCount).fill("")); });
 		}],
 		["[data-btablecol]", (el) => {
 			const b = findBlock(el.dataset.btablecol);
-			if (b && b.rows) mutate(() => { b.rows.forEach((r) => r.push("")); });
+			if (b?.rows) mutate(() => { b.rows.forEach((r) => r.push("")); });
 		}],
 		["[data-bcalloutcolor]", (el) => {
 			const b = findBlock(el.dataset.bcalloutcolor);
@@ -1453,48 +1353,101 @@ export const EDITOR = (() => {
 		}],
 		[".blk-dgwrap:not(.is-editing) [data-bdiagram]", (el) => editDiagram(el.dataset.bdiagram)],
 		["[data-bmath]", (el) => openMathPop(el.dataset.bmath)],
-		[".blk-imath", (el) => {
-			const caret = caretInfo();
-			openMathPop(caret && caret.bid, el);
-		}],
-		// Download-Knopf eines Dateiblocks (Format ohne Inline-Ansicht)
+		[".blk-imath", (el) => { const caret = caretInfo(); openMathPop(caret && caret.bid, el); }],
 		["[data-fdl]", (el) => {
 			const b = findBlock(el.dataset.fdl);
 			if (b && String(b.src || "").startsWith("file:")) {
 				DB.getBlob(b.src).then((rec) => {
-					if (rec) U.downloadBlob(b.name || "Datei", new Blob([rec.buf || rec.data], { type: rec.meta && rec.meta.type || "" }));
+					if (rec) U.downloadBlob(b.name || "Datei", new Blob([rec.buf || rec.data], { type: rec.meta?.type || "" }));
 					else U.toast("Datei nicht gefunden", "error");
 				});
-			} else if (b && b.src) {
+			} else if (b?.src) {
 				window.open(b.src, "_blank", "noopener");
 			}
 		}],
 	];
 
-	// ---------- Verkabelung am Host (pro mount) ----------
+	const GLOBAL_CLICK_ACTIONS = [
+		["[data-slashpick]", (el) => runSlash(el.dataset.slashpick)],
+		["[data-linkpick]", (el) => applyLink(el.dataset.linkpick)],
+		["[data-turninto]", (el) => {
+			const [bid, kind] = el.dataset.turninto.split(":");
+			closeMenus();
+			const b = findBlock(bid);
+			if (b) {
+				mutate(() => { turnInto(b, kind); });
+				focusBlock(bid, null, focusKindOf(kind));
+			}
+		}],
+		["[data-bcolor]", (el) => {
+			const [bid, kind, cname] = el.dataset.bcolor.split(":");
+			closeMenus();
+			const b = findBlock(bid);
+			if (b) mutate(() => {
+				if (kind === "none") { delete b.textColor; delete b.bgColor; }
+				else if (kind === "c") { b.textColor = cname; delete b.bgColor; }
+				else { b.bgColor = cname; delete b.textColor; }
+			});
+		}],
+		["[data-bdup]", (el) => {
+			const c = findContext(el.dataset.bdup);
+			closeMenus();
+			if (c) mutate(() => { c.list.splice(c.index + 1, 0, cloneBlock(c.block)); });
+		}],
+		["[data-bcopy]", (el) => {
+			const b = findBlock(el.dataset.bcopy);
+			closeMenus();
+			if (b && navigator.clipboard?.writeText) {
+				navigator.clipboard.writeText(serializeBlock(b)).then(
+					() => U.toast("Als Markdown kopiert"),
+					() => U.toast("Kopieren fehlgeschlagen", "error"),
+				);
+			}
+		}],
+		["[data-bflash]", (el) => {
+			const b = findBlock(el.dataset.bflash);
+			closeMenus();
+			if (b) {
+				STATE.dispatch("cardCreate", { id: uid(), front: plainTextOf(b), back: "", pageId });
+				U.toast("Lernkarte erstellt — Rückseite in Anki ergänzen");
+			}
+		}],
+		["[data-bdel]", (el) => {
+			const c = findContext(el.dataset.bdel);
+			closeMenus();
+			if (c) mutate(() => { c.list.splice(c.index, 1); });
+		}],
+		[".blk-mathok", () => commitMathPop()],
+	];
+
+	function clearDropMarks() {
+		if (!dropMarkEl) return;
+		dropMarkEl.classList.remove("drop-above", "drop-below");
+		dropMarkEl = null;
+	}
+
 	function wire() {
 		if (!host || wiredHosts.has(host)) return;
 		wiredHosts.add(host);
+
 		host.addEventListener("compositionstart", () => { composing = true; });
 		host.addEventListener("compositionend", (e) => {
 			composing = false;
-			const field = e.target.closest && e.target.closest("[data-btext],[data-bcell],[data-bsummary],[data-bcode]");
+			const field = e.target.closest?.(FIELD_SEL);
 			if (field) { checkpoint(); syncFieldToModel(field); save(); }
 		});
 
-		// Tippen: Modell synchronisieren + Live-Trigger prüfen (kein Re-Render)
 		host.addEventListener("input", (e) => {
-			// Getippt: dieser Block weicht jetzt am gemerkten Markup vorbei ab (patchBlocks)
 			let top = e.target;
 			while (top && top.parentNode !== host) top = top.parentNode;
-			if (top) top._edHtml = null;
+			if (top) top._edHtml = null; // getippt: Block weicht jetzt vom gemerkten Markup ab
 			if (composing) return;
-			const field = e.target.closest && e.target.closest("[data-btext],[data-bcell],[data-bsummary],[data-bcode]");
+			const field = e.target.closest?.(FIELD_SEL);
 			if (!field) return;
 			checkpoint();
 			syncFieldToModel(field);
-			// Nach dem letzten gelöschten Zeichen lässt der Browser ein <br> stehen:
-			// :empty greift dann nicht und der Platzhalter („To-do“, „Liste“ …) fehlt.
+			// Nach dem letzten gelöschten Zeichen bleibt ein <br>: :empty greift dann nicht und der
+			// Platzhalter („To-do“, „Liste“ …) fehlt.
 			if (field.childNodes.length === 1 && field.firstChild.nodeName === "BR") {
 				field.textContent = "";
 				setCaret(field, 0);
@@ -1506,37 +1459,30 @@ export const EDITOR = (() => {
 
 		host.addEventListener("keydown", onKeydown);
 
-		// Fokusverlust: Codeblöcke neu highlighten, Tipp-History festschreiben
 		host.addEventListener("focusout", (e) => {
-			const code = e.target.closest && e.target.closest("[data-bcode]");
-			if (code && diagramLang(findBlock(code.dataset.bcode)?.language)) {
-				// Diagramm-Code verlassen → wieder als Grafik zeigen (außer der Fokus
-				// bleibt im selben Block, z. B. beim Sprache-Knopf).
+			const code = e.target.closest?.("[data-bcode]");
+			if (code) {
 				const bid = code.dataset.bcode;
-				setTimeout(() => {
-					const wrap = code.closest(".blk-dgwrap");
-					if (wrap && wrap.contains(document.activeElement)) return;
-					diagramEdit.delete(bid);
-					render();
-				}, 0);
-			} else if (code) setTimeout(() => rehighlight(code.dataset.bcode), 0);
+				if (diagramLang(findBlock(bid)?.language)) {
+					setTimeout(() => {
+						if (code.closest(".blk-dgwrap")?.contains(document.activeElement)) return;
+						diagramEdit.delete(bid);
+						render();
+					}, 0);
+				} else {
+					setTimeout(() => rehighlight(bid), 0);
+				}
+			}
 			commitHistory();
 		});
 
-		// Klicks: Checkboxen, Handles, Plus, Toggles, Tabellen-Buttons, Formeln …
 		host.addEventListener("click", (e) => {
 			const t = e.target;
-			if (t.closest) {
-				for (const [selector, run] of BLOCK_CLICK_ACTIONS) {
-					const el = t.closest(selector);
-					if (el) { run(el, e); return; }
-				}
-			}
+			if (dispatchClick(t, e, BLOCK_CLICK_ACTIONS)) return;
 
-			// contenteditable folgt externen Links nicht selbst. Interne #seiten-Links
-			// lässt der Editor dagegen bis zum zentralen App-Handler weiterlaufen; so
-			// entsteht kein fachlich falsches, persistiertes "navigate"-Ereignis.
-			const a = t.closest && t.closest("a[href]");
+			// contenteditable folgt externen Links nicht selbst. Interne #-Links laufen bis zum
+			// zentralen App-Handler weiter (sonst entstünde ein falsches "navigate"-Ereignis).
+			const a = t.closest?.("a[href]");
 			if (a && host.contains(a)) {
 				const href = a.getAttribute("href") || "";
 				if (href.startsWith("#")) return;
@@ -1545,8 +1491,7 @@ export const EDITOR = (() => {
 				return;
 			}
 
-			// Klick auf den leeren Bereich unter dem letzten Block → neuer Absatz
-			if (t.dataset && t.dataset.btail != null) {
+			if (t.dataset?.btail != null) {
 				const last = blocks[blocks.length - 1];
 				if (last && TEXTY[last.type] && !String(last.text || "").trim()) {
 					focusBlock(last.id, 0);
@@ -1557,32 +1502,29 @@ export const EDITOR = (() => {
 				}
 				return;
 			}
-			// Klick in einen Block hebt eine bestehende Blockauswahl auf — außer direkt
-			// nach einem Drag über Blockgrenzen (dieser Klick gehört noch zum Drag)
+
 			if (crossSelJust) { crossSelJust = false; return; }
-			if (selRange && t.closest && t.closest("[data-blk]")) clearSelection();
+			if (selRange && t.closest?.("[data-blk]")) clearSelection();
 		});
 
-		// Markieren über Zeilen hinweg („kommt noch“, 22. Juli): Jeder Block ist ein
-		// eigenes contenteditable, daher endet native Textauswahl hart an der Block-
-		// grenze. Zieht die Maus vom Text eines Blocks in einen anderen, wechseln wir
-		// wie Notion in die Blockauswahl (selectBlocks) — kopieren/löschen/färben etc.
-		// funktionieren dann über die bestehenden Blockauswahl-Shortcuts.
+		// Markieren über Blockgrenzen: Jeder Block ist ein eigenes contenteditable, native
+		// Textauswahl endet an der Grenze. Zieht die Maus in einen anderen Block, wechseln wir in
+		// die Blockauswahl (selectBlocks) — Kopieren/Löschen laufen dann über SELECTION_KEYS.
 		host.addEventListener("mousedown", (e) => {
 			mouseSelFrom = -1;
 			if (e.button !== 0) return;
 			if (e.target.closest('.blk-gutter, button, input, a, [contenteditable="false"]')) return;
 			const over = e.target.closest("[data-blk]");
-			if (over) mouseSelFrom = blocks.findIndex((b) => b.id === over.dataset.blk);
+			if (over) mouseSelFrom = directTopIndex(over.dataset.blk);
 		});
+
 		host.addEventListener("mouseover", (e) => {
 			if (mouseSelFrom < 0 || !(e.buttons & 1)) return;
 			const over = e.target.closest("[data-blk]");
 			if (!over) return;
-			const idx = blocks.findIndex((b) => b.id === over.dataset.blk);
+			const idx = directTopIndex(over.dataset.blk);
 			if (idx === -1) return;
 			if (idx === mouseSelFrom) {
-				// zurück im Startblock: Blockauswahl aufheben, normale Textauswahl gilt wieder
 				if (selRange) { clearSelection(); crossSelJust = false; }
 				return;
 			}
@@ -1591,38 +1533,41 @@ export const EDITOR = (() => {
 			crossSelJust = true;
 		});
 
-		// ⋮⋮ Drag & Drop (nur Top-Level-Blöcke, wie bisher)
 		host.addEventListener("dragstart", (e) => {
-			const handle = e.target.closest && e.target.closest("[data-bhandle]");
+			const handle = e.target.closest?.("[data-bhandle]");
 			if (!handle) { e.preventDefault(); return; }
 			dragBid = handle.dataset.bhandle;
 			e.dataTransfer.effectAllowed = "move";
 			e.dataTransfer.setData("text/plain", dragBid);
 		});
+
 		host.addEventListener("dragover", (e) => {
-			const isFileDrag = e.dataTransfer && e.dataTransfer.types && (e.dataTransfer.types.includes("Files") || e.dataTransfer.types.includes("public.file-url"));
+			const types = e.dataTransfer?.types;
+			const isFileDrag = types && (types.includes("Files") || types.includes("public.file-url"));
 			if (!dragBid && !isFileDrag) return;
 			e.preventDefault();
-			clearDropMarks();
-			const over = e.target.closest && e.target.closest("[data-blk]");
-			if (!over) return;
+			const over = e.target.closest?.("[data-blk]");
+			if (!over) { clearDropMarks(); return; }
 			const r = over.getBoundingClientRect();
-			over.classList.add(e.clientY < r.top + r.height / 2 ? "drop-above" : "drop-below");
+			const cls = e.clientY < r.top + r.height / 2 ? "drop-above" : "drop-below";
+			if (dropMarkEl !== over || !over.classList.contains(cls)) {
+				clearDropMarks();
+				over.classList.add(cls);
+				dropMarkEl = over;
+			}
 		});
+
 		host.addEventListener("drop", async (e) => {
 			e.preventDefault();
 			clearDropMarks();
-			// Dateien direkt fallen lassen — ALLE Formate (Bilder als Bildblock,
-			// Video/Audio/PDF/Sonstiges als Dateiblock), nicht mehr nur Bilder.
-			if (e.dataTransfer.files && e.dataTransfer.files.length) {
-				const over = e.target.closest && e.target.closest("[data-blk]");
-				let after = over && over.dataset.blk;
+			const over = e.target.closest?.("[data-blk]");
+			if (e.dataTransfer.files?.length) {
+				let after = over?.dataset.blk;
 				for (const f of e.dataTransfer.files) after = await insertFileBlock(f, after);
 				dragBid = null;
 				return;
 			}
 			if (!dragBid) return;
-			const over = e.target.closest && e.target.closest("[data-blk]");
 			const src = findContext(dragBid);
 			dragBid = null;
 			if (!over || !src || src.parent) return;
@@ -1637,15 +1582,12 @@ export const EDITOR = (() => {
 				blocks.splice(di, 0, moved);
 			});
 		});
+
 		host.addEventListener("dragend", () => { dragBid = null; clearDropMarks(); });
 
-		// Einfügen: Bilder als Blob, Text als Markdown-Blöcke bzw. Inline-Text
 		host.addEventListener("paste", async (e) => {
-			const field = e.target.closest && e.target.closest("[data-btext],[data-bcell],[data-bsummary],[data-bcode]");
-			const items = e.clipboardData && e.clipboardData.items || [];
-			for (const item of items) {
-				// ALLE Datei-Anhänge aus der Zwischenablage übernehmen (Screenshots,
-				// kopierte Videos/PDFs …) — nicht mehr nur Bilder.
+			const field = e.target.closest?.(FIELD_SEL);
+			for (const item of e.clipboardData?.items || []) {
 				if (item.kind === "file") {
 					const f = item.getAsFile();
 					if (!f) continue;
@@ -1659,13 +1601,10 @@ export const EDITOR = (() => {
 			e.preventDefault();
 			const text = e.clipboardData.getData("text/plain") || "";
 			if (!text) return;
-			// Mehrzeiliger Markdown-Text in einen normalen Textblock → als Blöcke einfügen
-			if (field.dataset.btext && /\n\s*\n|^(#{1,3}\s|[-*+]\s|\d+[.)]\s|>|\||\$\$|\\\[)/m.test(text) && text.includes("\n")) {
+			if (field.dataset.btext && PASTE_MD_RE.test(text) && text.includes("\n")) {
 				const c = findContext(field.dataset.btext);
 				if (c) {
 					const pasted = parse(text);
-					// Am Caret teilen (wie Enter): Text davor bleibt im Block, Text danach
-					// folgt hinter den eingefügten Blöcken. Ersetzt auch markierten Text.
 					const teile = splitFieldAtCaret(field, c.block.text);
 					const last = pasted[pasted.length - 1];
 					if (teile.nach) {
@@ -1684,192 +1623,88 @@ export const EDITOR = (() => {
 					return;
 				}
 			}
-			// Sonst: als reiner Text an der Caret-Position (Browser-insertText hält den Caret korrekt)
-			// Verlaufsmarke erst HIER: im Block-Pfad setzt mutate() bereits eine eigene, zwei
-			// Marken pro Einfügen ließen das erste Strg+Z wirkungslos erscheinen.
+			// Verlaufsmarke erst HIER: im Block-Pfad setzt mutate() eine eigene; zwei Marken ließen das
+			// erste Strg+Z wirkungslos erscheinen. insertText hält den Caret korrekt.
 			checkpoint(true);
 			document.execCommand("insertText", false, text);
 		});
 	}
-	function clearDropMarks() {
-		host.querySelectorAll(".drop-above,.drop-below").forEach((el) => el.classList.remove("drop-above", "drop-below"));
-	}
 
-	// ---------- Globale Verkabelung (einmalig, document-weit) ----------
 	function wireGlobal() {
 		if (globalWired) return;
 		globalWired = true;
 
-		// Klicks in Menüs/Popovern (liegen außerhalb des Hosts im body)
 		document.addEventListener("click", (e) => {
 			const t = e.target;
-
-			const sp = t.closest && t.closest("[data-slashpick]");
-			if (sp) {
-				void applySlash(sp.dataset.slashpick).catch((error) => {
-					console.warn("Slash-Befehl fehlgeschlagen", error);
-					U.toast("Befehl konnte nicht ausgeführt werden", "error");
-				});
-				return;
-			}
-			const lp = t.closest && t.closest("[data-linkpick]");
-			if (lp) { applyLink(lp.dataset.linkpick); return; }
-
-			const ti = t.closest && t.closest("[data-turninto]");
-			if (ti) {
-				const [bid, kind] = ti.dataset.turninto.split(":");
-				closeMenus();
-				const b = findBlock(bid);
-				if (b) {
-					mutate(() => { turnInto(b, kind); });
-					focusBlock(bid, null, focusKindOf(kind));
-				}
-				return;
-			}
-			const bc = t.closest && t.closest("[data-bcolor]");
-			if (bc) {
-				const [bid, kind, cname] = bc.dataset.bcolor.split(":");
-				closeMenus();
-				const b = findBlock(bid);
-				if (b) mutate(() => {
-					if (kind === "none") { delete b.textColor; delete b.bgColor; }
-					else if (kind === "c") { b.textColor = cname; delete b.bgColor; }
-					else { b.bgColor = cname; delete b.textColor; }
-				});
-				return;
-			}
-			const dup = t.closest && t.closest("[data-bdup]");
-			if (dup) {
-				const c = findContext(dup.dataset.bdup);
-				closeMenus();
-				if (c) mutate(() => { c.list.splice(c.index + 1, 0, cloneBlock(c.block)); });
-				return;
-			}
-			const cp = t.closest && t.closest("[data-bcopy]");
-			if (cp) {
-				const b = findBlock(cp.dataset.bcopy);
-				closeMenus();
-				if (b) {
-					if (navigator.clipboard && navigator.clipboard.writeText) {
-						navigator.clipboard.writeText(serializeBlock(b)).then(
-							() => U.toast("Als Markdown kopiert"),
-							() => U.toast("Kopieren fehlgeschlagen", "error")
-						);
-					}
-				}
-				return;
-			}
-			const fl = t.closest && t.closest("[data-bflash]");
-			if (fl) {
-				const b = findBlock(fl.dataset.bflash);
-				closeMenus();
-				if (b) {
-					STATE.dispatch("cardCreate", { id: uid(), front: plainTextOf(b), back: "", pageId });
-					U.toast("Lernkarte erstellt — Rückseite in Anki ergänzen");
-				}
-				return;
-			}
-			const del = t.closest && t.closest("[data-bdel]");
-			if (del) {
-				const c = findContext(del.dataset.bdel);
-				closeMenus();
-				if (c) mutate(() => { c.list.splice(c.index, 1); });
-				return;
-			}
-			const mok = t.closest && t.closest(".blk-mathok");
-			if (mok) { commitMathPop(); return; }
-
-			// Klick außerhalb: Menüs schließen (Gleichungs-Popover wird übernommen),
-			// Klick außerhalb des Editors hebt die Blockauswahl auf
-			if (!t.closest || !t.closest(".blk-menu")) {
-				if (t.closest && t.closest(".blk-mathpop")) { /* im Popover weitertippen */ }
-				else if (mathEdit) commitMathPop();
+			if (dispatchClick(t, e, GLOBAL_CLICK_ACTIONS)) return;
+			if (!t.closest?.(".blk-menu") && !t.closest?.(".blk-mathpop")) {
+				if (mathEdit) commitMathPop();
 				else closeMenus();
 			}
 			if (selRange && host && !host.contains(t)) clearSelection();
 		}, true);
 
-		// Enter im Gleichungs-Popover bestätigt (Shift+Enter = neue Zeile)
 		document.addEventListener("keydown", (e) => {
-			if (mathEdit && e.target.closest && e.target.closest(".blk-mathpop")) {
+			if (mathEdit && e.target.closest?.(".blk-mathpop")) {
 				if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); commitMathPop(); }
 				if (e.key === "Escape") { e.preventDefault(); closeMenus(); }
 				return;
 			}
-			// Blockauswahl-Tasten auch ohne Editor-Fokus (nach Esc liegt der Fokus im body).
-			// Wichtig: Events, die der Editor bereits behandelt hat (defaultPrevented),
-			// hier ignorieren. Sonst loescht derselbe Backspace, der einen Strukturblock
-			// (Tabelle, Bild, Code, Callout, Toggle, Spalten) gerade erst ausgewaehlt hat,
-			// ihn im selben Tastendruck wieder — Datenverlust. Wie in Notion gilt:
-			// erster Backspace waehlt aus, erst der zweite loescht.
+			// Bereits behandelte Events ignorieren: Sonst löscht derselbe Backspace, der einen
+			// Strukturblock gerade ausgewählt hat, ihn im selben Tastendruck (Datenverlust).
+			// Erster Backspace wählt aus, erst der zweite löscht.
 			if (e.defaultPrevented) return;
-			if (selRange && host && document.activeElement && !host.contains(document.activeElement)) {
+			const ae = document.activeElement;
+			if (selRange && host && ae && !host.contains(ae)) {
 				handleSelectionKeys(e);
 				if (e.defaultPrevented) return;
 			}
-			// Strg+Z / Strg+Y wirken wie in Notion IMMER auf den Editor — auch wenn
-			// der Fokus außerhalb liegt (z.B. auf dem body nach einer Blockauswahl).
-			// Fremde Eingabefelder (Titel, Suche, Popover) behalten ihr Browser-Undo.
-			const mod = e.ctrlKey || e.metaKey;
-			if (mod && host && document.body.contains(host)) {
-				const ae = document.activeElement;
+			// Strg+Z/Y wirken IMMER auf den Editor, auch mit Fokus außerhalb (z. B. body nach
+			// Blockauswahl). Fremde Eingabefelder (Titel, Suche, Popover) behalten ihr Browser-Undo.
+			if ((e.ctrlKey || e.metaKey) && host && document.body.contains(host)) {
 				const fremdesFeld = ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || (ae.isContentEditable && !host.contains(ae)));
 				if (!fremdesFeld && !(ae && host.contains(ae))) {
 					const k = (e.key || "").toLowerCase();
 					if (k === "z" && !e.shiftKey) { e.preventDefault(); undoRedo(false); return; }
-					if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); undoRedo(true); return; }
+					if (k === "y" || (k === "z" && e.shiftKey)) { e.preventDefault(); undoRedo(true); }
 				}
 			}
 		});
-		document.addEventListener("visibilitychange", () => {
-			if (document.hidden && saveTimer) save(true);
-		});
-		window.addEventListener("pagehide", () => {
-			if (saveTimer) save(true);
-		});
-		window.addEventListener("freeze", () => {
-			if (saveTimer) save(true);
-		});
+
+		const flushSave = () => { if (saveTimer) save(true); };
+		document.addEventListener("visibilitychange", () => { if (document.hidden) flushSave(); });
+		window.addEventListener("pagehide", flushSave);
+		window.addEventListener("freeze", flushSave);
 	}
 
-	// ---------- mount() ----------
-	// render.js ruft mount(host, pageId) bei jedem renderMain — parse nur dann,
-	// wenn die Seite gewechselt hat oder der Inhalt extern (Sync) geändert wurde.
 	function mount(el, pid) {
 		const pg = S.pages[pid];
 		if (!el || !pg) return;
 		const finish = PERF_PROFILER.start("editor.mount", { pid }, 20);
 		try {
 			const pageChanged = pid !== pageId;
-			// Offene Rückstände VOR dem Seitenwechsel abschließen — noch mit den alten Blöcken:
-			// der Autosave (450 ms) hätte danach die neue Seite gesehen und die letzten
-			// Änderungen der alten stillschweigend verworfen, und der offene Verlaufsschritt
-			// (700 ms) wäre im Stapel der NEUEN Seite gelandet — ein Strg+Z dort hätte fremden
-			// Inhalt hergestellt.
 			if (pageChanged && pageId) {
 				if (saveTimer) save(true);
 				commitHistory();
 			}
-			// Externe Änderung = pg.content weicht von dem ab, was der Editor selbst geschrieben
-			// hat. Vorher wurde dafür bei JEDEM Render die komplette Seite neu serialisiert.
-			// Solange ein eigener Speicherstand noch unterwegs ist, ist pg.content veraltet,
-			// nicht extern geändert — sein reduce() überschreibt es gleich mit lastSaved.
-			const externallyChanged = !pageChanged && (pg.content || "") !== lastSaved && !histPending && !ownPending.has(pid);
+			const content = pg.content || "";
+			const externallyChanged = !pageChanged && content !== lastSaved && !histPending && !ownPending.has(pid);
 			host = el;
 			host.classList.add("block-editor");
 			if (pageChanged || externallyChanged || !blocks.length) {
-				if (pageChanged) { clearSelection(); closeMenus(); touchHistoryPage(pid); }
+				if (pageChanged) {
+					clearSelection();
+					closeMenus();
+					touchHistoryPage(pid);
+				}
 				pageId = pid;
-				blocks = parse(pg.content || "");
+				blocks = parse(content);
 				if (pg.pdfId) {
 					const filtered = blocks.filter((b) => !isPdfDuplicateBlock(b, pg));
-					if (filtered.length !== blocks.length) {
-						blocks = filtered;
-						if (!blocks.length) blocks.push(newBlock("p"));
-					}
+					if (filtered.length !== blocks.length) blocks = filtered.length ? filtered : [newBlock("p")];
 				}
-				bustCtxIdx(); // frisch geparste Blockobjekte
-				lastSaved = pg.content || "";
+				bustCtxIdx();
+				lastSaved = content;
 				histState = snapshotJson();
 				histPending = false;
 			}

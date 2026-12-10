@@ -1,4 +1,8 @@
 "use strict";
+// render.js — UI-Aufbau im Notion-Stil: Sidebar, Tabs, Seitenkopf, Chat.
+// Grundregel: Es wird per U.morph ANGEGLICHEN statt per innerHTML neu gebaut. U.morph fasst
+// fokussierte Eingabefelder und data-owned-Bereiche nicht an, deshalb darf jederzeit
+// gerendert werden — auch mitten im Tippen (Sync-Importe werden sofort sichtbar).
 import { CHATS } from "./chats.js";
 import { CORE } from "./rust-core.js";
 import { COLLAPSE } from "./collapse.js";
@@ -12,7 +16,7 @@ import { PDFS } from "./pdfs.js";
 import { RENDER_ANKI } from "./render-anki.js";
 import { S, STATE, ancestorsOf, favModels, toggleFavModel, removeProviderFavorites } from "./state.js";
 import { BUS } from "./event-bus.js";
-import { TABS } from "./tabs.js";
+import "./tabs.js";
 import { U } from "./util.js";
 import { SETTINGS } from "./settings.js";
 import { LIBRARY } from "./library.js";
@@ -37,9 +41,48 @@ import { ZS } from "./zeitstrahl.js";
 
 const esc = (s) => U.esc(s);
 const $ = (id) => U.el(id);
-const lsGet = (k, fb) => U.storage.getJson(k, fb);
-const lsSet = (k, v) => U.storage.setJson(k, v);
+const pageIconHtml = (pg, fb = "note") => pageIcon(pg, fb, "i-lead");
+const localDayKey = (x) => U.dayKey(x);
+const tabsInSidebar = () => document.body.classList.contains("tabs-in-sidebar");
+const cssEsc = (s) => (typeof CSS !== "undefined" && typeof CSS.escape === "function"
+	? CSS.escape(s)
+	: String(s).replace(/["\\]/g, "\\$&"));
+
 const DATETIME_OPTS = { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" };
+const SIDEBAR_EVENT_PREFIXES = ["page", "workspace", "deck", "card", "chat"];
+const MODEL_SETTING_KEYS = new Set(["aiModel", "aiProviderId", "thinkingLevel"]);
+const MODEL_MENUS = [
+	["modelMenu", "panel", "btnModelMenu"],
+	["modelMenuFull", "full", "btnModelChipFull"],
+];
+const AI_STATUS = {
+	online: { cls: "online", dot: "is-ok", title: "KI verbunden", label: "KI online" },
+	offline: { cls: "offline", dot: "is-bad", title: "KI nicht erreichbar (Einstellungen → KI prüfen)", label: "KI offline" },
+	checking: { cls: "checking", dot: "is-busy", title: "KI-Status wird geprüft…", label: "KI …" },
+};
+const PDF_EMBED_HTML = '<div class="pdf-embed-wrap" data-key="pdfwrap"><div id="pdfViewer" class="pdf-viewer embedded" data-key="pdfviewer" data-owned="1"></div></div>';
+const PICKER_ICONS = ["📝", "📘", "📕", "📙", "📗", "🧪", "🧮", "⚡", "🧢", "📐", "🔬", "💡", "🎯", "📊", "🗂", "📎", "✅", "⭐", "🔥", "🎓", "🧠", "📚", "🛠", "🚀"];
+const EXTRA_COVERS = ["aurora", "karo", "linien", "punkte"];
+const HOME_FOLD_KEY = "impala67HomeFolds";
+
+const MAIN_VIEWS = {
+	library: (m) => LIBRARY.renderLibrary(m),
+	anki: (m) => RENDER_ANKI.renderAnki(m),
+	zeitstrahl: (m) => ZS.render(m),
+	noten: (m) => SCHULNOTEN.render(m),
+	trash: renderTrash,
+	chat: renderFullChat,
+};
+
+// PERF: mehrere dispatches pro Frame → EIN Render (rAF-gebündelt)
+let _renderRaf = 0;
+// Die Navigations-Schnellpfade dürfen nur bei einem reinen Ansichtswechsel laufen. Genügte
+// „aktive Zeile/Tab stimmt“, blieben umbenannte Seiten, eingeklappte Zweige oder Kartenzähler
+// im alten DOM stehen. Revisionszähler halten den O(1)-Pfad schnell, machen ihn aber bei
+// echten Datenänderungen ungültig.
+let _sidebarRevision = 1;
+let _tabsRevision = 1;
+
 function openOverlay(html) {
 	const o = U.takeOverlay();
 	if (!o) return null;
@@ -52,32 +95,27 @@ function openOverlay(html) {
 	return o;
 }
 
-const deckTreeHtml = (...a) => RENDER_ANKI.deckTreeHtml(...a);
-const renderAnki = (...a) => RENDER_ANKI.renderAnki(...a);
+// PERF: identisches Markup nicht erneut parsen — der Stringvergleich ist um Größenordnungen
+// billiger. Bei Unterschieden gleicht U.morph nur geänderte Knoten an; Fokus, Scroll, offene
+// Menüs und Umbenennungen überleben. Zeilen tragen dafür data-key (rowHtml/renderTabs).
+function setHtmlIfChanged(el, html, key = "_lastHtml") {
+	if (el[key] === html) return false;
+	U.morph(el, html);
+	el[key] = html;
+	return true;
+}
 
-
-// Icon: eigenes Emoji > Heft > PDF > Fallback (Sprite-SVG, siehe icons.js pageIcon)
-const pageIconHtml = (pg, fb = "note") => pageIcon(pg, fb, "i-lead");
-
-// v14 (25. Juli): inBlockEditor, isEditingBlock, isProtectedFocus, PROTECTED_FOCUS_IDS und der ganze
-// _mainRenderPending-Nachhol-Mechanismus sind ersatzlos entfallen. Sie existierten nur,
-// weil renderMain() den Hauptbereich per innerHTML komplett neu baute und dabei jeden
-// Cursor mitriss. Seit U.morph nur noch Unterschiede angleicht (und fokussierte
-// Eingabefelder sowie data-owned-Bereiche gar nicht anfasst), darf jederzeit gerendert
-// werden — auch mitten im Tippen. Damit ist auch der Folgefehler weg, dass per Sync
-// importierte Daten bis zum nächsten Fokuswechsel unsichtbar blieben.
-
-// render.js — UI-Aufbau im Notion-Stil: Sidebar, Tabs, Seitenkopf, Chat.
 function render() {
 	const finishProfile = PERF_PROFILER.start("ui.render", { view: S.view }, 20);
-	// Expliziter render() storniert einen ausstehenden rAF-Render (sonst Doppel-Aufbau)
-	if (_renderRaf) { cancelAnimationFrame(_renderRaf); _renderRaf = 0; }
+	// Expliziter render() storniert einen ausstehenden rAF-Render (sonst Doppel-Aufbau).
+	if (_renderRaf) {
+		cancelAnimationFrame(_renderRaf);
+		_renderRaf = 0;
+	}
 	renderSidebar();
 	renderMain();
 	renderTabs();
 	renderChat();
-	// renderMain() → renderFullChat() baut das Vollbild-Log bereits; der zweite Durchlauf
-	// pro Frame war reine Doppelarbeit.
 	renderPendingChip("side");
 	renderPendingChip("full");
 	renderStatusDot();
@@ -85,17 +123,12 @@ function render() {
 	finishProfile();
 }
 
-// PERF: mehrere dispatches pro Frame → EIN Render (rAF-gebündelt)
-let _renderRaf = 0;
-// Die Navigations-Schnellpfade dürfen nur bei einem reinen Ansichtswechsel laufen.
-// Zuvor genügte "aktive Zeile/Tab stimmt": dadurch blieben z.B. umbenannte Seiten,
-// ein-/ausgeklappte Zweige oder geänderte Kartenzähler im alten DOM stehen. Revisions-
-// zähler halten den O(1)-Pfad schnell, machen ihn aber bei echten Datenänderungen ungültig.
-let _sidebarRevision = 1;
-let _tabsRevision = 1;
-const SIDEBAR_EVENT_PREFIXES = ["page", "workspace", "deck", "card", "chat"];
-function invalidateNavigation(type, payload) {
-	if (type === "syncImport") { _sidebarRevision++; _tabsRevision++; return; }
+function invalidateNavigation(type) {
+	if (type === "syncImport") {
+		_sidebarRevision++;
+		_tabsRevision++;
+		return;
+	}
 	if (type === "uiTreeSet" || SIDEBAR_EVENT_PREFIXES.some((prefix) => type.startsWith(prefix))) {
 		_sidebarRevision++;
 	}
@@ -103,43 +136,42 @@ function invalidateNavigation(type, payload) {
 		_tabsRevision++;
 	}
 }
+
 function scheduleRender() {
 	if (_renderRaf) return;
-	_renderRaf = requestAnimationFrame(() => { _renderRaf = 0; render(); });
+	_renderRaf = requestAnimationFrame(() => {
+		_renderRaf = 0;
+		render();
+	});
 }
-// Popover-Zustand (S.pageMenuOpenId, S.topMenu, S.deckMenuOpenName) wird direkt in
-// popovers.js gesetzt, nicht per dispatch. Ohne diesen Anstoss blieb ein geschlossenes
-// Menü als Geist im DOM stehen, bis irgendein anderes Ereignis ein Render auslöste.
+
+// Popover-Zustand (S.pageMenuOpenId, S.topMenu, S.deckMenuOpenName) setzt popovers.js direkt,
+// nicht per dispatch. Ohne diesen Anstoß blieb ein geschlossenes Menü als Geist im DOM stehen.
 document.addEventListener("popovers:changed", scheduleRender);
 
 function onStateChange(type, ev) {
 	const p = ev?.payload || {};
-	invalidateNavigation(type, p);
-	// Reiner Content-Patch: Editor besitzt die Live-Ansicht.
+	invalidateNavigation(type);
+	// Reiner Content-Patch: Der Editor besitzt die Live-Ansicht. viaEditor = eigener Autosave,
+	// der Editor-DOM ist schon aktuell. Externe Änderungen (Sync) dürfen auch beim Tippen
+	// sichtbar werden, weil U.morph den Cursor nicht zerstört.
 	if (type === "pageUpdate" && p.patch && Object.keys(p.patch).length === 1 && "content" in p.patch) {
-		// viaEditor = eigener Autosave: der Editor-DOM ist bereits aktuell, ein Render wäre
-		// reine Arbeit ohne Wirkung. Der frühere isEditingBlock()-Ausschluss ist entfallen —
-		// eine EXTERNE Änderung (Drive-Sync) darf jetzt auch sichtbar werden, während getippt
-		// wird, weil U.morph den Cursor nicht mehr zerstört.
-		if (p.viaEditor) return;
-		if (p.id === S.currentPageId && S.view === "page") renderMain();
+		if (!p.viaEditor && p.id === S.currentPageId && S.view === "page") renderMain();
 		return;
 	}
-	// Reine Ansichts-Events sichern nur einen Stand, den die Oberfläche schon zeigt: Tabs
-	// speichert tabs.js 350 ms nach der Navigation (die selbst gerendert hat), den Baum-
-	// Klappzustand zeichnet der Klick-Handler. Vorher folgte jedem Seitenwechsel ein zweiter
-	// Komplett-Render samt Editor-Neuaufbau.
+	// Reine Ansichts-Events sichern nur einen Stand, den die Oberfläche schon zeigt (tabs.js
+	// speichert 350 ms nach der Navigation, den Klappzustand zeichnet der Klick-Handler).
+	// Vorher folgte jedem Seitenwechsel ein zweiter Komplett-Render samt Editor-Neuaufbau.
 	if (type === "uiTabsSet") { renderTabs(); return; }
 	if (type === "uiTreeSet") return;
-	// Heft: Canvas ist die Live-Ansicht — nur die Bibliothek auffrischen, falls offen
+	// Heft: Der Canvas ist die Live-Ansicht — nur die Bibliothek auffrischen, falls offen.
 	if (type.startsWith("heft")) {
 		if (S.view === "library") renderMain();
 		return;
 	}
-	// Modell-/Thinking-Umschalter: nur die Modell-Leiste
 	if (type === "settingsSet") {
 		const keys = Object.keys(p);
-		if (keys.length && keys.every((k) => k === "aiModel" || k === "aiProviderId" || k === "thinkingLevel")) {
+		if (keys.length && keys.every((k) => MODEL_SETTING_KEYS.has(k))) {
 			renderModelBar();
 			return;
 		}
@@ -147,98 +179,100 @@ function onStateChange(type, ev) {
 	scheduleRender();
 }
 
+function sidebarModeOf() {
+	if (S.sidebarMode === "chats") return "chats";
+	if (S.view === "anki") return "anki";
+	if (S.view === "zeitstrahl") return "zeitstrahl";
+	return "files";
+}
+
 function renderTopbar() {
-	// Genau EINE Pille aktiv; expliziter Chat-Modus hat Vorrang vor Anki
-	const mode = S.sidebarMode === "chats" ? "chats" : S.view === "anki" ? "anki" : S.view === "zeitstrahl" ? "zeitstrahl" : "files";
+	const mode = sidebarModeOf();
 	const set = (id, on) => { const b = $(id); if (b) b.classList.toggle("active", on); };
 	set("btnHome", mode === "files");
 	set("btnChatTab", mode === "chats");
 	set("btnAnki", mode === "anki");
-	set("btnZeitstrahl", mode === "zeitstrahl");
-	// KI-Zeitstrahl ist Opt-in: Pille nur bei eingeschaltetem Modus (oder solange er offen ist).
 	const zs = $("btnZeitstrahl");
-	if (zs) zs.hidden = !ZS.enabled() && S.view !== "zeitstrahl";
+	// KI-Zeitstrahl ist Opt-in: Pille nur bei eingeschaltetem Modus (oder solange er offen ist).
+	if (zs) {
+		zs.classList.toggle("active", mode === "zeitstrahl");
+		zs.hidden = !ZS.enabled() && S.view !== "zeitstrahl";
+	}
 	set("btnLibrary", S.view === "library");
 }
 
-function aiStatusMeta() {
-	if (S.aiOnline === true) return { cls: "online", dot: "is-ok", title: "KI verbunden", label: "KI online" };
-	if (S.aiOnline === false) return { cls: "offline", dot: "is-bad", title: "KI nicht erreichbar (Einstellungen → KI prüfen)", label: "KI offline" };
-	return { cls: "checking", dot: "is-busy", title: "KI-Status wird geprüft…", label: "KI …" };
-}
-
-// KI-Status-Pille nur im Chat (Side-Panel + Vollbild)
 function fillAiStatusChip(chip, meta) {
 	if (!chip) return;
 	chip.hidden = false;
-	// PERF: Der Status wechselt selten, die Pille wurde aber bei JEDEM Frame neu geschrieben.
-	// Das kostete nicht nur Arbeit, es setzte auch die Blink-Animation des Punktes ständig
-	// zurück — „KI wird geprüft“ wirkte dadurch eingefroren. Label und Titel hängen
-	// eindeutig an cls, deshalb genügt cls als Kennung.
+	// PERF: Den Chip bei jedem Frame neu zu schreiben setzte die Blink-Animation zurück —
+	// „KI wird geprüft“ wirkte eingefroren. Label und Titel hängen eindeutig an cls.
 	if (chip._statusKey === meta.cls) return;
 	chip._statusKey = meta.cls;
 	chip.className = "chip ai-status-chip " + meta.cls;
 	chip.title = meta.title + " — Klick: erneut prüfen";
 	chip.innerHTML = `<span class="status-dot ${meta.dot}"></span><span class="ai-status-label">${esc(meta.label)}</span>`;
 }
+
 function renderStatusDot() {
-	const meta = aiStatusMeta();
-	// FIX: Side-Chip IMMER befüllen (auch bei body.panel-collapsed) — der DOM muss
-	// beim Aufklappen aktuell sein, sonst bleibt die Pille im kleinen Chat leer
+	const meta = AI_STATUS[S.aiOnline === true ? "online" : S.aiOnline === false ? "offline" : "checking"];
+	// FIX: Side-Chip IMMER befüllen (auch bei eingeklapptem Panel), sonst ist die Pille
+	// beim Aufklappen leer.
 	fillAiStatusChip($("aiStatusChip"), meta);
 	const fullChip = $("aiStatusChipFull");
 	if (fullChip) {
 		if (S.view === "chat") fillAiStatusChip(fullChip, meta);
 		else fullChip.hidden = true;
 	}
-	// Status-Kopf der KI-Einstellungen und KI-Kachel der Übersicht (schreiben nur bei Änderung)
 	SETTINGS.refreshAiStatusUi?.();
 }
 
+const currentProvider = () => (S.settings.aiProviders || []).find((p) => p.id === S.settings.aiProviderId);
+
 function currentModelLabel() {
 	const cur = S.settings.aiModel || "";
-	const pr = (S.settings.aiProviders || []).find((p) => p.id === S.settings.aiProviderId);
+	const pr = currentProvider();
 	if (!cur) return "Kein Modell";
 	if (cur === "impala-ai") return pr?.name || "Impala AI";
 	return (pr ? pr.name + " · " : "") + cur;
 }
 
-// Beide Auslöser (kleines Panel + großer Chat) bekommen dasselbe Icon/Label
 function renderModelBar() {
-	const label = currentModelLabel();
-	const modelIcon = icon("model");
+	const title = "Modell: " + currentModelLabel();
+	let modelIcon;
 	for (const id of ["btnModelChipFull", "btnModelMenu"]) {
 		const b = $(id);
 		if (!b) continue;
-		// Das Icon ist konstant — es bei jedem Frame erneut zu parsen war reine Doppelarbeit.
-		if (!b._iconSet) { b.innerHTML = modelIcon; b._iconSet = true; }
-		b.title = "Modell: " + label;
+		if (!b._iconSet) {
+			modelIcon ??= icon("model");
+			b.innerHTML = modelIcon;
+			b._iconSet = true;
+		}
+		b.title = title;
 	}
 	renderModelMenu();
 }
 
 function currentThinkingCapability() {
-	const pr = (S.settings.aiProviders || []).find((p) => p.id === S.settings.aiProviderId);
-	const base = String((pr && pr.base) || "").replace(/\/+$/, "");
-	const key = [String(S.settings.aiProviderId || ""), base, String(S.settings.aiModel || "")].join("::");
+	const pr = currentProvider();
+	const base = String(pr?.base || "").replace(/\/+$/, "");
+	const key = `${String(S.settings.aiProviderId || "")}::${base}::${String(S.settings.aiModel || "")}`;
 	return (S.thinkingCapabilities || {})[key] || null;
 }
 
-// Capture: Stern darf nicht gleichzeitig das Modell umschalten
+// Capture: Der Stern darf nicht gleichzeitig das Modell umschalten.
 document.addEventListener("click", (e) => {
-	const b = e.target && e.target.closest && e.target.closest("[data-modelfav]");
+	const b = e.target?.closest?.("[data-modelfav]");
 	if (!b) return;
 	e.preventDefault();
 	e.stopPropagation();
 	toggleFavModel(b.dataset.modelfav);
 	renderModelMenu();
-	// Favoriten-Liste in den offenen KI-Einstellungen live mitziehen
 	if (typeof SETTINGS.paintSettingsModels === "function") SETTINGS.paintSettingsModels();
 }, true);
 
-// Modell-Menü (kleines Panel + großer Chat): Startebene mit zwei Untermenüs „Modell“ und
-// „Denkaufwand“. Die Ebene steht in S.modelMenuSection (Wechsel: data-modelsubmenu/-back),
-// weil das Menü bei jedem Modell-Update neu gezeichnet wird.
+// Modell-Menü (kleines Panel + großer Chat): Startebene mit den Untermenüs „Modell“ und
+// „Denkaufwand“. Die Ebene steht in S.modelMenuSection (data-modelsubmenu/-back), weil das
+// Menü bei jedem Modell-Update neu gezeichnet wird. Favoriten stehen quellenübergreifend oben.
 function modelMenuInnerHtml() {
 	const providers = S.settings.aiProviders || [];
 	const curPr = S.settings.aiProviderId || "";
@@ -247,17 +281,16 @@ function modelMenuInnerHtml() {
 	const section = S.modelMenuSection || "root";
 	const back = (title) => UI.menuItem({ back: title, attrs: { "data-modelmenuback": "1" } });
 	const enabled = S.settings.thinkingEnabled !== false;
-	const capability = currentThinkingCapability();
-	const thinkingLabel = capability?.error ? "Nicht steuerbar" : enabled ? "Automatisch" : (capability?.offLabel || "Reduziert");
+	const cap = currentThinkingCapability();
+	const thinkingLabel = cap?.error ? "Nicht steuerbar" : enabled ? "Automatisch" : (cap?.offLabel || "Reduziert");
+
 	if (section === "root") {
-		// Thinking-Eintrag nie ausblenden — die Unterseite erklärt die Fähigkeit selbst
 		return UI.menuItems([
 			{ label: "Modell", icon: "model", hint: currentModelLabel(), arrow: true, attrs: { "data-modelsubmenu": "models" } },
 			{ label: "Denkaufwand", icon: "brain", hint: thinkingLabel, arrow: true, attrs: { "data-modelsubmenu": "thinking" } },
 		]);
 	}
 	if (section === "thinking") {
-		const cap = capability;
 		if (!cap || cap.state === "loading") return back("Denkaufwand") + UI.menuItem({ note: "API-Fähigkeiten werden geprüft…" });
 		if (cap.error) return back("Denkaufwand") + UI.menuItem({ note: cap.error });
 		return back("Denkaufwand") + UI.menuItems([
@@ -266,118 +299,98 @@ function modelMenuInnerHtml() {
 			{ label: cap.offLabel || "Reduziert", active: !enabled, attrs: { "data-thinkingenabled": "0" } },
 		]);
 	}
+
 	const favSet = favModels();
-	const opt = (prId, value, active) => {
-		const favKey = prId + "::" + value, fav = favSet.has(favKey);
-		return '<div class="menu-row">' + UI.menuItem({ label: value === "impala-ai" ? "Impala AI" : value, active, attrs: { "data-modelset": prId + "::" + value } }) +
-			UI.iconButton("star", fav ? "Favorit entfernen" : "Als Favorit ganz nach oben pinnen", { cls: "model-fav" + (fav ? " on" : ""), iconCls: fav ? "i-fill" : "", attrs: { "data-modelfav": favKey } }) + "</div>";
-	};
-	const rows = (ms) => ms.map((m) => opt(m.providerId, m.id, m.providerId === curPr && m.id === curModel)).join("");
+	const rows = (ms) => ms.map((m) => {
+		const favKey = `${m.providerId}::${m.id}`;
+		const fav = favSet.has(favKey);
+		return '<div class="menu-row">' +
+			UI.menuItem({ label: m.id === "impala-ai" ? "Impala AI" : m.id, active: m.providerId === curPr && m.id === curModel, attrs: { "data-modelset": favKey } }) +
+			UI.iconButton("star", fav ? "Favorit entfernen" : "Als Favorit ganz nach oben pinnen", {
+				cls: "model-fav" + (fav ? " on" : ""),
+				iconCls: fav ? "i-fill" : "",
+				attrs: { "data-modelfav": favKey },
+			}) + "</div>";
+	}).join("");
 	const label = (text) => UI.menuItem({ heading: text });
-	// ★ Favoriten quellenübergreifend zuerst
-	const favLive = live.filter((m) => favSet.has(m.providerId + "::" + m.id));
+
+	const favLive = [];
+	const byProvider = new Map();
+	for (const m of live) {
+		if (favSet.has(`${m.providerId}::${m.id}`)) {
+			favLive.push(m);
+		} else {
+			let list = byProvider.get(m.providerId);
+			if (!list) byProvider.set(m.providerId, (list = []));
+			list.push(m);
+		}
+	}
+
 	let body = favLive.length ? label("Favoriten") + rows(favLive) : "";
 	for (const pr of providers) {
-		const rest = live.filter((m) => m.providerId === pr.id && !favSet.has(pr.id + "::" + m.id));
-		if (rest.length) body += label(pr.name || pr.id) + rows(rest);
+		const rest = byProvider.get(pr.id);
+		if (rest) body += label(pr.name || pr.id) + rows(rest);
 	}
-	// Beim ersten Öffnen nicht auf einen ausgeschalteten lokalen Server warten:
-	// gespeicherte Auswahl und Presets sind sofort nutzbar, die Live-Liste folgt danach.
+	// Beim ersten Öffnen nicht auf einen ausgeschalteten lokalen Server warten: gespeicherte
+	// Auswahl und Presets sind sofort nutzbar, die Live-Liste folgt danach.
 	if (!body) {
 		const knownProviders = new Set(providers.map((p) => p.id));
 		const fallback = [];
 		const seen = new Set();
-		const add = (m) => {
-			const key = m.providerId + "::" + m.id;
-			if (m.id && knownProviders.has(m.providerId) && !seen.has(key)) { seen.add(key); fallback.push(m); }
+		const add = (providerId, id) => {
+			const key = `${providerId}::${id}`;
+			if (id && knownProviders.has(providerId) && !seen.has(key)) {
+				seen.add(key);
+				fallback.push({ providerId, id });
+			}
 		};
-		add({ providerId: curPr, id: curModel });
-		for (const preset of AI.MODEL_PRESETS || []) add({ providerId: preset.provider, id: preset.value });
+		add(curPr, curModel);
+		for (const preset of AI.MODEL_PRESETS || []) add(preset.provider, preset.value);
 		if (fallback.length) body = label("Gespeichert & Vorschläge") + rows(fallback);
 	}
+
 	const loading = S.modelMenuLoading ? '<div class="menu-note model-refresh-note">Modelle werden aktualisiert…</div>' : "";
 	return back("Modell") + loading + (body || UI.menuItem({ note: "Gerade ist kein Modell erreichbar oder geladen." }));
 }
 
-// EIN Inhalt für beide Dropdown-Container (kleines Panel + großes Chat-Fenster)
 function renderModelMenu() {
-	const inner = modelMenuInnerHtml();
-	for (const id of ["modelMenu", "modelMenuFull"]) {
+	const anchor = S.modelMenuAnchor || "panel";
+	let inner;
+	for (const [id, which, btnId] of MODEL_MENUS) {
 		const m = $(id);
 		if (!m) continue;
-		const which = id === "modelMenuFull" ? "full" : "panel";
-		const show = S.modelMenuOpen && (S.modelMenuAnchor || "panel") === which;
+		const show = Boolean(S.modelMenuOpen && anchor === which);
 		m.hidden = !show;
 		if (show) {
+			inner ??= modelMenuInnerHtml();
 			m.innerHTML = inner;
-			POPOVERS.position($(which === "full" ? "btnModelChipFull" : "btnModelMenu"), m, { prefer: "above", gap: 6 });
+			POPOVERS.position($(btnId), m, { prefer: "above", gap: 6 });
 		}
 	}
 }
 
-// ---------- Sidebar (Collapse-Zustand bleibt über Neustarts erhalten) ----------
 function wsHeadHtml(ws) {
 	const key = "ws:" + ws.id;
 	return `<div class="ws-head"><button class="row-chevron ws-chevron${COLLAPSE.isCollapsed(key) ? "" : " open"}" data-collapse="${key}" title="Ein-/Ausklappen">▸</button><span class="ws-name">${esc(ws.name)}</span><button class="mini" data-newpage="${ws.id}" title="Neue Seite in ${esc(ws.name)}">+</button></div>`;
 }
 
-// PERF: identisches Markup nicht erneut parsen/layouten — Stringvergleich ist
-// um Größenordnungen billiger als innerHTML.
-// v14 (25. Juli): Bei Unterschieden wird der Baum jetzt per U.morph ANGEGLICHEN
-// statt weggeworfen. Nur wirklich geänderte Knoten fassen wir an; alles andere
-// (Fokus, Scroll, offene Menüs, laufende Umbenennungen, positionierte Popover)
-// überlebt den Render von selbst. Die Zeilen tragen dafür data-key (s. rowHtml /
-// renderTabs), damit Umsortieren/Einfügen keinen Neubau auslöst.
-function setHtmlIfChanged(el, html, key = "_lastHtml") {
-	if (el[key] === html) return false;
-	U.morph(el, html);
-	el[key] = html;
-	return true;
-}
-
-const cssEsc = (s) => (typeof CSS !== "undefined" && typeof CSS.escape === "function" ? CSS.escape(s) : String(s).replace(/["\\]/g, "\\$&"));
-
-// Was die Seitenleiste zeigt: Chatverlauf, Stapel, Zeitstrahlen (Lehrer-Datenbank) oder Seiten.
-function sidebarModeOf() {
-	if (S.sidebarMode === "chats") return "chats";
-	if (S.view === "anki") return "anki";
-	if (S.view === "zeitstrahl") return "zeitstrahl";
-	return "files";
-}
-
-// Schnelle O(1)-Abstimmung für aktive Zeile im Seitenbaum/Chatverlauf — vermeidet
-// Voll-Rebuild und DOM-Morphing über den gesamten Bestand beim reinen Tabwechsel.
+// Schnelle O(1)-Abstimmung der aktiven Zeile beim reinen Ansichtswechsel. false = Zeile nicht
+// gefunden (neu/eingeklappt) → Aufrufer rendert voll.
 function syncActiveSidebarRow(tree) {
-	if (!tree || !tree.firstElementChild) return false;
-	const currentMode = tree.dataset.sbmode || "";
-	const targetMode = sidebarModeOf();
-	if (currentMode !== targetMode) return false;
-
-	if (targetMode === "chats") {
-		const targetId = S.currentChatId;
-		const curActive = tree.querySelector(".row.active");
-		const targetRow = targetId ? tree.querySelector(`.row[data-chat="${cssEsc(targetId)}"]`) : null;
-		if (curActive === targetRow) return true;
-		if (targetId && !targetRow) return false; // Chat-Zeile in der Sidebar nicht gefunden -> Fallback auf Voll-Render
-		if (curActive) curActive.classList.remove("active");
-		if (targetRow) targetRow.classList.add("active");
-		return true;
-	}
-
-	if (targetMode === "files") {
-		const targetId = S.view === "page" ? S.currentPageId : null;
-		// Vertikale Tab-Zeilen sind auch .row — sie haben ihre eigene Markierung (tabsKey).
-		// Sonst griff querySelector die erste Tab-Zeile und nahm ihr die Markierung weg.
-		const curActive = tree.querySelector(".row.active:not(.sidebar-tab-row)");
-		const targetRow = targetId ? tree.querySelector(`.row[data-page="${cssEsc(targetId)}"]`) : null;
-		if (curActive === targetRow) return true;
-		if (targetId && !targetRow) return false; // Seite nicht in der Sidebar (neu/eingeklappt) -> Fallback auf Voll-Render
-		if (curActive) curActive.classList.remove("active");
-		if (targetRow) targetRow.classList.add("active");
-		return true;
-	}
-
-	return false;
+	if (!tree?.firstElementChild) return false;
+	const mode = sidebarModeOf();
+	if ((tree.dataset.sbmode || "") !== mode || (mode !== "chats" && mode !== "files")) return false;
+	const isChats = mode === "chats";
+	const targetId = isChats ? S.currentChatId : (S.view === "page" ? S.currentPageId : null);
+	// Vertikale Tab-Zeilen sind auch .row mit eigener Markierung (tabsKey) — ohne :not() nahm
+	// querySelector der ersten Tab-Zeile die Markierung weg.
+	const curActive = tree.querySelector(isChats ? ".row.active" : ".row.active:not(.sidebar-tab-row)");
+	const targetRow = targetId ? tree.querySelector(`.row[data-${isChats ? "chat" : "page"}="${cssEsc(targetId)}"]`) : null;
+	if (curActive === targetRow) return true;
+	if (targetId && !targetRow) return false;
+	curActive?.classList.remove("active");
+	targetRow?.classList.add("active");
+	return true;
 }
 
 // EINE Regel für „dieser Tab ist markiert“ (Leiste oben UND vertikale Tabs):
@@ -389,26 +402,19 @@ function isActiveTab(id) {
 	return S.view === "page";
 }
 
-// Schnelle O(1)-Abstimmung für aktiven Tab-Chip und Nav-Buttons.
 function syncActiveTabChip(bar) {
-	if (!bar || !bar.firstElementChild) return false;
-	const chips = [...bar.querySelectorAll(".tabchip[data-tabopen]")];
+	if (!bar?.firstElementChild) return false;
+	const chips = bar.querySelectorAll(".tabchip[data-tabopen]");
 	if (chips.length !== S.tabs.length) return false;
 	for (let i = 0; i < chips.length; i++) {
 		if (chips[i].dataset.tabopen !== S.tabs[i]) return false;
 	}
+	for (const chip of chips) chip.classList.toggle("active", isActiveTab(chip.dataset.tabopen));
 
-	chips.forEach((chip) => chip.classList.toggle("active", isActiveTab(chip.dataset.tabopen)));
-
-	const backBtn = $("btnNavBack"), pageBackBtn = $("btnPageNavBack");
 	const canBack = canGoBack();
-	if (backBtn) backBtn.disabled = !canBack;
-	if (pageBackBtn) pageBackBtn.disabled = !canBack;
-
-	const fwdBtn = $("btnNavForward"), pageFwdBtn = $("btnPageNavForward");
 	const canFwd = canGoForward();
-	if (fwdBtn) fwdBtn.disabled = !canFwd;
-	if (pageFwdBtn) pageFwdBtn.disabled = !canFwd;
+	for (const id of ["btnNavBack", "btnPageNavBack"]) { const b = $(id); if (b) b.disabled = !canBack; }
+	for (const id of ["btnNavForward", "btnPageNavForward"]) { const b = $(id); if (b) b.disabled = !canFwd; }
 	return true;
 }
 
@@ -419,30 +425,25 @@ function repositionSidebarPageMenu(tree) {
 	if (anchor && menu) POPOVERS.position(anchor, menu, { align: "end", gap: 2 });
 }
 
-// Vertikale Tabs: Alle offenen Tabs stehen oben als eigenes Feld; offene Seiten sind
-// zusätzlich im Baum markiert (rowHtml).
-const tabsInSidebar = () => document.body.classList.contains("tabs-in-sidebar");
-function sidebarTabsHtml() {
-	if (!tabsInSidebar()) return "";
-	if (!Array.isArray(S.tabs) || !S.tabs.length) return "";
-
-	const chatById = new Map();
-	if (S.tabs.some((id) => id.startsWith("chat:"))) {
-		try { CHATS.load().forEach((s) => chatById.set(s.id, s)); } catch { /* ignore */ }
+// PERF: Chat-Verlauf nur parsen, wenn überhaupt Chat-Tabs offen sind — sonst las jeder
+// Render den kompletten Verlauf aus localStorage.
+function chatTitlesMap(tabs) {
+	const map = new Map();
+	if (tabs.some((id) => id.startsWith("chat:"))) {
+		try { for (const s of CHATS.load()) map.set(s.id, s); } catch { /* ignore */ }
 	}
+	return map;
+}
 
-	let html = '<div class="sidebar-tabs-box"><div class="ws-head ws-tabs-head">' +
-		'<span class="ws-name">Offene Tabs</span>' +
-		`<button type="button" class="sidebar-tab-head-add" data-tabnew="1" title="Neuen Tab öffnen" aria-label="Neuen Tab öffnen">${icon("plus", "", 14)}</button>` +
-		'</div><div class="sidebar-tabs">';
-
-	html += S.tabs.map((id) => {
-		const isChat = id.startsWith("chat:"), isAnki = id === "anki:main";
-		let tabIcon = lead("file"), title = "Unbenannt";
-		if (isChat) {
+function sidebarTabsHtml() {
+	if (!tabsInSidebar() || !Array.isArray(S.tabs) || !S.tabs.length) return "";
+	const chatById = chatTitlesMap(S.tabs);
+	const rows = S.tabs.map((id) => {
+		let tabIcon, title;
+		if (id.startsWith("chat:")) {
 			tabIcon = "✦ ";
 			title = chatById.get(id.slice(5))?.title || "Chat";
-		} else if (isAnki) {
+		} else if (id === "anki:main") {
 			tabIcon = lead("cards");
 			title = "Karteikarten";
 		} else {
@@ -451,97 +452,92 @@ function sidebarTabsHtml() {
 			tabIcon = pageIconHtml(pg, "");
 			title = pg.title || "Unbenannt";
 		}
-		const active = isActiveTab(id) ? " active" : "";
-
-		return `<div class="row sidebar-tab-row${active}" data-tabopen="${id}" data-key="sbtab:${id}" title="${esc(title)}">` +
+		return `<div class="row sidebar-tab-row${isActiveTab(id) ? " active" : ""}" data-tabopen="${id}" data-key="sbtab:${id}" title="${esc(title)}">` +
 			'<span class="row-chevron spacer"></span>' +
 			`<span class="row-title">${tabIcon}${esc(title)}</span>` +
 			`<button type="button" class="row-add sidebar-tab-x" data-tabclose="${id}" title="Tab schließen">${icon("x", "", 12)}</button>` +
-			`</div>`;
+			"</div>";
 	}).join("");
 
-	html += '</div></div>';
-	return html;
+	return '<div class="sidebar-tabs-box"><div class="ws-head ws-tabs-head">' +
+		'<span class="ws-name">Offene Tabs</span>' +
+		`<button type="button" class="sidebar-tab-head-add" data-tabnew="1" title="Neuen Tab öffnen" aria-label="Neuen Tab öffnen">${icon("plus", "", 14)}</button>` +
+		`</div><div class="sidebar-tabs">${rows}</div></div>`;
 }
 
-// "files" = Workspaces mit Seitenbaum, "chats" = Chat-Verlauf
 function renderSidebar() {
 	renderTopbar();
 	const tree = $("tree");
 	if (!tree) return;
-	// FIX: Hintergrund-Render darf laufendes Umbenennen (Fokus + Text) nicht zerstören;
-	// Commit/Abbrechen leert die Flags VOR render() und läuft normal durch
-	const ae = document.activeElement;
-	const renameInp = tree.querySelector("[data-renamename], [data-deckrenamename]");
-	if ((S.renamingPageId || S.renamingDeck) && (renameInp || (ae && ae.dataset && (ae.dataset.renamename || ae.dataset.deckrenamename)))) return;
+	// FIX: Ein Hintergrund-Render darf laufendes Umbenennen (Fokus + Text) nicht zerstören;
+	// Commit/Abbrechen leert die Flags VOR render().
+	if (S.renamingPageId || S.renamingDeck) {
+		const ae = document.activeElement;
+		if (tree.querySelector("[data-renamename], [data-deckrenamename]") || ae?.dataset?.renamename || ae?.dataset?.deckrenamename) return;
+	}
 
 	const selectionKey = S.chatSelection instanceof Set ? [...S.chatSelection].sort().join(",") : "";
-	const tabsKey = tabsInSidebar() ? ("tabs:" + S.tabs.join(",") + ":" + S.activeTabId) : "";
+	const inSidebarTabs = tabsInSidebar();
+	const tabsKey = inSidebarTabs ? `tabs:${S.tabs.join(",")}:${S.activeTabId}` : "";
 	const sidebarDeckMenu = S.deckMenuLocation === "sidebar" ? (S.deckMenuOpenName || "") : "";
-	const sidebarKey = [_sidebarRevision, S.pageMenuOpenId || "", sidebarDeckMenu,
-		S.renamingPageId || "", S.renamingDeck || "", selectionKey, tabsKey].join("|");
+	const sidebarKey = [_sidebarRevision, S.pageMenuOpenId || "", sidebarDeckMenu, S.renamingPageId || "", S.renamingDeck || "", selectionKey, tabsKey].join("|");
 	if (tree.dataset.renderKey === sidebarKey && syncActiveSidebarRow(tree)) {
 		repositionSidebarPageMenu(tree);
 		return;
 	}
 
 	const mode = sidebarModeOf();
+	let html;
 	if (mode === "zeitstrahl") {
-		setHtmlIfChanged(tree, ZS.treeHtml());
-		tree.dataset.sbmode = mode;
-		tree.dataset.renderKey = sidebarKey;
-		return;
-	}
-	if (S.sidebarMode === "chats") {
-		setHtmlIfChanged(tree, chatListHtml());
-		tree.dataset.sbmode = mode;
-		tree.dataset.renderKey = sidebarKey;
-		return;
-	}
-	if (S.view === "anki") {
-		setHtmlIfChanged(tree, deckTreeHtml());
-		tree.dataset.sbmode = mode;
-		tree.dataset.renderKey = sidebarKey;
-		// Offenes ⋯-Menü nach Rebuild fixed neu positionieren, sonst clippt #tree
-		if (S.deckMenuOpenName && S.deckMenuLocation === "sidebar") {
-			const name = CSS.escape(S.deckMenuOpenName);
-			const anchor = tree.querySelector(`[data-deckmenu="${name}"]`);
-			const menu = tree.querySelector(`[data-deckmenu-panel="${name}"]`);
-			if (anchor && menu) POPOVERS.position(anchor, menu, { align: "end", gap: 2 });
+		html = ZS.treeHtml();
+	} else if (mode === "chats") {
+		html = chatListHtml();
+	} else if (mode === "anki") {
+		html = RENDER_ANKI.deckTreeHtml();
+	} else {
+		const openTabs = inSidebarTabs ? new Set(S.tabs) : null;
+		const favs = STATE.favoritePages();
+		html = sidebarTabsHtml() + (favs.length
+			? '<div class="ws-head"><span class="ws-name">★ Favoriten</span></div>' + favs.map((p) => rowHtml(p, 0, p.workspaceId, openTabs)).join("")
+			: "");
+		for (const ws of Object.values(S.workspaces)) {
+			html += wsHeadHtml(ws);
+			if (!COLLAPSE.isCollapsed("ws:" + ws.id)) {
+				html += branchHtml(null, 0, ws.id, openTabs) || '<div class="empty small">Keine Seiten</div>';
+			}
 		}
-		return;
 	}
-	// ★ Favoriten immer oben, dann Workspaces mit Seitenbaum
-	const favs = STATE.favoritePages();
-	let html = favs.length ? '<div class="ws-head"><span class="ws-name">★ Favoriten</span></div>' + favs.map((p) => rowHtml(p, 0, p.workspaceId)).join("") : "";
-	for (const ws of Object.values(S.workspaces)) {
-		html += wsHeadHtml(ws);
-		if (!COLLAPSE.isCollapsed("ws:" + ws.id)) html += branchHtml(null, 0, ws.id) || '<div class="empty small">Keine Seiten</div>';
-	}
-	html = sidebarTabsHtml() + html;
+
 	setHtmlIfChanged(tree, html);
 	tree.dataset.sbmode = mode;
 	tree.dataset.renderKey = sidebarKey;
-	// dito: offenes Seiten-⋯-Menü nach JEDEM Rebuild neu positionieren
-	repositionSidebarPageMenu(tree);
+
+	// Offenes ⋯-Menü nach JEDEM Rebuild fixed neu positionieren, sonst clippt #tree.
+	if (mode === "anki" && S.deckMenuOpenName && S.deckMenuLocation === "sidebar") {
+		const name = cssEsc(S.deckMenuOpenName);
+		const anchor = tree.querySelector(`[data-deckmenu="${name}"]`);
+		const menu = tree.querySelector(`[data-deckmenu-panel="${name}"]`);
+		if (anchor && menu) POPOVERS.position(anchor, menu, { align: "end", gap: 2 });
+	} else if (mode === "files") {
+		repositionSidebarPageMenu(tree);
+	}
 }
 
-// Chat-Verlauf in der Sidebar (Volltextsuche läuft im Befehls-Menü, Strg+K).
-// Mehrfachauswahl: das Kästchen je Zeile wählt aus, die Kopfzeile löscht alles Ausgewählte
-// in EINEM Schritt. Die Auswahl liegt zur Laufzeit in S.chatSelection (chat-fullscreen.js).
+// Chat-Verlauf in der Sidebar. Mehrfachauswahl liegt zur Laufzeit in S.chatSelection
+// (chat-fullscreen.js); die Kopfzeile löscht alles Ausgewählte in EINEM Schritt.
 function chatListHtml() {
 	const list = CHATS.load();
 	const sel = S.chatSelection instanceof Set ? S.chatSelection : (S.chatSelection = new Set());
-	// Ausgewählte Chats, die es nicht mehr gibt (Sync, Löschen auf einem anderen Gerät),
-	// dürfen nicht als Karteileiche in der Auswahl hängen bleiben.
+	// Gelöschte Chats (Sync, anderes Gerät) dürfen nicht als Leiche in der Auswahl hängen.
 	if (sel.size) {
-		const alive = new Set(list.map((s) => s.id));
-		for (const id of [...sel]) if (!alive.has(id)) sel.delete(id);
+		const alive = new Set();
+		for (const s of list) alive.add(s.id);
+		for (const id of sel) if (!alive.has(id)) sel.delete(id);
 	}
 	const head = sel.size
 		? `<div class="row chat-selbar"><span class="row-title">${sel.size} ausgewählt</span>` +
-			`<button class="row-add" data-chatselall="1" title="Alle Chats auswählen">Alle</button>` +
-			`<button class="row-add" data-chatselnone="1" title="Auswahl aufheben">✕</button>` +
+			'<button class="row-add" data-chatselall="1" title="Alle Chats auswählen">Alle</button>' +
+			'<button class="row-add" data-chatselnone="1" title="Auswahl aufheben">✕</button>' +
 			`<button class="row-add danger" data-chatdelsel="1" title="Ausgewählte Chats löschen">${icon("trash")}</button></div>`
 		: `<div class="row row-new" data-newchat="1">${icon("plus")}<span class="row-title">Neuer Chat</span></div>`;
 	return head + list.map((s) => {
@@ -549,30 +545,27 @@ function chatListHtml() {
 		return `<div class="row chat-row${s.id === S.currentChatId ? " active" : ""}${on ? " selected" : ""}" data-key="chat:${s.id}" data-chat="${s.id}">` +
 			(sel.size ? `<button class="row-add chat-sel${on ? " on" : ""}" data-chatsel="${s.id}" aria-pressed="${on ? "true" : "false"}" title="${on ? "Abwählen" : "Auswählen"}">${icon(on ? "check-square" : "square")}</button>` : "") +
 			`<span class="row-title">${esc(s.title || "Chat")}</span><span class="hint chat-date">${U.fmtDate(s.updated || s.created)}</span>` +
-			`<div class="chat-row-actions">` +
+			'<div class="chat-row-actions">' +
 			`<button class="row-add" data-chatrename="${s.id}" title="Chat umbenennen">${icon("pen")}</button>` +
 			`<button class="row-add danger" data-chatdel="${s.id}" title="Chat löschen">${icon("trash")}</button>` +
-			`</div></div>`;
+			"</div></div>";
 	}).join("");
 }
 
-function branchHtml(parentId, depth, wsId) {
-	return depth > 8 ? "" : STATE.childrenOf(parentId, wsId).map((pg) => rowHtml(pg, depth, wsId)).join("");
+function branchHtml(parentId, depth, wsId, openTabs) {
+	return depth > 8 ? "" : STATE.childrenOf(parentId, wsId).map((pg) => rowHtml(pg, depth, wsId, openTabs)).join("");
 }
 
-function rowHtml(pg, depth, wsId) {
+function rowHtml(pg, depth, wsId, openTabs) {
 	const active = pg.id === S.currentPageId && S.view === "page" ? " active" : "";
 	const ws = wsId || pg.workspaceId;
-	// Kinder EINMAL holen — vorher zweiter childrenOf()-Aufruf (Kopie) über branchHtml().
 	const kids = STATE.childrenOf(pg.id, ws);
 	const hasKids = kids.length > 0;
 	const collapsed = COLLAPSE.isCollapsed(pg.id);
-	const tabOpen = tabsInSidebar() && S.tabs.includes(pg.id);
-	// Bug-Fix („kommt noch“, 22. Juli): kein draggable="true" mehr — HTML5-DnD wird in
-	// iPad startet HTML5-DnD nur per Long-Press. Das Verschieben läuft deshalb über
-	// Pointer-Events in app.js (ein Code-Pfad für Maus und Touch).
-	// data-key = stabile Identität der Zeile für U.morph: dieselbe Seite behält beim
-	// Neu-Rendern ihren DOM-Knoten, auch wenn sie im Baum die Position wechselt.
+	const tabOpen = openTabs !== null && openTabs.has(pg.id);
+	// Bewusst kein draggable: iPad startet HTML5-DnD nur per Long-Press. Verschieben läuft über
+	// Pointer-Events in app.js (ein Pfad für Maus und Touch). data-key = stabile Identität der
+	// Zeile für U.morph, auch wenn sie im Baum die Position wechselt.
 	return `<div class="row${active}${tabOpen ? " tab-open" : ""}" data-key="pg:${pg.id}" data-page="${pg.id}" style="--row-depth:${depth}">` +
 		(hasKids ? `<button class="row-chevron${collapsed ? "" : " open"}" data-collapse="${pg.id}" title="Ein-/Ausklappen">▸</button>` : '<span class="row-chevron spacer"></span>') +
 		(S.renamingPageId === pg.id
@@ -583,11 +576,11 @@ function rowHtml(pg, depth, wsId) {
 		`<button class="row-add" data-addchild="${pg.id}" title="Unterseite anlegen">+</button>` +
 		(tabOpen ? `<button class="row-add" data-tabclose="${pg.id}" title="Tab schließen">✕</button>` : "") +
 		(S.pageMenuOpenId === pg.id ? pageMenuHtml(pg) : "") +
-		"</div>" + (hasKids && !collapsed && depth < 8 ? kids.map((k) => rowHtml(k, depth + 1, ws)).join("") : "");
+		"</div>" + (hasKids && !collapsed && depth < 8 ? kids.map((k) => rowHtml(k, depth + 1, ws, openTabs)).join("") : "");
 }
 
 // Geteilte Menüpunkte für Seiten-⋯ (Sidebar) und Topbar-⋯ — Daten für UI.menu (ui.js).
-// Gruppen: Öffnen/Bearbeiten · Umwandeln · Ordnen (Fach als Untermenü) · Archiv/Löschen.
+// Handler: app-click-pages.js.
 const pageMenuGroups = (pg) => [
 	"-",
 	{ label: "Duplizieren", icon: "copy", attrs: { "data-pageduplicate": pg.id } },
@@ -602,7 +595,7 @@ const pageMenuGroups = (pg) => [
 		: { label: "Archivieren", icon: "archive", attrs: { "data-pagearchive": pg.id } },
 	{ label: "Löschen", icon: "trash", danger: true, attrs: { "data-pagetrash": pg.id } },
 ];
-// Untermenü „Fach“: Auswahl direkt im Menü statt eigenem Dialog (Handler: app-click-pages.js).
+
 function subjectPanel(pg) {
 	const current = pg.subject ? FACH.clean(pg.subject) : "";
 	const pick = (value, label) => ({ label, active: value === current, attrs: { "data-pagesubjectset": pg.id, "data-subject": value } });
@@ -616,6 +609,7 @@ function subjectPanel(pg) {
 		pick(FACH.DEFAULT_SUBJECT, FACH.DEFAULT_SUBJECT),
 	];
 }
+
 function pageMenuHtml(pg) {
 	return UI.menu({
 		root: [
@@ -628,98 +622,96 @@ function pageMenuHtml(pg) {
 	}, { cls: "page-menu" });
 }
 
-// ---------- Tab-Leiste (Zurück/Vor + offene Seiten UND Chats) ----------
 // Heft-Ecken werden nur beim Aufbau des Hefts gezeichnet — bei jedem Tab-Render mitziehen.
 function syncHeftNavButtons() {
-	const back = !canGoBack(), fwd = !canGoForward();
-	document.querySelectorAll("[data-henavback]").forEach((b) => { b.disabled = back; });
-	document.querySelectorAll("[data-henavforward]").forEach((b) => { b.disabled = fwd; });
+	const back = !canGoBack();
+	const fwd = !canGoForward();
+	for (const b of document.querySelectorAll("[data-henavback]")) b.disabled = back;
+	for (const b of document.querySelectorAll("[data-henavforward]")) b.disabled = fwd;
 }
 
 function renderTabs() {
 	syncHeftNavButtons();
 	const bar = $("tabbar");
 	if (!bar) return;
-	if (bar.dataset.renderRevision === String(_tabsRevision) && syncActiveTabChip(bar)) return;
+	const rev = String(_tabsRevision);
+	if (bar.dataset.renderRevision === rev && syncActiveTabChip(bar)) return;
 
-	// Chat-Titel einmal laden (nicht pro Tab CHATS.load()) — PERF (Audit 21. Juli):
-	// und NUR, wenn überhaupt Chat-Tabs offen sind. Sonst parste jeder einzelne Render
-	// den kompletten Chat-Verlauf aus localStorage, obwohl kein Tab ihn braucht.
-	const chatById = new Map();
-	if (S.tabs.some((id) => id.startsWith("chat:"))) {
-		try { CHATS.load().forEach((s) => chatById.set(s.id, s)); } catch { /* ignore */ }
-	}
+	const chatById = chatTitlesMap(S.tabs);
 	const canBack = canGoBack();
 	const canFwd = canGoForward();
-	let html = `<button class="navbtn" id="btnSidebarToggle" title="Linke Spalte ein-/ausklappen">${icon("sidebar", "", 16)}</button>` +
-		`<button class="navbtn" id="btnNavBack" ${canBack ? "" : "disabled"} title="Zurück">${icon("chevron-left", "", 16)}</button>` +
-		`<button class="navbtn" id="btnNavForward" ${canFwd ? "" : "disabled"} title="Vor">${icon("chevron-right", "", 16)}</button>` +
-		'<div class="tabstrip">';
-	html += S.tabs.map((id) => {
-		const isChat = id.startsWith("chat:"), isAnki = id === "anki:main";
+	const chips = S.tabs.map((id) => {
 		let title;
-		if (isChat) title = "✦ " + esc(chatById.get(id.slice(5))?.title || "Chat"); // ✦ = KI-Markenzeichen wie Home/FAB
-		else if (isAnki) title = lead("cards") + "Karteikarten"; // eigener Tab seit 23. Juli
-		else {
+		if (id.startsWith("chat:")) {
+			title = "✦ " + esc(chatById.get(id.slice(5))?.title || "Chat");
+		} else if (id === "anki:main") {
+			title = lead("cards") + "Karteikarten";
+		} else {
 			const pg = S.pages[id];
 			if (!pg) return "";
 			title = pageIconHtml(pg) + esc(pg.title);
 		}
-		const active = isActiveTab(id) ? " active" : "";
-		return `<div class="tabchip${active}" data-key="tab:${id}" data-tabopen="${id}"><span class="tabchip-title">${title}</span><button class="tabchip-x" data-tabclose="${id}" title="Schließen">✕</button></div>`;
+		return `<div class="tabchip${isActiveTab(id) ? " active" : ""}" data-key="tab:${id}" data-tabopen="${id}"><span class="tabchip-title">${title}</span><button class="tabchip-x" data-tabclose="${id}" title="Schließen">✕</button></div>`;
 	}).join("");
-	// „+“ öffnet einen neuen Tab (Navigation ersetzt sonst den aktuellen)
-	html += '<button class="tabchip tabchip-new" id="btnTabNew" data-tabnew="1" title="Neuen Tab öffnen">+</button></div>';
+
+	const html = `<button class="navbtn" id="btnSidebarToggle" title="Linke Spalte ein-/ausklappen">${icon("sidebar", "", 16)}</button>` +
+		`<button class="navbtn" id="btnNavBack" ${canBack ? "" : "disabled"} title="Zurück">${icon("chevron-left", "", 16)}</button>` +
+		`<button class="navbtn" id="btnNavForward" ${canFwd ? "" : "disabled"} title="Vor">${icon("chevron-right", "", 16)}</button>` +
+		`<div class="tabstrip">${chips}<button class="tabchip tabchip-new" id="btnTabNew" data-tabnew="1" title="Neuen Tab öffnen">+</button></div>`;
 	setHtmlIfChanged(bar, html);
-	bar.dataset.renderRevision = String(_tabsRevision);
+	bar.dataset.renderRevision = rev;
+}
+
+function fitTitle(el) {
+	el._fitValue = el.value;
+	el.style.height = "auto";
+	el.style.height = Math.max(44, el.scrollHeight) + "px";
 }
 
 function renderMain() {
 	const main = $("main");
 	if (!main) return;
 	const pg = S.currentPageId ? S.pages[S.currentPageId] : null;
-	// PERF/iPad: Bühnen-Zustände explizit am Body spiegeln. Die bisherigen
-	// body:has(...)-Selektoren mussten bei praktisch jeder DOM-Änderung den ganzen
-	// App-Baum neu prüfen (besonders teuer in Safari beim Tippen und Chat-Streaming).
-	// Klassen sind O(1), werden vor dem DOM-Abgleich gesetzt und verhindern außerdem
-	// einen kurzen Zwischenzustand beim Wechsel in Heft- oder Lernansichten.
-	document.body.classList.toggle("heft-open", S.view === "page" && pg?.kind === "heft");
-	const isNotePage = S.view === "page" && pg?.kind !== "heft";
-	document.body.classList.toggle("page-open", isNotePage);
+	const isPage = S.view === "page";
+	const isNotePage = isPage && pg?.kind !== "heft";
+	// PERF/iPad: Bühnen-Zustände als Body-Klassen statt body:has(...)-Selektoren — die prüften
+	// bei jeder DOM-Änderung den ganzen Baum (teuer in Safari beim Tippen und Streaming).
+	const cls = document.body.classList;
+	cls.toggle("heft-open", isPage && pg?.kind === "heft");
+	cls.toggle("page-open", isNotePage);
 	if (!isNotePage) { hideOutline(); hideSelBar(); }
-	document.body.classList.toggle("anki-view-open", S.view === "anki");
-	document.body.classList.toggle("anki-study-open", S.view === "anki" && S.ankiTab === "study");
-	document.body.classList.toggle("zs-view-open", S.view === "zeitstrahl");
-	// Die Lernzeiterfassung reagiert sofort auf Ansichtswechsel. So verschwindet
-	// die Idle-Frage beim Verlassen eines Lernkontexts ohne den nächsten Tick abzuwarten.
-	if (LERNZEIT.contextChanged) LERNZEIT.contextChanged();
-	// Vollbild-Chats vor einem Ansichtswechsel aus dem Dokument nehmen statt sie
-	// durch innerHTML zerstoeren zu lassen. So bleiben Log, Lesestelle und Entwurf.
+	cls.toggle("anki-view-open", S.view === "anki");
+	cls.toggle("anki-study-open", S.view === "anki" && S.ankiTab === "study");
+	cls.toggle("zs-view-open", S.view === "zeitstrahl");
+
+	// Lernzeit reagiert sofort auf Ansichtswechsel (Idle-Frage verschwindet ohne nächsten Tick).
+	LERNZEIT.contextChanged?.();
+	// Vollbild-Chats vor dem Wechsel parken statt per innerHTML zerstören: Log, Lesestelle
+	// und Entwurf bleiben erhalten.
 	parkFullChat(main, S.view === "chat" ? String(S.currentChatId || "") : null);
-	// Offenes Heft schließen, sobald die Ansicht es nicht mehr zeigt (speichert implizit)
-	if (HEFT.activeId && (S.view !== "page" || S.currentPageId !== HEFT.activeId)) HEFT.unmount();
+	// Offenes Heft schließen, sobald die Ansicht es nicht mehr zeigt (speichert implizit).
+	if (HEFT.activeId && (!isPage || S.currentPageId !== HEFT.activeId)) HEFT.unmount();
 	if (S.view !== "zeitstrahl") { delete main.dataset.zsKey; delete main.dataset.zsNode; }
-	const views = { library: (m) => LIBRARY.renderLibrary(m), anki: renderAnki, zeitstrahl: (m) => ZS.render(m), noten: (m) => SCHULNOTEN.render(m), trash: renderTrash, chat: renderFullChat };
-	if (views[S.view]) {
-		// Fremde Renderer verwalten #main selbst. Ihr DOM darf nie mit einem alten
-		// Seitenshell-Cache verwechselt werden, wenn man später zur Seite zurückkehrt.
+
+	// Fremde Renderer verwalten #main selbst; ihr DOM darf nie mit dem Seitenshell-Cache
+	// verwechselt werden → _lastPageShellHtml jeweils verwerfen.
+	if (Object.hasOwn(MAIN_VIEWS, S.view)) {
 		main._lastPageShellHtml = null;
-		return void views[S.view](main);
+		MAIN_VIEWS[S.view](main);
+		return;
 	}
 	if (S.view === "home" || !pg) {
 		main._lastPageShellHtml = null;
-		return void renderHome(main);
+		renderHome(main);
+		return;
 	}
 
-	// Heft = Fokusmodus: nur die globale Tab-Leiste über der Papierfläche.
-	// FIX: dasselbe gemountete Heft NIE remounten — sonst verlieren Hintergrund-
-	// Renders Scroll/Zoom/Undo und die Ansicht springt auf eine andere Seite
+	// Heft = Fokusmodus. FIX: dasselbe gemountete Heft NIE remounten — sonst verlieren
+	// Hintergrund-Renders Scroll/Zoom/Undo. data-owned: der Canvas gehört HEFT, U.morph fasst
+	// ihn nie an; data-key verhindert, dass der nächste Renderer die Bühne per Position übernimmt.
 	if (pg.kind === "heft") {
 		main._lastPageShellHtml = null;
 		if (HEFT.activeId === pg.id && main.querySelector("#heftStage")) return;
-		// data-owned: der Canvas gehört HEFT — U.morph fasst diesen Teilbaum nie an.
-		// data-key: sonst gleicht der nächste Renderer (Karten, Bibliothek …) sein
-		// schlüsselloses Wurzel-<div> per Position mit der Bühne ab und lässt sie stehen.
 		main.innerHTML = (pg.archived ? `<div class="archived-banner heft-archived-banner"><span>${lead("archive")}Dieses Heft ist archiviert.</span><button class="primary btn-sm" data-pageunarchive="${pg.id}">${lead("undo")}Wiederherstellen</button></div>` : "") +
 			`<div id="heftStage" class="heft-stage" data-key="heftstage" data-owned="1" aria-label="${esc(pg.title)}"></div>`;
 		const stage = $("heftStage");
@@ -727,11 +719,10 @@ function renderMain() {
 		return;
 	}
 
-	// EINE durchgehend editierbare Ansicht (Block-Editor immer aktiv).
-	// v14: angleichen statt neu bauen. Die frühere Scroll-Rettung über
-	// main.dataset.scrollPageId entfällt — .page-scroll wird gar nicht mehr ersetzt und
-	// behält seinen Scrollstand deshalb von selbst. data-key trennt die Ansichten sauber:
-	// beim Wechsel Home ↔ Seite wird nicht versucht, fremde Container umzudeuten.
+	// EINE durchgehend editierbare Ansicht. .page-scroll wird nie ersetzt und behält seinen
+	// Scrollstand von selbst. #blockEditor ist data-owned (Cursor/Auswahl gehören dem Editor).
+	// #pageTitle ist ein mitwachsendes <textarea>; data-pageid bindet es an seine Seite, weil
+	// „change“ beim Seitenwechsel erst nach dem Umschalten von S.currentPageId feuert.
 	const canBack = canGoBack();
 	const canFwd = canGoForward();
 	const pageShellHtml =
@@ -751,46 +742,35 @@ function renderMain() {
 				`<button class="page-icon" data-iconpick="1" title="Icon ändern">${pageIcon(pg)}</button>` +
 				(!pg.cover && !pg.coverImg ? `<button class="quiet btn-sm addcover-btn" data-coverpick="1">${lead("image")}Cover</button>` : "") +
 			"</div>" +
-			// Mehrzeilig wachsender Titel (ein <input> würde lange Namen abschneiden). data-pageid
-			// bindet das Feld an seine Seite: Beim Seitenwechsel feuert „change“ erst durch das
-			// blur(), wenn S.currentPageId schon auf die neue Seite zeigt.
 			`<textarea id="pageTitle" data-pageid="${esc(pg.id)}" rows="1" autocomplete="off" aria-label="Seitentitel">${esc(pg.title)}</textarea>` +
 			backlinksChipHtml(pg) +
 		"</div>" +
-		(pg.pdfId ? pdfEmbedBlockHtml(pg) : "") +
+		(pg.pdfId ? PDF_EMBED_HTML : "") +
 		(pg.db ? dbViewHtml(pg) : "") +
-		// data-owned: der Block-Editor besitzt seinen DOM selbst (Cursor, Auswahl) —
-		// U.morph lässt ihn unangetastet.
 		'<div class="editor-wrap"><div id="blockEditor" class="block-editor" data-owned="1"></div></div>' +
 		relatedSlotHtml(pg) + "</div>";
-	// Hintergrund-Updates erzeugen für die offene Seite meist exakt dasselbe Markup.
-	// Dann weder HTML erneut parsen noch den DOM-Baum durchlaufen; Editor, Fokus,
-	// Scroll und eingebettete Medien bleiben komplett unberührt.
+
 	setHtmlIfChanged(main, pageShellHtml, "_lastPageShellHtml");
 	hydrateCovers(main);
 	hydrateRelated(main);
-	// Titelhöhe an den Inhalt koppeln. WICHTIG: Das <textarea> überlebt den Render jetzt —
-	// der Listener darf deshalb nur EINMAL pro Element hängen, sonst sammeln sich mit
-	// jedem Render weitere Kopien an.
+
+	// Das <textarea> überlebt den Render — Listener/ResizeObserver nur EINMAL pro Element,
+	// sonst sammeln sich Kopien an. Der Observer reagiert auf Panel-, Dichte-, Split- und
+	// Rotationswechsel, statt bei jedem Render Layout zu messen.
 	const titleInput = $("pageTitle");
 	if (titleInput) {
-		const fitTitle = () => {
-			titleInput._fitValue = titleInput.value;
-			titleInput.style.height = "auto";
-			titleInput.style.height = Math.max(44, titleInput.scrollHeight) + "px";
-		};
 		if (!titleInput._fitWired) {
 			titleInput._fitWired = true;
-			titleInput.addEventListener("input", fitTitle);
-			// Panel, Dichte, Split-View und Rotation ändern die verfügbare Breite. Ein
-			// ResizeObserver passt dann gezielt an, statt bei jedem Render Layout zu messen.
+			const refit = () => fitTitle(titleInput);
+			titleInput.addEventListener("input", refit);
 			if (typeof ResizeObserver === "function") {
-				titleInput._fitObserver = new ResizeObserver(() => requestAnimationFrame(fitTitle));
+				titleInput._fitObserver = new ResizeObserver(() => requestAnimationFrame(refit));
 				titleInput._fitObserver.observe(titleInput);
 			}
 		}
-		if (titleInput._fitValue !== titleInput.value) fitTitle();
+		if (titleInput._fitValue !== titleInput.value) fitTitle(titleInput);
 	}
+
 	const beHost = $("blockEditor");
 	if (beHost) EDITOR.mount(beHost, pg.id);
 	if (pg.pdfId) {
@@ -803,13 +783,6 @@ function renderMain() {
 	if (SPLIT.isOpen()) SPLIT.refresh();
 }
 
-function pdfEmbedBlockHtml(pg) {
-	return '<div class="pdf-embed-wrap" data-key="pdfwrap">' +
-		'<div id="pdfViewer" class="pdf-viewer embedded" data-key="pdfviewer" data-owned="1"></div>' +
-	'</div>';
-}
-
-// Topbar rechts: Teilen, Favoriten-Stern, ⋯ (Stern/Menüpunkte via app.js, Auf/Zu via extras.js)
 function topbarActionsHtml(pg) {
 	return '<div class="topbar-actions">' +
 		`<span class="topbar-wrap"><button class="quiet topbar-btn" data-sharemenu="1" title="Exportieren & Teilen">${lead("upload")}Teilen</button>${S.topMenu === "share" ? shareMenuHtml(pg) : ""}</span>` +
@@ -825,7 +798,6 @@ function shareMenuHtml(pg) {
 	], { cls: "page-menu top-menu" });
 }
 
-// Topbar-⋯: nur, was nicht schon als eigener Knopf daneben steht (Teilen, Stern).
 function moreMenuHtml(pg) {
 	const marks = CORE.clozeMarkCount(pg.content || "");
 	return UI.menu({
@@ -846,7 +818,6 @@ function moreMenuHtml(pg) {
 	}, { cls: "page-menu top-menu" });
 }
 
-// „↙ N Rückverweise“ unter dem Titel — Klick klappt die Liste auf
 function backlinksChipHtml(pg) {
 	const links = STATE.backlinksOf(pg.id);
 	if (!links.length) return "";
@@ -857,68 +828,62 @@ function backlinksChipHtml(pg) {
 function breadcrumbHtml(pg) {
 	const ws = S.workspaces[pg.workspaceId] || { name: "Privat" };
 	const anc = ancestorsOf(pg);
-	let crumbs = [];
-	if (anc.length > 2) {
-		crumbs = [
-			`<span class="crumb" data-page="${anc[0].id}">${esc(anc[0].title)}</span>`,
-			`<span class="crumb-sep">/</span><span class="crumb-ellipsis" title="${anc.slice(1, -1).map((a) => esc(a.title)).join(' / ')}">…</span>`,
+	const crumbs = anc.length > 2
+		? `<span class="crumb" data-page="${anc[0].id}">${esc(anc[0].title)}</span>` +
+			`<span class="crumb-sep">/</span><span class="crumb-ellipsis" title="${anc.slice(1, -1).map((a) => esc(a.title)).join(" / ")}">…</span>` +
 			`<span class="crumb-sep">/</span><span class="crumb" data-page="${anc[anc.length - 1].id}">${esc(anc[anc.length - 1].title)}</span>`
-		];
-	} else {
-		crumbs = anc.map((a, i) => `${i > 0 ? '<span class="crumb-sep">/</span>' : ''}<span class="crumb" data-page="${a.id}">${esc(a.title)}</span>`);
-	}
+		: anc.map((a) => `<span class="crumb" data-page="${a.id}">${esc(a.title)}</span>`).join('<span class="crumb-sep">/</span>');
 	return `<nav class="breadcrumb" aria-label="Breadcrumb"><span class="crumb" data-crumbws="1">${esc(ws.name)}</span>` +
-		(crumbs.length ? '<span class="crumb-sep">/</span>' + crumbs.join("") : "") +
+		(crumbs ? '<span class="crumb-sep">/</span>' + crumbs : "") +
 		`<span class="crumb-sep">/</span><span class="crumb current">${esc(pg.title || "Unbenannt")}</span></nav>`;
 }
 
-// Startseite: Aufbau in home-view.js; hier nur Daten sammeln. Aufklapp-Zustand
-// der Lernanalyse (<details data-fold>) bleibt über HOME_FOLD_KEY erhalten.
-const HOME_FOLD_KEY = "impala67HomeFolds";
-const homeFolds = () => lsGet(HOME_FOLD_KEY, {}) || {};
+// Startseite: Aufbau in home-view.js; hier nur Daten sammeln. Der Aufklapp-Zustand der
+// Lernanalyse (<details data-fold>) bleibt über HOME_FOLD_KEY erhalten.
+const homeFolds = () => U.storage.getJson(HOME_FOLD_KEY, {}) || {};
 const homeFoldOpen = (id, fb) => { const f = homeFolds(); return f[id] === undefined ? fb : !!f[id]; };
 const homeFold = (id, summary, body, fbOpen) => `<details class="home-fold" data-fold="${id}"${homeFoldOpen(id, fbOpen) ? " open" : ""}><summary>${summary}</summary><div class="home-fold-body">${body}</div></details>`;
-// <details>-Zustand persistieren — "toggle" blubbert nicht → Capture-Phase
+
+// „toggle“ blubbert nicht → Capture-Phase.
 document.addEventListener("toggle", (e) => {
 	const el = e.target;
-	if (!el || !el.matches || !el.matches("details[data-fold]")) return;
-	lsSet(HOME_FOLD_KEY, { ...homeFolds(), [el.getAttribute("data-fold")]: el.open });
+	if (!el?.matches?.("details[data-fold]")) return;
+	U.storage.setJson(HOME_FOLD_KEY, { ...homeFolds(), [el.getAttribute("data-fold")]: el.open });
 }, true);
+
 if (typeof window !== "undefined") {
-	window.addEventListener("lz:goal-changed", () => {
-		if (S.view === "home") renderMain();
-	});
-	window.addEventListener("impala67:backup-status", () => {
-		if (S.view === "home") renderMain();
-	});
+	const rerenderHome = () => { if (S.view === "home") renderMain(); };
+	window.addEventListener("lz:goal-changed", rerenderHome);
+	window.addEventListener("impala67:backup-status", rerenderHome);
 }
+
 function renderHome(main) {
-	// Scroll-Anker: jedes Re-Render (Fold, Pins, Sync…) hüpfte sonst nach oben.
-	// Zentral in util.js (U.scrollAnchor) — bewusst als Funktion übergeben, weil
-	// .home beim Rebuild ersetzt werden kann und dann neu gesucht werden muss.
+	// Scroll-Anker: als Funktion übergeben, weil .home beim Rebuild ersetzt werden kann.
 	const restoreScroll = U.scrollAnchor(() => main.querySelector(".home") || main);
-	const pages = STATE.activePages();
-	const conflictCount = loadPendingConflicts().length;
-	const recent = pages.filter((p) => !isConflictPage(p)).sort(U.byNewest).slice(0, 6);
-	const homeStudy = STATE.studySnapshot(null).counts;
-	const greeting = CORE.greeting(new Date().getHours());
-	const dateLine = new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
-	const lzTotals = (LERNZEIT.totalsByDay && LERNZEIT.totalsByDay()) || null;
+	const nonConflict = STATE.activePages().filter((p) => !isConflictPage(p));
+	const last = nonConflict.slice().sort(U.byNewest)[0];
+	const now = new Date();
+	const lzTotals = LERNZEIT.totalsByDay?.() || null;
 	const lz = (LERNZEIT.statsForHome && (lzTotals ? LERNZEIT.statsForHome(lzTotals) : LERNZEIT.statsForHome())) || { goalPct: 0 };
-	const favPages = STATE.favoritePages().filter((p) => !isConflictPage(p));
-	const homeName = ((S.settings || {}).homeUserName || "").trim();
-	const homeAnalysisHtml = () => { const la = lernanalyseParts(lzTotals); return la ? '<section class="la">' + homeFold("insights", la.summary, la.body, false) + "</section>" : ""; };
-	// Eine Startseite für alle Geräte (home-view.js) — schmale Bildschirme über die Container-Query in css/home.css
+	const la = lernanalyseParts(lzTotals);
 	const homeHtml = homeViewHtml({
-		greeting, name: homeName, dateLine, conflictCount, backup: BACKUP.homeHint(), last: recent[0], favPages, study: homeStudy, cards: STATE.activeCards(),
-		todaySeconds: lz.todaySeconds, week: LERNZEIT.weekData(0, lzTotals), goalMin: LERNZEIT.weekGoalMinutes(),
-		streak: lz.streakDays || 0, analysisHtml: homeAnalysisHtml(), articleHtml: HOME_ARTICLE.homeHtml(),
+		greeting: CORE.greeting(now.getHours()),
+		name: ((S.settings || {}).homeUserName || "").trim(),
+		dateLine: now.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }),
+		conflictCount: loadPendingConflicts().length,
+		backup: BACKUP.homeHint(),
+		last,
+		favPages: STATE.favoritePages().filter((p) => !isConflictPage(p)),
+		study: STATE.studySnapshot(null).counts,
+		cards: STATE.activeCards(),
+		todaySeconds: lz.todaySeconds,
+		week: LERNZEIT.weekData(0, lzTotals),
+		goalMin: LERNZEIT.weekGoalMinutes(),
+		streak: lz.streakDays || 0,
+		analysisHtml: la ? '<section class="la">' + homeFold("insights", la.summary, la.body, false) + "</section>" : "",
+		articleHtml: HOME_ARTICLE.homeHtml(),
 	});
-	HOME_ARTICLE.ensure(() => pages.filter((p) => !isConflictPage(p)));
-	// PERF: nur neu aufbauen, wenn sich das Markup wirklich geändert hat.
-	// v14: angleichen statt ersetzen — offene <details>, Scroll und Hover bleiben
-	// dadurch von allein erhalten (der zentrale Scroll-Anker unten greift nur noch,
-	// wenn der Bereich komplett neu entsteht).
+	HOME_ARTICLE.ensure(() => nonConflict);
 	if (main._lastHomeHtml === homeHtml && main.querySelector(".home")) return;
 	U.morph(main, homeHtml);
 	main._lastHomeHtml = homeHtml;
@@ -926,16 +891,16 @@ function renderHome(main) {
 	hydrateHome(main);
 }
 
-// Papierkorb: Seiten, Stapel, Karten — Soft-Delete mit Wiederherstellen / Endgültig löschen
 const trashRow = (kind, id, title, hint) =>
 	`<div class="trash-row"><span class="trash-title">${title}</span><span class="hint">${hint}</span><span class="trash-actions">` +
 	`<button class="btn-sm" data-${kind}restore="${id}">${lead("undo")}Wiederherstellen</button>` +
 	`<button class="icon-btn danger" data-${kind}purge="${id}" title="Endgültig löschen" aria-label="Endgültig löschen">${icon("trash")}</button></span></div>`;
+
 function renderTrash(main) {
 	const filter = S.trashFilter || "all";
 	const pages = STATE.trashedPages();
-	const decks = (STATE.trashedDeckRoots && STATE.trashedDeckRoots()) || [];
-	const cards = (STATE.orphanTrashedCards && STATE.orphanTrashedCards()) || [];
+	const decks = STATE.trashedDeckRoots?.() || [];
+	const cards = STATE.orphanTrashedCards?.() || [];
 	const total = pages.length + decks.length + cards.length;
 	let html = '<div class="library trash"><div class="trash-page"><header class="trash-head"><div><h1>' + lead("trash") + 'Papierkorb</h1><p class="hint">Seiten, Stapel und Karten — wiederherstellbar, bis du sie endgültig löschst.</p></div>' +
 		(total ? '<button class="danger" data-trashclear="1">Papierkorb leeren</button>' : "") + "</header>";
@@ -943,21 +908,23 @@ function renderTrash(main) {
 		U.morph(main, html + '<p class="empty">Der Papierkorb ist leer.</p></div></div>');
 		return;
 	}
-	const filterChips = '<div class="menu-chips trash-filter">' +
+
+	html += '<div class="menu-chips trash-filter">' +
 		`<button class="menu-chip${filter === "all" ? " active" : ""}" data-trashfilter="all">Alle (${total})</button>` +
 		(pages.length ? `<button class="menu-chip${filter === "pages" ? " active" : ""}" data-trashfilter="pages">Seiten (${pages.length})</button>` : "") +
 		(decks.length ? `<button class="menu-chip${filter === "decks" ? " active" : ""}" data-trashfilter="decks">Stapel (${decks.length})</button>` : "") +
 		(cards.length ? `<button class="menu-chip${filter === "cards" ? " active" : ""}" data-trashfilter="cards">Karten (${cards.length})</button>` : "") +
-		'</div>';
-	html += filterChips;
-	// Je Art ein Abschnitt mit Überschrift und einer Karte voller Zeilen
+		"</div>";
+
 	const section = (label, rows) => `<section class="trash-sec"><h2>${label}</h2><div class="card trash-list">${rows}</div></section>`;
 	if ((filter === "all" || filter === "pages") && pages.length) {
 		html += section("Seiten", pages.map((pg) => trashRow("page", pg.id, pageIconHtml(pg) + esc(pg.title), "gelöscht " + U.fmtDate(pg.trashedAt || pg.updated))).join(""));
 	}
 	if ((filter === "all" || filter === "decks") && decks.length) {
+		const trashedCards = Object.values(S.cards).filter((c) => c.trashed);
 		html += section("Stapel", decks.map((name) => {
-			const n = Object.values(S.cards).filter((c) => c.trashed && STATE.deckInTree(c.deck || "Standard", name)).length;
+			let n = 0;
+			for (const c of trashedCards) if (STATE.deckInTree(c.deck || "Standard", name)) n++;
 			return trashRow("deck", esc(name), lead("cards") + esc(name) + (n ? ` · ${n} Karte(n)` : ""), "gelöscht " + U.fmtDate((S.decks[name] || {}).trashedAt || ""));
 		}).join(""));
 	}
@@ -967,39 +934,40 @@ function renderTrash(main) {
 			return trashRow("card", c.id, lead("cards") + esc((front.length > 60 ? front.slice(0, 60) + "…" : front) || "(leere Vorderseite)"), esc(c.deck || "Standard") + " · gelöscht " + U.fmtDate(c.trashedAt || ""));
 		}).join(""));
 	}
-	// U.morph statt innerHTML (Regel aus util.js): Scrollstand und Hover bleiben erhalten,
-	// wenn eine Zeile wiederhergestellt oder endgültig gelöscht wird.
 	U.morph(main, html + "</div></div>");
 }
 
-// Cover/Bilder nach dem Rendern nachladen (innerHTML kann kein async)
-// Object-URLs kommen aus DB.blobUrl — ein Cache für die ganze App (siehe db.js).
+// Cover/Bilder nach dem Rendern nachladen; Object-URLs kommen aus DB.blobUrl (ein Cache für
+// die ganze App, siehe db.js).
+async function hydrateCoverEl(el) {
+	if (el.dataset.coverHydrated) return;
+	el.dataset.coverHydrated = "1";
+	// data-owned: Das Hintergrundbild steht im style-Attribut, das im Markup fehlt — ohne
+	// Schutz entfernte U.morph es beim nächsten Render (weißes Cover).
+	el.dataset.owned = "1";
+	const u = await DB.blobUrl(el.dataset.coverimg, "image/jpeg");
+	if (u) el.style.backgroundImage = `url('${u}')`;
+}
+
 function hydrateCovers(root) {
-	(root || document).querySelectorAll("[data-coverimg]").forEach(async (el) => {
-		if (el.dataset.coverHydrated) return;
-		el.dataset.coverHydrated = "1";
-		// data-owned: das Hintergrundbild steckt in einem style-Attribut, das im erzeugten
-		// Markup nicht vorkommt — ohne diesen Schutz würde U.morph es beim nächsten Render
-		// wieder entfernen und das Cover wäre weiß. Ein ANDERES Cover hat ein anderes
-		// data-key und bekommt darum trotzdem ein frisches Element.
-		el.dataset.owned = "1";
-		const u = await DB.blobUrl(el.dataset.coverimg, "image/jpeg");
-		if (u) el.style.backgroundImage = `url('${u}')`;
-	});
+	for (const el of (root || document).querySelectorAll("[data-coverimg]")) hydrateCoverEl(el);
 }
+
+async function hydrateImageEl(img) {
+	const src = img.getAttribute("src");
+	const u = await DB.blobUrl(src, "image/png");
+	// Verweis in data-hydrated merken: U.morph setzt src sonst bei jedem Render auf „img:…“
+	// zurück, und das Bild lud jedes Mal neu (Flackern).
+	if (u && img.getAttribute("src") === src) {
+		img.dataset.hydrated = src;
+		img.src = u;
+	}
+}
+
 function hydrateImages(root) {
-	(root || document).querySelectorAll('img[src^="img:"]').forEach(async (img) => {
-		const src = img.getAttribute("src");
-		const u = await DB.blobUrl(src, "image/png");
-		// Der Verweis bleibt in data-hydrated: U.morph setzt src sonst bei jedem Render auf
-		// „img:…“ zurück, und das Bild lud jedes Mal neu (Flackern).
-		if (u && img.getAttribute("src") === src) { img.dataset.hydrated = src; img.src = u; }
-	});
+	for (const img of (root || document).querySelectorAll('img[src^="img:"]')) hydrateImageEl(img);
 }
 
-const localDayKey = (x) => U.dayKey(x);
-
-// Anlege-Dialog: Notion-Seite oder GoodNotes-Heft, Vorlagen darunter
 function openTemplatePicker() {
 	const tpls = STATE.activePages().filter((p) => p.isTemplate);
 	openOverlay(UI.dialog({
@@ -1014,32 +982,31 @@ function openTemplatePicker() {
 	}));
 }
 
-// Verlauf: Versionsliste (Event-Log) links, Vorschau rechts; Wiederherstellen
-// erzeugt ein NEUES Event — der Verlauf bleibt vollständig
+// Verlauf: Versionsliste (Event-Log) links, Vorschau rechts. Wiederherstellen erzeugt ein NEUES
+// Event — der Verlauf bleibt vollständig.
 function renderHistoryModal() {
 	const vs = S.histVersions || [];
 	const idx = Math.max(0, Math.min(S.histIndex, vs.length - 1));
 	const v = vs[idx];
-	const items = vs.map((x, i) => ({ x, i })).reverse().slice(0, 50).map(({ x, i }) =>
-		`<button type="button" class="menu-item${i === idx ? " active" : ""}" data-histversion="${i}"><span class="menu-item-label">${new Date(x.t).toLocaleString("de-DE", DATETIME_OPTS)}</span>${i === vs.length - 1 ? '<span class="menu-hint">aktuell</span>' : ""}</button>`).join("");
+	let items = "";
+	for (let i = vs.length - 1, min = Math.max(0, vs.length - 50); i >= min; i--) {
+		items += `<button type="button" class="menu-item${i === idx ? " active" : ""}" data-histversion="${i}"><span class="menu-item-label">${new Date(vs[i].t).toLocaleString("de-DE", DATETIME_OPTS)}</span>${i === vs.length - 1 ? '<span class="menu-hint">aktuell</span>' : ""}</button>`;
+	}
 	const o = openOverlay(UI.dialog({
 		title: "Verlauf", icon: "history", size: "lg",
 		body: '<div class="hist-split"><div class="hist-list">' + (items || '<p class="hint">Keine Versionen</p>') + "</div>" +
 			`<div class="hist-preview"><b class="hist-title">${esc(v ? v.title : "")}</b><div class="md hist-md">${v ? U.md(v.content) : ""}</div></div></div>`,
 		actions: [{ label: "Diese Version wiederherstellen", variant: "primary", icon: "undo", id: "btnHistRestore", disabled: !v || idx === vs.length - 1 }],
 	}));
-	const pv = o && o.querySelector(".hist-md");
+	const pv = o?.querySelector(".hist-md");
 	if (pv) { U.renderMath(pv); U.highlightCode(pv); hydrateImages(pv); }
 }
 
-
-// ---------- Dialoge ----------
 function openIconPicker() {
 	if (!S.currentPageId) return;
-	const icons = ["📝", "📘", "📕", "📙", "📗", "🧪", "🧮", "⚡", "🧢", "📐", "🔬", "💡", "🎯", "📊", "🗂", "📎", "✅", "⭐", "🔥", "🎓", "🧠", "📚", "🛠", "🚀"];
 	openOverlay(UI.dialog({
 		title: "Icon wählen",
-		body: '<div class="icon-grid">' + icons.map((i) => `<button type="button" class="icon-opt" data-iconset="${i}">${i}</button>`).join("") + "</div>",
+		body: '<div class="icon-grid">' + PICKER_ICONS.map((i) => `<button type="button" class="icon-opt" data-iconset="${i}">${i}</button>`).join("") + "</div>",
 		actions: [{ label: "Entfernen", variant: "quiet", attrs: { "data-iconset": "" } }, "spacer", { label: "Schließen", close: true }],
 	}));
 }
@@ -1048,7 +1015,7 @@ function openCoverPicker() {
 	if (!S.currentPageId) return;
 	openOverlay(UI.dialog({
 		title: "Cover wählen",
-		body: '<div class="cover-grid">' + [...LIBRARY.COVER_PRESETS, "aurora", "karo", "linien", "punkte"].map((c) => `<button type="button" class="cover-swatch cover-${c}" data-coverset="${c}" aria-label="Cover ${c}"></button>`).join("") + "</div>" +
+		body: '<div class="cover-grid">' + [...LIBRARY.COVER_PRESETS, ...EXTRA_COVERS].map((c) => `<button type="button" class="cover-swatch cover-${c}" data-coverset="${c}" aria-label="Cover ${c}"></button>`).join("") + "</div>" +
 			'<p class="hint">Oder ein eigenes Bild als Deckblatt (wird lokal gespeichert):</p>' +
 			'<div><button type="button" class="btn-sm" id="btnCoverUpload">' + lead("image") + "Eigenes Bild wählen</button></div>",
 		actions: [{ label: "Entfernen", variant: "quiet", attrs: { "data-coverset": "" } }, "spacer", { label: "Schließen", close: true }],
@@ -1063,7 +1030,7 @@ export const RENDER = {
 	openTemplatePicker, openIconPicker, openCoverPicker,
 	localDayKey, ancestorsOf,
 	loadPendingConflicts, openConflictResolver, resolveConflict,
-	removeProviderFavorites, // Modell-Favoriten (Chat + Einstellungen → KI)
+	removeProviderFavorites,
 	moreMenuHtml,
 };
 
@@ -1077,4 +1044,3 @@ BUS.on("ui:render-model-bar", () => renderModelBar());
 BUS.on("ui:render-status-dot", () => renderStatusDot());
 BUS.on("ui:hydrate-images", (root) => hydrateImages(root));
 BUS.on("ui:hydrate-covers", (root) => hydrateCovers(root));
-
