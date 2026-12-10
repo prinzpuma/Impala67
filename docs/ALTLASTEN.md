@@ -113,6 +113,10 @@ Offen bzw. verworfen:
   Gestenende sie an; Menü-Schließen ohne `setTimeout(0)`; Radierer-Halten ohne Timer für die Klick-Sperre.
 - Offen: `heft-input.js` (642) und `heft-viewport.js` (746) liegen noch leicht über ~600 Zeilen.
 
+**Stand Neuschreib-Auftrag** (`docs/altlasten/NEUSCHREIB-AUFTRAG.md`, 10.12.): Phasen 1–5 erledigt und lokal committet.
+Phase 6 (iPad `HeftCanvas.swift` aufteilen, Rückgängig über den Kern) ist angehalten: Swift baut nur auf macOS, prüfbar
+erst über `ios-build.yml` (Push nötig). Danach: Phase 7 (Wissenslandkarte in den Kern), Phase 8 (PWA-Aufräumen).
+
 **Reihenfolge der Neufassung** (Vorschlag aus dem Bericht): erst Bugs 1–8 beheben (S je Bug), dann Sperrweg vereinheitlichen
 (nur `CoreGuard`), dann je Fachgebiet Logik und Typen ins Fach-Crate ziehen (Heft-Undo, Uhr, Noten, Konflikte zuerst),
 Spiegeltypen durch `uniffi`-Derive am Fachtyp ersetzen. Gleichzeitig dieselben Doppelungen in `impala-wasm` abbauen
