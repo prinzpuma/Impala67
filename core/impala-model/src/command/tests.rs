@@ -4,7 +4,7 @@ use super::*;
 use crate::event::Event;
 use crate::model::Model;
 
-fn build<const N: usize>(events: [(&str, Value); N]) -> State {
+pub(super) fn build<const N: usize>(events: [(&str, Value); N]) -> State {
     let mut m = Model::new();
     for (i, (kind, payload)) in events.into_iter().enumerate() {
         m.apply_local(Model::local_event(kind, payload, &format!("e{i}"), &format!("2026-01-0{}T00:00:00.000Z", i + 1)));

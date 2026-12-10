@@ -1,5 +1,5 @@
 //! Karten-Befehle wie die Anki-Ansicht und der Papierkorb der PWA (`web/app-click-anki.js`,
-//! `web/app-click-pages.js`, `web/extras.js`). Bewerten und Rückgängig bleiben in der Hülle.
+//! `web/app-click-pages.js`, `web/extras.js`). Bewerten und Rückgängig: `review.rs`, Anlegen: `create.rs`.
 
 use impala_srs::{Srs, Timestamp};
 use serde_json::{Map, Value, json};

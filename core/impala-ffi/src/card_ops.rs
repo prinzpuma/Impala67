@@ -2,7 +2,7 @@
 //! wiederherstellen, endgültig löschen, Bewertung rückgängig machen. Jede Änderung ist ein Event
 //! mit dem Payload der PWA (`web/app-click-anki.js`, `web/app-click-pages.js`, `web/extras.js`).
 
-use impala_model::command::CardCommand;
+use impala_model::command::{self, CardCommand, ReviewCommand};
 use impala_storage::{Storage, Write};
 use serde_json::{Value, json};
 
@@ -145,17 +145,9 @@ impl ImpalaCore {
     /// Zahl der entfernten Stapel-Wurzeln und Einzelkarten.
     pub fn empty_card_trash(&self) -> Result<u64, CoreError> {
         let mut inner = self.lock();
-        let state = inner.model.state();
-        let decks = state.trashed_deck_roots();
-        let cards: Vec<String> = state.orphan_trashed_cards().iter().map(|c| c.id().to_owned()).collect();
-        // Reihenfolge wie die PWA: erst Stapel, dann verwaiste Karten.
-        for name in &decks {
-            inner.dispatch("deckDelete", json!({ "name": name }))?;
-        }
-        for id in &cards {
-            inner.dispatch("cardDelete", json!({ "id": id }))?;
-        }
-        Ok((decks.len() + cards.len()) as u64)
+        let purge = command::empty_card_trash(inner.model.state());
+        inner.run_events(purge.events)?;
+        Ok(purge.count)
     }
 
     /// Alle Karten und Stapel, auch archivierte und gelöschte (Anzeige der Gefahrenzone).
@@ -169,16 +161,9 @@ impl ImpalaCore {
     /// Karten samt Lernstand endgültig entfernen, auch aus Archiv und Papierkorb. Liefert die Kartenzahl.
     pub fn delete_all_cards(&self) -> Result<u64, CoreError> {
         let mut inner = self.lock();
-        let state = inner.model.state();
-        let roots: Vec<String> = state.decks.keys().filter(|name| !name.contains("::")).cloned().collect();
-        let cards: Vec<String> = state.cards.keys().cloned().collect();
-        for name in &roots {
-            inner.dispatch("deckDelete", json!({ "name": name }))?;
-        }
-        for id in &cards {
-            inner.dispatch("cardDelete", json!({ "id": id }))?;
-        }
-        Ok(cards.len() as u64)
+        let purge = command::delete_all_cards(inner.model.state());
+        inner.run_events(purge.events)?;
+        Ok(purge.count)
     }
 
     /// Gibt es eine Bewertung zum Zurücknehmen?
@@ -201,10 +186,12 @@ impl ImpalaCore {
             }
         };
         if let Some(u) = &found {
-            inner.dispatch(
-                "cardReviewUndo",
-                json!({ "id": u.id, "reviewId": u.review_id, "srs": u.srs, "unsuspend": !u.was_suspended }),
-            )?;
+            inner.run_command(ReviewCommand::Undo {
+                id: u.id.clone(),
+                review_id: u.review_id.clone(),
+                srs: u.srs.clone(),
+                was_suspended: u.was_suspended,
+            })?;
         }
         inner.save_undo_stack(&stack)?;
         Ok(found.map(|u| u.id))

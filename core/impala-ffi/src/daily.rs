@@ -1,7 +1,8 @@
 //! Daily Notes (web/app-dialogs.js `openDailyNote`, render.js `renderDaily`): je Tag eine Seite mit
 //! `daily: "JJJJ-MM-TT"` unter einem Sammelordner mit `dailyRoot: true`.
 
-use serde_json::{Value, json};
+use impala_model::command::{DailyCommand, daily_page};
+use serde_json::Value;
 
 use crate::{CoreError, ImpalaCore};
 
@@ -54,31 +55,12 @@ impl ImpalaCore {
     /// `title` ist der lesbare Tag (die Plattform formatiert ihn, z. B. „Dienstag, 03. November 2026“).
     pub fn open_daily_note(&self, key: String, title: String) -> Result<String, CoreError> {
         let mut inner = self.lock();
-        let state = inner.model.state();
-        let active = state.active_pages();
-        if let Some(p) = active.iter().find(|p| str_extra(p.extra.get("daily")) == Some(key.as_str())) {
+        if let Some(p) = daily_page(inner.model.state(), &key) {
             return Ok(p.id().to_owned());
         }
-        let root = active
-            .iter()
-            .find(|p| p.extra.get("dailyRoot").and_then(Value::as_bool).unwrap_or(false))
-            .map(|p| (p.id().to_owned(), p.workspace().to_owned()));
-        let (root_id, workspace) = match root {
-            Some(r) => r,
-            None => {
-                let rid = uuid::Uuid::new_v4().to_string();
-                inner.dispatch(
-                    "pageCreate",
-                    json!({ "id": rid, "title": "Daily Notes", "icon": null, "workspaceId": "default", "dailyRoot": true }),
-                )?;
-                (rid, "default".to_owned())
-            }
-        };
+        inner.run_command(DailyCommand::Root { id: uuid::Uuid::new_v4().to_string() })?;
         let id = uuid::Uuid::new_v4().to_string();
-        inner.dispatch(
-            "pageCreate",
-            json!({ "id": id, "title": title, "parentId": root_id, "workspaceId": workspace, "icon": null, "daily": key, "content": "" }),
-        )?;
+        inner.run_command(DailyCommand::Day { id: id.clone(), key, title })?;
         Ok(id)
     }
 }

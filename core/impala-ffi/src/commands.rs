@@ -27,6 +27,14 @@ impl Inner {
         }
         Ok(())
     }
+
+    /// Fertig gebaute Events des Kerns der Reihe nach schreiben (Massenänderungen, Konflikte).
+    pub(crate) fn run_events(&mut self, events: impl IntoIterator<Item = Out>) -> Result<(), CoreError> {
+        for (kind, payload) in events {
+            self.dispatch(kind, payload)?;
+        }
+        Ok(())
+    }
 }
 
 impl ImpalaCore {

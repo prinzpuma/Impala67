@@ -39,6 +39,9 @@ pub fn deck_moved_name(name: &str, target: Option<&str>) -> String {
 pub enum DeckCommand {
     /// Anlegen; lag er im Papierkorb, kommt er zurück. Gibt es ihn schon: kein Event.
     Create { name: String },
+    /// Vor einer neuen Karte (Karten-Editor der PWA): `deckCreate`, wenn es den Stapel unter genau
+    /// diesem Namen weder als Eintrag noch an einer Karte gibt (auch nicht im Papierkorb).
+    Ensure { name: String },
     /// Samt Unterstapeln und Karten umbenennen. Der neue Name darf weder vergeben noch Teil des
     /// eigenen Baums sein (die PWA würde zwei Stapel stillschweigend verschmelzen).
     Rename { from: String, to: String },
@@ -76,6 +79,12 @@ impl Command for DeckCommand {
                 } else {
                     Ok(None)
                 }
+            }
+            DeckCommand::Ensure { name } => {
+                let exists = name == DEFAULT_DECK
+                    || state.decks.contains_key(name)
+                    || state.cards.values().any(|c| c.deck_name() == name);
+                if exists { Ok(None) } else { named("deckCreate", name) }
             }
             DeckCommand::Rename { from, to } => {
                 known(from)?;

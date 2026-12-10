@@ -65,6 +65,7 @@ use std::fmt;
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
+use impala_model::command::NewPage;
 use impala_model::search::NoteSearch;
 use impala_model::{CheckpointSave, Model, Page};
 use impala_storage::{ExportOptions, ImportOptions, SqliteStorage, Storage, StorageExt};
@@ -265,26 +266,16 @@ impl ImpalaCore {
         workspace_id: Option<String>,
         kind: Option<&str>,
     ) -> Result<String, CoreError> {
-        let mut inner = self.lock();
-        let parent = parent_id.filter(|p| !p.is_empty());
-        if let Some(p) = &parent
-            && !inner.model.state().pages.contains_key(p)
-        {
-            return Err(not_found("parent", p));
-        }
-        let workspace = workspace_id
-            .filter(|w| !w.is_empty())
-            .or_else(|| {
-                parent.as_ref().and_then(|p| inner.model.state().pages.get(p)).map(|p| p.workspace().to_owned())
-            })
-            .unwrap_or_else(|| "default".to_owned());
         let id = uuid::Uuid::new_v4().to_string();
-        let mut payload =
-            json!({ "id": id, "title": title, "content": content, "parentId": parent, "workspaceId": workspace });
-        if let Some(kind) = kind {
-            payload["kind"] = Value::from(kind);
-        }
-        inner.dispatch("pageCreate", payload)?;
+        let page = NewPage {
+            id: id.clone(),
+            title,
+            content,
+            parent: parent_id,
+            workspace: workspace_id,
+            kind: kind.map(str::to_owned),
+        };
+        self.run_command(page)?;
         Ok(id)
     }
 }

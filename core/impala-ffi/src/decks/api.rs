@@ -1,7 +1,7 @@
 //! Exportierte Stapel-Methoden: anlegen, umbenennen, verschieben, Einstellungen, Baum.
 
 use super::*;
-use impala_model::command::deck_moved_name;
+use impala_model::command::{DeckConfValues, SettingsCommand, deck_moved_name};
 
 #[uniffi::export]
 impl ImpalaCore {
@@ -39,10 +39,7 @@ impl ImpalaCore {
             .zip(1u64..)
             .map(|(name, i)| inner.command_event(&DeckCommand::SetOrder { name, order: i * 1000 }))
             .collect::<Result<Vec<_>, _>>()?;
-        for (kind, payload) in events.into_iter().flatten() {
-            inner.dispatch(kind, payload)?;
-        }
-        Ok(())
+        inner.run_events(events.into_iter().flatten())
     }
 
     /// Stapel samt Unterstapeln und aktiven Karten kopieren (Lernstand der Kopie neu); liefert den
@@ -145,19 +142,19 @@ impl ImpalaCore {
     /// für alle speichern (`settingsSet { deckConf }`). Schwelle mindestens 1.
     pub fn set_deck_config(&self, deck: Option<String>, conf: DeckConfig) -> Result<(), CoreError> {
         let key = deck.map(|d| clean_name(&d)).transpose()?.unwrap_or_else(|| "*".to_owned());
-        let section = json!({
-            "newPerDay": conf.new_per_day,
-            "revPerDay": conf.rev_per_day,
-            "leechThreshold": conf.leech_threshold.max(1),
-            "leechAction": match conf.leech_action { LeechAction::Suspend => "suspend", LeechAction::Mark => "mark" },
-        });
-        self.lock().write_deck_conf(&key, Some(section))
+        let conf = DeckConfValues {
+            new_per_day: conf.new_per_day,
+            rev_per_day: conf.rev_per_day,
+            leech_threshold: conf.leech_threshold,
+            suspend_leeches: conf.leech_action == LeechAction::Suspend,
+        };
+        self.run_command(SettingsCommand::DeckConf { key, conf: Some(conf) })
     }
 
     /// Eigene Optionen eines Stapels entfernen: er erbt wieder von Eltern und `"*"`.
     pub fn reset_deck_config(&self, deck: Option<String>) -> Result<(), CoreError> {
         let key = deck.map(|d| clean_name(&d)).transpose()?.unwrap_or_else(|| "*".to_owned());
-        self.lock().write_deck_conf(&key, None)
+        self.run_command(SettingsCommand::DeckConf { key, conf: None })
     }
 }
 

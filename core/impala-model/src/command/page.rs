@@ -47,6 +47,9 @@ pub enum PageCommand {
     SetDb { id: String, schema: Option<Vec<DbColumn>> },
     /// Einen Zellwert setzen; die übrigen Eigenschaften bleiben. Gleicher Wert: kein Event.
     SetProp { id: String, name: String, value: String },
+    /// Arbeitsbereich einer einzelnen Seite (`movePageSubtreeToWorkspace` geht so den Teilbaum durch).
+    /// Schon dort: kein Event.
+    SetWorkspace { id: String, workspace: String },
 }
 
 /// Wahrheitswerte wie `if (pageObj.subject)` als Text (`String(...)`).
@@ -163,6 +166,12 @@ impl PageCommand {
                 props.insert(name.clone(), value.as_str().into());
                 obj([("props", Value::Object(props))])
             }
+            PageCommand::SetWorkspace { workspace, .. } => {
+                if page.workspace() == workspace {
+                    return None;
+                }
+                obj([("workspaceId", workspace.as_str().into())])
+            }
         })
     }
 
@@ -183,7 +192,8 @@ impl PageCommand {
             | PageCommand::ApplyTemplateLook { id, .. }
             | PageCommand::SetSubject { id, .. }
             | PageCommand::SetDb { id, .. }
-            | PageCommand::SetProp { id, .. } => id,
+            | PageCommand::SetProp { id, .. }
+            | PageCommand::SetWorkspace { id, .. } => id,
         }
     }
 }

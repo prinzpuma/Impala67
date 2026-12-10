@@ -1,8 +1,8 @@
 //! Lückentext-Karten (Cloze) wie in der PWA (`web/extras.js`): `{{c1::Antwort::Hinweis}}`; je
 //! Lücken-Nummer eine eigene Karte. Aus `==Markierungen==` einer Seite werden Lücken.
 
+use impala_model::command::{NewClozeCard, has_cloze_card};
 use impala_srs::cloze;
-use serde_json::json;
 
 use crate::{CoreError, ImpalaCore, Inner};
 
@@ -53,28 +53,16 @@ impl Inner {
         if let Some(d) = deck {
             self.ensure_deck(d)?;
         }
-        for &i in &idxs {
-            let id = uuid::Uuid::new_v4().to_string();
-            self.dispatch(
-                "cardCreate",
-                json!({
-                    "id": id,
-                    "front": cloze::front(text, i),
-                    "back": cloze::back(text, i),
-                    "pageId": page_id,
-                    "deck": deck,
-                    "type": "cloze",
-                    "cloze": { "src": text, "index": i },
-                }),
-            )?;
+        for &index in &idxs {
+            self.run_command(NewClozeCard {
+                id: uuid::Uuid::new_v4().to_string(),
+                src: text.to_owned(),
+                index,
+                deck: deck.map(str::to_owned),
+                page_id: page_id.map(str::to_owned),
+            })?;
         }
         Ok(idxs.len() as u32)
-    }
-
-    fn has_cloze_card(&self, src: &str) -> bool {
-        self.model.state().cards.values().any(|c| {
-            c.get("cloze").and_then(|z| z.get("src").and_then(|s| s.as_str().map(|s| s == src))).unwrap_or(false)
-        })
     }
 }
 
@@ -100,7 +88,7 @@ impl ImpalaCore {
         let sources = cloze::cloze_sources_from_content(&content);
         let mut n = 0;
         for src in sources {
-            if !inner.has_cloze_card(&src) {
+            if !has_cloze_card(inner.model.state(), &src) {
                 n += inner.create_cloze(&src, deck.as_deref(), Some(&page_id))?;
             }
         }

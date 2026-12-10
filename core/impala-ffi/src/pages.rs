@@ -1,11 +1,11 @@
 //! Seiten über das Anlegen/Ändern hinaus: Verschieben, Archiv, Papierkorb, endgültig löschen,
 //! Rückverweise, Verlauf, Workspaces und Einstellungen – mit denselben Events wie die PWA.
 
-use impala_model::command::PageCommand;
+use impala_model::command::{NewWorkspace, PageCommand, SettingsCommand};
 use impala_model::query::{page_history, sort_key_of};
 use impala_model::{LogEvent, Page};
 use impala_storage::Storage;
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use crate::{CoreError, ImpalaCore, Inner, PageSummary, invalid, not_found, summaries, summary};
 
@@ -45,10 +45,7 @@ impl Inner {
     /// `workspaceId` des ganzen Teilbaums nachziehen (`movePageSubtreeToWorkspace`).
     fn move_subtree_to_workspace(&mut self, id: &str, workspace: &str) -> Result<(), CoreError> {
         for sub in self.model.state().page_subtree(id) {
-            let differs = self.model.state().pages.get(&sub).is_some_and(|p| p.workspace() != workspace);
-            if differs {
-                self.dispatch("pageUpdate", json!({ "id": sub, "patch": { "workspaceId": workspace } }))?;
-            }
+            self.run_command(PageCommand::SetWorkspace { id: sub, workspace: workspace.to_owned() })?;
         }
         Ok(())
     }
@@ -74,9 +71,7 @@ impl ImpalaCore {
             &mut || uuid::Uuid::new_v4().to_string(),
         )
         .ok_or_else(|| not_found("page", &id))?;
-        for payload in payloads {
-            inner.dispatch("pageCreate", payload)?;
-        }
+        inner.run_events(payloads.into_iter().map(|p| ("pageCreate", p)))?;
         Ok(root)
     }
 
@@ -220,7 +215,7 @@ impl ImpalaCore {
     /// Neuer Workspace; liefert seine ID.
     pub fn create_workspace(&self, name: String) -> Result<String, CoreError> {
         let id = uuid::Uuid::new_v4().to_string();
-        self.lock().dispatch("workspaceCreate", json!({ "id": id, "name": name }))?;
+        self.run_command(NewWorkspace { id: id.clone(), name })?;
         Ok(id)
     }
 
@@ -233,11 +228,10 @@ impl ImpalaCore {
     /// Einstellungen ändern: `patch_json` ist ein Objekt mit den neuen Werten (`settingsSet`).
     pub fn update_settings(&self, patch_json: String) -> Result<(), CoreError> {
         let patch: Value = serde_json::from_str(&patch_json).map_err(|e| invalid(format!("Einstellungen: {e}")))?;
-        if !patch.is_object() {
+        let Value::Object(patch) = patch else {
             return Err(invalid("Einstellungen: Objekt erwartet"));
-        }
-        self.lock().dispatch("settingsSet", patch)?;
-        Ok(())
+        };
+        self.run_command(SettingsCommand::Patch(patch))
     }
 }
 

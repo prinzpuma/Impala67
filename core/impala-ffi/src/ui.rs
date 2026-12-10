@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use serde_json::json;
+use impala_model::command::UiCommand;
 
 use crate::{CoreError, ImpalaCore};
 
@@ -25,15 +25,7 @@ impl ImpalaCore {
 
     /// Tabs speichern (wie `saveSessionNow` in web/tabs.js; höchstens die letzten 12).
     pub fn set_ui_tabs(&self, tabs: Vec<String>, active_tab_id: Option<String>) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        // Erst kürzen, dann vergleichen: Sonst wäre jeder Aufruf mit mehr als 12 Tabs ein neues Event.
-        let tabs = &tabs[tabs.len().saturating_sub(12)..];
-        let s = inner.model.state();
-        if s.tabs == tabs && s.active_tab_id == active_tab_id {
-            return Ok(());
-        }
-        inner.dispatch("uiTabsSet", json!({ "tabs": tabs, "activeTabId": active_tab_id }))?;
-        Ok(())
+        self.run_command(UiCommand::Tabs { tabs, active: active_tab_id })
     }
 
     /// Aufklapp-Zustand des Baums: offene Seiten (`true`) und ausdrücklich zugeklappte
@@ -44,8 +36,7 @@ impl ImpalaCore {
 
     /// Einen Eintrag auf- oder zuklappen (`COLLAPSE.toggle` in der PWA).
     pub fn set_tree_open(&self, key: String, open: bool) -> Result<(), CoreError> {
-        self.lock().dispatch("uiTreeSet", json!({ "key": key, "open": open }))?;
-        Ok(())
+        self.run_command(UiCommand::Tree { key, open })
     }
 }
 

@@ -4,12 +4,13 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use impala_model::Card;
-use impala_model::command::{CardCommand, card_deck};
+use impala_model::command::{CardCommand, DeckCommand, NewCard, ReviewCommand, card_deck, card_srs, stored_srs};
 use impala_model::study::StudyOptions;
-use impala_srs::{Fuzz, Rating, Srs, Timestamp};
-use serde_json::{Value, json};
+use impala_srs::Timestamp;
+use serde_json::Value;
 
-use crate::{CoreError, ImpalaCore, Inner, invalid, not_found};
+use crate::commands::rule_error;
+use crate::{CoreError, ImpalaCore, Inner, not_found};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum CardStage {
@@ -92,16 +93,6 @@ pub(crate) fn wall_now() -> Timestamp {
     Timestamp::from_millis(SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64))
 }
 
-/// Lernstand einer Karte; fehlt `due` oder ist er unlesbar (Altdaten), gilt sie ab `now` als fällig.
-pub(crate) fn srs_of(c: &Card, now: Timestamp) -> Result<Srs, CoreError> {
-    let mut v = c.srs().cloned().unwrap_or(Value::Null);
-    let Value::Object(o) = &mut v else { return Ok(Srs::new(now)) };
-    if !o.get("due").and_then(Value::as_str).is_some_and(|d| Timestamp::parse_iso(d).is_some()) {
-        o.insert("due".into(), Value::String(now.to_iso()));
-    }
-    serde_json::from_value(v).map_err(|e| invalid(format!("Lernstand unlesbar: {e}")))
-}
-
 /// Gleichverteilte Zufallszahl in [0, 1) für die Intervall-Streuung.
 fn fuzz_sample() -> f64 {
     let bits = u64::from_le_bytes(uuid::Uuid::new_v4().as_bytes()[..8].try_into().unwrap_or_default());
@@ -115,13 +106,7 @@ impl Inner {
 
     /// Neuer Stapel-Name wird erst angelegt (wie der Karten-Editor der PWA).
     pub(crate) fn ensure_deck(&mut self, deck: &str) -> Result<(), CoreError> {
-        let state = self.model.state();
-        let known =
-            deck == "Standard" || state.decks.contains_key(deck) || state.cards.values().any(|c| c.deck_name() == deck);
-        if !known {
-            self.dispatch("deckCreate", json!({ "name": deck }))?;
-        }
-        Ok(())
+        self.run_command(DeckCommand::Ensure { name: deck.to_owned() })
     }
 }
 
@@ -190,54 +175,25 @@ impl ImpalaCore {
     pub fn review_preview(&self, card_id: String) -> Result<Vec<String>, CoreError> {
         let inner = self.lock();
         let now = wall_now();
-        Ok(srs_of(inner.card(&card_id)?, now)?.preview(now).to_vec())
+        Ok(card_srs(inner.card(&card_id)?, now).map_err(rule_error)?.preview(now).to_vec())
     }
 
     /// Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`.
     pub fn review_card(&self, card_id: String, grade: u8) -> Result<(), CoreError> {
-        if !(1..=4).contains(&grade) {
-            return Err(invalid(format!("Bewertung {grade} ist nicht 1…4")));
-        }
         let mut inner = self.lock();
         let now = wall_now();
-        let card = inner.card(&card_id)?;
-        let before = srs_of(card, now)?;
-        // Stand vor der Bewertung für „Rückgängig“ (wie `undoStack` in `web/extras.js`).
         let review_id = uuid::Uuid::new_v4().to_string();
+        let rate = ReviewCommand::Rate { id: card_id.clone(), grade, now, fuzz: fuzz_sample(), review_id: review_id.clone() };
+        let event = inner.command_event(&rate)?;
+        // Stand vor der Bewertung für „Rückgängig“ (wie `undoStack` in `web/extras.js`).
+        let card = inner.card(&card_id)?;
         let undo = crate::card_ops::ReviewUndo {
             id: card_id.clone(),
-            review_id: review_id.clone(),
-            srs: card
-                .srs()
-                .filter(|v| !v.is_null())
-                .cloned()
-                .map_or_else(|| serde_json::to_value(&before).map_err(|e| invalid(e.to_string())), Ok)?,
+            review_id,
+            srs: stored_srs(card, now).map_err(rule_error)?,
             was_suspended: card.is_suspended(),
         };
-        let srs = before.rate(Rating::from_grade(f64::from(grade)), now, Fuzz::Sample(fuzz_sample()));
-        let stage = info(card).stage;
-        let previous = inner
-            .model
-            .state()
-            .reviews
-            .iter()
-            .filter(|r| r.card_id.as_deref() == Some(card_id.as_str()) && r.grade.is_some_and(|g| g > 0.0))
-            .max_by(|a, b| a.t().cmp(b.t()))
-            .map(|r| r.t().to_owned());
-        let interval_days = previous.as_deref().and_then(Timestamp::parse_iso).map(|t| (now.days_since(t)).max(0.0));
-        let payload = json!({
-            "id": card_id,
-            "srs": serde_json::to_value(&srs).map_err(|e| invalid(e.to_string()))?,
-            "grade": grade,
-            "reviewId": review_id,
-            "deck": card.deck_name(),
-            "first": stage == CardStage::New,
-            "learning": matches!(stage, CardStage::Learning | CardStage::Relearning),
-            "dueAt": card.srs_due(),
-            "previousReviewAt": previous,
-            "intervalDays": interval_days,
-        });
-        inner.dispatch("cardReview", payload)?;
+        inner.run_events(event)?;
         // Die Bewertung steht. Ein Fehler beim Merken fürs „Rückgängig“ darf sie nicht als
         // gescheitert melden (die Oberfläche bewertete sonst ein zweites Mal); es fehlt nur der Eintrag.
         let _ = inner.push_review_undo(undo);
@@ -253,15 +209,11 @@ impl ImpalaCore {
         page_id: Option<String>,
     ) -> Result<String, CoreError> {
         let mut inner = self.lock();
-        let deck = deck.filter(|d| !d.trim().is_empty());
-        if let Some(d) = &deck {
+        if let Some(d) = card_deck(&deck) {
             inner.ensure_deck(d)?;
         }
         let id = uuid::Uuid::new_v4().to_string();
-        inner.dispatch(
-            "cardCreate",
-            json!({ "id": id, "front": front, "back": back, "deck": deck, "pageId": page_id }),
-        )?;
+        inner.run_command(NewCard { id: id.clone(), front, back, deck, page_id })?;
         Ok(id)
     }
 
@@ -280,9 +232,7 @@ impl ImpalaCore {
         if let Some(d) = new_deck {
             inner.ensure_deck(&d)?;
         }
-        if let Some((kind, payload)) = event {
-            inner.dispatch(kind, payload)?;
-        }
+        inner.run_events(event)?;
         Ok(())
     }
 

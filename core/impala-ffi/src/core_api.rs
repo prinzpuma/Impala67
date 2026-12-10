@@ -198,9 +198,7 @@ impl ImpalaCore {
         let meta = json!({ "name": name, "size": bytes.len(), "type": mime });
         let blob = impala_storage::Blob { bytes, meta: Some(meta) };
         inner.storage.apply(vec![impala_storage::Write::PutBlob(id.clone(), blob)])?;
-        if let Some((kind, payload)) = event {
-            inner.dispatch(kind, payload)?;
-        }
+        inner.run_events(event)?;
         Ok(id)
     }
 

@@ -6,11 +6,11 @@ use impala_model::State;
 use impala_model::command::{DECK_SEP as SEP, DeckCommand, clean_deck_name};
 use impala_model::js;
 use impala_model::study::StudyOptions;
-use serde_json::{Map, Value, json};
+use serde_json::Value;
 
 use crate::cards::{DeckInfo, wall_now};
 use crate::commands::rule_error;
-use crate::{CoreError, ImpalaCore, Inner};
+use crate::{CoreError, ImpalaCore};
 
 mod api;
 
@@ -184,19 +184,6 @@ fn to_config(conf: &impala_model::tree::DeckConf) -> DeckConfig {
         rev_per_day: conf_number(conf.rev_per_day(), 200),
         leech_threshold: conf_number(conf.leech_threshold(), 8),
         leech_action: if conf.suspends_leeches() { LeechAction::Suspend } else { LeechAction::Mark },
-    }
-}
-
-impl Inner {
-    /// `settingsSet { deckConf }` mit dem Abschnitt `key` (None = entfernen).
-    fn write_deck_conf(&mut self, key: &str, section: Option<Value>) -> Result<(), CoreError> {
-        let mut all: Map<String, Value> = self.model.state().settings.deck_conf.clone().unwrap_or_default();
-        match section {
-            Some(s) => all.insert(key.to_owned(), s),
-            None => all.remove(key),
-        };
-        self.dispatch("settingsSet", json!({ "deckConf": all }))?;
-        Ok(())
     }
 }
 

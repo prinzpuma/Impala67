@@ -3,15 +3,15 @@
 //! Events und Payloads wie die PWA (`gradeAdd`/`gradeDelete`, `learningSessionUpsert`/`Delete`,
 //! `homeArticleUpsert`).
 
-use impala_model::command::{RecordCommand, SessionInput};
+use impala_model::command::{self, Article, ArticleCommand, RecordCommand, SessionInput};
 use impala_model::types::{HomeArticle, LearningSession};
 use impala_model::{js, kleinteile};
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use std::sync::Arc;
 
 use crate::zone::{DeviceZone, local_zone};
-use crate::{CoreError, ImpalaCore, invalid, not_found};
+use crate::{CoreError, ImpalaCore};
 
 mod learning_time;
 mod extras;
@@ -92,55 +92,9 @@ pub struct HomeArticleInput {
 }
 
 fn article_info(a: &HomeArticle) -> HomeArticleInfo {
-    let text = |v: &Option<String>| v.clone().unwrap_or_default();
-    let topics = match a.get("topics") {
-        Some(Value::Array(list)) => list.iter().filter_map(|t| t.as_str().map(str::to_owned)).collect(),
-        _ => Vec::new(),
-    };
-    let sources = match a.get("sources") {
-        Some(Value::Array(list)) => list
-            .iter()
-            .filter_map(|s| {
-                Some(ArticleSource {
-                    id: s.get("id")?.as_str()?.to_owned(),
-                    title: s.get("title").and_then(Value::as_str).unwrap_or_default().to_owned(),
-                    archived: s.get("archived").is_some_and(js::truthy),
-                })
-            })
-            .collect(),
-        _ => Vec::new(),
-    };
-    HomeArticleInfo {
-        id: text(&a.id),
-        day: text(&a.day),
-        created: text(&a.created),
-        updated: text(&a.updated),
-        read_at: a.read_at.clone().filter(|r| !r.is_empty()),
-        title: text(&a.title),
-        body: text(&a.body),
-        topics,
-        focus: opt_text(a.get("focus")),
-        sources,
-    }
-}
-
-/// Payload des Events (`archived` nur, wenn gesetzt – wie in der PWA).
-fn article_payload(a: &HomeArticleInfo) -> Value {
-    let sources: Vec<Value> = a
-        .sources
-        .iter()
-        .map(|s| {
-            if s.archived {
-                json!({ "id": s.id, "title": s.title, "archived": true })
-            } else {
-                json!({ "id": s.id, "title": s.title })
-            }
-        })
-        .collect();
-    json!({
-        "id": a.id, "day": a.day, "created": a.created, "updated": a.updated, "readAt": a.read_at,
-        "topics": a.topics, "focus": a.focus, "title": a.title, "body": a.body, "sources": sources,
-    })
+    let Article { id, day, created, updated, read_at, title, body, topics, focus, sources } = Article::from_record(a);
+    let sources = sources.into_iter().map(|s| ArticleSource { id: s.id, title: s.title, archived: s.archived }).collect();
+    HomeArticleInfo { id, day, created, updated, read_at, title, body, topics, focus, sources }
 }
 
 #[uniffi::export]
@@ -244,26 +198,24 @@ impl ImpalaCore {
     /// Tagesartikel anlegen oder (mit bekannter `id`) ändern; liefert die ID. Anlagezeit und
     /// „gelesen“ eines bestehenden Artikels bleiben erhalten.
     pub fn save_home_article(&self, input: HomeArticleInput) -> Result<String, CoreError> {
-        if input.body.trim().is_empty() {
-            return Err(invalid("Der Artikel hat keinen Text"));
-        }
         let mut inner = self.lock();
-        let now = inner.clock.now();
         let id = input.id.filter(|i| !i.is_empty()).unwrap_or_else(|| uuid::Uuid::new_v4().to_string());
-        let old = inner.model.state().home_articles.get(&id).map(article_info);
-        let article = HomeArticleInfo {
-            created: old.as_ref().map_or_else(|| now.clone(), |o| o.created.clone()),
-            read_at: old.and_then(|o| o.read_at),
+        let sources = input
+            .sources
+            .into_iter()
+            .map(|s| command::ArticleSource { id: s.id, title: s.title, archived: s.archived })
+            .collect();
+        let now = inner.clock.now();
+        inner.run_command(ArticleCommand::Save {
             id: id.clone(),
-            updated: now,
             day: input.day,
             title: input.title,
             body: input.body,
             topics: input.topics,
             focus: input.focus,
-            sources: input.sources,
-        };
-        inner.dispatch("homeArticleUpsert", article_payload(&article))?;
+            sources,
+            now,
+        })?;
         Ok(id)
     }
 
@@ -271,17 +223,8 @@ impl ImpalaCore {
     /// `readAt` und `updated`).
     pub fn mark_home_article_read(&self, id: String) -> Result<(), CoreError> {
         let mut inner = self.lock();
-        let Some(mut article) = inner.model.state().home_articles.get(&id).map(article_info) else {
-            return Err(not_found("article", &id));
-        };
-        if article.read_at.is_some() {
-            return Ok(());
-        }
         let now = inner.clock.now();
-        article.read_at = Some(now.clone());
-        article.updated = now;
-        inner.dispatch("homeArticleUpsert", article_payload(&article))?;
-        Ok(())
+        inner.run_command(ArticleCommand::MarkRead { id, now })
     }
 }
 
