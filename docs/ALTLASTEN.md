@@ -22,17 +22,13 @@ Aufwand: **S** < 1 Std., **M** ≈ halber Tag, **L** 1–2 Tage.
 | Fundstelle | Warum neu | Aufwand |
 |---|---|---|
 | `core/impala-ffi/src/` (≈ 15 000 Z.) | keine dünne Hülle, sondern zweite Fachschicht (Heft-Undo, Sync-Uhr, Notenschnitt, Review-Ablauf, Konfliktliste nur hier); ⅓ reine Spiegeltypen. Phasen 1–4 erledigt, s. u.; offen: Spiegeltypen, Drive-Spiegel | L (schrittweise) |
-| `web/heft.js` + `web/heft-input.js` | ein Riesen-Abschluss mit 35 veränderlichen Variablen, geteilter Zustand über Getter/Setter, eigener Undo-Stapel in JS (Android nutzt den Kern), Timer als Reparatur (`heft.js:218-222`, `715-761`) | L |
-| `ios/Impala67/Heft/HeftCanvas.swift` | ~40 veränderliche Felder, vier parallele Strichlisten (`249-263`), Änderungen werden aus einem Vergleich der ganzen Zeichnung erraten (`994-1064`), gelöschte Bilder/Textfelder nicht rückgängig zu machen (`1391-1396`) | L |
-| Heft-Undo quer durch alle Versionen | Kern und PWA erledigt (Phase 3, s. u.); offen: iPad (mit Phase 6) | M |
-| `web/app.js` `wireEvents` (Z. 85–629) | eine Funktion, ~110 Selektoren von Hand (`162-173`), Tastatur-Reset über drei Timer (`609-613`) → Aktionstabelle | M |
-| `web/experimente.js` | `MutationObserver` auf `document.body` verändert fremde Ansichten (`619`, `182`), Listener drängeln sich vor `app.js` (`121`, `137`), 7 leere `catch`, nie aufgeräumte `localStorage`-Schlüssel je Karte | M |
-| Wissenslandkarte `web/graph.js` + `android/.../graph/` | derselbe KI-Prompt wörtlich in JS und Kotlin (`GraphAnalysis.kt:51-56` = `graph.js:171-176`), zwei Algorithmen auf ungetyptem JSON, `saveSynth` meldet Erfolg auch bei Fehler (`GraphViewModel.kt:114-118`) → Kern-Modul | M |
+
+Erledigt im Neuschreib-Auftrag (Details unten je Phase): PWA-Heft (`heft.js` + Module), iPad `HeftCanvas.swift`,
+Heft-Undo in allen Versionen über den Kern, `app.js` `wireEvents` als Aktionstabelle, `experimente.js` ohne
+`body`-Observer, Wissenslandkarte im Kern, Chat-Rendering in `render-chat.js`.
 
 ## Offen: umbauen (schlecht, aber kein Neubau)
 
-- `web/render.js`: Zustand als Zusatzfelder am DOM (`log._chatLive`, `_thinkHost`, `1265-1286`), 8 `FIX:`-Flicken nach
-  `innerHTML`; Chat-Rendering (`1042-1600`) in eigene Datei. **M**
 - `web/editor.js` `wire` (~300 Z.), `onKeydown` (~200 Z.): Tastenbefehle als Tabelle. **M**
 - `web/util.js` (~980 Z.): Sammelbecken (Lader, Sync-Uhr, DOM-Morph, Dialoge, Markdown, Diff, ZIP) aufteilen; Uhr in den Kern. **M**
 - `ios/.../Settings/SettingsSheet.swift` (~1500 Z.), `Notes/NoteEditor.swift` (~1200 Z.): ein File je Abschnitt. **M**
@@ -142,8 +138,6 @@ Spiegeltypen durch `uniffi`-Derive am Fachtyp ersetzen. Gleichzeitig dieselben D
 
 ## Offen: weitere Doppelungen (Kern fehlt noch)
 
-- PWA-Inline-Markdown `web/editor-inline.js` `inlineHtml`: noch eigene Regex-Kette (Rundreise über `contenteditable`, Wiki-Links
-  nur zu vorhandenen Seiten, `\$`-Maskierung) → auf `mdInlineRuns` umstellen, dann ist die Regel nur noch im Kern. **M**
 - Kopplungslink (`web/qr-scanner.js:7`, `CloudflarePairing.kt:49`, `CloudflarePairing.swift:19`) und Feynman-Prüfung
   (`web/experimente.js:397-430`, `Feynman.kt:58-70`, `Feynman.swift:21`) dreifach – steht in TODO §3. **S–M** je
 - ZIP und Anki-`.apkg` in PWA (`util.js:832-877`, `render-anki.js`) und Android (`MoreExports.kt`, `Apkg.kt`). **M**
