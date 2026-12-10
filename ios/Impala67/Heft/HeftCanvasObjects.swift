@@ -1,0 +1,243 @@
+import PencilKit
+import UIKit
+
+/// Objekt-Ebene (Bilder und Textfelder) sowie direktes Schreiben von Text auf der Seite (`HeftTextInline.swift`).
+/// Jede Änderung an Bildern und Textfeldern meldet ihre Umkehr an den gemeinsamen Kern-Undo-Stapel.
+extension HeftCanvas.Coordinator {
+    // MARK: Bilder und Textfelder anzeigen
+
+    func refreshObjects(force: Bool) {
+        guard let r = visibleRange() else { return }
+        let ids = clamped(r.lowerBound - 2, r.upperBound + 2).filter { loaded[$0] != nil }
+        guard force || ids != objectPages else { return }
+        objectPages = ids
+        let placed = ids.compactMap { id in loaded[id].map { HeftPlaced(origin: origin(of: id), data: $0) } }
+        objectPage.removeAll()
+        for p in placed {
+            for im in p.data.images { objectPage[im.id] = p.data.id }
+            for t in p.data.texts { objectPage[t.id] = p.data.id }
+        }
+        showImages(placed)
+        texts.configure(size: contentSize, pages: placed) { _ in nil }
+        select.configure(size: contentSize, pages: placed)
+        if link?.selection != select.selected {
+            let kept = select.selected
+            DispatchQueue.main.async { [weak self] in self?.link?.selection = kept }
+        }
+        layoutPage()
+    }
+
+    func showImages(_ placed: [HeftPlaced]) {
+        imageLoad?.cancel()
+        imageLoad = nil
+        let scale = canvas?.traitCollection.displayScale ?? 2
+        let size = contentSize
+        let pixels = { (im: HeftImage) in min(4096, Int(max(im.w, im.h) * scale * 2)) }
+        images.configure(size: size, pages: placed) { im in HeftImages.cached(im, maxPixels: pixels(im)) }
+        var missing: [(page: String, image: HeftImage)] = []
+        for p in placed {
+            for im in p.data.images where HeftImages.cached(im, maxPixels: pixels(im)) == nil {
+                missing.append((page: p.data.id, image: im))
+            }
+        }
+        guard !missing.isEmpty else { return }
+        let (core, pageId) = (core, pageId)
+        imageLoad = Task { [weak self] in
+            for m in missing {
+                _ = await HeftImages.load(core: core, pageId: pageId, heftPageId: m.page, image: m.image, maxPixels: pixels(m.image))
+                if Task.isCancelled { return }
+            }
+            guard let self, !Task.isCancelled else { return }
+            self.images.configure(size: size, pages: placed) { im in HeftImages.cached(im, maxPixels: pixels(im)) }
+            self.layoutPage()
+        }
+    }
+
+    // MARK: Auswahl, Bearbeiten und Löschen
+
+    func visibleTarget() -> (heftPageId: String, point: CGPoint)? {
+        guard let canvas else { return nil }
+        let z = max(canvas.zoomScale, 0.01)
+        let c = CGPoint(x: (canvas.contentOffset.x + canvas.bounds.width / 2) / z,
+                        y: (canvas.contentOffset.y + canvas.bounds.height / 2) / z)
+        guard let id = pageAt(c) else { return nil }
+        let o = origin(of: id)
+        let p = CGPoint(x: min(max(c.x - o.x, 0), Self.pageSize.width), y: min(max(c.y - o.y, 0), pageHeight(id)))
+        return (heftPageId: id, point: p)
+    }
+
+    func clearSelection() {
+        guard select.selected != nil else { return }
+        select.select(nil)
+        link?.selection = nil
+    }
+
+    func selectAfterReload(_ item: HeftSelectLayer.Item) {
+        select.select(item)
+        link?.selection = item
+    }
+
+    func preview(_ item: HeftSelectLayer.Item, _ frame: CGRect) {
+        switch item {
+        case .image(let id): images.preview(id, frame: frame)
+        case .text(let id): texts.preview(id, frame: frame)
+        }
+    }
+
+    func commit(_ item: HeftSelectLayer.Item, _ frame: CGRect) {
+        switch item {
+        case .image(let id):
+            guard let page = objectPage[id] else { return }
+            let f = frame.offsetBy(dx: -origin(of: page).x, dy: -origin(of: page).y)
+            if let edit = attempt("heftSetImageFrame", {
+                try core.heftSetImageFrame(pageId: pageId, heftPageId: page, imageId: id,
+                                           x: f.minX, y: f.minY, w: f.width, h: f.height)
+            }) { recordUndo(edit.undo) }
+            load([page], force: true)
+        case .text(let id):
+            guard let page = objectPage[id], var t = text(id) else { return }
+            let o = origin(of: page)
+            t.x = frame.minX - o.x
+            t.y = frame.minY - o.y
+            t.w = frame.width
+            if let edit = attempt("heftSetText", { try core.heftSetText(pageId: pageId, heftPageId: page, text: t) }) {
+                recordUndo(edit.undo)
+            }
+            load([page], force: true)
+        }
+    }
+
+    func deleteSelection() {
+        guard let item = select.selected else { return }
+        switch item {
+        case .image(let id):
+            guard let page = objectPage[id] else { return }
+            if let edit = attempt("heftRemoveImages", { try core.heftRemoveImages(pageId: pageId, heftPageId: page, ids: [id]) }) {
+                recordUndo(edit.undo)
+            }
+            load([page], force: true)
+        case .text(let id):
+            removeText(id)
+        }
+        select.select(nil)
+        link?.selection = nil
+    }
+
+    func text(_ id: String) -> HeftText? {
+        guard let page = objectPage[id] else { return nil }
+        return loaded[page]?.texts.first { $0.id == id }
+    }
+
+    func setText(_ id: String, to text: String) {
+        guard let page = objectPage[id], var t = self.text(id) else { return }
+        if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            removeText(id)
+            return
+        }
+        t.text = text
+        if let edit = attempt("heftSetText", { try core.heftSetText(pageId: pageId, heftPageId: page, text: t) }) {
+            recordUndo(edit.undo)
+        }
+        load([page], force: true)
+    }
+
+    func removeText(_ id: String) {
+        guard let page = objectPage[id] else { return }
+        if let edit = attempt("heftRemoveTexts", { try core.heftRemoveTexts(pageId: pageId, heftPageId: page, ids: [id]) }) {
+            recordUndo(edit.undo)
+        }
+        load([page], force: true)
+    }
+
+    func addText(_ text: String) {
+        guard let target = visibleTarget() else { return }
+        let c = target.point
+        let new = attempt("heftAddText", {
+            try core.heftAddText(pageId: pageId, heftPageId: target.heftPageId, text: text,
+                                 x: Double(c.x) - 200, y: Double(c.y) - 30, w: 400, color: currentColor, size: 30)
+        })
+        if let undo = new?.undo { recordUndo(undo) }
+        load([target.heftPageId], force: true)
+        if let tid = new?.ids.first { selectAfterReload(.text(tid)) }
+    }
+
+    func editText(_ id: String) {
+        guard let t = text(id), let page = objectPage[id] else { return }
+        clearSelection()
+        beginInline(textId: id, page: page, at: CGPoint(x: t.x, y: t.y), text: t.text,
+                    width: CGFloat(t.w ?? 400), size: CGFloat(t.size ?? 30), color: t.color ?? currentTextColor)
+    }
+
+    // MARK: Text direkt auf der Seite (HeftTextInline.swift)
+
+    private var currentTextColor: String { appliedTools?.color ?? HeftPalette.colors[0].css }
+
+    @objc func textTapped(_ g: UITapGestureRecognizer) {
+        guard let canvas else { return }
+        if inlineEdit != nil {
+            endInline()
+            return
+        }
+        let z = max(canvas.zoomScale, 0.01)
+        let loc = g.location(in: canvas)
+        let c = CGPoint(x: loc.x / z, y: loc.y / z)
+        for page in objectPages {
+            guard let data = loaded[page] else { continue }
+            let o = origin(of: page)
+            if let t = data.texts.first(where: { !$0.text.isEmpty && HeftTextStyle.frame($0).offsetBy(dx: o.x, dy: o.y).contains(c) }) {
+                beginInline(textId: t.id, page: page, at: CGPoint(x: t.x, y: t.y), text: t.text,
+                            width: CGFloat(t.w ?? 400), size: CGFloat(t.size ?? 30), color: t.color ?? currentTextColor)
+                return
+            }
+        }
+        guard let page = pageAt(c) else { return }
+        let o = origin(of: page)
+        let x = min(max(c.x - o.x - HeftTextStyle.pad, 0), Self.pageSize.width - 120)
+        let y = min(max(c.y - o.y - HeftTextStyle.pad - 21, 0), pageHeight(page) - 60)
+        beginInline(textId: nil, page: page, at: CGPoint(x: x, y: y), text: "",
+                    width: min(400, Self.pageSize.width - x), size: 30, color: currentTextColor)
+    }
+
+    func newInlineText() {
+        guard let target = visibleTarget() else { return }
+        let x = max(0, target.point.x - 200), y = max(0, target.point.y - 30)
+        beginInline(textId: nil, page: target.heftPageId, at: CGPoint(x: x, y: y), text: "",
+                    width: 400, size: 30, color: currentTextColor)
+    }
+
+    func beginInline(textId: String?, page: String, at p: CGPoint, text: String, width: CGFloat, size: CGFloat, color: String) {
+        guard let canvas else { return }
+        endInline()
+        inlineEdit = (textId: textId, page: page, origin: p)
+        texts.hiddenId = textId
+        let o = origin(of: page)
+        inline.begin(text: text, origin: CGPoint(x: p.x + o.x, y: p.y + o.y), width: width, size: size,
+                     color: UIColor(css: color), zoom: canvas.zoomScale)
+        if inline.superview == nil { canvas.addSubview(inline) }
+        inline.becomeFirstResponder()
+    }
+
+    func endInline() {
+        guard inlineEdit != nil else { return }
+        if inline.isFirstResponder { _ = inline.resignFirstResponder() } else { finishInline(inline.text ?? "") }
+    }
+
+    func finishInline(_ text: String) {
+        guard let edit = inlineEdit else { return }
+        inlineEdit = nil
+        inline.removeFromSuperview()
+        texts.hiddenId = nil
+        let empty = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        if let id = edit.textId {
+            if self.text(id)?.text != text { setText(id, to: text) }
+        } else if !empty {
+            if let res = attempt("heftAddText", {
+                try core.heftAddText(pageId: pageId, heftPageId: edit.page, text: text,
+                                     x: Double(edit.origin.x), y: Double(edit.origin.y), w: 400,
+                                     color: currentTextColor, size: 30)
+            }) { recordUndo(res.undo) }
+            load([edit.page], force: true)
+        }
+        canvas?.becomeFirstResponder()
+    }
+}

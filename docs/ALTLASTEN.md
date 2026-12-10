@@ -126,8 +126,14 @@ Offen bzw. verworfen:
 - `web/graph.js` (-155 Z.) und `android/.../graph/` (`GraphAnalysis.kt`, `GraphViewModel.kt`, `GraphModel.kt`) rufen den Kern und zeichnen/steuern nur noch.
 - `saveSynth` in `GraphViewModel.kt` (und `web/graph.js`) meldet Fehler beim Speichern statt trotzdem Erfolg anzuzeigen.
 
-**Stand Neuschreib-Auftrag** (`docs/altlasten/NEUSCHREIB-AUFTRAG.md`, 10.12.): Phasen 1–5, 7 und 8 erledigt und lokal committet.
-Offen: Phase 6 (iPad `HeftCanvas.swift` aufteilen, Rückgängig über den Kern).
+## iPad HeftCanvas neu geschnitten & Kern-Undo (Phase 6, 10.12.)
+
+- `ios/Impala67/Heft/HeftCanvas.swift` (1846 Z.) in 9 fokussierte Dateien (< 300 Z. je Datei) aufgeteilt: `HeftCanvas.swift` (287), `HeftCanvasLayout.swift` (195), `HeftCanvasViewport.swift` (209), `HeftCanvasPages.swift` (188), `HeftCanvasUndo.swift` (119), `HeftCanvasInkSync.swift` (215), `HeftCanvasErase.swift` (112), `HeftCanvasLasso.swift` (288), `HeftCanvasObjects.swift` (243).
+- Rückgängig/Wiederholen komplett auf den Rust-Kern (`HeftEdit.undo` → `heftApplyOps`) umgestellt (`HeftUndoStack`, seriell über `writer`): deckt jetzt einheitlich Striche, Formen, Radierer, Lasso (inkl. `heftDeleteLasso`), Bilder und Textfelder ab; PencilKit-`UndoManager` sowie `parked`/`removed`-Zwischenlisten entfallen.
+- Ink-Sync (`HeftCanvasInkSync.swift`) leitet Änderungen direkt aus den PencilKit-Delegates ab (O(1) für neue Stiftstriche am Zeichnungsende) statt aus einem Vollvergleich aller Striche samt `transform`/`renderBounds`.
+- Hinweis: Swift kompiliert lokal unter Windows nicht – finale Bauprüfung beim nächsten Push über `ios-build.yml`.
+
+**Stand Neuschreib-Auftrag** (`docs/altlasten/NEUSCHREIB-AUFTRAG.md`, 10.12.): Alle 8 Phasen (1–8) erledigt und lokal committet (noch nicht gepusht).
 
 **Reihenfolge der Neufassung** (Vorschlag aus dem Bericht): erst Bugs 1–8 beheben (S je Bug), dann Sperrweg vereinheitlichen
 (nur `CoreGuard`), dann je Fachgebiet Logik und Typen ins Fach-Crate ziehen (Heft-Undo, Uhr, Noten, Konflikte zuerst),
