@@ -45,34 +45,24 @@ import {
 
 export { closeOverlay };
 
-
-// Kurz-Aliasse — bewusst spät gebunden ((...a) =>) wegen Modul-Zyklen.
-// FIX: toter openNewTab-Alias entfernt (wurde nirgends aufgerufen)
-const render = (...a) => RENDER.render(...a);
-const openPage = (...a) => TABS.openPage(...a);
-const closeTab = (...a) => TABS.closeTab(...a);
-const openHomeOverview = (...a) => TABS.openHomeOverview(...a);
-const saveCurrentChat = (...a) => CHAT_FULLSCREEN.saveCurrentChat(...a);
-const sendChatMessage = (...a) => CHAT_FULLSCREEN.sendChatMessage(...a);
-const renderModelBar = (...a) => RENDER.renderModelBar(...a);
-const renderModelMenu = (...a) => RENDER.renderModelMenu(...a);
-const renderSidebar = (...a) => RENDER.renderSidebar(...a);
-const renderMain = (...a) => RENDER.renderMain(...a);
-const openIconPicker = (...a) => RENDER.openIconPicker(...a);
-const openCoverPicker = (...a) => RENDER.openCoverPicker(...a);
-const renderAnki = (...a) => RENDER_ANKI.renderAnki(...a);
-
-// app.js v2 — Init + Event-Verkabelung. KISS/DRY-Refactor, funktionsgleich.
 const $ = (id) => U.el(id);
+const dict = (obj) => Object.assign(Object.create(null), obj);
+const updateModelBar = (...a) => RENDER.renderModelBar(...a);
 
+function firstKey(obj) {
+	for (const k in obj) return k;
+	return null;
+}
 
+function indexActions(def) {
+	const map = Object.create(null);
+	let order = 0;
+	for (const [k, run] of Object.entries(def)) map[k] = { order: order++, run };
+	return map;
+}
 
-
-
-
-
-// Darstellungs-Buttons → handleAppearanceSelect(gruppe, wert) — statt 14 case-Zeilen
-const APPEARANCE_BTN = {
+// Darstellungs-Buttons → SETTINGS.handleAppearanceSelect(gruppe, wert)
+const APPEARANCE_BTN = dict({
 	btnDensityComfortable: ["density", "comfortable"], btnDensityCompact: ["density", "compact"],
 	btnTabsTop: ["tabspos", "top"], btnTabsSidebar: ["tabspos", "sidebar"],
 	btnTabStyleKopf: ["tabStyle", "kopf"], btnTabStyleReiter: ["tabStyle", "reiter"],
@@ -80,15 +70,15 @@ const APPEARANCE_BTN = {
 	btnLockOn: ["overlearn", "on"], btnLockOff: ["overlearn", "off"],
 	btnConfOn: ["confidence", "on"], btnConfOff: ["confidence", "off"],
 	btnTeleOn: ["telemetry", "on"], btnTeleOff: ["telemetry", "off"],
-};
+});
 
-// Schnellaktionen des Home-Dashboards (data-homeaction).
-const HOME_ACTIONS = {
+// Schnellaktionen des Home-Dashboards (data-homeaction)
+const HOME_ACTIONS = dict({
 	search: () => SEARCH.openPalette(),
-	newpage: () => newPageFlow(S.currentWorkspaceId || Object.keys(S.workspaces)[0] || "default", null),
+	newpage: () => newPageFlow(S.currentWorkspaceId || firstKey(S.workspaces) || "default", null),
 	newchat: () => startNewChat(),
-	chats: () => { S.sidebarMode = "chats"; render(); },
-	library: () => { S.view = "library"; S.libFolder = null; render(); },
+	chats: () => { S.sidebarMode = "chats"; RENDER.render(); },
+	library: () => { S.view = "library"; S.libFolder = null; RENDER.render(); },
 	cards: () => openAnki("study", null),
 	backup: () => SETTINGS.handleBackupNow(),
 	"backup-now": (t) => backupFromHome(t),
@@ -98,155 +88,197 @@ const HOME_ACTIONS = {
 	"article-read": () => HOME_ARTICLE.markRead(),
 	"article-history": () => HOME_ARTICLE.openHistory(),
 	"article-retry": () => HOME_ARTICLE.retry(),
-};
+});
+
+const copyState = new WeakMap();
+
+function copyToClipboard(text, okMsg, onOk) {
+	navigator.clipboard.writeText(text).then(
+		() => { onOk?.(); U.toast(okMsg, "success"); },
+		() => U.toast("Zwischenablage blockiert.", "error")
+	);
+}
 
 // Codeblock kopieren (Knopf wird in U.highlightCode eingefügt)
 function copyCodeBlock(copyBtn) {
-	const pre = copyBtn.closest("pre");
-	const code = pre && pre.querySelector("code");
+	const code = copyBtn.closest("pre")?.querySelector("code");
 	if (!code) return;
 	const text = code.innerText.replace(/\s*$/, "\n");
-	navigator.clipboard.writeText(text).then(() => {
+	copyToClipboard(text, "Code kopiert.", () => {
+		let state = copyState.get(copyBtn);
+		if (state) clearTimeout(state.timer);
+		else {
+			// Read vor Write, schützt zugleich gegen Doppelklick-Verlust des Original-HTML
+			state = { prevHtml: copyBtn.innerHTML, timer: 0 };
+			copyState.set(copyBtn, state);
+		}
 		copyBtn.classList.add("copied");
-		const prevHtml = copyBtn.innerHTML;
 		copyBtn.innerHTML = icon("check", "i-strong");
-		setTimeout(() => {
+		state.timer = setTimeout(() => {
 			copyBtn.classList.remove("copied");
-			copyBtn.innerHTML = prevHtml;
+			copyBtn.innerHTML = state.prevHtml;
+			copyState.delete(copyBtn);
 		}, 1600);
-		U.toast("Code kopiert.", "success");
-	}, () => U.toast("Zwischenablage blockiert.", "error"));
+	});
 }
 
-// Klick-Aktionen: [passt?, Aktion] in Vorrangreihenfolge – die erste passende gewinnt. Liefert eine
-// Aktion false, geht es mit der nächsten weiter (die Bereichs-Handler für Chat, Karten und Seiten).
-const data = (k) => (t) => t.dataset[k];
-const CLICK_ACTIONS = [
-	// Schließende Aktion eines Dialogs (UI.dialog: „Abbrechen“, „Schließen“)
-	[(t) => t.hasAttribute("data-overlay-close"), () => closeOverlay()],
-	// Darstellung: dieselben zentralen Optionen steuern alle Komponenten über CSS-Tokens.
-	[data("accent"), (t) => SETTINGS.handleAppearanceSelect("accent", t.dataset.accent)],
-	[data("removeattachment"), () => CHAT_FULLSCREEN.handleRemoveAttachment()],
-	// Seitenkontext abwählen — wie ein Anhang entfernen, gilt nur für die aktuelle Seite
-	[data("removecontext"), () => { S.sideContextOff = S.currentPageId; RENDER.renderChat(); }],
-	[(t) => t.id === "btnVoice", () => VOICE.toggle("side")],
-	[(t) => t.id === "btnVoiceFull", () => VOICE.toggle("full")],
-	// Chat umbenennen (Sidebar-Chatliste) — gleicher Dialog wie bei Stapeln
-	[data("chatrename"), (t) => {
+// data-*-Attribute, die auch bei leerem String ("") auslösen (hasAttribute / != null)
+const ALLOW_EMPTY_DATA = new Set(["overlayClose", "conflictopen", "iconset", "coverset", "tabnew"]);
+
+// Klick-Aktionen VOR den Bereichs-Handlern (Chat / Anki / Seiten), in exakter Vorrangreihenfolge
+const PRE_DATA_ACTIONS = indexActions({
+	overlayClose: () => closeOverlay(),
+	accent: (t) => SETTINGS.handleAppearanceSelect("accent", t.dataset.accent),
+	removeattachment: () => CHAT_FULLSCREEN.handleRemoveAttachment(),
+	removecontext: () => { S.sideContextOff = S.currentPageId; RENDER.renderChat(); },
+	chatrename: (t) => {
 		const list = CHATS.load();
 		const s = list.find((x) => x.id === t.dataset.chatrename);
 		if (!s) return;
 		openPromptDialog("Chat umbenennen", (name) => {
 			s.title = name;
 			CHATS.save(list);
-			render();
+			RENDER.render();
 		}, s.title || "");
-	}],
-	// Schnellstart-Chip im leeren Chat: Prompt-Anfang einsetzen, Cursor ans Ende
-	[data("chatsuggest"), (t) => {
+	},
+	chatsuggest: (t) => {
 		const inp = $("mainChatInput") || $("chatInput");
-		if (inp) { inp.value = t.dataset.chatsuggest; inp.focus(); inp.dispatchEvent(new Event("input", { bubbles: true })); }
-	}],
-	[(t) => t.dataset.codecopy || t.closest("[data-codecopy]"), (t) => copyCodeBlock(t.dataset.codecopy ? t : t.closest("[data-codecopy]"))],
-	// KI-Antwort in die Zwischenablage kopieren
-	[data("copymsg"), (t) => {
-		const m = S.chat.find((x) => x.mid === t.dataset.copymsg) || S.sideChat.find((x) => x.mid === t.dataset.copymsg);
-		if (m) navigator.clipboard.writeText(m.content || "").then(
-			() => U.toast("Antwort kopiert.", "success"),
-			() => U.toast("Zwischenablage blockiert.", "error"));
-	}],
-	// Bibliothek: Smart-Sammlungen (Alle/Favoriten/PDFs/Vorlagen/ohne Tag)
-	[data("libsmart"), (t) => {
+		if (inp) {
+			inp.value = t.dataset.chatsuggest;
+			inp.focus();
+			inp.dispatchEvent(new Event("input", { bubbles: true }));
+		}
+	},
+	codecopy: (t) => copyCodeBlock(t),
+	copymsg: (t) => {
+		const mid = t.dataset.copymsg;
+		const m = S.chat.find((x) => x.mid === mid) || S.sideChat.find((x) => x.mid === mid);
+		if (m) copyToClipboard(m.content || "", "Antwort kopiert.");
+	},
+	libsmart: (t) => {
 		const v = t.dataset.libsmart;
 		S.libSmart = v === "all" || S.libSmart === v ? null : v;
-		renderMain();
-	}],
-	// Sync-Konflikt-Dialog (Popup + Homescreen-Banner/Widget)
-	[(t) => t.dataset.conflictopen != null, (t) => RENDER.openConflictResolver(t.dataset.conflictopen)],
-	[data("conflictnav"), (t) => RENDER.openConflictResolver((S.conflictResolveIndex || 0) + Number(t.dataset.conflictnav))],
-	[data("conflictresolve"), (t) => RENDER.resolveConflict(t.dataset.conflictresolve)],
-	[data("conflictpage"), (t) => { closeOverlay(); openPage(t.dataset.conflictpage); }],
-	[data("homeaction"), (t) => HOME_ACTIONS[t.dataset.homeaction]?.(t)],
-	// Ein-/Ausklappen — erst nach Persistenz zeichnen (kein Aufblitzen des Defaults)
-	[data("collapse"), async (t) => {
+		RENDER.renderMain();
+	},
+	conflictopen: (t) => RENDER.openConflictResolver(t.dataset.conflictopen),
+	conflictnav: (t) => RENDER.openConflictResolver((S.conflictResolveIndex || 0) + Number(t.dataset.conflictnav)),
+	conflictresolve: (t) => RENDER.resolveConflict(t.dataset.conflictresolve),
+	conflictpage: (t) => { closeOverlay(); TABS.openPage(t.dataset.conflictpage); },
+	homeaction: (t) => HOME_ACTIONS[t.dataset.homeaction]?.(t),
+	collapse: async (t) => {
 		const key = t.dataset.collapse;
 		await COLLAPSE.toggle(key);
-		if (S.view === "library") renderMain();
-		else if (S.view === "anki" && key.startsWith("deck:")) render();
-		else renderSidebar();
-	}],
-	// Icon-/Cover-Auswahl (auch aus dem Topbar-⋯-Menü erreichbar — Menü vorher schließen,
-	// sonst bleibt es hinter dem Auswahl-Dialog offen)
-	[data("iconpick"), () => { closeTopMenu(); openIconPicker(); }],
-	[data("coverpick"), () => { closeTopMenu(); openCoverPicker(); }],
-	[data("coverremove"), async () => {
+		if (S.view === "library") RENDER.renderMain();
+		else if (S.view === "anki" && key.startsWith("deck:")) RENDER.render();
+		else RENDER.renderSidebar();
+	},
+	iconpick: () => { closeTopMenu(); RENDER.openIconPicker(); },
+	coverpick: () => { closeTopMenu(); RENDER.openCoverPicker(); },
+	coverremove: async () => {
 		if (S.currentPageId) await STATE.dispatch("pageUpdate", { id: S.currentPageId, patch: { cover: null, coverImg: null } });
-	}],
-	[(t) => t.hasAttribute("data-iconset"), async (t) => {
+	},
+	iconset: async (t) => {
 		if (S.currentPageId) await STATE.dispatch("pageUpdate", { id: S.currentPageId, patch: { icon: t.dataset.iconset || null } });
 		closeOverlay();
-	}],
-	[(t) => t.hasAttribute("data-coverset"), async (t) => {
+	},
+	coverset: async (t) => {
 		if (S.currentPageId) await STATE.dispatch("pageUpdate", { id: S.currentPageId, patch: { cover: t.dataset.coverset || null, coverImg: null } });
 		closeOverlay();
-	}],
-	// Breadcrumb: Workspace-Segment öffnet Home für diesen Workspace
-	[data("crumbws"), () => {
+	},
+	crumbws: () => {
 		const pg = S.currentPageId ? S.pages[S.currentPageId] : null;
 		if (pg) S.currentWorkspaceId = pg.workspaceId || "default";
-		openHomeOverview();
-	}],
-	// Tab-Leiste: Tab öffnen / schließen / neuer Tab (Plus: Menü „In neuem Tab öffnen…“)
-	[data("tabopen"), (t) => openPage(t.dataset.tabopen, { replaceHistory: true })],
-	[data("tabclose"), (t) => closeTab(t.dataset.tabclose)],
-	[(t) => t.dataset.tabnew != null || t.id === "btnTabNew", () => SEARCH.openNewTabMenu()],
-	// Bereiche: liefern false, wenn der Klick nicht ihrer ist.
-	[() => true, async (t) => !!(await handleChatClick(t))],
-	[() => true, async (t, e) => !!(await handleAnkiClick(t, e))],
-	// Workspace als Markdown-ZIP exportieren (Einstellungen → Backup)
-	[data("zipws"), async (t) => {
-		try { await LIBRARY.exportWorkspaceZip(t.dataset.zipws); }
-		catch (error) { U.toast("Workspace-Export fehlgeschlagen: " + (error?.message || error), "error"); }
-	}],
-	[() => true, async (t, e) => !!(await handlePageClick(t, e))],
-	// Chat-Verlauf: laufende Antworten bleiben an ihrer Sitzung gebunden.
-	[data("newchat"), () => startNewChat()],
-	// Verlauf im Seitenchat: alte Unterhaltung direkt im Panel weiterführen (kein Tab-Wechsel wie bei data-chat).
-	[data("sidechat"), (t) => {
+		TABS.openHomeOverview();
+	},
+	tabopen: (t) => TABS.openPage(t.dataset.tabopen, { replaceHistory: true }),
+	tabclose: (t) => TABS.closeTab(t.dataset.tabclose),
+	tabnew: () => SEARCH.openNewTabMenu(),
+});
+
+const VOICE_ORDER = PRE_DATA_ACTIONS.chatrename.order;
+const CODECOPY_ORDER = PRE_DATA_ACTIONS.codecopy.order;
+
+const runEditUndoRedo = async (t) => {
+	S.topMenu = null;
+	RENDER.renderMain();
+	await EDITOR.undoRedo(!!t.dataset.editredo);
+};
+
+// Klick-Aktionen NACH den Bereichs-Handlern
+const POST_DATA_ACTIONS = indexActions({
+	newchat: () => startNewChat(),
+	sidechat: (t) => {
 		CHAT_FULLSCREEN.saveSideChat();
 		const s = CHATS.get(t.dataset.sidechat);
 		S.chatHistOpen = false;
 		S.sideChat = CHATS.messages(s?.id);
 		S.sideChatId = s ? s.id : null;
-		render();
-	}],
-	[data("chat"), (t) => { saveCurrentChat(); openPage("chat:" + t.dataset.chat); }],
-	// Undo/Redo aus dem ⋯-Menü der Seite — nutzt dieselben Stapel wie Strg+Z / Strg+Y
-	[(t) => t.dataset.editundo || t.dataset.editredo, async (t) => {
-		S.topMenu = null;
-		RENDER.renderMain();
-		await EDITOR.undoRedo(!!t.dataset.editredo);
-	}],
-	// Seite öffnen (Sidebar, Home-Karte, Bibliothek oder Breadcrumb-Vorfahre)
-	[data("page"), (t, e) => {
+		RENDER.render();
+	},
+	chat: (t) => { CHAT_FULLSCREEN.saveCurrentChat(); TABS.openPage("chat:" + t.dataset.chat); },
+	editundo: runEditUndoRedo,
+	editredo: runEditUndoRedo,
+	page: (t, e) => {
 		if (e.altKey) { SPLIT.open(t.dataset.page); return; }
-		openPage(t.dataset.page, { newTab: !!(e.ctrlKey || e.metaKey) });
-	}],
-	// Darstellungs-Umschalter (Dichte, Tabs, Schrift …) über APPEARANCE_BTN
-	[(t) => APPEARANCE_BTN[t.id], (t) => SETTINGS.handleAppearanceSelect(...APPEARANCE_BTN[t.id])],
-	[() => true, (t) => handleButtonClick(t)],
-];
-async function runClickAction(t, e) {
-	for (const [match, run] of CLICK_ACTIONS) {
-		if (!match(t)) continue;
-		if ((await run(t, e)) !== false) return;
+		TABS.openPage(t.dataset.page, { newTab: !!(e.ctrlKey || e.metaKey) });
+	},
+});
+
+function findDataAction(table, ds) {
+	let best = null;
+	for (const key in ds) {
+		const entry = table[key];
+		if (!entry || (!ds[key] && !ALLOW_EMPTY_DATA.has(key))) continue;
+		if (!best || entry.order < best.order) best = entry;
 	}
+	return best;
 }
 
-// Einstellungs- und Dateifelder (change) nach Element-ID.
+async function runClickAction(t, e) {
+	const ds = t.dataset;
+	const id = t.id;
+	const pre = findDataAction(PRE_DATA_ACTIONS, ds);
+
+	if (pre && pre.order < VOICE_ORDER) {
+		if ((await pre.run(t, e)) !== false) return;
+	}
+	if (id === "btnVoice") { VOICE.toggle("side"); return; }
+	if (id === "btnVoiceFull") { VOICE.toggle("full"); return; }
+
+	if (pre && pre.order <= CODECOPY_ORDER) {
+		if ((await pre.run(t, e)) !== false) return;
+	}
+	const copyBtn = !ds.codecopy && t.closest("[data-codecopy]");
+	if (copyBtn) { copyCodeBlock(copyBtn); return; }
+
+	if (pre && pre.order > CODECOPY_ORDER) {
+		if ((await pre.run(t, e)) !== false) return;
+	}
+	if (id === "btnTabNew") { SEARCH.openNewTabMenu(); return; }
+
+	// Bereichs-Handler (liefern falsy, wenn der Klick nicht ihrer ist)
+	if (await handleChatClick(t)) return;
+	if (await handleAnkiClick(t, e)) return;
+	if (ds.zipws) {
+		try { await LIBRARY.exportWorkspaceZip(ds.zipws); }
+		catch (error) { U.toast("Workspace-Export fehlgeschlagen: " + (error?.message || error), "error"); }
+		return;
+	}
+	if (await handlePageClick(t, e)) return;
+
+	const post = findDataAction(POST_DATA_ACTIONS, ds);
+	if (post && (await post.run(t, e)) !== false) return;
+
+	const appearance = APPEARANCE_BTN[id];
+	if (appearance) { SETTINGS.handleAppearanceSelect(appearance[0], appearance[1]); return; }
+
+	handleButtonClick(t);
+}
+
+// Einstellungs- und Dateifelder (change) nach Element-ID
 const appearanceToggle = (key, on, off) => (e) => SETTINGS.handleAppearanceSelect(key, e.target.checked ? on : off);
 const withFile = (fn) => (e) => e.target.files[0] && fn(e);
-const CHANGE_BY_ID = {
+const CHANGE_BY_ID = dict({
 	inpThemeFollowSystem: (e) => SETTINGS.handleSystemThemeToggle(!!e.target.checked),
 	inpSyncSecrets: (e) => SETTINGS.handleSyncSecretsToggle(!!e.target.checked),
 	inpDriveAutoSyncMinutes: (e) => SETTINGS.handleDriveAutoSyncMinutes(e.target.value),
@@ -265,7 +297,6 @@ const CHANGE_BY_ID = {
 	},
 	pageTitle: async (e) => {
 		const pg = S.pages[e.target.dataset.pageid];
-		// Titel sind einzeilig (eingefügter Text kann Zeilenumbrüche mitbringen).
 		const title = e.target.value.replace(/\s*[\r\n]+\s*/g, " ").trim();
 		if (pg && title) {
 			await STATE.dispatch("pageUpdate", { id: pg.id, patch: { title } });
@@ -274,114 +305,93 @@ const CHANGE_BY_ID = {
 	},
 	modelSelect: async (e) => {
 		await STATE.dispatch("settingsSet", { aiModel: e.target.value });
-		AI.detectThinkingCapabilities().then(renderModelBar, renderModelBar);
+		AI.detectThinkingCapabilities().then(updateModelBar, updateModelBar);
 		SETTINGS.checkAI();
 	},
 	fileAttachment: withFile(async (e) => {
-		if (e.target.files[0].type === "application/pdf") await CHAT_FULLSCREEN.handleFilePdfChange(e);
-		else if (e.target.files[0].type.startsWith("image/")) CHAT_FULLSCREEN.handleFileImgChange(e);
+		const type = e.target.files[0].type;
+		if (type === "application/pdf") await CHAT_FULLSCREEN.handleFilePdfChange(e);
+		else if (type.startsWith("image/")) CHAT_FULLSCREEN.handleFileImgChange(e);
 	}),
 	filePdf: withFile((e) => CHAT_FULLSCREEN.handleFilePdfChange(e)),
 	fileImg: withFile((e) => CHAT_FULLSCREEN.handleFileImgChange(e)),
 	fileImport: withFile((e) => SETTINGS.handleImportChange(e)),
-};
+});
+
+const CHAT_FORMS = dict({ chatForm: ["chatInput", "side"], mainChatForm: ["mainChatInput", "full"] });
+const CHAT_FORM_BY_INPUT = dict({ chatInput: "chatForm", mainChatInput: "mainChatForm" });
+const RESET_DELAYS = [50, 180, 360];
+
+// Alle interaktiven Delegations-Ziele (einmalig beim Modul-Load gebaut)
+const CLICKABLE = [
+	"[data-page],[data-set],[data-chat],[data-sidechat],[data-newchat],[data-newpage]",
+	"[data-collapse],[data-crumbws],[data-tabopen],[data-tabclose],[data-tabnew],[data-undo],[data-difftoggle]",
+	"[data-reasoningtoggle],[data-iconset],[data-coverset],[data-coverpick],[data-coverremove]",
+	"[data-iconpick],[data-filedownload],[data-modelset],[data-chatdel],[data-chatsel],[data-chatselall],[data-chatselnone],[data-chatdelsel],[data-editmsg]",
+	"[data-answerq],[data-refinetoggle],[data-refine],[data-inserttoggle],[data-insertmark]",
+	"[data-ankitab],[data-ankistudy],[data-ankigrade],[data-ankishowback],[data-ankiwaitrefresh],[data-ankisort],[data-ankimore],[data-ankideckfilter],[data-ankizen]",
+	"[data-ankisuspend],[data-ankiarchive],[data-ankiunarchive],[data-ankidel],[data-ankiedit],[data-ankinewcard],[data-cardeditorsave]",
+	"[data-zipws]",
+	"[data-deckopen],[data-decknew],[data-decksub],[data-deckrename],[data-deckdel],[data-deckarchive],[data-deckunarchive],[data-deckmenu],[data-deckduplicate],[data-deckstudyrepeat],[data-deckstudyall]",
+	"[data-pagemenu],[data-pageopennew],[data-pagerename],[data-pageduplicate],[data-pagearchive],[data-pageunarchive],[data-pagetrash],[data-pagerestore],[data-pagepurge],[data-cardrestore],[data-cardpurge],[data-deckrestore],[data-deckpurge]",
+	"[data-pagetemplate],[data-pagedb],[data-tplblank],[data-tplheft],[data-tpluse],[data-histversion],[data-renamename],[data-deckrenamename]",
+	"[data-conflictopen],[data-conflictnav],[data-conflictresolve],[data-conflictpage],button",
+].join(",");
 
 function wireEvents() {
-	// dispatch() rendert bereits rAF-gebündelt → nach dispatch kein extra render();
-	// reine UI-Navigation ohne dispatch rendert sofort.
-	// „＋ Neue Zeile“ in der Datenbank-Ansicht: neue Unterseite mit leeren Eigenschaften
-	document.addEventListener("click", async (e) => {
-		const btn = closestOf(e, "[data-dbnewrow]");
-		if (!btn) return;
-		const dbPg = S.pages[btn.dataset.dbnewrow];
-		if (!dbPg) return;
-		await STATE.dispatch("pageCreate", { id: U.uid(), title: "Neue Zeile", parentId: dbPg.id, workspaceId: dbPg.workspaceId || "default", props: {} });
-	});
+	let mainEl = $("main");
+	const getMain = () => (mainEl?.isConnected ? mainEl : (mainEl = $("main")));
 
-	// Links auf lokale Seiten abfangen (importierte UUIDs mit ODER ohne Bindestriche).
-	// FIX „Seite springt nach oben“ (Teil 1): tote/leere #-Anker (href="#" oder
-	// unbekannte IDs) lösten bisher die Browser-Hash-Navigation aus — und die
-	// scrollt das Dokument an den Anfang. Interne Anker ohne echtes Ziel werden
-	// deshalb IMMER abgefangen, nicht nur bekannte Seiten-IDs.
-	document.addEventListener("click", (e) => {
+	// Live-Collection statt querySelectorAll bei jedem Klick
+	const ankiNewMenus = document.getElementsByClassName("anki-new");
+
+	// Konsolidierter Klick-Listener (ersetzt 4 separate document-Click-Handler)
+	document.addEventListener("click", async (e) => {
+		// 1. „＋ Neue Zeile“ in Datenbank-Ansicht (fire-and-forget vor await, damit preventDefault unten synchron bleibt)
+		const dbBtn = closestOf(e, "[data-dbnewrow]");
+		if (dbBtn) {
+			const dbPg = S.pages[dbBtn.dataset.dbnewrow];
+			if (dbPg) {
+				STATE.dispatch("pageCreate", {
+					id: U.uid(),
+					title: "Neue Zeile",
+					parentId: dbPg.id,
+					workspaceId: dbPg.workspaceId || "default",
+					props: {},
+				});
+			}
+		}
+
+		// 2. Lokale Seiten-Links & tote #-Anker synchron abfangen (verhindert Scroll-Sprung nach oben)
 		const a = closestOf(e, "a");
-		if (!a) return;
-		const href = a.getAttribute("href") || "";
-		const rawId = href.replace(/^(#|\/)/, "");
-		const id = S.pages[rawId] ? rawId : rawId.replace(/-/g, "");
-		if (S.pages[id]) {
-			e.preventDefault();
-			openPage(id);
-		} else if (href.startsWith("#")) {
-			e.preventDefault();
+		if (a) {
+			const href = a.getAttribute("href") || "";
+			const rawId = href.replace(/^(#|\/)/, "");
+			const id = S.pages[rawId] ? rawId : rawId.replace(/-/g, "");
+			if (S.pages[id]) {
+				e.preventDefault();
+				TABS.openPage(id);
+			} else if (href.startsWith("#")) {
+				e.preventDefault();
+			}
 		}
-	});
 
-	// Home: Einzelklick = Dateibaum, Doppelklick = Home-Übersicht
-	document.addEventListener("dblclick", (e) => {
-		if (!closestOf(e, "#btnHome")) return;
-		e.preventDefault();
-		openHomeOverview();
-	});
-
-	// ＋ Neu-Menü der Karteikarten-Kopfzeile (render-anki.js, <details class="anki-new">):
-	// Auf-/Zuklappen macht der Browser nativ — hier nur schließen bei Außenklick oder
-	// nach einer gewählten Menü-Aktion (Neue Karte / Neuer Stapel / Import / Export).
-	document.addEventListener("click", (e) => {
-		if (!(e.target instanceof Element)) return;
-		document.querySelectorAll("details.anki-new[open]").forEach((d) => {
-			if (!d.contains(e.target) || e.target.closest(".anki-new-menu")) d.removeAttribute("open");
-		});
-	});
-
-	// FIX: Live-„Denkt nach…“-Box auf pointerdown — Rebuilds zwischen Mousedown/-up
-	// fraßen den click (render.js patcht zusätzlich in-place, das hier ist das Netz)
-	document.addEventListener("pointerdown", (e) => {
-		if (e.button !== undefined && e.button !== 0) return;
-		const t = closestOf(e, "#btnThinkLive");
-		if (!t) return;
-		e.preventDefault();
-		CHAT_FULLSCREEN.handleReasoningToggle(t);
-	});
-
-	// Mittelklick (auxclick mit e.button === 1): Seite in neuem Tab öffnen bzw. Tab schließen
-	document.addEventListener("auxclick", (e) => {
-		if (e.button !== 1) return;
-		const row = closestOf(e, "[data-page]");
-		if (row && row.dataset.page) {
-			e.preventDefault();
-			openPage(row.dataset.page, { newTab: true });
-			return;
+		// 3. Offene <details class="anki-new"> bei Außenklick oder gewählter Menü-Aktion schließen
+		if (ankiNewMenus.length && e.target instanceof Element) {
+			let inMenu;
+			for (let i = 0; i < ankiNewMenus.length; i++) {
+				const d = ankiNewMenus[i];
+				if (!d.hasAttribute("open")) continue;
+				if (!d.contains(e.target) || (inMenu ??= !!e.target.closest(".anki-new-menu"))) {
+					d.removeAttribute("open");
+				}
+			}
 		}
-		const tab = closestOf(e, "[data-tabopen]");
-		if (tab && tab.dataset.tabopen) {
-			e.preventDefault();
-			closeTab(tab.dataset.tabopen);
-			return;
-		}
-	});
 
-	// Klicks (Delegation) — alle interaktiven Elemente sind explizit gelistet,
-	// damit sie unabhängig vom Tag (button/span) zuverlässig ausgelöst werden.
-	const CLICKABLE = "[data-page],[data-set],[data-chat],[data-sidechat],[data-newchat],[data-newpage]," +
-		"[data-collapse],[data-crumbws],[data-tabopen],[data-tabclose],[data-tabnew],[data-undo],[data-difftoggle]," +
-		"[data-reasoningtoggle],[data-iconset],[data-coverset],[data-coverpick],[data-coverremove]," +
-		"[data-iconpick],[data-filedownload],[data-modelset],[data-chatdel],[data-chatsel],[data-chatselall],[data-chatselnone],[data-chatdelsel],[data-editmsg]," +
-		"[data-answerq],[data-refinetoggle],[data-refine],[data-inserttoggle],[data-insertmark]," +
-		"[data-ankitab],[data-ankistudy],[data-ankigrade],[data-ankishowback],[data-ankiwaitrefresh],[data-ankisort],[data-ankimore],[data-ankideckfilter],[data-ankizen]," +
-		"[data-ankisuspend],[data-ankiarchive],[data-ankiunarchive],[data-ankidel],[data-ankiedit],[data-ankinewcard],[data-cardeditorsave]," +
-		"[data-zipws]," +
-		"[data-deckopen],[data-decknew],[data-decksub],[data-deckrename],[data-deckdel],[data-deckarchive],[data-deckunarchive],[data-deckmenu],[data-deckduplicate],[data-deckstudyrepeat],[data-deckstudyall]," +
-		"[data-pagemenu],[data-pageopennew],[data-pagerename],[data-pageduplicate],[data-pagearchive],[data-pageunarchive],[data-pagetrash],[data-pagerestore],[data-pagepurge],[data-cardrestore],[data-cardpurge],[data-deckrestore],[data-deckpurge]," +
-		"[data-pagetemplate],[data-pagedb],[data-tplblank],[data-tplheft],[data-tpluse],[data-histversion],[data-renamename],[data-deckrenamename]," +
-		"[data-conflictopen],[data-conflictnav],[data-conflictresolve],[data-conflictpage],button";
-
-	document.addEventListener("click", async (e) => {
-		// Stapel-⋯ ZUERST, sonst zerstört closeOutside das Menü im selben Klick
+		// 4. Stapel-⋯ ZUERST, sonst zerstört closeOutside das Menü im selben Klick
 		if (await handleDeckMenuClick(e)) return;
 
-		// Topbar-Menüs (Teilen/⋯) VOR closeOutside; blurActive nötig, weil renderMain
-		// bei geschütztem Fokus (Editor/Titel) sonst nie neu zeichnet
+		// 5. Topbar-Menüs (Teilen/⋯) VOR closeOutside
 		const topMenuBtn = closestOf(e, "[data-sharemenu],[data-morepagemenu]");
 		if (topMenuBtn) {
 			e.preventDefault();
@@ -391,59 +401,80 @@ function wireEvents() {
 			const changed = POPOVERS.closeAll("top");
 			POPOVERS.blurActive();
 			S.topMenu = open ? which : null;
-			if (changed.sidebar) renderSidebar();
-			renderMain();
+			if (changed.sidebar) RENDER.renderSidebar();
+			RENDER.renderMain();
 			return;
 		}
 
 		const t = closestOf(e, CLICKABLE);
-		// Eine Außenklick-Logik für alle Popovers (Anhang, Modell, Seite, Stapel, Topbar).
 		const closedPopovers = POPOVERS.closeOutside(e.target);
-		if (closedPopovers.model) renderModelMenu();
-		if (closedPopovers.sidebar) renderSidebar();
-		if (closedPopovers.main) renderMain();
-		if (!t) return;
-		await runClickAction(t, e);
+		if (closedPopovers.model) RENDER.renderModelMenu();
+		if (closedPopovers.sidebar) RENDER.renderSidebar();
+		if (closedPopovers.main) RENDER.renderMain();
+		if (t) await runClickAction(t, e);
 	});
 
-	// Eingaben (Delegation) — inkl. Live-Vorschau im Split-Modus
-	// PERF (10. Juli): Anki-Suche debounced — vorher Full-Render der Browser-Tabelle pro Tastendruck
+	// Home: Doppelklick = Home-Übersicht
+	document.addEventListener("dblclick", (e) => {
+		if (!closestOf(e, "#btnHome")) return;
+		e.preventDefault();
+		TABS.openHomeOverview();
+	});
+
+	// Live-„Denkt nach…“-Box auf pointerdown (resistent gegen Rebuilds zwischen Down und Up)
+	document.addEventListener("pointerdown", (e) => {
+		if (e.button !== undefined && e.button !== 0) return;
+		const t = closestOf(e, "#btnThinkLive");
+		if (!t) return;
+		e.preventDefault();
+		CHAT_FULLSCREEN.handleReasoningToggle(t);
+	});
+
+	// Mittelklick: Seite in neuem Tab öffnen bzw. Tab schließen
+	document.addEventListener("auxclick", (e) => {
+		if (e.button !== 1) return;
+		const row = closestOf(e, "[data-page]");
+		if (row?.dataset.page) {
+			e.preventDefault();
+			TABS.openPage(row.dataset.page, { newTab: true });
+			return;
+		}
+		const tab = closestOf(e, "[data-tabopen]");
+		if (tab?.dataset.tabopen) {
+			e.preventDefault();
+			TABS.closeTab(tab.dataset.tabopen);
+		}
+	});
+
+	// Eingaben (Delegation) — Lookup statt if-Kette
 	const debouncedAnkiSearch = U.debounce((value, pos) => {
 		S.ankiSearch = value;
-		renderAnki($("main"));
+		RENDER_ANKI.renderAnki(getMain());
 		const inp = $("ankiSearch");
 		if (inp) { inp.focus(); inp.selectionStart = inp.selectionEnd = pos; }
 	}, 150);
-	document.addEventListener("input", (e) => {
-		if (e.target.id === "chatInput" || e.target.id === "mainChatInput") syncComposer(e.target);
-		// Bibliotheks-Filter: live filtern, Fokus + Cursorposition nach dem Neuaufbau erhalten
-		if (e.target.id === "libFilter") {
-			LIBRARY.handleFilterInput(e);
-		}
-		// KI-Einstellungen: Modelle live filtern. Nur die Liste wird neu gezeichnet,
-		// das Suchfeld selbst nicht — Fokus und Cursor bleiben von allein.
-		if (e.target.id === "inpModelSearch") {
-			S.modelQuery = e.target.value;
-			SETTINGS.paintSettingsModels();
-		}
-		if (e.target.id === "settingsSearch") SETTINGS.updateSettingsSearch(e.target.value);
-		if (e.target.matches?.("[data-settings-explicit]")) SETTINGS.refreshSettingsDirtyState();
-		// Karten-Browser: live suchen (debounced), Fokus + Cursorposition erhalten
-		if (e.target.id === "ankiSearch") {
-			const pos = e.target.selectionStart;
-			debouncedAnkiSearch(e.target.value, pos);
-		}
+
+	const INPUT_BY_ID = dict({
+		chatInput: (e) => syncComposer(e.target),
+		mainChatInput: (e) => syncComposer(e.target),
+		libFilter: (e) => LIBRARY.handleFilterInput(e),
+		inpModelSearch: (e) => { S.modelQuery = e.target.value; SETTINGS.paintSettingsModels(); },
+		settingsSearch: (e) => SETTINGS.updateSettingsSearch(e.target.value),
+		ankiSearch: (e) => debouncedAnkiSearch(e.target.value, e.target.selectionStart),
 	});
+
+	document.addEventListener("input", (e) => {
+		const target = e.target;
+		INPUT_BY_ID[target.id]?.(e);
+		if (target.hasAttribute?.("data-settings-explicit")) SETTINGS.refreshSettingsDirtyState();
+	});
+
 	document.addEventListener("change", async (e) => {
-		// DB-Tabellen: Zellwert als normales pageUpdate (Verlauf/Diff/Sync greifen).
-		// Zusammengelegt: es gab zwei change-Listener am document (Zwillinge, die mit der
-		// Zeit auseinanderlaufen) — jetzt EIN Einstiegspunkt für alle change-Ereignisse.
 		const cell = closestOf(e, ".db-cell");
 		if (cell) {
 			const row = S.pages[cell.dataset.dbrow];
 			if (!row) return;
-			const props = { ...(row.props || {}) };
-			props[cell.dataset.dbcol] = cell.value;
+			const props = { ...(row.props || {}), [cell.dataset.dbcol]: cell.value };
 			await STATE.dispatch("pageUpdate", { id: row.id, patch: { props } });
 			return;
 		}
@@ -451,99 +482,110 @@ function wireEvents() {
 	});
 
 	wireSidebarEvents();
-	// Chat-Formulare (Panel + Vollbild) per Delegation — Vollbild-Form wird pro Render neu erzeugt
-	const CHAT_FORMS = { chatForm: ["chatInput", "side"], mainChatForm: ["mainChatInput", "full"] };
+
+	// Chat-Formulare (Panel + Vollbild) per Delegation
 	document.addEventListener("submit", async (e) => {
 		const def = CHAT_FORMS[e.target.id];
 		if (!def) return;
 		e.preventDefault();
-		// ⏹ Läuft gerade eine Antwort, bricht der Senden-Button sie ab statt zu senden
-		const full = def[1] === "full", id = full ? S.currentChatId : S.sideChatId;
-		if (S.aiBusy && S.aiActiveChatType === def[1] && S.aiActiveChatId === id) { AI.abortActive(); return; }
+		const type = def[1];
+		const id = type === "full" ? S.currentChatId : S.sideChatId;
+		if (S.aiBusy && S.aiActiveChatType === type && S.aiActiveChatId === id) { AI.abortActive(); return; }
 		if (S.aiBusy) { U.toast("Eine KI-Antwort läuft bereits im Hintergrund.", "error"); return; }
 		const inp = $(def[0]);
 		const text = inp.value.trim();
-		inp.value = ""; syncComposer(inp);
-		await sendChatMessage(text, def[1]);
+		inp.value = "";
+		syncComposer(inp);
+		await CHAT_FULLSCREEN.sendChatMessage(text, type);
 	});
-	// Enter sendet, Shift+Enter = Zeilenumbruch (Seitenpanel + Vollbild-Chat)
+
+	// Enter sendet, Shift+Enter = Zeilenumbruch
 	document.addEventListener("keydown", (e) => {
 		if (e.key !== "Enter" || e.isComposing) return;
-		// Enter im Seitentitel: kein Zeilenumbruch, weiter in den ersten Textblock (change speichert den Titel).
-		if (e.target.id === "pageTitle") {
+		const id = e.target.id;
+		if (id === "pageTitle") {
 			e.preventDefault();
 			const first = document.querySelector("#blockEditor .blk-text[contenteditable=\"true\"]");
 			if (first) first.focus(); else e.target.blur();
 			return;
 		}
 		if (e.shiftKey) return;
-		if (e.target.id === "chatInput") { e.preventDefault(); $("chatForm").requestSubmit(); }
-		else if (e.target.id === "mainChatInput") { e.preventDefault(); $("mainChatForm").requestSubmit(); }
+		const formId = CHAT_FORM_BY_INPUT[id];
+		if (formId) {
+			e.preventDefault();
+			$(formId)?.requestSubmit();
+		}
 	});
 
-	// Debug-Button nach jedem Chat-Render nachrüsten (nur großer Chat, nie Seiten-Panel)
-	// PERF: Während die KI streamt, ändert sich #main hunderte Mal pro Antwort — der
-	// Observer suchte bei JEDER Änderung im DOM (und löste sich mit dem eingefügten Knopf
-	// gleich selbst wieder aus). Jetzt wird pro Frame höchstens einmal nachgerüstet.
-	const main = $("main");
-	if (main) {
+	// Voice-Button im großen Chat nach DOM-Updates rAF-gebündelt nachrüsten (ohne Closure pro Frame)
+	if (mainEl) {
 		let mountQueued = false;
+		const flushVoiceMount = () => {
+			mountQueued = false;
+			mountFullChatVoiceButton();
+		};
 		new MutationObserver(() => {
 			if (mountQueued) return;
 			mountQueued = true;
-			requestAnimationFrame(() => { mountQueued = false; mountFullChatVoiceButton(); });
-		}).observe(main, { childList: true, subtree: true });
+			requestAnimationFrame(flushVoiceMount);
+		}).observe(mainEl, { childList: true, subtree: true });
 	}
 	mountFullChatVoiceButton();
 
-
-	// Tastenkombinationen (Shortcuts) registrieren
 	SHORTCUTS.wireShortcuts();
-	// Langen geklebten Text automatisch als .txt-Anhang behandeln statt im Feld auszuschreiben
-	document.addEventListener("paste", (e) => {
-		CHAT_FULLSCREEN.handlePaste(e);
-	});
+	document.addEventListener("paste", (e) => CHAT_FULLSCREEN.handlePaste(e));
 
-	// 📱 FIX Tastatur & Chat-Verschiebung:
-	// Wird die Bildschirmtastatur (Chat, Suche, Notiz) geschlossen, muss
-	// die Verschiebung zuverlässig zurückgesetzt werden — sowohl am Window
-	// als auch an #main, wo Chat und mobile Shell sonst oben hängen bleiben.
+	// Tastatur- & Chat-Viewport-Reset: Reads vor Writes bündeln, Timer deduplizieren
+	const vv = window.visualViewport;
 	const isEditing = () => {
 		const a = document.activeElement;
 		return !!a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable);
 	};
-	const viewportDisplaced = () => {
-		const main = document.getElementById("main");
-		const mainScrolled = !!main && (S.view === "chat" || !!main.querySelector(".chat-full-wrap")) && main.scrollTop > 0;
-		return window.scrollY > 0 || document.documentElement.scrollTop > 0 || document.body.scrollTop > 0 ||
-			(window.visualViewport && window.visualViewport.offsetTop > 0) || mainScrolled;
-	};
 	const resetViewportScroll = () => {
-		if (isEditing() || !viewportDisplaced()) return;
-		window.scrollTo(0, 0);
-		if (document.documentElement) document.documentElement.scrollTop = 0;
-		if (document.body) document.body.scrollTop = 0;
-		const main = document.getElementById("main");
-		if (main && (S.view === "chat" || main.querySelector(".chat-full-wrap"))) {
-			main.scrollTop = 0;
+		if (isEditing()) return;
+		const docEl = document.documentElement;
+		const body = document.body;
+		const main = getMain();
+		const isChatMain = !!main && (S.view === "chat" || !!main.querySelector(".chat-full-wrap"));
+
+		// Alle Layout-Reads gebündelt vor den Writes
+		const winY = window.scrollY;
+		const docTop = docEl ? docEl.scrollTop : 0;
+		const bodyTop = body ? body.scrollTop : 0;
+		const vvTop = vv ? vv.offsetTop : 0;
+		const mainTop = isChatMain ? main.scrollTop : 0;
+
+		if (!(winY > 0 || docTop > 0 || bodyTop > 0 || vvTop > 0 || mainTop > 0)) return;
+
+		if (winY > 0 || docTop > 0 || bodyTop > 0 || vvTop > 0) window.scrollTo(0, 0);
+		if (docTop > 0) docEl.scrollTop = 0;
+		if (bodyTop > 0) body.scrollTop = 0;
+		if (mainTop > 0) main.scrollTop = 0;
+	};
+
+	const resetTimers = [0, 0, 0];
+	const scheduleResetViewport = () => {
+		for (let i = 0; i < RESET_DELAYS.length; i++) {
+			clearTimeout(resetTimers[i]);
+			resetTimers[i] = setTimeout(resetViewportScroll, RESET_DELAYS[i]);
 		}
 	};
-	const scheduleResetViewport = () => {
-		setTimeout(resetViewportScroll, 50);
-		setTimeout(resetViewportScroll, 180);
-		setTimeout(resetViewportScroll, 360);
-	};
-	if (window.visualViewport) {
+
+	if (vv) {
 		let kbOpen = false;
-		window.visualViewport.addEventListener("resize", () => {
-			const open = window.visualViewport.height < window.innerHeight * 0.85;
+		vv.addEventListener("resize", () => {
+			const open = vv.height < window.innerHeight * 0.85;
 			if (kbOpen && !open) scheduleResetViewport();
 			kbOpen = open;
 		});
 	}
+
+	let focusOutTimer = 0;
 	document.addEventListener("focusout", (e) => {
-		if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {
-			setTimeout(() => {
+		const tag = e.target?.tagName;
+		if (tag === "INPUT" || tag === "TEXTAREA") {
+			clearTimeout(focusOutTimer);
+			focusOutTimer = setTimeout(() => {
 				if (!isEditing()) scheduleResetViewport();
 			}, 60);
 		}
@@ -558,7 +600,6 @@ export const APP = {
 	newPageFlow,
 	startNewChat,
 	createPageInNewTab,
-	// Für Strg+K-Aktionen (search.js) — „Karten verwalten“ & Co.
 	openAnki,
 	setAnkiZen,
 	rateAndReviewCard,

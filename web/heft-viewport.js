@@ -1,373 +1,419 @@
 "use strict";
 
 // Heft-Ansicht: Zoom, Verschieben, Seiten- und Detail-Kacheln sowie Finger-Gesten.
-// Aus heft.js herausgelöst; Seiteninhalt, Stift und Werkzeuge bleiben dort.
-// Den Zustand (Dokument, Zeichenflächen) liest sie aus st (heft.js), die Zeichenfunktionen kommen
-// über ctx; die Ansicht selbst (view, fitScale, Kacheln) lebt hier.
+// Liest Dokument/Zeichenflächen aus st (heft.js), Zeichenfunktionen über ctx.
 
 import { U } from "./util.js";
 import { PAGE_W, PAGE_H, pageHeight } from "./heft-document-core.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
 import { createHeftGestures } from "./heft-gestures.js";
 
+const ZOOM_MIN = 0.4, ZOOM_MAX = 6;
+const PAD_X = 18, PAD_BOTTOM = 56;
+const MAX_RENDER_DPR = 3, MAX_RENDER_PIXELS = 6_000_000, MAX_CANVAS_DIM = 4096;
+
+const padTop = () => (window.innerWidth < 640 ? 36 : 46);
+const snapPx = (v, dpr) => Math.round(v * dpr) / dpr;
+const emptyGeometry = () => ({ viewport: null, content: { w: 1, h: 1 }, pages: [] });
+const readRadius = (el) => (el ? parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0 : 0);
+
+function clearCtx(x, cv) {
+	x.setTransform(1, 0, 0, 1, 0, 0);
+	x.clearRect(0, 0, cv.width, cv.height);
+}
+
+function tileTransform(x, t) {
+	const f = t.dpr * t.k, s = t.dpr * t.scale;
+	x.setTransform(s, 0, 0, s, -t.x * f, -t.y * f);
+}
+
+function budgetDpr(w, h, nativeDpr) {
+	const bw = Math.max(1, w), bh = Math.max(1, h);
+	return Math.max(0.5, Math.min(nativeDpr, Math.sqrt(MAX_RENDER_PIXELS / (bw * bh)), MAX_CANVAS_DIM / Math.max(bw, bh)));
+}
+
 export function createHeftViewport(st, ctx) {
 	let scale = 1, fitScale = 1;
 	let detailVisible = new Set();
-
-	// --- Ansicht: EINE Wahrheit (26. Juli, Neubau) ---------------------------
-	// view = { x, y, k }: x/y ist die linke obere Ecke des sichtbaren Bereichs in
-	// BASIS-Pixeln (Layout ohne Zoom), k der Zoomfaktor. Angewendet wird
-	// ausschliesslich ein CSS-transform auf .heft-pages. Kein natives Scrollen, kein
-	// Umlayouten beim Zoomen, keine Nachkorrektur: der Punkt unter den Fingern bleibt
-	// per Konstruktion stehen. Dadurch sind keepAnchor, flipGlide, setZoom/queueZoom,
-	// das Grid-Zentrieren und das Wachsen der Zeichenflaechen beim Zoomen entfallen.
-	const ZOOM_MIN = 0.4, ZOOM_MAX = 6;
-	const view = { x: 0, y: 0, k: 1 };
-	const PAD_X = 18, PAD_BOTTOM = 56;
-	const padTop = () => (window.innerWidth < 640 ? 36 : 46);
-
-	// Die Basis-Seite hat jetzt eine FESTE Groesse (fit, unabhaengig vom Zoom),
-	// deshalb darf sie in voller Geraeteauflaesung gefuellt werden. Die alte Grenze
-	// von 1.5 stammte aus der Zeit, als die Zeichenflaeche mit dem Zoom mitwuchs -
-	// auf einem 2x/3x-Bildschirm war dadurch jede Schrift dauerhaft weich.
-	const MAX_RENDER_DPR = 3, MAX_RENDER_PIXELS = 6_000_000, MAX_CANVAS_DIM = 4096;
 	let zoomSettleTimer = 0, gesturePrefetchTimer = 0;
+	let geometry = emptyGeometry();
+	let layoutW = -1, layoutH = -1;
+	let cachedHost = null, cachedScroll = null, cachedPages = null, lastTransform = "";
+
+	// Ansicht: { x, y, k } in Basis-Pixeln (Layout ohne Zoom); ausschließlich CSS-transform auf .heft-pages.
+	const view = { x: 0, y: 0, k: 1 };
 	const gesture = {
 		pts: new Map(), pinch: null, last: null, maxCount: 0, moved: false, startedAt: 0, restore: null,
 		raf: 0, fling: 0, anim: null, paintZoom: false, vx: 0, vy: 0, lastT: 0,
 		lastTap: 0, tapX: 0, tapY: 0, lastTwoTap: 0,
 	};
-	const scrollEl = () => (st.host ? st.host.querySelector(".heft-scroll") : null);
-	const pagesEl = () => (st.host ? st.host.querySelector(".heft-pages") : null);
+
 	const clamp = (v, lo, hi) => U.clamp(v, lo, hi);
-	// Geometrie aendert sich nur bei layout()/DOM-Neuaufbau. Die alten Getter
-	// erzwangen dagegen in jedem Scroll-Frame mehrere synchrone Layout-Messungen.
-	let geometry = { viewport: null, content: { w: 1, h: 1 }, pages: [] };
 	const viewport = () => geometry.viewport;
 	const contentSize = () => geometry.content;
+	const nativeRenderDpr = () => Math.min(MAX_RENDER_DPR, (window.devicePixelRatio || 1) * 1.5);
+
+	function syncDomCache() {
+		const host = st.host || null;
+		if (host !== cachedHost) {
+			cachedHost = host;
+			cachedScroll = cachedPages = null;
+			lastTransform = "";
+		}
+	}
+	function scrollEl() {
+		syncDomCache();
+		if (!cachedHost) return null;
+		if (!cachedScroll || !cachedScroll.isConnected) cachedScroll = cachedHost.querySelector(".heft-scroll");
+		return cachedScroll;
+	}
+	function pagesEl() {
+		syncDomCache();
+		if (!cachedHost) return null;
+		if (!cachedPages || !cachedPages.isConnected) {
+			cachedPages = cachedHost.querySelector(".heft-pages");
+			lastTransform = "";
+		}
+		return cachedPages;
+	}
+
 	function refreshGeometry(vp) {
 		const scroll = scrollEl(), pgs = pagesEl();
-		if (!scroll || !pgs) { geometry = { viewport: null, content: { w: 1, h: 1 }, pages: [] }; return; }
+		if (!scroll || !pgs) { geometry = emptyGeometry(); return; }
 		const rect = vp || scroll.getBoundingClientRect();
+		const slots = st.pageSlots, canvases = st.canvases;
+		const pages = new Array(slots.length);
+		for (let i = 0; i < slots.length; i++) {
+			const slot = slots[i], base = canvases[i];
+			if (!slot || !base) { pages[i] = null; continue; }
+			const sTop = slot.offsetTop, bLeft = base.offsetLeft, bTop = base.offsetTop;
+			pages[i] = {
+				top: sTop, height: slot.offsetHeight,
+				x: slot.offsetLeft + bLeft, y: sTop + bTop,
+				w: base.offsetWidth, h: base.offsetHeight,
+				baseLeft: bLeft, baseTop: bTop,
+			};
+		}
 		geometry = {
 			viewport: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
 			content: { w: pgs.offsetWidth, h: pgs.offsetHeight },
-			pages: st.pageSlots.map((slot, i) => {
-				const base = st.canvases[i];
-				return slot && base ? {
-					top: slot.offsetTop, height: slot.offsetHeight,
-					x: slot.offsetLeft + base.offsetLeft, y: slot.offsetTop + base.offsetTop,
-					w: base.offsetWidth, h: base.offsetHeight,
-					baseLeft: base.offsetLeft, baseTop: base.offsetTop,
-				} : null;
-			}),
+			pages,
 		};
 	}
 
 	function stopAnim() {
 		if (gesture.raf) cancelAnimationFrame(gesture.raf);
 		if (gesture.fling) cancelAnimationFrame(gesture.fling);
-		gesture.raf = gesture.fling = 0; gesture.paintZoom = false;
+		gesture.raf = gesture.fling = 0;
+		gesture.paintZoom = false;
 		if (gesturePrefetchTimer) { clearTimeout(gesturePrefetchTimer); gesturePrefetchTimer = 0; }
 		if (gesture.anim) { gesture.anim(); gesture.anim = null; }
 	}
 	function navReset() {
-		stopAnim(); gesture.pts.clear();
-		gesture.pinch = null; gesture.last = null; gesture.maxCount = 0; gesture.moved = false;
-		gesture.vx = gesture.vy = 0; gesture.lastTap = 0; gesture.lastTwoTap = 0; gesture.restore = null;
+		stopAnim();
+		gesture.pts.clear();
+		gesture.pinch = gesture.last = gesture.restore = null;
+		gesture.maxCount = gesture.vx = gesture.vy = gesture.lastTap = gesture.lastTwoTap = 0;
+		gesture.moved = false;
 	}
-	// Grenzen an EINER Stelle: passt der Inhalt in die Ansicht, wird zentriert,
-	// sonst am Rand gestoppt.
+
 	function clampView(v) {
-		const vp = viewport(); if (!vp) return v;
-		const c = contentSize();
+		const vp = geometry.viewport;
+		if (!vp) return v;
+		const c = geometry.content;
 		v.k = clamp(v.k, ZOOM_MIN, ZOOM_MAX);
 		const vw = vp.width / v.k, vh = vp.height / v.k;
 		v.x = c.w <= vw ? (c.w - vw) / 2 : clamp(v.x, 0, c.w - vw);
 		v.y = c.h <= vh ? (c.h - vh) / 2 : clamp(v.y, 0, c.h - vh);
 		return v;
 	}
-	// Die EINZIGE Stelle, die die Ansicht auf den Bildschirm bringt.
-	// Waehrend einer Geste wird NUR das transform gesetzt (billig, deshalb
-	// fluessig) und der Layer per will-change fixiert. Beim Abschluss bzw. nach
-	// einer kurzen Pause wird der Layer wieder FREIGEGEBEN und alles in echter
-	// Aufloesung gezeichnet. Genau das fehlte: ein dauerhaftes
-	// will-change: transform friert die Rasterung des Layers auf einer Zoomstufe
-	// ein, der Browser skaliert danach nur noch ein altes Bild hoch - alles wirkte
-	// unscharf.
+
+	function onPaintFrame() {
+		const isZoom = !!gesture.paintZoom;
+		gesture.raf = 0;
+		gesture.paintZoom = false;
+		paintView(false, isZoom);
+	}
+	function onZoomSettle() {
+		zoomSettleTimer = 0;
+		sharpen();
+	}
+	function onGesturePrefetch() {
+		gesturePrefetchTimer = 0;
+		if (st.host && st.doc) renderVisibleBasePages();
+	}
+
 	function paintView(commit, zooming = false) {
-		const pgs = pagesEl(); if (!pgs) return;
+		const pgs = pagesEl();
+		if (!pgs) return;
 		clampView(view);
 		scale = fitScale * view.k;
-		// Vor dem Transform-Schreibzugriff promoten. Vorher kam will-change erst
-		// DANACH; Safari musste den riesigen Seiten-Layer im ersten Bewegungsframe
-		// synchron neu zusammensetzen — der sichtbare Ruck direkt beim Losscrollen.
 		if (!commit && pgs.style.willChange !== "transform") pgs.style.willChange = "transform";
-		// Auf GANZE Geraetepixel einrasten. Eine gebrochene Verschiebung laesst den
-		// Browser den ganzen Layer neu abtasten (bilinear) - Striche, Schrift und
-		// importierte PDF-Seiten werden dadurch weich, obwohl die Aufloesung stimmt.
-		const dprSnap = window.devicePixelRatio || 1;
-		const snap = (v) => Math.round(v * dprSnap) / dprSnap;
-		pgs.style.transform = "translate(" + snap(-view.x * view.k) + "px, " + snap(-view.y * view.k) + "px) scale(" + view.k.toFixed(4) + ")";
-		positionDetailLayers();
+
+		const dpr = window.devicePixelRatio || 1;
+		const tr = `translate(${snapPx(-view.x * view.k, dpr)}px, ${snapPx(-view.y * view.k, dpr)}px) scale(${view.k.toFixed(4)})`;
+		if (tr !== lastTransform) {
+			pgs.style.transform = tr;
+			lastTransform = tr;
+		}
+		positionDetailLayers(dpr);
+
 		if (!commit) {
-			// Während der Geste nur die bereits gerasterte Fläche verschieben. Eine
-			// vollständige Seitenprüfung pro Frame blockierte Safari beim Scrollen.
-			if (zooming) scheduleZoomSettleRender();
-			else scheduleGesturePrefetch();
+			if (zooming) {
+				clearTimeout(zoomSettleTimer);
+				zoomSettleTimer = setTimeout(onZoomSettle, 110);
+			} else {
+				if (gesturePrefetchTimer) clearTimeout(gesturePrefetchTimer);
+				gesturePrefetchTimer = setTimeout(onGesturePrefetch, 80);
+			}
 			return;
 		}
 		if (gesturePrefetchTimer) { clearTimeout(gesturePrefetchTimer); gesturePrefetchTimer = 0; }
-		clearTimeout(zoomSettleTimer); zoomSettleTimer = 0;
+		if (zoomSettleTimer) { clearTimeout(zoomSettleTimer); zoomSettleTimer = 0; }
 		sharpen();
 	}
-	// Scharf machen: Layer freigeben, damit der Browser neu rastert, dann Seiten
-	// und Detail-Kacheln fuer die aktuelle Zoomstufe fuellen.
+
 	function sharpen() {
-		const pgs = pagesEl(); if (!pgs) return;
-		pgs.style.willChange = "auto";
-		// Ein abgeschlossener Zoom oder ein Layoutwechsel (z. B. Seitenleiste)
-		// braucht immer eine Kachel fuer die EXAKT aktuelle Fit-/Zoomstufe.
-		// Eine nur geometrisch noch abdeckende alte Kachel darf hier nicht bleiben:
-		// WebKit skaliert sie sonst hoch und das Heft wirkt dauerhaft unscharf.
+		const pgs = pagesEl();
+		if (!pgs) return;
+		if (pgs.style.willChange !== "auto") pgs.style.willChange = "auto";
 		renderVisiblePages(false, true);
 		ctx.viewChanged();
 	}
+
 	function schedulePaint(zooming = false) {
 		gesture.paintZoom = gesture.paintZoom || zooming;
 		const pgs = pagesEl();
 		if (pgs && pgs.style.willChange !== "transform") pgs.style.willChange = "transform";
-		if (gesture.raf) return;
-		gesture.raf = requestAnimationFrame(() => {
-			const isZoom = !!gesture.paintZoom;
-			gesture.raf = 0; gesture.paintZoom = false;
-			paintView(false, isZoom);
-		});
+		if (!gesture.raf) gesture.raf = requestAnimationFrame(onPaintFrame);
 	}
-	// Basis-Auflösung einer Seite in ihrem Format (Breite fest, Höhe je Seite), im Pixel-Budget.
-	function baseRaster(pg) {
-		const nativeDpr = Math.min(MAX_RENDER_DPR, (window.devicePixelRatio || 1) * 1.5);
+
+	function ensureBaseCanvas(i, cv, pg, nativeDpr) {
 		const pageW = PAGE_W * fitScale, pageH = pageHeight(pg) * fitScale;
-		const pixelBudgetDpr = Math.sqrt(MAX_RENDER_PIXELS / Math.max(1, pageW * pageH));
-		const edgeBudgetDpr = MAX_CANVAS_DIM / Math.max(pageW, pageH);
-		return { pageW, pageH, safeDpr: Math.max(0.5, Math.min(nativeDpr, pixelBudgetDpr, edgeBudgetDpr)) };
-	}
-	function renderVisibleBasePages() {
-		if (!st.doc) return;
-		const pages = st.doc.pages;
-		for (const i of visiblePageIndices()) {
-			const cv = st.canvases[i];
-			if (!cv) continue;
-			const { pageW, pageH, safeDpr } = baseRaster(pages[i]);
-			cv.__heftDpr = safeDpr; cv.__heftScale = fitScale;
-			const w = Math.max(1, Math.round(pageW * safeDpr));
-			const h = Math.max(1, Math.round(pageH * safeDpr));
-			const needsRender = cv.width !== w || cv.height !== h;
+		const safeDpr = budgetDpr(pageW, pageH, nativeDpr);
+		cv.__heftDpr = safeDpr;
+		cv.__heftScale = fitScale;
+		const w = Math.max(1, Math.round(pageW * safeDpr));
+		const h = Math.max(1, Math.round(pageH * safeDpr));
+		if (cv.width !== w || cv.height !== h) {
 			if (cv.width !== w) cv.width = w;
 			if (cv.height !== h) cv.height = h;
-			if (needsRender) ctx.redrawBasePageAsync(i);
+			ctx.redrawBasePageAsync(i);
 		}
 	}
-	function scheduleGesturePrefetch() {
-		// Debounce statt Throttle: kontinuierliches Scrollen darf nie mitten in der
-		// Bewegung Canvas-Seiten rasterisieren. Ein Touch-Ende rendert ohnehin sofort.
-		if (gesturePrefetchTimer) clearTimeout(gesturePrefetchTimer);
-		gesturePrefetchTimer = setTimeout(() => {
-			gesturePrefetchTimer = 0;
-			if (st.host && st.doc) renderVisibleBasePages();
-		}, 80);
+
+	function renderVisibleBasePages() {
+		if (!st.doc) return;
+		const pages = st.doc.pages, canvases = st.canvases, nativeDpr = nativeRenderDpr();
+		const vis = visiblePageIndices();
+		for (let idx = 0; idx < vis.length; idx++) {
+			const i = vis[idx], cv = canvases[i];
+			if (cv) ensureBaseCanvas(i, cv, pages[i], nativeDpr);
+		}
 	}
-	// Punkt unter (clientX, clientY) festhalten: ein Schritt, keine Korrektur.
-	function zoomAt(nextK, clientX, clientY, commit) {
-		const vp = viewport(); if (!vp) return;
+
+	function focalZoom(nextK, clientX, clientY) {
+		const vp = geometry.viewport;
+		if (!vp) return null;
 		const k = clamp(nextK, ZOOM_MIN, ZOOM_MAX);
-		const bx = view.x + (clientX - vp.left) / view.k, by = view.y + (clientY - vp.top) / view.k;
-		view.k = k; view.x = bx - (clientX - vp.left) / k; view.y = by - (clientY - vp.top) / k;
+		const dx = clientX - vp.left, dy = clientY - vp.top;
+		const inv = 1 / view.k - 1 / k;
+		return { x: view.x + dx * inv, y: view.y + dy * inv, k };
+	}
+
+	function zoomAt(nextK, clientX, clientY, commit) {
+		const target = focalZoom(nextK, clientX, clientY);
+		if (!target) return;
+		view.x = target.x; view.y = target.y; view.k = target.k;
 		if (commit) paintView(true); else schedulePaint(true);
 	}
+
 	function animateTo(nx, ny, nk, dur = 300) {
 		stopAnim();
 		const pgs = pagesEl();
 		if (pgs && pgs.style.willChange !== "transform") pgs.style.willChange = "transform";
-		const from = { x: view.x, y: view.y, k: view.k };
+		const fx = view.x, fy = view.y, fk = view.k;
 		const to = clampView({ x: nx, y: ny, k: nk });
-		const zooming = Math.abs(to.k - from.k) > 0.0001;
+		const dx = to.x - fx, dy = to.y - fy, dk = to.k - fk;
+		const zooming = Math.abs(dk) > 0.0001;
 		gesture.anim = U.animate(dur, (t, e) => {
-			view.x = from.x + (to.x - from.x) * e;
-			view.y = from.y + (to.y - from.y) * e;
-			view.k = from.k + (to.k - from.k) * e;
+			view.x = fx + dx * e;
+			view.y = fy + dy * e;
+			view.k = fk + dk * e;
 			paintView(t >= 1, zooming);
 			if (t >= 1) gesture.anim = null;
 		});
 	}
-	// Alle Seiten, die hoechstens pad Basis-Pixel vom sichtbaren Bereich entfernt sind.
+
+	function animateZoom(target, clientX, clientY, dur = 280) {
+		const t = focalZoom(target, clientX, clientY);
+		if (t) animateTo(t.x, t.y, t.k, dur);
+	}
+
 	function pageIndicesWithin(pad) {
-		const vp = viewport(); if (!vp) return [];
-		const vh = vp.height / view.k;
-		const top = view.y - pad, bot = view.y + vh + pad, out = [];
-		geometry.pages.forEach((page, i) => {
-			if (!page) return;
-			if (page.top + page.height >= top && page.top <= bot) out.push(i);
-		});
+		const vp = geometry.viewport;
+		if (!vp) return [];
+		const top = view.y - pad, bot = view.y + vp.height / view.k + pad;
+		const pages = geometry.pages, out = [];
+		for (let i = 0; i < pages.length; i++) {
+			const p = pages[i];
+			if (p && p.top + p.height >= top && p.top <= bot) out.push(i);
+		}
 		return out;
 	}
-	// Gezeichnet wird eine ganze Bildschirmhoehe im Voraus, damit eine Seite schon
-	// fertig ist, bevor sie ins Bild kommt.
+
 	function visiblePageIndices() {
-		const vp = viewport(); if (!vp) return [];
+		const vp = geometry.viewport;
+		if (!vp) return [];
 		return pageIndicesWithin(Math.max(400, (vp.height / view.k) * 1.2));
 	}
-	// Detail-Kachel: deckt den sichtbaren Teil einer Seite scharf ab. Alles in
-	// BASIS-Pixeln aus view gerechnet (nicht aus getBoundingClientRect) — deshalb
-	// stimmt die Kachel auch mitten in einer Geste, und ihre Kosten haengen an der
-	// Bildschirmgroesse statt am Zoomfaktor.
-	function tileDpr(r) {
-		// Die Kachel ist die EINZIGE Quelle der Schärfe (die Basis-Seite bleibt bei fit) — sie darf
-		// deshalb die volle Geräteauflösung nutzen. Die alte 2er-Grenze machte 3x-Bildschirme
-		// dauerhaft weich, obwohl das Pixel-Budget noch Luft hatte.
-		// Überabtastung: bei Bildschirm-Zoom (k≈1) ist die Schrift sonst nur so fein wie ein
-		// Gerätepixel — 1,5× rendern und vom Browser herunterskalieren lassen macht dünne
-		// Striche deutlich glatter. Beim Hineinzoomen schneidet das Pixel-Budget unten das
-		// von selbst wieder weg.
-		const native = Math.min(MAX_RENDER_DPR, (window.devicePixelRatio || 1) * 1.5);
-		const w = Math.max(1, r.w * view.k), h = Math.max(1, r.h * view.k);
-		return Math.max(0.5, Math.min(native, Math.sqrt(MAX_RENDER_PIXELS / (w * h)), MAX_CANVAS_DIM / Math.max(w, h)));
-	}
-	function tileTransform(x, t) {
-		const f = t.dpr * t.k;
-		x.setTransform(t.dpr * t.scale, 0, 0, t.dpr * t.scale, -t.x * f, -t.y * f);
-	}
-	// layerRectFor arbeitet in Layout-Pixeln: diese Werte bestimmen Position und
-	// Größe des CSS-Canvas. Striche und Bilder liegen dagegen in den festen
-	// Seiten-Pixeln (PAGE_W/PAGE_H). Culling muss deshalb zurück in Seiten-Pixel
-	// umgerechnet werden. Ohne diese Umrechnung verschwanden auf iPadOS je nach
-	// fitScale ganze Strichbereiche beim Zoom.
+
 	function pageRectForTile(r, f = fitScale) {
-		const scaleForPage = Math.max(0.0001, f || 1);
-		return { x: r.x / scaleForPage, y: r.y / scaleForPage, w: r.w / scaleForPage, h: r.h / scaleForPage };
+		const inv = 1 / Math.max(0.0001, f || 1);
+		return { x: r.x * inv, y: r.y * inv, w: r.w * inv, h: r.h * inv };
 	}
-	function pageOrigin(i) {
-		return geometry.pages[i] || null;
-	}
+
 	function layerRectFor(i, over = 64) {
-		const vp = viewport(), o = pageOrigin(i);
+		const vp = geometry.viewport, o = geometry.pages[i];
 		if (!vp || !o) return null;
-		const vw = vp.width / view.k, vh = vp.height / view.k;
-		// Auf ganze Basis-Pixel runden: eine gebrochene Kachelkante wird sonst beim
-		// Anzeigen weich gerechnet.
-		// Der Rand zählt in BILDSCHIRM-Pixeln, nicht in Basis-Pixeln. Vorher wuchs er mit dem Zoom
-		// (bei k=5 über 700 Basis-Pixel je Seite): die Kachelfläche sprengte MAX_RENDER_PIXELS,
-		// tileDpr fiel unter 1 und die Kachel wurde HOCHSKALIERT — ausgerechnet beim Hineinzoomen.
-		// Kleinerer Rand (64 statt 140): Schärfe schlägt Vorausrendern.
-		const pad = over / view.k;
-		const x0 = Math.floor(clamp(view.x - o.x - pad, 0, o.w)), y0 = Math.floor(clamp(view.y - o.y - pad, 0, o.h));
-		const x1 = Math.ceil(clamp(view.x + vw - o.x + pad, 0, o.w)), y1 = Math.ceil(clamp(view.y + vh - o.y + pad, 0, o.h));
+		const invK = 1 / view.k, pad = over * invK;
+		const x0 = Math.floor(clamp(view.x - o.x - pad, 0, o.w));
+		const y0 = Math.floor(clamp(view.y - o.y - pad, 0, o.h));
+		const x1 = Math.ceil(clamp(view.x + vp.width * invK - o.x + pad, 0, o.w));
+		const y1 = Math.ceil(clamp(view.y + vp.height * invK - o.y + pad, 0, o.h));
 		if (x1 - x0 < 2 || y1 - y0 < 2) return null;
 		return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 	}
-	function positionDetailLayer(cv) {
-		const t = cv && cv.__heftTile, page = t && pageOrigin(t.pageIndex);
-		if (!t || !page || cv.style.display === "none") return;
-		const dprSnap = window.devicePixelRatio || 1;
-		const snap = (v) => Math.round(v * dprSnap) / dprSnap;
-		// Die Detailkachel ist absichtlich ein DIREKTES Kind der unskalierten
-		// .heft-scroll. So kann WebKit sie weder mit .heft-pages zusammenrasterisieren
-		// noch bei hohem Zoom ein altes Bild der Kachel hochskalieren.
-		cv.style.left = snap((page.x + t.x - view.x) * view.k) + "px";
-		cv.style.top = snap((page.y + t.y - view.y) * view.k) + "px";
-		cv.style.width = (t.w * view.k) + "px";
-		cv.style.height = (t.h * view.k) + "px";
-		// Liegt eine Kachelecke auf einer Seitenecke, rundet sie wie die Seite (CSS-Radius der Seite,
-		// mit dem Zoom skaliert). Sonst deckt die eckige Kachel die runde Seitenecke ab und es entsteht eine Kerbe.
-		const rr = t.r * view.k, l = t.x <= 0, tp = t.y <= 0, rt = t.x + t.w >= page.w - .5, b = t.y + t.h >= page.h - .5;
-		cv.style.borderRadius = t.r ? `${l && tp ? rr : 0}px ${rt && tp ? rr : 0}px ${rt && b ? rr : 0}px ${l && b ? rr : 0}px` : "";
-	}
-	function positionDetailLayers() {
-		st.detailCanvases.forEach(positionDetailLayer);
-		st.wetCanvases.forEach(positionDetailLayer);
-	}
-	function placeLayer(cv, i, r, dpr) {
-		const page = geometry.pages[i], k = view.k;
+
+	function positionDetailLayer(cv, dpr) {
+		const t = cv?.__heftTile;
+		if (!t || cv.style.display === "none") return;
+		const page = geometry.pages[t.pageIndex];
 		if (!page) return;
-		cv.style.transformOrigin = "0 0";
-		cv.style.transform = "none";
-		const pw = Math.max(1, Math.round(r.w * dpr * k)), ph = Math.max(1, Math.round(r.h * dpr * k));
+		const k = view.k, s = cv.style;
+		const lx = snapPx((page.x + t.x - view.x) * k, dpr);
+		const ly = snapPx((page.y + t.y - view.y) * k, dpr);
+		if (lx !== t._lx) { s.left = lx + "px"; t._lx = lx; }
+		if (ly !== t._ly) { s.top = ly + "px"; t._ly = ly; }
+		if (k !== t._lastK || page.w !== t._pw || page.h !== t._ph) {
+			s.width = (t.w * k) + "px";
+			s.height = (t.h * k) + "px";
+			if (t.r) {
+				const rr = t.r * k;
+				const l = t.x <= 0, tp = t.y <= 0, rt = t.x + t.w >= page.w - 0.5, b = t.y + t.h >= page.h - 0.5;
+				s.borderRadius = `${l && tp ? rr : 0}px ${rt && tp ? rr : 0}px ${rt && b ? rr : 0}px ${l && b ? rr : 0}px`;
+			} else {
+				s.borderRadius = "";
+			}
+			t._lastK = k; t._pw = page.w; t._ph = page.h;
+		}
+	}
+
+	function positionDetailLayers(dpr = window.devicePixelRatio || 1) {
+		const details = st.detailCanvases, wets = st.wetCanvases;
+		for (let i = 0; i < details.length; i++) if (details[i]?.__heftTile) positionDetailLayer(details[i], dpr);
+		for (let i = 0; i < wets.length; i++) if (wets[i]?.__heftTile) positionDetailLayer(wets[i], dpr);
+	}
+
+	function placeLayer(cv, i, r, dpr, radius) {
+		if (!geometry.pages[i]) return;
+		const k = view.k, sc = fitScale * k;
+		const pw = Math.max(1, Math.round(r.w * dpr * k));
+		const ph = Math.max(1, Math.round(r.h * dpr * k));
 		if (cv.width !== pw) cv.width = pw;
 		if (cv.height !== ph) cv.height = ph;
-		cv.__heftDpr = dpr; cv.__heftScale = fitScale * k;
-		// r: Eckradius der Seite (folgt Design und Dichte), einmal je Platzierung gelesen statt in jedem Zoom-Frame
-		const base = st.canvases[i];
-		const radius = base ? parseFloat(getComputedStyle(base).borderTopLeftRadius) || 0 : 0;
-		cv.__heftTile = { pageIndex: i, x: r.x, y: r.y, w: r.w, h: r.h, dpr, k, scale: fitScale * k, r: radius };
-		cv.style.display = "block";
-		positionDetailLayer(cv);
+		cv.style.transformOrigin = "0 0";
+		cv.style.transform = "none";
+		cv.__heftDpr = dpr;
+		cv.__heftScale = sc;
+		cv.__heftTile = {
+			pageIndex: i, x: r.x, y: r.y, w: r.w, h: r.h, dpr, k, scale: sc, r: radius,
+			_lx: NaN, _ly: NaN, _lastK: NaN, _pw: NaN, _ph: NaN,
+		};
+		if (cv.style.display !== "block") cv.style.display = "block";
+		positionDetailLayer(cv, window.devicePixelRatio || 1);
 	}
-	// Ausgeblendete Kacheln geben ihren Speicher frei (je bis zu ~24 MB). Nur versteckt hielt
-	// jede besuchte Seite zwei volle Kacheln; auf dem iPad war das Canvas-Limit nach 15–20
-	// Seiten erreicht – Seiten blieben leer. Beim Wiederzeigen setzt placeLayer die Größe neu.
+
 	function hideLayer(cv) {
 		if (!cv) return;
-		cv.style.display = "none";
+		if (cv.style.display !== "none") cv.style.display = "none";
 		cv.__heftTile = null;
 		if (cv.width || cv.height) { cv.width = 0; cv.height = 0; }
 	}
 
-	// background: nach Scrollen/Zoomen (renderDetailTiles) darf der Worker rastern; Änderungen
-	// am Inhalt (Radieren, Auswahl, Lasso: redrawPage) zeichnen sofort, sonst flackerte die Kachel.
-	function renderDetailTile(i, background = false) {
+	function paintDetailTile(i, background, rect, radius) {
 		const tile = st.detailCanvases[i], wet = st.wetCanvases[i], pg = st.doc?.pages[i];
 		if (!tile || !pg) return;
-
 		const drawing = st.drawing;
 		if (drawing && drawing.pageIdx === i && drawing.ctx && !drawing.erasing) return;
-		const r = layerRectFor(i);
+		const r = rect ?? layerRectFor(i);
 		if (!r) { hideLayer(tile); hideLayer(wet); return; }
-		const dpr = tileDpr(r);
-		placeLayer(tile, i, r, dpr);
+
+		// Radius vor allen Style-Writes lesen (vermeidet Layout-Thrashing zwischen tile & wet).
+		const rad = radius ?? readRadius(st.canvases[i]);
+		const dpr = budgetDpr(r.w * view.k, r.h * view.k, nativeRenderDpr());
+		placeLayer(tile, i, r, dpr, rad);
+
 		const x = tile.getContext("2d");
-		x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+		x.imageSmoothingEnabled = true;
+		x.imageSmoothingQuality = "high";
 		const t = tile.__heftTile, f = t.dpr * t.k, s = t.dpr * t.scale, cull = pageRectForTile(r);
 		if (!background || !ctx.paintLayerAsync(tile, pg, i, [s, 0, 0, s, -t.x * f, -t.y * f], cull, () => tile.__heftTile === t, () => renderDetailTile(i, true))) {
-			tile.__heftJob = (tile.__heftJob || 0) + 1; tile.__heftPending = false;
-			x.setTransform(1, 0, 0, 1, 0, 0);
-			x.clearRect(0, 0, tile.width, tile.height);
+			tile.__heftJob = (tile.__heftJob || 0) + 1;
+			tile.__heftPending = false;
+			clearCtx(x, tile);
 			tileTransform(x, t);
 			ctx.renderPageTo(x, pg, i, cull);
 		}
 		if (wet) {
-			placeLayer(wet, i, r, dpr);
-			const wx = wet.getContext("2d");
-			wx.setTransform(1, 0, 0, 1, 0, 0);
-			wx.clearRect(0, 0, wet.width, wet.height);
+			placeLayer(wet, i, r, dpr, rad);
+			clearCtx(wet.getContext("2d"), wet);
 		}
 	}
+
+	function renderDetailTile(i, background = false) {
+		paintDetailTile(i, background);
+	}
+
 	function tileCovers(i) {
-		const tile = st.detailCanvases[i], t = tile && tile.__heftTile;
-		// Eine Kachel mit HÖHERER Zoomstufe hat mehr Gerätepixel als nötig — sie ist scharf und
-		// darf bleiben. Der alte Exakt-Vergleich verwarf sie bei der kleinsten Bewegung, dadurch
-		// wurde bei jedem Frame neu gerendert (bzw. während der Geste gar nicht).
+		const tile = st.detailCanvases[i], t = tile?.__heftTile;
 		if (!t || tile.style.display === "none" || t.k < view.k - 0.0001) return false;
-		// Beim Ein-/Ausklappen der Seitenleiste aendert sich fitScale, view.k aber
-		// nicht. Ohne diesen Vergleich galt die Kachel der alten Seitenbreite weiter
-		// als scharf und wurde vom Browser auf die neue Breite skaliert.
 		if (Math.abs(t.scale - fitScale * t.k) > 0.0001) return false;
 		const need = layerRectFor(i, 0);
-		if (!need) return false;
-		return t.x <= need.x + 0.5 && t.y <= need.y + 0.5 &&
+		return !!need && t.x <= need.x + 0.5 && t.y <= need.y + 0.5 &&
 			t.x + t.w >= need.x + need.w - 0.5 && t.y + t.h >= need.y + need.h - 0.5;
 	}
 
 	function renderDetailTiles(force = false) {
 		if (!st.doc) return;
 		const finish = PERF_PROFILER.start("heft.render-tiles", { force }, 16);
-		const next = new Set(pageIndicesWithin(Math.max(4, 64 / view.k)));
+		const nextList = pageIndicesWithin(Math.max(4, 64 / view.k));
+		const next = new Set(nextList);
+		const toHide = [], toRender = [];
+
+		// Phase 1: DOM-Reads (getComputedStyle) vor allen DOM-Writes bündeln.
 		for (const i of detailVisible) {
-			if (!next.has(i)) { hideLayer(st.detailCanvases[i]); hideLayer(st.wetCanvases[i]); }
+			if (!next.has(i)) toHide.push(i);
 		}
-		for (const i of next) {
-			if (!layerRectFor(i)) { hideLayer(st.detailCanvases[i]); hideLayer(st.wetCanvases[i]); continue; }
+		const drawing = st.drawing;
+		for (let idx = 0; idx < nextList.length; idx++) {
+			const i = nextList[idx];
+			const r = layerRectFor(i);
+			if (!r) { toHide.push(i); continue; }
 			if (!force && tileCovers(i)) continue;
-			renderDetailTile(i, true);
+			if (!st.detailCanvases[i] || !st.doc.pages[i]) continue;
+			if (drawing && drawing.pageIdx === i && drawing.ctx && !drawing.erasing) continue;
+			toRender.push(i, r, readRadius(st.canvases[i]));
+		}
+
+		// Phase 2: Gebündelte DOM-Writes & Zeichenoperationen.
+		for (let idx = 0; idx < toHide.length; idx++) {
+			const i = toHide[idx];
+			hideLayer(st.detailCanvases[i]);
+			hideLayer(st.wetCanvases[i]);
+		}
+		for (let idx = 0; idx < toRender.length; idx += 3) {
+			paintDetailTile(toRender[idx], true, toRender[idx + 1], toRender[idx + 2]);
 		}
 		detailVisible = next;
 		finish();
@@ -376,201 +422,197 @@ export function createHeftViewport(st, ctx) {
 	function liveInkCtx(i) {
 		const wet = st.wetCanvases[i];
 		if (wet) {
-			let r = wet.__heftTile;
-			if (!r || wet.style.display === "none") {
-				r = layerRectFor(i);
+			if (!wet.__heftTile || wet.style.display === "none") {
+				const r = layerRectFor(i);
 				if (r) {
-					const dpr = tileDpr(r);
-					placeLayer(wet, i, r, dpr);
+					const rad = readRadius(st.canvases[i]);
+					placeLayer(wet, i, r, budgetDpr(r.w * view.k, r.h * view.k, nativeRenderDpr()), rad);
 				}
 			}
 			if (wet.__heftTile && wet.style.display !== "none") {
 				const x = wet.getContext("2d");
-				x.setTransform(1, 0, 0, 1, 0, 0);
 				tileTransform(x, wet.__heftTile);
 				return x;
 			}
 		}
-
 		const x = st.canvases[i].getContext("2d");
 		ctx.applyTransform(x);
 		return x;
 	}
+
 	function clearLiveInk(i) {
 		const wet = st.wetCanvases[i];
 		if (!wet || !wet.__heftTile || wet.style.display === "none") return false;
 		const x = wet.getContext("2d");
-		x.setTransform(1, 0, 0, 1, 0, 0);
-		x.clearRect(0, 0, wet.width, wet.height);
+		clearCtx(x, wet);
 		tileTransform(x, wet.__heftTile);
 		return true;
 	}
 
-	// PERF (Radierer, Lasso): nur den Ausschnitt rect { minX, minY, maxX, maxY } (Seitenkoordinaten)
-	// der Basis-Seite und der Detail-Kachel neu zeichnen statt der ganzen Seite. Der Ausschnitt wird
-	// auf ganze Gerätepixel gerundet, damit an seinem Rand keine Halbpixel-Naht entsteht. Rastert der
-	// Worker eine Fläche gerade noch (__heftPending), käme sein Bild mit dem alten Stand danach an –
-	// dann wie bisher die ganze Seite. Rückgabe false = Aufrufer zeichnet die Seite selbst neu.
+	function paintSubRect(cv, tileMeta, pg, i, rect) {
+		const x = cv.getContext("2d");
+		let a, d, e, f;
+		if (tileMeta) {
+			const fk = tileMeta.dpr * tileMeta.k;
+			a = d = tileMeta.dpr * tileMeta.scale;
+			e = -tileMeta.x * fk;
+			f = -tileMeta.y * fk;
+		} else {
+			ctx.applyTransform(x);
+			const m = x.getTransform();
+			a = m.a; d = m.d; e = m.e; f = m.f;
+		}
+		const x0 = Math.max(0, Math.floor(a * rect.minX + e));
+		const y0 = Math.max(0, Math.floor(d * rect.minY + f));
+		const x1 = Math.min(cv.width, Math.ceil(a * rect.maxX + e));
+		const y1 = Math.min(cv.height, Math.ceil(d * rect.maxY + f));
+		if (x1 <= x0 || y1 <= y0) return;
+		x.save();
+		x.setTransform(1, 0, 0, 1, 0, 0);
+		x.clearRect(x0, y0, x1 - x0, y1 - y0);
+		x.beginPath();
+		x.rect(x0, y0, x1 - x0, y1 - y0);
+		x.clip();
+		if (tileMeta) x.setTransform(a, 0, 0, d, e, f);
+		else ctx.applyTransform(x);
+		ctx.renderPageTo(x, pg, i, {
+			x: (x0 - e) / a - 1, y: (y0 - f) / d - 1,
+			w: (x1 - x0) / a + 2, h: (y1 - y0) / d + 2,
+		});
+		x.restore();
+	}
+
 	function redrawRect(i, rect) {
 		const pg = st.doc?.pages[i];
 		if (!pg || !rect) return false;
 		const base = st.canvases[i], tile = st.detailCanvases[i];
-		const tileOn = tile && tile.__heftTile && tile.style.display !== "none";
+		const tileOn = !!(tile && tile.__heftTile && tile.style.display !== "none");
 		if (!base || base.width < 2 || base.__heftPending || (tileOn && tile.__heftPending)) return false;
-		const paint = (cv, setT) => {
-			const x = cv.getContext("2d");
-			setT(x);
-			const m = x.getTransform();
-			const x0 = Math.max(0, Math.floor(m.a * rect.minX + m.e)), y0 = Math.max(0, Math.floor(m.d * rect.minY + m.f));
-			const x1 = Math.min(cv.width, Math.ceil(m.a * rect.maxX + m.e)), y1 = Math.min(cv.height, Math.ceil(m.d * rect.maxY + m.f));
-			if (x1 <= x0 || y1 <= y0) return;
-			x.save();
-			x.setTransform(1, 0, 0, 1, 0, 0);
-			x.clearRect(x0, y0, x1 - x0, y1 - y0);
-			x.beginPath(); x.rect(x0, y0, x1 - x0, y1 - y0); x.clip();
-			setT(x);
-			// Culling-Rechteck in Seitenkoordinaten (der gerundete Ausschnitt ist minimal größer).
-			const cull = { x: (x0 - m.e) / m.a - 1, y: (y0 - m.f) / m.d - 1, w: (x1 - x0) / m.a + 2, h: (y1 - y0) / m.d + 2 };
-			ctx.renderPageTo(x, pg, i, cull);
-			x.restore();
-		};
-		paint(base, ctx.applyTransform);
-		if (tileOn) paint(tile, (x) => tileTransform(x, tile.__heftTile));
+		paintSubRect(base, null, pg, i, rect);
+		if (tileOn) paintSubRect(tile, tile.__heftTile, pg, i, rect);
 		return true;
 	}
+
 	function commitStrokeRender(i, stroke) {
 		const finish = PERF_PROFILER.start("heft.stroke", { points: stroke?.pts?.length || 0 }, 8);
 		const cv = st.canvases[i];
 		if (cv && cv.width > 1) { const x = cv.getContext("2d"); ctx.applyTransform(x); ctx.drawStroke(x, stroke); }
 		const tile = st.detailCanvases[i];
 		if (tile && tile.__heftTile && tile.style.display !== "none") {
-			const x = tile.getContext("2d"); tileTransform(x, tile.__heftTile); ctx.drawStroke(x, stroke);
+			const x = tile.getContext("2d");
+			tileTransform(x, tile.__heftTile);
+			ctx.drawStroke(x, stroke);
 		}
 		clearLiveInk(i);
 		finish();
 	}
+
 	function renderVisiblePages(skipTiles = false, forceTiles = false) {
 		if (!st.doc) return;
-		const visible = new Set(visiblePageIndices());
-		// Weiter aussen liegende Seiten behalten ihr Bild noch (Speicher gegen Ruckeln):
-		// beim Hin- und Herscrollen muss dieselbe Seite sonst dauernd neu gezeichnet
-		// werden, und genau das fuehlte sich wie "laedt ewig" an.
-		const vpKeep = viewport();
-		const keep = new Set(pageIndicesWithin(vpKeep ? (vpKeep.height / view.k) * 3.5 : 1200));
+		const vp = geometry.viewport;
+		const vh = vp ? vp.height / view.k : 0;
+		const visPad = vp ? Math.max(400, vh * 1.2) : 0;
+		const keepPad = vp ? vh * 3.5 : 0;
+		const visTop = view.y - visPad, visBot = view.y + vh + visPad;
+		const keepTop = view.y - keepPad, keepBot = view.y + vh + keepPad;
+		const pages = st.doc.pages, geomPages = geometry.pages, canvases = st.canvases;
+		const nativeDpr = nativeRenderDpr();
 
-		// Die Basis-Seite wird IMMER in Basis-Aufloesung gefuellt, unabhaengig vom Zoom:
-		// beim Zoomen muss dadurch keine Zeichenflaeche wachsen und nichts neu gezeichnet
-		// werden. Die Schaerfe liefert die Detail-Kachel darueber.
-		const pages = st.doc ? st.doc.pages : [];
-		st.canvases.forEach((cv, i) => {
-			if (!visible.has(i)) {
-				if (!keep.has(i) && (cv.width !== 1 || cv.height !== 1)) { cv.width = 1; cv.height = 1; }
-				hideLayer(st.detailCanvases[i]); hideLayer(st.wetCanvases[i]);
-				return;
+		for (let i = 0; i < canvases.length; i++) {
+			const cv = canvases[i];
+			if (!cv) continue;
+			const g = vp ? geomPages[i] : null;
+			if (!g || g.top + g.height < visTop || g.top > visBot) {
+				if ((!g || g.top + g.height < keepTop || g.top > keepBot) && (cv.width !== 1 || cv.height !== 1)) {
+					cv.width = 1; cv.height = 1;
+				}
+				hideLayer(st.detailCanvases[i]);
+				hideLayer(st.wetCanvases[i]);
+				continue;
 			}
-			const { pageW, pageH, safeDpr } = baseRaster(pages[i]);
-			cv.__heftDpr = safeDpr; cv.__heftScale = fitScale;
-			const w = Math.max(1, Math.round(pageW * safeDpr));
-			const h = Math.max(1, Math.round(pageH * safeDpr));
-
-			const needsRender = cv.width !== w || cv.height !== h;
-			if (cv.width !== w) cv.width = w;
-			if (cv.height !== h) cv.height = h;
-			if (needsRender) ctx.redrawBasePageAsync(i);
-		});
-
+			ensureBaseCanvas(i, cv, pages[i], nativeDpr);
+		}
 		if (!skipTiles) renderDetailTiles(forceTiles);
 	}
-	function scheduleZoomSettleRender() {
-		clearTimeout(zoomSettleTimer);
-		zoomSettleTimer = setTimeout(() => { zoomSettleTimer = 0; sharpen(); }, 110);
-	}
 
-	// Nur bei Groessenaenderung oder Neuaufbau: fit neu bestimmen und den Mittelpunkt
-	// der Ansicht halten. Beim Zoomen wird das NIE aufgerufen.
-	// settle (Fenster-/Containergroesse): PERF wie beim Pinch-Zoom nur verschieben und
-	// erst nach kurzer Ruhe scharf rastern. Vorher rasterte jedes Resize-Ereignis alle
-	// sichtbaren Seiten neu — beim animierten Ein-/Ausklappen der Seitenleiste am Tablet
-	// (0,5 s) in JEDEM Frame. Gleiche Groesse (z. B. Erstmeldung des Observers) = nichts tun.
-	let layoutSize = "";
 	function layout(settle = false) {
 		const scroll = scrollEl(), pgs = pagesEl();
 		if (!scroll) return;
 		const vp = scroll.getBoundingClientRect();
-		const size = vp.width + "x" + vp.height;
-		if (settle && size === layoutSize) return;
-		layoutSize = size;
+		if (settle && vp.width === layoutW && vp.height === layoutH) return;
+		layoutW = vp.width;
+		layoutH = vp.height;
+
 		const padT = padTop();
-		const availW = Math.max(1, vp.width - 2 * PAD_X), availH = Math.max(1, vp.height - padT - PAD_BOTTOM);
+		const availW = Math.max(1, vp.width - 2 * PAD_X);
+		const availH = Math.max(1, vp.height - padT - PAD_BOTTOM);
 		const prev = fitScale || 1;
-		const cx = view.x + (vp.width / view.k) / 2, cy = view.y + (vp.height / view.k) / 2;
+		const halfW = (vp.width / view.k) / 2, halfH = (vp.height / view.k) / 2;
+		const cx = view.x + halfW, cy = view.y + halfH;
 		fitScale = Math.max(0.05, Math.min(availW / PAGE_W, availH / PAGE_H, 1));
+
 		if (pgs) {
 			pgs.style.setProperty("--heft-page-w", (PAGE_W * fitScale) + "px");
-			// Der Rand ist Teil des Inhalts und zoomt mit. JS ist die einzige Quelle dafuer,
-			// damit CSS und Rechnung nie auseinanderlaufen.
-			pgs.style.padding = padT + "px " + PAD_X + "px " + PAD_BOTTOM + "px";
+			pgs.style.padding = `${padT}px ${PAD_X}px ${PAD_BOTTOM}px`;
 			pgs.style.transformOrigin = "0 0";
 		}
 		const f = fitScale / prev;
-		view.x = cx * f - (vp.width / view.k) / 2;
-		view.y = cy * f - (vp.height / view.k) / 2;
-		// Ein Layout-Read nach den Groessen-Aenderungen; Gesten arbeiten danach
-		// ausschliesslich mit stabilen Zahlen aus dem Cache.
+		view.x = cx * f - halfW;
+		view.y = cy * f - halfH;
 		refreshGeometry(vp);
 		paintView(!settle, settle);
 	}
-	function animateZoom(target, clientX, clientY, dur = 280) {
-		const vp = viewport(); if (!vp) return;
-		const k = clamp(target, ZOOM_MIN, ZOOM_MAX);
-		const bx = view.x + (clientX - vp.left) / view.k, by = view.y + (clientY - vp.top) / view.k;
-		animateTo(bx - (clientX - vp.left) / k, by - (clientY - vp.top) / k, k, dur);
-	}
 
-	// Finger-Gesten und Mausrad: heft-gestures.js (teilt view und gesture mit der Ansicht).
 	const touch = createHeftGestures(st, ctx, {
 		view, gesture, viewport, scrollEl, paintView, schedulePaint, stopAnim, navReset, zoomAt, animateZoom, ZOOM_MAX,
 		clampZoom: (k) => clamp(k, ZOOM_MIN, ZOOM_MAX),
 	});
 
-	// Seite, deren Mitte der Bildschirmmitte am nächsten liegt (aktuelle Seite).
 	function centerPageIndex() {
-		const vp = viewport(); if (!vp) return -1;
+		const vp = geometry.viewport;
+		if (!vp) return -1;
 		const mid = view.y + (vp.height / view.k) / 2;
+		const pages = geometry.pages;
 		let best = 0, bestD = Infinity;
-		geometry.pages.forEach((page, i) => {
-			if (!page) return;
-			const d2 = Math.abs(page.top + page.height / 2 - mid);
-			if (d2 < bestD) { bestD = d2; best = i; }
-		});
+		for (let i = 0; i < pages.length; i++) {
+			const p = pages[i];
+			if (!p) continue;
+			const d = Math.abs(p.top + p.height / 2 - mid);
+			if (d < bestD) { bestD = d; best = i; }
+		}
 		return best;
 	}
 
-	// Ansicht zum Merken: Seite, Punkt in der Bildschirmmitte als Bruchteil der Seite und Zoom.
-	// Unabhängig von Fenstergröße und Seitenleiste, damit sie beim nächsten Öffnen passt.
 	function anchor() {
-		const vp = viewport(), i = centerPageIndex(), pg = geometry.pages[i];
+		const vp = geometry.viewport, i = centerPageIndex(), pg = geometry.pages[i];
 		if (!vp || !pg) return null;
-		const cx = view.x + vp.width / view.k / 2, cy = view.y + vp.height / view.k / 2;
-		const r = (v) => Math.round(v * 1e4) / 1e4;
-		return { i, fx: r((cx - pg.x) / pg.w), fy: r((cy - pg.y) / pg.h), k: r(view.k) };
+		const cx = view.x + (vp.width / view.k) / 2, cy = view.y + (vp.height / view.k) / 2;
+		return {
+			i,
+			fx: Math.round(((cx - pg.x) / pg.w) * 1e4) / 1e4,
+			fy: Math.round(((cy - pg.y) / pg.h) * 1e4) / 1e4,
+			k: Math.round(view.k * 1e4) / 1e4,
+		};
 	}
+
 	function restoreAnchor(a) {
-		const vp = viewport(), pg = a && geometry.pages[a.i];
+		const vp = geometry.viewport, pg = a && geometry.pages[a.i];
 		if (!vp || !pg || !Number.isFinite(a.fx) || !Number.isFinite(a.fy) || !Number.isFinite(a.k)) return false;
 		view.k = clamp(a.k, ZOOM_MIN, ZOOM_MAX);
-		view.x = pg.x + a.fx * pg.w - vp.width / view.k / 2;
-		view.y = pg.y + a.fy * pg.h - vp.height / view.k / 2;
+		view.x = pg.x + a.fx * pg.w - (vp.width / view.k) / 2;
+		view.y = pg.y + a.fy * pg.h - (vp.height / view.k) / 2;
 		paintView(true);
 		return true;
 	}
 
-	// Beim Schließen des Hefts: Gesten, Timer und Geometrie zurücksetzen.
 	function reset() {
 		navReset();
-		touch.reset(); clearTimeout(zoomSettleTimer); zoomSettleTimer = 0;
-		detailVisible = new Set();
-		geometry = { viewport: null, content: { w: 1, h: 1 }, pages: [] };
+		touch.reset();
+		if (zoomSettleTimer) { clearTimeout(zoomSettleTimer); zoomSettleTimer = 0; }
+		detailVisible.clear();
+		geometry = emptyGeometry();
+		cachedHost = cachedScroll = cachedPages = null;
+		lastTransform = "";
 	}
 
 	return {

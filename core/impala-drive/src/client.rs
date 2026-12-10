@@ -9,6 +9,7 @@
 
 use std::cell::RefCell;
 use std::collections::HashSet;
+use std::sync::Arc;
 
 use impala_crypto::{OsRandom, Random, gzip, hex_encode};
 use impala_net::{HttpClient, Request, Response, join_all};
@@ -25,8 +26,9 @@ use crate::api::{self, Change, Outcome, Upload};
 use crate::clock::{Clock, ClockSkew, retry_delay_ms};
 use crate::cloudflare::{CloudflareLogin, Finder};
 use crate::format::{
-    BLOB_PREFIX, DriveFile, Encoding, FileKind, OLD_V1_NAMES, SNAPSHOT_NAME, SNAPSHOT_NAMES, blob_hash, blob_name, blob_payload,
-    delta_name, delta_payload, delta_properties, import_payload, parse_blob_payload,
+    BLOB_PREFIX, DriveFile, Encoding, FileKind, OLD_V1_NAMES, SNAPSHOT_NAME, SNAPSHOT_NAMES,
+    blob_hash, blob_name, blob_payload, delta_name, delta_payload, delta_properties,
+    import_payload, parse_blob_payload,
 };
 use crate::policy::DriveMode;
 use crate::state::{DriveState, FileIndex, UploadHash};
@@ -72,7 +74,7 @@ pub struct DriveOptions {
 
 impl Default for DriveOptions {
     fn default() -> Self {
-        DriveOptions { allow_secrets: true, mode: DriveMode::Sync, has_cloudflare: false }
+        Self { allow_secrets: true, mode: DriveMode::Sync, has_cloudflare: false }
     }
 }
 
@@ -194,12 +196,12 @@ pub struct DriveBackup<H, T, S, C> {
     rng: Box<dyn Random>,
     options: DriveOptions,
     skew: RefCell<ClockSkew>,
-    token: RefCell<String>,
+    token: RefCell<Arc<str>>,
 }
 
 impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S, C> {
     pub fn new(http: H, tokens: T, store: S, clock: C) -> Self {
-        DriveBackup {
+        Self {
             http,
             tokens,
             store,
@@ -207,7 +209,7 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
             rng: Box::new(OsRandom),
             options: DriveOptions::default(),
             skew: RefCell::default(),
-            token: RefCell::default(),
+            token: RefCell::new(Arc::from("")),
         }
     }
 
@@ -305,29 +307,29 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
         }
         self.sync_blobs(&mut st, &files, pull, &mut report, on_phase).await?;
 
-        let scrub = st.secret_scrub && !self.options.allow_secrets;
-        if scrub {
+        if st.secret_scrub && !self.options.allow_secrets {
             on_phase(Phase::Scrub);
             self.scrub(&mut st, &files).await?;
             report.scrubbed = true;
-        }
-        let local_max = self.store.max_seq().await?;
-        if !scrub && local_max > uploaded_seq {
-            on_phase(Phase::UploadDelta);
-            report.uploaded = self.upload_delta(&mut st, uploaded_seq, local_max).await?;
-        }
-        let listed: Vec<&DriveFile> = files.iter().filter(|f| f.kind() == FileKind::Delta).collect();
-        if !scrub && listed.len() >= COMPACT_AFTER_DELTAS {
-            // Der neue Snapshot entsteht aus dem lokalen Stand und ersetzt alle Deltas. Im Backup-Modus
-            // liest das Gerät fremde Deltas nicht ein – verdichtet wird dann nur, wenn es trotzdem
-            // alles kennt (über Cloudflare), sonst gingen Änderungen im Backup verloren.
-            let safe = !backup || self.knows_all(&files, on_phase).await?;
-            if safe {
-                on_phase(Phase::Compact);
-                self.compact(&mut st, &files, &listed).await?;
-                report.compacted = true;
-            } else {
-                report.compaction_deferred = true;
+        } else {
+            let local_max = self.store.max_seq().await?;
+            if local_max > uploaded_seq {
+                on_phase(Phase::UploadDelta);
+                report.uploaded = self.upload_delta(&mut st, uploaded_seq, local_max).await?;
+            }
+            if files.iter().filter(|f| f.kind() == FileKind::Delta).count() >= COMPACT_AFTER_DELTAS {
+                // Der neue Snapshot entsteht aus dem lokalen Stand und ersetzt alle Deltas. Im Backup-Modus
+                // liest das Gerät fremde Deltas nicht ein – verdichtet wird dann nur, wenn es trotzdem
+                // alles kennt (über Cloudflare), sonst gingen Änderungen im Backup verloren.
+                if !backup || self.knows_all(&files, on_phase).await? {
+                    on_phase(Phase::Compact);
+                    let listed: Vec<&DriveFile> =
+                        files.iter().filter(|f| f.kind() == FileKind::Delta).collect();
+                    self.compact(&mut st, &files, &listed).await?;
+                    report.compacted = true;
+                } else {
+                    report.compaction_deferred = true;
+                }
             }
         }
 
@@ -339,16 +341,20 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
             let late = unseen_deltas(&files_after, &st);
             if !late.is_empty() {
                 on_phase(Phase::LateDeltas(late.len()));
-                self.import_files(&late.iter().collect::<Vec<_>>(), unsynced, None, &mut report, &mut |_| {}).await?;
-                late.iter().for_each(|f| st.add_known_delta(&f.id));
+                self.import_files(&late, unsynced, None, &mut report, &mut |_| {}).await?;
+                for f in &late {
+                    st.add_known_delta(&f.id);
+                }
                 self.store.save_state(&st).await?;
             }
         }
+
         st.synced_seq = Some(self.store.max_seq().await?);
         st.last_ok = iso_from_ms(self.clock.now_ms());
         self.store.save_state(&st).await?;
-        report.clock_skew_ms = self.skew.borrow().skew_ms();
-        report.clock_warning_minutes = self.skew.borrow().warning_minutes();
+        let skew = self.skew.borrow();
+        report.clock_skew_ms = skew.skew_ms();
+        report.clock_warning_minutes = skew.warning_minutes();
         Ok(report)
     }
 
@@ -374,16 +380,8 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
             return Ok(None);
         }
         let quota = api::parse_about(&self.call(api::about).await?)?;
-        let (mut app_bytes, mut page) = (0.0, None::<String>);
-        loop {
-            let res = self.call(|t| api::list_sizes(t, page.as_deref())).await?;
-            let (sum, next) = api::parse_size_page(&res)?;
-            app_bytes += sum;
-            match next {
-                Some(n) => page = Some(n),
-                None => break,
-            }
-        }
+        let mut app_bytes = 0.0;
+        self.paginate(api::list_sizes, api::parse_size_page, |sum| app_bytes += sum).await?;
         Ok(Some(StorageInfo { app_bytes, used_bytes: quota.used_bytes, limit_bytes: quota.limit_bytes }))
     }
 
@@ -416,17 +414,15 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
         report: &mut SyncReport,
         on_phase: &mut dyn FnMut(Phase),
     ) -> Result<Option<CloudflareLogin>, DriveError> {
-        let remote: Vec<RemoteFile> = files.iter().map(DriveFile::remote).collect();
-        let snapshot = newest_file(&remote, &SNAPSHOT_NAMES)
-            .and_then(|r| remote.iter().position(|x| std::ptr::eq(x, r)))
-            .map(|i| &files[i]);
+        let snapshot = newest_snapshot(files);
         let stamp = snapshot.map(DriveFile::stamp);
         let need_snapshot = snapshot.is_some() && st.snapshot_stamp != stamp;
         let deltas = unseen_deltas(files, st);
         if need_snapshot || !deltas.is_empty() {
             on_phase(Phase::Pull { snapshot: need_snapshot, deltas: deltas.len() });
         }
-        let wanted: Vec<&DriveFile> = snapshot.filter(|_| need_snapshot).into_iter().chain(&deltas).collect();
+        let wanted: Vec<&DriveFile> =
+            snapshot.filter(|_| need_snapshot).into_iter().chain(deltas.iter().copied()).collect();
         let mut finder = probe.then(Finder::default);
         if let Some(login) = self.import_files(&wanted, uploaded_seq, finder.as_mut(), report, on_phase).await? {
             return Ok(Some(login));
@@ -435,7 +431,9 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
         if need_snapshot {
             st.snapshot_stamp = stamp;
         }
-        deltas.iter().for_each(|f| st.add_known_delta(&f.id));
+        for f in &deltas {
+            st.add_known_delta(&f.id);
+        }
         self.store.save_state(st).await?;
         Ok(None)
     }
@@ -449,22 +447,22 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
         files: &[DriveFile],
         on_phase: &mut dyn FnMut(Phase),
     ) -> Result<Option<CloudflareLogin>, DriveError> {
-        let remote: Vec<RemoteFile> = files.iter().map(DriveFile::remote).collect();
-        let snapshot = newest_file(&remote, &SNAPSHOT_NAMES)
-            .and_then(|r| remote.iter().position(|x| std::ptr::eq(x, r)))
-            .map(|i| &files[i]);
+        let snapshot = newest_snapshot(files);
         let stamp = snapshot.map(DriveFile::stamp);
-        let need_snapshot = stamp.as_ref().is_some_and(|s| st.snapshot_stamp.as_ref() != Some(s) && !st.has_probed_cf(s));
-        let deltas: Vec<DriveFile> = unseen_deltas(files, st).into_iter().filter(|f| !st.has_probed_cf(&f.id)).collect();
-        let wanted: Vec<&DriveFile> = snapshot.filter(|_| need_snapshot).into_iter().chain(deltas.iter()).collect();
+        let need_snapshot =
+            stamp.as_ref().is_some_and(|s| st.snapshot_stamp.as_ref() != Some(s) && !st.has_probed_cf(s));
+        let deltas: Vec<&DriveFile> =
+            unseen_deltas(files, st).into_iter().filter(|f| !st.has_probed_cf(&f.id)).collect();
+        let wanted: Vec<&DriveFile> =
+            snapshot.filter(|_| need_snapshot).into_iter().chain(deltas.iter().copied()).collect();
         if wanted.is_empty() {
             return Ok(None);
         }
         let mut finder = Finder::default();
-        for (i, file) in wanted.iter().enumerate() {
+        for (i, &file) in wanted.iter().enumerate() {
             on_phase(Phase::Fetch { done: i, total: wanted.len() });
-            let body = self.call(|t| api::download(t, &file.id)).await?.body;
-            finder.scan(&body, file.encoding())?;
+            let res = self.download_raw(file).await?;
+            finder.scan(&res.body, file.encoding())?;
         }
         if let Some(login) = finder.login() {
             return Ok(Some(login));
@@ -472,7 +470,9 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
         if let Some(s) = stamp.filter(|_| need_snapshot) {
             st.add_cf_probed(&s);
         }
-        deltas.iter().for_each(|f| st.add_cf_probed(&f.id));
+        for f in &deltas {
+            st.add_cf_probed(&f.id);
+        }
         self.store.save_state(st).await?;
         Ok(None)
     }
@@ -488,28 +488,117 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
         report: &mut SyncReport,
         on_phase: &mut dyn FnMut(Phase),
     ) -> Result<(), DriveError> {
+        let mut remote_hashes: HashSet<String> = files.iter().filter_map(blob_file_hash).collect();
+        let mut local_order = self.store.blob_ids().await?;
+        if download {
+            self.download_missing_blobs(st, files, &mut local_order, report, on_phase).await?;
+        }
+
+        // Erst nur festlegen, WAS hochgeht (ID und Datei-Hash). Die Inhalte entstehen erst je
+        // Portion: Sonst läge beim ersten Sichern jede Datei gleichzeitig als Base64 im Speicher.
+        let mut uploads: Vec<(String, String)> = Vec::new();
+        for id in &local_order {
+            if is_local_only(id) {
+                continue; // [H4] Heft-Verlauf und Start-Checkpoint bleiben auf dem Gerät
+            }
+            let cached = st.upload_hashes.get(id);
+            if cached.is_some_and(|c| remote_hashes.contains(&c.hash)) {
+                continue;
+            }
+            let Some(rec) = self.store.get_blob(id).await? else { continue };
+            let content_hash = rec.meta.get("hash").and_then(Value::as_str).unwrap_or("");
+            let size = rec.data.len() as u64;
+            let hash = match cached {
+                Some(c) if c.content_hash == content_hash && c.size == size => c.hash.clone(),
+                _ => {
+                    let hash = blob_hash(&blob_payload(id, &rec.meta, &rec.data));
+                    st.upload_hashes.insert(
+                        id.clone(),
+                        UploadHash { content_hash: content_hash.to_owned(), size, hash: hash.clone() },
+                    );
+                    hash
+                }
+            };
+            if remote_hashes.insert(hash.clone()) {
+                uploads.push((id.clone(), hash));
+            }
+        }
+        if !uploads.is_empty() {
+            on_phase(Phase::UploadBlobs(uploads.len()));
+        }
+        for chunk in uploads.chunks(PARALLEL_UPLOADS) {
+            let mut prepared = Vec::with_capacity(chunk.len());
+            for (id, hash) in chunk {
+                // Inzwischen gelöscht: beim nächsten Durchgang fehlt die Datei auch lokal.
+                let Some(rec) = self.store.get_blob(id).await? else { continue };
+                let bytes = gzip(blob_payload(id, &rec.meta, &rec.data).as_bytes());
+                prepared.push((id.as_str(), hash.as_str(), blob_name(hash), bytes));
+            }
+            if prepared.is_empty() {
+                continue;
+            }
+            let ups: Vec<Upload<'_>> = prepared
+                .iter()
+                .map(|(id, hash, name, bytes)| Upload {
+                    name,
+                    file_id: None,
+                    encoding: Encoding::Gzip,
+                    properties: vec![("hash", (*hash).to_owned()), ("blobId", (*id).to_owned())],
+                    bytes,
+                })
+                .collect();
+            // Erst alle Erfolge in den Index, dann den ersten Fehler melden.
+            let mut first_err = None;
+            for res in join_all(ups.iter().map(|up| self.send_upload(up))).await {
+                match res {
+                    Ok(file) => {
+                        index_put(st, file);
+                        report.blobs_uploaded += 1;
+                    }
+                    Err(e) => {
+                        first_err.get_or_insert(e);
+                    }
+                }
+            }
+            if let Some(e) = first_err {
+                return Err(e);
+            }
+        }
+        self.store.save_state(st).await?;
+        Ok(())
+    }
+
+    async fn download_missing_blobs(
+        &mut self,
+        st: &DriveState,
+        files: &[DriveFile],
+        local_order: &mut Vec<String>,
+        report: &mut SyncReport,
+        on_phase: &mut dyn FnMut(Phase),
+    ) -> Result<(), DriveError> {
         let mut remote_blobs: Vec<&DriveFile> =
             files.iter().filter(|f| matches!(f.kind(), FileKind::Blob { .. })).collect();
         remote_blobs.sort_small_by(|a, b| b.modified_time.cmp(&a.modified_time));
-        let mut remote_hashes: HashSet<String> = remote_blobs.iter().filter_map(|f| blob_file_hash(f)).collect();
-        let mut local_order = self.store.blob_ids().await?;
         let mut local: HashSet<String> = local_order.iter().cloned().collect();
         // Abweichung von JS: Alt-Dateien ohne `appProperties.blobId` lud JS bei JEDEM Sync erneut
         // herunter, nur um festzustellen, dass der Blob schon da ist. Der Hash-Cache kennt aber
         // den Dateinamen-Hash jedes lokalen Blobs – damit entfällt der Download.
-        let cached_hashes: HashSet<String> =
-            st.upload_hashes.iter().filter(|(id, _)| local.contains(*id)).map(|(_, h)| h.hash.clone()).collect();
+        let cached_hashes: HashSet<&str> = st
+            .upload_hashes
+            .iter()
+            .filter(|(id, _)| local.contains(*id))
+            .map(|(_, h)| h.hash.as_str())
+            .collect();
         let wanted = |id: &str, local: &HashSet<String>| !is_local_only(id) && !local.contains(id);
         let missing: Vec<&DriveFile> = remote_blobs
             .into_iter()
-            .filter(|_| download)
             .filter(|file| match file.app_property("blobId") {
                 Some(id) => wanted(id, &local),
-                None => !blob_file_hash(file).is_some_and(|h| cached_hashes.contains(&h)),
+                None => !blob_file_hash(file).is_some_and(|h| cached_hashes.contains(h.as_str())),
             })
             .collect();
         // Blobs können groß sein: nacheinander laden und sofort speichern, damit nie mehrere im Speicher liegen.
-        for (i, file) in missing.iter().enumerate() {
+        for (i, &file) in missing.iter().enumerate() {
             on_phase(Phase::FetchBlobs { done: i, total: missing.len() });
             let payload = self.download(file).await?;
             let Some(blob) = parse_blob_payload(&payload) else {
@@ -525,79 +614,14 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
             local_order.push(blob.id);
             report.blobs_downloaded += 1;
         }
-
-        // Erst nur festlegen, WAS hochgeht (ID und Datei-Hash). Die Inhalte entstehen erst je
-        // Portion: Sonst läge beim ersten Sichern jede Datei gleichzeitig als Base64 im Speicher.
-        let mut uploads: Vec<(String, String)> = Vec::new();
-        for id in &local_order {
-            if is_local_only(id) {
-                continue; // [H4] Heft-Verlauf und Start-Checkpoint bleiben auf dem Gerät
-            }
-            let cached = st.upload_hashes.get(id);
-            if cached.is_some_and(|c| remote_hashes.contains(&c.hash)) {
-                continue;
-            }
-            let Some(rec) = self.store.get_blob(id).await? else { continue };
-            let content_hash = rec.meta.get("hash").and_then(Value::as_str).unwrap_or("").to_owned();
-            let size = rec.data.len() as u64;
-            let hash = match cached {
-                Some(c) if c.content_hash == content_hash && c.size == size => c.hash.clone(),
-                _ => {
-                    let hash = blob_hash(&blob_payload(id, &rec.meta, &rec.data));
-                    st.upload_hashes.insert(id.clone(), UploadHash { content_hash, size, hash: hash.clone() });
-                    hash
-                }
-            };
-            if remote_hashes.insert(hash.clone()) {
-                uploads.push((id.clone(), hash));
-            }
-        }
-        if !uploads.is_empty() {
-            on_phase(Phase::UploadBlobs(uploads.len()));
-        }
-        for chunk in uploads.chunks(PARALLEL_UPLOADS) {
-            let mut files = Vec::with_capacity(chunk.len());
-            for (id, hash) in chunk {
-                // Inzwischen gelöscht: beim nächsten Durchgang fehlt die Datei auch lokal.
-                let Some(rec) = self.store.get_blob(id).await? else { continue };
-                files.push((id, hash, blob_name(hash), gzip(blob_payload(id, &rec.meta, &rec.data).as_bytes())));
-            }
-            let ups: Vec<Upload<'_>> = files
-                .iter()
-                .map(|(id, hash, name, bytes)| Upload {
-                    name,
-                    file_id: None,
-                    encoding: Encoding::Gzip,
-                    properties: vec![("hash", (*hash).clone()), ("blobId", (*id).clone())],
-                    bytes,
-                })
-                .collect();
-            let results = join_all(ups.iter().map(|up| self.send_upload(up))).await;
-            // Erst alle Erfolge in den Index, dann den ersten Fehler melden.
-            let mut first_err = None;
-            for res in results {
-                match res {
-                    Ok(file) => {
-                        index_put(st, file);
-                        report.blobs_uploaded += 1;
-                    }
-                    Err(e) => {
-                        first_err.get_or_insert(e);
-                    }
-                }
-            }
-            if let Some(e) = first_err {
-                return Err(e);
-            }
-        }
-        self.store.save_state(st).await.map_err(DriveError::from)
+        Ok(())
     }
 
     /// Token-Kopien aus Drive entfernen: Snapshot ohne Geheimnisse ersetzt alles Bisherige.
     async fn scrub(&mut self, st: &mut DriveState, files: &[DriveFile]) -> Result<(), DriveError> {
-        let text = self.store.export_snapshot(true, &self.now_iso()).await?;
-        let created =
-            self.upload_snapshot(st, files, &text, vec![("protocol", "2".into()), ("redacted", "1".into())]).await?;
+        let created = self
+            .upload_snapshot(st, files, true, vec![("protocol", "2".into()), ("redacted", "1".into())])
+            .await?;
         // Alte v1-Sicherungen werden nicht mehr gelesen, können aber Zugangsdaten enthalten: mit weg.
         let old: Vec<&DriveFile> = files
             .iter()
@@ -609,7 +633,8 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
         st.uploaded_seq = Some(self.store.max_seq().await?);
         st.snapshot_stamp = Some(created.stamp());
         st.secret_scrub = false;
-        self.store.save_state(st).await.map_err(DriveError::from)
+        self.store.save_state(st).await?;
+        Ok(())
     }
 
     /// Viele Deltas zu einem Snapshot verdichten. Gelöscht wird nur die zu Beginn gelistete (schon
@@ -620,26 +645,30 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
         files: &[DriveFile],
         listed: &[&DriveFile],
     ) -> Result<(), DriveError> {
-        let text = self.store.export_snapshot(!self.options.allow_secrets, &self.now_iso()).await?;
-        let created = self.upload_snapshot(st, files, &text, vec![("protocol", "2".into())]).await?;
+        let created = self
+            .upload_snapshot(st, files, !self.options.allow_secrets, vec![("protocol", "2".into())])
+            .await?;
         self.delete_all(st, listed).await;
         // [A7] Den eigenen Snapshot nicht wieder herunterladen.
         st.snapshot_stamp = Some(created.stamp());
-        self.store.save_state(st).await.map_err(DriveError::from)
+        self.store.save_state(st).await?;
+        Ok(())
     }
 
     async fn upload_snapshot(
         &mut self,
         st: &mut DriveState,
         files: &[DriveFile],
-        text: &str,
+        redact: bool,
         properties: Vec<(&'static str, String)>,
     ) -> Result<DriveFile, DriveError> {
-        let old = files.iter().find(|f| f.name == SNAPSHOT_NAME).map(|f| f.id.clone());
-        let bytes = gzip(text.as_bytes());
+        let bytes = {
+            let text = self.store.export_snapshot(redact, &self.now_iso()).await?;
+            gzip(text.as_bytes())
+        };
         let up = Upload {
             name: SNAPSHOT_NAME,
-            file_id: old.as_deref(),
+            file_id: files.iter().find(|f| f.name == SNAPSHOT_NAME).map(|f| f.id.as_str()),
             encoding: Encoding::Gzip,
             properties,
             bytes: &bytes,
@@ -653,7 +682,7 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
         let allow = self.options.allow_secrets;
         // In `seq`-Abschnitten lesen: nach einer Wiederherstellung liegt fast das ganze Log über dem
         // Wasserstand, hoch geht davon aber nichts (Drive-Echos) – es soll nie auf einmal im Speicher liegen.
-        let mut events: Vec<Value> = Vec::new();
+        let mut events = Vec::new();
         let mut lo = from;
         while lo < to {
             let hi = to.min(lo.saturating_add(UPLOAD_SCAN_SEQS));
@@ -675,8 +704,10 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
         }
         let count = events.len();
         if count > 0 {
-            let text = delta_payload(events, &self.now_iso());
-            let bytes = gzip(text.as_bytes());
+            let bytes = {
+                let text = delta_payload(events, &self.now_iso());
+                gzip(text.as_bytes())
+            };
             let name = delta_name(&st.device_id, from + 1, to);
             let up = Upload {
                 name: &name,
@@ -699,7 +730,9 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
         blobs: Map<String, Value>,
         unsynced_after_seq: u64,
         report: &mut SyncReport,
+        on_phase: &mut dyn FnMut(Phase),
     ) -> Result<(), DriveError> {
+        on_phase(Phase::Import);
         let payload = import_payload(events, blobs, &self.now_iso());
         let out = self.store.import(payload, unsynced_after_seq, self.options.allow_secrets).await?;
         report.imported += out.added;
@@ -711,16 +744,12 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
     /// Kennt dieses Gerät jedes Event aus Snapshot und Deltas in Drive? Lädt dafür alle Dateien
     /// (nur beim seltenen Verdichten im Backup-Modus) und vergleicht die Event-IDs mit dem lokalen Log.
     async fn knows_all(&mut self, files: &[DriveFile], on_phase: &mut dyn FnMut(Phase)) -> Result<bool, DriveError> {
-        let remote: Vec<RemoteFile> = files.iter().map(DriveFile::remote).collect();
-        let snapshot = newest_file(&remote, &SNAPSHOT_NAMES)
-            .and_then(|r| remote.iter().position(|x| std::ptr::eq(x, r)))
-            .map(|i| &files[i]);
         let wanted: Vec<&DriveFile> =
-            snapshot.into_iter().chain(files.iter().filter(|f| f.kind() == FileKind::Delta)).collect();
-        for (i, file) in wanted.iter().enumerate() {
+            newest_snapshot(files).into_iter().chain(files.iter().filter(|f| f.kind() == FileKind::Delta)).collect();
+        for (i, &file) in wanted.iter().enumerate() {
             on_phase(Phase::Fetch { done: i, total: wanted.len() });
-            let body = self.call(|t| api::download(t, &file.id)).await?.body;
-            let mut reader = EventReader::new(&body, file.encoding());
+            let res = self.download_raw(file).await?;
+            let mut reader = EventReader::new(&res.body, file.encoding());
             loop {
                 let batch = reader.next_batch(BATCH_BYTES)?;
                 let ids: Vec<String> = batch
@@ -752,28 +781,51 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
         report: &mut SyncReport,
         on_phase: &mut dyn FnMut(Phase),
     ) -> Result<Option<CloudflareLogin>, DriveError> {
+        let skipped = self.import_pass(files, unsynced_after_seq, finder.as_deref_mut(), report, on_phase).await?;
+        if let Some(login) = finder.and_then(|f| f.login()) {
+            return Ok(Some(login));
+        }
+        if !skipped.is_empty() {
+            self.import_pass(&skipped, unsynced_after_seq, None, report, on_phase).await?;
+        }
+        Ok(None)
+    }
+
+    async fn import_pass<'a>(
+        &mut self,
+        files: &[&'a DriveFile],
+        unsynced_after_seq: u64,
+        mut finder: Option<&mut Finder>,
+        report: &mut SyncReport,
+        on_phase: &mut dyn FnMut(Phase),
+    ) -> Result<Vec<&'a DriveFile>, DriveError> {
         let (mut events, mut blobs, mut size) = (Vec::new(), Map::new(), 0);
-        let mut skipped: Vec<&DriveFile> = Vec::new();
-        for (i, file) in files.iter().enumerate() {
+        let mut skipped = Vec::new();
+        for (i, &file) in files.iter().enumerate() {
             on_phase(Phase::Fetch { done: i, total: files.len() });
-            let body = self.call(|t| api::download(t, &file.id)).await?.body;
+            let res = self.download_raw(file).await?;
             if let Some(f) = finder.as_deref_mut() {
-                f.scan(&body, file.encoding())?;
+                f.scan(&res.body, file.encoding())?;
                 if f.login().is_some() {
                     skipped.push(file);
                     continue;
                 }
             }
-            let mut reader = EventReader::new(&body, file.encoding());
+            let mut reader = EventReader::new(&res.body, file.encoding());
             loop {
                 let batch = reader.next_batch(BATCH_BYTES.saturating_sub(size).max(1))?;
                 size += batch.bytes;
                 events.extend(batch.events);
                 blobs.extend(batch.blobs);
                 if size >= BATCH_BYTES {
-                    on_phase(Phase::Import);
-                    self.import(std::mem::take(&mut events), std::mem::take(&mut blobs), unsynced_after_seq, report)
-                        .await?;
+                    self.import(
+                        std::mem::take(&mut events),
+                        std::mem::take(&mut blobs),
+                        unsynced_after_seq,
+                        report,
+                        on_phase,
+                    )
+                    .await?;
                     size = 0;
                 }
                 if batch.last {
@@ -782,16 +834,9 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
             }
         }
         if !events.is_empty() || !blobs.is_empty() {
-            on_phase(Phase::Import);
-            self.import(events, blobs, unsynced_after_seq, report).await?;
+            self.import(events, blobs, unsynced_after_seq, report, on_phase).await?;
         }
-        if let Some(login) = finder.and_then(|f| f.login()) {
-            return Ok(Some(login));
-        }
-        if !skipped.is_empty() {
-            Box::pin(self.import_files(&skipped, unsynced_after_seq, None, report, on_phase)).await?;
-        }
-        Ok(None)
+        Ok(skipped)
     }
 
     // ---- Dateiliste ------------------------------------------------------------------
@@ -799,7 +844,7 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
     /// Dateien des App-Ordners: über den lokalen Index + Changes-API, beim ersten Mal (oder
     /// abgelaufenem Token) einmal voll gelistet.
     async fn list_sync_files(&mut self, st: &mut DriveState) -> Result<Vec<DriveFile>, DriveError> {
-        if let Some(mut idx) = st.index.clone() {
+        if let Some(mut idx) = st.index.take() {
             match self.apply_changes(&mut idx).await {
                 Ok(()) => {
                     let files = idx.files.clone();
@@ -807,34 +852,32 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
                     self.store.save_state(st).await?;
                     return Ok(files);
                 }
-                Err(e) if e.is_stale_token() => {
-                    st.index = None;
-                    self.store.save_state(st).await?;
-                }
+                Err(e) if e.is_stale_token() => self.store.save_state(st).await?,
                 Err(e) => return Err(e),
             }
         }
         // Token VOR dem Listing: Änderungen in der Lücke kommen höchstens doppelt (harmlos).
         let token = api::parse_start_page_token(&self.call(api::start_page_token).await?)?;
         let mut files = Vec::new();
-        let mut page: Option<String> = None;
-        loop {
-            let res = self.call(|t| api::list_files(t, page.as_deref())).await?;
-            let p = api::parse_file_page(&res)?;
-            files.extend(p.files);
-            match p.next_page_token {
-                Some(n) => page = Some(n),
-                None => break,
-            }
+        self.paginate(
+            api::list_files,
+            |res| {
+                let p = api::parse_file_page(res)?;
+                Ok((p.files, p.next_page_token))
+            },
+            |page| files.extend(page),
+        )
+        .await?;
+        let mut idx = FileIndex { token, files: Vec::with_capacity(files.len()) };
+        for f in &files {
+            idx.put(f.clone());
         }
-        let mut idx = FileIndex { token, files: Vec::new() };
-        files.iter().cloned().for_each(|f| idx.put(f));
         st.index = Some(idx);
         self.store.save_state(st).await?;
         Ok(files)
     }
 
-    async fn apply_changes(&mut self, idx: &mut FileIndex) -> Result<(), DriveError> {
+    async fn apply_changes(&self, idx: &mut FileIndex) -> Result<(), DriveError> {
         let mut page = idx.token.clone();
         loop {
             let res = self.call(|t| api::list_changes(t, &page)).await?;
@@ -857,13 +900,17 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
 
     // ---- Dateien ---------------------------------------------------------------------
 
+    async fn download_raw(&self, file: &DriveFile) -> Result<Response, DriveError> {
+        self.call(|t| api::download(t, &file.id)).await
+    }
+
     async fn download(&self, file: &DriveFile) -> Result<Value, DriveError> {
-        let res = self.call(|t| api::download(t, &file.id)).await?;
+        let res = self.download_raw(file).await?;
         Ok(decode_json(&res.body, file.encoding())?)
     }
 
     /// Hochladen und den Index sofort aktuell halten.
-    async fn upload(&mut self, st: &mut DriveState, up: &Upload<'_>) -> Result<DriveFile, DriveError> {
+    async fn upload(&self, st: &mut DriveState, up: &Upload<'_>) -> Result<DriveFile, DriveError> {
         let file = self.send_upload(up).await?;
         index_put(st, file.clone());
         Ok(file)
@@ -888,12 +935,13 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
         for chunk in files.chunks(PARALLEL_DOWNLOADS) {
             let results = join_all(chunk.iter().map(|f| self.call(|t| api::delete(t, &f.id)))).await;
             for (f, res) in chunk.iter().zip(results) {
-                if res.is_ok() {
-                    if let Some(idx) = st.index.as_mut() {
-                        idx.remove(&f.id);
-                    }
-                    st.known_deltas.retain(|k| *k != f.id);
+                if res.is_err() {
+                    continue;
                 }
+                if let Some(idx) = st.index.as_mut() {
+                    idx.remove(&f.id);
+                }
+                st.known_deltas.retain(|k| *k != f.id);
             }
         }
     }
@@ -902,8 +950,26 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
 
     async fn take_token(&mut self) -> Result<(), DriveError> {
         let token = self.tokens.access_token().await.filter(|t| !t.is_empty()).ok_or(DriveError::SessionExpired)?;
-        *self.token.get_mut() = token;
+        *self.token.get_mut() = Arc::from(token);
         Ok(())
+    }
+
+    async fn paginate<P>(
+        &self,
+        build: impl Fn(&str, Option<&str>) -> Request,
+        parse: impl Fn(&Response) -> Result<(P, Option<String>), DriveError>,
+        mut on_page: impl FnMut(P),
+    ) -> Result<(), DriveError> {
+        let mut page: Option<String> = None;
+        loop {
+            let res = self.call(|t| build(t, page.as_deref())).await?;
+            let (item, next) = parse(&res)?;
+            on_page(item);
+            match next {
+                Some(n) => page = Some(n),
+                None => return Ok(()),
+            }
+        }
     }
 
     /// Eine Anfrage mit Token. 401: einmal erneuern lassen, sonst Sitzung abgelaufen.
@@ -913,7 +979,7 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
     async fn call(&self, build: impl Fn(&str) -> Request) -> Result<Response, DriveError> {
         let (mut attempt, mut renewed) = (0, false);
         loop {
-            let sent = self.token.borrow().clone();
+            let sent = Arc::clone(&self.token.borrow());
             let req = build(&sent);
             let t0 = self.clock.now_ms();
             let res = self.http.send(&req).await?;
@@ -936,7 +1002,7 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
                             continue;
                         }
                         if let Some(token) = self.tokens.renew(&sent).await.filter(|t| !t.is_empty()) {
-                            *self.token.borrow_mut() = token;
+                            *self.token.borrow_mut() = Arc::from(token);
                             continue;
                         }
                     }
@@ -957,14 +1023,14 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
         self.rng.fill(&mut b).map_or(0.0, |()| f64::from(b[0]) / 256.0)
     }
 
-    fn random_hex(&self, n: usize) -> String {
-        let mut b = vec![0u8; n];
+    fn random_hex<const N: usize>(&self) -> String {
+        let mut b = [0u8; N];
         let _ = self.rng.fill(&mut b);
         hex_encode(&b)
     }
 
     fn boundary(&self) -> String {
-        format!("impala67{}{}", self.clock.now_ms() as u64, self.random_hex(8))
+        format!("impala67{}{}", self.clock.now_ms() as u64, self.random_hex::<8>())
     }
 
     /// Zeitstempel für `exportedAt` (mit Uhr-Korrektur wie `U.now()`).
@@ -974,7 +1040,7 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
 
     async fn ensure_device_id(&mut self, st: &mut DriveState) -> Result<(), DriveError> {
         if st.device_id.is_empty() {
-            let h = self.random_hex(16);
+            let h = self.random_hex::<16>();
             // UUID v4 wie `crypto.randomUUID()`.
             let variant = ['8', '9', 'a', 'b'][usize::from(h.as_bytes()[16] % 4)];
             st.device_id =
@@ -998,17 +1064,23 @@ pub fn is_local_only(blob_id: &str) -> bool {
 
 fn blob_file_hash(f: &DriveFile) -> Option<String> {
     match f.kind() {
-        FileKind::Blob { hash } => Some(hash.to_owned()),
+        FileKind::Blob { hash } if f.name.starts_with(BLOB_PREFIX) => Some(hash.to_owned()),
         _ => None,
     }
-    .filter(|_| f.name.starts_with(BLOB_PREFIX))
+}
+
+fn newest_snapshot(files: &[DriveFile]) -> Option<&DriveFile> {
+    let remote: Vec<RemoteFile> = files.iter().map(DriveFile::remote).collect();
+    newest_file(&remote, &SNAPSHOT_NAMES)
+        .and_then(|r| remote.iter().position(|x| std::ptr::eq(x, r)))
+        .map(|i| &files[i])
 }
 
 /// Delta-Dateien, die noch nicht eingespielt sind (Reihenfolge der Liste).
-fn unseen_deltas(files: &[DriveFile], st: &DriveState) -> Vec<DriveFile> {
+fn unseen_deltas<'a>(files: &'a [DriveFile], st: &DriveState) -> Vec<&'a DriveFile> {
     let deltas: Vec<&DriveFile> = files.iter().filter(|f| f.kind() == FileKind::Delta).collect();
     let remote: Vec<RemoteFile> = deltas.iter().map(|f| f.remote()).collect();
     let known: HashSet<String> = st.known_deltas.iter().cloned().collect();
     let unseen: HashSet<&str> = unseen_remote_files(&remote, &known).into_iter().map(|r| r.id.as_str()).collect();
-    deltas.into_iter().filter(|f| unseen.contains(f.id.as_str())).cloned().collect()
+    deltas.into_iter().filter(|f| unseen.contains(f.id.as_str())).collect()
 }

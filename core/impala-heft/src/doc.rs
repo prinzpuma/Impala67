@@ -4,10 +4,11 @@
 //! Gelesen wird nachsichtig: Fehlende Felder bekommen die Vorgaben des Reducers, Felder mit
 //! fremdem Typ und unbekannte Felder bleiben unverändert erhalten und werden mitgeschrieben.
 
+use std::borrow::Cow;
 use std::fmt;
 
 use serde::de::value::{MapAccessDeserializer, SeqAccessDeserializer};
-use serde::de::{Deserialize, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
+use serde::de::{Deserialize, DeserializeSeed, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 use serde::ser::{Serialize, SerializeMap, SerializeSeq, Serializer};
 use serde_json::{Map, Value};
 
@@ -16,6 +17,10 @@ use crate::json::{Fields, JsNum, ObjWriter, id_str, js_len, js_trim, num, radix3
 /// Seitenmaße in Weltkoordinaten (`PAGE_W`/`PAGE_H` in `heft-document-core.js`).
 pub const PAGE_W: f64 = 1000.0;
 pub const PAGE_H: f64 = 1414.0;
+
+/// Kleinste und größte Seitenhöhe (Breite [`PAGE_W`]): flaches Querformat bis doppelt A4.
+pub const MIN_PAGE_H: f64 = 400.0;
+pub const MAX_PAGE_H: f64 = 2828.0;
 
 /// Ein Stiftpunkt `[x, y, druck]`, in Altständen auch `[x, y]` oder `[x, y, druck, zeit]`.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -124,6 +129,14 @@ impl Tool {
             other => Tool::Other(other.to_owned()),
         }
     }
+    fn from_owned(s: String) -> Self {
+        match s.as_str() {
+            "pen" => Tool::Pen,
+            "marker" => Tool::Marker,
+            "shape" => Tool::Shape,
+            _ => Tool::Other(s),
+        }
+    }
     pub fn as_str(&self) -> &str {
         match self {
             Tool::Pen => "pen",
@@ -208,9 +221,11 @@ impl Shape {
         })
     }
 
-    fn from_value(v: &Value) -> Option<Self> {
-        let m = v.as_object()?;
-        Some(Self::known(m).unwrap_or_else(|| Shape::Other(m.clone())))
+    fn from_owned(v: Value) -> Result<Self, Value> {
+        match v {
+            Value::Object(m) => Ok(Self::known(&m).unwrap_or(Shape::Other(m))),
+            other => Err(other),
+        }
     }
 
     /// Bekannte Form nur, wenn genau ihre Felder als Zahlen vorliegen – sonst ginge beim
@@ -268,29 +283,54 @@ impl Shape {
             _ => Vec::new(),
         }
     }
+}
 
-    fn values(&self) -> Vec<f64> {
-        match *self {
-            Shape::Ellipse { cx, cy, rx, ry } => vec![cx, cy, rx, ry],
-            Shape::Circle { cx, cy, r } => vec![cx, cy, r],
-            _ => self.corner_points().into_iter().flatten().collect(),
-        }
+fn write_shape<S: Serializer>(s: S, kind: &str, keys: &[&str], vals: &[f64]) -> Result<S::Ok, S::Error> {
+    let mut m = s.serialize_map(Some(keys.len() + 1))?;
+    m.serialize_entry("type", kind)?;
+    for (&k, &v) in keys.iter().zip(vals) {
+        m.serialize_entry(k, &JsNum(v))?;
     }
+    m.end()
 }
 
 impl Serialize for Shape {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        if let Shape::Other(m) = self {
-            return m.serialize(s);
+        match self {
+            Shape::Line { x1, y1, x2, y2 } => write_shape(s, "line", LINE, &[*x1, *y1, *x2, *y2]),
+            Shape::Rect { x1, y1, x2, y2 } => write_shape(s, "rect", LINE, &[*x1, *y1, *x2, *y2]),
+            Shape::Triangle { x1, y1, x2, y2, x3, y3 } => {
+                write_shape(s, "triangle", TRIANGLE, &[*x1, *y1, *x2, *y2, *x3, *y3])
+            }
+            Shape::Arrow { x1, y1, x2, y2, h1x, h1y, h2x, h2y } => {
+                write_shape(s, "arrow", ARROW, &[*x1, *y1, *x2, *y2, *h1x, *h1y, *h2x, *h2y])
+            }
+            Shape::Ellipse { cx, cy, rx, ry } => write_shape(s, "ellipse", ELLIPSE, &[*cx, *cy, *rx, *ry]),
+            Shape::Circle { cx, cy, r } => write_shape(s, "circle", CIRCLE, &[*cx, *cy, *r]),
+            Shape::Other(m) => m.serialize(s),
         }
-        let kind = self.kind();
-        let keys = Shape::keys(kind).unwrap_or(&[]);
-        let mut m = s.serialize_map(Some(keys.len() + 1))?;
-        m.serialize_entry("type", kind)?;
-        for (k, v) in keys.iter().zip(self.values()) {
-            m.serialize_entry(k, &JsNum(v))?;
-        }
-        m.end()
+    }
+}
+
+/// Verschiebt einen JSON-String ohne Kopie; bei Fremdtypen wie [`crate::json::string`].
+fn take_string(v: Value) -> Result<String, Value> {
+    match v {
+        Value::String(s) => Ok(s),
+        other => string(&other).ok_or(other),
+    }
+}
+
+fn take_tool(v: Value) -> Result<Tool, Value> {
+    match v {
+        Value::String(s) => Ok(Tool::from_owned(s)),
+        other => Err(other),
+    }
+}
+
+fn points_of(v: Value) -> Result<Vec<Point>, Value> {
+    match v {
+        Value::Array(a) => Ok(a.iter().filter_map(Point::from_value).collect()),
+        other => Err(other),
     }
 }
 
@@ -309,23 +349,16 @@ pub struct Stroke {
     pub extra: Map<String, Value>,
 }
 
-fn points_of(v: Value) -> Result<Vec<Point>, Value> {
-    match v {
-        Value::Array(a) => Ok(a.iter().filter_map(Point::from_value).collect()),
-        other => Err(other),
-    }
-}
-
 impl Stroke {
     pub fn from_value(v: Value) -> Option<Self> {
         let mut f = Fields::of(v)?;
         Some(Stroke {
             id: f.take("id", id_str).unwrap_or_default(),
-            tool: f.take("tool", |v| v.as_str().map(Tool::parse)),
-            color: f.take("color", string),
+            tool: f.take_owned("tool", take_tool),
+            color: f.take_owned("color", take_string),
             size: f.take("size", num),
             pts: f.take_owned("pts", points_of).unwrap_or_default(),
-            shape: f.take("shape", Shape::from_value),
+            shape: f.take_owned("shape", Shape::from_owned),
             bbox: f.take("bbox", BBox::from_value),
             extra: f.0,
         })
@@ -373,13 +406,13 @@ impl Image {
         let mut f = Fields::of(v)?;
         Some(Image {
             id: f.take("id", id_str).unwrap_or_default(),
-            r#ref: f.take("ref", string),
-            src: f.take("src", string),
+            r#ref: f.take_owned("ref", take_string),
+            src: f.take_owned("src", take_string),
             x: f.take("x", num),
             y: f.take("y", num),
             w: f.take("w", num),
             h: f.take("h", num),
-            ocr: f.take("ocr", string),
+            ocr: f.take_owned("ocr", take_string),
             extra: f.0,
         })
     }
@@ -424,11 +457,16 @@ impl TextBox {
             y: f.take("y", num),
             w: f.take("w", num),
             h: f.take("h", num),
-            text: f.take("text", string),
-            color: f.take("color", string),
+            text: f.take_owned("text", take_string),
+            color: f.take_owned("color", take_string),
             size: f.take("size", num),
             extra: f.0,
         })
+    }
+
+    /// Update-Hinweis für ältere Apps ([`bg_note`])?
+    pub fn is_bg_note(&self) -> bool {
+        self.extra.get("bgNote").is_some_and(truthy)
     }
 }
 
@@ -459,10 +497,20 @@ pub enum Paper {
 }
 
 impl Paper {
+    fn from_owned(s: String) -> Self {
+        match s.as_str() {
+            "" | "lined" => Paper::Lined,
+            "grid" => Paper::Grid,
+            "dots" => Paper::Dots,
+            "blank" => Paper::Blank,
+            _ => Paper::Other(s),
+        }
+    }
+
     /// `paper || "lined"`.
     pub fn parse(v: Option<&Value>) -> Self {
         match v.and_then(Value::as_str) {
-            None | Some("") | Some("lined") => Paper::Lined,
+            None | Some("" | "lined") => Paper::Lined,
             Some("grid") => Paper::Grid,
             Some("dots") => Paper::Dots,
             Some("blank") => Paper::Blank,
@@ -520,6 +568,32 @@ fn list_of<T>(read: fn(Value) -> Option<T>) -> impl Fn(Value) -> Result<Vec<T>, 
     }
 }
 
+fn take_paper(v: Value) -> Result<Paper, Value> {
+    match v {
+        Value::String(s) if !s.is_empty() => Ok(Paper::from_owned(s)),
+        other => Err(other),
+    }
+}
+
+/// Liest `bg` ohne Klon: prüft vorab auf gültige Bildquelle, sonst bleibt der Wert in `extra`.
+fn take_background(v: Value) -> Result<Image, Value> {
+    let has_src = v.as_object().is_some_and(|m| {
+        ["ref", "src"].into_iter().any(|k| {
+            m.get(k).is_some_and(|val| match val {
+                Value::String(s) => !s.is_empty(),
+                other => string(other).is_some_and(|s| !s.is_empty()),
+            })
+        })
+    });
+    if !has_src {
+        return Err(v);
+    }
+    match Image::from_value(v) {
+        Some(img) => Ok(img),
+        None => unreachable!("v wurde bereits als Objekt geprüft"),
+    }
+}
+
 impl HeftPage {
     /// Leere Seite (`emptyHeftPage`).
     pub fn empty(id: impl Into<String>, paper: Paper) -> Self {
@@ -530,22 +604,18 @@ impl HeftPage {
     /// die keine Objekte sind, fallen weg. Kein Objekt: leere Seite ohne ID.
     pub fn from_value(v: Value) -> Self {
         let Some(mut f) = Fields::of(v) else { return HeftPage::default() };
-        let paper = Paper::parse(f.0.get("paper"));
-        if f.0.get("paper").is_some_and(|p| p.as_str().is_some_and(|s| !s.is_empty())) {
-            f.0.remove("paper");
-        }
         let mut page = HeftPage {
             id: f.take("id", id_str).unwrap_or_default(),
-            paper,
+            paper: f.take_owned("paper", take_paper).unwrap_or_default(),
             height: f.take("h", page_height),
             strokes: f.take_owned("strokes", list_of(Stroke::from_value)).unwrap_or_default(),
             images: f.take_owned("images", list_of(Image::from_value)).unwrap_or_default(),
             texts: f.take_owned("texts", list_of(TextBox::from_value)).unwrap_or_default(),
-            background: f.take("bg", |v| Image::from_value(v.clone()).filter(Image::has_source)),
+            background: f.take_owned("bg", take_background),
             bg_note: None,
-            ocr_text: f.take("ocrText", string).unwrap_or_default(),
-            ocr_src: f.take("ocrSrc", string).unwrap_or_default(),
-            ocr_key: f.take("ocrKey", string).unwrap_or_default(),
+            ocr_text: f.take_owned("ocrText", take_string).unwrap_or_default(),
+            ocr_src: f.take_owned("ocrSrc", take_string).unwrap_or_default(),
+            ocr_key: f.take_owned("ocrKey", take_string).unwrap_or_default(),
             extra: f.0,
         };
         if let Some(i) = page.texts.iter().position(TextBox::is_bg_note) {
@@ -571,15 +641,46 @@ impl HeftPage {
     pub fn all_images(&self) -> impl Iterator<Item = &Image> {
         self.background.iter().chain(&self.images)
     }
+
+    /// Gespeicherte Form (`note`: mit Update-Hinweis in `texts`) oder Ansicht ([`PageView`]).
+    fn write<S: Serializer>(&self, s: S, note: bool) -> Result<S::Ok, S::Error> {
+        let mut w = ObjWriter::new(s.serialize_map(None)?);
+        w.id(&self.id)?;
+        w.field("paper", &self.paper)?;
+        w.opt_num("h", self.height)?;
+        w.list("strokes", &self.strokes, &self.extra)?;
+        w.list("images", &self.images, &self.extra)?;
+        if note && let Some(n) = &self.bg_note {
+            let mut texts = Vec::with_capacity(self.texts.len() + 1);
+            texts.extend(&self.texts);
+            texts.push(n);
+            w.list("texts", &texts, &self.extra)?;
+        } else {
+            w.list("texts", &self.texts, &self.extra)?;
+        }
+        w.opt("bg", &self.background)?;
+        w.field("ocrText", &self.ocr_text)?;
+        // Nur wenn gesetzt: Hefte ohne Rangfolge-Angaben bleiben unverändert.
+        if !self.ocr_src.is_empty() {
+            w.field("ocrSrc", &self.ocr_src)?;
+        }
+        if !self.ocr_key.is_empty() {
+            w.field("ocrKey", &self.ocr_key)?;
+        }
+        w.finish(&self.extra)
+    }
+}
+
+impl Serialize for HeftPage {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.write(s, true)
+    }
 }
 
 /// Gültige Seitenhöhe (`h`): endlich und in einem Rahmen, den alle Apps zeichnen können.
 pub fn page_height(v: &Value) -> Option<f64> {
     v.as_f64().filter(|h| (MIN_PAGE_H..=MAX_PAGE_H).contains(h))
 }
-/// Kleinste und größte Seitenhöhe (Breite [`PAGE_W`]): flaches Querformat bis doppelt A4.
-pub const MIN_PAGE_H: f64 = 400.0;
-pub const MAX_PAGE_H: f64 = 2828.0;
 
 /// ID des Update-Hinweises zu einer Seite: fest, damit zwei Geräte ihn nur einmal anlegen.
 pub fn bg_note_id(page: &str) -> String {
@@ -601,13 +702,6 @@ pub fn bg_note(page: &str) -> TextBox {
         color: Some("#c0392b".into()),
         size: Some(28.0),
         extra,
-    }
-}
-
-impl TextBox {
-    /// Update-Hinweis für ältere Apps ([`bg_note`])?
-    pub fn is_bg_note(&self) -> bool {
-        self.extra.get("bgNote").is_some_and(truthy)
     }
 }
 
@@ -634,38 +728,6 @@ impl Serialize for DocView<'_> {
     }
 }
 
-impl Serialize for HeftPage {
-    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        self.write(s, true)
-    }
-}
-
-impl HeftPage {
-    /// Gespeicherte Form (`note`: mit Update-Hinweis in `texts`) oder Ansicht ([`PageView`]).
-    fn write<S: Serializer>(&self, s: S, note: bool) -> Result<S::Ok, S::Error> {
-        let mut w = ObjWriter::new(s.serialize_map(None)?);
-        w.id(&self.id)?;
-        w.field("paper", &self.paper)?;
-        w.opt_num("h", self.height)?;
-        w.list("strokes", &self.strokes, &self.extra)?;
-        w.list("images", &self.images, &self.extra)?;
-        match self.bg_note.as_ref().filter(|_| note) {
-            Some(n) => w.list("texts", &self.texts.iter().chain([n]).collect::<Vec<_>>(), &self.extra)?,
-            None => w.list("texts", &self.texts, &self.extra)?,
-        }
-        w.opt("bg", &self.background)?;
-        w.field("ocrText", &self.ocr_text)?;
-        // Nur wenn gesetzt: Hefte ohne Rangfolge-Angaben bleiben unverändert.
-        if !self.ocr_src.is_empty() {
-            w.field("ocrSrc", &self.ocr_src)?;
-        }
-        if !self.ocr_key.is_empty() {
-            w.field("ocrKey", &self.ocr_key)?;
-        }
-        w.finish(&self.extra)
-    }
-}
-
 /// Ein Heft (`{ v: 2, rev, pages }`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct HeftDoc {
@@ -680,6 +742,31 @@ impl Default for HeftDoc {
     fn default() -> Self {
         HeftDoc { v: 2.0, rev: 0, pages: Vec::new(), extra: Map::new() }
     }
+}
+
+fn json_slice<'a>(v: &'a Value, key: &str) -> &'a [Value] {
+    v.get(key).and_then(Value::as_array).map_or(&[], Vec::as_slice)
+}
+
+fn with_id(v: &Value, new_id: &mut dyn FnMut() -> String) -> Value {
+    let mut m = v.as_object().cloned().unwrap_or_default();
+    if !m.get("id").is_some_and(truthy) {
+        m.insert("id".into(), Value::String(new_id()));
+    }
+    Value::Object(m)
+}
+
+fn join_non_empty<'a>(items: impl Iterator<Item = &'a str> + Clone) -> String {
+    let mut iter = items.filter(|s| !s.is_empty());
+    let Some(first) = iter.next() else { return String::new() };
+    let cap = first.len() + iter.clone().map(|s| 1 + s.len()).sum::<usize>();
+    let mut out = String::with_capacity(cap);
+    out.push_str(first);
+    for s in iter {
+        out.push('\n');
+        out.push_str(s);
+    }
+    out
 }
 
 impl HeftDoc {
@@ -704,8 +791,7 @@ impl HeftDoc {
     /// Durchsuchbarer Text des ganzen Hefts: die `ocrText` aller Seiten, mit `\n` verbunden
     /// (`heftMeta.ocrText` im Reducer).
     pub fn ocr_text(&self) -> String {
-        let parts: Vec<&str> = self.pages.iter().map(|p| p.ocr_text.as_str()).filter(|t| !t.is_empty()).collect();
-        parts.join("\n")
+        join_non_empty(self.pages.iter().map(|p| p.ocr_text.as_str()))
     }
 
     /// Grobe Größe in Byte für Anzeigen (`heftBytes`). `blob_len` liefert die Länge eines
@@ -716,7 +802,7 @@ impl HeftDoc {
             n += pg.strokes.iter().map(|s| 40 + s.pts.len() * 14).sum::<usize>();
             for im in pg.all_images() {
                 n += 60
-                    + match (im.r#ref.as_deref().filter(|r| !r.is_empty()), &im.src) {
+                    + match (im.r#ref.as_deref().filter(|r| !r.is_empty()), im.src.as_deref()) {
                         (Some(r), _) => blob_len(r),
                         (None, Some(src)) => js_len(src),
                         _ => 0,
@@ -732,25 +818,19 @@ impl HeftDoc {
     /// Bilder mit eingebetteter dataURL werden zu Referenzen. Liefert zusätzlich die Bilddaten,
     /// die als `heftBlob` (Hash → dataURL) geschrieben werden müssen. Ohne Seiten: `None`.
     pub fn normalize_legacy(v: &Value, new_id: &mut dyn FnMut() -> String) -> Option<(HeftDoc, Vec<(String, String)>)> {
+        let raw_pages = json_slice(v, "pages");
+        if raw_pages.is_empty() {
+            return None;
+        }
         let mut blobs = Vec::new();
-        let with_id = |o: &Value, new_id: &mut dyn FnMut() -> String| -> Value {
-            let mut o = match o {
-                Value::Object(m) => m.clone(),
-                _ => Map::new(),
-            };
-            if !o.get("id").is_some_and(truthy) {
-                o.insert("id".into(), Value::String(new_id()));
-            }
-            Value::Object(o)
-        };
-        let list = |pg: &Value, key: &str| pg.get(key).and_then(Value::as_array).cloned().unwrap_or_default();
-        let mut pages = Vec::new();
-        for pg in v.get("pages").and_then(Value::as_array).into_iter().flatten() {
+        let mut pages = Vec::with_capacity(raw_pages.len());
+        for pg in raw_pages {
             let id = pg.get("id").filter(|v| truthy(v)).and_then(id_str).unwrap_or_else(&mut *new_id);
             let mut page = HeftPage::empty(id, Paper::parse(pg.get("paper")));
-            page.strokes = list(pg, "strokes").iter().filter_map(|s| Stroke::from_value(with_id(s, new_id))).collect();
-            for im in list(pg, "images") {
-                let Some(mut im) = Image::from_value(with_id(&im, new_id)) else { continue };
+            page.strokes =
+                json_slice(pg, "strokes").iter().filter_map(|s| Stroke::from_value(with_id(s, new_id))).collect();
+            for im in json_slice(pg, "images") {
+                let Some(mut im) = Image::from_value(with_id(im, new_id)) else { continue };
                 if im.r#ref.as_deref().is_none_or(str::is_empty)
                     && let Some(src) = im.src.take_if(|s| !s.is_empty())
                 {
@@ -760,12 +840,10 @@ impl HeftDoc {
                 }
                 page.images.push(im);
             }
-            page.texts = list(pg, "texts").iter().filter_map(|t| TextBox::from_value(with_id(t, new_id))).collect();
-            page.ocr_text = non_empty_str(pg.get("ocrText"));
+            page.texts =
+                json_slice(pg, "texts").iter().filter_map(|t| TextBox::from_value(with_id(t, new_id))).collect();
+            page.ocr_text = pg.get("ocrText").and_then(Value::as_str).unwrap_or_default().to_owned();
             pages.push(page);
-        }
-        if pages.is_empty() {
-            return None;
         }
         Some((HeftDoc { pages, ..Default::default() }, blobs))
     }
@@ -773,13 +851,10 @@ impl HeftDoc {
     /// Lose Striche des alten localStorage-Inks (`{ strokes }`) als Heft mit einer Seite.
     pub fn from_legacy_ink(v: &Value, new_id: &mut dyn FnMut() -> String) -> Option<(HeftDoc, Vec<(String, String)>)> {
         let strokes = v.get("strokes").and_then(Value::as_array).filter(|a| !a.is_empty())?;
-        let doc = serde_json::json!({ "pages": [{ "paper": "lined", "strokes": strokes }] });
-        Self::normalize_legacy(&doc, new_id)
+        let mut page = HeftPage::empty(new_id(), Paper::Lined);
+        page.strokes = strokes.iter().filter_map(|s| Stroke::from_value(with_id(s, new_id))).collect();
+        Some((HeftDoc { pages: vec![page], ..Default::default() }, Vec::new()))
     }
-}
-
-fn non_empty_str(v: Option<&Value>) -> String {
-    v.and_then(Value::as_str).unwrap_or_default().to_owned()
 }
 
 /// JS-Wahrheitswert eines JSON-Werts.
@@ -821,10 +896,107 @@ deserialize_via_value! {
 }
 
 // ---- Schnelles Einlesen ohne Zwischenwert ----------------------------------------------------
-// Ein Heft mit Tausenden Strichen besteht fast nur aus Punkten. Über `Value` kostete jeder Punkt
-// eine Liste und je Zahl einen Wert. Hier werden Dokument, Seiten und Striche direkt gelesen; die
-// Punkte und Strich-Listen typisiert, alle übrigen Felder weiter als `Value` – mit genau denselben
-// Regeln wie `from_value` (Test `typisiert_wie_from_value`).
+// Ein Heft mit Tausenden Strichen besteht fast nur aus Punkten und Strichen. Hier werden
+// Dokument, Seiten, Striche (samt Werkzeug, BBox und Punkten) direkt typisiert gelesen, sodass
+// im Normalfall weder Zwischen-`Map`s noch Schlüssel-`String`s allokiert werden – mit genau
+// denselben Regeln wie `from_value` (Test `typisiert_wie_from_value`).
+
+/// Borrows JSON-Feldnamen direkt aus dem Eingabe-Slice (ohne Heap-Allokation).
+struct Key<'de>(Cow<'de, str>);
+
+impl<'de> Deserialize<'de> for Key<'de> {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> Visitor<'de> for V {
+            type Value = Key<'de>;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("Feldname")
+            }
+            fn visit_borrowed_str<E>(self, v: &'de str) -> Result<Self::Value, E> {
+                Ok(Key(Cow::Borrowed(v)))
+            }
+            fn visit_str<E>(self, v: &str) -> Result<Self::Value, E> {
+                Ok(Key(Cow::Owned(v.to_owned())))
+            }
+            fn visit_string<E>(self, v: String) -> Result<Self::Value, E> {
+                Ok(Key(Cow::Owned(v)))
+            }
+        }
+        d.deserialize_str(V)
+    }
+}
+
+/// Typisiert gelesener Wert – oder, bei fremdem Typ, der JSON-Wert selbst (bleibt in `extra`).
+enum Parsed<T> {
+    Ok(T),
+    Other(Value),
+}
+
+impl<T> Parsed<T> {
+    fn into_result(self) -> Result<T, Value> {
+        match self {
+            Parsed::Ok(v) => Ok(v),
+            Parsed::Other(v) => Err(v),
+        }
+    }
+}
+
+macro_rules! visit_ignore {
+    ($out:ty, $val:expr; $($kind:ident),+) => {
+        $(visit_ignore!(@one $out, $val, $kind);)+
+    };
+    (@one $out:ty, $val:expr, num) => {
+        fn visit_f64<E>(self, _: f64) -> Result<$out, E> { Ok($val) }
+        fn visit_i64<E>(self, _: i64) -> Result<$out, E> { Ok($val) }
+        fn visit_u64<E>(self, _: u64) -> Result<$out, E> { Ok($val) }
+    };
+    (@one $out:ty, $val:expr, scalar) => {
+        fn visit_bool<E>(self, _: bool) -> Result<$out, E> { Ok($val) }
+        fn visit_str<E>(self, _: &str) -> Result<$out, E> { Ok($val) }
+        fn visit_unit<E>(self) -> Result<$out, E> { Ok($val) }
+        fn visit_none<E>(self) -> Result<$out, E> { Ok($val) }
+    };
+    (@one $out:ty, $val:expr, seq) => {
+        fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<$out, A::Error> {
+            while a.next_element::<IgnoredAny>()?.is_some() {}
+            Ok($val)
+        }
+    };
+    (@one $out:ty, $val:expr, map) => {
+        fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<$out, A::Error> {
+            while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
+            Ok($val)
+        }
+    };
+}
+
+macro_rules! visit_other {
+    ($t:ty; $($kind:ident),+) => {
+        $(visit_other!(@one $t, $kind);)+
+    };
+    (@one $t:ty, prim) => {
+        fn visit_f64<E>(self, v: f64) -> Result<Parsed<$t>, E> { Ok(Parsed::Other(Value::from(v))) }
+        fn visit_i64<E>(self, v: i64) -> Result<Parsed<$t>, E> { Ok(Parsed::Other(Value::from(v))) }
+        fn visit_u64<E>(self, v: u64) -> Result<Parsed<$t>, E> { Ok(Parsed::Other(Value::from(v))) }
+        fn visit_bool<E>(self, v: bool) -> Result<Parsed<$t>, E> { Ok(Parsed::Other(Value::Bool(v))) }
+        fn visit_unit<E>(self) -> Result<Parsed<$t>, E> { Ok(Parsed::Other(Value::Null)) }
+        fn visit_none<E>(self) -> Result<Parsed<$t>, E> { Ok(Parsed::Other(Value::Null)) }
+    };
+    (@one $t:ty, str) => {
+        fn visit_str<E>(self, v: &str) -> Result<Parsed<$t>, E> { Ok(Parsed::Other(Value::from(v))) }
+        fn visit_string<E>(self, v: String) -> Result<Parsed<$t>, E> { Ok(Parsed::Other(Value::String(v))) }
+    };
+    (@one $t:ty, seq) => {
+        fn visit_seq<A: SeqAccess<'de>>(self, a: A) -> Result<Parsed<$t>, A::Error> {
+            Ok(Parsed::Other(Value::deserialize(SeqAccessDeserializer::new(a))?))
+        }
+    };
+    (@one $t:ty, map) => {
+        fn visit_map<A: MapAccess<'de>>(self, a: A) -> Result<Parsed<$t>, A::Error> {
+            Ok(Parsed::Other(Value::deserialize(MapAccessDeserializer::new(a))?))
+        }
+    };
+}
 
 /// Eine Zahl im Punkt; alles andere (auch `null`) wird `NaN`, wie `as_f64().unwrap_or(NaN)`.
 struct Coord(f64);
@@ -846,26 +1018,7 @@ impl<'de> Deserialize<'de> for Coord {
             fn visit_u64<E>(self, v: u64) -> Result<Coord, E> {
                 Ok(Coord(v as f64))
             }
-            fn visit_bool<E>(self, _: bool) -> Result<Coord, E> {
-                Ok(Coord(f64::NAN))
-            }
-            fn visit_str<E>(self, _: &str) -> Result<Coord, E> {
-                Ok(Coord(f64::NAN))
-            }
-            fn visit_unit<E>(self) -> Result<Coord, E> {
-                Ok(Coord(f64::NAN))
-            }
-            fn visit_none<E>(self) -> Result<Coord, E> {
-                Ok(Coord(f64::NAN))
-            }
-            fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Coord, A::Error> {
-                while a.next_element::<IgnoredAny>()?.is_some() {}
-                Ok(Coord(f64::NAN))
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Coord, A::Error> {
-                while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
-                Ok(Coord(f64::NAN))
-            }
+            visit_ignore!(Coord, Coord(f64::NAN); scalar, seq, map);
         }
         d.deserialize_any(V)
     }
@@ -884,12 +1037,12 @@ impl<'de> Deserialize<'de> for MaybePoint {
             }
             fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<MaybePoint, A::Error> {
                 let mut at = [None; 4];
-                let mut i = 0;
-                while let Some(Coord(c)) = a.next_element::<Coord>()? {
-                    if i < 4 {
-                        at[i] = Some(c);
-                    }
-                    i += 1;
+                for slot in &mut at {
+                    let Some(Coord(c)) = a.next_element()? else { break };
+                    *slot = Some(c);
+                }
+                if at[3].is_some() {
+                    while a.next_element::<IgnoredAny>()?.is_some() {}
                 }
                 Ok(MaybePoint(Some(Point {
                     x: at[0].unwrap_or(f64::NAN),
@@ -898,135 +1051,199 @@ impl<'de> Deserialize<'de> for MaybePoint {
                     t: at[3],
                 })))
             }
-            fn visit_f64<E>(self, _: f64) -> Result<MaybePoint, E> {
-                Ok(MaybePoint(None))
-            }
-            fn visit_i64<E>(self, _: i64) -> Result<MaybePoint, E> {
-                Ok(MaybePoint(None))
-            }
-            fn visit_u64<E>(self, _: u64) -> Result<MaybePoint, E> {
-                Ok(MaybePoint(None))
-            }
-            fn visit_bool<E>(self, _: bool) -> Result<MaybePoint, E> {
-                Ok(MaybePoint(None))
-            }
-            fn visit_str<E>(self, _: &str) -> Result<MaybePoint, E> {
-                Ok(MaybePoint(None))
-            }
-            fn visit_unit<E>(self) -> Result<MaybePoint, E> {
-                Ok(MaybePoint(None))
-            }
-            fn visit_none<E>(self) -> Result<MaybePoint, E> {
-                Ok(MaybePoint(None))
-            }
-            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<MaybePoint, A::Error> {
-                while a.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
-                Ok(MaybePoint(None))
-            }
+            visit_ignore!(MaybePoint, MaybePoint(None); num, scalar, map);
         }
         d.deserialize_any(V)
     }
 }
 
-/// Eine Liste typisierter Einträge – oder, wenn es keine Liste ist, der Wert selbst (bleibt dann
-/// wie bei `take_owned` als Fremdfeld erhalten).
-enum ListOr<T> {
-    List(Vec<T>),
-    Other(Value),
+impl<'de> Deserialize<'de> for Parsed<Tool> {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> Visitor<'de> for V {
+            type Value = Parsed<Tool>;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("Werkzeug")
+            }
+            fn visit_str<E>(self, v: &str) -> Result<Self::Value, E> {
+                Ok(Parsed::Ok(Tool::parse(v)))
+            }
+            fn visit_string<E>(self, v: String) -> Result<Self::Value, E> {
+                Ok(Parsed::Ok(Tool::from_owned(v)))
+            }
+            visit_other!(Tool; prim, seq, map);
+        }
+        d.deserialize_any(V)
+    }
 }
 
-/// Liest Listenelemente `E`; `keep` entscheidet, was davon übernommen wird.
-struct ListVisitor<E, T>(fn(E) -> Option<T>);
+impl<'de> Deserialize<'de> for Parsed<BBox> {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> Visitor<'de> for V {
+            type Value = Parsed<BBox>;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("BBox")
+            }
+            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Self::Value, A::Error> {
+                let mut vals = [None; 4];
+                let mut seen: [Option<(&'static str, Value)>; 4] = [None, None, None, None];
+                let mut seen_len = 0usize;
+                let mut fallback: Option<Map<String, Value>> = None;
 
-impl<'de, E: Deserialize<'de>, T> Visitor<'de> for ListVisitor<E, T> {
-    type Value = ListOr<T>;
+                while let Some(Key(k)) = a.next_key()? {
+                    let v: Value = a.next_value()?;
+                    if let Some(m) = fallback.as_mut() {
+                        m.insert(k.into_owned(), v);
+                        continue;
+                    }
+                    let slot = match k.as_ref() {
+                        "minX" => Some((0, "minX")),
+                        "minY" => Some((1, "minY")),
+                        "maxX" => Some((2, "maxX")),
+                        "maxY" => Some((3, "maxY")),
+                        _ => None,
+                    };
+                    if let Some((idx, static_k)) = slot
+                        && vals[idx].is_none()
+                        && let Some(n) = v.as_f64()
+                    {
+                        vals[idx] = Some(n);
+                        seen[seen_len] = Some((static_k, v));
+                        seen_len += 1;
+                    } else {
+                        let mut m = Map::new();
+                        for (sk, sv) in seen.iter_mut().take(seen_len).filter_map(Option::take) {
+                            m.insert(sk.to_owned(), sv);
+                        }
+                        m.insert(k.into_owned(), v);
+                        fallback = Some(m);
+                    }
+                }
+
+                if let Some(m) = fallback {
+                    let obj = Value::Object(m);
+                    return Ok(match BBox::from_value(&obj) {
+                        Some(b) => Parsed::Ok(b),
+                        None => Parsed::Other(obj),
+                    });
+                }
+                if let [Some(min_x), Some(min_y), Some(max_x), Some(max_y)] = vals {
+                    return Ok(Parsed::Ok(BBox { min_x, min_y, max_x, max_y }));
+                }
+                let mut m = Map::new();
+                for (sk, sv) in seen.into_iter().take(seen_len).flatten() {
+                    m.insert(sk.to_owned(), sv);
+                }
+                Ok(Parsed::Other(Value::Object(m)))
+            }
+            visit_other!(BBox; prim, str, seq);
+        }
+        d.deserialize_any(V)
+    }
+}
+
+/// Liest Listenelemente `Elem`; `keep` entscheidet, was davon übernommen wird.
+struct ListSeed<Elem, T>(fn(Elem) -> Option<T>);
+
+impl<'de, Elem: Deserialize<'de>, T> Visitor<'de> for ListSeed<Elem, T> {
+    type Value = Parsed<Vec<T>>;
     fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
         f.write_str("Liste")
     }
-    fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<ListOr<T>, A::Error> {
+    fn visit_seq<A: SeqAccess<'de>>(self, mut a: A) -> Result<Parsed<Vec<T>>, A::Error> {
         let mut out = Vec::with_capacity(a.size_hint().unwrap_or(0));
-        while let Some(e) = a.next_element::<E>()? {
+        while let Some(e) = a.next_element::<Elem>()? {
             if let Some(t) = (self.0)(e) {
                 out.push(t);
             }
         }
-        Ok(ListOr::List(out))
+        Ok(Parsed::Ok(out))
     }
-    fn visit_map<A: MapAccess<'de>>(self, a: A) -> Result<ListOr<T>, A::Error> {
-        Ok(ListOr::Other(Value::deserialize(MapAccessDeserializer::new(a))?))
-    }
-    fn visit_f64<Er>(self, v: f64) -> Result<ListOr<T>, Er> {
-        Ok(ListOr::Other(Value::from(v)))
-    }
-    fn visit_i64<Er>(self, v: i64) -> Result<ListOr<T>, Er> {
-        Ok(ListOr::Other(Value::from(v)))
-    }
-    fn visit_u64<Er>(self, v: u64) -> Result<ListOr<T>, Er> {
-        Ok(ListOr::Other(Value::from(v)))
-    }
-    fn visit_bool<Er>(self, v: bool) -> Result<ListOr<T>, Er> {
-        Ok(ListOr::Other(Value::Bool(v)))
-    }
-    fn visit_str<Er>(self, v: &str) -> Result<ListOr<T>, Er> {
-        Ok(ListOr::Other(Value::from(v)))
-    }
-    fn visit_string<Er>(self, v: String) -> Result<ListOr<T>, Er> {
-        Ok(ListOr::Other(Value::String(v)))
-    }
-    fn visit_unit<Er>(self) -> Result<ListOr<T>, Er> {
-        Ok(ListOr::Other(Value::Null))
-    }
-    fn visit_none<Er>(self) -> Result<ListOr<T>, Er> {
-        Ok(ListOr::Other(Value::Null))
+    visit_other!(Vec<T>; prim, str, map);
+}
+
+impl<'de, Elem: Deserialize<'de>, T> DeserializeSeed<'de> for ListSeed<Elem, T> {
+    type Value = Parsed<Vec<T>>;
+    fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<Parsed<Vec<T>>, D::Error> {
+        d.deserialize_any(self)
     }
 }
 
-/// `next_value` einer Liste mit Elementtyp `E`.
-struct ListSeed<E, T>(fn(E) -> Option<T>);
-
-impl<'de, E: Deserialize<'de>, T> serde::de::DeserializeSeed<'de> for ListSeed<E, T> {
-    type Value = ListOr<T>;
-    fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<ListOr<T>, D::Error> {
-        d.deserialize_any(ListVisitor(self.0))
+fn set_opt<T>(extra: &mut Map<String, Value>, k: Cow<'_, str>, slot: &mut Option<T>, res: Result<T, Value>) {
+    match res {
+        Ok(val) => {
+            *slot = Some(val);
+            if !extra.is_empty() {
+                extra.remove(k.as_ref());
+            }
+        }
+        Err(v) => {
+            *slot = None;
+            extra.insert(k.into_owned(), v);
+        }
     }
 }
 
-/// Ein Objekt oder etwas anderes (dann als `Value`, um es wie `from_value` zu behandeln).
-enum ObjOr<T> {
-    Obj(T),
-    Other(Value),
-}
-
-macro_rules! other_kinds {
-    ($t:ty) => {
-        fn visit_seq<A: SeqAccess<'de>>(self, a: A) -> Result<ObjOr<$t>, A::Error> {
-            Ok(ObjOr::Other(Value::deserialize(SeqAccessDeserializer::new(a))?))
+impl<'de> Deserialize<'de> for Parsed<Stroke> {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        struct V;
+        impl<'de> Visitor<'de> for V {
+            type Value = Parsed<Stroke>;
+            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
+                f.write_str("Strich")
+            }
+            fn visit_map<A: MapAccess<'de>>(self, mut a: A) -> Result<Self::Value, A::Error> {
+                let mut s = Stroke::default();
+                while let Some(Key(k)) = a.next_key()? {
+                    match k.as_ref() {
+                        "id" => {
+                            let v: Value = a.next_value()?;
+                            match id_str(&v) {
+                                Some(id) => {
+                                    s.id = id;
+                                    if !s.extra.is_empty() {
+                                        s.extra.remove("id");
+                                    }
+                                }
+                                None => {
+                                    s.id.clear();
+                                    s.extra.insert(k.into_owned(), v);
+                                }
+                            }
+                        }
+                        "tool" => set_opt(&mut s.extra, k, &mut s.tool, a.next_value::<Parsed<Tool>>()?.into_result()),
+                        "color" => set_opt(&mut s.extra, k, &mut s.color, take_string(a.next_value()?)),
+                        "size" => {
+                            let v: Value = a.next_value()?;
+                            let res = num(&v).ok_or(v);
+                            set_opt(&mut s.extra, k, &mut s.size, res);
+                        }
+                        "pts" => match a.next_value_seed(ListSeed::<MaybePoint, Point>(|p| p.0))? {
+                            Parsed::Ok(pts) => {
+                                s.pts = pts;
+                                if !s.extra.is_empty() {
+                                    s.extra.remove("pts");
+                                }
+                            }
+                            Parsed::Other(v) => {
+                                s.pts.clear();
+                                s.extra.insert(k.into_owned(), v);
+                            }
+                        },
+                        "shape" => set_opt(&mut s.extra, k, &mut s.shape, Shape::from_owned(a.next_value()?)),
+                        "bbox" => set_opt(&mut s.extra, k, &mut s.bbox, a.next_value::<Parsed<BBox>>()?.into_result()),
+                        _ => {
+                            s.extra.insert(k.into_owned(), a.next_value()?);
+                        }
+                    }
+                }
+                Ok(Parsed::Ok(s))
+            }
+            visit_other!(Stroke; prim, str, seq);
         }
-        fn visit_f64<E>(self, v: f64) -> Result<ObjOr<$t>, E> {
-            Ok(ObjOr::Other(Value::from(v)))
-        }
-        fn visit_i64<E>(self, v: i64) -> Result<ObjOr<$t>, E> {
-            Ok(ObjOr::Other(Value::from(v)))
-        }
-        fn visit_u64<E>(self, v: u64) -> Result<ObjOr<$t>, E> {
-            Ok(ObjOr::Other(Value::from(v)))
-        }
-        fn visit_bool<E>(self, v: bool) -> Result<ObjOr<$t>, E> {
-            Ok(ObjOr::Other(Value::Bool(v)))
-        }
-        fn visit_str<E>(self, v: &str) -> Result<ObjOr<$t>, E> {
-            Ok(ObjOr::Other(Value::from(v)))
-        }
-        fn visit_string<E>(self, v: String) -> Result<ObjOr<$t>, E> {
-            Ok(ObjOr::Other(Value::String(v)))
-        }
-        fn visit_unit<E>(self) -> Result<ObjOr<$t>, E> {
-            Ok(ObjOr::Other(Value::Null))
-        }
-        fn visit_none<E>(self) -> Result<ObjOr<$t>, E> {
-            Ok(ObjOr::Other(Value::Null))
-        }
-    };
+        d.deserialize_any(V)
+    }
 }
 
 /// Übrige Felder eines Objekts und sein typisiert gelesenes Listenfeld (falls es eine Liste war).
@@ -1046,91 +1263,69 @@ where
             match a.next_value_seed(ListSeed::<E, T>(keep))? {
                 // Platzhalter an derselben Stelle: `from_value` entfernt ihn wie die echte Liste, die
                 // übrigen Felder landen dadurch in derselben Reihenfolge.
-                ListOr::List(l) => {
+                Parsed::Ok(l) => {
                     items = Some(l);
                     m.insert(k, Value::Array(Vec::new()));
                 }
-                ListOr::Other(v) => {
+                Parsed::Other(v) => {
+                    items = None;
                     m.insert(k, v);
                 }
             }
         } else {
-            let v: Value = a.next_value()?;
-            m.insert(k, v);
+            m.insert(k, a.next_value()?);
         }
     }
     Ok((m, items))
 }
 
-impl<'de> Deserialize<'de> for ObjOr<Stroke> {
+impl<'de> Deserialize<'de> for Parsed<HeftPage> {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         struct V;
         impl<'de> Visitor<'de> for V {
-            type Value = ObjOr<Stroke>;
-            fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
-                f.write_str("Strich")
-            }
-            fn visit_map<A: MapAccess<'de>>(self, a: A) -> Result<ObjOr<Stroke>, A::Error> {
-                let (m, pts) = read_with_list::<A, MaybePoint, Point>(a, "pts", |p| p.0)?;
-                let mut s = Stroke::from_value(Value::Object(m)).unwrap_or_default();
-                if let Some(pts) = pts {
-                    s.pts = pts;
-                }
-                Ok(ObjOr::Obj(s))
-            }
-            other_kinds!(Stroke);
-        }
-        d.deserialize_any(V)
-    }
-}
-
-impl<'de> Deserialize<'de> for ObjOr<HeftPage> {
-    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        struct V;
-        impl<'de> Visitor<'de> for V {
-            type Value = ObjOr<HeftPage>;
+            type Value = Parsed<HeftPage>;
             fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
                 f.write_str("Heftseite")
             }
-            fn visit_map<A: MapAccess<'de>>(self, a: A) -> Result<ObjOr<HeftPage>, A::Error> {
-                let (m, strokes) = read_with_list::<A, ObjOr<Stroke>, Stroke>(a, "strokes", |s| match s {
-                    ObjOr::Obj(s) => Some(s),
-                    ObjOr::Other(_) => None,
+            fn visit_map<A: MapAccess<'de>>(self, a: A) -> Result<Self::Value, A::Error> {
+                let (m, strokes) = read_with_list::<A, Parsed<Stroke>, Stroke>(a, "strokes", |s| match s {
+                    Parsed::Ok(s) => Some(s),
+                    Parsed::Other(_) => None,
                 })?;
                 let mut p = HeftPage::from_value(Value::Object(m));
                 if let Some(strokes) = strokes {
                     p.strokes = strokes;
                 }
-                Ok(ObjOr::Obj(p))
+                Ok(Parsed::Ok(p))
             }
-            other_kinds!(HeftPage);
+            visit_other!(HeftPage; prim, str, seq);
         }
         d.deserialize_any(V)
     }
 }
 
-impl<'de> Deserialize<'de> for ObjOr<HeftDoc> {
+impl<'de> Deserialize<'de> for Parsed<HeftDoc> {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         struct V;
         impl<'de> Visitor<'de> for V {
-            type Value = ObjOr<HeftDoc>;
+            type Value = Parsed<HeftDoc>;
             fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
                 f.write_str("Heft")
             }
-            fn visit_map<A: MapAccess<'de>>(self, a: A) -> Result<ObjOr<HeftDoc>, A::Error> {
-                let (m, pages) = read_with_list::<A, ObjOr<HeftPage>, HeftPage>(a, "pages", |p| {
+            fn visit_map<A: MapAccess<'de>>(self, a: A) -> Result<Self::Value, A::Error> {
+                let (m, pages) = read_with_list::<A, Parsed<HeftPage>, HeftPage>(a, "pages", |p| {
                     Some(match p {
-                        ObjOr::Obj(p) => p,
-                        ObjOr::Other(v) => HeftPage::from_value(v),
+                        Parsed::Ok(p) => p,
+                        Parsed::Other(v) => HeftPage::from_value(v),
                     })
                 })?;
                 let mut doc = HeftDoc::from_value(Value::Object(m));
                 if let Some(pages) = pages {
                     doc.pages = pages;
                 }
-                Ok(ObjOr::Obj(doc))
+                Ok(Parsed::Ok(doc))
             }
-            other_kinds!(HeftDoc);
+            visit_other!(HeftDoc; prim, str, seq);
         }
         d.deserialize_any(V)
     }
@@ -1138,27 +1333,27 @@ impl<'de> Deserialize<'de> for ObjOr<HeftDoc> {
 
 impl<'de> Deserialize<'de> for Stroke {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        match ObjOr::<Stroke>::deserialize(d)? {
-            ObjOr::Obj(s) => Ok(s),
-            ObjOr::Other(_) => Err(serde::de::Error::custom("Stroke: kein Objekt")),
+        match Parsed::<Stroke>::deserialize(d)? {
+            Parsed::Ok(s) => Ok(s),
+            Parsed::Other(_) => Err(serde::de::Error::custom("Stroke: kein Objekt")),
         }
     }
 }
 
 impl<'de> Deserialize<'de> for HeftPage {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        Ok(match ObjOr::<HeftPage>::deserialize(d)? {
-            ObjOr::Obj(p) => p,
-            ObjOr::Other(v) => HeftPage::from_value(v),
+        Ok(match Parsed::<HeftPage>::deserialize(d)? {
+            Parsed::Ok(p) => p,
+            Parsed::Other(v) => HeftPage::from_value(v),
         })
     }
 }
 
 impl<'de> Deserialize<'de> for HeftDoc {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        Ok(match ObjOr::<HeftDoc>::deserialize(d)? {
-            ObjOr::Obj(doc) => doc,
-            ObjOr::Other(v) => HeftDoc::from_value(v),
+        Ok(match Parsed::<HeftDoc>::deserialize(d)? {
+            Parsed::Ok(doc) => doc,
+            Parsed::Other(v) => HeftDoc::from_value(v),
         })
     }
 }
@@ -1166,21 +1361,32 @@ impl<'de> Deserialize<'de> for HeftDoc {
 /// Durchsuchbarer Seitentext (`composePageText`): erst die Handschrift-Erkennung, danach
 /// der Text aller Scan-Bilder in Reihenfolge, mit Zeilenumbruch verbunden.
 pub fn compose_page_text(stroke_text: &str, page: &HeftPage) -> String {
-    let mut parts = vec![js_trim(stroke_text)];
-    parts.extend(page.all_images().filter_map(|im| im.ocr.as_deref()).filter(|o| !o.is_empty()).map(js_trim));
-    let parts: Vec<&str> = parts.into_iter().filter(|p| !p.is_empty()).collect();
-    js_trim(&parts.join("\n")).to_owned()
+    let parts = std::iter::once(stroke_text)
+        .chain(page.background.iter().chain(&page.images).filter_map(|im| im.ocr.as_deref()))
+        .map(js_trim);
+    join_non_empty(parts)
 }
 
 /// Inhalts-ID eines Bildes (`blobId`, FNV-1a und djb2 über die UTF-16-Einheiten).
 /// Teil des gespeicherten Formats: darf sich nie ändern.
 pub fn blob_id(data: &str) -> String {
     let (mut fnv, mut djb) = (0x811c_9dc5u32, 5381u32);
-    let mut len = 0u64;
-    for code in data.encode_utf16() {
-        fnv = (fnv ^ code as u32).wrapping_mul(0x0100_0193);
-        djb = djb.wrapping_mul(33) ^ code as u32;
-        len += 1;
-    }
-    format!("b{}-{}{}", radix36(len), radix36(fnv as u64), radix36(djb as u64))
+    let len = if data.is_ascii() {
+        for &b in data.as_bytes() {
+            let c = u32::from(b);
+            fnv = (fnv ^ c).wrapping_mul(0x0100_0193);
+            djb = djb.wrapping_mul(33) ^ c;
+        }
+        data.len() as u64
+    } else {
+        let mut n = 0u64;
+        for code in data.encode_utf16() {
+            let c = u32::from(code);
+            fnv = (fnv ^ c).wrapping_mul(0x0100_0193);
+            djb = djb.wrapping_mul(33) ^ c;
+            n += 1;
+        }
+        n
+    };
+    format!("b{}-{}{}", radix36(len), radix36(u64::from(fnv)), radix36(u64::from(djb)))
 }

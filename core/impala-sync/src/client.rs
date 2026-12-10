@@ -6,9 +6,9 @@
 //! was eine WebSocket-Nachricht verlangt.
 
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::fmt;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::{fmt, iter};
 
 use impala_crypto::json::stringify;
 use impala_crypto::{
@@ -185,7 +185,7 @@ pub struct SyncClient<H, S> {
 impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
     pub async fn new(http: H, store: S, base_url: &str, creds: &SyncCredentials, client_id: &str) -> Self {
         let state = store.load_state().await;
-        SyncClient {
+        Self {
             http,
             endpoint: Endpoint::new(base_url, creds, client_id),
             key: creds.key.clone(),
@@ -256,8 +256,20 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
         }
     }
 
+    fn report_range(&mut self, label: &'static str, current: u64, start: u64, end: u64) {
+        if end > start {
+            self.report(label, current.saturating_sub(start), end.saturating_sub(start));
+        }
+    }
+
+    fn set_usage(&mut self, usage: Option<StorageUsage>) {
+        if let Some(usage) = usage {
+            self.usage = usage;
+        }
+    }
+
     async fn save(&mut self) -> Result<(), SyncError> {
-        Ok(self.store.save_state(&self.state).await?)
+        self.store.save_state(&self.state).await.map_err(Into::into)
     }
 
     async fn clear_cursors(&mut self, generation: u64) -> Result<(), SyncError> {
@@ -277,12 +289,11 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
         self.blobs_dirty = true;
     }
 
-    fn opaque_key(&mut self, id: &str) -> String {
-        self.opaque_keys.entry(id.to_owned()).or_insert_with(|| blob_opaque_key(id)).clone()
-    }
-
-    fn wire_events(&self, events: Vec<Value>, include_remote: bool) -> Vec<Value> {
-        wire_events(&self.store, events, include_remote)
+    fn opaque_key(&mut self, id: &str) -> &str {
+        if !self.opaque_keys.contains_key(id) {
+            self.opaque_keys.insert(id.to_owned(), blob_opaque_key(id));
+        }
+        &self.opaque_keys[id]
     }
 
     /// Ginge dieses lokale Event zu Cloudflare? Reine UI-Events brauchen keinen Durchgang.
@@ -309,7 +320,7 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
     pub async fn handle_server_message(&mut self, text: &str) -> Result<WsAction, SyncError> {
         Ok(match api::parse_server_message(text, self.endpoint.client_id())? {
             ServerMessage::Authenticated { generation } => {
-                if let Some(g) = generation.filter(|g| *g != self.state.generation) {
+                if let Some(g) = generation.filter(|&g| g != self.state.generation) {
                     self.clear_cursors(g).await?;
                 }
                 WsAction::Sync { force_all: false }
@@ -344,24 +355,25 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
     pub async fn run_pass(&mut self, force_all: bool) -> Result<PassReport, SyncError> {
         let received = self.pull().await?;
         self.check_stop()?;
-        let mut blobs = None;
-        if self.blobs_dirty || received > 0 {
+        let blobs = if self.blobs_dirty || received > 0 {
             // Vorher zurücksetzen: Ein währenddessen eingefügtes Bild setzt es erneut.
             self.blobs_dirty = false;
             match self.sync_blobs().await {
-                Ok(r) => blobs = Some(r),
+                Ok(r) => Some(r),
                 Err(e) => {
                     self.blobs_dirty = true;
                     return Err(e);
                 }
             }
-        }
+        } else {
+            None
+        };
         self.check_stop()?;
         let push = self.push(force_all).await?;
-        if push.uploaded && !push.confirmed {
-            self.pull().await?;
-        }
         if push.uploaded {
+            if !push.confirmed {
+                self.pull().await?;
+            }
             self.pending_uploaded.clear();
         }
         Ok(PassReport { received, blobs, push })
@@ -393,14 +405,13 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
                 }
                 PullResponse::PacketMissing { generation } => {
                     // Ein anderes Gerät baut die Cloud gerade neu auf: dessen Generation übernehmen.
-                    if let Some(g) = generation.filter(|g| *g != self.state.generation) {
+                    if let Some(g) = generation.filter(|&g| g != self.state.generation) {
                         self.clear_cursors(g).await?;
-                        progress_start = 0;
-                        continue;
+                    } else {
+                        self.reset_cloud().await?;
+                        repaired = true;
                     }
-                    self.reset_cloud().await?;
                     progress_start = 0;
-                    repaired = true;
                     continue;
                 }
             };
@@ -410,19 +421,7 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
                 continue;
             }
             let max_seq = page.max_seq.max(since as f64) as u64;
-            if max_seq > progress_start {
-                self.report(
-                    "Empfange Notizen…",
-                    since.saturating_sub(progress_start),
-                    max_seq.saturating_sub(progress_start),
-                );
-            }
-            if page.packets.is_empty() {
-                if let Some(usage) = page.usage {
-                    self.usage = usage;
-                }
-                return Ok(received);
-            }
+            self.report_range("Empfange Notizen…", since, progress_start, max_seq);
             // Eine Seite (bis 8 MB Pakete) in Gruppen öffnen und übernehmen: So liegt nie die ganze
             // entpackte Seite auf einmal im Speicher, und der Abruf-Stand steht nach jeder Gruppe
             // fest – ein Neuladen mitten im Erst-Sync setzt dort fort.
@@ -430,22 +429,13 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
                 self.check_stop()?;
                 let (events, last_seq) = open_packets(&self.key, group, self.state.last_synced_seq)?;
                 received += events.len();
-                self.received_ids.extend(events.iter().filter_map(id_key));
                 self.import_remote(events).await?;
                 self.state.last_synced_seq = last_seq;
                 self.save().await?;
-                if max_seq > progress_start {
-                    self.report(
-                        "Empfange Notizen…",
-                        last_seq.saturating_sub(progress_start),
-                        max_seq.saturating_sub(progress_start),
-                    );
-                }
+                self.report_range("Empfange Notizen…", last_seq, progress_start, max_seq);
             }
-            if let Some(usage) = page.usage {
-                self.usage = usage;
-            }
-            if !page.has_more {
+            self.set_usage(page.usage);
+            if page.packets.is_empty() || !page.has_more {
                 return Ok(received);
             }
         }
@@ -455,31 +445,47 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
     /// übersprungen; bestätigte lokale Events setzen den Upload-Cursor vor – nur lückenlos ab
     /// dem bisherigen Stand, beim ersten unbestätigten hochladepflichtigen Event ist Schluss.
     async fn import_remote(&mut self, events: Vec<Value>) -> Result<(), SyncError> {
-        let candidates: Vec<Value> =
-            events.into_iter().filter(|ev| id_key(ev).is_none_or(|k| !self.pending_uploaded.remove(&k))).collect();
+        let mut candidates = Vec::new();
+        let mut server_ids = HashSet::new();
+        for ev in events {
+            let Some(key) = id_key(&ev) else {
+                candidates.push(ev);
+                continue;
+            };
+            if self.pending_uploaded.remove(&key) {
+                self.received_ids.insert(key);
+                continue;
+            }
+            if !self.received_ids.contains(&key) {
+                self.received_ids.insert(key.clone());
+            }
+            server_ids.insert(key);
+            candidates.push(ev);
+        }
         if candidates.is_empty() {
             return Ok(());
         }
-        let server_ids: HashSet<String> = candidates.iter().filter_map(id_key).collect();
+
         let mut confirmed = self.state.last_uploaded_seq;
         // In `seq`-Abschnitten: Über dem Cursor kann fast das ganze Log liegen (z. B. nach einem
         // Drive-Import), gebraucht wird meist nur der Anfang.
         let max_seq = self.store.max_seq().await?;
-        let mut lo = confirmed;
-        'scan: while lo < max_seq {
-            let hi = max_seq.min(lo.saturating_add(SCAN_SEQS));
-            for ev in &self.store.events_after(lo, hi).await? {
+        'scan: for (lo, hi) in seq_windows(confirmed, max_seq) {
+            for ev in self.store.events_after(lo, hi).await? {
                 let seq = count_or(ev.get("seq"), 0);
                 if seq <= confirmed {
                     continue;
                 }
-                if !self.is_uploadable(ev) || id_key(ev).is_some_and(|k| server_ids.contains(&k)) {
+                let ok = !ev.is_object()
+                    || !goes_to_cloud(&ev, false)
+                    || id_key(&ev).is_some_and(|k| server_ids.contains(&k))
+                    || self.store.filter_for_upload(vec![ev]).is_empty();
+                if ok {
                     confirmed = seq;
                 } else {
                     break 'scan;
                 }
             }
-            lo = hi;
         }
         if confirmed > self.state.last_uploaded_seq {
             self.state.last_uploaded_seq = confirmed;
@@ -495,19 +501,15 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
         Ok(())
     }
 
-    /// Lädt lokale Änderungen hoch. Nach einem Generationsschnitt (Cursor 0) oder mit
-    /// `force_all` geht das ganze, kompaktierte Log hoch, in begrenzten Paketen.
-    pub async fn push(&mut self, force_all: bool) -> Result<PushReport, SyncError> {
-        let max_seq = self.store.max_seq().await?;
-        let mut uploaded = self.state.last_uploaded_seq;
-        if force_all || uploaded > max_seq {
-            uploaded = 0;
-        }
-        let mut report = PushReport { confirmed: true, ..PushReport::default() };
-        let full = uploaded == 0;
-        let source = if full {
+    async fn collect_push_events(
+        &self,
+        max_seq: u64,
+        uploaded: u64,
+        report: &mut PushReport,
+    ) -> Result<Vec<Value>, SyncError> {
+        if uploaded == 0 {
             let local = if max_seq == 0 { Vec::new() } else { self.store.events_after(0, max_seq).await? };
-            let compacted = match compact_values(&local) {
+            let mut compacted = match compact_values(&local) {
                 Ok(keep) => pick(local, &keep),
                 Err(e) => {
                     report.compaction_skipped = Some(e.0);
@@ -518,20 +520,44 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
             // hoch (anders gebündelt, also nicht vom Server dedupliziert) – der erste Sync eines
             // neuen Geräts verdoppelte so die Cloud. Was in dieser Generation abgerufen wurde,
             // liegt schon dort.
-            compacted.into_iter().filter(|ev| id_key(ev).is_none_or(|k| !self.received_ids.contains(&k))).collect()
+            compacted.retain(|ev| {
+                goes_to_cloud(ev, true)
+                    && (self.received_ids.is_empty() || id_key(ev).is_none_or(|k| !self.received_ids.contains(&k)))
+            });
+            return Ok(compacted);
+        }
+        // In `seq`-Abschnitten: Fremd-Events darüber gehen nicht hoch und sollen nie alle auf einmal im Speicher liegen.
+        let mut out = Vec::new();
+        for (lo, hi) in seq_windows(uploaded, max_seq) {
+            let page = self.store.events_after(lo, hi).await?;
+            out.extend(page.into_iter().filter(|ev| goes_to_cloud(ev, false)));
+        }
+        Ok(out)
+    }
+
+    /// Lädt lokale Änderungen hoch. Nach einem Generationsschnitt (Cursor 0) oder mit
+    /// `force_all` geht das ganze, kompaktierte Log hoch, in begrenzten Paketen.
+    pub async fn push(&mut self, force_all: bool) -> Result<PushReport, SyncError> {
+        let max_seq = self.store.max_seq().await?;
+        let uploaded = if force_all || self.state.last_uploaded_seq > max_seq {
+            0
         } else {
-            // In `seq`-Abschnitten: Fremd-Events darüber gehen nicht hoch und sollen nie alle auf einmal im Speicher liegen.
-            let mut out = Vec::new();
-            let mut lo = uploaded;
-            while lo < max_seq {
-                let hi = max_seq.min(lo.saturating_add(SCAN_SEQS));
-                let page = self.store.events_after(lo, hi).await?;
-                out.extend(page.into_iter().filter(|ev| should_upload_to(ev, Transport::Cloudflare)));
-                lo = hi;
-            }
-            out
+            self.state.last_uploaded_seq
         };
-        let wire: Vec<WireEvent> = self.wire_events(source, full).into_iter().map(WireEvent::new).collect();
+        let mut report = PushReport { confirmed: true, ..PushReport::default() };
+        let full = uploaded == 0;
+        let filtered = self.collect_push_events(max_seq, uploaded, &mut report).await?;
+        // UI-Zustand weg, Ablage-Filter, ohne lokale Metadaten (und ohne Cloudflare-Echo, außer beim
+        // Neuaufbau). Die Regeln des Kerns zuerst: Was ohnehin nicht hochgeht, muss nicht durch den
+        // Ablage-Filter (in der PWA: als JSON nach JS und zurück).
+        let wire: Vec<WireEvent> = if filtered.is_empty() {
+            Vec::new()
+        } else {
+            prepare_cloud_events(self.store.filter_for_upload(filtered), full)
+                .into_iter()
+                .map(WireEvent::new)
+                .collect()
+        };
         if wire.is_empty() {
             self.state.last_uploaded_seq = max_seq;
             self.save().await?;
@@ -543,6 +569,9 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
         report.packets = packets.len();
         let bodies = upload_bodies(&packets);
         drop(packets);
+        let event_count = wire.len();
+        let uploaded_ids: Vec<String> = wire.into_iter().filter_map(|ev| id_key_of(ev.id.as_ref())).collect();
+
         let total: u64 = bodies.iter().map(|b| b.len() as u64).sum();
         let mut done = 0;
         self.report("Übertrage Notizen…", 0, total);
@@ -559,17 +588,15 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
                 }
                 Some(_) => {}
             }
-            if let Some(usage) = ack.usage {
-                self.usage = usage;
-            }
+            self.set_usage(ack.usage);
             done += len;
             self.report("Übertrage Notizen…", done, total);
         }
-        self.pending_uploaded.extend(wire.iter().filter_map(|ev| id_key_of(ev.id.as_ref())));
+        self.pending_uploaded.extend(uploaded_ids);
         self.state.last_uploaded_seq = max_seq;
         self.save().await?;
         report.uploaded = true;
-        report.events = wire.len();
+        report.events = event_count;
         Ok(report)
     }
 
@@ -587,33 +614,18 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
         }
     }
 
-    /// Gleicht Dateien ab: lebende lokale hoch, fehlende herunter, verwaiste ignorieren.
-    pub async fn sync_blobs(&mut self) -> Result<BlobReport, SyncError> {
-        let checked_refs: Vec<String> = self.pending_blob_refs.drain().collect();
-        let alive = BlobAliveChecker::new(self.store.page_texts());
-        let local_ids: Vec<String> =
-            self.store.blob_ids().await?.into_iter().filter(|id| is_sync_blob_id(id) && alive.is_alive(id)).collect();
-        let local: Vec<(String, String)> = local_ids.iter().map(|id| (self.opaque_key(id), id.clone())).collect();
-        let local_keys: HashSet<&str> = local.iter().map(|(k, _)| k.as_str()).collect();
-        let remote = self.list_remote_blobs().await?;
-        let remote_set: HashSet<&str> = remote.iter().map(String::as_str).collect();
-        let mut report = BlobReport::default();
-
-        let upload: Vec<&(String, String)> =
-            local.iter().filter(|(k, _)| !remote_set.contains(k.as_str()) && !self.oversized.contains(k)).collect();
+    async fn upload_blobs(&mut self, upload: &[(&str, &str)], report: &mut BlobReport) -> Result<(), SyncError> {
         // Wie in JS: höchstens PARALLEL_TRANSFERS Dateien gleichzeitig unterwegs.
-        let mut done = 0;
-        for chunk in upload.chunks(PARALLEL_TRANSFERS) {
-            self.report("Übertrage Dateien…", done, upload.len() as u64);
-            done += chunk.len() as u64;
-            let mut ready = Vec::new();
-            for (key, id) in chunk {
+        let total = upload.len() as u64;
+        for (i, chunk) in upload.chunks(PARALLEL_TRANSFERS).enumerate() {
+            self.report("Übertrage Dateien…", (i * PARALLEL_TRANSFERS) as u64, total);
+            let mut ready = Vec::with_capacity(chunk.len());
+            for &(key, id) in chunk {
                 let Some(blob) = self.store.get_blob(id).await? else { continue };
-                let name =
-                    blob.meta.get("name").filter(|n| truthy(Some(n))).and_then(Value::as_str).unwrap_or(id).to_owned();
+                let name = blob_display_name(&blob.meta, id);
                 let enc = encrypt_blob(&self.key, id, Some(&blob.meta), &blob.data, self.rng.as_ref())?;
                 if enc.bytes.len() > MAX_BLOB_BYTES {
-                    self.oversized.insert(key.clone());
+                    self.oversized.insert(key.to_owned());
                     report.oversized.push(name);
                     continue;
                 }
@@ -629,55 +641,44 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
                     if err.status() != Some(413) || err.is_quota() {
                         return Err(err);
                     }
-                    self.oversized.insert(key.clone());
+                    self.oversized.insert(key.to_owned());
                     report.oversized.push(name);
                     continue;
                 }
-                if let Some(usage) = api::usage_header(&res) {
-                    self.usage = usage;
-                }
+                self.set_usage(api::usage_header(&res));
                 report.uploaded += 1;
             }
         }
+        Ok(())
+    }
 
-        let ignored_before = self.state.ignored_blobs.len();
-        self.state.ignored_blobs.retain(|k, _| remote_set.contains(k.as_str()));
-        // Verworfene erst wieder laden, wenn inzwischen eine Seite auf sie verweist.
-        let mut revived = Vec::new();
-        for (key, id) in &self.state.ignored_blobs {
-            if is_sync_blob_id(id) && alive.is_alive(id) {
-                revived.push(key.clone());
-            }
-        }
-        for key in &revived {
-            self.state.ignored_blobs.remove(key);
-        }
-        let download: Vec<&String> = remote
-            .iter()
-            .filter(|k| !local_keys.contains(k.as_str()) && !self.state.ignored_blobs.contains_key(*k))
-            .collect();
+    async fn download_blobs(
+        &mut self,
+        download: &[&str],
+        alive: &BlobAliveChecker,
+        report: &mut BlobReport,
+    ) -> Result<Vec<String>, SyncError> {
         let mut downloaded_ids = Vec::new();
-        let mut done = 0;
-        for chunk in download.chunks(PARALLEL_TRANSFERS) {
-            self.report("Empfange Dateien…", done, download.len() as u64);
-            done += chunk.len() as u64;
+        let total = download.len() as u64;
+        for (i, chunk) in download.chunks(PARALLEL_TRANSFERS).enumerate() {
+            self.report("Empfange Dateien…", (i * PARALLEL_TRANSFERS) as u64, total);
             let (http, endpoint) = (&self.http, &self.endpoint);
             let responses =
-                join_all(chunk.iter().map(|key| async move { http.send(&endpoint.get_blob(key)).await })).await;
-            for (key, res) in chunk.iter().zip(responses) {
+                join_all(chunk.iter().map(|&key| async move { http.send(&endpoint.get_blob(key)).await })).await;
+            for (&key, res) in chunk.iter().zip(responses) {
                 let res = res?;
                 if !res.is_success() {
                     return Err(api::response_error(&res, "Blob konnte nicht geladen werden"));
                 }
                 let iv = res.header("X-Impala-IV").unwrap_or_default();
                 let record = decrypt_blob(&self.key, iv, &res.body)?;
-                if self.opaque_key(&record.id) != **key {
+                if self.opaque_key(&record.id) != key {
                     return Err(SyncError::Protocol(
                         "Blob-ID stimmt nach Entschlüsselung nicht mit dem Server-Schlüssel überein.".into(),
                     ));
                 }
                 if !is_sync_blob_id(&record.id) || !alive.is_alive(&record.id) {
-                    self.state.ignored_blobs.insert((*key).clone(), record.id);
+                    self.state.ignored_blobs.insert(key.to_owned(), record.id);
                     report.ignored += 1;
                     continue;
                 }
@@ -686,10 +687,49 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
                 report.downloaded += 1;
             }
         }
+        Ok(downloaded_ids)
+    }
+
+    /// Gleicht Dateien ab: lebende lokale hoch, fehlende herunter, verwaiste ignorieren.
+    pub async fn sync_blobs(&mut self) -> Result<BlobReport, SyncError> {
+        let checked_refs: Vec<String> = self.pending_blob_refs.drain().collect();
+        let alive = BlobAliveChecker::new(self.store.page_texts());
+        let mut local = Vec::new();
+        for id in self.store.blob_ids().await? {
+            if is_sync_blob_id(&id) && alive.is_alive(&id) {
+                let key = self.opaque_key(&id).to_owned();
+                local.push((key, id));
+            }
+        }
+        let remote = self.list_remote_blobs().await?;
+        let remote_set: HashSet<&str> = remote.iter().map(String::as_str).collect();
+        let mut report = BlobReport::default();
+
+        let upload: Vec<(&str, &str)> = local
+            .iter()
+            .filter(|(k, _)| !remote_set.contains(k.as_str()) && !self.oversized.contains(k))
+            .map(|(k, id)| (k.as_str(), id.as_str()))
+            .collect();
+        self.upload_blobs(&upload, &mut report).await?;
+
+        let ignored_before = self.state.ignored_blobs.len();
+        // Verworfene erst wieder laden, wenn inzwischen eine Seite auf sie verweist.
+        self.state
+            .ignored_blobs
+            .retain(|k, id| remote_set.contains(k.as_str()) && !(is_sync_blob_id(id) && alive.is_alive(id)));
+
+        let local_keys: HashSet<&str> = local.iter().map(|(k, _)| k.as_str()).collect();
+        let download: Vec<&str> = remote
+            .iter()
+            .map(String::as_str)
+            .filter(|&k| !local_keys.contains(k) && !self.state.ignored_blobs.contains_key(k))
+            .collect();
+        let downloaded_ids = self.download_blobs(&download, &alive, &mut report).await?;
+
         if !download.is_empty() || self.state.ignored_blobs.len() != ignored_before {
             self.save().await?;
         }
-        self.synced_blob_ids.extend(local_ids.into_iter().chain(downloaded_ids).chain(checked_refs));
+        self.synced_blob_ids.extend(local.into_iter().map(|(_, id)| id).chain(downloaded_ids).chain(checked_refs));
         Ok(report)
     }
 
@@ -720,12 +760,16 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
     }
 }
 
-/// UI-Zustand weg, Ablage-Filter, ohne lokale Metadaten (und ohne Cloudflare-Echo, außer beim
-/// Neuaufbau). Die Regeln des Kerns zuerst: Was ohnehin nicht hochgeht, muss nicht durch den
-/// Ablage-Filter (in der PWA: als JSON nach JS und zurück).
-fn wire_events(store: &impl SyncStore, events: Vec<Value>, include_remote: bool) -> Vec<Value> {
-    let events = events.into_iter().filter(|ev| goes_to_cloud(ev, include_remote)).collect();
-    prepare_cloud_events(store.filter_for_upload(events), include_remote)
+/// Zerlegt `(lo, max_seq]` in Fenster der Größe `SCAN_SEQS`.
+fn seq_windows(mut lo: u64, max_seq: u64) -> impl Iterator<Item = (u64, u64)> {
+    iter::from_fn(move || {
+        (lo < max_seq).then(|| {
+            let hi = max_seq.min(lo.saturating_add(SCAN_SEQS));
+            let win = (lo, hi);
+            lo = hi;
+            win
+        })
+    })
 }
 
 /// Kein UI-Zustand und (außer beim Neuaufbau) kein Cloudflare-Echo.
@@ -749,8 +793,22 @@ fn id_key_of(id: Option<&Value>) -> Option<String> {
     id.filter(|id| truthy(Some(id))).map(stringify)
 }
 
+fn blob_display_name(meta: &Value, fallback: &str) -> String {
+    meta.get("name").filter(|n| truthy(Some(n))).and_then(Value::as_str).unwrap_or(fallback).to_owned()
+}
+
 /// Behält die Einträge an `keep` (aufsteigend oder beliebig, ohne Doppelte) in dieser Reihenfolge.
-fn pick(events: Vec<Value>, keep: &[usize]) -> Vec<Value> {
+fn pick(mut events: Vec<Value>, keep: &[usize]) -> Vec<Value> {
+    if keep.is_sorted_by(|a, b| a < b) {
+        let mut iter = keep.iter().copied().peekable();
+        let mut idx = 0;
+        events.retain(|_| {
+            let hit = iter.next_if_eq(&idx).is_some();
+            idx += 1;
+            hit
+        });
+        return events;
+    }
     let mut slots: Vec<Option<Value>> = events.into_iter().map(Some).collect();
     keep.iter().filter_map(|&i| slots.get_mut(i).and_then(Option::take)).collect()
 }

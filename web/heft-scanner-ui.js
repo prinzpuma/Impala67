@@ -12,40 +12,216 @@ const { SCAN_MODES, loadImg, quadArea, isConvex, detectQuadAsync, liveCheck, pro
 
 // Kappe für das Videobild, falls ImageCapture fehlt (sonst volle Sensorauflösung per takePhoto).
 const CAPTURE_MAX_DIM = 4096;
+const TAU = Math.PI * 2;
+const SCAN_MODE_SET = new Set(SCAN_MODES.map((m) => m[0]));
+const RETRYABLE_MEDIA_ERRORS = new Set(["OverconstrainedError", "ConstraintNotSatisfiedError", "NotFoundError"]);
+const STREAM_ATTEMPTS = [
+	{ facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } },
+	{ facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } },
+	true,
+];
+const QUALITY_NOTES = [
+	["soft", "Weich"],
+	["tooDark", "Dunkel"],
+	["glare", "Spiegelung"],
+	["flat", "Kontrast"],
+];
+const MED_BUF = new Float64Array(5);
 
-// Bild wieder freigeben, sofern es nicht die Quelle selbst ist (Bitmaps haben close()).
+const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+const cloneQuad = (q) => [
+	[q[0][0], q[0][1]],
+	[q[1][0], q[1][1]],
+	[q[2][0], q[2][1]],
+	[q[3][0], q[3][1]],
+];
+const isAutoCrop = (quad, w, h) => quadArea(quad) < w * h * 0.96;
+
+function medianOf(len) {
+	for (let i = 1; i < len; i++) {
+		const v = MED_BUF[i];
+		let j = i - 1;
+		while (j >= 0 && MED_BUF[j] > v) { MED_BUF[j + 1] = MED_BUF[j]; j--; }
+		MED_BUF[j + 1] = v;
+	}
+	return MED_BUF[(len / 2) | 0];
+}
+function quadDelta(a, flat) {
+	let sum = 0;
+	for (let i = 0; i < 4; i++) sum += Math.hypot(a[i][0] - flat[i * 2], a[i][1] - flat[i * 2 + 1]);
+	return sum * 0.25;
+}
 function releaseImg(img, src) {
-	if (img && img !== src && typeof img.close === "function") { try { img.close(); } catch {  } }
+	if (img && img !== src && typeof img.close === "function") { try { img.close(); } catch {} }
 }
 function stopStream(stream) {
-	try { if (stream) stream.getTracks().forEach((t) => t.stop()); } catch {  }
+	try { stream?.getTracks().forEach((t) => t.stop()); } catch {}
 }
 function qualityNote(q) {
 	if (!q) return "";
-	if (q.soft) return "Weich";
-	if (q.tooDark) return "Dunkel";
-	if (q.glare) return "Spiegelung";
-	if (q.flat) return "Kontrast";
+	for (let i = 0; i < QUALITY_NOTES.length; i++) {
+		if (q[QUALITY_NOTES[i][0]]) return QUALITY_NOTES[i][1];
+	}
 	return "";
+}
+function setToggleBtn(btn, on) {
+	btn.classList.toggle("active", on);
+	btn.setAttribute("aria-pressed", String(on));
+}
+function setButtonText(btn, iconHtml, text) {
+	if (!btn) return;
+	const last = btn.lastChild;
+	if (last && last.nodeType === 3) last.nodeValue = text;
+	else btn.innerHTML = iconHtml + text;
+}
+function createMediaEl(kind, thumbUrl, n) {
+	if (kind === "img") {
+		const img = document.createElement("img");
+		img.src = thumbUrl;
+		img.alt = "Seite " + n;
+		return img;
+	}
+	const el = document.createElement(kind === "fail" ? "b" : "i");
+	el.className = kind === "fail" ? "heft-scan-failmark" : "heft-scan-spin";
+	el.setAttribute("aria-hidden", "true");
+	if (kind === "fail") el.textContent = "!";
+	return el;
+}
+function createShotTile() {
+	const el = document.createElement("div");
+	el.className = "heft-scan-tile";
+	const editBtn = document.createElement("button");
+	editBtn.type = "button";
+	editBtn.className = "heft-scan-shot";
+	const media = createMediaEl("spin", "", 1);
+	const numEl = document.createElement("span");
+	editBtn.append(media, numEl);
+	const delBtn = document.createElement("button");
+	delBtn.type = "button";
+	delBtn.className = "heft-scan-x";
+	delBtn.textContent = "×";
+	el.append(editBtn, delBtn);
+	return { el, editBtn, delBtn, media, mediaKind: "spin", numEl, noteEl: null, idx: -1, thumbUrl: "", note: "", cls: "heft-scan-shot" };
+}
+function updateShotTile(t, sh, i, fresh) {
+	t.el.classList.toggle("is-new", fresh);
+	const n = i + 1;
+	const hasThumb = !!sh.thumbUrl;
+	const note = sh.failed ? "Fehler" : hasThumb ? (!sh.autoCrop ? "Vollbild" : qualityNote(sh.out && sh.out.quality)) : "";
+	const kind = hasThumb ? "img" : sh.failed ? "fail" : "spin";
+	const cls = "heft-scan-shot" + (hasThumb || sh.failed ? "" : " pending") + (sh.failed ? " failed" : "");
+
+	if (t.cls !== cls) { t.cls = cls; t.editBtn.className = cls; }
+	if (t.mediaKind !== kind) {
+		const next = createMediaEl(kind, sh.thumbUrl, n);
+		t.media.replaceWith(next);
+		t.media = next;
+		t.mediaKind = kind;
+		t.thumbUrl = hasThumb ? sh.thumbUrl : "";
+	} else if (kind === "img" && t.thumbUrl !== sh.thumbUrl) {
+		t.thumbUrl = sh.thumbUrl;
+		t.media.src = sh.thumbUrl;
+	}
+	if (t.idx !== i) {
+		t.idx = i;
+		const s = String(i), editLbl = "Seite " + n + " bearbeiten", delLbl = "Seite " + n + " löschen";
+		t.editBtn.dataset.hescanedit = s;
+		t.editBtn.title = editLbl;
+		t.editBtn.setAttribute("aria-label", editLbl);
+		t.delBtn.dataset.hescandelshot = s;
+		t.delBtn.title = delLbl;
+		t.delBtn.setAttribute("aria-label", delLbl);
+		t.numEl.textContent = String(n);
+		if (t.mediaKind === "img") t.media.alt = "Seite " + n;
+	}
+	if (t.note !== note) {
+		t.note = note;
+		if (note) {
+			if (!t.noteEl) { t.noteEl = document.createElement("small"); t.editBtn.appendChild(t.noteEl); }
+			t.noteEl.textContent = note;
+		} else if (t.noteEl) {
+			t.noteEl.remove();
+			t.noteEl = null;
+		}
+	}
 }
 // buildPdf erwartet JPEG-Data-URLs (DCTDecode). Andere Formate werden auf Weiß nach JPEG gewandelt.
 async function toJpegDataUrl(blob) {
 	const img = await loadImg(blob);
+	const c = document.createElement("canvas");
 	try {
 		const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
-		const c = document.createElement("canvas");
 		c.width = w; c.height = h;
-		const x = c.getContext("2d");
+		const x = c.getContext("2d", { alpha: false });
 		x.fillStyle = "#fff"; x.fillRect(0, 0, w, h);
 		x.drawImage(img, 0, 0, w, h);
 		return c.toDataURL("image/jpeg", 0.92);
-	} finally { releaseImg(img, blob); }
+	} finally {
+		c.width = c.height = 0;
+		releaseImg(img, blob);
+	}
 }
 
 // host: insertPages([{ src, w, h, scan }]), pickFiles(opts, cb), fileToImageData(file, maxDim, mime)
 export function createScanner(host) {
 	let scanUI = null;
 	let editCommitT = 0;
+	let rotateHintEl = null;
+
+	const curEdit = () => scanUI?.edit || null;
+	const coveredByRotateHint = () => {
+		if (!rotateHintEl || !rotateHintEl.isConnected) rotateHintEl = document.getElementById("rotateHint");
+		return !!rotateHintEl && getComputedStyle(rotateHintEl).display !== "none";
+	};
+
+	const CLICK_ACTIONS = Object.assign(Object.create(null), {
+		hescanclose: () => requestClose(),
+		hescanshot: () => scanCapture(),
+		hescanpdf: () => scanFinishPdf(),
+		hescanheft: () => scanFinishHeft(),
+		hescanautocap: (owner, b) => toggleAutoCapture(owner, b),
+		hescantorch: (owner, b) => toggleTorch(owner, b),
+		hescanfilter: (owner, _b, val) => setGlobalMode(owner, val),
+		hescanpick: () => scanPickFiles(),
+		hescandelshot: (owner, _b, val) => removeShot(owner, owner.shots[Number(val)]),
+		hescanedit: (_owner, _b, val) => openEdit(Number(val)),
+		hescaneditback: () => closeEdit(),
+		hescancompare: (_owner, b) => {
+			const ed = curEdit();
+			if (!ed) return;
+			ed.compare = !ed.compare;
+			setButtonText(b, lead("columns"), ed.compare ? "Nur Scan" : "Vorher/Nachher");
+			b.setAttribute("aria-pressed", String(ed.compare));
+			if (!ed.cornerMode && ed.sh.out) drawEditResult(ed.sh);
+		},
+		hescancorners: () => {
+			const ed = curEdit();
+			if (ed?.img) { ed.cornerMode = true; layoutEdit(); }
+			else U.toast?.("Rohbild wird geladen…");
+		},
+		hescanmode: (_owner, _b, val) => {
+			const ed = curEdit();
+			if (!ed) return;
+			ed.mode = val;
+			for (const m of ed.dom.modeBtns) m.classList.toggle("active", m.dataset.hescanmode === val);
+			queueEditReprocess();
+		},
+		hescanrot: () => {
+			const ed = curEdit();
+			if (!ed) return;
+			ed.rot = (ed.rot + 1) % 4;
+			setButtonText(ed.dom.rotBtn, lead("rotate"), "Drehen" + (ed.rot ? " (" + (ed.rot * 90) + "°)" : ""));
+			queueEditReprocess();
+		},
+		hescandel: (owner) => {
+			const ed = curEdit();
+			if (!ed) return;
+			const sh = ed.sh;
+			closeEdit();
+			removeShot(owner, sh);
+		},
+		hescandone: () => finishEdit(),
+	});
 
 	async function openScanner() {
 		if (scanUI) return;
@@ -78,18 +254,46 @@ export function createScanner(host) {
 			'</div>' +
 			'<div class="heft-scan-busy" hidden><span>Seiten werden vorbereitet…</span></div>';
 		document.body.appendChild(wrap);
-		scanUI = { wrap, stream: null, track: null, torch: false, shots: [], stripCount: 0, edit: null, mode: "color", busy: false, exporting: false, pending: 0, queue: Promise.resolve(), liveTimer: 0, liveStable: 0, liveMissing: 0, liveHistory: [], autoCapture: false, autoArmed: true, autoCooldown: 0 };
-		const ui = scanUI;
+
+		const busyEl = wrap.querySelector(".heft-scan-busy");
+		const guideSvg = wrap.querySelector(".heft-scan-guide");
+		const dom = {
+			strip: wrap.querySelector(".heft-scan-shots"),
+			stage: wrap.querySelector(".heft-scan-stage"),
+			video: wrap.querySelector("video"),
+			guideSvg,
+			guidePoly: guideSvg.querySelector("polygon"),
+			quality: wrap.querySelector("[data-hescanquality]"),
+			flash: wrap.querySelector(".heft-scan-flash"),
+			count: wrap.querySelector("[data-hescancount]"),
+			filterBtns: wrap.querySelectorAll("[data-hescanfilter]"),
+			torchBtn: wrap.querySelector("[data-hescantorch]"),
+			shutter: wrap.querySelector(".heft-scan-shutter"),
+			pdfBtn: wrap.querySelector("[data-hescanpdf]"),
+			heftBtn: wrap.querySelector("[data-hescanheft]"),
+			busyEl,
+			busySpan: busyEl.querySelector("span"),
+		};
+		const ui = {
+			wrap, dom, stream: null, track: null, torch: false, shots: [], stripCount: 0, edit: null,
+			mode: "color", busy: false, exporting: false, pending: 0, queue: Promise.resolve(),
+			liveTimer: 0, liveBusy: false, liveStable: 0, liveMissing: 0, liveHistory: [],
+			liveQuad: [[0, 0], [0, 0], [0, 0], [0, 0]],
+			autoCapture: false, autoArmed: true, autoCooldown: 0,
+			lastPts: "", lastQualityMsg: "Kamera wird geprüft…", lastGuideReady: null, lastProgress: -1,
+			lastTotal: 0, lastReady: 0, lastEnabled: false,
+		};
+		scanUI = ui;
 		wrap.addEventListener("click", onScanClick);
 		ui.onResize = () => onScannerResize(ui);
 		addEventListener("resize", ui.onResize);
 		try {
-			if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error("getUserMedia fehlt");
+			if (!navigator.mediaDevices?.getUserMedia) throw new Error("getUserMedia fehlt");
 
 			const stream = await acquireStream();
 			if (scanUI !== ui || !wrap.isConnected) { stopStream(stream); return; }
 			ui.stream = stream;
-			const video = wrap.querySelector("video");
+			const video = dom.video;
 			video.srcObject = stream;
 			video.muted = true;
 			video.setAttribute("playsinline", "");
@@ -97,7 +301,7 @@ export function createScanner(host) {
 
 			try { await video.play(); } catch (e2) { console.warn("Heft: Video-play blockiert", e2); }
 			startLiveQuality(video, ui);
-			const track = stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+			const track = stream.getVideoTracks?.()[0] || null;
 			if (track) {
 				ui.track = track;
 				await setupTrack(ui, track);
@@ -107,30 +311,28 @@ export function createScanner(host) {
 		} catch (e) {
 			console.warn("Heft: Kamera nicht verfügbar", e);
 			if (scanUI === ui) {
-				wrap.classList.add("nocam");
-				wrap.querySelector(".heft-scan-stage").innerHTML =
-					'<div class="heft-scan-nocam"><p>Keine Kamera verfügbar oder Zugriff abgelehnt.</p>' +
-					'<button type="button" data-hescanpick="1">Fotos auswählen…</button></div>';
+				setStageNocam(ui, "Keine Kamera verfügbar oder Zugriff abgelehnt.");
 				refreshShutter(ui);
 			}
 		}
 	}
 
+	function setStageNocam(owner, msg, extraHtml = "") {
+		owner.wrap.classList.add("nocam");
+		owner.dom.stage.innerHTML =
+			'<div class="heft-scan-nocam"><p>' + msg + '</p>' +
+			'<button type="button" data-hescanpick="1">Fotos auswählen…</button>' + extraHtml + '</div>';
+	}
+
 	// Erst hohe Auflösung wünschen, dann auf kleinere Profile und zuletzt auf beliebige Kamera zurückfallen.
 	async function acquireStream() {
-		const attempts = [
-			{ facingMode: { ideal: "environment" }, width: { ideal: 3840 }, height: { ideal: 2160 } },
-			{ facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1440 } },
-			true,
-		];
 		let lastError = null;
-		for (const video of attempts) {
+		for (const video of STREAM_ATTEMPTS) {
 			try {
 				return await navigator.mediaDevices.getUserMedia({ video, audio: false });
 			} catch (err) {
 				lastError = err;
-				const name = err && err.name;
-				if (name !== "OverconstrainedError" && name !== "ConstraintNotSatisfiedError" && name !== "NotFoundError") throw err;
+				if (!RETRYABLE_MEDIA_ERRORS.has(err?.name)) throw err;
 			}
 		}
 		throw lastError;
@@ -140,15 +342,13 @@ export function createScanner(host) {
 		let caps = null;
 		try { caps = track.getCapabilities ? track.getCapabilities() : null; } catch { caps = null; }
 		const advanced = {};
-		if (caps && Array.isArray(caps.focusMode) && caps.focusMode.includes("continuous")) advanced.focusMode = "continuous";
-		if (caps && Array.isArray(caps.exposureMode) && caps.exposureMode.includes("continuous")) advanced.exposureMode = "continuous";
-		try {
-			if (Object.keys(advanced).length) await track.applyConstraints({ advanced: [advanced] });
-		} catch (constraintError) { console.info("Heft: Kamera-Automatik bleibt auf Gerätestandard", constraintError); }
-		if (caps && caps.torch) {
-			const b = owner.wrap.querySelector("[data-hescantorch]");
-			if (b) b.hidden = false;
+		if (Array.isArray(caps?.focusMode) && caps.focusMode.includes("continuous")) advanced.focusMode = "continuous";
+		if (Array.isArray(caps?.exposureMode) && caps.exposureMode.includes("continuous")) advanced.exposureMode = "continuous";
+		if (advanced.focusMode || advanced.exposureMode) {
+			try { await track.applyConstraints({ advanced: [advanced] }); }
+			catch (constraintError) { console.info("Heft: Kamera-Automatik bleibt auf Gerätestandard", constraintError); }
 		}
+		if (caps?.torch) owner.dom.torchBtn.hidden = false;
 	}
 
 	async function toggleTorch(owner, b) {
@@ -157,8 +357,7 @@ export function createScanner(host) {
 		try {
 			await owner.track.applyConstraints({ advanced: [{ torch: on }] });
 			owner.torch = on;
-			b.classList.toggle("active", on);
-			b.setAttribute("aria-pressed", String(on));
+			setToggleBtn(b, on);
 		} catch (e) {
 			console.warn("Heft: Taschenlampe nicht verfügbar", e);
 			U.toast?.("Taschenlampe ist auf diesem Gerät nicht verfügbar", "error");
@@ -167,8 +366,7 @@ export function createScanner(host) {
 
 	// Auslöser nur während des Bildgreifens und ohne Kamera gesperrt — nie durch Aufbereitung oder Export.
 	function refreshShutter(owner) {
-		const shut = owner.wrap.querySelector(".heft-scan-shutter");
-		if (shut) shut.disabled = owner.busy || !owner.stream;
+		owner.dom.shutter.disabled = owner.busy || !owner.stream;
 	}
 
 	function showCameraStopped(owner) {
@@ -178,11 +376,8 @@ export function createScanner(host) {
 		owner.stream = null;
 		owner.track = null;
 		owner.torch = false;
-		owner.wrap.classList.add("nocam");
-		const stage = owner.wrap.querySelector(".heft-scan-stage");
-		if (stage) stage.innerHTML = '<div class="heft-scan-nocam"><p>Kameraverbindung wurde unterbrochen.</p><button type="button" data-hescanpick="1">Fotos auswählen…</button><small>Bereits aufgenommene Scans bleiben erhalten.</small></div>';
-		const tb = owner.wrap.querySelector("[data-hescantorch]");
-		if (tb) tb.hidden = true;
+		setStageNocam(owner, "Kameraverbindung wurde unterbrochen.", "<small>Bereits aufgenommene Scans bleiben erhalten.</small>");
+		owner.dom.torchBtn.hidden = true;
 		refreshShutter(owner);
 		U.toast?.("Kamera wurde beendet — du kannst Fotos auswählen.", "error");
 	}
@@ -196,7 +391,7 @@ export function createScanner(host) {
 		clearTimeout(owner.resizeT);
 		stopStream(owner.stream);
 		owner.shots.forEach(revokeThumb);
-		try { owner.wrap.remove(); } catch {  }
+		try { owner.wrap.remove(); } catch {}
 		scanUI = null;
 	}
 
@@ -222,9 +417,10 @@ export function createScanner(host) {
 	// eine offene Nachbearbeitung danach neu einpassen.
 	function onScannerResize(owner) {
 		if (scanUI !== owner) return;
-		owner.liveHistory = [];
+		owner.liveHistory.length = 0;
 		owner.liveStable = 0;
 		owner.autoCooldown = Math.max(owner.autoCooldown, Date.now() + 1200);
+		if (owner.edit) owner.edit.rect = null;
 		clearTimeout(owner.resizeT);
 		owner.resizeT = setTimeout(() => {
 			const ed = curEdit();
@@ -233,64 +429,75 @@ export function createScanner(host) {
 			else if (ed.sh.out) drawEditResult(ed.sh);
 		}, 150);
 	}
-	// Handy im Hochformat: „Bitte quer halten“ (#rotateHint) deckt den Scanner ab – dann nicht prüfen und nie auslösen.
-	const coveredByRotateHint = () => {
-		const el = document.getElementById("rotateHint");
-		return !!el && getComputedStyle(el).display !== "none";
-	};
 
-	function quadDelta(a, b) {
-		if (!a || !b || a.length !== 4 || b.length !== 4) return Infinity;
-		let sum = 0;
-		for (let i = 0; i < 4; i++) sum += Math.hypot(a[i][0] - b[i][0], a[i][1] - b[i][1]);
-		return sum / 4;
-	}
 	function stabilizeLiveInfo(info, owner) {
-		if (!info.found) { owner.liveHistory = []; return info; }
-		const last = owner.liveHistory && owner.liveHistory[owner.liveHistory.length - 1];
-		const jump = last ? quadDelta(info.quad, last.quad) : 0;
-
-		if (jump > Math.max(info.sw, info.sh) * 0.14) owner.liveHistory = [];
-		const entry = { quad: info.quad.map((p) => p.slice()), mean: info.mean, sharp: info.sharp, contrast: info.contrast };
-		(owner.liveHistory || (owner.liveHistory = [])).push(entry);
-		if (owner.liveHistory.length > 5) owner.liveHistory.shift();
+		if (!info.found || !info.quad || info.quad.length !== 4) { owner.liveHistory.length = 0; return info; }
 		const hist = owner.liveHistory;
-		const median = (values) => { const s = values.slice().sort((a, b) => a - b); return s[(s.length / 2) | 0]; };
+		const maxDim = Math.max(info.sw, info.sh);
+		if (hist.length && quadDelta(info.quad, hist[hist.length - 1]) > maxDim * 0.14) hist.length = 0;
 
-		const quad = info.quad.map((_, i) => [median(hist.map((f) => f.quad[i][0])), median(hist.map((f) => f.quad[i][1]))]);
+		const slot = hist.length >= 5 ? hist.shift() : new Float64Array(8);
+		for (let i = 0; i < 4; i++) { slot[i * 2] = info.quad[i][0]; slot[i * 2 + 1] = info.quad[i][1]; }
+		hist.push(slot);
+
+		const len = hist.length, quad = owner.liveQuad;
+		for (let i = 0; i < 4; i++) {
+			for (let k = 0; k < len; k++) MED_BUF[k] = hist[k][i * 2];
+			quad[i][0] = medianOf(len);
+			for (let k = 0; k < len; k++) MED_BUF[k] = hist[k][i * 2 + 1];
+			quad[i][1] = medianOf(len);
+		}
 		let spread = 0;
-		for (const frame of hist) spread = Math.max(spread, quadDelta(frame.quad, quad));
-		return { ...info, quad, jitter: spread, stable: hist.length >= 3 && spread < Math.max(info.sw, info.sh) * 0.035 };
+		for (let k = 0; k < len; k++) {
+			const d = quadDelta(quad, hist[k]);
+			if (d > spread) spread = d;
+		}
+		info.quad = quad;
+		info.jitter = spread;
+		info.stable = len >= 3 && spread < maxDim * 0.035;
+		return info;
 	}
-	function setLiveGuide(info, video) {
-		if (!scanUI) return;
-		const stage = scanUI.wrap.querySelector(".heft-scan-stage");
-		const guide = scanUI.wrap.querySelector(".heft-scan-guide polygon");
-		const label = scanUI.wrap.querySelector("[data-hescanquality]");
-		if (!stage || !guide || !label || !video) return;
+	function setQualityText(owner, msg) {
+		if (owner.lastQualityMsg === msg) return;
+		owner.lastQualityMsg = msg;
+		owner.dom.quality.textContent = msg;
+	}
+	function setLiveGuide(owner, info, video) {
+		const { stage, guideSvg, guidePoly } = owner.dom;
+		if (!video || !guidePoly.isConnected) return false;
 
+		// Alle Layout-Reads gebündelt vor den DOM-Writes
 		const sr = stage.getBoundingClientRect(), vr = video.getBoundingClientRect();
-		const left = (vr.left - sr.left) / Math.max(1, sr.width) * 100;
-		const top = (vr.top - sr.top) / Math.max(1, sr.height) * 100;
-		const width = vr.width / Math.max(1, sr.width) * 100;
-		const height = vr.height / Math.max(1, sr.height) * 100;
-		const toPct = (p) => (left + p[0] / info.sw * width).toFixed(1) + "," + (top + p[1] / info.sh * height).toFixed(1);
-		guide.setAttribute("points", info.quad.map(toPct).join(" "));
+		const invW = 100 / Math.max(1, sr.width), invH = 100 / Math.max(1, sr.height);
+		const left = (vr.left - sr.left) * invW, top = (vr.top - sr.top) * invH;
+		const sx = (vr.width * invW) / info.sw, sy = (vr.height * invH) / info.sh;
+		const q = info.quad;
+		const pts =
+			(left + q[0][0] * sx).toFixed(1) + "," + (top + q[0][1] * sy).toFixed(1) + " " +
+			(left + q[1][0] * sx).toFixed(1) + "," + (top + q[1][1] * sy).toFixed(1) + " " +
+			(left + q[2][0] * sx).toFixed(1) + "," + (top + q[2][1] * sy).toFixed(1) + " " +
+			(left + q[3][0] * sx).toFixed(1) + "," + (top + q[3][1] * sy).toFixed(1);
+
 		const lightOK = info.mean >= 62 && info.mean <= 235;
 		const sharpOK = info.sharp >= 8;
 		const contrastOK = info.contrast >= 16;
 		const framingOK = info.area >= 0.12 && info.area <= 0.90 && info.margin >= 2;
-		const ready = info.found && lightOK && sharpOK && contrastOK && framingOK;
-		const stableReady = ready && info.stable;
-		guide.parentElement.classList.toggle("ready", stableReady);
-		guide.parentElement.classList.toggle("warn", !stableReady);
-		if (stableReady) label.textContent = "Blatt erkannt · bereit";
-		else if (!info.found) label.textContent = "Blatt vollständig ins Bild legen";
-		else if (!framingOK) label.textContent = "Blattrand vollständig sichtbar halten";
-		else if (!sharpOK) label.textContent = "Kamera ruhiger halten";
-		else if (!lightOK) label.textContent = info.mean < 62 ? "Mehr Licht nötig" : "Zu hell / Spiegelung vermeiden";
-		else if (!contrastOK) label.textContent = "Kontrast zu gering";
-		else label.textContent = "Dokument wird stabilisiert…";
+		const stableReady = info.found && lightOK && sharpOK && contrastOK && framingOK && info.stable;
+		const msg = stableReady ? "Blatt erkannt · bereit"
+			: !info.found ? "Blatt vollständig ins Bild legen"
+			: !framingOK ? "Blattrand vollständig sichtbar halten"
+			: !sharpOK ? "Kamera ruhiger halten"
+			: !lightOK ? (info.mean < 62 ? "Mehr Licht nötig" : "Zu hell / Spiegelung vermeiden")
+			: !contrastOK ? "Kontrast zu gering"
+			: "Dokument wird stabilisiert…";
+
+		if (owner.lastPts !== pts) { owner.lastPts = pts; guidePoly.setAttribute("points", pts); }
+		if (owner.lastGuideReady !== stableReady) {
+			owner.lastGuideReady = stableReady;
+			guideSvg.classList.toggle("ready", stableReady);
+			guideSvg.classList.toggle("warn", !stableReady);
+		}
+		setQualityText(owner, msg);
 		return stableReady;
 	}
 	function startLiveQuality(video, owner) {
@@ -305,11 +512,10 @@ export function createScanner(host) {
 				const frame = await liveCheck(video);
 				if (scanUI !== owner || owner.busy) return;
 				const info = stabilizeLiveInfo(frame, owner);
-				const ready = setLiveGuide(info, video);
+				const ready = setLiveGuide(owner, info, video);
 				if (!ready) {
 					owner.liveStable = 0;
 					setShutterReady(owner, 0);
-
 					owner.liveMissing = info.found ? 0 : owner.liveMissing + 1;
 					if (owner.liveMissing >= 3) owner.autoArmed = true;
 					return;
@@ -319,10 +525,7 @@ export function createScanner(host) {
 				// Ring um den Auslöser: grün = bereit; mit Auto füllt er sich bis zur Aufnahme.
 				setShutterReady(owner, owner.autoCapture && owner.autoArmed ? Math.min(1, owner.liveStable / 5) : 1);
 				// Nach einer Aufnahme wartet Auto-Scan, bis das Blatt kurz aus dem Bild war.
-				if (owner.autoCapture && !owner.autoArmed) {
-					const label = owner.wrap.querySelector("[data-hescanquality]");
-					if (label) label.textContent = "Aufgenommen · nächstes Blatt hinlegen";
-				}
+				if (owner.autoCapture && !owner.autoArmed) setQualityText(owner, "Aufgenommen · nächstes Blatt hinlegen");
 				// Während der Nachbearbeitung nie selbst auslösen.
 				if (owner.autoCapture && owner.autoArmed && !owner.edit && owner.liveStable >= 5 && Date.now() > owner.autoCooldown) {
 					owner.autoArmed = false;
@@ -337,26 +540,24 @@ export function createScanner(host) {
 		owner.liveTimer = setInterval(check, 340);
 	}
 	function setShutterReady(owner, progress) {
-		const shut = owner.wrap.querySelector(".heft-scan-shutter");
-		if (!shut) return;
+		if (owner.lastProgress === progress) return;
+		owner.lastProgress = progress;
+		const shut = owner.dom.shutter;
 		shut.classList.toggle("ready", progress > 0);
 		shut.style.setProperty("--scan-progress", String(progress));
 	}
 	function stopLiveQuality() {
-		if (scanUI && scanUI.liveTimer) { clearInterval(scanUI.liveTimer); scanUI.liveTimer = 0; }
+		if (scanUI?.liveTimer) { clearInterval(scanUI.liveTimer); scanUI.liveTimer = 0; }
 	}
 	// Overlay nur noch für Abschluss und Export; die Aufbereitung läuft im Hintergrund.
 	function setScanBusy(on, label) {
 		if (!scanUI) return;
-		const el = scanUI.wrap.querySelector(".heft-scan-busy");
-		if (!el) return;
-		el.hidden = !on;
-		const sp = el.querySelector("span");
-		if (sp && label) sp.textContent = label;
+		scanUI.dom.busyEl.hidden = !on;
+		if (label) scanUI.dom.busySpan.textContent = label;
 	}
 	function flashShot(owner) {
-		const flash = owner.wrap.querySelector(".heft-scan-flash");
-		if (flash) { flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go"); }
+		const flash = owner.dom.flash;
+		if (flash?.isConnected) { flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go"); }
 		navigator.vibrate?.(15);
 	}
 
@@ -365,61 +566,17 @@ export function createScanner(host) {
 		const owner = scanUI;
 		if (!b || !owner) return;
 		const d = b.dataset;
-		if (d.hescanclose) requestClose();
-		else if (d.hescanshot) scanCapture();
-		else if (d.hescanpdf) scanFinishPdf();
-		else if (d.hescanheft) scanFinishHeft();
-		else if (d.hescanautocap) toggleAutoCapture(owner, b);
-		else if (d.hescantorch) toggleTorch(owner, b);
-		else if (d.hescanfilter) setGlobalMode(owner, d.hescanfilter);
-		else if (d.hescanpick) scanPickFiles();
-		else if (d.hescandelshot) removeShot(owner, owner.shots[Number(d.hescandelshot)]);
-		else if (d.hescanedit != null) openEdit(Number(d.hescanedit));
-		else if (d.hescaneditback) closeEdit();
-		else if (d.hescancompare) {
-			const ed = curEdit();
-			if (ed) {
-				ed.compare = !ed.compare;
-				b.innerHTML = lead("columns") + (ed.compare ? "Nur Scan" : "Vorher/Nachher");
-				b.setAttribute("aria-pressed", String(ed.compare));
-				if (!ed.cornerMode && ed.sh.out) drawEditResult(ed.sh);
-			}
+		for (const k in d) {
+			const fn = CLICK_ACTIONS[k];
+			if (fn) { fn(owner, b, d[k]); return; }
 		}
-		else if (d.hescancorners) {
-			const ed = curEdit();
-			if (ed && ed.img) { ed.cornerMode = true; layoutEdit(); }
-			else U.toast?.("Rohbild wird geladen…");
-		}
-		else if (d.hescanmode) {
-			const ed = curEdit();
-			if (ed) {
-				ed.mode = d.hescanmode;
-				ed.el.querySelectorAll("[data-hescanmode]").forEach((m) => m.classList.toggle("active", m.dataset.hescanmode === ed.mode));
-				queueEditReprocess();
-			}
-		}
-		else if (d.hescanrot) {
-			const ed = curEdit();
-			if (ed) {
-				ed.rot = (ed.rot + 1) % 4;
-				const rb = ed.el.querySelector("[data-hescanrot]");
-				if (rb) rb.innerHTML = lead("rotate") + "Drehen" + (ed.rot ? " (" + (ed.rot * 90) + "°)" : "");
-				queueEditReprocess();
-			}
-		}
-		else if (d.hescandel) {
-			const ed = curEdit();
-			if (ed) { const sh = ed.sh; closeEdit(); removeShot(owner, sh); }
-		}
-		else if (d.hescandone) finishEdit();
 	}
 	function toggleAutoCapture(owner, b) {
 		owner.autoCapture = !owner.autoCapture;
 		// Nicht neu scharf schalten: Liegt das eben aufgenommene Blatt noch da, käme es sonst doppelt.
 		// autoArmed ist beim Öffnen an und wird nach jeder Aufnahme erst durch einen Blattwechsel wieder gesetzt.
 		owner.liveStable = 0;
-		b.classList.toggle("active", owner.autoCapture);
-		b.setAttribute("aria-pressed", String(owner.autoCapture));
+		setToggleBtn(b, owner.autoCapture);
 		b.title = owner.autoCapture ? "Auto-Scan an: löst aus, sobald ein Blatt ruhig erkannt ist" : "Automatisch auslösen, sobald ein Blatt ruhig erkannt ist";
 	}
 
@@ -428,14 +585,14 @@ export function createScanner(host) {
 		if (!owner || owner.busy) return;
 
 		if (!isAuto) { owner.autoArmed = false; owner.liveStable = 0; owner.autoCooldown = Date.now() + 1800; }
-		const video = owner.wrap.querySelector("video");
-		if (!video) return;
+		const video = owner.dom.video;
+		if (!video || !video.isConnected) return;
 
 		owner.busy = true;
 		refreshShutter(owner);
 		let src = null;
 		try {
-			if (!video.videoWidth) { try { await video.play(); } catch {  } }
+			if (!video.videoWidth) { try { await video.play(); } catch {} }
 			if (scanUI !== owner) return;
 			if (!video.videoWidth) { U.toast?.("Kamera startet noch — kurz warten und erneut tippen", "error"); return; }
 			src = await grabFrame(owner, video);
@@ -459,7 +616,7 @@ export function createScanner(host) {
 		const c = document.createElement("canvas");
 		c.width = Math.max(2, Math.round(video.videoWidth * k));
 		c.height = Math.max(2, Math.round(video.videoHeight * k));
-		const x = c.getContext("2d");
+		const x = c.getContext("2d", { alpha: false });
 		x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
 		x.drawImage(video, 0, 0, c.width, c.height);
 		return c;
@@ -482,9 +639,8 @@ export function createScanner(host) {
 	async function waitQueueIdle(owner) {
 		while (scanUI === owner && owner.pending > 0) await owner.queue;
 	}
-	function isLive(owner, sh) {
-		return scanUI === owner && owner.shots.includes(sh);
-	}
+	const isLive = (owner, sh) => scanUI === owner && owner.shots.includes(sh);
+
 	// Seite aufbereiten. rev verwirft Ergebnisse, die von einer neueren Aufbereitung überholt wurden.
 	function queueProcess(owner, sh, snapshot, onDone) {
 		const rev = ++sh.rev;
@@ -497,7 +653,7 @@ export function createScanner(host) {
 				sh.out = out;
 				sh.failed = false;
 				setThumb(sh, out);
-				if (onDone) onDone();
+				onDone?.();
 			} catch (e) {
 				console.warn("Heft: Scan-Aufbereitung fehlgeschlagen", e);
 				if (isLive(owner, sh) && sh.rev === rev) {
@@ -515,22 +671,18 @@ export function createScanner(host) {
 			// Erkennung im Worker, damit das Hinzufügen einer Aufnahme die Bedienung nicht blockiert
 			const quad = await detectQuadAsync(img, w, h);
 			sh.w = w; sh.h = h; sh.quad = quad;
-			sh.autoCrop = quadArea(quad) < w * h * 0.96;
+			sh.autoCrop = isAutoCrop(quad, w, h);
 		} finally { releaseImg(img, sh.src); }
 	}
 	function queueShot(owner, src) {
-		const sh = { src, w: 0, h: 0, quad: null, autoCrop: true, mode: owner.mode, rot: 0, out: null, thumbUrl: "", rev: 0, failed: false };
+		const sh = { src, w: 0, h: 0, quad: null, autoCrop: true, mode: owner.mode, rot: 0, out: null, thumbUrl: "", rev: 0, failed: false, tile: null };
 		owner.shots.push(sh);
 		queueProcess(owner, sh, null);
 	}
 	function setGlobalMode(owner, mode) {
-		if (!SCAN_MODES.some((m) => m[0] === mode)) return;
+		if (!SCAN_MODE_SET.has(mode)) return;
 		owner.mode = mode;
-		owner.wrap.querySelectorAll("[data-hescanfilter]").forEach((b) => {
-			const on = b.dataset.hescanfilter === mode;
-			b.classList.toggle("active", on);
-			b.setAttribute("aria-pressed", String(on));
-		});
+		for (const b of owner.dom.filterBtns) setToggleBtn(b, b.dataset.hescanfilter === mode);
 		for (const sh of owner.shots) {
 			if (sh.mode === mode) continue;
 			sh.mode = mode;
@@ -543,53 +695,57 @@ export function createScanner(host) {
 		owner.shots.splice(idx, 1);
 		sh.rev++; // laufende Aufbereitung dieser Seite verwerfen
 		revokeThumb(sh);
+		sh.tile?.el.remove();
+		sh.tile = null;
 		renderShots();
 		U.toast?.("Seite " + (idx + 1) + " gelöscht");
 	}
 
 	// ---- Thumbnails: ObjectURLs nur für fertige Scans, beim Ersetzen, Löschen und Schließen freigegeben.
 	function revokeThumb(sh) {
-		if (sh.thumbUrl) { try { URL.revokeObjectURL(sh.thumbUrl); } catch {  } sh.thumbUrl = ""; }
+		if (sh.thumbUrl) { try { URL.revokeObjectURL(sh.thumbUrl); } catch {} sh.thumbUrl = ""; }
 	}
 	function setThumb(sh, out) {
 		revokeThumb(sh);
 		sh.thumbUrl = URL.createObjectURL(out.blob);
 	}
-	function shotTileHtml(sh, i, fresh) {
-		const n = i + 1;
-		const hasThumb = !!sh.thumbUrl;
-		let note = "";
-		if (sh.failed) note = "Fehler";
-		else if (hasThumb) note = !sh.autoCrop ? "Vollbild" : qualityNote(sh.out && sh.out.quality);
-		const inner = hasThumb ? '<img src="' + sh.thumbUrl + '" alt="Seite ' + n + '">'
-			: (sh.failed ? '<b class="heft-scan-failmark" aria-hidden="true">!</b>' : '<i class="heft-scan-spin" aria-hidden="true"></i>');
-		const cls = "heft-scan-shot" + (hasThumb || sh.failed ? "" : " pending") + (sh.failed ? " failed" : "");
-		return '<div class="heft-scan-tile' + (fresh ? " is-new" : "") + '">' +
-			'<button type="button" class="' + cls + '" data-hescanedit="' + i + '" title="Seite ' + n + ' bearbeiten" aria-label="Seite ' + n + ' bearbeiten">' + inner +
-				'<span>' + n + '</span>' + (note ? '<small>' + note + '</small>' : "") + '</button>' +
-			'<button type="button" class="heft-scan-x" data-hescandelshot="' + i + '" title="Seite ' + n + ' löschen" aria-label="Seite ' + n + ' löschen">×</button>' +
-		'</div>';
-	}
 	function renderShots() {
 		const owner = scanUI;
 		if (!owner) return;
-		const strip = owner.wrap.querySelector(".heft-scan-shots");
-		if (strip) {
-			const before = owner.stripCount;
-			const grew = owner.shots.length > before;
-			owner.stripCount = owner.shots.length;
-			strip.innerHTML = owner.shots.map((sh, i) => shotTileHtml(sh, i, grew && i >= before)).join("");
-			if (grew) { strip.scrollLeft = strip.scrollWidth; strip.scrollTop = strip.scrollHeight; }
+		const { strip, count, pdfBtn, heftBtn } = owner.dom;
+		const shots = owner.shots, total = shots.length;
+		const before = owner.stripCount;
+		const grew = total > before;
+		owner.stripCount = total;
+
+		let readyCount = 0;
+		let frag = null;
+		for (let i = 0; i < total; i++) {
+			const sh = shots[i];
+			if (sh.out) readyCount++;
+			let t = sh.tile;
+			if (!t) {
+				t = sh.tile = createShotTile();
+				(frag || (frag = document.createDocumentFragment())).appendChild(t.el);
+			}
+			updateShotTile(t, sh, i, grew && i >= before);
 		}
-		const n = owner.shots.filter((sh) => sh.out).length;
-		const count = owner.wrap.querySelector("[data-hescancount]");
-		const total = owner.shots.length;
-		if (count) count.textContent = !total ? "Noch keine Seite" : total === 1 ? "1 Seite" : total + " Seiten";
-		const enabled = n > 0 || owner.pending > 0;
-		const pdfBtn = owner.wrap.querySelector("[data-hescanpdf]");
-		const heftBtn = owner.wrap.querySelector("[data-hescanheft]");
-		if (pdfBtn) pdfBtn.disabled = !enabled;
-		if (heftBtn) { heftBtn.disabled = !enabled; heftBtn.innerHTML = lead("notebook") + "Ins Heft" + (n ? " (" + n + ")" : ""); }
+		if (frag) strip.appendChild(frag);
+		if (grew) { strip.scrollLeft = strip.scrollWidth; strip.scrollTop = strip.scrollHeight; }
+
+		if (owner.lastTotal !== total) {
+			owner.lastTotal = total;
+			count.textContent = !total ? "Noch keine Seite" : total === 1 ? "1 Seite" : total + " Seiten";
+		}
+		const enabled = readyCount > 0 || owner.pending > 0;
+		if (owner.lastEnabled !== enabled) {
+			owner.lastEnabled = enabled;
+			pdfBtn.disabled = heftBtn.disabled = !enabled;
+		}
+		if (owner.lastReady !== readyCount) {
+			owner.lastReady = readyCount;
+			setButtonText(heftBtn, lead("notebook"), "Ins Heft" + (readyCount ? " (" + readyCount + ")" : ""));
+		}
 	}
 	function scanPickFiles() {
 		const owner = scanUI;
@@ -610,24 +766,21 @@ export function createScanner(host) {
 	}
 
 	// ---- Nachbearbeitung
-	const curEdit = () => (scanUI && scanUI.edit) || null;
-
 	function fitStageScale(el, contentW, contentH) {
 		const stageW = el.clientWidth || window.innerWidth;
 		const stageH = el.clientHeight || Math.max(180, window.innerHeight - 170);
 		return Math.max(0.02, Math.min((stageW - 24) / contentW, (stageH - 24) / contentH));
 	}
-
 	function queueCornerReprocess() {
 		clearTimeout(editCommitT);
 		editCommitT = setTimeout(() => { editCommitT = 0; queueEditReprocess(); }, 160);
 	}
 	function syncShotWithEdit(sh, ed) {
-		sh.quad = ed.quad.map((p) => p.slice());
+		sh.quad = cloneQuad(ed.quad);
 		sh.mode = ed.mode;
 		sh.rot = ed.rot;
-		sh.autoCrop = quadArea(sh.quad) < sh.w * sh.h * 0.96;
-		return { quad: sh.quad.map((p) => p.slice()), mode: sh.mode, rot: sh.rot, commit: false };
+		sh.autoCrop = isAutoCrop(sh.quad, sh.w, sh.h);
+		return { quad: cloneQuad(sh.quad), mode: sh.mode, rot: sh.rot, commit: false };
 	}
 	function queueEditReprocess() {
 		const owner = scanUI, ed = curEdit();
@@ -640,44 +793,52 @@ export function createScanner(host) {
 		});
 	}
 
+	function paintEditResult(ed, bmp) {
+		const { stage, cv, ctx: x } = ed.dom;
+		const k = fitStageScale(stage, bmp.width, bmp.height);
+		cv.width = Math.max(1, Math.round(bmp.width * k));
+		cv.height = Math.max(1, Math.round(bmp.height * k));
+		x.clearRect(0, 0, cv.width, cv.height);
+		if (ed.compare && ed.img) {
+			const half = cv.width / 2;
+			x.drawImage(ed.img, 0, 0, half, cv.height);
+			x.drawImage(bmp, half, 0, half, cv.height);
+			x.fillStyle = "rgba(3,5,10,.7)";
+			x.fillRect(0, 0, cv.width, 21);
+			x.strokeStyle = "rgba(255,255,255,.8)"; x.lineWidth = 2;
+			x.beginPath(); x.moveTo(half, 0); x.lineTo(half, cv.height); x.stroke();
+			x.fillStyle = "#fff"; x.font = "600 11px -apple-system,sans-serif"; x.textAlign = "center";
+			x.fillText("VORHER", half / 2, 14); x.fillText("AUFBEREITET", half + half / 2, 14);
+		} else {
+			x.drawImage(bmp, 0, 0, cv.width, cv.height);
+		}
+		x.fillStyle = "rgba(3,5,10,0.55)";
+		x.fillRect(0, cv.height - 22, cv.width, 22);
+		x.fillStyle = "rgba(255,255,255,0.88)";
+		x.font = "11px -apple-system,sans-serif";
+		x.textAlign = "center";
+		x.fillText(ed.compare ? "Links Rohfoto · rechts entzerrter und aufbereiteter Scan" : "Aufbereitet · Ecken anpassen für manuellen Zuschnitt", cv.width / 2, cv.height - 7);
+	}
 	function drawEditResult(sh) {
 		const ed = curEdit();
 		if (!ed || ed.sh !== sh || !sh.out) return;
-		const stage = ed.el.querySelector(".heft-scan-editstage");
-		const cv = ed.el.querySelector("canvas");
-		if (!stage || !cv) return;
-		createImageBitmap(sh.out.blob).then((bmp) => {
-			if (curEdit() !== ed) { bmp.close(); return; }
-			const k = fitStageScale(stage, bmp.width, bmp.height);
-			cv.width = Math.max(1, Math.round(bmp.width * k));
-			cv.height = Math.max(1, Math.round(bmp.height * k));
-			const x = cv.getContext("2d");
-			x.clearRect(0, 0, cv.width, cv.height);
-			if (ed.compare && ed.img) {
-				const half = cv.width / 2;
-				x.drawImage(ed.img, 0, 0, half, cv.height);
-				x.drawImage(bmp, half, 0, half, cv.height);
-				x.fillStyle = "rgba(3,5,10,.7)";
-				x.fillRect(0, 0, half, 21); x.fillRect(half, 0, half, 21);
-				x.strokeStyle = "rgba(255,255,255,.8)"; x.lineWidth = 2;
-				x.beginPath(); x.moveTo(half, 0); x.lineTo(half, cv.height); x.stroke();
-				x.fillStyle = "#fff"; x.font = "600 11px -apple-system,sans-serif"; x.textAlign = "center";
-				x.fillText("VORHER", half / 2, 14); x.fillText("AUFBEREITET", half + half / 2, 14);
-			} else {
-				x.drawImage(bmp, 0, 0, cv.width, cv.height);
-			}
-			x.fillStyle = "rgba(3,5,10,0.55)";
-			x.fillRect(0, cv.height - 22, cv.width, 22);
-			x.fillStyle = "rgba(255,255,255,0.88)";
-			x.font = "11px -apple-system,sans-serif";
-			x.textAlign = "center";
-			x.fillText(ed.compare ? "Links Rohfoto · rechts entzerrter und aufbereiteter Scan" : "Aufbereitet · Ecken anpassen für manuellen Zuschnitt", cv.width / 2, cv.height - 7);
-			bmp.close();
+		const blob = sh.out.blob;
+		if (ed.outBmp && ed.outBlob === blob) {
+			paintEditResult(ed, ed.outBmp);
+			return;
+		}
+		const seq = ++ed.drawSeq;
+		createImageBitmap(blob).then((bmp) => {
+			if (curEdit() !== ed || seq !== ed.drawSeq) { bmp.close(); return; }
+			releaseImg(ed.outBmp);
+			ed.outBlob = blob;
+			ed.outBmp = bmp;
+			if (!ed.cornerMode) paintEditResult(ed, bmp);
 		}).catch((e) => console.warn("Heft: Vorschau laden fehlgeschlagen", e));
 	}
 	function openEdit(i) {
 		const owner = scanUI;
-		const sh = owner && owner.shots[i];
+		const sh = owner?.shots[i];
 		if (!sh) return;
 		if (!sh.quad) { U.toast?.("Seite wird noch aufbereitet…"); return; }
 		closeEdit();
@@ -697,9 +858,15 @@ export function createScanner(host) {
 			'</div>';
 		owner.wrap.appendChild(ed);
 
-		const state = { sh, el: ed, quad: sh.quad.map((p) => p.slice()), mode: sh.mode || "color", rot: sh.rot || 0, img: null, drag: -1, k: 1, cornerMode: false, compare: false, dirty: false };
-		owner.edit = state;
 		const cv = ed.querySelector("canvas");
+		const state = {
+			sh, el: ed,
+			dom: { stage: ed.querySelector(".heft-scan-editstage"), cv, ctx: cv.getContext("2d"), rotBtn: ed.querySelector("[data-hescanrot]"), modeBtns: ed.querySelectorAll("[data-hescanmode]") },
+			quad: cloneQuad(sh.quad), mode: sh.mode || "color", rot: sh.rot || 0,
+			img: null, outBlob: null, outBmp: null, drawSeq: 0,
+			drag: -1, k: 1, rect: null, raf: 0, cornerMode: false, compare: false, dirty: false,
+		};
+		owner.edit = state;
 		cv.addEventListener("pointerdown", onEditDown);
 		cv.addEventListener("pointermove", onEditMove);
 		cv.addEventListener("pointerup", onEditUp);
@@ -717,15 +884,18 @@ export function createScanner(host) {
 		clearTimeout(editCommitT); editCommitT = 0;
 		const ed = curEdit();
 		if (!ed) return;
+		if (ed.raf) { cancelAnimationFrame(ed.raf); ed.raf = 0; }
+		releaseImg(ed.outBmp);
 		releaseImg(ed.img, ed.sh.src);
+		ed.dom.cv.width = ed.dom.cv.height = 0;
 		ed.el.remove();
 		scanUI.edit = null;
 	}
 	function layoutEdit() {
 		const ed = curEdit();
 		if (!ed || !ed.img) return;
-		const stage = ed.el.querySelector(".heft-scan-editstage");
-		const cv = ed.el.querySelector("canvas");
+		const { stage, cv } = ed.dom;
+		ed.rect = null;
 		ed.k = fitStageScale(stage, ed.sh.w, ed.sh.h);
 		cv.width = Math.max(1, Math.round(ed.sh.w * ed.k));
 		cv.height = Math.max(1, Math.round(ed.sh.h * ed.k));
@@ -734,8 +904,7 @@ export function createScanner(host) {
 	function drawEdit() {
 		const ed = curEdit();
 		if (!ed || !ed.img) return;
-		const cv = ed.el.querySelector("canvas");
-		const x = cv.getContext("2d");
+		const { cv, ctx: x } = ed.dom;
 		const k = ed.k, q = ed.quad;
 		x.clearRect(0, 0, cv.width, cv.height);
 		x.drawImage(ed.img, 0, 0, cv.width, cv.height);
@@ -756,20 +925,15 @@ export function createScanner(host) {
 		for (let i = 1; i < 4; i++) x.lineTo(q[i][0] * k, q[i][1] * k);
 		x.closePath();
 		x.stroke();
-		q.forEach((p) => {
-			x.beginPath(); x.arc(p[0] * k, p[1] * k, 10, 0, Math.PI * 2);
-			x.fillStyle = "rgba(111,195,255,0.25)"; x.fill();
-			x.beginPath(); x.arc(p[0] * k, p[1] * k, 5, 0, Math.PI * 2);
-			x.fillStyle = "#6fc3ff"; x.fill();
-		});
-	}
-	function editPos(e, cv) {
-		const r = cv.getBoundingClientRect();
-		const sx = cv.width / Math.max(1, r.width);
-		const sy = cv.height / Math.max(1, r.height);
-		const ed = curEdit();
-		const k = (ed && ed.k) || 1;
-		return [((e.clientX - r.left) * sx) / k, ((e.clientY - r.top) * sy) / k];
+
+		x.fillStyle = "rgba(111,195,255,0.25)";
+		x.beginPath();
+		for (let i = 0; i < 4; i++) { const px = q[i][0] * k, py = q[i][1] * k; x.moveTo(px + 10, py); x.arc(px, py, 10, 0, TAU); }
+		x.fill();
+		x.fillStyle = "#6fc3ff";
+		x.beginPath();
+		for (let i = 0; i < 4; i++) { const px = q[i][0] * k, py = q[i][1] * k; x.moveTo(px + 5, py); x.arc(px, py, 5, 0, TAU); }
+		x.fill();
 	}
 	function onEditDown(e) {
 		const ed = curEdit();
@@ -781,39 +945,53 @@ export function createScanner(host) {
 			return;
 		}
 		e.preventDefault();
-		e.currentTarget.setPointerCapture(e.pointerId);
-		const p = editPos(e, e.currentTarget);
-		const rr = 34 / ed.k;
+		const cv = ed.dom.cv;
+		cv.setPointerCapture(e.pointerId);
+		const r = ed.rect = cv.getBoundingClientRect();
+		const k = ed.k || 1;
+		const px = ((e.clientX - r.left) * (cv.width / Math.max(1, r.width))) / k;
+		const py = ((e.clientY - r.top) * (cv.height / Math.max(1, r.height))) / k;
+		const rr = 34 / k;
 		let best = -1, bd = rr * rr;
-		ed.quad.forEach((q, i) => {
-			const dx = q[0] - p[0], dy = q[1] - p[1];
-			if (dx * dx + dy * dy <= bd) { bd = dx * dx + dy * dy; best = i; }
-		});
+		for (let i = 0; i < 4; i++) {
+			const dx = ed.quad[i][0] - px, dy = ed.quad[i][1] - py, d2 = dx * dx + dy * dy;
+			if (d2 <= bd) { bd = d2; best = i; }
+		}
 		ed.drag = best;
 	}
 	function onEditMove(e) {
 		const ed = curEdit();
 		if (!ed || ed.drag < 0) return;
 		e.preventDefault();
-		const p = editPos(e, e.currentTarget);
-		ed.quad[ed.drag] = [Math.min(ed.sh.w, Math.max(0, p[0])), Math.min(ed.sh.h, Math.max(0, p[1]))];
-		drawEdit();
+		const cv = ed.dom.cv;
+		const r = ed.rect || (ed.rect = cv.getBoundingClientRect());
+		const k = ed.k || 1;
+		const pt = ed.quad[ed.drag];
+		pt[0] = clamp(((e.clientX - r.left) * (cv.width / Math.max(1, r.width))) / k, 0, ed.sh.w);
+		pt[1] = clamp(((e.clientY - r.top) * (cv.height / Math.max(1, r.height))) / k, 0, ed.sh.h);
+		if (!ed.raf) {
+			ed.raf = requestAnimationFrame(() => {
+				ed.raf = 0;
+				if (curEdit() === ed && ed.cornerMode) drawEdit();
+			});
+		}
 	}
 	function onEditUp() {
 		const ed = curEdit();
 		if (!ed) return;
+		ed.rect = null;
 		const was = ed.drag;
 		ed.drag = -1;
 		if (was < 0) return;
+		if (ed.raf) { cancelAnimationFrame(ed.raf); ed.raf = 0; drawEdit(); }
 		const sh = ed.sh;
 
 		if (quadArea(ed.quad) < sh.w * sh.h * 0.015 || !isConvex(ed.quad)) {
-			ed.quad = sh.quad.map((p) => p.slice());
+			ed.quad = cloneQuad(sh.quad);
 			drawEdit();
 			U.toast?.("Ecken dürfen sich nicht kreuzen und müssen ausreichend Abstand haben.", "error");
 			return;
 		}
-
 		ed.dirty = true;
 		queueCornerReprocess();
 	}
@@ -840,6 +1018,7 @@ export function createScanner(host) {
 			if (!ready.length) { U.toast?.("Keine fertigen Scans zum Export", "error"); return null; }
 			const pages = [];
 			for (const sh of ready) {
+				if (scanUI !== owner) return null;
 				const { blob, w, h } = sh.out;
 				const dataUrl = jpeg && blob.type !== "image/jpeg" ? await toJpegDataUrl(blob) : await blobToDataUrl(blob);
 				pages.push({ dataUrl, w, h });
@@ -879,7 +1058,7 @@ export function createScanner(host) {
 
 	// Escape schließt zuerst die Nachbearbeitung, dann den Scanner. true = behandelt.
 	function handleEscape() {
-		if (scanUI && scanUI.edit) { closeEdit(); return true; }
+		if (scanUI?.edit) { closeEdit(); return true; }
 		if (scanUI) { requestClose(); return true; }
 		return false;
 	}
