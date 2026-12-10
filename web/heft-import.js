@@ -93,7 +93,7 @@ export async function insertImageFile(f, {
 	getPage,
 	getIdx,
 	blobRef = (src) => src,
-	pushUndo,
+	recordEdit,
 	onInserted,
 	toast = U.toast
 } = {}) {
@@ -114,7 +114,7 @@ export async function insertImageFile(f, {
 			h: im.h * k
 		};
 		(pg.images || (pg.images = [])).push(img);
-		if (pushUndo) pushUndo({ kind: "imgAdd", img, pageIdx });
+		if (recordEdit) recordEdit(pageIdx, {}, { images: [img] });
 		if (onInserted) onInserted({ img, pageIdx });
 		return img;
 	} catch (e) {

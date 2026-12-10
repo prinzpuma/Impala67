@@ -180,6 +180,7 @@ const APP_FILES = [
 	"./heft-storage.js",
 	"./heft-geometry.js",
 	"./heft-lasso.js",
+	"./heft-undo.js",
 	"./heft-pages-core.js",
 	"./heft-scan.js",
 	"./heft-scan-pixels.js",

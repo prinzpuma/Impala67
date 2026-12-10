@@ -19,10 +19,10 @@ import {
 	maybeSnapshot,
 	restoreSnapshot as runRestoreSnapshot
 } from "./heft-storage.js";
-import { hitBox, strokeBounds, translateStroke, strokeGeometry, applyStrokeGeometry, scaleStrokeFrom } from "./heft-geometry.js";
+import { hitBox, strokeBounds, strokeGeometry, scaleStrokeFrom } from "./heft-geometry.js";
+import { createHeftUndo } from "./heft-undo.js";
 import {
 	lassoSelectionBounds,
-	itemSnapshot,
 	lassoTouchAction,
 	drawLassoSelection,
 	updateLassoBarUI,
@@ -155,14 +155,13 @@ export const HEFT = (() => {
 	// öffnen), bricht ab. Der Seiten-ID-Vergleich ließ beide Läufe weiterlaufen – Resize-Listener
 	// und ResizeObserver des ersten blieben für immer hängen.
 	let mountToken = 0;
-	let undoStack = [], redoStack = [];
-	const UNDO_MAX = 100; // Speicher-Limit: stundenlanges Schreiben ließ den Stack unbegrenzt wachsen
-	// pageId mitschreiben: pageIdx driftet, sobald Seiten eingefügt/gelöscht/importiert
-	// werden -> Undo traf danach die falsche Seite. ID ist der stabile Anker.
-	const pushUndo = (a) => {
-		if (a.pageIdx != null && doc && doc.pages[a.pageIdx]) a.pageId = doc.pages[a.pageIdx].id;
-		undoStack.push(a); if (undoStack.length > UNDO_MAX) undoStack.shift(); redoStack = [];
-	};
+	// Rückgängig/Wiederholen: Umkehr-Operationen aus dem Kern (heft-undo.js), über IDs aufgelöst.
+	const history = createHeftUndo();
+	// Elemente der Seite pageIdx haben sich geändert: Stand davor/danach je { strokes, images, texts }.
+	const recordEdit = (pageIdx, before, after = {}) => history.recordItems(doc && doc.pages[pageIdx], before, after);
+	// Seiten-Operationen (neue Seiten, Papier): Umkehr aus dem Stand VOR dem Anwenden; `pages` sind
+	// die Seiten, die der Kern dafür braucht (neue Seiten: keine, Papier: die Seite ohne Elemente).
+	const recordOps = (pages, ops) => history.record({ pages }, ops);
 	let sel = null;
 	let lassoSel = null;
 	let holdTool = null, holdTimer = 0, suppressEraserClick = false;
@@ -309,10 +308,7 @@ export const HEFT = (() => {
 		doc = d; docs[pid] = d;
 		idx = Math.max(0, Math.min(idx, d.pages.length - 1));
 		// Auswahl nur aufheben, wenn ihr Bild/Textfeld weg ist (sie hält nur IDs).
-		const selPage = sel && d.pages[sel.pageIdx];
-		const selId = sel && (sel.imgId || sel.txtId);
-		if (sel && !(selPage && [...(selPage.images || []), ...(selPage.texts || [])].some((o) => o.id === selId))) sel = null;
-		relinkLasso(d);
+		relinkSelection(d);
 		if (structural) rebuildScroll();
 		else {
 			// FIX (25. Juli, "Striche erscheinen erst nach dem Neuladen"): renderVisiblePages()
@@ -328,6 +324,12 @@ export const HEFT = (() => {
 	// unveränderlich). Auswahl und laufendes Ziehen hielten danach die alten Objekte:
 	// das zweite Verschieben/Skalieren bewegte Striche, die gar nicht mehr auf der Seite
 	// lagen. Darum hier per ID auf den aktuellen Stand umhängen.
+	function relinkSelection(d) {
+		const selPage = sel && d.pages[sel.pageIdx];
+		const selId = sel && (sel.imgId || sel.txtId);
+		if (sel && !(selPage && [...(selPage.images || []), ...(selPage.texts || [])].some((o) => o.id === selId))) sel = null;
+		relinkLasso(d);
+	}
 	function relinkLasso(d) {
 		const liveOf = (pi, key) => new Map((d.pages[pi]?.[key] || []).map((o) => [o.id, o]));
 		if (lassoSel) {
@@ -431,7 +433,7 @@ export const HEFT = (() => {
 		docs[p] = d;
 		published[p] = STATE.heftShadow(p) || documentShadow(d);
 		if (pid === p) {
-			doc = d; idx = Math.min(idx, d.pages.length - 1); sel = null; lassoSel = null; undoStack = []; redoStack = [];
+			doc = d; idx = Math.min(idx, d.pages.length - 1); sel = null; lassoSel = null; history.clear();
 			rebuildScroll(); updateChrome();
 		}
 		return { ok: true };
@@ -728,140 +730,39 @@ export const HEFT = (() => {
 		get drawing() { return drawing; }, set drawing(v) { drawing = v; },
 		get sel() { return sel; }, set sel(v) { sel = v; },
 		get lassoSel() { return lassoSel; }, set lassoSel(v) { lassoSel = v; },
-		imagesOf, textsOf, hitText, redrawPage, updateChrome, dropLasso, pushUndo, refresh,
+		imagesOf, textsOf, hitText, redrawPage, updateChrome, dropLasso, recordEdit, refresh,
 		openTextEditor, setWriting, drawStroke, scheduleSave, renderThumb,
 	});
 	const { onDown, onMove, onUp } = input;
 
-	function applyHistory(fromStack, toStack, isRedo) {
+	// Rückgängig/Wiederholen: der Kern wendet den Schritt an (nur die berührten Elemente gehen über
+	// die WASM-Grenze); Auswahl und Lasso folgen über IDs, nur die betroffenen Seiten werden neu gezeichnet.
+	function applyHistory(isRedo) {
 		PERF_PROFILER.measure("heft.undo-redo", () => {
-			const a = fromStack.pop(); if (!a || !doc) return;
-			if (a.kind === "pagesAdd") { applyPagesAdd(a, isRedo, toStack); return; }
-			// Seite über ID auflösen (Index driftet); Seite weg = Eintrag tot, nicht raten.
-			const pi = a.pageId ? doc.pages.findIndex((p) => p.id === a.pageId) : (a.pageIdx != null ? a.pageIdx : idx);
-			const pg = pi >= 0 ? doc.pages[pi] : null; if (!pg) return;
-			// Lasso-Einträge ebenfalls über IDs auflösen: nach einem Sync-Import sind die
-			// gemerkten Objekte nicht mehr die auf der Seite (Undo lief sonst ins Leere).
-			const live = a.kind === "lassoMove" || a.kind === "lassoResize" ? new Map(pg.strokes.map((s) => [s.id, s])) : null;
-			const liveImg = a.kind === "lassoMove" || a.kind === "lassoResize" ? new Map((pg.images || []).map((o) => [o.id, o])) : null;
-			const liveTxt = a.kind === "lassoMove" || a.kind === "lassoResize" ? new Map((pg.texts || []).map((o) => [o.id, o])) : null;
-			if (a.kind === "lassoMove") {
-				const d = isRedo ? 1 : -1;
-				a.strokes = (a.strokes || []).map((s) => live.get(s.id) || s);
-				a.strokes.forEach((s) => { if (live.has(s.id)) translateStroke(s, d * a.dx, d * a.dy); });
-				a.images = (a.images || []).map((im) => liveImg.get(im.id) || im);
-				a.images.forEach((im) => { if (liveImg.has(im.id)) { im.x = (Number(im.x) || 0) + d * a.dx; im.y = (Number(im.y) || 0) + d * a.dy; } });
-				a.texts = (a.texts || []).map((tb) => liveTxt.get(tb.id) || tb);
-				a.texts.forEach((tb) => { if (liveTxt.has(tb.id)) { tb.x = (Number(tb.x) || 0) + d * a.dx; tb.y = (Number(tb.y) || 0) + d * a.dy; } });
+			const before = doc && doc.pages.map((pg) => pg.id);
+			const step = history.step(doc, isRedo);
+			if (!step) return;
+			doc.pages = step.pages;
+			if (step.structural) {
+				sel = null; lassoSel = null;
+				const fresh = doc.pages.findIndex((pg) => !before.includes(pg.id));
+				const keep = doc.pages.findIndex((pg) => pg.id === before[idx]);
+				scheduleSave(); rebuildScroll();
+				go(fresh >= 0 ? fresh : keep >= 0 ? keep : Math.min(idx, doc.pages.length - 1));
+				return;
 			}
-			else if (a.kind === "lassoResize") {
-				a.strokes = (a.strokes || []).map((s) => live.get(s.id) || s);
-				const current = a.strokes.map(strokeGeometry);
-				a.strokes.forEach((stroke, i) => { if (live.has(stroke.id)) applyStrokeGeometry(stroke, a.prev[i]); });
-				a.prev = current;
-				if (a.images?.length && a.prevImages) {
-					a.images = a.images.map((im) => liveImg.get(im.id) || im);
-					const curImg = a.images.map((im) => itemSnapshot(im, 1));
-					a.images.forEach((im, i) => { if (liveImg.has(im.id)) { const p = a.prevImages[i]; im.x = p.x; im.y = p.y; im.w = p.w; im.h = p.h; } });
-					a.prevImages = curImg;
-				}
-				if (a.texts?.length && a.prevTexts) {
-					a.texts = a.texts.map((tb) => liveTxt.get(tb.id) || tb);
-					const curTxt = a.texts.map((tb) => itemSnapshot(tb, 36));
-					a.texts.forEach((tb, i) => { if (liveTxt.has(tb.id)) { const p = a.prevTexts[i]; tb.x = p.x; tb.y = p.y; tb.w = p.w; if (p.hasH) tb.h = p.h; if (p.size != null) tb.size = p.size; } });
-					a.prevTexts = curTxt;
-				}
-			}
-			else if (a.kind === "imgMod") {
-				// Bild ODER Textfeld (Verschieben nutzt denselben Eintrag), per ID aufgelöst.
-				a.im = imagesOf(pg).find((o) => o.id === a.im.id) || textsOf(pg).find((o) => o.id === a.im.id) || a.im;
-				const cur = { x: a.im.x, y: a.im.y, w: a.im.w, h: a.im.h }; Object.assign(a.im, a.prev); a.prev = cur;
-			}
-			else if (a.kind === "txtEdit") {
-				a.txt = textsOf(pg).find((o) => o.id === a.txt.id) || a.txt;
-				const cur = a.txt.text; a.txt.text = a.prev; a.prev = cur;
-			}
-			else if (a.kind === "paper") {
-				const cur = pg.paper;
-				if (a.prev === undefined) delete pg.paper; else pg.paper = a.prev;
-				a.prev = cur;
-			}
-			else if (a.kind === "erase") {
-				// Radieren: Originale gegen die Reste tauschen (präzise) bzw. nur zurückholen.
-				const drop = new Set((isRedo ? a.removed : a.added || []).map((s) => s.id));
-				const back = isRedo ? a.added || [] : a.removed;
-				const have = new Set(pg.strokes.map((s) => s.id));
-				pg.strokes = pg.strokes.filter((s) => !drop.has(s.id));
-				back.forEach((s) => { if (!have.has(s.id)) pg.strokes.push(s); });
-				if (lassoSel && lassoSel.strokes.some((s) => drop.has(s.id))) lassoSel = null;
-			}
-			else if (a.kind === "lassoDel" || a.kind === "lassoDup") {
-				const addsOnRedo = a.kind === "lassoDup";
-				for (const [key, items] of [["strokes", a.strokes || []], ["images", a.images || []], ["texts", a.texts || []]]) {
-					if (!items.length) continue;
-					const arr = pg[key] || (pg[key] = []);
-					const ids = new Set(items.map((o) => o.id));
-					if (isRedo === addsOnRedo) {
-						const have = new Set(arr.map((o) => o.id));
-						items.forEach((o) => { if (!have.has(o.id)) arr.push(o); });
-					} else {
-						pg[key] = arr.filter((o) => !ids.has(o.id));
-						if (lassoSel && (lassoSel[key] || []).some((o) => ids.has(o.id))) lassoSel = null;
-					}
-				}
-			}
-			else {
-
-				const spec = {
-					add: ["strokes", [a.stroke], true],
-					imgAdd: ["images", [a.img], true], imgDel: ["images", [a.img], false],
-					txtAdd: ["texts", [a.txt], true], txtDel: ["texts", [a.txt], false],
-				}[a.kind];
-				if (!spec) return;
-				const [key, items, addsOnRedo] = spec;
-				// Abgleich über IDs statt Objekt-Identität: nach Sync-Import/Snapshot ist das
-				// Dokument ein NEUES Objekt mit gleichen IDs -> includes() traf nie (Undo wirkungslos)
-				// und push() legte Dubletten an.
-				const arr = pg[key] || (pg[key] = []);
-				const ids = new Set(items.map((o) => o.id));
-				if (isRedo === addsOnRedo) {
-					const have = new Set(arr.map((o) => o.id));
-					items.forEach((o) => { if (!have.has(o.id)) arr.push(o); });
-				} else {
-					pg[key] = arr.filter((o) => !ids.has(o.id));
-					if (sel && (ids.has(sel.imgId) || ids.has(sel.txtId))) sel = null;
-					if (lassoSel && (lassoSel.strokes || []).some((s) => ids.has(s.id))) lassoSel = null;
-				}
-			}
-			// Rahmen folgt den Strichen, Bildern und Textfeldern.
+			relinkSelection(doc);
 			if (lassoSel) lassoSel.bounds = lassoSelectionBounds(lassoSel.strokes, lassoSel.images, lassoSel.texts);
-			toStack.push(a);
-			refresh(pi);
+			for (const id of step.pageIds) {
+				const i = doc.pages.findIndex((pg) => pg.id === id);
+				if (i < 0) continue;
+				scheduleSave(id); redrawPage(i); renderThumb(i);
+			}
+			updateChrome();
 		}, { isRedo }, 16);
 	}
-	// Eingefügte Seiten (neue Seite, Scans): Undo nimmt sie heraus, Redo setzt sie an dieselbe Stelle.
-	// Aufgelöst über IDs; Undo merkt sich den aktuellen Stand der Seiten (samt Strichen seither).
-	function applyPagesAdd(a, isRedo, toStack) {
-		const ids = new Set(a.pages.map((p) => p.id));
-		if (isRedo) {
-			const have = new Set(doc.pages.map((p) => p.id));
-			const back = a.pages.filter((p) => !have.has(p.id));
-			if (!back.length) return;
-			doc.pages.splice(Math.min(a.at, doc.pages.length), 0, ...back);
-		} else {
-			const at = doc.pages.findIndex((p) => ids.has(p.id));
-			const live = doc.pages.filter((p) => ids.has(p.id));
-			if (at < 0 || live.length >= doc.pages.length) return; // eine Seite muss bleiben
-			a.at = at; a.pages = live;
-			for (let i = doc.pages.length - 1; i >= 0; i--) if (ids.has(doc.pages[i].id)) doc.pages.splice(i, 1);
-		}
-		sel = null; lassoSel = null;
-		toStack.push(a);
-		scheduleSave(); rebuildScroll();
-		go(isRedo ? a.at + a.pages.length - 1 : Math.min(a.at, doc.pages.length - 1));
-	}
-	function undo() { applyHistory(undoStack, redoStack, false); }
-	function redo() { applyHistory(redoStack, undoStack, true); }
+	function undo() { applyHistory(false); }
+	function redo() { applyHistory(true); }
 
 	let chromeMin = false;
 	const toolbarHtml = () => buildToolbarHtml({
@@ -1036,7 +937,7 @@ export const HEFT = (() => {
 		const currentId = page() && page().id;
 		if (!movePage(doc.pages, from, to)) return;
 		idx = Math.max(0, doc.pages.findIndex((pg) => pg.id === currentId));
-		sel = null; lassoSel = null; undoStack = []; redoStack = [];
+		sel = null; lassoSel = null; history.clear();
 		scheduleSave(); rebuildScroll(); refreshPagesPop();
 	}
 	function wirePagesPop() {
@@ -1126,17 +1027,17 @@ export const HEFT = (() => {
 		// Per ID: Ein Import während des Tippens kann das Dokument neu aufgebaut haben.
 		const cur = txt ? textsOf(pg).find((t2) => t2.id === txt.id) : null;
 		if (commit && cur && body.trim() && body !== cur.text) {
-			pushUndo({ kind: "txtEdit", txt: cur, prev: cur.text, pageIdx: pi });
-			cur.text = body; scheduleSave();
+			const prev = { ...cur };
+			cur.text = body; recordEdit(pi, { texts: [prev] }, { texts: [cur] }); scheduleSave();
 		} else if (commit && cur && !body.trim()) {
 			pg.texts = textsOf(pg).filter((t2) => t2.id !== cur.id);
-			pushUndo({ kind: "txtDel", txt: cur, pageIdx: pi });
+			recordEdit(pi, { texts: [cur] });
 			if (sel && sel.txtId === cur.id) sel = null;
 			scheduleSave();
 		} else if (commit && !txt && body.trim()) {
 			const t = { id: U.uid(), text: body, x: px, y: py, w: Math.max(240, Math.min(420, PAGE_W - px - 40)), h: 60, size: 30, color };
 			textsOf(pg).push(t);
-			pushUndo({ kind: "txtAdd", txt: t, pageIdx: pi });
+			recordEdit(pi, {}, { texts: [t] });
 			sel = { pageIdx: pi, txtId: t.id, tapAt: 0 };
 			scheduleSave();
 		}
@@ -1159,9 +1060,9 @@ export const HEFT = (() => {
 			if (no.textContent !== label) no.textContent = label;
 		}
 		const u = host.querySelector("[data-heundo]");
-		if (u) u.disabled = !undoStack.length;
+		if (u) u.disabled = !history.canUndo();
 		const r = host.querySelector("[data-heredo]");
-		if (r) r.disabled = !redoStack.length;
+		if (r) r.disabled = !history.canRedo();
 	}
 	// Die Seiten-Vorschau nur neu aufbauen, wenn sich wirklich etwas an ihr ändert —
 	// sonst wurden bei jedem Strich alle Miniaturen neu gezeichnet (Flackern).
@@ -1223,14 +1124,14 @@ export const HEFT = (() => {
 	}
 
 	function duplicateLassoSelection() {
-		const next = duplicateLassoStrokes(lassoSel, doc, pushUndo);
+		const next = duplicateLassoStrokes(lassoSel, doc, recordEdit);
 		if (!next) return;
 		lassoSel = next;
 		scheduleSave(); redrawPage(lassoSel.pageIdx); renderThumb(lassoSel.pageIdx); updateChrome();
 	}
 
 	function deleteLassoSelection() {
-		const lpi = deleteLassoStrokes(lassoSel, doc, pushUndo);
+		const lpi = deleteLassoStrokes(lassoSel, doc, recordEdit);
 		if (lpi == null) { lassoSel = null; updateChrome(); return; }
 		lassoSel = null;
 		refresh(lpi);
@@ -1316,9 +1217,9 @@ export const HEFT = (() => {
 	function addPageAt(paper, pageObj) {
 		const at = insertIndex();
 		const pg = pageObj || newPage(paper || (page() ? page().paper : "lined"));
+		recordOps([], [{ t: "pg+", at, page: { id: pg.id } }]);
 		doc.pages.splice(at, 0, pg);
 		sel = null;
-		pushUndo({ kind: "pagesAdd", at, pages: [pg] });
 		scheduleSave(); rebuildScroll(); go(at);
 	}
 	// Bestätigung über den In-App-Dialog: natives confirm() kann Chrome lautlos mit false
@@ -1331,7 +1232,7 @@ export const HEFT = (() => {
 		if (hasContent && !(await confirmDelete("Diese Heftseite wirklich löschen?"))) return;
 		if (doc.pages[i] !== pg) return; // während des Dialogs geändert (z. B. Sync)
 		doc.pages.splice(i, 1);
-		sel = null; lassoSel = null; undoStack = []; redoStack = [];
+		sel = null; lassoSel = null; history.clear();
 		scheduleSave(); rebuildScroll(); go(Math.min(i, doc.pages.length - 1));
 	}
 	async function deleteSelectedPages() {
@@ -1347,7 +1248,7 @@ export const HEFT = (() => {
 		idx = doc.pages.findIndex((pg) => pg.id === currentId);
 		if (idx < 0) idx = Math.min(chosen[chosen.length - 1] || 0, doc.pages.length - 1);
 		if (exportSel) exportSel = new Set(); // Popup kann während des Dialogs geschlossen worden sein
-		sel = null; lassoSel = null; undoStack = []; redoStack = [];
+		sel = null; lassoSel = null; history.clear();
 		scheduleSave(); rebuildScroll(); refreshPagesPop(); go(idx);
 		if (U.toast) U.toast(chosen.length + " Seite(n) gelöscht · über Verlauf wiederherstellbar", "success");
 	}
@@ -1388,7 +1289,7 @@ export const HEFT = (() => {
 			getPage: page,
 			getIdx: () => idx,
 			blobRef,
-			pushUndo,
+			recordEdit,
 			onInserted: ({ img, pageIdx }) => {
 				sel = { pageIdx, imgId: img.id };
 				refresh(pageIdx);
@@ -1416,8 +1317,8 @@ export const HEFT = (() => {
 		if (!doc || !images.length) { if (U.toast) U.toast("Keine fertigen Scans zum Einfügen", "error"); return; }
 		const start = insertIndex();
 		const pages = images.map((im) => imagePage(im, "blank")); // Scan als Seitenhintergrund
+		recordOps([], pages.map((pg, k) => ({ t: "pg+", at: start + k, page: { id: pg.id } })));
 		doc.pages.splice(start, 0, ...pages);
-		pushUndo({ kind: "pagesAdd", at: start, pages });
 		scheduleSave(); rebuildScroll(); go(start + pages.length - 1);
 		if (U.toast) U.toast(images.length + " Scan(s) als Heftseiten eingefügt");
 		BUS.emit("heft:start-background-scan");
@@ -1564,7 +1465,7 @@ export const HEFT = (() => {
 		else if (d.heonlypen) { onlyPen = !onlyPen; applyTouchAction(); }
 		else if (d.hesetpaper) {
 			const pg = page(); if (!pg) return;
-			if (pg.paper !== d.hesetpaper) pushUndo({ kind: "paper", prev: pg.paper, pageIdx: idx });
+			if (pg.paper !== d.hesetpaper) recordOps([{ ...pg, strokes: [], images: [], texts: [] }], [{ t: "pgp", p: pg.id, paper: d.hesetpaper }]);
 			pg.paper = d.hesetpaper;
 			closePop();
 			redrawPage(idx); scheduleSave(); renderThumb(idx);
@@ -1605,9 +1506,8 @@ export const HEFT = (() => {
 			const tx = pg && sel.txtId ? textsOf(pg).find((t2) => t2.id === sel.txtId) : null;
 			if (im || tx) {
 				e.preventDefault();
-				// pushUndo statt direktem push: Limit greift, redoStack wird zentral geleert
-				if (im) { pg.images = pg.images.filter((i2) => i2 !== im); pushUndo({ kind: "imgDel", img: im, pageIdx: sel.pageIdx }); }
-				else { pg.texts = textsOf(pg).filter((t2) => t2 !== tx); pushUndo({ kind: "txtDel", txt: tx, pageIdx: sel.pageIdx }); }
+				if (im) { pg.images = pg.images.filter((i2) => i2 !== im); recordEdit(sel.pageIdx, { images: [im] }); }
+				else { pg.texts = textsOf(pg).filter((t2) => t2 !== tx); recordEdit(sel.pageIdx, { texts: [tx] }); }
 				const spi = sel.pageIdx; sel = null;
 				refresh(spi);
 			}
@@ -1753,7 +1653,7 @@ export const HEFT = (() => {
 			// Speicher: Bilder zuvor geöffneter Hefte freigeben (Scans sind schnell Hunderte MB).
 			STATE.releaseHeftBlobs(doc.pages.flatMap((pg) => pageImages(pg).map((im) => im.ref).filter(Boolean)));
 			finishView = PERF_PROFILER.start("heft.mount-view", { pages: doc.pages.length }, 16);
-			idx = Math.min(lastPage(pageId), doc.pages.length - 1); sel = null; undoStack = []; redoStack = []; insertPos = "after";
+			idx = Math.min(lastPage(pageId), doc.pages.length - 1); sel = null; history.clear(); insertPos = "after";
 			view.x = 0; view.y = 0; view.k = 1; navReset();
 			expanded = false;
 
@@ -1816,7 +1716,7 @@ export const HEFT = (() => {
 		if (pid) dropThumbs(pid); // war eine wortgleiche Kopie von dropThumbs
 		Object.keys(imgCache).forEach((k) => { imgCache[k].src = ""; delete imgCache[k]; });
 		host = null; pid = null; doc = null; idx = 0; canvases = []; pageSlots = []; detailCanvases = []; wetCanvases = [];
-		drawing = null; sel = null; lassoSel = null; undoStack = []; redoStack = [];
+		drawing = null; sel = null; lassoSel = null; history.clear();
 		input.reset();
 		clearTimeout(holdTimer); holdTool = null; suppressEraserClick = false;
 

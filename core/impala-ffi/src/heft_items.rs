@@ -1,6 +1,6 @@
 //! Hefte bearbeiten: Striche, Formen, Bilder, Textfelder und Seiten. Jede Methode schreibt EIN
 //! `heftOps`-Event (eine Geste = ein Event) und liefert ein [`HeftEdit`] mit den neuen IDs und
-//! der Umkehr, die die App auf ihren Undo-Stapel legt (siehe `heft_undo.rs`).
+//! der Umkehr, die die App auf ihren Undo-Stapel legt (siehe `impala_heft::undo`).
 //!
 //! Bilder sind keine `ImpalaCore::file`-Blobs: Die PWA legt den Inhalt als dataURL in einem
 //! `heftBlob`-Event ab (`{ hash, data }`, `hash = blob_id(dataURL)`); das Bild-Element trägt nur
@@ -21,7 +21,7 @@ use impala_heft::{
 use serde_json::{Value, json};
 
 use crate::heft::{HeftImage, HeftPageData, HeftShape, HeftStroke, HeftText, image_data, page_data, parse_paper};
-use crate::heft_undo::inverse;
+use impala_heft::undo::inverse;
 use crate::{CoreError, ImpalaCore, Inner, invalid};
 
 /// Ergebnis einer Lasso-Auswahl (Striche, Bilder und Textfelder einer Seite samt Rahmen).

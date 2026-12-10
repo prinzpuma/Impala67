@@ -183,7 +183,7 @@ export function updateLassoBarUI(host, lassoSel, lead) {
 /**
  * Dupliziert die ausgewählten Striche, Bilder und Textfelder um 28px versetzt und registriert Undo.
  */
-export function duplicateLassoStrokes(lassoSel, doc, pushUndo) {
+export function duplicateLassoStrokes(lassoSel, doc, recordEdit) {
 	if (!lassoSel || !doc) return null;
 	const pg = doc.pages[lassoSel.pageIdx];
 	if (!pg) return null;
@@ -193,14 +193,14 @@ export function duplicateLassoStrokes(lassoSel, doc, pushUndo) {
 	if (imgCopies.length) (pg.images || (pg.images = [])).push(...imgCopies);
 	const txtCopies = (lassoSel.texts || []).map((tb) => ({ ...tb, id: U.uid(), x: (Number(tb.x) || 0) + 28, y: (Number(tb.y) || 0) + 28 }));
 	if (txtCopies.length) (pg.texts || (pg.texts = [])).push(...txtCopies);
-	pushUndo({ kind: "lassoDup", strokes: copies, images: imgCopies, texts: txtCopies, pageIdx: lassoSel.pageIdx });
+	recordEdit(lassoSel.pageIdx, {}, { strokes: copies, images: imgCopies, texts: txtCopies });
 	return { pageIdx: lassoSel.pageIdx, strokes: copies, images: imgCopies, texts: txtCopies, bounds: lassoSelectionBounds(copies, imgCopies, txtCopies) };
 }
 
 /**
  * Löscht die ausgewählten Striche, Bilder und Textfelder über ID-Mengen und registriert Undo.
  */
-export function deleteLassoStrokes(lassoSel, doc, pushUndo) {
+export function deleteLassoStrokes(lassoSel, doc, recordEdit) {
 	if (!lassoSel || !doc) return null;
 	const pg = doc.pages[lassoSel.pageIdx];
 	if (!pg) return null;
@@ -219,7 +219,7 @@ export function deleteLassoStrokes(lassoSel, doc, pushUndo) {
 		const ids = new Set(texts.map((tb) => tb.id));
 		pg.texts = pg.texts.filter((tb) => !ids.has(tb.id));
 	}
-	pushUndo({ kind: "lassoDel", strokes, images, texts, pageIdx: lassoSel.pageIdx });
+	recordEdit(lassoSel.pageIdx, { strokes, images, texts });
 	return lassoSel.pageIdx;
 }
 

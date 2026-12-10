@@ -27,7 +27,6 @@ mod heft_history;
 mod heft_items;
 mod heft_lasso;
 mod heft_library;
-mod heft_undo;
 #[cfg(test)]
 mod heft_workflow_tests;
 mod markdown;

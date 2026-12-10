@@ -1,19 +1,22 @@
-//! Umkehr-Operationen für Rückgängig/Wiederholen. Der Kern hält keinen Undo-Stapel (das ist
-//! Sache der App); er liefert zu jeder Änderung die Operationen, die sie zurücknehmen. Wer diese
-//! wieder anwendet, bekommt die Umkehr der Umkehr – das ist „Wiederholen“.
+//! Umkehr-Operationen für Rückgängig/Wiederholen – eine Regel für PWA (WASM), Android und iPad
+//! (FFI). Der Kern hält keinen Undo-Stapel (das ist Sache der App); er liefert zu jeder Änderung
+//! die Operationen, die sie zurücknehmen. Wer diese anwendet und dabei wieder die Umkehr bildet,
+//! bekommt die Umkehr der Umkehr – das ist „Wiederholen“.
 //!
 //! Die Umkehr ist selbst ein gewöhnliches `heftOps`-Event (letzter Schreiber gewinnt), kein
 //! Zurückdrehen des Logs: Auch auf einem zweiten Gerät sieht man das Rückgängig wie jede Änderung.
+//!
+//! `doc` muss nur die Seiten enthalten, die `ops` berühren (bei Seiten-Operationen alle Seiten).
 
 use std::collections::{HashMap, HashSet};
 
-use impala_heft::{HeftDoc, HeftOp, HeftPage, Item, ItemKind};
+use crate::{HeftDoc, HeftOp, HeftPage, Item, ItemKind};
 
 /// Operationen, die `ops` auf `doc` zurücknehmen (in der Reihenfolge, in der sie anzuwenden sind).
 ///
 /// Grenze: Entfernte Elemente kommen ans Ende ihrer Liste zurück – die Stapelreihenfolge
 /// der Striche (z. B. Marker über Stift) kann sich dadurch ändern.
-pub(crate) fn inverse(doc: &HeftDoc, ops: &[HeftOp]) -> Vec<HeftOp> {
+pub fn inverse(doc: &HeftDoc, ops: &[HeftOp]) -> Vec<HeftOp> {
     // Eine Operation (der Normalfall: ein Strich) braucht keine Arbeitskopie des ganzen Hefts.
     if let [op] = ops {
         return inverse_one(doc, op);
@@ -259,5 +262,63 @@ fn inverse_one(doc: &HeftDoc, op: &HeftOp) -> Vec<HeftOp> {
             out
         }
         _ => Vec::new(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{Paper, Point, Stroke};
+
+    fn stroke(id: &str, x: f64) -> Item {
+        Item::Stroke(Stroke { id: id.into(), pts: vec![Point { x, y: 0.0, p: None, t: None }], ..Stroke::default() })
+    }
+
+    fn doc() -> HeftDoc {
+        let mut d = HeftDoc::default();
+        d.apply_op(HeftOp::PageAdd { at: None, page: "a".into(), paper: None, height: None });
+        d.apply_op(HeftOp::PageAdd { at: None, page: "b".into(), paper: Some(Paper::default()), height: None });
+        d.apply_op(HeftOp::Add { page: "a".into(), item: stroke("s1", 1.0) });
+        d
+    }
+
+    /// Anwenden, Umkehr anwenden, Umkehr der Umkehr anwenden: zurück am Anfang bzw. am Ziel.
+    fn round_trip(ops: Vec<HeftOp>) {
+        let start = doc();
+        let undo = inverse(&start, &ops);
+        let mut after = start.clone();
+        for op in ops {
+            after.apply_op(op);
+        }
+        let redo = inverse(&after, &undo);
+        let mut back = after.clone();
+        for op in undo {
+            back.apply_op(op);
+        }
+        assert_eq!(back.pages, start.pages);
+        for op in redo {
+            back.apply_op(op);
+        }
+        assert_eq!(back.pages, after.pages);
+    }
+
+    #[test]
+    fn strich_hinzu_aendern_weg_und_zurueck() {
+        round_trip(vec![HeftOp::Add { page: "a".into(), item: stroke("s2", 2.0) }]);
+        round_trip(vec![HeftOp::Set { page: "a".into(), item: stroke("s1", 5.0) }]);
+        round_trip(vec![HeftOp::Remove { page: "a".into(), kind: ItemKind::Stroke, ids: vec!["s1".into()] }]);
+        // Radieren: Original weg, Reste dazu (mehrere Operationen auf einer Seite).
+        round_trip(vec![
+            HeftOp::Remove { page: "a".into(), kind: ItemKind::Stroke, ids: vec!["s1".into()] },
+            HeftOp::Add { page: "a".into(), item: stroke("r1", 1.0) },
+            HeftOp::Add { page: "a".into(), item: stroke("r2", 1.5) },
+        ]);
+    }
+
+    #[test]
+    fn seite_weg_kommt_mit_inhalt_an_ihren_platz_zurueck() {
+        round_trip(vec![HeftOp::PageRemove { page: "a".into() }]);
+        round_trip(vec![HeftOp::PageAdd { at: Some(1.0), page: "n".into(), paper: None, height: None }]);
+        round_trip(vec![HeftOp::PageOrder { order: vec!["b".into(), "a".into()] }]);
     }
 }

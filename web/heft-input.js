@@ -9,7 +9,8 @@
 
 import { U } from "./util.js";
 import { PAGE_W, PAGE_H, pageHeight } from "./heft-document-core.js";
-import { fitStrokeShape, hitBox, strokeBounds, strokeGeometry, applyGeometries, packStrokes, nearPoint } from "./heft-geometry.js";
+import { fitStrokeShape, hitBox, strokeBounds, applyGeometries, packStrokes, nearPoint } from "./heft-geometry.js";
+import { snapshotItems } from "./heft-undo.js";
 import { CORE } from "./rust-core.js";
 import {
 	lassoSelectionBounds, selectStrokesByLasso, selectItemsByLasso,
@@ -18,7 +19,7 @@ import {
 } from "./heft-lasso.js";
 
 export function createHeftInput(H) {
-	const { vp, imagesOf, textsOf, hitText, redrawPage, updateChrome, dropLasso, pushUndo, refresh, openTextEditor, setWriting, drawStroke, scheduleSave, renderThumb } = H;
+	const { vp, imagesOf, textsOf, hitText, redrawPage, updateChrome, dropLasso, recordEdit, refresh, openTextEditor, setWriting, drawStroke, scheduleSave, renderThumb } = H;
 	const { stopAnim, applyTouchAction, gesture, PALM_UNDO_MS, liveInkCtx, clearLiveInk, commitStrokeRender, redrawRect } = vp;
 	const activePenPointers = new Set();
 	let lastPenUpAt = 0, lastStrokeAt = 0;
@@ -189,7 +190,7 @@ export function createHeftInput(H) {
 						pointerId: e.pointerId, pointerType: e.pointerType, pageId: pg.id,
 						lassoRotate: true, byTouch: e.pointerType === "touch",
 						strokes: selStrokes, images: selImages, texts: selTexts,
-						originals: selStrokes.map(strokeGeometry),
+						before: snapshotItems(selStrokes, selImages, selTexts),
 						origImages: selImages.map((im) => itemSnapshot(im, 1)),
 						origTexts: selTexts.map((tb) => itemSnapshot(tb, 36)),
 						transform: selStrokes.length ? new CORE.HeftTransform(...packStrokes(selStrokes)) : null,
@@ -207,7 +208,7 @@ export function createHeftInput(H) {
 						lassoResize: true,
 						byTouch: e.pointerType === "touch",
 						strokes: selStrokes, images: selImages, texts: selTexts,
-						originals: selStrokes.map(strokeGeometry),
+						before: snapshotItems(selStrokes, selImages, selTexts),
 						origImages: selImages.map((im) => itemSnapshot(im, 1)),
 						origTexts: selTexts.map((tb) => itemSnapshot(tb, 36)),
 						transform: selStrokes.length ? new CORE.HeftTransform(...packStrokes(selStrokes)) : null,
@@ -226,6 +227,7 @@ export function createHeftInput(H) {
 						pointerId: e.pointerId, pointerType: e.pointerType, pageId: pg.id,
 						lassoMove: true, byTouch: e.pointerType === "touch",
 						strokes: selStrokes, images: selImages, texts: selTexts,
+						before: snapshotItems(selStrokes, selImages, selTexts),
 						origImages: selImages.map((im) => itemSnapshot(im, 1)),
 						origTexts: selTexts.map((tb) => itemSnapshot(tb, 36)),
 						transform: selStrokes.length ? new CORE.HeftTransform(...packStrokes(selStrokes)) : null,
@@ -309,8 +311,8 @@ export function createHeftInput(H) {
 		const tol = e.pointerType === "touch" ? 22 : 16, h = im.h || 60;
 		if (nearPoint(p, im.x + im.w, im.y, tol)) {
 			e.preventDefault();
-			if (isText) { pg.texts = textsOf(pg).filter((t) => t !== im); pushUndo({ kind: "txtDel", txt: im, pageIdx: pi }); }
-			else { pg.images = imagesOf(pg).filter((i) => i !== im); pushUndo({ kind: "imgDel", img: im, pageIdx: pi }); }
+			if (isText) { pg.texts = textsOf(pg).filter((t) => t !== im); recordEdit(pi, { texts: [im] }); }
+			else { pg.images = imagesOf(pg).filter((i) => i !== im); recordEdit(pi, { images: [im] }); }
 			H.sel = null;
 			refresh(pi);
 			return true;
@@ -510,6 +512,11 @@ export function createHeftInput(H) {
 		const lastP = H.drawing.pts[H.drawing.pts.length - 1];
 		if (!H.drawing.holdAnchor || Math.hypot(lastP[0] - H.drawing.holdAnchor[0], lastP[1] - H.drawing.holdAnchor[1]) > 6) armHoldSnap(lastP);
 	}
+	// Lasso verschoben, gedreht oder skaliert: Stand bei Gestenbeginn gegen den jetzigen.
+	function recordLassoEdit(pi) {
+		const d = H.drawing;
+		recordEdit(pi, d.before, { strokes: d.strokes, images: d.images, texts: d.texts });
+	}
 	function onUp(e) {
 		if (e && e.pointerType === "pen") {
 			activePenPointers.delete(e.pointerId);
@@ -545,7 +552,7 @@ export function createHeftInput(H) {
 		}
 		if (H.drawing.lassoMove) {
 			if (H.drawing.dx || H.drawing.dy) {
-				pushUndo({ kind: "lassoMove", strokes: H.drawing.strokes, images: H.drawing.images, texts: H.drawing.texts, dx: H.drawing.dx, dy: H.drawing.dy, pageIdx: pi });
+				recordLassoEdit(pi);
 				scheduleSave(pg.id); renderThumb(pi);
 			}
 			if (H.lassoSel) H.lassoSel.bounds = lassoSelectionBounds(H.drawing.strokes, H.drawing.images, H.drawing.texts);
@@ -553,11 +560,7 @@ export function createHeftInput(H) {
 		}
 		if (H.drawing.lassoRotate) {
 			if (Math.abs(H.drawing.angle) > 0.001) {
-				pushUndo({
-					kind: "lassoResize", strokes: H.drawing.strokes, prev: H.drawing.originals,
-					images: H.drawing.images, prevImages: H.drawing.origImages,
-					texts: H.drawing.texts, prevTexts: H.drawing.origTexts, pageIdx: pi,
-				});
+				recordLassoEdit(pi);
 				scheduleSave(pg.id); renderThumb(pi);
 			}
 			if (H.lassoSel) H.lassoSel.bounds = lassoSelectionBounds(H.drawing.strokes, H.drawing.images, H.drawing.texts);
@@ -565,11 +568,7 @@ export function createHeftInput(H) {
 		}
 		if (H.drawing.lassoResize) {
 			if (Math.abs(H.drawing.factor - 1) > 0.001) {
-				pushUndo({
-					kind: "lassoResize", strokes: H.drawing.strokes, prev: H.drawing.originals,
-					images: H.drawing.images, prevImages: H.drawing.origImages,
-					texts: H.drawing.texts, prevTexts: H.drawing.origTexts, pageIdx: pi,
-				});
+				recordLassoEdit(pi);
 				scheduleSave(pg.id); renderThumb(pi);
 			}
 			if (H.lassoSel) H.lassoSel.bounds = lassoSelectionBounds(H.drawing.strokes, H.drawing.images, H.drawing.texts);
@@ -590,7 +589,8 @@ export function createHeftInput(H) {
 				return;
 			}
 			if (H.drawing.moved && (im.x !== orig.x || im.y !== orig.y || im.w !== orig.w)) {
-				pushUndo({ kind: "imgMod", im, pageIdx: pi, prev: orig });
+				const key = H.drawing.isText ? "texts" : "images";
+				recordEdit(pi, { [key]: [{ ...im, ...orig }] }, { [key]: [im] });
 				scheduleSave(pg.id); renderThumb(pi);
 			}
 			H.drawing = null;
@@ -603,7 +603,7 @@ export function createHeftInput(H) {
 			const added = [...live].filter(([k]) => !start.has(k)).map(([, s]) => s);
 			H.drawing.eraser.free();
 			if (removed.length) {
-				pushUndo({ kind: "erase", removed, added, pageIdx: pi });
+				recordEdit(pi, { strokes: removed }, { strokes: added });
 				scheduleSave(pg.id);
 				renderThumb(pi);
 			}
@@ -616,7 +616,7 @@ export function createHeftInput(H) {
 				: { id: U.uid(), tool: H.drawing.tool, color: H.drawing.color, size: H.drawing.size, pts: H.drawing.pts };
 			strokeBounds(stroke);
 			pg.strokes.push(stroke);
-			pushUndo({ kind: "add", stroke, pageIdx: pi });
+			recordEdit(pi, {}, { strokes: [stroke] });
 			scheduleSave(pg.id);
 
 			commitStrokeRender(pi, stroke);

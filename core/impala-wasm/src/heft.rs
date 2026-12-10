@@ -516,6 +516,26 @@ pub fn heft_diff_from_empty(doc: &JsValue) -> Result<HeftDiff, JsError> {
     diff_from(None, doc)
 }
 
+// ---------- Rückgängig ----------
+
+/// Operationen, die `ops` auf `doc` zurücknehmen (`impala_heft::undo`). `doc` braucht nur die
+/// berührten Seiten (bei Seiten-Operationen alle).
+#[wasm_bindgen(js_name = heftInverse)]
+pub fn heft_inverse(doc: &JsValue, ops: &JsValue) -> Result<JsValue, JsError> {
+    let doc = doc_from(doc)?;
+    Ok(out(impala_heft::undo::inverse(&doc, &parse_ops(value(ops)?))))
+}
+
+/// `ops` auf `doc` anwenden wie der Reducer (ohne `rev`); liefert die neuen Seiten.
+#[wasm_bindgen(js_name = heftApplyOps)]
+pub fn heft_apply_ops(doc: &JsValue, ops: &JsValue) -> Result<JsValue, JsError> {
+    let mut doc = doc_from(doc)?;
+    for op in parse_ops(value(ops)?) {
+        doc.apply_op(op);
+    }
+    Ok(out(&doc.pages))
+}
+
 // ---------- Export und Seiten ----------
 
 /// Dateiname für Exporte aus dem Seitentitel.
