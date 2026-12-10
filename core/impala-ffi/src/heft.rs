@@ -8,7 +8,8 @@
 use impala_heft::{HeftDoc, HeftOp, HeftPage, Image, Item, ItemKind, PAGE_W, Paper, Shape, Stroke, Tool};
 use serde_json::{Value, json};
 
-use crate::heft_items::{HeftEdit, build_stroke};
+use crate::heft_build::build_stroke;
+use crate::heft_items::HeftEdit;
 use crate::{CoreError, ImpalaCore, Inner, LAST_HEFT_PAGE, invalid, rule};
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]

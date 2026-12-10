@@ -9,7 +9,7 @@ use impala_heft::{EraseMode, Stroke, StrokeEraser};
 
 use crate::CoreError;
 use crate::heft::{HeftStroke, stroke_data};
-use crate::heft_items::build_stroke;
+use crate::heft_build::build_stroke;
 
 /// Ein getroffener Strich und seine Reste (leer: ganz weg).
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]

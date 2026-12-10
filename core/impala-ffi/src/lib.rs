@@ -23,11 +23,16 @@ mod drive;
 mod format_golden_tests;
 mod graph;
 mod heft;
+mod heft_build;
 mod heft_erase;
 mod heft_export;
 mod heft_history;
+mod heft_images;
 mod heft_items;
+#[cfg(test)]
+mod heft_items_tests;
 mod heft_lasso;
+mod heft_lasso_edit;
 mod heft_library;
 #[cfg(test)]
 mod heft_workflow_tests;
