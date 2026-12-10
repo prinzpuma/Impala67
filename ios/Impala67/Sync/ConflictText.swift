@@ -7,8 +7,6 @@ enum ConflictText {
     static let here = "Dieses Gerät"
     static let other = "Anderes Gerät / Drive"
     static let noText = "(Kein Text vorhanden.)"
-    static let copyLabel = "Gerettete Kopie"
-    static let currentLabel = "Aktuelle Seite"
     static let failed = "Die Entscheidung konnte nicht angewendet werden. Es wurde nichts geändert."
     static let bulkFailed = "Nicht alle Konflikte konnten gelöst werden."
 

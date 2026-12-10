@@ -47,11 +47,6 @@ record! {
         parent_id: String = "parentId",
         workspace_id: String = "workspaceId",
         loser_source: String = "loserSource",
-        /// Gerettete Alt-Kopie ohne gespeicherte Details.
-        legacy: bool = "legacy",
-        nested: bool = "nested",
-        extra_lines: f64 = "extraLines",
-        original_title: String = "originalTitle",
     }
 }
 
@@ -418,8 +413,6 @@ pub enum ConflictKind {
     Both,
     /// Gelöscht vs. geändert.
     Delete,
-    /// Gerettete Alt-Kopie ohne Details.
-    Legacy,
 }
 
 /// Entscheidung (`resolveConflict(action)`).
@@ -485,9 +478,7 @@ fn is_line_break(c: char) -> bool {
 
 impl Conflict {
     pub fn kind(&self) -> ConflictKind {
-        if self.truthy("legacy") {
-            ConflictKind::Legacy
-        } else if self.conflict_type.as_deref() == Some("delete-change") {
+        if self.conflict_type.as_deref() == Some("delete-change") {
             ConflictKind::Delete
         } else {
             ConflictKind::Both
@@ -504,17 +495,11 @@ impl Conflict {
         ["localTime", "changedAt", "loserTime"].iter().find_map(|k| js::or(self.get(k).as_ref()).map(js::to_string))
     }
 
-    /// Kann die Alt-Kopie weg, ohne dass etwas verloren geht?
-    fn legacy_safe(&self) -> bool {
-        self.truthy("nested") || (self.truthy("pageId") && self.extra_lines == Some(0.0))
-    }
-
     /// Angebotene Entscheidungen in Anzeigereihenfolge (`conflictActions`).
     pub fn choices(&self) -> Vec<Choice> {
         let c = |resolution, recommended| Choice { resolution, recommended };
         match self.kind() {
             ConflictKind::Delete => vec![c(Resolution::UseLoser, false), c(Resolution::KeepWinner, true)],
-            ConflictKind::Legacy => vec![c(Resolution::KeepWinner, self.legacy_safe()), c(Resolution::KeepBoth, false)],
             ConflictKind::Both => {
                 let local_wins = self.winner.as_deref() != Some("remote");
                 let (first, second) = if local_wins {
@@ -527,7 +512,7 @@ impl Conflict {
         }
     }
 
-    /// Empfehlung für „Alle … mit Empfehlung lösen“ (Alt-Kopien ggf. ohne).
+    /// Empfehlung für „Alle … mit Empfehlung lösen“.
     pub fn recommended(&self) -> Option<Resolution> {
         self.choices().into_iter().find(|c| c.recommended).map(|c| c.resolution)
     }
@@ -614,11 +599,6 @@ pub fn conflict_title(title: &str) -> String {
     if s.is_empty() { "Seite".to_owned() } else { s.to_owned() }
 }
 
-/// Zählt als offene Konfliktkopie (Titel mit ⚠ und nicht schon quittiert)?
-pub fn is_conflict_page(page: &Page, resolved: &HashSet<String>) -> bool {
-    page.title().starts_with(CONFLICT_PREFIX) && !resolved.contains(page.id())
-}
-
 /// Offene Konflikte zusammenführen (`mergePendingConflicts`): gleicher Schlüssel ersetzt, Platz bleibt.
 pub fn merge_pending(list: Vec<Conflict>, details: Vec<Conflict>) -> Vec<Conflict> {
     let mut map: IndexMap<String, Conflict> = list.into_iter().map(|c| (c.key(), c)).collect();
@@ -632,97 +612,6 @@ pub fn merge_pending(list: Vec<Conflict>, details: Vec<Conflict>) -> Vec<Conflic
 pub fn without_resolved(list: Vec<Conflict>, done: &Conflict) -> Vec<Conflict> {
     let key = js::key_of(js::or(done.get("conflictPageId").as_ref()).cloned().or_else(|| done.get("pageId")).as_ref());
     list.into_iter().filter(|c| c.key() != key).collect()
-}
-
-fn text_lines(text: &str) -> Vec<&str> {
-    text.split('\n').map(js::trim).filter(|l| !l.is_empty()).collect()
-}
-
-/// Ergebnis von [`legacy_copy_info`].
-#[derive(Debug, Clone, PartialEq)]
-pub struct LegacyInfo {
-    pub title: String,
-    /// Kopie einer Kopie (mehrfaches Präfix) – kann immer weg.
-    pub nested: bool,
-    /// Die heutige Seite, von der die Kopie stammt.
-    pub original: Option<String>,
-    /// Zeilen der Kopie, die im Original fehlen.
-    pub extra_lines: Option<usize>,
-}
-
-fn nested_prefix(title: &str) -> bool {
-    // /^(⚠ Konflikt[^:]*:\s*){2,}/
-    let mut s = title;
-    let mut n = 0;
-    while let Some(rest) = s.strip_prefix(CONFLICT_PREFIX) {
-        let Some(colon) = rest.find(':') else { break };
-        s = rest[colon + 1..].trim_start_matches(impala_search::text::is_js_space);
-        n += 1;
-    }
-    n >= 2
-}
-
-/// Vergleicht eine gerettete Alt-Kopie mit der heutigen Seite gleichen Titels (`legacyCopyInfo`).
-pub fn legacy_copy_info(copy: &Page, pages: &[&Page]) -> LegacyInfo {
-    let title = conflict_title(&js::str_or_empty(copy.get("title").as_ref()));
-    let nested = nested_prefix(copy.title());
-    let copy_lines = text_lines(copy.content());
-    let mut others: Vec<&Page> =
-        pages.iter().copied().filter(|p| p.id() != copy.id() && !p.title().starts_with(CONFLICT_PREFIX)).collect();
-    others.sort_small_by(|a, b| js::cmp(b.updated(), a.updated()));
-    let missing_in = |p: &Page| {
-        let have: HashSet<&str> = text_lines(p.content()).into_iter().collect();
-        copy_lines.iter().filter(|l| !have.contains(*l)).count()
-    };
-    let same: Vec<&Page> = others.iter().copied().filter(|p| p.title.as_deref() == Some(title.as_str())).collect();
-    let original = same
-        .iter()
-        .find(|p| p.parent() == copy.parent())
-        .or(same.first())
-        .copied()
-        .or_else(|| if copy_lines.is_empty() { None } else { others.iter().copied().find(|p| missing_in(p) == 0) });
-    LegacyInfo { title, nested, original: original.map(|p| p.id().to_owned()), extra_lines: original.map(missing_in) }
-}
-
-/// Gerettete Kopien früherer Konflikte als Einträge (`legacyConflictItems`).
-pub fn legacy_conflict_items(state: &State, resolved: &HashSet<String>) -> Vec<Conflict> {
-    let pages = state.active_pages();
-    pages
-        .iter()
-        .filter(|p| is_conflict_page(p, resolved))
-        .map(|p| {
-            let info = legacy_copy_info(p, &pages);
-            let original = info.original.as_deref().and_then(|id| state.pages.get(id));
-            let content = json!(js::str_or_empty(p.get("content").as_ref()));
-            let mut c = Conflict::default();
-            c.set("pageId", original.map_or(Value::Null, |o| json!(o.id())));
-            c.set("originalTitle", original.map_or(Value::Null, |o| js::or_null(o.get("title").as_ref())));
-            c.set("title", json!(info.title));
-            c.set("nested", json!(info.nested));
-            c.set("extraLines", info.extra_lines.map_or(Value::Null, |n| json!(n)));
-            c.set("localContent", content.clone());
-            c.set(
-                "remoteContent",
-                original.map_or(Value::Null, |o| json!(js::str_or_empty(o.get("content").as_ref()))),
-            );
-            if let Some(t) = p.get("updated") {
-                c.set("localTime", t);
-            }
-            c.set(
-                "remoteTime",
-                original.and_then(|o| js::or(o.get("updated").as_ref()).cloned()).unwrap_or(Value::Null),
-            );
-            c.set("winner", json!("remote"));
-            c.set("loserContent", content);
-            if let Some(t) = p.get("updated") {
-                c.set("loserTime", t);
-            }
-            c.set("conflictPageId", json!(p.id()));
-            c.set("eventId", Value::Null);
-            c.set("legacy", json!(true));
-            c
-        })
-        .collect()
 }
 
 // ---- Zeilenvergleich -----------------------------------------------------------------------
@@ -905,7 +794,5 @@ mod tests {
         );
         assert_eq!(conflict_title("⚠ Konflikt: "), "Seite");
         assert_eq!(conflict_title("A — Stand x\ny"), "A — Stand x\ny");
-        assert!(nested_prefix("⚠ Konflikt: ⚠ Konflikt (x): a"));
-        assert!(!nested_prefix("⚠ Konflikt: a"));
     }
 }

@@ -4219,8 +4219,7 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func resolveConflict(key: String, resolution: ConflictResolution) throws 
     
     /**
-     * „Alle Konflikte mit Empfehlung lösen“: wendet die Empfehlung an, wo es eine gibt (Alt-Kopien
-     * mit Verlustgefahr bleiben). Hält beim ersten Fehler an; `resolved` zählt bis dahin.
+     * „Alle Konflikte mit Empfehlung lösen“: wendet die Empfehlung an, wo es eine gibt. Hält beim ersten Fehler an; `resolved` zählt bis dahin.
      */
     func resolveConflictsRecommended()  -> BulkResolve
     
@@ -6271,8 +6270,7 @@ open func resolveConflict(key: String, resolution: ConflictResolution)throws   {
 }
     
     /**
-     * „Alle Konflikte mit Empfehlung lösen“: wendet die Empfehlung an, wo es eine gibt (Alt-Kopien
-     * mit Verlustgefahr bleiben). Hält beim ersten Fehler an; `resolved` zählt bis dahin.
+     * „Alle Konflikte mit Empfehlung lösen“: wendet die Empfehlung an, wo es eine gibt. Hält beim ersten Fehler an; `resolved` zählt bis dahin.
      */
 open func resolveConflictsRecommended() -> BulkResolve  {
     return try!  FfiConverterTypeBulkResolve_lift(try! rustCall() {
@@ -10399,7 +10397,7 @@ public struct ConflictInfo {
      */
     public var reason: String?
     /**
-     * Die Seite, um die es geht (bei Alt-Kopien ohne Original: `None`).
+     * Die Seite, um die es geht.
      */
     public var pageId: String?
     /**
@@ -10407,7 +10405,7 @@ public struct ConflictInfo {
      */
     public var copyPageId: String?
     /**
-     * Wer gewonnen hat (nur bei `Both` und `Legacy`).
+     * Wer gewonnen hat (nur bei `Both`).
      */
     public var winner: ConflictSide?
     /**
@@ -10422,11 +10420,6 @@ public struct ConflictInfo {
      */
     public var deletedAt: String?
     public var changedAt: String?
-    /**
-     * Alt-Kopie: Titel des Originals und Zeilen, die dort fehlen.
-     */
-    public var originalTitle: String?
-    public var extraLines: UInt32?
     public var choices: [ConflictChoice]
     public var recommended: ConflictResolution?
 
@@ -10452,23 +10445,20 @@ public struct ConflictInfo {
          * Erklärung für den Dialog.
          */reason: String?, 
         /**
-         * Die Seite, um die es geht (bei Alt-Kopien ohne Original: `None`).
+         * Die Seite, um die es geht.
          */pageId: String?, 
         /**
          * Die gerettete Kopie des unterlegenen Stands.
          */copyPageId: String?, 
         /**
-         * Wer gewonnen hat (nur bei `Both` und `Legacy`).
+         * Wer gewonnen hat (nur bei `Both`).
          */winner: ConflictSide?, 
         /**
          * Inhalt hier / auf dem anderen Gerät (für den Zeilenvergleich).
          */localContent: String?, remoteContent: String?, localTime: String?, remoteTime: String?, 
         /**
          * Gelöscht am / geändert am (Lösch-Konflikt).
-         */deletedAt: String?, changedAt: String?, 
-        /**
-         * Alt-Kopie: Titel des Originals und Zeilen, die dort fehlen.
-         */originalTitle: String?, extraLines: UInt32?, choices: [ConflictChoice], recommended: ConflictResolution?) {
+         */deletedAt: String?, changedAt: String?, choices: [ConflictChoice], recommended: ConflictResolution?) {
         self.key = key
         self.kind = kind
         self.title = title
@@ -10485,8 +10475,6 @@ public struct ConflictInfo {
         self.remoteTime = remoteTime
         self.deletedAt = deletedAt
         self.changedAt = changedAt
-        self.originalTitle = originalTitle
-        self.extraLines = extraLines
         self.choices = choices
         self.recommended = recommended
     }
@@ -10547,12 +10535,6 @@ extension ConflictInfo: Equatable, Hashable {
         if lhs.changedAt != rhs.changedAt {
             return false
         }
-        if lhs.originalTitle != rhs.originalTitle {
-            return false
-        }
-        if lhs.extraLines != rhs.extraLines {
-            return false
-        }
         if lhs.choices != rhs.choices {
             return false
         }
@@ -10579,8 +10561,6 @@ extension ConflictInfo: Equatable, Hashable {
         hasher.combine(remoteTime)
         hasher.combine(deletedAt)
         hasher.combine(changedAt)
-        hasher.combine(originalTitle)
-        hasher.combine(extraLines)
         hasher.combine(choices)
         hasher.combine(recommended)
     }
@@ -10611,8 +10591,6 @@ public struct FfiConverterTypeConflictInfo: FfiConverterRustBuffer {
                 remoteTime: FfiConverterOptionString.read(from: &buf), 
                 deletedAt: FfiConverterOptionString.read(from: &buf), 
                 changedAt: FfiConverterOptionString.read(from: &buf), 
-                originalTitle: FfiConverterOptionString.read(from: &buf), 
-                extraLines: FfiConverterOptionUInt32.read(from: &buf), 
                 choices: FfiConverterSequenceTypeConflictChoice.read(from: &buf), 
                 recommended: FfiConverterOptionTypeConflictResolution.read(from: &buf)
         )
@@ -10635,8 +10613,6 @@ public struct FfiConverterTypeConflictInfo: FfiConverterRustBuffer {
         FfiConverterOptionString.write(value.remoteTime, into: &buf)
         FfiConverterOptionString.write(value.deletedAt, into: &buf)
         FfiConverterOptionString.write(value.changedAt, into: &buf)
-        FfiConverterOptionString.write(value.originalTitle, into: &buf)
-        FfiConverterOptionUInt32.write(value.extraLines, into: &buf)
         FfiConverterSequenceTypeConflictChoice.write(value.choices, into: &buf)
         FfiConverterOptionTypeConflictResolution.write(value.recommended, into: &buf)
     }
@@ -21784,10 +21760,6 @@ public enum ConflictType {
      * Auf einem Gerät endgültig gelöscht, auf dem anderen geändert oder verschoben.
      */
     case delete
-    /**
-     * Gerettete Alt-Kopie ohne Details.
-     */
-    case legacy
 }
 
 
@@ -21809,8 +21781,6 @@ public struct FfiConverterTypeConflictType: FfiConverterRustBuffer {
         
         case 2: return .delete
         
-        case 3: return .legacy
-        
         default: throw UniffiInternalError.unexpectedEnumCase
         }
     }
@@ -21825,10 +21795,6 @@ public struct FfiConverterTypeConflictType: FfiConverterRustBuffer {
         
         case .delete:
             writeInt(&buf, Int32(2))
-        
-        
-        case .legacy:
-            writeInt(&buf, Int32(3))
         
         }
     }
@@ -29848,7 +29814,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_resolve_conflict() != 30388) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_resolve_conflicts_recommended() != 41252) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_resolve_conflicts_recommended() != 179) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_restore_card() != 12513) {

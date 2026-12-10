@@ -1234,7 +1234,6 @@ pub fn conflict_info(conflict: &str) -> Result<String, JsError> {
     let kind = match c.kind() {
         ConflictKind::Both => "both",
         ConflictKind::Delete => "delete",
-        ConflictKind::Legacy => "legacy",
     };
     let choices: Vec<Value> = impala_model::conflict_text::labelled_choices(&c)
         .iter()

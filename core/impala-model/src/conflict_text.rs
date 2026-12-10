@@ -2,9 +2,8 @@
 //! Erklärung und Beschriftung jeder Entscheidung. Welche Entscheidungen es gibt und welche empfohlen
 //! ist, steht in [`Conflict::choices`].
 //!
-//! Abweichungen von der PWA: Ein Original-Titel nur aus Leerzeichen zählt als fehlend („Seite“, wie in
-//! den Apps); jede Art hat für jede Entscheidung einen Text (Lösch-Konflikt „Beide behalten“, Alt-Kopie
-//! „Kopie übernehmen“ aus den Apps), auch wenn der Kern sie heute nicht anbietet.
+//! Abweichung von der PWA: Jede Art hat für jede Entscheidung einen Text (Lösch-Konflikt „Beide
+//! behalten“), auch wenn der Kern sie heute nicht anbietet.
 
 use crate::conflict::{Conflict, ConflictKind, Resolution};
 
@@ -16,23 +15,11 @@ pub struct ChoiceText {
     pub badge: Option<&'static str>,
 }
 
-fn lines(n: Option<f64>) -> Option<String> {
-    let n = n.filter(|n| *n >= 1.0)? as u64;
-    Some(format!("{n} {}", if n == 1 { "Zeile" } else { "Zeilen" }))
-}
-
-fn has_page(c: &Conflict) -> bool {
-    c.page_id.as_deref().is_some_and(|p| !p.is_empty())
-}
-
-/// Kurze Art für Liste und Kopf („Beide geändert“, „3 Zeilen neu“ …).
+/// Kurze Art für Liste und Kopf („Beide geändert“, „Gelöscht vs. geändert“).
 pub fn kind_label(c: &Conflict) -> String {
     match c.kind() {
         ConflictKind::Both => "Beide geändert".into(),
         ConflictKind::Delete => "Gelöscht vs. geändert".into(),
-        ConflictKind::Legacy if c.nested == Some(true) => "Alte Kopie".into(),
-        ConflictKind::Legacy if !has_page(c) => "Original fehlt".into(),
-        ConflictKind::Legacy => lines(c.extra_lines).map_or_else(|| "Nichts Neues".into(), |l| format!("{l} neu")),
     }
 }
 
@@ -42,23 +29,6 @@ pub fn explain(c: &Conflict) -> String {
         ConflictKind::Both => "Auf diesem Gerät und auf Drive wurde die Seite unterschiedlich geändert.".into(),
         ConflictKind::Delete => {
             "Auf einem Gerät wurde die Seite gelöscht, auf dem anderen geändert oder verschoben.".into()
-        }
-        ConflictKind::Legacy if c.nested == Some(true) => {
-            "Kopie einer älteren Konfliktkopie, die schon verworfen war. Sie kann weg.".into()
-        }
-        ConflictKind::Legacy if !has_page(c) => "Die ursprüngliche Seite gibt es nicht mehr (umbenannt oder gelöscht). \
-             Schau kurz rein, ob du den Text noch brauchst."
-            .into(),
-        ConflictKind::Legacy => {
-            let title = c.original_title.as_deref().map(str::trim).filter(|t| !t.is_empty()).unwrap_or("Seite");
-            let page = format!("„{title}“");
-            match lines(c.extra_lines) {
-                None => format!("Alles aus dieser Kopie steht schon in {page}. Du verlierst nichts, wenn du sie verwirfst."),
-                Some(l) => format!(
-                    "Die Kopie enthält {l}, die in {page} fehlen (unten grün markiert). \
-                     Brauchst du sie, behalte die Kopie als eigene Seite."
-                ),
-            }
         }
     }
 }
@@ -97,19 +67,6 @@ pub fn choice_text(c: &Conflict, r: Resolution, recommended: bool) -> ChoiceText
                 Some("Empfohlen · Löschen gewinnt"),
             ),
             Resolution::KeepBoth => KEEP_BOTH,
-        },
-        ConflictKind::Legacy => match r {
-            Resolution::KeepWinner => (
-                "Kopie verwerfen",
-                "Die Kopie landet im Papierkorb. Die Seite bleibt unverändert.",
-                Some("Empfohlen · nichts geht verloren"),
-            ),
-            Resolution::KeepBoth => (
-                "Als eigene Seite behalten",
-                "Die Kopie wird eine normale Seite mit dem Zusatz „(Kopie)“. Nichts wird gelöscht.",
-                None,
-            ),
-            Resolution::UseLoser => ("Kopie übernehmen", "Der Stand der Kopie wird übernommen.", None),
         },
     };
     ChoiceText { title, sub, badge: badge.filter(|_| recommended) }
@@ -155,14 +112,9 @@ mod tests {
     fn arten_und_erklaerungen() {
         assert_eq!(kind_label(&c(json!({ "pageId": "p" }))), "Beide geändert");
         assert_eq!(kind_label(&c(json!({ "conflictType": "delete-change" }))), "Gelöscht vs. geändert");
-        assert_eq!(kind_label(&c(json!({ "legacy": true, "nested": true, "pageId": "p" }))), "Alte Kopie");
-        assert_eq!(kind_label(&c(json!({ "legacy": true }))), "Original fehlt");
-        assert_eq!(kind_label(&c(json!({ "legacy": true, "pageId": "p", "extraLines": 1 }))), "1 Zeile neu");
-        assert_eq!(kind_label(&c(json!({ "legacy": true, "pageId": "p", "extraLines": 0 }))), "Nichts Neues");
-        let e = explain(&c(json!({ "legacy": true, "pageId": "p", "extraLines": 3, "originalTitle": "Mathe" })));
-        assert!(e.starts_with("Die Kopie enthält 3 Zeilen, die in „Mathe“ fehlen"), "{e}");
-        let e = explain(&c(json!({ "legacy": true, "pageId": "p", "originalTitle": "  " })));
-        assert!(e.contains("„Seite“"), "{e}");
+        // Ein vorgemerkter Alt-Eintrag älterer Versionen gilt als gewöhnlicher Konflikt.
+        assert_eq!(kind_label(&c(json!({ "legacy": true, "pageId": "p" }))), "Beide geändert");
+        assert!(explain(&c(json!({ "conflictType": "delete-change" }))).contains("gelöscht"));
     }
 
     #[test]

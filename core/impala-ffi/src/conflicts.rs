@@ -4,16 +4,11 @@
 //!
 //! Der Import (auch der native Sync) merkt sich die gefundenen Konflikte mit Details in der
 //! Datenbank (Meta `pendingConflicts`, in der PWA `impala67_pending_conflicts` im localStorage).
-//! Dazu kommen gerettete Alt-Kopien (Seiten mit „⚠ Konflikt“-Titel) aus `legacy_conflict_items`.
-//! Abweichung von der PWA: beide Quellen erscheinen zusammen (die PWA zeigt die Alt-Kopien nur, solange
-//! die Liste leer ist), und Einträge, deren Kopie auf einem anderen Gerät schon erledigt wurde, fallen weg.
-
-use std::collections::HashSet;
+//! Einträge, deren Kopie auf einem anderen Gerät schon erledigt wurde, fallen weg.
 
 use impala_model::State;
 use impala_model::conflict::{
-    Conflict, ConflictKind, Resolution, ResolveError, Row, align_diff_rows, conflict_diff, legacy_conflict_items,
-    merge_pending,
+    Conflict, ConflictKind, Resolution, ResolveError, Row, align_diff_rows, conflict_diff, merge_pending,
 };
 use impala_model::conflict_text;
 use impala_model::{Merge3, merge3};
@@ -35,8 +30,6 @@ pub enum ConflictType {
     Both,
     /// Auf einem Gerät endgültig gelöscht, auf dem anderen geändert oder verschoben.
     Delete,
-    /// Gerettete Alt-Kopie ohne Details.
-    Legacy,
 }
 
 /// Entscheidung für einen Konflikt.
@@ -83,11 +76,11 @@ pub struct ConflictInfo {
     pub time: Option<String>,
     /// Erklärung für den Dialog.
     pub reason: Option<String>,
-    /// Die Seite, um die es geht (bei Alt-Kopien ohne Original: `None`).
+    /// Die Seite, um die es geht.
     pub page_id: Option<String>,
     /// Die gerettete Kopie des unterlegenen Stands.
     pub copy_page_id: Option<String>,
-    /// Wer gewonnen hat (nur bei `Both` und `Legacy`).
+    /// Wer gewonnen hat (nur bei `Both`).
     pub winner: Option<ConflictSide>,
     /// Inhalt hier / auf dem anderen Gerät (für den Zeilenvergleich).
     pub local_content: Option<String>,
@@ -97,9 +90,6 @@ pub struct ConflictInfo {
     /// Gelöscht am / geändert am (Lösch-Konflikt).
     pub deleted_at: Option<String>,
     pub changed_at: Option<String>,
-    /// Alt-Kopie: Titel des Originals und Zeilen, die dort fehlen.
-    pub original_title: Option<String>,
-    pub extra_lines: Option<u32>,
     pub choices: Vec<ConflictChoice>,
     pub recommended: Option<ConflictResolution>,
 }
@@ -146,7 +136,6 @@ fn info(c: &Conflict) -> ConflictInfo {
     let kind = match c.kind() {
         ConflictKind::Both => ConflictType::Both,
         ConflictKind::Delete => ConflictType::Delete,
-        ConflictKind::Legacy => ConflictType::Legacy,
     };
     ConflictInfo {
         key: c.key(),
@@ -170,8 +159,6 @@ fn info(c: &Conflict) -> ConflictInfo {
         remote_time: c.remote_time.clone(),
         deleted_at: c.deleted_at.clone(),
         changed_at: c.changed_at.clone(),
-        original_title: c.original_title.clone(),
-        extra_lines: c.extra_lines.map(|n| n.max(0.0) as u32),
         choices: conflict_text::labelled_choices(c)
             .into_iter()
             .map(|ch| ConflictChoice {
@@ -226,21 +213,16 @@ impl Inner {
         self.save_pending(&merged)
     }
 
-    /// Offene Konflikte: vorgemerkte (mit fehlenden Texten aus dem Zustand ergänzt), dann gerettete
-    /// Alt-Kopien, die dazu nicht schon gehören.
+    /// Offene Konflikte: vorgemerkte, mit fehlenden Texten aus dem Zustand ergänzt.
     fn open_conflicts(&self) -> Vec<Conflict> {
         let state = self.model.state();
-        // Nur Anzeige: Liest die Ablage nicht, zeigt die Liste wenigstens die Alt-Kopien.
-        let mut list: Vec<Conflict> = self
-            .pending_conflicts()
+        // Nur Anzeige: Liest die Ablage nicht, bleibt die Liste leer.
+        self.pending_conflicts()
             .unwrap_or_default()
             .into_iter()
             .filter(|c| copy_is_open(state, c))
             .map(|c| c.with_texts_from(state))
-            .collect();
-        let known: HashSet<String> = list.iter().map(Conflict::key).collect();
-        list.extend(legacy_conflict_items(state, &HashSet::new()).into_iter().filter(|c| !known.contains(&c.key())));
-        list
+            .collect()
     }
 
     fn resolve_conflict(&mut self, key: &str, how: ConflictResolution) -> Result<(), CoreError> {
@@ -285,8 +267,7 @@ impl ImpalaCore {
         self.lock().resolve_conflict(&key, resolution)
     }
 
-    /// „Alle Konflikte mit Empfehlung lösen“: wendet die Empfehlung an, wo es eine gibt (Alt-Kopien
-    /// mit Verlustgefahr bleiben). Hält beim ersten Fehler an; `resolved` zählt bis dahin.
+    /// „Alle Konflikte mit Empfehlung lösen“: wendet die Empfehlung an, wo es eine gibt. Hält beim ersten Fehler an; `resolved` zählt bis dahin.
     pub fn resolve_conflicts_recommended(&self) -> BulkResolve {
         let mut inner = self.lock();
         let todo: Vec<(String, Resolution)> =
@@ -409,38 +390,24 @@ mod tests {
     }
 
     #[test]
-    fn alt_kopien_und_sammelaufloesung() {
+    fn alte_kopien_sind_normale_seiten_und_sammelaufloesung() {
         let core = ImpalaCore::open_in_memory().unwrap();
-        let orig = core.create_page("Mathe".into(), "Zeile 1\nZeile 2".into(), None, None).unwrap();
-        // Gerettete Kopie früherer Konflikte: Zeilen sind im Original enthalten, darf weg.
-        let copy = core
+        // Eine früher gerettete Kopie ist heute eine gewöhnliche Seite, kein Konflikt.
+        let old = core
             .create_page("⚠ Konflikt: Mathe — Stand 2026-01-01 10:00".into(), "Zeile 1".into(), None, None)
             .unwrap();
-        let list = core.conflicts();
-        assert_eq!(list.len(), 1);
-        let c = &list[0];
-        assert_eq!((c.kind, c.title.as_str()), (ConflictType::Legacy, "Mathe"));
-        assert_eq!(
-            (c.page_id.as_deref(), c.copy_page_id.as_deref(), c.extra_lines),
-            (Some(orig.as_str()), Some(copy.as_str()), Some(0))
-        );
-        assert_eq!(c.recommended, Some(ConflictResolution::KeepWinner));
+        assert!(core.conflicts().is_empty());
 
-        // Kopie mit Zeile, die im Original fehlt: keine Empfehlung, bleibt bei „alle lösen“.
-        let risky = core
-            .create_page("⚠ Konflikt: Mathe — Stand 2026-01-02 10:00".into(), "Einzigartig".into(), None, None)
-            .unwrap();
-        let listed = core.conflicts();
-        assert_eq!(listed.len(), 2);
-        assert_eq!(
-            listed.iter().find(|c| c.copy_page_id.as_deref() == Some(risky.as_str())).unwrap().recommended,
-            None
-        );
+        let p = core.create_page("Notiz".into(), String::new(), None, None).unwrap();
+        core.update_page(p.clone(), None, Some("lokal".into())).unwrap();
+        let payload = json!({ "app": "impala67", "events": [remote_update("f1", &p, "fremd", "2099-01-01T00:00:00.000Z")] });
+        core.lock().import_remote(&payload, 0, "test", true).unwrap();
+        assert_eq!(core.conflict_count(), 1);
         let r = core.resolve_conflicts_recommended();
         assert_eq!((r.resolved, r.error), (1, None));
-        assert_eq!(core.conflict_count(), 1);
-        assert!(core.page(copy).unwrap().trashed);
-        assert_eq!(core.page(orig).unwrap().content, "Zeile 1\nZeile 2");
+        assert_eq!(core.conflict_count(), 0);
+        assert_eq!(core.page(p).unwrap().content, "fremd");
+        assert!(!core.page(old).unwrap().trashed);
     }
 
     #[test]

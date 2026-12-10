@@ -4,6 +4,7 @@
 // Aufruf nach Änderungen in core/impala-ffi: npm run build:android-core (braucht ANDROID_HOME mit NDK).
 // In der CI prüft anschließend `git diff --exit-code` auf die Bindings, ob sie mitcommittet wurden.
 // Die Bindings entstehen aus der Host-Bibliothek: uniffi-bindgen liest eine Android-.so unter Windows nicht.
+// Mit --nur-bindings nur Schritt 4 (ohne NDK und Android-Bau), z. B. nach einer FFI-Änderung am PC.
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -17,6 +18,10 @@ const run = (cmd, cwd = root, env = {}) => {
 	execSync(cmd, { cwd, stdio: "inherit", env: { ...process.env, ...env } });
 };
 
+if (!process.argv.includes("--nur-bindings")) buildAndroid();
+writeBindings();
+
+function buildAndroid() {
 // 1. NDK: das neueste installierte. Mit --newest-ndk (CI) vorher die neueste stabile Version installieren.
 const sdkRoot = process.env.ANDROID_HOME || process.env.ANDROID_SDK_ROOT;
 if (!sdkRoot) throw new Error("ANDROID_HOME / ANDROID_SDK_ROOT ist nicht gesetzt.");
@@ -73,8 +78,10 @@ for (const t of targets) {
 	fs.copyFileSync(path.join(core, "target", t.rust, "native", "libimpala_ffi.so"), dst);
 	console.log(`Kopiert: ${path.relative(root, dst)} (${fs.statSync(dst).size} Bytes)`);
 }
+}
 
 // 4. Kotlin-Bindings aus der Host-Bibliothek erzeugen
+function writeBindings() {
 run("cargo build -p impala-ffi --lib", core);
 const lib = { win32: "impala_ffi.dll", darwin: "libimpala_ffi.dylib" }[process.platform] || "libimpala_ffi.so";
 const out = fs.mkdtempSync(path.join(os.tmpdir(), "impala-bindgen-"));
@@ -83,3 +90,4 @@ const target = path.join(root, "android", "app", "src", "main", "java", "uniffi"
 fs.copyFileSync(path.join(out, "uniffi", "impala_ffi", "impala_ffi.kt"), target);
 fs.rmSync(out, { recursive: true, force: true });
 console.log(`Bindings: ${path.relative(root, target)}`);
+}

@@ -902,7 +902,7 @@ pub fn drive_action_state(has_client: bool, connected: bool, needs_login: bool) 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use impala_crypto::{base64_encode, gunzip};
+    use impala_crypto::gunzip;
     use impala_drive::format::{BLOB_PREFIX, DELTA_PREFIX};
     use impala_net::Method;
     use serde_json::json;
@@ -1237,28 +1237,6 @@ mod tests {
         assert_eq!((rb.imported, rb.files_downloaded), (1, 1));
         let file = b.file(id).unwrap().expect("Datei fehlt");
         assert_eq!((file.bytes, file.mime.as_str(), file.name.as_str()), (bytes, "image/png", "bild.png"));
-    }
-
-    #[test]
-    fn v1_snapshot_mit_dateien() {
-        let net = net();
-        let v1 = json!({
-            "app": "notion", "version": 1, "exportedAt": "2025-01-01T00:00:00.000Z",
-            "events": [{"id": "v1", "t": "2025-01-01T00:00:00.000Z", "type": "pageCreate",
-                "payload": {"id": "q", "title": "Alt", "content": ""}}],
-            "blobs": {"img:55555555-5555-4555-8555-555555555555":
-                {"meta": {"name": "e.png", "type": "image/png"}, "b64": base64_encode(&[1, 1, 2])}}
-        });
-        net.0.lock().unwrap().put(
-            None,
-            &json!({"name": "notion-sync.json", "appProperties": Value::Null}),
-            v1.to_string().into_bytes(),
-        );
-        let (a, da) = device(&net);
-        let r = da.sync(None).unwrap();
-        assert_eq!(r.imported, 1);
-        assert_eq!(titles(&a), ["Alt"]);
-        assert_eq!(a.file("img:55555555-5555-4555-8555-555555555555".into()).unwrap().unwrap().bytes, [1, 1, 2]);
     }
 
     #[test]

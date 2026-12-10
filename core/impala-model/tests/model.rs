@@ -1,9 +1,7 @@
 //! Laufzeit-Abläufe ohne JS-Gegenstück im Golden: dispatch, Checkpoint-Rundlauf, Heft-Bilder,
-//! Konflikt-Auflösung, alte Zugangsdaten.
+//! Konflikt-Auflösung, Anbieter-Schlüssel.
 
-use std::collections::HashSet;
-
-use impala_model::conflict::{Conflict, Resolution, ResolveError, legacy_conflict_items};
+use impala_model::conflict::{Conflict, Resolution, ResolveError};
 use impala_model::{CheckpointSave, LogEvent, Model};
 use impala_storage::{MemoryStorage, StorageExt};
 use serde_json::json;
@@ -158,10 +156,6 @@ fn konflikt_aufloesen() {
     let full = slim.with_texts_from(st);
     assert_eq!(full.get("localContent"), Some(json!("verloren")));
     assert_eq!(full.get("remoteContent"), Some(json!("gewonnen")));
-    let legacy = legacy_conflict_items(st, &HashSet::new());
-    assert_eq!(legacy.len(), 1);
-    assert_eq!(legacy[0].get("pageId"), Some(json!("p")));
-    assert!(legacy_conflict_items(st, &HashSet::from(["conflictpg-x".to_owned()])).is_empty());
 }
 
 #[test]

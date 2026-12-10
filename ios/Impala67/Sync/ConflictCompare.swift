@@ -1,16 +1,13 @@
 import SwiftUI
 
 /// Gegenüberstellung eines Konflikts (`compareHtml` in conflict-ui.js, wie `ConflictCompare.kt`):
-/// zeilengenauer Vergleich (Kern: `conflictDiffRows`) bei geänderten Seiten, eine Spalte bei gelöschten
-/// oder geretteten Kopien.
+/// zeilengenauer Vergleich (Kern: `conflictDiffRows`) bei geänderten Seiten, eine Spalte bei gelöschten.
 struct ConflictCompare: View {
     let c: ConflictInfo
     let copyText: String
-    @State private var showCopy = false
 
     var body: some View {
         switch c.kind {
-        case .legacy: legacy
         case .delete:
             CompareShell {
                 Note("Das Löschen gewinnt beim Zusammenführen. Der geänderte Stand ist hier gerettet.")
@@ -18,29 +15,6 @@ struct ConflictCompare: View {
                 Pane(label: "Geänderter Stand", time: c.changedAt, text: copyText, accent: Impala.danger)
             }
         case .both: both
-        }
-    }
-
-    @ViewBuilder
-    private var legacy: some View {
-        let single = Pane(label: ConflictText.copyLabel, time: c.time, text: copyText, accent: Impala.success)
-        if c.recommended == .keepWinner {
-            // `details.cf-more`: bei sicher verwerfbaren Kopien eingeklappt.
-            VStack(alignment: .leading, spacing: Space.s2) {
-                Button(showCopy ? "Inhalt der Kopie ausblenden" : "Inhalt der Kopie ansehen") {
-                    withAnimation(.smooth) { showCopy.toggle() }
-                }
-                .font(.system(size: TextSize.sm))
-                if showCopy {
-                    CompareShell(bar: nil) { single }.transition(.opacity.combined(with: .scale(scale: 0.98, anchor: .top)))
-                }
-            }
-        } else if c.pageId != nil, let rows = conflictDiffRows(left: c.remoteContent ?? "", right: copyText) {
-            DiffCompare(rows: rows, leftLabel: ConflictText.currentLabel, leftTime: c.remoteTime,
-                        rightLabel: ConflictText.copyLabel, rightTime: c.time,
-                        legend: [("− nur in der aktuellen Seite", Impala.danger), ("+ nur in der Kopie", Impala.success)])
-        } else {
-            CompareShell(bar: nil) { single }
         }
     }
 
@@ -239,11 +213,6 @@ private struct CompareShell<Bar: View, Content: View>: View {
 
     init(@ViewBuilder bar: () -> Bar, @ViewBuilder content: () -> Content) {
         self.bar = bar()
-        self.content = content()
-    }
-
-    init(bar: Bar?, @ViewBuilder content: () -> Content) where Bar == EmptyView {
-        self.bar = nil
         self.content = content()
     }
 

@@ -4382,7 +4382,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_resolve_conflict() != 30388.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_resolve_conflicts_recommended() != 41252.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_resolve_conflicts_recommended() != 179.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_restore_card() != 12513.toShort()) {
@@ -10002,8 +10002,7 @@ public interface ImpalaCoreInterface {
     fun `resolveConflict`(`key`: kotlin.String, `resolution`: ConflictResolution)
     
     /**
-     * „Alle Konflikte mit Empfehlung lösen“: wendet die Empfehlung an, wo es eine gibt (Alt-Kopien
-     * mit Verlustgefahr bleiben). Hält beim ersten Fehler an; `resolved` zählt bis dahin.
+     * „Alle Konflikte mit Empfehlung lösen“: wendet die Empfehlung an, wo es eine gibt. Hält beim ersten Fehler an; `resolved` zählt bis dahin.
      */
     fun `resolveConflictsRecommended`(): BulkResolve
     
@@ -12589,8 +12588,7 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * „Alle Konflikte mit Empfehlung lösen“: wendet die Empfehlung an, wo es eine gibt (Alt-Kopien
-     * mit Verlustgefahr bleiben). Hält beim ersten Fehler an; `resolved` zählt bis dahin.
+     * „Alle Konflikte mit Empfehlung lösen“: wendet die Empfehlung an, wo es eine gibt. Hält beim ersten Fehler an; `resolved` zählt bis dahin.
      */override fun `resolveConflictsRecommended`(): BulkResolve {
             return FfiConverterTypeBulkResolve.lift(
     callWithPointer {
@@ -15789,7 +15787,7 @@ data class ConflictInfo (
      */
     var `reason`: kotlin.String?, 
     /**
-     * Die Seite, um die es geht (bei Alt-Kopien ohne Original: `None`).
+     * Die Seite, um die es geht.
      */
     var `pageId`: kotlin.String?, 
     /**
@@ -15797,7 +15795,7 @@ data class ConflictInfo (
      */
     var `copyPageId`: kotlin.String?, 
     /**
-     * Wer gewonnen hat (nur bei `Both` und `Legacy`).
+     * Wer gewonnen hat (nur bei `Both`).
      */
     var `winner`: ConflictSide?, 
     /**
@@ -15812,11 +15810,6 @@ data class ConflictInfo (
      */
     var `deletedAt`: kotlin.String?, 
     var `changedAt`: kotlin.String?, 
-    /**
-     * Alt-Kopie: Titel des Originals und Zeilen, die dort fehlen.
-     */
-    var `originalTitle`: kotlin.String?, 
-    var `extraLines`: kotlin.UInt?, 
     var `choices`: List<ConflictChoice>, 
     var `recommended`: ConflictResolution?
 ) {
@@ -15846,8 +15839,6 @@ public object FfiConverterTypeConflictInfo: FfiConverterRustBuffer<ConflictInfo>
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalString.read(buf),
-            FfiConverterOptionalString.read(buf),
-            FfiConverterOptionalUInt.read(buf),
             FfiConverterSequenceTypeConflictChoice.read(buf),
             FfiConverterOptionalTypeConflictResolution.read(buf),
         )
@@ -15870,8 +15861,6 @@ public object FfiConverterTypeConflictInfo: FfiConverterRustBuffer<ConflictInfo>
             FfiConverterOptionalString.allocationSize(value.`remoteTime`) +
             FfiConverterOptionalString.allocationSize(value.`deletedAt`) +
             FfiConverterOptionalString.allocationSize(value.`changedAt`) +
-            FfiConverterOptionalString.allocationSize(value.`originalTitle`) +
-            FfiConverterOptionalUInt.allocationSize(value.`extraLines`) +
             FfiConverterSequenceTypeConflictChoice.allocationSize(value.`choices`) +
             FfiConverterOptionalTypeConflictResolution.allocationSize(value.`recommended`)
     )
@@ -15893,8 +15882,6 @@ public object FfiConverterTypeConflictInfo: FfiConverterRustBuffer<ConflictInfo>
             FfiConverterOptionalString.write(value.`remoteTime`, buf)
             FfiConverterOptionalString.write(value.`deletedAt`, buf)
             FfiConverterOptionalString.write(value.`changedAt`, buf)
-            FfiConverterOptionalString.write(value.`originalTitle`, buf)
-            FfiConverterOptionalUInt.write(value.`extraLines`, buf)
             FfiConverterSequenceTypeConflictChoice.write(value.`choices`, buf)
             FfiConverterOptionalTypeConflictResolution.write(value.`recommended`, buf)
     }
@@ -21323,11 +21310,7 @@ enum class ConflictType {
     /**
      * Auf einem Gerät endgültig gelöscht, auf dem anderen geändert oder verschoben.
      */
-    DELETE,
-    /**
-     * Gerettete Alt-Kopie ohne Details.
-     */
-    LEGACY;
+    DELETE;
     companion object
 }
 

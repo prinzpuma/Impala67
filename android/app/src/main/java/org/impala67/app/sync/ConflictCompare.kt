@@ -23,12 +23,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -46,7 +42,6 @@ import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
 import uniffi.impala_ffi.ConflictInfo
-import uniffi.impala_ffi.ConflictResolution
 import uniffi.impala_ffi.ConflictType
 import uniffi.impala_ffi.DiffRow
 import uniffi.impala_ffi.conflictDiffRows
@@ -57,45 +52,15 @@ private val MONO = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 12.5.
 
 /**
  * Gegenüberstellung des Konflikts (`compareHtml` in conflict-ui.js): zeilengenauer Vergleich bei
- * geänderten Seiten, eine Spalte bei gelöschten oder geretteten Kopien.
+ * geänderten Seiten, eine Spalte bei gelöschten.
  */
 @Composable
 fun ConflictCompare(c: ConflictInfo, copyText: String) {
     when (c.kind) {
-        ConflictType.LEGACY -> LegacyCompare(c, copyText)
         ConflictType.DELETE -> CompareShell(bar = { Note("Das Löschen gewinnt beim Zusammenführen. Der geänderte Stand ist hier gerettet.") }) {
             Pane("Geänderter Stand", c.changedAt, copyText, Modifier.fillMaxSize(), Impala.colors.danger)
         }
         ConflictType.BOTH -> BothCompare(c)
-    }
-}
-
-@Composable
-private fun LegacyCompare(c: ConflictInfo, copy: String) {
-    val single: @Composable () -> Unit = { Pane(ConflictText.COPY_LABEL, c.time, copy, Modifier.fillMaxSize(), Impala.colors.success) }
-    when {
-        c.recommended == ConflictResolution.KEEP_WINNER -> CopyToggle(single)
-        c.pageId == null -> CompareShell(bar = null, body = single)
-        else -> {
-            val rows = remember(c.key, c.remoteContent, copy) { conflictDiffRows(c.remoteContent.orEmpty(), copy) }
-            if (rows == null) CompareShell(bar = null, body = single)
-            else DiffCompare(
-                rows = rows,
-                leftLabel = ConflictText.CURRENT_LABEL, leftTime = c.remoteTime,
-                rightLabel = ConflictText.COPY_LABEL, rightTime = c.time,
-                legend = { Legend("− nur in der aktuellen Seite", Impala.colors.danger); Legend("+ nur in der Kopie", Impala.colors.success) },
-            )
-        }
-    }
-}
-
-/** „Inhalt der Kopie ansehen“: bei sicher verwerfbaren Kopien eingeklappt (`details.cf-more`). */
-@Composable
-private fun CopyToggle(body: @Composable () -> Unit) {
-    var open by rememberSaveable { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(Space.s2)) {
-        TextButton({ open = !open }) { Text(if (open) "Inhalt der Kopie ausblenden" else "Inhalt der Kopie ansehen", fontSize = TextSize.sm) }
-        if (open) CompareShell(bar = null, body = body)
     }
 }
 

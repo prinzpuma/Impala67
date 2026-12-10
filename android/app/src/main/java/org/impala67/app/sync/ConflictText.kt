@@ -16,8 +16,6 @@ object ConflictText {
     const val NO_TEXT = "(Kein Text vorhanden.)"
     const val BULK_BUTTON_PREFIX = "Alle "
     const val BULK_BUTTON_SUFFIX = " Konflikte mit Empfehlung lösen"
-    const val COPY_LABEL = "Gerettete Kopie"
-    const val CURRENT_LABEL = "Aktuelle Seite"
     const val FAILED = "Die Entscheidung konnte nicht angewendet werden. Es wurde nichts geändert."
     const val BULK_FAILED = "Nicht alle Konflikte konnten gelöst werden."
 

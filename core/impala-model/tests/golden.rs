@@ -417,14 +417,6 @@ fn konflikt_dialog_wie_js() {
     for t in g["titles"].as_array().unwrap() {
         assert_eq!(conflict::conflict_title(t[0].as_str().unwrap()), t[1].as_str().unwrap(), "{t}");
     }
-    let pages: Vec<Page> = objects(&g["pages"]).into_iter().map(Page::from_object).collect();
-    let refs: Vec<&Page> = pages.iter().collect();
-    for l in g["legacy"].as_array().unwrap() {
-        let copy = pages.iter().find(|p| p.id() == l["id"].as_str().unwrap()).unwrap();
-        let info = conflict::legacy_copy_info(copy, &refs);
-        let got = json!({ "title": info.title, "nested": info.nested, "original": info.original, "extraLines": info.extra_lines });
-        assert_same(&got, &l["info"], &format!("legacyCopyInfo {}", l["id"]));
-    }
     for a in g["actions"].as_array().unwrap() {
         let c = Conflict::from_object(a["c"].as_object().unwrap().clone());
         let got: Vec<Value> = c.choices().iter().map(|ch| json!([ch.resolution.as_str(), ch.recommended])).collect();
