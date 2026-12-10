@@ -4,6 +4,19 @@ Ausgangsstand: `main` lokal bei `a3ae511`, Arbeitskopie sauber, **nichts gepusht
 statt `dispatch` (`357c556`), Import ohne Sperre beim Lesen, `heft_items.rs`/`drive.rs` geteilt, Testmodule ausgelagert.
 Ziel und Phasen: `docs/FFI-ZIELBILD.md`, Messbasis: `docs/ffi-umbau/vorher.json`, Beleg: `docs/ffi-umbau/BELEG.md`.
 
+## Stand 21:05
+
+- **Schritt 2 weitgehend erledigt** (`e8f2e91`, `fdaf9c7`, `5c68bb6`, `97a94ff`): ai, sync, rag, lib, study_records, drive,
+  ai_tools, decks, markdown und heft sind in Kind-Module geteilt. Clippy ist sauber, 107 Tests grün. Noch über 300 Zeilen,
+  aber alle unter 415: sync 413, lib 391, ai/assistant 387, rag 385, heft_items 381, heft_library 355, drive 334, pages 329,
+  card_ops 327, heft_build 325, study_records 316, conflicts 315, chats 312, cards 303.
+  - Muster: `scratchpad/split-sections.mjs`. Teile, die private Elemente des Elternmoduls nutzen, ziehen ohne Änderung
+    ins Kind um. Was das Elternmodul selbst braucht, bekommt `pub(super)`.
+- **Befund Phase 1**: `Inner` hat 16 `impl Inner`-Blöcke in den FFI-Modulen, dazu `impl Host for Inner` und 588 Verweise.
+  Viele dieser Methoden liefern UniFFI-Typen zurück. Ein Umzug nach `impala-app` heißt also, die ganze Fachschicht
+  mitzunehmen. Neue Reihenfolge: **erst Phase 2** (Befehlsschicht, die Methoden liefern Fachtypen, die Hülle wandelt um),
+  danach Phase 1 Modul für Modul.
+
 ## Vor dem Start
 
 - **Push nur auf ausdrückliches Ja**: `main` enthält PWA-Commits (gehen sofort live) und Änderungen in `android/`/`ios/`
