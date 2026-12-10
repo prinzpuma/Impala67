@@ -1,3 +1,4 @@
+use super::worker::*;
 use super::*;
 use super::{schedule::*, status_ui::*};
 use impala_crypto::gunzip;
