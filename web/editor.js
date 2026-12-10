@@ -1117,6 +1117,20 @@ export const EDITOR = (() => {
 		const [kind2, cname] = spec.split(":");
 		wrapSelection("{" + (kind2 === "bg" ? "bg-" : "") + cname + "}", "{/}");
 	};
+	// Inline-Format-Kürzel: Strg (+Shift) + Taste → Markdown-Hülle um die Markierung.
+	// `when` false = Taste nicht übernehmen: Strg+B ohne Markierung klappt die Seitenleiste (shortcuts.js).
+	const INLINE_SHORTCUTS = {
+		b: { wrap: ["**", "**"], when: () => !window.getSelection()?.isCollapsed },
+		i: { wrap: ["*", "*"] },
+		u: { wrap: ["<u>", "</u>"] },
+		e: { wrap: ["\x60", "\x60"] },
+		"shift+s": { wrap: ["~~", "~~"] },
+		"shift+h": { run: () => colorWrap(lastColor) },
+		k: { run: () => { const url = prompt("Link-Adresse:"); if (url) wrapSelection("[", "](" + url + ")"); } },
+	};
+	// Strg+Shift+0-8: Blocktyp wechseln (wie Notion) und wohin der Cursor danach gehört.
+	const BLOCK_TYPE_SHORTCUTS = { 0: "p", 1: "h1", 2: "h2", 3: "h3", 4: "todo", 5: "bullet", 6: "number", 7: "toggle", 8: "code" };
+	const focusKindOf = (type) => type === "toggle" ? "summary" : type === "code" ? "code" : "text";
 
 	// ---------- Tastatur (das Herzstück der Notion-Kopie) ----------
 	function onKeydown(e) {
@@ -1184,18 +1198,12 @@ export const EDITOR = (() => {
 		}
 		ctrlAArmed = false;
 
-		// --- Inline-Format-Shortcuts ---
-		// Strg+B nur mit Markierung = fett; ohne Markierung klappt es die Seitenleiste (shortcuts.js).
-		if (mod && !e.shiftKey && e.key.toLowerCase() === "b" && !window.getSelection()?.isCollapsed) { e.preventDefault(); wrapSelection("**", "**"); return; }
-		if (mod && !e.shiftKey && e.key.toLowerCase() === "i") { e.preventDefault(); wrapSelection("*", "*"); return; }
-		if (mod && !e.shiftKey && e.key.toLowerCase() === "u") { e.preventDefault(); wrapSelection("<u>", "</u>"); return; }
-		if (mod && !e.shiftKey && e.key.toLowerCase() === "e") { e.preventDefault(); wrapSelection("\x60", "\x60"); return; }
-		if (mod && e.shiftKey && e.key.toLowerCase() === "s") { e.preventDefault(); wrapSelection("~~", "~~"); return; }
-		if (mod && e.shiftKey && e.key.toLowerCase() === "h") { e.preventDefault(); colorWrap(lastColor); return; }
-		if (mod && !e.shiftKey && e.key.toLowerCase() === "k") {
+		// --- Inline-Format-Kürzel (Tabelle INLINE_SHORTCUTS) ---
+		const inline = mod && INLINE_SHORTCUTS[(e.shiftKey ? "shift+" : "") + e.key.toLowerCase()];
+		if (inline && (!inline.when || inline.when())) {
 			e.preventDefault();
-			const url = prompt("Link-Adresse:");
-			if (url) wrapSelection("[", "](" + url + ")");
+			if (inline.wrap) wrapSelection(...inline.wrap);
+			else inline.run();
 			return;
 		}
 
@@ -1209,17 +1217,17 @@ export const EDITOR = (() => {
 			return;
 		}
 
-		// --- Strg+Shift+0-8: Blocktyp wechseln (wie Notion: 0=Text, 1-3=H, 4=Todo, 5=Bullet, 6=Nummer, 7=Toggle, 8=Code) ---
+		// --- Strg+Shift+0-8: Blocktyp wechseln (Tabelle BLOCK_TYPE_SHORTCUTS) ---
 		// Mit Shift ist e.key auf Standardlayouts ein Satzzeichen (!, ", §, …).
 		// e.code bezeichnet dagegen stabil die tatsächlich gedrückte Zifferntaste.
 		const digitMatch = String(e.code || "").match(/^(?:Digit|Numpad)([0-8])$/);
 		const blockShortcut = digitMatch ? digitMatch[1] : (/^[0-8]$/.test(e.key) ? e.key : null);
 		if (mod && e.shiftKey && blockShortcut != null && c) {
 			e.preventDefault();
-			const map = { 0: "p", 1: "h1", 2: "h2", 3: "h3", 4: "todo", 5: "bullet", 6: "number", 7: "toggle", 8: "code" };
+			const type = BLOCK_TYPE_SHORTCUTS[blockShortcut];
 			const off = caret.offset;
-			mutate(() => { turnInto(c.block, map[blockShortcut]); });
-			focusBlock(bid, off, map[blockShortcut] === "toggle" ? "summary" : map[blockShortcut] === "code" ? "code" : "text");
+			mutate(() => { turnInto(c.block, type); });
+			focusBlock(bid, off, focusKindOf(type));
 			return;
 		}
 
@@ -1333,37 +1341,47 @@ export const EDITOR = (() => {
 		return false;
 	}
 
-	// Tasten im Blockauswahl-Modus (kein Textfokus): Pfeile, Shift+Pfeile,
-	// Enter = Bearbeiten, Backspace/Entf = löschen, Strg+D = duplizieren, Esc = aufheben.
-	function handleSelectionKeys(e) {
-		if (e.key === "Escape") { e.preventDefault(); clearSelection(); return true; }
-		if (e.key === "Backspace" || e.key === "Delete") { e.preventDefault(); deleteSelectedBlocks(e.key); return true; }
-		if (e.key === "Enter") {
-			e.preventDefault();
+	// Tasten im Blockauswahl-Modus (kein Textfokus). Strg-Kürzel stehen unter „mod+<taste>“;
+	// alle anderen Tasten gelten mit und ohne Strg (Strg+Entf löscht wie Entf).
+	const selectedMarkdown = () => serializeList(blocks.slice(selRange.from, selRange.to + 1));
+	const moveSelection = (d, extend) => {
+		if (extend) {
+			// Auswahl erweitern/verkleinern relativ zum Anker
+			const edge = d < 0 ? (selRange.from < selAnchor ? selRange.from : selRange.to)
+				: (selRange.to > selAnchor ? selRange.to : selRange.from);
+			const ne = Math.max(0, Math.min(blocks.length - 1, edge + d));
+			selectBlocks(Math.min(selAnchor, ne), Math.max(selAnchor, ne));
+		} else {
+			const k = Math.max(0, Math.min(blocks.length - 1, (d < 0 ? selRange.from : selRange.to) + d));
+			selAnchor = k;
+			selectBlocks(k, k);
+		}
+	};
+	const SELECTION_KEYS = {
+		Escape: () => clearSelection(),
+		Backspace: () => deleteSelectedBlocks("Backspace"),
+		Delete: () => deleteSelectedBlocks("Delete"),
+		// Enter = Bearbeiten. focusNeighbor gibt true bei Blockauswahl zurück; sonst hat es
+		// den Caret selbst gesetzt. Kein zweiter focusBlock-Fallback danach.
+		Enter: () => {
 			const b = blocks[selRange.from];
 			clearSelection();
-			if (b) {
-				// focusNeighbor gibt true bei Blockauswahl zurück; sonst hat es
-				// den Caret selbst gesetzt. Kein zweiter focusBlock-Fallback danach.
-				if (!focusNeighbor(b, 1)) focusBlock(b.id, 0);
-			}
-			return true;
-		}
+			if (b && !focusNeighbor(b, 1)) focusBlock(b.id, 0);
+		},
+		ArrowUp: (e) => moveSelection(-1, e.shiftKey),
+		ArrowDown: (e) => moveSelection(1, e.shiftKey),
 		// FIX „Strg+A doppelt → Strg+C kopiert nichts“: Stufe 2 blurt das Textfeld
 		// (Blockauswahl statt DOM-Textselektion) — der Browser hat dann NICHTS zu
 		// kopieren. Deshalb die ausgewählten Blöcke selbst als Markdown serialisieren
 		// und in die Zwischenablage schreiben.
-		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "c") {
-			e.preventDefault();
-			const result = copyMarkdown(serializeList(blocks.slice(selRange.from, selRange.to + 1)));
+		"mod+c": () => {
+			const result = copyMarkdown(selectedMarkdown());
 			if (result === true) U.toast("Kopiert");
 			else if (result) result.then(() => U.toast("Kopiert"), () => U.toast("Kopieren fehlgeschlagen", "error"));
 			else U.toast("Kopieren fehlgeschlagen", "error");
-			return true;
-		}
-		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "x") {
-			e.preventDefault();
-			const result = copyMarkdown(serializeList(blocks.slice(selRange.from, selRange.to + 1)));
+		},
+		"mod+x": () => {
+			const result = copyMarkdown(selectedMarkdown());
 			// Ausschneiden löscht gleich danach: scheitert das Kopieren, muss der Nutzer es erfahren.
 			// FIX: Ohne Clipboard-API wurde bisher kommentarlos gelöscht.
 			const cutFailed = (err) => {
@@ -1373,35 +1391,22 @@ export const EDITOR = (() => {
 			if (result === false) cutFailed();
 			else if (result !== true) result.catch(cutFailed);
 			deleteSelectedBlocks("Delete");
-			return true;
-		}
-		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") {
-			e.preventDefault();
+		},
+		"mod+d": () => {
 			const { from, to } = selRange;
 			mutate(() => {
 				const copies = blocks.slice(from, to + 1).map(cloneBlock);
 				blocks.splice(to + 1, 0, ...copies);
 			});
 			selectBlocks(to + 1, to + 1 + (to - from));
-			return true;
-		}
-		if (e.key === "ArrowUp" || e.key === "ArrowDown") {
-			e.preventDefault();
-			const d = e.key === "ArrowUp" ? -1 : 1;
-			if (e.shiftKey) {
-				// Auswahl erweitern/verkleinern relativ zum Anker
-				const edge = d < 0 ? (selRange.from < selAnchor ? selRange.from : selRange.to)
-					: (selRange.to > selAnchor ? selRange.to : selRange.from);
-				const ne = Math.max(0, Math.min(blocks.length - 1, edge + d));
-				selectBlocks(Math.min(selAnchor, ne), Math.max(selAnchor, ne));
-			} else {
-				const k = Math.max(0, Math.min(blocks.length - 1, (d < 0 ? selRange.from : selRange.to) + d));
-				selAnchor = k;
-				selectBlocks(k, k);
-			}
-			return true;
-		}
-		return false;
+		},
+	};
+	function handleSelectionKeys(e) {
+		const run = ((e.ctrlKey || e.metaKey) && SELECTION_KEYS["mod+" + e.key.toLowerCase()]) || SELECTION_KEYS[e.key];
+		if (!run) return false;
+		e.preventDefault();
+		run(e);
+		return true;
 	}
 
 	// ---------- Verkabelung am Host (pro mount) ----------
@@ -1734,7 +1739,7 @@ export const EDITOR = (() => {
 				const b = findBlock(bid);
 				if (b) {
 					mutate(() => { turnInto(b, kind); });
-					focusBlock(bid, null, kind === "toggle" ? "summary" : kind === "code" ? "code" : "text");
+					focusBlock(bid, null, focusKindOf(kind));
 				}
 				return;
 			}
