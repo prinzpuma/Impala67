@@ -38,7 +38,7 @@ Storage        SQLite            | Web: IndexedDB (Bestandsdaten!)
 
 ## Aufbau `core/`
 
-Ein Crate je Fachgebiet, Fassade `impala-core`, Regeln: `core/AGENT-REGELN.md`.
+Ein Crate je Fachgebiet, Sitzung der nativen Apps in `impala-app`, Regeln: `core/AGENT-REGELN.md`.
 
 | Crate | Inhalt |
 |---|---|

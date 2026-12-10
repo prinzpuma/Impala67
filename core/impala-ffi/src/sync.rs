@@ -279,7 +279,8 @@ impl CloudSync {
         });
         let stop = stop_rx.recv().unwrap_or_default();
         let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-        crate::guard(&shared).sync_tx = Some((id, tx.clone()));
+        let local = tx.clone();
+        crate::guard(&shared).connect_sink(id, Box::new(move |ev| drop(local.send(Cmd::Local(ev)))));
         Arc::new(CloudSync { id, core: shared, tx, out, stop, client_id, endpoint })
     }
 
@@ -305,10 +306,7 @@ impl CloudSync {
 
 impl Drop for CloudSync {
     fn drop(&mut self) {
-        let mut inner = crate::guard(&self.core);
-        if inner.sync_tx.as_ref().is_some_and(|(id, _)| *id == self.id) {
-            inner.sync_tx = None;
-        }
+        crate::guard(&self.core).disconnect_sink(self.id);
     }
 }
 

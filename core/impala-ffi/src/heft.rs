@@ -7,8 +7,6 @@
 
 use impala_heft::edit::{self, Change};
 use impala_heft::{HeftDoc, HeftOp, HeftPage, Image, PAGE_W, Paper, Shape, Stroke, Tool};
-use serde_json::json;
-
 use crate::heft_build::{edit_error, new_id};
 use crate::heft_items::HeftEdit;
 use crate::{CoreError, ImpalaCore, Inner, invalid};
@@ -242,21 +240,7 @@ impl Inner {
     }
 
     pub(crate) fn heft_ops(&mut self, page_id: &str, ops: Vec<HeftOp>) -> Result<(), CoreError> {
-        let id = uuid::Uuid::new_v4().to_string();
-        let now = self.clock.now();
-        let probe = crate::changes::probe_event("heftOps", &now, &id, &json!({ "pageId": page_id }));
-        let seq = self.model.dispatch_heft_ops(&mut self.storage, page_id, ops, &id, &now)?;
-        self.note_as(&probe, false, false);
-        if let Some((_, tx)) = &self.sync_tx {
-            let _ = tx.send(crate::sync::Cmd::Local(json!({
-                "id": id,
-                "t": now,
-                "type": "heftOps",
-                "seq": seq,
-                "payload": { "pageId": page_id }
-            })));
-        }
-        Ok(())
+        Ok(self.session.heft_ops(page_id, ops)?)
     }
 }
 

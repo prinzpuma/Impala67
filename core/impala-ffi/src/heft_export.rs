@@ -73,7 +73,7 @@ impl ImpalaCore {
             .filter(|r| !inner.model.state().hefte.blobs.contains_key(r))
             .collect();
         if !missing.is_empty() {
-            inner.model.hydrate_heft_blobs(&inner.storage, Some(&missing))?;
+            inner.hydrate_heft_blobs(&missing)?;
         }
         let page = inner.heft_page(&page_id, &heft_page_id)?;
         let blobs = &inner.model.state().hefte.blobs;

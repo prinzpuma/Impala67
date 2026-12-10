@@ -6,8 +6,6 @@
 
 use std::sync::{Arc, MutexGuard};
 
-use impala_model::{Ids, LogEvent, Touched, touched};
-
 use crate::{ImpalaCore, Inner, Shared, busy};
 
 /// Genommene Kern-Sperre; merkt sich für den Profiler, wer sie hält ([`busy`]).
@@ -105,101 +103,31 @@ pub struct Changes {
     pub closed_pages: Vec<String>,
 }
 
-fn add_ids(list: &mut Vec<String>, all: &mut bool, ids: Ids) {
-    match ids {
-        Ids::None => {}
-        Ids::All => *all = true,
-        Ids::Some(ids) => {
-            for id in ids {
-                if !list.contains(&id) {
-                    list.push(id);
-                }
-            }
+impl From<impala_app::Changes> for Changes {
+    fn from(c: impala_app::Changes) -> Self {
+        Changes {
+            everything: c.everything,
+            remote: c.remote,
+            pages: c.pages,
+            pages_all: c.pages_all,
+            pages_meta: c.pages_meta,
+            cards: c.cards,
+            cards_all: c.cards_all,
+            chats: c.chats,
+            chats_all: c.chats_all,
+            decks: c.decks,
+            reviews: c.reviews,
+            grades: c.grades,
+            learning_sessions: c.learning_sessions,
+            home_articles: c.home_articles,
+            settings: c.settings,
+            workspaces: c.workspaces,
+            heft_folders: c.heft_folders,
+            ui: c.ui,
+            hefte: c.hefte,
+            heft_images: c.heft_images,
+            closed_pages: c.closed_pages,
         }
-    }
-}
-
-fn add_one(list: &mut Vec<String>, id: Option<String>) {
-    if let Some(id) = id
-        && !list.contains(&id)
-    {
-        list.push(id);
-    }
-}
-
-impl Changes {
-    pub(crate) fn is_empty(&self) -> bool {
-        *self == Changes::default()
-    }
-
-    fn add(&mut self, t: Touched, remote: bool, content_only: bool) {
-        self.remote |= remote;
-        self.pages_meta |= t.pages != Ids::None && !content_only;
-        add_ids(&mut self.pages, &mut self.pages_all, t.pages);
-        add_ids(&mut self.cards, &mut self.cards_all, t.cards);
-        add_ids(&mut self.chats, &mut self.chats_all, t.chat_sessions);
-        self.decks |= t.decks;
-        self.reviews |= t.reviews;
-        self.grades |= t.grades;
-        self.learning_sessions |= t.learning_sessions;
-        self.home_articles |= t.home_articles;
-        self.settings |= t.settings;
-        self.workspaces |= t.workspaces;
-        self.heft_folders |= t.gn_folders;
-        self.ui |= t.tree_open || t.tabs;
-        add_one(&mut self.hefte, t.heft);
-        add_one(&mut self.heft_images, t.blob);
-        for id in t.closed_pages {
-            add_one(&mut self.closed_pages, Some(id));
-        }
-    }
-}
-
-impl Inner {
-    pub(crate) fn note_as(&mut self, ev: &LogEvent, remote: bool, content_only: bool) {
-        let t = touched(ev, self.model.state());
-        self.pending.add(t, remote, content_only);
-    }
-
-    /// Gespeicherte Fremd-Events in Zeitreihenfolge anwenden und vormerken.
-    pub(crate) fn apply_remote(&mut self, mut events: Vec<LogEvent>) {
-        impala_model::order::sort_events(&mut events);
-        for ev in events {
-            // `touched` liest nur diese Felder; so muss kein großes Heft-Bild kopiert werden.
-            let probe = probe_event(&ev.kind, &ev.t, &ev.id, &ev.payload);
-            let content = content_only(&ev.kind, &ev.payload);
-            self.model.apply_remote_one(ev);
-            self.note_as(&probe, true, content);
-        }
-    }
-
-    /// Der ganze Zustand wurde neu geladen.
-    pub(crate) fn note_everything(&mut self, remote: bool) {
-        self.pending.everything = true;
-        self.pending.remote |= remote;
-    }
-}
-
-/// Probe-Event für [`touched`]: nur die Felder, die es liest (kein großes Heft-Bild).
-pub(crate) fn probe_event(kind: &str, t: &str, id: &str, payload: &serde_json::Value) -> LogEvent {
-    let mut p = serde_json::Map::new();
-    for k in ["id", "pageId", "hash"] {
-        if let Some(v) = payload.get(k) {
-            p.insert(k.into(), v.clone());
-        }
-    }
-    LogEvent::new(id, t, kind, serde_json::Value::Object(p))
-}
-
-/// Ändert `ev` nur den Inhalt einer Seite (Heft-Striche, Notiztext), nichts, was Listen zeigen?
-pub(crate) fn content_only(kind: &str, payload: &serde_json::Value) -> bool {
-    match kind {
-        "heftOps" | "heftSnap" => true,
-        "pageUpdate" => payload
-            .get("patch")
-            .and_then(serde_json::Value::as_object)
-            .is_some_and(|p| !p.is_empty() && p.keys().all(|k| k == "content")),
-        _ => false,
     }
 }
 
@@ -211,11 +139,11 @@ fn notify(shared: &Shared) {
         if inner.pending.is_empty() {
             return;
         }
+        let changes = inner.take_changes();
         let Some(listener) = inner.listener.clone() else {
-            inner.pending = Changes::default();
             return;
         };
-        (std::mem::take(&mut inner.pending), listener)
+        (Changes::from(changes), listener)
     };
     listener.on_changed(changes);
 }
@@ -225,7 +153,7 @@ impl ImpalaCore {
     /// Meldet künftig jede Änderung (ersetzt einen früheren Empfänger; `None` meldet ab).
     pub fn set_change_listener(&self, listener: Option<Arc<dyn ChangeListener>>) {
         let mut inner = self.lock();
-        inner.pending = Changes::default();
+        inner.take_changes();
         inner.listener = listener;
     }
 }

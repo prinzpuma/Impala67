@@ -63,17 +63,15 @@ pub use heft_items::HeftSelection;
 pub use views::*;
 
 use std::fmt;
-use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
+use impala_app::Session;
 use impala_model::command::NewPage;
-use impala_model::search::NoteSearch;
-use impala_model::{CheckpointSave, Model, Page};
+use impala_model::{CheckpointSave, Page};
 use impala_storage::{ExportOptions, ImportOptions, SqliteStorage, Storage, StorageExt};
 use serde_json::{Value, json};
 
-use crate::changes::{ChangeListener, Changes, CoreGuard, guard};
-use impala_model::clock::Clock;
+use crate::changes::{ChangeListener, CoreGuard, guard};
 
 uniffi::setup_scaffolding!();
 
@@ -141,87 +139,35 @@ fn rule(code: &str, reason: &str) -> CoreError {
 
 const LAST_HEFT_PAGE: &str = "Die letzte Seite eines Hefts lässt sich nicht löschen";
 
+/// Die Sitzung ([`Session`] aus `impala-app`) plus der Rückruf der App (nur die Hülle kennt ihn). Felder und Methoden der Sitzung erreicht man direkt (`Deref`).
 struct Inner {
-    storage: SqliteStorage,
-    model: Model,
-    search: NoteSearch,
-    clock: Clock,
-    load: LoadInfo,
-    /// Verbundener Sync (ID, Befehlskanal): erfährt jedes lokale Event.
-    sync_tx: Option<(u64, Sender<sync::Cmd>)>,
+    session: Session,
     listener: Option<Arc<dyn ChangeListener>>,
-    /// Noch nicht gemeldete Änderungen ([`changes::notify`]).
-    pending: Changes,
-    /// Seit dem letzten [`sync::settle_remote`] Fremd-Events übernommen.
-    remote_imported: bool,
 }
 
 /// Zustand, den [`ImpalaCore`] und ein [`sync::CloudSync`] teilen.
 type Shared = Arc<Mutex<Inner>>;
 
-/// Meta-Schlüssel der Geräte-ID (Sync-Client-ID, unterdrückt das eigene Echo).
-const DEVICE_ID_KEY: &str = "deviceId";
+impl std::ops::Deref for Inner {
+    type Target = Session;
+    fn deref(&self) -> &Session {
+        &self.session
+    }
+}
+
+impl std::ops::DerefMut for Inner {
+    fn deref_mut(&mut self) -> &mut Session {
+        &mut self.session
+    }
+}
 
 impl Inner {
     fn open(storage: SqliteStorage) -> Result<Inner, CoreError> {
-        let load =
-            LoadInfo { event_count: 0, max_seq: 0, replayed: 0, checkpoint_used: false, checkpoint_reject: None };
-        let mut inner = Inner {
-            storage,
-            model: Model::new(),
-            search: NoteSearch::new(),
-            clock: Clock::default(),
-            load,
-            sync_tx: None,
-            listener: None,
-            pending: Changes::default(),
-            remote_imported: false,
-        };
-        inner.reload()?;
-        Ok(inner)
-    }
-
-    /// Dauerhafte Geräte-ID; beim ersten Aufruf angelegt.
-    fn device_id(&mut self) -> String {
-        if let Ok(Some(id)) = self.storage.meta(DEVICE_ID_KEY) {
-            return id;
-        }
-        let id = uuid::Uuid::new_v4().to_string();
-        // Scheitert das Speichern, gilt die ID nur bis zum nächsten Start (Echo-Unterdrückung leidet kurz).
-        let _ = self.storage.apply(vec![impala_storage::Write::SetMeta(DEVICE_ID_KEY.into(), Some(id.clone()))]);
-        id
-    }
-
-    /// Zustand aus Checkpoint und Log (neu) laden.
-    fn reload(&mut self) -> Result<(), CoreError> {
-        let now = self.clock.now();
-        let (model, report) = Model::load(&mut self.storage, &now)?;
-        self.clock.observe(&report.max_time);
-        self.model = model;
-        self.search = NoteSearch::new();
-        self.load = LoadInfo {
-            event_count: report.count,
-            max_seq: report.max_seq,
-            replayed: report.replayed as u64,
-            checkpoint_used: report.checkpoint_used,
-            checkpoint_reject: report.reject_reason.map(str::to_owned),
-        };
-        self.note_everything(false);
-        Ok(())
+        Ok(Inner { session: Session::open(storage)?, listener: None })
     }
 
     fn dispatch(&mut self, kind: &str, payload: Value) -> Result<String, CoreError> {
-        let id = uuid::Uuid::new_v4().to_string();
-        let now = self.clock.now();
-        // Änderungsmeldung aus den kleinen Feldern; das große Heft-Bild wird nicht kopiert.
-        let probe = changes::probe_event(kind, &now, &id, &payload);
-        let content = changes::content_only(kind, &payload);
-        let done = self.model.dispatch(&mut self.storage, kind, payload, &id, &now)?;
-        self.note_as(&probe, false, content);
-        if let Some((_, tx)) = &self.sync_tx {
-            let _ = tx.send(sync::Cmd::Local(Value::Object(done.object)));
-        }
-        Ok(done.id)
+        Ok(self.session.dispatch(kind, payload)?)
     }
 }
 

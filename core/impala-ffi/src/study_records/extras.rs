@@ -33,7 +33,7 @@ impl ImpalaCore {
     /// Notizen-Pool für ein Tagesartikel-Thema (`None` = alle Seiten).
     pub fn article_pool_ids(&self, topic: Option<String>) -> Vec<String> {
         let mut guard = self.lock();
-        let inner = &mut *guard;
+        let inner = &mut guard.session;
         let state = inner.model.state();
         let Some(topic) = topic.filter(|t| !t.trim().is_empty()) else {
             let mut active = state.active_pages();

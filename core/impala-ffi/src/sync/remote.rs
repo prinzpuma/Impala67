@@ -51,7 +51,7 @@ impl Inner {
         allow_secrets: bool,
     ) -> Result<RemoteImport, crate::CoreError> {
         let opts = ImportOptions { remote: Some(source.to_owned()), deny_secrets: !allow_secrets };
-        let Inner { storage, model, clock, .. } = self;
+        let impala_app::Session { storage, model, clock, .. } = &mut self.session;
         let mut prepared = storage.prepare_import(payload, &opts)?;
         let has_blobs = payload.get("blobs").and_then(Value::as_object).is_some_and(|b| !b.is_empty());
         if prepared.fresh.is_empty() && !has_blobs {

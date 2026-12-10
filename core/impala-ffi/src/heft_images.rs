@@ -85,7 +85,7 @@ impl ImpalaCore {
         let data = match image.r#ref.filter(|r| !r.is_empty()) {
             Some(hash) => {
                 if !inner.model.state().hefte.blobs.contains_key(&hash) {
-                    inner.model.hydrate_heft_blobs(&inner.storage, Some(std::slice::from_ref(&hash)))?;
+                    inner.hydrate_heft_blobs(std::slice::from_ref(&hash))?;
                 }
                 inner.model.state().hefte.blobs.get(&hash).cloned()
             }

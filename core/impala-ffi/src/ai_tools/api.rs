@@ -18,7 +18,7 @@ impl ImpalaCore {
         }
         let undo =
             msg.get("undo").filter(|u| u.is_object()).cloned().ok_or_else(|| invalid("Keine Rückgängig-Daten."))?;
-        impala_tools::undo(&mut *inner, &undo).map_err(invalid)?;
+        impala_tools::undo(&mut inner.session, &undo).map_err(invalid)?;
         // Die Karte neu aus dem Chat holen (das Zurückspielen hat den Chat nicht verändert).
         if let Some(m) = messages.iter_mut().find(|m| m["mid"] == message_id.as_str()) {
             m["undone"] = Value::Bool(true);
@@ -55,7 +55,7 @@ impl ImpalaCore {
             return env.semantic(&query_of(&args)).to_string();
         }
         let ctx = env.ctx();
-        match impala_tools::run_flat(&mut *guard(&self.inner), &ctx, &name, &args) {
+        match impala_tools::run_flat(&mut guard(&self.inner).session, &ctx, &name, &args) {
             Some((out, _)) => out.to_string(),
             None => json!({ "error": format!("Unbekanntes Werkzeug: impala_{name}") }).to_string(),
         }
@@ -64,6 +64,6 @@ impl ImpalaCore {
     /// Änderungs-Satz (`undo` einer Änderungs-Karte, JSON) direkt zurückspielen.
     pub fn undo_ai_changes(&self, undo_json: String) -> Result<(), CoreError> {
         let set: Value = serde_json::from_str(&undo_json).map_err(|e| invalid(format!("Rückgängig-Daten: {e}")))?;
-        impala_tools::undo(&mut *self.lock(), &set).map_err(invalid)
+        impala_tools::undo(&mut self.lock().session, &set).map_err(invalid)
     }
 }

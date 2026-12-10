@@ -18,7 +18,14 @@ impl ImpalaCore {
     }
 
     pub fn load_info(&self) -> LoadInfo {
-        self.lock().load.clone()
+        let l = self.lock().load.clone();
+        LoadInfo {
+            event_count: l.event_count,
+            max_seq: l.max_seq,
+            replayed: l.replayed,
+            checkpoint_used: l.checkpoint_used,
+            checkpoint_reject: l.checkpoint_reject,
+        }
     }
 
     /// Versatz der Geräteuhr gegen einen Server in ms (positiv = Gerät geht vor).
@@ -142,7 +149,7 @@ impl ImpalaCore {
     /// Volltextsuche über Titel, Inhalt und Handschrift-Text.
     pub fn search(&self, query: String, include_archived: bool) -> Vec<SearchHit> {
         let mut guard = self.lock();
-        let inner = &mut *guard;
+        let inner = &mut guard.session;
         let hits = inner.search.search(&inner.model, &query, include_archived);
         let pages = &inner.model.state().pages;
         hits.into_iter()
@@ -161,7 +168,7 @@ impl ImpalaCore {
     /// während die Oberfläche bedient wird. Fehler beim Verdichten sind harmlos und werden übersprungen.
     pub fn save_checkpoint(&self) -> Result<CheckpointResult, CoreError> {
         let mut guard = self.lock();
-        let inner = &mut *guard;
+        let inner = &mut guard.session;
         let _ = inner.compact_local(false);
         Ok(match inner.model.save_checkpoint(&mut inner.storage)? {
             CheckpointSave::Written => CheckpointResult::Written,

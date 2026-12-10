@@ -1,0 +1,19 @@
+[package]
+name = "impala-app"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Sitzung der nativen Apps: SQLite, Zustand, Suche und Uhr ohne UniFFI"
+
+[lints]
+workspace = true
+
+[dependencies]
+impala-heft = { path = "../impala-heft" }
+impala-model = { path = "../impala-model" }
+impala-srs = { path = "../impala-srs" }
+impala-storage = { path = "../impala-storage" }
+impala-tools = { path = "../impala-tools" }
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+uuid = { version = "1", features = ["v4"] }

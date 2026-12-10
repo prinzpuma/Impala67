@@ -160,7 +160,7 @@ impl ImpalaCore {
     /// Seiten, die per `[[Titel]]` auf diese verweisen.
     pub fn backlinks(&self, id: String) -> Vec<PageSummary> {
         let mut inner = self.lock();
-        let Inner { model, search, .. } = &mut *inner;
+        let impala_app::Session { model, search, .. } = &mut inner.session;
         let ids = search.backlinks(model, &id);
         let state = model.state();
         summaries(ids.iter().filter_map(|i| state.pages.get(i)).collect())

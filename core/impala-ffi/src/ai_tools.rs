@@ -1,6 +1,6 @@
 //! KI-Werkzeuge der nativen Apps. `inspect` und `change` (samt Rückgängig) führt das Kern-Crate
-//! `impala-tools` aus – dieselbe Implementierung wie in der PWA; hier nur die Anbindung an den
-//! Kern ([`Host`] für [`Inner`]) und was nur die Plattform kann (`calculate`, Heftseite als Bild,
+//! `impala-tools` aus – dieselbe Implementierung wie in der PWA, angebunden an die Sitzung
+//! (`impala_tools::Host` für `impala_app::Session`); hier nur, was nur die Plattform kann (`calculate`, Heftseite als Bild,
 //! Rückfragen, Bedeutungssuche) über [`AiPlatform`].
 
 use std::cell::RefCell;
@@ -8,14 +8,12 @@ use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use impala_ai::{HeftPage, HeftPageContent, LocalTime, ToolExecutor, ToolOutput};
-use impala_model::Model;
-use impala_model::search::NoteSearch;
-use impala_tools::{Context, Host};
+use impala_tools::Context;
 use serde_json::{Value, json};
 
 use crate::ai::{AiPlatform, HttpHandle};
 use crate::rag::SemanticSearch;
-use crate::{CoreError, ImpalaCore, Inner, Shared, guard, invalid, not_found};
+use crate::{CoreError, ImpalaCore, Shared, guard, invalid, not_found};
 
 mod api;
 
@@ -39,22 +37,6 @@ fn truthy_at(v: &Value, k: &str) -> bool {
 
 fn query_of(a: &Value) -> String {
     a.get("query").and_then(Value::as_str).unwrap_or_default().to_owned()
-}
-
-/// Jedes Werkzeug-Event wird wie jede andere Änderung sofort gespeichert und an den Sync gemeldet.
-impl Host for Inner {
-    fn model(&self) -> &Model {
-        &self.model
-    }
-    fn model_search(&mut self) -> (&Model, &mut NoteSearch) {
-        (&self.model, &mut self.search)
-    }
-    fn dispatch(&mut self, kind: &str, payload: Value) -> Result<(), String> {
-        Inner::dispatch(self, kind, payload).map(drop).map_err(|e| e.to_string())
-    }
-    fn new_id(&mut self) -> String {
-        new_id()
-    }
 }
 
 /// Umgebung eines KI-Laufs: führt die Werkzeuge aus und stellt Rückfragen über die Plattform.
@@ -113,7 +95,7 @@ impl Env<'_> {
         };
         let args = json!({ "kind": "search", "query": query });
         let mut out = json!({ "info": info });
-        if let Some((Value::Object(k), _)) = impala_tools::run(&mut *guard(self.core), &self.ctx(), "inspect", &args)
+        if let Some((Value::Object(k), _)) = impala_tools::run(&mut guard(self.core).session, &self.ctx(), "inspect", &args)
             && let Some(o) = out.as_object_mut()
         {
             o.extend(k);
@@ -129,7 +111,7 @@ impl Env<'_> {
             "inspect" | "change" => {
                 let ctx = self.ctx();
                 // `change` schreibt: Sperre mit Änderungsmeldung, damit die Oberfläche sofort nachzieht.
-                impala_tools::run(&mut *guard(self.core), &ctx, name, a).unwrap_or((Value::Null, None))
+                impala_tools::run(&mut guard(self.core).session, &ctx, name, a).unwrap_or((Value::Null, None))
             }
             other => {
                 let text = self.platform.and_then(|p| p.run_tool(other.to_owned(), a.to_string()));

@@ -154,7 +154,7 @@ impl ImpalaCore {
                 .collect();
         }
         let mut guard = self.lock();
-        let inner = &mut *guard;
+        let inner = &mut guard.session;
         let hits = inner.search.search(&inner.model, ql, true);
         let state = inner.model.state();
         hits.into_iter()

@@ -899,22 +899,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "impala-core"
+name = "impala-app"
 version = "0.1.0"
 dependencies = [
- "impala-ai",
- "impala-crypto",
- "impala-drive",
- "impala-fach",
  "impala-heft",
- "impala-markdown",
  "impala-model",
- "impala-net",
- "impala-scan",
- "impala-search",
  "impala-srs",
  "impala-storage",
- "impala-sync",
+ "impala-tools",
+ "serde_json",
+ "uuid",
 ]
 
 [[package]]
@@ -958,6 +952,7 @@ version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
  "impala-ai",
+ "impala-app",
  "impala-crypto",
  "impala-drive",
  "impala-fach",
