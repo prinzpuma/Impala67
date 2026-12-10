@@ -30,7 +30,7 @@ use impala_storage::{Blob, Storage, Write};
 use serde_json::{Value, json};
 
 use crate::ai::setting_text;
-use crate::{ImpalaCore, Inner, Shared, lock};
+use crate::{ImpalaCore, Inner, Shared, guard};
 
 /// Fehler der semantischen Suche.
 #[derive(Debug, uniffi::Error)]
@@ -142,7 +142,7 @@ pub fn local_embedding_model(model_dir: String) -> LocalEmbeddingModel {
 #[uniffi::export]
 pub fn embedding_setup(core: Arc<ImpalaCore>, model_dir: String) -> EmbeddingSetup {
     let shared = core.shared();
-    let inner = lock(&shared);
+    let inner = guard(&shared);
     let (model, provider_id) = (setting_text(&inner, "embedModel"), setting_text(&inner, "embedProviderId"));
     if !model.is_empty() && (provider_id == "local" || model.starts_with("local:")) {
         EmbeddingSetup::Local { downloaded: model_present(Path::new(&model_dir)) }
@@ -376,8 +376,8 @@ fn stamp_of(inner: &Inner, id: &str) -> String {
     pg.updated().to_owned()
 }
 
-fn record_of(v: &Value) -> Option<VecRecord> {
-    match serde_json::from_value::<VecEntry>(v.clone()).ok()? {
+fn record_of(v: Value) -> Option<VecRecord> {
+    match serde_json::from_value::<VecEntry>(v).ok()? {
         VecEntry::Page(r) => Some(r),
         VecEntry::Card(_) => None,
     }
@@ -409,7 +409,7 @@ impl SemanticSearch {
     fn index_one(&self, id: &str) -> Result<Outcome, SearchFailure> {
         let ident = self.embedder.identity();
         let (source, previous) = {
-            let inner = lock(&self.core);
+            let inner = guard(&self.core);
             let previous = inner.storage.vec(id).map_err(storage_err)?;
             (source_of(&inner, id), previous)
         };
@@ -418,11 +418,11 @@ impl SemanticSearch {
             if previous.is_none() {
                 return Ok(Outcome::Unchanged);
             }
-            lock(&self.core).storage.apply(vec![Write::DeleteVec(id.to_owned())]).map_err(storage_err)?;
+            guard(&self.core).storage.apply(vec![Write::DeleteVec(id.to_owned())]).map_err(storage_err)?;
             self.mark_dirty();
             return Ok(Outcome::Removed);
         };
-        let previous = previous.as_ref().and_then(record_of);
+        let previous = previous.and_then(record_of);
         let mut plan = ReindexPlan::new(chunks, previous.as_ref(), &ident);
         let missing = plan.missing();
         for batch in missing.chunks(EMBEDDING_BATCH_SIZE) {
@@ -434,7 +434,7 @@ impl SemanticSearch {
         // Kompakte Zahlen (kürzeste f32-Schreibweise) statt der langen f64-Form von `to_value`.
         let value: Value =
             serde_json::from_str(&serde_json::to_string(&record).map_err(storage_err)?).map_err(storage_err)?;
-        let mut inner = lock(&self.core);
+        let mut inner = guard(&self.core);
         if stamp_of(&inner, id) != stamp {
             return Ok(Outcome::Unchanged); // inzwischen geändert: der nächste Lauf holt es nach
         }
@@ -447,7 +447,7 @@ impl SemanticSearch {
     /// Veraltete Seiten und Einträge ohne Seite.
     fn plan(&self) -> Result<(Vec<String>, Vec<String>), SearchFailure> {
         let ident = self.embedder.identity();
-        let inner = lock(&self.core);
+        let inner = guard(&self.core);
         // Nur die Kopfdaten: Die Vektoren aller Seiten zu parsen hielte die Sperre unnötig lange.
         let stored: HashMap<String, Value> = inner.storage.vec_headers().map_err(storage_err)?.into_iter().collect();
         let state = inner.model.state();
@@ -471,7 +471,7 @@ impl SemanticSearch {
     }
 
     fn page_meta(&self) -> HashMap<String, PageMeta> {
-        let inner = lock(&self.core);
+        let inner = guard(&self.core);
         let state = inner.model.state();
         let pages: Vec<(String, PageMeta)> = state
             .pages
@@ -491,11 +491,12 @@ impl SemanticSearch {
 
     fn built_index<'a>(&self, cache: &'a mut Cache) -> Result<&'a VectorIndex, SearchFailure> {
         if cache.index.is_none() {
-            let stored = lock(&self.core).storage.vecs().map_err(storage_err)?;
+            let stored = guard(&self.core).storage.vecs().map_err(storage_err)?;
+            // Die Sperre gilt nur fürs Lesen; geparst wird danach, ohne jeden Eintrag zu kopieren.
             let records: Vec<(String, VecRecord)> = stored
-                .iter()
+                .into_iter()
                 .filter(|(k, _)| !k.starts_with(GRAPH_CARD_PREFIX))
-                .filter_map(|(k, v)| Some((k.clone(), record_of(v)?)))
+                .filter_map(|(k, v)| Some((k, record_of(v)?)))
                 .collect();
             let ident = self.embedder.identity();
             cache.index = Some(VectorIndex::build(records.iter().map(|(k, r)| (k.as_str(), r)), &ident));
@@ -563,7 +564,7 @@ impl SemanticSearch {
         let mut report = IndexReport { indexed: 0, embedded_chunks: 0, removed: 0, remaining: 0 };
         if !orphans.is_empty() {
             let writes = orphans.iter().map(|k| Write::DeleteVec(k.clone())).collect();
-            lock(&self.core).storage.apply(writes).map_err(storage_err)?;
+            guard(&self.core).storage.apply(writes).map_err(storage_err)?;
             report.removed += orphans.len() as u32;
             self.mark_dirty();
         }
@@ -597,7 +598,7 @@ impl SemanticSearch {
         }
         if !failed.is_empty() {
             // Das Einbetten geht, nur diese Seiten nicht: bis zu ihrer nächsten Änderung überspringen.
-            let inner = lock(&self.core);
+            let inner = guard(&self.core);
             let mut skipped = self.skipped.lock().unwrap_or_else(|e| e.into_inner());
             for (id, _) in failed {
                 skipped.insert(id.clone(), stamp_of(&inner, id));
@@ -616,7 +617,7 @@ impl SemanticSearch {
     /// Volltext einer PDF (Datei-ID `file:…`) speichern; er fließt beim nächsten Indexieren der Seite ein.
     pub fn store_pdf_text(&self, file_id: String, text: String) -> Result<(), SearchFailure> {
         let blob = Blob { bytes: text.into_bytes(), meta: Some(json!({ "type": "text/plain" })) };
-        lock(&self.core)
+        guard(&self.core)
             .storage
             .apply(vec![Write::PutBlob(format!("pdftext:{file_id}"), blob)])
             .map(drop)

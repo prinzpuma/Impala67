@@ -201,19 +201,19 @@ fn write_state(inner: &mut Inner, state: &DriveState) -> Result<(), StoreError> 
 
 impl DriveStore for NativeDriveStore {
     async fn load_state(&self) -> Result<DriveState, StoreError> {
-        read_state(&crate::lock(&self.core))
+        read_state(&crate::guard(&self.core))
     }
 
     async fn save_state(&mut self, state: &DriveState) -> Result<(), StoreError> {
-        write_state(&mut crate::lock(&self.core), state)
+        write_state(&mut crate::guard(&self.core), state)
     }
 
     async fn max_seq(&self) -> Result<u64, StoreError> {
-        crate::lock(&self.core).storage.log_info().map(|i| i.max_seq).map_err(store_err)
+        crate::guard(&self.core).storage.log_info().map(|i| i.max_seq).map_err(store_err)
     }
 
     async fn events_between(&self, after: u64, up_to: u64) -> Result<Vec<Value>, StoreError> {
-        let events = crate::lock(&self.core).storage.events_after(after, Some(up_to), None).map_err(store_err)?;
+        let events = crate::guard(&self.core).storage.events_after(after, Some(up_to), None).map_err(store_err)?;
         Ok(events.into_iter().map(Value::Object).collect())
     }
 
@@ -223,8 +223,7 @@ impl DriveStore for NativeDriveStore {
         unsynced_after_seq: u64,
         allow_secrets: bool,
     ) -> Result<ImportOutcome, StoreError> {
-        let found = crate::lock(&self.core).import_remote(&payload, unsynced_after_seq, "drive", allow_secrets);
-        crate::changes::notify(&self.core);
+        let found = crate::guard(&self.core).import_remote(&payload, unsynced_after_seq, "drive", allow_secrets);
         let found = found.map_err(store_err)?;
         Ok(ImportOutcome {
             added: found.imported_count,
@@ -235,26 +234,26 @@ impl DriveStore for NativeDriveStore {
     }
 
     async fn known_ids(&self, ids: &[String]) -> Result<Vec<String>, StoreError> {
-        crate::lock(&self.core).storage.known_ids(ids).map(|s| s.into_iter().collect()).map_err(store_err)
+        crate::guard(&self.core).storage.known_ids(ids).map(|s| s.into_iter().collect()).map_err(store_err)
     }
 
     async fn export_snapshot(&self, redact_secrets: bool, exported_at: &str) -> Result<String, StoreError> {
         let opts = ExportOptions { include_blobs: false, redact_secrets, exported_at: exported_at.to_owned() };
-        crate::lock(&self.core).storage.export_all(&opts).map_err(store_err)
+        crate::guard(&self.core).storage.export_all(&opts).map_err(store_err)
     }
 
     async fn blob_ids(&self) -> Result<Vec<String>, StoreError> {
-        crate::lock(&self.core).storage.blob_keys().map_err(store_err)
+        crate::guard(&self.core).storage.blob_keys().map_err(store_err)
     }
 
     async fn get_blob(&self, id: &str) -> Result<Option<LocalBlob>, StoreError> {
-        let blob = crate::lock(&self.core).storage.blob(id).map_err(store_err)?;
+        let blob = crate::guard(&self.core).storage.blob(id).map_err(store_err)?;
         Ok(blob.map(|b| LocalBlob { meta: b.meta.unwrap_or(Value::Null), data: b.bytes }))
     }
 
     async fn put_blob(&mut self, id: &str, blob: LocalBlob) -> Result<(), StoreError> {
         let write = Write::PutBlob(id.to_owned(), Blob { bytes: blob.data, meta: Some(blob.meta) });
-        crate::lock(&self.core).storage.apply(vec![write]).map(drop).map_err(store_err)
+        crate::guard(&self.core).storage.apply(vec![write]).map(drop).map_err(store_err)
     }
 }
 
@@ -277,7 +276,7 @@ impl Clock for NativeClock {
     }
 
     fn set_offset_ms(&self, offset_ms: f64) {
-        crate::lock(&self.core).clock.set_offset(offset_ms.round() as i64);
+        crate::guard(&self.core).clock.set_offset(offset_ms.round() as i64);
     }
 }
 
@@ -384,7 +383,7 @@ fn run<H: HttpClient>(
         // Ein Durchgang zur Zeit; `stop()` gilt nur für den laufenden.
         stop.store(false, Ordering::Relaxed);
         out.loaded.store(0, Ordering::Relaxed);
-        backup.set_options(options(&crate::lock(&shared)));
+        backup.set_options(options(&crate::guard(&shared)));
         match cmd {
             Cmd::Sync(restore, listener, reply) => {
                 let mut on_phase = |p: Phase| {
@@ -451,19 +450,18 @@ impl DriveSync {
         });
         let (tx, rx) = mpsc::channel();
         let (thread_shared, thread_stop, thread_out) = (shared.clone(), stop.clone(), out.clone());
-        // `DriveBackup` ist nicht `Send` (RefCell): Es entsteht im Thread und bleibt dort.
-        thread::Builder::new()
-            .name("impala-drive".into())
-            .spawn(move || {
-                let backup = DriveBackup::new(
-                    Stoppable { http, stop: thread_stop.clone(), loaded },
-                    Tokens(tokens),
-                    NativeDriveStore { core: thread_shared.clone() },
-                    NativeClock { core: thread_shared.clone() },
-                );
-                run(backup, rx, thread_shared, thread_stop, thread_out)
-            })
-            .expect("Drive-Thread");
+        // `DriveBackup` ist nicht `Send` (RefCell): Es entsteht im Thread und bleibt dort. Startet der
+        // Thread nicht (Ressourcenmangel), scheitert jeder Aufruf mit „Drive-Thread beendet“ statt
+        // eines Panics über die FFI-Grenze.
+        let _ = thread::Builder::new().name("impala-drive".into()).spawn(move || {
+            let backup = DriveBackup::new(
+                Stoppable { http, stop: thread_stop.clone(), loaded },
+                Tokens(tokens),
+                NativeDriveStore { core: thread_shared.clone() },
+                NativeClock { core: thread_shared.clone() },
+            );
+            run(backup, rx, thread_shared, thread_stop, thread_out)
+        });
         Arc::new(DriveSync { core: shared, tx, out, stop })
     }
 
@@ -508,7 +506,7 @@ impl DriveSync {
 
     /// Modus, der gerade gilt (`backup` oder `sync`), und ob „Sync“ wählbar ist (nur ohne Cloudflare).
     pub fn mode(&self) -> DriveModeInfo {
-        let inner = crate::lock(&self.core);
+        let inner = crate::guard(&self.core);
         let cf = inner.model.state().settings.get("cfSyncKey");
         DriveModeInfo {
             mode: options(&inner).mode.as_str().to_owned(),
@@ -538,7 +536,7 @@ impl DriveSync {
     }
 
     pub fn status(&self) -> DriveStatus {
-        let state = read_state(&crate::lock(&self.core)).unwrap_or_default();
+        let state = read_state(&crate::guard(&self.core)).unwrap_or_default();
         DriveStatus {
             last_ok: state.last_ok,
             uploaded_seq: state.uploaded_seq.unwrap_or(0),
@@ -552,7 +550,7 @@ impl DriveSync {
     /// Vergisst den lokalen Drive-Stand (Dateiindex, Wasserstände, Geräte-ID). Beim Wechsel des
     /// Google-Kontos aufrufen, sonst gälte alles als schon hochgeladen. Die Daten bleiben.
     pub fn reset_state(&self) -> Result<(), CoreError> {
-        write_state(&mut crate::lock(&self.core), &DriveState::default())
+        write_state(&mut crate::guard(&self.core), &DriveState::default())
             .map_err(|e| CoreError::Storage { reason: e.0 })
     }
 }
@@ -583,9 +581,6 @@ pub struct DriveBackupView {
     pub snooze_ms: f64,
 }
 
-/// Wie viele Events auf einmal nach dem ältesten ungesicherten gesucht werden.
-const UNSAFE_SCAN_BATCH: usize = 500;
-
 /// Zustand der Datensicherheit aus Drive-Wasserstand und (falls aktiv) Cloudflare-Wasserstand.
 /// `cloudflare_uploaded_seq`: `Some(letzte hochgeladene seq)` bei aktivem Cloudflare-Sync, sonst `None`.
 /// `drive_active`: Drive ist angemeldet (oder wartet auf neue Anmeldung) – wie in backup-status.js
@@ -601,16 +596,9 @@ pub fn drive_backup_view(
     let drive = read_state(&inner).unwrap_or_default().uploaded_seq.unwrap_or(0);
     let protected =
         status::protected_seq(cloudflare_uploaded_seq.is_some(), cloudflare_uploaded_seq.unwrap_or(0), drive);
-    // In Etappen, bis das erste eigene Event über dem Wasserstand gefunden ist.
-    let mut since = None;
-    let mut after = protected;
-    while since.is_none() {
-        let Ok(batch) = inner.storage.events_after(after, None, Some(UNSAFE_SCAN_BATCH)) else { break };
-        let Some(last) = batch.last().and_then(|e| e.get("seq").and_then(Value::as_u64)) else { break };
-        let batch: Vec<Value> = batch.into_iter().map(Value::Object).collect();
-        since = status::first_unsafe_at(&batch, protected);
-        after = last;
-    }
+    // Nur das erste eigene Event über dem Wasserstand (Index), nicht das Log bis dorthin.
+    let first = inner.storage.first_own_event_after(protected).ok().flatten().map(Value::Object);
+    let since = first.and_then(|ev| status::first_unsafe_at(std::slice::from_ref(&ev), protected));
     let has_channel = cloudflare_uploaded_seq.is_some() || drive_active;
     let (level, unsafe_since) = status::backup_view(has_channel, since.as_deref(), now_ms);
     let level = match level {

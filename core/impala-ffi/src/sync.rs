@@ -177,23 +177,13 @@ pub(crate) fn allow_secrets(inner: &Inner) -> bool {
 /// Aufruf der Oberfläche wartet (wie `checkpoint-scheduler.js` der PWA nicht nach jedem Sync).
 /// Das übernimmt die App beim Wechsel in den Hintergrund ([`ImpalaCore::save_checkpoint`]).
 pub(crate) fn settle_remote(shared: &Shared) {
-    let reloaded = {
-        let mut guard = crate::lock(shared);
-        let inner = &mut *guard;
-        if !std::mem::take(&mut inner.remote_imported) {
-            return;
-        }
-        let reload = !inner.model.replay_ordered();
-        if reload && inner.reload().is_err() {
-            return;
-        }
-        if reload {
-            inner.note_everything(true);
-        }
-        reload
-    };
-    if reloaded {
-        crate::changes::notify(shared);
+    // Gemeldet wird beim Freigeben der Sperre.
+    let mut inner = crate::guard(shared);
+    if !std::mem::take(&mut inner.remote_imported) || inner.model.replay_ordered() {
+        return;
+    }
+    if inner.reload().is_ok() {
+        inner.note_everything(true);
     }
 }
 
@@ -302,7 +292,7 @@ impl NativeStore {
 
 impl SyncStore for NativeStore {
     async fn load_state(&self) -> SyncState {
-        let inner = crate::lock(&self.core);
+        let inner = crate::guard(&self.core);
         let get = |k: &str| inner.storage.meta(&self.key(k)).ok().flatten();
         let num = |k: &str| get(k).and_then(|v| v.parse().ok()).unwrap_or(0);
         SyncState {
@@ -324,21 +314,21 @@ impl SyncStore for NativeStore {
             Write::SetMeta(self.key("gen"), Some(s.generation.to_string())),
             Write::SetMeta(self.key("ignored"), ignored),
         ];
-        crate::lock(&self.core).storage.apply(writes).map(drop).map_err(store_err)
+        crate::guard(&self.core).storage.apply(writes).map(drop).map_err(store_err)
     }
 
     async fn max_seq(&self) -> Result<u64, StoreError> {
-        crate::lock(&self.core).storage.log_info().map(|i| i.max_seq).map_err(store_err)
+        crate::guard(&self.core).storage.log_info().map(|i| i.max_seq).map_err(store_err)
     }
 
     async fn events_after(&self, after_seq: u64, up_to_seq: u64) -> Result<Vec<Value>, StoreError> {
         let up_to = (up_to_seq != u64::MAX).then_some(up_to_seq);
-        let events = crate::lock(&self.core).storage.events_after(after_seq, up_to, None).map_err(store_err)?;
+        let events = crate::guard(&self.core).storage.events_after(after_seq, up_to, None).map_err(store_err)?;
         Ok(events.into_iter().map(Value::Object).collect())
     }
 
     fn filter_for_upload(&self, events: Vec<Value>) -> Vec<Value> {
-        if allow_secrets(&crate::lock(&self.core)) {
+        if allow_secrets(&crate::guard(&self.core)) {
             return events;
         }
         events
@@ -353,18 +343,17 @@ impl SyncStore for NativeStore {
     async fn import_remote(&mut self, events: Vec<Value>, unsynced_after_seq: u64) -> Result<(), StoreError> {
         let payload = json!({ "app": "impala67", "events": events });
         let found = {
-            let mut inner = crate::lock(&self.core);
+            let mut inner = crate::guard(&self.core);
             let allow = allow_secrets(&inner);
             inner.import_remote(&payload, unsynced_after_seq, "cloudflare", allow)
         };
-        crate::changes::notify(&self.core);
         self.conflicts += found.map_err(store_err)?.conflicts.len();
         Ok(())
     }
 
     fn page_texts(&self) -> PageTexts {
         let mut texts = PageTexts::default();
-        for (id, page) in crate::lock(&self.core).model.state().pages.iter() {
+        for (id, page) in crate::guard(&self.core).model.state().pages.iter() {
             texts.add_page(id);
             page.for_each_text(|t| texts.add_text(t));
         }
@@ -372,17 +361,17 @@ impl SyncStore for NativeStore {
     }
 
     async fn blob_ids(&self) -> Result<Vec<String>, StoreError> {
-        crate::lock(&self.core).storage.blob_keys().map_err(store_err)
+        crate::guard(&self.core).storage.blob_keys().map_err(store_err)
     }
 
     async fn get_blob(&self, id: &str) -> Result<Option<LocalBlob>, StoreError> {
-        let blob = crate::lock(&self.core).storage.blob(id).map_err(store_err)?;
+        let blob = crate::guard(&self.core).storage.blob(id).map_err(store_err)?;
         Ok(blob.map(|b| LocalBlob { meta: b.meta.unwrap_or_else(|| json!({})), data: b.bytes }))
     }
 
     async fn put_blob(&mut self, id: &str, blob: LocalBlob) -> Result<(), StoreError> {
         let write = Write::PutBlob(id.to_owned(), Blob { bytes: blob.data, meta: Some(blob.meta) });
-        crate::lock(&self.core).storage.apply(vec![write]).map(drop).map_err(store_err)
+        crate::guard(&self.core).storage.apply(vec![write]).map(drop).map_err(store_err)
     }
 }
 
@@ -503,7 +492,7 @@ impl CloudSync {
         listener: Option<Arc<dyn SyncListener>>,
     ) -> Arc<CloudSync> {
         let shared = core.shared();
-        let client_id = crate::lock(&shared).device_id();
+        let client_id = crate::guard(&shared).device_id();
         let endpoint = Endpoint::new(base_url, &creds, &client_id);
         let store =
             NativeStore { core: shared.clone(), prefix: format!("cloudflare:{}:", creds.user_id), conflicts: 0 };
@@ -515,21 +504,20 @@ impl CloudSync {
         let (tx, rx) = mpsc::channel();
         let (stop_tx, stop_rx) = mpsc::channel();
         // Der Client ist nicht `Send` (Fortschritts-Rückruf, Zufallsquelle): Er entsteht im Thread und bleibt dort.
+        // Startet der Thread nicht (Ressourcenmangel), scheitert jeder Aufruf mit „Sync-Thread beendet“
+        // statt eines Panics über die FFI-Grenze.
         let (thread_out, base_url, thread_id) = (out.clone(), base_url.to_owned(), client_id.clone());
-        thread::Builder::new()
-            .name("impala-sync".into())
-            .spawn(move || {
-                let mut client = block_on(SyncClient::new(http, store, &base_url, &creds, &thread_id));
-                if let Some(l) = listener.clone() {
-                    client.on_progress(move |p| l.on_progress(p.label.to_owned(), p.current, p.total));
-                }
-                let _ = stop_tx.send(client.stop_flag());
-                run(client, rx, thread_out, listener)
-            })
-            .expect("Sync-Thread");
+        let _ = thread::Builder::new().name("impala-sync".into()).spawn(move || {
+            let mut client = block_on(SyncClient::new(http, store, &base_url, &creds, &thread_id));
+            if let Some(l) = listener.clone() {
+                client.on_progress(move |p| l.on_progress(p.label.to_owned(), p.current, p.total));
+            }
+            let _ = stop_tx.send(client.stop_flag());
+            run(client, rx, thread_out, listener)
+        });
         let stop = stop_rx.recv().unwrap_or_default();
         let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
-        crate::lock(&shared).sync_tx = Some((id, tx.clone()));
+        crate::guard(&shared).sync_tx = Some((id, tx.clone()));
         Arc::new(CloudSync { id, core: shared, tx, out, stop, client_id, endpoint })
     }
 
@@ -555,7 +543,7 @@ impl CloudSync {
 
 impl Drop for CloudSync {
     fn drop(&mut self) {
-        let mut inner = crate::lock(&self.core);
+        let mut inner = crate::guard(&self.core);
         if inner.sync_tx.as_ref().is_some_and(|(id, _)| *id == self.id) {
             inner.sync_tx = None;
         }
@@ -594,11 +582,11 @@ impl CloudSync {
     /// fehlt (z. B. Heft-Striche, die nur andere Geräte zeigen). Löscht nichts, weder hier noch auf
     /// dem Server. Liefert, wie viele Events neu ins Log kamen.
     pub fn refetch_all(&self) -> Result<RefetchReport, SyncFailure> {
-        let info = || crate::lock(&self.core).storage.log_info().map_or((0, 0), |i| (i.count, i.max_seq));
+        let info = || crate::guard(&self.core).storage.log_info().map_or((0, 0), |i| (i.count, i.max_seq));
         let (before, before_seq) = info();
         let pass = self.pass(Cmd::Refetch)?;
         // Was neu kam (höchstens 20, Typ · Zeit · ID): Hinweis, warum es diesem Gerät fehlte.
-        let events = crate::lock(&self.core).storage.events_after(before_seq, None, Some(20)).unwrap_or_default();
+        let events = crate::guard(&self.core).storage.events_after(before_seq, None, Some(20)).unwrap_or_default();
         let added_events = events
             .iter()
             .filter(|e| e.get("_remote").is_some_and(|v| v.as_bool() == Some(true)))
@@ -654,7 +642,7 @@ impl CloudSync {
 
     /// Erste Nachricht nach dem Verbinden; trägt den aktuellen Begrüßungsnamen als Kontonamen.
     pub fn ws_auth_message(&self) -> String {
-        let settings = serde_json::to_value(&crate::lock(&self.core).model.state().settings).unwrap_or_default();
+        let settings = serde_json::to_value(&crate::guard(&self.core).model.state().settings).unwrap_or_default();
         self.endpoint.ws_auth_message(settings.get("homeUserName").and_then(|v| v.as_str()).unwrap_or(""))
     }
 }

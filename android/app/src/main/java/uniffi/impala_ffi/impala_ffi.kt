@@ -3773,7 +3773,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_aiassistant_is_running() != 8208.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_aiassistant_refine() != 44936.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_aiassistant_refine() != 30567.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_aiassistant_run() != 50709.toShort()) {
@@ -3902,7 +3902,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_active_plain_cards() != 4946.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_add_file() != 41519.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_add_file() != 32184.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_add_grade() != 22455.toShort()) {
@@ -3917,7 +3917,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_ai_ping_provider() != 55509.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_ancestors_of() != 28158.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_ancestors_of() != 14163.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_archive_card() != 18052.toShort()) {
@@ -4067,7 +4067,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_export_json() != 54264.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_file() != 18336.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_file() != 41883.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_find_page_by_title() != 36812.toShort()) {
@@ -4244,7 +4244,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_home_articles() != 20833.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_import_json() != 38107.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_import_json() != 63222.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_learning_seconds_total() != 19000.toShort()) {
@@ -4337,7 +4337,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_pattern_data() != 63352.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_recent_pages() != 24241.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_recent_pages() != 10769.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_rename_deck() != 23668.toShort()) {
@@ -4379,7 +4379,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_save_chat() != 5723.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_save_checkpoint() != 40891.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_save_checkpoint() != 60493.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_save_home_article() != 64360.toShort()) {
@@ -4388,7 +4388,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_save_learning_session() != 4327.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_search() != 61513.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_search() != 37536.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_card_suspended() != 65046.toShort()) {
@@ -4397,7 +4397,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_change_listener() != 62570.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_clock_offset() != 60278.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_clock_offset() != 53767.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_cover_image() != 56527.toShort()) {
@@ -4478,7 +4478,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_update_card() != 27976.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_update_page() != 55952.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_update_page() != 10453.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_update_settings() != 17286.toShort()) {
@@ -4538,7 +4538,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_constructor_hefterasegesture_new() != 35899.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_constructor_impalacore_open() != 11930.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_constructor_impalacore_open() != 13257.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_constructor_impalacore_open_in_memory() != 24123.toShort()) {
@@ -5134,7 +5134,8 @@ public interface AiAssistantInterface {
     
     /**
      * Antwort umformulieren („Anpassen“: länger/gleich/kürzer). `history_json`: `[{ role, content }]`
-     * bis einschließlich der Antwort; der neue Text kommt gestreamt über `on_draft`. Abbruch mit `cancel`.
+     * bis einschließlich der Antwort; der neue Text kommt gestreamt über `on_draft`. Abbruch mit `cancel`;
+     * wie `run` einer zur Zeit (`Busy`).
      */
     fun `refine`(`historyJson`: kotlin.String, `instruction`: kotlin.String, `utcOffsetMinutes`: kotlin.Int, `listener`: AiListener?): kotlin.String
     
@@ -5313,7 +5314,8 @@ open class AiAssistant: Disposable, AutoCloseable, AiAssistantInterface
     
     /**
      * Antwort umformulieren („Anpassen“: länger/gleich/kürzer). `history_json`: `[{ role, content }]`
-     * bis einschließlich der Antwort; der neue Text kommt gestreamt über `on_draft`. Abbruch mit `cancel`.
+     * bis einschließlich der Antwort; der neue Text kommt gestreamt über `on_draft`. Abbruch mit `cancel`;
+     * wie `run` einer zur Zeit (`Busy`).
      */
     @Throws(AiFailure::class)override fun `refine`(`historyJson`: kotlin.String, `instruction`: kotlin.String, `utcOffsetMinutes`: kotlin.Int, `listener`: AiListener?): kotlin.String {
             return FfiConverterString.lift(
@@ -9209,7 +9211,7 @@ public object FfiConverterTypeHeftEraseGesture: FfiConverter<HeftEraseGesture, P
 
 /**
  * Der Kern einer nativen App: eine Datenbank, ein Zustand. Alle Methoden sind threadsicher
- * (intern serialisiert); lange Aufrufe (Ã–ffnen, Import, Export) gehÃ¶ren in einen Hintergrund-Thread.
+ * (intern serialisiert); lange Aufrufe (Öffnen, Import, Export) gehören in einen Hintergrund-Thread.
  */
 public interface ImpalaCoreInterface {
     
@@ -9219,8 +9221,8 @@ public interface ImpalaCoreInterface {
     fun `activePlainCards`(): List<PlainCard>
     
     /**
-     * Bild oder Datei speichern; liefert die ID fÃ¼r den Seiteninhalt (`img:â€¦` fÃ¼r Bilder, sonst
-     * `file:â€¦`, wie im Editor der PWA). Der Sync Ã¼bertrÃ¤gt sie mit der nÃ¤chsten SeitenÃ¤nderung.
+     * Bild oder Datei speichern; liefert die ID für den Seiteninhalt (`img:…` für Bilder, sonst
+     * `file:…`, wie im Editor der PWA). Der Sync überträgt sie mit der nächsten Seitenänderung.
      */
     fun `addFile`(`bytes`: kotlin.ByteArray, `mime`: kotlin.String, `name`: kotlin.String): kotlin.String
     
@@ -9249,7 +9251,7 @@ public interface ImpalaCoreInterface {
     fun `aiPingProvider`(`base`: kotlin.String, `key`: kotlin.String): AiPing
     
     /**
-     * Elternkette (Wurzel zuerst) fÃ¼r Brotkrumen.
+     * Elternkette (Wurzel zuerst) für Brotkrumen.
      */
     fun `ancestorsOf`(`id`: kotlin.String): List<PageSummary>
     
@@ -9510,7 +9512,7 @@ public interface ImpalaCoreInterface {
     fun `exportJson`(`includeBlobs`: kotlin.Boolean): kotlin.String
     
     /**
-     * Gespeichertes Bild bzw. Datei (`img:â€¦`, `file:â€¦`); `None`, solange es noch nicht geladen ist.
+     * Gespeichertes Bild bzw. Datei (`img:…`, `file:…`); `None`, solange es noch nicht geladen ist.
      */
     fun `file`(`id`: kotlin.String): FileData?
     
@@ -9813,7 +9815,7 @@ public interface ImpalaCoreInterface {
     fun `homeArticles`(`limit`: kotlin.UInt): List<HomeArticleInfo>
     
     /**
-     * Export der PWA (oder eines anderen GerÃ¤ts) einspielen; danach ist der Zustand neu geladen.
+     * Export der PWA (oder eines anderen Geräts) einspielen; danach ist der Zustand neu geladen.
      */
     fun `importJson`(`json`: kotlin.String): ImportSummary
     
@@ -9973,7 +9975,7 @@ public interface ImpalaCoreInterface {
     fun `patternData`(`livePages`: List<kotlin.String>?): PatternData
     
     /**
-     * Alle Seiten auÃŸerhalb von Papierkorb und Archiv, zuletzt geÃ¤nderte zuerst.
+     * Alle Seiten außerhalb von Papierkorb und Archiv, zuletzt geänderte zuerst.
      */
     fun `recentPages`(`limit`: kotlin.UInt): List<PageSummary>
     
@@ -10052,7 +10054,7 @@ public interface ImpalaCoreInterface {
     fun `saveChat`(`chat`: ChatData): kotlin.String
     
     /**
-     * Start-Schnappschuss schreiben (beim Wechsel in den Hintergrund oder nach vielen Ã„nderungen).
+     * Start-Schnappschuss schreiben (beim Wechsel in den Hintergrund oder nach vielen Änderungen).
      * Verdichtet vorher den Log, wenn fällig (wie `compactLocalIfDue` der PWA nach dem Sync): Das
      * liest den ganzen Log und hält die Kern-Sperre, gehört also nicht in einen Sync-Durchgang,
      * während die Oberfläche bedient wird. Fehler beim Verdichten sind harmlos und werden übersprungen.
@@ -10072,7 +10074,7 @@ public interface ImpalaCoreInterface {
     fun `saveLearningSession`(`input`: LearningSessionInput): kotlin.String
     
     /**
-     * Volltextsuche Ã¼ber Titel, Inhalt und Handschrift-Text.
+     * Volltextsuche über Titel, Inhalt und Handschrift-Text.
      */
     fun `search`(`query`: kotlin.String, `includeArchived`: kotlin.Boolean): List<SearchHit>
     
@@ -10087,7 +10089,7 @@ public interface ImpalaCoreInterface {
     fun `setChangeListener`(`listener`: ChangeListener?)
     
     /**
-     * Versatz der GerÃ¤teuhr gegen einen Server in ms (positiv = GerÃ¤t geht vor).
+     * Versatz der Geräteuhr gegen einen Server in ms (positiv = Gerät geht vor).
      */
     fun `setClockOffset`(`ms`: kotlin.Long)
     
@@ -10223,7 +10225,7 @@ public interface ImpalaCoreInterface {
     fun `updateCard`(`id`: kotlin.String, `front`: kotlin.String?, `back`: kotlin.String?, `deck`: kotlin.String?)
     
     /**
-     * Titel und/oder Inhalt einer Seite Ã¤ndern (`None` = unverÃ¤ndert).
+     * Titel und/oder Inhalt einer Seite ändern (`None` = unverändert).
      */
     fun `updatePage`(`id`: kotlin.String, `title`: kotlin.String?, `content`: kotlin.String?)
     
@@ -10239,7 +10241,7 @@ public interface ImpalaCoreInterface {
 
 /**
  * Der Kern einer nativen App: eine Datenbank, ein Zustand. Alle Methoden sind threadsicher
- * (intern serialisiert); lange Aufrufe (Ã–ffnen, Import, Export) gehÃ¶ren in einen Hintergrund-Thread.
+ * (intern serialisiert); lange Aufrufe (Öffnen, Import, Export) gehören in einen Hintergrund-Thread.
  */
 open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 {
@@ -10340,8 +10342,8 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Bild oder Datei speichern; liefert die ID fÃ¼r den Seiteninhalt (`img:â€¦` fÃ¼r Bilder, sonst
-     * `file:â€¦`, wie im Editor der PWA). Der Sync Ã¼bertrÃ¤gt sie mit der nÃ¤chsten SeitenÃ¤nderung.
+     * Bild oder Datei speichern; liefert die ID für den Seiteninhalt (`img:…` für Bilder, sonst
+     * `file:…`, wie im Editor der PWA). Der Sync überträgt sie mit der nächsten Seitenänderung.
      */
     @Throws(CoreException::class)override fun `addFile`(`bytes`: kotlin.ByteArray, `mime`: kotlin.String, `name`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(
@@ -10424,7 +10426,7 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Elternkette (Wurzel zuerst) fÃ¼r Brotkrumen.
+     * Elternkette (Wurzel zuerst) für Brotkrumen.
      */override fun `ancestorsOf`(`id`: kotlin.String): List<PageSummary> {
             return FfiConverterSequenceTypePageSummary.lift(
     callWithPointer {
@@ -11200,7 +11202,7 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Gespeichertes Bild bzw. Datei (`img:â€¦`, `file:â€¦`); `None`, solange es noch nicht geladen ist.
+     * Gespeichertes Bild bzw. Datei (`img:…`, `file:…`); `None`, solange es noch nicht geladen ist.
      */
     @Throws(CoreException::class)override fun `file`(`id`: kotlin.String): FileData? {
             return FfiConverterOptionalTypeFileData.lift(
@@ -12134,7 +12136,7 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Export der PWA (oder eines anderen GerÃ¤ts) einspielen; danach ist der Zustand neu geladen.
+     * Export der PWA (oder eines anderen Geräts) einspielen; danach ist der Zustand neu geladen.
      */
     @Throws(CoreException::class)override fun `importJson`(`json`: kotlin.String): ImportSummary {
             return FfiConverterTypeImportSummary.lift(
@@ -12608,7 +12610,7 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Alle Seiten auÃŸerhalb von Papierkorb und Archiv, zuletzt geÃ¤nderte zuerst.
+     * Alle Seiten außerhalb von Papierkorb und Archiv, zuletzt geänderte zuerst.
      */override fun `recentPages`(`limit`: kotlin.UInt): List<PageSummary> {
             return FfiConverterSequenceTypePageSummary.lift(
     callWithPointer {
@@ -12830,7 +12832,7 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Start-Schnappschuss schreiben (beim Wechsel in den Hintergrund oder nach vielen Ã„nderungen).
+     * Start-Schnappschuss schreiben (beim Wechsel in den Hintergrund oder nach vielen Änderungen).
      * Verdichtet vorher den Log, wenn fällig (wie `compactLocalIfDue` der PWA nach dem Sync): Das
      * liest den ganzen Log und hält die Kern-Sperre, gehört also nicht in einen Sync-Durchgang,
      * während die Oberfläche bedient wird. Fehler beim Verdichten sind harmlos und werden übersprungen.
@@ -12883,7 +12885,7 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Volltextsuche Ã¼ber Titel, Inhalt und Handschrift-Text.
+     * Volltextsuche über Titel, Inhalt und Handschrift-Text.
      */override fun `search`(`query`: kotlin.String, `includeArchived`: kotlin.Boolean): List<SearchHit> {
             return FfiConverterSequenceTypeSearchHit.lift(
     callWithPointer {
@@ -12927,7 +12929,7 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Versatz der GerÃ¤teuhr gegen einen Server in ms (positiv = GerÃ¤t geht vor).
+     * Versatz der Geräteuhr gegen einen Server in ms (positiv = Gerät geht vor).
      */override fun `setClockOffset`(`ms`: kotlin.Long)
         = 
     callWithPointer {
@@ -13335,7 +13337,7 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Titel und/oder Inhalt einer Seite Ã¤ndern (`None` = unverÃ¤ndert).
+     * Titel und/oder Inhalt einer Seite ändern (`None` = unverändert).
      */
     @Throws(CoreException::class)override fun `updatePage`(`id`: kotlin.String, `title`: kotlin.String?, `content`: kotlin.String?)
         = 
@@ -13381,7 +13383,7 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     companion object {
         
     /**
-     * Ã–ffnet (oder legt an) die Datenbank unter `db_path` und lÃ¤dt den Zustand.
+     * Öffnet (oder legt an) die Datenbank unter `db_path` und lädt den Zustand.
      */
     @Throws(CoreException::class) fun `open`(`dbPath`: kotlin.String): ImpalaCore {
             return FfiConverterTypeImpalaCore.lift(
@@ -18769,7 +18771,7 @@ data class LoadInfo (
     var `replayed`: kotlin.ULong, 
     var `checkpointUsed`: kotlin.Boolean, 
     /**
-     * Warum der Checkpoint nicht taugte (`missing`, `older-tail` â€¦).
+     * Warum der Checkpoint nicht taugte (`missing`, `older-tail` …).
      */
     var `checkpointReject`: kotlin.String?
 ) {
@@ -21142,11 +21144,11 @@ enum class CheckpointResult {
      */
     UNCHANGED,
     /**
-     * Fremd-Events kamen auÃŸer Reihenfolge: erst der nÃ¤chste Start schreibt wieder.
+     * Fremd-Events kamen außer Reihenfolge: erst der nächste Start schreibt wieder.
      */
     OUT_OF_ORDER,
     /**
-     * Im Log liegen noch nicht angewandte Events: spÃ¤ter erneut versuchen.
+     * Im Log liegen noch nicht angewandte Events: später erneut versuchen.
      */
     STALE;
     companion object
@@ -21303,7 +21305,7 @@ sealed class CoreException: kotlin.Exception() {
     }
     
     /**
-     * UngÃ¼ltige Eingabe der Plattform (kaputtes JSON, unbekannte Seite â€¦).
+     * Ungültige Eingabe der Plattform (kaputtes JSON, unbekannte Seite …).
      */
     class Invalid(
         

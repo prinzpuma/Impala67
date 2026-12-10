@@ -372,6 +372,14 @@ impl Storage for SqliteStorage {
         read_events(stmt.query([to_i64(after)]).map_err(db)?)
     }
 
+    fn first_own_event_after(&self, after: Seq) -> Result<Option<Object>, Error> {
+        let mut stmt = self
+            .conn
+            .prepare_cached("SELECT seq, body FROM events WHERE own = 1 AND seq > ?1 ORDER BY seq LIMIT 1")
+            .map_err(db)?;
+        Ok(read_events(stmt.query([to_i64(after)]).map_err(db)?)?.into_iter().next())
+    }
+
     fn event_at(&self, seq: Seq) -> Result<Option<Object>, Error> {
         let body: Option<String> = self
             .conn
@@ -647,5 +655,7 @@ mod tests {
         };
         assert_eq!(ids(0), ["a", "c"]);
         assert_eq!(ids(1), ["c"]);
+        let first = |after| s.first_own_event_after(after).unwrap().map(|e| e["seq"].as_u64().unwrap());
+        assert_eq!((first(0), first(1), first(3)), (Some(1), Some(3), None));
     }
 }

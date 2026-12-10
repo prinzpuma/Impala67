@@ -29,7 +29,7 @@ use serde_json::{Value, json};
 use crate::ai_tools::Env;
 use crate::chats::{ChatMessage, message_of};
 use crate::rag::SemanticSearch;
-use crate::{CoreError, ImpalaCore, Inner, Shared, guard, lock};
+use crate::{CoreError, ImpalaCore, Inner, Shared, guard};
 
 // ---------------------------------------------------------------------------
 // Einstellungen
@@ -477,7 +477,7 @@ impl AiAssistant {
     }
 
     fn prepare(&self, req: &AiRunRequest, text: &str) -> Result<Prepared, AiFailure> {
-        let mut inner = lock(&self.core);
+        let mut inner = guard(&self.core);
         let chat_id =
             if req.chat_id.trim().is_empty() { uuid::Uuid::new_v4().to_string() } else { req.chat_id.clone() };
         let (title, created, _, mut messages) = inner.chat_raw(&chat_id).unwrap_or_default();
@@ -657,7 +657,7 @@ impl AiAssistant {
     /// Einfache Antwort ohne Werkzeuge und ohne Chat (`AI.complete` der PWA: Wissensgraph, Notebook,
     /// Karten aus Problemzonen). Blockiert (Netz): aus einem Hintergrund-Thread rufen.
     pub fn complete(&self, prompt: String, system: Option<String>) -> Result<String, AiFailure> {
-        let resolved = resolve(&mut lock(&self.core), &self.options);
+        let resolved = resolve(&mut guard(&self.core), &self.options);
         let config = ChatConfig::resolve(&resolved.settings);
         let provider = HttpProvider::new(HttpHandle(self.http.clone()), config, resolved.request.clone());
         Ok(block_on(impala_ai::chat::complete(&provider, &prompt, system.as_deref()))?)
@@ -674,7 +674,7 @@ impl AiAssistant {
         listener: Option<Arc<dyn AiListener>>,
     ) -> Result<String, AiFailure> {
         let (_busy, cancel) = self.begin()?;
-        let resolved = resolve(&mut lock(&self.core), &self.options);
+        let resolved = resolve(&mut guard(&self.core), &self.options);
         let config = ChatConfig::resolve(&resolved.settings);
         let provider = HttpProvider::new(HttpHandle(self.http.clone()), config, resolved.request.clone());
         let history: Vec<impala_ai::Message> = serde_json::from_str::<Vec<Value>>(&history_json)

@@ -1,7 +1,7 @@
-//! UniFFI-HÃ¼lle des Kerns fÃ¼r native Apps (Kotlin, Swift, C#). Anders als die WASM-HÃ¼lle hÃ¤lt sie
-//! Speicher und Zustand selbst: [`ImpalaCore`] Ã¶ffnet eine SQLite-Datei, lÃ¤dt das Modell daraus,
-//! vergibt Event-IDs und Zeitstempel und schreibt jede Ã„nderung, bevor sie angewandt wird.
-//! Die Plattform zeichnet nur und ruft grobe Funktionen; Daten wandern als einfache DatensÃ¤tze.
+//! UniFFI-Hülle des Kerns für native Apps (Kotlin, Swift, C#). Anders als die WASM-Hülle hält sie
+//! Speicher und Zustand selbst: [`ImpalaCore`] öffnet eine SQLite-Datei, lädt das Modell daraus,
+//! vergibt Event-IDs und Zeitstempel und schreibt jede Änderung, bevor sie angewandt wird.
+//! Die Plattform zeichnet nur und ruft grobe Funktionen; Daten wandern als einfache Datensätze.
 
 mod ai;
 mod ai_status;
@@ -50,14 +50,14 @@ mod zone;
 
 use std::fmt;
 use std::sync::mpsc::Sender;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 use impala_model::search::NoteSearch;
 use impala_model::{CheckpointSave, Model, Page};
 use impala_storage::{ExportOptions, ImportOptions, SqliteStorage, Storage, StorageExt};
 use serde_json::{Value, json};
 
-use crate::changes::{ChangeListener, Changes};
+use crate::changes::{ChangeListener, Changes, CoreGuard, guard};
 use crate::clock::Clock;
 
 uniffi::setup_scaffolding!();
@@ -66,7 +66,7 @@ uniffi::setup_scaffolding!();
 pub enum CoreError {
     /// Lesen/Schreiben der Datenbank ist fehlgeschlagen (auch: Schema einer neueren App-Version).
     Storage { reason: String },
-    /// UngÃ¼ltige Eingabe der Plattform (kaputtes JSON, unbekannte Seite â€¦).
+    /// Ungültige Eingabe der Plattform (kaputtes JSON, unbekannte Seite …).
     Invalid { reason: String },
 }
 
@@ -98,7 +98,7 @@ pub struct LoadInfo {
     /// Nach dem Checkpoint (oder voll) abgespielte Events.
     pub replayed: u64,
     pub checkpoint_used: bool,
-    /// Warum der Checkpoint nicht taugte (`missing`, `older-tail` â€¦).
+    /// Warum der Checkpoint nicht taugte (`missing`, `older-tail` …).
     pub checkpoint_reject: Option<String>,
 }
 
@@ -172,9 +172,9 @@ pub enum CheckpointResult {
     Written,
     /// Nichts Neues seit dem letzten Checkpoint.
     Unchanged,
-    /// Fremd-Events kamen auÃŸer Reihenfolge: erst der nÃ¤chste Start schreibt wieder.
+    /// Fremd-Events kamen außer Reihenfolge: erst der nächste Start schreibt wieder.
     OutOfOrder,
-    /// Im Log liegen noch nicht angewandte Events: spÃ¤ter erneut versuchen.
+    /// Im Log liegen noch nicht angewandte Events: später erneut versuchen.
     Stale,
 }
 
@@ -226,10 +226,10 @@ struct Inner {
     search: NoteSearch,
     clock: Clock,
     load: LoadInfo,
-    /// Verbundener Sync (ID, Befehlskanal): erfÃ¤hrt jedes lokale Event.
+    /// Verbundener Sync (ID, Befehlskanal): erfährt jedes lokale Event.
     sync_tx: Option<(u64, Sender<sync::Cmd>)>,
     listener: Option<Arc<dyn ChangeListener>>,
-    /// Noch nicht gemeldete Ã„nderungen ([`changes::notify`]).
+    /// Noch nicht gemeldete Änderungen ([`changes::notify`]).
     pending: Changes,
     /// Seit dem letzten [`sync::settle_remote`] Fremd-Events übernommen.
     remote_imported: bool,
@@ -238,38 +238,7 @@ struct Inner {
 /// Zustand, den [`ImpalaCore`] und ein [`sync::CloudSync`] teilen.
 type Shared = Arc<Mutex<Inner>>;
 
-/// Genommene Kern-Sperre; merkt sich für den Profiler, wer sie hält ([`busy`]).
-struct Locked<'a>(MutexGuard<'a, Inner>);
-
-impl std::ops::Deref for Locked<'_> {
-    type Target = Inner;
-    fn deref(&self) -> &Inner {
-        &self.0
-    }
-}
-
-impl std::ops::DerefMut for Locked<'_> {
-    fn deref_mut(&mut self) -> &mut Inner {
-        &mut self.0
-    }
-}
-
-impl Drop for Locked<'_> {
-    fn drop(&mut self) {
-        busy::released();
-    }
-}
-
-#[track_caller]
-fn lock(shared: &Shared) -> Locked<'_> {
-    let site = std::panic::Location::caller();
-    // Ein Panic in einem frÃ¼heren Aufruf lÃ¤sst den Zustand stehen; weiterarbeiten statt abstÃ¼rzen.
-    let guard = shared.lock().unwrap_or_else(|e| e.into_inner());
-    busy::acquired(site);
-    Locked(guard)
-}
-
-/// Meta-SchlÃ¼ssel der GerÃ¤te-ID (Sync-Client-ID, unterdrÃ¼ckt das eigene Echo).
+/// Meta-Schlüssel der Geräte-ID (Sync-Client-ID, unterdrückt das eigene Echo).
 const DEVICE_ID_KEY: &str = "deviceId";
 
 impl Inner {
@@ -291,13 +260,13 @@ impl Inner {
         Ok(inner)
     }
 
-    /// Dauerhafte GerÃ¤te-ID; beim ersten Aufruf angelegt.
+    /// Dauerhafte Geräte-ID; beim ersten Aufruf angelegt.
     fn device_id(&mut self) -> String {
         if let Ok(Some(id)) = self.storage.meta(DEVICE_ID_KEY) {
             return id;
         }
         let id = uuid::Uuid::new_v4().to_string();
-        // Scheitert das Speichern, gilt die ID nur bis zum nÃ¤chsten Start (Echo-UnterdrÃ¼ckung leidet kurz).
+        // Scheitert das Speichern, gilt die ID nur bis zum nächsten Start (Echo-Unterdrückung leidet kurz).
         let _ = self.storage.apply(vec![impala_storage::Write::SetMeta(DEVICE_ID_KEY.into(), Some(id.clone()))]);
         id
     }
@@ -336,44 +305,10 @@ impl Inner {
 }
 
 /// Der Kern einer nativen App: eine Datenbank, ein Zustand. Alle Methoden sind threadsicher
-/// (intern serialisiert); lange Aufrufe (Ã–ffnen, Import, Export) gehÃ¶ren in einen Hintergrund-Thread.
+/// (intern serialisiert); lange Aufrufe (Öffnen, Import, Export) gehören in einen Hintergrund-Thread.
 #[derive(uniffi::Object)]
 pub struct ImpalaCore {
     inner: Shared,
-}
-
-/// Sperre auf den Zustand; meldet beim Freigeben gesammelte Ã„nderungen ([`changes::notify`]).
-struct CoreGuard<'a> {
-    guard: Option<Locked<'a>>,
-    shared: &'a Shared,
-}
-
-impl std::ops::Deref for CoreGuard<'_> {
-    type Target = Inner;
-    fn deref(&self) -> &Inner {
-        self.guard.as_ref().expect("Sperre")
-    }
-}
-
-impl std::ops::DerefMut for CoreGuard<'_> {
-    fn deref_mut(&mut self) -> &mut Inner {
-        self.guard.as_mut().expect("Sperre")
-    }
-}
-
-impl Drop for CoreGuard<'_> {
-    fn drop(&mut self) {
-        let pending = self.guard.take().is_some_and(|g| !g.pending.is_empty());
-        if pending {
-            changes::notify(self.shared);
-        }
-    }
-}
-
-/// Sperre mit Änderungsmeldung für Abläufe, die nur den geteilten Zustand halten (KI-Lauf, Drive).
-#[track_caller]
-fn guard(shared: &Shared) -> CoreGuard<'_> {
-    CoreGuard { guard: Some(lock(shared)), shared }
 }
 
 impl ImpalaCore {
@@ -390,7 +325,7 @@ impl ImpalaCore {
         self.inner.clone()
     }
 
-    /// `pageCreate`; `kind`: `Some("heft")` fÃ¼r ein Heft. Ohne `workspace_id` gilt der der
+    /// `pageCreate`; `kind`: `Some("heft")` für ein Heft. Ohne `workspace_id` gilt der der
     /// Elternseite, sonst `default`.
     fn create_page_of_kind(
         &self,
@@ -426,7 +361,7 @@ impl ImpalaCore {
 
 #[uniffi::export]
 impl ImpalaCore {
-    /// Ã–ffnet (oder legt an) die Datenbank unter `db_path` und lÃ¤dt den Zustand.
+    /// Öffnet (oder legt an) die Datenbank unter `db_path` und lädt den Zustand.
     #[uniffi::constructor]
     pub fn open(db_path: String) -> Result<Arc<Self>, CoreError> {
         Ok(ImpalaCore::new(Inner::open(SqliteStorage::open(&db_path)?)?))
@@ -442,7 +377,7 @@ impl ImpalaCore {
         self.lock().load.clone()
     }
 
-    /// Versatz der GerÃ¤teuhr gegen einen Server in ms (positiv = GerÃ¤t geht vor).
+    /// Versatz der Geräteuhr gegen einen Server in ms (positiv = Gerät geht vor).
     pub fn set_clock_offset(&self, ms: i64) {
         self.lock().clock.set_offset(ms);
     }
@@ -468,7 +403,7 @@ impl ImpalaCore {
         self.create_page_of_kind(title, content, parent_id, workspace_id, None)
     }
 
-    /// Titel und/oder Inhalt einer Seite Ã¤ndern (`None` = unverÃ¤ndert).
+    /// Titel und/oder Inhalt einer Seite ändern (`None` = unverändert).
     pub fn update_page(&self, id: String, title: Option<String>, content: Option<String>) -> Result<(), CoreError> {
         let mut inner = self.lock();
         if !inner.model.state().pages.contains_key(&id) {
@@ -530,12 +465,12 @@ impl ImpalaCore {
             .collect()
     }
 
-    /// Elternkette (Wurzel zuerst) fÃ¼r Brotkrumen.
+    /// Elternkette (Wurzel zuerst) für Brotkrumen.
     pub fn ancestors_of(&self, id: String) -> Vec<PageSummary> {
         summaries(self.lock().model.state().ancestors_of(&id))
     }
 
-    /// Alle Seiten auÃŸerhalb von Papierkorb und Archiv, zuletzt geÃ¤nderte zuerst.
+    /// Alle Seiten außerhalb von Papierkorb und Archiv, zuletzt geänderte zuerst.
     pub fn recent_pages(&self, limit: u32) -> Vec<PageSummary> {
         let inner = self.lock();
         let mut pages: Vec<&Page> = inner
@@ -600,7 +535,7 @@ impl ImpalaCore {
             .collect()
     }
 
-    /// Volltextsuche Ã¼ber Titel, Inhalt und Handschrift-Text.
+    /// Volltextsuche über Titel, Inhalt und Handschrift-Text.
     pub fn search(&self, query: String, include_archived: bool) -> Vec<SearchHit> {
         let mut guard = self.lock();
         let inner = &mut *guard;
@@ -616,7 +551,7 @@ impl ImpalaCore {
             .collect()
     }
 
-    /// Start-Schnappschuss schreiben (beim Wechsel in den Hintergrund oder nach vielen Ã„nderungen).
+    /// Start-Schnappschuss schreiben (beim Wechsel in den Hintergrund oder nach vielen Änderungen).
     /// Verdichtet vorher den Log, wenn fällig (wie `compactLocalIfDue` der PWA nach dem Sync): Das
     /// liest den ganzen Log und hält die Kern-Sperre, gehört also nicht in einen Sync-Durchgang,
     /// während die Oberfläche bedient wird. Fehler beim Verdichten sind harmlos und werden übersprungen.
@@ -632,8 +567,8 @@ impl ImpalaCore {
         })
     }
 
-    /// Bild oder Datei speichern; liefert die ID fÃ¼r den Seiteninhalt (`img:â€¦` fÃ¼r Bilder, sonst
-    /// `file:â€¦`, wie im Editor der PWA). Der Sync Ã¼bertrÃ¤gt sie mit der nÃ¤chsten SeitenÃ¤nderung.
+    /// Bild oder Datei speichern; liefert die ID für den Seiteninhalt (`img:…` für Bilder, sonst
+    /// `file:…`, wie im Editor der PWA). Der Sync überträgt sie mit der nächsten Seitenänderung.
     pub fn add_file(&self, bytes: Vec<u8>, mime: String, name: String) -> Result<String, CoreError> {
         let prefix = if mime.starts_with("image/") { "img:" } else { "file:" };
         let id = format!("{prefix}{}", uuid::Uuid::new_v4());
@@ -664,7 +599,7 @@ impl ImpalaCore {
         Ok(id)
     }
 
-    /// Gespeichertes Bild bzw. Datei (`img:â€¦`, `file:â€¦`); `None`, solange es noch nicht geladen ist.
+    /// Gespeichertes Bild bzw. Datei (`img:…`, `file:…`); `None`, solange es noch nicht geladen ist.
     pub fn file(&self, id: String) -> Result<Option<FileData>, CoreError> {
         let blob = self.lock().storage.blob(&id)?;
         Ok(blob.map(|b| {
@@ -681,7 +616,7 @@ impl ImpalaCore {
         Ok(inner.storage.export_all(&opts)?)
     }
 
-    /// Export der PWA (oder eines anderen GerÃ¤ts) einspielen; danach ist der Zustand neu geladen.
+    /// Export der PWA (oder eines anderen Geräts) einspielen; danach ist der Zustand neu geladen.
     pub fn import_json(&self, json: String) -> Result<ImportSummary, CoreError> {
         let mut inner = self.lock();
         let report = inner.storage.import_all(&json, &ImportOptions::default())?;
@@ -690,7 +625,7 @@ impl ImpalaCore {
                 inner.clock.observe(t);
             }
         }
-        // Neu laden statt einzeln anwenden: Importierte Events kÃ¶nnen Ã¤lter sein als vorhandene.
+        // Neu laden statt einzeln anwenden: Importierte Events können älter sein als vorhandene.
         inner.reload()?;
         Ok(ImportSummary {
             added: report.added as u64,

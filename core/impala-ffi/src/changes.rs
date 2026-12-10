@@ -1,12 +1,67 @@
-//! Änderungs-Meldungen an die Oberfläche. Jede angewandte Änderung (eigene wie fremde aus dem Sync)
-//! sammelt der Kern als [`Changes`]; nach dem Aufruf – außerhalb der Sperre, damit die Plattform
-//! im Rückruf gleich wieder lesen darf – geht die Sammlung an den [`ChangeListener`].
+//! Kern-Sperre und Änderungs-Meldungen an die Oberfläche. Jede angewandte Änderung (eigene wie
+//! fremde aus dem Sync) sammelt der Kern als [`Changes`]; beim Freigeben der Sperre – außerhalb
+//! von ihr, damit die Plattform im Rückruf gleich wieder lesen darf – geht die Sammlung an den
+//! [`ChangeListener`]. An den Zustand kommt man nur über [`guard`]; die rohe Sperre ist privat,
+//! damit keine Änderung ungemeldet bleibt.
 
-use std::sync::Arc;
+use std::sync::{Arc, MutexGuard};
 
 use impala_model::{Ids, LogEvent, Touched, touched};
 
-use crate::{ImpalaCore, Inner, Shared, lock};
+use crate::{ImpalaCore, Inner, Shared, busy};
+
+/// Genommene Kern-Sperre; merkt sich für den Profiler, wer sie hält ([`busy`]).
+struct Locked<'a>(MutexGuard<'a, Inner>);
+
+impl Drop for Locked<'_> {
+    fn drop(&mut self) {
+        busy::released();
+    }
+}
+
+#[track_caller]
+fn lock(shared: &Shared) -> Locked<'_> {
+    let site = std::panic::Location::caller();
+    // Ein Panic in einem früheren Aufruf lässt den Zustand stehen; weiterarbeiten statt abstürzen.
+    let guard = shared.lock().unwrap_or_else(|e| e.into_inner());
+    busy::acquired(site);
+    Locked(guard)
+}
+
+/// Sperre auf den Zustand; meldet beim Freigeben gesammelte Änderungen ([`notify`]).
+pub(crate) struct CoreGuard<'a> {
+    guard: Option<Locked<'a>>,
+    shared: &'a Shared,
+}
+
+impl std::ops::Deref for CoreGuard<'_> {
+    type Target = Inner;
+    fn deref(&self) -> &Inner {
+        // `None` nur während `drop`.
+        &self.guard.as_ref().expect("Sperre").0
+    }
+}
+
+impl std::ops::DerefMut for CoreGuard<'_> {
+    fn deref_mut(&mut self) -> &mut Inner {
+        &mut self.guard.as_mut().expect("Sperre").0
+    }
+}
+
+impl Drop for CoreGuard<'_> {
+    fn drop(&mut self) {
+        let pending = self.guard.take().is_some_and(|g| !g.0.pending.is_empty());
+        if pending {
+            notify(self.shared);
+        }
+    }
+}
+
+/// Die Kern-Sperre (für [`ImpalaCore`] wie für Hintergrund-Abläufe: Sync, Drive, KI, Suche).
+#[track_caller]
+pub(crate) fn guard(shared: &Shared) -> CoreGuard<'_> {
+    CoreGuard { guard: Some(lock(shared)), shared }
+}
 
 /// Rückruf der App. Kommt aus dem aufrufenden Thread oder dem Sync-Thread: schnell zurückkehren
 /// (z. B. auf den UI-Thread weiterreichen).
@@ -148,10 +203,11 @@ pub(crate) fn content_only(kind: &str, payload: &serde_json::Value) -> bool {
     }
 }
 
-/// Gesammelte Änderungen melden. Nur ohne gehaltene Sperre rufen.
-pub(crate) fn notify(shared: &Shared) {
+/// Gesammelte Änderungen melden (beim Freigeben von [`CoreGuard`]).
+fn notify(shared: &Shared) {
     let (changes, listener) = {
         let mut inner = lock(shared);
+        let inner = &mut inner.0;
         if inner.pending.is_empty() {
             return;
         }
@@ -209,6 +265,18 @@ mod tests {
         assert!(got[2].pages_meta);
         assert!(got[3].pages_all);
         assert_eq!(got[3].closed_pages, [id]);
+    }
+
+    #[test]
+    fn werkzeug_aenderungen_werden_sofort_gemeldet() {
+        let core = ImpalaCore::open_in_memory().unwrap();
+        let rec = Arc::new(Recorder::default());
+        core.set_change_listener(Some(rec.clone()));
+        let args = serde_json::json!({ "pages": [{ "title": "Neu", "content": "Text" }] }).to_string();
+        let out = core.run_mcp_tool("create_pages".into(), args, 0);
+        assert!(!out.contains("\"error\""), "{out}");
+        let got = rec.0.lock().unwrap().clone();
+        assert!(got.iter().any(|c| c.pages_meta && !c.pages.is_empty()), "{got:?}");
     }
 
     #[test]

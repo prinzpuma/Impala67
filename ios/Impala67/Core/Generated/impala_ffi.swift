@@ -645,7 +645,8 @@ public protocol AiAssistantProtocol: AnyObject, Sendable {
     
     /**
      * Antwort umformulieren („Anpassen“: länger/gleich/kürzer). `history_json`: `[{ role, content }]`
-     * bis einschließlich der Antwort; der neue Text kommt gestreamt über `on_draft`. Abbruch mit `cancel`.
+     * bis einschließlich der Antwort; der neue Text kommt gestreamt über `on_draft`. Abbruch mit `cancel`;
+     * wie `run` einer zur Zeit (`Busy`).
      */
     func refine(historyJson: String, instruction: String, utcOffsetMinutes: Int32, listener: AiListener?) throws  -> String
     
@@ -777,7 +778,8 @@ open func isRunning() -> Bool  {
     
     /**
      * Antwort umformulieren („Anpassen“: länger/gleich/kürzer). `history_json`: `[{ role, content }]`
-     * bis einschließlich der Antwort; der neue Text kommt gestreamt über `on_draft`. Abbruch mit `cancel`.
+     * bis einschließlich der Antwort; der neue Text kommt gestreamt über `on_draft`. Abbruch mit `cancel`;
+     * wie `run` einer zur Zeit (`Busy`).
      */
 open func refine(historyJson: String, instruction: String, utcOffsetMinutes: Int32, listener: AiListener?)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeAiFailure_lift) {
@@ -3453,7 +3455,7 @@ public func FfiConverterTypeHeftEraseGesture_lower(_ value: HeftEraseGesture) ->
 
 /**
  * Der Kern einer nativen App: eine Datenbank, ein Zustand. Alle Methoden sind threadsicher
- * (intern serialisiert); lange Aufrufe (Ã–ffnen, Import, Export) gehÃ¶ren in einen Hintergrund-Thread.
+ * (intern serialisiert); lange Aufrufe (Öffnen, Import, Export) gehören in einen Hintergrund-Thread.
  */
 public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     
@@ -3463,8 +3465,8 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func activePlainCards()  -> [PlainCard]
     
     /**
-     * Bild oder Datei speichern; liefert die ID fÃ¼r den Seiteninhalt (`img:â€¦` fÃ¼r Bilder, sonst
-     * `file:â€¦`, wie im Editor der PWA). Der Sync Ã¼bertrÃ¤gt sie mit der nÃ¤chsten SeitenÃ¤nderung.
+     * Bild oder Datei speichern; liefert die ID für den Seiteninhalt (`img:…` für Bilder, sonst
+     * `file:…`, wie im Editor der PWA). Der Sync überträgt sie mit der nächsten Seitenänderung.
      */
     func addFile(bytes: Data, mime: String, name: String) throws  -> String
     
@@ -3493,7 +3495,7 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func aiPingProvider(base: String, key: String)  -> AiPing
     
     /**
-     * Elternkette (Wurzel zuerst) fÃ¼r Brotkrumen.
+     * Elternkette (Wurzel zuerst) für Brotkrumen.
      */
     func ancestorsOf(id: String)  -> [PageSummary]
     
@@ -3754,7 +3756,7 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func exportJson(includeBlobs: Bool) throws  -> String
     
     /**
-     * Gespeichertes Bild bzw. Datei (`img:â€¦`, `file:â€¦`); `None`, solange es noch nicht geladen ist.
+     * Gespeichertes Bild bzw. Datei (`img:…`, `file:…`); `None`, solange es noch nicht geladen ist.
      */
     func file(id: String) throws  -> FileData?
     
@@ -4057,7 +4059,7 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func homeArticles(limit: UInt32)  -> [HomeArticleInfo]
     
     /**
-     * Export der PWA (oder eines anderen GerÃ¤ts) einspielen; danach ist der Zustand neu geladen.
+     * Export der PWA (oder eines anderen Geräts) einspielen; danach ist der Zustand neu geladen.
      */
     func importJson(json: String) throws  -> ImportSummary
     
@@ -4217,7 +4219,7 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func patternData(livePages: [String]?)  -> PatternData
     
     /**
-     * Alle Seiten auÃŸerhalb von Papierkorb und Archiv, zuletzt geÃ¤nderte zuerst.
+     * Alle Seiten außerhalb von Papierkorb und Archiv, zuletzt geänderte zuerst.
      */
     func recentPages(limit: UInt32)  -> [PageSummary]
     
@@ -4296,7 +4298,7 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func saveChat(chat: ChatData) throws  -> String
     
     /**
-     * Start-Schnappschuss schreiben (beim Wechsel in den Hintergrund oder nach vielen Ã„nderungen).
+     * Start-Schnappschuss schreiben (beim Wechsel in den Hintergrund oder nach vielen Änderungen).
      * Verdichtet vorher den Log, wenn fällig (wie `compactLocalIfDue` der PWA nach dem Sync): Das
      * liest den ganzen Log und hält die Kern-Sperre, gehört also nicht in einen Sync-Durchgang,
      * während die Oberfläche bedient wird. Fehler beim Verdichten sind harmlos und werden übersprungen.
@@ -4316,7 +4318,7 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func saveLearningSession(input: LearningSessionInput) throws  -> String
     
     /**
-     * Volltextsuche Ã¼ber Titel, Inhalt und Handschrift-Text.
+     * Volltextsuche über Titel, Inhalt und Handschrift-Text.
      */
     func search(query: String, includeArchived: Bool)  -> [SearchHit]
     
@@ -4331,7 +4333,7 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func setChangeListener(listener: ChangeListener?) 
     
     /**
-     * Versatz der GerÃ¤teuhr gegen einen Server in ms (positiv = GerÃ¤t geht vor).
+     * Versatz der Geräteuhr gegen einen Server in ms (positiv = Gerät geht vor).
      */
     func setClockOffset(ms: Int64) 
     
@@ -4467,7 +4469,7 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func updateCard(id: String, front: String?, back: String?, deck: String?) throws 
     
     /**
-     * Titel und/oder Inhalt einer Seite Ã¤ndern (`None` = unverÃ¤ndert).
+     * Titel und/oder Inhalt einer Seite ändern (`None` = unverändert).
      */
     func updatePage(id: String, title: String?, content: String?) throws 
     
@@ -4481,7 +4483,7 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
 }
 /**
  * Der Kern einer nativen App: eine Datenbank, ein Zustand. Alle Methoden sind threadsicher
- * (intern serialisiert); lange Aufrufe (Ã–ffnen, Import, Export) gehÃ¶ren in einen Hintergrund-Thread.
+ * (intern serialisiert); lange Aufrufe (Öffnen, Import, Export) gehören in einen Hintergrund-Thread.
  */
 open class ImpalaCore: ImpalaCoreProtocol, @unchecked Sendable {
     fileprivate let pointer: UnsafeMutableRawPointer!
@@ -4534,7 +4536,7 @@ open class ImpalaCore: ImpalaCoreProtocol, @unchecked Sendable {
 
     
     /**
-     * Ã–ffnet (oder legt an) die Datenbank unter `db_path` und lÃ¤dt den Zustand.
+     * Öffnet (oder legt an) die Datenbank unter `db_path` und lädt den Zustand.
      */
 public static func `open`(dbPath: String)throws  -> ImpalaCore  {
     return try  FfiConverterTypeImpalaCore_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
@@ -4567,8 +4569,8 @@ open func activePlainCards() -> [PlainCard]  {
 }
     
     /**
-     * Bild oder Datei speichern; liefert die ID fÃ¼r den Seiteninhalt (`img:â€¦` fÃ¼r Bilder, sonst
-     * `file:â€¦`, wie im Editor der PWA). Der Sync Ã¼bertrÃ¤gt sie mit der nÃ¤chsten SeitenÃ¤nderung.
+     * Bild oder Datei speichern; liefert die ID für den Seiteninhalt (`img:…` für Bilder, sonst
+     * `file:…`, wie im Editor der PWA). Der Sync überträgt sie mit der nächsten Seitenänderung.
      */
 open func addFile(bytes: Data, mime: String, name: String)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
@@ -4633,7 +4635,7 @@ open func aiPingProvider(base: String, key: String) -> AiPing  {
 }
     
     /**
-     * Elternkette (Wurzel zuerst) fÃ¼r Brotkrumen.
+     * Elternkette (Wurzel zuerst) für Brotkrumen.
      */
 open func ancestorsOf(id: String) -> [PageSummary]  {
     return try!  FfiConverterSequenceTypePageSummary.lift(try! rustCall() {
@@ -5188,7 +5190,7 @@ open func exportJson(includeBlobs: Bool)throws  -> String  {
 }
     
     /**
-     * Gespeichertes Bild bzw. Datei (`img:â€¦`, `file:â€¦`); `None`, solange es noch nicht geladen ist.
+     * Gespeichertes Bild bzw. Datei (`img:…`, `file:…`); `None`, solange es noch nicht geladen ist.
      */
 open func file(id: String)throws  -> FileData?  {
     return try  FfiConverterOptionTypeFileData.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
@@ -5978,7 +5980,7 @@ open func homeArticles(limit: UInt32) -> [HomeArticleInfo]  {
 }
     
     /**
-     * Export der PWA (oder eines anderen GerÃ¤ts) einspielen; danach ist der Zustand neu geladen.
+     * Export der PWA (oder eines anderen Geräts) einspielen; danach ist der Zustand neu geladen.
      */
 open func importJson(json: String)throws  -> ImportSummary  {
     return try  FfiConverterTypeImportSummary_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
@@ -6329,7 +6331,7 @@ open func patternData(livePages: [String]?) -> PatternData  {
 }
     
     /**
-     * Alle Seiten auÃŸerhalb von Papierkorb und Archiv, zuletzt geÃ¤nderte zuerst.
+     * Alle Seiten außerhalb von Papierkorb und Archiv, zuletzt geänderte zuerst.
      */
 open func recentPages(limit: UInt32) -> [PageSummary]  {
     return try!  FfiConverterSequenceTypePageSummary.lift(try! rustCall() {
@@ -6488,7 +6490,7 @@ open func saveChat(chat: ChatData)throws  -> String  {
 }
     
     /**
-     * Start-Schnappschuss schreiben (beim Wechsel in den Hintergrund oder nach vielen Ã„nderungen).
+     * Start-Schnappschuss schreiben (beim Wechsel in den Hintergrund oder nach vielen Änderungen).
      * Verdichtet vorher den Log, wenn fällig (wie `compactLocalIfDue` der PWA nach dem Sync): Das
      * liest den ganzen Log und hält die Kern-Sperre, gehört also nicht in einen Sync-Durchgang,
      * während die Oberfläche bedient wird. Fehler beim Verdichten sind harmlos und werden übersprungen.
@@ -6525,7 +6527,7 @@ open func saveLearningSession(input: LearningSessionInput)throws  -> String  {
 }
     
     /**
-     * Volltextsuche Ã¼ber Titel, Inhalt und Handschrift-Text.
+     * Volltextsuche über Titel, Inhalt und Handschrift-Text.
      */
 open func search(query: String, includeArchived: Bool) -> [SearchHit]  {
     return try!  FfiConverterSequenceTypeSearchHit.lift(try! rustCall() {
@@ -6558,7 +6560,7 @@ open func setChangeListener(listener: ChangeListener?)  {try! rustCall() {
 }
     
     /**
-     * Versatz der GerÃ¤teuhr gegen einen Server in ms (positiv = GerÃ¤t geht vor).
+     * Versatz der Geräteuhr gegen einen Server in ms (positiv = Gerät geht vor).
      */
 open func setClockOffset(ms: Int64)  {try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_set_clock_offset(self.uniffiClonePointer(),
@@ -6847,7 +6849,7 @@ open func updateCard(id: String, front: String?, back: String?, deck: String?)th
 }
     
     /**
-     * Titel und/oder Inhalt einer Seite Ã¤ndern (`None` = unverÃ¤ndert).
+     * Titel und/oder Inhalt einer Seite ändern (`None` = unverändert).
      */
 open func updatePage(id: String, title: String?, content: String?)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_update_page(self.uniffiClonePointer(),
@@ -16535,7 +16537,7 @@ public struct LoadInfo {
     public var replayed: UInt64
     public var checkpointUsed: Bool
     /**
-     * Warum der Checkpoint nicht taugte (`missing`, `older-tail` â€¦).
+     * Warum der Checkpoint nicht taugte (`missing`, `older-tail` …).
      */
     public var checkpointReject: String?
 
@@ -16546,7 +16548,7 @@ public struct LoadInfo {
          * Nach dem Checkpoint (oder voll) abgespielte Events.
          */replayed: UInt64, checkpointUsed: Bool, 
         /**
-         * Warum der Checkpoint nicht taugte (`missing`, `older-tail` â€¦).
+         * Warum der Checkpoint nicht taugte (`missing`, `older-tail` …).
          */checkpointReject: String?) {
         self.eventCount = eventCount
         self.maxSeq = maxSeq
@@ -21266,11 +21268,11 @@ public enum CheckpointResult {
      */
     case unchanged
     /**
-     * Fremd-Events kamen auÃŸer Reihenfolge: erst der nÃ¤chste Start schreibt wieder.
+     * Fremd-Events kamen außer Reihenfolge: erst der nächste Start schreibt wieder.
      */
     case outOfOrder
     /**
-     * Im Log liegen noch nicht angewandte Events: spÃ¤ter erneut versuchen.
+     * Im Log liegen noch nicht angewandte Events: später erneut versuchen.
      */
     case stale
 }
@@ -21604,7 +21606,7 @@ public enum CoreError: Swift.Error {
     case Storage(reason: String
     )
     /**
-     * UngÃ¼ltige Eingabe der Plattform (kaputtes JSON, unbekannte Seite â€¦).
+     * Ungültige Eingabe der Plattform (kaputtes JSON, unbekannte Seite …).
      */
     case Invalid(reason: String
     )
@@ -28858,7 +28860,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_aiassistant_is_running() != 8208) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_aiassistant_refine() != 44936) {
+    if (uniffi_impala_ffi_checksum_method_aiassistant_refine() != 30567) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_aiassistant_run() != 50709) {
@@ -28987,7 +28989,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_active_plain_cards() != 4946) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_add_file() != 41519) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_add_file() != 32184) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_add_grade() != 22455) {
@@ -29002,7 +29004,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_ai_ping_provider() != 55509) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_ancestors_of() != 28158) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_ancestors_of() != 14163) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_archive_card() != 18052) {
@@ -29152,7 +29154,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_export_json() != 54264) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_file() != 18336) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_file() != 41883) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_find_page_by_title() != 36812) {
@@ -29329,7 +29331,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_home_articles() != 20833) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_import_json() != 38107) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_import_json() != 63222) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_learning_seconds_total() != 19000) {
@@ -29422,7 +29424,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_pattern_data() != 63352) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_recent_pages() != 24241) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_recent_pages() != 10769) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_rename_deck() != 23668) {
@@ -29464,7 +29466,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_save_chat() != 5723) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_save_checkpoint() != 40891) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_save_checkpoint() != 60493) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_save_home_article() != 64360) {
@@ -29473,7 +29475,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_save_learning_session() != 4327) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_search() != 61513) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_search() != 37536) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_set_card_suspended() != 65046) {
@@ -29482,7 +29484,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_set_change_listener() != 62570) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_set_clock_offset() != 60278) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_set_clock_offset() != 53767) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_set_cover_image() != 56527) {
@@ -29563,7 +29565,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_update_card() != 27976) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_update_page() != 55952) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_update_page() != 10453) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_update_settings() != 17286) {
@@ -29623,7 +29625,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_constructor_hefterasegesture_new() != 35899) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_constructor_impalacore_open() != 11930) {
+    if (uniffi_impala_ffi_checksum_constructor_impalacore_open() != 13257) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_constructor_impalacore_open_in_memory() != 24123) {

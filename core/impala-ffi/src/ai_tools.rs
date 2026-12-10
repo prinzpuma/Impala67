@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 
 use crate::ai::{AiPlatform, HttpHandle};
 use crate::rag::SemanticSearch;
-use crate::{CoreError, ImpalaCore, Inner, Shared, guard, invalid, lock};
+use crate::{CoreError, ImpalaCore, Inner, Shared, guard, invalid};
 
 fn wall_ms() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
@@ -111,7 +111,7 @@ impl Env<'_> {
         };
         let args = json!({ "kind": "search", "query": query });
         let mut out = json!({ "info": info });
-        if let Some((Value::Object(k), _)) = impala_tools::run(&mut *lock(self.core), &self.ctx(), "inspect", &args)
+        if let Some((Value::Object(k), _)) = impala_tools::run(&mut *guard(self.core), &self.ctx(), "inspect", &args)
             && let Some(o) = out.as_object_mut()
         {
             o.extend(k);
@@ -141,7 +141,7 @@ impl Env<'_> {
 
     fn heft_page_of(&self, title: Option<&str>, page: Option<f64>) -> Result<(u32, HeftPageContent), (u32, String)> {
         let (id, index) = {
-            let inner = lock(self.core);
+            let inner = guard(self.core);
             let state = inner.model.state();
             let id = match title {
                 Some(t) => {
@@ -168,7 +168,7 @@ impl Env<'_> {
         };
         let page_no = index + 1;
         let (texts, ocr_text) = {
-            let inner = lock(self.core);
+            let inner = guard(self.core);
             let pg = inner
                 .model
                 .state()
@@ -278,7 +278,7 @@ impl ImpalaCore {
             return env.semantic(&query_of(&args)).to_string();
         }
         let ctx = env.ctx();
-        match impala_tools::run_flat(&mut *lock(&self.inner), &ctx, &name, &args) {
+        match impala_tools::run_flat(&mut *guard(&self.inner), &ctx, &name, &args) {
             Some((out, _)) => out.to_string(),
             None => json!({ "error": format!("Unbekanntes Werkzeug: impala_{name}") }).to_string(),
         }

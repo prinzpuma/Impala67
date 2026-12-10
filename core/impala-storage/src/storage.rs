@@ -140,6 +140,10 @@ pub trait Storage {
         out.retain(crate::event::is_own);
         Ok(out)
     }
+    /// Das erste eigene Event mit `seq > after` (Hinweis „nicht gesichert“), ohne das Log ganz zu lesen.
+    fn first_own_event_after(&self, after: Seq) -> Result<Option<Object>, Error> {
+        Ok(self.own_events_after(after)?.into_iter().next())
+    }
     /// Das ganze Log zum einmaligen Abspielen beim Start (Voll-Replay). Ein Speicher, der die
     /// Events schon im Arbeitsspeicher hält (WASM: vorab aus IndexedDB gereicht), darf sie
     /// abgeben statt sie zu kopieren und liefert sie danach nicht mehr.

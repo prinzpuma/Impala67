@@ -21,7 +21,7 @@ Aufwand: **S** < 1 Std., **M** ≈ halber Tag, **L** 1–2 Tage.
 
 | Fundstelle | Warum neu | Aufwand |
 |---|---|---|
-| `core/impala-ffi/src/` (≈ 15 000 Z.) | keine dünne Hülle, sondern zweite Fachschicht (Heft-Undo, Sync-Uhr, Notenschnitt, Review-Ablauf, Konfliktliste nur hier); ⅓ reine Spiegeltypen; zwei Sperrwege; Fehler werden still „leer“. 17 Bug-Kandidaten, s. u. | L (10–14 Tage, schrittweise) |
+| `core/impala-ffi/src/` (≈ 15 000 Z.) | keine dünne Hülle, sondern zweite Fachschicht (Heft-Undo, Sync-Uhr, Notenschnitt, Review-Ablauf, Konfliktliste nur hier); ⅓ reine Spiegeltypen. Bugs (Phase 1) und Sperrweg (Phase 2) erledigt, s. u.; offen: Phasen 3–4 | L (schrittweise) |
 | `web/heft.js` + `web/heft-input.js` | ein Riesen-Abschluss mit 35 veränderlichen Variablen, geteilter Zustand über Getter/Setter, eigener Undo-Stapel in JS (Android nutzt den Kern), Timer als Reparatur (`heft.js:218-222`, `715-761`) | L |
 | `ios/Impala67/Heft/HeftCanvas.swift` | ~40 veränderliche Felder, vier parallele Strichlisten (`249-263`), Änderungen werden aus einem Vergleich der ganzen Zeichnung erraten (`994-1064`), gelöschte Bilder/Textfelder nicht rückgängig zu machen (`1391-1396`) | L |
 | Heft-Undo quer durch alle Versionen | drei Modelle: PWA in JS, Android über Kern, iPad nur für Striche – Hauptursache der beiden Punkte oben. Ziel: ein Undo in `impala-heft` (heute `impala-ffi/src/heft_undo.rs`), PWA und iPad darauf umstellen | M (vor den beiden L) |
@@ -61,10 +61,24 @@ Offen bzw. verworfen:
 13. Verworfen: die PWA rechnet genauso (Fälligkeit nach Wanduhr, Event-Zeit nach Sync-Uhr).
 14. Kein FFI-Fehler: Der Reducer (`impala-model` `duplicate_deck`, = PWA) verschmilzt in allen Versionen; Lösung braucht ein
     kompatibles neues Event-Feld → eigene Aufgabe.
-16. Bestätigt, geringes Risiko (nur bei Ressourcenmangel; UniFFI fängt den Panic, Swift-`try!` stürzt trotzdem ab).
-    Konstruktoren mit `Result` ändern beide Apps → Phase 2.
+16. ✅ (Phase 2) Kein `expect` mehr beim Thread-Start von Cloudflare- und Drive-Sync: Startet der Thread nicht, scheitert
+    jeder Aufruf mit „…-Thread beendet“ (ohne Signaturänderung).
 
-Swift-/Kotlin-Bindings nicht neu erzeugt: keine Signatur geändert (nur Doc-Kommentar an `refine`).
+## FFI-Hülle: ein Sperrweg (Phase 2, 10.12.)
+
+- Die rohe Sperre (`lock`/`Locked`) ist privat in `changes.rs`; alle Module nehmen `guard(&shared)` bzw.
+  `ImpalaCore::lock()` (`CoreGuard`), das beim Freigeben meldet. Explizite `notify`-Aufrufe in Sync/Drive entfallen.
+  Behebt nebenbei: MCP-Werkzeuge (`run_mcp_tool`) meldeten Änderungen erst beim nächsten Aufruf (Test).
+- `drive_backup_view` liest nur noch das erste eigene Event über dem Wasserstand (`Storage::first_own_event_after`,
+  SQLite über den Index `events_own`) statt das Log in 500er-Schritten bis dorthin.
+- Suchindex: Vektoren werden nach dem Lesen ohne Kopie je Eintrag geparst.
+- `lib.rs`: doppelt kodierte Umlaute repariert.
+- Achtung UniFFI: Die Prüfsummen hängen auch an Doc-Kommentaren. Jede Doc-Änderung an exportierten Funktionen
+  braucht neu erzeugte Bindings (`node tools/ios-core.mjs`, Kotlin wie Schritt 4 in `tools/android-core.mjs`).
+  Phase 1 hatte das versäumt (Doc an `refine`); mit Phase 2 neu erzeugt.
+- Noch unter der Sperre (bewusst gelassen, nur bei Bedarf angehen): `page_history` (ganzes Log, Aufruf im
+  Hintergrund), Import-Historie in `import_remote` (nur bei Konfliktprüfung), `heft_ocr_jobs` (`content_key` je
+  Heftseite), `conflict_count` (baut die volle Liste).
 
 **Reihenfolge der Neufassung** (Vorschlag aus dem Bericht): erst Bugs 1–8 beheben (S je Bug), dann Sperrweg vereinheitlichen
 (nur `CoreGuard`), dann je Fachgebiet Logik und Typen ins Fach-Crate ziehen (Heft-Undo, Uhr, Noten, Konflikte zuerst),
@@ -87,6 +101,6 @@ Spiegeltypen durch `uniffi`-Derive am Fachtyp ersetzen. Gleichzeitig dieselben D
 - `web/zeitstrahl-store.js:132/134`: Rückfall für `lehrerView`/`lehrerRecordQuiz`, die es im Kern gibt. **S**
 - Altformate ohne Ablaufdatum (IndexedDB „notion“ `web/db.js:66`, Heft-Tinte in `localStorage` `web/heft-storage.js:90-116`,
   `ConflictKind::Legacy`, Drive-V1 `notion-sync.json`, Android `LEGACY_BLOB`): erst zählen, ob Geräte sie noch haben, dann mit Datum entfernen.
-- iPad `App/DevBridge.swift:366-374`: private Apple-API ohne `#if DEBUG` in jeder IPA; `App/Profiler.swift` und
-  `impala-ffi/src/lib.rs` mit kaputt kodierten Umlauten. **S**
+- iPad `App/DevBridge.swift:366-374`: private Apple-API ohne `#if DEBUG` in jeder IPA; `App/Profiler.swift` mit
+  kaputt kodierten Umlauten (`impala-ffi/src/lib.rs` erledigt). **S**
 - Android `heft/scan/ImpalaScanner.kt:467-500`: Kamera wird nach dem Schließen trotzdem angebunden. **S**
