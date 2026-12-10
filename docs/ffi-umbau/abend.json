@@ -1,0 +1,26 @@
+{
+  "datum": "2026-12-10",
+  "zeilen_produktion": 10191,
+  "zeilen_tests": 5035,
+  "dateien": 82,
+  "dateien_ueber_300": 6,
+  "groesste_dateien": {
+    "sync.rs": 411,
+    "ai/assistant.rs": 387,
+    "rag.rs": 383,
+    "heft_items.rs": 381,
+    "heft_build.rs": 325,
+    "conflicts.rs": 313
+  },
+  "json_payloads": 49,
+  "unwrap_produktion": 2,
+  "too_many_arguments": 8,
+  "exporte": 335,
+  "exporte_ungenutzt": 43,
+  "app_dispatch_aufrufe": 4,
+  "rust_tests": 107,
+  "tests_bestanden": 528,
+  "tests_fehlgeschlagen": 0,
+  "tests_ok": true,
+  "clippy_ok": true
+}

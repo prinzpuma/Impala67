@@ -25,7 +25,8 @@ function walk(dir, ext, skip = /[\\/](Generated|uniffi|build|target)[\\/]/) {
 /** Produktionscode einer Rust-Datei: alles vor dem ersten `#[cfg(test)]`; Testdateien zählen ganz als Test. */
 function split(file) {
   const text = readFileSync(file, "utf8").replace(/\r\n/g, "\n");
-  if (/_tests\.rs$/.test(file)) return { prod: "", test: text };
+  // Testdateien: `*_tests.rs` und ausgelagerte Testmodule `src/<modul>/tests.rs`.
+  if (/(_tests|[\\/]tests)\.rs$/.test(file)) return { prod: "", test: text };
   const cut = text.indexOf("#[cfg(test)]");
   return cut < 0 ? { prod: text, test: "" } : { prod: text.slice(0, cut), test: text.slice(cut) };
 }
