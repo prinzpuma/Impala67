@@ -17,6 +17,17 @@ Ziel und Phasen: `docs/FFI-ZIELBILD.md`, Messbasis: `docs/ffi-umbau/vorher.json`
   mitzunehmen. Neue Reihenfolge: **erst Phase 2** (Befehlsschicht, die Methoden liefern Fachtypen, die Hülle wandelt um),
   danach Phase 1 Modul für Modul.
 
+## Stand 21:32
+
+- **Phase 2 läuft** (`949f295` … `03d232b`): `impala_model::command` mit Trait `Command` und `PageCommand`,
+  `DeckCommand`, `CardCommand`, `RecordCommand`. Die Hülle führt Befehle über `commands.rs` aus. Umgestellt sind
+  alle Seiten-Änderungen, Seiten-Lebenszyklus und Verschieben, Stapel, Karten (ohne Bewerten/Rückgängig), Noten
+  und Lernsitzungen. Jeder Schritt: Clippy sauber, 107 FFI-Tests grün, WASM neu gebaut, Swift-Bindings
+  unverändert (`build:ios-core`, kein Diff).
+- Offen in Phase 2: `pageCreate` (3 Stellen), `cardReview`/`cardReviewUndo`, Massenlöschen (`empty_card_trash`,
+  `delete_all_cards`), chats, Tagesartikel, `gnFolderDelete`, `settingsSet`/`ui*`, Teilbaum-Workspace
+  (`move_subtree_to_workspace`).
+
 ## Vor dem Start
 
 - **Push nur auf ausdrückliches Ja**: `main` enthält PWA-Commits (gehen sofort live) und Änderungen in `android/`/`ios/`

@@ -59,11 +59,14 @@ impala-ffi                                                nur UniFFI-Typen, From
 
 ### 2.1 Befehlsschicht im Modell
 
-- `impala_model::command::Command` – ein Enum je Nutzerabsicht (`PageSetFavorite`, `DeckRename`,
-  `CardCreate` …), mit `fn check(&self, &State) -> Result<(), Rule>` und
-  `fn to_event(&self) -> (kind, Value)`.
-- Gegenprobe als Test: jeder Befehl → Event → `Event::parse` ergibt dieselbe Bedeutung; Golden-Tests sichern,
-  dass die Payloads **byte-gleich zu heute** bleiben (Sync-Kompatibilität, ältere Apps).
+- `impala_model::command` (umgesetzt): Trait `Command` mit
+  `fn event(&self, &State) -> Result<Option<(kind, Value)>, Rule>` (prüfen und bauen in einem; `None` =
+  nichts zu ändern, kein Event), je Fachgebiet ein Enum: `PageCommand`, `DeckCommand`, `CardCommand`,
+  `RecordCommand` (Noten, Lernsitzungen). `Rule::{NotFound { kind, id }, IntoOwnSubtree, Invalid(text)}`;
+  die Hülle setzt sie in `commands.rs` in `CoreError` um (Texte wie bisher).
+- Gegenprobe als Test: Befehl → Event → `Event::parse` ergibt dieselbe Bedeutung; die Tests vergleichen den
+  genauen JSON-Text, die Payloads bleiben **byte-gleich zu vorher** (Sync-Kompatibilität, ältere Apps).
+  Erzeugte Swift-Bindings blieben nach jedem Schritt unverändert.
 - Später kann die WASM-Hülle dieselben Befehle anbieten und die JS-Payload-Bauer der PWA ablösen
   (eigenes Projekt, nicht Teil dieses Umbaus).
 
@@ -108,7 +111,7 @@ Android-Bau prüft der GitHub-Lauf (kein lokaler Android-Bau, kein ungefragter i
 |---|---|---|
 | 0 | Kleinkram: `description`, `CoreError` mit Arten (`NotFound`, `Rule`), ungenutzte Exporte prüfen | Fehlertext-Auswahl in beiden Apps |
 | 1 | `impala-app` anlegen, `Inner` + `changes` + `storage_care` + Adapter + Ablauftests verschieben | keine (API gleich) |
-| 2 | `impala_model::command` aufbauen, FFI-Module nacheinander umstellen (pages, ui, daily, database, cards, card_ops, decks, study_records, chats, heft_library); Golden-Tests je Event-Art | keine |
+| 2 | `impala_model::command` aufbauen, FFI-Module nacheinander umstellen (pages, ui, daily, database, cards, card_ops, decks, study_records, chats, heft_library); Golden-Tests je Event-Art. **Stand 10.12.:** pages, page_meta, database, subjects, decks, cards/card_ops (ohne Bewerten/Rückgängig), Noten, Lernsitzungen umgestellt; offen: pageCreate, Bewerten, Massenlöschen, chats, Tagesartikel, heft_library, settings/ui, Teilbaum-Workspace | keine |
 | 3 | `impala_heft::edit`: Strich/Bild/Text bauen, Seitenregeln, Lasso duplizieren/löschen, Hintergrundseite, dataURL; `HeftSelection` | Lasso-Aufrufe in beiden Apps |
 | 4 | Typisierte Ersatzmethoden, `dispatch` aus dem Export nehmen | ~20 Android-Stellen, 1 iPad-Stelle |
 | 5 | Sperrmodell (`RwLock`, schwere Arbeit außerhalb), Messung mit `busy.rs` | keine |
