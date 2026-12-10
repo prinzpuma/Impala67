@@ -96,7 +96,7 @@ struct PageTree: View {
         }
 
         MenuItem(page.isTemplate ? "Vorlage entfernen" : "Als Vorlage", icon: "template") {
-            store.core.patchPage(page.id, ["isTemplate": !page.isTemplate])
+            try? store.core.setPageTemplate(id: page.id, isTemplate: !page.isTemplate)
         }
         if page.kind != .heft {
             let isDb = rows.dbPages.contains(page.id)
@@ -105,7 +105,7 @@ struct PageTree: View {
             }
         }
         MenuItem(page.favorite ? "Favorit entfernen" : "Zu Favoriten", icon: "star") {
-            store.core.patchPage(page.id, ["favorite": !page.favorite])
+            try? store.core.setPageFavorite(id: page.id, favorite: !page.favorite)
         }
         MenuItem("Fach…", icon: "graduation") { subjectPage = page }
         MenuItem("Verschieben nach…", icon: "folder-move") { moving = page }

@@ -4030,6 +4030,12 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func importJson(json: String) throws  -> ImportSummary
     
     /**
+     * PDF als Notiz-Seite (`PDFS.ingest` der PWA ohne KI): speichert die Datei (`file:…`) und legt
+     * eine Wurzelseite mit `pdfId` und Platzhalter-Zusammenfassung an. Liefert die Seiten-ID.
+     */
+    func importPdfPage(name: String, bytes: Data) throws  -> String
+    
+    /**
      * Gesamte Lernzeit in Sekunden aller Sitzungen (ohne gelöschte).
      */
     func learningSecondsTotal()  -> UInt64
@@ -5867,6 +5873,19 @@ open func importJson(json: String)throws  -> ImportSummary  {
     return try  FfiConverterTypeImportSummary_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_import_json(self.uniffiClonePointer(),
         FfiConverterString.lower(json),$0
+    )
+})
+}
+    
+    /**
+     * PDF als Notiz-Seite (`PDFS.ingest` der PWA ohne KI): speichert die Datei (`file:…`) und legt
+     * eine Wurzelseite mit `pdfId` und Platzhalter-Zusammenfassung an. Liefert die Seiten-ID.
+     */
+open func importPdfPage(name: String, bytes: Data)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_import_pdf_page(self.uniffiClonePointer(),
+        FfiConverterString.lower(name),
+        FfiConverterData.lower(bytes),$0
     )
 })
 }
@@ -29869,6 +29888,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_import_json() != 63222) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_import_pdf_page() != 28197) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_learning_seconds_total() != 19000) {

@@ -532,7 +532,7 @@ struct PageMenu: View {
             MenuItem("Als Seite öffnen", icon: "note") { shell.open(page.id) }
         }
         MenuItem(page.favorite ? "Favorit entfernen" : "Zu Favoriten", icon: "star") {
-            store.core.patchPage(page.id, ["favorite": !page.favorite])
+            try? store.core.setPageFavorite(id: page.id, favorite: !page.favorite)
         }
         MenuItem("Archivieren", icon: "archive") {
             shell.close(page.id)

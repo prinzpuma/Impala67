@@ -1467,6 +1467,11 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_home_articles(void*_Nonnull pt
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_import_json(void*_Nonnull ptr, RustBuffer json, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_IMPORT_PDF_PAGE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_IMPORT_PDF_PAGE
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_import_pdf_page(void*_Nonnull ptr, RustBuffer name, RustBuffer bytes, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_LEARNING_SECONDS_TOTAL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_LEARNING_SECONDS_TOTAL
 uint64_t uniffi_impala_ffi_fn_method_impalacore_learning_seconds_total(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
@@ -4430,6 +4435,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_home_articles(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_IMPORT_JSON
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_IMPORT_JSON
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_import_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_IMPORT_PDF_PAGE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_IMPORT_PDF_PAGE
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_import_pdf_page(void
     
 );
 #endif

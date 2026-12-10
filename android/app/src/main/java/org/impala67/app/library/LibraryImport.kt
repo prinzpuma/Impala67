@@ -24,29 +24,8 @@ suspend fun readPickedPdf(context: Context, uri: Uri): PickedPdf = withContext(D
 }
 
 /**
- * PDF als Notiz-Seite (`PDFS.ingest` ohne KI): legt das PDF als Datei im Kern ab und eine Seite mit
- * `pdfId` darauf an. Liefert die neue Seiten-ID.
+ * PDF als Notiz-Seite (`PDFS.ingest` ohne KI): Datei und Seite mit `pdfId` legt der Kern an
+ * (`import_pdf_page`, gleich im iPad). Liefert die neue Seiten-ID.
  */
-suspend fun ImpalaStore.importPdfPage(name: String, bytes: ByteArray): String {
-    val fileId = write { it.addFile(bytes, "application/pdf", name) }
-    val workspaceId = write { core -> core.workspaces().firstOrNull()?.id ?: "default" }
-    val id = UUID.randomUUID().toString()
-    dispatch(
-        "pageCreate",
-        mapOf(
-            "id" to id,
-            "title" to name.replace(PDF_SUFFIX, ""),
-            "parentId" to null,
-            "content" to PDF_PLACEHOLDER,
-            "pdfId" to fileId,
-            "tags" to emptyList<String>(),
-            "workspaceId" to workspaceId,
-        ),
-    )
-    return id
-}
-
-private val PDF_SUFFIX = Regex("\\.pdf$", RegexOption.IGNORE_CASE)
-
-/** Zusammenfassung ohne KI, derselbe Text wie in `PDFS.ingest`, wenn die KI keine Antwort liefert. */
-private const val PDF_PLACEHOLDER = "## Zusammenfassung\n\n_KI war nicht erreichbar — Zusammenfassung später über den Chat erstellen._\n"
+suspend fun ImpalaStore.importPdfPage(name: String, bytes: ByteArray): String =
+    write { it.importPdfPage(name, bytes) }

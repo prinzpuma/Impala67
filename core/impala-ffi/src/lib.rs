@@ -275,6 +275,14 @@ mod tests {
         assert_eq!((pg.cover_img.as_deref(), pg.cover.as_str()), (Some(cover.as_str()), ""));
         assert_eq!(core.file(cover).unwrap().unwrap().bytes, [9]);
         assert!(core.set_cover_image("fehlt".into(), vec![1], "image/png".into(), String::new()).is_err());
+
+        let page = core.import_pdf_page("Skript.pdf".into(), vec![7, 7]).unwrap();
+        let detail = core.page(page).unwrap();
+        assert_eq!(detail.summary.title, "Skript");
+        let pdf = detail.summary.pdf_id.unwrap();
+        assert!(pdf.starts_with("file:"));
+        let f = core.file(pdf).unwrap().unwrap();
+        assert_eq!((f.bytes, f.mime.as_str(), f.name.as_str()), (vec![7, 7], "application/pdf", "Skript.pdf"));
     }
 
     #[test]

@@ -45,6 +45,38 @@ impl Command for NewPage {
     }
 }
 
+/// Ein importiertes PDF als Notiz-Seite (`PDFS.ingest` der PWA ohne KI): Titel aus dem Dateinamen
+/// ohne `.pdf`, als Wurzelseite im ersten Arbeitsbereich, Inhalt nur der Platzhalter für die
+/// Zusammenfassung. `pdf_id`: die schon gespeicherte Datei.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NewPdfPage {
+    pub id: String,
+    pub file_name: String,
+    pub pdf_id: String,
+}
+
+/// Inhalt einer PDF-Seite, solange keine KI-Zusammenfassung da ist.
+pub const PDF_PLACEHOLDER: &str =
+    "## Zusammenfassung\n\n_KI war nicht erreichbar — Zusammenfassung später über den Chat erstellen._\n";
+
+impl Command for NewPdfPage {
+    fn event(&self, state: &State) -> Result<Option<Out>, Rule> {
+        let name = self.file_name.as_str();
+        let title = match name.len().checked_sub(4) {
+            Some(cut) if name.is_char_boundary(cut) && name[cut..].eq_ignore_ascii_case(".pdf") => &name[..cut],
+            _ => name,
+        };
+        let workspace = state.workspaces.keys().next().map_or(DEFAULT_WORKSPACE, String::as_str);
+        Ok(Some((
+            "pageCreate",
+            json!({
+                "id": self.id, "title": title, "parentId": null, "content": PDF_PLACEHOLDER,
+                "pdfId": self.pdf_id, "tags": [], "workspaceId": workspace,
+            }),
+        )))
+    }
+}
+
 /// Neue Karte; leerer Stapel zählt als keiner („Standard“). Einen neuen Stapel legt vorher
 /// [`DeckCommand::Ensure`](super::DeckCommand::Ensure) an.
 #[derive(Debug, Clone, PartialEq)]

@@ -24,7 +24,7 @@ import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Dünne Schicht über dem Rust-Kern (wie `STATE` in web/state.js): Lesen über [query], Schreiben nur
- * über den Kern ([write] / [dispatch]). Der Kern meldet jede Änderung – eigene wie fremde aus dem
+ * über den Kern ([write]). Der Kern meldet jede Änderung – eigene wie fremde aus dem
  * Sync – als [Changes]; Abfragen lesen daraufhin neu. Keine Logik, die im Kern liegt, hier nachbauen.
  */
 class ImpalaStore(val core: ImpalaCore, val scope: CoroutineScope) {

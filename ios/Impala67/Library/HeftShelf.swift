@@ -243,7 +243,7 @@ struct HeftShelf: View {
     private func create(title: String, cover: String, image: Data?) {
         let core = store.core
         guard let id = attempt("createHeft", { try core.createHeft(title: title, parentId: nil, workspaceId: nil) }) else { return }
-        core.patchPage(id, ["cover": cover])
+        try? core.setPageCover(id: id, cover: cover.isEmpty ? nil : cover)
         if let folderId {
             _ = attempt("heftMoveToFolder", { try core.heftMoveToFolder(heftId: id, folderId: folderId, order: nil) })
         }
@@ -566,7 +566,7 @@ private struct HeftOptionsSheet: View {
             cover = c
             coverImg = nil
         }
-        store.core.patchPage(page.id, ["cover": c.isEmpty ? nil : c, "coverImg": nil])
+        try? store.core.setPageCover(id: page.id, cover: c.isEmpty ? nil : c)
     }
 
     private func useImage(_ item: PhotosPickerItem) async {

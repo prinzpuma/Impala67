@@ -570,8 +570,7 @@ struct IconPickerSheet: View {
     }
 
     private func selectIcon(_ icon: String?) {
-        let patch: [String: Any?] = ["icon": icon]
-        store.core.patchPage(pageId, patch)
+        try? store.core.setPageIcon(id: pageId, icon: icon)
         dismiss()
     }
 }
@@ -834,12 +833,12 @@ private struct PageChrome: View {
         let isFavorite = summary?.favorite == true
         let haptic = UIImpactFeedbackGenerator(style: .medium)
         haptic.impactOccurred()
-        store.core.setFavorite(id: model.pageId, favorite: !isFavorite)
+        try? store.core.setPageFavorite(id: model.pageId, favorite: !isFavorite)
     }
 
     private func toggleTemplate() {
         let isTemplate = summary?.isTemplate == true
-        store.core.patchPage(model.pageId, ["isTemplate": !isTemplate])
+        try? store.core.setPageTemplate(id: model.pageId, isTemplate: !isTemplate)
     }
 
     private func exportPdf() {

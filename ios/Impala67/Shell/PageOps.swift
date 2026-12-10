@@ -9,22 +9,6 @@ enum NewPageChoice {
 /// Seiten-Aktionen über den Kern, die mehrere Ansichten brauchen (Baum, Tab-Leiste, Startseite, Bibliothek).
 /// Die Regeln (Reihenfolge, Zyklen, Arbeitsbereiche) prüft der Kern; hier wird nur zusammengesetzt.
 extension ImpalaCore {
-    /// Event mit JSON-Nutzlast (`nil` wird zu `null`).
-    @discardableResult
-    func dispatch(_ kind: String, _ payload: [String: Any?]) throws -> String {
-        let clean = payload.mapValues { $0 ?? NSNull() }
-        let data = try JSONSerialization.data(withJSONObject: clean)
-        return try dispatch(kind: kind, payloadJson: String(decoding: data, as: UTF8.self))
-    }
-
-    func patchPage(_ id: String, _ patch: [String: Any?]) {
-        _ = try? dispatch("pageUpdate", ["id": id, "patch": patch.mapValues { $0 ?? NSNull() }])
-    }
-
-    /// Favoritenstatus umschalten (`★` im Page-Chrome wie DeskPageActions.kt / render.js).
-    func setFavorite(id: String, favorite: Bool) {
-        patchPage(id, ["favorite": favorite])
-    }
 
     /// Neue Seite anlegen; eine Vorlage übernimmt Titel, Inhalt, Icon und Schlagwörter (wie `data-tpluse`).
     func createNew(_ choice: NewPageChoice, parent: String?, workspace: String?) -> String? {
@@ -38,7 +22,7 @@ extension ImpalaCore {
             let content = page(id: tpl.id)?.content ?? ""
             guard let id = try? createPage(title: tpl.title, content: content, parentId: parent, workspaceId: workspace) else { return nil }
             if !tpl.icon.isEmpty || !tpl.tags.isEmpty {
-                patchPage(id, ["icon": tpl.icon.isEmpty ? nil : tpl.icon, "tags": tpl.tags])
+                try? applyTemplateLook(id: id, icon: tpl.icon.isEmpty ? nil : tpl.icon, tags: tpl.tags)
             }
             return id
         }
@@ -55,22 +39,10 @@ extension ImpalaCore {
         attempt("duplicatePage", { try duplicatePage(id: pageId, newParent: nil, workspace: nil) })
     }
 
-    /// PDF als Seite (`PDFS.ingest` ohne KI, wie `importPdfPage` in LibraryImport.kt): Datei in den Kern,
-    /// Seite mit `pdfId` darauf. Liefert die neue Seiten-ID.
+    /// PDF als Seite (`PDFS.ingest` ohne KI): Datei und Seite mit `pdfId` legt der Kern an
+    /// (`import_pdf_page`, gleich in Android). Liefert die neue Seiten-ID.
     func importPdf(name: String, bytes: Data) throws -> String {
-        let fileId = try addFile(bytes: bytes, mime: "application/pdf", name: name)
-        let id = UUID().uuidString.lowercased()
-        let title = name.replacingOccurrences(of: #"\.pdf$"#, with: "", options: [.regularExpression, .caseInsensitive])
-        try dispatch("pageCreate", [
-            "id": id,
-            "title": title,
-            "parentId": nil,
-            "content": "## Zusammenfassung\n\n_KI war nicht erreichbar — Zusammenfassung später über den Chat erstellen._\n",
-            "pdfId": fileId,
-            "tags": [String](),
-            "workspaceId": workspaces().first?.id ?? "default",
-        ])
-        return id
+        try importPdfPage(name: name, bytes: bytes)
     }
 }
 

@@ -229,7 +229,7 @@ struct NoteCoverSheet: View {
 
     /// Muster wählen (leer = Cover entfernen); ein eigenes Bild entfällt dabei wie in der PWA.
     private func set(_ name: String) {
-        store.core.patchPage(pageId, ["cover": name.isEmpty ? nil : name, "coverImg": nil])
+        try? store.core.setPageCover(id: pageId, cover: name.isEmpty ? nil : name)
         dismiss()
     }
 

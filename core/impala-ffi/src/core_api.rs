@@ -1,7 +1,15 @@
 //! Exportierte Methoden des Kerns: Laden, Seiten, Suche, Checkpoint, Import/Export.
 
 use super::*;
-use impala_model::command::PageCommand;
+use impala_model::command::{NewPdfPage, PageCommand};
+
+/// Datei mit Name, Größe und Typ ablegen (wie `DB.putBlob` der PWA).
+fn put_file(inner: &mut Inner, id: &str, bytes: Vec<u8>, mime: &str, name: &str) -> Result<(), CoreError> {
+    let meta = json!({ "name": name, "size": bytes.len(), "type": mime });
+    let blob = impala_storage::Blob { bytes, meta: Some(meta) };
+    inner.storage.apply(vec![impala_storage::Write::PutBlob(id.to_owned(), blob)])?;
+    Ok(())
+}
 
 #[uniffi::export]
 impl ImpalaCore {
@@ -183,9 +191,18 @@ impl ImpalaCore {
     pub fn add_file(&self, bytes: Vec<u8>, mime: String, name: String) -> Result<String, CoreError> {
         let prefix = if mime.starts_with("image/") { "img:" } else { "file:" };
         let id = format!("{prefix}{}", uuid::Uuid::new_v4());
-        let meta = json!({ "name": name, "size": bytes.len(), "type": mime });
-        let blob = impala_storage::Blob { bytes, meta: Some(meta) };
-        self.lock().storage.apply(vec![impala_storage::Write::PutBlob(id.clone(), blob)])?;
+        put_file(&mut self.lock(), &id, bytes, &mime, &name)?;
+        Ok(id)
+    }
+
+    /// PDF als Notiz-Seite (`PDFS.ingest` der PWA ohne KI): speichert die Datei (`file:…`) und legt
+    /// eine Wurzelseite mit `pdfId` und Platzhalter-Zusammenfassung an. Liefert die Seiten-ID.
+    pub fn import_pdf_page(&self, name: String, bytes: Vec<u8>) -> Result<String, CoreError> {
+        let id = uuid::Uuid::new_v4().to_string();
+        let pdf_id = format!("file:{}", uuid::Uuid::new_v4());
+        let mut inner = self.lock();
+        put_file(&mut inner, &pdf_id, bytes, "application/pdf", &name)?;
+        inner.run_command(NewPdfPage { id: id.clone(), file_name: name, pdf_id })?;
         Ok(id)
     }
 
@@ -202,9 +219,7 @@ impl ImpalaCore {
         let id = format!("cover:{}", uuid::Uuid::new_v4());
         // Erst prüfen (Seite vorhanden), dann den Blob speichern, dann das Event schreiben.
         let event = inner.command_event(&PageCommand::SetCoverImage { id: page_id, image: id.clone() })?;
-        let meta = json!({ "name": name, "size": bytes.len(), "type": mime });
-        let blob = impala_storage::Blob { bytes, meta: Some(meta) };
-        inner.storage.apply(vec![impala_storage::Write::PutBlob(id.clone(), blob)])?;
+        put_file(&mut inner, &id, bytes, &mime, &name)?;
         inner.run_events(event)?;
         Ok(id)
     }

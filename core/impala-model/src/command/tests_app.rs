@@ -49,6 +49,19 @@ fn seiten_karten_und_tagesseiten_anlegen() {
     );
     assert_eq!(t(&page(Some("fehlt"), None, None)), Err(Rule::not_found("parent", "fehlt")));
 
+    let pdf = |name: &str| NewPdfPage { id: s("q"), file_name: s(name), pdf_id: s("file:1") };
+    let content = serde_json::to_string(PDF_PLACEHOLDER).unwrap();
+    assert_eq!(
+        t(&pdf("Skript.PDF")),
+        ok(&format!(
+            r#"pageCreate {{"id":"q","title":"Skript","parentId":null,"content":{content},"pdfId":"file:1","tags":[],"workspaceId":"default"}}"#
+        ))
+    );
+    for (name, title) in [("Blatt 3", "Blatt 3"), ("ä.pdf", "ä"), (".pdf", ""), ("x.pdfa", "x.pdfa")] {
+        let got = t(&pdf(name)).unwrap().unwrap();
+        assert!(got.contains(&format!(r#""title":"{title}","#)), "{got}");
+    }
+
     let card = NewCard { id: s("k"), front: s("F"), back: s("B"), deck: Some(s(" ")), page_id: Some(s("p1")) };
     assert_eq!(t(&card), ok(r#"cardCreate {"id":"k","front":"F","back":"B","deck":null,"pageId":"p1"}"#));
     let cloze = NewClozeCard { id: s("z"), src: s("{{c1::a}} b"), index: 1, deck: Some(s("Bio")), page_id: None };
