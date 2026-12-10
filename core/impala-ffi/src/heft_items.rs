@@ -6,19 +6,26 @@
 //! `heftBlob`-Event ab (`{ hash, data }`, `hash = blob_id(dataURL)`); das Bild-Element trägt nur
 //! den Hash als `ref`. Hier genauso, damit beide Seiten dieselben Hefte sehen.
 
+use impala_heft::edit::{self, Change};
 use impala_heft::{BBox, HeftOp, Point, fit_stroke_shape};
 use serde_json::Value;
 
 use crate::heft::{HeftImage, HeftShape, HeftStroke, HeftText};
 use crate::heft_build::*;
-use crate::{CoreError, ImpalaCore, Inner, invalid};
+use crate::{CoreError, ImpalaCore, invalid};
 
-/// Ergebnis einer Lasso-Auswahl (Striche, Bilder und Textfelder einer Seite samt Rahmen).
+/// Gewählte Elemente einer Heftseite (IDs von Strichen, Bildern und Textfeldern).
+#[derive(Debug, Clone, Default, PartialEq, uniffi::Record)]
+pub struct HeftSelection {
+    pub strokes: Vec<String>,
+    pub images: Vec<String>,
+    pub texts: Vec<String>,
+}
+
+/// Ergebnis einer Lasso-Auswahl: die gewählten Elemente samt Rahmen.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct HeftLassoSelection {
-    pub stroke_ids: Vec<String>,
-    pub image_ids: Vec<String>,
-    pub text_ids: Vec<String>,
+    pub selection: HeftSelection,
     pub bounds: Option<HeftRect>,
 }
 
@@ -170,7 +177,8 @@ pub fn heft_new_id() -> String {
 impl ImpalaCore {
     /// Mehrere Änderungen als EIN Event (eine Geste). Liefert neue IDs und die Umkehr.
     pub fn heft_apply(&self, page_id: String, changes: Vec<HeftChange>) -> Result<HeftEdit, CoreError> {
-        let ids = Inner::added_ids(&changes);
+        let changes: Vec<Change> = changes.into_iter().map(HeftChange::into_core).collect();
+        let ids = edit::added_ids(&changes);
         let mut inner = self.lock();
         let ops = inner.change_ops(&page_id, changes)?;
         inner.heft_edit(&page_id, ops, ids)
@@ -235,8 +243,9 @@ impl ImpalaCore {
         dx: f64,
         dy: f64,
     ) -> Result<HeftEdit, CoreError> {
-        finite(&[dx, dy], "Verschiebung")?;
-        self.lock().stroke_edit(&page_id, &heft_page_id, &ids, |s| s.translate(dx, dy))
+        let mut inner = self.lock();
+        let ops = edit::move_strokes(inner.heft_page(&page_id, &heft_page_id)?, &ids, dx, dy).map_err(edit_error)?;
+        inner.heft_edit(&page_id, ops, Vec::new())
     }
 
     /// Farbe und/oder Dicke der Striche ändern (`None`: unverändert).
@@ -248,18 +257,10 @@ impl ImpalaCore {
         color: Option<String>,
         size: Option<f64>,
     ) -> Result<HeftEdit, CoreError> {
-        if size.is_some_and(|s| !s.is_finite() || s <= 0.0) {
-            return Err(invalid("Dicke muss positiv sein"));
-        }
-        self.lock().stroke_edit(&page_id, &heft_page_id, &ids, |s| {
-            if let Some(c) = &color {
-                s.color = Some(c.clone());
-            }
-            if let Some(size) = size {
-                s.size = Some(size);
-                s.refresh_bounds();
-            }
-        })
+        let mut inner = self.lock();
+        let pg = inner.heft_page(&page_id, &heft_page_id)?;
+        let ops = edit::style_strokes(pg, &ids, color.as_deref(), size).map_err(edit_error)?;
+        inner.heft_edit(&page_id, ops, Vec::new())
     }
 
     // ---------- Textfelder ----------
@@ -300,18 +301,7 @@ impl ImpalaCore {
     /// Seite `heft_page_id` an Position `to` schieben.
     pub fn heft_move_page(&self, page_id: String, heft_page_id: String, to: u32) -> Result<HeftEdit, CoreError> {
         let mut inner = self.lock();
-        let mut order: Vec<String> = inner.heft(&page_id)?.pages.iter().map(|p| p.id.clone()).collect();
-        let from = order
-            .iter()
-            .position(|p| *p == heft_page_id)
-            .ok_or_else(|| invalid(format!("Keine Heftseite {heft_page_id}")))?;
-        if from == to as usize {
-            return inner.heft_edit(&page_id, Vec::new(), Vec::new());
-        }
-        if !impala_heft::pages::move_page(&mut order, from, to as usize) {
-            return Err(invalid("Zielposition außerhalb des Hefts"));
-        }
-        let ops = inner.change_ops(&page_id, vec![HeftChange::SetPageOrder { order }])?;
+        let ops = edit::move_page_ops(inner.heft(&page_id)?, &heft_page_id, to).map_err(edit_error)?;
         inner.heft_edit(&page_id, ops, Vec::new())
     }
 

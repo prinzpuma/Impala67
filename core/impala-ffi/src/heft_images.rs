@@ -1,10 +1,8 @@
 //! Bilder im Heft: einfügen (als `heftBlob`, wie die PWA), Hintergrundseiten, Rahmen, Text und
 //! Bilddaten für die Anzeige.
 
-use base64::Engine as _;
-use base64::engine::general_purpose::STANDARD;
-use impala_heft::{HeftOp, Image, blob_id};
-use serde_json::json;
+use impala_heft::edit::{self, Change};
+use impala_model::command::heft_blob;
 
 use crate::heft::{HeftImage, image_data};
 use crate::heft_build::*;
@@ -29,22 +27,16 @@ impl ImpalaCore {
         w: f64,
         h: f64,
     ) -> Result<HeftEdit, CoreError> {
-        if bytes.is_empty() || !mime.starts_with("image/") || mime.contains([';', ',']) {
-            return Err(invalid("Bild: Bytes und ein MIME-Typ wie image/png nötig"));
-        }
-        let data = format!("data:{mime};base64,{}", STANDARD.encode(&bytes));
-        let hash = blob_id(&data);
+        let (data, hash) = edit::image_data_url(&bytes, &mime, "Bild").map_err(edit_error)?;
         let image_id = new_id();
         let mut inner = self.lock();
         inner.heft_page(&page_id, &heft_page_id)?;
         let image =
             HeftImage { id: image_id.clone(), blob_id: Some(hash.clone()), x, y, w, h, ocr: None, background: false };
-        let ops = inner.change_ops(&page_id, vec![HeftChange::AddImage { page: heft_page_id, image }])?;
-        // Erst das Bild, dann das Element: Fremdgeräte sehen es so nie ohne Daten. Ein im Checkpoint
-        // schon bekanntes Bild braucht kein zweites (mehrere MB großes) Event.
-        if !inner.model.has_heft_blob(&hash) {
-            inner.dispatch("heftBlob", json!({ "hash": hash, "data": data }))?;
-        }
+        let ops = inner.change_ops(&page_id, vec![Change::AddImage { page: heft_page_id, image: image.input() }])?;
+        // Erst das Bild, dann das Element: Fremdgeräte sehen es so nie ohne Daten.
+        let blob = heft_blob(&inner.model, &hash, &data);
+        inner.run_events(blob)?;
         inner.heft_edit(&page_id, ops, vec![image_id])
     }
 
@@ -63,46 +55,13 @@ impl ImpalaCore {
         height: f64,
         ocr: Option<String>,
     ) -> Result<String, CoreError> {
-        if bytes.is_empty() || !mime.starts_with("image/") || mime.contains([';', ',']) {
-            return Err(invalid("Hintergrund: Bytes und ein MIME-Typ wie image/png nötig"));
-        }
-        let data = format!("data:{mime};base64,{}", STANDARD.encode(&bytes));
-        let hash = blob_id(&data);
-        let (page_h, [x, y, w, h]) = impala_heft::background::background_fit(width, height);
+        let (data, hash) = edit::image_data_url(&bytes, &mime, "Hintergrund").map_err(edit_error)?;
         let id = new_id();
-        let mut page = impala_heft::HeftPage::empty(id.clone(), impala_heft::Paper::Blank);
-        page.height = Some(page_h);
-        page.background = Some(Image {
-            id: new_id(),
-            r#ref: Some(hash.clone()),
-            x: Some(x),
-            y: Some(y),
-            w: Some(w),
-            h: Some(h),
-            ocr: ocr.map(|o| o.trim().to_owned()).filter(|o| !o.is_empty()),
-            ..Default::default()
-        });
-        let mut ops = vec![HeftOp::PageAdd {
-            at: at.map(f64::from),
-            page: id.clone(),
-            paper: Some(impala_heft::Paper::Blank),
-            height: Some(page_h),
-        }];
-        ops.extend(impala_heft::background::background_ops(&id, false, page.background.clone()));
-        let text = impala_heft::compose_page_text("", &page);
-        if !text.is_empty() {
-            ops.push(HeftOp::Ocr {
-                page: id.clone(),
-                text,
-                src: String::new(),
-                key: impala_heft::ocr::content_key(&page),
-            });
-        }
+        let ops = edit::background_page_ops(at, &id, new_id(), hash.clone(), (width, height), ocr);
         let mut inner = self.lock();
         inner.heft(&page_id)?;
-        if !inner.model.has_heft_blob(&hash) {
-            inner.dispatch("heftBlob", json!({ "hash": hash, "data": data }))?;
-        }
+        let blob = heft_blob(&inner.model, &hash, &data);
+        inner.run_events(blob)?;
         inner.heft_ops(&page_id, ops)?;
         Ok(id)
     }
@@ -133,7 +92,7 @@ impl ImpalaCore {
             None => image.src,
         };
         drop(guard);
-        Ok(data.and_then(|d| split_data_url(&d)).map(|(mime, bytes)| HeftImageData { bytes, mime }))
+        Ok(data.and_then(|d| edit::split_data_url(&d)).map(|(mime, bytes)| HeftImageData { bytes, mime }))
     }
 
     /// Rahmen eines Bilds ändern (Verschieben, Skalieren).
@@ -151,7 +110,7 @@ impl ImpalaCore {
         let mut inner = self.lock();
         let mut image = inner.image_record(&page_id, &heft_page_id, &image_id)?;
         (image.x, image.y, image.w, image.h) = (x, y, w, h);
-        let ops = inner.change_ops(&page_id, vec![HeftChange::SetImage { page: heft_page_id, image }])?;
+        let ops = inner.change_ops(&page_id, vec![Change::SetImage { page: heft_page_id, image: image.input() }])?;
         inner.heft_edit(&page_id, ops, Vec::new())
     }
 
@@ -166,7 +125,7 @@ impl ImpalaCore {
         let mut inner = self.lock();
         let mut image = inner.image_record(&page_id, &heft_page_id, &image_id)?;
         image.ocr = Some(text).filter(|t| !t.is_empty());
-        let ops = inner.change_ops(&page_id, vec![HeftChange::SetImage { page: heft_page_id, image }])?;
+        let ops = inner.change_ops(&page_id, vec![Change::SetImage { page: heft_page_id, image: image.input() }])?;
         inner.heft_edit(&page_id, ops, Vec::new())
     }
 

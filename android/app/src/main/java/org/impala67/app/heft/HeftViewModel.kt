@@ -383,7 +383,7 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         viewModelScope.launch {
             val hit = store.write { runCatching { it.heftSelectLasso(pageId, heftPageId, polygon) }.getOrNull() }
             lasso = hit?.bounds?.let { b ->
-                LassoSel(heftPageId, hit.strokeIds, b, hit.imageIds, hit.textIds).takeIf { it.hasItems }
+                LassoSel(heftPageId, hit.selection.strokes, b, hit.selection.images, hit.selection.texts).takeIf { it.hasItems }
             }
         }
     }
@@ -411,15 +411,15 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         write(after = { refreshLasso(sel, drag) }) { core ->
             when {
                 drag.angleRad != 0f -> core.heftRotateLasso(
-                    pageId, sel.heftPageId, sel.ids, sel.imageIds, sel.textIds,
+                    pageId, sel.heftPageId, sel.selection,
                     drag.cx.toDouble(), drag.cy.toDouble(), drag.angleRad.toDouble(),
                 )
                 drag.factor != 1f -> core.heftScaleLasso(
-                    pageId, sel.heftPageId, sel.ids, sel.imageIds, sel.textIds,
+                    pageId, sel.heftPageId, sel.selection,
                     drag.ax.toDouble(), drag.ay.toDouble(), drag.factor.toDouble(),
                 )
                 else -> core.heftMoveLasso(
-                    pageId, sel.heftPageId, sel.ids, sel.imageIds, sel.textIds,
+                    pageId, sel.heftPageId, sel.selection,
                     drag.dx.toDouble(), drag.dy.toDouble(),
                 )
             }
@@ -432,11 +432,11 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         val sel = lasso ?: return
         viewModelScope.launch {
             val next = store.write {
-                runCatching { it.heftDuplicateLasso(pageId, sel.heftPageId, sel.ids, sel.imageIds, sel.textIds) }.getOrNull()
+                runCatching { it.heftDuplicateLasso(pageId, sel.heftPageId, sel.selection) }.getOrNull()
             }
             if (next != null) {
                 lasso = next.bounds?.let { b ->
-                    LassoSel(sel.heftPageId, next.strokeIds, b, next.imageIds, next.textIds).takeIf { it.hasItems }
+                    LassoSel(sel.heftPageId, next.selection.strokes, b, next.selection.images, next.selection.texts).takeIf { it.hasItems }
                 }
                 changed()
                 indexer.schedule(sel.heftPageId)
@@ -447,14 +447,14 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
     fun lassoDelete() {
         val sel = lasso ?: return
         lasso = null
-        write { it.heftDeleteLasso(pageId, sel.heftPageId, sel.ids, sel.imageIds, sel.textIds) }
+        write { it.heftDeleteLasso(pageId, sel.heftPageId, sel.selection) }
         indexer.schedule(sel.heftPageId)
     }
 
     /** Neue Grenzen aus dem Kern; die Vorschau bleibt, bis die Seite die neue Fassung zeigt. */
     private suspend fun refreshLasso(sel: LassoSel, drag: LassoDrag) {
         val bounds = store.write {
-            runCatching { it.heftLassoBounds(pageId, sel.heftPageId, sel.ids, sel.imageIds, sel.textIds) }.getOrNull()
+            runCatching { it.heftLassoBounds(pageId, sel.heftPageId, sel.selection) }.getOrNull()
         } ?: return
         if (lasso?.ids == sel.ids && lasso?.imageIds == sel.imageIds && lasso?.textIds == sel.textIds) {
             lasso = sel.copy(bounds = bounds, drag = drag.copy(live = false))

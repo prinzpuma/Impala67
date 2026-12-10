@@ -69,23 +69,23 @@ fn skalieren_duplizieren_lasso() {
     let (core, heft, page) = setup();
     core.heft_set_strokes(heft.clone(), page.clone(), vec![stroke("a", 100.0)]).unwrap();
     let (h, p) = (heft.clone(), page.clone());
-    let scaled = core.heft_scale_lasso(h, p, vec!["a".into()], vec![], vec![], 100.0, 100.0, 2.0).unwrap();
+    let scaled = core.heft_scale_lasso(h, p, HeftSelection { strokes: vec!["a".into()], ..Default::default() }, 100.0, 100.0, 2.0).unwrap();
     let s = &strokes(&core, &heft, &page)[0];
     assert_eq!((s.points[3], s.size), (200.0, 6.0));
     core.heft_apply_ops(heft.clone(), scaled.undo).unwrap();
     assert_eq!(strokes(&core, &heft, &page)[0].points[3], 150.0);
-    assert!(core.heft_scale_lasso(heft.clone(), page.clone(), vec![], vec![], vec![], 0.0, 0.0, -1.0).is_err());
+    assert!(core.heft_scale_lasso(heft.clone(), page.clone(), HeftSelection::default(), 0.0, 0.0, -1.0).is_err());
 
-    let dup = core.heft_duplicate_lasso(heft.clone(), page.clone(), vec!["a".into()], vec![], vec![]).unwrap();
-    assert_eq!(dup.stroke_ids.len(), 1);
+    let dup = core.heft_duplicate_lasso(heft.clone(), page.clone(), HeftSelection { strokes: vec!["a".into()], ..Default::default() }).unwrap();
+    assert_eq!(dup.selection.strokes.len(), 1);
     let all = strokes(&core, &heft, &page);
     assert_eq!((all[1].points[0], all[1].points[1]), (128.0, 128.0));
 
     let around = vec![50.0, 50.0, 400.0, 50.0, 400.0, 300.0, 50.0, 300.0];
     let hit = core.heft_select_lasso(heft.clone(), page.clone(), around).unwrap();
-    assert_eq!(hit.stroke_ids.len(), 2);
+    assert_eq!(hit.selection.strokes.len(), 2);
     let far = vec![600.0, 600.0, 700.0, 600.0, 700.0, 700.0];
-    assert!(core.heft_select_lasso(heft.clone(), page.clone(), far).unwrap().stroke_ids.is_empty());
+    assert!(core.heft_select_lasso(heft.clone(), page.clone(), far).unwrap().selection.strokes.is_empty());
     let b = hit.bounds.unwrap();
     assert!(b.min_x <= 100.0 && b.max_x >= 228.0);
 }

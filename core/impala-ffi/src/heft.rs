@@ -5,12 +5,13 @@
 //! Koordinaten sind Seitenkoordinaten (Breite [`PAGE_W`], Höhe je Seite: `HeftPageData::height`). Punkte wandern als flache
 //! Liste `[x, y, druck, x, y, druck, …]`, damit große Seiten schnell über die Grenze kommen.
 
-use impala_heft::{HeftDoc, HeftOp, HeftPage, Image, Item, ItemKind, PAGE_W, Paper, Shape, Stroke, Tool};
-use serde_json::{Value, json};
+use impala_heft::edit::{self, Change};
+use impala_heft::{HeftDoc, HeftOp, HeftPage, Image, PAGE_W, Paper, Shape, Stroke, Tool};
+use serde_json::json;
 
-use crate::heft_build::build_stroke;
+use crate::heft_build::{edit_error, new_id};
 use crate::heft_items::HeftEdit;
-use crate::{CoreError, ImpalaCore, Inner, LAST_HEFT_PAGE, invalid, rule};
+use crate::{CoreError, ImpalaCore, Inner, invalid};
 
 mod api;
 
@@ -257,20 +258,6 @@ impl Inner {
         }
         Ok(())
     }
-}
-
-/// Papiername der PWA (`lined`, `grid`, `dots`, `blank`); anderes lehnt der Kern ab.
-pub(crate) fn parse_paper(name: &str) -> Result<Paper, CoreError> {
-    match name {
-        "lined" | "grid" | "dots" | "blank" => Ok(Paper::parse(Some(&Value::from(name)))),
-        other => Err(invalid(format!("Unbekanntes Papier {other}"))),
-    }
-}
-
-fn new_page_op(at: Option<u32>, paper: Option<String>) -> Result<(String, HeftOp), CoreError> {
-    let id = uuid::Uuid::new_v4().to_string();
-    let paper = Some(parse_paper(paper.as_deref().unwrap_or("lined"))?);
-    Ok((id.clone(), HeftOp::PageAdd { at: at.map(f64::from), page: id, paper, height: None }))
 }
 
 #[cfg(test)]

@@ -15,7 +15,7 @@ use crate::chats::{ChatData, ChatMessage};
 use crate::database::DbColumn;
 use crate::decks::{DeckConfig, LeechAction};
 use crate::heft::{HeftShape, HeftStroke, HeftText};
-use crate::heft_items::HeftChange;
+use crate::heft_items::{HeftChange, HeftSelection};
 use crate::study_records::{ArticleSource, HomeArticleInput, LearningSessionInput, TimeSegment};
 
 const GOLDEN: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/golden/ffi-events.json");
@@ -211,16 +211,16 @@ fn run_workflow(core: &ImpalaCore) {
         .clone();
     core.heft_set_image_frame(heft.clone(), p0.clone(), image.clone(), 25.0, 205.0, 110.0, 90.0).unwrap();
     core.heft_set_image_text(heft.clone(), p0.clone(), image.clone(), "Skizze".into()).unwrap();
-    let sel = (vec!["s1".to_owned(), "s3".to_owned()], vec![image.clone()], vec![text.clone()]);
-    core.heft_move_lasso(heft.clone(), p0.clone(), sel.0.clone(), sel.1.clone(), sel.2.clone(), 3.0, 4.0).unwrap();
-    core.heft_scale_lasso(heft.clone(), p0.clone(), sel.0.clone(), sel.1.clone(), sel.2.clone(), 0.0, 0.0, 1.5)
+    let sel = HeftSelection { strokes: vec!["s1".to_owned(), "s3".to_owned()], images: vec![image.clone()], texts: vec![text.clone()] };
+    core.heft_move_lasso(heft.clone(), p0.clone(), sel.clone(), 3.0, 4.0).unwrap();
+    core.heft_scale_lasso(heft.clone(), p0.clone(), sel.clone(), 0.0, 0.0, 1.5)
         .unwrap();
     let rotated = core
-        .heft_rotate_lasso(heft.clone(), p0.clone(), sel.0.clone(), sel.1.clone(), sel.2.clone(), 50.0, 50.0, 0.5)
+        .heft_rotate_lasso(heft.clone(), p0.clone(), sel.clone(), 50.0, 50.0, 0.5)
         .unwrap();
     core.heft_apply_ops(heft.clone(), rotated.undo).unwrap();
-    let copies = core.heft_duplicate_lasso(heft.clone(), p0.clone(), sel.0, sel.1, sel.2).unwrap();
-    core.heft_delete_lasso(heft.clone(), p0.clone(), copies.stroke_ids, copies.image_ids, copies.text_ids).unwrap();
+    let copies = core.heft_duplicate_lasso(heft.clone(), p0.clone(), sel).unwrap();
+    core.heft_delete_lasso(heft.clone(), p0.clone(), copies.selection).unwrap();
     core.heft_apply(
         heft.clone(),
         vec![

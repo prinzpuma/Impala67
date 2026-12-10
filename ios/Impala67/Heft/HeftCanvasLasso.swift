@@ -190,9 +190,9 @@ extension HeftCanvas.Coordinator {
         for page in allPages {
             if let edit = attempt("heftDeleteLasso", {
                 try core.heftDeleteLasso(pageId: pageId, heftPageId: page,
-                                         strokeIds: strokesByPage[page] ?? [],
-                                         imageIds: imgsByPage[page] ?? [],
-                                         textIds: txtsByPage[page] ?? [])
+                                         selection: HeftSelection(strokes: strokesByPage[page] ?? [],
+                                                                  images: imgsByPage[page] ?? [],
+                                                                  texts: txtsByPage[page] ?? []))
             }) { undoOps.append(edit.undo) }
             if let d = try? core.heftPage(pageId: pageId, heftPageId: page) { loaded[page] = d }
         }
@@ -221,11 +221,12 @@ extension HeftCanvas.Coordinator {
         let objPages = Set(imgsByPage.keys).union(txtsByPage.keys)
         for page in objPages {
             if let dup = attempt("heftDuplicateLasso", {
-                try core.heftDuplicateLasso(pageId: pageId, heftPageId: page, strokeIds: [],
-                                            imageIds: imgsByPage[page] ?? [], textIds: txtsByPage[page] ?? [])
+                try core.heftDuplicateLasso(pageId: pageId, heftPageId: page,
+                                            selection: HeftSelection(strokes: [], images: imgsByPage[page] ?? [],
+                                                                     texts: txtsByPage[page] ?? []))
             }) {
-                newImgs.append(contentsOf: dup.imageIds.map { (page, $0) })
-                newTxts.append(contentsOf: dup.textIds.map { (page, $0) })
+                newImgs.append(contentsOf: dup.selection.images.map { (page, $0) })
+                newTxts.append(contentsOf: dup.selection.texts.map { (page, $0) })
                 if let d = try? core.heftPage(pageId: pageId, heftPageId: page) { loaded[page] = d }
             }
         }

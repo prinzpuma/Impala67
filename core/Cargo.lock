@@ -981,6 +981,7 @@ dependencies = [
 name = "impala-heft"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "impala-sort",
  "serde",
  "serde_json",

@@ -9,7 +9,7 @@ use impala_heft::{EraseMode, Stroke, StrokeEraser};
 
 use crate::CoreError;
 use crate::heft::{HeftStroke, stroke_data};
-use crate::heft_build::build_stroke;
+use crate::heft_build::edit_error;
 
 /// Ein getroffener Strich und seine Reste (leer: ganz weg).
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -42,7 +42,10 @@ impl HeftEraseGesture {
     /// `mode` `precise` (Standard) oder `stroke`.
     #[uniffi::constructor]
     pub fn new(strokes: Vec<HeftStroke>, radius: f64, mode: String) -> Result<Self, CoreError> {
-        let strokes = strokes.iter().map(|s| build_stroke(None, s)).collect::<Result<Vec<_>, _>>()?;
+        let strokes = strokes
+            .into_iter()
+            .map(|s| impala_heft::edit::build_stroke(None, &s.input()).map_err(edit_error))
+            .collect::<Result<Vec<_>, _>>()?;
         let start = strokes.iter().map(|s| s.id.clone()).collect();
         let eraser = StrokeEraser::with_mode(radius, EraseMode::parse(&mode), uuid::Uuid::new_v4().to_string());
         Ok(HeftEraseGesture { state: Mutex::new(State { strokes, eraser }), start })

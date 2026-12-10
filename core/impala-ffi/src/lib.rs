@@ -59,6 +59,7 @@ mod zone;
 
 mod views;
 mod core_api;
+pub use heft_items::HeftSelection;
 pub use views::*;
 
 use std::fmt;

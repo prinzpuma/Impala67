@@ -4,7 +4,7 @@
 use std::time::Instant;
 
 use impala_crypto::{CipherKey, CounterRandom};
-use impala_ffi::ImpalaCore;
+use impala_ffi::{HeftSelection, ImpalaCore};
 use impala_storage::{CheckpointSlot, SqliteStorage, Storage, Write};
 use impala_sync::{ChunkLimits, WireEvent, build_packets, open_packets};
 use serde_json::{Value, json};
@@ -88,7 +88,7 @@ fn main() {
 
         let ms_move = median(5, || {
             let edit = core
-                .heft_move_lasso(heft_id.clone(), page0_id.clone(), lasso_300.clone(), vec![], vec![], 10.0, 5.0)
+                .heft_move_lasso(heft_id.clone(), page0_id.clone(), HeftSelection { strokes: lasso_300.clone(), ..Default::default() }, 10.0, 5.0)
                 .unwrap();
             assert!(!edit.undo.is_empty());
         });
@@ -99,9 +99,7 @@ fn main() {
                 .heft_rotate_lasso(
                     heft_id.clone(),
                     page0_id.clone(),
-                    lasso_300.clone(),
-                    vec![],
-                    vec![],
+                    HeftSelection { strokes: lasso_300.clone(), ..Default::default() },
                     500.0,
                     500.0,
                     0.25,
@@ -112,7 +110,7 @@ fn main() {
         println!("  Lasso drehen (300 Striche):                 {:>8.2} ms", ms_rotate);
 
         let move_edit = core
-            .heft_move_lasso(heft_id.clone(), page0_id.clone(), lasso_300.clone(), vec![], vec![], 10.0, 5.0)
+            .heft_move_lasso(heft_id.clone(), page0_id.clone(), HeftSelection { strokes: lasso_300.clone(), ..Default::default() }, 10.0, 5.0)
             .unwrap();
         let mut undo_json = move_edit.undo;
         let ms_undo = median(5, || {
@@ -123,7 +121,7 @@ fn main() {
 
         let ms_del_undo = median(5, || {
             let edit =
-                core.heft_delete_lasso(heft_id.clone(), page0_id.clone(), del_50.clone(), vec![], vec![]).unwrap();
+                core.heft_delete_lasso(heft_id.clone(), page0_id.clone(), HeftSelection { strokes: del_50.clone(), ..Default::default() }).unwrap();
             core.heft_apply_ops(heft_id.clone(), edit.undo).unwrap();
         });
         println!("  Lasso löschen + Undo (50 Striche):          {:>8.2} ms", ms_del_undo);

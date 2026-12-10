@@ -9,6 +9,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke as DrawStroke
 import uniffi.impala_ffi.HeftRect
+import uniffi.impala_ffi.HeftSelection
 import uniffi.impala_ffi.HeftStroke
 import uniffi.impala_ffi.heftHitLassoHandle
 import uniffi.impala_ffi.heftHitLassoRotateHandle
@@ -39,6 +40,8 @@ data class LassoSel(
     val drag: LassoDrag? = null,
 ) {
     val hasItems: Boolean get() = ids.isNotEmpty() || imageIds.isNotEmpty() || textIds.isNotEmpty()
+    /** Die Auswahl für die Lasso-Methoden des Kerns. */
+    val selection: HeftSelection get() = HeftSelection(ids, imageIds, textIds)
     /** Rahmen wie er gerade zu sehen ist (während der Geste mitbewegt). */
     val shown: HeftRect get() = drag?.takeIf { it.live }?.map(drag.bounds0) ?: bounds
 }

@@ -12,7 +12,7 @@ impl ImpalaCore {
         workspace_id: Option<String>,
     ) -> Result<String, CoreError> {
         let id = self.create_page_of_kind(title, String::new(), parent_id, workspace_id, Some("heft"))?;
-        let (_, op) = new_page_op(Some(0), None)?;
+        let op = edit::page_add_op(Some(0), new_id(), None).map_err(edit_error)?;
         self.lock().heft_ops(&id, vec![op])?;
         Ok(id)
     }
@@ -39,7 +39,8 @@ impl ImpalaCore {
     pub fn heft_add_page(&self, page_id: String, at: Option<u32>, paper: Option<String>) -> Result<String, CoreError> {
         let mut inner = self.lock();
         inner.heft(&page_id)?;
-        let (id, op) = new_page_op(at, paper)?;
+        let id = new_id();
+        let op = edit::page_add_op(at, id.clone(), paper.as_deref()).map_err(edit_error)?;
         inner.heft_ops(&page_id, vec![op])?;
         Ok(id)
     }
@@ -47,11 +48,8 @@ impl ImpalaCore {
     /// Seite löschen; die letzte Seite bleibt (ein Heft ohne Seiten ließe sich nicht öffnen).
     pub fn heft_remove_page(&self, page_id: String, heft_page_id: String) -> Result<(), CoreError> {
         let mut inner = self.lock();
-        inner.heft_page(&page_id, &heft_page_id)?;
-        if !impala_heft::pages::can_delete_pages(inner.heft(&page_id)?.pages.len(), 1) {
-            return Err(rule("last_heft_page", LAST_HEFT_PAGE));
-        }
-        inner.heft_ops(&page_id, vec![HeftOp::PageRemove { page: heft_page_id }])
+        let ops = edit::remove_page_ops(inner.heft(&page_id)?, &heft_page_id).map_err(edit_error)?;
+        inner.heft_ops(&page_id, ops)
     }
 
     /// Gesammelte Strich-Änderungen einer Heftseite als *ein* `heftOps`-Event (wie `scheduleSave` in
@@ -66,15 +64,10 @@ impl ImpalaCore {
         remove: Vec<String>,
     ) -> Result<HeftEdit, CoreError> {
         let ids: Vec<String> = add.iter().map(|s| s.id.clone()).collect();
-        let mut ops = Vec::with_capacity(add.len() + 1);
-        if !remove.is_empty() {
-            ops.push(HeftOp::Remove { page: heft_page_id.clone(), kind: ItemKind::Stroke, ids: remove });
-        }
-        for s in &add {
-            ops.push(HeftOp::Add { page: heft_page_id.clone(), item: Item::Stroke(build_stroke(None, s)?) });
-        }
+        let mut changes = vec![Change::RemoveStrokes { page: heft_page_id.clone(), ids: remove }];
+        changes.extend(add.into_iter().map(|s| Change::AddStroke { page: heft_page_id.clone(), stroke: s.input() }));
         let mut inner = self.lock();
-        inner.heft_page(&page_id, &heft_page_id)?;
+        let ops = inner.change_ops(&page_id, changes)?;
         inner.heft_edit(&page_id, ops, ids)
     }
 
@@ -106,10 +99,10 @@ impl ImpalaCore {
         points: Vec<f32>,
     ) -> Result<String, CoreError> {
         let data = HeftStroke { id: uuid::Uuid::new_v4().to_string(), tool, color, size, points, shape: None };
-        let stroke = build_stroke(None, &data)?;
+        let stroke = edit::build_stroke(None, &data.clone().input()).map_err(edit_error)?;
         let mut inner = self.lock();
         inner.heft_page(&page_id, &heft_page_id)?;
-        inner.heft_ops(&page_id, vec![HeftOp::Add { page: heft_page_id, item: Item::Stroke(stroke) }])?;
+        inner.heft_ops(&page_id, vec![HeftOp::Add { page: heft_page_id, item: impala_heft::Item::Stroke(stroke) }])?;
         Ok(data.id)
     }
 
@@ -125,6 +118,6 @@ impl ImpalaCore {
         }
         let mut inner = self.lock();
         inner.heft_page(&page_id, &heft_page_id)?;
-        inner.heft_ops(&page_id, vec![HeftOp::Remove { page: heft_page_id, kind: ItemKind::Stroke, ids }])
+        inner.heft_ops(&page_id, vec![HeftOp::Remove { page: heft_page_id, kind: impala_heft::ItemKind::Stroke, ids }])
     }
 }

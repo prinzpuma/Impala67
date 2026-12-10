@@ -3832,12 +3832,12 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     /**
      * Gemischte Lasso-Auswahl in einem Undo-Schritt löschen.
      */
-    func heftDeleteLasso(pageId: String, heftPageId: String, strokeIds: [String], imageIds: [String], textIds: [String]) throws  -> HeftEdit
+    func heftDeleteLasso(pageId: String, heftPageId: String, selection: HeftSelection) throws  -> HeftEdit
     
     /**
-     * Gemischte Lasso-Auswahl 28 Einheiten versetzt duplizieren; liefert die neuen IDs + Grenzen.
+     * Gemischte Lasso-Auswahl 28 Einheiten versetzt duplizieren; liefert die neue Auswahl + Grenzen.
      */
-    func heftDuplicateLasso(pageId: String, heftPageId: String, strokeIds: [String], imageIds: [String], textIds: [String]) throws  -> HeftLassoSelection
+    func heftDuplicateLasso(pageId: String, heftPageId: String, selection: HeftSelection) throws  -> HeftLassoSelection
     
     /**
      * Neuer Ordner (hinten) unter `parent_id`; liefert seine ID.
@@ -3879,12 +3879,12 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     /**
      * Gemeinsame Grenzen einer gemischten Lasso-Auswahl (Striche + Bilder + Textfelder).
      */
-    func heftLassoBounds(pageId: String, heftPageId: String, strokeIds: [String], imageIds: [String], textIds: [String]) throws  -> HeftRect?
+    func heftLassoBounds(pageId: String, heftPageId: String, selection: HeftSelection) throws  -> HeftRect?
     
     /**
      * Gemischte Lasso-Auswahl in einem Undo-Schritt verschieben.
      */
-    func heftMoveLasso(pageId: String, heftPageId: String, strokeIds: [String], imageIds: [String], textIds: [String], dx: Double, dy: Double) throws  -> HeftEdit
+    func heftMoveLasso(pageId: String, heftPageId: String, selection: HeftSelection, dx: Double, dy: Double) throws  -> HeftEdit
     
     /**
      * Seite `heft_page_id` an Position `to` schieben.
@@ -3955,12 +3955,12 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     /**
      * Gemischte Lasso-Auswahl in einem Undo-Schritt um `(cx, cy)` drehen (`angle` in Radiant).
      */
-    func heftRotateLasso(pageId: String, heftPageId: String, strokeIds: [String], imageIds: [String], textIds: [String], cx: Double, cy: Double, angle: Double) throws  -> HeftEdit
+    func heftRotateLasso(pageId: String, heftPageId: String, selection: HeftSelection, cx: Double, cy: Double, angle: Double) throws  -> HeftEdit
     
     /**
      * Gemischte Lasso-Auswahl in einem Undo-Schritt skalieren.
      */
-    func heftScaleLasso(pageId: String, heftPageId: String, strokeIds: [String], imageIds: [String], textIds: [String], ax: Double, ay: Double, factor: Double) throws  -> HeftEdit
+    func heftScaleLasso(pageId: String, heftPageId: String, selection: HeftSelection, ax: Double, ay: Double, factor: Double) throws  -> HeftEdit
     
     /**
      * Striche, Bilder und Textfelder, die das Lasso (`polygon`: `[x, y, …]`) umschließt.
@@ -5360,29 +5360,25 @@ open func heftCommitStrokes(pageId: String, heftPageId: String, add: [HeftStroke
     /**
      * Gemischte Lasso-Auswahl in einem Undo-Schritt löschen.
      */
-open func heftDeleteLasso(pageId: String, heftPageId: String, strokeIds: [String], imageIds: [String], textIds: [String])throws  -> HeftEdit  {
+open func heftDeleteLasso(pageId: String, heftPageId: String, selection: HeftSelection)throws  -> HeftEdit  {
     return try  FfiConverterTypeHeftEdit_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_heft_delete_lasso(self.uniffiClonePointer(),
         FfiConverterString.lower(pageId),
         FfiConverterString.lower(heftPageId),
-        FfiConverterSequenceString.lower(strokeIds),
-        FfiConverterSequenceString.lower(imageIds),
-        FfiConverterSequenceString.lower(textIds),$0
+        FfiConverterTypeHeftSelection_lower(selection),$0
     )
 })
 }
     
     /**
-     * Gemischte Lasso-Auswahl 28 Einheiten versetzt duplizieren; liefert die neuen IDs + Grenzen.
+     * Gemischte Lasso-Auswahl 28 Einheiten versetzt duplizieren; liefert die neue Auswahl + Grenzen.
      */
-open func heftDuplicateLasso(pageId: String, heftPageId: String, strokeIds: [String], imageIds: [String], textIds: [String])throws  -> HeftLassoSelection  {
+open func heftDuplicateLasso(pageId: String, heftPageId: String, selection: HeftSelection)throws  -> HeftLassoSelection  {
     return try  FfiConverterTypeHeftLassoSelection_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_heft_duplicate_lasso(self.uniffiClonePointer(),
         FfiConverterString.lower(pageId),
         FfiConverterString.lower(heftPageId),
-        FfiConverterSequenceString.lower(strokeIds),
-        FfiConverterSequenceString.lower(imageIds),
-        FfiConverterSequenceString.lower(textIds),$0
+        FfiConverterTypeHeftSelection_lower(selection),$0
     )
 })
 }
@@ -5472,14 +5468,12 @@ open func heftInFolder(folderId: String?) -> [PageSummary]  {
     /**
      * Gemeinsame Grenzen einer gemischten Lasso-Auswahl (Striche + Bilder + Textfelder).
      */
-open func heftLassoBounds(pageId: String, heftPageId: String, strokeIds: [String], imageIds: [String], textIds: [String])throws  -> HeftRect?  {
+open func heftLassoBounds(pageId: String, heftPageId: String, selection: HeftSelection)throws  -> HeftRect?  {
     return try  FfiConverterOptionTypeHeftRect.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_heft_lasso_bounds(self.uniffiClonePointer(),
         FfiConverterString.lower(pageId),
         FfiConverterString.lower(heftPageId),
-        FfiConverterSequenceString.lower(strokeIds),
-        FfiConverterSequenceString.lower(imageIds),
-        FfiConverterSequenceString.lower(textIds),$0
+        FfiConverterTypeHeftSelection_lower(selection),$0
     )
 })
 }
@@ -5487,14 +5481,12 @@ open func heftLassoBounds(pageId: String, heftPageId: String, strokeIds: [String
     /**
      * Gemischte Lasso-Auswahl in einem Undo-Schritt verschieben.
      */
-open func heftMoveLasso(pageId: String, heftPageId: String, strokeIds: [String], imageIds: [String], textIds: [String], dx: Double, dy: Double)throws  -> HeftEdit  {
+open func heftMoveLasso(pageId: String, heftPageId: String, selection: HeftSelection, dx: Double, dy: Double)throws  -> HeftEdit  {
     return try  FfiConverterTypeHeftEdit_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_heft_move_lasso(self.uniffiClonePointer(),
         FfiConverterString.lower(pageId),
         FfiConverterString.lower(heftPageId),
-        FfiConverterSequenceString.lower(strokeIds),
-        FfiConverterSequenceString.lower(imageIds),
-        FfiConverterSequenceString.lower(textIds),
+        FfiConverterTypeHeftSelection_lower(selection),
         FfiConverterDouble.lower(dx),
         FfiConverterDouble.lower(dy),$0
     )
@@ -5668,14 +5660,12 @@ open func heftRestore(pageId: String, snapshot: String)throws  -> HeftEdit  {
     /**
      * Gemischte Lasso-Auswahl in einem Undo-Schritt um `(cx, cy)` drehen (`angle` in Radiant).
      */
-open func heftRotateLasso(pageId: String, heftPageId: String, strokeIds: [String], imageIds: [String], textIds: [String], cx: Double, cy: Double, angle: Double)throws  -> HeftEdit  {
+open func heftRotateLasso(pageId: String, heftPageId: String, selection: HeftSelection, cx: Double, cy: Double, angle: Double)throws  -> HeftEdit  {
     return try  FfiConverterTypeHeftEdit_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_heft_rotate_lasso(self.uniffiClonePointer(),
         FfiConverterString.lower(pageId),
         FfiConverterString.lower(heftPageId),
-        FfiConverterSequenceString.lower(strokeIds),
-        FfiConverterSequenceString.lower(imageIds),
-        FfiConverterSequenceString.lower(textIds),
+        FfiConverterTypeHeftSelection_lower(selection),
         FfiConverterDouble.lower(cx),
         FfiConverterDouble.lower(cy),
         FfiConverterDouble.lower(angle),$0
@@ -5686,14 +5676,12 @@ open func heftRotateLasso(pageId: String, heftPageId: String, strokeIds: [String
     /**
      * Gemischte Lasso-Auswahl in einem Undo-Schritt skalieren.
      */
-open func heftScaleLasso(pageId: String, heftPageId: String, strokeIds: [String], imageIds: [String], textIds: [String], ax: Double, ay: Double, factor: Double)throws  -> HeftEdit  {
+open func heftScaleLasso(pageId: String, heftPageId: String, selection: HeftSelection, ax: Double, ay: Double, factor: Double)throws  -> HeftEdit  {
     return try  FfiConverterTypeHeftEdit_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_heft_scale_lasso(self.uniffiClonePointer(),
         FfiConverterString.lower(pageId),
         FfiConverterString.lower(heftPageId),
-        FfiConverterSequenceString.lower(strokeIds),
-        FfiConverterSequenceString.lower(imageIds),
-        FfiConverterSequenceString.lower(textIds),
+        FfiConverterTypeHeftSelection_lower(selection),
         FfiConverterDouble.lower(ax),
         FfiConverterDouble.lower(ay),
         FfiConverterDouble.lower(factor),$0
@@ -14439,20 +14427,16 @@ public func FfiConverterTypeHeftLassoRotateHandle_lower(_ value: HeftLassoRotate
 
 
 /**
- * Ergebnis einer Lasso-Auswahl (Striche, Bilder und Textfelder einer Seite samt Rahmen).
+ * Ergebnis einer Lasso-Auswahl: die gewählten Elemente samt Rahmen.
  */
 public struct HeftLassoSelection {
-    public var strokeIds: [String]
-    public var imageIds: [String]
-    public var textIds: [String]
+    public var selection: HeftSelection
     public var bounds: HeftRect?
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(strokeIds: [String], imageIds: [String], textIds: [String], bounds: HeftRect?) {
-        self.strokeIds = strokeIds
-        self.imageIds = imageIds
-        self.textIds = textIds
+    public init(selection: HeftSelection, bounds: HeftRect?) {
+        self.selection = selection
         self.bounds = bounds
     }
 }
@@ -14464,13 +14448,7 @@ extension HeftLassoSelection: Sendable {}
 
 extension HeftLassoSelection: Equatable, Hashable {
     public static func ==(lhs: HeftLassoSelection, rhs: HeftLassoSelection) -> Bool {
-        if lhs.strokeIds != rhs.strokeIds {
-            return false
-        }
-        if lhs.imageIds != rhs.imageIds {
-            return false
-        }
-        if lhs.textIds != rhs.textIds {
+        if lhs.selection != rhs.selection {
             return false
         }
         if lhs.bounds != rhs.bounds {
@@ -14480,9 +14458,7 @@ extension HeftLassoSelection: Equatable, Hashable {
     }
 
     public func hash(into hasher: inout Hasher) {
-        hasher.combine(strokeIds)
-        hasher.combine(imageIds)
-        hasher.combine(textIds)
+        hasher.combine(selection)
         hasher.combine(bounds)
     }
 }
@@ -14496,17 +14472,13 @@ public struct FfiConverterTypeHeftLassoSelection: FfiConverterRustBuffer {
     public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HeftLassoSelection {
         return
             try HeftLassoSelection(
-                strokeIds: FfiConverterSequenceString.read(from: &buf), 
-                imageIds: FfiConverterSequenceString.read(from: &buf), 
-                textIds: FfiConverterSequenceString.read(from: &buf), 
+                selection: FfiConverterTypeHeftSelection.read(from: &buf), 
                 bounds: FfiConverterOptionTypeHeftRect.read(from: &buf)
         )
     }
 
     public static func write(_ value: HeftLassoSelection, into buf: inout [UInt8]) {
-        FfiConverterSequenceString.write(value.strokeIds, into: &buf)
-        FfiConverterSequenceString.write(value.imageIds, into: &buf)
-        FfiConverterSequenceString.write(value.textIds, into: &buf)
+        FfiConverterTypeHeftSelection.write(value.selection, into: &buf)
         FfiConverterOptionTypeHeftRect.write(value.bounds, into: &buf)
     }
 }
@@ -15056,6 +15028,87 @@ public func FfiConverterTypeHeftRect_lift(_ buf: RustBuffer) throws -> HeftRect 
 #endif
 public func FfiConverterTypeHeftRect_lower(_ value: HeftRect) -> RustBuffer {
     return FfiConverterTypeHeftRect.lower(value)
+}
+
+
+/**
+ * Gewählte Elemente einer Heftseite (IDs von Strichen, Bildern und Textfeldern).
+ */
+public struct HeftSelection {
+    public var strokes: [String]
+    public var images: [String]
+    public var texts: [String]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(strokes: [String], images: [String], texts: [String]) {
+        self.strokes = strokes
+        self.images = images
+        self.texts = texts
+    }
+}
+
+#if compiler(>=6)
+extension HeftSelection: Sendable {}
+#endif
+
+
+extension HeftSelection: Equatable, Hashable {
+    public static func ==(lhs: HeftSelection, rhs: HeftSelection) -> Bool {
+        if lhs.strokes != rhs.strokes {
+            return false
+        }
+        if lhs.images != rhs.images {
+            return false
+        }
+        if lhs.texts != rhs.texts {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(strokes)
+        hasher.combine(images)
+        hasher.combine(texts)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHeftSelection: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HeftSelection {
+        return
+            try HeftSelection(
+                strokes: FfiConverterSequenceString.read(from: &buf), 
+                images: FfiConverterSequenceString.read(from: &buf), 
+                texts: FfiConverterSequenceString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HeftSelection, into buf: inout [UInt8]) {
+        FfiConverterSequenceString.write(value.strokes, into: &buf)
+        FfiConverterSequenceString.write(value.images, into: &buf)
+        FfiConverterSequenceString.write(value.texts, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftSelection_lift(_ buf: RustBuffer) throws -> HeftSelection {
+    return try FfiConverterTypeHeftSelection.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftSelection_lower(_ value: HeftSelection) -> RustBuffer {
+    return FfiConverterTypeHeftSelection.lower(value)
 }
 
 
@@ -29698,10 +29751,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_commit_strokes() != 9656) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_heft_delete_lasso() != 63779) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_heft_delete_lasso() != 32325) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_heft_duplicate_lasso() != 19826) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_heft_duplicate_lasso() != 33870) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_folder_create() != 10010) {
@@ -29725,10 +29778,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_in_folder() != 16081) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_heft_lasso_bounds() != 16080) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_heft_lasso_bounds() != 34831) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_heft_move_lasso() != 14285) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_heft_move_lasso() != 22629) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_move_page() != 26399) {
@@ -29770,10 +29823,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_restore() != 21338) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_heft_rotate_lasso() != 14774) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_heft_rotate_lasso() != 33813) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_heft_scale_lasso() != 5764) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_heft_scale_lasso() != 9800) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_select_lasso() != 17261) {

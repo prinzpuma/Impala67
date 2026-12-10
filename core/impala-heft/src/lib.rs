@@ -7,6 +7,7 @@
 pub mod background;
 pub mod diff;
 pub mod doc;
+pub mod edit;
 pub mod eraser;
 pub mod export;
 pub mod geometry;

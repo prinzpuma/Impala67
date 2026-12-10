@@ -1269,12 +1269,12 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_commit_strokes(void*_Nonn
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_DELETE_LASSO
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_DELETE_LASSO
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_delete_lasso(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer stroke_ids, RustBuffer image_ids, RustBuffer text_ids, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_delete_lasso(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer selection, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_DUPLICATE_LASSO
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_DUPLICATE_LASSO
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_duplicate_lasso(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer stroke_ids, RustBuffer image_ids, RustBuffer text_ids, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_duplicate_lasso(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer selection, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_FOLDER_CREATE
@@ -1314,12 +1314,12 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_in_folder(void*_Nonnull p
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_LASSO_BOUNDS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_LASSO_BOUNDS
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_lasso_bounds(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer stroke_ids, RustBuffer image_ids, RustBuffer text_ids, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_lasso_bounds(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer selection, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_MOVE_LASSO
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_MOVE_LASSO
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_move_lasso(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer stroke_ids, RustBuffer image_ids, RustBuffer text_ids, double dx, double dy, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_move_lasso(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer selection, double dx, double dy, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_MOVE_PAGE
@@ -1389,12 +1389,12 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_restore(void*_Nonnull ptr
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_ROTATE_LASSO
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_ROTATE_LASSO
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_rotate_lasso(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer stroke_ids, RustBuffer image_ids, RustBuffer text_ids, double cx, double cy, double angle, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_rotate_lasso(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer selection, double cx, double cy, double angle, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_SCALE_LASSO
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_SCALE_LASSO
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_scale_lasso(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer stroke_ids, RustBuffer image_ids, RustBuffer text_ids, double ax, double ay, double factor, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_scale_lasso(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer selection, double ax, double ay, double factor, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_SELECT_LASSO
