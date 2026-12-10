@@ -21338,6 +21338,10 @@ public object FfiConverterTypeConflictType: FfiConverterRustBuffer<ConflictType>
 
 
 
+/**
+ * Fehler des Kerns. Jede Art trägt `reason`, einen Satz zum Anzeigen; `NotFound` und `Rule`
+ * sagen der App zusätzlich, was los ist, ohne den Text zu deuten.
+ */
 sealed class CoreException: kotlin.Exception() {
     
     /**
@@ -21352,7 +21356,7 @@ sealed class CoreException: kotlin.Exception() {
     }
     
     /**
-     * Ungültige Eingabe der Plattform (kaputtes JSON, unbekannte Seite …).
+     * Ungültige Eingabe der Plattform (kaputtes JSON, falsche Zahl …).
      */
     class Invalid(
         
@@ -21360,6 +21364,36 @@ sealed class CoreException: kotlin.Exception() {
         ) : CoreException() {
         override val message
             get() = "reason=${ `reason` }"
+    }
+    
+    /**
+     * Das Angefragte gibt es nicht (mehr), z. B. auf einem anderen Gerät gelöscht. `what`: `page`,
+     * `card`, `deck`, `chat`, `conflict`, `folder`, `grade`, `learning_session`, `article`.
+     */
+    class NotFound(
+        
+        val `what`: kotlin.String, 
+        
+        val `id`: kotlin.String, 
+        
+        val `reason`: kotlin.String
+        ) : CoreException() {
+        override val message
+            get() = "what=${ `what` }, id=${ `id` }, reason=${ `reason` }"
+    }
+    
+    /**
+     * Eine Regel verbietet die Änderung; nichts wurde verändert. `code`: `last_heft_page`,
+     * `conflict_copy_missing`, `conflict_loser_missing`.
+     */
+    class Rule(
+        
+        val `code`: kotlin.String, 
+        
+        val `reason`: kotlin.String
+        ) : CoreException() {
+        override val message
+            get() = "code=${ `code` }, reason=${ `reason` }"
     }
     
 
@@ -21384,6 +21418,15 @@ public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> 
             2 -> CoreException.Invalid(
                 FfiConverterString.read(buf),
                 )
+            3 -> CoreException.NotFound(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                )
+            4 -> CoreException.Rule(
+                FfiConverterString.read(buf),
+                FfiConverterString.read(buf),
+                )
             else -> throw RuntimeException("invalid error enum value, something is very wrong!!")
         }
     }
@@ -21400,6 +21443,19 @@ public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> 
                 4UL
                 + FfiConverterString.allocationSize(value.`reason`)
             )
+            is CoreException.NotFound -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`what`)
+                + FfiConverterString.allocationSize(value.`id`)
+                + FfiConverterString.allocationSize(value.`reason`)
+            )
+            is CoreException.Rule -> (
+                // Add the size for the Int that specifies the variant plus the size needed for all fields
+                4UL
+                + FfiConverterString.allocationSize(value.`code`)
+                + FfiConverterString.allocationSize(value.`reason`)
+            )
         }
     }
 
@@ -21412,6 +21468,19 @@ public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> 
             }
             is CoreException.Invalid -> {
                 buf.putInt(2)
+                FfiConverterString.write(value.`reason`, buf)
+                Unit
+            }
+            is CoreException.NotFound -> {
+                buf.putInt(3)
+                FfiConverterString.write(value.`what`, buf)
+                FfiConverterString.write(value.`id`, buf)
+                FfiConverterString.write(value.`reason`, buf)
+                Unit
+            }
+            is CoreException.Rule -> {
+                buf.putInt(4)
+                FfiConverterString.write(value.`code`, buf)
                 FfiConverterString.write(value.`reason`, buf)
                 Unit
             }

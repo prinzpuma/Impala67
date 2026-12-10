@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use std::sync::Arc;
 
 use crate::zone::{DeviceZone, local_zone};
-use crate::{CoreError, ImpalaCore, invalid};
+use crate::{CoreError, ImpalaCore, invalid, not_found};
 
 // ---------------------------------------------------------------------------
 // Schulnoten
@@ -373,7 +373,7 @@ impl ImpalaCore {
     pub fn delete_grade(&self, id: String) -> Result<(), CoreError> {
         let mut inner = self.lock();
         if !inner.model.state().grades.contains_key(&id) {
-            return Err(invalid(format!("Unbekannte Note {id}")));
+            return Err(not_found("grade", &id));
         }
         inner.dispatch("gradeDelete", json!({ "id": id }))?;
         Ok(())
@@ -423,7 +423,7 @@ impl ImpalaCore {
     pub fn delete_learning_session(&self, id: String) -> Result<(), CoreError> {
         let mut inner = self.lock();
         if !inner.model.state().learning_sessions.contains_key(&id) {
-            return Err(invalid(format!("Unbekannte Lernsitzung {id}")));
+            return Err(not_found("learning_session", &id));
         }
         inner.dispatch("learningSessionDelete", json!({ "id": id }))?;
         Ok(())
@@ -480,7 +480,7 @@ impl ImpalaCore {
     pub fn mark_home_article_read(&self, id: String) -> Result<(), CoreError> {
         let mut inner = self.lock();
         let Some(mut article) = inner.model.state().home_articles.get(&id).map(article_info) else {
-            return Err(invalid(format!("Unbekannter Artikel {id}")));
+            return Err(not_found("article", &id));
         };
         if article.read_at.is_some() {
             return Ok(());
@@ -500,9 +500,8 @@ mod tests {
     #[test]
     fn noten() {
         let core = ImpalaCore::open_in_memory().unwrap();
-        let a = core
-            .add_grade(" Mathe ".into(), 2.0, Some(2.0), "2026-05-01".into(), Some(" Klausur ".into()))
-            .unwrap();
+        let a =
+            core.add_grade(" Mathe ".into(), 2.0, Some(2.0), "2026-05-01".into(), Some(" Klausur ".into())).unwrap();
         core.add_grade("Mathe".into(), 3.0, None, "2026-06-01".into(), None).unwrap();
         core.add_grade("Bio".into(), 1.0, Some(0.0), "2026-06-02".into(), None).unwrap();
         assert!(core.add_grade("".into(), 2.0, None, "2026-06-02".into(), None).is_err());

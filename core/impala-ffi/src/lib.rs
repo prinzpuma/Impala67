@@ -19,6 +19,8 @@ mod daily;
 mod database;
 mod decks;
 mod drive;
+#[cfg(test)]
+mod format_golden_tests;
 mod graph;
 mod heft;
 mod heft_erase;
@@ -61,18 +63,29 @@ use impala_model::clock::Clock;
 
 uniffi::setup_scaffolding!();
 
+/// Fehler des Kerns. Jede Art trägt `reason`, einen Satz zum Anzeigen; `NotFound` und `Rule`
+/// sagen der App zusätzlich, was los ist, ohne den Text zu deuten.
 #[derive(Debug, uniffi::Error)]
 pub enum CoreError {
     /// Lesen/Schreiben der Datenbank ist fehlgeschlagen (auch: Schema einer neueren App-Version).
     Storage { reason: String },
-    /// Ungültige Eingabe der Plattform (kaputtes JSON, unbekannte Seite …).
+    /// Ungültige Eingabe der Plattform (kaputtes JSON, falsche Zahl …).
     Invalid { reason: String },
+    /// Das Angefragte gibt es nicht (mehr), z. B. auf einem anderen Gerät gelöscht. `what`: `page`,
+    /// `card`, `deck`, `chat`, `conflict`, `folder`, `grade`, `learning_session`, `article`.
+    NotFound { what: String, id: String, reason: String },
+    /// Eine Regel verbietet die Änderung; nichts wurde verändert. `code`: `last_heft_page`,
+    /// `conflict_copy_missing`, `conflict_loser_missing`.
+    Rule { code: String, reason: String },
 }
 
 impl fmt::Display for CoreError {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         match self {
-            CoreError::Storage { reason: message } | CoreError::Invalid { reason: message } => f.write_str(message),
+            CoreError::Storage { reason }
+            | CoreError::Invalid { reason }
+            | CoreError::NotFound { reason, .. }
+            | CoreError::Rule { reason, .. } => f.write_str(reason),
         }
     }
 }
@@ -88,6 +101,31 @@ impl From<impala_storage::Error> for CoreError {
 fn invalid(message: impl Into<String>) -> CoreError {
     CoreError::Invalid { reason: message.into() }
 }
+
+/// `what` wie in [`CoreError::NotFound`]; der Text bleibt wie bisher („Unbekannte Seite …“).
+fn not_found(what: &str, id: &str) -> CoreError {
+    let label = match what {
+        "page" => "Unbekannte Seite",
+        "parent" => "Unbekannte Elternseite",
+        "card" => "Unbekannte Karte",
+        "grade" => "Unbekannte Note",
+        "learning_session" => "Unbekannte Lernsitzung",
+        "deck" => "Unbekannter Stapel",
+        "chat" => "Unbekannter Chat",
+        "conflict" => "Unbekannter Konflikt",
+        "folder" => "Unbekannter Ordner",
+        "article" => "Unbekannter Artikel",
+        _ => "Unbekannt:",
+    };
+    let what = if what == "parent" { "page" } else { what };
+    CoreError::NotFound { what: what.into(), id: id.into(), reason: format!("{label} {id}") }
+}
+
+fn rule(code: &str, reason: &str) -> CoreError {
+    CoreError::Rule { code: code.into(), reason: reason.into() }
+}
+
+const LAST_HEFT_PAGE: &str = "Die letzte Seite eines Hefts lässt sich nicht löschen";
 
 /// Wie der Start verlief (Diagnose).
 #[derive(Debug, Clone, uniffi::Record)]
@@ -339,7 +377,7 @@ impl ImpalaCore {
         if let Some(p) = &parent
             && !inner.model.state().pages.contains_key(p)
         {
-            return Err(invalid(format!("Unbekannte Elternseite {p}")));
+            return Err(not_found("parent", p));
         }
         let workspace = workspace_id
             .filter(|w| !w.is_empty())
@@ -406,7 +444,7 @@ impl ImpalaCore {
     pub fn update_page(&self, id: String, title: Option<String>, content: Option<String>) -> Result<(), CoreError> {
         let mut inner = self.lock();
         if !inner.model.state().pages.contains_key(&id) {
-            return Err(invalid(format!("Unbekannte Seite {id}")));
+            return Err(not_found("page", &id));
         }
         let mut patch = serde_json::Map::new();
         if let Some(t) = title {
@@ -574,7 +612,7 @@ impl ImpalaCore {
     ) -> Result<String, CoreError> {
         let mut inner = self.lock();
         if !inner.model.state().pages.contains_key(&page_id) {
-            return Err(invalid(format!("Unbekannte Seite {page_id}")));
+            return Err(not_found("page", &page_id));
         }
         let id = format!("cover:{}", uuid::Uuid::new_v4());
         let meta = json!({ "name": name, "size": bytes.len(), "type": mime });
@@ -682,11 +720,12 @@ mod tests {
     #[test]
     fn unbekannte_seiten_und_kaputtes_json() {
         let core = ImpalaCore::open_in_memory().unwrap();
-        assert!(matches!(core.update_page("x".into(), Some("t".into()), None), Err(CoreError::Invalid { .. })));
-        assert!(matches!(
-            core.create_page("t".into(), "".into(), Some("x".into()), None),
-            Err(CoreError::Invalid { .. })
-        ));
+        let err = core.update_page("x".into(), Some("t".into()), None).unwrap_err();
+        assert!(matches!(&err, CoreError::NotFound { what, id, .. } if what == "page" && id == "x"));
+        assert_eq!(err.to_string(), "Unbekannte Seite x");
+        let err = core.create_page("t".into(), "".into(), Some("x".into()), None).unwrap_err();
+        assert!(matches!(&err, CoreError::NotFound { what, .. } if what == "page"));
+        assert_eq!(err.to_string(), "Unbekannte Elternseite x");
         assert!(matches!(core.dispatch("pageCreate".into(), "{".into()), Err(CoreError::Invalid { .. })));
         assert!(core.page("x".into()).is_none());
     }

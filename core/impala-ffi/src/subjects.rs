@@ -4,7 +4,7 @@ use impala_fach::{PageFacts, Pages};
 use impala_model::{Page, State};
 use serde_json::{Value, json};
 
-use crate::{CoreError, ImpalaCore, invalid};
+use crate::{CoreError, ImpalaCore, not_found};
 
 /// Fach einer Seite für Menü und Dialog.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -114,7 +114,7 @@ impl ImpalaCore {
     pub fn set_page_subject(&self, id: String, subject: Option<String>) -> Result<(), CoreError> {
         let mut inner = self.lock();
         let Some(page) = inner.model.state().pages.get(&id) else {
-            return Err(invalid(format!("Unbekannte Seite {id}")));
+            return Err(not_found("page", &id));
         };
         let subject = subject.filter(|s| !s.trim().is_empty());
         if truthy_text(page.extra.get("subject")) == subject {

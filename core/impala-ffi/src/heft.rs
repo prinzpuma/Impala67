@@ -9,7 +9,7 @@ use impala_heft::{HeftDoc, HeftOp, HeftPage, Image, Item, ItemKind, PAGE_W, Pape
 use serde_json::{Value, json};
 
 use crate::heft_items::{HeftEdit, build_stroke};
-use crate::{CoreError, ImpalaCore, Inner, invalid};
+use crate::{CoreError, ImpalaCore, Inner, LAST_HEFT_PAGE, invalid, rule};
 
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct HeftStroke {
@@ -317,7 +317,7 @@ impl ImpalaCore {
         let mut inner = self.lock();
         inner.heft_page(&page_id, &heft_page_id)?;
         if !impala_heft::pages::can_delete_pages(inner.heft(&page_id)?.pages.len(), 1) {
-            return Err(invalid("Die letzte Seite eines Hefts lässt sich nicht löschen"));
+            return Err(rule("last_heft_page", LAST_HEFT_PAGE));
         }
         inner.heft_ops(&page_id, vec![HeftOp::PageRemove { page: heft_page_id }])
     }

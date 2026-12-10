@@ -1,0 +1,1904 @@
+[
+  {
+    "kind": "pageCreate",
+    "payload": {
+      "id": "<id:0>",
+      "title": "Mathe",
+      "content": "Analysis ==Grenzwert==",
+      "parentId": null,
+      "workspaceId": "default",
+      "created": "<zeit>"
+    }
+  },
+  {
+    "kind": "pageCreate",
+    "payload": {
+      "id": "<id:1>",
+      "title": "Integrale",
+      "content": "Riemann",
+      "parentId": "<id:0>",
+      "workspaceId": "default",
+      "created": "<zeit>"
+    }
+  },
+  {
+    "kind": "pageUpdate",
+    "payload": {
+      "id": "<id:1>",
+      "patch": {
+        "title": "Integrale II",
+        "content": "Riemann-Summe"
+      }
+    }
+  },
+  {
+    "kind": "workspaceCreate",
+    "payload": {
+      "id": "<id:2>",
+      "name": "Uni"
+    }
+  },
+  {
+    "kind": "pageCreate",
+    "payload": {
+      "id": "<id:3>",
+      "title": "Integrale II (Kopie)",
+      "parentId": "<id:0>",
+      "workspaceId": "default",
+      "kind": "notion",
+      "content": "Riemann-Summe",
+      "tags": [],
+      "created": "<zeit>"
+    }
+  },
+  {
+    "kind": "pageMove",
+    "payload": {
+      "id": "<id:3>",
+      "parentId": "<id:0>",
+      "order": "<ms>"
+    }
+  },
+  {
+    "kind": "pageMove",
+    "payload": {
+      "id": "<id:3>",
+      "parentId": null
+    }
+  },
+  {
+    "kind": "pageUpdate",
+    "payload": {
+      "id": "<id:3>",
+      "patch": {
+        "workspaceId": "<id:2>"
+      }
+    }
+  },
+  {
+    "kind": "pageArchive",
+    "payload": {
+      "id": "<id:3>"
+    }
+  },
+  {
+    "kind": "pageUnarchive",
+    "payload": {
+      "id": "<id:3>"
+    }
+  },
+  {
+    "kind": "pageTrash",
+    "payload": {
+      "id": "<id:3>"
+    }
+  },
+  {
+    "kind": "pageRestore",
+    "payload": {
+      "id": "<id:3>"
+    }
+  },
+  {
+    "kind": "pageTrash",
+    "payload": {
+      "id": "<id:3>"
+    }
+  },
+  {
+    "kind": "pageDelete",
+    "payload": {
+      "id": "<id:3>"
+    }
+  },
+  {
+    "kind": "pageCreate",
+    "payload": {
+      "id": "<id:4>",
+      "title": "Weg",
+      "content": "",
+      "parentId": null,
+      "workspaceId": "default",
+      "created": "<zeit>"
+    }
+  },
+  {
+    "kind": "pageDelete",
+    "payload": {
+      "id": "<id:4>"
+    }
+  },
+  {
+    "kind": "settingsSet",
+    "payload": {
+      "theme": "dark",
+      "relatedPages": false
+    }
+  },
+  {
+    "kind": "pageUpdate",
+    "payload": {
+      "id": "<id:0>",
+      "patch": {
+        "subject": "Mathematik"
+      }
+    }
+  },
+  {
+    "kind": "pageUpdate",
+    "payload": {
+      "id": "<id:0>",
+      "patch": {
+        "db": {
+          "schema": [
+            {
+              "name": "Status",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "kind": "pageUpdate",
+    "payload": {
+      "id": "<id:1>",
+      "patch": {
+        "props": {
+          "Status": "offen"
+        }
+      }
+    }
+  },
+  {
+    "kind": "pageCreate",
+    "payload": {
+      "id": "<id:5>",
+      "title": "Daily Notes",
+      "icon": null,
+      "workspaceId": "default",
+      "dailyRoot": true,
+      "created": "<zeit>"
+    }
+  },
+  {
+    "kind": "pageCreate",
+    "payload": {
+      "id": "<id:6>",
+      "title": "10. Dezember",
+      "parentId": "<id:5>",
+      "workspaceId": "default",
+      "icon": null,
+      "daily": "2026-12-10",
+      "content": "",
+      "created": "<zeit>"
+    }
+  },
+  {
+    "kind": "uiTabsSet",
+    "payload": {
+      "tabs": [
+        "<id:0>",
+        "<id:1>"
+      ],
+      "activeTabId": "<id:1>"
+    }
+  },
+  {
+    "kind": "uiTreeSet",
+    "payload": {
+      "key": "<schlüssel>",
+      "open": true
+    }
+  },
+  {
+    "kind": "deckCreate",
+    "payload": {
+      "name": "Mathe"
+    }
+  },
+  {
+    "kind": "deckCreate",
+    "payload": {
+      "name": "Mathe::Analysis"
+    }
+  },
+  {
+    "kind": "cardCreate",
+    "payload": {
+      "id": "<id:7>",
+      "front": "Was ist ein Integral?",
+      "back": "Fläche",
+      "deck": "Mathe",
+      "pageId": "<id:0>"
+    }
+  },
+  {
+    "kind": "cardCreate",
+    "payload": {
+      "id": "<id:8>",
+      "front": "Ableitung von x²",
+      "back": "2x",
+      "deck": "Mathe::Analysis",
+      "pageId": null
+    }
+  },
+  {
+    "kind": "cardUpdate",
+    "payload": {
+      "id": "<id:7>",
+      "patch": {
+        "back": "Fläche unter der Kurve"
+      }
+    }
+  },
+  {
+    "kind": "cardReview",
+    "payload": {
+      "id": "<id:7>",
+      "srs": {
+        "state": "learning",
+        "stability": 3.173,
+        "difficulty": 5.282434422319005,
+        "due": "<zeit>",
+        "reps": 1,
+        "lapses": 0,
+        "step": 1,
+        "last": "<zeit>"
+      },
+      "grade": 3,
+      "reviewId": "<id:9>",
+      "deck": "Mathe",
+      "first": true,
+      "learning": false,
+      "dueAt": "<zeit>",
+      "previousReviewAt": null,
+      "intervalDays": null
+    }
+  },
+  {
+    "kind": "cardReviewUndo",
+    "payload": {
+      "id": "<id:7>",
+      "reviewId": "<id:9>",
+      "srs": {
+        "state": "new",
+        "stability": 0,
+        "difficulty": 5,
+        "due": "<zeit>",
+        "reps": 0,
+        "lapses": 0,
+        "step": 0,
+        "last": null
+      },
+      "unsuspend": true
+    }
+  },
+  {
+    "kind": "cardReview",
+    "payload": {
+      "id": "<id:8>",
+      "srs": {
+        "state": "review",
+        "stability": 15.69105,
+        "difficulty": 3.2245015893713678,
+        "due": "<zeit>",
+        "reps": 1,
+        "lapses": 0,
+        "step": 0,
+        "last": "<zeit>"
+      },
+      "grade": 4,
+      "reviewId": "<id:10>",
+      "deck": "Mathe::Analysis",
+      "first": true,
+      "learning": false,
+      "dueAt": "<zeit>",
+      "previousReviewAt": null,
+      "intervalDays": null
+    }
+  },
+  {
+    "kind": "cardUpdate",
+    "payload": {
+      "id": "<id:8>",
+      "patch": {
+        "suspended": true
+      }
+    }
+  },
+  {
+    "kind": "cardUpdate",
+    "payload": {
+      "id": "<id:8>",
+      "patch": {
+        "suspended": false
+      }
+    }
+  },
+  {
+    "kind": "cardUpdate",
+    "payload": {
+      "id": "<id:8>",
+      "patch": {
+        "srs": {
+          "state": "new",
+          "stability": 0.0,
+          "difficulty": 5.0,
+          "due": "<zeit>",
+          "reps": 0,
+          "lapses": 0,
+          "step": 0,
+          "last": null
+        },
+        "leech": false,
+        "suspended": false
+      }
+    }
+  },
+  {
+    "kind": "cardArchive",
+    "payload": {
+      "id": "<id:8>"
+    }
+  },
+  {
+    "kind": "cardUnarchive",
+    "payload": {
+      "id": "<id:8>"
+    }
+  },
+  {
+    "kind": "cardTrash",
+    "payload": {
+      "id": "<id:8>"
+    }
+  },
+  {
+    "kind": "cardRestore",
+    "payload": {
+      "id": "<id:8>"
+    }
+  },
+  {
+    "kind": "cardTrash",
+    "payload": {
+      "id": "<id:8>"
+    }
+  },
+  {
+    "kind": "cardDelete",
+    "payload": {
+      "id": "<id:8>"
+    }
+  },
+  {
+    "kind": "cardCreate",
+    "payload": {
+      "id": "<id:11>",
+      "front": "Die **[…]** von x²",
+      "back": "Die **==Ableitung==** von x²",
+      "pageId": null,
+      "deck": "Mathe",
+      "type": "cloze",
+      "cloze": {
+        "src": "Die {{c1::Ableitung}} von {{c2::x²}}",
+        "index": 1
+      }
+    }
+  },
+  {
+    "kind": "cardCreate",
+    "payload": {
+      "id": "<id:12>",
+      "front": "Die Ableitung von **[…]**",
+      "back": "Die Ableitung von **==x²==**",
+      "pageId": null,
+      "deck": "Mathe",
+      "type": "cloze",
+      "cloze": {
+        "src": "Die {{c1::Ableitung}} von {{c2::x²}}",
+        "index": 2
+      }
+    }
+  },
+  {
+    "kind": "cardCreate",
+    "payload": {
+      "id": "<id:13>",
+      "front": "Analysis **[…]**",
+      "back": "Analysis **==Grenzwert==**",
+      "pageId": "<id:0>",
+      "deck": "Mathe",
+      "type": "cloze",
+      "cloze": {
+        "src": "Analysis {{c1::Grenzwert}}",
+        "index": 1
+      }
+    }
+  },
+  {
+    "kind": "deckRename",
+    "payload": {
+      "from": "Mathe::Analysis",
+      "to": "Mathe::Ana"
+    }
+  },
+  {
+    "kind": "deckDuplicate",
+    "payload": {
+      "name": "Mathe::Ana"
+    }
+  },
+  {
+    "kind": "deckMove",
+    "payload": {
+      "from": "Mathe::Ana (Kopie)",
+      "target": null
+    }
+  },
+  {
+    "kind": "deckReorder",
+    "payload": {
+      "name": "Ana (Kopie)",
+      "order": 1000
+    }
+  },
+  {
+    "kind": "deckReorder",
+    "payload": {
+      "name": "Mathe",
+      "order": 2000
+    }
+  },
+  {
+    "kind": "deckArchive",
+    "payload": {
+      "name": "Ana (Kopie)"
+    }
+  },
+  {
+    "kind": "deckUnarchive",
+    "payload": {
+      "name": "Ana (Kopie)"
+    }
+  },
+  {
+    "kind": "deckTrash",
+    "payload": {
+      "name": "Ana (Kopie)"
+    }
+  },
+  {
+    "kind": "deckRestore",
+    "payload": {
+      "name": "Ana (Kopie)"
+    }
+  },
+  {
+    "kind": "deckTrash",
+    "payload": {
+      "name": "Ana (Kopie)"
+    }
+  },
+  {
+    "kind": "deckDelete",
+    "payload": {
+      "name": "Ana (Kopie)"
+    }
+  },
+  {
+    "kind": "settingsSet",
+    "payload": {
+      "deckConf": {
+        "Mathe": {
+          "newPerDay": 15,
+          "revPerDay": 150,
+          "leechThreshold": 6,
+          "leechAction": "mark"
+        }
+      }
+    }
+  },
+  {
+    "kind": "settingsSet",
+    "payload": {
+      "deckConf": {}
+    }
+  },
+  {
+    "kind": "gradeAdd",
+    "payload": {
+      "id": "<id:14>",
+      "subject": "Mathe",
+      "grade": 1.7,
+      "weight": 2.0,
+      "date": "2026-12-01",
+      "comment": "Klausur"
+    }
+  },
+  {
+    "kind": "gradeDelete",
+    "payload": {
+      "id": "<id:14>"
+    }
+  },
+  {
+    "kind": "learningSessionUpsert",
+    "payload": {
+      "id": "<id:15>",
+      "startedAt": "<zeit>",
+      "endedAt": "<zeit>",
+      "durationSeconds": 1800,
+      "segments": [
+        {
+          "startedAt": "<zeit>",
+          "endedAt": "<zeit>"
+        }
+      ],
+      "category": "lernen",
+      "subject": "Mathematik",
+      "subjectSource": "manual"
+    }
+  },
+  {
+    "kind": "learningSessionDelete",
+    "payload": {
+      "id": "<id:15>"
+    }
+  },
+  {
+    "kind": "homeArticleUpsert",
+    "payload": {
+      "id": "<id:16>",
+      "day": "2026-12-10",
+      "created": "<zeit>",
+      "updated": "<zeit>",
+      "readAt": null,
+      "topics": [
+        "Analysis"
+      ],
+      "focus": "Wiederholung",
+      "title": "Grenzwerte",
+      "body": "Ein kurzer Artikel.",
+      "sources": [
+        {
+          "id": "<id:0>",
+          "title": "Mathe"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "homeArticleUpsert",
+    "payload": {
+      "id": "<id:16>",
+      "day": "2026-12-10",
+      "created": "<zeit>",
+      "updated": "<zeit>",
+      "readAt": "<zeit>",
+      "topics": [
+        "Analysis"
+      ],
+      "focus": "Wiederholung",
+      "title": "Grenzwerte",
+      "body": "Ein kurzer Artikel.",
+      "sources": [
+        {
+          "id": "<id:0>",
+          "title": "Mathe"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "chatUpsert",
+    "payload": {
+      "id": "chat-1",
+      "title": "Frage",
+      "created": "<zeit>",
+      "updated": "<zeit>",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Was ist ein Integral?"
+        },
+        {
+          "role": "assistant",
+          "content": "Eine Fläche."
+        }
+      ]
+    }
+  },
+  {
+    "kind": "chatDelete",
+    "payload": {
+      "id": "chat-1",
+      "deletedAt": "<zeit>"
+    }
+  },
+  {
+    "kind": "pageCreate",
+    "payload": {
+      "id": "<id:17>",
+      "title": "Analysis",
+      "content": "",
+      "parentId": null,
+      "workspaceId": "default",
+      "kind": "heft",
+      "created": "<zeit>"
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "pg+",
+          "at": 0,
+          "page": {
+            "id": "<id:18>",
+            "paper": "lined"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "gnFolderCreate",
+    "payload": {
+      "id": "<id:19>",
+      "title": "Semester 3",
+      "parentId": null,
+      "order": "<ms>"
+    }
+  },
+  {
+    "kind": "gnFolderCreate",
+    "payload": {
+      "id": "<id:20>",
+      "title": "Woche 1",
+      "parentId": "<id:19>",
+      "order": "<ms>"
+    }
+  },
+  {
+    "kind": "gnFolderMove",
+    "payload": {
+      "id": "<id:20>",
+      "parentId": null,
+      "order": 1.0
+    }
+  },
+  {
+    "kind": "gnItemMove",
+    "payload": {
+      "id": "<id:17>",
+      "folderId": "<id:19>",
+      "order": 0.0
+    }
+  },
+  {
+    "kind": "gnFolderDelete",
+    "payload": {
+      "id": "<id:20>"
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "pg+",
+          "page": {
+            "id": "<id:21>",
+            "paper": "grid"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "s+",
+          "p": "<id:18>",
+          "o": {
+            "id": "s1",
+            "tool": "pen",
+            "color": "#1f2937",
+            "size": 3,
+            "pts": [
+              [
+                10,
+                10,
+                0.5
+              ],
+              [
+                15,
+                12,
+                0.6000000238418579
+              ],
+              [
+                20,
+                15,
+                0.699999988079071
+              ]
+            ],
+            "bbox": {
+              "minX": 0,
+              "minY": 0,
+              "maxX": 30,
+              "maxY": 25
+            }
+          }
+        },
+        {
+          "t": "s+",
+          "p": "<id:18>",
+          "o": {
+            "id": "s2",
+            "tool": "pen",
+            "color": "#1f2937",
+            "size": 3,
+            "pts": [
+              [
+                40,
+                10,
+                0.5
+              ],
+              [
+                45,
+                12,
+                0.6000000238418579
+              ],
+              [
+                50,
+                15,
+                0.699999988079071
+              ]
+            ],
+            "bbox": {
+              "minX": 30,
+              "minY": 0,
+              "maxX": 60,
+              "maxY": 25
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "s-",
+          "p": "<id:18>",
+          "ids": [
+            "s2"
+          ]
+        },
+        {
+          "t": "s+",
+          "p": "<id:18>",
+          "o": {
+            "id": "s3",
+            "tool": "pen",
+            "color": "#1f2937",
+            "size": 3,
+            "pts": [
+              [
+                80,
+                10,
+                0.5
+              ],
+              [
+                85,
+                12,
+                0.6000000238418579
+              ],
+              [
+                90,
+                15,
+                0.699999988079071
+              ]
+            ],
+            "bbox": {
+              "minX": 70,
+              "minY": 0,
+              "maxX": 100,
+              "maxY": 25
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "s=",
+          "p": "<id:18>",
+          "o": {
+            "id": "s1",
+            "tool": "pen",
+            "color": "#1f2937",
+            "size": 3,
+            "pts": [
+              [
+                12,
+                10,
+                0.5
+              ],
+              [
+                17,
+                12,
+                0.6000000238418579
+              ],
+              [
+                22,
+                15,
+                0.699999988079071
+              ]
+            ],
+            "bbox": {
+              "minX": 2,
+              "minY": 0,
+              "maxX": 32,
+              "maxY": 25
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "s+",
+          "p": "<id:18>",
+          "o": {
+            "id": "<id:22>",
+            "tool": "shape",
+            "color": "#dc2626",
+            "size": 2,
+            "pts": [
+              [
+                100,
+                100,
+                1
+              ],
+              [
+                200,
+                160,
+                1
+              ]
+            ],
+            "shape": {
+              "type": "rect",
+              "x1": 100,
+              "y1": 100,
+              "x2": 200,
+              "y2": 160
+            },
+            "bbox": {
+              "minX": 92,
+              "minY": 92,
+              "maxX": 208,
+              "maxY": 168
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "s=",
+          "p": "<id:18>",
+          "o": {
+            "id": "s1",
+            "tool": "pen",
+            "color": "#1f2937",
+            "size": 3,
+            "pts": [
+              [
+                17,
+                15,
+                0.5
+              ],
+              [
+                22,
+                17,
+                0.6000000238418579
+              ],
+              [
+                27,
+                20,
+                0.699999988079071
+              ]
+            ],
+            "bbox": {
+              "minX": 7,
+              "minY": 5,
+              "maxX": 37,
+              "maxY": 30
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "s=",
+          "p": "<id:18>",
+          "o": {
+            "id": "s3",
+            "tool": "pen",
+            "color": "#2563eb",
+            "size": 4,
+            "pts": [
+              [
+                80,
+                10,
+                0.5
+              ],
+              [
+                85,
+                12,
+                0.6000000238418579
+              ],
+              [
+                90,
+                15,
+                0.699999988079071
+              ]
+            ],
+            "bbox": {
+              "minX": 68,
+              "minY": -2,
+              "maxX": 102,
+              "maxY": 27
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "x+",
+          "p": "<id:18>",
+          "o": {
+            "id": "<id:23>",
+            "x": 300,
+            "y": 50,
+            "w": 120,
+            "text": "Notiz",
+            "size": 16
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "x=",
+          "p": "<id:18>",
+          "o": {
+            "id": "<id:23>",
+            "x": 310,
+            "y": 55,
+            "w": 120,
+            "text": "Notiz 2",
+            "color": "#111827",
+            "size": 18
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftBlob",
+    "payload": {
+      "hash": "bu-qhtnppt0s5rl",
+      "data": "data:image/png;base64,iVBORwE="
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "i+",
+          "p": "<id:18>",
+          "o": {
+            "id": "<id:24>",
+            "ref": "bu-qhtnppt0s5rl",
+            "x": 20,
+            "y": 200,
+            "w": 100,
+            "h": 80
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "i=",
+          "p": "<id:18>",
+          "o": {
+            "id": "<id:24>",
+            "ref": "bu-qhtnppt0s5rl",
+            "x": 25,
+            "y": 205,
+            "w": 110,
+            "h": 90
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "i=",
+          "p": "<id:18>",
+          "o": {
+            "id": "<id:24>",
+            "ref": "bu-qhtnppt0s5rl",
+            "x": 25,
+            "y": 205,
+            "w": 110,
+            "h": 90,
+            "ocr": "Skizze"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "s=",
+          "p": "<id:18>",
+          "o": {
+            "id": "s1",
+            "tool": "pen",
+            "color": "#1f2937",
+            "size": 3,
+            "pts": [
+              [
+                20,
+                19,
+                0.5
+              ],
+              [
+                25,
+                21,
+                0.6000000238418579
+              ],
+              [
+                30,
+                24,
+                0.699999988079071
+              ]
+            ],
+            "bbox": {
+              "minX": 10,
+              "minY": 9,
+              "maxX": 40,
+              "maxY": 34
+            }
+          }
+        },
+        {
+          "t": "s=",
+          "p": "<id:18>",
+          "o": {
+            "id": "s3",
+            "tool": "pen",
+            "color": "#2563eb",
+            "size": 4,
+            "pts": [
+              [
+                83,
+                14,
+                0.5
+              ],
+              [
+                88,
+                16,
+                0.6000000238418579
+              ],
+              [
+                93,
+                19,
+                0.699999988079071
+              ]
+            ],
+            "bbox": {
+              "minX": 71,
+              "minY": 2,
+              "maxX": 105,
+              "maxY": 31
+            }
+          }
+        },
+        {
+          "t": "i=",
+          "p": "<id:18>",
+          "o": {
+            "id": "<id:24>",
+            "ref": "bu-qhtnppt0s5rl",
+            "x": 28,
+            "y": 209,
+            "w": 110,
+            "h": 90,
+            "ocr": "Skizze"
+          }
+        },
+        {
+          "t": "x=",
+          "p": "<id:18>",
+          "o": {
+            "id": "<id:23>",
+            "x": 313,
+            "y": 59,
+            "w": 120,
+            "text": "Notiz 2",
+            "color": "#111827",
+            "size": 18
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "s=",
+          "p": "<id:18>",
+          "o": {
+            "id": "s1",
+            "tool": "pen",
+            "color": "#1f2937",
+            "size": 4.5,
+            "pts": [
+              [
+                30,
+                28.5,
+                0.5
+              ],
+              [
+                37.5,
+                31.5,
+                0.6000000238418579
+              ],
+              [
+                45,
+                36,
+                0.699999988079071
+              ]
+            ],
+            "bbox": {
+              "minX": 17,
+              "minY": 15.5,
+              "maxX": 58,
+              "maxY": 49
+            }
+          }
+        },
+        {
+          "t": "s=",
+          "p": "<id:18>",
+          "o": {
+            "id": "s3",
+            "tool": "pen",
+            "color": "#2563eb",
+            "size": 6,
+            "pts": [
+              [
+                124.5,
+                21,
+                0.5
+              ],
+              [
+                132,
+                24,
+                0.6000000238418579
+              ],
+              [
+                139.5,
+                28.5,
+                0.699999988079071
+              ]
+            ],
+            "bbox": {
+              "minX": 108.5,
+              "minY": 5,
+              "maxX": 155.5,
+              "maxY": 44.5
+            }
+          }
+        },
+        {
+          "t": "i=",
+          "p": "<id:18>",
+          "o": {
+            "id": "<id:24>",
+            "ref": "bu-qhtnppt0s5rl",
+            "x": 42,
+            "y": 313.5,
+            "w": 165,
+            "h": 135,
+            "ocr": "Skizze"
+          }
+        },
+        {
+          "t": "x=",
+          "p": "<id:18>",
+          "o": {
+            "id": "<id:23>",
+            "x": 469.5,
+            "y": 88.5,
+            "w": 180,
+            "text": "Notiz 2",
+            "color": "#111827",
+            "size": 27
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "s=",
+          "p": "<id:18>",
+          "o": {
+            "id": "s1",
+            "tool": "pen",
+            "color": "#1f2937",
+            "size": 4.5,
+            "pts": [
+              [
+                42.75599784218291,
+                21.54346414727292,
+                0.5
+              ],
+              [
+                47.899590440548096,
+                27.77190337247557,
+                0.6000000238418579
+              ],
+              [
+                52.32404473100698,
+                35.31671644051377,
+                0.699999988079071
+              ]
+            ],
+            "bbox": {
+              "minX": 29.755997842182907,
+              "minY": 8.543464147272921,
+              "maxX": 65.32404473100698,
+              "maxY": 48.31671644051377
+            }
+          }
+        },
+        {
+          "t": "s=",
+          "p": "<id:18>",
+          "o": {
+            "id": "s3",
+            "tool": "pen",
+            "color": "#2563eb",
+            "size": 6,
+            "pts": [
+              [
+                129.28324148035466,
+                60.26730833119231,
+                0.5
+              ],
+              [
+                134.42683407871985,
+                66.49574755639496,
+                0.6000000238418579
+              ],
+              [
+                138.85128836917875,
+                74.04056062443317,
+                0.699999988079071
+              ]
+            ],
+            "bbox": {
+              "minX": 113.28324148035466,
+              "minY": 44.26730833119231,
+              "maxX": 154.85128836917875,
+              "maxY": 90.04056062443317
+            }
+          }
+        },
+        {
+          "t": "i=",
+          "p": "<id:18>",
+          "o": {
+            "id": "<id:24>",
+            "ref": "bu-qhtnppt0s5rl",
+            "x": -125.80995241715843,
+            "y": 308.6970306117265,
+            "w": 165,
+            "h": 135,
+            "ocr": "Skizze"
+          }
+        },
+        {
+          "t": "x=",
+          "p": "<id:18>",
+          "o": {
+            "id": "<id:23>",
+            "x": 380.0407723520074,
+            "y": 325.85072666564747,
+            "w": 180,
+            "text": "Notiz 2",
+            "color": "#111827",
+            "size": 27
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "x=",
+          "p": "<id:18>",
+          "o": {
+            "id": "<id:23>",
+            "x": 469.5,
+            "y": 88.5,
+            "w": 180,
+            "text": "Notiz 2",
+            "color": "#111827",
+            "size": 27
+          }
+        },
+        {
+          "t": "i=",
+          "p": "<id:18>",
+          "o": {
+            "id": "<id:24>",
+            "ref": "bu-qhtnppt0s5rl",
+            "x": 42,
+            "y": 313.5,
+            "w": 165,
+            "h": 135,
+            "ocr": "Skizze"
+          }
+        },
+        {
+          "t": "s=",
+          "p": "<id:18>",
+          "o": {
+            "id": "s3",
+            "tool": "pen",
+            "color": "#2563eb",
+            "size": 6,
+            "pts": [
+              [
+                124.5,
+                21,
+                0.5
+              ],
+              [
+                132,
+                24,
+                0.6000000238418579
+              ],
+              [
+                139.5,
+                28.5,
+                0.699999988079071
+              ]
+            ],
+            "bbox": {
+              "minX": 108.5,
+              "minY": 5,
+              "maxX": 155.5,
+              "maxY": 44.5
+            }
+          }
+        },
+        {
+          "t": "s=",
+          "p": "<id:18>",
+          "o": {
+            "id": "s1",
+            "tool": "pen",
+            "color": "#1f2937",
+            "size": 4.5,
+            "pts": [
+              [
+                30,
+                28.5,
+                0.5
+              ],
+              [
+                37.5,
+                31.5,
+                0.6000000238418579
+              ],
+              [
+                45,
+                36,
+                0.699999988079071
+              ]
+            ],
+            "bbox": {
+              "minX": 17,
+              "minY": 15.5,
+              "maxX": 58,
+              "maxY": 49
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "s+",
+          "p": "<id:18>",
+          "o": {
+            "id": "<id:25>",
+            "tool": "pen",
+            "color": "#1f2937",
+            "size": 4.5,
+            "pts": [
+              [
+                58,
+                56.5,
+                0.5
+              ],
+              [
+                65.5,
+                59.5,
+                0.6000000238418579
+              ],
+              [
+                73,
+                64,
+                0.699999988079071
+              ]
+            ],
+            "bbox": {
+              "minX": 45,
+              "minY": 43.5,
+              "maxX": 86,
+              "maxY": 77
+            }
+          }
+        },
+        {
+          "t": "s+",
+          "p": "<id:18>",
+          "o": {
+            "id": "<id:26>",
+            "tool": "pen",
+            "color": "#2563eb",
+            "size": 6,
+            "pts": [
+              [
+                152.5,
+                49,
+                0.5
+              ],
+              [
+                160,
+                52,
+                0.6000000238418579
+              ],
+              [
+                167.5,
+                56.5,
+                0.699999988079071
+              ]
+            ],
+            "bbox": {
+              "minX": 136.5,
+              "minY": 33,
+              "maxX": 183.5,
+              "maxY": 72.5
+            }
+          }
+        },
+        {
+          "t": "i+",
+          "p": "<id:18>",
+          "o": {
+            "id": "<id:27>",
+            "ref": "bu-qhtnppt0s5rl",
+            "x": 70,
+            "y": 341.5,
+            "w": 165,
+            "h": 135,
+            "ocr": "Skizze"
+          }
+        },
+        {
+          "t": "x+",
+          "p": "<id:18>",
+          "o": {
+            "id": "<id:28>",
+            "x": 497.5,
+            "y": 116.5,
+            "w": 180,
+            "text": "Notiz 2",
+            "color": "#111827",
+            "size": 27
+          }
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "s-",
+          "p": "<id:18>",
+          "ids": [
+            "<id:25>",
+            "<id:26>"
+          ]
+        },
+        {
+          "t": "i-",
+          "p": "<id:18>",
+          "ids": [
+            "<id:27>"
+          ]
+        },
+        {
+          "t": "x-",
+          "p": "<id:18>",
+          "ids": [
+            "<id:28>"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "s+",
+          "p": "<id:21>",
+          "o": {
+            "id": "s9",
+            "tool": "pen",
+            "color": "#1f2937",
+            "size": 3,
+            "pts": [
+              [
+                60,
+                10,
+                0.5
+              ],
+              [
+                65,
+                12,
+                0.6000000238418579
+              ],
+              [
+                70,
+                15,
+                0.699999988079071
+              ]
+            ],
+            "bbox": {
+              "minX": 50,
+              "minY": 0,
+              "maxX": 80,
+              "maxY": 25
+            }
+          }
+        },
+        {
+          "t": "pgp",
+          "p": "<id:21>",
+          "paper": "dots"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "pgp",
+          "p": "<id:21>",
+          "paper": "lined"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "ocr",
+          "p": "<id:21>",
+          "text": "Handschrift",
+          "key": "<schlüssel>"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "ocr",
+          "p": "<id:18>",
+          "text": "s1 s3\nSkizze",
+          "src": "test",
+          "key": "<schlüssel>"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "pgo",
+          "order": [
+            "<id:21>",
+            "<id:18>"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "pgo",
+          "order": [
+            "<id:18>",
+            "<id:21>"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "x-",
+          "p": "<id:18>",
+          "ids": [
+            "<id:23>"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "i-",
+          "p": "<id:18>",
+          "ids": [
+            "<id:24>"
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftBlob",
+    "payload": {
+      "hash": "bu-1q0rei1t0s5h9",
+      "data": "data:image/png;base64,iVBORwI="
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "pg+",
+          "at": 1,
+          "page": {
+            "id": "<id:29>",
+            "paper": "blank",
+            "h": 1375
+          }
+        },
+        {
+          "t": "pgb",
+          "p": "<id:29>",
+          "bg": {
+            "id": "<id:30>",
+            "ref": "bu-1q0rei1t0s5h9",
+            "x": 0,
+            "y": 0,
+            "w": 1000,
+            "h": 1375,
+            "ocr": "Blatt 1"
+          }
+        },
+        {
+          "t": "x+",
+          "p": "<id:29>",
+          "o": {
+            "id": "bgnote-<id:29>",
+            "x": 60,
+            "y": 60,
+            "w": 880,
+            "text": "Diese Seite hat ein Arbeitsblatt bzw. eine PDF-Seite als Hintergrund. Deine Impala67-Version kann ihn noch nicht anzeigen – bitte die App aktualisieren.",
+            "color": "#c0392b",
+            "size": 28,
+            "bgNote": true
+          }
+        },
+        {
+          "t": "ocr",
+          "p": "<id:29>",
+          "text": "Blatt 1",
+          "key": "<schlüssel>"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "heftOps",
+    "payload": {
+      "pageId": "<id:17>",
+      "ops": [
+        {
+          "t": "pg-",
+          "p": "<id:21>"
+        }
+      ]
+    }
+  },
+  {
+    "kind": "deckDelete",
+    "payload": {
+      "name": "Standard"
+    }
+  },
+  {
+    "kind": "deckDelete",
+    "payload": {
+      "name": "Mathe"
+    }
+  },
+  {
+    "kind": "cardDelete",
+    "payload": {
+      "id": "<id:7>"
+    }
+  },
+  {
+    "kind": "cardDelete",
+    "payload": {
+      "id": "<id:11>"
+    }
+  },
+  {
+    "kind": "cardDelete",
+    "payload": {
+      "id": "<id:12>"
+    }
+  },
+  {
+    "kind": "cardDelete",
+    "payload": {
+      "id": "<id:13>"
+    }
+  }
+]

@@ -204,5 +204,47 @@ fn main() {
         println!("  Voll-Import in leere DB ({} Events):        {:>8.2} ms", events.len(), ms_import);
     }
 
+    println!("\n=== Sperre: Oberfläche liest, während im Hintergrund gearbeitet wird ===");
+    {
+        let core = ImpalaCore::open(db_path.clone()).unwrap();
+        let export = core.export_json(false).unwrap();
+        let bg = core.clone();
+        let (p50, p99, max, n) = read_latency_while(&core, move || {
+            for _ in 0..3 {
+                bg.import_json(export.clone()).unwrap();
+            }
+        });
+        println!(
+            "  Seitenliste lesen während Import:  p50 {p50:>7.2} ms  p99 {p99:>7.2} ms  max {max:>7.2} ms  ({n} Lesungen)"
+        );
+        let bg = core.clone();
+        let (p50, p99, max, n) = read_latency_while(&core, move || {
+            for i in 0..5 {
+                bg.create_page(format!("CP {i}"), "x".into(), None, None).unwrap();
+                bg.save_checkpoint().unwrap();
+            }
+        });
+        println!(
+            "  Seitenliste lesen während Checkpoint: p50 {p50:>5.2} ms  p99 {p99:>7.2} ms  max {max:>7.2} ms  ({n} Lesungen)"
+        );
+    }
+
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Liest `recent_pages(20)` im Takt von 1 ms, solange `work` auf einem anderen Thread läuft;
+/// liefert p50, p99 und Maximum der Wartezeit in ms und die Zahl der Lesungen.
+fn read_latency_while(core: &ImpalaCore, work: impl FnOnce() + Send + 'static) -> (f64, f64, f64, usize) {
+    let worker = std::thread::spawn(work);
+    let mut xs = Vec::new();
+    while !worker.is_finished() {
+        let t = Instant::now();
+        let _ = core.recent_pages(20);
+        xs.push(t.elapsed().as_secs_f64() * 1000.0);
+        std::thread::sleep(std::time::Duration::from_millis(1));
+    }
+    worker.join().unwrap();
+    xs.sort_by(f64::total_cmp);
+    let at = |q: f64| xs.get(((xs.len() as f64 - 1.0) * q).round() as usize).copied().unwrap_or(0.0);
+    (at(0.5), at(0.99), xs.last().copied().unwrap_or(0.0), xs.len())
 }

@@ -15,7 +15,7 @@ use impala_model::{Merge3, merge3};
 use impala_storage::{Storage, Write};
 use serde_json::Value;
 
-use crate::{CoreError, ImpalaCore, Inner, invalid};
+use crate::{CoreError, ImpalaCore, Inner, invalid, not_found, rule};
 
 /// Meta-Schlüssel der offenen Konflikte.
 const PENDING_KEY: &str = "pendingConflicts";
@@ -228,15 +228,17 @@ impl Inner {
     fn resolve_conflict(&mut self, key: &str, how: ConflictResolution) -> Result<(), CoreError> {
         let how = resolution_to(how);
         let Some(conflict) = self.open_conflicts().into_iter().find(|c| c.key() == key) else {
-            return Err(invalid(format!("Unbekannter Konflikt {key}")));
+            return Err(not_found("conflict", key));
         };
         if !conflict.choices().iter().any(|ch| ch.resolution == how) {
             return Err(invalid("Diese Entscheidung gibt es für den Konflikt nicht"));
         }
         let events = conflict.resolve(self.model.state(), how).map_err(|e| match e {
-            ResolveError::CopyMissing => invalid("Die gerettete Kopie fehlt. Es wurde nichts geändert."),
+            ResolveError::CopyMissing => {
+                rule("conflict_copy_missing", "Die gerettete Kopie fehlt. Es wurde nichts geändert.")
+            }
             ResolveError::LoserMissing => {
-                invalid("Der andere Stand ist nicht mehr vorhanden. Es wurde nichts geändert.")
+                rule("conflict_loser_missing", "Der andere Stand ist nicht mehr vorhanden. Es wurde nichts geändert.")
             }
         })?;
         // Vor dem Ändern lesen: Scheitert das, bleibt alles unverändert.
@@ -400,7 +402,8 @@ mod tests {
 
         let p = core.create_page("Notiz".into(), String::new(), None, None).unwrap();
         core.update_page(p.clone(), None, Some("lokal".into())).unwrap();
-        let payload = json!({ "app": "impala67", "events": [remote_update("f1", &p, "fremd", "2099-01-01T00:00:00.000Z")] });
+        let payload =
+            json!({ "app": "impala67", "events": [remote_update("f1", &p, "fremd", "2099-01-01T00:00:00.000Z")] });
         core.lock().import_remote(&payload, 0, "test", true).unwrap();
         assert_eq!(core.conflict_count(), 1);
         let r = core.resolve_conflicts_recommended();

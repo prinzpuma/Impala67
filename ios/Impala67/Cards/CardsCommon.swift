@@ -143,7 +143,7 @@ final class CardsModel {
 
     static func reason(_ e: Error) -> String {
         switch e as? CoreError {
-        case .Invalid(let r)?, .Storage(let r)?: r
+        case .Invalid(let r)?, .Storage(let r)?, .NotFound(_, _, let r)?, .Rule(_, let r)?: r
         case nil: e.localizedDescription
         }
     }

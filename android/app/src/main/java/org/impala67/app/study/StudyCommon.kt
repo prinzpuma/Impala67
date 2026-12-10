@@ -48,6 +48,8 @@ fun deckParent(name: String): String = uniffi.impala_ffi.deckParent(name) ?: ""
 fun Throwable.reason(): String = when (this) {
     is CoreException.Invalid -> reason
     is CoreException.Storage -> reason
+    is CoreException.NotFound -> reason
+    is CoreException.Rule -> reason
     else -> message ?: "Unbekannter Fehler"
 }
 

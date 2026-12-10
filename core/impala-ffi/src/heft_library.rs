@@ -6,7 +6,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde_json::json;
 
-use crate::{CoreError, ImpalaCore, PageSummary, invalid, summary};
+use crate::{CoreError, ImpalaCore, PageSummary, invalid, not_found, summary};
 
 /// Ein Ordner im Heft-Regal.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -103,7 +103,7 @@ impl ImpalaCore {
         if let Some(p) = &parent
             && !inner.model.state().gn_folders.contains_key(p)
         {
-            return Err(invalid(format!("Unbekannter Ordner {p}")));
+            return Err(not_found("folder", p));
         }
         let id = uuid::Uuid::new_v4().to_string();
         inner.dispatch(
@@ -120,7 +120,7 @@ impl ImpalaCore {
         let mut inner = self.lock();
         let folders = &inner.model.state().gn_folders;
         if !folders.contains_key(&id) {
-            return Err(invalid(format!("Unbekannter Ordner {id}")));
+            return Err(not_found("folder", &id));
         }
         let mut cur = parent.clone();
         let mut hops = 0;
@@ -128,7 +128,7 @@ impl ImpalaCore {
             if c == id || hops > 10_000 {
                 return Err(invalid("Ein Ordner lässt sich nicht in sich selbst verschieben"));
             }
-            let Some(f) = folders.get(&c) else { return Err(invalid(format!("Unbekannter Ordner {c}"))) };
+            let Some(f) = folders.get(&c) else { return Err(not_found("folder", &c)) };
             hops += 1;
             cur = f.parent().map(str::to_owned);
         }
@@ -143,7 +143,7 @@ impl ImpalaCore {
     pub fn heft_folder_delete(&self, id: String) -> Result<(), CoreError> {
         let mut inner = self.lock();
         if !inner.model.state().gn_folders.contains_key(&id) {
-            return Err(invalid(format!("Unbekannter Ordner {id}")));
+            return Err(not_found("folder", &id));
         }
         inner.dispatch("gnFolderDelete", json!({ "id": id }))?;
         Ok(())
@@ -165,7 +165,7 @@ impl ImpalaCore {
         if let Some(f) = &folder
             && !state.gn_folders.contains_key(f)
         {
-            return Err(invalid(format!("Unbekannter Ordner {f}")));
+            return Err(not_found("folder", f));
         }
         inner.dispatch(
             "gnItemMove",

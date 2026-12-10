@@ -9,7 +9,7 @@ use impala_model::tree::deck_in_tree;
 use serde_json::{Map, Value, json};
 
 use crate::cards::{DeckInfo, wall_now};
-use crate::{CoreError, ImpalaCore, Inner, invalid};
+use crate::{CoreError, ImpalaCore, Inner, invalid, not_found};
 
 /// Trennzeichen zwischen Eltern- und Unterstapel.
 const SEP: &str = "::";
@@ -202,7 +202,7 @@ fn to_config(conf: &impala_model::tree::DeckConf) -> DeckConfig {
 impl Inner {
     /// Stapel muss bekannt sein (angelegt oder von Karten benutzt).
     fn known_deck(&self, name: &str) -> Result<(), CoreError> {
-        if known(self.model.state(), name) { Ok(()) } else { Err(invalid(format!("Unbekannter Stapel {name}"))) }
+        if known(self.model.state(), name) { Ok(()) } else { Err(not_found("deck", name)) }
     }
 
     fn deck_event(&mut self, kind: &str, name: &str) -> Result<(), CoreError> {

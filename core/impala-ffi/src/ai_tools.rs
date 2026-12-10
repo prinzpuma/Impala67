@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 
 use crate::ai::{AiPlatform, HttpHandle};
 use crate::rag::SemanticSearch;
-use crate::{CoreError, ImpalaCore, Inner, Shared, guard, invalid};
+use crate::{CoreError, ImpalaCore, Inner, Shared, guard, invalid, not_found};
 
 fn wall_ms() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
@@ -230,8 +230,7 @@ impl ImpalaCore {
     /// Scheitert mit `Invalid`, wenn die betroffenen Daten seitdem erneut geändert wurden.
     pub fn undo_ai_change(&self, chat_id: String, message_id: String) -> Result<(), CoreError> {
         let mut inner = self.lock();
-        let (title, created, _, mut messages) =
-            inner.chat_raw(&chat_id).ok_or_else(|| invalid(format!("Unbekannter Chat {chat_id}")))?;
+        let (title, created, _, mut messages) = inner.chat_raw(&chat_id).ok_or_else(|| not_found("chat", &chat_id))?;
         let msg = messages
             .iter_mut()
             .find(|m| m["mid"] == message_id.as_str() && m["role"] == "edit")

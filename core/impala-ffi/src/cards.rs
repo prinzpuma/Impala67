@@ -8,7 +8,7 @@ use impala_model::study::StudyOptions;
 use impala_srs::{Fuzz, Rating, Srs, Timestamp};
 use serde_json::{Value, json};
 
-use crate::{CoreError, ImpalaCore, Inner, invalid};
+use crate::{CoreError, ImpalaCore, Inner, invalid, not_found};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum CardStage {
@@ -109,7 +109,7 @@ fn fuzz_sample() -> f64 {
 
 impl Inner {
     pub(crate) fn card(&self, id: &str) -> Result<&Card, CoreError> {
-        self.model.state().cards.get(id).ok_or_else(|| invalid(format!("Unbekannte Karte {id}")))
+        self.model.state().cards.get(id).ok_or_else(|| not_found("card", id))
     }
 
     /// Neuer Stapel-Name wird erst angelegt (wie der Karten-Editor der PWA).

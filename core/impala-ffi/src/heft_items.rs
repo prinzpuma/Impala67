@@ -21,8 +21,8 @@ use impala_heft::{
 use serde_json::{Value, json};
 
 use crate::heft::{HeftImage, HeftShape, HeftStroke, HeftText, image_data, parse_paper};
+use crate::{CoreError, ImpalaCore, Inner, LAST_HEFT_PAGE, invalid, rule};
 use impala_heft::undo::inverse;
-use crate::{CoreError, ImpalaCore, Inner, invalid};
 
 /// Ergebnis einer Lasso-Auswahl (Striche, Bilder und Textfelder einer Seite samt Rahmen).
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -351,7 +351,7 @@ impl Inner {
                 let doc = self.heft(page_id)?;
                 self.heft_page(page_id, &page)?;
                 if !impala_heft::pages::can_delete_pages(doc.pages.len(), 1) {
-                    return Err(invalid("Die letzte Seite eines Hefts lässt sich nicht löschen"));
+                    return Err(rule("last_heft_page", LAST_HEFT_PAGE));
                 }
                 Some(HeftOp::PageRemove { page })
             }
@@ -397,7 +397,7 @@ impl Inner {
         if !removed_pages.is_empty() {
             let total = self.heft(page_id)?.pages.len() + added_pages.len();
             if !impala_heft::pages::can_delete_pages(total, removed_pages.len()) {
-                return Err(invalid("Die letzte Seite eines Hefts lässt sich nicht löschen"));
+                return Err(rule("last_heft_page", LAST_HEFT_PAGE));
             }
         }
         Ok(ops)

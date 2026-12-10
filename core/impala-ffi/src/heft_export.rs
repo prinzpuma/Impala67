@@ -30,7 +30,8 @@ pub struct HeftRasterSize {
 /// auf A4; `page_height`: Höhe der Seite in Seitenkoordinaten, `HeftPageData::height`).
 #[uniffi::export]
 pub fn heft_export_size(width: Option<u32>, page_height: f64) -> HeftRasterSize {
-    let (width, height, scale) = export::page_canvas_size_for(width.filter(|w| *w > 0).unwrap_or(EXPORT_W), page_height);
+    let (width, height, scale) =
+        export::page_canvas_size_for(width.filter(|w| *w > 0).unwrap_or(EXPORT_W), page_height);
     HeftRasterSize { width, height, scale }
 }
 

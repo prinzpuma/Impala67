@@ -4,7 +4,7 @@ use std::collections::HashSet;
 
 use impala_model::graph::{self, DraftSkill, GraphCard, KnowledgeGraph};
 
-use crate::CoreError;
+use crate::{CoreError, invalid};
 
 #[derive(Debug, Clone, uniffi::Record)]
 pub struct GraphCardInput {
@@ -46,10 +46,6 @@ fn to_cards(cards: Vec<GraphCardInput>) -> Vec<GraphCard> {
         .into_iter()
         .map(|c| GraphCard { id: c.id, deck: c.deck, front: c.front, back: c.back, page_id: c.page_id })
         .collect()
-}
-
-fn invalid(reason: impl Into<String>) -> CoreError {
-    CoreError::Invalid { reason: reason.into() }
 }
 
 fn parse_old(old_json: Option<String>) -> Option<KnowledgeGraph> {
@@ -104,8 +100,8 @@ pub fn graph_apply_group(
     let cards = to_cards(cards);
     let old = parse_old(old_json);
     let mut used: HashSet<String> = used_ids.into_iter().collect();
-    let drafts = graph::apply_group_naming(&subject, &topic, &cards, &raw_llm, old.as_ref(), &mut used)
-        .map_err(invalid)?;
+    let drafts =
+        graph::apply_group_naming(&subject, &topic, &cards, &raw_llm, old.as_ref(), &mut used).map_err(invalid)?;
     let drafts_json = serde_json::to_string(&drafts).map_err(|e| invalid(e.to_string()))?;
     let mut used_out: Vec<String> = used.into_iter().collect();
     used_out.sort();

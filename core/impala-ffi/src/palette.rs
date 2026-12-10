@@ -1,11 +1,11 @@
 //! Befehlspalette (Strg+K) und Einstellungssuche für native Apps (iOS, Android).
 //! Nutzt die Logik aus `impala-search::palette` und `impala-search::settings`.
 
+use impala_model::types::{Page, State};
 use impala_search::{
     ChatSearchDoc, SettingsIndex, SettingsItemDef, filter_actions, format_page_path, highlight_ranges_utf16,
     normalize_settings_text, preview, search_chats,
 };
-use impala_model::types::{Page, State};
 use serde_json::Value;
 
 use crate::chats::ChatInfo;

@@ -21824,6 +21824,10 @@ extension ConflictType: Equatable, Hashable {}
 
 
 
+/**
+ * Fehler des Kerns. Jede Art trägt `reason`, einen Satz zum Anzeigen; `NotFound` und `Rule`
+ * sagen der App zusätzlich, was los ist, ohne den Text zu deuten.
+ */
 public enum CoreError: Swift.Error {
 
     
@@ -21834,9 +21838,21 @@ public enum CoreError: Swift.Error {
     case Storage(reason: String
     )
     /**
-     * Ungültige Eingabe der Plattform (kaputtes JSON, unbekannte Seite …).
+     * Ungültige Eingabe der Plattform (kaputtes JSON, falsche Zahl …).
      */
     case Invalid(reason: String
+    )
+    /**
+     * Das Angefragte gibt es nicht (mehr), z. B. auf einem anderen Gerät gelöscht. `what`: `page`,
+     * `card`, `deck`, `chat`, `conflict`, `folder`, `grade`, `learning_session`, `article`.
+     */
+    case NotFound(what: String, id: String, reason: String
+    )
+    /**
+     * Eine Regel verbietet die Änderung; nichts wurde verändert. `code`: `last_heft_page`,
+     * `conflict_copy_missing`, `conflict_loser_missing`.
+     */
+    case Rule(code: String, reason: String
     )
 }
 
@@ -21860,6 +21876,15 @@ public struct FfiConverterTypeCoreError: FfiConverterRustBuffer {
         case 2: return .Invalid(
             reason: try FfiConverterString.read(from: &buf)
             )
+        case 3: return .NotFound(
+            what: try FfiConverterString.read(from: &buf), 
+            id: try FfiConverterString.read(from: &buf), 
+            reason: try FfiConverterString.read(from: &buf)
+            )
+        case 4: return .Rule(
+            code: try FfiConverterString.read(from: &buf), 
+            reason: try FfiConverterString.read(from: &buf)
+            )
 
          default: throw UniffiInternalError.unexpectedEnumCase
         }
@@ -21879,6 +21904,19 @@ public struct FfiConverterTypeCoreError: FfiConverterRustBuffer {
         
         case let .Invalid(reason):
             writeInt(&buf, Int32(2))
+            FfiConverterString.write(reason, into: &buf)
+            
+        
+        case let .NotFound(what,id,reason):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(what, into: &buf)
+            FfiConverterString.write(id, into: &buf)
+            FfiConverterString.write(reason, into: &buf)
+            
+        
+        case let .Rule(code,reason):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(code, into: &buf)
             FfiConverterString.write(reason, into: &buf)
             
         }

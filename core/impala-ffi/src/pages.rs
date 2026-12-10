@@ -6,7 +6,7 @@ use impala_model::{LogEvent, Page};
 use impala_storage::Storage;
 use serde_json::{Value, json};
 
-use crate::{CoreError, ImpalaCore, Inner, PageSummary, invalid, summaries, summary};
+use crate::{CoreError, ImpalaCore, Inner, PageSummary, invalid, not_found, summaries, summary};
 
 /// Abstand neuer Sortierschlüssel am Rand der Geschwister (wie die Seitenleiste der PWA).
 const ORDER_STEP: f64 = 60_000.0;
@@ -38,7 +38,7 @@ fn text_of(v: &Value) -> String {
 
 impl Inner {
     fn page_ref(&self, id: &str) -> Result<&Page, CoreError> {
-        self.model.state().pages.get(id).ok_or_else(|| invalid(format!("Unbekannte Seite {id}")))
+        self.model.state().pages.get(id).ok_or_else(|| not_found("page", id))
     }
 
     /// `workspaceId` des ganzen Teilbaums nachziehen (`movePageSubtreeToWorkspace`).
@@ -72,7 +72,7 @@ impl ImpalaCore {
             workspace.as_deref(),
             &mut || uuid::Uuid::new_v4().to_string(),
         )
-        .ok_or_else(|| invalid(format!("Unbekannte Seite {id}")))?;
+        .ok_or_else(|| not_found("page", &id))?;
         for payload in payloads {
             inner.dispatch("pageCreate", payload)?;
         }

@@ -1,0 +1,30 @@
+{
+  "datum": "2026-12-10",
+  "zeilen_produktion": 10055,
+  "zeilen_tests": 5170,
+  "dateien": 43,
+  "dateien_ueber_300": 11,
+  "groesste_dateien": {
+    "heft_items.rs": 1100,
+    "drive.rs": 901,
+    "ai.rs": 769,
+    "sync.rs": 686,
+    "rag.rs": 664,
+    "study_records.rs": 495,
+    "decks.rs": 423,
+    "markdown.rs": 406,
+    "heft.rs": 363,
+    "conflicts.rs": 330
+  },
+  "json_payloads": 83,
+  "unwrap_produktion": 2,
+  "too_many_arguments": 8,
+  "exporte": 301,
+  "exporte_ungenutzt": 39,
+  "app_dispatch_aufrufe": 23,
+  "rust_tests": 107,
+  "tests_bestanden": 518,
+  "tests_fehlgeschlagen": 1,
+  "tests_ok": false,
+  "clippy_ok": true
+}

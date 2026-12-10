@@ -44,7 +44,7 @@ fn heft_seiten_lebenszyklus_und_schutz_der_letzten_seite() {
         ],
     );
     assert!(
-        matches!(drop_all, Err(CoreError::Invalid { .. })),
+        matches!(&drop_all, Err(CoreError::Rule { code, .. }) if code == "last_heft_page"),
         "Batch-RemovePage darf das Heft nicht leer zurücklassen: {drop_all:?}"
     );
     assert_eq!(core.heft_page_ids(heft.clone()).len(), 3);
