@@ -1280,6 +1280,12 @@ pub fn conflict_title_js(title: &str) -> String {
     conflict::conflict_title(title)
 }
 
+/// Zeilen-Diff `[{ type: "same"|"add"|"del", text }]` (Änderungsvorschau im Chat).
+#[wasm_bindgen(js_name = diffLines)]
+pub fn diff_lines_js(a: &str, b: &str) -> String {
+    serde_json::to_string(&conflict::diff_lines(a, b)).unwrap_or_else(|_| "[]".into())
+}
+
 /// Zweispaltiger Vergleich zweier Fassungen: `[{ left, right, changed, start } | { gap }]`, `null`
 /// bei zu großer abweichender Mitte.
 #[wasm_bindgen(js_name = conflictDiffRows)]

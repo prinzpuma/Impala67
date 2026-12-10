@@ -9,6 +9,7 @@ import { S } from "./state.js";
 import { BUS } from "./event-bus.js";
 import { TABS } from "./tabs.js";
 import { U } from "./util.js";
+import { CORE } from "./rust-core.js";
 import { POPOVERS } from "./popovers.js";
 import { HEFT } from "./heft.js";
 import { icon, lead, pageIcon } from "./icons.js";
@@ -522,7 +523,7 @@ function changePageBodyHtml(beforeContent, afterContent) {
 	const before = String(beforeContent || ""), after = String(afterContent || "");
 	if (!before && after) return '<div class="change-page-body md highlight-page-add">' + U.md(after) + "</div>";
 	if (!after && before) return '<div class="change-page-body md highlight-page-del">' + U.md(before) + "</div>";
-	const diff = typeof U.diffLines === "function" ? U.diffLines(before, after) : [];
+	const diff = JSON.parse(CORE.diffLines(before, after));
 	if (!diff.length) return '<div class="change-page-body md">' + U.md(after) + "</div>";
 	const chunks = [];
 	let buf = [], kind = "same";

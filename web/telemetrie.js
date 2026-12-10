@@ -23,40 +23,14 @@ export const TELE = (() => {
 	// bewusst über localStorage statt Import — vermeidet einen Zyklus mit lernzeit.js
 	const timerActive = () => Number(localStorage.getItem("impala67_lernzeit_timer_end") || 0) > Date.now();
 
-	// ⏱ Persönliche Denkzeit-Basis (25. Juli): Feste Sekunden-Schwellen taugen nichts —
-	// 20 s sind bei einer Formel-Karte normal und bei einer Vokabel eine Ewigkeit. Jede
-	// Karte wird deshalb mit dem EIGENEN Median verglichen (letzte 300 Bewertungen,
-	// ohne getippte Feynman-Karten). Ergebnis wird gecacht — das Log kann groß sein.
-	// EIN Median-Helfer für die ganze Datei (war doppelt: hier grob per Index, unten exakt).
 	const median = (list) => {
 		if (!list.length) return 0;
 		const s = [...list].sort((a, b) => a - b), m = s.length >> 1;
 		return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
 	};
-	// Cache-Schlüssel: Länge ALLEIN reicht nicht — Log-Merge (drive.js) und Verdichtung
-	// (db.js) können gleich viele Events zurücklassen; die Caches blieben dann stale.
-	const logStamp = (list) => list.length + ":" + (list.length ? (list[list.length - 1].t || list[list.length - 1].id || "") : "");
-
-	let _medKey = "", _medVal = 0;
-	function thinkMedian() {
-		if (typeof STATE !== "undefined" && typeof STATE.thinkMedian === "function") {
-			return STATE.thinkMedian();
-		}
-		const tele = S.telemetry || [];
-		const key = logStamp(tele);
-		if (key === _medKey) return _medVal;
-		const rs = reviewEvents(); // zurückgenommene Bewertungen sind hier schon draußen
-		const vals = [];
-		for (let i = rs.length - 1; i >= 0 && vals.length < 300; i--) {
-			const e = rs[i];
-			if (e.data.typed) continue;
-			const ms = e.data.thinkMs;
-			if (Number.isFinite(ms) && ms > 400 && ms < 120000) vals.push(ms);
-		}
-		_medKey = key;
-		_medVal = vals.length >= 12 ? median(vals) : 0; // zu wenig eigene Daten → kein Urteil
-		return _medVal;
-	}
+	// ⏱ Persönliche Denkzeit-Basis: jede Karte wird mit dem EIGENEN Median verglichen (letzte
+	// 300 Bewertungen ohne getippte Feynman-Karten, 0 bei zu wenig Daten). Rechnet der Kern.
+	const thinkMedian = () => STATE.thinkMedian();
 	// Selbsteinschätzung automatisch (25. Juli): „Wie sicher bist du?“ muss niemand mehr
 	// anklicken — zügige Antworten saßen sicher, sehr zögerliche waren geraten. Nur wenn
 	// genug eigene Daten vorliegen UND die Zeit nicht durch Tippen oder einen App-Wechsel
@@ -207,10 +181,7 @@ export const TELE = (() => {
 		return out;
 	};
 	const passRate = (list) => (list.length ? list.filter((e) => e.data.grade > 1).length / list.length : 0);
-	const localDayKey = (value) => {
-		const d = new Date(value);
-		return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-	};
+	const localDayKey = (value) => U.dayKey(value);
 	function reviewSubject(review) {
 		if (review?.subject) return String(review.subject).trim().slice(0, 80) || FACH.DEFAULT_SUBJECT;
 		return FACH.card(S.cards[review?.cardId])?.name || FACH.deck(review?.deck).name;

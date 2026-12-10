@@ -997,11 +997,7 @@ function hydrateImages(root) {
 	});
 }
 
-// Lokaler Tages-Schlüssel "YYYY-MM-DD" (bewusst NICHT toISOString — Zeitzone!)
-function localDayKey(x) {
-	const d = new Date(x);
-	return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-}
+const localDayKey = (x) => U.dayKey(x);
 
 // Anlege-Dialog: Notion-Seite oder GoodNotes-Heft, Vorlagen darunter
 function openTemplatePicker() {

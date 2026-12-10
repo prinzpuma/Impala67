@@ -142,7 +142,7 @@ function heatmapHtml(d, now = new Date()) {
 		const start = new Date(end);
 		start.setDate(start.getDate() - 364 - ((end.getDay() + 6) % 7));
 		for (let x = new Date(start); x <= end; x.setDate(x.getDate() + 1)) {
-			const k = x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0");
+			const k = U.dayKey(x);
 			const n = d.perDay[k] || 0;
 			const lvl = n === 0 ? 0 : n < 5 ? 1 : n < 15 ? 2 : n < 30 ? 3 : 4;
 			cells += '<div class="heat-cell l' + lvl + '" title="' + k + ": " + n + ' Wiederholungen"></div>';

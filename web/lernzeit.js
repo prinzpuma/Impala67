@@ -50,10 +50,7 @@ export const LERNZEIT = (() => {
 	}
 
 	function iso() { return new Date().toISOString(); }
-	function dayKey(value) {
-		const d = new Date(value || Date.now());
-		return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-	}
+	const dayKey = (value) => U.dayKey(value);
 	function activeSessions() {
 		return Object.values(S.learningSessions || {}).filter((item) => item && !item.deleted && item.durationSeconds > 0);
 	}

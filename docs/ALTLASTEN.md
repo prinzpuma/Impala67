@@ -142,7 +142,8 @@ Spiegeltypen durch `uniffi`-Derive am Fachtyp ersetzen. Gleichzeitig dieselben D
 - Kopplungslink (`web/qr-scanner.js:7`, `CloudflarePairing.kt:49`, `CloudflarePairing.swift:19`) und Feynman-Prüfung
   (`web/experimente.js:397-430`, `Feynman.kt:58-70`, `Feynman.swift:21`) dreifach – steht in TODO §3. **S–M** je
 - ZIP und Anki-`.apkg` in PWA (`util.js:832-877`, `render-anki.js`) und Android (`MoreExports.kt`, `Apkg.kt`). **M**
-- `web/util.js:784-812` `diffLines` neben `conflict_diff` im Kern; `telemetrie.js:41` `thinkMedian`; Tagesschlüssel fünfmal. **S** je
+- Erledigt 10.12.: `diffLines` kommt aus dem Kern (`CORE.diffLines` = `impala_model::conflict::diff_lines`), JS-Kopie
+  von `thinkMedian` weg (nur noch `STATE.thinkMedian`), Tagesschlüssel als `U.dayKey` statt sechs Kopien.
 
 ## Offen: tote Pfade und Altformate
 

@@ -10,7 +10,7 @@ const DAY = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 const pct = (x) => Math.round(x * 100);
 const MIN_SLOT = 20;
 
-const dayKey = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const dayKey = (d) => U.dayKey(d);
 const startOfDay = (offset = 0) => { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + offset); return d; };
 
 function goalChart(g) {

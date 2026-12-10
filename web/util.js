@@ -767,34 +767,10 @@ export const U = {
 		return lines.slice(-n).join("\n");
 	},
 
-	// Einfacher zeilenbasierter Diff (LCS). Fällt bei sehr langen Texten auf
-	// einen groben Block-Vergleich zurück, damit die O(n*m)-Matrix nicht explodiert.
-	diffLines(a, b) {
-		const A = String(a ?? "").split("\n");
-		const B = String(b ?? "").split("\n");
-		if (A.length > 400 || B.length > 400) {
-			const out = [];
-			if (a) out.push({ type: "del", text: "(bisheriger Inhalt, " + A.length + " Zeilen)" });
-			if (b) out.push({ type: "add", text: "(neuer Inhalt, " + B.length + " Zeilen)" });
-			return out;
-		}
-		const n = A.length, m = B.length;
-		const dp = Array.from({ length: n + 1 }, () => new Array(m + 1).fill(0));
-		for (let i = n - 1; i >= 0; i--) {
-			for (let j = m - 1; j >= 0; j--) {
-				dp[i][j] = A[i] === B[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
-			}
-		}
-		const out = [];
-		let i = 0, j = 0;
-		while (i < n && j < m) {
-			if (A[i] === B[j]) { out.push({ type: "same", text: A[i] }); i++; j++; }
-			else if (dp[i + 1][j] >= dp[i][j + 1]) { out.push({ type: "del", text: A[i] }); i++; }
-			else { out.push({ type: "add", text: B[j] }); j++; }
-		}
-		while (i < n) { out.push({ type: "del", text: A[i] }); i++; }
-		while (j < m) { out.push({ type: "add", text: B[j] }); j++; }
-		return out;
+	// Lokaler Tagesschlüssel "YYYY-MM-DD" (bewusst NICHT toISOString – Zeitzone!); ohne Wert: heute.
+	dayKey(value) {
+		const d = new Date(value || Date.now());
+		return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
 	},
 
 	// Gemeinsamer Download-Helfer (dedupliziert download/downloadText/downloadBlob).

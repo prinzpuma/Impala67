@@ -9,10 +9,7 @@ import { CORE } from "./rust-core.js";
 // Schulnoten: persistiert jede Änderung im Event-Log (gradeAdd/gradeDelete),
 // damit sie mit dem bestehenden Drive-Sync zwischen Geräten repliziert wird.
 export const SCHULNOTEN = (() => {
-	function localDate() {
-		const d = new Date();
-		return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-	}
+	const localDate = () => U.dayKey();
 
 	function allGrades() {
 		return STATE.allGrades();
