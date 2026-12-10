@@ -1,0 +1,35 @@
+# Arbeitsplan 10.12., 21:00–22:40: FFI-Umbau fortsetzen
+
+Ausgangsstand: `main` lokal bei `a3ae511`, Arbeitskopie sauber, **nichts gepusht**. Fertig: Phase 0, typisierte Methoden
+statt `dispatch` (`357c556`), Import ohne Sperre beim Lesen, `heft_items.rs`/`drive.rs` geteilt, Testmodule ausgelagert.
+Ziel und Phasen: `docs/FFI-ZIELBILD.md`, Messbasis: `docs/ffi-umbau/vorher.json`, Beleg: `docs/ffi-umbau/BELEG.md`.
+
+## Vor dem Start
+
+- **Push nur auf ausdrückliches Ja**: `main` enthält PWA-Commits (gehen sofort live) und Änderungen in `android/`/`ios/`
+  (Push startet den iOS-Build).
+- Nur **eine** Session arbeitet in `core/` (gleiches Checkout, gemeinsamer `target/`-Ordner).
+
+## Reihenfolge (jeder Schritt baut grün und wird einzeln committet)
+
+1. **Phase 1 – Crate `impala-app`** (ca. 50 min). Ersetzt das leere `core/impala-core`. Hinein kommen `Inner`/`Shared`,
+   `changes.rs` (`guard`, `CoreGuard`), `storage_care`, die Adapter `SyncStore` (sync.rs), `DriveStore` mit `NativeClock`,
+   `Tokens` und `Stoppable` (drive.rs), `impala_tools::Host` (ai_tools.rs) sowie die `*_workflow_tests.rs`. `impala-ffi`
+   hängt davon ab, die exportierte API bleibt gleich.
+   - Erst lesen: `lib.rs` (Inner/Shared), `changes.rs`, die `Cargo.toml` von Workspace und Crates.
+   - Prüfen: `cargo test -p impala-app -p impala-ffi`, `cargo clippy … -- -D warnings`. Der Formatbeleg
+     (`tests/golden/ffi-events.json`) muss byte-gleich bleiben. `npm run build:ios-core` darf die Bindings nicht ändern.
+2. **Große Dateien teilen** (ca. 25 min, mechanisch, gut als Lückenfüller): `ai.rs` 771, `lib.rs` 714, `sync.rs` 688,
+   `rag.rs` 666, `study_records.rs` 594, `drive.rs` 564 Zeilen. Aufteilen in Kind-Module `src/<datei>/<thema>.rs` mit
+   `use super::*` (Muster: `ae0d562`). Signaturen und Doc-Kommentare nicht anfassen, sonst ändern sich die UniFFI-Prüfsummen.
+3. **Phase 2 anfangen – `impala_model::command` für Seiten** (ca. 25 min). Ein `Command`-Enum für
+   `PageSetFavorite`/`Icon`/`Cover`/`Template`/`Tags` (die Methoden aus `357c556`) mit `check` und `to_event`, dazu ein
+   Golden-Test (Payload byte-gleich). Danach `pages.rs` der FFI darauf umstellen.
+4. **Wenn noch Limit übrig ist**: Log-Verdichtung beim Checkpoint außerhalb der Sperre (Phase 5). Nur mit Vorher-/Nachher-Lauf
+   von `core/impala-ffi/examples/bench_workflows.rs`; kein Messwert darf schlechter werden.
+
+## Abschluss
+
+- `node tools/ffi-bericht.mjs nachher --tests`, dann `--vergleich vorher nachher`. Ergebnis in `BELEG.md` eintragen,
+  den Phasenstand in `FFI-ZIELBILD.md`.
+- Kotlin-Bindings und den Android-Bau prüft erst der GitHub-Lauf. Lokal kein Android-Bau, kein ungefragter Push.
