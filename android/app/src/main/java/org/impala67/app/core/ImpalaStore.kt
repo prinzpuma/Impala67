@@ -69,9 +69,12 @@ class ImpalaStore(val core: ImpalaCore, val scope: CoroutineScope) {
         out
     }
 
-    /** Beliebiges Event wie `STATE.dispatch(kind, payload)` in der PWA; liefert die Event-ID. */
-    suspend fun dispatch(kind: String, payload: Map<String, Any?>): String =
-        write { it.dispatch(kind, JSONObject(payload).toString()) }
+    /** Einstellungen ändern (wie `STATE.dispatch("settingsSet", …)` in der PWA). */
+    suspend fun updateSettings(patch: Map<String, Any?>) = write { it.updateSettings(JSONObject(patch).toString()) }
+
+    /** Telemetrie-Eintrag (`TELE.log(kind, data)` in der PWA). */
+    suspend fun logTelemetry(kind: String, data: Map<String, Any?>) =
+        write { it.logTelemetry(kind, JSONObject(data).toString()) }
 
     private companion object {
         const val CHECKPOINT_INTERVAL = 300

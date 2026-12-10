@@ -67,7 +67,7 @@ class NotesViewModel(private val store: ImpalaStore) : ViewModel() {
 
     /** Anheften umschalten (wie `pageFav` in der PWA). */
     fun toggleFavorite(page: PageSummary) = write {
-        store.dispatch("pageUpdate", mapOf("id" to page.id, "patch" to mapOf("favorite" to !page.favorite)))
+        store.write { it.setPageFavorite(page.id, !page.favorite) }
     }
 
     /** Unterseite anlegen und sofort öffnen. Ohne Titel, wie „Ohne Titel“ in der Liste. */

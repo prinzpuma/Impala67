@@ -1734,6 +1734,16 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2075,6 +2085,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_ai_ping_provider(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_ancestors_of(
 ): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_apply_template_look(
+): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_archive_card(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_archive_deck(
@@ -2154,8 +2166,6 @@ fun uniffi_impala_ffi_checksum_method_impalacore_delete_grade(
 fun uniffi_impala_ffi_checksum_method_impalacore_delete_learning_session(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_delete_page_forever(
-): Short
-fun uniffi_impala_ffi_checksum_method_impalacore_dispatch(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_duplicate_count(
 ): Short
@@ -2299,6 +2309,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_link_candidates(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_load_info(
 ): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_log_telemetry(
+): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_mark_home_article_read(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_move_deck(
@@ -2385,11 +2397,19 @@ fun uniffi_impala_ffi_checksum_method_impalacore_set_cover_image(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_set_deck_config(
 ): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_set_page_cover(
+): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_set_page_db(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_set_page_favorite(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_set_page_icon(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_set_page_prop(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_set_page_subject(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_set_page_template(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_set_tree_open(
 ): Short
@@ -2725,6 +2745,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_ai_ping_provider(`ptr`: Pointer,`base
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_ancestors_of(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_apply_template_look(`ptr`: Pointer,`id`: RustBuffer.ByValue,`icon`: RustBuffer.ByValue,`tags`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_archive_card(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_archive_deck(`ptr`: Pointer,`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2805,8 +2827,6 @@ fun uniffi_impala_ffi_fn_method_impalacore_delete_learning_session(`ptr`: Pointe
 ): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_delete_page_forever(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
-fun uniffi_impala_ffi_fn_method_impalacore_dispatch(`ptr`: Pointer,`kind`: RustBuffer.ByValue,`payloadJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_duplicate_count(`ptr`: Pointer,`cards`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 fun uniffi_impala_ffi_fn_method_impalacore_duplicate_deck(`ptr`: Pointer,`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2949,6 +2969,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_link_candidates(`ptr`: Pointer,`query
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_load_info(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_log_telemetry(`ptr`: Pointer,`kind`: RustBuffer.ByValue,`dataJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_mark_home_article_read(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_move_deck(`ptr`: Pointer,`name`: RustBuffer.ByValue,`target`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3035,11 +3057,19 @@ fun uniffi_impala_ffi_fn_method_impalacore_set_cover_image(`ptr`: Pointer,`pageI
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_set_deck_config(`ptr`: Pointer,`deck`: RustBuffer.ByValue,`conf`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+fun uniffi_impala_ffi_fn_method_impalacore_set_page_cover(`ptr`: Pointer,`id`: RustBuffer.ByValue,`cover`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_set_page_db(`ptr`: Pointer,`id`: RustBuffer.ByValue,`schema`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_impala_ffi_fn_method_impalacore_set_page_favorite(`ptr`: Pointer,`id`: RustBuffer.ByValue,`favorite`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_impala_ffi_fn_method_impalacore_set_page_icon(`ptr`: Pointer,`id`: RustBuffer.ByValue,`icon`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_set_page_prop(`ptr`: Pointer,`id`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,`value`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_set_page_subject(`ptr`: Pointer,`id`: RustBuffer.ByValue,`subject`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_impala_ffi_fn_method_impalacore_set_page_template(`ptr`: Pointer,`id`: RustBuffer.ByValue,`isTemplate`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_set_tree_open(`ptr`: Pointer,`key`: RustBuffer.ByValue,`open`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -3968,6 +3998,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_ancestors_of() != 14163.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_apply_template_look() != 46952.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_archive_card() != 18052.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4086,9 +4119,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_delete_page_forever() != 55557.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_dispatch() != 2010.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_duplicate_count() != 9008.toShort()) {
@@ -4304,6 +4334,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_load_info() != 7430.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_log_telemetry() != 44470.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_mark_home_article_read() != 55290.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4433,13 +4466,25 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_deck_config() != 55597.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_page_cover() != 35842.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_page_db() != 32891.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_page_favorite() != 15947.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_page_icon() != 48715.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_page_prop() != 15143.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_page_subject() != 6581.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_page_template() != 49501.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_tree_open() != 43668.toShort()) {
@@ -9283,6 +9328,11 @@ public interface ImpalaCoreInterface {
     fun `ancestorsOf`(`id`: kotlin.String): List<PageSummary>
     
     /**
+     * Symbol und Schlagwörter einer Vorlage übernehmen (ein Event). Ohne Symbol bleibt das alte.
+     */
+    fun `applyTemplateLook`(`id`: kotlin.String, `icon`: kotlin.String?, `tags`: List<kotlin.String>)
+    
+    /**
      * Karte archivieren (verschwindet aus Lernen und Liste, bleibt erhalten).
      */
     fun `archiveCard`(`id`: kotlin.String)
@@ -9488,11 +9538,6 @@ public interface ImpalaCoreInterface {
      * Endgültig löschen (nur aus dem Papierkorb anbieten).
      */
     fun `deletePageForever`(`id`: kotlin.String)
-    
-    /**
-     * Beliebiges Event (`kind` wie im Log, `payload_json` als JSON-Text). Liefert die Event-ID.
-     */
-    fun `dispatch`(`kind`: kotlin.String, `payloadJson`: kotlin.String): kotlin.String
     
     /**
      * Duplikate in den übergebenen Karten gegenüber der Datenbank zählen.
@@ -9859,6 +9904,11 @@ public interface ImpalaCoreInterface {
     fun `loadInfo`(): LoadInfo
     
     /**
+     * Telemetrie-Eintrag der Art `kind` (z. B. `review`, `expEvent`); `data_json` ist ein JSON-Objekt.
+     */
+    fun `logTelemetry`(`kind`: kotlin.String, `dataJson`: kotlin.String)
+    
+    /**
      * Artikel als gelesen markieren (gilt auf allen Geräten, wie die PWA: ganzer Artikel mit
      * `readAt` und `updated`).
      */
@@ -10098,9 +10148,21 @@ public interface ImpalaCoreInterface {
     fun `setDeckConfig`(`deck`: kotlin.String?, `conf`: DeckConfig)
     
     /**
+     * Farb- bzw. Muster-Cover (`None`: keins). Ein eigenes Cover-Bild entfällt dabei.
+     */
+    fun `setPageCover`(`id`: kotlin.String, `cover`: kotlin.String?)
+    
+    /**
      * „Als Vorlesungsübersicht“ (`Some(spalten)`) bzw. „Übersicht aufheben“ (`None`).
      */
     fun `setPageDb`(`id`: kotlin.String, `schema`: List<DbColumn>?)
+    
+    fun `setPageFavorite`(`id`: kotlin.String, `favorite`: kotlin.Boolean)
+    
+    /**
+     * Symbol setzen; `None` oder leer entfernt es.
+     */
+    fun `setPageIcon`(`id`: kotlin.String, `icon`: kotlin.String?)
     
     /**
      * Einen Zellwert setzen; die übrigen Eigenschaften bleiben (app.js, `.db-cell`).
@@ -10112,6 +10174,11 @@ public interface ImpalaCoreInterface {
      * Gleicher Wert wie bisher: kein Event.
      */
     fun `setPageSubject`(`id`: kotlin.String, `subject`: kotlin.String?)
+    
+    /**
+     * Seite als Vorlage markieren bzw. die Markierung entfernen.
+     */
+    fun `setPageTemplate`(`id`: kotlin.String, `isTemplate`: kotlin.Boolean)
     
     /**
      * Einen Eintrag auf- oder zuklappen (`COLLAPSE.toggle` in der PWA).
@@ -10429,6 +10496,21 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     }
     )
     }
+    
+
+    
+    /**
+     * Symbol und Schlagwörter einer Vorlage übernehmen (ein Event). Ohne Symbol bleibt das alte.
+     */
+    @Throws(CoreException::class)override fun `applyTemplateLook`(`id`: kotlin.String, `icon`: kotlin.String?, `tags`: List<kotlin.String>)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_apply_template_look(
+        it, FfiConverterString.lower(`id`),FfiConverterOptionalString.lower(`icon`),FfiConverterSequenceString.lower(`tags`),_status)
+}
+    }
+    
     
 
     
@@ -11045,22 +11127,6 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 }
     }
     
-    
-
-    
-    /**
-     * Beliebiges Event (`kind` wie im Log, `payload_json` als JSON-Text). Liefert die Event-ID.
-     */
-    @Throws(CoreException::class)override fun `dispatch`(`kind`: kotlin.String, `payloadJson`: kotlin.String): kotlin.String {
-            return FfiConverterString.lift(
-    callWithPointer {
-    uniffiRustCallWithError(CoreException) { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_dispatch(
-        it, FfiConverterString.lower(`kind`),FfiConverterString.lower(`payloadJson`),_status)
-}
-    }
-    )
-    }
     
 
     
@@ -12181,6 +12247,21 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
+     * Telemetrie-Eintrag der Art `kind` (z. B. `review`, `expEvent`); `data_json` ist ein JSON-Objekt.
+     */
+    @Throws(CoreException::class)override fun `logTelemetry`(`kind`: kotlin.String, `dataJson`: kotlin.String)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_log_telemetry(
+        it, FfiConverterString.lower(`kind`),FfiConverterString.lower(`dataJson`),_status)
+}
+    }
+    
+    
+
+    
+    /**
      * Artikel als gelesen markieren (gilt auf allen Geräten, wie die PWA: ganzer Artikel mit
      * `readAt` und `updated`).
      */
@@ -12858,6 +12939,21 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
+     * Farb- bzw. Muster-Cover (`None`: keins). Ein eigenes Cover-Bild entfällt dabei.
+     */
+    @Throws(CoreException::class)override fun `setPageCover`(`id`: kotlin.String, `cover`: kotlin.String?)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_set_page_cover(
+        it, FfiConverterString.lower(`id`),FfiConverterOptionalString.lower(`cover`),_status)
+}
+    }
+    
+    
+
+    
+    /**
      * „Als Vorlesungsübersicht“ (`Some(spalten)`) bzw. „Übersicht aufheben“ (`None`).
      */
     @Throws(CoreException::class)override fun `setPageDb`(`id`: kotlin.String, `schema`: List<DbColumn>?)
@@ -12866,6 +12962,33 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCallWithError(CoreException) { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_set_page_db(
         it, FfiConverterString.lower(`id`),FfiConverterOptionalSequenceTypeDbColumn.lower(`schema`),_status)
+}
+    }
+    
+    
+
+    
+    @Throws(CoreException::class)override fun `setPageFavorite`(`id`: kotlin.String, `favorite`: kotlin.Boolean)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_set_page_favorite(
+        it, FfiConverterString.lower(`id`),FfiConverterBoolean.lower(`favorite`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Symbol setzen; `None` oder leer entfernt es.
+     */
+    @Throws(CoreException::class)override fun `setPageIcon`(`id`: kotlin.String, `icon`: kotlin.String?)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_set_page_icon(
+        it, FfiConverterString.lower(`id`),FfiConverterOptionalString.lower(`icon`),_status)
 }
     }
     
@@ -12897,6 +13020,21 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCallWithError(CoreException) { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_set_page_subject(
         it, FfiConverterString.lower(`id`),FfiConverterOptionalString.lower(`subject`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Seite als Vorlage markieren bzw. die Markierung entfernen.
+     */
+    @Throws(CoreException::class)override fun `setPageTemplate`(`id`: kotlin.String, `isTemplate`: kotlin.Boolean)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_set_page_template(
+        it, FfiConverterString.lower(`id`),FfiConverterBoolean.lower(`isTemplate`),_status)
 }
     }
     

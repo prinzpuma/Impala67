@@ -20,7 +20,6 @@ import uniffi.impala_ffi.graphHash
 import uniffi.impala_ffi.graphParseSynth
 import uniffi.impala_ffi.graphSynthPrompt
 import java.time.Instant
-import java.util.UUID
 
 /** Statuszeile über dem Graphen (`.graph-status`); [synth] = Frage/Antwort zum Speichern als Karte. */
 data class GraphStatus(val title: String, val text: String = "", val busy: Boolean = false, val retry: Boolean = false, val synth: Pair<String, String>? = null)
@@ -113,7 +112,7 @@ class GraphViewModel(private val store: ImpalaStore, private val prefs: DevicePr
 
     fun saveSynth(front: String, back: String) {
         viewModelScope.launch {
-            runCatching { store.dispatch("cardCreate", mapOf("id" to UUID.randomUUID().toString(), "front" to "🧩 $front", "back" to back, "deck" to "Synthese")) }
+            runCatching { store.write { it.createCard("🧩 $front", back, "Synthese", null) } }
                 .onSuccess { status = GraphStatus("Synthese-Karte gespeichert") }
                 .onFailure { status = GraphStatus("Speichern fehlgeschlagen", it.message.orEmpty()) }
         }

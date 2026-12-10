@@ -121,7 +121,7 @@ class SemanticIndex(filesDir: File, private val store: Deferred<ImpalaStore>, pr
             kick.tryEmit(Unit)
             return@withContext if (cancelDownload) "Download abgebrochen." else (error.message ?: "Download fehlgeschlagen.")
         }
-        store.await().dispatch("settingsSet", mapOf("embedProviderId" to "local", "embedModel" to model().id))
+        store.await().updateSettings(mapOf("embedProviderId" to "local", "embedModel" to model().id))
         _state.value = SemanticState.Loading
         kick.tryEmit(Unit)
         null

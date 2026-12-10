@@ -32,6 +32,7 @@ mod heft_library;
 #[cfg(test)]
 mod heft_workflow_tests;
 mod markdown;
+mod page_meta;
 mod pages;
 mod palette;
 mod rag;
@@ -46,6 +47,7 @@ mod subjects;
 mod sync;
 #[cfg(test)]
 mod sync_workflow_tests;
+mod telemetry;
 mod ui;
 mod zone;
 
@@ -362,6 +364,17 @@ impl ImpalaCore {
         self.inner.clone()
     }
 
+    /// Beliebiges Event (`kind` wie im Log, `payload_json` als JSON-Text); liefert die Event-ID.
+    /// Nur für Rust (Tests, Messungen): Die Apps bekommen für jede Änderung eine eigene Methode.
+    pub fn dispatch(&self, kind: String, payload_json: String) -> Result<String, CoreError> {
+        let payload = if payload_json.trim().is_empty() {
+            Value::Null
+        } else {
+            serde_json::from_str(&payload_json).map_err(|e| invalid(format!("Payload: {e}")))?
+        };
+        self.lock().dispatch(&kind, payload)
+    }
+
     /// `pageCreate`; `kind`: `Some("heft")` für ein Heft. Ohne `workspace_id` gilt der der
     /// Elternseite, sonst `default`.
     fn create_page_of_kind(
@@ -417,16 +430,6 @@ impl ImpalaCore {
     /// Versatz der Geräteuhr gegen einen Server in ms (positiv = Gerät geht vor).
     pub fn set_clock_offset(&self, ms: i64) {
         self.lock().clock.set_offset(ms);
-    }
-
-    /// Beliebiges Event (`kind` wie im Log, `payload_json` als JSON-Text). Liefert die Event-ID.
-    pub fn dispatch(&self, kind: String, payload_json: String) -> Result<String, CoreError> {
-        let payload = if payload_json.trim().is_empty() {
-            Value::Null
-        } else {
-            serde_json::from_str(&payload_json).map_err(|e| invalid(format!("Payload: {e}")))?
-        };
-        self.lock().dispatch(&kind, payload)
     }
 
     /// Neue Notiz; liefert ihre ID. Ohne `workspace_id` gilt der der Elternseite, sonst `default`.
@@ -641,15 +644,22 @@ impl ImpalaCore {
 
     /// Export der PWA (oder eines anderen Geräts) einspielen; danach ist der Zustand neu geladen.
     pub fn import_json(&self, json: String) -> Result<ImportSummary, CoreError> {
+        // Lesen vor der Sperre: Die Oberfläche wartet nur auf Prüfen, Schreiben und Neuladen.
+        let data: Value = serde_json::from_str(&json).map_err(|e| invalid(e.to_string()))?;
+        drop(json);
         let mut inner = self.lock();
-        let report = inner.storage.import_all(&json, &ImportOptions::default())?;
+        let prepared = inner.storage.prepare_import(&data, &ImportOptions::default())?;
+        let report = inner.storage.commit_import(prepared)?;
         for ev in &report.imported {
             if let Some(t) = ev.get("t").and_then(Value::as_str) {
                 inner.clock.observe(t);
             }
         }
         // Neu laden statt einzeln anwenden: Importierte Events können älter sein als vorhandene.
-        inner.reload()?;
+        // Kam kein Event dazu (Sicherung schon eingespielt), bleibt der Zustand, wie er ist.
+        if report.added > 0 {
+            inner.reload()?;
+        }
         Ok(ImportSummary {
             added: report.added as u64,
             malformed: report.malformed as u64,

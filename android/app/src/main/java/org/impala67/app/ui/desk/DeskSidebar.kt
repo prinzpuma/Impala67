@@ -161,7 +161,6 @@ private fun PageTree(store: ImpalaStore, nav: ShellNav) {
     val byKey = rows.associateBy { it.key }
     // Wie `COLLAPSE.toggle`: geht über das Ereignisprotokoll und gilt damit auf allen Geräten.
     fun toggle(key: String) { val open = t?.isCollapsed(key) ?: return; scope.launch { store.write { it.setTreeOpen(key, open) } } }
-    fun patch(id: String, patch: Map<String, Any?>) = scope.launch { store.dispatch("pageUpdate", mapOf("id" to id, "patch" to patch)) }
     val actions = DeskTreeActions(
         open = { if (it != nav.currentPageId) nav.open(PageRoute(it)) },
         openNewTab = nav::openNewTab,
@@ -172,8 +171,8 @@ private fun PageTree(store: ImpalaStore, nav: ShellNav) {
             renaming = null
             if (title != null && title != p.title) scope.launch { store.write { it.updatePage(p.id, title, null) } }
         },
-        favorite = { patch(it.id, mapOf("favorite" to !it.favorite)) },
-        template = { patch(it.id, mapOf("isTemplate" to !it.isTemplate)) },
+        favorite = { p -> scope.launch { store.write { it.setPageFavorite(p.id, !p.favorite) } } },
+        template = { p -> scope.launch { store.write { it.setPageTemplate(p.id, !p.isTemplate) } } },
         lectureDb = { p, on -> scope.launch { store.write { it.setPageDb(p.id, if (on) LECTURE_SCHEMA else null) } } },
         archive = { p -> nav.closeTab(p.id); scope.launch { store.write { it.archivePage(p.id) } } },
         trash = { p -> nav.closeTab(p.id); scope.launch { store.write { it.trashPage(p.id) } } },

@@ -126,7 +126,7 @@ fun HistoryDialog(store: ImpalaStore, pageId: String, onDismiss: () -> Unit) {
                 onClick = {
                     val v = version ?: return@TextButton
                     scope.launch {
-                        store.dispatch("pageUpdate", mapOf("id" to pageId, "patch" to mapOf("title" to v.title, "content" to v.content)))
+                        store.write { it.updatePage(pageId, v.title, v.content) }
                         onDismiss()
                     }
                 },
@@ -142,7 +142,7 @@ fun IconDialog(store: ImpalaStore, pageId: String, onDismiss: () -> Unit) {
     val scope = rememberCoroutineScope()
     fun set(icon: String?) {
         onDismiss()
-        scope.launch { store.dispatch("pageUpdate", mapOf("id" to pageId, "patch" to mapOf("icon" to icon))) }
+        scope.launch { store.write { it.setPageIcon(pageId, icon) } }
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -176,7 +176,7 @@ fun CoverDialog(store: ImpalaStore, pageId: String, onDismiss: () -> Unit) {
     val current by produceState("", pageId) { value = store.write { it.page(pageId)?.summary?.cover }.orEmpty() }
     fun set(cover: String?) {
         onDismiss()
-        scope.launch { store.dispatch("pageUpdate", mapOf("id" to pageId, "patch" to mapOf("cover" to cover, "coverImg" to null))) }
+        scope.launch { store.write { it.setPageCover(pageId, cover) } }
     }
     AlertDialog(
         onDismissRequest = onDismiss,

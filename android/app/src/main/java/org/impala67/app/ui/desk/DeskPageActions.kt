@@ -100,7 +100,7 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
     }
 
     fun toggleFavorite() {
-        scope.launch { store.dispatch("pageUpdate", mapOf("id" to pageId, "patch" to mapOf("favorite" to !favorite))) }
+        scope.launch { store.write { it.setPageFavorite(pageId, !favorite) } }
     }
 
     fun share() {
@@ -168,7 +168,7 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
     }
 
     fun toggleTemplate(page: PageSummary) {
-        scope.launch { store.dispatch("pageUpdate", mapOf("id" to pageId, "patch" to mapOf("isTemplate" to !page.isTemplate))) }
+        scope.launch { store.write { it.setPageTemplate(pageId, !page.isTemplate) } }
     }
 
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {

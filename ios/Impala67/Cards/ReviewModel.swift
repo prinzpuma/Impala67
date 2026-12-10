@@ -161,7 +161,7 @@ final class ReviewModel {
         let id = card.id
         perform {
             try $0.reviewCard(cardId: id, grade: UInt8(grade))
-            if let tele { _ = try? $0.dispatch(kind: "teleEvent", payloadJson: tele) }
+            if let tele { try? $0.logTelemetry(kind: "review", dataJson: tele) }
             return nil
         } done: { [weak self] _ in
             self?.lastGrade = grade
@@ -198,7 +198,7 @@ final class ReviewModel {
     }
 
     /// Telemetrie für Lernstatistiken wie `TELE` in der PWA und `ReviewViewModel.kt` auf Android (JSON
-    /// für `teleEvent`); auf dem Hauptthread gebaut, weil sie den Zustand der Sitzung liest.
+    /// der Daten für `logTelemetry`); auf dem Hauptthread gebaut, weil sie den Zustand der Sitzung liest.
     private func reviewTelemetry(card: CardInfo, grade: Int, thinkMs: Int64, gradeMs: Int64) -> String? {
         let cal = Calendar.current
         let now = Date()
@@ -225,12 +225,7 @@ final class ReviewModel {
         if let conf = confidence {
             data["confidence"] = conf
         }
-        let payload: [String: Any] = [
-            "id": UUID().uuidString.lowercased(),
-            "kind": "review",
-            "data": data,
-        ]
-        guard let json = try? JSONSerialization.data(withJSONObject: payload) else { return nil }
+        guard let json = try? JSONSerialization.data(withJSONObject: data) else { return nil }
         return String(data: json, encoding: .utf8)
     }
 

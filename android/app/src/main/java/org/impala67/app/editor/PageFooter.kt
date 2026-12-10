@@ -173,7 +173,7 @@ private fun RelatedPages(store: ImpalaStore, pageId: String, onOpenPage: (String
         IconButton(
             onClick = {
                 scope.launch {
-                    runCatching { store.dispatch("settingsSet", mapOf("relatedPages" to false)) }
+                    runCatching { store.updateSettings(mapOf("relatedPages" to false)) }
                         .onSuccess { onToast("Verwandte Seiten ausgeblendet. Unter Einstellungen → Darstellung wieder einschalten.") }
                 }
             },

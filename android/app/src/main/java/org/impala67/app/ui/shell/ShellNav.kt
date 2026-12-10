@@ -196,7 +196,7 @@ class ShellNav(
                 it.createPage(tpl.title, content, req.parentId, req.workspaceId)
             }
             if (tpl.icon.isNotEmpty() || tpl.tags.isNotEmpty()) {
-                store.dispatch("pageUpdate", mapOf("id" to id, "patch" to mapOf("icon" to tpl.icon.ifEmpty { null }, "tags" to tpl.tags)))
+                store.write { it.applyTemplateLook(id, tpl.icon, tpl.tags) }
             }
             if (req.newTab) openNewTab(id) else open(PageRoute(id))
         }

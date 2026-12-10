@@ -30,7 +30,9 @@ import org.impala67.app.ui.shell.AiRoute
 import org.impala67.app.ui.shell.ChatRoute
 import org.impala67.app.ui.shell.PageRoute
 import org.impala67.app.ui.shell.ReviewRoute
+import uniffi.impala_ffi.LearningSessionInput
 import uniffi.impala_ffi.PageKind
+import uniffi.impala_ffi.TimeSegment
 import java.time.Instant
 import java.util.UUID
 
@@ -92,15 +94,16 @@ class LearningTracker(private val store: ImpalaStore) {
         val seconds = s.segments.sumOf { (a, b) -> (Instant.parse(b).toEpochMilli() - Instant.parse(a).toEpochMilli()).coerceAtLeast(0) } / 1000
         if (seconds < 1) return
         runCatching {
-            store.dispatch(
-                "learningSessionUpsert",
-                mapOf(
-                    "id" to s.id, "startedAt" to s.startedAt, "endedAt" to s.segments.last().second, "durationSeconds" to seconds,
-                    "segments" to s.segments.map { (a, b) -> mapOf("startedAt" to a, "endedAt" to b) },
-                    "category" to s.ctx.category, "sourceId" to s.ctx.sourceId, "subject" to null, "subjectSource" to null,
-                    "updated" to Instant.now().toString(),
-                ),
-            )
+            store.write {
+                it.saveLearningSession(
+                    LearningSessionInput(
+                        id = s.id, startedAt = s.startedAt, endedAt = s.segments.last().second,
+                        durationSeconds = seconds.toULong(),
+                        segments = s.segments.map { (a, b) -> TimeSegment(a, b) },
+                        category = s.ctx.category, subject = null, subjectSource = null, sourceId = s.ctx.sourceId,
+                    ),
+                )
+            }
         }
     }
 

@@ -3500,6 +3500,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func ancestorsOf(id: String)  -> [PageSummary]
     
     /**
+     * Symbol und Schlagwörter einer Vorlage übernehmen (ein Event). Ohne Symbol bleibt das alte.
+     */
+    func applyTemplateLook(id: String, icon: String?, tags: [String]) throws 
+    
+    /**
      * Karte archivieren (verschwindet aus Lernen und Liste, bleibt erhalten).
      */
     func archiveCard(id: String) throws 
@@ -3705,11 +3710,6 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Endgültig löschen (nur aus dem Papierkorb anbieten).
      */
     func deletePageForever(id: String) throws 
-    
-    /**
-     * Beliebiges Event (`kind` wie im Log, `payload_json` als JSON-Text). Liefert die Event-ID.
-     */
-    func dispatch(kind: String, payloadJson: String) throws  -> String
     
     /**
      * Duplikate in den übergebenen Karten gegenüber der Datenbank zählen.
@@ -4076,6 +4076,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func loadInfo()  -> LoadInfo
     
     /**
+     * Telemetrie-Eintrag der Art `kind` (z. B. `review`, `expEvent`); `data_json` ist ein JSON-Objekt.
+     */
+    func logTelemetry(kind: String, dataJson: String) throws 
+    
+    /**
      * Artikel als gelesen markieren (gilt auf allen Geräten, wie die PWA: ganzer Artikel mit
      * `readAt` und `updated`).
      */
@@ -4315,9 +4320,21 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func setDeckConfig(deck: String?, conf: DeckConfig) throws 
     
     /**
+     * Farb- bzw. Muster-Cover (`None`: keins). Ein eigenes Cover-Bild entfällt dabei.
+     */
+    func setPageCover(id: String, cover: String?) throws 
+    
+    /**
      * „Als Vorlesungsübersicht“ (`Some(spalten)`) bzw. „Übersicht aufheben“ (`None`).
      */
     func setPageDb(id: String, schema: [DbColumn]?) throws 
+    
+    func setPageFavorite(id: String, favorite: Bool) throws 
+    
+    /**
+     * Symbol setzen; `None` oder leer entfernt es.
+     */
+    func setPageIcon(id: String, icon: String?) throws 
     
     /**
      * Einen Zellwert setzen; die übrigen Eigenschaften bleiben (app.js, `.db-cell`).
@@ -4329,6 +4346,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Gleicher Wert wie bisher: kein Event.
      */
     func setPageSubject(id: String, subject: String?) throws 
+    
+    /**
+     * Seite als Vorlage markieren bzw. die Markierung entfernen.
+     */
+    func setPageTemplate(id: String, isTemplate: Bool) throws 
     
     /**
      * Einen Eintrag auf- oder zuklappen (`COLLAPSE.toggle` in der PWA).
@@ -4608,6 +4630,18 @@ open func ancestorsOf(id: String) -> [PageSummary]  {
         FfiConverterString.lower(id),$0
     )
 })
+}
+    
+    /**
+     * Symbol und Schlagwörter einer Vorlage übernehmen (ein Event). Ohne Symbol bleibt das alte.
+     */
+open func applyTemplateLook(id: String, icon: String?, tags: [String])throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_apply_template_look(self.uniffiClonePointer(),
+        FfiConverterString.lower(id),
+        FfiConverterOptionString.lower(icon),
+        FfiConverterSequenceString.lower(tags),$0
+    )
+}
 }
     
     /**
@@ -5049,18 +5083,6 @@ open func deletePageForever(id: String)throws   {try rustCallWithError(FfiConver
         FfiConverterString.lower(id),$0
     )
 }
-}
-    
-    /**
-     * Beliebiges Event (`kind` wie im Log, `payload_json` als JSON-Text). Liefert die Event-ID.
-     */
-open func dispatch(kind: String, payloadJson: String)throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
-    uniffi_impala_ffi_fn_method_impalacore_dispatch(self.uniffiClonePointer(),
-        FfiConverterString.lower(kind),
-        FfiConverterString.lower(payloadJson),$0
-    )
-})
 }
     
     /**
@@ -5972,6 +5994,17 @@ open func loadInfo() -> LoadInfo  {
 }
     
     /**
+     * Telemetrie-Eintrag der Art `kind` (z. B. `review`, `expEvent`); `data_json` ist ein JSON-Objekt.
+     */
+open func logTelemetry(kind: String, dataJson: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_log_telemetry(self.uniffiClonePointer(),
+        FfiConverterString.lower(kind),
+        FfiConverterString.lower(dataJson),$0
+    )
+}
+}
+    
+    /**
      * Artikel als gelesen markieren (gilt auf allen Geräten, wie die PWA: ganzer Artikel mit
      * `readAt` und `updated`).
      */
@@ -6467,12 +6500,42 @@ open func setDeckConfig(deck: String?, conf: DeckConfig)throws   {try rustCallWi
 }
     
     /**
+     * Farb- bzw. Muster-Cover (`None`: keins). Ein eigenes Cover-Bild entfällt dabei.
+     */
+open func setPageCover(id: String, cover: String?)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_set_page_cover(self.uniffiClonePointer(),
+        FfiConverterString.lower(id),
+        FfiConverterOptionString.lower(cover),$0
+    )
+}
+}
+    
+    /**
      * „Als Vorlesungsübersicht“ (`Some(spalten)`) bzw. „Übersicht aufheben“ (`None`).
      */
 open func setPageDb(id: String, schema: [DbColumn]?)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_set_page_db(self.uniffiClonePointer(),
         FfiConverterString.lower(id),
         FfiConverterOptionSequenceTypeDbColumn.lower(schema),$0
+    )
+}
+}
+    
+open func setPageFavorite(id: String, favorite: Bool)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_set_page_favorite(self.uniffiClonePointer(),
+        FfiConverterString.lower(id),
+        FfiConverterBool.lower(favorite),$0
+    )
+}
+}
+    
+    /**
+     * Symbol setzen; `None` oder leer entfernt es.
+     */
+open func setPageIcon(id: String, icon: String?)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_set_page_icon(self.uniffiClonePointer(),
+        FfiConverterString.lower(id),
+        FfiConverterOptionString.lower(icon),$0
     )
 }
 }
@@ -6497,6 +6560,17 @@ open func setPageSubject(id: String, subject: String?)throws   {try rustCallWith
     uniffi_impala_ffi_fn_method_impalacore_set_page_subject(self.uniffiClonePointer(),
         FfiConverterString.lower(id),
         FfiConverterOptionString.lower(subject),$0
+    )
+}
+}
+    
+    /**
+     * Seite als Vorlage markieren bzw. die Markierung entfernen.
+     */
+open func setPageTemplate(id: String, isTemplate: Bool)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_set_page_template(self.uniffiClonePointer(),
+        FfiConverterString.lower(id),
+        FfiConverterBool.lower(isTemplate),$0
     )
 }
 }
@@ -29438,6 +29512,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_ancestors_of() != 14163) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_apply_template_look() != 46952) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_archive_card() != 18052) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -29556,9 +29633,6 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_delete_page_forever() != 55557) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_method_impalacore_dispatch() != 2010) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_duplicate_count() != 9008) {
@@ -29774,6 +29848,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_load_info() != 7430) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_log_telemetry() != 44470) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_mark_home_article_read() != 55290) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -29903,13 +29980,25 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_set_deck_config() != 55597) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_set_page_cover() != 35842) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_set_page_db() != 32891) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_set_page_favorite() != 15947) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_set_page_icon() != 48715) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_set_page_prop() != 15143) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_set_page_subject() != 6581) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_set_page_template() != 49501) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_set_tree_open() != 43668) {

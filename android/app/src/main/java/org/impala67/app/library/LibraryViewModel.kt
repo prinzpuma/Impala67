@@ -19,7 +19,6 @@ import kotlinx.coroutines.launch
 import org.impala67.app.R
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.core.Touches
-import org.json.JSONObject
 import uniffi.impala_ffi.HeftFolder
 import uniffi.impala_ffi.PageKind
 import uniffi.impala_ffi.PageSummary
@@ -107,14 +106,14 @@ class LibraryViewModel(val store: ImpalaStore) : ViewModel() {
         if (imageBytes != null) {
             store.write { it.setCoverImage(id, imageBytes, "image/jpeg", "Cover.jpg") }
         } else {
-            store.dispatch("pageUpdate", mapOf("id" to id, "patch" to mapOf("cover" to cover)))
+            store.write { it.setPageCover(id, cover) }
         }
         _folder.value?.let { f -> store.write { it.heftMoveToFolder(id, f, null) } }
         return id
     }
 
     fun setCover(id: String, preset: String?) = launch {
-        store.dispatch("pageUpdate", mapOf("id" to id, "patch" to mapOf("cover" to (preset ?: JSONObject.NULL), "coverImg" to JSONObject.NULL)))
+        store.write { it.setPageCover(id, preset) }
     }
 
     fun setCoverImage(context: Context, id: String, uri: Uri) = launch {
@@ -123,7 +122,7 @@ class LibraryViewModel(val store: ImpalaStore) : ViewModel() {
     }
 
     fun moveToFolder(heftId: String, folderId: String?) = launch { store.write { it.heftMoveToFolder(heftId, folderId, null) } }
-    fun toggleFavorite(page: PageSummary) = launch { store.dispatch("pageUpdate", mapOf("id" to page.id, "patch" to mapOf("favorite" to !page.favorite))) }
+    fun toggleFavorite(page: PageSummary) = launch { store.write { it.setPageFavorite(page.id, !page.favorite) } }
     fun archive(id: String, archived: Boolean) = launch { store.write { if (archived) it.unarchivePage(id) else it.archivePage(id) } }
     fun trash(id: String) = launch { store.write { it.trashPage(id) } }
 

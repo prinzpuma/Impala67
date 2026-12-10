@@ -50,7 +50,7 @@ class StatsViewModel(private val store: ImpalaStore, private val prefs: DevicePr
                 if (j.optString("front").isNotBlank() && j.optString("back").isNotBlank()) { front = j.getString("front"); back = j.getString("back") }
             }
             runCatching {
-                store.dispatch("cardCreate", mapOf("id" to java.util.UUID.randomUUID().toString(), "front" to front, "back" to back, "pageId" to pageId, "deck" to "Problemzonen"))
+                store.write { it.createCard(front, back, "Problemzonen", pageId) }
             }.onSuccess { onDone("Karte in „Problemzonen“ angelegt.") }.onFailure { onDone("Karte konnte nicht angelegt werden.") }
             _busy.value = null
         }

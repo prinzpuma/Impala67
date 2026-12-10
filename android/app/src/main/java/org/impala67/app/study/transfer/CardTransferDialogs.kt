@@ -41,7 +41,6 @@ import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
 import uniffi.impala_ffi.CardStage
 import java.io.File
-import java.util.UUID
 
 /** Aktive Karten (ohne Papierkorb und Archiv) für den Export, mit Lernstand für das Anki-Paket. */
 suspend fun exportCards(store: ImpalaStore): List<ApkgCard> = store.write { core ->
@@ -173,7 +172,7 @@ private suspend fun importCards(store: ImpalaStore, cards: List<PlainCard>, with
     for (card in cards) {
         val key = CardText.key(card)
         if (!withDuplicates && key in known) continue
-        store.dispatch("cardCreate", mapOf("id" to UUID.randomUUID().toString(), "front" to card.front, "back" to card.back, "deck" to card.deck))
+        store.write { it.createCard(card.front, card.back, card.deck, null) }
         known += key
         n++
     }

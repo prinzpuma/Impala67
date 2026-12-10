@@ -104,19 +104,15 @@ class ReviewViewModel(
         if (!telemetry()) { graded++; return }
         val at = java.time.LocalDateTime.now()
         runCatching {
-            store.dispatch(
-                "teleEvent",
+            store.logTelemetry(
+                "review",
                 mapOf(
-                    "id" to java.util.UUID.randomUUID().toString(),
-                    "kind" to "review",
-                    "data" to mapOf(
-                        "reviewId" to java.util.UUID.randomUUID().toString(), "cardId" to card.id, "deck" to card.deck,
-                        "grade" to grade, "thinkMs" to clamp(revealed - shownAt), "gradeMs" to clamp(now - revealed),
-                        "pos" to graded, "hour" to at.hour, "dow" to at.dayOfWeek.value % 7, "typed" to typed,
-                        "distracted" to false, "timer" to false,
-                        // Auf dieser Karte benutzte Experimente (`TELE.mark`): Feynman-Prüfung.
-                        "exp" to if (verdict.value?.cardId == card.id) listOf("feynman") else null,
-                    ),
+                    "reviewId" to java.util.UUID.randomUUID().toString(), "cardId" to card.id, "deck" to card.deck,
+                    "grade" to grade, "thinkMs" to clamp(revealed - shownAt), "gradeMs" to clamp(now - revealed),
+                    "pos" to graded, "hour" to at.hour, "dow" to at.dayOfWeek.value % 7, "typed" to typed,
+                    "distracted" to false, "timer" to false,
+                    // Auf dieser Karte benutzte Experimente (`TELE.mark`): Feynman-Prüfung.
+                    "exp" to if (verdict.value?.cardId == card.id) listOf("feynman") else null,
                 ),
             )
         }
@@ -154,7 +150,7 @@ class ReviewViewModel(
                     if (_state.value?.card?.id == card.id) reveal()
                     // `TELE.log("expEvent", …)` wie experimente.js `trackCard("feynman", …)`.
                     if (telemetry()) runCatching {
-                        store.dispatch("teleEvent", mapOf("id" to java.util.UUID.randomUUID().toString(), "kind" to "expEvent", "data" to mapOf("feature" to "feynman", "cardId" to card.id, "note" to v.note)))
+                        store.logTelemetry("expEvent", mapOf("feature" to "feynman", "cardId" to card.id, "note" to v.note))
                     }
                 }
                 .onFailure { hint.value = "KI nicht erreichbar — später erneut versuchen." }
