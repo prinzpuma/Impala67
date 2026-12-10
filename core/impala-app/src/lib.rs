@@ -4,12 +4,23 @@
 //! nur Typen, die Abläufe lassen sich hier direkt testen.
 
 mod changes;
+mod conflicts;
+mod drive_store;
+mod error;
+mod handle;
+mod remote;
 mod storage_care;
+mod sync_store;
 #[cfg(test)]
 mod tests;
 mod tools;
 
 pub use changes::{Changes, content_only, probe_event};
+pub use drive_store::{DriveAdapter, DriveClock};
+pub use error::AppError;
+pub use handle::SessionHandle;
+pub use remote::RemoteImport;
+pub use sync_store::SyncAdapter;
 
 use impala_heft::HeftOp;
 use impala_model::clock::Clock;

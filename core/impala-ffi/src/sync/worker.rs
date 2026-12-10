@@ -27,14 +27,14 @@ pub(super) struct Published {
 }
 
 pub(super) fn run<H: HttpClient>(
-    mut client: SyncClient<H, NativeStore>,
+    mut client: SyncClient<H, SyncAdapter<CoreHandle>>,
     rx: Receiver<Cmd>,
     out: Arc<Published>,
     listener: Option<Arc<dyn SyncListener>>,
 ) {
-    let publish = |client: &mut SyncClient<H, NativeStore>| {
+    let publish = |client: &mut SyncClient<H, SyncAdapter<CoreHandle>>| {
         *out.status.lock().unwrap_or_else(|e| e.into_inner()) = status(client.state(), client.usage());
-        *out.conflicts.lock().unwrap_or_else(|e| e.into_inner()) = std::mem::take(&mut client.store_mut().conflicts);
+        *out.conflicts.lock().unwrap_or_else(|e| e.into_inner()) = client.store_mut().take_conflicts();
     };
     // Ein Durchgang zur Zeit; `stop()` gilt nur für den laufenden.
     let stop = client.stop_flag();
@@ -47,7 +47,7 @@ pub(super) fn run<H: HttpClient>(
                 // Verdichtet wird nicht hier, sondern mit dem Checkpoint beim Wechsel in den
                 // Hintergrund ([`ImpalaCore::save_checkpoint`]): Unter der Kern-Sperre hielt das
                 // die Oberfläche bis 0,8 s an.
-                settle_remote(&client.store_mut().core);
+                settle_remote(&client.store_mut().handle().0);
                 publish(&mut client);
                 out.busy.store(false, Ordering::Release);
                 let _ = reply.send(r);
@@ -55,7 +55,7 @@ pub(super) fn run<H: HttpClient>(
             Cmd::Compact(bypass, reply) => {
                 stop.store(false, Ordering::Relaxed);
                 let r = block_on(client.compact_cloud(bypass));
-                settle_remote(&client.store_mut().core);
+                settle_remote(&client.store_mut().handle().0);
                 publish(&mut client);
                 out.busy.store(false, Ordering::Release);
                 let _ = reply.send(r);
@@ -63,7 +63,7 @@ pub(super) fn run<H: HttpClient>(
             Cmd::Refetch(reply) => {
                 stop.store(false, Ordering::Relaxed);
                 let r = block_on(client.refetch_all());
-                settle_remote(&client.store_mut().core);
+                settle_remote(&client.store_mut().handle().0);
                 publish(&mut client);
                 out.busy.store(false, Ordering::Release);
                 let _ = reply.send(r);
@@ -71,14 +71,14 @@ pub(super) fn run<H: HttpClient>(
             Cmd::Reset(reply) => {
                 stop.store(false, Ordering::Relaxed);
                 let r = block_on(client.reset_cloud());
-                settle_remote(&client.store_mut().core);
+                settle_remote(&client.store_mut().handle().0);
                 publish(&mut client);
                 out.busy.store(false, Ordering::Release);
                 let _ = reply.send(r);
             }
             Cmd::Message(text, reply) => {
                 let r = block_on(client.handle_server_message(&text));
-                settle_remote(&client.store_mut().core);
+                settle_remote(&client.store_mut().handle().0);
                 publish(&mut client);
                 if let Some(reply) = reply {
                     let _ = reply.send(r);

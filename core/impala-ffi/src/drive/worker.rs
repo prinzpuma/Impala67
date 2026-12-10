@@ -1,6 +1,9 @@
 //! Drive-Thread: Befehle, Sicherungslauf und das exportierte DriveSync-Objekt.
 
+use impala_app::{DriveAdapter, DriveClock};
+
 use super::*;
+use crate::changes::CoreHandle;
 
 // ---------------------------------------------------------------------------
 // Drive-Thread
@@ -22,7 +25,7 @@ struct Published {
     loaded: Arc<AtomicU64>,
 }
 
-type Backup<H> = DriveBackup<Stoppable<H>, Tokens, NativeDriveStore, NativeClock>;
+type Backup<H> = DriveBackup<Stoppable<H>, Tokens, DriveAdapter<CoreHandle>, DriveClock<CoreHandle>>;
 
 /// Optionen aus den Einstellungen: Geheimnisse und Modus ([`impala_drive::policy::drive_mode`]).
 fn options(inner: &Inner) -> DriveOptions {
@@ -30,7 +33,7 @@ fn options(inner: &Inner) -> DriveOptions {
     let key = settings.get("cfSyncKey");
     let mode = impala_drive::policy::drive_mode(key.as_ref(), settings.get("driveMode").as_ref());
     let has_cloudflare = key.as_ref().and_then(Value::as_str).is_some_and(|k| !k.trim().is_empty());
-    DriveOptions { allow_secrets: allow_secrets(inner), mode, has_cloudflare }
+    DriveOptions { allow_secrets: inner.allow_secrets(), mode, has_cloudflare }
 }
 
 /// Zugang aus dem Backup übernehmen (erster Durchgang ohne Schlüssel): Der Bestand kommt dann
@@ -129,8 +132,8 @@ impl DriveSync {
             let backup = DriveBackup::new(
                 Stoppable { http, stop: thread_stop.clone(), loaded },
                 Tokens(tokens),
-                NativeDriveStore { core: thread_shared.clone() },
-                NativeClock { core: thread_shared.clone() },
+                DriveAdapter::new(CoreHandle(thread_shared.clone())),
+                DriveClock::new(CoreHandle(thread_shared.clone())),
             );
             run(backup, rx, thread_shared, thread_stop, thread_out)
         });
@@ -208,7 +211,7 @@ impl DriveSync {
     }
 
     pub fn status(&self) -> DriveStatus {
-        let state = read_state(&crate::guard(&self.core)).unwrap_or_default();
+        let state = crate::guard(&self.core).drive_state().unwrap_or_default();
         DriveStatus {
             last_ok: state.last_ok,
             uploaded_seq: state.uploaded_seq.unwrap_or(0),
@@ -222,7 +225,8 @@ impl DriveSync {
     /// Vergisst den lokalen Drive-Stand (Dateiindex, Wasserstände, Geräte-ID). Beim Wechsel des
     /// Google-Kontos aufrufen, sonst gälte alles als schon hochgeladen. Die Daten bleiben.
     pub fn reset_state(&self) -> Result<(), CoreError> {
-        write_state(&mut crate::guard(&self.core), &DriveState::default())
+        crate::guard(&self.core)
+            .save_drive_state(&DriveState::default())
             .map_err(|e| CoreError::Storage { reason: e.0 })
     }
 }

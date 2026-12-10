@@ -902,10 +902,12 @@ dependencies = [
 name = "impala-app"
 version = "0.1.0"
 dependencies = [
+ "impala-drive",
  "impala-heft",
  "impala-model",
  "impala-srs",
  "impala-storage",
+ "impala-sync",
  "impala-tools",
  "serde_json",
  "uuid",

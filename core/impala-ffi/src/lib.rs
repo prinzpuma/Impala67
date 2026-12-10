@@ -110,6 +110,16 @@ impl From<impala_storage::Error> for CoreError {
     }
 }
 
+impl From<impala_app::AppError> for CoreError {
+    fn from(e: impala_app::AppError) -> Self {
+        match e {
+            impala_app::AppError::Storage(e) => e.into(),
+            impala_app::AppError::Rule(r) => commands::rule_error(r),
+            impala_app::AppError::Blocked { code, message } => rule(code, message),
+        }
+    }
+}
+
 fn invalid(message: impl Into<String>) -> CoreError {
     CoreError::Invalid { reason: message.into() }
 }

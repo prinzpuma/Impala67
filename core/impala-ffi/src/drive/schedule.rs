@@ -40,7 +40,7 @@ pub fn drive_backup_view(
     now_ms: f64,
 ) -> DriveBackupView {
     let inner = core.lock();
-    let drive = read_state(&inner).unwrap_or_default().uploaded_seq.unwrap_or(0);
+    let drive = inner.drive_state().unwrap_or_default().uploaded_seq.unwrap_or(0);
     let protected =
         status::protected_seq(cloudflare_uploaded_seq.is_some(), cloudflare_uploaded_seq.unwrap_or(0), drive);
     // Nur das erste eigene Event über dem Wasserstand (Index), nicht das Log bis dorthin.

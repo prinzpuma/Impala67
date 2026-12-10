@@ -1,7 +1,7 @@
 //! Google-Drive-Backup für native Apps. Der ganze Ablauf (`DriveBackup` aus impala-drive) läuft
 //! auf einem eigenen Thread je Objekt; die Plattform ruft blockierend aus einem Hintergrund-Thread
 //! und besitzt nur Anmeldung (natives Google-SDK), Timer und Anzeige.
-//! Fremd-Events gehen wie beim Cloudflare-Sync durch `Inner::import_remote` (Konflikt-Prüfung,
+//! Fremd-Events gehen wie beim Cloudflare-Sync durch `Session::import_remote` (Konflikt-Prüfung,
 //! Quelle `"drive"`) und sind sofort im Zustand. Der Drive-Zustand liegt in den Meta-Einträgen
 //! der Datenbank (Präfix `drive:`, sonst dieselben Schlüssel wie `localStorage` der PWA).
 
@@ -14,15 +14,12 @@ use std::time::Duration;
 use impala_drive::policy::{self, ChangeStep, ChangeTimer, Gate, TimerStep};
 use impala_drive::state::DriveState;
 use impala_drive::status::{self, AuthState, BackupLevel, DriveAction, SyncUi, UiState};
-use impala_drive::{
-    Clock, DriveBackup, DriveError, DriveOptions, DriveStore, ImportOutcome, LocalBlob, Phase, StorageInfo, StoreError,
-    SystemClock, TokenSource,
-};
+use impala_drive::{DriveBackup, DriveError, DriveOptions, Phase, StorageInfo, TokenSource};
 use impala_net::{HttpClient, NetError, Request, Response, UreqClient, block_on};
-use impala_storage::{Blob, ExportOptions, Storage, StorageExt, Write};
+use impala_storage::Storage;
 use serde_json::Value;
 
-use crate::sync::{allow_secrets, settle_remote};
+use crate::sync::settle_remote;
 use crate::{CoreError, ImpalaCore, Inner, Shared};
 
 mod worker;
@@ -31,9 +28,6 @@ mod schedule;
 mod status_ui;
 #[cfg(test)]
 mod tests;
-
-/// Präfix der Drive-Einträge in den Meta-Einträgen der Datenbank.
-const META_PREFIX: &str = "drive:";
 
 // ---------------------------------------------------------------------------
 // Typen an der Grenze
@@ -173,119 +167,7 @@ pub struct DriveStatus {
 }
 
 // ---------------------------------------------------------------------------
-// Ablage über den gemeinsamen Kern
-
-/// [`DriveStore`] über den gemeinsamen Zustand. Anders als `StorageStore` mit eigenem Präfix für
-/// den Drive-Zustand und mit der Konflikt-Prüfung des Kerns beim Import.
-struct NativeDriveStore {
-    core: Shared,
-}
-
-fn store_err(e: impl std::fmt::Display) -> StoreError {
-    StoreError(e.to_string())
-}
-
-fn meta_key(k: &str) -> String {
-    format!("{META_PREFIX}{k}")
-}
-
-fn read_state(inner: &Inner) -> Result<DriveState, StoreError> {
-    let mut failed = None;
-    let state = DriveState::from_kv(|k| match inner.storage.meta(&meta_key(k)) {
-        Ok(v) => v,
-        Err(e) => {
-            failed.get_or_insert(e);
-            None
-        }
-    });
-    failed.map_or(Ok(state), |e| Err(store_err(e)))
-}
-
-fn write_state(inner: &mut Inner, state: &DriveState) -> Result<(), StoreError> {
-    let writes = state.to_kv().into_iter().map(|(k, v)| Write::SetMeta(meta_key(k), v)).collect();
-    inner.storage.apply(writes).map(drop).map_err(store_err)
-}
-
-impl DriveStore for NativeDriveStore {
-    async fn load_state(&self) -> Result<DriveState, StoreError> {
-        read_state(&crate::guard(&self.core))
-    }
-
-    async fn save_state(&mut self, state: &DriveState) -> Result<(), StoreError> {
-        write_state(&mut crate::guard(&self.core), state)
-    }
-
-    async fn max_seq(&self) -> Result<u64, StoreError> {
-        crate::guard(&self.core).storage.log_info().map(|i| i.max_seq).map_err(store_err)
-    }
-
-    async fn events_between(&self, after: u64, up_to: u64) -> Result<Vec<Value>, StoreError> {
-        let events = crate::guard(&self.core).storage.events_after(after, Some(up_to), None).map_err(store_err)?;
-        Ok(events.into_iter().map(Value::Object).collect())
-    }
-
-    async fn import(
-        &mut self,
-        payload: Value,
-        unsynced_after_seq: u64,
-        allow_secrets: bool,
-    ) -> Result<ImportOutcome, StoreError> {
-        let found = crate::guard(&self.core).import_remote(&payload, unsynced_after_seq, "drive", allow_secrets);
-        let found = found.map_err(store_err)?;
-        Ok(ImportOutcome {
-            added: found.imported_count,
-            conflicts: found.conflicts.iter().map(|c| Value::Object(c.to_object())).collect(),
-            merged: found.merged.iter().filter_map(|m| serde_json::to_value(m).ok()).collect(),
-            imported: Vec::new(),
-        })
-    }
-
-    async fn known_ids(&self, ids: &[String]) -> Result<Vec<String>, StoreError> {
-        crate::guard(&self.core).storage.known_ids(ids).map(|s| s.into_iter().collect()).map_err(store_err)
-    }
-
-    async fn export_snapshot(&self, redact_secrets: bool, exported_at: &str) -> Result<String, StoreError> {
-        let opts = ExportOptions { include_blobs: false, redact_secrets, exported_at: exported_at.to_owned() };
-        crate::guard(&self.core).storage.export_all(&opts).map_err(store_err)
-    }
-
-    async fn blob_ids(&self) -> Result<Vec<String>, StoreError> {
-        crate::guard(&self.core).storage.blob_keys().map_err(store_err)
-    }
-
-    async fn get_blob(&self, id: &str) -> Result<Option<LocalBlob>, StoreError> {
-        let blob = crate::guard(&self.core).storage.blob(id).map_err(store_err)?;
-        Ok(blob.map(|b| LocalBlob { meta: b.meta.unwrap_or(Value::Null), data: b.bytes }))
-    }
-
-    async fn put_blob(&mut self, id: &str, blob: LocalBlob) -> Result<(), StoreError> {
-        let write = Write::PutBlob(id.to_owned(), Blob { bytes: blob.data, meta: Some(blob.meta) });
-        crate::guard(&self.core).storage.apply(vec![write]).map(drop).map_err(store_err)
-    }
-}
-
-// ---------------------------------------------------------------------------
-// Uhr, Token, Abbruch
-
-/// Systemzeit; die Uhr-Korrektur gegen Drive (`Date`-Header) geht an die Uhr des Kerns, damit
-/// neue Events (auch Konfliktkopien beim Import) schon während des Durchgangs richtig datiert sind.
-struct NativeClock {
-    core: Shared,
-}
-
-impl Clock for NativeClock {
-    fn now_ms(&self) -> f64 {
-        SystemClock.now_ms()
-    }
-
-    async fn sleep_ms(&self, ms: u64) {
-        SystemClock.sleep_ms(ms).await;
-    }
-
-    fn set_offset_ms(&self, offset_ms: f64) {
-        crate::guard(&self.core).clock.set_offset(offset_ms.round() as i64);
-    }
-}
+// Token, Abbruch
 
 struct Tokens(Arc<dyn DriveTokens>);
 
@@ -331,4 +213,3 @@ impl<H: HttpClient> HttpClient for Stoppable<H> {
         Ok(res)
     }
 }
-

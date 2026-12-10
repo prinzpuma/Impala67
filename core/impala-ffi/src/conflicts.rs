@@ -6,26 +6,14 @@
 //! Datenbank (Meta `pendingConflicts`, in der PWA `impala67_pending_conflicts` im localStorage).
 //! Einträge, deren Kopie auf einem anderen Gerät schon erledigt wurde, fallen weg.
 
-use impala_model::State;
-use impala_model::conflict::{
-    Conflict, ConflictKind, Resolution, ResolveError, Row, align_diff_rows, conflict_diff, merge_pending,
-};
+use impala_model::conflict::{Conflict, ConflictKind, Resolution, Row, align_diff_rows, conflict_diff};
 use impala_model::conflict_text;
 use impala_model::{Merge3, merge3};
-use impala_storage::{Storage, Write};
-use serde_json::Value;
 
-use crate::{CoreError, ImpalaCore, Inner, invalid, not_found, rule};
+use crate::{CoreError, ImpalaCore};
 
 mod types;
 pub use types::*;
-
-/// Meta-Schlüssel der offenen Konflikte.
-const PENDING_KEY: &str = "pendingConflicts";
-/// Mehr merkt sich die Liste nicht (älteste fallen weg).
-const PENDING_MAX: usize = 200;
-/// Titelanfang einer Konfliktkopie.
-const COPY_PREFIX: &str = "⚠ Konflikt";
 
 fn resolution_of(r: Resolution) -> ConflictResolution {
     match r {
@@ -84,84 +72,6 @@ fn info(c: &Conflict) -> ConflictInfo {
     }
 }
 
-/// Die Kopie existiert noch als offene Konfliktseite? Sonst ist der Konflikt erledigt
-/// (hier, auf einem anderen Gerät oder durch Löschen).
-fn copy_is_open(state: &State, c: &Conflict) -> bool {
-    match c.conflict_page_id.as_deref().filter(|id| !id.is_empty()) {
-        Some(id) => state.pages.get(id).is_some_and(|p| !p.is_trashed() && p.title().starts_with(COPY_PREFIX)),
-        None => true,
-    }
-}
-
-impl Inner {
-    /// Vorgemerkte Konflikte. Ein Lesefehler der Ablage ist ein Fehler (wer danach schreibt, würde
-    /// sonst alle Vormerkungen löschen); ein beschädigter Eintrag gilt als leer (die Alt-Kopien
-    /// bleiben auffindbar).
-    fn pending_conflicts(&self) -> Result<Vec<Conflict>, CoreError> {
-        let raw = self.storage.meta(PENDING_KEY)?;
-        Ok(match raw.and_then(|r| serde_json::from_str::<Value>(&r).ok()) {
-            Some(Value::Array(list)) => {
-                list.into_iter().filter_map(|v| v.as_object().cloned()).map(Conflict::from_object).collect()
-            }
-            _ => Vec::new(),
-        })
-    }
-
-    fn save_pending(&mut self, list: &[Conflict]) -> Result<(), CoreError> {
-        let skip = list.len().saturating_sub(PENDING_MAX);
-        let value = (!list.is_empty())
-            .then(|| Value::Array(list[skip..].iter().map(|c| Value::Object(c.to_object())).collect()).to_string());
-        self.storage.apply(vec![Write::SetMeta(PENDING_KEY.into(), value)])?;
-        Ok(())
-    }
-
-    /// Vom Import gefundene Konflikte vormerken (`mergePendingConflicts`).
-    pub(crate) fn remember_conflicts(&mut self, found: Vec<Conflict>) -> Result<(), CoreError> {
-        if found.is_empty() {
-            return Ok(());
-        }
-        let merged = merge_pending(self.pending_conflicts()?, found);
-        self.save_pending(&merged)
-    }
-
-    /// Offene Konflikte: vorgemerkte, mit fehlenden Texten aus dem Zustand ergänzt.
-    fn open_conflicts(&self) -> Vec<Conflict> {
-        let state = self.model.state();
-        // Nur Anzeige: Liest die Ablage nicht, bleibt die Liste leer.
-        self.pending_conflicts()
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|c| copy_is_open(state, c))
-            .map(|c| c.with_texts_from(state))
-            .collect()
-    }
-
-    fn resolve_conflict(&mut self, key: &str, how: ConflictResolution) -> Result<(), CoreError> {
-        let how = resolution_to(how);
-        let Some(conflict) = self.open_conflicts().into_iter().find(|c| c.key() == key) else {
-            return Err(not_found("conflict", key));
-        };
-        if !conflict.choices().iter().any(|ch| ch.resolution == how) {
-            return Err(invalid("Diese Entscheidung gibt es für den Konflikt nicht"));
-        }
-        let events = conflict.resolve(self.model.state(), how).map_err(|e| match e {
-            ResolveError::CopyMissing => {
-                rule("conflict_copy_missing", "Die gerettete Kopie fehlt. Es wurde nichts geändert.")
-            }
-            ResolveError::LoserMissing => {
-                rule("conflict_loser_missing", "Der andere Stand ist nicht mehr vorhanden. Es wurde nichts geändert.")
-            }
-        })?;
-        // Vor dem Ändern lesen: Scheitert das, bleibt alles unverändert.
-        let rest: Vec<Conflict> = self.pending_conflicts()?.into_iter().filter(|c| c.key() != key).collect();
-        for (kind, payload) in events {
-            self.dispatch(&kind, payload)?;
-        }
-        // Quittieren: aus der Liste nehmen (sonst käme derselbe Dialog nach dem Neustart wieder).
-        self.save_pending(&rest)
-    }
-}
-
 #[uniffi::export]
 impl ImpalaCore {
     /// Offene Konflikte in Anzeigereihenfolge (ältere Vormerkungen zuerst).
@@ -177,7 +87,7 @@ impl ImpalaCore {
     /// Einen Konflikt auflösen. `key` ist `ConflictInfo::key`; erlaubt sind die `choices`. Scheitert
     /// ohne Änderung, wenn Kopie oder Gegenstand fehlen.
     pub fn resolve_conflict(&self, key: String, resolution: ConflictResolution) -> Result<(), CoreError> {
-        self.lock().resolve_conflict(&key, resolution)
+        Ok(self.lock().resolve_conflict(&key, resolution_to(resolution))?)
     }
 
     /// „Alle Konflikte mit Empfehlung lösen“: wendet die Empfehlung an, wo es eine gibt. Hält beim ersten Fehler an; `resolved` zählt bis dahin.
@@ -187,8 +97,8 @@ impl ImpalaCore {
             inner.open_conflicts().iter().filter_map(|c| Some((c.key(), c.recommended()?))).collect();
         let mut resolved = 0;
         for (key, how) in todo {
-            if let Err(e) = inner.resolve_conflict(&key, resolution_of(how)) {
-                return BulkResolve { resolved, error: Some(e.to_string()) };
+            if let Err(e) = inner.resolve_conflict(&key, how) {
+                return BulkResolve { resolved, error: Some(CoreError::from(e).to_string()) };
             }
             resolved += 1;
         }

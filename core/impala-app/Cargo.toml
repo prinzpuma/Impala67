@@ -4,16 +4,18 @@ version = "0.1.0"
 edition.workspace = true
 license.workspace = true
 publish.workspace = true
-description = "Sitzung der nativen Apps: SQLite, Zustand, Suche und Uhr ohne UniFFI"
+description = "Sitzung der nativen Apps: SQLite, Zustand, Suche, Uhr, Fremd-Import, Konflikte, Sync- und Drive-Ablage ohne UniFFI"
 
 [lints]
 workspace = true
 
 [dependencies]
+impala-drive = { path = "../impala-drive" }
 impala-heft = { path = "../impala-heft" }
 impala-model = { path = "../impala-model" }
 impala-srs = { path = "../impala-srs" }
 impala-storage = { path = "../impala-storage" }
+impala-sync = { path = "../impala-sync" }
 impala-tools = { path = "../impala-tools" }
 serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
 uuid = { version = "1", features = ["v4"] }

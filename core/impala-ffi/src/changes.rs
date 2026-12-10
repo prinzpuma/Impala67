@@ -87,6 +87,49 @@ pub(crate) fn guard(shared: &Shared) -> CoreGuard<'_> {
     CoreGuard { guard: Some(lock(shared)), shared }
 }
 
+/// Griff der Abläufe aus `impala-app` (Sync- und Drive-Ablage) auf den Kern: dieselbe Sperre wie
+/// [`ImpalaCore`], Änderungen werden beim Freigeben gemeldet.
+#[derive(Clone)]
+pub(crate) struct CoreHandle(pub(crate) Shared);
+
+pub(crate) struct SessionRead<'a>(ReadGuard<'a>);
+pub(crate) struct SessionWrite<'a>(CoreGuard<'a>);
+
+impl std::ops::Deref for SessionRead<'_> {
+    type Target = impala_app::Session;
+    fn deref(&self) -> &impala_app::Session {
+        &self.0.session
+    }
+}
+
+impl std::ops::Deref for SessionWrite<'_> {
+    type Target = impala_app::Session;
+    fn deref(&self) -> &impala_app::Session {
+        &self.0.session
+    }
+}
+
+impl std::ops::DerefMut for SessionWrite<'_> {
+    fn deref_mut(&mut self) -> &mut impala_app::Session {
+        &mut self.0.session
+    }
+}
+
+impl impala_app::SessionHandle for CoreHandle {
+    type Read<'a> = SessionRead<'a>;
+    type Write<'a> = SessionWrite<'a>;
+
+    #[track_caller]
+    fn read(&self) -> SessionRead<'_> {
+        SessionRead(read(&self.0))
+    }
+
+    #[track_caller]
+    fn write(&self) -> SessionWrite<'_> {
+        SessionWrite(guard(&self.0))
+    }
+}
+
 /// Rückruf der App. Kommt aus dem aufrufenden Thread oder dem Sync-Thread: schnell zurückkehren
 /// (z. B. auf den UI-Thread weiterreichen).
 #[uniffi::export(with_foreign)]

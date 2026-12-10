@@ -4,37 +4,36 @@
 //! Fremd-Events gehen wie in der PWA (`importAll` mit `STATE.importConflicts`) durch die
 //! Konflikt-Prüfung des Kerns, werden gespeichert und sofort im Zustand angewandt.
 
-use std::collections::{BTreeMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use impala_app::SyncAdapter;
 use impala_crypto::{OsRandom, StorageUsage, SyncCredentials, SyncKey, format_storage_usage};
-use impala_model::LogEvent;
-use impala_model::conflict::{self, Conflict, ImportContext, Merged};
 use impala_net::{HttpClient, UreqClient, block_on};
-use impala_storage::{Blob, ImportOptions, Storage, StorageExt, Write};
+use impala_storage::Storage;
 use impala_sync::api::{ServerMessage, WS_PING_INTERVAL_MS, WS_PING_MESSAGE, parse_server_message};
 use impala_sync::{
-    CompactReport, DEFAULT_WORKER_URL, Endpoint, LocalBlob, PageTexts, PassReport, StoreError, SyncClient, SyncError,
-    SyncState, SyncStore, WsAction,
+    CompactReport, DEFAULT_WORKER_URL, Endpoint, PassReport, SyncClient, SyncError, SyncState, SyncStore, WsAction,
 };
-use serde_json::{Value, json};
+use serde_json::Value;
 
-use crate::{ImpalaCore, Inner, Shared};
+use crate::changes::CoreHandle;
+use crate::{ImpalaCore, Shared};
 
-mod types;
-mod remote;
 mod helpers;
-mod store;
+mod types;
 mod worker;
 pub use types::*;
-pub(crate) use remote::*;
-use store::NativeStore;
 use worker::{Cmd, Published, Reply, run};
 
+/// Nach einem Durchgang mit Importen sortiert nachladen ([`impala_app::Session::settle_remote`]);
+/// gemeldet wird beim Freigeben der Sperre.
+pub(crate) fn settle_remote(shared: &Shared) {
+    crate::guard(shared).settle_remote();
+}
 static NEXT_ID: AtomicU64 = AtomicU64::new(1);
 
 /// Cloudflare-Sync eines Kontos. Neue Zugangsdaten = neues Objekt. Alle Methoden blockieren
@@ -61,8 +60,7 @@ impl CloudSync {
         let shared = core.shared();
         let client_id = crate::guard(&shared).device_id();
         let endpoint = Endpoint::new(base_url, &creds, &client_id);
-        let store =
-            NativeStore { core: shared.clone(), prefix: format!("cloudflare:{}:", creds.user_id), conflicts: 0 };
+        let store = SyncAdapter::new(CoreHandle(shared.clone()), &creds.user_id);
         let out = Arc::new(Published {
             busy: AtomicBool::new(false),
             status: Mutex::new(status(&block_on(store.load_state()), &format_storage_usage(0.0, None))),

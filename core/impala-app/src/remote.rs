@@ -1,57 +1,47 @@
-//! Fremde Events übernehmen: Import, Zugangsdaten-Regel, Nacharbeit.
+//! Fremde Events übernehmen (gemeinsam für alle Transporte: Cloudflare, Drive): Import mit
+//! Konflikt-Prüfung, Zugangsdaten-Regel, sortiertes Nachladen.
 
-use super::*;
+use std::collections::HashSet;
 
-// ---------------------------------------------------------------------------
-// Fremd-Events übernehmen (gemeinsam für alle Transporte)
+use impala_model::LogEvent;
+use impala_model::conflict::{self, Conflict, ImportContext, Merged};
+use impala_storage::{Error, ImportOptions, Storage, StorageExt};
+use serde_json::Value;
 
-/// `settings.syncSecrets !== false`.
-pub(crate) fn allow_secrets(inner: &Inner) -> bool {
-    inner.model.state().settings.get("syncSecrets") != Some(Value::Bool(false))
-}
+use crate::Session;
 
-/// Nach einem Durchgang mit Importen: falls Events außer der Reihe angewandt wurden, den Zustand
-/// sortiert neu laden – einmal je Durchgang, nicht je Portion. Einen Checkpoint schreibt diese
-/// Funktion nicht: Er serialisiert den ganzen Zustand, und Änderungen warten so lange (wie
-/// `checkpoint-scheduler.js` der PWA nicht nach jedem Sync).
-/// Das übernimmt die App beim Wechsel in den Hintergrund ([`ImpalaCore::save_checkpoint`]).
-pub(crate) fn settle_remote(shared: &Shared) {
-    // Gemeldet wird beim Freigeben der Sperre.
-    let mut inner = crate::guard(shared);
-    if !std::mem::take(&mut inner.remote_imported) || inner.model.replay_ordered() {
-        return;
-    }
-    if inner.reload().is_ok() {
-        inner.note_everything(true);
-    }
-}
-
-/// Ergebnis von [`Inner::import_remote`].
+/// Ergebnis von [`Session::import_remote`].
 #[derive(Debug, Default)]
-pub(crate) struct RemoteImport {
+pub struct RemoteImport {
     /// Zahl neu geschriebener Events.
     pub imported_count: usize,
     pub conflicts: Vec<Conflict>,
     pub merged: Vec<Merged>,
 }
 
-impl Inner {
+impl Session {
+    /// `settings.syncSecrets !== false`.
+    pub fn allow_secrets(&self) -> bool {
+        self.model.state().settings.get("syncSecrets") != Some(Value::Bool(false))
+    }
+
     /// Wie `DB.importAll` mit Konflikt-Prüfung, danach `applyRemoteEvents`. `payload` hat das
     /// `exportAll`-Format (`events`, optional `blobs`); `allow_secrets` aus der Einstellung
-    /// `syncSecrets`. Gemeinsam für alle Transporte (Cloudflare, Drive).
+    /// `syncSecrets` ([`Session::allow_secrets`]).
     ///
     /// Abweichung von der PWA: Kollidiert ein verspätetes Fremd-Event mit neueren Events (z. B. eine
     /// ältere fremde Änderung derselben Seite nach einer neueren eigenen), überschrieb es dort den
-    /// neueren Stand bis zum nächsten Start. Hier wird der Zustand dann gleich sortiert neu geladen.
-    pub(crate) fn import_remote(
+    /// neueren Stand bis zum nächsten Start. Hier wird der Zustand dann sortiert neu geladen
+    /// ([`Session::settle_remote`], einmal je Durchgang).
+    pub fn import_remote(
         &mut self,
         payload: &Value,
         unsynced_after_seq: u64,
         source: &str,
         allow_secrets: bool,
-    ) -> Result<RemoteImport, crate::CoreError> {
+    ) -> Result<RemoteImport, Error> {
         let opts = ImportOptions { remote: Some(source.to_owned()), deny_secrets: !allow_secrets };
-        let impala_app::Session { storage, model, clock, .. } = &mut self.session;
+        let Session { storage, model, clock, .. } = self;
         let mut prepared = storage.prepare_import(payload, &opts)?;
         let has_blobs = payload.get("blobs").and_then(Value::as_object).is_some_and(|b| !b.is_empty());
         if prepared.fresh.is_empty() && !has_blobs {
@@ -94,16 +84,32 @@ impl Inner {
             )
         };
         if let Some(e) = history_err {
-            return Err(e.into());
+            return Err(e);
         }
         let imported = storage.commit_import(prepared)?.imported;
         let imported_count = imported.len();
         self.remote_imported |= imported_count > 0;
         // Außer der Reihe angewandt (`replay_ordered`): neu geladen wird erst in `settle_remote`.
         self.apply_remote(imported.into_iter().filter_map(LogEvent::from_object_owned).collect());
-        // Die Events sind übernommen; scheitert nur das Vormerken, findet `conflicts()` die
+        // Die Events sind übernommen; scheitert nur das Vormerken, findet `open_conflicts()` die
         // Konfliktkopien trotzdem (als gerettete Alt-Kopien).
         let _ = self.remember_conflicts(found.conflicts.clone());
         Ok(RemoteImport { imported_count, conflicts: found.conflicts, merged: found.merged })
+    }
+
+    /// Nach einem Durchgang mit Importen: falls Events außer der Reihe angewandt wurden, den Zustand
+    /// sortiert neu laden – einmal je Durchgang, nicht je Portion. Einen Checkpoint schreibt diese
+    /// Funktion nicht: Er serialisiert den ganzen Zustand, und Änderungen warten so lange (wie
+    /// `checkpoint-scheduler.js` der PWA nicht nach jedem Sync); das übernimmt die App beim Wechsel
+    /// in den Hintergrund. Liefert, ob neu geladen wurde.
+    pub fn settle_remote(&mut self) -> bool {
+        if !std::mem::take(&mut self.remote_imported) || self.model.replay_ordered() {
+            return false;
+        }
+        let reloaded = self.reload().is_ok();
+        if reloaded {
+            self.note_everything(true);
+        }
+        reloaded
     }
 }
