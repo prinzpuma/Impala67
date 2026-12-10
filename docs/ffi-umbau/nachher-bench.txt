@@ -1,0 +1,21 @@
+﻿=== Heft-Abläufe (15 Seiten × 1 000 = 15 000 Striche) ===
+  heft_page lesen (1 000 Striche):                0.19 ms
+  Lasso verschieben (300 Striche):                5.16 ms
+  Lasso drehen (300 Striche):                     6.01 ms
+  Undo/Redo (300 Striche):                        7.83 ms
+  Lasso löschen + Undo (50 Striche):              1.06 ms
+  Checkpoint speichern (nach 1 Notiz-Event):      0.87 ms
+
+=== Start-Abläufe (SQLite auf Disk) ===
+  Warmstart vom Checkpoint (0 Tail-Events):      17.60 ms
+  Warmstart + 50 Tail-Events:                    18.56 ms
+  Kaltstart ohne Checkpoint (Voll-Replay):      266.52 ms
+
+=== Sync-Abläufe (Pakete bauen, öffnen & Import) ===
+  Sync-Pakete packen & verschlüsseln (361 Ev):   431.81 ms
+  Sync-Pakete entschlüsseln & öffnen (17 Pkt):  210.96 ms
+  Voll-Import in leere DB (361 Events):          806.66 ms
+
+=== Sperre: Oberfläche liest, während im Hintergrund gearbeitet wird ===
+  Seitenliste lesen während Import:  p50    0.09 ms  p99    0.20 ms  max  153.59 ms  (360 Lesungen)
+  Seitenliste lesen während Checkpoint: p50 57.15 ms  p99   57.15 ms  max   57.15 ms  (2 Lesungen)
