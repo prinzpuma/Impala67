@@ -14,6 +14,7 @@ mod cards;
 mod changes;
 mod chats;
 mod cloze;
+mod commands;
 mod conflicts;
 mod daily;
 mod database;

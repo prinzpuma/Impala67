@@ -1,7 +1,7 @@
 //! Exportierte Methoden des Kerns: Laden, Seiten, Suche, Checkpoint, Import/Export.
 
 use super::*;
-use impala_model::command::Command;
+use impala_model::command::PageCommand;
 
 #[uniffi::export]
 impl ImpalaCore {
@@ -39,12 +39,12 @@ impl ImpalaCore {
 
     /// Titel und/oder Inhalt einer Seite ändern (`None` = unverändert).
     pub fn update_page(&self, id: String, title: Option<String>, content: Option<String>) -> Result<(), CoreError> {
-        self.run_command(Command::PageEdit { id, title, content })
+        self.run_command(PageCommand::Edit { id, title, content })
     }
 
     /// Seite in den Papierkorb.
     pub fn trash_page(&self, id: String) -> Result<(), CoreError> {
-        self.run_command(Command::PageTrash { id })
+        self.run_command(PageCommand::Trash { id })
     }
 
     pub fn page(&self, id: String) -> Option<PageDetail> {
@@ -194,7 +194,7 @@ impl ImpalaCore {
         let mut inner = self.lock();
         let id = format!("cover:{}", uuid::Uuid::new_v4());
         // Erst prüfen (Seite vorhanden), dann den Blob speichern, dann das Event schreiben.
-        let event = inner.command_event(&Command::PageSetCoverImage { id: page_id, image: id.clone() })?;
+        let event = inner.command_event(&PageCommand::SetCoverImage { id: page_id, image: id.clone() })?;
         let meta = json!({ "name": name, "size": bytes.len(), "type": mime });
         let blob = impala_storage::Blob { bytes, meta: Some(meta) };
         inner.storage.apply(vec![impala_storage::Write::PutBlob(id.clone(), blob)])?;

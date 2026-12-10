@@ -1,0 +1,153 @@
+use serde_json::{Value, json};
+
+use super::*;
+use crate::event::Event;
+use crate::model::Model;
+
+fn build<const N: usize>(events: [(&str, Value); N]) -> State {
+    let mut m = Model::new();
+    for (i, (kind, payload)) in events.into_iter().enumerate() {
+        m.apply_local(Model::local_event(kind, payload, &format!("e{i}"), &format!("2026-01-0{}T00:00:00.000Z", i + 1)));
+    }
+    m.state().clone()
+}
+
+/// Seite `p1` mit Fach „Mathe“ und einem Zellwert, daneben `p0`.
+fn state() -> State {
+    build([
+        ("pageCreate", json!({ "id": "p0", "title": "Z" })),
+        ("pageCreate", json!({ "id": "p1", "title": "A" })),
+        ("pageUpdate", json!({ "id": "p1", "patch": { "subject": "Mathe", "props": { "Note": "1" } } })),
+    ])
+}
+
+/// Stapel `Standard`, `Mathe::Analysis` und `Bio` (im Papierkorb).
+fn deck_state() -> State {
+    build([
+        ("deckCreate", json!({ "name": "Standard" })),
+        ("deckCreate", json!({ "name": "Mathe" })),
+        ("deckCreate", json!({ "name": "Mathe::Analysis" })),
+        ("deckCreate", json!({ "name": "Bio" })),
+        ("deckTrash", json!({ "name": "Bio" })),
+    ])
+}
+
+fn deck_text(state: &State, cmd: DeckCommand) -> Result<Option<String>, Rule> {
+    Ok(cmd.event(state)?.map(|(kind, payload)| format!("{kind} {}", serde_json::to_string(&payload).unwrap())))
+}
+
+#[test]
+fn stapel_befehle_byte_gleich_und_geprueft() {
+    let s = deck_state();
+    let t = |cmd| deck_text(&s, cmd);
+    let ok = |v: &str| Ok(Some(v.to_owned()));
+    let name = |n: &str| n.to_owned();
+    assert_eq!(t(DeckCommand::Create { name: name("Neu") }), ok(r#"deckCreate {"name":"Neu"}"#));
+    assert_eq!(t(DeckCommand::Create { name: name("Bio") }), ok(r#"deckRestore {"name":"Bio"}"#));
+    assert_eq!(t(DeckCommand::Create { name: name("Mathe") }), Ok(None));
+    assert_eq!(t(DeckCommand::Rename { from: name("Mathe"), to: name("Physik") }), ok(r#"deckRename {"from":"Mathe","to":"Physik"}"#));
+    assert_eq!(t(DeckCommand::Rename { from: name("Mathe"), to: name("Mathe") }), Ok(None));
+    assert!(matches!(t(DeckCommand::Rename { from: name("Standard"), to: name("X") }), Err(Rule::Invalid(_))));
+    assert!(matches!(t(DeckCommand::Rename { from: name("Mathe"), to: name("Mathe::Analysis::X") }), Err(Rule::Invalid(_))));
+    assert_eq!(t(DeckCommand::Rename { from: name("Fehlt"), to: name("X") }), Err(Rule::DeckNotFound(name("Fehlt"))));
+    assert_eq!(
+        t(DeckCommand::Move { name: name("Mathe::Analysis"), target: None }),
+        ok(r#"deckMove {"from":"Mathe::Analysis","target":null}"#)
+    );
+    assert!(matches!(t(DeckCommand::Move { name: name("Mathe"), target: Some(name("Mathe::Analysis")) }), Err(Rule::Invalid(_))));
+    assert_eq!(t(DeckCommand::SetOrder { name: name("Mathe"), order: 2000 }), ok(r#"deckReorder {"name":"Mathe","order":2000}"#));
+    assert_eq!(t(DeckCommand::Archive { name: name("Mathe") }), ok(r#"deckArchive {"name":"Mathe"}"#));
+    assert!(matches!(t(DeckCommand::Delete { name: name("Mathe") }), Err(Rule::Invalid(_))));
+    assert_eq!(t(DeckCommand::Delete { name: name("Bio") }), ok(r#"deckDelete {"name":"Bio"}"#));
+    assert_eq!(clean_deck_name(" A :: B "), Ok(name("A::B")));
+    assert!(clean_deck_name("A::").is_err());
+    assert_eq!(deck_moved_name("Mathe::Analysis", Some("Bio")), "Bio::Analysis");
+}
+
+/// Event als Text; `None`, wenn der Befehl nichts ändert.
+fn text(state: &State, cmd: PageCommand) -> Option<String> {
+    let (kind, payload) = cmd.event(state).unwrap()?;
+    // Gegenprobe: der Leser des Modells versteht das Event als Änderung derselben Seite.
+    match Event::parse(kind, &payload) {
+        Event::PageUpdate { id, .. }
+        | Event::PageMove { id, .. }
+        | Event::PageTrash { id }
+        | Event::PageRestore { id }
+        | Event::PageDelete { id }
+        | Event::PageArchive { id }
+        | Event::PageUnarchive { id } => assert_eq!(id.as_deref(), Some("p1")),
+        other => panic!("falsch gedeutet: {other:?}"),
+    }
+    Some(format!("{kind} {}", serde_json::to_string(&payload).unwrap()))
+}
+
+#[test]
+fn payloads_byte_gleich_wie_bisher() {
+    let s = state();
+    let id = || "p1".to_owned();
+    let t = |cmd| text(&s, cmd).unwrap_or_default();
+    let some = |v: &str| Some(v.to_owned());
+    assert_eq!(t(PageCommand::Edit { id: id(), title: some("T"), content: some("x") }), r#"pageUpdate {"id":"p1","patch":{"title":"T","content":"x"}}"#);
+    assert_eq!(t(PageCommand::Edit { id: id(), title: None, content: some("x") }), r#"pageUpdate {"id":"p1","patch":{"content":"x"}}"#);
+    assert_eq!(t(PageCommand::SetFavorite { id: id(), favorite: true }), r#"pageUpdate {"id":"p1","patch":{"favorite":true}}"#);
+    assert_eq!(t(PageCommand::SetTemplate { id: id(), is_template: false }), r#"pageUpdate {"id":"p1","patch":{"isTemplate":false}}"#);
+    assert_eq!(t(PageCommand::SetIcon { id: id(), icon: some("⭐") }), r#"pageUpdate {"id":"p1","patch":{"icon":"⭐"}}"#);
+    assert_eq!(t(PageCommand::SetIcon { id: id(), icon: some("") }), r#"pageUpdate {"id":"p1","patch":{"icon":null}}"#);
+    assert_eq!(t(PageCommand::SetCover { id: id(), cover: some("blau") }), r#"pageUpdate {"id":"p1","patch":{"cover":"blau","coverImg":null}}"#);
+    assert_eq!(t(PageCommand::SetCover { id: id(), cover: None }), r#"pageUpdate {"id":"p1","patch":{"cover":null,"coverImg":null}}"#);
+    assert_eq!(t(PageCommand::SetCoverImage { id: id(), image: "cover:1".into() }), r#"pageUpdate {"id":"p1","patch":{"coverImg":"cover:1","cover":null}}"#);
+    assert_eq!(
+        t(PageCommand::ApplyTemplateLook { id: id(), icon: some("📘"), tags: vec!["a".into()] }),
+        r#"pageUpdate {"id":"p1","patch":{"tags":["a"],"icon":"📘"}}"#
+    );
+    assert_eq!(t(PageCommand::ApplyTemplateLook { id: id(), icon: None, tags: vec![] }), r#"pageUpdate {"id":"p1","patch":{"tags":[]}}"#);
+    assert_eq!(t(PageCommand::SetSubject { id: id(), subject: some("Physik") }), r#"pageUpdate {"id":"p1","patch":{"subject":"Physik"}}"#);
+    assert_eq!(t(PageCommand::SetSubject { id: id(), subject: some("  ") }), r#"pageUpdate {"id":"p1","patch":{"subject":null}}"#);
+    let cols = vec![DbColumn { name: "Name".into(), kind: "title".into() }];
+    assert_eq!(t(PageCommand::SetDb { id: id(), schema: Some(cols) }), r#"pageUpdate {"id":"p1","patch":{"db":{"schema":[{"name":"Name","type":"title"}]}}}"#);
+    assert_eq!(t(PageCommand::SetDb { id: id(), schema: None }), r#"pageUpdate {"id":"p1","patch":{"db":null}}"#);
+    assert_eq!(
+        t(PageCommand::SetProp { id: id(), name: "Raum".into(), value: "HS1".into() }),
+        r#"pageUpdate {"id":"p1","patch":{"props":{"Note":"1","Raum":"HS1"}}}"#
+    );
+}
+
+#[test]
+fn lebenszyklus_und_verschieben_byte_gleich() {
+    let s = state();
+    let id = || "p1".to_owned();
+    let t = |cmd| text(&s, cmd).unwrap_or_default();
+    assert_eq!(t(PageCommand::Trash { id: id() }), r#"pageTrash {"id":"p1"}"#);
+    assert_eq!(t(PageCommand::Restore { id: id() }), r#"pageRestore {"id":"p1"}"#);
+    assert_eq!(t(PageCommand::Delete { id: id() }), r#"pageDelete {"id":"p1"}"#);
+    assert_eq!(t(PageCommand::Archive { id: id() }), r#"pageArchive {"id":"p1"}"#);
+    assert_eq!(t(PageCommand::Unarchive { id: id() }), r#"pageUnarchive {"id":"p1"}"#);
+    assert_eq!(t(PageCommand::Move { id: id(), parent: None, order: None }), r#"pageMove {"id":"p1","parentId":null}"#);
+    assert_eq!(
+        t(PageCommand::Move { id: id(), parent: Some("p0".into()), order: Some(1.5) }),
+        r#"pageMove {"id":"p1","parentId":"p0","order":1.5}"#
+    );
+}
+
+#[test]
+fn ohne_aenderung_kein_event() {
+    let s = state();
+    let id = || "p1".to_owned();
+    assert_eq!(text(&s, PageCommand::Edit { id: id(), title: None, content: None }), None);
+    assert_eq!(text(&s, PageCommand::SetSubject { id: id(), subject: Some("Mathe".into()) }), None);
+    assert_eq!(text(&s, PageCommand::SetProp { id: id(), name: "Note".into(), value: "1".into() }), None);
+}
+
+#[test]
+fn unbekannte_seite_wird_abgelehnt() {
+    let cmd = PageCommand::SetFavorite { id: "fehlt".into(), favorite: true };
+    assert_eq!(cmd.event(&state()), Err(Rule::PageNotFound("fehlt".into())));
+    let cmd = PageCommand::Move { id: "p1".into(), parent: Some("fehlt".into()), order: None };
+    assert_eq!(cmd.event(&state()), Err(Rule::PageNotFound("fehlt".into())));
+}
+
+#[test]
+fn nicht_in_den_eigenen_teilbaum() {
+    let cmd = PageCommand::Move { id: "p1".into(), parent: Some("p1".into()), order: None };
+    assert_eq!(cmd.event(&state()), Err(Rule::IntoOwnSubtree));
+}

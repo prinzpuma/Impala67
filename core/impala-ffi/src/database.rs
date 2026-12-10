@@ -3,7 +3,7 @@
 
 use std::collections::HashMap;
 
-use impala_model::command::{self, Command, prop_text};
+use impala_model::command::{self, PageCommand, prop_text};
 use serde_json::Value;
 
 use crate::{CoreError, ImpalaCore};
@@ -48,12 +48,12 @@ impl ImpalaCore {
     /// „Als Vorlesungsübersicht“ (`Some(spalten)`) bzw. „Übersicht aufheben“ (`None`).
     pub fn set_page_db(&self, id: String, schema: Option<Vec<DbColumn>>) -> Result<(), CoreError> {
         let schema = schema.map(|cols| cols.into_iter().map(|c| command::DbColumn { name: c.name, kind: c.kind }).collect());
-        self.run_command(Command::PageSetDb { id, schema })
+        self.run_command(PageCommand::SetDb { id, schema })
     }
 
     /// Einen Zellwert setzen; die übrigen Eigenschaften bleiben (app.js, `.db-cell`).
     pub fn set_page_prop(&self, id: String, name: String, value: String) -> Result<(), CoreError> {
-        self.run_command(Command::PageSetProp { id, name, value })
+        self.run_command(PageCommand::SetProp { id, name, value })
     }
 }
 

@@ -1,6 +1,7 @@
 //! Exportierte Stapel-Methoden: anlegen, umbenennen, verschieben, Einstellungen, Baum.
 
 use super::*;
+use impala_model::command::deck_moved_name;
 
 #[uniffi::export]
 impl ImpalaCore {
@@ -8,13 +9,7 @@ impl ImpalaCore {
     /// schon, bleibt er unverändert; lag er im Papierkorb, kommt er zurück.
     pub fn create_deck(&self, name: String) -> Result<String, CoreError> {
         let name = clean_name(&name)?;
-        let mut inner = self.lock();
-        let trashed = inner.model.state().decks.get(&name).is_some_and(|d| d.is_trashed());
-        if trashed {
-            inner.dispatch("deckRestore", json!({ "name": name }))?;
-        } else if !known(inner.model.state(), &name) {
-            inner.dispatch("deckCreate", json!({ "name": name }))?;
-        }
+        self.run_command(DeckCommand::Create { name: name.clone() })?;
         Ok(name)
     }
 
@@ -22,50 +17,29 @@ impl ImpalaCore {
     /// Teil des eigenen Baums sein (die PWA würde zwei Stapel stillschweigend verschmelzen).
     pub fn rename_deck(&self, from: String, to: String) -> Result<String, CoreError> {
         let to = clean_name(&to)?;
-        let mut inner = self.lock();
-        inner.known_deck(&from)?;
-        if from == DEFAULT_DECK {
-            return Err(invalid("Der Standard-Stapel lässt sich nicht umbenennen"));
-        }
-        if from == to {
-            return Ok(to);
-        }
-        if deck_in_tree(&to, &from) || known(inner.model.state(), &to) {
-            return Err(invalid(format!("Der Stapelname „{to}“ ist nicht verfügbar")));
-        }
-        inner.dispatch("deckRename", json!({ "from": from, "to": to }))?;
+        self.run_command(DeckCommand::Rename { from, to: to.clone() })?;
         Ok(to)
     }
 
     /// Stapel samt Unterstapeln unter `target` hängen (`None`: nach oben). Liefert den neuen Namen.
     pub fn move_deck(&self, name: String, target: Option<String>) -> Result<String, CoreError> {
         let target = target.map(|t| clean_name(&t)).transpose()?;
-        let mut inner = self.lock();
-        inner.known_deck(&name)?;
-        if name == DEFAULT_DECK {
-            return Err(invalid("Der Standard-Stapel lässt sich nicht verschieben"));
-        }
-        if target.as_deref().is_some_and(|t| deck_in_tree(t, &name)) {
-            return Err(invalid("Ein Stapel lässt sich nicht in sich selbst verschieben"));
-        }
-        let leaf = name.rsplit(SEP).next().unwrap_or(&name);
-        let new_name = target.as_deref().map_or_else(|| leaf.to_owned(), |t| format!("{t}{SEP}{leaf}"));
-        if new_name != name && known(inner.model.state(), &new_name) {
-            return Err(invalid(format!("Der Stapelname „{new_name}“ ist nicht verfügbar")));
-        }
-        inner.dispatch("deckMove", json!({ "from": name, "target": target }))?;
+        let new_name = deck_moved_name(&name, target.as_deref());
+        self.run_command(DeckCommand::Move { name, target })?;
         Ok(new_name)
     }
 
     /// Geschwister-Stapel in die gegebene Reihenfolge bringen (`deckReorder` mit 1000, 2000 …, wie
-    /// das Ziehen in der Seitenleiste der PWA).
+    /// das Ziehen in der Seitenleiste der PWA). Erst alle prüfen, dann schreiben.
     pub fn reorder_decks(&self, names: Vec<String>) -> Result<(), CoreError> {
         let mut inner = self.lock();
-        for n in &names {
-            inner.known_deck(n)?;
-        }
-        for (i, name) in names.iter().enumerate() {
-            inner.dispatch("deckReorder", json!({ "name": name, "order": (i + 1) * 1000 }))?;
+        let events = names
+            .into_iter()
+            .zip(1u64..)
+            .map(|(name, i)| inner.command_event(&DeckCommand::SetOrder { name, order: i * 1000 }))
+            .collect::<Result<Vec<_>, _>>()?;
+        for (kind, payload) in events.into_iter().flatten() {
+            inner.dispatch(kind, payload)?;
         }
         Ok(())
     }
@@ -73,44 +47,36 @@ impl ImpalaCore {
     /// Stapel samt Unterstapeln und aktiven Karten kopieren (Lernstand der Kopie neu); liefert den
     /// Namen der Kopie (`"Name (Kopie)"`).
     pub fn duplicate_deck(&self, name: String) -> Result<String, CoreError> {
-        let mut inner = self.lock();
-        inner.known_deck(&name)?;
         let leaf = name.rsplit(SEP).next().unwrap_or(&name);
-        let prefix = name.rfind(SEP).map_or("", |i| &name[..i + SEP.len()]);
-        inner.dispatch("deckDuplicate", json!({ "name": name }))?;
-        Ok(format!("{prefix}{leaf} (Kopie)"))
+        let copy = format!("{}{leaf} (Kopie)", name.rfind(SEP).map_or("", |i| &name[..i + SEP.len()]));
+        self.run_command(DeckCommand::Duplicate { name })?;
+        Ok(copy)
     }
 
     /// Stapel samt Unterstapeln archivieren (Karten bleiben, werden aber nicht gelernt).
     pub fn archive_deck(&self, name: String) -> Result<(), CoreError> {
-        self.lock().deck_event("deckArchive", &name)
+        self.run_command(DeckCommand::Archive { name })
     }
 
     pub fn unarchive_deck(&self, name: String) -> Result<(), CoreError> {
-        self.lock().deck_event("deckUnarchive", &name)
+        self.run_command(DeckCommand::Unarchive { name })
     }
 
     /// Stapel samt Unterstapeln und Karten in den Papierkorb. Den Standard-Stapel gibt es immer:
     /// `NotAllowed` wie die PWA wäre irreführend, darum eine klare Fehlermeldung.
     pub fn trash_deck(&self, name: String) -> Result<(), CoreError> {
-        self.lock().deck_event("deckTrash", &name)
+        self.run_command(DeckCommand::Trash { name })
     }
 
     /// Stapel samt Unterstapeln und Karten aus dem Papierkorb holen.
     pub fn restore_deck(&self, name: String) -> Result<(), CoreError> {
-        self.lock().deck_event("deckRestore", &name)
+        self.run_command(DeckCommand::Restore { name })
     }
 
     /// Stapel samt Unterstapeln und Karten endgültig löschen. Abweichung von der PWA: nur aus dem
     /// Papierkorb heraus (im Teilbaum liegt ein gelöschter Stapel).
     pub fn delete_deck(&self, name: String) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        let state = inner.model.state();
-        if !state.decks.iter().any(|(k, d)| d.is_trashed() && deck_in_tree(k, &name)) {
-            return Err(invalid("Der Stapel liegt nicht im Papierkorb"));
-        }
-        inner.dispatch("deckDelete", json!({ "name": name }))?;
-        Ok(())
+        self.run_command(DeckCommand::Delete { name })
     }
 
     /// Wurzeln archivierter Stapel-Teilbäume, neueste zuerst; `cards` zählt den ganzen Teilbaum.

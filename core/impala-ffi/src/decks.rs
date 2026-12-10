@@ -3,20 +3,16 @@
 //! (`web/app-click-anki.js`, `web/app-sidebar-events.js`, `web/extras.js`, `web/render-anki.js`).
 
 use impala_model::State;
+use impala_model::command::{DECK_SEP as SEP, DeckCommand, clean_deck_name};
 use impala_model::js;
 use impala_model::study::StudyOptions;
-use impala_model::tree::deck_in_tree;
 use serde_json::{Map, Value, json};
 
 use crate::cards::{DeckInfo, wall_now};
-use crate::{CoreError, ImpalaCore, Inner, invalid, not_found};
+use crate::commands::rule_error;
+use crate::{CoreError, ImpalaCore, Inner};
 
 mod api;
-
-/// Trennzeichen zwischen Eltern- und Unterstapel.
-const SEP: &str = "::";
-/// Name des Standard-Stapels (nicht umbenennbar, nicht löschbar).
-const DEFAULT_DECK: &str = "Standard";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum LeechAction {
@@ -172,19 +168,9 @@ pub fn flatten_decks(overview: Vec<DeckOverview>, collapsed: Vec<String>) -> Vec
     impala_model::tree::flatten_tree_entries(entries, &collapsed_set).into_iter().map(DeckEntry::from).collect()
 }
 
-/// Name bereinigen: Teile trimmen, leere Teile ablehnen (`"A::"`, `"::B"`, `""`).
+/// Name bereinigen (Regel im Kern: `clean_deck_name`).
 fn clean_name(raw: &str) -> Result<String, CoreError> {
-    let parts: Vec<&str> = raw.split(SEP).map(js::trim).collect();
-    if parts.iter().any(|p| p.is_empty()) {
-        return Err(invalid(format!("Ungültiger Stapelname „{raw}“")));
-    }
-    Ok(parts.join(SEP))
-}
-
-/// Stapel gibt es, wenn er selbst oder ein Unterstapel angelegt ist oder Karten trägt (Eltern ohne
-/// eigenen Eintrag zeigt die PWA auch).
-fn known(state: &State, name: &str) -> bool {
-    state.decks.keys().any(|k| deck_in_tree(k, name)) || state.cards.values().any(|c| deck_in_tree(c.deck_name(), name))
+    clean_deck_name(raw).map_err(rule_error)
 }
 
 fn conf_number(v: &Value, default: u32) -> u32 {
@@ -202,17 +188,6 @@ fn to_config(conf: &impala_model::tree::DeckConf) -> DeckConfig {
 }
 
 impl Inner {
-    /// Stapel muss bekannt sein (angelegt oder von Karten benutzt).
-    fn known_deck(&self, name: &str) -> Result<(), CoreError> {
-        if known(self.model.state(), name) { Ok(()) } else { Err(not_found("deck", name)) }
-    }
-
-    fn deck_event(&mut self, kind: &str, name: &str) -> Result<(), CoreError> {
-        self.known_deck(name)?;
-        self.dispatch(kind, json!({ "name": name }))?;
-        Ok(())
-    }
-
     /// `settingsSet { deckConf }` mit dem Abschnitt `key` (None = entfernen).
     fn write_deck_conf(&mut self, key: &str, section: Option<Value>) -> Result<(), CoreError> {
         let mut all: Map<String, Value> = self.model.state().settings.deck_conf.clone().unwrap_or_default();

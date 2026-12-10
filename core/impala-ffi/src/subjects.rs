@@ -1,7 +1,7 @@
 //! Fächer der Seiten (`impala-fach`): erkanntes Fach, festlegen und Katalog – wie der Fach-Dialog der PWA.
 
 use impala_fach::{PageFacts, Pages};
-use impala_model::command::{Command, truthy_text};
+use impala_model::command::{PageCommand, truthy_text};
 use impala_model::{Page, State};
 use serde_json::Value;
 
@@ -103,7 +103,7 @@ impl ImpalaCore {
     /// Fach festlegen (gilt auch für Unterseiten) oder mit `None` zurück auf automatisch.
     /// Gleicher Wert wie bisher: kein Event.
     pub fn set_page_subject(&self, id: String, subject: Option<String>) -> Result<(), CoreError> {
-        self.run_command(Command::PageSetSubject { id, subject })
+        self.run_command(PageCommand::SetSubject { id, subject })
     }
 }
 

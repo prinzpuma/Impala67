@@ -1,7 +1,7 @@
 //! Seiten über das Anlegen/Ändern hinaus: Verschieben, Archiv, Papierkorb, endgültig löschen,
 //! Rückverweise, Verlauf, Workspaces und Einstellungen – mit denselben Events wie die PWA.
 
-use impala_model::command::Command;
+use impala_model::command::PageCommand;
 use impala_model::query::{page_history, sort_key_of};
 use impala_model::{LogEvent, Page};
 use impala_storage::Storage;
@@ -110,7 +110,7 @@ impl ImpalaCore {
                     .map_or(0.0, |d| d.as_millis() as f64),
             }
         });
-        inner.run_command(Command::PageMove { id: id.clone(), parent, order })?;
+        inner.run_command(PageCommand::Move { id: id.clone(), parent, order })?;
         inner.move_subtree_to_workspace(&id, &workspace)
     }
 
@@ -118,19 +118,19 @@ impl ImpalaCore {
     pub fn move_page_to_workspace(&self, id: String, workspace_id: String) -> Result<(), CoreError> {
         let mut inner = self.lock();
         if inner.page_ref(&id)?.parent().is_some() {
-            inner.run_command(Command::PageMove { id: id.clone(), parent: None, order: None })?;
+            inner.run_command(PageCommand::Move { id: id.clone(), parent: None, order: None })?;
         }
         inner.move_subtree_to_workspace(&id, &workspace_id)
     }
 
     /// Aus dem Papierkorb zurückholen.
     pub fn restore_page(&self, id: String) -> Result<(), CoreError> {
-        self.run_command(Command::PageRestore { id })
+        self.run_command(PageCommand::Restore { id })
     }
 
     /// Endgültig löschen (nur aus dem Papierkorb anbieten).
     pub fn delete_page_forever(&self, id: String) -> Result<(), CoreError> {
-        self.run_command(Command::PageDelete { id })
+        self.run_command(PageCommand::Delete { id })
     }
 
     /// Papierkorb leeren.
@@ -138,18 +138,18 @@ impl ImpalaCore {
         let mut inner = self.lock();
         let ids: Vec<String> = inner.model.state().trashed_pages().iter().map(|p| p.id().to_owned()).collect();
         for id in &ids {
-            inner.run_command(Command::PageDelete { id: id.clone() })?;
+            inner.run_command(PageCommand::Delete { id: id.clone() })?;
         }
         Ok(ids.len() as u32)
     }
 
     /// Seite samt Unterseiten ins Archiv.
     pub fn archive_page(&self, id: String) -> Result<(), CoreError> {
-        self.run_command(Command::PageArchive { id })
+        self.run_command(PageCommand::Archive { id })
     }
 
     pub fn unarchive_page(&self, id: String) -> Result<(), CoreError> {
-        self.run_command(Command::PageUnarchive { id })
+        self.run_command(PageCommand::Unarchive { id })
     }
 
     /// Wurzeln archivierter Teilbäume, zuletzt archivierte zuerst.
