@@ -227,3 +227,40 @@ fn noten_und_lernzeit_byte_gleich_und_geprueft() {
     assert!(matches!(t(RecordCommand::SessionSave(Box::new(empty))), Err(Rule::Invalid(_))));
     assert_eq!(t(RecordCommand::SessionDelete { id: "s1".into() }), Err(Rule::not_found("learning_session", "s1")));
 }
+
+#[test]
+fn regal_und_chats_byte_gleich_und_geprueft() {
+    let s = build([
+        ("gnFolderCreate", json!({ "id": "f1", "title": "Mathe", "parentId": null, "order": 1.0 })),
+        ("gnFolderCreate", json!({ "id": "f2", "title": "Analysis", "parentId": "f1", "order": 2.0 })),
+        ("pageCreate", json!({ "id": "h1", "title": "Heft", "kind": "heft" })),
+        ("pageCreate", json!({ "id": "p1", "title": "Notiz" })),
+    ]);
+    let t = |cmd: &dyn Command| cmd.event(&s).map(|ev| ev.map(|(k, p)| format!("{k} {}", serde_json::to_string(&p).unwrap())));
+    let ok = |v: &str| Ok(Some(v.to_owned()));
+    let some = |v: &str| Some(v.to_owned());
+    assert_eq!(
+        t(&ShelfCommand::FolderCreate { id: "f3".into(), title: " Bio ".into(), parent: some("f1"), order: 5.0 }),
+        ok(r#"gnFolderCreate {"id":"f3","title":"Bio","parentId":"f1","order":5.0}"#)
+    );
+    assert!(matches!(t(&ShelfCommand::FolderCreate { id: "x".into(), title: " ".into(), parent: None, order: 1.0 }), Err(Rule::Invalid(_))));
+    assert_eq!(
+        t(&ShelfCommand::FolderCreate { id: "x".into(), title: "A".into(), parent: some("fehlt"), order: 1.0 }),
+        Err(Rule::not_found("folder", "fehlt"))
+    );
+    assert_eq!(t(&ShelfCommand::FolderMove { id: "f2".into(), parent: some(""), order: 3.0 }), ok(r#"gnFolderMove {"id":"f2","parentId":null,"order":3.0}"#));
+    assert!(matches!(t(&ShelfCommand::FolderMove { id: "f1".into(), parent: some("f2"), order: 3.0 }), Err(Rule::Invalid(_))));
+    assert_eq!(t(&ShelfCommand::FolderDelete { id: "f2".into() }), ok(r#"gnFolderDelete {"id":"f2"}"#));
+    assert_eq!(
+        t(&ShelfCommand::ItemMove { heft: "h1".into(), folder: some("f1"), order: 4.0 }),
+        ok(r#"gnItemMove {"id":"h1","folderId":"f1","order":4.0}"#)
+    );
+    assert!(matches!(t(&ShelfCommand::ItemMove { heft: "p1".into(), folder: None, order: 4.0 }), Err(Rule::Invalid(_))));
+    let msgs = vec![json!({ "role": "user", "content": "Hallo" })];
+    assert_eq!(
+        t(&ChatCommand::Save { id: "c1".into(), title: String::new(), created: String::new(), now: "T".into(), messages: msgs }),
+        ok(r#"chatUpsert {"id":"c1","title":"Hallo","created":"T","updated":"T","messages":[{"role":"user","content":"Hallo"}]}"#)
+    );
+    assert_eq!(t(&ChatCommand::Delete { id: "c1".into(), now: "T".into() }), ok(r#"chatDelete {"id":"c1","deletedAt":"T"}"#));
+    assert_eq!(derived_chat_title(&[]), "Neuer Chat");
+}

@@ -5,6 +5,7 @@
 //! Oberfläche …): Letztere gehen unverändert als JSON-Text in `extra_json` durch und kommen beim
 //! Speichern unverändert zurück, damit PWA und native App dieselben Chats lesen und schreiben.
 
+use impala_model::command::ChatCommand;
 use serde_json::{Map, Value, json};
 
 use crate::{CoreError, ImpalaCore, Inner, invalid};
@@ -148,14 +149,6 @@ fn text_of(v: Option<Value>) -> String {
     }
 }
 
-/// Titel wie `CHATS.persist`: die ersten 60 Zeichen der ersten Nutzernachricht.
-pub(crate) fn derived_title(messages: &[Value]) -> String {
-    let first = messages.iter().find(|m| m.get("role").and_then(Value::as_str) == Some("user"));
-    let text: String =
-        first.and_then(|m| m.get("content")).and_then(Value::as_str).unwrap_or("").chars().take(60).collect();
-    if text.is_empty() { "Neuer Chat".to_owned() } else { text }
-}
-
 impl Inner {
     /// Gespeicherter, nicht gelöschter Chat als Rohwerte: (Titel, erstellt, geändert, Nachrichten).
     pub(crate) fn chat_raw(&self, id: &str) -> Option<(String, String, String, Vec<Value>)> {
@@ -178,12 +171,8 @@ impl Inner {
         created: &str,
         messages: Vec<Value>,
     ) -> Result<(), CoreError> {
-        let now = self.clock.now();
-        let title = if title.is_empty() { derived_title(&messages) } else { title.to_owned() };
-        let created = if created.is_empty() { now.clone() } else { created.to_owned() };
-        let payload = json!({ "id": id, "title": title, "created": created, "updated": now, "messages": messages });
-        self.dispatch("chatUpsert", payload)?;
-        Ok(())
+        let (id, title, created, now) = (id.to_owned(), title.to_owned(), created.to_owned(), self.clock.now());
+        self.run_command(ChatCommand::Save { id, title, created, now, messages })
     }
 }
 
@@ -244,8 +233,7 @@ impl ImpalaCore {
     pub fn delete_chat(&self, id: String) -> Result<(), CoreError> {
         let mut inner = self.lock();
         let now = inner.clock.now();
-        inner.dispatch("chatDelete", json!({ "id": id, "deletedAt": now }))?;
-        Ok(())
+        inner.run_command(ChatCommand::Delete { id, now })
     }
 }
 

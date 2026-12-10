@@ -13,6 +13,7 @@ mod card;
 mod deck;
 mod page;
 mod records;
+mod shelf;
 #[cfg(test)]
 mod tests;
 
@@ -20,6 +21,7 @@ pub use card::*;
 pub use deck::*;
 pub use page::*;
 pub use records::*;
+pub use shelf::*;
 
 /// Event-Art und Payload, wie sie ins Log gehen.
 pub type Out = (&'static str, Value);

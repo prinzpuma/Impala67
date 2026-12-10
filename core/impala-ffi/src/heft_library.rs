@@ -4,9 +4,9 @@
 
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use serde_json::json;
+use impala_model::command::ShelfCommand;
 
-use crate::{CoreError, ImpalaCore, PageSummary, invalid, not_found, summary};
+use crate::{CoreError, ImpalaCore, PageSummary, summary};
 
 /// Ein Ordner im Heft-Regal.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -94,59 +94,21 @@ impl ImpalaCore {
 
     /// Neuer Ordner (hinten) unter `parent_id`; liefert seine ID.
     pub fn heft_folder_create(&self, title: String, parent_id: Option<String>) -> Result<String, CoreError> {
-        let title = title.trim().to_owned();
-        if title.is_empty() {
-            return Err(invalid("Ordnername fehlt"));
-        }
-        let parent = parent_id.filter(|p| !p.is_empty());
-        let mut inner = self.lock();
-        if let Some(p) = &parent
-            && !inner.model.state().gn_folders.contains_key(p)
-        {
-            return Err(not_found("folder", p));
-        }
         let id = uuid::Uuid::new_v4().to_string();
-        inner.dispatch(
-            "gnFolderCreate",
-            json!({ "id": id, "title": title, "parentId": parent, "order": end_order() }),
-        )?;
+        let cmd = ShelfCommand::FolderCreate { id: id.clone(), title, parent: parent_id, order: end_order() };
+        self.run_command(cmd)?;
         Ok(id)
     }
 
     /// Ordner unter einen anderen verschieben (`parent_id: None`: in den Stamm). `order`: Sortierschlüssel
     /// (`None`: ans Ende). Ein Ordner lässt sich nicht in sich selbst oder einen Unterordner schieben.
     pub fn heft_folder_move(&self, id: String, parent_id: Option<String>, order: Option<f64>) -> Result<(), CoreError> {
-        let parent = parent_id.filter(|p| !p.is_empty());
-        let mut inner = self.lock();
-        let folders = &inner.model.state().gn_folders;
-        if !folders.contains_key(&id) {
-            return Err(not_found("folder", &id));
-        }
-        let mut cur = parent.clone();
-        let mut hops = 0;
-        while let Some(c) = cur {
-            if c == id || hops > 10_000 {
-                return Err(invalid("Ein Ordner lässt sich nicht in sich selbst verschieben"));
-            }
-            let Some(f) = folders.get(&c) else { return Err(not_found("folder", &c)) };
-            hops += 1;
-            cur = f.parent().map(str::to_owned);
-        }
-        inner.dispatch(
-            "gnFolderMove",
-            json!({ "id": id, "parentId": parent, "order": order.unwrap_or_else(end_order) }),
-        )?;
-        Ok(())
+        self.run_command(ShelfCommand::FolderMove { id, parent: parent_id, order: order.unwrap_or_else(end_order) })
     }
 
     /// Ordner löschen; seine Hefte und Unterordner rücken eine Ebene höher, nichts geht verloren.
     pub fn heft_folder_delete(&self, id: String) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        if !inner.model.state().gn_folders.contains_key(&id) {
-            return Err(not_found("folder", &id));
-        }
-        inner.dispatch("gnFolderDelete", json!({ "id": id }))?;
-        Ok(())
+        self.run_command(ShelfCommand::FolderDelete { id })
     }
 
     /// Heft in einen Ordner legen (`folder_id: None`: in den Stamm). `order`: Sortierschlüssel (`None`: ans Ende).
@@ -156,22 +118,8 @@ impl ImpalaCore {
         folder_id: Option<String>,
         order: Option<f64>,
     ) -> Result<(), CoreError> {
-        let folder = folder_id.filter(|f| !f.is_empty());
-        let mut inner = self.lock();
-        let state = inner.model.state();
-        if !state.pages.get(&heft_id).is_some_and(|p| p.is_heft()) {
-            return Err(invalid(format!("Kein Heft {heft_id}")));
-        }
-        if let Some(f) = &folder
-            && !state.gn_folders.contains_key(f)
-        {
-            return Err(not_found("folder", f));
-        }
-        inner.dispatch(
-            "gnItemMove",
-            json!({ "id": heft_id, "folderId": folder, "order": order.unwrap_or_else(end_order) }),
-        )?;
-        Ok(())
+        let order = order.unwrap_or_else(end_order);
+        self.run_command(ShelfCommand::ItemMove { heft: heft_id, folder: folder_id, order })
     }
 }
 
