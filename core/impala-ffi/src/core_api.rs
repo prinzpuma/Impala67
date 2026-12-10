@@ -1,6 +1,7 @@
 //! Exportierte Methoden des Kerns: Laden, Seiten, Suche, Checkpoint, Import/Export.
 
 use super::*;
+use impala_model::command::Command;
 
 #[uniffi::export]
 impl ImpalaCore {
@@ -38,22 +39,7 @@ impl ImpalaCore {
 
     /// Titel und/oder Inhalt einer Seite ändern (`None` = unverändert).
     pub fn update_page(&self, id: String, title: Option<String>, content: Option<String>) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        if !inner.model.state().pages.contains_key(&id) {
-            return Err(not_found("page", &id));
-        }
-        let mut patch = serde_json::Map::new();
-        if let Some(t) = title {
-            patch.insert("title".into(), Value::from(t));
-        }
-        if let Some(c) = content {
-            patch.insert("content".into(), Value::from(c));
-        }
-        if patch.is_empty() {
-            return Ok(());
-        }
-        inner.dispatch("pageUpdate", json!({ "id": id, "patch": patch }))?;
-        Ok(())
+        self.run_command(Command::PageEdit { id, title, content })
     }
 
     /// Seite in den Papierkorb.
@@ -207,14 +193,15 @@ impl ImpalaCore {
         name: String,
     ) -> Result<String, CoreError> {
         let mut inner = self.lock();
-        if !inner.model.state().pages.contains_key(&page_id) {
-            return Err(not_found("page", &page_id));
-        }
         let id = format!("cover:{}", uuid::Uuid::new_v4());
+        // Erst prüfen (Seite vorhanden), dann den Blob speichern, dann das Event schreiben.
+        let event = inner.command_event(&Command::PageSetCoverImage { id: page_id, image: id.clone() })?;
         let meta = json!({ "name": name, "size": bytes.len(), "type": mime });
         let blob = impala_storage::Blob { bytes, meta: Some(meta) };
         inner.storage.apply(vec![impala_storage::Write::PutBlob(id.clone(), blob)])?;
-        inner.dispatch("pageUpdate", json!({ "id": page_id, "patch": { "coverImg": id, "cover": null } }))?;
+        if let Some((kind, payload)) = event {
+            inner.dispatch(kind, payload)?;
+        }
         Ok(id)
     }
 

@@ -3,9 +3,10 @@
 
 use std::collections::HashMap;
 
-use serde_json::{Map, Value, json};
+use impala_model::command::{self, Command, prop_text};
+use serde_json::Value;
 
-use crate::{CoreError, ImpalaCore, not_found};
+use crate::{CoreError, ImpalaCore};
 
 /// Eine Spalte; `kind` ist der Notion-Typ (`title`, `text`, `number`, `date`, `select`, `status`,
 /// `multi_select`, `url` …).
@@ -13,15 +14,6 @@ use crate::{CoreError, ImpalaCore, not_found};
 pub struct DbColumn {
     pub name: String,
     pub kind: String,
-}
-
-/// Werte wie `String(props[name])` in der PWA: Text bleibt, Zahlen und Wahrheitswerte als Text.
-fn text_of(v: &Value) -> Option<String> {
-    match v {
-        Value::Null => None,
-        Value::String(s) => Some(s.clone()),
-        other => Some(other.to_string()),
-    }
 }
 
 #[uniffi::export]
@@ -50,34 +42,18 @@ impl ImpalaCore {
         };
         props
             .as_object()
-            .map_or_else(HashMap::new, |o| o.iter().filter_map(|(k, v)| Some((k.clone(), text_of(v)?))).collect())
+            .map_or_else(HashMap::new, |o| o.iter().filter_map(|(k, v)| Some((k.clone(), prop_text(v)?))).collect())
     }
 
     /// „Als Vorlesungsübersicht“ (`Some(spalten)`) bzw. „Übersicht aufheben“ (`None`).
     pub fn set_page_db(&self, id: String, schema: Option<Vec<DbColumn>>) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        if !inner.model.state().pages.contains_key(&id) {
-            return Err(not_found("page", &id));
-        }
-        let db = schema.map(|cols| {
-            json!({ "schema": cols.into_iter().map(|c| json!({ "name": c.name, "type": c.kind })).collect::<Vec<_>>() })
-        });
-        inner.dispatch("pageUpdate", json!({ "id": id, "patch": { "db": db } }))?;
-        Ok(())
+        let schema = schema.map(|cols| cols.into_iter().map(|c| command::DbColumn { name: c.name, kind: c.kind }).collect());
+        self.run_command(Command::PageSetDb { id, schema })
     }
 
     /// Einen Zellwert setzen; die übrigen Eigenschaften bleiben (app.js, `.db-cell`).
     pub fn set_page_prop(&self, id: String, name: String, value: String) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        let page = inner.model.state().pages.get(&id).ok_or_else(|| not_found("page", &id))?;
-        let mut props: Map<String, Value> =
-            page.extra.get("props").and_then(Value::as_object).cloned().unwrap_or_default();
-        if props.get(&name).and_then(text_of).as_deref() == Some(value.as_str()) {
-            return Ok(());
-        }
-        props.insert(name, Value::from(value));
-        inner.dispatch("pageUpdate", json!({ "id": id, "patch": { "props": props } }))?;
-        Ok(())
+        self.run_command(Command::PageSetProp { id, name, value })
     }
 }
 

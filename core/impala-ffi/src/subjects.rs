@@ -1,10 +1,11 @@
 //! Fächer der Seiten (`impala-fach`): erkanntes Fach, festlegen und Katalog – wie der Fach-Dialog der PWA.
 
 use impala_fach::{PageFacts, Pages};
+use impala_model::command::{Command, truthy_text};
 use impala_model::{Page, State};
-use serde_json::{Value, json};
+use serde_json::Value;
 
-use crate::{CoreError, ImpalaCore, not_found};
+use crate::{CoreError, ImpalaCore};
 
 /// Fach einer Seite für Menü und Dialog.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
@@ -17,16 +18,6 @@ pub struct PageSubject {
     pub chosen: Option<String>,
     /// Was die Erkennung ohne festgelegten Wert ergäbe („Automatisch (erkannt: …)“).
     pub automatic: String,
-}
-
-/// Wahrheitswerte wie `if (pageObj.subject)` als Text (`String(...)`).
-fn truthy_text(v: Option<&Value>) -> Option<String> {
-    match v? {
-        Value::String(s) if !s.is_empty() => Some(s.clone()),
-        Value::Number(n) if n.as_f64() != Some(0.0) => Some(n.to_string()),
-        Value::Bool(true) => Some("true".into()),
-        _ => None,
-    }
 }
 
 fn js_text(v: &Value) -> String {
@@ -112,16 +103,7 @@ impl ImpalaCore {
     /// Fach festlegen (gilt auch für Unterseiten) oder mit `None` zurück auf automatisch.
     /// Gleicher Wert wie bisher: kein Event.
     pub fn set_page_subject(&self, id: String, subject: Option<String>) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        let Some(page) = inner.model.state().pages.get(&id) else {
-            return Err(not_found("page", &id));
-        };
-        let subject = subject.filter(|s| !s.trim().is_empty());
-        if truthy_text(page.extra.get("subject")) == subject {
-            return Ok(());
-        }
-        inner.dispatch("pageUpdate", json!({ "id": id, "patch": { "subject": subject } }))?;
-        Ok(())
+        self.run_command(Command::PageSetSubject { id, subject })
     }
 }
 

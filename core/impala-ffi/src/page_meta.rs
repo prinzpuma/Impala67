@@ -3,19 +3,30 @@
 //! `web/app.js`, `web/app-click-pages.js`); die Hülle führt den Befehl nur aus.
 
 use impala_model::command::{Command, Rule};
+use serde_json::Value;
 
-use crate::{CoreError, ImpalaCore, not_found};
+use crate::{CoreError, ImpalaCore, Inner, not_found};
+
+impl Inner {
+    /// Befehl prüfen und sein Event bauen, ohne es zu schreiben (`None`: ändert nichts).
+    pub(crate) fn command_event(&self, cmd: &Command) -> Result<Option<(&'static str, Value)>, CoreError> {
+        cmd.event(self.model.state()).map_err(|rule| match rule {
+            Rule::PageNotFound(id) => not_found("page", &id),
+        })
+    }
+
+    /// Befehl prüfen und sein Event schreiben (keins, wenn sich nichts ändert).
+    pub(crate) fn run_command(&mut self, cmd: Command) -> Result<(), CoreError> {
+        if let Some((kind, payload)) = self.command_event(&cmd)? {
+            self.dispatch(kind, payload)?;
+        }
+        Ok(())
+    }
+}
 
 impl ImpalaCore {
-    /// Befehl gegen den Zustand prüfen und sein Event schreiben.
-    fn run_command(&self, cmd: Command) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        cmd.check(inner.model.state()).map_err(|rule| match rule {
-            Rule::PageNotFound(id) => not_found("page", &id),
-        })?;
-        let (kind, payload) = cmd.to_event();
-        inner.dispatch(kind, payload)?;
-        Ok(())
+    pub(crate) fn run_command(&self, cmd: Command) -> Result<(), CoreError> {
+        self.lock().run_command(cmd)
     }
 }
 
@@ -49,7 +60,7 @@ impl ImpalaCore {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::{Value, json};
+    use serde_json::json;
 
     #[test]
     fn seiten_eigenschaften_wie_pwa() {
