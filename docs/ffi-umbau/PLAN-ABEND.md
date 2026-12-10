@@ -11,6 +11,12 @@ Offen und als Prompt für die nächste Session übergeben: Phase 5 (Sperrmodell,
 (5 Dateien über 300 Zeilen, 23 `json!`), Phase 1 Rest (Sync-Import, Konflikte, Drive-Adapter in die Sitzung).
 Details und Zahlen: `BELEG.md`, Abschnitt „Nacht 10.12.“.
 
+## Abschluss (bis `c6e6592`, nichts gepusht)
+
+Phase 5 (`65a5a21`), Phase 6 Rest (`d1b2eb7`) und Phase 1 Rest (`c6e6592`) erledigt, jede einzeln grün und
+committet. Messungen und Kennzahlen: `BELEG.md`, Abschnitt „Abschluss 10.12.“. Offen: Log-Verdichtung unter der
+Schreibsperre, 13 `json!`-Ausgaben, `impala-ffi` noch 9224 Zeilen; Android-/iPad-Bau prüft die CI.
+
 ## Stand 21:05
 
 - **Schritt 2 weitgehend erledigt** (`e8f2e91`, `fdaf9c7`, `5c68bb6`, `97a94ff`): ai, sync, rag, lib, study_records, drive,

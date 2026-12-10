@@ -110,12 +110,12 @@ Android-Bau prüft der GitHub-Lauf (kein lokaler Android-Bau, kein ungefragter i
 | Phase | Inhalt | Wirkung auf die Apps |
 |---|---|---|
 | 0 | Kleinkram: `description`, `CoreError` mit Arten (`NotFound`, `Rule`), ungenutzte Exporte prüfen | Fehlertext-Auswahl in beiden Apps |
-| 1 | `impala-app` anlegen, `Inner` + `changes` + `storage_care` + Adapter + Ablauftests verschieben. **Stand 10.12. nachts:** Session, changes, storage_care, Sync-Weitergabe, Werkzeug-Host erledigt; offen: Sync-Import/Konflikte/Drive-Adapter und übrige `impl Inner` | keine (API gleich) |
+| 1 | `impala-app` anlegen, `Inner` + `changes` + `storage_care` + Adapter + Ablauftests verschieben. **Erledigt** (`a5066f6`, `c6e6592`): Session, changes, storage_care, Sync-Weitergabe, Werkzeug-Host, Fremd-Import, Konflikte, Sync-/Drive-Ablage; übrig: 10 `impl Inner`-Blöcke mit Fachmethoden | keine (API gleich) |
 | 2 | `impala_model::command` aufbauen, FFI-Module nacheinander umstellen (pages, ui, daily, database, cards, card_ops, decks, study_records, chats, heft_library); Golden-Tests je Event-Art. **Erledigt** (`0559244`) | keine |
 | 3 | `impala_heft::edit`: Strich/Bild/Text bauen, Seitenregeln, Lasso duplizieren/löschen, Hintergrundseite, dataURL; `HeftSelection`. **Erledigt** (`de2fcce`) | Lasso-Aufrufe in beiden Apps |
 | 4 | Typisierte Ersatzmethoden, `dispatch` aus dem Export nehmen. **Erledigt** (`357c556`, `fef8b5c`) | ~20 Android-Stellen, 1 iPad-Stelle |
-| 5 | Sperrmodell (`RwLock`, schwere Arbeit außerhalb), Messung mit `busy.rs` | keine |
-| 6 | Große Dateien teilen, Einstellungs-Funktionen zu Methoden. **Teil** (`e3954ce`): Drive-Einstellungen; offen: 5 Dateien über 300 Zeilen | wenige Aufrufe |
+| 5 | Sperrmodell (`RwLock`, schwere Arbeit außerhalb), Messung mit `busy.rs`. **Erledigt** (`65a5a21`): Checkpoint unter der Lesesperre serialisiert; offen: Log-Verdichtung unter der Schreibsperre | keine |
+| 6 | Große Dateien teilen, Einstellungs-Funktionen zu Methoden. **Erledigt** (`e3954ce`, `d1b2eb7`): keine Datei über 300 Zeilen, `json!` 83 → 13 (nur Ausgaben an die App) | wenige Aufrufe |
 
 Ziel nach Phase 6: `impala-ffi` unter ~5.000 Zeilen, 0 `json!` im Produktionscode, keine Datei über 300
 Zeilen, keine Fachregel außerhalb der Fach-Crates.
