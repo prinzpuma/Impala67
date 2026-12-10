@@ -957,6 +957,11 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_ai_ping_provider(void*_Nonnull
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_ancestors_of(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_APPLY_TEMPLATE_LOOK
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_APPLY_TEMPLATE_LOOK
+void uniffi_impala_ffi_fn_method_impalacore_apply_template_look(void*_Nonnull ptr, RustBuffer id, RustBuffer icon, RustBuffer tags, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_ARCHIVE_CARD
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_ARCHIVE_CARD
 void uniffi_impala_ffi_fn_method_impalacore_archive_card(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
@@ -1155,11 +1160,6 @@ void uniffi_impala_ffi_fn_method_impalacore_delete_learning_session(void*_Nonnul
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DELETE_PAGE_FOREVER
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DELETE_PAGE_FOREVER
 void uniffi_impala_ffi_fn_method_impalacore_delete_page_forever(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DISPATCH
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DISPATCH
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_dispatch(void*_Nonnull ptr, RustBuffer kind, RustBuffer payload_json, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DUPLICATE_COUNT
@@ -1517,6 +1517,11 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_link_candidates(void*_Nonnull 
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_load_info(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_LOG_TELEMETRY
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_LOG_TELEMETRY
+void uniffi_impala_ffi_fn_method_impalacore_log_telemetry(void*_Nonnull ptr, RustBuffer kind, RustBuffer data_json, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_MARK_HOME_ARTICLE_READ
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_MARK_HOME_ARTICLE_READ
 void uniffi_impala_ffi_fn_method_impalacore_mark_home_article_read(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
@@ -1732,9 +1737,24 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_set_cover_image(void*_Nonnull 
 void uniffi_impala_ffi_fn_method_impalacore_set_deck_config(void*_Nonnull ptr, RustBuffer deck, RustBuffer conf, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_PAGE_COVER
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_PAGE_COVER
+void uniffi_impala_ffi_fn_method_impalacore_set_page_cover(void*_Nonnull ptr, RustBuffer id, RustBuffer cover, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_PAGE_DB
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_PAGE_DB
 void uniffi_impala_ffi_fn_method_impalacore_set_page_db(void*_Nonnull ptr, RustBuffer id, RustBuffer schema, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_PAGE_FAVORITE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_PAGE_FAVORITE
+void uniffi_impala_ffi_fn_method_impalacore_set_page_favorite(void*_Nonnull ptr, RustBuffer id, int8_t favorite, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_PAGE_ICON
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_PAGE_ICON
+void uniffi_impala_ffi_fn_method_impalacore_set_page_icon(void*_Nonnull ptr, RustBuffer id, RustBuffer icon, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_PAGE_PROP
@@ -1745,6 +1765,11 @@ void uniffi_impala_ffi_fn_method_impalacore_set_page_prop(void*_Nonnull ptr, Rus
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_PAGE_SUBJECT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_PAGE_SUBJECT
 void uniffi_impala_ffi_fn_method_impalacore_set_page_subject(void*_Nonnull ptr, RustBuffer id, RustBuffer subject, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_PAGE_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_PAGE_TEMPLATE
+void uniffi_impala_ffi_fn_method_impalacore_set_page_template(void*_Nonnull ptr, RustBuffer id, int8_t is_template, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_TREE_OPEN
@@ -3796,6 +3821,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_ancestors_of(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_APPLY_TEMPLATE_LOOK
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_APPLY_TEMPLATE_LOOK
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_apply_template_look(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_ARCHIVE_CARD
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_ARCHIVE_CARD
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_archive_card(void
@@ -4033,12 +4064,6 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_delete_learning_session(vo
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DELETE_PAGE_FOREVER
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DELETE_PAGE_FOREVER
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_delete_page_forever(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DISPATCH
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DISPATCH
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_dispatch(void
     
 );
 #endif
@@ -4468,6 +4493,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_load_info(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_LOG_TELEMETRY
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_LOG_TELEMETRY
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_log_telemetry(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_MARK_HOME_ARTICLE_READ
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_MARK_HOME_ARTICLE_READ
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_mark_home_article_read(void
@@ -4726,9 +4757,27 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_set_deck_config(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SET_PAGE_COVER
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SET_PAGE_COVER
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_set_page_cover(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SET_PAGE_DB
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SET_PAGE_DB
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_set_page_db(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SET_PAGE_FAVORITE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SET_PAGE_FAVORITE
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_set_page_favorite(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SET_PAGE_ICON
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SET_PAGE_ICON
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_set_page_icon(void
     
 );
 #endif
@@ -4741,6 +4790,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_set_page_prop(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SET_PAGE_SUBJECT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SET_PAGE_SUBJECT
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_set_page_subject(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SET_PAGE_TEMPLATE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SET_PAGE_TEMPLATE
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_set_page_template(void
     
 );
 #endif
