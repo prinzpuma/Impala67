@@ -2,14 +2,14 @@
 
 // Heft-Ansicht: Zoom, Verschieben, Seiten- und Detail-Kacheln sowie Finger-Gesten.
 // Aus heft.js herausgelöst; Seiteninhalt, Stift und Werkzeuge bleiben dort.
-// heft.js reicht über ctx seine (beim Neuaufbau wechselnden) Zeichenflächen und
-// die Zeichenfunktionen herein; die Ansicht selbst (view, fitScale, Kacheln) lebt hier.
+// Den Zustand (Dokument, Zeichenflächen) liest sie aus st (heft.js), die Zeichenfunktionen kommen
+// über ctx; die Ansicht selbst (view, fitScale, Kacheln) lebt hier.
 
 import { U } from "./util.js";
 import { PAGE_W, PAGE_H, pageHeight } from "./heft-document-core.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
 
-export function createHeftViewport(ctx) {
+export function createHeftViewport(st, ctx) {
 	let scale = 1, fitScale = 1;
 	let detailVisible = new Set();
 
@@ -36,8 +36,8 @@ export function createHeftViewport(ctx) {
 		raf: 0, fling: 0, anim: null, paintZoom: false, vx: 0, vy: 0, lastT: 0,
 		lastTap: 0, tapX: 0, tapY: 0, lastTwoTap: 0,
 	};
-	const scrollEl = () => (ctx.host() ? ctx.host().querySelector(".heft-scroll") : null);
-	const pagesEl = () => (ctx.host() ? ctx.host().querySelector(".heft-pages") : null);
+	const scrollEl = () => (st.host ? st.host.querySelector(".heft-scroll") : null);
+	const pagesEl = () => (st.host ? st.host.querySelector(".heft-pages") : null);
 	const clamp = (v, lo, hi) => U.clamp(v, lo, hi);
 	// Geometrie aendert sich nur bei layout()/DOM-Neuaufbau. Die alten Getter
 	// erzwangen dagegen in jedem Scroll-Frame mehrere synchrone Layout-Messungen.
@@ -51,8 +51,8 @@ export function createHeftViewport(ctx) {
 		geometry = {
 			viewport: { left: rect.left, top: rect.top, width: rect.width, height: rect.height },
 			content: { w: pgs.offsetWidth, h: pgs.offsetHeight },
-			pages: ctx.pageSlots().map((slot, i) => {
-				const base = ctx.canvases()[i];
+			pages: st.pageSlots.map((slot, i) => {
+				const base = st.canvases[i];
 				return slot && base ? {
 					top: slot.offsetTop, height: slot.offsetHeight,
 					x: slot.offsetLeft + base.offsetLeft, y: slot.offsetTop + base.offsetTop,
@@ -152,10 +152,10 @@ export function createHeftViewport(ctx) {
 		return { pageW, pageH, safeDpr: Math.max(0.5, Math.min(nativeDpr, pixelBudgetDpr, edgeBudgetDpr)) };
 	}
 	function renderVisibleBasePages() {
-		if (!ctx.doc()) return;
-		const pages = ctx.doc().pages;
+		if (!st.doc) return;
+		const pages = st.doc.pages;
 		for (const i of visiblePageIndices()) {
-			const cv = ctx.canvases()[i];
+			const cv = st.canvases[i];
 			if (!cv) continue;
 			const { pageW, pageH, safeDpr } = baseRaster(pages[i]);
 			cv.__heftDpr = safeDpr; cv.__heftScale = fitScale;
@@ -173,7 +173,7 @@ export function createHeftViewport(ctx) {
 		if (gesturePrefetchTimer) clearTimeout(gesturePrefetchTimer);
 		gesturePrefetchTimer = setTimeout(() => {
 			gesturePrefetchTimer = 0;
-			if (ctx.host() && ctx.doc()) renderVisibleBasePages();
+			if (st.host && st.doc) renderVisibleBasePages();
 		}, 80);
 	}
 	// Punkt unter (clientX, clientY) festhalten: ein Schritt, keine Korrektur.
@@ -282,8 +282,8 @@ export function createHeftViewport(ctx) {
 		cv.style.borderRadius = t.r ? `${l && tp ? rr : 0}px ${rt && tp ? rr : 0}px ${rt && b ? rr : 0}px ${l && b ? rr : 0}px` : "";
 	}
 	function positionDetailLayers() {
-		ctx.detailCanvases().forEach(positionDetailLayer);
-		ctx.wetCanvases().forEach(positionDetailLayer);
+		st.detailCanvases.forEach(positionDetailLayer);
+		st.wetCanvases.forEach(positionDetailLayer);
 	}
 	function placeLayer(cv, i, r, dpr) {
 		const page = geometry.pages[i], k = view.k;
@@ -295,7 +295,7 @@ export function createHeftViewport(ctx) {
 		if (cv.height !== ph) cv.height = ph;
 		cv.__heftDpr = dpr; cv.__heftScale = fitScale * k;
 		// r: Eckradius der Seite (folgt Design und Dichte), einmal je Platzierung gelesen statt in jedem Zoom-Frame
-		const base = ctx.canvases()[i];
+		const base = st.canvases[i];
 		const radius = base ? parseFloat(getComputedStyle(base).borderTopLeftRadius) || 0 : 0;
 		cv.__heftTile = { pageIndex: i, x: r.x, y: r.y, w: r.w, h: r.h, dpr, k, scale: fitScale * k, r: radius };
 		cv.style.display = "block";
@@ -314,10 +314,10 @@ export function createHeftViewport(ctx) {
 	// background: nach Scrollen/Zoomen (renderDetailTiles) darf der Worker rastern; Änderungen
 	// am Inhalt (Radieren, Auswahl, Lasso: redrawPage) zeichnen sofort, sonst flackerte die Kachel.
 	function renderDetailTile(i, background = false) {
-		const tile = ctx.detailCanvases()[i], wet = ctx.wetCanvases()[i], pg = ctx.doc()?.pages[i];
+		const tile = st.detailCanvases[i], wet = st.wetCanvases[i], pg = st.doc?.pages[i];
 		if (!tile || !pg) return;
 
-		const drawing = ctx.drawing();
+		const drawing = st.drawing;
 		if (drawing && drawing.pageIdx === i && drawing.ctx && !drawing.erasing) return;
 		const r = layerRectFor(i);
 		if (!r) { hideLayer(tile); hideLayer(wet); return; }
@@ -341,7 +341,7 @@ export function createHeftViewport(ctx) {
 		}
 	}
 	function tileCovers(i) {
-		const tile = ctx.detailCanvases()[i], t = tile && tile.__heftTile;
+		const tile = st.detailCanvases[i], t = tile && tile.__heftTile;
 		// Eine Kachel mit HÖHERER Zoomstufe hat mehr Gerätepixel als nötig — sie ist scharf und
 		// darf bleiben. Der alte Exakt-Vergleich verwarf sie bei der kleinsten Bewegung, dadurch
 		// wurde bei jedem Frame neu gerendert (bzw. während der Geste gar nicht).
@@ -357,14 +357,14 @@ export function createHeftViewport(ctx) {
 	}
 
 	function renderDetailTiles(force = false) {
-		if (!ctx.doc()) return;
+		if (!st.doc) return;
 		const finish = PERF_PROFILER.start("heft.render-tiles", { force }, 16);
 		const next = new Set(pageIndicesWithin(Math.max(4, 64 / view.k)));
 		for (const i of detailVisible) {
-			if (!next.has(i)) { hideLayer(ctx.detailCanvases()[i]); hideLayer(ctx.wetCanvases()[i]); }
+			if (!next.has(i)) { hideLayer(st.detailCanvases[i]); hideLayer(st.wetCanvases[i]); }
 		}
 		for (const i of next) {
-			if (!layerRectFor(i)) { hideLayer(ctx.detailCanvases()[i]); hideLayer(ctx.wetCanvases()[i]); continue; }
+			if (!layerRectFor(i)) { hideLayer(st.detailCanvases[i]); hideLayer(st.wetCanvases[i]); continue; }
 			if (!force && tileCovers(i)) continue;
 			renderDetailTile(i, true);
 		}
@@ -373,7 +373,7 @@ export function createHeftViewport(ctx) {
 	}
 
 	function liveInkCtx(i) {
-		const wet = ctx.wetCanvases()[i];
+		const wet = st.wetCanvases[i];
 		if (wet) {
 			let r = wet.__heftTile;
 			if (!r || wet.style.display === "none") {
@@ -391,12 +391,12 @@ export function createHeftViewport(ctx) {
 			}
 		}
 
-		const x = ctx.canvases()[i].getContext("2d");
+		const x = st.canvases[i].getContext("2d");
 		ctx.applyTransform(x);
 		return x;
 	}
 	function clearLiveInk(i) {
-		const wet = ctx.wetCanvases()[i];
+		const wet = st.wetCanvases[i];
 		if (!wet || !wet.__heftTile || wet.style.display === "none") return false;
 		const x = wet.getContext("2d");
 		x.setTransform(1, 0, 0, 1, 0, 0);
@@ -411,9 +411,9 @@ export function createHeftViewport(ctx) {
 	// Worker eine Fläche gerade noch (__heftPending), käme sein Bild mit dem alten Stand danach an –
 	// dann wie bisher die ganze Seite. Rückgabe false = Aufrufer zeichnet die Seite selbst neu.
 	function redrawRect(i, rect) {
-		const pg = ctx.doc()?.pages[i];
+		const pg = st.doc?.pages[i];
 		if (!pg || !rect) return false;
-		const base = ctx.canvases()[i], tile = ctx.detailCanvases()[i];
+		const base = st.canvases[i], tile = st.detailCanvases[i];
 		const tileOn = tile && tile.__heftTile && tile.style.display !== "none";
 		if (!base || base.width < 2 || base.__heftPending || (tileOn && tile.__heftPending)) return false;
 		const paint = (cv, setT) => {
@@ -439,9 +439,9 @@ export function createHeftViewport(ctx) {
 	}
 	function commitStrokeRender(i, stroke) {
 		const finish = PERF_PROFILER.start("heft.stroke", { points: stroke?.pts?.length || 0 }, 8);
-		const cv = ctx.canvases()[i];
+		const cv = st.canvases[i];
 		if (cv && cv.width > 1) { const x = cv.getContext("2d"); ctx.applyTransform(x); ctx.drawStroke(x, stroke); }
-		const tile = ctx.detailCanvases()[i];
+		const tile = st.detailCanvases[i];
 		if (tile && tile.__heftTile && tile.style.display !== "none") {
 			const x = tile.getContext("2d"); tileTransform(x, tile.__heftTile); ctx.drawStroke(x, stroke);
 		}
@@ -449,7 +449,7 @@ export function createHeftViewport(ctx) {
 		finish();
 	}
 	function renderVisiblePages(skipTiles = false, forceTiles = false) {
-		if (!ctx.doc()) return;
+		if (!st.doc) return;
 		const visible = new Set(visiblePageIndices());
 		// Weiter aussen liegende Seiten behalten ihr Bild noch (Speicher gegen Ruckeln):
 		// beim Hin- und Herscrollen muss dieselbe Seite sonst dauernd neu gezeichnet
@@ -460,11 +460,11 @@ export function createHeftViewport(ctx) {
 		// Die Basis-Seite wird IMMER in Basis-Aufloesung gefuellt, unabhaengig vom Zoom:
 		// beim Zoomen muss dadurch keine Zeichenflaeche wachsen und nichts neu gezeichnet
 		// werden. Die Schaerfe liefert die Detail-Kachel darueber.
-		const pages = ctx.doc() ? ctx.doc().pages : [];
-		ctx.canvases().forEach((cv, i) => {
+		const pages = st.doc ? st.doc.pages : [];
+		st.canvases.forEach((cv, i) => {
 			if (!visible.has(i)) {
 				if (!keep.has(i) && (cv.width !== 1 || cv.height !== 1)) { cv.width = 1; cv.height = 1; }
-				hideLayer(ctx.detailCanvases()[i]); hideLayer(ctx.wetCanvases()[i]);
+				hideLayer(st.detailCanvases[i]); hideLayer(st.wetCanvases[i]);
 				return;
 			}
 			const { pageW, pageH, safeDpr } = baseRaster(pages[i]);
@@ -530,7 +530,7 @@ export function createHeftViewport(ctx) {
 	function applyTouchAction() {
 		const scroll = scrollEl();
 		if (scroll) scroll.style.touchAction = "none";
-		ctx.canvases().forEach((cv) => { if (cv) cv.style.touchAction = "none"; });
+		st.canvases.forEach((cv) => { if (cv) cv.style.touchAction = "none"; });
 	}
 
 	function onPenBoundary(e) {
@@ -566,7 +566,7 @@ export function createHeftViewport(ctx) {
 		// pointerdown mit pointerType=pen feuert VOR touchstart).
 		if (ctx.penRecently()) return;
 		// Finger zieht gerade die Lasso-Auswahl: nicht gleichzeitig die Seite verschieben.
-		if (ctx.drawing() && ctx.drawing().byTouch) return;
+		if (st.drawing && st.drawing.byTouch) return;
 		const fingers = fingersOf(e.touches);
 		if (!fingers.length) return;
 		// Nur Finger behalten, die wirklich noch liegen: Baut sich die Seite mitten in einer
@@ -593,7 +593,7 @@ export function createHeftViewport(ctx) {
 	}
 	function onTouchMove(e) {
 		if (ctx.penRecently()) { navReset(); return; }
-		if (ctx.drawing() && ctx.drawing().byTouch) return;
+		if (st.drawing && st.drawing.byTouch) return;
 		for (const t of e.changedTouches) {
 			const s = gesture.pts.get(t.identifier);
 			if (s && Math.hypot(t.clientX - s.x, t.clientY - s.y) > 6) gesture.moved = true;

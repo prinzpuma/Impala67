@@ -102,6 +102,17 @@ Offen bzw. verworfen:
   Binding-Module (`uniffi.impala_model` …); das ändert alle Importe in Kotlin und Swift, die lokal nicht kompilieren.
   Ebenso typisierte Ops statt `HeftEdit.undo: String` (Android reicht den Text nur durch).
 
+## PWA-Heft neu geschnitten (Phase 5, 10.12.)
+
+- Zustand des geöffneten Hefts ist EIN Objekt `st` (heft.js); Ansicht und Stift-Eingabe lesen und schreiben es direkt
+  statt über 20 Getter/Setter bzw. `ctx.host()`-Funktionen.
+- `heft.js` (1802 Zeilen) aufgeteilt: `heft-store.js` (Laden/Speichern/Fremdänderungen), `heft-paint.js` (Zeichnen),
+  `heft-chrome.js` (Leiste, Menüs, Seitenübersicht), `heft-actions.js` (Bedienung, Import/Export); heft.js hält
+  Zustand, Verdrahtung, mount/unmount und die öffentliche API. Querverweise laufen über `fx`.
+- Reparatur-Timer entfernt: Fremdänderungen während eines Strichs wurden alle 120 ms neu versucht – jetzt stößt das
+  Gestenende sie an; Menü-Schließen ohne `setTimeout(0)`; Radierer-Halten ohne Timer für die Klick-Sperre.
+- Offen: `heft-input.js` (642) und `heft-viewport.js` (746) liegen noch leicht über ~600 Zeilen.
+
 **Reihenfolge der Neufassung** (Vorschlag aus dem Bericht): erst Bugs 1–8 beheben (S je Bug), dann Sperrweg vereinheitlichen
 (nur `CoreGuard`), dann je Fachgebiet Logik und Typen ins Fach-Crate ziehen (Heft-Undo, Uhr, Noten, Konflikte zuerst),
 Spiegeltypen durch `uniffi`-Derive am Fachtyp ersetzen. Gleichzeitig dieselben Doppelungen in `impala-wasm` abbauen
