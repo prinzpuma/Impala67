@@ -58,11 +58,16 @@ impl Fields {
     }
     /// Wie [`take`](Self::take), liest aber den Wert selbst (spart die Kopie großer Listen).
     pub fn take_owned<T>(&mut self, key: &str, read: impl FnOnce(Value) -> Result<T, Value>) -> Option<T> {
-        let v = self.0.remove(key)?;
-        match read(v) {
-            Ok(t) => Some(t),
+        // Wert an Ort und Stelle herausnehmen: Bei fremdem Typ kommt er an dieselbe Stelle
+        // zurück, sonst verschöbe sich die Feldreihenfolge beim Zurückschreiben.
+        let slot = self.0.get_mut(key)?;
+        match read(std::mem::take(slot)) {
+            Ok(t) => {
+                self.0.remove(key);
+                Some(t)
+            }
             Err(v) => {
-                self.0.insert(key.to_owned(), v);
+                *slot = v;
                 None
             }
         }
