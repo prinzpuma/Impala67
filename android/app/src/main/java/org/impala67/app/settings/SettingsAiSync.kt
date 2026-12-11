@@ -41,7 +41,7 @@ fun AiSettings(vm: SettingsViewModel) {
         SettingsPlaceholderRow("Handschrifterkennung (Digital Ink)", "Folgt mit dem Heft-Modul")
     }
     SettingsGroup("Verhalten") {
-        SettingsSwitchRow("Tools mitsenden", "Stellt der KI die App-Werkzeuge zur Verfügung", s?.alwaysSendTools ?: true) {
+        SettingsSwitchRow("App-Werkzeuge erlauben", "Die KI darf Notizen suchen, lesen und auf Wunsch ändern", s?.alwaysSendTools ?: true) {
             vm.setAlwaysSendTools(it)
         }
         CustomInstructionsField(stored = s?.customInstructions ?: "") { vm.saveCustomInstructions(it) }

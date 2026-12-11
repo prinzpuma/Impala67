@@ -188,10 +188,10 @@ struct DriveSections: View {
             SettingsDivider()
 
             SettingsSwitchRow(
-                title: "Tokens über Drive synchronisieren",
+                title: "KI-Schlüssel mitsynchronisieren",
                 description: syncSecrets
-                    ? "API-Schlüssel werden an deine eigenen Geräte übertragen"
-                    : "Tokens bleiben ausschließlich auf diesem Gerät",
+                    ? "API-Schlüssel reisen verschlüsselt mit auf deine eigenen Geräte"
+                    : "API-Schlüssel bleiben nur auf diesem Gerät",
                 isOn: Binding(
                     get: { syncSecrets },
                     set: { val in

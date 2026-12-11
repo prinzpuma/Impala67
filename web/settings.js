@@ -729,7 +729,7 @@ export async function handleAddProvider(presetId) {
 	if (preset && providers.some((p) => p.id === preset.id)) return void openProviderCard(preset.id);
 	const entry = preset
 		? { id: preset.id, name: preset.name, base: preset.base || DEFAULT_WORKER_URL, key: "" }
-		: { id: U.uid(), name: "Neuer Anbieter", base: "", key: "" };
+		: { id: U.uid(), name: "Neue Quelle", base: "", key: "" };
 	providers.push(entry);
 	await STATE.dispatch("settingsSet", { aiProviders: providers, ...(entry.id === "local" ? { aiProviderId: "local" } : {}) });
 	S.settingsOpenProvider = entry.id;
@@ -767,8 +767,8 @@ async function handleProviderClick(t) {
 	else if (d.provtest) await testProviderRow(d.provtest, t);
 	else if (d.provsave) await handleSaveProvider(d.provsave, t);
 	else if (d.provdel) {
-		const name = (S.settings.aiProviders || []).find((p) => p.id === d.provdel)?.name || "diesen Anbieter";
-		if (await confirmStack({ title: "Anbieter entfernen?", hint: "„" + name + "“ und seine Zugangsdaten werden entfernt.", ok: "Entfernen", danger: true })) {
+		const name = (S.settings.aiProviders || []).find((p) => p.id === d.provdel)?.name || "diese Quelle";
+		if (await confirmStack({ title: "Quelle entfernen?", hint: "„" + name + "“ und seine Zugangsdaten werden entfernt.", ok: "Entfernen", danger: true })) {
 			await handleRemoveProvider(d.provdel);
 		}
 	} else if (d.provfixbase) {

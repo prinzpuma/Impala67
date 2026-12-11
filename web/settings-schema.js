@@ -6,7 +6,7 @@ export const SETTINGS_LAST_SECTION_KEY = "impala67SettingsLastSection";
 
 export const SETTINGS_SECTIONS = [
 	{ id: "overview", label: "Übersicht", icon: "home", description: "KI, Sync, Backup, Speicher und Version auf einen Blick" },
-	{ id: "ai", label: "KI", icon: "sparkles", description: "Modell, Anbieter und lokale KI" },
+	{ id: "ai", label: "KI", icon: "sparkles", description: "Modelle, Quellen und lokale KI" },
 	{ id: "appearance", label: "Darstellung", icon: "appearance", description: "Design, Lesbarkeit und Startseite" },
 	{ id: "learning", label: "Lernen", icon: "graduation", description: "Lernverhalten, Pausen und Controller" },
 	{ id: "sync", label: "Sync & Backup", icon: "sync", description: "Live-Sync, Google Drive und Backups" },
@@ -40,7 +40,7 @@ export const SETTINGS_ITEMS = [
 	{ id: "related-pages", section: "appearance", group: "Oberfläche", label: "Verwandte Seiten", description: "Inhaltlich ähnliche Seiten unter jeder Notiz", keywords: "ähnlich verwandt vorschläge embedding notiz verknüpfung" },
 	{ id: "home-topics", section: "appearance", group: "Startseite", label: "Themen für den Tagesartikel", description: "Themen, über die der Tagesartikel schreibt", keywords: "artikel themen fächer startseite" },
 	{ id: "ai-models", section: "ai", group: "Modell", label: "Chat-Modell", description: "Modell suchen, wählen und als Favorit anheften", keywords: "llm modell provider quelle favorit stern status erreichbar online offline" },
-	{ id: "ai-sources", section: "ai", group: "Anbieter", label: "KI-Anbieter", description: "Impala AI, Gemini, OpenAI, LM Studio und eigene Endpunkte", keywords: "api key schlüssel token url endpoint anbieter quelle zugang verbindung testen" },
+	{ id: "ai-sources", section: "ai", group: "Quellen", label: "KI-Quellen", description: "Impala AI, Gemini, OpenAI, LM Studio und eigene Endpunkte", keywords: "api key schlüssel token url endpoint anbieter quelle zugang verbindung testen" },
 	{ id: "ai-embedding", section: "ai", group: "Lokale KI", label: "Semantische Suche", description: "Lokales Modell für die Suche nach Bedeutung", keywords: "rag vektor suche bekko embedding offline" },
 	{ id: "ai-tools", section: "ai", group: "Verhalten", label: "App-Werkzeuge erlauben", description: "Die KI darf Notizen suchen, lesen und ändern", keywords: "werkzeuge tools funktionen mitsenden" },
 	{ id: "ai-instructions", section: "ai", group: "Verhalten", label: "Eigene Anweisungen", description: "Tonfall und dauerhafte Vorgaben", keywords: "prompt system text" },

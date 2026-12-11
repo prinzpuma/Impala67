@@ -50,7 +50,7 @@ val SETTINGS_ITEMS = listOf(
     SettingsItem("appearance", "Oberfläche", "Themen für den Tagesartikel", "Themen, über die der Tagesartikel schreibt", "artikel themen fächer startseite"),
     SettingsItem("ai", "Aktives Modell", "Chat-Modell", "Aktives Modell suchen und auswählen", "llm modell provider quelle"),
     SettingsItem("ai", "Quellen", "KI-Quellen", "Impala AI, Gemini, OpenAI, LM Studio und eigene Endpunkte", "api key schlüssel token url endpoint anbieter"),
-    SettingsItem("ai", "Verhalten", "Tools mitsenden", "Der KI die App-Werkzeuge zur Verfügung stellen", "werkzeuge tools funktionen"),
+    SettingsItem("ai", "Verhalten", "App-Werkzeuge erlauben", "Die KI darf Notizen suchen, lesen und ändern", "werkzeuge tools funktionen"),
     SettingsItem("ai", "Verhalten", "Eigene Anweisungen", "Tonfall und dauerhafte Vorgaben", "prompt system text"),
     SettingsItem("learning", "Lernverhalten", "Lernverhalten", "Overlearning, Selbsteinschätzung und Lernanalyse", "karten telemetrie sicherheit confidence statistik"),
     SettingsItem("learning", "Lernverhalten", "Pausen-Erinnerung", "Erinnert nach 40 Minuten Lernen an eine kurze Pause", "pause karten lernzeit timer 40 min break reminder"),
@@ -96,7 +96,7 @@ fun SettingsSearchBox(onOpen: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(bottom = Space.s4)) {
         OutlinedTextField(
             query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-            placeholder = { Text("Einstellungen suchen…") },
+            placeholder = { Text("Einstellungen durchsuchen") },
             leadingIcon = { Icon(painterResource(R.drawable.ic_i_search), null, Modifier.size(18.dp)) },
         )
         if (query.isNotBlank() && hits.isEmpty()) {

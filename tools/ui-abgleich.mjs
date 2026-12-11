@@ -182,8 +182,8 @@ const NOCH_NICHT_NATIV = { "KI-Zeitstrahl": /^zeitstrahl/ };
 //   Protokollmeldungen der PWA-KI; in den Apps kommen sie aus dem Kern (core/impala-ai).
 // • Bereiche, die eine App bewusst anders löst (Systemfunktion statt PWA-Oberfläche): zählen nur für die andere App.
 const ANDERS_GELOEST = { ios: { "Scanner (iPad nutzt die Dokumentenkamera von VisionKit)": /^heft-scanner/ } };
-const NUR_PWA_DATEI = /^ai\.js$/;
-const NUR_PWA_TEXT = /IndexedDB|Service ?Worker|-Worker\b|Tesseract|KaTeX|Browser|Strg\+|⌘|Mausrad|HTTP/i;
+const NUR_PWA_DATEI = /^(ai|settings-shortcuts)\.js$/; // settings-shortcuts.js: Tastenkürzel-Liste (Tastatur am Rechner)
+const NUR_PWA_TEXT = /IndexedDB|Service ?Worker|-Worker\b|Tesseract|KaTeX|Browser|Strg\+|⌘|Mausrad|HTTP|Dev-Server|\.js\b|^App neu laden$/i;
 const all = [...texte.values()];
 const nativ = { android: all.filter((e) => e.android.size), ios: all.filter((e) => e.ios.size) };
 const nurIn = (e, re) => [...e.web].every((f) => re.test(f));

@@ -559,8 +559,8 @@ private struct AiBehaviorSection: View {
     var body: some View {
         SettingsCardGroup(title: "Verhalten") {
             SettingsSwitchRow(
-                title: "Tools mitsenden",
-                description: "Stellt der KI die App-Werkzeuge zur Verfügung",
+                title: "App-Werkzeuge erlauben",
+                description: "Die KI darf Notizen suchen, lesen und auf Wunsch ändern",
                 isOn: Binding(
                     get: { s.alwaysSendTools },
                     set: { AiSettings.patch(store.core, ["alwaysSendTools": $0]) }

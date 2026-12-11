@@ -141,7 +141,7 @@ struct SettingsSheet: View {
             HStack(spacing: 8) {
                 Icon("search", size: 15)
                     .foregroundStyle(Impala.text2)
-                TextField("Einstellungen suchen …", text: $searchQuery)
+                TextField("Einstellungen durchsuchen", text: $searchQuery)
                     .textFieldStyle(.plain)
                     .font(.system(size: TextSize.sm))
                     .foregroundStyle(Impala.text)
@@ -268,7 +268,7 @@ struct SettingsSheet: View {
                 HStack(spacing: 8) {
                     Icon("search", size: 15)
                         .foregroundStyle(Impala.text2)
-                    TextField("Einstellungen suchen …", text: $searchQuery)
+                    TextField("Einstellungen durchsuchen", text: $searchQuery)
                         .textFieldStyle(.plain)
                         .font(.system(size: TextSize.sm))
                         .foregroundStyle(Impala.text)

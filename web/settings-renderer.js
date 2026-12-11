@@ -26,6 +26,7 @@ import { STORAGE_TOOLS } from "./storage-tools.js";
 import { DB } from "./db.js";
 import { isBlobAlive } from "./sync-core.js";
 import { CORE } from "./rust-core.js";
+import { shortcutsHtml } from "./settings-shortcuts.js";
 
 const e = (value) => U.esc(String(value ?? ""));
 const plainVersion = (version) => String(version).replace(/^v/i, "");
@@ -149,7 +150,7 @@ function aiModelsGroup() {
 		'<span id="aiModelCount" class="settings-value"></span>' + iconButton("sync", "Modell-Liste neu laden", { id: "btnRefreshModels" }) + "</div>";
 	const list = '<div id="settingsModelList" class="settings-model-list"><div class="menu-note">Lädt …</div></div><p id="settingsModelHint" class="settings-footnote" hidden></p>';
 	const manual = '<div class="settings-inline-fields"><input id="inpCustomModel" type="text" placeholder="Modell-ID, z. B. gpt-5.6-luna" aria-label="Modell-ID" value="' + e(S.settings.aiModel || "") + '">' +
-		'<select id="inpCustomModelProv" aria-label="Anbieter">' + providers.map((p) => option(p.id, p.name || p.id, activeId)).join("") + "</select>" +
+		'<select id="inpCustomModelProv" aria-label="Quelle">' + providers.map((p) => option(p.id, p.name || p.id, activeId)).join("") + "</select>" +
 		UI.button("Übernehmen", { id: "btnApplyCustomModel", variant: "primary" }) + "</div>";
 	return UI.group("Modell", head + list, { id: "ai-models", footnote: "Mit dem Stern heftest du ein Modell an – Favoriten stehen auch im Modell-Menü des Chats ganz oben." }) +
 		UI.disclosure("Modell nicht in der Liste?", "Modell-ID von Hand eintragen", manual);
@@ -191,9 +192,9 @@ function aiSourcesGroup(openId) {
 	const missing = PROVIDER_PRESETS.filter((p) => !providers.some((x) => x.id === p.id));
 	const add = '<div class="settings-provider-add"><span>Hinzufügen</span>' +
 		missing.map((p) => '<button type="button" class="chip" data-provpreset="' + e(p.id) + '">' + icon("plus") + e(p.name) + "</button>").join("") +
-		'<button type="button" class="chip" id="btnAddProvider">' + icon("plus") + "Eigener Anbieter</button></div>";
-	const empty = providers.length ? "" : '<div class="settings-empty">Noch kein Anbieter – wähle unten einen aus.</div>';
-	return UI.group("Anbieter", empty + providers.map((p) => providerCard(p, activeId, openId)).join("") + add, { id: "ai-sources" });
+		'<button type="button" class="chip" id="btnAddProvider">' + icon("plus") + "Eigene Quelle</button></div>";
+	const empty = providers.length ? "" : '<div class="settings-empty">Noch keine Quelle – wähle unten eine aus.</div>';
+	return UI.group("Quellen", empty + providers.map((p) => providerCard(p, activeId, openId)).join("") + add, { id: "ai-sources" });
 }
 
 export function localEmbeddingStatusView({ configured, cached, partial, sizeMb = 165, checking = false }) {
@@ -243,7 +244,7 @@ function renderAi() {
 	const hero = '<div id="aiStatusSettings" class="settings-hero is-' + view.tone + '" role="status">' + aiStatusHtml(view) + "</div>";
 	const behavior = UI.toggle("inpAlwaysTools", "App-Werkzeuge erlauben", "Die KI darf Notizen suchen, lesen und auf Wunsch ändern", S.settings.alwaysSendTools !== false, { anchor: "ai-tools" }) +
 		UI.field("Eigene Anweisungen", "inpCustomInstructions", S.settings.customInstructions || "", { anchor: "ai-instructions", explicit: true, multiline: true, rows: 4, stacked: true, description: "Tonfall, Fach und dauerhafte Vorlieben – gilt für jeden Chat", placeholder: "z. B. Antworte kurz und auf Deutsch." });
-	return UI.page("KI", "Wähle ein Modell und richte die Anbieter ein, über die es läuft.",
+	return UI.page("KI", "Wähle ein Modell und richte die Quellen ein, über die es läuft.",
 		hero + aiModelsGroup() + aiSourcesGroup(S.settingsOpenProvider || "") + UI.group("Verhalten", behavior) + localAiGroup() + UI.saveBar());
 }
 
@@ -399,42 +400,6 @@ export function refreshCloudflareStatusUi() {
 }
 
 // ---------- App & Speicher ----------
-function shortcutsHtml() {
-	const sections = [
-		["Navigation & Ansicht", [
-			["Suche & Befehlsmenü", ["Strg", "K"]],
-			["Treffer im neuen Tab öffnen", ["⇧", "↵"]],
-			["Seitenleiste ein-/ausklappen", ["Strg", "B"]],
-			["Direkt zu offenem Tab wechseln", ["Strg", "1–9"]],
-			["Neuen Tab öffnen", ["Alt", "T"]],
-			["Im Verlauf zurück / vor", ["Alt", "← / →"]],
-			["Geteilte Ansicht (Split-View)", ["Alt", "S"]],
-			["Seite in rechter Spalte öffnen", ["Alt", "Klick"]],
-			["Spracheingabe für KI-Coach", ["Alt", "Leertaste"]],
-			["Menüs, Suche oder Dialog schließen", ["Esc"]],
-		]],
-		["Editor", [
-			["Block-Menü an der Schreibmarke", ["/"]],
-			["Fett / Kursiv / Unterstrichen", ["Strg", "B / I / U"]],
-			["Inline-Code", ["Strg", "E"]],
-			["Durchgestrichen", ["Strg", "⇧", "S"]],
-			["Rückgängig / Wiederholen", ["Strg", "Z / Y"]],
-			["Block bzw. ganze Seite markieren", ["Strg", "A"]],
-		]],
-		["Karteikarten", [
-			["Antwort zeigen / als „Gut“ bewerten", ["Leertaste", "↵"]],
-			["Bewerten (Nochmal · Schwer · Gut · Einfach)", ["1–4"]],
-		]],
-	];
-	return sections.map(([head, list]) =>
-		'<div class="settings-sc-block"><h4 class="settings-sc-head">' + e(head) + "</h4>" +
-		list.map(([label, keys]) =>
-			'<div class="settings-sc-row"><span>' + e(label) + '</span><span class="settings-sc-keys">' +
-			keys.map((k) => "<kbd>" + e(k) + "</kbd>").join("") + "</span></div>"
-		).join("") + "</div>"
-	).join("");
-}
-
 function renderApp(vm) {
 	const storageMeter = '<span class="progress settings-meter" aria-hidden="true"><span id="settingsStorageBar"></span></span>';
 	const storageRow = UI.row({
@@ -661,5 +626,5 @@ export function renderSettingsModelList({ favSet = new Set(), presets = [] } = {
 	}
 	host.innerHTML = body || (q
 		? '<div class="menu-note">Kein Modell passt zu „' + e(q) + "“.</div>"
-		: '<div class="menu-note">Keine Modelle erreichbar. Richte unten einen Anbieter ein oder trag die Modell-ID von Hand ein.</div>');
+		: '<div class="menu-note">Keine Modelle erreichbar. Richte unten eine Quelle ein oder trag die Modell-ID von Hand ein.</div>');
 }

@@ -5,43 +5,43 @@
 Automatischer Abgleich aller sichtbaren Texte (Buttons, Titel, Dialoge, Einstellungen, Hinweise). Die PWA ist die Vorlage:
 Fehlt ein PWA-Text in einer App, fehlt dort meist der Dialog oder die Funktion – oder die App hat einen älteren Wortlaut.
 Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle Texte mit ✓/✗ in der Konsole.
-Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bruchstücke ohne Treffer 26 · Scanner (iPad nutzt die Dokumentenkamera von VisionKit) 51 · KI-Zeitstrahl 248.
+Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bruchstücke ohne Treffer 25 · Scanner (iPad nutzt die Dokumentenkamera von VisionKit) 51 · KI-Zeitstrahl 248.
 
-**1824 PWA-Texte** · Android hat 900 von 1824 (49 %) · iPad hat 744 von 1773 (42 %)
+**1796 PWA-Texte** · Android hat 908 von 1796 (51 %) · iPad hat 756 von 1745 (43 %)
 
 ## Übersicht
 
 | PWA-Datei | Texte | fehlt Android | fehlt iPad | Gegenstück Android | Gegenstück iPad |
 |---|---:|---:|---:|---|---|
-| [settings-renderer.js](#settings-rendererjs) | 276 | 129 | 140 | SettingsAppearance.kt | SettingsSheet.swift |
-| [settings.js](#settingsjs) | 107 | 76 | 87 | SettingsCloudflare.kt | SettingsSheet.swift |
+| [settings-renderer.js](#settings-rendererjs) | 249 | 100 | 108 | SettingsAppearance.kt | SettingsSheet.swift |
+| [settings.js](#settingsjs) | 106 | 74 | 84 | SettingsCloudflare.kt | SettingsSheet.swift |
 | [experimente.js](#experimentejs) | 72 | 57 | 50 | Feynman.kt | Feynman.swift |
 | [render-anki.js](#render-ankijs) | 112 | 57 | 48 | ReviewParts.kt | CardsScreen.swift |
 | [controller.js](#controllerjs) | 51 | 46 | 42 | HeftPagesSheet.kt | SettingsLearning.swift |
 | [graph.js](#graphjs) | 60 | 13 | 59 | GraphViewModel.kt | GraphView.swift |
-| [settings-schema.js](#settings-schemajs) | 92 | 28 | 21 | SettingsSearch.kt | SettingsSearch.swift |
 | [render-chat.js](#render-chatjs) | 86 | 23 | 25 | ChatParts.kt | ChatParts.swift |
 | [render.js](#renderjs) | 81 | 19 | 28 | DeskPageActions.kt | NoteEditor.swift |
 | [fach.js](#fachjs) | 23 | 23 | 22 | – | HomeWeek.swift |
 | [editor.js](#editorjs) | 30 | 21 | 21 | BlockView.kt | BlockOps.swift |
 | [sync-cloudflare.js](#sync-cloudflarejs) | 23 | 21 | 20 | CloudSyncController.kt | SyncController.swift |
 | [pdfs.js](#pdfsjs) | 26 | 17 | 21 | PdfViewer.kt | PdfScreen.swift |
+| [settings-schema.js](#settings-schemajs) | 91 | 23 | 15 | SettingsSearch.kt | SettingsSearch.swift |
 | [boot.js](#bootjs) | 20 | 19 | 18 | SettingsAiModels.kt | SettingsAi.swift |
 | [heft-scanner-ui.js](#heft-scanner-uijs) | 57 | 33 | 1 | ImpalaScanner.kt | HeftExport.swift |
 | [extras.js](#extrasjs) | 47 | 12 | 21 | CardTransferDialogs.kt | CardTransfer.swift |
 | [app-click-anki.js](#app-click-ankijs) | 20 | 16 | 16 | CardArchiveScreen.kt | CardEditorSheet.swift |
 | [drive.js](#drivejs) | 17 | 16 | 16 | DriveController.kt | DriveController.swift |
-| [settings-action-state.js](#settings-action-statejs) | 21 | 15 | 16 | SettingsData.kt | SettingsSheet.swift |
-| [Allgemein (in vielen Dialogen)](#allgemein-in-vielen-dialogen) | 87 | 13 | 17 | HeftPagesSheet.kt | ShellSheets.swift |
+| [Allgemein (in vielen Dialogen)](#allgemein-in-vielen-dialogen) | 88 | 13 | 17 | HeftPagesSheet.kt | ShellSheets.swift |
 | [chat-fullscreen.js](#chat-fullscreenjs) | 26 | 13 | 17 | ChatList.kt | ChatModel.swift |
 | [schulnoten.js](#schulnotenjs) | 16 | 15 | 15 | DatabaseView.kt | DatabaseView.swift |
 | [library.js](#libraryjs) | 51 | 16 | 13 | LibraryDialogs.kt | HeftShelf.swift |
+| [settings-action-state.js](#settings-action-statejs) | 20 | 14 | 15 | SettingsData.kt | SettingsSheet.swift |
 | [lernmuster.js](#lernmusterjs) | 25 | 3 | 25 | StatsScreen.kt | – |
 | [index.html](#indexhtml) | 26 | 12 | 15 | DeskAiPanel.kt | AiPanel.swift |
-| [tools.js](#toolsjs) | 11 | 11 | 11 | – | – |
 | [app-click-pages.js](#app-click-pagesjs) | 15 | 7 | 13 | TrashScreen.kt | ShellSheets.swift |
 | [heft-import.js](#heft-importjs) | 19 | 5 | 15 | HeftTransfer.kt | HeftScreen.swift |
 | [lernzeit.js](#lernzeitjs) | 14 | 7 | 12 | LearningTracker.kt | IdleAnimal.swift |
+| [tools.js](#toolsjs) | 9 | 9 | 9 | – | – |
 | [updater.js](#updaterjs) | 10 | 9 | 9 | SettingsUpdate.kt | SettingsSheet.swift |
 | [heft-actions.js](#heft-actionsjs) | 12 | 9 | 8 | HeftPagesSheet.kt | HeftPagesSheet.swift |
 | [drive-status.js](#drive-statusjs) | 10 | 8 | 8 | SettingsDrive.kt | SettingsDrive.swift |
@@ -50,7 +50,7 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | [qr-scanner.js](#qr-scannerjs) | 10 | 8 | 8 | ImpalaScanner.kt | CloudflarePairing.swift |
 | [split-view.js](#split-viewjs) | 9 | 8 | 8 | LinkMenu.kt | EditorMenus.swift |
 | [anki-stats.js](#anki-statsjs) | 44 | – | 15 | StatsScreen.kt | StatsScreen.swift |
-| [home-article.js](#home-articlejs) | 20 | 15 | – | HomeArticle.kt | HomeArticle.swift |
+| [home-article.js](#home-articlejs) | 19 | 15 | – | HomeArticle.kt | HomeArticle.swift |
 | [asset-loader.js](#asset-loaderjs) | 7 | 7 | 7 | – | – |
 | [heft-export.js](#heft-exportjs) | 17 | 6 | 8 | HeftTransfer.kt | HeftExport.swift |
 | [search.js](#searchjs) | 21 | 7 | 7 | SearchModel.kt | ShellSheets.swift |
@@ -76,7 +76,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | [conflict-ui.js](#conflict-uijs) | 20 | 3 | 3 | ConflictCompare.kt | ConflictCompare.swift |
 | [home-view.js](#home-viewjs) | 40 | 3 | 3 | HomeStats.kt | HomeScreen.swift |
 | [rag.js](#ragjs) | 3 | 3 | 3 | – | – |
-| [rich-content.js](#rich-contentjs) | 4 | 3 | 3 | BlockView.kt | BlockViews.swift |
 | [tabs.js](#tabsjs) | 3 | 3 | 3 | – | – |
 | [heft-lasso.js](#heft-lassojs) | 3 | 2 | 3 | ChatList.kt | – |
 | [heft-pages-ui.js](#heft-pages-uijs) | 8 | 1 | 4 | HeftPagesSheet.kt | HeftPagesSheet.swift |
@@ -84,6 +83,8 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | [app-dialogs.js](#app-dialogsjs) | 2 | 2 | 2 | – | – |
 | [md-html.js](#md-htmljs) | 2 | 2 | 2 | – | – |
 | [qrcode.js](#qrcodejs) | 2 | 2 | 2 | – | – |
+| [rich-content.js](#rich-contentjs) | 3 | 2 | 2 | BlockView.kt | BlockViews.swift |
+| [settings-shortcuts.js](#settings-shortcutsjs) | 4 | 2 | 2 | InlineFormat.kt | BlockTextView.swift |
 | [zeitstrahl-refresh.js](#zeitstrahl-refreshjs) | 4 | 4 | – | – | ReviewScreen.swift |
 | [db-view.js](#db-viewjs) | 12 | 2 | 1 | DatabaseView.kt | DatabaseView.swift |
 | [editor-menus.js](#editor-menusjs) | 17 | 1 | 2 | EditorBlockCommands.kt | NoteCommands.swift |
@@ -112,7 +113,7 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | [telemetrie.js](#telemetriejs) | 2 | – | 2 | strings.xml | – |
 | [util.js](#utiljs) | 1 | 1 | 1 | – | – |
 | [zeitstrahl-tools.js](#zeitstrahl-toolsjs) | 1 | 1 | 1 | – | – |
-| [zeitstrahl.js](#zeitstrahljs) | 3 | 1 | 1 | SettingsAiModels.kt | SettingsDrive.swift |
+| [zeitstrahl.js](#zeitstrahljs) | 2 | 1 | 1 | LearningTracker.kt | SettingsDrive.swift |
 | [related-pages.js](#related-pagesjs) | 3 | – | 1 | PageFooter.kt | NoteFooter.swift |
 | [zeitstrahl-dialogs.js](#zeitstrahl-dialogsjs) | 1 | 1 | – | – | CardsScreen.swift |
 | [chat-start.js](#chat-startjs) | 13 | – | – | ChatView.kt | ChatView.swift |
@@ -124,7 +125,7 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 
 ### settings-renderer.js
 
-276 Texte · Android 53 % · iPad 49 %
+249 Texte · Android 60 % · iPad 57 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
@@ -133,29 +134,20 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Aktiv | ✗ | ✓ |
 | Aktiviert · prüfe den lokalen Modell-Cache … | ✗ | ✗ |
 | Als Favorit anheften | ✗ | ✗ |
-| Alt | ✗ | ✗ |
-| Anbieter | ✗ | ✗ |
-| Antwort zeigen / als „Gut“ bewerten | ✗ | ✗ |
 | API-Schlüssel | ✗ | ✓ |
-| API-Schlüssel bleiben nur auf diesem Gerät | ✗ | ✗ |
-| API-Schlüssel reisen verschlüsselt mit auf deine eigenen Geräte | ✗ | ✗ |
+| API-Schlüssel bleiben nur auf diesem Gerät | ✗ | ✓ |
+| API-Schlüssel reisen verschlüsselt mit auf deine eigenen Geräte | ✗ | ✓ |
 | App-Shell, Reader-Bibliotheken und temporäre Caches. Alte App-Versionen räumt das Update selbst weg. | ✗ | ✗ |
 | App-Updates | ✓ | ✗ |
-| App-Werkzeuge erlauben | ✗ | ✗ |
-| Auf dem lokalen Dev-Server immer aktiv | ✗ | ✗ |
 | Auffälligkeit | ✗ | ✗ |
 | Auffälligkeiten | ✓ | ✗ |
 | Aussehen, Lesbarkeit und was die Startseite zeigt. | ✗ | ✗ |
-| B / I / U | ✗ | ✗ |
 | Belegt auf deinem Sync-Server (Limit | ✗ | ✗ |
 | Belegter Speicher | ✗ | ✗ |
 | Bereich als Markdown | ✗ | ✗ |
 | Bereit für die Offline-Suche · ca. | ✗ | ✗ |
-| Bewerten (Nochmal · Schwer · Gut · Einfach) | ✗ | ✗ |
 | Bilder ohne Heftseite | ✗ | ✗ |
 | Bleibt nur auf diesem Gerät | ✗ | ✗ |
-| Block bzw. ganze Seite markieren | ✗ | ✗ |
-| Block-Menü an der Schreibmarke | ✗ | ✗ |
 | Caches & Offline-Dateien | ✗ | ✗ |
 | Dateien | ✓ | ✗ |
 | Dateien doppelt im Cache | ✗ | ✗ |
@@ -163,31 +155,24 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Dein Impala-Sync-Server | ✗ | ✗ |
 | Der letzte Download war unvollständig · vorhandene Teile werden weiterverwendet | ✗ | ✗ |
 | Diagnose kopieren | ✓ | ✗ |
-| Die KI darf Notizen suchen, lesen und auf Wunsch ändern | ✗ | ✗ |
-| Direkt zu offenem Tab wechseln | ✗ | ✗ |
 | Dokumente & PDFs | ✗ | ✗ |
 | Download fortsetzen | ✗ | ✗ |
 | Download nötig (ca. | ✗ | ✗ |
-| Editor | ✗ | ✗ |
-| Eigener Anbieter | ✗ | ✗ |
+| Eigene Quelle | ✗ | ✗ |
 | Eingebettete Folien, Fotos und Strichdaten. | ✗ | ✗ |
 | Einmaliger Download (ca. | ✗ | ✗ |
 | Einrichtung erforderlich | ✗ | ✗ |
-| Einstellungen durchsuchen | ✗ | ✗ |
 | Einstellungen schließen | ✗ | ✗ |
 | Einstellungsbereiche | ✗ | ✗ |
 | Ende-zu-Ende verschlüsselt (AES-GCM, 256 Bit). Der Server sieht nie Klartext. | ✓ | ✗ |
 | Erfasst lokal Hänger in Eingabe, Rendern und Sync sowie App- und KI-Fehler – nie Inhalte oder Zugangsdaten | ✗ | ✗ |
 | Erste Zeile im Inhaltsbereich | ✗ | ✗ |
-| Esc | ✗ | ✗ |
 | Events | ✗ | ✗ |
-| Fett / Kursiv / Unterstrichen | ✗ | ✗ |
 | Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Scan-Texterkennung | ✗ | ✗ |
 | Für Suche aktivieren | ✗ | ✗ |
 | Gamepad, Tastenhinweise, Vibration und Tastenbelegung | ✓ | ✗ |
 | GB | ✗ | ✗ |
 | Gespeichert | ✓ | ✗ |
-| Geteilte Ansicht (Split-View) | ✗ | ✗ |
 | Gilt appweit | ✓ | ✗ |
 | Google Client-ID | ✗ | ✓ |
 | Google meldet dich nach einer Stunde ab – ein Tipp sichert weiter | ✗ | ✗ |
@@ -198,8 +183,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Hinzufügen | ✗ | ✗ |
 | Holt aus dem Drive-Backup, was diesem Gerät fehlt. Löscht nichts. | ✓ | ✗ |
 | Horizontale Leiste über dem Inhalt | ✗ | ✗ |
-| Im Verlauf zurück / vor | ✗ | ✗ |
-| Inline-Code | ✗ | ✗ |
 | Intervall | ✗ | ✓ |
 | Intervall für automatische Synchronisierung | ✗ | ✗ |
 | JSON exportieren | ✓ | ✗ |
@@ -208,20 +191,17 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Kein Modell passt zu „ | ✗ | ✓ |
 | Keine Caches erfasst | ✗ | ✗ |
 | Keine Hefte vorhanden | ✗ | ✗ |
-| Keine Modelle erreichbar. Richte unten einen Anbieter ein oder trag die Modell-ID von Hand ein. | ✗ | ✗ |
+| Keine Modelle erreichbar. Richte unten eine Quelle ein oder trag die Modell-ID von Hand ein. | ✗ | ✗ |
 | Keine PDFs vorhanden | ✗ | ✗ |
-| KI-Schlüssel mitsynchronisieren | ✗ | ✗ |
-| Klick | ✗ | ✗ |
+| KI-Schlüssel mitsynchronisieren | ✗ | ✓ |
 | Komfortabel ist der Standard, Kompakt zeigt mehr auf einmal | ✗ | ✗ |
 | Kopfzeile | ✗ | ✗ |
 | Leer lassen, wenn keiner nötig ist | ✗ | ✗ |
-| Leertaste | ✗ | ✗ |
 | Lernanalyse als JSON | ✗ | ✗ |
 | MB | ✓ | ✗ |
 | MB (0 %) | ✗ | ✗ |
 | MB), danach ist die Offline-Suche wieder da | ✗ | ✗ |
 | MCP-Live-Bridge | ✗ | ✗ |
-| Menüs, Suche oder Dialog schließen | ✗ | ✗ |
 | Messpunkt | ✗ | ✗ |
 | Messpunkte | ✓ | ✗ |
 | Mit dem Stern heftest du ein Modell an – Favoriten stehen auch im Modell-Menü des Chats ganz oben. | ✗ | ✗ |
@@ -232,10 +212,9 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Modell-ID von Hand eintragen | ✗ | ✗ |
 | Modell-ID, z. B. gpt-5.6-luna | ✗ | ✗ |
 | Modell-Liste neu laden | ✗ | ✓ |
-| Navigation & Ansicht | ✗ | ✗ |
 | Nicht verfügbar | ✗ | ✗ |
 | Noch | ✓ | ✗ |
-| Noch kein Anbieter – wähle unten einen aus. | ✗ | ✗ |
+| Noch keine Quelle – wähle unten eine aus. | ✗ | ✗ |
 | Nur sichern | ✓ | ✗ |
 | OAuth-Webclient-ID | ✗ | ✓ |
 | OpenAI-kompatibler Endpunkt | ✗ | ✓ |
@@ -248,10 +227,7 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Reist verschlüsselt mit auf deine eigenen Geräte (Sync & Backup) | ✗ | ✗ |
 | Reiter | ✗ | ✗ |
 | Reiter, die am Inhalt hängen (Komfortabel, Tabs oben) | ✗ | ✗ |
-| Rückgängig / Wiederholen | ✗ | ✗ |
-| Seite in rechter Spalte öffnen | ✗ | ✗ |
 | Seitenbaum als ZIP mit Markdown-Dateien | ✗ | ✗ |
-| Seitenleiste ein-/ausklappen | ✗ | ✗ |
 | Semantische Suche (Bekko a8m) | ✓ | ✗ |
 | Speicher im Blick behalten, Tastenkürzel nachschlagen und die App aktuell halten. | ✗ | ✗ |
 | Speicher wird analysiert … | ✗ | ✗ |
@@ -260,29 +236,25 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Speicher-Kontrolle | ✗ | ✗ |
 | Speicher-Kontrolle: nichts doppelt oder verwaist. | ✗ | ✗ |
 | Speichern & testen | ✗ | ✗ |
-| Spracheingabe für KI-Coach | ✗ | ✗ |
 | Startseite | ✗ | ✓ |
-| Strg | ✗ | ✗ |
-| Suche & Befehlsmenü | ✗ | ✗ |
 | Sync & Verlauf | ✗ | ✗ |
 | Sync-Schlüssel (E2EE) | ✓ | ✗ |
 | Tab-Stil | ✗ | ✗ |
 | Tastenkürzel | ✗ | ✗ |
 | Tonfall, Fach und dauerhafte Vorlieben – gilt für jeden Chat | ✗ | ✗ |
-| Treffer im neuen Tab öffnen | ✗ | ✗ |
 | Updates werden nur auf Wunsch geprüft | ✓ | ✗ |
 | Verdichten & aufräumen | ✗ | ✗ |
 | Vertikale Tabs in der Seitenleiste, offene Seiten im Baum markiert | ✗ | ✗ |
 | Verweise auf entfernte Bilder | ✗ | ✗ |
 | Vorschläge | ✗ | ✗ |
-| Wähle ein Modell und richte die Anbieter ein, über die es läuft. | ✗ | ✗ |
+| Wähle ein Modell und richte die Quellen ein, über die es läuft. | ✗ | ✗ |
 | Wird berechnet … | ✓ | ✗ |
 | Worker-URL | ✗ | ✓ |
 | z. B. Antworte kurz und auf Deutsch. | ✗ | ✓ |
 
 ### settings.js
 
-107 Texte · Android 29 % · iPad 19 %
+106 Texte · Android 30 % · iPad 21 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
@@ -293,7 +265,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Alle Seiten löschen | ✓ | ✗ |
 | Alle Seiten wurden gelöscht — die App lädt neu. | ✗ | ✗ |
 | Alles löschen | ✓ | ✗ |
-| Anbieter entfernen? | ✗ | ✗ |
 | Änderungen | ✗ | ✗ |
 | Änderungen importiert — die App lädt neu. | ✗ | ✗ |
 | Änderungen verwerfen? | ✗ | ✗ |
@@ -310,7 +281,7 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Cloudflare Echtzeit-Sync erfolgreich verbunden! | ✗ | ✗ |
 | Cloudflare-Sync abgeschlossen. | ✗ | ✗ |
 | Cloudflare-Sync getrennt. | ✗ | ✗ |
-| diesen Anbieter | ✗ | ✗ |
+| diese Quelle | ✗ | ✗ |
 | Drive sichert jetzt nur. | ✗ | ✗ |
 | Drive synchronisiert jetzt mit anderen Geräten. | ✗ | ✗ |
 | Du hast Änderungen noch nicht gespeichert. | ✗ | ✗ |
@@ -348,11 +319,11 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Modell übernommen | ✗ | ✗ |
 | Modelle werden geladen… | ✗ | ✗ |
 | Name gespeichert. | ✓ | ✗ |
-| Neuer Anbieter | ✗ | ✗ |
 | Original-PDFs auslagern | ✗ | ✗ |
 | PDF(s) (ca. | ✗ | ✗ |
 | PDF(s) erfolgreich ausgelagert (~ | ✗ | ✗ |
 | PDFs auslagern | ✗ | ✗ |
+| Quelle entfernen? | ✗ | ✓ |
 | Semantische Suche aktiviert. | ✗ | ✗ |
 | Status konnte nicht ermittelt werden | ✗ | ✗ |
 | Sync abgeschlossen — alles aktuell. | ✗ | ✗ |
@@ -366,7 +337,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Ungültige Verbindungsdaten im QR-Code. | ✓ | ✗ |
 | Update fehlgeschlagen | ✗ | ✗ |
 | Update-Check fehlgeschlagen. | ✗ | ✗ |
-| Update-Modul nicht geladen (updater.js) | ✗ | ✗ |
 | URL unvollständig | ✗ | ✗ |
 | Verbinden & Synchronisieren | ✗ | ✗ |
 | Verbindung fehlgeschlagen. Prüfe URL und Konfiguration. | ✗ | ✗ |
@@ -624,42 +594,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Ziel auswählen | ✓ | ✗ |
 | Zugehörige Karten lernen | ✓ | ✗ |
 
-### settings-schema.js
-
-92 Texte · Android 70 % · iPad 77 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Aktionen an Controller-Tasten binden | ✗ | ✗ |
-| Anbieter | ✗ | ✗ |
-| API-Schlüssel lokal behalten oder auf eigene Geräte übertragen | ✗ | ✓ |
-| App mit einem KI-Assistenten auf diesem Rechner verbinden | ✗ | ✗ |
-| App-Updates | ✓ | ✗ |
-| App-Werkzeuge erlauben | ✗ | ✗ |
-| Controller | ✗ | ✓ |
-| Deadzone & HID | ✗ | ✗ |
-| Design, Lesbarkeit und Startseite | ✗ | ✗ |
-| Die KI darf Notizen suchen, lesen und ändern | ✗ | ✗ |
-| Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Scan-Texterkennung | ✗ | ✗ |
-| Gamepad verbinden, Tastenhinweise und Vibration | ✗ | ✓ |
-| Google Client-ID | ✗ | ✓ |
-| KI-Anbieter | ✗ | ✗ |
-| KI-Schlüssel mitsynchronisieren | ✗ | ✗ |
-| Lokales Modell für die Suche nach Bedeutung | ✗ | ✗ |
-| MCP-Live-Bridge | ✗ | ✗ |
-| Modell suchen, wählen und als Favorit anheften | ✗ | ✗ |
-| Modell, Anbieter und lokale KI | ✗ | ✗ |
-| OAuth-Webclient für Google Drive | ✗ | ✓ |
-| Optionale KI-gestützte Lernmodi | ✗ | ✓ |
-| Privatsphäre | ✗ | ✗ |
-| Rohe Achsen und nicht standardisierte Controller | ✗ | ✗ |
-| Speicher und Updates | ✗ | ✗ |
-| Startseite | ✗ | ✓ |
-| Tab-Stil | ✗ | ✗ |
-| Tabs als erste Zeile im Inhalt oder als Reiter, die am Inhalt hängen | ✗ | ✗ |
-| Tastenbelegung | ✗ | ✓ |
-| Version prüfen und Update installieren | ✗ | ✗ |
-
 ### render-chat.js
 
 86 Texte · Android 73 % · iPad 71 %
@@ -849,6 +783,37 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Vollbild umschalten | ✗ | ✗ |
 | Vorhandene Seiten der App | ✗ | ✗ |
 
+### settings-schema.js
+
+91 Texte · Android 75 % · iPad 84 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Aktionen an Controller-Tasten binden | ✗ | ✗ |
+| API-Schlüssel lokal behalten oder auf eigene Geräte übertragen | ✗ | ✓ |
+| App mit einem KI-Assistenten auf diesem Rechner verbinden | ✗ | ✗ |
+| App-Updates | ✓ | ✗ |
+| Controller | ✗ | ✓ |
+| Deadzone & HID | ✗ | ✗ |
+| Design, Lesbarkeit und Startseite | ✗ | ✗ |
+| Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Scan-Texterkennung | ✗ | ✗ |
+| Gamepad verbinden, Tastenhinweise und Vibration | ✗ | ✓ |
+| Google Client-ID | ✗ | ✓ |
+| KI-Schlüssel mitsynchronisieren | ✗ | ✓ |
+| Lokales Modell für die Suche nach Bedeutung | ✗ | ✗ |
+| MCP-Live-Bridge | ✗ | ✗ |
+| Modell suchen, wählen und als Favorit anheften | ✗ | ✗ |
+| OAuth-Webclient für Google Drive | ✗ | ✓ |
+| Optionale KI-gestützte Lernmodi | ✗ | ✓ |
+| Privatsphäre | ✗ | ✗ |
+| Rohe Achsen und nicht standardisierte Controller | ✗ | ✗ |
+| Speicher und Updates | ✗ | ✗ |
+| Startseite | ✗ | ✓ |
+| Tab-Stil | ✗ | ✗ |
+| Tabs als erste Zeile im Inhalt oder als Reiter, die am Inhalt hängen | ✗ | ✗ |
+| Tastenbelegung | ✗ | ✓ |
+| Version prüfen und Update installieren | ✗ | ✗ |
+
 ### boot.js
 
 20 Texte · Android 5 % · iPad 10 %
@@ -991,32 +956,9 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Offline – die Google-Anmeldung benötigt eine Internetverbindung. | ✗ | ✗ |
 | Sync fehlgeschlagen | ✗ | ✗ |
 
-### settings-action-state.js
-
-21 Texte · Android 29 % · iPad 24 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| App neu laden | ✗ | ✗ |
-| Backup wird erstellt… | ✗ | ✗ |
-| Cloudflare einrichten | ✗ | ✗ |
-| Cloudflare erneut verbinden | ✗ | ✗ |
-| Cloudflare synchronisieren | ✗ | ✗ |
-| Cloudflare synchronisiert… | ✗ | ✗ |
-| Cloudflare verbinden & synchronisieren | ✗ | ✗ |
-| Cloudflare verbindet… | ✗ | ✗ |
-| Daten liegen nur auf diesem Gerät | ✗ | ✗ |
-| Drive einrichten | ✗ | ✗ |
-| Drive synchronisieren | ✗ | ✗ |
-| Live-Sync aktiv · noch keine eigene Sicherung | ✗ | ✗ |
-| Mit Google anmelden & synchronisieren | ✗ | ✗ |
-| Nach Updates suchen | ✓ | ✗ |
-| Noch kein Backup | ✗ | ✗ |
-| Update installieren | ✗ | ✗ |
-
 ### Allgemein (in vielen Dialogen)
 
-87 Texte · Android 85 % · iPad 80 %
+88 Texte · Android 85 % · iPad 81 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
@@ -1111,6 +1053,28 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Ordneroptionen | ✗ | ✓ |
 | Vorlage | ✗ | ✗ |
 
+### settings-action-state.js
+
+20 Texte · Android 30 % · iPad 25 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Backup wird erstellt… | ✗ | ✗ |
+| Cloudflare einrichten | ✗ | ✗ |
+| Cloudflare erneut verbinden | ✗ | ✗ |
+| Cloudflare synchronisieren | ✗ | ✗ |
+| Cloudflare synchronisiert… | ✗ | ✗ |
+| Cloudflare verbinden & synchronisieren | ✗ | ✗ |
+| Cloudflare verbindet… | ✗ | ✗ |
+| Daten liegen nur auf diesem Gerät | ✗ | ✗ |
+| Drive einrichten | ✗ | ✗ |
+| Drive synchronisieren | ✗ | ✗ |
+| Live-Sync aktiv · noch keine eigene Sicherung | ✗ | ✗ |
+| Mit Google anmelden & synchronisieren | ✗ | ✗ |
+| Nach Updates suchen | ✓ | ✗ |
+| Noch kein Backup | ✗ | ✗ |
+| Update installieren | ✗ | ✗ |
+
 ### lernmuster.js
 
 25 Texte · Android 88 % · iPad 0 %
@@ -1165,24 +1129,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | PDF oder Bild anhängen | ✓ | ✗ |
 | Seiten oder Personen erwähnen… | ✗ | ✗ |
 | Wissensgraph — Seiten & Verknüpfungen mit FSRS-Färbung | ✗ | ✗ |
-
-### tools.js
-
-11 Texte · Android 0 % · iPad 0 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| ask_choice muss interaktiv im Chat beantwortet werden (Agent-Loop). | ✗ | ✗ |
-| Bedeutungssuche ohne Treffer — Stichwortsuche verwendet. | ✗ | ✗ |
-| Die Rückseite ist bereits aufgedeckt. | ✗ | ✗ |
-| Die Rückseite ist noch NICHT aufgedeckt — die Antwort nicht verraten, außer der Nutzer bittet ausdrücklich darum. | ✗ | ✗ |
-| Kein Embedding-Modell konfiguriert — Stichwortsuche verwendet. | ✗ | ✗ |
-| Mathe-Modul (math.js) konnte nicht geladen werden. Internetverbindung für den Erstabruf erforderlich. | ✗ | ✗ |
-| Mathe-Modul (math.js) nicht geladen — evtl. noch offline/kein Netz beim ersten Start. | ✗ | ✗ |
-| Numerisch berechnet (Simpson-Regel) — kein symbolisches Ergebnis. | ✗ | ✗ |
-| Rechenfehler | ✗ | ✗ |
-| Unbekanntes Tool | ✗ | ✗ |
-| Undo-Daten fehlen. | ✗ | ✗ |
 
 ### app-click-pages.js
 
@@ -1244,6 +1190,22 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Pause machen | ✗ | ✗ |
 | Weiterlernen | ✓ | ✗ |
 | Zeit für eine kurze Pause? | ✓ | ✗ |
+
+### tools.js
+
+9 Texte · Android 0 % · iPad 0 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| ask_choice muss interaktiv im Chat beantwortet werden (Agent-Loop). | ✗ | ✗ |
+| Bedeutungssuche ohne Treffer — Stichwortsuche verwendet. | ✗ | ✗ |
+| Die Rückseite ist bereits aufgedeckt. | ✗ | ✗ |
+| Die Rückseite ist noch NICHT aufgedeckt — die Antwort nicht verraten, außer der Nutzer bittet ausdrücklich darum. | ✗ | ✗ |
+| Kein Embedding-Modell konfiguriert — Stichwortsuche verwendet. | ✗ | ✗ |
+| Numerisch berechnet (Simpson-Regel) — kein symbolisches Ergebnis. | ✗ | ✗ |
+| Rechenfehler | ✗ | ✗ |
+| Unbekanntes Tool | ✗ | ✗ |
+| Undo-Daten fehlen. | ✗ | ✗ |
 
 ### updater.js
 
@@ -1384,7 +1346,7 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 
 ### home-article.js
 
-20 Texte · Android 25 % · iPad 100 %
+19 Texte · Android 21 % · iPad 100 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
@@ -1706,16 +1668,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Embedding-Konfiguration wurde während der Indexierung geändert. | ✗ | ✗ |
 | Seite wurde während der Indexierung geändert. | ✗ | ✗ |
 
-### rich-content.js
-
-4 Texte · Android 25 % · iPad 25 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Code-Highlighting (highlight.js) konnte nicht geladen werden. | ✗ | ✗ |
-| Diagramm-Engine wird geladen… | ✗ | ✗ |
-| Internetverbindung erforderlich, um Diagramm-Engine zum ersten Mal zu laden. | ✗ | ✗ |
-
 ### tabs.js
 
 3 Texte · Android 0 % · iPad 0 %
@@ -1782,6 +1734,24 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 |---|:-:|:-:|
 | Bytes | ✗ | ✗ |
 | Text zu lang für QR-Code | ✗ | ✗ |
+
+### rich-content.js
+
+3 Texte · Android 33 % · iPad 33 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Diagramm-Engine wird geladen… | ✗ | ✗ |
+| Internetverbindung erforderlich, um Diagramm-Engine zum ersten Mal zu laden. | ✗ | ✗ |
+
+### settings-shortcuts.js
+
+4 Texte · Android 50 % · iPad 50 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Esc | ✗ | ✗ |
+| Seitenleiste ein-/ausklappen | ✗ | ✗ |
 
 ### zeitstrahl-refresh.js
 
@@ -2016,7 +1986,7 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 
 ### zeitstrahl.js
 
-3 Texte · Android 67 % · iPad 67 %
+2 Texte · Android 50 % · iPad 50 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
@@ -2043,15 +2013,15 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 
 Bereiche ohne native Umsetzung, Bereiche, die eine App anders löst (zählen nur dort nicht), reine Browser-Texte und zusammengesetzte Bruchstücke, die keine App enthält.
 
-<details><summary>Nur PWA (Browser, Tastatur, Web-KI): 57 Texte</summary>
+<details><summary>Nur PWA (Browser, Tastatur, Web-KI): 86 Texte</summary>
 
-“ ist kein Handschrift-Heft. · 3. Finde alles schnell mit **Strg+K**. · Abgebrochen · Ausschneiden: Zwischenablage nicht verfügbar — mit Strg+Z rückgängig machen. · Auto-RAG übersprungen · Bekko a8m (Lokal im Browser, 256d) · Browser · Browser hat dauerhaften Speicher abgelehnt · Cloud-Embeddings werden nicht mehr unterstützt (Einstellungen → KI). · den Datenstrom · die Verbindung · Diktat wird von diesem Browser nicht unterstützt · Embedding-Fehler · Embedding-Netzwerkfehler · Endpoint · Erstellt · Es ist gerade kein Heft geöffnet — bitte page_title angeben. · Formel-Engine (KaTeX) konnte nicht geladen werden. · Für dieses Modell ist über den aktuellen Chat-Adapter keine steuerbare Thinking-Stufe dokumentiert. · Heft-Modul nicht verfügbar. · HTML statt Service Worker @ · HTTP · HTTP-Anfrage · HTTP-Erfolg · HTTP-Fehler · Im Browser-Cache vorhanden, aber noch nicht aktiviert · Impala67 KI-Debugprotokoll · IndexedDB antwortet nicht (Versuch · IndexedDB blockiert. · IndexedDB ließ sich nicht öffnen. · Interner Link (mit Strg+C kopieren) · Ja · KaTeX konnte nicht geladen werden. · Kein Embedding-Modell konfiguriert. · Kein Pad gemeldet – einmal eine Taste am Controller drücken (Browser melden Pads erst danach). · keine Release-Version in service-worker.js · Keine Seite mit Titel „ · KI-Anweisung (mit Strg+C kopieren) · KI-Timeout · Lokaler-Embedding-Fehler · MB im Browser-Cache · wird im Leerlauf aus dem Arbeitsspeicher entladen · MB), danach offline im Browser nutzbar · Noch keine KI-Anfrage in dieser Sitzung protokolliert. · PDF-Worker konnte nicht für die Offline-Nutzung gespeichert werden · Provider · RAG-Worker antwortet nicht. · RAG-Worker-Fehler · Scan-Worker ausgefallen · Sekunden abgeschlossen. · Spracheingabe wird von diesem Browser nicht unterstützt. · Tesseract ist nach dem Laden nicht verfügbar · Tesseract.js konnte nicht geladen werden · Thinking-Fähigkeiten · Warte auf Bestätigung… · Warte auf deine Auswahl… · Web Worker werden in diesem Browser nicht unterstützt. · Zeitüberschreitung: Der KI-Server hat
+“ ist kein Handschrift-Heft. · 3. Finde alles schnell mit **Strg+K**. · Abgebrochen · Alt · Antwort zeigen / als „Gut“ bewerten · App neu laden · Auf dem lokalen Dev-Server immer aktiv · Ausschneiden: Zwischenablage nicht verfügbar — mit Strg+Z rückgängig machen. · Auto-RAG übersprungen · B / I / U · Bekko a8m (Lokal im Browser, 256d) · Bewerten (Nochmal · Schwer · Gut · Einfach) · Block bzw. ganze Seite markieren · Block-Menü an der Schreibmarke · Browser · Browser hat dauerhaften Speicher abgelehnt · Cloud-Embeddings werden nicht mehr unterstützt (Einstellungen → KI). · Code-Highlighting (highlight.js) konnte nicht geladen werden. · den Datenstrom · die Verbindung · Diktat wird von diesem Browser nicht unterstützt · Direkt zu offenem Tab wechseln · Editor · Embedding-Fehler · Embedding-Netzwerkfehler · Endpoint · Erstellt · Es ist gerade kein Heft geöffnet — bitte page_title angeben. · Fett / Kursiv / Unterstrichen · Formel-Engine (KaTeX) konnte nicht geladen werden. · Für dieses Modell ist über den aktuellen Chat-Adapter keine steuerbare Thinking-Stufe dokumentiert. · Geteilte Ansicht (Split-View) · Heft-Modul nicht verfügbar. · HTML statt Service Worker @ · HTTP · HTTP-Anfrage · HTTP-Erfolg · HTTP-Fehler · Im Browser-Cache vorhanden, aber noch nicht aktiviert · Im Verlauf zurück / vor · Impala67 KI-Debugprotokoll · IndexedDB antwortet nicht (Versuch · IndexedDB blockiert. · IndexedDB ließ sich nicht öffnen. · Inline-Code · Interner Link (mit Strg+C kopieren) · Ja · KaTeX konnte nicht geladen werden. · Kein Embedding-Modell konfiguriert. · Kein Pad gemeldet – einmal eine Taste am Controller drücken (Browser melden Pads erst danach). · keine Release-Version in service-worker.js · Keine Seite mit Titel „ · KI-Anweisung (mit Strg+C kopieren) · KI-Timeout · Klick · Leertaste · Lokaler-Embedding-Fehler · Mathe-Modul (math.js) konnte nicht geladen werden. Internetverbindung für den Erstabruf erforderlich. · Mathe-Modul (math.js) nicht geladen — evtl. noch offline/kein Netz beim ersten Start. · MB im Browser-Cache · wird im Leerlauf aus dem Arbeitsspeicher entladen · MB), danach offline im Browser nutzbar · Menüs, Suche oder Dialog schließen · Navigation & Ansicht · Noch keine KI-Anfrage in dieser Sitzung protokolliert. · PDF-Worker konnte nicht für die Offline-Nutzung gespeichert werden · Provider · RAG-Worker antwortet nicht. · RAG-Worker-Fehler · Rückgängig / Wiederholen · Scan-Worker ausgefallen · Seite in rechter Spalte öffnen · Sekunden abgeschlossen. · Spracheingabe für KI-Coach · Spracheingabe wird von diesem Browser nicht unterstützt. · Strg · Suche & Befehlsmenü · Tesseract ist nach dem Laden nicht verfügbar · Tesseract.js konnte nicht geladen werden · Thinking-Fähigkeiten · Treffer im neuen Tab öffnen · Update-Modul nicht geladen (updater.js) · Warte auf Bestätigung… · Warte auf deine Auswahl… · Web Worker werden in diesem Browser nicht unterstützt. · Z / Y · Zeitüberschreitung: Der KI-Server hat
 
 </details>
 
-<details><summary>Bruchstücke ohne Treffer: 26 Texte</summary>
+<details><summary>Bruchstücke ohne Treffer: 25 Texte</summary>
 
-Achse · Aktuell: v · alte Events und · Änderungsprotokoll (Seq · Bundle v · Die KI benennt · Embeddings · für diese Suche · Google-Speicher · Impala67 belegt · Impala67 v · in Drive · Letzte Sicherung vor · ohne Verweis · PDF mit · Server v · Strg K · Sync wird in · Ungesichert seit · Ungueltige CDN-Antwort fuer · Update auf v · Verbunden als · verwaiste Blobs bereinigt. · weitere Karten anzeigen · Z / Y · zeigt die Antwort.
+Achse · Aktuell: v · alte Events und · Änderungsprotokoll (Seq · Bundle v · Die KI benennt · Embeddings · für diese Suche · Google-Speicher · Impala67 belegt · Impala67 v · in Drive · Letzte Sicherung vor · ohne Verweis · PDF mit · Server v · Strg K · Sync wird in · Ungesichert seit · Ungueltige CDN-Antwort fuer · Update auf v · Verbunden als · verwaiste Blobs bereinigt. · weitere Karten anzeigen · zeigt die Antwort.
 
 </details>
 
@@ -2071,7 +2041,7 @@ Achse · Aktuell: v · alte Events und · Änderungsprotokoll (Seq · Bundle v �
 
 Texte ohne PWA-Gegenstück: native Extras, Plattform-Texte oder ein Wortlaut, den die PWA inzwischen geändert hat.
 
-<details><summary>Android: 347 Texte</summary>
+<details><summary>Android: 339 Texte</summary>
 
 - **AiChatViewModel.kt**: Erst die späteren Seitenänderungen rückgängig machen, dann bearbeiten. · Gleich · KI konnte nicht gestartet werden.
 - **Apkg.kt**: "name":"Impala67 Basic","type":0,"mod" · CREATE TABLE graves (usn integer, oid integer, type integer)
@@ -2146,18 +2116,18 @@ Texte ohne PWA-Gegenstück: native Extras, Plattform-Texte oder ein Wortlaut, de
 - **SearchModel.kt**: Daily Note von heute öffnen · Daily-Notes-Kalender öffnen · Drive-Sync in Einstellungen öffnen
 - **SearchScreen.kt**: Eingabe löschen
 - **SemanticIndex.kt**: Download abgebrochen. · Download fehlgeschlagen.
-- **SettingsAiModels.kt**: API-Key · Aktive Quelle · Aktives Modell · Eingeben · Gemini · Kein Modell gewählt · Keine Modelle gefunden. Prüfe die Quellen unten. · LM Studio · Manuelle Modell-ID · Modelle gefunden. · Nur wenn die Quelle das Modell nicht auflistet · Quelle · Quelle hinzufügen · Test fehlgeschlagen. · Teste … · Wähle ein verfügbares Chat-Modell · Zugangsdaten werden erst mit Speichern übernommen.
-- **SettingsAiSync.kt**: Aktiv – läuft lokal auf dem Gerät · Aktiviert, aber das Modell fehlt auf diesem Gerät · Aus – findet Notizen nach Bedeutung (KI-Chat, „Verwandt“). Download · Folgt mit dem Heft-Modul · Handschrifterkennung (Digital Ink) · Indexiert Notizen… noch · Laden & aktivieren · Modell wird geladen… · Stellt der KI die App-Werkzeuge zur Verfügung · Tonfall, Fach und dauerhafte Vorlieben · Tools mitsenden
+- **SettingsAiModels.kt**: API-Key · Aktive Quelle · Aktives Modell · Eingeben · Gemini · Kein Modell gewählt · Keine Modelle gefunden. Prüfe die Quellen unten. · LM Studio · Manuelle Modell-ID · Modelle gefunden. · Nur wenn die Quelle das Modell nicht auflistet · Quelle hinzufügen · Test fehlgeschlagen. · Teste … · Wähle ein verfügbares Chat-Modell · Zugangsdaten werden erst mit Speichern übernommen.
+- **SettingsAiSync.kt**: Aktiv – läuft lokal auf dem Gerät · Aktiviert, aber das Modell fehlt auf diesem Gerät · Aus – findet Notizen nach Bedeutung (KI-Chat, „Verwandt“). Download · Folgt mit dem Heft-Modul · Handschrifterkennung (Digital Ink) · Indexiert Notizen… noch · Laden & aktivieren · Modell wird geladen… · Tonfall, Fach und dauerhafte Vorlieben
 - **SettingsApp.kt**: Aus: Dokumente mit dem Google-Scanner scannen · Beta-Design · Eigener Scanner mit Kamera, Auto-Scan, Ecken und Filtern · Experimente · Experimente können sich noch ändern und gelten nur auf diesem Gerät. · Gerät · Google Drive · zum Weitersichern neu anmelden · Impala-Scanner · Konfigurieren · Noch kein Modell gewählt · Noch kein lokales Backup · Platz zum Testen neuer Design-Ideen – aktuell ohne Wirkung
 - **SettingsAppearance.kt**: Bestimmt Abstände und Informationsdichte · Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Handschrift-Erkennung · Haptisches Feedback · Hintergrundbild · Horizontale Leiste oben (Standard) · Status- und Navigationsleiste ausblenden – Wischen vom Rand zeigt sie kurz an · Taktile Vibrationen bei Aktionen, Werkzeugwechsel und Bewertungen · Vertikale Tabs in der linken Seitenleiste
 - **SettingsCloudflare.kt**: Cloudflare Worker URL · Deine lokalen Daten auf diesem Gerät bleiben vollständig erhalten. · Gerät koppeln (QR-Code) · Löscht den synchronisierten Datenstand auf dem Cloudflare-Server · Möchtest du wirklich alle synchronisierten Daten auf dem Cloudflare-Server löschen? · Sync-Schlüssel · Verbinden · Verwendeter Speicherplatz auf deinem Cloudflare Sync-Server
 - **SettingsData.kt**: Deine Einstellungen, API-Schlüssel, Karteikarten und Stapel bleiben erhalten. Bereits synchronisierte · Möchtest du wirklich alle lokalen Seiten unwiderruflich löschen? · Seiten können beim nächsten Sync zurückkommen. · Stapeln · Verwendeter Speicher · dd.MM.yyyy, HH:mm · deinen anderen Geräten synchronisiert und kann nicht rückgängig gemacht werden. · frei auf dem Gerät · samt Lernfortschritt · wirklich löschen? Die Löschung wird auch mit
 - **SettingsDrive.kt**: %.1f MB geladen · Mit Google verbinden · Neu anmelden · Nur sichern (Backup) · Sync-Intervall · Tipp: Bei aktivem Cloudflare-Sync reicht das tägliche Backup-Intervall völlig aus. · Zum Weitersichern neu anmelden · dd.MM.yyyy, HH:mm · im App-Ordner
 - **SettingsLearning.kt**: Folgt mit dem Lern-Modul · Folgt mit dem Lern-Modul (Feynman, Fehlerhinweise, Multiple Choice)
-- **SettingsSearch.kt**: Aktives Modell · Aktives Modell suchen und auswählen · Beta-Design · Der KI die App-Werkzeuge zur Verfügung stellen · Dokumenten-Scanner · Einstellungen suchen… · Experimente · Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Handschrift-Erkennung · Gerät · Google-Scanner oder Impala-Scanner verwenden · Haptisches Feedback · KI-Quellen · Platz zum Testen neuer Design-Ideen – aktuell ohne Wirkung · Taktile Vibrationen bei Aktionen, Werkzeugwechsel und Bewertungen · Tools mitsenden
-- **SettingsState.kt**: Design, Lesbarkeit und Oberfläche · Ein ruhiges Erscheinungsbild, das zu deinem Gerät und deinem Lernstil passt. · Modelle, Quellen und lokale KI · Modelle, Zugänge und lokale KI – alles auf einer Seite. · Speicher im Blick behalten, die App aktuell halten und Neues ausprobieren. · Speicher, Updates und Experimente
+- **SettingsSearch.kt**: Aktives Modell · Aktives Modell suchen und auswählen · Beta-Design · Dokumenten-Scanner · Experimente · Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Handschrift-Erkennung · Gerät · Google-Scanner oder Impala-Scanner verwenden · Haptisches Feedback · Platz zum Testen neuer Design-Ideen – aktuell ohne Wirkung · Taktile Vibrationen bei Aktionen, Werkzeugwechsel und Bewertungen
+- **SettingsState.kt**: Design, Lesbarkeit und Oberfläche · Ein ruhiges Erscheinungsbild, das zu deinem Gerät und deinem Lernstil passt. · Modelle, Zugänge und lokale KI – alles auf einer Seite. · Speicher im Blick behalten, die App aktuell halten und Neues ausprobieren. · Speicher, Updates und Experimente
 - **SettingsUpdate.kt**: Aktuell – neueste Version ist v · Installieren · Installiert v · Lade v · Update verfügbar: v · Updates kommen als APK aus den GitHub-Releases. Deine Daten bleiben beim Installieren erhalten. · ist geladen und bereit zur Installation
-- **SettingsViewModel.kt**: 1 Chat gelöscht. · 1 Karteikarte gelöscht. · Alle Seiten wurden gelöscht. · Anweisungen gespeichert. · Backup fehlgeschlagen · Backup gespeichert. · Diese Quelle ist bereits eingerichtet · Fehlgeschlagen · Neue Quelle · Quelle entfernt. · Quelle gespeichert. · Änderungen importiert.
+- **SettingsViewModel.kt**: 1 Chat gelöscht. · 1 Karteikarte gelöscht. · Alle Seiten wurden gelöscht. · Anweisungen gespeichert. · Backup fehlgeschlagen · Backup gespeichert. · Diese Quelle ist bereits eingerichtet · Fehlgeschlagen · Quelle entfernt. · Quelle gespeichert. · Änderungen importiert.
 - **ShellNav.kt**: Die geteilte Datei ließ sich nicht lesen. · Tagesseite konnte nicht angelegt werden. · Wird importiert … · folgt mit einem der nächsten Module.
 - **StartScreens.kt**: Der Start dauert ungewöhnlich lange … Große Datenmengen werden noch geladen. · Impala67 konnte nicht starten
 - **StatsScreen.kt**: d. MMM
@@ -2169,7 +2139,7 @@ Texte ohne PWA-Gegenstück: native Extras, Plattform-Texte oder ein Wortlaut, de
 
 </details>
 
-<details><summary>iPad: 408 Texte</summary>
+<details><summary>iPad: 395 Texte</summary>
 
 - **AiPanel.swift**: KI-Coach öffnen
 - **AiSettings.swift**: Gemini · LM Studio
@@ -2219,12 +2189,12 @@ Texte ohne PWA-Gegenstück: native Extras, Plattform-Texte oder ein Wortlaut, de
 - **ReviewScreen.swift**: Alle Stapel · Das hat nicht geklappt · Die nächste Lernkarte ist ab · Lernkarten sind später heute wieder dran. · Uhr wieder dran.
 - **RootView.swift**: Die Seite wurde gelöscht oder ist noch nicht synchronisiert.
 - **SemanticIndex.swift**: Apples Satz-Embedding fehlt auf diesem Gerät.
-- **SettingsAi.swift**: 100 % lokal (Apple Vision) · 100 % lokal (Apples Satzmodell, ohne Download) · Aktives Modell · Alle Notizen eingeordnet · Alle Notizen erkannt · Apples Satzmodell fehlt auf diesem Gerät · Bleibt lokal im Schlüsselbund · Falls die Quelle ein Modell nicht automatisch auflistet · Gedankengang (Denkaufwand) · Handschrifterkennung (Digital Ink) · Kein Modell gewählt · Keine Modelle gefunden. Prüfe die unten hinterlegten Quellen. · Manuelle Modell-ID · Modell-ID (z. B. gpt-4o oder claude-3-5-sonnet) · Modelle gefunden. · Modelle, Zugänge und lokale KI – alles auf einer Seite. · Neue Quelle · Nur wenn die Quelle das Modell nicht auflistet, die Modell-ID von Hand eingeben. · Quelle · Quelle entfernen · Quelle hinzufügen · Seiten in Bearbeitung · Seiten offen · Stellt der KI die App-Werkzeuge zur Verfügung · Teste … · Tonfall, Fach und dauerhafte Vorgaben für den KI-Assistenten · Tools mitsenden · Wähle ein verfügbares Chat-Modell · Zeigt Denkprozesse von Modellen mit Denkaufwand an
+- **SettingsAi.swift**: 100 % lokal (Apple Vision) · 100 % lokal (Apples Satzmodell, ohne Download) · Aktives Modell · Alle Notizen eingeordnet · Alle Notizen erkannt · Apples Satzmodell fehlt auf diesem Gerät · Bleibt lokal im Schlüsselbund · Falls die Quelle ein Modell nicht automatisch auflistet · Gedankengang (Denkaufwand) · Handschrifterkennung (Digital Ink) · Kein Modell gewählt · Keine Modelle gefunden. Prüfe die unten hinterlegten Quellen. · Manuelle Modell-ID · Modell-ID (z. B. gpt-4o oder claude-3-5-sonnet) · Modelle gefunden. · Modelle, Zugänge und lokale KI – alles auf einer Seite. · Nur wenn die Quelle das Modell nicht auflistet, die Modell-ID von Hand eingeben. · Quelle hinzufügen · Seiten in Bearbeitung · Seiten offen · Teste … · Tonfall, Fach und dauerhafte Vorgaben für den KI-Assistenten · Wähle ein verfügbares Chat-Modell · Zeigt Denkprozesse von Modellen mit Denkaufwand an
 - **SettingsData.swift**: Aktion bestätigen · Alle Notizen des Arbeitsbereichs als Markdown (.md) · Backup erfolgreich erstellt. · Ereignisse übernommen. · Export-Fehler · Import erfolgreich · Import-Fehler · Lernanalyse- und Telemetriedaten als JSON · Stapeln · Workspace als Markdown · samt Lernfortschritt
-- **SettingsDrive.swift**: %.1f MB geladen · API-Schlüssel werden an deine eigenen Geräte übertragen · Anmeldung abgebrochen. · Client-ID · Für die Google-Anmeldung fehlt in dieser App-Version die iOS-Client-ID (GOOGLE_IOS_CLIENT_ID in project.yml). · Google Client-ID fehlt · Keine Google Client-ID hinterlegt. · Mit Google verbinden · Neu anmelden · Nur sichern (Backup) · OAuth-Webclient-ID für eigene Google-Projekte · Sync-Intervall · Tipp: Bei aktivem Cloudflare-Sync reicht das tägliche Backup-Intervall völlig aus. · Tokens bleiben ausschließlich auf diesem Gerät · Tokens über Drive synchronisieren · Verwendeter Drive-Speicher · Wird gerätelokal für den OAuth-Flow hinterlegt · Zum Weitersichern neu anmelden · im App-Ordner
+- **SettingsDrive.swift**: %.1f MB geladen · Anmeldung abgebrochen. · Client-ID · Für die Google-Anmeldung fehlt in dieser App-Version die iOS-Client-ID (GOOGLE_IOS_CLIENT_ID in project.yml). · Google Client-ID fehlt · Keine Google Client-ID hinterlegt. · Mit Google verbinden · Neu anmelden · Nur sichern (Backup) · OAuth-Webclient-ID für eigene Google-Projekte · Sync-Intervall · Tipp: Bei aktivem Cloudflare-Sync reicht das tägliche Backup-Intervall völlig aus. · Verwendeter Drive-Speicher · Wird gerätelokal für den OAuth-Flow hinterlegt · Zum Weitersichern neu anmelden · im App-Ordner
 - **SettingsLearning.swift**: Blendet Tastenbelegung während des Lernens dezent am Bildschirmrand ein · Die KI fragt nach guten Bewertungen nach dem „Warum?“ zur Festigung · Erzeugt aus Karteikarten Multiple-Choice-Fragen mit plausiblen Fallen · Formuliert die Vorderseite bekannter Karten zur Abwechslung um · Generiert fehlerhafte Beispieltexte zur aktiven Fehlersuche · Gibt stufenweise Hilfestellungen vor dem Aufdecken der Antwort · Kabellose Bluetooth-Controller (PlayStation, Xbox, Switch Pro, MFi) · Karten abfragen, umdrehen und bewerten per Gamepad · Lernzeit pro Woche (nur dieses Gerät) · Taktile Rückmeldung beim Umdrehen und Bewerten
-- **SettingsSearch.swift**: Aktives Modell · Aktives Modell suchen und auswählen · Beta-Design · Der KI die App-Werkzeuge zur Verfügung stellen · Experimente · Handschrifterkennung · Haptisches Feedback · Installierte Version und App-Details · KI-Quellen · Lernzeit · Lernzeit pro Woche · Lokale Handschrift-Erkennung mit Apple Vision, Trainingsbeispiele und Status · Ohne Übergänge, Milchglas-Effekte und Hintergrund-Handschrifterkennung · Platz zum Testen neuer Design-Ideen · Semantische Verknüpfungen und verwandte Notizen · Taktile Vibrationen bei Aktionen, Werkzeugwechsel und Bewertungen · Tokens synchronisieren · Tools mitsenden
-- **SettingsSheet.swift**: AES-GCM 256-Bit Verschlüsselung (E2EE) · Abrufen · Alles neu vom Server abrufen · Aufräumen · Aus – Code vom PC eintragen · Bestimmt Abstände und Zeilenhöhe · Bestimmt Farben, Kontraste und Informationsdichte · Beta-Design · Bisher traten keine Hänger oder Fehler auf. · Deine lokalen Daten auf diesem Gerät bleiben vollständig erhalten. · Design, Lesbarkeit und Oberfläche · Die KI fasst Notizen einmal täglich als kurzen Startseiten-Artikel zusammen. · Ein ruhiges Erscheinungsbild, das zu deinem Gerät und deinem Lernstil passt. · Einstellungen suchen… · Experimente · Fehler beim Aufräumen · Gerät koppeln (QR-Code) · Gilt appweit für Notizen und Menüs · Google Drive · Anmeldung nötig · Haptisches Feedback · Horizontale Leiste oben (Standard) · Hänger · KI-Fehler · Keine Auffälligkeiten · Kern-Fehler · Kopplungs-Code oder ws://… · Langsam · Letzte Änderungen, noch nicht in die Datenbank übernommen · MCP-Bridge (WLAN) · Modelle, Quellen und lokale KI · Native iPad-App · Noch kein lokales Backup · Ohne Animationen, Milchglas und Hintergrund-OCR · Performance-Modus: für ältere Geräte ohne Animationen, Milchglas-Effekte und Hintergrund-Handschrifterkennung. · Platz zum Testen neuer Design-Ideen · Räume auf… · SQLite-Datenbank, Handschrift-Striche und Medien · Schlüssel · Schreib-Log (WAL) · Seiten, Ordner, Karteikarten und Zeichnungen · Speicher aufräumen · Speicher im Blick behalten, die App aktuell halten und Neues ausprobieren. · Speicher, Updates und Experimente · Startfehler · Statusleiste ausblenden · Suche PC im WLAN … · Sync-Schlüssel · Taktile Vibrationen bei Aktionen, Werkzeugwechsel und Bewertungen · Tägliche Zusammenfassung deiner Notizen auf der Startseite · URL des Cloudflare Workers · Uhrzeit, WLAN und Akku oben verstecken – mehr Platz für Notizen · Verbinden · Vertikale Tabs in der linken Seitenleiste · Verwendeter Speicher · Verwendeter Speicher der Datenbank und Notizdateien auf diesem iPad. · Verwendeter Speicherplatz · alte Änderungen entfernt · ms · Ø · Überholte Änderungen und nicht mehr gezeigte Heft-Bilder entfernen, freien Platz zurückgeben · ⌘ K
+- **SettingsSearch.swift**: Aktives Modell · Aktives Modell suchen und auswählen · Beta-Design · Experimente · Handschrifterkennung · Haptisches Feedback · Installierte Version und App-Details · Lernzeit · Lernzeit pro Woche · Lokale Handschrift-Erkennung mit Apple Vision, Trainingsbeispiele und Status · Ohne Übergänge, Milchglas-Effekte und Hintergrund-Handschrifterkennung · Platz zum Testen neuer Design-Ideen · Semantische Verknüpfungen und verwandte Notizen · Taktile Vibrationen bei Aktionen, Werkzeugwechsel und Bewertungen
+- **SettingsSheet.swift**: AES-GCM 256-Bit Verschlüsselung (E2EE) · Abrufen · Alles neu vom Server abrufen · Aufräumen · Aus – Code vom PC eintragen · Bestimmt Abstände und Zeilenhöhe · Bestimmt Farben, Kontraste und Informationsdichte · Beta-Design · Bisher traten keine Hänger oder Fehler auf. · Deine lokalen Daten auf diesem Gerät bleiben vollständig erhalten. · Design, Lesbarkeit und Oberfläche · Die KI fasst Notizen einmal täglich als kurzen Startseiten-Artikel zusammen. · Ein ruhiges Erscheinungsbild, das zu deinem Gerät und deinem Lernstil passt. · Experimente · Fehler beim Aufräumen · Gerät koppeln (QR-Code) · Gilt appweit für Notizen und Menüs · Google Drive · Anmeldung nötig · Haptisches Feedback · Horizontale Leiste oben (Standard) · Hänger · KI-Fehler · Keine Auffälligkeiten · Kern-Fehler · Kopplungs-Code oder ws://… · Langsam · Letzte Änderungen, noch nicht in die Datenbank übernommen · MCP-Bridge (WLAN) · Native iPad-App · Noch kein lokales Backup · Ohne Animationen, Milchglas und Hintergrund-OCR · Performance-Modus: für ältere Geräte ohne Animationen, Milchglas-Effekte und Hintergrund-Handschrifterkennung. · Platz zum Testen neuer Design-Ideen · Räume auf… · SQLite-Datenbank, Handschrift-Striche und Medien · Schlüssel · Schreib-Log (WAL) · Seiten, Ordner, Karteikarten und Zeichnungen · Speicher aufräumen · Speicher im Blick behalten, die App aktuell halten und Neues ausprobieren. · Speicher, Updates und Experimente · Startfehler · Statusleiste ausblenden · Suche PC im WLAN … · Sync-Schlüssel · Taktile Vibrationen bei Aktionen, Werkzeugwechsel und Bewertungen · Tägliche Zusammenfassung deiner Notizen auf der Startseite · URL des Cloudflare Workers · Uhrzeit, WLAN und Akku oben verstecken – mehr Platz für Notizen · Verbinden · Vertikale Tabs in der linken Seitenleiste · Verwendeter Speicher · Verwendeter Speicher der Datenbank und Notizdateien auf diesem iPad. · Verwendeter Speicherplatz · alte Änderungen entfernt · ms · Ø · Überholte Änderungen und nicht mehr gezeigte Heft-Bilder entfernen, freien Platz zurückgeben · ⌘ K
 - **ShellSheets.swift**: Die Karte wird unwiderruflich entfernt. · Drive-Sync in Einstellungen öffnen · Gelöschte Seiten, Stapel und Karten landen hier. · Keine Einträge in diesem Filter. · Leeren · Papierkorb endgültig leeren? · Wähle oben einen anderen Filter.
 - **Sidebar.swift**: Neue Notiz
 - **StatsScreen.swift**: 1 Abfrage · 1 Tag · 1 Woche · 2 Wochen · 3 Tage · Aktivität der letzten 12 Monate: an · Bestand · EE · Karten (≥ 21 Tage) · Quote · Stand · Tagen gelernt · Wiederholungen im Schnitt

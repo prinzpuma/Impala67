@@ -153,8 +153,8 @@ enum SettingsSearchIndex {
             id: "ai-tools",
             section: .ai,
             group: "Verhalten",
-            label: "Tools mitsenden",
-            description: "Der KI die App-Werkzeuge zur Verfügung stellen",
+            label: "App-Werkzeuge erlauben",
+            description: "Die KI darf Notizen suchen, lesen und ändern",
             keywords: "werkzeuge tools funktionen"
         ),
         SettingsSearchItem(
@@ -233,7 +233,7 @@ enum SettingsSearchIndex {
             id: "token-sync",
             section: .sync,
             group: "Google Drive",
-            label: "Tokens synchronisieren",
+            label: "KI-Schlüssel mitsynchronisieren",
             description: "API-Schlüssel lokal behalten oder auf eigene Geräte übertragen",
             keywords: "secrets api schlüssel privat sicherheit datenschutz"
         ),

@@ -138,6 +138,7 @@ const APP_FILES = [
 	"./settings-ui.js",
 	"./settings-action-state.js",
 	"./settings-renderer.js",
+	"./settings-shortcuts.js",
 	"./settings-sync.js",
 	"./performance-profiler.js",
 	"./performance-profiler-settings.js",
