@@ -17,15 +17,45 @@ pub const MIN_SLOT_REVIEWS: usize = 20;
 pub const DAY_SHORT: [&str; 7] = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
 pub const DAY_LONG: [&str; 7] = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 
+const DAY_MS: i64 = 86_400_000;
+const HOUR_MS: i64 = 3_600_000;
+const MIN_MS: u64 = 60_000;
+
+#[inline]
+fn pct(rate: f64) -> i32 {
+    (rate * 100.0).round() as i32
+}
+
+#[derive(Default, Clone, Copy)]
+struct RateBucket {
+    n: u32,
+    ok: u32,
+}
+
+impl RateBucket {
+    #[inline]
+    fn add(&mut self, ok: u32) {
+        self.n += 1;
+        self.ok += ok;
+    }
+
+    #[inline]
+    fn rate(self) -> f64 {
+        if self.n == 0 { 0.0 } else { f64::from(self.ok) / f64::from(self.n) }
+    }
+}
+
 /// Formatiert Minuten im Stil der App („45 Min“, „1 h“, „1 h 30“).
 pub fn dur(minutes: f64) -> String {
     if !minutes.is_finite() || minutes <= 0.0 {
         return "0 Min".to_string();
     }
     let m0 = minutes.round() as i64;
-    let h = m0 / 60;
-    let m = m0 % 60;
-    if h > 0 { if m > 0 { format!("{h} h {m}") } else { format!("{h} h") } } else { format!("{m} Min") }
+    match (m0 / 60, m0 % 60) {
+        (0, m) => format!("{m} Min"),
+        (h, 0) => format!("{h} h"),
+        (h, m) => format!("{h} h {m}"),
+    }
 }
 
 // ── 1) Wochenziel & Tempo ───────────────────────────────────────────────────
@@ -47,40 +77,41 @@ pub struct GoalAnalysis {
 }
 
 pub fn compute_goal(goal_min: u32, days: &[f64], today: u8, pace: f64) -> GoalAnalysis {
-    let days_vec = days.to_vec();
     let done: f64 = days.iter().sum();
     let today = today.min(6);
     let left = 7 - today;
     let pace = if pace.is_finite() && pace > 0.0 { pace } else { 0.0 };
-    let need = if done >= goal_min as f64 || (goal_min as f64 - done).abs() < 1e-6 {
-        0.0
-    } else {
-        (goal_min as f64 - done).max(0.0)
-    };
+    let goal_f = f64::from(goal_min);
+    let diff = goal_f - done;
+    let need = if diff < 1e-6 { 0.0 } else { diff.max(0.0) };
+
     let mut warn = false;
     let mut reach_day = None;
     let text = if need == 0.0 {
-        format!("Geschafft: {} von {}.", dur(done), dur(goal_min as f64))
-    } else if pace > 0.0 && pace * (left as f64) >= need {
-        let r = (today as usize + (need / pace).ceil() as usize - 1).min(6) as u8;
+        format!("Geschafft: {} von {}.", dur(done), dur(goal_f))
+    } else if pace > 0.0 && pace * f64::from(left) >= need {
+        let r = (usize::from(today) + (need / pace).ceil() as usize).saturating_sub(1).min(6) as u8;
         reach_day = Some(r);
-        let day_str = if r == today { "heute".to_string() } else { format!("am {}", DAY_LONG[r as usize]) };
-        format!("Bei deinem Tempo schaffst du es {day_str}.")
+        if r == today {
+            "Bei deinem Tempo schaffst du es heute.".to_string()
+        } else {
+            format!("Bei deinem Tempo schaffst du es am {}.", DAY_LONG[usize::from(r)])
+        }
     } else {
         warn = true;
-        let per_day = need / (left as f64);
-        format!("Es fehlen noch {}, also etwa {} pro Tag.", dur(need), dur(per_day))
+        format!("Es fehlen noch {}, also etwa {} pro Tag.", dur(need), dur(need / f64::from(left)))
     };
+
     GoalAnalysis {
         goal_min,
-        days: days_vec,
+        days: days.to_vec(),
         done,
         today,
         pace,
         need,
         left,
         text,
-        tone: if warn { "warn".to_string() } else { "ok".to_string() },
+        tone: if warn { "warn" } else { "ok" }.to_string(),
         warn,
         reach_day,
     }
@@ -107,79 +138,94 @@ pub struct SubjectsAnalysis {
     pub tone: String,
 }
 
-fn review_subject(r: &Review) -> &str {
-    if let Some(s) = r.subject.as_deref().filter(|s| !s.trim().is_empty()) {
-        s.trim()
-    } else {
-        r.deck.as_deref().unwrap_or("Standard").split("::").next().unwrap_or("Standard")
-    }
-}
-
+#[inline]
 fn review_root_deck(r: &Review) -> &str {
     r.deck.as_deref().unwrap_or("Standard").split("::").next().unwrap_or("Standard")
 }
 
+#[inline]
+fn review_subject(r: &Review) -> &str {
+    r.subject.as_deref().map(str::trim).filter(|s| !s.is_empty()).unwrap_or_else(|| review_root_deck(r))
+}
+
 #[derive(Default)]
-struct SubjectBucket<'a> {
+struct CurBucket<'a> {
     total: usize,
     pass: usize,
     decks: HashMap<&'a str, usize>,
 }
 
-fn finish_subjects(cur: HashMap<&str, SubjectBucket<'_>>, prev: HashMap<&str, SubjectBucket<'_>>) -> SubjectsAnalysis {
-    let mut rows: Vec<SubjectRow> = Vec::new();
-    for (subj, c) in &cur {
-        let Some(p) = prev.get(subj) else {
-            continue;
-        };
-        if c.total < MIN_SUBJECT_REVIEWS || p.total < MIN_SUBJECT_REVIEWS {
-            continue;
+#[derive(Default)]
+struct PrevBucket {
+    total: usize,
+    pass: usize,
+}
+
+#[derive(Default)]
+struct SubjectAcc<'a> {
+    cur: HashMap<&'a str, CurBucket<'a>>,
+    prev: HashMap<&'a str, PrevBucket>,
+}
+
+impl<'a> SubjectAcc<'a> {
+    #[inline]
+    fn push(&mut self, r: &'a Review, t: i64, cur_start: i64, passed: bool) {
+        let subj = review_subject(r);
+        let pass = usize::from(passed);
+        if t >= cur_start {
+            let b = self.cur.entry(subj).or_default();
+            b.total += 1;
+            b.pass += pass;
+            *b.decks.entry(review_root_deck(r)).or_default() += 1;
+        } else {
+            let b = self.prev.entry(subj).or_default();
+            b.total += 1;
+            b.pass += pass;
         }
-        let now_rate = c.pass as f64 / c.total as f64;
-        let before_rate = p.pass as f64 / p.total as f64;
-        let delta = (now_rate * 100.0).round() as i32 - (before_rate * 100.0).round() as i32;
-
-        let deck = c
-            .decks
-            .iter()
-            .max_by(|a, b| a.1.cmp(b.1).then_with(|| b.0.cmp(a.0)))
-            .map(|(d, _)| (*d).to_owned())
-            .unwrap_or_else(|| (*subj).to_owned());
-
-        rows.push(SubjectRow { subject: (*subj).to_owned(), now: now_rate, before: before_rate, delta, deck });
     }
 
-    rows.sort_small_by(|a, b| a.delta.cmp(&b.delta).then_with(|| a.subject.cmp(&b.subject)));
-    let worst = rows.iter().find(|r| r.delta <= -8).cloned();
-    let text = if rows.is_empty() {
-        format!(
-            "Noch zu wenig Daten: Pro Fach braucht es {} Wiederholungen in zwei Wochen hintereinander.",
-            MIN_SUBJECT_REVIEWS
-        )
-    } else if let Some(w) = &worst {
-        format!(
-            "{} lässt nach: {} % richtig, vorher {} %.",
-            w.subject,
-            (w.now * 100.0).round() as i32,
-            (w.before * 100.0).round() as i32
-        )
-    } else {
-        "Kein Fach lässt nach. Alle halten ihr Niveau.".to_string()
-    };
-    let tone = if worst.is_some() { "warn".to_string() } else { "ok".to_string() };
-    if rows.len() > 5 {
+    fn finish(self) -> SubjectsAnalysis {
+        let mut rows: Vec<SubjectRow> = self
+            .cur
+            .into_iter()
+            .filter_map(|(subj, c)| {
+                let p = self.prev.get(subj)?;
+                if c.total < MIN_SUBJECT_REVIEWS || p.total < MIN_SUBJECT_REVIEWS {
+                    return None;
+                }
+                let now = c.pass as f64 / c.total as f64;
+                let before = p.pass as f64 / p.total as f64;
+                let deck = c
+                    .decks
+                    .into_iter()
+                    .max_by(|a, b| a.1.cmp(&b.1).then_with(|| b.0.cmp(a.0)))
+                    .map_or_else(|| subj.to_owned(), |(d, _)| d.to_owned());
+                Some(SubjectRow { subject: subj.to_owned(), now, before, delta: pct(now) - pct(before), deck })
+            })
+            .collect();
+
+        rows.sort_small_by(|a, b| a.delta.cmp(&b.delta).then_with(|| a.subject.cmp(&b.subject)));
+        let worst = rows.first().filter(|r| r.delta <= -8).cloned();
+        let text = if rows.is_empty() {
+            format!(
+                "Noch zu wenig Daten: Pro Fach braucht es {MIN_SUBJECT_REVIEWS} Wiederholungen in zwei Wochen hintereinander."
+            )
+        } else if let Some(w) = &worst {
+            format!("{} lässt nach: {} % richtig, vorher {} %.", w.subject, pct(w.now), pct(w.before))
+        } else {
+            "Kein Fach lässt nach. Alle halten ihr Niveau.".to_string()
+        };
+        let tone = if worst.is_some() { "warn" } else { "ok" }.to_string();
         rows.truncate(5);
-    }
 
-    SubjectsAnalysis { rows, worst, text, tone }
+        SubjectsAnalysis { rows, worst, text, tone }
+    }
 }
 
 pub fn compute_subjects(reviews: &[Review], now_ms: i64) -> SubjectsAnalysis {
-    let d14 = 14 * 86_400_000i64;
-    let cur_start = now_ms - d14;
-    let prev_start = now_ms - 2 * d14;
-    let mut cur: HashMap<&str, SubjectBucket<'_>> = HashMap::new();
-    let mut prev: HashMap<&str, SubjectBucket<'_>> = HashMap::new();
+    let cur_start = now_ms - 14 * DAY_MS;
+    let prev_start = now_ms - 28 * DAY_MS;
+    let mut acc = SubjectAcc::default();
 
     for r in reviews {
         let grade = r.grade.unwrap_or(0.0);
@@ -190,25 +236,12 @@ pub fn compute_subjects(reviews: &[Review], now_ms: i64) -> SubjectsAnalysis {
             continue;
         };
         let t = ts.millis();
-        if t < prev_start || t > now_ms {
-            continue;
-        }
-        let subj = review_subject(r);
-        let pass = usize::from(grade > 1.0);
-
-        if t >= cur_start {
-            let b = cur.entry(subj).or_default();
-            b.total += 1;
-            b.pass += pass;
-            *b.decks.entry(review_root_deck(r)).or_default() += 1;
-        } else {
-            let b = prev.entry(subj).or_default();
-            b.total += 1;
-            b.pass += pass;
+        if (prev_start..=now_ms).contains(&t) {
+            acc.push(r, t, cur_start, grade > 1.0);
         }
     }
 
-    finish_subjects(cur, prev)
+    acc.finish()
 }
 
 // ── 3) Beste Lernzeit ───────────────────────────────────────────────────────
@@ -231,18 +264,28 @@ pub struct BestTimeAnalysis {
     pub tone: String,
 }
 
-fn finish_best_time(n: [u32; 4], ok: [u32; 4]) -> BestTimeAnalysis {
-    let slot_meta =
+#[inline]
+fn time_slot_index(ts: Timestamp, zone: &dyn LocalZone) -> usize {
+    match (ts.local_millis(zone).rem_euclid(DAY_MS) / HOUR_MS) as u8 {
+        5..12 => 0,
+        12..17 => 1,
+        17..22 => 2,
+        _ => 3,
+    }
+}
+
+fn finish_best_time(buckets: [RateBucket; 4]) -> BestTimeAnalysis {
+    const SLOT_META: [(&str, &str); 4] =
         [("Morgens", "5–12 Uhr"), ("Mittags", "12–17 Uhr"), ("Abends", "17–22 Uhr"), ("Nachts", "22–5 Uhr")];
 
-    let slots: Vec<TimeSlot> = slot_meta
-        .iter()
-        .enumerate()
-        .map(|(i, def)| TimeSlot {
-            label: def.0.to_string(),
-            hint: def.1.to_string(),
-            n: n[i],
-            rate: if n[i] > 0 { Some(ok[i] as f64 / n[i] as f64) } else { None },
+    let slots: Vec<TimeSlot> = SLOT_META
+        .into_iter()
+        .zip(buckets)
+        .map(|((label, hint), b)| TimeSlot {
+            label: label.to_string(),
+            hint: hint.to_string(),
+            n: b.n,
+            rate: (b.n > 0).then(|| b.rate()),
         })
         .collect();
 
@@ -254,8 +297,8 @@ fn finish_best_time(n: [u32; 4], ok: [u32; 4]) -> BestTimeAnalysis {
     let (best, text) = if let [first, .., last] = valid.as_slice()
         && let (Some(r_first), Some(r_last)) = (first.rate, last.rate)
     {
-        let first_pct = (r_first * 100.0).round() as i32;
-        let last_pct = (r_last * 100.0).round() as i32;
+        let first_pct = pct(r_first);
+        let last_pct = pct(r_last);
         if first_pct - last_pct >= 5 {
             let text = format!(
                 "{} bist du am stärksten: {} % richtig, {} nur {} %.",
@@ -269,16 +312,15 @@ fn finish_best_time(n: [u32; 4], ok: [u32; 4]) -> BestTimeAnalysis {
             (None, "Die Tageszeit macht bei dir kaum einen Unterschied.".to_string())
         }
     } else {
-        (None, format!("Noch zu wenig Daten: Es braucht je {} Wiederholungen zu zwei Tageszeiten.", MIN_SLOT_REVIEWS))
+        (None, format!("Noch zu wenig Daten: Es braucht je {MIN_SLOT_REVIEWS} Wiederholungen zu zwei Tageszeiten."))
     };
 
     BestTimeAnalysis { slots, best, text, tone: "ok".to_string() }
 }
 
 pub fn compute_best_time(reviews: &[Review], now_ms: i64, zone: &dyn LocalZone) -> BestTimeAnalysis {
-    let cut = now_ms - 56 * 86_400_000i64;
-    let mut n = [0u32; 4];
-    let mut ok = [0u32; 4];
+    let cut = now_ms - 56 * DAY_MS;
+    let mut buckets = [RateBucket::default(); 4];
 
     for r in reviews {
         let grade = r.grade.unwrap_or(0.0);
@@ -288,23 +330,12 @@ pub fn compute_best_time(reviews: &[Review], now_ms: i64, zone: &dyn LocalZone) 
         let Some(ts) = Timestamp::parse_iso(r.t()) else {
             continue;
         };
-        if ts.millis() < cut {
-            continue;
-        }
-        let hour = (ts.local_millis(zone).rem_euclid(86_400_000) / 3_600_000) as u8;
-        let slot_idx = match hour {
-            5..12 => 0,
-            12..17 => 1,
-            17..22 => 2,
-            _ => 3,
-        };
-        n[slot_idx] += 1;
-        if grade > 1.0 {
-            ok[slot_idx] += 1;
+        if ts.millis() >= cut {
+            buckets[time_slot_index(ts, zone)].add(u32::from(grade > 1.0));
         }
     }
 
-    finish_best_time(n, ok)
+    finish_best_time(buckets)
 }
 
 /// Fächer-Trend und beste Lernzeit in einem Durchlauf (einmaliges ISO-Parsen je Review).
@@ -313,15 +344,12 @@ fn compute_subjects_and_best_time(
     now_ms: i64,
     zone: &dyn LocalZone,
 ) -> (SubjectsAnalysis, BestTimeAnalysis) {
-    let d14 = 14 * 86_400_000i64;
-    let cur_start = now_ms - d14;
-    let prev_start = now_ms - 2 * d14;
-    let time_cut = now_ms - 56 * 86_400_000i64;
+    let cur_start = now_ms - 14 * DAY_MS;
+    let prev_start = now_ms - 28 * DAY_MS;
+    let time_cut = now_ms - 56 * DAY_MS;
 
-    let mut cur: HashMap<&str, SubjectBucket<'_>> = HashMap::new();
-    let mut prev: HashMap<&str, SubjectBucket<'_>> = HashMap::new();
-    let mut n = [0u32; 4];
-    let mut ok = [0u32; 4];
+    let mut subjects = SubjectAcc::default();
+    let mut time = [RateBucket::default(); 4];
 
     for r in reviews {
         let grade = r.grade.unwrap_or(0.0);
@@ -336,35 +364,13 @@ fn compute_subjects_and_best_time(
             continue;
         }
         let passed = grade > 1.0;
-        let hour = (ts.local_millis(zone).rem_euclid(86_400_000) / 3_600_000) as u8;
-        let slot_idx = match hour {
-            5..12 => 0,
-            12..17 => 1,
-            17..22 => 2,
-            _ => 3,
-        };
-        n[slot_idx] += 1;
-        if passed {
-            ok[slot_idx] += 1;
-        }
-
-        if t >= prev_start && t <= now_ms {
-            let subj = review_subject(r);
-            let pass = usize::from(passed);
-            if t >= cur_start {
-                let b = cur.entry(subj).or_default();
-                b.total += 1;
-                b.pass += pass;
-                *b.decks.entry(review_root_deck(r)).or_default() += 1;
-            } else {
-                let b = prev.entry(subj).or_default();
-                b.total += 1;
-                b.pass += pass;
-            }
+        time[time_slot_index(ts, zone)].add(u32::from(passed));
+        if (prev_start..=now_ms).contains(&t) {
+            subjects.push(r, t, cur_start, passed);
         }
     }
 
-    (finish_subjects(cur, prev), finish_best_time(n, ok))
+    (subjects.finish(), finish_best_time(time))
 }
 
 // ── 4) Fälligkeiten der nächsten 7 Tage ──────────────────────────────────────
@@ -383,50 +389,57 @@ pub fn compute_forecast(active_cards: &[&Card], now_ms: i64, zone: &dyn LocalZon
     let local_days = Timestamp(now_ms).local_days(zone);
 
     // Tagesgrenzen (00:00 Uhr lokaler Zeit der nächsten 7 Tage in UTC)
-    let ends: [i64; 7] = std::array::from_fn(|i| local_midnight(local_days + (i as i64) + 1, zone));
+    let ends: [i64; 7] = std::array::from_fn(|i| local_midnight(local_days + i as i64 + 1, zone));
 
     let mut counts = [0u32; 7];
     for c in active_cards {
         if c.is_suspended() || c.srs_state() == Some("new") {
             continue;
         }
-        let Some(due_str) = c.srs_due() else {
+        let Some(due_ms) = c.srs_due().and_then(Timestamp::parse_iso).map(Timestamp::millis) else {
             continue;
         };
-        let Some(due_ts) = Timestamp::parse_iso(due_str) else {
-            continue;
-        };
-        let due_ms = due_ts.millis();
         if let Some(i) = ends.iter().position(|&end| due_ms < end) {
             counts[i] += 1;
         }
     }
 
-    let avg = counts.iter().sum::<u32>() as f64 / 7.0;
-    let mut peak = None;
-    for i in 1..7 {
-        if counts[i] >= 30 && (counts[i] as f64) >= 1.8 * avg.max(1.0) && peak.is_none_or(|p| counts[i] > counts[p]) {
-            peak = Some(i);
-        }
-    }
+    let total: u32 = counts.iter().sum();
+    let avg = f64::from(total) / 7.0;
+    let threshold = 1.8 * avg.max(1.0);
+    // Bei Gleichstand zählt der frühere Tag.
+    let peak = (1..7)
+        .filter(|&i| counts[i] >= 30 && f64::from(counts[i]) >= threshold)
+        .max_by(|&a, &b| counts[a].cmp(&counts[b]).then_with(|| b.cmp(&a)));
 
-    let labels: Vec<String> = (0..7)
-        .map(|i| if i == 0 { "Heute".to_string() } else { DAY_SHORT[((today as usize) + i) % 7].to_string() })
+    let today_idx = usize::from(today);
+    let labels = (0..7)
+        .map(|i| if i == 0 { "Heute" } else { DAY_SHORT[(today_idx + i) % 7] }.to_string())
         .collect();
 
-    let total: u32 = counts.iter().sum();
     let text = if total == 0 {
         "In den nächsten 7 Tagen wird nichts fällig.".to_string()
     } else if let Some(p) = peak {
-        let name = if p == 1 { "Morgen".to_string() } else { format!("Am {}", DAY_LONG[((today as usize) + p) % 7]) };
-        format!("{name} werden {} Karten fällig. Heute ein paar vorzuziehen entzerrt das.", counts[p])
+        if p == 1 {
+            format!("Morgen werden {} Karten fällig. Heute ein paar vorzuziehen entzerrt das.", counts[p])
+        } else {
+            format!(
+                "Am {} werden {} Karten fällig. Heute ein paar vorzuziehen entzerrt das.",
+                DAY_LONG[(today_idx + p) % 7],
+                counts[p]
+            )
+        }
     } else {
         format!("Ruhige Woche: im Schnitt {} Karten pro Tag.", avg.round() as i32)
     };
 
-    let tone = if peak.is_some() { "warn".to_string() } else { "ok".to_string() };
-
-    ForecastAnalysis { counts: counts.to_vec(), labels, peak, text, tone }
+    ForecastAnalysis {
+        counts: counts.to_vec(),
+        labels,
+        peak,
+        text,
+        tone: if peak.is_some() { "warn" } else { "ok" }.to_string(),
+    }
 }
 
 // ── Gesamt-Lernanalyse ──────────────────────────────────────────────────────
@@ -465,7 +478,6 @@ impl State {
         }
 
         let today = ((Timestamp(now_ms).local_days(zone) + 3).rem_euclid(7)) as u8;
-
         let goal = compute_goal(goal_min, days, today, pace);
         let (subjects, time) = compute_subjects_and_best_time(&self.reviews, now_ms, zone);
         let forecast = compute_forecast(&self.active_cards(), now_ms, zone, today);
@@ -533,10 +545,47 @@ pub struct PatternData {
     pub empty: bool,
 }
 
+type JsonObj = serde_json::Map<String, serde_json::Value>;
+
+#[inline]
+fn json_f64(obj: &JsonObj, key: &str, default: f64) -> f64 {
+    obj.get(key).and_then(serde_json::Value::as_f64).unwrap_or(default)
+}
+
+#[inline]
+fn json_str<'a>(obj: &'a JsonObj, key: &str) -> Option<&'a str> {
+    obj.get(key).and_then(serde_json::Value::as_str)
+}
+
+#[derive(Default, Clone, Copy)]
+struct ExpBucket {
+    n: u32,
+    valid: u32,
+    sum: u32,
+}
+
+impl ExpBucket {
+    #[inline]
+    fn add(&mut self, grade: u8, valid_grade: bool) {
+        self.n += 1;
+        if valid_grade {
+            self.valid += 1;
+            self.sum += u32::from(grade);
+        }
+    }
+
+    #[inline]
+    fn average(self) -> f64 {
+        if self.valid == 0 { 0.0 } else { f64::from(self.sum) / f64::from(self.valid) }
+    }
+}
+
 struct ValidReview<'a> {
+    /// `0` markiert per Undo gelöschte Einträge (Tombstone statt `Vec::remove`-Shift; Reihenfolge für `pop` bleibt erhalten).
     grade: u8,
-    pos: u32,
-    hour: Option<u8>,
+    pos_bucket: u8,
+    /// `0..24` oder `u8::MAX` wenn fehlend/ungültig.
+    hour: u8,
     timer: Option<bool>,
     /// Bitmaske für feynman/scaffolding/variation/mc.
     exp_mask: u8,
@@ -544,20 +593,40 @@ struct ValidReview<'a> {
     review_id: Option<&'a str>,
 }
 
-fn extract_review_events(telemetry: &[Telemetry]) -> Vec<ValidReview<'_>> {
-    let mut out: Vec<ValidReview<'_>> = Vec::new();
+fn compute_patterns_with(telemetry: &[Telemetry], mut is_live: impl FnMut(&str) -> bool) -> PatternData {
+    let mut reviews: Vec<ValidReview<'_>> = Vec::new();
+    let mut valid_count = 0usize;
+    let mut dwell: HashMap<&str, (u64, u64)> = HashMap::new();
+
+    // PERF: Ein Durchlauf über die Telemetrie für Reviews, Undos und Dwell-Daten.
     for e in telemetry {
-        let kind = e.kind.as_deref().unwrap_or("");
+        let Some(kind) = e.kind.as_deref() else {
+            continue;
+        };
+        if !matches!(kind, "review" | "reviewUndo" | "dwell") {
+            continue;
+        }
         let Some(serde_json::Value::Object(data)) = e.extra.get("data") else {
             continue;
         };
 
-        if kind == "review" {
-            let grade = data.get("grade").and_then(serde_json::Value::as_f64).unwrap_or(0.0) as u8;
-            if grade > 0 {
-                let pos = data.get("pos").and_then(serde_json::Value::as_f64).unwrap_or(-1.0) as i64;
-                let hour = data.get("hour").and_then(serde_json::Value::as_f64).unwrap_or(-1.0) as i64;
+        match kind {
+            "review" => {
+                let grade = json_f64(data, "grade", 0.0) as u8;
+                if grade == 0 {
+                    continue;
+                }
+                let pos_raw = json_f64(data, "pos", -1.0) as i64;
+                let pos_bucket = match if pos_raw >= 0 { pos_raw as u32 } else { 0 } {
+                    0..10 => 0,
+                    10..25 => 1,
+                    25..40 => 2,
+                    _ => 3,
+                };
+                let hour_raw = json_f64(data, "hour", -1.0) as i64;
+                let hour = if (0..24).contains(&hour_raw) { hour_raw as u8 } else { u8::MAX };
                 let timer = data.get("timer").and_then(serde_json::Value::as_bool);
+
                 let mut exp_mask = 0u8;
                 let mut exp_empty = true;
                 if let Some(arr) = data.get("exp").and_then(serde_json::Value::as_array) {
@@ -572,179 +641,135 @@ fn extract_review_events(telemetry: &[Telemetry]) -> Vec<ValidReview<'_>> {
                         }
                     }
                 }
-                let review_id = data.get("reviewId").and_then(serde_json::Value::as_str);
 
-                out.push(ValidReview {
+                reviews.push(ValidReview {
                     grade,
-                    pos: if pos >= 0 { pos as u32 } else { 0 },
-                    hour: if (0..24).contains(&hour) { Some(hour as u8) } else { None },
+                    pos_bucket,
+                    hour,
                     timer,
                     exp_mask,
                     exp_empty,
-                    review_id,
+                    review_id: json_str(data, "reviewId"),
                 });
+                valid_count += 1;
             }
-        } else if kind == "reviewUndo" {
-            let rid = data.get("reviewId").and_then(serde_json::Value::as_str).unwrap_or("");
-            if !rid.is_empty() {
-                if let Some(idx) = out.iter().position(|item| item.review_id == Some(rid)) {
-                    out.remove(idx);
+            "reviewUndo" => {
+                let rid = json_str(data, "reviewId").unwrap_or("");
+                if !rid.is_empty() {
+                    if let Some(item) = reviews.iter_mut().find(|item| item.grade > 0 && item.review_id == Some(rid)) {
+                        item.grade = 0;
+                        valid_count -= 1;
+                    }
+                } else {
+                    while let Some(last) = reviews.pop() {
+                        if last.grade > 0 {
+                            valid_count -= 1;
+                            break;
+                        }
+                    }
                 }
-            } else if !out.is_empty() {
-                out.pop();
             }
+            "dwell" => {
+                let pid = json_str(data, "pageId").unwrap_or("");
+                if pid.is_empty() {
+                    continue;
+                }
+                let entry = dwell.entry(pid).or_default();
+                entry.0 += json_f64(data, "ms", 0.0) as u64;
+                entry.1 += json_f64(data, "lost", 0.0) as u64;
+            }
+            _ => {}
         }
     }
-    out
-}
 
-pub fn compute_patterns(telemetry: &[Telemetry], live_pages: &HashSet<String>) -> PatternData {
-    let rs = extract_review_events(telemetry);
+    // PERF: Ein Durchlauf über alle gültigen Reviews statt 35 Einzelfilterungen + Vec-Allokationen.
+    let mut pos = [RateBucket::default(); 4];
+    let mut timer_on = RateBucket::default();
+    let mut timer_off = RateBucket::default();
+    let mut hours_acc = [RateBucket::default(); 24];
+    let mut exp = [ExpBucket::default(); 4];
+    let mut base = ExpBucket::default();
 
-    // Ein Durchlauf über alle gültigen Reviews statt 35 Einzelfilterungen + Vec-Allokationen.
-    let mut pos_n = [0u32; 4];
-    let mut pos_ok = [0u32; 4];
-    let mut timer_on = (0u32, 0u32);
-    let mut timer_off = (0u32, 0u32);
-    let mut hour_n = [0u32; 24];
-    let mut hour_ok = [0u32; 24];
-    let mut exp_n = [0u32; 4];
-    let mut exp_valid = [0u32; 4];
-    let mut exp_sum = [0u32; 4];
-    let mut base_n = 0u32;
-    let mut base_valid = 0u32;
-    let mut base_sum = 0u32;
-
-    for e in &rs {
+    for e in &reviews {
+        if e.grade == 0 {
+            continue;
+        }
         let ok = u32::from(e.grade > 1);
-        let p_idx = match e.pos {
-            0..10 => 0,
-            10..25 => 1,
-            25..40 => 2,
-            _ => 3,
-        };
-        pos_n[p_idx] += 1;
-        pos_ok[p_idx] += ok;
+        pos[usize::from(e.pos_bucket)].add(ok);
 
         match e.timer {
-            Some(true) => {
-                timer_on.0 += 1;
-                timer_on.1 += ok;
-            }
-            Some(false) => {
-                timer_off.0 += 1;
-                timer_off.1 += ok;
-            }
+            Some(true) => timer_on.add(ok),
+            Some(false) => timer_off.add(ok),
             None => {}
         }
 
-        if let Some(h) = e.hour {
-            let hi = h as usize;
-            hour_n[hi] += 1;
-            hour_ok[hi] += ok;
+        if e.hour < 24 {
+            hours_acc[usize::from(e.hour)].add(ok);
         }
 
         let valid_grade = (1..=4).contains(&e.grade);
         if e.exp_empty {
-            base_n += 1;
-            if valid_grade {
-                base_valid += 1;
-                base_sum += u32::from(e.grade);
-            }
+            base.add(e.grade, valid_grade);
         }
         if e.exp_mask != 0 {
-            for i in 0..4 {
+            for (i, bucket) in exp.iter_mut().enumerate() {
                 if (e.exp_mask & (1 << i)) != 0 {
-                    exp_n[i] += 1;
-                    if valid_grade {
-                        exp_valid[i] += 1;
-                        exp_sum[i] += u32::from(e.grade);
-                    }
+                    bucket.add(e.grade, valid_grade);
                 }
             }
         }
     }
 
-    let rate_of = |n: u32, ok: u32| if n == 0 { 0.0 } else { ok as f64 / n as f64 };
+    let position: Vec<RateRow> = ["Karte 1–10", "Karte 11–25", "Karte 26–40", "Karte 41+"]
+        .into_iter()
+        .zip(pos)
+        .filter(|&(_, b)| b.n >= 12)
+        .map(|(label, b)| RateRow { label: label.to_string(), n: b.n, rate: b.rate() })
+        .collect();
 
-    // 1) Position & Timer
-    let pos_labels = ["Karte 1–10", "Karte 11–25", "Karte 26–40", "Karte 41+"];
-    let mut position = Vec::with_capacity(4);
-    for (i, label) in pos_labels.iter().enumerate() {
-        if pos_n[i] >= 12 {
-            position.push(RateRow { label: (*label).to_string(), n: pos_n[i], rate: rate_of(pos_n[i], pos_ok[i]) });
-        }
-    }
-
-    let timer = if timer_on.0 >= 15 && timer_off.0 >= 15 {
+    let timer = if timer_on.n >= 15 && timer_off.n >= 15 {
         vec![
-            RateRow { label: "mit Lerntimer".to_string(), n: timer_on.0, rate: rate_of(timer_on.0, timer_on.1) },
-            RateRow { label: "ohne Timer".to_string(), n: timer_off.0, rate: rate_of(timer_off.0, timer_off.1) },
+            RateRow { label: "mit Lerntimer".to_string(), n: timer_on.n, rate: timer_on.rate() },
+            RateRow { label: "ohne Timer".to_string(), n: timer_off.n, rate: timer_off.rate() },
         ]
     } else {
         Vec::new()
     };
 
-    // 2) Chronobiologie (0..23)
-    let hours = if rs.len() < 60 {
-        None
-    } else if hour_n.iter().filter(|&&n| n >= 8).count() >= 3 {
-        Some(
-            (0..24)
-                .map(|h| HourRate { hour: h as u8, n: hour_n[h], rate: rate_of(hour_n[h], hour_ok[h]) })
-                .collect(),
-        )
-    } else {
-        None
-    };
+    let hours = (valid_count >= 60 && hours_acc.iter().filter(|b| b.n >= 8).count() >= 3).then(|| {
+        hours_acc
+            .iter()
+            .enumerate()
+            .map(|(h, b)| HourRate { hour: h as u8, n: b.n, rate: b.rate() })
+            .collect()
+    });
 
-    // 3) Experimente
-    let exp_labels = ["Feynman", "Hinweise", "Variation", "Quiz"];
-    let avg_of = |valid: u32, sum: u32| if valid == 0 { 0.0 } else { sum as f64 / valid as f64 };
-    let mut exp_rows: Vec<ExpRow> = Vec::with_capacity(5);
-    for (i, label) in exp_labels.iter().enumerate() {
-        if exp_n[i] >= 15 {
-            exp_rows.push(ExpRow { label: (*label).to_string(), n: exp_n[i], average: avg_of(exp_valid[i], exp_sum[i]) });
-        }
-    }
-    let experiments = if exp_rows.is_empty() || base_n < 30 {
+    let experiments = if base.n < 30 {
         Vec::new()
     } else {
-        exp_rows.push(ExpRow { label: "ohne Experimente".to_string(), n: base_n, average: avg_of(base_valid, base_sum) });
-        exp_rows
+        let mut rows: Vec<ExpRow> = ["Feynman", "Hinweise", "Variation", "Quiz"]
+            .into_iter()
+            .zip(exp)
+            .filter(|&(_, b)| b.n >= 15)
+            .map(|(label, b)| ExpRow { label: label.to_string(), n: b.n, average: b.average() })
+            .collect();
+        if !rows.is_empty() {
+            rows.push(ExpRow { label: "ohne Experimente".to_string(), n: base.n, average: base.average() });
+        }
+        rows
     };
 
-    // 4) Problemzonen (dwell)
-    let mut dwell: HashMap<&str, (u64, u64)> = HashMap::new();
-    for e in telemetry {
-        if e.kind.as_deref() != Some("dwell") {
-            continue;
-        }
-        let Some(serde_json::Value::Object(data)) = e.extra.get("data") else {
-            continue;
-        };
-        let pid = data.get("pageId").and_then(serde_json::Value::as_str).unwrap_or("");
-        if pid.is_empty() {
-            continue;
-        }
-        let ms = data.get("ms").and_then(serde_json::Value::as_f64).unwrap_or(0.0) as u64;
-        let lost = data.get("lost").and_then(serde_json::Value::as_f64).unwrap_or(0.0) as u64;
-        let entry = dwell.entry(pid).or_default();
-        entry.0 += ms;
-        entry.1 += lost;
-    }
-
     let mut problem_candidates: Vec<(&str, (u64, u64))> =
-        dwell.into_iter().filter(|(id, v)| live_pages.contains(*id) && v.0 >= 5 * 60_000).collect();
+        dwell.into_iter().filter(|(id, v)| v.0 >= 5 * MIN_MS && is_live(id)).collect();
     problem_candidates.sort_small_by(|a, b| {
-        let score_b = b.1.0 + b.1.1 * 60_000;
-        let score_a = a.1.0 + a.1.1 * 60_000;
+        let score_b = b.1.0 + b.1.1 * MIN_MS;
+        let score_a = a.1.0 + a.1.1 * MIN_MS;
         score_b.cmp(&score_a).then_with(|| a.0.cmp(b.0))
     });
     let problems: Vec<ProblemPage> = problem_candidates
         .into_iter()
         .take(5)
-        .map(|(id, v)| ProblemPage { page_id: id.to_owned(), minutes: (v.0 / 60_000) as u32, lost: v.1 as u32 })
+        .map(|(id, v)| ProblemPage { page_id: id.to_owned(), minutes: (v.0 / MIN_MS) as u32, lost: v.1 as u32 })
         .collect();
 
     let empty =
@@ -753,17 +778,23 @@ pub fn compute_patterns(telemetry: &[Telemetry], live_pages: &HashSet<String>) -
     PatternData { position, timer, hours, experiments, problems, empty }
 }
 
+pub fn compute_patterns(telemetry: &[Telemetry], live_pages: &HashSet<String>) -> PatternData {
+    compute_patterns_with(telemetry, |id| live_pages.contains(id))
+}
+
 impl State {
     pub fn pattern_data(&self, live_pages: Option<&HashSet<String>>) -> PatternData {
-        let default_live: HashSet<String>;
-        let set = match live_pages {
-            Some(s) => s,
-            None => {
-                default_live = self.pages.values().filter(|p| !p.is_trashed()).map(|p| p.id().to_string()).collect();
-                &default_live
-            }
-        };
-        compute_patterns(&self.telemetry, set)
+        if let Some(set) = live_pages {
+            return compute_patterns(&self.telemetry, set);
+        }
+        // PERF: Live-Seiten-Set erst aufbauen, wenn mindestens eine Seite die 5-Minuten-Schwelle erreicht.
+        let mut live: Option<HashSet<String>> = None;
+        compute_patterns_with(&self.telemetry, |id| {
+            live.get_or_insert_with(|| {
+                self.pages.values().filter(|p| !p.is_trashed()).map(|p| p.id().to_string()).collect()
+            })
+            .contains(id)
+        })
     }
 }
 
@@ -809,7 +840,6 @@ mod tests {
     #[test]
     fn test_compute_subjects() {
         let now_ms = 1_700_000_000_000i64;
-        let day_ms = 86_400_000i64;
 
         // Keine Reviews
         let res1 = compute_subjects(&[], now_ms);
@@ -818,12 +848,12 @@ mod tests {
         assert_eq!(res1.tone, "ok");
         assert!(res1.text.contains("Noch zu wenig Daten"));
 
-        // 15 Reviews in cur (cur_t = now_ms - 2*day_ms) und 15 in prev (prev_t = now_ms - 16*day_ms)
+        // 15 Reviews in cur (now_ms - 2 Tage) und 15 in prev (now_ms - 16 Tage)
         let mut reviews = Vec::new();
-        let cur_iso = Timestamp(now_ms - 2 * day_ms).to_iso();
-        let prev_iso = Timestamp(now_ms - 16 * day_ms).to_iso();
+        let cur_iso = Timestamp(now_ms - 2 * DAY_MS).to_iso();
+        let prev_iso = Timestamp(now_ms - 16 * DAY_MS).to_iso();
 
-        // Mathe: cur 10/15 (67%), prev 14/15 (93%) -> delta = -26 (nachlassen!)
+        // Mathe: cur 10/15 (67 %), prev 14/15 (93 %) -> delta = -26 (lässt nach)
         for i in 0..15 {
             reviews.push(Review {
                 t: Some(cur_iso.clone()),
@@ -857,19 +887,17 @@ mod tests {
     fn test_compute_best_time() {
         let now_ms = 1_700_000_000_000i64;
         let tz_offset_minutes = 60i64; // UTC+1
-        let tz_offset_ms = 60 * 60_000i64;
+        let tz_offset_ms = HOUR_MS;
 
         // Zu wenig Reviews
         let res1 = compute_best_time(&[], now_ms, &tz_offset_minutes);
         assert!(res1.best.is_none());
         assert!(res1.text.contains("Noch zu wenig Daten"));
 
-        // 20 Reviews um 08:00 lokaler Zeit (Morgens, 100% richtig)
-        // 20 Reviews um 19:00 lokaler Zeit (Abends, 50% richtig)
-        let local_ms = now_ms + tz_offset_ms;
-        let local_days = local_ms.div_euclid(86_400_000);
-        let morning_t = local_days * 86_400_000 + 8 * 3_600_000 - tz_offset_ms;
-        let evening_t = local_days * 86_400_000 + 19 * 3_600_000 - tz_offset_ms;
+        // 20 Reviews um 08:00 lokaler Zeit (Morgens, 100 % richtig), 20 um 19:00 (Abends, 50 %)
+        let local_days = (now_ms + tz_offset_ms).div_euclid(DAY_MS);
+        let morning_t = local_days * DAY_MS + 8 * HOUR_MS - tz_offset_ms;
+        let evening_t = local_days * DAY_MS + 19 * HOUR_MS - tz_offset_ms;
 
         let mut reviews = Vec::new();
         for _ in 0..20 {
@@ -895,9 +923,8 @@ mod tests {
     fn test_compute_forecast() {
         let now_ms = 1_700_000_000_000i64;
         let tz_offset_minutes = 60;
-        let tz_offset_ms = 60 * 60_000i64;
-        let local_ms = now_ms + tz_offset_ms;
-        let local_days = local_ms.div_euclid(86_400_000);
+        let tz_offset_ms = HOUR_MS;
+        let local_days = (now_ms + tz_offset_ms).div_euclid(DAY_MS);
         let today = ((local_days + 3).rem_euclid(7)) as u8;
 
         // Keine fälligen Karten
@@ -907,20 +934,13 @@ mod tests {
         assert_eq!(res1.text, "In den nächsten 7 Tagen wird nichts fällig.");
 
         // 35 Karten fällig morgen (Tag 1)
-        let tomorrow_due_ms = (local_days + 1) * 86_400_000 + 10 * 3_600_000 - tz_offset_ms;
-        let tomorrow_due_iso = Timestamp(tomorrow_due_ms).to_iso();
+        let tomorrow_due_iso = Timestamp((local_days + 1) * DAY_MS + 10 * HOUR_MS - tz_offset_ms).to_iso();
 
         let mut cards = Vec::new();
         for i in 0..35 {
             let mut c =
                 Card { id: Some(format!("card_{i}")), deck: Some("Standard".to_string()), ..Default::default() };
-            c.set(
-                "srs",
-                serde_json::json!({
-                    "state": "review",
-                    "due": tomorrow_due_iso
-                }),
-            );
+            c.set("srs", serde_json::json!({ "state": "review", "due": tomorrow_due_iso }));
             cards.push(c);
         }
         let refs: Vec<&Card> = cards.iter().collect();
@@ -974,21 +994,12 @@ mod tests {
         undo.set("data", serde_json::json!({ "reviewId": "r_0" }));
         telemetry.push(undo);
 
-        // Dwell Telemetrie für Seite p1 (10 Minuten gelesen, 2 lost)
+        // Dwell-Telemetrie für Seite p1 (10 Minuten gelesen, 2 lost)
         let mut dwell = Telemetry { kind: Some("dwell".to_string()), ..Default::default() };
-        dwell.set(
-            "data",
-            serde_json::json!({
-                "pageId": "p1",
-                "ms": 600_000,
-                "lost": 2
-            }),
-        );
+        dwell.set("data", serde_json::json!({ "pageId": "p1", "ms": 600_000, "lost": 2 }));
         telemetry.push(dwell);
 
-        let mut live_pages = HashSet::new();
-        live_pages.insert("p1".to_string());
-
+        let live_pages = HashSet::from(["p1".to_string()]);
         let res = compute_patterns(&telemetry, &live_pages);
         assert!(!res.empty);
         assert!(!res.position.is_empty());
@@ -1009,7 +1020,7 @@ mod tests {
 
     #[test]
     fn test_compute_goal_edge_cases() {
-        // today >= 7 (darf nicht panicken oder durch 0 teilen)
+        // today >= 7 darf nicht panicken oder durch 0 teilen
         let g_sunday = compute_goal(60, &[60.0], 7, 10.0);
         assert_eq!(g_sunday.today, 6);
         assert_eq!(g_sunday.left, 1);
@@ -1021,7 +1032,7 @@ mod tests {
         assert_eq!(g_out_of_bounds.pace, 0.0);
         assert!(g_out_of_bounds.warn);
 
-        // Fast erreicht (Floating Point Rundungsungenauigkeit: 59.99999999999999 bei 60 Min Ziel)
+        // Floating-Point-Rundung (59.99999999999999 bei 60 Min Ziel) gilt als erreicht
         let g_almost = compute_goal(60, &[19.99999999999999, 40.0], 2, 20.0);
         assert_eq!(g_almost.need, 0.0);
         assert!(!g_almost.warn);
@@ -1031,7 +1042,6 @@ mod tests {
     #[test]
     fn test_patterns_missing_hour_does_not_inflate_midnight() {
         let mut telemetry = Vec::new();
-        // 60 Reviews ohne Stunde
         for i in 0..60 {
             let mut t = Telemetry { kind: Some("review".to_string()), ..Default::default() };
             t.set(
@@ -1047,7 +1057,7 @@ mod tests {
         }
 
         let res = compute_patterns(&telemetry, &HashSet::new());
-        // Keine Stunde vorhanden -> keine Chronobiologie
+        // Fehlende Stunde darf nicht als 0 Uhr gezählt werden
         assert_eq!(res.hours, None);
     }
 
@@ -1061,7 +1071,7 @@ mod tests {
         for i in 0..4000usize {
             let id = format!("c{i}");
             let subj = subjects[i % subjects.len()];
-            let due_ms = now_ms + ((i as i64 % 10) - 2) * 86_400_000;
+            let due_ms = now_ms + ((i as i64 % 10) - 2) * DAY_MS;
             let mut c = Card { id: Some(id.clone()), deck: Some(format!("{subj}::Kap{}", i % 5)), ..Default::default() };
             c.extra.insert(
                 "srs".into(),
@@ -1071,7 +1081,7 @@ mod tests {
         }
         for i in 0..5000usize {
             let subj = subjects[i % subjects.len()];
-            let t_ms = now_ms - ((i as i64 % 50) * 86_400_000) - ((i as i64 % 24) * 3_600_000);
+            let t_ms = now_ms - ((i as i64 % 50) * DAY_MS) - ((i as i64 % 24) * HOUR_MS);
             st.reviews.push(Review {
                 id: Some(format!("r{i}")),
                 card_id: Some(format!("c{}", i % 4000)),
@@ -1085,10 +1095,7 @@ mod tests {
 
         let mut telemetry = Vec::with_capacity(4000);
         let exps = ["feynman", "scaffolding", "variation", "mc"];
-        let mut live_pages = HashSet::new();
-        for p in 0..20 {
-            live_pages.insert(format!("p{p}"));
-        }
+        let live_pages: HashSet<String> = (0..20).map(|p| format!("p{p}")).collect();
         for i in 0..3500usize {
             let mut t = Telemetry { kind: Some("review".to_string()), ..Default::default() };
             let exp_val = if i % 3 == 0 {
@@ -1118,7 +1125,6 @@ mod tests {
         let zone = 60i64;
         let days = [30.0, 25.0, 40.0, 15.0, 0.0, 0.0, 0.0];
 
-        // Basis-Korrektheit prüfen
         let ha = st.home_analysis(now_ms, &zone, 180, &days, 25.0).unwrap();
         assert_eq!(ha.subjects, compute_subjects(&st.reviews, now_ms));
         assert_eq!(ha.time, compute_best_time(&st.reviews, now_ms, &zone));
