@@ -22,7 +22,6 @@ import { LOCAL_EMBED_MODEL_ID } from "./embedding.js";
 import { icon } from "./icons.js";
 import { CLOUDFLARE_SYNC } from "./sync-cloudflare.js";
 import { BUS } from "./event-bus.js";
-import { STORAGE_TOOLS } from "./storage-tools.js";
 import { DB } from "./db.js";
 import { isBlobAlive } from "./sync-core.js";
 import { CORE } from "./rust-core.js";
@@ -401,15 +400,20 @@ export function refreshCloudflareStatusUi() {
 
 // ---------- App & Speicher ----------
 function renderApp(vm) {
-	const storageMeter = '<span class="progress settings-meter" aria-hidden="true"><span id="settingsStorageBar"></span></span>';
-	const storageRow = UI.row({
+	// Lokaler Speicher, gleich aufgebaut wie in den Apps: Belegung + Speicher-Kontrolle mit „Aufräumen“.
+	// Wortlaut der Kontrolle und der Rückmeldung kommt aus dem Kern (CORE.storageCheckText/compactText).
+	const storage = UI.row({
 		title: "Belegter Speicher",
-		description: "Datenbank, Hefte, PDFs, Caches und Offline-Daten",
-		descriptionId: "settingsStorageOverviewText",
-		extra: storageMeter,
+		description: "Datenbank, Hefte, PDFs und Offline-Daten",
+		extra: '<span class="progress settings-meter" aria-hidden="true"><span id="settingsStorageBar"></span></span>',
 		trailing: '<span id="settingsStorageValue" class="settings-value">Wird berechnet …</span>',
+	}) + UI.row({
+		title: "Speicher-Kontrolle",
+		description: "Wird geprüft …",
+		descriptionId: "settingsStorageCheck",
+		descriptionLive: true,
+		trailing: UI.button("Aufräumen", { id: "btnStorageCompact" }),
 	});
-	const storageDetails = '<div id="settingsStorageDetails" class="settings-storage-details"><p class="settings-loading"><span class="status-dot is-busy" aria-hidden="true"></span>Speicher wird analysiert …</p></div>';
 	const updateValues = '<span class="settings-version-values"><span>Installiert <b id="updateLocalVer">v' + e(plainVersion(vm.version)) + '</b></span><span>Verfügbar <b id="updateRemoteVer">—</b></span></span>';
 	const update = UI.row({ title: "App-Version", description: "Updates werden nur auf Wunsch geprüft", descriptionId: "updateStatus", descriptionLive: true, trailing: updateValues + updateButton(), className: "settings-update-row" });
 	const chats = CHATS.load();
@@ -430,7 +434,7 @@ function renderApp(vm) {
 		(perf.records ? UI.actions([{ label: "Diagnose kopieren", id: "btnPerfCopy", icon: "copy" }, { label: "JSON exportieren", id: "btnPerfExport" }, { label: "Protokoll löschen", id: "btnPerfClear", variant: "quiet" }]) : "") + "</div>" +
 		UI.toggle("inpMcpBridge", "MCP-Live-Bridge", isLocalDev() ? "Auf dem lokalen Dev-Server immer aktiv" : "Verbindet die App mit einem KI-Assistenten auf diesem Rechner (ws://127.0.0.1:8765). Chrome fragt einmal nach Zugriff aufs lokale Netzwerk.", mcpBridgeEnabled(), { anchor: "mcp-bridge" });
 	return UI.page("App & Speicher", "Speicher im Blick behalten, Tastenkürzel nachschlagen und die App aktuell halten.",
-		UI.group("Lokaler Speicher", '<div class="settings-group-card">' + storageRow + "</div>" + storageDetails, { id: "storage", plain: true }) +
+		UI.group("Lokaler Speicher", storage, { id: "storage" }) +
 		UI.group("Tastenkürzel", shortcutsHtml(), { id: "shortcuts", footnote: "Auf macOS ersetzt Cmd die Strg-Taste." }) +
 		UI.group("App-Updates", update, { id: "updates" }) +
 		UI.group("Gefahrenzone", danger, { id: "danger-zone", danger: true }) +
@@ -483,94 +487,30 @@ export async function hydrateDriveStorage() {
 	if (text) el.textContent = text; else el.remove();
 }
 
-function formatStorageMb(bytes) {
-	if (!bytes || bytes <= 0) return "0 MB";
-	const mb = bytes / 1048576;
-	return mb < 1 ? "< 1 MB" : (mb < 10 ? mb.toFixed(1) : Math.round(mb)) + " MB";
-}
-
-// Hinweis-Karte (Warnung) über den Speicher-Kacheln
-const storageAlert = (title, text, action = "") => '<div class="settings-alert">' + icon("alert", "i-warn") + '<span class="settings-row-copy"><b>' + e(title) + "</b><small>" + e(text) + "</small></span>" + (action ? '<span class="settings-row-control">' + action + "</span>" : "") + "</div>";
-
-// Eine Kachel: Kopf (Icon, Titel, Kennzahl), Erklärung, Liste, optionale Aktion
-function storageCard(ic, title, badge, desc, items, empty, action = "") {
-	const list = items.length
-		? '<ul class="storage-list">' + items.map(([name, meta]) => "<li><span>" + e(name) + "</span><small>" + e(meta) + "</small></li>").join("") + "</ul>"
-		: '<p class="storage-empty">' + e(empty) + "</p>";
-	return '<div class="storage-card"><div class="storage-card-head">' + icon(ic) + "<b>" + e(title) + '</b><span class="badge">' + e(badge) + "</span></div>" +
-		'<p class="storage-card-desc">' + e(desc) + "</p>" + list + (action ? '<div class="storage-card-foot">' + action + "</div>" : "") + "</div>";
-}
-
-function renderStorageDetailsHtml(rep) {
-	if (!rep) return "";
-	let html = "";
-	// Kontrolle: Speicher darf nicht doppelt oder verwaist liegen (db.js storageCheck).
-	const c = rep.check;
-	if (c && !c.ok) {
-		const items = [
-			c.checkpointCopies ? `${c.checkpointCopies} Heft-Bilder doppelt im Start-Speicher (${c.checkpointCopiesMb} MB)` : "",
-			c.orphanImages ? `${c.orphanImages} Bilder ohne Heftseite (${c.orphanImagesMb} MB)` : "",
-			c.deadPointers ? `${c.deadPointers} Verweise auf entfernte Bilder` : "",
-			c.duplicateCache ? `${c.duplicateCache} Dateien doppelt im Cache (${c.duplicateCacheMb} MB)` : "",
-		].filter(Boolean);
-		html += storageAlert("Speicher-Kontrolle", items.join(" · ") + ". Räumt sich beim nächsten Verdichten, Neustart oder Update selbst auf.");
-	} else if (c?.ok) {
-		html += '<p class="settings-footnote">' + icon("check-circle", "i-ok i-lead") + "Speicher-Kontrolle: nichts doppelt oder verwaist.</p>";
-	}
-
-	const hefte = rep.heftStats?.topHefte || [];
-	const pdfs = rep.pdfStats?.top || [];
-	const caches = rep.cacheStats?.items || [];
-	const orphans = rep.blobStats?.orphans || 0;
-	html += '<div class="storage-grid">' +
-		storageCard("notebook", "Hefte & Notizen", (rep.heftStats?.count || 0) + " Hefte · " + (rep.heftStats?.totalImages || 0) + " Folien",
-			"Eingebettete Folien, Fotos und Strichdaten.",
-			hefte.map((h) => [h.title, h.pages + (h.pages === 1 ? " Seite" : " Seiten") + (h.images ? ` · ${h.images} Folien` : "")]), "Keine Hefte vorhanden") +
-		storageCard("file", "Dokumente & PDFs", (rep.pdfStats?.count || 0) + " PDFs · " + (rep.pdfStats?.totalMb || 0) + " MB",
-			"Original-Dateien. Auslagern behält Volltext und Suche, spart aber Gerätespeicher.",
-			pdfs.map((p) => [p.title, (p.kb > 1024 ? (p.kb / 1024).toFixed(1) + " MB" : p.kb + " KB") + (p.pdfId ? "" : " (ausgelagert)")]), "Keine PDFs vorhanden",
-			pdfs.some((p) => p.pdfId) ? UI.button("Original-PDFs auslagern", { id: "btnStorageDetachPdfs" }) : "") +
-		storageCard("history", "Sync & Verlauf", (rep.eventLog?.count || 0) + " Events",
-			"Änderungsprotokoll (Seq " + (rep.eventLog?.maxSeq || 0) + "), " + (rep.blobStats?.total || 0) + " Dateien" + (orphans ? ", davon " + orphans + " ohne Verweis" : "") + ".",
-			[], "", UI.button("Verdichten & aufräumen", { id: "btnStorageCompact" })) +
-		storageCard("archive", "Caches & Offline-Dateien", formatStorageMb(rep.cacheStats?.totalBytes),
-			"App-Shell, Reader-Bibliotheken und temporäre Caches. Alte App-Versionen räumt das Update selbst weg.",
-			caches.map((x) => [x.name, x.count + (x.count === 1 ? " Datei" : " Dateien") + " · " + formatStorageMb(x.bytes)]), "Keine Caches erfasst") +
-		"</div>";
-	return html;
-}
-
+// Belegung (Browser-Schätzung) und Speicher-Kontrolle (db.js storageCheck) eintragen.
 export async function hydrateStorageUsage() {
-	const targets = [document.getElementById("settingsStorageValue"), document.getElementById("settingsStorageOverview")].filter(Boolean);
 	let text = "Nicht verfügbar";
 	let percent = 0;
 	try {
-		const estimate = await navigator.storage?.estimate?.();
-		if (estimate) {
-			const mb = (estimate.usage || 0) / 1048576;
-			const quota = (estimate.quota || 0) / 1073741824;
-			text = mb < 1 ? "< 1 MB" : mb.toFixed(mb < 10 ? 1 : 0) + " MB";
-			if (quota) text += " von " + quota.toFixed(1) + " GB";
-			if (estimate.quota) percent = Math.min(100, ((estimate.usage || 0) / estimate.quota) * 100);
-		}
+		const { usage = 0, quota = 0 } = (await navigator.storage?.estimate?.()) || {};
+		text = CORE.formatMb(usage) + (quota ? " von " + CORE.formatMb(quota) : "");
+		if (quota) percent = Math.min(100, (usage / quota) * 100);
 	} catch { /* Anzeige bleibt neutral */ }
-	targets.forEach((target) => { target.textContent = text; });
+	for (const id of ["settingsStorageValue", "settingsStorageOverview"]) {
+		const target = document.getElementById(id);
+		if (target) target.textContent = text;
+	}
 	const bar = document.getElementById("settingsStorageBar");
 	if (bar) bar.style.width = Math.max(percent, 1).toFixed(1) + "%";
-
-	const details = document.getElementById("settingsStorageDetails");
-	if (!details) return;
+	const check = document.getElementById("settingsStorageCheck");
+	if (!check) return;
 	try {
-		const rep = await STORAGE_TOOLS.inspectDetailedStorage({
-			pages: S.pages || {},
-			db: DB,
-			state: STATE,
-			aliveChecker: isBlobAlive ? (k) => isBlobAlive(k, S.pages) : null,
-		});
-		details.innerHTML = renderStorageDetailsHtml(rep);
+		const c = await DB.storageCheck();
+		check.textContent = CORE.storageCheckText(c.checkpointCopies, c.checkpointCopiesBytes, c.deadPointers,
+			c.orphanImages, c.orphanImagesBytes, c.duplicateCache || 0, c.duplicateCacheBytes || 0);
 	} catch (err) {
-		console.warn("Speicher-Details konnten nicht geladen werden:", err);
-		details.innerHTML = '<p class="storage-empty">Speicher-Details konnten nicht ermittelt werden.</p>';
+		console.warn("Speicher-Kontrolle fehlgeschlagen:", err);
+		check.textContent = "Speicher konnte nicht geprüft werden.";
 	}
 }
 

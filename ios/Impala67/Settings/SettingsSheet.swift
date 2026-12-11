@@ -507,7 +507,7 @@ private struct OverviewSection: View {
                 // 4. Speicher
                 SettingsOverviewTile(
                     title: "Speicher",
-                    description: "\(AppInfo.storage) verwendet",
+                    description: AppInfo.storage,
                     statusTone: .idle,
                     meterFraction: AppInfo.storageFraction,
                     actionTitle: "Verwalten",
@@ -922,12 +922,12 @@ private struct DensityPickerRow: View {
     }
 }
 
-/// „App & Speicher“: Speicheranzeige, Aufschlüsselung, App-Version, Beta-Design, Gefahrenzone und Profiler.
+/// „App & Speicher“: Speicher und Speicher-Kontrolle, App-Version, Beta-Design, Gefahrenzone und Profiler.
 private struct AppSection: View {
     @Environment(ImpalaStore.self) private var store
     @AppStorage("impala67BetaUi") private var betaUi = false
-    @State private var compacting = false
-    @State private var compactMessage: String?
+    /// Text der Speicher-Kontrolle bzw. Rückmeldung nach „Aufräumen“; `nil` = läuft gerade.
+    @State private var checkText: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -937,102 +937,28 @@ private struct AppSection: View {
             )
 
             // MARK: - Speicher
-            SettingsCardGroup(
-                title: "Lokaler Speicher",
-                footnote: "Verwendeter Speicher der Datenbank und Notizdateien auf diesem iPad."
-            ) {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(alignment: .center) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text("Verwendeter Speicher")
-                                .font(.system(size: TextSize.base, weight: .semibold))
-                                .foregroundStyle(Impala.text)
-                            Text("SQLite-Datenbank, Handschrift-Striche und Medien")
-                                .font(.system(size: TextSize.sm))
-                                .foregroundStyle(Impala.text2)
-                        }
-                        Spacer(minLength: Space.s2)
-                        Text(AppInfo.storage)
-                            .font(.system(size: TextSize.sm, weight: .semibold))
-                            .foregroundStyle(Impala.text)
-                    }
-                    SettingsMeter(fraction: AppInfo.storageFraction)
+            // funktion: einstellungen.speicher-kontrolle
+            // Wie PWA und Android: Belegung und Speicher-Kontrolle mit „Aufräumen“; Prüfung,
+            // Verdichten und alle Texte kommen aus dem Kern (`storageCheck`, `compactLocal`, `compactText`).
+            SettingsCardGroup(title: "Lokaler Speicher") {
+                SettingsRow(title: "Belegter Speicher", description: "Datenbank, Hefte, PDFs und Offline-Daten") {
+                    Text(AppInfo.storage)
+                        .font(.system(size: TextSize.sm, weight: .semibold))
+                        .foregroundStyle(Impala.text)
                 }
-                .padding(.horizontal, Space.s4)
-                .padding(.vertical, 14)
+                SettingsMeter(fraction: AppInfo.storageFraction)
+                    .padding(.horizontal, Space.s4)
+                    .padding(.bottom, 12)
 
                 SettingsDivider()
 
-                HStack(spacing: 10) {
-                    // Karte 1: Datenbank & Hefte
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text("Datenbank")
-                                .font(.system(size: TextSize.sm, weight: .semibold))
-                                .foregroundStyle(Impala.text)
-                            Spacer(minLength: 4)
-                            Text(AppInfo.dbBreakdown.db)
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(Impala.text2)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 2)
-                                .background(Impala.activeTint, in: Capsule())
-                        }
-                        Text("Seiten, Ordner, Karteikarten und Zeichnungen")
-                            .font(.system(size: TextSize.xs))
-                            .foregroundStyle(Impala.text2)
-                            .lineLimit(2)
-                    }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Impala.panel.opacity(0.6), in: RoundedRectangle(cornerRadius: Radius.md))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Radius.md)
-                            .strokeBorder(Impala.edgeSoft, lineWidth: 1)
-                    )
-
-                    // Karte 2: Synchronisation & WAL
-                    VStack(alignment: .leading, spacing: 6) {
-                        HStack {
-                            Text("Schreib-Log (WAL)")
-                                .font(.system(size: TextSize.sm, weight: .semibold))
-                                .foregroundStyle(Impala.text)
-                            Spacer(minLength: 4)
-                            Text(AppInfo.dbBreakdown.wal)
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(Impala.text2)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 2)
-                                .background(Impala.activeTint, in: Capsule())
-                        }
-                        Text("Letzte Änderungen, noch nicht in die Datenbank übernommen")
-                            .font(.system(size: TextSize.xs))
-                            .foregroundStyle(Impala.text2)
-                            .lineLimit(2)
-                    }
-                    .padding(12)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(Impala.panel.opacity(0.6), in: RoundedRectangle(cornerRadius: Radius.md))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: Radius.md)
-                            .strokeBorder(Impala.edgeSoft, lineWidth: 1)
-                    )
-                }
-                .padding(.horizontal, Space.s4)
-                .padding(.vertical, 12)
-
-                SettingsDivider()
-
-                // Wie „Log verdichten & Reste aufräumen“ der PWA (settings.js `handleStorageCompact`).
-                SettingsRow(
-                    title: "Speicher aufräumen",
-                    description: compactMessage ?? "Überholte Änderungen und nicht mehr gezeigte Heft-Bilder entfernen, freien Platz zurückgeben"
-                ) {
-                    Button(compacting ? "Räume auf…" : "Aufräumen") { compact() }
+                SettingsRow(title: "Speicher-Kontrolle", description: checkText ?? "Wird geprüft …") {
+                    Button("Aufräumen") { compact() }
                         .settingsButton(.secondary)
-                        .disabled(compacting)
+                        .disabled(checkText == nil)
                 }
             }
+            .task { await check() }
 
             // MARK: - App
             SettingsCardGroup(title: "App") {
@@ -1063,21 +989,25 @@ private struct AppSection: View {
         }
     }
 
-    /// Kompaktiert sofort und gibt freien Platz zurück (Kern: `compact_local` + `reclaim`).
+    /// Zeile „Speicher-Kontrolle“ (liest alle Bild-Events einmal, darum erst beim Öffnen).
+    private func check() async {
+        let core = store.core
+        let result = await Task.detached(priority: .utility) { Result { try core.storageCheck().text } }.value
+        checkText = (try? result.get()) ?? "Speicher konnte nicht geprüft werden."
+    }
+
+    /// „Aufräumen“: verdichtet sofort und gibt freien Platz zurück (Kern: `compact_local` + `reclaim`).
     private func compact() {
-        compacting = true
+        checkText = nil
         let core = store.core
         let before = AppInfo.storageBytes
         Task {
             let result = await Task.detached(priority: .userInitiated) { Result { try core.compactLocal() } }.value
-            compacting = false
             switch result {
             case .success(let dropped):
-                let freed = max(before - AppInfo.storageBytes, 0)
-                compactMessage = "\(dropped) alte Änderungen entfernt, "
-                    + ByteCountFormatter.string(fromByteCount: freed, countStyle: .file) + " frei geworden"
+                checkText = compactText(dropped: dropped, freedBytes: UInt64(max(before - AppInfo.storageBytes, 0)))
             case .failure(let error):
-                compactMessage = "Fehler beim Aufräumen: \(error.localizedDescription)"
+                checkText = "Aufräumen fehlgeschlagen: \(error.localizedDescription)"
             }
         }
     }
@@ -1276,9 +1206,14 @@ enum AppInfo {
         return min(bytes / (bytes + free), 1)
     }
 
-    /// Formatierte Gesamtgröße der Datenbank samt Schreib-Log (`impala67.db`, `-wal`).
+    /// „12 MB von 64 GB“ wie in PWA und Android: Datenbank samt Schreib-Log und freier Platz;
+    /// Größen formatiert der Kern (`formatMb`).
     static var storage: String {
-        ByteCountFormatter.string(fromByteCount: storageBytes, countStyle: .file)
+        let used = max(storageBytes, 0)
+        let free = (try? URL(fileURLWithPath: NSHomeDirectory())
+            .resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey])
+            .volumeAvailableCapacityForImportantUsage) ?? 0
+        return "\(formatMb(bytes: UInt64(used))) von \(formatMb(bytes: UInt64(used + max(free, 0))))"
     }
 
     /// Aufschlüsselung der Dateigrößen von Datenbank und WAL-Log.

@@ -169,22 +169,6 @@
 .settings-version-values b { color: var(--text); font-size: var(--text-xs); font-weight: var(--weight-strong) }
 
 /* ---------- Speicher ---------- */
-.settings-storage-details { display: grid; gap: var(--space-3) }
-.settings-alert { display: flex; align-items: flex-start; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--warn-soft); box-shadow: 0 0 0 1px var(--warn-border) }
-.settings-alert > .i { width: 18px; height: 18px; margin-top: 2px }
-.storage-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--space-3) }
-.storage-card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--surface-subtle); box-shadow: var(--shadow-card) }
-.storage-card-head { display: flex; align-items: center; gap: var(--space-2) }
-.storage-card-head > .i { width: 16px; height: 16px; color: var(--text2) }
-.storage-card-head > b { flex: 1; font-size: var(--text-sm) }
-.storage-card-desc { color: var(--text2); font-size: var(--text-xs); line-height: 1.4 }
-.storage-list { display: grid; margin: 0; padding: 0; list-style: none; font-size: var(--text-xs) }
-.storage-list > li { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-1) 0 }
-.storage-list > li + li { border-top: 1px solid var(--edge-soft) }
-.storage-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.storage-list small { flex: none; color: var(--text2); font-size: var(--text-2xs) }
-.storage-card-foot { display: flex; justify-content: flex-end; margin-top: auto; padding-top: var(--space-1) }
-.storage-empty { color: var(--text2); font-size: var(--text-xs) }
 
 /* ---------- Lernen: Controller-Belegung ---------- */
 .settings-map-row { display: flex; align-items: center; gap: var(--space-3); min-height: 52px; padding: var(--space-2) var(--space-4) }

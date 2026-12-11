@@ -59,7 +59,7 @@ fun OverviewSettings(vm: SettingsViewModel, prefs: DevicePrefs, onOpen: (String)
             if (last != null) c.accent else c.warn, "Backup",
         ) { onOpen("sync") }
         StatusRow(
-            "Speicher", storage?.let { "${formatBytes(context, it.used)} belegt · ${formatBytes(context, it.free)} frei" } ?: "Wird berechnet …",
+            "Speicher", storage?.text() ?: "Wird berechnet …",
             c.text2, "Verwalten",
         ) { onOpen("app") }
         StatusRow("App-Version", "v$version · Offline-App", c.accent, null) {}
@@ -82,7 +82,7 @@ fun AppSettings(vm: SettingsViewModel, prefs: DevicePrefs) {
     val betaUi by prefs.betaUi.collectAsStateWithLifecycle(true)
     val version = appVersion()
 
-    StorageGroup()
+    StorageGroup(vm)
     UpdateGroup(version)
     val impalaScanner by prefs.impalaScanner.collectAsStateWithLifecycle(false)
     SettingsGroup("Gerät") {

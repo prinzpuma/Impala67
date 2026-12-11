@@ -2,7 +2,6 @@ package org.impala67.app.settings
 
 import android.content.Context
 import android.os.StatFs
-import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +16,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -28,6 +28,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.impala67.app.ui.theme.Space
+import uniffi.impala_ffi.formatMb
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -42,13 +43,16 @@ suspend fun storageUse(context: Context): StorageUse = withContext(Dispatchers.I
     StorageUse(size(context.filesDir) + size(context.cacheDir), StatFs(context.filesDir.path).availableBytes)
 }
 
+/** `key`: neu messen, wenn er sich ändert (z. B. nach „Aufräumen“). */
 @Composable
-fun rememberStorageUse(): StorageUse? {
+fun rememberStorageUse(key: Any? = null): StorageUse? {
     val context = LocalContext.current
-    return produceState<StorageUse?>(null, context) { value = storageUse(context) }.value
+    return produceState<StorageUse?>(null, context, key) { value = storageUse(context) }.value
 }
 
-fun formatBytes(context: Context, bytes: Long): String = Formatter.formatShortFileSize(context, bytes)
+/** „12 MB von 64 GB“ wie in der PWA; Größen formatiert der Kern ([formatMb]). */
+fun StorageUse.text(): String = "${formatMb(used.toULong())} von ${formatMb((used + free).toULong())}"
+
 
 fun formatBackupTime(ms: Long): String = SimpleDateFormat("dd.MM.yyyy, HH:mm", Locale.GERMANY).format(Date(ms))
 
@@ -81,22 +85,29 @@ fun BackupGroup(vm: SettingsViewModel, prefs: DevicePrefs) {
     }
 }
 
-/** „Lokaler Speicher“: belegter Platz der App und freier Platz auf dem Gerät. */
+/**
+ * „Lokaler Speicher“ wie in PWA und iPad: Belegung und Speicher-Kontrolle mit „Aufräumen“.
+ * Prüfung, Verdichten und alle Texte kommen aus dem Kern (`storageCheck`, `compactLocal`, `compactText`).
+ */
+// funktion: einstellungen.speicher-kontrolle
 @Composable
-fun StorageGroup() {
+fun StorageGroup(vm: SettingsViewModel) {
     val context = LocalContext.current
-    val use = rememberStorageUse()
+    val check by vm.storageCheck.collectAsStateWithLifecycle()
+    val use = rememberStorageUse(check)
+    LaunchedEffect(Unit) { vm.checkStorage() }
     SettingsGroup("Lokaler Speicher") {
-        SettingsRow(
-            "Verwendeter Speicher",
-            use?.let { "${formatBytes(context, it.used)} belegt · ${formatBytes(context, it.free)} frei auf dem Gerät" }
-                ?: "Wird berechnet …",
-        )
+        SettingsRow("Belegter Speicher", "Datenbank, Hefte, PDFs und Offline-Daten") {
+            Text(use?.text() ?: "Wird berechnet …", style = MaterialTheme.typography.bodySmall)
+        }
         use?.let {
             LinearProgressIndicator(
                 progress = { (it.used.toFloat() / (it.used + it.free).coerceAtLeast(1)).coerceIn(0.01f, 1f) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s2),
             )
+        }
+        SettingsRow("Speicher-Kontrolle", check ?: "Wird geprüft …") {
+            OutlinedButton({ vm.cleanUpStorage(context) }, enabled = check != null) { Text("Aufräumen") }
         }
     }
 }

@@ -1746,6 +1746,10 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1788,6 +1792,8 @@ fun uniffi_impala_ffi_checksum_func_cloze_mark_count(
 fun uniffi_impala_ffi_checksum_func_cloze_plain(
 ): Short
 fun uniffi_impala_ffi_checksum_func_cloze_recall(
+): Short
+fun uniffi_impala_ffi_checksum_func_compact_text(
 ): Short
 fun uniffi_impala_ffi_checksum_func_compute_goal(
 ): Short
@@ -1834,6 +1840,8 @@ fun uniffi_impala_ffi_checksum_func_embedding_setup(
 fun uniffi_impala_ffi_checksum_func_flatten_decks(
 ): Short
 fun uniffi_impala_ffi_checksum_func_format_duration(
+): Short
+fun uniffi_impala_ffi_checksum_func_format_mb(
 ): Short
 fun uniffi_impala_ffi_checksum_func_format_sync_usage(
 ): Short
@@ -3201,6 +3209,8 @@ fun uniffi_impala_ffi_fn_func_cloze_plain(`text`: RustBuffer.ByValue,uniffi_out_
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_cloze_recall(`front`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_compact_text(`dropped`: Long,`freedBytes`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_compute_goal(`goalMin`: Int,`days`: RustBuffer.ByValue,`today`: Int,`pace`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_conflict_diff_rows(`left`: RustBuffer.ByValue,`right`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3246,6 +3256,8 @@ fun uniffi_impala_ffi_fn_func_embedding_setup(`core`: Pointer,`modelDir`: RustBu
 fun uniffi_impala_ffi_fn_func_flatten_decks(`overview`: RustBuffer.ByValue,`collapsed`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_format_duration(`minutes`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_format_mb(`bytes`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_format_sync_usage(`bytes`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3557,6 +3569,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_cloze_recall() != 52584.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_compact_text() != 24780.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_compute_goal() != 45819.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3624,6 +3639,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_format_duration() != 3183.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_format_mb() != 5297.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_format_sync_usage() != 35532.toShort()) {
@@ -20673,7 +20691,11 @@ data class StorageCheckInfo (
      */
     var `orphanImages`: kotlin.ULong, 
     var `orphanImagesBytes`: kotlin.ULong, 
-    var `ok`: kotlin.Boolean
+    var `ok`: kotlin.Boolean, 
+    /**
+     * Zeile „Speicher-Kontrolle“ in den Einstellungen.
+     */
+    var `text`: kotlin.String
 ) {
     
     companion object
@@ -20691,6 +20713,7 @@ public object FfiConverterTypeStorageCheckInfo: FfiConverterRustBuffer<StorageCh
             FfiConverterULong.read(buf),
             FfiConverterULong.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
         )
     }
 
@@ -20700,7 +20723,8 @@ public object FfiConverterTypeStorageCheckInfo: FfiConverterRustBuffer<StorageCh
             FfiConverterULong.allocationSize(value.`deadPointers`) +
             FfiConverterULong.allocationSize(value.`orphanImages`) +
             FfiConverterULong.allocationSize(value.`orphanImagesBytes`) +
-            FfiConverterBoolean.allocationSize(value.`ok`)
+            FfiConverterBoolean.allocationSize(value.`ok`) +
+            FfiConverterString.allocationSize(value.`text`)
     )
 
     override fun write(value: StorageCheckInfo, buf: ByteBuffer) {
@@ -20710,6 +20734,7 @@ public object FfiConverterTypeStorageCheckInfo: FfiConverterRustBuffer<StorageCh
             FfiConverterULong.write(value.`orphanImages`, buf)
             FfiConverterULong.write(value.`orphanImagesBytes`, buf)
             FfiConverterBoolean.write(value.`ok`, buf)
+            FfiConverterString.write(value.`text`, buf)
     }
 }
 
@@ -28277,6 +28302,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     )
     }
     
+
+        /**
+         * Rückmeldung nach „Aufräumen“ (entfernte Änderungen, frei gewordener Platz in Bytes).
+         */ fun `compactText`(`dropped`: kotlin.ULong, `freedBytes`: kotlin.ULong): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_compact_text(
+        FfiConverterULong.lower(`dropped`),FfiConverterULong.lower(`freedBytes`),_status)
+}
+    )
+    }
+    
  fun `computeGoal`(`goalMin`: kotlin.Int, `days`: List<kotlin.Double>, `today`: kotlin.Int, `pace`: kotlin.Double): Goal {
             return FfiConverterTypeGoal.lift(
     uniffiRustCall() { _status ->
@@ -28554,6 +28591,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_format_duration(
         FfiConverterDouble.lower(`minutes`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Speichergröße wie in allen Einstellungen („< 1 MB“, „2,5 MB“, „1,2 GB“).
+         */ fun `formatMb`(`bytes`: kotlin.ULong): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_format_mb(
+        FfiConverterULong.lower(`bytes`),_status)
 }
     )
     }

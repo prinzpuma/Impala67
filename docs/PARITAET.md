@@ -140,9 +140,7 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht | 🟡 nur Modellzeile | ✅ |
 | Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach | 🟡 aufklappbar, ohne Zustandspunkt und Rückfrage | ✅ |
 | Oberfläche: Tab-Stil | ❌ nicht im Suchindex | ❌ nicht im Suchindex |
-| Anbieter: KI-Anbieter | ❌ nicht im Suchindex | ✅ |
 | Lokale KI: Semantische Suche | ❌ nicht im Suchindex | ✅ |
-| Verhalten: App-Werkzeuge erlauben | ❌ nicht im Suchindex | ✅ |
 | Beta-Lernfunktionen | ❌ nicht im Suchindex | ✅ |
 | Controller: Mit Controller lernen | ❌ nicht im Suchindex | ✅ |
 | Controller: Tastenbelegung | ❌ nicht im Suchindex | ❌ nicht im Suchindex |

@@ -2087,6 +2087,11 @@ RustBuffer uniffi_impala_ffi_fn_func_cloze_plain(RustBuffer text, RustCallStatus
 RustBuffer uniffi_impala_ffi_fn_func_cloze_recall(RustBuffer front, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_COMPACT_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_COMPACT_TEXT
+RustBuffer uniffi_impala_ffi_fn_func_compact_text(uint64_t dropped, uint64_t freed_bytes, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_COMPUTE_GOAL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_COMPUTE_GOAL
 RustBuffer uniffi_impala_ffi_fn_func_compute_goal(int32_t goal_min, RustBuffer days, int32_t today, double pace, RustCallStatus *_Nonnull out_status
@@ -2205,6 +2210,11 @@ RustBuffer uniffi_impala_ffi_fn_func_flatten_decks(RustBuffer overview, RustBuff
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FORMAT_DURATION
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FORMAT_DURATION
 RustBuffer uniffi_impala_ffi_fn_func_format_duration(double minutes, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FORMAT_MB
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FORMAT_MB
+RustBuffer uniffi_impala_ffi_fn_func_format_mb(uint64_t bytes, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FORMAT_SYNC_USAGE
@@ -2932,6 +2942,12 @@ uint16_t uniffi_impala_ffi_checksum_func_cloze_recall(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_COMPACT_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_COMPACT_TEXT
+uint16_t uniffi_impala_ffi_checksum_func_compact_text(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_COMPUTE_GOAL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_COMPUTE_GOAL
 uint16_t uniffi_impala_ffi_checksum_func_compute_goal(void
@@ -3067,6 +3083,12 @@ uint16_t uniffi_impala_ffi_checksum_func_flatten_decks(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_FORMAT_DURATION
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_FORMAT_DURATION
 uint16_t uniffi_impala_ffi_checksum_func_format_duration(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_FORMAT_MB
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_FORMAT_MB
+uint16_t uniffi_impala_ffi_checksum_func_format_mb(void
     
 );
 #endif

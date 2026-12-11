@@ -404,8 +404,12 @@ export const DB = (() => {
 					check.duplicateCacheMb += res ? Number(res.headers.get("content-length")) || (await res.blob()).size : 0;
 				}
 			}
+			check.duplicateCacheBytes = check.duplicateCacheMb;
 			check.duplicateCacheMb = mb(check.duplicateCacheMb);
 		}
+		// Bytes für den Kern-Text (CORE.storageCheckText), MB für Diagnose und MCP.
+		check.checkpointCopiesBytes = check.checkpointCopiesMb;
+		check.orphanImagesBytes = check.orphanImagesMb;
 		check.checkpointCopiesMb = mb(check.checkpointCopiesMb);
 		check.orphanImagesMb = mb(check.orphanImagesMb);
 		check.liveKnown = Boolean(live);

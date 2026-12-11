@@ -11,7 +11,7 @@ use std::sync::{Mutex, MutexGuard};
 use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde_json::Value;
 
-use crate::Error;
+use crate::{Error, StorageCheck};
 use crate::event::{LogInfo, Object, Seq, id_key, is_own};
 use crate::memory::with_seq;
 use crate::storage::{Blob, CheckpointSlot, PartKind, Storage, Write};
@@ -190,27 +190,6 @@ impl SqliteStorage {
             }
         }
         Ok(check)
-    }
-}
-
-/// Ergebnis von [`SqliteStorage::storage_check`].
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct StorageCheck {
-    /// Checkpoint-Bilder als Kopie, obwohl das Bild im Log liegt (sollte ein Verweis sein).
-    pub checkpoint_copies: u64,
-    pub checkpoint_copies_bytes: u64,
-    /// Verweise auf ein Event, das es nicht (mehr) gibt (gelesen wird dann ein anderes desselben Bildes).
-    pub dead_pointers: u64,
-    /// Bilder, die kein Heft zeigt, älter als die Schonfrist (fallen bei der nächsten Kompaktierung).
-    pub orphan_images: u64,
-    pub orphan_images_bytes: u64,
-    /// Ob der Heft-Zustand bekannt war (sonst ist `orphan_images` nicht gezählt).
-    pub live_known: bool,
-}
-
-impl StorageCheck {
-    pub fn ok(&self) -> bool {
-        self.checkpoint_copies == 0 && self.dead_pointers == 0 && self.orphan_images == 0
     }
 }
 

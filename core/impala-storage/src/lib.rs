@@ -6,6 +6,7 @@
 //! Bytes + Metadaten, Checkpoints in den Formaten 1–3, Export/Import im `exportAll`-Format.
 
 pub mod blobs;
+mod care;
 pub mod checkpoint;
 pub mod compaction;
 pub mod event;
@@ -20,13 +21,14 @@ mod storage;
 
 use std::fmt;
 
+pub use care::{compact_text, format_mb, StorageCheck};
 pub use event::{LogInfo, Object, Seq};
 pub use exchange::{ExportOptions, ImportOptions, ImportReport, PreparedImport};
 pub use impala_sync::BlobKeep;
 pub use memory::MemoryStorage;
 pub use ops::{Compacted, StorageExt};
 #[cfg(feature = "sqlite")]
-pub use sqlite::{SqliteStorage, StorageCheck};
+pub use sqlite::SqliteStorage;
 pub use storage::{Blob, CheckpointRecord, CheckpointSlot, PartKind, Storage, Write};
 
 #[derive(Debug, Clone, PartialEq, Eq)]

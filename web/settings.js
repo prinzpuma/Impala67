@@ -3,6 +3,7 @@
 import { S, STATE, favModels, removeProviderFavorites } from "./state.js";
 import { U } from "./util.js";
 import { DB } from "./db.js";
+import { CORE } from "./rust-core.js";
 import { AI } from "./ai.js";
 import { RAG } from "./rag.js";
 import { BUS } from "./event-bus.js";
@@ -15,7 +16,6 @@ import { renderSettingsPage, renderSettingsShell, renderSearchResults, hydrateSt
 import { backupActionState, updateActionState } from "./settings-action-state.js";
 import { CLOUDFLARE_SYNC, DEFAULT_WORKER_URL } from "./sync-cloudflare.js";
 import { EMBEDDINGS, LOCAL_EMBED_MODEL_ID } from "./embedding.js";
-import { STORAGE_TOOLS } from "./storage-tools.js";
 import { openStackDialog, confirmStack } from "./ui.js";
 
 const byId = (id) => document.getElementById(id);
@@ -933,50 +933,23 @@ export async function handleSaveSettings() {
 	AI.detectThinkingCapabilities().catch(() => {});
 }
 
+// „Aufräumen“ (Einstellungen → Lokaler Speicher): Log verdichten und verwaiste Dateien entfernen.
 export async function handleStorageCompact(t) {
-	if (t) { t.disabled = true; t.textContent = "Verdichte…"; }
+	const used = async () => (await navigator.storage?.estimate?.().catch(() => null))?.usage || 0;
+	if (t) t.disabled = true;
+	const before = await used();
 	try {
 		const dropped = await DB.compactLocalIfDue(true);
-		let orphans = 0;
 		try {
 			const { purgeOrphanBlobs } = await import("./boot.js");
-			orphans = await purgeOrphanBlobs(true);
+			await purgeOrphanBlobs(true);
 		} catch {}
 		STATE.scheduleCheckpoint();
-		U.toast(`Verdichtet: ${dropped} alte Events und ${orphans} verwaiste Blobs bereinigt.`, "success");
+		U.toast(CORE.compactText(dropped, before - await used()), "success");
 	} catch (e) {
-		U.toast("Fehler beim Verdichten: " + (e?.message || e), "error");
+		U.toast("Aufräumen fehlgeschlagen: " + (e?.message || e), "error");
 	} finally {
-		if (t) { t.disabled = false; t.textContent = "Log verdichten & Reste aufräumen"; }
-		await hydrateStorageUsage();
-	}
-}
-
-export async function handleStorageDetachPdfs(t) {
-	const plan = STORAGE_TOOLS.collectPdfPages(S.pages).filter((r) => r.pdfId);
-	if (!plan.length) return void U.toast("Keine auslagerbaren PDFs gefunden.", "info");
-	const totalMb = Math.round(plan.reduce((s, r) => s + (r.kb || 0), 0) / 1024);
-	const ok = await U.confirm(
-		`Möchtest du die Binärdaten von ${plan.length} PDF(s) (ca. ${totalMb} MB) auslagern?\n\nZusammenfassung, Text und Volltextsuche bleiben erhalten. Das Original-PDF lässt sich danach aber auf keinem Gerät mehr öffnen oder herunterladen – vorher bei Bedarf selbst sichern.`,
-		{ title: "Original-PDFs auslagern", ok: "PDFs auslagern" }
-	);
-	if (!ok) return;
-	if (t) { t.disabled = true; t.textContent = "Lagere aus…"; }
-	let detached = 0;
-	try {
-		for (const item of plan) {
-			const d = STORAGE_TOOLS.buildDetachPatch(S.pages[item.id]);
-			if (!d) continue;
-			await STATE.dispatch("pageUpdate", { id: item.id, patch: d.patch });
-			try { await DB.delBlob(d.pdfId); } catch {}
-			detached++;
-		}
-		render();
-		U.toast(`${detached} PDF(s) erfolgreich ausgelagert (~${totalMb} MB freigegeben).`, "success");
-	} catch (e) {
-		U.toast("Fehler beim Auslagern: " + (e?.message || e), "error");
-	} finally {
-		if (t) { t.disabled = false; t.textContent = "Original-PDFs auslagern"; }
+		if (t) t.disabled = false;
 		await hydrateStorageUsage();
 	}
 }
@@ -1142,7 +1115,6 @@ export const SETTINGS = {
 	handleDriveRestore,
 	handleResetAll,
 	handleStorageCompact,
-	handleStorageDetachPdfs,
 	handleBackupNow,
 	setTheme,
 	handleThemeSelect,

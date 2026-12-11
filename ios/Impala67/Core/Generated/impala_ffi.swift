@@ -20324,6 +20324,10 @@ public struct StorageCheckInfo {
     public var orphanImages: UInt64
     public var orphanImagesBytes: UInt64
     public var ok: Bool
+    /**
+     * Zeile „Speicher-Kontrolle“ in den Einstellungen.
+     */
+    public var text: String
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -20336,13 +20340,17 @@ public struct StorageCheckInfo {
          */deadPointers: UInt64, 
         /**
          * Bilder ohne Heftseite, älter als die Schonfrist (fallen bei der nächsten Kompaktierung).
-         */orphanImages: UInt64, orphanImagesBytes: UInt64, ok: Bool) {
+         */orphanImages: UInt64, orphanImagesBytes: UInt64, ok: Bool, 
+        /**
+         * Zeile „Speicher-Kontrolle“ in den Einstellungen.
+         */text: String) {
         self.checkpointCopies = checkpointCopies
         self.checkpointCopiesBytes = checkpointCopiesBytes
         self.deadPointers = deadPointers
         self.orphanImages = orphanImages
         self.orphanImagesBytes = orphanImagesBytes
         self.ok = ok
+        self.text = text
     }
 }
 
@@ -20371,6 +20379,9 @@ extension StorageCheckInfo: Equatable, Hashable {
         if lhs.ok != rhs.ok {
             return false
         }
+        if lhs.text != rhs.text {
+            return false
+        }
         return true
     }
 
@@ -20381,6 +20392,7 @@ extension StorageCheckInfo: Equatable, Hashable {
         hasher.combine(orphanImages)
         hasher.combine(orphanImagesBytes)
         hasher.combine(ok)
+        hasher.combine(text)
     }
 }
 
@@ -20398,7 +20410,8 @@ public struct FfiConverterTypeStorageCheckInfo: FfiConverterRustBuffer {
                 deadPointers: FfiConverterUInt64.read(from: &buf), 
                 orphanImages: FfiConverterUInt64.read(from: &buf), 
                 orphanImagesBytes: FfiConverterUInt64.read(from: &buf), 
-                ok: FfiConverterBool.read(from: &buf)
+                ok: FfiConverterBool.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf)
         )
     }
 
@@ -20409,6 +20422,7 @@ public struct FfiConverterTypeStorageCheckInfo: FfiConverterRustBuffer {
         FfiConverterUInt64.write(value.orphanImages, into: &buf)
         FfiConverterUInt64.write(value.orphanImagesBytes, into: &buf)
         FfiConverterBool.write(value.ok, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
     }
 }
 
@@ -28126,6 +28140,17 @@ public func clozeRecall(front: String) -> ClozeRecall?  {
     )
 })
 }
+/**
+ * Rückmeldung nach „Aufräumen“ (entfernte Änderungen, frei gewordener Platz in Bytes).
+ */
+public func compactText(dropped: UInt64, freedBytes: UInt64) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_compact_text(
+        FfiConverterUInt64.lower(dropped),
+        FfiConverterUInt64.lower(freedBytes),$0
+    )
+})
+}
 public func computeGoal(goalMin: Int32, days: [Double], today: Int32, pace: Double) -> Goal  {
     return try!  FfiConverterTypeGoal_lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_compute_goal(
@@ -28378,6 +28403,16 @@ public func formatDuration(minutes: Double) -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_format_duration(
         FfiConverterDouble.lower(minutes),$0
+    )
+})
+}
+/**
+ * Speichergröße wie in allen Einstellungen („< 1 MB“, „2,5 MB“, „1,2 GB“).
+ */
+public func formatMb(bytes: UInt64) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_format_mb(
+        FfiConverterUInt64.lower(bytes),$0
     )
 })
 }
@@ -29149,6 +29184,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_cloze_recall() != 52584) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_compact_text() != 24780) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_compute_goal() != 45819) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -29216,6 +29254,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_format_duration() != 3183) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_format_mb() != 5297) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_format_sync_usage() != 35532) {

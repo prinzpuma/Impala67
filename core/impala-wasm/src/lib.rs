@@ -48,6 +48,43 @@ pub fn compact_order(events: Array, live: Option<Vec<String>>, since: Option<Str
     Ok(impala_sync::compact_with(&events, keep.as_ref()).into_iter().map(|i| i as u32).collect())
 }
 
+/// Zeile „Speicher-Kontrolle“ (Einstellungen → Lokaler Speicher) aus dem Ergebnis von
+/// `DB.storageCheck()`; Wortlaut wie in den nativen Apps (`impala_storage::StorageCheck::text`).
+#[wasm_bindgen(js_name = storageCheckText)]
+pub fn storage_check_text(
+    checkpoint_copies: f64,
+    checkpoint_copies_bytes: f64,
+    dead_pointers: f64,
+    orphan_images: f64,
+    orphan_images_bytes: f64,
+    duplicate_cache: f64,
+    duplicate_cache_bytes: f64,
+) -> String {
+    impala_storage::StorageCheck {
+        checkpoint_copies: checkpoint_copies as u64,
+        checkpoint_copies_bytes: checkpoint_copies_bytes as u64,
+        dead_pointers: dead_pointers as u64,
+        orphan_images: orphan_images as u64,
+        orphan_images_bytes: orphan_images_bytes as u64,
+        duplicate_cache: duplicate_cache as u64,
+        duplicate_cache_bytes: duplicate_cache_bytes as u64,
+        live_known: true,
+    }
+    .text()
+}
+
+/// Rückmeldung nach „Aufräumen“ (entfernte Änderungen, frei gewordene Bytes).
+#[wasm_bindgen(js_name = compactText)]
+pub fn compact_text(dropped: f64, freed_bytes: f64) -> String {
+    impala_storage::compact_text(dropped as u64, freed_bytes.max(0.0) as u64)
+}
+
+/// Speichergröße wie in allen Einstellungen („< 1 MB“, „2,5 MB“, „1,2 GB“).
+#[wasm_bindgen(js_name = formatMb)]
+pub fn format_mb(bytes: f64) -> String {
+    impala_storage::format_mb(bytes.max(0.0) as u64)
+}
+
 struct Js(JsValue);
 
 thread_local! {

@@ -303,9 +303,6 @@ export async function handleButtonClick(t) {
 		case "btnStorageCompact":
 			await SETTINGS.handleStorageCompact(t);
 			break;
-		case "btnStorageDetachPdfs":
-			await SETTINGS.handleStorageDetachPdfs(t);
-			break;
 		case "btnTrash":
 			S.view = "trash";
 			blurActive();

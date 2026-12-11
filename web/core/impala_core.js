@@ -3814,6 +3814,29 @@ export function compactOrder(events, live, since) {
 }
 
 /**
+ * Rückmeldung nach „Aufräumen“ (entfernte Änderungen, frei gewordene Bytes).
+ * @param {number} dropped
+ * @param {number} freed_bytes
+ * @returns {string}
+ */
+export function compactText(dropped, freed_bytes) {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.compactText(retptr, dropped, freed_bytes);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred1_0 = r0;
+        deferred1_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export5(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
  * Berechnet Statistik-Kennzahlen aus übergebenen Karten, Reviews und Telemetrie (`statsData`).
  * @param {string} cards_json
  * @param {string} reviews_json
@@ -4253,6 +4276,28 @@ export function formatDuration(minutes) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
         wasm.formatDuration(retptr, minutes);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred1_0 = r0;
+        deferred1_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export5(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
+ * Speichergröße wie in allen Einstellungen („< 1 MB“, „2,5 MB“, „1,2 GB“).
+ * @param {number} bytes
+ * @returns {string}
+ */
+export function formatMb(bytes) {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.formatMb(retptr, bytes);
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         deferred1_0 = r0;
@@ -6767,6 +6812,35 @@ export function srsRetrievability(card, now_ms) {
 }
 
 /**
+ * Zeile „Speicher-Kontrolle“ (Einstellungen → Lokaler Speicher) aus dem Ergebnis von
+ * `DB.storageCheck()`; Wortlaut wie in den nativen Apps (`impala_storage::StorageCheck::text`).
+ * @param {number} checkpoint_copies
+ * @param {number} checkpoint_copies_bytes
+ * @param {number} dead_pointers
+ * @param {number} orphan_images
+ * @param {number} orphan_images_bytes
+ * @param {number} duplicate_cache
+ * @param {number} duplicate_cache_bytes
+ * @returns {string}
+ */
+export function storageCheckText(checkpoint_copies, checkpoint_copies_bytes, dead_pointers, orphan_images, orphan_images_bytes, duplicate_cache, duplicate_cache_bytes) {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.storageCheckText(retptr, checkpoint_copies, checkpoint_copies_bytes, dead_pointers, orphan_images, orphan_images_bytes, duplicate_cache, duplicate_cache_bytes);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred1_0 = r0;
+        deferred1_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export5(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
  * `{ userId, authToken }` ohne PBKDF2 (KI-Anmeldung am Worker); wirft bei ungültigem Schlüssel.
  * @param {string} sync_key
  * @returns {any}
@@ -7011,7 +7085,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5927(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6015(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7053,7 +7127,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_5927(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6015(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7142,8 +7216,8 @@ function __wbg_get_imports() {
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 210, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5870);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 221, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5959);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -7170,14 +7244,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_5927(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_5927(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_6015(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_6015(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_5870(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_5959(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_5870(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_5959(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

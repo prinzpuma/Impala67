@@ -1,6 +1,7 @@
 package org.impala67.app.settings
 
 import android.content.ContentResolver
+import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -18,6 +19,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import uniffi.impala_ffi.AiModel
 import uniffi.impala_ffi.AiPing
+import uniffi.impala_ffi.compactText
 
 /** Gefundene Modelle aller Quellen (`S.availableModels`); [error] nur, wenn alle Quellen scheitern. */
 data class ModelList(val loading: Boolean = false, val models: List<AiModel> = emptyList(), val error: String? = null)
@@ -172,6 +174,24 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
         runCatching { store.write { it.deleteAllCards() } }
             .onSuccess { n -> _messages.emit(if (n == 1uL) "1 Karteikarte gelöscht." else "$n Karteikarten gelöscht.") }
             .onFailure { _messages.emit("Löschen fehlgeschlagen: ${it.message}") }
+    }
+
+    /** Zeile „Speicher-Kontrolle“ (Text aus dem Kern); `null`, solange geprüft oder aufgeräumt wird. */
+    val storageCheck = MutableStateFlow<String?>(null)
+
+    fun checkStorage() = viewModelScope.launch {
+        storageCheck.value = runCatching { store.write { it.storageCheck().text } }
+            .getOrElse { "Speicher konnte nicht geprüft werden." }
+    }
+
+    /** „Aufräumen“: Log verdichten, frei gewordenen Platz melden, danach neu prüfen. */
+    fun cleanUpStorage(context: Context) = viewModelScope.launch {
+        storageCheck.value = null
+        val before = storageUse(context).used
+        runCatching { store.write { it.compactLocal() } }
+            .onSuccess { _messages.emit(compactText(it, (before - storageUse(context).used).coerceAtLeast(0).toULong())) }
+            .onFailure { _messages.emit("Aufräumen fehlgeschlagen: ${it.message}") }
+        checkStorage()
     }
 
     private fun run(done: String, block: (uniffi.impala_ffi.ImpalaCore) -> Unit) = viewModelScope.launch {
