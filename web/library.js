@@ -122,7 +122,7 @@ function openGnFolderMenu(folderId) {
 
 function openShelfFolderDialog() {
 	UI.openDialog(U.el("overlay"), {
-		title: "Neuer Ordner", hint: "Der Ordner erscheint nur in Dokumente, nie im Notion-Baum.",
+		title: "Neuer Ordner", hint: "Der Ordner erscheint nur in Dokumente, nie im Seitenbaum.",
 		body: '<input id="libFolderName" placeholder="Ordnername" aria-label="Ordnername" autocomplete="off">',
 		actions: [{ label: "Abbrechen", close: true }, { label: "Erstellen", variant: "primary", attrs: { "data-libcreatefolder": "1" } }],
 	});

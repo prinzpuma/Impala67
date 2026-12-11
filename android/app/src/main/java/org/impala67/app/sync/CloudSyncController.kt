@@ -50,7 +50,7 @@ data class SyncProgress(val label: String, val current: Long, val total: Long) {
 data class CloudSyncUi(
     val state: CloudSyncState = CloudSyncState.DISCONNECTED,
     val label: String = "Nicht verbunden",
-    val detail: String = "Echtzeit-Synchronisierung über WebSockets mit Ende-zu-Ende-Verschlüsselung",
+    val detail: String = "Echtzeit-Sync über WebSockets mit Ende-zu-Ende-Verschlüsselung",
     val progress: SyncProgress? = null,
     /** Leer bis zum ersten Lesen (der Kern lädt im Hintergrund, nicht im Hauptthread). */
     val usage: String = "",

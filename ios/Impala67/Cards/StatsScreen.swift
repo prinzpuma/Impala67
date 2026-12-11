@@ -199,7 +199,7 @@ struct StatsScreen: View {
                              note: "längste: \(d.streakLongest)", tone: .plain, action: nil)
                     StatCard(label: "Reif", value: "\(d.reif)", note: "von \(d.n) Karten (≥ 21 Tage)", tone: .plain, action: nil)
                 }
-                section("Wiederholungen · letzte 30 Tage") {
+                section("Wiederholungen — letzte 30 Tage") {
                     Chart(d.series) { day in
                         BarMark(x: .value("Tag", day.day, unit: .day), y: .value("Wiederholungen", day.n))
                             .foregroundStyle(Impala.accent)
@@ -219,7 +219,7 @@ struct StatsScreen: View {
                     }
                     .frame(height: 180)
                 }
-                section("Prognose · nächste 7 Tage") {
+                section("Prognose — nächste 7 Tage") {
                     Chart(d.forecast) { f in
                         BarMark(x: .value("Tag", f.label), y: .value("Fällig", f.n))
                             .foregroundStyle(Impala.accent.opacity(0.85))
@@ -246,7 +246,7 @@ struct StatsScreen: View {
                         }
                     }
                 }
-                section("Behalten nach Abstand") {
+                section("Behalten nach Wiederholungsabstand") {
                     HStack(alignment: .top, spacing: Space.s3) {
                         ForEach(d.retention) { b in
                             StatCard(label: b.label, value: b.rate.map(LearnStats.pct) ?? "–",
@@ -254,7 +254,7 @@ struct StatsScreen: View {
                         }
                     }
                 }
-                section("Aktivität · letzte 12 Monate") {
+                section("Aktivität — letzte 12 Monate") {
                     ActivityHeatmap(perDay: d.perDay)
                     Text("Serie: \(d.streakCurrent == 1 ? "1 Tag" : "\(d.streakCurrent) Tage") aktuell · längste \(d.streakLongest == 1 ? "1 Tag" : "\(d.streakLongest) Tage")")
                         .font(.system(size: TextSize.sm))

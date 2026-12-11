@@ -91,7 +91,7 @@ struct CardEditorSheet: View {
                     Button("Speichern") { save() }.keyboardShortcut("s", modifiers: .command)
                 }
             }
-            .confirmationDialog("Karte in den Papierkorb?", isPresented: $confirmDelete, titleVisibility: .visible) {
+            .confirmationDialog("Diese Karte in den Papierkorb legen?", isPresented: $confirmDelete, titleVisibility: .visible) {
                 Button("In Papierkorb", role: .destructive) {
                     run { if let id = card?.id { try store.core.trashCard(id: id) } }
                 }

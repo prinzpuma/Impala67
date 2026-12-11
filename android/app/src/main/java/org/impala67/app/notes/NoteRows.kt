@@ -118,7 +118,7 @@ private fun PageMenu(page: PageSummary, actions: NoteActions) {
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             DropdownMenuItem(
-                text = { Text(if (page.favorite) "Favorit entfernen" else "Favorit hinzufügen") },
+                text = { Text(if (page.favorite) "Favorit entfernen" else "Zu Favoriten") },
                 onClick = { closeThen { actions.favorite(page) } },
                 leadingIcon = { Icon(painterResource(R.drawable.ic_i_star), null) },
             )

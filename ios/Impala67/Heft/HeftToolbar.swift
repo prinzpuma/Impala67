@@ -236,7 +236,7 @@ struct HeftToolPill: View {
         ToolButton(active: tools.tool == .eraser, label: "Radierer", action: { tools.pick(.eraser) }) {
             Icon("eraser", size: 18)
         }
-        ToolButton(active: tools.tool == .lasso, label: "Lasso – Striche auswählen", action: { tools.pick(.lasso) }) {
+        ToolButton(active: tools.tool == .lasso, label: "Lasso — Striche auswählen", action: { tools.pick(.lasso) }) {
             Icon("lasso", size: 18)
         }
         ToolButton(active: tools.tool == .text, label: "Text – antippen und direkt auf der Seite schreiben", action: { tools.pick(.text) }) {

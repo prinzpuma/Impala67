@@ -211,7 +211,7 @@ struct SettingsSheet: View {
                 let results = SettingsSearchIndex.search(searchQuery)
                 ScrollView {
                     if results.isEmpty {
-                        Text("Keine Einstellungen gefunden")
+                        Text("Keine Einstellung gefunden")
                             .font(.system(size: TextSize.sm))
                             .foregroundStyle(Impala.text2)
                             .padding(14)
@@ -350,7 +350,7 @@ struct SettingsSheet: View {
                 let results = SettingsSearchIndex.search(searchQuery)
                 ScrollView {
                     if results.isEmpty {
-                        Text("Keine Einstellungen gefunden")
+                        Text("Keine Einstellung gefunden")
                             .font(.system(size: TextSize.sm))
                             .foregroundStyle(Impala.text2)
                             .padding(24)
@@ -467,7 +467,7 @@ private struct OverviewSection: View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsPageHead(
                 title: "Übersicht",
-                description: "Alles Wichtige auf einen Blick – ohne technische Details."
+                description: "Alles Wichtige auf einen Blick."
             )
 
             Text("Status")
@@ -669,7 +669,7 @@ private struct AppearanceSettingsSections: View {
 
                 SettingsSwitchRow(
                     title: "In der Heft-Bibliothek starten",
-                    description: "Öffnet beim Start das GoodNotes-Regal statt der zuletzt offenen Seite – nur auf diesem Gerät",
+                    description: "Öffnet beim Start das Regal statt der zuletzt offenen Seite – nur auf diesem Gerät",
                     isOn: $startLibrary
                 )
 
@@ -683,7 +683,7 @@ private struct AppearanceSettingsSections: View {
 
                 SettingsDivider()
 
-                SettingsInputRow(title: "Begrüßungsname", description: "Erscheint in der Begrüßung auf der Startseite. Wird auch dem Betreiber des Sync-Servers angezeigt.") {
+                SettingsInputRow(title: "Begrüßungsname", description: "Erscheint in der Begrüßung auf der Startseite. Auch der Betreiber des Sync-Servers sieht ihn.") {
                     TextField("Optional", text: $homeName)
                         .settingsInputStyle()
                         .onSubmit(saveHome)
@@ -747,7 +747,7 @@ private struct AppearanceSettingsSections: View {
 
                 SettingsSwitchRow(
                     title: "Verwandte Seiten",
-                    description: "Zeigt unter jeder Notiz bis zu drei inhaltlich ähnliche Seiten",
+                    description: "Bis zu drei inhaltlich ähnliche Seiten unter jeder Notiz (braucht die lokale KI)",
                     isOn: Binding(
                         get: { relatedPages },
                         set: {
@@ -1378,7 +1378,7 @@ private struct CloudflareSection: View {
                         .settingsButton(.primary)
                         .disabled(busy)
 
-                        Button("Schlüssel generieren") {
+                        Button("Schlüssel erzeugen") {
                             key = sync.newKey()
                             message = "Neuer Sync-Schlüssel generiert. Kopiere ihn auf deine anderen Geräte!"
                         }

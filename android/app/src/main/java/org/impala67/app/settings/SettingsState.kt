@@ -18,7 +18,7 @@ enum class SettingsSectionInfo(
 ) {
     OVERVIEW(
         "overview", "Übersicht", "KI, Sync, Backup, Speicher und Version auf einen Blick", R.drawable.ic_i_home,
-        "Übersicht", "Alles Wichtige auf einen Blick – ohne technische Details.",
+        "Übersicht", "Alles Wichtige auf einen Blick.",
     ),
     APPEARANCE(
         "appearance", "Darstellung", "Design, Lesbarkeit und Oberfläche", R.drawable.ic_i_palette,

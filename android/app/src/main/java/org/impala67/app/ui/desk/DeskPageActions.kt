@@ -182,7 +182,7 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
                 HorizontalDivider(color = c.edgeSoft)
                 MenuEntry(R.drawable.ic_i_star, if (favorite) "Favorit entfernen" else "Zu Favoriten") { menuOpen = false; toggleFavorite() }
                 MenuEntry(R.drawable.ic_i_printer, "Als PDF exportieren / drucken") { menuOpen = false; exportPdf() }
-                MenuEntry(R.drawable.ic_i_download, "Als Markdown (.md) speichern") { menuOpen = false; exportMarkdown() }
+                MenuEntry(R.drawable.ic_i_download, "Als Markdown speichern") { menuOpen = false; exportMarkdown() }
                 MenuEntry(R.drawable.ic_i_link, "Internen Link kopieren") { menuOpen = false; copyLink() }
                 HorizontalDivider(color = c.edgeSoft)
                 MenuEntry(R.drawable.ic_i_history, "Verlauf") { menuOpen = false; dialog = PageDialog.History }

@@ -145,7 +145,7 @@ struct HeftPagesSheet: View {
             Button("Löschen", role: .destructive) { remove(deleting) }
             Button("Abbrechen", role: .cancel) { deleting = [] }
         } message: {
-            Text(deleting.count == 1 ? "Diese Seite wirklich löschen?" : "\(deleting.count) ausgewählte Seiten wirklich löschen?")
+            Text(deleting.count == 1 ? "Diese Heftseite wirklich löschen?" : "\(deleting.count) ausgewählte Seiten wirklich löschen?")
         }
     }
 

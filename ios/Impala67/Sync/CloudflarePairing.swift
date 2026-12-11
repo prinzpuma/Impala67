@@ -65,7 +65,7 @@ struct CfPairingSheet: View {
         let link = CfPairing.link(url: url, key: key)
         NavigationStack {
             VStack(spacing: Space.s4) {
-                Text("Scanne diesen QR-Code mit der Impala67-App auf deinem Smartphone/Tablet (unter Einstellungen → Sync → QR-Code scannen).")
+                Text("Scanne den QR-Code mit Impala67 auf dem anderen Gerät (Einstellungen → Sync & Backup → QR-Code scannen).")
                     .font(.system(size: TextSize.base))
                     .foregroundStyle(Impala.text2)
                     .multilineTextAlignment(.center)
@@ -90,7 +90,7 @@ struct CfPairingSheet: View {
                 .buttonStyle(.glass)
                 .sensoryFeedback(.success, trigger: copied)
                 if copied {
-                    Text("Kopplungs-Link kopiert! Sende ihn an dein Smartphone (z. B. via Notizen/Mail).")
+                    Text("Kopplungs-Link kopiert – schick ihn an dein anderes Gerät (z. B. per Notiz oder Mail).")
                         .font(.system(size: TextSize.sm))
                         .foregroundStyle(Impala.text2)
                         .multilineTextAlignment(.center)

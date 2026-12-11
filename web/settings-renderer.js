@@ -272,8 +272,8 @@ function renderAppearance(vm) {
 		], vm.tabStyle, "Tab-Stil") }) +
 		UI.toggle("inpStartLibrary", "In der Heft-Bibliothek starten", "Öffnet beim Start das Regal statt der zuletzt offenen Seite – nur auf diesem Gerät", localStorage.getItem("impala67StartLibrary") === "on", { anchor: "start-library" }) +
 		UI.toggle("inpRelatedPages", "Verwandte Seiten", "Bis zu drei inhaltlich ähnliche Seiten unter jeder Notiz (braucht die lokale KI)", S.settings.relatedPages !== false, { anchor: "related-pages" });
-	const home = UI.field("Begrüßungsname", "inpHomeName", S.settings.homeUserName || "", { anchor: "home-name", description: "Erscheint in der Begrüßung. Sieht auch der Betreiber des Sync-Servers.", placeholder: "Optional" }) +
-		UI.toggle("inpHomeArticle", "Tagesartikel", "Die KI fasst deine Notizen einmal am Tag als kurzen Artikel zusammen", S.settings.homeArticle !== false, { anchor: "home-article" }) +
+	const home = UI.field("Begrüßungsname", "inpHomeName", S.settings.homeUserName || "", { anchor: "home-name", description: "Erscheint in der Begrüßung auf der Startseite. Auch der Betreiber des Sync-Servers sieht ihn.", placeholder: "Optional" }) +
+		UI.toggle("inpHomeArticle", "Tagesartikel", "Die KI fasst deine Notizen einmal am Tag als kurzen Artikel auf der Startseite zusammen", S.settings.homeArticle !== false, { anchor: "home-article" }) +
 		UI.field("Themen für den Tagesartikel", "inpHomeTopics", S.settings.homeArticleTopics || "", { anchor: "home-topics", description: "Kommagetrennt, wechseln täglich. Leer = eines deiner aktiven Fächer", placeholder: "Automatisch" }) +
 		topicSuggestions();
 	return UI.page("Darstellung", "Aussehen, Lesbarkeit und was die Startseite zeigt.",
@@ -356,8 +356,8 @@ function renderSync() {
 		: driveMode === "sync" ? "Drive holt auch Änderungen anderer Geräte" : "Drive lädt nur hoch; Wiederherstellen unter Backup";
 	const automation = '<div id="drive-automation" class="settings-stack" data-settings-anchor>' +
 		UI.row({ title: "Drive-Modus", description: modeDescription, trailing: '<select id="inpDriveMode" aria-label="Drive-Modus"' + (modeLocked ? " disabled" : "") + ">" + modeOptions + "</select>" }) +
-		UI.row({ title: "Intervall", description: "Sichert regelmäßig, solange die App offen ist", trailing: '<select id="inpDriveAutoSyncMinutes" aria-label="Intervall für automatische Synchronisierung">' + intervalOptions + "</select>" }) +
-		UI.toggle("inpDriveSyncAfterChange", "Nach jeder Änderung sichern", "Zusätzlich zum Intervall, nach kurzer Bündelung", driveSyncAfterChange(S.settings)) + "</div>";
+		UI.row({ title: "Intervall", description: "Holt und sichert Daten regelmäßig, solange die App geöffnet ist", trailing: '<select id="inpDriveAutoSyncMinutes" aria-label="Intervall für automatische Synchronisierung">' + intervalOptions + "</select>" }) +
+		UI.toggle("inpDriveSyncAfterChange", "Nach jeder Änderung sichern", "Sichert Änderungen nach kurzer Bündelung zusätzlich zum Intervall", driveSyncAfterChange(S.settings)) + "</div>";
 	const secrets = SETTINGS_SYNC.allowsSecrets(S.settings);
 	const privacy = UI.toggle("inpSyncSecrets", "KI-Schlüssel mitsynchronisieren", secrets ? "API-Schlüssel reisen verschlüsselt mit auf deine eigenen Geräte" : "API-Schlüssel bleiben nur auf diesem Gerät", secrets, { anchor: "token-sync" });
 	const lastBackup = localStorage.getItem("impala67LastBackup");

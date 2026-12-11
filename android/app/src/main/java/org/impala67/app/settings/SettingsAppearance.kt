@@ -76,14 +76,14 @@ fun AppearanceSettings(vm: SettingsViewModel, prefs: DevicePrefs) {
         )
         SettingsSwitchRow(
             "In der Heft-Bibliothek starten",
-            "Öffnet beim Start das GoodNotes-Regal statt der zuletzt offenen Seite – nur auf diesem Gerät",
+            "Öffnet beim Start das Regal statt der zuletzt offenen Seite – nur auf diesem Gerät",
             startLibrary,
         ) { on -> vm.setPref { setStartLibrary(on) } }
         SettingsTextField(
             label = "Begrüßungsname",
             stored = s?.userName ?: "",
             placeholder = "Optional",
-            supporting = "Erscheint in der Begrüßung auf der Startseite. Wird auch dem Betreiber des Sync-Servers angezeigt.",
+            supporting = "Erscheint in der Begrüßung auf der Startseite. Auch der Betreiber des Sync-Servers sieht ihn.",
             onCommit = { vm.saveUserName(it) },
         )
         SettingsSwitchRow(
@@ -91,7 +91,7 @@ fun AppearanceSettings(vm: SettingsViewModel, prefs: DevicePrefs) {
             s?.homeArticle ?: true,
         ) { vm.setHomeArticle(it) }
         SettingsSwitchRow(
-            "Verwandte Seiten", "Zeigt unter jeder Notiz bis zu drei inhaltlich ähnliche Seiten (braucht das Embedding-Modell unter KI)",
+            "Verwandte Seiten", "Bis zu drei inhaltlich ähnliche Seiten unter jeder Notiz (braucht die lokale KI)",
             s?.relatedPages ?: true,
         ) { vm.setRelatedPages(it) }
         SettingsTextField(

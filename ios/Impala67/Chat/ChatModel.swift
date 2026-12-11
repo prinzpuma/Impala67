@@ -161,7 +161,7 @@ final class ChatModel {
     /// Eine KI-Änderung (Karte `edit`) zurücknehmen.
     func undo(_ mid: String) {
         guard !running, !chatId.isEmpty else { return }
-        do { try core.undoAiChange(chatId: chatId, messageId: mid) } catch { show("Rückgängig fehlgeschlagen: \(error.localizedDescription)") }
+        do { try core.undoAiChange(chatId: chatId, messageId: mid) } catch { show("Rückgängig machen fehlgeschlagen: \(error.localizedDescription)") }
         reload()
     }
 
@@ -415,7 +415,7 @@ final class ChatModel {
     static func describe(_ e: Error) -> String {
         guard let f = e as? AiFailure else { return e.localizedDescription }
         switch f {
-        case .Busy: return "Es läuft bereits eine KI-Anfrage."
+        case .Busy: return "Eine KI-Antwort läuft bereits."
         case .Aborted: return "Abgebrochen."
         case .Timeout(let r), .Network(let r), .Other(let r): return r
         case .Http(_, let r, _): return r

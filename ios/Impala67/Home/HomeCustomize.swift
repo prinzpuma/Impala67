@@ -72,7 +72,7 @@ struct HomeSettingsSections: View {
             } header: {
                 Text("Begrüßungsname")
             } footer: {
-                Text("Erscheint in der Begrüßung auf der Startseite. Wird auch dem Betreiber des Sync-Servers angezeigt.")
+                Text("Erscheint in der Begrüßung auf der Startseite. Auch der Betreiber des Sync-Servers sieht ihn.")
             }
             Section {
                 Toggle("Tagesartikel", isOn: $article)
@@ -114,7 +114,7 @@ struct HomeSettingsSections: View {
                     .tint(Impala.accent)
                     .onChange(of: relatedPages) { _, on in if loaded { AiSettings.patch(store.core, ["relatedPages": on]) } }
             } footer: {
-                Text("Zeigt unter jeder Notiz bis zu drei inhaltlich ähnliche Seiten (braucht das Embedding-Modell unter KI).")
+                Text("Bis zu drei inhaltlich ähnliche Seiten unter jeder Notiz (braucht die lokale KI).")
             }
         }
         .animation(.smooth, value: article)

@@ -63,7 +63,7 @@ fun CloudflareSyncGroup(toast: (String) -> Unit) {
 
     SettingsGroup(
         "Cloudflare Live-Sync",
-        footnote = "100 % Ende-zu-Ende verschlüsselt (AES-GCM 256-Bit). Der Server sieht niemals Klartext-Notizen.",
+        footnote = "Ende-zu-Ende verschlüsselt (AES-GCM, 256 Bit). Der Server sieht nie Klartext.",
     ) {
         StatusBlock(ui)
         Row(
@@ -129,7 +129,7 @@ fun CloudflareSyncGroup(toast: (String) -> Unit) {
                 OutlinedButton(onClick = {
                     syncKey = cloud.newKey()
                     toast("Neuer Sync-Schlüssel generiert. Kopiere ihn auf deine anderen Geräte!")
-                }) { Text("Schlüssel generieren") }
+                }) { Text("Schlüssel erzeugen") }
             }
         } else {
             Row(Modifier.fillMaxWidth().padding(horizontal = Space.s4), horizontalArrangement = Arrangement.End) {

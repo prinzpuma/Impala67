@@ -145,7 +145,7 @@ private struct SearchSheet: View {
             if !ql.isEmpty && found.query == ql && pages.isEmpty && chats.isEmpty && acts.isEmpty { ContentUnavailableView.search(text: query) }
         }
         .task(id: query) { await runSearch() }
-        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Suchen oder Befehl …")
+        .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Suchen oder Befehl eingeben…")
         .navigationTitle("Suchen")
         .navigationBarTitleDisplayMode(.inline)
     }

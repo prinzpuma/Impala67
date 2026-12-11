@@ -83,8 +83,7 @@ fun CfPairingDialog(url: String, key: String, toast: (String) -> Unit, onDismiss
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    "Scanne diesen QR-Code mit der Impala67-App auf deinem Smartphone/Tablet " +
-                        "(unter Einstellungen → Sync → QR-Code scannen).",
+                    "Scanne den QR-Code mit Impala67 auf dem anderen Gerät (Einstellungen → Sync & Backup → QR-Code scannen).",
                 )
                 Box(Modifier.padding(top = Space.s4).background(Color.White).padding(Space.s3)) {
                     Image(qr, contentDescription = "Kopplungs-QR-Code", filterQuality = FilterQuality.None, modifier = Modifier.size(220.dp))
@@ -95,7 +94,7 @@ fun CfPairingDialog(url: String, key: String, toast: (String) -> Unit, onDismiss
             TextButton(onClick = {
                 scope.launch {
                     clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Kopplungs-Link", link)))
-                    toast("Kopplungs-Link kopiert! Sende ihn an dein Smartphone (z. B. via Notizen/Mail).")
+                    toast("Kopplungs-Link kopiert – schick ihn an dein anderes Gerät (z. B. per Notiz oder Mail).")
                 }
             }) { Text("Kopplungs-Link kopieren") }
         },

@@ -491,7 +491,7 @@ struct HeftExportSheet: View {
                     onShare(SharedFile(url: url))
                 } else {
                     status = nil
-                    errorMessage = "Das PDF-Dokument konnte nicht erzeugt werden."
+                    errorMessage = "PDF konnte nicht erzeugt werden."
                 }
             } else {
                 let urls = await HeftExport.pagesPng(core: core, pageId: pageId, heftPageIds: ids, baseName: baseName, background: bg) { s in

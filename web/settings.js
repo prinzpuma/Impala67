@@ -983,7 +983,7 @@ export async function handleStorageDetachPdfs(t) {
 
 export async function handleResetAll(t) {
 	const ok = await U.confirm(
-		"Möchtest du wirklich alle lokalen Seiten unwiderruflich löschen?\n\nDeine Einstellungen, API-Keys, Karteikarten und Stapel bleiben erhalten.",
+		"Möchtest du wirklich alle lokalen Seiten unwiderruflich löschen?\n\nDeine Einstellungen, API-Schlüssel, Karteikarten und Stapel bleiben erhalten.",
 		{ title: "Alle Seiten löschen", ok: "Alles löschen", danger: true }
 	);
 	if (!ok) return;

@@ -49,7 +49,7 @@ val SETTINGS_ITEMS = listOf(
     SettingsItem("appearance", "Oberfläche", "Verwandte Seiten", "Inhaltlich ähnliche Seiten unter jeder Notiz", "ähnlich verwandt vorschläge embedding notiz verknüpfung"),
     SettingsItem("appearance", "Oberfläche", "Themen für den Tagesartikel", "Themen, über die der Tagesartikel schreibt", "artikel themen fächer startseite"),
     SettingsItem("ai", "Aktives Modell", "Chat-Modell", "Aktives Modell suchen und auswählen", "llm modell provider quelle"),
-    SettingsItem("ai", "Quellen", "KI-Quellen", "OpenAI, Gemini, LM Studio und eigene Endpunkte", "api key schlüssel token url endpoint anbieter"),
+    SettingsItem("ai", "Quellen", "KI-Quellen", "Impala AI, Gemini, OpenAI, LM Studio und eigene Endpunkte", "api key schlüssel token url endpoint anbieter"),
     SettingsItem("ai", "Verhalten", "Tools mitsenden", "Der KI die App-Werkzeuge zur Verfügung stellen", "werkzeuge tools funktionen"),
     SettingsItem("ai", "Verhalten", "Eigene Anweisungen", "Tonfall und dauerhafte Vorgaben", "prompt system text"),
     SettingsItem("learning", "Lernverhalten", "Lernverhalten", "Overlearning, Selbsteinschätzung und Lernanalyse", "karten telemetrie sicherheit confidence statistik"),

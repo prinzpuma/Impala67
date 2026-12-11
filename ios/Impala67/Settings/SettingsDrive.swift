@@ -21,7 +21,7 @@ struct DriveSections: View {
         // MARK: - Google Drive Status
         SettingsCardGroup(
             title: "Google Drive",
-            footnote: "Drive verwendet den privaten App-Speicher. OAuth-Zugriffstokens bleiben immer gerätelokal."
+            footnote: "Drive nutzt den privaten App-Speicher. Anmelde-Tokens bleiben immer auf dem Gerät."
         ) {
             SettingsRow(
                 title: title,
@@ -104,7 +104,7 @@ struct DriveSections: View {
                 SettingsDivider()
                 SettingsRow(
                     title: "Aus Drive wiederherstellen",
-                    description: "Holt alles aus dem Drive-Backup, was diesem iPad fehlt. Löscht nichts."
+                    description: "Holt aus dem Drive-Backup, was diesem iPad fehlt. Löscht nichts."
                 ) {
                     Button("Wiederherstellen") { Task { await drive.sync(restore: true) } }
                         .settingsButton(.secondary)
@@ -174,7 +174,7 @@ struct DriveSections: View {
             SettingsDivider()
 
             SettingsSwitchRow(
-                title: "Nach jeder Änderung synchronisieren",
+                title: "Nach jeder Änderung sichern",
                 description: "Sichert Änderungen nach kurzer Bündelung zusätzlich zum Intervall",
                 isOn: Binding(
                     get: { syncAfterChange },
@@ -190,7 +190,7 @@ struct DriveSections: View {
             SettingsSwitchRow(
                 title: "Tokens über Drive synchronisieren",
                 description: syncSecrets
-                    ? "KI-Keys werden an deine eigenen Geräte übertragen"
+                    ? "API-Schlüssel werden an deine eigenen Geräte übertragen"
                     : "Tokens bleiben ausschließlich auf diesem Gerät",
                 isOn: Binding(
                     get: { syncSecrets },

@@ -72,7 +72,7 @@ struct LearningSettingsSections: View {
             // MARK: - Beta-Lernfunktionen
             SettingsCardGroup(
                 title: "Beta-Lernfunktionen",
-                footnote: "Beta-Funktionen sind standardmäßig aus und lassen sich einzeln aktivieren."
+                footnote: "Beta-Funktionen sind anfangs aus und lassen sich einzeln einschalten."
             ) {
                 SettingsRow(
                     title: "Elaborative Interrogation",
@@ -119,7 +119,7 @@ struct LearningSettingsSections: View {
                     if controllerEnabled {
                         SettingsDivider()
                         SettingsSwitchRow(
-                            title: "Tastenhinweise (HUD)",
+                            title: "Tastenhinweise",
                             description: "Blendet Tastenbelegung während des Lernens dezent am Bildschirmrand ein",
                             isOn: $padHud
                         )

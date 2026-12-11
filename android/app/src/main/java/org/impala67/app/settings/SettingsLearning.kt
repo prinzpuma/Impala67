@@ -45,7 +45,7 @@ fun LearningSettings(vm: SettingsViewModel, prefs: DevicePrefs) {
     }
     SettingsGroup(
         "Beta-Lernfunktionen",
-        footnote = "Beta-Funktionen sind standardmäßig aus und lassen sich einzeln aktivieren.",
+        footnote = "Beta-Funktionen sind anfangs aus und lassen sich einzeln einschalten.",
     ) {
         SettingsPlaceholderRow("Beta-Lernfunktionen", "Folgt mit dem Lern-Modul (Feynman, Fehlerhinweise, Multiple Choice)")
     }

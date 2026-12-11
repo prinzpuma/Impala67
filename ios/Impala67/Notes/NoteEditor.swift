@@ -660,7 +660,7 @@ private struct PageChrome: View {
                     MenuItem("Als PDF exportieren / drucken", icon: "printer") {
                         exportPdf()
                     }
-                    MenuItem("Als Markdown (.md) speichern", icon: "download") {
+                    MenuItem("Als Markdown speichern", icon: "download") {
                         exportMarkdown()
                     }
                     MenuItem("Internen Link kopieren", icon: "link") {
@@ -720,7 +720,7 @@ private struct PageChrome: View {
                         exportPdf()
                     }
 
-                    MenuItem("Als Markdown (.md) speichern", icon: "download") {
+                    MenuItem("Als Markdown speichern", icon: "download") {
                         exportMarkdown()
                     }
 

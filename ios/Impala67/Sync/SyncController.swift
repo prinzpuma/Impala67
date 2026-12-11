@@ -11,7 +11,7 @@ final class SyncController {
 
     private(set) var state: State = .disconnected
     private(set) var label = "Nicht verbunden"
-    private(set) var detail = "Echtzeit-Synchronisierung über WebSockets mit Ende-zu-Ende-Verschlüsselung"
+    private(set) var detail = "Echtzeit-Sync über WebSockets mit Ende-zu-Ende-Verschlüsselung"
     /// Fortschritt des laufenden Durchgangs (Etappe, Anteil 0…1).
     private(set) var progress: (label: String, fraction: Double)?
     private(set) var usage = ""

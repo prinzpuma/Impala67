@@ -166,7 +166,7 @@ internal fun HeftOptionsDialog(p: PageSummary, vm: LibraryViewModel, rootFolders
                 Swatches(if (p.coverImg == null) p.cover.ifEmpty { null } else null) { vm.setCover(p.id, it); onDismiss() }
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
                     TextButton({ vm.setCover(p.id, null); onDismiss() }, enabled = p.cover.isNotEmpty() || p.coverImg != null) { Text("Farbe zurücksetzen") }
-                    TextButton({ vm.toggleFavorite(p); onDismiss() }) { Text(if (p.favorite) "Favorit entfernen" else "Favorit") }
+                    TextButton({ vm.toggleFavorite(p); onDismiss() }) { Text(if (p.favorite) "Favorit entfernen" else "Zu Favoriten") }
                 }
                 Box {
                     OutlinedButton({ folderMenu = true }) { Text("In Ordner verschieben…") }

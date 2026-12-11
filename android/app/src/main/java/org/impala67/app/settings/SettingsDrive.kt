@@ -78,7 +78,7 @@ fun DriveSyncGroup(toast: (String) -> Unit) {
 
     SettingsGroup(
         "Google Drive",
-        footnote = "Drive verwendet den privaten App-Speicher. OAuth-Zugriffstokens bleiben immer gerätelokal.",
+        footnote = "Drive nutzt den privaten App-Speicher. Anmelde-Tokens bleiben immer auf dem Gerät.",
     ) {
         DriveStatusBlock(ui)
         ui.message.takeIf { it.isNotBlank() }?.let {
@@ -118,7 +118,7 @@ fun DriveSyncGroup(toast: (String) -> Unit) {
         if (live) {
             SettingsRow(
                 "Aus Drive wiederherstellen",
-                "Holt alles aus dem Drive-Backup, was diesem Gerät fehlt. Löscht nichts.",
+                "Holt aus dem Drive-Backup, was diesem Gerät fehlt. Löscht nichts.",
                 trailing = {
                     OutlinedButton(enabled = !ui.running, onClick = { scope.launch { drive.sync(restore = true) } }) {
                         Text("Wiederherstellen")
@@ -210,7 +210,7 @@ fun DriveAutomationGroup(vm: SettingsViewModel) {
             },
         )
         SettingsSwitchRow(
-            "Nach jeder Änderung synchronisieren",
+            "Nach jeder Änderung sichern",
             "Sichert Änderungen nach kurzer Bündelung zusätzlich zum Intervall",
             s?.driveSyncAfterChange ?: false,
         ) { vm.setDriveSyncAfterChange(it) }

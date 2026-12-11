@@ -409,7 +409,7 @@ struct ModelMenu: View {
             }
             Section {
                 Toggle("Gedankengang (Denkaufwand)", isOn: Binding(get: { s.thinkingEnabled }, set: { chat.setThinking($0) }))
-                Button("Modelle neu laden") { chat.refreshModels(force: true) }
+                Button("Modell-Liste neu laden") { chat.refreshModels(force: true) }
                 Button("KI-Einstellungen …") { shell.sheet = .settings }
             }
         } label: {

@@ -583,7 +583,7 @@ private struct AiBehaviorSection: View {
                 Text("Tonfall, Fach und dauerhafte Vorgaben für den KI-Assistenten")
                     .font(.system(size: TextSize.sm))
                     .foregroundStyle(Impala.text2)
-                TextField("z. B. „Antworte prägnant und auf Deutsch.“", text: $instructions, axis: .vertical)
+                TextField("z. B. Antworte kurz und auf Deutsch.", text: $instructions, axis: .vertical)
                     .settingsInputStyle()
                     .lineLimit(4...8)
                 HStack {

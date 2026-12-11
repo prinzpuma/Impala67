@@ -430,7 +430,7 @@ function ankiStudyHtml() {
 			'<div class="study-wait study-card">' +
 				'<h2>' + lead("party") + 'Geschafft!</h2>' +
 				'<p class="hint">Du hast diesen Stapel für den Moment fertig gelernt.</p>' +
-				'<p class="hint">' + snap.learnWaiting.length + ' Lernkarte(n) sind später heute wieder dran.</p>' +
+				'<p class="hint">' + snap.learnWaiting.length + (snap.learnWaiting.length === 1 ? ' Lernkarte ist' : ' Lernkarten sind') + ' später heute wieder dran.</p>' +
 				(snap.lockedAhead ? '<p class="hint">' + lead("lock") + 'Kurzzeitgedächtnis-Falle: ' + snap.lockedAhead + ' frisch bewertete Karte(n) sind kurz gesperrt — sofortiges Nochmal-Drillen fühlt sich gut an, landet aber nicht im Langzeitgedächtnis.</p>' : "") +
 				'<div class="modal-actions">' +
 					'<button class="primary" data-ankiwaitrefresh="1">Erneut prüfen</button>' +
@@ -580,11 +580,11 @@ function openCardEditor(cardId, prefill) {
 				'<input id="cardDeckNew" placeholder="Name des neuen Stapels" aria-label="Name des neuen Stapels" autocomplete="off" hidden></div>' +
 			UI.field("Vorderseite", '<textarea id="cardFront" rows="4" placeholder="Frage …">' + U.esc(initFront) + "</textarea>") +
 			UI.field("Rückseite", '<textarea id="cardBack" rows="4" placeholder="Antwort …">' + U.esc(initBack) + "</textarea>") +
-			'<details class="card-advanced"><summary>Cloze / Lückentext</summary>' +
-				'<p class="hint">Text markieren → „Lücke einfügen“. „Als Cloze speichern“ erzeugt pro Lücke eine Karte.</p>' +
+			'<details class="card-advanced"><summary>Lückentext</summary>' +
+				'<p class="hint">Text markieren → „Lücke einfügen“. „Als Lückentext speichern“ erzeugt pro Lücke eine Karte.</p>' +
 				'<div class="row-btns">' +
 					'<button type="button" class="btn-sm" data-clozewrap="1">［…］ Lücke einfügen</button>' +
-					'<button type="button" class="btn-sm" data-clozesave="1">Als Cloze speichern</button>' +
+					'<button type="button" class="btn-sm" data-clozesave="1">Als Lückentext speichern</button>' +
 				"</div></details>",
 		actions: [{ label: "Abbrechen", close: true }, { label: "Speichern", variant: "primary", attrs: { "data-cardeditorsave": c ? c.id : "new" } }],
 	});

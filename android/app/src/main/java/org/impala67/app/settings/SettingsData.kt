@@ -118,7 +118,7 @@ fun DangerZoneGroup(vm: SettingsViewModel) {
 
     SettingsGroup("Gefahrenzone") {
         SettingsRow(
-            "Alle lokalen Seiten löschen", "Einstellungen, API-Keys, Chats und Karteikarten bleiben erhalten",
+            "Alle lokalen Seiten löschen", "Einstellungen, API-Schlüssel, Chats und Karteikarten bleiben erhalten",
             trailing = { DangerButton("Seiten löschen", true) { ask = Danger.PAGES } },
         )
         SettingsRow(
@@ -138,7 +138,7 @@ fun DangerZoneGroup(vm: SettingsViewModel) {
     ask?.let { danger ->
         val text = when (danger) {
             Danger.PAGES -> "Möchtest du wirklich alle lokalen Seiten unwiderruflich löschen?\n\n" +
-                "Deine Einstellungen, API-Keys, Karteikarten und Stapel bleiben erhalten. Bereits synchronisierte " +
+                "Deine Einstellungen, API-Schlüssel, Karteikarten und Stapel bleiben erhalten. Bereits synchronisierte " +
                 "Seiten können beim nächsten Sync zurückkommen."
             Danger.CHATS -> "$chats ${if (chats == 1) "Chat" else "Chats"} wirklich löschen? Die Löschung wird auch mit " +
                 "deinen anderen Geräten synchronisiert und kann nicht rückgängig gemacht werden."

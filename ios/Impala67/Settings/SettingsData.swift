@@ -220,7 +220,7 @@ struct DangerZoneGroup: View {
         SettingsCardGroup(title: "Gefahrenzone", isDanger: true) {
             SettingsRow(
                 title: "Alle lokalen Seiten löschen",
-                description: "Einstellungen, API-Keys, Chats und Karteikarten bleiben erhalten"
+                description: "Einstellungen, API-Schlüssel, Chats und Karteikarten bleiben erhalten"
             ) {
                 Button("Seiten löschen", role: .destructive) {
                     confirmDanger = .pages
@@ -292,7 +292,7 @@ struct DangerZoneGroup: View {
     private func dangerMessage(for action: DangerAction) -> String {
         switch action {
         case .pages:
-            return "Möchtest du wirklich alle lokalen Seiten unwiderruflich löschen? Deine Einstellungen, API-Keys, Karteikarten und Chats bleiben erhalten."
+            return "Möchtest du wirklich alle lokalen Seiten unwiderruflich löschen? Deine Einstellungen, API-Schlüssel, Karteikarten und Chats bleiben erhalten."
         case .chats:
             return "Möchtest du wirklich alle Chats löschen? Die Löschung wird auch mit deinen anderen Geräten synchronisiert und kann nicht rückgängig gemacht werden."
         case .cards:

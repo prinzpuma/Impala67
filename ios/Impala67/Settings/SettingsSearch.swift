@@ -130,7 +130,7 @@ enum SettingsSearchIndex {
             section: .ai,
             group: "Quellen",
             label: "KI-Quellen",
-            description: "OpenAI, Gemini, LM Studio und eigene Endpunkte",
+            description: "Impala AI, Gemini, OpenAI, LM Studio und eigene Endpunkte",
             keywords: "api key schlüssel token url endpoint anbieter"
         ),
         SettingsSearchItem(
@@ -234,7 +234,7 @@ enum SettingsSearchIndex {
             section: .sync,
             group: "Google Drive",
             label: "Tokens synchronisieren",
-            description: "KI-Keys lokal behalten oder auf eigene Geräte übertragen",
+            description: "API-Schlüssel lokal behalten oder auf eigene Geräte übertragen",
             keywords: "secrets api schlüssel privat sicherheit datenschutz"
         ),
         SettingsSearchItem(

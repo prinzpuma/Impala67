@@ -110,7 +110,7 @@ export async function handleButtonClick(t) {
 				RENDER.renderPendingChip(S.pendingAttachmentTarget);
 				U.toast("Heft-Seite angehängt — sie geht mit der nächsten Nachricht an die KI.", "success");
 			} catch (err) {
-				U.toast("Heft-Seite konnte nicht angehängt werden: " + err.message, "error");
+				U.toast("Heftseite konnte nicht angehängt werden: " + err.message, "error");
 			}
 			break;
 		case "attachFile":
