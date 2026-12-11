@@ -4,7 +4,8 @@
 // Warum Textvergleich: Die nativen Apps übernehmen Texte und Verhalten der PWA (AGENTS.md §1). Ein Text,
 // der nur in der PWA vorkommt, ist darum fast immer eine Funktion oder ein Dialog, der nativ noch fehlt –
 // oder ein Text, den die PWA geändert hat und die Apps noch nicht. Ergänzt den Funktionskatalog
-// (tools/paritaet.mjs), muss aber nicht von Hand gepflegt werden.
+// (tools/paritaet.mjs), muss aber nicht von Hand gepflegt werden. Nicht mitgezählt werden Bereiche ohne native
+// Umsetzung (NOCH_NICHT_NATIV), reine Browser-Texte und zusammengesetzte Bruchstücke – sie stehen am Ende der Datei.
 //   node tools/ui-abgleich.mjs                 schreibt docs/UI-ABGLEICH.md
 //   node tools/ui-abgleich.mjs <teil> [<teil>] zeigt nur PWA-Dateien, deren Name <teil> enthält, mit allen Texten in der Konsole
 import fs from "node:fs";
@@ -126,7 +127,13 @@ function display(s) {
 	return s.replace(/&[a-z]+;/g, (e) => ENT[e] ?? e).replace(/\.\.\./g, "…").replace(/\s+/g, " ")
 		.replace(/^[\s:·–—\-•,.(+|/]+|[\s:·–—\-•,(+|/]+$/g, "").trim();
 }
-const keyOf = (t) => t.toLowerCase().replace(/[.…?!:]+$/, "").replace(/[„“"«»]/g, "").trim();
+// Tastenkürzel im Titel („Kursiv (Strg+I)“) gibt es nur am Rechner – der Text dahinter zählt.
+const keyOf = (t) => t.toLowerCase().replace(/\s*\((?:strg|ctrl|alt|⌘|⇧|shift)[^)]*\)$/, "").replace(/[.…?!:]+$/, "").replace(/[„“"«»]/g, "").trim();
+// Bruchstück: Die PWA setzt den Satz erst beim Anzeigen zusammen („3 Karten“, „Stapel „X“ löschen?“, „Update v1.2“).
+// Erkennbar an der Nahtstelle: Anfang mit Schlussanführung, Klammer-Ende oder klein weiter („ Karten sind“),
+// Ende mit öffnender Anführung („Stapel „“), einzelnem Buchstaben („Update v“) oder Wort + Leerzeichen („Limit “).
+// Ein Satz mit Satzzeichen vor der Naht („Fehler: “ + Meldung) bleibt ganz.
+const BRUCH = /^(?:[“”»]|\s*[)·,;]|\s+\p{Ll})|(?:[„«~]\s*|(?:^|\s)\p{L}|[\p{L}\d]\s+)$/u;
 function isUiText(t) {
 	if (t.length < 2 || t.length > 120 || !/\p{L}/u.test(t)) return false;
 	if (/[{};=<>\\`]|=>|https?:|^[.#[@]|\d(px|rem|em|vh|vw|ms|dp|sp)\b|^[a-z-]+:\s/.test(t)) return false;
@@ -154,11 +161,13 @@ for (const [plattform, { files }] of Object.entries(PLATTFORMEN)) {
 		const name = path.basename(file);
 		for (const p of pieces(file, fs.readFileSync(file, "utf8"))) {
 			const t = display(p);
+			const bruch = plattform === "web" && BRUCH.test(p);
 			if (!isUiText(t)) continue;
 			const k = keyOf(t);
 			if (!texte.has(k)) texte.set(k, { text: t, web: new Set(), android: new Set(), ios: new Set() });
 			const e = texte.get(k);
-			if (plattform === "web" && !e.web.size) e.text = t; // Schreibweise der PWA ist die Vorlage
+			if (plattform === "web" && (!e.web.size || (e.bruch && !bruch))) e.text = t; // Schreibweise der PWA ist die Vorlage
+			if (plattform === "web") e.bruch = bruch && e.bruch !== false; // nur Bruchstück, wenn es nirgends ganz vorkommt
 			e[plattform].add(name);
 		}
 	}
@@ -166,8 +175,34 @@ for (const [plattform, { files }] of Object.entries(PLATTFORMEN)) {
 
 // ---- Auswerten ----
 const ALLGEMEIN = 3; // Texte in so vielen PWA-Dateien („Abbrechen“, „Löschen“) bilden eine eigene Gruppe
+// Ausgeblendet, damit die Zahlen echte Lücken zeigen:
+// • Bereiche, die es nativ bewusst noch nicht gibt (Funktionskatalog: ❌ in beiden Apps). Fällt weg, sobald gebaut wird.
+const NOCH_NICHT_NATIV = { "KI-Zeitstrahl": /^zeitstrahl/ };
+// • Texte, die es nur im Browser geben kann (Speicher, Worker, Bibliotheken, Tastatur). ai.js: Werkzeug- und
+//   Protokollmeldungen der PWA-KI; in den Apps kommen sie aus dem Kern (core/impala-ai).
+const NUR_PWA_DATEI = /^ai\.js$/;
+const NUR_PWA_TEXT = /IndexedDB|Service ?Worker|-Worker\b|Tesseract|KaTeX|Browser|Strg\+|⌘|Mausrad|HTTP/i;
 const all = [...texte.values()];
-const webTexte = all.filter((e) => e.web.size);
+const nativ = { android: all.filter((e) => e.android.size), ios: all.filter((e) => e.ios.size) };
+const nurIn = (e, re) => [...e.web].every((f) => re.test(f));
+const ausgeblendet = new Map(); // Grund -> Texte
+for (const e of all.filter((x) => x.web.size)) {
+	// Bruchstück zählt als vorhanden, wenn eine App einen Text hat, der es enthält („Update v“ in „Update verfügbar: v“).
+	if (e.bruch) for (const p of ["android", "ios"]) {
+		const k = keyOf(e.text);
+		const treffer = !e[p].size && k.length >= 3 && nativ[p].find((n) => keyOf(n.text).includes(k));
+		if (treffer) e[p].add([...treffer[p]][0]);
+	}
+	const fehltBeiden = !e.android.size && !e.ios.size;
+	const grund = Object.keys(NOCH_NICHT_NATIV).find((g) => nurIn(e, NOCH_NICHT_NATIV[g]))
+		|| (fehltBeiden && (nurIn(e, NUR_PWA_DATEI) || NUR_PWA_TEXT.test(e.text)) && "Nur PWA (Browser, Tastatur, Web-KI)")
+		|| (fehltBeiden && e.bruch && e.text.split(" ").length < 4 && "Bruchstücke ohne Treffer"); // längere bleiben: meist ein echter Dialogtext
+	if (!grund) continue;
+	e.aus = true;
+	if (!ausgeblendet.has(grund)) ausgeblendet.set(grund, []);
+	ausgeblendet.get(grund).push(e.text);
+}
+const webTexte = all.filter((e) => e.web.size && !e.aus);
 const gruppen = new Map();
 for (const e of webTexte) {
 	for (const f of e.web.size >= ALLGEMEIN ? ["Allgemein (in vielen Dialogen)"] : e.web) {
@@ -209,7 +244,8 @@ L.push("# UI-Abgleich: PWA-Texte in Android und iPad", "");
 L.push("<!-- Erzeugt von tools/ui-abgleich.mjs (npm run ui:abgleich), nicht von Hand ändern. -->", "");
 L.push("Automatischer Abgleich aller sichtbaren Texte (Buttons, Titel, Dialoge, Einstellungen, Hinweise). Die PWA ist die Vorlage:",
 	"Fehlt ein PWA-Text in einer App, fehlt dort meist der Dialog oder die Funktion – oder die App hat einen älteren Wortlaut.",
-	"Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle Texte mit ✓/✗ in der Konsole.", "");
+	"Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle Texte mit ✓/✗ in der Konsole.",
+	"Nicht mitgezählt (Liste am Ende): " + [...ausgeblendet].map(([g, l]) => `${g} ${l.length}`).join(" · ") + ".", "");
 L.push(`**${webTexte.length} PWA-Texte** · Android hat ${nA} (${pct(nA, webTexte.length)}) · iPad hat ${nI} (${pct(nI, webTexte.length)})`, "");
 L.push("## Übersicht", "", "| PWA-Datei | Texte | fehlt Android | fehlt iPad | Gegenstück Android | Gegenstück iPad |", "|---|---:|---:|---:|---|---|");
 for (const s of stats) L.push(`| [${s.datei}](#${anker(s.datei)}) | ${s.list.length} | ${s.fa || "–"} | ${s.fi || "–"} | ${s.ga} | ${s.gi} |`);
@@ -220,6 +256,10 @@ for (const s of stats) {
 	L.push("| Text | Android | iPad |", "|---|:-:|:-:|");
 	for (const e of s.list) if (!e.android.size || !e.ios.size) L.push(`| ${esc(e.text)} | ${mark(e, "android")} | ${mark(e, "ios")} |`);
 	L.push("");
+}
+L.push("## Nicht mitgezählt", "", "Bereiche ohne native Umsetzung, reine Browser-Texte und zusammengesetzte Bruchstücke, die keine App enthält.", "");
+for (const [g, list] of ausgeblendet) {
+	L.push(`<details><summary>${g}: ${list.length} Texte</summary>`, "", [...new Set(list)].sort((a, b) => a.localeCompare(b, "de")).map(esc).join(" · "), "", "</details>", "");
 }
 L.push("## Nur in den nativen Apps", "", "Texte ohne PWA-Gegenstück: native Extras, Plattform-Texte oder ein Wortlaut, den die PWA inzwischen geändert hat.", "");
 for (const p of ["android", "ios"]) {

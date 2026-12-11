@@ -5,94 +5,86 @@
 Automatischer Abgleich aller sichtbaren Texte (Buttons, Titel, Dialoge, Einstellungen, Hinweise). Die PWA ist die Vorlage:
 Fehlt ein PWA-Text in einer App, fehlt dort meist der Dialog oder die Funktion – oder die App hat einen älteren Wortlaut.
 Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle Texte mit ✓/✗ in der Konsole.
+Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bruchstücke ohne Treffer 26 · KI-Zeitstrahl 248.
 
-**2157 PWA-Texte** · Android hat 888 (41 %) · iPad hat 733 (34 %)
+**1824 PWA-Texte** · Android hat 900 (49 %) · iPad hat 744 (41 %)
 
 ## Übersicht
 
 | PWA-Datei | Texte | fehlt Android | fehlt iPad | Gegenstück Android | Gegenstück iPad |
 |---|---:|---:|---:|---|---|
-| [settings-renderer.js](#settings-rendererjs) | 287 | 142 | 153 | SettingsAppearance.kt | SettingsSheet.swift |
-| [settings.js](#settingsjs) | 112 | 82 | 93 | SettingsCloudflare.kt | SettingsSheet.swift |
-| [zeitstrahl.js](#zeitstrahljs) | 90 | 88 | 86 | SettingsAiModels.kt | CardEditorSheet.swift |
-| [zeitstrahl-onboarding.js](#zeitstrahl-onboardingjs) | 61 | 60 | 60 | DatabaseView.kt | DatabaseView.swift |
-| [render-anki.js](#render-ankijs) | 115 | 61 | 51 | ReviewParts.kt | CardsScreen.swift |
-| [experimente.js](#experimentejs) | 73 | 58 | 51 | Feynman.kt | Feynman.swift |
-| [zeitstrahl-dialogs.js](#zeitstrahl-dialogsjs) | 56 | 54 | 52 | DeckDialogs.kt | DeckTree.swift |
-| [controller.js](#controllerjs) | 54 | 51 | 47 | DeckDialogs.kt | SettingsLearning.swift |
-| [heft-scanner-ui.js](#heft-scanner-uijs) | 58 | 34 | 54 | ImpalaScanner.kt | HeftExport.swift |
-| [graph.js](#graphjs) | 62 | 15 | 61 | GraphViewModel.kt | GraphView.swift |
-| [ai.js](#aijs) | 32 | 32 | 32 | – | – |
-| [zeitstrahl-edit.js](#zeitstrahl-editjs) | 33 | 30 | 31 | GraphInspector.kt | ChatParts.swift |
-| [render-chat.js](#render-chatjs) | 86 | 24 | 25 | ChatParts.kt | ChatParts.swift |
+| [settings-renderer.js](#settings-rendererjs) | 276 | 129 | 140 | SettingsAppearance.kt | SettingsSheet.swift |
+| [settings.js](#settingsjs) | 107 | 76 | 87 | SettingsCloudflare.kt | SettingsSheet.swift |
+| [experimente.js](#experimentejs) | 72 | 57 | 50 | Feynman.kt | Feynman.swift |
+| [render-anki.js](#render-ankijs) | 112 | 57 | 48 | ReviewParts.kt | CardsScreen.swift |
+| [controller.js](#controllerjs) | 51 | 46 | 42 | HeftPagesSheet.kt | SettingsLearning.swift |
+| [heft-scanner-ui.js](#heft-scanner-uijs) | 57 | 33 | 52 | ImpalaScanner.kt | HeftExport.swift |
+| [graph.js](#graphjs) | 60 | 13 | 59 | GraphViewModel.kt | GraphView.swift |
 | [settings-schema.js](#settings-schemajs) | 92 | 28 | 21 | SettingsSearch.kt | SettingsSearch.swift |
+| [render-chat.js](#render-chatjs) | 86 | 23 | 25 | ChatParts.kt | ChatParts.swift |
 | [render.js](#renderjs) | 81 | 19 | 28 | DeskPageActions.kt | NoteEditor.swift |
-| [editor.js](#editorjs) | 31 | 22 | 23 | BlockView.kt | BlockOps.swift |
 | [fach.js](#fachjs) | 23 | 23 | 22 | – | HomeWeek.swift |
-| [sync-cloudflare.js](#sync-cloudflarejs) | 24 | 22 | 21 | CloudSyncController.kt | SyncController.swift |
-| [boot.js](#bootjs) | 22 | 21 | 20 | SettingsAiModels.kt | SettingsAi.swift |
-| [pdfs.js](#pdfsjs) | 27 | 18 | 22 | PdfViewer.kt | PdfScreen.swift |
-| [extras.js](#extrasjs) | 50 | 15 | 24 | CardTransferDialogs.kt | CardTransfer.swift |
-| [settings-action-state.js](#settings-action-statejs) | 23 | 19 | 20 | SettingsData.kt | SettingsData.swift |
-| [Allgemein (in vielen Dialogen)](#allgemein-in-vielen-dialogen) | 91 | 17 | 21 | HeftPagesSheet.kt | ShellSheets.swift |
-| [app-click-anki.js](#app-click-ankijs) | 20 | 16 | 17 | CardArchiveScreen.kt | CardEditorSheet.swift |
+| [editor.js](#editorjs) | 30 | 21 | 21 | BlockView.kt | BlockOps.swift |
+| [sync-cloudflare.js](#sync-cloudflarejs) | 23 | 21 | 20 | CloudSyncController.kt | SyncController.swift |
+| [pdfs.js](#pdfsjs) | 26 | 17 | 21 | PdfViewer.kt | PdfScreen.swift |
+| [boot.js](#bootjs) | 20 | 19 | 18 | SettingsAiModels.kt | SettingsAi.swift |
+| [extras.js](#extrasjs) | 47 | 12 | 21 | CardTransferDialogs.kt | CardTransfer.swift |
+| [app-click-anki.js](#app-click-ankijs) | 20 | 16 | 16 | CardArchiveScreen.kt | CardEditorSheet.swift |
 | [drive.js](#drivejs) | 17 | 16 | 16 | DriveController.kt | DriveController.swift |
-| [library.js](#libraryjs) | 51 | 17 | 15 | LibraryDialogs.kt | HeftShelf.swift |
+| [settings-action-state.js](#settings-action-statejs) | 21 | 15 | 16 | SettingsData.kt | SettingsSheet.swift |
+| [Allgemein (in vielen Dialogen)](#allgemein-in-vielen-dialogen) | 87 | 13 | 17 | HeftPagesSheet.kt | ShellSheets.swift |
 | [chat-fullscreen.js](#chat-fullscreenjs) | 26 | 13 | 17 | ChatList.kt | ChatModel.swift |
 | [schulnoten.js](#schulnotenjs) | 16 | 15 | 15 | DatabaseView.kt | DatabaseView.swift |
+| [library.js](#libraryjs) | 51 | 16 | 13 | LibraryDialogs.kt | HeftShelf.swift |
 | [lernmuster.js](#lernmusterjs) | 25 | 3 | 25 | StatsScreen.kt | – |
-| [zeitstrahl-refresh.js](#zeitstrahl-refreshjs) | 16 | 16 | 12 | – | ReviewScreen.swift |
 | [index.html](#indexhtml) | 26 | 12 | 15 | DeskAiPanel.kt | AiPanel.swift |
-| [updater.js](#updaterjs) | 14 | 13 | 13 | SettingsUpdate.kt | SettingsSheet.swift |
 | [tools.js](#toolsjs) | 11 | 11 | 11 | – | – |
-| [lernzeit.js](#lernzeitjs) | 14 | 9 | 12 | LearningTracker.kt | IdleAnimal.swift |
 | [app-click-pages.js](#app-click-pagesjs) | 15 | 7 | 13 | TrashScreen.kt | ShellSheets.swift |
-| [embedding.js](#embeddingjs) | 10 | 10 | 10 | – | – |
 | [heft-import.js](#heft-importjs) | 19 | 5 | 15 | HeftTransfer.kt | HeftScreen.swift |
-| [zeitstrahl-graph.js](#zeitstrahl-graphjs) | 13 | 10 | 10 | HomeArticle.kt | HomeArticle.swift |
-| [heft-actions.js](#heft-actionsjs) | 12 | 9 | 10 | HeftPagesSheet.kt | HeftPagesSheet.swift |
-| [drive-status.js](#drive-statusjs) | 11 | 9 | 9 | SettingsDrive.kt | SettingsDrive.swift |
-| [db.js](#dbjs) | 8 | 8 | 8 | – | – |
-| [editor-selbar.js](#editor-selbarjs) | 8 | 8 | 8 | – | – |
-| [heft-export.js](#heft-exportjs) | 18 | 7 | 9 | HeftTransfer.kt | HeftExport.swift |
+| [lernzeit.js](#lernzeitjs) | 14 | 7 | 12 | LearningTracker.kt | IdleAnimal.swift |
+| [updater.js](#updaterjs) | 10 | 9 | 9 | SettingsUpdate.kt | SettingsSheet.swift |
+| [heft-actions.js](#heft-actionsjs) | 12 | 9 | 8 | HeftPagesSheet.kt | HeftPagesSheet.swift |
+| [drive-status.js](#drive-statusjs) | 10 | 8 | 8 | SettingsDrive.kt | SettingsDrive.swift |
+| [embedding.js](#embeddingjs) | 8 | 8 | 8 | – | – |
 | [heft-toolbar-ui.js](#heft-toolbar-uijs) | 32 | 4 | 12 | HeftState.kt | HeftToolbar.swift |
 | [qr-scanner.js](#qr-scannerjs) | 10 | 8 | 8 | ImpalaScanner.kt | CloudflarePairing.swift |
 | [split-view.js](#split-viewjs) | 9 | 8 | 8 | LinkMenu.kt | EditorMenus.swift |
 | [anki-stats.js](#anki-statsjs) | 44 | – | 15 | StatsScreen.kt | StatsScreen.swift |
 | [home-article.js](#home-articlejs) | 20 | 15 | – | HomeArticle.kt | HomeArticle.swift |
 | [asset-loader.js](#asset-loaderjs) | 7 | 7 | 7 | – | – |
+| [heft-export.js](#heft-exportjs) | 17 | 6 | 8 | HeftTransfer.kt | HeftExport.swift |
 | [search.js](#searchjs) | 21 | 7 | 7 | SearchModel.kt | ShellSheets.swift |
-| [voice.js](#voicejs) | 7 | 7 | 6 | – | Dictation.swift |
+| [db.js](#dbjs) | 6 | 6 | 6 | – | – |
 | [drive-sync-policy.js](#drive-sync-policyjs) | 6 | 6 | 6 | – | – |
 | [editor-inline.js](#editor-inlinejs) | 6 | 6 | 6 | – | – |
 | [worksheet.js](#worksheetjs) | 6 | 6 | 6 | – | – |
+| [voice.js](#voicejs) | 6 | 6 | 5 | – | Dictation.swift |
 | [app-click-buttons.js](#app-click-buttonsjs) | 6 | 5 | 5 | AiChatViewModel.kt | HeftShelf.swift |
-| [rag.js](#ragjs) | 5 | 5 | 5 | – | – |
+| [editor-selbar.js](#editor-selbarjs) | 7 | 5 | 5 | InlineFormat.kt | BlockTextView.swift |
 | [sync-transfer.js](#sync-transferjs) | 5 | 5 | 5 | – | – |
-| [zeitstrahl-tools.js](#zeitstrahl-toolsjs) | 5 | 5 | 5 | – | – |
-| [heft-scan.js](#heft-scanjs) | 6 | 4 | 5 | ScanPixels.kt | ChatView.swift |
 | [performance-profiler-settings.js](#performance-profiler-settingsjs) | 5 | 4 | 5 | ProfilerSettings.kt | – |
 | [state.js](#statejs) | 5 | 4 | 5 | ProfilerSettings.kt | – |
 | [conflict-flow.js](#conflict-flowjs) | 11 | 4 | 4 | ConflictsScreen.kt | ConflictsSheet.swift |
 | [diagram.js](#diagramjs) | 4 | 4 | 4 | – | – |
 | [perf-hint.js](#perf-hintjs) | 4 | 4 | 4 | – | – |
 | [performance-profiler.js](#performance-profilerjs) | 4 | 4 | 4 | – | – |
-| [rich-content.js](#rich-contentjs) | 5 | 4 | 4 | BlockView.kt | BlockViews.swift |
-| [zeitstrahl-store.js](#zeitstrahl-storejs) | 4 | 4 | 4 | – | – |
+| [heft-scan.js](#heft-scanjs) | 5 | 3 | 4 | ScanPixels.kt | ChatView.swift |
 | [heft.js](#heftjs) | 4 | 3 | 4 | HeftScreen.kt | – |
-| [home-view.js](#home-viewjs) | 40 | 4 | 3 | HomeStats.kt | HomeScreen.swift |
 | [lernanalyse.js](#lernanalysejs) | 14 | 1 | 6 | HomeAnalysis.kt | HomeCustomize.swift |
+| [zeitstrahl-edit.js](#zeitstrahl-editjs) | 6 | 3 | 4 | GraphInspector.kt | ChatParts.swift |
 | [app.js](#appjs) | 7 | 3 | 3 | ChatParts.kt | ChatParts.swift |
 | [conflict-ui.js](#conflict-uijs) | 20 | 3 | 3 | ConflictCompare.kt | ConflictCompare.swift |
+| [home-view.js](#home-viewjs) | 40 | 3 | 3 | HomeStats.kt | HomeScreen.swift |
+| [rag.js](#ragjs) | 3 | 3 | 3 | – | – |
+| [rich-content.js](#rich-contentjs) | 4 | 3 | 3 | BlockView.kt | BlockViews.swift |
 | [tabs.js](#tabsjs) | 3 | 3 | 3 | – | – |
 | [heft-lasso.js](#heft-lassojs) | 3 | 2 | 3 | ChatList.kt | – |
 | [heft-pages-ui.js](#heft-pages-uijs) | 8 | 1 | 4 | HeftPagesSheet.kt | HeftPagesSheet.swift |
+| [ai.js](#aijs) | 2 | 2 | 2 | – | – |
 | [app-dialogs.js](#app-dialogsjs) | 2 | 2 | 2 | – | – |
-| [log-scan.js](#log-scanjs) | 2 | 2 | 2 | – | – |
 | [md-html.js](#md-htmljs) | 2 | 2 | 2 | – | – |
-| [optional-modules.js](#optional-modulesjs) | 2 | 2 | 2 | – | – |
 | [qrcode.js](#qrcodejs) | 2 | 2 | 2 | – | – |
-| [scan-ocr.js](#scan-ocrjs) | 2 | 2 | 2 | – | – |
+| [zeitstrahl-refresh.js](#zeitstrahl-refreshjs) | 4 | 4 | – | – | ReviewScreen.swift |
 | [db-view.js](#db-viewjs) | 12 | 2 | 1 | DatabaseView.kt | DatabaseView.swift |
 | [editor-menus.js](#editor-menusjs) | 17 | 1 | 2 | EditorBlockCommands.kt | NoteCommands.swift |
 | [heft-storage.js](#heft-storagejs) | 2 | 1 | 2 | HeftViewModel.kt | – |
@@ -105,6 +97,8 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | [heft-indexer.js](#heft-indexerjs) | 1 | 1 | 1 | – | – |
 | [heft-label.js](#heft-labeljs) | 1 | 1 | 1 | – | – |
 | [heft-paint.js](#heft-paintjs) | 1 | 1 | 1 | – | – |
+| [log-scan.js](#log-scanjs) | 1 | 1 | 1 | – | – |
+| [optional-modules.js](#optional-modulesjs) | 1 | 1 | 1 | – | – |
 | [overlay.js](#overlayjs) | 1 | 1 | 1 | – | – |
 | [pdfpaste.js](#pdfpastejs) | 1 | 1 | 1 | – | – |
 | [popovers.js](#popoversjs) | 1 | 1 | 1 | – | – |
@@ -117,16 +111,20 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | [sync-maintenance.js](#sync-maintenancejs) | 1 | 1 | 1 | – | – |
 | [telemetrie.js](#telemetriejs) | 2 | – | 2 | strings.xml | – |
 | [util.js](#utiljs) | 1 | 1 | 1 | – | – |
-| [zeitstrahl-lesson.js](#zeitstrahl-lessonjs) | 1 | 1 | 1 | – | – |
+| [zeitstrahl-tools.js](#zeitstrahl-toolsjs) | 1 | 1 | 1 | – | – |
+| [zeitstrahl.js](#zeitstrahljs) | 3 | 1 | 1 | SettingsAiModels.kt | SettingsDrive.swift |
 | [related-pages.js](#related-pagesjs) | 3 | – | 1 | PageFooter.kt | NoteFooter.swift |
+| [zeitstrahl-dialogs.js](#zeitstrahl-dialogsjs) | 1 | 1 | – | – | CardsScreen.swift |
 | [chat-start.js](#chat-startjs) | 13 | – | – | ChatView.kt | ChatView.swift |
 | [heft-tools.js](#heft-toolsjs) | 4 | – | – | HeftState.kt | HeftPaper.swift |
+| [zeitstrahl-graph.js](#zeitstrahl-graphjs) | 3 | – | – | HomeArticle.kt | HomeArticle.swift |
+| [zeitstrahl-onboarding.js](#zeitstrahl-onboardingjs) | 1 | – | – | DatabaseView.kt | DatabaseView.swift |
 
 ## Fehlende Texte je PWA-Datei
 
 ### settings-renderer.js
 
-287 Texte · Android 51 % · iPad 47 %
+276 Texte · Android 53 % · iPad 49 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
@@ -137,7 +135,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Als Favorit anheften | ✗ | ✗ |
 | Alt | ✗ | ✗ |
 | Anbieter | ✗ | ✗ |
-| Änderungsprotokoll (Seq | ✗ | ✗ |
 | Antwort zeigen / als „Gut“ bewerten | ✗ | ✗ |
 | API-Schlüssel | ✗ | ✓ |
 | API-Schlüssel bleiben nur auf diesem Gerät | ✗ | ✗ |
@@ -194,7 +191,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Gilt appweit | ✓ | ✗ |
 | Google Client-ID | ✗ | ✓ |
 | Google meldet dich nach einer Stunde ab – ein Tipp sichert weiter | ✗ | ✗ |
-| Google-Speicher | ✗ | ✗ |
 | Heft-Bilder doppelt im Start-Speicher | ✗ | ✗ |
 | Hefte & Notizen | ✗ | ✗ |
 | Herunterladen (ca. | ✗ | ✗ |
@@ -202,13 +198,8 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Hinzufügen | ✗ | ✗ |
 | Holt aus dem Drive-Backup, was diesem Gerät fehlt. Löscht nichts. | ✓ | ✗ |
 | Horizontale Leiste über dem Inhalt | ✗ | ✗ |
-| Im Browser-Cache vorhanden, aber noch nicht aktiviert | ✗ | ✗ |
 | Im Verlauf zurück / vor | ✗ | ✗ |
-| Impala67 belegt | ✗ | ✗ |
-| Impala67 v | ✗ | ✗ |
-| in Drive | ✗ | ✗ |
 | Inline-Code | ✗ | ✗ |
-| Installiert | ✗ | ✗ |
 | Intervall | ✗ | ✓ |
 | Intervall für automatische Synchronisierung | ✗ | ✗ |
 | JSON exportieren | ✓ | ✗ |
@@ -228,9 +219,7 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Lernanalyse als JSON | ✗ | ✗ |
 | MB | ✓ | ✗ |
 | MB (0 %) | ✗ | ✗ |
-| MB im Browser-Cache · wird im Leerlauf aus dem Arbeitsspeicher entladen | ✗ | ✗ |
 | MB), danach ist die Offline-Suche wieder da | ✗ | ✗ |
-| MB), danach offline im Browser nutzbar | ✗ | ✗ |
 | MCP-Live-Bridge | ✗ | ✗ |
 | Menüs, Suche oder Dialog schließen | ✗ | ✗ |
 | Messpunkt | ✗ | ✗ |
@@ -249,7 +238,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Noch kein Anbieter – wähle unten einen aus. | ✗ | ✗ |
 | Nur sichern | ✓ | ✗ |
 | OAuth-Webclient-ID | ✗ | ✓ |
-| ohne Verweis | ✗ | ✗ |
 | OpenAI-kompatibler Endpunkt | ✗ | ✓ |
 | Original-Dateien. Auslagern behält Volltext und Suche, spart aber Gerätespeicher. | ✗ | ✗ |
 | Original-PDFs auslagern | ✗ | ✗ |
@@ -275,7 +263,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Spracheingabe für KI-Coach | ✗ | ✗ |
 | Startseite | ✗ | ✓ |
 | Strg | ✗ | ✗ |
-| Strg K | ✗ | ✗ |
 | Suche & Befehlsmenü | ✗ | ✗ |
 | Sync & Verlauf | ✗ | ✗ |
 | Sync-Schlüssel (E2EE) | ✓ | ✗ |
@@ -285,31 +272,27 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Treffer im neuen Tab öffnen | ✗ | ✗ |
 | Updates werden nur auf Wunsch geprüft | ✓ | ✗ |
 | Verdichten & aufräumen | ✗ | ✗ |
-| Verfügbar | ✗ | ✗ |
 | Vertikale Tabs in der Seitenleiste, offene Seiten im Baum markiert | ✗ | ✗ |
 | Verweise auf entfernte Bilder | ✗ | ✗ |
 | Vorschläge | ✗ | ✗ |
 | Wähle ein Modell und richte die Anbieter ein, über die es läuft. | ✗ | ✗ |
 | Wird berechnet … | ✓ | ✗ |
 | Worker-URL | ✗ | ✓ |
-| Z / Y | ✗ | ✗ |
 | z. B. Antworte kurz und auf Deutsch. | ✗ | ✓ |
 
 ### settings.js
 
-112 Texte · Android 27 % · iPad 17 %
+107 Texte · Android 29 % · iPad 19 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
 | “ und seine Zugangsdaten werden entfernt. | ✗ | ✗ |
 | ). Tippe „Update laden“. | ✗ | ✗ |
 | Aktivieren fehlgeschlagen | ✗ | ✗ |
-| Aktuell: v | ✗ | ✗ |
 | Alle löschen | ✓ | ✗ |
 | Alle Seiten löschen | ✓ | ✗ |
 | Alle Seiten wurden gelöscht — die App lädt neu. | ✗ | ✗ |
 | Alles löschen | ✓ | ✗ |
-| alte Events und | ✗ | ✗ |
 | Anbieter entfernen? | ✗ | ✗ |
 | Änderungen | ✗ | ✗ |
 | Änderungen importiert — die App lädt neu. | ✗ | ✗ |
@@ -322,7 +305,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Bitte gib eine Cloudflare Worker URL ein. | ✗ | ✗ |
 | Bitte Sync-Schlüssel eintragen oder generieren. | ✗ | ✗ |
 | Bitte zuerst eine Worker-URL und einen Sync-Schlüssel eintragen. | ✗ | ✗ |
-| Bundle v | ✗ | ✗ |
 | Check fehlgeschlagen | ✗ | ✗ |
 | Cloud-Daten wurden erfolgreich gelöscht. | ✗ | ✗ |
 | Cloudflare Echtzeit-Sync erfolgreich verbunden! | ✗ | ✗ |
@@ -340,7 +322,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Fehler beim Löschen der Karteikarten | ✗ | ✗ |
 | Fehler beim Löschen der Seiten | ✗ | ✗ |
 | Fehler beim Verdichten | ✗ | ✗ |
-| Fortschritt | ✗ | ✗ |
 | Karteikarte | ✓ | ✗ |
 | Karteikarte gelöscht. | ✗ | ✗ |
 | Karteikarten gelöscht. | ✓ | ✗ |
@@ -373,7 +354,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | PDF(s) erfolgreich ausgelagert (~ | ✗ | ✗ |
 | PDFs auslagern | ✗ | ✗ |
 | Semantische Suche aktiviert. | ✗ | ✗ |
-| Server v | ✗ | ✗ |
 | Status konnte nicht ermittelt werden | ✗ | ✗ |
 | Sync abgeschlossen — alles aktuell. | ✗ | ✗ |
 | Sync fehlgeschlagen | ✗ | ✗ |
@@ -392,245 +372,12 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Verbindung fehlgeschlagen. Prüfe URL und Konfiguration. | ✗ | ✗ |
 | Verbindung wird geprüft … | ✗ | ✗ |
 | Verdichtet | ✗ | ✗ |
-| verwaiste Blobs bereinigt. | ✗ | ✗ |
 | Vorschlag übernehmen | ✗ | ✗ |
 | Weiter bearbeiten | ✗ | ✗ |
 
-### zeitstrahl.js
-
-90 Texte · Android 2 % · iPad 4 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| “ – Lektion „ | ✗ | ✗ |
-| “ für die Lektion „ | ✗ | ✗ |
-| “ ist die Lektion „ | ✗ | ✗ |
-| “ zur Lektion „ | ✗ | ✗ |
-| 1. Einstieg | ✗ | ✗ |
-| Abruf-Check | ✗ | ✗ |
-| Abruf-Check bestanden! | ✗ | ✗ |
-| Alle Zeitstrahlen | ✗ | ✗ |
-| Alle Zeitstrahlen als JSON sichern | ✗ | ✗ |
-| Allgemein | ✗ | ✗ |
-| Ansicht | ✗ | ✓ |
-| Antworten prüfen | ✗ | ✗ |
-| Arbeitsblatt | ✗ | ✗ |
-| Arbeitsblatt erstellen lassen | ✗ | ✗ |
-| Ausarbeiten lassen | ✗ | ✗ |
-| automatisch richtig – Freitext prüft die KI. | ✗ | ✗ |
-| Backup als JSON gespeichert. | ✗ | ✗ |
-| Backup importieren | ✗ | ✗ |
-| Baut auf auf | ✗ | ✗ |
-| Bewerte bitte meine Freitext-Antworten im Quiz der Lektion „ | ✗ | ✗ |
-| Deine Antwort / Rechnung … | ✗ | ✗ |
-| Deine Lernwelten | ✗ | ✗ |
-| Der Nutzer ist in der Übersicht des KI-Zeitstrahls. Zeitstrahlen | ✗ | ✗ |
-| Diese Lektion ist noch ein Entwurf. | ✗ | ✗ |
-| Eine KI-Antwort läuft bereits. | ✗ | ✓ |
-| Einstiegsfrage (Pre-Test) | ✗ | ✗ |
-| Entwürfe | ✗ | ✗ |
-| Ergänze bitte im Zeitstrahl „ | ✗ | ✗ |
-| Erstelle bitte mit create_worksheet ein Arbeitsblatt zur Lektion „ | ✗ | ✗ |
-| Ersten Zeitstrahl starten | ✗ | ✗ |
-| Faden | ✗ | ✗ |
-| Fertig – prüfen lassen | ✗ | ✗ |
-| Freitext von der KI bewerten lassen | ✗ | ✗ |
-| Frische | ✗ | ✗ |
-| Gelesen – als erledigt markieren | ✗ | ✗ |
-| Gerüst bauen lassen | ✗ | ✗ |
-| Guter Einstieg – genau das klärt die Lektion gleich | ✗ | ✗ |
-| Heute auffrischen | ✗ | ✗ |
-| Hinweis | ✗ | ✓ |
-| Ich bin mit dem Arbeitsblatt „ | ✗ | ✗ |
-| im Zeitstrahl „ | ✗ | ✗ |
-| Importiert | ✗ | ✗ |
-| Inhalt | ✗ | ✗ |
-| Interview oder MCP | ✗ | ✗ |
-| Jetzt Lektion lesen | ✗ | ✗ |
-| JSON-Backup importieren | ✗ | ✗ |
-| KI prüft | ✗ | ✗ |
-| KI um vertiefende Übung / Zwischenlektion bitten | ✗ | ✗ |
-| KI-Bewertung offen | ✗ | ✗ |
-| KI-Zeitstrahl (Übersicht) | ✗ | ✗ |
-| Klausur | ✗ | ✗ |
-| Klicken zum Vergrößern | ✗ | ✗ |
-| Lass die KI ein Gerüst bauen oder lege die erste Lektion selbst an. | ✗ | ✗ |
-| Lektion „ | ✗ | ✗ |
-| Lektion anlegen | ✗ | ✗ |
-| Lektion hinzufügen | ✗ | ✗ |
-| Lektionen | ✗ | ✗ |
-| Lektionen filtern … | ✗ | ✗ |
-| Lektionen sind noch Entwürfe – prüfen, dann | ✗ | ✗ |
-| Lern dein Fach als Geschichte | ✗ | ✗ |
-| lies sie mit read_timeline (node) und trage das Ergebnis mit check_lesson ein, mit kurzem Feedback. | ✗ | ✗ |
-| Lösung | ✗ | ✗ |
-| Mehrere Antworten möglich. | ✗ | ✗ |
-| Metadaten bearbeiten | ✗ | ✗ |
-| Nächste Lektion | ✗ | ✗ |
-| Neue Fragen-Varianten ergänzen | ✗ | ✗ |
-| Noch kein Arbeitsblatt verknüpft. | ✗ | ✗ |
-| Noch keine Lektionen | ✗ | ✗ |
-| Ohne Epoche | ✗ | ✗ |
-| Prüfe Titel, Jahr und Verbindungen – dann schreibt die KI Story, Bilder und Kontrollfragen. | ✗ | ✗ |
-| Schätzung / Ergebnis | ✗ | ✗ |
-| Schwachstellen | ✗ | ✗ |
-| Selbst schreiben | ✗ | ✗ |
-| Streifen | ✗ | ✗ |
-| Text schließen & Abruf-Check starten | ✗ | ✗ |
-| Text und Quiz direkt bearbeiten | ✗ | ✗ |
-| Tipp abgeben | ✗ | ✗ |
-| Titel, Jahr & Verbindungen bearbeiten | ✗ | ✗ |
-| Überspringen & lesen | ✗ | ✗ |
-| Übung | ✗ | ✗ |
-| Verstehen | ✗ | ✗ |
-| Vorherige Lektion | ✗ | ✗ |
-| Was vermutest du? … | ✗ | ✗ |
-| Weiterlernen | ✓ | ✗ |
-| Werkzeuge: edit_timeline, read_timeline, check_lesson, wikipedia, create_worksheet. | ✗ | ✗ |
-| Wie es weitergeht | ✗ | ✗ |
-| Wieder öffnen | ✗ | ✗ |
-| Zeitstrahl bearbeiten | ✗ | ✗ |
-| Ziel: ca. | ✗ | ✗ |
-
-### zeitstrahl-onboarding.js
-
-61 Texte · Android 2 % · iPad 2 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| “ (ID | ✗ | ✗ |
-| ) angelegt – bereit für MCP. | ✗ | ✗ |
-| Absprachen | ✗ | ✗ |
-| Aufbau | ✗ | ✗ |
-| Baue bitte per Impala67-MCP (impala_read_timeline, impala_edit_timeline) den KI-Zeitstrahl „ | ✗ | ✗ |
-| Besondere Schwerpunkte / Absprachen (optional) | ✗ | ✗ |
-| Die Auswahl bleibt fest am Zeitstrahl gespeichert – für App-KI und MCP-Agenten. | ✗ | ✗ |
-| Eigener Stil | ✗ | ✗ |
-| Eigenes Lernziel | ✗ | ✗ |
-| Eigenes Vorwissen | ✗ | ✗ |
-| Entdeckungen auf einer Zeitachse | ✗ | ✗ |
-| Erklär- und Lernstil | ✗ | ✗ |
-| Für MCP-Agent kopieren | ✗ | ✗ |
-| Geschichte mit echten Jahren (history) | ✗ | ✗ |
-| Gib dem Zeitstrahl zuerst einen Namen. | ✗ | ✗ |
-| Kapitel und Voraussetzungen | ✗ | ✗ |
-| Keine passenden Seiten gefunden. | ✗ | ✗ |
-| Klassisches Formular | ✗ | ✗ |
-| Klausur | ✗ | ✗ |
-| Klausur sicher bestehen | ✗ | ✗ |
-| Klausur-Feinschliff | ✗ | ✗ |
-| Klausurdatum | ✗ | ✗ |
-| Klausurtermin (optional) | ✗ | ✗ |
-| Knapp & formelbasiert | ✗ | ✗ |
-| Komplett neu im Thema | ✗ | ✗ |
-| Lernpfad (path) | ✗ | ✗ |
-| Lernziel | ✗ | ✗ |
-| Lies passende Skripte aus meinem Projektordner oder Impala67. | ✗ | ✗ |
-| Material | ✗ | ✗ |
-| Mit App-KI starten | ✗ | ✗ |
-| Oder eigenen Stil beschreiben … | ✗ | ✗ |
-| Oder eigenes Vorwissen beschreiben … | ✗ | ✗ |
-| Oder eigenes Ziel eintippen … | ✗ | ✗ |
-| Ohne Name | ✗ | ✗ |
-| Schnelle Wiederholung | ✗ | ✗ |
-| Sehr gute Note (1,x) | ✗ | ✗ |
-| Seiten und Hefte filtern | ✗ | ✗ |
-| Speichert den Brief und kopiert den MCP-Auftrag | ✗ | ✗ |
-| Stelle mir gerne noch 1–2 gezielte Rückfragen (Grill-Me), bevor du das Gerüst mit impala_edit_timeline anlegst. | ✗ | ✗ |
-| Stil | ✗ | ✗ |
-| Stil & Start | ✗ | ✗ |
-| Story + Praxisbeispiele | ✗ | ✗ |
-| Übungsblätter gerechnet | ✗ | ✗ |
-| verknüpfte Seiten | ✗ | ✗ |
-| Verknüpfte Seiten in Impala67 | ✗ | ✗ |
-| Viele Rechenaufgaben | ✗ | ✗ |
-| Visuell mit Skizzen | ✗ | ✗ |
-| Vorlesung gehört | ✗ | ✗ |
-| Vorwissen | ✗ | ✗ |
-| Was ist dein Ziel und wo stehst du gerade? | ✗ | ✗ |
-| Welche Skripte oder Hefte gehören dazu? | ✗ | ✗ |
-| Wie sollen die Lektionen aufgebaut sein? | ✗ | ✗ |
-| Wikipedia für historische Einordnung & Bilder erlauben | ✗ | ✗ |
-| Wofür bauen wir diesen Zeitstrahl? | ✗ | ✗ |
-| z. B. E-Technik | ✗ | ✗ |
-| z. B. Elektronik 1 | ✗ | ✗ |
-| z. B. Fokus auf Rechenaufgaben aus Altklausuren, keine Herleitungen … | ✗ | ✗ |
-| Zeitstrahl angelegt & MCP-Auftrag in die Zwischenablage kopiert! | ✗ | ✗ |
-| Ziel & Stand | ✗ | ✗ |
-| Zusammenhänge verstehen | ✗ | ✗ |
-
-### render-anki.js
-
-115 Texte · Android 47 % · iPad 56 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| ‹ Stapel | ✗ | ✗ |
-| ← Stapel | ✗ | ✗ |
-| ␣ Antwort/Gut · 1–4 bewerten | ✗ | ✗ |
-| ✓ Alles gelernt | ✗ | ✗ |
-| Alle Karten wiederholen | ✗ | ✗ |
-| Alle Stapel im Feynman-Modus: erst in eigenen Worten erklären, dann von der KI prüfen lassen | ✗ | ✗ |
-| Browser | ✗ | ✗ |
-| Die KI prüft deine Erklärung gegen die Rückseite, deckt auf und schlägt eine Note vor | ✗ | ✗ |
-| Diese Karte aussetzen | ✗ | ✗ |
-| Diese Karte bearbeiten | ✗ | ✗ |
-| Diktieren statt tippen (Web Speech API) | ✗ | ✗ |
-| Du hast alle Karten dieser Runde durchgearbeitet. | ✗ | ✗ |
-| Export | ✗ | ✓ |
-| Fällige Karten aller Stapel gemischt statt Stapel für Stapel — Interleaved Practice festigt das Langzeitgedächtnis | ✗ | ✗ |
-| Fällige Wiederholungen (mit Tageslimit) · offene Lernschritte heute · neue Karten (mit Tageslimit) | ✗ | ✗ |
-| Feynman | ✓ | ✗ |
-| Feynman-Modus: erst selbst erklären (tippen oder diktieren), die KI prüft gegen die Rückseite und schlägt die Note vor | ✗ | ✗ |
-| Frage & Antwort erstellen | ✗ | ✗ |
-| für diese Suche | ✗ | ✗ |
-| Geraten | ✗ | ✓ |
-| Heute gelernt nochmal wiederholen | ✗ | ✗ |
-| Heute gelernt trotzdem wiederholen | ✗ | ✗ |
-| Heute Gelerntes wiederholen | ✗ | ✗ |
-| Ich bin unsicher | ✗ | ✗ |
-| Ich müsste raten | ✗ | ✗ |
-| Ich weiß die Antwort sicher | ✗ | ✗ |
-| Intervall | ✗ | ✓ |
-| Karteikarten-Ansicht wird neu geladen… | ✗ | ✗ |
-| Klicken zum Sortieren | ✗ | ✗ |
-| Kurzzeitgedächtnis-Falle | ✗ | ✗ |
-| Lege deinen ersten Stapel an — über „＋ Neu“. | ✗ | ✓ |
-| Lernen beenden | ✗ | ✗ |
-| Lernen starten | ✗ | ✓ |
-| Lernkarte ist | ✗ | ✗ |
-| Lernkarten sind | ✗ | ✗ |
-| Lernschritt | ✗ | ✗ |
-| Lernschritte | ✗ | ✗ |
-| Letzte Bewertung rückgängig machen | ✗ | ✗ |
-| Lückentext | ✗ | ✗ |
-| Morgen geht’s weiter | ✗ | ✓ |
-| Neu · Lernen · Wiederholen (wie Anki) | ✗ | ✗ |
-| Neue Karte, neuer Stapel, Import oder Export | ✗ | ✗ |
-| Noch keine Stapel — mit + einen anlegen | ✗ | ✗ |
-| Noch keine Stapel — über „＋ Neu“ einen anlegen | ✗ | ✓ |
-| Nochmal wiederholen | ✗ | ✗ |
-| Sicher | ✗ | ✓ |
-| Stapel archivieren | ✗ | ✗ |
-| Stapel durchsuchen | ✗ | ✗ |
-| Tage Intervall | ✗ | ✗ |
-| Tageslimits & Leech-Verhalten (Stapel-Optionen) | ✗ | ✗ |
-| Tastatur | ✗ | ✗ |
-| Text markieren → „Lücke einfügen“. „Als Lückentext speichern“ erzeugt pro Lücke eine Karte. | ✗ | ✗ |
-| TXT, CSV oder Anki-Paket | ✗ | ✗ |
-| Unsicher | ✗ | ✓ |
-| Vollbild: Seitenleiste und Tab-Leiste aus-/einblenden | ✗ | ✗ |
-| weitere Karten anzeigen | ✗ | ✗ |
-| Wie sicher bist du? | ✗ | ✓ |
-| Wiederholung fertig! | ✗ | ✗ |
-| Wiederholungs-Sitzung | ✗ | ✗ |
-| Zu den Stapeln | ✗ | ✗ |
-| Zum Bearbeiten klicken | ✗ | ✗ |
-| Zurück zu den Stapeln | ✗ | ✓ |
-
 ### experimente.js
 
-73 Texte · Android 21 % · iPad 30 %
+72 Texte · Android 21 % · iPad 31 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
@@ -641,7 +388,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | bestätige mit den Bewertungs-Buttons. Die Entscheidung bleibt bei dir. | ✗ | ✗ |
 | Deine Begründung … | ✗ | ✗ |
 | Deine Vermutung … | ✗ | ✗ |
-| Diktat wird von diesem Browser nicht unterstützt | ✗ | ✗ |
 | Distraktor-Quiz | ✗ | ✓ |
 | Elaborative Interrogation | ✗ | ✓ |
 | Elaborative Interrogation: kurz begründen verankert das Wissen tiefer. Überspringen ist ok. | ✗ | ✗ |
@@ -693,76 +439,78 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Wissenslücken-Detektor | ✗ | ✗ |
 | Zu welchem Thema soll die KI eine Erklärung mit eingebauten Fehlern schreiben? | ✗ | ✗ |
 
-### zeitstrahl-dialogs.js
+### render-anki.js
 
-56 Texte · Android 4 % · iPad 7 %
+112 Texte · Android 49 % · iPad 57 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
-| “ diese Entwurfs-Lektionen aus | ✗ | ✗ |
-| “ mit allen Lektionen und deinem Fortschritt löschen? Das lässt sich nicht rückgängig machen. | ✗ | ✗ |
-| “) 8–20 Lektionen an, NUR als Gerüst: title | ✗ | ✗ |
-| Absprachen | ✗ | ✗ |
-| alle Wege sollen auf den Klausurstoff zulaufen. | ✗ | ✗ |
-| Arbeite bitte im Zeitstrahl „ | ✗ | ✗ |
-| Aufbau | ✗ | ✗ |
-| Baue bitte das Gerüst für meinen KI-Zeitstrahl „ | ✗ | ✗ |
-| Baut auf auf | ✗ | ✗ |
-| body als Story im Aufbau aus der edit_timeline-Beschreibung (Das Rätsel → | ✗ | ✗ |
-| Dein Fortschritt darin geht verloren. | ✗ | ✗ |
-| Der Weg → Der Durchbruch → | ✗ | ✗ |
-| Die Lektion braucht einen Titel. | ✗ | ✗ |
-| Die Reihenfolge erzählt eine durchgehende Geschichte: Jede Lektion löst ein Problem, das die vorige offen gelassen hat. | ✗ | ✗ |
-| Eine KI-Antwort läuft bereits. | ✗ | ✓ |
-| Entdeckungen auf einer Zeitachse | ✗ | ✗ |
-| Epoche | ✗ | ✗ |
+| ‹ Stapel | ✗ | ✗ |
+| ← Stapel | ✗ | ✗ |
+| ␣ Antwort/Gut · 1–4 bewerten | ✗ | ✗ |
+| ✓ Alles gelernt | ✗ | ✗ |
+| Alle Karten wiederholen | ✗ | ✗ |
+| Alle Stapel im Feynman-Modus: erst in eigenen Worten erklären, dann von der KI prüfen lassen | ✗ | ✗ |
+| Die KI prüft deine Erklärung gegen die Rückseite, deckt auf und schlägt eine Note vor | ✗ | ✗ |
+| Diese Karte aussetzen | ✗ | ✗ |
+| Diese Karte bearbeiten | ✗ | ✗ |
+| Diktieren statt tippen (Web Speech API) | ✗ | ✗ |
+| Du hast alle Karten dieser Runde durchgearbeitet. | ✗ | ✗ |
 | Export | ✗ | ✓ |
-| Gerüst bauen lassen | ✗ | ✗ |
-| Gewünschter Stil | ✗ | ✗ |
-| Gib dem Zeitstrahl einen Namen. | ✗ | ✗ |
-| images (Wikipedia-Bilder), sources (Skriptseiten und Wikipedia) | ✗ | ✗ |
-| Jahr | ✗ | ✗ |
-| Je Lektion mit edit_timeline: pretest (das Rätsel als Vorhersage-Frage vor dem Lesen) | ✗ | ✗ |
-| Kapitel und Voraussetzungen | ✗ | ✗ |
-| Keine Seiten im aktuellen Bereich. | ✗ | ✗ |
-| Klausur am | ✗ | ✗ |
-| Kurzbeschreibung | ✗ | ✗ |
-| Leer anlegen | ✗ | ✗ |
-| Lege mit edit_timeline (title „ | ✗ | ✗ |
-| Lektion „ | ✗ | ✗ |
-| Lektion bearbeiten | ✗ | ✗ |
-| Lektion löschen | ✗ | ✗ |
-| Lernziel | ✗ | ✗ |
-| Mein Schwerpunkt | ✗ | ✗ |
-| Neue Lektion | ✗ | ✗ |
-| nie mit späterem Jahr | ✗ | ✗ |
-| Nutze Wikipedia (wikipedia) für die historische Reihenfolge der Entdeckungen. | ✗ | ✗ |
-| Schwerpunkt | ✗ | ✗ |
-| Seiten und Hefte filtern | ✗ | ✗ |
-| sources (Skriptseiten) | ✗ | ✗ |
-| Strang | ✗ | ✗ |
-| Such dir das passende Material selbst (search, read_pages). | ✗ | ✗ |
-| Titel, Jahr, Strang und Verbindungen bleiben, wie sie sind. | ✗ | ✗ |
-| Verknüpftes Material | ✗ | ✗ |
-| Verknüpftes Material (lies es mit read_pages, IDs in Klammern) | ✗ | ✗ |
-| Vorwissen | ✗ | ✗ |
-| Vorwissen & Stil | ✗ | ✗ |
-| Wikipedia für Geschichte und Bilder nutzen | ✗ | ✗ |
-| Worum es in der Lektion geht | ✗ | ✗ |
-| year (echtes Jahr), era (Epoche) | ✗ | ✗ |
-| Zeitstrahl als JSON exportiert. | ✗ | ✗ |
-| Zeitstrahl bearbeiten | ✗ | ✗ |
-| Zeitstrahl löschen | ✗ | ✗ |
+| Fällige Karten aller Stapel gemischt statt Stapel für Stapel — Interleaved Practice festigt das Langzeitgedächtnis | ✗ | ✗ |
+| Fällige Wiederholungen (mit Tageslimit) · offene Lernschritte heute · neue Karten (mit Tageslimit) | ✗ | ✗ |
+| Feynman | ✓ | ✗ |
+| Feynman-Modus: erst selbst erklären (tippen oder diktieren), die KI prüft gegen die Rückseite und schlägt die Note vor | ✗ | ✗ |
+| Frage & Antwort erstellen | ✗ | ✗ |
+| Geraten | ✗ | ✓ |
+| Heute gelernt nochmal wiederholen | ✗ | ✗ |
+| Heute gelernt trotzdem wiederholen | ✗ | ✗ |
+| Heute Gelerntes wiederholen | ✗ | ✗ |
+| Ich bin unsicher | ✗ | ✗ |
+| Ich müsste raten | ✗ | ✗ |
+| Ich weiß die Antwort sicher | ✗ | ✗ |
+| Intervall | ✗ | ✓ |
+| Karteikarten-Ansicht wird neu geladen… | ✗ | ✗ |
+| Klicken zum Sortieren | ✗ | ✗ |
+| Kurzzeitgedächtnis-Falle | ✗ | ✗ |
+| Lege deinen ersten Stapel an — über „＋ Neu“. | ✗ | ✓ |
+| Lernen beenden | ✗ | ✗ |
+| Lernkarte ist | ✗ | ✗ |
+| Lernkarten sind | ✗ | ✗ |
+| Lernschritt | ✗ | ✗ |
+| Lernschritte | ✗ | ✗ |
+| Letzte Bewertung rückgängig machen | ✗ | ✗ |
+| Lückentext | ✗ | ✗ |
+| Morgen geht’s weiter | ✗ | ✓ |
+| Neu · Lernen · Wiederholen (wie Anki) | ✗ | ✗ |
+| Neue Karte, neuer Stapel, Import oder Export | ✗ | ✗ |
+| Noch keine Stapel — mit + einen anlegen | ✗ | ✗ |
+| Noch keine Stapel — über „＋ Neu“ einen anlegen | ✗ | ✓ |
+| Nochmal wiederholen | ✗ | ✗ |
+| Sicher | ✗ | ✓ |
+| Stapel archivieren | ✗ | ✗ |
+| Stapel durchsuchen | ✗ | ✗ |
+| Tage Intervall | ✗ | ✗ |
+| Tageslimits & Leech-Verhalten (Stapel-Optionen) | ✗ | ✗ |
+| Tastatur | ✗ | ✗ |
+| Text markieren → „Lücke einfügen“. „Als Lückentext speichern“ erzeugt pro Lücke eine Karte. | ✗ | ✗ |
+| TXT, CSV oder Anki-Paket | ✗ | ✗ |
+| Unsicher | ✗ | ✓ |
+| Vollbild: Seitenleiste und Tab-Leiste aus-/einblenden | ✗ | ✗ |
+| Wie sicher bist du? | ✗ | ✓ |
+| Wiederholung fertig! | ✗ | ✗ |
+| Wiederholungs-Sitzung | ✗ | ✗ |
+| Zu den Stapeln | ✗ | ✗ |
+| Zum Bearbeiten klicken | ✗ | ✗ |
+| Zurück zu den Stapeln | ✗ | ✓ |
 
 ### controller.js
 
-54 Texte · Android 6 % · iPad 13 %
+51 Texte · Android 10 % · iPad 18 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
 | A / ✕ | ✗ | ✗ |
-| Achse | ✗ | ✗ |
-| Aktuell | ✗ | ✗ |
 | Anlernen | ✗ | ✗ |
 | B / ○ | ✗ | ✗ |
 | Bedient denselben Lernmodus wie Maus und Tastatur | ✗ | ✗ |
@@ -786,7 +534,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Gut (3) | ✗ | ✗ |
 | Karte ausgesetzt. | ✗ | ✗ |
 | Kein Controller verbunden | ✗ | ✗ |
-| Kein Pad gemeldet – einmal eine Taste am Controller drücken (Browser melden Pads erst danach). | ✗ | ✗ |
 | Kurze Rückmeldung nach einer Bewertung | ✗ | ✗ |
 | L1 | ✗ | ✗ |
 | L2 | ✗ | ✗ |
@@ -802,7 +549,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Standard-Belegung | ✗ | ✗ |
 | Standard-Belegung wiederhergestellt. | ✗ | ✗ |
 | Start | ✓ | ✗ |
-| Taste | ✗ | ✗ |
 | Tastenbelegung | ✗ | ✓ |
 | Tastenhinweise | ✗ | ✓ |
 | Tastenhinweise ein-/ausblenden | ✗ | ✗ |
@@ -810,12 +556,11 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Vorheriger Stapel | ✗ | ✗ |
 | X / □ | ✗ | ✗ |
 | Y / △ | ✗ | ✗ |
-| zeigt die Antwort. | ✗ | ✗ |
 | Zeigt die zugehörige Taste direkt an Aktionen | ✗ | ✗ |
 
 ### heft-scanner-ui.js
 
-58 Texte · Android 41 % · iPad 7 %
+57 Texte · Android 42 % · iPad 9 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
@@ -857,9 +602,7 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Noch keine Seite | ✓ | ✗ |
 | Nur Scan | ✗ | ✗ |
 | PDF konnte nicht erzeugt werden | ✗ | ✓ |
-| PDF mit | ✗ | ✗ |
 | Rohbild wird geladen… | ✗ | ✗ |
-| Scan | ✓ | ✗ |
 | Scan fehlgeschlagen | ✓ | ✗ |
 | Scannen | ✓ | ✗ |
 | Scans sind | ✗ | ✗ |
@@ -878,7 +621,7 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 
 ### graph.js
 
-62 Texte · Android 76 % · iPad 2 %
+60 Texte · Android 78 % · iPad 2 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
@@ -896,12 +639,10 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Clustering fehlgeschlagen. | ✗ | ✗ |
 | Deine Themenlandkarte | ✓ | ✗ |
 | Details schließen | ✓ | ✗ |
-| Die KI benennt | ✗ | ✗ |
 | Die KI ordnet deine Karten in Fächer, Teilgebiete und verknüpfte Unterthemen. | ✓ | ✗ |
 | Die neue Analyse ordnet deine Karten als verknüpfte Unterthemen. | ✗ | ✗ |
 | Die Themenlandkarte kann kontrolliert aktualisiert werden. | ✓ | ✗ |
 | Embedding-Modell fehlt | ✗ | ✗ |
-| Embeddings | ✗ | ✗ |
 | Erkenne Fächer und Themen | ✓ | ✗ |
 | Erkunden | ✓ | ✗ |
 | Erzeuge Synthese-Frage | ✓ | ✗ |
@@ -944,118 +685,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Ziel auswählen | ✓ | ✗ |
 | Zugehörige Karten lernen | ✓ | ✗ |
 
-### ai.js
-
-32 Texte · Android 0 % · iPad 0 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| “ ist kein Handschrift-Heft. | ✗ | ✗ |
-| Abgebrochen | ✗ | ✗ |
-| Auto-RAG übersprungen | ✗ | ✗ |
-| Cloud-Embeddings werden nicht mehr unterstützt (Einstellungen → KI). | ✗ | ✗ |
-| den Datenstrom | ✗ | ✗ |
-| die Verbindung | ✗ | ✗ |
-| Embedding-Fehler | ✗ | ✗ |
-| Embedding-Netzwerkfehler | ✗ | ✗ |
-| Embedding-Texte müssen als Array übergeben werden. | ✗ | ✗ |
-| Endpoint | ✗ | ✗ |
-| Erstellt | ✗ | ✗ |
-| Es ist gerade kein Heft geöffnet — bitte page_title angeben. | ✗ | ✗ |
-| Für dieses Modell ist über den aktuellen Chat-Adapter keine steuerbare Thinking-Stufe dokumentiert. | ✗ | ✗ |
-| Heft-Modul nicht verfügbar. | ✗ | ✗ |
-| HTTP | ✗ | ✗ |
-| HTTP-Anfrage | ✗ | ✗ |
-| HTTP-Erfolg | ✗ | ✗ |
-| HTTP-Fehler | ✗ | ✗ |
-| Impala67 KI-Debugprotokoll | ✗ | ✗ |
-| Ja | ✗ | ✗ |
-| Kein Embedding-Modell konfiguriert. | ✗ | ✗ |
-| Keine Seite mit Titel „ | ✗ | ✗ |
-| KI-Timeout | ✗ | ✗ |
-| Lokaler-Embedding-Fehler | ✗ | ✗ |
-| Netzwerkfehler | ✗ | ✗ |
-| Noch keine KI-Anfrage in dieser Sitzung protokolliert. | ✗ | ✗ |
-| Provider | ✗ | ✗ |
-| Sekunden abgeschlossen. | ✗ | ✗ |
-| Thinking-Fähigkeiten | ✗ | ✗ |
-| Warte auf Bestätigung… | ✗ | ✗ |
-| Warte auf deine Auswahl… | ✗ | ✗ |
-| Zeitüberschreitung: Der KI-Server hat | ✗ | ✗ |
-
-### zeitstrahl-edit.js
-
-33 Texte · Android 9 % · iPad 6 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Änderungen speichern | ✓ | ✗ |
-| Antworten (eine pro Zeile) | ✗ | ✗ |
-| Auswahl | ✗ | ✗ |
-| Dies ist ein Handschrift-Heft. Öffne es direkt im Editor, um darin zu blättern oder zu schreiben. | ✗ | ✗ |
-| Diese Seite ist leer. | ✗ | ✗ |
-| Einheit | ✗ | ✗ |
-| Erklärung (optional) | ✗ | ✗ |
-| Frage entfernen | ✗ | ✗ |
-| Frage hinzufügen | ✗ | ✗ |
-| Fragetext … | ✗ | ✗ |
-| Freitext | ✗ | ✗ |
-| Im Tab öffnen | ✗ | ✗ |
-| Inhalt bearbeiten | ✗ | ✗ |
-| Kontrollfragen | ✗ | ✗ |
-| Kurzbeschreibung | ✗ | ✗ |
-| Lektion gespeichert. | ✗ | ✗ |
-| Lektionstext (Markdown & LaTeX) | ✗ | ✗ |
-| Lückentext | ✗ | ✗ |
-| Musterlösung (für KI-Bewertung) | ✗ | ✗ |
-| Offene Verständnisfrage … | ✗ | ✗ |
-| Option A | ✗ | ✗ |
-| Option B | ✗ | ✗ |
-| Quelle nicht gefunden. | ✗ | ✗ |
-| Rechenaufgabe … | ✗ | ✗ |
-| Richtige Position(en), ab 0 (z. B. 0 oder 0, 2) | ✗ | ✗ |
-| Story, Kernkonzept, Formeln … | ✗ | ✗ |
-| Toleranz (abs.) | ✗ | ✗ |
-| Vorschau umschalten | ✗ | ✗ |
-| Warum ist das richtig? | ✗ | ✗ |
-| z. B. V, Ω | ✗ | ✗ |
-| Zahl | ✗ | ✗ |
-
-### render-chat.js
-
-86 Texte · Android 72 % · iPad 71 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Änderungen anzeigen | ✗ | ✗ |
-| Änderungsvorschau | ✗ | ✗ |
-| Anhang | ✗ | ✓ |
-| Anhängen | ✗ | ✓ |
-| Antwort anpassen | ✗ | ✗ |
-| Antwort in die Zwischenablage kopieren | ✗ | ✗ |
-| Erst spätere Änderungen rückgängig machen | ✗ | ✗ |
-| Fotos und Dateien hinzufügen | ✓ | ✗ |
-| Geändert | ✗ | ✗ |
-| Gesamte KI-Aktion rückgängig machen | ✗ | ✗ |
-| Gleich lang, neu formuliert | ✗ | ✗ |
-| Hat erstellt | ✗ | ✗ |
-| Hat geändert | ✗ | ✗ |
-| Heft · Seite | ✗ | ✓ |
-| Herunterladen | ✓ | ✗ |
-| KI-Status | ✗ | ✗ |
-| Letzte Chats | ✗ | ✗ |
-| Modell wählen | ✗ | ✗ |
-| Rückgängig machen | ✗ | ✗ |
-| Seite geändert | ✗ | ✗ |
-| Seite öffnen | ✗ | ✗ |
-| Seiten · wird als PDF-Kontext angehängt | ✓ | ✗ |
-| Seitenkontext · Anfang mitgesendet | ✗ | ✗ |
-| Unbenannte Seite | ✗ | ✗ |
-| wird als Bild mitgesendet | ✗ | ✗ |
-| Zeichen | ✗ | ✗ |
-| Zeichen · wird als Datei angehängt | ✓ | ✗ |
-| Zeichen) — Rest auf Nachfrage | ✗ | ✗ |
-
 ### settings-schema.js
 
 92 Texte · Android 70 % · iPad 77 %
@@ -1091,6 +720,40 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Tabs als erste Zeile im Inhalt oder als Reiter, die am Inhalt hängen | ✗ | ✗ |
 | Tastenbelegung | ✗ | ✓ |
 | Version prüfen und Update installieren | ✗ | ✗ |
+
+### render-chat.js
+
+86 Texte · Android 73 % · iPad 71 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Änderungen anzeigen | ✗ | ✗ |
+| Änderungsvorschau | ✗ | ✗ |
+| Anhang | ✗ | ✓ |
+| Anhängen | ✗ | ✓ |
+| Antwort anpassen | ✗ | ✗ |
+| Antwort in die Zwischenablage kopieren | ✗ | ✗ |
+| Erst spätere Änderungen rückgängig machen | ✗ | ✗ |
+| Fotos und Dateien hinzufügen | ✓ | ✗ |
+| Geändert | ✗ | ✗ |
+| Gesamte KI-Aktion rückgängig machen | ✗ | ✗ |
+| Gleich lang, neu formuliert | ✗ | ✗ |
+| Hat erstellt | ✗ | ✗ |
+| Hat geändert | ✗ | ✗ |
+| Herunterladen | ✓ | ✗ |
+| KI-Status | ✗ | ✗ |
+| Letzte Chats | ✗ | ✗ |
+| Modell wählen | ✗ | ✗ |
+| Rückgängig machen | ✗ | ✗ |
+| Seite geändert | ✗ | ✗ |
+| Seite öffnen | ✗ | ✗ |
+| Seiten · wird als PDF-Kontext angehängt | ✓ | ✗ |
+| Seitenkontext · Anfang mitgesendet | ✗ | ✗ |
+| Unbenannte Seite | ✗ | ✗ |
+| wird als Bild mitgesendet | ✗ | ✗ |
+| Zeichen | ✗ | ✗ |
+| Zeichen · wird als Datei angehängt | ✓ | ✗ |
+| Zeichen) — Rest auf Nachfrage | ✗ | ✗ |
 
 ### render.js
 
@@ -1132,37 +795,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Seitentitel | ✗ | ✗ |
 | Zu Favoriten hinzufügen | ✗ | ✓ |
 
-### editor.js
-
-31 Texte · Android 29 % · iPad 26 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Audio | ✗ | ✗ |
-| Ausschneiden: Zwischenablage nicht verfügbar — mit Strg+Z rückgängig machen. | ✗ | ✗ |
-| Befehl konnte nicht ausgeführt werden | ✗ | ✗ |
-| Bild fehlt | ✗ | ✗ |
-| BR | ✗ | ✗ |
-| Datei fehlt | ✗ | ✗ |
-| Datei konnte nicht geladen werden | ✗ | ✗ |
-| Datei nicht gefunden | ✗ | ✗ |
-| Files | ✗ | ✗ |
-| Heft öffnen | ✗ | ✗ |
-| Herunterladen | ✓ | ✗ |
-| Kopieren fehlgeschlagen | ✗ | ✗ |
-| Kopiert | ✗ | ✓ |
-| Neue Gleichung — klicken zum Bearbeiten | ✗ | ✗ |
-| Nichts rückgängig zu machen | ✗ | ✗ |
-| Nichts zu wiederholen | ✗ | ✗ |
-| Schreib etwas, oder drücke „/“ für Befehle … | ✗ | ✗ |
-| Spalte hinzufügen | ✗ | ✗ |
-| Sprache | ✗ | ✗ |
-| Tab | ✗ | ✗ |
-| Toggle | ✗ | ✗ |
-| Überschrift | ✓ | ✗ |
-| Zeile hinzufügen | ✗ | ✗ |
-| Ziehen oder klicken | ✗ | ✗ |
-
 ### fach.js
 
 23 Texte · Android 0 % · iPad 4 %
@@ -1193,9 +825,38 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Sport | ✗ | ✗ |
 | Wirtschaft | ✗ | ✗ |
 
+### editor.js
+
+30 Texte · Android 30 % · iPad 30 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Audio | ✗ | ✗ |
+| Befehl konnte nicht ausgeführt werden | ✗ | ✗ |
+| Bild fehlt | ✗ | ✗ |
+| BR | ✗ | ✗ |
+| Datei fehlt | ✗ | ✗ |
+| Datei konnte nicht geladen werden | ✗ | ✗ |
+| Datei nicht gefunden | ✗ | ✗ |
+| Files | ✗ | ✗ |
+| Heft öffnen | ✗ | ✗ |
+| Herunterladen | ✓ | ✗ |
+| Kopieren fehlgeschlagen | ✗ | ✗ |
+| Kopiert | ✗ | ✓ |
+| Neue Gleichung — klicken zum Bearbeiten | ✗ | ✗ |
+| Nichts rückgängig zu machen | ✗ | ✗ |
+| Nichts zu wiederholen | ✗ | ✗ |
+| Schreib etwas, oder drücke „/“ für Befehle … | ✗ | ✗ |
+| Spalte hinzufügen | ✗ | ✗ |
+| Sprache | ✗ | ✗ |
+| Tab | ✗ | ✗ |
+| Toggle | ✗ | ✗ |
+| Zeile hinzufügen | ✗ | ✗ |
+| Ziehen oder klicken | ✗ | ✗ |
+
 ### sync-cloudflare.js
 
-24 Texte · Android 8 % · iPad 13 %
+23 Texte · Android 9 % · iPad 13 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
@@ -1215,44 +876,15 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Nicht autorisiert | ✗ | ✗ |
 | Nicht eingerichtet | ✗ | ✗ |
 | Spielwiese | ✗ | ✗ |
-| Sync wird in | ✗ | ✗ |
 | Sync-Fehler | ✗ | ✓ |
 | URL oder Sync-Schlüssel fehlt. | ✗ | ✗ |
 | Verbinde einen Cloudflare-Sync-Server | ✗ | ✗ |
 | Verbindung unterbrochen | ✗ | ✗ |
 | Verbindung wird aufgebaut… | ✗ | ✗ |
 
-### boot.js
-
-22 Texte · Android 5 % · iPad 9 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| “ koppeln? Alle Notizen werden dorthin übertragen. Nur bestätigen, wenn der Link von deinem eigenen Gerät stammt. | ✗ | ✗ |
-| ✍️ **Hefte** – Schreibe und zeichne mit dem Stift. | ✗ | ✗ |
-| 🃏 **Karteikarten** – Lerne mit Wiederholungen, die sich an dich anpassen. | ✗ | ✗ |
-| 👋 Willkommen | ✗ | ✗ |
-| 📝 **Notizen** – Schreibe in Markdown und lege Unterseiten an. | ✗ | ✗ |
-| 🔄 **Sync** – Optional halten sich deine Geräte synchron. | ✗ | ✗ |
-| 🤖 **KI-Chat** – Stelle Fragen zu deinen eigenen Inhalten. | ✗ | ✗ |
-| 1. Lege deine erste Seite mit **+ Neue Seite** auf der Startseite an. | ✗ | ✗ |
-| 2. Richte optional eine KI in den ⚙️ **Einstellungen** ein. | ✗ | ✗ |
-| 3. Finde alles schnell mit **Strg+K**. | ✗ | ✗ |
-| Ansicht aufbauen… | ✗ | ✗ |
-| Arbeitsbereich laden… | ✗ | ✗ |
-| Browser hat dauerhaften Speicher abgelehnt | ✗ | ✗ |
-| Cloudflare-Sync verbunden. | ✗ | ✗ |
-| Datenbank öffnen… | ✗ | ✗ |
-| Dieses Gerät ist bereits mit einem Sync verbunden. | ✗ | ✗ |
-| Impala67 ist dein Ort für Notizen, Handschrift und Lernen. Alles bleibt lokal auf deinem Gerät. | ✗ | ✗ |
-| Koppeln | ✗ | ✗ |
-| Mit dem Sync-Server „ | ✗ | ✗ |
-| Start fehlgeschlagen | ✗ | ✓ |
-| Start vorbereiten… | ✗ | ✗ |
-
 ### pdfs.js
 
-27 Texte · Android 33 % · iPad 19 %
+26 Texte · Android 35 % · iPad 19 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
@@ -1272,16 +904,41 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | PDF wird gelesen… | ✗ | ✗ |
 | PDF-Auszug | ✗ | ✗ |
 | PDF-Daten nicht gefunden. | ✓ | ✗ |
-| PDF-Worker konnte nicht für die Offline-Nutzung gespeichert werden | ✗ | ✗ |
 | Vergrößern | ✓ | ✗ |
 | Verkleinern | ✓ | ✗ |
 | Vollbild beenden (Esc) | ✗ | ✗ |
 | Vollbild umschalten | ✗ | ✗ |
 | Vorhandene Seiten der App | ✗ | ✗ |
 
+### boot.js
+
+20 Texte · Android 5 % · iPad 10 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| “ koppeln? Alle Notizen werden dorthin übertragen. Nur bestätigen, wenn der Link von deinem eigenen Gerät stammt. | ✗ | ✗ |
+| ✍️ **Hefte** – Schreibe und zeichne mit dem Stift. | ✗ | ✗ |
+| 🃏 **Karteikarten** – Lerne mit Wiederholungen, die sich an dich anpassen. | ✗ | ✗ |
+| 👋 Willkommen | ✗ | ✗ |
+| 📝 **Notizen** – Schreibe in Markdown und lege Unterseiten an. | ✗ | ✗ |
+| 🔄 **Sync** – Optional halten sich deine Geräte synchron. | ✗ | ✗ |
+| 🤖 **KI-Chat** – Stelle Fragen zu deinen eigenen Inhalten. | ✗ | ✗ |
+| 1. Lege deine erste Seite mit **+ Neue Seite** auf der Startseite an. | ✗ | ✗ |
+| 2. Richte optional eine KI in den ⚙️ **Einstellungen** ein. | ✗ | ✗ |
+| Ansicht aufbauen… | ✗ | ✗ |
+| Arbeitsbereich laden… | ✗ | ✗ |
+| Cloudflare-Sync verbunden. | ✗ | ✗ |
+| Datenbank öffnen… | ✗ | ✗ |
+| Dieses Gerät ist bereits mit einem Sync verbunden. | ✗ | ✗ |
+| Impala67 ist dein Ort für Notizen, Handschrift und Lernen. Alles bleibt lokal auf deinem Gerät. | ✗ | ✗ |
+| Koppeln | ✗ | ✗ |
+| Mit dem Sync-Server „ | ✗ | ✗ |
+| Start fehlgeschlagen | ✗ | ✓ |
+| Start vorbereiten… | ✗ | ✗ |
+
 ### extras.js
 
-50 Texte · Android 70 % · iPad 52 %
+47 Texte · Android 74 % · iPad 55 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
@@ -1295,13 +952,10 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | INSERT INTO cards VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) | ✓ | ✗ |
 | INSERT INTO col VALUES (1,?,?,?,11,0,0,0,?,?,?,?,?) | ✓ | ✗ |
 | INSERT INTO notes VALUES (?,?,?,?,?,?,?,?,?,?,?) | ✓ | ✗ |
-| Interner Link (mit Strg+C kopieren) | ✗ | ✗ |
 | Karte 1 | ✗ | ✗ |
 | Karten importiert (Bilder/Audio werden nicht übernommen). | ✗ | ✗ |
-| KaTeX konnte nicht geladen werden. | ✗ | ✗ |
 | Kein gültiges ZIP-Archiv. | ✗ | ✗ |
 | Keine gültigen Karten gefunden. | ✓ | ✗ |
-| KI-Anweisung (mit Strg+C kopieren) | ✗ | ✗ |
 | Leech-Schwelle | ✗ | ✗ |
 | PDF konnte nicht vorbereitet werden | ✗ | ✗ |
 | PDF wird vorbereitet … | ✗ | ✗ |
@@ -1310,69 +964,13 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Textdatei (empfohlen), CSV/TSV bzw. Anki-Text oder Anki-Paket (.apkg ohne Medien). | ✓ | ✗ |
 | TXT-Format anzeigen | ✓ | ✗ |
 
-### settings-action-state.js
-
-23 Texte · Android 17 % · iPad 13 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| App neu laden | ✗ | ✗ |
-| Backup wird erstellt… | ✗ | ✗ |
-| Cloudflare einrichten | ✗ | ✗ |
-| Cloudflare erneut verbinden | ✗ | ✗ |
-| Cloudflare synchronisieren | ✗ | ✗ |
-| Cloudflare synchronisiert… | ✗ | ✗ |
-| Cloudflare verbinden & synchronisieren | ✗ | ✗ |
-| Cloudflare verbindet… | ✗ | ✗ |
-| Daten liegen nur auf diesem Gerät | ✗ | ✗ |
-| Drive einrichten | ✗ | ✗ |
-| Drive synchronisieren | ✗ | ✗ |
-| Gesichert | ✗ | ✗ |
-| Letzte Sicherung vor | ✗ | ✗ |
-| Live-Sync aktiv | ✗ | ✗ |
-| Live-Sync aktiv · noch keine eigene Sicherung | ✗ | ✗ |
-| Mit Google anmelden & synchronisieren | ✗ | ✗ |
-| Nach Updates suchen | ✓ | ✗ |
-| Noch kein Backup | ✗ | ✗ |
-| Ungesichert seit | ✗ | ✗ |
-| Update installieren | ✗ | ✗ |
-
-### Allgemein (in vielen Dialogen)
-
-91 Texte · Android 81 % · iPad 77 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Backspace | ✗ | ✗ |
-| Delete | ✗ | ✗ |
-| Enter | ✗ | ✗ |
-| Ergebnis | ✓ | ✗ |
-| Error | ✗ | ✗ |
-| Erweitert | ✗ | ✓ |
-| Escape | ✗ | ✗ |
-| Fach | ✗ | ✗ |
-| Gerät koppeln | ✗ | ✗ |
-| Geschichte | ✗ | ✗ |
-| INPUT | ✗ | ✗ |
-| KI-Zeitstrahl | ✗ | ✗ |
-| Lernpfad | ✗ | ✗ |
-| Modell | ✓ | ✗ |
-| Neuer Zeitstrahl | ✗ | ✗ |
-| Spracheingabe starten (Alt+Leertaste) | ✓ | ✗ |
-| Update v | ✗ | ✗ |
-| Update wird geladen… | ✗ | ✗ |
-| Verwerfen | ✓ | ✗ |
-| Vollbild | ✓ | ✗ |
-| Weiter | ✗ | ✗ |
-| Zeitstrahl | ✗ | ✗ |
-
 ### app-click-anki.js
 
-20 Texte · Android 20 % · iPad 15 %
+20 Texte · Android 20 % · iPad 20 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
-| “ in den Papierkorb legen? | ✗ | ✗ |
+| “ in den Papierkorb legen? | ✗ | ✓ |
 | Alle Karten | ✗ | ✗ |
 | Bitte einen Stapel wählen oder einen neuen Namen eingeben. | ✗ | ✗ |
 | Die Vorderseite darf nicht leer sein. | ✗ | ✗ |
@@ -1414,31 +1012,53 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Offline – die Google-Anmeldung benötigt eine Internetverbindung. | ✗ | ✗ |
 | Sync fehlgeschlagen | ✗ | ✗ |
 
-### library.js
+### settings-action-state.js
 
-51 Texte · Android 67 % · iPad 71 %
+21 Texte · Android 29 % · iPad 24 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
-| “ in den Papierkorb legen? | ✗ | ✗ |
-| Aus Archiv wiederherstellen | ✗ | ✗ |
-| Beim Löschen bleiben Hefte und Unterordner erhalten und wandern eine Ebene nach oben. | ✓ | ✗ |
-| Bild konnte nicht als Cover gesetzt werden | ✗ | ✓ |
-| Cover | ✗ | ✓ |
-| Cover wählen und direkt losschreiben | ✗ | ✗ |
-| Das Archiv ist leer. Archivierte Hefte und Seiten erscheinen hier und können jederzeit wiederhergestellt werden. | ✗ | ✗ |
-| Der Ordner erscheint nur in Dokumente, nie im Seitenbaum. | ✓ | ✗ |
-| Dieser Ordner hat keine Seiten. | ✗ | ✗ |
-| Favorit | ✗ | ✗ |
-| Heft archiviert. | ✗ | ✗ |
-| Heft löschen | ✗ | ✗ |
-| Hefte und weitere Ordner organisieren | ✗ | ✗ |
-| in Dokumente | ✗ | ✗ |
-| Keine Treffer für diese Suche im Archiv. | ✗ | ✗ |
-| Ordner | ✗ | ✓ |
-| Ordneroptionen | ✗ | ✓ |
-| Vorlage | ✗ | ✗ |
-| Was möchtest du | ✗ | ✗ |
+| App neu laden | ✗ | ✗ |
+| Backup wird erstellt… | ✗ | ✗ |
+| Cloudflare einrichten | ✗ | ✗ |
+| Cloudflare erneut verbinden | ✗ | ✗ |
+| Cloudflare synchronisieren | ✗ | ✗ |
+| Cloudflare synchronisiert… | ✗ | ✗ |
+| Cloudflare verbinden & synchronisieren | ✗ | ✗ |
+| Cloudflare verbindet… | ✗ | ✗ |
+| Daten liegen nur auf diesem Gerät | ✗ | ✗ |
+| Drive einrichten | ✗ | ✗ |
+| Drive synchronisieren | ✗ | ✗ |
+| Live-Sync aktiv · noch keine eigene Sicherung | ✗ | ✗ |
+| Mit Google anmelden & synchronisieren | ✗ | ✗ |
+| Nach Updates suchen | ✓ | ✗ |
+| Noch kein Backup | ✗ | ✗ |
+| Update installieren | ✗ | ✗ |
+
+### Allgemein (in vielen Dialogen)
+
+87 Texte · Android 85 % · iPad 80 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Backspace | ✗ | ✗ |
+| Delete | ✗ | ✗ |
+| Enter | ✗ | ✗ |
+| Error | ✗ | ✗ |
+| Erweitert | ✗ | ✓ |
+| Escape | ✗ | ✗ |
+| Fach | ✗ | ✗ |
+| Gerät koppeln | ✗ | ✗ |
+| Geschichte | ✗ | ✗ |
+| INPUT | ✗ | ✗ |
+| KI-Zeitstrahl | ✗ | ✗ |
+| Modell | ✓ | ✗ |
+| Spracheingabe starten (Alt+Leertaste) | ✓ | ✗ |
+| Update v | ✓ | ✗ |
+| Update wird geladen… | ✗ | ✗ |
+| Verwerfen | ✓ | ✗ |
+| Vollbild | ✓ | ✗ |
+| Zeitstrahl | ✗ | ✗ |
 
 ### chat-fullscreen.js
 
@@ -1487,6 +1107,31 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Schulnoten | ✗ | ✗ |
 | Trag die erste Note ein — der gewichtete Schnitt erscheint sofort. | ✗ | ✗ |
 
+### library.js
+
+51 Texte · Android 69 % · iPad 75 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| “ in den Papierkorb legen? | ✗ | ✓ |
+| Aus Archiv wiederherstellen | ✗ | ✗ |
+| Beim Löschen bleiben Hefte und Unterordner erhalten und wandern eine Ebene nach oben. | ✓ | ✗ |
+| Bild konnte nicht als Cover gesetzt werden | ✗ | ✓ |
+| Cover | ✗ | ✓ |
+| Cover wählen und direkt losschreiben | ✗ | ✗ |
+| Das Archiv ist leer. Archivierte Hefte und Seiten erscheinen hier und können jederzeit wiederhergestellt werden. | ✗ | ✗ |
+| Der Ordner erscheint nur in Dokumente, nie im Seitenbaum. | ✓ | ✗ |
+| Dieser Ordner hat keine Seiten. | ✗ | ✗ |
+| Favorit | ✗ | ✗ |
+| Heft archiviert. | ✗ | ✗ |
+| Heft löschen | ✗ | ✗ |
+| Hefte und weitere Ordner organisieren | ✗ | ✗ |
+| in Dokumente | ✗ | ✗ |
+| Keine Treffer für diese Suche im Archiv. | ✗ | ✗ |
+| Ordner | ✗ | ✓ |
+| Ordneroptionen | ✗ | ✓ |
+| Vorlage | ✗ | ✗ |
+
 ### lernmuster.js
 
 25 Texte · Android 88 % · iPad 0 %
@@ -1519,29 +1164,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Uhr | ✗ | ✗ |
 | zu wenig Daten | ✗ | ✗ |
 
-### zeitstrahl-refresh.js
-
-16 Texte · Android 0 % · iPad 25 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Aktuell verblasst kein Thema – du kannst direkt mit der nächsten Lektion weitermachen. | ✗ | ✗ |
-| Alles frisch! | ✗ | ✗ |
-| Auffrischung auswerten | ✗ | ✗ |
-| Deine Antwort … | ✗ | ✗ |
-| Fragen aus allen verblassenden Themen gemischt – kurzes aktives Erinnern hält den Stoff bis zur Klausur stabil. | ✗ | ✗ |
-| Gemischte Auffrischung | ✗ | ✗ |
-| Geraten | ✗ | ✓ |
-| Knoten · ca. | ✗ | ✗ |
-| Knoten aufgefrischt! | ✗ | ✗ |
-| Kurz-Auffrischung | ✗ | ✗ |
-| Lösung | ✗ | ✗ |
-| Sicher | ✗ | ✓ |
-| Unsicher | ✗ | ✓ |
-| Wie sicher bist du? | ✗ | ✓ |
-| Wie sicher? | ✗ | ✗ |
-| Zurück zum Zeitstrahl | ✗ | ✗ |
-
 ### index.html
 
 26 Texte · Android 54 % · iPad 42 %
@@ -1565,27 +1187,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Seiten oder Personen erwähnen… | ✗ | ✗ |
 | Wissensgraph — Seiten & Verknüpfungen mit FSRS-Färbung | ✗ | ✗ |
 
-### updater.js
-
-14 Texte · Android 7 % · iPad 7 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Aktualisieren | ✗ | ✓ |
-| App wird neu geladen… | ✗ | ✗ |
-| HTML statt JSON @ | ✗ | ✗ |
-| HTML statt Service Worker @ | ✗ | ✗ |
-| HTTP | ✗ | ✗ |
-| ist noch nicht vollständig ladbar (Server verteilt sie evtl. noch). Bitte gleich erneut versuchen. | ✗ | ✗ |
-| keine Release-Version in service-worker.js | ✗ | ✗ |
-| Suche Update… | ✓ | ✗ |
-| Update aktiv · App wird neu geladen… | ✗ | ✗ |
-| Update auf v | ✗ | ✗ |
-| Update fehlgeschlagen | ✗ | ✗ |
-| Update konnte nicht aktiviert werden. Bitte erneut versuchen. | ✗ | ✗ |
-| Update wird aktiviert… | ✗ | ✗ |
-| Version nicht erreichbar | ✗ | ✗ |
-
 ### tools.js
 
 11 Texte · Android 0 % · iPad 0 %
@@ -1603,25 +1204,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Rechenfehler | ✗ | ✗ |
 | Unbekanntes Tool | ✗ | ✗ |
 | Undo-Daten fehlen. | ✗ | ✗ |
-
-### lernzeit.js
-
-14 Texte · Android 36 % · iPad 14 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| 40 Minuten | ✗ | ✗ |
-| 5 Min Pause | ✓ | ✗ |
-| 5 Min weiter | ✗ | ✗ |
-| 5 Minuten Pause — Zeit zum Durchatmen! | ✗ | ✗ |
-| am Stück. Eine 5-minütige Pause hilft deinem Gehirn, das Gelernte zu festigen. | ✗ | ✗ |
-| Du lernst schon | ✗ | ✗ |
-| fokussiert gelernt. Gute Arbeit! | ✗ | ✗ |
-| KI / Allgemein | ✗ | ✗ |
-| Lernblock geschafft | ✗ | ✗ |
-| Pause machen | ✗ | ✗ |
-| Weiterlernen | ✓ | ✗ |
-| Zeit für eine kurze Pause? | ✓ | ✗ |
 
 ### app-click-pages.js
 
@@ -1642,23 +1224,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Seite im Papierkorb. | ✗ | ✗ |
 | Seite umbenennen | ✓ | ✗ |
 | Stapel wiederhergestellt. | ✓ | ✗ |
-
-### embedding.js
-
-10 Texte · Android 0 % · iPad 0 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Bekko a8m (Lokal im Browser, 256d) | ✗ | ✗ |
-| Der Embedding-Adapter benötigt eine embed-Funktion. | ✗ | ✗ |
-| Embedding Worker Fehler | ✗ | ✗ |
-| Embedding-Dienst ist noch nicht initialisiert. | ✗ | ✗ |
-| Embedding-Texte müssen als Array übergeben werden. | ✗ | ✗ |
-| Lokal (Offline) | ✗ | ✗ |
-| Lokales Embedding lieferte keine Vektoren. | ✗ | ✗ |
-| Lokales Embedding unvollständig | ✗ | ✗ |
-| Web Worker werden in diesem Browser nicht unterstützt. | ✗ | ✗ |
-| Worker-Fehler | ✗ | ✗ |
 
 ### heft-import.js
 
@@ -1682,31 +1247,50 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Vor der aktuellen Seite | ✓ | ✗ |
 | Ziel-Heft konnte nicht geöffnet werden. | ✗ | ✗ |
 
-### zeitstrahl-graph.js
+### lernzeit.js
 
-13 Texte · Android 23 % · iPad 23 %
+14 Texte · Android 50 % · iPad 14 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
-| Als Nächstes | ✗ | ✗ |
-| Entwurf | ✗ | ✗ |
-| Geschafft | ✗ | ✗ |
-| Geschafft · Frische | ✗ | ✗ |
-| Jahr | ✗ | ✗ |
-| Jahre | ✗ | ✗ |
-| Kapitel lesen | ✗ | ✗ |
-| Noch offen | ✗ | ✗ |
-| Offene Frage | ✗ | ✗ |
-| v. Chr. | ✗ | ✗ |
+| 40 Minuten | ✗ | ✗ |
+| 5 Min Pause | ✓ | ✗ |
+| 5 Min weiter | ✗ | ✗ |
+| 5 Minuten Pause — Zeit zum Durchatmen! | ✗ | ✗ |
+| am Stück. Eine 5-minütige Pause hilft deinem Gehirn, das Gelernte zu festigen. | ✓ | ✗ |
+| Du lernst schon | ✓ | ✗ |
+| fokussiert gelernt. Gute Arbeit! | ✗ | ✗ |
+| KI / Allgemein | ✗ | ✗ |
+| Lernblock geschafft | ✗ | ✗ |
+| Pause machen | ✗ | ✗ |
+| Weiterlernen | ✓ | ✗ |
+| Zeit für eine kurze Pause? | ✓ | ✗ |
+
+### updater.js
+
+10 Texte · Android 10 % · iPad 10 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Aktualisieren | ✗ | ✓ |
+| App wird neu geladen… | ✗ | ✗ |
+| HTML statt JSON @ | ✗ | ✗ |
+| ist noch nicht vollständig ladbar (Server verteilt sie evtl. noch). Bitte gleich erneut versuchen. | ✗ | ✗ |
+| Suche Update… | ✓ | ✗ |
+| Update aktiv · App wird neu geladen… | ✗ | ✗ |
+| Update fehlgeschlagen | ✗ | ✗ |
+| Update konnte nicht aktiviert werden. Bitte erneut versuchen. | ✗ | ✗ |
+| Update wird aktiviert… | ✗ | ✗ |
+| Version nicht erreichbar | ✗ | ✗ |
 
 ### heft-actions.js
 
-12 Texte · Android 25 % · iPad 17 %
+12 Texte · Android 25 % · iPad 33 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
-| ausgewählte Seite | ✗ | ✗ |
-| ausgewählte Seiten | ✗ | ✗ |
+| ausgewählte Seite | ✗ | ✓ |
+| ausgewählte Seiten | ✗ | ✓ |
 | Diese Heftseite wirklich löschen? | ✗ | ✓ |
 | Diesen Stand wiederherstellen? Der aktuelle Stand wird vorher im Verlauf gesichert. | ✓ | ✗ |
 | Heft wurde inzwischen geändert — bitte Auswahl prüfen | ✗ | ✗ |
@@ -1719,7 +1303,7 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 
 ### drive-status.js
 
-11 Texte · Android 18 % · iPad 18 %
+10 Texte · Android 20 % · iPad 20 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
@@ -1731,53 +1315,21 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Google-Verbindung wird hergestellt | ✗ | ✗ |
 | Offline | ✗ | ✗ |
 | Sichert weiter, sobald du auf „Jetzt sichern“ tippst | ✗ | ✗ |
-| Verbunden als | ✗ | ✗ |
 
-### db.js
-
-8 Texte · Android 0 % · iPad 0 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Event benötigt id, t und type als String. | ✗ | ✗ |
-| Event muss ein Objekt sein. | ✗ | ✗ |
-| Event-Log-Info abgebrochen. | ✗ | ✗ |
-| IndexedDB antwortet nicht (Versuch | ✗ | ✗ |
-| IndexedDB ließ sich nicht öffnen. | ✗ | ✗ |
-| Keine Impala67-Exportdatei. | ✗ | ✗ |
-| Kompaktierung | ✗ | ✗ |
-| Log-Auszug | ✗ | ✗ |
-
-### editor-selbar.js
+### embedding.js
 
 8 Texte · Android 0 % · iPad 0 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
-| Auswahl als Karteikarte anlegen | ✗ | ✗ |
-| Code (Strg+E) | ✗ | ✗ |
-| Fett (Strg+B) | ✗ | ✗ |
-| Formel ($…$) | ✗ | ✗ |
-| Hervorheben | ✗ | ✗ |
-| KI zur Auswahl fragen | ✗ | ✗ |
-| Kursiv (Strg+I) | ✗ | ✗ |
-| Textformatierung | ✗ | ✗ |
-
-### heft-export.js
-
-18 Texte · Android 61 % · iPad 50 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Auswahl | ✗ | ✗ |
-| Eine PNG-Datei pro ausgewählter Seite | ✓ | ✗ |
-| Einzelne Bilder | ✓ | ✗ |
-| Export gespeichert | ✗ | ✗ |
-| Export geteilt | ✗ | ✗ |
-| Format prüfen und anschließend teilen | ✗ | ✗ |
-| Impala67 Heft | ✗ | ✗ |
-| PDF mit | ✗ | ✗ |
-| Seite(n) gespeichert | ✗ | ✗ |
+| Der Embedding-Adapter benötigt eine embed-Funktion. | ✗ | ✗ |
+| Embedding Worker Fehler | ✗ | ✗ |
+| Embedding-Dienst ist noch nicht initialisiert. | ✗ | ✗ |
+| Embedding-Texte müssen als Array übergeben werden. | ✗ | ✗ |
+| Lokal (Offline) | ✗ | ✗ |
+| Lokales Embedding lieferte keine Vektoren. | ✗ | ✗ |
+| Lokales Embedding unvollständig | ✗ | ✗ |
+| Worker-Fehler | ✗ | ✗ |
 
 ### heft-toolbar-ui.js
 
@@ -1822,7 +1374,7 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 |---|:-:|:-:|
 | Andere Seite in der rechten Spalte wählen | ✗ | ✗ |
 | Diese Seite hat noch keinen Inhalt. | ✗ | ✗ |
-| Geteilte Ansicht schließen (Alt+S) | ✗ | ✗ |
+| Geteilte Ansicht schließen | ✗ | ✗ |
 | Heft im Hauptbereich bearbeiten | ✗ | ✗ |
 | Im Hauptbereich öffnen | ✗ | ✗ |
 | Keine zweite Seite zum Öffnen vorhanden. | ✗ | ✗ |
@@ -1887,6 +1439,21 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Stylesheet | ✗ | ✗ |
 | Zusatzmodul konnte nicht innerhalb von | ✗ | ✗ |
 
+### heft-export.js
+
+17 Texte · Android 65 % · iPad 53 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Auswahl | ✗ | ✗ |
+| Eine PNG-Datei pro ausgewählter Seite | ✓ | ✗ |
+| Einzelne Bilder | ✓ | ✗ |
+| Export gespeichert | ✗ | ✗ |
+| Export geteilt | ✗ | ✗ |
+| Format prüfen und anschließend teilen | ✗ | ✗ |
+| Impala67 Heft | ✗ | ✗ |
+| Seite(n) gespeichert | ✗ | ✗ |
+
 ### search.js
 
 21 Texte · Android 67 % · iPad 67 %
@@ -1903,19 +1470,18 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Schnell-Notiz | ✗ | ✗ |
 | Schnellaktion | ✗ | ✗ |
 
-### voice.js
+### db.js
 
-7 Texte · Android 0 % · iPad 14 %
+6 Texte · Android 0 % · iPad 0 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
-| Aufnahme stoppen | ✗ | ✗ |
-| Chat-Eingabe ist nicht offen. | ✗ | ✗ |
-| Die KI antwortet noch — bitte kurz warten. | ✗ | ✗ |
-| Mikrofon konnte nicht gestartet werden | ✗ | ✓ |
-| Mikrofonzugriff ist nicht verfügbar. | ✗ | ✗ |
-| Spracheingabe | ✗ | ✗ |
-| Spracheingabe wird von diesem Browser nicht unterstützt. | ✗ | ✗ |
+| Event benötigt id, t und type als String. | ✗ | ✗ |
+| Event muss ein Objekt sein. | ✗ | ✗ |
+| Event-Log-Info abgebrochen. | ✗ | ✗ |
+| Keine Impala67-Exportdatei. | ✗ | ✗ |
+| Kompaktierung | ✗ | ✗ |
+| Log-Auszug | ✗ | ✗ |
 
 ### drive-sync-policy.js
 
@@ -1956,6 +1522,19 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Heft konnte nicht angelegt werden. | ✗ | ✗ |
 | Mehrere Hefte heißen „ | ✗ | ✗ |
 
+### voice.js
+
+6 Texte · Android 0 % · iPad 17 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Aufnahme stoppen | ✗ | ✗ |
+| Chat-Eingabe ist nicht offen. | ✗ | ✗ |
+| Die KI antwortet noch — bitte kurz warten. | ✗ | ✗ |
+| Mikrofon konnte nicht gestartet werden | ✗ | ✓ |
+| Mikrofonzugriff ist nicht verfügbar. | ✗ | ✗ |
+| Spracheingabe | ✗ | ✗ |
+
 ### app-click-buttons.js
 
 6 Texte · Android 17 % · iPad 17 %
@@ -1969,17 +1548,17 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Öffne zuerst ein Heft, um eine Seite anzuhängen. | ✗ | ✗ |
 | Seiten- und Personen-Erwähnungen folgen als Nächstes. | ✗ | ✗ |
 
-### rag.js
+### editor-selbar.js
 
-5 Texte · Android 0 % · iPad 0 %
+7 Texte · Android 29 % · iPad 29 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
-| Embedding unvollständig für Seite | ✗ | ✗ |
-| Embedding-Konfiguration wurde während der Indexierung geändert. | ✗ | ✗ |
-| RAG-Worker antwortet nicht. | ✗ | ✗ |
-| RAG-Worker-Fehler | ✗ | ✗ |
-| Seite wurde während der Indexierung geändert. | ✗ | ✗ |
+| Auswahl als Karteikarte anlegen | ✗ | ✗ |
+| Formel ($…$) | ✗ | ✗ |
+| Hervorheben | ✗ | ✗ |
+| KI zur Auswahl fragen | ✗ | ✗ |
+| Textformatierung | ✗ | ✗ |
 
 ### sync-transfer.js
 
@@ -1992,30 +1571,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | GET | ✗ | ✗ |
 | Netzwerkfehler | ✗ | ✗ |
 | Zeitüberschreitung beim Cloudflare-Sync: keine Datenübertragung. | ✗ | ✗ |
-
-### zeitstrahl-tools.js
-
-5 Texte · Android 0 % · iPad 0 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| check_lesson: Zeitstrahl „ | ✗ | ✗ |
-| edit_timeline: Zeitstrahl „ | ✗ | ✗ |
-| Mit title einen Zeitstrahl öffnen. | ✗ | ✗ |
-| Noch kein Zeitstrahl – mit edit_timeline anlegen. | ✗ | ✗ |
-| Unbekanntes Tool | ✗ | ✗ |
-
-### heft-scan.js
-
-6 Texte · Android 33 % · iPad 17 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Bild dekodieren fehlgeschlagen | ✗ | ✗ |
-| Blob lesen fehlgeschlagen | ✗ | ✗ |
-| Graustufen | ✓ | ✗ |
-| JPEG-Export fehlgeschlagen | ✗ | ✗ |
-| Scan-Worker ausgefallen | ✗ | ✗ |
 
 ### performance-profiler-settings.js
 
@@ -2085,27 +1640,16 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Uncaught Error | ✗ | ✗ |
 | Unhandled Promise Rejection | ✗ | ✗ |
 
-### rich-content.js
+### heft-scan.js
 
-5 Texte · Android 20 % · iPad 20 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Code-Highlighting (highlight.js) konnte nicht geladen werden. | ✗ | ✗ |
-| Diagramm-Engine wird geladen… | ✗ | ✗ |
-| Formel-Engine (KaTeX) konnte nicht geladen werden. | ✗ | ✗ |
-| Internetverbindung erforderlich, um Diagramm-Engine zum ersten Mal zu laden. | ✗ | ✗ |
-
-### zeitstrahl-store.js
-
-4 Texte · Android 0 % · iPad 0 %
+5 Texte · Android 40 % · iPad 20 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
-| Datei ist kein gültiges JSON. | ✗ | ✗ |
-| IndexedDB nicht verfügbar | ✗ | ✗ |
-| Keine gültigen Zeitstrahlen gefunden. | ✗ | ✗ |
-| Keine Zeitstrahlen in der Datei gefunden. | ✗ | ✗ |
+| Bild dekodieren fehlgeschlagen | ✗ | ✗ |
+| Blob lesen fehlgeschlagen | ✗ | ✗ |
+| Graustufen | ✓ | ✗ |
+| JPEG-Export fehlgeschlagen | ✗ | ✗ |
 
 ### heft.js
 
@@ -2117,18 +1661,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Heft laden… | ✓ | ✗ |
 | Heft-Vorschau | ✗ | ✗ |
 | Loslassen: neue Seite | ✗ | ✗ |
-
-### home-view.js
-
-40 Texte · Android 90 % · iPad 93 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Angeheftet | ✗ | ✗ |
-| Heft · Seite | ✗ | ✓ |
-| Karten anlegen | ✗ | ✓ |
-| Sync einrichten | ✓ | ✗ |
-| Wochenziel umschalten | ✗ | ✗ |
 
 ### lernanalyse.js
 
@@ -2142,6 +1674,17 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Wann lerne ich am besten? | ✓ | ✗ |
 | Was kommt auf mich zu? | ✓ | ✗ |
 | Welche Fächer lassen nach? | ✓ | ✗ |
+
+### zeitstrahl-edit.js
+
+6 Texte · Android 50 % · iPad 33 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Änderungen speichern | ✓ | ✗ |
+| Auswahl | ✗ | ✗ |
+| Im Tab öffnen | ✗ | ✗ |
+| Lückentext | ✗ | ✗ |
 
 ### app.js
 
@@ -2162,6 +1705,37 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Entscheidung | ✗ | ✗ |
 | Offene Konflikte | ✗ | ✗ |
 | Schließen (Esc) | ✗ | ✗ |
+
+### home-view.js
+
+40 Texte · Android 93 % · iPad 93 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Angeheftet | ✗ | ✗ |
+| Karten anlegen | ✗ | ✓ |
+| Sync einrichten | ✓ | ✗ |
+| Wochenziel umschalten | ✗ | ✗ |
+
+### rag.js
+
+3 Texte · Android 0 % · iPad 0 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Embedding unvollständig für Seite | ✗ | ✗ |
+| Embedding-Konfiguration wurde während der Indexierung geändert. | ✗ | ✗ |
+| Seite wurde während der Indexierung geändert. | ✗ | ✗ |
+
+### rich-content.js
+
+4 Texte · Android 25 % · iPad 25 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Code-Highlighting (highlight.js) konnte nicht geladen werden. | ✗ | ✗ |
+| Diagramm-Engine wird geladen… | ✗ | ✗ |
+| Internetverbindung erforderlich, um Diagramm-Engine zum ersten Mal zu laden. | ✗ | ✗ |
 
 ### tabs.js
 
@@ -2194,6 +1768,15 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Verlauf wird geladen … | ✓ | ✗ |
 | Ziehen zum Verschieben | ✗ | ✗ |
 
+### ai.js
+
+2 Texte · Android 0 % · iPad 0 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Embedding-Texte müssen als Array übergeben werden. | ✗ | ✗ |
+| Netzwerkfehler | ✗ | ✗ |
+
 ### app-dialogs.js
 
 2 Texte · Android 0 % · iPad 0 %
@@ -2202,15 +1785,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 |---|:-:|:-:|
 | Alles gesichert. | ✗ | ✗ |
 | Sichern fehlgeschlagen | ✗ | ✗ |
-
-### log-scan.js
-
-2 Texte · Android 0 % · iPad 0 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| IndexedDB blockiert. | ✗ | ✗ |
-| Unbekannter Log-Auszug | ✗ | ✗ |
 
 ### md-html.js
 
@@ -2221,15 +1795,6 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | DOMPurify nicht geladen, nutze eingebauten Filter | ✗ | ✗ |
 | PRE | ✗ | ✗ |
 
-### optional-modules.js
-
-2 Texte · Android 0 % · iPad 0 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Mermaid | ✗ | ✗ |
-| Ungueltige CDN-Antwort fuer | ✗ | ✗ |
-
 ### qrcode.js
 
 2 Texte · Android 0 % · iPad 0 %
@@ -2239,14 +1804,16 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 | Bytes | ✗ | ✗ |
 | Text zu lang für QR-Code | ✗ | ✗ |
 
-### scan-ocr.js
+### zeitstrahl-refresh.js
 
-2 Texte · Android 0 % · iPad 0 %
+4 Texte · Android 0 % · iPad 100 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
-| Tesseract ist nach dem Laden nicht verfügbar | ✗ | ✗ |
-| Tesseract.js konnte nicht geladen werden | ✗ | ✗ |
+| Geraten | ✗ | ✓ |
+| Sicher | ✗ | ✓ |
+| Unsicher | ✗ | ✓ |
+| Wie sicher bist du? | ✗ | ✓ |
 
 ### db-view.js
 
@@ -2347,6 +1914,22 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 |---|:-:|:-:|
 | px ui-rounded, 'Segoe Print', sans-serif | ✗ | ✗ |
 
+### log-scan.js
+
+1 Texte · Android 0 % · iPad 0 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Unbekannter Log-Auszug | ✗ | ✗ |
+
+### optional-modules.js
+
+1 Texte · Android 0 % · iPad 0 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Mermaid | ✗ | ✗ |
+
 ### overlay.js
 
 1 Texte · Android 0 % · iPad 0 %
@@ -2444,13 +2027,22 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 |---|:-:|:-:|
 | Invalid Date | ✗ | ✗ |
 
-### zeitstrahl-lesson.js
+### zeitstrahl-tools.js
 
 1 Texte · Android 0 % · iPad 0 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
-| Abschnitte | ✗ | ✗ |
+| Unbekanntes Tool | ✗ | ✗ |
+
+### zeitstrahl.js
+
+3 Texte · Android 67 % · iPad 67 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Hinweis | ✗ | ✓ |
+| Weiterlernen | ✓ | ✗ |
 
 ### related-pages.js
 
@@ -2460,11 +2052,41 @@ Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle
 |---|:-:|:-:|
 | Verwandte Seiten ausgeblendet. Unter Einstellungen → Darstellung wieder einschalten. | ✓ | ✗ |
 
+### zeitstrahl-dialogs.js
+
+1 Texte · Android 0 % · iPad 100 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Export | ✗ | ✓ |
+
+## Nicht mitgezählt
+
+Bereiche ohne native Umsetzung, reine Browser-Texte und zusammengesetzte Bruchstücke, die keine App enthält.
+
+<details><summary>Nur PWA (Browser, Tastatur, Web-KI): 57 Texte</summary>
+
+“ ist kein Handschrift-Heft. · 3. Finde alles schnell mit **Strg+K**. · Abgebrochen · Ausschneiden: Zwischenablage nicht verfügbar — mit Strg+Z rückgängig machen. · Auto-RAG übersprungen · Bekko a8m (Lokal im Browser, 256d) · Browser · Browser hat dauerhaften Speicher abgelehnt · Cloud-Embeddings werden nicht mehr unterstützt (Einstellungen → KI). · den Datenstrom · die Verbindung · Diktat wird von diesem Browser nicht unterstützt · Embedding-Fehler · Embedding-Netzwerkfehler · Endpoint · Erstellt · Es ist gerade kein Heft geöffnet — bitte page_title angeben. · Formel-Engine (KaTeX) konnte nicht geladen werden. · Für dieses Modell ist über den aktuellen Chat-Adapter keine steuerbare Thinking-Stufe dokumentiert. · Heft-Modul nicht verfügbar. · HTML statt Service Worker @ · HTTP · HTTP-Anfrage · HTTP-Erfolg · HTTP-Fehler · Im Browser-Cache vorhanden, aber noch nicht aktiviert · Impala67 KI-Debugprotokoll · IndexedDB antwortet nicht (Versuch · IndexedDB blockiert. · IndexedDB ließ sich nicht öffnen. · Interner Link (mit Strg+C kopieren) · Ja · KaTeX konnte nicht geladen werden. · Kein Embedding-Modell konfiguriert. · Kein Pad gemeldet – einmal eine Taste am Controller drücken (Browser melden Pads erst danach). · keine Release-Version in service-worker.js · Keine Seite mit Titel „ · KI-Anweisung (mit Strg+C kopieren) · KI-Timeout · Lokaler-Embedding-Fehler · MB im Browser-Cache · wird im Leerlauf aus dem Arbeitsspeicher entladen · MB), danach offline im Browser nutzbar · Noch keine KI-Anfrage in dieser Sitzung protokolliert. · PDF-Worker konnte nicht für die Offline-Nutzung gespeichert werden · Provider · RAG-Worker antwortet nicht. · RAG-Worker-Fehler · Scan-Worker ausgefallen · Sekunden abgeschlossen. · Spracheingabe wird von diesem Browser nicht unterstützt. · Tesseract ist nach dem Laden nicht verfügbar · Tesseract.js konnte nicht geladen werden · Thinking-Fähigkeiten · Warte auf Bestätigung… · Warte auf deine Auswahl… · Web Worker werden in diesem Browser nicht unterstützt. · Zeitüberschreitung: Der KI-Server hat
+
+</details>
+
+<details><summary>Bruchstücke ohne Treffer: 26 Texte</summary>
+
+Achse · Aktuell: v · alte Events und · Änderungsprotokoll (Seq · Bundle v · Die KI benennt · Embeddings · für diese Suche · Google-Speicher · Impala67 belegt · Impala67 v · in Drive · Letzte Sicherung vor · ohne Verweis · PDF mit · Server v · Strg K · Sync wird in · Ungesichert seit · Ungueltige CDN-Antwort fuer · Update auf v · Verbunden als · verwaiste Blobs bereinigt. · weitere Karten anzeigen · Z / Y · zeigt die Antwort.
+
+</details>
+
+<details><summary>KI-Zeitstrahl: 248 Texte</summary>
+
+“ – Lektion „ · “ (ID · “ diese Entwurfs-Lektionen aus · “ für die Lektion „ · “ ist die Lektion „ · “ mit allen Lektionen und deinem Fortschritt löschen? Das lässt sich nicht rückgängig machen. · “ zur Lektion „ · “) 8–20 Lektionen an, NUR als Gerüst: title · ) angelegt – bereit für MCP. · 1. Einstieg · Abruf-Check · Abruf-Check bestanden! · Abschnitte · Absprachen · Aktuell verblasst kein Thema – du kannst direkt mit der nächsten Lektion weitermachen. · alle Wege sollen auf den Klausurstoff zulaufen. · Alle Zeitstrahlen · Alle Zeitstrahlen als JSON sichern · Alles frisch! · Allgemein · Als Nächstes · Anlegen · Ansicht · Antworten (eine pro Zeile) · Antworten prüfen · Arbeite bitte im Zeitstrahl „ · Arbeitsblatt · Arbeitsblatt erstellen lassen · Aufbau · Auffrischung auswerten · Ausarbeiten lassen · automatisch richtig – Freitext prüft die KI. · Backup als JSON gespeichert. · Backup importieren · Baue bitte das Gerüst für meinen KI-Zeitstrahl „ · Baue bitte per Impala67-MCP (impala_read_timeline, impala_edit_timeline) den KI-Zeitstrahl „ · Baut auf auf · Besondere Schwerpunkte / Absprachen (optional) · Bewerte bitte meine Freitext-Antworten im Quiz der Lektion „ · body als Story im Aufbau aus der edit_timeline-Beschreibung (Das Rätsel → · check_lesson: Zeitstrahl „ · Datei ist kein gültiges JSON. · Dein Fortschritt darin geht verloren. · Deine Antwort … · Deine Antwort / Rechnung … · Deine Lernwelten · Der Nutzer ist in der Übersicht des KI-Zeitstrahls. Zeitstrahlen · Der Weg → Der Durchbruch → · Die Auswahl bleibt fest am Zeitstrahl gespeichert – für App-KI und MCP-Agenten. · Die Lektion braucht einen Titel. · Die Reihenfolge erzählt eine durchgehende Geschichte: Jede Lektion löst ein Problem, das die vorige offen gelassen hat. · Dies ist ein Handschrift-Heft. Öffne es direkt im Editor, um darin zu blättern oder zu schreiben. · Diese Lektion ist noch ein Entwurf. · Diese Seite ist leer. · edit_timeline: Zeitstrahl „ · Eigener Stil · Eigenes Lernziel · Eigenes Vorwissen · Eine KI-Antwort läuft bereits. · Einheit · Einstiegsfrage (Pre-Test) · Entdeckungen auf einer Zeitachse · Entwurf · Entwürfe · Epoche · Ergänze bitte im Zeitstrahl „ · Ergebnis · Erklär- und Lernstil · Erklärung (optional) · Erstelle bitte mit create_worksheet ein Arbeitsblatt zur Lektion „ · Ersten Zeitstrahl starten · Faden · Fertig – prüfen lassen · Frage entfernen · Frage hinzufügen · Fragen aus allen verblassenden Themen gemischt – kurzes aktives Erinnern hält den Stoff bis zur Klausur stabil. · Fragetext … · Freitext · Freitext von der KI bewerten lassen · Frische · Für MCP-Agent kopieren · Gelesen – als erledigt markieren · Gemischte Auffrischung · Gerüst bauen lassen · Geschafft · Geschafft · Frische · Geschichte mit echten Jahren (history) · Gewünschter Stil · Gib dem Zeitstrahl einen Namen. · Gib dem Zeitstrahl zuerst einen Namen. · Guter Einstieg – genau das klärt die Lektion gleich · Heute auffrischen · Ich bin mit dem Arbeitsblatt „ · im Zeitstrahl „ · images (Wikipedia-Bilder), sources (Skriptseiten und Wikipedia) · Importiert · IndexedDB nicht verfügbar · Inhalt · Inhalt bearbeiten · Interview oder MCP · Jahr · Jahre · Je Lektion mit edit_timeline: pretest (das Rätsel als Vorhersage-Frage vor dem Lesen) · Jetzt Lektion lesen · JSON-Backup importieren · Kapitel lesen · Kapitel und Voraussetzungen · Keine gültigen Zeitstrahlen gefunden. · Keine passenden Seiten gefunden. · Keine Seiten im aktuellen Bereich. · Keine Zeitstrahlen in der Datei gefunden. · KI prüft · KI um vertiefende Übung / Zwischenlektion bitten · KI-Bewertung offen · KI-Zeitstrahl (Übersicht) · Klassisches Formular · Klausur · Klausur am · Klausur sicher bestehen · Klausur-Feinschliff · Klausurdatum · Klausurtermin (optional) · Klicken zum Vergrößern · Knapp & formelbasiert · Knoten · ca. · Knoten aufgefrischt! · Komplett neu im Thema · Kontrollfragen · Kurz-Auffrischung · Kurzbeschreibung · Lass die KI ein Gerüst bauen oder lege die erste Lektion selbst an. · Leer anlegen · Lege mit edit_timeline (title „ · Lektion · Lektion anlegen · Lektion bearbeiten · Lektion gespeichert. · Lektion hinzufügen · Lektion löschen · Lektionen · Lektionen filtern … · Lektionen sind noch Entwürfe – prüfen, dann · Lektionstext (Markdown & LaTeX) · Lern dein Fach als Geschichte · Lernpfad · Lernpfad (path) · Lernziel · Lies passende Skripte aus meinem Projektordner oder Impala67. · lies sie mit read_timeline (node) und trage das Ergebnis mit check_lesson ein, mit kurzem Feedback. · Lösung · Material · Mehrere Antworten möglich. · Mein Schwerpunkt · Metadaten bearbeiten · Mit App-KI starten · Mit title einen Zeitstrahl öffnen. · Musterlösung (für KI-Bewertung) · Nächste Lektion · Neue Fragen-Varianten ergänzen · Neue Lektion · Neuer Zeitstrahl · nie mit späterem Jahr · Noch kein Arbeitsblatt verknüpft. · Noch kein Zeitstrahl – mit edit_timeline anlegen. · Noch keine Lektionen · Noch offen · Nutze Wikipedia (wikipedia) für die historische Reihenfolge der Entdeckungen. · Oder eigenen Stil beschreiben … · Oder eigenes Vorwissen beschreiben … · Oder eigenes Ziel eintippen … · Offene Frage · Offene Verständnisfrage … · Ohne Epoche · Ohne Name · Option A · Option B · Prüfe Titel, Jahr und Verbindungen – dann schreibt die KI Story, Bilder und Kontrollfragen. · Quelle nicht gefunden. · Rechenaufgabe … · Richtige Position(en), ab 0 (z. B. 0 oder 0, 2) · Schätzung / Ergebnis · Schnelle Wiederholung · Schwachstellen · Schwerpunkt · Sehr gute Note (1,x) · Seiten und Hefte filtern · Selbst schreiben · sources (Skriptseiten) · Speichert den Brief und kopiert den MCP-Auftrag · Stelle mir gerne noch 1–2 gezielte Rückfragen (Grill-Me), bevor du das Gerüst mit impala_edit_timeline anlegst. · Stil · Stil & Start · Story + Praxisbeispiele · Story, Kernkonzept, Formeln … · Strang · Streifen · Such dir das passende Material selbst (search, read_pages). · Text schließen & Abruf-Check starten · Text und Quiz direkt bearbeiten · Tipp abgeben · Titel · Titel, Jahr & Verbindungen bearbeiten · Titel, Jahr, Strang und Verbindungen bleiben, wie sie sind. · Toleranz (abs.) · Überspringen & lesen · Übung · Übungsblätter gerechnet · v. Chr. · verknüpfte Seiten · Verknüpfte Seiten in Impala67 · Verknüpftes Material · Verknüpftes Material (lies es mit read_pages, IDs in Klammern) · Verstehen · Viele Rechenaufgaben · Visuell mit Skizzen · Vorherige Lektion · Vorlesung gehört · Vorschau umschalten · Vorwissen · Vorwissen & Stil · Warum ist das richtig? · Was ist dein Ziel und wo stehst du gerade? · Was vermutest du? … · Weiter · Welche Skripte oder Hefte gehören dazu? · Werkzeuge: edit_timeline, read_timeline, check_lesson, wikipedia, create_worksheet. · Wie es weitergeht · Wie sicher? · Wie sollen die Lektionen aufgebaut sein? · Wieder öffnen · Wikipedia für Geschichte und Bilder nutzen · Wikipedia für historische Einordnung & Bilder erlauben · Wofür bauen wir diesen Zeitstrahl? · Worum es in der Lektion geht · year (echtes Jahr), era (Epoche) · z. B. E-Technik · z. B. Elektronik 1 · z. B. Fokus auf Rechenaufgaben aus Altklausuren, keine Herleitungen … · z. B. V, Ω · Zahl · Zeitstrahl als JSON exportiert. · Zeitstrahl angelegt & MCP-Auftrag in die Zwischenablage kopiert! · Zeitstrahl bearbeiten · Zeitstrahl löschen · Ziel & Stand · Ziel: ca. · Zurück zum Zeitstrahl · Zusammenhänge verstehen
+
+</details>
+
 ## Nur in den nativen Apps
 
 Texte ohne PWA-Gegenstück: native Extras, Plattform-Texte oder ein Wortlaut, den die PWA inzwischen geändert hat.
 
-<details><summary>Android: 349 Texte</summary>
+<details><summary>Android: 347 Texte</summary>
 
 - **AiChatViewModel.kt**: Erst die späteren Seitenänderungen rückgängig machen, dann bearbeiten. · Gleich · KI konnte nicht gestartet werden.
 - **Apkg.kt**: "name":"Impala67 Basic","type":0,"mod" · CREATE TABLE graves (usn integer, oid integer, type integer)
@@ -2517,7 +2139,7 @@ Texte ohne PWA-Gegenstück: native Extras, Plattform-Texte oder ein Wortlaut, de
 - **impala_ffi.kt**: Rust panic · Unexpected CALL_ERROR · UniFFI API checksum mismatch: try cleaning and rebuilding your project · UniFFI contract version mismatch: try cleaning and rebuilding your project · UniffiHandleMap.get: Invalid handle · UniffiHandleMap: Invalid handle · Unknown rust call status
 - **ImpalaScanner.kt**: 1 Scan ist noch nicht gespeichert. Trotzdem schließen? · Aufnahme fehlgeschlagen. · Aufnahmen erscheinen hier · Kamera nicht verfügbar. Bitte Fotos wählen. · Licht aus · PDF gespeichert. · PDF konnte nicht gespeichert werden. · Scans sind noch nicht gespeichert. Trotzdem schließen?
 - **Incoming.kt**: Geteilt
-- **InlineFormat.kt**: Fett · Kursiv · Link einfügen · Markieren · Unterstrichen
+- **InlineFormat.kt**: Link einfügen · Markieren · Unterstrichen
 - **LearningTracker.kt**: Du lernst schon 40 Minuten am Stück. Eine 5-minütige Pause hilft deinem Gehirn, das Gelernte zu festigen.
 - **LibraryDialogs.kt**: Anderes Bild · Hauptbereich (kein Ordner) · Heftname · In Ordner verschieben…
 - **LibraryImport.kt**: PDF nicht lesbar
@@ -2562,12 +2184,12 @@ Texte ohne PWA-Gegenstück: native Extras, Plattform-Texte oder ein Wortlaut, de
 
 </details>
 
-<details><summary>iPad: 410 Texte</summary>
+<details><summary>iPad: 408 Texte</summary>
 
 - **AiPanel.swift**: KI-Coach öffnen
 - **AiSettings.swift**: Gemini · LM Studio
 - **BlockOps.swift**: H1 · H2 · H3
-- **BlockTextView.swift**: Alle Blöcke auswählen · Fett · Kursiv · Link einfügen · Markieren · Nach oben · Nach unten · Unterstrichen
+- **BlockTextView.swift**: Alle Blöcke auswählen · Link einfügen · Markieren · Nach oben · Nach unten · Unterstrichen
 - **BlockViews.swift**: Als Markdown bearbeiten · Aufklappen · Auswählen (mehrere) · Erledigt · Gelb · Grau · Hintergrund · Lernkarte konnte nicht erstellt werden · Lila · Nach oben · Nach unten · Offen · Pink · Rot · Zuklappen
 - **CardEditorSheet.swift**: Die Karte braucht eine Vorder- oder Rückseite. · Lückentext: Text markieren → „Lücke einfügen“. „Als Lückentext speichern“ erzeugt pro Lücke eine Karte. · Vorschau
 - **CardsCommon.swift**: 1 Karte
@@ -2600,7 +2222,7 @@ Texte ohne PWA-Gegenstück: native Extras, Plattform-Texte oder ein Wortlaut, de
 - **HomeCards.swift**: Im Stapel lernen →
 - **HomeCustomize.swift**: Lernzeit · Lernzeit pro Woche (nur dieses Gerät, wie in der PWA).
 - **HomeWeek.swift**: 1 Tag · Bereiche · Diese Woche · In dieser Woche wurde noch keine Lernzeit erfasst. · Karten-Statistik öffnen · Lernzeit · Lernzeit pro Tag · Letzte Woche · Min · Notizen · Nächste Woche · Prozent · Schnitt · Streak · Tagesschnitt · Tagesschnitt erreicht · Vorherige Woche · Woche · Ziel · d. MMM · ≥ 5 Min pro Tag
-- **InlineMarkdown.swift**: Fett · Kursiv · Markieren · Unterstrichen
+- **InlineMarkdown.swift**: Markieren · Unterstrichen
 - **LibraryScreen.swift**: Als Seite öffnen · Archiv ist leer · Archivierte Seiten und Hefte erscheinen hier. · Aufklappen · PDF hinzufügen · PDF öffnen · Suche leeren · Zuklappen
 - **NoteCommands.swift**: 1 Block kopiert · Bild eingefügt · Bilder eingefügt · Blöcke kopiert
 - **NoteCover.swift**: Antippen, um das Cover zu ändern · Oder ein eigenes Bild als Cover
