@@ -180,6 +180,8 @@ const ALLGEMEIN = 3; // Texte in so vielen PWA-Dateien („Abbrechen“, „Lös
 const NOCH_NICHT_NATIV = { "KI-Zeitstrahl": /^zeitstrahl/ };
 // • Texte, die es nur im Browser geben kann (Speicher, Worker, Bibliotheken, Tastatur). ai.js: Werkzeug- und
 //   Protokollmeldungen der PWA-KI; in den Apps kommen sie aus dem Kern (core/impala-ai).
+// • Bereiche, die eine App bewusst anders löst (Systemfunktion statt PWA-Oberfläche): zählen nur für die andere App.
+const ANDERS_GELOEST = { ios: { "Scanner (iPad nutzt die Dokumentenkamera von VisionKit)": /^heft-scanner/ } };
 const NUR_PWA_DATEI = /^ai\.js$/;
 const NUR_PWA_TEXT = /IndexedDB|Service ?Worker|-Worker\b|Tesseract|KaTeX|Browser|Strg\+|⌘|Mausrad|HTTP/i;
 const all = [...texte.values()];
@@ -192,6 +194,13 @@ for (const e of all.filter((x) => x.web.size)) {
 		const k = keyOf(e.text);
 		const treffer = !e[p].size && k.length >= 3 && nativ[p].find((n) => keyOf(n.text).includes(k));
 		if (treffer) e[p].add([...treffer[p]][0]);
+	}
+	for (const [p, bereiche] of Object.entries(ANDERS_GELOEST)) {
+		const g = Object.keys(bereiche).find((b) => nurIn(e, bereiche[b]));
+		if (!g || e[p].size) continue;
+		e.ohne = p;
+		if (!ausgeblendet.has(g)) ausgeblendet.set(g, []);
+		ausgeblendet.get(g).push(e.text);
 	}
 	const fehltBeiden = !e.android.size && !e.ios.size;
 	const grund = Object.keys(NOCH_NICHT_NATIV).find((g) => nurIn(e, NOCH_NICHT_NATIV[g]))
@@ -217,14 +226,16 @@ function gegenstueck(list, plattform) {
 	const best = [...n].sort((a, b) => b[1] - a[1])[0];
 	return best ? best[0] : "–";
 }
-const fehlt = (list, p) => list.filter((e) => !e[p].size).length;
+const zaehlt = (e, p) => e.ohne !== p;
+const anzahl = (list, p) => list.filter((e) => zaehlt(e, p)).length;
+const fehlt = (list, p) => list.filter((e) => zaehlt(e, p) && !e[p].size).length;
 const stats = [...gruppen].map(([datei, list]) => ({
 	datei, list: list.sort((a, b) => a.text.localeCompare(b.text, "de")),
 	fa: fehlt(list, "android"), fi: fehlt(list, "ios"),
 	ga: gegenstueck(list, "android"), gi: gegenstueck(list, "ios"),
 })).sort((a, b) => b.fa + b.fi - (a.fa + a.fi) || a.datei.localeCompare(b.datei));
 
-const mark = (e, p) => (e[p].size ? "✓" : "✗");
+const mark = (e, p) => (!zaehlt(e, p) ? "–" : e[p].size ? "✓" : "✗");
 const pct = (a, b) => (b ? Math.round((a / b) * 100) : 100) + " %";
 
 if (FILTER.length) {
@@ -237,8 +248,8 @@ if (FILTER.length) {
 }
 
 const esc = (t) => t.replace(/\|/g, "\\|");
-const nA = webTexte.filter((e) => e.android.size).length;
-const nI = webTexte.filter((e) => e.ios.size).length;
+const gA = anzahl(webTexte, "android"), gI = anzahl(webTexte, "ios");
+const nA = gA - fehlt(webTexte, "android"), nI = gI - fehlt(webTexte, "ios");
 const L = [];
 L.push("# UI-Abgleich: PWA-Texte in Android und iPad", "");
 L.push("<!-- Erzeugt von tools/ui-abgleich.mjs (npm run ui:abgleich), nicht von Hand ändern. -->", "");
@@ -246,18 +257,18 @@ L.push("Automatischer Abgleich aller sichtbaren Texte (Buttons, Titel, Dialoge, 
 	"Fehlt ein PWA-Text in einer App, fehlt dort meist der Dialog oder die Funktion – oder die App hat einen älteren Wortlaut.",
 	"Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle Texte mit ✓/✗ in der Konsole.",
 	"Nicht mitgezählt (Liste am Ende): " + [...ausgeblendet].map(([g, l]) => `${g} ${l.length}`).join(" · ") + ".", "");
-L.push(`**${webTexte.length} PWA-Texte** · Android hat ${nA} (${pct(nA, webTexte.length)}) · iPad hat ${nI} (${pct(nI, webTexte.length)})`, "");
+L.push(`**${webTexte.length} PWA-Texte** · Android hat ${nA} von ${gA} (${pct(nA, gA)}) · iPad hat ${nI} von ${gI} (${pct(nI, gI)})`, "");
 L.push("## Übersicht", "", "| PWA-Datei | Texte | fehlt Android | fehlt iPad | Gegenstück Android | Gegenstück iPad |", "|---|---:|---:|---:|---|---|");
 for (const s of stats) L.push(`| [${s.datei}](#${anker(s.datei)}) | ${s.list.length} | ${s.fa || "–"} | ${s.fi || "–"} | ${s.ga} | ${s.gi} |`);
 L.push("", "## Fehlende Texte je PWA-Datei", "");
 for (const s of stats) {
 	if (!s.fa && !s.fi) continue;
-	L.push(`### ${s.datei}`, "", `${s.list.length} Texte · Android ${pct(s.list.length - s.fa, s.list.length)} · iPad ${pct(s.list.length - s.fi, s.list.length)}`, "");
+	L.push(`### ${s.datei}`, "", `${s.list.length} Texte · Android ${pct(anzahl(s.list, "android") - s.fa, anzahl(s.list, "android"))} · iPad ${pct(anzahl(s.list, "ios") - s.fi, anzahl(s.list, "ios"))}`, "");
 	L.push("| Text | Android | iPad |", "|---|:-:|:-:|");
-	for (const e of s.list) if (!e.android.size || !e.ios.size) L.push(`| ${esc(e.text)} | ${mark(e, "android")} | ${mark(e, "ios")} |`);
+	for (const e of s.list) if (mark(e, "android") === "✗" || mark(e, "ios") === "✗") L.push(`| ${esc(e.text)} | ${mark(e, "android")} | ${mark(e, "ios")} |`);
 	L.push("");
 }
-L.push("## Nicht mitgezählt", "", "Bereiche ohne native Umsetzung, reine Browser-Texte und zusammengesetzte Bruchstücke, die keine App enthält.", "");
+L.push("## Nicht mitgezählt", "", "Bereiche ohne native Umsetzung, Bereiche, die eine App anders löst (zählen nur dort nicht), reine Browser-Texte und zusammengesetzte Bruchstücke, die keine App enthält.", "");
 for (const [g, list] of ausgeblendet) {
 	L.push(`<details><summary>${g}: ${list.length} Texte</summary>`, "", [...new Set(list)].sort((a, b) => a.localeCompare(b, "de")).map(esc).join(" · "), "", "</details>", "");
 }
@@ -273,4 +284,4 @@ for (const p of ["android", "ios"]) {
 function anker(t) { return t.toLowerCase().replace(/[^\p{L}\p{N} -]/gu, "").replace(/ /g, "-"); }
 
 fs.writeFileSync(OUT, L.join("\n"));
-console.log(`UI-Abgleich: ${webTexte.length} PWA-Texte · Android ${pct(nA, webTexte.length)} · iPad ${pct(nI, webTexte.length)} → ${rel(OUT)}`);
+console.log(`UI-Abgleich: ${webTexte.length} PWA-Texte · Android ${pct(nA, gA)} · iPad ${pct(nI, gI)} → ${rel(OUT)}`);

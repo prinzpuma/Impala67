@@ -5,9 +5,9 @@
 Automatischer Abgleich aller sichtbaren Texte (Buttons, Titel, Dialoge, Einstellungen, Hinweise). Die PWA ist die Vorlage:
 Fehlt ein PWA-Text in einer App, fehlt dort meist der Dialog oder die Funktion – oder die App hat einen älteren Wortlaut.
 Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle Texte mit ✓/✗ in der Konsole.
-Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bruchstücke ohne Treffer 26 · KI-Zeitstrahl 248.
+Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bruchstücke ohne Treffer 26 · Scanner (iPad nutzt die Dokumentenkamera von VisionKit) 51 · KI-Zeitstrahl 248.
 
-**1824 PWA-Texte** · Android hat 900 (49 %) · iPad hat 744 (41 %)
+**1824 PWA-Texte** · Android hat 900 von 1824 (49 %) · iPad hat 744 von 1773 (42 %)
 
 ## Übersicht
 
@@ -18,7 +18,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | [experimente.js](#experimentejs) | 72 | 57 | 50 | Feynman.kt | Feynman.swift |
 | [render-anki.js](#render-ankijs) | 112 | 57 | 48 | ReviewParts.kt | CardsScreen.swift |
 | [controller.js](#controllerjs) | 51 | 46 | 42 | HeftPagesSheet.kt | SettingsLearning.swift |
-| [heft-scanner-ui.js](#heft-scanner-uijs) | 57 | 33 | 52 | ImpalaScanner.kt | HeftExport.swift |
 | [graph.js](#graphjs) | 60 | 13 | 59 | GraphViewModel.kt | GraphView.swift |
 | [settings-schema.js](#settings-schemajs) | 92 | 28 | 21 | SettingsSearch.kt | SettingsSearch.swift |
 | [render-chat.js](#render-chatjs) | 86 | 23 | 25 | ChatParts.kt | ChatParts.swift |
@@ -28,6 +27,7 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | [sync-cloudflare.js](#sync-cloudflarejs) | 23 | 21 | 20 | CloudSyncController.kt | SyncController.swift |
 | [pdfs.js](#pdfsjs) | 26 | 17 | 21 | PdfViewer.kt | PdfScreen.swift |
 | [boot.js](#bootjs) | 20 | 19 | 18 | SettingsAiModels.kt | SettingsAi.swift |
+| [heft-scanner-ui.js](#heft-scanner-uijs) | 57 | 33 | 1 | ImpalaScanner.kt | HeftExport.swift |
 | [extras.js](#extrasjs) | 47 | 12 | 21 | CardTransferDialogs.kt | CardTransfer.swift |
 | [app-click-anki.js](#app-click-ankijs) | 20 | 16 | 16 | CardArchiveScreen.kt | CardEditorSheet.swift |
 | [drive.js](#drivejs) | 17 | 16 | 16 | DriveController.kt | DriveController.swift |
@@ -558,67 +558,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Y / △ | ✗ | ✗ |
 | Zeigt die zugehörige Taste direkt an Aktionen | ✗ | ✗ |
 
-### heft-scanner-ui.js
-
-57 Texte · Android 42 % · iPad 9 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| 1 Scan ist | ✗ | ✗ |
-| Als PDF speichern | ✗ | ✗ |
-| Aufbereitet · Ecken anpassen für manuellen Zuschnitt | ✗ | ✗ |
-| Aufgenommen · nächstes Blatt hinlegen | ✓ | ✗ |
-| Aufnahmen | ✗ | ✗ |
-| Auto | ✓ | ✗ |
-| Auto-Scan an: löst aus, sobald ein Blatt ruhig erkannt ist | ✗ | ✗ |
-| Automatisch auslösen, sobald ein Blatt ruhig erkannt ist | ✗ | ✗ |
-| Bereits aufgenommene Scans bleiben erhalten. | ✗ | ✗ |
-| Blatt erkannt · bereit | ✓ | ✗ |
-| Blatt vollständig ins Bild legen | ✓ | ✗ |
-| Blattrand vollständig sichtbar halten | ✗ | ✗ |
-| Dokument wird stabilisiert… | ✓ | ✗ |
-| Drehen | ✓ | ✗ |
-| Ecken anpassen | ✗ | ✗ |
-| Ecken dürfen sich nicht kreuzen und müssen ausreichend Abstand haben. | ✗ | ✗ |
-| Eine Seite konnte nicht aufbereitet werden | ✗ | ✗ |
-| Filter für neue und vorhandene Seiten | ✗ | ✗ |
-| Foto konnte nicht gelesen werden | ✗ | ✓ |
-| Fotos | ✓ | ✗ |
-| Fotos auswählen… | ✓ | ✗ |
-| Fotos oder Bilder auswählen | ✗ | ✗ |
-| Ins Heft | ✓ | ✗ |
-| Kamera ruhiger halten | ✓ | ✗ |
-| Kamera startet noch — kurz warten und erneut tippen | ✗ | ✗ |
-| Kamera wird geprüft… | ✓ | ✗ |
-| Kamera wurde beendet — du kannst Fotos auswählen. | ✗ | ✗ |
-| Kameraverbindung wurde unterbrochen. | ✗ | ✗ |
-| Keine fertigen Scans zum Export | ✗ | ✗ |
-| Keine Kamera verfügbar oder Zugriff abgelehnt. | ✗ | ✗ |
-| Kontrast | ✗ | ✗ |
-| Kontrast zu gering | ✓ | ✗ |
-| Licht | ✓ | ✗ |
-| Links Rohfoto · rechts entzerrter und aufbereiteter Scan | ✗ | ✗ |
-| Mehr Licht nötig | ✓ | ✗ |
-| Noch keine Seite | ✓ | ✗ |
-| Nur Scan | ✗ | ✗ |
-| PDF konnte nicht erzeugt werden | ✗ | ✓ |
-| Rohbild wird geladen… | ✗ | ✗ |
-| Scan fehlgeschlagen | ✓ | ✗ |
-| Scannen | ✓ | ✗ |
-| Scans sind | ✗ | ✗ |
-| Scans verwerfen? | ✗ | ✗ |
-| Seite aufnehmen | ✓ | ✗ |
-| Seite wird noch aufbereitet… | ✗ | ✗ |
-| Seite(n) gespeichert | ✗ | ✗ |
-| Seiten konnten nicht vorbereitet werden | ✗ | ✗ |
-| Seiten werden vorbereitet… | ✗ | ✗ |
-| Spiegelung | ✓ | ✗ |
-| Taschenlampe | ✗ | ✗ |
-| Taschenlampe ist auf diesem Gerät nicht verfügbar | ✗ | ✗ |
-| Weich | ✗ | ✗ |
-| Weiter scannen | ✓ | ✗ |
-| Zu hell / Spiegelung vermeiden | ✓ | ✗ |
-
 ### graph.js
 
 60 Texte · Android 78 % · iPad 2 %
@@ -935,6 +874,46 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 | Mit dem Sync-Server „ | ✗ | ✗ |
 | Start fehlgeschlagen | ✗ | ✓ |
 | Start vorbereiten… | ✗ | ✗ |
+
+### heft-scanner-ui.js
+
+57 Texte · Android 42 % · iPad 83 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| 1 Scan ist | ✗ | – |
+| Als PDF speichern | ✗ | – |
+| Aufbereitet · Ecken anpassen für manuellen Zuschnitt | ✗ | – |
+| Aufnahmen | ✗ | – |
+| Auto-Scan an: löst aus, sobald ein Blatt ruhig erkannt ist | ✗ | – |
+| Automatisch auslösen, sobald ein Blatt ruhig erkannt ist | ✗ | – |
+| Bereits aufgenommene Scans bleiben erhalten. | ✗ | – |
+| Blattrand vollständig sichtbar halten | ✗ | – |
+| Ecken anpassen | ✗ | – |
+| Ecken dürfen sich nicht kreuzen und müssen ausreichend Abstand haben. | ✗ | – |
+| Eine Seite konnte nicht aufbereitet werden | ✗ | – |
+| Filter für neue und vorhandene Seiten | ✗ | – |
+| Foto konnte nicht gelesen werden | ✗ | ✓ |
+| Fotos oder Bilder auswählen | ✗ | – |
+| Kamera startet noch — kurz warten und erneut tippen | ✗ | – |
+| Kamera wurde beendet — du kannst Fotos auswählen. | ✗ | – |
+| Kameraverbindung wurde unterbrochen. | ✗ | – |
+| Keine fertigen Scans zum Export | ✗ | – |
+| Keine Kamera verfügbar oder Zugriff abgelehnt. | ✗ | – |
+| Kontrast | ✗ | – |
+| Links Rohfoto · rechts entzerrter und aufbereiteter Scan | ✗ | – |
+| Nur Scan | ✗ | – |
+| PDF konnte nicht erzeugt werden | ✗ | ✓ |
+| Rohbild wird geladen… | ✗ | – |
+| Scans sind | ✗ | – |
+| Scans verwerfen? | ✗ | – |
+| Seite wird noch aufbereitet… | ✗ | – |
+| Seite(n) gespeichert | ✗ | ✗ |
+| Seiten konnten nicht vorbereitet werden | ✗ | – |
+| Seiten werden vorbereitet… | ✗ | – |
+| Taschenlampe | ✗ | – |
+| Taschenlampe ist auf diesem Gerät nicht verfügbar | ✗ | – |
+| Weich | ✗ | – |
 
 ### extras.js
 
@@ -2062,7 +2041,7 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 57 · Bru
 
 ## Nicht mitgezählt
 
-Bereiche ohne native Umsetzung, reine Browser-Texte und zusammengesetzte Bruchstücke, die keine App enthält.
+Bereiche ohne native Umsetzung, Bereiche, die eine App anders löst (zählen nur dort nicht), reine Browser-Texte und zusammengesetzte Bruchstücke, die keine App enthält.
 
 <details><summary>Nur PWA (Browser, Tastatur, Web-KI): 57 Texte</summary>
 
@@ -2073,6 +2052,12 @@ Bereiche ohne native Umsetzung, reine Browser-Texte und zusammengesetzte Bruchst
 <details><summary>Bruchstücke ohne Treffer: 26 Texte</summary>
 
 Achse · Aktuell: v · alte Events und · Änderungsprotokoll (Seq · Bundle v · Die KI benennt · Embeddings · für diese Suche · Google-Speicher · Impala67 belegt · Impala67 v · in Drive · Letzte Sicherung vor · ohne Verweis · PDF mit · Server v · Strg K · Sync wird in · Ungesichert seit · Ungueltige CDN-Antwort fuer · Update auf v · Verbunden als · verwaiste Blobs bereinigt. · weitere Karten anzeigen · Z / Y · zeigt die Antwort.
+
+</details>
+
+<details><summary>Scanner (iPad nutzt die Dokumentenkamera von VisionKit): 51 Texte</summary>
+
+1 Scan ist · Als PDF speichern · Aufbereitet · Ecken anpassen für manuellen Zuschnitt · Aufgenommen · nächstes Blatt hinlegen · Aufnahmen · Auto · Auto-Scan an: löst aus, sobald ein Blatt ruhig erkannt ist · Automatisch auslösen, sobald ein Blatt ruhig erkannt ist · Bereits aufgenommene Scans bleiben erhalten. · Blatt erkannt · bereit · Blatt vollständig ins Bild legen · Blattrand vollständig sichtbar halten · Dokument wird stabilisiert… · Drehen · Ecken anpassen · Ecken dürfen sich nicht kreuzen und müssen ausreichend Abstand haben. · Eine Seite konnte nicht aufbereitet werden · Filter für neue und vorhandene Seiten · Fotos · Fotos auswählen… · Fotos oder Bilder auswählen · Ins Heft · Kamera ruhiger halten · Kamera startet noch — kurz warten und erneut tippen · Kamera wird geprüft… · Kamera wurde beendet — du kannst Fotos auswählen. · Kameraverbindung wurde unterbrochen. · Keine fertigen Scans zum Export · Keine Kamera verfügbar oder Zugriff abgelehnt. · Kontrast · Kontrast zu gering · Licht · Links Rohfoto · rechts entzerrter und aufbereiteter Scan · Mehr Licht nötig · Noch keine Seite · Nur Scan · Rohbild wird geladen… · Scan fehlgeschlagen · Scannen · Scans sind · Scans verwerfen? · Seite aufnehmen · Seite wird noch aufbereitet… · Seiten konnten nicht vorbereitet werden · Seiten werden vorbereitet… · Spiegelung · Taschenlampe · Taschenlampe ist auf diesem Gerät nicht verfügbar · Weich · Weiter scannen · Zu hell / Spiegelung vermeiden
 
 </details>
 
