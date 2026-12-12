@@ -50,8 +50,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.impala67.app.R
-import org.impala67.app.notes.ownEmoji
 import org.impala67.app.notes.pageIconRes
+import org.impala67.app.notes.pageIconTint
 import org.impala67.app.notes.pageTitle
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
@@ -134,10 +134,13 @@ fun DeskTreePageRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        if (item.hasKids) Chevron(open = !collapsed, onToggle) else Spacer(Modifier.width(24.dp))
-        val emoji = ownEmoji(page)
-        if (emoji != null) Text(emoji, fontSize = TextSize.sm)
-        else Icon(painterResource(pageIconRes(page)), null, Modifier.size(15.dp), tint = c.text2)
+        if (item.hasKids) Chevron(open = !collapsed, onToggle) else Spacer(Modifier.width(18.dp))
+        Icon(
+            painterResource(pageIconRes(page, isDb = isDb, hasKids = item.hasKids)),
+            null,
+            Modifier.size(15.dp),
+            tint = pageIconTint(page, c, isDb = isDb, hasKids = item.hasKids, fallback = if (active) c.accent else c.text2),
+        )
         if (renaming) {
             RenameField(pageTitle(page), Modifier.weight(1f).padding(start = Space.s1)) { actions.renamed(page, it) }
         } else {

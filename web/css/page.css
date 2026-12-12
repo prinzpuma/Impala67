@@ -43,13 +43,14 @@
 .cover-punkte { background-image: radial-gradient(rgb(255 255 255 / .16) 1.2px, transparent 1.6px); background-size: 14px 14px }
 .page-cover.has-img { background-size: cover; background-position: center; background-color: var(--surface-hover) }
 .page-heading { display: flex; align-items: center; gap: 10px; margin: 14px 0 2px }
-.page-icon { padding: 2px var(--space-1-5); border-radius: var(--radius-md); background: transparent; font-size: 40px; line-height: 1 }
-/* Mit Cover sitzt das Icon auf der Cover-Kante; ohne Emoji erscheint es erst beim Zeigen */
+.page-icon { padding: 4px 6px; border-radius: var(--radius-md); background: transparent; color: var(--text2); font-size: 34px; line-height: 1; display: inline-flex; align-items: center; justify-content: center }
+.page-icon svg { width: 34px; height: 34px; stroke-width: 1.6; display: block }
+/* Mit Cover sitzt das Icon auf der Cover-Kante; ohne eigenes Icon erscheint es erst beim Zeigen */
 .page-cover + .page-heading { position: relative; margin-top: -38px; padding-left: var(--space-4) }
-.page-cover + .page-heading .page-icon { background: var(--panel-solid); border-radius: var(--radius-lg); padding: 6px 8px; box-shadow: 0 0 0 4px var(--panel-solid) }
-.page-heading .page-icon:not(:has(.page-emoji)) { opacity: 0; transition: opacity .15s }
-.page-meta:hover .page-heading .page-icon:not(:has(.page-emoji)), .page-heading .page-icon:not(:has(.page-emoji)):focus-visible { opacity: .45 }
-.page-heading:has(.page-icon:not(:has(.page-emoji))):not(:has(.addcover-btn)) { min-height: 0 }
+.page-cover + .page-heading .page-icon { background: var(--panel-solid); border-radius: var(--radius-lg); padding: 8px; box-shadow: 0 0 0 4px var(--panel-solid) }
+.page-heading .page-icon:not(.has-custom) { opacity: 0; transition: opacity .15s }
+.page-meta:hover .page-heading .page-icon:not(.has-custom), .page-heading .page-icon:not(.has-custom):focus-visible { opacity: .45 }
+.page-heading:has(.page-icon:not(.has-custom)):not(:has(.addcover-btn)) { min-height: 0 }
 .page-icon:hover:not(:disabled) { background: var(--hover) }
 .addcover-btn { opacity: 0; transition: opacity var(--motion-fast) }
 .page-meta:hover .addcover-btn, .page-meta:focus-within .addcover-btn, body.is-touch .addcover-btn { opacity: 1 }
@@ -73,8 +74,45 @@
 .md table { border-collapse: collapse }
 .md th, .md td { border: 1px solid var(--edge); padding: var(--space-1) 10px }
 .md img { max-width: 100%; border-radius: var(--radius-md); display: block; margin: var(--space-1-5) 0 }
-.icon-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: var(--space-1-5); max-width: 320px }
-.icon-opt { font-size: var(--text-lg); padding: var(--space-1-5); background: var(--surface) }
+/* Icon-Auswahl: Farbleiste oben + 8-spaltiges SVG-Raster */
+.icon-colors { display: flex; align-items: center; gap: 8px; margin-bottom: var(--space-3); flex-wrap: wrap }
+.icon-color-btn {
+	width: 24px;
+	height: 24px;
+	min-height: 0;
+	padding: 0;
+	border-radius: 50%;
+	border: 2px solid transparent;
+	background: var(--surface);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	cursor: pointer;
+}
+.icon-color-btn::after {
+	content: "";
+	width: 14px;
+	height: 14px;
+	border-radius: 50%;
+	background: currentColor;
+}
+.icon-color-btn[data-iconcolor=""] { color: var(--text2) }
+.icon-color-btn.active { border-color: var(--text); transform: scale(1.08) }
+.icon-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; max-width: 344px }
+.icon-opt {
+	width: 38px;
+	height: 38px;
+	min-height: 0;
+	padding: 0;
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+.icon-opt:not([class*="ic-col-"]) { color: var(--text2) }
+.icon-opt svg { width: 19px; height: 19px; stroke-width: 1.75; display: block }
+.icon-opt.active { background: var(--selected); box-shadow: inset 0 0 0 1px var(--accent) }
 .icon-opt:hover:not(:disabled) { background: var(--surface-active) }
 /* Cover-Auswahl (Seiten-Cover, Hefte in der Bibliothek) */
 .cover-grid { display: flex; flex-wrap: wrap; gap: var(--space-2) }

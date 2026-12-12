@@ -19095,6 +19095,76 @@ public func FfiConverterTypeRelatedPage_lower(_ value: RelatedPage) -> RustBuffe
 }
 
 
+public struct ResolvedPageIcon {
+    public var name: String
+    public var color: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, color: String) {
+        self.name = name
+        self.color = color
+    }
+}
+
+#if compiler(>=6)
+extension ResolvedPageIcon: Sendable {}
+#endif
+
+
+extension ResolvedPageIcon: Equatable, Hashable {
+    public static func ==(lhs: ResolvedPageIcon, rhs: ResolvedPageIcon) -> Bool {
+        if lhs.name != rhs.name {
+            return false
+        }
+        if lhs.color != rhs.color {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(name)
+        hasher.combine(color)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeResolvedPageIcon: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ResolvedPageIcon {
+        return
+            try ResolvedPageIcon(
+                name: FfiConverterString.read(from: &buf), 
+                color: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ResolvedPageIcon, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.color, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeResolvedPageIcon_lift(_ buf: RustBuffer) throws -> ResolvedPageIcon {
+    return try FfiConverterTypeResolvedPageIcon.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeResolvedPageIcon_lower(_ value: ResolvedPageIcon) -> RustBuffer {
+    return FfiConverterTypeResolvedPageIcon.lower(value)
+}
+
+
 public struct RetentionBucketRecord {
     public var n: UInt32
     public var rate: Double?
@@ -28220,6 +28290,13 @@ public func defaultSubject() -> String  {
     )
 })
 }
+public func displayPageTitle(title: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_display_page_title(
+        FfiConverterString.lower(title),$0
+    )
+})
+}
 /**
  * Lädt das lokale Modell von Hugging Face nach `model_dir` (blockierend, Hintergrund-Thread).
  * Vorhandene Dateien bleiben; halbe Downloads (`*.part`) werden verworfen.
@@ -28413,6 +28490,14 @@ public func formatMb(bytes: UInt64) -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_format_mb(
         FfiConverterUInt64.lower(bytes),$0
+    )
+})
+}
+public func formatPageIcon(name: String, color: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_format_page_icon(
+        FfiConverterString.lower(name),
+        FfiConverterString.lower(color),$0
     )
 })
 }
@@ -28714,6 +28799,12 @@ public func heftSnapshotFirstPage(snapshot: String) -> HeftPageData?  {
     )
 })
 }
+public func iconColors() -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_icon_colors($0
+    )
+})
+}
 /**
  * Die echten Fächer der Auswahl (ohne „Übersicht“ und „Sonstiges“).
  */
@@ -28958,6 +29049,12 @@ public func pickArticleTopic(topicsRaw: String, historyFirstTopics: [String]) ->
     )
 })
 }
+public func pickerIcons() -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_picker_icons($0
+    )
+})
+}
 /**
  * „gerade eben“, „vor 5 Min.“, „heute 14:02“, „gestern …“, Wochentag, „8. Dez.“; ungültig: „“.
  */
@@ -28967,6 +29064,19 @@ public func relativeTime(iso: String, nowMs: Int64, zone: DeviceZone) -> String 
         FfiConverterString.lower(iso),
         FfiConverterInt64.lower(nowMs),
         FfiConverterTypeDeviceZone_lower(zone),$0
+    )
+})
+}
+public func resolvePageIcon(rawIcon: String, title: String, kind: String, isDb: Bool, hasPdf: Bool, isDaily: Bool, hasKids: Bool) -> ResolvedPageIcon  {
+    return try!  FfiConverterTypeResolvedPageIcon_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_resolve_page_icon(
+        FfiConverterString.lower(rawIcon),
+        FfiConverterString.lower(title),
+        FfiConverterString.lower(kind),
+        FfiConverterBool.lower(isDb),
+        FfiConverterBool.lower(hasPdf),
+        FfiConverterBool.lower(isDaily),
+        FfiConverterBool.lower(hasKids),$0
     )
 })
 }
@@ -29208,6 +29318,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_default_subject() != 39744) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_display_page_title() != 1133) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_download_local_embedding_model() != 22098) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -29257,6 +29370,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_format_mb() != 5297) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_format_page_icon() != 28518) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_format_sync_usage() != 35532) {
@@ -29346,6 +29462,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_heft_snapshot_first_page() != 65107) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_icon_colors() != 24062) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_known_subjects() != 19235) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -29424,7 +29543,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_pick_article_topic() != 28913) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_picker_icons() != 17411) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_relative_time() != 26256) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_resolve_page_icon() != 20078) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_resolved_heft_cover() != 12440) {

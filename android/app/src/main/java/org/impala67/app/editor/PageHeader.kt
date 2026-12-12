@@ -35,6 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.impala67.app.R
 import org.impala67.app.ui.components.TintButton
+import org.impala67.app.notes.pageIconRes
+import org.impala67.app.notes.pageIconTint
+import org.impala67.app.notes.pageTitle
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Literata
 import org.impala67.app.ui.theme.Space
@@ -97,8 +100,15 @@ internal fun PageTitleBlock(
 ) {
     val c = Impala.colors
     Column(modifier.fillMaxWidth()) {
-        val icon = head?.page?.summary?.icon.orEmpty()
-        if (icon.isNotEmpty()) Text(icon, Modifier.padding(top = 14.dp, start = 2.dp), fontSize = 40.sp, lineHeight = 48.sp)
+        val summary = head?.page?.summary
+        if (summary != null && (summary.icon.isNotBlank() || pageTitle(summary) != summary.title.ifBlank { "Ohne Titel" })) {
+            Icon(
+                painterResource(pageIconRes(summary)),
+                null,
+                Modifier.padding(top = 14.dp, start = 2.dp).size(34.dp),
+                tint = pageIconTint(summary, c),
+            )
+        }
         // Seitentitel wie die PWA: Rundschrift (--b-display), 36 px, fett, -0.025em.
         val style = TextStyle(color = c.text, fontFamily = Literata, fontSize = 36.sp, lineHeight = 43.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.9).sp)
         BasicTextField(
@@ -130,7 +140,7 @@ private fun Backlinks(links: List<PageSummary>, onOpenPage: (String) -> Unit) {
         if (open) {
             Row(Modifier.horizontalScroll(rememberScrollState())) {
                 links.take(20).forEach { l ->
-                    Crumb((l.icon.takeIf { it.isNotEmpty() }?.plus(" ") ?: "") + l.title.ifEmpty { "Unbenannt" }) { onOpenPage(l.id) }
+                    Crumb(pageTitle(l)) { onOpenPage(l.id) }
                 }
             }
         }

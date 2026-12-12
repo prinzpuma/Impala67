@@ -224,8 +224,7 @@ private struct TreePageRow<MenuContent: View>: View {
                 if hasKids { Chevron(open: !collapsed, action: onToggle) } else { Color.clear }
             }
             .frame(width: 22, height: 22)
-            PageIcon(page: page)
-                .foregroundStyle(active ? Impala.text : Impala.text2)
+            PageIcon(page: page, size: 15, hasKids: hasKids, defaultColor: active ? Impala.accent : Impala.text2)
             Text(PageStyle.title(page))
                 .font(.system(size: TextSize.sm, weight: (active || tabOpen) ? .medium : .regular))
                 .foregroundStyle((active || tabOpen) ? Impala.text : Impala.text2)

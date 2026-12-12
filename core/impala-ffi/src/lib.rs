@@ -37,6 +37,7 @@ mod heft_lasso_edit;
 mod heft_library;
 #[cfg(test)]
 mod heft_workflow_tests;
+mod icon;
 mod markdown;
 mod page_meta;
 mod pages;

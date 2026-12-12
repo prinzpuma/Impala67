@@ -33,6 +33,13 @@ h1, h2, h3, h4, .blk-h, .change-page-title, .study-side-label { text-wrap: balan
 .i-ok { color: var(--success) }
 .i-warn { color: var(--warn) }
 .i-bad { color: var(--danger) }
+.ic-col-accent { color: var(--ic-accent) }
+.ic-col-blue { color: var(--ic-blue) }
+.ic-col-violet { color: var(--ic-violet) }
+.ic-col-green { color: var(--ic-green) }
+.ic-col-orange { color: var(--ic-orange) }
+.ic-col-red { color: var(--ic-red) }
+.ic-col-teal { color: var(--ic-teal) }
 .page-emoji { font-style: normal }
 
 /* Bewegung: eine Übergangsregel für alle direkten Interaktionen */

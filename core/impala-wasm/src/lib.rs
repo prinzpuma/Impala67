@@ -11,6 +11,7 @@ mod drive;
 mod fach;
 mod graph;
 mod heft;
+mod icon;
 mod js;
 mod learning_time;
 mod lehrer;

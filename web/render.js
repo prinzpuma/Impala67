@@ -32,7 +32,7 @@ import { canGoBack, canGoForward } from "./nav-history.js";
 import { BACKUP } from "./backup-status.js";
 import { isConflictPage, loadPendingConflicts, openConflictResolver, resolveConflict } from "./conflict-flow.js";
 import { lernanalyseParts } from "./lernanalyse.js";
-import { icon, lead, pageIcon, treePageIcon, stripLeadingEmoji } from "./icons.js";
+import { icon, lead, pageIcon, pageTitle, resolvePageIcon, formatPageIcon, pickerIcons, iconColors } from "./icons.js";
 import { UI } from "./ui.js";
 import { renderChat, parkFullChat, renderFullChat, renderMainChatLog, openChangePreview, renderPendingChip } from "./render-chat.js";
 import { relatedSlotHtml, hydrateRelated } from "./related-pages.js";
@@ -61,7 +61,6 @@ const AI_STATUS = {
 	checking: { cls: "checking", dot: "is-busy", title: "KI-Status wird geprüft…", label: "KI …" },
 };
 const PDF_EMBED_HTML = '<div class="pdf-embed-wrap" data-key="pdfwrap"><div id="pdfViewer" class="pdf-viewer embedded" data-key="pdfviewer" data-owned="1"></div></div>';
-const PICKER_ICONS = ["📝", "📘", "📕", "📙", "📗", "🧪", "🧮", "⚡", "🧢", "📐", "🔬", "💡", "🎯", "📊", "🗂", "📎", "✅", "⭐", "🔥", "🎓", "🧠", "📚", "🛠", "🚀"];
 const EXTRA_COVERS = ["aurora", "karo", "linien", "punkte"];
 const HOME_FOLD_KEY = "impala67HomeFolds";
 
@@ -468,8 +467,8 @@ function sidebarTabsHtml() {
 		} else {
 			const pg = S.pages[id];
 			if (!pg) return "";
-			tabIcon = treePageIcon(pg, false);
-			title = stripLeadingEmoji(pg.title) || "Unbenannt";
+			tabIcon = pageIcon(pg, "note", "row-icon");
+			title = pageTitle(pg, "Unbenannt");
 		}
 		return `<div class="row sidebar-tab-row${isActiveTab(id) ? " active" : ""}" data-tabopen="${id}" data-key="sbtab:${id}" title="${esc(title)}">` +
 			`<span class="row-lead">${tabIcon}</span>` +
@@ -586,10 +585,10 @@ function rowHtml(pg, depth, wsId, openTabs) {
 	// Pointer-Events in app.js (ein Pfad für Maus und Touch). data-key = stabile Identität der
 	// Zeile für U.morph, auch wenn sie im Baum die Position wechselt.
 	return `<div class="row${active}${tabOpen ? " tab-open" : ""}${hasKids ? " has-kids" : ""}" data-key="pg:${pg.id}" data-page="${pg.id}" style="--row-depth:${depth}">` +
-		`<span class="row-lead">${treePageIcon(pg, hasKids)}${hasKids ? `<button class="row-chevron${collapsed ? "" : " open"}" data-collapse="${pg.id}" title="Ein-/Ausklappen">${icon("chevron-right")}</button>` : ""}</span>` +
+		`<span class="row-lead">${pageIcon(pg, "note", "row-icon", hasKids)}${hasKids ? `<button class="row-chevron${collapsed ? "" : " open"}" data-collapse="${pg.id}" title="Ein-/Ausklappen">${icon("chevron-right")}</button>` : ""}</span>` +
 		(S.renamingPageId === pg.id
 			? `<input class="row-rename-input" data-renamename="${esc(pg.id)}" value="${esc(pg.title)}" autocomplete="off">`
-			: `<span class="row-title"><span class="row-label">${esc(stripLeadingEmoji(pg.title))}</span></span>`) +
+			: `<span class="row-title"><span class="row-label">${esc(pageTitle(pg))}</span></span>`) +
 		(tabOpen ? '<span class="row-tabdot" aria-hidden="true"></span>' : "") +
 		`<button class="row-add" data-pagemenu="${pg.id}" title="Weitere Optionen">${icon("dots")}</button>` +
 		`<button class="row-add" data-addchild="${pg.id}" title="Unterseite anlegen">${icon("plus")}</button>` +
@@ -668,7 +667,7 @@ function renderTabs() {
 		} else {
 			const pg = S.pages[id];
 			if (!pg) return "";
-			title = pageIconHtml(pg) + esc(pg.title);
+			title = pageIconHtml(pg) + esc(pageTitle(pg, "Unbenannt"));
 		}
 		return `<div class="tabchip${isActiveTab(id) ? " active" : ""}" data-key="tab:${id}" data-tabopen="${id}"><span class="tabchip-title">${title}</span><button class="tabchip-x" data-tabclose="${id}" title="Schließen">✕</button></div>`;
 	}).join("");
@@ -758,7 +757,7 @@ function renderMain() {
 				? `<div class="page-cover ${pg.coverImg ? "has-img" : "cover-" + pg.cover}" data-key="cover:${esc(pg.coverImg || pg.cover || "")}"${pg.coverImg ? ` data-coverimg="${esc(pg.coverImg)}"` : ""}><div class="cover-btns"><button class="btn-sm" data-coverpick="1">Cover ändern</button><button class="btn-sm" data-coverremove="1">Entfernen</button></div></div>`
 				: "") +
 			'<div class="page-heading">' +
-				`<button class="page-icon" data-iconpick="1" title="Icon ändern">${pageIcon(pg)}</button>` +
+				`<button class="page-icon${pg.icon || pageTitle(pg) !== (pg.title || "") ? " has-custom" : ""}" data-iconpick="1" title="Icon ändern">${pageIcon(pg)}</button>` +
 				(!pg.cover && !pg.coverImg ? `<button class="quiet btn-sm addcover-btn" data-coverpick="1">${lead("image")}Cover</button>` : "") +
 			"</div>" +
 			`<textarea id="pageTitle" data-pageid="${esc(pg.id)}" rows="1" autocomplete="off" aria-label="Seitentitel">${esc(pg.title)}</textarea>` +
@@ -841,20 +840,20 @@ function backlinksChipHtml(pg) {
 	const links = STATE.backlinksOf(pg.id);
 	if (!links.length) return "";
 	return `<div class="backlinks-row"><button class="quiet btn-sm" data-backlinks="1">${lead("backlink")}${links.length} Rückverweise</button>` +
-		(S.backlinksOpen ? '<div class="backlinks">' + links.slice(0, 20).map((l) => `<span class="crumb" data-page="${l.id}">${pageIconHtml(l)}${esc(l.title)}</span>`).join("") + "</div>" : "") + "</div>";
+		(S.backlinksOpen ? '<div class="backlinks">' + links.slice(0, 20).map((l) => `<span class="crumb" data-page="${l.id}">${pageIconHtml(l)}${esc(pageTitle(l))}</span>`).join("") + "</div>" : "") + "</div>";
 }
 
 function breadcrumbHtml(pg) {
 	const ws = S.workspaces[pg.workspaceId] || { name: "Privat" };
 	const anc = ancestorsOf(pg);
 	const crumbs = anc.length > 2
-		? `<span class="crumb" data-page="${anc[0].id}">${esc(anc[0].title)}</span>` +
-			`<span class="crumb-sep">/</span><span class="crumb-ellipsis" title="${anc.slice(1, -1).map((a) => esc(a.title)).join(" / ")}">…</span>` +
-			`<span class="crumb-sep">/</span><span class="crumb" data-page="${anc[anc.length - 1].id}">${esc(anc[anc.length - 1].title)}</span>`
-		: anc.map((a) => `<span class="crumb" data-page="${a.id}">${esc(a.title)}</span>`).join('<span class="crumb-sep">/</span>');
+		? `<span class="crumb" data-page="${anc[0].id}">${esc(pageTitle(anc[0]))}</span>` +
+			`<span class="crumb-sep">/</span><span class="crumb-ellipsis" title="${anc.slice(1, -1).map((a) => esc(pageTitle(a))).join(" / ")}">…</span>` +
+			`<span class="crumb-sep">/</span><span class="crumb" data-page="${anc[anc.length - 1].id}">${esc(pageTitle(anc[anc.length - 1]))}</span>`
+		: anc.map((a) => `<span class="crumb" data-page="${a.id}">${esc(pageTitle(a))}</span>`).join('<span class="crumb-sep">/</span>');
 	return `<nav class="breadcrumb" aria-label="Breadcrumb"><span class="crumb" data-crumbws="1">${esc(ws.name)}</span>` +
 		(crumbs ? '<span class="crumb-sep">/</span>' + crumbs : "") +
-		`<span class="crumb-sep">/</span><span class="crumb current">${esc(pg.title || "Unbenannt")}</span></nav>`;
+		`<span class="crumb-sep">/</span><span class="crumb current">${esc(pageTitle(pg, "Unbenannt"))}</span></nav>`;
 }
 
 // Startseite: Aufbau in home-view.js; hier nur Daten sammeln. Der Aufklapp-Zustand der
@@ -1021,13 +1020,43 @@ function renderHistoryModal() {
 	if (pv) { U.renderMath(pv); U.highlightCode(pv); hydrateImages(pv); }
 }
 
+const ICON_COLOR_LABELS = {
+	"": "Standard", accent: "Akzent", blue: "Blau", violet: "Violett",
+	green: "Grün", orange: "Orange", red: "Rot", teal: "Türkis",
+};
+
 function openIconPicker() {
-	if (!S.currentPageId) return;
-	openOverlay(UI.dialog({
+	const pg = S.pages[S.currentPageId];
+	if (!pg) return;
+	const cur = resolvePageIcon(pg);
+	let activeColor = cur.color || "";
+	const colors = iconColors();
+	const icons = pickerIcons();
+	const renderColors = () => '<div class="icon-colors" role="radiogroup" aria-label="Icon-Farbe">' +
+		colors.map((c) => `<button type="button" class="icon-color-btn${c ? " ic-col-" + c : ""}${c === activeColor ? " active" : ""}" data-iconcolor="${c}" title="${ICON_COLOR_LABELS[c] || c}" aria-label="${ICON_COLOR_LABELS[c] || c}"></button>`).join("") +
+		"</div>";
+	const renderGrid = () => '<div class="icon-grid">' +
+		icons.map((name) => {
+			const val = formatPageIcon(name, activeColor);
+			const colCls = activeColor ? " ic-col-" + activeColor : "";
+			return `<button type="button" class="icon-opt${colCls}${name === cur.name && pg.icon ? " active" : ""}" data-iconset="${val}" data-iconname="${name}" title="${name}">${icon(name)}</button>`;
+		}).join("") +
+		"</div>";
+	const overlay = openOverlay(UI.dialog({
 		title: "Icon wählen",
-		body: '<div class="icon-grid">' + PICKER_ICONS.map((i) => `<button type="button" class="icon-opt" data-iconset="${i}">${i}</button>`).join("") + "</div>",
+		body: renderColors() + renderGrid(),
 		actions: [{ label: "Entfernen", variant: "quiet", attrs: { "data-iconset": "" } }, "spacer", { label: "Schließen", close: true }],
 	}));
+	overlay?.addEventListener("click", (e) => {
+		const btn = e.target.closest("[data-iconcolor]");
+		if (!btn) return;
+		activeColor = btn.dataset.iconcolor || "";
+		overlay.querySelectorAll("[data-iconcolor]").forEach((b) => b.classList.toggle("active", (b.dataset.iconcolor || "") === activeColor));
+		overlay.querySelectorAll(".icon-opt[data-iconname]").forEach((opt) => {
+			opt.dataset.iconset = formatPageIcon(opt.dataset.iconname, activeColor);
+			opt.className = "icon-opt" + (activeColor ? " ic-col-" + activeColor : "") + (opt.dataset.iconname === cur.name && pg.icon ? " active" : "");
+		});
+	});
 }
 
 function openCoverPicker() {

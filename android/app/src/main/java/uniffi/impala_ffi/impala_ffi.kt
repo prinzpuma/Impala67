@@ -1750,6 +1750,16 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1809,6 +1819,8 @@ fun uniffi_impala_ffi_checksum_func_deck_parent(
 ): Short
 fun uniffi_impala_ffi_checksum_func_default_subject(
 ): Short
+fun uniffi_impala_ffi_checksum_func_display_page_title(
+): Short
 fun uniffi_impala_ffi_checksum_func_download_local_embedding_model(
 ): Short
 fun uniffi_impala_ffi_checksum_func_drive_action_state(
@@ -1842,6 +1854,8 @@ fun uniffi_impala_ffi_checksum_func_flatten_decks(
 fun uniffi_impala_ffi_checksum_func_format_duration(
 ): Short
 fun uniffi_impala_ffi_checksum_func_format_mb(
+): Short
+fun uniffi_impala_ffi_checksum_func_format_page_icon(
 ): Short
 fun uniffi_impala_ffi_checksum_func_format_sync_usage(
 ): Short
@@ -1901,6 +1915,8 @@ fun uniffi_impala_ffi_checksum_func_heft_shape_outline(
 ): Short
 fun uniffi_impala_ffi_checksum_func_heft_snapshot_first_page(
 ): Short
+fun uniffi_impala_ffi_checksum_func_icon_colors(
+): Short
 fun uniffi_impala_ffi_checksum_func_known_subjects(
 ): Short
 fun uniffi_impala_ffi_checksum_func_learning_time_cycle_goal(
@@ -1953,7 +1969,11 @@ fun uniffi_impala_ffi_checksum_func_overview_subject(
 ): Short
 fun uniffi_impala_ffi_checksum_func_pick_article_topic(
 ): Short
+fun uniffi_impala_ffi_checksum_func_picker_icons(
+): Short
 fun uniffi_impala_ffi_checksum_func_relative_time(
+): Short
+fun uniffi_impala_ffi_checksum_func_resolve_page_icon(
 ): Short
 fun uniffi_impala_ffi_checksum_func_resolved_heft_cover(
 ): Short
@@ -3225,6 +3245,8 @@ fun uniffi_impala_ffi_fn_func_deck_parent(`name`: RustBuffer.ByValue,uniffi_out_
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_default_subject(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_display_page_title(`title`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_download_local_embedding_model(`modelDir`: RustBuffer.ByValue,`listener`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 fun uniffi_impala_ffi_fn_func_drive_action_state(`hasClient`: Byte,`connected`: Byte,`needsLogin`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -3258,6 +3280,8 @@ fun uniffi_impala_ffi_fn_func_flatten_decks(`overview`: RustBuffer.ByValue,`coll
 fun uniffi_impala_ffi_fn_func_format_duration(`minutes`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_format_mb(`bytes`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_format_page_icon(`name`: RustBuffer.ByValue,`color`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_format_sync_usage(`bytes`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3317,6 +3341,8 @@ fun uniffi_impala_ffi_fn_func_heft_shape_outline(`shape`: RustBuffer.ByValue,uni
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_snapshot_first_page(`snapshot`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_icon_colors(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_known_subjects(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_learning_time_cycle_goal(`current`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -3369,7 +3395,11 @@ fun uniffi_impala_ffi_fn_func_overview_subject(uniffi_out_err: UniffiRustCallSta
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_pick_article_topic(`topicsRaw`: RustBuffer.ByValue,`historyFirstTopics`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_picker_icons(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_relative_time(`iso`: RustBuffer.ByValue,`nowMs`: Long,`zone`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_resolve_page_icon(`rawIcon`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,`kind`: RustBuffer.ByValue,`isDb`: Byte,`hasPdf`: Byte,`isDaily`: Byte,`hasKids`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_resolved_heft_cover(`cover`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3593,6 +3623,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_default_subject() != 39744.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_display_page_title() != 1133.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_download_local_embedding_model() != 22098.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3642,6 +3675,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_format_mb() != 5297.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_format_page_icon() != 28518.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_format_sync_usage() != 35532.toShort()) {
@@ -3731,6 +3767,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_heft_snapshot_first_page() != 65107.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_icon_colors() != 24062.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_known_subjects() != 19235.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3809,7 +3848,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_pick_article_topic() != 28913.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_picker_icons() != 17411.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_relative_time() != 26256.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_resolve_page_icon() != 20078.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_resolved_heft_cover() != 12440.toShort()) {
@@ -20096,6 +20141,38 @@ public object FfiConverterTypeRelatedPage: FfiConverterRustBuffer<RelatedPage> {
 
 
 
+data class ResolvedPageIcon (
+    var `name`: kotlin.String, 
+    var `color`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeResolvedPageIcon: FfiConverterRustBuffer<ResolvedPageIcon> {
+    override fun read(buf: ByteBuffer): ResolvedPageIcon {
+        return ResolvedPageIcon(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ResolvedPageIcon) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`color`)
+    )
+
+    override fun write(value: ResolvedPageIcon, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`color`, buf)
+    }
+}
+
+
+
 data class RetentionBucketRecord (
     var `n`: kotlin.UInt, 
     var `rate`: kotlin.Double?
@@ -28396,6 +28473,15 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     )
     }
     
+ fun `displayPageTitle`(`title`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_display_page_title(
+        FfiConverterString.lower(`title`),_status)
+}
+    )
+    }
+    
 
         /**
          * Lädt das lokale Modell von Hugging Face nach `model_dir` (blockierend, Hintergrund-Thread).
@@ -28603,6 +28689,15 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_format_mb(
         FfiConverterULong.lower(`bytes`),_status)
+}
+    )
+    }
+    
+ fun `formatPageIcon`(`name`: kotlin.String, `color`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_format_page_icon(
+        FfiConverterString.lower(`name`),FfiConverterString.lower(`color`),_status)
 }
     )
     }
@@ -28933,6 +29028,15 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     )
     }
     
+ fun `iconColors`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_icon_colors(
+        _status)
+}
+    )
+    }
+    
 
         /**
          * Die echten Fächer der Auswahl (ohne „Übersicht“ und „Sonstiges“).
@@ -29205,6 +29309,15 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     )
     }
     
+ fun `pickerIcons`(): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_picker_icons(
+        _status)
+}
+    )
+    }
+    
 
         /**
          * „gerade eben“, „vor 5 Min.“, „heute 14:02“, „gestern …“, Wochentag, „8. Dez.“; ungültig: „“.
@@ -29213,6 +29326,15 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_relative_time(
         FfiConverterString.lower(`iso`),FfiConverterLong.lower(`nowMs`),FfiConverterTypeDeviceZone.lower(`zone`),_status)
+}
+    )
+    }
+    
+ fun `resolvePageIcon`(`rawIcon`: kotlin.String, `title`: kotlin.String, `kind`: kotlin.String, `isDb`: kotlin.Boolean, `hasPdf`: kotlin.Boolean, `isDaily`: kotlin.Boolean, `hasKids`: kotlin.Boolean): ResolvedPageIcon {
+            return FfiConverterTypeResolvedPageIcon.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_resolve_page_icon(
+        FfiConverterString.lower(`rawIcon`),FfiConverterString.lower(`title`),FfiConverterString.lower(`kind`),FfiConverterBoolean.lower(`isDb`),FfiConverterBoolean.lower(`hasPdf`),FfiConverterBoolean.lower(`isDaily`),FfiConverterBoolean.lower(`hasKids`),_status)
 }
     )
     }

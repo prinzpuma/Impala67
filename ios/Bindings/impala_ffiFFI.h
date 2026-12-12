@@ -2130,6 +2130,11 @@ RustBuffer uniffi_impala_ffi_fn_func_default_subject(RustCallStatus *_Nonnull ou
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DISPLAY_PAGE_TITLE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DISPLAY_PAGE_TITLE
+RustBuffer uniffi_impala_ffi_fn_func_display_page_title(RustBuffer title, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DOWNLOAD_LOCAL_EMBEDDING_MODEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DOWNLOAD_LOCAL_EMBEDDING_MODEL
 void uniffi_impala_ffi_fn_func_download_local_embedding_model(RustBuffer model_dir, void*_Nonnull listener, RustCallStatus *_Nonnull out_status
@@ -2215,6 +2220,11 @@ RustBuffer uniffi_impala_ffi_fn_func_format_duration(double minutes, RustCallSta
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FORMAT_MB
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FORMAT_MB
 RustBuffer uniffi_impala_ffi_fn_func_format_mb(uint64_t bytes, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FORMAT_PAGE_ICON
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FORMAT_PAGE_ICON
+RustBuffer uniffi_impala_ffi_fn_func_format_page_icon(RustBuffer name, RustBuffer color, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FORMAT_SYNC_USAGE
@@ -2364,6 +2374,12 @@ RustBuffer uniffi_impala_ffi_fn_func_heft_shape_outline(RustBuffer shape, RustCa
 RustBuffer uniffi_impala_ffi_fn_func_heft_snapshot_first_page(RustBuffer snapshot, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_ICON_COLORS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_ICON_COLORS
+RustBuffer uniffi_impala_ffi_fn_func_icon_colors(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_KNOWN_SUBJECTS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_KNOWN_SUBJECTS
 RustBuffer uniffi_impala_ffi_fn_func_known_subjects(RustCallStatus *_Nonnull out_status
@@ -2496,9 +2512,20 @@ RustBuffer uniffi_impala_ffi_fn_func_overview_subject(RustCallStatus *_Nonnull o
 RustBuffer uniffi_impala_ffi_fn_func_pick_article_topic(RustBuffer topics_raw, RustBuffer history_first_topics, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_PICKER_ICONS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_PICKER_ICONS
+RustBuffer uniffi_impala_ffi_fn_func_picker_icons(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_RELATIVE_TIME
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_RELATIVE_TIME
 RustBuffer uniffi_impala_ffi_fn_func_relative_time(RustBuffer iso, int64_t now_ms, void*_Nonnull zone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_RESOLVE_PAGE_ICON
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_RESOLVE_PAGE_ICON
+RustBuffer uniffi_impala_ffi_fn_func_resolve_page_icon(RustBuffer raw_icon, RustBuffer title, RustBuffer kind, int8_t is_db, int8_t has_pdf, int8_t is_daily, int8_t has_kids, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_RESOLVED_HEFT_COVER
@@ -2990,6 +3017,12 @@ uint16_t uniffi_impala_ffi_checksum_func_default_subject(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DISPLAY_PAGE_TITLE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DISPLAY_PAGE_TITLE
+uint16_t uniffi_impala_ffi_checksum_func_display_page_title(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DOWNLOAD_LOCAL_EMBEDDING_MODEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DOWNLOAD_LOCAL_EMBEDDING_MODEL
 uint16_t uniffi_impala_ffi_checksum_func_download_local_embedding_model(void
@@ -3089,6 +3122,12 @@ uint16_t uniffi_impala_ffi_checksum_func_format_duration(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_FORMAT_MB
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_FORMAT_MB
 uint16_t uniffi_impala_ffi_checksum_func_format_mb(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_FORMAT_PAGE_ICON
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_FORMAT_PAGE_ICON
+uint16_t uniffi_impala_ffi_checksum_func_format_page_icon(void
     
 );
 #endif
@@ -3266,6 +3305,12 @@ uint16_t uniffi_impala_ffi_checksum_func_heft_snapshot_first_page(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_ICON_COLORS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_ICON_COLORS
+uint16_t uniffi_impala_ffi_checksum_func_icon_colors(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_KNOWN_SUBJECTS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_KNOWN_SUBJECTS
 uint16_t uniffi_impala_ffi_checksum_func_known_subjects(void
@@ -3422,9 +3467,21 @@ uint16_t uniffi_impala_ffi_checksum_func_pick_article_topic(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_PICKER_ICONS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_PICKER_ICONS
+uint16_t uniffi_impala_ffi_checksum_func_picker_icons(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_RELATIVE_TIME
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_RELATIVE_TIME
 uint16_t uniffi_impala_ffi_checksum_func_relative_time(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_RESOLVE_PAGE_ICON
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_RESOLVE_PAGE_ICON
+uint16_t uniffi_impala_ffi_checksum_func_resolve_page_icon(void
     
 );
 #endif

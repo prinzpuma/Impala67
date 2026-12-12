@@ -93,6 +93,15 @@
 	--swatch-green: 74 202 128;
 	--swatch-orange: 244 138 72;
 
+	/* Seiten-Icon-Farben (dunkles Thema; helles Thema überschreibt in body.light) */
+	--ic-accent: var(--accent);
+	--ic-blue: #60a5fa;
+	--ic-violet: #a78bfa;
+	--ic-green: #4ade80;
+	--ic-orange: #fb923c;
+	--ic-red: #f87171;
+	--ic-teal: #2dd4bf;
+
 	/* Ebenen (z-index) – nur diese Werte verwenden */
 	--z-menu: 40;          /* Seiten-/Modell-/Kontextmenüs */
 	--z-editor-pop: 400;   /* Slash-, Block- und Mathe-Menüs im Editor */
@@ -264,6 +273,13 @@ body:not(.light)[data-dark="charcoal"] {
 /* Flächen und Linien durchscheinend, damit sie auf jedem Bereich stimmen. */
 body.light {
 	color-scheme: light;
+
+	--ic-blue: #2563eb;
+	--ic-violet: #7c3aed;
+	--ic-green: #16a34a;
+	--ic-orange: #ea580c;
+	--ic-red: #dc2626;
+	--ic-teal: #0d9488;
 
 	--app-bg: #e4e1da;
 	--panel-solid: #ffffff;

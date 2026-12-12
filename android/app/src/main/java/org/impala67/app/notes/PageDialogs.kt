@@ -15,14 +15,17 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -32,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,6 +48,9 @@ import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.TextSize
 import uniffi.impala_ffi.PageSummary
 import uniffi.impala_ffi.PageVersion
+import uniffi.impala_ffi.formatPageIcon
+import uniffi.impala_ffi.iconColors
+import uniffi.impala_ffi.pickerIcons
 
 /** Verschieben-Dialog (`openMoveDialog` in web/app-dialogs.js): Arbeitsbereiche und Seiten als Ziel. */
 @Composable
@@ -136,10 +143,23 @@ fun HistoryDialog(store: ImpalaStore, pageId: String, onDismiss: () -> Unit) {
     )
 }
 
-/** Icon-Dialog (`openIconPicker` in web/render.js): Emoji wählen oder entfernen. */
+/** Icon-Dialog (`openIconPicker` in web/render.js): Farbe + SVG-Symbol wählen oder entfernen. */
 @Composable
 fun IconDialog(store: ImpalaStore, pageId: String, onDismiss: () -> Unit) {
+    val c = Impala.colors
     val scope = rememberCoroutineScope()
+    val colors = remember { iconColors() }
+    val icons = remember { pickerIcons() }
+    var selectedColor by remember { mutableStateOf("") }
+    var currentName by remember { mutableStateOf("") }
+    produceState(Unit, pageId) {
+        val pg = store.write { it.page(pageId)?.summary }
+        if (pg != null) {
+            val res = resolvedPageIcon(pg)
+            selectedColor = res.color
+            if (pg.icon.isNotBlank()) currentName = res.name
+        }
+    }
     fun set(icon: String?) {
         onDismiss()
         scope.launch { store.write { it.setPageIcon(pageId, icon) } }
@@ -148,14 +168,36 @@ fun IconDialog(store: ImpalaStore, pageId: String, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text("Icon wählen") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                PageIcons.chunked(6).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        row.forEach { emoji ->
-                            Box(
-                                Modifier.size(44.dp).clip(RoundedCornerShape(Radius.sm)).clickable { set(emoji) },
-                                contentAlignment = Alignment.Center,
-                            ) { Text(emoji, fontSize = 22.sp) }
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    colors.forEach { col ->
+                        val tint = iconColorTint(col, c, c.text2)
+                        val active = col == selectedColor
+                        Box(
+                            Modifier.size(26.dp).clip(CircleShape)
+                                .border(if (active) 2.dp else 0.dp, if (active) c.text else Color.Transparent, CircleShape)
+                                .clickable { selectedColor = col },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Box(Modifier.size(16.dp).clip(CircleShape).background(tint))
+                        }
+                    }
+                }
+                val tint = iconColorTint(selectedColor, c, c.text2)
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    icons.chunked(6).forEach { row ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            row.forEach { name ->
+                                val active = name == currentName
+                                Box(
+                                    Modifier.size(40.dp).clip(RoundedCornerShape(Radius.sm))
+                                        .background(if (active) c.accent.copy(alpha = 0.16f) else Color.Transparent)
+                                        .clickable { set(formatPageIcon(name, selectedColor)) },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(painterResource(iconDrawable(name)), name, Modifier.size(20.dp), tint = tint)
+                                }
+                            }
                         }
                     }
                 }

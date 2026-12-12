@@ -464,18 +464,20 @@ private struct PickBar: View {
 
 private struct NoteEmoji: View {
     @Environment(ImpalaStore.self) private var store
+    @Environment(\.colorScheme) private var scheme
     let pageId: String
     /// Ragt ins Cover: Icon auf eigenem Hintergrund wie `.page-cover + .page-heading .page-icon`.
     var onCover = false
     let onPick: () -> Void
-    @State private var emoji: String?
+    @State private var resolved: ResolvedPageIcon?
 
     var body: some View {
         Group {
-            if let emoji {
+            if let resolved {
                 Button(action: onPick) {
-                    Text(emoji).font(.system(size: 52))
-                        .padding(onCover ? 8 : 0)
+                    Icon(resolved.name, size: 36)
+                        .foregroundStyle(PageStyle.color(resolved.color, scheme: scheme))
+                        .padding(onCover ? 10 : 4)
                         .background {
                             if onCover {
                                 RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
@@ -486,7 +488,7 @@ private struct NoteEmoji: View {
                 }
                 .buttonStyle(.plain)
                 .hoverEffect(.highlight)
-                .accessibilityLabel("Icon ändern: \(emoji)")
+                .accessibilityLabel("Icon ändern: \(resolved.name)")
             } else {
                 Button(action: onPick) {
                     HStack(spacing: Space.s1) {
@@ -507,47 +509,72 @@ private struct NoteEmoji: View {
         }
         .task(id: "\(pageId):\(store.pageMetaRevision)") {
             let core = store.core
-            let next = await Task.detached(priority: .userInitiated) { () -> String? in
-                guard let s = core.page(id: pageId)?.summary else { return nil }
-                return PageStyle.emoji(s)
+            let next = await Task.detached(priority: .userInitiated) { () -> ResolvedPageIcon? in
+                guard let s = core.page(id: pageId)?.summary, PageStyle.hasCustomIcon(s) else { return nil }
+                return PageStyle.resolve(s)
             }.value
             if !Task.isCancelled {
-                emoji = next
+                resolved = next
             }
         }
     }
 }
 
-/// Icon-Auswahl für eine Seite (`openIconPicker` in render.js:1715-1723, `IconDialog` in PageDialogs.kt).
+/// Icon-Auswahl für eine Seite (`openIconPicker` in render.js, `IconDialog` in PageDialogs.kt):
+/// Farbe + SVG-Symbol aus dem Rust-Kern.
 struct IconPickerSheet: View {
     let pageId: String
     @Environment(ImpalaStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @State private var selectedColor = ""
+    @State private var currentName = ""
 
-    static let icons: [String] = [
-        "📝", "📘", "📕", "📙", "📗", "🧪", "🧮", "⚡",
-        "🧢", "📐", "🔬", "💡", "🎯", "📊", "🗂", "📎",
-        "✅", "⭐", "🔥", "🎓", "🧠", "📚", "🛠", "🚀"
-    ]
-
-    private let columns = [GridItem(.adaptive(minimum: 52), spacing: Space.s2)]
+    private let colors = iconColors()
+    private let icons = pickerIcons()
+    private let columns = [GridItem(.adaptive(minimum: 46), spacing: Space.s2)]
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVGrid(columns: columns, spacing: Space.s2) {
-                    ForEach(Self.icons, id: \.self) { emoji in
-                        Button {
-                            selectIcon(emoji)
-                        } label: {
-                            Text(emoji)
-                                .font(.system(size: 28))
-                                .frame(width: 52, height: 52)
-                                .background(Impala.surface, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
-                                .contentShape(Rectangle())
+                VStack(alignment: .leading, spacing: Space.s4) {
+                    HStack(spacing: Space.s2) {
+                        ForEach(colors, id: \.self) { col in
+                            let active = col == selectedColor
+                            Button {
+                                selectedColor = col
+                            } label: {
+                                Circle()
+                                    .fill(PageStyle.color(col, scheme: scheme))
+                                    .frame(width: 18, height: 18)
+                                    .padding(4)
+                                    .overlay(
+                                        Circle().stroke(active ? Impala.text : Color.clear, lineWidth: 2)
+                                    )
+                            }
+                            .buttonStyle(.plain)
                         }
-                        .buttonStyle(.plain)
-                        .hoverEffect(.highlight)
+                    }
+
+                    let tint = PageStyle.color(selectedColor, scheme: scheme)
+                    LazyVGrid(columns: columns, spacing: Space.s2) {
+                        ForEach(icons, id: \.self) { name in
+                            let active = name == currentName
+                            Button {
+                                selectIcon(formatPageIcon(name: name, color: selectedColor))
+                            } label: {
+                                Icon(name, size: 22)
+                                    .foregroundStyle(tint)
+                                    .frame(width: 46, height: 46)
+                                    .background(
+                                        active ? Impala.accent.opacity(0.16) : Impala.surface,
+                                        in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)
+                                    )
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .hoverEffect(.highlight)
+                        }
                     }
                 }
                 .padding(Space.s4)
@@ -565,8 +592,15 @@ struct IconPickerSheet: View {
                     }
                 }
             }
+            .task {
+                if let s = store.core.page(id: pageId)?.summary {
+                    let res = PageStyle.resolve(s)
+                    selectedColor = res.color
+                    if !s.icon.trimmingCharacters(in: .whitespaces).isEmpty { currentName = res.name }
+                }
+            }
         }
-        .presentationDetents([.height(340), .medium])
+        .presentationDetents([.height(420), .medium])
     }
 
     private func selectIcon(_ icon: String?) {

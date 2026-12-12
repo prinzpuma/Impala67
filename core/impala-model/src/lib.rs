@@ -15,6 +15,7 @@ pub mod conflict_text;
 pub mod duplicate;
 pub mod event;
 pub mod graph;
+pub mod icon;
 pub mod js;
 pub mod jsmap;
 pub mod kleinteile;
