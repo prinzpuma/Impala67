@@ -4,29 +4,29 @@
    Element. Farben: --gn-*, --paper, --paper-ink aus tokens.css; hier nur Maße. */
 
 .lib-docs {
-	--gn-book-h: 196px;
-	--gn-folder-h: 118px;
-	--gn-ledge: 12px;
-	--gn-row-h: 266px;
-	--gn-row-gap: 24px;
+	--gn-book-h: 208px;
+	--gn-folder-h: 126px;
+	--gn-ledge: 10px;
+	--gn-row-h: 278px;
+	--gn-row-gap: 32px;
 }
 @media (max-width: 600px) {
 	.lib-docs { --gn-book-h: 168px; --gn-folder-h: 100px; --gn-row-h: 236px; --gn-row-gap: 20px }
 }
 
-/* 1. Raster mit fester Zeilenhöhe, darunter je Zeile ein Brett (heller Rand + Vorderkante + Schatten) */
+/* 1. Raster mit fester Zeilenhöhe, darunter je Zeile ein dezentes Regalbrett */
 .lib-docs .gn-grid {
 	--gn-l0: var(--gn-book-h);
-	grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
 	grid-auto-rows: var(--gn-row-h);
-	gap: var(--gn-row-gap) 26px;
+	gap: var(--gn-row-gap) 32px;
 	margin: 0 -14px;
 	padding: 0 14px;
 	background-image: linear-gradient(to bottom,
 		transparent var(--gn-l0),
-		var(--gn-wood-top) var(--gn-l0), var(--gn-wood-top) calc(var(--gn-l0) + 3px),
-		var(--gn-wood) calc(var(--gn-l0) + 3px), var(--gn-wood) calc(var(--gn-l0) + var(--gn-ledge)),
-		rgb(0 0 0 / .13) calc(var(--gn-l0) + var(--gn-ledge)), transparent calc(var(--gn-l0) + var(--gn-ledge) + 9px));
+		var(--gn-wood-top) var(--gn-l0), var(--gn-wood-top) calc(var(--gn-l0) + 2px),
+		var(--gn-wood) calc(var(--gn-l0) + 2px), var(--gn-wood) calc(var(--gn-l0) + var(--gn-ledge)),
+		rgb(0 0 0 / .16) calc(var(--gn-l0) + var(--gn-ledge)), transparent calc(var(--gn-l0) + var(--gn-ledge) + 10px));
 	background-size: 100% calc(var(--gn-row-h) + var(--gn-row-gap));
 	background-repeat: repeat-y;
 	background-attachment: local;

@@ -193,29 +193,43 @@ function libModeTabsHtml() {
 	return '<div class="seg lib-modes">' + b("notion", lead("note") + "Notion") + b("hefte", lead("notebook") + "GoodNotes") + b("archive", lead("archive") + "Archiv") + "</div>";
 }
 
-// Einheitlicher Aufbau aller Bibliotheks-Ansichten: Titel + Modi, darunter eine feste Werkzeugzeile
-// (links Filter bzw. Pfad, rechts Suche). Dadurch stehen Suche und Inhalt in jedem Modus gleich.
-function libToolbarHtml(left, right) {
+// Einheitlicher Aufbau aller Bibliotheks-Ansichten: eine ruhige Kopfzeile (Titel + Modi links,
+// schlichte Suche + optional „Neu“ rechts), darunter bei Bedarf Pfad/Filter + dezenter Zähler.
+function libToolbarHtml(left, right, subCount) {
 	const pages = STATE.activePages();
 	const hefte = pages.filter((p) => p.kind === "heft").length;
 	const n = (count, one, many) => count + " " + (count === 1 ? one : many);
-	const sub = n(pages.length - hefte, "Seite", "Seiten") + " · " + n(hefte, "Heft", "Hefte");
-	return '<div class="lib-head"><div class="lib-head-left"><h1>Bibliothek</h1><span class="lib-sub">' + sub + "</span></div></div>" +
-		'<div class="lib-top"><div class="lib-bar">' + libModeTabsHtml() + '<div class="lib-head-tools">' + (right || "") + "</div></div>" +
-		'<div class="lib-toolbar-left">' + left + "</div></div>";
+	const countText = subCount != null ? subCount : n(pages.length - hefte, "Seite", "Seiten") + " · " + n(hefte, "Heft", "Hefte");
+	const hasSub = Boolean(left);
+	return '<div class="lib-head"><div class="lib-head-left"><h1>Bibliothek</h1>' + libModeTabsHtml() + '</div>' +
+		'<div class="lib-head-tools">' + (right || "") + "</div></div>" +
+		(hasSub
+			? '<div class="lib-subbar"><div class="lib-toolbar-left">' + left + '</div><span class="lib-sub">' + countText + "</span></div>"
+			: "");
 }
 function libSearchHtml(placeholder) {
 	return '<label class="search-field lib-search">' + icon("search") +
 		'<input id="libFilter" placeholder="' + placeholder + '" autocomplete="off" value="' + U.esc(S.libFilter || "") + '"></label>';
 }
-// Zeilen-Info rechts: Typ als kleine Marke, daneben das Datum.
+// Zeilen-Info rechts: nur Hefte tragen eine dezente Marke, sonst nur das Datum.
 function treeMetaHtml(pg, dateLabel) {
-	return '<span class="lib-kind">' + (pg.kind === "heft" ? "Heft" : "Seite") + '</span><span class="lib-date">' + dateLabel + "</span>";
+	return (pg.kind === "heft" ? '<span class="lib-kind">Heft</span>' : "") + '<span class="lib-date">' + dateLabel + "</span>";
 }
-function treeSectionHtml(name, rows) {
-	const count = rows.split('class="notion-tree-row').length - 1;
-	return '<section class="notion-tree-workspace"><div class="notion-tree-workspace-name">' + U.esc(name) + "<span>" + count + "</span></div>" +
+function treeSectionHtml(name, rows, metaText) {
+	return '<section class="notion-tree-workspace"><div class="notion-tree-workspace-name"><b>' + U.esc(name) + "</b>" +
+		(metaText ? "<span>" + U.esc(metaText) + "</span>" : "") + "</div>" +
 		'<div class="notion-tree-list">' + rows + "</div></section>";
+}
+
+// Führendes Emoji im Seitentitel sauber ins Icon ziehen, damit kein doppeltes Icon entsteht.
+const LEADING_EMOJI_RE = /^(\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic})*)\s+(.+)$/u;
+function splitTreeIconTitle(pg) {
+	const raw = pg.title || "Ohne Titel";
+	if (!pg.coverImg && !pg.icon) {
+		const m = LEADING_EMOJI_RE.exec(raw);
+		if (m) return { iconHtml: '<span class="page-emoji">' + U.esc(m[1]) + "</span>", title: m[2] };
+	}
+	return { iconHtml: pageIcon(pg), title: raw };
 }
 
 export function renderLibrary(main) {
@@ -234,12 +248,13 @@ function renderTreeRowsFromCore(rows, rowMeta, rowActions) {
 		const caret = r.hasKids
 			? '<button class="icon-btn notion-tree-caret' + (r.collapsed ? "" : " open") + '" data-collapse="' + pg.id + '" title="Ein-/Ausklappen">' + icon("chevron-right") + "</button>"
 			: '<span class="notion-tree-caret spacer"></span>';
-		return '<div class="notion-tree-row' + (pg.kind === "heft" ? " is-heft" : "") + '" data-page="' + pg.id + '" style="--tree-depth:' + r.depth + '">' +
+		const { iconHtml, title } = splitTreeIconTitle(pg);
+		return '<div class="notion-tree-row' + (pg.kind === "heft" ? " is-heft" : "") + (r.depth === 0 ? " is-root" : "") + '" data-page="' + pg.id + '" style="--tree-depth:' + r.depth + '">' +
 			caret +
 			(pg.coverImg
 				? '<span class="notion-tree-icon has-img" data-coverimg="' + U.esc(pg.coverImg) + '"></span>'
-				: '<span class="notion-tree-icon">' + pageIcon(pg) + "</span>") +
-			'<span class="notion-tree-title">' + U.esc(pg.title || "Ohne Titel") + "</span>" +
+				: '<span class="notion-tree-icon">' + iconHtml + "</span>") +
+			'<span class="notion-tree-title">' + U.esc(title) + "</span>" +
 			'<span class="notion-tree-meta">' + rowMeta(pg) + "</span>" + (rowActions ? rowActions(pg) : "") + "</div>";
 	}).join("");
 }
@@ -250,14 +265,30 @@ function renderNotionTree(main) {
 	const smart = S.libSmart || null;
 	const res = STATE.libraryNotionTree(smart, null, q);
 	const notionMeta = (pg) => treeMetaHtml(pg, U.fmtDate(pg.updated));
-	const smartDefs = [["all", "Alle", res.all], ["fav", "Favoriten", res.fav], ["pdf", "PDFs", res.pdf], ["tpl", "Vorlagen", res.tpl]];
-	const tabs = '<div class="lib-tabs seg">' + smartDefs.map(([id, label, n]) =>
-		'<button class="lib-tab' + ((smart === id || (!smart && id === "all")) ? " active" : "") + '" data-libsmart="' + id + '">' + U.esc(label) + '<span class="lib-tab-n">' + n + "</span></button>").join("") + "</div>";
+	const activeSmart = smart && smart !== "all" ? smart : null;
+	const smartDefs = [["all", "Alle", res.all], ["fav", "Favoriten", res.fav], ["pdf", "PDFs", res.pdf], ["tpl", "Vorlagen", res.tpl]]
+		.filter(([id, , n]) => id === "all" || n > 0 || activeSmart === id);
+	const tabs = smartDefs.length > 1
+		? '<div class="lib-tabs seg">' + smartDefs.map(([id, label, n]) =>
+			'<button class="lib-tab' + ((smart === id || (!smart && id === "all")) ? " active" : "") + '" data-libsmart="' + id + '">' + U.esc(label) + '<span class="lib-tab-n">' + n + "</span></button>").join("") + "</div>"
+		: "";
+	const pages = STATE.activePages();
+	const wsStats = new Map();
+	for (const p of pages) {
+		const ws = p.workspace || p.ws || "default";
+		const cur = wsStats.get(ws) || { pages: 0, hefte: 0 };
+		if (p.kind === "heft") cur.hefte++; else cur.pages++;
+		wsStats.set(ws, cur);
+	}
+	const fmtStats = (st) => st
+		? st.pages + " " + (st.pages === 1 ? "Seite" : "Seiten") + (st.hefte ? " · " + st.hefte + " " + (st.hefte === 1 ? "Heft" : "Hefte") : "")
+		: "";
 	let html = '<div class="library lib-docs lib-notion-tree" data-key="lib:notion">' + libToolbarHtml(tabs, libSearchHtml("Seiten suchen…")) + '<div class="lib-body">';
 	for (const sec of res.sections) {
 		const rows = renderTreeRowsFromCore(sec.rows, notionMeta);
 		if (!rows) continue;
-		html += treeSectionHtml(sec.workspaceName, rows);
+		const st = wsStats.get(sec.workspaceId) || (res.sections.length === 1 ? { pages: pages.filter((p) => p.kind !== "heft").length, hefte: pages.filter((p) => p.kind === "heft").length } : null);
+		html += treeSectionHtml(sec.workspaceName, rows, fmtStats(st));
 	}
 	if (!html.includes("notion-tree-row")) html += '<div class="empty small">Keine Seiten für diesen Filter</div>';
 	U.morph(main, html + "</div></div>");
@@ -353,9 +384,12 @@ export function renderHefteShelf(main) {
 		const pg = S.pages[item.id];
 		return pg ? libCardHtml(pg).replace('class="lib-card"', 'class="lib-card gn-card" draggable="true" data-gnitem="p:' + pg.id + '" data-gnorder="' + item.order + '"') : "";
 	}).join("");
+	const folderCount = view.items.filter((i) => i.kind === "folder").length;
+	const heftCount = view.items.length - folderCount;
+	const shelfMeta = (folderCount ? folderCount + " Ordner · " : "") + heftCount + " " + (heftCount === 1 ? "Heft" : "Hefte");
 	let html = '<div class="library lib-docs lib-shelf gn-shelf" data-key="lib:shelf">' + libToolbarHtml('<div class="lib-crumbs gn-crumbs">' + crumbs + "</div>",
-			libSearchHtml("Hefte suchen") +
-			'<button class="primary" data-libshelfnew="1">' + icon("plus", "i-lead") + "Neu</button>") +
+			libSearchHtml("Hefte suchen…") +
+			'<button class="primary" data-libshelfnew="1">' + icon("plus", "i-lead") + "Neu</button>", shelfMeta) +
 		'<div class="lib-body"><div class="lib-grid gn-grid" data-gndrop-root="1">' + cards + "</div>" +
 		(view.items.length ? "" : '<div class="empty small">' + (q ? "Keine Treffer" : (current ? "Dieser Ordner ist leer." : "Noch keine Hefte oder Ordner.")) + "</div>") +
 		'<p class="hint lib-shelf-hint">Ziehe Hefte auf Ordner zum Einsortieren. Ziehe Ordner auf Ordner, um Unterordner anzulegen. Die Reihenfolge hier ist unabhängig von Notion.</p></div></div>';
@@ -388,7 +422,7 @@ export function renderArchiveLibrary(main) {
 	for (const sec of res.sections) {
 		const rows = renderTreeRowsFromCore(sec.rows, archiveMeta, archiveActions);
 		if (!rows) continue;
-		html += treeSectionHtml(sec.workspaceName, rows);
+		html += treeSectionHtml(sec.workspaceName, rows, res.sections.length === 1 ? res.all + (res.all === 1 ? " Eintrag" : " Einträge") : "");
 	}
 	if (!html.includes("notion-tree-row")) html += '<div class="empty small">Keine Treffer für diese Suche im Archiv.</div>';
 	U.morph(main, html + "</div></div>");
