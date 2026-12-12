@@ -31,7 +31,7 @@ enum class LibraryMode(val label: String, @DrawableRes val icon: Int) {
 }
 
 data class TreeRow(val page: PageSummary, val depth: Int, val hasKids: Boolean, val collapsed: Boolean)
-data class TreeSectionData(val workspace: WorkspaceInfo, val rows: List<TreeRow>)
+data class TreeSectionData(val workspace: WorkspaceInfo, val rows: List<TreeRow>, val pageCount: Int, val heftCount: Int)
 data class NotionLoaded(val all: Int, val fav: Int, val pdf: Int, val tpl: Int, val sections: List<TreeSectionData>)
 data class ArchiveLoaded(val all: Int, val page: Int, val heft: Int, val shown: List<PageSummary>)
 
@@ -41,7 +41,7 @@ sealed interface ShelfEntry {
     data class Heft(val page: PageSummary, val pages: Int) : ShelfEntry { override val key = "p:${page.id}" }
 }
 
-data class ShelfLoaded(val path: List<HeftFolder>, val entries: List<ShelfEntry>, val total: Int, val rootFolders: List<HeftFolder>)
+data class ShelfLoaded(val path: List<HeftFolder>, val entries: List<ShelfEntry>, val folderCount: Int, val heftCount: Int, val total: Int, val rootFolders: List<HeftFolder>)
 
 /** Bibliothek (web/library.js & LibraryScreen.swift): Notion-Baum, Heft-Regal und Archiv. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -65,8 +65,19 @@ class LibraryViewModel(val store: ImpalaStore) : ViewModel() {
     val notionData: StateFlow<NotionLoaded?> = combine(_smartFilter, _query) { f, q -> f to q }.flatMapLatest { (smart, q) ->
         store.query(Touches.any(Touches.pagesMeta, Touches.ui)) { core ->
             val v = core.libraryNotionView(smart, q)
+            val allPages = core.recentPages(UInt.MAX_VALUE)
+            val wsPages = HashMap<String, Int>()
+            val wsHefte = HashMap<String, Int>()
+            for (p in allPages) {
+                val ws = p.workspaceId.ifEmpty { "default" }
+                if (p.kind == PageKind.HEFT) wsHefte[ws] = (wsHefte[ws] ?: 0) + 1
+                else wsPages[ws] = (wsPages[ws] ?: 0) + 1
+            }
             val sections = v.sections.map { sec ->
-                TreeSectionData(sec.workspace, sec.rows.map { r -> TreeRow(r.page, r.depth.toInt(), r.hasKids, r.collapsed) })
+                val wsId = sec.workspace.id.ifEmpty { "default" }
+                val pCount = wsPages[wsId] ?: if (v.sections.size == 1) allPages.count { it.kind != PageKind.HEFT } else 0
+                val hCount = wsHefte[wsId] ?: if (v.sections.size == 1) allPages.count { it.kind == PageKind.HEFT } else 0
+                TreeSectionData(sec.workspace, sec.rows.map { r -> TreeRow(r.page, r.depth.toInt(), r.hasKids, r.collapsed) }, pCount, hCount)
             }
             NotionLoaded(v.allCount.toInt(), v.favCount.toInt(), v.pdfCount.toInt(), v.tplCount.toInt(), sections)
         }
@@ -77,7 +88,7 @@ class LibraryViewModel(val store: ImpalaStore) : ViewModel() {
             val s = core.libraryHeftShelf(id, "all", q)
             val entries = s.folders.map { ShelfEntry.Folder(it.folder, it.count.toInt()) } +
                 s.shown.map { ShelfEntry.Heft(it.page, it.pagesCount.toInt()) }
-            ShelfLoaded(s.crumbs, entries, entries.size, core.heftFolders(null))
+            ShelfLoaded(s.crumbs, entries, s.folders.size, s.shown.size, entries.size, core.heftFolders(null))
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -94,6 +105,7 @@ class LibraryViewModel(val store: ImpalaStore) : ViewModel() {
     fun openFolder(id: String?) { _folder.value = id }
     fun toggleTreeOpen(row: TreeRow) = launch { store.write { it.setTreeOpen(row.page.id, row.collapsed) } }
 
+    suspend fun createPage(): String = store.write { it.createPage("", "", null, null) }
     suspend fun importPdf(name: String, bytes: ByteArray): String = store.importPdfPage(name, bytes)
     fun createFolder(title: String) = launch { store.write { it.heftFolderCreate(title.trim(), _folder.value) } }
     fun deleteFolder(id: String) = launch {
@@ -130,6 +142,12 @@ class LibraryViewModel(val store: ImpalaStore) : ViewModel() {
 
     companion object {
         var initialMode = LibraryMode.NOTION
-        val COVER_PRESETS = listOf("sunset" to (0xFFFF9A4D to 0xFFFF5F6D), "ocean" to (0xFF2B5876 to 0xFF4E4376), "forest" to (0xFF134E5E to 0xFF71B280), "grape" to (0xFF6A11CB to 0xFF2575FC), "mono" to (0xFF3A3A3A to 0xFF101010))
+        val COVER_PRESETS = listOf(
+            "sunset" to (0xFFC48467 to 0xFF9D5A41),
+            "ocean" to (0xFF4F6D93 to 0xFF2F4668),
+            "forest" to (0xFF8BA67C to 0xFF5D7A55),
+            "grape" to (0xFF9A6B8C to 0xFF6C4461),
+            "mono" to (0xFF32302E to 0xFF1F1D1B),
+        )
     }
 }

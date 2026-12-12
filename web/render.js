@@ -589,7 +589,7 @@ function rowHtml(pg, depth, wsId, openTabs) {
 		(hasKids ? `<button class="row-chevron${collapsed ? "" : " open"}" data-collapse="${pg.id}" title="Ein-/Ausklappen">▸</button>` : '<span class="row-chevron spacer"></span>') +
 		(S.renamingPageId === pg.id
 			? `<input class="row-rename-input" data-renamename="${esc(pg.id)}" value="${esc(pg.title)}" autocomplete="off">`
-			: `<span class="row-title">${pageIconHtml(pg, "")}${esc(pg.title)}</span>`) +
+			: `<span class="row-title">${pageIconHtml(pg)}${esc(pg.title)}</span>`) +
 		(tabOpen ? '<span class="row-tabdot" aria-hidden="true"></span>' : "") +
 		`<button class="row-add" data-pagemenu="${pg.id}" title="Weitere Optionen">⋯</button>` +
 		`<button class="row-add" data-addchild="${pg.id}" title="Unterseite anlegen">+</button>` +

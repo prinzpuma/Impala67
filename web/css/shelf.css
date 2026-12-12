@@ -7,8 +7,8 @@
 	--gn-book-h: 244px;
 	--gn-folder-h: 152px;
 	--gn-ledge: 10px;
-	--gn-row-h: 314px;
-	--gn-row-gap: 32px;
+	--gn-row-h: 304px;
+	--gn-row-gap: 24px;
 }
 @media (max-width: 600px) {
 	.lib-docs { --gn-book-h: 176px; --gn-folder-h: 108px; --gn-row-h: 244px; --gn-row-gap: 20px }
@@ -77,7 +77,10 @@
 .lib-folder.tone-rose { --folder: #9c6b6b }
 .lib-folder.tone-slate { --folder: #646c78 }
 .lib-folder-visual { position: relative; height: var(--gn-folder-h); margin-top: calc(var(--gn-book-h) - var(--gn-folder-h)); filter: drop-shadow(0 12px 22px rgb(0 0 0 / .36)); transition: transform var(--motion-fast) var(--ease-out), filter var(--motion-fast) ease }
-.lib-folder:hover .lib-folder-visual { transform: translateY(-4px); filter: drop-shadow(0 18px 28px rgb(0 0 0 / .46)) }
+@media (hover: hover) { .lib-folder:hover .lib-folder-visual { transform: translateY(-4px); filter: drop-shadow(0 18px 28px rgb(0 0 0 / .46)) } }
+.lib-folder:active .lib-folder-visual { transform: translateY(-1px) scale(.975) }
+body.light .lib-folder-visual { filter: drop-shadow(0 10px 18px rgb(40 32 20 / .2)) }
+@media (hover: hover) { body.light .lib-folder:hover .lib-folder-visual { filter: drop-shadow(0 16px 24px rgb(40 32 20 / .28)) } }
 .lib-folder-visual::after { content: ""; position: absolute; inset: 16px 0 0; border-radius: 6px 14px 14px 14px; background: var(--folder-back) }
 .lib-folder-tab { position: absolute; z-index: 1; top: 4px; left: 0; width: 42%; height: 22px; border-radius: 10px 12px 0 0; background: var(--folder-back) }
 .lib-folder-visual::before { content: none }
@@ -87,11 +90,11 @@
 	inset: 28px 0 0;
 	border-radius: 10px 14px 14px 14px;
 	background: linear-gradient(170deg, color-mix(in srgb, var(--folder) 88%, #fff), var(--folder));
-	box-shadow: inset 0 1px 0 rgb(255 255 255 / .24), 0 -1px 4px rgb(0 0 0 / .16);
+	box-shadow: inset 0 1px 0 rgb(255 255 255 / .28), 0 -2px 6px rgb(0 0 0 / .22);
 }
 .lib-folder-body::after { content: none }
 .lib-folder-name { margin-top: calc(var(--gn-ledge) + 12px); overflow: hidden; color: var(--gn-ink); font-size: var(--text-base); font-weight: var(--weight-strong); text-overflow: ellipsis; white-space: nowrap }
-.lib-folder-count { margin-top: 3px; color: var(--text2); opacity: .7; font-size: var(--text-xs) }
+.lib-folder-count { margin-top: 3px; color: var(--text2); opacity: .82; font-size: var(--text-xs) }
 /* ⋯ rechts neben dem Namen, erscheint beim Überfahren (Touch: immer) */
 .gn-folder-more { position: absolute; right: -4px; top: calc(var(--gn-book-h) + var(--gn-ledge) + 4px); width: 28px; height: 28px; opacity: 0 }
 .gn-folder:hover .gn-folder-more, .gn-folder-more:focus-visible, body.is-touch .gn-folder-more { opacity: 1 }

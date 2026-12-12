@@ -268,7 +268,7 @@ function renderNotionTree(main) {
 	const pages = STATE.activePages();
 	const wsStats = new Map();
 	for (const p of pages) {
-		const ws = p.workspace || p.ws || "default";
+		const ws = p.workspaceId || p.workspace || p.ws || "default";
 		const cur = wsStats.get(ws) || { pages: 0, hefte: 0 };
 		if (p.kind === "heft") cur.hefte++; else cur.pages++;
 		wsStats.set(ws, cur);
@@ -276,13 +276,14 @@ function renderNotionTree(main) {
 	const fmtStats = (st) => st
 		? st.pages + " " + (st.pages === 1 ? "Seite" : "Seiten") + (st.hefte ? " · " + st.hefte + " " + (st.hefte === 1 ? "Heft" : "Hefte") : "")
 		: "";
+	const defaultWs = S.currentWorkspaceId || Object.keys(S.workspaces)[0] || "default";
 	let html = '<div class="library lib-docs lib-notion-tree" data-key="lib:notion">' + libToolbarHtml(tabs,
 			libSearchHtml("Seiten suchen…") +
-			'<button type="button" class="icon-btn lib-new-btn" data-newpage="1" title="Neue Seite" aria-label="Neue Seite">' + icon("plus") + "</button>") + '<div class="lib-body">';
+			'<button type="button" class="icon-btn lib-new-btn" data-newpage="' + U.esc(defaultWs) + '" title="Neue Seite" aria-label="Neue Seite">' + icon("plus") + "</button>") + '<div class="lib-body">';
 	for (const sec of res.sections) {
 		const rows = renderTreeRowsFromCore(sec.rows, notionMeta);
 		if (!rows) continue;
-		const st = wsStats.get(sec.workspaceId) || (res.sections.length === 1 ? { pages: pages.filter((p) => p.kind !== "heft").length, hefte: pages.filter((p) => p.kind === "heft").length } : null);
+		const st = res.sections.length > 1 ? wsStats.get(sec.workspaceId) : null;
 		html += treeSectionHtml(sec.workspaceName, rows, fmtStats(st));
 	}
 	if (!html.includes("notion-tree-row")) html += '<div class="empty small">Keine Seiten für diesen Filter</div>';
@@ -420,7 +421,7 @@ export function renderArchiveLibrary(main) {
 	for (const sec of res.sections) {
 		const rows = renderTreeRowsFromCore(sec.rows, archiveMeta, archiveActions);
 		if (!rows) continue;
-		html += treeSectionHtml(sec.workspaceName, rows, res.sections.length === 1 ? res.all + (res.all === 1 ? " Eintrag" : " Einträge") : "");
+		html += treeSectionHtml(sec.workspaceName, rows, res.sections.length > 1 ? sec.rows.length + (sec.rows.length === 1 ? " Eintrag" : " Einträge") : "");
 	}
 	if (!html.includes("notion-tree-row")) html += '<div class="empty small">Keine Treffer für diese Suche im Archiv.</div>';
 	U.morph(main, html + "</div></div>");

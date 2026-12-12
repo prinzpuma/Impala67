@@ -26,11 +26,30 @@ enum Impala {
     /// Seitenleiste: im Hellen warmgrau #EFEDE8, dunkel aus dem gewählten Dunkel-Stil.
     static var sidebar: Color { dynamic(light: 0xEFEDE8) { ($0.sidebarHex, 1) } }
     static var surface: Color { dynamic(light: 0x3C321E, lightAlpha: 0.06) { ($0.surfaceHex, $0.surfaceAlpha) } }
+    static var surfaceHover: Color { dynamic(light: 0x3C321E, lightAlpha: 0.08) { ($0.surfaceHex, $0.surfaceHoverAlpha) } }
     static var surfaceSubtle: Color { dynamic(light: 0x3C321E, lightAlpha: 0.04) { ($0.surfaceHex, 0.04) } }
+    /// --accent-soft: dezente Akzentfläche (Heft-Kachel, Heft-Marke).
+    static var accentSoft: Color { accent.opacity(0.14) }
     /// --selected: aktive Zeile, aktive Pille, aktiver Tab.
     static var activeTint: Color { accent.opacity(0.16) }
-    /// --accent-border (Rückseite der Lernkarte, „Heute fällig“).
+    /// --accent-border (Rückseite der Lernkarte, „Heute fällig“, aktiver Filter-Chip).
     static var accentBorder: Color { accent.opacity(0.36) }
+    /// --seg-on: aktiver Knopf in einem Segment-Umschalter.
+    static var segOn: Color {
+        Color(uiColor: UIColor { traits in
+            if traits.userInterfaceStyle == .dark {
+                let s = AppDarkStyle.current
+                func ch(_ v: UInt32, _ sh: UInt32) -> CGFloat { CGFloat((v >> sh) & 0xFF) / 255 }
+                return UIColor(
+                    red: ch(s.textHex, 16) * 0.12 + ch(s.panelHex, 16) * 0.88,
+                    green: ch(s.textHex, 8) * 0.12 + ch(s.panelHex, 8) * 0.88,
+                    blue: ch(s.textHex, 0) * 0.12 + ch(s.panelHex, 0) * 0.88,
+                    alpha: 1
+                )
+            }
+            return UIColor(hex: 0xFFFFFF)
+        })
+    }
     /// Heftpapier (in beiden Modi hell, wie in der PWA).
     static let paper = Color(uiColor: UIColor(hex: 0xFBF8F1))
 
@@ -146,6 +165,8 @@ enum AppDarkStyle: String, CaseIterable, Identifiable {
     }
 
     var surfaceAlpha: CGFloat { self == .oled ? 0.06 : 0.055 }
+
+    var surfaceHoverAlpha: CGFloat { self == .oled ? 0.085 : 0.08 }
 
     var edgeHex: UInt32 {
         switch self {
@@ -376,6 +397,7 @@ enum Radius {
 
 /// --text-* (pt = px der PWA).
 enum TextSize {
+    static let xxs: CGFloat = 11
     static let xs: CGFloat = 12
     static let sm: CGFloat = 13
     static let base: CGFloat = 14
@@ -390,6 +412,7 @@ enum Space {
     static let s2: CGFloat = 8
     static let s3: CGFloat = 12
     static let s4: CGFloat = 16
+    static let s5: CGFloat = 20
     static let s6: CGFloat = 24
 
     /// Dichte-abhängiger vertikaler Abstand (Kompakt vs. Komfortabel wie in der PWA).
