@@ -84,7 +84,7 @@ body.density-compact .row { min-height: 24px; padding: 2px 5px; gap: 5px }
 	transition: color var(--motion-fast) ease, opacity var(--motion-fast) ease, transform var(--motion-fast) ease;
 }
 .row-icon:not([class*="ic-col-"]) { color: var(--text2) }
-.row-icon[class*="ic-col-"] { opacity: .9 }
+.row-icon[class*="ic-col-"] { opacity: .82 }
 .row:hover .row-icon:not([class*="ic-col-"]) { opacity: .95; color: var(--text) }
 .row:hover .row-icon[class*="ic-col-"] { opacity: 1 }
 .row.active .row-icon:not([class*="ic-col-"]) { opacity: 1; color: var(--accent) }

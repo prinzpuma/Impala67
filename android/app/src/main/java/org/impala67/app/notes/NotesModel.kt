@@ -105,15 +105,15 @@ fun iconDrawable(name: String): Int = when (name) {
     else -> R.drawable.ic_i_note
 }
 
-/** Icon-Farbe passend zu Dark- und Lightmode (`tokens.css` `--ic-*`). */
+/** Icon-Farbe passend zu Dark- und Lightmode (`tokens.css` `--ic-*`, gedämpft). */
 fun iconColorTint(colorName: String, c: ImpalaColors, fallback: Color = c.text2): Color = when (colorName) {
     "accent" -> c.accent
-    "blue" -> if (c.isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)
-    "violet" -> if (c.isDark) Color(0xFFA78BFA) else Color(0xFF7C3AED)
-    "green" -> if (c.isDark) Color(0xFF4ADE80) else Color(0xFF16A34A)
-    "orange" -> if (c.isDark) Color(0xFFFB923C) else Color(0xFFEA580C)
-    "red" -> if (c.isDark) Color(0xFFF87171) else Color(0xFFDC2626)
-    "teal" -> if (c.isDark) Color(0xFF2DD4BF) else Color(0xFF0D9488)
+    "blue" -> if (c.isDark) Color(0xFF7DA6D6) else Color(0xFF3B6EA5)
+    "violet" -> if (c.isDark) Color(0xFFA693C9) else Color(0xFF6D5994)
+    "green" -> if (c.isDark) Color(0xFF7CB38E) else Color(0xFF3D7A55)
+    "orange" -> if (c.isDark) Color(0xFFD49A6A) else Color(0xFFB06A36)
+    "red" -> if (c.isDark) Color(0xFFCF8282) else Color(0xFFA64D4D)
+    "teal" -> if (c.isDark) Color(0xFF72B0AD) else Color(0xFF367A78)
     else -> fallback
 }
 
