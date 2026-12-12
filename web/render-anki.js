@@ -89,7 +89,7 @@ function deckTreeHtml() {
 			const due = entry.dueNow;
 			const neu = entry.new;
 			const chevron = hasKids
-				? '<button class="row-chevron' + (isCollapsed ? "" : " open") + '" data-collapse="' + U.esc(key) + '" title="Ein-/Ausklappen">▸</button>'
+				? '<button class="row-chevron' + (isCollapsed ? "" : " open") + '" data-collapse="' + U.esc(key) + '" title="Ein-/Ausklappen">' + icon("chevron-right") + '</button>'
 				: '<span class="row-chevron spacer"></span>';
 			const menuOpen = S.deckMenuOpenName === name && S.deckMenuLocation === "sidebar";
 			const renaming = S.renamingDeck === name;
@@ -101,7 +101,7 @@ function deckTreeHtml() {
 				(due ? '<span class="deck-badge due" title="fällig">' + due + "</span>" : "") +
 				(neu ? '<span class="deck-badge" title="neu">' + neu + "</span>" : "") +
 				'<button type="button" class="row-add" draggable="false" data-deckmenu="' + U.esc(name) + '" title="Weitere Optionen">' + icon("dots") + '</button>' +
-				'<button type="button" class="row-add" draggable="false" data-decksub="' + U.esc(name) + '" title="Unterstapel anlegen">+</button>' +
+				'<button type="button" class="row-add" draggable="false" data-decksub="' + U.esc(name) + '" title="Unterstapel anlegen">' + icon("plus") + '</button>' +
 				(menuOpen ? deckMenuHtml(name) : "") +
 				"</div>";
 		}).join("");

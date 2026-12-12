@@ -32,7 +32,7 @@ import { canGoBack, canGoForward } from "./nav-history.js";
 import { BACKUP } from "./backup-status.js";
 import { isConflictPage, loadPendingConflicts, openConflictResolver, resolveConflict } from "./conflict-flow.js";
 import { lernanalyseParts } from "./lernanalyse.js";
-import { icon, lead, pageIcon } from "./icons.js";
+import { icon, lead, pageIcon, treePageIcon, stripLeadingEmoji } from "./icons.js";
 import { UI } from "./ui.js";
 import { renderChat, parkFullChat, renderFullChat, renderMainChatLog, openChangePreview, renderPendingChip } from "./render-chat.js";
 import { relatedSlotHtml, hydrateRelated } from "./related-pages.js";
@@ -390,7 +390,7 @@ function renderModelMenu() {
 
 function wsHeadHtml(ws) {
 	const key = "ws:" + ws.id;
-	return `<div class="ws-head"><button class="row-chevron ws-chevron${COLLAPSE.isCollapsed(key) ? "" : " open"}" data-collapse="${key}" title="Ein-/Ausklappen">▸</button><span class="ws-name">${esc(ws.name)}</span><button class="mini" data-newpage="${ws.id}" title="Neue Seite in ${esc(ws.name)}">+</button></div>`;
+	return `<div class="ws-head"><button class="row-chevron ws-chevron${COLLAPSE.isCollapsed(key) ? "" : " open"}" data-collapse="${key}" title="Ein-/Ausklappen">${icon("chevron-right")}</button><span class="ws-name">${esc(ws.name)}</span><button class="ws-add" data-newpage="${ws.id}" title="Neue Seite in ${esc(ws.name)}">${icon("plus")}</button></div>`;
 }
 
 // Schnelle O(1)-Abstimmung der aktiven Zeile beim reinen Ansichtswechsel. false = Zeile nicht
@@ -468,12 +468,12 @@ function sidebarTabsHtml() {
 		} else {
 			const pg = S.pages[id];
 			if (!pg) return "";
-			tabIcon = pageIconHtml(pg, "");
-			title = pg.title || "Unbenannt";
+			tabIcon = treePageIcon(pg, false);
+			title = stripLeadingEmoji(pg.title) || "Unbenannt";
 		}
 		return `<div class="row sidebar-tab-row${isActiveTab(id) ? " active" : ""}" data-tabopen="${id}" data-key="sbtab:${id}" title="${esc(title)}">` +
-			'<span class="row-chevron spacer"></span>' +
-			`<span class="row-title">${tabIcon}${esc(title)}</span>` +
+			`<span class="row-lead">${tabIcon}</span>` +
+			`<span class="row-title"><span class="row-label">${esc(title)}</span></span>` +
 			`<button type="button" class="row-add sidebar-tab-x" data-tabclose="${id}" title="Tab schließen">${icon("x", "", 12)}</button>` +
 			"</div>";
 	}).join("");
@@ -517,7 +517,7 @@ function renderSidebar() {
 		const openTabs = inSidebarTabs ? new Set(S.tabs) : null;
 		const favs = STATE.favoritePages();
 		html = sidebarTabsHtml() + (favs.length
-			? '<div class="ws-head"><span class="ws-name">★ Favoriten</span></div>' + favs.map((p) => rowHtml(p, 0, p.workspaceId, openTabs)).join("")
+			? `<div class="ws-head"><span class="ws-name">${icon("star", "ws-icon")}Favoriten</span></div>` + favs.map((p) => rowHtml(p, 0, p.workspaceId, openTabs)).join("")
 			: "");
 		for (const ws of Object.values(S.workspaces)) {
 			html += wsHeadHtml(ws);
@@ -585,15 +585,15 @@ function rowHtml(pg, depth, wsId, openTabs) {
 	// Bewusst kein draggable: iPad startet HTML5-DnD nur per Long-Press. Verschieben läuft über
 	// Pointer-Events in app.js (ein Pfad für Maus und Touch). data-key = stabile Identität der
 	// Zeile für U.morph, auch wenn sie im Baum die Position wechselt.
-	return `<div class="row${active}${tabOpen ? " tab-open" : ""}" data-key="pg:${pg.id}" data-page="${pg.id}" style="--row-depth:${depth}">` +
-		(hasKids ? `<button class="row-chevron${collapsed ? "" : " open"}" data-collapse="${pg.id}" title="Ein-/Ausklappen">▸</button>` : '<span class="row-chevron spacer"></span>') +
+	return `<div class="row${active}${tabOpen ? " tab-open" : ""}${hasKids ? " has-kids" : ""}" data-key="pg:${pg.id}" data-page="${pg.id}" style="--row-depth:${depth}">` +
+		`<span class="row-lead">${treePageIcon(pg, hasKids)}${hasKids ? `<button class="row-chevron${collapsed ? "" : " open"}" data-collapse="${pg.id}" title="Ein-/Ausklappen">${icon("chevron-right")}</button>` : ""}</span>` +
 		(S.renamingPageId === pg.id
 			? `<input class="row-rename-input" data-renamename="${esc(pg.id)}" value="${esc(pg.title)}" autocomplete="off">`
-			: `<span class="row-title">${pageIconHtml(pg)}${esc(pg.title)}</span>`) +
+			: `<span class="row-title"><span class="row-label">${esc(stripLeadingEmoji(pg.title))}</span></span>`) +
 		(tabOpen ? '<span class="row-tabdot" aria-hidden="true"></span>' : "") +
-		`<button class="row-add" data-pagemenu="${pg.id}" title="Weitere Optionen">⋯</button>` +
-		`<button class="row-add" data-addchild="${pg.id}" title="Unterseite anlegen">+</button>` +
-		(tabOpen ? `<button class="row-add" data-tabclose="${pg.id}" title="Tab schließen">✕</button>` : "") +
+		`<button class="row-add" data-pagemenu="${pg.id}" title="Weitere Optionen">${icon("dots")}</button>` +
+		`<button class="row-add" data-addchild="${pg.id}" title="Unterseite anlegen">${icon("plus")}</button>` +
+		(tabOpen ? `<button class="row-add" data-tabclose="${pg.id}" title="Tab schließen">${icon("x")}</button>` : "") +
 		(S.pageMenuOpenId === pg.id ? pageMenuHtml(pg) : "") +
 		"</div>" + (hasKids && !collapsed && depth < 8 ? kids.map((k) => rowHtml(k, depth + 1, ws, openTabs)).join("") : "");
 }
