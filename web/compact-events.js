@@ -12,6 +12,8 @@ import { CORE } from "./rust-core.js";
 export const EVENT_LOG_COUNT_KEY = "__impala67_state_checkpoint_logcount__";
 // Ebenso lokal: { maxSeq, ids } = alle Event-ids mit seq ≤ maxSeq (Dublettenprüfung beim Import).
 export const EVENT_KNOWN_IDS_KEY = "__impala67_state_checkpoint_knownids__";
+// Ebenso lokal: { maxSeq, entries: [[seq, hash, t, bytes], ...] } = alle heftBlob-Events mit seq ≤ maxSeq.
+export const EVENT_HEFT_BLOBS_KEY = "__impala67_state_checkpoint_heftblobs__";
 
 const byLogOrder = (a, b) => (a.t < b.t ? -1 : a.t > b.t ? 1 : 0) || (a.seq || 0) - (b.seq || 0);
 
@@ -50,7 +52,21 @@ export function compactEventStore(db, minDrop, blobKeep = null) {
 				dropped++;
 				if (ev.type === "heftBlob" && ev.payload?.hash) droppedBlobs.push(String(ev.payload.hash));
 			}
-			if (dropped) { tx.objectStore("blobs").delete(EVENT_LOG_COUNT_KEY); tx.objectStore("blobs").delete(EVENT_KNOWN_IDS_KEY); }
+			if (dropped) {
+				const blobs = tx.objectStore("blobs");
+				blobs.delete(EVENT_LOG_COUNT_KEY);
+				blobs.delete(EVENT_KNOWN_IDS_KEY);
+				let topSeq = 0;
+				const entries = [];
+				for (const ev of evs) {
+					if (!keep.has(ev.seq)) continue;
+					if ((ev.seq || 0) > topSeq) topSeq = ev.seq || 0;
+					if (ev.type === "heftBlob" && ev.payload?.hash) {
+						entries.push([ev.seq, String(ev.payload.hash), String(ev.t || ""), typeof ev.payload.data === "string" ? ev.payload.data.length : -1]);
+					}
+				}
+				blobs.put({ maxSeq: topSeq, entries }, EVENT_HEFT_BLOBS_KEY);
+			}
 			floor = compacted.length ? compacted[0].t : "";
 		};
 		req.onerror = () => { try { tx.abort(); } catch {} };

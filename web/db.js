@@ -2,7 +2,7 @@
 import { U } from "./util.js";
 import { SETTINGS_SYNC } from "./settings-sync.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
-import { compactEvents, compactEventStore, EVENT_LOG_COUNT_KEY, EVENT_KNOWN_IDS_KEY } from "./compact-events.js";
+import { compactEvents, compactEventStore, EVENT_LOG_COUNT_KEY, EVENT_KNOWN_IDS_KEY, EVENT_HEFT_BLOBS_KEY } from "./compact-events.js";
 import { yieldToMain } from "./cooperative.js";
 import { scanEventStore } from "./log-scan.js";
 
@@ -280,6 +280,7 @@ export const DB = (() => {
 		STATE_CHECKPOINT_KEY,
 		EVENT_LOG_COUNT_KEY,
 		EVENT_KNOWN_IDS_KEY,
+		EVENT_HEFT_BLOBS_KEY,
 	]);
 	const prefixRange = (prefix) => IDBKeyRange.bound(prefix, prefix + "�");
 	const isStateCheckpointKey = (key) => {
@@ -326,18 +327,59 @@ export const DB = (() => {
 		});
 	}
 
-	// seq des heftBlob-Events je Hash per Cursor (nicht das ganze Log auf einmal im Speicher).
+	// PERF: Lokaler Schnappschuss aller heftBlob-Events ({ maxSeq, entries: [[seq, hash, t, bytes], ...] })
+	// im blobs-Store. Beim ersten Aufruf einmal im Worker (log-scan-worker.js), danach nur noch
+	// inkrementell ab snap.maxSeq – so liest storageCheck() nicht jedes Mal alle 60k+ Events.
+	let heftBlobIndexInFlight = null, heftBlobIndexGen = 0;
+	async function heftBlobIndex() {
+		ensureOpen();
+		if (heftBlobIndexInFlight) return heftBlobIndexInFlight;
+		const gen = heftBlobIndexGen;
+		heftBlobIndexInFlight = (async () => {
+			const [snap, top] = await Promise.all([
+				ro("blobs", (s) => s.get(EVENT_HEFT_BLOBS_KEY)).catch(() => undefined),
+				maxSeq(),
+			]);
+			if (snap && Number.isFinite(snap.maxSeq) && Array.isArray(snap.entries) && snap.maxSeq <= top) {
+				if (snap.maxSeq === top) return snap.entries;
+				const entries = snap.entries.slice();
+				let nextMax = snap.maxSeq;
+				if (top - snap.maxSeq <= 2000) {
+					const added = await ro("events", (s) => s.getAll(IDBKeyRange.lowerBound(snap.maxSeq, true)));
+					for (const ev of added || []) {
+						const seq = Number(ev?.seq) || 0;
+						if (seq > nextMax) nextMax = seq;
+						if (ev?.type === "heftBlob" && ev.payload?.hash) {
+							entries.push([seq, String(ev.payload.hash), String(ev.t || ""), typeof ev.payload.data === "string" ? ev.payload.data.length : -1]);
+						}
+					}
+				} else {
+					const part = await scanLog({ kind: "heftBlobs", afterSeq: snap.maxSeq });
+					for (const row of part.entries) entries.push(row);
+					nextMax = Math.max(nextMax, part.maxSeq || 0);
+				}
+				const maxSaved = Math.max(nextMax, top);
+				if (gen === heftBlobIndexGen) await rw("blobs", (s) => s.put({ maxSeq: maxSaved, entries }, EVENT_HEFT_BLOBS_KEY)).catch(() => {});
+				return entries;
+			}
+			const full = await scanLog({ kind: "heftBlobs" });
+			const maxSaved = Math.max(full.maxSeq || 0, top);
+			if (gen === heftBlobIndexGen) await rw("blobs", (s) => s.put({ maxSeq: maxSaved, entries: full.entries }, EVENT_HEFT_BLOBS_KEY)).catch(() => {});
+			return full.entries;
+		})();
+		try { return await heftBlobIndexInFlight; }
+		finally { heftBlobIndexInFlight = null; }
+	}
+
+	// seq des heftBlob-Events je Hash aus dem lokalen Index (statt komplettem Log-Scan).
 	async function heftBlobSeqs(hashes) {
 		ensureOpen();
 		const wanted = new Set(hashes || []);
 		const seqByHash = {};
 		if (!wanted.size) return seqByHash;
-		await walkCursor(db.transaction("events").objectStore("events"), null, (cur) => {
-			const ev = cur.value;
-			if (ev?.type === "heftBlob" && wanted.has(ev.payload?.hash) && typeof ev.payload?.data === "string") {
-				seqByHash[ev.payload.hash] = cur.key;
-			}
-		});
+		for (const [seq, hash, , bytes] of await heftBlobIndex()) {
+			if (wanted.has(hash) && bytes >= 0) seqByHash[hash] = seq;
+		}
 		return seqByHash;
 	}
 
@@ -381,16 +423,13 @@ export const DB = (() => {
 		});
 		const keep = blobKeepNow();
 		const live = keep ? new Set(keep.live) : null;
-		await walkCursor(db.transaction("events").objectStore("events"), null, (cur) => {
-			const ev = cur.value;
-			if (ev?.type === "heftBlob" && ev.payload?.hash) {
-				blobSeqs.set(cur.key, ev.payload.hash);
-				if (live && !live.has(ev.payload.hash) && String(ev.t) < keep.since) {
-					check.orphanImages++;
-					check.orphanImagesMb += String(ev.payload.data || "").length;
-				}
+		for (const [seq, hash, t, bytes] of await heftBlobIndex()) {
+			blobSeqs.set(seq, hash);
+			if (live && !live.has(hash) && t < keep.since) {
+				check.orphanImages++;
+				check.orphanImagesMb += Math.max(0, bytes);
 			}
-		});
+		}
 		check.deadPointers = parts.filter(([hash, seq]) => blobSeqs.get(seq) !== hash).length;
 		if (typeof caches !== "undefined") {
 			const seen = new Map();
@@ -595,6 +634,7 @@ export const DB = (() => {
 		const blobKeep = blobKeepNow();
 		const { dropped, droppedBlobs, floor } = (await compactInWorker(minDrop, blobKeep)) || (await compactEventStore(db, minDrop, blobKeep));
 		if (!dropped) return 0;
+		heftBlobIndexGen++;
 		forgetKnownEventIds();
 		localStorage.setItem(COMPACT_FLOOR_KEY, floor || U.now());
 		// Weggefallene Bilder dem geladenen Zustand melden, damit der nächste Checkpoint ihre Verweise aufräumt.
@@ -626,10 +666,12 @@ export const DB = (() => {
 		return new Promise((resolve, reject) => {
 			const tx = db.transaction(["events", "blobs"], "readwrite"), store = tx.objectStore("events");
 			const write = () => {
+				heftBlobIndexGen++;
 				forgetKnownEventIds();
 				// Löscht Events: Zähler und ID-Schnappschuss neu aufbauen.
 				tx.objectStore("blobs").delete(EVENT_LOG_COUNT_KEY);
 				tx.objectStore("blobs").delete(EVENT_KNOWN_IDS_KEY);
+				tx.objectStore("blobs").delete(EVENT_HEFT_BLOBS_KEY);
 				for (const event of list) { const { seq, ...clean } = event; store.add(clean); }
 			};
 			let req = null;
@@ -831,6 +873,7 @@ export const DB = (() => {
 		ensureOpen();
 		const t = db.transaction(["events", "vecs", "blobs"], "readwrite");
 		const evStore = t.objectStore("events");
+		heftBlobIndexGen++;
 		forgetKnownEventIds();
 		const evReq = evStore.getAll();
 		evReq.onsuccess = () => { for (const ev of evReq.result) if (PAGE_RESET_TYPES.has(ev.type)) evStore.delete(ev.seq); };

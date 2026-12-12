@@ -57,6 +57,23 @@ function createScan(job) {
 			result: () => found,
 		};
 	}
+	if (job?.kind === "heftBlobs") {
+		const entries = [];
+		let maxSeq = Number(job?.afterSeq) || 0;
+		return {
+			add(events) {
+				for (const ev of events) {
+					const seq = Number(ev?.seq) || 0;
+					if (seq > maxSeq) maxSeq = seq;
+					if (ev?.type === "heftBlob" && ev.payload?.hash) {
+						entries.push([seq, String(ev.payload.hash), String(ev.t || ""), typeof ev.payload.data === "string" ? ev.payload.data.length : -1]);
+					}
+				}
+			},
+			done: () => false,
+			result: () => ({ maxSeq, entries }),
+		};
+	}
 	throw new Error("Unbekannter Log-Auszug: " + job?.kind);
 }
 
@@ -65,7 +82,7 @@ function createScan(job) {
 // dazukommt, ist je nach Zeitpunkt dabei oder nicht – wie bei jedem anderen Lesezugriff.
 export async function scanEventStore(d, job) {
 	const scan = createScan(job);
-	let after = 0;
+	let after = Number(job?.afterSeq) || 0;
 	while (!scan.done()) {
 		const part = await new Promise((resolve, reject) => {
 			const req = d.transaction("events").objectStore("events").getAll(IDBKeyRange.lowerBound(after, true), SCAN_CHUNK);

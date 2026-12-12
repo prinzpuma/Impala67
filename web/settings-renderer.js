@@ -405,11 +405,11 @@ function renderApp(vm) {
 	const storage = UI.row({
 		title: "Belegter Speicher",
 		description: "Datenbank, Hefte, PDFs und Offline-Daten",
-		extra: '<span class="progress settings-meter" aria-hidden="true"><span id="settingsStorageBar"></span></span>',
-		trailing: '<span id="settingsStorageValue" class="settings-value">Wird berechnet …</span>',
+		extra: '<span class="progress settings-meter" aria-hidden="true"><span id="settingsStorageBar"' + (lastStorageUi ? ' style="width:' + Math.max(lastStorageUi.percent, 1).toFixed(1) + '%"' : "") + '></span></span>',
+		trailing: '<span id="settingsStorageValue" class="settings-value">' + e(lastStorageUi?.value || "Wird berechnet …") + '</span>',
 	}) + UI.row({
 		title: "Speicher-Kontrolle",
-		description: "Wird geprüft …",
+		description: lastStorageUi?.checkText || "Wird geprüft …",
 		descriptionId: "settingsStorageCheck",
 		descriptionLive: true,
 		trailing: UI.button("Aufräumen", { id: "btnStorageCompact" }),
@@ -468,6 +468,7 @@ export function renderSearchResults(query) {
 
 const fmtBytes = (b) => (b >= 1073741824 ? (b / 1073741824).toFixed(1).replace(".", ",") + " GB" : b >= 1048576 ? (b / 1048576).toFixed(b < 10485760 ? 1 : 0).replace(".", ",") + " MB" : Math.max(1, Math.round(b / 1024)) + " KB");
 let driveStorageCache = null; // { at, text } — Drive-Abfrage höchstens alle 5 Minuten
+let lastStorageUi = null; // { value, percent, checkText } — verhindert „Wird geprüft …“-Flackern beim Wiederöffnen
 
 export async function hydrateDriveStorage() {
 	const target = document.getElementById("driveStorageInfo");
@@ -506,8 +507,10 @@ export async function hydrateStorageUsage() {
 	if (!check) return;
 	try {
 		const c = await DB.storageCheck();
-		check.textContent = CORE.storageCheckText(c.checkpointCopies, c.checkpointCopiesBytes, c.deadPointers,
+		const checkText = CORE.storageCheckText(c.checkpointCopies, c.checkpointCopiesBytes, c.deadPointers,
 			c.orphanImages, c.orphanImagesBytes, c.duplicateCache || 0, c.duplicateCacheBytes || 0);
+		lastStorageUi = { value: text, percent, checkText };
+		check.textContent = checkText;
 	} catch (err) {
 		console.warn("Speicher-Kontrolle fehlgeschlagen:", err);
 		check.textContent = "Speicher konnte nicht geprüft werden.";
