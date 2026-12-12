@@ -121,6 +121,20 @@
 .settings-accents .accent-violet { --swatch: var(--swatch-violet) }
 .settings-accents .accent-green { --swatch: var(--swatch-green) }
 .settings-accents .accent-orange { --swatch: var(--swatch-orange) }
+/* Dunkel-Stil: 6 Mini-Vorschaukarten (Rahmen, Seitenleiste, Hauptfläche) */
+#dark-style { flex-wrap: wrap }
+#dark-style .settings-row-control { flex: 1 0 100% }
+.settings-dark-styles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); width: 100% }
+.settings-dark-styles > button { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-height: 0; padding: 8px; border-radius: var(--radius-md); background: var(--panel-solid); box-shadow: var(--shadow-card); color: var(--text2); font-size: var(--text-xs); font-weight: var(--weight-strong) }
+.settings-dark-styles > button:hover:not(:disabled) { background: var(--hover-bg); color: var(--text) }
+.settings-dark-styles > button.active { box-shadow: 0 0 0 2px var(--accent); color: var(--text) }
+.dark-style-preview { width: 100%; height: 34px; border-radius: var(--radius-xs); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); background: linear-gradient(90deg, transparent 0 4%, var(--ds-side) 4% 30%, transparent 30% 34%, var(--ds-panel) 34% 96%, transparent 96%) 0 50% / 100% 78% no-repeat, var(--ds-bg) }
+.dark-style-graphit { --ds-bg: #0c0d0f; --ds-side: #131518; --ds-panel: #1a1c20 }
+.dark-style-oled { --ds-bg: #050506; --ds-side: #0c0c0e; --ds-panel: #141417 }
+.dark-style-schiefer { --ds-bg: #090d14; --ds-side: #0f1520; --ds-panel: #161d29 }
+.dark-style-charcoal { --ds-bg: #0f0e0d; --ds-side: #161514; --ds-panel: #1e1d1b }
+.dark-style-wald { --ds-bg: #090e0c; --ds-side: #101714; --ds-panel: #16201c }
+.dark-style-nacht { --ds-bg: #0d0b14; --ds-side: #14111f; --ds-panel: #1c182a }
 
 /* ---------- KI ---------- */
 /* Status oben: „KI bereit?“ mit genau einem nächsten Schritt */

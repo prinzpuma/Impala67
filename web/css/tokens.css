@@ -87,10 +87,10 @@
 	--motion-slow: 260ms;
 
 	/* Musterfarben der Akzent-Auswahl (RGB, wie die dunklen Akzente in settings.js) */
-	--swatch-blue: 110 160 220;
-	--swatch-violet: 164 140 220;
-	--swatch-green: 120 180 130;
-	--swatch-orange: 236 128 72;
+	--swatch-blue: 92 162 246;
+	--swatch-violet: 168 136 248;
+	--swatch-green: 74 202 128;
+	--swatch-orange: 244 138 72;
 
 	/* Ebenen (z-index) – nur diese Werte verwenden */
 	--z-menu: 40;          /* Seiten-/Modell-/Kontextmenüs */
@@ -117,38 +117,38 @@
 	color-scheme: dark;
 	accent-color: var(--accent);
 
-	/* Flächen: von hinten nach vorne */
-	--app-bg: #141413;          /* hinter den Panels */
-	--panel-solid: #22211f;     /* Hauptfläche (Mitte), Karten */
-	--sidebar-bg: #1c1b1a;      /* linke Spalte */
-	--aside-bg: #1e1d1b;        /* KI-Panel */
-	--menu-bg: #2a2927;         /* schwebend: Menüs, Dialoge, Meldungen */
-	--bubble: #2d2c2a;          /* eigene Chat-Nachricht */
-	--input-bg: rgba(0, 0, 0, .25);
-	--overlay-bg: rgba(0, 0, 0, .45);
+	/* Flächen: von hinten nach vorne (Standard: Graphit) */
+	--app-bg: #0c0d0f;          /* hinter den Panels */
+	--panel-solid: #1a1c20;     /* Hauptfläche (Mitte), Karten */
+	--sidebar-bg: #131518;      /* linke Spalte */
+	--aside-bg: #15171b;        /* KI-Panel */
+	--menu-bg: #23262c;         /* schwebend: Menüs, Dialoge, Meldungen */
+	--bubble: #262a31;          /* eigene Chat-Nachricht */
+	--input-bg: rgba(0, 0, 0, .28);
+	--overlay-bg: rgba(0, 0, 0, .50);
 	--btn-bg: var(--surface-hover);              /* neutraler Knopf */
 	--btn-bg-hover: var(--surface-hover-strong);
 
 	/* Text */
-	--text: rgba(245, 244, 240, .93);
-	--text2: rgba(240, 239, 234, .66);
+	--text: rgba(243, 245, 248, .94);
+	--text2: rgba(205, 212, 222, .66);
 
 	/* Neutrale Füllungen (für Zustände, Spuren, Hintergründe) */
-	--surface-faint: rgba(255, 255, 248, .02);
-	--surface-subtle: rgba(255, 255, 248, .035);
-	--surface: rgba(255, 255, 248, .045);
-	--surface-hover: rgba(255, 255, 248, .065);
-	--surface-hover-strong: rgba(255, 255, 248, .095);
-	--surface-active: rgba(255, 255, 248, .11);
+	--surface-faint: rgba(255, 255, 255, .025);
+	--surface-subtle: rgba(255, 255, 255, .04);
+	--surface: rgba(255, 255, 255, .055);
+	--surface-hover: rgba(255, 255, 255, .08);
+	--surface-hover-strong: rgba(255, 255, 255, .115);
+	--surface-active: rgba(255, 255, 255, .14);
 
 	/* Linien */
-	--edge-soft: rgba(255, 255, 248, .07);
-	--edge: rgba(255, 255, 248, .14);
+	--edge-soft: rgba(255, 255, 255, .09);
+	--edge: rgba(255, 255, 255, .17);
 
 	/* Akzent und Status (RGB-Tripel, damit Transparenzen möglich sind) */
-	--accent-rgb: 110 160 220;
-	--danger-rgb: 232 112 98;
-	--success-rgb: 120 186 140;
+	--accent-rgb: 92 162 246;
+	--danger-rgb: 238 112 102;
+	--success-rgb: 74 202 128;
 	--warn: #e8c65a;
 	--warn-text: #e8c65a;         /* Warnschrift auf --warn-soft */
 	--on-accent: #0f1114;
@@ -166,8 +166,8 @@
 
 	/* Schatten */
 	--shadow-sm: 0 1px 3px rgba(0, 0, 0, .35);
-	--shadow-card: 0 0 0 1px var(--edge-soft), 0 1px 2px rgb(0 0 0 / .04);
-	--shadow-card-hover: 0 0 0 1px var(--edge), 0 1px 2px rgb(0 0 0 / .06);
+	--shadow-card: 0 0 0 1px var(--edge-soft), 0 2px 6px rgb(0 0 0 / .18);
+	--shadow-card-hover: 0 0 0 1px var(--edge), 0 3px 10px rgb(0 0 0 / .24);
 	--shadow-pop: 0 0 0 1px rgb(255 255 248 / .08), 0 6px 14px -4px rgb(0 0 0 / .5), 0 22px 44px -14px rgb(0 0 0 / .7);
 	--shadow-dialog: 0 0 0 1px rgb(255 255 248 / .08), 0 10px 24px -8px rgb(0 0 0 / .55), 0 40px 80px -24px rgb(0 0 0 / .8);
 	--shadow-knob: 0 0 0 1px var(--edge-soft), 0 4px 12px -6px rgb(0 0 0 / .35);
@@ -202,6 +202,115 @@
 	--book-spine: #2a2622;      /* Heftrücken */
 	--paper-ink: #2c2823;       /* Schrift auf Namensschildern (Papier ist in beiden Themen hell) */
 	--pdf-desk: #18191b;        /* Fläche hinter PDF-Seiten */
+}
+
+/* 2b. Dunkel-Stile (Einstellungen → Darstellung → Dunkel-Stil, Standard: Graphit) */
+body:not(.light)[data-dark="oled"] {
+	--app-bg: #050506;
+	--sidebar-bg: #0c0c0e;
+	--aside-bg: #101013;
+	--panel-solid: #141417;
+	--menu-bg: #1e1e23;
+	--bubble: #222228;
+	--input-bg: rgba(0, 0, 0, .42);
+	--text: rgba(247, 247, 250, .95);
+	--text2: rgba(198, 198, 210, .65);
+	--surface-faint: rgba(255, 255, 255, .03);
+	--surface-subtle: rgba(255, 255, 255, .045);
+	--surface: rgba(255, 255, 255, .06);
+	--surface-hover: rgba(255, 255, 255, .085);
+	--surface-hover-strong: rgba(255, 255, 255, .125);
+	--surface-active: rgba(255, 255, 255, .15);
+	--edge-soft: rgba(255, 255, 255, .10);
+	--edge: rgba(255, 255, 255, .19);
+	--shadow-card: 0 0 0 1px var(--edge-soft), 0 3px 10px rgb(0 0 0 / .35);
+	--pdf-desk: #0a0a0c;
+}
+
+body:not(.light)[data-dark="schiefer"] {
+	--app-bg: #090d14;
+	--sidebar-bg: #0f1520;
+	--aside-bg: #121824;
+	--panel-solid: #161d29;
+	--menu-bg: #1f293a;
+	--bubble: #222d3f;
+	--input-bg: rgba(4, 8, 16, .35);
+	--text: rgba(238, 243, 250, .94);
+	--text2: rgba(186, 199, 218, .68);
+	--surface-faint: rgba(190, 215, 255, .025);
+	--surface-subtle: rgba(190, 215, 255, .04);
+	--surface: rgba(190, 215, 255, .055);
+	--surface-hover: rgba(190, 215, 255, .08);
+	--surface-hover-strong: rgba(190, 215, 255, .12);
+	--surface-active: rgba(190, 215, 255, .15);
+	--edge-soft: rgba(190, 212, 245, .10);
+	--edge: rgba(190, 212, 245, .19);
+	--shadow-card: 0 0 0 1px var(--edge-soft), 0 2px 8px rgb(0 0 0 / .24);
+	--pdf-desk: #0d121b;
+}
+
+body:not(.light)[data-dark="charcoal"] {
+	--app-bg: #0f0e0d;
+	--sidebar-bg: #161514;
+	--aside-bg: #181715;
+	--panel-solid: #1e1d1b;
+	--menu-bg: #282623;
+	--bubble: #2c2a26;
+	--text: rgba(246, 244, 240, .94);
+	--text2: rgba(224, 219, 210, .66);
+	--surface-faint: rgba(255, 250, 242, .025);
+	--surface-subtle: rgba(255, 250, 242, .04);
+	--surface: rgba(255, 250, 242, .055);
+	--surface-hover: rgba(255, 250, 242, .08);
+	--surface-hover-strong: rgba(255, 250, 242, .115);
+	--surface-active: rgba(255, 250, 242, .14);
+	--edge-soft: rgba(255, 248, 238, .09);
+	--edge: rgba(255, 248, 238, .17);
+	--pdf-desk: #141311;
+}
+
+body:not(.light)[data-dark="wald"] {
+	--app-bg: #090e0c;
+	--sidebar-bg: #101714;
+	--aside-bg: #121a17;
+	--panel-solid: #16201c;
+	--menu-bg: #1f2d28;
+	--bubble: #23332d;
+	--input-bg: rgba(4, 12, 8, .35);
+	--text: rgba(238, 246, 242, .94);
+	--text2: rgba(186, 210, 198, .68);
+	--surface-faint: rgba(190, 240, 215, .025);
+	--surface-subtle: rgba(190, 240, 215, .04);
+	--surface: rgba(190, 240, 215, .055);
+	--surface-hover: rgba(190, 240, 215, .08);
+	--surface-hover-strong: rgba(190, 240, 215, .12);
+	--surface-active: rgba(190, 240, 215, .15);
+	--edge-soft: rgba(190, 235, 212, .10);
+	--edge: rgba(190, 235, 212, .19);
+	--shadow-card: 0 0 0 1px var(--edge-soft), 0 2px 8px rgb(0 0 0 / .24);
+	--pdf-desk: #0c1210;
+}
+
+body:not(.light)[data-dark="nacht"] {
+	--app-bg: #0d0b14;
+	--sidebar-bg: #14111f;
+	--aside-bg: #171324;
+	--panel-solid: #1c182a;
+	--menu-bg: #27223a;
+	--bubble: #2c2642;
+	--input-bg: rgba(8, 5, 18, .36);
+	--text: rgba(242, 239, 250, .94);
+	--text2: rgba(198, 190, 222, .68);
+	--surface-faint: rgba(215, 200, 255, .025);
+	--surface-subtle: rgba(215, 200, 255, .04);
+	--surface: rgba(215, 200, 255, .055);
+	--surface-hover: rgba(215, 200, 255, .08);
+	--surface-hover-strong: rgba(215, 200, 255, .12);
+	--surface-active: rgba(215, 200, 255, .15);
+	--edge-soft: rgba(210, 198, 248, .10);
+	--edge: rgba(210, 198, 248, .19);
+	--shadow-card: 0 0 0 1px var(--edge-soft), 0 2px 8px rgb(0 0 0 / .26);
+	--pdf-desk: #110e1a;
 }
 
 /* 3. Helles Thema: warmgrauer Hintergrund, weißes Papier ------------------- */

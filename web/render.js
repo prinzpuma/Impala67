@@ -186,6 +186,24 @@ function sidebarModeOf() {
 	return "files";
 }
 
+function syncTopbarPill() {
+	const tabs = document.querySelector("#sidebar .topbar-tabs");
+	const pill = tabs?.querySelector(".topbar-pill");
+	if (!tabs || !pill) return;
+	if (!tabs._pillObserver && typeof ResizeObserver !== "undefined") {
+		tabs._pillObserver = new ResizeObserver(() => syncTopbarPill());
+		tabs._pillObserver.observe(tabs);
+	}
+	const active = tabs.querySelector(".tab.active:not([hidden])");
+	if (active && active.offsetWidth > 0) {
+		pill.style.width = active.offsetWidth + "px";
+		pill.style.transform = `translateX(${active.offsetLeft}px)`;
+		pill.style.opacity = "1";
+	} else {
+		pill.style.opacity = "0";
+	}
+}
+
 function renderTopbar() {
 	const mode = sidebarModeOf();
 	const set = (id, on) => { const b = $(id); if (b) b.classList.toggle("active", on); };
@@ -199,6 +217,7 @@ function renderTopbar() {
 		zs.hidden = !ZS.enabled() && S.view !== "zeitstrahl";
 	}
 	set("btnLibrary", S.view === "library");
+	syncTopbarPill();
 }
 
 function fillAiStatusChip(chip, meta) {

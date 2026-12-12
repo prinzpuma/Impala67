@@ -84,7 +84,7 @@ window.addEventListener("pageshow", resetTransientUiLayers);
 <!-- PWA: installierbar + Offline-Cache (Service-Worker wird unten registriert) -->
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#e4e1da" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0c0d0f" media="(prefers-color-scheme: dark)">
 <!-- Favicon & Touch-Icon -->
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
@@ -123,7 +123,11 @@ window.addEventListener("pageshow", resetTransientUiLayers);
 		var motion = localStorage.getItem("impala67Motion") || "full";
 		var fontSize = localStorage.getItem("impala67FontSize") || "m";
 		var tabsPos = localStorage.getItem("impala67TabsPosition") || "top";
+		var darkBg = { graphit: "#0c0d0f", oled: "#050506", schiefer: "#090d14", charcoal: "#0f0e0d", wald: "#090e0c", nacht: "#0d0b14" };
+		var darkStyle = localStorage.getItem("impala67DarkStyle") || "graphit";
+		if (!darkBg[darkStyle]) darkStyle = "graphit";
 		document.body.classList.toggle("light", theme === "light");
+		document.body.dataset.dark = darkStyle;
 		document.body.classList.toggle("density-compact", density === "compact");
 		document.body.classList.toggle("perf-mode", motion === "reduced");
 		document.body.classList.toggle("tabs-in-sidebar", tabsPos === "sidebar");
@@ -134,7 +138,7 @@ window.addEventListener("pageshow", resetTransientUiLayers);
 		var sidebarWidth = Number(localStorage.getItem("impala67.sidebarWidth") || 0);
 		if (sidebarWidth) document.body.style.setProperty("--sidebar-w", Math.max(200, Math.min(420, sidebarWidth)) + "px");
 		document.querySelectorAll('meta[name="theme-color"]').forEach(function (m) {
-			m.content = theme === "light" ? "#e4e1da" : "#141413";
+			m.content = theme === "light" ? "#e4e1da" : darkBg[darkStyle];
 		});
 	} catch (_) { /* Private-/gesperrter Speicher: sichere CSS-Standards verwenden. */ }
 })();
@@ -171,26 +175,25 @@ window.addEventListener("pageshow", resetTransientUiLayers);
 <div id="app">
 	<aside id="sidebar">
 		<div class="topbar">
-			<button id="btnHome" class="tab active" title="Home">
-				<svg class="i" width="16" height="16" aria-hidden="true"><use href="icons.svg#home"/></svg>
-				<span class="tab-label">Home</span>
-			</button>
-			<button id="btnChatTab" class="tab" title="Chats">
-				<svg class="i" width="16" height="16" aria-hidden="true"><use href="icons.svg#chat"/></svg>
-				<span class="tab-label">Chat</span>
-			</button>
-			<!-- Karteikarten direkt rechts neben Chat (sichtbar auf Desktop) -->
-			<button id="btnAnki" class="tab" title="Karteikarten">
-				<svg class="i" width="16" height="16" aria-hidden="true"><use href="icons.svg#cards"/></svg>
-				<span class="tab-label">Karten</span>
-			</button>
-			<!-- KI-Zeitstrahl (Opt-in: Einstellungen → Lernen → Beta-Lernfunktionen; render.js blendet ein) -->
-			<button id="btnZeitstrahl" class="tab" title="KI-Zeitstrahl" hidden>
-				<svg class="i" width="16" height="16" aria-hidden="true"><use href="icons.svg#timeline"/></svg>
-				<span class="tab-label">Zeitstrahl</span>
-			</button>
-			<button id="btnSearchToggle" class="tab" title="Suchen">
-				<svg class="i" width="16" height="16" aria-hidden="true"><use href="icons.svg#search"/></svg>
+			<div class="topbar-tabs" role="tablist" aria-label="Bereiche">
+				<span class="topbar-pill" aria-hidden="true"></span>
+				<button id="btnHome" class="tab active" title="Home" aria-label="Home">
+					<svg class="i" width="18" height="18" aria-hidden="true"><use href="icons.svg#home"/></svg>
+				</button>
+				<button id="btnChatTab" class="tab" title="Chats" aria-label="Chats">
+					<svg class="i" width="18" height="18" aria-hidden="true"><use href="icons.svg#chat"/></svg>
+				</button>
+				<!-- Karteikarten direkt rechts neben Chat (sichtbar auf Desktop) -->
+				<button id="btnAnki" class="tab" title="Karteikarten" aria-label="Karteikarten">
+					<svg class="i" width="18" height="18" aria-hidden="true"><use href="icons.svg#cards"/></svg>
+				</button>
+				<!-- KI-Zeitstrahl (Opt-in: Einstellungen → Lernen → Beta-Lernfunktionen; render.js blendet ein) -->
+				<button id="btnZeitstrahl" class="tab" title="KI-Zeitstrahl" aria-label="KI-Zeitstrahl" hidden>
+					<svg class="i" width="18" height="18" aria-hidden="true"><use href="icons.svg#timeline"/></svg>
+				</button>
+			</div>
+			<button id="btnSearchToggle" class="tab" title="Suchen" aria-label="Suchen">
+				<svg class="i" width="18" height="18" aria-hidden="true"><use href="icons.svg#search"/></svg>
 			</button>
 		</div>
 		<nav id="tree"></nav>

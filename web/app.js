@@ -129,6 +129,7 @@ const ALLOW_EMPTY_DATA = new Set(["overlayClose", "conflictopen", "iconset", "co
 const PRE_DATA_ACTIONS = indexActions({
 	overlayClose: () => closeOverlay(),
 	accent: (t) => SETTINGS.handleAppearanceSelect("accent", t.dataset.accent),
+	darkstyle: (t) => SETTINGS.handleAppearanceSelect("darkstyle", t.dataset.darkstyle),
 	removeattachment: () => CHAT_FULLSCREEN.handleRemoveAttachment(),
 	removecontext: () => { S.sideContextOff = S.currentPageId; RENDER.renderChat(); },
 	chatrename: (t) => {

@@ -250,12 +250,19 @@ function renderAi() {
 // ---------- Darstellung ----------
 function renderAppearance(vm) {
 	const theme = vm.followSystemTheme ? "system" : vm.theme;
+	const darkStyles = [
+		["graphit", "Graphit"], ["oled", "OLED"], ["schiefer", "Schiefer"],
+		["charcoal", "Charcoal"], ["wald", "Wald"], ["nacht", "Nachtviolett"],
+	];
+	const darkStyleButtons = '<div class="settings-dark-styles" role="group" aria-label="Dunkel-Stil">' + darkStyles.map(([value, label]) =>
+		'<button type="button" data-darkstyle="' + value + '" class="dark-style-' + value + (vm.darkStyle === value ? " active" : "") + '" aria-pressed="' + (vm.darkStyle === value) + '"><span class="dark-style-preview" aria-hidden="true"></span><span>' + label + "</span></button>").join("") + "</div>";
 	const accents = [["blue", "Blau"], ["violet", "Violett"], ["green", "Grün"], ["orange", "Orange"]];
 	const accentButtons = '<div class="settings-accents" role="group" aria-label="Akzentfarbe">' + accents.map(([value, label]) =>
 		'<button type="button" data-accent="' + value + '" class="accent-' + value + (vm.accent === value ? " active" : "") + '" aria-pressed="' + (vm.accent === value) + '" aria-label="' + label + '" title="' + label + '"></button>').join("") + "</div>";
 	const design = UI.row({ id: "theme", title: "Erscheinungsbild", description: theme === "system" ? "Folgt automatisch deinem Gerät" : "Manuell festgelegt", trailing: UI.segmented("themeSegments", [
 		{ value: "system", label: "System", id: "btnThemeSystem" }, { value: "light", label: "Hell", id: "btnThemeLight" }, { value: "dark", label: "Dunkel", id: "btnThemeDark" },
 	], theme, "Erscheinungsbild") }) +
+		UI.row({ id: "dark-style", title: "Dunkel-Stil", description: "Farbpalette für den dunklen Modus", trailing: darkStyleButtons }) +
 		UI.row({ id: "accent", title: "Akzentfarbe", description: "Für Auswahl, Fokus und wichtige Aktionen", trailing: accentButtons }) +
 		UI.row({ id: "density", title: "Darstellungsdichte", description: "Komfortabel ist der Standard, Kompakt zeigt mehr auf einmal", trailing: UI.segmented("densitySegments", [
 			{ value: "comfortable", label: "Komfortabel", id: "btnDensityComfortable" }, { value: "compact", label: "Kompakt", id: "btnDensityCompact" },

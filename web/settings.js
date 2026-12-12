@@ -29,11 +29,21 @@ const rowVal = (row, sel) => { const el = row.querySelector(sel); return el ? el
 // Bewegung nicht durch den Sync überschrieben werden. Akzent als RGB-Tripel je Theme; Hell ist
 // kräftiger, damit Weiß darauf mind. 4,5:1 Kontrast hat.
 const ACCENT_THEMES = {
-	blue:   { dark: "110 160 220", light: "38 104 176" },
-	orange: { dark: "236 128 72", light: "196 84 32" },
-	violet: { dark: "164 140 220", light: "112 84 170" },
-	green:  { dark: "120 180 130", light: "52 120 78" },
+	blue:   { dark: "92 162 246", light: "38 104 176" },
+	orange: { dark: "244 138 72", light: "196 84 32" },
+	violet: { dark: "168 136 248", light: "112 84 170" },
+	green:  { dark: "74 202 128", light: "52 120 78" },
 };
+
+const DARK_STYLE_BG = {
+	graphit: "#0c0d0f",
+	oled: "#050506",
+	schiefer: "#090d14",
+	charcoal: "#0f0e0d",
+	wald: "#090e0c",
+	nacht: "#0d0b14",
+};
+const DEFAULT_DARK_STYLE = "graphit";
 
 const LEGACY_ANCHORS = {
 	ki: "ai-models", home: "home-name", look: "theme", backup: "backup", update: "updates",
@@ -42,7 +52,7 @@ const LEGACY_ANCHORS = {
 };
 
 const APPEARANCE_KEYS = {
-	accent: "impala67Accent", density: "impala67Density", motion: "impala67Motion",
+	accent: "impala67Accent", darkstyle: "impala67DarkStyle", density: "impala67Density", motion: "impala67Motion",
 	fontsize: "impala67FontSize", tabspos: "impala67TabsPosition", tabsposition: "impala67TabsPosition",
 	overlearn: "impala67Overlearn", confidence: "impala67Confidence", telemetry: "impala67Telemetry",
 	breakReminder: BREAK_REMINDER_KEY, impala67BreakReminder: BREAK_REMINDER_KEY, tabStyle: "impala67TabStyle",
@@ -104,6 +114,8 @@ export function applyAppearance() {
 	installSystemThemeListener();
 	const ls = localStorage;
 	const isLight = resolvedTheme() === "light";
+	const rawDark = ls.getItem("impala67DarkStyle") || DEFAULT_DARK_STYLE;
+	const darkStyle = DARK_STYLE_BG[rawDark] ? rawDark : DEFAULT_DARK_STYLE;
 	const density = ls.getItem("impala67Density") || DEFAULT_DENSITY;
 	const motion = ls.getItem("impala67Motion") || "full";
 	const accent = ACCENT_THEMES[ls.getItem("impala67Accent") || "blue"] || ACCENT_THEMES.blue;
@@ -112,8 +124,9 @@ export function applyAppearance() {
 	const { classList, style } = document.body;
 
 	classList.toggle("light", isLight);
+	document.body.dataset.dark = darkStyle;
 	for (const m of document.querySelectorAll('meta[name="theme-color"]')) {
-		m.content = isLight ? "#e4e1da" : "#141413";
+		m.content = isLight ? "#e4e1da" : DARK_STYLE_BG[darkStyle];
 	}
 	classList.toggle("density-compact", density === "compact");
 	classList.toggle("perf-mode", motion === "reduced");
@@ -126,8 +139,8 @@ export function applyAppearance() {
 	const rgb = isLight ? accent.light : accent.dark;
 	style.setProperty("--accent-rgb", rgb);
 	style.setProperty("--accent", `rgb(${rgb})`);
-	style.setProperty("--accent-soft", isLight ? `color-mix(in srgb, rgb(${rgb}) 14%, var(--panel-solid))` : `rgb(${rgb} / .14)`);
-	style.setProperty("--accent-border", `rgb(${rgb} / ${isLight ? ".36" : ".25"})`);
+	style.setProperty("--accent-soft", isLight ? `color-mix(in srgb, rgb(${rgb}) 14%, var(--panel-solid))` : `rgb(${rgb} / .15)`);
+	style.setProperty("--accent-border", `rgb(${rgb} / ${isLight ? ".36" : ".32"})`);
 }
 
 export function applyTheme() { applyAppearance(); }
@@ -186,6 +199,7 @@ function settingsViewModel() {
 		version: getAppVersion(),
 		followSystemTheme: followsSystemTheme(),
 		theme: resolvedTheme(),
+		darkStyle: DARK_STYLE_BG[ls.getItem("impala67DarkStyle")] ? ls.getItem("impala67DarkStyle") : DEFAULT_DARK_STYLE,
 		accent: ls.getItem("impala67Accent") || "blue",
 		density: ls.getItem("impala67Density") || DEFAULT_DENSITY,
 		motion: ls.getItem("impala67Motion") || "full",
