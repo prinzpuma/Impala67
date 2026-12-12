@@ -467,8 +467,14 @@ function sidebarTabsHtml() {
 		} else {
 			const pg = S.pages[id];
 			if (!pg) return "";
-			tabIcon = pageIcon(pg, "note", "row-icon");
+			const ic = resolvePageIcon(pg, false);
+			const colCls = ic.color ? " ic-col-" + ic.color : "";
 			title = pageTitle(pg, "Unbenannt");
+			return `<div class="row sidebar-tab-row${isActiveTab(id) ? " active" : ""}" data-tabopen="${id}" data-key="sbtab:${id}" title="${esc(title)}">` +
+				`<span class="row-lead${colCls}"><span class="row-dot" aria-hidden="true"></span></span>` +
+				`<span class="row-title"><span class="row-label">${esc(title)}</span></span>` +
+				`<button type="button" class="row-add sidebar-tab-x" data-tabclose="${id}" title="Tab schließen">${icon("x", "", 12)}</button>` +
+				"</div>";
 		}
 		return `<div class="row sidebar-tab-row${isActiveTab(id) ? " active" : ""}" data-tabopen="${id}" data-key="sbtab:${id}" title="${esc(title)}">` +
 			`<span class="row-lead">${tabIcon}</span>` +
@@ -581,11 +587,13 @@ function rowHtml(pg, depth, wsId, openTabs) {
 	const hasKids = kids.length > 0;
 	const collapsed = COLLAPSE.isCollapsed(pg.id);
 	const tabOpen = openTabs !== null && openTabs.has(pg.id);
+	const ic = resolvePageIcon(pg, hasKids);
+	const colCls = ic.color ? " ic-col-" + ic.color : "";
 	// Bewusst kein draggable: iPad startet HTML5-DnD nur per Long-Press. Verschieben läuft über
 	// Pointer-Events in app.js (ein Pfad für Maus und Touch). data-key = stabile Identität der
 	// Zeile für U.morph, auch wenn sie im Baum die Position wechselt.
 	return `<div class="row${active}${tabOpen ? " tab-open" : ""}${hasKids ? " has-kids" : ""}" data-key="pg:${pg.id}" data-page="${pg.id}" style="--row-depth:${depth}">` +
-		`<span class="row-lead">${pageIcon(pg, "note", "row-icon", hasKids)}${hasKids ? `<button class="row-chevron${collapsed ? "" : " open"}" data-collapse="${pg.id}" title="Ein-/Ausklappen">${icon("chevron-right")}</button>` : ""}</span>` +
+		`<span class="row-lead${colCls}"><span class="row-dot" aria-hidden="true"></span>${hasKids ? `<button class="row-chevron${collapsed ? "" : " open"}" data-collapse="${pg.id}" title="Ein-/Ausklappen">${icon("chevron-right")}</button>` : ""}</span>` +
 		(S.renamingPageId === pg.id
 			? `<input class="row-rename-input" data-renamename="${esc(pg.id)}" value="${esc(pg.title)}" autocomplete="off">`
 			: `<span class="row-title"><span class="row-label">${esc(pageTitle(pg))}</span></span>`) +

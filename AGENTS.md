@@ -90,3 +90,7 @@ Vor jeder Änderung klären, wo sie landen muss:
   - **Heft-Vorlagen**: `impala_heft_add_pages` (Bild/PDF als festliegende Seitenvorlage einfügen, Wiederholungen werden erkannt, nur PWA), `impala_heft_delete_pages` (Heftseiten löschen, mit Inhalt nur per `allow_content`)
   - **Speicher**: `impala_storage_report`, `impala_storage_cleanup`
 - **Entwickler-Workflow**: Der Agent prüft Features und Fehler direkt im echten Browser-Tab und liest Messwerte aus. Der Nutzer muss dafür keine manuellen Testschritte machen.
+- **UI- & Design-Prototyping LIVE per MCP (`impala_eval`) — PFLICHT-TURBO bei Design-Entscheidungen**:
+  - Wenn die MCP-Bridge mit der offenen App des Nutzers verbunden ist (`impala_targets`), UI-, Farb-, Abstands-, Animations- oder Layout-Varianten **SOFORT live im offenen Browser-Tab per `impala_eval` injizieren** (temporäres `<style id="...">` oder kleine Floating-Umschaltleiste mit den Varianten + `✕`-Schließen-Button), statt erst blind Dateien umzubauen, zu deployen oder statische Screenshots hin- und herzuschicken.
+  - **Keine Nutzdaten anfassen** (keine `STATE.dispatch`-Aufrufe ohne ausdrückliche Bitte des Nutzers) – reine CSS-/DOM-Vorschau auf den echten Seiten des Nutzers!
+  - Erst wenn der Nutzer im eigenen Tab die beste Variante live ausgewählt und bestätigt hat, die finale Lösung sauber ins Repo (PWA, ggf. Kern + Android/iPad) übernehmen und pushen. Das spart Minuten pro Iteration und verhindert Fehlversuche.

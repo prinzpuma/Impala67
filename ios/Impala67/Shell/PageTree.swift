@@ -217,14 +217,23 @@ private struct TreePageRow<MenuContent: View>: View {
     let onAddChild: (NewPageChoice) -> Void
 
     @AppStorage(AppDensity.key) private var density = AppDensity.standard.rawValue
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
+        let resolved = PageStyle.resolve(page, hasKids: hasKids)
+        let hasColor = !resolved.color.isEmpty
+        let leadColor = PageStyle.color(resolved.color, scheme: scheme, fallback: active ? Impala.accent : Impala.text2)
         HStack(spacing: Space.s1) {
             Group {
-                if hasKids { Chevron(open: !collapsed, action: onToggle) } else { Color.clear }
+                if hasKids {
+                    Chevron(open: !collapsed, color: leadColor, action: onToggle)
+                } else {
+                    Circle()
+                        .fill(leadColor.opacity(hasColor || active ? 0.9 : 0.42))
+                        .frame(width: hasColor ? 7 : 5, height: hasColor ? 7 : 5)
+                }
             }
             .frame(width: 22, height: 22)
-            PageIcon(page: page, size: 15, hasKids: hasKids, defaultColor: active ? Impala.accent : Impala.text2)
             Text(PageStyle.title(page))
                 .font(.system(size: TextSize.sm, weight: (active || tabOpen) ? .medium : .regular))
                 .foregroundStyle((active || tabOpen) ? Impala.text : Impala.text2)
@@ -275,12 +284,13 @@ private struct TreePageRow<MenuContent: View>: View {
 
 struct Chevron: View {
     let open: Bool
+    var color: Color = Impala.text2
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Icon("chevron-right", size: 12)
-                .foregroundStyle(Impala.text2)
+            Icon("chevron-right", size: 15)
+                .foregroundStyle(color)
                 .rotationEffect(.degrees(open ? 90 : 0))
                 .frame(width: 22, height: 22)
                 .contentShape(Rectangle())

@@ -50,9 +50,9 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.impala67.app.R
-import org.impala67.app.notes.pageIconRes
-import org.impala67.app.notes.pageIconTint
+import org.impala67.app.notes.iconColorTint
 import org.impala67.app.notes.pageTitle
+import org.impala67.app.notes.resolvedPageIcon
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
@@ -134,13 +134,21 @@ fun DeskTreePageRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        if (item.hasKids) Chevron(open = !collapsed, onToggle) else Spacer(Modifier.width(18.dp))
-        Icon(
-            painterResource(pageIconRes(page, isDb = isDb, hasKids = item.hasKids)),
-            null,
-            Modifier.size(15.dp),
-            tint = pageIconTint(page, c, isDb = isDb, hasKids = item.hasKids, fallback = if (active) c.accent else c.text2),
-        )
+        val resolved = resolvedPageIcon(page, isDb = isDb, hasKids = item.hasKids)
+        val hasColor = resolved.color.isNotEmpty()
+        val leadTint = iconColorTint(resolved.color, c, fallback = if (active) c.accent else c.text2)
+        if (item.hasKids) {
+            Chevron(open = !collapsed, onToggle, tint = leadTint)
+        } else {
+            Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                Box(
+                    Modifier
+                        .size(if (hasColor) 7.dp else 5.dp)
+                        .clip(CircleShape)
+                        .background(leadTint.copy(alpha = if (hasColor || active) 0.9f else 0.42f)),
+                )
+            }
+        }
         if (renaming) {
             RenameField(pageTitle(page), Modifier.weight(1f).padding(start = Space.s1)) { actions.renamed(page, it) }
         } else {
@@ -229,11 +237,16 @@ internal fun MenuEntry(
 
 /** Kleiner Pfeil (`.row-chevron`), gedreht, wenn offen. Trefferfläche 24 dp. */
 @Composable
-internal fun Chevron(open: Boolean, onToggle: () -> Unit, labels: Pair<String, String> = "Einklappen" to "Ausklappen") {
-    Box(Modifier.size(24.dp).clip(RoundedCornerShape(Radius.xs)).clickable(onClick = onToggle), contentAlignment = Alignment.Center) {
+internal fun Chevron(
+    open: Boolean,
+    onToggle: () -> Unit,
+    labels: Pair<String, String> = "Einklappen" to "Ausklappen",
+    tint: Color = Impala.colors.text2,
+) {
+    Box(Modifier.size(22.dp).clip(RoundedCornerShape(Radius.xs)).clickable(onClick = onToggle), contentAlignment = Alignment.Center) {
         Icon(
             painterResource(R.drawable.ic_i_chevron_right), if (open) labels.first else labels.second,
-            Modifier.size(12.dp).rotate(if (open) 90f else 0f), tint = Impala.colors.text2,
+            Modifier.size(15.dp).rotate(if (open) 90f else 0f), tint = tint,
         )
     }
 }
