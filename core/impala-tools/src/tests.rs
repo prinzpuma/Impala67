@@ -166,3 +166,66 @@ fn chats_aus_dem_kontext() {
     assert_eq!(r["totalMatches"], 1, "{r}");
     assert_eq!(r["results"][0]["chatTitle"], "Lernplan");
 }
+
+#[test]
+fn suche_filter_und_backlinks() {
+    let mut h = Mem::default();
+    let s1 = h.page("Semester 1", None);
+    let s3 = h.page("Semester 3", None);
+    let alt = h.page("Mechanik Alt", Some(&s1));
+    let neu = h.page("Spannungstensor", Some(&s3));
+    let index = h.page("Übersicht", Some(&s3));
+    h.m.apply_local(Model::local_event(
+        "pageUpdate",
+        json!({ "id": alt, "patch": { "content": "Spannung im Stab", "archived": true } }),
+        "e-alt",
+        "2026-06-01T10:00:00.000Z",
+    ));
+    h.m.apply_local(Model::local_event(
+        "pageUpdate",
+        json!({ "id": neu, "patch": { "content": "Spannung im 3D-Körper" } }),
+        "e-neu",
+        "2026-12-07T10:00:00.000Z",
+    ));
+    h.m.apply_local(Model::local_event(
+        "pageUpdate",
+        json!({ "id": index, "patch": { "content": "Siehe auch Spannungstensor für 3D-Spannung." } }),
+        "e-idx",
+        "2026-12-10T10:00:00.000Z",
+    ));
+    let c = ctx();
+
+    // parent + archived=false + since + sort=updated + id/updated in Treffern
+    let (r, _) = run_flat(&mut h, &c, "search", &json!({ "query": "Spannung", "parent": "Semester 3", "sort": "updated" })).unwrap();
+    let res = r["results"].as_array().unwrap();
+    assert_eq!(res.len(), 2, "{r}");
+    assert_eq!(res[0]["id"], index);
+    assert_eq!(res[0]["updated"], "2026-12-10");
+    assert_eq!(res[1]["id"], neu);
+
+    let (r, _) = run_flat(&mut h, &c, "search", &json!({ "query": "Spannung", "archived": true })).unwrap();
+    assert_eq!(r["totalMatches"], 1, "{r}");
+    assert_eq!(r["results"][0]["id"], alt);
+
+    let (r, _) = run_flat(&mut h, &c, "search", &json!({ "query": "Spannung", "since": "2026-12-08" })).unwrap();
+    assert_eq!(r["totalMatches"], 1, "{r}");
+    assert_eq!(r["results"][0]["id"], index);
+
+    // Backlinks beim Lesen + Einzel-String-Toleranz (`title` statt `titles`)
+    let (r, _) = run_flat(&mut h, &c, "read_pages", &json!({ "title": "Spannungstensor" })).unwrap();
+    assert_eq!(r["pages"][0]["backlinks"], json!(["Übersicht"]), "{r}");
+    let (r, _) = run_flat(&mut h, &c, "read_pages", &json!({ "ids": [index] })).unwrap();
+    assert!(r["pages"][0].get("backlinks").is_none(), "{r}");
+
+    // list_pages mit since & limit
+    let (r, _) = run_flat(&mut h, &c, "list_pages", &json!({ "parent": "Semester 3", "since": "2026-12-08", "limit": 1 })).unwrap();
+    assert_eq!(r["pages"].as_array().unwrap().len(), 1, "{r}");
+    assert_eq!(r["pages"][0]["id"], index);
+
+    // headings bei abgeschnittener langer Seite
+    let lang = h.page("Lang", None);
+    let body = format!("# Intro\n{}\n## Zweiter Teil\n```md\n## Ignorieren\n```\n### Detail\n", "x".repeat(12_000));
+    h.dispatch("pageUpdate", json!({ "id": lang, "patch": { "content": body } })).unwrap();
+    let (r, _) = run_flat(&mut h, &c, "read_pages", &json!({ "ids": [lang] })).unwrap();
+    assert_eq!(r["pages"][0]["headings"], json!(["# Intro", "## Zweiter Teil", "### Detail"]), "{r}");
+}

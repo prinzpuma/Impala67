@@ -40,12 +40,14 @@ pub fn flat_call(name: &str, a: &Value) -> Option<Result<(&'static str, Value), 
     };
     let titles_or_ids = |tool: &str| -> Result<Vec<Value>, String> {
         let mut items = vec![];
-        for key in ["titles", "ids"] {
+        for key in ["titles", "ids", "title", "id"] {
             if let Some(v) = s(key) {
-                let Some(arr) = v.as_array() else {
-                    return Err(format!("{tool}: {key} muss eine Liste sein."));
-                };
-                items.extend(arr.iter().cloned());
+                match v {
+                    Value::Array(arr) => items.extend(arr),
+                    Value::String(st) if !st.trim().is_empty() => items.push(Value::String(st)),
+                    Value::String(_) => {}
+                    _ => return Err(format!("{tool}: {key} muss eine Liste oder ein Titel sein.")),
+                }
             }
         }
         if items.is_empty() {
@@ -54,7 +56,7 @@ pub fn flat_call(name: &str, a: &Value) -> Option<Result<(&'static str, Value), 
         Ok(items)
     };
     Some(match name {
-        "search" => inspect("search", &["query", "semantic"]),
+        "search" => inspect("search", &["query", "semantic", "parent", "since", "sort", "archived"]),
         "read_pages" => {
             let titles = match titles_or_ids("read_pages") {
                 Ok(v) => v,
@@ -66,7 +68,7 @@ pub fn flat_call(name: &str, a: &Value) -> Option<Result<(&'static str, Value), 
             Ok(("inspect", Value::Object(m)))
         }
         "list_pages" if a.get("archived").and_then(Value::as_bool) == Some(true) => inspect("archived", &[]),
-        "list_pages" => inspect("pages", &["query", "parent"]),
+        "list_pages" => inspect("pages", &["query", "parent", "since", "limit"]),
         "get_context" => inspect("context", &[]),
         "list_cards" if a.get("due").and_then(Value::as_bool) == Some(true) => inspect("due", &[]),
         "list_cards" => inspect("cards", &["deck", "query", "limit"]),
@@ -195,7 +197,11 @@ mod tests {
     fn lesen_wird_inspect() {
         let (t, a) = flat_call("read_pages", &json!({ "titles": ["A"] })).unwrap().unwrap();
         assert_eq!((t, a), ("inspect", json!({ "kind": "page", "titles": ["A"] })));
-        assert!(flat_call("read_pages", &json!({ "titles": "A" })).unwrap().is_err());
+        let (_, a) = flat_call("read_pages", &json!({ "titles": "A" })).unwrap().unwrap();
+        assert_eq!(a, json!({ "kind": "page", "titles": ["A"] }));
+        let (_, a) = flat_call("read_pages", &json!({ "title": "A" })).unwrap().unwrap();
+        assert_eq!(a, json!({ "kind": "page", "titles": ["A"] }));
+        assert!(flat_call("read_pages", &json!({})).unwrap().is_err());
         let (_, a) = flat_call("read_pages", &json!({ "titles": ["A"], "find": "Early", "offset": 9 })).unwrap().unwrap();
         assert_eq!(a, json!({ "kind": "page", "titles": ["A"], "find": "Early", "offset": 9 }));
         let (_, a) = flat_call("list_cards", &json!({ "due": true })).unwrap().unwrap();
