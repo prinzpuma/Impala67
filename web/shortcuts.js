@@ -106,7 +106,7 @@ export function wireShortcuts() {
 				const idx = n === 9 ? S.tabs.length - 1 : n - 1;
 				if (idx >= 0 && idx < S.tabs.length) {
 					e.preventDefault();
-					TABS.openPage(S.tabs[idx]);
+					TABS.openPage(S.tabs[idx], { switchTab: true });
 					return;
 				}
 			}

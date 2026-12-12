@@ -81,7 +81,10 @@ fun EntryProviderScope<NavKey>.appEntries(nav: ShellNav, store: ImpalaStore, pre
         GraphScreen(store, prefs, onStudyDeck = { deck -> nav.go(TopLevel.Study); nav.open(ReviewRoute(deck)) }, onToast = nav::toast)
     }
     entry<DailyRoute> { DailyScreen(store, onOpenDay = nav::openDaily) }
-    entry<PdfRoute> { PdfViewer(store, it.fileId, it.title, onToggleFullscreen = { nav.immersive = !nav.immersive }) }
+    entry<PdfRoute> {
+        androidx.compose.runtime.DisposableEffect(it.fileId) { onDispose { nav.immersive = false } }
+        PdfViewer(store, it.fileId, it.title, onToggleFullscreen = { nav.immersive = !nav.immersive })
+    }
     entry<SearchRoute> {
         SearchScreen(
             store,

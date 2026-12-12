@@ -1,6 +1,5 @@
 package org.impala67.app.study
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +67,6 @@ fun ReviewScreen(store: ImpalaStore, deck: String?, onExit: () -> Unit, modifier
     val haptics = LocalHapticFeedback.current
     var editing by remember { mutableStateOf(false) }
     var options by remember { mutableStateOf(false) }
-    BackHandler(onBack = onExit)
 
     val s = state
     val focus = remember { FocusRequester() }

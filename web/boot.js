@@ -221,7 +221,7 @@ export async function initApp() {
 	// Schlüssel aus dem Link. Ein fremder Link hätte sonst alle Notizen abgegriffen.
 	async function applyPairingHash(hash) {
 		if (!hash || !hash.startsWith("#cf-pair=")) return false;
-		const clearHash = () => history.replaceState?.(null, "", location.pathname + location.search);
+		const clearHash = () => history.replaceState?.(history.state, "", location.pathname + location.search);
 		try {
 			const decoded = JSON.parse(decodeURIComponent(escape(atob(hash.slice(9)))));
 			if (!decoded.url || !decoded.key) return false;

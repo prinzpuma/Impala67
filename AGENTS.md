@@ -68,7 +68,7 @@ Vor jeder Änderung klären, wo sie landen muss:
 - **Testen je Version**:
   - **PWA**: betroffene Einzeltests (`node --test test/<name>.test.mjs`), Live-Prüfung über die MCP-Bridge; `npm run verify` nur bei Bedarf.
   - **Kern**: `cd core && cargo test -p <crate>` und `cargo clippy -p <crate> --all-targets -- -D warnings`.
-  - **Android**: `cd android && ./gradlew assembleDebug` muss bauen (Emulator/Details: `android/PORTING.md` §6).
+  - **Android**: APK (`cd android && ./gradlew assembleDebug`) **nur nach Rückfrage** beim Nutzer bauen (Emulator/Details: `android/PORTING.md` §6).
   - **iPad**: baut nur auf macOS – unter Windows/Linux die Bindings erzeugen, die App baut `ios-build.yml`. Auf dem Gerät über die MCP-Bridge (WLAN) prüfen, Ablauf: `docs/IPAD-TESTAUFTRAG.md`.
 - **Keine ungefragten Tests**: Neue Testdateien (`test/*.test.mjs`) nur auf ausdrücklichen Wunsch anlegen. Sonst über bestehende Tests, gezielte Checks oder die MCP-Live-Bridge verifizieren.
 

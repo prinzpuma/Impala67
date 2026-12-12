@@ -78,7 +78,7 @@ const HOME_ACTIONS = dict({
 	newpage: () => newPageFlow(S.currentWorkspaceId || firstKey(S.workspaces) || "default", null),
 	newchat: () => startNewChat(),
 	chats: () => { S.sidebarMode = "chats"; RENDER.render(); },
-	library: () => { S.view = "library"; S.libFolder = null; RENDER.render(); },
+	library: () => TABS.openView("library"),
 	cards: () => openAnki("study", null),
 	backup: () => SETTINGS.handleBackupNow(),
 	"backup-now": (t) => backupFromHome(t),
@@ -191,7 +191,7 @@ const PRE_DATA_ACTIONS = indexActions({
 		if (pg) S.currentWorkspaceId = pg.workspaceId || "default";
 		TABS.openHomeOverview();
 	},
-	tabopen: (t) => TABS.openPage(t.dataset.tabopen, { replaceHistory: true }),
+	tabopen: (t) => TABS.openPage(t.dataset.tabopen, { switchTab: true }),
 	tabclose: (t) => TABS.closeTab(t.dataset.tabclose),
 	tabnew: () => SEARCH.openNewTabMenu(),
 });

@@ -24,12 +24,21 @@ final class ShellModel {
     private(set) var active: String?
     var sidebarMode: SidebarMode = .files
     var sheet: ShellSheet?
-    /// Bibliothek statt des aktiven Tabs im Hauptbereich (wie `S.view = "library"` der PWA); jedes
-    /// Öffnen eines Tabs oder der Startseite schließt sie wieder.
+    /// Bibliothek statt des aktiven Tabs im Hauptbereich (`"library"` im Verlauf).
     private(set) var libraryOpen = false
 
     func openLibrary() {
-        libraryOpen.toggle()
+        guard !libraryOpen else { return }
+        sidebarMode = .files
+        libraryOpen = true
+        active = nil
+        if activeSlot != nil {
+            homeHistory = TabHistory.home(Self.libraryTarget)
+            activeSlot = nil
+        } else {
+            pushHistory(Self.libraryTarget)
+        }
+        refreshTabInfos()
     }
     /// Karteikarten: Ansicht des Tabs `anki:main`, Stapel-Dialoge, Karten-Editor.
     let cards = CardsModel()
@@ -49,22 +58,66 @@ final class ShellModel {
 
     private static let maxTabs = 12
 
-    // Navigations-Verlauf wie die PWA (`tabs.js` / `nav-history.js` / `btnNavBack` / `btnNavForward`):
-    // "home" ist die feste Basis (Index 0). Gelöschte/ungültige Seiten werden übersprungen.
-    private var history: [String] = []
-    private var historyIndex = -1
+    // Tabspezifischer Navigations-Verlauf (wie `web/nav-history.js` / `web/tabs.js`):
+    // Jeder Tab hat seinen eigenen Verlauf mit "home" als festem Anfang (Index 0).
+    // Gelöschte/ungültige Seiten werden übersprungen.
+    private struct TabHistory {
+        var entries: [String]
+        var index: Int
+
+        static func home(_ first: String? = nil) -> TabHistory {
+            if let first, first != "home" {
+                return TabHistory(entries: ["home", first], index: 1)
+            }
+            return TabHistory(entries: ["home"], index: 0)
+        }
+    }
+
+    static let libraryTarget = "library"
+
+    private var tabHistories: [String: TabHistory] = [:]
+    private var homeHistory = TabHistory.home()
+    private var activeSlot: String?
+    private var initialized = false
     private(set) var hasBackHistory = false
     private(set) var hasForwardHistory = false
 
+    private var currentHistory: TabHistory {
+        if let slot = activeSlot, let h = tabHistories[slot] { return h }
+        return homeHistory
+    }
+
+    private func updateCurrentHistory(_ body: (inout TabHistory) -> Void) {
+        if let slot = activeSlot, var h = tabHistories[slot] {
+            body(&h)
+            tabHistories[slot] = h
+        } else {
+            body(&homeHistory)
+        }
+    }
+
+    private func ensureTabHistory(_ tab: String) {
+        if tabHistories[tab] == nil {
+            tabHistories[tab] = TabHistory.home(tab)
+        }
+    }
+
+    private func moveTabHistory(from oldId: String, to newId: String) {
+        guard oldId != newId else { return }
+        if let h = tabHistories.removeValue(forKey: oldId) {
+            tabHistories[newId] = h
+        }
+        if activeSlot == oldId { activeSlot = newId }
+    }
+
     var canGoBack: Bool {
         if sheet != nil { return true }
-        if libraryOpen { return true }
-        if active == Self.cardsTab && cards.view != .decks { return true }
+        if !libraryOpen && active == Self.cardsTab && cards.view != .decks { return true }
         return hasBackHistory
     }
 
     var canGoForward: Bool {
-        if sheet != nil || libraryOpen { return false }
+        if sheet != nil { return false }
         return hasForwardHistory
     }
 
@@ -73,26 +126,20 @@ final class ShellModel {
             sheet = nil
             return
         }
-        if libraryOpen {
-            libraryOpen = false
-            return
-        }
-        if active == Self.cardsTab && cards.view != .decks {
+        if !libraryOpen && active == Self.cardsTab && cards.view != .decks {
             withAnimation(.smooth) { cards.view = .decks }
             return
         }
         let prev = prevValidIndex()
-        guard prev >= 0 && prev < historyIndex else { return }
-        historyIndex = prev
-        navigateTarget(history[historyIndex], push: false)
+        guard prev >= 0 else { return }
+        stepHistory(to: prev)
     }
 
     func goForward() {
-        guard sheet == nil && !libraryOpen else { return }
+        guard sheet == nil else { return }
         let next = nextValidIndex()
-        guard next >= 0 && next < history.count else { return }
-        historyIndex = next
-        navigateTarget(history[historyIndex], push: false)
+        guard next >= 0 else { return }
+        stepHistory(to: next)
     }
 
     func handleEscape() {
@@ -101,7 +148,7 @@ final class ShellModel {
             return
         }
         if libraryOpen {
-            libraryOpen = false
+            goBack()
             return
         }
         if active == Self.cardsTab && cards.view != .decks {
@@ -111,7 +158,9 @@ final class ShellModel {
     }
 
     private func validEntrySet(for entries: [String]) -> (pages: [String: PageSummary], chatTitles: [String: String]) {
-        let pageIds = Array(Set(entries.filter { $0 != "home" && $0 != Self.cardsTab && !$0.hasPrefix("chat:") }))
+        let pageIds = Array(Set(entries.filter {
+            $0 != "home" && $0 != Self.libraryTarget && $0 != Self.cardsTab && !$0.hasPrefix("chat:")
+        }))
         let summaries = pageIds.isEmpty ? [] : store.core.pageSummaries(ids: pageIds)
         let pages = Dictionary(summaries.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let chatTitles: [String: String] = entries.contains { $0.hasPrefix("chat:") }
@@ -120,71 +169,66 @@ final class ShellModel {
     }
 
     private func isValidEntry(_ id: String, pages: [String: PageSummary], chatTitles: [String: String]) -> Bool {
-        if id == "home" || id == Self.cardsTab { return true }
+        if id == "home" || id == Self.libraryTarget || id == Self.cardsTab { return true }
         if id.hasPrefix("chat:") { return chatTitles[String(id.dropFirst(5))] != nil }
         return pages[id] != nil
     }
 
     private func prevValidIndex() -> Int {
-        guard historyIndex > 0 else { return -1 }
-        let (pages, chats) = validEntrySet(for: Array(history[0..<historyIndex]))
-        var i = historyIndex - 1
-        while i >= 0 && !isValidEntry(history[i], pages: pages, chatTitles: chats) { i -= 1 }
-        return i
+        let h = currentHistory
+        guard h.index > 0 else { return -1 }
+        let (pages, chats) = validEntrySet(for: Array(h.entries[0..<h.index]))
+        var i = h.index - 1
+        while i > 0 && !isValidEntry(h.entries[i], pages: pages, chatTitles: chats) { i -= 1 }
+        return max(i, 0)
     }
 
     private func nextValidIndex() -> Int {
-        guard historyIndex + 1 < history.count else { return -1 }
-        let (pages, chats) = validEntrySet(for: Array(history[(historyIndex + 1)...]))
-        var i = historyIndex + 1
-        while i < history.count && !isValidEntry(history[i], pages: pages, chatTitles: chats) { i += 1 }
-        return i < history.count ? i : -1
+        let h = currentHistory
+        guard h.index + 1 < h.entries.count else { return -1 }
+        let (pages, chats) = validEntrySet(for: Array(h.entries[(h.index + 1)...]))
+        var i = h.index + 1
+        while i < h.entries.count && !isValidEntry(h.entries[i], pages: pages, chatTitles: chats) { i += 1 }
+        return i < h.entries.count ? i : -1
     }
 
     private func refreshHistoryValidity() {
-        let (pages, chats) = validEntrySet(for: history)
+        let h = currentHistory
+        let (pages, chats) = validEntrySet(for: h.entries)
         var back = false
-        var i = historyIndex - 1
+        var i = h.index - 1
         while i >= 0 {
-            if isValidEntry(history[i], pages: pages, chatTitles: chats) { back = true; break }
+            if isValidEntry(h.entries[i], pages: pages, chatTitles: chats) { back = true; break }
             i -= 1
         }
         var fwd = false
-        var j = historyIndex + 1
-        while j < history.count {
-            if isValidEntry(history[j], pages: pages, chatTitles: chats) { fwd = true; break }
+        var j = h.index + 1
+        while j < h.entries.count {
+            if isValidEntry(h.entries[j], pages: pages, chatTitles: chats) { fwd = true; break }
             j += 1
         }
         hasBackHistory = back
         hasForwardHistory = fwd
     }
 
-    private func pushHistory(_ target: String) {
-        if historyIndex >= 0 && historyIndex < history.count && history[historyIndex] == target { return }
-        if historyIndex < history.count - 1 {
-            history.removeSubrange((historyIndex + 1)...)
+    private func pushEntry(_ target: String, into h: inout TabHistory) {
+        if h.index >= 0 && h.index < h.entries.count && h.entries[h.index] == target { return }
+        if h.index < h.entries.count - 1 {
+            h.entries.removeSubrange((h.index + 1)...)
         }
-        history.append(target)
-        if history.count > 40 {
-            if history.first == "home" {
-                history.remove(at: 1)
+        h.entries.append(target)
+        if h.entries.count > 40 {
+            if h.entries.first == "home" {
+                h.entries.remove(at: 1)
             } else {
-                history.removeFirst()
+                h.entries.removeFirst()
             }
         }
-        historyIndex = history.count - 1
+        h.index = h.entries.count - 1
     }
 
-    private func replaceHistory(_ target: String) {
-        guard historyIndex >= 0 && historyIndex < history.count else {
-            pushHistory(target)
-            return
-        }
-        if history[historyIndex] == "home" {
-            pushHistory(target)
-        } else {
-            history[historyIndex] = target
-        }
+    private func pushHistory(_ target: String) {
+        updateCurrentHistory { pushEntry(target, into: &$0) }
     }
 
     struct HistoryItem: Identifiable {
@@ -195,13 +239,14 @@ final class ShellModel {
     }
 
     func backHistoryItems() -> [HistoryItem] {
-        guard historyIndex > 0 else { return [] }
-        let (pages, chats) = validEntrySet(for: Array(history[0..<historyIndex]))
+        let h = currentHistory
+        guard h.index > 0 else { return [] }
+        let (pages, chats) = validEntrySet(for: Array(h.entries[0..<h.index]))
         var items: [HistoryItem] = []
-        var i = historyIndex - 1
+        var i = h.index - 1
         while i >= 0 && items.count < 8 {
-            if isValidEntry(history[i], pages: pages, chatTitles: chats) {
-                items.append(historyItem(at: i, pages: pages, chatTitles: chats))
+            if isValidEntry(h.entries[i], pages: pages, chatTitles: chats) {
+                items.append(historyItem(at: i, in: h.entries, pages: pages, chatTitles: chats))
             }
             i -= 1
         }
@@ -209,23 +254,27 @@ final class ShellModel {
     }
 
     func forwardHistoryItems() -> [HistoryItem] {
-        guard historyIndex + 1 < history.count else { return [] }
-        let (pages, chats) = validEntrySet(for: Array(history[(historyIndex + 1)...]))
+        let h = currentHistory
+        guard h.index + 1 < h.entries.count else { return [] }
+        let (pages, chats) = validEntrySet(for: Array(h.entries[(h.index + 1)...]))
         var items: [HistoryItem] = []
-        var i = historyIndex + 1
-        while i < history.count && items.count < 8 {
-            if isValidEntry(history[i], pages: pages, chatTitles: chats) {
-                items.append(historyItem(at: i, pages: pages, chatTitles: chats))
+        var i = h.index + 1
+        while i < h.entries.count && items.count < 8 {
+            if isValidEntry(h.entries[i], pages: pages, chatTitles: chats) {
+                items.append(historyItem(at: i, in: h.entries, pages: pages, chatTitles: chats))
             }
             i += 1
         }
         return items
     }
 
-    private func historyItem(at i: Int, pages: [String: PageSummary], chatTitles: [String: String]) -> HistoryItem {
-        let target = history[i]
+    private func historyItem(at i: Int, in entries: [String], pages: [String: PageSummary], chatTitles: [String: String]) -> HistoryItem {
+        let target = entries[i]
         if target == "home" {
             return HistoryItem(id: i, index: i, title: "Startseite", icon: "home")
+        }
+        if target == Self.libraryTarget {
+            return HistoryItem(id: i, index: i, title: "Bibliothek", icon: "library")
         }
         if target == Self.cardsTab {
             return HistoryItem(id: i, index: i, title: "Karteikarten", icon: "cards")
@@ -242,29 +291,40 @@ final class ShellModel {
     }
 
     func jumpToHistory(_ targetIndex: Int) {
-        guard targetIndex >= 0 && targetIndex < history.count else { return }
+        let h = currentHistory
+        guard targetIndex >= 0 && targetIndex < h.entries.count else { return }
         sheet = nil
-        libraryOpen = false
-        historyIndex = targetIndex
-        navigateTarget(history[targetIndex], push: false)
+        stepHistory(to: targetIndex)
     }
 
-    private func navigateTarget(_ target: String, push: Bool) {
+    private func stepHistory(to targetIndex: Int) {
+        let h = currentHistory
+        guard targetIndex >= 0 && targetIndex < h.entries.count else { return }
+        updateCurrentHistory { $0.index = targetIndex }
+        let target = h.entries[targetIndex]
+
         if target == "home" {
             libraryOpen = false
             active = nil
             save()
+        } else if target == Self.libraryTarget {
+            sidebarMode = .files
+            libraryOpen = true
+            active = nil
+            save()
         } else {
             libraryOpen = false
-            // Wie `openPage` (tabs.js): Karten zeigen den Stapel-Baum, jede andere Seite den Seitenbaum.
             sidebarMode = target == Self.cardsTab ? .cards : .files
-            if !tabs.contains(target) {
-                if let a = active, let i = tabs.firstIndex(of: a) { tabs[i] = target } else { append(target) }
+            if let slot = activeSlot, slot != target,
+               let slotIdx = tabs.firstIndex(of: slot), !tabs.contains(target) {
+                tabs[slotIdx] = target
+                moveTabHistory(from: slot, to: target)
+            } else if !tabs.contains(target) {
+                append(target)
             }
             active = target
             save()
         }
-        if push { pushHistory(target) }
         refreshTabInfos()
     }
 
@@ -389,7 +449,11 @@ final class ShellModel {
         reload()
         if UserDefaults.standard.bool(forKey: "impala67StartLibrary") {
             UserDefaults.standard.set(LibraryMode.hefte.rawValue, forKey: "impala67LibMode")
+            active = nil
+            activeSlot = nil
+            homeHistory = TabHistory.home(Self.libraryTarget)
             libraryOpen = true
+            refreshTabInfos()
         }
         DevBridge.shared.shell = self
     }
@@ -399,50 +463,120 @@ final class ShellModel {
         let ui = store.core.uiTabs()
         let before = active
         tabs = ui.tabs
-        // Startseite offen (nicht beim Start): bleibt offen. Der Kern speichert „kein aktiver Tab“ nie –
-        // bei offenen Tabs macht der Reducer (`uiTabsSet`) daraus den letzten Tab. Das eigene Speichern
-        // in goHome() löst dieses reload() aus und holte so sofort den letzten Tab wieder nach vorne.
-        // Die PWA trennt das genauso: `S.view = "home"` bleibt, egal was `activeTabId` im Kern steht.
-        if before == nil && !history.isEmpty {
+        for t in tabs where tabHistories[t] == nil {
+            tabHistories[t] = TabHistory.home(t)
+        }
+        let tabSet = Set(tabs)
+        tabHistories = tabHistories.filter { tabSet.contains($0.key) }
+        if let slot = activeSlot, !tabSet.contains(slot) { activeSlot = nil }
+
+        // Startseite oder Bibliothek offen (nicht beim Start): bleibt offen. Der Kern speichert
+        // „kein aktiver Tab“ nie — bei offenen Tabs macht der Reducer (`uiTabsSet`) daraus den letzten Tab.
+        if (before == nil || libraryOpen) && initialized {
             active = nil
         } else if let id = ui.activeTabId {
             active = tabs.contains(id) ? id : tabs.first
         } else {
             active = nil
         }
-        // Nur wenn der Karten-Tab dadurch erst vorne liegt: Jeder Sync und jedes eigene Speichern lädt hier
-        // neu, und sonst sprang die gewählte Pille (Home, Chat) bei offenem Karten-Tab zurück auf „Karten“.
         if active == Self.cardsTab && before != Self.cardsTab {
             sidebarMode = .cards
         }
-        if history.isEmpty {
-            if let active {
-                history = ["home", active]
-                historyIndex = 1
-            } else {
-                history = ["home"]
-                historyIndex = 0
-            }
+        if !initialized {
+            initialized = true
+            activeSlot = active
         }
         refreshTabInfos()
     }
 
-    /// Klick auf einen bereits offenen Tab (TabBar oder SidebarTabs) – wie `openPage(..., { replaceHistory: true })`.
+    /// Klick auf einen bereits offenen Tab (TabBar oder SidebarTabs): wechselt in dessen eigenen Verlauf.
     func openTab(_ tab: String) {
         if tab == Self.cardsTab { sidebarMode = .cards }
         libraryOpen = false
+        if !tabs.contains(tab) { append(tab) }
+        ensureTabHistory(tab)
+        if var h = tabHistories[tab], h.entries[h.index] != tab {
+            if let idx = h.entries.lastIndex(of: tab) {
+                h.index = idx
+            } else {
+                pushEntry(tab, into: &h)
+            }
+            tabHistories[tab] = h
+        }
         active = tab
+        activeSlot = tab
         save()
-        replaceHistory(tab)
         refreshTabInfos()
     }
 
-    /// Navigation zu einer Seite (Link, Suche, Brotkrumen, Seitenbaum) – wie `pushNav(pageId)`.
+    /// Navigation zu einer Seite (Link, Suche, Brotkrumen, Seitenbaum, Bibliothek).
     func open(_ tab: String) {
-        if tab == Self.cardsTab {
-            sidebarMode = .cards
+        if tab == Self.libraryTarget {
+            openLibrary()
+            return
         }
-        navigateTarget(tab, push: true)
+        if tab == "home" {
+            goHome()
+            return
+        }
+        let fromLibrary = libraryOpen
+        let sourceHist = fromLibrary ? currentHistory : nil
+
+        libraryOpen = false
+        sidebarMode = tab == Self.cardsTab ? .cards : .files
+
+        if tabs.contains(tab) {
+            ensureTabHistory(tab)
+            if fromLibrary, var h = tabHistories[tab] {
+                if h.entries[h.index] == tab && (h.index == 0 || h.entries[h.index - 1] != Self.libraryTarget) {
+                    h.entries = Array(h.entries[0..<h.index])
+                    h.index = max(h.entries.count - 1, 0)
+                    pushEntry(Self.libraryTarget, into: &h)
+                    pushEntry(tab, into: &h)
+                    tabHistories[tab] = h
+                } else if h.entries[h.index] != tab {
+                    if h.entries[h.index] != Self.libraryTarget { pushEntry(Self.libraryTarget, into: &h) }
+                    pushEntry(tab, into: &h)
+                    tabHistories[tab] = h
+                }
+            } else if var h = tabHistories[tab], h.entries[h.index] != tab {
+                if let idx = h.entries.lastIndex(of: tab) {
+                    h.index = idx
+                } else {
+                    pushEntry(tab, into: &h)
+                }
+                tabHistories[tab] = h
+            }
+            active = tab
+            activeSlot = tab
+        } else if let a = active, let i = tabs.firstIndex(of: a) {
+            // Notion-Default: Inhalt des aktiven Tabs ersetzen und seinen Verlauf fortführen.
+            tabs[i] = tab
+            moveTabHistory(from: a, to: tab)
+            ensureTabHistory(tab)
+            if var h = tabHistories[tab] {
+                pushEntry(tab, into: &h)
+                tabHistories[tab] = h
+            }
+            active = tab
+            activeSlot = tab
+        } else {
+            // Kein aktiver Tab (Startseite oder Bibliothek): neuen Tab anlegen, ohne andere Tabs zu überschreiben.
+            append(tab)
+            if let src = sourceHist {
+                var base = Array(src.entries[0...src.index])
+                if base.first != "home" { base.insert("home", at: 0) }
+                var h = TabHistory(entries: base, index: base.count - 1)
+                pushEntry(tab, into: &h)
+                tabHistories[tab] = h
+            } else {
+                tabHistories[tab] = TabHistory.home(tab)
+            }
+            active = tab
+            activeSlot = tab
+        }
+        save()
+        refreshTabInfos()
     }
 
     /// „In neuem Tab öffnen“ bzw. „＋“.
@@ -451,22 +585,30 @@ final class ShellModel {
             sidebarMode = .cards
         }
         libraryOpen = false
-        if !tabs.contains(tab) { append(tab) }
+        if !tabs.contains(tab) {
+            append(tab)
+            tabHistories[tab] = TabHistory.home(tab)
+        } else {
+            ensureTabHistory(tab)
+        }
         active = tab
+        activeSlot = tab
         save()
-        pushHistory(tab)
         refreshTabInfos()
     }
 
     func close(_ tab: String) {
         guard let i = tabs.firstIndex(of: tab) else { return }
         tabs.remove(at: i)
+        tabHistories.removeValue(forKey: tab)
+        if activeSlot == tab { activeSlot = nil }
         if active == tab {
             if let next = tabs.indices.contains(i) ? tabs[i] : tabs.last {
                 openTab(next)
+                return
             } else {
                 active = nil
-                replaceHistory("home")
+                homeHistory = TabHistory.home()
             }
         }
         save()
@@ -484,11 +626,15 @@ final class ShellModel {
 
     static let cardsTab = "anki:main"
 
-    /// Startseite: kein aktiver Tab (wie `openHomeOverview` in tabs.js). Bewusste Abweichung von der PWA:
-    /// Am iPad öffnet schon ein Tipp auf die Home-Pille die Startseite (kein Doppeltipp nötig).
+    /// Startseite: kein aktiver Tab, festes Ende von „Zurück“.
     func goHome() {
         sidebarMode = .files
-        navigateTarget("home", push: true)
+        libraryOpen = false
+        active = nil
+        activeSlot = nil
+        homeHistory = TabHistory.home()
+        save()
+        refreshTabInfos()
     }
 
     /// Tab per Drag & Drop an die Position eines anderen Tabs verschieben (`setUiTabs`).
@@ -503,7 +649,11 @@ final class ShellModel {
 
     private func append(_ tab: String) {
         tabs.append(tab)
-        if tabs.count > Self.maxTabs { tabs.removeFirst(tabs.count - Self.maxTabs) }
+        while tabs.count > Self.maxTabs {
+            let evicted = tabs.removeFirst()
+            tabHistories.removeValue(forKey: evicted)
+            if activeSlot == evicted { activeSlot = nil }
+        }
     }
 
     private func save() {

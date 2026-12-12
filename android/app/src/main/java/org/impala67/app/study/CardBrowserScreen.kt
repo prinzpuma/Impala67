@@ -1,6 +1,5 @@
 package org.impala67.app.study
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -68,7 +67,6 @@ fun CardBrowserScreen(store: ImpalaStore, deck: String?, onBack: () -> Unit, mod
     var filter by rememberSaveable(deck) { mutableStateOf(deck) }
     var limit by remember { mutableIntStateOf(PAGE) }
     var editor by remember { mutableStateOf<Editor?>(null) }
-    BackHandler(onBack = onBack)
 
     val cards = all
     val shown = remember(cards, query, filter) {

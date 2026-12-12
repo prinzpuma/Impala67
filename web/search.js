@@ -118,9 +118,7 @@ function actionItems() {
 		{ id: "manage-cards", type: "action", icon: "cards", label: "Karten verwalten", run: () => openAnki("browser") },
 		{ id: "toggle-theme", type: "action", icon: light ? "moon" : "sun", label: light ? "Dunkles Design" : "Helles Design", run: () => SETTINGS.setTheme(light ? "dark" : "light") },
 		{ id: "open-archive", type: "action", icon: "archive", label: "Archiv in Bibliothek öffnen", run: () => {
-			S.view = "library";
-			S.libMode = "archive";
-			RENDER.render();
+			BUS.emit("tabs:open-view", { view: "library", libMode: "archive" });
 		} },
 		{ id: "open-trash", type: "action", icon: "trash", label: "Papierkorb öffnen", run: click("btnTrash") },
 		{ id: "open-settings", type: "action", icon: "sliders", label: "Einstellungen öffnen", run: click("btnSettings") }

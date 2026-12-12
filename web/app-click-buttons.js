@@ -37,9 +37,14 @@ export async function handleButtonClick(t) {
 			break;
 		case "btnHome":
 			S.sidebarMode = "files";
-			// Aus Anki/Bibliothek/Papierkorb führt Home auch inhaltlich zurück
-			if (S.view === "anki" || S.view === "library" || S.view === "trash" || S.view === "zeitstrahl") {
-				S.view = S.currentPageId ? "page" : "home";
+			// Aus Nicht-Seiten-Ansichten führt Home sauber zurück zur letzten Seite oder Home.
+			if (S.view === "anki" || S.view === "library" || S.view === "trash" || S.view === "zeitstrahl" || S.view === "noten") {
+				if (S.currentPageId && S.pages[S.currentPageId] && !S.pages[S.currentPageId].trashed) {
+					openPage(S.currentPageId);
+				} else {
+					TABS.openHomeOverview();
+				}
+				break;
 			}
 			render();
 			break;
@@ -49,17 +54,10 @@ export async function handleButtonClick(t) {
 			render();
 			break;
 		case "btnZeitstrahl":
-			// KI-Zeitstrahl: eigene Ansicht ohne Tab, Seitenleiste zeigt die Lehrer-Datenbank.
-			S.view = "zeitstrahl";
-			S.sidebarMode = "files";
-			blurActive();
-			render();
+			TABS.openView("zeitstrahl");
 			break;
 		case "btnLibrary":
-			S.view = "library";
-			S.libFolder = null;
-			blurActive();
-			render();
+			TABS.openView("library");
 			break;
 		case "btnChatHist": // Verlauf-Dropdown; Liste baut render.js
 			S.chatHistOpen = !S.chatHistOpen;
@@ -304,9 +302,7 @@ export async function handleButtonClick(t) {
 			await SETTINGS.handleStorageCompact(t);
 			break;
 		case "btnTrash":
-			S.view = "trash";
-			blurActive();
-			render();
+			TABS.openView("trash");
 			break;
 	}
 }

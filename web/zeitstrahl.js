@@ -579,7 +579,7 @@ function open(tlId, nodeId) {
 	ui.refresh = null;
 	ui.refreshOutcome = null;
 	saveUi();
-	if (S.view !== "zeitstrahl") { S.view = "zeitstrahl"; S.sidebarMode = "files"; }
+	if (S.view !== "zeitstrahl") { BUS.emit("tabs:open-view", "zeitstrahl"); return; }
 	rerender();
 }
 
@@ -689,6 +689,7 @@ if (typeof document !== "undefined") {
 		const target = e.key === "ArrowLeft" ? seq[idx - 1] : seq[idx + 1];
 		if (!target) return;
 		e.preventDefault();
+		e.stopImmediatePropagation();
 		open(undefined, target.id);
 	});
 }

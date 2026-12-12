@@ -125,9 +125,7 @@ export const SCHULNOTEN = (() => {
 	document.addEventListener("click", (event) => {
 		if (!event.target.closest || !event.target.closest("[data-noten-open]")) return;
 		event.preventDefault();
-		S.view = "noten";
-		S.sidebarMode = "files";
-		BUS.emit("ui:render");
+		BUS.emit("tabs:open-view", "noten");
 	});
 
 	return { render };
