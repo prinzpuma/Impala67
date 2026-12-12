@@ -278,7 +278,7 @@ function renderNotionTree(main) {
 		: "";
 	let html = '<div class="library lib-docs lib-notion-tree" data-key="lib:notion">' + libToolbarHtml(tabs,
 			libSearchHtml("Seiten suchen…") +
-			'<button type="button" class="primary lib-new-btn" data-newpage="1">' + icon("plus", "i-lead") + "Neu</button>") + '<div class="lib-body">';
+			'<button type="button" class="icon-btn lib-new-btn" data-newpage="1" title="Neue Seite" aria-label="Neue Seite">' + icon("plus") + "</button>") + '<div class="lib-body">';
 	for (const sec of res.sections) {
 		const rows = renderTreeRowsFromCore(sec.rows, notionMeta);
 		if (!rows) continue;
@@ -384,7 +384,7 @@ export function renderHefteShelf(main) {
 	const shelfMeta = (folderCount ? folderCount + " Ordner · " : "") + heftCount + " " + (heftCount === 1 ? "Heft" : "Hefte");
 	let html = '<div class="library lib-docs lib-shelf gn-shelf" data-key="lib:shelf">' + libToolbarHtml('<div class="lib-crumbs gn-crumbs">' + crumbs + "</div>",
 			libSearchHtml("Hefte suchen…") +
-			'<button type="button" class="primary lib-new-btn" data-libshelfnew="1">' + icon("plus", "i-lead") + "Neu</button>", shelfMeta) +
+			'<button type="button" class="icon-btn lib-new-btn" data-libshelfnew="1" title="Neues Heft oder Ordner" aria-label="Neues Heft oder Ordner">' + icon("plus") + "</button>", shelfMeta) +
 		'<div class="lib-body"><div class="lib-grid gn-grid" data-gndrop-root="1">' + cards + "</div>" +
 		(view.items.length ? "" : '<div class="empty small">' + (q ? "Keine Treffer" : (current ? "Dieser Ordner ist leer." : "Noch keine Hefte oder Ordner.")) + "</div>") +
 		'<p class="hint lib-shelf-hint">Ziehe Hefte auf Ordner zum Einsortieren. Ziehe Ordner auf Ordner, um Unterordner anzulegen. Die Reihenfolge hier ist unabhängig von Notion.</p></div></div>';
@@ -410,7 +410,7 @@ export function renderArchiveLibrary(main) {
 		'<button class="lib-tab' + (typeFilter === id ? " active" : "") + '" data-libarchivefilter="' + id + '">' + label + '<span class="lib-tab-n">' + n + "</span></button>").join("") + "</div>";
 	let html = '<div class="library lib-docs lib-notion-tree lib-archive" data-key="lib:archive">' + libToolbarHtml(tabs,
 			libSearchHtml("Archiv durchsuchen…") +
-			'<button type="button" class="primary lib-new-btn lib-new-placeholder" tabindex="-1" aria-hidden="true">' + icon("plus", "i-lead") + "Neu</button>",
+			'<button type="button" class="icon-btn lib-new-btn lib-new-placeholder" tabindex="-1" aria-hidden="true">' + icon("plus") + "</button>",
 			res.all + (res.all === 1 ? " Eintrag" : " Einträge")) + '<div class="lib-body">';
 	if (!res.all) {
 		html += '<div class="empty small">Das Archiv ist leer. Archivierte Hefte und Seiten erscheinen hier und können jederzeit wiederhergestellt werden.</div>';

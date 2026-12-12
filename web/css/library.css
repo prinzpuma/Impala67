@@ -6,7 +6,7 @@
    .icon-btn, .primary, .mini).
    ========================================================================== */
 
-.library { flex: 1; padding: 28px 36px 48px; overflow-y: auto }
+.library { flex: 1; padding: 28px 36px 48px; overflow-y: auto; scrollbar-gutter: stable }
 /* Fluide Breite für alle Auflösungen (Laptop bis 2560px), in allen 3 Tabs identisch */
 .library.lib-docs { padding: 36px clamp(28px, 4.5vw, 72px) 64px }
 
@@ -22,11 +22,12 @@
 .lib-modes::-webkit-scrollbar { display: none }
 .lib-modes > button { min-height: 32px; padding: var(--space-1) 14px; font-size: var(--text-base); white-space: nowrap }
 .lib-head-tools { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; min-width: 0 }
-.lib-search { width: 260px; min-height: 38px; border: 0; border-radius: var(--radius-md); background: var(--surface); cursor: text; transition: background-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease }
+.lib-search { width: 250px; min-height: 36px; border: 0; border-radius: var(--radius-md); background: var(--surface); cursor: text; transition: background-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease }
 .lib-search:hover { background: var(--surface-hover) }
 .lib-search:focus-within { background: var(--surface-hover); box-shadow: var(--focus-ring) }
 .lib-search > input { padding: 0; font-size: var(--text-base) }
-.lib-new-btn { min-height: 38px; padding-inline: 16px; border-radius: var(--radius-md); font-size: var(--text-base) }
+.lib-new-btn { width: 36px; height: 36px; border-radius: var(--radius-md); background: var(--surface); color: var(--text2) }
+.lib-new-btn:hover:not(:disabled) { background: var(--surface-hover); color: var(--text) }
 .lib-new-placeholder { visibility: hidden; pointer-events: none }
 .lib-subbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); min-height: 28px; margin: 0 0 var(--space-5) }
 .lib-toolbar-left { display: flex; flex-wrap: wrap; align-items: center; min-width: 0 }
