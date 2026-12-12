@@ -34,6 +34,10 @@ targets:
         NSBonjourServices: [_impala-dev._tcp]
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
+        # Leseschrift Literata (aus web/fonts/literata*.woff2, für Notizen, Karteikarten und Titel).
+        UIAppFonts:
+          - Literata.ttf
+          - Literata-Italic.ttf
     settings:
       base:
         # OAuth-Client vom Typ „iOS“ (Bundle-ID org.impala67.app) im selben Google-Cloud-

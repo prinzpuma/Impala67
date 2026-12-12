@@ -51,12 +51,11 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Dialoge als Sheet ≤ 600 px | 🟡 Mitten-Dialoge | ⚪ System |
 | Umbenennen direkt in der Zeile | ✅ Desk, 🟡 Telefon (Dialog) | 🟡 Alert |
 | „Aus Archiv holen“ im Seitenmenü | 🟡 nur Archiv-Ansicht | 🟡 nur Bibliothek |
-| Stapel / Tabs per Ziehen ordnen | ✅ Stapel, ❌ Tabs | ❌ |
+| Stapel / Tabs per Ziehen ordnen | ✅ | 🟡 Tabs ✅, Stapel ❌ |
 | Chat-Verlauf: Mehrfachauswahl | ✅ | ❌ |
 | Seitenleiste eingeklappt merken, Breite ziehen | ✅ | 🟡 nicht gemerkt, Systemteiler |
 | Menüs (Seite, Teilen, Mehr, Modell, Stapel, Anhang) mit Untermenüs statt Zusatzdialogen, Pfeiltasten | prüfen | prüfen |
 | Dialoge einheitlich: Kopf mit Titel und Schließen, Aktionen unten; zerstörende Rückfragen mit Fokus auf „Abbrechen“ | prüfen | prüfen |
-| Vertikale Tabs: alle offenen Tabs oben als eigenes Feld, offene Seiten zusätzlich im Baum mit Punkt markiert | ❌ | ❌ |
 | Papierkorb: Filter Alle/Seiten/Stapel/Karten | ❌ nur Seiten | prüfen |
 | Toasts mit Farbe und Aktion (Rückgängig) | 🟡 ohne Farbe/Aktion | ❌ Aktion, 🟡 nur im Editor |
 | Escape-Kaskade, Palette mit ↑ ↓ Enter, Strg/⌘+K | 🟡 | 🟡 |
@@ -134,13 +133,10 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Drive: Fehlertexte, Ergebnis-Toasts, Sichern beim Schließen | 🟡 | 🟡 |
 | Backup-Ampel | prüfen | 🟡 nur Zeitstempel |
 | Übersicht: Backup-Kachel zeigt Ungesichertes und das Alter der letzten Drive- oder Datei-Sicherung (ab 14 Tagen Warnung), „Jetzt sichern“ wie auf der Startseite | prüfen | prüfen |
-| Design „Leseschrift und Papierfarben“: Notizen und Titel in Literata, warmgrauer Hintergrund mit Papier-Inhalt, Komfortabel rund (Kopfzeilen mit gleicher Luft, Knöpfe passen in die Ecken), Kompakt eckig; Tab-Stil „Kopfzeile“ oder „Reiter“ | ❌ | ❌ |
-| Dunkel-Stil in Darstellung: Auswahl zwischen Graphit (Standard), OLED, Schiefer, Charcoal, Wald und Nachtviolett mit Mini-Vorschaukarten | ❌ | ❌ |
 | Profiler-Modus „Alle Messpunkte“ | – | ❌ |
 | Abschnitte: Übersicht · KI · Darstellung · Lernen · Sync & Backup · App & Speicher | ❌ Darstellung vor KI | ✅ |
 | KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht | 🟡 nur Modellzeile | ✅ |
 | Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach | 🟡 aufklappbar, ohne Zustandspunkt und Rückfrage | ✅ |
-| Oberfläche: Tab-Stil | ❌ nicht im Suchindex | ❌ nicht im Suchindex |
 | Lokale KI: Semantische Suche | ❌ nicht im Suchindex | ✅ |
 | Beta-Lernfunktionen | ❌ nicht im Suchindex | ✅ |
 | Controller: Mit Controller lernen | ❌ nicht im Suchindex | ✅ |

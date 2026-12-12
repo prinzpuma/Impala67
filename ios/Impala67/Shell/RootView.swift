@@ -7,9 +7,11 @@ struct RootView: View {
     @State private var shell: ShellModel?
     @Namespace private var namespace
     @AppStorage(AppAccent.key) private var accent = AppAccent.blue.rawValue
+    @AppStorage(AppDarkStyle.key) private var darkStyle = AppDarkStyle.graphit.rawValue
     @AppStorage(AppDensity.key) private var density = AppDensity.standard.rawValue
     @AppStorage(AppMotion.key) private var motion = AppMotion.full.rawValue
     @AppStorage(AppTabsPosition.key) private var tabsPosition = AppTabsPosition.top.rawValue
+    @AppStorage(AppTabStyle.key) private var tabStyle = AppTabStyle.kopf.rawValue
     @AppStorage(AppStatusBar.hiddenKey) private var statusBarHidden = false
     /// Fensterbreite: im Hochformat (< 1100 pt) schwebt das KI-Panel über dem Inhalt wie die PWA ≤ 1024 px.
     @State private var windowWidth: CGFloat = 1366
@@ -21,6 +23,9 @@ struct RootView: View {
             @Bindable var shell = shell
             @Bindable var cards = shell.cards
             let isCompact = density == AppDensity.compact.rawValue
+            let _ = (accent, darkStyle)
+            let showTabs = showTopTabBar(shell)
+            let isReiter = tabStyle == AppTabStyle.reiter.rawValue && !isCompact && tabsPosition != AppTabsPosition.sidebar.rawValue && showTabs
             NavigationSplitView(columnVisibility: $shell.columns) {
                 Sidebar()
                     .navigationSplitViewColumnWidth(
@@ -30,20 +35,37 @@ struct RootView: View {
                     )
             } detail: {
                 HStack(spacing: isCompact ? 0 : 6) {
-                    VStack(spacing: 0) {
-                        if showTopTabBar(shell) {
-                            TabBar()
+                    if isReiter {
+                        VStack(spacing: 0) {
+                            TabBar(reiter: true)
+                                .zIndex(1)
+                                .offset(y: 1)
+                            MainContent()
+                                .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+                                .background(Impala.panel)
+                                .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
+                                        .stroke(Impala.edgeSoft, lineWidth: 1)
+                                }
                         }
-                        MainContent()
-                            .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
-                    }
-                    .frame(minWidth: 0, maxWidth: .infinity)
-                    .background(Impala.panel)
-                    .clipShape(RoundedRectangle(cornerRadius: isCompact ? 0 : Radius.lg, style: .continuous))
-                    .overlay {
-                        if !isCompact {
-                            RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                                .stroke(Impala.edgeSoft, lineWidth: 1)
+                        .frame(minWidth: 0, maxWidth: .infinity)
+                    } else {
+                        VStack(spacing: 0) {
+                            if showTabs {
+                                TabBar()
+                            }
+                            MainContent()
+                                .frame(minWidth: 0, maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                        .frame(minWidth: 0, maxWidth: .infinity)
+                        .background(Impala.panel)
+                        .clipShape(RoundedRectangle(cornerRadius: isCompact ? 0 : Radius.lg, style: .continuous))
+                        .overlay {
+                            if !isCompact {
+                                RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
+                                    .stroke(Impala.edgeSoft, lineWidth: 1)
+                            }
                         }
                     }
 

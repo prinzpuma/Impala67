@@ -1,6 +1,7 @@
 package org.impala67.app.ui.desk
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -16,9 +17,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -90,31 +91,40 @@ fun DeskTabBar(
     tabsInSidebar: Boolean,
     onToggleSidebar: () -> Unit,
     modifier: Modifier = Modifier,
+    reiter: Boolean = false,
 ) {
     val c = Impala.colors
     val info = rememberTabInfo(store)
     val active = nav.currentTab
-    Column(modifier.fillMaxWidth().background(c.panel)) {
+    val barPad = if (reiter) 0.dp else 6.dp
+    Column(modifier.fillMaxWidth().background(if (reiter) Color.Transparent else c.panel)) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = Space.s2, vertical = Space.s1_5),
-            verticalAlignment = Alignment.CenterVertically,
+            Modifier.fillMaxWidth().padding(barPad),
+            verticalAlignment = if (reiter) Alignment.Bottom else Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            DeskNavButtons(nav, canGoBack, onToggleSidebar)
+            Row(
+                Modifier.padding(bottom = if (reiter) 3.dp else 0.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                DeskNavButtons(nav, canGoBack, onToggleSidebar)
+            }
             if (tabsInSidebar) return@Row
             Row(
-                Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(TabGap),
-                verticalAlignment = Alignment.CenterVertically,
+                Modifier.weight(1f).horizontalScroll(rememberScrollState()).padding(start = if (reiter) Space.s1 else 0.dp),
+                horizontalArrangement = Arrangement.spacedBy(if (reiter) 2.dp else 4.dp),
+                verticalAlignment = if (reiter) Alignment.Bottom else Alignment.CenterVertically,
             ) {
                 ReorderableTabs(nav) { tab, drag ->
-                    TabChip(info(tab), tab == active, drag, { nav.openTab(tab) }, { nav.closeTab(tab) })
+                    TabChip(info(tab), tab == active, drag, reiter = reiter, { nav.openTab(tab) }, { nav.closeTab(tab) })
                 }
                 // „+“ sitzt wie `#btnTabNew` direkt hinter dem letzten Tab.
-                NewTabButton(nav)
+                Box(Modifier.padding(bottom = if (reiter) 3.dp else 0.dp)) {
+                    NewTabButton(nav, size = 30)
+                }
             }
         }
-        HorizontalDivider(color = c.edgeSoft)
     }
 }
 
@@ -198,18 +208,40 @@ private fun SidebarToggle(onClick: () -> Unit) {
 }
 
 @Composable
-private fun TabChip(info: TabInfo, active: Boolean, modifier: Modifier, onClick: () -> Unit, onClose: () -> Unit) {
+private fun TabChip(
+    info: TabInfo,
+    active: Boolean,
+    modifier: Modifier,
+    reiter: Boolean,
+    onClick: () -> Unit,
+    onClose: () -> Unit,
+) {
     val c = Impala.colors
+    val shape = if (reiter) RoundedCornerShape(topStart = Radius.sm, topEnd = Radius.sm) else RoundedCornerShape(Radius.sm)
+    val bg = when {
+        reiter && active -> c.panel
+        reiter -> c.surface
+        active -> c.accent.copy(alpha = 0.16f)
+        else -> Color.Transparent
+    }
+    val height = if (reiter && active) 33.dp else 30.dp
+    val borderMod = if (reiter) Modifier.border(1.dp, c.edgeSoft, shape) else Modifier
     Row(
-        modifier.widthIn(min = 96.dp, max = 170.dp).height(32.dp).clip(RoundedCornerShape(Radius.sm))
-            .background(if (active) c.accent.copy(alpha = 0.14f) else c.panel)
-            .clickable(onClick = onClick).padding(start = Space.s2, end = 2.dp),
+        modifier
+            .padding(bottom = if (reiter && !active) 1.dp else 0.dp)
+            .widthIn(min = 96.dp, max = 260.dp)
+            .height(height)
+            .clip(shape)
+            .background(bg)
+            .then(borderMod)
+            .clickable(onClick = onClick)
+            .padding(start = Space.s3, end = Space.s1),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Space.s1_5),
     ) {
         TabIcon(info, active)
-        Text(info.title, Modifier.weight(1f, fill = false), color = if (active) c.text else c.text2, fontSize = TextSize.sm, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        SmallButton(R.drawable.ic_i_x, "Tab schließen", size = 24, onClick = onClose)
+        Text(info.title, Modifier.weight(1f, fill = false), color = if (active) c.text else c.text2, fontSize = TextSize.base, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        SmallButton(R.drawable.ic_i_x, "Tab schließen", size = 22, onClick = onClose)
     }
 }
 

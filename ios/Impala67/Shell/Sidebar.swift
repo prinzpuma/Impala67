@@ -293,6 +293,12 @@ private struct SidebarTabs: View {
                             .contentShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
                             .onTapGesture { shell.openTab(tab) }
                             .hoverEffect(.highlight)
+                            .draggable(tab)
+                            .dropDestination(for: String.self) { items, _ in
+                                guard let from = items.first, shell.tabs.contains(from) else { return false }
+                                withAnimation(.snappy(duration: 0.25)) { shell.moveTab(from, to: tab) }
+                                return true
+                            }
                         }
                     }
                 }
@@ -300,7 +306,14 @@ private struct SidebarTabs: View {
                 .scrollIndicators(.hidden)
             }
         }
-        .padding(.bottom, 6)
+        // funktion: shell.tabs-vertikal-baum
+        .padding(6)
+        .background(Impala.surfaceSubtle, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
+                .stroke(Impala.edgeSoft, lineWidth: 1)
+        }
+        .padding(.bottom, 2)
     }
 
     private func info(_ tab: String) -> (title: String, icon: String, emoji: String?) {

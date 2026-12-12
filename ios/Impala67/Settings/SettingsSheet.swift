@@ -585,12 +585,14 @@ enum AppTheme: String, CaseIterable {
 private struct AppearanceSettingsSections: View {
     @Environment(ImpalaStore.self) private var store
     @AppStorage(AppTheme.key) private var theme = AppTheme.system.rawValue
+    @AppStorage(AppDarkStyle.key) private var darkStyle = AppDarkStyle.graphit.rawValue
     @AppStorage(AppAccent.key) private var accent = AppAccent.blue.rawValue
     @AppStorage(AppDensity.key) private var density = AppDensity.standard.rawValue
     @AppStorage(AppFontSize.key) private var fontSize = AppFontSize.medium.rawValue
     @AppStorage(AppMotion.key) private var motion = AppMotion.full.rawValue
     @AppStorage(AppHaptics.key) private var haptics = true
     @AppStorage(AppTabsPosition.key) private var tabsPosition = AppTabsPosition.top.rawValue
+    @AppStorage(AppTabStyle.key) private var tabStyle = AppTabStyle.kopf.rawValue
     @AppStorage("impala67StartLibrary") private var startLibrary = false
     @AppStorage(AppStatusBar.hiddenKey) private var statusBarHidden = false
 
@@ -617,6 +619,10 @@ private struct AppearanceSettingsSections: View {
                 SettingsRow(title: "Erscheinungsbild", description: theme == "system" ? "Folgt automatisch deinem Gerät" : "Manuell festgelegt") {
                     SettingsSegmented(options: AppTheme.allCases.map { ($0.rawValue, $0.label) }, selection: $theme)
                 }
+
+                SettingsDivider()
+
+                DarkStylePickerRow(selected: $darkStyle)
 
                 SettingsDivider()
 
@@ -661,8 +667,14 @@ private struct AppearanceSettingsSections: View {
                 title: "Oberfläche",
                 footnote: "Die KI fasst Notizen einmal täglich als kurzen Startseiten-Artikel zusammen."
             ) {
-                SettingsRow(title: "Tab-Anordnung", description: tabsPosition == AppTabsPosition.sidebar.rawValue ? "Vertikale Tabs in der linken Seitenleiste" : "Horizontale Leiste oben (Standard)") {
+                SettingsRow(title: "Tab-Anordnung", description: tabsPosition == AppTabsPosition.sidebar.rawValue ? "Vertikale Tabs in der Seitenleiste, offene Seiten im Baum markiert" : "Horizontale Leiste über dem Inhalt") {
                     SettingsSegmented(options: AppTabsPosition.allCases.map { ($0.rawValue, $0.label) }, selection: $tabsPosition)
+                }
+
+                SettingsDivider()
+
+                SettingsRow(title: "Tab-Stil", description: tabStyle == AppTabStyle.reiter.rawValue ? "Reiter, die am Inhalt hängen (Komfortabel, Tabs oben)" : "Erste Zeile im Inhaltsbereich") {
+                    SettingsSegmented(options: AppTabStyle.allCases.map { ($0.rawValue, $0.label) }, selection: $tabStyle)
                 }
 
                 SettingsDivider()
@@ -836,11 +848,64 @@ private struct AccentPickerRow: View {
 
     private func swatchColor(for accent: AppAccent) -> Color {
         switch accent {
-        case .blue: Color(uiColor: UIColor(hex: 0x5E9FE8))
-        case .violet: Color(uiColor: UIColor(hex: 0xA78BFA))
-        case .green: Color(uiColor: UIColor(hex: 0x72BC8F))
-        case .orange: Color(uiColor: UIColor(hex: 0xDE9255))
+        case .blue: Color(uiColor: UIColor(hex: 0x5CA2F6))
+        case .violet: Color(uiColor: UIColor(hex: 0xA888F8))
+        case .green: Color(uiColor: UIColor(hex: 0x4ACA80))
+        case .orange: Color(uiColor: UIColor(hex: 0xF48A48))
         }
+    }
+}
+
+/// Dunkel-Stil mit 6 Mini-Vorschaukarten (`.settings-dark-styles` der PWA).
+private struct DarkStylePickerRow: View {
+    @Binding var selected: String
+
+    private let columns = [GridItem(.adaptive(minimum: 84), spacing: 8)]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s2) {
+            Text("Dunkel-Stil")
+                .font(.system(size: TextSize.base, weight: .medium))
+                .foregroundStyle(Impala.text)
+            Text("Farbpalette für den dunklen Modus")
+                .font(.system(size: TextSize.sm))
+                .foregroundStyle(Impala.text2)
+            LazyVGrid(columns: columns, spacing: 8) {
+                ForEach(AppDarkStyle.allCases) { style in
+                    let active = selected == style.rawValue
+                    Button {
+                        selected = style.rawValue
+                    } label: {
+                        VStack(spacing: 4) {
+                            HStack(spacing: 2) {
+                                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                    .fill(Color(uiColor: UIColor(hex: style.sidebarHex)))
+                                    .frame(width: 18)
+                                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                    .fill(Color(uiColor: UIColor(hex: style.panelHex)))
+                            }
+                            .frame(height: 28)
+                            .padding(3)
+                            .background(Color(uiColor: UIColor(hex: style.bg0Hex)), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+
+                            Text(style.label)
+                                .font(.system(size: TextSize.xs))
+                                .foregroundStyle(active ? Impala.text : Impala.text2)
+                                .lineLimit(1)
+                        }
+                        .padding(6)
+                        .background(active ? Impala.activeTint : Impala.surfaceSubtle, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+                        .overlay {
+                            RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
+                                .stroke(active ? Impala.accent : Impala.edgeSoft, lineWidth: active ? 2 : 1)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(.horizontal, Space.s4)
+        .padding(.vertical, 12)
     }
 }
 

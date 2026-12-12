@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.ImpalaColors
+import org.impala67.app.ui.theme.Literata
 import org.impala67.app.ui.theme.Radius
 import uniffi.impala_ffi.MdBlock
 import uniffi.impala_ffi.MdBlockKind
@@ -65,7 +66,7 @@ internal fun BlockList(blocks: List<MdBlock>, ctx: ReadContext, modifier: Modifi
 internal fun textStyleFor(block: MdBlock, c: ImpalaColors): TextStyle {
     val k = block.kind
     val color = block.textColor?.let { inlineColor(it, c.isDark) } ?: c.text
-    val base = TextStyle(color = color, fontSize = 16.sp, lineHeight = 25.sp)
+    val base = TextStyle(color = color, fontFamily = Literata, fontSize = 17.sp, lineHeight = 27.sp)
     return when {
         k is MdBlockKind.Heading -> when (k.level) {
             MdHeadingLevel.H1 -> base.copy(fontSize = 30.sp, lineHeight = 39.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.7).sp)

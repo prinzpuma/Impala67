@@ -30,6 +30,14 @@ enum SettingsSearchIndex {
             keywords: "theme modus mode dark light gerätemodus look"
         ),
         SettingsSearchItem(
+            id: "dark-style",
+            section: .appearance,
+            group: "Design",
+            label: "Dunkel-Stil",
+            description: "Graphit, OLED, Schiefer, Charcoal, Wald oder Nachtviolett",
+            keywords: "dunkel dark oled schiefer charcoal wald nachtviolett farbe palette"
+        ),
+        SettingsSearchItem(
             id: "accent",
             section: .appearance,
             group: "Design",
@@ -76,6 +84,14 @@ enum SettingsSearchIndex {
             label: "Tab-Anordnung",
             description: "Horizontale Leiste oben oder vertikale Tabs in der Seitenleiste",
             keywords: "tabs leiste vertikal horizontal seitenleiste navigation anordnung"
+        ),
+        SettingsSearchItem(
+            id: "tab-style",
+            section: .appearance,
+            group: "Oberfläche",
+            label: "Tab-Stil",
+            description: "Kopfzeile im Inhaltsbereich oder Reiter am Inhalt",
+            keywords: "tabs reiter kopfzeile stil design"
         ),
         SettingsSearchItem(
             id: "start-library",

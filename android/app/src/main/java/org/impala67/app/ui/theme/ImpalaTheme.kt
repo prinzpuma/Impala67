@@ -34,18 +34,27 @@ import androidx.compose.ui.unit.sp
 
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import org.impala67.app.R
 
-/** Nunito ist eine variable Schrift: ohne gesetzte `wght`-Achse sähe jede Stufe gleich (dünn) aus. */
-private fun nunito(weight: FontWeight) =
-    Font(R.font.nunito, weight, variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)))
+/** Leseschrift Literata (PWA `--font-read` / `--font-display`, variabel 400–700). */
+private fun literata(weight: FontWeight, italic: Boolean = false) = Font(
+    resId = if (italic) R.font.literata_italic else R.font.literata,
+    weight = weight,
+    style = if (italic) FontStyle.Italic else FontStyle.Normal,
+    variationSettings = FontVariation.Settings(FontVariation.weight(weight.weight)),
+)
 
-val Nunito = FontFamily(
-    nunito(FontWeight.Normal),
-    nunito(FontWeight.Medium),
-    nunito(FontWeight.SemiBold),
-    nunito(FontWeight.Bold),
+val Literata = FontFamily(
+    literata(FontWeight.Normal),
+    literata(FontWeight.Medium),
+    literata(FontWeight.SemiBold),
+    literata(FontWeight.Bold),
+    literata(FontWeight.Normal, italic = true),
+    literata(FontWeight.Medium, italic = true),
+    literata(FontWeight.SemiBold, italic = true),
+    literata(FontWeight.Bold, italic = true),
 )
 
 /** Schrift auf dem Akzent: dunkel bei hellen Akzenten (z. B. Hintergrundbild-Farbe im Dunkelmodus). */
@@ -118,15 +127,15 @@ private fun style(
     letterSpacing = tracking,
 )
 
-/** Schriftgrößen der PWA (--text-*); Fließtext in der Systemschrift (`body` in base.css), Überschriften mit der Rundschrift von --b-display (Nunito). */
+/** Schriftgrößen der PWA (--text-*); Bedienung in Systemschrift, Titel in Literata (--font-display). */
 private val Typography = Typography(
-    displayLarge = style(TextSize.xl * 1.3f, FontWeight.Bold, 1.15f, (-0.03).em, font = Nunito),
-    displayMedium = style(TextSize.xl * 1.1f, FontWeight.Bold, 1.2f, (-0.025).em, font = Nunito),
-    displaySmall = style(TextSize.xl, FontWeight.SemiBold, 1.2f, (-0.02).em, font = Nunito),
-    headlineLarge = style(32.sp, FontWeight.Bold, 1.25f, (-0.025).em, font = Nunito),
-    headlineMedium = style(28.sp, FontWeight.Medium, 1.3f, (-0.02).em, font = Nunito),
-    headlineSmall = style(24.sp, FontWeight.SemiBold, 1.2f, (-0.015).em, font = Nunito),
-    titleLarge = style(TextSize.lg, FontWeight.SemiBold, 1.3f, (-0.01).em, font = Nunito),
+    displayLarge = style(TextSize.xl * 1.3f, FontWeight.Bold, 1.15f, (-0.03).em, font = Literata),
+    displayMedium = style(TextSize.xl * 1.1f, FontWeight.Bold, 1.2f, (-0.025).em, font = Literata),
+    displaySmall = style(TextSize.xl, FontWeight.SemiBold, 1.2f, (-0.02).em, font = Literata),
+    headlineLarge = style(32.sp, FontWeight.Bold, 1.25f, (-0.025).em, font = Literata),
+    headlineMedium = style(28.sp, FontWeight.Medium, 1.3f, (-0.02).em, font = Literata),
+    headlineSmall = style(24.sp, FontWeight.SemiBold, 1.2f, (-0.015).em, font = Literata),
+    titleLarge = style(TextSize.lg, FontWeight.SemiBold, 1.3f, (-0.01).em, font = Literata),
     titleMedium = style(TextSize.md, FontWeight.SemiBold),
     titleSmall = style(TextSize.base, FontWeight.SemiBold),
     bodyLarge = style(TextSize.md),
@@ -174,13 +183,14 @@ private object NoHaptics : HapticFeedback {
 @Composable
 fun ImpalaTheme(
     dark: Boolean = isSystemInDarkTheme(),
+    darkStyle: DarkStyle = DarkStyle.GRAPHIT,
     accent: Color? = null,
     fontScale: Float = 1f,
     appearance: Appearance = Appearance(),
     haptics: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val base = if (dark) DarkColors else LightColors
+    val base = if (dark) darkColorsFor(darkStyle) else LightColors
     val colors = accent?.let {
         base.copy(accent = it, onAccent = onAccentFor(it))
     } ?: base

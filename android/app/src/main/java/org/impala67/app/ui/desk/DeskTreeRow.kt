@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -111,6 +112,7 @@ fun DeskTreePageRow(
     collapsed: Boolean,
     isDb: Boolean,
     renaming: Boolean,
+    tabOpen: Boolean = false,
     drag: TreeDrag,
     onToggle: () -> Unit,
     actions: DeskTreeActions,
@@ -141,9 +143,14 @@ fun DeskTreePageRow(
         } else {
             Text(
                 pageTitle(page), Modifier.weight(1f).padding(start = Space.s1),
-                color = if (active) c.text else c.text2, fontSize = TextSize.base,
+                color = if (active || tabOpen) c.text else c.text2,
+                fontWeight = if (tabOpen && !active) FontWeight.Medium else FontWeight.Normal,
+                fontSize = TextSize.base,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
+            if (tabOpen) {
+                Box(Modifier.padding(horizontal = 4.dp).size(6.dp).clip(CircleShape).background(c.accent))
+            }
         }
         Box {
             RowButton(R.drawable.ic_i_dots, "Weitere Optionen") { menuOpen = true }

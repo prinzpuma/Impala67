@@ -87,7 +87,10 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import org.impala67.app.settings.DevicePrefs
+import org.impala67.app.settings.TabStyle
 import kotlin.math.roundToInt
 
 /**
@@ -119,6 +122,7 @@ fun DeskShell(
     val savedWidth by prefs.sidebarWidth.collectAsStateWithLifecycle(0)
     var dragWidth by remember { mutableStateOf<Dp?>(null) }
     val tabsInSidebar by prefs.tabsInSidebar.collectAsStateWithLifecycle(false)
+    val tabStyle by prefs.tabStyle.collectAsStateWithLifecycle(TabStyle.KOPF)
     val ai: AiChatViewModel = viewModel { AiChatViewModel(store, prefs, app.semantic) }
     // Chat aus der Seitenleiste oder ein neuer Chat klappt das KI-Panel auf.
     val openRequest by ai.openRequests.collectAsStateWithLifecycle()
@@ -164,13 +168,27 @@ fun DeskShell(
             var sides = WindowInsetsSides.Vertical
             if (!sidebarOpen) sides += WindowInsetsSides.Start
             if (!nav.aiPanelOpen) sides += WindowInsetsSides.End
-            Column(Modifier.weight(1f).fillMaxHeight().column(c.panel, sides).slideContent(sidebarSlide, aiSlide)) {
-                val toggleSidebar = { scope.launch { prefs.setSidebarCollapsed(sidebarOpen) }; Unit }
-                // Tabs in der Seitenleiste: in Notiz und Heft keine eigene Leiste, ☰ ‹ › sitzen im Kopf der Seite.
-                val pageOnly = tabsInSidebar && current is PageRoute
-                if (!pageOnly) DeskTabBar(store, nav, canGoBack, tabsInSidebar, onToggleSidebar = toggleSidebar)
-                val navButtons: (@Composable () -> Unit)? = if (pageOnly) ({ DeskNavButtons(nav, canGoBack, toggleSidebar) }) else null
-                CompositionLocalProvider(LocalDeskNav provides navButtons) { content(Modifier.weight(1f)) }
+            val toggleSidebar = { scope.launch { prefs.setSidebarCollapsed(sidebarOpen) }; Unit }
+            // Tabs in der Seitenleiste: in Notiz und Heft keine eigene Leiste, ☰ ‹ › sitzen im Kopf der Seite.
+            val pageOnly = tabsInSidebar && current is PageRoute
+            val reiter = tabStyle == TabStyle.REITER && !compact && !tabsInSidebar && !pageOnly
+            val navButtons: (@Composable () -> Unit)? = if (pageOnly) ({ DeskNavButtons(nav, canGoBack, toggleSidebar) }) else null
+            if (reiter) {
+                Column(Modifier.weight(1f).fillMaxHeight().slideContent(sidebarSlide, aiSlide)) {
+                    DeskTabBar(
+                        store, nav, canGoBack, tabsInSidebar = false, reiter = true,
+                        onToggleSidebar = toggleSidebar,
+                        modifier = Modifier.zIndex(1f).offset(y = 1.dp),
+                    )
+                    Column(Modifier.weight(1f).fillMaxWidth().column(c.panel, sides)) {
+                        CompositionLocalProvider(LocalDeskNav provides navButtons) { content(Modifier.weight(1f)) }
+                    }
+                }
+            } else {
+                Column(Modifier.weight(1f).fillMaxHeight().column(c.panel, sides).slideContent(sidebarSlide, aiSlide)) {
+                    if (!pageOnly) DeskTabBar(store, nav, canGoBack, tabsInSidebar, onToggleSidebar = toggleSidebar)
+                    CompositionLocalProvider(LocalDeskNav provides navButtons) { content(Modifier.weight(1f)) }
+                }
             }
             if (aiSlide.shown) with(aiSlide) {
                 Row(Modifier.fillMaxHeight().slidePanel(fromStart = false).column(c.panel, WindowInsetsSides.End + WindowInsetsSides.Vertical)) {

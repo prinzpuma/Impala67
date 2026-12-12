@@ -1,13 +1,14 @@
 import SwiftUI
 import UIKit
 
-/// Farben der PWA (web/css/variables.css, `body.light`), gleiche Werte wie `Tokens.kt` der Android-App.
-/// Hell/Dunkel folgt dem System.
+/// Farben der PWA (`web/css/tokens.css`), gleiche Werte wie `Tokens.kt` der Android-App.
+/// Hell: warmgrauer Hintergrund mit weißem Papier; Dunkel: folgt dem gewählten `AppDarkStyle`.
+// funktion: design.leseschrift-papier
 enum Impala {
-    static let panel = dynamic(light: 0xFFFDFA, dark: 0x191919)
-    static let bg0 = dynamic(light: 0xF2EFE9, dark: 0x05070D)
-    static let text = dynamic(light: 0x292926, dark: 0xFFFFFF, darkAlpha: 0.92)
-    static let text2 = dynamic(light: 0x5C5A54, dark: 0xFFFFFF, darkAlpha: 0.68)
+    static var panel: Color { dynamic(light: 0xFFFFFF) { ($0.panelHex, 1) } }
+    static var bg0: Color { dynamic(light: 0xE4E1DA) { ($0.bg0Hex, 1) } }
+    static var text: Color { dynamic(light: 0x1D1C1A) { ($0.textHex, $0.textAlpha) } }
+    static var text2: Color { dynamic(light: 0x5F5D57) { ($0.text2Hex, $0.text2Alpha) } }
     /// Folgt der gewählten Akzentfarbe (Einstellungen → Darstellung).
     static var accent: Color {
         Color(uiColor: UIColor { traits in
@@ -15,28 +16,199 @@ enum Impala {
             return traits.userInterfaceStyle == .dark ? UIColor(hex: cur.darkHex) : UIColor(hex: cur.lightHex)
         })
     }
-    static let danger = dynamic(light: 0xD84D43, dark: 0xE97366)
-    static let success = dynamic(light: 0x37845A, dark: 0x72BC8F)
-    static let warn = dynamic(light: 0xE8C65A, dark: 0xE8C65A)
+    static let danger = dynamic(light: 0xB8322D, dark: 0xEE7066)
+    static let success = dynamic(light: 0x34784E, dark: 0x4ACA80)
+    static let warn = dynamic(light: 0xC58A14, dark: 0xE8C65A)
     /// Schrift auf Akzentflächen.
-    static let onAccent = dynamic(light: 0xFFFFFF, dark: 0x081018)
-    static let edge = dynamic(light: 0xC9C1B2, dark: 0xFFFFFF, darkAlpha: 0.14)
-    static let edgeSoft = dynamic(light: 0xDDD6CA, dark: 0xFFFFFF, darkAlpha: 0.06)
-    /// Seitenleiste: im Hellen 3 % Schwarz über dem Panel, dunkel #202020.
-    static let sidebar = dynamic(light: 0xF7F5F2, dark: 0x202020)
-    static let surface = dynamic(light: 0xF0EDE6, dark: 0xFFFFFF, darkAlpha: 0.04)
-    /// --b-tint-2: aktive Zeile, aktive Pille, aktiver Tab.
-    static var activeTint: Color { accent.opacity(0.14) }
+    static let onAccent = dynamic(light: 0xFFFFFF, dark: 0x0F1114)
+    static var edge: Color { dynamic(light: 0x3C321E, lightAlpha: 0.20) { ($0.edgeHex, $0.edgeAlpha) } }
+    static var edgeSoft: Color { dynamic(light: 0x3C321E, lightAlpha: 0.11) { ($0.edgeSoftHex, $0.edgeSoftAlpha) } }
+    /// Seitenleiste: im Hellen warmgrau #EFEDE8, dunkel aus dem gewählten Dunkel-Stil.
+    static var sidebar: Color { dynamic(light: 0xEFEDE8) { ($0.sidebarHex, 1) } }
+    static var surface: Color { dynamic(light: 0x3C321E, lightAlpha: 0.06) { ($0.surfaceHex, $0.surfaceAlpha) } }
+    static var surfaceSubtle: Color { dynamic(light: 0x3C321E, lightAlpha: 0.04) { ($0.surfaceHex, 0.04) } }
+    /// --selected: aktive Zeile, aktive Pille, aktiver Tab.
+    static var activeTint: Color { accent.opacity(0.16) }
     /// --accent-border (Rückseite der Lernkarte, „Heute fällig“).
     static var accentBorder: Color { accent.opacity(0.36) }
     /// Heftpapier (in beiden Modi hell, wie in der PWA).
-    static let paper = Color(uiColor: UIColor(hex: 0xFBF9F4))
+    static let paper = Color(uiColor: UIColor(hex: 0xFBF8F1))
+
+    /// Leseschrift Literata für Notizen, Karteikarten und Titel (`--font-read` / `--font-display`).
+    static func readFont(size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        .custom("Literata", size: size).weight(weight)
+    }
+
+    static func readUIFont(size: CGFloat, weight: UIFont.Weight = .regular) -> UIFont {
+        let desc = UIFontDescriptor(fontAttributes: [
+            .family: "Literata",
+            .traits: [UIFontDescriptor.TraitKey.weight: weight],
+        ])
+        return UIFont(descriptor: desc, size: size)
+    }
 
     private static func dynamic(light: UInt32, dark: UInt32, darkAlpha: CGFloat = 1) -> Color {
         Color(uiColor: UIColor { traits in
             traits.userInterfaceStyle == .dark ? UIColor(hex: dark, alpha: darkAlpha) : UIColor(hex: light)
         })
     }
+
+    private static func dynamic(light: UInt32, lightAlpha: CGFloat = 1, dark: @escaping (AppDarkStyle) -> (UInt32, CGFloat)) -> Color {
+        Color(uiColor: UIColor { traits in
+            if traits.userInterfaceStyle == .dark {
+                let (hex, alpha) = dark(AppDarkStyle.current)
+                return UIColor(hex: hex, alpha: alpha)
+            }
+            return UIColor(hex: light, alpha: lightAlpha)
+        })
+    }
+}
+
+/// Dunkel-Stile der PWA (`tokens.css` Abschnitt 2b, `impala67DarkStyle`), Standard: Graphit.
+// funktion: design.dunkel-stil
+enum AppDarkStyle: String, CaseIterable, Identifiable {
+    case graphit, oled, schiefer, charcoal, wald, nacht
+
+    static let key = "impala67DarkStyle"
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .graphit: "Graphit"
+        case .oled: "OLED"
+        case .schiefer: "Schiefer"
+        case .charcoal: "Charcoal"
+        case .wald: "Wald"
+        case .nacht: "Nachtviolett"
+        }
+    }
+
+    var bg0Hex: UInt32 {
+        switch self {
+        case .graphit: 0x0C0D0F
+        case .oled: 0x050506
+        case .schiefer: 0x090D14
+        case .charcoal: 0x0F0E0D
+        case .wald: 0x090E0C
+        case .nacht: 0x0D0B14
+        }
+    }
+
+    var sidebarHex: UInt32 {
+        switch self {
+        case .graphit: 0x131518
+        case .oled: 0x0C0C0E
+        case .schiefer: 0x0F1520
+        case .charcoal: 0x161514
+        case .wald: 0x101714
+        case .nacht: 0x14111F
+        }
+    }
+
+    var panelHex: UInt32 {
+        switch self {
+        case .graphit: 0x1A1C20
+        case .oled: 0x141417
+        case .schiefer: 0x161D29
+        case .charcoal: 0x1E1D1B
+        case .wald: 0x16201C
+        case .nacht: 0x1C182A
+        }
+    }
+
+    var textHex: UInt32 {
+        switch self {
+        case .graphit: 0xF3F5F8
+        case .oled: 0xF7F7FA
+        case .schiefer: 0xEEF3FA
+        case .charcoal: 0xF6F4F0
+        case .wald: 0xEEF6F2
+        case .nacht: 0xF2EFFA
+        }
+    }
+
+    var textAlpha: CGFloat { self == .oled ? 0.95 : 0.94 }
+
+    var text2Hex: UInt32 {
+        switch self {
+        case .graphit: 0xCDD4DE
+        case .oled: 0xC6C6D2
+        case .schiefer: 0xBAC7DA
+        case .charcoal: 0xE0DBD2
+        case .wald: 0xBAD2C6
+        case .nacht: 0xC6BEDE
+        }
+    }
+
+    var text2Alpha: CGFloat {
+        switch self {
+        case .oled: 0.65
+        case .graphit, .charcoal: 0.66
+        case .schiefer, .wald, .nacht: 0.68
+        }
+    }
+
+    var surfaceHex: UInt32 {
+        switch self {
+        case .graphit, .oled: 0xFFFFFF
+        case .schiefer: 0xBED7FF
+        case .charcoal: 0xFFFAF2
+        case .wald: 0xBEF0D7
+        case .nacht: 0xD7C8FF
+        }
+    }
+
+    var surfaceAlpha: CGFloat { self == .oled ? 0.06 : 0.055 }
+
+    var edgeHex: UInt32 {
+        switch self {
+        case .graphit, .oled: 0xFFFFFF
+        case .schiefer: 0xBED4F5
+        case .charcoal: 0xFFF8EE
+        case .wald: 0xBEEBD4
+        case .nacht: 0xD2C6F8
+        }
+    }
+
+    var edgeAlpha: CGFloat {
+        switch self {
+        case .graphit, .charcoal: 0.17
+        case .oled, .schiefer, .wald, .nacht: 0.19
+        }
+    }
+
+    var edgeSoftHex: UInt32 { edgeHex }
+
+    var edgeSoftAlpha: CGFloat {
+        switch self {
+        case .graphit, .charcoal: 0.09
+        case .oled, .schiefer, .wald, .nacht: 0.10
+        }
+    }
+
+    static var current: AppDarkStyle {
+        let raw = UserDefaults.standard.string(forKey: key) ?? "graphit"
+        return AppDarkStyle(rawValue: raw) ?? .graphit
+    }
+}
+
+/// Tab-Stil wie `impala67TabStyle` der PWA (Kopfzeile vs. Reiter).
+enum AppTabStyle: String, CaseIterable, Identifiable {
+    case kopf, reiter
+
+    static let key = "impala67TabStyle"
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .kopf: "Kopfzeile"
+        case .reiter: "Reiter"
+        }
+    }
+
+    var isReiter: Bool { self == .reiter }
 }
 
 /// Akzentfarben wie `ACCENT_THEMES` in `settings.js` der PWA.
@@ -58,19 +230,19 @@ enum AppAccent: String, CaseIterable, Identifiable {
 
     var lightHex: UInt32 {
         switch self {
-        case .blue: 0x2478C7
-        case .violet: 0x7C7193
-        case .green: 0x627D69
-        case .orange: 0x976D4D
+        case .blue: 0x2668B0
+        case .violet: 0x7054AA
+        case .green: 0x34784E
+        case .orange: 0xC45420
         }
     }
 
     var darkHex: UInt32 {
         switch self {
-        case .blue: 0x6B8CAE
-        case .violet: 0x8F82A9
-        case .green: 0x6E8C75
-        case .orange: 0xB07F59
+        case .blue: 0x5CA2F6
+        case .violet: 0xA888F8
+        case .green: 0x4ACA80
+        case .orange: 0xF48A48
         }
     }
 

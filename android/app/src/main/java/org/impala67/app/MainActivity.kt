@@ -25,6 +25,7 @@ import org.impala67.app.settings.Density
 import org.impala67.app.settings.FontScale
 import org.impala67.app.settings.ThemeMode
 import org.impala67.app.ui.theme.Appearance
+import org.impala67.app.ui.theme.DarkStyle
 import org.impala67.app.settings.resolve
 import androidx.compose.runtime.produceState
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
@@ -48,6 +49,7 @@ class MainActivity : ComponentActivity() {
         askNotificationsOnce(app)
         setContent {
             val mode by app.prefs.themeMode.collectAsState(ThemeMode.SYSTEM)
+            val darkStyle by app.prefs.darkStyle.collectAsState(DarkStyle.GRAPHIT)
             val accent by app.prefs.accent.collectAsState(AccentColor.WALLPAPER)
             val dark = if (mode == ThemeMode.SYSTEM) isSystemInDarkTheme() else mode == ThemeMode.DARK
             // Statusleisten-Symbole folgen dem App-Design, nicht dem System (sonst dunkel auf dunkel).
@@ -68,6 +70,7 @@ class MainActivity : ComponentActivity() {
             val haptics by app.prefs.nativeHaptics.collectAsState(true)
             ImpalaTheme(
                 dark = dark,
+                darkStyle = darkStyle,
                 accent = accent.resolve(dark),
                 fontScale = fontScale.factor,
                 appearance = Appearance(compact = density == Density.COMPACT, reduceMotion = reduceMotion),

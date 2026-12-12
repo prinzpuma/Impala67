@@ -491,6 +491,16 @@ final class ShellModel {
         navigateTarget("home", push: true)
     }
 
+    /// Tab per Drag & Drop an die Position eines anderen Tabs verschieben (`setUiTabs`).
+    func moveTab(_ fromId: String, to targetId: String) {
+        guard fromId != targetId,
+              let from = tabs.firstIndex(of: fromId),
+              let to = tabs.firstIndex(of: targetId) else { return }
+        let moved = tabs.remove(at: from)
+        tabs.insert(moved, at: to)
+        save()
+    }
+
     private func append(_ tab: String) {
         tabs.append(tab)
         if tabs.count > Self.maxTabs { tabs.removeFirst(tabs.count - Self.maxTabs) }

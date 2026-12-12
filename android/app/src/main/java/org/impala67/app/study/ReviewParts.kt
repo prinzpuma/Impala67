@@ -21,9 +21,11 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,6 +45,7 @@ import org.impala67.app.ui.components.PanelCard
 import org.impala67.app.ui.components.TintButton
 import org.impala67.app.ui.components.TintLabel
 import org.impala67.app.ui.theme.Impala
+import org.impala67.app.ui.theme.Literata
 import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
@@ -103,7 +106,9 @@ fun CardFace(label: String, markdown: String, back: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(Space.s2)) {
         Text(label.uppercase(), fontSize = TextSize.xs2, color = c.text2)
         PanelCard(Modifier.fillMaxWidth(), color = c.surface, border = if (back) c.accentBorder else c.edge, padding = PaddingValues(18.dp)) {
-            CardContent(markdown)
+            CompositionLocalProvider(LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = Literata)) {
+                CardContent(markdown)
+            }
         }
     }
 }

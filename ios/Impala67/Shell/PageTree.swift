@@ -6,6 +6,7 @@ import SwiftUI
 struct PageTree: View {
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
+    @AppStorage(AppTabsPosition.key) private var tabsPosition = AppTabsPosition.top.rawValue
     @State private var renaming: PageSummary?
     @State private var renameText = ""
     @State private var moving: PageSummary?
@@ -34,6 +35,7 @@ struct PageTree: View {
                             page: page, depth: depth, hasKids: hasKids,
                             collapsed: rows.isCollapsed(page.id),
                             active: shell.active == page.id,
+                            tabOpen: tabsPosition == AppTabsPosition.sidebar.rawValue && shell.tabs.contains(page.id),
                             ns: highlight,
                             onOpen: { shell.open(page.id) },
                             onToggle: { toggle(page.id) },
@@ -207,6 +209,7 @@ private struct TreePageRow<MenuContent: View>: View {
     let hasKids: Bool
     let collapsed: Bool
     let active: Bool
+    let tabOpen: Bool
     let ns: Namespace.ID
     let onOpen: () -> Void
     let onToggle: () -> Void
@@ -224,10 +227,16 @@ private struct TreePageRow<MenuContent: View>: View {
             PageIcon(page: page)
                 .foregroundStyle(active ? Impala.text : Impala.text2)
             Text(PageStyle.title(page))
-                .font(.system(size: TextSize.sm, weight: active ? .medium : .regular))
-                .foregroundStyle(active ? Impala.text : Impala.text2)
+                .font(.system(size: TextSize.sm, weight: (active || tabOpen) ? .medium : .regular))
+                .foregroundStyle((active || tabOpen) ? Impala.text : Impala.text2)
                 .lineLimit(1)
             Spacer(minLength: 0)
+            if tabOpen {
+                Circle()
+                    .fill(Impala.accent)
+                    .frame(width: 6, height: 6)
+                    .padding(.horizontal, 4)
+            }
             if active {
                 Menu {
                     menu()

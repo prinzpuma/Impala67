@@ -94,7 +94,7 @@ private struct NoteBody: View {
                     }
                 }
                 TextField("Unbenannt", text: Binding(get: { model.title }, set: { model.setTitle($0) }))
-                    .font(.system(size: 34, weight: .bold))
+                    .font(Impala.readFont(size: 34, weight: .bold))
                     .foregroundStyle(Impala.text)
                     .submitLabel(.next)
                     .onSubmit { model.focusFirst() }

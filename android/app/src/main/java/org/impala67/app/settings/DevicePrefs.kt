@@ -13,19 +13,24 @@ import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
+import org.impala67.app.ui.theme.DarkStyle
+
 private val Context.dataStore by preferencesDataStore("device")
 
 /** Erscheinungsbild: Systemvorgabe oder manuell (PWA: `impala67FollowSystemTheme` / `impala67Theme`). */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+/** Tab-Stil bei horizontalen Tabs oben (PWA: `impala67TabStyle`). */
+enum class TabStyle { KOPF, REITER }
 
 /**
  * Akzentfarben der PWA (`ACCENT_THEMES`, dunkel/hell). [WALLPAPER] nimmt die Farbe aus dem
  * Android-Hintergrundbild (Material You, ab Android 12) und ist dort Standard.
  */
 enum class AccentColor(val dark: Long, val light: Long) {
-    WALLPAPER(0xFF6B8CAE, 0xFF2478C7),
-    BLUE(0xFF6B8CAE, 0xFF2478C7), VIOLET(0xFF8F82A9, 0xFF7C7193),
-    GREEN(0xFF6E8C75, 0xFF627D69), ORANGE(0xFFB07F59, 0xFF976D4D),
+    WALLPAPER(0xFF5CA2F6, 0xFF2668B0),
+    BLUE(0xFF5CA2F6, 0xFF2668B0), VIOLET(0xFFA888F8, 0xFF7054AA),
+    GREEN(0xFF4ACA80, 0xFF34784E), ORANGE(0xFFF48A48, 0xFFC45420),
 }
 
 /** Darstellungsdichte (`impala67Density`). */
@@ -43,6 +48,7 @@ class DevicePrefs(private val context: Context) {
     private val store: DataStore<Preferences> get() = context.dataStore
 
     val themeMode: Flow<ThemeMode> = enumFlow(THEME, ThemeMode.SYSTEM)
+    val darkStyle: Flow<DarkStyle> = enumFlow(DARK_STYLE, DarkStyle.GRAPHIT)
     val accent: Flow<AccentColor> = enumFlow(ACCENT, AccentColor.WALLPAPER)
     val density: Flow<Density> = enumFlow(DENSITY, Density.DEFAULT)
     val fontScale: Flow<FontScale> = enumFlow(FONT_SCALE, FontScale.NORMAL)
@@ -99,6 +105,10 @@ class DevicePrefs(private val context: Context) {
     val tabsInSidebar: Flow<Boolean> = boolFlow(TABS_IN_SIDEBAR, false)
     suspend fun setTabsInSidebar(on: Boolean) = put(TABS_IN_SIDEBAR, on)
 
+    /** Tab-Stil (`impala67TabStyle`): Kopfzeile (Standard) oder Reiter. */
+    val tabStyle: Flow<TabStyle> = enumFlow(TAB_STYLE, TabStyle.KOPF)
+    suspend fun setTabStyle(style: TabStyle) = put(TAB_STYLE, style.name)
+
     /** Beim Start das GoodNotes-Regal öffnen (`impala67StartLibrary`), nur auf diesem Gerät. */
     val startLibrary: Flow<Boolean> = boolFlow(START_LIBRARY, false)
     suspend fun setStartLibrary(on: Boolean) = put(START_LIBRARY, on)
@@ -130,6 +140,7 @@ class DevicePrefs(private val context: Context) {
     suspend fun setProfiler(on: Boolean) = put(PROFILER, on)
 
     suspend fun setDriveEmail(email: String) = put(DRIVE_EMAIL, email)
+    suspend fun setDarkStyle(style: DarkStyle) = put(DARK_STYLE, style.name)
     suspend fun setAccent(accent: AccentColor) = put(ACCENT, accent.name)
     suspend fun setDensity(density: Density) = put(DENSITY, density.name)
     suspend fun setFontScale(scale: FontScale) = put(FONT_SCALE, scale.name)
@@ -166,6 +177,7 @@ class DevicePrefs(private val context: Context) {
 
     private companion object {
         val THEME = stringPreferencesKey("themeMode")
+        val DARK_STYLE = stringPreferencesKey("darkStyle")
         val ACCENT = stringPreferencesKey("accent")
         val DENSITY = stringPreferencesKey("density")
         val FONT_SCALE = stringPreferencesKey("fontScale")
@@ -187,6 +199,7 @@ class DevicePrefs(private val context: Context) {
         val SIDEBAR_COLLAPSED = booleanPreferencesKey("sidebarCollapsed")
         val SIDEBAR_WIDTH = intPreferencesKey("sidebarWidth")
         val TABS_IN_SIDEBAR = booleanPreferencesKey("tabsInSidebar")
+        val TAB_STYLE = stringPreferencesKey("tabStyle")
         val START_LIBRARY = booleanPreferencesKey("start_library")
         val LAST_BACKUP = longPreferencesKey("lastBackup")
         val BACKUP_SNOOZE = longPreferencesKey("backupSnoozeUntil")

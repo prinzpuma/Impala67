@@ -294,7 +294,7 @@ struct BlockFont {
     let kern: CGFloat
 
     var uiFont: UIFont {
-        mono ? .monospacedSystemFont(ofSize: size, weight: weight) : .systemFont(ofSize: size, weight: weight)
+        mono ? .monospacedSystemFont(ofSize: size, weight: weight) : Impala.readUIFont(size: size, weight: weight)
     }
 
     var font: Font { Font(uiFont as CTFont) }
@@ -305,7 +305,7 @@ struct BlockFont {
         case .heading(.h2, _): BlockFont(size: 24, weight: .semibold, mono: false, lineSpacing: 2, kern: -0.4)
         case .heading(.h3, _): BlockFont(size: 20, weight: .semibold, mono: false, lineSpacing: 2, kern: 0)
         case .code: BlockFont(size: 13.6, weight: .regular, mono: true, lineSpacing: 5, kern: 0)
-        default: BlockFont(size: 16, weight: .regular, mono: false, lineSpacing: 6, kern: 0)
+        default: BlockFont(size: 17, weight: .regular, mono: false, lineSpacing: 7, kern: 0)
         }
     }
 }

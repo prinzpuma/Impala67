@@ -1,6 +1,7 @@
 package org.impala67.app.ui.desk
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,7 +100,7 @@ fun DeskSidebar(store: ImpalaStore, nav: ShellNav, current: NavKey, ai: AiChatVi
         if (tabsInSidebar) SidebarTabs(store, nav)
         Box(Modifier.weight(1f)) {
             when (shownMode) {
-                SidebarMode.Files -> PageTree(store, nav)
+                SidebarMode.Files -> PageTree(store, nav, tabsInSidebar)
                 SidebarMode.Chats -> ChatList(ai, onOpenTab = { id ->
                     // Ein Chat lebt nur an einer Stelle: das Panel gibt ihn an den Tab ab.
                     if (ai.chatId.value == id) ai.newChat(reveal = false)
@@ -118,38 +119,43 @@ fun DeskSidebar(store: ImpalaStore, nav: ShellNav, current: NavKey, ai: AiChatVi
     }
 }
 
-/** „Offene Tabs“ (`sidebarTabsHtml` in render.js): Kopf mit „＋“, je Tab Symbol, Titel, ✕; halten und ziehen ordnet um. */
+/** „Offene Tabs“ (`.sidebar-tabs-box` in nav.css): umrahmtes Feld oben, Kopf mit „＋“, je Tab Symbol, Titel, ✕; halten und ziehen ordnet um. */
+// funktion: shell.tabs-vertikal-baum
 @Composable
 private fun SidebarTabs(store: ImpalaStore, nav: ShellNav) {
     if (nav.tabs.isEmpty()) return
     val c = Impala.colors
     val info = rememberTabInfo(store)
     val active = nav.currentTab
-    Column {
+    val boxShape = RoundedCornerShape(Radius.lg)
+    Column(
+        Modifier.fillMaxWidth().clip(boxShape).background(c.surfaceSubtle).border(1.dp, c.edgeSoft, boxShape).padding(6.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
         Row(Modifier.fillMaxWidth().padding(start = Space.s1), verticalAlignment = Alignment.CenterVertically) {
             Text("Offene Tabs", Modifier.weight(1f), color = c.text2, fontSize = TextSize.xs, fontWeight = FontWeight.SemiBold)
-            NewTabButton(nav, size = 28)
+            NewTabButton(nav, size = 26)
         }
         ReorderableTabs(nav, horizontal = false) { tab, m ->
             val t = info(tab)
             val on = tab == active
             Row(
-                m.fillMaxWidth().heightIn(min = 34.dp).clip(RoundedCornerShape(Radius.md))
-                    .background(if (on) c.accent.copy(alpha = 0.14f) else c.sidebar)
+                m.fillMaxWidth().heightIn(min = 32.dp).clip(RoundedCornerShape(Radius.sm))
+                    .background(if (on) c.accent.copy(alpha = 0.16f) else androidx.compose.ui.graphics.Color.Transparent)
                     .clickable { nav.openTab(tab) }.padding(start = Space.s2, end = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Space.s2),
             ) {
                 TabIcon(t, on)
                 Text(t.title, Modifier.weight(1f), color = if (on) c.text else c.text2, fontSize = TextSize.sm, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                SmallButton(R.drawable.ic_i_x, "Tab schließen", size = 26) { nav.closeTab(tab) }
+                SmallButton(R.drawable.ic_i_x, "Tab schließen", size = 24) { nav.closeTab(tab) }
             }
         }
     }
 }
 
 @Composable
-private fun PageTree(store: ImpalaStore, nav: ShellNav) {
+private fun PageTree(store: ImpalaStore, nav: ShellNav, tabsInSidebar: Boolean) {
     val tree by remember(store) { store.query(Touches.any(Touches.pagesMeta, Touches.ui), ::readDeskTree) }.collectAsStateWithLifecycle()
     var renaming by remember { mutableStateOf<String?>(null) }
     var moving by remember { mutableStateOf<PageSummary?>(null) }
@@ -194,6 +200,7 @@ private fun PageTree(store: ImpalaStore, nav: ShellNav) {
                         item, item.page.id == nav.currentPageId, t?.isCollapsed(item.page.id) == true,
                         isDb = t?.dbPages?.contains(item.page.id) == true,
                         renaming = renaming == item.page.id && item.section == "tree",
+                        tabOpen = tabsInSidebar && item.page.id in nav.tabs,
                         drag = drag, onToggle = { toggle(item.page.id) }, actions = actions,
                     )
                     is DeskTreeItem.Empty -> Text(
