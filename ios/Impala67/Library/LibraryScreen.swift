@@ -55,9 +55,6 @@ struct LibraryScreen: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                .background(Shelf.paper)
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).strokeBorder(Shelf.edge, lineWidth: 1))
                 .padding(.horizontal, Space.s6)
                 .padding(.bottom, Space.s4)
             }

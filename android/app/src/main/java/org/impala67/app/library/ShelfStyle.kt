@@ -46,20 +46,19 @@ import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 
-/** Farben und Maße der Bibliothek (`web/css/shelf.css` & `ShelfStyle.swift`). */
+/** Farben und Maße der Bibliothek (`web/css/shelf.css` & `ShelfStyle.swift`): folgen dem aktiven Thema. */
 object ShelfColors {
-    private val dark: Boolean @Composable get() = Impala.colors.isDark
-    val paper: Color @Composable get() = if (dark) Color(0xFF1E1D1B) else Color(0xFFF9F3EA)
-    val sheet: Color @Composable get() = if (dark) Color(0xFF252422) else Color(0xFFFCFAF6)
-    val woodTop: Color @Composable get() = if (dark) Color(0xFF3D352E) else Color(0xFFEAD9BD)
-    val wood: Color @Composable get() = if (dark) Color(0xFF2C2621) else Color(0xFFCFB38B)
-    val ink: Color @Composable get() = if (dark) Color(0xFFF5F4F0) else Color(0xFF3C352B)
-    val edge: Color @Composable get() = if (dark) Color(0xFFFFFAF0).copy(alpha = 0.08f) else Color(0xFF967046).copy(alpha = 0.14f)
-    val button: Color @Composable get() = if (dark) Color(0xFF8C6543) else Color(0xFFA8754C)
+    val paper: Color @Composable get() = Impala.colors.panel
+    val sheet: Color @Composable get() = Impala.colors.surfaceSubtle
+    val woodTop: Color @Composable get() = lerp(Impala.colors.panel, Impala.colors.text, 0.14f)
+    val wood: Color @Composable get() = lerp(Impala.colors.panel, Impala.colors.text, 0.08f)
+    val ink: Color @Composable get() = Impala.colors.text
+    val edge: Color @Composable get() = Impala.colors.edgeSoft
+    val button: Color @Composable get() = Impala.colors.accent
     val cream = Color(0xFFFBF7EE)
     val labelInk = Color(0xFF2C2823)
-    val tint: Color @Composable get() = if (dark) Color(0xFFFFFAF0).copy(alpha = 0.07f) else Color(0xFFCFB38B).copy(alpha = 0.16f)
-    val tint2: Color @Composable get() = if (dark) Color(0xFFFFFAF0).copy(alpha = 0.13f) else Color(0xFFCFB38B).copy(alpha = 0.26f)
+    val tint: Color @Composable get() = Impala.colors.surface
+    val tint2: Color @Composable get() = Impala.colors.tint2
     val ledge: Dp = 12.dp
 }
 

@@ -584,6 +584,7 @@ enum AppTheme: String, CaseIterable {
 /// Oberfläche (Tab-Anordnung, Begrüßungsname, Tagesartikel, Verwandte Seiten, Themen).
 private struct AppearanceSettingsSections: View {
     @Environment(ImpalaStore.self) private var store
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage(AppTheme.key) private var theme = AppTheme.system.rawValue
     @AppStorage(AppDarkStyle.key) private var darkStyle = AppDarkStyle.graphit.rawValue
     @AppStorage(AppAccent.key) private var accent = AppAccent.blue.rawValue
@@ -620,9 +621,11 @@ private struct AppearanceSettingsSections: View {
                     SettingsSegmented(options: AppTheme.allCases.map { ($0.rawValue, $0.label) }, selection: $theme)
                 }
 
-                SettingsDivider()
+                if colorScheme == .dark {
+                    SettingsDivider()
 
-                DarkStylePickerRow(selected: $darkStyle)
+                    DarkStylePickerRow(selected: $darkStyle)
+                }
 
                 SettingsDivider()
 
@@ -856,11 +859,11 @@ private struct AccentPickerRow: View {
     }
 }
 
-/// Dunkel-Stil mit 6 Mini-Vorschaukarten (`.settings-dark-styles` der PWA).
+/// Dunkel-Stil mit 4 neutralen Mini-Vorschaukarten (`.settings-dark-styles` der PWA).
 private struct DarkStylePickerRow: View {
     @Binding var selected: String
 
-    private let columns = [GridItem(.adaptive(minimum: 84), spacing: 8)]
+    private let columns = [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)]
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s2) {

@@ -34,8 +34,8 @@ enum SettingsSearchIndex {
             section: .appearance,
             group: "Design",
             label: "Dunkel-Stil",
-            description: "Graphit, OLED, Schiefer, Charcoal, Wald oder Nachtviolett",
-            keywords: "dunkel dark oled schiefer charcoal wald nachtviolett farbe palette"
+            description: "Graphit, OLED, Schiefer oder Charcoal",
+            keywords: "dunkel dark oled schiefer charcoal farbe palette"
         ),
         SettingsSearchItem(
             id: "accent",

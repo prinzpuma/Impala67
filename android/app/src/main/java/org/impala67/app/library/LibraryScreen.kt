@@ -86,7 +86,7 @@ fun LibraryScreen(
                 Text("$pages ${if (pages == 1) "Seite" else "Seiten"} · $hefte ${if (hefte == 1) "Heft" else "Hefte"}", color = Impala.colors.text2, fontSize = TextSize.sm)
             }
         }
-        Column(Modifier.weight(1f).fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(ShelfColors.paper).border(1.dp, ShelfColors.edge, RoundedCornerShape(24.dp))) {
+        Column(Modifier.weight(1f).fillMaxWidth()) {
             when (vm.mode) {
                 LibraryMode.NOTION -> NotionTreeContent(vm, query, openPage, onOpenPage) { pickPdf.launch(arrayOf("application/pdf")) }
                 LibraryMode.HEFTE -> HeftShelfContent(vm, query, vm::setQuery) { onOpenPage(it) }

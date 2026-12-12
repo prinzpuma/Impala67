@@ -251,8 +251,7 @@ function renderAi() {
 function renderAppearance(vm) {
 	const theme = vm.followSystemTheme ? "system" : vm.theme;
 	const darkStyles = [
-		["graphit", "Graphit"], ["oled", "OLED"], ["schiefer", "Schiefer"],
-		["charcoal", "Charcoal"], ["wald", "Wald"], ["nacht", "Nachtviolett"],
+		["graphit", "Graphit"], ["oled", "OLED"], ["schiefer", "Schiefer"], ["charcoal", "Charcoal"],
 	];
 	const darkStyleButtons = '<div class="settings-dark-styles" role="group" aria-label="Dunkel-Stil">' + darkStyles.map(([value, label]) =>
 		'<button type="button" data-darkstyle="' + value + '" class="dark-style-' + value + (vm.darkStyle === value ? " active" : "") + '" aria-pressed="' + (vm.darkStyle === value) + '"><span class="dark-style-preview" aria-hidden="true"></span><span>' + label + "</span></button>").join("") + "</div>";

@@ -57,7 +57,9 @@ fun AppearanceSettings(vm: SettingsViewModel, prefs: DevicePrefs) {
             selected = theme,
             onSelect = { mode -> vm.setPref { setThemeMode(mode) } },
         )
-        DarkStyleRow(darkStyle) { style -> vm.setPref { setDarkStyle(style) } }
+        if (Impala.colors.isDark) {
+            DarkStyleRow(darkStyle) { style -> vm.setPref { setDarkStyle(style) } }
+        }
         AccentRow(accent) { color -> vm.setPref { setAccent(color) } }
         SettingsChoiceRow(
             title = "Darstellungsdichte",
@@ -132,7 +134,7 @@ fun AppearanceSettings(vm: SettingsViewModel, prefs: DevicePrefs) {
     }
 }
 
-/** Dunkel-Stil mit 6 Mini-Vorschaukarten (`.settings-dark-styles` der PWA). */
+/** Dunkel-Stil mit 4 neutralen Mini-Vorschaukarten (`.settings-dark-styles` der PWA). */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DarkStyleRow(selected: DarkStyle, onSelect: (DarkStyle) -> Unit) {

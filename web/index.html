@@ -123,7 +123,7 @@ window.addEventListener("pageshow", resetTransientUiLayers);
 		var motion = localStorage.getItem("impala67Motion") || "full";
 		var fontSize = localStorage.getItem("impala67FontSize") || "m";
 		var tabsPos = localStorage.getItem("impala67TabsPosition") || "top";
-		var darkBg = { graphit: "#0c0d0f", oled: "#050506", schiefer: "#090d14", charcoal: "#0f0e0d", wald: "#090e0c", nacht: "#0d0b14" };
+		var darkBg = { graphit: "#0c0d0f", oled: "#050506", schiefer: "#090d14", charcoal: "#0f0e0d" };
 		var darkStyle = localStorage.getItem("impala67DarkStyle") || "graphit";
 		if (!darkBg[darkStyle]) darkStyle = "graphit";
 		document.body.classList.toggle("light", theme === "light");

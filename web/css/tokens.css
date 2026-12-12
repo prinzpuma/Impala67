@@ -15,7 +15,8 @@
    Inhalt, KI-Bereich), Karten und Menüs runden mit --radius-lg; Kopfzeilen und Seitenleiste haben
    ringsum --bar-pad Luft; alles Anklickbare (Knöpfe, Tabs, Zeilen) rundet mit --radius-lg − --bar-pad
    und passt damit genau in die Ecke seines Bereichs. Kompakt ist eckig – keine Rundungen.
-   Notizen und Titel stehen in der Leseschrift Literata, die Bedienung in der Systemschrift.
+   Notizen und Karteikarten stehen in der Leseschrift Literata, die gesamte Bedienung und alle
+   Ansichts-Überschriften in der Systemschrift.
    Die Akzentfarbe aus den Einstellungen setzt settings.js inline am body
    (--accent-rgb, --accent, --accent-soft, --accent-border).
    ========================================================================== */
@@ -48,8 +49,8 @@
 
 	/* Schrift */
 	--font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-	--font-read: "Literata", ui-serif, Georgia, serif;   /* Notizen, Karteikarten */
-	--font-display: var(--font-read);                     /* alle Titel */
+	--font-read: "Literata", ui-serif, Georgia, serif;   /* Notizen, Seitentitel, Karteikarten */
+	--font-display: var(--font-ui);                       /* Ansichts-Überschriften, Kennzahlen */
 	--font-read-size: 17px;                               /* Fließtext im Editor; Schriftgröße-Einstellung verschiebt ihn mit */
 	--font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 	--font-base: 16px;     /* Fließtext; Schriftgröße-Einstellung ändert nur diesen Wert */
@@ -168,15 +169,15 @@
 	--shadow-sm: 0 1px 3px rgba(0, 0, 0, .35);
 	--shadow-card: 0 0 0 1px var(--edge-soft), 0 2px 6px rgb(0 0 0 / .18);
 	--shadow-card-hover: 0 0 0 1px var(--edge), 0 3px 10px rgb(0 0 0 / .24);
-	--shadow-pop: 0 0 0 1px rgb(255 255 248 / .08), 0 6px 14px -4px rgb(0 0 0 / .5), 0 22px 44px -14px rgb(0 0 0 / .7);
-	--shadow-dialog: 0 0 0 1px rgb(255 255 248 / .08), 0 10px 24px -8px rgb(0 0 0 / .55), 0 40px 80px -24px rgb(0 0 0 / .8);
+	--shadow-pop: 0 0 0 1px rgb(255 255 255 / .08), 0 6px 14px -4px rgb(0 0 0 / .5), 0 22px 44px -14px rgb(0 0 0 / .7);
+	--shadow-dialog: 0 0 0 1px rgb(255 255 255 / .08), 0 10px 24px -8px rgb(0 0 0 / .55), 0 40px 80px -24px rgb(0 0 0 / .8);
 	--shadow-knob: 0 0 0 1px var(--edge-soft), 0 4px 12px -6px rgb(0 0 0 / .35);
 	--shadow-object: 0 8px 18px rgba(0, 0, 0, .30);       /* Hefte, Ordner (drop-shadow) */
 	--shadow-object-hover: 0 14px 24px rgba(0, 0, 0, .40);
 
 	/* Scrollleisten */
-	--scroll-thumb: rgba(255, 255, 248, .16);
-	--scroll-thumb-hover: rgba(255, 255, 248, .30);
+	--scroll-thumb: rgba(255, 255, 255, .16);
+	--scroll-thumb-hover: rgba(255, 255, 255, .30);
 
 	/* Textfarben im Editor ({red}…{/}) */
 	--c-gray: 155 155 155;
@@ -188,17 +189,7 @@
 	--c-purple: 154 109 215;
 	--c-pink: 226 85 161;
 
-	/* Bibliothek-Regal (library.css, shelf.css): warmes Papier, Holzbretter, Hefte */
-	--gn-paper: #1e1d1b;
-	--gn-paper-edge: rgb(255 250 240 / .08);
-	--gn-sheet: #252422;
-	--gn-wood-top: #3d352e;
-	--gn-wood: #2c2621;
-	--gn-ink: var(--text);
-	--gn-hover: rgb(255 250 240 / .07);
-	--gn-selected: rgb(255 250 240 / .13);
-	--gn-selected-hover: rgb(255 250 240 / .19);
-	--gn-hover-bg: rgb(255 250 240 / .055);
+	/* Bibliothek & PDF (Objektfarben; Flächen/Regalbretter werden unter 4. aus dem Thema abgeleitet) */
 	--book-spine: #2a2622;      /* Heftrücken */
 	--paper-ink: #2c2823;       /* Schrift auf Namensschildern (Papier ist in beiden Themen hell) */
 	--pdf-desk: #18191b;        /* Fläche hinter PDF-Seiten */
@@ -269,50 +260,6 @@ body:not(.light)[data-dark="charcoal"] {
 	--pdf-desk: #141311;
 }
 
-body:not(.light)[data-dark="wald"] {
-	--app-bg: #090e0c;
-	--sidebar-bg: #101714;
-	--aside-bg: #121a17;
-	--panel-solid: #16201c;
-	--menu-bg: #1f2d28;
-	--bubble: #23332d;
-	--input-bg: rgba(4, 12, 8, .35);
-	--text: rgba(238, 246, 242, .94);
-	--text2: rgba(186, 210, 198, .68);
-	--surface-faint: rgba(190, 240, 215, .025);
-	--surface-subtle: rgba(190, 240, 215, .04);
-	--surface: rgba(190, 240, 215, .055);
-	--surface-hover: rgba(190, 240, 215, .08);
-	--surface-hover-strong: rgba(190, 240, 215, .12);
-	--surface-active: rgba(190, 240, 215, .15);
-	--edge-soft: rgba(190, 235, 212, .10);
-	--edge: rgba(190, 235, 212, .19);
-	--shadow-card: 0 0 0 1px var(--edge-soft), 0 2px 8px rgb(0 0 0 / .24);
-	--pdf-desk: #0c1210;
-}
-
-body:not(.light)[data-dark="nacht"] {
-	--app-bg: #0d0b14;
-	--sidebar-bg: #14111f;
-	--aside-bg: #171324;
-	--panel-solid: #1c182a;
-	--menu-bg: #27223a;
-	--bubble: #2c2642;
-	--input-bg: rgba(8, 5, 18, .36);
-	--text: rgba(242, 239, 250, .94);
-	--text2: rgba(198, 190, 222, .68);
-	--surface-faint: rgba(215, 200, 255, .025);
-	--surface-subtle: rgba(215, 200, 255, .04);
-	--surface: rgba(215, 200, 255, .055);
-	--surface-hover: rgba(215, 200, 255, .08);
-	--surface-hover-strong: rgba(215, 200, 255, .12);
-	--surface-active: rgba(215, 200, 255, .15);
-	--edge-soft: rgba(210, 198, 248, .10);
-	--edge: rgba(210, 198, 248, .19);
-	--shadow-card: 0 0 0 1px var(--edge-soft), 0 2px 8px rgb(0 0 0 / .26);
-	--pdf-desk: #110e1a;
-}
-
 /* 3. Helles Thema: warmgrauer Hintergrund, weißes Papier ------------------- */
 /* Flächen und Linien durchscheinend, damit sie auf jedem Bereich stimmen. */
 body.light {
@@ -370,16 +317,6 @@ body.light {
 	--c-purple: 138 103 171;
 	--c-pink: 179 84 136;
 
-	--gn-paper: color-mix(in srgb, var(--panel-solid) 74%, #ead8bd);
-	--gn-paper-edge: rgb(150 112 70 / .14);
-	--gn-sheet: color-mix(in srgb, var(--gn-paper) 45%, #fff);
-	--gn-wood-top: #ead9bd;
-	--gn-wood: #cfb38b;
-	--gn-ink: color-mix(in srgb, var(--text) 80%, #8a6440);
-	--gn-hover: color-mix(in srgb, var(--gn-wood) 16%, transparent);
-	--gn-selected: color-mix(in srgb, var(--gn-wood) 26%, transparent);
-	--gn-selected-hover: color-mix(in srgb, var(--gn-wood) 38%, transparent);
-	--gn-hover-bg: color-mix(in srgb, var(--gn-wood) 13%, transparent);
 	--pdf-desk: #eaebed;
 }
 
@@ -406,6 +343,18 @@ body.light {
 	--due-soft: color-mix(in srgb, var(--warn) 18%, transparent);
 	--warn-soft: color-mix(in srgb, var(--warn) 14%, transparent);
 	--warn-border: color-mix(in srgb, var(--warn) 45%, transparent);
+
+	/* Bibliothek & Regal: folgt automatisch dem gewählten Thema und Dunkel-Stil */
+	--gn-paper: var(--panel-solid);
+	--gn-paper-edge: var(--edge-soft);
+	--gn-sheet: var(--surface-subtle);
+	--gn-wood-top: color-mix(in srgb, var(--text) 14%, var(--panel-solid));
+	--gn-wood: color-mix(in srgb, var(--text) 8%, var(--panel-solid));
+	--gn-ink: var(--text);
+	--gn-hover: var(--hover);
+	--gn-selected: var(--selected);
+	--gn-selected-hover: var(--selected-hover);
+	--gn-hover-bg: var(--hover-bg);
 }
 :root, body {
 	--accent-soft: rgb(var(--accent-rgb) / .14);

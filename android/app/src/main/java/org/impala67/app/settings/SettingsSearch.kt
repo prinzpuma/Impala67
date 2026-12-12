@@ -37,7 +37,7 @@ data class SettingsItem(val section: String, val group: String, val label: Strin
 val SETTINGS_ITEMS = listOf(
     SettingsItem("overview", "Status", "App-Status", "KI, Sync, Backup, Speicher und Version auf einen Blick", "zustand start dashboard diagnose"),
     SettingsItem("appearance", "Design", "Erscheinungsbild", "System, Hell oder Dunkel", "theme modus mode dark light gerätemodus"),
-    SettingsItem("appearance", "Design", "Dunkel-Stil", "Graphit, OLED, Schiefer, Charcoal, Wald oder Nachtviolett", "dunkel dark oled schiefer charcoal wald nachtviolett farbe palette"),
+    SettingsItem("appearance", "Design", "Dunkel-Stil", "Graphit, OLED, Schiefer oder Charcoal", "dunkel dark oled schiefer charcoal farbe palette"),
     SettingsItem("appearance", "Design", "Akzentfarbe", "Farbe für aktive Elemente", "blau violett grün orange farbe"),
     SettingsItem("appearance", "Design", "Darstellungsdichte", "Kompakt oder komfortabel", "abstand platz layout"),
     SettingsItem("appearance", "Lesbarkeit", "Schriftgröße", "Klein, normal oder groß", "text schrift lesbar zoom"),

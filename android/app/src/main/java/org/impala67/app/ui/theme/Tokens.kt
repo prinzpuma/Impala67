@@ -65,8 +65,6 @@ enum class DarkStyle(val label: String) {
     OLED("OLED"),
     SCHIEFER("Schiefer"),
     CHARCOAL("Charcoal"),
-    WALD("Wald"),
-    NACHT("Nachtviolett"),
 }
 
 // funktion: design.leseschrift-papier
@@ -142,36 +140,6 @@ fun darkColorsFor(style: DarkStyle): ImpalaColors = when (style) {
         surfaceActive = tint(0xFFFFFAF2, 0.14f),
         edgeSoft = tint(0xFFFFF8EE, 0.09f),
         edge = tint(0xFFFFF8EE, 0.17f),
-    )
-    DarkStyle.WALD -> DarkColors.copy(
-        bg0 = Color(0xFF090E0C),
-        sidebar = Color(0xFF101714),
-        panel = Color(0xFF16201C),
-        menu = Color(0xFF1F2D28),
-        bubble = Color(0xFF23332D),
-        text = tint(0xFFEEF6F2, 0.94f),
-        text2 = tint(0xFFBAD2C6, 0.68f),
-        surfaceSubtle = tint(0xFFBEF0D7, 0.04f),
-        surface = tint(0xFFBEF0D7, 0.055f),
-        surfaceHover = tint(0xFFBEF0D7, 0.08f),
-        surfaceActive = tint(0xFFBEF0D7, 0.15f),
-        edgeSoft = tint(0xFFBEEBD4, 0.10f),
-        edge = tint(0xFFBEEBD4, 0.19f),
-    )
-    DarkStyle.NACHT -> DarkColors.copy(
-        bg0 = Color(0xFF0D0B14),
-        sidebar = Color(0xFF14111F),
-        panel = Color(0xFF1C182A),
-        menu = Color(0xFF27223A),
-        bubble = Color(0xFF2C2642),
-        text = tint(0xFFF2EFFA, 0.94f),
-        text2 = tint(0xFFC6BEDE, 0.68f),
-        surfaceSubtle = tint(0xFFD7C8FF, 0.04f),
-        surface = tint(0xFFD7C8FF, 0.055f),
-        surfaceHover = tint(0xFFD7C8FF, 0.08f),
-        surfaceActive = tint(0xFFD7C8FF, 0.15f),
-        edgeSoft = tint(0xFFD2C6F8, 0.10f),
-        edge = tint(0xFFD2C6F8, 0.19f),
     )
 }
 

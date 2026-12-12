@@ -1,33 +1,37 @@
 import SwiftUI
 import UIKit
 
-/// Farben und Maße der Bibliothek wie `web/css/shelf.css`: warmes Papier-Panel, Holzbretter,
-/// Schulheft-Cover und Mappen. Die Werte sind die von der PWA gemischten Töne (`color-mix`).
+/// Farben und Maße der Bibliothek wie `web/css/shelf.css`: folgen dem gewählten Thema und Dunkel-Stil.
 enum Shelf {
-    static let paper = dynamic(light: 0xF9F3EA, dark: 0x1E1D1B)
-    static let sheet = dynamic(light: 0xFCFAF6, dark: 0x252422)
-    static let woodTop = dynamic(light: 0xEAD9BD, dark: 0x3D352E)
-    static let wood = dynamic(light: 0xCFB38B, dark: 0x2C2621)
-    static let ink = dynamic(light: 0x3C352B, dark: 0xF5F4F0)
-    static let edge = Color(uiColor: UIColor { t in
-        t.userInterfaceStyle == .dark ? UIColor(hex: 0xFFFAF0, alpha: 0.08) : UIColor(hex: 0x967046, alpha: 0.14)
-    })
-    static let button = dynamic(light: 0xA8754C, dark: 0x8C6543)
+    static var paper: Color { Impala.panel }
+    static var sheet: Color { Impala.surfaceSubtle }
+    static var woodTop: Color {
+        Color(uiColor: UIColor { t in
+            if t.userInterfaceStyle == .dark {
+                let s = AppDarkStyle.current
+                return UIColor(Shelf.mix(s.textHex, s.panelHex, 0.14))
+            }
+            return UIColor(Shelf.mix(0x1D1C1A, 0xFFFFFF, 0.10))
+        })
+    }
+    static var wood: Color {
+        Color(uiColor: UIColor { t in
+            if t.userInterfaceStyle == .dark {
+                let s = AppDarkStyle.current
+                return UIColor(Shelf.mix(s.textHex, s.panelHex, 0.08))
+            }
+            return UIColor(Shelf.mix(0x1D1C1A, 0xFFFFFF, 0.16))
+        })
+    }
+    static var ink: Color { Impala.text }
+    static var edge: Color { Impala.edgeSoft }
+    static var button: Color { Impala.accent }
     static let cream = Color(uiColor: UIColor(hex: 0xFBF7EE))
     static let labelInk = Color(uiColor: UIColor(hex: 0x2C2823))
-    /// `--b-tint`, `--b-tint-2`: warme Tönung statt Akzentfarbe innerhalb des Panels.
-    static let tint = Color(uiColor: UIColor { t in
-        t.userInterfaceStyle == .dark ? UIColor(hex: 0xFFFAF0, alpha: 0.07) : UIColor(hex: 0xCFB38B, alpha: 0.16)
-    })
-    static let tint2 = Color(uiColor: UIColor { t in
-        t.userInterfaceStyle == .dark ? UIColor(hex: 0xFFFAF0, alpha: 0.13) : UIColor(hex: 0xCFB38B, alpha: 0.26)
-    })
+    static var tint: Color { Impala.surface }
+    static var tint2: Color { Impala.activeTint }
 
     static let ledge: CGFloat = 12
-
-    private static func dynamic(light: UInt32, dark: UInt32) -> Color {
-        Color(uiColor: UIColor { $0.userInterfaceStyle == .dark ? UIColor(hex: dark) : UIColor(hex: light) })
-    }
 
     /// `color-mix(in srgb, a t, b)`.
     static func mix(_ a: UInt32, _ b: UInt32, _ t: Double) -> Color {

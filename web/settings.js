@@ -40,8 +40,6 @@ const DARK_STYLE_BG = {
 	oled: "#050506",
 	schiefer: "#090d14",
 	charcoal: "#0f0e0d",
-	wald: "#090e0c",
-	nacht: "#0d0b14",
 };
 const DEFAULT_DARK_STYLE = "graphit";
 

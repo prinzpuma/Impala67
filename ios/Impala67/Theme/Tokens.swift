@@ -67,7 +67,7 @@ enum Impala {
 /// Dunkel-Stile der PWA (`tokens.css` Abschnitt 2b, `impala67DarkStyle`), Standard: Graphit.
 // funktion: design.dunkel-stil
 enum AppDarkStyle: String, CaseIterable, Identifiable {
-    case graphit, oled, schiefer, charcoal, wald, nacht
+    case graphit, oled, schiefer, charcoal
 
     static let key = "impala67DarkStyle"
 
@@ -79,8 +79,6 @@ enum AppDarkStyle: String, CaseIterable, Identifiable {
         case .oled: "OLED"
         case .schiefer: "Schiefer"
         case .charcoal: "Charcoal"
-        case .wald: "Wald"
-        case .nacht: "Nachtviolett"
         }
     }
 
@@ -90,8 +88,6 @@ enum AppDarkStyle: String, CaseIterable, Identifiable {
         case .oled: 0x050506
         case .schiefer: 0x090D14
         case .charcoal: 0x0F0E0D
-        case .wald: 0x090E0C
-        case .nacht: 0x0D0B14
         }
     }
 
@@ -101,8 +97,6 @@ enum AppDarkStyle: String, CaseIterable, Identifiable {
         case .oled: 0x0C0C0E
         case .schiefer: 0x0F1520
         case .charcoal: 0x161514
-        case .wald: 0x101714
-        case .nacht: 0x14111F
         }
     }
 
@@ -112,8 +106,6 @@ enum AppDarkStyle: String, CaseIterable, Identifiable {
         case .oled: 0x141417
         case .schiefer: 0x161D29
         case .charcoal: 0x1E1D1B
-        case .wald: 0x16201C
-        case .nacht: 0x1C182A
         }
     }
 
@@ -123,8 +115,6 @@ enum AppDarkStyle: String, CaseIterable, Identifiable {
         case .oled: 0xF7F7FA
         case .schiefer: 0xEEF3FA
         case .charcoal: 0xF6F4F0
-        case .wald: 0xEEF6F2
-        case .nacht: 0xF2EFFA
         }
     }
 
@@ -136,8 +126,6 @@ enum AppDarkStyle: String, CaseIterable, Identifiable {
         case .oled: 0xC6C6D2
         case .schiefer: 0xBAC7DA
         case .charcoal: 0xE0DBD2
-        case .wald: 0xBAD2C6
-        case .nacht: 0xC6BEDE
         }
     }
 
@@ -145,7 +133,7 @@ enum AppDarkStyle: String, CaseIterable, Identifiable {
         switch self {
         case .oled: 0.65
         case .graphit, .charcoal: 0.66
-        case .schiefer, .wald, .nacht: 0.68
+        case .schiefer: 0.68
         }
     }
 
@@ -154,8 +142,6 @@ enum AppDarkStyle: String, CaseIterable, Identifiable {
         case .graphit, .oled: 0xFFFFFF
         case .schiefer: 0xBED7FF
         case .charcoal: 0xFFFAF2
-        case .wald: 0xBEF0D7
-        case .nacht: 0xD7C8FF
         }
     }
 
@@ -166,15 +152,13 @@ enum AppDarkStyle: String, CaseIterable, Identifiable {
         case .graphit, .oled: 0xFFFFFF
         case .schiefer: 0xBED4F5
         case .charcoal: 0xFFF8EE
-        case .wald: 0xBEEBD4
-        case .nacht: 0xD2C6F8
         }
     }
 
     var edgeAlpha: CGFloat {
         switch self {
         case .graphit, .charcoal: 0.17
-        case .oled, .schiefer, .wald, .nacht: 0.19
+        case .oled, .schiefer: 0.19
         }
     }
 
@@ -183,7 +167,7 @@ enum AppDarkStyle: String, CaseIterable, Identifiable {
     var edgeSoftAlpha: CGFloat {
         switch self {
         case .graphit, .charcoal: 0.09
-        case .oled, .schiefer, .wald, .nacht: 0.10
+        case .oled, .schiefer: 0.10
         }
     }
 
