@@ -38,10 +38,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.offset
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
@@ -183,7 +186,7 @@ private fun ShelfRow(
     onOptions: (PageSummary) -> Unit,
 ) {
     Box(Modifier.fillMaxWidth().heightIn(min = m.row - m.rowGap)) {
-        ShelfBoard(Modifier.padding(horizontal = (-14).dp).offset(y = m.book))
+        ShelfBoard(Modifier.bleedHorizontal(14.dp).offset(y = m.book))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(m.gap), verticalAlignment = Alignment.Top) {
             entries.forEach { entry ->
                 Box(Modifier.width(m.cell)) {
@@ -230,7 +233,7 @@ private fun HeftCell(store: ImpalaStore, page: PageSummary, pages: Int, m: Shelf
 private fun FolderCell(folder: HeftFolder, count: Int, m: ShelfMetrics, onOpen: () -> Unit, onMenu: () -> Unit) {
     val c = Impala.colors
     Column(Modifier.fillMaxWidth().combinedClickable(onClick = onOpen, onLongClick = onMenu)) {
-        FolderVisual(folderTone(folder.id.ifEmpty { folder.title }), Modifier.fillMaxWidth().padding(top = m.book - m.folder).height(m.folder))
+        FolderVisual(folderTone(folder.id.ifEmpty { folder.title }), Modifier.fillMaxWidth().padding(top = (m.book - m.folder).coerceAtLeast(0.dp)).height(m.folder))
         Row(Modifier.padding(top = ShelfColors.ledge + 8.dp), verticalAlignment = Alignment.Top) {
             Column(Modifier.weight(1f)) {
                 Text(folder.title, color = ShelfColors.ink, fontSize = TextSize.base, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -260,6 +263,15 @@ private fun EmptyShelf(searching: Boolean, inFolder: Boolean, emptyAll: Boolean,
                 Text("Neues Heft")
             }
         }
-        ShelfBoard(Modifier.padding(horizontal = (-14).dp))
+        ShelfBoard(Modifier.bleedHorizontal(14.dp))
+    }
+}
+
+/** Lässt das Regalbrett links und rechts um [extra] über die Spalte hinausragen (Compose erlaubt kein negatives padding). */
+private fun Modifier.bleedHorizontal(extra: Dp): Modifier = layout { measurable, constraints ->
+    val px = extra.roundToPx()
+    val placeable = measurable.measure(constraints.offset(horizontal = px * 2))
+    layout(placeable.width - px * 2, placeable.height) {
+        placeable.place(-px, 0)
     }
 }
