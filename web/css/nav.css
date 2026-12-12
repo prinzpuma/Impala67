@@ -143,8 +143,18 @@ body.perf-mode .topbar-pill { transition: none }
 @media (prefers-reduced-motion: reduce) { .topbar-pill { transition: none } }
 #sidebar .topbar .tab { min-height: var(--tab-h); height: var(--tab-h); width: var(--topbar-tab-w); min-width: var(--topbar-tab-w); padding: 0; justify-content: center }
 #sidebar .topbar .topbar-tabs .tab { z-index: 1 }
-/* Such-Taste immer am rechten Rand der Topbar der Seitenleiste */
-.topbar #btnSearchToggle { margin-left: auto; height: calc(var(--tab-h) + 4px) }
+/* Such-Taste immer am rechten Rand als passende Einzel-Kapsel in gleicher Höhe wie .topbar-tabs */
+#sidebar .topbar #btnSearchToggle {
+	margin-left: auto;
+	width: var(--topbar-search-size, calc(var(--tab-h) + 6px));
+	min-width: var(--topbar-search-size, calc(var(--tab-h) + 6px));
+	height: var(--topbar-search-size, calc(var(--tab-h) + 6px));
+	min-height: var(--topbar-search-size, calc(var(--tab-h) + 6px));
+	border-radius: calc(var(--radius-btn) + 2px);
+	background: var(--surface-subtle);
+	border: 1px solid var(--edge-soft);
+}
+#sidebar .topbar #btnSearchToggle:hover { background: var(--hover); color: var(--text) }
 .tab { display: flex; align-items: center; border: none; background: transparent; border-radius: var(--radius-btn); padding: var(--space-1-5) 9px; color: var(--text2); min-height: 32px; flex-shrink: 0; transition: background .18s ease, color .18s ease }
 .tab:hover { background: var(--surface-hover); color: var(--text) }
 .tab.active { background: var(--surface-active); color: var(--text) }
@@ -169,7 +179,7 @@ body.perf-mode .topbar-pill { transition: none }
 /* == Mobile Touch-Feinschliff: größere Tipp-Flächen, kein Callout == */
 @media (max-width: 768px) {
 	/* Größere Tipp-Flächen nur auf kleinen Ansichten. Touch-Laptops behalten die kompakte UI. */
-	body { --topbar-tab-w: 44px }
+	body { --topbar-tab-w: 44px; --topbar-search-size: 50px }
 	#sidebar .topbar .tab { height: 44px }
 	.navbtn, .row-add, .tabchip-x, .tab { min-height: 44px }
 	.navbtn, .tab { min-width: 44px }
