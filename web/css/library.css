@@ -7,26 +7,28 @@
    ========================================================================== */
 
 .library { flex: 1; padding: 28px 36px 48px; overflow-y: auto }
-/* Inhalt zentriert (höchstens 1160 px breit), die Scrollbox aber randvoll – so sitzt die Leiste am Fensterrand */
-.library.lib-docs { padding: 40px max(40px, calc((100% - 1160px) / 2)) 64px }
+/* Fluide Breite für alle Auflösungen (Laptop bis 2560px), in allen 3 Tabs identisch */
+.library.lib-docs { padding: 36px clamp(28px, 4.5vw, 72px) 64px }
 
-/* 1. Kopfzeile: Titel + Ansichten links, schlichte Suche (+ Neu im Regal) rechts */
-.lib-docs .lib-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); margin: 0 0 var(--space-5) }
+/* 1. Kopfzeile: Titel + Ansichten links, ruhige Suche + Neu rechts – springt nie beim Tab-Wechsel */
+.lib-docs .lib-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3) var(--space-5); min-height: 40px; margin: 0 0 var(--space-4) }
 .lib-head-left { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3) var(--space-6) }
-.lib-head h1 { margin: 0; font-family: var(--font-display); font-size: 26px; letter-spacing: -.02em }
+.lib-head h1 { margin: 0; font-family: var(--font-display); font-size: var(--text-xl); font-weight: 700; letter-spacing: -.02em }
 .lib-sub { color: var(--text2); opacity: .72; font-size: var(--text-sm); font-variant-numeric: tabular-nums }
 
 /* 2. Werkzeugzeile, Pfad/Filter und Inhalt */
 .lib-docs .lib-body { min-height: 320px; padding: var(--space-2) 0 0 }
-.lib-modes { flex: none; max-width: 100%; overflow-x: auto; scrollbar-width: none }
+.lib-modes { flex: none; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 4px }
 .lib-modes::-webkit-scrollbar { display: none }
-.lib-modes > button { white-space: nowrap }
+.lib-modes > button { min-height: 32px; padding: var(--space-1) 14px; font-size: var(--text-base); white-space: nowrap }
 .lib-head-tools { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; min-width: 0 }
-.lib-search { width: 220px; min-height: 34px; border: 1px solid var(--edge-soft); background: var(--surface-faint); cursor: text; transition: border-color var(--motion-fast) ease, background-color var(--motion-fast) ease, width var(--motion-base) var(--ease-out) }
-.lib-search:hover { background: var(--surface-subtle) }
-.lib-search:focus-within { width: 260px; border-color: var(--accent-border); background: var(--surface) }
-.lib-search > input { padding: 0; font-size: var(--text-sm) }
-.lib-subbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); margin: calc(-1 * var(--space-2)) 0 var(--space-4) }
+.lib-search { width: 260px; min-height: 38px; border: 0; border-radius: var(--radius-md); background: var(--surface); cursor: text; transition: background-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease }
+.lib-search:hover { background: var(--surface-hover) }
+.lib-search:focus-within { background: var(--surface-hover); box-shadow: var(--focus-ring) }
+.lib-search > input { padding: 0; font-size: var(--text-base) }
+.lib-new-btn { min-height: 38px; padding-inline: 16px; border-radius: var(--radius-md); font-size: var(--text-base) }
+.lib-new-placeholder { visibility: hidden; pointer-events: none }
+.lib-subbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); min-height: 28px; margin: 0 0 var(--space-5) }
 .lib-toolbar-left { display: flex; flex-wrap: wrap; align-items: center; min-width: 0 }
 .lib-toolbar-left:empty, .lib-toolbar-left .lib-tabs:empty { display: none }
 
@@ -88,40 +90,35 @@ button.lib-crumb:hover:not(:disabled) { background: none; color: var(--text); te
 	.notion-tree-row:hover .archive-row-actions, .archive-row-actions:focus-within, body.is-touch .archive-row-actions { opacity: 1 }
 }
 
-/* 4. Kacheln: Heft (Notizbuch mit Rücken) und Seite (Dokumentblatt) ------------ */
-.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 28px var(--space-5); align-items: start }
+/* 4. Kacheln: Heft (modernes GoodNotes-6-Cover) und Seite (Dokumentblatt) ------ */
+.lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 32px var(--space-6); align-items: start }
 .lib-card { display: flex; flex-direction: column; cursor: pointer; text-align: left }
 .lib-card-visual { position: relative }
-.lib-notebook { display: flex; align-items: stretch; height: 196px; filter: drop-shadow(var(--shadow-object)); transition: transform var(--motion-fast) ease, filter var(--motion-fast) ease }
-.lib-card:hover .lib-notebook { transform: translateY(-3px); filter: drop-shadow(var(--shadow-object-hover)) }
-/* Rücken: dunkler Stoffstreifen; Cover: weiche Ecken, Steppnaht, Namensschild im oberen Drittel */
-.lib-spine { flex-shrink: 0; width: 11px; border-radius: 5px 0 0 5px; background: linear-gradient(90deg, rgb(0 0 0 / .42), rgb(0 0 0 / .22) 70%, rgb(255 255 255 / .06)), var(--book-spine); box-shadow: inset -2px 0 0 -1px rgb(255 255 255 / .1) }
-.lib-cover { position: relative; display: flex; flex: 1; flex-direction: column; align-items: center; min-width: 0; height: 100%; padding: 22% 12% 0; overflow: hidden; border-radius: 2px var(--radius-md) var(--radius-md) 2px; background-position: center; background-size: cover; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .14) }
-.lib-cover::before { content: ""; position: absolute; top: 0; bottom: 0; left: 5px; border-left: 1px dashed rgb(255 255 255 / .22); pointer-events: none }
-.lib-cover-label { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 7px; width: 100%; padding: var(--space-2) 9px 10px; border-radius: var(--radius-xs); background: var(--paper); color: var(--paper-ink); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px rgb(44 40 35 / .55), 0 3px 8px rgb(0 0 0 / .28) }
-.lib-cover-label b { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; font-size: var(--text-xs); font-weight: 700; line-height: 1.2; letter-spacing: .01em; text-align: center; overflow-wrap: anywhere }
-.lib-cover-label i { display: block; height: 1px; background: rgb(44 40 35 / .28) }
-/* Je Heft eigener Farbton (--ch/--cs/--cl), Muster, Schild-Platz und Gummiband (coverLook in library.js) */
+.lib-notebook { display: flex; align-items: stretch; height: 244px; border-radius: 5px 14px 14px 5px; overflow: hidden; box-shadow: 0 12px 26px -8px rgb(0 0 0 / .46), 0 0 0 1px rgb(255 255 255 / .08); transition: transform var(--motion-fast) var(--ease-out), box-shadow var(--motion-fast) ease }
+.lib-card:hover .lib-notebook { transform: translateY(-4px); box-shadow: 0 18px 34px -8px rgb(0 0 0 / .56), 0 0 0 1px rgb(255 255 255 / .14) }
+body.light .lib-notebook { box-shadow: 0 10px 22px -8px rgb(40 32 20 / .22), 0 0 0 1px rgb(0 0 0 / .08) }
+body.light .lib-card:hover .lib-notebook { box-shadow: 0 16px 30px -8px rgb(40 32 20 / .30), 0 0 0 1px rgb(0 0 0 / .12) }
+/* Feiner Buchfalz links statt dickem schwarzem Rücken */
+.lib-spine { flex-shrink: 0; width: 10px; background: linear-gradient(90deg, rgb(0 0 0 / .34), rgb(0 0 0 / .12) 68%, rgb(255 255 255 / .10) 85%, rgb(0 0 0 / .14)) }
+.lib-cover { position: relative; display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; min-width: 0; height: 100%; padding: 18% 12%; overflow: hidden; background-position: center; background-size: cover }
+/* Ruhige, moderne Cover-Banderole im GoodNotes-6-Stil (ohne Retro-Doppelrahmen) */
+.lib-cover-label { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 100%; padding: 12px 12px; border-radius: var(--radius-sm); background: rgb(255 255 255 / .90); color: #1d1f24; box-shadow: 0 4px 14px rgb(0 0 0 / .18); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px) }
+.lib-cover-label b { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; font-size: var(--text-xs); font-weight: 600; line-height: 1.3; letter-spacing: -.005em; text-align: center; overflow-wrap: anywhere }
+/* Gedämpfte, matte Cover-Farben + ultradezente Papier-/Leinen-Texturen */
 .lib-cover.gen {
-	--c1: hsl(var(--ch) var(--cs) calc(var(--cl) + 7%));
-	--c2: hsl(var(--ch) var(--cs) calc(var(--cl) - 7%));
-	--pat: repeating-linear-gradient(45deg, rgb(255 255 255 / .04) 0 2px, transparent 2px 5px);
-	background: var(--pat), linear-gradient(160deg, var(--c1), var(--c2));
+	--c1: hsl(var(--ch) var(--cs) calc(var(--cl) + 5%));
+	--c2: hsl(var(--ch) var(--cs) calc(var(--cl) - 6%));
+	--pat: linear-gradient(180deg, rgb(255 255 255 / .05), transparent 40%, rgb(0 0 0 / .08));
+	background: var(--pat), linear-gradient(155deg, var(--c1), var(--c2));
 }
-.lib-cover.pat-1 { --pat: radial-gradient(rgb(255 255 255 / .2) 1.6px, transparent 2.2px) 0 0 / 13px 13px }
-.lib-cover.pat-2 { --pat: repeating-linear-gradient(90deg, rgb(255 255 255 / .1) 0 5px, transparent 5px 15px) }
-.lib-cover.pat-3 { --pat: repeating-linear-gradient(-45deg, rgb(0 0 0 / .1) 0 7px, transparent 7px 16px) }
-.lib-cover.pat-4 { --pat: linear-gradient(rgb(255 255 255 / .1) 1px, transparent 1px) 0 0 / 12px 12px, linear-gradient(90deg, rgb(255 255 255 / .1) 1px, transparent 1px) 0 0 / 12px 12px }
-.lib-cover.pat-5 { --pat: radial-gradient(circle at 20% 30%, rgb(255 255 255 / .22) 0 1.2px, transparent 1.8px) 0 0 / 9px 11px, radial-gradient(circle at 70% 60%, rgb(0 0 0 / .2) 0 1.5px, transparent 2.2px) 0 0 / 13px 10px, radial-gradient(ellipse 40% 26% at 30% 70%, rgb(255 255 255 / .1), transparent) }
-.lib-cover.pat-6 { --pat: linear-gradient(transparent 66%, rgb(0 0 0 / .2) 66% 70%, rgb(255 255 255 / .16) 70% 82%, rgb(0 0 0 / .2) 82% 86%, transparent 86%) }
-.lib-cover.pat-7 { --pat: radial-gradient(circle at 82% 88%, rgb(255 255 255 / .17) 0 38%, transparent 39%), radial-gradient(circle at 10% 104%, rgb(0 0 0 / .14) 0 30%, transparent 31%) }
-.lib-cover.lab-1 { padding-top: 62% }
-.lib-cover.lab-2 { padding: 34% 18% 0 }
-.lib-cover.lab-2 .lib-cover-label { border-radius: 3px }
-.lib-cover.band::after { content: ""; position: absolute; top: 0; bottom: 0; right: 13%; width: 7px; background: linear-gradient(90deg, rgb(0 0 0 / .34), rgb(0 0 0 / .22)); box-shadow: 1px 0 0 rgb(255 255 255 / .08); pointer-events: none }
-/* Eigenes Bild: füllt das ganze Cover ohne Namensschild, leichter Glanz wie ein bedrucktes Cover */
-.lib-cover.has-img { padding: 0; background-color: color-mix(in srgb, var(--gn-wood) 70%, #000) }
-.lib-cover.has-img::after { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, rgb(255 255 255 / .18), transparent 45%, rgb(0 0 0 / .12)); pointer-events: none }
+.lib-cover.pat-1 { --pat: radial-gradient(rgb(255 255 255 / .09) 1.1px, transparent 1.5px) 0 0 / 16px 16px }
+.lib-cover.pat-2 { --pat: linear-gradient(rgb(255 255 255 / .055) 1px, transparent 1px) 0 0 / 16px 16px, linear-gradient(90deg, rgb(255 255 255 / .055) 1px, transparent 1px) 0 0 / 16px 16px }
+.lib-cover.pat-3 { --pat: linear-gradient(180deg, transparent 74%, rgb(0 0 0 / .14) 74% 84%, transparent 84%) }
+.lib-cover.pat-4 { --pat: radial-gradient(circle at 85% 90%, rgb(255 255 255 / .09) 0 42%, transparent 43%) }
+.lib-cover.band::after { content: ""; position: absolute; top: 0; bottom: 0; right: 11%; width: 7px; background: linear-gradient(90deg, rgb(0 0 0 / .26), rgb(0 0 0 / .16)); box-shadow: 1px 0 0 rgb(255 255 255 / .07); pointer-events: none }
+/* Eigenes Foto-Cover: randlos vollflächig mit ganz leichtem Buchglanz */
+.lib-cover.has-img { padding: 0; background-color: var(--surface) }
+.lib-cover.has-img::after { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, rgb(255 255 255 / .12), transparent 42%, rgb(0 0 0 / .12)); pointer-events: none }
 /* Seite als flaches Dokumentblatt */
 .lib-docsheet { display: flex; flex-direction: column; gap: var(--space-1-5); height: 196px; padding: 14px var(--space-3); border-radius: var(--radius-lg); background: var(--panel-solid); box-shadow: var(--shadow-card), var(--shadow-object); transition: transform var(--motion-fast) ease, box-shadow var(--motion-fast) ease }
 .lib-card:hover .lib-docsheet { transform: translateY(-3px); box-shadow: var(--shadow-card-hover), var(--shadow-object-hover) }
@@ -132,8 +129,8 @@ button.lib-crumb:hover:not(:disabled) { background: none; color: var(--text); te
 .lib-docsheet-lines i { display: block; height: 4px; border-radius: 2px; background: var(--surface-active) }
 .lib-docsheet-lines i:nth-child(2) { width: 82% }
 .lib-docsheet-lines i:last-child { width: 58% }
-.lib-card-title { display: -webkit-box; margin-top: 10px; overflow: hidden; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; color: var(--text); font-size: var(--text-sm); font-weight: var(--weight-strong); line-height: 1.3 }
-.lib-card-date { margin-top: 2px; color: var(--text2); font-size: var(--text-xs) }
+.lib-card-title { display: -webkit-box; margin-top: 12px; overflow: hidden; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; color: var(--text); font-size: var(--text-base); font-weight: var(--weight-strong); line-height: 1.3 }
+.lib-card-date { margin-top: 3px; color: var(--text2); opacity: .7; font-size: var(--text-xs); font-variant-numeric: tabular-nums }
 .lib-tpl { margin-right: var(--space-1); padding: 0 5px; border: 1px solid var(--accent-border); border-radius: var(--radius-xs); color: var(--accent); font-size: var(--text-3xs); font-weight: var(--weight-strong); letter-spacing: .5px; text-transform: uppercase }
 .lib-fav { position: absolute; top: var(--space-1-5); right: 10px; z-index: 2; color: var(--warn); font-size: var(--text-xs); text-shadow: 0 1px 3px rgb(0 0 0 / .5); pointer-events: none }
 /* ⋯ auf dem Cover: dunkles Glas, erscheint beim Überfahren (Touch: immer) */
@@ -172,7 +169,8 @@ button.lib-crumb:hover:not(:disabled) { background: none; color: var(--text); te
 @media (max-width: 640px) {
 	.library.lib-docs { padding: 20px 16px 48px }
 	.lib-head-tools { width: 100%; margin-left: 0 }
-	.lib-search, .lib-search:focus-within { flex: 1; width: auto }
+	.lib-search { flex: 1; width: auto }
+	.lib-new-placeholder { display: none }
 	.lib-modes { flex: 1 0 100% }
 	.notion-tree-row { min-height: 46px }
 	.notion-tree-meta .lib-kind, .lib-archive .notion-tree-meta { display: none }
