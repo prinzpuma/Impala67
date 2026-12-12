@@ -130,7 +130,7 @@ select option, select optgroup { background: var(--menu-bg); color: var(--text) 
 .seg > button { position: relative; isolation: isolate; min-height: var(--control-h-sm); padding: var(--space-1) var(--space-3); border-radius: var(--radius-btn); background: transparent; color: var(--text2); font-size: var(--text-sm); font-weight: var(--weight-strong); white-space: nowrap }
 .seg > button:hover:not(:disabled) { background: transparent; color: var(--text) }
 .seg > button.active, .seg > button[aria-pressed="true"] { color: var(--text) }
-.seg > button.active::before, .seg > button[aria-pressed="true"]::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--panel-solid); box-shadow: var(--shadow-knob) }
+.seg > button.active::before, .seg > button[aria-pressed="true"]::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--seg-on); box-shadow: var(--shadow-knob) }
 /* Reiter mit Unterstrich (Ansichten innerhalb eines Bereichs) */
 .tabs { display: flex; gap: var(--space-4); border-bottom: 1px solid var(--edge-soft) }
 .tabs > button { position: relative; min-height: var(--control-h); padding: var(--space-1-5) 0; border-radius: 0; background: transparent; color: var(--text2); font-weight: var(--weight-strong); font-size: var(--text-base) }

@@ -7,11 +7,11 @@
    ========================================================================== */
 
 .library { flex: 1; padding: 28px 36px 48px; overflow-y: auto }
-/* Inhalt höchstens 1144 px breit, die Scrollbox aber randvoll – so sitzt die Leiste am Fensterrand */
-.library.lib-docs { padding-right: max(36px, 100% - 1144px) }
+/* Inhalt zentriert (höchstens 960 px breit), die Scrollbox aber randvoll – so sitzt die Leiste am Fensterrand */
+.library.lib-docs { padding: 36px max(36px, calc((100% - 960px) / 2)) 64px }
 
 /* 1. Titel + Zähler -------------------------------------------------------- */
-.lib-docs .lib-head { margin: 0 0 var(--space-3) }
+.lib-docs .lib-head { margin: 0 0 var(--space-4) }
 .lib-head-left { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px }
 .lib-head h1 { margin: 0; font-family: var(--font-display); letter-spacing: -.01em }
 .lib-sub { color: var(--text2); font-size: var(--text-sm); font-variant-numeric: tabular-nums }
@@ -25,15 +25,21 @@
 .lib-modes::-webkit-scrollbar { display: none }
 .lib-modes > button { white-space: nowrap }
 .lib-head-tools { display: flex; flex: 1 1 260px; align-items: center; gap: var(--space-1-5); min-width: 0 }
-.lib-search { flex: 1; background: var(--surface-subtle); cursor: text }
-.lib-toolbar-left { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; min-height: 34px; margin-top: 14px }
+.lib-search { flex: 1; min-height: 34px; background: var(--surface); cursor: text }
+.lib-search > input { padding: 0 }
+.lib-toolbar-left { display: flex; flex-wrap: wrap; align-items: center; min-width: 0; min-height: 34px; margin-top: var(--space-3) }
 .lib-toolbar-left:empty, .lib-toolbar-left .lib-tabs:empty { display: none }
 
-/* Filter (Archiv: Alle / Hefte / Seiten) als Segment mit Zähler */
+/* Filter (Notion / Archiv) als leichte Filter-Chips statt zweiter schwerer Segment-Leiste */
 .lib-tabs { flex-wrap: wrap; max-width: 100% }
+.lib-tabs.seg { gap: var(--space-1-5); padding: 0; background: transparent }
 .lib-tab { display: inline-flex; align-items: center; gap: var(--space-1-5) }
+.lib-tabs.seg > .lib-tab { border-radius: var(--radius-pill); background: var(--surface-subtle) }
+.lib-tabs.seg > .lib-tab:hover:not(:disabled) { background: var(--surface-hover) }
+.lib-tabs.seg > .lib-tab.active { color: var(--accent) }
+.lib-tabs.seg > .lib-tab.active::before { background: var(--selected); box-shadow: inset 0 0 0 1px var(--accent-border) }
 .lib-tab-n { padding: 0 7px; border-radius: var(--radius-pill); background: var(--surface-hover); color: var(--text2); font-size: var(--text-2xs); font-weight: var(--weight-strong) }
-.lib-tab.active .lib-tab-n { background: var(--selected); color: var(--accent) }
+.lib-tab.active .lib-tab-n { background: rgb(var(--accent-rgb) / .18); color: var(--accent) }
 
 /* Pfad im Regal: Dokumente / Ordner / Unterordner */
 .lib-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1-5); color: var(--text2); font-size: var(--text-sm) }
@@ -61,14 +67,14 @@ button.lib-crumb:hover:not(:disabled) { background: none; color: var(--text); te
 	background: repeating-linear-gradient(to right, transparent 0 10px, var(--edge-soft) 10px 11px, transparent 11px 22px) 6px 0 / calc(var(--tree-depth) * 22px) 100% no-repeat;
 	transition: background-color var(--motion-fast) ease;
 }
-.notion-tree-row:hover { background-color: var(--hover-bg) }
+.notion-tree-row:hover { background-color: var(--surface-hover) }
 .notion-tree-caret { width: 20px; height: 20px }
 .notion-tree-caret .i { width: 13px; height: 13px; transition: transform var(--motion-base) var(--ease-out) }
 .notion-tree-caret.open .i { transform: rotate(90deg) }
 .notion-tree-caret.spacer { flex: none }
 .notion-tree-icon { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: var(--radius-xs); background: var(--hover); font-size: var(--text-base); line-height: 1 }
 .notion-tree-icon.has-img { background-position: center; background-size: cover; box-shadow: inset 0 0 0 1px rgb(0 0 0 / .1) }
-.notion-tree-row.is-heft :is(.notion-tree-icon, .lib-kind) { color: var(--accent) }
+.notion-tree-row.is-heft :is(.notion-tree-icon, .lib-kind) { background: var(--accent-soft); color: var(--accent) }
 .notion-tree-title { min-width: 0; overflow: hidden; font-weight: var(--weight-strong); text-overflow: ellipsis; white-space: nowrap }
 .notion-tree-row:not([style*="depth:0"]) .notion-tree-title { font-weight: var(--weight-medium) }
 .notion-tree-meta { display: flex; flex: none; align-items: center; gap: 10px; margin-left: auto; padding-left: var(--space-3); color: var(--text2); font-size: var(--text-xs); white-space: nowrap }
@@ -162,6 +168,7 @@ button.lib-crumb:hover:not(:disabled) { background: none; color: var(--text); te
 
 /* 8. Breiten --------------------------------------------------------------- */
 @media (max-width: 640px) {
+	.library.lib-docs { padding: 20px 16px 48px }
 	.lib-modes { flex: 1 0 100% }
 	.notion-tree-row { min-height: 46px }
 	.notion-tree-meta .lib-kind, .lib-archive .notion-tree-meta { display: none }
