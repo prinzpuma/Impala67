@@ -70,6 +70,7 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | PWA-Funktion | Android | iPad |
 |---|---|---|
 | Seiten-Cover im Editor (anzeigen, ändern, eigenes Bild) | ❌ nur Dialog, kein eigenes Bild | ✅ |
+| Cover-Dialog (Seite und Heft): freie Bilder aus Wikipedia/Commons suchen, Startbegriff = Seitentitel (Kern: impala_ai::bilder, FFI-Hülle fehlt noch) | ❌ | ❌ |
 | Seitenmenü: Vorlesungsübersicht | ❌ | prüfen |
 | Seitenmenü: „Karten aus Markierungen“ | ❌ | prüfen |
 | Teilen / PDF-Druck mit Markdown, Formeln, Bildern | 🟡 nur Klartext | prüfen |

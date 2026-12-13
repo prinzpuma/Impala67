@@ -429,6 +429,13 @@ pub fn ai_source_tool(name: String, http: JsValue, args: JsValue) -> Promise {
     })
 }
 
+/// Cover-Bilder aus Wikipedia/Commons (`impala_ai::bilder`): `{ query, lang? }` → `{ images }` oder `{ error }`.
+#[wasm_bindgen(js_name = coverImageSearch)]
+pub fn cover_image_search(http: JsValue, args: JsValue) -> Promise {
+    let args = value(&args);
+    future_to_promise(async move { Ok(to_js(&impala_ai::bilder::run(&JsHttp(http), &args).await)) })
+}
+
 /// Dokumentierte Thinking-Stufen für Quelle und Modell (`settings` wie bei [`AiRun::agent`]).
 #[wasm_bindgen(js_name = aiThinkingCapabilities)]
 pub fn ai_thinking_capabilities(settings: JsValue) -> JsValue {

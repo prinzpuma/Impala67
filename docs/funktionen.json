@@ -33,6 +33,7 @@
 
 		{ "id": "editor.oeffnen", "bereich": "editor", "titel": "Seite im Editor öffnen", "pwa": ["editor.js"], "leistung": { "ms": 100, "pwa": "editor.mount", "android": "editor:mount", "ios": "editor.mount" } },
 		{ "id": "editor.cover", "bereich": "editor", "titel": "Seiten-Cover im Editor (anzeigen, ändern, eigenes Bild)", "android": "❌ nur Dialog, kein eigenes Bild" },
+		{ "id": "editor.cover-bildsuche", "bereich": "editor", "titel": "Cover-Dialog (Seite und Heft): freie Bilder aus Wikipedia/Commons suchen, Startbegriff = Seitentitel (Kern: impala_ai::bilder, FFI-Hülle fehlt noch)", "pwa": ["cover-search.js"], "android": "❌", "ios": "❌" },
 		{ "id": "editor.vorlesungsuebersicht", "bereich": "editor", "titel": "Seitenmenü: Vorlesungsübersicht", "android": "❌", "ios": "prüfen" },
 		{ "id": "editor.karten-aus-markierungen", "bereich": "editor", "titel": "Seitenmenü: „Karten aus Markierungen“", "android": "❌", "ios": "prüfen" },
 		{ "id": "editor.teilen-pdf", "bereich": "editor", "titel": "Teilen / PDF-Druck mit Markdown, Formeln, Bildern", "pwa": ["export-media.js"], "android": "🟡 nur Klartext", "ios": "prüfen" },

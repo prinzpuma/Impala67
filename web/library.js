@@ -11,6 +11,7 @@ import { EXPORT_MEDIA } from "./export-media.js";
 import { icon, lead, pageIcon } from "./icons.js";
 import { PLATFORM } from "./platform.js";
 import { CORE } from "./rust-core.js";
+import { coverSearchHtml, bindCoverSearch } from "./cover-search.js";
 
 const renderMain = () => BUS.emit("ui:render-main");
 const hydrateCovers = (root) => BUS.emit("ui:hydrate-covers", root);
@@ -161,11 +162,12 @@ function openLibCoverPicker(pageId) {
 		'<button type="button" class="cover-swatch cover-' + c + (pg.cover === c && !pg.coverImg ? " active" : "") +
 		'" data-libcoverset="' + c + '" title="' + c + '" aria-label="Cover ' + c + '"></button>').join("");
 	const o = UI.openDialog(U.el("overlay"), {
-		title: "Heftoptionen", hint: "„" + (pg.title || "Heft") + "“", focus: false,
+		title: "Heftoptionen", hint: "„" + (pg.title || "Heft") + "“", focus: false, size: "lg",
 		body: '<div class="lib-cover-hero"><div class="lib-cover-preview">' + libCoverHtml(pg) + "</div>" +
 			'<div class="lib-cover-hero-text"><b>Eigenes Cover</b><p class="hint">' +
 			(pg.coverImg ? "Dein Bild ist das Cover dieses Hefts." : "Ein eigenes Bild füllt das ganze Cover – so erkennst du das Heft im Regal sofort.") + "</p>" +
 			'<button type="button" class="btn-sm primary" id="btnLibCoverUpload">' + lead("image") + (pg.coverImg ? "Anderes Bild wählen" : "Eigenes Bild wählen") + "</button></div></div>" +
+			'<div class="field"><span>Bild aus Wikipedia</span>' + coverSearchHtml() + "</div>" +
 			'<div class="field"><span>' + (pg.coverImg ? "Oder eine Farbe" : "Farbe") + '</span><div class="cover-grid">' + swatches + "</div></div>",
 		actions: [
 			{ label: pg.coverImg ? "Bild entfernen" : "Farbe zurücksetzen", variant: "quiet", attrs: { "data-libcoverset": "" } },
@@ -176,7 +178,17 @@ function openLibCoverPicker(pageId) {
 			{ label: "In Papierkorb", variant: "danger", attrs: { "data-libhefttrash": pg.id } },
 		],
 	});
-	if (o) hydrateCovers(o);
+	if (!o) return;
+	hydrateCovers(o);
+	bindCoverSearch(o, {
+		title: pg.title,
+		onPick: async (blobId) => {
+			await STATE.dispatch("pageUpdate", { id: pageId, patch: { coverImg: blobId, cover: null } });
+			S.libCoverPageId = null;
+			U.closeOverlay();
+			if (S.view === "library") renderMain();
+		},
+	});
 }
 
 // ---------- Ansichts-Umschalter: 📝 Notion · 📓 GoodNotes · 🗄 Archiv ----------

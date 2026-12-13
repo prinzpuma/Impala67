@@ -38,6 +38,7 @@ import { renderChat, parkFullChat, renderFullChat, renderMainChatLog, openChange
 import { relatedSlotHtml, hydrateRelated } from "./related-pages.js";
 import { dbViewHtml } from "./db-view.js";
 import { ZS } from "./zeitstrahl.js";
+import { coverSearchHtml, bindCoverSearch } from "./cover-search.js";
 
 const esc = (s) => U.esc(s);
 const $ = (id) => U.el(id);
@@ -1068,14 +1069,24 @@ function openIconPicker() {
 }
 
 function openCoverPicker() {
-	if (!S.currentPageId) return;
-	openOverlay(UI.dialog({
-		title: "Cover wählen",
-		body: '<div class="cover-grid">' + [...LIBRARY.COVER_PRESETS, ...EXTRA_COVERS].map((c) => `<button type="button" class="cover-swatch cover-${c}" data-coverset="${c}" aria-label="Cover ${c}"></button>`).join("") + "</div>" +
-			'<p class="hint">Oder ein eigenes Bild als Deckblatt (wird lokal gespeichert):</p>' +
-			'<div><button type="button" class="btn-sm" id="btnCoverUpload">' + lead("image") + "Eigenes Bild wählen</button></div>",
-		actions: [{ label: "Entfernen", variant: "quiet", attrs: { "data-coverset": "" } }, "spacer", { label: "Schließen", close: true }],
+	const pid = S.currentPageId;
+	if (!pid) return;
+	const o = openOverlay(UI.dialog({
+		title: "Cover wählen", size: "lg",
+		body: coverSearchHtml() +
+			'<div class="field"><span>Farbe oder Muster</span><div class="cover-grid">' + [...LIBRARY.COVER_PRESETS, ...EXTRA_COVERS].map((c) => `<button type="button" class="cover-swatch cover-${c}" data-coverset="${c}" aria-label="Cover ${c}"></button>`).join("") + "</div></div>",
+		actions: [
+			{ label: "Entfernen", variant: "quiet", attrs: { "data-coverset": "" } }, "spacer",
+			{ label: "Eigenes Bild", icon: "image", id: "btnCoverUpload" }, { label: "Schließen", close: true },
+		],
 	}));
+	bindCoverSearch(o, {
+		title: S.pages[pid]?.title,
+		onPick: async (blobId) => {
+			await STATE.dispatch("pageUpdate", { id: pid, patch: { coverImg: blobId, cover: null } });
+			U.closeOverlay();
+		},
+	});
 }
 
 export const RENDER = {
