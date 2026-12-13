@@ -270,6 +270,7 @@ async function deleteModelCache(modelId = "hotchpotch/bekko-embedding-v1-a8m") {
 	}
 }
 
+const MAX_EMBED_CHARS = 2000;
 const foregroundEmbeds = [], backgroundEmbeds = [];
 let processingEmbeds = false;
 
@@ -288,7 +289,10 @@ async function runEmbed(msg) {
 	try {
 		const ext = await initExtractor(model, dim, (p) => postProgress(model, p));
 		resetIdleTimer();
-		const output = await ext(texts, { pooling: "mean", normalize: false });
+		// Rechenspeicher wächst quadratisch mit der Textlänge: Ein 6 800-Zeichen-Abschnitt (Batch
+		// von 4) verlangte über 2 GB WebGPU-Puffer und scheiterte. Der Kern liefert Abschnitte bis
+		// ~1 700 Zeichen; die Grenze fängt alles andere ab (z. B. eine lang eingefügte Chat-Frage).
+		const output = await ext(texts.map((t) => String(t).slice(0, MAX_EMBED_CHARS)), { pooling: "mean", normalize: false });
 		const rawVectors = typeof output.tolist === "function" ? output.tolist() : Array.from(output);
 		const vectors = rawVectors.map((v) => {
 			const arr = Array.isArray(v) ? v : Array.from(v);

@@ -172,6 +172,14 @@ fn chunking_like_rag_js() {
         let text = index_text(&source(&g, id, page));
         let got = chunk(&text);
         let want = strings(&page["chunks"]);
+        if want.iter().any(|c| c.chars().count() > 2 * impala_search::chunk::CHUNK_SIZE + impala_search::chunk::CHUNK_OVERLAP + 2) {
+            // Abweichung (bewusst): JS bettete Absätze ohne Leerzeilen (PDF-Text, „Riesenabsatz“)
+            // als einen Riesen-Chunk ein (bis 60 000 Zeichen) – daran scheiterte das Embedding.
+            assert!(got.len() > want.len(), "{id} geteilt");
+            assert!(got.iter().all(|c| c.chars().count() <= 2 * impala_search::chunk::CHUNK_SIZE), "{id}");
+            total += want.len();
+            continue;
+        }
         if page["js_dupe"] == true {
             // Abweichung (bewusst): doppelt eingebettete Datei zählt einmal.
             assert_ne!(got, want);

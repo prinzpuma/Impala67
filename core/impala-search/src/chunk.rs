@@ -30,7 +30,11 @@ pub fn chunk_with(text: &str, size: usize, overlap: usize) -> Vec<String> {
             parts.push(cur.to_owned());
         }
     };
-    for p in paragraphs(text) {
+    // Überlange Absätze (PDF-/OCR-Text ohne Leerzeilen) vorher teilen: Am Stück wurden sie zu
+    // Chunks von vielen tausend Zeichen, an denen das Embedding scheiterte (WebGPU: > 2 GB
+    // Puffer) – die ganze Seite blieb dann ohne Index. Kurze Absätze bleiben unverändert, damit
+    // ihre gespeicherten Vektoren weiter passen.
+    for p in paragraphs(text).flat_map(|p| split_long(p, size)) {
         let p_len = utf16_len(p);
         if !cur.is_empty() && (is_heading(p) || cur_len + 2 + p_len > size) {
             push(&mut parts, &cur);
@@ -69,6 +73,59 @@ fn paragraphs(text: &str) -> impl Iterator<Item = &str> {
         rest = Some(&s[end..]);
         Some(&s[..at])
     })
+}
+
+/// Teilt einen Absatz über `2 × size` UTF-16-Einheiten in Stücke bis `size`: bevorzugt am letzten
+/// Zeilenumbruch, sonst am letzten Satzende, sonst am letzten Leerraum, notfalls hart. Erst ab
+/// der doppelten Größe, weil etwas längere Absätze schon immer am Stück eingebettet wurden
+/// (gespeicherte Vektoren bleiben gültig) und dem Modell nicht schaden.
+fn split_long(p: &str, size: usize) -> Vec<&str> {
+    let mut out = Vec::new();
+    let mut rest = p;
+    if utf16_len(rest) <= size.saturating_mul(2) {
+        return vec![p];
+    }
+    while size > 0 && utf16_len(rest) > size {
+        // Byte-Ende des längsten Anfangs mit höchstens `size` UTF-16-Einheiten.
+        let mut units = 0;
+        let mut limit = 0;
+        for (i, c) in rest.char_indices() {
+            units += c.len_utf16();
+            if units > size {
+                break;
+            }
+            limit = i + c.len_utf8();
+        }
+        let window = &rest[..limit];
+        // Nicht zu früh schneiden: Ein Umbruch ganz am Anfang ergäbe winzige Stücke.
+        let min = limit / 2;
+        let after = |i: usize, c: char| i + c.len_utf8();
+        let cut = window
+            .char_indices()
+            .rev()
+            .find(|&(i, c)| i >= min && c == '\n')
+            .map(|(i, c)| after(i, c))
+            .or_else(|| {
+                let mut prev = None;
+                window.char_indices().rev().find_map(|(i, c)| {
+                    let next = prev.replace(c);
+                    (i >= min && matches!(c, '.' | '!' | '?' | ';') && next.is_some_and(is_js_space))
+                        .then(|| after(i, c))
+                })
+            })
+            .or_else(|| window.char_indices().rev().find(|&(i, c)| i >= min && is_js_space(c)).map(|(i, c)| after(i, c)))
+            .filter(|&cut| cut > 0)
+            .unwrap_or(limit.max(rest.chars().next().map_or(1, char::len_utf8)));
+        let (head, tail) = rest.split_at(cut);
+        if !js_trim(head).is_empty() {
+            out.push(head.trim_end_matches(is_js_space));
+        }
+        rest = tail.trim_start_matches(is_js_space);
+    }
+    if out.is_empty() || !js_trim(rest).is_empty() {
+        out.push(rest);
+    }
+    out
 }
 
 /// Wie `/^#{1,3}\s/`.
@@ -182,6 +239,26 @@ mod tests {
         assert!(is_heading("### x") && !is_heading("#### x") && !is_heading("#x") && is_heading("#\u{feff}"));
         assert_eq!(chunk_with("a\n\nb", 3, 0), vec!["a", "b"]);
         assert!(chunk("  \n\n \n").is_empty());
+    }
+
+    #[test]
+    fn long_paragraphs_are_split() {
+        // PDF-Text ohne Leerzeilen: früher ein einziger Chunk mit allem.
+        let sentence = "Der Emitterstrom fließt über den Basis-Emitter-Übergang. ";
+        let long = sentence.repeat(200);
+        let parts = chunk(&long);
+        assert!(parts.len() > 10, "{}", parts.len());
+        assert!(parts.iter().all(|c| utf16_len(c) <= CHUNK_SIZE + CHUNK_OVERLAP + 2), "zu lang");
+        assert!(parts[0].ends_with("Übergang."), "am Satzende geschnitten: {:?}", &parts[0][parts[0].len() - 20..]);
+        // Ohne jede Trennstelle hart teilen; Mehrbyte-Zeichen bleiben ganz.
+        let solid = "ä".repeat(2000);
+        assert!(chunk_with(&solid, 800, 0).iter().all(|c| utf16_len(c) <= 800));
+        assert_eq!(chunk_with(&solid, 800, 0).concat(), solid);
+        // Kurze Absätze bleiben wie bisher (gespeicherte Vektoren passen weiter).
+        assert_eq!(split_long("kurz", 800), vec!["kurz"]);
+        let medium = "x ".repeat(700);
+        assert_eq!(split_long(&medium, 800), vec![medium.as_str()]);
+        assert_eq!(split_long("", 800), vec![""]);
     }
 
     #[test]
