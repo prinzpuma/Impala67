@@ -127,7 +127,7 @@ fun DeskDecks(store: ImpalaStore, nav: ShellNav, current: NavKey, modifier: Modi
 /** Schlüssel der Stapelzeilen (auch Ziel beim Ziehen). */
 private const val DECK_KEY = "deck:"
 
-/** Stapelzeile (`.deck-tree-row`) wie die Seitenzeilen: 36 dp, Radius md, aktiv mit Akzent-Tönung. */
+/** Stapelzeile (`.deck-tree-row`) wie die Seitenzeilen ([treeMetrics]), Radius md, aktiv mit Akzent-Tönung. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun DeckTreeRow(
@@ -143,19 +143,21 @@ private fun DeckTreeRow(
     val key = DECK_KEY + e.name
     var menuOpen by remember { mutableStateOf(false) }
     LaunchedEffect(drag.source) { if (drag.source == key) menuOpen = false }
+    val m = treeMetrics()
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 36.dp)
+        Modifier.fillMaxWidth().heightIn(min = m.minHeight)
+            .treeGuides(e.depth, m, c.text.copy(alpha = 0.07f))
             .dropMark(drag.zoneOf(key))
             .clip(RoundedCornerShape(Radius.md))
             .background(if (active) c.accent.copy(alpha = 0.14f) else Color.Transparent)
             .combinedClickable(onLongClickLabel = "Weitere Optionen", onLongClick = { if (e.name == DEFAULT_DECK) menuOpen = true }, onClick = onOpen)
             // Nach dem Klick-Modifier, damit das Ziehen die Zeigerereignisse zuerst sieht.
             .treeRow(drag, key, e.label, enabled = e.name != DEFAULT_DECK, onHold = { menuOpen = true }, onDrop = onDrop)
-            .padding(start = (6 + e.depth * 16).dp, end = 2.dp),
+            .padding(start = m.pad + m.indent * e.depth, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        if (e.hasKids) Chevron(open = !e.collapsed, onToggle, "Unterstapel ausblenden" to "Unterstapel anzeigen") else Spacer(Modifier.width(24.dp))
+        if (e.hasKids) Chevron(open = !e.collapsed, onToggle, "Unterstapel ausblenden" to "Unterstapel anzeigen") else Spacer(Modifier.width(20.dp))
         Text(
             e.label, Modifier.weight(1f).padding(start = Space.s1),
             color = if (active) c.text else c.text2, fontSize = TextSize.base,

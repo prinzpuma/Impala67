@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -61,7 +60,14 @@ import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
 import uniffi.impala_ffi.PageSummary
 
-/** Inhalt der Seitenleiste wie die Pillen oben in der PWA (`renderTopbar`): Seiten, Chats oder Karten. */
+/** Bereiche der Leiste oben links (`.topbar-tabs`: `#btnHome`, `#btnChatTab`, `#btnAnki`). */
+private val NAV_ITEMS = listOf(
+    NavItem(R.drawable.ic_i_home, "Home"),
+    NavItem(R.drawable.ic_i_chat, "Chats"),
+    NavItem(R.drawable.ic_i_cards, "Karteikarten"),
+)
+
+/** Inhalt der Seitenleiste je Symbol der Leiste oben (`renderTopbar`): Seiten, Chats oder Karten. */
 enum class SidebarMode { Files, Chats, Cards }
 
 /** Breite der linken Spalte (`--sidebar-w` bei kompakter Dichte, dem PWA-Standard). */
@@ -71,7 +77,7 @@ val SidebarWidth = 236.dp
 val SidebarWidthComfortable = 260.dp
 
 /**
- * Linke Spalte der PWA (`#sidebar` in index.html): Pillen Home · Chat · Karten · Suche, bei „Tabs in
+ * Linke Spalte der PWA (`#sidebar` in index.html): Icon-Leiste Home · Chats · Karten und Suche, bei „Tabs in
  * Seitenleiste“ die offenen Tabs, darunter Seitenbaum (Favoriten + Arbeitsbereiche), Chat-Verlauf oder
  * Stapelbaum, unten die sekundäre Navigation (`.side-foot`).
  */
@@ -89,13 +95,22 @@ fun DeskSidebar(store: ImpalaStore, nav: ShellNav, current: NavKey, ai: AiChatVi
         modifier.fillMaxHeight().background(c.sidebar).padding(horizontal = 8.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically) {
-            Pill(R.drawable.ic_i_home, "Home", shownMode == SidebarMode.Files) { mode = SidebarMode.Files; nav.go(TopLevel.Home) }
-            Pill(R.drawable.ic_i_chat, "Chat", shownMode == SidebarMode.Chats) { mode = SidebarMode.Chats }
-            // `#btnAnki`: Karteikarten als eigener Tab (`anki:main`).
-            Pill(R.drawable.ic_i_cards, "Karten", shownMode == SidebarMode.Cards) { mode = SidebarMode.Files; nav.open(StudyRoute) }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            val selected = when (shownMode) {
+                SidebarMode.Files -> 0
+                SidebarMode.Chats -> 1
+                SidebarMode.Cards -> 2
+            }
+            DeskNavBar(NAV_ITEMS, selected) { i ->
+                when (i) {
+                    0 -> { mode = SidebarMode.Files; nav.go(TopLevel.Home) }
+                    1 -> mode = SidebarMode.Chats
+                    // `#btnAnki`: Karteikarten als eigener Tab (`anki:main`).
+                    else -> { mode = SidebarMode.Files; nav.open(StudyRoute) }
+                }
+            }
             Spacer(Modifier.weight(1f))
-            Pill(R.drawable.ic_i_search, "Suchen", false) { nav.action("search") }
+            DeskNavButton(NavItem(R.drawable.ic_i_search, "Suchen")) { nav.action("search") }
         }
         if (tabsInSidebar) SidebarTabs(store, nav)
         Box(Modifier.weight(1f)) {
@@ -141,7 +156,7 @@ private fun SidebarTabs(store: ImpalaStore, nav: ShellNav) {
             val on = tab == active
             Row(
                 m.fillMaxWidth().heightIn(min = 32.dp).clip(RoundedCornerShape(Radius.sm))
-                    .background(if (on) c.accent.copy(alpha = 0.16f) else androidx.compose.ui.graphics.Color.Transparent)
+                    .background(if (on) c.accent.copy(alpha = 0.16f) else Color.Transparent)
                     .clickable { nav.openTab(tab) }.padding(start = Space.s2, end = 2.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(Space.s2),
@@ -216,22 +231,6 @@ private fun PageTree(store: ImpalaStore, nav: ShellNav, tabsInSidebar: Boolean) 
         }
     }
     moving?.let { page -> MovePageDialog(store, page) { moving = null } }
-}
-
-/** Pille der Kopfzeile (`.topbar .tab`), aktiv mit Akzent-Tönung; nur die aktive zeigt ihr Label (`.tab.active .tab-label`). */
-@Composable
-private fun Pill(icon: Int, label: String, active: Boolean, onClick: () -> Unit) {
-    val c = Impala.colors
-    Row(
-        Modifier.heightIn(min = 36.dp).clip(CircleShape)
-            .background(if (active) c.accent.copy(alpha = 0.14f) else Color.Transparent)
-            .clickable(onClick = onClick).padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.s1_5),
-    ) {
-        Icon(painterResource(icon), label, Modifier.size(16.dp), tint = if (active) c.text else c.text2)
-        if (active) Text(label, color = if (active) c.text else c.text2, fontSize = TextSize.sm, fontWeight = FontWeight.Medium)
-    }
 }
 
 /** Knopf der sekundären Navigation (`.side-foot button`). */

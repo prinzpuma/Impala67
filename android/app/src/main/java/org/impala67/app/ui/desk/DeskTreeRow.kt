@@ -33,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -49,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.impala67.app.R
 import org.impala67.app.notes.iconColorTint
@@ -105,8 +108,26 @@ fun DeskTreeHead(item: DeskTreeItem.Head, collapsed: Boolean, drag: TreeDrag, on
     }
 }
 
+/** Maße des Seitenbaums (`#tree`/`.row` in nav.css): Rand, Einzug je Ebene, Zeilenhöhe; Kompakt etwas enger. */
+// funktion: shell.seitenbaum-kompakt
+internal class TreeMetrics(val pad: Dp, val indent: Dp, val minHeight: Dp)
+
+@Composable
+internal fun treeMetrics(): TreeMetrics =
+    if (Impala.appearance.compact) TreeMetrics(3.dp, 10.dp, 30.dp) else TreeMetrics(4.dp, 12.dp, 34.dp)
+
+/** Feine Führungslinie je Ebene unter der Mitte des Symbol-Platzes der Elternzeile (`.row::after`). */
+internal fun Modifier.treeGuides(depth: Int, m: TreeMetrics, color: Color): Modifier =
+    if (depth <= 0) this else drawBehind {
+        val w = 1.dp.toPx()
+        for (i in 0 until depth) {
+            val x = (m.pad + 10.dp + m.indent * i).toPx()
+            drawLine(color, Offset(x, 0f), Offset(x, size.height + 2.dp.toPx()), w)
+        }
+    }
+
 /**
- * Seitenzeile (`.row`): Einrückung 16 dp je Ebene, aktiv mit Akzent-Tönung. Halten öffnet das ⋯-Menü,
+ * Seitenzeile (`.row`): Einrückung je Ebene wie [treeMetrics], aktiv mit Akzent-Tönung. Halten öffnet das ⋯-Menü,
  * Halten und Ziehen verschiebt die Seite; beim Umbenennen steht der Titel als Eingabefeld in der Zeile.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -127,15 +148,17 @@ fun DeskTreePageRow(
     var menuOpen by remember { mutableStateOf(false) }
     // Ein Ziehen schließt das per Halten geöffnete Menü wieder.
     LaunchedEffect(drag.source) { if (drag.source == item.key) menuOpen = false }
+    val m = treeMetrics()
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 36.dp)
+        Modifier.fillMaxWidth().heightIn(min = m.minHeight)
+            .treeGuides(item.depth, m, c.text.copy(alpha = 0.07f))
             .dropMark(drag.zoneOf(item.key))
             .clip(RoundedCornerShape(Radius.md))
             .background(if (active) c.accent.copy(alpha = 0.14f) else Color.Transparent)
             .combinedClickable(onLongClickLabel = "Weitere Optionen", onLongClick = {}) { actions.open(page.id) }
             // Nach dem Klick-Modifier, damit das Ziehen die Zeigerereignisse zuerst sieht.
             .treeRow(drag, item.key, pageTitle(page), enabled = !renaming && item.section == "tree", onHold = { menuOpen = true }) { actions.drop(page, it) }
-            .padding(start = (6 + item.depth * 16).dp, end = 2.dp),
+            .padding(start = m.pad + m.indent * item.depth, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
@@ -145,7 +168,7 @@ fun DeskTreePageRow(
         if (item.hasKids) {
             Chevron(open = !collapsed, onToggle, tint = leadTint)
         } else {
-            Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) {
                 Box(
                     Modifier
                         .size(if (hasColor) 7.dp else 5.dp)
@@ -267,7 +290,7 @@ internal fun MenuEntry(
     )
 }
 
-/** Kleiner Pfeil (`.row-chevron`), gedreht, wenn offen. Trefferfläche 24 dp. */
+/** Kleiner Pfeil (`.row-chevron`), gedreht, wenn offen; sitzt im 20-dp-Symbolplatz der Zeile. */
 @Composable
 internal fun Chevron(
     open: Boolean,
@@ -275,7 +298,7 @@ internal fun Chevron(
     labels: Pair<String, String> = "Einklappen" to "Ausklappen",
     tint: Color = Impala.colors.text2,
 ) {
-    Box(Modifier.size(22.dp).clip(RoundedCornerShape(Radius.xs)).clickable(onClick = onToggle), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(20.dp).clip(RoundedCornerShape(Radius.xs)).clickable(onClick = onToggle), contentAlignment = Alignment.Center) {
         Icon(
             painterResource(R.drawable.ic_i_chevron_right), if (open) labels.first else labels.second,
             Modifier.size(15.dp).rotate(if (open) 90f else 0f), tint = tint,
@@ -286,7 +309,7 @@ internal fun Chevron(
 /** `.row-add`: auf Touch immer sichtbar (kein Hover). */
 @Composable
 internal fun RowButton(icon: Int, label: String, onClick: () -> Unit) {
-    Box(Modifier.size(32.dp).clip(RoundedCornerShape(Radius.xs)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
-        Icon(painterResource(icon), label, Modifier.size(15.dp), tint = Impala.colors.text2)
+    Box(Modifier.size(28.dp).clip(RoundedCornerShape(Radius.xs)).clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), label, Modifier.size(14.dp), tint = Impala.colors.text2)
     }
 }

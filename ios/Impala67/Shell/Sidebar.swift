@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Linke Spalte der PWA (`#sidebar` in index.html, `DeskSidebar.kt`): Pillen Home · Chat · Karten · Suche,
+/// Linke Spalte der PWA (`#sidebar` in index.html, `DeskSidebar.kt`): Icon-Leiste Home · Chats · Karten und Suche,
 /// darunter Seitenbaum (Favoriten + Arbeitsbereiche), unten die sekundäre Navigation (`.side-foot`).
 struct Sidebar: View {
     @Environment(ImpalaStore.self) private var store
@@ -15,7 +15,7 @@ struct Sidebar: View {
     var body: some View {
         let isCompact = density == AppDensity.compact.rawValue
         VStack(alignment: .leading, spacing: isCompact ? 8 : 10) {
-            // Die Pillen schweben als Liquid Glass über der Seitenleiste (wie die Leisten über dem Inhalt).
+            // Die Icon-Leiste schwebt als Liquid Glass über der Seitenleiste (wie die Leisten über dem Inhalt).
             GlassEffectContainer(spacing: 8) {
                 HStack(spacing: 2) {
                     NavPills(ns: pills)
@@ -84,15 +84,16 @@ struct Sidebar: View {
     }
 }
 
-/// Home · Chat · Karten (`.topbar`, genau eine aktiv wie render.js `renderTopbar`). Antippen wählt;
+/// Home · Chats · Karten als Icon-Leiste (`.topbar-tabs`, genau eines aktiv wie render.js `renderTopbar`). Antippen wählt;
 /// Wischen über die Leiste zieht die Markierung mit dem Finger mit und wählt beim Loslassen.
+// funktion: shell.bereichsleiste
 private struct NavPills: View {
     @Environment(ShellModel.self) private var shell
     let ns: Namespace.ID
     @State private var frames: [Int: CGRect] = [:]
     @State private var dragging: Int?
 
-    private static let items = [("home", "Home"), ("chat", "Chat"), ("cards", "Karten")]
+    private static let items = [("home", "Home"), ("chat", "Chats"), ("cards", "Karteikarten")]
 
     private var current: Int {
         switch shell.sidebarMode {
@@ -106,10 +107,8 @@ private struct NavPills: View {
         let shown = dragging ?? current
         HStack(spacing: 2) {
             ForEach(Self.items.indices, id: \.self) { i in
-                // Beim Ziehen wandert nur die Tönung; das Label bleibt bis zum Loslassen an der gewählten
-                // Pille. Sonst änderten sich die Breiten unter dem Finger, die Trefferprüfung kippte zur
-                // Nachbarpille und die Markierung sprang zurück und wieder hin.
-                Pill(icon: Self.items[i].0, label: Self.items[i].1, active: shown == i, expanded: current == i, ns: ns) { select(i) }
+                // Beim Ziehen wandert nur die Tönung; gewählt wird erst beim Loslassen.
+                Pill(icon: Self.items[i].0, label: Self.items[i].1, active: shown == i, ns: ns) { select(i) }
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("navPills")) } action: { frames[i] = $0 }
             }
         }
@@ -148,13 +147,13 @@ private struct NavPills: View {
     }
 }
 
-/// Pille der Kopfzeile (`.topbar .tab`): aktiv mit Akzent-Tönung und Label, sonst nur das Symbol.
+/// Symbol der Leiste (`.topbar-tabs .tab`): nur das Icon, aktiv mit Akzent-Tönung, die von Symbol zu
+/// Symbol gleitet (`.topbar-pill`); der Name steht als Hover-Hinweis und für VoiceOver bereit.
 private struct Pill: View {
+    @AppStorage(AppDensity.key) private var density = AppDensity.standard.rawValue
     let icon: String
     let label: String
     let active: Bool
-    /// Label sichtbar (gewählte Pille); beim Ziehen getrennt von der Tönung (`active`).
-    var expanded: Bool? = nil
     let ns: Namespace.ID
     let action: () -> Void
 
@@ -163,26 +162,21 @@ private struct Pill: View {
             .contentShape(Capsule())
             .pressable()
             .accessibilityLabel(label)
+            .accessibilityAddTraits(active ? .isSelected : [])
+            .help(label)
             .sensoryFeedback(.selection, trigger: active) { _, now in AppHaptics.isEnabled && now }
     }
 
     private var content: some View {
-        HStack(spacing: 6) {
-            Icon(icon, size: 16)
-            if expanded ?? active {
-                Text(label)
-                    .font(.system(size: TextSize.sm, weight: .medium))
-                    .transition(.blurReplace)
+        let compact = density == AppDensity.compact.rawValue
+        return Icon(icon, size: compact ? 17 : 18)
+            .foregroundStyle(active ? Impala.accent : Impala.text2)
+            .frame(width: compact ? 36 : 40, height: compact ? 32 : 36)
+            .background {
+                // Die Tönung gleitet von Symbol zu Symbol.
+                if active { Capsule().fill(Impala.activeTint).matchedGeometryEffect(id: "pill", in: ns) }
             }
-        }
-        .foregroundStyle(active ? Impala.text : Impala.text2)
-        .padding(.horizontal, 10)
-        .frame(minWidth: 38, minHeight: 36)
-        .background {
-            // Die Tönung gleitet von Pille zu Pille.
-            if active { Capsule().fill(Impala.activeTint).matchedGeometryEffect(id: "pill", in: ns) }
-        }
-        .contentShape(Capsule())
+            .contentShape(Capsule())
     }
 }
 

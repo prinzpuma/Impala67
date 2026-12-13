@@ -74,7 +74,7 @@ struct DeckTree: View {
 }
 
 
-/// Stapelzeile (`.deck-tree-row`) wie die Seitenzeilen: 16 pt Einrückung je Ebene, aktiv getönt.
+/// Stapelzeile (`.deck-tree-row`) wie die Seitenzeilen (`TreeRowLayout`), aktiv getönt.
 private struct DeckTreeRow<MenuContent: View>: View {
     let entry: DeckEntry
     let active: Bool
@@ -83,14 +83,12 @@ private struct DeckTreeRow<MenuContent: View>: View {
     let onToggle: () -> Void
     @ViewBuilder let menu: () -> MenuContent
 
-    @AppStorage(AppDensity.key) private var density = AppDensity.standard.rawValue
-
     var body: some View {
         HStack(spacing: Space.s1) {
             Group {
                 if entry.hasKids { Chevron(open: !entry.collapsed, action: onToggle) } else { Color.clear }
             }
-            .frame(width: 22, height: 22)
+            .frame(width: 20, height: 20)
             Text(entry.label)
                 .font(.system(size: TextSize.sm, weight: active ? .medium : .regular))
                 .foregroundStyle(active ? Impala.text : Impala.text2)
@@ -99,10 +97,8 @@ private struct DeckTreeRow<MenuContent: View>: View {
             if entry.due > 0 { CountBadge(value: entry.due, color: Impala.accent) }
             if entry.new > 0 { CountBadge(value: entry.new, color: Impala.success) }
         }
-        .padding(.leading, CGFloat(entry.depth) * 16)
         .padding(.trailing, 4)
-        .padding(.vertical, density == AppDensity.compact.rawValue ? 4 : 8)
-        .frame(minHeight: density == AppDensity.compact.rawValue ? 32 : 40)
+        .treeRowLayout(depth: Int(entry.depth))
         .background {
             if active {
                 RoundedRectangle(cornerRadius: Radius.sm, style: .continuous)

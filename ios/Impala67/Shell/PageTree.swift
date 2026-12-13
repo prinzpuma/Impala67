@@ -207,7 +207,7 @@ private struct TreeHead<Trailing: View>: View {
     }
 }
 
-/// Seitenzeile (`.row`): 16 pt Einrückung je Ebene, aktiv mit Akzent-Tönung; Halten öffnet das Menü.
+/// Seitenzeile (`.row`): Einzug und Höhe aus `TreeRowLayout`, aktiv mit Akzent-Tönung; Halten öffnet das Menü.
 private struct TreePageRow<MenuContent: View>: View {
     let page: PageSummary
     let depth: Int
@@ -221,7 +221,6 @@ private struct TreePageRow<MenuContent: View>: View {
     @ViewBuilder let menu: () -> MenuContent
     let onAddChild: (NewPageChoice) -> Void
 
-    @AppStorage(AppDensity.key) private var density = AppDensity.standard.rawValue
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -238,7 +237,7 @@ private struct TreePageRow<MenuContent: View>: View {
                         .frame(width: hasColor ? 7 : 5, height: hasColor ? 7 : 5)
                 }
             }
-            .frame(width: 22, height: 22)
+            .frame(width: 20, height: 20)
             Text(PageStyle.title(page))
                 .font(.system(size: TextSize.sm, weight: (active || tabOpen) ? .medium : .regular))
                 .foregroundStyle((active || tabOpen) ? Impala.text : Impala.text2)
@@ -267,10 +266,8 @@ private struct TreePageRow<MenuContent: View>: View {
                     .transition(.opacity.combined(with: .scale(scale: 0.6)))
             }
         }
-        .padding(.leading, CGFloat(depth) * 16)
         .padding(.trailing, 2)
-        .padding(.vertical, density == AppDensity.compact.rawValue ? 4 : 8)
-        .frame(minHeight: density == AppDensity.compact.rawValue ? 32 : 40)
+        .treeRowLayout(depth: depth)
         .background {
             // Die Markierung der aktiven Seite gleitet zur neuen Zeile.
             if active {
@@ -297,7 +294,7 @@ struct Chevron: View {
             Icon("chevron-right", size: 15)
                 .foregroundStyle(color)
                 .rotationEffect(.degrees(open ? 90 : 0))
-                .frame(width: 22, height: 22)
+                .frame(width: 20, height: 20)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

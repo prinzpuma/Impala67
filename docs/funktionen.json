@@ -11,6 +11,8 @@
 	"funktionen": [
 		{ "id": "shell.boot-splash", "bereich": "shell", "titel": "Boot-Splash mit 12-s-Hinweis „Neu laden“", "pwa": ["bootSplash"], "ios": "🟡 nur Spinner" },
 		{ "id": "shell.kaltstart", "bereich": "shell", "titel": "Kaltstart bis zur bedienbaren Oberfläche", "leistung": { "ms": 1000, "pwa": "state.load", "android": "boot:coreOpen", "ios": "boot.core-open" } },
+		{ "id": "shell.bereichsleiste", "bereich": "shell", "titel": "Leiste oben links: Home · Chats · Karteikarten als Icon-Leiste mit gleitender Markierung, Suche als eigene Kapsel (Zeitstrahl nur PWA)", "pwa": ["topbar-pill"] },
+		{ "id": "shell.seitenbaum-kompakt", "bereich": "shell", "titel": "Seitenbaum kompakt: 12 px Einzug je Ebene (Kompakt 10), feine Führungslinien, Punkt- bzw. Pfeil-Symbolplatz 20 px", "pwa": ["--tree-indent"] },
 		{ "id": "shell.tablet-layout", "bereich": "shell", "titel": "Tablet 701–1024 px: KI-Panel als Overlay, Seitenleiste 220 px", "android": "🟡 andere Schwellen", "ios": "🟡 Seitenleiste 260 px" },
 		{ "id": "shell.dialog-sheet", "bereich": "shell", "titel": "Dialoge als Sheet ≤ 600 px", "android": "🟡 Mitten-Dialoge", "ios": "⚪ System" },
 		{ "id": "shell.umbenennen-inline", "bereich": "shell", "titel": "Umbenennen direkt in der Zeile", "pwa": ["commitRename"], "android": "✅ Desk, 🟡 Telefon (Dialog)", "ios": "🟡 Alert" },
