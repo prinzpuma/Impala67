@@ -110,6 +110,7 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 
 | PWA-Funktion | Android | iPad |
 |---|---|---|
+| KI/MCP: set_cover mit image (Motiv) sucht und speichert ein Wikipedia-Bild – die Hülle lädt das Bild (PWA: tools.js setCoverImage), color/remove laufen im Kern | ❌ nur color/remove | ❌ nur color/remove |
 | KI-Zeitstrahl: verzweigte Lernwelt mit Lektionen, Quiz und Arbeitsblatt-Prüfung (Opt-in, eigene Lehrer-Datenbank) | ❌ | ❌ |
 | Änderungskarte „Änderungen anzeigen“ / Seiten-Diff | 🟡 | ❌ |
 | Leerer Chat: Leucht-Kugel, Eingabe mittig | ✅ | ❌ |

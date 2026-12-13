@@ -18,6 +18,8 @@ pub(crate) struct Snapshot {
     pages: Option<impala_model::JsMap<impala_model::Page>>,
     cards: Option<impala_model::JsMap<impala_model::Card>>,
     decks: Option<impala_model::JsMap<impala_model::Deck>>,
+    /// Ordner des Heft-Regals (`organize_library`).
+    folders: Option<impala_model::JsMap<impala_model::GnFolder>>,
     hefte: Vec<(String, Option<HeftDoc>)>,
 }
 
@@ -45,15 +47,20 @@ fn heft_json(doc: Option<&HeftDoc>) -> Value {
 impl Snapshot {
     pub(crate) fn take(operations: &[Value], tools: &Tools<'_>) -> Snapshot {
         let state = tools.host.model().state();
-        let (mut need_pages, mut need_cards, mut need_decks) = (false, false, false);
+        let (mut need_pages, mut need_cards, mut need_decks, mut need_folders) = (false, false, false, false);
         let mut hefte: Vec<(String, Option<HeftDoc>)> = vec![];
         for op in operations {
             let kind = op.get("op").and_then(Value::as_str);
             match kind {
                 Some(
                     "page.create" | "page.append" | "page.replace" | "page.patch" | "page.props" | "page.rename"
-                    | "page.move" | "page.trash" | "page.archive" | "page.unarchive" | "heft.append",
+                    | "page.move" | "page.trash" | "page.archive" | "page.unarchive" | "page.cover" | "heft.append",
                 ) => need_pages = true,
+                // Hefte einsortieren ändert Seiten (gnFolderId), Ordner löschen auch deren Inhalt.
+                Some(k) if k.starts_with("library.") => {
+                    need_pages = true;
+                    need_folders = true;
+                }
                 Some(
                     "card.create" | "card.update" | "card.move" | "deck.create" | "deck.rename" | "deck.move"
                     | "deck.trash",
@@ -66,6 +73,7 @@ impl Snapshot {
                     need_pages = true;
                     need_cards = true;
                     need_decks = true;
+                    need_folders = true;
                 }
             }
             if kind == Some("heft.append")
@@ -79,6 +87,7 @@ impl Snapshot {
             pages: need_pages.then(|| state.pages.clone()),
             cards: need_cards.then(|| state.cards.clone()),
             decks: need_decks.then(|| state.decks.clone()),
+            folders: need_folders.then(|| state.gn_folders.clone()),
             hefte,
         }
     }
@@ -99,6 +108,7 @@ impl Snapshot {
             "cards": changed(self.cards.as_ref(), &state.cards),
             "decks": changed(self.decks.as_ref(), &state.decks),
             "heftDocs": heft,
+            "gnFolders": changed(self.folders.as_ref(), &state.gn_folders),
         })
     }
 }
@@ -109,6 +119,7 @@ fn now_of(model: &Model, key: &str, id: &str) -> Value {
         "pages" => state.pages.get(id).map(ser),
         "cards" => state.cards.get(id).map(ser),
         "decks" => state.decks.get(id).map(ser),
+        "gnFolders" => state.gn_folders.get(id).map(ser),
         _ => None,
     }
     .unwrap_or(Value::Null)
@@ -136,7 +147,7 @@ fn heft_value(v: &Value) -> Value {
 /// Änderungs-Satz zurückspielen (wie `undo` in `web/tools.js`); scheitert, wenn die Daten seitdem
 /// erneut geändert wurden. Heft-Dokumente werden per Diff auf den alten Stand gebracht.
 pub fn apply(host: &mut dyn Host, set: &Value) -> Result<(), String> {
-    for key in ["pages", "cards", "decks", "heftDocs"] {
+    for key in ["pages", "cards", "decks", "heftDocs", "gnFolders"] {
         for x in list(set, key) {
             let id = str_of(&x["id"]);
             let after = x.get("after").cloned().unwrap_or(Value::Null);
@@ -167,14 +178,33 @@ pub fn apply(host: &mut dyn Host, set: &Value) -> Result<(), String> {
             host.dispatch("deckCreate", json!({ "name": id }))?;
         }
     }
+    // Regal-Ordner vor den Seiten: Hefte zeigen danach wieder auf vorhandene Ordner. Es gibt kein
+    // eigenes Umbenennen-Event – `gnFolderCreate` mit derselben ID setzt Name, Ort und Reihenfolge.
+    for x in list(set, "gnFolders") {
+        let (id, Some(before)) = (str_of(&x["id"]), before_of(x)) else { continue };
+        host.dispatch(
+            "gnFolderCreate",
+            json!({ "id": id, "title": before["title"], "parentId": before["parentId"], "order": before["order"] }),
+        )?;
+    }
     for x in list(set, "pages") {
         let (id, Some(before)) = (str_of(&x["id"]), before_of(x)) else { continue };
         if !host.model().state().pages.contains_key(&id) {
             host.dispatch("pageCreate", before.clone())?;
         }
-        host.dispatch("pageUpdate", json!({ "id": id, "patch": without(&before, &["id", "created", "updated"]) }))?;
-        // Nur bei echtem Papierkorb-Wechsel: pageRestore holt den ganzen Unterbaum zurück.
         let after = x.get("after").cloned().unwrap_or(Value::Null);
+        // Felder, die erst die Aktion gesetzt hat (z. B. gnFolderId, coverImg), wieder leeren:
+        // pageUpdate führt nur zusammen und entfernt nichts.
+        let mut patch = without(&before, &["id", "created", "updated"]);
+        if let (Value::Object(p), Some(a)) = (&mut patch, after.as_object()) {
+            for (k, v) in a {
+                if !v.is_null() && !p.contains_key(k) && !matches!(k.as_str(), "id" | "created" | "updated") {
+                    p.insert(k.clone(), Value::Null);
+                }
+            }
+        }
+        host.dispatch("pageUpdate", json!({ "id": id, "patch": patch }))?;
+        // Nur bei echtem Papierkorb-Wechsel: pageRestore holt den ganzen Unterbaum zurück.
         if truthy_at(&before, "trashed") != truthy_at(&after, "trashed") {
             host.dispatch(
                 if truthy_at(&before, "trashed") { "pageTrash" } else { "pageRestore" },
@@ -216,6 +246,12 @@ pub fn apply(host: &mut dyn Host, set: &Value) -> Result<(), String> {
         let id = str_of(&x["id"]);
         if before_of(x).is_none() && host.model().state().pages.contains_key(&id) {
             host.dispatch("pageDelete", json!({ "id": id }))?;
+        }
+    }
+    for x in list(set, "gnFolders") {
+        let id = str_of(&x["id"]);
+        if before_of(x).is_none() && host.model().state().gn_folders.contains_key(&id) {
+            host.dispatch("gnFolderDelete", json!({ "id": id }))?;
         }
     }
     for x in list(set, "decks") {

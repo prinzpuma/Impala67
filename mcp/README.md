@@ -33,6 +33,8 @@ Dieselben flachen Werkzeuge wie die App-KI (Definitionen: `core/impala-ai/src/to
 - `impala_create_pages` — mehrere Seiten in einem Aufruf (`pages: [{ title, content, parent, props }]`); `props` werden gegen die Spalten des Verzeichnisses geprüft.
 - `impala_edit_page` — kleinste Änderung: `edits: [{ search, replace }]` (leerraum-tolerant), `append`, `props`, `rename`, `move_to`; `content` ersetzt alles und braucht `allow_deleting_content`, wenn Abschnitte verloren gingen.
 - `impala_organize_pages` (trash/archive/unarchive), `impala_write_to_heft`.
+- `impala_organize_library` — Heft-Regal der Bibliothek: ohne Felder Übersicht (Ordner und Hefte in Reihenfolge), sonst `create_folders` (auch Pfade `Uni/Mathe`), `rename_folders`, `moves: [{ item, to, position }]` (der Reihe nach = sortieren), `delete_folders`.
+- `impala_set_cover` — Cover einer Seite/eines Hefts: `color` (Farbe/Muster), `remove` oder `image` (Motiv; die App sucht ein freies Wikipedia/Commons-Bild und speichert es, nur PWA).
 - `impala_list_cards`, `impala_list_decks`, `impala_create_cards` (Unterstapel mit `::`), `impala_edit_cards`, `impala_edit_deck`, `impala_search_chats`.
 - Jedes schreibende Werkzeug nimmt `dry_run: true`: alles prüfen, nichts speichern (Benchmark).
 

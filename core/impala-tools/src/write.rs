@@ -577,6 +577,11 @@ impl Tools<'_> {
             "update_flashcard" => self.update_flashcard(a),
             "suspend_flashcards" => self.suspend_flashcards(a),
             "reset_card_progress" => self.reset_card_progress(a),
+            "set_cover" => self.set_cover(a),
+            "library_folder_create" => self.library_folder_create(a),
+            "library_folder_rename" => self.library_folder_rename(a),
+            "library_move" => self.library_move(a),
+            "library_folder_delete" => self.library_folder_delete(a),
             other => fail(format!("Unbekanntes Tool: {other}")),
         }
     }

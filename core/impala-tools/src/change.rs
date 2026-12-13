@@ -30,6 +30,8 @@ impl Tools<'_> {
         let mut virt: Vec<(String, Virt)> = vec![];
         let mut created: BTreeSet<(String, String)> = BTreeSet::new();
         let mut trashed: BTreeSet<String> = BTreeSet::new();
+        // Regal-Ordner, die frühere Operationen dieses Aufrufs anlegen (Name/Pfad klein geschrieben).
+        let mut new_folders: BTreeSet<String> = BTreeSet::new();
         let lookup = |virt: &mut Vec<(String, Virt)>, t: &str| -> Option<usize> {
             if let Some(i) = virt.iter().position(|(k, _)| *k == key(t)) {
                 return Some(i);
@@ -77,6 +79,12 @@ impl Tools<'_> {
                     m.trim_end_matches('.')
                 ))
             };
+            if name.starts_with("library.") {
+                if let Err(e) = self.library_dry(op, &mut new_folders) {
+                    return fail(e);
+                }
+                continue;
+            }
             let title = op.get("title").map(str_of).unwrap_or_default();
             let text = first(op, &["content", "text"]);
             if name == "page.create" {
@@ -281,7 +289,7 @@ impl Tools<'_> {
         }
         let changes = before.undo_set(self.host.model());
         let count: usize =
-            ["pages", "cards", "decks", "heftDocs"].iter().map(|k| changes[*k].as_array().map_or(0, Vec::len)).sum();
+            ["pages", "cards", "decks", "heftDocs", "gnFolders"].iter().map(|k| changes[*k].as_array().map_or(0, Vec::len)).sum();
         (json!({ "ok": true, "operations": results.len(), "changedObjects": count, "results": results }), Some(changes))
     }
 }
@@ -420,6 +428,22 @@ fn validate_op(op: &Value) -> Option<&'static str> {
             }
         }
         "deck.trash" => return (!has_text(op, &["deck"])).then_some("Stapel fehlt"),
+        "page.cover" => {
+            if has_text(op, &["title"]) && (has_text(op, &["color", "cover_img"]) || op.get("remove").is_some_and(truthy)) {
+                return None;
+            }
+            "braucht title und image, color oder remove"
+        }
+        "library.folder_create" | "library.folder_delete" => {
+            return (!has_text(op, &["folder"])).then_some("Ordnername fehlt");
+        }
+        "library.folder_rename" => {
+            if has_text(op, &["folder"]) && has_text(op, &["to"]) {
+                return None;
+            }
+            "braucht folder und to (neuer Name)"
+        }
+        "library.move" => return (!has_text(op, &["item"])).then_some("item fehlt (Heft oder Ordner)"),
         _ => return None,
     };
     Some(ok)
@@ -505,6 +529,14 @@ fn op_to_tool(op: &Value) -> Option<(&'static str, Value)> {
         "deck.rename" => ("rename_deck", json!({ "deck": o["deck"], "new_name": o["to"] })),
         "deck.move" => ("move_deck", json!({ "deck": o["deck"], "new_parent": o["to"] })),
         "deck.trash" => ("delete_deck", json!({ "deck": o["deck"] })),
+        "page.cover" => (
+            "set_cover",
+            json!({ "page_title": o["title"], "color": o["color"], "cover_img": o["cover_img"], "remove": o["remove"] }),
+        ),
+        "library.folder_create" => ("library_folder_create", json!({ "folder": o["folder"], "parent": o["parent"] })),
+        "library.folder_rename" => ("library_folder_rename", json!({ "folder": o["folder"], "to": o["to"] })),
+        "library.move" => ("library_move", json!({ "item": o["item"], "to": o["to"], "position": o["position"] })),
+        "library.folder_delete" => ("library_folder_delete", json!({ "folder": o["folder"] })),
         _ => return None,
     })
 }

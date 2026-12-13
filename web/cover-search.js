@@ -10,6 +10,31 @@ import { lead } from "./icons.js";
 
 const esc = (s) => U.esc(s);
 
+// Treffer der Kern-Bildsuche ({ images } oder { error }).
+async function searchImages(query) {
+	const { AI } = await import("./ai.js");
+	try { return await CORE.coverImageSearch(AI.http, { query }); } catch (err) { return { error: String(err?.message || err) }; }
+}
+
+// Gewähltes Bild herunterladen und als Cover-Blob speichern → Blob-ID.
+async function saveCoverImage(img) {
+	const res = await fetch(img.full, { referrerPolicy: "no-referrer" });
+	if (!res.ok) throw new Error("Status " + res.status);
+	const type = res.headers.get("content-type") || "image/jpeg";
+	const blobId = "cover:" + U.uid();
+	await DB.putBlob(blobId, await res.arrayBuffer(), { name: img.file, type });
+	return blobId;
+}
+
+// KI-Werkzeug set_cover mit image (tools.js): besten Treffer zum Motiv speichern. Bewusst ohne
+// Formatwahl – das Cover schneidet zu, und ein passendes Format zog sonst weniger treffende Bilder vor.
+export async function coverImageFor(query) {
+	const out = await searchImages(query);
+	const img = out?.images?.[0];
+	if (!img) return { error: out?.error || "Keine Bilder gefunden." };
+	return { blobId: await saveCoverImage(img), image: { file: img.file, source: img.source, credit: img.credit || undefined } };
+}
+
 // Startbegriff: Seitentitel ohne Kapitelnummern und Klammerzusätze („3.2 Transistoren (Wdh.)“ → „Transistoren“).
 function startQuery(title) {
 	return String(title || "").replace(/\([^)]*\)/g, " ").replace(/^[\s\d.:)\-–]+/, "").replace(/\s+/g, " ").trim();
@@ -43,9 +68,7 @@ export function bindCoverSearch(root, { title = "", onPick }) {
 		if (!q) return;
 		const mine = ++run;
 		results.innerHTML = '<p class="hint">Suche Bilder …</p>';
-		const { AI } = await import("./ai.js");
-		let out;
-		try { out = await CORE.coverImageSearch(AI.http, { query: q }); } catch (err) { out = { error: String(err?.message || err) }; }
+		const out = await searchImages(q);
 		if (mine !== run || ctl.signal.aborted) return;
 		images = out?.images || [];
 		results.innerHTML = images.length
@@ -62,12 +85,7 @@ export function bindCoverSearch(root, { title = "", onPick }) {
 		results.classList.add("is-busy");
 		btn.classList.add("is-loading");
 		try {
-			const res = await fetch(img.full, { referrerPolicy: "no-referrer" });
-			if (!res.ok) throw new Error("Status " + res.status);
-			const type = res.headers.get("content-type") || "image/jpeg";
-			const blobId = "cover:" + U.uid();
-			await DB.putBlob(blobId, await res.arrayBuffer(), { name: img.file, type });
-			await onPick(blobId);
+			await onPick(await saveCoverImage(img));
 		} catch (err) {
 			U.toast("Bild konnte nicht geladen werden: " + (err?.message || err), "error");
 		} finally {

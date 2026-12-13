@@ -9,6 +9,7 @@
 //! speichert jedes Event sofort; die WASM-Hülle wendet es an und reicht es der PWA zum Speichern.
 
 mod change;
+mod library;
 mod read;
 mod undo;
 mod write;

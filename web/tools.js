@@ -135,8 +135,29 @@ export const TOOLS = (() => {
 		}
 	}
 
+	// set_cover mit Bildmotiv: Suche (Kern) und Download + Bildspeicher (Browser) laufen hier, das
+	// Setzen samt Rückgängig im Kern. Erst trocken prüfen, damit kein Bild für einen Fehlaufruf lädt.
+	async function setCoverImage(a) {
+		const plain = { ...a, image: undefined };
+		const check = await core("set_cover", { ...plain, cover_img: "cover:pruefung", dry_run: true });
+		if (check?.error || a.dry_run) return check;
+		const { coverImageFor } = await import("./cover-search.js");
+		let found;
+		try { found = await coverImageFor(String(a.image)); } catch (e) { found = { error: String(e?.message || e) }; }
+		if (found.error) return { error: "set_cover: Bild zu „" + a.image + "“: " + found.error };
+		const out = await core("set_cover", { ...plain, cover_img: found.blobId });
+		if (out?.error) {
+			const { DB } = await import("./db.js");
+			DB.delBlob(found.blobId).catch(() => {});
+			return out;
+		}
+		out.image = found.image;
+		return out;
+	}
+
 	async function run(name, a) {
 		a = a || {};
+		if (name === "set_cover" && a.image && !a.cover_img) return setCoverImage(a);
 		if (name === "calculate") return calculate(a);
 		if (name === "ask_choice") {
 			// Die echte UI/Pause lebt im Agent-Loop (ai.js). run() validiert nur und

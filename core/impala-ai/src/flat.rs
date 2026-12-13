@@ -140,6 +140,50 @@ pub fn flat_call(name: &str, a: &Value) -> Option<Result<(&'static str, Value), 
             let kind = format!("page.{action}");
             change(titles.into_iter().map(|t| op(&kind, Map::from_iter([("title".into(), t)]))).collect())
         }
+        "organize_library" => {
+            // Einträge als Objekte; einzelne Namen (Strings) gelten als `name` bzw. `item`.
+            let list = |key: &str, field: &str| -> Vec<Map<String, Value>> {
+                let items = match s(key) {
+                    Some(Value::Array(a)) => a,
+                    Some(v @ (Value::Object(_) | Value::String(_))) => vec![v],
+                    _ => vec![],
+                };
+                items
+                    .into_iter()
+                    .filter_map(|v| match v {
+                        Value::Object(m) => Some(m),
+                        Value::String(st) if !st.trim().is_empty() => Some(Map::from_iter([(field.into(), Value::String(st))])),
+                        _ => None,
+                    })
+                    .collect()
+            };
+            let mut ops = vec![];
+            for mut m in list("create_folders", "name") {
+                if let Some(n) = m.remove("name") {
+                    m.insert("folder".into(), n);
+                }
+                ops.push(op("library.folder_create", m));
+            }
+            ops.extend(list("rename_folders", "folder").into_iter().map(|m| op("library.folder_rename", m)));
+            ops.extend(list("moves", "item").into_iter().map(|m| op("library.move", m)));
+            ops.extend(list("delete_folders", "folder").into_iter().map(|m| op("library.folder_delete", m)));
+            if ops.is_empty() {
+                return Some(inspect("library", &["folder"]));
+            }
+            change(ops)
+        }
+        "set_cover" => {
+            let Some(title) = s("title").or_else(|| s("id")) else {
+                return Some(Err("set_cover: title fehlt.".into()));
+            };
+            let mut m = pick(&["color", "cover_img", "remove"]);
+            // Bildsuche und Download macht die App-Hülle (Netz + Bildspeicher) und reicht `cover_img` nach.
+            if s("image").is_some() && !m.contains_key("cover_img") {
+                return Some(Err("set_cover: Die Bildsuche (image) gibt es hier nicht – color angeben.".into()));
+            }
+            m.insert("title".into(), title);
+            change(vec![op("page.cover", m)])
+        }
         "write_to_heft" => {
             let mut m = pick(&["title", "text", "page"]);
             if !m.contains_key("title")

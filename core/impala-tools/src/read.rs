@@ -635,6 +635,7 @@ impl Tools<'_> {
                 Ok(json!({ "pages": pages }))
             }
             "decks" => Ok(self.list_decks()),
+            "library" => self.library_overview(a),
             "cards" => self.list_flashcards(&json!({ "deck": a.get("deck"), "query": a.get("query"), "limit": limit })),
             "due" => Ok(self.list_due_cards()),
             "search" => self.keyword_hits(a),
@@ -652,7 +653,7 @@ impl Tools<'_> {
             }
             // Mit den erlaubten Werten: Kleine Modelle korrigieren sich dann im nächsten Schritt selbst.
             other => fail(format!(
-                "inspect: unbekanntes kind „{other}“. Erlaubt: context, pages, page, decks, cards, due, search (Bedeutungssuche: search mit semantic=true), chats, archived."
+                "inspect: unbekanntes kind „{other}“. Erlaubt: context, pages, page, decks, library, cards, due, search (Bedeutungssuche: search mit semantic=true), chats, archived."
             )),
         }
     }

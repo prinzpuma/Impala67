@@ -528,7 +528,7 @@ export function initMcpBridge() {
 						const known = (d) => d.function.name === flat;
 						if (!TOOLS.flatDefs.some(known) && !TOOLS.lehrerDefs.some(known)) { result = { error: `Unbekanntes Werkzeug: ${tool}` }; break; }
 						result = await TOOLS.runFlat(flat, args || {});
-						if (result && !result.error && !result.dryRun && /^(create_|edit_|organize_|write_|check_)/.test(flat)) {
+						if (result && !result.error && !result.dryRun && /^(create_|edit_|organize_|write_|check_|set_)/.test(flat)) {
 							if (S.currentPageId && S.pages?.[S.currentPageId]?.trashed) TABS.closeTab?.(S.currentPageId);
 							RENDER.render();
 						}

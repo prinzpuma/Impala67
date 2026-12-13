@@ -229,3 +229,97 @@ fn suche_filter_und_backlinks() {
     let (r, _) = run_flat(&mut h, &c, "read_pages", &json!({ "ids": [lang] })).unwrap();
     assert_eq!(r["pages"][0]["headings"], json!(["# Intro", "## Zweiter Teil", "### Detail"]), "{r}");
 }
+
+impl Mem {
+    fn heft(&mut self, title: &str) -> String {
+        let id = self.new_id();
+        self.dispatch("pageCreate", json!({ "id": id, "title": title, "content": "", "workspaceId": "default", "kind": "heft" }))
+            .unwrap();
+        id
+    }
+    /// Regal-Reihenfolge eines Ordners als Titel.
+    fn shelf(&self, folder: Option<&str>) -> Vec<String> {
+        let s = self.m.state();
+        impala_model::library::gn_shelf(s, folder, "all", "")
+            .items
+            .iter()
+            .map(|e| match e.kind.as_str() {
+                "folder" => format!("[{}]", s.gn_folders.get(&e.id).unwrap().title.clone().unwrap_or_default()),
+                _ => s.pages.get(&e.id).unwrap().title().to_owned(),
+            })
+            .collect()
+    }
+}
+
+#[test]
+fn regal_sortieren_und_rueckgaengig() {
+    let mut h = Mem::default();
+    let (ana, phy, bio) = (h.heft("Analysis"), h.heft("Physik"), h.heft("Biologie"));
+    let c = ctx();
+    let args = json!({
+        "create_folders": [{ "name": "Uni/Mathe" }, "Schule"],
+        "moves": [
+            { "item": "Analysis", "to": "Uni/Mathe" },
+            { "item": "Physik", "to": "Uni" },
+            { "item": "Biologie", "to": "Schule" },
+            { "item": "Schule", "position": 1 },
+        ],
+    });
+    let (dry, _) = run_flat(&mut h, &c, "organize_library", &json!({ "dry_run": true, "moves": args["moves"], "create_folders": args["create_folders"] })).unwrap();
+    assert_eq!(dry["dryRun"], true, "{dry}");
+    assert!(h.m.state().gn_folders.is_empty());
+
+    let (r, set) = run_flat(&mut h, &c, "organize_library", &args).unwrap();
+    assert_eq!(r["ok"], true, "{r}");
+    assert_eq!(h.shelf(None), ["[Schule]", "[Uni]"]);
+    let uni = h.m.state().gn_folders.values().find(|f| f.title.as_deref() == Some("Uni")).and_then(|f| f.id.clone());
+    assert_eq!(h.shelf(uni.as_deref()), ["[Mathe]", "Physik"]);
+
+    let (view, _) = run_flat(&mut h, &c, "organize_library", &json!({})).unwrap();
+    assert_eq!(view["shelf"][1]["items"][0]["items"][0]["heft"], "Analysis", "{view}");
+
+    let (r, _) = run_flat(&mut h, &c, "organize_library", &json!({ "moves": [{ "item": "Uni", "to": "Uni/Mathe" }] })).unwrap();
+    assert!(r["error"].as_str().unwrap().contains("in sich selbst"), "{r}");
+    let (r, _) = run_flat(&mut h, &c, "organize_library", &json!({ "moves": [{ "item": "Gibtsnicht" }] })).unwrap();
+    assert!(r["error"].as_str().unwrap().contains("Gibtsnicht"), "{r}");
+
+    undo(&mut h, &set.unwrap()).unwrap();
+    assert!(h.m.state().gn_folders.is_empty());
+    for id in [ana, phy, bio] {
+        assert!(h.m.state().pages.get(&id).unwrap().gn_folder().is_none());
+    }
+}
+
+#[test]
+fn regal_umbenennen_und_loeschen() {
+    let mut h = Mem::default();
+    h.heft("Analysis");
+    let c = ctx();
+    run_flat(&mut h, &c, "organize_library", &json!({ "create_folders": ["Mathe"], "moves": [{ "item": "Analysis", "to": "Mathe" }] })).unwrap();
+    let (r, set) = run_flat(&mut h, &c, "organize_library", &json!({ "rename_folders": [{ "folder": "Mathe", "to": "Mathematik" }], "delete_folders": ["Mathematik"] })).unwrap();
+    assert_eq!(r["ok"], true, "{r}");
+    assert_eq!(h.shelf(None), ["Analysis"]);
+    undo(&mut h, &set.unwrap()).unwrap();
+    assert_eq!(h.shelf(None), ["[Mathe]"]);
+}
+
+#[test]
+fn cover_setzen_und_rueckgaengig() {
+    let mut h = Mem::default();
+    let id = h.page("Paris", None);
+    let c = ctx();
+    let (r, set) = run_flat(&mut h, &c, "set_cover", &json!({ "title": "Paris", "color": "ocean" })).unwrap();
+    assert_eq!(r["ok"], true, "{r}");
+    assert_eq!(h.m.state().pages.get(&id).unwrap().get("cover"), Some(json!("ocean")));
+    let (r, _) = run_flat(&mut h, &c, "set_cover", &json!({ "title": "Paris", "color": "pink" })).unwrap();
+    assert!(r["error"].as_str().unwrap().contains("Unbekannte Farbe"), "{r}");
+    let (r, _) = run_flat(&mut h, &c, "set_cover", &json!({ "title": "Paris", "image": "Eiffelturm" })).unwrap();
+    assert!(r["error"].as_str().unwrap().contains("Bildsuche"), "{r}");
+    let (r, set2) = run_flat(&mut h, &c, "set_cover", &json!({ "title": "Paris", "image": "x", "cover_img": "cover:abc" })).unwrap();
+    assert_eq!(r["ok"], true, "{r}");
+    assert_eq!(h.m.state().pages.get(&id).unwrap().get("coverImg"), Some(json!("cover:abc")));
+    undo(&mut h, &set2.unwrap()).unwrap();
+    assert_eq!(h.m.state().pages.get(&id).unwrap().get("cover"), Some(json!("ocean")));
+    undo(&mut h, &set.unwrap()).unwrap();
+    assert!(h.m.state().pages.get(&id).unwrap().get("cover").is_none_or(|v| v.is_null()));
+}
