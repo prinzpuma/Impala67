@@ -5,7 +5,7 @@ use impala_model::CheckpointPrep;
 use impala_model::command::{NewPdfPage, PageCommand};
 
 /// Datei mit Name, Größe und Typ ablegen (wie `DB.putBlob` der PWA).
-fn put_file(inner: &mut Inner, id: &str, bytes: Vec<u8>, mime: &str, name: &str) -> Result<(), CoreError> {
+pub(crate) fn put_file(inner: &mut Inner, id: &str, bytes: Vec<u8>, mime: &str, name: &str) -> Result<(), CoreError> {
     let meta = json!({ "name": name, "size": bytes.len(), "type": mime });
     let blob = impala_storage::Blob { bytes, meta: Some(meta) };
     inner.storage.apply(vec![impala_storage::Write::PutBlob(id.to_owned(), blob)])?;

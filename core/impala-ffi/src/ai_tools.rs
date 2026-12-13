@@ -205,6 +205,13 @@ impl ToolExecutor for Env<'_> {
             Err((page_no, e)) => HeftPage { page_no, result: Err(e) },
         }
     }
+
+    async fn cover_image(&mut self, query: &str) -> Result<String, String> {
+        match &self.http {
+            Some(h) => crate::cover_web::save_best(self.core, h, query).await,
+            None => crate::cover_web::save_best(self.core, &impala_net::UreqClient::default(), query).await,
+        }
+    }
 }
 
 #[cfg(test)]

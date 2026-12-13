@@ -177,7 +177,7 @@ pub fn flat_call(name: &str, a: &Value) -> Option<Result<(&'static str, Value), 
                 return Some(Err("set_cover: title fehlt.".into()));
             };
             let mut m = pick(&["color", "cover_img", "remove"]);
-            // Bildsuche und Download macht die App-Hülle (Netz + Bildspeicher) und reicht `cover_img` nach.
+            // Mit `image` setzt der Agent vorher `cover_img` (`ToolExecutor::cover_image`); hier nur ohne Bildspeicher.
             if s("image").is_some() && !m.contains_key("cover_img") {
                 return Some(Err("set_cover: Die Bildsuche (image) gibt es hier nicht – color angeben.".into()));
             }

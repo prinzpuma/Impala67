@@ -16,6 +16,7 @@ mod chats;
 mod cloze;
 mod commands;
 mod conflicts;
+mod cover_web;
 mod daily;
 mod database;
 mod decks;

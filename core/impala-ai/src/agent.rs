@@ -66,6 +66,11 @@ pub trait ToolExecutor {
     async fn ask(&mut self, question: &str, options: &[String]) -> Option<String>;
     /// Heftseite (Titel leer = aktuelles Heft; Seite ab 1, leer = aktuelle).
     async fn heft_page(&mut self, title: Option<&str>, page: Option<f64>) -> HeftPage;
+    /// Freies Bild zum Motiv suchen, herunterladen und als Cover-Blob speichern (`set_cover` mit
+    /// `image`) → Blob-ID `cover:…`. Ohne Netz bzw. Bildspeicher: Fehlermeldung fürs Modell.
+    async fn cover_image(&mut self, _query: &str) -> Result<String, String> {
+        Err("Die Bildsuche gibt es hier nicht – color angeben.".into())
+    }
 }
 
 /// Neue Einträge im Chat (in dieser Reihenfolge anzeigen und speichern).
@@ -258,6 +263,29 @@ impl<P: LlmProvider, E: ToolExecutor> Run<'_, P, E> {
         }
     }
 
+    /// `set_cover` mit Bildmotiv: erst trocken prüfen (Ziel, Titel), damit kein Bild für einen
+    /// Fehlaufruf lädt; dann speichert die App das beste freie Bild und es geht als `cover_img` weiter.
+    async fn cover_from_image(&mut self, mut args: Value) -> Result<Value, String> {
+        let image = args.get("image").and_then(Value::as_str).map(str::trim).unwrap_or("").to_owned();
+        if image.is_empty() || args.get("cover_img").is_some_and(js::truthy) {
+            return Ok(args);
+        }
+        let mut probe = args.clone();
+        probe["cover_img"] = Value::from("cover:pruefung");
+        if let Some(Ok((tool, mut inner))) = crate::flat::flat_call("set_cover", &probe) {
+            inner["dry_run"] = Value::Bool(true);
+            let (json, _) = self.run_tool(tool, &inner).await;
+            if is_error(&json) {
+                return Err(json);
+            }
+        }
+        let id = self.executor.cover_image(&image).await.map_err(|e| {
+            error_json(&format!("set_cover: Bild zu „{image}“: {e}"))
+        })?;
+        args["cover_img"] = Value::from(id);
+        Ok(args)
+    }
+
     fn record_change(&mut self, json: &str, undo: Option<Value>) {
         let Some(undo) = undo else { return };
         let parsed = serde_json::from_str::<Value>(json).ok();
@@ -436,6 +464,17 @@ pub async fn run_agent(
                 run.finish_tool(call, Some("unbekanntes Werkzeug"), error_json(&msg));
                 continue;
             }
+            let args = if name == "set_cover" {
+                match run.cover_from_image(args).await {
+                    Ok(a) => a,
+                    Err(json) => {
+                        run.finish_tool(call, Some("Cover-Bild"), json);
+                        continue;
+                    }
+                }
+            } else {
+                args
+            };
             // Flache Werkzeuge (search, edit_page …) laufen als inspect/change: gleiche
             // Bestätigung, gleiches Rückgängig, gleiche Prüfungen.
             let (name, args) = match crate::flat::flat_call(name, &args) {

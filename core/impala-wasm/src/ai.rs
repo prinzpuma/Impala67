@@ -180,7 +180,8 @@ fn item_json(item: &AgentItem) -> Value {
 
 /// Werkzeuge und Rückfragen der App: `executor.run(name, args)` → `{ json, undo }`,
 /// `executor.ask(question, options)` → Antwort oder `null`, `executor.heftPage(title, page)` →
-/// `{ pageNo, texts, ocrText, imageUrl }` bzw. `{ pageNo, error }`.
+/// `{ pageNo, texts, ocrText, imageUrl }` bzw. `{ pageNo, error }`, `executor.coverImage(query)` →
+/// `{ blobId }` oder `{ error }`.
 struct JsExecutor(JsValue);
 
 impl ToolExecutor for JsExecutor {
@@ -215,6 +216,14 @@ impl ToolExecutor for JsExecutor {
             }),
         };
         HeftPage { page_no, result }
+    }
+
+    async fn cover_image(&mut self, query: &str) -> Result<String, String> {
+        let v = value(&call(&self.0, "coverImage", &[query.into()]).await?);
+        match (v["blobId"].as_str(), v["error"].as_str()) {
+            (Some(id), _) => Ok(id.to_owned()),
+            (None, e) => Err(e.unwrap_or("Keine Bilder gefunden.").to_owned()),
+        }
     }
 }
 
@@ -427,6 +436,12 @@ pub fn ai_source_tool(name: String, http: JsValue, args: JsValue) -> Promise {
         let out = impala_ai::quellen::run(&name, &JsHttp(http), &args).await;
         Ok(to_js(&out.unwrap_or_else(|| json!({ "error": format!("Unbekanntes Werkzeug: {name}") }))))
     })
+}
+
+/// Startbegriff der Cover-Bildsuche aus dem Seitentitel (`impala_ai::bilder::start_query`).
+#[wasm_bindgen(js_name = coverSearchStart)]
+pub fn cover_search_start(title: String) -> String {
+    impala_ai::bilder::start_query(&title)
 }
 
 /// Cover-Bilder aus Wikipedia/Commons (`impala_ai::bilder`): `{ query, lang? }` → `{ images }` oder `{ error }`.

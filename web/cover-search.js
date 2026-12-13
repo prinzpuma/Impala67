@@ -35,11 +35,6 @@ export async function coverImageFor(query) {
 	return { blobId: await saveCoverImage(img), image: { file: img.file, source: img.source, credit: img.credit || undefined } };
 }
 
-// Startbegriff: Seitentitel ohne Kapitelnummern und Klammerzusätze („3.2 Transistoren (Wdh.)“ → „Transistoren“).
-function startQuery(title) {
-	return String(title || "").replace(/\([^)]*\)/g, " ").replace(/^[\s\d.:)\-–]+/, "").replace(/\s+/g, " ").trim();
-}
-
 export function coverSearchHtml() {
 	return '<div class="cover-search">' +
 		'<form class="cover-search-bar" role="search">' +
@@ -99,6 +94,6 @@ export function bindCoverSearch(root, { title = "", onPick }) {
 		const btn = e.target.closest("[data-coverresult]");
 		if (btn) pick(btn);
 	}, { signal: ctl.signal });
-	input.value = startQuery(title);
+	input.value = CORE.coverSearchStart(String(title || ""));
 	search(input.value);
 }

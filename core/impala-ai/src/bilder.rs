@@ -161,6 +161,54 @@ pub async fn run(http: &impl HttpClient, args: &Value) -> Value {
     json!({ "images": images })
 }
 
+/// Startbegriff der Suche aus dem Seitentitel: ohne Kapitelnummern und Klammerzusätze
+/// („3.2 Transistoren (Wdh.)“ → „Transistoren“).
+pub fn start_query(title: &str) -> String {
+    let mut out = String::new();
+    let mut depth = 0u32;
+    for c in title.chars() {
+        match c {
+            '(' => depth += 1,
+            ')' if depth > 0 => {
+                depth -= 1;
+                out.push(' ');
+            }
+            c if depth == 0 => out.push(c),
+            _ => {}
+        }
+    }
+    let rest = out.trim_start_matches(|c: char| c.is_whitespace() || c.is_ascii_digit() || ".:)-–".contains(c));
+    rest.split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// Gewähltes Bild herunterladen (`full` eines Treffers) → Bytes und MIME-Typ fürs lokale Cover.
+pub async fn download(http: &impl HttpClient, url: &str) -> Result<(Vec<u8>, String), String> {
+    let res = http.send(&wikimedia_get(url.to_owned())).await.map_err(|e| format!("Bild nicht erreichbar: {e}"))?;
+    if !res.is_success() {
+        return Err(format!("Bild: Status {}", res.status));
+    }
+    let mime = res
+        .headers
+        .iter()
+        .find(|(k, _)| k.eq_ignore_ascii_case("content-type"))
+        .map(|(_, v)| v.split(';').next().unwrap_or("").trim().to_owned())
+        .filter(|m| m.starts_with("image/"))
+        .unwrap_or_else(|| "image/jpeg".into());
+    Ok((res.body, mime))
+}
+
+/// Bestes Bild zu einem Motiv samt Daten (KI-Werkzeug `set_cover` mit `image`). Bewusst ohne
+/// Formatwahl – das Cover schneidet zu, ein passendes Format zöge weniger treffende Bilder vor.
+/// → (Treffer wie in [`run`], Bytes, MIME-Typ).
+pub async fn best(http: &impl HttpClient, query: &str) -> Result<(Value, Vec<u8>, String), String> {
+    let out = run(http, &json!({ "query": query })).await;
+    let Some(img) = out["images"].get(0).cloned() else {
+        return Err(out["error"].as_str().unwrap_or("Keine Bilder gefunden.").to_owned());
+    };
+    let (bytes, mime) = download(http, img["full"].as_str().unwrap_or("")).await?;
+    Ok((img, bytes, mime))
+}
+
 #[cfg(test)]
 mod tests {
     use impala_net::block_on;
@@ -176,6 +224,7 @@ mod tests {
         let orig = "https://upload.wikimedia.org/wikipedia/commons/a/a8/Tour-px-Eiffel.jpg";
         assert_eq!(resize(orig, 500), orig);
         assert_eq!(plain("<a href=\"x\">Max &amp; Moritz</a>"), "Max & Moritz");
+        assert_eq!(start_query("3.2 Transistoren (Wdh.) im  Detail"), "Transistoren im Detail");
     }
 
     #[test]

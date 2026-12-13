@@ -582,6 +582,11 @@ export const AI = (() => {
 				options.length === 2 && String(options[0] || "").startsWith("Ja") ? "Warte auf Bestätigung…" : "Warte auf deine Auswahl…",
 			),
 			heftPage: heftPageTool,
+			// set_cover mit Bildmotiv: Suche im Kern, Download + Bildspeicher hier → { blobId } oder { error }.
+			async coverImage(query) {
+				const { coverImageFor } = await import("./cover-search.js");
+				try { return await coverImageFor(query); } catch (e) { return { error: String(e?.message || e) }; }
+			},
 		};
 
 		const onEvent = (ev) => {
