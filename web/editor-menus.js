@@ -4,7 +4,8 @@ import { S, STATE } from "./state.js";
 import { U } from "./util.js";
 import { icon, pageIcon } from "./icons.js";
 import { PLATFORM } from "./platform.js";
-import { slashCommands } from "./editor-markdown.js";
+import { slashCommands, TEXTY } from "./editor-markdown.js";
+import { inlineMathParts, INLINE_FIELD_SEL } from "./editor-inline.js";
 
 // ---------- Menü- und Popover-Zustand ----------
 export let slash = null;      // { items, index, bid, query }
@@ -12,18 +13,9 @@ export let linkMenu = null;   // { items, index, query, bid }
 export let blockMenuId = null;
 export let mathEdit = null;   // { bid, spanEl, delimiters }
 
-// Blocktypen mit EINEM editierbaren Rich-Text-Feld (block.text)
-export const TEXTY = { p: 1, h1: 1, h2: 1, h3: 1, bullet: 1, number: 1, todo: 1, quote: 1 };
 export const COLORS = ["gray", "red", "orange", "yellow", "green", "blue", "purple", "pink"];
 
 const esc = (t) => U.esc(String(t ?? ""));
-
-export function inlineMathParts(markdown) {
-	const md = String(markdown || "");
-	if (md.startsWith("\\(") && md.endsWith("\\)")) return { formula: md.slice(2, -2), open: "\\(", close: "\\)" };
-	if (md.startsWith("$") && md.endsWith("$")) return { formula: md.slice(1, -1), open: "$", close: "$" };
-	return { formula: md, open: "$", close: "$" };
-}
 
 // Schnittstelle zum Editor-Zustand (Host, Selektion, Mutationen, Blöcke)
 let env = {
@@ -309,7 +301,7 @@ export function commitMathPop() {
 	closeMenus();
 	if (spanEl) {
 		// Inline-Formel: data-md des Chips im Modelltext ersetzen
-		const field = spanEl.closest("[data-btext],[data-bcell],[data-bsummary]");
+		const field = spanEl.closest(INLINE_FIELD_SEL);
 		if (!field) return;
 		if (value) spanEl.dataset.md = (delimiters?.[0] || "$") + value + (delimiters?.[1] || "$");
 		else spanEl.remove();

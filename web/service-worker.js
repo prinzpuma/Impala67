@@ -121,6 +121,7 @@ const APP_FILES = [
 	"./lernmuster.js",
 	"./controller.js",
 	"./editor.js",
+	"./editor-html.js",
 	"./editor-inline.js",
 	"./editor-keys.js",
 	"./editor-markdown.js",

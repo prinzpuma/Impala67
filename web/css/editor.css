@@ -147,19 +147,28 @@ h3.blk-h { font-size: 1.12em }
 .blk-img { margin: var(--space-1) 0; width: 100% }
 .blk-img img { max-width: 100%; border-radius: var(--radius-xs); display: block }
 .blk-img figcaption { font-size: var(--text-sm); color: var(--text2); padding-top: var(--space-1-5) }
-/* == --- Tabelle: dezente volle Rahmen --- == */
-.blk-tablewrap { position: relative; width: 100%; padding: var(--space-1-5) 26px 26px 0; overflow-x: auto; overflow-y: hidden }
-/* Viele Spalten behalten ihre Mindestbreite und werden auf schmalen Ansichten
-   horizontal gescrollt, statt durch das feste Layout auf Zeichenbreite zu schrumpfen. */
-.blk-table { border-collapse: collapse; width: max-content; min-width: 100%; font-size: var(--text-base); table-layout: fixed }
-.blk-table th, .blk-table td { border: 1px solid var(--edge); padding: 0; vertical-align: top; min-width: 64px }
-.blk-table th { background: var(--surface); font-weight: 600; text-align: left }
-.blk-table .blk-cell { padding: 7px 9px; min-height: 33px; font-size: var(--text-base); line-height: 1.45 }
-.blk-tbtn { position: absolute; display: flex; align-items: center; justify-content: center; background: var(--surface); border: 1px solid var(--edge-soft); border-radius: var(--radius-xs); color: var(--text2); font-size: var(--text-sm); line-height: 1; cursor: pointer; opacity: 0; transition: opacity .15s, background .12s, color .12s; padding: 0; min-height: 0 }
-.blk-tablewrap:hover .blk-tbtn, .blk-tablewrap:focus-within .blk-tbtn { opacity: .75 }
-.blk-tbtn:hover { opacity: 1; background: var(--accent); color: var(--on-accent); border-color: var(--accent) }
-.blk-tbtn-col { top: 6px; right: 2px; width: 22px; height: calc(100% - 32px) }
-.blk-tbtn-row { bottom: 2px; left: 0; height: 22px; width: calc(100% - 28px) }
+/* == --- Tabelle: Akzent-Kopfzeile, runder Rahmen, umbrechender Text --- == */
+/* Rechts/unten bleibt nur Platz für die schmalen „+“-Streifen. Gescrollt wird erst, wenn die
+   Mindestbreiten aller Spalten nicht mehr passen (vorher: max-content → Scrollbalken schon bei
+   einem langen Satz). */
+.blk-tablewrap { position: relative; width: 100%; padding: var(--space-1-5) 20px 20px 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin }
+.blk-table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: var(--text-base); table-layout: auto; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--edge)); border-radius: var(--radius-md); overflow: hidden }
+.blk-table th, .blk-table td { border: 0; border-bottom: 1px solid var(--edge-soft); padding: 0; vertical-align: top; min-width: 96px }
+.blk-table :is(th, td) + :is(th, td) { border-left: 1px solid var(--edge-soft) }
+.blk-table tr:last-child td { border-bottom: 0 }
+.blk-table th { background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--text); font-weight: 600; text-align: left }
+.blk-table tr:hover td { background: color-mix(in srgb, var(--accent) 6%, transparent) }
+.blk-table .blk-cell { padding: 10px 14px; min-height: 33px; font-size: var(--text-base); line-height: 1.5 }
+/* Spalte nur mit kurzen Einträgen (Datum, Zahl …): kein Umbruch, nur so breit wie nötig —
+   den Rest bekommt die Spalte mit dem langen Text. Markiert von editor-html.js markShortColumns. */
+.blk-table .blk-col-short { width: 1% }
+.blk-table .blk-col-short .blk-cell { white-space: nowrap }
+.blk-tbtn { position: absolute; display: flex; align-items: center; justify-content: center; background: transparent; border: none; border-radius: var(--radius-xs); color: var(--text2); font-size: 15px; line-height: 1; cursor: pointer; opacity: 0; transition: opacity .15s, background .12s, color .12s; padding: 0; min-height: 0 }
+.blk-tablewrap:hover .blk-tbtn, .blk-tablewrap:focus-within .blk-tbtn { opacity: 1 }
+.blk-tbtn:hover { background: var(--hover); color: var(--text) }
+.blk-tbtn-col { top: var(--space-1-5); right: 0; width: 18px; height: calc(100% - 26px) }
+.blk-tbtn-row { bottom: 0; left: 0; height: 18px; width: calc(100% - 20px) }
+body.density-compact .blk-table .blk-cell { padding: 7px 10px }
 /* == --- Callout --- == */
 .blk-callout { display: flex; gap: 10px; width: 100%; margin: var(--space-1) 0; padding: var(--space-4) var(--space-4) var(--space-4) 14px; border-radius: var(--radius-lg); border: 1px solid var(--surface-hover); background: var(--surface) }
 .blk-callout .blk-children { flex: 1; min-width: 0 }
@@ -268,8 +277,9 @@ audio.blk-media { width: 100%; margin-top: var(--space-1-5) }
 	.blk-plus, .blk-handle { position: relative }
 	:is(.blk-plus, .blk-handle)::after { content: ""; position: absolute; inset: -10px 0 }
 	.blk-tablewrap .blk-tbtn { opacity: .6 }
-	.blk-tbtn-col { width: 26px }
-	.blk-tbtn-row { height: 26px }
+	.blk-tablewrap { padding-right: 26px; padding-bottom: 26px }
+	.blk-tbtn-col { width: 24px; height: calc(100% - 32px) }
+	.blk-tbtn-row { height: 24px; width: calc(100% - 26px) }
 }
 
 @media (max-width: 600px) {

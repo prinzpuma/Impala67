@@ -5,9 +5,9 @@
 // über ctx herein, sein Zustand (Host, Blockliste, Auswahl) bleibt dort.
 
 import { U } from "./util.js";
-import { LISTY, continuationBlock, indentBlock } from "./editor-markdown.js";
-import { TEXTY, closeMenus } from "./editor-menus.js";
-import { inlineHtml, splitFieldAtCaret, hydrateInlineMath, visibleLength, caretInfo } from "./editor-inline.js";
+import { LISTY, TEXTY, continuationBlock, indentBlock } from "./editor-markdown.js";
+import { closeMenus } from "./editor-menus.js";
+import { inlineHtml, splitFieldAtCaret, hydrateInlineMath, visibleLength, caretInfo, caretOnEdgeLine, caretX, setCaretAtX } from "./editor-inline.js";
 
 export function createBlockKeys(ctx) {
 	const { mutate, focusBlock, findBlock, findContext, turnInto, newBlock, focusBoundary, selectTopOf, selectBlockAt } = ctx;
@@ -33,6 +33,16 @@ export function createBlockKeys(ctx) {
 					if ((b.indent || 0) > 0) b.indent--;
 					else turnInto(b, "p");
 				});
+				focusBlock(b.id, 0);
+				return;
+			}
+			// Caret am Anfang eines Blocks mit Text: leeren Block DARÜBER einfügen, der Block selbst
+			// bleibt (wie Notion). Vorher wanderte der Text in einen neuen Absatz darunter – eine
+			// Überschrift verlor so ihre Formatierung, ein erledigtes To-do seinen Haken.
+			if (atStart && text) {
+				const cont = LISTY[b.type] ? continuationBlock(b, uid()) : null;
+				const above = cont && cont[1] ? { ...cont[1], text: "" } : { id: uid(), type: "p", text: "" };
+				mutate(() => { c.list.splice(c.index, 0, above); });
 				focusBlock(b.id, 0);
 				return;
 			}
@@ -177,27 +187,32 @@ export function createBlockKeys(ctx) {
 			return;
 		}
 
-		// ↑/↓ an Blockgrenzen: in Nachbarblock wechseln (Browser bleibt sonst hängen)
+		// ↑/↓ in der ersten/letzten Sichtzeile: in den Nachbarblock wechseln, gleiche Spalte.
 		if ((e.key === "ArrowUp" || e.key === "ArrowDown") && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
 			const d = e.key === "ArrowUp" ? -1 : 1;
-			const edge = d < 0 ? off === 0 : atEnd;
+			const edge = d < 0 ? off === 0 || caretOnEdgeLine(field, -1) : atEnd || caretOnEdgeLine(field, 1);
 			if (!edge) return;
 			const neighbor = c.list[c.index + d];
 			if (neighbor) {
 				e.preventDefault();
-				focusNeighbor(neighbor, d);
+				focusNeighbor(neighbor, d, caretX());
 			}
 		}
 	}
 
-	// Fokus sinnvoll in einen Nachbarblock setzen (auch Struktur-Blöcke).
+	// Fokus sinnvoll in einen Nachbarblock setzen (auch Struktur-Blöcke). x = Caret-Spalte beim
+	// Wechsel per ↑/↓; Textblöcke bekommen den Caret dann in dieselbe Spalte.
 	// Gibt true zurück, wenn Fokus/Selektion gesetzt wurde (auch bei Blockauswahl).
-	function focusNeighbor(nb, d) {
+	function focusNeighbor(nb, d, x) {
 		if (!nb) return false;
-		if (TEXTY[nb.type]) { focusBlock(nb.id, d < 0 ? null : 0); return true; }
+		if (TEXTY[nb.type]) {
+			const field = x != null && ctx.getHost()?.querySelector(`[data-btext="${nb.id}"]`);
+			if (!field || !setCaretAtX(field, x, d)) focusBlock(nb.id, d < 0 ? null : 0);
+			return true;
+		}
 		if (nb.type === "toggle") {
 			if (d < 0 && nb.open && nb.children && nb.children.length) {
-				return focusNeighbor(nb.children[nb.children.length - 1], d);
+				return focusNeighbor(nb.children[nb.children.length - 1], d, x);
 			}
 			focusBlock(nb.id, d < 0 ? null : 0, "summary");
 			return true;
@@ -210,12 +225,12 @@ export function createBlockKeys(ctx) {
 			return true;
 		}
 		if (nb.type === "callout" && nb.children && nb.children.length) {
-			return focusNeighbor(d < 0 ? nb.children[nb.children.length - 1] : nb.children[0], d);
+			return focusNeighbor(d < 0 ? nb.children[nb.children.length - 1] : nb.children[0], d, x);
 		}
 		if (nb.type === "columns" && nb.columns && nb.columns.length) {
 			const cols = d < 0 ? [...nb.columns].reverse() : nb.columns;
 			const col = cols.find((c) => c && c.length);
-			if (col) return focusNeighbor(d < 0 ? col[col.length - 1] : col[0], d);
+			if (col) return focusNeighbor(d < 0 ? col[col.length - 1] : col[0], d, x);
 		}
 		// Bild/Divider/Math/Heft (oder leerer Container): Top-Level-Block selektieren
 		return selectTopOf(nb);
@@ -307,11 +322,13 @@ export function createBlockKeys(ctx) {
 			const caret = caretInfo();
 			const text = String(b && b.text || "");
 			const d = e.key === "ArrowUp" ? -1 : 1;
-			const edge = d < 0 ? caret && caret.offset === 0 : caret && caret.offset >= text.length;
+			const edge = d < 0
+				? (caret && caret.offset === 0) || caretOnEdgeLine(field, -1)
+				: (caret && caret.offset >= text.length) || caretOnEdgeLine(field, 1);
 			if (edge) {
 				const c = findContext(bid);
 				const neighbor = c && c.list[c.index + d];
-				if (neighbor) { e.preventDefault(); focusNeighbor(neighbor, d); return true; }
+				if (neighbor) { e.preventDefault(); focusNeighbor(neighbor, d, caretX()); return true; }
 				if (!neighbor && d > 0 && c && !c.parent) {
 					// Unter dem letzten Codeblock einen Absatz anlegen (sonst käme man nie raus)
 					e.preventDefault();

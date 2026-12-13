@@ -6,13 +6,14 @@ import { RAG } from "./rag.js";
 import { HEFT } from "./heft.js";
 import { PDFS } from "./pdfs.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
-import { icon, lead, pageIcon } from "./icons.js";
+import { pageIcon } from "./icons.js";
 import {
 	parse as parseMarkdown,
 	serialize as serializeMarkdown,
 	serializeBlock,
 	FENCE,
 	LISTY,
+	TEXTY,
 	mimeFromName,
 	plainTextOf,
 	shortcutType,
@@ -31,7 +32,6 @@ import {
 	openBlockMenu,
 	openMathPop,
 	commitMathPop,
-	TEXTY,
 	slash,
 	linkMenu,
 	mathEdit,
@@ -50,15 +50,20 @@ import {
 	caretInfo,
 	setCaret,
 	caretAfterInline,
+	keepCaretVisible,
+	caretOnEdgeLine,
+	caretX,
+	scrollRectIntoView as scrollRectIn,
+	FIELD_SEL,
 } from "./editor-inline.js";
 import { createBlockKeys } from "./editor-keys.js";
 import { diagramLang, renderDiagram } from "./diagram.js";
+import { blockHtml, codeHtml, fileViewHtml, fileErrorHtml, markShortColumns } from "./editor-html.js";
 
 // Block-Editor (Notion-Stil). Wahrheit ist `blocks` (Blockobjekte); gespeichert wird Markdown
 // über STATE.dispatch("pageUpdate", { viaEditor: true }). Jeder Block ist ein eigenes
 // contenteditable. Undo/Redo ist app-eigen (Snapshots), NIE die Browser-History.
 export const EDITOR = (() => {
-	const FIELD_SEL = "[data-btext],[data-bcell],[data-bsummary],[data-bcode]";
 	const HISTORY_LIMIT = 200;
 	// Verlauf nur für die letzten HISTORY_PAGES Seiten — vorher wuchs der Speicher in langen
 	// Sitzungen unbegrenzt (Schnappschüsse JEDER geöffneten Seite).
@@ -96,8 +101,6 @@ export const EDITOR = (() => {
 	let histPending = false;
 	let histState = "";
 	let histFocus = null;
-	let renderBoundary = null; // einmalige DOM-Marke für die exakte Caret-Position nach Merge
-	let listNums = new Map(); // Block-ID → Listennummer, vor jedem render() berechnet
 	let globalWired = false;
 	// PERF: Blockzugriff über Index statt Baumsuche — findContext lief bei JEDEM Tastendruck
 	// mehrfach rekursiv durch den ganzen Baum (Haupt-Ruckeln auf langen Seiten). Tippen ändert
@@ -245,25 +248,7 @@ export const EDITOR = (() => {
 	// Genau EIN Seitenscroller (.page-scroll); niemals #blockEditor oder einen Vorfahr bewegen.
 	const scrollRoot = () => host && (host.closest(".page-scroll") || host);
 
-	function scrollRectIntoView(rect, pad) {
-		const root = scrollRoot();
-		if (!root || !rect) return;
-		const rr = root.getBoundingClientRect();
-		if (rect.top < rr.top + pad) root.scrollTop -= rr.top + pad - rect.top;
-		else if (rect.bottom > rr.bottom - pad) root.scrollTop += rect.bottom - (rr.bottom - pad);
-	}
-
-	function keepCaretVisible() {
-		const sel = window.getSelection();
-		if (!scrollRoot() || !sel || !sel.rangeCount) return;
-		let cr = sel.getRangeAt(0).getBoundingClientRect();
-		if (!cr || (!cr.width && !cr.height)) {
-			const an = sel.anchorNode;
-			const el = an && (an.nodeType === 1 ? an : an.parentElement);
-			cr = el?.getBoundingClientRect ? el.getBoundingClientRect() : null;
-		}
-		scrollRectIntoView(cr, 18);
-	}
+	const scrollRectIntoView = (rect, pad) => scrollRectIn(scrollRoot(), rect, pad);
 
 	function focusBoundary(marker) {
 		if (!marker) return false;
@@ -278,7 +263,7 @@ export const EDITOR = (() => {
 		sel.addRange(range);
 		// Die Marke darf beim nächsten Backspace nicht als „leeres Zeichen“ im Weg stehen.
 		marker.remove();
-		keepCaretVisible();
+		keepCaretVisible(field);
 		return true;
 	}
 
@@ -411,133 +396,6 @@ export const EDITOR = (() => {
 		save(!!opts?.saveNow);
 	}
 
-	function colorStyle(b) {
-		let s = "";
-		if (b.textColor) s += `color:var(--c-${b.textColor});`;
-		if (b.bgColor) s += `background:var(--bg-${b.bgColor});`;
-		return s ? ` style="${s}"` : "";
-	}
-
-	function editable(b, opts) {
-		const o = opts || {};
-		const attr = o.attr || `data-btext="${b.id}"`;
-		const cls = o.cls ? `blk-text ${o.cls}` : "blk-text";
-		const raw = o.raw != null ? o.raw : (b.text || "");
-		let html = o.plain ? esc(raw) : inlineHtml(raw);
-		if (!o.plain && renderBoundary && renderBoundary.bid === b.id && o.attr == null) {
-			html = `${inlineHtml(renderBoundary.before)}<span data-caret-boundary="1"></span>${inlineHtml(renderBoundary.after)}`;
-		}
-		return `<div class="${cls}" ${attr} contenteditable="true" spellcheck="false" data-placeholder="${esc(o.ph || "")}"${o.style || ""}>${html}</div>`;
-	}
-
-	// Code ist immer ein contenteditable-<pre>. Highlight nur bei render()/Fokusverlust, nie beim
-	// Tippen (sonst springt der Caret).
-	function codeHtml(text, language) {
-		const src = String(text || "");
-		if (window.hljs && language) {
-			try {
-				if (hljs.getLanguage(language)) return hljs.highlight(src, { language }).value;
-			} catch { /* fallback */ }
-		}
-		return esc(src);
-	}
-
-	function diagramBlockHtml(b) {
-		const src = String(b.text || "");
-		const editing = diagramEdit.has(b.id) || !src.trim();
-		const lang = esc(b.language);
-		const esrc = esc(src);
-		const view = `<div class="blk-diagram" data-bdiagram="${b.id}" data-key="dg:${lang}:${esrc}" data-owned="1" data-dglang="${lang}" data-dgsrc="${esrc}" contenteditable="false"${editing ? "" : ' tabindex="0" role="button" aria-label="Diagramm bearbeiten"'}></div>`;
-		if (!editing) return `<div class="blk-codewrap blk-dgwrap">${view}</div>`;
-		return `<div class="blk-codewrap blk-dgwrap is-editing"><button class="blk-codelang" data-bcodelang="${b.id}">${lang}</button><pre class="blk-code"><code class="blk-text" data-bcode="${b.id}" contenteditable="true" spellcheck="false">${codeHtml(b.text, b.language === "svg" ? "xml" : "")}</code></pre>${view}</div>`;
-	}
-
-	function blockHtml(b, nested) {
-		const ind = b.indent ? ` style="--indent:${b.indent}"` : "";
-		let inner = "";
-
-		switch (b.type) {
-			case "h1":
-			case "h2":
-			case "h3":
-				inner = editable(b, { cls: `blk-${b.type}`, ph: `Überschrift ${b.type[1]}`, style: colorStyle(b) });
-				break;
-			case "bullet":
-				inner = `<div class="blk-li"${ind}><span class="blk-marker">•</span>${editable(b, { ph: "Liste", style: colorStyle(b) })}</div>`;
-				break;
-			case "number":
-				inner = `<div class="blk-li"${ind}><span class="blk-marker blk-num">${listNums.get(b.id) || 1}.</span>${editable(b, { ph: "Liste", style: colorStyle(b) })}</div>`;
-				break;
-			case "todo":
-				inner = `<div class="blk-li"${ind}><span class="blk-marker"><input type="checkbox" data-btodo="${b.id}"${b.checked ? " checked" : ""}></span>${editable(b, { cls: b.checked ? "blk-done" : "", ph: "To-do", style: colorStyle(b) })}</div>`;
-				break;
-			case "quote":
-				inner = `<blockquote class="blk-quote"${colorStyle(b)}>${editable(b, { ph: "Zitat" })}</blockquote>`;
-				break;
-			case "divider":
-				inner = '<hr class="blk-hr">';
-				break;
-			case "code":
-				inner = diagramLang(b.language)
-					? diagramBlockHtml(b)
-					: `<div class="blk-codewrap"><button class="blk-codelang" data-bcodelang="${b.id}">${esc(b.language || "text")}</button><pre class="blk-code"><code class="blk-text" data-bcode="${b.id}" contenteditable="true" spellcheck="false">${codeHtml(b.text, b.language)}</code></pre></div>`;
-				break;
-			case "math": {
-				const esrc = esc(b.text);
-				inner = `<div class="blk-math" data-bmath="${b.id}" tabindex="0">${
-					String(b.text || "").trim()
-						? `<span class="blk-mathview" data-key="mv:${esrc}" data-mathsrc="${esrc}">${esrc}</span>`
-						: '<span class="blk-mathempty">Neue Gleichung — klicken zum Bearbeiten</span>'
-				}</div>`;
-				break;
-			}
-			case "image": {
-				const esrc = esc(b.src || "");
-				const ealt = esc(b.alt || "");
-				inner = `<figure class="blk-img"><img data-key="img:${esrc}" data-imgsrc="${esrc}" alt="${ealt}" draggable="false">${b.alt ? `<figcaption>${ealt}</figcaption>` : ""}</figure>`;
-				break;
-			}
-			case "file": {
-				// contenteditable="false": Player-Bedienelemente müssen klickbar bleiben und gehören
-				// nie zum Textfluss.
-				const esrc = esc(b.src || "");
-				inner = `<figure class="blk-file" data-key="file:${esrc}" data-filesrc="${esrc}" data-fileblk="${b.id}" contenteditable="false"><div class="blk-file-row"><span class="blk-file-ic">${icon("paperclip")}</span><span class="blk-file-name">${esc(b.name || "Datei")}</span></div></figure>`;
-				break;
-			}
-			case "heft": {
-				// data-owned: Den Inhalt füllt HEFT.hydrateEmbeds — U.morph fasst ihn nie an.
-				const hid = esc(b.heftId || "");
-				inner = `<button type="button" class="blk-heft" data-key="heft:${hid}" data-owned="1" data-heftembed="${hid}" data-page="${hid}" contenteditable="false" aria-label="Heft öffnen"></button>`;
-				break;
-			}
-			case "table": {
-				const rows = (b.rows || []).map((row, ri) => {
-					const tag = ri === 0 ? "th" : "td";
-					return `<tr>${row.map((cell, ci) => `<${tag}>${editable(b, { attr: `data-bcell="${b.id}:${ri}:${ci}"`, raw: cell, cls: "blk-cell" })}</${tag}>`).join("")}</tr>`;
-				}).join("");
-				inner = `<div class="blk-tablewrap"><table class="blk-table">${rows}</table><button class="blk-tbtn blk-tbtn-col" data-btablecol="${b.id}" title="Spalte hinzufügen">+</button><button class="blk-tbtn blk-tbtn-row" data-btablerow="${b.id}" title="Zeile hinzufügen">+</button></div>`;
-				break;
-			}
-			case "callout":
-				inner = `<div class="blk-callout blk-callout-${b.color || "blue"}"${colorStyle(b)}><button class="blk-calloutdot" data-bcalloutcolor="${b.id}" title="Farbe"></button><div class="blk-children">${(b.children || []).map((ch) => blockHtml(ch, true)).join("")}</div></div>`;
-				break;
-			case "toggle":
-				inner = `<div class="blk-toggle${b.open ? " open" : ""}"><div class="blk-togglehead"><button class="blk-togglearrow" data-btogglearrow="${b.id}">${b.open ? "▾" : "▸"}</button>${editable(b, { attr: `data-bsummary="${b.id}"`, raw: b.summary || "", ph: "Toggle" })}</div>${
-					b.open ? `<div class="blk-children blk-togglebody">${(b.children || []).map((ch) => blockHtml(ch, true)).join("")}</div>` : ""
-				}</div>`;
-				break;
-			case "columns":
-				inner = `<div class="blk-columns">${(b.columns || []).map((col, ci) => `<div class="blk-column" data-bcolumn="${b.id}:${ci}">${col.map((ch) => blockHtml(ch, true)).join("")}</div>`).join("")}</div>`;
-				break;
-			default:
-				inner = editable(b, { ph: "Schreib etwas, oder drücke „/“ für Befehle …", style: colorStyle(b) });
-		}
-
-		return `<div class="blk" data-key="${b.id}" data-blk="${b.id}" data-btype="${b.type}">${
-			nested ? "" : `<div class="blk-gutter" contenteditable="false"><button class="blk-plus" data-bplus="${b.id}" title="Block darunter einfügen">+</button><button class="blk-handle" data-bhandle="${b.id}" draggable="true" title="Ziehen oder klicken">⋮⋮</button></div>`
-		}<div class="blk-body">${inner}</div></div>`;
-	}
-
 	function childPagesHtml() {
 		const pg = S.pages[pageId];
 		if (!pg || pg.db) return "";
@@ -629,40 +487,29 @@ export const EDITOR = (() => {
 			blocks.push(newBlock("p"));
 			bustCtxIdx();
 		}
-		renderBoundary = opts?.boundary || null;
-		const pg = S.pages[pageId];
-		const displayBlocks = pg?.pdfId ? blocks.filter((b) => !isPdfDuplicateBlock(b, pg)) : blocks;
-		listNums = numberBlocks();
+		// PDF-Doppelblöcke filtert mount() schon aus dem Modell (ein zweiter Filter hier machte später
+		// eingefügte unsichtbar, gespeichert wurden sie trotzdem).
+		const rc = { listNums: numberBlocks(), boundary: opts?.boundary || null, diagramEdit };
 		// Inline-Markdown aller Blöcke in EINEM Kern-Aufruf vorwärmen (siehe editor-inline.js).
 		const texts = [];
 		const collectTexts = (bs) => {
 			for (const b of bs) {
 				if (b.text) texts.push(b.text);
+				if (b.summary) texts.push(b.summary);
 				if (b.children) collectTexts(b.children);
+				if (b.columns) b.columns.forEach(collectTexts);
 			}
 		};
-		collectTexts(displayBlocks);
+		collectTexts(blocks);
 		prefetchInline(texts);
-		const parts = displayBlocks.map((b) => [b.id, blockHtml(b, false)]);
+		const parts = blocks.map((b) => [b.id, blockHtml(b, false, rc)]);
 		const kids = childPagesHtml();
 		if (kids) parts.push(["childpages", kids]);
 		parts.push(["tail", '<div class="blk-tail" data-key="tail" data-btail="1"></div>']);
 		patchBlocks(parts);
-		renderBoundary = null;
 		hydrate();
 		applySelectionClasses();
 		finish();
-	}
-
-	const fileErrorHtml = (msg) => `<div class="blk-file-row"><span class="blk-file-ic">${icon("alert")}</span><span class="blk-file-name">${msg}</span></div>`;
-
-	function fileViewHtml(url, mime, name, bid, src) {
-		const cap = name ? `<figcaption>${esc(name)}</figcaption>` : "";
-		if (mime.startsWith("video/")) return `<video class="blk-media" src="${esc(url)}" controls preload="metadata" playsinline></video>${cap}`;
-		if (mime.startsWith("audio/")) return `<div class="blk-file-row"><span class="blk-file-ic">${icon("headphones")}</span><span class="blk-file-name">${esc(name || "Audio")}</span></div><audio class="blk-media" src="${esc(url)}" controls preload="metadata"></audio>`;
-		if (mime.startsWith("image/")) return `<img class="blk-media" src="${esc(url)}" alt="${esc(name)}" draggable="false">${cap}`;
-		if (mime === "application/pdf") return `<div class="pdf-viewer embedded" data-key="pdf:${esc(src || bid)}" data-owned="1"></div>`;
-		return `<div class="blk-file-row"><span class="blk-file-ic">${icon("paperclip")}</span><span class="blk-file-name">${esc(name || "Datei")}</span><button type="button" class="blk-file-dl" data-fdl="${bid}">${lead("download")}Herunterladen</button></div>`;
 	}
 
 	async function hydrateImage(img) {
@@ -732,6 +579,7 @@ export const EDITOR = (() => {
 			hydrateKatex(el, String(el.dataset.mathsrc || el.textContent || ""), true);
 		});
 		hydrateInlineMath(host);
+		host.querySelectorAll(".blk-table").forEach(markShortColumns);
 	}
 
 	function editDiagram(bid) {
@@ -956,7 +804,9 @@ export const EDITOR = (() => {
 			focusBlock(nb.id, 0);
 			return true;
 		}
-		if (text.startsWith(FENCE)) {
+		// Nur „```sprache“ als GANZER Blocktext mit Caret am Ende. Vorher reichte startsWith: drei
+		// Backticks vor bestehendem Text machten ihn zur „Sprache“ und der Text war weg.
+		if (upto === text && text.startsWith(FENCE) && !/[\s\x60]/.test(text.slice(3))) {
 			const language = text.slice(3).trim() || "javascript";
 			mutate(() => { c.list.splice(c.index, 1, { id: c.block.id, type: "code", language, text: "" }); });
 			focusBlock(c.block.id, 0, "code");
@@ -1082,18 +932,21 @@ export const EDITOR = (() => {
 			const caret = caretInfo();
 			const d = e.key === "ArrowUp" ? -1 : 1;
 			// Sichtlänge statt Markdown-Länge: bei **fett** im Titel kam ↓ sonst nie heraus.
-			const edge = d < 0 ? caret && caret.offset === 0 : caret && caret.offset >= visibleLength(field);
+			const edge = d < 0
+				? (caret && caret.offset === 0) || caretOnEdgeLine(field, -1)
+				: (caret && caret.offset >= visibleLength(field)) || caretOnEdgeLine(field, 1);
 			if (edge) {
 				const c = findContext(bid);
+				const x = caretX();
 				if (d > 0 && b?.open && b.children?.length) {
 					e.preventDefault();
-					focusNeighbor(b.children[0], 1);
+					focusNeighbor(b.children[0], 1, x);
 					return true;
 				}
 				const neighbor = c && c.list[c.index + d];
 				if (neighbor) {
 					e.preventDefault();
-					focusNeighbor(neighbor, d);
+					focusNeighbor(neighbor, d, x);
 					return true;
 				}
 			}
@@ -1153,6 +1006,8 @@ export const EDITOR = (() => {
 		const inline = mod && INLINE_SHORTCUTS[(e.shiftKey ? "shift+" : "") + keyLow];
 		if (inline && (!inline.when || inline.when())) {
 			e.preventDefault();
+			// Code ist reiner Text: Strg+B/I/… schrieben sonst „**“ in den Quelltext.
+			if (field.dataset.bcode) return;
 			if (inline.wrap) wrapSelection(...inline.wrap);
 			else inline.run();
 			return;
@@ -1454,6 +1309,8 @@ export const EDITOR = (() => {
 			}
 			handleLiveTriggers(field, e);
 			if (field.dataset.bcode) previewDiagram(field.dataset.bcode);
+			// Tippen rendert nicht neu: wird eine kurze Spalte lang, muss sie wieder umbrechen dürfen.
+			if (field.dataset.bcell) markShortColumns(field.closest(".blk-table"));
 			save();
 		});
 
@@ -1587,15 +1444,13 @@ export const EDITOR = (() => {
 
 		host.addEventListener("paste", async (e) => {
 			const field = e.target.closest?.(FIELD_SEL);
-			for (const item of e.clipboardData?.items || []) {
-				if (item.kind === "file") {
-					const f = item.getAsFile();
-					if (!f) continue;
-					e.preventDefault();
-					const caret = caretInfo();
-					await insertFileBlock(f, caret && caret.bid);
-					return;
-				}
+			// Alle eingefügten Dateien der Reihe nach (vorher nur die erste).
+			const files = [...(e.clipboardData?.items || [])].filter((item) => item.kind === "file").map((item) => item.getAsFile()).filter(Boolean);
+			if (files.length) {
+				e.preventDefault();
+				let after = caretInfo()?.bid;
+				for (const f of files) after = await insertFileBlock(f, after);
+				return;
 			}
 			if (!field) return;
 			e.preventDefault();

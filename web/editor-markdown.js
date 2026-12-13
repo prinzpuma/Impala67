@@ -7,6 +7,8 @@ import { CORE } from "./rust-core.js";
 
 export const FENCE = "``" + "`";
 export const LISTY = { bullet: 1, number: 1, todo: 1 };
+// Blocktypen mit EINEM editierbaren Rich-Text-Feld (block.text)
+export const TEXTY = { p: 1, h1: 1, h2: 1, h3: 1, bullet: 1, number: 1, todo: 1, quote: 1 };
 
 export const parse = (md, uidGenerator) => CORE.mdParse(String(md || ""), typeof uidGenerator === "function" ? uidGenerator : U.uid);
 export const serialize = (blocks = []) => CORE.mdSerialize(blocks);

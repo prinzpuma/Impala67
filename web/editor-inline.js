@@ -3,7 +3,27 @@
 import { STATE } from "./state.js";
 import { U } from "./util.js";
 import { CORE } from "./rust-core.js";
-import { inlineMathParts } from "./editor-menus.js";
+
+// Editierbare Felder eines Blocks. Inline-Markdown (fett, Links, Formeln) gibt es nur in den
+// drei ersten; Code ist reiner Text.
+export const INLINE_FIELD_SEL = "[data-btext],[data-bcell],[data-bsummary]";
+export const FIELD_SEL = INLINE_FIELD_SEL + ",[data-bcode]";
+
+// Der Editor-Host, wenn kein Element bekannt ist (es gibt genau einen Block-Editor).
+const editorHost = () => (typeof document !== "undefined" ? (document.getElementById("blockEditor") || document.querySelector(".block-editor")) : null);
+
+// Genau EIN Seitenscroller (.page-scroll); niemals #blockEditor oder einen Vorfahr bewegen.
+export function scrollRootOf(el) {
+	const host = (el && el.closest && el.closest(".block-editor")) || editorHost();
+	return host && (host.closest(".page-scroll") || host);
+}
+
+export function inlineMathParts(markdown) {
+	const md = String(markdown || "");
+	if (md.startsWith("\\(") && md.endsWith("\\)")) return { formula: md.slice(2, -2), open: "\\(", close: "\\)" };
+	if (md.startsWith("$") && md.endsWith("$")) return { formula: md.slice(1, -1), open: "$", close: "$" };
+	return { formula: md, open: "$", close: "$" };
+}
 
 // ---------- Inline: Markdown → Rich-HTML → Markdown (verlustfreier Roundtrip) ----------
 const LT = String.fromCharCode(60);
@@ -237,7 +257,7 @@ export async function hydrateKatex(el, formula, displayMode) {
 	try {
 		if (!(await U.ensureKatex())) return;
 		// Während des Ladens kann die Seite gewechselt oder die Formel ersetzt worden sein.
-		const host = el.closest ? (el.closest(".block-editor") || (typeof document !== "undefined" ? document.getElementById("blockEditor") : null)) : null;
+		const host = el.closest ? (el.closest(".block-editor") || editorHost()) : null;
 		if (!el.isConnected || !host || !host.contains(el)) return;
 		const k = typeof katex !== "undefined" ? katex : (typeof window !== "undefined" ? window.katex : null);
 		if (k) {
@@ -251,7 +271,7 @@ export async function hydrateKatex(el, formula, displayMode) {
 
 // Formel-Chips nach dem Rendern mit KaTeX hübsch machen (data-md bleibt Quelle).
 export function hydrateInlineMath(root) {
-	const container = root || (typeof document !== "undefined" ? (document.getElementById("blockEditor") || document.querySelector(".block-editor")) : null);
+	const container = root || editorHost();
 	if (!container || !container.querySelectorAll) return;
 	container.querySelectorAll(".blk-imath").forEach((el) => {
 		// data-md enthält "$…$" oder "\\(…\\)" — Delimiter entfernen und direkt rendern
@@ -277,10 +297,10 @@ export function visibleLength(node) {
 export function caretInfo(hostEl) {
 	if (typeof window === "undefined") return null;
 	const sel = window.getSelection();
-	const host = hostEl || (typeof document !== "undefined" ? (document.getElementById("blockEditor") || document.querySelector(".block-editor")) : null);
+	const host = hostEl || editorHost();
 	if (!sel || !sel.rangeCount || !host) return null;
 	const el = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
-	const field = el && el.closest && el.closest("[data-btext],[data-bcell],[data-bsummary],[data-bcode]");
+	const field = el && el.closest && el.closest(FIELD_SEL);
 	if (!field || !host.contains(field)) return null;
 	const range = sel.getRangeAt(0).cloneRange();
 	range.selectNodeContents(field);
@@ -293,26 +313,93 @@ export function caretInfo(hostEl) {
 	};
 }
 
-function scrollRoot(field) {
-	const host = (field && field.closest && field.closest(".block-editor")) || (typeof document !== "undefined" ? document.getElementById("blockEditor") : null);
-	return host && (host.closest(".page-scroll") || host);
+// Rechteck (z. B. Caret oder Block) mit Abstand pad in den sichtbaren Bereich des Seitenscrollers holen.
+export function scrollRectIntoView(root, rect, pad) {
+	if (!root || !rect) return;
+	const rr = root.getBoundingClientRect();
+	if (rect.top < rr.top + pad) root.scrollTop -= rr.top + pad - rect.top;
+	else if (rect.bottom > rr.bottom - pad) root.scrollTop += rect.bottom - (rr.bottom - pad);
 }
 
-export function keepCaretVisible(field) {
-	if (typeof window === "undefined") return;
-	const root = scrollRoot(field);
-	const sel = window.getSelection();
-	if (!root || !sel || !sel.rangeCount) return;
-	const rr = root.getBoundingClientRect();
+// Rechteck des Carets; ein leerer, eingeklappter Range hat keins – dann das umgebende Element.
+function caretRect(sel) {
 	let cr = sel.getRangeAt(0).getBoundingClientRect();
 	if (!cr || (!cr.width && !cr.height)) {
 		const el = sel.anchorNode && (sel.anchorNode.nodeType === 1 ? sel.anchorNode : sel.anchorNode.parentElement);
 		cr = el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
 	}
-	if (!cr) return;
-	const pad = 18;
-	if (cr.top < rr.top + pad) root.scrollTop -= (rr.top + pad - cr.top);
-	else if (cr.bottom > rr.bottom - pad) root.scrollTop += (cr.bottom - (rr.bottom - pad));
+	return cr;
+}
+
+export function keepCaretVisible(field) {
+	if (typeof window === "undefined") return;
+	const sel = window.getSelection();
+	if (!sel || !sel.rangeCount) return;
+	scrollRectIntoView(scrollRootOf(field || sel.anchorNode?.parentElement), caretRect(sel), 18);
+}
+
+// ---------- ↑/↓ über Sichtzeilen (wie Notion) ----------
+// Ein umbrechender Absatz hat mehrere Sichtzeilen. ↑ in der ERSTEN bzw. ↓ in der LETZTEN Zeile
+// wechselt sofort in den Nachbarblock – vorher erst ab Offset 0 bzw. Feldende, also oft erst
+// beim zweiten Druck, und der Caret landete immer am Zeilenanfang/-ende statt in derselben Spalte.
+const px = (v) => parseFloat(v) || 0;
+function contentBox(field) {
+	const fr = field.getBoundingClientRect();
+	const cs = getComputedStyle(field);
+	const lh = px(cs.lineHeight) || px(cs.fontSize) * 1.5 || 20;
+	return {
+		left: fr.left, right: fr.right, lh,
+		top: fr.top + px(cs.paddingTop) + px(cs.borderTopWidth),
+		bottom: fr.bottom - px(cs.paddingBottom) - px(cs.borderBottomWidth),
+	};
+}
+
+export function caretOnEdgeLine(field, d) {
+	if (typeof window === "undefined" || !field) return false;
+	const sel = window.getSelection();
+	if (!sel || !sel.rangeCount || !sel.isCollapsed || !field.contains(sel.anchorNode)) return false;
+	const cr = caretRect(sel);
+	if (!cr) return false;
+	const box = contentBox(field);
+	// Toleranz: halbe Zeilenhöhe (Caret ist niedriger als die Zeilenbox, Formel-Chips höher).
+	const tol = box.lh * 0.6;
+	return d < 0 ? cr.top - box.top < tol : box.bottom - cr.bottom < tol;
+}
+
+// Waagrechte Caret-Position (für den Sprung in dieselbe Spalte des Nachbarblocks).
+export function caretX() {
+	if (typeof window === "undefined") return null;
+	const sel = window.getSelection();
+	if (!sel || !sel.rangeCount) return null;
+	const cr = caretRect(sel);
+	return cr ? cr.left : null;
+}
+
+// Caret in die letzte (d<0) bzw. erste (d>0) Sichtzeile von field an Spalte x setzen. false, wenn
+// der Punkt nicht sichtbar ist oder auf einem Chip/Overlay liegt – dann setzt der Aufrufer den
+// Caret wie bisher an Ende bzw. Anfang.
+export function setCaretAtX(field, x, d) {
+	if (typeof document === "undefined" || !field || x == null) return false;
+	const box = contentBox(field);
+	const y = d < 0 ? box.bottom - box.lh / 2 : box.top + box.lh / 2;
+	if (y < 0 || y > window.innerHeight) return false;
+	const cx = Math.max(box.left + 1, Math.min(box.right - 1, x));
+	let node = null, offset = 0;
+	if (document.caretPositionFromPoint) {
+		const p = document.caretPositionFromPoint(cx, y);
+		if (p) { node = p.offsetNode; offset = p.offset; }
+	} else if (document.caretRangeFromPoint) {
+		const r = document.caretRangeFromPoint(cx, y);
+		if (r) { node = r.startContainer; offset = r.startOffset; }
+	}
+	if (!node || !field.contains(node)) return false;
+	const el = node.nodeType === 1 ? node : node.parentElement;
+	const chip = el && el.closest && el.closest('[contenteditable="false"]');
+	if (chip && field.contains(chip)) return false;
+	field.focus({ preventScroll: true });
+	window.getSelection().collapse(node, offset);
+	keepCaretVisible(field);
+	return true;
 }
 
 // Steht der Caret am Ende einer gerade gerenderten Formatierung (**fett**, *kursiv*, `code` …),

@@ -10,6 +10,7 @@ import { PLATFORM } from "./platform.js";
 import { RENDER_ANKI } from "./render-anki.js";
 import { RENDER } from "./render.js";
 import { syncComposer } from "./app-dialogs.js";
+import { INLINE_FIELD_SEL } from "./editor-inline.js";
 
 let barEl = null;
 let wired = false;
@@ -96,7 +97,7 @@ function updateSelBar() {
 	const node = range.commonAncestorContainer.nodeType === 1
 		? range.commonAncestorContainer
 		: range.commonAncestorContainer.parentElement;
-	const field = node && node.closest ? node.closest("[data-btext],[data-bcell],[data-bsummary]") : null;
+	const field = node && node.closest ? node.closest(INLINE_FIELD_SEL) : null;
 	if (!field || (node && node.closest && node.closest("[data-bcode]"))) { hideSelBar(); return; }
 	const text = String(sel).trim();
 	if (!text) { hideSelBar(); return; }
