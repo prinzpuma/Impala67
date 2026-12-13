@@ -206,6 +206,14 @@ impl Tools<'_> {
                         trashed.insert(v.id.clone());
                     }
                 }
+                "page.cover" => {
+                    let color = op.get("color").map(str_of).unwrap_or_default();
+                    if !color.is_empty()
+                        && let Some(e) = crate::library::cover_color_error(&color, virt[at].1.heft)
+                    {
+                        return fail(e);
+                    }
+                }
                 _ => {}
             }
         }

@@ -5,14 +5,26 @@
 
 use std::collections::BTreeSet;
 
-use impala_model::library::gn_shelf;
+use impala_model::library::{COVER_PRESETS, gn_shelf};
 use impala_model::{GnFolder, State};
 use serde_json::{Value, json};
 
 use crate::{Res, Tools, arg, fail, lower, num, targ};
 
-/// Farben und Muster, die die Oberflächen als Cover kennen (`COVER_PRESETS` + `EXTRA_COVERS`).
-pub const COVER_PRESETS: [&str; 9] = ["sunset", "ocean", "forest", "grape", "mono", "aurora", "karo", "linien", "punkte"];
+/// Muster, die es nur als Seiten-Banner gibt (`EXTRA_COVERS` in render.js). Hefte haben kein
+/// Banner, nur ihr Regal-Cover: dort gelten allein die Farben aus `COVER_PRESETS`.
+const BANNER_ONLY: [&str; 4] = ["aurora", "karo", "linien", "punkte"];
+
+/// Prüft eine Cover-Farbe für Seite oder Heft (Ausführung und Trockenlauf).
+pub(crate) fn cover_color_error(color: &str, heft: bool) -> Option<String> {
+    let banner: &[&str] = if heft { &[] } else { &BANNER_ONLY };
+    let allowed: Vec<&str> = COVER_PRESETS.iter().chain(banner).copied().collect();
+    if allowed.contains(&color) {
+        return None;
+    }
+    let why = if heft && BANNER_ONLY.contains(&color) { "Hefte haben kein Banner" } else { "Unbekannte Farbe" };
+    Some(format!("{why}: „{color}“. Erlaubt: {}.", allowed.join(", ")))
+}
 /// Abstand neuer Plätze am Rand (Reihenfolge-Werte sind sonst Zeitstempel in ms).
 const ORDER_STEP: f64 = 1000.0;
 /// Größe der Regal-Übersicht (Einträge), damit sie ins Ergebnis-Limit passt.
@@ -265,8 +277,9 @@ impl Tools<'_> {
             }
             json!({ "cover": null, "coverImg": img })
         } else if !color.is_empty() {
-            if !COVER_PRESETS.contains(&color.as_str()) {
-                return fail(format!("Unbekannte Farbe „{color}“. Erlaubt: {}.", COVER_PRESETS.join(", ")));
+            let heft = self.host.model().state().pages.get(&id).is_some_and(|p| p.is_heft());
+            if let Some(e) = cover_color_error(&color, heft) {
+                return fail(e);
             }
             json!({ "cover": color, "coverImg": null })
         } else {

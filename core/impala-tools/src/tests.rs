@@ -323,3 +323,17 @@ fn cover_setzen_und_rueckgaengig() {
     undo(&mut h, &set.unwrap()).unwrap();
     assert!(h.m.state().pages.get(&id).unwrap().get("cover").is_none_or(|v| v.is_null()));
 }
+
+#[test]
+fn heft_cover_ohne_banner_muster() {
+    let mut h = Mem::default();
+    let id = h.heft("Mathe");
+    let c = ctx();
+    for dry in [true, false] {
+        let (r, _) = run_flat(&mut h, &c, "set_cover", &json!({ "title": "Mathe", "color": "karo", "dry_run": dry })).unwrap();
+        assert!(r["error"].as_str().unwrap().contains("kein Banner"), "{r}");
+    }
+    let (r, _) = run_flat(&mut h, &c, "set_cover", &json!({ "title": "Mathe", "color": "forest" })).unwrap();
+    assert_eq!(r["ok"], true, "{r}");
+    assert_eq!(h.m.state().pages.get(&id).unwrap().get("cover"), Some(json!("forest")));
+}
