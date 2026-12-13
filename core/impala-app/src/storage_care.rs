@@ -4,8 +4,9 @@
 
 use std::collections::HashSet;
 
+use impala_model::State;
 use impala_srs::Timestamp;
-use impala_storage::{BlobKeep, Compacted, Error, StorageCheck, StorageExt};
+use impala_storage::{BlobKeep, Compacted, Error, SqliteStorage, StorageCheck, StorageExt};
 
 use crate::Session;
 
@@ -13,16 +14,36 @@ use crate::Session;
 /// deren Änderungen noch nicht angekommen sind).
 const HEFT_BLOB_GRACE_MS: i64 = 7 * 24 * 60 * 60 * 1000;
 
+/// Bilder, die ein Heft gerade zeigt, plus Schonfrist – nur, wenn der Zustand sortiert geladen
+/// ist (`replay_ordered`). Sonst `None`: Dann behält die Kompaktierung jedes je referenzierte Bild
+/// (alte Regel). `now`: ISO-Zeit.
+fn heft_blob_keep(state: &State, replay_ordered: bool, now: &str) -> Option<(HashSet<String>, String)> {
+    if !replay_ordered {
+        return None;
+    }
+    let live = state.hefte.referenced_blobs().into_iter().map(str::to_owned).collect();
+    let now = Timestamp::parse_iso(now).map_or(0, Timestamp::millis);
+    Some((live, Timestamp::from_millis(now - HEFT_BLOB_GRACE_MS).to_iso()))
+}
+
+/// Kontrolle gegen doppelten oder verwaisten Speicher aus einem Zustand (auch einem Schnappschuss)
+/// und einer beliebigen Verbindung zur Datenbank – ohne die Sitzung, also ohne Kern-Sperre.
+/// Liest alle Bild-Events einmal: nur auf Nachfrage aufrufen, nie beim Start.
+pub fn storage_check(
+    storage: &SqliteStorage,
+    state: &State,
+    replay_ordered: bool,
+    now: &str,
+) -> Result<StorageCheck, Error> {
+    let keep = heft_blob_keep(state, replay_ordered, now);
+    let blobs = keep.as_ref().map(|(live, since)| BlobKeep { live, since });
+    storage.storage_check(blobs.as_ref())
+}
+
 impl Session {
-    /// Bilder, die ein Heft gerade zeigt, plus Schonfrist – nur, wenn der Zustand sortiert geladen
-    /// ist. Sonst `None`: Dann behält die Kompaktierung jedes je referenzierte Bild (alte Regel).
     fn heft_blob_keep(&mut self) -> Option<(HashSet<String>, String)> {
-        if !self.model.replay_ordered() {
-            return None;
-        }
-        let live = self.model.state().hefte.referenced_blobs().into_iter().map(str::to_owned).collect();
-        let now = Timestamp::parse_iso(&self.clock.now()).map_or(0, Timestamp::millis);
-        Some((live, Timestamp::from_millis(now - HEFT_BLOB_GRACE_MS).to_iso()))
+        let now = self.clock.now();
+        heft_blob_keep(self.model.state(), self.model.replay_ordered(), &now)
     }
 
     /// Kompaktiert den Log (`force`: sofort, sonst nur wenn fällig). Weggefallene Bilder vergisst
@@ -55,8 +76,7 @@ impl Session {
     /// Kontrolle gegen doppelten oder verwaisten Speicher. Liest alle Bild-Events einmal: nur auf
     /// Nachfrage aufrufen, nie beim Start.
     pub fn storage_check(&mut self) -> Result<StorageCheck, Error> {
-        let keep = self.heft_blob_keep();
-        let blobs = keep.as_ref().map(|(live, since)| BlobKeep { live, since });
-        self.storage.storage_check(blobs.as_ref())
+        let now = self.clock.now();
+        storage_check(&self.storage, self.model.state(), self.model.replay_ordered(), &now)
     }
 }

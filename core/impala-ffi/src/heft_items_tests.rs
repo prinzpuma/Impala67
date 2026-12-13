@@ -3,6 +3,7 @@
 use crate::ImpalaCore;
 use crate::heft::{HeftShape, HeftStroke};
 use crate::heft_items::*;
+use crate::view::StateReads;
 
 fn setup() -> (std::sync::Arc<ImpalaCore>, String, String) {
     let core = ImpalaCore::open_in_memory().unwrap();
@@ -69,14 +70,22 @@ fn skalieren_duplizieren_lasso() {
     let (core, heft, page) = setup();
     core.heft_set_strokes(heft.clone(), page.clone(), vec![stroke("a", 100.0)]).unwrap();
     let (h, p) = (heft.clone(), page.clone());
-    let scaled = core.heft_scale_lasso(h, p, HeftSelection { strokes: vec!["a".into()], ..Default::default() }, 100.0, 100.0, 2.0).unwrap();
+    let scaled = core
+        .heft_scale_lasso(h, p, HeftSelection { strokes: vec!["a".into()], ..Default::default() }, 100.0, 100.0, 2.0)
+        .unwrap();
     let s = &strokes(&core, &heft, &page)[0];
     assert_eq!((s.points[3], s.size), (200.0, 6.0));
     core.heft_apply_ops(heft.clone(), scaled.undo).unwrap();
     assert_eq!(strokes(&core, &heft, &page)[0].points[3], 150.0);
     assert!(core.heft_scale_lasso(heft.clone(), page.clone(), HeftSelection::default(), 0.0, 0.0, -1.0).is_err());
 
-    let dup = core.heft_duplicate_lasso(heft.clone(), page.clone(), HeftSelection { strokes: vec!["a".into()], ..Default::default() }).unwrap();
+    let dup = core
+        .heft_duplicate_lasso(
+            heft.clone(),
+            page.clone(),
+            HeftSelection { strokes: vec!["a".into()], ..Default::default() },
+        )
+        .unwrap();
     assert_eq!(dup.selection.strokes.len(), 1);
     let all = strokes(&core, &heft, &page);
     assert_eq!((all[1].points[0], all[1].points[1]), (128.0, 128.0));

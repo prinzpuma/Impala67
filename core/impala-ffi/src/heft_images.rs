@@ -7,6 +7,7 @@ use impala_model::command::heft_blob;
 use crate::heft::{HeftImage, image_data};
 use crate::heft_build::*;
 use crate::heft_items::*;
+use crate::view::StateReads;
 use crate::{CoreError, ImpalaCore, Inner, invalid};
 
 #[uniffi::export]

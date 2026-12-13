@@ -14,8 +14,7 @@ const INK_DARK: &str = "#18181b";
 const INK_MUTED: &str = "#52525b";
 const BORDER_COLOR: &str = "#d4d4d8";
 const SOFT_BG: &str = "#f4f4f0";
-const FONT_SANS: &str =
-    "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+const FONT_SANS: &str = "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const FONT_MONO: &str = "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
 
 const MARGIN_X: f64 = 64.0;
@@ -263,10 +262,7 @@ impl WorksheetOutput {
 // Parsing & Normalisierung
 
 fn str_ref<'a>(v: &'a Value, keys: &[&str]) -> Option<&'a str> {
-    keys.iter()
-        .filter_map(|k| v.get(*k).and_then(Value::as_str))
-        .map(str::trim)
-        .find(|t| !t.is_empty())
+    keys.iter().filter_map(|k| v.get(*k).and_then(Value::as_str)).map(str::trim).find(|t| !t.is_empty())
 }
 
 fn str_field(v: &Value, keys: &[&str]) -> String {
@@ -285,9 +281,7 @@ fn points_of(v: &Value, fallback: u32) -> u32 {
 }
 
 fn fnv1a(bytes: &[u8]) -> u64 {
-    bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, &b| {
-        (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3)
-    })
+    bytes.iter().fold(0xcbf2_9ce4_8422_2325_u64, |h, &b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3))
 }
 
 fn deterministic_shuffle_in_place<T>(items: &mut [T], seed_str: &str) {
@@ -390,15 +384,11 @@ fn parse_block(
 
     if eq_any_ci(kind, &["lueckentext", "cloze"]) {
         let Some(text) = str_ref(b, &["text", "content", "prompt"]) else {
-            return Err(format!(
-                "create_worksheet: Baustein {pos} (lueckentext) braucht text mit {{{{Lücken}}}}."
-            ));
+            return Err(format!("create_worksheet: Baustein {pos} (lueckentext) braucht text mit {{{{Lücken}}}}."));
         };
         let (parts, blanks) = parse_cloze(text);
         if blanks.is_empty() {
-            return Err(format!(
-                "create_worksheet: Baustein {pos} (lueckentext) enthält keine {{{{Lücke}}}}."
-            ));
+            return Err(format!("create_worksheet: Baustein {pos} (lueckentext) enthält keine {{{{Lücke}}}}."));
         }
         *task_nr += 1;
         let wordbank = if b.get("wordbank").and_then(Value::as_bool).unwrap_or(true) {
@@ -435,25 +425,17 @@ fn parse_block(
             })
             .collect();
         if pairs.is_empty() {
-            return Err(format!(
-                "create_worksheet: Baustein {pos} (zuordnung) hat keine gültigen Paare."
-            ));
+            return Err(format!("create_worksheet: Baustein {pos} (zuordnung) hat keine gültigen Paare."));
         }
         *task_nr += 1;
         let mut right_texts: Vec<String> = pairs.iter().map(|p| p.right.clone()).collect();
         deterministic_shuffle_in_place(&mut right_texts, &format!("{sheet_title}:match:{idx}"));
-        let shuffled_right: Vec<(char, String)> = right_texts
-            .into_iter()
-            .enumerate()
-            .map(|(i, r)| (char::from(b'A' + (i as u8 % 26)), r))
-            .collect();
+        let shuffled_right: Vec<(char, String)> =
+            right_texts.into_iter().enumerate().map(|(i, r)| (char::from(b'A' + (i as u8 % 26)), r)).collect();
         let answers: Vec<(String, char)> = pairs
             .iter()
             .map(|p| {
-                let ch = shuffled_right
-                    .iter()
-                    .find(|(_, text)| text == &p.right)
-                    .map_or('?', |(c, _)| *c);
+                let ch = shuffled_right.iter().find(|(_, text)| text == &p.right).map_or('?', |(c, _)| *c);
                 (p.left.clone(), ch)
             })
             .collect();
@@ -474,29 +456,20 @@ fn parse_block(
             .get("lines")
             .or_else(|| b.get("zeilen"))
             .and_then(Value::as_array)
-            .ok_or_else(|| {
-                format!("create_worksheet: Baustein {pos} (fehlersuche) braucht lines.")
-            })?;
+            .ok_or_else(|| format!("create_worksheet: Baustein {pos} (fehlersuche) braucht lines."))?;
         let lines: Vec<CodeLine> = raw_lines
             .iter()
             .map(|l| {
                 if let Some(s) = l.as_str() {
                     CodeLine { code: s.to_owned(), error: None }
                 } else {
-                    let code = l
-                        .get("code")
-                        .or_else(|| l.get("text"))
-                        .and_then(Value::as_str)
-                        .unwrap_or("")
-                        .to_owned();
+                    let code = l.get("code").or_else(|| l.get("text")).and_then(Value::as_str).unwrap_or("").to_owned();
                     CodeLine { code, error: opt_field(l, &["error", "err", "fehler"]) }
                 }
             })
             .collect();
         if lines.is_empty() {
-            return Err(format!(
-                "create_worksheet: Baustein {pos} (fehlersuche) darf keine leeren lines haben."
-            ));
+            return Err(format!("create_worksheet: Baustein {pos} (fehlersuche) darf keine leeren lines haben."));
         }
         *task_nr += 1;
         let err_count = lines.iter().filter(|l| l.error.is_some()).count().max(1) as u32;
@@ -549,9 +522,7 @@ fn parse_block(
             headers.insert(0, String::new());
         }
         if rows.is_empty() {
-            return Err(format!(
-                "create_worksheet: Baustein {pos} (matrix) braucht mindestens eine Zeile."
-            ));
+            return Err(format!("create_worksheet: Baustein {pos} (matrix) braucht mindestens eine Zeile."));
         }
         *task_nr += 1;
         let points = points_of(b, blanks_count.max(2));
@@ -569,9 +540,7 @@ fn parse_block(
         let left = parse_col_items(b, "left");
         let right = parse_col_items(b, "right");
         if left.is_empty() && right.is_empty() {
-            return Err(format!(
-                "create_worksheet: Baustein {pos} (two_col) braucht left/right Einträge."
-            ));
+            return Err(format!("create_worksheet: Baustein {pos} (two_col) braucht left/right Einträge."));
         }
         return Ok(Block::TwoCol {
             left_title: opt_field(b, &["left_title"]).unwrap_or_else(|| "Kernwissen".into()),
@@ -595,25 +564,19 @@ fn parse_block(
                     (!t.is_empty()).then(|| CheckItem { q: t.to_owned(), a: None })
                 } else {
                     let q = str_ref(it, &["q", "question", "frage", "text"])?;
-                    Some(CheckItem {
-                        q: q.to_owned(),
-                        a: opt_field(it, &["a", "answer", "antwort", "solution"]),
-                    })
+                    Some(CheckItem { q: q.to_owned(), a: opt_field(it, &["a", "answer", "antwort", "solution"]) })
                 }
             })
             .collect();
         if items.is_empty() {
-            return Err(format!(
-                "create_worksheet: Baustein {pos} (kurzcheck) hat keine gültigen items."
-            ));
+            return Err(format!("create_worksheet: Baustein {pos} (kurzcheck) hat keine gültigen items."));
         }
         *task_nr += 1;
         let points = points_of(b, items.len() as u32);
         *total_points += points;
         return Ok(Block::Kurzcheck {
             nr: *task_nr,
-            title: opt_field(b, &["title", "titel"])
-                .unwrap_or_else(|| "Schnell-Check (Wahr / Falsch)".into()),
+            title: opt_field(b, &["title", "titel"]).unwrap_or_else(|| "Schnell-Check (Wahr / Falsch)".into()),
             items,
             points,
         });
@@ -632,15 +595,12 @@ pub fn parse_worksheet(input: &Value) -> Result<WorksheetSpec, String> {
     }
     // Kleine Modelle schicken die Liste manchmal als JSON-Text statt als Array.
     let given = input.get("blocks").or_else(|| input.get("bausteine"));
-    let from_text =
-        given.and_then(Value::as_str).and_then(|s| serde_json::from_str::<Value>(s).ok());
+    let from_text = given.and_then(Value::as_str).and_then(|s| serde_json::from_str::<Value>(s).ok());
     let raw_blocks = from_text
         .as_ref()
         .or(given)
         .and_then(Value::as_array)
-        .ok_or_else(|| {
-            "create_worksheet: blocks muss eine Liste von Baustein-Objekten sein.".to_owned()
-        })?;
+        .ok_or_else(|| "create_worksheet: blocks muss eine Liste von Baustein-Objekten sein.".to_owned())?;
     if raw_blocks.is_empty() {
         return Err("create_worksheet: blocks darf nicht leer sein.".into());
     }
@@ -649,8 +609,7 @@ pub fn parse_worksheet(input: &Value) -> Result<WorksheetSpec, String> {
     let badge = opt_field(input, &["badge"]).unwrap_or_else(|| "Arbeitsblatt".into());
     let duration = opt_field(input, &["duration", "dauer"]).unwrap_or_else(|| "20 Min".into());
     let palette = Palette::from_name(str_ref(input, &["accent", "color", "farbe"]).unwrap_or(""));
-    let include_solutions =
-        input.get("include_solutions").and_then(Value::as_bool).unwrap_or(false);
+    let include_solutions = input.get("include_solutions").and_then(Value::as_bool).unwrap_or(false);
 
     let mut blocks = Vec::with_capacity(raw_blocks.len());
     let mut task_nr = 0usize;
@@ -659,16 +618,7 @@ pub fn parse_worksheet(input: &Value) -> Result<WorksheetSpec, String> {
         blocks.push(parse_block(b, idx, &title, &mut task_nr, &mut total_points)?);
     }
 
-    Ok(WorksheetSpec {
-        title,
-        subject,
-        badge,
-        duration,
-        palette,
-        include_solutions,
-        total_points,
-        blocks,
-    })
+    Ok(WorksheetSpec { title, subject, badge, duration, palette, include_solutions, total_points, blocks })
 }
 
 // ---------------------------------------------------------------------------
@@ -915,8 +865,7 @@ fn expand_math_macros(input: &str) -> Cow<'_, str> {
                 {
                     let inner = expand_math_macros(inner.trim());
                     let single = inner.chars().count() == 1
-                        || (inner.starts_with('\\')
-                            && inner[1..].bytes().all(|b| b.is_ascii_alphabetic()));
+                        || (inner.starts_with('\\') && inner[1..].bytes().all(|b| b.is_ascii_alphabetic()));
                     if single {
                         buf.push_str(&inner);
                     } else {
@@ -1065,11 +1014,10 @@ fn latex_symbol(name: &str) -> Option<&str> {
         "argmax" => "arg max",
         "argmin" => "arg min",
         "mod" | "bmod" | "pmod" => "mod",
-        "sin" | "cos" | "tan" | "cot" | "sec" | "csc" | "arcsin" | "arccos" | "arctan"
-        | "arccot" | "sinh" | "cosh" | "tanh" | "coth" | "arsinh" | "arcosh" | "artanh" | "ln"
-        | "log" | "lg" | "exp" | "lim" | "sup" | "inf" | "max" | "min" | "arg" | "det" | "dim"
-        | "ker" | "hom" | "deg" | "gcd" | "lcm" | "Pr" | "Re" | "Im" | "sgn" | "tr" | "rang"
-        | "grad" | "rot" | "curl" | "span" | "diag" | "const" => name,
+        "sin" | "cos" | "tan" | "cot" | "sec" | "csc" | "arcsin" | "arccos" | "arctan" | "arccot" | "sinh" | "cosh"
+        | "tanh" | "coth" | "arsinh" | "arcosh" | "artanh" | "ln" | "log" | "lg" | "exp" | "lim" | "sup" | "inf"
+        | "max" | "min" | "arg" | "det" | "dim" | "ker" | "hom" | "deg" | "gcd" | "lcm" | "Pr" | "Re" | "Im"
+        | "sgn" | "tr" | "rang" | "grad" | "rot" | "curl" | "span" | "diag" | "const" => name,
         // Sonderzeichen & Griechisch
         "hbar" => "ħ",
         "ell" => "ℓ",
@@ -1115,10 +1063,9 @@ fn latex_symbol(name: &str) -> Option<&str> {
         // Abstände & unsichtbare Größen-/Stilbefehle
         "quad" | "qquad" => "  ",
         "enspace" | "thinspace" | "medspace" | "thickspace" => " ",
-        "left" | "right" | "displaystyle" | "textstyle" | "scriptstyle" | "scriptscriptstyle"
-        | "limits" | "nolimits" | "negthinspace" | "nonumber" | "notag" | "big" | "Big"
-        | "bigg" | "Bigg" | "bigl" | "bigr" | "Bigl" | "Bigr" | "biggl" | "biggr" | "Biggl"
-        | "Biggr" => "",
+        "left" | "right" | "displaystyle" | "textstyle" | "scriptstyle" | "scriptscriptstyle" | "limits"
+        | "nolimits" | "negthinspace" | "nonumber" | "notag" | "big" | "Big" | "bigg" | "Bigg" | "bigl" | "bigr"
+        | "Bigl" | "Bigr" | "biggl" | "biggr" | "Biggl" | "Biggr" => "",
         _ => return None,
     })
 }
@@ -1144,7 +1091,9 @@ fn replace_commands(s: &str) -> Cow<'_, str> {
                 buf.push_str(sym);
                 rest = &after[name_len..];
                 // Unsichtbarer Begrenzer `\left.` / `\right.` schluckt den Punkt.
-                if (name == "left" || name == "right") && let Some(r) = rest.strip_prefix('.') {
+                if (name == "left" || name == "right")
+                    && let Some(r) = rest.strip_prefix('.')
+                {
                     rest = r;
                 }
                 consumed = s.len() - rest.len();
@@ -1303,11 +1252,7 @@ fn format_math_cow(raw: &str) -> Cow<'_, str> {
         return Cow::Borrowed(raw);
     }
     // `{,}` ist die deutsche Dezimalkomma-Schreibweise in LaTeX.
-    let mut s: Cow<'_, str> = if raw.contains('$') {
-        Cow::Owned(raw.replace('$', ""))
-    } else {
-        Cow::Borrowed(raw)
-    };
+    let mut s: Cow<'_, str> = if raw.contains('$') { Cow::Owned(raw.replace('$', "")) } else { Cow::Borrowed(raw) };
     if s.contains("{,}") {
         s = Cow::Owned(s.replace("{,}", ","));
     }
@@ -1389,12 +1334,7 @@ fn char_width_factor(ch: char, mono: bool) -> f64 {
 }
 
 /// Zerlegt `^`/`_`-Hoch- und Tiefstellungen rekursiv als Slices ohne Zwischen-Allokationen.
-fn visit_scripts<'a>(
-    text: &'a str,
-    shift: f64,
-    scale: f64,
-    f: &mut impl FnMut(&'a str, f64, f64),
-) {
+fn visit_scripts<'a>(text: &'a str, shift: f64, scale: f64, f: &mut impl FnMut(&'a str, f64, f64)) {
     let child = scale * if scale < 0.99 { 0.85 } else { 0.74 };
     let bytes = text.as_bytes();
     let mut normal_start = 0usize;
@@ -1420,8 +1360,7 @@ fn visit_scripts<'a>(
                 (&text[i + 1..end], end)
             };
             if !inner.is_empty() {
-                let next_shift =
-                    if b == b'^' { shift - 0.34 * scale } else { shift + 0.24 * scale };
+                let next_shift = if b == b'^' { shift - 0.34 * scale } else { shift + 0.24 * scale };
                 visit_scripts(inner, next_shift, child, f);
             }
             i = next_i;
@@ -1726,9 +1665,8 @@ fn measure_block(b: &Block) -> f64 {
         }
         Block::Rechenbox { prompt, height, hint, .. } => {
             let prompt_h = (wrap_lines(prompt, INDENT_W, BODY_FONT, false).len() as f64) * BODY_LH;
-            let hint_h = hint.as_deref().map_or(0.0, |h| {
-                10.0 + (wrap_lines(h, INDENT_W, 13.5, false).len() as f64) * 19.0
-            });
+            let hint_h =
+                hint.as_deref().map_or(0.0, |h| 10.0 + (wrap_lines(h, INDENT_W, 13.5, false).len() as f64) * 19.0);
             34.0 + prompt_h + 10.0 + height.px() + hint_h
         }
         Block::Lueckentext { parts, wordbank, .. } => {
@@ -1745,16 +1683,13 @@ fn measure_block(b: &Block) -> f64 {
             let right_col_w = (INDENT_W - 22.0) * 0.52 - 36.0;
             let right_h: f64 = shuffled_right
                 .iter()
-                .map(|(_, t)| {
-                    18.0 + (wrap_lines(t, right_col_w, 14.0, false).len() as f64) * 19.0 + 8.0
-                })
+                .map(|(_, t)| 18.0 + (wrap_lines(t, right_col_w, 14.0, false).len() as f64) * 19.0 + 8.0)
                 .sum();
             34.0 + left_h.max(right_h)
         }
         Block::Fehlersuche { intro, lines, .. } => {
-            let intro_h = intro.as_deref().map_or(0.0, |i| {
-                (wrap_lines(i, INDENT_W, 15.5, false).len() as f64) * 22.0 + 10.0
-            });
+            let intro_h =
+                intro.as_deref().map_or(0.0, |i| (wrap_lines(i, INDENT_W, 15.5, false).len() as f64) * 22.0 + 10.0);
             34.0 + intro_h + (lines.len() as f64) * 27.0 + 12.0
         }
         Block::Matrix { rows, headers, .. } => {
@@ -1791,34 +1726,23 @@ fn measure_block(b: &Block) -> f64 {
         }
         Block::Kurzcheck { items, .. } => {
             let text_w = INDENT_W - 140.0;
-            let body_h: f64 = items
-                .iter()
-                .map(|it| (wrap_lines(&it.q, text_w, 15.0, false).len() as f64) * 21.0 + 20.0)
-                .sum();
+            let body_h: f64 =
+                items.iter().map(|it| (wrap_lines(&it.q, text_w, 15.0, false).len() as f64) * 21.0 + 20.0).sum();
             34.0 + body_h + 4.0
         }
     }
 }
 
 fn render_task_header(svg: &mut String, y: f64, nr: usize, title: &str, points: u32, pal: Palette) {
-    let _ = write!(
-        svg,
-        r##"<rect x="{MARGIN_X:.1}" y="{y:.1}" width="24" height="24" rx="5" fill="{}"/>"##,
-        pal.primary
-    );
+    let _ =
+        write!(svg, r##"<rect x="{MARGIN_X:.1}" y="{y:.1}" width="24" height="24" rx="5" fill="{}"/>"##, pal.primary);
     let _ = write!(
         svg,
         r##"<text x="{:.1}" y="{:.1}" text-anchor="middle" font-family="{FONT_SANS}" font-size="13.5" font-weight="700" fill="#ffffff">{nr}</text>"##,
         MARGIN_X + 12.0,
         y + 17.0
     );
-    render_rich_text(
-        svg,
-        INDENT_X,
-        y + 17.5,
-        TextStyle::sans(18.0, INK_DARK, 700),
-        &format_math_cow(title),
-    );
+    render_rich_text(svg, INDENT_X, y + 17.5, TextStyle::sans(18.0, INK_DARK, 700), &format_math_cow(title));
     if points > 0 {
         let _ = write!(
             svg,
@@ -1829,14 +1753,7 @@ fn render_task_header(svg: &mut String, y: f64, nr: usize, title: &str, points: 
     }
 }
 
-fn render_block_svg(
-    svg: &mut String,
-    y: f64,
-    bh: f64,
-    b: &Block,
-    pal: Palette,
-    uid_prefix: &str,
-) {
+fn render_block_svg(svg: &mut String, y: f64, bh: f64, b: &Block, pal: Palette, uid_prefix: &str) {
     match b {
         Block::Merksatz { label, text } => {
             let _ = write!(
@@ -1857,13 +1774,7 @@ fn render_block_svg(
             );
             let mut ty = y + 48.0;
             for line in wrap_lines(text, CONTENT_W - 44.0, 15.5, false) {
-                render_rich_text(
-                    svg,
-                    MARGIN_X + 22.0,
-                    ty,
-                    TextStyle::sans(15.5, INK_DARK, 400),
-                    &line,
-                );
+                render_rich_text(svg, MARGIN_X + 22.0, ty, TextStyle::sans(15.5, INK_DARK, 400), &line);
                 ty += 22.0;
             }
         }
@@ -1871,13 +1782,7 @@ fn render_block_svg(
             render_task_header(svg, y, *nr, title, *points, pal);
             let mut cy = y + 46.0;
             for line in wrap_lines(prompt, INDENT_W, BODY_FONT, false) {
-                render_rich_text(
-                    svg,
-                    INDENT_X,
-                    cy,
-                    TextStyle::sans(BODY_FONT, INK_DARK, 400),
-                    &line,
-                );
+                render_rich_text(svg, INDENT_X, cy, TextStyle::sans(BODY_FONT, INK_DARK, 400), &line);
                 cy += BODY_LH;
             }
             let box_y = cy - 10.0;
@@ -1911,13 +1816,7 @@ fn render_block_svg(
             render_task_header(svg, y, *nr, title, *points, pal);
             let mut cy = y + 36.0;
             if !wordbank.is_empty() {
-                render_rich_text(
-                    svg,
-                    INDENT_X,
-                    cy + 16.0,
-                    TextStyle::sans(13.0, INK_MUTED, 600),
-                    "Wortbank:",
-                );
+                render_rich_text(svg, INDENT_X, cy + 16.0, TextStyle::sans(13.0, INK_MUTED, 600), "Wortbank:");
                 for row in measure_wordbank_rows(wordbank, INDENT_W - 84.0) {
                     let mut wx = INDENT_X + 76.0;
                     for word in row {
@@ -1926,13 +1825,7 @@ fn render_block_svg(
                             svg,
                             r##"<rect x="{wx:.1}" y="{cy:.1}" width="{pw:.1}" height="24" rx="5" fill="{SOFT_BG}" stroke="{BORDER_COLOR}" stroke-width="1"/>"##
                         );
-                        render_rich_text(
-                            svg,
-                            wx + 10.0,
-                            cy + 16.5,
-                            TextStyle::sans(13.5, INK_DARK, 500),
-                            &word,
-                        );
+                        render_rich_text(svg, wx + 10.0, cy + 16.5, TextStyle::sans(13.5, INK_DARK, 500), &word);
                         wx += pw + 8.0;
                     }
                     cy += 30.0;
@@ -2014,13 +1907,7 @@ fn render_block_svg(
                 );
                 let mut ty = ry + 22.0;
                 for wl in wrapped {
-                    render_rich_text(
-                        svg,
-                        right_x + 32.0,
-                        ty,
-                        TextStyle::sans(14.0, INK_DARK, 400),
-                        &wl,
-                    );
+                    render_rich_text(svg, right_x + 32.0, ty, TextStyle::sans(14.0, INK_DARK, 400), &wl);
                     ty += 19.0;
                 }
                 ry += rh + 8.0;
@@ -2031,13 +1918,7 @@ fn render_block_svg(
             let mut cy = y + 40.0;
             if let Some(intro_text) = intro {
                 for line in wrap_lines(intro_text, INDENT_W, 15.5, false) {
-                    render_rich_text(
-                        svg,
-                        INDENT_X,
-                        cy + 4.0,
-                        TextStyle::sans(15.5, INK_DARK, 400),
-                        &line,
-                    );
+                    render_rich_text(svg, INDENT_X, cy + 4.0, TextStyle::sans(15.5, INK_DARK, 400), &line);
                     cy += 22.0;
                 }
                 cy += 6.0;
@@ -2075,13 +1956,7 @@ fn render_block_svg(
                         &format_math_cow(&l.code),
                     );
                 } else {
-                    render_plain_text(
-                        svg,
-                        INDENT_X + 56.0,
-                        row_y + 18.5,
-                        TextStyle::mono(13.5, INK_DARK),
-                        &l.code,
-                    );
+                    render_plain_text(svg, INDENT_X + 56.0, row_y + 18.5, TextStyle::mono(13.5, INK_DARK), &l.code);
                 }
                 let _ = write!(
                     svg,
@@ -2103,13 +1978,7 @@ fn render_block_svg(
             );
             for (ci, h) in headers.iter().take(col_count).enumerate() {
                 let cx = INDENT_X + (ci as f64) * col_w;
-                render_rich_text(
-                    svg,
-                    cx + 12.0,
-                    ty + 24.0,
-                    TextStyle::sans(14.5, INK_DARK, 700),
-                    &format_math_cow(h),
-                );
+                render_rich_text(svg, cx + 12.0, ty + 24.0, TextStyle::sans(14.5, INK_DARK, 700), &format_math_cow(h));
             }
             for ci in 1..col_count {
                 let lx = INDENT_X + (ci as f64) * col_w;
@@ -2202,25 +2071,13 @@ fn render_block_svg(
                 for it in items {
                     if !it.name.is_empty() {
                         for line in wrap_lines(&it.name, col_w - 32.0, 15.0, false) {
-                            render_rich_text(
-                                svg,
-                                x + 16.0,
-                                iy,
-                                TextStyle::sans(15.0, INK_DARK, 700),
-                                &line,
-                            );
+                            render_rich_text(svg, x + 16.0, iy, TextStyle::sans(15.0, INK_DARK, 700), &line);
                             iy += 20.0;
                         }
                     }
                     if !it.body.is_empty() {
                         for line in wrap_lines(&it.body, col_w - 32.0, 13.5, false) {
-                            render_rich_text(
-                                svg,
-                                x + 16.0,
-                                iy,
-                                TextStyle::sans(13.5, INK_MUTED, 400),
-                                &line,
-                            );
+                            render_rich_text(svg, x + 16.0, iy, TextStyle::sans(13.5, INK_MUTED, 400), &line);
                             iy += 19.0;
                         }
                     }
@@ -2317,11 +2174,7 @@ fn push_block_ocr(ocr: &mut String, b: &Block) {
                 let _ = writeln!(ocr, "{}", plain_math_cow(i));
             }
             for (i, l) in lines.iter().enumerate() {
-                let code = if l.has_math() {
-                    plain_math_cow(&l.code)
-                } else {
-                    Cow::Borrowed(l.code.as_str())
-                };
+                let code = if l.has_math() { plain_math_cow(&l.code) } else { Cow::Borrowed(l.code.as_str()) };
                 let _ = writeln!(ocr, "{}: {code}", i + 1);
             }
         }
@@ -2453,13 +2306,7 @@ fn render_first_header(svg: &mut String, spec: &WorksheetSpec) -> f64 {
         svg,
         r##"<rect x="{badge_x:.1}" y="57" width="{badge_w:.1}" height="22" rx="5" fill="{SOFT_BG}" stroke="{BORDER_COLOR}" stroke-width="1"/>"##
     );
-    render_rich_text(
-        svg,
-        badge_x + 10.0,
-        72.5,
-        TextStyle::sans(12.0, INK_DARK, 600),
-        &spec.badge,
-    );
+    render_rich_text(svg, badge_x + 10.0, 72.5, TextStyle::sans(12.0, INK_DARK, 600), &spec.badge);
 
     let mut ty = 108.0;
     for line in wrap_lines(&spec.title, CONTENT_W - 180.0, 26.0, false) {
@@ -2469,13 +2316,7 @@ fn render_first_header(svg: &mut String, spec: &WorksheetSpec) -> f64 {
 
     let right_x = PAGE_W - MARGIN_X;
     let dur = format!("Richtzeit: {}", spec.duration);
-    render_rich_text(
-        svg,
-        right_x - est_width(&dur, 12.5, false),
-        72.0,
-        TextStyle::sans(12.5, INK_MUTED, 500),
-        &dur,
-    );
+    render_rich_text(svg, right_x - est_width(&dur, 12.5, false), 72.0, TextStyle::sans(12.5, INK_MUTED, 500), &dur);
     if spec.total_points > 0 {
         let score_label = format!("/ {} Pkt", spec.total_points);
         let blank_w = 40.0;
@@ -2487,13 +2328,7 @@ fn render_first_header(svg: &mut String, spec: &WorksheetSpec) -> f64 {
             bx + 12.0,
             bx + 12.0 + blank_w
         );
-        render_plain_text(
-            svg,
-            bx + 12.0 + blank_w + 8.0,
-            103.0,
-            TextStyle::sans(14.0, INK_DARK, 600),
-            &score_label,
-        );
+        render_plain_text(svg, bx + 12.0 + blank_w + 8.0, 103.0, TextStyle::sans(14.0, INK_DARK, 600), &score_label);
     }
 
     let rule_y = ty.max(126.0) + 6.0;
@@ -2506,13 +2341,7 @@ fn render_first_header(svg: &mut String, spec: &WorksheetSpec) -> f64 {
 }
 
 fn render_continuation_header(svg: &mut String, spec: &WorksheetSpec, label: &str) -> f64 {
-    render_rich_text(
-        svg,
-        MARGIN_X,
-        66.0,
-        TextStyle::sans(13.0, INK_MUTED, 600),
-        &format!("{} · {label}", spec.title),
-    );
+    render_rich_text(svg, MARGIN_X, 66.0, TextStyle::sans(13.0, INK_MUTED, 600), &format!("{} · {label}", spec.title));
     let _ = write!(
         svg,
         r##"<line x1="{MARGIN_X:.1}" y1="78" x2="{:.1}" y2="78" stroke="{}" stroke-width="1.5"/>"##,
@@ -2522,12 +2351,7 @@ fn render_continuation_header(svg: &mut String, spec: &WorksheetSpec, label: &st
     104.0
 }
 
-fn close_svg_with_footer(
-    svg: &mut String,
-    spec: &WorksheetSpec,
-    page_no: usize,
-    total_pages: usize,
-) {
+fn close_svg_with_footer(svg: &mut String, spec: &WorksheetSpec, page_no: usize, total_pages: usize) {
     let _ = write!(
         svg,
         r##"<line x1="{MARGIN_X:.1}" y1="{:.1}" x2="{:.1}" y2="{:.1}" stroke="#e4e4e7" stroke-width="1"/>"##,
@@ -2613,13 +2437,7 @@ pub fn render_worksheet(input: &Value) -> Result<WorksheetOutput, String> {
                 );
                 let mut ly = sy + 46.0;
                 for line in lines {
-                    render_rich_text(
-                        &mut sol_svg,
-                        MARGIN_X + 18.0,
-                        ly,
-                        TextStyle::sans(14.5, INK_DARK, 400),
-                        &line,
-                    );
+                    render_rich_text(&mut sol_svg, MARGIN_X + 18.0, ly, TextStyle::sans(14.5, INK_DARK, 400), &line);
                     ly += 21.0;
                 }
                 let _ = writeln!(sol_ocr, "{head}: {body}");
@@ -2636,20 +2454,11 @@ pub fn render_worksheet(input: &Value) -> Result<WorksheetOutput, String> {
         .enumerate()
         .map(|(i, mut d)| {
             close_svg_with_footer(&mut d.svg, &spec, i + 1, total_pages);
-            WorksheetPage {
-                svg: d.svg,
-                ocr_text: d.ocr.trim().to_owned(),
-                is_solution: d.is_solution,
-            }
+            WorksheetPage { svg: d.svg, ocr_text: d.ocr.trim().to_owned(), is_solution: d.is_solution }
         })
         .collect();
 
-    Ok(WorksheetOutput {
-        title: spec.title,
-        subject: spec.subject,
-        total_points: spec.total_points,
-        pages,
-    })
+    Ok(WorksheetOutput { title: spec.title, subject: spec.subject, total_points: spec.total_points, pages })
 }
 
 // ---------------------------------------------------------------------------
@@ -2783,7 +2592,10 @@ mod tests {
     fn mathe_funktionen_akzente_und_mengen() {
         assert_eq!(format_math_text("$\\sin(x) + \\cos(x) + \\ln(y)$"), "sin(x) + cos(x) + ln(y)");
         assert_eq!(format_math_text("$\\dot{x} + \\ddot{x} = \\tilde{C}$"), "x\u{0307} + x\u{0308} = C\u{0303}");
-        assert_eq!(format_math_text("$\\dot{\\theta}, \\hat{\\omega}, \\vec{F}, \\bar{z}$"), "θ\u{0307}, ω\u{0302}, F\u{20D7}, z\u{0304}");
+        assert_eq!(
+            format_math_text("$\\dot{\\theta}, \\hat{\\omega}, \\vec{F}, \\bar{z}$"),
+            "θ\u{0307}, ω\u{0302}, F\u{20D7}, z\u{0304}"
+        );
         assert_eq!(format_math_text("$x \\in \\mathbb{R}, \\{a, b\\}$"), "x ∈ ℝ, {a, b}");
         assert_eq!(format_math_text("$\\left. \\frac{dy}{dx} \\right|_{0}$"), " dy/dx |_{0}");
     }
@@ -2808,12 +2620,7 @@ mod tests {
 
     #[test]
     fn markdown_fett_bleibt_ueber_zeilenumbruch_erhalten() {
-        let lines = wrap_lines(
-            "Anfang **sehr langer fetter Text der sicher umbricht** Ende",
-            180.0,
-            16.0,
-            false,
-        );
+        let lines = wrap_lines("Anfang **sehr langer fetter Text der sicher umbricht** Ende", 180.0, 16.0, false);
         assert!(lines.len() >= 2, "{lines:?}");
         for line in &lines {
             assert!(count_bold_markers(line).is_multiple_of(2), "unbalancierte ** in Zeile: {line:?}");

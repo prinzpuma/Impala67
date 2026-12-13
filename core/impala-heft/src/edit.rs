@@ -30,7 +30,7 @@ fn invalid(message: impl Into<String>) -> EditError {
 
 /// Seite `id` des Hefts.
 pub fn page<'a>(doc: &'a HeftDoc, id: &str) -> Result<&'a HeftPage, EditError> {
-    doc.pages.iter().find(|p| p.id == id).ok_or_else(|| invalid(format!("Keine Heftseite {id}")))
+    doc.pages.iter().find(|p| p.id == id).map(|p| &**p).ok_or_else(|| invalid(format!("Keine Heftseite {id}")))
 }
 
 /// Alle Werte endlich, sonst `"{what}: keine endliche Zahl"`.

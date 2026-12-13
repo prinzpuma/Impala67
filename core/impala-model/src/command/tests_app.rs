@@ -67,7 +67,9 @@ fn seiten_karten_und_tagesseiten_anlegen() {
     let cloze = NewClozeCard { id: s("z"), src: s("{{c1::a}} b"), index: 1, deck: Some(s("Bio")), page_id: None };
     let cloze_text = t(&cloze).unwrap().unwrap();
     assert!(cloze_text.starts_with(r#"cardCreate {"id":"z","front":"#), "{cloze_text}");
-    assert!(cloze_text.ends_with(r#","pageId":null,"deck":"Bio","type":"cloze","cloze":{"src":"{{c1::a}} b","index":1}}"#));
+    assert!(
+        cloze_text.ends_with(r#","pageId":null,"deck":"Bio","type":"cloze","cloze":{"src":"{{c1::a}} b","index":1}}"#)
+    );
     assert!(!has_cloze_card(&st, "{{c1::a}} b"));
 
     let ensure = |name: &str| t(&DeckCommand::Ensure { name: s(name) });
@@ -90,7 +92,9 @@ fn seiten_karten_und_tagesseiten_anlegen() {
     assert_eq!(text(&with_root, &DailyCommand::Root { id: s("x") }), Ok(None));
     assert_eq!(
         text(&with_root, &day),
-        ok(r#"pageCreate {"id":"d","title":"Donnerstag","parentId":"r","workspaceId":"uni","icon":null,"daily":"2026-12-10","content":""}"#)
+        ok(
+            r#"pageCreate {"id":"d","title":"Donnerstag","parentId":"r","workspaceId":"uni","icon":null,"daily":"2026-12-10","content":""}"#
+        )
     );
     let old_day = DailyCommand::Day { id: s("x"), key: s("2026-12-09"), title: s("Mi") };
     assert_eq!(text(&with_root, &old_day), Ok(None));
@@ -115,8 +119,12 @@ fn bewerten_und_zuruecknehmen() {
     assert_eq!(text(&st, &missing), Err(Rule::not_found("card", "x")));
     assert_eq!(stored_srs(card, now).unwrap(), card.srs().cloned().unwrap());
 
-    let undo = ReviewCommand::Undo { id: s("c1"), review_id: s("r1"), srs: json!({ "due": "D" }), was_suspended: false };
-    assert_eq!(text(&st, &undo), ok(r#"cardReviewUndo {"id":"c1","reviewId":"r1","srs":{"due":"D"},"unsuspend":true}"#));
+    let undo =
+        ReviewCommand::Undo { id: s("c1"), review_id: s("r1"), srs: json!({ "due": "D" }), was_suspended: false };
+    assert_eq!(
+        text(&st, &undo),
+        ok(r#"cardReviewUndo {"id":"c1","reviewId":"r1","srs":{"due":"D"},"unsuspend":true}"#)
+    );
 }
 
 #[test]
@@ -157,7 +165,9 @@ fn einstellungen_oberflaeche_telemetrie() {
     let conf = DeckConfValues { new_per_day: 10, rev_per_day: 100, leech_threshold: 0, suspend_leeches: true };
     assert_eq!(
         t(&SettingsCommand::DeckConf { key: s("Bio"), conf: Some(conf) }),
-        ok(r#"settingsSet {"deckConf":{"*":{"newPerDay":5},"Bio":{"newPerDay":10,"revPerDay":100,"leechThreshold":1,"leechAction":"suspend"}}}"#)
+        ok(
+            r#"settingsSet {"deckConf":{"*":{"newPerDay":5},"Bio":{"newPerDay":10,"revPerDay":100,"leechThreshold":1,"leechAction":"suspend"}}}"#
+        )
     );
     assert_eq!(t(&SettingsCommand::DeckConf { key: s("*"), conf: None }), ok(r#"settingsSet {"deckConf":{}}"#));
     assert_eq!(
@@ -184,9 +194,7 @@ fn einstellungen_oberflaeche_telemetrie() {
         ok(r#"teleEvent {"id":"t","kind":"review","data":{"ms":5}}"#)
     );
 
-    let pages = build([
-        ("pageCreate", json!({ "id": "p", "title": "A", "workspaceId": "uni" })),
-    ]);
+    let pages = build([("pageCreate", json!({ "id": "p", "title": "A", "workspaceId": "uni" }))]);
     let ws = |w: &str| text(&pages, &PageCommand::SetWorkspace { id: s("p"), workspace: s(w) });
     assert_eq!(ws("uni"), Ok(None));
     assert_eq!(ws("privat"), ok(r#"pageUpdate {"id":"p","patch":{"workspaceId":"privat"}}"#));
@@ -212,13 +220,17 @@ fn tagesartikel_ganz_mit_anlagezeit() {
     };
     assert_eq!(
         t(&save("a1", "Text")),
-        ok(r#"homeArticleUpsert {"id":"a1","day":"2026-12-10","created":"C","updated":"N","readAt":null,"topics":["y"],"focus":"f","title":"Neu","body":"Text","sources":[{"id":"q","title":"Q"}]}"#)
+        ok(
+            r#"homeArticleUpsert {"id":"a1","day":"2026-12-10","created":"C","updated":"N","readAt":null,"topics":["y"],"focus":"f","title":"Neu","body":"Text","sources":[{"id":"q","title":"Q"}]}"#
+        )
     );
     assert!(t(&save("neu", "Text")).unwrap().unwrap().contains(r#""created":"N","updated":"N""#));
     assert!(matches!(t(&save("a1", "  ")), Err(Rule::Invalid(_))));
     assert_eq!(
         t(&ArticleCommand::MarkRead { id: s("a1"), now: s("R") }),
-        ok(r#"homeArticleUpsert {"id":"a1","day":"2026-12-09","created":"C","updated":"R","readAt":"R","topics":["x"],"focus":null,"title":"T","body":"B","sources":[{"id":"p","title":"P","archived":true}]}"#)
+        ok(
+            r#"homeArticleUpsert {"id":"a1","day":"2026-12-09","created":"C","updated":"R","readAt":"R","topics":["x"],"focus":null,"title":"T","body":"B","sources":[{"id":"p","title":"P","archived":true}]}"#
+        )
     );
     assert_eq!(t(&ArticleCommand::MarkRead { id: s("x"), now: s("R") }), Err(Rule::not_found("article", "x")));
 }

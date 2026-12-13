@@ -126,8 +126,11 @@ impl Command for ArticleCommand {
                 }
             }
             ArticleCommand::MarkRead { id, now } => {
-                let mut article =
-                    state.home_articles.get(id).map(Article::from_record).ok_or_else(|| Rule::not_found("article", id))?;
+                let mut article = state
+                    .home_articles
+                    .get(id)
+                    .map(Article::from_record)
+                    .ok_or_else(|| Rule::not_found("article", id))?;
                 if article.read_at.is_some() {
                     return Ok(None);
                 }

@@ -72,8 +72,12 @@ pub fn background_page_ops(
         ocr: ocr.map(|o| o.trim().to_owned()).filter(|o| !o.is_empty()),
         ..Default::default()
     });
-    let mut ops =
-        vec![HeftOp::PageAdd { at: at.map(f64::from), page: id.to_owned(), paper: Some(Paper::Blank), height: Some(page_h) }];
+    let mut ops = vec![HeftOp::PageAdd {
+        at: at.map(f64::from),
+        page: id.to_owned(),
+        paper: Some(Paper::Blank),
+        height: Some(page_h),
+    }];
     ops.extend(background_ops(id, false, page.background.clone()));
     let text = compose_page_text("", &page);
     if !text.is_empty() {

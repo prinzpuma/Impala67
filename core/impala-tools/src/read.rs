@@ -197,10 +197,9 @@ impl Tools<'_> {
         let include_archived = archived_filter != Some(false);
         let sort_updated = a.get("sort").and_then(Value::as_str) == Some("updated");
 
-        let (model, search) = self.host.model_search();
-        let state = model.state();
+        let mut all = self.host.search(&query, include_archived);
+        let state = self.host.model().state();
         let pages = &state.pages;
-        let mut all = search.search(model, &query, include_archived);
         if root_id.is_some() || !since.is_empty() || archived_filter == Some(true) {
             all.retain(|h| {
                 let Some(pg) = pages.get(&h.id) else { return false };
@@ -346,10 +345,7 @@ impl Tools<'_> {
     pub(crate) fn read_page(&mut self, title: &str, max: usize, offset: Option<usize>, find: Option<&str>) -> Res {
         let id =
             self.page_by_title(title).map_err(|e| format!("{e}. Titel mit search oder list_pages nachschlagen."))?;
-        let backlink_ids = {
-            let (model, search) = self.host.model_search();
-            search.backlinks(model, &id)
-        };
+        let backlink_ids = self.host.backlinks(&id);
         let state = self.host.model().state();
         let Some(pg) = state.pages.get(&id) else { return fail(format!("Seite nicht gefunden: {title}")) };
         // Lange Inhalte: Ausschnitt ab offset bzw. Textstelle find, mit Hinweis aufs Weiterlesen.
@@ -385,7 +381,10 @@ impl Tools<'_> {
             // Seitenmarken, damit Fragen nach „Seite N“ zur richtigen Stelle finden (find: "--- Seite N").
             let text = state.hefte.get(&id).map_or(String::new(), |d| {
                 let pages = d.pages.iter().enumerate();
-                pages.map(|(i, hp)| format!("--- Seite {} ---\n{}", i + 1, hp.ocr_text.trim())).collect::<Vec<_>>().join("\n")
+                pages
+                    .map(|(i, hp)| format!("--- Seite {} ---\n{}", i + 1, hp.ocr_text.trim()))
+                    .collect::<Vec<_>>()
+                    .join("\n")
             });
             out.insert("content".into(), Value::from(clip(&text)));
             out.insert("note".into(), Value::from("Handschrift-Heft: content = erkannte Handschrift + getippte Text-Boxen je Seite (OCR, kann Fehler haben). Zeichnungen, Formeln und Vorlagen genau ansehen: view_heft_page. Sichtbar schreiben nur mit write_to_heft."));
@@ -468,7 +467,9 @@ impl Tools<'_> {
             .collect();
         let mut out = json!({ "pages": pages, "total": all.len() });
         if all.len() > limit {
-            out["note"] = Value::from(format!("Nur die ersten {limit} Treffer — mit parent/query/since eingrenzen oder search nutzen."));
+            out["note"] = Value::from(format!(
+                "Nur die ersten {limit} Treffer — mit parent/query/since eingrenzen oder search nutzen."
+            ));
         }
         Ok(out)
     }

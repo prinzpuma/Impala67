@@ -1,6 +1,7 @@
 //! Exportierte Heft-Methoden: Seiten lesen, anlegen, verschieben, löschen.
 
 use super::*;
+use crate::view::StateReads;
 
 #[uniffi::export]
 impl ImpalaCore {
@@ -27,7 +28,7 @@ impl ImpalaCore {
     /// fürs Layout, ohne jede Seite einzeln zu lesen.
     pub fn heft_page_heights(&self, page_id: String) -> Vec<f64> {
         let inner = self.read();
-        inner.heft(&page_id).map(|d| d.pages.iter().map(HeftPage::page_height).collect()).unwrap_or_default()
+        inner.heft(&page_id).map(|d| d.pages.iter().map(|p| p.page_height()).collect()).unwrap_or_default()
     }
 
     /// Eine Heftseite zum Zeichnen.

@@ -79,9 +79,12 @@ fn verwaiste_heft_bilder_fallen_nach_der_schonfrist() {
             old("p", "pageCreate", json!({ "id": "h", "title": "H", "kind": "heft" })),
             old("a", "heftBlob", json!({ "hash": "A", "data": "data:A" })),
             old("b", "heftBlob", json!({ "hash": "B", "data": "data:B" })),
-            ops("o1", json!([{ "t": "pg+", "page": { "id": "p" } },
+            ops(
+                "o1",
+                json!([{ "t": "pg+", "page": { "id": "p" } },
                              { "t": "i+", "p": "p", "o": { "id": "ia", "ref": "A", "x": 0, "y": 0, "w": 1, "h": 1 } },
-                             { "t": "i+", "p": "p", "o": { "id": "ib", "ref": "B", "x": 0, "y": 0, "w": 1, "h": 1 } }])),
+                             { "t": "i+", "p": "p", "o": { "id": "ib", "ref": "B", "x": 0, "y": 0, "w": 1, "h": 1 } }]),
+            ),
             ops("o2", json!([{ "t": "i-", "p": "p", "ids": ["ia"] }])),
         ])
         .unwrap();

@@ -27,18 +27,35 @@ fn copy_is_open(state: &State, c: &Conflict) -> bool {
     }
 }
 
+/// Vorgemerkte Konflikte. Ein Lesefehler der Ablage ist ein Fehler (wer danach schreibt, würde
+/// sonst alle Vormerkungen löschen); ein beschädigter Eintrag gilt als leer (die Alt-Kopien
+/// bleiben auffindbar).
+fn pending_conflicts(storage: &(impl Storage + ?Sized)) -> Result<Vec<Conflict>, Error> {
+    let raw = storage.meta(PENDING_KEY)?;
+    Ok(match raw.and_then(|r| serde_json::from_str::<Value>(&r).ok()) {
+        Some(Value::Array(list)) => {
+            list.into_iter().filter_map(|v| v.as_object().cloned()).map(Conflict::from_object).collect()
+        }
+        _ => Vec::new(),
+    })
+}
+
+/// Offene Konflikte: vorgemerkte (aus `storage`), mit fehlenden Texten aus `state` ergänzt. Frei
+/// statt an der Sitzung, damit die Apps sie aus einem Schnappschuss und einer Lese-Verbindung
+/// lesen können, ohne auf die Kern-Sperre zu warten.
+pub fn open_conflicts(storage: &(impl Storage + ?Sized), state: &State) -> Vec<Conflict> {
+    // Nur Anzeige: Liest die Ablage nicht, bleibt die Liste leer.
+    pending_conflicts(storage)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|c| copy_is_open(state, c))
+        .map(|c| c.with_texts_from(state))
+        .collect()
+}
+
 impl Session {
-    /// Vorgemerkte Konflikte. Ein Lesefehler der Ablage ist ein Fehler (wer danach schreibt, würde
-    /// sonst alle Vormerkungen löschen); ein beschädigter Eintrag gilt als leer (die Alt-Kopien
-    /// bleiben auffindbar).
     fn pending_conflicts(&self) -> Result<Vec<Conflict>, Error> {
-        let raw = self.storage.meta(PENDING_KEY)?;
-        Ok(match raw.and_then(|r| serde_json::from_str::<Value>(&r).ok()) {
-            Some(Value::Array(list)) => {
-                list.into_iter().filter_map(|v| v.as_object().cloned()).map(Conflict::from_object).collect()
-            }
-            _ => Vec::new(),
-        })
+        pending_conflicts(&self.storage)
     }
 
     fn save_pending(&mut self, list: &[Conflict]) -> Result<(), Error> {
@@ -60,14 +77,7 @@ impl Session {
 
     /// Offene Konflikte: vorgemerkte, mit fehlenden Texten aus dem Zustand ergänzt.
     pub fn open_conflicts(&self) -> Vec<Conflict> {
-        let state = self.model.state();
-        // Nur Anzeige: Liest die Ablage nicht, bleibt die Liste leer.
-        self.pending_conflicts()
-            .unwrap_or_default()
-            .into_iter()
-            .filter(|c| copy_is_open(state, c))
-            .map(|c| c.with_texts_from(state))
-            .collect()
+        open_conflicts(&self.storage, self.model.state())
     }
 
     /// Konflikt `key` entscheiden und aus der Liste nehmen.

@@ -7,7 +7,12 @@ use crate::model::Model;
 pub(super) fn build<const N: usize>(events: [(&str, Value); N]) -> State {
     let mut m = Model::new();
     for (i, (kind, payload)) in events.into_iter().enumerate() {
-        m.apply_local(Model::local_event(kind, payload, &format!("e{i}"), &format!("2026-01-0{}T00:00:00.000Z", i + 1)));
+        m.apply_local(Model::local_event(
+            kind,
+            payload,
+            &format!("e{i}"),
+            &format!("2026-01-0{}T00:00:00.000Z", i + 1),
+        ));
     }
     m.state().clone()
 }
@@ -45,17 +50,29 @@ fn stapel_befehle_byte_gleich_und_geprueft() {
     assert_eq!(t(DeckCommand::Create { name: name("Neu") }), ok(r#"deckCreate {"name":"Neu"}"#));
     assert_eq!(t(DeckCommand::Create { name: name("Bio") }), ok(r#"deckRestore {"name":"Bio"}"#));
     assert_eq!(t(DeckCommand::Create { name: name("Mathe") }), Ok(None));
-    assert_eq!(t(DeckCommand::Rename { from: name("Mathe"), to: name("Physik") }), ok(r#"deckRename {"from":"Mathe","to":"Physik"}"#));
+    assert_eq!(
+        t(DeckCommand::Rename { from: name("Mathe"), to: name("Physik") }),
+        ok(r#"deckRename {"from":"Mathe","to":"Physik"}"#)
+    );
     assert_eq!(t(DeckCommand::Rename { from: name("Mathe"), to: name("Mathe") }), Ok(None));
     assert!(matches!(t(DeckCommand::Rename { from: name("Standard"), to: name("X") }), Err(Rule::Invalid(_))));
-    assert!(matches!(t(DeckCommand::Rename { from: name("Mathe"), to: name("Mathe::Analysis::X") }), Err(Rule::Invalid(_))));
+    assert!(matches!(
+        t(DeckCommand::Rename { from: name("Mathe"), to: name("Mathe::Analysis::X") }),
+        Err(Rule::Invalid(_))
+    ));
     assert_eq!(t(DeckCommand::Rename { from: name("Fehlt"), to: name("X") }), Err(Rule::not_found("deck", "Fehlt")));
     assert_eq!(
         t(DeckCommand::Move { name: name("Mathe::Analysis"), target: None }),
         ok(r#"deckMove {"from":"Mathe::Analysis","target":null}"#)
     );
-    assert!(matches!(t(DeckCommand::Move { name: name("Mathe"), target: Some(name("Mathe::Analysis")) }), Err(Rule::Invalid(_))));
-    assert_eq!(t(DeckCommand::SetOrder { name: name("Mathe"), order: 2000 }), ok(r#"deckReorder {"name":"Mathe","order":2000}"#));
+    assert!(matches!(
+        t(DeckCommand::Move { name: name("Mathe"), target: Some(name("Mathe::Analysis")) }),
+        Err(Rule::Invalid(_))
+    ));
+    assert_eq!(
+        t(DeckCommand::SetOrder { name: name("Mathe"), order: 2000 }),
+        ok(r#"deckReorder {"name":"Mathe","order":2000}"#)
+    );
     assert_eq!(t(DeckCommand::Archive { name: name("Mathe") }), ok(r#"deckArchive {"name":"Mathe"}"#));
     assert!(matches!(t(DeckCommand::Delete { name: name("Mathe") }), Err(Rule::Invalid(_))));
     assert_eq!(t(DeckCommand::Delete { name: name("Bio") }), ok(r#"deckDelete {"name":"Bio"}"#));
@@ -87,24 +104,60 @@ fn payloads_byte_gleich_wie_bisher() {
     let id = || "p1".to_owned();
     let t = |cmd| text(&s, cmd).unwrap_or_default();
     let some = |v: &str| Some(v.to_owned());
-    assert_eq!(t(PageCommand::Edit { id: id(), title: some("T"), content: some("x") }), r#"pageUpdate {"id":"p1","patch":{"title":"T","content":"x"}}"#);
-    assert_eq!(t(PageCommand::Edit { id: id(), title: None, content: some("x") }), r#"pageUpdate {"id":"p1","patch":{"content":"x"}}"#);
-    assert_eq!(t(PageCommand::SetFavorite { id: id(), favorite: true }), r#"pageUpdate {"id":"p1","patch":{"favorite":true}}"#);
-    assert_eq!(t(PageCommand::SetTemplate { id: id(), is_template: false }), r#"pageUpdate {"id":"p1","patch":{"isTemplate":false}}"#);
-    assert_eq!(t(PageCommand::SetIcon { id: id(), icon: some("⭐") }), r#"pageUpdate {"id":"p1","patch":{"icon":"⭐"}}"#);
+    assert_eq!(
+        t(PageCommand::Edit { id: id(), title: some("T"), content: some("x") }),
+        r#"pageUpdate {"id":"p1","patch":{"title":"T","content":"x"}}"#
+    );
+    assert_eq!(
+        t(PageCommand::Edit { id: id(), title: None, content: some("x") }),
+        r#"pageUpdate {"id":"p1","patch":{"content":"x"}}"#
+    );
+    assert_eq!(
+        t(PageCommand::SetFavorite { id: id(), favorite: true }),
+        r#"pageUpdate {"id":"p1","patch":{"favorite":true}}"#
+    );
+    assert_eq!(
+        t(PageCommand::SetTemplate { id: id(), is_template: false }),
+        r#"pageUpdate {"id":"p1","patch":{"isTemplate":false}}"#
+    );
+    assert_eq!(
+        t(PageCommand::SetIcon { id: id(), icon: some("⭐") }),
+        r#"pageUpdate {"id":"p1","patch":{"icon":"⭐"}}"#
+    );
     assert_eq!(t(PageCommand::SetIcon { id: id(), icon: some("") }), r#"pageUpdate {"id":"p1","patch":{"icon":null}}"#);
-    assert_eq!(t(PageCommand::SetCover { id: id(), cover: some("blau") }), r#"pageUpdate {"id":"p1","patch":{"cover":"blau","coverImg":null}}"#);
-    assert_eq!(t(PageCommand::SetCover { id: id(), cover: None }), r#"pageUpdate {"id":"p1","patch":{"cover":null,"coverImg":null}}"#);
-    assert_eq!(t(PageCommand::SetCoverImage { id: id(), image: "cover:1".into() }), r#"pageUpdate {"id":"p1","patch":{"coverImg":"cover:1","cover":null}}"#);
+    assert_eq!(
+        t(PageCommand::SetCover { id: id(), cover: some("blau") }),
+        r#"pageUpdate {"id":"p1","patch":{"cover":"blau","coverImg":null}}"#
+    );
+    assert_eq!(
+        t(PageCommand::SetCover { id: id(), cover: None }),
+        r#"pageUpdate {"id":"p1","patch":{"cover":null,"coverImg":null}}"#
+    );
+    assert_eq!(
+        t(PageCommand::SetCoverImage { id: id(), image: "cover:1".into() }),
+        r#"pageUpdate {"id":"p1","patch":{"coverImg":"cover:1","cover":null}}"#
+    );
     assert_eq!(
         t(PageCommand::ApplyTemplateLook { id: id(), icon: some("📘"), tags: vec!["a".into()] }),
         r#"pageUpdate {"id":"p1","patch":{"tags":["a"],"icon":"📘"}}"#
     );
-    assert_eq!(t(PageCommand::ApplyTemplateLook { id: id(), icon: None, tags: vec![] }), r#"pageUpdate {"id":"p1","patch":{"tags":[]}}"#);
-    assert_eq!(t(PageCommand::SetSubject { id: id(), subject: some("Physik") }), r#"pageUpdate {"id":"p1","patch":{"subject":"Physik"}}"#);
-    assert_eq!(t(PageCommand::SetSubject { id: id(), subject: some("  ") }), r#"pageUpdate {"id":"p1","patch":{"subject":null}}"#);
+    assert_eq!(
+        t(PageCommand::ApplyTemplateLook { id: id(), icon: None, tags: vec![] }),
+        r#"pageUpdate {"id":"p1","patch":{"tags":[]}}"#
+    );
+    assert_eq!(
+        t(PageCommand::SetSubject { id: id(), subject: some("Physik") }),
+        r#"pageUpdate {"id":"p1","patch":{"subject":"Physik"}}"#
+    );
+    assert_eq!(
+        t(PageCommand::SetSubject { id: id(), subject: some("  ") }),
+        r#"pageUpdate {"id":"p1","patch":{"subject":null}}"#
+    );
     let cols = vec![DbColumn { name: "Name".into(), kind: "title".into() }];
-    assert_eq!(t(PageCommand::SetDb { id: id(), schema: Some(cols) }), r#"pageUpdate {"id":"p1","patch":{"db":{"schema":[{"name":"Name","type":"title"}]}}}"#);
+    assert_eq!(
+        t(PageCommand::SetDb { id: id(), schema: Some(cols) }),
+        r#"pageUpdate {"id":"p1","patch":{"db":{"schema":[{"name":"Name","type":"title"}]}}}"#
+    );
     assert_eq!(t(PageCommand::SetDb { id: id(), schema: None }), r#"pageUpdate {"id":"p1","patch":{"db":null}}"#);
     assert_eq!(
         t(PageCommand::SetProp { id: id(), name: "Raum".into(), value: "HS1".into() }),
@@ -164,7 +217,9 @@ fn card_state() -> State {
 #[test]
 fn karten_befehle_byte_gleich_und_geprueft() {
     let s = card_state();
-    let t = |cmd: CardCommand| cmd.event(&s).map(|ev| ev.map(|(k, p)| format!("{k} {}", serde_json::to_string(&p).unwrap())));
+    let t = |cmd: CardCommand| {
+        cmd.event(&s).map(|ev| ev.map(|(k, p)| format!("{k} {}", serde_json::to_string(&p).unwrap())))
+    };
     let ok = |v: &str| Ok(Some(v.to_owned()));
     let id = |v: &str| v.to_owned();
     assert_eq!(t(CardCommand::Archive { id: id("c1") }), ok(r#"cardArchive {"id":"c1"}"#));
@@ -173,7 +228,10 @@ fn karten_befehle_byte_gleich_und_geprueft() {
     assert_eq!(t(CardCommand::Delete { id: id("c2") }), ok(r#"cardDelete {"id":"c2"}"#));
     assert!(matches!(t(CardCommand::Delete { id: id("c1") }), Err(Rule::Invalid(_))));
     assert_eq!(t(CardCommand::Archive { id: id("fehlt") }), Err(Rule::not_found("card", "fehlt")));
-    assert_eq!(t(CardCommand::SetSuspended { id: id("c1"), suspended: true }), ok(r#"cardUpdate {"id":"c1","patch":{"suspended":true}}"#));
+    assert_eq!(
+        t(CardCommand::SetSuspended { id: id("c1"), suspended: true }),
+        ok(r#"cardUpdate {"id":"c1","patch":{"suspended":true}}"#)
+    );
     let now = impala_srs::Timestamp::from_millis(1_700_000_000_000);
     let srs = serde_json::to_string(&impala_srs::Srs::new(now)).unwrap();
     assert_eq!(
@@ -190,7 +248,9 @@ fn karten_befehle_byte_gleich_und_geprueft() {
 #[test]
 fn noten_und_lernzeit_byte_gleich_und_geprueft() {
     let s = State::default();
-    let t = |cmd: RecordCommand| cmd.event(&s).map(|ev| ev.map(|(k, p)| format!("{k} {}", serde_json::to_string(&p).unwrap())));
+    let t = |cmd: RecordCommand| {
+        cmd.event(&s).map(|ev| ev.map(|(k, p)| format!("{k} {}", serde_json::to_string(&p).unwrap())))
+    };
     let grade = |grade: f64, weight: Option<f64>| RecordCommand::GradeAdd {
         id: "g1".into(),
         subject: " Mathe ".into(),
@@ -236,31 +296,56 @@ fn regal_und_chats_byte_gleich_und_geprueft() {
         ("pageCreate", json!({ "id": "h1", "title": "Heft", "kind": "heft" })),
         ("pageCreate", json!({ "id": "p1", "title": "Notiz" })),
     ]);
-    let t = |cmd: &dyn Command| cmd.event(&s).map(|ev| ev.map(|(k, p)| format!("{k} {}", serde_json::to_string(&p).unwrap())));
+    let t = |cmd: &dyn Command| {
+        cmd.event(&s).map(|ev| ev.map(|(k, p)| format!("{k} {}", serde_json::to_string(&p).unwrap())))
+    };
     let ok = |v: &str| Ok(Some(v.to_owned()));
     let some = |v: &str| Some(v.to_owned());
     assert_eq!(
         t(&ShelfCommand::FolderCreate { id: "f3".into(), title: " Bio ".into(), parent: some("f1"), order: 5.0 }),
         ok(r#"gnFolderCreate {"id":"f3","title":"Bio","parentId":"f1","order":5.0}"#)
     );
-    assert!(matches!(t(&ShelfCommand::FolderCreate { id: "x".into(), title: " ".into(), parent: None, order: 1.0 }), Err(Rule::Invalid(_))));
+    assert!(matches!(
+        t(&ShelfCommand::FolderCreate { id: "x".into(), title: " ".into(), parent: None, order: 1.0 }),
+        Err(Rule::Invalid(_))
+    ));
     assert_eq!(
         t(&ShelfCommand::FolderCreate { id: "x".into(), title: "A".into(), parent: some("fehlt"), order: 1.0 }),
         Err(Rule::not_found("folder", "fehlt"))
     );
-    assert_eq!(t(&ShelfCommand::FolderMove { id: "f2".into(), parent: some(""), order: 3.0 }), ok(r#"gnFolderMove {"id":"f2","parentId":null,"order":3.0}"#));
-    assert!(matches!(t(&ShelfCommand::FolderMove { id: "f1".into(), parent: some("f2"), order: 3.0 }), Err(Rule::Invalid(_))));
+    assert_eq!(
+        t(&ShelfCommand::FolderMove { id: "f2".into(), parent: some(""), order: 3.0 }),
+        ok(r#"gnFolderMove {"id":"f2","parentId":null,"order":3.0}"#)
+    );
+    assert!(matches!(
+        t(&ShelfCommand::FolderMove { id: "f1".into(), parent: some("f2"), order: 3.0 }),
+        Err(Rule::Invalid(_))
+    ));
     assert_eq!(t(&ShelfCommand::FolderDelete { id: "f2".into() }), ok(r#"gnFolderDelete {"id":"f2"}"#));
     assert_eq!(
         t(&ShelfCommand::ItemMove { heft: "h1".into(), folder: some("f1"), order: 4.0 }),
         ok(r#"gnItemMove {"id":"h1","folderId":"f1","order":4.0}"#)
     );
-    assert!(matches!(t(&ShelfCommand::ItemMove { heft: "p1".into(), folder: None, order: 4.0 }), Err(Rule::Invalid(_))));
+    assert!(matches!(
+        t(&ShelfCommand::ItemMove { heft: "p1".into(), folder: None, order: 4.0 }),
+        Err(Rule::Invalid(_))
+    ));
     let msgs = vec![json!({ "role": "user", "content": "Hallo" })];
     assert_eq!(
-        t(&ChatCommand::Save { id: "c1".into(), title: String::new(), created: String::new(), now: "T".into(), messages: msgs }),
-        ok(r#"chatUpsert {"id":"c1","title":"Hallo","created":"T","updated":"T","messages":[{"role":"user","content":"Hallo"}]}"#)
+        t(&ChatCommand::Save {
+            id: "c1".into(),
+            title: String::new(),
+            created: String::new(),
+            now: "T".into(),
+            messages: msgs
+        }),
+        ok(
+            r#"chatUpsert {"id":"c1","title":"Hallo","created":"T","updated":"T","messages":[{"role":"user","content":"Hallo"}]}"#
+        )
     );
-    assert_eq!(t(&ChatCommand::Delete { id: "c1".into(), now: "T".into() }), ok(r#"chatDelete {"id":"c1","deletedAt":"T"}"#));
+    assert_eq!(
+        t(&ChatCommand::Delete { id: "c1".into(), now: "T".into() }),
+        ok(r#"chatDelete {"id":"c1","deletedAt":"T"}"#)
+    );
     assert_eq!(derived_chat_title(&[]), "Neuer Chat");
 }

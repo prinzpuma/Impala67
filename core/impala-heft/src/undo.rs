@@ -10,6 +10,8 @@
 
 use std::collections::{HashMap, HashSet};
 
+use impala_shared::Shared;
+
 use crate::{HeftDoc, HeftOp, HeftPage, Item, ItemKind};
 
 /// Operationen, die `ops` auf `doc` zurücknehmen (in der Reihenfolge, in der sie anzuwenden sind).
@@ -30,7 +32,7 @@ pub fn inverse(doc: &HeftDoc, ops: &[HeftOp]) -> Vec<HeftOp> {
     // Einzelne Seite mit überlappenden Operationen: nur diese Seite klonen, nicht alle Seiten.
     if let Some(page_id) = single_page_item_ops(ops) {
         let Some(pg) = doc.page(page_id) else { return Vec::new() };
-        let mut scratch = HeftDoc { pages: vec![pg.clone()], ..Default::default() };
+        let mut scratch = HeftDoc { pages: vec![Shared::new(pg.clone())], ..Default::default() };
         let mut groups = Vec::with_capacity(ops.len());
         for op in ops {
             groups.push(inverse_one(&scratch, op));

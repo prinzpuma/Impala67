@@ -40,7 +40,8 @@ fn options(inner: &Inner) -> DriveOptions {
 /// über Cloudflare statt als zweiter Voll-Import aus Drive. Scheitert das Speichern, scheitert wie in
 /// der PWA der Durchgang (sonst käme beim nächsten Mal unbemerkt der Voll-Import).
 fn adopt_cloudflare(shared: &Shared, login: &impala_drive::CloudflareLogin) -> Result<(), DriveError> {
-    let login = impala_model::command::SettingsCommand::CloudflareLogin { key: login.key.clone(), url: login.url.clone() };
+    let login =
+        impala_model::command::SettingsCommand::CloudflareLogin { key: login.key.clone(), url: login.url.clone() };
     crate::guard(shared)
         .run_command(login)
         .map_err(|e| DriveError::Store(format!("Cloudflare-Zugang nicht übernommen: {e}")))

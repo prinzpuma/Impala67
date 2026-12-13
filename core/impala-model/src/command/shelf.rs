@@ -97,7 +97,10 @@ impl Command for ChatCommand {
             ChatCommand::Save { id, title, created, now, messages } => {
                 let title = if title.is_empty() { derived_chat_title(messages) } else { title.clone() };
                 let created = if created.is_empty() { now } else { created };
-                ("chatUpsert", json!({ "id": id, "title": title, "created": created, "updated": now, "messages": messages }))
+                (
+                    "chatUpsert",
+                    json!({ "id": id, "title": title, "created": created, "updated": now, "messages": messages }),
+                )
             }
             ChatCommand::Delete { id, now } => ("chatDelete", json!({ "id": id, "deletedAt": now })),
         }))

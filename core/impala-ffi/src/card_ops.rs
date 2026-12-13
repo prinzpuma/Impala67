@@ -2,8 +2,8 @@
 //! wiederherstellen, endgültig löschen, Bewertung rückgängig machen. Jede Änderung ist ein Event
 //! mit dem Payload der PWA (`web/app-click-anki.js`, `web/app-click-pages.js`, `web/extras.js`).
 
-use impala_model::command::{self, CardCommand};
 pub(crate) use impala_model::command::ReviewUndo;
+use impala_model::command::{self, CardCommand};
 use impala_storage::{Storage, Write};
 use serde_json::Value;
 
@@ -21,14 +21,19 @@ pub struct CardTotals {
     pub decks: u64,
 }
 
+/// Gespeicherter Rücknahme-Stapel der Bewertungen.
+fn undo_stack_in(storage: &impala_storage::SqliteStorage) -> Vec<ReviewUndo> {
+    let raw = storage.meta(UNDO_KEY).ok().flatten();
+    // Beschädigter Eintrag: leerer Stapel statt Fehler.
+    match raw.and_then(|r| serde_json::from_str::<Value>(&r).ok()) {
+        Some(Value::Array(list)) => list.iter().filter_map(ReviewUndo::from_value).collect(),
+        _ => Vec::new(),
+    }
+}
+
 impl Inner {
     fn undo_stack(&self) -> Vec<ReviewUndo> {
-        let raw = self.storage.meta(UNDO_KEY).ok().flatten();
-        // Beschädigter Eintrag: leerer Stapel statt Fehler.
-        match raw.and_then(|r| serde_json::from_str::<Value>(&r).ok()) {
-            Some(Value::Array(list)) => list.iter().filter_map(ReviewUndo::from_value).collect(),
-            _ => Vec::new(),
-        }
+        undo_stack_in(&self.storage)
     }
 
     fn save_undo_stack(&mut self, stack: &[ReviewUndo]) -> Result<(), CoreError> {
@@ -145,8 +150,8 @@ impl ImpalaCore {
 
     /// Gibt es eine Bewertung zum Zurücknehmen?
     pub fn can_undo_review(&self) -> bool {
-        let inner = self.read();
-        inner.undo_stack().iter().any(|u| inner.model.state().cards.contains_key(&u.id))
+        let view = self.read();
+        self.with_storage(undo_stack_in).iter().any(|u| view.model.state().cards.contains_key(&u.id))
     }
 
     /// Letzte Bewertung zurücknehmen (`cardReviewUndo`: alter Lernstand, Eintrag aus dem Protokoll,

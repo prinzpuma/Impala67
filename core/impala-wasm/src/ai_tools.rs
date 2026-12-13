@@ -4,7 +4,7 @@
 //! (spätere Operationen sehen frühere) und mit dem, was es berührt hat, zurückgegeben. Die PWA
 //! speichert die Events danach und meldet sie an Oberfläche und Sync (`STATE.commitCoreEvents`).
 
-use impala_model::search::NoteSearch;
+use impala_model::search::{NoteHit, NoteSearch};
 use impala_model::{Model, touched};
 use impala_tools::{Context, Host};
 use js_sys::{Array, Function};
@@ -36,8 +36,11 @@ impl Host for PwaHost<'_> {
     fn model(&self) -> &Model {
         self.m
     }
-    fn model_search(&mut self) -> (&Model, &mut NoteSearch) {
-        (self.m, self.search)
+    fn search(&mut self, query: &str, include_archived: bool) -> Vec<NoteHit> {
+        self.search.search(self.m, query, include_archived)
+    }
+    fn backlinks(&mut self, id: &str) -> Vec<String> {
+        self.search.backlinks(self.m, id)
     }
     fn dispatch(&mut self, kind: &str, payload: Value) -> Result<(), String> {
         let (id, now) = self.stamp()?;

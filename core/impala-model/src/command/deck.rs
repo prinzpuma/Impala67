@@ -38,29 +38,54 @@ pub fn deck_moved_name(name: &str, target: Option<&str>) -> String {
 #[derive(Debug, Clone, PartialEq)]
 pub enum DeckCommand {
     /// Anlegen; lag er im Papierkorb, kommt er zurück. Gibt es ihn schon: kein Event.
-    Create { name: String },
+    Create {
+        name: String,
+    },
     /// Vor einer neuen Karte (Karten-Editor der PWA): `deckCreate`, wenn es den Stapel unter genau
     /// diesem Namen weder als Eintrag noch an einer Karte gibt (auch nicht im Papierkorb).
-    Ensure { name: String },
+    Ensure {
+        name: String,
+    },
     /// Samt Unterstapeln und Karten umbenennen. Der neue Name darf weder vergeben noch Teil des
     /// eigenen Baums sein (die PWA würde zwei Stapel stillschweigend verschmelzen).
-    Rename { from: String, to: String },
+    Rename {
+        from: String,
+        to: String,
+    },
     /// Samt Unterstapeln unter `target` hängen (`None`: nach oben).
-    Move { name: String, target: Option<String> },
+    Move {
+        name: String,
+        target: Option<String>,
+    },
     /// Sortierwert unter den Geschwistern setzen.
-    SetOrder { name: String, order: u64 },
+    SetOrder {
+        name: String,
+        order: u64,
+    },
     /// Samt Unterstapeln und aktiven Karten kopieren.
-    Duplicate { name: String },
+    Duplicate {
+        name: String,
+    },
     /// Samt Unterstapeln archivieren (Karten bleiben, werden aber nicht gelernt).
-    Archive { name: String },
-    Unarchive { name: String },
+    Archive {
+        name: String,
+    },
+    Unarchive {
+        name: String,
+    },
     /// Samt Unterstapeln und Karten in den Papierkorb.
-    Trash { name: String },
+    Trash {
+        name: String,
+    },
     /// Samt Unterstapeln und Karten aus dem Papierkorb holen.
-    Restore { name: String },
+    Restore {
+        name: String,
+    },
     /// Endgültig löschen. Abweichung von der PWA: nur aus dem Papierkorb heraus (im Teilbaum
     /// liegt ein gelöschter Stapel).
-    Delete { name: String },
+    Delete {
+        name: String,
+    },
 }
 
 impl Command for DeckCommand {

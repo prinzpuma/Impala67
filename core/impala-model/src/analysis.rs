@@ -413,9 +413,7 @@ pub fn compute_forecast(active_cards: &[&Card], now_ms: i64, zone: &dyn LocalZon
         .max_by(|&a, &b| counts[a].cmp(&counts[b]).then_with(|| b.cmp(&a)));
 
     let today_idx = usize::from(today);
-    let labels = (0..7)
-        .map(|i| if i == 0 { "Heute" } else { DAY_SHORT[(today_idx + i) % 7] }.to_string())
-        .collect();
+    let labels = (0..7).map(|i| if i == 0 { "Heute" } else { DAY_SHORT[(today_idx + i) % 7] }.to_string()).collect();
 
     let text = if total == 0 {
         "In den nächsten 7 Tagen wird nichts fällig.".to_string()
@@ -737,11 +735,7 @@ fn compute_patterns_with(telemetry: &[Telemetry], mut is_live: impl FnMut(&str) 
     };
 
     let hours = (valid_count >= 60 && hours_acc.iter().filter(|b| b.n >= 8).count() >= 3).then(|| {
-        hours_acc
-            .iter()
-            .enumerate()
-            .map(|(h, b)| HourRate { hour: h as u8, n: b.n, rate: b.rate() })
-            .collect()
+        hours_acc.iter().enumerate().map(|(h, b)| HourRate { hour: h as u8, n: b.n, rate: b.rate() }).collect()
     });
 
     let experiments = if base.n < 30 {
@@ -1072,7 +1066,8 @@ mod tests {
             let id = format!("c{i}");
             let subj = subjects[i % subjects.len()];
             let due_ms = now_ms + ((i as i64 % 10) - 2) * DAY_MS;
-            let mut c = Card { id: Some(id.clone()), deck: Some(format!("{subj}::Kap{}", i % 5)), ..Default::default() };
+            let mut c =
+                Card { id: Some(id.clone()), deck: Some(format!("{subj}::Kap{}", i % 5)), ..Default::default() };
             c.extra.insert(
                 "srs".into(),
                 serde_json::json!({ "state": if i % 5 == 0 { "new" } else { "review" }, "due": Timestamp(due_ms).to_iso() }),
@@ -1098,11 +1093,7 @@ mod tests {
         let live_pages: HashSet<String> = (0..20).map(|p| format!("p{p}")).collect();
         for i in 0..3500usize {
             let mut t = Telemetry { kind: Some("review".to_string()), ..Default::default() };
-            let exp_val = if i % 3 == 0 {
-                serde_json::json!([exps[i % exps.len()]])
-            } else {
-                serde_json::json!([])
-            };
+            let exp_val = if i % 3 == 0 { serde_json::json!([exps[i % exps.len()]]) } else { serde_json::json!([]) };
             t.set(
                 "data",
                 serde_json::json!({
@@ -1150,13 +1141,7 @@ mod tests {
         let pat_ms = t1.elapsed().as_secs_f64() * 1000.0;
 
         assert!(acc > 0);
-        eprintln!(
-            "home_analysis (4000 cards, 5000 reviews): 20 runs = {ha_ms:.2} ms ({:.2} ms/run)",
-            ha_ms / 20.0
-        );
-        eprintln!(
-            "compute_patterns (4000 telemetry events): 20 runs = {pat_ms:.2} ms ({:.2} ms/run)",
-            pat_ms / 20.0
-        );
+        eprintln!("home_analysis (4000 cards, 5000 reviews): 20 runs = {ha_ms:.2} ms ({:.2} ms/run)", ha_ms / 20.0);
+        eprintln!("compute_patterns (4000 telemetry events): 20 runs = {pat_ms:.2} ms ({:.2} ms/run)", pat_ms / 20.0);
     }
 }

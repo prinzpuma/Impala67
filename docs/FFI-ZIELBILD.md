@@ -79,8 +79,20 @@ impala-ffi                                                nur UniFFI-Typen, From
 
 ### 2.3 Sperrmodell
 
-- `RwLock` statt `Mutex`: Lesen parallel, Schreiben exklusiv. Der Such-Cache (`NoteSearch` braucht `&mut`)
-  bekommt eine eigene kleine Sperre.
+- **Lesen ohne Warten (Schnappschuss)**: Nach jeder Änderung veröffentlicht der Kern unter der
+  Schreibsperre einen Schnappschuss (`impala-ffi/src/view.rs`: `Core`, `View`); alle Abfragen der
+  Oberfläche lesen daraus und warten nie auf die Sperre – auch nicht hinter einem wartenden Schreiber
+  (das war der Grund für die Hänger: ein langer Sync-Import oder Checkpoint hielt jede Abfrage an).
+  Der Zustand ist dafür geteilt (`impala-shared::Shared`, `JsMap`, `Hefte`, Heftseiten): ein
+  Schnappschuss kostet nur Zählerstände, eine Änderung kopiert nur Tabelle und berührten Eintrag.
+  Was in der Datenbank liegt (Dateien, Verlauf, Konflikte, Speicher-Kontrolle), liest
+  `Core::with_storage` über eine zweite SQLite-Verbindung (WAL). Neue Abfragen: `self.read()`
+  (Schnappschuss) oder `self.with_storage(…)`; `read_locked()` nur, wer die Datenbank der Sitzung
+  zusammen mit dem Modell braucht (Checkpoint-Vorbereitung). Tests: `impala-ffi/src/view_tests.rs`.
+- Ändern bleibt exklusiv (`RwLock`). Die Apps setzen Änderungen, deren Ergebnis die Oberfläche nicht
+  sofort braucht, abseits des Hauptthreads ab (Android `ImpalaStore.write`, iPad `ImpalaStore.write`).
+- Der Such-Cache (`NoteSearch` braucht `&mut`) hat eine eigene kleine Sperre und wird mit dem
+  Schnappschuss geteilt.
 - Schwere Arbeit außerhalb der Sperre: Log-Verdichtung im Checkpoint, JSON-Parsen beim Import,
   Base64 für Heftbilder.
 - `busy.rs` bleibt als Diagnose; Ziel: keine Haltezeit ≥ 100 ms auf UI-Pfaden. Messung vorher/nachher, kein
@@ -114,7 +126,7 @@ Android-Bau prüft der GitHub-Lauf (kein lokaler Android-Bau, kein ungefragter i
 | 2 | `impala_model::command` aufbauen, FFI-Module nacheinander umstellen (pages, ui, daily, database, cards, card_ops, decks, study_records, chats, heft_library); Golden-Tests je Event-Art. **Erledigt** (`0559244`) | keine |
 | 3 | `impala_heft::edit`: Strich/Bild/Text bauen, Seitenregeln, Lasso duplizieren/löschen, Hintergrundseite, dataURL; `HeftSelection`. **Erledigt** (`de2fcce`) | Lasso-Aufrufe in beiden Apps |
 | 4 | Typisierte Ersatzmethoden, `dispatch` aus dem Export nehmen. **Erledigt** (`357c556`, `fef8b5c`) | ~20 Android-Stellen, 1 iPad-Stelle |
-| 5 | Sperrmodell (`RwLock`, schwere Arbeit außerhalb), Messung mit `busy.rs`. **Erledigt** (`65a5a21`): Checkpoint unter der Lesesperre serialisiert; offen: Log-Verdichtung unter der Schreibsperre | keine |
+| 5 | Sperrmodell (`RwLock`, schwere Arbeit außerhalb), Messung mit `busy.rs`. **Erledigt** (`65a5a21`): Checkpoint unter der Lesesperre serialisiert. Danach: Lesen aus Schnappschüssen statt unter der Sperre, Speicher-Kontrolle ohne Sperre (siehe 2.3); offen: Log-Verdichtung unter der Schreibsperre | keine (API gleich) |
 | 6 | Große Dateien teilen, Einstellungs-Funktionen zu Methoden. **Erledigt** (`e3954ce`, `d1b2eb7`): keine Datei über 300 Zeilen, `json!` 83 → 13 (nur Ausgaben an die App) | wenige Aufrufe |
 
 Ziel nach Phase 6: `impala-ffi` unter ~5.000 Zeilen, 0 `json!` im Produktionscode, keine Datei über 300

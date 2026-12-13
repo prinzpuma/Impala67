@@ -11,23 +11,44 @@ use crate::types::State;
 #[derive(Debug, Clone, PartialEq)]
 pub enum CardCommand {
     /// Archivieren (verschwindet aus Lernen und Liste, bleibt erhalten).
-    Archive { id: String },
-    Unarchive { id: String },
+    Archive {
+        id: String,
+    },
+    Unarchive {
+        id: String,
+    },
     /// In den Papierkorb.
-    Trash { id: String },
+    Trash {
+        id: String,
+    },
     /// Aus dem Papierkorb holen (ein gelöschter Stapel wird dabei wieder angelegt).
-    Restore { id: String },
+    Restore {
+        id: String,
+    },
     /// Endgültig löschen. Abweichung von der PWA: nur aus dem Papierkorb heraus; so löscht ein
     /// verirrter Aufruf keine lebende Karte.
-    Delete { id: String },
+    Delete {
+        id: String,
+    },
     /// Aussetzen oder wieder freigeben.
-    SetSuspended { id: String, suspended: bool },
+    SetSuspended {
+        id: String,
+        suspended: bool,
+    },
     /// Lernstand zurücksetzen: wieder neu ab `now`, nicht ausgesetzt, ohne Leech-Markierung
     /// (wie das Werkzeug `reset_flashcards` der PWA).
-    Reset { id: String, now: Timestamp },
+    Reset {
+        id: String,
+        now: Timestamp,
+    },
     /// Vorder-/Rückseite und Stapel ändern (`None` = unverändert, leerer Stapel zählt als `None`).
     /// Einen neuen Stapel legt die Hülle vorher an. Nichts zu ändern: kein Event.
-    Edit { id: String, front: Option<String>, back: Option<String>, deck: Option<String> },
+    Edit {
+        id: String,
+        front: Option<String>,
+        back: Option<String>,
+        deck: Option<String>,
+    },
 }
 
 impl CardCommand {

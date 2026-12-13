@@ -1,6 +1,7 @@
 //! Exportierte KI-Werkzeuge: MCP-Werkzeuge ausführen, Rückgängig.
 
 use super::*;
+use crate::view::StateReads;
 
 #[uniffi::export]
 impl ImpalaCore {

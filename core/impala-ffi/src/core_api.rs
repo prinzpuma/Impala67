@@ -17,13 +17,17 @@ impl ImpalaCore {
     /// Öffnet (oder legt an) die Datenbank unter `db_path` und lädt den Zustand.
     #[uniffi::constructor]
     pub fn open(db_path: String) -> Result<Arc<Self>, CoreError> {
-        Ok(ImpalaCore::new(Inner::open(SqliteStorage::open(&db_path)?)?))
+        let inner = Inner::open(SqliteStorage::open(&db_path)?)?;
+        // Erst nach dem Öffnen (Schema angelegt bzw. geprüft). Ohne zweite Verbindung geht es auch,
+        // nur liest die Oberfläche Dateien dann unter der Kern-Sperre.
+        let reader = SqliteStorage::open(&db_path).ok();
+        Ok(ImpalaCore::new(inner, reader))
     }
 
     /// Nur im Speicher (Tests, Vorschau).
     #[uniffi::constructor]
     pub fn open_in_memory() -> Result<Arc<Self>, CoreError> {
-        Ok(ImpalaCore::new(Inner::open(SqliteStorage::open_in_memory()?)?))
+        Ok(ImpalaCore::new(Inner::open(SqliteStorage::open_in_memory()?)?, None))
     }
 
     pub fn load_info(&self) -> LoadInfo {
@@ -180,7 +184,7 @@ impl ImpalaCore {
         // Lesesperre: Die Oberfläche liest derweil weiter. Geschrieben wird danach exklusiv; hat
         // sich dazwischen etwas geändert, bereitet `commit_checkpoint` neu vor.
         let prepared = {
-            let inner = self.read();
+            let inner = self.read_locked();
             inner.model.prepare_checkpoint(&inner.storage)?
         };
         let saved = match prepared {
@@ -239,7 +243,7 @@ impl ImpalaCore {
 
     /// Gespeichertes Bild bzw. Datei (`img:…`, `file:…`); `None`, solange es noch nicht geladen ist.
     pub fn file(&self, id: String) -> Result<Option<FileData>, CoreError> {
-        let blob = self.read().storage.blob(&id)?;
+        let blob = self.with_storage(|st| st.blob(&id))?;
         Ok(blob.map(|b| {
             let mime = b.mime().to_owned();
             let name = b.meta.as_ref().and_then(|m| m.get("name")).and_then(Value::as_str).unwrap_or("").to_owned();

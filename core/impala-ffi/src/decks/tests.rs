@@ -15,10 +15,7 @@ fn anlegen_umbenennen_verschieben() {
     // Doppeltes Anlegen ändert nichts (deckCreate würde die Reihenfolge verwerfen).
     core.reorder_decks(vec!["Mathe::Analysis".into()]).unwrap();
     core.create_deck("Mathe::Analysis".into()).unwrap();
-    assert_eq!(
-        core.deck_overview(60, false).iter().find(|d| d.name == "Mathe::Analysis").unwrap().order,
-        Some(1000.0)
-    );
+    assert_eq!(core.deck_overview(60, false).iter().find(|d| d.name == "Mathe::Analysis").unwrap().order, Some(1000.0));
 
     assert_eq!(core.rename_deck("Mathe".into(), "Math".into()).unwrap(), "Math");
     assert_eq!(core.cards_in_deck_tree("Math".into(), false).len(), 1);
@@ -82,10 +79,7 @@ fn ueberblick_und_optionen() {
     core.set_deck_config(Some("Bio".into()), own).unwrap();
     // Unterstapel erben, Schwelle mindestens 1; das Tageslimit gilt.
     let inherited = core.deck_config(Some("Bio::Zelle".into()));
-    assert_eq!(
-        (inherited.new_per_day, inherited.leech_threshold, inherited.leech_action),
-        (1, 1, LeechAction::Mark)
-    );
+    assert_eq!((inherited.new_per_day, inherited.leech_threshold, inherited.leech_action), (1, 1, LeechAction::Mark));
     assert_eq!(core.study_queue(Some("Bio".into()), 60, false).new, 1);
     core.reset_deck_config(Some("Bio".into())).unwrap();
     assert_eq!(core.deck_config(Some("Bio::Zelle".into())).new_per_day, 20);

@@ -47,7 +47,7 @@ pub fn local_embedding_model(model_dir: String) -> LocalEmbeddingModel {
 pub fn embedding_setup(core: Arc<ImpalaCore>, model_dir: String) -> EmbeddingSetup {
     let shared = core.shared();
     let inner = guard(&shared);
-    let (model, provider_id) = (setting_text(&inner, "embedModel"), setting_text(&inner, "embedProviderId"));
+    let (model, provider_id) = (setting_text(&*inner, "embedModel"), setting_text(&*inner, "embedProviderId"));
     if !model.is_empty() && (provider_id == "local" || model.starts_with("local:")) {
         EmbeddingSetup::Local { downloaded: model_present(Path::new(&model_dir)) }
     } else {

@@ -315,8 +315,11 @@ mod tests {
     #[test]
     fn duenne_strecke_quer_geschnitten() {
         // Zwei weit auseinanderliegende Punkte: beide außerhalb, die Strecke dazwischen innen.
-        let mut list =
-            vec![Stroke { id: "a".into(), pts: vec![Point::new(0.0, 0.0, 0.5), Point::new(100.0, 0.0, 0.5)], ..Default::default() }];
+        let mut list = vec![Stroke {
+            id: "a".into(),
+            pts: vec![Point::new(0.0, 0.0, 0.5), Point::new(100.0, 0.0, 0.5)],
+            ..Default::default()
+        }];
         let mut e = StrokeEraser::with_mode(4.0, EraseMode::Precise, "g".into());
         e.erase_at(&mut list, 30.0, 0.0);
         assert_eq!(list.len(), 2);

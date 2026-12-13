@@ -10,6 +10,7 @@ description = "Heft-Geometrie: Glättung, Hit-Test, Radierer, Lasso, Formen, Dok
 workspace = true
 
 [dependencies]
+impala-shared = { path = "../impala-shared" }
 base64 = "0.22"
 impala-sort = { path = "../impala-sort" }
 serde = "1"

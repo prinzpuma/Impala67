@@ -161,10 +161,26 @@ fn direct_matches_value_path_with_edge_cases() {
 fn reject_reasons_match_value_path() {
     let cases: Vec<(&str, Value, Reject)> = vec![
         ("state fehlt", json!({ "format": 3, "maxSeq": 1, "eventCount": 1, "lastEventId": "e1" }), Reject::NoState),
-        ("state null", json!({ "format": 3, "maxSeq": 1, "eventCount": 1, "lastEventId": "e1", "state": null }), Reject::NoState),
-        ("state false", json!({ "format": 3, "maxSeq": 1, "eventCount": 1, "lastEventId": "e1", "state": false }), Reject::NoState),
-        ("state 0", json!({ "format": 3, "maxSeq": 1, "eventCount": 1, "lastEventId": "e1", "state": 0 }), Reject::NoState),
-        ("state leerer String", json!({ "format": 3, "maxSeq": 1, "eventCount": 1, "lastEventId": "e1", "state": "" }), Reject::NoState),
+        (
+            "state null",
+            json!({ "format": 3, "maxSeq": 1, "eventCount": 1, "lastEventId": "e1", "state": null }),
+            Reject::NoState,
+        ),
+        (
+            "state false",
+            json!({ "format": 3, "maxSeq": 1, "eventCount": 1, "lastEventId": "e1", "state": false }),
+            Reject::NoState,
+        ),
+        (
+            "state 0",
+            json!({ "format": 3, "maxSeq": 1, "eventCount": 1, "lastEventId": "e1", "state": 0 }),
+            Reject::NoState,
+        ),
+        (
+            "state leerer String",
+            json!({ "format": 3, "maxSeq": 1, "eventCount": 1, "lastEventId": "e1", "state": "" }),
+            Reject::NoState,
+        ),
         (
             "state truthy aber kein Objekt",
             json!({ "format": 3, "maxSeq": 1, "eventCount": 1, "lastEventId": "e1", "heftDocHashes": {}, "heftBlobSizes": {}, "state": 1 }),
@@ -200,9 +216,24 @@ fn reject_reasons_match_value_path() {
 fn checkpoint_roundtrip_direct() {
     let mut storage = MemoryStorage::new();
     let events = vec![
-        make_event("e1", "2026-11-28T10:00:00Z", "pageCreate", json!({ "id": "p1", "title": "Notiz 1", "content": "Hallo Welt" })),
-        make_event("e2", "2026-11-28T10:00:01Z", "cardCreate", json!({ "id": "c1", "deck": "Standard", "front": "F", "back": "A" })),
-        make_event("e3", "2026-11-28T10:00:02Z", "reviewAdd", json!({ "id": "r1", "cardId": "c1", "deck": "Standard", "t": "2026-11-28T10:00:02Z", "grade": 3 })),
+        make_event(
+            "e1",
+            "2026-11-28T10:00:00Z",
+            "pageCreate",
+            json!({ "id": "p1", "title": "Notiz 1", "content": "Hallo Welt" }),
+        ),
+        make_event(
+            "e2",
+            "2026-11-28T10:00:01Z",
+            "cardCreate",
+            json!({ "id": "c1", "deck": "Standard", "front": "F", "back": "A" }),
+        ),
+        make_event(
+            "e3",
+            "2026-11-28T10:00:02Z",
+            "reviewAdd",
+            json!({ "id": "r1", "cardId": "c1", "deck": "Standard", "t": "2026-11-28T10:00:02Z", "grade": 3 }),
+        ),
     ];
     storage.add_events(events).unwrap();
 

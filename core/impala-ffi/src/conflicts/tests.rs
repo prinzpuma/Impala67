@@ -80,9 +80,8 @@ fn vormerkung_ueberlebt_neustart_und_beide_behalten() {
 fn alte_kopien_sind_normale_seiten_und_sammelaufloesung() {
     let core = ImpalaCore::open_in_memory().unwrap();
     // Eine früher gerettete Kopie ist heute eine gewöhnliche Seite, kein Konflikt.
-    let old = core
-        .create_page("⚠ Konflikt: Mathe — Stand 2026-01-01 10:00".into(), "Zeile 1".into(), None, None)
-        .unwrap();
+    let old =
+        core.create_page("⚠ Konflikt: Mathe — Stand 2026-01-01 10:00".into(), "Zeile 1".into(), None, None).unwrap();
     assert!(core.conflicts().is_empty());
 
     let p = core.create_page("Notiz".into(), String::new(), None, None).unwrap();

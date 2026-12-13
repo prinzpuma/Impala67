@@ -38,12 +38,10 @@ impl TextEmbedder for Bag {
 #[test]
 fn index_nachfuehren_und_suchen() {
     let core = ImpalaCore::open_in_memory().unwrap();
-    let katze = core
-        .create_page("Haustiere".into(), "Die Katze schläft. Eine Katze jagt Mäuse.".into(), None, None)
-        .unwrap();
-    let mathe = core
-        .create_page("Analysis".into(), "Das Integral einer Funktion ist die Fläche.".into(), None, None)
-        .unwrap();
+    let katze =
+        core.create_page("Haustiere".into(), "Die Katze schläft. Eine Katze jagt Mäuse.".into(), None, None).unwrap();
+    let mathe =
+        core.create_page("Analysis".into(), "Das Integral einer Funktion ist die Fläche.".into(), None, None).unwrap();
     let bag = Bag::new();
     let search = SemanticSearch::new(core.clone(), bag.clone());
 
@@ -59,12 +57,8 @@ fn index_nachfuehren_und_suchen() {
 
     // Nur geänderte Seiten werden neu eingebettet; unveränderte Abschnitte behalten den Vektor.
     let calls = bag.calls.load(Ordering::Relaxed);
-    core.update_page(
-        katze.clone(),
-        None,
-        Some("Die Katze schläft. Eine Katze jagt Mäuse.\n\nDer Hund bellt.".into()),
-    )
-    .unwrap();
+    core.update_page(katze.clone(), None, Some("Die Katze schläft. Eine Katze jagt Mäuse.\n\nDer Hund bellt.".into()))
+        .unwrap();
     assert_eq!(search.pending_pages().unwrap(), 1);
     let r = search.update(0).unwrap();
     assert_eq!(r.indexed, 1);

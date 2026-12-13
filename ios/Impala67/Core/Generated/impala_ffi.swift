@@ -3454,8 +3454,9 @@ public func FfiConverterTypeHeftEraseGesture_lower(_ value: HeftEraseGesture) ->
 
 
 /**
- * Der Kern einer nativen App: eine Datenbank, ein Zustand. Alle Methoden sind threadsicher
- * (Lesen parallel, Ändern nacheinander); lange Aufrufe (Öffnen, Import, Export) gehören in einen Hintergrund-Thread.
+ * Der Kern einer nativen App: eine Datenbank, ein Zustand. Alle Methoden sind threadsicher:
+ * Ändern nacheinander, Lesen aus dem neuesten Schnappschuss ohne Warten ([`view`]). Lange Aufrufe
+ * (Öffnen, Import, Export) gehören trotzdem in einen Hintergrund-Thread.
  */
 public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     
@@ -4508,8 +4509,9 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     
 }
 /**
- * Der Kern einer nativen App: eine Datenbank, ein Zustand. Alle Methoden sind threadsicher
- * (Lesen parallel, Ändern nacheinander); lange Aufrufe (Öffnen, Import, Export) gehören in einen Hintergrund-Thread.
+ * Der Kern einer nativen App: eine Datenbank, ein Zustand. Alle Methoden sind threadsicher:
+ * Ändern nacheinander, Lesen aus dem neuesten Schnappschuss ohne Warten ([`view`]). Lange Aufrufe
+ * (Öffnen, Import, Export) gehören trotzdem in einen Hintergrund-Thread.
  */
 open class ImpalaCore: ImpalaCoreProtocol, @unchecked Sendable {
     fileprivate let pointer: UnsafeMutableRawPointer!

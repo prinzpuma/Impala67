@@ -8,6 +8,7 @@
 use impala_model::command::ChatCommand;
 use serde_json::{Map, Value, json};
 
+use crate::view::StateReads;
 use crate::{CoreError, ImpalaCore, Inner, invalid};
 
 /// Eine Nachricht eines Chats. `role`: `user`, `assistant`, `thought` (Denktext), `tool` (Chip),
@@ -142,7 +143,7 @@ pub(crate) fn message_json(msg: &ChatMessage) -> Value {
     Value::Object(m)
 }
 
-fn text_of(v: Option<Value>) -> String {
+pub(crate) fn text_of(v: Option<Value>) -> String {
     match v {
         Some(Value::String(s)) => s,
         _ => String::new(),
@@ -150,19 +151,6 @@ fn text_of(v: Option<Value>) -> String {
 }
 
 impl Inner {
-    /// Gespeicherter, nicht gelöschter Chat als Rohwerte: (Titel, erstellt, geändert, Nachrichten).
-    pub(crate) fn chat_raw(&self, id: &str) -> Option<(String, String, String, Vec<Value>)> {
-        let c = self.model.state().chat_sessions.get(id)?;
-        if c.is_deleted() {
-            return None;
-        }
-        let messages = match c.get("messages") {
-            Some(Value::Array(a)) => a,
-            _ => Vec::new(),
-        };
-        Some((text_of(c.get("title")), text_of(c.get("created")), text_of(c.get("updated")), messages))
-    }
-
     /// Chat speichern (`chatUpsert`); `updated` wird neu gesetzt. Ohne Titel gilt der abgeleitete.
     pub(crate) fn save_chat_raw(
         &mut self,

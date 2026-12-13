@@ -979,6 +979,7 @@ name = "impala-heft"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "impala-shared",
  "impala-sort",
  "serde",
  "serde_json",
@@ -1008,6 +1009,7 @@ dependencies = [
  "impala-heft",
  "impala-markdown",
  "impala-search",
+ "impala-shared",
  "impala-sort",
  "impala-srs",
  "impala-storage",
@@ -1044,6 +1046,14 @@ dependencies = [
  "tract-onnx",
  "unicode-normalization",
  "unicode-properties",
+]
+
+[[package]]
+name = "impala-shared"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
 ]
 
 [[package]]

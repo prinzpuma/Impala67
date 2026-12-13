@@ -18,7 +18,7 @@ use std::collections::BTreeSet;
 
 use impala_ai::LocalTime;
 use impala_model::Model;
-use impala_model::search::NoteSearch;
+use impala_model::search::NoteHit;
 use serde_json::{Value, json};
 
 pub use undo::apply as undo;
@@ -26,8 +26,10 @@ pub use undo::apply as undo;
 /// Datenzugriff der Werkzeuge.
 pub trait Host {
     fn model(&self) -> &Model;
-    /// Modell und Stichwortsuche zusammen (die Suche baut ihren Index aus dem Modell).
-    fn model_search(&mut self) -> (&Model, &mut NoteSearch);
+    /// Stichwortsuche über das Modell (der Such-Index gehört dem Gastgeber).
+    fn search(&mut self, query: &str, include_archived: bool) -> Vec<NoteHit>;
+    /// Seiten, die per `[[Titel]]` auf `id` verweisen.
+    fn backlinks(&mut self, id: &str) -> Vec<String>;
     /// Eigenes Event (`kind` wie im Log) absetzen und anwenden.
     fn dispatch(&mut self, kind: &str, payload: Value) -> Result<(), String>;
     /// Neue ID (UUID) für Seiten, Karten und Heft-Elemente.

@@ -301,7 +301,8 @@ private struct NotionTree: View {
     }
 
     private func toggle(_ row: Row) {
-        attempt("setTreeOpen", { try store.core.setTreeOpen(key: row.page.id, open: row.collapsed) })
+        let (id, open) = (row.page.id, row.collapsed)
+        store.write("setTreeOpen") { try $0.setTreeOpen(key: id, open: open) }
     }
 }
 

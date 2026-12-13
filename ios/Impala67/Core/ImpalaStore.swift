@@ -68,6 +68,19 @@ final class ImpalaStore {
         }
     }
 
+    /// Reihenfolge-treue Schreib-Warteschlange abseits des Hauptthreads (wie `ImpalaStore.write` der
+    /// Android-App). Lesen wartet im Kern nie (Schnappschuss), Ändern aber auf einen laufenden langen
+    /// Schreiber (Sync-Import, Checkpoint) – darum Änderungen, deren Ergebnis die Oberfläche nicht
+    /// sofort braucht, hierüber absetzen. Die Ansichten erfahren das Ergebnis wie immer über `Changes`.
+    nonisolated static let writer = DispatchQueue(label: "impala67.store.write", qos: .userInitiated)
+
+    /// Änderung im Hintergrund; ein Fehler landet wie bei `attempt` im Profiler.
+    func write(_ op: String, file: String = #fileID, line: Int = #line,
+               _ body: @escaping @Sendable (ImpalaCore) throws -> Void) {
+        let core = core
+        Self.writer.async { attempt(op, { try body(core) }, file: file, line: line) }
+    }
+
     /// Ob eine fremde Änderung die Seite `id` betrifft (Notiz oder Heft).
     func remoteTouches(_ id: String) -> Bool {
         guard let c = lastRemote else { return false }

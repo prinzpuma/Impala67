@@ -32,9 +32,9 @@ use serde_json::{Value, json};
 use crate::ai::setting_text;
 use crate::{ImpalaCore, Inner, Shared, guard};
 
+mod api;
 mod local_model;
 mod types;
-mod api;
 pub use embedder::*;
 use embedder::{LazyLocal, LocalEmbedder, PlatformEmbedder, embed_err, storage_err};
 pub use types::*;
@@ -247,6 +247,6 @@ impl SemanticSearch {
     }
 }
 
+mod embedder;
 #[cfg(test)]
 mod tests;
-mod embedder;

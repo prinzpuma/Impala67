@@ -154,14 +154,14 @@ impl Tools<'_> {
         }
         let doc = self.host.model().state().hefte.get(page_id).cloned().unwrap_or_default();
         let mut ops: Vec<HeftOp> = vec![];
-        let (mut pi, mut paper_page) = (0, doc.pages.last().cloned());
+        let (mut pi, mut paper_page) = (0, doc.pages.last().map(|p| (**p).clone()));
         if doc.pages.is_empty() {
             let id = self.host.new_id();
             ops.push(HeftOp::PageAdd { at: None, page: id.clone(), paper: Some(Paper::default()), height: None });
             paper_page = Some(impala_heft::HeftPage::empty(id, Paper::default()));
         } else {
             pi = index.map_or(doc.pages.len() - 1, |i| i.min(doc.pages.len() - 1));
-            paper_page = doc.pages.get(pi).cloned().or(paper_page);
+            paper_page = doc.pages.get(pi).map(|p| (**p).clone()).or(paper_page);
         }
         let mut pg = paper_page.unwrap_or_default();
         let size = 30.0;

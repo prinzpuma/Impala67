@@ -8,6 +8,7 @@
 use std::collections::{BTreeMap, HashMap};
 use std::sync::{Mutex, OnceLock};
 
+use impala_shared::Shared;
 use impala_sort::SortExt;
 use serde::de::{Deserialize, Deserializer};
 use serde::ser::{Serialize, SerializeMap, Serializer};
@@ -362,7 +363,7 @@ impl HeftDoc {
                     let i = insert_index(at, self.pages.len());
                     let mut pg = HeftPage::empty(page, paper.unwrap_or_default());
                     pg.height = height;
-                    self.pages.insert(i, pg);
+                    self.pages.insert(i, Shared::new(pg));
                 }
             }
             HeftOp::PageRemove { page } => {
@@ -563,7 +564,7 @@ impl HeftEvent {
                     }
                     let mut page = HeftPage::from_value(pg);
                     page.extra.clear(); // der Reducer übernimmt nur die bekannten Felder
-                    out.push(page);
+                    out.push(Shared::new(page));
                 }
                 Some(HeftEvent::Snap { page_id, doc: HeftDoc { pages: out, ..Default::default() } })
             }
@@ -613,12 +614,97 @@ impl Slot {
     }
 }
 
-/// Alle Hefte und ihre Bilddaten (`S.heftDocs`, `S.heftBlobs`).
+/// Bilddaten der Hefte (`S.heftBlobs`): Hash → dataURL. Tabelle und Texte sind geteilt
+/// ([`Shared`]): Ein Schnappschuss kopiert keine Bilder, eine Änderung nur die Tabelle.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Blobs(Shared<BTreeMap<String, Shared<String>>>);
+
+impl Blobs {
+    pub fn get(&self, hash: &str) -> Option<&String> {
+        self.0.get(hash).map(|d| &**d)
+    }
+
+    pub fn contains_key(&self, hash: &str) -> bool {
+        self.0.contains_key(hash)
+    }
+
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    pub fn keys(&self) -> impl Iterator<Item = &String> {
+        self.0.keys()
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (&String, &String)> {
+        self.0.iter().map(|(h, d)| (h, &**d))
+    }
+
+    /// Setzt (oder ersetzt) ein Bild.
+    pub fn insert(&mut self, hash: String, data: String) {
+        self.0.insert(hash, Shared::new(data));
+    }
+
+    /// Legt ein Bild nur an, wenn der Hash noch fehlt (gleicher Hash = gleicher Inhalt).
+    /// `true`, wenn es neu ist.
+    pub fn insert_if_absent(&mut self, hash: &str, data: impl FnOnce() -> String) -> bool {
+        if self.0.contains_key(hash) {
+            return false;
+        }
+        self.0.insert(hash.to_owned(), Shared::new(data()));
+        true
+    }
+
+    /// `true`, wenn das Bild da war.
+    pub fn remove(&mut self, hash: &str) -> bool {
+        self.0.contains_key(hash) && self.0.remove(hash).is_some()
+    }
+
+    pub fn retain(&mut self, mut keep: impl FnMut(&String) -> bool) {
+        if self.0.keys().all(&mut keep) {
+            return;
+        }
+        self.0.retain(|h, _| keep(h));
+    }
+
+    pub fn clear(&mut self) {
+        if !self.0.is_empty() {
+            self.0.clear();
+        }
+    }
+}
+
+impl std::ops::Index<&str> for Blobs {
+    type Output = String;
+    fn index(&self, hash: &str) -> &String {
+        self.get(hash).expect("Bild vorhanden")
+    }
+}
+
+impl FromIterator<(String, String)> for Blobs {
+    fn from_iter<I: IntoIterator<Item = (String, String)>>(iter: I) -> Self {
+        Blobs(Shared::new(iter.into_iter().map(|(h, d)| (h, Shared::new(d))).collect()))
+    }
+}
+
+impl Serialize for Blobs {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.0.serialize(s)
+    }
+}
+
+/// Alle Hefte und ihre Bilddaten (`S.heftDocs`, `S.heftBlobs`). Geteilt wie [`Blobs`]: Ein
+/// Schnappschuss kostet nichts, eine Änderung kopiert die Tabelle und das eine Heft (dessen
+/// Seiten wiederum geteilt bleiben, bis auf die geänderte).
 #[derive(Debug, Clone, Default)]
 pub struct Hefte {
-    docs: BTreeMap<String, Slot>,
+    docs: Shared<BTreeMap<String, Shared<Slot>>>,
     /// Hash → dataURL; der erste Eintrag eines Hashes gewinnt (gleicher Hash = gleicher Inhalt).
-    pub blobs: BTreeMap<String, String>,
+    pub blobs: Blobs,
 }
 
 impl PartialEq for Hefte {
@@ -630,26 +716,30 @@ impl PartialEq for Hefte {
 impl Hefte {
     /// Ein Heft (liest es beim ersten Zugriff).
     pub fn get(&self, page_id: &str) -> Option<&HeftDoc> {
-        self.docs.get(page_id).map(Slot::doc)
+        self.docs.get(page_id).map(|s| s.doc())
     }
 
     /// Ein Heft zum Ändern; es gilt danach nicht mehr als gespeichert.
     pub fn get_mut(&mut self, page_id: &str) -> Option<&mut HeftDoc> {
-        self.docs.get_mut(page_id).map(Slot::doc_mut)
+        // Erst im geteilten Platz lesen: Die Kopie für die Änderung übernimmt dann das gelesene
+        // Heft statt den gespeicherten Text, und ein Schnappschuss liest es nicht noch einmal.
+        self.docs.get(page_id)?.doc();
+        self.docs.get_mut(page_id).map(|s| s.doc_mut())
     }
 
     pub fn insert(&mut self, page_id: String, doc: HeftDoc) {
-        self.docs.insert(page_id, Slot { doc: OnceLock::from(doc), ..Slot::default() });
+        self.docs.insert(page_id, Shared::new(Slot { doc: OnceLock::from(doc), ..Slot::default() }));
     }
 
     /// Ein gespeichertes Heft (JSON-Text samt Inhalts-Hash) übernehmen, ohne es schon zu lesen.
     /// Der Aufrufer prüft vorher, dass der Text gültiges JSON ist.
     pub fn insert_stored(&mut self, page_id: String, json: String, hash: String) {
-        self.docs.insert(page_id, Slot { doc: OnceLock::new(), json: Mutex::new(Some(json)), hash: Some(hash) });
+        let slot = Slot { doc: OnceLock::new(), json: Mutex::new(Some(json)), hash: Some(hash) };
+        self.docs.insert(page_id, Shared::new(slot));
     }
 
     pub fn remove(&mut self, page_id: &str) -> bool {
-        self.docs.remove(page_id).is_some()
+        self.docs.contains_key(page_id) && self.docs.remove(page_id).is_some()
     }
 
     pub fn contains(&self, page_id: &str) -> bool {
@@ -681,7 +771,9 @@ impl Hefte {
 
     /// Nach dem Speichern: Das Heft liegt unter `hash` vor (bis zur nächsten Änderung).
     pub fn set_stored_hash(&mut self, page_id: &str, hash: String) {
-        if let Some(slot) = self.docs.get_mut(page_id) {
+        if self.docs.get(page_id).is_some_and(|s| s.hash.as_deref() != Some(hash.as_str()))
+            && let Some(slot) = self.docs.get_mut(page_id)
+        {
             slot.hash = Some(hash);
         }
     }
@@ -694,19 +786,18 @@ impl Hefte {
     /// Wendet ein Event an. `true`, wenn sich ein Heft geändert hat bzw. Bilddaten neu sind.
     pub fn apply(&mut self, ev: HeftEvent) -> bool {
         match ev {
-            HeftEvent::Ops { page_id, ops } => self.docs.entry(page_id).or_default().doc_mut().apply_ops(ops),
+            HeftEvent::Ops { page_id, ops } => {
+                if !self.docs.contains_key(&page_id) {
+                    self.docs.insert(page_id.clone(), Shared::default());
+                }
+                self.get_mut(&page_id).is_some_and(|doc| doc.apply_ops(ops))
+            }
             HeftEvent::Snap { page_id, mut doc } => {
                 doc.rev = 1; // rev 0, danach zählt das Event wie jedes andere
                 self.insert(page_id, doc);
                 true
             }
-            HeftEvent::Blob { hash, data } => {
-                if self.blobs.contains_key(&hash) {
-                    return false;
-                }
-                self.blobs.insert(hash, data);
-                true
-            }
+            HeftEvent::Blob { hash, data } => self.blobs.insert_if_absent(&hash, || data),
         }
     }
 

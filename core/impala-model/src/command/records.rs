@@ -65,7 +65,9 @@ impl Command for RecordCommand {
                     "durationSeconds": s.duration_seconds, "segments": segments,
                     "category": if s.category.is_empty() { "other" } else { s.category.as_str() },
                 });
-                for (key, value) in [("subject", &s.subject), ("subjectSource", &s.subject_source), ("sourceId", &s.source_id)] {
+                for (key, value) in
+                    [("subject", &s.subject), ("subjectSource", &s.subject_source), ("sourceId", &s.source_id)]
+                {
                     if let Some(v) = value {
                         payload[key] = Value::from(v.as_str());
                     }

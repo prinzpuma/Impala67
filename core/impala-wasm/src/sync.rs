@@ -10,8 +10,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use impala_crypto::{OsRandom, StorageUsage, SyncKey, hex_decode, hex_encode};
 use impala_sync::api::{ServerMessage, WS_PING_INTERVAL_MS, WS_PING_MESSAGE, parse_server_message};
 use impala_sync::{
-    Endpoint, LocalBlob, PageTexts, PassReport, StoreError, SyncClient, SyncError, SyncState, SyncStore, WsAction, is_uploadable,
-    reconnect_delay_ms, retry_delay_ms, should_compact_cloud,
+    Endpoint, LocalBlob, PageTexts, PassReport, StoreError, SyncClient, SyncError, SyncState, SyncStore, WsAction,
+    is_uploadable, reconnect_delay_ms, retry_delay_ms, should_compact_cloud,
 };
 use js_sys::{Array, Function, Object, Promise, Uint8Array};
 use serde_json::{Value, json};
@@ -236,9 +236,7 @@ impl SyncCore {
         derived_key: Option<String>,
     ) -> Result<SyncCore, JsError> {
         let key = SyncKey::parse(&sync_key).map_err(|e| JsError::new(&e.to_string()))?;
-        let raw = derived_key
-            .and_then(|hex| hex_decode(&hex))
-            .and_then(|bytes| <[u8; 32]>::try_from(bytes).ok());
+        let raw = derived_key.and_then(|hex| hex_decode(&hex)).and_then(|bytes| <[u8; 32]>::try_from(bytes).ok());
         let creds = match raw {
             Some(raw) => key.credentials_with(raw),
             None => key.derive(),

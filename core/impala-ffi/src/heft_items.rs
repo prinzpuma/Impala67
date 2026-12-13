@@ -12,6 +12,7 @@ use serde_json::Value;
 
 use crate::heft::{HeftImage, HeftShape, HeftStroke, HeftText};
 use crate::heft_build::*;
+use crate::view::StateReads;
 use crate::{CoreError, ImpalaCore, invalid};
 
 mod types;

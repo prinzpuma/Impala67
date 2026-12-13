@@ -8,6 +8,7 @@ use impala_heft::undo::inverse;
 
 use crate::heft::{HeftImage, HeftStroke, HeftText};
 use crate::heft_items::*;
+use crate::view::StateReads;
 use crate::{CoreError, Inner, LAST_HEFT_PAGE, invalid, rule};
 
 /// Regelverstoß beim Heft → Fehler an der Grenze (Texte wie bisher).

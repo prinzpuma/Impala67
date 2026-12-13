@@ -11,23 +11,64 @@ use crate::ops::{HeftOp, Item, ItemKind};
 /// Eine Änderung an einem Heft; `page` ist die Heftseite.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Change {
-    AddStroke { page: String, stroke: StrokeInput },
-    SetStroke { page: String, stroke: StrokeInput },
-    RemoveStrokes { page: String, ids: Vec<String> },
-    AddImage { page: String, image: ImageInput },
-    SetImage { page: String, image: ImageInput },
-    RemoveImages { page: String, ids: Vec<String> },
-    AddText { page: String, text: TextInput },
-    SetText { page: String, text: TextInput },
-    RemoveTexts { page: String, ids: Vec<String> },
+    AddStroke {
+        page: String,
+        stroke: StrokeInput,
+    },
+    SetStroke {
+        page: String,
+        stroke: StrokeInput,
+    },
+    RemoveStrokes {
+        page: String,
+        ids: Vec<String>,
+    },
+    AddImage {
+        page: String,
+        image: ImageInput,
+    },
+    SetImage {
+        page: String,
+        image: ImageInput,
+    },
+    RemoveImages {
+        page: String,
+        ids: Vec<String>,
+    },
+    AddText {
+        page: String,
+        text: TextInput,
+    },
+    SetText {
+        page: String,
+        text: TextInput,
+    },
+    RemoveTexts {
+        page: String,
+        ids: Vec<String>,
+    },
     /// Neue Seite an Stelle `at` (`None`: hinten); Papier ohne Angabe `lined`.
-    AddPage { at: Option<u32>, page: String, paper: Option<String> },
-    RemovePage { page: String },
+    AddPage {
+        at: Option<u32>,
+        page: String,
+        paper: Option<String>,
+    },
+    RemovePage {
+        page: String,
+    },
     /// Neue Reihenfolge; genau die Seiten des Hefts.
-    SetPageOrder { order: Vec<String> },
-    SetPaper { page: String, paper: String },
+    SetPageOrder {
+        order: Vec<String>,
+    },
+    SetPaper {
+        page: String,
+        paper: String,
+    },
     /// Erkannten bzw. eingegebenen Seitentext setzen (für die Suche).
-    SetPageText { page: String, text: String },
+    SetPageText {
+        page: String,
+        text: String,
+    },
 }
 
 /// Papiername der PWA (`lined`, `grid`, `dots`, `blank`); anderes ist nicht erlaubt.
@@ -149,8 +190,7 @@ pub fn change_ops(doc: &HeftDoc, changes: Vec<Change>) -> Result<Vec<HeftOp>, Ed
 /// Seite `page` an Stelle `to` schieben; schon dort: nichts zu tun.
 pub fn move_page_ops(doc: &HeftDoc, page_id: &str, to: u32) -> Result<Vec<HeftOp>, EditError> {
     let mut order: Vec<String> = doc.pages.iter().map(|p| p.id.clone()).collect();
-    let from =
-        order.iter().position(|p| p == page_id).ok_or_else(|| invalid(format!("Keine Heftseite {page_id}")))?;
+    let from = order.iter().position(|p| p == page_id).ok_or_else(|| invalid(format!("Keine Heftseite {page_id}")))?;
     if from == to as usize {
         return Ok(Vec::new());
     }

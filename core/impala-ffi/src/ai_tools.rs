@@ -95,7 +95,8 @@ impl Env<'_> {
         };
         let args = json!({ "kind": "search", "query": query });
         let mut out = json!({ "info": info });
-        if let Some((Value::Object(k), _)) = impala_tools::run(&mut guard(self.core).session, &self.ctx(), "inspect", &args)
+        if let Some((Value::Object(k), _)) =
+            impala_tools::run(&mut guard(self.core).session, &self.ctx(), "inspect", &args)
             && let Some(o) = out.as_object_mut()
         {
             o.extend(k);

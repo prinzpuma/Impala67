@@ -10,7 +10,8 @@ use impala_srs::Timestamp;
 use serde_json::Value;
 
 use crate::commands::rule_error;
-use crate::{CoreError, ImpalaCore, Inner, not_found};
+use crate::view::StateReads;
+use crate::{CoreError, ImpalaCore, Inner};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum CardStage {
@@ -100,10 +101,6 @@ fn fuzz_sample() -> f64 {
 }
 
 impl Inner {
-    pub(crate) fn card(&self, id: &str) -> Result<&Card, CoreError> {
-        self.model.state().cards.get(id).ok_or_else(|| not_found("card", id))
-    }
-
     /// Neuer Stapel-Name wird erst angelegt (wie der Karten-Editor der PWA).
     pub(crate) fn ensure_deck(&mut self, deck: &str) -> Result<(), CoreError> {
         self.run_command(DeckCommand::Ensure { name: deck.to_owned() })
@@ -183,7 +180,8 @@ impl ImpalaCore {
         let mut inner = self.lock();
         let now = wall_now();
         let review_id = uuid::Uuid::new_v4().to_string();
-        let rate = ReviewCommand::Rate { id: card_id.clone(), grade, now, fuzz: fuzz_sample(), review_id: review_id.clone() };
+        let rate =
+            ReviewCommand::Rate { id: card_id.clone(), grade, now, fuzz: fuzz_sample(), review_id: review_id.clone() };
         let event = inner.command_event(&rate)?;
         // Stand vor der Bewertung für „Rückgängig“ (wie `undoStack` in `web/extras.js`).
         let card = inner.card(&card_id)?;

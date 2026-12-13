@@ -7,6 +7,7 @@ use serde_json::{Value, json};
 
 use crate::heft::{HeftPageData, page_data};
 use crate::heft_items::HeftEdit;
+use crate::view::StateReads;
 use crate::{CoreError, ImpalaCore, invalid};
 
 #[uniffi::export]
@@ -35,7 +36,7 @@ impl ImpalaCore {
 #[uniffi::export]
 pub fn heft_snapshot_first_page(snapshot: String) -> Option<HeftPageData> {
     let value: Value = serde_json::from_str(&snapshot).ok()?;
-    HeftDoc::from_value(value).pages.first().map(page_data)
+    HeftDoc::from_value(value).pages.first().map(|p| page_data(p))
 }
 
 #[cfg(test)]

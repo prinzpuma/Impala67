@@ -23,11 +23,46 @@ pub const ICON_COLORS: &[&str] = &["", "accent", "blue", "violet", "green", "ora
 
 /// Kuratierte SVG-Symbole für den Icon-Picker (alle in `web/icons.svg` vorhanden).
 pub const PICKER_ICONS: &[&str] = &[
-    "note", "file", "notebook", "folder", "book", "book-open", "library", "graduation",
-    "laptop", "zap", "plug", "ruler", "flask", "atom", "layers", "magnet",
-    "brain", "bulb", "flame", "target", "star", "sparkles", "rocket", "cards",
-    "calendar", "clock", "chart", "grid", "link", "film", "headphones", "cart",
-    "pin", "lock", "coffee", "sprout", "mountain", "palette", "gamepad", "hand",
+    "note",
+    "file",
+    "notebook",
+    "folder",
+    "book",
+    "book-open",
+    "library",
+    "graduation",
+    "laptop",
+    "zap",
+    "plug",
+    "ruler",
+    "flask",
+    "atom",
+    "layers",
+    "magnet",
+    "brain",
+    "bulb",
+    "flame",
+    "target",
+    "star",
+    "sparkles",
+    "rocket",
+    "cards",
+    "calendar",
+    "clock",
+    "chart",
+    "grid",
+    "link",
+    "film",
+    "headphones",
+    "cart",
+    "pin",
+    "lock",
+    "coffee",
+    "sprout",
+    "mountain",
+    "palette",
+    "gamepad",
+    "hand",
 ];
 
 fn valid_color(c: &str) -> bool {
@@ -58,11 +93,7 @@ pub fn format_page_icon(name: &str, color: &str) -> String {
         return String::new();
     }
     let color = color.trim();
-    if !color.is_empty() && valid_color(color) {
-        format!("svg:{name}:{color}")
-    } else {
-        format!("svg:{name}")
-    }
+    if !color.is_empty() && valid_color(color) { format!("svg:{name}:{color}") } else { format!("svg:{name}") }
 }
 
 fn strip_vs(s: &str) -> String {

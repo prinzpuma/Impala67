@@ -38,7 +38,11 @@ fn pack_runs(text: &str) -> String {
     let mut out = String::new();
     for r in impala_markdown::inline_runs(text) {
         let s = &r.style;
-        let bits = s.bold as u8 | (s.italic as u8) << 1 | (s.strike as u8) << 2 | (s.underline as u8) << 3 | (s.code as u8) << 4;
+        let bits = s.bold as u8
+            | (s.italic as u8) << 1
+            | (s.strike as u8) << 2
+            | (s.underline as u8) << 3
+            | (s.code as u8) << 4;
         let kind = match r.kind {
             InlineKind::Text => 't',
             InlineKind::Marker => 'm',
@@ -48,7 +52,14 @@ fn pack_runs(text: &str) -> String {
             out.push('\u{1}');
         }
         let opt = |o: &Option<String>| o.as_deref().unwrap_or("").to_owned();
-        out.push_str(&format!("{}\u{2}{}\u{2}{kind}\u{2}{bits}\u{2}{}\u{2}{}\u{2}{}", r.start, r.end, opt(&s.color), opt(&s.bg), opt(&s.link)));
+        out.push_str(&format!(
+            "{}\u{2}{}\u{2}{kind}\u{2}{bits}\u{2}{}\u{2}{}\u{2}{}",
+            r.start,
+            r.end,
+            opt(&s.color),
+            opt(&s.bg),
+            opt(&s.link)
+        ));
     }
     out
 }

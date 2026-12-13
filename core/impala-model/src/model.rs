@@ -8,6 +8,7 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 
 use impala_heft::HeftDoc;
+use impala_shared::Shared;
 use impala_storage::checkpoint::HeftPart;
 use impala_storage::checkpoint::{self, HeftJson, LoadedTyped, Reject};
 use impala_storage::{Error, LogInfo, PartKind, Storage, StorageExt};
@@ -18,6 +19,7 @@ use crate::js::{self, Object};
 use crate::order::{self, OrderTimes};
 use crate::reduce::{Effects, Live};
 use crate::types::{CoreOnly, Page, State};
+use crate::view::ModelView;
 
 /// Events je Lesezugriff, wenn [`Model::save_checkpoint`] die neuen IDs prüft.
 const CHECKPOINT_SCAN: usize = 2000;
@@ -114,7 +116,7 @@ pub struct Model {
     /// Bilder, die noch nicht als Checkpoint-Teil liegen.
     dirty_blobs: BTreeSet<String>,
     payload_loaded: bool,
-    heft_updated: HashMap<String, String>,
+    heft_updated: Shared<HashMap<String, String>>,
     checkpoint_info: Option<CheckpointInfo>,
     base_seq: u64,
     loaded_seq: u64,
@@ -143,7 +145,7 @@ impl Default for Model {
             blob_sizes: BTreeMap::new(),
             dirty_blobs: BTreeSet::new(),
             payload_loaded: true,
-            heft_updated: HashMap::new(),
+            heft_updated: Shared::default(),
             checkpoint_info: None,
             base_seq: 0,
             loaded_seq: 0,
@@ -171,12 +173,13 @@ impl State {
                 o.insert("name".into(), Value::from("Impala AI"));
             }
         }
-        for pg in self.pages.values_mut() {
-            if !pg.truthy("created") {
+        self.pages.update_where(
+            |pg| !pg.truthy("created"),
+            |pg| {
                 let created = js::or(pg.get("updated").as_ref()).cloned().unwrap_or_else(|| Value::from(now));
                 pg.set("created", created);
-            }
-        }
+            },
+        );
     }
 
     /// Gespeicherten Zustand übernehmen (`restorePersistedState`) samt Altlast-Reparaturen.
@@ -579,7 +582,7 @@ impl Model {
             return Ok(CheckpointPrep::Done(CheckpointSave::Unchanged));
         }
         let mut sizes: Object = self.blob_sizes.iter().map(|(h, n)| (h.clone(), Value::from(*n))).collect();
-        for (h, d) in &self.state.hefte.blobs {
+        for (h, d) in self.state.hefte.blobs.iter() {
             if !sizes.get(h).and_then(Value::as_u64).is_some_and(|n| n > 0) {
                 sizes.insert(h.clone(), Value::from(js::len16(d)));
             }
@@ -684,7 +687,7 @@ impl Model {
         let keep: HashSet<&str> = keep.iter().map(String::as_str).collect();
         let before = self.state.hefte.blobs.len();
         let (sizes, dirty) = (&self.blob_sizes, &self.dirty_blobs);
-        self.state.hefte.blobs.retain(|h, _| keep.contains(h.as_str()) || dirty.contains(h) || !sizes.contains_key(h));
+        self.state.hefte.blobs.retain(|h| keep.contains(h.as_str()) || dirty.contains(h) || !sizes.contains_key(h));
         let released = before - self.state.hefte.blobs.len();
         if released > 0 {
             self.payload_loaded = false;
@@ -698,7 +701,7 @@ impl Model {
         let mut n = 0;
         for h in gone {
             let known = self.blob_sizes.remove(h).is_some();
-            let loaded = self.state.hefte.blobs.remove(h).is_some();
+            let loaded = self.state.hefte.blobs.remove(h);
             self.dirty_blobs.remove(h);
             n += usize::from(known || loaded);
         }
@@ -720,13 +723,13 @@ impl Model {
                 t.iter()
                     .filter(|h| {
                         self.blob_sizes.contains_key(*h)
-                            && !self.state.hefte.blobs.contains_key(*h)
+                            && !self.state.hefte.blobs.contains_key(h)
                             && seen.insert(h.as_str())
                     })
                     .cloned()
                     .collect()
             }
-            None => self.blob_sizes.keys().filter(|h| !self.state.hefte.blobs.contains_key(*h)).cloned().collect(),
+            None => self.blob_sizes.keys().filter(|h| !self.state.hefte.blobs.contains_key(h)).cloned().collect(),
         }
     }
 
@@ -756,7 +759,7 @@ impl Model {
         for h in needed {
             // Lesefehler wie im JS: das Bild gilt als fehlend und wird im Log gesucht.
             if let Ok(Some(data)) = storage.part(PartKind::HeftBlob, &h) {
-                self.state.hefte.blobs.entry(h).or_insert(data);
+                self.state.hefte.blobs.insert_if_absent(&h, || data);
             } else {
                 missing.insert(h);
             }
@@ -778,7 +781,7 @@ impl Model {
                     if !self.dirty_blobs.contains(h) {
                         self.dirty_blobs.insert(h.to_owned());
                     }
-                    self.state.hefte.blobs.entry(h.to_owned()).or_insert_with(|| d.to_owned());
+                    self.state.hefte.blobs.insert_if_absent(h, || d.to_owned());
                 }
             }
             for h in missing {
@@ -793,25 +796,18 @@ impl Model {
 
     /// Effektiver Änderungszeitpunkt einer Seite: bei Heften das Maximum aus Seiten-`updated` und `heft_updated`.
     pub fn page_updated<'a>(&'a self, page: &'a Page) -> &'a str {
-        let p = page.updated();
-        match self.heft_updated.get(page.id()) {
-            Some(h) if h.as_str() > p => h.as_str(),
-            _ => p,
-        }
+        crate::view::page_updated(&self.heft_updated, page)
     }
 
-    /// „Zuletzt bearbeitet“ – eine Regel für Startseite, Link-Menü und Befehlspalette: aktive Seiten
-    /// ohne Konfliktkopien, die `keep` gelten lässt, neueste Änderung (bei Heften auch die Striche) zuerst.
+    /// „Zuletzt bearbeitet“, siehe [`ModelView::recent_pages`].
     pub fn recent_pages(&self, limit: usize, keep: impl Fn(&Page) -> bool) -> Vec<&Page> {
-        let mut pages: Vec<&Page> = self
-            .state
-            .active_pages()
-            .into_iter()
-            .filter(|p| !p.id().starts_with("conflictpg-") && !p.truthy("isConflict") && keep(p))
-            .collect();
-        pages.sort_by(|a, b| self.page_updated(b).cmp(self.page_updated(a)));
-        pages.truncate(limit);
-        pages
+        crate::view::recent_pages(&self.state, &self.heft_updated, limit, keep)
+    }
+
+    /// Schnappschuss zum Lesen: kostet nur Zählerstände (der Zustand ist geteilt, siehe
+    /// [`State`]) und bleibt unverändert, während das Modell weiterläuft.
+    pub fn view(&self) -> ModelView {
+        ModelView::new(self.state.clone(), self.heft_updated.clone(), self.revision, self.replay_ordered)
     }
 
     /// Kennzahlen eines Hefts (`S.heftMeta[pageId]`).

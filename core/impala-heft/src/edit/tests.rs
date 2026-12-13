@@ -16,7 +16,14 @@ fn doc() -> HeftDoc {
 }
 
 fn stroke(id: &str) -> StrokeInput {
-    StrokeInput { id: id.into(), tool: "pen".into(), color: "#111".into(), size: 0.0, points: vec![1.0, 2.0, 0.5], shape: None }
+    StrokeInput {
+        id: id.into(),
+        tool: "pen".into(),
+        color: "#111".into(),
+        size: 0.0,
+        points: vec![1.0, 2.0, 0.5],
+        shape: None,
+    }
 }
 
 #[test]

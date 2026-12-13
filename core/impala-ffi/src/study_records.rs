@@ -13,8 +13,8 @@ use std::sync::Arc;
 use crate::zone::{DeviceZone, local_zone};
 use crate::{CoreError, ImpalaCore};
 
-mod learning_time;
 mod extras;
+mod learning_time;
 pub use learning_time::*;
 
 // ---------------------------------------------------------------------------
@@ -93,7 +93,8 @@ pub struct HomeArticleInput {
 
 fn article_info(a: &HomeArticle) -> HomeArticleInfo {
     let Article { id, day, created, updated, read_at, title, body, topics, focus, sources } = Article::from_record(a);
-    let sources = sources.into_iter().map(|s| ArticleSource { id: s.id, title: s.title, archived: s.archived }).collect();
+    let sources =
+        sources.into_iter().map(|s| ArticleSource { id: s.id, title: s.title, archived: s.archived }).collect();
     HomeArticleInfo { id, day, created, updated, read_at, title, body, topics, focus, sources }
 }
 
@@ -230,4 +231,3 @@ impl ImpalaCore {
 
 #[cfg(test)]
 mod tests;
-

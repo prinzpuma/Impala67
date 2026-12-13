@@ -9,9 +9,36 @@ use impala_search::{NoteDoc, NoteIndex};
 use std::collections::HashSet;
 
 use crate::model::Model;
+use crate::types::State;
+use crate::view::ModelView;
+
+/// Woraus der Index liest: das Modell selbst oder ein Schnappschuss davon.
+pub trait SearchSource {
+    fn state(&self) -> &State;
+    /// Gleicher Wert = gleicher Zustand (der Index ist dann aktuell).
+    fn revision(&self) -> u64;
+}
+
+impl SearchSource for Model {
+    fn state(&self) -> &State {
+        Model::state(self)
+    }
+    fn revision(&self) -> u64 {
+        Model::revision(self)
+    }
+}
+
+impl SearchSource for ModelView {
+    fn state(&self) -> &State {
+        ModelView::state(self)
+    }
+    fn revision(&self) -> u64 {
+        ModelView::revision(self)
+    }
+}
 
 /// Handschrift-Text eines Hefts (wie `heftMeta.ocrText`), ohne die übrigen Kennzahlen zu rechnen.
-fn ocr_text(model: &Model, id: &str) -> String {
+fn ocr_text(model: &impl SearchSource, id: &str) -> String {
     model.state().hefte.get(id).map_or_else(String::new, |doc| {
         doc.pages.iter().map(|p| p.ocr_text.as_str()).filter(|t| !t.is_empty()).collect::<Vec<_>>().join("\n")
     })
@@ -33,7 +60,7 @@ impl NoteSearch {
 
     /// Index an den Zustand angleichen. Unveränderte Seiten (gleicher Stempel, Titel, OCR-Text)
     /// werden nicht kopiert – vorher lief vor JEDER Suche eine Kopie aller Seiteninhalte.
-    pub fn refresh(&mut self, model: &Model) {
+    pub fn refresh(&mut self, model: &impl SearchSource) {
         if self.synced == Some(model.revision()) {
             return;
         }
@@ -77,7 +104,7 @@ impl NoteSearch {
 
     /// Rücklinks (`backlinksOf`) aus dem Index: der Inhalt jeder Seite liegt dort schon klein
     /// geschrieben. [`crate::types::State::backlinks_of`] schrieb bei jeder Abfrage alle Seiten neu klein.
-    pub fn backlinks(&mut self, model: &Model, id: &str) -> Vec<String> {
+    pub fn backlinks(&mut self, model: &impl SearchSource, id: &str) -> Vec<String> {
         let Some(title) = model.state().pages.get(id).map(|p| p.title().to_owned()) else { return Vec::new() };
         if !impala_markdown::has_backlinks(&title) {
             return Vec::new();
@@ -87,7 +114,7 @@ impl NoteSearch {
     }
 
     /// Suche (`searchNotes`); `include_archived`: auch archivierte Seiten.
-    pub fn search(&mut self, model: &Model, query: &str, include_archived: bool) -> Vec<NoteHit> {
+    pub fn search(&mut self, model: &impl SearchSource, query: &str, include_archived: bool) -> Vec<NoteHit> {
         self.refresh(model);
         self.index.search(query, include_archived)
     }

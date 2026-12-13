@@ -84,7 +84,9 @@ fn find_heft(state: &State, name: &str) -> Option<String> {
     active
         .iter()
         .find(|p| p.is_heft() && lower(p.title()) == want)
-        .or_else(|| state.find_page(name, false).filter(|p| p.is_heft()).and_then(|p| active.iter().find(|a| a.id() == p.id())))
+        .or_else(|| {
+            state.find_page(name, false).filter(|p| p.is_heft()).and_then(|p| active.iter().find(|a| a.id() == p.id()))
+        })
         .map(|p| p.id().to_owned())
 }
 
@@ -113,7 +115,13 @@ impl Tools<'_> {
         titles.sort();
         let twins: BTreeSet<String> = titles.windows(2).filter(|w| w[0] == w[1]).map(|w| w[0].clone()).collect();
         let mut budget = LIST_MAX;
-        fn walk(state: &State, folder: Option<&str>, twins: &BTreeSet<String>, budget: &mut usize, depth: usize) -> Vec<Value> {
+        fn walk(
+            state: &State,
+            folder: Option<&str>,
+            twins: &BTreeSet<String>,
+            budget: &mut usize,
+            depth: usize,
+        ) -> Vec<Value> {
             let mut out = vec![];
             for e in gn_shelf(state, folder, "all", "").items {
                 if *budget == 0 {
@@ -190,7 +198,8 @@ impl Tools<'_> {
 
     pub(crate) fn library_folder_create(&mut self, a: &Value) -> Res {
         let mut parent = find_folder(self.host.model().state(), &arg(a, "parent"))?;
-        let parts: Vec<String> = arg(a, "folder").split('/').map(|p| p.trim().to_owned()).filter(|p| !p.is_empty()).collect();
+        let parts: Vec<String> =
+            arg(a, "folder").split('/').map(|p| p.trim().to_owned()).filter(|p| !p.is_empty()).collect();
         if parts.is_empty() {
             return fail("Ordnername fehlt.");
         }
@@ -287,6 +296,8 @@ impl Tools<'_> {
         };
         let title = self.page_json(&id)["title"].clone();
         self.ev("pageUpdate", json!({ "id": id, "patch": patch }))?;
-        Ok(json!({ "ok": true, "title": title, "cover": if img.is_empty() { Value::from(color) } else { Value::from("Bild") } }))
+        Ok(
+            json!({ "ok": true, "title": title, "cover": if img.is_empty() { Value::from(color) } else { Value::from("Bild") } }),
+        )
     }
 }

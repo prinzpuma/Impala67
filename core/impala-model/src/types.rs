@@ -5,6 +5,7 @@ use std::fmt;
 use std::marker::PhantomData;
 
 use impala_heft::{HeftDoc, Hefte};
+use impala_shared::Shared;
 use impala_storage::checkpoint::{self, ParsedState, StateDeserialize};
 use serde::de::{Deserialize, DeserializeSeed, Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 use serde::ser::{Serialize, SerializeMap, Serializer};
@@ -340,7 +341,9 @@ pub fn default_settings() -> Settings {
     }
 }
 
-/// Der gespeicherte Zustand.
+/// Der gespeicherte Zustand. `clone()` ist billig: Alle großen Teile sind geteilt (`JsMap`,
+/// `Hefte`, [`Shared`]) und werden erst beim Ändern kopiert – Grundlage der Schnappschüsse,
+/// aus denen die nativen Apps lesen, ohne auf die Kern-Sperre zu warten.
 #[derive(Debug, Clone, PartialEq)]
 pub struct State {
     pub pages: JsMap<Page>,
@@ -349,7 +352,7 @@ pub struct State {
     pub learning_sessions: JsMap<LearningSession>,
     pub chat_sessions: JsMap<ChatSession>,
     pub home_articles: JsMap<HomeArticle>,
-    pub settings: Settings,
+    pub settings: Shared<Settings>,
     pub decks: JsMap<Deck>,
     pub workspaces: JsMap<Workspace>,
     pub gn_folders: JsMap<GnFolder>,
@@ -358,8 +361,8 @@ pub struct State {
     /// Synchronisierte Tabs (Seiten-IDs, `chat:<id>`, `nlm:main`, `anki:main`).
     pub tabs: Vec<String>,
     pub active_tab_id: Option<String>,
-    pub reviews: Vec<Review>,
-    pub telemetry: Vec<Telemetry>,
+    pub reviews: Shared<Vec<Review>>,
+    pub telemetry: Shared<Vec<Telemetry>>,
     /// `heftDocs` und `heftBlobs`.
     pub hefte: Hefte,
 }
@@ -386,15 +389,15 @@ impl Default for State {
             learning_sessions: JsMap::new(),
             chat_sessions: JsMap::new(),
             home_articles: JsMap::new(),
-            settings: default_settings(),
+            settings: default_settings().into(),
             decks,
             workspaces,
             gn_folders: JsMap::new(),
             tree_open: JsMap::new(),
             tabs: Vec::new(),
             active_tab_id: None,
-            reviews: Vec::new(),
-            telemetry: Vec::new(),
+            reviews: Shared::default(),
+            telemetry: Shared::default(),
             hefte: Hefte::default(),
         }
     }
@@ -408,7 +411,7 @@ fn list_of<T: for<'de> Deserialize<'de>>(v: Value) -> Vec<T> {
     }
 }
 
-fn map_of<T: for<'de> Deserialize<'de>>(v: Value) -> JsMap<T> {
+fn map_of<T: for<'de> Deserialize<'de> + Clone>(v: Value) -> JsMap<T> {
     JsMap::deserialize(v).unwrap_or_default()
 }
 
@@ -438,8 +441,8 @@ impl State {
         }
         if let Some(v) = take("settings") {
             s.settings = match v {
-                Value::Object(o) => Settings::from_object(o),
-                _ => Settings::default(),
+                Value::Object(o) => Settings::from_object(o).into(),
+                _ => Shared::default(),
             };
         }
         if let Some(v) = take("decks") {
@@ -464,10 +467,10 @@ impl State {
             s.active_tab_id = v.as_str().map(str::to_owned);
         }
         if let Some(v) = take("reviews") {
-            s.reviews = list_of(v);
+            s.reviews = list_of(v).into();
         }
         if let Some(v) = take("telemetry") {
-            s.telemetry = list_of(v);
+            s.telemetry = list_of(v).into();
         }
         if let Some(Value::Object(docs)) = take("heftDocs") {
             for (k, d) in docs {
@@ -688,12 +691,12 @@ impl<'de> DeserializeSeed<'de> for HeftDocsInto<'_> {
     }
 }
 
-struct HeftBlobsInto<'a>(&'a mut std::collections::BTreeMap<String, String>);
+struct HeftBlobsInto<'a>(&'a mut impala_heft::Blobs);
 
 impl<'de> DeserializeSeed<'de> for HeftBlobsInto<'_> {
     type Value = ();
     fn deserialize<D: Deserializer<'de>>(self, d: D) -> Result<Self::Value, D::Error> {
-        struct V<'a>(&'a mut std::collections::BTreeMap<String, String>);
+        struct V<'a>(&'a mut impala_heft::Blobs);
         impl<'de> Visitor<'de> for V<'_> {
             type Value = ();
             fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
@@ -755,15 +758,15 @@ impl StateDeserialize for State {
                         "learningSessions" => s.learning_sessions = a.next_value::<DirectJsMap<LearningSession>>()?.0,
                         "chatSessions" => s.chat_sessions = a.next_value::<DirectJsMap<ChatSession>>()?.0,
                         "homeArticles" => s.home_articles = a.next_value::<DirectJsMap<HomeArticle>>()?.0,
-                        "settings" => s.settings = a.next_value::<SettingsOrDefault>()?.0,
+                        "settings" => s.settings = a.next_value::<SettingsOrDefault>()?.0.into(),
                         "decks" => s.decks = a.next_value::<DirectJsMap<Deck>>()?.0,
                         "workspaces" => s.workspaces = a.next_value::<DirectJsMap<Workspace>>()?.0,
                         "gnFolders" => s.gn_folders = a.next_value::<DirectJsMap<GnFolder>>()?.0,
                         "treeOpen" => s.tree_open = a.next_value::<DirectJsMap<bool>>()?.0,
                         "tabs" => s.tabs = a.next_value::<TabsVec>()?.0,
                         "activeTabId" => s.active_tab_id = a.next_value::<OptString>()?.0,
-                        "reviews" => s.reviews = a.next_value::<DirectVec<Review>>()?.0,
-                        "telemetry" => s.telemetry = a.next_value::<DirectVec<Telemetry>>()?.0,
+                        "reviews" => s.reviews = a.next_value::<DirectVec<Review>>()?.0.into(),
+                        "telemetry" => s.telemetry = a.next_value::<DirectVec<Telemetry>>()?.0.into(),
                         "heftDocs" => a.next_value_seed(HeftDocsInto(&mut s.hefte))?,
                         "heftBlobs" => a.next_value_seed(HeftBlobsInto(&mut s.hefte.blobs))?,
                         _ => {

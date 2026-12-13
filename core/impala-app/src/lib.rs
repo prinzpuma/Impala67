@@ -16,15 +16,17 @@ mod tests;
 mod tools;
 
 pub use changes::{Changes, content_only, probe_event};
+pub use conflicts::open_conflicts;
 pub use drive_store::{DriveAdapter, DriveClock};
 pub use error::AppError;
 pub use handle::SessionHandle;
 pub use remote::RemoteImport;
+pub use storage_care::storage_check;
 pub use sync_store::SyncAdapter;
 
 use impala_heft::HeftOp;
 use impala_model::clock::Clock;
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 
 use impala_model::search::{NoteHit, NoteSearch};
 use impala_model::{Dispatched, Model};
@@ -50,8 +52,9 @@ const DEVICE_ID_KEY: &str = "deviceId";
 pub struct Session {
     pub storage: SqliteStorage,
     pub model: Model,
-    /// Such-Cache unter eigener kleiner Sperre: Suchen geht auch unter einer Lesesperre der Sitzung.
-    search: Mutex<NoteSearch>,
+    /// Such-Cache unter eigener kleiner Sperre: Suchen geht auch unter einer Lesesperre der Sitzung
+    /// und aus einem Schnappschuss ([`Session::search_index`]).
+    search: Arc<Mutex<NoteSearch>>,
     pub clock: Clock,
     pub load: LoadSummary,
     /// Noch nicht gemeldete Änderungen.
@@ -71,7 +74,7 @@ impl Session {
         let mut session = Session {
             storage,
             model: Model::new(),
-            search: Mutex::new(NoteSearch::new()),
+            search: Arc::default(),
             clock: Clock::default(),
             load: LoadSummary::default(),
             pending: Changes::default(),
@@ -85,6 +88,11 @@ impl Session {
     /// Volltextsuche über Titel, Inhalt und Handschrift-Text (frischt den Index bei Bedarf auf).
     pub fn search(&self, query: &str, include_archived: bool) -> Vec<NoteHit> {
         self.search.lock().unwrap_or_else(|e| e.into_inner()).search(&self.model, query, include_archived)
+    }
+
+    /// Der Such-Cache selbst, geteilt mit Schnappschüssen: Ein Index, egal von wo gesucht wird.
+    pub fn search_index(&self) -> Arc<Mutex<NoteSearch>> {
+        Arc::clone(&self.search)
     }
 
     /// Seiten, die per `[[Titel]]` auf diese verweisen.
@@ -114,7 +122,7 @@ impl Session {
         let (model, report) = Model::load(&mut self.storage, &now)?;
         self.clock.observe(&report.max_time);
         self.model = model;
-        *self.search.get_mut().unwrap_or_else(|e| e.into_inner()) = NoteSearch::new();
+        *self.search.lock().unwrap_or_else(|e| e.into_inner()) = NoteSearch::new();
         self.load = LoadSummary {
             event_count: report.count,
             max_seq: report.max_seq,

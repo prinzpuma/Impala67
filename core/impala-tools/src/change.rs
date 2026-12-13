@@ -296,8 +296,10 @@ impl Tools<'_> {
             results.push(entry);
         }
         let changes = before.undo_set(self.host.model());
-        let count: usize =
-            ["pages", "cards", "decks", "heftDocs", "gnFolders"].iter().map(|k| changes[*k].as_array().map_or(0, Vec::len)).sum();
+        let count: usize = ["pages", "cards", "decks", "heftDocs", "gnFolders"]
+            .iter()
+            .map(|k| changes[*k].as_array().map_or(0, Vec::len))
+            .sum();
         (json!({ "ok": true, "operations": results.len(), "changedObjects": count, "results": results }), Some(changes))
     }
 }
@@ -437,7 +439,9 @@ fn validate_op(op: &Value) -> Option<&'static str> {
         }
         "deck.trash" => return (!has_text(op, &["deck"])).then_some("Stapel fehlt"),
         "page.cover" => {
-            if has_text(op, &["title"]) && (has_text(op, &["color", "cover_img"]) || op.get("remove").is_some_and(truthy)) {
+            if has_text(op, &["title"])
+                && (has_text(op, &["color", "cover_img"]) || op.get("remove").is_some_and(truthy))
+            {
                 return None;
             }
             "braucht title und image, color oder remove"

@@ -115,7 +115,7 @@ fn main() {
     );
     let mut page = HeftPage::empty("p", Paper::Lined);
     page.strokes = strokes.clone();
-    let doc = HeftDoc { pages: vec![page], ..Default::default() };
+    let doc = HeftDoc { pages: vec![page.into()], ..Default::default() };
     let shadow = Shadow::of(&doc);
     let mut next = doc.clone();
     next.pages[0].strokes.push(Stroke { id: "neu".into(), pts: vec![Point::new(1.0, 1.0, 0.5)], ..Default::default() });

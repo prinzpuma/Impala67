@@ -225,7 +225,7 @@ impl State {
         let (mut used_new, mut used_rev): (DeckUsage<'s>, DeckUsage<'s>) = Default::default();
         let mut fresh = HashSet::new();
         // Nicht chronologisch: Sync hängt ältere Einträge hinten an, darum ganz durchlaufen.
-        for r in &self.reviews {
+        for r in self.reviews.iter() {
             let t = r.t();
             if !js::lt(t, &cut) && !r.truthy("learning") {
                 let d = self.review_deck(r);
@@ -389,11 +389,7 @@ impl State {
 
         let mut per_deck: HashMap<&'a str, Bucket> = HashMap::new();
         for c in self.cards.values() {
-            if c.is_trashed()
-                || self.is_card_archived(c)
-                || c.is_suspended()
-                || !c.srs().is_some_and(js::truthy)
-            {
+            if c.is_trashed() || self.is_card_archived(c) || c.is_suspended() || !c.srs().is_some_and(js::truthy) {
                 continue;
             }
             let d = due_ref(c);
@@ -599,7 +595,8 @@ mod tests {
                 learning: Some(false),
                 ..Default::default()
             },
-        ];
+        ]
+        .into();
 
         fn make_opts(name: &str, now: Timestamp, overlearn_lock: bool, mix: bool) -> StudyOptions<'_> {
             let mut o = StudyOptions::with_offset(Some(name), now, 60);

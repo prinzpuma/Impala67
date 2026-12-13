@@ -59,13 +59,16 @@ mod telemetry;
 mod ui;
 mod zone;
 
-mod views;
 mod core_api;
+mod view;
+#[cfg(test)]
+mod view_tests;
+mod views;
 pub use heft_items::HeftSelection;
 pub use views::*;
 
 use std::fmt;
-use std::sync::{Arc, RwLock};
+use std::sync::Arc;
 
 use impala_app::Session;
 use impala_model::command::NewPage;
@@ -74,6 +77,7 @@ use impala_storage::{ExportOptions, ImportOptions, SqliteStorage, Storage, Stora
 use serde_json::{Value, json};
 
 use crate::changes::{ChangeListener, CoreGuard, ReadGuard, guard};
+use crate::view::{Core, View};
 
 uniffi::setup_scaffolding!();
 
@@ -157,8 +161,8 @@ struct Inner {
     listener: Option<Arc<dyn ChangeListener>>,
 }
 
-/// Zustand, den [`ImpalaCore`] und ein [`sync::CloudSync`] teilen.
-type Shared = Arc<RwLock<Inner>>;
+/// Zustand, den [`ImpalaCore`] und ein [`sync::CloudSync`] teilen: Sperre plus Schnappschuss ([`Core`]).
+type Shared = Arc<Core>;
 
 impl std::ops::Deref for Inner {
     type Target = Session;
@@ -183,16 +187,18 @@ impl Inner {
     }
 }
 
-/// Der Kern einer nativen App: eine Datenbank, ein Zustand. Alle Methoden sind threadsicher
-/// (Lesen parallel, Ändern nacheinander); lange Aufrufe (Öffnen, Import, Export) gehören in einen Hintergrund-Thread.
+/// Der Kern einer nativen App: eine Datenbank, ein Zustand. Alle Methoden sind threadsicher:
+/// Ändern nacheinander, Lesen aus dem neuesten Schnappschuss ohne Warten ([`view`]). Lange Aufrufe
+/// (Öffnen, Import, Export) gehören trotzdem in einen Hintergrund-Thread.
 #[derive(uniffi::Object)]
 pub struct ImpalaCore {
     inner: Shared,
 }
 
 impl ImpalaCore {
-    fn new(inner: Inner) -> Arc<Self> {
-        Arc::new(ImpalaCore { inner: Arc::new(RwLock::new(inner)) })
+    /// `reader`: zweite Verbindung derselben Datei nur zum Lesen ([`Core::with_storage`]).
+    fn new(inner: Inner, reader: Option<SqliteStorage>) -> Arc<Self> {
+        Arc::new(ImpalaCore { inner: Arc::new(Core::new(inner, reader)) })
     }
 
     #[track_caller]
@@ -200,10 +206,21 @@ impl ImpalaCore {
         guard(&self.inner)
     }
 
-    /// Nur lesen: andere Leser (Oberfläche, Checkpoint-Vorbereitung) laufen gleichzeitig.
+    /// Lesen: der neueste Schnappschuss, ohne auf die Kern-Sperre zu warten.
+    fn read(&self) -> Arc<View> {
+        self.inner.view()
+    }
+
+    /// Unter der Lesesperre (nur, wer neben dem Zustand die Datenbank der Sitzung braucht, z. B.
+    /// die Checkpoint-Vorbereitung). Für Oberflächen-Abfragen [`Self::read`] nehmen.
     #[track_caller]
-    fn read(&self) -> ReadGuard<'_> {
+    fn read_locked(&self) -> ReadGuard<'_> {
         changes::read(&self.inner)
+    }
+
+    /// Datenbank lesen ohne die Kern-Sperre (Dateien, Verlauf, Konflikte).
+    fn with_storage<T>(&self, f: impl FnOnce(&SqliteStorage) -> T) -> T {
+        self.inner.with_storage(f)
     }
 
     fn shared(&self) -> Shared {

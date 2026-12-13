@@ -30,7 +30,12 @@ impl ImpalaCore {
     /// Kontrolle gegen doppelten oder verwaisten Speicher (Speicheranzeige). Liest alle Bild-Events
     /// einmal: nur auf Nachfrage aufrufen, nie beim Start.
     pub fn storage_check(&self) -> Result<StorageCheckInfo, CoreError> {
-        let c = self.lock().storage_check()?;
+        // Aus Schnappschuss und Lese-Verbindung: Früher hielt die Kontrolle die Schreibsperre
+        // (auf dem iPad 125–180 ms) und hielt damit die Oberfläche an.
+        let view = self.read();
+        let now = crate::cards::wall_now().to_iso();
+        let c = self
+            .with_storage(|st| impala_app::storage_check(st, view.model.state(), view.model.replay_ordered(), &now))?;
         Ok(StorageCheckInfo {
             checkpoint_copies: c.checkpoint_copies,
             checkpoint_copies_bytes: c.checkpoint_copies_bytes,

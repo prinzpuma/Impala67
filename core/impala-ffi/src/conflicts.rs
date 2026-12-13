@@ -72,16 +72,24 @@ fn info(c: &Conflict) -> ConflictInfo {
     }
 }
 
+impl ImpalaCore {
+    /// Offene Konflikte aus Schnappschuss und Lese-Verbindung (wartet nicht auf die Kern-Sperre).
+    fn open_conflicts(&self) -> Vec<Conflict> {
+        let view = self.read();
+        self.with_storage(|st| impala_app::open_conflicts(st, view.model.state()))
+    }
+}
+
 #[uniffi::export]
 impl ImpalaCore {
     /// Offene Konflikte in Anzeigereihenfolge (ältere Vormerkungen zuerst).
     pub fn conflicts(&self) -> Vec<ConflictInfo> {
-        self.read().open_conflicts().iter().map(info).collect()
+        self.open_conflicts().iter().map(info).collect()
     }
 
     /// Zahl der offenen Konflikte (Hinweis-Zähler).
     pub fn conflict_count(&self) -> u32 {
-        self.read().open_conflicts().len() as u32
+        self.open_conflicts().len() as u32
     }
 
     /// Einen Konflikt auflösen. `key` ist `ConflictInfo::key`; erlaubt sind die `choices`. Scheitert

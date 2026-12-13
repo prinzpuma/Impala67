@@ -2,9 +2,14 @@
 //! (`"0"`, `"17"` …) aufsteigend, dann alle anderen in Einfügereihenfolge. Überschreiben behält
 //! den Platz, Löschen und Neuanlegen rückt ans Ende. Davon hängen ab: welche Seite ein Titel
 //! zuerst trifft, die Reihenfolge der Lernwarteschlange bei gleicher Fälligkeit, Stapel-Umbenennungen.
+//!
+//! Tabelle und Einträge sind geteilt ([`Shared`]): `clone()` kostet nur Zählerstände, und eine
+//! Änderung kopiert nur die Tabelle (Schlüssel und Zeiger) und den einen berührten Eintrag. So
+//! bleiben Schnappschüsse des Zustands billig (native Apps lesen ohne auf die Sperre zu warten).
 
 use std::fmt;
 
+use impala_shared::Shared;
 use indexmap::IndexMap;
 use serde::de::{Deserialize, Deserializer, MapAccess, Visitor};
 use serde::ser::{Serialize, SerializeMap, Serializer};
@@ -20,14 +25,14 @@ fn array_index(key: &str) -> Option<u32> {
 
 #[derive(Clone, PartialEq)]
 pub struct JsMap<V> {
-    map: IndexMap<String, V>,
+    map: Shared<IndexMap<String, Shared<V>>>,
     /// So viele Index-Schlüssel stehen (sortiert) am Anfang von `map`.
     ints: usize,
 }
 
 impl<V> Default for JsMap<V> {
     fn default() -> Self {
-        JsMap { map: IndexMap::new(), ints: 0 }
+        JsMap { map: Shared::default(), ints: 0 }
     }
 }
 
@@ -51,42 +56,65 @@ impl<V> JsMap<V> {
     }
 
     pub fn get(&self, key: &str) -> Option<&V> {
-        self.map.get(key)
-    }
-
-    pub fn get_mut(&mut self, key: &str) -> Option<&mut V> {
-        self.map.get_mut(key)
+        self.map.get(key).map(|v| &**v)
     }
 
     pub fn contains_key(&self, key: &str) -> bool {
         self.map.contains_key(key)
     }
 
+    pub fn iter(&self) -> impl DoubleEndedIterator<Item = (&String, &V)> + ExactSizeIterator {
+        self.map.iter().map(|(k, v)| (k, &**v))
+    }
+
+    pub fn keys(&self) -> impl Iterator<Item = &String> {
+        self.map.keys()
+    }
+
+    pub fn values(&self) -> impl DoubleEndedIterator<Item = &V> + ExactSizeIterator {
+        self.map.values().map(|v| &**v)
+    }
+}
+
+impl<V: Clone> JsMap<V> {
+    /// Eintrag zum Ändern (kopiert ihn, falls ein Schnappschuss ihn noch hält).
+    pub fn get_mut(&mut self, key: &str) -> Option<&mut V> {
+        if !self.map.contains_key(key) {
+            return None;
+        }
+        self.map.get_mut(key).map(|v| &mut **v)
+    }
+
     /// `obj[key] = value`.
     pub fn insert(&mut self, key: String, value: V) {
-        if let Some(slot) = self.map.get_mut(&key) {
+        let value = Shared::new(value);
+        let map = &mut *self.map;
+        if let Some(slot) = map.get_mut(&key) {
             *slot = value;
             return;
         }
         match array_index(&key) {
             Some(n) => {
-                let at = self.map.keys().take(self.ints).position(|k| array_index(k).is_some_and(|m| m > n));
-                self.map.shift_insert(at.unwrap_or(self.ints), key, value);
+                let at = map.keys().take(self.ints).position(|k| array_index(k).is_some_and(|m| m > n));
+                map.shift_insert(at.unwrap_or(self.ints), key, value);
                 self.ints += 1;
             }
             None => {
-                self.map.insert(key, value);
+                map.insert(key, value);
             }
         }
     }
 
     /// `delete obj[key]`.
     pub fn remove(&mut self, key: &str) -> Option<V> {
+        if !self.map.contains_key(key) {
+            return None;
+        }
         let v = self.map.shift_remove(key)?;
         if array_index(key).is_some() {
             self.ints -= 1;
         }
-        Some(v)
+        Some(v.into_inner())
     }
 
     /// Eintrag holen oder anlegen (`obj[key] ||= f()`).
@@ -101,33 +129,30 @@ impl<V> JsMap<V> {
         }
     }
 
-    pub fn iter(&self) -> impl DoubleEndedIterator<Item = (&String, &V)> + ExactSizeIterator {
-        self.map.iter()
+    /// Ändert genau die Einträge, auf die `hit` zutrifft (kopiert nur diese, nicht alle).
+    pub fn update_where(&mut self, mut hit: impl FnMut(&V) -> bool, mut change: impl FnMut(&mut V)) {
+        let keys: Vec<String> = self.map.iter().filter(|(_, v)| hit(v)).map(|(k, _)| k.clone()).collect();
+        if keys.is_empty() {
+            return;
+        }
+        let map = &mut *self.map;
+        for k in keys {
+            if let Some(v) = map.get_mut(&k) {
+                change(v);
+            }
+        }
     }
 
-    pub fn iter_mut(&mut self) -> impl Iterator<Item = (&String, &mut V)> {
-        self.map.iter_mut()
-    }
-
-    pub fn keys(&self) -> impl Iterator<Item = &String> {
-        self.map.keys()
-    }
-
-    pub fn values(&self) -> impl DoubleEndedIterator<Item = &V> + ExactSizeIterator {
-        self.map.values()
-    }
-
-    pub fn values_mut(&mut self) -> impl Iterator<Item = &mut V> {
-        self.map.values_mut()
-    }
-
-    pub fn retain(&mut self, mut keep: impl FnMut(&String, &mut V) -> bool) {
+    pub fn retain(&mut self, mut keep: impl FnMut(&String, &V) -> bool) {
+        if self.map.iter().all(|(k, v)| keep(k, v)) {
+            return;
+        }
         self.map.retain(|k, v| keep(k, v));
         self.ints = self.map.keys().take_while(|k| array_index(k).is_some()).count();
     }
 }
 
-impl<V> FromIterator<(String, V)> for JsMap<V> {
+impl<V: Clone> FromIterator<(String, V)> for JsMap<V> {
     fn from_iter<I: IntoIterator<Item = (String, V)>>(iter: I) -> Self {
         let mut m = JsMap::new();
         for (k, v) in iter {
@@ -140,8 +165,8 @@ impl<V> FromIterator<(String, V)> for JsMap<V> {
 impl<V: Serialize> Serialize for JsMap<V> {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut m = s.serialize_map(Some(self.map.len()))?;
-        for (k, v) in &self.map {
-            m.serialize_entry(k, v)?;
+        for (k, v) in self.map.iter() {
+            m.serialize_entry(k, &**v)?;
         }
         m.end()
     }
@@ -149,10 +174,10 @@ impl<V: Serialize> Serialize for JsMap<V> {
 
 /// Liest ein JSON-Objekt; Einträge, die sich nicht als `V` lesen lassen, fallen weg
 /// (z. B. `null` statt einer Seite – das JS stürzte an solchen Einträgen ab).
-impl<'de, V: Deserialize<'de>> Deserialize<'de> for JsMap<V> {
+impl<'de, V: Deserialize<'de> + Clone> Deserialize<'de> for JsMap<V> {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         struct V2<V>(std::marker::PhantomData<V>);
-        impl<'de, V: Deserialize<'de>> Visitor<'de> for V2<V> {
+        impl<'de, V: Deserialize<'de> + Clone> Visitor<'de> for V2<V> {
             type Value = JsMap<V>;
             fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
                 f.write_str("ein Objekt")
@@ -199,7 +224,7 @@ impl<'de, V: Deserialize<'de>> Deserialize<'de> for JsMap<V> {
 /// Zwischen-`serde_json::Value` je Eintrag.
 pub(crate) struct DirectJsMap<V>(pub JsMap<V>);
 
-impl<'de, V: crate::record::TryDeserialize<'de>> Deserialize<'de> for DirectJsMap<V> {
+impl<'de, V: crate::record::TryDeserialize<'de> + Clone> Deserialize<'de> for DirectJsMap<V> {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         struct Entry<V>(std::marker::PhantomData<V>);
         impl<'de, V: crate::record::TryDeserialize<'de>> serde::de::DeserializeSeed<'de> for Entry<V> {
@@ -209,7 +234,7 @@ impl<'de, V: crate::record::TryDeserialize<'de>> Deserialize<'de> for DirectJsMa
             }
         }
         struct V2<V>(std::marker::PhantomData<V>);
-        impl<'de, V: crate::record::TryDeserialize<'de>> Visitor<'de> for V2<V> {
+        impl<'de, V: crate::record::TryDeserialize<'de> + Clone> Visitor<'de> for V2<V> {
             type Value = DirectJsMap<V>;
             fn expecting(&self, f: &mut fmt::Formatter) -> fmt::Result {
                 f.write_str("ein Objekt")
@@ -253,6 +278,30 @@ impl<'de, V: crate::record::TryDeserialize<'de>> Deserialize<'de> for DirectJsMa
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn kopie_teilt_bis_zur_aenderung() {
+        let mut a: JsMap<String> =
+            [("x".to_owned(), "1".to_owned()), ("y".to_owned(), "2".to_owned())].into_iter().collect();
+        let snap = a.clone();
+        a.get_mut("x").unwrap().push('!');
+        a.insert("z".into(), "3".into());
+        a.remove("y");
+        assert_eq!(snap.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>(), ["x=1", "y=2"]);
+        assert_eq!(a.iter().map(|(k, v)| format!("{k}={v}")).collect::<Vec<_>>(), ["x=1!", "z=3"]);
+        // Nur betroffene Einträge werden kopiert.
+        let snap = a.clone();
+        a.update_where(|v| v == "3", |v| v.push('?'));
+        assert!(Shared::ptr_eq(&a.map["x"], &snap.map["x"]));
+        assert!(!Shared::ptr_eq(&a.map["z"], &snap.map["z"]));
+        // Nichts zu tun: auch die Tabelle bleibt geteilt.
+        let snap = a.clone();
+        a.retain(|_, _| true);
+        a.update_where(|_| false, |_| unreachable!());
+        assert!(a.get_mut("fehlt").is_none());
+        assert!(a.remove("fehlt").is_none());
+        assert!(Shared::ptr_eq(&a.map, &snap.map));
+    }
 
     #[test]
     fn reihenfolge_wie_js_objekt() {

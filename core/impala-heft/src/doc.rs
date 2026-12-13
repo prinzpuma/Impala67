@@ -12,6 +12,8 @@ use serde::de::{Deserialize, DeserializeSeed, Deserializer, IgnoredAny, MapAcces
 use serde::ser::{Serialize, SerializeMap, SerializeSeq, Serializer};
 use serde_json::{Map, Value};
 
+use impala_shared::Shared;
+
 use crate::json::{Fields, JsNum, ObjWriter, id_str, js_len, js_trim, num, radix36, string};
 
 /// Seitenmaße in Weltkoordinaten (`PAGE_W`/`PAGE_H` in `heft-document-core.js`).
@@ -722,7 +724,7 @@ impl Serialize for DocView<'_> {
         let mut w = ObjWriter::new(s.serialize_map(None)?);
         w.field("v", &JsNum(d.v))?;
         w.field("rev", &d.rev)?;
-        let pages: Vec<PageView> = d.pages.iter().map(PageView).collect();
+        let pages: Vec<PageView> = d.pages.iter().map(|p| PageView(p)).collect();
         w.list("pages", &pages, &d.extra)?;
         w.finish(&d.extra)
     }
@@ -734,7 +736,8 @@ pub struct HeftDoc {
     pub v: f64,
     /// Zähler, den jedes angewandte Heft-Event erhöht.
     pub rev: u64,
-    pub pages: Vec<HeftPage>,
+    /// Seiten einzeln geteilt ([`Shared`]): Eine Änderung kopiert nur die berührte Seite.
+    pub pages: Vec<Shared<HeftPage>>,
     pub extra: Map<String, Value>,
 }
 
@@ -776,16 +779,16 @@ impl HeftDoc {
         HeftDoc {
             v: f.take("v", num).unwrap_or(2.0),
             rev: f.take("rev", |v| v.as_f64().filter(|r| *r >= 0.0).map(|r| r as u64)).unwrap_or(0),
-            pages: f.take_owned("pages", list_of(|v| Some(HeftPage::from_value(v)))).unwrap_or_default(),
+            pages: f.take_owned("pages", list_of(|v| Some(Shared::new(HeftPage::from_value(v))))).unwrap_or_default(),
             extra: f.0,
         }
     }
 
     pub fn page(&self, id: &str) -> Option<&HeftPage> {
-        self.pages.iter().find(|p| p.id == id)
+        self.pages.iter().find(|p| p.id == id).map(|p| &**p)
     }
     pub fn page_mut(&mut self, id: &str) -> Option<&mut HeftPage> {
-        self.pages.iter_mut().find(|p| p.id == id)
+        self.pages.iter_mut().find(|p| p.id == id).map(|p| &mut **p)
     }
 
     /// Durchsuchbarer Text des ganzen Hefts: die `ocrText` aller Seiten, mit `\n` verbunden
@@ -843,7 +846,7 @@ impl HeftDoc {
             page.texts =
                 json_slice(pg, "texts").iter().filter_map(|t| TextBox::from_value(with_id(t, new_id))).collect();
             page.ocr_text = pg.get("ocrText").and_then(Value::as_str).unwrap_or_default().to_owned();
-            pages.push(page);
+            pages.push(Shared::new(page));
         }
         Some((HeftDoc { pages, ..Default::default() }, blobs))
     }
@@ -853,7 +856,7 @@ impl HeftDoc {
         let strokes = v.get("strokes").and_then(Value::as_array).filter(|a| !a.is_empty())?;
         let mut page = HeftPage::empty(new_id(), Paper::Lined);
         page.strokes = strokes.iter().filter_map(|s| Stroke::from_value(with_id(s, new_id))).collect();
-        Some((HeftDoc { pages: vec![page], ..Default::default() }, Vec::new()))
+        Some((HeftDoc { pages: vec![Shared::new(page)], ..Default::default() }, Vec::new()))
     }
 }
 
@@ -1321,7 +1324,7 @@ impl<'de> Deserialize<'de> for Parsed<HeftDoc> {
                 })?;
                 let mut doc = HeftDoc::from_value(Value::Object(m));
                 if let Some(pages) = pages {
-                    doc.pages = pages;
+                    doc.pages = pages.into_iter().map(Shared::new).collect();
                 }
                 Ok(Parsed::Ok(doc))
             }

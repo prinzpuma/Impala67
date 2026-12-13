@@ -49,7 +49,7 @@ struct PageTree: View {
                             guard id != page.id else { return }
                             dropped {
                                 store.core.dropPage(id, onto: page, zone: zone)
-                                if zone == .into { attempt("setTreeOpen", { try store.core.setTreeOpen(key: page.id, open: true) }) }
+                                if zone == .into { let id = page.id; store.write("setTreeOpen") { try $0.setTreeOpen(key: id, open: true) } }
                             }
                         }
                     case let .empty(workspaceId):
@@ -128,7 +128,7 @@ struct PageTree: View {
 
     private func toggle(_ key: String) {
         let open = rows.isCollapsed(key)
-        attempt("setTreeOpen", { try store.core.setTreeOpen(key: key, open: open) })
+        store.write("setTreeOpen") { try $0.setTreeOpen(key: key, open: open) }
     }
 
     /// Abgelegt: Kern verschiebt, Zeilen gleiten an ihren Platz, kurze Haptik.
@@ -139,7 +139,7 @@ struct PageTree: View {
 
     private func create(_ choice: NewPageChoice, parent: String?, workspace: String?) {
         let id = store.core.createNew(choice, parent: parent, workspace: workspace)
-        if let parent { attempt("setTreeOpen", { try store.core.setTreeOpen(key: parent, open: true) }) }
+        if let parent { store.write("setTreeOpen") { try $0.setTreeOpen(key: parent, open: true) } }
         if let id { shell.open(id) }
     }
 }

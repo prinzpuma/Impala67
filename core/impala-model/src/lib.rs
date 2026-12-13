@@ -34,6 +34,7 @@ pub mod stats;
 pub mod study;
 pub mod tree;
 pub mod types;
+pub mod view;
 
 pub use card_transfer::{
     ParsedCards, PlainCard, card_key, duplicate_count, export_csv, export_txt, parse_card_text, parse_csv,
@@ -41,6 +42,7 @@ pub use card_transfer::{
 };
 pub use changes::{Ids, Touched, touched};
 pub use event::{Event, LogEvent};
+pub use impala_shared::Shared;
 pub use jsmap::JsMap;
 pub use merge::{Merge3, merge3};
 pub use model::{CheckpointDraft, CheckpointPrep, CheckpointSave, Dispatched, HeftMeta, LoadReport, Model};
@@ -50,3 +52,4 @@ pub use types::{
     Card, ChatSession, Deck, GnFolder, Grade, HomeArticle, LearningSession, Page, Review, Settings, State, Telemetry,
     Workspace,
 };
+pub use view::ModelView;

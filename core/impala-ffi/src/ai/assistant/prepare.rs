@@ -3,6 +3,7 @@
 use impala_model::command::chat_message::{self, Attachment};
 
 use super::*;
+use crate::view::StateReads;
 
 pub(super) fn wall_ms() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)

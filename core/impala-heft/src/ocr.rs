@@ -153,9 +153,9 @@ mod tests {
     }
 
     fn apply(p: &mut HeftPage, op: HeftOp) {
-        let mut doc = crate::HeftDoc { pages: vec![p.clone()], ..Default::default() };
+        let mut doc = crate::HeftDoc { pages: vec![p.clone().into()], ..Default::default() };
         doc.apply_op(op);
-        *p = doc.pages.remove(0);
+        *p = doc.pages.remove(0).into_inner();
     }
 
     #[test]

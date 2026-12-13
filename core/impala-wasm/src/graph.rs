@@ -2,9 +2,7 @@
 
 use std::collections::HashSet;
 
-use impala_model::graph::{
-    self, ClusterInput, DraftSkill, GraphCard, KnowledgeGraph,
-};
+use impala_model::graph::{self, ClusterInput, DraftSkill, GraphCard, KnowledgeGraph};
 use serde_json::{Value, json};
 use wasm_bindgen::prelude::*;
 
@@ -106,8 +104,9 @@ pub fn graph_apply_clusters(
         .map_err(|e| JsError::new(&format!("matchedIds unlesbar: {e}")))?;
     let cards = parse_cards(cards)?;
     let old = parse_old(old);
-    let drafts = graph::apply_cluster_naming(subject, topic, &clusters, &matched, &cards, raw_llm.as_deref(), old.as_ref())
-        .map_err(|e| JsError::new(&e))?;
+    let drafts =
+        graph::apply_cluster_naming(subject, topic, &clusters, &matched, &cards, raw_llm.as_deref(), old.as_ref())
+            .map_err(|e| JsError::new(&e))?;
     to_js_val(&drafts)
 }
 
@@ -121,8 +120,8 @@ pub fn graph_finalize(
     fingerprint: String,
 ) -> Result<JsValue, JsError> {
     let val: Value = from_js(&drafts).map_err(|e| JsError::new(&e))?;
-    let drafts: Vec<DraftSkill> = serde_json::from_value(val)
-        .map_err(|e| JsError::new(&format!("Entwürfe unlesbar: {e}")))?;
+    let drafts: Vec<DraftSkill> =
+        serde_json::from_value(val).map_err(|e| JsError::new(&format!("Entwürfe unlesbar: {e}")))?;
     let old = parse_old(old);
     let g = graph::finalize_graph(&subjects, drafts, old.as_ref(), updated, model, fingerprint);
     to_js_val(&g)

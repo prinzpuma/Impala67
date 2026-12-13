@@ -6,6 +6,8 @@
 
 use std::sync::{Arc, RwLockReadGuard, RwLockWriteGuard};
 
+use crate::view::Core;
+
 use crate::{ImpalaCore, Inner, Shared, busy};
 
 /// Genommene Kern-Sperre (schreibend); merkt sich für den Profiler, wer sie hält ([`busy`]).
@@ -21,7 +23,7 @@ impl Drop for Locked<'_> {
 fn lock(shared: &Shared) -> Locked<'_> {
     let site = std::panic::Location::caller();
     // Ein Panic in einem früheren Aufruf lässt den Zustand stehen; weiterarbeiten statt abstürzen.
-    let guard = shared.write().unwrap_or_else(|e| e.into_inner());
+    let guard = shared.lock.write().unwrap_or_else(|e| e.into_inner());
     busy::acquired(site);
     Locked(guard)
 }
@@ -46,8 +48,14 @@ impl std::ops::Deref for ReadGuard<'_> {
 /// Die Kern-Sperre nur zum Lesen.
 #[track_caller]
 pub(crate) fn read(shared: &Shared) -> ReadGuard<'_> {
+    read_core(shared)
+}
+
+/// Wie [`read`], für den Kern selbst ([`Core::with_storage`]).
+#[track_caller]
+pub(crate) fn read_core(core: &Core) -> ReadGuard<'_> {
     let site = std::panic::Location::caller();
-    let guard = shared.read().unwrap_or_else(|e| e.into_inner());
+    let guard = core.lock.read().unwrap_or_else(|e| e.into_inner());
     busy::acquired(site);
     ReadGuard(guard)
 }
@@ -74,7 +82,12 @@ impl std::ops::DerefMut for CoreGuard<'_> {
 
 impl Drop for CoreGuard<'_> {
     fn drop(&mut self) {
-        let pending = self.guard.take().is_some_and(|g| !g.0.pending.is_empty());
+        // Erst den neuen Stand veröffentlichen, dann die Sperre freigeben: Wer danach liest – auch
+        // der Aufrufer selbst –, sieht die Änderung.
+        let pending = self.guard.take().is_some_and(|g| {
+            self.shared.publish(&g.0);
+            !g.0.pending.is_empty()
+        });
         if pending {
             notify(self.shared);
         }

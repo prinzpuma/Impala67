@@ -303,11 +303,7 @@ pub fn fingerprint(cards: &[GraphCard], include_back: bool) -> String {
     let mut lines: Vec<String> = cards
         .iter()
         .map(|c| {
-            let text = if include_back {
-                card_text(&c.front, &c.back)
-            } else {
-                collapse_ws_limit(&[&c.front], 600)
-            };
+            let text = if include_back { card_text(&c.front, &c.back) } else { collapse_ws_limit(&[&c.front], 600) };
             format!("{}|{}|{text}", c.id, deck_name_ref(&c.deck))
         })
         .collect();
@@ -330,7 +326,11 @@ pub fn normalize_topic(value: &str, subject: &str) -> String {
     let raw = value.trim();
     match raw.to_lowercase().as_str() {
         "geo" | "geometry" | "geometrie" => "Geometrie".to_owned(),
-        "stoch" | "stochastik" | "statistik" | "probability" | "wahrscheinlichkeitsrechnung"
+        "stoch"
+        | "stochastik"
+        | "statistik"
+        | "probability"
+        | "wahrscheinlichkeitsrechnung"
         | "wahrscheinlichkeitstheorie" => "Stochastik".to_owned(),
         "analysis" | "calculus" => "Analysis".to_owned(),
         "mathe" | "mathematik" => "Grundlagen".to_owned(),
@@ -393,8 +393,7 @@ pub fn fallback_taxonomy(deck: &str) -> DeckTaxonomy {
     let leaf = if leaf.is_empty() { "Grundlagen" } else { leaf };
     let v = deck.to_lowercase();
     let matched = FALLBACK_RULES.iter().find_map(|&(subject, keys)| {
-        let hit = keys.iter().any(|k| v.contains(k))
-            || (subject == "Mathematik" && contains_word(&v, "geo"));
+        let hit = keys.iter().any(|k| v.contains(k)) || (subject == "Mathematik" && contains_word(&v, "geo"));
         hit.then_some(subject)
     });
     let raw_subject = matched.unwrap_or_else(|| {
@@ -776,10 +775,20 @@ pub fn apply_cluster_naming(
             title = format!("{topic_name}{}", if i > 0 { " – Vertiefung" } else { " – Grundlagen" });
         }
 
-        let final_subject_id =
-            if let Some(p) = prev && p.custom_subject { p.subject_id.clone() } else { sid.clone() };
-        let final_topic_id =
-            if let Some(p) = prev && p.custom_topic { p.topic_id.clone() } else { topic_id(subject, &topic_name) };
+        let final_subject_id = if let Some(p) = prev
+            && p.custom_subject
+        {
+            p.subject_id.clone()
+        } else {
+            sid.clone()
+        };
+        let final_topic_id = if let Some(p) = prev
+            && p.custom_topic
+        {
+            p.topic_id.clone()
+        } else {
+            topic_id(subject, &topic_name)
+        };
         let desc_src = label
             .map(|l| l.description.as_str())
             .filter(|s| !s.is_empty())
@@ -823,7 +832,8 @@ pub fn apply_cluster_naming(
 
     for gap in gap_specs {
         let raw_t = if gap.topic.trim().is_empty() { topic } else { gap.topic.trim() };
-        let gap_topic = normalize_topic(truncate_chars(if raw_t.is_empty() { "Grundlagen" } else { raw_t }, 60), subject);
+        let gap_topic =
+            normalize_topic(truncate_chars(if raw_t.is_empty() { "Grundlagen" } else { raw_t }, 60), subject);
         let gap_tid = topic_id(subject, &gap_topic);
         if let Some(draft) = make_gap_draft(gap, subject, sid.clone(), gap_topic, gap_tid, &id_at) {
             out.push(draft);
@@ -905,12 +915,8 @@ pub fn apply_group_naming(
             groups.push((spec, ids));
         }
     }
-    let rest: Vec<String> = cards
-        .iter()
-        .zip(&assigned)
-        .filter(|&(_, &is_used)| !is_used)
-        .map(|(c, _)| c.id.clone())
-        .collect();
+    let rest: Vec<String> =
+        cards.iter().zip(&assigned).filter(|&(_, &is_used)| !is_used).map(|(c, _)| c.id.clone()).collect();
     if !rest.is_empty() {
         groups.push((
             GroupSkillSpec {
@@ -963,9 +969,8 @@ pub fn apply_group_naming(
                 .filter(|id| *id != &id_at[i])
                 .map(String::as_str),
         );
-        let page_ids = dedup_strings(
-            ids.iter().filter_map(|id| by_id.get(id.as_str()).and_then(|c| c.page_id.as_deref())),
-        );
+        let page_ids =
+            dedup_strings(ids.iter().filter_map(|id| by_id.get(id.as_str()).and_then(|c| c.page_id.as_deref())));
         out.push(DraftSkill {
             skill: GraphSkill {
                 id: id_at[i].clone(),
@@ -1245,21 +1250,45 @@ mod tests {
     #[test]
     fn taxonomie_prompt_und_antwort_mit_fallback() {
         let cards = vec![
-            GraphCard { id: "1".into(), deck: "Mathe::Analysis".into(), front: "Ableitung von x^2".into(), back: "2x".into(), page_id: None },
-            GraphCard { id: "2".into(), deck: "Bio".into(), front: "Mitose".into(), back: "Zellteilung".into(), page_id: None },
+            GraphCard {
+                id: "1".into(),
+                deck: "Mathe::Analysis".into(),
+                front: "Ableitung von x^2".into(),
+                back: "2x".into(),
+                page_id: None,
+            },
+            GraphCard {
+                id: "2".into(),
+                deck: "Bio".into(),
+                front: "Mitose".into(),
+                back: "Zellteilung".into(),
+                page_id: None,
+            },
         ];
         let p = taxonomy_prompt(&cards);
         assert_eq!(p.decks, vec!["Mathe::Analysis", "Bio"]);
         assert!(p.prompt.contains("D0 [Mathe::Analysis]:"));
-        let res = parse_taxonomy_response("```json\n{\"decks\":[{\"index\":0,\"subject\":\"mathe\",\"topic\":\"calculus\"}]}\n```", &p.decks);
-        assert_eq!(res[0], DeckTaxonomy { deck: "Mathe::Analysis".into(), subject: "Mathematik".into(), topic: "Analysis".into() });
+        let res = parse_taxonomy_response(
+            "```json\n{\"decks\":[{\"index\":0,\"subject\":\"mathe\",\"topic\":\"calculus\"}]}\n```",
+            &p.decks,
+        );
+        assert_eq!(
+            res[0],
+            DeckTaxonomy { deck: "Mathe::Analysis".into(), subject: "Mathematik".into(), topic: "Analysis".into() }
+        );
         assert_eq!(res[1], DeckTaxonomy { deck: "Bio".into(), subject: "Biologie".into(), topic: "Bio".into() });
     }
 
     #[test]
     fn zyklen_entfernen_und_bruecken_bauen() {
         let cards = vec![
-            GraphCard { id: "c1".into(), deck: "Mathe".into(), front: "f1".into(), back: "b1".into(), page_id: Some("p1".into()) },
+            GraphCard {
+                id: "c1".into(),
+                deck: "Mathe".into(),
+                front: "f1".into(),
+                back: "b1".into(),
+                page_id: Some("p1".into()),
+            },
             GraphCard { id: "c2".into(), deck: "Mathe".into(), front: "f2".into(), back: "b2".into(), page_id: None },
         ];
         let clusters = vec![
@@ -1270,8 +1299,17 @@ mod tests {
         let plan = plan_cluster_naming("Mathematik", "Analysis", &clusters, &cards, None, &mut used);
         assert!(plan.prompt.is_some());
         let raw = r#"{"skills":[{"cluster":0,"topic":"Analysis","title":"Ableitung","description":"d1","prerequisites":[1]},{"cluster":1,"topic":"Analysis","title":"Integral","description":"d2","prerequisites":[0]}],"gaps":[{"topic":"Analysis","title":"Grenzwerte","description":"fehlt","connectTo":[0]}]}"#;
-        let drafts = apply_cluster_naming("Mathematik", "Analysis", &clusters, &plan.matched_ids, &cards, Some(raw), None).unwrap();
-        let g = finalize_graph(&["Mathematik".into()], drafts, None, "2026-12-10T00:00:00Z".into(), "m".into(), "fp".into());
+        let drafts =
+            apply_cluster_naming("Mathematik", "Analysis", &clusters, &plan.matched_ids, &cards, Some(raw), None)
+                .unwrap();
+        let g = finalize_graph(
+            &["Mathematik".into()],
+            drafts,
+            None,
+            "2026-12-10T00:00:00Z".into(),
+            "m".into(),
+            "fp".into(),
+        );
         assert_eq!(g.v, 5);
         assert_eq!(g.subjects.len(), 1);
         assert_eq!(g.topics.len(), 1);

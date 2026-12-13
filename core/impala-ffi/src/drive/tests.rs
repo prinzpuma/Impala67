@@ -70,8 +70,7 @@ impl Drive {
 
     fn handle(&mut self, req: &Request) -> (u16, Vec<u8>) {
         let ok = |v: Value| (200, v.to_string().into_bytes());
-        let auth =
-            req.headers.iter().find(|(k, _)| k == "Authorization").map(|(_, v)| v.trim_start_matches("Bearer "));
+        let auth = req.headers.iter().find(|(k, _)| k == "Authorization").map(|(_, v)| v.trim_start_matches("Bearer "));
         if !auth.is_some_and(|t| self.tokens.iter().any(|x| x == t)) {
             return (401, b"{}".to_vec());
         }
@@ -487,14 +486,8 @@ fn regeln_fuer_timer_und_anzeige() {
     assert_eq!(drive_auto_sync_gate(Change, false, true, true, false, true), DriveGate::Skip);
 
     assert_eq!(drive_auth_state(false, true), DriveAuth::RenewalRequired);
-    let v = drive_status_view(
-        DriveAuth::Connected,
-        DriveUiState::Idle,
-        String::new(),
-        String::new(),
-        true,
-        "a@b.c".into(),
-    );
+    let v =
+        drive_status_view(DriveAuth::Connected, DriveUiState::Idle, String::new(), String::new(), true, "a@b.c".into());
     assert_eq!((v.label.as_str(), v.detail.as_str()), ("Verbunden", "Verbunden als a@b.c"));
     let v = drive_status_view(
         DriveAuth::RenewalRequired,

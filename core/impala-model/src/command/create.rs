@@ -124,7 +124,10 @@ impl Command for NewClozeCard {
 
 /// Gibt es schon eine Lückentext-Karte aus diesem Text?
 pub fn has_cloze_card(state: &State, src: &str) -> bool {
-    state.cards.values().any(|c| c.get("cloze").and_then(|z| z.get("src").and_then(|s| s.as_str().map(|s| s == src))) == Some(true))
+    state
+        .cards
+        .values()
+        .any(|c| c.get("cloze").and_then(|z| z.get("src").and_then(|s| s.as_str().map(|s| s == src))) == Some(true))
 }
 
 fn str_extra(v: Option<&Value>) -> Option<&str> {

@@ -107,7 +107,7 @@ fn diff_ignoriert_hoehe_und_innere_punkte() {
         h: Some(40.0),
         ..Default::default()
     });
-    doc.pages.push(page);
+    doc.pages.push(page.into());
     let shadow = Shadow::of(&doc);
     let mut next = doc.clone();
     next.pages[0].strokes[0].pts[1].x = 7.0; // innerer Punkt: keine Änderung
@@ -311,7 +311,8 @@ fn seitenhintergrund_mit_update_hinweis_fuer_alte_apps() {
     assert_eq!(view["pages"][0]["texts"], json!([]));
     assert_eq!(HeftDoc::from_value(view), doc);
     // Ab leerem Heft (erstes Speichern) kommt der Hinweis ebenso mit.
-    let (ops, _) = diff_document(None, &HeftDoc::from_value(serde_json::to_value(impala_heft::doc::DocView(&next)).unwrap()));
+    let (ops, _) =
+        diff_document(None, &HeftDoc::from_value(serde_json::to_value(impala_heft::doc::DocView(&next)).unwrap()));
     assert!(serde_json::to_value(&ops).unwrap().as_array().unwrap().iter().any(|o| o["o"]["id"] == bg_note_id("p1")));
 
     // Ohne Änderung kein neuer Diff; Entfernen nimmt auch den Hinweis mit.
@@ -396,16 +397,16 @@ fn seiten_diff_gleicht_vollem_diff() {
     for id in ["a", "b", "c"] {
         let mut page = HeftPage::empty(id, Paper::Lined);
         page.strokes.push(pen(&format!("{id}1"), &[[0.0, 0.0], [5.0, 5.0]]));
-        doc.pages.push(page);
+        doc.pages.push(page.into());
     }
     let shadow = Shadow::of(&doc);
     let mut next = doc.clone();
     next.pages[1].strokes.push(pen("b2", &[[1.0, 1.0], [9.0, 9.0]]));
     next.pages[1].strokes.remove(0);
-    next.pages.insert(0, HeftPage::empty("neu", Paper::Grid));
+    next.pages.insert(0, HeftPage::empty("neu", Paper::Grid).into());
     next.pages.remove(3);
     let order: Vec<String> = next.pages.iter().map(|p| p.id.clone()).collect();
-    let changed = vec![next.pages[0].clone(), next.pages[2].clone()];
+    let changed = vec![(*next.pages[0]).clone(), (*next.pages[2]).clone()];
     let (full, full_shadow) = diff_document(Some(&shadow), &next);
     let (part, part_shadow) = diff_pages(&shadow, &order, &changed).expect("alle Seiten bekannt");
     assert_eq!(serde_json::to_value(&full).unwrap(), serde_json::to_value(&part).unwrap());
@@ -438,8 +439,24 @@ fn lasso_mit_bildern_textfeldern_und_drehen() {
     };
     rect_stroke.refresh_bounds();
 
-    let mut img = Image { id: "i1".into(), r#ref: Some("b1".into()), x: Some(120.0), y: Some(120.0), w: Some(80.0), h: Some(60.0), ..Default::default() };
-    let mut tb = TextBox { id: "t1".into(), x: Some(110.0), y: Some(190.0), w: Some(120.0), text: Some("Hallo".into()), size: Some(20.0), ..Default::default() };
+    let mut img = Image {
+        id: "i1".into(),
+        r#ref: Some("b1".into()),
+        x: Some(120.0),
+        y: Some(120.0),
+        w: Some(80.0),
+        h: Some(60.0),
+        ..Default::default()
+    };
+    let mut tb = TextBox {
+        id: "t1".into(),
+        x: Some(110.0),
+        y: Some(190.0),
+        w: Some(120.0),
+        text: Some("Hallo".into()),
+        size: Some(20.0),
+        ..Default::default()
+    };
 
     let poly = [[80.0, 80.0], [260.0, 80.0], [260.0, 260.0], [80.0, 260.0]];
     assert_eq!(select_images_by_lasso(std::slice::from_ref(&img), &poly), vec![0]);
@@ -472,9 +489,32 @@ fn lasso_mit_bildern_textfeldern_und_drehen() {
     assert_eq!(tb.size, Some(30.0));
 
     let mut n = 0;
-    let mut id = || { n += 1; format!("copy{n}") };
+    let mut id = || {
+        n += 1;
+        format!("copy{n}")
+    };
     let ic = duplicate_images([&img], &mut id);
     let tc = duplicate_texts([&tb], &mut id);
     assert_eq!(ic[0].x, Some(158.0));
     assert_eq!(tc[0].x, Some(138.0));
+}
+
+#[test]
+fn hefte_kopie_teilt_bis_zur_aenderung() {
+    let mut hefte = Hefte::default();
+    let mut doc = HeftDoc::default();
+    for id in ["a", "b"] {
+        doc.pages.push(HeftPage::empty(id, Paper::Lined).into());
+    }
+    hefte.insert("h".into(), doc);
+    hefte.blobs.insert("B".into(), "data:1".into());
+    let snap = hefte.clone();
+    let op = parse_ops(json!([{ "t": "s+", "p": "b", "o": { "id": "s1", "pts": [[0, 0, 0.5], [5, 5, 0.5]] } }]));
+    assert!(hefte.apply(HeftEvent::Ops { page_id: "h".into(), ops: op }));
+    assert!(hefte.apply(HeftEvent::Blob { hash: "C".into(), data: "data:2".into() }));
+    let (old, new) = (snap.get("h").unwrap(), hefte.get("h").unwrap());
+    assert!(old.pages[1].strokes.is_empty(), "Schnappschuss unverändert");
+    assert_eq!(new.pages[1].strokes.len(), 1);
+    assert!(impala_shared::Shared::ptr_eq(&old.pages[0], &new.pages[0]), "unberührte Seite geteilt");
+    assert!(!snap.blobs.contains_key("C") && hefte.blobs.contains_key("C"));
 }

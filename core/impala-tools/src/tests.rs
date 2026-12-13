@@ -16,8 +16,11 @@ impl Host for Mem {
     fn model(&self) -> &Model {
         &self.m
     }
-    fn model_search(&mut self) -> (&Model, &mut NoteSearch) {
-        (&self.m, &mut self.s)
+    fn search(&mut self, query: &str, include_archived: bool) -> Vec<impala_model::search::NoteHit> {
+        self.s.search(&self.m, query, include_archived)
+    }
+    fn backlinks(&mut self, id: &str) -> Vec<String> {
+        self.s.backlinks(&self.m, id)
     }
     fn dispatch(&mut self, kind: &str, payload: Value) -> Result<(), String> {
         let id = self.new_id();
@@ -102,7 +105,8 @@ fn ordnerfilter_pfade_und_duplikat_schutz() {
             .unwrap();
     assert_eq!(r["ok"], true, "{r}");
     // Heft anlegen: kind heft, ID in der Antwort und in list_pages
-    let (r, _) = run_flat(&mut h, &c, "create_pages", &json!({ "pages": [{ "title": "Blatt 5", "heft": true }] })).unwrap();
+    let (r, _) =
+        run_flat(&mut h, &c, "create_pages", &json!({ "pages": [{ "title": "Blatt 5", "heft": true }] })).unwrap();
     assert_eq!(r["ok"], true, "{r}");
     let heft = h.m.state().find_page("Blatt 5", true).map(|p| (p.is_heft(), p.id().to_owned())).unwrap();
     assert!(heft.0);
@@ -196,7 +200,9 @@ fn suche_filter_und_backlinks() {
     let c = ctx();
 
     // parent + archived=false + since + sort=updated + id/updated in Treffern
-    let (r, _) = run_flat(&mut h, &c, "search", &json!({ "query": "Spannung", "parent": "Semester 3", "sort": "updated" })).unwrap();
+    let (r, _) =
+        run_flat(&mut h, &c, "search", &json!({ "query": "Spannung", "parent": "Semester 3", "sort": "updated" }))
+            .unwrap();
     let res = r["results"].as_array().unwrap();
     assert_eq!(res.len(), 2, "{r}");
     assert_eq!(res[0]["id"], index);
@@ -218,7 +224,9 @@ fn suche_filter_und_backlinks() {
     assert!(r["pages"][0].get("backlinks").is_none(), "{r}");
 
     // list_pages mit since & limit
-    let (r, _) = run_flat(&mut h, &c, "list_pages", &json!({ "parent": "Semester 3", "since": "2026-12-08", "limit": 1 })).unwrap();
+    let (r, _) =
+        run_flat(&mut h, &c, "list_pages", &json!({ "parent": "Semester 3", "since": "2026-12-08", "limit": 1 }))
+            .unwrap();
     assert_eq!(r["pages"].as_array().unwrap().len(), 1, "{r}");
     assert_eq!(r["pages"][0]["id"], index);
 
@@ -233,8 +241,11 @@ fn suche_filter_und_backlinks() {
 impl Mem {
     fn heft(&mut self, title: &str) -> String {
         let id = self.new_id();
-        self.dispatch("pageCreate", json!({ "id": id, "title": title, "content": "", "workspaceId": "default", "kind": "heft" }))
-            .unwrap();
+        self.dispatch(
+            "pageCreate",
+            json!({ "id": id, "title": title, "content": "", "workspaceId": "default", "kind": "heft" }),
+        )
+        .unwrap();
         id
     }
     /// Regal-Reihenfolge eines Ordners als Titel.
@@ -265,7 +276,13 @@ fn regal_sortieren_und_rueckgaengig() {
             { "item": "Schule", "position": 1 },
         ],
     });
-    let (dry, _) = run_flat(&mut h, &c, "organize_library", &json!({ "dry_run": true, "moves": args["moves"], "create_folders": args["create_folders"] })).unwrap();
+    let (dry, _) = run_flat(
+        &mut h,
+        &c,
+        "organize_library",
+        &json!({ "dry_run": true, "moves": args["moves"], "create_folders": args["create_folders"] }),
+    )
+    .unwrap();
     assert_eq!(dry["dryRun"], true, "{dry}");
     assert!(h.m.state().gn_folders.is_empty());
 
@@ -278,7 +295,8 @@ fn regal_sortieren_und_rueckgaengig() {
     let (view, _) = run_flat(&mut h, &c, "organize_library", &json!({})).unwrap();
     assert_eq!(view["shelf"][1]["items"][0]["items"][0]["heft"], "Analysis", "{view}");
 
-    let (r, _) = run_flat(&mut h, &c, "organize_library", &json!({ "moves": [{ "item": "Uni", "to": "Uni/Mathe" }] })).unwrap();
+    let (r, _) =
+        run_flat(&mut h, &c, "organize_library", &json!({ "moves": [{ "item": "Uni", "to": "Uni/Mathe" }] })).unwrap();
     assert!(r["error"].as_str().unwrap().contains("in sich selbst"), "{r}");
     let (r, _) = run_flat(&mut h, &c, "organize_library", &json!({ "moves": [{ "item": "Gibtsnicht" }] })).unwrap();
     assert!(r["error"].as_str().unwrap().contains("Gibtsnicht"), "{r}");
@@ -295,8 +313,20 @@ fn regal_umbenennen_und_loeschen() {
     let mut h = Mem::default();
     h.heft("Analysis");
     let c = ctx();
-    run_flat(&mut h, &c, "organize_library", &json!({ "create_folders": ["Mathe"], "moves": [{ "item": "Analysis", "to": "Mathe" }] })).unwrap();
-    let (r, set) = run_flat(&mut h, &c, "organize_library", &json!({ "rename_folders": [{ "folder": "Mathe", "to": "Mathematik" }], "delete_folders": ["Mathematik"] })).unwrap();
+    run_flat(
+        &mut h,
+        &c,
+        "organize_library",
+        &json!({ "create_folders": ["Mathe"], "moves": [{ "item": "Analysis", "to": "Mathe" }] }),
+    )
+    .unwrap();
+    let (r, set) = run_flat(
+        &mut h,
+        &c,
+        "organize_library",
+        &json!({ "rename_folders": [{ "folder": "Mathe", "to": "Mathematik" }], "delete_folders": ["Mathematik"] }),
+    )
+    .unwrap();
     assert_eq!(r["ok"], true, "{r}");
     assert_eq!(h.shelf(None), ["Analysis"]);
     undo(&mut h, &set.unwrap()).unwrap();
@@ -315,7 +345,9 @@ fn cover_setzen_und_rueckgaengig() {
     assert!(r["error"].as_str().unwrap().contains("Unbekannte Farbe"), "{r}");
     let (r, _) = run_flat(&mut h, &c, "set_cover", &json!({ "title": "Paris", "image": "Eiffelturm" })).unwrap();
     assert!(r["error"].as_str().unwrap().contains("Bildsuche"), "{r}");
-    let (r, set2) = run_flat(&mut h, &c, "set_cover", &json!({ "title": "Paris", "image": "x", "cover_img": "cover:abc" })).unwrap();
+    let (r, set2) =
+        run_flat(&mut h, &c, "set_cover", &json!({ "title": "Paris", "image": "x", "cover_img": "cover:abc" }))
+            .unwrap();
     assert_eq!(r["ok"], true, "{r}");
     assert_eq!(h.m.state().pages.get(&id).unwrap().get("coverImg"), Some(json!("cover:abc")));
     undo(&mut h, &set2.unwrap()).unwrap();
@@ -330,7 +362,8 @@ fn heft_cover_ohne_banner_muster() {
     let id = h.heft("Mathe");
     let c = ctx();
     for dry in [true, false] {
-        let (r, _) = run_flat(&mut h, &c, "set_cover", &json!({ "title": "Mathe", "color": "karo", "dry_run": dry })).unwrap();
+        let (r, _) =
+            run_flat(&mut h, &c, "set_cover", &json!({ "title": "Mathe", "color": "karo", "dry_run": dry })).unwrap();
         assert!(r["error"].as_str().unwrap().contains("kein Banner"), "{r}");
     }
     let (r, _) = run_flat(&mut h, &c, "set_cover", &json!({ "title": "Mathe", "color": "forest" })).unwrap();

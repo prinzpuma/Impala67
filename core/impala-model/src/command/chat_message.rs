@@ -10,7 +10,8 @@ pub fn thought(mid: &str, reasoning: &str) -> Value {
 
 /// Antwort des Modells; `model` leer: ohne Modellangabe.
 pub fn assistant(mid: &str, content: &str, model: &str) -> Value {
-    let mut m = json!({ "mid": mid, "role": "assistant", "content": content, "reasoning": null, "reasoningExpanded": false });
+    let mut m =
+        json!({ "mid": mid, "role": "assistant", "content": content, "reasoning": null, "reasoningExpanded": false });
     if !model.is_empty() {
         m["model"] = Value::from(model);
     }

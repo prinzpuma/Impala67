@@ -6,8 +6,8 @@
 use impala_heft::geometry::StrokeGeometry;
 use impala_heft::lasso::{LassoTouch, duplicate_strokes, hit_lasso_handle, is_lasso_body_hit, lasso_handles};
 use impala_heft::{
-    BBox, HeftDoc, HeftPage, Image, Paper, Point, EraseMode, Shadow, Stroke, StrokeEraser, diff_document,
-    export, fit_stroke_shape, hit_box, lasso_bounds, near_point, parse_ops, select_strokes_by_lasso,
+    BBox, EraseMode, HeftDoc, HeftPage, Image, Paper, Point, Shadow, Stroke, StrokeEraser, diff_document, export,
+    fit_stroke_shape, hit_box, lasso_bounds, near_point, parse_ops, select_strokes_by_lasso,
 };
 use js_sys::{Float64Array, Function, JSON, Object};
 use serde_json::{Value, json};

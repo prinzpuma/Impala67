@@ -7,6 +7,7 @@ use impala_heft::lasso::LassoTransformOp;
 
 use crate::heft_build::*;
 use crate::heft_items::*;
+use crate::view::StateReads;
 use crate::{CoreError, ImpalaCore};
 
 impl ImpalaCore {

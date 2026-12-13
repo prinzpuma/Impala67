@@ -137,7 +137,9 @@ impl PageCommand {
             PageCommand::SetTemplate { is_template, .. } => obj([("isTemplate", (*is_template).into())]),
             PageCommand::SetIcon { icon, .. } => obj([("icon", non_empty(icon).into())]),
             PageCommand::SetCover { cover, .. } => obj([("cover", non_empty(cover).into()), ("coverImg", Value::Null)]),
-            PageCommand::SetCoverImage { image, .. } => obj([("coverImg", image.as_str().into()), ("cover", Value::Null)]),
+            PageCommand::SetCoverImage { image, .. } => {
+                obj([("coverImg", image.as_str().into()), ("cover", Value::Null)])
+            }
             PageCommand::ApplyTemplateLook { icon, tags, .. } => {
                 let mut patch = obj([("tags", tags.clone().into())]);
                 if let Some(icon) = non_empty(icon) {

@@ -47,7 +47,8 @@ impl ImpalaCore {
 
     /// „Als Vorlesungsübersicht“ (`Some(spalten)`) bzw. „Übersicht aufheben“ (`None`).
     pub fn set_page_db(&self, id: String, schema: Option<Vec<DbColumn>>) -> Result<(), CoreError> {
-        let schema = schema.map(|cols| cols.into_iter().map(|c| command::DbColumn { name: c.name, kind: c.kind }).collect());
+        let schema =
+            schema.map(|cols| cols.into_iter().map(|c| command::DbColumn { name: c.name, kind: c.kind }).collect());
         self.run_command(PageCommand::SetDb { id, schema })
     }
 

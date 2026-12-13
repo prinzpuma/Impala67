@@ -2,7 +2,7 @@
 //! Änderung sofort gespeichert, vorgemerkt und an den Sync gegeben.
 
 use impala_model::Model;
-use impala_model::search::NoteSearch;
+use impala_model::search::NoteHit;
 use impala_tools::Host;
 use serde_json::Value;
 
@@ -12,8 +12,11 @@ impl Host for Session {
     fn model(&self) -> &Model {
         &self.model
     }
-    fn model_search(&mut self) -> (&Model, &mut NoteSearch) {
-        (&self.model, self.search.get_mut().unwrap_or_else(|e| e.into_inner()))
+    fn search(&mut self, query: &str, include_archived: bool) -> Vec<NoteHit> {
+        Session::search(self, query, include_archived)
+    }
+    fn backlinks(&mut self, id: &str) -> Vec<String> {
+        Session::backlinks(self, id)
     }
     fn dispatch(&mut self, kind: &str, payload: Value) -> Result<(), String> {
         Session::dispatch(self, kind, payload).map(drop).map_err(|e| e.to_string())

@@ -150,15 +150,7 @@ fn heft_lasso_gemischt_verschieben_skalieren_drehen_duplizieren_und_undo_kette()
     let bounds = sel.bounds.expect("Auswahlrahmen erwartet");
 
     // 1) Verschieben
-    let e_move = core
-        .heft_move_lasso(
-            heft.clone(),
-            hp.clone(),
-            sel.selection.clone(),
-            50.0,
-            30.0,
-        )
-        .unwrap();
+    let e_move = core.heft_move_lasso(heft.clone(), hp.clone(), sel.selection.clone(), 50.0, 30.0).unwrap();
 
     // 2) Skalieren
     let e_scale = core
@@ -175,16 +167,7 @@ fn heft_lasso_gemischt_verschieben_skalieren_drehen_duplizieren_und_undo_kette()
     // 3) Drehen um 90 Grad
     let cx = (bounds.min_x + bounds.max_x) / 2.0 + 50.0;
     let cy = (bounds.min_y + bounds.max_y) / 2.0 + 30.0;
-    let e_rot = core
-        .heft_rotate_lasso(
-            heft.clone(),
-            hp.clone(),
-            sel.selection.clone(),
-            cx,
-            cy,
-            FRAC_PI_2,
-        )
-        .unwrap();
+    let e_rot = core.heft_rotate_lasso(heft.clone(), hp.clone(), sel.selection.clone(), cx, cy, FRAC_PI_2).unwrap();
 
     let snapshot_transformed = core.heft_page(heft.clone(), hp.clone()).unwrap();
     assert_ne!(snapshot_transformed.strokes, snapshot_before.strokes);
@@ -246,21 +229,49 @@ fn heft_weist_nan_und_infinity_bei_lasso_und_text_ab() {
 
     // NaN/Infinity bei Lasso-Verschiebung, Skalierung und Drehung müssen abgewiesen werden!
     assert!(
-        core.heft_move_lasso(heft.clone(), hp.clone(), HeftSelection { strokes: vec![s_id.clone()], ..Default::default() }, f64::NAN, 0.0).is_err(),
+        core.heft_move_lasso(
+            heft.clone(),
+            hp.clone(),
+            HeftSelection { strokes: vec![s_id.clone()], ..Default::default() },
+            f64::NAN,
+            0.0
+        )
+        .is_err(),
         "NaN dx in heft_move_lasso muss abgelehnt werden"
     );
     assert!(
-        core.heft_move_lasso(heft.clone(), hp.clone(), HeftSelection { strokes: vec![s_id.clone()], ..Default::default() }, 0.0, f64::INFINITY).is_err(),
+        core.heft_move_lasso(
+            heft.clone(),
+            hp.clone(),
+            HeftSelection { strokes: vec![s_id.clone()], ..Default::default() },
+            0.0,
+            f64::INFINITY
+        )
+        .is_err(),
         "Inf dy in heft_move_lasso muss abgelehnt werden"
     );
     assert!(
-        core.heft_scale_lasso(heft.clone(), hp.clone(), HeftSelection { strokes: vec![s_id.clone()], ..Default::default() }, f64::NAN, 0.0, 1.5)
-            .is_err(),
+        core.heft_scale_lasso(
+            heft.clone(),
+            hp.clone(),
+            HeftSelection { strokes: vec![s_id.clone()], ..Default::default() },
+            f64::NAN,
+            0.0,
+            1.5
+        )
+        .is_err(),
         "NaN ax in heft_scale_lasso muss abgelehnt werden"
     );
     assert!(
-        core.heft_rotate_lasso(heft.clone(), hp.clone(), HeftSelection { strokes: vec![s_id.clone()], ..Default::default() }, 0.0, f64::INFINITY, 0.5)
-            .is_err(),
+        core.heft_rotate_lasso(
+            heft.clone(),
+            hp.clone(),
+            HeftSelection { strokes: vec![s_id.clone()], ..Default::default() },
+            0.0,
+            f64::INFINITY,
+            0.5
+        )
+        .is_err(),
         "Inf cy in heft_rotate_lasso muss abgelehnt werden"
     );
 

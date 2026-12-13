@@ -29,11 +29,12 @@ use serde_json::Value;
 use crate::ai_tools::Env;
 use crate::chats::{ChatMessage, message_of};
 use crate::rag::SemanticSearch;
+use crate::view::StateReads;
 use crate::{CoreError, ImpalaCore, Inner, Shared, guard};
 
-mod types;
 mod assistant;
 mod models;
+mod types;
 pub use types::*;
 
 /// Ortszeit aus UTC-Millisekunden und Versatz (im Kern-Crate der Werkzeuge).
@@ -43,22 +44,21 @@ pub(crate) use impala_tools::local_time;
 // Einstellungen
 
 /// Text einer Einstellung (leer, wenn nicht gesetzt).
-pub(crate) fn setting_text(inner: &Inner, key: &str) -> String {
-    match inner.model.state().settings.get(key) {
+pub(crate) fn setting_text(inner: &impl StateReads, key: &str) -> String {
+    match inner.state().settings.get(key) {
         Some(Value::String(s)) => s,
         _ => String::new(),
     }
 }
 
 /// `settings[key] !== false`
-fn setting_flag(inner: &Inner, key: &str) -> bool {
-    inner.model.state().settings.get(key) != Some(Value::Bool(false))
+fn setting_flag(inner: &impl StateReads, key: &str) -> bool {
+    inner.state().settings.get(key) != Some(Value::Bool(false))
 }
 
 /// Gespeicherte KI-Quellen, sonst die Voreinstellungen.
-pub(crate) fn ai_providers(inner: &Inner) -> Vec<Provider> {
+pub(crate) fn ai_providers(inner: &impl StateReads) -> Vec<Provider> {
     let list: Vec<Provider> = inner
-        .model
         .state()
         .settings
         .ai_providers

@@ -203,7 +203,7 @@ impl ImpalaCore {
 
     /// Alle Versionen (Titel/Inhalt) aus dem Log, älteste zuerst. Liest das ganze Log: im Hintergrund rufen.
     pub fn page_history(&self, id: String) -> Result<Vec<PageVersion>, CoreError> {
-        let events = self.read().storage.events_after(0, None, None)?;
+        let events = self.with_storage(|st| st.events_after(0, None, None))?;
         let events: Vec<LogEvent> = events.iter().filter_map(LogEvent::from_object).collect();
         Ok(page_history(events, &id)
             .into_iter()

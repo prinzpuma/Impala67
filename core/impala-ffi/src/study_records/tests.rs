@@ -3,8 +3,7 @@ use super::*;
 #[test]
 fn noten() {
     let core = ImpalaCore::open_in_memory().unwrap();
-    let a =
-        core.add_grade(" Mathe ".into(), 2.0, Some(2.0), "2026-05-01".into(), Some(" Klausur ".into())).unwrap();
+    let a = core.add_grade(" Mathe ".into(), 2.0, Some(2.0), "2026-05-01".into(), Some(" Klausur ".into())).unwrap();
     core.add_grade("Mathe".into(), 3.0, None, "2026-06-01".into(), None).unwrap();
     core.add_grade("Bio".into(), 1.0, Some(0.0), "2026-06-02".into(), None).unwrap();
     assert!(core.add_grade("".into(), 2.0, None, "2026-06-02".into(), None).is_err());
@@ -35,10 +34,7 @@ fn input(id: Option<String>, secs: u64) -> LearningSessionInput {
         ended_at: "2026-05-01T10:30:00.000Z".into(),
         duration_seconds: secs,
         segments: vec![
-            TimeSegment {
-                started_at: "2026-05-01T10:00:00.000Z".into(),
-                ended_at: "2026-05-01T10:20:00.000Z".into(),
-            },
+            TimeSegment { started_at: "2026-05-01T10:00:00.000Z".into(), ended_at: "2026-05-01T10:20:00.000Z".into() },
             TimeSegment { started_at: String::new(), ended_at: "x".into() },
         ],
         category: "cards".into(),
@@ -96,10 +92,7 @@ fn tagesartikel() {
     assert_eq!((list[0].id.as_str(), list[1].id.as_str()), (b.as_str(), a.as_str()));
     assert_eq!(core.home_articles(1).len(), 1);
     let first = core.home_article(a.clone()).unwrap();
-    assert_eq!(
-        (first.topics.as_slice(), first.focus.as_deref()),
-        (["Mathe".to_owned()].as_slice(), Some("Analysis"))
-    );
+    assert_eq!((first.topics.as_slice(), first.focus.as_deref()), (["Mathe".to_owned()].as_slice(), Some("Analysis")));
     assert!(first.sources[1].archived && !first.sources[0].archived);
     assert_eq!(first.read_at, None);
 

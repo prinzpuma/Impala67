@@ -6,6 +6,7 @@
 //! und Form (Werkzeug und innere Punkte nicht – wie in JS); bei Bildern Rahmen, Bildquelle
 //! und Scan-Text; bei Textfeldern alles außer der abgeleiteten Höhe `h` und `hidden`.
 
+use std::borrow::Borrow;
 use std::collections::{HashMap, HashSet};
 
 use crate::background::background_ops;
@@ -191,11 +192,7 @@ pub struct Shadow {
     pub pages: Vec<ShadowPage>,
 }
 
-fn signatures<'a, T: 'a>(
-    items: &'a [T],
-    id: impl Fn(&T) -> &str,
-    sig: impl Fn(&T) -> Signature,
-) -> Signatures {
+fn signatures<'a, T: 'a>(items: &'a [T], id: impl Fn(&T) -> &str, sig: impl Fn(&T) -> Signature) -> Signatures {
     let mut out = Signatures::with_capacity(items.len());
     for item in items {
         let id = id(item);
@@ -376,7 +373,7 @@ fn diff_items<T: DiffItem>(
 /// geändert), dann je Seite Papier, Text, Striche, Bilder, Textfelder.
 pub fn diff_document(previous: Option<&Shadow>, next: &HeftDoc) -> (Vec<HeftOp>, Shadow) {
     let old_pages: &[ShadowPage] = previous.map_or(&[], |p| &p.pages);
-    let entries: Vec<(&str, Option<&HeftPage>)> = next.pages.iter().map(|p| (p.id.as_str(), Some(p))).collect();
+    let entries: Vec<(&str, Option<&HeftPage>)> = next.pages.iter().map(|p| (p.id.as_str(), Some(&**p))).collect();
     diff_ordered(old_pages, &entries).expect("jede Seite liegt vor")
 }
 
@@ -384,9 +381,14 @@ pub fn diff_document(previous: Option<&Shadow>, next: &HeftDoc) -> (Vec<HeftOp>,
 /// Seiten aus `order` gelten als unverändert (ihr Schatten bleibt). So kostet ein Strich auf
 /// einem dicken Heft eine Seite statt des ganzen Dokuments (`HeftShadow.diffPages`).
 /// `None`, wenn eine Seite aus `order` weder im Schatten noch in `changed` steht.
-pub fn diff_pages(previous: &Shadow, order: &[String], changed: &[HeftPage]) -> Option<(Vec<HeftOp>, Shadow)> {
-    let by_id: HashMap<&str, &HeftPage> = changed.iter().map(|p| (p.id.as_str(), p)).collect();
-    let entries: Vec<(&str, Option<&HeftPage>)> = order.iter().map(|id| (id.as_str(), by_id.get(id.as_str()).copied())).collect();
+pub fn diff_pages<P: Borrow<HeftPage>>(
+    previous: &Shadow,
+    order: &[String],
+    changed: &[P],
+) -> Option<(Vec<HeftOp>, Shadow)> {
+    let by_id: HashMap<&str, &HeftPage> = changed.iter().map(|p| p.borrow()).map(|p| (p.id.as_str(), p)).collect();
+    let entries: Vec<(&str, Option<&HeftPage>)> =
+        order.iter().map(|id| (id.as_str(), by_id.get(id.as_str()).copied())).collect();
     diff_ordered(&previous.pages, &entries)
 }
 
@@ -407,7 +409,12 @@ fn diff_ordered(old_pages: &[ShadowPage], entries: &[(&str, Option<&HeftPage>)])
     let mut added = false;
     for (i, (id, page)) in entries.iter().enumerate() {
         if let (false, Some(p)) = (old_by_id.contains_key(id), page) {
-            ops.push(HeftOp::PageAdd { at: Some(i as f64), page: p.id.clone(), paper: Some(p.paper.clone()), height: p.height });
+            ops.push(HeftOp::PageAdd {
+                at: Some(i as f64),
+                page: p.id.clone(),
+                paper: Some(p.paper.clone()),
+                height: p.height,
+            });
             added = true;
         }
     }

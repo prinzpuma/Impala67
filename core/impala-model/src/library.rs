@@ -180,9 +180,9 @@ pub fn notion_tree(state: &State, smart: Option<&str>, tag: Option<&str>, query:
             return false;
         }
         let own = own_match_notion(p, smart, tag, q_lower);
-        let kids_vis = children
-            .get(&(id, ws_id))
-            .is_some_and(|list| list.iter().any(|k| is_visible(children, k, ws_id, smart, tag, q_lower, memo, visiting)));
+        let kids_vis = children.get(&(id, ws_id)).is_some_and(|list| {
+            list.iter().any(|k| is_visible(children, k, ws_id, smart, tag, q_lower, memo, visiting))
+        });
         visiting.remove(id);
         let v = own || kids_vis;
         memo.insert(id, v);
@@ -659,8 +659,12 @@ mod perf_tests {
     #[test]
     fn library_und_sidebar_leistung() {
         let mut st = State::default();
-        st.workspaces.insert("default".into(), Workspace { id: Some("default".into()), name: Some("Privat".into()), ..Default::default() });
-        st.workspaces.insert("uni".into(), Workspace { id: Some("uni".into()), name: Some("Uni".into()), ..Default::default() });
+        st.workspaces.insert(
+            "default".into(),
+            Workspace { id: Some("default".into()), name: Some("Privat".into()), ..Default::default() },
+        );
+        st.workspaces
+            .insert("uni".into(), Workspace { id: Some("uni".into()), name: Some("Uni".into()), ..Default::default() });
 
         // 800 Seiten in 3 Ebenen über 2 Workspaces
         for i in 0..800usize {

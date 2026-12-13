@@ -6,6 +6,7 @@ use impala_heft::Image;
 use impala_heft::export::{self, EXPORT_W, PdfPage};
 use impala_heft::ink::{SvgOptions, page_svg};
 
+use crate::view::StateReads;
 use crate::{CoreError, ImpalaCore, invalid};
 
 /// Ein gerendertes Seitenbild für [`heft_build_pdf`].

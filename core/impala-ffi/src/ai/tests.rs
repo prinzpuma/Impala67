@@ -2,8 +2,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 use super::assistant::AiAssistant;
 use super::*;
-use serde_json::json;
 use crate::rag::{EmbedFailure, TextEmbedder};
+use serde_json::json;
 
 /// Falscher Anbieter: erster Aufruf ruft `create_pages` auf, danach kommt die Antwort.
 #[derive(Clone, Default)]
@@ -102,8 +102,7 @@ impl TextEmbedder for Words {
 #[test]
 fn lauf_mit_werkzeug_legt_seite_an_und_rag_kontext() {
     let core = ImpalaCore::open_in_memory().unwrap();
-    core.create_page("Analysis".into(), "Das Integral einer Funktion misst die Fläche.".into(), None, None)
-        .unwrap();
+    core.create_page("Analysis".into(), "Das Integral einer Funktion misst die Fläche.".into(), None, None).unwrap();
     core.create_page("Haustiere".into(), "Die Katze schläft.".into(), None, None).unwrap();
     let search = SemanticSearch::new(core.clone(), Arc::new(Words));
     search.update(0).unwrap();
@@ -130,9 +129,7 @@ fn lauf_mit_werkzeug_legt_seite_an_und_rag_kontext() {
     assert_eq!(bodies.len(), 2);
     let first = bodies[0].to_string();
     assert!(
-        first.contains("\"name\":\"create_pages\"")
-            && first.contains("[Analysis]")
-            && !first.contains("[Haustiere]"),
+        first.contains("\"name\":\"create_pages\"") && first.contains("[Analysis]") && !first.contains("[Haustiere]"),
         "{first}"
     );
     assert!(!first.contains("geheim"));
@@ -172,8 +169,7 @@ fn lauf_behaelt_aenderungen_am_chat_waehrend_des_laufs() {
     let ai = AiAssistant::start(&core, Provider::default(), options(), None, None);
     let first = ai.run(AiRunRequest { text: "Lege eine Zusammenfassung an.".into(), ..Default::default() }, None);
     let chat_id = first.unwrap().chat_id;
-    let edit_mid =
-        core.chat(chat_id.clone()).unwrap().messages.iter().find(|m| m.role == "edit").unwrap().mid.clone();
+    let edit_mid = core.chat(chat_id.clone()).unwrap().messages.iter().find(|m| m.role == "edit").unwrap().mid.clone();
 
     // Zweiter Lauf im selben Chat; währenddessen nimmt die Nutzerin die erste Änderung zurück.
     let (c, id) = (core.clone(), chat_id.clone());
@@ -184,11 +180,7 @@ fn lauf_behaelt_aenderungen_am_chat_waehrend_des_laufs() {
 
     let chat = core.chat(chat_id).unwrap();
     let roles: Vec<&str> = chat.messages.iter().map(|m| m.role.as_str()).collect();
-    assert_eq!(
-        roles,
-        ["user", "thought", "tool", "assistant", "edit", "user", "thought", "assistant"],
-        "{roles:?}"
-    );
+    assert_eq!(roles, ["user", "thought", "tool", "assistant", "edit", "user", "thought", "assistant"], "{roles:?}");
     assert_eq!(chat.messages.iter().find(|m| m.role == "edit").unwrap().undone, Some(true));
 }
 
@@ -218,17 +210,14 @@ fn fehler_abbruch_und_async() {
         None,
         None,
     );
-    let err = bad
-        .run(AiRunRequest { text: "Hallo zusammen, wie geht es?".into(), ..Default::default() }, None)
-        .unwrap_err();
+    let err =
+        bad.run(AiRunRequest { text: "Hallo zusammen, wie geht es?".into(), ..Default::default() }, None).unwrap_err();
     assert!(matches!(err, AiFailure::Other { .. }), "{err:?}");
     assert_eq!(core.chats().len(), 1);
 
     let events = Arc::new(Events::default());
-    ai.clone().run_async(
-        AiRunRequest { text: "Hallo zusammen, wie geht es?".into(), ..Default::default() },
-        events.clone(),
-    );
+    ai.clone()
+        .run_async(AiRunRequest { text: "Hallo zusammen, wie geht es?".into(), ..Default::default() }, events.clone());
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(10);
     while !events.log.lock().unwrap().iter().any(|l| l.starts_with("done:") || l.starts_with("failed:"))
         && std::time::Instant::now() < deadline

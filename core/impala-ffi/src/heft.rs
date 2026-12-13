@@ -5,11 +5,11 @@
 //! Koordinaten sind Seitenkoordinaten (Breite [`PAGE_W`], Höhe je Seite: `HeftPageData::height`). Punkte wandern als flache
 //! Liste `[x, y, druck, x, y, druck, …]`, damit große Seiten schnell über die Grenze kommen.
 
-use impala_heft::edit::{self, Change};
-use impala_heft::{HeftDoc, HeftOp, HeftPage, Image, PAGE_W, Paper, Shape, Stroke, Tool};
 use crate::heft_build::{edit_error, new_id};
 use crate::heft_items::HeftEdit;
-use crate::{CoreError, ImpalaCore, Inner, invalid};
+use crate::{CoreError, ImpalaCore, Inner};
+use impala_heft::edit::{self, Change};
+use impala_heft::{HeftOp, HeftPage, Image, PAGE_W, Paper, Shape, Stroke, Tool};
 
 mod api;
 
@@ -227,18 +227,6 @@ pub(crate) fn page_data(pg: &HeftPage) -> HeftPageData {
 }
 
 impl Inner {
-    pub(crate) fn heft(&self, page_id: &str) -> Result<&HeftDoc, CoreError> {
-        self.model.state().hefte.get(page_id).ok_or_else(|| invalid(format!("Kein Heft {page_id}")))
-    }
-
-    pub(crate) fn heft_page(&self, page_id: &str, heft_page_id: &str) -> Result<&HeftPage, CoreError> {
-        self.heft(page_id)?
-            .pages
-            .iter()
-            .find(|p| p.id == heft_page_id)
-            .ok_or_else(|| invalid(format!("Keine Heftseite {heft_page_id}")))
-    }
-
     pub(crate) fn heft_ops(&mut self, page_id: &str, ops: Vec<HeftOp>) -> Result<(), CoreError> {
         Ok(self.session.heft_ops(page_id, ops)?)
     }

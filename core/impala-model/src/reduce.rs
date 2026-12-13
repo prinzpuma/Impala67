@@ -201,16 +201,14 @@ impl State {
                     self.close_page_tabs(std::slice::from_ref(id));
                     fx.deleted_page = Some(id.clone());
                 }
-                for pg in self.pages.values_mut() {
-                    // `pg.parentId === p.id`; ohne ID trifft das Seiten ohne parentId (wie JS).
-                    let hit = match id {
+                // `pg.parentId === p.id`; ohne ID trifft das Seiten ohne parentId (wie JS).
+                self.pages.update_where(
+                    |pg| match id {
                         Some(id) => pg.parent_id.as_deref() == Some(id),
                         None => !pg.has("parentId"),
-                    };
-                    if hit {
-                        pg.set("parentId", Value::Null);
-                    }
-                }
+                    },
+                    |pg| pg.set("parentId", Value::Null),
+                );
                 self.hefte.remove(&key);
                 self.pages.remove(&key);
             }
@@ -563,16 +561,12 @@ impl State {
                 // Hefte und Unterordner rücken eine Ebene höher; nichts geht verloren.
                 let fid = folder.id.clone().unwrap_or_else(|| "undefined".into());
                 let parent = folder.parent().map_or(Value::Null, Value::from);
-                for f in self.gn_folders.values_mut() {
-                    if f.parent_id.as_deref() == Some(&fid) {
-                        f.set("parentId", parent.clone());
-                    }
-                }
-                for pg in self.pages.values_mut() {
-                    if pg.gn_folder_id.as_deref() == Some(&fid) {
-                        pg.set("gnFolderId", parent.clone());
-                    }
-                }
+                self.gn_folders
+                    .update_where(|f| f.parent_id.as_deref() == Some(&fid), |f| f.set("parentId", parent.clone()));
+                self.pages.update_where(
+                    |pg| pg.gn_folder_id.as_deref() == Some(&fid),
+                    |pg| pg.set("gnFolderId", parent.clone()),
+                );
                 self.gn_folders.remove(&fid);
             }
             Event::ChatUpsert(p) => {

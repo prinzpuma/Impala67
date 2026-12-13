@@ -538,7 +538,12 @@ mod tests {
             assert_eq!(e.learn_now as usize, snap.counts.learn_now, "learn_now mismatch for {}", e.name);
             assert_eq!(e.review as usize, snap.counts.review, "review mismatch for {}", e.name);
             assert_eq!(e.due as usize, snap.counts.review + snap.counts.learn, "due mismatch for {}", e.name);
-            assert_eq!(e.due_now as usize, snap.counts.review + snap.counts.learn_now, "due_now mismatch for {}", e.name);
+            assert_eq!(
+                e.due_now as usize,
+                snap.counts.review + snap.counts.learn_now,
+                "due_now mismatch for {}",
+                e.name
+            );
             assert_eq!(e.open, !snap.done, "open mismatch for {}", e.name);
         }
 
@@ -551,6 +556,9 @@ mod tests {
         }
         let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
         assert!(checksum > 0);
-        eprintln!("deck_tree (80 decks, 4000 cards, 2000 reviews): 20 runs = {elapsed_ms:.2} ms ({:.2} ms/run)", elapsed_ms / 20.0);
+        eprintln!(
+            "deck_tree (80 decks, 4000 cards, 2000 reviews): 20 runs = {elapsed_ms:.2} ms ({:.2} ms/run)",
+            elapsed_ms / 20.0
+        );
     }
 }

@@ -478,11 +478,7 @@ fn is_line_break(c: char) -> bool {
 
 impl Conflict {
     pub fn kind(&self) -> ConflictKind {
-        if self.conflict_type.as_deref() == Some("delete-change") {
-            ConflictKind::Delete
-        } else {
-            ConflictKind::Both
-        }
+        if self.conflict_type.as_deref() == Some("delete-change") { ConflictKind::Delete } else { ConflictKind::Both }
     }
 
     /// Titel ohne Konflikt-Präfixe und Zeitstempel (`conflictTitle`).
