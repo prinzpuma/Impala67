@@ -45,7 +45,7 @@ class ShellNav(
         if (section != null) open(SettingsSectionRoute(section))
     }
 
-    /** Offene Tabs (nur [desk]; in der PWA `S.tabs`): Seiten-IDs, `chat:<id>` und [ANKI_TAB]. */
+    /** Offene Tabs (nur [desk]; in der PWA `S.tabs`): Seiten-IDs, `chat:<id>`. Karteikarten sind wie die Bibliothek eine Ansicht ohne Tab. */
     val tabs = mutableStateListOf<String>()
 
     /** Mit „Zurück“ verlassene Ziele für „Vor“ (`S.navHistory` hinter `S.navIndex`); neue Navigation leert sie. */
@@ -295,18 +295,11 @@ class ShellNav(
     /** Hauptbereich wechseln: Start bleibt unten liegen, damit „Zurück“ immer dort endet. */
     fun go(top: TopLevel) {
         if (desk) saveActiveSlot()
-        activeSlot = if (desk && top == TopLevel.Study) ANKI_TAB else null
+        activeSlot = null
         forwardStack.clear()
         backStack.clear()
         backStack.add(HomeRoute)
         if (top != TopLevel.Home) backStack.add(top.route)
-        if (desk && top == TopLevel.Study) {
-            if (ANKI_TAB !in tabs) {
-                tabs.add(ANKI_TAB)
-                trimTabs()
-            }
-            saveActiveSlot()
-        }
     }
 
     fun toast(text: String) { scope.launch { snackbar.showSnackbar(text) } }
@@ -397,31 +390,28 @@ class ShellNav(
 /** Ziel der Anlege-Auswahl: Eltern, Arbeitsbereich und ob die neue Seite in einem neuen Tab öffnet. */
 data class NewPageRequest(val parentId: String?, val workspaceId: String?, val newTab: Boolean)
 
-/** Tab der Karteikarten (`anki:main`): Übersicht, Lernen und Kartenbrowser teilen ihn. */
-const val ANKI_TAB = "anki:main"
-
 /** Präfix der Chat-Tabs (`chat:<id>`). */
 const val CHAT_TAB = "chat:"
 
 private const val MAX_TABS = 12
 
-/** Welcher Tab zu einem Ziel gehört; `null` = Ziel ohne eigenen Tab (Start, Bibliothek, Papierkorb …). */
+/** Welcher Tab zu einem Ziel gehört; `null` = Ziel ohne eigenen Tab (Start, Karteikarten, Bibliothek, Papierkorb …). */
 fun tabKey(key: NavKey): String? = when (key) {
     is PageRoute -> key.id
     is ChatRoute -> CHAT_TAB + key.id
-    StudyRoute, is ReviewRoute, is CardBrowserRoute, StatsRoute, CardArchiveRoute -> ANKI_TAB
     else -> null
 }
 
+// funktion: shell.ansichten-ohne-tab
 /** Eigenständige Ansichten ohne Tab-Chip, die im Tablet-Modus einen neuen Pfad ab Home beginnen. */
 private fun isStandaloneView(key: NavKey): Boolean = when (key) {
-    LibraryRoute, TrashRoute, ArchiveRoute, GraphRoute, DailyRoute -> true
+    LibraryRoute, TrashRoute, ArchiveRoute, GraphRoute, DailyRoute,
+    StudyRoute, is ReviewRoute, is CardBrowserRoute, StatsRoute, CardArchiveRoute -> true
     else -> false
 }
 
-/** Ziel eines Tabs (Karteikarten: die Stapelübersicht). */
+/** Ziel eines Tabs. */
 fun tabRoute(tab: String): NavKey = when {
-    tab == ANKI_TAB -> StudyRoute
     tab.startsWith(CHAT_TAB) -> ChatRoute(tab.removePrefix(CHAT_TAB))
     else -> PageRoute(tab)
 }

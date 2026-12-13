@@ -174,7 +174,7 @@ extension RootView {
     /// da ☰ ‹ › direkt in der Kopfzeile des Editors bzw. Hefts sitzen.
     private func showTopTabBar(_ shell: ShellModel) -> Bool {
         if tabsPosition == AppTabsPosition.top.rawValue { return true }
-        if shell.libraryOpen { return true }
+        if shell.standalone != nil { return true }
         guard let active = shell.active else { return true } // Startseite
         let kind = shell.tabInfo(active).kind
         if kind == .note || kind == .heft { return false }
@@ -193,12 +193,14 @@ private struct MainContent: View {
         ZStack {
             if shell.libraryOpen {
                 LibraryScreen().transition(.opacity.combined(with: .scale(scale: 0.995)))
+            } else if shell.cardsOpen {
+                CardsScreen().transition(.opacity.combined(with: .scale(scale: 0.995)))
             } else {
                 content.id(shell.active ?? "home").transition(.opacity.combined(with: .scale(scale: 0.995)))
             }
         }
         .animation(.smooth(duration: 0.22), value: shell.active)
-        .animation(.smooth(duration: 0.22), value: shell.libraryOpen)
+        .animation(.smooth(duration: 0.22), value: shell.standalone)
         // Ansicht als Kontext für den Profiler (welche Ansicht hing bzw. scheiterte).
         .onChange(of: screenName, initial: true) { Profiler.shared.setScreen(screenName) }
         .sensoryFeedback(trigger: shell.active) { _, _ in AppHaptics.isEnabled ? .selection : nil }
@@ -207,10 +209,10 @@ private struct MainContent: View {
     /// Art der Ansicht ohne Inhalte (keine Titel im Protokoll).
     private var screenName: String {
         if shell.libraryOpen { return "library" }
+        if shell.cardsOpen { return "cards" }
         guard let tab = shell.active else { return "home" }
         if let kind = shell.tabInfo(tab).kind { return kind == .heft ? "heft" : "note" }
         if tab.hasPrefix("chat:") { return "chat" }
-        if tab == ShellModel.cardsTab { return "cards" }
         return "other"
     }
 
@@ -222,8 +224,6 @@ private struct MainContent: View {
                 PageScreen(pageId: tab, kind: kind).id(tab)
             } else if tab.hasPrefix("chat:") {
                 ChatScreen(chatId: String(tab.dropFirst(5))).id(tab)
-            } else if tab == ShellModel.cardsTab {
-                CardsScreen()
             } else {
                 Placeholder(icon: "file", title: "Seite nicht gefunden", text: "Die Seite wurde gelöscht oder ist noch nicht synchronisiert.")
             }

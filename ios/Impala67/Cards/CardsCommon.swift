@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import SwiftUI
 
-/// Was der Karten-Tab (`anki:main`) zeigt: Stapelübersicht, Lernen oder die Karten eines Stapels
+/// Was die Karteikarten-Ansicht zeigt: Stapelübersicht, Lernen oder die Karten eines Stapels
 /// (wie `S.ankiTab`/`S.ankiDeck` der PWA).
 enum CardsView: Equatable {
     case decks

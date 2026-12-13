@@ -52,7 +52,6 @@ import org.impala67.app.R
 import org.impala67.app.ai.AiChatViewModel
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.ui.theme.Impala
-import org.impala67.app.ui.shell.ANKI_TAB
 import org.impala67.app.ui.shell.CHAT_TAB
 import org.impala67.app.ui.shell.ChatRoute
 import org.impala67.app.ui.shell.ReviewRoute
@@ -288,7 +287,8 @@ private fun DeskSession(store: ImpalaStore, nav: ShellNav, prefs: DevicePrefs) {
             val ui = core.uiTabs()
             val pages = core.recentPages(UInt.MAX_VALUE).mapTo(HashSet()) { it.id }
             val chats = core.chats().mapTo(HashSet()) { it.id }
-            ui.tabs.filter { t -> t == ANKI_TAB || (t.startsWith(CHAT_TAB) && t.removePrefix(CHAT_TAB) in chats) || t in pages } to ui.activeTabId
+            // Ein „anki:main“ älterer Versionen fällt heraus: Karteikarten haben keinen Tab mehr.
+            ui.tabs.filter { t -> (t.startsWith(CHAT_TAB) && t.removePrefix(CHAT_TAB) in chats) || t in pages } to ui.activeTabId
         }
         nav.restoreSession(saved, active, startLib)
         snapshotFlow { nav.tabs.toList() to nav.currentTab }

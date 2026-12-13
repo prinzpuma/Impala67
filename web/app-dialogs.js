@@ -135,7 +135,7 @@ export function openAnki(tab, deck) {
 	if (deck !== undefined) S.ankiDeck = deck;
 	resetStudyCard();
 	blurActive();
-	openPage("anki:main");
+	TABS.openView("anki");
 }
 
 // Seitenverlauf öffnen (Versionen aus dem Event-Log rekonstruiert)

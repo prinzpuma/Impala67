@@ -46,7 +46,6 @@ import org.impala67.app.core.Touches
 import org.impala67.app.notes.ownEmoji
 import org.impala67.app.notes.pageIconRes
 import org.impala67.app.notes.pageTitle
-import org.impala67.app.ui.shell.ANKI_TAB
 import org.impala67.app.ui.shell.CHAT_TAB
 import org.impala67.app.ui.shell.SearchRoute
 import org.impala67.app.ui.shell.ShellNav
@@ -67,7 +66,6 @@ internal fun rememberTabInfo(store: ImpalaStore): (String) -> TabInfo {
     val chats by remember(store) { store.query(Touches.chats) { core -> core.chats().associateBy { it.id } } }.collectAsStateWithLifecycle()
     return { tab ->
         when {
-            tab == ANKI_TAB -> TabInfo("Karteikarten", R.drawable.ic_i_cards, null)
             tab.startsWith(CHAT_TAB) ->
                 TabInfo(chats?.get(tab.removePrefix(CHAT_TAB))?.title?.ifBlank { "Chat" } ?: "Neuer Chat", R.drawable.ic_i_sparkles, null)
             else -> pages?.get(tab)?.let { TabInfo(pageTitle(it), pageIconRes(it), ownEmoji(it)) } ?: TabInfo("Ohne Titel", R.drawable.ic_i_note, null)
@@ -77,7 +75,7 @@ internal fun rememberTabInfo(store: ImpalaStore): (String) -> TabInfo {
 
 /**
  * Tab-Leiste über dem Inhalt (`#tabbar`, `renderTabs` in render.js): ☰ (Seitenleiste ein-/ausklappen), Zurück, Vor,
- * offene Tabs als Chips (Seiten, Chats, Karteikarten; 170 dp, aktiv getönt, × zum Schließen, halten und ziehen
+ * offene Tabs als Chips (Seiten und Chats; 170 dp, aktiv getönt, × zum Schließen, halten und ziehen
  * ordnet um), „+“ mit „Neuen Chat starten“ / „Neue Seite“ / „In neuem Tab öffnen…“. Mit „Tabs in Seitenleiste“
  * ([tabsInSidebar]) stehen die Chips links in der Seitenleiste; hier bleiben ☰, Zurück und Vor (in Notiz und
  * Heft fällt die Leiste dann ganz weg, siehe [LocalDeskNav]).

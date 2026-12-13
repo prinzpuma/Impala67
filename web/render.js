@@ -417,7 +417,6 @@ function syncActiveSidebarRow(tree) {
 function isActiveTab(id) {
 	if (!id || id !== S.activeTabId) return false;
 	if (id.startsWith("chat:")) return S.view === "chat";
-	if (id === "anki:main") return S.view === "anki";
 	return S.view === "page";
 }
 
@@ -462,9 +461,6 @@ function sidebarTabsHtml() {
 		if (id.startsWith("chat:")) {
 			tabIcon = "✦ ";
 			title = chatById.get(id.slice(5))?.title || "Chat";
-		} else if (id === "anki:main") {
-			tabIcon = lead("cards");
-			title = "Karteikarten";
 		} else {
 			const pg = S.pages[id];
 			if (!pg) return "";
@@ -671,8 +667,6 @@ function renderTabs() {
 		let title;
 		if (id.startsWith("chat:")) {
 			title = "✦ " + esc(chatById.get(id.slice(5))?.title || "Chat");
-		} else if (id === "anki:main") {
-			title = lead("cards") + "Karteikarten";
 		} else {
 			const pg = S.pages[id];
 			if (!pg) return "";

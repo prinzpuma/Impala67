@@ -15,7 +15,7 @@ import { closeOverlay, openPromptDialog, setAnkiZen, resetStudyCard, rateAndRevi
 
 // Spät gebunden ((...a) =>) wegen Modul-Zyklen — wie in app.js.
 const render = (...a) => RENDER.render(...a);
-const openPage = (...a) => TABS.openPage(...a);
+const openAnkiView = () => TABS.openView("anki");
 const renderSidebar = (...a) => RENDER.renderSidebar(...a);
 const renderMain = (...a) => RENDER.renderMain(...a);
 const ankiCardsOf = (...a) => RENDER_ANKI.ankiCardsOf(...a);
@@ -45,7 +45,7 @@ function startCustomStudy(deck, mode) {
 	}
 	S.ankiTab = "study";
 	resetStudyCard();
-	if (S.view !== "anki") openPage("anki:main");
+	if (S.view !== "anki") openAnkiView();
 	else renderMain();
 	return true;
 }
@@ -151,8 +151,8 @@ export async function handleAnkiClick(t, e) {
 		S.ankiTab = "study";
 		resetStudyCard();
 		// Home v4: der Stapel-Überblick startet das Lernen direkt von der Homeseite —
-		// dafür ggf. in die Anki-Ansicht wechseln (seit 23. Juli als eigener Tab anki:main).
-		if (S.view !== "anki") openPage("anki:main");
+		// dafür ggf. in die Karteikarten-Ansicht wechseln (Ansicht ohne Tab wie die Bibliothek).
+		if (S.view !== "anki") openAnkiView();
 		else renderMain();
 		return true;
 	}

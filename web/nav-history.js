@@ -14,7 +14,7 @@ export const SID = Math.random().toString(36).slice(2);
 
 export const HOME = "home";
 export const VIEW_PREFIX = "view:";
-const SPECIAL_VIEWS = new Set(["library", "trash", "zeitstrahl", "noten"]);
+const SPECIAL_VIEWS = new Set(["library", "trash", "zeitstrahl", "noten", "anki"]);
 
 export const viewEntry = (view) => VIEW_PREFIX + view;
 export const viewNameOf = (id) =>
@@ -140,7 +140,7 @@ export function displayedEntry() {
 		case "home": return HOME;
 		case "page": return S.currentPageId || HOME;
 		case "chat": return S.currentChatId ? "chat:" + S.currentChatId : HOME;
-		case "anki": return "anki:main";
+		case "anki":
 		case "library":
 		case "trash":
 		case "zeitstrahl":
@@ -153,7 +153,7 @@ export function displayedEntry() {
 // Gelöschte Seiten, Seiten im Papierkorb und gelöschte Chats werden übersprungen.
 export function isValidEntry(id) {
 	if (!id) return false;
-	if (id === HOME || id === "anki:main") return true;
+	if (id === HOME) return true;
 	const vn = viewNameOf(id);
 	if (vn) return SPECIAL_VIEWS.has(vn);
 	if (id.startsWith("chat:")) return Boolean(CHATS.get(id.slice(5)));

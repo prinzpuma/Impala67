@@ -354,7 +354,7 @@ export const GRAPH = (() => {
 		S.ankiDeck = deck === "Standard" ? null : deck;
 		S.ankiTab = "study"; S.ankiMix = false; S.ankiFeyn = false;
 		S.reviewCardId = null; S.reviewShowBack = false;
-		close(); TABS.openPage("anki:main");
+		close(); TABS.openView("anki");
 	}
 
 	async function synthesize(id) {

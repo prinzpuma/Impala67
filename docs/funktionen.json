@@ -23,6 +23,7 @@
 		{ "id": "shell.menues", "bereich": "shell", "titel": "Menüs (Seite, Teilen, Mehr, Modell, Stapel, Anhang) mit Untermenüs statt Zusatzdialogen, Pfeiltasten", "pwa": ["data-menu-open"], "android": "🟡 Seite, Teilen, Mehr (Fach-Untermenü), Modell ✅; Stapel, Anhang prüfen", "ios": "🟡 Seite, Teilen, Mehr (Fach-Untermenü) ✅; Modell anders aufgebaut; Stapel, Anhang prüfen" },
 		{ "id": "shell.dialoge-einheitlich", "bereich": "shell", "titel": "Dialoge einheitlich: Kopf mit Titel und Schließen, Aktionen unten; zerstörende Rückfragen mit Fokus auf „Abbrechen“", "pwa": ["openStackDialog", "confirmStack"], "android": "prüfen", "ios": "prüfen" },
 		{ "id": "shell.seitenkopf", "bereich": "shell", "titel": "Seitenkopf: Breadcrumb, Rückverweise" },
+		{ "id": "shell.ansichten-ohne-tab", "bereich": "shell", "titel": "Tabs nur für Seiten, Hefte und Chats; Karteikarten, Bibliothek, Papierkorb & Co. sind Ansichten ohne Tab mit eigenem Zurück-Pfad ab Start", "pwa": ["SPECIAL_VIEWS"] },
 		{ "id": "shell.tabs-vertikal-baum", "bereich": "shell", "titel": "Vertikale Tabs: alle offenen Tabs oben als eigenes Feld, offene Seiten zusätzlich im Baum mit Punkt markiert", "pwa": ["tab-open"] },
 		{ "id": "shell.papierkorb-filter", "bereich": "shell", "titel": "Papierkorb: Filter Alle/Seiten/Stapel/Karten", "android": "❌ nur Seiten", "ios": "prüfen" },
 		{ "id": "shell.toasts", "bereich": "shell", "titel": "Toasts mit Farbe und Aktion (Rückgängig)", "android": "🟡 ohne Farbe/Aktion", "ios": "❌ Aktion, 🟡 nur im Editor" },

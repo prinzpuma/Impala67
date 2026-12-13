@@ -105,7 +105,7 @@ fun DeskSidebar(store: ImpalaStore, nav: ShellNav, current: NavKey, ai: AiChatVi
                 when (i) {
                     0 -> { mode = SidebarMode.Files; nav.go(TopLevel.Home) }
                     1 -> mode = SidebarMode.Chats
-                    // `#btnAnki`: Karteikarten als eigener Tab (`anki:main`).
+                    // `#btnAnki`: Karteikarten als Ansicht ohne Tab (wie die Bibliothek).
                     else -> { mode = SidebarMode.Files; nav.open(StudyRoute) }
                 }
             }

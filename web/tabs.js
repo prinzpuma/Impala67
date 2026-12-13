@@ -25,7 +25,8 @@ const syncableTabs = () => S.tabs.filter((id) => {
 	if (typeof id !== "string") return false;
 	// Der offene, noch leere „Neuer Chat“ zählt mit (Sitzung entsteht erst mit der ersten Nachricht)
 	if (id.startsWith("chat:")) return Boolean(CHATS.get(id.slice(5))) || id === "chat:" + S.currentChatId;
-	return (S.pages[id] && !S.pages[id].trashed) || id === "anki:main";
+	// Karteikarten sind eine Ansicht ohne Tab; ein „anki:main“ älterer Versionen fällt hier heraus.
+	return Boolean(S.pages[id] && !S.pages[id].trashed);
 }).slice(-12);
 
 // Zuletzt im Event-Log stehender Tab-Stand. Unverändertes wird nicht erneut geschrieben:
@@ -135,11 +136,6 @@ function applyPageState(pageId) {
 		S.view = "chat";
 		S.sidebarMode = "chats";
 		if (S.sideChatId === chatId) { S.sideChat = []; S.sideChatId = null; }
-		return true;
-	}
-	if (pageId === "anki:main") {
-		S.view = "anki";
-		S.sidebarMode = "files";
 		return true;
 	}
 	const pg = S.pages[pageId];
@@ -272,7 +268,7 @@ export function openPage(pageId, opts) {
 	render();
 }
 
-// Ansichten ohne Tab-Chip (Bibliothek, Papierkorb, Zeitstrahl, Noten) als reguläre Verlaufsziele.
+// Ansichten ohne Tab-Chip (Bibliothek, Papierkorb, Zeitstrahl, Noten, Karteikarten) als reguläre Verlaufsziele.
 export function openView(viewName, opts) {
 	opts = opts || {};
 	const entry = viewEntry(viewName);
@@ -302,7 +298,7 @@ export function openView(viewName, opts) {
 // Plus in der Tab-Leiste: neuen Tab mit der aktuellen Seite (oder Home-Seite) öffnen.
 export function openNewTab(pageId) {
 	const id = pageId || S.currentPageId || S.activeTabId;
-	if (!id || String(id).startsWith("chat:") || id === "anki:main") {
+	if (!id || String(id).startsWith("chat:")) {
 		openHomeOverview();
 		return;
 	}

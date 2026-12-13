@@ -11,7 +11,7 @@ struct DeckTree: View {
     var body: some View {
         let cards = shell.cards
         let entries = DeckEntry.flatten(cards.overview, collapsed: cards.collapsed)
-        let activeDeck = shell.active == ShellModel.cardsTab ? cards.view.deck : nil
+        let activeDeck = shell.cardsOpen ? cards.view.deck : nil
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 2) {

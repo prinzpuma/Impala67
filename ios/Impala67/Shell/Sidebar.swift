@@ -141,7 +141,7 @@ private struct NavPills: View {
             // Ein Tipp öffnet die Startseite (am iPad statt Doppelklick wie in der PWA).
             case 0: shell.goHome()
             case 1: shell.sidebarMode = .chats
-            // `btnAnki` → `openAnki()`: Karten-Tab mit Stapelübersicht.
+            // `btnAnki` → `openAnki()`: Karteikarten-Ansicht mit Stapelübersicht.
             default: shell.openCards(.decks)
             }
         }

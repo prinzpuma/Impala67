@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Tab `anki:main`: Stapelübersicht, Lernen oder die Karten eines Stapels (`renderAnki` der PWA).
+/// Karteikarten-Ansicht (ohne Tab): Stapelübersicht, Lernen oder die Karten eines Stapels (`renderAnki` der PWA).
 struct CardsScreen: View {
     @Environment(ShellModel.self) private var shell
 

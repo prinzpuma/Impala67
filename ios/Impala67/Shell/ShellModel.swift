@@ -15,7 +15,8 @@ enum ShellSheet: String, Identifiable {
     var id: String { rawValue }
 }
 
-/// Offene Tabs wie `web/tabs.js` (und `ShellNav.kt`): Seiten-IDs bzw. `chat:<id>`, `anki:main`.
+/// Offene Tabs wie `web/tabs.js` (und `ShellNav.kt`): Seiten-IDs bzw. `chat:<id>`. Bibliothek und
+/// Karteikarten sind Ansichten ohne Tab (`openView` der PWA).
 /// Gespeichert im Kern (`setUiTabs`) und damit auf allen Geräten gleich; höchstens 12.
 @MainActor @Observable
 final class ShellModel {
@@ -24,23 +25,30 @@ final class ShellModel {
     private(set) var active: String?
     var sidebarMode: SidebarMode = .files
     var sheet: ShellSheet?
-    /// Bibliothek statt des aktiven Tabs im Hauptbereich (`"library"` im Verlauf).
-    private(set) var libraryOpen = false
+    /// Ansicht ohne Tab statt des aktiven Tabs im Hauptbereich: [libraryTarget] oder [cardsTarget]
+    /// (so auch im Verlauf), `nil` = Tab bzw. Startseite.
+    private(set) var standalone: String?
+    var libraryOpen: Bool { standalone == Self.libraryTarget }
+    var cardsOpen: Bool { standalone == Self.cardsTarget }
 
-    func openLibrary() {
-        guard !libraryOpen else { return }
-        sidebarMode = .files
-        libraryOpen = true
+    func openLibrary() { openStandalone(Self.libraryTarget) }
+
+    // funktion: shell.ansichten-ohne-tab
+    /// Wie `openView` der PWA: Aus einem Tab heraus beginnt ein neuer Pfad ab Start, der Tab bleibt unberührt.
+    private func openStandalone(_ target: String) {
+        sidebarMode = target == Self.cardsTarget ? .cards : .files
+        guard standalone != target else { return }
+        standalone = target
         active = nil
         if activeSlot != nil {
-            homeHistory = TabHistory.home(Self.libraryTarget)
+            homeHistory = TabHistory.home(target)
             activeSlot = nil
         } else {
-            pushHistory(Self.libraryTarget)
+            pushHistory(target)
         }
         refreshTabInfos()
     }
-    /// Karteikarten: Ansicht des Tabs `anki:main`, Stapel-Dialoge, Karten-Editor.
+    /// Karteikarten: Stapelübersicht, Lernen, Stapel-Dialoge, Karten-Editor.
     let cards = CardsModel()
     /// Chat des KI-Panels rechts; hält auch die Modell-Liste (Status-Chip, Modellmenü, Einstellungen).
     let chat: ChatModel
@@ -74,6 +82,7 @@ final class ShellModel {
     }
 
     static let libraryTarget = "library"
+    static let cardsTarget = "cards"
 
     private var tabHistories: [String: TabHistory] = [:]
     private var homeHistory = TabHistory.home()
@@ -112,7 +121,7 @@ final class ShellModel {
 
     var canGoBack: Bool {
         if sheet != nil { return true }
-        if !libraryOpen && active == Self.cardsTab && cards.view != .decks { return true }
+        if cardsOpen && cards.view != .decks { return true }
         return hasBackHistory
     }
 
@@ -126,7 +135,7 @@ final class ShellModel {
             sheet = nil
             return
         }
-        if !libraryOpen && active == Self.cardsTab && cards.view != .decks {
+        if cardsOpen && cards.view != .decks {
             withAnimation(.smooth) { cards.view = .decks }
             return
         }
@@ -151,7 +160,7 @@ final class ShellModel {
             goBack()
             return
         }
-        if active == Self.cardsTab && cards.view != .decks {
+        if cardsOpen && cards.view != .decks {
             withAnimation(.smooth) { cards.view = .decks }
             return
         }
@@ -159,7 +168,7 @@ final class ShellModel {
 
     private func validEntrySet(for entries: [String]) -> (pages: [String: PageSummary], chatTitles: [String: String]) {
         let pageIds = Array(Set(entries.filter {
-            $0 != "home" && $0 != Self.libraryTarget && $0 != Self.cardsTab && !$0.hasPrefix("chat:")
+            $0 != "home" && $0 != Self.libraryTarget && $0 != Self.cardsTarget && !$0.hasPrefix("chat:")
         }))
         let summaries = pageIds.isEmpty ? [] : store.core.pageSummaries(ids: pageIds)
         let pages = Dictionary(summaries.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
@@ -169,7 +178,7 @@ final class ShellModel {
     }
 
     private func isValidEntry(_ id: String, pages: [String: PageSummary], chatTitles: [String: String]) -> Bool {
-        if id == "home" || id == Self.libraryTarget || id == Self.cardsTab { return true }
+        if id == "home" || id == Self.libraryTarget || id == Self.cardsTarget { return true }
         if id.hasPrefix("chat:") { return chatTitles[String(id.dropFirst(5))] != nil }
         return pages[id] != nil
     }
@@ -276,7 +285,7 @@ final class ShellModel {
         if target == Self.libraryTarget {
             return HistoryItem(id: i, index: i, title: "Bibliothek", icon: "library")
         }
-        if target == Self.cardsTab {
+        if target == Self.cardsTarget {
             return HistoryItem(id: i, index: i, title: "Karteikarten", icon: "cards")
         }
         if target.hasPrefix("chat:") {
@@ -304,17 +313,17 @@ final class ShellModel {
         let target = h.entries[targetIndex]
 
         if target == "home" {
-            libraryOpen = false
+            standalone = nil
             active = nil
             save()
-        } else if target == Self.libraryTarget {
-            sidebarMode = .files
-            libraryOpen = true
+        } else if target == Self.libraryTarget || target == Self.cardsTarget {
+            sidebarMode = target == Self.cardsTarget ? .cards : .files
+            standalone = target
             active = nil
             save()
         } else {
-            libraryOpen = false
-            sidebarMode = target == Self.cardsTab ? .cards : .files
+            standalone = nil
+            sidebarMode = .files
             if let slot = activeSlot, slot != target,
                let slotIdx = tabs.firstIndex(of: slot), !tabs.contains(target) {
                 tabs[slotIdx] = target
@@ -415,7 +424,7 @@ final class ShellModel {
     /// Verlauf). Vorher las jede Änderung jede offene Seite samt Inhalt bzw. jeden Chat samt Nachrichten.
     private func computeTabInfos(_ list: [String]) -> [String: TabItem] {
         var map: [String: TabItem] = [:]
-        let pageIds = list.filter { !$0.hasPrefix("chat:") && $0 != Self.cardsTab }
+        let pageIds = list.filter { !$0.hasPrefix("chat:") }
         let summaries = pageIds.isEmpty ? [] : store.core.pageSummaries(ids: pageIds)
         let byId = Dictionary(summaries.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let chatTitles: [String: String] = list.contains { $0.hasPrefix("chat:") }
@@ -424,8 +433,6 @@ final class ShellModel {
             if tab.hasPrefix("chat:") {
                 let title = chatTitles[String(tab.dropFirst(5))] ?? ""
                 map[tab] = TabItem(title: title.isEmpty ? "Chat" : title, icon: "sparkles", emoji: nil, kind: nil)
-            } else if tab == Self.cardsTab {
-                map[tab] = TabItem(title: "Karteikarten", icon: "cards", emoji: nil, kind: nil)
             } else if let summary = byId[tab] {
                 map[tab] = TabItem(title: PageStyle.title(summary), icon: PageStyle.iconName(summary), emoji: PageStyle.emoji(summary), kind: summary.kind)
             } else {
@@ -452,7 +459,7 @@ final class ShellModel {
             active = nil
             activeSlot = nil
             homeHistory = TabHistory.home(Self.libraryTarget)
-            libraryOpen = true
+            standalone = Self.libraryTarget
             refreshTabInfos()
         }
         DevBridge.shared.shell = self
@@ -462,7 +469,8 @@ final class ShellModel {
     func reload() {
         let ui = store.core.uiTabs()
         let before = active
-        tabs = ui.tabs
+        // Ein „anki:main“ älterer Versionen fällt heraus: Karteikarten haben keinen Tab mehr.
+        tabs = ui.tabs.filter { $0 != Self.legacyCardsTab }
         for t in tabs where tabHistories[t] == nil {
             tabHistories[t] = TabHistory.home(t)
         }
@@ -472,15 +480,12 @@ final class ShellModel {
 
         // Startseite oder Bibliothek offen (nicht beim Start): bleibt offen. Der Kern speichert
         // „kein aktiver Tab“ nie — bei offenen Tabs macht der Reducer (`uiTabsSet`) daraus den letzten Tab.
-        if (before == nil || libraryOpen) && initialized {
+        if (before == nil || standalone != nil) && initialized {
             active = nil
         } else if let id = ui.activeTabId {
             active = tabs.contains(id) ? id : tabs.first
         } else {
             active = nil
-        }
-        if active == Self.cardsTab && before != Self.cardsTab {
-            sidebarMode = .cards
         }
         if !initialized {
             initialized = true
@@ -491,8 +496,8 @@ final class ShellModel {
 
     /// Klick auf einen bereits offenen Tab (TabBar oder SidebarTabs): wechselt in dessen eigenen Verlauf.
     func openTab(_ tab: String) {
-        if tab == Self.cardsTab { sidebarMode = .cards }
-        libraryOpen = false
+        if sidebarMode == .cards { sidebarMode = .files }
+        standalone = nil
         if !tabs.contains(tab) { append(tab) }
         ensureTabHistory(tab)
         if var h = tabHistories[tab], h.entries[h.index] != tab {
@@ -511,31 +516,31 @@ final class ShellModel {
 
     /// Navigation zu einer Seite (Link, Suche, Brotkrumen, Seitenbaum, Bibliothek).
     func open(_ tab: String) {
-        if tab == Self.libraryTarget {
-            openLibrary()
+        if tab == Self.libraryTarget || tab == Self.cardsTarget {
+            openStandalone(tab)
             return
         }
         if tab == "home" {
             goHome()
             return
         }
-        let fromLibrary = libraryOpen
-        let sourceHist = fromLibrary ? currentHistory : nil
+        let fromView = standalone
+        let sourceHist = fromView != nil ? currentHistory : nil
 
-        libraryOpen = false
-        sidebarMode = tab == Self.cardsTab ? .cards : .files
+        standalone = nil
+        sidebarMode = .files
 
         if tabs.contains(tab) {
             ensureTabHistory(tab)
-            if fromLibrary, var h = tabHistories[tab] {
-                if h.entries[h.index] == tab && (h.index == 0 || h.entries[h.index - 1] != Self.libraryTarget) {
+            if let fromView, var h = tabHistories[tab] {
+                if h.entries[h.index] == tab && (h.index == 0 || h.entries[h.index - 1] != fromView) {
                     h.entries = Array(h.entries[0..<h.index])
                     h.index = max(h.entries.count - 1, 0)
-                    pushEntry(Self.libraryTarget, into: &h)
+                    pushEntry(fromView, into: &h)
                     pushEntry(tab, into: &h)
                     tabHistories[tab] = h
                 } else if h.entries[h.index] != tab {
-                    if h.entries[h.index] != Self.libraryTarget { pushEntry(Self.libraryTarget, into: &h) }
+                    if h.entries[h.index] != fromView { pushEntry(fromView, into: &h) }
                     pushEntry(tab, into: &h)
                     tabHistories[tab] = h
                 }
@@ -561,7 +566,7 @@ final class ShellModel {
             active = tab
             activeSlot = tab
         } else {
-            // Kein aktiver Tab (Startseite oder Bibliothek): neuen Tab anlegen, ohne andere Tabs zu überschreiben.
+            // Kein aktiver Tab (Startseite, Bibliothek oder Karteikarten): neuen Tab anlegen, ohne andere Tabs zu überschreiben.
             append(tab)
             if let src = sourceHist {
                 var base = Array(src.entries[0...src.index])
@@ -581,10 +586,8 @@ final class ShellModel {
 
     /// „In neuem Tab öffnen“ bzw. „＋“.
     func openNewTab(_ tab: String) {
-        if tab == Self.cardsTab {
-            sidebarMode = .cards
-        }
-        libraryOpen = false
+        if sidebarMode == .cards { sidebarMode = .files }
+        standalone = nil
         if !tabs.contains(tab) {
             append(tab)
             tabHistories[tab] = TabHistory.home(tab)
@@ -615,21 +618,21 @@ final class ShellModel {
         refreshTabInfos()
     }
 
-    /// Karten-Tab öffnen (wie `data-ankistudy` bzw. Klick auf einen Stapel in der Seitenleiste).
-    /// Karten-Tab zeigen; `feynman` lernt im Feynman-Modus (erst erklären, dann aufdecken).
+    /// Karteikarten zeigen (wie `openAnki` bzw. Klick auf einen Stapel in der Seitenleiste), als Ansicht
+    /// ohne Tab; `feynman` lernt im Feynman-Modus (erst erklären, dann aufdecken).
     func openCards(_ view: CardsView, feynman: Bool = false) {
-        sidebarMode = .cards
         cards.feynman = feynman
         cards.view = view
-        open(Self.cardsTab)
+        openStandalone(Self.cardsTarget)
     }
 
-    static let cardsTab = "anki:main"
+    /// Früherer Karten-Tab; steht evtl. noch in gespeicherten Tabs älterer Versionen.
+    private static let legacyCardsTab = "anki:main"
 
     /// Startseite: kein aktiver Tab, festes Ende von „Zurück“.
     func goHome() {
         sidebarMode = .files
-        libraryOpen = false
+        standalone = nil
         active = nil
         activeSlot = nil
         homeHistory = TabHistory.home()
