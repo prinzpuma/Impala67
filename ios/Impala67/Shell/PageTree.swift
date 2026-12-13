@@ -10,7 +10,6 @@ struct PageTree: View {
     @State private var renaming: PageSummary?
     @State private var renameText = ""
     @State private var moving: PageSummary?
-    @State private var subjectPage: PageSummary?
     @State private var drops = 0
     @Namespace private var highlight
     /// Sichtbare Zeilen; im Hintergrund gelesen, denn `TreeRows.read` fragt den Kern je Zeile ab und
@@ -78,7 +77,6 @@ struct PageTree: View {
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: drops)
         .sheet(item: $moving) { MovePageSheet(page: $0) }
-        .sheet(item: $subjectPage) { SubjectSheet(page: $0) }
         .alert("Umbenennen", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
             TextField("Titel", text: $renameText)
             Button("Abbrechen", role: .cancel) {}
@@ -88,36 +86,43 @@ struct PageTree: View {
         }
     }
 
-    /// Seiten-⋯-Menü wie `pageMenuHtml` in render.js.
+    /// Seiten-⋯-Menü wie `pageMenuHtml` in render.js (gleiche Punkte und Gruppen, „Fach“ als Untermenü).
     @ViewBuilder
     private func menu(_ page: PageSummary) -> some View {
-        MenuItem("In neuem Tab öffnen", icon: "external") { shell.openNewTab(page.id) }
-        MenuItem("Umbenennen", icon: "pen") { renameText = page.title; renaming = page }
-        MenuItem("Duplizieren", icon: "copy") {
-            if let id = store.core.duplicate(page.id) { shell.open(id) }
-        }
-
-        MenuItem(page.isTemplate ? "Vorlage entfernen" : "Als Vorlage", icon: "template") {
-            try? store.core.setPageTemplate(id: page.id, isTemplate: !page.isTemplate)
-        }
-        if page.kind != .heft {
-            let isDb = rows.dbPages.contains(page.id)
-            MenuItem(isDb ? "Übersicht aufheben" : "Als Vorlesungsübersicht", icon: "grid") {
-                attempt("setPageDb", { try store.core.setPageDb(id: page.id, schema: isDb ? nil : lectureSchema) })
+        Section {
+            MenuItem("In neuem Tab öffnen", icon: "external") { shell.openNewTab(page.id) }
+            MenuItem("Umbenennen", icon: "pen") { renameText = page.title; renaming = page }
+            MenuItem(page.favorite ? "Favorit entfernen" : "Zu Favoriten", icon: "star") {
+                try? store.core.setPageFavorite(id: page.id, favorite: !page.favorite)
             }
         }
-        MenuItem(page.favorite ? "Favorit entfernen" : "Zu Favoriten", icon: "star") {
-            try? store.core.setPageFavorite(id: page.id, favorite: !page.favorite)
+        Section {
+            MenuItem("Duplizieren", icon: "copy") {
+                if let id = store.core.duplicate(page.id) { shell.open(id) }
+            }
+            MenuItem(page.isTemplate ? "Vorlage entfernen" : "Als Vorlage", icon: "template") {
+                try? store.core.setPageTemplate(id: page.id, isTemplate: !page.isTemplate)
+            }
+            if page.kind != .heft {
+                let isDb = rows.dbPages.contains(page.id)
+                MenuItem(isDb ? "Übersicht aufheben" : "Als Vorlesungsübersicht", icon: "grid") {
+                    attempt("setPageDb", { try store.core.setPageDb(id: page.id, schema: isDb ? nil : lectureSchema) })
+                }
+            }
         }
-        MenuItem("Fach…", icon: "graduation") { subjectPage = page }
-        MenuItem("Verschieben nach…", icon: "folder-move") { moving = page }
-        MenuItem("Archivieren", icon: "archive") {
-            shell.close(page.id)
-            attempt("archivePage", { try store.core.archivePage(id: page.id) })
+        Section {
+            SubjectMenu(pageId: page.id)
+            MenuItem("Verschieben nach…", icon: "folder-move") { moving = page }
         }
-        MenuItem("Löschen", icon: "trash", role: .destructive) {
-            shell.close(page.id)
-            attempt("trashPage", { try store.core.trashPage(id: page.id) })
+        Section {
+            MenuItem("Archivieren", icon: "archive") {
+                shell.close(page.id)
+                attempt("archivePage", { try store.core.archivePage(id: page.id) })
+            }
+            MenuItem("Löschen", icon: "trash", role: .destructive) {
+                shell.close(page.id)
+                attempt("trashPage", { try store.core.trashPage(id: page.id) })
+            }
         }
     }
 
@@ -358,16 +363,23 @@ struct MenuItem: View {
     var role: ButtonRole?
     let action: () -> Void
 
-    init(_ title: String, icon: String, role: ButtonRole? = nil, action: @escaping () -> Void) {
+    /// Hinweis rechts wie `.menu-hint` (im iOS-Menü als zweite Zeile).
+    var hint: String?
+
+    init(_ title: String, icon: String, role: ButtonRole? = nil, hint: String? = nil, action: @escaping () -> Void) {
         self.title = title
         self.icon = icon
         self.role = role
+        self.hint = hint
         self.action = action
     }
 
     var body: some View {
         Button(role: role, action: action) {
-            Label { Text(title) } icon: { Image("i-\(icon)").renderingMode(.template) }
+            Label {
+                Text(title)
+                if let hint { Text(hint) }
+            } icon: { Image("i-\(icon)").renderingMode(.template) }
         }
     }
 }

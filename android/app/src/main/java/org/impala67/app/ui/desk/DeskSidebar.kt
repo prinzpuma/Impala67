@@ -184,6 +184,8 @@ private fun PageTree(store: ImpalaStore, nav: ShellNav, tabsInSidebar: Boolean) 
         trash = { p -> nav.closeTab(p.id); scope.launch { store.write { it.trashPage(p.id) } } },
         duplicate = { p -> scope.launch { duplicatePage(store, p.id)?.let { nav.open(PageRoute(it)) } } },
         move = { moving = it },
+        subjectOf = { id -> store.write { it.pageSubject(id) } },
+        setSubject = { p, subject -> scope.launch { store.write { it.setPageSubject(p.id, subject) } } },
         drop = { p, d ->
             scope.launch {
                 runCatching { store.write { core -> dropPage(core, p, d.row?.let(byKey::get), d.zone) } }

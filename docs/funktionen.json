@@ -18,7 +18,7 @@
 		{ "id": "shell.ziehen-ordnen", "bereich": "shell", "titel": "Stapel / Tabs per Ziehen ordnen", "ios": "🟡 Tabs ✅, Stapel ❌" },
 		{ "id": "shell.chat-mehrfachauswahl", "bereich": "shell", "titel": "Chat-Verlauf: Mehrfachauswahl", "ios": "❌" },
 		{ "id": "shell.seitenleiste-merken", "bereich": "shell", "titel": "Seitenleiste eingeklappt merken, Breite ziehen", "pwa": ["setSidebarWidth"], "ios": "🟡 nicht gemerkt, Systemteiler" },
-		{ "id": "shell.menues", "bereich": "shell", "titel": "Menüs (Seite, Teilen, Mehr, Modell, Stapel, Anhang) mit Untermenüs statt Zusatzdialogen, Pfeiltasten", "pwa": ["data-menu-open"], "android": "prüfen", "ios": "prüfen" },
+		{ "id": "shell.menues", "bereich": "shell", "titel": "Menüs (Seite, Teilen, Mehr, Modell, Stapel, Anhang) mit Untermenüs statt Zusatzdialogen, Pfeiltasten", "pwa": ["data-menu-open"], "android": "🟡 Seite, Teilen, Mehr (Fach-Untermenü), Modell ✅; Stapel, Anhang prüfen", "ios": "🟡 Seite, Teilen, Mehr (Fach-Untermenü) ✅; Modell anders aufgebaut; Stapel, Anhang prüfen" },
 		{ "id": "shell.dialoge-einheitlich", "bereich": "shell", "titel": "Dialoge einheitlich: Kopf mit Titel und Schließen, Aktionen unten; zerstörende Rückfragen mit Fokus auf „Abbrechen“", "pwa": ["openStackDialog", "confirmStack"], "android": "prüfen", "ios": "prüfen" },
 		{ "id": "shell.seitenkopf", "bereich": "shell", "titel": "Seitenkopf: Breadcrumb, Rückverweise" },
 		{ "id": "shell.tabs-vertikal-baum", "bereich": "shell", "titel": "Vertikale Tabs: alle offenen Tabs oben als eigenes Feld, offene Seiten zusätzlich im Baum mit Punkt markiert", "pwa": ["tab-open"] },

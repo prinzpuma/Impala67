@@ -5,44 +5,46 @@
 Automatischer Abgleich aller sichtbaren Texte (Buttons, Titel, Dialoge, Einstellungen, Hinweise). Die PWA ist die Vorlage:
 Fehlt ein PWA-Text in einer App, fehlt dort meist der Dialog oder die Funktion – oder die App hat einen älteren Wortlaut.
 Für einen einzelnen Dialog: `node tools/ui-abgleich.mjs <dateiname>` zeigt alle Texte mit ✓/✗ in der Konsole.
-Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bruchstücke ohne Treffer 21 · Scanner (iPad nutzt die Dokumentenkamera von VisionKit) 51 · KI-Zeitstrahl 248.
+Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bruchstücke ohne Treffer 25 · Scanner (iPad nutzt die Dokumentenkamera von VisionKit) 51 · KI-Zeitstrahl 249.
 
-**1767 PWA-Texte** · Android hat 915 von 1767 (52 %) · iPad hat 762 von 1716 (44 %)
+**1801 PWA-Texte** · Android hat 937 von 1801 (52 %) · iPad hat 782 von 1750 (45 %)
 
 ## Übersicht
 
 | PWA-Datei | Texte | fehlt Android | fehlt iPad | Gegenstück Android | Gegenstück iPad |
 |---|---:|---:|---:|---|---|
-| [settings-renderer.js](#settings-rendererjs) | 226 | 75 | 82 | SettingsAppearance.kt | SettingsSheet.swift |
+| [settings-renderer.js](#settings-rendererjs) | 231 | 68 | 75 | SettingsAppearance.kt | SettingsSheet.swift |
 | [settings.js](#settingsjs) | 95 | 62 | 72 | SettingsCloudflare.kt | SettingsSheet.swift |
 | [experimente.js](#experimentejs) | 72 | 57 | 50 | Feynman.kt | Feynman.swift |
-| [render-anki.js](#render-ankijs) | 112 | 57 | 48 | ReviewParts.kt | CardsScreen.swift |
+| [render-anki.js](#render-ankijs) | 113 | 57 | 48 | ReviewParts.kt | CardsScreen.swift |
 | [controller.js](#controllerjs) | 51 | 46 | 42 | HeftPagesSheet.kt | SettingsLearning.swift |
 | [graph.js](#graphjs) | 60 | 13 | 59 | GraphViewModel.kt | GraphView.swift |
-| [render-chat.js](#render-chatjs) | 86 | 23 | 25 | ChatParts.kt | ChatParts.swift |
-| [render.js](#renderjs) | 81 | 19 | 28 | DeskPageActions.kt | NoteEditor.swift |
+| [render.js](#renderjs) | 88 | 22 | 31 | DeskPageActions.kt | NoteEditor.swift |
+| [render-chat.js](#render-chatjs) | 88 | 25 | 27 | ChatParts.kt | ChatParts.swift |
 | [fach.js](#fachjs) | 23 | 23 | 22 | – | HomeWeek.swift |
-| [editor.js](#editorjs) | 30 | 21 | 21 | BlockView.kt | BlockOps.swift |
 | [sync-cloudflare.js](#sync-cloudflarejs) | 23 | 21 | 20 | CloudSyncController.kt | SyncController.swift |
-| [pdfs.js](#pdfsjs) | 26 | 17 | 21 | PdfViewer.kt | PdfScreen.swift |
-| [settings-schema.js](#settings-schemajs) | 91 | 23 | 15 | SettingsSearch.kt | SettingsSearch.swift |
+| [pdfs.js](#pdfsjs) | 26 | 18 | 21 | PdfViewer.kt | PdfScreen.swift |
 | [boot.js](#bootjs) | 20 | 19 | 18 | SettingsAiModels.kt | SettingsAi.swift |
+| [settings-schema.js](#settings-schemajs) | 91 | 22 | 14 | SettingsSearch.kt | SettingsSearch.swift |
 | [heft-scanner-ui.js](#heft-scanner-uijs) | 57 | 33 | 1 | ImpalaScanner.kt | HeftExport.swift |
 | [extras.js](#extrasjs) | 47 | 12 | 21 | CardTransferDialogs.kt | CardTransfer.swift |
+| [performance-profiler.js](#performance-profilerjs) | 17 | 16 | 17 | SearchModel.kt | – |
 | [app-click-anki.js](#app-click-ankijs) | 20 | 16 | 16 | CardArchiveScreen.kt | CardEditorSheet.swift |
 | [drive.js](#drivejs) | 17 | 16 | 16 | DriveController.kt | DriveController.swift |
-| [Allgemein (in vielen Dialogen)](#allgemein-in-vielen-dialogen) | 88 | 13 | 17 | HeftPagesSheet.kt | ShellSheets.swift |
 | [chat-fullscreen.js](#chat-fullscreenjs) | 26 | 13 | 17 | ChatList.kt | ChatModel.swift |
 | [schulnoten.js](#schulnotenjs) | 16 | 15 | 15 | DatabaseView.kt | DatabaseView.swift |
-| [library.js](#libraryjs) | 51 | 16 | 13 | LibraryDialogs.kt | HeftShelf.swift |
 | [settings-action-state.js](#settings-action-statejs) | 20 | 14 | 15 | SettingsData.kt | SettingsSheet.swift |
 | [lernmuster.js](#lernmusterjs) | 25 | 3 | 25 | StatsScreen.kt | – |
 | [index.html](#indexhtml) | 26 | 12 | 15 | DeskAiPanel.kt | AiPanel.swift |
+| [Allgemein (in vielen Dialogen)](#allgemein-in-vielen-dialogen) | 88 | 11 | 15 | HeftPagesSheet.kt | ShellSheets.swift |
+| [editor.js](#editorjs) | 16 | 13 | 12 | BlockMenu.kt | BlockViews.swift |
+| [library.js](#libraryjs) | 55 | 13 | 12 | LibraryDialogs.kt | HeftShelf.swift |
 | [app-click-pages.js](#app-click-pagesjs) | 15 | 7 | 13 | TrashScreen.kt | ShellSheets.swift |
 | [heft-import.js](#heft-importjs) | 19 | 5 | 15 | HeftTransfer.kt | HeftScreen.swift |
+| [tools.js](#toolsjs) | 10 | 10 | 10 | – | – |
 | [lernzeit.js](#lernzeitjs) | 14 | 7 | 12 | LearningTracker.kt | IdleAnimal.swift |
-| [tools.js](#toolsjs) | 9 | 9 | 9 | – | – |
 | [updater.js](#updaterjs) | 10 | 9 | 9 | SettingsUpdate.kt | SettingsSheet.swift |
+| [editor-html.js](#editor-htmljs) | 14 | 8 | 9 | BlockView.kt | BlockOps.swift |
 | [heft-actions.js](#heft-actionsjs) | 12 | 9 | 8 | HeftPagesSheet.kt | HeftPagesSheet.swift |
 | [drive-status.js](#drive-statusjs) | 10 | 8 | 8 | SettingsDrive.kt | SettingsDrive.swift |
 | [embedding.js](#embeddingjs) | 8 | 8 | 8 | – | – |
@@ -51,15 +53,16 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | [split-view.js](#split-viewjs) | 9 | 8 | 8 | LinkMenu.kt | EditorMenus.swift |
 | [anki-stats.js](#anki-statsjs) | 44 | – | 15 | StatsScreen.kt | StatsScreen.swift |
 | [home-article.js](#home-articlejs) | 19 | 15 | – | HomeArticle.kt | HomeArticle.swift |
+| [search.js](#searchjs) | 21 | 7 | 8 | SearchModel.kt | ShellSheets.swift |
 | [asset-loader.js](#asset-loaderjs) | 7 | 7 | 7 | – | – |
 | [heft-export.js](#heft-exportjs) | 17 | 6 | 8 | HeftTransfer.kt | HeftExport.swift |
-| [search.js](#searchjs) | 21 | 7 | 7 | SearchModel.kt | ShellSheets.swift |
+| [cover-search.js](#cover-searchjs) | 6 | 6 | 6 | – | – |
 | [db.js](#dbjs) | 6 | 6 | 6 | – | – |
 | [drive-sync-policy.js](#drive-sync-policyjs) | 6 | 6 | 6 | – | – |
 | [editor-inline.js](#editor-inlinejs) | 6 | 6 | 6 | – | – |
 | [worksheet.js](#worksheetjs) | 6 | 6 | 6 | – | – |
 | [voice.js](#voicejs) | 6 | 6 | 5 | – | Dictation.swift |
-| [app-click-buttons.js](#app-click-buttonsjs) | 6 | 5 | 5 | AiChatViewModel.kt | HeftShelf.swift |
+| [app-click-buttons.js](#app-click-buttonsjs) | 6 | 5 | 5 | AiChatViewModel.kt | HeftDialogs.swift |
 | [editor-selbar.js](#editor-selbarjs) | 7 | 5 | 5 | InlineFormat.kt | BlockTextView.swift |
 | [sync-transfer.js](#sync-transferjs) | 5 | 5 | 5 | – | – |
 | [performance-profiler-settings.js](#performance-profiler-settingsjs) | 5 | 4 | 5 | ProfilerSettings.kt | – |
@@ -67,7 +70,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | [conflict-flow.js](#conflict-flowjs) | 11 | 4 | 4 | ConflictsScreen.kt | ConflictsSheet.swift |
 | [diagram.js](#diagramjs) | 4 | 4 | 4 | – | – |
 | [perf-hint.js](#perf-hintjs) | 4 | 4 | 4 | – | – |
-| [performance-profiler.js](#performance-profilerjs) | 4 | 4 | 4 | – | – |
 | [heft-scan.js](#heft-scanjs) | 5 | 3 | 4 | ScanPixels.kt | ChatView.swift |
 | [heft.js](#heftjs) | 4 | 3 | 4 | HeftScreen.kt | – |
 | [lernanalyse.js](#lernanalysejs) | 14 | 1 | 6 | HomeAnalysis.kt | HomeCustomize.swift |
@@ -81,7 +83,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | [heft-pages-ui.js](#heft-pages-uijs) | 8 | 1 | 4 | HeftPagesSheet.kt | HeftPagesSheet.swift |
 | [ai.js](#aijs) | 2 | 2 | 2 | – | – |
 | [app-dialogs.js](#app-dialogsjs) | 2 | 2 | 2 | – | – |
-| [db-view.js](#db-viewjs) | 12 | 2 | 2 | DatabaseView.kt | DatabaseView.swift |
 | [md-html.js](#md-htmljs) | 2 | 2 | 2 | – | – |
 | [qrcode.js](#qrcodejs) | 2 | 2 | 2 | – | – |
 | [rich-content.js](#rich-contentjs) | 3 | 2 | 2 | BlockView.kt | BlockViews.swift |
@@ -92,6 +93,7 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | [chats.js](#chatsjs) | 1 | 1 | 1 | – | – |
 | [checkpoint-scheduler.js](#checkpoint-schedulerjs) | 1 | 1 | 1 | – | – |
 | [compact-events.js](#compact-eventsjs) | 1 | 1 | 1 | – | – |
+| [db-view.js](#db-viewjs) | 12 | 1 | 1 | DatabaseView.kt | DatabaseView.swift |
 | [editor-keys.js](#editor-keysjs) | 1 | 1 | 1 | – | – |
 | [editor-outline.js](#editor-outlinejs) | 1 | 1 | 1 | – | – |
 | [heft-chrome.js](#heft-chromejs) | 1 | 1 | 1 | – | – |
@@ -125,7 +127,7 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 
 ### settings-renderer.js
 
-226 Texte · Android 67 % · iPad 64 %
+231 Texte · Android 71 % · iPad 68 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
@@ -155,8 +157,7 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Einstellungen schließen | ✗ | ✗ |
 | Einstellungsbereiche | ✗ | ✗ |
 | Ende-zu-Ende verschlüsselt (AES-GCM, 256 Bit). Der Server sieht nie Klartext. | ✓ | ✗ |
-| Erfasst lokal Hänger in Eingabe, Rendern und Sync sowie App- und KI-Fehler – nie Inhalte oder Zugangsdaten | ✗ | ✗ |
-| Erste Zeile im Inhaltsbereich | ✗ | ✗ |
+| Erfasst lokal Ruckler, Framedrops und echte Fehler samt Ursache – nie Inhalte oder Zugangsdaten | ✗ | ✗ |
 | Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Scan-Texterkennung | ✗ | ✗ |
 | Für Suche aktivieren | ✗ | ✗ |
 | Gamepad, Tastenhinweise, Vibration und Tastenbelegung | ✓ | ✗ |
@@ -169,7 +170,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Hinterlege unter Erweitert eine Google Client-ID | ✗ | ✗ |
 | Hinzufügen | ✗ | ✗ |
 | Holt aus dem Drive-Backup, was diesem Gerät fehlt. Löscht nichts. | ✓ | ✗ |
-| Horizontale Leiste über dem Inhalt | ✗ | ✗ |
 | Intervall | ✗ | ✓ |
 | Intervall für automatische Synchronisierung | ✗ | ✗ |
 | JSON exportieren | ✓ | ✗ |
@@ -179,7 +179,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Keine Modelle erreichbar. Richte unten eine Quelle ein oder trag die Modell-ID von Hand ein. | ✗ | ✗ |
 | KI-Schlüssel mitsynchronisieren | ✗ | ✓ |
 | Komfortabel ist der Standard, Kompakt zeigt mehr auf einmal | ✗ | ✗ |
-| Kopfzeile | ✗ | ✗ |
 | Leer lassen, wenn keiner nötig ist | ✗ | ✗ |
 | Lernanalyse als JSON | ✗ | ✗ |
 | MB | ✓ | ✗ |
@@ -206,8 +205,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Privatsphäre | ✗ | ✗ |
 | Protokoll löschen | ✓ | ✗ |
 | Reist verschlüsselt mit auf deine eigenen Geräte (Sync & Backup) | ✗ | ✗ |
-| Reiter | ✗ | ✗ |
-| Reiter, die am Inhalt hängen (Komfortabel, Tabs oben) | ✗ | ✗ |
 | Seitenbaum als ZIP mit Markdown-Dateien | ✗ | ✗ |
 | Semantische Suche (Bekko a8m) | ✓ | ✗ |
 | Speicher im Blick behalten, Tastenkürzel nachschlagen und die App aktuell halten. | ✗ | ✗ |
@@ -215,11 +212,9 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Speichern & testen | ✗ | ✗ |
 | Startseite | ✗ | ✓ |
 | Sync-Schlüssel (E2EE) | ✓ | ✗ |
-| Tab-Stil | ✗ | ✗ |
 | Tastenkürzel | ✗ | ✗ |
 | Tonfall, Fach und dauerhafte Vorlieben – gilt für jeden Chat | ✗ | ✗ |
 | Updates werden nur auf Wunsch geprüft | ✓ | ✗ |
-| Vertikale Tabs in der Seitenleiste, offene Seiten im Baum markiert | ✗ | ✗ |
 | Vorschläge | ✗ | ✗ |
 | Wähle ein Modell und richte die Quellen ein, über die es läuft. | ✗ | ✗ |
 | Wird berechnet … | ✓ | ✗ |
@@ -373,7 +368,7 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 
 ### render-anki.js
 
-112 Texte · Android 49 % · iPad 57 %
+113 Texte · Android 50 % · iPad 58 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
@@ -556,9 +551,51 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Ziel auswählen | ✓ | ✗ |
 | Zugehörige Karten lernen | ✓ | ✗ |
 
+### render.js
+
+88 Texte · Android 75 % · iPad 65 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Abwählen | ✓ | ✗ |
+| Akzent | ✗ | ✗ |
+| Alle Chats auswählen | ✓ | ✗ |
+| Als Favorit ganz nach oben pinnen | ✗ | ✗ |
+| API-Fähigkeiten werden geprüft… | ✗ | ✗ |
+| Ausgewählte Chats löschen | ✓ | ✗ |
+| Auswahl aufheben | ✓ | ✗ |
+| Blöcke · Markdown · Verlinkungen | ✓ | ✗ |
+| Breadcrumb | ✗ | ✗ |
+| Cover | ✗ | ✓ |
+| Cover wählen | ✓ | ✗ |
+| Denkaufwand | ✓ | ✗ |
+| Dieses Heft ist archiviert. | ✗ | ✗ |
+| Eigenes Bild | ✗ | ✗ |
+| Exportieren & Teilen | ✗ | ✓ |
+| Farbe oder Muster | ✗ | ✗ |
+| Gespeichert & Vorschläge | ✓ | ✗ |
+| Geteilte Ansicht | ✗ | ✗ |
+| Geteilte Ansicht schließen | ✗ | ✗ |
+| Icon-Farbe | ✗ | ✗ |
+| KI nicht erreichbar (Einstellungen → KI prüfen) | ✗ | ✗ |
+| KI verbunden | ✗ | ✗ |
+| KI-Status wird geprüft… | ✗ | ✗ |
+| Klick: erneut prüfen | ✗ | ✗ |
+| leere Vorderseite) | ✗ | ✗ |
+| Neu anlegen | ✓ | ✗ |
+| Nicht steuerbar | ✗ | ✗ |
+| Notion-Seite | ✓ | ✗ |
+| Oder aus einer Vorlage | ✓ | ✗ |
+| Papier · Stift · Seiten | ✓ | ✗ |
+| Papierkorb leeren | ✓ | ✗ |
+| Rot | ✗ | ✓ |
+| Seiten, Stapel und Karten — wiederherstellbar, bis du sie endgültig löschst. | ✗ | ✓ |
+| Seitentitel | ✗ | ✗ |
+| Türkis | ✗ | ✗ |
+
 ### render-chat.js
 
-86 Texte · Android 73 % · iPad 71 %
+88 Texte · Android 72 % · iPad 69 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
@@ -568,6 +605,8 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Anhängen | ✗ | ✓ |
 | Antwort anpassen | ✗ | ✗ |
 | Antwort in die Zwischenablage kopieren | ✗ | ✗ |
+| Bibliothek sortiert | ✗ | ✗ |
+| Cover gesetzt | ✗ | ✗ |
 | Erst spätere Änderungen rückgängig machen | ✗ | ✗ |
 | Fotos und Dateien hinzufügen | ✓ | ✗ |
 | Geändert | ✗ | ✗ |
@@ -589,46 +628,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Zeichen | ✗ | ✗ |
 | Zeichen · wird als Datei angehängt | ✓ | ✗ |
 | Zeichen) — Rest auf Nachfrage | ✗ | ✗ |
-
-### render.js
-
-81 Texte · Android 77 % · iPad 65 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| ★ Favoriten | ✓ | ✗ |
-| Abwählen | ✓ | ✗ |
-| Alle Chats auswählen | ✓ | ✗ |
-| Als Favorit ganz nach oben pinnen | ✗ | ✗ |
-| API-Fähigkeiten werden geprüft… | ✗ | ✗ |
-| Ausgewählte Chats löschen | ✓ | ✗ |
-| Auswahl aufheben | ✓ | ✗ |
-| Blöcke · Markdown · Verlinkungen | ✓ | ✗ |
-| Breadcrumb | ✗ | ✗ |
-| Cover | ✗ | ✓ |
-| Cover wählen | ✓ | ✗ |
-| Denkaufwand | ✓ | ✗ |
-| Dieses Heft ist archiviert. | ✗ | ✗ |
-| Exportieren & Teilen | ✗ | ✓ |
-| Gespeichert & Vorschläge | ✓ | ✗ |
-| Geteilte Ansicht | ✗ | ✗ |
-| Geteilte Ansicht schließen | ✗ | ✗ |
-| Gilt auch für alle Unterseiten. | ✗ | ✓ |
-| KI nicht erreichbar (Einstellungen → KI prüfen) | ✗ | ✗ |
-| KI verbunden | ✗ | ✗ |
-| KI-Status wird geprüft… | ✗ | ✗ |
-| Klick: erneut prüfen | ✗ | ✗ |
-| leere Vorderseite) | ✗ | ✗ |
-| Neu anlegen | ✓ | ✗ |
-| Nicht steuerbar | ✗ | ✗ |
-| Notion-Seite | ✓ | ✗ |
-| Oder aus einer Vorlage | ✓ | ✗ |
-| Oder ein eigenes Bild als Deckblatt (wird lokal gespeichert) | ✗ | ✗ |
-| Papier · Stift · Seiten | ✓ | ✗ |
-| Papierkorb leeren | ✓ | ✗ |
-| Seiten, Stapel und Karten — wiederherstellbar, bis du sie endgültig löschst. | ✗ | ✓ |
-| Seitentitel | ✗ | ✗ |
-| Zu Favoriten hinzufügen | ✗ | ✓ |
 
 ### fach.js
 
@@ -660,35 +659,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Sport | ✗ | ✗ |
 | Wirtschaft | ✗ | ✗ |
 
-### editor.js
-
-30 Texte · Android 30 % · iPad 30 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Audio | ✗ | ✗ |
-| Befehl konnte nicht ausgeführt werden | ✗ | ✗ |
-| Bild fehlt | ✗ | ✗ |
-| BR | ✗ | ✗ |
-| Datei fehlt | ✗ | ✗ |
-| Datei konnte nicht geladen werden | ✗ | ✗ |
-| Datei nicht gefunden | ✗ | ✗ |
-| Files | ✗ | ✗ |
-| Heft öffnen | ✗ | ✗ |
-| Herunterladen | ✓ | ✗ |
-| Kopieren fehlgeschlagen | ✗ | ✗ |
-| Kopiert | ✗ | ✓ |
-| Neue Gleichung — klicken zum Bearbeiten | ✗ | ✗ |
-| Nichts rückgängig zu machen | ✗ | ✗ |
-| Nichts zu wiederholen | ✗ | ✗ |
-| Schreib etwas, oder drücke „/“ für Befehle … | ✗ | ✗ |
-| Spalte hinzufügen | ✗ | ✗ |
-| Sprache | ✗ | ✗ |
-| Tab | ✗ | ✗ |
-| Toggle | ✗ | ✗ |
-| Zeile hinzufügen | ✗ | ✗ |
-| Ziehen oder klicken | ✗ | ✗ |
-
 ### sync-cloudflare.js
 
 23 Texte · Android 9 % · iPad 13 %
@@ -719,7 +689,7 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 
 ### pdfs.js
 
-26 Texte · Android 35 % · iPad 19 %
+26 Texte · Android 31 % · iPad 19 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
@@ -738,43 +708,13 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | PDF einklappen | ✗ | ✗ |
 | PDF wird gelesen… | ✗ | ✗ |
 | PDF-Auszug | ✗ | ✗ |
+| PDF-Datei konnte nicht geladen werden. | ✗ | ✓ |
 | PDF-Daten nicht gefunden. | ✓ | ✗ |
 | Vergrößern | ✓ | ✗ |
 | Verkleinern | ✓ | ✗ |
 | Vollbild beenden (Esc) | ✗ | ✗ |
 | Vollbild umschalten | ✗ | ✗ |
 | Vorhandene Seiten der App | ✗ | ✗ |
-
-### settings-schema.js
-
-91 Texte · Android 75 % · iPad 84 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Aktionen an Controller-Tasten binden | ✗ | ✗ |
-| API-Schlüssel lokal behalten oder auf eigene Geräte übertragen | ✗ | ✓ |
-| App mit einem KI-Assistenten auf diesem Rechner verbinden | ✗ | ✗ |
-| App-Updates | ✓ | ✗ |
-| Controller | ✗ | ✓ |
-| Deadzone & HID | ✗ | ✗ |
-| Design, Lesbarkeit und Startseite | ✗ | ✗ |
-| Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Scan-Texterkennung | ✗ | ✗ |
-| Gamepad verbinden, Tastenhinweise und Vibration | ✗ | ✓ |
-| Google Client-ID | ✗ | ✓ |
-| KI-Schlüssel mitsynchronisieren | ✗ | ✓ |
-| Lokales Modell für die Suche nach Bedeutung | ✗ | ✗ |
-| MCP-Live-Bridge | ✗ | ✗ |
-| Modell suchen, wählen und als Favorit anheften | ✗ | ✗ |
-| OAuth-Webclient für Google Drive | ✗ | ✓ |
-| Optionale KI-gestützte Lernmodi | ✗ | ✓ |
-| Privatsphäre | ✗ | ✗ |
-| Rohe Achsen und nicht standardisierte Controller | ✗ | ✗ |
-| Speicher und Updates | ✗ | ✗ |
-| Startseite | ✗ | ✓ |
-| Tab-Stil | ✗ | ✗ |
-| Tabs als erste Zeile im Inhalt oder als Reiter, die am Inhalt hängen | ✗ | ✗ |
-| Tastenbelegung | ✗ | ✓ |
-| Version prüfen und Update installieren | ✗ | ✗ |
 
 ### boot.js
 
@@ -801,6 +741,36 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Mit dem Sync-Server „ | ✗ | ✗ |
 | Start fehlgeschlagen | ✗ | ✓ |
 | Start vorbereiten… | ✗ | ✗ |
+
+### settings-schema.js
+
+91 Texte · Android 76 % · iPad 85 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Aktionen an Controller-Tasten binden | ✗ | ✗ |
+| API-Schlüssel lokal behalten oder auf eigene Geräte übertragen | ✗ | ✓ |
+| App mit einem KI-Assistenten auf diesem Rechner verbinden | ✗ | ✗ |
+| App-Updates | ✓ | ✗ |
+| Controller | ✗ | ✓ |
+| Deadzone & HID | ✗ | ✗ |
+| Design, Lesbarkeit und Startseite | ✗ | ✗ |
+| Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Scan-Texterkennung | ✗ | ✗ |
+| Gamepad verbinden, Tastenhinweise und Vibration | ✗ | ✓ |
+| Google Client-ID | ✗ | ✓ |
+| KI-Schlüssel mitsynchronisieren | ✗ | ✓ |
+| Lokales Modell für die Suche nach Bedeutung | ✗ | ✗ |
+| MCP-Live-Bridge | ✗ | ✗ |
+| Modell suchen, wählen und als Favorit anheften | ✗ | ✗ |
+| OAuth-Webclient für Google Drive | ✗ | ✓ |
+| Optionale KI-gestützte Lernmodi | ✗ | ✓ |
+| Privatsphäre | ✗ | ✗ |
+| Rohe Achsen und nicht standardisierte Controller | ✗ | ✗ |
+| Speicher und Updates | ✗ | ✗ |
+| Startseite | ✗ | ✓ |
+| Tabs als erste Zeile im Inhalt oder als Reiter, die am Inhalt hängen | ✗ | ✗ |
+| Tastenbelegung | ✗ | ✓ |
+| Version prüfen und Update installieren | ✗ | ✗ |
 
 ### heft-scanner-ui.js
 
@@ -870,6 +840,30 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Textdatei (empfohlen), CSV/TSV bzw. Anki-Text oder Anki-Paket (.apkg ohne Medien). | ✓ | ✗ |
 | TXT-Format anzeigen | ✓ | ✗ |
 
+### performance-profiler.js
+
+17 Texte · Android 6 % · iPad 0 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Aktion | ✓ | ✗ |
+| App im Vordergrund unerwartet beendet | ✗ | ✗ |
+| Eingabe | ✗ | ✗ |
+| Frame | ✗ | ✗ |
+| Framedrop | ✗ | ✗ |
+| Frames | ✗ | ✗ |
+| Hauptthread blockiert | ✗ | ✗ |
+| Hoher Grafikspeicher | ✗ | ✗ |
+| Impala67 performance trace | ✗ | ✗ |
+| Interaktion | ✗ | ✗ |
+| Langsamer App-Start | ✗ | ✗ |
+| Rust-Kern abgestürzt | ✗ | ✗ |
+| Skript | ✗ | ✗ |
+| Uncaught Error | ✗ | ✗ |
+| Unhandled Promise Rejection | ✗ | ✗ |
+| Verzögerte Eingabe | ✗ | ✗ |
+| WASM-Fehler | ✗ | ✗ |
+
 ### app-click-anki.js
 
 20 Texte · Android 20 % · iPad 20 %
@@ -918,31 +912,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Offline – die Google-Anmeldung benötigt eine Internetverbindung. | ✗ | ✗ |
 | Sync fehlgeschlagen | ✗ | ✗ |
 
-### Allgemein (in vielen Dialogen)
-
-88 Texte · Android 85 % · iPad 81 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Backspace | ✗ | ✗ |
-| Delete | ✗ | ✗ |
-| Enter | ✗ | ✗ |
-| Error | ✗ | ✗ |
-| Erweitert | ✗ | ✓ |
-| Escape | ✗ | ✗ |
-| Fach | ✗ | ✗ |
-| Gerät koppeln | ✗ | ✗ |
-| Geschichte | ✗ | ✗ |
-| INPUT | ✗ | ✗ |
-| KI-Zeitstrahl | ✗ | ✗ |
-| Modell | ✓ | ✗ |
-| Spracheingabe starten (Alt+Leertaste) | ✓ | ✗ |
-| Update v | ✓ | ✗ |
-| Update wird geladen… | ✗ | ✗ |
-| Verwerfen | ✓ | ✗ |
-| Vollbild | ✓ | ✗ |
-| Zeitstrahl | ✗ | ✗ |
-
 ### chat-fullscreen.js
 
 26 Texte · Android 50 % · iPad 35 %
@@ -989,31 +958,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Note löschen | ✗ | ✗ |
 | Schulnoten | ✗ | ✗ |
 | Trag die erste Note ein — der gewichtete Schnitt erscheint sofort. | ✗ | ✗ |
-
-### library.js
-
-51 Texte · Android 69 % · iPad 75 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| “ in den Papierkorb legen? | ✗ | ✓ |
-| Aus Archiv wiederherstellen | ✗ | ✗ |
-| Beim Löschen bleiben Hefte und Unterordner erhalten und wandern eine Ebene nach oben. | ✓ | ✗ |
-| Bild konnte nicht als Cover gesetzt werden | ✗ | ✓ |
-| Cover | ✗ | ✓ |
-| Cover wählen und direkt losschreiben | ✗ | ✗ |
-| Das Archiv ist leer. Archivierte Hefte und Seiten erscheinen hier und können jederzeit wiederhergestellt werden. | ✗ | ✗ |
-| Der Ordner erscheint nur in Dokumente, nie im Seitenbaum. | ✓ | ✗ |
-| Dieser Ordner hat keine Seiten. | ✗ | ✗ |
-| Favorit | ✗ | ✗ |
-| Heft archiviert. | ✗ | ✗ |
-| Heft löschen | ✗ | ✗ |
-| Hefte und weitere Ordner organisieren | ✗ | ✗ |
-| in Dokumente | ✗ | ✗ |
-| Keine Treffer für diese Suche im Archiv. | ✗ | ✗ |
-| Ordner | ✗ | ✓ |
-| Ordneroptionen | ✗ | ✓ |
-| Vorlage | ✗ | ✗ |
 
 ### settings-action-state.js
 
@@ -1092,6 +1036,72 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Seiten oder Personen erwähnen… | ✗ | ✗ |
 | Wissensgraph — Seiten & Verknüpfungen mit FSRS-Färbung | ✗ | ✗ |
 
+### Allgemein (in vielen Dialogen)
+
+88 Texte · Android 88 % · iPad 83 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Backspace | ✗ | ✗ |
+| Delete | ✗ | ✗ |
+| Enter | ✗ | ✗ |
+| Error | ✗ | ✗ |
+| Erweitert | ✗ | ✓ |
+| Escape | ✗ | ✗ |
+| Gerät koppeln | ✗ | ✗ |
+| Geschichte | ✗ | ✗ |
+| INPUT | ✗ | ✗ |
+| KI-Zeitstrahl | ✗ | ✗ |
+| Modell | ✓ | ✗ |
+| Spracheingabe starten (Alt+Leertaste) | ✓ | ✗ |
+| Update v | ✓ | ✗ |
+| Update wird geladen… | ✗ | ✗ |
+| Verwerfen | ✓ | ✗ |
+| Vollbild | ✓ | ✗ |
+
+### editor.js
+
+16 Texte · Android 19 % · iPad 25 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Befehl konnte nicht ausgeführt werden | ✗ | ✗ |
+| Bild fehlt | ✗ | ✗ |
+| BR | ✗ | ✗ |
+| Datei fehlt | ✗ | ✗ |
+| Datei konnte nicht geladen werden | ✗ | ✗ |
+| Datei nicht gefunden | ✗ | ✗ |
+| Files | ✗ | ✗ |
+| Kopieren fehlgeschlagen | ✗ | ✗ |
+| Kopiert | ✗ | ✓ |
+| Nichts rückgängig zu machen | ✗ | ✗ |
+| Nichts zu wiederholen | ✗ | ✗ |
+| Sprache | ✗ | ✗ |
+| Tab | ✗ | ✗ |
+
+### library.js
+
+55 Texte · Android 76 % · iPad 78 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| “ in den Papierkorb legen? | ✗ | ✓ |
+| Aus Archiv wiederherstellen | ✗ | ✓ |
+| Beim Löschen bleiben Hefte und Unterordner erhalten und wandern eine Ebene nach oben. | ✓ | ✗ |
+| Bild aus Wikipedia | ✗ | ✗ |
+| Bild konnte nicht als Cover gesetzt werden | ✗ | ✓ |
+| Cover | ✗ | ✓ |
+| Cover wählen und direkt losschreiben | ✗ | ✗ |
+| Das Archiv ist leer. Archivierte Hefte und Seiten erscheinen hier und können jederzeit wiederhergestellt werden. | ✓ | ✗ |
+| Der Ordner erscheint nur in Dokumente, nie im Seitenbaum. | ✓ | ✗ |
+| Dieser Ordner hat keine Seiten. | ✗ | ✗ |
+| Favorit | ✗ | ✗ |
+| Heft archiviert. | ✗ | ✗ |
+| Heft löschen | ✗ | ✗ |
+| Hefte und weitere Ordner organisieren | ✗ | ✗ |
+| in Dokumente | ✗ | ✗ |
+| Vorlage | ✗ | ✗ |
+
 ### app-click-pages.js
 
 15 Texte · Android 53 % · iPad 13 %
@@ -1134,6 +1144,23 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Vor der aktuellen Seite | ✓ | ✗ |
 | Ziel-Heft konnte nicht geöffnet werden. | ✗ | ✗ |
 
+### tools.js
+
+10 Texte · Android 0 % · iPad 0 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| ask_choice muss interaktiv im Chat beantwortet werden (Agent-Loop). | ✗ | ✗ |
+| Bedeutungssuche ohne Treffer — Stichwortsuche verwendet. | ✗ | ✗ |
+| Die Rückseite ist bereits aufgedeckt. | ✗ | ✗ |
+| Die Rückseite ist noch NICHT aufgedeckt — die Antwort nicht verraten, außer der Nutzer bittet ausdrücklich darum. | ✗ | ✗ |
+| Kein Embedding-Modell konfiguriert — Stichwortsuche verwendet. | ✗ | ✗ |
+| Numerisch berechnet (Simpson-Regel) — kein symbolisches Ergebnis. | ✗ | ✗ |
+| Rechenfehler | ✗ | ✗ |
+| set_cover: Bild zu „ | ✗ | ✗ |
+| Unbekanntes Tool | ✗ | ✗ |
+| Undo-Daten fehlen. | ✗ | ✗ |
+
 ### lernzeit.js
 
 14 Texte · Android 50 % · iPad 14 %
@@ -1153,22 +1180,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Weiterlernen | ✓ | ✗ |
 | Zeit für eine kurze Pause? | ✓ | ✗ |
 
-### tools.js
-
-9 Texte · Android 0 % · iPad 0 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| ask_choice muss interaktiv im Chat beantwortet werden (Agent-Loop). | ✗ | ✗ |
-| Bedeutungssuche ohne Treffer — Stichwortsuche verwendet. | ✗ | ✗ |
-| Die Rückseite ist bereits aufgedeckt. | ✗ | ✗ |
-| Die Rückseite ist noch NICHT aufgedeckt — die Antwort nicht verraten, außer der Nutzer bittet ausdrücklich darum. | ✗ | ✗ |
-| Kein Embedding-Modell konfiguriert — Stichwortsuche verwendet. | ✗ | ✗ |
-| Numerisch berechnet (Simpson-Regel) — kein symbolisches Ergebnis. | ✗ | ✗ |
-| Rechenfehler | ✗ | ✗ |
-| Unbekanntes Tool | ✗ | ✗ |
-| Undo-Daten fehlen. | ✗ | ✗ |
-
 ### updater.js
 
 10 Texte · Android 10 % · iPad 10 %
@@ -1185,6 +1196,22 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Update konnte nicht aktiviert werden. Bitte erneut versuchen. | ✗ | ✗ |
 | Update wird aktiviert… | ✗ | ✗ |
 | Version nicht erreichbar | ✗ | ✗ |
+
+### editor-html.js
+
+14 Texte · Android 43 % · iPad 36 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Audio | ✗ | ✗ |
+| Heft öffnen | ✗ | ✗ |
+| Herunterladen | ✓ | ✗ |
+| Neue Gleichung — klicken zum Bearbeiten | ✗ | ✗ |
+| Schreib etwas, oder drücke „/“ für Befehle … | ✗ | ✗ |
+| Spalte hinzufügen | ✗ | ✗ |
+| Toggle | ✗ | ✗ |
+| Zeile hinzufügen | ✗ | ✗ |
+| Ziehen oder klicken | ✗ | ✗ |
 
 ### heft-actions.js
 
@@ -1328,6 +1355,23 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Widerspricht eine Notiz gesichertem Wissen, weise im Hintergrund kurz darauf hin. | ✗ | ✓ |
 | Zu diesem Thema gibt es noch keine Notizen — schreibe aus allgemeinem Wissen. | ✗ | ✓ |
 
+### search.js
+
+21 Texte · Android 67 % · iPad 62 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| “ als neue Seite anlegen | ✗ | ✗ |
+| Aktion | ✓ | ✗ |
+| Dunkles Design | ✗ | ✓ |
+| Esc | ✗ | ✗ |
+| Helles Design | ✗ | ✓ |
+| Neu anlegen | ✓ | ✗ |
+| Neuer Tab | ✗ | ✗ |
+| Nichts gefunden | ✓ | ✗ |
+| Schnell-Notiz | ✗ | ✗ |
+| Schnellaktion | ✗ | ✗ |
+
 ### asset-loader.js
 
 7 Texte · Android 0 % · iPad 0 %
@@ -1357,21 +1401,18 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Impala67 Heft | ✗ | ✗ |
 | Seite(n) gespeichert | ✗ | ✗ |
 
-### search.js
+### cover-search.js
 
-21 Texte · Android 67 % · iPad 67 %
+6 Texte · Android 0 % · iPad 0 %
 
 | Text | Android | iPad |
 |---|:-:|:-:|
-| “ als neue Seite anlegen | ✗ | ✗ |
-| Aktion | ✓ | ✗ |
-| Dunkles Design | ✗ | ✓ |
-| Esc | ✗ | ✗ |
-| Helles Design | ✗ | ✓ |
-| Neu anlegen | ✓ | ✗ |
-| Neuer Tab | ✗ | ✗ |
-| Schnell-Notiz | ✗ | ✗ |
-| Schnellaktion | ✗ | ✗ |
+| Bild konnte nicht geladen werden | ✗ | ✗ |
+| Bild suchen | ✗ | ✗ |
+| Bild suchen, z. B. Eiffelturm | ✗ | ✗ |
+| Freie Bilder aus Wikipedia und Wikimedia Commons – Klick setzt das Bild als Cover. | ✗ | ✗ |
+| Keine Bilder gefunden. | ✗ | ✗ |
+| Suche Bilder … | ✗ | ✗ |
 
 ### db.js
 
@@ -1532,17 +1573,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Nein danke | ✗ | ✗ |
 | Performance-Modus ist an — änderbar unter Einstellungen › Darstellung. | ✗ | ✗ |
 
-### performance-profiler.js
-
-4 Texte · Android 0 % · iPad 0 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| erzwungenes Layout | ✗ | ✗ |
-| Impala67 performance trace | ✗ | ✗ |
-| Uncaught Error | ✗ | ✗ |
-| Unhandled Promise Rejection | ✗ | ✗ |
-
 ### heft-scan.js
 
 5 Texte · Android 40 % · iPad 20 %
@@ -1679,15 +1709,6 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Alles gesichert. | ✗ | ✗ |
 | Sichern fehlgeschlagen | ✗ | ✗ |
 
-### db-view.js
-
-12 Texte · Android 83 % · iPad 83 %
-
-| Text | Android | iPad |
-|---|:-:|:-:|
-| Datenbank | ✗ | ✗ |
-| Eintrag | ✗ | ✗ |
-
 ### md-html.js
 
 2 Texte · Android 0 % · iPad 0 %
@@ -1776,6 +1797,14 @@ Nicht mitgezählt (Liste am Ende): Nur PWA (Browser, Tastatur, Web-KI) 86 · Bru
 | Text | Android | iPad |
 |---|:-:|:-:|
 | Kompaktierung abgebrochen. | ✗ | ✗ |
+
+### db-view.js
+
+12 Texte · Android 92 % · iPad 92 %
+
+| Text | Android | iPad |
+|---|:-:|:-:|
+| Datenbank | ✗ | ✗ |
 
 ### editor-keys.js
 
@@ -1981,9 +2010,9 @@ Bereiche ohne native Umsetzung, Bereiche, die eine App anders löst (zählen nur
 
 </details>
 
-<details><summary>Bruchstücke ohne Treffer: 21 Texte</summary>
+<details><summary>Bruchstücke ohne Treffer: 25 Texte</summary>
 
-Achse · Aktuell: v · Bundle v · Die KI benennt · Embeddings · für diese Suche · Google-Speicher · Impala67 belegt · Impala67 v · in Drive · Letzte Sicherung vor · PDF mit · Server v · Strg K · Sync wird in · Ungesichert seit · Ungueltige CDN-Antwort fuer · Update auf v · Verbunden als · weitere Karten anzeigen · zeigt die Antwort.
+Achse · Aktuell: v · Bundle v · Die KI benennt · Embeddings · erzw. Layout · Frames) während · Google-Speicher · Impala67 belegt · Impala67 v · in Drive · Letzte Sicherung vor · MB (Canvas · MB, Bilder · PDF mit · Server v · Strg K · Sync wird in · Ungesichert seit · Ungueltige CDN-Antwort fuer · Update auf v · Verbunden als · Wartezeit bei · weitere Karten anzeigen · zeigt die Antwort.
 
 </details>
 
@@ -1993,9 +2022,9 @@ Achse · Aktuell: v · Bundle v · Die KI benennt · Embeddings · für diese Su
 
 </details>
 
-<details><summary>KI-Zeitstrahl: 248 Texte</summary>
+<details><summary>KI-Zeitstrahl: 249 Texte</summary>
 
-“ – Lektion „ · “ (ID · “ diese Entwurfs-Lektionen aus · “ für die Lektion „ · “ ist die Lektion „ · “ mit allen Lektionen und deinem Fortschritt löschen? Das lässt sich nicht rückgängig machen. · “ zur Lektion „ · “) 8–20 Lektionen an, NUR als Gerüst: title · ) angelegt – bereit für MCP. · 1. Einstieg · Abruf-Check · Abruf-Check bestanden! · Abschnitte · Absprachen · Aktuell verblasst kein Thema – du kannst direkt mit der nächsten Lektion weitermachen. · alle Wege sollen auf den Klausurstoff zulaufen. · Alle Zeitstrahlen · Alle Zeitstrahlen als JSON sichern · Alles frisch! · Allgemein · Als Nächstes · Anlegen · Ansicht · Antworten (eine pro Zeile) · Antworten prüfen · Arbeite bitte im Zeitstrahl „ · Arbeitsblatt · Arbeitsblatt erstellen lassen · Aufbau · Auffrischung auswerten · Ausarbeiten lassen · automatisch richtig – Freitext prüft die KI. · Backup als JSON gespeichert. · Backup importieren · Baue bitte das Gerüst für meinen KI-Zeitstrahl „ · Baue bitte per Impala67-MCP (impala_read_timeline, impala_edit_timeline) den KI-Zeitstrahl „ · Baut auf auf · Besondere Schwerpunkte / Absprachen (optional) · Bewerte bitte meine Freitext-Antworten im Quiz der Lektion „ · body als Story im Aufbau aus der edit_timeline-Beschreibung (Das Rätsel → · check_lesson: Zeitstrahl „ · Datei ist kein gültiges JSON. · Dein Fortschritt darin geht verloren. · Deine Antwort … · Deine Antwort / Rechnung … · Deine Lernwelten · Der Nutzer ist in der Übersicht des KI-Zeitstrahls. Zeitstrahlen · Der Weg → Der Durchbruch → · Die Auswahl bleibt fest am Zeitstrahl gespeichert – für App-KI und MCP-Agenten. · Die Lektion braucht einen Titel. · Die Reihenfolge erzählt eine durchgehende Geschichte: Jede Lektion löst ein Problem, das die vorige offen gelassen hat. · Dies ist ein Handschrift-Heft. Öffne es direkt im Editor, um darin zu blättern oder zu schreiben. · Diese Lektion ist noch ein Entwurf. · Diese Seite ist leer. · edit_timeline: Zeitstrahl „ · Eigener Stil · Eigenes Lernziel · Eigenes Vorwissen · Eine KI-Antwort läuft bereits. · Einheit · Einstiegsfrage (Pre-Test) · Entdeckungen auf einer Zeitachse · Entwurf · Entwürfe · Epoche · Ergänze bitte im Zeitstrahl „ · Ergebnis · Erklär- und Lernstil · Erklärung (optional) · Erstelle bitte mit create_worksheet ein Arbeitsblatt zur Lektion „ · Ersten Zeitstrahl starten · Faden · Fertig – prüfen lassen · Frage entfernen · Frage hinzufügen · Fragen aus allen verblassenden Themen gemischt – kurzes aktives Erinnern hält den Stoff bis zur Klausur stabil. · Fragetext … · Freitext · Freitext von der KI bewerten lassen · Frische · Für MCP-Agent kopieren · Gelesen – als erledigt markieren · Gemischte Auffrischung · Gerüst bauen lassen · Geschafft · Geschafft · Frische · Geschichte mit echten Jahren (history) · Gewünschter Stil · Gib dem Zeitstrahl einen Namen. · Gib dem Zeitstrahl zuerst einen Namen. · Guter Einstieg – genau das klärt die Lektion gleich · Heute auffrischen · Ich bin mit dem Arbeitsblatt „ · im Zeitstrahl „ · images (Wikipedia-Bilder), sources (Skriptseiten und Wikipedia) · Importiert · IndexedDB nicht verfügbar · Inhalt · Inhalt bearbeiten · Interview oder MCP · Jahr · Jahre · Je Lektion mit edit_timeline: pretest (das Rätsel als Vorhersage-Frage vor dem Lesen) · Jetzt Lektion lesen · JSON-Backup importieren · Kapitel lesen · Kapitel und Voraussetzungen · Keine gültigen Zeitstrahlen gefunden. · Keine passenden Seiten gefunden. · Keine Seiten im aktuellen Bereich. · Keine Zeitstrahlen in der Datei gefunden. · KI prüft · KI um vertiefende Übung / Zwischenlektion bitten · KI-Bewertung offen · KI-Zeitstrahl (Übersicht) · Klassisches Formular · Klausur · Klausur am · Klausur sicher bestehen · Klausur-Feinschliff · Klausurdatum · Klausurtermin (optional) · Klicken zum Vergrößern · Knapp & formelbasiert · Knoten · ca. · Knoten aufgefrischt! · Komplett neu im Thema · Kontrollfragen · Kurz-Auffrischung · Kurzbeschreibung · Lass die KI ein Gerüst bauen oder lege die erste Lektion selbst an. · Leer anlegen · Lege mit edit_timeline (title „ · Lektion · Lektion anlegen · Lektion bearbeiten · Lektion gespeichert. · Lektion hinzufügen · Lektion löschen · Lektionen · Lektionen filtern … · Lektionen sind noch Entwürfe – prüfen, dann · Lektionstext (Markdown & LaTeX) · Lern dein Fach als Geschichte · Lernpfad · Lernpfad (path) · Lernziel · Lies passende Skripte aus meinem Projektordner oder Impala67. · lies sie mit read_timeline (node) und trage das Ergebnis mit check_lesson ein, mit kurzem Feedback. · Lösung · Material · Mehrere Antworten möglich. · Mein Schwerpunkt · Metadaten bearbeiten · Mit App-KI starten · Mit title einen Zeitstrahl öffnen. · Musterlösung (für KI-Bewertung) · Nächste Lektion · Neue Fragen-Varianten ergänzen · Neue Lektion · Neuer Zeitstrahl · nie mit späterem Jahr · Noch kein Arbeitsblatt verknüpft. · Noch kein Zeitstrahl – mit edit_timeline anlegen. · Noch keine Lektionen · Noch offen · Nutze Wikipedia (wikipedia) für die historische Reihenfolge der Entdeckungen. · Oder eigenen Stil beschreiben … · Oder eigenes Vorwissen beschreiben … · Oder eigenes Ziel eintippen … · Offene Frage · Offene Verständnisfrage … · Ohne Epoche · Ohne Name · Option A · Option B · Prüfe Titel, Jahr und Verbindungen – dann schreibt die KI Story, Bilder und Kontrollfragen. · Quelle nicht gefunden. · Rechenaufgabe … · Richtige Position(en), ab 0 (z. B. 0 oder 0, 2) · Schätzung / Ergebnis · Schnelle Wiederholung · Schwachstellen · Schwerpunkt · Sehr gute Note (1,x) · Seiten und Hefte filtern · Selbst schreiben · sources (Skriptseiten) · Speichert den Brief und kopiert den MCP-Auftrag · Stelle mir gerne noch 1–2 gezielte Rückfragen (Grill-Me), bevor du das Gerüst mit impala_edit_timeline anlegst. · Stil · Stil & Start · Story + Praxisbeispiele · Story, Kernkonzept, Formeln … · Strang · Streifen · Such dir das passende Material selbst (search, read_pages). · Text schließen & Abruf-Check starten · Text und Quiz direkt bearbeiten · Tipp abgeben · Titel · Titel, Jahr & Verbindungen bearbeiten · Titel, Jahr, Strang und Verbindungen bleiben, wie sie sind. · Toleranz (abs.) · Überspringen & lesen · Übung · Übungsblätter gerechnet · v. Chr. · verknüpfte Seiten · Verknüpfte Seiten in Impala67 · Verknüpftes Material · Verknüpftes Material (lies es mit read_pages, IDs in Klammern) · Verstehen · Viele Rechenaufgaben · Visuell mit Skizzen · Vorherige Lektion · Vorlesung gehört · Vorschau umschalten · Vorwissen · Vorwissen & Stil · Warum ist das richtig? · Was ist dein Ziel und wo stehst du gerade? · Was vermutest du? … · Weiter · Welche Skripte oder Hefte gehören dazu? · Werkzeuge: edit_timeline, read_timeline, check_lesson, wikipedia, create_worksheet. · Wie es weitergeht · Wie sicher? · Wie sollen die Lektionen aufgebaut sein? · Wieder öffnen · Wikipedia für Geschichte und Bilder nutzen · Wikipedia für historische Einordnung & Bilder erlauben · Wofür bauen wir diesen Zeitstrahl? · Worum es in der Lektion geht · year (echtes Jahr), era (Epoche) · z. B. E-Technik · z. B. Elektronik 1 · z. B. Fokus auf Rechenaufgaben aus Altklausuren, keine Herleitungen … · z. B. V, Ω · Zahl · Zeitstrahl als JSON exportiert. · Zeitstrahl angelegt & MCP-Auftrag in die Zwischenablage kopiert! · Zeitstrahl bearbeiten · Zeitstrahl löschen · Ziel & Stand · Ziel: ca. · Zurück zum Zeitstrahl · Zusammenhänge verstehen
+“ – Lektion „ · “ (ID · “ diese Entwurfs-Lektionen aus · “ für die Lektion „ · “ ist die Lektion „ · “ mit allen Lektionen und deinem Fortschritt löschen? Das lässt sich nicht rückgängig machen. · “ zur Lektion „ · “) 8–20 Lektionen an, NUR als Gerüst: title · ) angelegt – bereit für MCP. · 1. Einstieg · Abruf-Check · Abruf-Check bestanden! · Abschnitte · Absprachen · Aktuell verblasst kein Thema – du kannst direkt mit der nächsten Lektion weitermachen. · alle Wege sollen auf den Klausurstoff zulaufen. · Alle Zeitstrahlen · Alle Zeitstrahlen als JSON sichern · Alles frisch! · Allgemein · Als Nächstes · Anlegen · Ansicht · Antworten (eine pro Zeile) · Antworten prüfen · Arbeite bitte im Zeitstrahl „ · Arbeitsblatt · Arbeitsblatt erstellen lassen · Aufbau · Auffrischung auswerten · Ausarbeiten lassen · automatisch richtig – Freitext prüft die KI. · Backup als JSON gespeichert. · Backup importieren · Baue bitte das Gerüst für meinen KI-Zeitstrahl „ · Baue bitte per Impala67-MCP (impala_read_timeline, impala_edit_timeline) den KI-Zeitstrahl „ · Baut auf auf · Besondere Schwerpunkte / Absprachen (optional) · Bewerte bitte meine Freitext-Antworten im Quiz der Lektion „ · body als Story im Aufbau aus der edit_timeline-Beschreibung (Das Rätsel → · check_lesson: Zeitstrahl „ · Datei ist kein gültiges JSON. · Dein Fortschritt darin geht verloren. · Deine Antwort … · Deine Antwort / Rechnung … · Deine Lernwelten · Der Nutzer ist in der Übersicht des KI-Zeitstrahls. Zeitstrahlen · Der Weg → Der Durchbruch → · Die Auswahl bleibt fest am Zeitstrahl gespeichert – für App-KI und MCP-Agenten. · Die Lektion braucht einen Titel. · Die Reihenfolge erzählt eine durchgehende Geschichte: Jede Lektion löst ein Problem, das die vorige offen gelassen hat. · Dies ist ein Handschrift-Heft. Öffne es direkt im Editor, um darin zu blättern oder zu schreiben. · Diese Lektion ist noch ein Entwurf. · Diese Seite ist leer. · edit_timeline: Zeitstrahl „ · Eigener Stil · Eigenes Lernziel · Eigenes Vorwissen · Eine KI-Antwort läuft bereits. · Einheit · Einstiegsfrage (Pre-Test) · Entdeckungen auf einer Zeitachse · Entwurf · Entwürfe · Epoche · Ergänze bitte im Zeitstrahl „ · Ergebnis · Erklär- und Lernstil · Erklärung (optional) · Erstelle bitte mit create_worksheet ein Arbeitsblatt zur Lektion „ · Ersten Zeitstrahl starten · Faden · Fertig – prüfen lassen · Frage entfernen · Frage hinzufügen · Fragen aus allen verblassenden Themen gemischt – kurzes aktives Erinnern hält den Stoff bis zur Klausur stabil. · Fragetext … · Freitext · Freitext von der KI bewerten lassen · Frische · Für MCP-Agent kopieren · Gelesen – als erledigt markieren · Gemischte Auffrischung · Gerüst bauen lassen · Geschafft · Geschafft · Frische · Geschichte mit echten Jahren (history) · Gewünschter Stil · Gib dem Zeitstrahl einen Namen. · Gib dem Zeitstrahl zuerst einen Namen. · Guter Einstieg – genau das klärt die Lektion gleich · Heute auffrischen · Ich bin mit dem Arbeitsblatt „ · im Zeitstrahl „ · images (Wikipedia-Bilder), sources (Skriptseiten und Wikipedia) · Importiert · IndexedDB nicht verfügbar · Inhalt · Inhalt bearbeiten · Interview oder MCP · Jahr · Jahre · Je Lektion mit edit_timeline: pretest (das Rätsel als Vorhersage-Frage vor dem Lesen) · Jetzt Lektion lesen · JSON-Backup importieren · Kapitel lesen · Kapitel und Voraussetzungen · Keine gültigen Zeitstrahlen gefunden. · Keine passenden Seiten gefunden. · Keine Seiten im aktuellen Bereich. · Keine Zeitstrahlen in der Datei gefunden. · KI prüft · KI um vertiefende Übung / Zwischenlektion bitten · KI-Bewertung offen · KI-Zeitstrahl (Übersicht) · Klassisches Formular · Klausur · Klausur am · Klausur sicher bestehen · Klausur-Feinschliff · Klausurdatum · Klausurtermin (optional) · Klicken zum Vergrößern · Knapp & formelbasiert · Knoten · ca. · Knoten aufgefrischt! · Komplett neu im Thema · Kontrollfragen · Kurz-Auffrischung · Kurzbeschreibung · Lass die KI ein Gerüst bauen oder lege die erste Lektion selbst an. · Leer anlegen · Lege mit edit_timeline (title „ · Lektion · Lektion anlegen · Lektion bearbeiten · Lektion gespeichert. · Lektion hinzufügen · Lektion löschen · Lektionen · Lektionen filtern … · Lektionen sind noch Entwürfe – prüfen, dann · Lektionstext (Markdown & LaTeX) · Lern dein Fach als Geschichte · Lernpfad · Lernpfad (path) · Lernziel · Lies passende Skripte aus meinem Projektordner oder Impala67. · lies sie mit read_timeline (node) und trage das Ergebnis mit check_lesson ein, mit kurzem Feedback. · Lösung · Material · Mehrere Antworten möglich. · Mein Schwerpunkt · Metadaten bearbeiten · Mit App-KI starten · Mit title einen Zeitstrahl öffnen. · Musterlösung (für KI-Bewertung) · Nächste Lektion · Neue Fragen-Varianten ergänzen · Neue Lektion · Neuer Zeitstrahl · nie mit späterem Jahr · Noch kein Arbeitsblatt verknüpft. · Noch kein Zeitstrahl – mit edit_timeline anlegen. · Noch keine Lektionen · Noch offen · Nutze Wikipedia (wikipedia) für die historische Reihenfolge der Entdeckungen. · Oder eigenen Stil beschreiben … · Oder eigenes Vorwissen beschreiben … · Oder eigenes Ziel eintippen … · Offene Frage · Offene Verständnisfrage … · Ohne Epoche · Ohne Name · Option A · Option B · Prüfe Titel, Jahr und Verbindungen – dann schreibt die KI Story, Bilder und Kontrollfragen. · Quelle nicht gefunden. · Rechenaufgabe … · Richtige Position(en), ab 0 (z. B. 0 oder 0, 2) · Schätzung / Ergebnis · Schnelle Wiederholung · Schwachstellen · Schwerpunkt · Sehr gute Note (1,x) · Seiten und Hefte filtern · Selbst schreiben · sources (Skriptseiten) · Speichert den Brief und kopiert den MCP-Auftrag · Stelle mir gerne noch 1–2 gezielte Rückfragen (Grill-Me), bevor du das Gerüst mit impala_edit_timeline anlegst. · Stil · Stil & Start · Story + Praxisbeispiele · Story, Kernkonzept, Formeln … · Strang · Streifen · Such dir das passende Material selbst (search, read_pages). · Text schließen & Abruf-Check starten · Text und Quiz direkt bearbeiten · Tipp abgeben · Titel · Titel, Jahr & Verbindungen bearbeiten · Titel, Jahr, Strang und Verbindungen bleiben, wie sie sind. · Toleranz (abs.) · Überspringen & lesen · Übung · Übungsblätter gerechnet · v. Chr. · verknüpfte Seiten · Verknüpfte Seiten in Impala67 · Verknüpftes Material · Verknüpftes Material (lies es mit read_pages, IDs in Klammern) · Verstehen · Viele Rechenaufgaben · Visuell mit Skizzen · Vorherige Lektion · Vorlesung gehört · Vorschau umschalten · Vorwissen · Vorwissen & Stil · Warum ist das richtig? · Was ist dein Ziel und wo stehst du gerade? · Was vermutest du? … · Weiter · Welche Skripte oder Hefte gehören dazu? · Werkzeuge: edit_timeline, read_timeline, check_lesson, wikipedia, create_worksheet. · Wie es weitergeht · Wie sicher? · Wie sollen die Lektionen aufgebaut sein? · Wieder öffnen · Wikipedia für Geschichte und Bilder nutzen · Wikipedia für historische Einordnung & Bilder erlauben · Wofür bauen wir diesen Zeitstrahl? · Worum es in der Lektion geht · year (echtes Jahr), era (Epoche) · z. B. E-Technik · z. B. Elektronik 1 · z. B. Fokus auf Rechenaufgaben aus Altklausuren, keine Herleitungen … · z. B. V, Ω · Zahl · Zeitstrahl „ · Zeitstrahl als JSON exportiert. · Zeitstrahl angelegt & MCP-Auftrag in die Zwischenablage kopiert! · Zeitstrahl bearbeiten · Zeitstrahl löschen · Ziel & Stand · Ziel: ca. · Zurück zum Zeitstrahl · Zusammenhänge verstehen
 
 </details>
 
@@ -2003,7 +2032,7 @@ Achse · Aktuell: v · Bundle v · Die KI benennt · Embeddings · für diese Su
 
 Texte ohne PWA-Gegenstück: native Extras, Plattform-Texte oder ein Wortlaut, den die PWA inzwischen geändert hat.
 
-<details><summary>Android: 337 Texte</summary>
+<details><summary>Android: 336 Texte</summary>
 
 - **AiChatViewModel.kt**: Erst die späteren Seitenänderungen rückgängig machen, dann bearbeiten. · Gleich · KI konnte nicht gestartet werden.
 - **Apkg.kt**: "name":"Impala67 Basic","type":0,"mod" · CREATE TABLE graves (usn integer, oid integer, type integer)
@@ -2022,7 +2051,7 @@ Texte ohne PWA-Gegenstück: native Extras, Plattform-Texte oder ein Wortlaut, de
 - **CloudflarePairing.kt**: Gerät automatisch koppeln · Kopplungs-Link · Kopplungs-QR-Code
 - **CloudSyncController.kt**: Abgewiesen · Alle Geräte auf demselben Stand · Bitte zuerst verbinden. · Cloud-Speicher voll – Cloud-Stand leeren oder verdichten · Konflikt(e) – siehe Konflikte · Ungültiger Sync-Schlüssel. · Verbinde …
 - **ComplexBlocks.kt**: Als Markdown bearbeiten · Aufklappen · Zuklappen
-- **ComposerParts.kt**: Anfang mitgesendet · Seitenkontext aus · antippen zum Mitsenden · Seitenkontext wieder mitsenden · Verfügbare Modelle · kein Text erkannt) · ‹ Zurück
+- **ComposerParts.kt**: Anfang mitgesendet · Seitenkontext aus · antippen zum Mitsenden · Seitenkontext wieder mitsenden · Verfügbare Modelle · kein Text erkannt) · ‹ Zurück · ★ Favoriten
 - **ConflictsScreen.kt**: Weniger dazu
 - **ConflictText.kt**: Die Entscheidung konnte nicht angewendet werden. Es wurde nichts geändert. · dd.MM.yy, HH:mm
 - **DailyScreen.kt**: Daily Notes · EEEE, dd. MMMM yyyy · LLLL yyyy · Tag anklicken öffnet (oder erstellt) die Tagesseite
@@ -2059,11 +2088,13 @@ Texte ohne PWA-Gegenstück: native Extras, Plattform-Texte oder ein Wortlaut, de
 - **InlineFormat.kt**: Link einfügen · Markieren · Unterstrichen
 - **LearningTracker.kt**: Du lernst schon 40 Minuten am Stück. Eine 5-minütige Pause hilft deinem Gehirn, das Gelernte zu festigen.
 - **LibraryDialogs.kt**: Anderes Bild · Hauptbereich (kein Ordner) · Heftname · In Ordner verschieben…
+- **LibraryHeader.kt**: Leeren
 - **LibraryImport.kt**: PDF nicht lesbar
 - **LibraryPdf.kt**: Dokument
-- **LibraryScreen.kt**: Als Seite öffnen · Archiv ist leer · Leeren · PDF hinzufügen · PDF öffnen
+- **LibraryScreen.kt**: Seite konnte nicht erstellt werden.
+- **LibraryTree.kt**: Als Seite öffnen · PDF öffnen
 - **MoreExports.kt**: Alle Notizen als Markdown-Dateien in einem ZIP · Bewertungen, Lernzeiten und Lern-Telemetrie als JSON · Notizen als Markdown exportiert. · Workspace
-- **MoreScreen.kt**: Ablage · Archivierte Notizen & Hefte · Bereiche · Design, KI, Konto · Ende-zu-Ende verschlüsselt · Cloudflare & Google Drive · Gelöschte Inhalte · PDFs & Dokumente · Synchronisation · Vernetzte Notizen · Zeiten & Statistiken
+- **MoreScreen.kt**: Ablage · Archivierte Notizen & Hefte · Design, KI, Konto · Ende-zu-Ende verschlüsselt · Cloudflare & Google Drive · Gelöschte Inhalte · PDFs & Dokumente · Synchronisation · Vernetzte Notizen · Zeiten & Statistiken
 - **NoteRows.kt**: In den Papierkorb · Unterseiten öffnen
 - **NotesModel.kt**: d. MMM yyyy, HH:mm
 - **NotesScreen.kt**: Alle Notizen · Erste Notiz anlegen · Für „ · Noch keine Notizen · Noch keine Unterseiten · Notizen durchsuchen · ＋ Unterseite
@@ -2081,12 +2112,12 @@ Texte ohne PWA-Gegenstück: native Extras, Plattform-Texte oder ein Wortlaut, de
 - **SettingsAiModels.kt**: API-Key · Aktive Quelle · Aktives Modell · Eingeben · Gemini · Kein Modell gewählt · Keine Modelle gefunden. Prüfe die Quellen unten. · LM Studio · Manuelle Modell-ID · Modelle gefunden. · Nur wenn die Quelle das Modell nicht auflistet · Quelle hinzufügen · Test fehlgeschlagen. · Teste … · Wähle ein verfügbares Chat-Modell · Zugangsdaten werden erst mit Speichern übernommen.
 - **SettingsAiSync.kt**: Aktiv – läuft lokal auf dem Gerät · Aktiviert, aber das Modell fehlt auf diesem Gerät · Aus – findet Notizen nach Bedeutung (KI-Chat, „Verwandt“). Download · Folgt mit dem Heft-Modul · Handschrifterkennung (Digital Ink) · Indexiert Notizen… noch · Laden & aktivieren · Modell wird geladen… · Tonfall, Fach und dauerhafte Vorlieben
 - **SettingsApp.kt**: Aus: Dokumente mit dem Google-Scanner scannen · Beta-Design · Eigener Scanner mit Kamera, Auto-Scan, Ecken und Filtern · Experimente · Experimente können sich noch ändern und gelten nur auf diesem Gerät. · Gerät · Google Drive · zum Weitersichern neu anmelden · Impala-Scanner · Konfigurieren · Noch kein Modell gewählt · Noch kein lokales Backup · Platz zum Testen neuer Design-Ideen – aktuell ohne Wirkung
-- **SettingsAppearance.kt**: Bestimmt Abstände und Informationsdichte · Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Handschrift-Erkennung · Haptisches Feedback · Hintergrundbild · Horizontale Leiste oben (Standard) · Status- und Navigationsleiste ausblenden – Wischen vom Rand zeigt sie kurz an · Taktile Vibrationen bei Aktionen, Werkzeugwechsel und Bewertungen · Vertikale Tabs in der linken Seitenleiste
+- **SettingsAppearance.kt**: Bestimmt Abstände und Informationsdichte · Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Handschrift-Erkennung · Haptisches Feedback · Hintergrundbild · Status- und Navigationsleiste ausblenden – Wischen vom Rand zeigt sie kurz an · Taktile Vibrationen bei Aktionen, Werkzeugwechsel und Bewertungen
 - **SettingsCloudflare.kt**: Cloudflare Worker URL · Deine lokalen Daten auf diesem Gerät bleiben vollständig erhalten. · Gerät koppeln (QR-Code) · Löscht den synchronisierten Datenstand auf dem Cloudflare-Server · Möchtest du wirklich alle synchronisierten Daten auf dem Cloudflare-Server löschen? · Sync-Schlüssel · Verbinden · Verwendeter Speicherplatz auf deinem Cloudflare Sync-Server
 - **SettingsData.kt**: Deine Einstellungen, API-Schlüssel, Karteikarten und Stapel bleiben erhalten. Bereits synchronisierte · Möchtest du wirklich alle lokalen Seiten unwiderruflich löschen? · Seiten können beim nächsten Sync zurückkommen. · Stapeln · dd.MM.yyyy, HH:mm · deinen anderen Geräten synchronisiert und kann nicht rückgängig gemacht werden. · samt Lernfortschritt · wirklich löschen? Die Löschung wird auch mit
 - **SettingsDrive.kt**: %.1f MB geladen · Mit Google verbinden · Neu anmelden · Nur sichern (Backup) · Sync-Intervall · Tipp: Bei aktivem Cloudflare-Sync reicht das tägliche Backup-Intervall völlig aus. · Zum Weitersichern neu anmelden · dd.MM.yyyy, HH:mm · im App-Ordner
 - **SettingsLearning.kt**: Folgt mit dem Lern-Modul · Folgt mit dem Lern-Modul (Feynman, Fehlerhinweise, Multiple Choice)
-- **SettingsSearch.kt**: Aktives Modell · Aktives Modell suchen und auswählen · Beta-Design · Dokumenten-Scanner · Experimente · Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Handschrift-Erkennung · Gerät · Google-Scanner oder Impala-Scanner verwenden · Haptisches Feedback · Platz zum Testen neuer Design-Ideen – aktuell ohne Wirkung · Taktile Vibrationen bei Aktionen, Werkzeugwechsel und Bewertungen
+- **SettingsSearch.kt**: Aktives Modell · Aktives Modell suchen und auswählen · Beta-Design · Dokumenten-Scanner · Experimente · Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Handschrift-Erkennung · Gerät · Google-Scanner oder Impala-Scanner verwenden · Graphit, OLED, Schiefer oder Charcoal · Haptisches Feedback · Kopfzeile im Inhaltsbereich oder Reiter am Inhalt · Platz zum Testen neuer Design-Ideen – aktuell ohne Wirkung · Taktile Vibrationen bei Aktionen, Werkzeugwechsel und Bewertungen
 - **SettingsState.kt**: Design, Lesbarkeit und Oberfläche · Ein ruhiges Erscheinungsbild, das zu deinem Gerät und deinem Lernstil passt. · Modelle, Zugänge und lokale KI – alles auf einer Seite. · Speicher im Blick behalten, die App aktuell halten und Neues ausprobieren. · Speicher, Updates und Experimente
 - **SettingsUpdate.kt**: Aktuell – neueste Version ist v · Installieren · Installiert v · Lade v · Update verfügbar: v · Updates kommen als APK aus den GitHub-Releases. Deine Daten bleiben beim Installieren erhalten. · ist geladen und bereit zur Installation
 - **SettingsViewModel.kt**: 1 Chat gelöscht. · 1 Karteikarte gelöscht. · Alle Seiten wurden gelöscht. · Anweisungen gespeichert. · Backup fehlgeschlagen · Backup gespeichert. · Diese Quelle ist bereits eingerichtet · Fehlgeschlagen · Quelle entfernt. · Quelle gespeichert. · Änderungen importiert.
@@ -2101,13 +2132,13 @@ Texte ohne PWA-Gegenstück: native Extras, Plattform-Texte oder ein Wortlaut, de
 
 </details>
 
-<details><summary>iPad: 383 Texte</summary>
+<details><summary>iPad: 370 Texte</summary>
 
 - **AiPanel.swift**: KI-Coach öffnen
 - **AiSettings.swift**: Gemini · LM Studio
 - **BlockOps.swift**: H1 · H2 · H3
 - **BlockTextView.swift**: Alle Blöcke auswählen · Link einfügen · Markieren · Nach oben · Nach unten · Unterstrichen
-- **BlockViews.swift**: Als Markdown bearbeiten · Aufklappen · Auswählen (mehrere) · Erledigt · Gelb · Grau · Hintergrund · Lernkarte konnte nicht erstellt werden · Lila · Nach oben · Nach unten · Offen · Pink · Rot · Zuklappen
+- **BlockViews.swift**: Als Markdown bearbeiten · Aufklappen · Auswählen (mehrere) · Erledigt · Gelb · Grau · Hintergrund · Lernkarte konnte nicht erstellt werden · Lila · Nach oben · Nach unten · Offen · Pink · Zuklappen
 - **CardEditorSheet.swift**: Die Karte braucht eine Vorder- oder Rückseite. · Lückentext: Text markieren → „Lücke einfügen“. „Als Lückentext speichern“ erzeugt pro Lücke eine Karte. · Vorschau
 - **CardsCommon.swift**: 1 Karte
 - **CardsScreen.swift**: 1 Minute · Absteigend · Andere Suche versuchen. · Archivierte Karten & Stapel · Aufsteigend · Noch keine Karten · Richtung · Sortieren · Sortieren nach · Über „+“ eine Karte anlegen. · ＋ Neu
@@ -2127,20 +2158,22 @@ Texte ohne PWA-Gegenstück: native Extras, Plattform-Texte oder ein Wortlaut, de
 - **DriveController.swift**: Anmeldung abgebrochen. · Geräteuhr weicht · Google-Anmeldung fehlgeschlagen. · Minuten ab · Pausiert – zum Weitersichern neu anmelden
 - **Feynman.swift**: Bewerte die Erklärung als Rubrik. Antworte NUR als JSON · Diktat · Ich höre zu … · Stopp · “ — bestätige mit den Bewertungs-Buttons. Die Entscheidung bleibt bei dir.
 - **GraphView.swift**: Anzeige · Einpassen · Erwähne in einer Notiz den Titel einer anderen Seite (z. B. [[Titel]]) – dann erscheint hier eine Linie. · Noch keine Verbindungen · Seiten ohne Verbindung · Unterseiten verbinden · Verbindungen · Wissensgraph mit
+- **HeftDialogs.swift**: Anderes Bild · Aus der Farbe entsteht für jedes Heft ein eigenes Muster. · Ein eigenes Bild füllt das ganze Cover und hat Vorrang vor der Farbe. · Hauptbereich (kein Ordner) · Heftname · In Ordner verschieben…
 - **HeftExport.swift**: Aktuelle Seite (Seite · Alle Seiten · Die PNG-Bilder konnten nicht erzeugt werden. · Eine PNG-Datei pro Seite · Einzelne Bilder (PNG) · Erstelle PDF-Dokument … · Freigestellter Hintergrund · Hintergrund · Papier · Seitenumfang · Standard (Papierfarbe und Linien) · Transparent · Umfang · Weiß · Weißer Hintergrund mit Linien · Wird vorbereitet …
 - **HeftHistory.swift**: Der jetzige Stand wird vorher im Verlauf gesichert und lässt sich so zurückholen. · Stand von
 - **HeftObjectEdit.swift**: Textfeld löschen
 - **HeftPagesSheet.swift**: Papier · ausgewählte Seiten wirklich löschen?
-- **HeftPaper.swift**: Gelb · Lila · Rot · Schwarz
+- **HeftPaper.swift**: Gelb · Lila · Schwarz
 - **HeftScreen.swift**: 1 Strich · Ausschneiden · Bild oder Text antippen oder halten, dann verschieben, skalieren oder löschen. · Foto aufnehmen · PDF oder Bilder importieren · Position · Seite hinzufügen oder einfügen · Seiten aus Dateien · Seitenübersicht · Striche · Text bearbeiten · Ziehen verschiebt, der Griff skaliert
-- **HeftShelf.swift**: Anderes Bild · Aus der Farbe entsteht für jedes Heft ein eigenes Muster. · Ein eigenes Bild füllt das ganze Cover und hat Vorrang vor der Farbe. · Hauptbereich (kein Ordner) · Heftname · In Ordner verschieben…
 - **HeftToolbar.swift**: Breit · Fein · Laserpointer – zeigen, ohne zu schreiben · Leiste einklappen · Lineal · Marker · Stift · Text – antippen und direkt auf der Seite schreiben
 - **HomeArticle.swift**: Notizen
 - **HomeCards.swift**: Im Stapel lernen →
 - **HomeCustomize.swift**: Lernzeit · Lernzeit pro Woche (nur dieses Gerät, wie in der PWA).
-- **HomeWeek.swift**: 1 Tag · Bereiche · Diese Woche · In dieser Woche wurde noch keine Lernzeit erfasst. · Karten-Statistik öffnen · Lernzeit · Lernzeit pro Tag · Letzte Woche · Min · Notizen · Nächste Woche · Prozent · Schnitt · Streak · Tagesschnitt · Tagesschnitt erreicht · Vorherige Woche · Woche · Ziel · d. MMM · ≥ 5 Min pro Tag
+- **HomeWeek.swift**: 1 Tag · Diese Woche · In dieser Woche wurde noch keine Lernzeit erfasst. · Karten-Statistik öffnen · Lernzeit · Lernzeit pro Tag · Letzte Woche · Min · Notizen · Nächste Woche · Prozent · Schnitt · Streak · Tagesschnitt · Tagesschnitt erreicht · Vorherige Woche · Woche · Ziel · d. MMM · ≥ 5 Min pro Tag
 - **InlineMarkdown.swift**: Markieren · Unterstrichen
-- **LibraryScreen.swift**: Als Seite öffnen · Archiv ist leer · Archivierte Seiten und Hefte erscheinen hier. · Aufklappen · PDF hinzufügen · PDF öffnen · Suche leeren · Zuklappen
+- **LibraryHeader.swift**: Suche leeren
+- **LibraryScreen.swift**: Archivierte Hefte und Seiten erscheinen hier und können jederzeit wiederhergestellt werden. · Das Archiv ist leer. · PDF hinzufügen
+- **LibraryTree.swift**: Als Seite öffnen · Aufklappen · PDF öffnen · Zuklappen
 - **NoteCommands.swift**: 1 Block kopiert · Bild eingefügt · Bilder eingefügt · Blöcke kopiert
 - **NoteCover.swift**: Antippen, um das Cover zu ändern · Oder ein eigenes Bild als Cover
 - **NoteEditor.swift**: 1 Block · Aa · Ausrücken · Ausschneiden · Block löschen · Blockmenü · Blöcke · Cover hinzufügen · Dokument · Einrücken · Icon hinzufügen · Karten konnten nicht erstellt werden · Link einfügen · Markdown-Datei konnte nicht erstellt werden. · PDF konnte nicht erstellt werden. · PDF konnte nicht geladen werden. · Seite archiviert. · Seite dupliziert.
@@ -2155,15 +2188,14 @@ Texte ohne PWA-Gegenstück: native Extras, Plattform-Texte oder ein Wortlaut, de
 - **SettingsData.swift**: Aktion bestätigen · Alle Notizen des Arbeitsbereichs als Markdown (.md) · Backup erfolgreich erstellt. · Ereignisse übernommen. · Export-Fehler · Import erfolgreich · Import-Fehler · Lernanalyse- und Telemetriedaten als JSON · Stapeln · Workspace als Markdown · samt Lernfortschritt
 - **SettingsDrive.swift**: %.1f MB geladen · Anmeldung abgebrochen. · Client-ID · Für die Google-Anmeldung fehlt in dieser App-Version die iOS-Client-ID (GOOGLE_IOS_CLIENT_ID in project.yml). · Google Client-ID fehlt · Keine Google Client-ID hinterlegt. · Mit Google verbinden · Neu anmelden · Nur sichern (Backup) · OAuth-Webclient-ID für eigene Google-Projekte · Sync-Intervall · Tipp: Bei aktivem Cloudflare-Sync reicht das tägliche Backup-Intervall völlig aus. · Verwendeter Drive-Speicher · Wird gerätelokal für den OAuth-Flow hinterlegt · Zum Weitersichern neu anmelden · im App-Ordner
 - **SettingsLearning.swift**: Blendet Tastenbelegung während des Lernens dezent am Bildschirmrand ein · Die KI fragt nach guten Bewertungen nach dem „Warum?“ zur Festigung · Erzeugt aus Karteikarten Multiple-Choice-Fragen mit plausiblen Fallen · Formuliert die Vorderseite bekannter Karten zur Abwechslung um · Generiert fehlerhafte Beispieltexte zur aktiven Fehlersuche · Gibt stufenweise Hilfestellungen vor dem Aufdecken der Antwort · Kabellose Bluetooth-Controller (PlayStation, Xbox, Switch Pro, MFi) · Karten abfragen, umdrehen und bewerten per Gamepad · Lernzeit pro Woche (nur dieses Gerät) · Taktile Rückmeldung beim Umdrehen und Bewerten
-- **SettingsSearch.swift**: Aktives Modell · Aktives Modell suchen und auswählen · Beta-Design · Experimente · Handschrifterkennung · Haptisches Feedback · Installierte Version und App-Details · Lernzeit · Lernzeit pro Woche · Lokale Handschrift-Erkennung mit Apple Vision, Trainingsbeispiele und Status · Ohne Übergänge, Milchglas-Effekte und Hintergrund-Handschrifterkennung · Platz zum Testen neuer Design-Ideen · Semantische Verknüpfungen und verwandte Notizen · Taktile Vibrationen bei Aktionen, Werkzeugwechsel und Bewertungen
-- **SettingsSheet.swift**: AES-GCM 256-Bit Verschlüsselung (E2EE) · Abrufen · Alles neu vom Server abrufen · Aus – Code vom PC eintragen · Bestimmt Abstände und Zeilenhöhe · Bestimmt Farben, Kontraste und Informationsdichte · Beta-Design · Bisher traten keine Hänger oder Fehler auf. · Deine lokalen Daten auf diesem Gerät bleiben vollständig erhalten. · Design, Lesbarkeit und Oberfläche · Die KI fasst Notizen einmal täglich als kurzen Startseiten-Artikel zusammen. · Ein ruhiges Erscheinungsbild, das zu deinem Gerät und deinem Lernstil passt. · Experimente · Gerät koppeln (QR-Code) · Gilt appweit für Notizen und Menüs · Google Drive · Anmeldung nötig · Haptisches Feedback · Horizontale Leiste oben (Standard) · Hänger · KI-Fehler · Keine Auffälligkeiten · Kern-Fehler · Kopplungs-Code oder ws://… · Langsam · MCP-Bridge (WLAN) · Native iPad-App · Noch kein lokales Backup · Ohne Animationen, Milchglas und Hintergrund-OCR · Performance-Modus: für ältere Geräte ohne Animationen, Milchglas-Effekte und Hintergrund-Handschrifterkennung. · Platz zum Testen neuer Design-Ideen · Schlüssel · Speicher im Blick behalten, die App aktuell halten und Neues ausprobieren. · Speicher, Updates und Experimente · Startfehler · Statusleiste ausblenden · Suche PC im WLAN … · Sync-Schlüssel · Taktile Vibrationen bei Aktionen, Werkzeugwechsel und Bewertungen · Tägliche Zusammenfassung deiner Notizen auf der Startseite · URL des Cloudflare Workers · Uhrzeit, WLAN und Akku oben verstecken – mehr Platz für Notizen · Verbinden · Vertikale Tabs in der linken Seitenleiste · Verwendeter Speicherplatz · ms · Ø · ⌘ K
+- **SettingsSearch.swift**: Aktives Modell · Aktives Modell suchen und auswählen · Beta-Design · Experimente · Graphit, OLED, Schiefer oder Charcoal · Handschrifterkennung · Haptisches Feedback · Installierte Version und App-Details · Kopfzeile im Inhaltsbereich oder Reiter am Inhalt · Lernzeit · Lernzeit pro Woche · Lokale Handschrift-Erkennung mit Apple Vision, Trainingsbeispiele und Status · Ohne Übergänge, Milchglas-Effekte und Hintergrund-Handschrifterkennung · Platz zum Testen neuer Design-Ideen · Semantische Verknüpfungen und verwandte Notizen · Taktile Vibrationen bei Aktionen, Werkzeugwechsel und Bewertungen
+- **SettingsSheet.swift**: AES-GCM 256-Bit Verschlüsselung (E2EE) · Abrufen · Alles neu vom Server abrufen · Aus – Code vom PC eintragen · Bestimmt Abstände und Zeilenhöhe · Bestimmt Farben, Kontraste und Informationsdichte · Beta-Design · Bisher traten keine Hänger oder Fehler auf. · Deine lokalen Daten auf diesem Gerät bleiben vollständig erhalten. · Design, Lesbarkeit und Oberfläche · Die KI fasst Notizen einmal täglich als kurzen Startseiten-Artikel zusammen. · Ein ruhiges Erscheinungsbild, das zu deinem Gerät und deinem Lernstil passt. · Experimente · Gerät koppeln (QR-Code) · Gilt appweit für Notizen und Menüs · Google Drive · Anmeldung nötig · Haptisches Feedback · Hänger · KI-Fehler · Keine Auffälligkeiten · Kern-Fehler · Kopplungs-Code oder ws://… · Langsam · MCP-Bridge (WLAN) · Native iPad-App · Noch kein lokales Backup · Ohne Animationen, Milchglas und Hintergrund-OCR · Performance-Modus: für ältere Geräte ohne Animationen, Milchglas-Effekte und Hintergrund-Handschrifterkennung. · Platz zum Testen neuer Design-Ideen · Schlüssel · Speicher im Blick behalten, die App aktuell halten und Neues ausprobieren. · Speicher, Updates und Experimente · Startfehler · Statusleiste ausblenden · Suche PC im WLAN … · Sync-Schlüssel · Taktile Vibrationen bei Aktionen, Werkzeugwechsel und Bewertungen · Tägliche Zusammenfassung deiner Notizen auf der Startseite · URL des Cloudflare Workers · Uhrzeit, WLAN und Akku oben verstecken – mehr Platz für Notizen · Verbinden · Verwendeter Speicherplatz · ms · Ø · ⌘ K
 - **ShellSheets.swift**: Die Karte wird unwiderruflich entfernt. · Drive-Sync in Einstellungen öffnen · Gelöschte Seiten, Stapel und Karten landen hier. · Keine Einträge in diesem Filter. · Leeren · Papierkorb endgültig leeren? · Wähle oben einen anderen Filter.
 - **Sidebar.swift**: Neue Notiz
 - **StatsScreen.swift**: 1 Abfrage · 1 Tag · 1 Woche · 2 Wochen · 3 Tage · Aktivität der letzten 12 Monate: an · Bestand · EE · Karten (≥ 21 Tage) · Quote · Stand · Tagen gelernt · Wiederholungen im Schnitt
-- **SubjectSheet.swift**: Automatisch (erkannt · Fach für „ · Jetzt · Sammelseite · am Text erkannt · am Titel einer übergeordneten Seite erkannt · am Titel erkannt · aus dem Namen des Arbeitsbereichs · aus den Unterseiten · für diese Seite festgelegt · nichts Eindeutiges erkannt · von einer übergeordneten Seite
 - **SyncController.swift**: Abgewiesen · Alle Geräte auf demselben Stand · Bitte zuerst verbinden. · Cloud-Speicher voll – Cloud-Stand leeren oder verdichten · Fehlend · Konflikt(e) – siehe Konflikte · Nichts gefehlt: alle · Rufe alles neu ab … · Sync abgebrochen. · Verbinde … · fehlende Änderungen nachgeholt (von · Änderungen vom Server waren schon da.
 - **TabBar.swift**: Neue Notiz
 - **TableEditor.swift**: Spalte · Zeile
-- **Tokens.swift**: Voll
+- **Tokens.swift**: Literata · Voll
 
 </details>

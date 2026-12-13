@@ -69,7 +69,7 @@ private struct NoteBody: View {
         let editing = model.activeId != nil
         ScrollView {
             VStack(alignment: .leading, spacing: density == AppDensity.compact.rawValue ? Space.s2 : Space.s3) {
-                PageChrome(model: model, onPickIcon: { showIconPicker = true })
+                PageChrome(model: model, onPickIcon: { showIconPicker = true }, onPickCover: { showCoverPicker = true })
                 ArchivedBanner(pageId: model.pageId) { model.showToast($0, style: .success) }
                 if !cover.name.isEmpty || cover.img != nil {
                     NoteCover(cover: cover.name, coverImg: cover.img) { showCoverPicker = true }
@@ -617,10 +617,10 @@ private struct PageChrome: View {
     @AppStorage(AppTabsPosition.key) private var tabsPosition = AppTabsPosition.top.rawValue
     let model: NoteModel
     let onPickIcon: () -> Void
+    let onPickCover: () -> Void
     @State private var shareItem: ShareItem?
     @State private var movingPage: PageSummary?
     @State private var showHistory = false
-    @State private var subjectPage: PageSummary?
     @State private var summary: PageSummary?
     @State private var isArchived = false
     @State private var marks = 0
@@ -728,90 +728,44 @@ private struct PageChrome: View {
                 .hoverEffect(.highlight)
                 .accessibilityLabel(isFavorite ? "Aus Favoriten entfernen" : "Zu Favoriten hinzufügen")
 
-                // 3. ⋯-Aktionsmenü („Weitere Optionen“) wie `moreMenuHtml` in render.js:770-790
+                // 3. ⋯-Aktionsmenü („Weitere Optionen“): Punkte und Gruppen wie `moreMenuHtml` + `pageMenuGroups` in render.js
                 Menu {
-                    MenuItem("Rückgängig", icon: "undo") {
-                        model.undo()
+                    Section {
+                        MenuItem("Rückgängig", icon: "undo", hint: "⌘Z") { model.undo() }
+                            .disabled(!model.canUndo)
+                        MenuItem("Wiederholen", icon: "redo", hint: "⇧⌘Z") { model.redo() }
+                            .disabled(!model.canRedo)
                     }
-                    .disabled(!model.canUndo)
-
-                    MenuItem("Wiederholen", icon: "redo") {
-                        model.redo()
-                    }
-                    .disabled(!model.canRedo)
-
-                    MenuItem("Verlauf", icon: "history") {
-                        showHistory = true
-                    }
-
-                    Divider()
-
-                    MenuItem(isFavorite ? "Favorit entfernen" : "Zu Favoriten", icon: "star") {
-                        toggleFavorite()
-                    }
-
-                    MenuItem("Als PDF exportieren / drucken", icon: "printer") {
-                        exportPdf()
-                    }
-
-                    MenuItem("Als Markdown speichern", icon: "download") {
-                        exportMarkdown()
-                    }
-
-                    MenuItem("Internen Link kopieren", icon: "link") {
-                        copyLink()
-                    }
-
-                    Divider()
-
-                    if let pdfId = summary?.pdfId {
-                        MenuItem("PDF im neuen Tab öffnen", icon: "external") {
-                            shell.openNewTab(model.pageId)
+                    Section {
+                        MenuItem("Verlauf", icon: "history") { showHistory = true }
+                        MenuItem("Icon ändern", icon: "smile") { onPickIcon() }
+                        MenuItem("Cover ändern", icon: "image") { onPickCover() }
+                        if let pdfId = summary?.pdfId {
+                            MenuItem("PDF im neuen Tab öffnen", icon: "external") { shell.openNewTab(model.pageId) }
+                            MenuItem("PDF herunterladen", icon: "download") { downloadPdf(pdfId: pdfId) }
                         }
-                        MenuItem("PDF herunterladen", icon: "download") {
-                            downloadPdf(pdfId: pdfId)
+                        if marks > 0 {
+                            MenuItem("Karten aus Markierungen", icon: "cards", hint: "\(marks)") { cardsFromHighlights() }
                         }
                     }
-
-                    MenuItem("Icon ändern", icon: "smile") {
-                        onPickIcon()
-                    }
-
-                    if marks > 0 {
-                        MenuItem("Karten aus Markierungen (\(marks))", icon: "cards") {
-                            cardsFromHighlights()
+                    Section {
+                        MenuItem("Duplizieren", icon: "copy") { duplicate() }
+                        MenuItem(summary?.isTemplate == true ? "Vorlage entfernen" : "Als Vorlage", icon: "template") { toggleTemplate() }
+                        MenuItem(isDb ? "Übersicht aufheben" : "Als Vorlesungsübersicht", icon: "grid") {
+                            attempt("setPageDb", { try store.core.setPageDb(id: model.pageId, schema: isDb ? nil : lectureSchema) })
                         }
                     }
-
-                    MenuItem("Duplizieren", icon: "copy") {
-                        duplicate()
+                    Section {
+                        SubjectMenu(pageId: model.pageId)
+                        MenuItem("Verschieben nach…", icon: "folder-move") {
+                            if let summary { movingPage = summary }
+                        }
                     }
-
-                    let isTemplate = summary?.isTemplate == true
-                    MenuItem(isTemplate ? "Vorlage entfernen" : "Als Vorlage", icon: "template") {
-                        toggleTemplate()
-                    }
-
-                    MenuItem(isDb ? "Übersicht aufheben" : "Als Vorlesungsübersicht", icon: "grid") {
-                        attempt("setPageDb", { try store.core.setPageDb(id: model.pageId, schema: isDb ? nil : lectureSchema) })
-                    }
-
-                    MenuItem("Fach…", icon: "graduation") {
-                        if let summary { subjectPage = summary }
-                    }
-
-                    MenuItem("Verschieben nach…", icon: "folder-move") {
-                        if let summary { movingPage = summary }
-                    }
-
-                    MenuItem(isArchived ? "Aus Archiv holen" : "Archivieren", icon: isArchived ? "undo" : "archive") {
-                        toggleArchive(isArchived: isArchived)
-                    }
-
-                    Divider()
-
-                    MenuItem("Löschen", icon: "trash", role: .destructive) {
-                        trash()
+                    Section {
+                        MenuItem(isArchived ? "Aus Archiv holen" : "Archivieren", icon: isArchived ? "undo" : "archive") {
+                            toggleArchive(isArchived: isArchived)
+                        }
+                        MenuItem("Löschen", icon: "trash", role: .destructive) { trash() }
                     }
                 } label: {
                     Icon("dots", size: 16)
@@ -831,9 +785,6 @@ private struct PageChrome: View {
         }
         .sheet(item: $movingPage) { p in
             MovePageSheet(page: p)
-        }
-        .sheet(item: $subjectPage) { p in
-            SubjectSheet(page: p)
         }
         .sheet(isPresented: $showHistory) {
             PageHistorySheet(model: model)

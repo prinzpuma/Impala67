@@ -20,6 +20,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
@@ -58,6 +59,7 @@ import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
 import uniffi.impala_ffi.PageKind
+import uniffi.impala_ffi.PageSubject
 import uniffi.impala_ffi.PageSummary
 
 /** Was eine Baumzeile auslöst (Seiten-⋯-Menü wie `pageMenuHtml` in render.js). */
@@ -76,6 +78,9 @@ data class DeskTreeActions(
     val template: (PageSummary) -> Unit,
     val lectureDb: (PageSummary, Boolean) -> Unit,
     val move: (PageSummary) -> Unit,
+    /** Fach der Seite lesen und festlegen (`null` = automatisch), Untermenü „Fach“. */
+    val subjectOf: suspend (String) -> PageSubject?,
+    val setSubject: (PageSummary, String?) -> Unit,
     /** Gezogene Seite abgelegt (`Drop.row` = Schlüssel der Zielzeile). */
     val drop: (PageSummary, Drop) -> Unit,
 )
@@ -199,36 +204,63 @@ private fun RenameField(initial: String, modifier: Modifier, onDone: (String?) -
 
 @Composable
 private fun PageMenu(page: PageSummary, isDb: Boolean, open: Boolean, close: () -> Unit, actions: DeskTreeActions) {
-    DropdownMenu(open, close, containerColor = Impala.colors.menu) {
-        MenuEntry(R.drawable.ic_i_external, "In neuem Tab öffnen") { close(); actions.openNewTab(page.id) }
-        MenuEntry(R.drawable.ic_i_pen, "Umbenennen") { close(); actions.rename(page) }
-        MenuEntry(R.drawable.ic_i_copy, "Duplizieren") { close(); actions.duplicate(page) }
-        MenuEntry(R.drawable.ic_i_template, if (page.isTemplate) "Vorlage entfernen" else "Als Vorlage") { close(); actions.template(page) }
-        if (page.kind != PageKind.HEFT) {
-            MenuEntry(R.drawable.ic_i_grid, if (isDb) "Übersicht aufheben" else "Als Vorlesungsübersicht") { close(); actions.lectureDb(page, !isDb) }
+    var panel by remember { mutableStateOf(PageMenuPanel.ROOT) }
+    val subject = rememberPageSubject(open, page.id, actions.subjectOf)
+    val done = { panel = PageMenuPanel.ROOT; close() }
+    // Gleiche Punkte wie `pageMenuHtml` in render.js (Seiten-⋯ der Seitenleiste).
+    DropdownMenu(open, done, containerColor = Impala.colors.menu) {
+        when (panel) {
+            PageMenuPanel.SUBJECT -> SubjectPanel(subject, { panel = PageMenuPanel.ROOT }) { done(); actions.setSubject(page, it) }
+            PageMenuPanel.ROOT -> {
+                MenuEntry(R.drawable.ic_i_external, "In neuem Tab öffnen") { done(); actions.openNewTab(page.id) }
+                MenuEntry(R.drawable.ic_i_pen, "Umbenennen") { done(); actions.rename(page) }
+                MenuEntry(R.drawable.ic_i_star, if (page.favorite) "Favorit entfernen" else "Zu Favoriten") { done(); actions.favorite(page) }
+                HorizontalDivider(color = Impala.colors.edgeSoft)
+                MenuEntry(R.drawable.ic_i_copy, "Duplizieren") { done(); actions.duplicate(page) }
+                MenuEntry(R.drawable.ic_i_template, if (page.isTemplate) "Vorlage entfernen" else "Als Vorlage") { done(); actions.template(page) }
+                if (page.kind != PageKind.HEFT) {
+                    MenuEntry(R.drawable.ic_i_grid, if (isDb) "Übersicht aufheben" else "Als Vorlesungsübersicht") { done(); actions.lectureDb(page, !isDb) }
+                }
+                HorizontalDivider(color = Impala.colors.edgeSoft)
+                SubjectEntry(subject) { panel = PageMenuPanel.SUBJECT }
+                MenuEntry(R.drawable.ic_i_folder_move, "Verschieben nach…") { done(); actions.move(page) }
+                HorizontalDivider(color = Impala.colors.edgeSoft)
+                MenuEntry(R.drawable.ic_i_archive, "Archivieren") { done(); actions.archive(page) }
+                MenuEntry(R.drawable.ic_i_trash, "Löschen", danger = true) { done(); actions.trash(page) }
+            }
         }
-        MenuEntry(R.drawable.ic_i_star, if (page.favorite) "Favorit entfernen" else "Zu Favoriten") { close(); actions.favorite(page) }
-        MenuEntry(R.drawable.ic_i_folder_move, "Verschieben nach…") { close(); actions.move(page) }
-        MenuEntry(R.drawable.ic_i_archive, "Archivieren") { close(); actions.archive(page) }
-        MenuEntry(R.drawable.ic_i_trash, "Löschen", danger = true) { close(); actions.trash(page) }
     }
 }
 
 @Composable
 internal fun MenuEntry(
-    icon: Int,
+    icon: Int?,
     label: String,
     danger: Boolean = false,
     hint: String? = null,
     enabled: Boolean = true,
+    /** Öffnet ein Untermenü: Hinweis plus Pfeil (`.menu-arrow`). */
+    arrow: Boolean = false,
+    /** Gewählter Wert: Häkchen (`.menu-check`). */
+    active: Boolean = false,
     onClick: () -> Unit,
 ) {
     val c = Impala.colors
     DropdownMenuItem(
         text = { Text(label) },
-        leadingIcon = { Icon(painterResource(icon), null, Modifier.size(16.dp)) },
-        // `.menu-hint` (z. B. „Strg+Z“)
-        trailingIcon = hint?.let { { Text(it, color = c.text2, fontSize = TextSize.xs) } },
+        leadingIcon = icon?.let { { Icon(painterResource(it), null, Modifier.size(16.dp)) } },
+        // `.menu-hint` (z. B. „Strg+Z“), Untermenü-Pfeil oder Häkchen
+        trailingIcon = when {
+            arrow -> { {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
+                    if (!hint.isNullOrEmpty()) Text(hint, color = c.text2, fontSize = TextSize.xs)
+                    Icon(painterResource(R.drawable.ic_i_chevron_right), null, Modifier.size(14.dp), tint = c.text2)
+                }
+            } }
+            active -> { { Icon(painterResource(R.drawable.ic_i_check), null, Modifier.size(15.dp), tint = c.accent) } }
+            hint != null -> { { Text(hint, color = c.text2, fontSize = TextSize.xs) } }
+            else -> null
+        },
         enabled = enabled,
         onClick = onClick,
         colors = if (danger) MenuDefaults.itemColors(textColor = c.danger, leadingIconColor = c.danger) else MenuDefaults.itemColors(),

@@ -1,7 +1,6 @@
 package org.impala67.app.ui.desk
 
 import android.content.ClipData
-import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -65,8 +64,8 @@ import uniffi.impala_ffi.PageSummary
 
 /**
  * Knöpfe rechts in der Seitenzeile über dem Editor (`.page-chrome`, `topbarActionsHtml` in render.js):
- * Teilen (Android-Teilen mit Titel und Markdown), Favoriten-Stern und ⋯. Was es nativ noch nicht
- * gibt, meldet ein Hinweis; Menüpunkte mit gleichem Namen wie in der PWA.
+ * Teilen-Menü, Favoriten-Stern und ⋯ (mit Untermenü „Fach“). Was es nativ noch nicht gibt, meldet
+ * ein Hinweis; Menüpunkte, Reihenfolge und Gruppen wie in der PWA.
  */
 @Composable
 fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boolean) {
@@ -78,8 +77,11 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
     val editor: EditorViewModel = viewModel(key = "editor:$pageId") { EditorViewModel(store, pageId) }
     val summary by remember(store, pageId) { store.query(Touches.pagesMeta) { it.page(pageId)?.summary } }.collectAsStateWithLifecycle()
     val marks by remember(store, pageId) { store.query(Touches.page(pageId)) { highlightCount(it.page(pageId)?.content.orEmpty()) } }.collectAsStateWithLifecycle()
+    val archived by remember(store, pageId) { store.query(Touches.pagesMeta) { it.page(pageId)?.archived } }.collectAsStateWithLifecycle()
     val isDb by remember(store, pageId) { store.query(Touches.pagesMeta) { it.pageDb(pageId) != null } }.collectAsStateWithLifecycle()
     var menuOpen by remember { mutableStateOf(false) }
+    var shareOpen by remember { mutableStateOf(false) }
+    var panel by remember { mutableStateOf(PageMenuPanel.ROOT) }
     var dialog by remember { mutableStateOf<PageDialog?>(null) }
     var moving by remember { mutableStateOf<PageSummary?>(null) }
     var pendingMarkdown by remember { mutableStateOf<String?>(null) }
@@ -101,18 +103,6 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
 
     fun toggleFavorite() {
         scope.launch { store.write { it.setPageFavorite(pageId, !favorite) } }
-    }
-
-    fun share() {
-        scope.launch {
-            val page = store.write { it.page(pageId) } ?: return@launch
-            val intent = Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_SUBJECT, pageTitle(page.summary))
-                putExtra(Intent.EXTRA_TEXT, page.content)
-            }
-            context.startActivity(Intent.createChooser(intent, null))
-        }
     }
 
     fun exportPdf() {
@@ -171,48 +161,70 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
         scope.launch { store.write { it.setPageTemplate(pageId, !page.isTemplate) } }
     }
 
+    fun toggleArchive(archived: Boolean) {
+        if (!archived) nav.closeTab(pageId)
+        scope.launch { store.write { if (archived) it.unarchivePage(pageId) else it.archivePage(pageId) } }
+    }
+
+    val subject = rememberPageSubject(menuOpen, pageId) { id -> store.write { it.pageSubject(id) } }
+    val closeMenu = { menuOpen = false; panel = PageMenuPanel.ROOT }
+
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        ShareButton { share() }
-        SmallButton(R.drawable.ic_i_star, if (favorite) "Aus Favoriten entfernen" else "Zu Favoriten", active = favorite) { toggleFavorite() }
+        // „Teilen“ wie `shareMenuHtml` in render.js.
+        Box {
+            ShareButton { shareOpen = true }
+            DropdownMenu(shareOpen, { shareOpen = false }, containerColor = c.menu) {
+                MenuEntry(R.drawable.ic_i_printer, "Als PDF exportieren / drucken") { shareOpen = false; exportPdf() }
+                MenuEntry(R.drawable.ic_i_download, "Als Markdown speichern", hint = ".md") { shareOpen = false; exportMarkdown() }
+                MenuEntry(R.drawable.ic_i_link, "Internen Link kopieren") { shareOpen = false; copyLink() }
+            }
+        }
+        SmallButton(R.drawable.ic_i_star, if (favorite) "Aus Favoriten entfernen" else "Zu Favoriten hinzufügen", active = favorite) { toggleFavorite() }
         Box {
             SmallButton(R.drawable.ic_i_dots, "Weitere Optionen") { menuOpen = true }
-            DropdownMenu(menuOpen, { menuOpen = false }, containerColor = c.menu) {
-                MenuEntry(R.drawable.ic_i_undo, "Rückgängig", hint = "Strg+Z", enabled = editor.canUndo) { menuOpen = false; editor.undo() }
-                MenuEntry(R.drawable.ic_i_redo, "Wiederholen", hint = "Strg+Y", enabled = editor.canRedo) { menuOpen = false; editor.redo() }
-                HorizontalDivider(color = c.edgeSoft)
-                MenuEntry(R.drawable.ic_i_star, if (favorite) "Favorit entfernen" else "Zu Favoriten") { menuOpen = false; toggleFavorite() }
-                MenuEntry(R.drawable.ic_i_printer, "Als PDF exportieren / drucken") { menuOpen = false; exportPdf() }
-                MenuEntry(R.drawable.ic_i_download, "Als Markdown speichern") { menuOpen = false; exportMarkdown() }
-                MenuEntry(R.drawable.ic_i_link, "Internen Link kopieren") { menuOpen = false; copyLink() }
-                HorizontalDivider(color = c.edgeSoft)
-                MenuEntry(R.drawable.ic_i_history, "Verlauf") { menuOpen = false; dialog = PageDialog.History }
+            // Gleiche Punkte und Gruppen wie `moreMenuHtml` + `pageMenuGroups` in render.js.
+            DropdownMenu(menuOpen, closeMenu, containerColor = c.menu) {
                 val page = summary
-                val pdfId = page?.pdfId
-                if (page != null && pdfId != null) {
-                    MenuEntry(R.drawable.ic_i_external, "PDF im neuen Tab öffnen") { menuOpen = false; openPdf(page, pdfId) }
-                    MenuEntry(R.drawable.ic_i_download, "PDF herunterladen") { menuOpen = false; downloadPdf(page, pdfId) }
-                }
-                MenuEntry(R.drawable.ic_i_smile, "Icon ändern") { menuOpen = false; dialog = PageDialog.Icon }
-                MenuEntry(R.drawable.ic_i_image, "Cover ändern") { menuOpen = false; dialog = PageDialog.Cover }
-                val n = marks ?: 0
-                if (n > 0) MenuEntry(R.drawable.ic_i_cards, "Karten aus Markierungen ($n)") { menuOpen = false; cardsFromHighlights() }
-                MenuEntry(R.drawable.ic_i_copy, "Duplizieren") { menuOpen = false; duplicate() }
-                if (page != null) MenuEntry(R.drawable.ic_i_template, if (page.isTemplate) "Vorlage entfernen" else "Als Vorlage") { menuOpen = false; toggleTemplate(page) }
-                MenuEntry(R.drawable.ic_i_grid, if (isDb == true) "Übersicht aufheben" else "Als Vorlesungsübersicht") {
-                    menuOpen = false
-                    scope.launch { store.write { it.setPageDb(pageId, if (isDb == true) null else LECTURE_SCHEMA) } }
-                }
-                HorizontalDivider(color = c.edgeSoft)
-                MenuEntry(R.drawable.ic_i_folder_move, "Verschieben nach…") { menuOpen = false; openMove() }
-                MenuEntry(R.drawable.ic_i_archive, "Archivieren") {
-                    menuOpen = false
-                    nav.closeTab(pageId)
-                    scope.launch { store.write { it.archivePage(pageId) } }
-                }
-                MenuEntry(R.drawable.ic_i_trash, "Löschen", danger = true) {
-                    menuOpen = false
-                    nav.closeTab(pageId)
-                    scope.launch { store.write { it.trashPage(pageId) } }
+                if (panel == PageMenuPanel.SUBJECT) {
+                    SubjectPanel(subject, { panel = PageMenuPanel.ROOT }) { value ->
+                        closeMenu()
+                        scope.launch { store.write { it.setPageSubject(pageId, value) } }
+                    }
+                } else {
+                    MenuEntry(R.drawable.ic_i_undo, "Rückgängig", hint = "Strg+Z", enabled = editor.canUndo) { closeMenu(); editor.undo() }
+                    MenuEntry(R.drawable.ic_i_redo, "Wiederholen", hint = "Strg+Y", enabled = editor.canRedo) { closeMenu(); editor.redo() }
+                    HorizontalDivider(color = c.edgeSoft)
+                    MenuEntry(R.drawable.ic_i_history, "Verlauf") { closeMenu(); dialog = PageDialog.History }
+                    MenuEntry(R.drawable.ic_i_smile, "Icon ändern") { closeMenu(); dialog = PageDialog.Icon }
+                    MenuEntry(R.drawable.ic_i_image, "Cover ändern") { closeMenu(); dialog = PageDialog.Cover }
+                    val pdfId = page?.pdfId
+                    if (page != null && pdfId != null) {
+                        MenuEntry(R.drawable.ic_i_external, "PDF im neuen Tab öffnen") { closeMenu(); openPdf(page, pdfId) }
+                        MenuEntry(R.drawable.ic_i_download, "PDF herunterladen") { closeMenu(); downloadPdf(page, pdfId) }
+                    }
+                    val n = marks ?: 0
+                    if (n > 0) MenuEntry(R.drawable.ic_i_cards, "Karten aus Markierungen", hint = "$n") { closeMenu(); cardsFromHighlights() }
+                    HorizontalDivider(color = c.edgeSoft)
+                    MenuEntry(R.drawable.ic_i_copy, "Duplizieren") { closeMenu(); duplicate() }
+                    if (page != null) MenuEntry(R.drawable.ic_i_template, if (page.isTemplate) "Vorlage entfernen" else "Als Vorlage") { closeMenu(); toggleTemplate(page) }
+                    if (page?.kind != PageKind.HEFT) MenuEntry(R.drawable.ic_i_grid, if (isDb == true) "Übersicht aufheben" else "Als Vorlesungsübersicht") {
+                        closeMenu()
+                        scope.launch { store.write { it.setPageDb(pageId, if (isDb == true) null else LECTURE_SCHEMA) } }
+                    }
+                    HorizontalDivider(color = c.edgeSoft)
+                    SubjectEntry(subject) { panel = PageMenuPanel.SUBJECT }
+                    MenuEntry(R.drawable.ic_i_folder_move, "Verschieben nach…") { closeMenu(); openMove() }
+                    HorizontalDivider(color = c.edgeSoft)
+                    val isArchived = archived == true
+                    MenuEntry(if (isArchived) R.drawable.ic_i_undo else R.drawable.ic_i_archive, if (isArchived) "Aus Archiv holen" else "Archivieren") {
+                        closeMenu()
+                        toggleArchive(isArchived)
+                    }
+                    MenuEntry(R.drawable.ic_i_trash, "Löschen", danger = true) {
+                        closeMenu()
+                        nav.closeTab(pageId)
+                        scope.launch { store.write { it.trashPage(pageId) } }
+                    }
                 }
             }
         }
