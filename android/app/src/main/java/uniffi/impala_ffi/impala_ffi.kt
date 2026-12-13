@@ -1760,6 +1760,14 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2157,6 +2165,12 @@ fun uniffi_impala_ffi_checksum_method_impalacore_conflict_count(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_conflicts(
 ): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_cover_image_search(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_cover_search_start(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_cover_thumb(
+): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_create_card(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_create_cloze_cards(
@@ -2424,6 +2438,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_set_card_suspended(
 fun uniffi_impala_ffi_checksum_method_impalacore_set_change_listener(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_set_clock_offset(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_set_cover_from_web(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_set_cover_image(
 ): Short
@@ -2823,6 +2839,12 @@ fun uniffi_impala_ffi_fn_method_impalacore_conflict_count(`ptr`: Pointer,uniffi_
 ): Int
 fun uniffi_impala_ffi_fn_method_impalacore_conflicts(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_cover_image_search(`ptr`: Pointer,`query`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_cover_search_start(`ptr`: Pointer,`title`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_cover_thumb(`ptr`: Pointer,`url`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_create_card(`ptr`: Pointer,`front`: RustBuffer.ByValue,`back`: RustBuffer.ByValue,`deck`: RustBuffer.ByValue,`pageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_create_cloze_cards(`ptr`: Pointer,`text`: RustBuffer.ByValue,`deck`: RustBuffer.ByValue,`pageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3091,6 +3113,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_set_change_listener(`ptr`: Pointer,`l
 ): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_set_clock_offset(`ptr`: Pointer,`ms`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+fun uniffi_impala_ffi_fn_method_impalacore_set_cover_from_web(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`hit`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_set_cover_image(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`bytes`: RustBuffer.ByValue,`mime`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_set_deck_config(`ptr`: Pointer,`deck`: RustBuffer.ByValue,`conf`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -4130,6 +4154,15 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_conflicts() != 39670.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_cover_image_search() != 19556.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_cover_search_start() != 37456.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_cover_thumb() != 4269.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_create_card() != 26451.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4530,6 +4563,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_clock_offset() != 53767.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_cover_from_web() != 53017.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_cover_image() != 56527.toShort()) {
@@ -9515,6 +9551,22 @@ public interface ImpalaCoreInterface {
     fun `conflicts`(): List<ConflictInfo>
     
     /**
+     * Freie Cover-Bilder zum Suchbegriff, Artikelbilder zuerst. Fehler (kein Netz, keine Treffer)
+     * als verständlicher Text in `Invalid`.
+     */
+    fun `coverImageSearch`(`query`: kotlin.String): List<CoverImageHit>
+    
+    /**
+     * Startbegriff der Bildsuche aus dem Seitentitel (ohne Kapitelnummern und Klammerzusätze).
+     */
+    fun `coverSearchStart`(`title`: kotlin.String): kotlin.String
+    
+    /**
+     * Vorschaubild eines Treffers (`thumb`) für die Auswahl; `None`, wenn es nicht lädt.
+     */
+    fun `coverThumb`(`url`: kotlin.String): kotlin.ByteArray?
+    
+    /**
      * Neue Karte; liefert ihre ID. Ohne `deck`: „Standard“.
      */
     fun `createCard`(`front`: kotlin.String, `back`: kotlin.String, `deck`: kotlin.String?, `pageId`: kotlin.String?): kotlin.String
@@ -10225,6 +10277,12 @@ public interface ImpalaCoreInterface {
     fun `setClockOffset`(`ms`: kotlin.Long)
     
     /**
+     * Treffer übernehmen: Bild (`full`) herunterladen und als Cover der Seite bzw. des Hefts
+     * speichern (wie [`ImpalaCore::set_cover_image`]); danach offline verfügbar und synchronisiert.
+     */
+    fun `setCoverFromWeb`(`pageId`: kotlin.String, `hit`: CoverImageHit): kotlin.String
+    
+    /**
      * Eigenes Bild als Cover der Seite bzw. des Hefts (wie `btnLibCoverUpload` in web/library.js):
      * Blob `cover:…` speichern und `coverImg` setzen; die gewählte Farbe entfällt.
      */
@@ -10928,6 +10986,53 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_conflicts(
         it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Freie Cover-Bilder zum Suchbegriff, Artikelbilder zuerst. Fehler (kein Netz, keine Treffer)
+     * als verständlicher Text in `Invalid`.
+     */
+    @Throws(CoreException::class)override fun `coverImageSearch`(`query`: kotlin.String): List<CoverImageHit> {
+            return FfiConverterSequenceTypeCoverImageHit.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_cover_image_search(
+        it, FfiConverterString.lower(`query`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Startbegriff der Bildsuche aus dem Seitentitel (ohne Kapitelnummern und Klammerzusätze).
+     */override fun `coverSearchStart`(`title`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_cover_search_start(
+        it, FfiConverterString.lower(`title`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Vorschaubild eines Treffers (`thumb`) für die Auswahl; `None`, wenn es nicht lädt.
+     */override fun `coverThumb`(`url`: kotlin.String): kotlin.ByteArray? {
+            return FfiConverterOptionalByteArray.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_cover_thumb(
+        it, FfiConverterString.lower(`url`),_status)
 }
     }
     )
@@ -13039,6 +13144,23 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 }
     }
     
+    
+
+    
+    /**
+     * Treffer übernehmen: Bild (`full`) herunterladen und als Cover der Seite bzw. des Hefts
+     * speichern (wie [`ImpalaCore::set_cover_image`]); danach offline verfügbar und synchronisiert.
+     */
+    @Throws(CoreException::class)override fun `setCoverFromWeb`(`pageId`: kotlin.String, `hit`: CoverImageHit): kotlin.String {
+            return FfiConverterString.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_set_cover_from_web(
+        it, FfiConverterString.lower(`pageId`),FfiConverterTypeCoverImageHit.lower(`hit`),_status)
+}
+    }
+    )
+    }
     
 
     
@@ -16204,6 +16326,67 @@ public object FfiConverterTypeCoreLockHold: FfiConverterRustBuffer<CoreLockHold>
             FfiConverterString.write(value.`site`, buf)
             FfiConverterString.write(value.`thread`, buf)
             FfiConverterDouble.write(value.`ms`, buf)
+    }
+}
+
+
+
+/**
+ * Ein Treffer der Bildsuche: `thumb` für die Auswahl, `full` zum Übernehmen.
+ */
+data class CoverImageHit (
+    var `file`: kotlin.String, 
+    var `thumb`: kotlin.String, 
+    var `full`: kotlin.String, 
+    var `width`: kotlin.UInt, 
+    var `height`: kotlin.UInt, 
+    /**
+     * „Wikipedia: Artikel“ bzw. „Wikimedia Commons“.
+     */
+    var `source`: kotlin.String, 
+    /**
+     * Urheber · Lizenz (nur Commons), sonst leer.
+     */
+    var `credit`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCoverImageHit: FfiConverterRustBuffer<CoverImageHit> {
+    override fun read(buf: ByteBuffer): CoverImageHit {
+        return CoverImageHit(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CoverImageHit) = (
+            FfiConverterString.allocationSize(value.`file`) +
+            FfiConverterString.allocationSize(value.`thumb`) +
+            FfiConverterString.allocationSize(value.`full`) +
+            FfiConverterUInt.allocationSize(value.`width`) +
+            FfiConverterUInt.allocationSize(value.`height`) +
+            FfiConverterString.allocationSize(value.`source`) +
+            FfiConverterString.allocationSize(value.`credit`)
+    )
+
+    override fun write(value: CoverImageHit, buf: ByteBuffer) {
+            FfiConverterString.write(value.`file`, buf)
+            FfiConverterString.write(value.`thumb`, buf)
+            FfiConverterString.write(value.`full`, buf)
+            FfiConverterUInt.write(value.`width`, buf)
+            FfiConverterUInt.write(value.`height`, buf)
+            FfiConverterString.write(value.`source`, buf)
+            FfiConverterString.write(value.`credit`, buf)
     }
 }
 
@@ -24769,6 +24952,38 @@ public object FfiConverterOptionalString: FfiConverterRustBuffer<kotlin.String?>
 /**
  * @suppress
  */
+public object FfiConverterOptionalByteArray: FfiConverterRustBuffer<kotlin.ByteArray?> {
+    override fun read(buf: ByteBuffer): kotlin.ByteArray? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterByteArray.read(buf)
+    }
+
+    override fun allocationSize(value: kotlin.ByteArray?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterByteArray.allocationSize(value)
+        }
+    }
+
+    override fun write(value: kotlin.ByteArray?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterByteArray.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeAiListener: FfiConverterRustBuffer<AiListener?> {
     override fun read(buf: ByteBuffer): AiListener? {
         if (buf.get().toInt() == 0) {
@@ -26427,6 +26642,34 @@ public object FfiConverterSequenceTypeCoreLockHold: FfiConverterRustBuffer<List<
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeCoreLockHold.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeCoverImageHit: FfiConverterRustBuffer<List<CoverImageHit>> {
+    override fun read(buf: ByteBuffer): List<CoverImageHit> {
+        val len = buf.getInt()
+        return List<CoverImageHit>(len) {
+            FfiConverterTypeCoverImageHit.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<CoverImageHit>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeCoverImageHit.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<CoverImageHit>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeCoverImageHit.write(it, buf)
         }
     }
 }

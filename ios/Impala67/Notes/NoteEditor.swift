@@ -185,7 +185,7 @@ private struct NoteBody: View {
             IconPickerSheet(pageId: model.pageId)
         }
         .sheet(isPresented: $showCoverPicker) {
-            NoteCoverSheet(pageId: model.pageId, cover: cover.name, coverImg: cover.img)
+            NoteCoverSheet(pageId: model.pageId, title: model.title, cover: cover.name, coverImg: cover.img)
         }
         .alert("Link einfügen", isPresented: Binding(get: { model.linkPrompt != nil }, set: { if !$0 { model.finishLink(nil) } })) {
             TextField("Link-Adresse", text: $linkURL)

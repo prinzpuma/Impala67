@@ -1072,6 +1072,21 @@ uint32_t uniffi_impala_ffi_fn_method_impalacore_conflict_count(void*_Nonnull ptr
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_conflicts(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_COVER_IMAGE_SEARCH
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_COVER_IMAGE_SEARCH
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_cover_image_search(void*_Nonnull ptr, RustBuffer query, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_COVER_SEARCH_START
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_COVER_SEARCH_START
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_cover_search_start(void*_Nonnull ptr, RustBuffer title, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_COVER_THUMB
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_COVER_THUMB
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_cover_thumb(void*_Nonnull ptr, RustBuffer url, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CREATE_CARD
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CREATE_CARD
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_create_card(void*_Nonnull ptr, RustBuffer front, RustBuffer back, RustBuffer deck, RustBuffer page_id, RustCallStatus *_Nonnull out_status
@@ -1740,6 +1755,11 @@ void uniffi_impala_ffi_fn_method_impalacore_set_change_listener(void*_Nonnull pt
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_CLOCK_OFFSET
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_CLOCK_OFFSET
 void uniffi_impala_ffi_fn_method_impalacore_set_clock_offset(void*_Nonnull ptr, int64_t ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_COVER_FROM_WEB
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_COVER_FROM_WEB
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_set_cover_from_web(void*_Nonnull ptr, RustBuffer page_id, RustBuffer hit, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SET_COVER_IMAGE
@@ -4031,6 +4051,24 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_conflicts(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_COVER_IMAGE_SEARCH
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_COVER_IMAGE_SEARCH
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_cover_image_search(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_COVER_SEARCH_START
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_COVER_SEARCH_START
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_cover_search_start(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_COVER_THUMB
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_COVER_THUMB
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_cover_thumb(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_CREATE_CARD
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_CREATE_CARD
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_create_card(void
@@ -4832,6 +4870,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_set_change_listener(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SET_CLOCK_OFFSET
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SET_CLOCK_OFFSET
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_set_clock_offset(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SET_COVER_FROM_WEB
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SET_COVER_FROM_WEB
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_set_cover_from_web(void
     
 );
 #endif

@@ -34,9 +34,9 @@
 		{ "id": "shell.heft-vollbild", "bereich": "shell", "titel": "Heft-Vollbild blendet Seitenleiste und Tabs aus", "android": "🟡 nur KI-Knopf", "ios": "prüfen" },
 
 		{ "id": "editor.oeffnen", "bereich": "editor", "titel": "Seite im Editor öffnen", "pwa": ["editor.js"], "leistung": { "ms": 100, "pwa": "editor.mount", "android": "editor:mount", "ios": "editor.mount" } },
-		{ "id": "editor.cover", "bereich": "editor", "titel": "Seiten-Cover im Editor (anzeigen, ändern, eigenes Bild)", "android": "❌ nur Dialog, kein eigenes Bild" },
-		{ "id": "editor.cover-bildsuche", "bereich": "editor", "titel": "Cover-Dialog (Seite und Heft): freie Bilder aus Wikipedia/Commons suchen, Startbegriff = Seitentitel (Kern: impala_ai::bilder, FFI-Hülle fehlt noch)", "pwa": ["cover-search.js"], "android": "❌", "ios": "❌" },
-		{ "id": "ki.cover-bild", "bereich": "lernen", "titel": "KI/MCP: set_cover mit image (Motiv) sucht und speichert ein Wikipedia-Bild – die Hülle lädt das Bild (PWA: tools.js setCoverImage), color/remove laufen im Kern", "pwa": ["tools.js"], "android": "❌ nur color/remove", "ios": "❌ nur color/remove" },
+		{ "id": "editor.cover", "bereich": "editor", "titel": "Seiten-Cover im Editor (anzeigen, ändern, eigenes Bild)", "android": "🟡 Dialog mit eigenem Bild und Bildsuche, Cover über dem Titel fehlt" },
+		{ "id": "editor.cover-bildsuche", "bereich": "editor", "titel": "Cover-Dialog (Seite und Heft): freie Bilder aus Wikipedia/Commons suchen, Startbegriff = Seitentitel (Kern: impala_ai::bilder, FFI: cover_web.rs)", "pwa": ["cover-search.js"] },
+		{ "id": "ki.cover-bild", "bereich": "lernen", "titel": "KI/MCP: set_cover mit image (Motiv) sucht und speichert ein Wikipedia-Bild – Agent im Kern (ToolExecutor::cover_image), MCP der PWA über tools.js setCoverImage, iPad über run_mcp_tool", "pwa": ["tools.js"] },
 		{ "id": "editor.vorlesungsuebersicht", "bereich": "editor", "titel": "Seitenmenü: Vorlesungsübersicht", "android": "❌", "ios": "prüfen" },
 		{ "id": "editor.karten-aus-markierungen", "bereich": "editor", "titel": "Seitenmenü: „Karten aus Markierungen“", "android": "❌", "ios": "prüfen" },
 		{ "id": "editor.teilen-pdf", "bereich": "editor", "titel": "Teilen / PDF-Druck mit Markdown, Formeln, Bildern", "pwa": ["export-media.js"], "android": "🟡 nur Klartext", "ios": "prüfen" },

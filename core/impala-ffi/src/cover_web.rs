@@ -63,6 +63,11 @@ impl ImpalaCore {
         }
     }
 
+    /// Vorschaubild eines Treffers (`thumb`) für die Auswahl; `None`, wenn es nicht lädt.
+    pub fn cover_thumb(&self, url: String) -> Option<Vec<u8>> {
+        block_on(impala_ai::bilder::download(&UreqClient::default(), &url)).ok().map(|(bytes, _)| bytes)
+    }
+
     /// Treffer übernehmen: Bild (`full`) herunterladen und als Cover der Seite bzw. des Hefts
     /// speichern (wie [`ImpalaCore::set_cover_image`]); danach offline verfügbar und synchronisiert.
     pub fn set_cover_from_web(&self, page_id: String, hit: CoverImageHit) -> Result<String, CoreError> {

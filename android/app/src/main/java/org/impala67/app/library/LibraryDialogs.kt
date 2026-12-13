@@ -164,6 +164,8 @@ internal fun HeftOptionsDialog(p: PageSummary, vm: LibraryViewModel, rootFolders
                 }
                 Text(if (p.coverImg == null) "Farbe" else "Oder eine Farbe", color = Impala.colors.text2, fontSize = TextSize.xs, fontWeight = FontWeight.SemiBold)
                 Swatches(if (p.coverImg == null) p.cover.ifEmpty { null } else null) { vm.setCover(p.id, it); onDismiss() }
+                Text("Bild suchen", color = Impala.colors.text2, fontSize = TextSize.xs, fontWeight = FontWeight.SemiBold)
+                CoverImageSearch(vm.store, p.id, pageTitle(p), onDismiss)
                 Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
                     TextButton({ vm.setCover(p.id, null); onDismiss() }, enabled = p.cover.isNotEmpty() || p.coverImg != null) { Text("Farbe zurücksetzen") }
                     TextButton({ vm.toggleFavorite(p); onDismiss() }) { Text(if (p.favorite) "Favorit entfernen" else "Zu Favoriten") }

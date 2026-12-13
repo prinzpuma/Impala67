@@ -31,7 +31,7 @@ impl ImpalaCore {
     /// Argumente und Ergebnis als JSON. Ohne Rückfrage und ohne Änderungs-Karte im Chat;
     /// `dry_run: true` prüft Schreibwünsche nur. Unbekannter Name → `{ "error" }`.
     pub fn run_mcp_tool(&self, name: String, args_json: String, utc_offset_minutes: i32) -> String {
-        let args: Value = serde_json::from_str(&args_json).unwrap_or_else(|_| json!({}));
+        let mut args: Value = serde_json::from_str(&args_json).unwrap_or_else(|_| json!({}));
         let transcript = RefCell::new(vec![]);
         let notify = |_: &Value| {};
         let env = Env {
@@ -55,6 +55,29 @@ impl ImpalaCore {
             return env.semantic(&query_of(&args)).to_string();
         }
         let ctx = env.ctx();
+        // set_cover mit Bildmotiv wie im Agenten: erst trocken prüfen, dann Bild laden und speichern.
+        let image = args.get("image").and_then(Value::as_str).unwrap_or("").trim().to_owned();
+        if name == "set_cover" && !image.is_empty() && !truthy_at(&args, "cover_img") {
+            let mut check = args.clone();
+            check["cover_img"] = Value::from("cover:pruefung");
+            check["dry_run"] = Value::Bool(true);
+            // Sperre nur für die Prüfung: `save_best` sperrt selbst.
+            let checked = impala_tools::run_flat(&mut guard(&self.inner).session, &ctx, &name, &check);
+            if let Some((out, _)) = checked
+                && (out.get("error").is_some() || truthy_at(&args, "dry_run"))
+            {
+                return out.to_string();
+            }
+            let saved = impala_net::block_on(crate::cover_web::save_best(
+                &self.inner,
+                &impala_net::UreqClient::default(),
+                &image,
+            ));
+            match saved {
+                Ok(id) => args["cover_img"] = Value::from(id),
+                Err(e) => return json!({ "error": format!("set_cover: Bild zu „{image}“: {e}") }).to_string(),
+            }
+        }
         match impala_tools::run_flat(&mut guard(&self.inner).session, &ctx, &name, &args) {
             Some((out, _)) => out.to_string(),
             None => json!({ "error": format!("Unbekanntes Werkzeug: impala_{name}") }).to_string(),

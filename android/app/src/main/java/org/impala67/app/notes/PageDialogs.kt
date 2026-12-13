@@ -1,5 +1,11 @@
 package org.impala67.app.notes
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.ui.platform.LocalContext
+import org.impala67.app.library.CoverImageSearch
+import org.impala67.app.library.encodeCoverJpeg
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -208,23 +214,34 @@ fun IconDialog(store: ImpalaStore, pageId: String, onDismiss: () -> Unit) {
     )
 }
 
-// TODO(desk): Eigenes Cover-Bild (PWA: `coverImg` + Blob in `DB.putBlob`, Upload über U.pickImageFile) fehlt:
-// PageSummary hat kein `coverImg`, und die FFI-Hülle bietet keine Blob-Ablage. Erst FFI erweitern (core/impala-ffi).
-/** Cover-Dialog (`openCoverPicker` in web/render.js): Vorlagen wählen oder entfernen; aktuelles Cover markiert. */
+/**
+ * Cover-Dialog (`openCoverPicker` in web/render.js): Vorlagen wählen oder entfernen, eigenes Bild
+ * hochladen oder ein freies Bild aus Wikipedia/Commons suchen; aktuelles Cover markiert.
+ */
 @Composable
 fun CoverDialog(store: ImpalaStore, pageId: String, onDismiss: () -> Unit) {
     val c = Impala.colors
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val current by produceState("", pageId) { value = store.write { it.page(pageId)?.summary?.cover }.orEmpty() }
+    val summary by produceState<PageSummary?>(null, pageId) { value = store.write { it.page(pageId)?.summary } }
+    val current = summary?.takeIf { it.coverImg == null }?.cover.orEmpty()
     fun set(cover: String?) {
         onDismiss()
         scope.launch { store.write { it.setPageCover(pageId, cover) } }
+    }
+    val upload = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        onDismiss()
+        scope.launch {
+            val bytes = encodeCoverJpeg(context, uri) ?: return@launch
+            runCatching { store.write { it.setCoverImage(pageId, bytes, "image/jpeg", "Cover.jpg") } }
+        }
     }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Cover wählen") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 CoverNames.chunked(5).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         row.forEach { name ->
@@ -237,6 +254,10 @@ fun CoverDialog(store: ImpalaStore, pageId: String, onDismiss: () -> Unit) {
                         }
                     }
                 }
+                OutlinedButton({ upload.launch("image/*") }) {
+                    Text(if (summary?.coverImg == null) "Eigenes Bild wählen" else "Anderes Bild wählen")
+                }
+                summary?.let { CoverImageSearch(store, pageId, pageTitle(it), onDismiss) }
             }
         },
         confirmButton = { TextButton(onClick = { set(null) }) { Text("Entfernen") } },

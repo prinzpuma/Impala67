@@ -69,8 +69,7 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 
 | PWA-Funktion | Android | iPad |
 |---|---|---|
-| Seiten-Cover im Editor (anzeigen, ändern, eigenes Bild) | ❌ nur Dialog, kein eigenes Bild | ✅ |
-| Cover-Dialog (Seite und Heft): freie Bilder aus Wikipedia/Commons suchen, Startbegriff = Seitentitel (Kern: impala_ai::bilder, FFI-Hülle fehlt noch) | ❌ | ❌ |
+| Seiten-Cover im Editor (anzeigen, ändern, eigenes Bild) | 🟡 Dialog mit eigenem Bild und Bildsuche, Cover über dem Titel fehlt | ✅ |
 | Seitenmenü: Vorlesungsübersicht | ❌ | prüfen |
 | Seitenmenü: „Karten aus Markierungen“ | ❌ | prüfen |
 | Teilen / PDF-Druck mit Markdown, Formeln, Bildern | 🟡 nur Klartext | prüfen |
@@ -110,7 +109,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 
 | PWA-Funktion | Android | iPad |
 |---|---|---|
-| KI/MCP: set_cover mit image (Motiv) sucht und speichert ein Wikipedia-Bild – die Hülle lädt das Bild (PWA: tools.js setCoverImage), color/remove laufen im Kern | ❌ nur color/remove | ❌ nur color/remove |
 | KI-Zeitstrahl: verzweigte Lernwelt mit Lektionen, Quiz und Arbeitsblatt-Prüfung (Opt-in, eigene Lehrer-Datenbank) | ❌ | ❌ |
 | Änderungskarte „Änderungen anzeigen“ / Seiten-Diff | 🟡 | ❌ |
 | Leerer Chat: Leucht-Kugel, Eingabe mittig | ✅ | ❌ |

@@ -3615,6 +3615,22 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func conflicts()  -> [ConflictInfo]
     
     /**
+     * Freie Cover-Bilder zum Suchbegriff, Artikelbilder zuerst. Fehler (kein Netz, keine Treffer)
+     * als verständlicher Text in `Invalid`.
+     */
+    func coverImageSearch(query: String) throws  -> [CoverImageHit]
+    
+    /**
+     * Startbegriff der Bildsuche aus dem Seitentitel (ohne Kapitelnummern und Klammerzusätze).
+     */
+    func coverSearchStart(title: String)  -> String
+    
+    /**
+     * Vorschaubild eines Treffers (`thumb`) für die Auswahl; `None`, wenn es nicht lädt.
+     */
+    func coverThumb(url: String)  -> Data?
+    
+    /**
      * Neue Karte; liefert ihre ID. Ohne `deck`: „Standard“.
      */
     func createCard(front: String, back: String, deck: String?, pageId: String?) throws  -> String
@@ -4325,6 +4341,12 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func setClockOffset(ms: Int64) 
     
     /**
+     * Treffer übernehmen: Bild (`full`) herunterladen und als Cover der Seite bzw. des Hefts
+     * speichern (wie [`ImpalaCore::set_cover_image`]); danach offline verfügbar und synchronisiert.
+     */
+    func setCoverFromWeb(pageId: String, hit: CoverImageHit) throws  -> String
+    
+    /**
      * Eigenes Bild als Cover der Seite bzw. des Hefts (wie `btnLibCoverUpload` in web/library.js):
      * Blob `cover:…` speichern und `coverImg` setzen; die gewählte Farbe entfällt.
      */
@@ -4888,6 +4910,40 @@ open func conflictCount() -> UInt32  {
 open func conflicts() -> [ConflictInfo]  {
     return try!  FfiConverterSequenceTypeConflictInfo.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_conflicts(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * Freie Cover-Bilder zum Suchbegriff, Artikelbilder zuerst. Fehler (kein Netz, keine Treffer)
+     * als verständlicher Text in `Invalid`.
+     */
+open func coverImageSearch(query: String)throws  -> [CoverImageHit]  {
+    return try  FfiConverterSequenceTypeCoverImageHit.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_cover_image_search(self.uniffiClonePointer(),
+        FfiConverterString.lower(query),$0
+    )
+})
+}
+    
+    /**
+     * Startbegriff der Bildsuche aus dem Seitentitel (ohne Kapitelnummern und Klammerzusätze).
+     */
+open func coverSearchStart(title: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_cover_search_start(self.uniffiClonePointer(),
+        FfiConverterString.lower(title),$0
+    )
+})
+}
+    
+    /**
+     * Vorschaubild eines Treffers (`thumb`) für die Auswahl; `None`, wenn es nicht lädt.
+     */
+open func coverThumb(url: String) -> Data?  {
+    return try!  FfiConverterOptionData.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_cover_thumb(self.uniffiClonePointer(),
+        FfiConverterString.lower(url),$0
     )
 })
 }
@@ -6509,6 +6565,19 @@ open func setClockOffset(ms: Int64)  {try! rustCall() {
         FfiConverterInt64.lower(ms),$0
     )
 }
+}
+    
+    /**
+     * Treffer übernehmen: Bild (`full`) herunterladen und als Cover der Seite bzw. des Hefts
+     * speichern (wie [`ImpalaCore::set_cover_image`]); danach offline verfügbar und synchronisiert.
+     */
+open func setCoverFromWeb(pageId: String, hit: CoverImageHit)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_set_cover_from_web(self.uniffiClonePointer(),
+        FfiConverterString.lower(pageId),
+        FfiConverterTypeCoverImageHit_lower(hit),$0
+    )
+})
 }
     
     /**
@@ -10840,6 +10909,131 @@ public func FfiConverterTypeCoreLockHold_lift(_ buf: RustBuffer) throws -> CoreL
 #endif
 public func FfiConverterTypeCoreLockHold_lower(_ value: CoreLockHold) -> RustBuffer {
     return FfiConverterTypeCoreLockHold.lower(value)
+}
+
+
+/**
+ * Ein Treffer der Bildsuche: `thumb` für die Auswahl, `full` zum Übernehmen.
+ */
+public struct CoverImageHit {
+    public var file: String
+    public var thumb: String
+    public var full: String
+    public var width: UInt32
+    public var height: UInt32
+    /**
+     * „Wikipedia: Artikel“ bzw. „Wikimedia Commons“.
+     */
+    public var source: String
+    /**
+     * Urheber · Lizenz (nur Commons), sonst leer.
+     */
+    public var credit: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(file: String, thumb: String, full: String, width: UInt32, height: UInt32, 
+        /**
+         * „Wikipedia: Artikel“ bzw. „Wikimedia Commons“.
+         */source: String, 
+        /**
+         * Urheber · Lizenz (nur Commons), sonst leer.
+         */credit: String) {
+        self.file = file
+        self.thumb = thumb
+        self.full = full
+        self.width = width
+        self.height = height
+        self.source = source
+        self.credit = credit
+    }
+}
+
+#if compiler(>=6)
+extension CoverImageHit: Sendable {}
+#endif
+
+
+extension CoverImageHit: Equatable, Hashable {
+    public static func ==(lhs: CoverImageHit, rhs: CoverImageHit) -> Bool {
+        if lhs.file != rhs.file {
+            return false
+        }
+        if lhs.thumb != rhs.thumb {
+            return false
+        }
+        if lhs.full != rhs.full {
+            return false
+        }
+        if lhs.width != rhs.width {
+            return false
+        }
+        if lhs.height != rhs.height {
+            return false
+        }
+        if lhs.source != rhs.source {
+            return false
+        }
+        if lhs.credit != rhs.credit {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(file)
+        hasher.combine(thumb)
+        hasher.combine(full)
+        hasher.combine(width)
+        hasher.combine(height)
+        hasher.combine(source)
+        hasher.combine(credit)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCoverImageHit: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CoverImageHit {
+        return
+            try CoverImageHit(
+                file: FfiConverterString.read(from: &buf), 
+                thumb: FfiConverterString.read(from: &buf), 
+                full: FfiConverterString.read(from: &buf), 
+                width: FfiConverterUInt32.read(from: &buf), 
+                height: FfiConverterUInt32.read(from: &buf), 
+                source: FfiConverterString.read(from: &buf), 
+                credit: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CoverImageHit, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.file, into: &buf)
+        FfiConverterString.write(value.thumb, into: &buf)
+        FfiConverterString.write(value.full, into: &buf)
+        FfiConverterUInt32.write(value.width, into: &buf)
+        FfiConverterUInt32.write(value.height, into: &buf)
+        FfiConverterString.write(value.source, into: &buf)
+        FfiConverterString.write(value.credit, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoverImageHit_lift(_ buf: RustBuffer) throws -> CoverImageHit {
+    return try FfiConverterTypeCoverImageHit.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCoverImageHit_lower(_ value: CoverImageHit) -> RustBuffer {
+    return FfiConverterTypeCoverImageHit.lower(value)
 }
 
 
@@ -25197,6 +25391,30 @@ fileprivate struct FfiConverterOptionString: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionData: FfiConverterRustBuffer {
+    typealias SwiftType = Data?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterData.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterData.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeAiListener: FfiConverterRustBuffer {
     typealias SwiftType = AiListener?
 
@@ -26500,6 +26718,31 @@ fileprivate struct FfiConverterSequenceTypeCoreLockHold: FfiConverterRustBuffer 
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeCoreLockHold.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeCoverImageHit: FfiConverterRustBuffer {
+    typealias SwiftType = [CoverImageHit]
+
+    public static func write(_ value: [CoverImageHit], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeCoverImageHit.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [CoverImageHit] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [CoverImageHit]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeCoverImageHit.read(from: &buf))
         }
         return seq
     }
@@ -29825,6 +30068,15 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_conflicts() != 39670) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_cover_image_search() != 19556) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_cover_search_start() != 37456) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_cover_thumb() != 4269) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_create_card() != 26451) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -30225,6 +30477,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_set_clock_offset() != 53767) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_set_cover_from_web() != 53017) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_set_cover_image() != 56527) {

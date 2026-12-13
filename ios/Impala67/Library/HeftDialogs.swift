@@ -160,6 +160,15 @@ struct HeftOptionsSheet: View {
                 } footer: {
                     Text("Aus der Farbe entsteht für jedes Heft ein eigenes Muster.")
                 }
+                Section("Bild suchen") {
+                    CoverImageSearch(pageId: page.id, title: page.title) { id in
+                        withAnimation(.snappy) {
+                            coverImg = id
+                            cover = ""
+                        }
+                    }
+                    .padding(.vertical, Space.s1)
+                }
                 Section("Ordner") {
                     let folders = store.core.heftFolders(parentId: nil)
                     Picker("In Ordner verschieben", selection: Binding(get: { "" }, set: { target in

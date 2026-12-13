@@ -162,9 +162,10 @@ struct NoteCoverArt: View {
 }
 
 /// Cover wählen wie `openCoverPicker` der PWA: Muster, eigenes Bild (lokal gespeichert und synchronisiert),
-/// Entfernen.
+/// Bildsuche (Wikipedia/Commons), Entfernen.
 struct NoteCoverSheet: View {
     let pageId: String
+    let title: String
     let cover: String
     let coverImg: String?
     @Environment(ImpalaStore.self) private var store
@@ -206,6 +207,10 @@ struct NoteCoverSheet: View {
                         .disabled(busy)
                         if busy { ProgressView() }
                     }
+                    Text("Oder ein freies Bild suchen:")
+                        .font(.system(size: TextSize.sm))
+                        .foregroundStyle(Impala.text2)
+                    CoverImageSearch(pageId: pageId, title: title) { _ in dismiss() }
                 }
                 .padding(Space.s4)
             }
