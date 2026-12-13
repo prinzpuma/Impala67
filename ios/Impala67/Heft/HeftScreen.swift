@@ -11,6 +11,7 @@ struct HeftScreen: View {
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
     @AppStorage(AppTabsPosition.key) private var tabsPosition = AppTabsPosition.top.rawValue
+    @AppStorage(AppDensity.key) private var densityRaw = AppDensity.standard.rawValue
     let pageId: String
     @State private var pageIds: [String] = []
     /// Aktuelle Seite über ihre ID, damit sie beim Umsortieren und Löschen erhalten bleibt.
@@ -40,6 +41,7 @@ struct HeftScreen: View {
                 // Alle Seiten untereinander in einer Fläche (wie `.heft-pages` der PWA).
                 HeftCanvas(core: store.core, pageId: pageId, pageIds: pageIds, initialPageId: currentId, revision: revision,
                            link: link, tools: tools.setting,
+                           density: AppDensity(rawValue: densityRaw) ?? .standard,
                            onCurrentPage: { id in if currentId != id { currentId = id } },
                            onPullAdd: { addPage(nil) })
                     .ignoresSafeArea(edges: .bottom)

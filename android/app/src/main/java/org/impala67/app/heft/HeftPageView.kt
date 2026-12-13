@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.Stroke as DrawStroke
 import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -35,6 +36,7 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import org.impala67.app.ui.theme.Density
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import uniffi.impala_ffi.HeftShape
@@ -171,11 +173,12 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
         derivedStateOf(structuralEqualityPolicy()) { if (detail) camera.visibleInPage(heftPageId)?.let(::cullRect) else null }
     }
 
+    val pageShape = if (Impala.appearance.density == Density.COMPACT) RectangleShape else PageShape
     BoxWithConstraints(
         modifier.fillMaxWidth().aspectRatio(HeftPage.ratio(pageH))
             // `.heft-canvas`: weicher Schatten (--elev-3) und feiner heller Ring.
-            .shadow(10.dp, PageShape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.6f))
-            .clip(PageShape).border(1.dp, Color.White.copy(alpha = 0.06f), PageShape),
+            .shadow(10.dp, pageShape, ambientColor = Color.Black.copy(alpha = 0.3f), spotColor = Color.Black.copy(alpha = 0.6f))
+            .clip(pageShape).border(1.dp, Color.White.copy(alpha = 0.06f), pageShape),
     ) {
         val k = constraints.maxWidth / HeftPage.WIDTH
         // Bildschirmbreite der Seite nach der letzten Geste: danach richten sich Bitmap und Bilder.

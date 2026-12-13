@@ -62,6 +62,18 @@ impl HeftEraseGesture {
             .collect()
     }
 
+    /// Radiert eine letzte kleine Restbewegung (< 35 % Radius) vor dem Abheben nach und liefert die Änderungen,
+    /// damit die Oberfläche sie noch vor `net()` übernehmen kann.
+    pub fn finish(&self) -> Vec<HeftEraseChange> {
+        let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());
+        let State { strokes, eraser } = &mut *st;
+        eraser
+            .finish(strokes)
+            .into_iter()
+            .map(|c| HeftEraseChange { id: c.removed.id, pieces: c.pieces.iter().map(stroke_data).collect() })
+            .collect()
+    }
+
     /// Netto-Änderung seit Gestenbeginn (Zwischenstücke, die selbst wieder wegradiert wurden, fehlen).
     pub fn net(&self) -> HeftEraseResult {
         let mut st = self.state.lock().unwrap_or_else(|e| e.into_inner());

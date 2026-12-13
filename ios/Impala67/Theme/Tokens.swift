@@ -292,8 +292,8 @@ enum AppDensity: String, CaseIterable, Identifiable {
     var cardRadius: CGFloat { isCompact ? 0 : Radius.lg }
 
     static var current: AppDensity {
-        let raw = UserDefaults.standard.string(forKey: key) ?? "compact"
-        return AppDensity(rawValue: raw) ?? .compact
+        let raw = UserDefaults.standard.string(forKey: key) ?? standard.rawValue
+        return AppDensity(rawValue: raw) ?? standard
     }
 }
 
@@ -393,6 +393,8 @@ enum Radius {
     static let sm: CGFloat = 10
     static let md: CGFloat = 12
     static let lg: CGFloat = 16
+    /// Eckenradius einer Heftseite: Komfortabel wie `--radius-xs` (6), Kompakt eckig (0) wie in der PWA.
+    static var page: CGFloat { AppDensity.current.isCompact ? 0 : xs }
 }
 
 /// --text-* (pt = px der PWA).

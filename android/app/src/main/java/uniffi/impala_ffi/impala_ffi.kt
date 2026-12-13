@@ -1768,6 +1768,8 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2102,6 +2104,8 @@ fun uniffi_impala_ffi_checksum_method_drivetokens_renew_token(
 fun uniffi_impala_ffi_checksum_method_drivetokens_token_expired(
 ): Short
 fun uniffi_impala_ffi_checksum_method_hefterasegesture_erase_at(
+): Short
+fun uniffi_impala_ffi_checksum_method_hefterasegesture_finish(
 ): Short
 fun uniffi_impala_ffi_checksum_method_hefterasegesture_net(
 ): Short
@@ -2768,6 +2772,8 @@ fun uniffi_impala_ffi_fn_free_hefterasegesture(`ptr`: Pointer,uniffi_out_err: Un
 fun uniffi_impala_ffi_fn_constructor_hefterasegesture_new(`strokes`: RustBuffer.ByValue,`radius`: Double,`mode`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
 fun uniffi_impala_ffi_fn_method_hefterasegesture_erase_at(`ptr`: Pointer,`x`: Double,`y`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_hefterasegesture_finish(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_hefterasegesture_net(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -4059,6 +4065,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_hefterasegesture_erase_at() != 54452.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_hefterasegesture_finish() != 8648.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_hefterasegesture_net() != 20492.toShort()) {
@@ -9124,6 +9133,12 @@ public interface HeftEraseGestureInterface {
     fun `eraseAt`(`x`: kotlin.Double, `y`: kotlin.Double): List<HeftEraseChange>
     
     /**
+     * Radiert eine letzte kleine Restbewegung (< 35 % Radius) vor dem Abheben nach und liefert die Änderungen,
+     * damit die Oberfläche sie noch vor `net()` übernehmen kann.
+     */
+    fun `finish`(): List<HeftEraseChange>
+    
+    /**
      * Netto-Änderung seit Gestenbeginn (Zwischenstücke, die selbst wieder wegradiert wurden, fehlen).
      */
     fun `net`(): HeftEraseResult
@@ -9233,6 +9248,22 @@ open class HeftEraseGesture: Disposable, AutoCloseable, HeftEraseGestureInterfac
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_hefterasegesture_erase_at(
         it, FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Radiert eine letzte kleine Restbewegung (< 35 % Radius) vor dem Abheben nach und liefert die Änderungen,
+     * damit die Oberfläche sie noch vor `net()` übernehmen kann.
+     */override fun `finish`(): List<HeftEraseChange> {
+            return FfiConverterSequenceTypeHeftEraseChange.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_hefterasegesture_finish(
+        it, _status)
 }
     }
     )

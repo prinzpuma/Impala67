@@ -91,15 +91,8 @@ export function createHeftInput(st, H) {
 	// Stelle heraus, die Reste werden eigene Striche; „Strich“ nimmt berührte Striche ganz weg. Der
 	// Kern prüft die ganze Bahn seit dem letzten Punkt. Gespeichert wird erst am Gestenende (eine
 	// Geste = ein Speichern, ein Rückgängig-Schritt).
-	function eraseAt(e) {
-		// PERF: erst messen, dann den Ring verschieben — andersherum erzwang jedes
-		// Pointer-Event ein zusätzliches synchrones Layout.
-		const p0 = pos(e, st.drawing.cv), pg = st.doc.pages[st.drawing.pageIdx];
-		showEraserRing(e);
-		// Der Radierer des Kerns kennt die Striche der Seite seit Gestenbeginn; Mini-Schritte
-		// (unter 35 % des Radius) prüft er nicht erneut.
-		const changes = st.drawing.eraser.eraseAt(p0[0], p0[1]);
-		if (!changes.length) return;
+	function applyEraseChanges(pg, changes) {
+		if (!changes || !changes.length) return;
 		const live = st.drawing.live, gone = new Set();
 		const pieces = [];
 		let rect = null;
@@ -119,6 +112,16 @@ export function createHeftInput(st, H) {
 		// PERF: höchstens EIN Redraw pro Frame — der Bildschirm zeichnet seltener,
 		// als Pointer-Events eintreffen — und nur dort, wo radiert wurde.
 		redrawNextFrame(st.drawing.pageIdx, rect);
+	}
+	function eraseAt(e) {
+		// PERF: erst messen, dann den Ring verschieben — andersherum erzwang jedes
+		// Pointer-Event ein zusätzliches synchrones Layout.
+		const p0 = pos(e, st.drawing.cv), pg = st.doc.pages[st.drawing.pageIdx];
+		showEraserRing(e);
+		// Der Radierer des Kerns kennt die Striche der Seite seit Gestenbeginn; Mini-Schritte
+		// (unter 35 % des Radius) prüft er nicht erneut.
+		const changes = st.drawing.eraser.eraseAt(p0[0], p0[1]);
+		applyEraseChanges(pg, changes);
 	}
 	function onDown(e) {
 
@@ -516,6 +519,8 @@ export function createHeftInput(st, H) {
 			return;
 		}
 		if (st.drawing.erasing) {
+			const tail = st.drawing.eraser.finish?.();
+			if (tail?.length) applyEraseChanges(pg, tail);
 			const { start, live } = st.drawing;
 			const removed = [...start].filter(([k]) => !live.has(k)).map(([, s]) => s);
 			const added = [...live].filter(([k]) => !start.has(k)).map(([, s]) => s);

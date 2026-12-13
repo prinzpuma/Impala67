@@ -20,6 +20,8 @@ struct HeftCanvas: UIViewRepresentable {
     let link: HeftCanvasLink
     /// Gewähltes Werkzeug aus der eigenen Leiste (`HeftToolPill`).
     let tools: HeftToolSetting
+    /// Darstellungsdichte (Komfortabel: abgerundete Seitenecken wie PWA, Kompakt: eckig).
+    let density: AppDensity
     /// Die Seite in der Mitte der Ansicht hat gewechselt (Seitenanzeige „n / m“).
     let onCurrentPage: (String) -> Void
     /// Über das Ende der letzten Seite hinaus gezogen (Hochziehen für eine neue Seite wie in der PWA).
@@ -64,6 +66,7 @@ struct HeftCanvas: UIViewRepresentable {
         c.onCurrentPage = onCurrentPage
         c.onPullAdd = onPullAdd
         c.apply(tools)
+        c.applyDensity(density)
         c.setPages(pageIds, revision: revision)
     }
 
@@ -86,8 +89,8 @@ struct HeftCanvas: UIViewRepresentable {
         // MARK: Layout-Zustand (`HeftCanvasLayout.swift`, `HeftCanvasViewport.swift`)
 
         static let pageSize = CGSize(width: 1000, height: 1414)
-        static let gap: CGFloat = 44
-        static let gutter: CGFloat = 24
+        static let gap: CGFloat = 34
+        static let gutter: CGFloat = 18
         static let topInset: CGFloat = 72
         static let keepPages = 4
 
@@ -159,6 +162,19 @@ struct HeftCanvas: UIViewRepresentable {
         let writer = DispatchQueue(label: "impala.heft.write", qos: .userInitiated)
         var resignObserver: NSObjectProtocol?
         var appliedTools: HeftToolSetting?
+        var appliedDensity: AppDensity?
+
+        var pageCornerRadius: CGFloat { (appliedDensity ?? AppDensity.current).isCompact ? 0 : Radius.xs }
+
+        func applyDensity(_ density: AppDensity) {
+            guard density != appliedDensity else { return }
+            appliedDensity = density
+            let r = pageCornerRadius
+            for v in papers.values { v.setCornerRadius(r) }
+            for v in inks.values { v.setCornerRadius(r) }
+            images.pageCornerRadius = r
+            refreshObjects(force: true)
+        }
 
         /// Farbe des aktuellen Stifts bzw. Markers (für neue Textfelder), sonst Schwarz.
         var currentColor: String {
@@ -182,19 +198,21 @@ struct HeftCanvas: UIViewRepresentable {
             canvas.tool = s.pkTool
             let lassoOn = s.tool == .lasso
             let textOn = s.tool == .text
-            let precise = s.tool == .eraser && s.eraserMode != "stroke"
-            canvas.drawingGestureRecognizer.isEnabled = !lassoOn && s.tool != .laser && !textOn && !precise
+            let erasing = s.tool == .eraser
+            let customTool = lassoOn || s.tool == .laser || textOn || erasing
+            canvas.drawingGestureRecognizer.isEnabled = !customTool
             eraser.radius = s.eraserSize
             eraser.mode = s.eraserMode
-            eraser.active = precise
+            eraser.active = erasing
             textTap.isEnabled = textOn
-            select.canvasTap.isEnabled = !textOn
+            select.canvasTap.isEnabled = !customTool
+            select.canvasHold.isEnabled = !customTool
             if !textOn { endInline() }
             if !lassoOn { clearLasso() }
             lasso.active = lassoOn
             laser.active = s.tool == .laser
             let pan = canvas.panGestureRecognizer
-            if lassoOn || s.tool == .laser || textOn || precise {
+            if customTool {
                 if panDefaults == nil { panDefaults = (pan.allowedTouchTypes, pan.minimumNumberOfTouches) }
                 pan.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.direct.rawValue)]
                 pan.minimumNumberOfTouches = s.onlyPen ? 1 : 2

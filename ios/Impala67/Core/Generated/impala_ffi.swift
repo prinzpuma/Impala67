@@ -3302,6 +3302,12 @@ public protocol HeftEraseGestureProtocol: AnyObject, Sendable {
     func eraseAt(x: Double, y: Double)  -> [HeftEraseChange]
     
     /**
+     * Radiert eine letzte kleine Restbewegung (< 35 % Radius) vor dem Abheben nach und liefert die Änderungen,
+     * damit die Oberfläche sie noch vor `net()` übernehmen kann.
+     */
+    func finish()  -> [HeftEraseChange]
+    
+    /**
      * Netto-Änderung seit Gestenbeginn (Zwischenstücke, die selbst wieder wegradiert wurden, fehlen).
      */
     func net()  -> HeftEraseResult
@@ -3381,6 +3387,17 @@ open func eraseAt(x: Double, y: Double) -> [HeftEraseChange]  {
     uniffi_impala_ffi_fn_method_hefterasegesture_erase_at(self.uniffiClonePointer(),
         FfiConverterDouble.lower(x),
         FfiConverterDouble.lower(y),$0
+    )
+})
+}
+    
+    /**
+     * Radiert eine letzte kleine Restbewegung (< 35 % Radius) vor dem Abheben nach und liefert die Änderungen,
+     * damit die Oberfläche sie noch vor `net()` übernehmen kann.
+     */
+open func finish() -> [HeftEraseChange]  {
+    return try!  FfiConverterSequenceTypeHeftEraseChange.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_hefterasegesture_finish(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -29975,6 +29992,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_hefterasegesture_erase_at() != 54452) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_hefterasegesture_finish() != 8648) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_hefterasegesture_net() != 20492) {

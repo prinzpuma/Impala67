@@ -71,6 +71,7 @@ final class HeftPaperView: UIView {
     private let label = CATextLayer()
     private var size = CGSize.zero
     private(set) var kind = ""
+    private var cornerRadius: CGFloat = Radius.page
     /// Lage der Seite in der durchlaufenden Heft-Ansicht (Seitenkoordinaten).
     var origin = CGPoint.zero
 
@@ -80,7 +81,7 @@ final class HeftPaperView: UIView {
         backgroundColor = .clear
         layer.anchorPoint = .zero
         sheet.backgroundColor = HeftPaperDraw.paper.cgColor
-        sheet.cornerRadius = 4
+        sheet.cornerRadius = cornerRadius
         sheet.shadowColor = UIColor.black.cgColor
         sheet.shadowOpacity = 0.12
         sheet.shadowRadius = 10
@@ -110,6 +111,19 @@ final class HeftPaperView: UIView {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
 
+    /// Eckenradius der Heftseite (Komfortabel: 6, Kompakt: 0, wie `--radius-xs` der PWA).
+    func setCornerRadius(_ r: CGFloat) {
+        guard cornerRadius != r else { return }
+        cornerRadius = r
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        sheet.cornerRadius = r
+        if size.width > 0, size.height > 0 {
+            sheet.shadowPath = UIBezierPath(roundedRect: sheet.bounds, cornerRadius: r).cgPath
+        }
+        CATransaction.commit()
+    }
+
     /// Muster für Seitengröße und Papierart setzen (`lined`, `grid`, `dots`, `blank`).
     func configure(size: CGSize, paper: String) {
         guard size != self.size || paper != kind else { return }
@@ -118,7 +132,8 @@ final class HeftPaperView: UIView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         for l in [sheet, lines, margin, dots] { l.frame = CGRect(origin: .zero, size: size) }
-        sheet.shadowPath = UIBezierPath(roundedRect: sheet.bounds, cornerRadius: 4).cgPath
+        sheet.cornerRadius = cornerRadius
+        sheet.shadowPath = UIBezierPath(roundedRect: sheet.bounds, cornerRadius: cornerRadius).cgPath
         let (l, m, d) = HeftPaperDraw.patterns(size: size, paper: paper)
         lines.path = l
         margin.path = m

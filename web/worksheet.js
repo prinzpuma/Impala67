@@ -10,8 +10,8 @@ import { imagePage } from "./heft-import.js";
 // Rendert strukturierte Arbeitsblatt-Vorlagen (SVG aus impala-heft) zu scharfen PNG-Seiten
 // und legt sie als festliegende Seitenhintergründe in ein neues oder bestehendes Heft.
 
-const RENDER_W = 1500;
-const RENDER_H = 2121;
+const RENDER_W = 2600;
+const RENDER_H = 3676;
 const PAPER_BG = "#fcfbf8";
 
 function isBlankHeftPage(pg) {

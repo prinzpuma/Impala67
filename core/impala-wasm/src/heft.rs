@@ -263,6 +263,19 @@ impl HeftEraser {
             })
             .collect::<Vec<_>>())
     }
+
+    /// Radiert eine letzte kleine Restbewegung (< 35 % Radius) vor dem Abheben nach.
+    pub fn finish(&mut self) -> JsValue {
+        let changes = self.eraser.finish(&mut self.strokes);
+        out(changes
+            .iter()
+            .map(|c| {
+                let pieces: Vec<Value> =
+                    c.pieces.iter().map(|p| json!({ "id": p.id, "pts": p.pts, "bbox": p.bbox })).collect();
+                json!({ "id": c.removed.id, "pieces": pieces })
+            })
+            .collect::<Vec<_>>())
+    }
 }
 
 // ---------- Lasso ----------

@@ -896,6 +896,11 @@ void*_Nonnull uniffi_impala_ffi_fn_constructor_hefterasegesture_new(RustBuffer s
 RustBuffer uniffi_impala_ffi_fn_method_hefterasegesture_erase_at(void*_Nonnull ptr, double x, double y, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_HEFTERASEGESTURE_FINISH
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_HEFTERASEGESTURE_FINISH
+RustBuffer uniffi_impala_ffi_fn_method_hefterasegesture_finish(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_HEFTERASEGESTURE_NET
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_HEFTERASEGESTURE_NET
 RustBuffer uniffi_impala_ffi_fn_method_hefterasegesture_net(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
@@ -3862,6 +3867,12 @@ uint16_t uniffi_impala_ffi_checksum_method_drivetokens_token_expired(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_HEFTERASEGESTURE_ERASE_AT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_HEFTERASEGESTURE_ERASE_AT
 uint16_t uniffi_impala_ffi_checksum_method_hefterasegesture_erase_at(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_HEFTERASEGESTURE_FINISH
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_HEFTERASEGESTURE_FINISH
+uint16_t uniffi_impala_ffi_checksum_method_hefterasegesture_finish(void
     
 );
 #endif

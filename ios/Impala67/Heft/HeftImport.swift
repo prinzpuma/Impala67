@@ -12,8 +12,8 @@ import VisionKit
 @MainActor
 enum HeftImport {
     static let insertMaxEdge: CGFloat = 1400
-    static let pageMaxEdge: CGFloat = 1800
-    nonisolated static let jpegQuality: CGFloat = 0.78
+    static let pageMaxEdge: CGFloat = 2400
+    nonisolated static let jpegQuality: CGFloat = 0.82
 
     /// Bild auf die Seite `heftPageId` legen; liefert die Bild-ID.
     @discardableResult
@@ -87,7 +87,7 @@ enum HeftImport {
     private static func render(_ page: PDFPage) -> UIImage? {
         let box = page.bounds(for: .mediaBox)
         guard box.width > 0, box.height > 0 else { return nil }
-        let k = min(3, pageMaxEdge / max(box.width, box.height))
+        let k = min(4, pageMaxEdge / max(box.width, box.height))
         let size = CGSize(width: (box.width * k).rounded(), height: (box.height * k).rounded())
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1

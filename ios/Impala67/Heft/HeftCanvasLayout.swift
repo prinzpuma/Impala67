@@ -144,6 +144,7 @@ extension HeftCanvas.Coordinator {
         var added = false
         for id in clamped(r.lowerBound - 1, r.upperBound + 1) where inks[id] == nil && loaded[id] != nil {
             let v = HeftInkView()
+            v.setCornerRadius(pageCornerRadius)
             v.origin = origin(of: id)
             v.configure(size: sizeOf(id))
             v.follow(zoom: canvas?.zoomScale ?? 1)

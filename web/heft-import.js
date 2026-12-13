@@ -11,6 +11,9 @@ import { cleanOcrText } from "./scan-ocr.js";
 
 // heft-import.js — Datei-, Bild- und PDF-Import sowie Dialoge für Hefte
 
+const PDF_PAGE_MAX_EDGE = 2400;
+const PDF_JPEG_QUALITY = 0.82;
+
 export function filePick({ accept = "image/*", multiple = false, capture = false } = {}, cb) {
 	const inp = Object.assign(document.createElement("input"), { type: "file", accept, multiple });
 	if (capture) inp.setAttribute("capture", "environment"); // öffnet auf Tablets/Handys direkt die Kamera
@@ -143,7 +146,7 @@ export async function importPdf(f, at, targetDoc, {
 			// Gleiche Auflösung und Qualität wie der Scanner: früher Faktor 3 bei Qualität 0.92,
 			// eine Scan-PDF wurde dadurch im Heft rund viermal so groß wie das Original.
 			const base = p.getViewport({ scale: 1 });
-			const vp = p.getViewport({ scale: Math.min(3, SCAN_OUT_MAX_EDGE / Math.max(base.width, base.height)) });
+			const vp = p.getViewport({ scale: Math.min(4, PDF_PAGE_MAX_EDGE / Math.max(base.width, base.height)) });
 			const c = document.createElement("canvas");
 			c.width = Math.round(vp.width);
 			c.height = Math.round(vp.height);
@@ -158,7 +161,7 @@ export async function importPdf(f, at, targetDoc, {
 			const text = cleanOcrText((await p.getTextContent()).items.map((it) => it.str + (it.hasEOL ? "\n" : " ")).join(""));
 			const ocr = text.length >= 20 ? text : undefined;
 			const pg = imagePage(
-				{ src: c.toDataURL("image/jpeg", SCAN_JPEG_QUALITY), w: c.width, h: c.height, ocr },
+				{ src: c.toDataURL("image/jpeg", PDF_JPEG_QUALITY), w: c.width, h: c.height, ocr },
 				"blank",
 				{ blobRef, newPage }
 			);

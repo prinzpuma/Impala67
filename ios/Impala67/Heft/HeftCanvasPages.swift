@@ -48,10 +48,12 @@ extension HeftCanvas.Coordinator {
                 v = existing
             } else {
                 v = HeftPaperView()
+                v.setCornerRadius(pageCornerRadius)
                 v.configure(size: sizeOf(id), paper: "blank")
                 paperBox.addSubview(v)
                 papers[id] = v
             }
+            v.setCornerRadius(pageCornerRadius)
             v.configure(size: sizeOf(id), paper: v.kind.isEmpty ? "blank" : v.kind)
             v.origin = origin(i)
             v.setNumber(i + 1)

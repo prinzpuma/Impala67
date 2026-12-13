@@ -64,6 +64,7 @@ final class HeftInkView: UIView {
         isUserInteractionEnabled = false
         backgroundColor = .clear
         layer.anchorPoint = .zero
+        setCornerRadius(Radius.page)
         for l in [baseLayer, detailLayer] {
             l.anchorPoint = .zero
             l.contentsGravity = .resize
@@ -92,6 +93,15 @@ final class HeftInkView: UIView {
 
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError() }
+
+    /// Eckenradius der Heftseite (wie `HeftPaperView`), damit Striche am Rand nicht eckig überstehen.
+    func setCornerRadius(_ r: CGFloat) {
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        layer.cornerRadius = r
+        layer.masksToBounds = r > 0
+        CATransaction.commit()
+    }
 
     func configure(size: CGSize) {
         guard size != self.size else { return }

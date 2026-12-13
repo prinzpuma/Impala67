@@ -1,13 +1,67 @@
 import PencilKit
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
-/// Präziser Radierer wie in GoodNotes (Kern: `HeftEraseGesture`, PWA: `eraseAt` in heft-input.js): eigene
-/// Geste statt PencilKits Radierer, damit nur die überfahrene Stelle verschwindet und die Reste als eigene
-/// Striche im Kern landen. Zeigt den Radierer als Ring in echter Größe. Lage wie der Laser: liegt über der
-/// ganzen Fläche und folgt dem Zoom, Koordinaten sind also Zeichenkoordinaten.
+/// Sofort-reagierende Geste für den Radierer: startet ohne Verzögerung schon beim Aufsetzen (Antippen
+/// radiert sofort, kein 10-pt-Versatz wie bei `UIPanGestureRecognizer`) und bricht bei einem zweiten
+/// Touch (Pinch-Zoom) sauber ab.
+final class HeftEraseRecognizer: UIGestureRecognizer {
+    var isActive: () -> Bool = { false }
+    var allowsTouch: (UITouch) -> Bool = { _ in false }
+    private var tracked: UITouch?
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard isActive() else { state = .failed; return }
+        if tracked != nil {
+            tracked = nil
+            state = .cancelled
+            return
+        }
+        guard let touch = touches.first(where: allowsTouch) else {
+            state = .failed
+            return
+        }
+        if (event.allTouches?.count ?? 1) > 1 && touch.type != .pencil {
+            state = .failed
+            return
+        }
+        tracked = touch
+        state = .began
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard let tracked, touches.contains(tracked) else { return }
+        state = .changed
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard let tracked, touches.contains(tracked) else { return }
+        self.tracked = nil
+        state = .ended
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard let tracked, touches.contains(tracked) else { return }
+        self.tracked = nil
+        state = .cancelled
+    }
+
+    override func reset() {
+        tracked = nil
+        super.reset()
+    }
+
+    override func location(in view: UIView?) -> CGPoint {
+        tracked?.location(in: view) ?? super.location(in: view)
+    }
+}
+
+/// Präziser und Strich-Radierer wie in GoodNotes (Kern: `HeftEraseGesture`, PWA: `eraseAt` in heft-input.js):
+/// eigene sofort-startende Geste statt PencilKits Radierer, damit Antippen und Ziehen ab dem ersten Punkt
+/// wirken, beide Modi denselben Größen-Ring zeigen und eine Geste genau ein Undo-Schritt ist.
 // funktion: heft.radierer-praezise
-final class HeftEraseLayer: UIView, UIGestureRecognizerDelegate {
-    let draw = UIPanGestureRecognizer()
+final class HeftEraseLayer: UIView {
+    let draw = HeftEraseRecognizer()
     var fingerDraws: () -> Bool = { false }
     var onBegin: (CGPoint) -> Void = { _ in }
     var onMove: (CGPoint) -> Void = { _ in }
@@ -31,12 +85,12 @@ final class HeftEraseLayer: UIView, UIGestureRecognizerDelegate {
         isUserInteractionEnabled = false
         backgroundColor = .clear
         layer.anchorPoint = .zero
-        ring.fillColor = nil
-        ring.strokeColor = UIColor.systemGray.cgColor
+        ring.fillColor = UIColor.systemGray.withAlphaComponent(0.15).cgColor
+        ring.strokeColor = UIColor.systemGray.withAlphaComponent(0.9).cgColor
         layer.addSublayer(ring)
         draw.addTarget(self, action: #selector(drawn(_:)))
-        draw.maximumNumberOfTouches = 1
-        draw.delegate = self
+        draw.isActive = { [weak self] in self?.active ?? false }
+        draw.allowsTouch = { [weak self] t in t.type == .pencil || (self?.fingerDraws() ?? false) }
         draw.isEnabled = false
     }
 
@@ -57,7 +111,7 @@ final class HeftEraseLayer: UIView, UIGestureRecognizerDelegate {
         CATransaction.commit()
     }
 
-    @objc private func drawn(_ g: UIPanGestureRecognizer) {
+    @objc private func drawn(_ g: HeftEraseRecognizer) {
         let p = g.location(in: self)
         switch g.state {
         case .began:
@@ -77,12 +131,6 @@ final class HeftEraseLayer: UIView, UIGestureRecognizerDelegate {
         CATransaction.setDisableActions(true)
         ring.path = UIBezierPath(ovalIn: CGRect(x: p.x - radius, y: p.y - radius, width: radius * 2, height: radius * 2)).cgPath
         CATransaction.commit()
-    }
-
-    override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool { active }
-
-    func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        touch.type == .pencil || fingerDraws()
     }
 }
 

@@ -12,6 +12,8 @@ final class HeftObjectsView: UIView {
     /// Ebene bzw. Feld je Element-ID, für die Vorschau beim Verschieben und Skalieren.
     private var views: [String: Any] = [:]
     private var zoom: CGFloat = 1
+    /// Seiten-Eckenradius für Hintergrundbilder (Komfortabel: 6, Kompakt: 0).
+    var pageCornerRadius: CGFloat = Radius.page
     /// Element, das gerade direkt auf der Seite bearbeitet wird (ausgeblendet, auch nach dem Neuladen).
     var hiddenId: String? {
         didSet {
@@ -52,6 +54,10 @@ final class HeftObjectsView: UIView {
                     l.contents = img
                     l.contentsGravity = .resize
                     l.minificationFilter = .trilinear
+                    if im.background {
+                        l.cornerRadius = pageCornerRadius
+                        l.masksToBounds = pageCornerRadius > 0
+                    }
                     layer.addSublayer(l)
                     views[im.id] = l
                 }

@@ -22,6 +22,7 @@ struct EraseRun {
 /// Präziser Radierer (Stück- und Strich-Modus über den Rust-Kern).
 extension HeftCanvas.Coordinator {
     func eraseBegan(_ p: CGPoint) {
+        commitPending()
         guard let canvas, let page = pageAt(p) else { return }
         clearSelection()
         LearningTracker.shared.poke()
@@ -52,9 +53,14 @@ extension HeftCanvas.Coordinator {
     }
 
     func eraseMoved(_ p: CGPoint) {
-        guard var run = eraseRun else { return }
+        guard let run = eraseRun else { return }
         let changes = run.gesture.eraseAt(x: Double(p.x - run.origin.x), y: Double(p.y - run.origin.y))
         guard !changes.isEmpty else { return }
+        applyEraseChanges(changes)
+    }
+
+    private func applyEraseChanges(_ changes: [HeftEraseChange]) {
+        guard var run = eraseRun, !changes.isEmpty else { return }
         var gone = Set<UInt32>()
         var added: [PKStroke] = []
         var now = false
@@ -96,8 +102,12 @@ extension HeftCanvas.Coordinator {
         applying = false
     }
 
-    /// Ende der Geste: Netto-Änderung als ein Kern-Commit und ein Rückgängig-Schritt.
+    /// Ende der Geste: letzte Restbewegung (< 35 % Radius) nachradieren, dann Netto-Änderung als ein
+    /// Kern-Commit und ein Rückgängig-Schritt.
     func eraseEnded() {
+        if let tail = eraseRun?.gesture.finish(), !tail.isEmpty {
+            applyEraseChanges(tail)
+        }
         flushErase()
         guard let run = eraseRun else { return }
         eraseRun = nil

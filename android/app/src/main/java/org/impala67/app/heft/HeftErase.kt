@@ -60,6 +60,10 @@ class EraseTracker(
                         if (changes.isEmpty()) continue
                         withContext(Dispatchers.Main) { onStep(changes) }
                     }
+                    val tail = g.finish()
+                    if (tail.isNotEmpty()) {
+                        withContext(Dispatchers.Main) { onStep(tail) }
+                    }
                     g.net()
                 }
             }
