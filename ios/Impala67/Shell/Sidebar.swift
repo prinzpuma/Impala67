@@ -36,11 +36,6 @@ struct Sidebar: View {
                 .animation(.smooth(duration: 0.2), value: controlsInset)
             }
 
-            // In der PWA (.topbar): im Komfortabelmodus gibt es eine Kante unter den Pillen, im Kompaktmodus keine.
-            if !isCompact {
-                Divider().overlay(Impala.edgeSoft)
-            }
-
             if tabsPosition == AppTabsPosition.sidebar.rawValue {
                 SidebarTabs()
             }
@@ -170,9 +165,9 @@ private struct Pill: View {
 
     private var content: some View {
         let compact = density == AppDensity.compact.rawValue
-        return Icon(icon, size: compact ? 17 : 18)
+        return Icon(icon, size: compact ? 19 : 21)
             .foregroundStyle(active ? Impala.accent : Impala.text2)
-            .frame(width: compact ? 36 : 40, height: compact ? 32 : 36)
+            .frame(width: compact ? 40 : 46, height: compact ? 34 : 40)
             .background {
                 // Die Tönung gleitet von Symbol zu Symbol.
                 if active { Capsule().fill(Impala.activeTint).matchedGeometryEffect(id: "pill", in: ns) }
