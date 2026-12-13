@@ -75,7 +75,8 @@ struct Sidebar: View {
                     .stroke(Impala.edgeSoft, lineWidth: 1)
             }
         }
-        .padding(isCompact ? 0 : 6)
+        // Rechts kein Rand: Den Spalt zum Inhalt (6 pt wie --app-gap der PWA) gibt schon der Inhalt links vor.
+        .padding(EdgeInsets(top: isCompact ? 0 : 6, leading: isCompact ? 0 : 6, bottom: isCompact ? 0 : 6, trailing: 0))
         // Bis an die Unterkante (wie der Inhalt rechts): sonst lagen die Fußknöpfe kompakt um die Höhe der
         // Home-Leiste zu hoch und komfortabel stand darunter ein dunkler Balken.
         .ignoresSafeArea(.container, edges: .bottom)
