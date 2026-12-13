@@ -102,7 +102,8 @@
 		{ "id": "design.dunkel-stil", "bereich": "einstellungen", "titel": "Dunkel-Stil in Darstellung: Auswahl zwischen Graphit (Standard), OLED, Schiefer und Charcoal mit Mini-Vorschaukarten (nur im dunklen Modus)", "pwa": ["impala67DarkStyle"] },
 		{ "id": "einstellungen.profiler-alle", "bereich": "einstellungen", "titel": "Profiler-Modus „Alle Messpunkte“", "pwa": ["performance-profiler-settings.js"], "android": "–", "ios": "❌" },
 		{ "id": "einstellungen.speicher-kontrolle", "bereich": "einstellungen", "titel": "Lokaler Speicher: Belegung und Speicher-Kontrolle mit „Aufräumen“ (Texte aus dem Kern)", "pwa": ["hydrateStorageUsage"] },
-		{ "id": "einstellungen.reihenfolge", "bereich": "einstellungen", "titel": "Abschnitte: Übersicht · KI · Darstellung · Lernen · Sync & Backup · App & Speicher", "pwa": ["SETTINGS_SECTIONS"], "android": "❌ Darstellung vor KI" },
+		{ "id": "einstellung.shortcuts", "bereich": "einstellungen", "titel": "Tastenkürzel (eigener Bereich)", "android": "⚪ nur PWA", "ios": "⚪ nur PWA" },
+		{ "id": "einstellungen.reihenfolge", "bereich": "einstellungen", "titel": "Abschnitte: Übersicht · Allgemein · Darstellung · KI · Lernen · Sync & Backup · Tastenkürzel · App & Speicher (Startseite, Startansicht und Verwandte Seiten unter „Allgemein“)", "pwa": ["SETTINGS_SECTIONS"], "android": "❌ ohne „Allgemein“", "ios": "❌ ohne „Allgemein“" },
 		{ "id": "einstellungen.ki-status", "bereich": "einstellungen", "titel": "KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht", "pwa": ["aiStatusView", "btnRecheckAI"], "android": "🟡 nur Modellzeile" },
 		{ "id": "einstellungen.ki-anbieter", "bereich": "einstellungen", "titel": "Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach", "pwa": ["providerState"], "android": "🟡 aufklappbar, ohne Zustandspunkt und Rückfrage" },
 

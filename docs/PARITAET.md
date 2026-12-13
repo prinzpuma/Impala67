@@ -134,7 +134,7 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Backup-Ampel | prüfen | 🟡 nur Zeitstempel |
 | Übersicht: Backup-Kachel zeigt Ungesichertes und das Alter der letzten Drive- oder Datei-Sicherung (ab 14 Tagen Warnung), „Jetzt sichern“ wie auf der Startseite | prüfen | prüfen |
 | Profiler-Modus „Alle Messpunkte“ | – | ❌ |
-| Abschnitte: Übersicht · KI · Darstellung · Lernen · Sync & Backup · App & Speicher | ❌ Darstellung vor KI | ✅ |
+| Abschnitte: Übersicht · Allgemein · Darstellung · KI · Lernen · Sync & Backup · Tastenkürzel · App & Speicher (Startseite, Startansicht und Verwandte Seiten unter „Allgemein“) | ❌ ohne „Allgemein“ | ❌ ohne „Allgemein“ |
 | KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht | 🟡 nur Modellzeile | ✅ |
 | Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach | 🟡 aufklappbar, ohne Zustandspunkt und Rückfrage | ✅ |
 | Lokale KI: Semantische Suche | ❌ nicht im Suchindex | ✅ |

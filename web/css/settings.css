@@ -6,7 +6,8 @@
    ========================================================================== */
 
 /* ---------- Fenster: Navigation links, Inhalt rechts ---------- */
-.settings-modal-v2 { display: grid; grid-template-columns: 240px minmax(0, 1fr); width: min(1000px, 94vw); height: min(740px, 90dvh); max-height: 90dvh; padding: 0; gap: 0; overflow: hidden; background: var(--panel-solid) }
+/* Wächst mit dem Bildschirm mit, bleibt aber ein Dialog (nie randlos). */
+.settings-modal-v2 { display: grid; grid-template-columns: 240px minmax(0, 1fr); width: clamp(min(1000px, 94vw), 72vw, 1200px); height: clamp(min(740px, 90dvh), 82dvh, 900px); max-height: 90dvh; padding: 0; gap: 0; overflow: hidden; background: var(--panel-solid) }
 .settings-modal-v2 > .modal-x { top: var(--space-3); right: var(--space-3); z-index: 5 }
 
 .settings-sidebar { position: relative; display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; padding: var(--space-5) var(--space-3) var(--space-4); overflow-y: auto; border-right: 1px solid var(--edge-soft); background: var(--sidebar-bg) }
@@ -26,10 +27,10 @@
 .settings-icon { display: block; width: 16px; height: 16px }
 
 .settings-main { min-width: 0; min-height: 0; padding: var(--space-8) clamp(var(--space-6), 4vw, 48px) 48px; overflow-y: auto; overscroll-behavior: contain }
-.settings-page-head { max-width: 680px; margin: 0 auto var(--space-6) }
+.settings-page-head { max-width: 760px; margin: 0 auto var(--space-6) }
 .settings-page-head h2 { font-family: var(--font-display); font-size: 26px; font-weight: var(--weight-strong); line-height: 1.15; letter-spacing: -.01em }
 .settings-page-head p { margin-top: var(--space-1); color: var(--text2); font-size: var(--text-base); line-height: 1.5 }
-.settings-page-content { display: grid; max-width: 680px; margin: 0 auto; gap: var(--space-6) }
+.settings-page-content { display: grid; max-width: 760px; margin: 0 auto; gap: var(--space-6) }
 
 /* ---------- Gruppen und Zeilen ---------- */
 .settings-group { display: grid; gap: var(--space-2); scroll-margin: 80px }
@@ -190,8 +191,9 @@ body.light #dark-style { display: none }
 .settings-range > input { width: 100% }
 
 /* ---------- Tastenkürzel-Liste ---------- */
-.settings-sc-block { padding: var(--space-3) var(--space-4) }
-.settings-sc-block + .settings-sc-block { border-top: 1px solid var(--edge-soft) }
+/* Eigene Seite: Blöcke als Karten, nebeneinander, sobald Platz ist. */
+.settings-sc-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--space-4); align-items: start }
+.settings-sc-block { padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--surface-subtle); box-shadow: var(--shadow-card) }
 .settings-sc-head { margin: 0 0 var(--space-2); color: var(--text2); font-size: var(--text-2xs); font-weight: var(--weight-strong); letter-spacing: .04em; text-transform: uppercase }
 .settings-sc-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding: 5px 0; font-size: var(--text-sm); color: var(--text) }
 .settings-sc-keys { display: inline-flex; align-items: center; gap: var(--space-1); flex-shrink: 0 }

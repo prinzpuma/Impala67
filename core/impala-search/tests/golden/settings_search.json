@@ -26,70 +26,70 @@
       "section": "appearance",
       "platform": null,
       "title": "darstellungsdichte",
-      "haystack": "darstellungsdichte kompakt oder komfortabel design abstand platz layout darstellung"
+      "haystack": "darstellungsdichte kompakt oder komfortabel layout abstand platz layout darstellung"
     },
     {
       "id": "font-size",
       "section": "appearance",
       "platform": null,
       "title": "schriftgro e",
-      "haystack": "schriftgro e klein normal oder gro lesbarkeit text schrift lesbar zoom darstellung"
+      "haystack": "schriftgro e klein normal oder gro layout text schrift lesbar zoom darstellung"
     },
     {
       "id": "motion",
       "section": "appearance",
       "platform": null,
       "title": "performance modus",
-      "haystack": "performance modus fur altere gerate ohne animationen milchglas effekte und scan texterkennung lesbarkeit bewegung reduzieren animation motion barrierefreiheit langsam scan erkennung speicher darstellung"
+      "haystack": "performance modus fur altere gerate ohne animationen milchglas effekte und scan texterkennung bewegung bewegung reduzieren animation motion barrierefreiheit langsam scan erkennung speicher darstellung"
     },
     {
       "id": "tabs-position",
       "section": "appearance",
       "platform": null,
       "title": "tab anordnung",
-      "haystack": "tab anordnung horizontale leiste oben oder vertikale tabs in der seitenleiste oberflache tabs leiste vertikal horizontal seitenleiste navigation anordnung darstellung"
+      "haystack": "tab anordnung horizontale leiste oben oder vertikale tabs in der seitenleiste tabs tabs leiste vertikal horizontal seitenleiste navigation anordnung darstellung"
     },
     {
       "id": "tab-style",
       "section": "appearance",
       "platform": null,
       "title": "tab stil",
-      "haystack": "tab stil tabs als erste zeile im inhalt oder als reiter die am inhalt hangen oberflache tabs reiter kopfzeile karteikarte leiste aussehen darstellung"
+      "haystack": "tab stil tabs als erste zeile im inhalt oder als reiter die am inhalt hangen tabs tabs reiter kopfzeile karteikarte leiste aussehen darstellung"
     },
     {
       "id": "home-name",
-      "section": "appearance",
+      "section": "general",
       "platform": null,
       "title": "begru ungsname",
-      "haystack": "begru ungsname name in der begru ung auf der startseite startseite anzeigename profil startseite home darstellung"
+      "haystack": "begru ungsname name in der begru ung auf der startseite startseite anzeigename profil startseite home allgemein"
     },
     {
       "id": "home-article",
-      "section": "appearance",
+      "section": "general",
       "platform": null,
       "title": "tagesartikel",
-      "haystack": "tagesartikel ki zusammenfassung deiner notizen auf der startseite startseite artikel zusammenfassung ki startseite home taglich darstellung"
+      "haystack": "tagesartikel ki zusammenfassung deiner notizen auf der startseite startseite artikel zusammenfassung ki startseite home taglich allgemein"
     },
     {
       "id": "start-library",
-      "section": "appearance",
+      "section": "general",
       "platform": null,
       "title": "in der heft bibliothek starten",
-      "haystack": "in der heft bibliothek starten beim start das regal statt der zuletzt offenen seite zeigen oberflache start startansicht bibliothek regal hefte offnen darstellung"
+      "haystack": "in der heft bibliothek starten beim start das regal statt der zuletzt offenen seite zeigen beim start start startansicht bibliothek regal hefte offnen allgemein"
     },
     {
       "id": "related-pages",
-      "section": "appearance",
+      "section": "general",
       "platform": null,
       "title": "verwandte seiten",
-      "haystack": "verwandte seiten inhaltlich ahnliche seiten unter jeder notiz oberflache ahnlich verwandt vorschlage embedding notiz verknupfung darstellung"
+      "haystack": "verwandte seiten inhaltlich ahnliche seiten unter jeder notiz notizen ahnlich verwandt vorschlage embedding notiz verknupfung allgemein"
     },
     {
       "id": "home-topics",
-      "section": "appearance",
+      "section": "general",
       "platform": null,
       "title": "themen fur den tagesartikel",
-      "haystack": "themen fur den tagesartikel themen uber die der tagesartikel schreibt startseite artikel themen facher startseite darstellung"
+      "haystack": "themen fur den tagesartikel themen uber die der tagesartikel schreibt startseite artikel themen facher startseite allgemein"
     },
     {
       "id": "ai-models",
@@ -102,8 +102,8 @@
       "id": "ai-sources",
       "section": "ai",
       "platform": null,
-      "title": "ki anbieter",
-      "haystack": "ki anbieter impala ai gemini openai lm studio und eigene endpunkte anbieter api key schlussel token url endpoint anbieter quelle zugang verbindung testen ki"
+      "title": "ki quellen",
+      "haystack": "ki quellen impala ai gemini openai lm studio und eigene endpunkte quellen api key schlussel token url endpoint anbieter quelle zugang verbindung testen ki"
     },
     {
       "id": "ai-embedding",
@@ -218,6 +218,13 @@
       "haystack": "weitere exporte lerndaten und markdown workspace exportieren backup telemetrie zip markdown rohdatei sync backup"
     },
     {
+      "id": "shortcuts",
+      "section": "shortcuts",
+      "platform": null,
+      "title": "tastenkurzel",
+      "haystack": "tastenkurzel alle tastenkurzel zum nachschlagen tastenkurzel tastatur shortcut hotkey strg alt kurzbefehl taste tastenkurzel"
+    },
+    {
       "id": "storage",
       "section": "app",
       "platform": null,
@@ -289,7 +296,7 @@
       "hits": [
         {
           "id": "home-topics",
-          "section": "appearance",
+          "section": "general",
           "score": 4
         },
         {
@@ -305,7 +312,7 @@
       "hits": [
         {
           "id": "home-topics",
-          "section": "appearance",
+          "section": "general",
           "score": 4
         },
         {
@@ -321,7 +328,7 @@
       "hits": [
         {
           "id": "home-topics",
-          "section": "appearance",
+          "section": "general",
           "score": 4
         },
         {
@@ -1396,17 +1403,35 @@
     {
       "query": "ki quellen",
       "context": "all",
-      "hits": []
+      "hits": [
+        {
+          "id": "ai-sources",
+          "section": "ai",
+          "score": 6
+        }
+      ]
     },
     {
       "query": "ki quellen",
       "context": "web",
-      "hits": []
+      "hits": [
+        {
+          "id": "ai-sources",
+          "section": "ai",
+          "score": 6
+        }
+      ]
     },
     {
       "query": "ki quellen",
       "context": "native",
-      "hits": []
+      "hits": [
+        {
+          "id": "ai-sources",
+          "section": "ai",
+          "score": 6
+        }
+      ]
     },
     {
       "query": "tagesartikel",
@@ -1414,12 +1439,12 @@
       "hits": [
         {
           "id": "home-article",
-          "section": "appearance",
+          "section": "general",
           "score": 4
         },
         {
           "id": "home-topics",
-          "section": "appearance",
+          "section": "general",
           "score": 2
         }
       ]
@@ -1430,12 +1455,12 @@
       "hits": [
         {
           "id": "home-article",
-          "section": "appearance",
+          "section": "general",
           "score": 4
         },
         {
           "id": "home-topics",
-          "section": "appearance",
+          "section": "general",
           "score": 2
         }
       ]
@@ -1446,12 +1471,12 @@
       "hits": [
         {
           "id": "home-article",
-          "section": "appearance",
+          "section": "general",
           "score": 4
         },
         {
           "id": "home-topics",
-          "section": "appearance",
+          "section": "general",
           "score": 2
         }
       ]

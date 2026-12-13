@@ -262,28 +262,41 @@ function renderAppearance(vm) {
 		{ value: "system", label: "System", id: "btnThemeSystem" }, { value: "light", label: "Hell", id: "btnThemeLight" }, { value: "dark", label: "Dunkel", id: "btnThemeDark" },
 	], theme, "Erscheinungsbild") }) +
 		UI.row({ id: "dark-style", title: "Dunkel-Stil", description: "Farbpalette für den dunklen Modus", trailing: darkStyleButtons }) +
-		UI.row({ id: "accent", title: "Akzentfarbe", description: "Für Auswahl, Fokus und wichtige Aktionen", trailing: accentButtons }) +
-		UI.row({ id: "density", title: "Darstellungsdichte", description: "Komfortabel ist der Standard, Kompakt zeigt mehr auf einmal", trailing: UI.segmented("densitySegments", [
-			{ value: "comfortable", label: "Komfortabel", id: "btnDensityComfortable" }, { value: "compact", label: "Kompakt", id: "btnDensityCompact" },
-		], vm.density, "Darstellungsdichte", "density-cards") });
-	const readable = UI.row({ id: "font-size", title: "Schriftgröße", description: "Gilt appweit", trailing: UI.segmented("fontSegments", [
+		UI.row({ id: "accent", title: "Akzentfarbe", description: "Für Auswahl, Fokus und wichtige Aktionen", trailing: accentButtons });
+	const layout = UI.row({ id: "density", title: "Darstellungsdichte", description: "Komfortabel ist der Standard, Kompakt zeigt mehr auf einmal", trailing: UI.segmented("densitySegments", [
+		{ value: "comfortable", label: "Komfortabel", id: "btnDensityComfortable" }, { value: "compact", label: "Kompakt", id: "btnDensityCompact" },
+	], vm.density, "Darstellungsdichte", "density-cards") }) +
+		UI.row({ id: "font-size", title: "Schriftgröße", description: "Gilt appweit", trailing: UI.segmented("fontSegments", [
 		{ value: "s", label: "Klein", id: "btnFontS" }, { value: "m", label: "Normal", id: "btnFontM" }, { value: "l", label: "Groß", id: "btnFontL" },
-	], vm.fontSize, "Schriftgröße") }) +
-		UI.toggle("inpReduceMotion", "Performance-Modus", "Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Scan-Texterkennung", vm.motion === "reduced", { anchor: "motion" });
-	const surface = UI.row({ id: "tabs-position", title: "Tab-Anordnung", description: vm.tabsPosition === "sidebar" ? "Vertikale Tabs in der Seitenleiste, offene Seiten im Baum markiert" : "Horizontale Leiste über dem Inhalt", trailing: UI.segmented("tabsSegments", [
+	], vm.fontSize, "Schriftgröße") });
+	const motion = UI.toggle("inpReduceMotion", "Performance-Modus", "Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Scan-Texterkennung", vm.motion === "reduced", { anchor: "motion" });
+	const tabs = UI.row({ id: "tabs-position", title: "Tab-Anordnung", description: vm.tabsPosition === "sidebar" ? "Vertikale Tabs in der Seitenleiste, offene Seiten im Baum markiert" : "Horizontale Leiste über dem Inhalt", trailing: UI.segmented("tabsSegments", [
 		{ value: "top", label: "Oben", id: "btnTabsTop" }, { value: "sidebar", label: "Seitenleiste", id: "btnTabsSidebar" },
 	], vm.tabsPosition || "top", "Tab-Anordnung") }) +
 		UI.row({ id: "tab-style", title: "Tab-Stil", description: vm.tabStyle === "reiter" ? "Reiter, die am Inhalt hängen (Komfortabel, Tabs oben)" : "Erste Zeile im Inhaltsbereich", trailing: UI.segmented("tabStyleSegments", [
 			{ value: "kopf", label: "Kopfzeile", id: "btnTabStyleKopf" }, { value: "reiter", label: "Reiter", id: "btnTabStyleReiter" },
-		], vm.tabStyle, "Tab-Stil") }) +
-		UI.toggle("inpStartLibrary", "In der Heft-Bibliothek starten", "Öffnet beim Start das Regal statt der zuletzt offenen Seite – nur auf diesem Gerät", localStorage.getItem("impala67StartLibrary") === "on", { anchor: "start-library" }) +
-		UI.toggle("inpRelatedPages", "Verwandte Seiten", "Bis zu drei inhaltlich ähnliche Seiten unter jeder Notiz (braucht die lokale KI)", S.settings.relatedPages !== false, { anchor: "related-pages" });
+		], vm.tabStyle, "Tab-Stil") });
+	return UI.page("Darstellung", "Farben, Layout und Bewegung der Oberfläche.",
+		UI.group("Design", design) + UI.group("Layout", layout) + UI.group("Tabs", tabs) + UI.group("Bewegung", motion));
+}
+
+// ---------- Allgemein ----------
+// Verhalten statt Aussehen: was beim Start erscheint, was die Startseite zeigt und was unter Notizen steht.
+function renderGeneral() {
+	const start = UI.toggle("inpStartLibrary", "In der Heft-Bibliothek starten", "Öffnet beim Start das Regal statt der zuletzt offenen Seite – nur auf diesem Gerät", localStorage.getItem("impala67StartLibrary") === "on", { anchor: "start-library" });
+	const notes = UI.toggle("inpRelatedPages", "Verwandte Seiten", "Bis zu drei inhaltlich ähnliche Seiten unter jeder Notiz (braucht die lokale KI)", S.settings.relatedPages !== false, { anchor: "related-pages" });
 	const home = UI.field("Begrüßungsname", "inpHomeName", S.settings.homeUserName || "", { anchor: "home-name", description: "Erscheint in der Begrüßung auf der Startseite. Auch der Betreiber des Sync-Servers sieht ihn.", placeholder: "Optional" }) +
 		UI.toggle("inpHomeArticle", "Tagesartikel", "Die KI fasst deine Notizen einmal am Tag als kurzen Artikel auf der Startseite zusammen", S.settings.homeArticle !== false, { anchor: "home-article" }) +
 		UI.field("Themen für den Tagesartikel", "inpHomeTopics", S.settings.homeArticleTopics || "", { anchor: "home-topics", description: "Kommagetrennt, wechseln täglich. Leer = eines deiner aktiven Fächer", placeholder: "Automatisch" }) +
 		topicSuggestions();
-	return UI.page("Darstellung", "Aussehen, Lesbarkeit und was die Startseite zeigt.",
-		UI.group("Design", design) + UI.group("Lesbarkeit", readable) + UI.group("Oberfläche", surface) + UI.group("Startseite", home));
+	return UI.page("Allgemein", "Was beim Start erscheint und was die Startseite zeigt.",
+		UI.group("Beim Start", start) + UI.group("Startseite", home) + UI.group("Notizen", notes));
+}
+
+// ---------- Tastenkürzel ----------
+function renderShortcuts() {
+	return UI.page("Tastenkürzel", "Alle Tastenkürzel zum Nachschlagen.",
+		UI.group("", '<div class="settings-sc-grid">' + shortcutsHtml() + "</div>", { id: "shortcuts", plain: true, footnote: "Auf macOS ersetzt Cmd die Strg-Taste." }));
 }
 
 // Erkannte Fächer der aktiven Notizen als Vorschläge zum Antippen (settings.js hängt sie an)
@@ -439,15 +452,15 @@ function renderApp(vm) {
 		UI.toggle("inpPerformanceProfiler", "Performance-Profiler", countPrefix + "Erfasst lokal Ruckler, Framedrops und echte Fehler samt Ursache – nie Inhalte oder Zugangsdaten", perf.enabled) +
 		(perf.records ? UI.actions([{ label: "Diagnose kopieren", id: "btnPerfCopy", icon: "copy" }, { label: "JSON exportieren", id: "btnPerfExport" }, { label: "Protokoll löschen", id: "btnPerfClear", variant: "quiet" }]) : "") + "</div>" +
 		UI.toggle("inpMcpBridge", "MCP-Live-Bridge", isLocalDev() ? "Auf dem lokalen Dev-Server immer aktiv" : "Verbindet die App mit einem KI-Assistenten auf diesem Rechner (ws://127.0.0.1:8765). Chrome fragt einmal nach Zugriff aufs lokale Netzwerk.", mcpBridgeEnabled(), { anchor: "mcp-bridge" });
-	return UI.page("App & Speicher", "Speicher im Blick behalten, Tastenkürzel nachschlagen und die App aktuell halten.",
+	// Gefahrenzone bewusst ganz unten, damit niemand beim Scrollen hineinläuft.
+	return UI.page("App & Speicher", "Speicher im Blick behalten und die App aktuell halten.",
 		UI.group("Lokaler Speicher", storage, { id: "storage" }) +
-		UI.group("Tastenkürzel", shortcutsHtml(), { id: "shortcuts", footnote: "Auf macOS ersetzt Cmd die Strg-Taste." }) +
 		UI.group("App-Updates", update, { id: "updates" }) +
-		UI.group("Gefahrenzone", danger, { id: "danger-zone", danger: true }) +
-		UI.disclosure("Für Entwickler", "Performance-Profiler und MCP-Live-Bridge", developer));
+		UI.disclosure("Für Entwickler", "Performance-Profiler und MCP-Live-Bridge", developer) +
+		UI.group("Gefahrenzone", danger, { id: "danger-zone", danger: true }));
 }
 
-const PAGES = { appearance: renderAppearance, ai: renderAi, learning: renderLearning, sync: renderSync, app: renderApp };
+const PAGES = { general: renderGeneral, appearance: renderAppearance, ai: renderAi, learning: renderLearning, sync: renderSync, shortcuts: renderShortcuts, app: renderApp };
 
 export function renderSettingsPage(section, vm) {
 	if (PAGES[section]) return PAGES[section](vm);
