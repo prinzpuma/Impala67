@@ -74,27 +74,6 @@ pub fn export_csv(cards: &JsValue) -> Result<String, JsError> {
     Ok(impala_model::export_csv(&plain))
 }
 
-/// CSV/TSV-Datei mit Trennzeichen-Erkennung in Zeilen zerlegen.
-#[wasm_bindgen(js_name = cardParseCsv)]
-pub fn parse_csv(text: &str) -> JsValue {
-    let rows = impala_model::parse_csv(text);
-    to_js(&serde_json::to_value(rows).unwrap_or(Value::Null))
-}
-
-/// Tabellarische Karten (CSV/TSV oder Anki-Text) einlesen.
-#[wasm_bindgen(js_name = cardParseTableCards)]
-pub fn parse_table_cards(text: &str, default_deck: &str) -> JsValue {
-    let parsed = impala_model::parse_table_cards(text, default_deck);
-    to_js(&serde_json::to_value(parsed).unwrap_or(Value::Null))
-}
-
-/// Impala-TXT-Dateien einlesen.
-#[wasm_bindgen(js_name = cardParseImpalaTxt)]
-pub fn parse_impala_txt(text: &str, default_deck: &str) -> JsValue {
-    let parsed = impala_model::parse_impala_txt(text, default_deck);
-    to_js(&serde_json::to_value(parsed).unwrap_or(Value::Null))
-}
-
 /// Erkennt das Format automatisch (Impala-TXT vs. Tabelle/Anki) und parst Karten.
 #[wasm_bindgen(js_name = cardParseCardText)]
 pub fn parse_card_text(text: &str, default_deck: &str) -> JsValue {

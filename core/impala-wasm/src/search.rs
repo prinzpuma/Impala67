@@ -1,66 +1,13 @@
 //! Vektorsuche und RAG-Ranking für die PWA. Die Daten gehen einmal in den WASM-Speicher
-//! (`VectorIndex`, `RagIndex`), jede Anfrage übergibt nur den Abfragevektor.
+//! (`RagIndex`), jede Anfrage übergibt nur den Abfragevektor.
 
 use std::collections::HashMap;
 
 use impala_search::store::ChunkVec;
-use impala_search::vector::{best_k, cosine_scores, norm, rows};
+use impala_search::vector::rows;
 use impala_search::{ChatSearchDoc, EmbeddingIdentity, PageMeta, SettingsIndex, VecRecord};
 use serde_json::json;
 use wasm_bindgen::prelude::*;
-
-/// Flache Vektor-Matrix (`n × dim`) samt vorberechneten Zeilenbeträgen.
-#[wasm_bindgen]
-pub struct VectorIndex {
-    dim: usize,
-    matrix: Vec<f32>,
-    norms: Vec<f32>,
-}
-
-#[wasm_bindgen]
-impl VectorIndex {
-    /// Übernimmt die Matrix (ein Kopiervorgang aus dem `Float32Array`).
-    #[wasm_bindgen(constructor)]
-    pub fn new(matrix: Vec<f32>, dim: usize) -> Result<VectorIndex, JsError> {
-        rows(&matrix, dim).map_err(|e| JsError::new(&e.to_string()))?;
-        let norms = matrix.chunks_exact(dim).map(norm).collect();
-        Ok(VectorIndex { dim, matrix, norms })
-    }
-
-    #[wasm_bindgen(getter)]
-    pub fn length(&self) -> usize {
-        self.norms.len()
-    }
-
-    /// Die `k` ähnlichsten Zeilen, absteigend (bei Gleichstand kleinere Zeile zuerst).
-    #[wasm_bindgen(js_name = topK)]
-    pub fn top_k(&self, query: &[f32], k: usize) -> Result<TopK, JsError> {
-        let scores = cosine_scores(&self.matrix, self.dim, query, Some(&self.norms))
-            .map_err(|e| JsError::new(&e.to_string()))?;
-        let hits = best_k(&scores, k);
-        Ok(TopK { indices: hits.iter().map(|h| h.index).collect(), scores: hits.iter().map(|h| h.score).collect() })
-    }
-}
-
-/// Ergebnis von [`VectorIndex::top_k`].
-#[wasm_bindgen]
-pub struct TopK {
-    indices: Vec<u32>,
-    scores: Vec<f32>,
-}
-
-#[wasm_bindgen]
-impl TopK {
-    #[wasm_bindgen(getter)]
-    pub fn indices(&self) -> Vec<u32> {
-        self.indices.clone()
-    }
-
-    #[wasm_bindgen(getter)]
-    pub fn scores(&self) -> Vec<f32> {
-        self.scores.clone()
-    }
-}
 
 /// Hybrid-Suchindex (`rankRag`): Chunk-Vektoren, -Texte und Seitenangaben bleiben im Kern.
 #[wasm_bindgen]

@@ -46,13 +46,3 @@ impl ModelCore {
         Ok(to_js(&v))
     }
 }
-
-/// Freie Funktion zur Wochenziel-Berechnung ohne Modellinstanz.
-#[wasm_bindgen(js_name = computeGoalStandalone)]
-pub fn compute_goal_standalone(goal_min: u32, days_json: &str, today: u8, pace: f64) -> Result<JsValue, JsError> {
-    let days: Vec<f64> =
-        serde_json::from_str(days_json).map_err(|e| JsError::new(&format!("days_json ungültig: {e}")))?;
-    let result = core_compute_goal(goal_min, &days, today, pace);
-    let v = serde_json::to_value(&result).map_err(|e| JsError::new(&format!("Serialisierung: {e}")))?;
-    Ok(to_js(&v))
-}

@@ -48,17 +48,12 @@ pub fn drive_backup_view(
     let since = first.and_then(|ev| status::first_unsafe_at(std::slice::from_ref(&ev), protected));
     let has_channel = cloudflare_uploaded_seq.is_some() || drive_active;
     let (level, unsafe_since) = status::backup_view(has_channel, since.as_deref(), now_ms);
+    let (needs_hint, snooze_ms) = (level.needs_hint(), level.snooze_ms());
     let level = match level {
         BackupLevel::Safe => DriveBackupLevel::Safe,
         BackupLevel::Pending => DriveBackupLevel::Pending,
         BackupLevel::Stale => DriveBackupLevel::Stale,
         BackupLevel::Local => DriveBackupLevel::Local,
-    };
-    let (needs_hint, snooze_ms) = match level {
-        DriveBackupLevel::Stale => (true, BackupLevel::Stale.snooze_ms()),
-        DriveBackupLevel::Local => (true, BackupLevel::Local.snooze_ms()),
-        DriveBackupLevel::Safe => (false, BackupLevel::Safe.snooze_ms()),
-        DriveBackupLevel::Pending => (false, BackupLevel::Pending.snooze_ms()),
     };
     DriveBackupView { level, unsafe_since, needs_hint, snooze_ms }
 }

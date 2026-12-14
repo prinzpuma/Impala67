@@ -544,11 +544,6 @@ impl ModelCore {
         self.m.state().hefte.blobs.get(hash).cloned()
     }
 
-    #[wasm_bindgen(js_name = isHeftBlobLoaded)]
-    pub fn is_heft_blob_loaded(&self, hash: &str) -> bool {
-        self.m.state().hefte.blobs.contains_key(hash)
-    }
-
     #[wasm_bindgen(js_name = releaseHeftBlobs)]
     pub fn release_heft_blobs(&mut self, keep: &str) -> Result<u32, JsError> {
         Ok(self.m.release_heft_blobs(&strings(parse(keep)?)) as u32)
@@ -931,11 +926,6 @@ impl ModelCore {
         card_ids(self.m.state().active_cards())
     }
 
-    #[wasm_bindgen(js_name = archivedCards)]
-    pub fn archived_cards(&self) -> String {
-        card_ids(self.m.state().archived_cards())
-    }
-
     #[wasm_bindgen(js_name = trashedCards)]
     pub fn trashed_cards(&self) -> String {
         card_ids(self.m.state().trashed_cards())
@@ -1001,11 +991,6 @@ impl ModelCore {
     pub fn is_card_archived(&self, id: &str) -> bool {
         let s = self.m.state();
         s.cards.get(id).is_some_and(|c| s.is_card_archived(c))
-    }
-
-    #[wasm_bindgen(js_name = cardsInDeckTree)]
-    pub fn cards_in_deck_tree(&self, root: &str, include_trashed: bool) -> String {
-        text(&self.m.state().cards_in_deck_tree(root, include_trashed))
     }
 
     #[wasm_bindgen(js_name = deckConf)]
@@ -1282,33 +1267,6 @@ pub fn conflict_diff_rows(left: &str, right: &str) -> String {
         })
         .collect();
     Value::Array(rows).to_string()
-}
-
-/// Berechnet Statistik-Kennzahlen aus übergebenen Karten, Reviews und Telemetrie (`statsData`).
-#[wasm_bindgen(js_name = computeCardStats)]
-pub fn compute_card_stats_js(
-    cards_json: &str,
-    reviews_json: &str,
-    telemetry_json: &str,
-    deck: Option<String>,
-    now_ms: f64,
-    think_ms: Option<f64>,
-) -> Result<String, JsError> {
-    let cards: Vec<impala_model::Card> =
-        objects(parse(cards_json)?).into_iter().map(impala_model::Card::from_object).collect();
-    let reviews: Vec<impala_model::Review> =
-        objects(parse(reviews_json)?).into_iter().map(impala_model::Review::from_object).collect();
-    let telemetry: Vec<impala_model::Telemetry> =
-        objects(parse(telemetry_json)?).into_iter().map(impala_model::Telemetry::from_object).collect();
-    let now = Timestamp::from_millis(now_ms as i64);
-    let options = impala_model::stats::StatsOptions {
-        deck: deck.as_deref().filter(|d| !d.is_empty()),
-        now,
-        zone: &crate::js::browser_zone(),
-        think_ms: think_ms.map(|ms| ms as i64),
-    };
-    let stats = impala_model::stats::compute_stats(&cards, &reviews, &telemetry, &options);
-    Ok(text(&stats))
 }
 
 #[wasm_bindgen]

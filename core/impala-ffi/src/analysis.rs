@@ -92,40 +92,30 @@ pub struct HomeAnalysis {
     pub action_deck: Option<String>,
 }
 
+impl From<impala_model::analysis::SubjectRow> for SubjectRow {
+    fn from(r: impala_model::analysis::SubjectRow) -> Self {
+        SubjectRow { subject: r.subject, now: r.now, before: r.before, delta: r.delta, deck: r.deck }
+    }
+}
+
+impl From<impala_model::analysis::TimeSlot> for Slot {
+    fn from(s: impala_model::analysis::TimeSlot) -> Self {
+        Slot { label: s.label, hint: s.hint, n: s.n as i32, rate: s.rate }
+    }
+}
+
 impl From<CoreHomeAnalysis> for HomeAnalysis {
     fn from(a: CoreHomeAnalysis) -> Self {
         HomeAnalysis {
             goal: a.goal.into(),
             subjects: Subjects {
-                rows: a
-                    .subjects
-                    .rows
-                    .into_iter()
-                    .map(|r| SubjectRow {
-                        subject: r.subject,
-                        now: r.now,
-                        before: r.before,
-                        delta: r.delta,
-                        deck: r.deck,
-                    })
-                    .collect(),
-                worst: a.subjects.worst.map(|r| SubjectRow {
-                    subject: r.subject,
-                    now: r.now,
-                    before: r.before,
-                    delta: r.delta,
-                    deck: r.deck,
-                }),
+                rows: a.subjects.rows.into_iter().map(Into::into).collect(),
+                worst: a.subjects.worst.map(Into::into),
                 text: a.subjects.text,
             },
             time: BestTime {
-                slots: a
-                    .time
-                    .slots
-                    .into_iter()
-                    .map(|s| Slot { label: s.label, hint: s.hint, n: s.n as i32, rate: s.rate })
-                    .collect(),
-                best: a.time.best.map(|s| Slot { label: s.label, hint: s.hint, n: s.n as i32, rate: s.rate }),
+                slots: a.time.slots.into_iter().map(Into::into).collect(),
+                best: a.time.best.map(Into::into),
                 text: a.time.text,
             },
             forecast: DueWeek {

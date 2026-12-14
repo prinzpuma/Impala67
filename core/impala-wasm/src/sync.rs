@@ -383,12 +383,6 @@ pub fn sync_auth(sync_key: &str) -> Result<JsValue, JsError> {
     Ok(to_js(&json!({ "userId": key.user_id(), "authToken": key.auth_token() })))
 }
 
-/// Speicheranzeige wie der Client sie meldet (für den Zustand vor dem ersten Abruf).
-#[wasm_bindgen(js_name = formatStorageUsage)]
-pub fn format_storage_usage(bytes: f64, limit: Option<f64>) -> JsValue {
-    to_js(&usage_json(&impala_crypto::format_storage_usage(bytes, limit)))
-}
-
 /// Ist es Zeit für eine Cloud-Kompaktierung?
 #[wasm_bindgen(js_name = shouldCompactCloud)]
 pub fn should_compact(

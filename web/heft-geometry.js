@@ -31,18 +31,10 @@ export function strokeBounds(stroke) {
 	return stroke.bbox;
 }
 
-export function translateStroke(stroke, deltaX, deltaY) {
-	const hadBox = !!stroke.bbox;
-	assignGeometry(stroke, CORE.heftTranslate(stroke, deltaX, deltaY));
-	if (!hadBox) delete stroke.bbox;
-}
-
 // Ausgangsgeometrie für Verschieben/Skalieren/Rückgängig (reine Kopie).
 export function strokeGeometry(stroke) {
 	return { pts: (stroke.pts || []).map((point) => point.slice()), shape: stroke.shape ? { ...stroke.shape } : null, size: stroke.size || 3 };
 }
-
-export const applyStrokeGeometry = (stroke, geometry) => assignGeometry(stroke, CORE.heftApplyGeometry(geometry));
 
 // Striche im Binärformat für den Kern (Gesten über ganze Seiten wären als JSON zu langsam):
 // Punkte [x, y, Druck|NaN] hintereinander, je Strich Punktzahl, Dicke, Grenzen, Formen als JSON.

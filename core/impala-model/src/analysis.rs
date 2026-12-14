@@ -222,22 +222,26 @@ impl<'a> SubjectAcc<'a> {
     }
 }
 
+fn valid_reviews(reviews: &[Review], min_t: i64) -> impl Iterator<Item = (&Review, Timestamp, bool)> {
+    reviews.iter().filter_map(move |r| {
+        let grade = r.grade.unwrap_or(0.0);
+        if grade <= 0.0 {
+            return None;
+        }
+        let ts = Timestamp::parse_iso(r.t())?;
+        (ts.millis() >= min_t).then_some((r, ts, grade > 1.0))
+    })
+}
+
 pub fn compute_subjects(reviews: &[Review], now_ms: i64) -> SubjectsAnalysis {
     let cur_start = now_ms - 14 * DAY_MS;
     let prev_start = now_ms - 28 * DAY_MS;
     let mut acc = SubjectAcc::default();
 
-    for r in reviews {
-        let grade = r.grade.unwrap_or(0.0);
-        if grade <= 0.0 {
-            continue;
-        }
-        let Some(ts) = Timestamp::parse_iso(r.t()) else {
-            continue;
-        };
+    for (r, ts, passed) in valid_reviews(reviews, prev_start) {
         let t = ts.millis();
-        if (prev_start..=now_ms).contains(&t) {
-            acc.push(r, t, cur_start, grade > 1.0);
+        if t <= now_ms {
+            acc.push(r, t, cur_start, passed);
         }
     }
 
@@ -319,22 +323,10 @@ fn finish_best_time(buckets: [RateBucket; 4]) -> BestTimeAnalysis {
 }
 
 pub fn compute_best_time(reviews: &[Review], now_ms: i64, zone: &dyn LocalZone) -> BestTimeAnalysis {
-    let cut = now_ms - 56 * DAY_MS;
     let mut buckets = [RateBucket::default(); 4];
-
-    for r in reviews {
-        let grade = r.grade.unwrap_or(0.0);
-        if grade <= 0.0 {
-            continue;
-        }
-        let Some(ts) = Timestamp::parse_iso(r.t()) else {
-            continue;
-        };
-        if ts.millis() >= cut {
-            buckets[time_slot_index(ts, zone)].add(u32::from(grade > 1.0));
-        }
+    for (_, ts, passed) in valid_reviews(reviews, now_ms - 56 * DAY_MS) {
+        buckets[time_slot_index(ts, zone)].add(u32::from(passed));
     }
-
     finish_best_time(buckets)
 }
 
@@ -346,24 +338,11 @@ fn compute_subjects_and_best_time(
 ) -> (SubjectsAnalysis, BestTimeAnalysis) {
     let cur_start = now_ms - 14 * DAY_MS;
     let prev_start = now_ms - 28 * DAY_MS;
-    let time_cut = now_ms - 56 * DAY_MS;
-
     let mut subjects = SubjectAcc::default();
     let mut time = [RateBucket::default(); 4];
 
-    for r in reviews {
-        let grade = r.grade.unwrap_or(0.0);
-        if grade <= 0.0 {
-            continue;
-        }
-        let Some(ts) = Timestamp::parse_iso(r.t()) else {
-            continue;
-        };
+    for (r, ts, passed) in valid_reviews(reviews, now_ms - 56 * DAY_MS) {
         let t = ts.millis();
-        if t < time_cut {
-            continue;
-        }
-        let passed = grade > 1.0;
         time[time_slot_index(ts, zone)].add(u32::from(passed));
         if (prev_start..=now_ms).contains(&t) {
             subjects.push(r, t, cur_start, passed);

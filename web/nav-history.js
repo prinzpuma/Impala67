@@ -124,16 +124,6 @@ export function createInheritedTabHistory(tabId, sourceHistory) {
 	return h;
 }
 
-export const entryAt = (i) => {
-	const h = activeHistory();
-	return i <= 0 ? HOME : h.entries[i];
-};
-
-export const currentEntry = () => {
-	const h = activeHistory();
-	return h.entries[h.index] ?? HOME;
-};
-
 // Das, was gerade angezeigt wird, als Verlaufs-ID.
 export function displayedEntry() {
 	switch (S.view) {

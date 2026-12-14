@@ -187,55 +187,37 @@ export function createHeftInput(st, H) {
 				const selImages = st.lassoSel.images || [];
 				const selTexts = st.lassoSel.texts || [];
 				const bb = st.lassoSel.bounds || lassoSelectionBounds(selStrokes, selImages, selTexts);
-				if (bb && hitLassoRotateHandle(p, bb, e.pointerType === "touch" ? 24 : 18)) {
-					const rot = getLassoRotateHandle(bb);
+				const startLassoDrag = (extra) => {
 					st.drawing = {
 						pointerId: e.pointerId, pointerType: e.pointerType, pageId: pg.id,
-						lassoRotate: true, byTouch: e.pointerType === "touch",
-						strokes: selStrokes, images: selImages, texts: selTexts,
-						before: snapshotItems(selStrokes, selImages, selTexts),
-						origImages: selImages.map((im) => itemSnapshot(im, 1)),
-						origTexts: selTexts.map((tb) => itemSnapshot(tb, 36)),
-						transform: selStrokes.length ? new CORE.HeftTransform(...packStrokes(selStrokes)) : null,
-						cv, pageIdx: pi, cx: rot.cx, cy: rot.cy,
-						startAngle: Math.atan2(p[1] - rot.cy, p[0] - rot.cx), angle: 0,
-					};
-					return;
-				}
-				const handle = bb && hitLassoHandle(p, bb, e.pointerType === "touch" ? 22 : 18);
-				if (handle) {
-					const anchor = handle.anchor;
-					const startDist = Math.max(12, Math.hypot(p[0] - anchor[0], p[1] - anchor[1]));
-					st.drawing = {
-						pointerId: e.pointerId, pointerType: e.pointerType, pageId: pg.id,
-						lassoResize: true,
 						byTouch: e.pointerType === "touch",
 						strokes: selStrokes, images: selImages, texts: selTexts,
 						before: snapshotItems(selStrokes, selImages, selTexts),
 						origImages: selImages.map((im) => itemSnapshot(im, 1)),
 						origTexts: selTexts.map((tb) => itemSnapshot(tb, 36)),
 						transform: selStrokes.length ? new CORE.HeftTransform(...packStrokes(selStrokes)) : null,
-						cv,
-						pageIdx: pi,
-						anchor,
-						bb,
-						startPos: [p[0], p[1]],
-						startDist,
-						factor: 1,
+						cv, pageIdx: pi, ...extra,
 					};
+				};
+				if (bb && hitLassoRotateHandle(p, bb, e.pointerType === "touch" ? 24 : 18)) {
+					const rot = getLassoRotateHandle(bb);
+					startLassoDrag({
+						lassoRotate: true, cx: rot.cx, cy: rot.cy,
+						startAngle: Math.atan2(p[1] - rot.cy, p[0] - rot.cx), angle: 0,
+					});
+					return;
+				}
+				const handle = bb && hitLassoHandle(p, bb, e.pointerType === "touch" ? 22 : 18);
+				if (handle) {
+					const anchor = handle.anchor;
+					startLassoDrag({
+						lassoResize: true, anchor, bb, startPos: [p[0], p[1]],
+						startDist: Math.max(12, Math.hypot(p[0] - anchor[0], p[1] - anchor[1])), factor: 1,
+					});
 					return;
 				}
 				if (bb && isLassoBodyHit(p, bb, 12)) {
-					st.drawing = {
-						pointerId: e.pointerId, pointerType: e.pointerType, pageId: pg.id,
-						lassoMove: true, byTouch: e.pointerType === "touch",
-						strokes: selStrokes, images: selImages, texts: selTexts,
-						before: snapshotItems(selStrokes, selImages, selTexts),
-						origImages: selImages.map((im) => itemSnapshot(im, 1)),
-						origTexts: selTexts.map((tb) => itemSnapshot(tb, 36)),
-						transform: selStrokes.length ? new CORE.HeftTransform(...packStrokes(selStrokes)) : null,
-						bounds0: { ...bb }, cv, pageIdx: pi, start: p, dx: 0, dy: 0,
-					};
+					startLassoDrag({ lassoMove: true, bounds0: { ...bb }, start: p, dx: 0, dy: 0 });
 					return;
 				}
 			}

@@ -100,18 +100,6 @@ pub fn cloze_recall(front: &str) -> JsValue {
     }
 }
 
-/// Wandelt `==Markierung==` in `{{cN::Markierung}}` um; `null`, wenn keine Markierung da ist.
-#[wasm_bindgen(js_name = clozeHighlightsToCloze)]
-pub fn highlights_to_cloze(line: &str) -> Option<String> {
-    impala_srs::cloze::highlights_to_cloze(line)
-}
-
-/// Entfernt Zeilenpräfixe (`-`, `*`, `#`, `> `, Checkboxen).
-#[wasm_bindgen(js_name = clozeStripLinePrefix)]
-pub fn strip_line_prefix(line: &str) -> String {
-    impala_srs::cloze::strip_line_prefix(line).to_string()
-}
-
 /// Findet alle Zeilen eines Seiteninhalts, die als Lückentext taugen.
 #[wasm_bindgen(js_name = clozeSourcesFromContent)]
 pub fn cloze_sources_from_content(content: &str) -> Vec<String> {

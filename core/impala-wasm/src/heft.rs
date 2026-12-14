@@ -34,11 +34,6 @@ fn out(v: impl serde::Serialize) -> JsValue {
     to_js(&serde_json::to_value(v).unwrap_or(Value::Null))
 }
 
-/// Geometrie eines Strichs, wie JS sie zurückschreibt: `{ pts, shape, size, bbox }`.
-fn geometry_of(s: &Stroke) -> Value {
-    json!({ "pts": s.pts, "shape": s.shape, "size": s.size, "bbox": s.bbox })
-}
-
 /// Striche im Binärformat der Gesten (`packStrokes` in web/heft-geometry.js): je Strich `counts[i]`
 /// Punkte `[x, y, p]` in `coords` (p NaN: ohne Druck), `sizes[i]` (NaN: fehlt), Grenzen in
 /// `bboxes[4i..4i+4]` (NaN: keine), Formen als JSON `{ "Index": shape }`. JSON wäre bei vollen Seiten
@@ -143,23 +138,6 @@ pub fn heft_stroke_bounds(s: &JsValue) -> Result<JsValue, JsError> {
     let mut s = stroke(s)?;
     s.bbox = None;
     Ok(out(s.refresh_bounds()))
-}
-
-/// Verschobene Geometrie `{ pts, shape, size, bbox }` (`translateStroke`).
-#[wasm_bindgen(js_name = heftTranslate)]
-pub fn heft_translate(s: &JsValue, dx: f64, dy: f64) -> Result<JsValue, JsError> {
-    let mut s = stroke(s)?;
-    s.translate(dx, dy);
-    Ok(to_js(&geometry_of(&s)))
-}
-
-/// Geometrie `{ pts, shape, size }` setzen und Grenzen neu rechnen (`applyStrokeGeometry`).
-#[wasm_bindgen(js_name = heftApplyGeometry)]
-pub fn heft_apply_geometry(geometry: &JsValue) -> Result<JsValue, JsError> {
-    let mut s = Stroke::from_value(value(geometry)?).unwrap_or_default();
-    s.bbox = None;
-    s.refresh_bounds();
-    Ok(to_js(&geometry_of(&s)))
 }
 
 /// Verschieben/Skalieren einer Auswahl während einer Geste: Die Ausgangsgeometrie bleibt im
@@ -401,12 +379,6 @@ pub fn heft_background_fit(w: f64, h: f64) -> JsValue {
 #[wasm_bindgen(js_name = heftOcrKey)]
 pub fn heft_ocr_key(page: &JsValue) -> Result<String, JsError> {
     Ok(impala_heft::ocr::content_key(&HeftPage::from_value(value(page)?)))
-}
-
-/// Braucht `page` eine (erneute) Erkennung durch Quelle `src` (`pwa`, `android`, `apple`)?
-#[wasm_bindgen(js_name = heftNeedsOcr)]
-pub fn heft_needs_ocr(page: &JsValue, src: &str) -> Result<bool, JsError> {
-    Ok(impala_heft::ocr::needs_ocr(&HeftPage::from_value(value(page)?), src))
 }
 
 /// `ocr`-Operation für `page` (oder `null`, wenn veraltet/überflüssig/niedrigerer Rang).

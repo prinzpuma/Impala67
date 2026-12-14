@@ -498,19 +498,6 @@ pub fn ai_ping_provider(http: JsValue, provider: JsValue, providers: JsValue, sy
     })
 }
 
-/// Vektoren über `POST /embeddings` einer Cloud-Quelle (`provider`: `{ id, base, key }`).
-#[wasm_bindgen(js_name = aiEmbedRemote)]
-pub fn ai_embed_remote(http: JsValue, provider: JsValue, model: String, texts: Vec<String>) -> Promise {
-    let provider: Provider = serde_json::from_value(value(&provider)).unwrap_or_default();
-    future_to_promise(async move {
-        let http = JsHttp(http);
-        let vectors = impala_ai::embed_remote(&http, &provider, &model, &texts).await.map_err(ai_error)?;
-        let out: js_sys::Array =
-            vectors.iter().map(|v| JsValue::from(js_sys::Float32Array::from(v.as_slice()))).collect();
-        Ok(out.into())
-    })
-}
-
 /// Modell-Vorschläge der Einstellungen: `[{ value, label, provider }]`.
 #[wasm_bindgen(js_name = aiModelPresets)]
 pub fn ai_model_presets() -> JsValue {
