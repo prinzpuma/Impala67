@@ -2506,6 +2506,11 @@ RustBuffer uniffi_impala_ffi_fn_func_md_indent_block(RustBuffer block, int32_t d
 RustBuffer uniffi_impala_ffi_fn_func_md_inline_runs(RustBuffer text, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_KEEP_IDS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_KEEP_IDS
+RustBuffer uniffi_impala_ffi_fn_func_md_keep_ids(RustBuffer old, RustBuffer new, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_LIST_NUMBERS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_LIST_NUMBERS
 RustBuffer uniffi_impala_ffi_fn_func_md_list_numbers(RustBuffer blocks, RustCallStatus *_Nonnull out_status
@@ -2519,6 +2524,11 @@ RustBuffer uniffi_impala_ffi_fn_func_md_plain_text(RustBuffer block, RustCallSta
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_SHORTCUT_TYPE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_SHORTCUT_TYPE
 RustBuffer uniffi_impala_ffi_fn_func_md_shortcut_type(RustBuffer line, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_TURN_INTO
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_TURN_INTO
+RustBuffer uniffi_impala_ffi_fn_func_md_turn_into(RustBuffer block, RustBuffer target_type, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_WRAP_MARKERS
@@ -3461,6 +3471,12 @@ uint16_t uniffi_impala_ffi_checksum_func_md_inline_runs(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_KEEP_IDS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_KEEP_IDS
+uint16_t uniffi_impala_ffi_checksum_func_md_keep_ids(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_LIST_NUMBERS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_LIST_NUMBERS
 uint16_t uniffi_impala_ffi_checksum_func_md_list_numbers(void
@@ -3476,6 +3492,12 @@ uint16_t uniffi_impala_ffi_checksum_func_md_plain_text(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_SHORTCUT_TYPE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_SHORTCUT_TYPE
 uint16_t uniffi_impala_ffi_checksum_func_md_shortcut_type(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_TURN_INTO
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_TURN_INTO
+uint16_t uniffi_impala_ffi_checksum_func_md_turn_into(void
     
 );
 #endif

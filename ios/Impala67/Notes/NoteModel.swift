@@ -162,10 +162,11 @@ final class NoteModel {
             savedRevision += 1
             numbersCache = nil
             // Fremder Stand: kein Rückgängig-Schritt – „Rückgängig“ machte sonst die Änderung des anderen Geräts weg.
-            blocks = markdownToBlocks(markdown: page.content)
+            // Unveränderte Blöcke behalten ihre IDs: das Eingabefeld des bearbeiteten Blocks bleibt.
+            blocks = mdKeepIds(old: blocks, new: markdownToBlocks(markdown: page.content))
             undoStack = []
             redoStack = []
-            if let a = activeId, !blocks.contains(where: { $0.id == a }) { activeId = nil }
+            if let a = activeId, blocks.deep(a) == nil { activeId = nil }
         }
     }
 

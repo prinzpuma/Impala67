@@ -50,6 +50,21 @@ pub fn md_convert_block(block: MdBlock, target_type: String) -> MdBlock {
     res.into()
 }
 
+/// „Umwandeln in“ ohne Inhaltsverlust (`turnInto` der PWA): `target_type` ist ein JS-Typname
+/// (`"p"`, `"h2"`, `"todo"`, `"toggle"`, `"callout"`, `"code"` …). Neue Kind-Blöcke bekommen UUIDs.
+#[uniffi::export]
+pub fn md_turn_into(block: MdBlock, target_type: String) -> MdBlock {
+    let mut new_id = || uuid::Uuid::new_v4().to_string();
+    impala_markdown::turn_into(&block.into(), &target_type, &mut new_id).into()
+}
+
+/// Neu geparste Blöcke (Änderung von außen) mit den angezeigten abgleichen: unveränderte Blöcke behalten
+/// ihre bisherige ID samt Kindern, damit Eingabefeld und Fokus stehen bleiben.
+#[uniffi::export]
+pub fn md_keep_ids(old: Vec<MdBlock>, new: Vec<MdBlock>) -> Vec<MdBlock> {
+    md_blocks(impala_markdown::keep_ids(&blocks_from_md(old), blocks_from_md(new)))
+}
+
 #[uniffi::export]
 pub fn md_continuation_block(block: MdBlock, new_id: String) -> Option<Vec<MdBlock>> {
     let b: Block = block.into();

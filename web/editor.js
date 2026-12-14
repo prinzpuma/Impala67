@@ -11,13 +11,14 @@ import {
 	parse as parseMarkdown,
 	serialize as serializeMarkdown,
 	serializeBlock,
+	keepIds,
 	FENCE,
 	LISTY,
 	TEXTY,
 	mimeFromName,
 	plainTextOf,
 	shortcutType,
-	convertBlock,
+	turnIntoBlock,
 	listNumbers,
 	wrapMarkers,
 	editorTrigger,
@@ -424,7 +425,10 @@ export const EDITOR = (() => {
 		if (b.type === "file") {
 			const s = String(b.src || "");
 			if (s.includes(pg.pdfId)) return true;
-			if (b.name && pg.title && pg.title.toLowerCase().includes(b.name.replace(PDF_EXT_RE, "").toLowerCase())) return true;
+			// Nur derselbe Name wie die Seite: Ein Teilstring (oder leerer Name „.pdf“) entfernte sonst
+			// andere Dateien dieser Seite aus dem Modell, und das nächste Speichern löschte sie.
+			const name = b.name ? b.name.replace(PDF_EXT_RE, "").trim().toLowerCase() : "";
+			if (name && pg.title && pg.title.trim().toLowerCase() === name) return true;
 		}
 		if (b.type === "quote") {
 			const txt = String(b.text || "").trim();
@@ -698,38 +702,14 @@ export const EDITOR = (() => {
 		return nb.id;
 	}
 
+	// Regeln im Kern (turn_into): Text, Haken, Einzug und Farben bleiben; Tabellen/Toggles geben ihren
+	// Klartext ab, Code/Tabelle/Bild werden als Ganzes Kind eines neuen Toggles/Callouts. Das Objekt
+	// selbst bleibt (Aufrufer halten Verweise darauf).
 	function turnInto(b, kind) {
 		if (b.type === kind) return;
-		const keepText = plainTextOf(b);
-		if (kind === "callout") {
-			const child = { id: uid(), type: "p", text: TEXTY[b.type] ? String(b.text || "") : keepText };
-			dropKeys(b, ["text", "indent", "checked", "summary", "open", "rows", "columns"]);
-			b.type = "callout";
-			b.color = b.color || "blue";
-			b.children = [child];
-			return;
-		}
-		if (kind === "toggle") {
-			b.summary = TEXTY[b.type] ? String(b.text || "") : "";
-			dropKeys(b, ["text", "indent", "checked", "color", "rows", "columns"]);
-			b.type = "toggle";
-			b.open = true;
-			b.children = b.children || [newBlock("p")];
-			return;
-		}
-		if (kind === "code") {
-			b.text = keepText;
-			b.language = b.language || "javascript";
-			dropKeys(b, ["children", "indent", "checked", "summary", "open", "color", "rows", "columns"]);
-			b.type = "code";
-			return;
-		}
-		const baseText = TEXTY[b.type] || b.type === "code" ? String(b.text || "") : keepText;
-		const keepChecked = !!b.checked;
-		const conv = convertBlock({ ...b, text: baseText }, kind);
+		const conv = turnIntoBlock(b, kind);
 		dropKeys(b, Object.keys(b));
 		Object.assign(b, conv);
-		if (kind === "todo") b.checked = keepChecked;
 	}
 
 	function writeFieldModel(kind, bid, cell, val) {
@@ -1553,7 +1533,7 @@ export const EDITOR = (() => {
 					touchHistoryPage(pid);
 				}
 				pageId = pid;
-				blocks = parse(content);
+				blocks = pageChanged || !blocks.length ? parse(content) : keepIds(blocks, parse(content));
 				if (pg.pdfId) {
 					const filtered = blocks.filter((b) => !isPdfDuplicateBlock(b, pg));
 					if (filtered.length !== blocks.length) blocks = filtered.length ? filtered : [newBlock("p")];

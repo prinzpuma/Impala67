@@ -9,7 +9,7 @@ import uniffi.impala_ffi.PageSummary
 import uniffi.impala_ffi.blocksToMarkdown
 import uniffi.impala_ffi.markdownPlainText
 import uniffi.impala_ffi.markdownToBlocks
-import uniffi.impala_ffi.mdPlainText
+import uniffi.impala_ffi.mdTurnInto
 
 /** Block in einen Textblock wandeln; [rest] ersetzt den Text, der Caret landet bei [caret]. */
 internal fun EditorViewModel.retype(id: String, type: BlockType, rest: String, caret: Int, checked: Boolean = false) {
@@ -122,30 +122,21 @@ internal fun EditorViewModel.insertSlashBelow(id: String, menus: EditorMenus) {
 
 // ---- Blockmenü (editor-menus.js `openBlockMenu`, Aktionen in editor.js) ----
 
-/** Ziele von „Umwandeln in“ (TURN_TYPES in editor-menus.js); Toggle und Callout sind keine Textblöcke. */
-internal enum class TurnInto(val label: String, val type: BlockType?) {
-    Text("Text", BlockType.Text), H1("Überschrift 1", BlockType.H1), H2("Überschrift 2", BlockType.H2),
-    H3("Überschrift 3", BlockType.H3), Todo("To-do-Liste", BlockType.Todo), Bullet("Aufzählung", BlockType.Bullet),
-    Number("Nummerierte Liste", BlockType.Number), Toggle("Toggle-Liste", null), Quote("Zitat", BlockType.Quote),
-    Callout("Callout", null), Code("Code", BlockType.Code),
+/** Ziele von „Umwandeln in“ (TURN_TYPES in editor-menus.js); [key] ist der Typname für den Kern. */
+internal enum class TurnInto(val label: String, val key: String) {
+    Text("Text", "p"), H1("Überschrift 1", "h1"), H2("Überschrift 2", "h2"), H3("Überschrift 3", "h3"),
+    Todo("To-do-Liste", "todo"), Bullet("Aufzählung", "bullet"), Number("Nummerierte Liste", "number"),
+    Toggle("Toggle-Liste", "toggle"), Quote("Zitat", "quote"), Callout("Callout", "callout"), Code("Code", "code"),
 }
 
-/** Text eines Blocks ohne Struktur (`plainTextOf`, im Kern): auch Tabellenzellen, Spalten, Bild-Alt-Text. */
-private fun MdBlock.plainText(): String = mdPlainText(this)
-
-/** `turnInto` (editor.js): Textblöcke behalten ihren Text, Toggle/Callout behalten Kinder bzw. Klartext. */
+/**
+ * `turnInto` (editor.js) über den Kern: Text, Haken und Farben bleiben; Tabellen/Toggles geben ihren
+ * Klartext ab, Code, Tabellen und Bilder werden als Ganzes Kind eines neuen Toggles/Callouts.
+ */
 internal fun EditorViewModel.turnInto(id: String, to: TurnInto) {
     val b = blocks.firstOrNull { it.id == id } ?: return
-    val k = b.kind
-    val texty = b.isText() && k !is MdBlockKind.Code
-    val type = to.type
-    val nb = when {
-        type != null -> (if (b.isText()) b else b.copy(kind = MdBlockKind.Paragraph(b.plainText()))).convertTo(type)
-        to == TurnInto.Toggle -> if (k is MdBlockKind.Toggle) return else
-            b.copy(kind = MdBlockKind.Toggle(if (texty) b.text() else "", true, (k as? MdBlockKind.Callout)?.children ?: listOf(paragraph())))
-        else -> if (k is MdBlockKind.Callout) return else
-            b.copy(kind = MdBlockKind.Callout("blue", listOf(paragraph(if (texty) b.text() else b.plainText()))))
-    }
+    val nb = mdTurnInto(b, to.key)
+    if (nb == b) return
     mutate(true) { list -> list.map { if (it.id == id) nb else it } }
     if (nb.isText()) activate(id, EditMode.Text, nb.text().length) else activate(id, EditMode.Raw, 0)
 }

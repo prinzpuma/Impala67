@@ -58,7 +58,9 @@ internal fun BlockTextField(block: MdBlock, a: Active, vm: EditorViewModel, menu
     var value by remember(a.nonce) { mutableStateOf(TextFieldValue(text, TextRange(a.cursor.coerceIn(0, text.length)))) }
     val focus = remember { FocusRequester() }
     val keyboard = LocalSoftwareKeyboardController.current
-    var hadFocus by remember(a.nonce) { mutableStateOf(false) }
+    // Ohne nonce-Schlüssel: Wird dasselbe Feld neu aktiviert (Fett, Link, Tab, Rückgängig), behält es den
+    // Fokus und meldet kein neues Fokus-Ereignis – ein zurückgesetztes `hadFocus` ließe den Block aktiv.
+    var hadFocus by remember { mutableStateOf(false) }
 
     // Verlauf (Rückgängig) oder Sync ändern den Text von außen.
     LaunchedEffect(text) {
@@ -142,20 +144,22 @@ internal fun BlockTextField(block: MdBlock, a: Active, vm: EditorViewModel, menu
 @Composable
 internal fun RawBlockEditor(block: MdBlock, a: Active, vm: EditorViewModel, modifier: Modifier = Modifier) {
     val c = Impala.colors
-    var value by remember(a.nonce) { mutableStateOf(TextFieldValue(vm.rawOf(block))) }
+    // Stand beim Öffnen: Übernommen wird nur, was sich dagegen geändert hat (commitRaw).
+    val base = remember(a.nonce) { vm.rawOf(block) }
+    var value by remember(a.nonce) { mutableStateOf(TextFieldValue(base)) }
     val latest by rememberUpdatedState(value.text)
     val focus = remember { FocusRequester() }
-    var hadFocus by remember(a.nonce) { mutableStateOf(false) }
+    var hadFocus by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(Radius.sm)
     LaunchedEffect(a.nonce) { focus.requestFocus() }
-    DisposableEffect(a.nonce) { onDispose { vm.commitRaw(block.id, latest) } }
+    DisposableEffect(a.nonce) { onDispose { vm.commitRaw(block.id, base, latest) } }
     BasicTextField(
         value = value,
-        onValueChange = { value = it },
+        onValueChange = { value = it; vm.draftRaw(block.id, base, it.text) },
         modifier = modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(c.surfaceSubtle)
             .border(1.dp, c.accentBorder, shape).padding(12.dp)
             .focusRequester(focus)
-            .onFocusChanged { if (it.isFocused) hadFocus = true else if (hadFocus) { vm.commitRaw(block.id, latest); vm.blur(a) } },
+            .onFocusChanged { if (it.isFocused) hadFocus = true else if (hadFocus) { vm.commitRaw(block.id, base, latest); vm.blur(a) } },
         textStyle = TextStyle(color = c.text, fontFamily = FontFamily.Monospace, fontSize = 13.6.sp, lineHeight = 21.sp),
         cursorBrush = SolidColor(c.accent),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),

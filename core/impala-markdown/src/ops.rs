@@ -47,7 +47,8 @@ pub fn convert_block(block: &Block, target_type: &str) -> Block {
         BlockKind::Code { text, .. } => text.clone(),
         BlockKind::Math { text } => text.clone(),
         BlockKind::Other { text, .. } => text.clone(),
-        _ => "".to_string(),
+        // Blöcke ohne eigenen Text (Tabelle, Toggle …) geben ihren Klartext ab statt leer zu werden.
+        _ => crate::plain_text(block),
     };
     let indent = match &block.kind {
         BlockKind::List { indent, .. } => *indent,
@@ -60,11 +61,13 @@ pub fn convert_block(block: &Block, target_type: &str) -> Block {
     // Abgehakt bleibt abgehakt (`keepChecked` in turnInto, web/editor.js).
     let checked = matches!(block.kind, BlockKind::List { style: ListStyle::Todo { checked: true }, .. });
 
+    // Überschriften sind einzeilig (Markdown): Zeilenumbrüche würden beim Laden einen Absatz abspalten.
+    let heading_text = || text.replace('\n', " ");
     let kind = match target_type {
         "p" | "paragraph" | "text" => BlockKind::Paragraph { text },
-        "h1" => BlockKind::Heading { level: HeadingLevel::H1, text },
-        "h2" => BlockKind::Heading { level: HeadingLevel::H2, text },
-        "h3" => BlockKind::Heading { level: HeadingLevel::H3, text },
+        "h1" => BlockKind::Heading { level: HeadingLevel::H1, text: heading_text() },
+        "h2" => BlockKind::Heading { level: HeadingLevel::H2, text: heading_text() },
+        "h3" => BlockKind::Heading { level: HeadingLevel::H3, text: heading_text() },
         "bullet" => BlockKind::List { style: ListStyle::Bullet, indent, text },
         "number" => BlockKind::List { style: ListStyle::Number, indent, text },
         "todo" => BlockKind::List { style: ListStyle::Todo { checked }, indent, text },
@@ -76,6 +79,77 @@ pub fn convert_block(block: &Block, target_type: &str) -> Block {
     Block { id: block.id.clone(), kind, text_color: block.text_color.clone(), bg_color: block.bg_color.clone() }
 }
 
+/// „Umwandeln in“ (`turnInto` der PWA, Blockmenü und Tastenkürzel aller Apps). `target` ist ein
+/// JS-Typname. Textblöcke behalten Text, Einzug, Haken und Farben. Nichts geht verloren: Blöcke ohne
+/// eigenen Text geben als Textblock ihren Klartext ab (Tabelle → Zellen), Toggle ↔ Callout behalten
+/// ihre Kinder, alles andere (Code, Tabelle, Bild …) wird als Ganzes Kind des neuen Toggles/Callouts.
+/// Ziele ohne Umwandlung (Tabelle, Spalten …) lassen den Block unverändert. `uid` liefert neue IDs.
+pub fn turn_into(block: &Block, target: &str, uid: &mut dyn FnMut() -> String) -> Block {
+    if block.type_name() == target {
+        return block.clone();
+    }
+    let own_text = match &block.kind {
+        BlockKind::Paragraph { text }
+        | BlockKind::Heading { text, .. }
+        | BlockKind::List { text, .. }
+        | BlockKind::Quote { text }
+        | BlockKind::Other { text, .. } => Some(text.clone()),
+        _ => None,
+    };
+    let paragraph = |id: String, text: String| Block::new(id, BlockKind::Paragraph { text });
+    let wrapped = |uid: &mut dyn FnMut() -> String| Block { id: uid(), text_color: None, bg_color: None, ..block.clone() };
+    let kind = match target {
+        "toggle" => {
+            let (summary, children) = match (&own_text, &block.kind) {
+                (Some(t), _) => (t.clone(), vec![paragraph(uid(), String::new())]),
+                (None, BlockKind::Callout { children, .. }) => (String::new(), children.clone()),
+                _ => (String::new(), vec![wrapped(uid)]),
+            };
+            BlockKind::Toggle { summary, open: true, children }
+        }
+        "callout" => {
+            let children = match (&own_text, &block.kind) {
+                (Some(t), _) => vec![paragraph(uid(), t.clone())],
+                (None, BlockKind::Toggle { summary, children, .. }) => {
+                    let head = (!summary.trim().is_empty()).then(|| paragraph(uid(), summary.clone()));
+                    let all: Vec<Block> = head.into_iter().chain(children.iter().cloned()).collect();
+                    if all.is_empty() { vec![paragraph(uid(), String::new())] } else { all }
+                }
+                _ => vec![wrapped(uid)],
+            };
+            BlockKind::Callout { color: "blue".into(), children }
+        }
+        "code" => {
+            let language = match &block.kind {
+                BlockKind::Code { language, .. } => language.clone(),
+                _ => "javascript".into(),
+            };
+            BlockKind::Code { language, text: own_text.unwrap_or_else(|| crate::plain_text(block)) }
+        }
+        "p" | "paragraph" | "text" | "h1" | "h2" | "h3" | "bullet" | "number" | "todo" | "quote" => {
+            return convert_block(block, target);
+        }
+        _ => return block.clone(),
+    };
+    Block { id: block.id.clone(), kind, text_color: block.text_color.clone(), bg_color: block.bg_color.clone() }
+}
+
+/// Neu geparste Blöcke (Änderung von außen: Sync, KI) mit den angezeigten abgleichen: Ein Block, dessen
+/// Markdown gleich geblieben ist, wird durch den bisherigen ersetzt (alte IDs samt Kindern, in
+/// Reihenfolge). So bleiben Eingabefeld, Fokus und Caret stehen, wenn ein anderer Block geändert wurde.
+pub fn keep_ids(old: &[Block], new: Vec<Block>) -> Vec<Block> {
+    let mut pool: std::collections::HashMap<String, Vec<&Block>> = std::collections::HashMap::new();
+    for b in old.iter().rev() {
+        pool.entry(crate::serialize_block(b)).or_default().push(b);
+    }
+    new.into_iter()
+        .map(|b| match pool.get_mut(&crate::serialize_block(&b)).and_then(Vec::pop) {
+            Some(same) => same.clone(),
+            None => b,
+        })
+        .collect()
+}
+
 pub fn continuation_block(block: &Block, new_id: String) -> Option<(Block, Block)> {
     let next_kind = match &block.kind {
         BlockKind::List { style, indent, .. } => {
@@ -85,7 +159,7 @@ pub fn continuation_block(block: &Block, new_id: String) -> Option<(Block, Block
             };
             BlockKind::List { style: next_style, indent: *indent, text: String::new() }
         }
-        BlockKind::Quote { .. } => BlockKind::Quote { text: String::new() },
+        // Zitat, Überschrift usw.: darunter geht es als Absatz weiter (wie Enter in der PWA).
         _ => BlockKind::Paragraph { text: String::new() },
     };
     Some((block.clone(), Block::new(new_id, next_kind)))
@@ -236,6 +310,54 @@ mod tests {
         let conv = convert_block(&b, "h1");
         assert_eq!(conv.id, "123");
         assert!(matches!(conv.kind, BlockKind::Heading { level: HeadingLevel::H1, ref text } if text == "Hello"));
+    }
+
+    #[test]
+    fn umwandeln_verliert_nichts() {
+        let mut n = 0;
+        let mut uid = || {
+            n += 1;
+            format!("n{n}")
+        };
+        let table = Block::new("t".into(), BlockKind::Table { rows: vec![vec!["a".into(), "b".into()], vec!["1".into(), "2".into()]] });
+        let p = turn_into(&table, "p", &mut uid);
+        assert!(matches!(p.kind, BlockKind::Paragraph { ref text } if text == "a b\n1 2"));
+        let code = Block::new("c".into(), BlockKind::Code { language: "rust".into(), text: "fn x() {}".into() });
+        let t = turn_into(&code, "toggle", &mut uid);
+        let BlockKind::Toggle { children, .. } = &t.kind else { panic!() };
+        assert_eq!(t.id, "c");
+        assert!(matches!(&children[0].kind, BlockKind::Code { text, .. } if text == "fn x() {}"));
+        let toggle = Block::new(
+            "g".into(),
+            BlockKind::Toggle { summary: "Titel".into(), open: false, children: vec![code.clone()] },
+        );
+        let c = turn_into(&toggle, "callout", &mut uid);
+        let BlockKind::Callout { children, .. } = &c.kind else { panic!() };
+        assert_eq!(children.len(), 2);
+        assert!(matches!(&children[1].kind, BlockKind::Code { .. }));
+        let h = turn_into(&toggle, "h2", &mut uid);
+        assert!(matches!(h.kind, BlockKind::Heading { ref text, .. } if text.starts_with("Titel")));
+        let para = Block::new("p".into(), BlockKind::Paragraph { text: "x".into() });
+        assert!(matches!(turn_into(&para, "code", &mut uid).kind, BlockKind::Code { ref language, .. } if language == "javascript"));
+        assert!(matches!(turn_into(&para, "table", &mut uid).kind, BlockKind::Paragraph { .. }));
+    }
+
+    #[test]
+    fn unveraenderte_bloecke_behalten_ihre_id() {
+        let mut n = 0;
+        let mut uid = || {
+            n += 1;
+            format!("a{n}")
+        };
+        let old = crate::parse("# T\n\nEins\n\nZwei\n\nEins", &mut uid);
+        let mut m = 0;
+        let mut uid2 = || {
+            m += 1;
+            format!("b{m}")
+        };
+        let new = crate::parse("# T\n\nEins geändert\n\nZwei\n\nEins", &mut uid2);
+        let ids: Vec<String> = keep_ids(&old, new).into_iter().map(|b| b.id).collect();
+        assert_eq!(ids, ["a1", "b2", "a3", "a2"]);
     }
 
     #[test]

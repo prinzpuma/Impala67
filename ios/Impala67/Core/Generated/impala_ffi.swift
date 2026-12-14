@@ -29253,6 +29253,18 @@ public func mdInlineRuns(text: String) -> [MdInlineRun]  {
     )
 })
 }
+/**
+ * Neu geparste Blöcke (Änderung von außen) mit den angezeigten abgleichen: unveränderte Blöcke behalten
+ * ihre bisherige ID samt Kindern, damit Eingabefeld und Fokus stehen bleiben.
+ */
+public func mdKeepIds(old: [MdBlock], new: [MdBlock]) -> [MdBlock]  {
+    return try!  FfiConverterSequenceTypeMdBlock.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_md_keep_ids(
+        FfiConverterSequenceTypeMdBlock.lower(old),
+        FfiConverterSequenceTypeMdBlock.lower(new),$0
+    )
+})
+}
 public func mdListNumbers(blocks: [MdBlock]) -> [String: UInt32]  {
     return try!  FfiConverterDictionaryStringUInt32.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_md_list_numbers(
@@ -29275,6 +29287,18 @@ public func mdShortcutType(line: String) -> MdShortcutResult?  {
     return try!  FfiConverterOptionTypeMdShortcutResult.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_md_shortcut_type(
         FfiConverterString.lower(line),$0
+    )
+})
+}
+/**
+ * „Umwandeln in“ ohne Inhaltsverlust (`turnInto` der PWA): `target_type` ist ein JS-Typname
+ * (`"p"`, `"h2"`, `"todo"`, `"toggle"`, `"callout"`, `"code"` …). Neue Kind-Blöcke bekommen UUIDs.
+ */
+public func mdTurnInto(block: MdBlock, targetType: String) -> MdBlock  {
+    return try!  FfiConverterTypeMdBlock_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_md_turn_into(
+        FfiConverterTypeMdBlock_lower(block),
+        FfiConverterString.lower(targetType),$0
     )
 })
 }
@@ -29798,6 +29822,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_md_inline_runs() != 62833) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_md_keep_ids() != 11470) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_md_list_numbers() != 12994) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -29805,6 +29832,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_md_shortcut_type() != 19708) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_md_turn_into() != 7748) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_md_wrap_markers() != 12569) {

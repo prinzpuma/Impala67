@@ -23,6 +23,7 @@ import uniffi.impala_ffi.PageDetail
 import uniffi.impala_ffi.PageSummary
 import uniffi.impala_ffi.blocksToMarkdown
 import uniffi.impala_ffi.markdownToBlocks
+import uniffi.impala_ffi.mdKeepIds
 
 /** Was gerade bearbeitet wird: Text eines Blocks, Rohtext eines komplexen Blocks oder nur ausgewählt. */
 internal enum class EditMode { Text, Raw, Select }
@@ -110,18 +111,38 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
                 loaded = true; missing = false
             }
         } else {
-            val idle = !dirtyContent && !dirtyTitle && SystemClock.uptimeMillis() - lastEdit > 1_500
-            if (!idle) return
+            if (!idle()) {
+                // Nur die Tipp-Pause bzw. ein laufendes Speichern hält auf: später erneut prüfen, sonst
+                // bliebe die Änderung unsichtbar (der Fluss meldet denselben Stand nicht noch einmal) und
+                // das nächste Speichern überschriebe sie. Mit Ungespeichertem gewinnt ohnehin dieses.
+                if (!dirtyContent && !dirtyTitle && !rawDirty) recheckRemote()
+                return
+            }
             if (page.summary.title != lastTitle) { title = page.summary.title; lastTitle = title }
             if (page.content != lastMarkdown) {
                 val content = page.content
-                val parsed = withContext(Dispatchers.Default) { markdownToBlocks(content) }
-                if (!dirtyContent && !dirtyTitle && SystemClock.uptimeMillis() - lastEdit > 1_500) {
+                val shown = blocks
+                // Unveränderte Blöcke behalten ihre IDs: das Eingabefeld des bearbeiteten Blocks bleibt.
+                val parsed = withContext(Dispatchers.Default) { mdKeepIds(shown, markdownToBlocks(content)) }
+                if (idle() && blocks === shown) {
                     blocks = parsed; lastMarkdown = content
                     undoStack.clear(); redoStack.clear(); updateHistoryFlags()
                     if (active != null && blocks.none { it.id == active?.id }) active = null
                 }
             }
+        }
+    }
+
+    private fun idle() = !dirtyContent && !dirtyTitle && !rawDirty && SystemClock.uptimeMillis() - lastEdit > 1_500
+
+    private var recheck: Job? = null
+
+    private fun recheckRemote() {
+        recheck?.cancel()
+        recheck = viewModelScope.launch {
+            delay(1_600)
+            val page = withContext(Dispatchers.IO) { store.core.page(pageId) }
+            applyRemote(page)
         }
     }
 
@@ -178,6 +199,9 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
 
     /** Sofort speichern (App im Hintergrund, Seite verlassen); blockiert den Hauptthread nicht. */
     fun flush() {
+        // Offener Rohtext (Tabelle, Callout …) zuerst übernehmen: Er steht sonst nur im Eingabefeld und
+        // wäre nach dem Beenden der App weg.
+        rawDraft?.let { (id, base, text) -> commitRaw(id, base, text) }
         debounceJob?.cancel()
         save()
     }
@@ -355,8 +379,24 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
         if (near != null) activate(near.id, EditMode.Text, near.text().length) else active = null
     }
 
-    /** Rohtext eines komplexen Blocks ist fertig: wieder in Blöcke umwandeln (0, 1 oder mehrere). */
-    fun commitRaw(id: String, markdown: String) {
+    /** Offener Rohtext-Entwurf: Block-ID, Text beim Öffnen, aktueller Text. */
+    private var rawDraft: Triple<String, String, String>? = null
+    private val rawDirty get() = rawDraft?.let { it.second != it.third } == true
+
+    /** Rohtext getippt: als Entwurf merken (Speichern beim Verlassen/im Hintergrund, Sync wartet). */
+    fun draftRaw(id: String, base: String, text: String) {
+        rawDraft = Triple(id, base, text)
+        lastEdit = SystemClock.uptimeMillis()
+    }
+
+    /**
+     * Rohtext eines komplexen Blocks ist fertig: wieder in Blöcke umwandeln (0, 1 oder mehrere). Nur wenn
+     * er sich gegenüber [base] (Stand beim Öffnen) geändert hat – sonst überschriebe ein unberührter
+     * Rohtext eine Änderung, die inzwischen über das Blockmenü kam (Farbe, Umwandeln).
+     */
+    fun commitRaw(id: String, base: String, markdown: String) {
+        if (rawDraft?.first == id) rawDraft = null
+        if (markdown == base) return
         val i = blocks.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
         val old = blocks[i]
         if (markdown == blocksToMarkdown(listOf(old))) return

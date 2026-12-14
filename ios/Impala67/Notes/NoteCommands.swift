@@ -120,6 +120,23 @@ enum TurnInto: CaseIterable {
         case .toggle, .callout: nil
         }
     }
+
+    /// Typname für den Kern (`mdTurnInto`).
+    var key: String {
+        switch self {
+        case .text: "p"
+        case .h1: "h1"
+        case .h2: "h2"
+        case .h3: "h3"
+        case .todo: "todo"
+        case .bullet: "bullet"
+        case .number: "number"
+        case .toggle: "toggle"
+        case .quote: "quote"
+        case .callout: "callout"
+        case .code: "code"
+        }
+    }
 }
 
 /// Tasten der Hardware-Tastatur im Eingabefeld (web/editor-keys.js).
@@ -428,23 +445,12 @@ extension NoteModel {
         }
     }
 
-    /// `turnInto` (editor.js): Textblöcke behalten ihren Text, Toggle/Callout Kinder bzw. Klartext.
+    /// `turnInto` (editor.js) über den Kern: Text, Haken und Farben bleiben; Tabellen/Toggles geben ihren
+    /// Klartext ab, Code, Tabellen und Bilder werden als Ganzes Kind eines neuen Toggles/Callouts.
     func turnInto(_ id: String, _ to: TurnInto) {
         guard let b = blocks.deep(id) else { return }
-        let texty = b.isText && !b.isCode
-        var nb = b
-        if let type = to.type {
-            nb = (b.isText ? b : b.withKind(.paragraph(text: b.plainText))).converted(to: type)
-        } else if to == .toggle {
-            if case .toggle = b.kind { return }
-            var children: [MdBlock] = [.paragraph()]
-            if case .callout(_, let ch) = b.kind { children = ch }
-            nb = b.withKind(.toggle(summary: texty ? b.text : "", open: true, children: children))
-        } else {
-            if case .callout = b.kind { return }
-            nb = b.withKind(.callout(color: "blue", children: [.paragraph(texty ? b.text : b.plainText)]))
-        }
-        let result = nb
+        let result = mdTurnInto(block: b, targetType: to.key)
+        guard result != b else { return }
         mutate(structural: true) { list in list.mapDeep(id) { _ in result } }
         if result.isEditable { activate(id, at: (result.text as NSString).length) } else if activeId == id { endEditing() }
     }
