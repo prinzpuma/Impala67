@@ -301,6 +301,8 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
         val i = blocks.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
         val b = blocks[i]
         val k = b.kind
+        // Codeblock mit Inhalt bleibt (handleCodeKeys in editor-keys.js): erst ein leerer wird zu Text.
+        if (k is MdBlockKind.Code && b.text().isNotEmpty()) return
         if (k is MdBlockKind.ListItem && k.indent > 0u) {
             mutate(true) { list -> list.map { if (it.id == id) it.withIndent(-1) else it } }
             activate(id, EditMode.Text, 0)

@@ -244,17 +244,17 @@ func listNumbers(_ blocks: [MdBlock]) -> [String: Int] {
 }
 
 /// Blocktyp für ein Markdown-Kürzel am Blockanfang (TRANSFORMS in web/editor.js); `prefix` ist der Text
-/// bis zum Caret, nur das volle Kürzel zählt.
-func shortcutType(_ prefix: String) -> BlockType? {
+/// bis zum Caret, nur das volle Kürzel zählt. `checked`: „[x] “ ergibt ein abgehaktes To-do.
+func shortcutType(_ prefix: String) -> (type: BlockType, checked: Bool)? {
     guard let res = mdShortcutType(line: prefix), res.rest.isEmpty else { return nil }
     return switch res.shortcutType {
-    case .h1: .h1
-    case .h2: .h2
-    case .h3: .h3
-    case .bullet: .bullet
-    case .number: .number
-    case .todo: .todo
-    case .quote: .quote
+    case .h1: (.h1, false)
+    case .h2: (.h2, false)
+    case .h3: (.h3, false)
+    case .bullet: (.bullet, false)
+    case .number: (.number, false)
+    case .todo(let checked): (.todo, checked)
+    case .quote: (.quote, false)
     case .code: nil
     }
 }

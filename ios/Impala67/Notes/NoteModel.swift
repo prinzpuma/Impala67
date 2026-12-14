@@ -362,7 +362,10 @@ final class NoteModel {
                 activate(after.id, at: 0)
                 return
             }
-            if text.hasPrefix("```") {
+            // Nur „```sprache“ als ganzer Text mit Caret am Ende (wie die PWA): sonst würden drei
+            // Backticks vor bestehendem Text diesen zur „Sprache“ machen und er wäre weg.
+            if at == ns.length, text.hasPrefix("```"),
+               !text.dropFirst(3).contains(where: { $0.isWhitespace || $0 == "`" }) {
                 menu = nil
                 let lang = String(text.dropFirst(3)).trimmingCharacters(in: .whitespaces)
                 let language = lang.isEmpty ? "javascript" : lang
@@ -380,9 +383,17 @@ final class NoteModel {
                 activate(id, at: 0)
                 return
             }
-            if let t = shortcutType(ns.substring(to: at)) {
+            // Kürzel nur direkt nach dem Tippen des Leerzeichens (wie PWA/Android), nicht wenn Löschen
+            // zufällig „1. “ vor dem Caret übrig lässt.
+            let typedSpace = at > 0 && ns.character(at: at - 1) == 32 && ns.length > b.text.utf16.count
+            if typedSpace, let t = shortcutType(ns.substring(to: at)) {
                 let rest = ns.substring(from: at)
-                mutate(structural: true) { list in list.mapDeep(id) { $0.withText(rest).converted(to: t) } }
+                mutate(structural: true) { list in
+                    list.mapDeep(id) { b in
+                        let c = b.withText(rest).converted(to: t.type)
+                        return t.checked ? c.toggledTodo() : c
+                    }
+                }
                 activate(id, at: 0)
                 return
             }
@@ -437,6 +448,8 @@ final class NoteModel {
         guard let (sib, i) = place(id) else { return }
         let b = sib[i]
         guard b.isText else { return }
+        // Codeblock mit Inhalt bleibt (handleCodeKeys in web/editor-keys.js): erst ein leerer wird zu Text.
+        if b.isCode, !b.text.isEmpty { return }
         if b.indent > 0 {
             mutate(structural: true) { list in list.mapDeep(id) { $0.indented(-1) } }
         } else if b.type != .text {

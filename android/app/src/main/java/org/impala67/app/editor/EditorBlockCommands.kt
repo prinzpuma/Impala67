@@ -11,9 +11,27 @@ import uniffi.impala_ffi.markdownPlainText
 import uniffi.impala_ffi.markdownToBlocks
 
 /** Block in einen Textblock wandeln; [rest] ersetzt den Text, der Caret landet bei [caret]. */
-internal fun EditorViewModel.retype(id: String, type: BlockType, rest: String, caret: Int) {
-    mutate(true) { list -> list.map { if (it.id == id) it.withText(rest).convertTo(type) else it } }
+internal fun EditorViewModel.retype(id: String, type: BlockType, rest: String, caret: Int, checked: Boolean = false) {
+    mutate(true) { list ->
+        list.map { if (it.id == id) it.withText(rest).convertTo(type).let { b -> if (checked) b.withChecked(true) else b } else it }
+    }
     activate(id, EditMode.Text, caret)
+}
+
+/** Live-Kürzel ([isLiveShortcut]): „---“ Trennlinie, „$$“ Formel (Rohtext), sonst Codeblock „```sprache“. */
+internal fun EditorViewModel.applyLiveShortcut(id: String, text: String) {
+    when (text) {
+        "---" -> insertDivider(id, "")
+        "$$" -> {
+            mutate(true) { list -> list.map { if (it.id == id) it.copy(kind = MdBlockKind.Math("")) else it } }
+            activate(id, EditMode.Raw, 0)
+        }
+        else -> {
+            val language = text.drop(3).trim().ifEmpty { "javascript" }
+            mutate(true) { list -> list.map { if (it.id == id) it.copy(kind = MdBlockKind.Code(language, "")) else it } }
+            activate(id, EditMode.Text, 0)
+        }
+    }
 }
 
 /** Slash-Befehl gewählt: "/suchbegriff" vor dem Caret entfällt, dann wirkt der Befehl (applySlash). */

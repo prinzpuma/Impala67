@@ -91,7 +91,11 @@ internal fun BlockTextField(block: MdBlock, a: Active, vm: EditorViewModel, menu
                     }
                     shortcut != null -> {
                         menus.close()
-                        vm.retype(block.id, shortcut, v.text.substring(upto.length), 0)
+                        vm.retype(block.id, shortcut.type, v.text.substring(upto.length), 0, shortcut.checked)
+                    }
+                    !isCode && v.selection.collapsed && v.text.length > text.length && isLiveShortcut(v.text, upto) -> {
+                        menus.close()
+                        vm.applyLiveShortcut(block.id, v.text)
                     }
                     else -> {
                         val typing = !isCode && v.selection.collapsed

@@ -57,6 +57,8 @@ pub fn convert_block(block: &Block, target_type: &str) -> Block {
         BlockKind::Code { language, .. } => language.clone(),
         _ => "".to_string(),
     };
+    // Abgehakt bleibt abgehakt (`keepChecked` in turnInto, web/editor.js).
+    let checked = matches!(block.kind, BlockKind::List { style: ListStyle::Todo { checked: true }, .. });
 
     let kind = match target_type {
         "p" | "paragraph" | "text" => BlockKind::Paragraph { text },
@@ -65,7 +67,7 @@ pub fn convert_block(block: &Block, target_type: &str) -> Block {
         "h3" => BlockKind::Heading { level: HeadingLevel::H3, text },
         "bullet" => BlockKind::List { style: ListStyle::Bullet, indent, text },
         "number" => BlockKind::List { style: ListStyle::Number, indent, text },
-        "todo" => BlockKind::List { style: ListStyle::Todo { checked: false }, indent, text },
+        "todo" => BlockKind::List { style: ListStyle::Todo { checked }, indent, text },
         "quote" => BlockKind::Quote { text },
         "code" => BlockKind::Code { language, text },
         _ => block.kind.clone(),
@@ -189,7 +191,7 @@ pub fn wrap_markers(text: &str, start_utf16: u32, end_utf16: u32, before: &str, 
         let new_s = format!("{}{}{}", pre, inner, post);
         let caret = s + inner_u16.len();
         (new_s, caret)
-    } else if pre.ends_with(before) && post.starts_with(after) {
+    } else if pre.ends_with(before) && post.starts_with(after) && (before != "*" || italic_around(&pre, &post)) {
         let new_pre = &pre[..pre.len() - before.len()];
         let new_post = &post[after.len()..];
         let new_s = format!("{}{}{}", new_pre, mid, new_post);
@@ -203,6 +205,14 @@ pub fn wrap_markers(text: &str, start_utf16: u32, end_utf16: u32, before: &str, 
     };
 
     (new_text, new_caret_u16 as u32)
+}
+
+/// Steht die Auswahl in einem Kursiv-Paar? `*` und `***` ja, `**` (nur fett) nein – sonst würde
+/// Strg+I in einem fetten Wort ein Sternchen je Seite entfernen und aus Fett Kursiv machen.
+fn italic_around(pre: &str, post: &str) -> bool {
+    let left = pre.len() - pre.trim_end_matches('*').len();
+    let right = post.len() - post.trim_start_matches('*').len();
+    left % 2 == 1 && right % 2 == 1
 }
 
 #[cfg(test)]
@@ -255,5 +265,10 @@ mod tests {
         let (text, caret) = wrap_markers("Hello world", 0, 5, "**", "**");
         assert_eq!(text, "**Hello** world");
         assert_eq!(caret, 9);
+        // Kursiv in einem fetten Wort: fett + kursiv statt Fett zu verlieren
+        assert_eq!(wrap_markers("**Hallo**", 2, 7, "*", "*").0, "***Hallo***");
+        assert_eq!(wrap_markers("***Hallo***", 3, 8, "*", "*").0, "**Hallo**");
+        assert_eq!(wrap_markers("*Hallo*", 1, 6, "*", "*").0, "Hallo");
+        assert_eq!(wrap_markers("***Hallo***", 3, 8, "**", "**").0, "*Hallo*");
     }
 }
