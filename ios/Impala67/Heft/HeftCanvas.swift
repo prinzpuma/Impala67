@@ -152,6 +152,8 @@ struct HeftCanvas: UIViewRepresentable {
         var strokeCountBeforeTool: Int?
         var batchAdd: [String: [HeftStroke]] = [:]
         var batchRemove: [String: [String]] = [:]
+        /// Strich-IDs, die gerade über `flush()` auf `writer` geschrieben werden (dürfen bei einem älteren `load()` bleiben).
+        var flushingIds: [String: Set<String>] = [:]
         var flushTask: Task<Void, Never>?
         static let flushDelay: Duration = .milliseconds(350)
         /// Laufende präzise Radier-Geste (`HeftCanvasErase.swift`).

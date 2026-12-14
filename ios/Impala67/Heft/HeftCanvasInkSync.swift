@@ -179,6 +179,10 @@ extension HeftCanvas.Coordinator {
         let (adds, removes) = (batchAdd, batchRemove)
         batchAdd.removeAll()
         batchRemove.removeAll()
+        for (page, list) in adds where !list.isEmpty {
+            flushingIds[page, default: []].formUnion(list.map(\.id))
+        }
+        let writtenIds = adds.mapValues { Set($0.map(\.id)) }
         let (core, pageId, undoLog) = (core, pageId, undoLog)
         writer.async {
             var undoOps: [String] = []
@@ -189,10 +193,15 @@ extension HeftCanvas.Coordinator {
                     undoOps.append(edit.undo)
                 }
             }
-            if !undoOps.isEmpty {
-                let flags = undoLog.push(undoOps)
-                DispatchQueue.main.async { [weak self] in
-                    MainActor.assumeIsolated { self?.applyUndoFlags(flags) }
+            let flags: (canUndo: Bool, canRedo: Bool)? = undoOps.isEmpty ? nil : undoLog.push(undoOps)
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self else { return }
+                    for (page, ids) in writtenIds {
+                        self.flushingIds[page]?.subtract(ids)
+                        if self.flushingIds[page]?.isEmpty == true { self.flushingIds[page] = nil }
+                    }
+                    if let flags { self.applyUndoFlags(flags) }
                 }
             }
             HeftHistory.maybeSnapshot(core: core, pageId: pageId)

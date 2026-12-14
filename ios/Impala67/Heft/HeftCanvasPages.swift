@@ -168,7 +168,8 @@ extension HeftCanvas.Coordinator {
                 out.append(pk)
                 known[seed] = Known(id: s.id, page: d.id, data: s, drawn: .identity)
             }
-            for f in freshInk[d.id] ?? [] where !ids.contains(f.id) {
+            let keepIds = Set((batchAdd[d.id] ?? []).map(\.id)).union(flushingIds[d.id] ?? [])
+            for f in freshInk[d.id] ?? [] where !ids.contains(f.id) && keepIds.contains(f.id) {
                 out.append(f.pk)
                 known[f.pk.randomSeed] = old[f.pk.randomSeed]
             }
