@@ -93,7 +93,8 @@ export function wireShortcuts() {
 		}
 
 		// Strg/Cmd+K öffnet/schließt wie in Notion das Befehls-Menü (Suche + Aktionen)
-		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+		// Mit markiertem Text im Editor hat Strg+K schon einen Link gesetzt (defaultPrevented).
+		if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k" && !e.defaultPrevented) {
 			e.preventDefault();
 			SEARCH.handleSearchToggle({ focus: true });
 			return;

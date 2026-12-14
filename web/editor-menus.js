@@ -209,7 +209,7 @@ export function openLinkMenu(bid, query, end) {
 			'<span class="blk-mi-ic">' + pageIcon(p, "file") + "</span><span>" + esc(p.title || "Ohne Titel") + "</span></div>").join("")
 		: '<div class="blk-mi disabled">Keine Seite gefunden</div>';
 	openMenu(field, html, "blk-linkmenu");
-	linkMenu = { items, index: keepIndex, bid, query: q, end };
+	linkMenu = { items, index: keepIndex, bid, query: q, end, start: end - String(query || "").length };
 }
 
 export function applyLink(pid) {
@@ -229,7 +229,8 @@ export function applyLink(pid) {
 	env.mutate(() => {
 		c.block.text = newText;
 	});
-	env.paintTextField(bid, newText, start >= 0 ? start + label.length : newText.length);
+	// Caret hinter den Link (Markdown-Position; paintTextField rechnet in sichtbare um)
+	env.paintTextField(bid, newText, start >= 0 ? start + link.length : newText.length);
 }
 
 // ---------- ⋮⋮-Blockmenü (Umwandeln, Farbe, Duplizieren, Löschen …) ----------
