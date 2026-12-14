@@ -29260,6 +29260,17 @@ public func mdListNumbers(blocks: [MdBlock]) -> [String: UInt32]  {
     )
 })
 }
+/**
+ * Klartext eines Blocks ohne Struktur (`plainTextOf` der PWA): Toggle-Titel und Kinder, Tabellenzellen,
+ * Spalten, Bild-Alt-Text. Für „Umwandeln in“, damit Tabellen und Spalten ihren Text behalten.
+ */
+public func mdPlainText(block: MdBlock) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_md_plain_text(
+        FfiConverterTypeMdBlock_lower(block),$0
+    )
+})
+}
 public func mdShortcutType(line: String) -> MdShortcutResult?  {
     return try!  FfiConverterOptionTypeMdShortcutResult.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_md_shortcut_type(
@@ -29788,6 +29799,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_md_list_numbers() != 12994) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_md_plain_text() != 31965) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_md_shortcut_type() != 19708) {

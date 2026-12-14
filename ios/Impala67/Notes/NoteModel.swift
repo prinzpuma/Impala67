@@ -77,6 +77,9 @@ final class NoteModel {
     @ObservationIgnored private var dirtyContent = false
     @ObservationIgnored private var lastEdit = Date.distantPast
     @ObservationIgnored private var saveTask: Task<Void, Never>?
+    @ObservationIgnored private var remoteRetry: Task<Void, Never>?
+    /// Fehlgeschlagene Speicherversuche in Folge (begrenzte Wiederholung wie in der Android-App).
+    @ObservationIgnored private var saveFailures = 0
     /// Entprellte Speichervorgänge, die noch in `writer` laufen (fremde Stände solange nicht übernehmen).
     @ObservationIgnored private var pendingWrites = 0
     /// Schreibt der Reihe nach, damit ein Speichern beim Tippen den Hauptthread nicht an der Kern-Sperre
@@ -132,10 +135,24 @@ final class NoteModel {
 
     // MARK: Laden und Speichern
 
-    /// Fremde Änderung (Sync): nur übernehmen, wenn hier nichts ungespeichert ist und gerade niemand tippt.
+    /// Fremde Änderung (Sync, KI): nur übernehmen, wenn hier nichts ungespeichert ist und gerade niemand
+    /// tippt. Liegt nichts Ungespeichertes vor (nur Schreiben läuft noch bzw. Tipp-Pause zu kurz), nach der
+    /// Pause erneut prüfen – es kommt kein zweites Ereignis, die Änderung bliebe sonst unsichtbar. Mit
+    /// Ungespeichertem gewinnt ohnehin das nächste Speichern, dessen Ereignis hier wieder ankommt.
     func applyRemote() {
-        guard !dirtyTitle, !dirtyContent, pendingWrites == 0, Date().timeIntervalSince(lastEdit) > 1.5,
-              let page = core.page(id: pageId) else { return }
+        guard !readOnly else { return }
+        guard !dirtyTitle, !dirtyContent, pendingWrites == 0, Date().timeIntervalSince(lastEdit) > 1.5 else {
+            guard !dirtyTitle, !dirtyContent else { return }
+            remoteRetry?.cancel()
+            remoteRetry = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(1.6))
+                guard !Task.isCancelled else { return }
+                self?.applyRemote()
+            }
+            return
+        }
+        remoteRetry = nil
+        guard let page = core.page(id: pageId) else { return }
         if page.summary.title != savedTitle {
             title = page.summary.title
             savedTitle = title
@@ -188,6 +205,7 @@ final class NoteModel {
             let m = blocksToMarkdown(blocks: blocks)
             if m != savedMarkdown { md = m }
         }
+        let (oldTitle, oldMarkdown) = (savedTitle, savedMarkdown)
         dirtyTitle = false
         dirtyContent = false
         if let newTitle { savedTitle = newTitle }
@@ -200,15 +218,28 @@ final class NoteModel {
             return
         }
         let (core, pageId) = (core, pageId)
-        let save = { _ = attempt("updatePage", { try core.updatePage(id: pageId, title: newTitle, content: md) }) }
+        let save = { attempt("updatePage", { try core.updatePage(id: pageId, title: newTitle, content: md) }) != nil }
+        // Nicht geschrieben: wieder als ungespeichert markieren (sonst hielte `applyRemote` den alten
+        // Kern-Stand für fremd und überschriebe die Eingabe) und begrenzt erneut versuchen.
+        let failed = { [weak self] in
+            guard let self else { return }
+            if let md, savedMarkdown == md { savedMarkdown = oldMarkdown; dirtyContent = true }
+            if let newTitle, savedTitle == newTitle { savedTitle = oldTitle; dirtyTitle = true }
+            saveFailures += 1
+            if saveFailures == 1 { showToast("Seite konnte nicht gespeichert werden", style: .error) }
+            if saveFailures <= 5 { scheduleSave() }
+        }
         if wait {
-            Self.writer.sync(execute: save)
+            if Self.writer.sync(execute: save) { saveFailures = 0 } else { failed() }
             return
         }
         pendingWrites += 1
         Self.writer.async {
-            save()
-            DispatchQueue.main.async { [weak self] in self?.pendingWrites -= 1 }
+            let ok = save()
+            DispatchQueue.main.async { [weak self] in
+                self?.pendingWrites -= 1
+                if ok { self?.saveFailures = 0 } else { failed() }
+            }
         }
     }
 
@@ -344,15 +375,16 @@ final class NoteModel {
                     pickMenuItem()
                     return
                 }
-                split(id, lines: [before, after])
+                split(id, lines: [before, after], caretFromEnd: ns.length - at)
             } else {
-                split(id, lines: text.components(separatedBy: "\n"))
+                split(id, lines: text.components(separatedBy: "\n"), caretFromEnd: ns.length - at)
             }
             return
         }
         if b.type == .text {
             // Live-Markdown-Kürzel (wie in web/editor.js:1065-1085)
-            if text == "---" {
+            // „—-“ / „–-“: Intelligente Gedankenstriche machen aus „--“ einen Strich.
+            if text == "---" || text == "—-" || text == "–-" {
                 guard let (_, i) = place(id) else { return }
                 menu = nil
                 let after = MdBlock.paragraph("")
@@ -404,11 +436,23 @@ final class NoteModel {
 
     private func newlineCount(_ s: String) -> Int { s.utf16.reduce(0) { $0 + ($1 == 10 ? 1 : 0) } }
 
-    /// Enter (oder eingefügte Zeilen): der Text des Blocks wird auf `lines` aufgeteilt.
-    func split(_ id: String, lines: [String]) {
+    /// Enter (oder eingefügte Zeilen): der Text des Blocks wird auf `lines` aufgeteilt. `caretFromEnd`: so
+    /// viele UTF-16-Zeichen stehen hinter dem Caret (er landet im letzten Teil davor).
+    func split(_ id: String, lines: [String], caretFromEnd: Int = 0) {
         guard let (sib, i) = place(id), let firstLine = lines.first else { return }
         let b = sib[i]
         let emptyEnter = lines.count == 2 && lines[0].isEmpty && lines[1].isEmpty
+        if lines.count == 2, lines[0].isEmpty, !lines[1].isEmpty {
+            // Enter am Anfang eines Blocks mit Text: leerer Block DARÜBER, der Block selbst bleibt
+            // (editor-keys.js). Sonst wanderte der Text in einen Absatz darunter – eine Überschrift verlor
+            // ihre Art, ein erledigtes To-do seinen Haken, beide ihre Farbe.
+            let above: MdBlock
+            if case .listItem = b.kind { above = b.continuation().withText("") } else { above = .paragraph() }
+            let same = b.withText(lines[1])
+            mutateSiblings(of: id) { list in Array(list[..<i]) + [above, same] + Array(list[(i + 1)...]) }
+            activate(id, at: 0)
+            return
+        }
         if emptyEnter, b.isListOrQuote {
             // Enter in leerer Zeile beendet die Liste bzw. rückt aus.
             let outdent = b.indent > 0
@@ -440,7 +484,7 @@ final class NoteModel {
         }
         guard let last = tail.last else { return }
         mutateSiblings(of: id) { list in Array(list[..<i]) + [head] + tail + Array(list[(i + 1)...]) }
-        activate(last.id, at: lines.count == 2 ? 0 : last.text.utf16.count)
+        activate(last.id, at: max(0, last.text.utf16.count - caretFromEnd))
     }
 
     /// Rücktaste am Blockanfang: erst ausrücken bzw. zum Absatz machen, dann mit dem vorigen verschmelzen.
@@ -457,13 +501,16 @@ final class NoteModel {
             activate(id, at: 0)
         } else if i > 0 {
             let prev = sib[i - 1]
-            if prev.isText {
+            if prev.isText, !prev.isCode {
                 let join = prev.text.utf16.count
                 let merged = prev.withText(prev.text + b.text)
                 mutateSiblings(of: id) { list in Array(list[..<(i - 1)]) + [merged] + Array(list[(i + 1)...]) }
                 activate(prev.id, at: join)
             } else if b.text.isEmpty {
                 delete(id)
+            } else if prev.isCode {
+                // Text nie in einen Codeblock ziehen (wie editor-keys.js): nur ans Code-Ende springen.
+                activate(prev.id, at: prev.text.utf16.count)
             }
         } else if b.text.isEmpty, sib.count > 1 {
             // Leerer erster Kind-Absatz: entfernen, weiter im nächsten.

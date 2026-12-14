@@ -253,6 +253,8 @@ private struct DbField: View {
                 .onSubmit(finish)
                 .onChange(of: focused) { _, now in if !now { finish() } }
                 .onAppear { focused = true }
+                // Tab- oder Seitenwechsel ohne Enter: Eingabe nicht verlieren.
+                .onDisappear(perform: finish)
                 .padding(.horizontal, 8).padding(.vertical, 5)
                 .impalaGlass(in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous), tint: Impala.accent.opacity(0.12))
         } else if isDate {

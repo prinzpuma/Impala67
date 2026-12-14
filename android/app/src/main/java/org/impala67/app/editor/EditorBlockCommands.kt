@@ -9,6 +9,7 @@ import uniffi.impala_ffi.PageSummary
 import uniffi.impala_ffi.blocksToMarkdown
 import uniffi.impala_ffi.markdownPlainText
 import uniffi.impala_ffi.markdownToBlocks
+import uniffi.impala_ffi.mdPlainText
 
 /** Block in einen Textblock wandeln; [rest] ersetzt den Text, der Caret landet bei [caret]. */
 internal fun EditorViewModel.retype(id: String, type: BlockType, rest: String, caret: Int, checked: Boolean = false) {
@@ -129,12 +130,8 @@ internal enum class TurnInto(val label: String, val type: BlockType?) {
     Callout("Callout", null), Code("Code", BlockType.Code),
 }
 
-/** Text eines Blocks ohne Struktur (`plainTextOf`): Toggle-Titel und Kinder von Toggle/Callout. */
-private fun MdBlock.plainText(): String = when (val k = kind) {
-    is MdBlockKind.Toggle -> (listOf(k.summary) + k.children.map { it.text() }).filter { it.isNotBlank() }.joinToString(" ")
-    is MdBlockKind.Callout -> k.children.map { it.text() }.filter { it.isNotBlank() }.joinToString(" ")
-    else -> text()
-}
+/** Text eines Blocks ohne Struktur (`plainTextOf`, im Kern): auch Tabellenzellen, Spalten, Bild-Alt-Text. */
+private fun MdBlock.plainText(): String = mdPlainText(this)
 
 /** `turnInto` (editor.js): Textblöcke behalten ihren Text, Toggle/Callout behalten Kinder bzw. Klartext. */
 internal fun EditorViewModel.turnInto(id: String, to: TurnInto) {

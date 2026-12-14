@@ -1770,6 +1770,8 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1968,6 +1970,8 @@ fun uniffi_impala_ffi_checksum_func_md_indent_block(
 fun uniffi_impala_ffi_checksum_func_md_inline_runs(
 ): Short
 fun uniffi_impala_ffi_checksum_func_md_list_numbers(
+): Short
+fun uniffi_impala_ffi_checksum_func_md_plain_text(
 ): Short
 fun uniffi_impala_ffi_checksum_func_md_shortcut_type(
 ): Short
@@ -3415,6 +3419,8 @@ fun uniffi_impala_ffi_fn_func_md_inline_runs(`text`: RustBuffer.ByValue,uniffi_o
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_md_list_numbers(`blocks`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_md_plain_text(`block`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_md_shortcut_type(`line`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_md_wrap_markers(`text`: RustBuffer.ByValue,`startUtf16`: Int,`endUtf16`: Int,`before`: RustBuffer.ByValue,`after`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3861,6 +3867,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_md_list_numbers() != 12994.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_md_plain_text() != 31965.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_md_shortcut_type() != 19708.toShort()) {
@@ -29526,6 +29535,19 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_md_list_numbers(
         FfiConverterSequenceTypeMdBlock.lower(`blocks`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Klartext eines Blocks ohne Struktur (`plainTextOf` der PWA): Toggle-Titel und Kinder, Tabellenzellen,
+         * Spalten, Bild-Alt-Text. Für „Umwandeln in“, damit Tabellen und Spalten ihren Text behalten.
+         */ fun `mdPlainText`(`block`: MdBlock): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_md_plain_text(
+        FfiConverterTypeMdBlock.lower(`block`),_status)
 }
     )
     }

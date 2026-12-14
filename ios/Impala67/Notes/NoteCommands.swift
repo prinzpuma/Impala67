@@ -324,7 +324,11 @@ extension NoteModel {
         // Wie editor-keys.js: ↑ verlässt den Block nur am Textanfang, ↓ nur am Textende.
         case .up: return menuOpen || (selection.length == 0 && at == 0)
         case .down: return menuOpen || (selection.length == 0 && at == ns.length)
-        case .deleteForward: return selection.length == 0 && at == ns.length && place(id).flatMap { $0.list[safe: $0.index + 1] }?.isText == true
+        case .deleteForward:
+            // Wie editor-keys.js: nur Textblöcke verschmelzen, Code bleibt für sich.
+            guard selection.length == 0, at == ns.length, !b.isCode,
+                  let next = place(id).flatMap({ $0.list[safe: $0.index + 1] }) else { return false }
+            return next.isText && !next.isCode
         case .softBreak: return !b.keepsNewlines
         case .format, .link: return b.isText && !b.isCode
         // Erstes ⌘A markiert den Text (System), das zweite wählt alle Blöcke.
@@ -375,7 +379,7 @@ extension NoteModel {
 
     /// Entf am Blockende: den nächsten Textblock anhängen.
     private func joinNext(_ id: String) {
-        guard let (sib, i) = place(id), let next = sib[safe: i + 1], next.isText else { return }
+        guard let (sib, i) = place(id), let next = sib[safe: i + 1], next.isText, !next.isCode, !sib[i].isCode else { return }
         let b = sib[i]
         let join = (b.text as NSString).length
         let merged = b.withText(b.text + next.text)
@@ -521,16 +525,9 @@ extension MdBlock {
         return b
     }
 
-    /// Text ohne Struktur (`plainTextOf`): Toggle-Titel und Kinder von Toggle/Callout.
-    var plainText: String {
-        switch kind {
-        case .toggle(let summary, _, let children):
-            ([summary] + children.map(\.text)).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.joined(separator: " ")
-        case .callout(_, let children):
-            children.map(\.text).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.joined(separator: " ")
-        default: text
-        }
-    }
+    /// Text ohne Struktur (`plainTextOf`, im Kern): auch Tabellenzellen, Spalten und Bild-Alt-Text, damit
+    /// „Umwandeln in“ eine Tabelle nicht leert.
+    var plainText: String { mdPlainText(block: self) }
 }
 
 extension Array where Element == MdBlock {

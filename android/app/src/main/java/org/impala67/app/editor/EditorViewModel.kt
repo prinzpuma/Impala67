@@ -290,6 +290,14 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
             activate(id, EditMode.Text, 0)
             return
         }
+        if (lines.size == 2 && lines[0].isEmpty() && lines[1].isNotEmpty()) {
+            // Enter am Anfang eines Blocks mit Text: leerer Block DARÜBER, der Block selbst bleibt (editor-keys.js).
+            // Sonst wanderte der Text nach unten: eine Überschrift verlor ihre Art, ein To-do seinen Haken.
+            val above = if (b.kind is MdBlockKind.ListItem) b.continuation().withText("") else paragraph()
+            mutate(true) { list -> list.take(i) + above + b.withText(lines[1]) + list.drop(i + 1) }
+            activate(id, EditMode.Text, 0)
+            return
+        }
         var prev = b.withText(lines.first())
         val tail = lines.drop(1).map { line -> prev.continuation().withText(line).also { prev = it } }
         mutate(true) { list -> list.take(i) + b.withText(lines.first()) + tail + list.drop(i + 1) }

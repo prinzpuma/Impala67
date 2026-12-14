@@ -2511,6 +2511,11 @@ RustBuffer uniffi_impala_ffi_fn_func_md_inline_runs(RustBuffer text, RustCallSta
 RustBuffer uniffi_impala_ffi_fn_func_md_list_numbers(RustBuffer blocks, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_PLAIN_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_PLAIN_TEXT
+RustBuffer uniffi_impala_ffi_fn_func_md_plain_text(RustBuffer block, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_SHORTCUT_TYPE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_SHORTCUT_TYPE
 RustBuffer uniffi_impala_ffi_fn_func_md_shortcut_type(RustBuffer line, RustCallStatus *_Nonnull out_status
@@ -3459,6 +3464,12 @@ uint16_t uniffi_impala_ffi_checksum_func_md_inline_runs(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_LIST_NUMBERS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_LIST_NUMBERS
 uint16_t uniffi_impala_ffi_checksum_func_md_list_numbers(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_PLAIN_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_PLAIN_TEXT
+uint16_t uniffi_impala_ffi_checksum_func_md_plain_text(void
     
 );
 #endif

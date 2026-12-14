@@ -69,6 +69,13 @@ pub fn md_list_numbers(blocks: Vec<MdBlock>) -> std::collections::HashMap<String
     impala_markdown::list_numbers(&bs).into_iter().collect()
 }
 
+/// Klartext eines Blocks ohne Struktur (`plainTextOf` der PWA): Toggle-Titel und Kinder, Tabellenzellen,
+/// Spalten, Bild-Alt-Text. Für „Umwandeln in“, damit Tabellen und Spalten ihren Text behalten.
+#[uniffi::export]
+pub fn md_plain_text(block: MdBlock) -> String {
+    impala_markdown::plain_text(&block.into())
+}
+
 #[uniffi::export]
 pub fn md_wrap_markers(text: String, start_utf16: u32, end_utf16: u32, before: String, after: String) -> MdWrapResult {
     let (text, caret) = impala_markdown::wrap_markers(&text, start_utf16, end_utf16, &before, &after);

@@ -71,3 +71,9 @@ fn ids_sind_eindeutig_und_farben_bleiben() {
 fn plain_text_ohne_markup() {
     assert_eq!(markdown_plain_text("# Titel\n\nText".to_owned()), "Titel\nText");
 }
+
+#[test]
+fn klartext_eines_blocks_behaelt_tabellen() {
+    let blocks = markdown_to_blocks("| a | b |\n| --- | --- |\n| 1 | 2 |".to_owned());
+    assert_eq!(editor::md_plain_text(blocks[0].clone()), "a b\n1 2");
+}

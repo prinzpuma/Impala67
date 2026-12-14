@@ -31,6 +31,8 @@ final class ImpalaStore {
     private(set) var revision = 0
     /// Letzte Änderung von einem anderen Gerät (Editor und Heft laden dann nach).
     private(set) var lastRemote: Changes?
+    /// Letzte Änderung überhaupt, auch von diesem Gerät (KI, MCP-Bridge, andere Ansichten); zählt mit `revision`.
+    @ObservationIgnored private(set) var lastChanges: Changes?
     /// Zählt jede fremde Änderung. Ansichten beobachten diesen Zähler statt `lastRemote`: zwei gleiche
     /// `Changes` hintereinander (z. B. zweimal neue Striche im selben Heft) lösen sonst kein `onChange` aus.
     private(set) var remoteRevision = 0
@@ -49,6 +51,7 @@ final class ImpalaStore {
     private func apply(_ c: Changes) {
         let done = Profiler.shared.begin("store.changes")
         defer { done() }
+        lastChanges = c
         revision += 1
         if c.everything || c.pagesAll || !c.pages.isEmpty || !c.hefte.isEmpty || c.workspaces { pagesRevision += 1 }
         if c.everything || c.pagesAll || c.pagesMeta || c.workspaces { pageMetaRevision += 1 }
@@ -79,6 +82,13 @@ final class ImpalaStore {
                _ body: @escaping @Sendable (ImpalaCore) throws -> Void) {
         let core = core
         Self.writer.async { attempt(op, { try body(core) }, file: file, line: line) }
+    }
+
+    /// Ob die letzte Änderung (egal woher) die Seite `id` betrifft – für den offenen Editor, damit z. B. eine
+    /// Änderung der KI sofort erscheint und nicht vom nächsten Speichern mit altem Stand überschrieben wird.
+    func touches(_ id: String) -> Bool {
+        guard let c = lastChanges else { return false }
+        return c.everything || c.pagesAll || c.pages.contains(id)
     }
 
     /// Ob eine fremde Änderung die Seite `id` betrifft (Notiz oder Heft).

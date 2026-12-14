@@ -28,13 +28,19 @@ struct NoteEditor: View {
             let loaded = await NoteModel.load(core: store.core, pageId: pageId)
             guard !Task.isCancelled else { return }
             model = NoteModel(core: store.core, pageId: pageId, loaded: loaded)
+            // Was zwischen Lesen und Anzeigen geändert wurde, sofort nachholen.
+            model?.applyRemote()
         }
-        .onDisappear { model?.flush() }
+        // Ohne Warten (Hauptthread hinge sonst an der Kern-Sperre eines laufenden Syncs); das nächste Laden
+        // läuft auf derselben Schreib-Warteschlange dahinter. Im Hintergrund (unten) wird gewartet.
+        .onDisappear { model?.flush(wait: false) }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { model?.flush() }
         }
-        .onChange(of: store.remoteRevision) {
-            if store.remoteTouches(pageId) { model?.applyRemote() }
+        // Jede Änderung der Seite, auch von diesem Gerät (KI, Bridge): sonst überschriebe das nächste
+        // Speichern sie mit dem alten Stand. Eigene Speicherungen erkennt `applyRemote` am Inhalt.
+        .onChange(of: store.revision) {
+            if store.touches(pageId) { model?.applyRemote() }
         }
         .learningTime(LearnContext(category: "notes", sourceId: pageId))
     }
@@ -187,7 +193,9 @@ private struct NoteBody: View {
         .sheet(isPresented: $showCoverPicker) {
             NoteCoverSheet(pageId: model.pageId, title: model.title, cover: cover.name, coverImg: cover.img)
         }
-        .alert("Link einfügen", isPresented: Binding(get: { model.linkPrompt != nil }, set: { if !$0 { model.finishLink(nil) } })) {
+        // Beide Knöpfe schließen selbst ab: Setzte das Binding beim Schließen schon `finishLink(nil)`, fände
+        // „Einfügen“ danach keine offene Abfrage mehr und der Link fehlte.
+        .alert("Link einfügen", isPresented: Binding(get: { model.linkPrompt != nil }, set: { _ in })) {
             TextField("Link-Adresse", text: $linkURL)
                 .keyboardType(.URL)
                 .textInputAutocapitalization(.never)

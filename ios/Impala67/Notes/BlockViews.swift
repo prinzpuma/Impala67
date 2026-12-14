@@ -512,6 +512,7 @@ private struct NoteImage: View {
         }
         .padding(.vertical, 6)
         .task(id: src) {
+            image = nil  // neues Ziel: nicht weiter das alte Bild zeigen
             guard let id = blobId(src) else { return }
             let core = store.core
             image = await Task.detached {
