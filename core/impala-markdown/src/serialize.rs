@@ -2,7 +2,8 @@
 //! Farben werden (wie im JS) nur bei Text-, Listen-, Zitat- und Callout-Blöcken geschrieben.
 
 use crate::block::{Block, BlockKind, HeadingLevel, ListStyle};
-use crate::parse::FENCE;
+use crate::js::trim;
+use crate::parse::{FENCE, bullet_opens, escape_at, list_line_opens, needs_escape, opens_block, quote_opens, starts_block};
 
 /// Ganze Seite: Listen bleiben zusammenhängend, sonst trennt eine Leerzeile.
 pub fn serialize(blocks: &[Block]) -> String {
@@ -48,13 +49,51 @@ fn prefixed(out: &mut String, text: &str, prefix: &str) {
     }
 }
 
+/// Zeile, die parse sonst als Blockanfang läse, mit `\` nach der Einrückung (siehe parse.rs).
+fn escaped(out: &mut String, line: &str, opens: &dyn Fn(&str) -> bool) {
+    if needs_escape(line, opens) {
+        let at = escape_at(line);
+        out.push_str(&line[..at]);
+        out.push('\\');
+        out.push_str(&line[at..]);
+    } else {
+        out.push_str(line);
+    }
+}
+
+/// Absatztext: Zeilen am Absatzanfang (auch nach einer Leerzeile) prüft parse wie einen neuen
+/// Block, Folgezeilen nur auf Blockgrenzen.
+fn paragraph(out: &mut String, text: &str) {
+    let mut first = true;
+    for (k, l) in text.split('\n').enumerate() {
+        if k > 0 {
+            out.push('\n');
+        }
+        escaped(out, l, if first { &opens_block } else { &starts_block });
+        first = trim(l).is_empty();
+    }
+}
+
+/// So viele Backticks, dass keine Codezeile den Zaun schließt (mindestens drei).
+fn fence_len(code: &str) -> usize {
+    code.split('\n')
+        .map(|l| l.len() - l.trim_start_matches('`').len())
+        .filter(|&n| n >= FENCE.len())
+        .max()
+        .map_or(FENCE.len(), |n| n + 1)
+}
+
 fn or<'a>(s: &'a str, fallback: &'a str) -> &'a str {
     if s.is_empty() { fallback } else { s }
 }
 
 fn write_block(out: &mut String, b: &Block) {
     match &b.kind {
-        BlockKind::Paragraph { text } | BlockKind::Other { text, .. } => {
+        BlockKind::Paragraph { text } => {
+            color_meta(out, b);
+            paragraph(out, text);
+        }
+        BlockKind::Other { text, .. } => {
             color_meta(out, b);
             out.push_str(text);
         }
@@ -78,11 +117,29 @@ fn write_block(out: &mut String, b: &Block) {
                 ListStyle::Todo { checked: false } => "- [ ] ",
             });
             // Zeilenumbrüche als eingerückte Folgezeilen (parse liest sie zurück)
-            out.push_str(&text.replace('\n', &format!("\n{ind}  ")));
+            for (k, l) in text.split('\n').enumerate() {
+                if k == 0 {
+                    let plain = |_: &str| false;
+                    let first: &dyn Fn(&str) -> bool =
+                        if matches!(style, ListStyle::Bullet) { &bullet_opens } else { &plain };
+                    escaped(out, l, first);
+                } else {
+                    out.push('\n');
+                    out.push_str(&ind);
+                    out.push_str("  ");
+                    escaped(out, l, &list_line_opens);
+                }
+            }
         }
         BlockKind::Quote { text } => {
             color_meta(out, b);
-            prefixed(out, text, "> ");
+            for (k, l) in text.split('\n').enumerate() {
+                if k > 0 {
+                    out.push('\n');
+                }
+                out.push_str("> ");
+                escaped(out, l, &quote_opens);
+            }
         }
         BlockKind::Divider => out.push_str("---"),
         BlockKind::Image { alt, src } => {
@@ -105,12 +162,13 @@ fn write_block(out: &mut String, b: &Block) {
             }
         }
         BlockKind::Code { language, text } => {
-            out.push_str(FENCE);
+            let fence = "`".repeat(fence_len(text));
+            out.push_str(&fence);
             out.push_str(or(language, "text"));
             out.push('\n');
             out.push_str(text);
             out.push('\n');
-            out.push_str(FENCE);
+            out.push_str(&fence);
         }
         BlockKind::Math { text } => {
             out.push_str("$$\n");
@@ -146,7 +204,8 @@ fn write_block(out: &mut String, b: &Block) {
         }
         BlockKind::Toggle { summary, open, children } => {
             out.push_str(if *open { "<details open>\n<summary>" } else { "<details>\n<summary>" });
-            out.push_str(summary);
+            // Der Titel muss in einer Zeile stehen, sonst findet parse <summary> nicht.
+            out.push_str(&summary.replace('\n', " "));
             out.push_str("</summary>\n\n");
             out.push_str(&serialize(children));
             out.push_str("\n</details>");
@@ -157,5 +216,87 @@ fn write_block(out: &mut String, b: &Block) {
             out.push_str(&cols.join("\n:::split\n"));
             out.push_str("\n:::end");
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::block::{Block, BlockKind, ListStyle};
+    use crate::{parse, serialize};
+
+    /// Zeilen, die parse als Blockanfang lesen würde – als Text müssen sie Text bleiben.
+    const TRICKY: &[&str] = &[
+        "3. Oktober ist Feiertag", "1) eins", "> 5 Leute", "- x", "* x", "+ x", "# x", "### x", "| a |",
+        "| a", "---", ":::split", ":::end", ":::columns", ":::heft h1", ":::file f.pdf Name", "$$", "$$ a $$",
+        "\\[x\\]", "```", "```js", "<details>", "</details>", "<DETAILS open>", "![a](b)", "<!--@c:red-->",
+        "\\- x", "\\\\- x", "\\3. x", "3\\. x", "12\\) x", "3\\\\. x", "7.5 Prozent", "\\ x", "  - eingerückt", "  \\- eingerückt", "[ ] offen", "[x] fertig",
+        "[!red] Titel", "\\[!red] Titel", "normaler Text", "a \\ b", "\\", "`code`",
+    ];
+
+    fn roundtrip(kind: BlockKind) {
+        let block = Block::new("a".into(), kind);
+        let md = serialize(std::slice::from_ref(&block));
+        let mut n = 0;
+        let back = parse(&md, &mut || {
+            n += 1;
+            format!("b{n}")
+        });
+        assert_eq!(back.len(), 1, "{md:?} → {back:?}");
+        assert_eq!(back[0].kind, block.kind, "{md:?}");
+    }
+
+    #[test]
+    fn text_der_wie_markdown_aussieht_bleibt_text() {
+        let mut seed = 7u32;
+        let mut pick = |k: usize| {
+            seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12345);
+            (seed >> 16) as usize % k
+        };
+        for _ in 0..3000 {
+            let lines: Vec<&str> = (0..1 + pick(4)).map(|_| TRICKY[pick(TRICKY.len())]).collect();
+            let text = lines.join("\n");
+            roundtrip(BlockKind::Paragraph { text: text.clone() });
+            roundtrip(BlockKind::Quote { text: text.clone() });
+            // Listen: erste Zeile ohne führende Leerzeichen (parse schneidet sie ab)
+            let list = text.trim_start().to_owned();
+            for style in [ListStyle::Bullet, ListStyle::Number, ListStyle::Todo { checked: true }] {
+                roundtrip(BlockKind::List { style, indent: 1, text: list.clone() });
+            }
+            roundtrip(BlockKind::Code { language: "md".into(), text: text.clone() });
+        }
+    }
+
+    #[test]
+    fn zahlen_wie_in_commonmark_geschuetzt() {
+        let md = serialize(&[Block::new("a".into(), BlockKind::Paragraph { text: "3. Oktober\n> 5".into() })]);
+        assert_eq!(md, "3\\. Oktober\n\\> 5");
+    }
+
+    #[test]
+    fn leerzeile_im_absatz_zeigt_keinen_backslash() {
+        let block = Block::new("a".into(), BlockKind::Paragraph { text: "a\n\n| b\n\n- c".into() });
+        let md = serialize(&[block]);
+        let back = parse(&md, &mut || "x".into());
+        let texts: Vec<String> = back.iter().map(crate::plain_text).collect();
+        assert_eq!(texts, ["a", "| b", "- c"]);
+    }
+
+    #[test]
+    fn bild_mit_klammern_und_toggle_titel() {
+        roundtrip(BlockKind::Image { alt: "Foto [1]".into(), src: "https://x.org/Datei_(1).jpg".into() });
+        roundtrip(BlockKind::Image { alt: "a".into(), src: "a(b".into() });
+        let md = serialize(&[Block::new(
+            "t".into(),
+            BlockKind::Toggle { summary: "zwei\nZeilen".into(), open: false, children: vec![] },
+        )]);
+        let back = parse(&md, &mut || "x".into());
+        assert!(matches!(&back[0].kind, BlockKind::Toggle { summary, .. } if summary == "zwei Zeilen"), "{md:?}");
+    }
+
+    #[test]
+    fn alter_vierer_zaun_ohne_ende_schliesst_wie_frueher() {
+        let back = parse("````js\ncode\n```\n\nText", &mut || "x".into());
+        assert!(matches!(&back[0].kind, BlockKind::Code { language, text } if language == "js" && text == "code"));
+        assert_eq!(back.len(), 2);
     }
 }

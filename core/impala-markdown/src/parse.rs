@@ -4,16 +4,17 @@
 use crate::block::{Block, BlockKind, HeadingLevel, ListStyle};
 use crate::js::{find_ci, is_word, is_ws, no_lt, prefix_word, strip_digits, strip_prefix_ci, trim, trim_start};
 use crate::mime::mime_from_name;
+use std::borrow::Cow;
 
 pub(crate) const FENCE: &str = "```";
 
 /// Parst Markdown in Blöcke. `uid` liefert neue Block-IDs, in derselben Reihenfolge wie im JS
 /// (Kinder vor dem umschließenden Block).
 pub fn parse(md: &str, uid: &mut dyn FnMut() -> String) -> Vec<Block> {
-    let norm: std::borrow::Cow<'_, str> = if md.contains('\r') {
-        std::borrow::Cow::Owned(md.replace("\r\n", "\n").replace('\r', "\n"))
+    let norm: Cow<'_, str> = if md.contains('\r') {
+        Cow::Owned(md.replace("\r\n", "\n").replace('\r', "\n"))
     } else {
-        std::borrow::Cow::Borrowed(md)
+        Cow::Borrowed(md)
     };
     let lines: Vec<&str> = norm.split('\n').collect();
     parse_lines(&lines, uid)
@@ -50,19 +51,25 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
             continue;
         }
 
-        // Code-Zaun
-        if let Some(rest) = line.strip_prefix(FENCE) {
-            let language = match trim(rest) {
+        // Code-Zaun. Enthält der Code selbst ```-Zeilen, schreibt serialize einen längeren Zaun
+        // (````); der schließt erst bei gleich vielen Backticks. Fehlt der (alte Daten), endet der
+        // Block wie früher an der ersten ```-Zeile.
+        if line.starts_with(FENCE) {
+            let ticks = line.len() - line.trim_start_matches('`').len();
+            let language = match trim(&line[ticks..]) {
                 "" => "text",
                 l => l,
             };
             i += 1;
             let start = i;
-            while i < lines.len() && !lines[i].starts_with(FENCE) {
-                i += 1;
+            let closes = |fence: &str| (start..lines.len()).find(|&k| lines[k].starts_with(fence));
+            let end = match ticks {
+                3 => closes(FENCE),
+                _ => closes(&"`".repeat(ticks)).or_else(|| closes(FENCE)),
             }
-            let text = lines[start..i].join("\n");
-            i += 1;
+            .unwrap_or(lines.len());
+            let text = lines[start..end].join("\n");
+            i = end + 1;
             push(BlockKind::Code { language: language.to_owned(), text }, uid(), &mut pending);
             continue;
         }
@@ -201,7 +208,7 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
         if line.starts_with('>') {
             let mut buf = Vec::new();
             while i < lines.len() && lines[i].starts_with('>') && callout_head(lines[i]).is_none() {
-                buf.push(strip_quote(lines[i]));
+                buf.push(unescape(strip_quote(lines[i]), &quote_opens));
                 i += 1;
             }
             push(BlockKind::Quote { text: buf.join("\n") }, uid(), &mut pending);
@@ -274,18 +281,19 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
                     break;
                 }
                 cont.push('\n');
-                cont.extend(std::iter::repeat_n(' ', ws - cont_indent));
-                cont.push_str(body);
+                let mut text_line: String = std::iter::repeat_n(' ', ws - cont_indent).collect();
+                text_line.push_str(body);
+                cont.push_str(&unescape(&text_line, &list_line_opens));
                 i += 1;
             }
             let indent = u32::try_from(lead / 2).unwrap_or(u32::MAX);
             let todo = if item.bullet { todo_prefix(item.rest) } else { None };
             let (style, first) = match todo {
-                Some((checked, rest)) => (ListStyle::Todo { checked }, rest),
-                None if item.bullet => (ListStyle::Bullet, item.rest),
-                None => (ListStyle::Number, item.rest),
+                Some((checked, rest)) => (ListStyle::Todo { checked }, Cow::Borrowed(rest)),
+                None if item.bullet => (ListStyle::Bullet, unescape(item.rest, &bullet_opens)),
+                None => (ListStyle::Number, Cow::Borrowed(item.rest)),
             };
-            let kind = BlockKind::List { style, indent, text: first.to_owned() + &cont };
+            let kind = BlockKind::List { style, indent, text: first.into_owned() + &cont };
             push(kind, uid(), &mut pending);
             continue;
         }
@@ -296,9 +304,108 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
         while i < lines.len() && !trim(lines[i]).is_empty() && !starts_block(lines[i]) {
             i += 1;
         }
-        push(BlockKind::Paragraph { text: lines[start..i].join("\n") }, uid(), &mut pending);
+        let text = lines[start..i]
+            .iter()
+            .enumerate()
+            .map(|(k, l)| unescape(l, if k == 0 { &opens_block } else { &starts_block }))
+            .collect::<Vec<_>>()
+            .join("\n");
+        push(BlockKind::Paragraph { text }, uid(), &mut pending);
     }
     out
+}
+
+// --- Geschützte Zeilen -------------------------------------------------------------------------
+// Ein Absatz „3. Oktober“ wäre beim nächsten Lesen eine Liste (und die 3 weg), „> 5“ ein Zitat.
+// serialize schreibt solche Zeilen deshalb wie in CommonMark mit `\` nach der Einrückung
+// (`\> 5`, `\- x`) bzw. vor dem Punkt einer Zahl (`3\. Oktober`); parse nimmt genau diesen `\`
+// wieder weg. Zeilen, die schon so aussehen (`\- x` als Text), bekommen einen weiteren `\` – so ist
+// der Rückweg eindeutig.
+
+/// Stelle, an der serialize den `\` einfügt.
+pub(crate) fn escape_at(line: &str) -> usize {
+    let lead = line.len() - trim_start(line).len();
+    let body = &line[lead..];
+    let digits = body.len() - body.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+    if digits > 0 && body[digits..].starts_with(['.', ')']) { lead + digits } else { lead }
+}
+
+/// Den von serialize gesetzten `\` entfernen (Gegenstück zu `escape_at`).
+fn drop_escape(line: &str) -> Option<String> {
+    let lead = line.len() - trim_start(line).len();
+    let body = &line[lead..];
+    let digits = body.len() - body.trim_start_matches(|c: char| c.is_ascii_digit()).len();
+    let at = if body.starts_with('\\') {
+        lead
+    } else if digits > 0 && (body[digits..].starts_with("\\.") || body[digits..].starts_with("\\)")) {
+        lead + digits
+    } else {
+        return None;
+    };
+    Some(format!("{}{}", &line[..at], &line[at + 1..]))
+}
+
+/// Muss `line` geschützt geschrieben werden? `opens` = würde sie an dieser Stelle als anderer
+/// Block (bzw. Blockgrenze) gelesen.
+pub(crate) fn needs_escape(line: &str, opens: &dyn Fn(&str) -> bool) -> bool {
+    let mut l = Cow::Borrowed(line);
+    loop {
+        if opens(&l) {
+            return true;
+        }
+        match drop_escape(&l) {
+            Some(u) => l = Cow::Owned(u),
+            None => return false,
+        }
+    }
+}
+
+/// Gegenstück zu `needs_escape` beim Lesen.
+fn unescape<'a>(line: &'a str, opens: &dyn Fn(&str) -> bool) -> Cow<'a, str> {
+    match drop_escape(line) {
+        Some(u) if needs_escape(&u, opens) => Cow::Owned(u),
+        _ => Cow::Borrowed(line),
+    }
+}
+
+/// Für Vorschauen (Auszug, Teaser, Bibliothek): geschützte Zeile ohne ihren `\`.
+pub(crate) fn shown(line: &str) -> Cow<'_, str> {
+    let any = |l: &str| opens_block(l) || starts_block(l) || list_line_opens(l) || bullet_opens(l) || quote_opens(l);
+    unescape(line, &any)
+}
+
+/// Erste Zeile eines Absatzes: Liest parse_lines sie als etwas anderes als einen Absatz?
+pub(crate) fn opens_block(line: &str) -> bool {
+    let t = trim(line);
+    color_meta(t).is_some()
+        || line.starts_with(FENCE)
+        || math_start(t).is_some()
+        || heft(line).is_some()
+        || file(line).is_some()
+        || prefix_word(line, ":::columns", false).is_some()
+        || prefix_word(t, "<details", true).is_some()
+        || line.starts_with('>')
+        || is_table_line(line)
+        || is_divider(line)
+        || image(line).is_some()
+        || heading(line).is_some()
+        || list_item(line).is_some()
+}
+
+/// Folgezeile eines Listenpunkts: beendet sie den Punkt?
+pub(crate) fn list_line_opens(line: &str) -> bool {
+    let body = line.trim_start_matches([' ', '\t']);
+    starts_with_marker(body) || body.starts_with(FENCE)
+}
+
+/// Text eines Aufzählungspunkts: „[ ] x“ wäre ein To-do.
+pub(crate) fn bullet_opens(text: &str) -> bool {
+    todo_prefix(trim_start(text)).is_some()
+}
+
+/// Zitatzeile: „[!rot] x“ wäre ein Callout-Kopf.
+pub(crate) fn quote_opens(line: &str) -> bool {
+    callout_head(&format!(">{line}")).is_some()
 }
 
 fn empty_paragraph(uid: &mut dyn FnMut() -> String) -> Block {
@@ -401,16 +508,29 @@ pub(crate) fn is_divider(line: &str) -> bool {
     t.len() >= 3 && t.bytes().all(|b| b == b'-')
 }
 
-/// /^!\[([^\]]*)\]\(([^)\s]+)\)\s*$/ → (alt, src)
+/// /^!\[([^\]]*)\]\(([^)\s]+)\)\s*$/ → (alt, src), dazu nachsichtiger als die JS-Regex:
+/// Alt-Text mit `]` (Dateiname „Foto [1]“) und paarige Klammern in der Adresse
+/// („Datei_(1).jpg“) – beides war sonst nach dem Speichern ein Absatz mit Markdown-Text.
 pub(crate) fn image(line: &str) -> Option<(&str, &str)> {
-    let rest = line.strip_prefix("![")?;
-    let close = rest.find(']')?;
-    let alt = &rest[..close];
-    let rest = rest[close + 1..].strip_prefix('(')?;
-    let end = rest.find(|c: char| c == ')' || is_ws(c)).unwrap_or(rest.len());
-    let src = &rest[..end];
-    let tail = rest[end..].strip_prefix(')')?;
-    (!src.is_empty() && trim_start(tail).is_empty()).then_some((alt, src))
+    let (alt, after) = line.strip_prefix("![")?.split_once("](")?;
+    let src = after.trim_end_matches(is_ws).strip_suffix(')')?;
+    let ok = !src.is_empty() && !src.contains(is_ws) && (!src.contains(')') || balanced(src));
+    ok.then_some((alt, src))
+}
+
+fn balanced(s: &str) -> bool {
+    let mut depth = 0usize;
+    for c in s.chars() {
+        match c {
+            '(' => depth += 1,
+            ')' => match depth.checked_sub(1) {
+                Some(d) => depth = d,
+                None => return false,
+            },
+            _ => {}
+        }
+    }
+    depth == 0
 }
 
 fn heading(line: &str) -> Option<(HeadingLevel, &str)> {
@@ -497,7 +617,7 @@ fn summary_in(line: &str) -> Option<&str> {
 /// Beginnt mit dieser Zeile ein neuer Block (Absatzende)? Wie die JS-Regex im Absatz-Zweig:
 /// /^(#{1,3}\s|>|\s*([-*+]|\d+[.)])\s|\s*\||\s*---+\s*$|:::|<details\b|<\/details\b|\$\$|\\\[)/
 /// plus Code-Zaun, Farbmarke und Bild.
-fn starts_block(line: &str) -> bool {
+pub(crate) fn starts_block(line: &str) -> bool {
     let hashes = line.len() - line.trim_start_matches('#').len();
     let body = trim_start(line);
     ((1..=3).contains(&hashes) && line[hashes..].starts_with(is_ws))
