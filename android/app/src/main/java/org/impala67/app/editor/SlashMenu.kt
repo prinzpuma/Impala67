@@ -42,6 +42,24 @@ internal class SlashState {
 /** Menüs am Eingabefeld: Slash, „[[“-Links und die Dateiauswahl für Bild/PDF/Datei. */
 internal class EditorMenus(val slash: SlashState, val links: LinkState, val pick: (blockId: String, kind: MediaKind) -> Unit) {
     fun close() { slash.close(); links.close() }
+    /** Slash- oder Link-Menü dieses Blocks offen (dann gehören ↑/↓ dem Menü). */
+    fun isOpenFor(id: String) = slash.current?.blockId == id || links.current?.blockId == id
+
+    /** Per Esc geschlossener Auslöser („Block:Art:Start“): Weitertippen öffnet ihn nicht wieder (wie die PWA). */
+    private var dismissed: String? = null
+
+    fun dismiss() {
+        dismissed = slash.current?.let { "${it.blockId}:/:${it.end - it.query.length}" }
+            ?: links.current?.let { "${it.blockId}:[[:${it.end - it.query.length}" }
+        close()
+    }
+
+    /** Darf das Menü für diesen Auslöser öffnen? Ein anderer Auslöser hebt das Esc auf. */
+    fun allowed(blockId: String, kind: String, start: Int): Boolean {
+        val key = "$blockId:$kind:$start"
+        if (dismissed != key) dismissed = null
+        return dismissed == null
+    }
 }
 
 /**

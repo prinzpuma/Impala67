@@ -30,6 +30,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
@@ -61,6 +62,8 @@ internal fun BlockTextField(block: MdBlock, a: Active, vm: EditorViewModel, menu
     // Ohne nonce-Schlüssel: Wird dasselbe Feld neu aktiviert (Fett, Link, Tab, Rückgängig), behält es den
     // Fokus und meldet kein neues Fokus-Ereignis – ein zurückgesetztes `hadFocus` ließe den Block aktiv.
     var hadFocus by remember { mutableStateOf(false) }
+    // Umbrochener Absatz: ↑/↓ wechseln erst aus der ersten/letzten Sichtzeile den Block (caretOnEdgeLine).
+    var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
 
     // Verlauf (Rückgängig) oder Sync ändern den Text von außen.
     LaunchedEffect(text) {
@@ -101,7 +104,12 @@ internal fun BlockTextField(block: MdBlock, a: Active, vm: EditorViewModel, menu
                     }
                     else -> {
                         val typing = !isCode && v.selection.collapsed
-                        val trigger = if (typing) uniffi.impala_ffi.editorTrigger(upto) else null
+                        val found = if (typing) uniffi.impala_ffi.editorTrigger(upto) else null
+                        val trigger = when (found) {
+                            is EditorTrigger.Slash -> found.takeIf { menus.allowed(block.id, "/", upto.length - it.query.length) }
+                            is EditorTrigger.Link -> found.takeIf { menus.allowed(block.id, "[[", upto.length - it.query.length) }
+                            else -> found.also { menus.allowed(block.id, "", 0) }
+                        }
                         if (trigger is EditorTrigger.Slash) menus.slash.open(block.id, trigger.query, upto.length) else menus.slash.close()
                         if (trigger is EditorTrigger.Link) menus.links.open(block.id, trigger.query, upto.length) else menus.links.close()
                         value = v
@@ -114,13 +122,23 @@ internal fun BlockTextField(block: MdBlock, a: Active, vm: EditorViewModel, menu
                 .onFocusChanged { if (it.isFocused) hadFocus = true else if (hadFocus) { menus.close(); vm.blur(a) } }
                 .onPreviewKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                    val l = layout
+                    if (l != null && (e.key == Key.DirectionUp || e.key == Key.DirectionDown) && !menus.isOpenFor(block.id)) {
+                        // Formatzeichen bleiben stehen (keepMarkers): Text- und Layout-Positionen sind gleich.
+                        val line = l.getLineForOffset(value.selection.start.coerceIn(0, l.layoutInput.text.length))
+                        if (e.key == Key.DirectionUp && line > 0) return@onPreviewKeyEvent false
+                        if (e.key == Key.DirectionDown && line < l.lineCount - 1) return@onPreviewKeyEvent false
+                    }
                     when {
                         vm.handleBlockKey(e, block.id, value, menus) { value = it } -> true
                         e.key == Key.Backspace && value.selection.collapsed && value.selection.start == 0 -> { vm.backspaceAtStart(block.id); true }
                         e.key == Key.Tab && block.kind is MdBlockKind.ListItem -> { vm.indent(block.id, if (e.isShiftPressed) -1 else 1); true }
+                        // Wie die PWA: Tab rückt nur Listen ein; sonst kein Tabzeichen im Text.
+                        e.key == Key.Tab && !isCode -> true
                         else -> vm.handleFormatKey(e)
                     }
                 },
+            onTextLayout = { layout = it },
             textStyle = style,
             cursorBrush = SolidColor(c.accent),
             visualTransformation = transformation,

@@ -28,6 +28,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -132,7 +133,8 @@ internal fun DatabaseView(store: ImpalaStore, pageId: String, onOpenPage: (Strin
     Column(modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(if (db.rows.size == 1) "1 Eintrag" else "${db.rows.size} Einträge", color = c.text2, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
         db.rows.forEach { row ->
-            DbItem(row, db, suggestions, onOpenPage, ::set)
+            // key: Bearbeitungszustand bleibt bei seiner Zeile, wenn Zeilen dazukommen oder sich umsortieren.
+            key(row.page.id) { DbItem(row, db, suggestions, onOpenPage, ::set) }
         }
         val shape = RoundedCornerShape(Radius.lg)
         Row(
@@ -203,7 +205,9 @@ private fun DbField(rowId: String, col: DbColumn, raw: String, suggestions: List
         }
     }
     if (editing && isDate) {
-        val initial = raw.takeIf { it.isNotEmpty() }?.let { LocalDate.parse(it).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli() }
+        // „2024-02-31“ passt aufs Muster, ist aber kein Tag: dann ohne Vorauswahl statt Absturz.
+        val initial = raw.takeIf { it.isNotEmpty() }?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+            ?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli()
         val state = rememberDatePickerState(initialSelectedDateMillis = initial)
         DatePickerDialog(
             onDismissRequest = { editing = false },

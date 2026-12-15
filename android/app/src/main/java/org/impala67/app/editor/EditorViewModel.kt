@@ -211,6 +211,8 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
     // ---- Verlauf ----
 
     internal fun mutate(structural: Boolean, change: (List<MdBlock>) -> List<MdBlock>) {
+        // Vor dem Laden ist `blocks` leer: eine Änderung würde die Seite mit fast nichts überschreiben.
+        if (!loaded) return
         val old = blocks
         val new = change(old)
         if (new == old) return
@@ -343,17 +345,29 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
             activate(id, EditMode.Text, 0)
         } else if (i > 0) {
             val prev = blocks[i - 1]
-            if (prev.isText()) {
+            val prevCode = prev.kind is MdBlockKind.Code
+            if (prev.isText() && !prevCode) {
                 val join = prev.text().length
                 mutate(true) { list -> list.take(i - 1) + prev.withText(prev.text() + b.text()) + list.drop(i + 1) }
                 activate(prev.id, EditMode.Text, join)
             } else {
-                activate(prev.id, EditMode.Select, 0)
+                // Vorgänger ist Code oder Struktur (editor-keys.js): Text wandert nicht hinein; ein leerer
+                // Absatz verschwindet, der Caret geht ans Code-Ende bzw. der Block wird ausgewählt.
+                if (b.text().isEmpty()) mutate(true) { list -> list.filterNot { it.id == id } }
+                if (prevCode) activate(prev.id, EditMode.Text, prev.text().length)
+                else activate(prev.id, EditMode.Select, 0)
             }
         }
     }
 
     fun indent(id: String, delta: Int) {
+        // Einrücken nur unter einen Listenpunkt, höchstens eine Ebene tiefer als er (Notion-Regel, editor-keys.js).
+        if (delta > 0) {
+            val i = blocks.indexOfFirst { it.id == id }
+            val own = (blocks.getOrNull(i)?.kind as? MdBlockKind.ListItem)?.indent ?: return
+            val prev = blocks.getOrNull(i - 1)?.kind as? MdBlockKind.ListItem ?: return
+            if (own > prev.indent) return
+        }
         mutate(true) { list -> list.map { if (it.id == id) it.withIndent(delta) else it } }
         active?.let { activate(it.id, it.mode, cursor) }
     }

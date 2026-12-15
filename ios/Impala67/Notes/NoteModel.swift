@@ -32,6 +32,8 @@ final class NoteModel {
     var caret: Int { selection.location }
     /// Offenes Slash- oder Link-Menü am aktiven Block.
     var menu: MenuQuery?
+    /// Per Esc geschlossener Auslöser („Block:Art:Start“): Weitertippen öffnet ihn nicht wieder (wie die PWA).
+    @ObservationIgnored var menuDismissed: String?
     /// Link-Adresse wird abgefragt (Strg+K bzw. Link-Knopf).
     var linkPrompt: LinkPrompt?
     /// Dateiauswahl für Bild/PDF/Datei ist offen; neue Blöcke folgen hinter `mediaAfter`.

@@ -68,9 +68,11 @@ internal fun EditorViewModel.handleBlockKey(
             true
         } else false
         Key.Backspace -> if (isCode && text.isEmpty()) { turnInto(id, TurnInto.Text); true } else false
-        Key.Delete -> if (atEnd) { joinNext(id); true } else false
-        Key.DirectionUp -> if (sel.collapsed && !text.substring(0, sel.start).contains('\n')) focusNeighbor(id, -1) else false
-        Key.DirectionDown -> if (sel.collapsed && !text.substring(sel.start).contains('\n')) focusNeighbor(id, 1) else false
+        // Im Code wirkt Entf wie im Browser (kein Anhängen des nächsten Blocks).
+        Key.Delete -> if (atEnd && !isCode) { joinNext(id); true } else false
+        // Shift+↑/↓ erweitert die Markierung im Feld, statt den Block zu wechseln.
+        Key.DirectionUp -> if (!e.isShiftPressed && sel.collapsed && !text.substring(0, sel.start).contains('\n')) focusNeighbor(id, -1) else false
+        Key.DirectionDown -> if (!e.isShiftPressed && sel.collapsed && !text.substring(sel.start).contains('\n')) focusNeighbor(id, 1) else false
         else -> false
     }
 }
@@ -89,7 +91,7 @@ private fun EditorViewModel.handleMenuKey(e: KeyEvent, id: String, menus: Editor
     return when (e.key) {
         Key.DirectionDown -> { move(1); true }
         Key.DirectionUp -> { move(-1); true }
-        Key.Escape -> { menus.close(); true }
+        Key.Escape -> { menus.dismiss(); true }
         Key.Enter, Key.NumPadEnter, Key.Tab -> {
             if (slash != null) {
                 val cmd = slashItems(slash.query).getOrNull(menus.slash.selected) ?: return false
@@ -120,7 +122,8 @@ private fun EditorViewModel.joinNext(id: String) {
     val i = blocks.indexOfFirst { it.id == id }
     val b = blocks.getOrNull(i) ?: return
     val next = blocks.getOrNull(i + 1) ?: return
-    if (!next.isText()) return
+    // Code bleibt eigener Block: sein Quelltext wandert nicht in den Absatz.
+    if (!next.isText() || next.kind is MdBlockKind.Code) return
     val join = b.text().length
     mutate(true) { list -> list.take(i) + b.withText(b.text() + next.text()) + list.drop(i + 2) }
     activate(id, EditMode.Text, join)

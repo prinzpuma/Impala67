@@ -75,7 +75,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Teilen / PDF-Druck mit Markdown, Formeln, Bildern | 🟡 nur Klartext | prüfen |
 | Blöcke ziehen (⋮⋮), mit Maus über Grenzen markieren, Dateien droppen | ❌ | 🟡 |
 | Blockfarbe (Bedienung), Farbe wiederholen ⇧⌘H | ❌ | 🟡 |
-| Live-Kürzel `---`, ` ```sprache `, `$$` | 🟡 | ✅ |
 | Markdown-Zeichen ausblenden, sobald Muster vollständig | 🟡 sichtbar | 🟡 abgeblendet |
 | Formel-Popover (Block und Inline) | 🟡 | 🟡 kein Popover |
 | Code: Syntax-Hervorhebung, Sprache ändern | ❌ | ❌ |

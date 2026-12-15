@@ -205,6 +205,17 @@ extension Array where Element == MdBlock {
         return nil
     }
 
+    /// Der Block (Callout, Toggle, Spalten), in dessen Kinderliste `id` steht; nil auf oberster Ebene.
+    func container(of id: String) -> MdBlock? {
+        for b in self {
+            for list in b.childLists {
+                if list.contains(where: { $0.id == id }) { return b }
+                if let hit = list.container(of: id) { return hit }
+            }
+        }
+        return nil
+    }
+
     /// Die Liste, in der `id` steht: oberste Ebene, Kinder eines Callouts/Toggles oder eine Spalte.
     func siblings(of id: String) -> [MdBlock]? {
         if contains(where: { $0.id == id }) { return self }

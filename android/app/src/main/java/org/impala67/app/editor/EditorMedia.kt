@@ -13,13 +13,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import java.io.File
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import org.impala67.app.core.ImpalaStore
 import uniffi.impala_ffi.MdBlockKind
 
@@ -36,11 +40,18 @@ internal enum class MediaKind(val mime: Array<String>) {
 internal fun rememberMediaPick(vm: EditorViewModel, onToast: (String) -> Unit): (String, MediaKind) -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var target by remember { mutableStateOf<String?>(null) }
+    // Saveable: Wird die Activity während der Dateiauswahl neu erzeugt (Drehen, Speicherdruck),
+    // landen die Dateien trotzdem hinter dem richtigen Block statt am Seitenende.
+    var target by rememberSaveable { mutableStateOf<String?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         var after = target
         target = null
         scope.launch {
+            // Nach einer Neuerzeugung lädt die Seite evtl. noch: erst dann einfügen (sonst ginge es verloren).
+            if (uris.isNotEmpty() && withTimeoutOrNull(10_000) { snapshotFlow { vm.loaded }.first { it } } == null) {
+                onToast("Seite nicht geladen – Datei nicht eingefügt.")
+                return@launch
+            }
             for (uri in uris) {
                 val kind = runCatching { storeUri(context, vm.store, uri) }.getOrNull()
                 if (kind == null) { onToast("Datei konnte nicht gelesen werden."); continue }

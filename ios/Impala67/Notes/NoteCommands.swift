@@ -155,10 +155,28 @@ extension NoteModel {
     func updateMenu(_ id: String, text: String, caret: Int) {
         let prefix = (text as NSString).substring(to: caret)
         switch editorTrigger(beforeCaret: prefix) {
-        case .link(let query): open(.link, id, query, caret)
-        case .slash(let query): open(.slash, id, query, caret)
-        case nil: menu = nil
+        case .link(let query):
+            if menuAllowed(id, "[[", caret - query.utf16.count) { open(.link, id, query, caret) } else { menu = nil }
+        case .slash(let query):
+            if menuAllowed(id, "/", caret - query.utf16.count) { open(.slash, id, query, caret) } else { menu = nil }
+        case nil:
+            menuDismissed = nil
+            menu = nil
         }
+    }
+
+    /// Esc: Menü zu und für denselben Auslöser zu lassen.
+    func dismissMenu() {
+        if let m = menu {
+            menuDismissed = "\(m.blockId):\(m.kind == .slash ? "/" : "[["):\(m.end - m.query.utf16.count)"
+        }
+        menu = nil
+    }
+
+    private func menuAllowed(_ id: String, _ kind: String, _ start: Int) -> Bool {
+        let key = "\(id):\(kind):\(start)"
+        if menuDismissed != key { menuDismissed = nil }
+        return menuDismissed == nil
     }
 
     private func open(_ kind: MenuQuery.Kind, _ id: String, _ query: String, _ end: Int) {
@@ -361,10 +379,11 @@ extension NoteModel {
             if menuOpen { pickMenuItem() }
             else if let b = blocks.deep(id), b.isCode { insertAtCaret(id, "  ") }
             else { indent(1) }
-        case .shiftTab: indent(-1)
+        case .shiftTab:
+            if let b = blocks.deep(id), b.isCode { outdentCodeLine(id) } else { indent(-1) }
         case .up: if menuOpen { moveMenuSelection(-1) } else { focusNeighbor(id, -1) }
         case .down: if menuOpen { moveMenuSelection(1) } else { focusNeighbor(id, 1) }
-        case .escape: if menuOpen { menu = nil } else { endEditing() }
+        case .escape: if menuOpen { dismissMenu() } else { endEditing() }
         case .softBreak: insertAtCaret(id, "\n")
         case .deleteForward: joinNext(id)
         case .format(let f): format(f)
@@ -388,10 +407,32 @@ extension NoteModel {
         setTextAt(id, text, start + (s as NSString).length)
     }
 
-    /// ↑ am Anfang bzw. ↓ am Ende: in den Nachbarblock wechseln.
+    /// Shift+Tab im Code: bis zu zwei Leerzeichen am Anfang der Caret-Zeile entfernen (wie die PWA).
+    private func outdentCodeLine(_ id: String) {
+        guard let b = blocks.deep(id) else { return }
+        let ns = b.text as NSString
+        let caret = min(selection.location, ns.length)
+        let lineStart = ns.lineRange(for: NSRange(location: caret, length: 0)).location
+        var n = 0
+        while n < 2, lineStart + n < ns.length, ns.character(at: lineStart + n) == 0x20 { n += 1 }
+        guard n > 0 else { return }
+        let text = ns.replacingCharacters(in: NSRange(location: lineStart, length: n), with: "")
+        setTextAt(id, text, max(lineStart, caret - n))
+    }
+
+    /// ↑ am Anfang bzw. ↓ am Ende: in den Nachbarblock wechseln – am Rand eines Callouts, Toggles oder
+    /// einer Spalte zum Nachbarn des Containers (vorher blieb der Caret dort stecken).
     private func focusNeighbor(_ id: String, _ dir: Int) {
-        guard let (sib, i) = place(id), let n = sib[safe: i + dir], n.isEditable else { return }
-        activate(n.id, at: dir < 0 ? (n.text as NSString).length : 0)
+        var at = id
+        while let (sib, i) = place(at) {
+            if let n = sib[safe: i + dir] {
+                guard n.isEditable else { return }
+                activate(n.id, at: dir < 0 ? (n.text as NSString).length : 0)
+                return
+            }
+            guard let parent = blocks.container(of: at) else { return }
+            at = parent.id
+        }
     }
 
     /// Entf am Blockende: den nächsten Textblock anhängen.
