@@ -142,8 +142,13 @@ export function downscalePixels(pix, w, h) {
 	return { data: out, width: w, height: h };
 }
 
-// Bildaufbereitung (Farbe / Graustufen / S/W / Foto) liegt in heft-scan-enhance.js.
-export { applyScanModePixels } from "./heft-scan-enhance.js";
+// Bildaufbereitung (Farbe / Graustufen / S/W / Foto) rechnet der Rust-Kern (core/impala-scan), dieselbe
+// wie in der Android-App. core = CORE aus rust-core.js; der Worker lädt ihn selbst nach.
+export function applyScanModePixels(core, pix, mode) {
+	const data = new Uint8Array(pix.data.buffer, pix.data.byteOffset, pix.data.byteLength);
+	const out = core.scanFilter(data, pix.width, pix.height, mode);
+	return { data: new Uint8ClampedArray(out.buffer, out.byteOffset, out.byteLength), width: pix.width, height: pix.height };
+}
 
 // ---------- Drehung ----------
 

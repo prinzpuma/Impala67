@@ -47,6 +47,10 @@ opt-level = 3
 [profile.release.package.impala-heft]
 opt-level = 3
 
+# Dokument-Scanner: rechnet über alle Bildpunkte (mehrere Millionen je Seite).
+[profile.release.package.impala-scan]
+opt-level = 3
+
 # Inline-Markdown läuft je Textblock bei jedem Editor-Rendern.
 [profile.release.package.impala-markdown]
 opt-level = 3

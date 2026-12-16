@@ -17,6 +17,7 @@ mod learning_time;
 mod lehrer;
 mod markdown;
 mod model;
+mod scan;
 mod search;
 mod srs;
 mod sync;

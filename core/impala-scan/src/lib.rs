@@ -1,6 +1,7 @@
 pub mod detect;
 pub mod enhance;
 pub mod geom;
+mod paper;
 pub mod quality;
 pub mod types;
 pub mod warp;

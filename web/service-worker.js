@@ -202,7 +202,6 @@ const APP_FILES = [
 	"./heft-scan.js",
 	"./heft-scan-pixels.js",
 	"./heft-scan-detect.js",
-	"./heft-scan-enhance.js",
 	"./heft-scan-worker.js",
 	"./heft-scanner-ui.js",
 	"./scan-ocr.js",

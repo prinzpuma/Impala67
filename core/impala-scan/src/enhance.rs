@@ -1,366 +1,177 @@
+//! Bildaufbereitung des Dokument-Scanners für PWA und native Apps.
+//!
+//! Farbe / Graustufen / S/W:
+//! 1. Licht schätzen (`paper.rs`) und herausdividieren → Schatten, Lichtverlauf und Farbstich
+//!    verschwinden, Papier ≈ 1,0.
+//! 2. Tonkurve auf die **Helligkeit**, alle drei Kanäle mit demselben Faktor – je Kanal einzeln
+//!    würde der Farbton kippen. Neutrale Punkte bekommen die kräftige Kurve (Papier weiß, Schrift
+//!    dunkel), farbige eine sanfte.
+//! 3. S/W: weiche Schwelle nach Otsu zwischen Tinte und Papier.
+//!
+//! Gerechnet wird zeilenweise mit drei Zeilen Puffer statt mit Kopien des ganzen Bilds.
+
+use crate::paper::{Blocks, luma, luma_u8, smoothstep};
 use crate::types::{RgbaImage, ScanMode};
 
-const NB: usize = 1024;
-const NMAX: f32 = 1.25;
+/// Helligkeitsstufe, die dem Papier (1,0) entspricht; darüber bleibt Reserve bis 1,27.
+const ONE: f32 = 200.0;
+/// Weißpunkt knapp unter dem Papier: höher bliebe Papierstruktur stehen, tiefer verschwände blasser Bleistift.
+const WHITE: f32 = 0.9;
+const GAMMA: f32 = 1.15;
+const SOFT_GAMMA: f32 = 0.9;
+/// Buntheit (größter minus kleinster Kanal), ab der die sanfte Kurve beginnt bzw. ganz gilt.
+const CHROMA: (f32, f32) = (0.03, 0.15);
+/// Kameras liefern gedruckte Farben zu matt; so stark wird auf farbigen Stellen nachgesättigt.
+const SATURATION: f32 = 1.3;
+
+type Lut = [f32; 256];
 
 #[inline]
 fn clamp255(v: f32) -> u8 {
     v.round().clamp(0.0, 255.0) as u8
 }
 
-#[inline]
-fn qn(v: f32) -> u16 {
-    ((v / NMAX * (NB as f32 - 1.0)) as i32).clamp(0, (NB - 1) as i32) as u16
-}
-
-#[inline]
-fn luma_u8(r: u8, g: u8, b: u8) -> usize {
-    ((r as u32 * 77 + g as u32 * 150 + b as u32 * 29) >> 8) as usize
-}
-
-#[inline]
-fn sort3(a: u16, b: u16, c: u16) -> [u16; 3] {
-    let (a, b) = (a.min(b), a.max(b));
-    let (b, c) = (b.min(c), b.max(c));
-    let (a, b) = (a.min(b), a.max(b));
-    [a, b, c]
-}
-
-#[inline]
-fn med3(a: u16, b: u16, c: u16) -> u16 {
-    a.min(b).max(a.max(b).min(c))
-}
-
-#[inline]
-fn med9_cols(c0: [u16; 3], c1: [u16; 3], c2: [u16; 3]) -> u16 {
-    let lo = c0[0].max(c1[0]).max(c2[0]);
-    let mid = med3(c0[1], c1[1], c2[1]);
-    let hi = c0[2].min(c1[2]).min(c2[2]);
-    med3(lo, mid, hi)
-}
-
-#[inline]
-fn bilerp_rgb(
-    c00: [f32; 3],
-    c01: [f32; 3],
-    c10: [f32; 3],
-    c11: [f32; 3],
-    dx: f32,
-    dy: f32,
-) -> [f32; 3] {
-    let inv_dx = 1.0 - dx;
-    let inv_dy = 1.0 - dy;
-    [0, 1, 2].map(|c| {
-        (c00[c] * inv_dx * inv_dy
-            + c01[c] * dx * inv_dy
-            + c10[c] * inv_dx * dy
-            + c11[c] * dx * dy)
-            .max(24.0)
-    })
-}
-
-struct PaperMap {
-    cells: Vec<[f32; 3]>,
-    bw: usize,
-    bh: usize,
-    block_size: usize,
-}
-
-fn filter3x3(src: &[f32], dst: &mut [f32], bw: usize, bh: usize, use_max: bool) {
-    for y in 0..bh {
-        let r0 = &src[y.saturating_sub(1) * bw..][..bw];
-        let r1 = &src[y * bw..][..bw];
-        let r2 = &src[(y + 1).min(bh - 1) * bw..][..bw];
-        let out = &mut dst[y * bw..][..bw];
-
-        for (x, slot) in out.iter_mut().enumerate() {
-            let xm = x.saturating_sub(1);
-            let xp = (x + 1).min(bw - 1);
-            let vals = [
-                r0[xm], r0[x], r0[xp], r1[xm], r1[x], r1[xp], r2[xm], r2[x], r2[xp],
-            ];
-            *slot = if use_max {
-                vals.into_iter().fold(0.0f32, f32::max)
-            } else {
-                vals.into_iter().sum::<f32>() / 9.0
-            };
-        }
-    }
-}
-
-fn smooth_channel(src: &mut [f32], buf: &mut [f32], bw: usize, bh: usize) {
-    filter3x3(src, buf, bw, bh, true);
-    filter3x3(buf, src, bw, bh, false);
-    filter3x3(src, buf, bw, bh, false);
-    src.copy_from_slice(buf);
-}
-
-fn paper_map(pix: &RgbaImage) -> PaperMap {
-    let w = pix.width as usize;
-    let h = pix.height as usize;
-    let d = &pix.data;
-
-    let block_size = 8.max(((w.min(h) as f32 / 40.0).round()) as usize);
-    let bw = 2.max(w.div_ceil(block_size));
-    let bh = 2.max(h.div_ceil(block_size));
-    let len = bw * bh;
-
-    let mut mr = vec![0.0f32; len];
-    let mut mg = vec![0.0f32; len];
-    let mut mb = vec![0.0f32; len];
-    let mut bins = [[0u32; 4]; 256]; // [count, r_sum, g_sum, b_sum]
-
-    for by in 0..bh {
-        let y0 = by * block_size;
-        let y1 = (y0 + block_size).min(h);
-        if y0 >= y1 {
-            continue;
-        }
-        for bx in 0..bw {
-            let x0 = bx * block_size;
-            let x1 = (x0 + block_size).min(w);
-            if x0 >= x1 {
-                continue;
-            }
-
-            bins.fill([0; 4]);
-            let mut n = 0u32;
-
-            for y in (y0..y1).step_by(2) {
-                let row = &d[y * w * 4..];
-                for px in row[x0 * 4..x1 * 4].as_chunks::<4>().0.iter().step_by(2) {
-                    let b = &mut bins[luma_u8(px[0], px[1], px[2])];
-                    b[0] += 1;
-                    b[1] += px[0] as u32;
-                    b[2] += px[1] as u32;
-                    b[3] += px[2] as u32;
-                    n += 1;
-                }
-            }
-
-            let target_n = (n as f32 * 0.3) as u32;
-            let (mut acc, mut r_sum, mut g_sum, mut b_sum) = (0u32, 0u32, 0u32, 0u32);
-            for &[cnt, r, g, b] in bins.iter().rev() {
-                acc += cnt;
-                r_sum += r;
-                g_sum += g;
-                b_sum += b;
-                if acc >= target_n {
-                    break;
-                }
-            }
-
-            let o = by * bw + bx;
-            let count = acc.max(1) as f32;
-            mr[o] = r_sum as f32 / count;
-            mg[o] = g_sum as f32 / count;
-            mb[o] = b_sum as f32 / count;
-        }
-    }
-
-    let mut scratch = vec![0.0f32; len];
-    smooth_channel(&mut mr, &mut scratch, bw, bh);
-    smooth_channel(&mut mg, &mut scratch, bw, bh);
-    smooth_channel(&mut mb, &mut scratch, bw, bh);
-
-    let cells = (0..len).map(|i| [mr[i], mg[i], mb[i]]).collect();
-    PaperMap { cells, bw, bh, block_size }
-}
-
+/// „Foto“: Kontrast über 2 %/98 % der Helligkeit strecken, kanalgleich.
 fn enhance_photo(pix: &mut RgbaImage) {
-    let px = &mut pix.data;
-    let total = px.len() / 4;
-    if total == 0 {
-        return;
-    }
-
+    let px = pix.data.as_chunks_mut::<4>().0;
     let mut hist = [0u32; 256];
-    for p in px.as_chunks::<4>().0 {
-        hist[luma_u8(p[0], p[1], p[2])] += 1;
+    for p in px.iter() {
+        hist[luma_u8(p)] += 1;
     }
+    let limit = (px.len() as f32 * 0.02) as u32;
+    let reach = |acc: &mut u32, c: u32| {
+        *acc += c;
+        *acc >= limit
+    };
+    let (mut lo_acc, mut hi_acc) = (0, 0);
+    let lo = hist.iter().position(|&c| reach(&mut lo_acc, c)).unwrap_or(0) as f32;
+    let hi = hist.iter().rposition(|&c| reach(&mut hi_acc, c)).unwrap_or(255) as f32;
 
-    let limit = (total as f32 * 0.02) as u32;
-    let mut acc = 0u32;
-    let lo = hist
-        .iter()
-        .position(|&c| {
-            acc += c;
-            acc >= limit
-        })
-        .unwrap_or(0);
-
-    acc = 0;
-    let hi = hist
-        .iter()
-        .rposition(|&c| {
-            acc += c;
-            acc >= limit
-        })
-        .unwrap_or(255);
-
-    let span = (hi as f32 - lo as f32).max(1.0);
-    let mut lut = [0u8; 256];
-    for (v, item) in lut.iter_mut().enumerate() {
-        *item = clamp255((v as f32 - lo as f32) * 255.0 / span);
-    }
-
-    for p in px.as_chunks_mut::<4>().0 {
-        p[0] = lut[p[0] as usize];
-        p[1] = lut[p[1] as usize];
-        p[2] = lut[p[2] as usize];
-    }
-}
-
-fn normalize_pixels(
-    pix: &RgbaImage,
-    bg: &PaperMap,
-    hist: &mut [u32; NB],
-    mut on_pixel: impl FnMut(f32, f32, f32, u16),
-) {
-    let w = pix.width as usize;
-    let h = pix.height as usize;
-    let b_size = bg.block_size as f32;
-    let max_col = (bg.bw as f32 - 1.001).max(0.0);
-    let max_row = (bg.bh as f32 - 1.001).max(0.0);
-
-    let col_lut: Vec<(usize, f32)> = (0..w)
-        .map(|x| {
-            let f = ((x as f32 + 0.5) / b_size - 0.5).clamp(0.0, max_col);
-            (f as usize, f - f.floor())
-        })
-        .collect();
-
-    for (y, row_px) in pix.data.chunks_exact(w * 4).take(h).enumerate() {
-        let fy = ((y as f32 + 0.5) / b_size - 0.5).clamp(0.0, max_row);
-        let y0 = fy as usize;
-        let dy = fy - y0 as f32;
-        let r0 = &bg.cells[y0 * bg.bw..];
-        let r1 = &bg.cells[(y0 + 1) * bg.bw..];
-
-        for (px, &(x0, dx)) in row_px.as_chunks::<4>().0.iter().zip(&col_lut) {
-            let [pr, pg, pb] = bilerp_rgb(r0[x0], r0[x0 + 1], r1[x0], r1[x0 + 1], dx, dy);
-            let r = px[0] as f32 / pr;
-            let g = px[1] as f32 / pg;
-            let b = px[2] as f32 / pb;
-            let l = qn(r * 0.299 + g * 0.587 + b * 0.114);
-            hist[l as usize] += 1;
-            on_pixel(r, g, b, l);
+    let span = (hi - lo).max(1.0);
+    let lut: [u8; 256] = std::array::from_fn(|v| clamp255((v as f32 - lo) * 255.0 / span));
+    for p in px {
+        for v in &mut p[..3] {
+            *v = lut[*v as usize];
         }
     }
 }
 
-fn otsu_threshold(tone: &[f32; NB], hist: &[u32; NB]) -> f64 {
+/// Teilt Bildzeilen durch das Licht: Papier ≈ 1,0.
+struct Normalizer {
+    gain: Vec<[f32; 3]>,
+    row_gain: Vec<[f32; 3]>,
+    cols: usize,
+    rows: usize,
+    size: usize,
+}
+
+impl Normalizer {
+    fn new(blocks: &Blocks, light: &[[f32; 3]]) -> Self {
+        Self {
+            gain: light.iter().map(|c| c.map(|v| 1.0 / v)).collect(),
+            row_gain: vec![[0.0; 3]; blocks.cols],
+            cols: blocks.cols,
+            rows: blocks.rows,
+            size: blocks.size,
+        }
+    }
+
+    /// Zeile `y`: Farben nach `color`, Helligkeit (`ONE` = Papier) nach `lum`.
+    fn row(&mut self, y: usize, src: &[u8], color: &mut [[f32; 3]], lum: &mut [u8]) {
+        let size = self.size as f32;
+        let fy = ((y as f32 + 0.5) / size - 0.5).clamp(0.0, self.rows as f32 - 1.001);
+        let (y0, dy) = (fy as usize, fy.fract());
+        let (a, b) = self.gain[y0 * self.cols..(y0 + 2) * self.cols].split_at(self.cols);
+        for ((g, a), b) in self.row_gain.iter_mut().zip(a).zip(b) {
+            *g = [0, 1, 2].map(|k| a[k] + (b[k] - a[k]) * dy);
+        }
+
+        // Blockweise linear weiterzählen statt je Punkt neu nachzuschlagen. Rand: erster und
+        // letzter halber Block haben konstantes Licht.
+        let src = src.as_chunks::<4>().0;
+        let w = src.len();
+        let half = self.size / 2;
+        let last = self.cols - 1;
+        let mut x = 0;
+        let mut block = 0; // 0 = linker Rand, danach Strecke von Blockmitte block-1 nach block
+        while x < w {
+            let end = if block > last { w } else { (half + block * self.size).min(w) };
+            let to = self.row_gain[block.min(last)];
+            let from = self.row_gain[block.saturating_sub(1).min(last)];
+            let step = [0, 1, 2].map(|k| (to[k] - from[k]) / size);
+            let start = x as f32 + 0.5 - (block as f32 - 0.5) * size;
+            let mut g = [0, 1, 2].map(|k| from[k] + step[k] * start);
+            for ((p, c), l) in src[x..end].iter().zip(&mut color[x..end]).zip(&mut lum[x..end]) {
+                *c = [p[0] as f32 * g[0], p[1] as f32 * g[1], p[2] as f32 * g[2]];
+                *l = (luma(*c) * ONE) as u8;
+                for k in 0..3 {
+                    g[k] += step[k];
+                }
+            }
+            x = end;
+            block += 1;
+        }
+    }
+}
+
+/// 3×3-Median der Helligkeit: entfernt einzelne dunkle Papierfasern (1–2 Punkte), Striche sind breiter.
+fn median_row(rows: &[Vec<u8>; 3], out: &mut [u8]) {
+    let sort = |x: usize| {
+        let (a, b, c) = (rows[0][x], rows[1][x], rows[2][x]);
+        let (a, b) = (a.min(b), a.max(b));
+        let (b, c) = (b.min(c), b.max(c));
+        [a.min(b), a.max(b), c]
+    };
+    let mid = |a: u8, b: u8, c: u8| a.min(b).max(a.max(b).min(c));
+    let last = out.len() - 1;
+    let mut a = sort(0);
+    let mut b = a;
+    for (x, o) in out.iter_mut().enumerate() {
+        let c = sort((x + 1).min(last));
+        *o = mid(a[0].max(b[0]).max(c[0]), mid(a[1], b[1], c[1]), a[2].min(b[2]).min(c[2]));
+        a = b;
+        b = c;
+    }
+}
+
+fn percentile(hist: &[u32; 256], p: f32) -> f32 {
+    let limit = (hist.iter().sum::<u32>() as f32 * p) as u32;
+    let mut acc = 0;
+    let v = hist.iter().position(|&c| {
+        acc += c;
+        acc >= limit
+    });
+    v.unwrap_or(255) as f32 / ONE
+}
+
+fn curve(black: f32, white: f32, gamma: f32) -> Lut {
+    std::array::from_fn(|v| ((v as f32 / ONE - black) / (white - black)).clamp(0.0, 1.0).powf(gamma))
+}
+
+/// Weiche Schwelle nach Otsu auf der Tonkurve, begrenzt, damit fast leere Seiten nicht kippen.
+fn threshold_curve(tone: Lut, hist: &[u32; 256]) -> Lut {
     let mut th = [0.0f64; 256];
     for (&t, &count) in tone.iter().zip(hist) {
         th[clamp255(t * 255.0) as usize] += count as f64;
     }
-
-    let mut sum = 0.0f64;
-    let mut tot = 0.0f64;
-    for (v, &val) in th.iter().enumerate() {
-        sum += v as f64 * val;
-        tot += val;
-    }
-
-    let mut s_b = 0.0f64;
-    let mut w_b = 0.0f64;
-    let mut best = 0.0f64;
-    let mut thresh = 180.0f64;
-
-    for (v, &val) in th.iter().enumerate() {
-        w_b += val;
-        if w_b == 0.0 {
+    let total: f64 = th.iter().sum();
+    let sum: f64 = th.iter().enumerate().map(|(v, n)| v as f64 * n).sum();
+    let (mut s_dark, mut n_dark, mut best, mut split) = (0.0, 0.0, 0.0, 180.0);
+    for (v, &n) in th.iter().enumerate() {
+        n_dark += n;
+        s_dark += v as f64 * n;
+        let n_light = total - n_dark;
+        if n_dark == 0.0 || n_light <= 0.0 {
             continue;
         }
-        let w_f = tot - w_b;
-        if w_f == 0.0 {
-            break;
-        }
-        s_b += v as f64 * val;
-        let m_b = s_b / w_b;
-        let m_f = (sum - s_b) / w_f;
-        let between = w_b * w_f * (m_b - m_f) * (m_b - m_f);
+        let between = n_dark * n_light * (s_dark / n_dark - (sum - s_dark) / n_light).powi(2);
         if between > best {
             best = between;
-            thresh = v as f64;
+            split = v as f64;
         }
     }
-
-    (thresh + 12.0).clamp(120.0, 215.0)
-}
-
-fn build_lut(mode: ScanMode, tone: &[f32; NB], hist: &[u32; NB]) -> [u8; NB] {
-    let mut lut = [0u8; NB];
-    if mode == ScanMode::Bw {
-        let thresh = otsu_threshold(tone, hist);
-        let lo = (thresh - 18.0) as f32;
-        for (dst, &tv) in lut.iter_mut().zip(tone) {
-            let t = (tv * 255.0 - lo) / 36.0;
-            let s = if t <= 0.0 {
-                0.0
-            } else if t >= 1.0 {
-                1.0
-            } else {
-                t * t * (3.0 - 2.0 * t)
-            };
-            *dst = clamp255(s * 255.0);
-        }
-    } else {
-        // Gray
-        for (dst, &tv) in lut.iter_mut().zip(tone) {
-            *dst = clamp255(tv * 255.0);
-        }
-    }
-    lut
-}
-
-fn apply_rgb_median(qrgb: &[[u16; 3]], lut: &[u8; NB], w: usize, h: usize, dst: &mut [u8]) {
-    let sort3_rgb = |a: [u16; 3], b: [u16; 3], c: [u16; 3]| {
-        [
-            sort3(a[0], b[0], c[0]),
-            sort3(a[1], b[1], c[1]),
-            sort3(a[2], b[2], c[2]),
-        ]
-    };
-
-    for (y, row_out) in dst.chunks_exact_mut(w * 4).take(h).enumerate() {
-        let rm = &qrgb[y.saturating_sub(1) * w..][..w];
-        let rc = &qrgb[y * w..][..w];
-        let rp = &qrgb[(y + 1).min(h - 1) * w..][..w];
-
-        let mut c0 = sort3_rgb(rm[0], rc[0], rp[0]);
-        let mut c1 = c0;
-        for (x, px) in row_out.as_chunks_mut::<4>().0.iter_mut().enumerate() {
-            let xp = (x + 1).min(w - 1);
-            let c2 = sort3_rgb(rm[xp], rc[xp], rp[xp]);
-            px[0] = lut[med9_cols(c0[0], c1[0], c2[0]) as usize];
-            px[1] = lut[med9_cols(c0[1], c1[1], c2[1]) as usize];
-            px[2] = lut[med9_cols(c0[2], c1[2], c2[2]) as usize];
-            c0 = c1;
-            c1 = c2;
-        }
-    }
-}
-
-fn apply_luma_median(ql: &[u16], lut: &[u8; NB], w: usize, h: usize, dst: &mut [u8]) {
-    for (y, row_out) in dst.chunks_exact_mut(w * 4).take(h).enumerate() {
-        let rm = &ql[y.saturating_sub(1) * w..][..w];
-        let rc = &ql[y * w..][..w];
-        let rp = &ql[(y + 1).min(h - 1) * w..][..w];
-
-        let mut c0 = sort3(rm[0], rc[0], rp[0]);
-        let mut c1 = c0;
-        for (x, px) in row_out.as_chunks_mut::<4>().0.iter_mut().enumerate() {
-            let xp = (x + 1).min(w - 1);
-            let c2 = sort3(rm[xp], rc[xp], rp[xp]);
-            let val = lut[med9_cols(c0, c1, c2) as usize];
-            px[0] = val;
-            px[1] = val;
-            px[2] = val;
-            c0 = c1;
-            c1 = c2;
-        }
-    }
+    let lo = ((split + 12.0).clamp(120.0, 215.0) - 18.0) as f32;
+    tone.map(|t| smoothstep(lo, lo + 36.0, t * 255.0))
 }
 
 /// Wendet den gewählten Scan-Modus (Farbe, S/W, Graustufen, Foto) auf ein Bild an.
@@ -369,81 +180,95 @@ pub fn apply_scan_mode_pixels(pix: &mut RgbaImage, mode: ScanMode) {
         enhance_photo(pix);
         return;
     }
-
-    let w = pix.width as usize;
-    let h = pix.height as usize;
+    let (w, h) = (pix.width as usize, pix.height as usize);
     if w == 0 || h == 0 {
         return;
     }
+    let stride = w * 4;
 
-    let n = w * h;
-    let bg = paper_map(pix);
-    let denoise = w.min(h) >= 1000;
-    let mut hist = [0u32; NB];
+    let blocks = Blocks::of(pix);
+    let found = if mode == ScanMode::Bw { Some(blocks.local()) } else { blocks.light() };
+    let has_paper = found.is_some();
+    // Dunkle Folie oder ganzseitiges Foto: gleichmäßig aufhellen statt Papier zu erfinden
+    let light = found.unwrap_or_else(|| vec![[blocks.top; 3]; blocks.cols * blocks.rows]);
+    let mut norm = Normalizer::new(&blocks, &light);
 
-    let (qrgb, ql) = if mode == ScanMode::Color {
-        let mut qrgb = Vec::with_capacity(n);
-        normalize_pixels(pix, &bg, &mut hist, |r, g, b, _| {
-            qrgb.push([qn(r), qn(g), qn(b)]);
-        });
-        (qrgb, Vec::new())
-    } else {
-        let mut ql = Vec::with_capacity(n);
-        normalize_pixels(pix, &bg, &mut hist, |_, _, _, l| {
-            ql.push(l);
-        });
-        (Vec::new(), ql)
-    };
+    let mut color = [vec![[0.0f32; 3]; w], vec![[0.0f32; 3]; w]];
+    let mut lum = [vec![0u8; w], vec![0u8; w], vec![0u8; w]];
 
-    let pct = |p: f32| -> usize {
-        let mut acc = 0u32;
-        let limit = (n as f32 * p) as u32;
-        hist.iter()
-            .position(|&count| {
-                acc += count;
-                acc >= limit
-            })
-            .unwrap_or(NB - 1)
-    };
-
-    let paper = pct(0.5) as f32;
-    let ink = (pct(0.01) as f32).min(paper * 0.6);
-    let white = paper * 0.92;
-    let black = ink * 0.85;
-    let span = (white - black).max(1.0);
-
-    let mut tone = [0.0f32; NB];
-    for (v, item) in tone.iter_mut().enumerate() {
-        let t = (v as f32 - black) / span;
-        *item = if t <= 0.0 {
-            0.0
-        } else if t >= 1.0 {
-            1.0
-        } else {
-            t.powf(1.5)
-        };
+    // Tonkurven aus einer Stichprobe (jede 4. Zeile)
+    let mut hist = [0u32; 256];
+    for y in (0..h).step_by(4) {
+        norm.row(y, &pix.data[y * stride..][..stride], &mut color[0], &mut lum[0]);
+        for &v in &lum[0] {
+            hist[v as usize] += 1;
+        }
     }
+    let ink = percentile(&hist, 0.01);
+    let (hard, soft) = if mode == ScanMode::Bw {
+        let paper = percentile(&hist, 0.5).max(0.1);
+        let tone = curve(ink.min(paper * 0.6) * 0.85, paper * 0.92, 1.5);
+        (threshold_curve(tone, &hist), [0.0; 256])
+    } else {
+        let black = (ink * 0.6).min(0.45);
+        let soft_black = black * 0.8;
+        let hard = if has_paper { curve(black, WHITE, GAMMA) } else { curve(black, 1.0, SOFT_GAMMA) };
+        let soft =
+            std::array::from_fn(|v| ((v as f32 / ONE - soft_black) / (1.0 - soft_black)).max(0.0).powf(SOFT_GAMMA));
+        (hard, soft)
+    };
+    // Je Punkt nur nachschlagen: Anteil der sanften Kurve nach Buntheit, Kehrwert der Helligkeit
+    let blend: Lut = std::array::from_fn(|v| smoothstep(CHROMA.0, CHROMA.1, v as f32 / ONE));
+    let inverse: Lut = std::array::from_fn(|v| 1.0 / (v as f32 / ONE).max(0.02));
 
-    let lut = build_lut(mode, &tone, &hist);
+    // Körnung nur bei großen Scans filtern. In kleinen Bildern sind Striche ~1 Punkt breit, der
+    // Median würde echte Schrift löschen.
+    let denoise = w.min(h) >= 1000;
+    let mut smooth = vec![0u8; w];
 
-    if mode == ScanMode::Color {
-        if denoise {
-            apply_rgb_median(&qrgb, &lut, w, h, &mut pix.data);
+    norm.row(0, &pix.data[..stride], &mut color[0], &mut lum[1]);
+    lum[0] = lum[1].clone();
+    for y in 0..h {
+        if y + 1 < h {
+            norm.row(y + 1, &pix.data[(y + 1) * stride..][..stride], &mut color[1], &mut lum[2]);
         } else {
-            for (px, &[r, g, b]) in pix.data.as_chunks_mut::<4>().0.iter_mut().zip(&qrgb) {
-                px[0] = lut[r as usize];
-                px[1] = lut[g as usize];
-                px[2] = lut[b as usize];
+            lum[2] = lum[1].clone();
+        }
+        if denoise {
+            median_row(&lum, &mut smooth);
+        } else {
+            smooth.copy_from_slice(&lum[1]);
+        }
+
+        let out = pix.data[y * stride..][..stride].as_chunks_mut::<4>().0;
+        if mode == ScanMode::Bw {
+            for (px, &m) in out.iter_mut().zip(&smooth) {
+                px[..3].fill(clamp255(hard[m as usize] * 255.0));
+            }
+        } else {
+            for (((px, c), &m), &l) in out.iter_mut().zip(&color[0]).zip(&smooth).zip(&lum[1]) {
+                let chroma = c[0].max(c[1]).max(c[2]) - c[0].min(c[1]).min(c[2]);
+                let share = blend[(chroma * ONE) as u8 as usize];
+                let tone = hard[m as usize];
+                // Der größte Teil jeder Seite: leeres Papier
+                if share == 0.0 && tone >= 1.0 {
+                    px[..3].fill(255);
+                    continue;
+                }
+                let value = tone + (soft[m as usize] - tone) * share;
+                if mode == ScanMode::Gray {
+                    px[..3].fill((value * 255.0 + 0.5) as u8);
+                    continue;
+                }
+                let base = l as f32 / ONE;
+                let gain = value * inverse[l as usize] * 255.0;
+                let sat = 1.0 + (SATURATION - 1.0) * share;
+                for k in 0..3 {
+                    px[k] = ((base + (c[k] - base) * sat) * gain + 0.5) as u8;
+                }
             }
         }
-    } else if denoise {
-        apply_luma_median(&ql, &lut, w, h, &mut pix.data);
-    } else {
-        for (px, &l) in pix.data.as_chunks_mut::<4>().0.iter_mut().zip(&ql) {
-            let val = lut[l as usize];
-            px[0] = val;
-            px[1] = val;
-            px[2] = val;
-        }
+        color.swap(0, 1);
+        lum.rotate_left(1);
     }
 }

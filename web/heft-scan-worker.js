@@ -12,6 +12,10 @@ import {
 	lumStatsPixels, toGray,
 } from "./heft-scan-pixels.js";
 
+// Kern erst bei Bedarf laden (top-level await), sonst ginge die erste Nachricht verloren.
+const coreReady = import("./rust-core.js");
+coreReady.catch(() => { /* Fehler meldet processJob; Erkennung läuft ohne Kern */ });
+
 const mk = (w, h) => new OffscreenCanvas(w, h);
 
 // Wie detectQuad im Hauptthread: unsicher oder fehlerhaft → ganzes Bild.
@@ -35,7 +39,8 @@ async function processJob({ bitmap, sw, sh, quad, mode, rot }) {
 	const src = prepareSource(bitmap, sw, sh, quad, SCAN_SOURCE_MAX, mk);
 	if (bitmap.close) bitmap.close();
 	let pix = warpPixels(src.pixels, src.quad);
-	applyScanModePixels(pix, mode);
+	const { CORE } = await coreReady;
+	pix = applyScanModePixels(CORE, pix, mode);
 	pix = rotatePixels(pix, rot || 0);
 	const quality = scanQualityPixels(pix);
 	const blob = await writePixels(pix, mk).convertToBlob({ type: "image/jpeg", quality: SCAN_JPEG_QUALITY });

@@ -10,6 +10,7 @@ import {
 	applyScanModePixels, rotatePixels, lumStatsPixels, scanQualityPixels, toGray,
 	detectSizes, detectQuadPixels, fullQuadPixels, quadArea, isConvex,
 } from "./heft-scan-pixels.js";
+import { CORE } from "./rust-core.js";
 
 export const SCANCORE = (() => {
 	// Pipeline wie GoodNotes/Office Lens: Aufnahme → Blatt-Erkennung → perspektivische
@@ -153,7 +154,7 @@ export const SCANCORE = (() => {
 		await tick();
 		let pix = warpPixels(src.pixels, src.quad);
 		await tick();
-		applyScanModePixels(pix, mode);
+		pix = applyScanModePixels(CORE, pix, mode);
 		await tick();
 		pix = rotatePixels(pix, rot || 0);
 		const quality = scanQualityPixels(pix);

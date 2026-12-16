@@ -96,6 +96,18 @@ pub enum ScanMode {
     Photo,
 }
 
+impl ScanMode {
+    /// Name wie in den Oberflächen (`color`, `bw`, `gray`, `photo`); Unbekanntes gilt als Farbe.
+    pub fn from_name(name: &str) -> Self {
+        match name {
+            "bw" => Self::Bw,
+            "gray" => Self::Gray,
+            "photo" => Self::Photo,
+            _ => Self::Color,
+        }
+    }
+}
+
 /// Drehung im Uhrzeigersinn in 90°-Schritten.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Rotation {

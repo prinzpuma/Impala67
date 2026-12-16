@@ -1119,6 +1119,7 @@ dependencies = [
  "impala-markdown",
  "impala-model",
  "impala-net",
+ "impala-scan",
  "impala-search",
  "impala-sort",
  "impala-srs",

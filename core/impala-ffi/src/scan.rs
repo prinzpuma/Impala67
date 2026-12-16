@@ -93,13 +93,7 @@ pub fn scan_detect(img: ScanImage) -> Result<ScanDetection, ScanFailure> {
 pub fn scan_process(img: ScanImage, corners: Vec<f64>, mode: String, rotation: i32) -> Result<ScanImage, ScanFailure> {
     let pix = image(img)?;
     let mut out = warp_pixels(&pix, &quad_of(&corners)?);
-    let m = match mode.as_str() {
-        "bw" => ScanMode::Bw,
-        "gray" => ScanMode::Gray,
-        "photo" => ScanMode::Photo,
-        _ => ScanMode::Color,
-    };
-    apply_scan_mode_pixels(&mut out, m);
+    apply_scan_mode_pixels(&mut out, ScanMode::from_name(&mode));
     let out = rotate_pixels(&out, Rotation::from_steps(rotation));
     Ok(ScanImage { width: out.width, height: out.height, rgba: out.data })
 }
