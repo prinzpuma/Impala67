@@ -90,7 +90,10 @@ fun DrawScope.drawHeftImages(images: List<HeftImage>, bitmaps: Map<String, Image
 
 private const val TEXT_LH = 1.4f
 private const val TEXT_PAD = 10f
+private val WHITESPACE = Regex("\\s+")
 private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+private data class WrapKey(val text: String, val size: Float, val maxW: Float)
+private val wrapCache = LruCache<WrapKey, List<String>>(256)
 
 /** Textfelder wie `drawTextBox` (heft.js): Umbruch an Wörtern in Feldbreite, Zeilenhöhe 1,4. */
 fun DrawScope.drawHeftTexts(texts: List<HeftText>, k: Float) {
@@ -105,7 +108,7 @@ fun DrawScope.drawHeftTexts(texts: List<HeftText>, k: Float) {
             textPaint.color = HeftPalette.parse(t.color ?: "#1c1c1e")
             val maxW = maxOf(60f, (t.w ?: 400.0).toFloat() - TEXT_PAD * 2)
             val baseline = -textPaint.fontMetrics.ascent
-            wrapLines(t.text, maxW).forEachIndexed { i, line ->
+            wrapLines(t.text, size, maxW).forEachIndexed { i, line ->
                 nc.drawText(line, t.x.toFloat() + TEXT_PAD, t.y.toFloat() + TEXT_PAD + i * size * TEXT_LH + baseline, textPaint)
             }
         }
@@ -116,15 +119,18 @@ fun DrawScope.drawHeftTexts(texts: List<HeftText>, k: Float) {
 /** Höhe eines Textfelds in Seiteneinheiten wie `drawTextBox` (`t.h`): Zeilen × Zeilenhöhe + Rand. */
 fun heftTextHeight(t: HeftText): Float {
     val size = (t.size ?: 30.0).toFloat()
-    textPaint.textSize = size
-    return wrapLines(t.text, maxOf(60f, (t.w ?: 400.0).toFloat() - TEXT_PAD * 2)).size * size * TEXT_LH + TEXT_PAD * 2
+    val maxW = maxOf(60f, (t.w ?: 400.0).toFloat() - TEXT_PAD * 2)
+    return wrapLines(t.text, size, maxW).size * size * TEXT_LH + TEXT_PAD * 2
 }
 
-private fun wrapLines(text: String, maxW: Float): List<String> {
+private fun wrapLines(text: String, size: Float, maxW: Float): List<String> {
+    val key = WrapKey(text, size, maxW)
+    wrapCache.get(key)?.let { return it }
+    textPaint.textSize = size
     val lines = ArrayList<String>()
     for (raw in text.split("\n")) {
         var line = ""
-        for (word in raw.split(Regex("\\s+"))) {
+        for (word in raw.split(WHITESPACE)) {
             val probe = if (line.isEmpty()) word else "$line $word"
             if (line.isNotEmpty() && textPaint.measureText(probe) > maxW) {
                 lines += line
@@ -135,5 +141,6 @@ private fun wrapLines(text: String, maxW: Float): List<String> {
         }
         lines += line
     }
+    wrapCache.put(key, lines)
     return lines
 }

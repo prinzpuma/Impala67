@@ -353,8 +353,12 @@ fun HeftViewport(
             LazyColumn(
                 Modifier.layout { measurable, c ->
                     // Spalte in Grundpixeln, so hoch wie die Ansicht geteilt durch den Zoom: beim Rauszoomen
-                    // liegen sofort genug Seiten bereit. Gezeichnet skaliert ab der linken oberen Ecke.
-                    val p = measurable.measure(Constraints.fixed(colW.roundToInt(), ceil(viewH / camera.z).toInt().coerceAtLeast(1)))
+                    // grob gestuft (spart Re-Measures bei 60–120 Hz Pinch), nach dem Loslassen exakt.
+                    val z = camera.z
+                    val measureZ = if (z < 1f && z != camera.settled) {
+                        (floor(z * 4f) / 4f).coerceAtLeast(HeftCamera.MIN)
+                    } else z
+                    val p = measurable.measure(Constraints.fixed(colW.roundToInt(), ceil(viewH / measureZ).toInt().coerceAtLeast(1)))
                     layout(c.maxWidth, c.maxHeight) {
                         p.placeWithLayer(0, 0) {
                             transformOrigin = TransformOrigin(0f, 0f)

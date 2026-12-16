@@ -19,42 +19,60 @@ val PaperColor = Color(0xFFFBFAF7)
 /** Raster aller Papiere in Seiteneinheiten. */
 private const val GAP = 28f
 
+private data class PaperKey(val paper: Paper, val height: Int)
+private val paperCache = HashMap<PaperKey, List<Offset>>()
+private val drawCanvasMatrix = android.graphics.Matrix()
+private val drawLodMatrix = android.graphics.Matrix()
+
+private fun paperPoints(paper: Paper, pageH: Float): List<Offset> {
+    val key = PaperKey(paper, pageH.toInt())
+    paperCache[key]?.let { return it }
+    if (paperCache.size >= 32) paperCache.clear()
+    val w = HeftPage.WIDTH
+    val h = pageH
+    val pts = ArrayList<Offset>()
+    when (paper) {
+        Paper.DOTS -> {
+            var y = 40f
+            while (y < h) {
+                var x = 40f
+                while (x < w) { pts += Offset(x, y); x += GAP }
+                y += GAP
+            }
+        }
+        else -> {
+            val lined = paper == Paper.LINED
+            var y = if (lined) 96f else GAP
+            while (y < (if (lined) h - 40f else h)) {
+                pts += Offset(if (lined) 90f else 0f, y)
+                pts += Offset(if (lined) w - 50f else w, y)
+                y += GAP
+            }
+            if (paper == Paper.GRID) {
+                var x = GAP
+                while (x < w) { pts += Offset(x, 0f); pts += Offset(x, h); x += GAP }
+            }
+        }
+    }
+    paperCache[key] = pts
+    return pts
+}
+
 /**
  * Papier einer Seite wie `paintPaper` in heft.js: Linien, Raster und Punkte in der Akzentfarbe,
  * gezeichnet in Seitenkoordinaten (Breite 1000, Höhe [pageH]), skaliert mit [k] (Pixel je Seiteneinheit).
+ * Punkte und Linien werden je Papierart und Höhe zwischengespeichert (0 Allokationen pro Frame).
  */
 fun DrawScope.drawPaper(paper: Paper, ink: Color, k: Float, pageH: Float = HeftPage.HEIGHT) {
     drawRect(PaperColor)
     if (paper == Paper.BLANK) return
-    val w = HeftPage.WIDTH
-    val h = pageH
+    val pts = paperPoints(paper, pageH)
     withTransform({ scale(k, k, Offset.Zero) }) {
         when (paper) {
-            Paper.DOTS -> {
-                val dots = ArrayList<Offset>()
-                var y = 40f
-                while (y < h) {
-                    var x = 40f
-                    while (x < w) { dots += Offset(x, y); x += GAP }
-                    y += GAP
-                }
-                drawPoints(dots, PointMode.Points, ink.copy(alpha = 0.35f), strokeWidth = 2.4f, cap = StrokeCap.Round)
-            }
+            Paper.DOTS -> drawPoints(pts, PointMode.Points, ink.copy(alpha = 0.35f), strokeWidth = 2.4f, cap = StrokeCap.Round)
             else -> {
-                val lined = paper == Paper.LINED
-                val lines = ArrayList<Offset>()
-                var y = if (lined) 96f else GAP
-                while (y < (if (lined) h - 40f else h)) {
-                    lines += Offset(if (lined) 90f else 0f, y)
-                    lines += Offset(if (lined) w - 50f else w, y)
-                    y += GAP
-                }
-                if (paper == Paper.GRID) {
-                    var x = GAP
-                    while (x < w) { lines += Offset(x, 0f); lines += Offset(x, h); x += GAP }
-                }
-                drawPoints(lines, PointMode.Lines, ink.copy(alpha = 0.22f), strokeWidth = 1f)
-                if (lined) drawLine(ink.copy(alpha = 0.4f), Offset(90f, 40f), Offset(90f, h - 40f), strokeWidth = 1f)
+                drawPoints(pts, PointMode.Lines, ink.copy(alpha = 0.22f), strokeWidth = 1f)
+                if (paper == Paper.LINED) drawLine(ink.copy(alpha = 0.4f), Offset(90f, 40f), Offset(90f, pageH - 40f), strokeWidth = 1f)
             }
         }
     }
@@ -66,14 +84,14 @@ fun DrawScope.drawPaper(paper: Paper, ink: Color, k: Float, pageH: Float = HeftP
  */
 fun DrawScope.drawInkStrokes(strokes: List<Stroke>, k: Float, lod: Float = k) {
     if (strokes.isEmpty()) return
-    val canvasMatrix = android.graphics.Matrix().apply { setScale(k, k) }
-    val matrix = android.graphics.Matrix().apply { setScale(lod, lod) }
+    drawCanvasMatrix.setScale(k, k)
+    drawLodMatrix.setScale(lod, lod)
     drawIntoCanvas { canvas ->
         // Der Renderer nutzt die Matrix nur für die Detailstufe; zeichnen muss der Canvas selbst skaliert.
         val native = canvas.nativeCanvas
         val saved = native.save()
-        native.concat(canvasMatrix)
-        for (stroke in strokes) HeftInk.renderer.draw(native, stroke, matrix)
+        native.concat(drawCanvasMatrix)
+        for (stroke in strokes) HeftInk.renderer.draw(native, stroke, drawLodMatrix)
         native.restoreToCount(saved)
     }
 }

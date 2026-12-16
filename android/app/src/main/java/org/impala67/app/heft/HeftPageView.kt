@@ -183,12 +183,9 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
         val k = constraints.maxWidth / HeftPage.WIDTH
         // Bildschirmbreite der Seite nach der letzten Geste: danach richten sich Bitmap und Bilder.
         val shownW = constraints.maxWidth * camera.settled
-        // Gestufte Bitmap-Breite: vermeidet Komplett-Neuzeichnen nach jedem Pinch-Zoom.
-        val bmpW = when {
-            shownW <= 640 -> 512
-            shownW <= 1280 -> 1024
-            else -> 1536
-        }
+        // Gestufte Bitmap-Breite (mind. 1024 px wie feste Basis auf iPad/PWA): verhindert Subpixel-Verlust
+        // dünner Striche und spart komplettes Neuzeichnen beim Rauszoomen sowie im Vektor-Detail-Modus (> DETAIL_PX).
+        val bmpW = if (shownW > 1280f && shownW <= DETAIL_PX) 1536 else 1024
         val layer = rememberStrokeLayer(settled, cache, bmpW, pageH)
         LaunchedEffect(layer.drawnKeys, erased) {
             if (pending.isNotEmpty()) {
@@ -215,35 +212,46 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
         val eraserPx = vm.tools.eraserSize.toFloat() * k
         val stored = data?.images.orEmpty()
         val bitmaps = rememberHeftImages(vm.store, vm.pageId, data?.id, stored, maxSide = imageSide(shownW.roundToInt()))
+        val storedTexts = data?.texts.orEmpty()
         val liveImg = obj?.live?.takeIf { obj.kind == ObjKind.IMAGE }
         val liveTxt = obj?.live?.takeIf { obj.kind == ObjKind.TEXT }
-        val lassoImgIds = if (drag?.live == true && sel.imageIds.isNotEmpty()) sel.imageIds.toHashSet() else emptySet()
-        val lassoTxtIds = if (drag?.live == true && sel.textIds.isNotEmpty()) sel.textIds.toHashSet() else emptySet()
-        val images = stored.map { im ->
-            when {
-                liveImg != null && im.id == obj?.id -> im.copy(x = liveImg.x, y = liveImg.y, w = liveImg.w, h = liveImg.h)
-                drag != null && im.id in lassoImgIds -> {
-                    val r = drag.mapRect(im.x, im.y, im.w, im.h, 24.0, 24.0)
-                    im.copy(x = r[0], y = r[1], w = r[2], h = r[3])
+        val lassoImgIds = remember(drag?.live, sel?.imageIds) {
+            if (drag?.live == true && sel != null && sel.imageIds.isNotEmpty()) sel.imageIds.toHashSet() else emptySet()
+        }
+        val lassoTxtIds = remember(drag?.live, sel?.textIds) {
+            if (drag?.live == true && sel != null && sel.textIds.isNotEmpty()) sel.textIds.toHashSet() else emptySet()
+        }
+        val images = remember(stored, liveImg, obj?.id, drag, lassoImgIds) {
+            stored.map { im ->
+                when {
+                    liveImg != null && im.id == obj?.id -> im.copy(x = liveImg.x, y = liveImg.y, w = liveImg.w, h = liveImg.h)
+                    drag != null && im.id in lassoImgIds -> {
+                        val r = drag.mapRect(im.x, im.y, im.w, im.h, 24.0, 24.0)
+                        im.copy(x = r[0], y = r[1], w = r[2], h = r[3])
+                    }
+                    else -> im
                 }
-                else -> im
             }
         }
-        val texts = data?.texts.orEmpty().mapNotNull { t ->
-            when {
-                t.id == editing?.text?.id -> null
-                liveTxt != null && t.id == obj?.id -> t.copy(x = liveTxt.x, y = liveTxt.y, w = liveTxt.w)
-                drag != null && t.id in lassoTxtIds -> {
-                    val r = drag.mapRect(t.x, t.y, t.w ?: 200.0, t.h ?: 36.0, 60.0, 20.0)
-                    t.copy(x = r[0], y = r[1], w = r[2], h = if (t.h != null) r[3] else null)
+        val texts = remember(storedTexts, editing?.text?.id, liveTxt, obj?.id, drag, lassoTxtIds) {
+            storedTexts.mapNotNull { t ->
+                when {
+                    t.id == editing?.text?.id -> null
+                    liveTxt != null && t.id == obj?.id -> t.copy(x = liveTxt.x, y = liveTxt.y, w = liveTxt.w)
+                    drag != null && t.id in lassoTxtIds -> {
+                        val r = drag.mapRect(t.x, t.y, t.w ?: 200.0, t.h ?: 36.0, 60.0, 20.0)
+                        t.copy(x = r[0], y = r[1], w = r[2], h = if (t.h != null) r[3] else null)
+                    }
+                    else -> t
                 }
-                else -> t
             }
         }
-        val selFrame = obj?.takeIf { editing == null }?.let { s ->
-            when (s.kind) {
-                ObjKind.IMAGE -> images.find { it.id == s.id }?.frame()
-                ObjKind.TEXT -> texts.find { it.id == s.id }?.frame()
+        val selFrame = remember(obj, editing, images, texts) {
+            obj?.takeIf { editing == null }?.let { s ->
+                when (s.kind) {
+                    ObjKind.IMAGE -> images.find { it.id == s.id }?.frame()
+                    ObjKind.TEXT -> texts.find { it.id == s.id }?.frame()
+                }
             }
         }
 
@@ -256,7 +264,8 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
                 drawImage(
                     image = it,
                     dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()),
-                    filterQuality = FilterQuality.Low,
+                    // Mipmaps auf der GPU: dünne Striche fallen beim starken Rauszoomen nicht zwischen Abtastpunkte.
+                    filterQuality = FilterQuality.Medium,
                 )
             }
             drawInkStrokes(pendingStrokes, k)
