@@ -67,6 +67,7 @@ fn excerpt_line(l: &str) -> String {
         Some(r) => trim_start(r),
         None => &l,
     };
+    let l = &*crate::parse::shown(l);
     // /[*_`~]|!?\[([^\]]*)\]\([^)]*\)/g → "$1"
     let mut out = String::with_capacity(l.len());
     let mut k = 0;
@@ -193,6 +194,8 @@ pub fn teaser(body: &str) -> String {
                     || p.starts_with("$$"))
         })
         .unwrap_or("");
+    let para: String = para.split('\n').map(crate::parse::shown).collect::<Vec<_>>().join("\n");
+    let para = para.as_str();
     // /\$[^$]*\$/g → "…"
     let mut t = String::with_capacity(para.len());
     let mut k = 0;
@@ -243,6 +246,7 @@ pub fn first_line(content: &str) -> String {
             !t.is_empty() && !t.starts_with('#')
         })
         .unwrap_or("");
+    let line = crate::parse::shown(line);
     let cleaned: String = line.chars().filter(|c| !matches!(c, '#' | '>' | '*' | '`' | '[' | ']')).collect();
     head16(&cleaned, 80).to_owned()
 }

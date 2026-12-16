@@ -153,6 +153,22 @@ pub fn convert_block(block: &JsValue, target_type: &str) -> Result<JsValue, JsEr
     Ok(to_js(&serde_json::to_value(&res).map_err(|e| JsError::new(&e.to_string()))?))
 }
 
+/// „Umwandeln in“ ohne Inhaltsverlust (`turnInto`); `uid` liefert IDs für neue Kind-Blöcke.
+#[wasm_bindgen(js_name = mdTurnInto)]
+pub fn turn_into(block: &JsValue, target_type: &str, uid: &Function) -> Result<JsValue, JsError> {
+    let b = block_from(block)?;
+    let mut next = || uid.call0(&JsValue::NULL).ok().and_then(|v| v.as_string()).unwrap_or_default();
+    let res = impala_markdown::turn_into(&b, target_type, &mut next);
+    Ok(to_js(&serde_json::to_value(&res).map_err(|e| JsError::new(&e.to_string()))?))
+}
+
+/// Neu geparste Blöcke (Fremdänderung): unveränderte bekommen die bisherigen IDs (Fokus bleibt).
+#[wasm_bindgen(js_name = mdKeepIds)]
+pub fn keep_ids(old: &JsValue, new: &JsValue) -> Result<JsValue, JsError> {
+    let res = impala_markdown::keep_ids(&blocks_from(old)?, blocks_from(new)?);
+    Ok(to_js(&serde_json::to_value(&res).map_err(|e| JsError::new(&e.to_string()))?))
+}
+
 #[wasm_bindgen(js_name = mdContinuationBlock)]
 pub fn continuation_block(block: &JsValue, new_id: &str) -> Result<JsValue, JsError> {
     let b = block_from(block)?;

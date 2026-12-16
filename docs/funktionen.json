@@ -43,7 +43,7 @@
 		{ "id": "editor.teilen-pdf", "bereich": "editor", "titel": "Teilen / PDF-Druck mit Markdown, Formeln, Bildern", "pwa": ["export-media.js"], "android": "🟡 nur Klartext", "ios": "prüfen" },
 		{ "id": "editor.bloecke-ziehen", "bereich": "editor", "titel": "Blöcke ziehen (⋮⋮), mit Maus über Grenzen markieren, Dateien droppen", "android": "❌", "ios": "🟡" },
 		{ "id": "editor.blockfarbe", "bereich": "editor", "titel": "Blockfarbe (Bedienung), Farbe wiederholen ⇧⌘H", "android": "❌", "ios": "🟡" },
-		{ "id": "editor.live-kuerzel", "bereich": "editor", "titel": "Live-Kürzel `---`, ` ```sprache `, `$$`", "android": "🟡" },
+		{ "id": "editor.live-kuerzel", "bereich": "editor", "titel": "Live-Kürzel `---`, ` ```sprache `, `$$`" },
 		{ "id": "editor.markdown-ausblenden", "bereich": "editor", "titel": "Markdown-Zeichen ausblenden, sobald Muster vollständig", "pwa": ["INVISIBLES_RE"], "android": "🟡 sichtbar", "ios": "🟡 abgeblendet" },
 		{ "id": "editor.formel-popover", "bereich": "editor", "titel": "Formel-Popover (Block und Inline)", "android": "🟡", "ios": "🟡 kein Popover" },
 		{ "id": "editor.code-hervorhebung", "bereich": "editor", "titel": "Code: Syntax-Hervorhebung, Sprache ändern", "pwa": ["highlight.render"], "android": "❌", "ios": "❌" },

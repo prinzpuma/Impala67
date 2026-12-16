@@ -87,7 +87,7 @@ private fun BlockMenu(open: Boolean, onDismiss: () -> Unit, block: MdBlock, vm: 
         if (block.isText() || k is MdBlockKind.Toggle || k is MdBlockKind.Callout) {
             Section("Umwandeln in")
             TurnInto.entries.forEach { t ->
-                val current = if (t.type != null) block.type() == t.type else (t == TurnInto.Toggle && k is MdBlockKind.Toggle) || (t == TurnInto.Callout && k is MdBlockKind.Callout)
+                val current = block.typeKey() == t.key
                 DropdownMenuItem(
                     { Text(t.label, color = if (current) c.accent else c.text) },
                     { onDismiss(); vm.turnInto(block.id, t) },

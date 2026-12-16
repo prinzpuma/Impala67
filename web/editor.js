@@ -11,13 +11,14 @@ import {
 	parse as parseMarkdown,
 	serialize as serializeMarkdown,
 	serializeBlock,
+	keepIds,
 	FENCE,
 	LISTY,
 	TEXTY,
 	mimeFromName,
 	plainTextOf,
 	shortcutType,
-	convertBlock,
+	turnIntoBlock,
 	listNumbers,
 	wrapMarkers,
 	editorTrigger,
@@ -49,6 +50,7 @@ import {
 	isSafeHref,
 	caretInfo,
 	setCaret,
+	visibleOffset,
 	caretAfterInline,
 	keepCaretVisible,
 	caretOnEdgeLine,
@@ -83,12 +85,15 @@ export const EDITOR = (() => {
 	let pageId = null;
 	let blocks = [];
 	let linkMenuTimer = 0; // PERF: Debounce für openLinkMenu beim Tippen hinter "[["
+	let linkMenuPending = null; // noch nicht ausgeführte Suche des Link-Menüs
+	let menuDismissed = ""; // per Esc geschlossenes Menü („bid:art:start“), bis der Auslöser wechselt
 	let previewTimer = 0;
 	let dragBid = null;
 	let dropMarkEl = null;
 	let mouseSelFrom = -1;
 	let crossSelJust = false; // Klick direkt nach Cross-Block-Drag darf die Auswahl nicht löschen
 	let composing = false; // IME aktiv → keine Live-Transformationen
+	let compositionEndAt = -Infinity;
 	let selRange = null; // Blockauswahl { from, to } (Indizes in blocks)
 	let selAnchor = null;
 	let ctrlAArmed = false; // zweistufiges Strg+A wie in Notion
@@ -293,7 +298,7 @@ export const EDITOR = (() => {
 		if (!field) return false;
 		field.innerHTML = inlineHtml(text);
 		hydrateInlineMath(field);
-		if (refocus) setCaret(field, offset);
+		if (refocus) setCaret(field, visibleOffset(text, offset));
 		return true;
 	}
 
@@ -308,6 +313,14 @@ export const EDITOR = (() => {
 		if (stack.length > HISTORY_LIMIT) stack.shift();
 		redoStacks[pageId] = [];
 		if (!skipSnapshot) histState = snapshotJson();
+	}
+
+	// Nach einer Änderung außerhalb von mutate(): Verlauf auf den IST-Zustand setzen. Sonst legte der
+	// nächste Tastendruck den alten Stand ein zweites Mal ab (Strg+Z wirkte scheinbar nicht).
+	function settleHistory() {
+		clearTimeout(histTimer);
+		histState = snapshotJson();
+		histPending = false;
 	}
 
 	function checkpoint(force, skipSnapshot) {
@@ -424,7 +437,10 @@ export const EDITOR = (() => {
 		if (b.type === "file") {
 			const s = String(b.src || "");
 			if (s.includes(pg.pdfId)) return true;
-			if (b.name && pg.title && pg.title.toLowerCase().includes(b.name.replace(PDF_EXT_RE, "").toLowerCase())) return true;
+			// Nur derselbe Name wie die Seite: Ein Teilstring (oder leerer Name „.pdf“) entfernte sonst
+			// andere Dateien dieser Seite aus dem Modell, und das nächste Speichern löschte sie.
+			const name = b.name ? b.name.replace(PDF_EXT_RE, "").trim().toLowerCase() : "";
+			if (name && pg.title && pg.title.trim().toLowerCase() === name) return true;
 		}
 		if (b.type === "quote") {
 			const txt = String(b.text || "").trim();
@@ -672,6 +688,7 @@ export const EDITOR = (() => {
 	// EINE Funktion für ALLE Uploads: Bilder → Bildblock, alles andere → Dateiblock. Liefert die
 	// neue ID, damit sich mehrere Dateien der Reihe nach anhängen.
 	async function insertFileBlock(file, afterBid) {
+		const pid = pageId;
 		const isImg = (file.type || mimeFromName(file.name)).startsWith("image/");
 		const isPdf = file.type === "application/pdf" || PDF_EXT_RE.test(file.name);
 		const mime = file.type || (isPdf ? "application/pdf" : mimeFromName(file.name));
@@ -686,6 +703,11 @@ export const EDITOR = (() => {
 				console.warn("PDF-Textextraktion fehlgeschlagen:", e);
 			}
 		}
+		// Während des Einlesens (große PDFs) die Seite gewechselt: nicht in die falsche Seite schreiben.
+		if (pageId !== pid) {
+			U.toast(`„${file.name}“ nicht eingefügt – Seite wurde gewechselt`, "error");
+			return null;
+		}
 		const nb = isImg
 			? { id: uid(), type: "image", src: blobId, alt: file.name.replace(/\.[a-z0-9]+$/i, "") }
 			: { id: uid(), type: "file", src: blobId, name: file.name };
@@ -698,38 +720,14 @@ export const EDITOR = (() => {
 		return nb.id;
 	}
 
+	// Regeln im Kern (turn_into): Text, Haken, Einzug und Farben bleiben; Tabellen/Toggles geben ihren
+	// Klartext ab, Code/Tabelle/Bild werden als Ganzes Kind eines neuen Toggles/Callouts. Das Objekt
+	// selbst bleibt (Aufrufer halten Verweise darauf).
 	function turnInto(b, kind) {
 		if (b.type === kind) return;
-		const keepText = plainTextOf(b);
-		if (kind === "callout") {
-			const child = { id: uid(), type: "p", text: TEXTY[b.type] ? String(b.text || "") : keepText };
-			dropKeys(b, ["text", "indent", "checked", "summary", "open", "rows", "columns"]);
-			b.type = "callout";
-			b.color = b.color || "blue";
-			b.children = [child];
-			return;
-		}
-		if (kind === "toggle") {
-			b.summary = TEXTY[b.type] ? String(b.text || "") : "";
-			dropKeys(b, ["text", "indent", "checked", "color", "rows", "columns"]);
-			b.type = "toggle";
-			b.open = true;
-			b.children = b.children || [newBlock("p")];
-			return;
-		}
-		if (kind === "code") {
-			b.text = keepText;
-			b.language = b.language || "javascript";
-			dropKeys(b, ["children", "indent", "checked", "summary", "open", "color", "rows", "columns"]);
-			b.type = "code";
-			return;
-		}
-		const baseText = TEXTY[b.type] || b.type === "code" ? String(b.text || "") : keepText;
-		const keepChecked = !!b.checked;
-		const conv = convertBlock({ ...b, text: baseText }, kind);
+		const conv = turnIntoBlock(b, kind);
 		dropKeys(b, Object.keys(b));
 		Object.assign(b, conv);
-		if (kind === "todo") b.checked = keepChecked;
 	}
 
 	function writeFieldModel(kind, bid, cell, val) {
@@ -756,6 +754,15 @@ export const EDITOR = (() => {
 		return writeFieldModel("text", ds.btext, null, md);
 	}
 
+	const triggerKey = (bid, kind, start) => bid + ":" + kind + ":" + start;
+
+	function runLinkMenuPending() {
+		clearTimeout(linkMenuTimer);
+		const run = linkMenuPending;
+		linkMenuPending = null;
+		run?.();
+	}
+
 	function handleLiveTriggers(field, e) {
 		if (composing || !field.dataset.btext) return false;
 		const bid = field.dataset.btext;
@@ -765,6 +772,9 @@ export const EDITOR = (() => {
 		const split = splitFieldAtCaret(field, text);
 		const upto = split.vor;
 		const trigger = editorTrigger(upto);
+		const key = trigger ? triggerKey(bid, trigger.kind, upto.length - trigger.query.length) : "";
+		if (menuDismissed !== key) menuDismissed = "";
+		else if (key) return false;
 
 		if (trigger?.kind === "slash") {
 			openSlash(bid, trigger.query, upto.length);
@@ -776,12 +786,17 @@ export const EDITOR = (() => {
 		// Timer verhindert ein Wiederöffnen nach closeMenus().
 		if (trigger?.kind === "link") {
 			clearTimeout(linkMenuTimer);
+			linkMenuPending = null;
 			if (!linkMenu) openLinkMenu(bid, trigger.query, upto.length);
-			else linkMenuTimer = setTimeout(() => { if (linkMenu) openLinkMenu(bid, trigger.query, upto.length); }, 80);
+			else {
+				linkMenuPending = () => { if (linkMenu) openLinkMenu(bid, trigger.query, upto.length); };
+				linkMenuTimer = setTimeout(runLinkMenuPending, 80);
+			}
 			return false;
 		}
 		if (linkMenu) {
 			clearTimeout(linkMenuTimer);
+			linkMenuPending = null;
 			closeMenus();
 		}
 
@@ -864,6 +879,7 @@ export const EDITOR = (() => {
 		const [next] = wrapMarkers(pre + mid + post, pre.length, pre.length + mid.length, before, after);
 		checkpoint(true);
 		writeFieldModel(caret.kind, caret.bid, caret.cell, next);
+		settleHistory();
 		field.innerHTML = inlineHtml(next);
 		hydrateInlineMath(field);
 		setCaret(field, domStartOff + domMidLen);
@@ -883,7 +899,8 @@ export const EDITOR = (() => {
 		e: { wrap: ["\x60", "\x60"] },
 		"shift+s": { wrap: ["~~", "~~"] },
 		"shift+h": { run: () => colorWrap(lastColor) },
-		k: { run: () => { const url = prompt("Link-Adresse:"); if (url) wrapSelection("[", `](${url})`); } },
+		// Ohne Markierung bleibt Strg+K das Befehls-Menü (shortcuts.js).
+		k: { run: () => { const url = prompt("Link-Adresse:"); if (url) wrapSelection("[", `](${url})`); }, when: () => !window.getSelection()?.isCollapsed },
 	};
 
 	function runSlash(key) {
@@ -955,13 +972,27 @@ export const EDITOR = (() => {
 	}
 
 	function onKeydown(e) {
+		// IME-Eingabe (Japanisch, Chinesisch, Tottasten): Das Enter, das die Komposition bestätigt,
+		// gehört ihr, nicht dem Editor (sonst Blockteilung mitten im Wort). Safari schickt es erst
+		// NACH compositionend, mit keyCode 229 – daher der kurze Zeitvergleich statt jedes 229.
+		if (e.isComposing || (e.keyCode === 229 && e.timeStamp - compositionEndAt < 100)) return;
 		const field = e.target.closest?.(FIELD_SEL);
 		const mod = e.ctrlKey || e.metaKey;
+		const menuKey = e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === "Tab" || e.key === "Escape";
+		// Schnell „[[Proj“ + Enter: die 80-ms-Suche erst nachholen, sonst greift der alte Treffer und
+		// der letzte Buchstabe bliebe hinter dem Link stehen.
+		if (menuKey && linkMenuPending) runLinkMenuPending();
 		const menu = slash || linkMenu;
-
-		if (menu && (e.key === "ArrowDown" || e.key === "ArrowUp" || e.key === "Enter" || e.key === "Tab" || e.key === "Escape")) {
+		// Ohne Treffer gehören Enter/Tab wieder dem Text.
+		if (menu && !menu.items.length && (e.key === "Enter" || e.key === "Tab")) closeMenus();
+		else if (menu && menuKey) {
 			e.preventDefault();
-			if (e.key === "Escape") { closeMenus(); return; }
+			if (e.key === "Escape") {
+				// Weitertippen am selben „/…“ bzw. „[[…“ öffnet das Menü nicht gleich wieder.
+				menuDismissed = slash ? triggerKey(slash.bid, "slash", slash.end - slash.len + 1) : triggerKey(linkMenu.bid, "link", linkMenu.start);
+				closeMenus();
+				return;
+			}
 			if (e.key === "ArrowDown" || e.key === "ArrowUp") {
 				menu.index = (menu.index + (e.key === "ArrowDown" ? 1 : -1) + menu.items.length) % Math.max(1, menu.items.length);
 				document.querySelectorAll(".blk-menu .blk-mi").forEach((el, k) => el.classList.toggle("active", k === menu.index));
@@ -1288,6 +1319,7 @@ export const EDITOR = (() => {
 		host.addEventListener("compositionstart", () => { composing = true; });
 		host.addEventListener("compositionend", (e) => {
 			composing = false;
+			compositionEndAt = e.timeStamp;
 			const field = e.target.closest?.(FIELD_SEL);
 			if (field) { checkpoint(); syncFieldToModel(field); save(); }
 		});
@@ -1317,6 +1349,13 @@ export const EDITOR = (() => {
 		host.addEventListener("keydown", onKeydown);
 
 		host.addEventListener("focusout", (e) => {
+			// Manche Browser melden kein compositionend, wenn der Fokus mitten in der IME-Eingabe
+			// wechselt: dann blieb `composing` hängen und keine Eingabe wurde mehr gespeichert.
+			if (composing) {
+				composing = false;
+				const field = e.target.closest?.(FIELD_SEL);
+				if (field) { checkpoint(); syncFieldToModel(field); save(); }
+			}
 			const code = e.target.closest?.("[data-bcode]");
 			if (code) {
 				const bid = code.dataset.bcode;
@@ -1482,6 +1521,8 @@ export const EDITOR = (() => {
 			// erste Strg+Z wirkungslos erscheinen. insertText hält den Caret korrekt.
 			checkpoint(true);
 			document.execCommand("insertText", false, text);
+			syncFieldToModel(field);
+			settleHistory();
 		});
 	}
 
@@ -1510,14 +1551,16 @@ export const EDITOR = (() => {
 			// Erster Backspace wählt aus, erst der zweite löscht.
 			if (e.defaultPrevented) return;
 			const ae = document.activeElement;
-			if (selRange && host && ae && !host.contains(ae)) {
+			// Fremde Eingabefelder (Titel, Suche, Popover) behalten ihre Tasten: Rücktaste im Titel
+			// darf keine noch ausgewählten Blöcke löschen.
+			const fremdesFeld = ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || ae.tagName === "SELECT" || (ae.isContentEditable && !host?.contains(ae)));
+			if (selRange && host && ae && !host.contains(ae) && !fremdesFeld) {
 				handleSelectionKeys(e);
 				if (e.defaultPrevented) return;
 			}
 			// Strg+Z/Y wirken IMMER auf den Editor, auch mit Fokus außerhalb (z. B. body nach
-			// Blockauswahl). Fremde Eingabefelder (Titel, Suche, Popover) behalten ihr Browser-Undo.
+			// Blockauswahl). Fremde Eingabefelder behalten ihr Browser-Undo.
 			if ((e.ctrlKey || e.metaKey) && host && document.body.contains(host)) {
-				const fremdesFeld = ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA" || (ae.isContentEditable && !host.contains(ae)));
 				if (!fremdesFeld && !(ae && host.contains(ae))) {
 					const k = (e.key || "").toLowerCase();
 					if (k === "z" && !e.shiftKey) { e.preventDefault(); undoRedo(false); return; }
@@ -1553,7 +1596,7 @@ export const EDITOR = (() => {
 					touchHistoryPage(pid);
 				}
 				pageId = pid;
-				blocks = parse(content);
+				blocks = pageChanged || !blocks.length ? parse(content) : keepIds(blocks, parse(content));
 				if (pg.pdfId) {
 					const filtered = blocks.filter((b) => !isPdfDuplicateBlock(b, pg));
 					if (filtered.length !== blocks.length) blocks = filtered.length ? filtered : [newBlock("p")];

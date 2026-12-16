@@ -120,6 +120,23 @@ enum TurnInto: CaseIterable {
         case .toggle, .callout: nil
         }
     }
+
+    /// Typname für den Kern (`mdTurnInto`).
+    var key: String {
+        switch self {
+        case .text: "p"
+        case .h1: "h1"
+        case .h2: "h2"
+        case .h3: "h3"
+        case .todo: "todo"
+        case .bullet: "bullet"
+        case .number: "number"
+        case .toggle: "toggle"
+        case .quote: "quote"
+        case .callout: "callout"
+        case .code: "code"
+        }
+    }
 }
 
 /// Tasten der Hardware-Tastatur im Eingabefeld (web/editor-keys.js).
@@ -138,10 +155,28 @@ extension NoteModel {
     func updateMenu(_ id: String, text: String, caret: Int) {
         let prefix = (text as NSString).substring(to: caret)
         switch editorTrigger(beforeCaret: prefix) {
-        case .link(let query): open(.link, id, query, caret)
-        case .slash(let query): open(.slash, id, query, caret)
-        case nil: menu = nil
+        case .link(let query):
+            if menuAllowed(id, "[[", caret - query.utf16.count) { open(.link, id, query, caret) } else { menu = nil }
+        case .slash(let query):
+            if menuAllowed(id, "/", caret - query.utf16.count) { open(.slash, id, query, caret) } else { menu = nil }
+        case nil:
+            menuDismissed = nil
+            menu = nil
         }
+    }
+
+    /// Esc: Menü zu und für denselben Auslöser zu lassen.
+    func dismissMenu() {
+        if let m = menu {
+            menuDismissed = "\(m.blockId):\(m.kind == .slash ? "/" : "[["):\(m.end - m.query.utf16.count)"
+        }
+        menu = nil
+    }
+
+    private func menuAllowed(_ id: String, _ kind: String, _ start: Int) -> Bool {
+        let key = "\(id):\(kind):\(start)"
+        if menuDismissed != key { menuDismissed = nil }
+        return menuDismissed == nil
     }
 
     private func open(_ kind: MenuQuery.Kind, _ id: String, _ query: String, _ end: Int) {
@@ -324,7 +359,11 @@ extension NoteModel {
         // Wie editor-keys.js: ↑ verlässt den Block nur am Textanfang, ↓ nur am Textende.
         case .up: return menuOpen || (selection.length == 0 && at == 0)
         case .down: return menuOpen || (selection.length == 0 && at == ns.length)
-        case .deleteForward: return selection.length == 0 && at == ns.length && place(id).flatMap { $0.list[safe: $0.index + 1] }?.isText == true
+        case .deleteForward:
+            // Wie editor-keys.js: nur Textblöcke verschmelzen, Code bleibt für sich.
+            guard selection.length == 0, at == ns.length, !b.isCode,
+                  let next = place(id).flatMap({ $0.list[safe: $0.index + 1] }) else { return false }
+            return next.isText && !next.isCode
         case .softBreak: return !b.keepsNewlines
         case .format, .link: return b.isText && !b.isCode
         // Erstes ⌘A markiert den Text (System), das zweite wählt alle Blöcke.
@@ -340,10 +379,11 @@ extension NoteModel {
             if menuOpen { pickMenuItem() }
             else if let b = blocks.deep(id), b.isCode { insertAtCaret(id, "  ") }
             else { indent(1) }
-        case .shiftTab: indent(-1)
+        case .shiftTab:
+            if let b = blocks.deep(id), b.isCode { outdentCodeLine(id) } else { indent(-1) }
         case .up: if menuOpen { moveMenuSelection(-1) } else { focusNeighbor(id, -1) }
         case .down: if menuOpen { moveMenuSelection(1) } else { focusNeighbor(id, 1) }
-        case .escape: if menuOpen { menu = nil } else { endEditing() }
+        case .escape: if menuOpen { dismissMenu() } else { endEditing() }
         case .softBreak: insertAtCaret(id, "\n")
         case .deleteForward: joinNext(id)
         case .format(let f): format(f)
@@ -367,15 +407,37 @@ extension NoteModel {
         setTextAt(id, text, start + (s as NSString).length)
     }
 
-    /// ↑ am Anfang bzw. ↓ am Ende: in den Nachbarblock wechseln.
+    /// Shift+Tab im Code: bis zu zwei Leerzeichen am Anfang der Caret-Zeile entfernen (wie die PWA).
+    private func outdentCodeLine(_ id: String) {
+        guard let b = blocks.deep(id) else { return }
+        let ns = b.text as NSString
+        let caret = min(selection.location, ns.length)
+        let lineStart = ns.lineRange(for: NSRange(location: caret, length: 0)).location
+        var n = 0
+        while n < 2, lineStart + n < ns.length, ns.character(at: lineStart + n) == 0x20 { n += 1 }
+        guard n > 0 else { return }
+        let text = ns.replacingCharacters(in: NSRange(location: lineStart, length: n), with: "")
+        setTextAt(id, text, max(lineStart, caret - n))
+    }
+
+    /// ↑ am Anfang bzw. ↓ am Ende: in den Nachbarblock wechseln – am Rand eines Callouts, Toggles oder
+    /// einer Spalte zum Nachbarn des Containers (vorher blieb der Caret dort stecken).
     private func focusNeighbor(_ id: String, _ dir: Int) {
-        guard let (sib, i) = place(id), let n = sib[safe: i + dir], n.isEditable else { return }
-        activate(n.id, at: dir < 0 ? (n.text as NSString).length : 0)
+        var at = id
+        while let (sib, i) = place(at) {
+            if let n = sib[safe: i + dir] {
+                guard n.isEditable else { return }
+                activate(n.id, at: dir < 0 ? (n.text as NSString).length : 0)
+                return
+            }
+            guard let parent = blocks.container(of: at) else { return }
+            at = parent.id
+        }
     }
 
     /// Entf am Blockende: den nächsten Textblock anhängen.
     private func joinNext(_ id: String) {
-        guard let (sib, i) = place(id), let next = sib[safe: i + 1], next.isText else { return }
+        guard let (sib, i) = place(id), let next = sib[safe: i + 1], next.isText, !next.isCode, !sib[i].isCode else { return }
         let b = sib[i]
         let join = (b.text as NSString).length
         let merged = b.withText(b.text + next.text)
@@ -424,23 +486,12 @@ extension NoteModel {
         }
     }
 
-    /// `turnInto` (editor.js): Textblöcke behalten ihren Text, Toggle/Callout Kinder bzw. Klartext.
+    /// `turnInto` (editor.js) über den Kern: Text, Haken und Farben bleiben; Tabellen/Toggles geben ihren
+    /// Klartext ab, Code, Tabellen und Bilder werden als Ganzes Kind eines neuen Toggles/Callouts.
     func turnInto(_ id: String, _ to: TurnInto) {
         guard let b = blocks.deep(id) else { return }
-        let texty = b.isText && !b.isCode
-        var nb = b
-        if let type = to.type {
-            nb = (b.isText ? b : b.withKind(.paragraph(text: b.plainText))).converted(to: type)
-        } else if to == .toggle {
-            if case .toggle = b.kind { return }
-            var children: [MdBlock] = [.paragraph()]
-            if case .callout(_, let ch) = b.kind { children = ch }
-            nb = b.withKind(.toggle(summary: texty ? b.text : "", open: true, children: children))
-        } else {
-            if case .callout = b.kind { return }
-            nb = b.withKind(.callout(color: "blue", children: [.paragraph(texty ? b.text : b.plainText)]))
-        }
-        let result = nb
+        let result = mdTurnInto(block: b, targetType: to.key)
+        guard result != b else { return }
         mutate(structural: true) { list in list.mapDeep(id) { _ in result } }
         if result.isEditable { activate(id, at: (result.text as NSString).length) } else if activeId == id { endEditing() }
     }
@@ -521,16 +572,9 @@ extension MdBlock {
         return b
     }
 
-    /// Text ohne Struktur (`plainTextOf`): Toggle-Titel und Kinder von Toggle/Callout.
-    var plainText: String {
-        switch kind {
-        case .toggle(let summary, _, let children):
-            ([summary] + children.map(\.text)).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.joined(separator: " ")
-        case .callout(_, let children):
-            children.map(\.text).filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }.joined(separator: " ")
-        default: text
-        }
-    }
+    /// Text ohne Struktur (`plainTextOf`, im Kern): auch Tabellenzellen, Spalten und Bild-Alt-Text, damit
+    /// „Umwandeln in“ eine Tabelle nicht leert.
+    var plainText: String { mdPlainText(block: self) }
 }
 
 extension Array where Element == MdBlock {

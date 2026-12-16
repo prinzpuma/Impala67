@@ -36,7 +36,6 @@ import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import org.impala67.app.ui.theme.Density
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import uniffi.impala_ffi.HeftShape
@@ -173,7 +172,7 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
         derivedStateOf(structuralEqualityPolicy()) { if (detail) camera.visibleInPage(heftPageId)?.let(::cullRect) else null }
     }
 
-    val pageShape = if (Impala.appearance.density == Density.COMPACT) RectangleShape else PageShape
+    val pageShape = if (Impala.appearance.compact) RectangleShape else PageShape
     BoxWithConstraints(
         modifier.fillMaxWidth().aspectRatio(HeftPage.ratio(pageH))
             // `.heft-canvas`: weicher Schatten (--elev-3) und feiner heller Ring.

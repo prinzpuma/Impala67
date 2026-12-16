@@ -51,6 +51,25 @@ internal fun MdBlock.type(): BlockType? = when (val k = kind) {
     else -> null
 }
 
+/** JS-Typname wie im Kern (`"p"`, `"h2"`, `"todo"`, `"toggle"` …), z. B. für „Umwandeln in“. */
+internal fun MdBlock.typeKey(): String = when (val k = kind) {
+    is MdBlockKind.Paragraph -> "p"
+    is MdBlockKind.Heading -> when (k.level) { MdHeadingLevel.H1 -> "h1"; MdHeadingLevel.H2 -> "h2"; MdHeadingLevel.H3 -> "h3" }
+    is MdBlockKind.ListItem -> when (k.style) { MdListStyle.Bullet -> "bullet"; MdListStyle.Number -> "number"; is MdListStyle.Todo -> "todo" }
+    is MdBlockKind.Quote -> "quote"
+    is MdBlockKind.Divider -> "divider"
+    is MdBlockKind.Image -> "image"
+    is MdBlockKind.Heft -> "heft"
+    is MdBlockKind.File -> "file"
+    is MdBlockKind.Code -> "code"
+    is MdBlockKind.Math -> "math"
+    is MdBlockKind.Table -> "table"
+    is MdBlockKind.Callout -> "callout"
+    is MdBlockKind.Toggle -> "toggle"
+    is MdBlockKind.Columns -> "columns"
+    is MdBlockKind.Other -> k.typeName
+}
+
 internal fun newBlock(kind: MdBlockKind) = MdBlock(UUID.randomUUID().toString().take(8), kind, null, null)
 
 internal fun paragraph(text: String = "") = newBlock(MdBlockKind.Paragraph(text))

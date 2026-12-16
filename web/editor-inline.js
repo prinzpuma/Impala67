@@ -294,6 +294,19 @@ export function visibleLength(node) {
 	return n;
 }
 
+// Liegt vor (dir < 0) bzw. hinter (dir > 0) dem Caret im Feld ein nicht editierbarer Chip
+// (Formel)? caretInfo().offset zählt ihn nicht mit – „Offset 0“ heißt dann nicht Blockanfang.
+export function chipBeside(field, dir) {
+	const sel = typeof window !== "undefined" ? window.getSelection() : null;
+	if (!sel?.rangeCount || !field?.contains?.(sel.anchorNode)) return false;
+	const r = sel.getRangeAt(0);
+	const part = document.createRange();
+	part.selectNodeContents(field);
+	if (dir < 0) part.setEnd(r.startContainer, r.startOffset);
+	else part.setStart(r.endContainer, r.endOffset);
+	return !!part.cloneContents().querySelector?.('[contenteditable="false"]');
+}
+
 export function caretInfo(hostEl) {
 	if (typeof window === "undefined") return null;
 	const sel = window.getSelection();
@@ -427,6 +440,25 @@ export function caretAfterInline(field) {
 }
 
 // Caret an Zeichen-Offset in einem contenteditable-Feld setzen.
+// Markdown-Position im Text → sichtbare Caret-Position für setCaret. Formatzeichen (**, `, Links)
+// zählen sichtbar nicht mit; vorher landete der Caret nach „/befehl“ oder einem Link hinter
+// fettem Text zu weit rechts. Ein Platzhalterzeichen markiert die Stelle im gerenderten Text.
+const CARET_MARK = "\uE000";
+export function visibleOffset(text, md) {
+	if (md == null || typeof document === "undefined") return md;
+	const probe = document.createElement("div");
+	probe.innerHTML = inlineHtml(text.slice(0, md) + CARET_MARK + text.slice(md));
+	const walk = document.createTreeWalker(probe, NodeFilter.SHOW_TEXT);
+	let pos = 0;
+	for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+		if (n.parentElement?.closest('[contenteditable="false"]')) continue;
+		const k = n.nodeValue.indexOf(CARET_MARK);
+		if (k >= 0) return pos + k;
+		pos += n.nodeValue.length;
+	}
+	return md;
+}
+
 export function setCaret(field, offset) {
 	if (!field) return;
 	// Der Browser darf beim Fokus nie irgendeinen Vorfahren scrollen. Ein

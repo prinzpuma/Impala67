@@ -7,7 +7,7 @@
 import { U } from "./util.js";
 import { LISTY, TEXTY, continuationBlock, indentBlock } from "./editor-markdown.js";
 import { closeMenus } from "./editor-menus.js";
-import { inlineHtml, splitFieldAtCaret, hydrateInlineMath, visibleLength, caretInfo, caretOnEdgeLine, caretX, setCaretAtX } from "./editor-inline.js";
+import { inlineHtml, splitFieldAtCaret, hydrateInlineMath, visibleLength, caretInfo, caretOnEdgeLine, caretX, setCaretAtX, chipBeside } from "./editor-inline.js";
 
 export function createBlockKeys(ctx) {
 	const { mutate, focusBlock, findBlock, findContext, turnInto, newBlock, focusBoundary, selectTopOf, selectBlockAt } = ctx;
@@ -18,8 +18,8 @@ export function createBlockKeys(ctx) {
 		const b = c.block;
 		const text = String(b.text || "");
 		const off = caret ? caret.offset : text.length;
-		const atStart = off === 0 && String(window.getSelection()).length === 0;
-		const atEnd = off >= visibleLength(field);
+		const atStart = off === 0 && String(window.getSelection()).length === 0 && !chipBeside(field, -1);
+		const atEnd = off >= visibleLength(field) && !chipBeside(field, 1);
 
 		// Shift+Enter = weicher Umbruch im selben Block (Browser macht <br>) → ok
 		if (e.key === "Enter" && e.shiftKey) return;
@@ -148,11 +148,16 @@ export function createBlockKeys(ctx) {
 				// dann in den letzten editierbaren Teil des Vorgängerblocks springen.
 				// Notion löscht Tabellen/Code/Toggle/Callout hier NICHT als Ganzes.
 				mutate(() => { c.list.splice(c.index, 1); });
-				if (prev.type !== "divider" && prev.type !== "image" && prev.type !== "file" && prev.type !== "math" && prev.type !== "heft") {
+				// Im Container (Callout, Toggle, Spalte) nicht auswählen: die Blockauswahl kennt nur
+				// oberste Blöcke und hätte den ganzen Container markiert – die nächste Rücktaste
+				// löschte ihn samt Inhalt. focusNeighbor springt über das Bild hinweg.
+				if (c.parent || (prev.type !== "divider" && prev.type !== "image" && prev.type !== "file" && prev.type !== "math" && prev.type !== "heft")) {
 					focusNeighbor(prev, -1);
 					return;
 				}
 				selectTopOf(prev);
+			} else if (c.parent) {
+				// Text bleibt stehen (siehe oben: kein Markieren des ganzen Containers).
 			} else if (prev.type === "divider") {
 				if (selectTopOf(prev)) field.blur();
 			} else {
@@ -181,7 +186,7 @@ export function createBlockKeys(ctx) {
 				field.innerHTML = inlineHtml(text) + '<span data-caret-boundary="1"></span>' + inlineHtml(nextText);
 				hydrateInlineMath(field);
 				if (!focusBoundary(field.querySelector("[data-caret-boundary]"))) focusBlock(b.id, off);
-			} else {
+			} else if (!c.parent) {
 				if (selectTopOf(next)) field.blur();
 			}
 			return;
@@ -192,10 +197,15 @@ export function createBlockKeys(ctx) {
 			const d = e.key === "ArrowUp" ? -1 : 1;
 			const edge = d < 0 ? off === 0 || caretOnEdgeLine(field, -1) : atEnd || caretOnEdgeLine(field, 1);
 			if (!edge) return;
-			const neighbor = c.list[c.index + d];
-			if (neighbor) {
+			// Letzter/erster Block in Callout, Toggle oder Spalte: hinaus zum Nachbarn des Containers
+			// (vorher blieb der Caret dort stecken).
+			const step = stepFrom(c, d);
+			if (step?.summaryOf) {
 				e.preventDefault();
-				focusNeighbor(neighbor, d, caretX());
+				focusBlock(step.summaryOf.id, null, "summary");
+			} else if (step) {
+				e.preventDefault();
+				focusNeighbor(step.block, d, caretX());
 			}
 		}
 	}
@@ -203,6 +213,18 @@ export function createBlockKeys(ctx) {
 	// Fokus sinnvoll in einen Nachbarblock setzen (auch Struktur-Blöcke). x = Caret-Spalte beim
 	// Wechsel per ↑/↓; Textblöcke bekommen den Caret dann in dieselbe Spalte.
 	// Gibt true zurück, wenn Fokus/Selektion gesetzt wurde (auch bei Blockauswahl).
+	// Nächster Block in Richtung d, auch über Containergrenzen hinweg; nach oben aus einem Toggle
+	// heraus ist das dessen Titel ({ summaryOf }).
+	function stepFrom(c, d) {
+		for (let at = c; at; at = findContext(at.parent.id)) {
+			const nb = at.list[at.index + d];
+			if (nb) return { block: nb };
+			if (!at.parent) return null;
+			if (d < 0 && at.parent.type === "toggle") return { summaryOf: at.parent };
+		}
+		return null;
+	}
+
 	function focusNeighbor(nb, d, x) {
 		if (!nb) return false;
 		if (TEXTY[nb.type]) {
@@ -231,6 +253,13 @@ export function createBlockKeys(ctx) {
 			const cols = d < 0 ? [...nb.columns].reverse() : nb.columns;
 			const col = cols.find((c) => c && c.length);
 			if (col) return focusNeighbor(d < 0 ? col[col.length - 1] : col[0], d, x);
+		}
+		// Verschachteltes Bild/Divider/Math: darüber hinweg (Auswahl träfe den ganzen Container).
+		const nc = findContext(nb.id);
+		if (nc?.parent) {
+			const step = stepFrom(nc, d);
+			if (step?.summaryOf) { focusBlock(step.summaryOf.id, null, "summary"); return true; }
+			return step ? focusNeighbor(step.block, d, x) : false;
 		}
 		// Bild/Divider/Math/Heft (oder leerer Container): Top-Level-Block selektieren
 		return selectTopOf(nb);
@@ -292,19 +321,53 @@ export function createBlockKeys(ctx) {
 			}
 			// Tabelle verlassen
 			const c = findContext(bid);
-			const neighbor = c && c.list[c.index + d];
-			if (neighbor) { e.preventDefault(); focusNeighbor(neighbor, d); return true; }
+			const step = c && stepFrom(c, d);
+			if (step?.summaryOf) { e.preventDefault(); focusBlock(step.summaryOf.id, null, "summary"); return true; }
+			if (step) { e.preventDefault(); focusNeighbor(step.block, d); return true; }
 		}
 		return false;
 	}
 
-	// Codeblock: Tab = 2 Leerzeichen, Enter = normaler Umbruch (Browser),
+	// DOM-Bereich zu Textpositionen im Codefeld (nur Textknoten, keine Chips).
+	function textRange(field, from, to = from) {
+		const r = document.createRange();
+		const walk = document.createTreeWalker(field, NodeFilter.SHOW_TEXT);
+		let pos = 0;
+		let started = false;
+		for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+			const len = node.nodeValue.length;
+			if (!started && from <= pos + len) { r.setStart(node, from - pos); started = true; }
+			if (started && to <= pos + len) { r.setEnd(node, to - pos); return r; }
+			pos += len;
+		}
+		return null;
+	}
+
+	// Codeblock: Tab = 2 Leerzeichen, Shift+Tab rückt aus, Enter = normaler Umbruch (Browser),
 	// Backspace am Anfang eines LEEREN Codeblocks → zurück zu Text.
 	function handleCodeKeys(e, field) {
 		const bid = field.dataset.bcode;
 		if (e.key === "Tab") {
 			e.preventDefault();
-			document.execCommand("insertText", false, "  ");
+			if (!e.shiftKey) {
+				document.execCommand("insertText", false, "  ");
+				return true;
+			}
+			// Shift+Tab rückt die Zeile aus (bis zu zwei Leerzeichen am Zeilenanfang), statt wie
+			// Tab Leerzeichen einzufügen.
+			const caret = caretInfo();
+			const text = field.textContent || "";
+			if (!caret) return true;
+			const lineStart = caret.offset > 0 ? text.lastIndexOf("\n", caret.offset - 1) + 1 : 0;
+			const n = /^ {0,2}/.exec(text.slice(lineStart))[0].length;
+			const cut = n && textRange(field, lineStart, lineStart + n);
+			if (!cut) return true;
+			const sel = window.getSelection();
+			sel.removeAllRanges();
+			sel.addRange(cut);
+			document.execCommand("delete");
+			const back = textRange(field, Math.max(lineStart, caret.offset - n));
+			if (back) { sel.removeAllRanges(); sel.addRange(back); }
 			return true;
 		}
 		if (e.key === "Backspace") {
@@ -327,9 +390,10 @@ export function createBlockKeys(ctx) {
 				: (caret && caret.offset >= text.length) || caretOnEdgeLine(field, 1);
 			if (edge) {
 				const c = findContext(bid);
-				const neighbor = c && c.list[c.index + d];
-				if (neighbor) { e.preventDefault(); focusNeighbor(neighbor, d, caretX()); return true; }
-				if (!neighbor && d > 0 && c && !c.parent) {
+				const step = c && stepFrom(c, d);
+				if (step?.summaryOf) { e.preventDefault(); focusBlock(step.summaryOf.id, null, "summary"); return true; }
+				if (step) { e.preventDefault(); focusNeighbor(step.block, d, caretX()); return true; }
+				if (d > 0 && c && !c.parent) {
 					// Unter dem letzten Codeblock einen Absatz anlegen (sonst käme man nie raus)
 					e.preventDefault();
 					const nb = newBlock("p");

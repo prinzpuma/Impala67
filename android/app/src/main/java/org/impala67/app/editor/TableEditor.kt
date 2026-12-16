@@ -80,8 +80,9 @@ internal fun TableEditor(id: String, rows: List<List<String>>, onChange: (List<L
                             BasicTextField(
                                 value = shown,
                                 onValueChange = { v ->
-                                    // Enter der Bildschirmtastatur kommt als Zeilenumbruch: wie Enter → Zelle darunter.
-                                    if (v.count { it == '\n' } > shown.count { it == '\n' }) {
+                                    // Enter der Bildschirmtastatur kommt als EIN neuer Zeilenumbruch: wie Enter →
+                                    // Zelle darunter. Eingefügter Text mit Umbrüchen bleibt dagegen erhalten.
+                                    if (isTypedNewline(shown, v)) {
                                         go(r + 1, col)
                                     } else {
                                         set(r, col, v.replace("\n", "<br>"))
@@ -112,4 +113,11 @@ internal fun TableEditor(id: String, rows: List<List<String>>, onChange: (List<L
             TextButton(onClick = { addCol(); pending = 0 to cols }) { Text("+ Spalte", color = c.text2, fontSize = 13.sp) }
         }
     }
+}
+
+/** Unterscheidet sich [after] von [before] nur durch ein eingefügtes `\n` (Enter statt Einfügen)? */
+private fun isTypedNewline(before: String, after: String): Boolean {
+    if (after.length != before.length + 1) return false
+    val k = before.indices.firstOrNull { before[it] != after[it] } ?: before.length
+    return after[k] == '\n' && after.removeRange(k, k + 1) == before
 }

@@ -61,14 +61,50 @@ fn zufallsdokumente() {
     assert_eq!(check_md_cases("random.json"), 250);
 }
 
+/// Bewusste Abweichung: Absatzzeilen, die als Blockanfang gelesen würden („> q“, „- l“), schreibt
+/// Rust mit `\` nach der Einrückung, damit sie Absatz bleiben. Sonst muss alles gleich sein.
+/// Ebenso: Ein mehrzeiliger Toggle-Titel wird einzeilig geschrieben (sonst liest parse ihn nicht).
+fn same_except_escapes(ours: &str, js: &str) -> bool {
+    let mut one_line = String::new();
+    let mut rest = js;
+    while let Some(k) = rest.find("<summary>") {
+        let end = rest[k..].find("</summary>").map_or(rest.len(), |e| k + e);
+        one_line.push_str(&rest[..k]);
+        // Zeilen im Callout tragen „> “ davor
+        let parts: Vec<&str> = rest[k..end].split('\n').map(|l| l.trim_start_matches("> ")).collect();
+        one_line.push_str(&parts.join(" "));
+        rest = &rest[end..];
+    }
+    one_line.push_str(rest);
+    let (a, b): (Vec<&str>, Vec<&str>) = (ours.split('\n').collect(), one_line.split('\n').collect());
+    a.len() == b.len()
+        && a.iter().zip(&b).all(|(o, j)| {
+            o == j || o.replacen('\\', "", 1) == *j
+        })
+}
+
 #[test]
 fn lose_js_bloecke_serialisieren() {
+    let mut escaped = 0;
     for (k, c) in load("blocks.json").iter().enumerate() {
         let blocks: Vec<Block> = serde_json::from_value(c["blocks"].clone()).unwrap();
-        assert_eq!(serialize(&blocks), c["out"].as_str().unwrap(), "Fall {k}");
+        let ours = serialize(&blocks);
+        let js = c["out"].as_str().unwrap();
+        if ours != js {
+            assert!(same_except_escapes(&ours, js), "Fall {k}\n{ours:?}\n{js:?}");
+            // … und beim Lesen kommen genau die Absatztexte zurück
+            let again = parse(&ours, &mut counter());
+            let texts = |bs: &[Block]| -> Vec<String> {
+                bs.iter().filter(|b| matches!(b.kind, BlockKind::Paragraph { .. })).map(plain_text).collect()
+            };
+            let back = texts(&again);
+            assert!(texts(&blocks).iter().all(|t| back.contains(t)), "Fall {k}: Rückweg {back:?}");
+            escaped += 1;
+        }
         let plain: Vec<String> = blocks.iter().map(plain_text).collect();
         assert_eq!(plain, strings(&c["plain"]), "Fall {k}: plainText");
     }
+    eprintln!("geschützte Absatzzeilen in {escaped} Fällen");
 }
 
 #[test]

@@ -1770,6 +1770,12 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1967,9 +1973,15 @@ fun uniffi_impala_ffi_checksum_func_md_indent_block(
 ): Short
 fun uniffi_impala_ffi_checksum_func_md_inline_runs(
 ): Short
+fun uniffi_impala_ffi_checksum_func_md_keep_ids(
+): Short
 fun uniffi_impala_ffi_checksum_func_md_list_numbers(
 ): Short
+fun uniffi_impala_ffi_checksum_func_md_plain_text(
+): Short
 fun uniffi_impala_ffi_checksum_func_md_shortcut_type(
+): Short
+fun uniffi_impala_ffi_checksum_func_md_turn_into(
 ): Short
 fun uniffi_impala_ffi_checksum_func_md_wrap_markers(
 ): Short
@@ -3413,9 +3425,15 @@ fun uniffi_impala_ffi_fn_func_md_indent_block(`block`: RustBuffer.ByValue,`delta
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_md_inline_runs(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_md_keep_ids(`old`: RustBuffer.ByValue,`new`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_md_list_numbers(`blocks`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_md_plain_text(`block`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_md_shortcut_type(`line`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_md_turn_into(`block`: RustBuffer.ByValue,`targetType`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_md_wrap_markers(`text`: RustBuffer.ByValue,`startUtf16`: Int,`endUtf16`: Int,`before`: RustBuffer.ByValue,`after`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3860,10 +3878,19 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_md_inline_runs() != 62833.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_md_keep_ids() != 11470.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_md_list_numbers() != 12994.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_md_plain_text() != 31965.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_md_shortcut_type() != 19708.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_md_turn_into() != 7748.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_md_wrap_markers() != 12569.toShort()) {
@@ -29521,6 +29548,19 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     )
     }
     
+
+        /**
+         * Neu geparste Blöcke (Änderung von außen) mit den angezeigten abgleichen: unveränderte Blöcke behalten
+         * ihre bisherige ID samt Kindern, damit Eingabefeld und Fokus stehen bleiben.
+         */ fun `mdKeepIds`(`old`: List<MdBlock>, `new`: List<MdBlock>): List<MdBlock> {
+            return FfiConverterSequenceTypeMdBlock.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_md_keep_ids(
+        FfiConverterSequenceTypeMdBlock.lower(`old`),FfiConverterSequenceTypeMdBlock.lower(`new`),_status)
+}
+    )
+    }
+    
  fun `mdListNumbers`(`blocks`: List<MdBlock>): Map<kotlin.String, kotlin.UInt> {
             return FfiConverterMapStringUInt.lift(
     uniffiRustCall() { _status ->
@@ -29530,11 +29570,37 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     )
     }
     
+
+        /**
+         * Klartext eines Blocks ohne Struktur (`plainTextOf` der PWA): Toggle-Titel und Kinder, Tabellenzellen,
+         * Spalten, Bild-Alt-Text. Für „Umwandeln in“, damit Tabellen und Spalten ihren Text behalten.
+         */ fun `mdPlainText`(`block`: MdBlock): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_md_plain_text(
+        FfiConverterTypeMdBlock.lower(`block`),_status)
+}
+    )
+    }
+    
  fun `mdShortcutType`(`line`: kotlin.String): MdShortcutResult? {
             return FfiConverterOptionalTypeMdShortcutResult.lift(
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_md_shortcut_type(
         FfiConverterString.lower(`line`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * „Umwandeln in“ ohne Inhaltsverlust (`turnInto` der PWA): `target_type` ist ein JS-Typname
+         * (`"p"`, `"h2"`, `"todo"`, `"toggle"`, `"callout"`, `"code"` …). Neue Kind-Blöcke bekommen UUIDs.
+         */ fun `mdTurnInto`(`block`: MdBlock, `targetType`: kotlin.String): MdBlock {
+            return FfiConverterTypeMdBlock.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_md_turn_into(
+        FfiConverterTypeMdBlock.lower(`block`),FfiConverterString.lower(`targetType`),_status)
 }
     )
     }

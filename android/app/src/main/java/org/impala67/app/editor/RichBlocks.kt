@@ -160,7 +160,9 @@ pre { white-space: pre-wrap; text-align: left; font-size: 13px; margin: 4px 0 0;
 var SRC = $src, out = document.getElementById("out");
 function done() {
   var r = out.getBoundingClientRect();
-  Impala.size(Math.ceil(r.width), Math.ceil(${if (kind == RichKind.InlineMath) "r.height" else "document.documentElement.scrollHeight"}));
+  // Blockinhalt: Unterkante von #out (overflow → eigener Formatierungskontext, Ränder inklusive).
+  // scrollHeight des Dokuments wuchs mit der WebView mit und schrumpfte nie wieder.
+  Impala.size(Math.ceil(r.width), Math.ceil(${if (kind == RichKind.InlineMath) "r.height" else "r.bottom"}));
 }
 function fail(msg) {
   out.textContent = "";
