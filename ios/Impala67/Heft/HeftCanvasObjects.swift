@@ -9,15 +9,16 @@ extension HeftCanvas.Coordinator {
     func refreshObjects(force: Bool) {
         guard let r = visibleRange() else { return }
         let ids = clamped(r.lowerBound - 2, r.upperBound + 2).filter { loaded[$0] != nil }
-        guard force || ids != objectPages else { return }
+        guard force || ids != objectPages || r != objectVisible else { return }
         objectPages = ids
+        objectVisible = r
         let placed = ids.compactMap { id in loaded[id].map { HeftPlaced(origin: origin(of: id), data: $0) } }
         objectPage.removeAll()
         for p in placed {
             for im in p.data.images { objectPage[im.id] = p.data.id }
             for t in p.data.texts { objectPage[t.id] = p.data.id }
         }
-        showImages(placed)
+        showImages(placed, visible: Set(clamped(r.lowerBound, r.upperBound)))
         texts.configure(size: contentSize, pages: placed) { _ in nil }
         select.configure(size: contentSize, pages: placed)
         if link?.selection != select.selected {
@@ -27,28 +28,58 @@ extension HeftCanvas.Coordinator {
         layoutPage()
     }
 
-    func showImages(_ placed: [HeftPlaced]) {
+    func showImages(_ placed: [HeftPlaced], visible: Set<String>) {
         imageLoad?.cancel()
         imageLoad = nil
         let scale = canvas?.traitCollection.displayScale ?? 2
         let size = contentSize
-        let pixels = { (im: HeftImage) in min(4096, Int(max(im.w, im.h) * scale * 2)) }
-        images.configure(size: size, pages: placed) { im in HeftImages.cached(im, maxPixels: pixels(im)) }
-        var missing: [(page: String, image: HeftImage)] = []
+        let fullPixels = { (im: HeftImage) in min(4096, Int(max(im.w, im.h) * scale * 2)) }
+        let previewPixels = { (im: HeftImage) in min(1024, fullPixels(im)) }
+        var resolved: [String: UIImage] = [:]
+        var visibleMissing: [(page: String, image: HeftImage, pixels: Int)] = []
+        var neighborMissing: [(page: String, image: HeftImage, pixels: Int)] = []
         for p in placed {
-            for im in p.data.images where HeftImages.cached(im, maxPixels: pixels(im)) == nil {
-                missing.append((page: p.data.id, image: im))
+            let isVisible = visible.contains(p.data.id)
+            for im in p.data.images {
+                let full = fullPixels(im)
+                let preview = previewPixels(im)
+                let cachedFull = HeftImages.cached(im, maxPixels: full)
+                let cachedPreview = HeftImages.cached(im, maxPixels: preview)
+                if let hit = cachedFull ?? cachedPreview { resolved[im.id] = hit }
+                if isVisible {
+                    if cachedFull == nil { visibleMissing.append((page: p.data.id, image: im, pixels: full)) }
+                } else if cachedFull == nil && cachedPreview == nil {
+                    neighborMissing.append((page: p.data.id, image: im, pixels: preview))
+                }
             }
         }
-        guard !missing.isEmpty else { return }
+        images.configure(size: size, pages: placed) { im in resolved[im.id] }
+        guard !visibleMissing.isEmpty || !neighborMissing.isEmpty else { return }
         let (core, pageId) = (core, pageId)
         imageLoad = Task { [weak self] in
-            for m in missing {
-                _ = await HeftImages.load(core: core, pageId: pageId, heftPageId: m.page, image: m.image, maxPixels: pixels(m.image))
+            var loadedImages = resolved
+            for m in visibleMissing {
+                if let img = await HeftImages.load(core: core, pageId: pageId, heftPageId: m.page, image: m.image, maxPixels: m.pixels) {
+                    loadedImages[m.image.id] = img
+                }
+                if Task.isCancelled { return }
+            }
+            if !visibleMissing.isEmpty {
+                guard let self, !Task.isCancelled else { return }
+                let snap = loadedImages
+                self.images.configure(size: size, pages: placed) { im in snap[im.id] }
+                self.layoutPage()
+            }
+            guard !neighborMissing.isEmpty else { return }
+            for m in neighborMissing {
+                if let img = await HeftImages.load(core: core, pageId: pageId, heftPageId: m.page, image: m.image, maxPixels: m.pixels) {
+                    loadedImages[m.image.id] = img
+                }
                 if Task.isCancelled { return }
             }
             guard let self, !Task.isCancelled else { return }
-            self.images.configure(size: size, pages: placed) { im in HeftImages.cached(im, maxPixels: pixels(im)) }
+            let snap = loadedImages
+            self.images.configure(size: size, pages: placed) { im in snap[im.id] }
             self.layoutPage()
         }
     }

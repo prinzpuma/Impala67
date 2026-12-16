@@ -31,6 +31,7 @@ extension HeftCanvas.Coordinator {
         evictTask?.cancel()
         pending.removeAll()
         objectPages = []
+        objectVisible = nil
         objectPage.removeAll()
         for v in inks.values { v.removeFromSuperview() }
         inks.removeAll()

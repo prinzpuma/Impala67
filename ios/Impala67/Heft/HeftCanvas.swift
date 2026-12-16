@@ -131,6 +131,7 @@ struct HeftCanvas: UIViewRepresentable {
         var loaded: [String: HeftPageData] = [:]
         var loading: Set<String> = []
         var objectPages: [String] = []
+        var objectVisible: ClosedRange<Int>?
         var objectPage: [String: String] = [:]
         var loadedRevision = -1
         var imageLoad: Task<Void, Never>?

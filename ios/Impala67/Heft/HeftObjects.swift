@@ -175,7 +175,7 @@ enum HeftTextStyle {
 enum HeftImages {
     private static let cache: NSCache<NSString, UIImage> = {
         let c = NSCache<NSString, UIImage>()
-        c.totalCostLimit = 96 * 1024 * 1024
+        c.totalCostLimit = 128 * 1024 * 1024
         return c
     }()
 

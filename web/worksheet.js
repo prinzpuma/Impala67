@@ -7,11 +7,12 @@ import { RENDER } from "./render.js";
 import { emptyHeftPage, blobId, ocrKey } from "./heft-document-core.js";
 import { imagePage } from "./heft-import.js";
 
-// Rendert strukturierte Arbeitsblatt-Vorlagen (SVG aus impala-heft) zu scharfen PNG-Seiten
+// Rendert strukturierte Arbeitsblatt-Vorlagen (SVG aus impala-heft) zu scharfen WebP-Seiten
 // und legt sie als festliegende Seitenhintergründe in ein neues oder bestehendes Heft.
 
 const RENDER_W = 2600;
 const RENDER_H = 3676;
+const WEBP_QUALITY = 0.9;
 const PAPER_BG = "#fcfbf8";
 
 function isBlankHeftPage(pg) {
@@ -49,7 +50,7 @@ export function svgToPng(svgText, width = RENDER_W, height = RENDER_H) {
 				ctx.fillStyle = PAPER_BG;
 				ctx.fillRect(0, 0, width, height);
 				ctx.drawImage(img, 0, 0, width, height);
-				resolve({ src: canvas.toDataURL("image/png"), w: width, h: height });
+				resolve({ src: canvas.toDataURL("image/webp", WEBP_QUALITY), w: width, h: height });
 			} catch (err) {
 				reject(err);
 			} finally {
