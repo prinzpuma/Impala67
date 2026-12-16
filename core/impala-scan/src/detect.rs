@@ -35,12 +35,7 @@ pub fn detect_sizes(w: u32, h: u32) -> DetectSizes {
     let kk = dw as f64 / w.max(1) as f64;
     let dh = ((h as f64 * kk).round() as u32).max(12);
     let kr = (REFINE_MAX as f64 / (w.max(h).max(1) as f64)).min(1.0);
-    DetectSizes {
-        dw,
-        dh,
-        gw: ((w as f64 * kr).round() as u32).max(2),
-        gh: ((h as f64 * kr).round() as u32).max(2),
-    }
+    DetectSizes { dw, dh, gw: ((w as f64 * kr).round() as u32).max(2), gh: ((h as f64 * kr).round() as u32).max(2) }
 }
 
 pub fn full_quad_pixels(w: u32, h: u32) -> Quad {
@@ -62,10 +57,7 @@ pub fn to_gray(pix: &RgbaImage) -> GrayImage {
 
 #[inline]
 fn quad_center(q: &Quad) -> Point {
-    Point(
-        (q.0[0].0 + q.0[1].0 + q.0[2].0 + q.0[3].0) / 4.0,
-        (q.0[0].1 + q.0[1].1 + q.0[2].1 + q.0[3].1) / 4.0,
-    )
+    Point((q.0[0].0 + q.0[1].0 + q.0[2].0 + q.0[3].0) / 4.0, (q.0[0].1 + q.0[1].1 + q.0[2].1 + q.0[3].1) / 4.0)
 }
 
 #[inline]
@@ -259,11 +251,9 @@ pub fn refine_quad_pixels(gray: &GrayImage, quad: &Quad) -> Quad {
         fit_edge(&hits, &mut inliers).unwrap_or_else(|| line_through(a, b))
     });
 
-    let out_quad = Quad(std::array::from_fn(|i| {
-        match intersect_lines(lines[(i + 3) % 4], lines[i]) {
-            Some(x) if dist2d(x, quad.0[i]) <= REFINE_MAX_MOVE * diag => x,
-            _ => quad.0[i],
-        }
+    let out_quad = Quad(std::array::from_fn(|i| match intersect_lines(lines[(i + 3) % 4], lines[i]) {
+        Some(x) if dist2d(x, quad.0[i]) <= REFINE_MAX_MOVE * diag => x,
+        _ => quad.0[i],
     }));
 
     if !is_convex(&out_quad) {
@@ -337,24 +327,14 @@ fn blur_vert(src: &[f32], dst: &mut [f32], col_acc: &mut [f32], dw: usize, dh: u
         let sub_idx = (y as isize - r_i).clamp(0, dh_i - 1) as usize;
         let add_row = &src[add_idx * dw..(add_idx + 1) * dw];
         let sub_row = &src[sub_idx * dw..(sub_idx + 1) * dw];
-        for (((slot, acc), &add_v), &sub_v) in
-            out_row.iter_mut().zip(col_acc.iter_mut()).zip(add_row).zip(sub_row)
-        {
+        for (((slot, acc), &add_v), &sub_v) in out_row.iter_mut().zip(col_acc.iter_mut()).zip(add_row).zip(sub_row) {
             *slot = *acc / div;
             *acc += add_v - sub_v;
         }
     }
 }
 
-fn blur_map_into(
-    src: &[f32],
-    tmp: &mut [f32],
-    out: &mut [f32],
-    col_acc: &mut [f32],
-    dw: usize,
-    dh: usize,
-    r: usize,
-) {
+fn blur_map_into(src: &[f32], tmp: &mut [f32], out: &mut [f32], col_acc: &mut [f32], dw: usize, dh: usize, r: usize) {
     blur_horiz(src, tmp, dw, r);
     blur_vert(tmp, out, col_acc, dw, dh, r);
 }
@@ -382,11 +362,7 @@ fn morph_pass_into(src: &[u8], mid: &mut [u8], out: &mut [u8], dw: usize, dh: us
         let edge_op = |x: usize| {
             let xi = x as isize;
             let at = |off: isize| in_row[(xi + off).clamp(0, dw_i - 1) as usize];
-            if pick == 1 {
-                at(-2) | at(-1) | at(0) | at(1) | at(2)
-            } else {
-                at(-2) & at(-1) & at(0) & at(1) & at(2)
-            }
+            if pick == 1 { at(-2) | at(-1) | at(0) | at(1) | at(2) } else { at(-2) & at(-1) & at(0) & at(1) & at(2) }
         };
 
         for (x, slot) in mid_row[..mid_start].iter_mut().enumerate() {
@@ -416,11 +392,7 @@ fn morph_pass_into(src: &[u8], mid: &mut [u8], out: &mut [u8], dw: usize, dh: us
     };
     for (y, out_row) in out.chunks_exact_mut(dw).enumerate() {
         let yi = y as isize;
-        combine5(
-            out_row,
-            [row_at(yi - 2), row_at(yi - 1), row_at(yi), row_at(yi + 1), row_at(yi + 2)],
-            pick,
-        );
+        combine5(out_row, [row_at(yi - 2), row_at(yi - 1), row_at(yi), row_at(yi + 1), row_at(yi + 2)], pick);
     }
 }
 
@@ -1004,7 +976,8 @@ fn mask_quads(ctx: &Context) -> Vec<Quad> {
             let edge_bonus = (1.8f64).min(edge_sum / (bnd_len * ctx.edge_thr).max(1.0));
             let touch_penalty = 1.0 - (0.72f64).min(touches as f64 / bnd_len.max(1.0) * 2.5);
 
-            let sc = area_f * (0.45 + fill) * (0.8 + edge_bonus) * touch_penalty * (1.0 - center_penalty * 0.35) * bonus;
+            let sc =
+                area_f * (0.45 + fill) * (0.8 + edge_bonus) * touch_penalty * (1.0 - center_penalty * 0.35) * bonus;
             cands.push((sc, boundary));
         }
     }

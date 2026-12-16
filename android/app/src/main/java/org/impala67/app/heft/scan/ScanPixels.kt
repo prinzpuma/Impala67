@@ -122,14 +122,24 @@ fun Bitmap.scaledDown(maxEdge: Int): Bitmap {
     return if (k < 1f) Bitmap.createScaledBitmap(this, (width * k).roundToInt().coerceAtLeast(1), (height * k).roundToInt().coerceAtLeast(1), true) else this
 }
 
-/** Bitmap als RGBA-Bytes für den Kern (längste Kante höchstens [maxEdge]). */
+/** Bitmap als RGBA-Bytes für den Kern (längste Kante höchstens [maxEdge]); Hilfs-Bitmaps werden direkt freigegeben. */
 fun Bitmap.toScanImage(maxEdge: Int = 4096): ScanImage {
     val k = min(1f, maxEdge / max(width, height).toFloat())
     val src = if (k < 1f) Bitmap.createScaledBitmap(this, (width * k).roundToInt().coerceAtLeast(1), (height * k).roundToInt().coerceAtLeast(1), true) else this
-    val argb = if (src.config == Bitmap.Config.ARGB_8888) src else src.copy(Bitmap.Config.ARGB_8888, false)
-    val buf = ByteBuffer.allocate(argb.byteCount)
-    argb.copyPixelsToBuffer(buf)
-    return ScanImage(argb.width.toUInt(), argb.height.toUInt(), buf.array())
+    val argb = try {
+        if (src.config == Bitmap.Config.ARGB_8888) src else src.copy(Bitmap.Config.ARGB_8888, false)
+    } catch (t: Throwable) {
+        if (src !== this) src.recycle()
+        throw t
+    }
+    return try {
+        val buf = ByteBuffer.allocate(argb.byteCount)
+        argb.copyPixelsToBuffer(buf)
+        ScanImage(argb.width.toUInt(), argb.height.toUInt(), buf.array())
+    } finally {
+        if (argb !== src) argb.recycle()
+        if (src !== this) src.recycle()
+    }
 }
 
 fun ScanImage.toBitmap(): Bitmap =

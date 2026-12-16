@@ -2,21 +2,16 @@
 
 // heft-scan.js — Bildverarbeitungs-Kern des Dokument-Scanners. Blatt-Erkennung →
 // Kanten-Verfeinerung → perspektivische Entzerrung → Beleuchtung/Filter → Qualität.
-// Die Pixelrechnung liegt in heft-scan-pixels.js (rein, ohne DOM) und läuft im Worker
-// heft-scan-worker.js; dieser Hauptthread-Teil kümmert sich um Bildquellen, Canvas-Brücke
-// und den Worker-Lebenszyklus. Kamera-/Overlay-UI lebt in heft-scanner-ui.js.
+// Die gesamte Bildverarbeitung läuft im Rust-Kern (WASM) über heft-scan-pixels.js,
+// bevorzugt im Worker heft-scan-worker.js; dieser Hauptthread-Teil kümmert sich um
+// Bildquellen, Canvas-Brücke und den Worker-Lebenszyklus.
 import {
-	SCAN_JPEG_QUALITY, SCAN_SOURCE_MAX, readPixels, writePixels, prepareSource, warpPixels,
-	applyScanModePixels, rotatePixels, lumStatsPixels, scanQualityPixels, toGray,
-	detectSizes, detectQuadPixels, fullQuadPixels, quadArea, isConvex,
+	SCAN_JPEG_QUALITY, SCAN_SOURCE_MAX, readPixels, writePixels, prepareSource,
+	fullQuadPixels, quadArea, isConvex, detectQuadPixels, liveCheckPixels, processScanPixels,
 } from "./heft-scan-pixels.js";
 import { CORE } from "./rust-core.js";
 
 export const SCANCORE = (() => {
-	// Pipeline wie GoodNotes/Office Lens: Aufnahme → Blatt-Erkennung → perspektivische
-	// Entzerrung → Beleuchtung rausrechnen + Filter → Nachbearbeitung → PDF/Heftseiten.
-	// Erkennung v4: Papier-Maske (hell + unbunt + nicht dunkler als lokaler Hintergrund)
-	// → größte plausible Fläche → konvexe Hülle → flächenmaximales Viereck.
 	const SCAN_MODES = [["color", "Farbe"], ["bw", "S/W"], ["gray", "Graustufen"], ["photo", "Foto"]];
 	const mkCanvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
 	// Größe immer über natural*, Canvas/ImageBitmap haben nur width/height
@@ -44,28 +39,14 @@ export const SCANCORE = (() => {
 		fr.onerror = () => rej(fr.error || new Error("Blob lesen fehlgeschlagen"));
 		fr.readAsDataURL(blob);
 	});
-	// Dokumenterkennung v4: liest Analysebild und Graubild aus dem Canvas, die Auswahl
-	// selbst liegt rein in heft-scan-pixels.js (detectQuadPixels). Unsicher → ganzes Bild.
 	function detectQuad(img, w, h) {
 		if (!w || !h) return fullQuadPixels(w, h);
 		try {
-			// Aufnahme: mehr Analyseauflösung für präzisere Ecken. Die Live-Vorschau
-			// bleibt klein, weil heft-scanner-ui.js nur 300 px breit prüft.
-			const s = detectSizes(w, h);
-			const analysis = readPixels(img, s.dw, s.dh, mkCanvas);
-			let refine = null;
-			try {
-				refine = { gray: toGray(readPixels(img, s.gw, s.gh, mkCanvas)), gw: s.gw, gh: s.gh };
-			} catch (e) { console.warn("Heft: Kanten-Verfeinerung übersprungen", e); }
-			return detectQuadPixels(analysis, w, h, refine);
+			return detectQuadPixels(CORE, img, w, h, mkCanvas);
 		} catch (e) {
 			console.warn("Heft: Dokumenterkennung fehlgeschlagen", e);
 			return fullQuadPixels(w, h);
 		}
-	}
-	// Kennzahlen aus demselben Kern wie die Ergebnisprüfung (heft-scan-pixels.js)
-	function lumStats(cv, step = 1) {
-		return lumStatsPixels(readPixels(cv, cv.width, cv.height, mkCanvas), step);
 	}
 	const tick = () => new Promise((r) => setTimeout(r, 0));
 
@@ -126,8 +107,6 @@ export const SCANCORE = (() => {
 		}
 		return detectQuad(src, w, h);
 	}
-	// Live-Prüfung der Kameravorschau: 300-px-Bild aus dem Video (billig auf dem Hauptthread),
-	// Erkennung und Kennzahlen im Worker. Ergebnis wie zuvor liveQualityFrame.
 	function liveInfo({ quad, mean, contrast, sharp, sw, sh }) {
 		const area = quadArea(quad) / Math.max(1, sw * sh);
 		const found = quadArea(quad) < sw * sh * 0.96;
@@ -144,24 +123,17 @@ export const SCANCORE = (() => {
 				return liveInfo(await ask({ type: "live", bitmap }, [bitmap]));
 			} catch (e) { markWorkerDown(); console.warn("Heft: Live-Prüfung im Worker umgangen", e); }
 		}
-		// Hauptthread-Fallback: dieselbe Rechnung wie der Worker (step 2 bei den Kennzahlen)
-		const { mean, contrast, sharp } = lumStats(c, 2);
-		return liveInfo({ quad: detectQuad(c, sw, sh), mean, contrast, sharp, sw, sh });
+		const pix = readPixels(c, sw, sh, mkCanvas);
+		return liveInfo({ ...liveCheckPixels(CORE, pix), sw, sh });
 	}
-	// Hauptthread-Fallback: dieselben Funktionen, mit Pausen zwischen den schweren Schritten
 	async function renderOnMainThread(img, sw, sh, quad, mode, rot) {
 		const src = prepareSource(img, sw, sh, quad, SCAN_SOURCE_MAX, mkCanvas);
 		await tick();
-		let pix = warpPixels(src.pixels, src.quad);
-		await tick();
-		pix = applyScanModePixels(CORE, pix, mode);
-		await tick();
-		pix = rotatePixels(pix, rot || 0);
-		const quality = scanQualityPixels(pix);
-		const cv = writePixels(pix, mkCanvas);
+		const { pixels, quality } = processScanPixels(CORE, src.pixels, src.quad, mode, rot || 0);
+		const cv = writePixels(pixels, mkCanvas);
 		const blob = await new Promise((res, rej) => cv.toBlob(
 			(b) => (b ? res(b) : rej(new Error("JPEG-Export fehlgeschlagen"))), "image/jpeg", SCAN_JPEG_QUALITY));
-		return { blob, w: pix.width, h: pix.height, quality };
+		return { blob, w: pixels.width, h: pixels.height, quality };
 	}
 	// Ein Scan: Rohbild → entzerren → Filter → Drehung → JPEG-Blob + Qualität.
 	// Jeder Lauf verarbeitet einen unveränderlichen Schnappschuss von Ecken, Filter und
@@ -195,7 +167,6 @@ export const SCANCORE = (() => {
 		if (!snapshot || snapshot.commit !== false) sh.out = out;
 		return out;
 	}
-	// Nur die Namen, die heft-scanner-ui.js wirklich zieht.
 	return {
 		SCAN_MODES, loadImg, quadArea, isConvex, detectQuad, detectQuadAsync, liveCheck,
 		processShot, blobToDataUrl,

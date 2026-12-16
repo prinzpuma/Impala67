@@ -1,10 +1,7 @@
-// heft-scan-pixels.js — reine Pixel-Funktionen des Dokument-Scanners, ohne DOM.
-// Bilder sind { data: Uint8ClampedArray (RGBA), width, height }. Canvas wird nur an den
-// Rändern gebraucht (readPixels/writePixels; mk = Canvas-Fabrik). Dieselben Funktionen
-// laufen im Worker (heft-scan-worker.js) und im Hauptthread-Fallback (heft-scan.js).
-
-import { dist2d } from "./heft-scan-detect.js";
-export { detectQuadPixels, detectSizes, fullQuadPixels, DETECT_MAX, REFINE_MAX, refineQuadPixels, toGray, quadArea, isConvex } from "./heft-scan-detect.js";
+// heft-scan-pixels.js — dünne Canvas- und WASM-Brücke des Dokument-Scanners, ohne DOM.
+// Die eigentliche Bildverarbeitung (Erkennung, Entzerrung, Beleuchtung/Filter, Drehung, Qualität)
+// liegt vollständig im Rust-Kern (core/impala-scan, per WASM über rust-core.js) – dieselbe Pipeline
+// wie in der Android- und iPad-App.
 
 // Scan-Ausgabe: sparsam, aber gut lesbar. Gemessen an einer A4-Seite (Okt. 2026):
 // 2200 px / JPEG 0.95 ≈ 610 KB, 1800 px / 0.78 ≈ 230 KB — Texterkennung unverändert
@@ -12,9 +9,41 @@ export { detectQuadPixels, detectSizes, fullQuadPixels, DETECT_MAX, REFINE_MAX, 
 export const SCAN_JPEG_QUALITY = 0.78;
 export const SCAN_OUT_MAX_EDGE = 1800;
 // Quelle vor dem Entzerren höchstens so groß: genug für 12-MP-Fotos (4032 px), damit
-// die verkleinerte Ausgabe ihre Schärfe aus dem vollen Kamerafoto bekommt.
+// auch stark zugeschnittene Ausschnitte ihre Schärfe aus dem vollen Kamerafoto bekommen.
 export const SCAN_SOURCE_MAX = 4096;
-const OUT_MAX_PIXELS = 4_800_000;
+// Ziel-Obergrenze für den per GPU zugeschnittenen Ausschnitt vor der Übergabe ans WASM:
+// Die GPU verkleinert große 12-MP-Fotos hochwertig vorab (kein 48-MB-Transfer ins WASM);
+// 2160 px hält den linearen WASM-Speicher unter ~30 MB (wichtig für iPadOS Safari) und bleibt < 100 ms.
+const WARP_INPUT_MAX_EDGE = 2160;
+// Maximale Kante für die Blatterkennung (wie `REFINE_MAX` im Rust-Kern); GPU verkleinert vorab.
+export const DETECT_INPUT_MAX = 1200;
+
+// ---------- Geometrie (kleine Hilfen für UI-Overlays) ----------
+
+export function fullQuadPixels(w, h) {
+	return [[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]];
+}
+
+export function quadArea(q) {
+	let a = 0;
+	for (let i = 0; i < 4; i++) {
+		const [x1, y1] = q[i], [x2, y2] = q[(i + 1) % 4];
+		a += x1 * y2 - x2 * y1;
+	}
+	return Math.abs(a) * 0.5;
+}
+
+export function isConvex(q) {
+	let sign = 0;
+	for (let i = 0; i < 4; i++) {
+		const [ax, ay] = q[i], [bx, by] = q[(i + 1) % 4], [cx, cy] = q[(i + 2) % 4];
+		const cr = (bx - ax) * (cy - by) - (by - ay) * (cx - bx);
+		if (Math.abs(cr) < 1e-3) return false;
+		if (!sign) sign = cr > 0 ? 1 : -1;
+		else if ((cr > 0 ? 1 : -1) !== sign) return false;
+	}
+	return true;
+}
 
 // ---------- Canvas-Brücke (nur Lesen/Schreiben der Pixel) ----------
 
@@ -42,163 +71,66 @@ export function writePixels(pix, mk) {
 	return cv;
 }
 
-// Quelle auf maxSide begrenzen (Pixel werden gelesen, Viereck mitskaliert).
+// Ausschnitt um das Viereck direkt per GPU zuschneiden und auf WARP_INPUT_MAX_EDGE begrenzen,
+// bevor die Pixel ins WASM kopiert werden. Spart bei 12-MP-Fotos ~70 % WASM-Speicher (Safari!)
+// und vermeidet das Kopieren von 48 MB Rohdaten über die JS↔WASM-Grenze.
 export function prepareSource(drawable, sw, sh, quad, maxSide, mk) {
-	const s = Math.min(1, maxSide / Math.max(sw, sh, 1));
-	const iw = s < 1 ? Math.max(2, Math.round(sw * s)) : sw;
-	const ih = s < 1 ? Math.max(2, Math.round(sh * s)) : sh;
-	const pixels = readPixels(drawable, iw, ih, mk);
-	const kx = iw / sw, ky = ih / sh;
-	return { pixels, quad: quad.map((p) => [p[0] * kx, p[1] * ky]) };
+	const xs = quad.map((p) => p[0]), ys = quad.map((p) => p[1]);
+	const bx0 = Math.max(0, Math.floor(Math.min(...xs)) - 2);
+	const by0 = Math.max(0, Math.floor(Math.min(...ys)) - 2);
+	const bx1 = Math.min(sw, Math.ceil(Math.max(...xs)) + 2);
+	const by1 = Math.min(sh, Math.ceil(Math.max(...ys)) + 2);
+	const bw = Math.max(2, bx1 - bx0);
+	const bh = Math.max(2, by1 - by0);
+	const cap = Math.min(maxSide, WARP_INPUT_MAX_EDGE);
+	const s = Math.min(1, cap / Math.max(bw, bh, 1));
+	const iw = Math.max(2, Math.round(bw * s));
+	const ih = Math.max(2, Math.round(bh * s));
+	const cv = mk(iw, ih), ctx = cv.getContext("2d");
+	ctx.imageSmoothingQuality = "high";
+	ctx.drawImage(drawable, bx0, by0, bw, bh, 0, 0, iw, ih);
+	const pixels = { data: ctx.getImageData(0, 0, iw, ih).data, width: iw, height: ih };
+	const kx = iw / bw, ky = ih / bh;
+	return { pixels, quad: quad.map((p) => [(p[0] - bx0) * kx, (p[1] - by0) * ky]) };
 }
 
-// Homographie Ziel-Rechteck → Quell-Quad: 8×8-Gleichungssystem, Gauß mit Pivot
-function homography(quad, W, H) {
-	const dst = [[0, 0], [W, 0], [W, H], [0, H]];
-	const A = [], b = [];
-	for (let i = 0; i < 4; i++) {
-		const X = dst[i][0], Y = dst[i][1], x = quad[i][0], y = quad[i][1];
-		A.push([X, Y, 1, 0, 0, 0, -X * x, -Y * x]); b.push(x);
-		A.push([0, 0, 0, X, Y, 1, -X * y, -Y * y]); b.push(y);
-	}
-	for (let c = 0; c < 8; c++) {
-		let piv = c;
-		for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[piv][c])) piv = r;
-		const tA = A[c]; A[c] = A[piv]; A[piv] = tA;
-		const tb = b[c]; b[c] = b[piv]; b[piv] = tb;
-		const pv = A[c][c] || 1e-9;
-		for (let r = c + 1; r < 8; r++) {
-			const f = A[r][c] / pv;
-			for (let k2 = c; k2 < 8; k2++) A[r][k2] -= f * A[c][k2];
-			b[r] -= f * b[c];
-		}
-	}
-	const hm = new Float64Array(8);
-	for (let r = 7; r >= 0; r--) {
-		let s = b[r];
-		for (let k2 = r + 1; k2 < 8; k2++) s -= A[r][k2] * hm[k2];
-		hm[r] = s / (A[r][r] || 1e-9);
-	}
-	return hm; // srcX = (h0·X + h1·Y + h2) / (h6·X + h7·Y + 1), srcY analog
+// ---------- Rust-Kern-Aufrufe (WASM) ----------
+
+const asBytes = (pix) => new Uint8Array(pix.data.buffer, pix.data.byteOffset, pix.data.byteLength);
+
+export function detectQuadPixels(core, drawable, w, h, mk) {
+	const s = Math.min(1, DETECT_INPUT_MAX / Math.max(w, h, 1));
+	const dw = Math.max(2, Math.round(w * s));
+	const dh = Math.max(2, Math.round(h * s));
+	const pix = readPixels(drawable, dw, dh, mk);
+	const flat = core.scanDetect(asBytes(pix), dw, dh);
+	const kx = w / dw, ky = h / dh;
+	return [
+		[flat[0] * kx, flat[1] * ky],
+		[flat[2] * kx, flat[3] * ky],
+		[flat[4] * kx, flat[5] * ky],
+		[flat[6] * kx, flat[7] * ky],
+	];
 }
 
-// ---------- Entzerrung ----------
+export function liveCheckPixels(core, pix) {
+	return JSON.parse(core.scanLive(asBytes(pix), pix.width, pix.height));
+}
 
-// Perspektivische Entzerrung: Zielgröße aus den Kantenlängen des Quads (mit Größenbudget),
-// Rückwärts-Mapping mit bilinearem Sampling. src muss bereits begrenzt sein (prepareSource).
-export function warpPixels(src, quad) {
-	const iw = src.width, ih = src.height, sd = src.data;
-	let W = Math.round(Math.max(dist2d(quad[0], quad[1]), dist2d(quad[3], quad[2])));
-	let H = Math.round(Math.max(dist2d(quad[0], quad[3]), dist2d(quad[1], quad[2])));
-	// Scan-Ausgabe erhält genug Reserve für kleine Schrift, Formeln und OCR. Kanten- UND
-	// Pixelbudget begrenzen den Speicher auf iPadOS, statt pauschal herunterzuskalieren.
-	const edgeScale = Math.min(1, SCAN_OUT_MAX_EDGE / Math.max(W, H, 1));
-	const pixelScale = Math.min(1, Math.sqrt(OUT_MAX_PIXELS / Math.max(1, W * H)));
-	const k = Math.min(edgeScale, pixelScale);
-	W = Math.max(8, Math.round(W * k));
-	H = Math.max(8, Math.round(H * k));
-	const op = new Uint8ClampedArray(W * H * 4);
-	const hm = homography(quad, W, H);
-	for (let y = 0; y < H; y++) {
-		for (let x = 0; x < W; x++) {
-			const den = hm[6] * x + hm[7] * y + 1;
-			let sx = (hm[0] * x + hm[1] * y + hm[2]) / den;
-			let sy = (hm[3] * x + hm[4] * y + hm[5]) / den;
-			// Bilinear-Sampling liest x0+1/y0+1. Daher Quellkoordinaten bewusst auf den
-			// vorletzten Pixel begrenzen, statt am Rand in die nächste Zeile zu lesen.
-			if (sx < 0) sx = 0; else if (sx > iw - 2.001) sx = iw - 2.001;
-			if (sy < 0) sy = 0; else if (sy > ih - 2.001) sy = ih - 2.001;
-			const x0 = sx | 0, y0 = sy | 0, fx = sx - x0, fy = sy - y0;
-			const i00 = (y0 * iw + x0) * 4, i10 = i00 + 4, i01 = i00 + iw * 4, i11 = i01 + 4;
-			const o = (y * W + x) * 4;
-			op[o] = sd[i00] * (1 - fx) * (1 - fy) + sd[i10] * fx * (1 - fy) + sd[i01] * (1 - fx) * fy + sd[i11] * fx * fy;
-			op[o + 1] = sd[i00 + 1] * (1 - fx) * (1 - fy) + sd[i10 + 1] * fx * (1 - fy) + sd[i01 + 1] * (1 - fx) * fy + sd[i11 + 1] * fx * fy;
-			op[o + 2] = sd[i00 + 2] * (1 - fx) * (1 - fy) + sd[i10 + 2] * fx * (1 - fy) + sd[i01 + 2] * (1 - fx) * fy + sd[i11 + 2] * fx * fy;
-			op[o + 3] = 255;
-		}
+export function processScanPixels(core, pix, quad, mode, rot) {
+	const flat = new Float64Array([
+		quad[0][0], quad[0][1], quad[1][0], quad[1][1],
+		quad[2][0], quad[2][1], quad[3][0], quad[3][1],
+	]);
+	const res = core.scanProcess(asBytes(pix), pix.width, pix.height, flat, mode, rot || 0);
+	try {
+		const raw = res.takeData();
+		const quality = JSON.parse(res.qualityJson);
+		return {
+			pixels: { data: new Uint8ClampedArray(raw.buffer, raw.byteOffset, raw.byteLength), width: res.width, height: res.height },
+			quality,
+		};
+	} finally {
+		res.free();
 	}
-	return { data: op, width: W, height: H };
 }
-
-// ---------- Beleuchtung & Filter ----------
-
-// Blockmittelwert-Verkleinerung (ersetzt drawImage-Skalierung, damit reine Pixelfunktion)
-export function downscalePixels(pix, w, h) {
-	const s = pix.data, sw = pix.width, sh = pix.height;
-	const out = new Uint8ClampedArray(w * h * 4);
-	for (let y = 0; y < h; y++) {
-		const y0 = Math.floor(y * sh / h), y1 = Math.min(sh, Math.max(y0 + 1, Math.floor((y + 1) * sh / h)));
-		for (let x = 0; x < w; x++) {
-			const x0 = Math.floor(x * sw / w), x1 = Math.min(sw, Math.max(x0 + 1, Math.floor((x + 1) * sw / w)));
-			let r = 0, g = 0, b = 0, n = 0;
-			for (let yy = y0; yy < y1; yy++) for (let xx = x0; xx < x1; xx++) {
-				const i = (yy * sw + xx) * 4;
-				r += s[i]; g += s[i + 1]; b += s[i + 2]; n++;
-			}
-			const o = (y * w + x) * 4;
-			out[o] = r / n; out[o + 1] = g / n; out[o + 2] = b / n; out[o + 3] = 255;
-		}
-	}
-	return { data: out, width: w, height: h };
-}
-
-// Bildaufbereitung (Farbe / Graustufen / S/W / Foto) rechnet der Rust-Kern (core/impala-scan), dieselbe
-// wie in der Android-App. core = CORE aus rust-core.js; der Worker lädt ihn selbst nach.
-export function applyScanModePixels(core, pix, mode) {
-	const data = new Uint8Array(pix.data.buffer, pix.data.byteOffset, pix.data.byteLength);
-	const out = core.scanFilter(data, pix.width, pix.height, mode);
-	return { data: new Uint8ClampedArray(out.buffer, out.byteOffset, out.byteLength), width: pix.width, height: pix.height };
-}
-
-// ---------- Drehung ----------
-
-// 90°-Schritte im Uhrzeigersinn (rot = 1 → 90° rechts), wie canvas.rotate(+π/2)
-export function rotatePixels(pix, rot) {
-	const r = ((rot % 4) + 4) % 4;
-	if (!r) return pix;
-	const W = pix.width, H = pix.height, swap = r % 2 === 1;
-	const outW = swap ? H : W, outH = swap ? W : H;
-	const out = new Uint8ClampedArray(outW * outH * 4), s = pix.data;
-	for (let sy = 0; sy < H; sy++) for (let sx = 0; sx < W; sx++) {
-		let dx, dy;
-		if (r === 1) { dx = H - 1 - sy; dy = sx; }
-		else if (r === 2) { dx = W - 1 - sx; dy = H - 1 - sy; }
-		else { dx = sy; dy = W - 1 - sx; }
-		const si = (sy * W + sx) * 4, di = (dy * outW + dx) * 4;
-		out[di] = s[si]; out[di + 1] = s[si + 1]; out[di + 2] = s[si + 2]; out[di + 3] = s[si + 3];
-	}
-	return { data: out, width: outW, height: outH };
-}
-
-// ---------- Kennzahlen ----------
-
-// EINE Definition von Helligkeit, Kontrast und Schärfe (Live-Vorschau und Ergebnis teilen sie).
-// step > 1 tastet die Laplace-Summe gröber ab.
-export function lumStatsPixels(pix, step = 1) {
-	const w = pix.width, h = pix.height, px = pix.data;
-	const lum = new Uint8Array(w * h);
-	let sum = 0, sum2 = 0, dark = 0, bright = 0;
-	for (let i = 0; i < lum.length; i++) {
-		const v = (px[i * 4] * 77 + px[i * 4 + 1] * 150 + px[i * 4 + 2] * 29) >> 8;
-		lum[i] = v; sum += v; sum2 += v * v;
-		if (v < 28) dark++; else if (v > 245) bright++;
-	}
-	let lap = 0, taps = 0;
-	for (let y = 1; y < h - 1; y += step) for (let x2 = 1; x2 < w - 1; x2 += step) {
-		const i = y * w + x2;
-		lap += Math.abs(4 * lum[i] - lum[i - 1] - lum[i + 1] - lum[i - w] - lum[i + w]); taps++;
-	}
-	const mean = sum / lum.length;
-	return { mean, contrast: Math.sqrt(Math.max(0, sum2 / lum.length - mean * mean)),
-		sharp: lap / Math.max(1, taps), darkRatio: dark / lum.length, brightRatio: bright / lum.length };
-}
-
-// Prüft das fertige Bild. Die Kennzahl ist ein Hinweis, kein Blocker.
-export function scanQualityPixels(pix) {
-	const max = 360, k = Math.min(1, max / Math.max(pix.width, pix.height));
-	const small = downscalePixels(pix, Math.max(2, Math.round(pix.width * k)), Math.max(2, Math.round(pix.height * k)));
-	const { sharp, contrast, darkRatio, brightRatio } = lumStatsPixels(small);
-	return { sharp, contrast, darkRatio, brightRatio, soft: sharp < 5.5, flat: contrast < 13,
-		tooDark: darkRatio > 0.18, glare: brightRatio > 0.92 && contrast < 18 };
-}
-
