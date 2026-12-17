@@ -4478,7 +4478,8 @@ export function greeting(hour) {
 }
 
 /**
- * `ops` auf `doc` anwenden wie der Reducer (ohne `rev`); liefert die neuen Seiten.
+ * `ops` auf `doc` anwenden wie der Reducer (ohne `rev`); liefert die neuen Seiten für die
+ * Oberfläche (`PageView`, ohne den Update-Hinweis für ältere Apps).
  * @param {any} doc
  * @param {any} ops
  * @returns {any}

@@ -493,14 +493,16 @@ pub fn heft_inverse(doc: &JsValue, ops: &JsValue) -> Result<JsValue, JsError> {
     Ok(out(impala_heft::undo::inverse(&doc, &parse_ops(value(ops)?))))
 }
 
-/// `ops` auf `doc` anwenden wie der Reducer (ohne `rev`); liefert die neuen Seiten.
+/// `ops` auf `doc` anwenden wie der Reducer (ohne `rev`); liefert die neuen Seiten für die
+/// Oberfläche (`PageView`, ohne den Update-Hinweis für ältere Apps).
 #[wasm_bindgen(js_name = heftApplyOps)]
 pub fn heft_apply_ops(doc: &JsValue, ops: &JsValue) -> Result<JsValue, JsError> {
     let mut doc = doc_from(doc)?;
     for op in parse_ops(value(ops)?) {
         doc.apply_op(op);
     }
-    Ok(out(&doc.pages))
+    let pages: Vec<_> = doc.pages.iter().map(|p| impala_heft::doc::PageView(p)).collect();
+    Ok(out(&pages))
 }
 
 // ---------- Export und Seiten ----------
