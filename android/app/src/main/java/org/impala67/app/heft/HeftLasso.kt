@@ -118,6 +118,9 @@ class LassoGesture(private val vm: HeftViewModel, private val heftPageId: String
 
     private fun selection() = vm.lasso?.takeIf { it.heftPageId == heftPageId && it.hasItems }
 
+    /** Gibt es aktuell eine aktive Lasso-Auswahl auf dieser Seite? */
+    fun hasSelection(): Boolean = selection() != null
+
     /** Liegt der Fingertipp auf der Auswahl (Rahmen + 20 oder Drehgriff)? */
     fun onSelection(x: Float, y: Float) = selection()?.let {
         heftIsLassoBodyHit(x.toDouble(), y.toDouble(), it.shown, 20.0) ||
@@ -161,7 +164,7 @@ class LassoGesture(private val vm: HeftViewModel, private val heftPageId: String
 
     fun move(x: Float, y: Float) {
         when (mode) {
-            Mode.PATH -> if (hypot(x - path[path.size - 2], y - path[path.size - 1]) >= 2.5f) { path += x; path += y }
+            Mode.PATH -> if (path.size < 2 || hypot(x - path[path.size - 2], y - path[path.size - 1]) >= 2.5f) { path += x; path += y }
             Mode.MOVE -> vm.lassoPreview { it.copy(dx = x - sx, dy = y - sy) }
             Mode.RESIZE -> vm.lassoPreview {
                 val f = heftLassoResizeFactor(

@@ -102,10 +102,12 @@ data class HeftTools(
                 PenSlot(e?.optString("color")?.ifEmpty { null } ?: p.color, e?.optDouble("size")?.takeUnless { it.isNaN() } ?: p.size)
             }
             val slot = o.optInt("penSlot", 0).takeIf { it in pens.indices } ?: 0
+            // Das Heft startet immer mit dem aktiven Stift-Favoriten (wie `heft.js:99`), damit Farbpunkt und
+            // Schreibfarbe übereinstimmen – auch wenn zuletzt der Marker eine andere Farbe hatte.
             return HeftTools(
                 pens = pens, penSlot = slot,
-                color = o.optString("color").ifEmpty { pens[slot].color },
-                size = o.optDouble("size").takeUnless { it.isNaN() } ?: pens[slot].size,
+                color = pens[slot].color,
+                size = pens[slot].size,
                 eraserSize = o.optDouble("eraserSize").takeUnless { it.isNaN() } ?: d.eraserSize,
                 eraserMode = if (o.optString("eraserMode") == "stroke") "stroke" else "precise",
                 onlyPen = o.optBoolean("onlyPen", true),

@@ -98,14 +98,14 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
     }
     val settled = remember(saved, erased, moving) { saved.filter { it.id !in erased && it.id !in moving } }
     val moved = remember(visible, moving) { visible.filter { it.id in moving }.mapNotNull(cache::get) }
-    val gesture = remember { LassoGesture(vm, heftPageId) }
-    val objects = remember { ObjGesture(vm, heftPageId) }
+    val gesture = remember(vm, heftPageId) { LassoGesture(vm, heftPageId) }
+    val objects = remember(vm, heftPageId) { ObjGesture(vm, heftPageId) }
     // Gewähltes Bild/Textfeld: während der Geste (und bis gespeichert) an der Vorschau-Stelle zeichnen.
     val obj = vm.objSel?.takeIf { it.heftPageId == heftPageId }
     val editing = vm.textEdit?.takeIf { it.heftPageId == heftPageId }
     LaunchedEffect(data) { data?.let(vm::objectSettled) }
 
-    val tracker = remember {
+    val tracker = remember(vm, heftPageId) {
         EraseTracker(
             scope,
             strokes = { visibleNow },
@@ -133,7 +133,7 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
         )
     }
 
-    val sink = remember {
+    val sink = remember(vm, heftPageId, gesture, objects, tracker) {
         object : PageInputSink {
             override fun strokeFinished(tool: String, color: String, size: Double, points: List<Float>) {
                 val id = uniffi.impala_ffi.heftNewId()
@@ -159,7 +159,10 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
             override val lasso = gesture
             override fun lassoDismiss() = vm.dismissLasso()
             override val objects = objects
-            override fun touchStart() = vm.closeText(commit = true)
+            override fun touchStart() {
+                vm.closeText(commit = true)
+                vm.collapseOptions()
+            }
         }
     }
     DisposableEffect(heftPageId, targets) {

@@ -85,16 +85,19 @@ private const val HOLD_ERASE_CANCEL_DIST = 10f
  * MotionEvent→Welt-Matrix rechnet Bildschirmpixel in Seiteneinheiten um, Strichkoordinaten sind gleich
  * Seitenkoordinaten. Der Finger scrollt und zoomt, solange „nur Stift“ gilt.
  */
-class PageInput(private val view: InProgressStrokesView, private val host: PageInputHost) {
+class PageInput(
+    private val view: InProgressStrokesView,
+    private val host: PageInputHost,
+    private val currentTools: () -> HeftTools,
+    private val isReading: () -> Boolean,
+) {
     /** Seite der laufenden Geste: Empfänger, Bildschirmlage und Pixel je Seiteneinheit (beim Aufsetzen festgelegt). */
     private var sink: PageInputSink = NoSink
     private var k = 1f
     private var ox = 0f
     private var oy = 0f
-    var tools = HeftTools()
-
-    /** Lesemodus: keine Eingabe auf der Seite, Finger und Stift scrollen die Liste. */
-    var reading = false
+    private val tools: HeftTools get() = currentTools()
+    private val reading: Boolean get() = isReading()
 
     private class Meta(val tool: String, val color: String, val size: Double, val laser: Boolean, val sink: PageInputSink)
 
@@ -214,12 +217,16 @@ class PageInput(private val view: InProgressStrokesView, private val host: PageI
                     return true
                 }
                 if (lasso) {
-                    // Finger im Lasso-Modus (lassoTouchAction): auf der Auswahl greifen, daneben beenden.
                     val x = px(ev.getX(i))
                     val y = py(ev.getY(i))
-                    when (heftLassoTouchAction(finger, true, sink.lasso.onSelection(x, y))) {
-                        HeftLassoTouch.DISMISS -> { if (!penRecently()) sink.lassoDismiss(); return startPan(ev, i) }
-                        HeftLassoTouch.INTERACT, HeftLassoTouch.NONE -> Unit
+                    if (finger && tools.onlyPen) {
+                        // „Nur Stift“: auf der Auswahl greift der Finger, daneben beendet er eine aktive Auswahl;
+                        // ohne Auswahl scrollt der Finger, ohne das Lasso-Werkzeug abzuwählen.
+                        if (!sink.lasso.hasSelection()) return startPan(ev, i)
+                        when (heftLassoTouchAction(true, true, sink.lasso.onSelection(x, y))) {
+                            HeftLassoTouch.DISMISS -> { if (!penRecently()) sink.lassoDismiss(); return startPan(ev, i) }
+                            HeftLassoTouch.INTERACT, HeftLassoTouch.NONE -> Unit
+                        }
                     }
                 } else if (!accepts(type)) {
                     return startPan(ev, i)
@@ -504,6 +511,16 @@ class PageInput(private val view: InProgressStrokesView, private val host: PageI
     private fun erase(ev: MotionEvent, i: Int, history: Boolean) {
         if (history) for (h in 0 until ev.historySize) sink.eraseMove(px(ev.getHistoricalX(i, h)), py(ev.getHistoricalY(i, h)))
         sink.eraseMove(px(ev.getX(i)), py(ev.getY(i)))
+    }
+
+    fun dispose() {
+        view.removeCallbacks(snap)
+        cancelPick()
+        current?.let { running.remove(it); view.cancelStroke(it, null) }
+        current = null
+        meta = null
+        pts.clear()
+        velocity.recycle()
     }
 
     private fun reset() {

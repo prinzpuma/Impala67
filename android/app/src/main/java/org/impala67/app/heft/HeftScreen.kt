@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -238,30 +239,30 @@ fun HeftScreen(
 
             // Leisten über dem Heft; beim Schreiben treten sie zurück, im Lesemodus fehlen Werkzeuge und „+“.
             HeftChrome(vm) {
-                if (!vm.reading) HeftToolbar(vm, phone = !desk, media = media, modifier = Modifier.align(Alignment.TopCenter).padding(top = if (desk) 10.dp else 8.dp))
-
-                AnimatedVisibility(
-                    visible = vm.lasso != null,
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (desk) 28.dp else 76.dp),
-                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideInVertically { it / 2 },
-                    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + slideOutVertically { it / 2 },
-                    label = "heft-lasso-bar",
-                ) { HeftLassoBar(vm) }
-
                 if (desk) {
                     Row(
-                        Modifier.align(Alignment.TopStart).padding(start = 12.dp, top = 14.dp),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
+                        Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top,
                     ) {
-                        if (navButtons != null) Row(
-                            Modifier.heftFloat(RoundedCornerShape(19.dp), border = false).padding(horizontal = 3.dp, vertical = 3.dp),
+                        Row(
+                            Modifier.padding(top = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                        ) { navButtons() }
-                        HeftCornerPages({ showPages = true })
+                        ) {
+                            if (navButtons != null) Row(
+                                Modifier.heftFloat(RoundedCornerShape(19.dp), border = false).padding(horizontal = 3.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) { navButtons() }
+                            HeftCornerPages({ showPages = true })
+                        }
+                        Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
+                            if (!vm.reading) HeftToolbar(vm, phone = false, media = media)
+                        }
+                        HeftCornerActions(pageActions, onAi ?: {}, Modifier.padding(top = 4.dp))
                     }
-                    HeftCornerActions(pageActions, onAi ?: {}, Modifier.align(Alignment.TopEnd).padding(end = 12.dp, top = 14.dp))
                 } else {
+                    if (!vm.reading) HeftToolbar(vm, phone = true, media = media, modifier = Modifier.align(Alignment.TopCenter).padding(start = 8.dp, end = 8.dp, top = 8.dp))
                     PagesPill(
                         label = if (pages.isEmpty()) "" else "${current + 1} / ${pages.size}",
                         onClick = { showPages = true },
@@ -275,6 +276,14 @@ fun HeftScreen(
                         HeftAddMenu(addMenu, { addMenu = false }, pageActions)
                     }
                 }
+
+                AnimatedVisibility(
+                    visible = vm.lasso != null,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (desk) 28.dp else 76.dp),
+                    enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideInVertically { it / 2 },
+                    exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + slideOutVertically { it / 2 },
+                    label = "heft-lasso-bar",
+                ) { HeftLassoBar(vm) }
             }
         }
     }

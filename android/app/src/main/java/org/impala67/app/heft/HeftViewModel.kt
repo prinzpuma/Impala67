@@ -69,9 +69,13 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
 
     var tools by mutableStateOf(HeftTools())
         private set
+    private var toolsModified = false
 
     init {
-        viewModelScope.launch { tools = HeftTools.fromJson(prefs.heftTools.first()).copy(tool = tools.tool, expanded = tools.expanded) }
+        viewModelScope.launch {
+            val loaded = HeftTools.fromJson(prefs.heftTools.first())
+            if (!toolsModified) tools = loaded.copy(tool = tools.tool, expanded = tools.expanded)
+        }
         // Beim Öffnen: ältere PDF-Seiten und Scans (seitenfüllendes Bild) werden Seitenhintergrund.
         viewModelScope.launch { runCatching { store.write { it.heftAdoptBackgrounds(pageId) } } }
     }
@@ -97,12 +101,19 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
 
     // ---- Werkzeuge (heft.js: tool, color, size, pens, penSlot) ----
 
-    /** Zweiter Tipp auf das aktive Werkzeug klappt die Optionen auf bzw. zu. */
+    /** Zweiter Tipp auf das aktive Werkzeug klappt die Optionen auf bzw. zu (wie PWA `heft-actions.js`). */
     fun selectTool(tool: HeftTool, slot: Int = tools.penSlot) {
+        toolsModified = true
         heldTool = null
         val same = tools.tool == tool && (tool != HeftTool.PEN || tools.penSlot == slot)
-        // Das Lasso hat keine Optionen; ein anderes Werkzeug hebt die Auswahl auf (heft.js `dropLasso`).
-        val expanded = tool.hasOptions && (if (same) !tools.expanded else true)
+        // Erster Tipp auf Stift/Marker wählt nur aus (Optionen zu), zweiter Tipp klappt Optionen auf/zu;
+        // Radierer öffnet beim ersten Tipp seine Optionen; Lasso/Laser haben keine.
+        val expanded = when {
+            !tool.hasOptions -> false
+            same -> !tools.expanded
+            tool == HeftTool.ERASER -> true
+            else -> false
+        }
         // Ein Stift-Favorit setzt Farbe und Dicke (heft.js `hepen`); der Marker übernimmt sie.
         tools = if (tool == HeftTool.PEN) tools.copy(tool = tool, penSlot = slot, color = tools.pens[slot].color, size = tools.pens[slot].size, expanded = expanded)
         else tools.copy(tool = tool, expanded = expanded)
@@ -112,10 +123,13 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         saveTools()
     }
 
-    fun collapseOptions() { tools = tools.copy(expanded = false) }
+    fun collapseOptions() {
+        if (tools.expanded) tools = tools.copy(expanded = false)
+    }
 
     /** Leiste ein- bzw. ausklappen (Chevron; eingeklappt bleibt nur ein Farbpunkt). */
     fun toggleCollapsed() {
+        toolsModified = true
         tools = tools.copy(collapsed = !tools.collapsed, expanded = false)
         saveTools()
     }
@@ -181,13 +195,15 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
 
     /** heft.js `hecolor`: Radierer/Lasso wechseln dabei zum Stift; der Stift merkt sich die Farbe im Favoriten. */
     fun setColor(css: String) {
-        val t = if (!tools.tool.writes) tools.copy(tool = HeftTool.PEN, expanded = true) else tools
+        toolsModified = true
+        val t = if (!tools.tool.writes) tools.copy(tool = HeftTool.PEN, size = tools.pens[tools.penSlot].size, expanded = true) else tools
         if (t.tool == HeftTool.PEN) lasso = null
         tools = t.copy(color = css).syncPen()
         saveTools()
     }
 
     fun setSize(size: Double) {
+        toolsModified = true
         tools = when (tools.tool) {
             HeftTool.ERASER -> tools.copy(eraserSize = size)
             HeftTool.PEN, HeftTool.MARKER -> tools.copy(size = size).syncPen()
@@ -198,11 +214,13 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
 
     // funktion: heft.radierer-modus
     fun setEraserMode(mode: String) {
+        toolsModified = true
         tools = tools.copy(eraserMode = if (mode == "stroke") "stroke" else "precise")
         saveTools()
     }
 
     fun toggleOnlyPen() {
+        toolsModified = true
         tools = tools.copy(onlyPen = !tools.onlyPen)
         saveTools()
     }
@@ -372,16 +390,23 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
 
     fun clearLasso() { lasso = null }
 
-    /** Fingertipp neben die Auswahl: Lasso beenden, zurück zum Stift mit offenen Optionen. */
+    /** Fingertipp neben die Auswahl: Lasso beenden, zurück zum aktiven Stift-Favoriten. */
     fun dismissLasso() {
+        toolsModified = true
         lasso = null
-        tools = tools.copy(tool = HeftTool.PEN, expanded = true)
+        val pen = tools.pens[tools.penSlot]
+        tools = tools.copy(tool = HeftTool.PEN, color = pen.color, size = pen.size, expanded = false)
+        saveTools()
     }
 
     /** Striche, Bilder und Textfelder im Lasso-Polygon (`[x, y, …]`) auswählen. */
     fun lassoSelect(heftPageId: String, polygon: List<Float>) {
+        val pending = takeStrokeBatch()
         viewModelScope.launch {
-            val hit = store.write { runCatching { it.heftSelectLasso(pageId, heftPageId, polygon) }.getOrNull() }
+            val hit = writes.withLock {
+                commitBatchLocked(pending)
+                store.write { runCatching { it.heftSelectLasso(pageId, heftPageId, polygon) }.getOrNull() }
+            }
             lasso = hit?.bounds?.let { b ->
                 LassoSel(heftPageId, hit.selection.strokes, b, hit.selection.images, hit.selection.texts).takeIf { it.hasItems }
             }
@@ -430,9 +455,13 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
     /** Kopien 28 Einheiten versetzt; die Auswahl wandert auf die Kopien. */
     fun lassoDuplicate() {
         val sel = lasso ?: return
+        val pending = takeStrokeBatch()
         viewModelScope.launch {
-            val next = store.write {
-                runCatching { it.heftDuplicateLasso(pageId, sel.heftPageId, sel.selection) }.getOrNull()
+            val next = writes.withLock {
+                commitBatchLocked(pending)
+                store.write {
+                    runCatching { it.heftDuplicateLasso(pageId, sel.heftPageId, sel.selection) }.getOrNull()
+                }
             }
             if (next != null) {
                 lasso = next.bounds?.let { b ->

@@ -129,7 +129,7 @@ private fun FullCapsule(vm: HeftViewModel, phone: Boolean, media: HeftMediaActio
     val t = vm.tools
     val btn = if (phone) 34.dp else 36.dp
     Row(
-        Modifier.heftFloat(CapsuleShape).padding(5.dp),
+        Modifier.heftFloat(CapsuleShape).horizontalScroll(rememberScrollState()).padding(5.dp),
         Arrangement.spacedBy(2.dp),
         Alignment.CenterVertically,
     ) {
@@ -205,7 +205,9 @@ private fun MiniCapsule(vm: HeftViewModel) {
             HeftTool.PEN -> R.drawable.ic_i_pen_tool
         }
         Icon(painterResource(icon), null, Modifier.size(18.dp), c.text)
-        Box(Modifier.size(12.dp).clip(CircleShape).background(HeftPalette.color(t.color)).border(1.dp, c.edge, CircleShape))
+        if (t.tool.writes) {
+            Box(Modifier.size(12.dp).clip(CircleShape).background(HeftPalette.color(t.color)).border(1.dp, c.edge, CircleShape))
+        }
         Icon(painterResource(R.drawable.ic_i_chevron_down), null, Modifier.size(14.dp).rotate(180f), c.text2)
     }
 }

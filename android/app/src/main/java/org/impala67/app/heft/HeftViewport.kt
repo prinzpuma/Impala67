@@ -39,10 +39,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -59,6 +59,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -313,10 +314,9 @@ fun HeftViewport(
         val colW = baseW + 2 * margin
         // Höhe je Seite aus einem Kern-Aufruf (alle Seiten), nicht aus den geladenen Seiten.
         val heights by vm.pageHeights.collectAsState()
-        SideEffect {
-            camera.pageHeight = { id -> heights?.get(id) ?: HeftPage.HEIGHT }
-            camera.layout(viewW, viewH, baseW, colW)
-        }
+        camera.pageHeight = { id -> heights?.get(id) ?: HeftPage.HEIGHT }
+        camera.layout(viewW, viewH, baseW, colW)
+        LaunchedEffect(viewW) { camera.settle() }
 
         // Doppeltipp: weich auf ca. 2,2× bzw. zurück auf Passbreite (heft-viewport.js `animateZoom`).
         fun zoomTo(c: Offset) {
@@ -392,20 +392,31 @@ fun HeftViewport(
             }
 
             // Stift-Ebene über allen Seiten (Bildschirmgröße, nicht Seitengröße).
-            val input = remember { arrayOfNulls<PageInput>(1) }
-            AndroidView(
-                factory = { ctx ->
-                    InProgressStrokesView(ctx).also { view ->
-                        val pageInput = PageInput(view, host)
-                        input[0] = pageInput
-                        view.setOnTouchListener { _, ev -> pageInput.onTouch(ev) }
-                        view.setOnHoverListener { _, ev -> pageInput.onHover(ev) }
-                        view.setOnGenericMotionListener { _, ev -> pageInput.onHover(ev) }
-                    }
-                },
-                modifier = Modifier.fillMaxSize(),
-                update = { input[0]?.let { it.tools = vm.tools; it.reading = vm.reading } },
-            )
+            // Bei Orientierungs- oder Shell-Wechsel (Phone ↔ Desk) neu anlegen, damit der Frontbuffer von
+            // `InProgressStrokesView` seine Surface-Transformation sauber an das neue Fenster anpasst.
+            val orientation = LocalConfiguration.current.orientation
+            key(desk, orientation) {
+                val input = remember { arrayOfNulls<PageInput>(1) }
+                AndroidView(
+                    factory = { ctx ->
+                        InProgressStrokesView(ctx).also { view ->
+                            val pageInput = PageInput(view, host, currentTools = { vm.tools }, isReading = { vm.reading })
+                            input[0] = pageInput
+                            view.setOnTouchListener { _, ev -> pageInput.onTouch(ev) }
+                            view.setOnHoverListener { _, ev -> pageInput.onHover(ev) }
+                            view.setOnGenericMotionListener { _, ev -> pageInput.onHover(ev) }
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                    onRelease = { view ->
+                        view.setOnTouchListener(null)
+                        view.setOnHoverListener(null)
+                        view.setOnGenericMotionListener(null)
+                        input[0]?.dispose()
+                        input[0] = null
+                    },
+                )
+            }
 
             // Über der Stift-Ebene: was eigene Berührungen braucht.
             if (pages.isNotEmpty()) {
