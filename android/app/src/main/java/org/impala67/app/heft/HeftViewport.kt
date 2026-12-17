@@ -399,6 +399,8 @@ fun HeftViewport(
                         val pageInput = PageInput(view, host)
                         input[0] = pageInput
                         view.setOnTouchListener { _, ev -> pageInput.onTouch(ev) }
+                        view.setOnHoverListener { _, ev -> pageInput.onHover(ev) }
+                        view.setOnGenericMotionListener { _, ev -> pageInput.onHover(ev) }
                     }
                 },
                 modifier = Modifier.fillMaxSize(),

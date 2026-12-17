@@ -28,6 +28,9 @@ interface PageInputSink {
     fun writing(on: Boolean)
     fun eraseMove(x: Float, y: Float)
     fun eraseEnd()
+    /** Radierer-Ring im Schweben (S-Pen-Taste oder Radierer über dem Blatt, ohne zu radieren). */
+    fun eraseHover(x: Float, y: Float)
+    fun eraseHoverEnd()
     val lasso: LassoGesture
     /** Fingertipp neben die Auswahl: Lasso beenden. */
     fun lassoDismiss()
@@ -69,6 +72,12 @@ private const val LASER_COLOR = "#ef4444"
 private const val LASER_SIZE = 7.0
 private const val LASER_FADE_MS = 900L
 
+/** Seitentaste des Stifts (z. B. Samsung S-Pen); manche Geräte melden sie als Secondary-Button. */
+private const val STYLUS_ERASE_BUTTONS = MotionEvent.BUTTON_STYLUS_PRIMARY or MotionEvent.BUTTON_SECONDARY
+
+/** Bis zu diesem Weg (Seiteneinheiten) wird ein gerade begonnener Strich beim Drücken der S-Pen-Taste verworfen. */
+private const val HOLD_ERASE_CANCEL_DIST = 10f
+
 /**
  * Stifteingabe des Hefts (in der PWA `heft-input.js`): eine `InProgressStrokesView` über der ganzen
  * Ansicht (Frontbuffer, geringe Latenz, Größe = Bildschirm statt Seite). Beim Aufsetzen sucht [locate]
@@ -94,8 +103,11 @@ class PageInput(private val view: InProgressStrokesView, private val host: PageI
     private var current: InProgressStrokeId? = null
     private var pointerId = -1
     private var mode = Mode.INK
+    /** Radieren wurde temporär über die gedrückte S-Pen-Seitentaste gestartet (endet beim Loslassen). */
+    private var holdErase = false
+    private var hoverSink: PageInputSink? = null
 
-    private enum class Mode { INK, ERASE, LASSO, OBJ, PAN }
+    private enum class Mode { INK, ERASE, LASSO, OBJ, PAN, IDLE }
 
     /** Verschieben (Finger bei „nur Stift“, alles im Lesemodus, alles neben den Seiten). */
     private val velocity = VelocityTracker.obtain()
@@ -146,9 +158,34 @@ class PageInput(private val view: InProgressStrokesView, private val host: PageI
         else -> !tools.onlyPen
     }
 
+    fun onHover(ev: MotionEvent): Boolean {
+        if (reading || pointerId != -1) { clearHover(); return false }
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_HOVER_EXIT -> { clearHover(); return false }
+            MotionEvent.ACTION_HOVER_ENTER, MotionEvent.ACTION_HOVER_MOVE,
+            MotionEvent.ACTION_BUTTON_PRESS, MotionEvent.ACTION_BUTTON_RELEASE -> {
+                val eraser = isStylusEraser(ev, 0) || (isPen(ev.getToolType(0)) && tools.tool == HeftTool.ERASER)
+                if (!eraser) { clearHover(); return false }
+                val hit = host.locate(ev.x, ev.y)
+                if (hit == null) { clearHover(); return false }
+                if (hoverSink !== hit.sink) hoverSink?.eraseHoverEnd()
+                hoverSink = hit.sink
+                hit.sink.eraseHover((ev.x - hit.left) / hit.k, (ev.y - hit.top) / hit.k)
+                return true
+            }
+            else -> return false
+        }
+    }
+
+    private fun clearHover() {
+        hoverSink?.eraseHoverEnd()
+        hoverSink = null
+    }
+
     fun onTouch(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                clearHover()
                 val i = ev.actionIndex
                 if (pointerId != -1) {
                     // Stift setzt auf, während die Hand verschiebt (Handballen): der Stift gewinnt.
@@ -165,8 +202,10 @@ class PageInput(private val view: InProgressStrokesView, private val host: PageI
                 oy = hit.top
                 val type = ev.getToolType(i)
                 val finger = type == MotionEvent.TOOL_TYPE_FINGER
-                val lasso = tools.tool == HeftTool.LASSO && type != MotionEvent.TOOL_TYPE_ERASER
-                val picks = tools.tool != HeftTool.LASSO && tools.tool != HeftTool.LASER && tools.tool != HeftTool.ERASER && type != MotionEvent.TOOL_TYPE_ERASER
+                val buttonErase = isStylusButtonErase(ev, i)
+                val stylusEraser = type == MotionEvent.TOOL_TYPE_ERASER || buttonErase
+                val lasso = tools.tool == HeftTool.LASSO && !stylusEraser
+                val picks = tools.tool != HeftTool.LASSO && tools.tool != HeftTool.LASER && tools.tool != HeftTool.ERASER && !stylusEraser
                 // Eine bestehende Auswahl greift jeder Zeiger (auch der Finger bei „Nur Stift“).
                 if (picks && !(finger && penRecently()) && sink.objects.grab(px(ev.getX(i)), py(ev.getY(i)), finger)) {
                     pointerId = ev.getPointerId(i)
@@ -190,9 +229,10 @@ class PageInput(private val view: InProgressStrokesView, private val host: PageI
                 sink.touchStart()
                 mode = when {
                     lasso -> Mode.LASSO
-                    tools.tool == HeftTool.ERASER || type == MotionEvent.TOOL_TYPE_ERASER -> Mode.ERASE
+                    tools.tool == HeftTool.ERASER || stylusEraser -> Mode.ERASE
                     else -> Mode.INK
                 }
+                holdErase = mode == Mode.ERASE && tools.tool != HeftTool.ERASER && type != MotionEvent.TOOL_TYPE_ERASER && buttonErase
                 when (mode) {
                     Mode.ERASE -> { sink.objects.clear(); sink.writing(true); erase(ev, i, history = false) }
                     Mode.LASSO -> sink.lasso.down(px(ev.getX(i)), py(ev.getY(i)), finger)
@@ -205,18 +245,41 @@ class PageInput(private val view: InProgressStrokesView, private val host: PageI
                             pickHit = sink.objects.hit(x, y)?.also { view.postDelayed(pick, PICK_HOLD_MS) }
                         }
                     }
-                    Mode.OBJ, Mode.PAN -> Unit
+                    Mode.OBJ, Mode.PAN, Mode.IDLE -> Unit
                 }
                 return true
             }
             MotionEvent.ACTION_MOVE -> {
                 val i = ev.findPointerIndex(pointerId)
                 if (i < 0) return pointerId != -1
+                val buttonErase = isStylusButtonErase(ev, i)
                 when (mode) {
-                    Mode.ERASE -> erase(ev, i, history = true)
-                    Mode.LASSO -> sink.lasso.move(px(ev.getX(i)), py(ev.getY(i)))
+                    Mode.ERASE -> {
+                        if (holdErase && !buttonErase) {
+                            sink.eraseEnd()
+                            sink.writing(false)
+                            holdErase = false
+                            mode = Mode.IDLE
+                        } else {
+                            erase(ev, i, history = true)
+                        }
+                    }
+                    Mode.IDLE -> {
+                        if (buttonErase) startHoldErase(ev, i)
+                    }
+                    Mode.LASSO -> {
+                        if (buttonErase) {
+                            sink.lasso.cancel()
+                            startHoldErase(ev, i)
+                        } else {
+                            sink.lasso.move(px(ev.getX(i)), py(ev.getY(i)))
+                        }
+                    }
                     Mode.OBJ -> sink.objects.move(px(ev.getX(i)), py(ev.getY(i)))
-                    Mode.INK -> inkMove(ev, i)
+                    Mode.INK -> {
+                        if (buttonErase) switchToHoldErase(ev, i)
+                        else inkMove(ev, i)
+                    }
                     Mode.PAN -> panMove(ev, i)
                 }
                 return true
@@ -229,6 +292,7 @@ class PageInput(private val view: InProgressStrokesView, private val host: PageI
                     Mode.OBJ -> sink.objects.up()
                     Mode.INK -> inkUp(ev)
                     Mode.PAN -> panUp(ev)
+                    Mode.IDLE -> Unit
                 }
                 if (ev.getToolType(ev.actionIndex) != MotionEvent.TOOL_TYPE_FINGER) lastPenUpAt = SystemClock.uptimeMillis()
                 reset()
@@ -244,7 +308,7 @@ class PageInput(private val view: InProgressStrokesView, private val host: PageI
                         current?.let { running.remove(it); view.cancelStroke(it, ev) }
                         if (snapped != null) meta?.let { sink.shapePreview(null, it.color, it.size) }
                     }
-                    Mode.PAN -> Unit
+                    Mode.PAN, Mode.IDLE -> Unit
                 }
                 reset()
                 return true
@@ -254,6 +318,48 @@ class PageInput(private val view: InProgressStrokesView, private val host: PageI
     }
 
     private fun isPen(type: Int) = type == MotionEvent.TOOL_TYPE_STYLUS || type == MotionEvent.TOOL_TYPE_ERASER
+
+    private fun isStylusButtonErase(ev: MotionEvent, i: Int) =
+        ev.getToolType(i) == MotionEvent.TOOL_TYPE_STYLUS && (ev.buttonState and STYLUS_ERASE_BUTTONS) != 0
+
+    private fun isStylusEraser(ev: MotionEvent, i: Int) =
+        ev.getToolType(i) == MotionEvent.TOOL_TYPE_ERASER || isStylusButtonErase(ev, i)
+
+    private fun startHoldErase(ev: MotionEvent, i: Int) {
+        holdErase = true
+        mode = Mode.ERASE
+        sink.objects.clear()
+        sink.writing(true)
+        erase(ev, i, history = false)
+    }
+
+    /** S-Pen-Taste während eines Strichs gedrückt: winzigen Ansatz verwerfen, sonst Strich abschließen und radieren. */
+    private fun switchToHoldErase(ev: MotionEvent, i: Int) {
+        view.removeCallbacks(snap)
+        cancelPick()
+        if (snapped == null && !movedBeyond(HOLD_ERASE_CANCEL_DIST)) {
+            current?.let { running.remove(it); view.cancelStroke(it, ev) }
+        } else {
+            inkUp(ev)
+        }
+        snapped = null
+        meta = null
+        pts.clear()
+        current = null
+        startHoldErase(ev, i)
+    }
+
+    private fun movedBeyond(dist: Float): Boolean {
+        if (pts.size < 6) return false
+        val x0 = pts[0]
+        val y0 = pts[1]
+        var j = 3
+        while (j + 1 < pts.size) {
+            if (hypot(pts[j] - x0, pts[j + 1] - y0) > dist) return true
+            j += 3
+        }
+        return false
+    }
 
     /** Verschieben beginnen (erst nach der Berührungsschwelle bewegt sich die Ansicht). */
     private fun startPan(ev: MotionEvent, i: Int): Boolean {
@@ -409,6 +515,7 @@ class PageInput(private val view: InProgressStrokesView, private val host: PageI
         pts.clear()
         current = null
         pointerId = -1
+        holdErase = false
         mode = Mode.INK
     }
 }
@@ -421,6 +528,8 @@ private object NoSink : PageInputSink {
     override fun writing(on: Boolean) = Unit
     override fun eraseMove(x: Float, y: Float) = Unit
     override fun eraseEnd() = Unit
+    override fun eraseHover(x: Float, y: Float) = Unit
+    override fun eraseHoverEnd() = Unit
     override val lasso: LassoGesture get() = error("keine Seite")
     override fun lassoDismiss() = Unit
     override val objects: ObjGesture get() = error("keine Seite")

@@ -154,6 +154,8 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
             override fun writing(on: Boolean) = vm.setWriting(on)
             override fun eraseMove(x: Float, y: Float) { ring = Offset(x, y); tracker.move(x, y) }
             override fun eraseEnd() { ring = null; tracker.end() }
+            override fun eraseHover(x: Float, y: Float) { ring = Offset(x, y) }
+            override fun eraseHoverEnd() { ring = null }
             override val lasso = gesture
             override fun lassoDismiss() = vm.dismissLasso()
             override val objects = objects
