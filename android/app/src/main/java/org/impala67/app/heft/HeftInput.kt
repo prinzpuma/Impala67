@@ -133,7 +133,8 @@ class PageInput(
     private val snap = Runnable { trySnap() }
 
     init {
-        view.eagerInit()
+        // Kein `eagerInit()`: Der Frontbuffer-SurfaceControl darf erst beim ersten echten Strich entstehen,
+        // wenn Rotation, Systemleisten und Fensterposition (`positionInWindow`) fertig gelayoutet sind.
         view.addFinishedStrokesListener(object : InProgressStrokesFinishedListener {
             override fun onStrokesFinished(strokes: Map<InProgressStrokeId, Stroke>) {
                 val done = HashSet<InProgressStrokeId>()

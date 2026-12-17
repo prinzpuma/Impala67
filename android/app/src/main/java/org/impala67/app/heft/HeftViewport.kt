@@ -44,6 +44,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -59,12 +60,17 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.round
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.isImeVisible
@@ -340,9 +346,14 @@ fun HeftViewport(
         ))
         val ghostTouch = remember { MutableInteractionSource() }
         val ghostW = min(baseW, with(density) { 360.dp.roundToPx() }.toFloat())
+        var viewOrigin by remember { mutableStateOf(IntOffset.Zero) }
 
         Box(
             Modifier.fillMaxSize()
+                .onGloballyPositioned { coords ->
+                    val pos = coords.positionInWindow().round()
+                    if (pos != viewOrigin) viewOrigin = pos
+                }
                 .heftGestures(gestures)
                 .heftFingerPicks(targets, camera) {
                     // Nur wenn der Finger blättert; zeichnet er, erkennt `PageInput` das Halten.
@@ -392,10 +403,12 @@ fun HeftViewport(
             }
 
             // Stift-Ebene über allen Seiten (Bildschirmgröße, nicht Seitengröße).
-            // Bei Orientierungs- oder Shell-Wechsel (Phone ↔ Desk) neu anlegen, damit der Frontbuffer von
-            // `InProgressStrokesView` seine Surface-Transformation sauber an das neue Fenster anpasst.
+            // Bei Orientierungs-, Display-Rotations-, Shell- oder Fensterpositions-Wechsel (Notch, Tab-Leiste,
+            // Seitenleiste, Systemleisten) neu anlegen, damit der Frontbuffer-SurfaceControl von
+            // `InProgressStrokesView` beim nächsten Strich exakt auf der neuen Position liegt.
             val orientation = LocalConfiguration.current.orientation
-            key(desk, orientation) {
+            val displayRotation = LocalView.current.display?.rotation ?: 0
+            key(desk, orientation, displayRotation, viewOrigin) {
                 val input = remember { arrayOfNulls<PageInput>(1) }
                 AndroidView(
                     factory = { ctx ->

@@ -23,6 +23,7 @@ okhttp = "5.1.0"
 play-services-auth = "21.4.0"
 # später: Heft (Stift), Scanner, PDF, Handschrift, QR
 ink = "1.0.0"
+graphics-core = "1.1.0-beta01"
 camera = "1.6.2"
 pdf-viewer = "1.0.0-beta01"
 mlkit-document-scanner = "16.0.0"
@@ -71,6 +72,7 @@ androidx-ink-brush = { module = "androidx.ink:ink-brush", version.ref = "ink" }
 androidx-ink-geometry = { module = "androidx.ink:ink-geometry", version.ref = "ink" }
 androidx-ink-rendering = { module = "androidx.ink:ink-rendering", version.ref = "ink" }
 androidx-ink-strokes = { module = "androidx.ink:ink-strokes", version.ref = "ink" }
+androidx-graphics-core = { module = "androidx.graphics:graphics-core", version.ref = "graphics-core" }
 androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camera" }
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camera" }
 androidx-camera-compose = { module = "androidx.camera:camera-compose", version.ref = "camera" }
@@ -84,7 +86,7 @@ zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 
 [bundles]
 compose = ["compose-ui", "compose-ui-tooling-preview", "compose-foundation", "compose-material3", "compose-material3-navigation-suite", "compose-material3-adaptive", "compose-material3-adaptive-layout", "compose-material3-adaptive-navigation3"]
-ink = ["androidx-ink-authoring", "androidx-ink-authoring-compose", "androidx-ink-brush", "androidx-ink-geometry", "androidx-ink-rendering", "androidx-ink-strokes"]
+ink = ["androidx-ink-authoring", "androidx-ink-authoring-compose", "androidx-ink-brush", "androidx-ink-geometry", "androidx-ink-rendering", "androidx-ink-strokes", "androidx-graphics-core"]
 navigation3 = ["navigation3-runtime", "navigation3-ui", "androidx-lifecycle-viewmodel-compose", "androidx-lifecycle-viewmodel-navigation3"]
 
 [plugins]
