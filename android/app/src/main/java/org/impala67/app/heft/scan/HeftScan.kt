@@ -56,7 +56,10 @@ fun rememberDocumentScan(onScanned: (List<ScannedPage>) -> Unit, onError: (Strin
             } else {
                 GmsDocumentScanning.getClient(scannerOptions).getStartScanIntent(activity)
                     .addOnSuccessListener { sender -> launcher.launch(IntentSenderRequest.Builder(sender).build()) }
-                    .addOnFailureListener { failed("Scan fehlgeschlagen") }
+                    .addOnFailureListener { e ->
+                        android.util.Log.e("ImpalaScan", "Google-Scanner konnte nicht gestartet werden", e)
+                        failed("Scan fehlgeschlagen: ${e.localizedMessage ?: e.javaClass.simpleName}")
+                    }
             }
         }
     }

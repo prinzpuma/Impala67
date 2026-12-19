@@ -40,6 +40,7 @@ import org.impala67.app.ui.theme.ImpalaTheme
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         val app = application as ImpalaApp
+        app.store.start()
         // Startbild höchstens 12 s; danach zeigt [StartWaiting] den Hinweis „Der Start dauert ungewöhnlich lange“.
         val started = android.os.SystemClock.uptimeMillis()
         installSplashScreen().setKeepOnScreenCondition { !app.store.isCompleted && android.os.SystemClock.uptimeMillis() - started < SLOW_START_MS }

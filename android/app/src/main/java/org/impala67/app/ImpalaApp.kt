@@ -3,6 +3,7 @@ package org.impala67.app
 import android.app.Application
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,9 +42,12 @@ class ImpalaApp : Application() {
     /** Google-Drive-Backup; Timer laufen nur, solange die App sichtbar ist. */
     val drive by lazy { DriveController(this, store, prefs, scope) }
 
-    /** Semantische Suche (lokales Modell oder Cloud-Quelle); führt den Index im Hintergrund nach. */
-    lateinit var semantic: SemanticIndex
-        private set
+    /** Semantische Suche (lokales Modell oder Cloud-Quelle); erst beim ersten UI-Zugriff starten. */
+    private var semanticInitialized = false
+    val semantic: SemanticIndex by lazy {
+        semanticInitialized = true
+        SemanticIndex(filesDir, store, scope)
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -53,18 +57,20 @@ class ImpalaApp : Application() {
         // Choreographer braucht den Hauptthread.
         scope.launch(Dispatchers.Main) { prefs.profiler.collect { org.impala67.app.diag.Profiler.setEnabled(it) } }
         BackgroundWork.schedule(this)
-        store = scope.async(Dispatchers.IO) {
+        // Träge öffnen: Ein reiner WorkManager-Start (z. B. RescheduleReceiver beim Boot) soll die
+        // komplette Rust-Datenbank nicht unnötig in den Speicher laden.
+        store = scope.async(Dispatchers.IO, start = CoroutineStart.LAZY) {
             // Derselbe Dateiname wie in der vorigen App-Version, damit vorhandene Daten erhalten bleiben.
             val db = File(filesDir, "impala67.db")
             org.impala67.app.diag.Profiler.measure("boot", "coreOpen") { ImpalaStore(ImpalaCore.open(db.absolutePath), scope) }
         }
-        semantic = SemanticIndex(filesDir, store, scope)
         // Gemini-Notebook-Anbindung entfernt: ihre alten lokalen Dateien verwerfen (no-op, wenn leer).
         scope.launch(Dispatchers.IO) { File(filesDir, "nlm").deleteRecursively(); deleteSharedPreferences("nlm") }
     }
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        semantic.releaseModel()
+        if (semanticInitialized) semantic.releaseModel()
+        org.impala67.app.heft.trimHeftImageCache()
     }
 }

@@ -33,6 +33,11 @@ private object HeftImageCache : LruCache<String, ImageBitmap>(96 * 1024 * 1024) 
     override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
 }
 
+/** Dekodierte Heft-Bilder freigeben (z. B. bei knappem Speicher oder im Hintergrund). */
+fun trimHeftImageCache() {
+    HeftImageCache.evictAll()
+}
+
 /**
  * Bilder einer Heftseite (heft.js `imgEl`), heruntergerechnet auf höchstens [maxSide] Pixel. Fehlende
  * Daten (Fremdgerät hat sie noch nicht geschickt) bleiben weg, bis die Seite neu geliefert wird.
