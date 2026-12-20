@@ -433,7 +433,7 @@ fn lasso_mit_bildern_textfeldern_und_drehen() {
     let mut rect_stroke = Stroke {
         id: "s2".into(),
         pts: vec![Point::new(100.0, 100.0, 0.5), Point::new(180.0, 160.0, 0.5)],
-        shape: Some(Shape::Rect { x1: 100.0, y1: 100.0, x2: 180.0, y2: 160.0 }),
+        shape: Some(Shape::Rect { x1: 100.0, y1: 100.0, x2: 180.0, y2: 160.0, angle: 0.0 }),
         size: Some(2.0),
         ..Default::default()
     };
@@ -475,10 +475,10 @@ fn lasso_mit_bildern_textfeldern_und_drehen() {
     assert!((stroke.pts[1].x - 150.0).abs() < 1e-6);
     assert!((stroke.pts[1].y - 150.0).abs() < 1e-6);
 
-    // Gedrehtes Rechteck wird rückwärtskompatibel in Punkte aufgelöst.
+    // Ein gedrehtes Rechteck bleibt ein Rechteck; `pts` trägt den Umriss für ältere Apps.
     let rg = rect_stroke.geometry();
     rect_stroke.rotate_from(&rg, 140.0, 130.0, 0.5);
-    assert!(rect_stroke.shape.is_none());
+    assert!(matches!(rect_stroke.shape, Some(Shape::Rect { angle, .. }) if (angle - 0.5).abs() < 1e-9));
     assert!(rect_stroke.pts.len() >= 16);
 
     // Bild & Textfeld verschieben, skalieren, drehen und duplizieren.
@@ -517,4 +517,21 @@ fn hefte_kopie_teilt_bis_zur_aenderung() {
     assert_eq!(new.pages[1].strokes.len(), 1);
     assert!(impala_shared::Shared::ptr_eq(&old.pages[0], &new.pages[0]), "unberührte Seite geteilt");
     assert!(!snap.blobs.contains_key("C") && hefte.blobs.contains_key("C"));
+}
+
+#[test]
+fn form_ohne_punkte_wird_trotzdem_gezeichnet() {
+    let s = Stroke {
+        id: "f1".into(),
+        tool: Some(Tool::Shape),
+        color: Some("#2478c7".into()),
+        size: Some(3.0),
+        pts: vec![],
+        shape: Some(Shape::Line { x1: 10.0, y1: 20.0, x2: 100.0, y2: 80.0 }),
+        ..Default::default()
+    };
+    let ink = impala_heft::ink::stroke_paths(&s).expect("Form ohne Punkte muss gezeichnet werden");
+    assert_eq!(ink.paths.len(), 1);
+    let empty_pen = Stroke { id: "p1".into(), tool: Some(Tool::Pen), pts: vec![], ..Default::default() };
+    assert!(impala_heft::ink::stroke_paths(&empty_pen).is_none());
 }

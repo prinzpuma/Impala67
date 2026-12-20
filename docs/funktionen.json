@@ -59,6 +59,7 @@
 		{ "id": "heft.radierer-modus", "bereich": "heft", "titel": "Radierer-Menü: Präzise / Strich (ganze Striche), gemerkt", "pwa": ["data-heerasermode"], "ios": "🟡 am Gerät prüfen" },
 		{ "id": "heft.strich", "bereich": "heft", "titel": "Strich zeichnen (ein Bild pro Frame)", "leistung": { "ms": 16, "pwa": "heft.stroke", "android": "heft:strokeLayer", "ios": "heft.drawing-diff" } },
 		{ "id": "heft.speichern", "bereich": "heft", "titel": "Heft speichern", "leistung": { "ms": 50, "pwa": "heft.save", "android": "heft:save", "ios": "heft.commit" } },
+		{ "id": "heft.form-bearbeiten", "bereich": "heft", "titel": "Gehaltener Strich wird zur Form und lässt sich noch beim Halten ziehen; Form antippen: verschieben, an Punkten ziehen, drehen, duplizieren, löschen", "pwa": ["heft-shape.js"], "android": "🟡 am Gerät prüfen", "ios": "🟡 am Gerät prüfen" },
 		{ "id": "heft.lasso-objekte", "bereich": "heft", "titel": "Lasso: Bilder/Textfelder mitnehmen, Drehen", "pwa": ["heft-lasso.js"] },
 		{ "id": "heft.lasso-loeschen", "bereich": "heft", "titel": "Entf/Rücktaste löscht Lasso-Auswahl", "ios": "🟡 nur Leiste" },
 		{ "id": "heft.optionsleiste-verschieben", "bereich": "heft", "titel": "Optionsleiste verschiebbar (⠿)", "android": "❌", "ios": "prüfen" },

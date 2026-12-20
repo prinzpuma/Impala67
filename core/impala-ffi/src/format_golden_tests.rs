@@ -171,7 +171,7 @@ fn run_workflow(core: &ImpalaCore) {
     core.heft_commit_strokes(heft.clone(), p0.clone(), vec![stroke("s1", 10.0), stroke("s2", 40.0)], vec![]).unwrap();
     core.heft_commit_strokes(heft.clone(), p0.clone(), vec![stroke("s3", 80.0)], vec!["s2".into()]).unwrap();
     core.heft_set_strokes(heft.clone(), p0.clone(), vec![stroke("s1", 12.0)]).unwrap();
-    let rect = HeftShape::Rect { x1: 100.0, y1: 100.0, x2: 200.0, y2: 160.0 };
+    let rect = HeftShape::Rect { x1: 100.0, y1: 100.0, x2: 200.0, y2: 160.0, angle: 0.0 };
     core.heft_add_shape(heft.clone(), p0.clone(), "#dc2626".into(), 2.0, rect).unwrap();
     core.heft_move_strokes(heft.clone(), p0.clone(), vec!["s1".into()], 5.0, 5.0).unwrap();
     core.heft_style_strokes(heft.clone(), p0.clone(), vec!["s3".into()], Some("#2563eb".into()), Some(4.0)).unwrap();

@@ -10,6 +10,7 @@ import { canDeletePages } from "./heft-pages-core.js";
 import { emptyHeftPage, pageImages, pageHeight, PAGE_W } from "./heft-document-core.js";
 import { blobRef, encodeDoc, writeSnapshot } from "./heft-storage.js";
 import { duplicateLassoStrokes, deleteLassoStrokes } from "./heft-lasso.js";
+import { selectedShape, duplicateShape } from "./heft-shape.js";
 import { saveToolPrefs as persistToolPrefs } from "./heft-tools.js";
 import { exportName, pdfBlob as exportPdfBlob, imageFiles as exportImageFiles, exportPdf as runExportPdf, deliverExport, openExportDialog as renderExportDialog } from "./heft-export.js";
 import { filePick, pickImage, transferOverlay, closeTransferOverlay, fileToImageData, imagePage as createImagePage, insertImageFile as runInsertImageFile, importFilesIntoHeft as runImportFilesIntoHeft, openImportDialog as renderImportDialog, importFiles as runImportFiles } from "./heft-import.js";
@@ -92,7 +93,22 @@ export function createHeftActions(st, fx) {
 		}
 		fx.redrawPage(pi); fx.renderThumb(pi); fx.updateChrome();
 	}
+	// Die ausgewählte Form als Auswahl für die gemeinsame Leiste (Duplizieren, Löschen).
+	const shapeSelection = () => { const s = selectedShape(st); return s && { pageIdx: st.sel.pageIdx, strokes: [s] }; };
+	function clearShape() {
+		const spi = st.sel.pageIdx;
+		st.sel = null; fx.redrawPage(spi); fx.updateChrome();
+	}
 	function duplicateLassoSelection() {
+		const shape = shapeSelection();
+		if (shape) {
+			const pg = st.doc.pages[shape.pageIdx], copy = duplicateShape(shape.strokes[0], pg);
+			pg.strokes.push(copy);
+			fx.recordEdit(shape.pageIdx, {}, { strokes: [copy] });
+			st.sel = { pageIdx: shape.pageIdx, shapeId: copy.id };
+			fx.refresh(shape.pageIdx);
+			return;
+		}
 		const next = duplicateLassoStrokes(st.lassoSel, st.doc, fx.recordEdit);
 		if (!next) return;
 		st.lassoSel = next;
@@ -100,6 +116,12 @@ export function createHeftActions(st, fx) {
 	}
 
 	function deleteLassoSelection() {
+		const shape = shapeSelection();
+		if (shape) {
+			deleteLassoStrokes(shape, st.doc, fx.recordEdit);
+			st.sel = null; fx.refresh(shape.pageIdx);
+			return;
+		}
 		const lpi = deleteLassoStrokes(st.lassoSel, st.doc, fx.recordEdit);
 		if (lpi == null) { st.lassoSel = null; fx.updateChrome(); return; }
 		st.lassoSel = null;
@@ -276,7 +298,7 @@ export function createHeftActions(st, fx) {
 		if (d.henavforward) { BUS.emit("tabs:nav-forward"); return; }
 		if (d.helassodup) { duplicateLassoSelection(); return; }
 		if (d.helassodel) { deleteLassoSelection(); return; }
-		if (d.helassoclear) { fx.dropLasso(); fx.updateChrome(); return; }
+		if (d.helassoclear) { if (st.sel?.shapeId) { clearShape(); return; } fx.dropLasso(); fx.updateChrome(); return; }
 		// Der Klick nach dem Halten des Radierers schaltet nicht noch einmal um.
 		if (suppressEraserClick && d.hetool === "eraser") { suppressEraserClick = false; return; }
 		if (d.hepagesmenu) { fx.togglePop("pages", b); return; }
@@ -390,9 +412,10 @@ export function createHeftActions(st, fx) {
 		if (e.key === "Escape") {
 			if (scanner?.handleEscape()) e.preventDefault();
 			else if (st.pop) { e.preventDefault(); fx.closePop(); }
+			else if (st.sel?.shapeId) { e.preventDefault(); clearShape(); }
 			return;
 		}
-		if ((e.key === "Delete" || e.key === "Backspace") && st.lassoSel && st.doc) {
+		if ((e.key === "Delete" || e.key === "Backspace") && (st.lassoSel || st.sel?.shapeId) && st.doc) {
 			e.preventDefault();
 			deleteLassoSelection();
 			return;

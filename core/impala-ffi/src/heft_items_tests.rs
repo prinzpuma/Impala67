@@ -134,7 +134,7 @@ fn formen_erkennen_und_speichern() {
 #[test]
 fn form_behaelt_anfang_und_ende_beim_zurueckschreiben() {
     let (core, heft, page) = setup();
-    let rect = HeftShape::Rect { x1: 10.0, y1: 20.0, x2: 110.0, y2: 70.0 };
+    let rect = HeftShape::Rect { x1: 10.0, y1: 20.0, x2: 110.0, y2: 70.0, angle: 0.0 };
     core.heft_add_shape(heft.clone(), page.clone(), "#000".into(), 2.0, rect).unwrap();
     let pts = |core: &ImpalaCore| {
         let s = core.lock().heft(&heft).unwrap().pages[0].strokes[0].pts.clone();

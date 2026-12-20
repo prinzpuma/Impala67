@@ -140,18 +140,7 @@ extension HeftInk {
         var out = s
         let (fx, fy) = (Float(dx), Float(dy))
         out.points = s.points.enumerated().map { i, v in i % 3 == 0 ? v + fx : i % 3 == 1 ? v + fy : v }
-        out.shape = s.shape.map { (shape: HeftShape) -> HeftShape in
-            switch shape {
-            case let .line(x1, y1, x2, y2): return .line(x1: x1 + dx, y1: y1 + dy, x2: x2 + dx, y2: y2 + dy)
-            case let .rect(x1, y1, x2, y2): return .rect(x1: x1 + dx, y1: y1 + dy, x2: x2 + dx, y2: y2 + dy)
-            case let .triangle(x1, y1, x2, y2, x3, y3):
-                return .triangle(x1: x1 + dx, y1: y1 + dy, x2: x2 + dx, y2: y2 + dy, x3: x3 + dx, y3: y3 + dy)
-            case let .arrow(x1, y1, x2, y2, h1x, h1y, h2x, h2y):
-                return .arrow(x1: x1 + dx, y1: y1 + dy, x2: x2 + dx, y2: y2 + dy, h1x: h1x + dx, h1y: h1y + dy, h2x: h2x + dx, h2y: h2y + dy)
-            case let .ellipse(cx, cy, rx, ry): return .ellipse(cx: cx + dx, cy: cy + dy, rx: rx, ry: ry)
-            case let .circle(cx, cy, r): return .circle(cx: cx + dx, cy: cy + dy, r: r)
-            }
-        }
+        out.shape = s.shape.map { transformed($0, CGAffineTransform(translationX: CGFloat(dx), y: CGFloat(dy))) }
         return out
     }
 }

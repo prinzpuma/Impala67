@@ -7,17 +7,20 @@
 export const segW = (b, p) => Math.max(0.5, b * (0.4 + (p == null ? 0.5 : p) * 1.2));
 export function drawStroke(x, s) {
 	const pts = s.pts;
-	if (!pts || !pts.length) return;
+	if ((!pts || !pts.length) && !(s.tool === "shape" && s.shape)) return;
 	x.save();
 	x.lineCap = "round"; x.lineJoin = "round"; x.strokeStyle = s.color;
 	if (s.tool === "shape" && s.shape) {
 		x.lineWidth = s.size || 3;
 		const a = s.shape;
 		if (a.type === "line") { x.beginPath(); x.moveTo(a.x1, a.y1); x.lineTo(a.x2, a.y2); x.stroke(); }
-		else if (a.type === "ellipse") { x.beginPath(); x.ellipse(a.cx, a.cy, Math.abs(a.rx), Math.abs(a.ry), 0, 0, Math.PI * 2); x.stroke(); }
+		else if (a.type === "ellipse") { x.beginPath(); x.ellipse(a.cx, a.cy, Math.abs(a.rx), Math.abs(a.ry), a.angle || 0, 0, Math.PI * 2); x.stroke(); }
 		else if (a.type === "triangle") { x.beginPath(); x.moveTo(a.x1, a.y1); x.lineTo(a.x2, a.y2); x.lineTo(a.x3, a.y3); x.lineTo(a.x1, a.y1); x.stroke(); }
 		else if (a.type === "arrow") { x.beginPath(); x.moveTo(a.x1, a.y1); x.lineTo(a.x2, a.y2); x.lineTo(a.h1x, a.h1y); x.moveTo(a.x2, a.y2); x.lineTo(a.h2x, a.h2y); x.stroke(); }
-		else if (a.type === "rect") { x.strokeRect(Math.min(a.x1, a.x2), Math.min(a.y1, a.y2), Math.abs(a.x2 - a.x1), Math.abs(a.y2 - a.y1)); }
+		else if (a.type === "rect") {
+			if (a.angle) { const cx = (a.x1 + a.x2) / 2, cy = (a.y1 + a.y2) / 2; x.translate(cx, cy); x.rotate(a.angle); x.translate(-cx, -cy); }
+			x.strokeRect(Math.min(a.x1, a.x2), Math.min(a.y1, a.y2), Math.abs(a.x2 - a.x1), Math.abs(a.y2 - a.y1));
+		}
 	} else if (s.tool === "marker") {
 		x.globalAlpha = 0.32; x.lineWidth = s.size * 3;
 		x.beginPath(); x.moveTo(pts[0][0], pts[0][1]);

@@ -2328,6 +2328,11 @@ RustBuffer uniffi_impala_ffi_fn_func_greeting(uint32_t hour, RustCallStatus *_No
 RustBuffer uniffi_impala_ffi_fn_func_heft_build_pdf(RustBuffer pages, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_DRAG_SHAPE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_DRAG_SHAPE
+RustBuffer uniffi_impala_ffi_fn_func_heft_drag_shape(RustBuffer shape, RustBuffer grip, RustBuffer from, RustBuffer to, double unit, double page_height, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_EXPORT_FILE_NAME
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_EXPORT_FILE_NAME
 RustBuffer uniffi_impala_ffi_fn_func_heft_export_file_name(RustBuffer title, RustCallStatus *_Nonnull out_status
@@ -2389,6 +2394,26 @@ RustBuffer uniffi_impala_ffi_fn_func_heft_new_id(RustCallStatus *_Nonnull out_st
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_PULL_HELD_SHAPE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_PULL_HELD_SHAPE
+RustBuffer uniffi_impala_ffi_fn_func_heft_pull_held_shape(RustBuffer shape, RustBuffer from, RustBuffer to, double unit, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_SHAPE_AT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_SHAPE_AT
+RustBuffer uniffi_impala_ffi_fn_func_heft_shape_at(RustBuffer items, double x, double y, double unit, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_SHAPE_GRIP
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_SHAPE_GRIP
+RustBuffer uniffi_impala_ffi_fn_func_heft_shape_grip(RustBuffer shape, double x, double y, double unit, double page_height, int8_t pen, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_SHAPE_HANDLES
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_SHAPE_HANDLES
+RustBuffer uniffi_impala_ffi_fn_func_heft_shape_handles(RustBuffer shape, double unit, double page_height, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_SHAPE_OUTLINE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_SHAPE_OUTLINE
 RustBuffer uniffi_impala_ffi_fn_func_heft_shape_outline(RustBuffer shape, RustCallStatus *_Nonnull out_status
@@ -2397,6 +2422,11 @@ RustBuffer uniffi_impala_ffi_fn_func_heft_shape_outline(RustBuffer shape, RustCa
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_SNAPSHOT_FIRST_PAGE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_SNAPSHOT_FIRST_PAGE
 RustBuffer uniffi_impala_ffi_fn_func_heft_snapshot_first_page(RustBuffer snapshot, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_TRANSFORM_SHAPE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_TRANSFORM_SHAPE
+RustBuffer uniffi_impala_ffi_fn_func_heft_transform_shape(RustBuffer shape, double factor, double angle, double dx, double dy, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_ICON_COLORS
@@ -3261,6 +3291,12 @@ uint16_t uniffi_impala_ffi_checksum_func_heft_build_pdf(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_DRAG_SHAPE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_DRAG_SHAPE
+uint16_t uniffi_impala_ffi_checksum_func_heft_drag_shape(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_EXPORT_FILE_NAME
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_EXPORT_FILE_NAME
 uint16_t uniffi_impala_ffi_checksum_func_heft_export_file_name(void
@@ -3333,6 +3369,30 @@ uint16_t uniffi_impala_ffi_checksum_func_heft_new_id(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_PULL_HELD_SHAPE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_PULL_HELD_SHAPE
+uint16_t uniffi_impala_ffi_checksum_func_heft_pull_held_shape(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_SHAPE_AT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_SHAPE_AT
+uint16_t uniffi_impala_ffi_checksum_func_heft_shape_at(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_SHAPE_GRIP
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_SHAPE_GRIP
+uint16_t uniffi_impala_ffi_checksum_func_heft_shape_grip(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_SHAPE_HANDLES
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_SHAPE_HANDLES
+uint16_t uniffi_impala_ffi_checksum_func_heft_shape_handles(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_SHAPE_OUTLINE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_SHAPE_OUTLINE
 uint16_t uniffi_impala_ffi_checksum_func_heft_shape_outline(void
@@ -3342,6 +3402,12 @@ uint16_t uniffi_impala_ffi_checksum_func_heft_shape_outline(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_SNAPSHOT_FIRST_PAGE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_SNAPSHOT_FIRST_PAGE
 uint16_t uniffi_impala_ffi_checksum_func_heft_snapshot_first_page(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_TRANSFORM_SHAPE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_TRANSFORM_SHAPE
+uint16_t uniffi_impala_ffi_checksum_func_heft_transform_shape(void
     
 );
 #endif

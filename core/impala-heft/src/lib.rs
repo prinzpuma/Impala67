@@ -17,6 +17,7 @@ pub mod lasso;
 pub mod ocr;
 pub mod ops;
 pub mod pages;
+pub mod shape_edit;
 pub mod undo;
 pub mod worksheet;
 

@@ -516,8 +516,26 @@ export function initMcpBridge() {
 					}
 					// PERF: erst bei Bedarf laden, nicht bei jedem Start.
 					case "impala_heft_page_image": {
-						const pageId = resolveHeftPage(args.page_id).id;
-						result = await (await import("./heft-label.js")).HEFT_LABEL.pageImage({ ...args, page_id: pageId });
+						const rawId = args?.page_id || S.currentPageId;
+						if (!rawId) throw new Error("Kein Heft geöffnet — bitte page_id angeben.");
+						const pageId = resolveHeftPage(rawId).id;
+						let page = args?.page;
+						if (page == null && args?.page_index == null) {
+							const { HEFT } = await import("./heft.js");
+							page = HEFT.activeId === pageId && HEFT.activeIndex >= 0 ? HEFT.activeIndex + 1 : 1;
+						}
+						result = await (await import("./heft-label.js")).HEFT_LABEL.pageImage({ ...args, page_id: pageId, page });
+						break;
+					}
+					case "impala_get_context": {
+						result = await TOOLS.runFlat("get_context", args || {});
+						if (result?.currentPage?.heft && result.currentPage.id) {
+							const { HEFT } = await import("./heft.js");
+							if (HEFT.activeId === result.currentPage.id) {
+								if (HEFT.activeIndex >= 0) result.currentPage.heftPage = HEFT.activeIndex + 1;
+								if (HEFT.activeDoc?.pages?.length) result.currentPage.pageCount = HEFT.activeDoc.pages.length;
+							}
+						}
 						break;
 					}
 					default: {

@@ -21,9 +21,12 @@ final class HeftInkView: UIView {
 
     private struct Key: Hashable {
         let id: String
+        /// Eine Form ändert sich unter derselben ID (Ziehen an den Griffen).
+        let shape: HeftShape?
         let a, b, c, d, tx, ty: CGFloat
-        init(_ id: String, _ t: CGAffineTransform) {
-            self.id = id
+        init(_ s: HeftStroke, _ t: CGAffineTransform) {
+            id = s.id
+            shape = s.shape
             a = t.a
             b = t.b
             c = t.c
@@ -126,7 +129,7 @@ final class HeftInkView: UIView {
         var nextCache: [Key: CGRect] = [:]
         nextCache.reserveCapacity(list.count)
         for (data, t) in list {
-            let key = Key(data.id, t)
+            let key = Key(data, t)
             let b = boundsCache[key] ?? Self.bounds(data, t)
             nextCache[key] = b
             next.append(Item(data: data, transform: t, bounds: b))

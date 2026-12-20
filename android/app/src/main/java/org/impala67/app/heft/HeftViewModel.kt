@@ -32,9 +32,12 @@ import uniffi.impala_ffi.HeftEdit
 import uniffi.impala_ffi.HeftEraseResult
 import uniffi.impala_ffi.HeftPageData
 import uniffi.impala_ffi.HeftShape
+import uniffi.impala_ffi.HeftShapeGrip
+import uniffi.impala_ffi.HeftSpot
 import uniffi.impala_ffi.HeftStroke
 import uniffi.impala_ffi.HeftText
 import uniffi.impala_ffi.ImpalaCore
+import uniffi.impala_ffi.heftDragShape
 import uniffi.impala_ffi.heftNewId
 
 /**
@@ -518,6 +521,7 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         val failed = { if (objSel?.id == sel.id) objSel = objSel?.copy(live = null) }
         when (sel.kind) {
             ObjKind.IMAGE -> write(failed = failed) { it.heftSetImageFrame(pageId, sel.heftPageId, sel.id, f.x, f.y, f.w, f.h) }
+            ObjKind.SHAPE -> Unit
             ObjKind.TEXT -> {
                 val t = page(sel.heftPageId).value?.texts?.find { it.id == sel.id } ?: return failed()
                 val moved = t.copy(x = f.x, y = f.y, w = f.w)
@@ -528,11 +532,18 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
 
     /** Die Seite zeigt den gespeicherten Rahmen: Vorschau weg (kein Zurückspringen dazwischen). */
     fun objectSettled(data: HeftPageData) {
+        if (objSel?.kind == ObjKind.SHAPE) {
+            // Die Vorschau einer Form räumt [shapeSettled] weg, sobald sie in der Strich-Ebene liegt.
+            val s = objSel?.takeIf { it.heftPageId == data.id } ?: return
+            if (data.strokes.none { it.id == s.id && it.shape != null }) objSel = null
+            return
+        }
         val sel = objSel?.takeIf { it.heftPageId == data.id && !it.dragging } ?: return
         val f = sel.live ?: return
         val stored = when (sel.kind) {
             ObjKind.IMAGE -> data.images.find { it.id == sel.id }?.frame()
             ObjKind.TEXT -> data.texts.find { it.id == sel.id }?.frame()
+            ObjKind.SHAPE -> null
         }
         if (stored == null) objSel = null
         else if (stored.x == f.x && stored.y == f.y && stored.w == f.w) objSel = sel.copy(live = null)
@@ -546,8 +557,48 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
             when (sel.kind) {
                 ObjKind.IMAGE -> HeftChange.RemoveImages(sel.heftPageId, listOf(sel.id))
                 ObjKind.TEXT -> HeftChange.RemoveTexts(sel.heftPageId, listOf(sel.id))
+                ObjKind.SHAPE -> HeftChange.RemoveStrokes(sel.heftPageId, listOf(sel.id))
             }
         }
+        if (sel.kind == ObjKind.SHAPE) indexer.schedule(sel.heftPageId)
+    }
+
+    // ---- Gezeichnete Formen (PWA heft-shape.js; HeftShapeEdit.kt) ----
+
+    /** Form während der Geste (nur Anzeige). */
+    fun shapePreview(shape: HeftShape) { objSel = objSel?.copy(shape = shape, dragging = true) }
+
+    private fun shapeStroke(sel: ObjSel) = page(sel.heftPageId).value?.strokes?.find { it.id == sel.id && it.shape != null }
+
+    /** Geste fertig: neue Form als ein Event, ein Rückgängig-Schritt. */
+    fun shapeRelease() {
+        val sel = objSel?.takeIf { it.kind == ObjKind.SHAPE } ?: return
+        val stroke = shapeStroke(sel)
+        val shape = sel.shape
+        if (stroke == null || shape == null || shape == stroke.shape) { objSel = sel.copy(shape = null, dragging = false); return }
+        objSel = sel.copy(dragging = false)
+        val failed = { if (objSel?.id == sel.id && objSel?.dragging == false) objSel = objSel?.copy(shape = null) }
+        write(failed = failed) { it.heftSetStrokes(pageId, sel.heftPageId, listOf(stroke.copy(shape = shape, points = shapePoints(shape)))) }
+        indexer.schedule(sel.heftPageId)
+    }
+
+    /** Die Strich-Ebene zeigt die gespeicherte Form: Vorschau weg. */
+    fun shapeSettled(heftPageId: String, shape: HeftShape) {
+        val sel = objSel?.takeIf { it.kind == ObjKind.SHAPE && it.heftPageId == heftPageId && !it.dragging } ?: return
+        if (sel.shape == shape) objSel = sel.copy(shape = null)
+    }
+
+    /** Kopie 28 Einheiten versetzt (wie beim Lasso); die Auswahl wandert auf sie. */
+    fun shapeDuplicate() {
+        val sel = objSel?.takeIf { it.kind == ObjKind.SHAPE } ?: return
+        val stroke = shapeStroke(sel) ?: return
+        val pageH = page(sel.heftPageId).value?.height ?: return
+        val shape = (sel.shape ?: stroke.shape)?.let { heftDragShape(it, HeftShapeGrip.Body, HeftSpot(0.0, 0.0), HeftSpot(28.0, 28.0), 0.0, pageH) } ?: return
+        val copy = stroke.copy(id = heftNewId(), shape = shape, points = shapePoints(shape))
+        write(after = { if (objSel?.id == sel.id) objSel = ObjSel(sel.heftPageId, ObjKind.SHAPE, copy.id) }) {
+            it.heftApply(pageId, listOf(HeftChange.AddStroke(sel.heftPageId, copy)))
+        }
+        indexer.schedule(sel.heftPageId)
     }
 
     /** „Text schreiben“: neues Feld unter dem Inhalt der Seite, Werkzeug Auswahl. */

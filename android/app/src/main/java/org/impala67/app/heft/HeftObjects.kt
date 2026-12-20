@@ -47,13 +47,17 @@ import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import uniffi.impala_ffi.HeftImage
 import uniffi.impala_ffi.HeftPageData
+import uniffi.impala_ffi.HeftShape
+import uniffi.impala_ffi.HeftShapeGrip
+import uniffi.impala_ffi.HeftSpot
 import uniffi.impala_ffi.HeftText
+import uniffi.impala_ffi.heftShapeGrip
 import kotlin.math.hypot
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
-enum class ObjKind { IMAGE, TEXT }
+enum class ObjKind { IMAGE, TEXT, SHAPE }
 
 /** Rahmen eines Bilds oder Textfelds in Seiteneinheiten. */
 @Immutable
@@ -64,9 +68,10 @@ data class ObjFrame(val x: Double, val y: Double, val w: Double, val h: Double) 
 /**
  * Ausgewähltes Bild oder Textfeld (heft.js `sel.imgId` / `sel.txtId`). [live] ist der Rahmen während
  * der Geste und danach, bis die Seite die gespeicherte Fassung zeigt; [dragging] solange der Finger liegt.
+ * Bei einer gezeichneten Form (`SHAPE`) ist [shape] diese Vorschau.
  */
 @Immutable
-data class ObjSel(val heftPageId: String, val kind: ObjKind, val id: String, val live: ObjFrame? = null, val dragging: Boolean = false)
+data class ObjSel(val heftPageId: String, val kind: ObjKind, val id: String, val live: ObjFrame? = null, val dragging: Boolean = false, val shape: HeftShape? = null)
 
 /** Offenes Textfeld (heft.js `inlineEd`): [text] `null` = neues Feld bei [x]/[y]. */
 @Immutable
@@ -100,13 +105,13 @@ private const val PAGE_SIZED = 0.6
  * aus, sonst (Finger zeichnet, Maus) das Halten; der Stift zeichnet immer. Eine bestehende Auswahl greift
  * jeder Zeiger: roter Knopf oben rechts löscht, blauer Griff unten rechts skaliert (Text nur in der
  * Breite), die Fläche verschiebt; Antippen eines ausgewählten Textfelds bearbeitet es. Koordinaten in
- * Seiteneinheiten.
+ * Seiteneinheiten; [unit] liefert die Seiteneinheiten je dp (Griffe einer Form, siehe HeftShapeEdit.kt).
  */
-class ObjGesture(private val vm: HeftViewModel, private val heftPageId: String) {
-    private enum class Mode { NONE, MOVE, RESIZE }
+class ObjGesture(private val vm: HeftViewModel, private val heftPageId: String, private val unit: () -> Double) {
+    private enum class Mode { NONE, MOVE, RESIZE, SHAPE }
 
     /** Getroffenes Element mit seinem Rahmen. */
-    class Hit(val kind: ObjKind, val id: String, val frame: ObjFrame)
+    class Hit(val kind: ObjKind, val id: String, val frame: ObjFrame, val shape: HeftShape? = null)
 
     private var mode = Mode.NONE
     private var sx = 0.0
@@ -115,6 +120,7 @@ class ObjGesture(private val vm: HeftViewModel, private val heftPageId: String) 
     private var ly = 0.0
     private var orig = ObjFrame(0.0, 0.0, 0.0, 0.0)
     private var tapEdit = false
+    private var shapeDrag: ShapeDrag? = null
 
     /** Gerade wird ein Element verschoben oder skaliert. */
     val busy get() = mode != Mode.NONE
@@ -127,6 +133,8 @@ class ObjGesture(private val vm: HeftViewModel, private val heftPageId: String) 
         val pg = vm.page(heftPageId).value ?: return null
         val x = xf.toDouble()
         val y = yf.toDouble()
+        // Eine getroffene Linie gewinnt: Formen liegen über den Bildern und meist um einen Text herum.
+        if (vm.tools.tool.writes) shapeAt(pg, x, y, unit())?.let { return Hit(ObjKind.SHAPE, it.id, ObjFrame(0.0, 0.0, 0.0, 0.0), it.shape) }
         pg.texts.lastOrNull { it.frame().contains(x, y) }?.let { return Hit(ObjKind.TEXT, it.id, it.frame()) }
         // funktion: heft.seitenhintergrund
         // Der Seitenhintergrund (PDF-Seite, Arbeitsblatt) ist kein Element: nie antippen oder greifen.
@@ -135,10 +143,18 @@ class ObjGesture(private val vm: HeftViewModel, private val heftPageId: String) 
     }
 
     /** Die bestehende Auswahl dieser Seite greifen (Löschknopf, Griff, Fläche); false = nicht getroffen. */
-    fun grab(xf: Float, yf: Float, finger: Boolean): Boolean {
+    fun grab(xf: Float, yf: Float, finger: Boolean, pen: Boolean): Boolean {
         val sel = vm.objSel?.takeIf { it.heftPageId == heftPageId } ?: return false
         val pg = vm.page(heftPageId).value ?: return false
+        if (sel.kind == ObjKind.SHAPE) {
+            if (!vm.tools.tool.writes) return false
+            val shape = sel.shape ?: pg.strokes.find { it.id == sel.id }?.shape ?: return false
+            val grip = heftShapeGrip(shape, xf.toDouble(), yf.toDouble(), unit(), pg.height, pen) ?: return false
+            startShape(shape, grip, xf, yf)
+            return true
+        }
         val stored = when (sel.kind) {
+            ObjKind.SHAPE -> null
             ObjKind.TEXT -> pg.texts.find { it.id == sel.id }?.frame()
             ObjKind.IMAGE -> pg.images.find { it.id == sel.id }?.frame()
         } ?: return false
@@ -159,6 +175,7 @@ class ObjGesture(private val vm: HeftViewModel, private val heftPageId: String) 
     /** Halten hat [h] gegriffen: auswählen und mit demselben Zeiger verschieben. */
     fun pick(h: Hit, xf: Float, yf: Float) {
         vm.selectObject(heftPageId, h.kind, h.id)
+        if (h.shape != null) { startShape(h.shape, HeftShapeGrip.Body, xf, yf); return }
         start(Mode.MOVE, xf.toDouble(), yf.toDouble(), h.frame)
     }
 
@@ -182,7 +199,18 @@ class ObjGesture(private val vm: HeftViewModel, private val heftPageId: String) 
         vm.objectPreview(f, dragging = true)
     }
 
+    private fun startShape(shape: HeftShape, grip: HeftShapeGrip, xf: Float, yf: Float) {
+        mode = Mode.SHAPE
+        shapeDrag = ShapeDrag(shape, grip, HeftSpot(xf.toDouble(), yf.toDouble()))
+        vm.shapePreview(shape)
+    }
+
     fun move(xf: Float, yf: Float) {
+        if (mode == Mode.SHAPE) {
+            val h = vm.page(heftPageId).value?.height ?: HeftPage.HEIGHT.toDouble()
+            shapeDrag?.let { vm.shapePreview(it.to(xf.toDouble(), yf.toDouble(), unit(), h)) }
+            return
+        }
         val sel = vm.objSel ?: return
         lx = xf.toDouble()
         ly = yf.toDouble()
@@ -190,7 +218,7 @@ class ObjGesture(private val vm: HeftViewModel, private val heftPageId: String) 
         val dy = yf - sy
         val o = orig
         val f = when (mode) {
-            Mode.NONE -> return
+            Mode.NONE, Mode.SHAPE -> return
             Mode.MOVE -> o.copy(
                 x = min(HeftPage.WIDTH - 20.0, max(20 - o.w, o.x + dx)),
                 y = min((vm.page(heftPageId).value?.height ?: HeftPage.HEIGHT.toDouble()) - 20.0, max(20 - o.h, o.y + dy)),
@@ -202,6 +230,7 @@ class ObjGesture(private val vm: HeftViewModel, private val heftPageId: String) 
     }
 
     fun up() {
+        if (mode == Mode.SHAPE) { endShape(); return }
         // Kaum bewegt = Antippen: ein ausgewähltes Textfeld öffnet sich zum Bearbeiten.
         if (mode == Mode.MOVE && tapEdit && hypot(lx - sx, ly - sy) < 4) {
             mode = Mode.NONE
@@ -215,7 +244,14 @@ class ObjGesture(private val vm: HeftViewModel, private val heftPageId: String) 
         mode = Mode.NONE
     }
 
+    private fun endShape() {
+        mode = Mode.NONE
+        shapeDrag = null
+        vm.shapeRelease()
+    }
+
     fun cancel() {
+        if (mode == Mode.SHAPE) { shapeDrag?.let { vm.shapePreview(it.orig) }; endShape(); return }
         if (mode != Mode.NONE) { vm.objectPreview(orig, dragging = true); vm.objectRelease(orig) }
         mode = Mode.NONE
     }

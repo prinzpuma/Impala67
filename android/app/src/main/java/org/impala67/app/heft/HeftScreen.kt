@@ -278,7 +278,7 @@ fun HeftScreen(
                 }
 
                 AnimatedVisibility(
-                    visible = vm.lasso != null,
+                    visible = vm.lasso != null || vm.objSel?.kind == ObjKind.SHAPE,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (desk) 28.dp else 76.dp),
                     enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideInVertically { it / 2 },
                     exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + slideOutVertically { it / 2 },

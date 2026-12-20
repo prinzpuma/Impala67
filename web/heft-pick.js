@@ -1,22 +1,27 @@
 "use strict";
 
-// Bilder & Texte im Heft direkt auswählen, verschieben, skalieren und löschen (ohne Lasso).
+// Bilder, Texte und gezeichnete Formen im Heft direkt auswählen, verschieben, skalieren und löschen (ohne Lasso).
 // Aus heft-input.js herausgelöst. Mit „Nur Stift“ wählt ein Fingertipp aus, sonst (Finger
 // zeichnet, Maus) das Halten. Eine bestehende Auswahl greift jeder Zeiger: Griff oben rechts
 // löscht, unten rechts skaliert, die Fläche verschiebt; Antippen eines ausgewählten Texts
-// bearbeitet ihn. Zustand (Auswahl, laufende Geste) liegt in st, Hilfen kommen über H.
+// bearbeitet ihn. Formen (Griffe, Drehen) stehen in heft-shape.js. Zustand (Auswahl, laufende Geste) liegt in st, Hilfen kommen über H.
 
 import { PAGE_W, PAGE_H } from "./heft-document-core.js";
 import { hitBox, nearPoint } from "./heft-geometry.js";
+import { createHeftShape } from "./heft-shape.js";
 
 export function createHeftPick(st, H, { penRecently, cancelSnap }) {
 	const { vp, imagesOf, textsOf, hitText, redrawPage, updateChrome, recordEdit, refresh } = H;
+	const shapes = createHeftShape(st, H, { penRecently });
 	const PICK_HOLD_MS = 450, PICK_SLOP_PX = 8;
 	let pick = null;
 	const pickable = () => st.tool !== "lasso" && st.tool !== "laser";
 	// Seitenfüllende Bilder (Scans, PDF-Seiten) nur per Halten – sonst griffe jeder Tipp die Seite.
 	const pageSized = (im) => im.w * im.h > PAGE_W * PAGE_H * 0.6;
 	function objectAt(pg, p) {
+		// Eine getroffene Linie gewinnt: Formen liegen über den Bildern und meist um einen Text herum.
+		const shape = shapes.shapeAt(pg, p);
+		if (shape) return { shape };
 		const t = hitText(pg, p);
 		if (t) return { im: t, isText: true };
 		const im = hitBox(imagesOf(pg), p);
@@ -24,7 +29,7 @@ export function createHeftPick(st, H, { penRecently, cancelSnap }) {
 	}
 	function selectObject(pi, obj) {
 		const old = st.sel && st.sel.pageIdx;
-		st.sel = obj.isText ? { pageIdx: pi, txtId: obj.im.id } : { pageIdx: pi, imgId: obj.im.id };
+		st.sel = obj.shape ? { pageIdx: pi, shapeId: obj.shape.id } : obj.isText ? { pageIdx: pi, txtId: obj.im.id } : { pageIdx: pi, imgId: obj.im.id };
 		if (old != null && old !== pi) redrawPage(old);
 		redrawPage(pi);
 		updateChrome();
@@ -34,12 +39,14 @@ export function createHeftPick(st, H, { penRecently, cancelSnap }) {
 		const spi = st.sel.pageIdx; st.sel = null; redrawPage(spi); updateChrome();
 	}
 	function grabObject(e, cv, pg, pi, start, obj, extra) {
+		if (obj.shape) { shapes.grabBody(e, cv, pg, pi, start, obj.shape); return; }
 		const im = obj.im;
 		try { cv.setPointerCapture(e.pointerId); } catch {  }
 		st.idx = pi;
 		st.drawing = { pointerId: e.pointerId, pointerType: e.pointerType, pageId: pg.id, byTouch: e.pointerType === "touch", im, isText: obj.isText, cv, pageIdx: pi, start, orig: { x: im.x, y: im.y, w: im.w, h: im.h }, imgMove: true, ...extra };
 	}
 	function grabSelection(e, cv, pg, pi, p) {
+		if (st.sel?.shapeId) return pickable() && shapes.grabShape(e, cv, pg, pi, p);
 		if (!st.sel || st.sel.pageIdx !== pi || !pickable() || (e.pointerType === "touch" && penRecently())) return false;
 		const isText = !!st.sel.txtId;
 		const im = isText ? textsOf(pg).find((t) => t.id === st.sel.txtId) : imagesOf(pg).find((i) => i.id === st.sel.imgId);
@@ -89,9 +96,9 @@ export function createHeftPick(st, H, { penRecently, cancelSnap }) {
 		if (!pick || !e || e.pointerId !== pick.pointerId) return;
 		const pk = pick; cancelPick();
 		if (!pk.nav || e.type !== "pointerup" || Date.now() - pk.t > PICK_HOLD_MS) return;
-		if (pk.obj && !pageSized(pk.obj.im)) selectObject(pk.pi, pk.obj);
+		if (pk.obj && (pk.obj.shape || !pageSized(pk.obj.im))) selectObject(pk.pi, pk.obj);
 		else clearSelection();
 	}
 
-	return { pickable, objectAt, grabSelection, armPick, cancelPick, movePick, endPick, pending: () => !!pick };
+	return { pickable, objectAt, grabSelection, armPick, cancelPick, movePick, endPick, pending: () => !!pick, moveShape: shapes.moveShape, endShape: shapes.endShape };
 }

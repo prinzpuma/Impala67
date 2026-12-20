@@ -24,19 +24,20 @@ import org.impala67.app.ui.theme.TextSize
 
 /**
  * Aktionsleiste der Lasso-Auswahl (heft-lasso.js `updateLassoBarUI`): Duplizieren, Löschen, Auswahl
- * aufheben. Handschrift liest die KI (Seitenbild), nicht das Lasso.
+ * aufheben; dieselbe Leiste bekommt eine ausgewählte Form. Handschrift liest die KI (Seitenbild), nicht das Lasso.
  */
 @Composable
 fun HeftLassoBar(vm: HeftViewModel, modifier: Modifier = Modifier) {
     val c = Impala.colors
+    val shape = vm.objSel?.kind == ObjKind.SHAPE
     Row(modifier.heftFloat().padding(horizontal = 6.dp, vertical = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
-        LassoButton(R.drawable.ic_i_copy, "Duplizieren", onClick = vm::lassoDuplicate)
-        LassoButton(R.drawable.ic_i_trash, "Löschen", onClick = vm::lassoDelete)
+        LassoButton(R.drawable.ic_i_copy, "Duplizieren", onClick = if (shape) vm::shapeDuplicate else vm::lassoDuplicate)
+        LassoButton(R.drawable.ic_i_trash, "Löschen", onClick = if (shape) vm::removeObject else vm::lassoDelete)
         Icon(
             painterResource(R.drawable.ic_i_x),
             "Auswahl aufheben",
             Modifier.size(30.dp, 32.dp).clip(CircleShape)
-                .clickable(role = Role.Button, onClick = vm::clearLasso)
+                .clickable(role = Role.Button, onClick = if (shape) vm::clearObject else vm::clearLasso)
                 .padding(horizontal = 9.dp, vertical = 10.dp),
             c.text2,
         )

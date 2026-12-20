@@ -378,15 +378,20 @@ private struct LassoBar: View {
     }
 }
 
-/// Leiste, solange ein Bild oder Textfeld ausgewählt ist: Text bearbeiten, Löschen, Fertig.
+/// Leiste, solange ein Bild, Textfeld oder eine Form ausgewählt ist: Text bearbeiten, Form duplizieren, Löschen, Fertig.
 private struct SelectBar: View {
     let link: HeftCanvasLink
 
     var body: some View {
         HStack(spacing: Space.s2) {
-            Text("Ziehen verschiebt, der Griff skaliert")
-                .font(.system(size: TextSize.sm))
-                .foregroundStyle(Impala.text2)
+            if case .shape = link.selection {
+                Button { link.coordinator?.duplicateShape() } label: { Icon("pages-stack", size: 16) }
+                    .accessibilityLabel("Duplizieren")
+            } else {
+                Text("Ziehen verschiebt, der Griff skaliert")
+                    .font(.system(size: TextSize.sm))
+                    .foregroundStyle(Impala.text2)
+            }
             if case .text(let id) = link.selection {
                 Button("Text bearbeiten") { link.coordinator?.editText(id) }
             }

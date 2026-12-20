@@ -42,6 +42,8 @@ pub enum HeftShape {
         y1: f64,
         x2: f64,
         y2: f64,
+        /// Drehung um die Mitte (Radiant).
+        angle: f64,
     },
     Triangle {
         x1: f64,
@@ -67,6 +69,8 @@ pub enum HeftShape {
         cy: f64,
         rx: f64,
         ry: f64,
+        /// Drehung um die Mitte (Radiant).
+        angle: f64,
     },
     /// Nur Altbestände; neue Kreise sind Ellipsen.
     Circle {
@@ -81,12 +85,12 @@ impl HeftShape {
     pub(crate) fn from_core(s: &Shape) -> Option<Self> {
         Some(match *s {
             Shape::Line { x1, y1, x2, y2 } => HeftShape::Line { x1, y1, x2, y2 },
-            Shape::Rect { x1, y1, x2, y2 } => HeftShape::Rect { x1, y1, x2, y2 },
+            Shape::Rect { x1, y1, x2, y2, angle } => HeftShape::Rect { x1, y1, x2, y2, angle },
             Shape::Triangle { x1, y1, x2, y2, x3, y3 } => HeftShape::Triangle { x1, y1, x2, y2, x3, y3 },
             Shape::Arrow { x1, y1, x2, y2, h1x, h1y, h2x, h2y } => {
                 HeftShape::Arrow { x1, y1, x2, y2, h1x, h1y, h2x, h2y }
             }
-            Shape::Ellipse { cx, cy, rx, ry } => HeftShape::Ellipse { cx, cy, rx, ry },
+            Shape::Ellipse { cx, cy, rx, ry, angle } => HeftShape::Ellipse { cx, cy, rx, ry, angle },
             Shape::Circle { cx, cy, r } => HeftShape::Circle { cx, cy, r },
             Shape::Other(_) => return None,
         })
@@ -95,12 +99,12 @@ impl HeftShape {
     pub(crate) fn to_core(&self) -> Shape {
         match *self {
             HeftShape::Line { x1, y1, x2, y2 } => Shape::Line { x1, y1, x2, y2 },
-            HeftShape::Rect { x1, y1, x2, y2 } => Shape::Rect { x1, y1, x2, y2 },
+            HeftShape::Rect { x1, y1, x2, y2, angle } => Shape::Rect { x1, y1, x2, y2, angle },
             HeftShape::Triangle { x1, y1, x2, y2, x3, y3 } => Shape::Triangle { x1, y1, x2, y2, x3, y3 },
             HeftShape::Arrow { x1, y1, x2, y2, h1x, h1y, h2x, h2y } => {
                 Shape::Arrow { x1, y1, x2, y2, h1x, h1y, h2x, h2y }
             }
-            HeftShape::Ellipse { cx, cy, rx, ry } => Shape::Ellipse { cx, cy, rx, ry },
+            HeftShape::Ellipse { cx, cy, rx, ry, angle } => Shape::Ellipse { cx, cy, rx, ry, angle },
             HeftShape::Circle { cx, cy, r } => Shape::Circle { cx, cy, r },
         }
     }

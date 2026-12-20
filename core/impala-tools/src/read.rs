@@ -294,7 +294,17 @@ impl Tools<'_> {
         let current = cur.map(|p| {
             let body = p.content();
             let cut = len16(body) > 4000;
-            json!({ "title": p.title(), "content": format!("{}{}", head16(body, 4000), if cut { "\n[… gekürzt — Rest per read_pages]" } else { "" }) })
+            let mut o = json!({
+                "id": p.id(),
+                "title": p.title(),
+                "content": format!("{}{}", head16(body, 4000), if cut { "\n[… gekürzt — Rest per read_pages]" } else { "" }),
+            });
+            if p.is_heft() {
+                let heft_doc = state.hefte.get(p.id());
+                o["heft"] = Value::Bool(true);
+                o["pageCount"] = Value::from(heft_doc.map_or(1, |d| d.pages.len()));
+            }
+            o
         });
         json!({
             "now": now,

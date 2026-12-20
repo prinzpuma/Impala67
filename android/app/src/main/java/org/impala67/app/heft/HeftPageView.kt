@@ -19,6 +19,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.border
@@ -96,10 +97,16 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
     val moving = remember(visible, drag?.marks) {
         drag?.marks?.let { marks -> visible.filter { marks[it.id] == it.mark() }.mapTo(HashSet()) { it.id } }.orEmpty()
     }
-    val settled = remember(saved, erased, moving) { saved.filter { it.id !in erased && it.id !in moving } }
+    // Ausgewählte Form: Solange die Vorschau von der gespeicherten abweicht, zeichnet die Seite nur sie.
+    val shapeSel = vm.objSel?.takeIf { it.heftPageId == heftPageId && it.kind == ObjKind.SHAPE }
+    val shapeStored = remember(saved, shapeSel?.id) { shapeSel?.let { s -> saved.find { it.id == s.id } } }
+    val shapeMoving = shapeSel?.shape?.let { live -> shapeSel.dragging || !live.sameAs(shapeStored?.shape) } == true
+    val hiddenShape = if (shapeMoving) shapeSel?.id else null
+    val settled = remember(saved, erased, moving, hiddenShape) { saved.filter { it.id !in erased && it.id !in moving && it.id != hiddenShape } }
     val moved = remember(visible, moving) { visible.filter { it.id in moving }.mapNotNull(cache::get) }
     val gesture = remember(vm, heftPageId) { LassoGesture(vm, heftPageId) }
-    val objects = remember(vm, heftPageId) { ObjGesture(vm, heftPageId) }
+    val density = LocalDensity.current.density
+    val objects = remember(vm, heftPageId, camera, density) { ObjGesture(vm, heftPageId) { (density * HeftPage.WIDTH / (camera.baseW * camera.z).coerceAtLeast(1f)).toDouble() } }
     // Gewähltes Bild/Textfeld: während der Geste (und bis gespeichert) an der Vorschau-Stelle zeichnen.
     val obj = vm.objSel?.takeIf { it.heftPageId == heftPageId }
     val editing = vm.textEdit?.takeIf { it.heftPageId == heftPageId }
@@ -145,10 +152,7 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
             }
             override fun shapeFinished(shape: HeftShape, color: String, size: Double) {
                 val id = uniffi.impala_ffi.heftNewId()
-                val outline = heftShapeOutline(shape)
-                val points = ArrayList<Float>(outline.size / 2 * 3)
-                for (j in 0 until outline.size / 2) { points += outline[j * 2]; points += outline[j * 2 + 1]; points += 1f }
-                pending += HeftStroke(id, "shape", color, size, points, shape)
+                pending += HeftStroke(id, "shape", color, size, shapePoints(shape), shape)
                 vm.addShape(heftPageId, color, size, shape, id)
             }
             override fun writing(on: Boolean) = vm.setWriting(on)
@@ -197,6 +201,11 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
                 val keep = pending.mapTo(HashSet()) { it.id }
                 pieceRoots.keys.retainAll(keep)
             }
+        }
+        LaunchedEffect(layer.drawnKeys, shapeSel, shapeStored) {
+            val live = shapeSel?.shape ?: return@LaunchedEffect
+            val stored = shapeStored ?: return@LaunchedEffect
+            if (!shapeMoving && layer.drawnKeys[stored.id] == strokeKey(stored)) vm.shapeSettled(heftPageId, live)
         }
         // Vektor-Ausschnitt: gesetzte Striche, die den sichtbaren Bereich berühren (Rahmen aus dem Cache).
         val detailStrokes = cull?.let { c ->
@@ -255,8 +264,16 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
                 when (s.kind) {
                     ObjKind.IMAGE -> images.find { it.id == s.id }?.frame()
                     ObjKind.TEXT -> texts.find { it.id == s.id }?.frame()
+                    ObjKind.SHAPE -> null
                 }
             }
+        }
+
+        val shapeEdit = shapeSel?.let { it.shape ?: shapeStored?.shape }
+        val shapeLook = remember(shapeSel?.shape, shapeStored) {
+            val live = shapeSel?.shape
+            if (live == null || shapeStored == null) null
+            else ShapePreview(heftShapeOutline(live), HeftPalette.color(shapeStored.color), shapeStored.size)
         }
 
         Canvas(Modifier.fillMaxSize()) {
@@ -283,6 +300,10 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
             }
             drawHeftTexts(texts, k)
             selFrame?.let { drawObjSelection(it, k) }
+            shapeEdit?.let { live ->
+                shapeLook?.let { drawShapePreview(it, k) }
+                drawShapeHandles(live, k, density * HeftPage.WIDTH / (camera.baseW * camera.z).coerceAtLeast(1f), pageH)
+            }
             shapeLive?.let { drawShapePreview(it, k) }
             drawLassoPath(gesture.path, k)
             sel?.let { drawLassoSelection(it.shown, k) }

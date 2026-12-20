@@ -3,11 +3,12 @@
 //! derselben Form wie `S.heftDocs` über die Grenze; gesten-lange Zustände (Radierer,
 //! Verschieben/Skalieren, Diff-Schatten) bleiben als Objekt im Kern.
 
-use impala_heft::geometry::StrokeGeometry;
+use impala_heft::geometry::{StrokeGeometry, shape_pts};
 use impala_heft::lasso::{LassoTouch, duplicate_strokes, hit_lasso_handle, is_lasso_body_hit, lasso_handles};
+use impala_heft::shape_edit::{self, ShapeGrip};
 use impala_heft::{
-    BBox, EraseMode, HeftDoc, HeftPage, Image, Paper, Point, Shadow, Stroke, StrokeEraser, diff_document, export,
-    fit_stroke_shape, hit_box, lasso_bounds, near_point, parse_ops, select_strokes_by_lasso,
+    BBox, EraseMode, HeftDoc, HeftPage, Image, Paper, Point, Shadow, Shape, Stroke, StrokeEraser, diff_document,
+    export, fit_stroke_shape, hit_box, lasso_bounds, near_point, parse_ops, select_strokes_by_lasso,
 };
 use js_sys::{Float64Array, Function, JSON, Object};
 use serde_json::{Value, json};
@@ -254,6 +255,79 @@ impl HeftEraser {
             })
             .collect::<Vec<_>>())
     }
+}
+
+// ---------- Formen bearbeiten (`impala_heft::shape_edit`) ----------
+
+fn shape(v: &JsValue) -> Result<Shape, JsError> {
+    Stroke::from_value(json!({ "shape": value(v)? })).and_then(|s| s.shape).ok_or_else(|| JsError::new("Form unlesbar"))
+}
+
+/// Oberste Form unter einem Tipp: Index in `items` (`[{ shape, size }]`, Zeichenreihenfolge) oder -1.
+#[wasm_bindgen(js_name = heftShapeAt)]
+pub fn heft_shape_at(items: &JsValue, x: f64, y: f64, unit: f64) -> Result<i32, JsError> {
+    let items = strokes(items)?;
+    let items = items.iter().map(|s| (s.shape.as_ref(), s.size.unwrap_or(0.0)));
+    Ok(shape_edit::shape_at(items, [x, y], unit).map_or(-1, |i| i as i32))
+}
+
+/// Griffe `{ points: [[x, y]], rotate: [[x, y], [stielX, stielY]] | null, frame: [[x, y]] }` oder `null`.
+#[wasm_bindgen(js_name = heftShapeHandles)]
+pub fn heft_shape_handles(s: &JsValue, unit: f64, page_h: f64) -> Result<JsValue, JsError> {
+    Ok(shape_edit::shape_handles(&shape(s)?, unit, page_h).map_or(JsValue::NULL, |h| {
+        to_js(&json!({ "points": h.points, "rotate": h.rotate.map(|(p, stem)| [p, stem]), "frame": h.frame }))
+    }))
+}
+
+/// Was der Zeiger greift: -1 nichts, 0 ganze Form, 1 Drehgriff, ab 2 der Griff `points[n - 2]`.
+#[wasm_bindgen(js_name = heftShapeGrip)]
+pub fn heft_shape_grip(s: &JsValue, x: f64, y: f64, unit: f64, page_h: f64, pen: bool) -> Result<i32, JsError> {
+    Ok(match shape_edit::shape_grip(&shape(s)?, [x, y], unit, page_h, pen) {
+        None => -1,
+        Some(ShapeGrip::Body) => 0,
+        Some(ShapeGrip::Rotate) => 1,
+        Some(ShapeGrip::Point(i)) => i as i32 + 2,
+    })
+}
+
+/// Form nach dem Ziehen eines Griffs (Nummer wie bei `heftShapeGrip`), gerechnet von `s` aus.
+#[wasm_bindgen(js_name = heftDragShape)]
+#[allow(clippy::too_many_arguments)]
+pub fn heft_drag_shape(
+    s: &JsValue,
+    grip: i32,
+    from_x: f64,
+    from_y: f64,
+    x: f64,
+    y: f64,
+    unit: f64,
+    page_h: f64,
+) -> Result<JsValue, JsError> {
+    let grip = match grip {
+        0 => ShapeGrip::Body,
+        1 => ShapeGrip::Rotate,
+        n => ShapeGrip::Point(usize::try_from(n - 2).map_err(|_| JsError::new("Griff unbekannt"))?),
+    };
+    Ok(out(shape_edit::drag_shape(&shape(s)?, grip, [from_x, from_y], [x, y], unit, page_h)))
+}
+
+/// Form, solange der Stift nach dem Erkennen (bei `from`) noch liegt und weiterzieht.
+#[wasm_bindgen(js_name = heftPullHeldShape)]
+pub fn heft_pull_held_shape(
+    s: &JsValue,
+    from_x: f64,
+    from_y: f64,
+    x: f64,
+    y: f64,
+    unit: f64,
+) -> Result<JsValue, JsError> {
+    Ok(out(shape_edit::pull_held_shape(&shape(s)?, [from_x, from_y], [x, y], unit)))
+}
+
+/// Punkte, die zu einer Form im Strich gespeichert werden (`pts`).
+#[wasm_bindgen(js_name = heftShapePts)]
+pub fn heft_shape_pts(s: &JsValue) -> Result<JsValue, JsError> {
+    Ok(out(shape_pts(&shape(s)?)))
 }
 
 // ---------- Lasso ----------

@@ -112,6 +112,7 @@ extension HeftCanvas.Coordinator {
         switch item {
         case .image(let id): images.preview(id, frame: frame)
         case .text(let id): texts.preview(id, frame: frame)
+        case .shape: break
         }
     }
 
@@ -135,6 +136,7 @@ extension HeftCanvas.Coordinator {
                 recordUndo(edit.undo)
             }
             load([page], force: true)
+        case .shape: break
         }
     }
 
@@ -149,6 +151,8 @@ extension HeftCanvas.Coordinator {
             load([page], force: true)
         case .text(let id):
             removeText(id)
+        case .shape(let id):
+            removeShape(id)
         }
         select.select(nil)
         link?.selection = nil

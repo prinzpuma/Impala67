@@ -170,6 +170,9 @@ pub enum Shape {
         y1: f64,
         x2: f64,
         y2: f64,
+        /// Drehung um die Mitte (Radiant). 0 = achsenparallel und wird nicht gespeichert; gedrehte
+        /// Formen tragen zusätzlich ihren Umriss in `pts`, damit ältere Apps sie richtig zeigen.
+        angle: f64,
     },
     Triangle {
         x1: f64,
@@ -195,6 +198,8 @@ pub enum Shape {
         cy: f64,
         rx: f64,
         ry: f64,
+        /// Drehung um die Mitte (wie bei `Rect`).
+        angle: f64,
     },
     /// Nur in Altständen; kennt nur einen Radius.
     Circle {
@@ -209,6 +214,8 @@ const LINE: &[&str] = &["x1", "y1", "x2", "y2"];
 const TRIANGLE: &[&str] = &["x1", "y1", "x2", "y2", "x3", "y3"];
 const ARROW: &[&str] = &["x1", "y1", "x2", "y2", "h1x", "h1y", "h2x", "h2y"];
 const ELLIPSE: &[&str] = &["cx", "cy", "rx", "ry"];
+const RECT_TURNED: &[&str] = &["x1", "y1", "x2", "y2", "angle"];
+const ELLIPSE_TURNED: &[&str] = &["cx", "cy", "rx", "ry", "angle"];
 const CIRCLE: &[&str] = &["cx", "cy", "r"];
 
 impl Shape {
@@ -235,7 +242,12 @@ impl Shape {
     fn known(m: &Map<String, Value>) -> Option<Self> {
         let kind = m.get("type")?.as_str()?;
         let keys = Self::keys(kind)?;
-        if m.len() != keys.len() + 1 {
+        let angle = match m.get("angle") {
+            Some(v) if matches!(kind, "rect" | "ellipse") => v.as_f64()?,
+            Some(_) => return None,
+            None => 0.0,
+        };
+        if m.len() != keys.len() + 1 + usize::from(m.contains_key("angle")) {
             return None;
         }
         let mut v = [0.0; 8];
@@ -244,12 +256,12 @@ impl Shape {
         }
         Some(match kind {
             "line" => Shape::Line { x1: v[0], y1: v[1], x2: v[2], y2: v[3] },
-            "rect" => Shape::Rect { x1: v[0], y1: v[1], x2: v[2], y2: v[3] },
+            "rect" => Shape::Rect { x1: v[0], y1: v[1], x2: v[2], y2: v[3], angle },
             "triangle" => Shape::Triangle { x1: v[0], y1: v[1], x2: v[2], y2: v[3], x3: v[4], y3: v[5] },
             "arrow" => {
                 Shape::Arrow { x1: v[0], y1: v[1], x2: v[2], y2: v[3], h1x: v[4], h1y: v[5], h2x: v[6], h2y: v[7] }
             }
-            "ellipse" => Shape::Ellipse { cx: v[0], cy: v[1], rx: v[2], ry: v[3] },
+            "ellipse" => Shape::Ellipse { cx: v[0], cy: v[1], rx: v[2], ry: v[3], angle },
             _ => Shape::Circle { cx: v[0], cy: v[1], r: v[2] },
         })
     }
@@ -267,10 +279,18 @@ impl Shape {
         }
     }
 
+    /// Drehung um die Mitte; 0 für Formen, deren Punkte die Lage schon festlegen.
+    pub fn angle(&self) -> f64 {
+        match *self {
+            Shape::Rect { angle, .. } | Shape::Ellipse { angle, .. } => angle,
+            _ => 0.0,
+        }
+    }
+
     /// Eckpunkte der Polygon-Formen (Linie, Rechteck, Dreieck, Pfeil) in Feldreihenfolge.
     pub fn corner_points_mut(&mut self) -> Vec<(&mut f64, &mut f64)> {
         match self {
-            Shape::Line { x1, y1, x2, y2 } | Shape::Rect { x1, y1, x2, y2 } => vec![(x1, y1), (x2, y2)],
+            Shape::Line { x1, y1, x2, y2 } | Shape::Rect { x1, y1, x2, y2, .. } => vec![(x1, y1), (x2, y2)],
             Shape::Triangle { x1, y1, x2, y2, x3, y3 } => vec![(x1, y1), (x2, y2), (x3, y3)],
             Shape::Arrow { x1, y1, x2, y2, h1x, h1y, h2x, h2y } => vec![(x1, y1), (x2, y2), (h1x, h1y), (h2x, h2y)],
             _ => Vec::new(),
@@ -279,7 +299,7 @@ impl Shape {
 
     pub fn corner_points(&self) -> Vec<[f64; 2]> {
         match *self {
-            Shape::Line { x1, y1, x2, y2 } | Shape::Rect { x1, y1, x2, y2 } => vec![[x1, y1], [x2, y2]],
+            Shape::Line { x1, y1, x2, y2 } | Shape::Rect { x1, y1, x2, y2, .. } => vec![[x1, y1], [x2, y2]],
             Shape::Triangle { x1, y1, x2, y2, x3, y3 } => vec![[x1, y1], [x2, y2], [x3, y3]],
             Shape::Arrow { x1, y1, x2, y2, h1x, h1y, h2x, h2y } => vec![[x1, y1], [x2, y2], [h1x, h1y], [h2x, h2y]],
             _ => Vec::new(),
@@ -300,14 +320,20 @@ impl Serialize for Shape {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         match self {
             Shape::Line { x1, y1, x2, y2 } => write_shape(s, "line", LINE, &[*x1, *y1, *x2, *y2]),
-            Shape::Rect { x1, y1, x2, y2 } => write_shape(s, "rect", LINE, &[*x1, *y1, *x2, *y2]),
+            Shape::Rect { x1, y1, x2, y2, angle } if *angle != 0.0 => {
+                write_shape(s, "rect", RECT_TURNED, &[*x1, *y1, *x2, *y2, *angle])
+            }
+            Shape::Rect { x1, y1, x2, y2, .. } => write_shape(s, "rect", LINE, &[*x1, *y1, *x2, *y2]),
             Shape::Triangle { x1, y1, x2, y2, x3, y3 } => {
                 write_shape(s, "triangle", TRIANGLE, &[*x1, *y1, *x2, *y2, *x3, *y3])
             }
             Shape::Arrow { x1, y1, x2, y2, h1x, h1y, h2x, h2y } => {
                 write_shape(s, "arrow", ARROW, &[*x1, *y1, *x2, *y2, *h1x, *h1y, *h2x, *h2y])
             }
-            Shape::Ellipse { cx, cy, rx, ry } => write_shape(s, "ellipse", ELLIPSE, &[*cx, *cy, *rx, *ry]),
+            Shape::Ellipse { cx, cy, rx, ry, angle } if *angle != 0.0 => {
+                write_shape(s, "ellipse", ELLIPSE_TURNED, &[*cx, *cy, *rx, *ry, *angle])
+            }
+            Shape::Ellipse { cx, cy, rx, ry, .. } => write_shape(s, "ellipse", ELLIPSE, &[*cx, *cy, *rx, *ry]),
             Shape::Circle { cx, cy, r } => write_shape(s, "circle", CIRCLE, &[*cx, *cy, *r]),
             Shape::Other(m) => m.serialize(s),
         }

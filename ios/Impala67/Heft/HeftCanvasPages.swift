@@ -65,6 +65,7 @@ extension HeftCanvas.Coordinator {
         lasso.configure(size: contentSize)
         laser.configure(size: contentSize)
         eraser.configure(size: contentSize)
+        shapes.configure(size: contentSize)
         clearLasso()
         let z = canvas.zoomScale
         canvas.contentSize = CGSize(width: contentSize.width * z, height: contentSize.height * z)
@@ -141,6 +142,8 @@ extension HeftCanvas.Coordinator {
         out.reserveCapacity(current.count)
         var reusable: [UInt32: PKStroke] = [:]
         var freshInk: [String: [(id: String, pk: PKStroke)]] = [:]
+        // Eben Eingefügtes (Form, Kopie), das dieses Laden noch nicht kennt, darf nicht verschwinden.
+        let unsaved = pages.reduce(into: Set<String>()) { $0.formUnion((batchAdd[$1] ?? []).map(\.id)); $0.formUnion(flushingIds[$1] ?? []) }
         for pk in current {
             guard let k = old[pk.randomSeed], pages.contains(k.page) else {
                 out.append(pk)
@@ -148,7 +151,8 @@ extension HeftCanvas.Coordinator {
             }
             if HeftInk.isHidden(pk) {
                 if pk.transform == .identity { reusable[pk.randomSeed] = pk }
-            } else {
+            }
+            if !HeftInk.isHidden(pk) || unsaved.contains(k.id) {
                 freshInk[k.page, default: []].append((id: k.id, pk: pk))
             }
             known[pk.randomSeed] = nil

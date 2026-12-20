@@ -13,8 +13,10 @@ import androidx.ink.authoring.InProgressStrokesView
 import androidx.ink.strokes.Stroke
 import uniffi.impala_ffi.HeftLassoTouch
 import uniffi.impala_ffi.HeftShape
+import uniffi.impala_ffi.HeftSpot
 import uniffi.impala_ffi.heftFitShape
 import uniffi.impala_ffi.heftLassoTouchAction
+import uniffi.impala_ffi.heftPullHeldShape
 import kotlin.math.hypot
 
 /** Ereignisse einer Seite an ihren Besitzer (Zeichnen, Radieren, Lasso; Koordinaten in Seiteneinheiten). */
@@ -129,6 +131,9 @@ class PageInput(
     private var anchorX = 0f
     private var anchorY = 0f
     private var snapped: HeftShape? = null
+    /** Form, wie sie erkannt wurde, und die Stelle des Stifts dabei: von hier aus formt Weiterziehen um. */
+    private var snapBase: HeftShape? = null
+    private var snapFrom = HeftSpot(0.0, 0.0)
     private var meta: Meta? = null
     private val snap = Runnable { trySnap() }
 
@@ -211,7 +216,8 @@ class PageInput(
                 val lasso = tools.tool == HeftTool.LASSO && !stylusEraser
                 val picks = tools.tool != HeftTool.LASSO && tools.tool != HeftTool.LASER && tools.tool != HeftTool.ERASER && !stylusEraser
                 // Eine bestehende Auswahl greift jeder Zeiger (auch der Finger bei „Nur Stift“).
-                if (picks && !(finger && penRecently()) && sink.objects.grab(px(ev.getX(i)), py(ev.getY(i)), finger)) {
+                val pen = type == MotionEvent.TOOL_TYPE_STYLUS
+                if (picks && !(finger && penRecently()) && sink.objects.grab(px(ev.getX(i)), py(ev.getY(i)), finger, pen)) {
                     pointerId = ev.getPointerId(i)
                     view.parent?.requestDisallowInterceptTouchEvent(true)
                     mode = Mode.OBJ
@@ -351,6 +357,7 @@ class PageInput(
             inkUp(ev)
         }
         snapped = null
+        snapBase = null
         meta = null
         pts.clear()
         current = null
@@ -433,14 +440,12 @@ class PageInput(
     }
 
     private fun inkMove(ev: MotionEvent, i: Int) {
-        val shape = snapped
-        if (shape != null) {
-            // Eine erkannte Linie folgt dem Stift weiter (heft-input.js: x2/y2 nachführen).
-            if (shape is HeftShape.Line) {
-                val next = shape.copy(x2 = (px(ev.getX(i))).toDouble(), y2 = (py(ev.getY(i))).toDouble())
-                snapped = next
-                meta?.let { sink.shapePreview(next, it.color, it.size) }
-            }
+        val base = snapBase
+        if (snapped != null && base != null) {
+            val unit = view.resources.displayMetrics.density / k
+            val next = heftPullHeldShape(base, snapFrom, HeftSpot(px(ev.getX(i)).toDouble(), py(ev.getY(i)).toDouble()), unit.toDouble())
+            snapped = next
+            meta?.let { sink.shapePreview(next, it.color, it.size) }
             return
         }
         current?.let { view.addToStroke(ev, pointerId, it) }
@@ -502,6 +507,8 @@ class PageInput(
         if (mode != Mode.INK || snapped != null || m.laser || pts.size < 8 * 3) return
         val shape = runCatching { heftFitShape(pts.toList()) }.getOrNull() ?: return
         snapped = shape
+        snapBase = shape
+        snapFrom = HeftSpot(pts[pts.size - 3].toDouble(), pts[pts.size - 2].toDouble())
         current?.let { running.remove(it); view.cancelStroke(it, null) }
         current = null
         sink.shapePreview(shape, m.color, m.size)
@@ -529,6 +536,7 @@ class PageInput(
         view.removeCallbacks(snap)
         cancelPick()
         snapped = null
+        snapBase = null
         meta = null
         pts.clear()
         current = null

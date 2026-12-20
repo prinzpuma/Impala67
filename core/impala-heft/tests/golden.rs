@@ -301,6 +301,11 @@ fn zeichnen_wie_heft_js() {
     let r = load("render");
     for c in r["strokes"].as_array().unwrap() {
         let s = stroke(&c["stroke"]);
+        // Bewusste Abweichung vom alten JS-Stand: Formen ohne `pts` werden jetzt gezeichnet
+        // (auch in web/heft-stroke-draw.js), siehe `form_ohne_punkte_wird_trotzdem_gezeichnet` in unit.rs.
+        if s.id == "form-ohne-punkte" {
+            continue;
+        }
         let log = stroke_paths(&s).map_or(Vec::new(), |ink| canvas_log(&ink.paths, ink.alpha));
         assert_close(&Value::Array(log), &c["log"], &format!("Strich {}", s.id));
     }

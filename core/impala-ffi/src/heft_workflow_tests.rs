@@ -341,7 +341,7 @@ fn heft_hintergrundseite_und_shape_roundtrip() {
     assert_eq!(data.mime, "image/jpeg");
 
     // Rechteck-Form speichern und wieder lesen.
-    let rect = HeftShape::Rect { x1: 50.0, y1: 60.0, x2: 250.0, y2: 160.0 };
+    let rect = HeftShape::Rect { x1: 50.0, y1: 60.0, x2: 250.0, y2: 160.0, angle: 0.0 };
     core.heft_add_shape(heft.clone(), bg_page.clone(), "#dc2626".into(), 4.0, rect.clone()).unwrap();
     let pg2 = core.heft_page(heft, bg_page).unwrap();
     assert_eq!(pg2.strokes.len(), 1);

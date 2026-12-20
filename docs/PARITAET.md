@@ -91,6 +91,7 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 |---|---|---|
 | Radierer wie GoodNotes: präzise schneidet nur die überfahrene Stelle aus dem Strich, ganze Bahn ohne Lücken, Ring in echter Größe | ✅ | 🟡 am Gerät prüfen |
 | Radierer-Menü: Präzise / Strich (ganze Striche), gemerkt | ✅ | 🟡 am Gerät prüfen |
+| Gehaltener Strich wird zur Form und lässt sich noch beim Halten ziehen; Form antippen: verschieben, an Punkten ziehen, drehen, duplizieren, löschen | 🟡 am Gerät prüfen | 🟡 am Gerät prüfen |
 | Entf/Rücktaste löscht Lasso-Auswahl | ✅ | 🟡 nur Leiste |
 | Optionsleiste verschiebbar (⠿) | ❌ | prüfen |
 | Seitenübersicht: Wischen wählt mehrere, Auto-Scroll, Export/Import aus Auswahl | 🟡 | ❌ |

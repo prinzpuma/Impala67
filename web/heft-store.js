@@ -156,8 +156,8 @@ export function createHeftStore(st, fx) {
 	// lagen. Darum hier per ID auf den aktuellen Stand umhängen.
 	function relinkSelection(d) {
 		const selPage = st.sel && d.pages[st.sel.pageIdx];
-		const selId = st.sel && (st.sel.imgId || st.sel.txtId);
-		if (st.sel && !(selPage && [...(selPage.images || []), ...(selPage.texts || [])].some((o) => o.id === selId))) st.sel = null;
+		const selId = st.sel && (st.sel.imgId || st.sel.txtId || st.sel.shapeId);
+		if (st.sel && !(selPage && (st.sel.shapeId ? (selPage.strokes || []).filter((s) => s.shape) : [...(selPage.images || []), ...(selPage.texts || [])]).some((o) => o.id === selId))) st.sel = null;
 		relinkLasso(d);
 	}
 	function relinkLasso(d) {

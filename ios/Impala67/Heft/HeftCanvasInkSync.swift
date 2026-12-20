@@ -6,7 +6,8 @@ import UIKit
 /// aller Striche der Zeichnung.
 extension HeftCanvas.Coordinator {
     func canvasViewDidBeginUsingTool(_ canvas: PKCanvasView) {
-        clearSelection()
+        if !shapes.busy { clearSelection() }
+        dropsStroke = false
         LearningTracker.shared.poke()
         strokeCountBeforeTool = canvas.drawing.strokes.count
     }
@@ -18,6 +19,10 @@ extension HeftCanvas.Coordinator {
     func canvasViewDrawingDidChange(_ canvas: PKCanvasView) {
         if applying {
             updateInk()
+            return
+        }
+        if dropsStroke {
+            DispatchQueue.main.async { [weak self] in self?.dropHeldStroke() }
             return
         }
         flushErase()
@@ -83,18 +88,15 @@ extension HeftCanvas.Coordinator {
         return inkChanged || !toRemove.isEmpty
     }
 
-    /// Wartende Stiftstriche schreiben; wurde ein einzelner Strich am Ende gehalten und erkennt der Kern
-    /// darin eine Form (`heftFitShape`), wird er durch die Form ersetzt (`heftAddShape`).
+    /// Wartende Stiftstriche schreiben. Gehaltene Striche werden schon vorher zur Form (`HeftCanvasShapes.swift`).
     func commitPending() {
         let done = Profiler.shared.begin("heft.commit")
         defer { done() }
         let strokes = pending
         pending.removeAll()
         guard let canvas, !strokes.isEmpty else { return }
-        let held = hold.takeHold()
         let present = Set(canvas.drawing.strokes.map(\.randomSeed))
         for stroke in strokes where present.contains(stroke.randomSeed) {
-            if held, strokes.count == 1, replaceWithShape(stroke, in: canvas) { continue }
             addStroke(stroke, original: nil)
         }
     }
@@ -104,34 +106,11 @@ extension HeftCanvas.Coordinator {
         return pageAt(first.location.applying(stroke.transform))
     }
 
-    func replaceWithShape(_ stroke: PKStroke, in canvas: PKCanvasView) -> Bool {
-        guard let page = pageOf(stroke) else { return false }
-        let o = origin(of: page)
-        let c = HeftInk.coreStroke(stroke, toolWidth: (canvas.tool as? PKInkingTool)?.width ?? HeftPalette.size, offset: o)
-        guard let shape = heftFitShape(points: c.points),
-              let edit = attempt("heftAddShape", { try core.heftAddShape(pageId: pageId, heftPageId: page, color: c.color, size: c.size, shape: shape) }),
-              let id = edit.ids.first
-        else { return false }
-        recordUndo(edit.undo)
-        let data = HeftStroke(id: id, tool: "shape", color: c.color, size: c.size, points: [], shape: shape)
-        let seed = HeftInk.seed(id)
-        guard let pk = HeftInk.pkStroke(data, seed: seed, hidden: true, offset: o) else { return false }
-        known[seed] = Known(id: id, page: page, data: data, drawn: .identity)
-        var all = canvas.drawing.strokes
-        if let i = all.firstIndex(where: { $0.randomSeed == stroke.randomSeed }) { all[i] = pk } else { all.append(pk) }
-        applying = true
-        canvas.drawing = PKDrawing(strokes: all)
-        applying = false
-        updateInk()
-        HeftOcr.schedule(core: core, pageId: pageId, heftPageId: page)
-        if AppHaptics.isEnabled { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
-        return true
-    }
-
     // MARK: Schreiben
 
-    /// Strich in den Kern einreihen. Mit `original` bleiben Seite, Werkzeug, Farbe und Breite erhalten.
-    func addStroke(_ stroke: PKStroke, original: (page: String, data: HeftStroke)?) {
+    /// Strich in den Kern einreihen. Mit `original` bleiben Seite, Werkzeug, Farbe und Breite erhalten;
+    /// `shape`: gezeichnete Form des Strichs in seiner neuen Lage (Koordinaten der Fläche).
+    func addStroke(_ stroke: PKStroke, original: (page: String, data: HeftStroke)?, shape: HeftShape? = nil) {
         guard let page = original?.page ?? pageOf(stroke), slot[page] != nil else { return }
         let toolWidth = original.map { CGFloat($0.data.tool == "marker" ? $0.data.size * 3 : $0.data.size) }
             ?? (canvas?.tool as? PKInkingTool)?.width ?? 2.5
@@ -143,7 +122,10 @@ extension HeftCanvas.Coordinator {
         }
         guard !c.points.isEmpty else { return }
         let id = UUID().uuidString.lowercased()
-        let data = HeftStroke(id: id, tool: c.tool, color: c.color, size: c.size, points: c.points, shape: nil)
+        let o = origin(of: page)
+        let own = shape.map { HeftInk.transformed($0, CGAffineTransform(translationX: -o.x, y: -o.y)) }
+        let data = HeftStroke(id: id, tool: own == nil ? c.tool : "shape", color: c.color, size: c.size,
+                              points: own == nil ? c.points : [], shape: own)
         known[stroke.randomSeed] = Known(id: id, page: page, data: data, drawn: stroke.transform)
         batchAdd[page, default: []].append(data)
         scheduleFlush()

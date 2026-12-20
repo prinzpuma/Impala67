@@ -172,7 +172,7 @@ extension HeftCanvas.Coordinator {
     func updateInk(hiding hidden: Set<UInt32> = [], only pages: Set<String>? = nil) {
         guard let canvas, !inks.isEmpty else { return }
         var lists: [String: [(data: HeftStroke, transform: CGAffineTransform)]] = [:]
-        for stroke in canvas.drawing.strokes where !hidden.contains(stroke.randomSeed) {
+        for stroke in canvas.drawing.strokes where !hidden.contains(stroke.randomSeed) && stroke.randomSeed != hiddenShape {
             guard let k = known[stroke.randomSeed], inks[k.page] != nil, pages?.contains(k.page) ?? true,
                   HeftInk.isHidden(stroke) else { continue }
             let t: CGAffineTransform = k.drawn == stroke.transform ? .identity : k.drawn.inverted().concatenating(stroke.transform)

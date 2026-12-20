@@ -15376,6 +15376,186 @@ public func FfiConverterTypeHeftSelection_lower(_ value: HeftSelection) -> RustB
 }
 
 
+/**
+ * Griffe einer ausgewählten Form zum Zeichnen.
+ */
+public struct HeftShapeHandles {
+    public var points: [HeftSpot]
+    /**
+     * Drehgriff; `None` bei Linie und Pfeil.
+     */
+    public var rotate: HeftSpot?
+    /**
+     * Punkt der Form, an dem der Stiel des Drehgriffs beginnt.
+     */
+    public var stem: HeftSpot?
+    /**
+     * Gestrichelter Rahmen als Linienzug; leer, wo die Form selbst reicht.
+     */
+    public var frame: [HeftSpot]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(points: [HeftSpot], 
+        /**
+         * Drehgriff; `None` bei Linie und Pfeil.
+         */rotate: HeftSpot?, 
+        /**
+         * Punkt der Form, an dem der Stiel des Drehgriffs beginnt.
+         */stem: HeftSpot?, 
+        /**
+         * Gestrichelter Rahmen als Linienzug; leer, wo die Form selbst reicht.
+         */frame: [HeftSpot]) {
+        self.points = points
+        self.rotate = rotate
+        self.stem = stem
+        self.frame = frame
+    }
+}
+
+#if compiler(>=6)
+extension HeftShapeHandles: Sendable {}
+#endif
+
+
+extension HeftShapeHandles: Equatable, Hashable {
+    public static func ==(lhs: HeftShapeHandles, rhs: HeftShapeHandles) -> Bool {
+        if lhs.points != rhs.points {
+            return false
+        }
+        if lhs.rotate != rhs.rotate {
+            return false
+        }
+        if lhs.stem != rhs.stem {
+            return false
+        }
+        if lhs.frame != rhs.frame {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(points)
+        hasher.combine(rotate)
+        hasher.combine(stem)
+        hasher.combine(frame)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHeftShapeHandles: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HeftShapeHandles {
+        return
+            try HeftShapeHandles(
+                points: FfiConverterSequenceTypeHeftSpot.read(from: &buf), 
+                rotate: FfiConverterOptionTypeHeftSpot.read(from: &buf), 
+                stem: FfiConverterOptionTypeHeftSpot.read(from: &buf), 
+                frame: FfiConverterSequenceTypeHeftSpot.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HeftShapeHandles, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeHeftSpot.write(value.points, into: &buf)
+        FfiConverterOptionTypeHeftSpot.write(value.rotate, into: &buf)
+        FfiConverterOptionTypeHeftSpot.write(value.stem, into: &buf)
+        FfiConverterSequenceTypeHeftSpot.write(value.frame, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftShapeHandles_lift(_ buf: RustBuffer) throws -> HeftShapeHandles {
+    return try FfiConverterTypeHeftShapeHandles.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftShapeHandles_lower(_ value: HeftShapeHandles) -> RustBuffer {
+    return FfiConverterTypeHeftShapeHandles.lower(value)
+}
+
+
+/**
+ * Form eines Strichs mit seiner Dicke, für [`heft_shape_at`].
+ */
+public struct HeftShapeItem {
+    public var shape: HeftShape
+    public var size: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(shape: HeftShape, size: Double) {
+        self.shape = shape
+        self.size = size
+    }
+}
+
+#if compiler(>=6)
+extension HeftShapeItem: Sendable {}
+#endif
+
+
+extension HeftShapeItem: Equatable, Hashable {
+    public static func ==(lhs: HeftShapeItem, rhs: HeftShapeItem) -> Bool {
+        if lhs.shape != rhs.shape {
+            return false
+        }
+        if lhs.size != rhs.size {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(shape)
+        hasher.combine(size)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHeftShapeItem: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HeftShapeItem {
+        return
+            try HeftShapeItem(
+                shape: FfiConverterTypeHeftShape.read(from: &buf), 
+                size: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HeftShapeItem, into buf: inout [UInt8]) {
+        FfiConverterTypeHeftShape.write(value.shape, into: &buf)
+        FfiConverterDouble.write(value.size, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftShapeItem_lift(_ buf: RustBuffer) throws -> HeftShapeItem {
+    return try FfiConverterTypeHeftShapeItem.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftShapeItem_lower(_ value: HeftShapeItem) -> RustBuffer {
+    return FfiConverterTypeHeftShapeItem.lower(value)
+}
+
+
 public struct HeftShelfCard {
     public var page: PageSummary
     public var pagesCount: UInt32
@@ -15537,6 +15717,76 @@ public func FfiConverterTypeHeftShelfData_lift(_ buf: RustBuffer) throws -> Heft
 #endif
 public func FfiConverterTypeHeftShelfData_lower(_ value: HeftShelfData) -> RustBuffer {
     return FfiConverterTypeHeftShelfData.lower(value)
+}
+
+
+public struct HeftSpot {
+    public var x: Double
+    public var y: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(x: Double, y: Double) {
+        self.x = x
+        self.y = y
+    }
+}
+
+#if compiler(>=6)
+extension HeftSpot: Sendable {}
+#endif
+
+
+extension HeftSpot: Equatable, Hashable {
+    public static func ==(lhs: HeftSpot, rhs: HeftSpot) -> Bool {
+        if lhs.x != rhs.x {
+            return false
+        }
+        if lhs.y != rhs.y {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(x)
+        hasher.combine(y)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHeftSpot: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HeftSpot {
+        return
+            try HeftSpot(
+                x: FfiConverterDouble.read(from: &buf), 
+                y: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HeftSpot, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.x, into: &buf)
+        FfiConverterDouble.write(value.y, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftSpot_lift(_ buf: RustBuffer) throws -> HeftSpot {
+    return try FfiConverterTypeHeftSpot.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftSpot_lower(_ value: HeftSpot) -> RustBuffer {
+    return FfiConverterTypeHeftSpot.lower(value)
 }
 
 
@@ -23887,7 +24137,10 @@ public enum HeftShape {
     
     case line(x1: Double, y1: Double, x2: Double, y2: Double
     )
-    case rect(x1: Double, y1: Double, x2: Double, y2: Double
+    case rect(x1: Double, y1: Double, x2: Double, y2: Double, 
+        /**
+         * Drehung um die Mitte (Radiant).
+         */angle: Double
     )
     case triangle(x1: Double, y1: Double, x2: Double, y2: Double, x3: Double, y3: Double
     )
@@ -23896,7 +24149,10 @@ public enum HeftShape {
      */
     case arrow(x1: Double, y1: Double, x2: Double, y2: Double, h1x: Double, h1y: Double, h2x: Double, h2y: Double
     )
-    case ellipse(cx: Double, cy: Double, rx: Double, ry: Double
+    case ellipse(cx: Double, cy: Double, rx: Double, ry: Double, 
+        /**
+         * Drehung um die Mitte (Radiant).
+         */angle: Double
     )
     /**
      * Nur Altbestände; neue Kreise sind Ellipsen.
@@ -23923,7 +24179,7 @@ public struct FfiConverterTypeHeftShape: FfiConverterRustBuffer {
         case 1: return .line(x1: try FfiConverterDouble.read(from: &buf), y1: try FfiConverterDouble.read(from: &buf), x2: try FfiConverterDouble.read(from: &buf), y2: try FfiConverterDouble.read(from: &buf)
         )
         
-        case 2: return .rect(x1: try FfiConverterDouble.read(from: &buf), y1: try FfiConverterDouble.read(from: &buf), x2: try FfiConverterDouble.read(from: &buf), y2: try FfiConverterDouble.read(from: &buf)
+        case 2: return .rect(x1: try FfiConverterDouble.read(from: &buf), y1: try FfiConverterDouble.read(from: &buf), x2: try FfiConverterDouble.read(from: &buf), y2: try FfiConverterDouble.read(from: &buf), angle: try FfiConverterDouble.read(from: &buf)
         )
         
         case 3: return .triangle(x1: try FfiConverterDouble.read(from: &buf), y1: try FfiConverterDouble.read(from: &buf), x2: try FfiConverterDouble.read(from: &buf), y2: try FfiConverterDouble.read(from: &buf), x3: try FfiConverterDouble.read(from: &buf), y3: try FfiConverterDouble.read(from: &buf)
@@ -23932,7 +24188,7 @@ public struct FfiConverterTypeHeftShape: FfiConverterRustBuffer {
         case 4: return .arrow(x1: try FfiConverterDouble.read(from: &buf), y1: try FfiConverterDouble.read(from: &buf), x2: try FfiConverterDouble.read(from: &buf), y2: try FfiConverterDouble.read(from: &buf), h1x: try FfiConverterDouble.read(from: &buf), h1y: try FfiConverterDouble.read(from: &buf), h2x: try FfiConverterDouble.read(from: &buf), h2y: try FfiConverterDouble.read(from: &buf)
         )
         
-        case 5: return .ellipse(cx: try FfiConverterDouble.read(from: &buf), cy: try FfiConverterDouble.read(from: &buf), rx: try FfiConverterDouble.read(from: &buf), ry: try FfiConverterDouble.read(from: &buf)
+        case 5: return .ellipse(cx: try FfiConverterDouble.read(from: &buf), cy: try FfiConverterDouble.read(from: &buf), rx: try FfiConverterDouble.read(from: &buf), ry: try FfiConverterDouble.read(from: &buf), angle: try FfiConverterDouble.read(from: &buf)
         )
         
         case 6: return .circle(cx: try FfiConverterDouble.read(from: &buf), cy: try FfiConverterDouble.read(from: &buf), r: try FfiConverterDouble.read(from: &buf)
@@ -23954,12 +24210,13 @@ public struct FfiConverterTypeHeftShape: FfiConverterRustBuffer {
             FfiConverterDouble.write(y2, into: &buf)
             
         
-        case let .rect(x1,y1,x2,y2):
+        case let .rect(x1,y1,x2,y2,angle):
             writeInt(&buf, Int32(2))
             FfiConverterDouble.write(x1, into: &buf)
             FfiConverterDouble.write(y1, into: &buf)
             FfiConverterDouble.write(x2, into: &buf)
             FfiConverterDouble.write(y2, into: &buf)
+            FfiConverterDouble.write(angle, into: &buf)
             
         
         case let .triangle(x1,y1,x2,y2,x3,y3):
@@ -23984,12 +24241,13 @@ public struct FfiConverterTypeHeftShape: FfiConverterRustBuffer {
             FfiConverterDouble.write(h2y, into: &buf)
             
         
-        case let .ellipse(cx,cy,rx,ry):
+        case let .ellipse(cx,cy,rx,ry,angle):
             writeInt(&buf, Int32(5))
             FfiConverterDouble.write(cx, into: &buf)
             FfiConverterDouble.write(cy, into: &buf)
             FfiConverterDouble.write(rx, into: &buf)
             FfiConverterDouble.write(ry, into: &buf)
+            FfiConverterDouble.write(angle, into: &buf)
             
         
         case let .circle(cx,cy,r):
@@ -24019,6 +24277,95 @@ public func FfiConverterTypeHeftShape_lower(_ value: HeftShape) -> RustBuffer {
 
 
 extension HeftShape: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Was ein Zeiger an der ausgewählten Form greift.
+ */
+
+public enum HeftShapeGrip {
+    
+    /**
+     * Ganze Form verschieben.
+     */
+    case body
+    case rotate
+    /**
+     * Griff `points[index]` aus [`HeftShapeHandles`].
+     */
+    case point(index: UInt32
+    )
+}
+
+
+#if compiler(>=6)
+extension HeftShapeGrip: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHeftShapeGrip: FfiConverterRustBuffer {
+    typealias SwiftType = HeftShapeGrip
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HeftShapeGrip {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .body
+        
+        case 2: return .rotate
+        
+        case 3: return .point(index: try FfiConverterUInt32.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HeftShapeGrip, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .body:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .rotate:
+            writeInt(&buf, Int32(2))
+        
+        
+        case let .point(index):
+            writeInt(&buf, Int32(3))
+            FfiConverterUInt32.write(index, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftShapeGrip_lift(_ buf: RustBuffer) throws -> HeftShapeGrip {
+    return try FfiConverterTypeHeftShapeGrip.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftShapeGrip_lower(_ value: HeftShapeGrip) -> RustBuffer {
+    return FfiConverterTypeHeftShapeGrip.lower(value)
+}
+
+
+extension HeftShapeGrip: Equatable, Hashable {}
 
 
 
@@ -25914,6 +26261,54 @@ fileprivate struct FfiConverterOptionTypeHeftRect: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeHeftShapeHandles: FfiConverterRustBuffer {
+    typealias SwiftType = HeftShapeHandles?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHeftShapeHandles.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHeftShapeHandles.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeHeftSpot: FfiConverterRustBuffer {
+    typealias SwiftType = HeftSpot?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHeftSpot.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHeftSpot.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeHomeAnalysis: FfiConverterRustBuffer {
     typealias SwiftType = HomeAnalysis?
 
@@ -26242,6 +26637,30 @@ fileprivate struct FfiConverterOptionTypeHeftShape: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeHeftShape.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeHeftShapeGrip: FfiConverterRustBuffer {
+    typealias SwiftType = HeftShapeGrip?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHeftShapeGrip.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHeftShapeGrip.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -27295,6 +27714,31 @@ fileprivate struct FfiConverterSequenceTypeHeftPdfPage: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeHeftShapeItem: FfiConverterRustBuffer {
+    typealias SwiftType = [HeftShapeItem]
+
+    public static func write(_ value: [HeftShapeItem], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHeftShapeItem.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HeftShapeItem] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HeftShapeItem]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHeftShapeItem.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeHeftShelfCard: FfiConverterRustBuffer {
     typealias SwiftType = [HeftShelfCard]
 
@@ -27312,6 +27756,31 @@ fileprivate struct FfiConverterSequenceTypeHeftShelfCard: FfiConverterRustBuffer
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeHeftShelfCard.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHeftSpot: FfiConverterRustBuffer {
+    typealias SwiftType = [HeftSpot]
+
+    public static func write(_ value: [HeftSpot], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHeftSpot.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HeftSpot] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HeftSpot]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHeftSpot.read(from: &buf))
         }
         return seq
     }
@@ -28898,6 +29367,21 @@ public func heftBuildPdf(pages: [HeftPdfPage])throws  -> Data  {
 })
 }
 /**
+ * Form nach dem Ziehen eines Griffs von `from` nach `to`, gerechnet von der Form bei Gestenbeginn.
+ */
+public func heftDragShape(shape: HeftShape, grip: HeftShapeGrip, from: HeftSpot, to: HeftSpot, unit: Double, pageHeight: Double) -> HeftShape  {
+    return try!  FfiConverterTypeHeftShape_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_heft_drag_shape(
+        FfiConverterTypeHeftShape_lower(shape),
+        FfiConverterTypeHeftShapeGrip_lower(grip),
+        FfiConverterTypeHeftSpot_lower(from),
+        FfiConverterTypeHeftSpot_lower(to),
+        FfiConverterDouble.lower(unit),
+        FfiConverterDouble.lower(pageHeight),$0
+    )
+})
+}
+/**
  * Dateiname für Exporte aus dem Heft-Titel (ohne Endung; verbotene Zeichen ersetzt, höchstens 80 Zeichen).
  */
 public func heftExportFileName(title: String?) -> String  {
@@ -29042,6 +29526,56 @@ public func heftNewId() -> String  {
 })
 }
 /**
+ * Form, solange der Stift nach dem Erkennen (bei `from`) noch liegt und weiterzieht.
+ */
+public func heftPullHeldShape(shape: HeftShape, from: HeftSpot, to: HeftSpot, unit: Double) -> HeftShape  {
+    return try!  FfiConverterTypeHeftShape_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_heft_pull_held_shape(
+        FfiConverterTypeHeftShape_lower(shape),
+        FfiConverterTypeHeftSpot_lower(from),
+        FfiConverterTypeHeftSpot_lower(to),
+        FfiConverterDouble.lower(unit),$0
+    )
+})
+}
+/**
+ * Oberste Form unter einem Tipp: Index in `items` (Zeichenreihenfolge).
+ */
+public func heftShapeAt(items: [HeftShapeItem], x: Double, y: Double, unit: Double) -> UInt32?  {
+    return try!  FfiConverterOptionUInt32.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_heft_shape_at(
+        FfiConverterSequenceTypeHeftShapeItem.lower(items),
+        FfiConverterDouble.lower(x),
+        FfiConverterDouble.lower(y),
+        FfiConverterDouble.lower(unit),$0
+    )
+})
+}
+/**
+ * `pen`: Der Stift greift nur Griffe und Linie, im Inneren schreibt er weiter. `None`: daneben.
+ */
+public func heftShapeGrip(shape: HeftShape, x: Double, y: Double, unit: Double, pageHeight: Double, pen: Bool) -> HeftShapeGrip?  {
+    return try!  FfiConverterOptionTypeHeftShapeGrip.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_heft_shape_grip(
+        FfiConverterTypeHeftShape_lower(shape),
+        FfiConverterDouble.lower(x),
+        FfiConverterDouble.lower(y),
+        FfiConverterDouble.lower(unit),
+        FfiConverterDouble.lower(pageHeight),
+        FfiConverterBool.lower(pen),$0
+    )
+})
+}
+public func heftShapeHandles(shape: HeftShape, unit: Double, pageHeight: Double) -> HeftShapeHandles?  {
+    return try!  FfiConverterOptionTypeHeftShapeHandles.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_heft_shape_handles(
+        FfiConverterTypeHeftShape_lower(shape),
+        FfiConverterDouble.lower(unit),
+        FfiConverterDouble.lower(pageHeight),$0
+    )
+})
+}
+/**
  * Umriss einer Form als `[x, y, …]` zum Zeichnen der Vorschau.
  */
 public func heftShapeOutline(shape: HeftShape) -> [Float]  {
@@ -29058,6 +29592,20 @@ public func heftSnapshotFirstPage(snapshot: String) -> HeftPageData?  {
     return try!  FfiConverterOptionTypeHeftPageData.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_heft_snapshot_first_page(
         FfiConverterString.lower(snapshot),$0
+    )
+})
+}
+/**
+ * Um den Ursprung skaliert, gedreht (Radiant) und dann um (`dx`, `dy`) verschoben, z. B. mit dem Lasso.
+ */
+public func heftTransformShape(shape: HeftShape, factor: Double, angle: Double, dx: Double, dy: Double) -> HeftShape  {
+    return try!  FfiConverterTypeHeftShape_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_heft_transform_shape(
+        FfiConverterTypeHeftShape_lower(shape),
+        FfiConverterDouble.lower(factor),
+        FfiConverterDouble.lower(angle),
+        FfiConverterDouble.lower(dx),
+        FfiConverterDouble.lower(dy),$0
     )
 })
 }
@@ -29717,6 +30265,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_heft_build_pdf() != 18652) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_heft_drag_shape() != 16122) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_heft_export_file_name() != 28062) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -29753,10 +30304,25 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_heft_new_id() != 27318) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_heft_pull_held_shape() != 238) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_heft_shape_at() != 26463) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_heft_shape_grip() != 33764) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_heft_shape_handles() != 60303) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_heft_shape_outline() != 55129) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_heft_snapshot_first_page() != 65107) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_heft_transform_shape() != 15119) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_icon_colors() != 24062) {

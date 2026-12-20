@@ -189,6 +189,8 @@ export const HEFT = (() => {
 				fx.go(fresh >= 0 ? fresh : keep >= 0 ? keep : Math.min(st.idx, pages.length - 1));
 				return;
 			}
+			// Rückgängig hebt die Auswahl einer Form auf (wie in den Apps); der Lasso-Rahmen bleibt.
+			if (st.sel?.shapeId) { const spi = st.sel.pageIdx; st.sel = null; fx.redrawPage(spi); }
 			fx.relinkSelection(st.doc);
 			if (st.lassoSel) st.lassoSel.bounds = lassoSelectionBounds(st.lassoSel.strokes, st.lassoSel.images, st.lassoSel.texts);
 			const idxById = step.pageIds.length > 1 ? new Map(pages.map((pg, i) => [pg.id, i])) : null;
@@ -203,12 +205,18 @@ export const HEFT = (() => {
 	function undo() { applyHistory(false); }
 	function redo() { applyHistory(true); }
 
+	let handleScale = 0;
 	function settleView() {
 		scrollSettleTimer = 0;
 		if (!st.host || !st.doc) return;
 		const best = vp.centerPageIndex();
 		if (best >= 0 && best !== st.idx) { st.idx = best; fx.updateChrome(); rememberPos(); }
 		rememberView();
+		// Nach dem Zoomen die Griffe einer ausgewählten Form wieder in Bildschirmgröße zeichnen.
+		if (handleScale !== vp.scale()) {
+			handleScale = vp.scale();
+			if (st.sel?.shapeId && !st.drawing) fx.redrawPage(st.sel.pageIdx);
+		}
 	}
 	function viewChanged() {
 		if (!st.host || !st.doc) return;

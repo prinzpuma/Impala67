@@ -233,7 +233,7 @@ export function createHeftInput(st, H) {
 			st.drawing = { pointerId: e.pointerId, pointerType: e.pointerType, pageId: pg.id, laser: true, tool: "pen", color: "#ef4444", size: 7, pts: [p], cv, ctx: x, pageIdx: pi };
 			return;
 		}
-		if (st.sel) { const spi = st.sel.pageIdx; st.sel = null; redrawPage(spi); }
+		if (st.sel) { const spi = st.sel.pageIdx, bar = st.sel.shapeId; st.sel = null; redrawPage(spi); if (bar) updateChrome(); }
 		if (st.tool === "eraser") {
 			// Schlüssel je Strich: die ID, bei Altständen ohne (doppelte) ID die Position.
 			const list = pg.strokes.slice(), seen = new Set();
@@ -257,7 +257,7 @@ export function createHeftInput(st, H) {
 	}
 
 	// Bilder & Texte direkt auswählen, verschieben, skalieren, löschen: heft-pick.js.
-	const { pickable, objectAt, grabSelection, armPick, cancelPick, movePick, endPick, pending: pickPending } =
+	const { pickable, objectAt, grabSelection, armPick, cancelPick, movePick, endPick, pending: pickPending, moveShape, endShape } =
 		createHeftPick(st, H, { penRecently, cancelSnap: () => { if (snapTimer) { clearTimeout(snapTimer); snapTimer = null; } } });
 
 	let snapTimer = null;
@@ -273,7 +273,9 @@ export function createHeftInput(st, H) {
 		if (!st.drawing || st.drawing.snapped || !st.drawing.pts || st.drawing.pts.length < 8) return;
 		const shape = fitShape(st.drawing.pts);
 		if (!shape) return;
-		st.drawing.snapped = shape;
+		// Weiterziehen formt die erkannte Form um (onMove), gerechnet von hier aus.
+		st.drawing.snapped = st.drawing.snapBase = shape;
+		st.drawing.snapFrom = st.drawing.pts[st.drawing.pts.length - 1];
 		if (!clearLiveInk(st.drawing.pageIdx)) redrawPage(st.drawing.pageIdx);
 		drawStroke(st.drawing.ctx, { tool: "shape", color: st.drawing.color, size: st.drawing.size, pts: [st.drawing.pts[0]], shape });
 		if (navigator.vibrate) { try { navigator.vibrate(12); } catch (err) {  } }
@@ -375,13 +377,13 @@ export function createHeftInput(st, H) {
 		}
 		if (st.drawing.snapped) {
 
-			const pSnap = pos(e, st.drawing.cv);
-			st.drawing.pts.push(pSnap);
-			if (st.drawing.snapped.type === "line") { st.drawing.snapped.x2 = pSnap[0]; st.drawing.snapped.y2 = pSnap[1]; }
+			const to = pos(e, st.drawing.cv), from = st.drawing.snapFrom;
+			st.drawing.snapped = CORE.heftPullHeldShape(st.drawing.snapBase, from[0], from[1], to[0], to[1], 1 / vp.scale());
 			if (!clearLiveInk(st.drawing.pageIdx)) redrawPage(st.drawing.pageIdx);
 			drawStroke(st.drawing.ctx, { tool: "shape", color: st.drawing.color, size: st.drawing.size, pts: [st.drawing.pts[0]], shape: st.drawing.snapped });
 			return;
 		}
+		if (st.drawing.shapeDrag) { moveShape(pos(e, st.drawing.cv), redrawNextFrame); return; }
 		if (st.drawing.imgMove || st.drawing.imgResize) {
 			const p = pos(e, st.drawing.cv);
 			const dx = p[0] - st.drawing.start[0], dy = p[1] - st.drawing.start[1];
@@ -482,6 +484,7 @@ export function createHeftInput(st, H) {
 			const timer = setTimeout(() => { laserTimers.delete(timer); redrawPage(laserPage); }, 900);
 			laserTimers.add(timer); st.drawing = null; return;
 		}
+		if (st.drawing.shapeDrag) { endShape(pi, pg, e?.type === "pointercancel"); return; }
 		if (st.drawing.imgMove || st.drawing.imgResize) {
 			const { im, orig, tapEdit } = st.drawing;
 			// Kaum bewegt = Antippen: ein ausgewählter Text öffnet sich zum Bearbeiten.
@@ -517,7 +520,7 @@ export function createHeftInput(st, H) {
 			// Jeder Strich bekommt eine stabile ID — sie ist der Schlüssel dafür, dass
 			// zwei Geräte dieselben Striche als dieselben erkennen und nicht doppeln.
 			const stroke = st.drawing.snapped
-				? { id: U.uid(), tool: "shape", color: st.drawing.color, size: st.drawing.size, pts: [st.drawing.pts[0], st.drawing.pts[st.drawing.pts.length - 1]], shape: st.drawing.snapped }
+				? { id: U.uid(), tool: "shape", color: st.drawing.color, size: st.drawing.size, pts: CORE.heftShapePts(st.drawing.snapped), shape: st.drawing.snapped }
 				: { id: U.uid(), tool: st.drawing.tool, color: st.drawing.color, size: st.drawing.size, pts: st.drawing.pts };
 			strokeBounds(stroke);
 			pg.strokes.push(stroke);

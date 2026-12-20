@@ -1,16 +1,17 @@
 import SwiftUI
 import UIKit
 
-/// Bilder und Textfelder im Heft direkt auswählen (wie heft-input.js der PWA): Zeichnet der Finger nicht,
+/// Bilder, Textfelder und gezeichnete Formen im Heft direkt auswählen (wie heft-input.js der PWA): Zeichnet der Finger nicht,
 /// wählt ein Fingertipp aus; Halten mit dem Finger wählt immer aus (auch seitenfüllende Scans) und
 /// verschiebt gleich weiter. Der Stift zeichnet immer. Auf der Auswahl verschiebt Ziehen, der Griff unten
 /// rechts skaliert (Bilder mit festem Seitenverhältnis, Textfelder nur in der Breite), Antippen eines
-/// ausgewählten Textfelds bearbeitet den Text. Liegt in Seitenkoordinaten über allen Ebenen und nimmt nur
+/// ausgewählten Textfelds bearbeitet den Text. Griffe und Umformen einer Form: `HeftShapeEdit.swift`. Liegt in Seitenkoordinaten über allen Ebenen und nimmt nur
 /// auf der Auswahl Berührungen an; sonst geht alles an die Leinwand.
 final class HeftSelectLayer: UIView, UIGestureRecognizerDelegate {
     enum Item: Equatable, Hashable {
         case image(String)
         case text(String)
+        case shape(String)
     }
 
     /// Gewähltes Element (nil = nichts) – nach Antippen oder Halten.
@@ -27,13 +28,20 @@ final class HeftSelectLayer: UIView, UIGestureRecognizerDelegate {
     var fingerDraws: () -> Bool = { false }
     /// Strich-Erkennung der Leinwand; Halten darf neben ihr anlaufen und bricht sie dann ab.
     weak var drawingRecognizer: UIGestureRecognizer?
+    /// Oberste gezeichnete Form unter einem Punkt bzw. mit dieser ID.
+    var shapeAt: (CGPoint) -> HeftShapeLayer.Target? = { _ in nil }
+    var shapeTarget: (String) -> HeftShapeLayer.Target? = { _ in nil }
+    /// Zeigt die Griffe der ausgewählten Form.
+    weak var shapes: HeftShapeLayer?
 
     let pan = UIPanGestureRecognizer()
     /// Auf der Leinwand: Fingertipp bzw. Halten auf ein noch nicht gewähltes Element.
     let canvasTap = UITapGestureRecognizer()
     let canvasHold = UILongPressGestureRecognizer()
     private var targets: [(item: Item, frame: CGRect, pageArea: CGFloat)] = []
-    private(set) var selected: Item?
+    private(set) var selected: Item? {
+        didSet { if selected != oldValue { refreshShape() } }
+    }
     private var frame0: CGRect?
     private var current: CGRect?
     private var holdStart: CGPoint?
@@ -96,7 +104,11 @@ final class HeftSelectLayer: UIView, UIGestureRecognizerDelegate {
                 targets.append((item: Item.text(t.id), frame: HeftTextStyle.frame(t).offsetBy(dx: o.x, dy: o.y), pageArea: area))
             }
         }
-        if let s = selected, !targets.contains(where: { $0.item == s }) { selected = nil }
+        if case .shape(let id) = selected {
+            if shapeTarget(id) == nil { selected = nil } else { refreshShape() }
+        } else if let s = selected, !targets.contains(where: { $0.item == s }) {
+            selected = nil
+        }
         current = nil
         redraw()
     }
@@ -117,11 +129,18 @@ final class HeftSelectLayer: UIView, UIGestureRecognizerDelegate {
         redraw()
     }
 
+    /// Griffe an den aktuellen Stand der ausgewählten Form anpassen (oder wegnehmen).
+    func refreshShape() {
+        if case .shape(let id) = selected { shapes?.show(shapeTarget(id)) } else { shapes?.show(nil) }
+    }
+
     private func frame(of item: Item) -> CGRect? { targets.first { $0.item == item }?.frame }
 
     /// Oberstes Element unter `p` (Textfelder liegen über Bildern); `tap`: ohne seitenfüllende Bilder.
+    /// Eine getroffene Linie gewinnt: Formen liegen über den Bildern und meist um einen Text herum.
     private func hit(_ p: CGPoint, tap: Bool = false) -> Item? {
-        targets.reversed().first {
+        if let shape = shapeAt(p) { return .shape(shape.stroke.id) }
+        return targets.reversed().first {
             $0.frame.insetBy(dx: -6 / zoom, dy: -6 / zoom).contains(p)
                 && !(tap && $0.frame.width * $0.frame.height > $0.pageArea)
         }?.item
@@ -166,7 +185,7 @@ final class HeftSelectLayer: UIView, UIGestureRecognizerDelegate {
     @objc private func canvasTapped(_ g: UITapGestureRecognizer) {
         let p = g.location(in: self)
         // Auf der Auswahl samt Griff gilt der Tipp ihr (Text bearbeiten), nicht dem Abwählen.
-        if self.point(inside: p, with: nil) { return }
+        if self.point(inside: p, with: nil) || shapes?.gripAt(p, pen: false) != nil { return }
         choose(hit(p, tap: true))
     }
 
@@ -178,10 +197,19 @@ final class HeftSelectLayer: UIView, UIGestureRecognizerDelegate {
             guard let item = hit(p) else { return }
             onHoldBegan?()
             choose(item)
+            if case .shape = item {
+                shapes?.begin(.body, at: p)
+                if AppHaptics.isEnabled { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+                return
+            }
             frame0 = frame(of: item)
             holdStart = p
             if AppHaptics.isEnabled { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
         case .changed, .ended, .cancelled:
+            if case .shape = selected {
+                if g.state == .changed { shapes?.move(to: p) } else { shapes?.end(at: g.state == .ended ? p : nil) }
+                return
+            }
             guard let item = selected, let r0 = frame0, let s = holdStart else { return }
             let r = r0.offsetBy(dx: p.x - s.x, dy: p.y - s.y)
             let moved = hypot(p.x - s.x, p.y - s.y) > 2
@@ -208,7 +236,7 @@ final class HeftSelectLayer: UIView, UIGestureRecognizerDelegate {
     override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
         let p = g.location(in: self)
         if g === canvasTap { return !fingerDraws() && (selected != nil || hit(p, tap: true) != nil) }
-        if g === canvasHold { return hit(p) != nil }
+        if g === canvasHold { return shapes?.busy != true && hit(p) != nil }
         guard g === pan else { return true }
         if selected != nil, onHandle(p) {
             resizing = true
@@ -237,6 +265,8 @@ final class HeftSelectLayer: UIView, UIGestureRecognizerDelegate {
                 r.size = CGSize(width: w, height: w * r0.height / max(r0.width, 1))
             case .text:
                 r.size.width = max(80, r0.width + t.x)
+            case .shape:
+                return
             }
         } else {
             r = r0.offsetBy(dx: t.x, dy: t.y)

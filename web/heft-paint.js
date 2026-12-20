@@ -9,6 +9,7 @@ import { pageImages, pageHeight, PAGE_W } from "./heft-document-core.js";
 import { imgSrc } from "./heft-storage.js";
 import { hitBox, strokeBounds } from "./heft-geometry.js";
 import { drawLassoSelection } from "./heft-lasso.js";
+import { drawShapeHandles, selectedShape } from "./heft-shape.js";
 import { drawStroke } from "./heft-stroke-draw.js";
 import { createInkRenderer } from "./heft-ink-render.js";
 
@@ -141,6 +142,9 @@ export function createHeftPaint(st, fx) {
 			if (im) drawSelection(x, im);
 			const tx = st.sel.txtId ? textsOf(pg).find((t2) => t2.id === st.sel.txtId) : null;
 			if (tx) drawSelection(x, tx);
+			// Griffe nur auf der Seite selbst, nicht in Miniaturen und Export.
+			const shape = x.canvas === st.canvases[pi] || x.canvas === st.detailCanvases[pi] ? selectedShape(st) : null;
+			if (shape) drawShapeHandles(x, shape.shape, 1 / fx.vp.scale(), pageHeight(pg));
 		}
 	}
 	const outside = (b, r) => b && (b.maxX < r.x || b.minX > r.x + r.w || b.maxY < r.y || b.minY > r.y + r.h);

@@ -8,6 +8,7 @@ import { movePage, canDeletePages } from "./heft-pages-core.js";
 import { pageImages, pageHeight, PAGE_W } from "./heft-document-core.js";
 import { imgSrc, pruneSnapshots } from "./heft-storage.js";
 import { updateLassoBarUI } from "./heft-lasso.js";
+import { selectedShape } from "./heft-shape.js";
 import { TRAY_DOCK_PX, trayCss, toolbarHtml as buildToolbarHtml, plusPopHtml as buildPlusPopHtml, imgPopHtml } from "./heft-toolbar-ui.js";
 import { pagesGridHtml, pagesHistoryHtml, selectionSub, selectAllLabel } from "./heft-pages-ui.js";
 import { canGoBack, canGoForward } from "./nav-history.js";
@@ -354,7 +355,9 @@ export function createHeftChrome(st, fx) {
 		if (lpi != null) fx.redrawPage(lpi);
 	}
 	function updateLassoBar() {
-		updateLassoBarUI(st.host, st.lassoSel, lead);
+		// Eine ausgewählte Form bekommt dieselbe Leiste.
+		const shape = selectedShape(st);
+		updateLassoBarUI(st.host, shape ? { strokes: [shape] } : st.lassoSel, lead);
 	}
 
 	let boundTray = null;

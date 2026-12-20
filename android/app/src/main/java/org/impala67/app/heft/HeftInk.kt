@@ -112,7 +112,8 @@ class StrokeCache {
     }
 }
 
-private fun strokeKey(s: HeftStroke): String = "${s.tool}|${s.color}|${s.size}|${s.points.size}|${s.mark()}"
+/** Eine Form zählt ganz: Ihr erster Punkt kann beim Ziehen liegen bleiben. */
+fun strokeKey(s: HeftStroke): String = "${s.tool}|${s.color}|${s.size}|${s.points.size}|${s.mark()}|${s.shape}"
 
 /** Umgebendes Rechteck eines Strichs in Seiteneinheiten inklusive Pinselbreite. */
 private fun strokeBounds(s: HeftStroke): RectF {

@@ -1776,6 +1776,18 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1903,6 +1915,8 @@ fun uniffi_impala_ffi_checksum_func_greeting(
 ): Short
 fun uniffi_impala_ffi_checksum_func_heft_build_pdf(
 ): Short
+fun uniffi_impala_ffi_checksum_func_heft_drag_shape(
+): Short
 fun uniffi_impala_ffi_checksum_func_heft_export_file_name(
 ): Short
 fun uniffi_impala_ffi_checksum_func_heft_export_size(
@@ -1927,9 +1941,19 @@ fun uniffi_impala_ffi_checksum_func_heft_lasso_touch_action(
 ): Short
 fun uniffi_impala_ffi_checksum_func_heft_new_id(
 ): Short
+fun uniffi_impala_ffi_checksum_func_heft_pull_held_shape(
+): Short
+fun uniffi_impala_ffi_checksum_func_heft_shape_at(
+): Short
+fun uniffi_impala_ffi_checksum_func_heft_shape_grip(
+): Short
+fun uniffi_impala_ffi_checksum_func_heft_shape_handles(
+): Short
 fun uniffi_impala_ffi_checksum_func_heft_shape_outline(
 ): Short
 fun uniffi_impala_ffi_checksum_func_heft_snapshot_first_page(
+): Short
+fun uniffi_impala_ffi_checksum_func_heft_transform_shape(
 ): Short
 fun uniffi_impala_ffi_checksum_func_icon_colors(
 ): Short
@@ -3355,6 +3379,8 @@ fun uniffi_impala_ffi_fn_func_greeting(`hour`: Int,uniffi_out_err: UniffiRustCal
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_build_pdf(`pages`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_heft_drag_shape(`shape`: RustBuffer.ByValue,`grip`: RustBuffer.ByValue,`from`: RustBuffer.ByValue,`to`: RustBuffer.ByValue,`unit`: Double,`pageHeight`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_export_file_name(`title`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_export_size(`width`: RustBuffer.ByValue,`pageHeight`: Double,uniffi_out_err: UniffiRustCallStatus, 
@@ -3379,9 +3405,19 @@ fun uniffi_impala_ffi_fn_func_heft_lasso_touch_action(`isTouch`: Byte,`lassoTool
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_new_id(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_heft_pull_held_shape(`shape`: RustBuffer.ByValue,`from`: RustBuffer.ByValue,`to`: RustBuffer.ByValue,`unit`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_heft_shape_at(`items`: RustBuffer.ByValue,`x`: Double,`y`: Double,`unit`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_heft_shape_grip(`shape`: RustBuffer.ByValue,`x`: Double,`y`: Double,`unit`: Double,`pageHeight`: Double,`pen`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_heft_shape_handles(`shape`: RustBuffer.ByValue,`unit`: Double,`pageHeight`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_shape_outline(`shape`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_snapshot_first_page(`snapshot`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_heft_transform_shape(`shape`: RustBuffer.ByValue,`factor`: Double,`angle`: Double,`dx`: Double,`dy`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_icon_colors(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3773,6 +3809,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_heft_build_pdf() != 18652.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_heft_drag_shape() != 16122.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_heft_export_file_name() != 28062.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3809,10 +3848,25 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_heft_new_id() != 27318.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_heft_pull_held_shape() != 238.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_heft_shape_at() != 26463.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_heft_shape_grip() != 33764.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_heft_shape_handles() != 60303.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_heft_shape_outline() != 55129.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_heft_snapshot_first_page() != 65107.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_heft_transform_shape() != 15119.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_icon_colors() != 24062.toShort()) {
@@ -18512,6 +18566,93 @@ public object FfiConverterTypeHeftSelection: FfiConverterRustBuffer<HeftSelectio
 
 
 
+/**
+ * Griffe einer ausgewählten Form zum Zeichnen.
+ */
+data class HeftShapeHandles (
+    var `points`: List<HeftSpot>, 
+    /**
+     * Drehgriff; `None` bei Linie und Pfeil.
+     */
+    var `rotate`: HeftSpot?, 
+    /**
+     * Punkt der Form, an dem der Stiel des Drehgriffs beginnt.
+     */
+    var `stem`: HeftSpot?, 
+    /**
+     * Gestrichelter Rahmen als Linienzug; leer, wo die Form selbst reicht.
+     */
+    var `frame`: List<HeftSpot>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHeftShapeHandles: FfiConverterRustBuffer<HeftShapeHandles> {
+    override fun read(buf: ByteBuffer): HeftShapeHandles {
+        return HeftShapeHandles(
+            FfiConverterSequenceTypeHeftSpot.read(buf),
+            FfiConverterOptionalTypeHeftSpot.read(buf),
+            FfiConverterOptionalTypeHeftSpot.read(buf),
+            FfiConverterSequenceTypeHeftSpot.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: HeftShapeHandles) = (
+            FfiConverterSequenceTypeHeftSpot.allocationSize(value.`points`) +
+            FfiConverterOptionalTypeHeftSpot.allocationSize(value.`rotate`) +
+            FfiConverterOptionalTypeHeftSpot.allocationSize(value.`stem`) +
+            FfiConverterSequenceTypeHeftSpot.allocationSize(value.`frame`)
+    )
+
+    override fun write(value: HeftShapeHandles, buf: ByteBuffer) {
+            FfiConverterSequenceTypeHeftSpot.write(value.`points`, buf)
+            FfiConverterOptionalTypeHeftSpot.write(value.`rotate`, buf)
+            FfiConverterOptionalTypeHeftSpot.write(value.`stem`, buf)
+            FfiConverterSequenceTypeHeftSpot.write(value.`frame`, buf)
+    }
+}
+
+
+
+/**
+ * Form eines Strichs mit seiner Dicke, für [`heft_shape_at`].
+ */
+data class HeftShapeItem (
+    var `shape`: HeftShape, 
+    var `size`: kotlin.Double
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHeftShapeItem: FfiConverterRustBuffer<HeftShapeItem> {
+    override fun read(buf: ByteBuffer): HeftShapeItem {
+        return HeftShapeItem(
+            FfiConverterTypeHeftShape.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: HeftShapeItem) = (
+            FfiConverterTypeHeftShape.allocationSize(value.`shape`) +
+            FfiConverterDouble.allocationSize(value.`size`)
+    )
+
+    override fun write(value: HeftShapeItem, buf: ByteBuffer) {
+            FfiConverterTypeHeftShape.write(value.`shape`, buf)
+            FfiConverterDouble.write(value.`size`, buf)
+    }
+}
+
+
+
 data class HeftShelfCard (
     var `page`: PageSummary, 
     var `pagesCount`: kotlin.UInt
@@ -18583,6 +18724,38 @@ public object FfiConverterTypeHeftShelfData: FfiConverterRustBuffer<HeftShelfDat
             FfiConverterUInt.write(value.`allCount`, buf)
             FfiConverterUInt.write(value.`favCount`, buf)
             FfiConverterSequenceTypeHeftFolder.write(value.`crumbs`, buf)
+    }
+}
+
+
+
+data class HeftSpot (
+    var `x`: kotlin.Double, 
+    var `y`: kotlin.Double
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHeftSpot: FfiConverterRustBuffer<HeftSpot> {
+    override fun read(buf: ByteBuffer): HeftSpot {
+        return HeftSpot(
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: HeftSpot) = (
+            FfiConverterDouble.allocationSize(value.`x`) +
+            FfiConverterDouble.allocationSize(value.`y`)
+    )
+
+    override fun write(value: HeftSpot, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`x`, buf)
+            FfiConverterDouble.write(value.`y`, buf)
     }
 }
 
@@ -23310,7 +23483,11 @@ sealed class HeftShape {
         val `x1`: kotlin.Double, 
         val `y1`: kotlin.Double, 
         val `x2`: kotlin.Double, 
-        val `y2`: kotlin.Double) : HeftShape() {
+        val `y2`: kotlin.Double, 
+        /**
+         * Drehung um die Mitte (Radiant).
+         */
+        val `angle`: kotlin.Double) : HeftShape() {
         companion object
     }
     
@@ -23343,7 +23520,11 @@ sealed class HeftShape {
         val `cx`: kotlin.Double, 
         val `cy`: kotlin.Double, 
         val `rx`: kotlin.Double, 
-        val `ry`: kotlin.Double) : HeftShape() {
+        val `ry`: kotlin.Double, 
+        /**
+         * Drehung um die Mitte (Radiant).
+         */
+        val `angle`: kotlin.Double) : HeftShape() {
         companion object
     }
     
@@ -23379,6 +23560,7 @@ public object FfiConverterTypeHeftShape : FfiConverterRustBuffer<HeftShape>{
                 FfiConverterDouble.read(buf),
                 FfiConverterDouble.read(buf),
                 FfiConverterDouble.read(buf),
+                FfiConverterDouble.read(buf),
                 )
             3 -> HeftShape.Triangle(
                 FfiConverterDouble.read(buf),
@@ -23399,6 +23581,7 @@ public object FfiConverterTypeHeftShape : FfiConverterRustBuffer<HeftShape>{
                 FfiConverterDouble.read(buf),
                 )
             5 -> HeftShape.Ellipse(
+                FfiConverterDouble.read(buf),
                 FfiConverterDouble.read(buf),
                 FfiConverterDouble.read(buf),
                 FfiConverterDouble.read(buf),
@@ -23432,6 +23615,7 @@ public object FfiConverterTypeHeftShape : FfiConverterRustBuffer<HeftShape>{
                 + FfiConverterDouble.allocationSize(value.`y1`)
                 + FfiConverterDouble.allocationSize(value.`x2`)
                 + FfiConverterDouble.allocationSize(value.`y2`)
+                + FfiConverterDouble.allocationSize(value.`angle`)
             )
         }
         is HeftShape.Triangle -> {
@@ -23468,6 +23652,7 @@ public object FfiConverterTypeHeftShape : FfiConverterRustBuffer<HeftShape>{
                 + FfiConverterDouble.allocationSize(value.`cy`)
                 + FfiConverterDouble.allocationSize(value.`rx`)
                 + FfiConverterDouble.allocationSize(value.`ry`)
+                + FfiConverterDouble.allocationSize(value.`angle`)
             )
         }
         is HeftShape.Circle -> {
@@ -23497,6 +23682,7 @@ public object FfiConverterTypeHeftShape : FfiConverterRustBuffer<HeftShape>{
                 FfiConverterDouble.write(value.`y1`, buf)
                 FfiConverterDouble.write(value.`x2`, buf)
                 FfiConverterDouble.write(value.`y2`, buf)
+                FfiConverterDouble.write(value.`angle`, buf)
                 Unit
             }
             is HeftShape.Triangle -> {
@@ -23527,6 +23713,7 @@ public object FfiConverterTypeHeftShape : FfiConverterRustBuffer<HeftShape>{
                 FfiConverterDouble.write(value.`cy`, buf)
                 FfiConverterDouble.write(value.`rx`, buf)
                 FfiConverterDouble.write(value.`ry`, buf)
+                FfiConverterDouble.write(value.`angle`, buf)
                 Unit
             }
             is HeftShape.Circle -> {
@@ -23534,6 +23721,93 @@ public object FfiConverterTypeHeftShape : FfiConverterRustBuffer<HeftShape>{
                 FfiConverterDouble.write(value.`cx`, buf)
                 FfiConverterDouble.write(value.`cy`, buf)
                 FfiConverterDouble.write(value.`r`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
+ * Was ein Zeiger an der ausgewählten Form greift.
+ */
+sealed class HeftShapeGrip {
+    
+    /**
+     * Ganze Form verschieben.
+     */
+    object Body : HeftShapeGrip()
+    
+    
+    object Rotate : HeftShapeGrip()
+    
+    
+    /**
+     * Griff `points[index]` aus [`HeftShapeHandles`].
+     */
+    data class Point(
+        val `index`: kotlin.UInt) : HeftShapeGrip() {
+        companion object
+    }
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHeftShapeGrip : FfiConverterRustBuffer<HeftShapeGrip>{
+    override fun read(buf: ByteBuffer): HeftShapeGrip {
+        return when(buf.getInt()) {
+            1 -> HeftShapeGrip.Body
+            2 -> HeftShapeGrip.Rotate
+            3 -> HeftShapeGrip.Point(
+                FfiConverterUInt.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: HeftShapeGrip) = when(value) {
+        is HeftShapeGrip.Body -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is HeftShapeGrip.Rotate -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is HeftShapeGrip.Point -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterUInt.allocationSize(value.`index`)
+            )
+        }
+    }
+
+    override fun write(value: HeftShapeGrip, buf: ByteBuffer) {
+        when(value) {
+            is HeftShapeGrip.Body -> {
+                buf.putInt(1)
+                Unit
+            }
+            is HeftShapeGrip.Rotate -> {
+                buf.putInt(2)
+                Unit
+            }
+            is HeftShapeGrip.Point -> {
+                buf.putInt(3)
+                FfiConverterUInt.write(value.`index`, buf)
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
@@ -25684,6 +25958,70 @@ public object FfiConverterOptionalTypeHeftRect: FfiConverterRustBuffer<HeftRect?
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeHeftShapeHandles: FfiConverterRustBuffer<HeftShapeHandles?> {
+    override fun read(buf: ByteBuffer): HeftShapeHandles? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeHeftShapeHandles.read(buf)
+    }
+
+    override fun allocationSize(value: HeftShapeHandles?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeHeftShapeHandles.allocationSize(value)
+        }
+    }
+
+    override fun write(value: HeftShapeHandles?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeHeftShapeHandles.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeHeftSpot: FfiConverterRustBuffer<HeftSpot?> {
+    override fun read(buf: ByteBuffer): HeftSpot? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeHeftSpot.read(buf)
+    }
+
+    override fun allocationSize(value: HeftSpot?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeHeftSpot.allocationSize(value)
+        }
+    }
+
+    override fun write(value: HeftSpot?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeHeftSpot.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeHomeAnalysis: FfiConverterRustBuffer<HomeAnalysis?> {
     override fun read(buf: ByteBuffer): HomeAnalysis? {
         if (buf.get().toInt() == 0) {
@@ -26122,6 +26460,38 @@ public object FfiConverterOptionalTypeHeftShape: FfiConverterRustBuffer<HeftShap
         } else {
             buf.put(1)
             FfiConverterTypeHeftShape.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeHeftShapeGrip: FfiConverterRustBuffer<HeftShapeGrip?> {
+    override fun read(buf: ByteBuffer): HeftShapeGrip? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeHeftShapeGrip.read(buf)
+    }
+
+    override fun allocationSize(value: HeftShapeGrip?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeHeftShapeGrip.allocationSize(value)
+        }
+    }
+
+    override fun write(value: HeftShapeGrip?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeHeftShapeGrip.write(value, buf)
         }
     }
 }
@@ -27328,6 +27698,34 @@ public object FfiConverterSequenceTypeHeftPdfPage: FfiConverterRustBuffer<List<H
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeHeftShapeItem: FfiConverterRustBuffer<List<HeftShapeItem>> {
+    override fun read(buf: ByteBuffer): List<HeftShapeItem> {
+        val len = buf.getInt()
+        return List<HeftShapeItem>(len) {
+            FfiConverterTypeHeftShapeItem.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<HeftShapeItem>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeHeftShapeItem.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<HeftShapeItem>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeHeftShapeItem.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeHeftShelfCard: FfiConverterRustBuffer<List<HeftShelfCard>> {
     override fun read(buf: ByteBuffer): List<HeftShelfCard> {
         val len = buf.getInt()
@@ -27346,6 +27744,34 @@ public object FfiConverterSequenceTypeHeftShelfCard: FfiConverterRustBuffer<List
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeHeftShelfCard.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeHeftSpot: FfiConverterRustBuffer<List<HeftSpot>> {
+    override fun read(buf: ByteBuffer): List<HeftSpot> {
+        val len = buf.getInt()
+        return List<HeftSpot>(len) {
+            FfiConverterTypeHeftSpot.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<HeftSpot>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeHeftSpot.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<HeftSpot>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeHeftSpot.write(it, buf)
         }
     }
 }
@@ -29162,6 +29588,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Form nach dem Ziehen eines Griffs von `from` nach `to`, gerechnet von der Form bei Gestenbeginn.
+         */ fun `heftDragShape`(`shape`: HeftShape, `grip`: HeftShapeGrip, `from`: HeftSpot, `to`: HeftSpot, `unit`: kotlin.Double, `pageHeight`: kotlin.Double): HeftShape {
+            return FfiConverterTypeHeftShape.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_heft_drag_shape(
+        FfiConverterTypeHeftShape.lower(`shape`),FfiConverterTypeHeftShapeGrip.lower(`grip`),FfiConverterTypeHeftSpot.lower(`from`),FfiConverterTypeHeftSpot.lower(`to`),FfiConverterDouble.lower(`unit`),FfiConverterDouble.lower(`pageHeight`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Dateiname für Exporte aus dem Heft-Titel (ohne Endung; verbotene Zeichen ersetzt, höchstens 80 Zeichen).
          */ fun `heftExportFileName`(`title`: kotlin.String?): kotlin.String {
             return FfiConverterString.lift(
@@ -29309,6 +29747,51 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Form, solange der Stift nach dem Erkennen (bei `from`) noch liegt und weiterzieht.
+         */ fun `heftPullHeldShape`(`shape`: HeftShape, `from`: HeftSpot, `to`: HeftSpot, `unit`: kotlin.Double): HeftShape {
+            return FfiConverterTypeHeftShape.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_heft_pull_held_shape(
+        FfiConverterTypeHeftShape.lower(`shape`),FfiConverterTypeHeftSpot.lower(`from`),FfiConverterTypeHeftSpot.lower(`to`),FfiConverterDouble.lower(`unit`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Oberste Form unter einem Tipp: Index in `items` (Zeichenreihenfolge).
+         */ fun `heftShapeAt`(`items`: List<HeftShapeItem>, `x`: kotlin.Double, `y`: kotlin.Double, `unit`: kotlin.Double): kotlin.UInt? {
+            return FfiConverterOptionalUInt.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_heft_shape_at(
+        FfiConverterSequenceTypeHeftShapeItem.lower(`items`),FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),FfiConverterDouble.lower(`unit`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * `pen`: Der Stift greift nur Griffe und Linie, im Inneren schreibt er weiter. `None`: daneben.
+         */ fun `heftShapeGrip`(`shape`: HeftShape, `x`: kotlin.Double, `y`: kotlin.Double, `unit`: kotlin.Double, `pageHeight`: kotlin.Double, `pen`: kotlin.Boolean): HeftShapeGrip? {
+            return FfiConverterOptionalTypeHeftShapeGrip.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_heft_shape_grip(
+        FfiConverterTypeHeftShape.lower(`shape`),FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),FfiConverterDouble.lower(`unit`),FfiConverterDouble.lower(`pageHeight`),FfiConverterBoolean.lower(`pen`),_status)
+}
+    )
+    }
+    
+ fun `heftShapeHandles`(`shape`: HeftShape, `unit`: kotlin.Double, `pageHeight`: kotlin.Double): HeftShapeHandles? {
+            return FfiConverterOptionalTypeHeftShapeHandles.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_heft_shape_handles(
+        FfiConverterTypeHeftShape.lower(`shape`),FfiConverterDouble.lower(`unit`),FfiConverterDouble.lower(`pageHeight`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Umriss einer Form als `[x, y, …]` zum Zeichnen der Vorschau.
          */ fun `heftShapeOutline`(`shape`: HeftShape): List<kotlin.Float> {
             return FfiConverterSequenceFloat.lift(
@@ -29327,6 +29810,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_heft_snapshot_first_page(
         FfiConverterString.lower(`snapshot`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Um den Ursprung skaliert, gedreht (Radiant) und dann um (`dx`, `dy`) verschoben, z. B. mit dem Lasso.
+         */ fun `heftTransformShape`(`shape`: HeftShape, `factor`: kotlin.Double, `angle`: kotlin.Double, `dx`: kotlin.Double, `dy`: kotlin.Double): HeftShape {
+            return FfiConverterTypeHeftShape.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_heft_transform_shape(
+        FfiConverterTypeHeftShape.lower(`shape`),FfiConverterDouble.lower(`factor`),FfiConverterDouble.lower(`angle`),FfiConverterDouble.lower(`dx`),FfiConverterDouble.lower(`dy`),_status)
 }
     )
     }

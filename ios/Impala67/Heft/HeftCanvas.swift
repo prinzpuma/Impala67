@@ -114,6 +114,7 @@ struct HeftCanvas: UIViewRepresentable {
         let lasso = HeftLassoLayer()
         let laser = HeftLaserLayer()
         let eraser = HeftEraseLayer()
+        let shapes = HeftShapeLayer()
         let inline = HeftInlineText()
         var inlineEdit: (textId: String?, page: String, origin: CGPoint)?
         let textTap = UITapGestureRecognizer()
@@ -121,10 +122,16 @@ struct HeftCanvas: UIViewRepresentable {
         var lassoSeeds: Set<UInt32> = []
         var lassoImageIds: [(page: String, id: String)] = []
         var lassoTextIds: [(page: String, id: String)] = []
-        static var clipboard: [(stroke: PKStroke, data: HeftStroke)] = []
+        static var clipboard: [(stroke: PKStroke, data: HeftStroke, shape: HeftShape?)] = []
         var papers: [String: HeftPaperView] = [:]
         var inks: [String: HeftInkView] = [:]
         let hold = HoldWatcher(target: nil, action: nil)
+        /// Form unter dem noch liegenden Stift (`HeftCanvasShapes.swift`).
+        var held: HeldShape?
+        /// Der abgebrochene Strich einer erkannten Form: Liefert PencilKit ihn noch ab, fällt er weg.
+        var dropsStroke = false
+        /// Schlüssel der Form, die gerade gezogen wird (die Vorschau zeigt sie statt der Seiten-Bitmap).
+        var hiddenShape: UInt32?
 
         // MARK: Geladene Seiten & Ink-Sync (`HeftCanvasPages.swift`, `HeftCanvasInkSync.swift`)
 
@@ -197,6 +204,10 @@ struct HeftCanvas: UIViewRepresentable {
 
         func apply(_ s: HeftToolSetting) {
             guard s != appliedTools, let canvas else { return }
+            if s.tool != appliedTools?.tool, case .shape = select.selected {
+                select.select(nil)
+                DispatchQueue.main.async { [weak self] in self?.link?.selection = self?.select.selected }
+            }
             appliedTools = s
             canvas.tool = s.pkTool
             let lassoOn = s.tool == .lasso
@@ -285,13 +296,8 @@ struct HeftCanvas: UIViewRepresentable {
             lasso.fingerDraws = select.fingerDraws
             laser.fingerDraws = select.fingerDraws
             eraser.fingerDraws = select.fingerDraws
-            select.onHoldBegan = { [weak canvas] in
-                guard let canvas else { return }
-                for g in [canvas.drawingGestureRecognizer, canvas.panGestureRecognizer] {
-                    g.isEnabled = false
-                    g.isEnabled = true
-                }
-            }
+            select.onHoldBegan = { [weak self] in self?.cancelTouchInput() }
+            attachShapes(canvas)
             canvas.addGestureRecognizer(select.canvasTap)
             canvas.addGestureRecognizer(select.canvasHold)
             hold.cancelsTouchesInView = false

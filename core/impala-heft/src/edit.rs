@@ -4,6 +4,7 @@
 //! tut die Sitzung. Plan: `docs/FFI-ZIELBILD.md` §2.4.
 
 use crate::doc::{HeftDoc, HeftPage, Image, Point, Shape, Stroke, TextBox, Tool};
+use crate::geometry::shape_pts;
 
 mod changes;
 mod media;
@@ -75,19 +76,6 @@ pub struct TextInput {
     pub size: Option<f64>,
 }
 
-/// Anfangs- und Endpunkt einer Form (die PWA speichert diese beiden als `pts` des Strichs).
-pub fn shape_ends(shape: &Shape) -> [[f64; 2]; 2] {
-    let corners = shape.corner_points();
-    if let (Some(a), Some(b)) = (corners.first(), corners.last()) {
-        return [*a, *b];
-    }
-    match *shape {
-        Shape::Ellipse { cx, cy, rx, ry } => [[cx - rx, cy - ry], [cx + rx, cy + ry]],
-        Shape::Circle { cx, cy, r } => [[cx - r, cy - r], [cx + r, cy + r]],
-        _ => [[0.0; 2]; 2],
-    }
-}
-
 /// Strich aus der Eingabe; `existing` liefert die Felder, die die App nicht kennt (`Set`).
 pub fn build_stroke(existing: Option<&Stroke>, s: &StrokeInput) -> Result<Stroke, EditError> {
     if s.id.is_empty() {
@@ -109,15 +97,15 @@ pub fn build_stroke(existing: Option<&Stroke>, s: &StrokeInput) -> Result<Stroke
         .collect();
     match &s.shape {
         Some(shape) => {
-            let ends = shape_ends(shape);
-            finite(&ends.concat(), "Form")?;
+            let own = shape_pts(shape);
+            finite(&own.iter().flat_map(|p| [p.x, p.y]).chain([shape.angle()]).collect::<Vec<_>>(), "Form")?;
             // `pts` einer Form = Anfang und Ende des Zugs (PWA). Nur zwei Punkte sind das; mehr ist der
             // abgetastete Umriss (bei Rechteck und Ellipse fallen dessen Enden zusammen).
             let unchanged = existing.is_some_and(|e| e.shape.as_ref() == Some(shape) && e.pts.len() >= 2);
             stroke.pts = match pts.as_slice() {
-                [a, b] => vec![*a, *b],
+                [a, b] if shape.angle() == 0.0 => vec![*a, *b],
                 _ if unchanged => std::mem::take(&mut stroke.pts),
-                _ => ends.iter().map(|[x, y]| Point::new(*x, *y, 1.0)).collect(),
+                _ => own,
             };
             stroke.shape = Some(shape.clone());
             stroke.tool = Some(Tool::Shape);

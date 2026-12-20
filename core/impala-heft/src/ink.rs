@@ -8,6 +8,7 @@
 use std::fmt::Write as _;
 
 use crate::doc::{HeftPage, PAGE_W, Paper, Point, Shape, Stroke, Tool};
+use crate::geometry::shape_outline;
 use crate::json::{js_round, js_to_fixed};
 
 /// Ein Zeichenbefehl. Koordinaten in Seiteneinheiten (1000 × 1414).
@@ -53,10 +54,11 @@ fn pressure_or_half(p: &Point) -> f64 {
     p.p.filter(|p| *p != 0.0 && !p.is_nan()).unwrap_or(0.5)
 }
 
-/// Zeichenbefehle eines Strichs (`drawStroke`). Ohne Punkte: nichts – auch bei Formen.
+/// Zeichenbefehle eines Strichs (`drawStroke`). Ohne Punkte: nichts – außer bei Formen mit Geometrie.
 pub fn stroke_paths(s: &Stroke) -> Option<InkStroke> {
     let pts = &s.pts;
-    if pts.is_empty() {
+    let is_shape = matches!((&s.tool, &s.shape), (Some(Tool::Shape), Some(_)));
+    if pts.is_empty() && !is_shape {
         return None;
     }
     let color = s.color.clone().unwrap_or_default();
@@ -66,10 +68,14 @@ pub fn stroke_paths(s: &Stroke) -> Option<InkStroke> {
     if let (Some(Tool::Shape), Some(shape)) = (&s.tool, &s.shape) {
         let width = s.size.filter(|v| *v != 0.0 && !v.is_nan()).unwrap_or(3.0);
         match *shape {
+            // Gedrehtes Rechteck, gedrehte Ellipse: als Linienzug entlang des Umrisses.
+            ref s if s.angle() != 0.0 => {
+                paths.push(InkPath::Lines { parts: shape_outline(s).into_iter().collect(), width })
+            }
             Shape::Line { x1, y1, x2, y2 } => {
                 paths.push(InkPath::Lines { parts: vec![vec![[x1, y1], [x2, y2]]], width })
             }
-            Shape::Ellipse { cx, cy, rx, ry } => {
+            Shape::Ellipse { cx, cy, rx, ry, .. } => {
                 paths.push(InkPath::Ellipse { cx, cy, rx: rx.abs(), ry: ry.abs(), width })
             }
             Shape::Triangle { x1, y1, x2, y2, x3, y3 } => {
@@ -79,7 +85,7 @@ pub fn stroke_paths(s: &Stroke) -> Option<InkStroke> {
                 let parts = vec![vec![[x1, y1], [x2, y2], [h1x, h1y]], vec![[x2, y2], [h2x, h2y]]];
                 paths.push(InkPath::Lines { parts, width });
             }
-            Shape::Rect { x1, y1, x2, y2 } => paths.push(InkPath::Rect {
+            Shape::Rect { x1, y1, x2, y2, .. } => paths.push(InkPath::Rect {
                 x: x1.min(x2),
                 y: y1.min(y2),
                 w: (x2 - x1).abs(),

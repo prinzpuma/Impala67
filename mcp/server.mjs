@@ -593,14 +593,13 @@ const TOOLS = [
 	},
 	{
 		name: "impala_heft_page_image",
-		description: "Zeigt eine Handschrift-Heftseite als Bild (1000×1414, graues Koordinatenraster alle 100 Einheiten; mit Seitenhintergrund wie PDF-Vorlagen, Bildern und Textboxen) plus 'ocrText' = gespeicherter erkannter Seitentext (Handschrift von iPad/Android, Scan-Bilder). Seiten-IDs von Heften liefert impala_list_pages; pageCount nennt die Anzahl der Heftseiten.",
+		description: "Zeigt eine Handschrift-Heftseite als Bild (1000×1414, graues Koordinatenraster alle 100 Einheiten; mit Seitenhintergrund wie PDF-Vorlagen, Bildern und Textboxen) plus 'ocrText' = gespeicherter erkannter Seitentext (Handschrift von iPad/Android, Scan-Bilder). Ohne page_id/page wird direkt die aktuell offene Heftseite zurückgegeben. Seiten-IDs von Heften liefert impala_list_pages; pageCount nennt die Anzahl der Heftseiten.",
 		inputSchema: {
 			type: "object",
 			properties: {
-				page_id: { type: "string", description: "ID oder Titel der Impala-Seite (des Hefts)" },
-				page: { type: "number", description: "Heftseite, ab 1 (Standard 1)" },
+				page_id: { type: "string", description: "ID oder Titel der Impala-Seite (des Hefts); weglassen = aktuell offenes Heft" },
+				page: { type: "number", description: "Heftseite, ab 1; weglassen = aktuell offene Heftseite (sonst 1)" },
 			},
-			required: ["page_id"],
 		},
 	},
 	{

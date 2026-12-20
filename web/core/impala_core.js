@@ -4606,6 +4606,35 @@ export function heftDiffFromEmpty(doc) {
 }
 
 /**
+ * Form nach dem Ziehen eines Griffs (Nummer wie bei `heftShapeGrip`), gerechnet von `s` aus.
+ * @param {any} s
+ * @param {number} grip
+ * @param {number} from_x
+ * @param {number} from_y
+ * @param {number} x
+ * @param {number} y
+ * @param {number} unit
+ * @param {number} page_h
+ * @returns {any}
+ */
+export function heftDragShape(s, grip, from_x, from_y, x, y, unit, page_h) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.heftDragShape(retptr, addBorrowedObject(s), grip, from_x, from_y, x, y, unit, page_h);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+    }
+}
+
+/**
  * Kopien der Striche, 28 Einheiten versetzt; `uid` liefert die neuen IDs.
  * @param {any} selection
  * @param {Function} uid
@@ -5022,6 +5051,33 @@ export function heftOcrOp(page, stroke_text, src, expected_key) {
 }
 
 /**
+ * Form, solange der Stift nach dem Erkennen (bei `from`) noch liegt und weiterzieht.
+ * @param {any} s
+ * @param {number} from_x
+ * @param {number} from_y
+ * @param {number} x
+ * @param {number} y
+ * @param {number} unit
+ * @returns {any}
+ */
+export function heftPullHeldShape(s, from_x, from_y, x, y, unit) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.heftPullHeldShape(retptr, addBorrowedObject(s), from_x, from_y, x, y, unit);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+    }
+}
+
+/**
  * Arbeitsblatt-Bausteine in DIN-A4-SVG-Seiten (`1000 × 1414`) und Klartext (`ocrText`) umsetzen.
  * @param {any} spec
  * @returns {any}
@@ -5105,6 +5161,104 @@ export function heftSelectRectsByLasso(rects, poly) {
         return v3;
     } finally {
         wasm.__wbindgen_add_to_stack_pointer(16);
+    }
+}
+
+/**
+ * Oberste Form unter einem Tipp: Index in `items` (`[{ shape, size }]`, Zeichenreihenfolge) oder -1.
+ * @param {any} items
+ * @param {number} x
+ * @param {number} y
+ * @param {number} unit
+ * @returns {number}
+ */
+export function heftShapeAt(items, x, y, unit) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.heftShapeAt(retptr, addBorrowedObject(items), x, y, unit);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return r0;
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+    }
+}
+
+/**
+ * Was der Zeiger greift: -1 nichts, 0 ganze Form, 1 Drehgriff, ab 2 der Griff `points[n - 2]`.
+ * @param {any} s
+ * @param {number} x
+ * @param {number} y
+ * @param {number} unit
+ * @param {number} page_h
+ * @param {boolean} pen
+ * @returns {number}
+ */
+export function heftShapeGrip(s, x, y, unit, page_h, pen) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.heftShapeGrip(retptr, addBorrowedObject(s), x, y, unit, page_h, pen);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return r0;
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+    }
+}
+
+/**
+ * Griffe `{ points: [[x, y]], rotate: [[x, y], [stielX, stielY]] | null, frame: [[x, y]] }` oder `null`.
+ * @param {any} s
+ * @param {number} unit
+ * @param {number} page_h
+ * @returns {any}
+ */
+export function heftShapeHandles(s, unit, page_h) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.heftShapeHandles(retptr, addBorrowedObject(s), unit, page_h);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+    }
+}
+
+/**
+ * Punkte, die zu einer Form im Strich gespeichert werden (`pts`).
+ * @param {any} s
+ * @returns {any}
+ */
+export function heftShapePts(s) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.heftShapePts(retptr, addBorrowedObject(s));
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
     }
 }
 
@@ -7039,7 +7193,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6042(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6037(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7077,7 +7231,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6042(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6037(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7166,8 +7320,8 @@ function __wbg_get_imports() {
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 190, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5985);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 188, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5981);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -7194,14 +7348,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6042(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_6042(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_6037(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_6037(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_5985(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_5981(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_5985(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_5981(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

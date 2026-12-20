@@ -1,8 +1,7 @@
 import PencilKit
 import UIKit
-import UIKit.UIGestureRecognizerSubclass
 
-/// Zoom, Scrollen, gemerkte Ansicht und Hilfsklassen (`HeftActivity`, `HeftCanvasView`, `HoldWatcher`).
+/// Zoom, Scrollen, gemerkte Ansicht und Hilfsklassen (`HeftActivity`, `HeftCanvasView`).
 extension HeftCanvas.Coordinator {
     func layoutChanged() {
         guard let canvas, canvas.bounds.width > 0 else { return }
@@ -117,6 +116,7 @@ extension HeftCanvas.Coordinator {
         lasso.follow(zoom: z)
         laser.follow(zoom: z)
         eraser.follow(zoom: z)
+        shapes.follow(zoom: z)
         if inlineEdit != nil { inline.follow(zoom: z) }
         let w = Self.pageSize.width * z
         let side = max(Self.gutter, (canvas.bounds.width - w) / 2)
@@ -157,53 +157,4 @@ final class HeftCanvasView: PKCanvasView {
         super.layoutSubviews()
         onLayout?()
     }
-}
-
-/// Merkt sich, ob der Stift am Strichende kurz stillgehalten wurde (Formerkennung).
-final class HoldWatcher: UIGestureRecognizer, UIGestureRecognizerDelegate {
-    private static let holdTime: TimeInterval = 0.45
-    private static let slop: CGFloat = 4
-
-    private var anchor = CGPoint.zero
-    private var anchorTime: TimeInterval = 0
-    private var travelled: CGFloat = 0
-    private var held = false
-    private var endedAt: TimeInterval = 0
-
-    func takeHold() -> Bool {
-        defer { held = false }
-        return held && ProcessInfo.processInfo.systemUptime - endedAt < 1.5
-    }
-
-    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        guard let t = touches.first, let view else { return }
-        anchor = t.location(in: view)
-        anchorTime = t.timestamp
-        travelled = 0
-        held = false
-    }
-
-    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
-        guard let t = touches.first, let view else { return }
-        let p = t.location(in: view)
-        let d = hypot(p.x - anchor.x, p.y - anchor.y)
-        guard d > Self.slop else { return }
-        travelled += d
-        anchor = p
-        anchorTime = t.timestamp
-    }
-
-    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
-        guard let t = touches.first else { return }
-        held = travelled > 20 && t.timestamp - anchorTime >= Self.holdTime
-        endedAt = t.timestamp
-        state = .failed
-    }
-
-    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
-        held = false
-        state = .failed
-    }
-
-    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
 }

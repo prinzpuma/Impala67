@@ -107,8 +107,9 @@ extension HeftCanvas.Coordinator {
                 } else {
                     rewritePages.insert(k.page)
                     removeStrokes([(page: k.page, id: k.id)])
+                    let shape = liveShape(all[i])
                     known[seed] = nil
-                    addStroke(all[i], original: (page: k.page, data: k.data))
+                    addStroke(all[i], original: (page: k.page, data: k.data), shape: shape)
                 }
             }
             applying = true
@@ -201,8 +202,13 @@ extension HeftCanvas.Coordinator {
         if !imgsByPage.isEmpty || !txtsByPage.isEmpty { refreshObjects(force: true) }
     }
 
+    /// Ausgewählte Striche; gezeichnete Formen in ihrer jetzigen Lage (Koordinaten der Fläche).
+    private func lassoItems() -> [(stroke: PKStroke, data: HeftStroke, shape: HeftShape?)] {
+        lassoStrokes().compactMap { s in known[s.randomSeed].map { (stroke: s, data: $0.data, shape: liveShape(s)) } }
+    }
+
     func lassoCopy() {
-        Self.clipboard = lassoStrokes().compactMap { s in known[s.randomSeed].map { (stroke: s, data: $0.data) } }
+        Self.clipboard = lassoItems()
         link?.canPaste = !Self.clipboard.isEmpty
     }
 
@@ -212,7 +218,7 @@ extension HeftCanvas.Coordinator {
     }
 
     func lassoDuplicate() {
-        let items = lassoStrokes().compactMap { s in known[s.randomSeed].map { (stroke: s, data: $0.data) } }
+        let items = lassoItems()
         let imgsByPage = Dictionary(grouping: lassoImageIds, by: \.page).mapValues { $0.map(\.id) }
         let txtsByPage = Dictionary(grouping: lassoTextIds, by: \.page).mapValues { $0.map(\.id) }
         if !items.isEmpty { insert(items, by: CGPoint(x: 28, y: 28)) }
@@ -247,7 +253,7 @@ extension HeftCanvas.Coordinator {
         insert(Self.clipboard, by: CGPoint(x: c.x - b.midX, y: c.y - b.midY))
     }
 
-    func insert(_ items: [(stroke: PKStroke, data: HeftStroke)], by d: CGPoint) {
+    func insert(_ items: [(stroke: PKStroke, data: HeftStroke, shape: HeftShape?)], by d: CGPoint) {
         guard let canvas, !items.isEmpty else { return }
         var added: [PKStroke] = []
         for item in items {
@@ -261,7 +267,8 @@ extension HeftCanvas.Coordinator {
         applying = false
         for (c, item) in zip(added, items) {
             guard let page = pageOf(c) else { continue }
-            addStroke(c, original: (page: page, data: item.data))
+            let shape = item.shape.map { HeftInk.transformed($0, CGAffineTransform(translationX: d.x, y: d.y)) }
+            addStroke(c, original: (page: page, data: item.data), shape: shape)
         }
         flush()
         updateInk()
@@ -276,10 +283,11 @@ extension HeftCanvas.Coordinator {
             guard lassoSeeds.contains(s.randomSeed), let k = known[s.randomSeed], k.data.color != css else { continue }
             changedPages.insert(k.page)
             removeStrokes([(page: k.page, id: k.id)])
+            let shape = liveShape(s)
             known[s.randomSeed] = nil
             var data = k.data
             data.color = css
-            addStroke(s, original: (page: k.page, data: data))
+            addStroke(s, original: (page: k.page, data: data), shape: shape)
         }
         guard !changedPages.isEmpty else { return }
         flush()

@@ -189,9 +189,9 @@ pub fn fit_stroke_shape(points: &[Point]) -> Option<Shape> {
             err_ellipse += (js_hypot(nx, ny) - 1.0).abs() * rx.max(ry);
         }
         return Some(if err_rect < err_ellipse * 0.85 {
-            Shape::Rect { x1: min_x, y1: min_y, x2: max_x, y2: max_y }
+            Shape::Rect { x1: min_x, y1: min_y, x2: max_x, y2: max_y, angle: 0.0 }
         } else {
-            Shape::Ellipse { cx, cy, rx, ry }
+            Shape::Ellipse { cx, cy, rx, ry, angle: 0.0 }
         });
     }
     let (width, height) = (b.x - a.x, b.y - a.y);
@@ -235,11 +235,76 @@ impl Outline<'_> {
 
 /// Abgetastete Form (`strokeOutline`). `None` für Formen ohne Umriss (unbekannt).
 pub fn shape_outline(shape: &Shape) -> Option<Vec<[f64; 2]>> {
+    let mut outline = flat_outline(shape)?;
+    let angle = shape.angle();
+    if angle != 0.0
+        && let Some(c) = shape_center(shape)
+    {
+        for p in &mut outline {
+            *p = turn(*p, c, angle);
+        }
+    }
+    Some(outline)
+}
+
+/// Mitte einer Form (Dreieck: Schwerpunkt, Linie und Pfeil: Mitte des Schafts).
+pub fn shape_center(shape: &Shape) -> Option<[f64; 2]> {
+    Some(match *shape {
+        Shape::Line { x1, y1, x2, y2 } | Shape::Rect { x1, y1, x2, y2, .. } | Shape::Arrow { x1, y1, x2, y2, .. } => {
+            [(x1 + x2) / 2.0, (y1 + y2) / 2.0]
+        }
+        Shape::Triangle { x1, y1, x2, y2, x3, y3 } => [(x1 + x2 + x3) / 3.0, (y1 + y2 + y3) / 3.0],
+        Shape::Ellipse { cx, cy, .. } | Shape::Circle { cx, cy, .. } => [cx, cy],
+        Shape::Other(_) => return None,
+    })
+}
+
+/// `p` um `c` gedreht (Radiant).
+pub fn turn(p: [f64; 2], c: [f64; 2], angle: f64) -> [f64; 2] {
+    let (sin, cos) = angle.sin_cos();
+    let (dx, dy) = (p[0] - c[0], p[1] - c[1]);
+    [c[0] + dx * cos - dy * sin, c[1] + dx * sin + dy * cos]
+}
+
+/// Dreht eine Form um `c`. Rechteck und Ellipse behalten ihre Maße und merken sich den Winkel.
+pub fn rotate_shape(shape: &Shape, c: [f64; 2], by: f64) -> Shape {
+    let mut out = shape.clone();
+    match &mut out {
+        Shape::Rect { x1, y1, x2, y2, angle } => {
+            let m = [(*x1 + *x2) / 2.0, (*y1 + *y2) / 2.0];
+            let n = turn(m, c, by);
+            let (dx, dy) = (n[0] - m[0], n[1] - m[1]);
+            (*x1, *y1, *x2, *y2) = (*x1 + dx, *y1 + dy, *x2 + dx, *y2 + dy);
+            *angle = wrap_angle(*angle + by);
+        }
+        Shape::Ellipse { cx, cy, angle, .. } => {
+            [*cx, *cy] = turn([*cx, *cy], c, by);
+            *angle = wrap_angle(*angle + by);
+        }
+        Shape::Circle { cx, cy, .. } => [*cx, *cy] = turn([*cx, *cy], c, by),
+        s => {
+            for (x, y) in s.corner_points_mut() {
+                [*x, *y] = turn([*x, *y], c, by);
+            }
+        }
+    }
+    out
+}
+
+/// Winkel in (-π, π]; Rundungsreste um 0 werden genau 0 (dann ohne `angle` gespeichert).
+pub fn wrap_angle(angle: f64) -> f64 {
+    let a = (angle + PI).rem_euclid(2.0 * PI) - PI;
+    let a = if a <= -PI { PI } else { a };
+    if a.abs() < 1e-9 { 0.0 } else { a }
+}
+
+/// Umriss ohne Drehung.
+fn flat_outline(shape: &Shape) -> Option<Vec<[f64; 2]>> {
     Some(match *shape {
         Shape::Line { x1, y1, x2, y2 } => {
             (0..=16).map(|i| [x1 + (x2 - x1) * i as f64 / 16.0, y1 + (y2 - y1) * i as f64 / 16.0]).collect()
         }
-        Shape::Rect { x1, y1, x2, y2 } => {
+        Shape::Rect { x1, y1, x2, y2, .. } => {
             let c = [[x1, y1], [x2, y1], [x2, y2], [x1, y2], [x1, y1]];
             let mut pts = Vec::with_capacity(33);
             for side in 0..4 {
@@ -258,7 +323,7 @@ pub fn shape_outline(shape: &Shape) -> Option<Vec<[f64; 2]>> {
         Shape::Arrow { x1, y1, x2, y2, h1x, h1y, h2x, h2y } => {
             vec![[x1, y1], [x2, y2], [h1x, h1y], [x2, y2], [h2x, h2y]]
         }
-        Shape::Ellipse { cx, cy, rx, ry } => ellipse_points(cx, cy, rx, ry),
+        Shape::Ellipse { cx, cy, rx, ry, .. } => ellipse_points(cx, cy, rx, ry),
         Shape::Circle { cx, cy, r } => ellipse_points(cx, cy, r, r),
         Shape::Other(_) => return None,
     })
@@ -271,6 +336,37 @@ fn ellipse_points(cx: f64, cy: f64, rx: f64, ry: f64) -> Vec<[f64; 2]> {
             [cx + angle.cos() * rx, cy + angle.sin() * ry]
         })
         .collect()
+}
+
+fn turned_points(pts: &[Point], c: [f64; 2], angle: f64) -> Vec<Point> {
+    pts.iter()
+        .map(|p| {
+            let [x, y] = turn([p.x, p.y], c, angle);
+            Point { x, y, ..*p }
+        })
+        .collect()
+}
+
+/// Anfangs- und Endpunkt einer Form (die PWA speichert diese beiden als `pts` des Strichs).
+pub fn shape_ends(shape: &Shape) -> [[f64; 2]; 2] {
+    let corners = shape.corner_points();
+    if let (Some(a), Some(b)) = (corners.first(), corners.last()) {
+        return [*a, *b];
+    }
+    match *shape {
+        Shape::Ellipse { cx, cy, rx, ry, .. } => [[cx - rx, cy - ry], [cx + rx, cy + ry]],
+        Shape::Circle { cx, cy, r } => [[cx - r, cy - r], [cx + r, cy + r]],
+        _ => [[0.0; 2]; 2],
+    }
+}
+
+/// `pts`, die zu einer Form gespeichert werden: Anfang und Ende, gedreht der ganze Umriss.
+pub fn shape_pts(shape: &Shape) -> Vec<Point> {
+    let at = |p: &[f64; 2]| Point::new(p[0], p[1], 1.0);
+    if shape.angle() != 0.0 {
+        return shape_outline(shape).unwrap_or_default().iter().map(at).collect();
+    }
+    shape_ends(shape).iter().map(at).collect()
 }
 
 impl Stroke {
@@ -318,7 +414,11 @@ impl Stroke {
             max_y = max_y.max(y);
         };
         match self.shape {
-            Some(Shape::Ellipse { cx, cy, rx, ry }) => {
+            // Gedreht: der Umriss zählt, nicht die ungedrehten Ecken.
+            Some(ref s) if s.angle() != 0.0 => {
+                shape_outline(s).unwrap_or_default().into_iter().for_each(|[x, y]| grow(x, y))
+            }
+            Some(Shape::Ellipse { cx, cy, rx, ry, .. }) => {
                 grow(cx - rx, cy - ry);
                 grow(cx + rx, cy + ry);
             }
@@ -394,7 +494,7 @@ impl Stroke {
         self.pts = g.pts.iter().map(|p| Point { x: sx(p.x), y: sy(p.y), ..*p }).collect();
         let mut shape = g.shape.clone();
         match &mut shape {
-            Some(Shape::Ellipse { cx, cy, rx, ry }) => {
+            Some(Shape::Ellipse { cx, cy, rx, ry, .. }) => {
                 *cx = sx(*cx);
                 *cy = sy(*cy);
                 *rx *= factor;
@@ -419,53 +519,26 @@ impl Stroke {
         self.refresh_bounds();
     }
 
-    /// Dreht um `(cx, cy)` um `angle` (Radiant), von der Ausgangsgeometrie aus.
-    /// Achsenparallele Formen (`Rect`/`Ellipse`) werden bei echter Drehung in gedrehte Punkte
-    /// aufgelöst, damit das gespeicherte Format rückwärtskompatibel bleibt.
+    /// Dreht um `(cx, cy)` um `angle` (Radiant), von der Ausgangsgeometrie aus. Formen bleiben Formen.
     pub fn rotate_from(&mut self, g: &StrokeGeometry, cx: f64, cy: f64, angle: f64) {
-        let (sin, cos) = angle.sin_cos();
-        let rot = |x: f64, y: f64| -> (f64, f64) {
-            let (dx, dy) = (x - cx, y - cy);
-            (cx + dx * cos - dy * sin, cy + dx * sin + dy * cos)
-        };
-        let mut shape = g.shape.clone();
-        let mut pts: Vec<Point> = g
-            .pts
-            .iter()
-            .map(|p| {
-                let (x, y) = rot(p.x, p.y);
-                Point { x, y, ..*p }
-            })
-            .collect();
-        match &mut shape {
-            Some(Shape::Circle { cx: ox, cy: oy, .. }) => {
-                let (nx, ny) = rot(*ox, *oy);
-                *ox = nx;
-                *oy = ny;
+        let c = [cx, cy];
+        match g.shape.as_ref().filter(|s| !matches!(s, Shape::Other(_))) {
+            Some(shape) if angle.abs() > 1e-9 => {
+                let shape = rotate_shape(shape, c, angle);
+                // Rechteck und Ellipse: gedrehte Enden ergäben nicht mehr ihren Rahmen.
+                self.pts = if matches!(shape, Shape::Rect { .. } | Shape::Ellipse { .. }) {
+                    shape_pts(&shape)
+                } else {
+                    turned_points(&g.pts, c, angle)
+                };
+                self.shape = Some(shape);
             }
-            Some(s @ (Shape::Line { .. } | Shape::Triangle { .. } | Shape::Arrow { .. })) => {
-                for (x, y) in s.corner_points_mut() {
-                    let (nx, ny) = rot(*x, *y);
-                    *x = nx;
-                    *y = ny;
-                }
+            Some(_) => (self.pts, self.shape) = (g.pts.clone(), g.shape.clone()),
+            None => {
+                self.pts = turned_points(&g.pts, c, angle);
+                self.shape = g.shape.clone();
             }
-            Some(s) if angle.abs() > 1e-4 => {
-                if let Some(outline) = shape_outline(s) {
-                    pts = outline
-                        .into_iter()
-                        .map(|[x, y]| {
-                            let (nx, ny) = rot(x, y);
-                            Point::new(nx, ny, 0.5)
-                        })
-                        .collect();
-                    shape = None;
-                }
-            }
-            _ => {}
         }
-        self.pts = pts;
-        self.shape = shape;
         self.size = Some(g.size);
         self.refresh_bounds();
     }
