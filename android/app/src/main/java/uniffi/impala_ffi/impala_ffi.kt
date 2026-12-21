@@ -1814,6 +1814,16 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2023,11 +2033,7 @@ fun uniffi_impala_ffi_checksum_func_markdown_teaser(
 ): Short
 fun uniffi_impala_ffi_checksum_func_markdown_to_blocks(
 ): Short
-fun uniffi_impala_ffi_checksum_func_md_continuation_block(
-): Short
 fun uniffi_impala_ffi_checksum_func_md_convert_block(
-): Short
-fun uniffi_impala_ffi_checksum_func_md_indent_block(
 ): Short
 fun uniffi_impala_ffi_checksum_func_md_inline_runs(
 ): Short
@@ -2599,6 +2605,16 @@ fun uniffi_impala_ffi_checksum_method_impalacore_update_settings(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_workspaces(
 ): Short
+fun uniffi_impala_ffi_checksum_method_mdeditsession_peek(
+): Short
+fun uniffi_impala_ffi_checksum_method_mdeditsession_replace(
+): Short
+fun uniffi_impala_ffi_checksum_method_mdeditsession_run(
+): Short
+fun uniffi_impala_ffi_checksum_method_mdeditsession_splice(
+): Short
+fun uniffi_impala_ffi_checksum_method_mdeditsession_step(
+): Short
 fun uniffi_impala_ffi_checksum_method_semanticsearch_index_page(
 ): Short
 fun uniffi_impala_ffi_checksum_method_semanticsearch_pending_pages(
@@ -2636,6 +2652,8 @@ fun uniffi_impala_ffi_checksum_constructor_hefterasegesture_new(
 fun uniffi_impala_ffi_checksum_constructor_impalacore_open(
 ): Short
 fun uniffi_impala_ffi_checksum_constructor_impalacore_open_in_memory(
+): Short
+fun uniffi_impala_ffi_checksum_constructor_mdeditsession_new(
 ): Short
 fun uniffi_impala_ffi_checksum_constructor_semanticsearch_new(
 ): Short
@@ -3293,6 +3311,22 @@ fun uniffi_impala_ffi_fn_method_impalacore_update_settings(`ptr`: Pointer,`patch
 ): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_workspaces(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_clone_mdeditsession(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_impala_ffi_fn_free_mdeditsession(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_impala_ffi_fn_constructor_mdeditsession_new(`blocks`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_impala_ffi_fn_method_mdeditsession_peek(`ptr`: Pointer,`redo`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_mdeditsession_replace(`ptr`: Pointer,`blocks`: RustBuffer.ByValue,`keepHistory`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_impala_ffi_fn_method_mdeditsession_run(`ptr`: Pointer,`command`: RustBuffer.ByValue,`nowMs`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_mdeditsession_splice(`ptr`: Pointer,`len`: Int,`patch`: RustBuffer.ByValue,`typing`: Byte,`nowMs`: Double,`meta`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_impala_ffi_fn_method_mdeditsession_step(`ptr`: Pointer,`redo`: Byte,`meta`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_clone_semanticsearch(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
 fun uniffi_impala_ffi_fn_free_semanticsearch(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -3531,11 +3565,7 @@ fun uniffi_impala_ffi_fn_func_markdown_teaser(`body`: RustBuffer.ByValue,uniffi_
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_markdown_to_blocks(`markdown`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_func_md_continuation_block(`block`: RustBuffer.ByValue,`newId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_md_convert_block(`block`: RustBuffer.ByValue,`targetType`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_func_md_indent_block(`block`: RustBuffer.ByValue,`delta`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_md_inline_runs(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -4010,13 +4040,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_markdown_to_blocks() != 43341.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_func_md_continuation_block() != 19286.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_impala_ffi_checksum_func_md_convert_block() != 26821.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_func_md_indent_block() != 65217.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_md_inline_runs() != 62833.toShort()) {
@@ -4874,6 +4898,21 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_workspaces() != 45473.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_method_mdeditsession_peek() != 55231.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_mdeditsession_replace() != 2836.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_mdeditsession_run() != 53529.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_mdeditsession_splice() != 2862.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_mdeditsession_step() != 60656.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_method_semanticsearch_index_page() != 11084.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4929,6 +4968,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_constructor_impalacore_open_in_memory() != 24123.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_constructor_mdeditsession_new() != 20112.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_constructor_semanticsearch_new() != 31129.toShort()) {
@@ -14239,6 +14281,340 @@ public object FfiConverterTypeImpalaCore: FfiConverter<ImpalaCore, Pointer> {
 
 
 /**
+ * Die App hält ihre angezeigten Blöcke selbst, meldet Änderungen mit [`MdEditSession::splice`] und wendet
+ * die [`MdPatch`]es aus Befehlen und Verlauf an. Zeiten in Millisekunden einer stetigen Uhr.
+ */
+public interface MdEditSessionInterface {
+    
+    /**
+     * `meta` des nächsten Schritts, ohne ihn zu gehen; `None`, wenn es keinen gibt.
+     */
+    fun `peek`(`redo`: kotlin.Boolean): kotlin.String?
+    
+    /**
+     * Stand neu setzen (Änderung von außen). Ohne `keep_history` ist der Verlauf danach leer: „Rückgängig“
+     * machte sonst die Änderung des anderen Geräts weg.
+     */
+    fun `replace`(`blocks`: List<MdBlock>, `keepHistory`: kotlin.Boolean)
+    
+    fun `run`(`command`: MdCommand, `nowMs`: kotlin.Double): MdEdit
+    
+    /**
+     * Änderung der App melden; `len` ist die Blockzahl davor. `false`: Stand passt nicht, dann
+     * [`MdEditSession::replace`] aufrufen. `typing`: Texteingabe, in kurzer Folge ein Schritt.
+     */
+    fun `splice`(`len`: kotlin.UInt, `patch`: MdPatch, `typing`: kotlin.Boolean, `nowMs`: kotlin.Double, `meta`: kotlin.String): kotlin.Boolean
+    
+    /**
+     * Rückgängig bzw. Wiederholen; `meta` beschreibt den jetzigen Stand.
+     */
+    fun `step`(`redo`: kotlin.Boolean, `meta`: kotlin.String): MdHistoryStep?
+    
+    companion object
+}
+
+/**
+ * Die App hält ihre angezeigten Blöcke selbst, meldet Änderungen mit [`MdEditSession::splice`] und wendet
+ * die [`MdPatch`]es aus Befehlen und Verlauf an. Zeiten in Millisekunden einer stetigen Uhr.
+ */
+open class MdEditSession: Disposable, AutoCloseable, MdEditSessionInterface
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+    constructor(`blocks`: List<MdBlock>) :
+        this(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_constructor_mdeditsession_new(
+        FfiConverterSequenceTypeMdBlock.lower(`blocks`),_status)
+}
+    )
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_free_mdeditsession(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_impala_ffi_fn_clone_mdeditsession(pointer!!, status)
+        }
+    }
+
+    
+    /**
+     * `meta` des nächsten Schritts, ohne ihn zu gehen; `None`, wenn es keinen gibt.
+     */override fun `peek`(`redo`: kotlin.Boolean): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_mdeditsession_peek(
+        it, FfiConverterBoolean.lower(`redo`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Stand neu setzen (Änderung von außen). Ohne `keep_history` ist der Verlauf danach leer: „Rückgängig“
+     * machte sonst die Änderung des anderen Geräts weg.
+     */override fun `replace`(`blocks`: List<MdBlock>, `keepHistory`: kotlin.Boolean)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_mdeditsession_replace(
+        it, FfiConverterSequenceTypeMdBlock.lower(`blocks`),FfiConverterBoolean.lower(`keepHistory`),_status)
+}
+    }
+    
+    
+
+    override fun `run`(`command`: MdCommand, `nowMs`: kotlin.Double): MdEdit {
+            return FfiConverterTypeMdEdit.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_mdeditsession_run(
+        it, FfiConverterTypeMdCommand.lower(`command`),FfiConverterDouble.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Änderung der App melden; `len` ist die Blockzahl davor. `false`: Stand passt nicht, dann
+     * [`MdEditSession::replace`] aufrufen. `typing`: Texteingabe, in kurzer Folge ein Schritt.
+     */override fun `splice`(`len`: kotlin.UInt, `patch`: MdPatch, `typing`: kotlin.Boolean, `nowMs`: kotlin.Double, `meta`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_mdeditsession_splice(
+        it, FfiConverterUInt.lower(`len`),FfiConverterTypeMdPatch.lower(`patch`),FfiConverterBoolean.lower(`typing`),FfiConverterDouble.lower(`nowMs`),FfiConverterString.lower(`meta`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Rückgängig bzw. Wiederholen; `meta` beschreibt den jetzigen Stand.
+     */override fun `step`(`redo`: kotlin.Boolean, `meta`: kotlin.String): MdHistoryStep? {
+            return FfiConverterOptionalTypeMdHistoryStep.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_mdeditsession_step(
+        it, FfiConverterBoolean.lower(`redo`),FfiConverterString.lower(`meta`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMdEditSession: FfiConverter<MdEditSession, Pointer> {
+
+    override fun lower(value: MdEditSession): Pointer {
+        return value.uniffiClonePointer()
+    }
+
+    override fun lift(value: Pointer): MdEditSession {
+        return MdEditSession(value)
+    }
+
+    override fun read(buf: ByteBuffer): MdEditSession {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: MdEditSession) = 8UL
+
+    override fun write(value: MdEditSession, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
+/**
  * Semantischer Index und Suche über die Seiten von [`ImpalaCore`]. Alle Methoden blockieren
  * (Netz bzw. Modell): aus einem Hintergrund-Thread rufen.
  */
@@ -20135,6 +20511,76 @@ public object FfiConverterTypeMdBlock: FfiConverterRustBuffer<MdBlock> {
 
 
 /**
+ * Ohne `patch` hat sich nichts geändert, ohne `focus` bleibt der Caret.
+ */
+data class MdEdit (
+    var `patch`: MdPatch?, 
+    var `focus`: MdFocus?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMdEdit: FfiConverterRustBuffer<MdEdit> {
+    override fun read(buf: ByteBuffer): MdEdit {
+        return MdEdit(
+            FfiConverterOptionalTypeMdPatch.read(buf),
+            FfiConverterOptionalTypeMdFocus.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MdEdit) = (
+            FfiConverterOptionalTypeMdPatch.allocationSize(value.`patch`) +
+            FfiConverterOptionalTypeMdFocus.allocationSize(value.`focus`)
+    )
+
+    override fun write(value: MdEdit, buf: ByteBuffer) {
+            FfiConverterOptionalTypeMdPatch.write(value.`patch`, buf)
+            FfiConverterOptionalTypeMdFocus.write(value.`focus`, buf)
+    }
+}
+
+
+
+/**
+ * Verlaufsschritt; `meta` ist der Text, den die App zu diesem Stand abgelegt hat.
+ */
+data class MdHistoryStep (
+    var `patch`: MdPatch, 
+    var `meta`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMdHistoryStep: FfiConverterRustBuffer<MdHistoryStep> {
+    override fun read(buf: ByteBuffer): MdHistoryStep {
+        return MdHistoryStep(
+            FfiConverterTypeMdPatch.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MdHistoryStep) = (
+            FfiConverterTypeMdPatch.allocationSize(value.`patch`) +
+            FfiConverterString.allocationSize(value.`meta`)
+    )
+
+    override fun write(value: MdHistoryStep, buf: ByteBuffer) {
+            FfiConverterTypeMdPatch.write(value.`patch`, buf)
+            FfiConverterString.write(value.`meta`, buf)
+    }
+}
+
+
+
+/**
  * Lauf eines Textblocks; `start`/`end` in UTF-16 (Kotlin-/Swift-Indizes).
  */
 data class MdInlineRun (
@@ -20231,6 +20677,45 @@ public object FfiConverterTypeMdInlineStyle: FfiConverterRustBuffer<MdInlineStyl
             FfiConverterOptionalString.write(value.`color`, buf)
             FfiConverterOptionalString.write(value.`bg`, buf)
             FfiConverterOptionalString.write(value.`link`, buf)
+    }
+}
+
+
+
+/**
+ * Ersetzt `removed` oberste Blöcke ab `from` durch `blocks`.
+ */
+data class MdPatch (
+    var `from`: kotlin.UInt, 
+    var `removed`: kotlin.UInt, 
+    var `blocks`: List<MdBlock>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMdPatch: FfiConverterRustBuffer<MdPatch> {
+    override fun read(buf: ByteBuffer): MdPatch {
+        return MdPatch(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterSequenceTypeMdBlock.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: MdPatch) = (
+            FfiConverterUInt.allocationSize(value.`from`) +
+            FfiConverterUInt.allocationSize(value.`removed`) +
+            FfiConverterSequenceTypeMdBlock.allocationSize(value.`blocks`)
+    )
+
+    override fun write(value: MdPatch, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`from`, buf)
+            FfiConverterUInt.write(value.`removed`, buf)
+            FfiConverterSequenceTypeMdBlock.write(value.`blocks`, buf)
     }
 }
 
@@ -24867,6 +25352,362 @@ public object FfiConverterTypeMdBlockKind : FfiConverterRustBuffer<MdBlockKind>{
 
 
 
+/**
+ * Tastendruck oder Menübefehl an einem Block (auch in Callout, Toggle oder Spalte).
+ */
+sealed class MdCommand {
+    
+    /**
+     * Enter bzw. eingefügte Zeilen; `tail`: UTF-16-Zeichen der letzten Zeile hinter dem Caret.
+     */
+    data class Split(
+        val `id`: kotlin.String, 
+        val `lines`: List<kotlin.String>, 
+        val `tail`: kotlin.UInt) : MdCommand() {
+        companion object
+    }
+    
+    /**
+     * Rücktaste am Blockanfang.
+     */
+    data class Backspace(
+        val `id`: kotlin.String) : MdCommand() {
+        companion object
+    }
+    
+    /**
+     * Entf am Blockende.
+     */
+    data class MergeNext(
+        val `id`: kotlin.String) : MdCommand() {
+        companion object
+    }
+    
+    /**
+     * Einrücken (`1`) bzw. Ausrücken (`-1`).
+     */
+    data class Indent(
+        val `id`: kotlin.String, 
+        val `delta`: kotlin.Int) : MdCommand() {
+        companion object
+    }
+    
+    /**
+     * Um eine Stelle nach oben (`-1`) oder unten (`1`).
+     */
+    data class Move(
+        val `id`: kotlin.String, 
+        val `delta`: kotlin.Int) : MdCommand() {
+        companion object
+    }
+    
+    data class Duplicate(
+        val `id`: kotlin.String) : MdCommand() {
+        companion object
+    }
+    
+    data class Delete(
+        val `id`: kotlin.String) : MdCommand() {
+        companion object
+    }
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMdCommand : FfiConverterRustBuffer<MdCommand>{
+    override fun read(buf: ByteBuffer): MdCommand {
+        return when(buf.getInt()) {
+            1 -> MdCommand.Split(
+                FfiConverterString.read(buf),
+                FfiConverterSequenceString.read(buf),
+                FfiConverterUInt.read(buf),
+                )
+            2 -> MdCommand.Backspace(
+                FfiConverterString.read(buf),
+                )
+            3 -> MdCommand.MergeNext(
+                FfiConverterString.read(buf),
+                )
+            4 -> MdCommand.Indent(
+                FfiConverterString.read(buf),
+                FfiConverterInt.read(buf),
+                )
+            5 -> MdCommand.Move(
+                FfiConverterString.read(buf),
+                FfiConverterInt.read(buf),
+                )
+            6 -> MdCommand.Duplicate(
+                FfiConverterString.read(buf),
+                )
+            7 -> MdCommand.Delete(
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: MdCommand) = when(value) {
+        is MdCommand.Split -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+                + FfiConverterSequenceString.allocationSize(value.`lines`)
+                + FfiConverterUInt.allocationSize(value.`tail`)
+            )
+        }
+        is MdCommand.Backspace -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+            )
+        }
+        is MdCommand.MergeNext -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+            )
+        }
+        is MdCommand.Indent -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+                + FfiConverterInt.allocationSize(value.`delta`)
+            )
+        }
+        is MdCommand.Move -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+                + FfiConverterInt.allocationSize(value.`delta`)
+            )
+        }
+        is MdCommand.Duplicate -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+            )
+        }
+        is MdCommand.Delete -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+            )
+        }
+    }
+
+    override fun write(value: MdCommand, buf: ByteBuffer) {
+        when(value) {
+            is MdCommand.Split -> {
+                buf.putInt(1)
+                FfiConverterString.write(value.`id`, buf)
+                FfiConverterSequenceString.write(value.`lines`, buf)
+                FfiConverterUInt.write(value.`tail`, buf)
+                Unit
+            }
+            is MdCommand.Backspace -> {
+                buf.putInt(2)
+                FfiConverterString.write(value.`id`, buf)
+                Unit
+            }
+            is MdCommand.MergeNext -> {
+                buf.putInt(3)
+                FfiConverterString.write(value.`id`, buf)
+                Unit
+            }
+            is MdCommand.Indent -> {
+                buf.putInt(4)
+                FfiConverterString.write(value.`id`, buf)
+                FfiConverterInt.write(value.`delta`, buf)
+                Unit
+            }
+            is MdCommand.Move -> {
+                buf.putInt(5)
+                FfiConverterString.write(value.`id`, buf)
+                FfiConverterInt.write(value.`delta`, buf)
+                Unit
+            }
+            is MdCommand.Duplicate -> {
+                buf.putInt(6)
+                FfiConverterString.write(value.`id`, buf)
+                Unit
+            }
+            is MdCommand.Delete -> {
+                buf.putInt(7)
+                FfiConverterString.write(value.`id`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+/**
+ * Wohin der Caret nach einem Befehl gehört.
+ */
+sealed class MdFocus {
+    
+    /**
+     * Im Text an `offset` (UTF-16).
+     */
+    data class Text(
+        val `id`: kotlin.String, 
+        val `offset`: kotlin.UInt) : MdFocus() {
+        companion object
+    }
+    
+    /**
+     * Am Textende.
+     */
+    data class End(
+        val `id`: kotlin.String) : MdFocus() {
+        companion object
+    }
+    
+    /**
+     * Titel des Toggles.
+     */
+    data class Summary(
+        val `id`: kotlin.String) : MdFocus() {
+        companion object
+    }
+    
+    /**
+     * Im letzten bearbeitbaren Teil dieses Strukturblocks.
+     */
+    data class Inside(
+        val `id`: kotlin.String) : MdFocus() {
+        companion object
+    }
+    
+    /**
+     * Den obersten Block als Ganzes auswählen.
+     */
+    data class Select(
+        val `id`: kotlin.String) : MdFocus() {
+        companion object
+    }
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeMdFocus : FfiConverterRustBuffer<MdFocus>{
+    override fun read(buf: ByteBuffer): MdFocus {
+        return when(buf.getInt()) {
+            1 -> MdFocus.Text(
+                FfiConverterString.read(buf),
+                FfiConverterUInt.read(buf),
+                )
+            2 -> MdFocus.End(
+                FfiConverterString.read(buf),
+                )
+            3 -> MdFocus.Summary(
+                FfiConverterString.read(buf),
+                )
+            4 -> MdFocus.Inside(
+                FfiConverterString.read(buf),
+                )
+            5 -> MdFocus.Select(
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: MdFocus) = when(value) {
+        is MdFocus.Text -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+                + FfiConverterUInt.allocationSize(value.`offset`)
+            )
+        }
+        is MdFocus.End -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+            )
+        }
+        is MdFocus.Summary -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+            )
+        }
+        is MdFocus.Inside -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+            )
+        }
+        is MdFocus.Select -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`id`)
+            )
+        }
+    }
+
+    override fun write(value: MdFocus, buf: ByteBuffer) {
+        when(value) {
+            is MdFocus.Text -> {
+                buf.putInt(1)
+                FfiConverterString.write(value.`id`, buf)
+                FfiConverterUInt.write(value.`offset`, buf)
+                Unit
+            }
+            is MdFocus.End -> {
+                buf.putInt(2)
+                FfiConverterString.write(value.`id`, buf)
+                Unit
+            }
+            is MdFocus.Summary -> {
+                buf.putInt(3)
+                FfiConverterString.write(value.`id`, buf)
+                Unit
+            }
+            is MdFocus.Inside -> {
+                buf.putInt(4)
+                FfiConverterString.write(value.`id`, buf)
+                Unit
+            }
+            is MdFocus.Select -> {
+                buf.putInt(5)
+                FfiConverterString.write(value.`id`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
 
 enum class MdHeadingLevel {
     
@@ -26701,6 +27542,70 @@ public object FfiConverterOptionalTypeLearningSessionInfo: FfiConverterRustBuffe
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeMdHistoryStep: FfiConverterRustBuffer<MdHistoryStep?> {
+    override fun read(buf: ByteBuffer): MdHistoryStep? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeMdHistoryStep.read(buf)
+    }
+
+    override fun allocationSize(value: MdHistoryStep?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeMdHistoryStep.allocationSize(value)
+        }
+    }
+
+    override fun write(value: MdHistoryStep?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeMdHistoryStep.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeMdPatch: FfiConverterRustBuffer<MdPatch?> {
+    override fun read(buf: ByteBuffer): MdPatch? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeMdPatch.read(buf)
+    }
+
+    override fun allocationSize(value: MdPatch?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeMdPatch.allocationSize(value)
+        }
+    }
+
+    override fun write(value: MdPatch?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeMdPatch.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeMdShortcutResult: FfiConverterRustBuffer<MdShortcutResult?> {
     override fun read(buf: ByteBuffer): MdShortcutResult? {
         if (buf.get().toInt() == 0) {
@@ -27117,6 +28022,38 @@ public object FfiConverterOptionalTypeHeftShapeGrip: FfiConverterRustBuffer<Heft
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeMdFocus: FfiConverterRustBuffer<MdFocus?> {
+    override fun read(buf: ByteBuffer): MdFocus? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeMdFocus.read(buf)
+    }
+
+    override fun allocationSize(value: MdFocus?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeMdFocus.allocationSize(value)
+        }
+    }
+
+    override fun write(value: MdFocus?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeMdFocus.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalSequenceString: FfiConverterRustBuffer<List<kotlin.String>?> {
     override fun read(buf: ByteBuffer): List<kotlin.String>? {
         if (buf.get().toInt() == 0) {
@@ -27203,38 +28140,6 @@ public object FfiConverterOptionalSequenceTypeHourRate: FfiConverterRustBuffer<L
         } else {
             buf.put(1)
             FfiConverterSequenceTypeHourRate.write(value, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterOptionalSequenceTypeMdBlock: FfiConverterRustBuffer<List<MdBlock>?> {
-    override fun read(buf: ByteBuffer): List<MdBlock>? {
-        if (buf.get().toInt() == 0) {
-            return null
-        }
-        return FfiConverterSequenceTypeMdBlock.read(buf)
-    }
-
-    override fun allocationSize(value: List<MdBlock>?): ULong {
-        if (value == null) {
-            return 1UL
-        } else {
-            return 1UL + FfiConverterSequenceTypeMdBlock.allocationSize(value)
-        }
-    }
-
-    override fun write(value: List<MdBlock>?, buf: ByteBuffer) {
-        if (value == null) {
-            buf.put(0)
-        } else {
-            buf.put(1)
-            FfiConverterSequenceTypeMdBlock.write(value, buf)
         }
     }
 }
@@ -30722,29 +31627,11 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     )
     }
     
- fun `mdContinuationBlock`(`block`: MdBlock, `newId`: kotlin.String): List<MdBlock>? {
-            return FfiConverterOptionalSequenceTypeMdBlock.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_md_continuation_block(
-        FfiConverterTypeMdBlock.lower(`block`),FfiConverterString.lower(`newId`),_status)
-}
-    )
-    }
-    
  fun `mdConvertBlock`(`block`: MdBlock, `targetType`: kotlin.String): MdBlock {
             return FfiConverterTypeMdBlock.lift(
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_md_convert_block(
         FfiConverterTypeMdBlock.lower(`block`),FfiConverterString.lower(`targetType`),_status)
-}
-    )
-    }
-    
- fun `mdIndentBlock`(`block`: MdBlock, `delta`: kotlin.Int): MdBlock {
-            return FfiConverterTypeMdBlock.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_md_indent_block(
-        FfiConverterTypeMdBlock.lower(`block`),FfiConverterInt.lower(`delta`),_status)
 }
     )
     }

@@ -92,7 +92,8 @@ internal fun BlockTextField(block: MdBlock, a: Active, vm: EditorViewModel, menu
                         menus.close()
                         val at = v.selection.start - 1
                         val single = v.text.count { it == '\n' } == value.text.count { it == '\n' } + 1 && v.text.getOrNull(at) == '\n'
-                        vm.split(block.id, if (single) listOf(v.text.substring(0, at), v.text.substring(at + 1)) else v.text.split('\n'))
+                        val lines = if (single) listOf(v.text.substring(0, at), v.text.substring(at + 1)) else v.text.split('\n')
+                        vm.split(block.id, lines, v.text.length - v.selection.end)
                     }
                     shortcut != null -> {
                         menus.close()

@@ -7,12 +7,18 @@ use crate::parse::{FENCE, bullet_opens, escape_at, list_line_opens, needs_escape
 
 /// Ganze Seite: Listen bleiben zusammenhängend, sonst trennt eine Leerzeile.
 pub fn serialize(blocks: &[Block]) -> String {
+    serialize_all(blocks.iter())
+}
+
+pub(crate) fn serialize_all<'a>(blocks: impl Iterator<Item = &'a Block>) -> String {
     let mut out = String::new();
-    for (k, b) in blocks.iter().enumerate() {
-        if k > 0 {
-            out.push_str(if blocks[k - 1].is_list() && b.is_list() { "\n" } else { "\n\n" });
+    let mut after_list = None;
+    for b in blocks {
+        if let Some(after_list) = after_list {
+            out.push_str(if after_list && b.is_list() { "\n" } else { "\n\n" });
         }
         write_block(&mut out, b);
+        after_list = Some(b.is_list());
     }
     out
 }

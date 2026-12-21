@@ -1977,6 +1977,46 @@ void uniffi_impala_ffi_fn_method_impalacore_update_settings(void*_Nonnull ptr, R
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_workspaces(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CLONE_MDEDITSESSION
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CLONE_MDEDITSESSION
+void*_Nonnull uniffi_impala_ffi_fn_clone_mdeditsession(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FREE_MDEDITSESSION
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FREE_MDEDITSESSION
+void uniffi_impala_ffi_fn_free_mdeditsession(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CONSTRUCTOR_MDEDITSESSION_NEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CONSTRUCTOR_MDEDITSESSION_NEW
+void*_Nonnull uniffi_impala_ffi_fn_constructor_mdeditsession_new(RustBuffer blocks, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_MDEDITSESSION_PEEK
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_MDEDITSESSION_PEEK
+RustBuffer uniffi_impala_ffi_fn_method_mdeditsession_peek(void*_Nonnull ptr, int8_t redo, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_MDEDITSESSION_REPLACE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_MDEDITSESSION_REPLACE
+void uniffi_impala_ffi_fn_method_mdeditsession_replace(void*_Nonnull ptr, RustBuffer blocks, int8_t keep_history, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_MDEDITSESSION_RUN
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_MDEDITSESSION_RUN
+RustBuffer uniffi_impala_ffi_fn_method_mdeditsession_run(void*_Nonnull ptr, RustBuffer command, double now_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_MDEDITSESSION_SPLICE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_MDEDITSESSION_SPLICE
+int8_t uniffi_impala_ffi_fn_method_mdeditsession_splice(void*_Nonnull ptr, uint32_t len, RustBuffer patch, int8_t typing, double now_ms, RustBuffer meta, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_MDEDITSESSION_STEP
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_MDEDITSESSION_STEP
+RustBuffer uniffi_impala_ffi_fn_method_mdeditsession_step(void*_Nonnull ptr, int8_t redo, RustBuffer meta, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CLONE_SEMANTICSEARCH
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CLONE_SEMANTICSEARCH
 void*_Nonnull uniffi_impala_ffi_fn_clone_semanticsearch(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
@@ -2581,19 +2621,9 @@ RustBuffer uniffi_impala_ffi_fn_func_markdown_teaser(RustBuffer body, RustCallSt
 RustBuffer uniffi_impala_ffi_fn_func_markdown_to_blocks(RustBuffer markdown, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_CONTINUATION_BLOCK
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_CONTINUATION_BLOCK
-RustBuffer uniffi_impala_ffi_fn_func_md_continuation_block(RustBuffer block, RustBuffer new_id, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_CONVERT_BLOCK
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_CONVERT_BLOCK
 RustBuffer uniffi_impala_ffi_fn_func_md_convert_block(RustBuffer block, RustBuffer target_type, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_INDENT_BLOCK
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_INDENT_BLOCK
-RustBuffer uniffi_impala_ffi_fn_func_md_indent_block(RustBuffer block, int32_t delta, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_INLINE_RUNS
@@ -3602,21 +3632,9 @@ uint16_t uniffi_impala_ffi_checksum_func_markdown_to_blocks(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_CONTINUATION_BLOCK
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_CONTINUATION_BLOCK
-uint16_t uniffi_impala_ffi_checksum_func_md_continuation_block(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_CONVERT_BLOCK
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_CONVERT_BLOCK
 uint16_t uniffi_impala_ffi_checksum_func_md_convert_block(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_INDENT_BLOCK
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MD_INDENT_BLOCK
-uint16_t uniffi_impala_ffi_checksum_func_md_indent_block(void
     
 );
 #endif
@@ -5330,6 +5348,36 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_workspaces(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_MDEDITSESSION_PEEK
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_MDEDITSESSION_PEEK
+uint16_t uniffi_impala_ffi_checksum_method_mdeditsession_peek(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_MDEDITSESSION_REPLACE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_MDEDITSESSION_REPLACE
+uint16_t uniffi_impala_ffi_checksum_method_mdeditsession_replace(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_MDEDITSESSION_RUN
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_MDEDITSESSION_RUN
+uint16_t uniffi_impala_ffi_checksum_method_mdeditsession_run(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_MDEDITSESSION_SPLICE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_MDEDITSESSION_SPLICE
+uint16_t uniffi_impala_ffi_checksum_method_mdeditsession_splice(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_MDEDITSESSION_STEP
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_MDEDITSESSION_STEP
+uint16_t uniffi_impala_ffi_checksum_method_mdeditsession_step(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_SEMANTICSEARCH_INDEX_PAGE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_SEMANTICSEARCH_INDEX_PAGE
 uint16_t uniffi_impala_ffi_checksum_method_semanticsearch_index_page(void
@@ -5441,6 +5489,12 @@ uint16_t uniffi_impala_ffi_checksum_constructor_impalacore_open(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_CONSTRUCTOR_IMPALACORE_OPEN_IN_MEMORY
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_CONSTRUCTOR_IMPALACORE_OPEN_IN_MEMORY
 uint16_t uniffi_impala_ffi_checksum_constructor_impalacore_open_in_memory(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_CONSTRUCTOR_MDEDITSESSION_NEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_CONSTRUCTOR_MDEDITSESSION_NEW
+uint16_t uniffi_impala_ffi_checksum_constructor_mdeditsession_new(void
     
 );
 #endif

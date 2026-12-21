@@ -22,9 +22,6 @@ export const plainTextOf = (b) => CORE.mdPlainText(b);
 export const shortcutType = (line) => CORE.mdShortcutType(String(line || ""));
 // „Umwandeln in“ ohne Inhaltsverlust (Tabelle → Text, Code → Toggle …), neue Kind-Blöcke mit U.uid.
 export const turnIntoBlock = (block, targetType) => CORE.mdTurnInto(block, targetType, U.uid);
-export const continuationBlock = (block, newId) => CORE.mdContinuationBlock(block, newId);
-export const indentBlock = (block, delta) => CORE.mdIndentBlock(block, delta);
-export const listNumbers = (blocks) => CORE.mdListNumbers(blocks);
 export const editorTrigger = (beforeCaret) => CORE.mdEditorTrigger(String(beforeCaret || ""));
 export const slashCommands = (query) => CORE.mdSlashCommands(String(query || ""));
 export const wrapMarkers =(text, start, end, before, after) => CORE.mdWrapMarkers(String(text || ""), start, end, before, after);

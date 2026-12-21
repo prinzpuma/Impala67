@@ -9,6 +9,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import uniffi.impala_ffi.MdBlockKind
+import uniffi.impala_ffi.MdCommand
 
 /**
  * Tastaturkürzel im Textblock (web/editor.js:1168–1275, web/editor-keys.js). [value] ist der Feldinhalt,
@@ -69,7 +70,7 @@ internal fun EditorViewModel.handleBlockKey(
         } else false
         Key.Backspace -> if (isCode && text.isEmpty()) { turnInto(id, TurnInto.Text); true } else false
         // Im Code wirkt Entf wie im Browser (kein Anhängen des nächsten Blocks).
-        Key.Delete -> if (atEnd && !isCode) { joinNext(id); true } else false
+        Key.Delete -> if (atEnd && !isCode) { run(MdCommand.MergeNext(id)); true } else false
         // Shift+↑/↓ erweitert die Markierung im Feld, statt den Block zu wechseln.
         Key.DirectionUp -> if (!e.isShiftPressed && sel.collapsed && !text.substring(0, sel.start).contains('\n')) focusNeighbor(id, -1) else false
         Key.DirectionDown -> if (!e.isShiftPressed && sel.collapsed && !text.substring(sel.start).contains('\n')) focusNeighbor(id, 1) else false
@@ -110,23 +111,7 @@ private fun EditorViewModel.handleMenuKey(e: KeyEvent, id: String, menus: Editor
 
 /** Strg+Shift+↑/↓: Block um eine Stelle verschieben (editor.js:1266–1275). */
 internal fun EditorViewModel.moveBlock(id: String, delta: Int) {
-    val i = blocks.indexOfFirst { it.id == id }
-    val j = i + delta
-    if (i < 0 || j !in blocks.indices) return
-    mutate(true) { list -> list.toMutableList().apply { add(j, removeAt(i)) } }
-    active?.let { activate(it.id, it.mode, cursor) }
-}
-
-/** Entf am Blockende: den nächsten Textblock anhängen (editor-keys.js:159–180). */
-private fun EditorViewModel.joinNext(id: String) {
-    val i = blocks.indexOfFirst { it.id == id }
-    val b = blocks.getOrNull(i) ?: return
-    val next = blocks.getOrNull(i + 1) ?: return
-    // Code bleibt eigener Block: sein Quelltext wandert nicht in den Absatz.
-    if (!next.isText() || next.kind is MdBlockKind.Code) return
-    val join = b.text().length
-    mutate(true) { list -> list.take(i) + b.withText(b.text() + next.text()) + list.drop(i + 2) }
-    activate(id, EditMode.Text, join)
+    if (run(MdCommand.Move(id, delta))) active?.let { activate(it.id, it.mode, cursor) }
 }
 
 /** ↑ am Anfang bzw. ↓ am Ende: in den Nachbarblock wechseln (editor-keys.js:182–200). */

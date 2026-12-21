@@ -4,9 +4,8 @@ import uniffi.impala_ffi.MdBlock
 import uniffi.impala_ffi.MdBlockKind
 import uniffi.impala_ffi.MdHeadingLevel
 import uniffi.impala_ffi.MdListStyle
-import uniffi.impala_ffi.mdContinuationBlock
+import uniffi.impala_ffi.MdPatch
 import uniffi.impala_ffi.mdConvertBlock
-import uniffi.impala_ffi.mdIndentBlock
 import uniffi.impala_ffi.mdListNumbers
 import java.util.UUID
 
@@ -90,15 +89,6 @@ internal fun MdBlock.convertTo(type: BlockType): MdBlock {
     return mdConvertBlock(this, target)
 }
 
-/** Der Block, der beim Enter hinter diesem entsteht: Listen und Zitate setzen sich fort, sonst Absatz. */
-internal fun MdBlock.continuation(): MdBlock {
-    val newId = UUID.randomUUID().toString().take(8)
-    return mdContinuationBlock(this, newId)?.lastOrNull() ?: paragraph()
-}
-
-internal fun MdBlock.withIndent(delta: Int): MdBlock =
-    mdIndentBlock(this, delta)
-
 internal fun MdBlock.withChecked(checked: Boolean): MdBlock {
     val k = kind as? MdBlockKind.ListItem ?: return this
     return if (k.style is MdListStyle.Todo) copy(kind = k.copy(style = MdListStyle.Todo(checked))) else this
@@ -118,3 +108,20 @@ internal fun List<MdBlock>.mapDeep(id: String, f: (MdBlock) -> MdBlock): List<Md
 /** Laufende Nummern nummerierter Listen je Ebene (wie `listNums` in editor.js). */
 internal fun listNumbers(blocks: List<MdBlock>): Map<String, Int> =
     mdListNumbers(blocks).mapValues { it.value.toInt() }
+
+/** Kleinster Ausschnitt, der [old] in [new] überführt; `null` ohne Unterschied. */
+internal fun patchBetween(old: List<MdBlock>, new: List<MdBlock>): MdPatch? {
+    val shared = minOf(old.size, new.size)
+    var from = 0
+    while (from < shared && old[from] == new[from]) from++
+    var end = 0
+    while (end < shared - from && old[old.size - 1 - end] == new[new.size - 1 - end]) end++
+    val removed = old.size - end - from
+    val added = new.subList(from, new.size - end)
+    return if (removed == 0 && added.isEmpty()) null else MdPatch(from.toUInt(), removed.toUInt(), added)
+}
+
+internal fun List<MdBlock>.patched(p: MdPatch): List<MdBlock> {
+    val from = p.from.toInt()
+    return subList(0, from) + p.blocks + subList(from + p.removed.toInt(), size)
+}

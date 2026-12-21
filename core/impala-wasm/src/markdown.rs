@@ -146,13 +146,6 @@ pub fn shortcut_type(line: &str) -> JsValue {
     }
 }
 
-#[wasm_bindgen(js_name = mdConvertBlock)]
-pub fn convert_block(block: &JsValue, target_type: &str) -> Result<JsValue, JsError> {
-    let b = block_from(block)?;
-    let res = impala_markdown::convert_block(&b, target_type);
-    Ok(to_js(&serde_json::to_value(&res).map_err(|e| JsError::new(&e.to_string()))?))
-}
-
 /// „Umwandeln in“ ohne Inhaltsverlust (`turnInto`); `uid` liefert IDs für neue Kind-Blöcke.
 #[wasm_bindgen(js_name = mdTurnInto)]
 pub fn turn_into(block: &JsValue, target_type: &str, uid: &Function) -> Result<JsValue, JsError> {
@@ -167,32 +160,6 @@ pub fn turn_into(block: &JsValue, target_type: &str, uid: &Function) -> Result<J
 pub fn keep_ids(old: &JsValue, new: &JsValue) -> Result<JsValue, JsError> {
     let res = impala_markdown::keep_ids(&blocks_from(old)?, blocks_from(new)?);
     Ok(to_js(&serde_json::to_value(&res).map_err(|e| JsError::new(&e.to_string()))?))
-}
-
-#[wasm_bindgen(js_name = mdContinuationBlock)]
-pub fn continuation_block(block: &JsValue, new_id: &str) -> Result<JsValue, JsError> {
-    let b = block_from(block)?;
-    if let Some((b1, b2)) = impala_markdown::continuation_block(&b, new_id.to_string()) {
-        let arr = serde_json::json!([b1, b2]);
-        Ok(to_js(&arr))
-    } else {
-        Ok(JsValue::NULL)
-    }
-}
-
-#[wasm_bindgen(js_name = mdIndentBlock)]
-pub fn indent_block(block: &JsValue, delta: i32) -> Result<JsValue, JsError> {
-    let b = block_from(block)?;
-    let res = impala_markdown::indent_block(&b, delta);
-    Ok(to_js(&serde_json::to_value(&res).map_err(|e| JsError::new(&e.to_string()))?))
-}
-
-#[wasm_bindgen(js_name = mdListNumbers)]
-pub fn list_numbers(blocks: &JsValue) -> Result<JsValue, JsError> {
-    let bs = blocks_from(blocks)?;
-    let nums = impala_markdown::list_numbers(&bs);
-    let map: std::collections::HashMap<String, u32> = nums.into_iter().collect();
-    Ok(to_js(&serde_json::to_value(&map).map_err(|e| JsError::new(&e.to_string()))?))
 }
 
 #[wasm_bindgen(js_name = mdWrapMarkers)]

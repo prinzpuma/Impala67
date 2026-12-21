@@ -5,6 +5,7 @@
 use impala_markdown::{Block, BlockKind, HeadingLevel, ListStyle};
 
 mod editor;
+mod session;
 
 /// Ein Block mit stabiler `id` und optionalen Farben.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]

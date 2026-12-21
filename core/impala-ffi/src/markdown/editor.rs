@@ -66,19 +66,6 @@ pub fn md_keep_ids(old: Vec<MdBlock>, new: Vec<MdBlock>) -> Vec<MdBlock> {
 }
 
 #[uniffi::export]
-pub fn md_continuation_block(block: MdBlock, new_id: String) -> Option<Vec<MdBlock>> {
-    let b: Block = block.into();
-    impala_markdown::continuation_block(&b, new_id).map(|(b1, b2)| vec![b1.into(), b2.into()])
-}
-
-#[uniffi::export]
-pub fn md_indent_block(block: MdBlock, delta: i32) -> MdBlock {
-    let b: Block = block.into();
-    let res = impala_markdown::indent_block(&b, delta);
-    res.into()
-}
-
-#[uniffi::export]
 pub fn md_list_numbers(blocks: Vec<MdBlock>) -> std::collections::HashMap<String, u32> {
     let bs = blocks_from_md(blocks);
     impala_markdown::list_numbers(&bs).into_iter().collect()

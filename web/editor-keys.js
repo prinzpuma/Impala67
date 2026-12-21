@@ -1,17 +1,16 @@
 "use strict";
 
 // Tasten in Text-, Tabellen- und Codeblöcken (Enter, Backspace, Entf, Tab, Pfeile) — exakt
-// wie Notion. Aus editor.js herausgelöst; der Editor reicht Modell- und Fokus-Funktionen
-// über ctx herein, sein Zustand (Host, Blockliste, Auswahl) bleibt dort.
+// wie Notion. Was Enter, Backspace, Entf und Tab in Textblöcken bewirken, entscheidet der Kern
+// (ctx.command, Regeln in core/impala-markdown/src/ops.rs); hier steht, wann sie gelten (Caret
+// am Rand?). Zustand (Host, Blockliste, Auswahl) bleibt in editor.js.
 
-import { U } from "./util.js";
-import { LISTY, TEXTY, continuationBlock, indentBlock } from "./editor-markdown.js";
+import { LISTY, TEXTY } from "./editor-markdown.js";
 import { closeMenus } from "./editor-menus.js";
-import { inlineHtml, splitFieldAtCaret, hydrateInlineMath, visibleLength, caretInfo, caretOnEdgeLine, caretX, setCaretAtX, chipBeside } from "./editor-inline.js";
+import { splitFieldAtCaret, visibleLength, caretInfo, caretOnEdgeLine, caretX, setCaretAtX, chipBeside } from "./editor-inline.js";
 
 export function createBlockKeys(ctx) {
-	const { mutate, focusBlock, findBlock, findContext, turnInto, newBlock, focusBoundary, selectTopOf, selectBlockAt } = ctx;
-	const uid = () => U.uid();
+	const { mutate, command, focusBlock, findBlock, findContext, turnInto, newBlock, selectTopOf } = ctx;
 
 	// Enter/Backspace/Delete/Tab in normalen Textblöcken — exakt wie Notion.
 	function handleTextBlockKeys(e, field, c, caret) {
@@ -27,168 +26,26 @@ export function createBlockKeys(ctx) {
 		if (e.key === "Enter") {
 			e.preventDefault();
 			closeMenus();
-			// Leeres Listenelement + Enter = ausrücken bzw. zu Text (wie Notion)
-			if (LISTY[b.type] && !text.trim()) {
-				mutate(() => {
-					if ((b.indent || 0) > 0) b.indent--;
-					else turnInto(b, "p");
-				});
-				focusBlock(b.id, 0);
-				return;
-			}
-			// Caret am Anfang eines Blocks mit Text: leeren Block DARÜBER einfügen, der Block selbst
-			// bleibt (wie Notion). Vorher wanderte der Text in einen neuen Absatz darunter – eine
-			// Überschrift verlor so ihre Formatierung, ein erledigtes To-do seinen Haken.
-			if (atStart && text) {
-				const cont = LISTY[b.type] ? continuationBlock(b, uid()) : null;
-				const above = cont && cont[1] ? { ...cont[1], text: "" } : { id: uid(), type: "p", text: "" };
-				mutate(() => { c.list.splice(c.index, 0, above); });
-				focusBlock(b.id, 0);
-				return;
-			}
-			let neuId = null;
-			const teile = splitFieldAtCaret(field, text);
-			const before = teile.vor, after = teile.nach;
-			field.innerHTML = inlineHtml(before);
-			hydrateInlineMath(field);
-			mutate(() => {
-				b.text = before;
-				// Listen setzen sich fort; Überschriften/Zitate erzeugen Text darunter
-				const cont = LISTY[b.type] ? continuationBlock(b, uid()) : null;
-				const nb = cont && cont[1] ? { ...cont[1], text: after } : { id: uid(), type: "p", text: after };
-				c.list.splice(c.index + 1, 0, nb);
-				neuId = nb.id;
-			});
-			// Fokus SOFORT (synchron) an den Anfang des neuen Blocks setzen — wie in
-			// Notion. Der frühere setTimeout-Fokus kam einen Tick zu spät und
-			// verursachte Caret-Sprünge direkt nach Enter.
-			if (neuId) focusBlock(neuId, 0);
+			const { vor, nach } = atStart || !text.trim() ? { vor: "", nach: text } : splitFieldAtCaret(field, text);
+			command({ op: "split", id: b.id, lines: [vor, nach], tail: nach.length });
 			return;
 		}
 
 		if (e.key === "Tab") {
 			e.preventDefault();
-			if (!LISTY[b.type]) return; // wie Notion (vereinfachtes Modell): nur Listen-Ebenen
-			mutate(() => {
-				if (e.shiftKey) { if ((b.indent || 0) > 0) b.indent = indentBlock(b, -1).indent || 0; }
-				else {
-					// Nur einrücken, wenn ein Listenelement darüber existiert (Notion-Regel)
-					const prev = c.list[c.index - 1];
-					if (prev && LISTY[prev.type] && (b.indent || 0) <= (prev.indent || 0)) b.indent = indentBlock(b, 1).indent || 0;
-				}
-			}, { soft: true });
-			focusBlock(b.id, off);
+			if (LISTY[b.type] && command({ op: "indent", id: b.id, delta: e.shiftKey ? -1 : 1 })) focusBlock(b.id, off);
 			return;
 		}
 
 		if (e.key === "Backspace" && atStart) {
 			e.preventDefault();
-			const prev = c.list[c.index - 1];
-			// Erster Block der obersten Liste: bewusst nichts tun (wie Notion).
-			// Der frühere Umbau (Liste/Überschrift → Text) erzeugte hier korrupte
-			// Duplikate mit hängender Checkbox und Caret-Sprung nach unten.
-			// Verschachtelte Listen (c.parent) behalten ihr Verhalten unten.
-			if (!prev && !c.parent) return;
-			// Stufe 1: Listen mit Text verschmelzen direkt mit dem Vorgänger (wie Notion);
-			// leere Listen rücken aus bzw. werden zu Text. Überschriften werden zu Text.
-			if (LISTY[b.type]) {
-				if ((b.indent || 0) > 0) {
-					mutate(() => { b.indent--; }, { soft: true });
-					focusBlock(b.id, 0);
-					return;
-				}
-				if (!text.trim() || !prev || !TEXTY[prev.type]) {
-					if (b.type !== "p") {
-						mutate(() => { turnInto(b, "p"); });
-						focusBlock(b.id, 0);
-						return;
-					}
-				}
-			} else if (b.type !== "p") {
-				mutate(() => { turnInto(b, "p"); });
-				focusBlock(b.id, 0);
-				return;
-			}
-			// Stufe 2: mit dem Vorgänger verschmelzen
-			if (!prev) {
-				// Anfang einer Kind-Liste (Callout/Toggle/Spalte): Block vor den Elternblock ziehen
-				if (c.parent) {
-					const pc = findContext(c.parent.id);
-					if (c.parent.type === "toggle") {
-						focusBlock(c.parent.id, null, "summary");
-						return;
-					}
-					if (pc && !text.trim() && c.list.length > 1) {
-						mutate(() => { c.list.splice(c.index, 1); });
-						focusBlock(pc.block.id, null, pc.block.type === "toggle" ? "summary" : undefined);
-						return;
-					}
-					if (pc && !pc.parent) {
-						selectBlockAt(pc.index);
-						field.blur();
-					}
-				}
-				return;
-			}
-			if (TEXTY[prev.type]) {
-				// Die Nahtstelle wird beim Rendern als echte DOM-Grenze markiert. Ein
-				// Zahlenoffset ist prinzipiell falsch: <br>, Links und KaTeX-Chips haben
-				// andere DOM-Längen als ihr sichtbarer bzw. gespeicherter Text.
-				const boundary = { bid: prev.id, before: String(prev.text || ""), after: text };
-				mutate(() => {
-					prev.text = String(prev.text || "") + text;
-					c.list.splice(c.index, 1);
-				}, { anchorId: prev.id, boundary });
-				if (!focusBoundary(ctx.getHost().querySelector("[data-caret-boundary]"))) focusBlock(prev.id, null);
-				return;
-			}
-			// Vorgänger ist Struktur (Tabelle, Bild, Trennlinie …)
-			if (!text.trim()) {
-				// Leerer Absatz nach einem Strukturblock: den Leerblock entfernen und
-				// dann in den letzten editierbaren Teil des Vorgängerblocks springen.
-				// Notion löscht Tabellen/Code/Toggle/Callout hier NICHT als Ganzes.
-				mutate(() => { c.list.splice(c.index, 1); });
-				// Im Container (Callout, Toggle, Spalte) nicht auswählen: die Blockauswahl kennt nur
-				// oberste Blöcke und hätte den ganzen Container markiert – die nächste Rücktaste
-				// löschte ihn samt Inhalt. focusNeighbor springt über das Bild hinweg.
-				if (c.parent || (prev.type !== "divider" && prev.type !== "image" && prev.type !== "file" && prev.type !== "math" && prev.type !== "heft")) {
-					focusNeighbor(prev, -1);
-					return;
-				}
-				selectTopOf(prev);
-			} else if (c.parent) {
-				// Text bleibt stehen (siehe oben: kein Markieren des ganzen Containers).
-			} else if (prev.type === "divider") {
-				if (selectTopOf(prev)) field.blur();
-			} else {
-				if (prev.type !== "image" && prev.type !== "file" && prev.type !== "math" && prev.type !== "heft") {
-					focusNeighbor(prev, -1);
-					return;
-				}
-				if (selectTopOf(prev)) field.blur();
-			}
+			command({ op: "backspace", id: b.id });
 			return;
 		}
 
 		if (e.key === "Delete" && atEnd && !String(window.getSelection())) {
-			const next = c.list[c.index + 1];
-			if (!next) return;
 			e.preventDefault();
-			if (TEXTY[next.type]) {
-				const nextText = String(next.text || "");
-				mutate(() => {
-					b.text = text + nextText;
-					c.list.splice(c.index + 1, 1);
-				});
-				// Das fokussierte Feld lässt der DOM-Abgleich unangetastet — ohne
-				// Neumalen fehlte der angehängte Text, und das nächste Tippen schrieb
-				// den alten Feldinhalt zurück ins Modell (Text des Folgeblocks weg).
-				field.innerHTML = inlineHtml(text) + '<span data-caret-boundary="1"></span>' + inlineHtml(nextText);
-				hydrateInlineMath(field);
-				if (!focusBoundary(field.querySelector("[data-caret-boundary]"))) focusBlock(b.id, off);
-			} else if (!c.parent) {
-				if (selectTopOf(next)) field.blur();
-			}
+			command({ op: "mergeNext", id: b.id });
 			return;
 		}
 

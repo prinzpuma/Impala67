@@ -5,10 +5,9 @@ import kotlinx.coroutines.launch
 import org.impala67.app.notes.pageTitle
 import uniffi.impala_ffi.MdBlock
 import uniffi.impala_ffi.MdBlockKind
+import uniffi.impala_ffi.MdCommand
 import uniffi.impala_ffi.PageSummary
-import uniffi.impala_ffi.blocksToMarkdown
 import uniffi.impala_ffi.markdownPlainText
-import uniffi.impala_ffi.markdownToBlocks
 import uniffi.impala_ffi.mdTurnInto
 
 /** Block in einen Textblock wandeln; [rest] ersetzt den Text, der Caret landet bei [caret]. */
@@ -151,17 +150,10 @@ internal fun EditorViewModel.setBlockColor(id: String, name: String?, background
     }
 }
 
-/** Kopie direkt darunter; über Markdown, damit auch verschachtelte Blöcke neue IDs bekommen. */
-internal fun EditorViewModel.duplicateBlock(id: String) {
-    val i = blocks.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
-    val copy = markdownToBlocks(blocksToMarkdown(listOf(blocks[i])))
-    mutate(true) { list -> list.take(i + 1) + copy + list.drop(i + 1) }
-}
+/** Kopie direkt darunter; auch verschachtelte Blöcke bekommen neue IDs. */
+internal fun EditorViewModel.duplicateBlock(id: String) { run(MdCommand.Duplicate(id)) }
 
-internal fun EditorViewModel.deleteBlock(id: String) {
-    mutate(true) { list -> list.filter { it.id != id } }
-    if (active?.id == id) clearActive()
-}
+internal fun EditorViewModel.deleteBlock(id: String) { run(MdCommand.Delete(id), moveFocus = false) }
 
 /** „Lernkarte erstellen“: Klartext des Blocks als Vorderseite, Rückseite leer, mit Verweis auf die Seite. */
 internal suspend fun EditorViewModel.cardFromBlock(id: String): Boolean {

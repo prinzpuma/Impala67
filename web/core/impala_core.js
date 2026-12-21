@@ -143,6 +143,167 @@ export class DriveCore {
 }
 if (Symbol.dispose) DriveCore.prototype[Symbol.dispose] = DriveCore.prototype.free;
 
+export class EditSession {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        EditSessionFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_editsession_free(ptr, 0);
+    }
+    /**
+     * `{ Block-ID: Nummer }` der nummerierten Listen.
+     * @returns {any}
+     */
+    listNumbers() {
+        const ret = wasm.editsession_listNumbers(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+    /**
+     * `blocks`: Blockliste als JSON-Text.
+     * @param {string} blocks
+     */
+    constructor(blocks) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(blocks, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.editsession_new(retptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            this.__wbg_ptr = r0;
+            EditSessionFinalization.register(this, this.__wbg_ptr, this);
+            return this;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Stand von außen übernehmen (Laden, Sync); der Verlauf bleibt.
+     * @param {string} blocks
+     */
+    replace(blocks) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(blocks, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.editsession_replace(retptr, this.__wbg_ptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            if (r1) {
+                throw takeObject(r0);
+            }
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Befehl `{ op, id, … }` (JSON) ausführen: `{ patch: { from, removed, blocks } | null, focus: { id, at,
+     * offset } | null }`. `uid` liefert IDs für neue Blöcke.
+     * @param {string} command
+     * @param {Function} uid
+     * @param {number} now
+     * @param {string} meta
+     * @returns {any}
+     */
+    run(command, uid, now, meta) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(command, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(meta, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.editsession_run(retptr, this.__wbg_ptr, ptr0, len0, addBorrowedObject(uid), now, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return takeObject(r0);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            heap[stack_pointer++] = undefined;
+        }
+    }
+    /**
+     * @returns {string}
+     */
+    serialize() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.editsession_serialize(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export5(deferred1_0, deferred1_1, 1);
+        }
+    }
+    /**
+     * Tipp-Schritt abschließen (Feld verlassen).
+     */
+    settle() {
+        wasm.editsession_settle(this.__wbg_ptr);
+    }
+    /**
+     * Änderung melden: `removed` oberste Blöcke ab `from` durch `blocks` (JSON) ersetzt, `len` = Blockzahl
+     * davor. `false`: Stand passt nicht, dann `replace` aufrufen.
+     * @param {number} len
+     * @param {number} from
+     * @param {number} removed
+     * @param {string} blocks
+     * @param {boolean} typing
+     * @param {number} now
+     * @param {string} meta
+     * @returns {boolean}
+     */
+    splice(len, from, removed, blocks, typing, now, meta) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(blocks, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(meta, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.editsession_splice(retptr, this.__wbg_ptr, len, from, removed, ptr0, len0, typing, now, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 !== 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Rückgängig bzw. Wiederholen: `{ patch, meta }` oder `null`.
+     * @param {boolean} redo
+     * @param {string} meta
+     * @returns {any}
+     */
+    step(redo, meta) {
+        const ptr0 = passStringToWasm0(meta, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.editsession_step(this.__wbg_ptr, redo, ptr0, len0);
+        return takeObject(ret);
+    }
+}
+if (Symbol.dispose) EditSession.prototype[Symbol.dispose] = EditSession.prototype.free;
+
 /**
  * Ergebnis von [`heft_diff`]: Operationen und der Schatten des neuen Stands.
  */
@@ -6115,54 +6276,6 @@ export function mdCardText(md) {
 }
 
 /**
- * @param {any} block
- * @param {string} new_id
- * @returns {any}
- */
-export function mdContinuationBlock(block, new_id) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        const ptr0 = passStringToWasm0(new_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-        const len0 = WASM_VECTOR_LEN;
-        wasm.mdContinuationBlock(retptr, addBorrowedObject(block), ptr0, len0);
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-        if (r2) {
-            throw takeObject(r1);
-        }
-        return takeObject(r0);
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-        heap[stack_pointer++] = undefined;
-    }
-}
-
-/**
- * @param {any} block
- * @param {string} target_type
- * @returns {any}
- */
-export function mdConvertBlock(block, target_type) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        const ptr0 = passStringToWasm0(target_type, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-        const len0 = WASM_VECTOR_LEN;
-        wasm.mdConvertBlock(retptr, addBorrowedObject(block), ptr0, len0);
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-        if (r2) {
-            throw takeObject(r1);
-        }
-        return takeObject(r0);
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-        heap[stack_pointer++] = undefined;
-    }
-}
-
-/**
  * Menü-Auslöser vor der Schreibmarke: `{ kind: "link" | "slash", query }` oder `null`.
  * @param {string} before_caret
  * @returns {any}
@@ -6223,28 +6336,6 @@ export function mdFirstLine(content) {
 }
 
 /**
- * @param {any} block
- * @param {number} delta
- * @returns {any}
- */
-export function mdIndentBlock(block, delta) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.mdIndentBlock(retptr, addBorrowedObject(block), delta);
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-        if (r2) {
-            throw takeObject(r1);
-        }
-        return takeObject(r0);
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-        heap[stack_pointer++] = undefined;
-    }
-}
-
-/**
  * Inline-Markdown eines Textblocks in lückenlose Läufe (UTF-16) – dieselbe Regel wie in den nativen
  * Apps; der Editor baut daraus sein HTML (`web/editor-inline.js`). Gepackt statt als Objekte, weil
  * der Editor das je Textblock aufruft (JSON kostete das 15-Fache): Läufe durch `\u{1}` getrennt, je
@@ -6293,27 +6384,6 @@ export function mdKeepIds(old, _new) {
     } finally {
         wasm.__wbindgen_add_to_stack_pointer(16);
         heap[stack_pointer++] = undefined;
-        heap[stack_pointer++] = undefined;
-    }
-}
-
-/**
- * @param {any} blocks
- * @returns {any}
- */
-export function mdListNumbers(blocks) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.mdListNumbers(retptr, addBorrowedObject(blocks));
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-        if (r2) {
-            throw takeObject(r1);
-        }
-        return takeObject(r0);
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
         heap[stack_pointer++] = undefined;
     }
 }
@@ -7576,7 +7646,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6111(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6238(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7614,7 +7684,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6111(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6238(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7704,7 +7774,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 191, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6055);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6182);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -7731,14 +7801,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6111(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_6111(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_6238(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_6238(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_6055(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_6182(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_6055(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_6182(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {
@@ -7755,6 +7825,9 @@ const AiRunFinalization = (typeof FinalizationRegistry === 'undefined')
 const DriveCoreFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_drivecore_free(ptr, 1));
+const EditSessionFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_editsession_free(ptr, 1));
 const HeftDiffFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_heftdiff_free(ptr, 1));

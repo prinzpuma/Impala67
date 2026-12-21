@@ -129,16 +129,6 @@ extension MdBlock {
         return mdConvertBlock(block: self, targetType: target)
     }
 
-    /// Der Block, der beim Enter hinter diesem entsteht: Listen und Zitate setzen sich fort, sonst Absatz.
-    func continuation() -> MdBlock {
-        let newId = String(UUID().uuidString.lowercased().prefix(8))
-        return mdContinuationBlock(block: self, newId: newId)?.last ?? .paragraph()
-    }
-
-    func indented(_ delta: Int) -> MdBlock {
-        mdIndentBlock(block: self, delta: Int32(delta))
-    }
-
     func toggledTodo() -> MdBlock {
         guard case .listItem(.todo(let checked), let indent, let t) = kind else { return self }
         var b = self
@@ -236,6 +226,33 @@ extension Array where Element == MdBlock {
                 return next.isEmpty ? [.paragraph()] : next
             }
         }
+    }
+}
+
+extension MdPatch {
+    /// Kleinster Ausschnitt, der `old` in `new` überführt; nil ohne Unterschied.
+    init?(old: [MdBlock], new: [MdBlock]) {
+        let shared = min(old.count, new.count)
+        var from = 0
+        while from < shared, old[from] == new[from] { from += 1 }
+        var end = 0
+        while end < shared - from, old[old.count - 1 - end] == new[new.count - 1 - end] { end += 1 }
+        let removed = old.count - end - from
+        let added = Array(new[from..<(new.count - end)])
+        guard removed > 0 || !added.isEmpty else { return nil }
+        self.init(from: UInt32(from), removed: UInt32(removed), blocks: added)
+    }
+}
+
+extension Array where Element == MdBlock {
+    mutating func apply(_ p: MdPatch) {
+        replaceSubrange(Int(p.from)..<Int(p.from + p.removed), with: p.blocks)
+    }
+
+    /// Letzter Block mit Eingabefeld, auch in Containern (Ziel der Rücktaste hinter einem Strukturblock).
+    var lastEditable: MdBlock? {
+        guard let b = last else { return nil }
+        return b.isEditable ? b : b.childLists.last?.lastEditable
     }
 }
 

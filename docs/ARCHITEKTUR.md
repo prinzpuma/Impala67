@@ -105,7 +105,7 @@ Jedes Modul exportiert ein großes Objekt (`export const HEFT = (() => { … ret
 | Datei | Aufgabe |
 |---|---|
 | `editor.js` | Block-Editor (contenteditable): Blöcke, Caret, Undo, Slash-Menü, Tastatur, Drag & Drop |
-| `editor-keys.js` | Text-, Tabellen- und Code-Tasten |
+| `editor-keys.js` | Text-, Tabellen- und Code-Tasten (wann sie gelten; die Wirkung in Textblöcken steht im Kern) |
 | `editor-inline.js` | Inline-Markdown, KaTeX-Hydrierung, Caret-Berechnung |
 | `editor-markdown.js` | Markdown ↔ Blöcke (Hülle um den Rust-Kern) |
 

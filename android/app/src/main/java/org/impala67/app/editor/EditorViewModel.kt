@@ -19,6 +19,9 @@ import org.impala67.app.core.Touches
 import org.impala67.app.diag.Profiler
 import uniffi.impala_ffi.MdBlock
 import uniffi.impala_ffi.MdBlockKind
+import uniffi.impala_ffi.MdCommand
+import uniffi.impala_ffi.MdEditSession
+import uniffi.impala_ffi.MdFocus
 import uniffi.impala_ffi.PageDetail
 import uniffi.impala_ffi.PageSummary
 import uniffi.impala_ffi.blocksToMarkdown
@@ -40,9 +43,9 @@ internal data class PageHeaderData(
 )
 
 /**
- * Zustand einer offenen Seite (web/editor.js): Blöcke aus dem Kern, Bearbeiten im Speicher mit lokalem
- * Verlauf, entprelltes Speichern über `updatePage`. Änderungen von außen (Sync) kommen nur an, wenn
- * gerade nichts Ungespeichertes vorliegt und nicht getippt wird.
+ * Zustand einer offenen Seite (web/editor.js): Blöcke aus dem Kern, Bearbeiten im Speicher, entprelltes
+ * Speichern über `updatePage`. Tastenregeln und Verlauf hält der Kern ([MdEditSession]). Änderungen von
+ * außen (Sync) kommen nur an, wenn gerade nichts Ungespeichertes vorliegt und nicht getippt wird.
  */
 internal class EditorViewModel(internal val store: ImpalaStore, internal val pageId: String) : ViewModel() {
     var title by mutableStateOf(""); private set
@@ -71,8 +74,8 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
     /** Ziele für das „[[“-Menü (`STATE.activePages()`); erst beim ersten Öffnen gelesen. */
     val linkPages: StateFlow<List<PageSummary>?> by lazy { store.query(Touches.pagesMeta) { it.recentPages(UInt.MAX_VALUE) } }
 
-    private val undoStack = ArrayDeque<List<MdBlock>>()
-    private val redoStack = ArrayDeque<List<MdBlock>>()
+    /** Kern-Sitzung zu [blocks], angelegt bei der ersten Änderung; `null` = noch kein Verlauf. */
+    private var editSession: MdEditSession? = null
     private var lastEdit = 0L
     private var nonce = 0
     internal var cursor = 0
@@ -126,7 +129,7 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
                 val parsed = withContext(Dispatchers.Default) { mdKeepIds(shown, markdownToBlocks(content)) }
                 if (idle() && blocks === shown) {
                     blocks = parsed; lastMarkdown = content
-                    undoStack.clear(); redoStack.clear(); updateHistoryFlags()
+                    editSession = null; updateHistoryFlags()
                     if (active != null && blocks.none { it.id == active?.id }) active = null
                 }
             }
@@ -215,32 +218,66 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
         if (!loaded) return
         val old = blocks
         val new = change(old)
-        if (new == old) return
-        val now = SystemClock.uptimeMillis()
-        if (structural || now - lastEdit > COALESCE_MS || undoStack.isEmpty()) {
-            undoStack.addLast(old)
-            if (undoStack.size > MAX_HISTORY) undoStack.removeFirst()
-        }
-        redoStack.clear()
-        lastEdit = now
+        val patch = patchBetween(old, new) ?: return
+        val core = session()
+        // Passt der Stand nicht (dürfte nie vorkommen), gilt der der App.
+        if (!core.splice(old.size.toUInt(), patch, !structural, now(), "")) core.replace(new, true)
+        changed(new)
+        lastEdit = SystemClock.uptimeMillis()
+    }
+
+    private fun session() = editSession ?: MdEditSession(blocks).also { editSession = it }
+
+    private fun now() = SystemClock.uptimeMillis().toDouble()
+
+    private fun changed(new: List<MdBlock>) {
         blocks = new
         contentRev++
         updateHistoryFlags()
         scheduleSave()
     }
 
-    private fun updateHistoryFlags() { canUndo = undoStack.isNotEmpty(); canRedo = redoStack.isNotEmpty() }
+    /**
+     * Tastendruck oder Menübefehl nach den Regeln des Kerns (core/impala-markdown/src/ops.rs, gleich in
+     * allen Versionen). `true`, wenn sich etwas geändert hat; [moveFocus] setzt den Caret passend.
+     */
+    internal fun run(command: MdCommand, moveFocus: Boolean = true): Boolean {
+        if (!loaded) return false
+        val edit = session().run(command, now())
+        edit.patch?.let { changed(blocks.patched(it)); lastEdit = SystemClock.uptimeMillis() }
+        if (moveFocus) edit.focus?.let(::moveCaret)
+        if (active?.let { a -> blocks.none { it.id == a.id } } == true) active = null
+        return edit.patch != null
+    }
 
-    fun undo() = step(undoStack, redoStack)
-    fun redo() = step(redoStack, undoStack)
+    private fun moveCaret(focus: MdFocus) {
+        when (focus) {
+            is MdFocus.Text -> activate(focus.id, EditMode.Text, focus.offset.toInt())
+            is MdFocus.End -> focusEndOf(focus.id)
+            is MdFocus.Inside -> focusEndOf(focus.id)
+            is MdFocus.Select -> activate(focus.id, EditMode.Select, 0)
+            is MdFocus.Summary -> activate(focus.id, EditMode.Select, 0)
+        }
+    }
 
-    private fun step(from: ArrayDeque<List<MdBlock>>, to: ArrayDeque<List<MdBlock>>) {
-        val target = from.removeLastOrNull() ?: return
-        to.addLast(blocks)
-        blocks = target
-        contentRev++; lastEdit = 0
-        updateHistoryFlags()
-        scheduleSave()
+    /** Ans Textende; Blöcke ohne eigenes Textfeld werden ausgewählt. */
+    private fun focusEndOf(id: String) {
+        val b = blocks.firstOrNull { it.id == id } ?: return
+        if (b.isText()) activate(id, EditMode.Text, b.text().length) else activate(id, EditMode.Select, 0)
+    }
+
+    private fun updateHistoryFlags() {
+        canUndo = editSession?.peek(false) != null
+        canRedo = editSession?.peek(true) != null
+    }
+
+    fun undo() = step(redo = false)
+    fun redo() = step(redo = true)
+
+    private fun step(redo: Boolean) {
+        val step = editSession?.step(redo, "") ?: return
+        changed(blocks.patched(step.patch))
+        lastEdit = 0
         active?.let { a -> if (blocks.none { it.id == a.id }) active = null else activate(a.id, a.mode, cursor) }
     }
 
@@ -304,72 +341,17 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
         list.mapDeep(id) { b -> (b.kind as? MdBlockKind.Toggle)?.let { b.copy(kind = it.copy(open = !it.open)) } ?: b }
     }
 
-    /** Enter (oder eingefügte Zeilen): der Text des Blocks wird auf [lines] aufgeteilt. */
-    fun split(id: String, lines: List<String>) {
-        val i = blocks.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
-        val b = blocks[i]
-        val emptyBreak = lines.size == 2 && lines[0].isEmpty() && lines[1].isEmpty()
-        if (emptyBreak && (b.kind is MdBlockKind.ListItem || b.kind is MdBlockKind.Quote)) {
-            // Enter in leerer Zeile beendet die Liste bzw. rückt aus.
-            val outdent = (b.kind as? MdBlockKind.ListItem)?.indent?.let { it > 0u } == true
-            mutate(true) { list -> list.map { if (it.id == id) (if (outdent) it.withIndent(-1) else it.convertTo(BlockType.Text)) else it } }
-            activate(id, EditMode.Text, 0)
-            return
-        }
-        if (lines.size == 2 && lines[0].isEmpty() && lines[1].isNotEmpty()) {
-            // Enter am Anfang eines Blocks mit Text: leerer Block DARÜBER, der Block selbst bleibt (editor-keys.js).
-            // Sonst wanderte der Text nach unten: eine Überschrift verlor ihre Art, ein To-do seinen Haken.
-            val above = if (b.kind is MdBlockKind.ListItem) b.continuation().withText("") else paragraph()
-            mutate(true) { list -> list.take(i) + above + b.withText(lines[1]) + list.drop(i + 1) }
-            activate(id, EditMode.Text, 0)
-            return
-        }
-        var prev = b.withText(lines.first())
-        val tail = lines.drop(1).map { line -> prev.continuation().withText(line).also { prev = it } }
-        mutate(true) { list -> list.take(i) + b.withText(lines.first()) + tail + list.drop(i + 1) }
-        activate(tail.last().id, EditMode.Text, if (lines.size == 2) 0 else tail.last().text().length)
-    }
+    /**
+     * Enter (oder eingefügte Zeilen): der Text des Blocks wird auf [lines] aufgeteilt; [tail] Zeichen der
+     * letzten Zeile stehen hinter dem Caret.
+     */
+    fun split(id: String, lines: List<String>, tail: Int) = run(MdCommand.Split(id, lines, tail.coerceAtLeast(0).toUInt()))
 
-    /** Rücktaste am Blockanfang: erst zum Absatz machen/ausrücken, dann mit dem vorigen verschmelzen. */
-    fun backspaceAtStart(id: String) {
-        val i = blocks.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
-        val b = blocks[i]
-        val k = b.kind
-        // Codeblock mit Inhalt bleibt (handleCodeKeys in editor-keys.js): erst ein leerer wird zu Text.
-        if (k is MdBlockKind.Code && b.text().isNotEmpty()) return
-        if (k is MdBlockKind.ListItem && k.indent > 0u) {
-            mutate(true) { list -> list.map { if (it.id == id) it.withIndent(-1) else it } }
-            activate(id, EditMode.Text, 0)
-        } else if (b.type() != BlockType.Text) {
-            mutate(true) { list -> list.map { if (it.id == id) it.convertTo(BlockType.Text) else it } }
-            activate(id, EditMode.Text, 0)
-        } else if (i > 0) {
-            val prev = blocks[i - 1]
-            val prevCode = prev.kind is MdBlockKind.Code
-            if (prev.isText() && !prevCode) {
-                val join = prev.text().length
-                mutate(true) { list -> list.take(i - 1) + prev.withText(prev.text() + b.text()) + list.drop(i + 1) }
-                activate(prev.id, EditMode.Text, join)
-            } else {
-                // Vorgänger ist Code oder Struktur (editor-keys.js): Text wandert nicht hinein; ein leerer
-                // Absatz verschwindet, der Caret geht ans Code-Ende bzw. der Block wird ausgewählt.
-                if (b.text().isEmpty()) mutate(true) { list -> list.filterNot { it.id == id } }
-                if (prevCode) activate(prev.id, EditMode.Text, prev.text().length)
-                else activate(prev.id, EditMode.Select, 0)
-            }
-        }
-    }
+    /** Rücktaste am Blockanfang. */
+    fun backspaceAtStart(id: String) = run(MdCommand.Backspace(id))
 
     fun indent(id: String, delta: Int) {
-        // Einrücken nur unter einen Listenpunkt, höchstens eine Ebene tiefer als er (Notion-Regel, editor-keys.js).
-        if (delta > 0) {
-            val i = blocks.indexOfFirst { it.id == id }
-            val own = (blocks.getOrNull(i)?.kind as? MdBlockKind.ListItem)?.indent ?: return
-            val prev = blocks.getOrNull(i - 1)?.kind as? MdBlockKind.ListItem ?: return
-            if (own > prev.indent) return
-        }
-        mutate(true) { list -> list.map { if (it.id == id) it.withIndent(delta) else it } }
-        active?.let { activate(it.id, it.mode, cursor) }
+        if (run(MdCommand.Indent(id, delta))) active?.let { activate(it.id, it.mode, cursor) }
     }
 
     fun convert(type: BlockType) {
@@ -385,12 +367,7 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
     }
 
     fun deleteActive() {
-        val a = active ?: return
-        val i = blocks.indexOfFirst { it.id == a.id }
-        if (i < 0) return
-        mutate(true) { list -> list.filterIndexed { n, _ -> n != i } }
-        val near = blocks.getOrNull(i - 1)?.takeIf { it.isText() }
-        if (near != null) activate(near.id, EditMode.Text, near.text().length) else active = null
+        active?.let { run(MdCommand.Delete(it.id)) }
     }
 
     /** Offener Rohtext-Entwurf: Block-ID, Text beim Öffnen, aktueller Text. */
@@ -427,7 +404,5 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
         const val MAX_RETRIES = 5
         /** Ein Schreibweg für alle Editor-Seiten: Schreibvorgänge laufen in Aufrufreihenfolge. */
         val writer = Dispatchers.IO.limitedParallelism(1)
-        const val COALESCE_MS = 900L
-        const val MAX_HISTORY = 100
     }
 }

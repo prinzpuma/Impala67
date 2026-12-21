@@ -385,7 +385,7 @@ extension NoteModel {
         case .down: if menuOpen { moveMenuSelection(1) } else { focusNeighbor(id, 1) }
         case .escape: if menuOpen { dismissMenu() } else { endEditing() }
         case .softBreak: insertAtCaret(id, "\n")
-        case .deleteForward: joinNext(id)
+        case .deleteForward: run(.mergeNext(id: id), on: id)
         case .format(let f): format(f)
         case .link: askLink()
         case .undo: undo()
@@ -435,22 +435,12 @@ extension NoteModel {
         }
     }
 
-    /// Entf am Blockende: den nächsten Textblock anhängen.
-    private func joinNext(_ id: String) {
-        guard let (sib, i) = place(id), let next = sib[safe: i + 1], next.isText, !next.isCode, !sib[i].isCode else { return }
-        let b = sib[i]
-        let join = (b.text as NSString).length
-        let merged = b.withText(b.text + next.text)
-        mutateSiblings(of: id) { list in Array(list[..<i]) + [merged] + Array(list[(i + 2)...]) }
-        activate(id, at: join)
-    }
-
     // MARK: Blockmenü
 
     /// Block um eine Stelle verschieben (Strg+Shift+↑/↓, Kontextmenü).
     func moveBlock(_ id: String, _ delta: Int) {
-        guard let (_, i) = place(id) else { return }
-        move(id, to: i + delta + (delta > 0 ? 1 : 0))
+        run(.move(id: id, delta: Int32(delta)), on: id)
+        if activeId == id { activate(id, at: caret) }
     }
 
     /// Block vor die Stelle `target` seiner Liste setzen (0…count; Ziehen mit dem Griff).
@@ -467,11 +457,9 @@ extension NoteModel {
         if activeId == id { activate(id, at: caret) }
     }
 
-    /// Kopie direkt darunter; über Markdown, damit auch verschachtelte Blöcke neue IDs bekommen.
+    /// Kopie direkt darunter; auch verschachtelte Blöcke bekommen neue IDs.
     func duplicate(_ id: String) {
-        guard let (sib, i) = place(id) else { return }
-        let copy = markdownToBlocks(markdown: blocksToMarkdown(blocks: [sib[i]]))
-        mutateSiblings(of: id) { list in Array(list[...i]) + copy + Array(list[(i + 1)...]) }
+        run(.duplicate(id: id), on: id)
     }
 
     /// Farbe setzen: Text- und Hintergrundfarbe schließen sich aus; nil entfernt beide.

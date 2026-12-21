@@ -2,8 +2,8 @@ import Foundation
 import Observation
 
 /// Zustand einer offenen Notiz wie `EditorViewModel.kt`: Blöcke aus `markdownToBlocks`, aktiver Block,
-/// Verlauf, entprelltes Speichern über `updatePage`. Parsen und Schreiben des Markdowns macht der Kern;
-/// hier liegen nur die Block-Operationen der Bedienung (Enter teilt, Rücktaste verschmilzt, Umwandeln).
+/// entprelltes Speichern über `updatePage`. Parsen und Schreiben des Markdowns, Tastenregeln (Enter,
+/// Rücktaste, Einrücken …) und Verlauf macht der Kern (`MdEditSession`).
 @MainActor @Observable
 final class NoteModel {
     let pageId: String
@@ -17,13 +17,10 @@ final class NoteModel {
     private(set) var cursor: Int?
     /// Zählt bei jedem Aktivieren hoch, damit das Eingabefeld den Fokus (neu) setzt.
     private(set) var focusToken = 0
-    /// Ein Verlaufsschritt; `title` nur, wenn der Schritt auch den Titel änderte (Version wiederherstellen).
-    private struct Step {
-        var blocks: [MdBlock]
-        var title: String?
-    }
-    private var undoStack: [Step] = []
-    private var redoStack: [Step] = []
+    /// Kern-Sitzung zu `blocks`, angelegt bei der ersten Änderung; nil = noch kein Verlauf.
+    @ObservationIgnored private var editSession: MdEditSession?
+    private(set) var canUndo = false
+    private(set) var canRedo = false
     /// Mehrfach ausgewählte (oberste) Blöcke (NoteCommands.swift „Mehrere Blöcke“).
     var picked: Set<String> = []
 
@@ -90,8 +87,6 @@ final class NoteModel {
     /// Nur Anzeige (Lernkarten): Änderungen bleiben im Speicher, nichts geht in den Kern.
     @ObservationIgnored private var readOnly = false
 
-    var canUndo: Bool { !undoStack.isEmpty }
-    var canRedo: Bool { !redoStack.isEmpty }
     var activeBlock: MdBlock? { activeId.flatMap { blocks.deep($0) } }
     /// Nur Anzeige (Lernkarten, Chat): kein Antippen zum Bearbeiten, kein Blockmenü.
     var isReadOnly: Bool { readOnly }
@@ -166,8 +161,8 @@ final class NoteModel {
             // Fremder Stand: kein Rückgängig-Schritt – „Rückgängig“ machte sonst die Änderung des anderen Geräts weg.
             // Unveränderte Blöcke behalten ihre IDs: das Eingabefeld des bearbeiteten Blocks bleibt.
             blocks = mdKeepIds(old: blocks, new: markdownToBlocks(markdown: page.content))
-            undoStack = []
-            redoStack = []
+            editSession = nil
+            updateHistoryFlags()
             if let a = activeId, blocks.deep(a) == nil { activeId = nil }
         }
     }
@@ -252,32 +247,78 @@ final class NoteModel {
     /// `textOnly`: nur Text geändert (Tippen) – Blockarten und damit Listennummern bleiben.
     func mutate(structural: Bool, textOnly: Bool = false, _ change: ([MdBlock]) -> [MdBlock]) {
         let next = change(blocks)
-        guard next != blocks else { return }
-        let now = Date()
-        // Wie `checkpoint` in editor.js: Tippen bis zu einer Pause von 700 ms ist ein Schritt, Struktur sofort.
-        if structural || now.timeIntervalSince(lastEdit) > 0.7 {
-            undoStack.append(Step(blocks: blocks))
-            if undoStack.count > 100 { undoStack.removeFirst() }
-        }
-        redoStack.removeAll()
+        guard let patch = MdPatch(old: blocks, new: next) else { return }
+        report(patch, next, typing: !structural)
+        changed(next, textOnly: textOnly)
+    }
+
+    private var session: MdEditSession {
+        if let s = editSession { return s }
+        let s = MdEditSession(blocks: blocks)
+        editSession = s
+        return s
+    }
+
+    private var nowMs: Double { ProcessInfo.processInfo.systemUptime * 1000 }
+
+    /// Eigene Änderung an die Sitzung melden, solange `blocks` noch der alte Stand ist.
+    private func report(_ patch: MdPatch, _ next: [MdBlock], typing: Bool, meta: String = "") {
+        let ok = session.splice(len: UInt32(blocks.count), patch: patch, typing: typing, nowMs: nowMs, meta: meta)
+        // Passt der Stand nicht (dürfte nie vorkommen), gilt der der App.
+        if !ok { session.replace(blocks: next, keepHistory: true) }
+    }
+
+    private func changed(_ next: [MdBlock], textOnly: Bool = false) {
         if !textOnly { numbersCache = nil }
         blocks = next
-        lastEdit = now
+        lastEdit = Date()
         dirtyContent = true
+        updateHistoryFlags()
         scheduleSave()
+    }
+
+    private func updateHistoryFlags() {
+        canUndo = editSession?.peek(redo: false) != nil
+        canRedo = editSession?.peek(redo: true) != nil
+    }
+
+    /// Tastendruck oder Menübefehl am Block `id` nach den Regeln des Kerns (core/impala-markdown/src/ops.rs,
+    /// gleich in allen Versionen). `moveFocus`: Caret danach passend setzen.
+    @discardableResult
+    func run(_ command: MdCommand, on id: String, moveFocus: Bool = true) -> MdEdit {
+        let below = place(id).flatMap { $0.list[safe: $0.index + 1] }
+        let edit = session.run(command: command, nowMs: nowMs)
+        if let patch = edit.patch {
+            var next = blocks
+            next.apply(patch)
+            changed(next)
+        }
+        if moveFocus { moveCaret(edit.focus) }
+        // Der bearbeitete Block ist weg und es gab kein Ziel mit Eingabefeld (Bild, Trennlinie …).
+        if let a = activeId, blocks.deep(a) == nil {
+            if moveFocus, let below, below.isEditable, blocks.deep(below.id) != nil { activate(below.id, at: 0) } else { endEditing() }
+        }
+        return edit
+    }
+
+    private func moveCaret(_ focus: MdFocus?) {
+        switch focus {
+        case .text(let id, let offset): activate(id, at: Int(offset))
+        case .end(let id): activate(id, at: nil)
+        case .inside(let id):
+            if let b = blocks.deep(id), let target = [b].lastEditable { activate(target.id, at: nil) }
+        case .summary, .select, nil: break
+        }
     }
 
     /// Älteren Stand aus dem Seitenverlauf übernehmen: neuer Stand im Kern, Rückgängig holt den alten zurück.
     func restoreVersion(title newTitle: String, content: String) {
         let next = markdownToBlocks(markdown: content)
-        undoStack.append(Step(blocks: blocks, title: newTitle != title ? title : nil))
-        if undoStack.count > 100 { undoStack.removeFirst() }
-        redoStack.removeAll()
+        let patch = MdPatch(old: blocks, new: next) ?? MdPatch(from: 0, removed: 0, blocks: [])
+        report(patch, next, typing: false, meta: newTitle != title ? Self.titleMark + title : "")
         activeId = nil
         menu = nil
-        numbersCache = nil
-        blocks = next
-        dirtyContent = true
+        changed(next)
         if newTitle != title {
             title = newTitle
             dirtyTitle = true
@@ -286,31 +327,27 @@ final class NoteModel {
         flush()
     }
 
-    func undo() {
-        guard let prev = undoStack.popLast() else { return }
-        redoStack.append(Step(blocks: blocks, title: prev.title == nil ? nil : title))
-        restore(prev)
-    }
+    /// Kennzeichen im `meta` eines Schritts, der auch den Titel änderte; dahinter steht der Titel.
+    private static let titleMark = "titel:"
 
-    func redo() {
-        guard let next = redoStack.popLast() else { return }
-        undoStack.append(Step(blocks: blocks, title: next.title == nil ? nil : title))
-        restore(next)
-    }
+    func undo() { step(redo: false) }
 
-    private func restore(_ step: Step) {
-        let list = step.blocks
-        numbersCache = nil
-        blocks = list
-        if let t = step.title, t != title {
-            title = t
+    func redo() { step(redo: true) }
+
+    private func step(redo: Bool) {
+        guard let s = editSession, let meta = s.peek(redo: redo) else { return }
+        let withTitle = meta.hasPrefix(Self.titleMark)
+        guard let step = s.step(redo: redo, meta: withTitle ? Self.titleMark + title : "") else { return }
+        var next = blocks
+        next.apply(step.patch)
+        changed(next)
+        lastEdit = .distantPast
+        if withTitle {
+            title = String(meta.dropFirst(Self.titleMark.count))
             dirtyTitle = true
         }
-        lastEdit = .distantPast
-        dirtyContent = true
-        scheduleSave()
         if let a = activeId {
-            if list.deep(a) != nil { activate(a, at: nil) } else { activeId = nil }
+            if blocks.deep(a) != nil { activate(a, at: nil) } else { activeId = nil }
         }
     }
 
@@ -442,88 +479,20 @@ final class NoteModel {
     /// Enter (oder eingefügte Zeilen): der Text des Blocks wird auf `lines` aufgeteilt. `caretFromEnd`: so
     /// viele UTF-16-Zeichen stehen hinter dem Caret (er landet im letzten Teil davor).
     func split(_ id: String, lines: [String], caretFromEnd: Int = 0) {
-        guard let (sib, i) = place(id), let firstLine = lines.first else { return }
-        let b = sib[i]
-        let emptyEnter = lines.count == 2 && lines[0].isEmpty && lines[1].isEmpty
-        if lines.count == 2, lines[0].isEmpty, !lines[1].isEmpty {
-            // Enter am Anfang eines Blocks mit Text: leerer Block DARÜBER, der Block selbst bleibt
-            // (editor-keys.js). Sonst wanderte der Text in einen Absatz darunter – eine Überschrift verlor
-            // ihre Art, ein erledigtes To-do seinen Haken, beide ihre Farbe.
-            let above: MdBlock
-            if case .listItem = b.kind { above = b.continuation().withText("") } else { above = .paragraph() }
-            let same = b.withText(lines[1])
-            mutateSiblings(of: id) { list in Array(list[..<i]) + [above, same] + Array(list[(i + 1)...]) }
-            activate(id, at: 0)
-            return
-        }
-        if emptyEnter, b.isListOrQuote {
-            // Enter in leerer Zeile beendet die Liste bzw. rückt aus.
-            let outdent = b.indent > 0
-            mutate(structural: true) { list in
-                list.mapDeep(id) { outdent ? $0.indented(-1) : $0.converted(to: .text) }
-            }
-            activate(id, at: 0)
-            return
-        }
-        if emptyEnter, b.type == .text, sib.count > 1, i == sib.count - 1, let box = blocks.container(of: id) {
-            // Enter im leeren letzten Absatz eines Callouts/Toggles bzw. einer Spalte: dahinter weiterschreiben.
-            mutate(structural: true) { list in
-                list.withSiblings(of: id) { l in l.filter { $0.id != id } }
-                    .withSiblings(of: box.id) { l in
-                        guard let j = l.firstIndex(where: { $0.id == box.id }) else { return l }
-                        return Array(l[...j]) + [b] + Array(l[(j + 1)...])
-                    }
-            }
-            activate(id, at: 0)
-            return
-        }
-        let head = b.withText(firstLine)
-        var prev = b
-        var tail: [MdBlock] = []
-        for line in lines.dropFirst() {
-            let next = prev.continuation().withText(line)
-            tail.append(next)
-            prev = next
-        }
-        guard let last = tail.last else { return }
-        mutateSiblings(of: id) { list in Array(list[..<i]) + [head] + tail + Array(list[(i + 1)...]) }
-        activate(last.id, at: max(0, last.text.utf16.count - caretFromEnd))
+        run(.split(id: id, lines: lines, tail: UInt32(max(0, caretFromEnd))), on: id)
     }
 
-    /// Rücktaste am Blockanfang: erst ausrücken bzw. zum Absatz machen, dann mit dem vorigen verschmelzen.
+    /// Rücktaste am Blockanfang.
     func backspaceAtStart(_ id: String) {
         guard let (sib, i) = place(id) else { return }
-        let b = sib[i]
-        guard b.isText else { return }
-        // Codeblock mit Inhalt bleibt (handleCodeKeys in web/editor-keys.js): erst ein leerer wird zu Text.
-        if b.isCode, !b.text.isEmpty { return }
-        if b.indent > 0 {
-            mutate(structural: true) { list in list.mapDeep(id) { $0.indented(-1) } }
-        } else if b.type != .text {
-            mutate(structural: true) { list in list.mapDeep(id) { $0.converted(to: .text) } }
-            activate(id, at: 0)
-        } else if i > 0 {
-            let prev = sib[i - 1]
-            if prev.isText, !prev.isCode {
-                let join = prev.text.utf16.count
-                let merged = prev.withText(prev.text + b.text)
-                mutateSiblings(of: id) { list in Array(list[..<(i - 1)]) + [merged] + Array(list[(i + 1)...]) }
-                activate(prev.id, at: join)
-            } else if b.text.isEmpty {
-                delete(id)
-            } else if prev.isCode {
-                // Text nie in einen Codeblock ziehen (wie editor-keys.js): nur ans Code-Ende springen.
-                activate(prev.id, at: prev.text.utf16.count)
-            }
-        } else if b.text.isEmpty, sib.count > 1 {
-            // Leerer erster Kind-Absatz: entfernen, weiter im nächsten.
-            delete(id)
-        }
+        let edit = run(.backspace(id: id), on: id)
+        // Die PWA springt hier in den Toggle-Titel; ohne Eingabefeld dafür fällt nur der leere Absatz weg.
+        if case .summary = edit.focus, sib.count > 1, sib[i].text.trimmingCharacters(in: .whitespaces).isEmpty { delete(id) }
     }
 
     func indent(_ delta: Int) {
         guard let id = activeId else { return }
-        mutate(structural: true) { list in list.mapDeep(id) { $0.indented(delta) } }
+        run(.indent(id: id, delta: Int32(delta)), on: id)
     }
 
     func convert(_ type: BlockType) {
@@ -572,16 +541,7 @@ final class NoteModel {
     }
 
     func delete(_ id: String) {
-        guard let (sib, i) = place(id) else { return }
-        mutateSiblings(of: id) { list in list.filter { $0.id != id } }
-        guard activeId == id else { return }
-        if i > 0, sib[i - 1].isText {
-            activate(sib[i - 1].id, at: nil)
-        } else if i + 1 < sib.count, sib[i + 1].isText {
-            activate(sib[i + 1].id, at: 0)
-        } else {
-            activeId = nil
-        }
+        run(.delete(id: id), on: id, moveFocus: activeId == id)
     }
 
     /// Markdown eines Blocks für die Rohtext-Bearbeitung (Tabellen, Callouts, Bilder …).

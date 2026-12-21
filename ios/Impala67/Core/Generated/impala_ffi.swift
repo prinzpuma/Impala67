@@ -7161,6 +7161,219 @@ public func FfiConverterTypeImpalaCore_lower(_ value: ImpalaCore) -> UnsafeMutab
 
 
 /**
+ * Die App hält ihre angezeigten Blöcke selbst, meldet Änderungen mit [`MdEditSession::splice`] und wendet
+ * die [`MdPatch`]es aus Befehlen und Verlauf an. Zeiten in Millisekunden einer stetigen Uhr.
+ */
+public protocol MdEditSessionProtocol: AnyObject, Sendable {
+    
+    /**
+     * `meta` des nächsten Schritts, ohne ihn zu gehen; `None`, wenn es keinen gibt.
+     */
+    func peek(redo: Bool)  -> String?
+    
+    /**
+     * Stand neu setzen (Änderung von außen). Ohne `keep_history` ist der Verlauf danach leer: „Rückgängig“
+     * machte sonst die Änderung des anderen Geräts weg.
+     */
+    func replace(blocks: [MdBlock], keepHistory: Bool) 
+    
+    func run(command: MdCommand, nowMs: Double)  -> MdEdit
+    
+    /**
+     * Änderung der App melden; `len` ist die Blockzahl davor. `false`: Stand passt nicht, dann
+     * [`MdEditSession::replace`] aufrufen. `typing`: Texteingabe, in kurzer Folge ein Schritt.
+     */
+    func splice(len: UInt32, patch: MdPatch, typing: Bool, nowMs: Double, meta: String)  -> Bool
+    
+    /**
+     * Rückgängig bzw. Wiederholen; `meta` beschreibt den jetzigen Stand.
+     */
+    func step(redo: Bool, meta: String)  -> MdHistoryStep?
+    
+}
+/**
+ * Die App hält ihre angezeigten Blöcke selbst, meldet Änderungen mit [`MdEditSession::splice`] und wendet
+ * die [`MdPatch`]es aus Befehlen und Verlauf an. Zeiten in Millisekunden einer stetigen Uhr.
+ */
+open class MdEditSession: MdEditSessionProtocol, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_impala_ffi_fn_clone_mdeditsession(self.pointer, $0) }
+    }
+public convenience init(blocks: [MdBlock]) {
+    let pointer =
+        try! rustCall() {
+    uniffi_impala_ffi_fn_constructor_mdeditsession_new(
+        FfiConverterSequenceTypeMdBlock.lower(blocks),$0
+    )
+}
+    self.init(unsafeFromRawPointer: pointer)
+}
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_impala_ffi_fn_free_mdeditsession(pointer, $0) }
+    }
+
+    
+
+    
+    /**
+     * `meta` des nächsten Schritts, ohne ihn zu gehen; `None`, wenn es keinen gibt.
+     */
+open func peek(redo: Bool) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_mdeditsession_peek(self.uniffiClonePointer(),
+        FfiConverterBool.lower(redo),$0
+    )
+})
+}
+    
+    /**
+     * Stand neu setzen (Änderung von außen). Ohne `keep_history` ist der Verlauf danach leer: „Rückgängig“
+     * machte sonst die Änderung des anderen Geräts weg.
+     */
+open func replace(blocks: [MdBlock], keepHistory: Bool)  {try! rustCall() {
+    uniffi_impala_ffi_fn_method_mdeditsession_replace(self.uniffiClonePointer(),
+        FfiConverterSequenceTypeMdBlock.lower(blocks),
+        FfiConverterBool.lower(keepHistory),$0
+    )
+}
+}
+    
+open func run(command: MdCommand, nowMs: Double) -> MdEdit  {
+    return try!  FfiConverterTypeMdEdit_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_mdeditsession_run(self.uniffiClonePointer(),
+        FfiConverterTypeMdCommand_lower(command),
+        FfiConverterDouble.lower(nowMs),$0
+    )
+})
+}
+    
+    /**
+     * Änderung der App melden; `len` ist die Blockzahl davor. `false`: Stand passt nicht, dann
+     * [`MdEditSession::replace`] aufrufen. `typing`: Texteingabe, in kurzer Folge ein Schritt.
+     */
+open func splice(len: UInt32, patch: MdPatch, typing: Bool, nowMs: Double, meta: String) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_mdeditsession_splice(self.uniffiClonePointer(),
+        FfiConverterUInt32.lower(len),
+        FfiConverterTypeMdPatch_lower(patch),
+        FfiConverterBool.lower(typing),
+        FfiConverterDouble.lower(nowMs),
+        FfiConverterString.lower(meta),$0
+    )
+})
+}
+    
+    /**
+     * Rückgängig bzw. Wiederholen; `meta` beschreibt den jetzigen Stand.
+     */
+open func step(redo: Bool, meta: String) -> MdHistoryStep?  {
+    return try!  FfiConverterOptionTypeMdHistoryStep.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_mdeditsession_step(self.uniffiClonePointer(),
+        FfiConverterBool.lower(redo),
+        FfiConverterString.lower(meta),$0
+    )
+})
+}
+    
+
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMdEditSession: FfiConverter {
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = MdEditSession
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> MdEditSession {
+        return MdEditSession(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: MdEditSession) -> UnsafeMutableRawPointer {
+        return value.uniffiClonePointer()
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MdEditSession {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: MdEditSession, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMdEditSession_lift(_ pointer: UnsafeMutableRawPointer) throws -> MdEditSession {
+    return try FfiConverterTypeMdEditSession.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMdEditSession_lower(_ value: MdEditSession) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeMdEditSession.lower(value)
+}
+
+
+
+
+
+
+/**
  * Semantischer Index und Suche über die Seiten von [`ImpalaCore`]. Alle Methoden blockieren
  * (Netz bzw. Modell): aus einem Hintergrund-Thread rufen.
  */
@@ -18182,6 +18395,152 @@ public func FfiConverterTypeMdBlock_lower(_ value: MdBlock) -> RustBuffer {
 
 
 /**
+ * Ohne `patch` hat sich nichts geändert, ohne `focus` bleibt der Caret.
+ */
+public struct MdEdit {
+    public var patch: MdPatch?
+    public var focus: MdFocus?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(patch: MdPatch?, focus: MdFocus?) {
+        self.patch = patch
+        self.focus = focus
+    }
+}
+
+#if compiler(>=6)
+extension MdEdit: Sendable {}
+#endif
+
+
+extension MdEdit: Equatable, Hashable {
+    public static func ==(lhs: MdEdit, rhs: MdEdit) -> Bool {
+        if lhs.patch != rhs.patch {
+            return false
+        }
+        if lhs.focus != rhs.focus {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(patch)
+        hasher.combine(focus)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMdEdit: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MdEdit {
+        return
+            try MdEdit(
+                patch: FfiConverterOptionTypeMdPatch.read(from: &buf), 
+                focus: FfiConverterOptionTypeMdFocus.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: MdEdit, into buf: inout [UInt8]) {
+        FfiConverterOptionTypeMdPatch.write(value.patch, into: &buf)
+        FfiConverterOptionTypeMdFocus.write(value.focus, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMdEdit_lift(_ buf: RustBuffer) throws -> MdEdit {
+    return try FfiConverterTypeMdEdit.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMdEdit_lower(_ value: MdEdit) -> RustBuffer {
+    return FfiConverterTypeMdEdit.lower(value)
+}
+
+
+/**
+ * Verlaufsschritt; `meta` ist der Text, den die App zu diesem Stand abgelegt hat.
+ */
+public struct MdHistoryStep {
+    public var patch: MdPatch
+    public var meta: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(patch: MdPatch, meta: String) {
+        self.patch = patch
+        self.meta = meta
+    }
+}
+
+#if compiler(>=6)
+extension MdHistoryStep: Sendable {}
+#endif
+
+
+extension MdHistoryStep: Equatable, Hashable {
+    public static func ==(lhs: MdHistoryStep, rhs: MdHistoryStep) -> Bool {
+        if lhs.patch != rhs.patch {
+            return false
+        }
+        if lhs.meta != rhs.meta {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(patch)
+        hasher.combine(meta)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMdHistoryStep: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MdHistoryStep {
+        return
+            try MdHistoryStep(
+                patch: FfiConverterTypeMdPatch.read(from: &buf), 
+                meta: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: MdHistoryStep, into buf: inout [UInt8]) {
+        FfiConverterTypeMdPatch.write(value.patch, into: &buf)
+        FfiConverterString.write(value.meta, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMdHistoryStep_lift(_ buf: RustBuffer) throws -> MdHistoryStep {
+    return try FfiConverterTypeMdHistoryStep.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMdHistoryStep_lower(_ value: MdHistoryStep) -> RustBuffer {
+    return FfiConverterTypeMdHistoryStep.lower(value)
+}
+
+
+/**
  * Lauf eines Textblocks; `start`/`end` in UTF-16 (Kotlin-/Swift-Indizes).
  */
 public struct MdInlineRun {
@@ -18391,6 +18750,87 @@ public func FfiConverterTypeMdInlineStyle_lift(_ buf: RustBuffer) throws -> MdIn
 #endif
 public func FfiConverterTypeMdInlineStyle_lower(_ value: MdInlineStyle) -> RustBuffer {
     return FfiConverterTypeMdInlineStyle.lower(value)
+}
+
+
+/**
+ * Ersetzt `removed` oberste Blöcke ab `from` durch `blocks`.
+ */
+public struct MdPatch {
+    public var from: UInt32
+    public var removed: UInt32
+    public var blocks: [MdBlock]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(from: UInt32, removed: UInt32, blocks: [MdBlock]) {
+        self.from = from
+        self.removed = removed
+        self.blocks = blocks
+    }
+}
+
+#if compiler(>=6)
+extension MdPatch: Sendable {}
+#endif
+
+
+extension MdPatch: Equatable, Hashable {
+    public static func ==(lhs: MdPatch, rhs: MdPatch) -> Bool {
+        if lhs.from != rhs.from {
+            return false
+        }
+        if lhs.removed != rhs.removed {
+            return false
+        }
+        if lhs.blocks != rhs.blocks {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(from)
+        hasher.combine(removed)
+        hasher.combine(blocks)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMdPatch: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MdPatch {
+        return
+            try MdPatch(
+                from: FfiConverterUInt32.read(from: &buf), 
+                removed: FfiConverterUInt32.read(from: &buf), 
+                blocks: FfiConverterSequenceTypeMdBlock.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: MdPatch, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.from, into: &buf)
+        FfiConverterUInt32.write(value.removed, into: &buf)
+        FfiConverterSequenceTypeMdBlock.write(value.blocks, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMdPatch_lift(_ buf: RustBuffer) throws -> MdPatch {
+    return try FfiConverterTypeMdPatch.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMdPatch_lower(_ value: MdPatch) -> RustBuffer {
+    return FfiConverterTypeMdPatch.lower(value)
 }
 
 
@@ -25402,6 +25842,279 @@ extension MdBlockKind: Equatable, Hashable {}
 
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Tastendruck oder Menübefehl an einem Block (auch in Callout, Toggle oder Spalte).
+ */
+
+public enum MdCommand {
+    
+    /**
+     * Enter bzw. eingefügte Zeilen; `tail`: UTF-16-Zeichen der letzten Zeile hinter dem Caret.
+     */
+    case split(id: String, lines: [String], tail: UInt32
+    )
+    /**
+     * Rücktaste am Blockanfang.
+     */
+    case backspace(id: String
+    )
+    /**
+     * Entf am Blockende.
+     */
+    case mergeNext(id: String
+    )
+    /**
+     * Einrücken (`1`) bzw. Ausrücken (`-1`).
+     */
+    case indent(id: String, delta: Int32
+    )
+    /**
+     * Um eine Stelle nach oben (`-1`) oder unten (`1`).
+     */
+    case move(id: String, delta: Int32
+    )
+    case duplicate(id: String
+    )
+    case delete(id: String
+    )
+}
+
+
+#if compiler(>=6)
+extension MdCommand: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMdCommand: FfiConverterRustBuffer {
+    typealias SwiftType = MdCommand
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MdCommand {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .split(id: try FfiConverterString.read(from: &buf), lines: try FfiConverterSequenceString.read(from: &buf), tail: try FfiConverterUInt32.read(from: &buf)
+        )
+        
+        case 2: return .backspace(id: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 3: return .mergeNext(id: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 4: return .indent(id: try FfiConverterString.read(from: &buf), delta: try FfiConverterInt32.read(from: &buf)
+        )
+        
+        case 5: return .move(id: try FfiConverterString.read(from: &buf), delta: try FfiConverterInt32.read(from: &buf)
+        )
+        
+        case 6: return .duplicate(id: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 7: return .delete(id: try FfiConverterString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: MdCommand, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .split(id,lines,tail):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(id, into: &buf)
+            FfiConverterSequenceString.write(lines, into: &buf)
+            FfiConverterUInt32.write(tail, into: &buf)
+            
+        
+        case let .backspace(id):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(id, into: &buf)
+            
+        
+        case let .mergeNext(id):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(id, into: &buf)
+            
+        
+        case let .indent(id,delta):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(id, into: &buf)
+            FfiConverterInt32.write(delta, into: &buf)
+            
+        
+        case let .move(id,delta):
+            writeInt(&buf, Int32(5))
+            FfiConverterString.write(id, into: &buf)
+            FfiConverterInt32.write(delta, into: &buf)
+            
+        
+        case let .duplicate(id):
+            writeInt(&buf, Int32(6))
+            FfiConverterString.write(id, into: &buf)
+            
+        
+        case let .delete(id):
+            writeInt(&buf, Int32(7))
+            FfiConverterString.write(id, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMdCommand_lift(_ buf: RustBuffer) throws -> MdCommand {
+    return try FfiConverterTypeMdCommand.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMdCommand_lower(_ value: MdCommand) -> RustBuffer {
+    return FfiConverterTypeMdCommand.lower(value)
+}
+
+
+extension MdCommand: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Wohin der Caret nach einem Befehl gehört.
+ */
+
+public enum MdFocus {
+    
+    /**
+     * Im Text an `offset` (UTF-16).
+     */
+    case text(id: String, offset: UInt32
+    )
+    /**
+     * Am Textende.
+     */
+    case end(id: String
+    )
+    /**
+     * Titel des Toggles.
+     */
+    case summary(id: String
+    )
+    /**
+     * Im letzten bearbeitbaren Teil dieses Strukturblocks.
+     */
+    case inside(id: String
+    )
+    /**
+     * Den obersten Block als Ganzes auswählen.
+     */
+    case select(id: String
+    )
+}
+
+
+#if compiler(>=6)
+extension MdFocus: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMdFocus: FfiConverterRustBuffer {
+    typealias SwiftType = MdFocus
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MdFocus {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .text(id: try FfiConverterString.read(from: &buf), offset: try FfiConverterUInt32.read(from: &buf)
+        )
+        
+        case 2: return .end(id: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 3: return .summary(id: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 4: return .inside(id: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 5: return .select(id: try FfiConverterString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: MdFocus, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case let .text(id,offset):
+            writeInt(&buf, Int32(1))
+            FfiConverterString.write(id, into: &buf)
+            FfiConverterUInt32.write(offset, into: &buf)
+            
+        
+        case let .end(id):
+            writeInt(&buf, Int32(2))
+            FfiConverterString.write(id, into: &buf)
+            
+        
+        case let .summary(id):
+            writeInt(&buf, Int32(3))
+            FfiConverterString.write(id, into: &buf)
+            
+        
+        case let .inside(id):
+            writeInt(&buf, Int32(4))
+            FfiConverterString.write(id, into: &buf)
+            
+        
+        case let .select(id):
+            writeInt(&buf, Int32(5))
+            FfiConverterString.write(id, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMdFocus_lift(_ buf: RustBuffer) throws -> MdFocus {
+    return try FfiConverterTypeMdFocus.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMdFocus_lower(_ value: MdFocus) -> RustBuffer {
+    return FfiConverterTypeMdFocus.lower(value)
+}
+
+
+extension MdFocus: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 
 public enum MdHeadingLevel {
     
@@ -27056,6 +27769,54 @@ fileprivate struct FfiConverterOptionTypeLearningSessionInfo: FfiConverterRustBu
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeMdHistoryStep: FfiConverterRustBuffer {
+    typealias SwiftType = MdHistoryStep?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeMdHistoryStep.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeMdHistoryStep.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeMdPatch: FfiConverterRustBuffer {
+    typealias SwiftType = MdPatch?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeMdPatch.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeMdPatch.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeMdShortcutResult: FfiConverterRustBuffer {
     typealias SwiftType = MdShortcutResult?
 
@@ -27368,6 +28129,30 @@ fileprivate struct FfiConverterOptionTypeHeftShapeGrip: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeMdFocus: FfiConverterRustBuffer {
+    typealias SwiftType = MdFocus?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeMdFocus.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeMdFocus.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionSequenceString: FfiConverterRustBuffer {
     typealias SwiftType = [String]?
 
@@ -27432,30 +28217,6 @@ fileprivate struct FfiConverterOptionSequenceTypeHourRate: FfiConverterRustBuffe
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterSequenceTypeHourRate.read(from: &buf)
-        default: throw UniffiInternalError.unexpectedOptionalTag
-        }
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-fileprivate struct FfiConverterOptionSequenceTypeMdBlock: FfiConverterRustBuffer {
-    typealias SwiftType = [MdBlock]?
-
-    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
-        guard let value = value else {
-            writeInt(&buf, Int8(0))
-            return
-        }
-        writeInt(&buf, Int8(1))
-        FfiConverterSequenceTypeMdBlock.write(value, into: &buf)
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
-        switch try readInt(&buf) as Int8 {
-        case 0: return nil
-        case 1: return try FfiConverterSequenceTypeMdBlock.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -30574,27 +31335,11 @@ public func markdownToBlocks(markdown: String) -> [MdBlock]  {
     )
 })
 }
-public func mdContinuationBlock(block: MdBlock, newId: String) -> [MdBlock]?  {
-    return try!  FfiConverterOptionSequenceTypeMdBlock.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_func_md_continuation_block(
-        FfiConverterTypeMdBlock_lower(block),
-        FfiConverterString.lower(newId),$0
-    )
-})
-}
 public func mdConvertBlock(block: MdBlock, targetType: String) -> MdBlock  {
     return try!  FfiConverterTypeMdBlock_lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_md_convert_block(
         FfiConverterTypeMdBlock_lower(block),
         FfiConverterString.lower(targetType),$0
-    )
-})
-}
-public func mdIndentBlock(block: MdBlock, delta: Int32) -> MdBlock  {
-    return try!  FfiConverterTypeMdBlock_lift(try! rustCall() {
-    uniffi_impala_ffi_fn_func_md_indent_block(
-        FfiConverterTypeMdBlock_lower(block),
-        FfiConverterInt32.lower(delta),$0
     )
 })
 }
@@ -31196,13 +31941,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_markdown_to_blocks() != 43341) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_func_md_continuation_block() != 19286) {
-        return InitializationResult.apiChecksumMismatch
-    }
     if (uniffi_impala_ffi_checksum_func_md_convert_block() != 26821) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_func_md_indent_block() != 65217) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_md_inline_runs() != 62833) {
@@ -32060,6 +32799,21 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_workspaces() != 45473) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_mdeditsession_peek() != 55231) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_mdeditsession_replace() != 2836) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_mdeditsession_run() != 53529) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_mdeditsession_splice() != 2862) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_mdeditsession_step() != 60656) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_semanticsearch_index_page() != 11084) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -32115,6 +32869,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_constructor_impalacore_open_in_memory() != 24123) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_constructor_mdeditsession_new() != 20112) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_constructor_semanticsearch_new() != 31129) {

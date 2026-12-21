@@ -8,6 +8,7 @@ mod analysis;
 mod card_transfer;
 mod clock;
 mod drive;
+mod edit_session;
 mod fach;
 mod graph;
 mod heft;

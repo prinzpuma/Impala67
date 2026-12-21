@@ -11,6 +11,7 @@ mod mime;
 mod ops;
 mod parse;
 mod serialize;
+mod session;
 mod slash;
 mod text;
 
@@ -20,6 +21,7 @@ pub use mime::mime_from_name;
 pub use ops::*;
 pub use parse::parse;
 pub use serialize::{serialize, serialize_block};
+pub use session::{Edit, EditSession, HISTORY_LIMIT, Patch, TYPING_PAUSE_MS};
 pub use slash::{EditorTrigger, SLASH_COMMANDS, SlashCommand, editor_trigger, slash_commands};
 pub use text::{card_text, excerpt, first_line, has_backlinks, links_to, page_link, plain_text, teaser, wiki_links};
 

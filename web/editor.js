@@ -5,6 +5,7 @@ import { DB } from "./db.js";
 import { RAG } from "./rag.js";
 import { HEFT } from "./heft.js";
 import { PDFS } from "./pdfs.js";
+import { CORE } from "./rust-core.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
 import { pageIcon } from "./icons.js";
 import {
@@ -19,7 +20,6 @@ import {
 	plainTextOf,
 	shortcutType,
 	turnIntoBlock,
-	listNumbers,
 	wrapMarkers,
 	editorTrigger,
 } from "./editor-markdown.js";
@@ -64,9 +64,10 @@ import { blockHtml, codeHtml, fileViewHtml, fileErrorHtml, markShortColumns } fr
 
 // Block-Editor (Notion-Stil). Wahrheit ist `blocks` (Blockobjekte); gespeichert wird Markdown
 // über STATE.dispatch("pageUpdate", { viaEditor: true }). Jeder Block ist ein eigenes
-// contenteditable. Undo/Redo ist app-eigen (Snapshots), NIE die Browser-History.
+// contenteditable. Undo/Redo ist app-eigen, NIE die Browser-History: Verlauf und Tastenregeln
+// (Enter, Rücktaste, Entf, Tab, Verschieben …) stehen im Kern (EditSession, core/impala-markdown).
 export const EDITOR = (() => {
-	const HISTORY_LIMIT = 200;
+	const TYPING_PAUSE = 700; // ms, wie TYPING_PAUSE_MS im Kern
 	// Verlauf nur für die letzten HISTORY_PAGES Seiten — vorher wuchs der Speicher in langen
 	// Sitzungen unbegrenzt (Schnappschüsse JEDER geöffneten Seite).
 	const HISTORY_PAGES = 3;
@@ -102,10 +103,9 @@ export const EDITOR = (() => {
 	// Stand, den der Editor selbst zuletzt geschrieben hat: unterscheidet EXTERNE Änderungen (Sync)
 	// von eigenen, ohne bei jedem Render die Seite zu serialisieren.
 	let lastSaved = "";
-	let histTimer = 0;
-	let histPending = false;
-	let histState = "";
-	let histFocus = null;
+	let session = null; // EditSession der offenen Seite
+	let sent = []; // JSON je oberstem Block, wie ihn die Sitzung kennt
+	let typedAt = -Infinity; // letzte Texteingabe, solange ihr Verlaufsschritt offen ist
 	let globalWired = false;
 	// PERF: Blockzugriff über Index statt Baumsuche — findContext lief bei JEDEM Tastendruck
 	// mehrfach rekursiv durch den ganzen Baum (Haupt-Ruckeln auf langen Seiten). Tippen ändert
@@ -116,9 +116,7 @@ export const EDITOR = (() => {
 	let scratchDiv = null;
 
 	const ownPending = new Map(); // pageId → Zahl eigener, noch nicht angewandter pageUpdate-Dispatches
-	const undoStacks = {};
-	const redoStacks = {};
-	const histPages = [];
+	const sessions = new Map(); // pageId → EditSession, zuletzt geöffnete am Ende
 	// mount() läuft für denselben Host mehrfach. Doppelte Listener erzeugten doppelte Mutationen
 	// und eine History, die scheinbar zufällig Schritte überspringt.
 	const wiredHosts = new WeakSet();
@@ -132,13 +130,19 @@ export const EDITOR = (() => {
 	const focusKindOf = (type) => (type === "toggle" ? "summary" : type === "code" ? "code" : "text");
 	const dropKeys = (obj, keys) => { for (const k of keys) delete obj[k]; };
 
-	function touchHistoryPage(pid) {
-		const k = histPages.indexOf(pid);
-		if (k >= 0) histPages.splice(k, 1);
-		histPages.unshift(pid);
-		for (const alt of histPages.splice(HISTORY_PAGES)) {
-			delete undoStacks[alt];
-			delete redoStacks[alt];
+	// Sitzung der Seite öffnen; ein früherer Verlauf dieser Seite bleibt.
+	function openSession(pid) {
+		sent = blocks.map((b) => JSON.stringify(b));
+		session = sessions.get(pid) || null;
+		sessions.delete(pid);
+		if (session) session.replace(`[${sent}]`);
+		else session = new CORE.EditSession(`[${sent}]`);
+		sessions.set(pid, session);
+		typedAt = -Infinity;
+		for (const [old, unused] of sessions) {
+			if (sessions.size <= HISTORY_PAGES) break;
+			sessions.delete(old);
+			unused.free();
 		}
 	}
 
@@ -243,13 +247,6 @@ export const EDITOR = (() => {
 		15,
 	);
 	const serializeList = (list) => serializeMarkdown(list);
-	const serialize = (customBlocks) => PERF_PROFILER.measure(
-		"editor.serialize",
-		() => serializeMarkdown(customBlocks !== undefined ? customBlocks : blocks),
-		{ blocks: (customBlocks || blocks)?.length },
-		15,
-	);
-
 	// Genau EIN Seitenscroller (.page-scroll); niemals #blockEditor oder einen Vorfahr bewegen.
 	const scrollRoot = () => host && (host.closest(".page-scroll") || host);
 
@@ -293,74 +290,133 @@ export const EDITOR = (() => {
 
 	// U.morph/patchBlocks bewahren das fokussierte Feld absichtlich, damit Tippen nie überschrieben
 	// wird. Befehle, die den Text des fokussierten Felds ändern, müssen ihn deshalb hier selbst malen.
+	// Das Feld weicht ab jetzt vom gemerkten Markup ab (getippt oder von Hand gemalt). Ohne das hielte
+	// patchBlocks den Block nach „Rückgängig“ für unverändert und ließe die alte Anzeige stehen.
+	function forgetHtml(node) {
+		while (node && node.parentNode !== host) node = node.parentNode;
+		if (node) node._edHtml = null;
+	}
+
 	function paintTextField(bid, text, offset, refocus = true) {
 		const field = fieldOf(bid, "text");
 		if (!field) return false;
+		forgetHtml(field);
 		field.innerHTML = inlineHtml(text);
 		hydrateInlineMath(field);
 		if (refocus) setCaret(field, visibleOffset(text, offset));
 		return true;
 	}
 
-	const snapshotJson = () => JSON.stringify(blocks);
+	const viewState = () => JSON.stringify({ focus: caretInfo(), scrollTop: scrollRoot()?.scrollTop || 0 });
 
-	function commitHistory(skipSnapshot) {
-		if (!histPending) return;
-		histPending = false;
-		const stack = undoStacks[pageId] || (undoStacks[pageId] = []);
-		const root = scrollRoot();
-		stack.push({ json: histState, focus: histFocus, scrollTop: root ? root.scrollTop : 0 });
-		if (stack.length > HISTORY_LIMIT) stack.shift();
-		redoStacks[pageId] = [];
-		if (!skipSnapshot) histState = snapshotJson();
+	function send(from, removed, fresh, typing, view) {
+		const len = sent.length;
+		sent.splice(from, removed, ...fresh);
+		// Passt der Stand nicht (dürfte nie vorkommen), gilt der des Editors.
+		if (!session.splice(len, from, removed, `[${fresh}]`, typing, performance.now(), view)) session.replace(`[${sent}]`);
+		typedAt = typing ? performance.now() : -Infinity;
 	}
 
-	// Nach einer Änderung außerhalb von mutate(): Verlauf auf den IST-Zustand setzen. Sonst legte der
-	// nächste Tastendruck den alten Stand ein zweites Mal ab (Strg+Z wirkte scheinbar nicht).
-	function settleHistory() {
-		clearTimeout(histTimer);
-		histState = snapshotJson();
-		histPending = false;
+	// Alle Änderungen am Modell an die Sitzung melden. `view` = Caret und Scrollstand davor.
+	function report(typing, view) {
+		const next = blocks.map((b) => JSON.stringify(b));
+		const min = Math.min(next.length, sent.length);
+		let from = 0;
+		while (from < min && next[from] === sent[from]) from++;
+		let end = 0;
+		while (end < min - from && next[next.length - 1 - end] === sent[sent.length - 1 - end]) end++;
+		const removed = sent.length - end - from;
+		if (removed || next.length - end > from) send(from, removed, next.slice(from, next.length - end), typing, view ?? viewState());
 	}
 
-	function checkpoint(force, skipSnapshot) {
-		if (!histPending) {
-			histPending = true;
-			histFocus = caretInfo();
+	// PERF: Beim Tippen nur den einen Block vergleichen, nicht die ganze Seite.
+	function reportTyping(bid) {
+		const i = topIndexOf(bid);
+		if (i < 0 || blocks.length !== sent.length) { report(true); return; }
+		const json = JSON.stringify(blocks[i]);
+		if (json === sent[i]) return;
+		const continues = performance.now() - typedAt < TYPING_PAUSE;
+		send(i, 1, [json], true, continues ? "" : viewState());
+	}
+
+	function settleTyping() {
+		typedAt = -Infinity;
+		session?.settle();
+	}
+
+	function applyPatch({ from, removed, blocks: fresh }) {
+		blocks.splice(from, removed, ...fresh);
+		sent.splice(from, removed, ...fresh.map((b) => JSON.stringify(b)));
+		bustCtxIdx();
+	}
+
+	function moveCaret({ id, at, offset }) {
+		const b = findBlock(id);
+		if (!b) return;
+		if (at === "join" && focusBoundary(host.querySelector("[data-caret-boundary]"))) return;
+		if (at === "inside") focusNeighbor(b, -1);
+		else if (at === "select") {
+			if (selectTopOf(b)) document.activeElement?.closest?.(FIELD_SEL)?.blur();
+		} else focusBlock(id, at === "offset" ? offset : null, at === "summary" ? "summary" : focusKindOf(b.type));
+	}
+
+	// Befehl im Kern ausführen ({ op, id, … }, siehe EditCommand in core/impala-markdown/src/ops.rs).
+	// Danach sind Blockobjekte von vorher veraltet. Liefert true, wenn sich etwas geändert hat.
+	function command(cmd, caret = true) {
+		const view = viewState();
+		report(false, view);
+		const field = document.activeElement?.closest?.("[data-btext]");
+		const bid = field && host.contains(field) ? field.dataset.btext : null;
+		const textBefore = bid && findBlock(bid)?.text;
+		const { patch, focus } = session.run(JSON.stringify(cmd), uid, performance.now(), view);
+		if (patch) {
+			applyPatch(patch);
+			typedAt = -Infinity;
+			// Nahtstelle als DOM-Grenze statt Zahl: <br>, Links und KaTeX-Chips haben im DOM andere
+			// Längen als im gespeicherten Text.
+			let boundary = null;
+			if (caret && focus?.at === "join") {
+				const text = findBlock(focus.id).text;
+				boundary = { bid: focus.id, before: text.slice(0, focus.offset), after: text.slice(focus.offset) };
+			}
+			// Das fokussierte Feld lässt der DOM-Abgleich unangetastet. Ohne Neumalen schriebe das nächste
+			// Tippen den alten Feldinhalt zurück ins Modell.
+			const b = bid && findBlock(bid);
+			if (b && b.text !== textBefore) {
+				field.innerHTML = boundary?.bid === bid
+					? `${inlineHtml(boundary.before)}<span data-caret-boundary="1"></span>${inlineHtml(boundary.after)}`
+					: inlineHtml(b.text || "");
+				hydrateInlineMath(field);
+			}
+			render({ boundary });
+			save();
 		}
-		clearTimeout(histTimer);
-		if (force) commitHistory(skipSnapshot);
-		else histTimer = setTimeout(commitHistory, 700);
+		if (caret && focus) moveCaret(focus);
+		return !!patch;
 	}
 
 	function undoRedo(redo) {
-		commitHistory();
-		const from = redo ? redoStacks[pageId] : undoStacks[pageId];
-		const to = redo
-			? (undoStacks[pageId] || (undoStacks[pageId] = []))
-			: (redoStacks[pageId] || (redoStacks[pageId] = []));
-		if (!from?.length) {
+		const root = scrollRoot();
+		const view = viewState();
+		report(false, view);
+		const step = session.step(redo, view);
+		if (!step) {
 			U.toast(redo ? "Nichts zu wiederholen" : "Nichts rückgängig zu machen");
 			return;
 		}
-		const entry = from.pop();
-		const root = scrollRoot();
-		to.push({ json: snapshotJson(), focus: caretInfo(), scrollTop: root ? root.scrollTop : 0 });
-		if (to.length > HISTORY_LIMIT) to.shift();
-		blocks = JSON.parse(entry.json);
-		bustCtxIdx();
-		histState = entry.json;
-		histPending = false;
+		const { focus, scrollTop } = JSON.parse(step.meta || "{}");
+		applyPatch(step.patch);
+		typedAt = -Infinity;
 		selRange = null;
 		selAnchor = null;
 		const active = document.activeElement;
 		if (active && host?.contains(active) && typeof active.blur === "function") active.blur();
-		render({ anchorId: entry.focus && entry.focus.bid });
-		if (entry.focus) focusBlock(entry.focus.bid, entry.focus.offset, entry.focus.kind, entry.focus.cell);
+		render();
+		if (focus) focusBlock(focus.bid, focus.offset, focus.kind, focus.cell);
 		// Scroll NACH dem Fokus wiederherstellen, sonst zieht focus den Viewport an den Anfang.
-		if (root && typeof entry.scrollTop === "number") {
-			root.scrollTop = entry.scrollTop;
-			requestAnimationFrame(() => { root.scrollTop = entry.scrollTop; });
+		if (root && typeof scrollTop === "number") {
+			root.scrollTop = scrollTop;
+			requestAnimationFrame(() => { root.scrollTop = scrollTop; });
 		}
 		save(true);
 	}
@@ -372,7 +428,9 @@ export const EDITOR = (() => {
 		const run = () => {
 			const pg = S.pages[pageId];
 			if (!pg) return;
-			const content = serialize();
+			// Sicherheitsnetz: Was noch nicht gemeldet ist, darf beim Speichern nicht fehlen.
+			report(true);
+			const content = PERF_PROFILER.measure("editor.serialize", () => session.serialize(), { blocks: blocks.length }, 15);
 			lastSaved = content;
 			if (content === pg.content) return;
 			const pid = pageId;
@@ -388,24 +446,19 @@ export const EDITOR = (() => {
 		else saveTimer = setTimeout(() => { saveTimer = 0; run(); }, 450);
 	}
 
-	// Die eine Transaktions-Klammer für ALLE Strukturänderungen. Danach muss histState dem
-	// IST-Zustand entsprechen — sonst stellt Strg+Z oft denselben Stand wieder her.
-	// checkpoint() hat den Vorzustand bereits festgeschrieben.
+	// Die eine Klammer für Änderungen, die der Editor selbst am Modell vornimmt (Befehle: command()).
+	// `soft`: zählt wie Tippen, mehrere kurz nacheinander sind ein Verlaufsschritt.
 	function mutate(fn, opts) {
-		const soft = !!opts?.soft;
-		checkpoint(!soft, true);
+		const view = viewState();
 		ctxLive = false;
 		try {
 			fn();
 		} finally {
 			bustCtxIdx();
 			ctxLive = true;
-			if (!soft) {
-				histState = snapshotJson();
-				histPending = false;
-			}
 		}
-		if (!opts?.noRender) render(opts);
+		report(!!opts?.soft, view);
+		if (!opts?.noRender) render();
 		save(!!opts?.saveNow);
 	}
 
@@ -452,11 +505,7 @@ export const EDITOR = (() => {
 
 	// PERF: Listennummern stehen schon im erzeugten HTML (vorher „1.“ + DOM-Korrektur nach jedem
 	// Render = zwei Textänderungen pro Listenpunkt und Tastendruck).
-	function numberBlocks() {
-		const res = listNumbers(blocks);
-		if (res instanceof Map) return res;
-		return res && typeof res === "object" ? new Map(Object.entries(res)) : new Map();
-	}
+	const numberBlocks = () => new Map(Object.entries(session.listNumbers()));
 
 	// Gleicht die Top-Level-Blöcke per data-key an. Weggefallene/fremde Knoten zuerst entfernen —
 	// sonst müssten die übrigen verschoben werden (ein verschobenes Feld verliert den Fokus).
@@ -502,6 +551,8 @@ export const EDITOR = (() => {
 		if (!blocks.length) {
 			blocks.push(newBlock("p"));
 			bustCtxIdx();
+			sent = blocks.map((b) => JSON.stringify(b));
+			session.replace(`[${sent}]`); // kein Verlaufsschritt
 		}
 		// PDF-Doppelblöcke filtert mount() schon aus dem Modell (ein zweiter Filter hier machte später
 		// eingefügte unsichtbar, gespeichert wurden sie trotzdem).
@@ -877,9 +928,10 @@ export const EDITOR = (() => {
 		const mid = fragToMd(midFrag);
 		const post = fragToMd(nachR.cloneContents());
 		const [next] = wrapMarkers(pre + mid + post, pre.length, pre.length + mid.length, before, after);
-		checkpoint(true);
+		const view = viewState();
 		writeFieldModel(caret.kind, caret.bid, caret.cell, next);
-		settleHistory();
+		report(false, view);
+		forgetHtml(field);
 		field.innerHTML = inlineHtml(next);
 		hydrateInlineMath(field);
 		setCaret(field, domStartOff + domMidLen);
@@ -1049,7 +1101,7 @@ export const EDITOR = (() => {
 
 		if (mod && !e.shiftKey && keyLow === "d" && c) {
 			e.preventDefault();
-			mutate(() => { c.list.splice(c.index + 1, 0, cloneBlock(c.block)); });
+			command({ op: "duplicate", id: bid });
 			return;
 		}
 
@@ -1066,11 +1118,7 @@ export const EDITOR = (() => {
 
 		if (mod && e.shiftKey && (e.key === "ArrowUp" || e.key === "ArrowDown") && c) {
 			e.preventDefault();
-			const ni = c.index + (e.key === "ArrowUp" ? -1 : 1);
-			if (ni < 0 || ni >= c.list.length) return;
-			const off = caret.offset;
-			mutate(() => { c.list.splice(ni, 0, c.list.splice(c.index, 1)[0]); });
-			focusBlock(bid, off, caret.kind, caret.cell);
+			if (command({ op: "move", id: bid, delta: e.key === "ArrowUp" ? -1 : 1 })) focusBlock(bid, caret.offset, caret.kind, caret.cell);
 			return;
 		}
 
@@ -1100,14 +1148,13 @@ export const EDITOR = (() => {
 		getHost: () => host,
 		getBlocks: () => blocks,
 		mutate,
+		command,
 		focusBlock,
 		findBlock,
 		findContext,
 		turnInto,
 		newBlock,
-		focusBoundary,
 		selectTopOf,
-		selectBlockAt: (i) => { selAnchor = i; selectBlocks(i, i); },
 	});
 
 	function copyMarkdown(md) {
@@ -1276,9 +1323,8 @@ export const EDITOR = (() => {
 			});
 		}],
 		["[data-bdup]", (el) => {
-			const c = findContext(el.dataset.bdup);
 			closeMenus();
-			if (c) mutate(() => { c.list.splice(c.index + 1, 0, cloneBlock(c.block)); });
+			command({ op: "duplicate", id: el.dataset.bdup });
 		}],
 		["[data-bcopy]", (el) => {
 			const b = findBlock(el.dataset.bcopy);
@@ -1299,9 +1345,8 @@ export const EDITOR = (() => {
 			}
 		}],
 		["[data-bdel]", (el) => {
-			const c = findContext(el.dataset.bdel);
 			closeMenus();
-			if (c) mutate(() => { c.list.splice(c.index, 1); });
+			command({ op: "delete", id: el.dataset.bdel }, false);
 		}],
 		[".blk-mathok", () => commitMathPop()],
 	];
@@ -1321,18 +1366,15 @@ export const EDITOR = (() => {
 			composing = false;
 			compositionEndAt = e.timeStamp;
 			const field = e.target.closest?.(FIELD_SEL);
-			if (field) { checkpoint(); syncFieldToModel(field); save(); }
+			if (field) { reportTyping(syncFieldToModel(field)); save(); }
 		});
 
 		host.addEventListener("input", (e) => {
-			let top = e.target;
-			while (top && top.parentNode !== host) top = top.parentNode;
-			if (top) top._edHtml = null; // getippt: Block weicht jetzt vom gemerkten Markup ab
+			forgetHtml(e.target);
 			if (composing) return;
 			const field = e.target.closest?.(FIELD_SEL);
 			if (!field) return;
-			checkpoint();
-			syncFieldToModel(field);
+			reportTyping(syncFieldToModel(field));
 			// Nach dem letzten gelöschten Zeichen bleibt ein <br>: :empty greift dann nicht und der
 			// Platzhalter („To-do“, „Liste“ …) fehlt.
 			if (field.childNodes.length === 1 && field.firstChild.nodeName === "BR") {
@@ -1354,7 +1396,7 @@ export const EDITOR = (() => {
 			if (composing) {
 				composing = false;
 				const field = e.target.closest?.(FIELD_SEL);
-				if (field) { checkpoint(); syncFieldToModel(field); save(); }
+				if (field) { reportTyping(syncFieldToModel(field)); save(); }
 			}
 			const code = e.target.closest?.("[data-bcode]");
 			if (code) {
@@ -1369,7 +1411,7 @@ export const EDITOR = (() => {
 					setTimeout(() => rehighlight(bid), 0);
 				}
 			}
-			commitHistory();
+			settleTyping();
 		});
 
 		host.addEventListener("click", (e) => {
@@ -1517,12 +1559,12 @@ export const EDITOR = (() => {
 					return;
 				}
 			}
-			// Verlaufsmarke erst HIER: im Block-Pfad setzt mutate() eine eigene; zwei Marken ließen das
-			// erste Strg+Z wirkungslos erscheinen. insertText hält den Caret korrekt.
-			checkpoint(true);
+			// Einfügen ist ein eigener Schritt, nicht Teil des Tippens davor oder danach. Gemeldet wird es
+			// im input-Handler; insertText hält den Caret korrekt.
+			settleTyping();
 			document.execCommand("insertText", false, text);
-			syncFieldToModel(field);
-			settleHistory();
+			reportTyping(syncFieldToModel(field));
+			settleTyping();
 		});
 	}
 
@@ -1583,17 +1625,16 @@ export const EDITOR = (() => {
 			const pageChanged = pid !== pageId;
 			if (pageChanged && pageId) {
 				if (saveTimer) save(true);
-				commitHistory();
+				settleTyping();
 			}
 			const content = pg.content || "";
-			const externallyChanged = !pageChanged && content !== lastSaved && !histPending && !ownPending.has(pid);
+			const externallyChanged = !pageChanged && content !== lastSaved && performance.now() - typedAt >= TYPING_PAUSE && !ownPending.has(pid);
 			host = el;
 			host.classList.add("block-editor");
 			if (pageChanged || externallyChanged || !blocks.length) {
 				if (pageChanged) {
 					clearSelection();
 					closeMenus();
-					touchHistoryPage(pid);
 				}
 				pageId = pid;
 				blocks = pageChanged || !blocks.length ? parse(content) : keepIds(blocks, parse(content));
@@ -1603,8 +1644,7 @@ export const EDITOR = (() => {
 				}
 				bustCtxIdx();
 				lastSaved = content;
-				histState = snapshotJson();
-				histPending = false;
+				openSession(pid);
 			}
 			render();
 			wire();
