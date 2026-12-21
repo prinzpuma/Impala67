@@ -14917,6 +14917,162 @@ public func FfiConverterTypeHeftLassoSelection_lower(_ value: HeftLassoSelection
 }
 
 
+public struct HeftObjFrame {
+    public var x: Double
+    public var y: Double
+    public var w: Double
+    public var h: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(x: Double, y: Double, w: Double, h: Double) {
+        self.x = x
+        self.y = y
+        self.w = w
+        self.h = h
+    }
+}
+
+#if compiler(>=6)
+extension HeftObjFrame: Sendable {}
+#endif
+
+
+extension HeftObjFrame: Equatable, Hashable {
+    public static func ==(lhs: HeftObjFrame, rhs: HeftObjFrame) -> Bool {
+        if lhs.x != rhs.x {
+            return false
+        }
+        if lhs.y != rhs.y {
+            return false
+        }
+        if lhs.w != rhs.w {
+            return false
+        }
+        if lhs.h != rhs.h {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(x)
+        hasher.combine(y)
+        hasher.combine(w)
+        hasher.combine(h)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHeftObjFrame: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HeftObjFrame {
+        return
+            try HeftObjFrame(
+                x: FfiConverterDouble.read(from: &buf), 
+                y: FfiConverterDouble.read(from: &buf), 
+                w: FfiConverterDouble.read(from: &buf), 
+                h: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HeftObjFrame, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.x, into: &buf)
+        FfiConverterDouble.write(value.y, into: &buf)
+        FfiConverterDouble.write(value.w, into: &buf)
+        FfiConverterDouble.write(value.h, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftObjFrame_lift(_ buf: RustBuffer) throws -> HeftObjFrame {
+    return try FfiConverterTypeHeftObjFrame.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftObjFrame_lower(_ value: HeftObjFrame) -> RustBuffer {
+    return FfiConverterTypeHeftObjFrame.lower(value)
+}
+
+
+public struct HeftObjHit {
+    public var kind: HeftObjKind
+    public var index: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(kind: HeftObjKind, index: UInt32) {
+        self.kind = kind
+        self.index = index
+    }
+}
+
+#if compiler(>=6)
+extension HeftObjHit: Sendable {}
+#endif
+
+
+extension HeftObjHit: Equatable, Hashable {
+    public static func ==(lhs: HeftObjHit, rhs: HeftObjHit) -> Bool {
+        if lhs.kind != rhs.kind {
+            return false
+        }
+        if lhs.index != rhs.index {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(kind)
+        hasher.combine(index)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHeftObjHit: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HeftObjHit {
+        return
+            try HeftObjHit(
+                kind: FfiConverterTypeHeftObjKind.read(from: &buf), 
+                index: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HeftObjHit, into buf: inout [UInt8]) {
+        FfiConverterTypeHeftObjKind.write(value.kind, into: &buf)
+        FfiConverterUInt32.write(value.index, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftObjHit_lift(_ buf: RustBuffer) throws -> HeftObjHit {
+    return try FfiConverterTypeHeftObjHit.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftObjHit_lower(_ value: HeftObjHit) -> RustBuffer {
+    return FfiConverterTypeHeftObjHit.lower(value)
+}
+
+
 /**
  * Eine Heftseite, die auf dieser Plattform (`src`) noch erkannt oder aufgewertet werden sollte.
  */
@@ -24453,6 +24609,153 @@ extension HeftLassoTouch: Equatable, Hashable {}
 
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum HeftObjGrip {
+    
+    case move
+    case resize
+    case delete
+}
+
+
+#if compiler(>=6)
+extension HeftObjGrip: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHeftObjGrip: FfiConverterRustBuffer {
+    typealias SwiftType = HeftObjGrip
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HeftObjGrip {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .move
+        
+        case 2: return .resize
+        
+        case 3: return .delete
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HeftObjGrip, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .move:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .resize:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .delete:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftObjGrip_lift(_ buf: RustBuffer) throws -> HeftObjGrip {
+    return try FfiConverterTypeHeftObjGrip.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftObjGrip_lower(_ value: HeftObjGrip) -> RustBuffer {
+    return FfiConverterTypeHeftObjGrip.lower(value)
+}
+
+
+extension HeftObjGrip: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum HeftObjKind {
+    
+    case image
+    case text
+}
+
+
+#if compiler(>=6)
+extension HeftObjKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHeftObjKind: FfiConverterRustBuffer {
+    typealias SwiftType = HeftObjKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HeftObjKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .image
+        
+        case 2: return .text
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: HeftObjKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .image:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .text:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftObjKind_lift(_ buf: RustBuffer) throws -> HeftObjKind {
+    return try FfiConverterTypeHeftObjKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftObjKind_lower(_ value: HeftObjKind) -> RustBuffer {
+    return FfiConverterTypeHeftObjKind.lower(value)
+}
+
+
+extension HeftObjKind: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
  * Geometrie einer Form (Seitenkoordinaten), wie sie im Strich gespeichert wird.
  */
@@ -26561,6 +26864,30 @@ fileprivate struct FfiConverterOptionTypeHeftLassoSelection: FfiConverterRustBuf
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeHeftObjHit: FfiConverterRustBuffer {
+    typealias SwiftType = HeftObjHit?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHeftObjHit.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHeftObjHit.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeHeftPageData: FfiConverterRustBuffer {
     typealias SwiftType = HeftPageData?
 
@@ -26969,6 +27296,30 @@ fileprivate struct FfiConverterOptionTypeEditorTrigger: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeHeftObjGrip: FfiConverterRustBuffer {
+    typealias SwiftType = HeftObjGrip?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHeftObjGrip.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHeftObjGrip.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeHeftShape: FfiConverterRustBuffer {
     typealias SwiftType = HeftShape?
 
@@ -27229,6 +27580,31 @@ fileprivate struct FfiConverterSequenceDouble: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterDouble.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceBool: FfiConverterRustBuffer {
+    typealias SwiftType = [Bool]
+
+    public static func write(_ value: [Bool], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterBool.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [Bool] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [Bool]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterBool.read(from: &buf))
         }
         return seq
     }
@@ -28004,6 +28380,31 @@ fileprivate struct FfiConverterSequenceTypeHeftLassoHandle: FfiConverterRustBuff
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeHeftLassoHandle.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHeftObjFrame: FfiConverterRustBuffer {
+    typealias SwiftType = [HeftObjFrame]
+
+    public static func write(_ value: [HeftObjFrame], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHeftObjFrame.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HeftObjFrame] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HeftObjFrame]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHeftObjFrame.read(from: &buf))
         }
         return seq
     }
@@ -29715,6 +30116,21 @@ public func heftBuildPdf(pages: [HeftPdfPage])throws  -> Data  {
 })
 }
 /**
+ * Neuer Rahmen nach Verschieben oder Skalieren um `(dx, dy)` vom Startrahmen `orig`.
+ */
+public func heftDragObject(orig: HeftObjFrame, kind: HeftObjKind, grip: HeftObjGrip, dx: Double, dy: Double, pageHeight: Double) -> HeftObjFrame  {
+    return try!  FfiConverterTypeHeftObjFrame_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_heft_drag_object(
+        FfiConverterTypeHeftObjFrame_lower(orig),
+        FfiConverterTypeHeftObjKind_lower(kind),
+        FfiConverterTypeHeftObjGrip_lower(grip),
+        FfiConverterDouble.lower(dx),
+        FfiConverterDouble.lower(dy),
+        FfiConverterDouble.lower(pageHeight),$0
+    )
+})
+}
+/**
  * Form nach dem Ziehen eines Griffs von `from` nach `to`, gerechnet von der Form bei Gestenbeginn.
  */
 public func heftDragShape(shape: HeftShape, grip: HeftShapeGrip, from: HeftSpot, to: HeftSpot, unit: Double, pageHeight: Double) -> HeftShape  {
@@ -29786,6 +30202,22 @@ public func heftHitLassoRotateHandle(x: Double, y: Double, bounds: HeftRect, hit
         FfiConverterDouble.lower(y),
         FfiConverterTypeHeftRect_lower(bounds),
         FfiConverterDouble.lower(hitRadius),$0
+    )
+})
+}
+/**
+ * Oberstes Objekt (Bild/Textfeld) unter `(x, y)` auf einer Seite mit Höhe `page_height`.
+ */
+public func heftHitObject(images: [HeftObjFrame], imageBackgrounds: [Bool], texts: [HeftObjFrame], x: Double, y: Double, pageHeight: Double, tap: Bool) -> HeftObjHit?  {
+    return try!  FfiConverterOptionTypeHeftObjHit.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_heft_hit_object(
+        FfiConverterSequenceTypeHeftObjFrame.lower(images),
+        FfiConverterSequenceBool.lower(imageBackgrounds),
+        FfiConverterSequenceTypeHeftObjFrame.lower(texts),
+        FfiConverterDouble.lower(x),
+        FfiConverterDouble.lower(y),
+        FfiConverterDouble.lower(pageHeight),
+        FfiConverterBool.lower(tap),$0
     )
 })
 }
@@ -29884,6 +30316,20 @@ public func heftLassoTouchAction(isTouch: Bool, lassoTool: Bool, onLasso: Bool) 
 public func heftNewId() -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_heft_new_id($0
+    )
+})
+}
+/**
+ * Was ein Zeiger bei `(x, y)` am ausgewählten Objekt greift.
+ */
+public func heftObjectGrip(frame: HeftObjFrame, x: Double, y: Double, finger: Bool, allowDelete: Bool) -> HeftObjGrip?  {
+    return try!  FfiConverterOptionTypeHeftObjGrip.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_heft_object_grip(
+        FfiConverterTypeHeftObjFrame_lower(frame),
+        FfiConverterDouble.lower(x),
+        FfiConverterDouble.lower(y),
+        FfiConverterBool.lower(finger),
+        FfiConverterBool.lower(allowDelete),$0
     )
 })
 }
@@ -30627,6 +31073,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_heft_build_pdf() != 18652) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_heft_drag_object() != 38793) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_heft_drag_shape() != 16122) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -30643,6 +31092,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_heft_hit_lasso_rotate_handle() != 9235) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_heft_hit_object() != 6731) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_heft_is_lasso_body_hit() != 37787) {
@@ -30667,6 +31119,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_heft_new_id() != 27318) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_heft_object_grip() != 58619) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_heft_pull_held_shape() != 238) {

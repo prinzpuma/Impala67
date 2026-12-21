@@ -2,8 +2,9 @@ import UIKit
 
 /// Zeichnen des Papiermusters unabhängig von UIKit-Views (für Background-Export und Vorschau).
 enum HeftPaperDraw {
-    static let ink = UIColor(hex: 0x2478C7)
-    static let paper = UIColor(hex: 0xFBF9F4)
+    /// Linien-, Raster- und Punktfarbe passend zur gewählten Akzentfarbe (heller Modus, da das Papier immer hell ist).
+    static var ink: UIColor { UIColor(hex: AppAccent.current.lightHex) }
+    static let paper = UIColor(hex: 0xFBFAF7)
 
     /// Linien, Randlinie und Punkte des Musters in Seitenkoordinaten (`drawPaper` in heft.js).
     static func patterns(size: CGSize, paper: String) -> (lines: CGPath, margin: CGPath, dots: CGPath) {
@@ -48,10 +49,11 @@ enum HeftPaperDraw {
             break
         }
         let (l, m, d) = patterns(size: size, paper: paper)
+        let ink = Self.ink
         ctx.setLineWidth(1)
         ctx.setStrokeColor(ink.withAlphaComponent(0.22).cgColor)
         ctx.addPath(l); ctx.strokePath()
-        ctx.setStrokeColor(ink.withAlphaComponent(0.4 * 0.22).cgColor)
+        ctx.setStrokeColor(ink.withAlphaComponent(0.4).cgColor)
         ctx.addPath(m); ctx.strokePath()
         ctx.setFillColor(ink.withAlphaComponent(0.35).cgColor)
         ctx.addPath(d); ctx.fillPath()
@@ -86,13 +88,11 @@ final class HeftPaperView: UIView {
         sheet.shadowOpacity = 0.12
         sheet.shadowRadius = 10
         sheet.shadowOffset = CGSize(width: 0, height: 3)
-        lines.strokeColor = HeftPaperDraw.ink.withAlphaComponent(0.22).cgColor
         lines.fillColor = nil
         lines.lineWidth = 1
-        margin.strokeColor = HeftPaperDraw.ink.withAlphaComponent(0.4 * 0.22).cgColor
         margin.fillColor = nil
         margin.lineWidth = 1
-        dots.fillColor = HeftPaperDraw.ink.withAlphaComponent(0.35).cgColor
+        applyInkColor()
         for l in [sheet, lines, margin, dots] { layer.addSublayer(l) }
         label.alignmentMode = .center
         label.fontSize = 15
@@ -124,13 +124,24 @@ final class HeftPaperView: UIView {
         CATransaction.commit()
     }
 
+    private func applyInkColor() {
+        let ink = HeftPaperDraw.ink
+        lines.strokeColor = ink.withAlphaComponent(0.22).cgColor
+        margin.strokeColor = ink.withAlphaComponent(0.4).cgColor
+        dots.fillColor = ink.withAlphaComponent(0.35).cgColor
+    }
+
     /// Muster für Seitengröße und Papierart setzen (`lined`, `grid`, `dots`, `blank`).
     func configure(size: CGSize, paper: String) {
-        guard size != self.size || paper != kind else { return }
-        self.size = size
-        kind = paper
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        applyInkColor()
+        guard size != self.size || paper != kind else {
+            CATransaction.commit()
+            return
+        }
+        self.size = size
+        kind = paper
         for l in [sheet, lines, margin, dots] { l.frame = CGRect(origin: .zero, size: size) }
         sheet.cornerRadius = cornerRadius
         sheet.shadowPath = UIBezierPath(roundedRect: sheet.bounds, cornerRadius: cornerRadius).cgPath

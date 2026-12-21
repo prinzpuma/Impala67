@@ -1808,6 +1808,12 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1935,6 +1941,8 @@ fun uniffi_impala_ffi_checksum_func_greeting(
 ): Short
 fun uniffi_impala_ffi_checksum_func_heft_build_pdf(
 ): Short
+fun uniffi_impala_ffi_checksum_func_heft_drag_object(
+): Short
 fun uniffi_impala_ffi_checksum_func_heft_drag_shape(
 ): Short
 fun uniffi_impala_ffi_checksum_func_heft_export_file_name(
@@ -1946,6 +1954,8 @@ fun uniffi_impala_ffi_checksum_func_heft_fit_shape(
 fun uniffi_impala_ffi_checksum_func_heft_hit_lasso_handle(
 ): Short
 fun uniffi_impala_ffi_checksum_func_heft_hit_lasso_rotate_handle(
+): Short
+fun uniffi_impala_ffi_checksum_func_heft_hit_object(
 ): Short
 fun uniffi_impala_ffi_checksum_func_heft_is_lasso_body_hit(
 ): Short
@@ -1962,6 +1972,8 @@ fun uniffi_impala_ffi_checksum_func_heft_lasso_rotate_handle(
 fun uniffi_impala_ffi_checksum_func_heft_lasso_touch_action(
 ): Short
 fun uniffi_impala_ffi_checksum_func_heft_new_id(
+): Short
+fun uniffi_impala_ffi_checksum_func_heft_object_grip(
 ): Short
 fun uniffi_impala_ffi_checksum_func_heft_pull_held_shape(
 ): Short
@@ -3437,6 +3449,8 @@ fun uniffi_impala_ffi_fn_func_greeting(`hour`: Int,uniffi_out_err: UniffiRustCal
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_build_pdf(`pages`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_heft_drag_object(`orig`: RustBuffer.ByValue,`kind`: RustBuffer.ByValue,`grip`: RustBuffer.ByValue,`dx`: Double,`dy`: Double,`pageHeight`: Double,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_drag_shape(`shape`: RustBuffer.ByValue,`grip`: RustBuffer.ByValue,`from`: RustBuffer.ByValue,`to`: RustBuffer.ByValue,`unit`: Double,`pageHeight`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_export_file_name(`title`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3449,6 +3463,8 @@ fun uniffi_impala_ffi_fn_func_heft_hit_lasso_handle(`x`: Double,`y`: Double,`bou
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_hit_lasso_rotate_handle(`x`: Double,`y`: Double,`bounds`: RustBuffer.ByValue,`hitRadius`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_impala_ffi_fn_func_heft_hit_object(`images`: RustBuffer.ByValue,`imageBackgrounds`: RustBuffer.ByValue,`texts`: RustBuffer.ByValue,`x`: Double,`y`: Double,`pageHeight`: Double,`tap`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_is_lasso_body_hit(`x`: Double,`y`: Double,`bounds`: RustBuffer.ByValue,`tolerance`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_impala_ffi_fn_func_heft_is_lasso_interactive_hit(`x`: Double,`y`: Double,`bounds`: RustBuffer.ByValue,`finger`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -3464,6 +3480,8 @@ fun uniffi_impala_ffi_fn_func_heft_lasso_rotate_handle(`bounds`: RustBuffer.ByVa
 fun uniffi_impala_ffi_fn_func_heft_lasso_touch_action(`isTouch`: Byte,`lassoTool`: Byte,`onLasso`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_new_id(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_heft_object_grip(`frame`: RustBuffer.ByValue,`x`: Double,`y`: Double,`finger`: Byte,`allowDelete`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_pull_held_shape(`shape`: RustBuffer.ByValue,`from`: RustBuffer.ByValue,`to`: RustBuffer.ByValue,`unit`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3869,6 +3887,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_heft_build_pdf() != 18652.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_heft_drag_object() != 38793.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_heft_drag_shape() != 16122.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3885,6 +3906,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_heft_hit_lasso_rotate_handle() != 9235.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_heft_hit_object() != 6731.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_heft_is_lasso_body_hit() != 37787.toShort()) {
@@ -3909,6 +3933,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_heft_new_id() != 27318.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_heft_object_grip() != 58619.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_heft_pull_held_shape() != 238.toShort()) {
@@ -18547,6 +18574,78 @@ public object FfiConverterTypeHeftLassoSelection: FfiConverterRustBuffer<HeftLas
 
 
 
+data class HeftObjFrame (
+    var `x`: kotlin.Double, 
+    var `y`: kotlin.Double, 
+    var `w`: kotlin.Double, 
+    var `h`: kotlin.Double
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHeftObjFrame: FfiConverterRustBuffer<HeftObjFrame> {
+    override fun read(buf: ByteBuffer): HeftObjFrame {
+        return HeftObjFrame(
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: HeftObjFrame) = (
+            FfiConverterDouble.allocationSize(value.`x`) +
+            FfiConverterDouble.allocationSize(value.`y`) +
+            FfiConverterDouble.allocationSize(value.`w`) +
+            FfiConverterDouble.allocationSize(value.`h`)
+    )
+
+    override fun write(value: HeftObjFrame, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`x`, buf)
+            FfiConverterDouble.write(value.`y`, buf)
+            FfiConverterDouble.write(value.`w`, buf)
+            FfiConverterDouble.write(value.`h`, buf)
+    }
+}
+
+
+
+data class HeftObjHit (
+    var `kind`: HeftObjKind, 
+    var `index`: kotlin.UInt
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHeftObjHit: FfiConverterRustBuffer<HeftObjHit> {
+    override fun read(buf: ByteBuffer): HeftObjHit {
+        return HeftObjHit(
+            FfiConverterTypeHeftObjKind.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: HeftObjHit) = (
+            FfiConverterTypeHeftObjKind.allocationSize(value.`kind`) +
+            FfiConverterUInt.allocationSize(value.`index`)
+    )
+
+    override fun write(value: HeftObjHit, buf: ByteBuffer) {
+            FfiConverterTypeHeftObjKind.write(value.`kind`, buf)
+            FfiConverterUInt.write(value.`index`, buf)
+    }
+}
+
+
+
 /**
  * Eine Heftseite, die auf dieser Plattform (`src`) noch erkannt oder aufgewertet werden sollte.
  */
@@ -23825,6 +23924,67 @@ public object FfiConverterTypeHeftLassoTouch: FfiConverterRustBuffer<HeftLassoTo
 
 
 
+
+enum class HeftObjGrip {
+    
+    MOVE,
+    RESIZE,
+    DELETE;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHeftObjGrip: FfiConverterRustBuffer<HeftObjGrip> {
+    override fun read(buf: ByteBuffer) = try {
+        HeftObjGrip.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: HeftObjGrip) = 4UL
+
+    override fun write(value: HeftObjGrip, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class HeftObjKind {
+    
+    IMAGE,
+    TEXT;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHeftObjKind: FfiConverterRustBuffer<HeftObjKind> {
+    override fun read(buf: ByteBuffer) = try {
+        HeftObjKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: HeftObjKind) = 4UL
+
+    override fun write(value: HeftObjKind, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
 /**
  * Geometrie einer Form (Seitenkoordinaten), wie sie im Strich gespeichert wird.
  */
@@ -26285,6 +26445,38 @@ public object FfiConverterOptionalTypeHeftLassoSelection: FfiConverterRustBuffer
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeHeftObjHit: FfiConverterRustBuffer<HeftObjHit?> {
+    override fun read(buf: ByteBuffer): HeftObjHit? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeHeftObjHit.read(buf)
+    }
+
+    override fun allocationSize(value: HeftObjHit?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeHeftObjHit.allocationSize(value)
+        }
+    }
+
+    override fun write(value: HeftObjHit?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeHeftObjHit.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeHeftPageData: FfiConverterRustBuffer<HeftPageData?> {
     override fun read(buf: ByteBuffer): HeftPageData? {
         if (buf.get().toInt() == 0) {
@@ -26829,6 +27021,38 @@ public object FfiConverterOptionalTypeEditorTrigger: FfiConverterRustBuffer<Edit
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeHeftObjGrip: FfiConverterRustBuffer<HeftObjGrip?> {
+    override fun read(buf: ByteBuffer): HeftObjGrip? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeHeftObjGrip.read(buf)
+    }
+
+    override fun allocationSize(value: HeftObjGrip?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeHeftObjGrip.allocationSize(value)
+        }
+    }
+
+    override fun write(value: HeftObjGrip?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeHeftObjGrip.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeHeftShape: FfiConverterRustBuffer<HeftShape?> {
     override fun read(buf: ByteBuffer): HeftShape? {
         if (buf.get().toInt() == 0) {
@@ -27155,6 +27379,34 @@ public object FfiConverterSequenceDouble: FfiConverterRustBuffer<List<kotlin.Dou
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterDouble.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceBoolean: FfiConverterRustBuffer<List<kotlin.Boolean>> {
+    override fun read(buf: ByteBuffer): List<kotlin.Boolean> {
+        val len = buf.getInt()
+        return List<kotlin.Boolean>(len) {
+            FfiConverterBoolean.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<kotlin.Boolean>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterBoolean.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<kotlin.Boolean>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterBoolean.write(it, buf)
         }
     }
 }
@@ -28023,6 +28275,34 @@ public object FfiConverterSequenceTypeHeftLassoHandle: FfiConverterRustBuffer<Li
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeHeftLassoHandle.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeHeftObjFrame: FfiConverterRustBuffer<List<HeftObjFrame>> {
+    override fun read(buf: ByteBuffer): List<HeftObjFrame> {
+        val len = buf.getInt()
+        return List<HeftObjFrame>(len) {
+            FfiConverterTypeHeftObjFrame.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<HeftObjFrame>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeHeftObjFrame.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<HeftObjFrame>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeHeftObjFrame.write(it, buf)
         }
     }
 }
@@ -29979,6 +30259,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Neuer Rahmen nach Verschieben oder Skalieren um `(dx, dy)` vom Startrahmen `orig`.
+         */ fun `heftDragObject`(`orig`: HeftObjFrame, `kind`: HeftObjKind, `grip`: HeftObjGrip, `dx`: kotlin.Double, `dy`: kotlin.Double, `pageHeight`: kotlin.Double): HeftObjFrame {
+            return FfiConverterTypeHeftObjFrame.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_heft_drag_object(
+        FfiConverterTypeHeftObjFrame.lower(`orig`),FfiConverterTypeHeftObjKind.lower(`kind`),FfiConverterTypeHeftObjGrip.lower(`grip`),FfiConverterDouble.lower(`dx`),FfiConverterDouble.lower(`dy`),FfiConverterDouble.lower(`pageHeight`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Form nach dem Ziehen eines Griffs von `from` nach `to`, gerechnet von der Form bei Gestenbeginn.
          */ fun `heftDragShape`(`shape`: HeftShape, `grip`: HeftShapeGrip, `from`: HeftSpot, `to`: HeftSpot, `unit`: kotlin.Double, `pageHeight`: kotlin.Double): HeftShape {
             return FfiConverterTypeHeftShape.lift(
@@ -30048,6 +30340,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_heft_hit_lasso_rotate_handle(
         FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),FfiConverterTypeHeftRect.lower(`bounds`),FfiConverterDouble.lower(`hitRadius`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Oberstes Objekt (Bild/Textfeld) unter `(x, y)` auf einer Seite mit Höhe `page_height`.
+         */ fun `heftHitObject`(`images`: List<HeftObjFrame>, `imageBackgrounds`: List<kotlin.Boolean>, `texts`: List<HeftObjFrame>, `x`: kotlin.Double, `y`: kotlin.Double, `pageHeight`: kotlin.Double, `tap`: kotlin.Boolean): HeftObjHit? {
+            return FfiConverterOptionalTypeHeftObjHit.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_heft_hit_object(
+        FfiConverterSequenceTypeHeftObjFrame.lower(`images`),FfiConverterSequenceBoolean.lower(`imageBackgrounds`),FfiConverterSequenceTypeHeftObjFrame.lower(`texts`),FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),FfiConverterDouble.lower(`pageHeight`),FfiConverterBoolean.lower(`tap`),_status)
 }
     )
     }
@@ -30144,6 +30448,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_heft_new_id(
         _status)
+}
+    )
+    }
+    
+
+        /**
+         * Was ein Zeiger bei `(x, y)` am ausgewählten Objekt greift.
+         */ fun `heftObjectGrip`(`frame`: HeftObjFrame, `x`: kotlin.Double, `y`: kotlin.Double, `finger`: kotlin.Boolean, `allowDelete`: kotlin.Boolean): HeftObjGrip? {
+            return FfiConverterOptionalTypeHeftObjGrip.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_heft_object_grip(
+        FfiConverterTypeHeftObjFrame.lower(`frame`),FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),FfiConverterBoolean.lower(`finger`),FfiConverterBoolean.lower(`allowDelete`),_status)
 }
     )
     }

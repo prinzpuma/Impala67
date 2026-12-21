@@ -14,6 +14,7 @@ pub mod geometry;
 pub mod ink;
 mod json;
 pub mod lasso;
+pub mod object_edit;
 pub mod ocr;
 pub mod ops;
 pub mod pages;

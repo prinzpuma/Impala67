@@ -8,7 +8,7 @@
 // Eingabe braucht (aktive Stifte, Laser-Timer, Doppeltipp, Radierer-Frame) lebt hier.
 
 import { U } from "./util.js";
-import { PAGE_W, pageHeight } from "./heft-document-core.js";
+import { pageHeight } from "./heft-document-core.js";
 import { fitStrokeShape, strokeBounds, applyGeometries, packStrokes } from "./heft-geometry.js";
 import { snapshotItems } from "./heft-undo.js";
 import { CORE } from "./rust-core.js";
@@ -20,7 +20,7 @@ import {
 } from "./heft-lasso.js";
 
 export function createHeftInput(st, H) {
-	const { vp, imagesOf, textsOf, hitText, redrawPage, updateChrome, dropLasso, recordEdit, refresh, openTextEditor, setWriting, drawStroke, scheduleSave, renderThumb } = H;
+	const { vp, imagesOf, textsOf, redrawPage, updateChrome, dropLasso, recordEdit, refresh, openTextEditor, setWriting, drawStroke, scheduleSave, renderThumb } = H;
 	const { stopAnim, applyTouchAction, gesture, PALM_UNDO_MS, liveInkCtx, clearLiveInk, commitStrokeRender, redrawRect } = vp;
 	const activePenPointers = new Set();
 	let lastPenUpAt = 0, lastStrokeAt = 0;
@@ -37,6 +37,7 @@ export function createHeftInput(st, H) {
 	};
 
 	const penRecently = () => activePenPointers.size > 0 || Date.now() - lastPenUpAt < PEN_GRACE_MS;
+	const isStylusEraser = (e) => e.pointerType === "pen" && (e.button === 5 || (e.buttons & 32) !== 0);
 	const rejected = (e) => e.pointerType === "touch" && (st.onlyPen || penRecently());
 	const touchNavigates = () => st.onlyPen && !penRecently();
 	// Nur der Zeiger, der die Geste begonnen hat, bewegt oder beendet sie.
@@ -108,7 +109,7 @@ export function createHeftInput(st, H) {
 				live.set(p.id, piece); pieces.push(piece);
 			}
 		}
-		pg.strokes = pg.strokes.filter((s) => !gone.has(s)).concat(pieces);
+		pg.strokes = pg.strokes.filter((s) => !gone.has(s)).concat(pieces.filter((p) => !gone.has(p)));
 		// PERF: höchstens EIN Redraw pro Frame — der Bildschirm zeichnet seltener,
 		// als Pointer-Events eintreffen — und nur dort, wo radiert wurde.
 		redrawNextFrame(st.drawing.pageIdx, rect);
@@ -116,11 +117,19 @@ export function createHeftInput(st, H) {
 	function eraseAt(e) {
 		// PERF: erst messen, dann den Ring verschieben — andersherum erzwang jedes
 		// Pointer-Event ein zusätzliches synchrones Layout.
-		const p0 = pos(e, st.drawing.cv), pg = st.doc.pages[st.drawing.pageIdx];
+		const pg = st.doc.pages[st.drawing.pageIdx];
+		let evs = e.getCoalescedEvents?.() || [];
+		if (!evs.length) evs = [e];
+		const rect = st.drawing.cv.getBoundingClientRect();
+		const changes = [];
+		for (const ce of evs) {
+			const p0 = pos(ce, st.drawing.cv, rect);
+			// Der Radierer des Kerns kennt die Striche der Seite seit Gestenbeginn; Mini-Schritte
+			// (unter 35 % des Radius) prüft er nicht erneut.
+			const step = st.drawing.eraser.eraseAt(p0[0], p0[1]);
+			if (step && step.length) changes.push(...step);
+		}
 		showEraserRing(e);
-		// Der Radierer des Kerns kennt die Striche der Seite seit Gestenbeginn; Mini-Schritte
-		// (unter 35 % des Radius) prüft er nicht erneut.
-		const changes = st.drawing.eraser.eraseAt(p0[0], p0[1]);
 		applyEraseChanges(pg, changes);
 	}
 	function onDown(e) {
@@ -165,7 +174,9 @@ export function createHeftInput(st, H) {
 			updateChrome();
 			return;
 		}
-		if (grabSelection(e, cv, pg, pi, p)) return;
+		const penErase = isStylusEraser(e);
+		if (e.pointerType === "pen" || penErase || st.tool === "eraser") cancelPick();
+		if (!penErase && grabSelection(e, cv, pg, pi, p)) return;
 		if (rejected(e) && touchLasso !== "interact") {
 			// „Nur Stift“: Finger blättert; ein Tipp wählt Bild/Text aus, Halten auch Scans.
 			// Ein zweiter Finger (Zoom, Rückgängig) ist kein Tipp.
@@ -180,7 +191,7 @@ export function createHeftInput(st, H) {
 		try { cv.setPointerCapture(e.pointerId); } catch {  }
 
 		const x = liveInkCtx(pi);
-		if (st.tool === "lasso") {
+		if (!penErase && st.tool === "lasso") {
 			const hasLasso = st.lassoSel && st.lassoSel.pageIdx === pi && ((st.lassoSel.strokes?.length || 0) + (st.lassoSel.images?.length || 0) + (st.lassoSel.texts?.length || 0) > 0);
 			if (hasLasso) {
 				const selStrokes = st.lassoSel.strokes || [];
@@ -229,13 +240,13 @@ export function createHeftInput(st, H) {
 			st.drawing = { pointerId: e.pointerId, pointerType: e.pointerType, pageId: pg.id, lasso: true, pts: [p], cv, ctx: x, pageIdx: pi };
 			return;
 		}
-		if (st.tool === "laser") {
+		if (!penErase && st.tool === "laser") {
 
 			st.drawing = { pointerId: e.pointerId, pointerType: e.pointerType, pageId: pg.id, laser: true, tool: "pen", color: "#ef4444", size: 7, pts: [p], cv, ctx: x, pageIdx: pi };
 			return;
 		}
 		if (st.sel) { const spi = st.sel.pageIdx, bar = st.sel.shapeId; st.sel = null; redrawPage(spi); if (bar) updateChrome(); }
-		if (st.tool === "eraser") {
+		if (penErase || st.tool === "eraser") {
 			// Schlüssel je Strich: die ID, bei Altständen ohne (doppelte) ID die Position.
 			const list = pg.strokes.slice(), seen = new Set();
 			const keys = list.map((s, i) => { const k = s.id && !seen.has(s.id) ? s.id : "\u0000" + i; seen.add(k); return k; });
@@ -364,20 +375,17 @@ export function createHeftInput(st, H) {
 		}
 		if (st.drawing.shapeDrag) { moveShape(pos(e, st.drawing.cv), redrawNextFrame); return; }
 		if (st.drawing.imgMove || st.drawing.imgResize) {
-			const p = pos(e, st.drawing.cv);
-			const dx = p[0] - st.drawing.start[0], dy = p[1] - st.drawing.start[1];
-			const im = st.drawing.im, o = st.drawing.orig;
-			if (st.drawing.imgMove) {
-				im.x = Math.min(PAGE_W - 20, Math.max(20 - im.w, o.x + dx));
-				im.y = Math.min(pageHeight(st.doc.pages[st.drawing.pageIdx]) - 20, Math.max(20 - im.h, o.y + dy));
-			} else if (st.drawing.isText) {
-				im.w = Math.max(120, o.w + dx);
-			} else {
-				const w = Math.max(40, o.w + dx);
-				im.w = w; im.h = w * (o.h / o.w);
-			}
-			st.drawing.moved = true;
-			redrawNextFrame(st.drawing.pageIdx); // PERF: pro Frame statt pro Pointer-Event (Stift feuert öfter als der Bildschirm)
+			const d = st.drawing;
+			const p = pos(e, d.cv);
+			const pg = st.doc.pages[d.pageIdx];
+			if (!pg) return;
+			const origFrame = { x: Number(d.orig.x) || 0, y: Number(d.orig.y) || 0, w: Number(d.orig.w) || 0, h: Number(d.orig.h) || 60 };
+			const next = CORE.heftDragObject(origFrame, d.isText ? "text" : "image", d.imgResize ? "resize" : "move", p[0] - d.start[0], p[1] - d.start[1], pageHeight(pg));
+			const im = d.im;
+			im.x = next.x; im.y = next.y; im.w = next.w;
+			if (!d.isText) im.h = next.h;
+			d.moved = true;
+			redrawNextFrame(d.pageIdx); // PERF: pro Frame statt pro Pointer-Event (Stift feuert öfter als der Bildschirm)
 			return;
 		}
 		if (st.drawing.erasing) { eraseAt(e); return; }

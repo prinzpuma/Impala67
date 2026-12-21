@@ -4768,6 +4768,37 @@ export function heftDiffFromEmpty(doc) {
 }
 
 /**
+ * Neuer Objekt-Rahmen nach Verschieben oder Skalieren um `(dx, dy)`.
+ * @param {any} orig
+ * @param {string} kind
+ * @param {string} grip
+ * @param {number} dx
+ * @param {number} dy
+ * @param {number} page_h
+ * @returns {any}
+ */
+export function heftDragObject(orig, kind, grip, dx, dy, page_h) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(kind, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(grip, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        wasm.heftDragObject(retptr, addBorrowedObject(orig), ptr0, len0, ptr1, len1, dx, dy, page_h);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+    }
+}
+
+/**
  * Form nach dem Ziehen eines Griffs (Nummer wie bei `heftShapeGrip`), gerechnet von `s` aus.
  * @param {any} s
  * @param {number} grip
@@ -4942,6 +4973,34 @@ export function heftHitLassoRotateHandle(x, y, bounds, hit_radius) {
         return r0 !== 0;
     } finally {
         wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+    }
+}
+
+/**
+ * Oberstes Objekt (Bild/Textfeld) unter `(x, y)` oder `null`.
+ * @param {any} images
+ * @param {any} texts
+ * @param {number} x
+ * @param {number} y
+ * @param {number} page_h
+ * @param {boolean} tap
+ * @returns {any}
+ */
+export function heftHitObject(images, texts, x, y, page_h, tap) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.heftHitObject(retptr, addBorrowedObject(images), addBorrowedObject(texts), x, y, page_h, tap);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
         heap[stack_pointer++] = undefined;
     }
 }
@@ -5227,6 +5286,32 @@ export function heftMovePage(len, from, to) {
 export function heftNearPoint(px, py, x, y, radius) {
     const ret = wasm.heftNearPoint(px, py, x, y, radius);
     return ret !== 0;
+}
+
+/**
+ * Griff an einem ausgewählten Objekt: `"move"`, `"resize"`, `"delete"` oder `null`.
+ * @param {any} frame
+ * @param {number} x
+ * @param {number} y
+ * @param {boolean} finger
+ * @param {boolean} allow_delete
+ * @returns {any}
+ */
+export function heftObjectGrip(frame, x, y, finger, allow_delete) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.heftObjectGrip(retptr, addBorrowedObject(frame), x, y, finger, allow_delete);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+    }
 }
 
 /**
@@ -7491,7 +7576,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6103(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6111(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7529,7 +7614,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6103(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6111(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7619,7 +7704,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 191, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6047);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6055);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -7646,14 +7731,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6103(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_6103(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_6111(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_6111(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_6047(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_6055(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_6047(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_6055(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

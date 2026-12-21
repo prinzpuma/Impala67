@@ -2373,6 +2373,11 @@ RustBuffer uniffi_impala_ffi_fn_func_greeting(uint32_t hour, RustCallStatus *_No
 RustBuffer uniffi_impala_ffi_fn_func_heft_build_pdf(RustBuffer pages, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_DRAG_OBJECT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_DRAG_OBJECT
+RustBuffer uniffi_impala_ffi_fn_func_heft_drag_object(RustBuffer orig, RustBuffer kind, RustBuffer grip, double dx, double dy, double page_height, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_DRAG_SHAPE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_DRAG_SHAPE
 RustBuffer uniffi_impala_ffi_fn_func_heft_drag_shape(RustBuffer shape, RustBuffer grip, RustBuffer from, RustBuffer to, double unit, double page_height, RustCallStatus *_Nonnull out_status
@@ -2401,6 +2406,11 @@ RustBuffer uniffi_impala_ffi_fn_func_heft_hit_lasso_handle(double x, double y, R
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_HIT_LASSO_ROTATE_HANDLE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_HIT_LASSO_ROTATE_HANDLE
 int8_t uniffi_impala_ffi_fn_func_heft_hit_lasso_rotate_handle(double x, double y, RustBuffer bounds, double hit_radius, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_HIT_OBJECT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_HIT_OBJECT
+RustBuffer uniffi_impala_ffi_fn_func_heft_hit_object(RustBuffer images, RustBuffer image_backgrounds, RustBuffer texts, double x, double y, double page_height, int8_t tap, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_IS_LASSO_BODY_HIT
@@ -2442,6 +2452,11 @@ RustBuffer uniffi_impala_ffi_fn_func_heft_lasso_touch_action(int8_t is_touch, in
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_NEW_ID
 RustBuffer uniffi_impala_ffi_fn_func_heft_new_id(RustCallStatus *_Nonnull out_status
     
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_OBJECT_GRIP
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_OBJECT_GRIP
+RustBuffer uniffi_impala_ffi_fn_func_heft_object_grip(RustBuffer frame, double x, double y, int8_t finger, int8_t allow_delete, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_PULL_HELD_SHAPE
@@ -3341,6 +3356,12 @@ uint16_t uniffi_impala_ffi_checksum_func_heft_build_pdf(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_DRAG_OBJECT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_DRAG_OBJECT
+uint16_t uniffi_impala_ffi_checksum_func_heft_drag_object(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_DRAG_SHAPE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_DRAG_SHAPE
 uint16_t uniffi_impala_ffi_checksum_func_heft_drag_shape(void
@@ -3374,6 +3395,12 @@ uint16_t uniffi_impala_ffi_checksum_func_heft_hit_lasso_handle(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_HIT_LASSO_ROTATE_HANDLE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_HIT_LASSO_ROTATE_HANDLE
 uint16_t uniffi_impala_ffi_checksum_func_heft_hit_lasso_rotate_handle(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_HIT_OBJECT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_HIT_OBJECT
+uint16_t uniffi_impala_ffi_checksum_func_heft_hit_object(void
     
 );
 #endif
@@ -3422,6 +3449,12 @@ uint16_t uniffi_impala_ffi_checksum_func_heft_lasso_touch_action(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_NEW_ID
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_NEW_ID
 uint16_t uniffi_impala_ffi_checksum_func_heft_new_id(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_OBJECT_GRIP
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_OBJECT_GRIP
+uint16_t uniffi_impala_ffi_checksum_func_heft_object_grip(void
     
 );
 #endif

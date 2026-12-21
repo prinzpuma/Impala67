@@ -120,9 +120,13 @@ enum HeftInk {
         out.reserveCapacity(pts.count * 3)
         for point in pts {
             let loc = point.location.applying(stroke.transform)
-            out.append(Float(loc.x - offset.x))
-            out.append(Float(loc.y - offset.y))
-            out.append(marker ? 0.5 : pressure(force: point.force))
+            let qx = Float(((loc.x - offset.x) * 10).rounded() / 10)
+            let qy = Float(((loc.y - offset.y) * 10).rounded() / 10)
+            out.append(qx == 0 ? 0 : qx)
+            out.append(qy == 0 ? 0 : qy)
+            let raw = pressure(force: point.force)
+            let p: Float = marker ? 0.5 : (((raw > 0 ? raw : 0.5) * 100).rounded() / 100)
+            out.append(p == 0 ? 0 : p)
         }
         return (marker ? "marker" : "pen", stroke.ink.color.cssHex, (size * 100).rounded() / 100, out)
     }

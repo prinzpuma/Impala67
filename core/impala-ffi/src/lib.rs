@@ -36,6 +36,7 @@ mod heft_items_tests;
 mod heft_lasso;
 mod heft_lasso_edit;
 mod heft_library;
+mod heft_object_edit;
 mod heft_shape_edit;
 #[cfg(test)]
 mod heft_workflow_tests;

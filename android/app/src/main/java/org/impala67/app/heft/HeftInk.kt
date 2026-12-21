@@ -27,6 +27,7 @@ import org.impala67.app.diag.Profiler
 import uniffi.impala_ffi.HeftStroke
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.round
 import kotlin.math.roundToInt
 
 /**
@@ -79,9 +80,11 @@ object HeftInk {
         val out = ArrayList<Float>(inputs.size * 3)
         for (i in 0 until inputs.size) {
             inputs.populate(i, tmp)
-            out += tmp.x
-            out += tmp.y
-            out += if (tmp.hasPressure) tmp.pressure else 0.5f
+            val raw = if (tmp.hasPressure && tmp.pressure > 0f) tmp.pressure else 0.5f
+            val p = raw.coerceIn(0f, 1f)
+            out += (round(tmp.x * 10f) / 10f) + 0f
+            out += (round(tmp.y * 10f) / 10f) + 0f
+            out += (round(p * 100f) / 100f) + 0f
         }
         return out
     }

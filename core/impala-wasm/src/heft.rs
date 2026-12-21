@@ -330,6 +330,93 @@ pub fn heft_shape_pts(s: &JsValue) -> Result<JsValue, JsError> {
     Ok(out(shape_pts(&shape(s)?)))
 }
 
+// ---------- Objekte (Bilder & Textfelder) ----------
+
+fn obj_frame_from(v: &Value) -> impala_heft::object_edit::ObjFrame {
+    impala_heft::object_edit::ObjFrame {
+        x: v.get("x").and_then(Value::as_f64).unwrap_or(0.0),
+        y: v.get("y").and_then(Value::as_f64).unwrap_or(0.0),
+        w: v.get("w").and_then(Value::as_f64).unwrap_or(0.0),
+        h: v.get("h").and_then(Value::as_f64).unwrap_or(60.0),
+    }
+}
+
+/// Oberstes Objekt (Bild/Textfeld) unter `(x, y)` oder `null`.
+#[wasm_bindgen(js_name = heftHitObject)]
+pub fn heft_hit_object(
+    images: &JsValue,
+    texts: &JsValue,
+    x: f64,
+    y: f64,
+    page_h: f64,
+    tap: bool,
+) -> Result<JsValue, JsError> {
+    let imgs_v: Value = value(images)?;
+    let txts_v: Value = value(texts)?;
+    let imgs: Vec<(impala_heft::object_edit::ObjFrame, bool)> = imgs_v
+        .as_array()
+        .map(|arr| {
+            arr.iter()
+                .map(|v| (obj_frame_from(v), v.get("background").and_then(Value::as_bool).unwrap_or(false)))
+                .collect()
+        })
+        .unwrap_or_default();
+    let txts: Vec<impala_heft::object_edit::ObjFrame> =
+        txts_v.as_array().map(|arr| arr.iter().map(obj_frame_from).collect()).unwrap_or_default();
+    Ok(match impala_heft::object_edit::hit_object(&imgs, &txts, x, y, page_h, tap) {
+        Some((kind, index)) => out(&json!({
+            "kind": match kind {
+                impala_heft::object_edit::ObjKind::Image => "image",
+                impala_heft::object_edit::ObjKind::Text => "text",
+            },
+            "index": index,
+        })),
+        None => JsValue::NULL,
+    })
+}
+
+/// Griff an einem ausgewählten Objekt: `"move"`, `"resize"`, `"delete"` oder `null`.
+#[wasm_bindgen(js_name = heftObjectGrip)]
+pub fn heft_object_grip(
+    frame: &JsValue,
+    x: f64,
+    y: f64,
+    finger: bool,
+    allow_delete: bool,
+) -> Result<JsValue, JsError> {
+    let f = obj_frame_from(&value(frame)?);
+    Ok(match impala_heft::object_edit::object_grip(f, x, y, finger, allow_delete) {
+        Some(impala_heft::object_edit::ObjGrip::Move) => JsValue::from_str("move"),
+        Some(impala_heft::object_edit::ObjGrip::Resize) => JsValue::from_str("resize"),
+        Some(impala_heft::object_edit::ObjGrip::Delete) => JsValue::from_str("delete"),
+        None => JsValue::NULL,
+    })
+}
+
+/// Neuer Objekt-Rahmen nach Verschieben oder Skalieren um `(dx, dy)`.
+#[wasm_bindgen(js_name = heftDragObject)]
+pub fn heft_drag_object(
+    orig: &JsValue,
+    kind: &str,
+    grip: &str,
+    dx: f64,
+    dy: f64,
+    page_h: f64,
+) -> Result<JsValue, JsError> {
+    let f = obj_frame_from(&value(orig)?);
+    let k = match kind {
+        "text" => impala_heft::object_edit::ObjKind::Text,
+        _ => impala_heft::object_edit::ObjKind::Image,
+    };
+    let g = match grip {
+        "resize" => impala_heft::object_edit::ObjGrip::Resize,
+        "delete" => impala_heft::object_edit::ObjGrip::Delete,
+        _ => impala_heft::object_edit::ObjGrip::Move,
+    };
+    let out_f = impala_heft::object_edit::drag_object(f, k, g, dx, dy, page_h);
+    Ok(out(&json!({ "x": out_f.x, "y": out_f.y, "w": out_f.w, "h": out_f.h })))
+}
+
 // ---------- Lasso ----------
 
 /// Gemeinsame Grenzen der Striche (Binärformat, [`unpack`]; ohne Rand), `null` ohne Punkte.

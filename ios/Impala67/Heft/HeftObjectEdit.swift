@@ -38,19 +38,35 @@ final class HeftSelectLayer: UIView, UIGestureRecognizerDelegate {
     /// Auf der Leinwand: Fingertipp bzw. Halten auf ein noch nicht gewähltes Element.
     let canvasTap = UITapGestureRecognizer()
     let canvasHold = UILongPressGestureRecognizer()
-    private var targets: [(item: Item, frame: CGRect, pageArea: CGFloat)] = []
+    private struct Target {
+        let item: Item
+        let frame: CGRect
+        let pageOrigin: CGPoint
+        let pageHeight: Double
+    }
+    private struct HitPage {
+        let origin: CGPoint
+        let height: Double
+        let imageFrames: [HeftObjFrame]
+        let imageBackgrounds: [Bool]
+        let imageItems: [Item]
+        let textFrames: [HeftObjFrame]
+        let textItems: [Item]
+    }
+    private var targets: [Target] = []
+    private var hitPages: [HitPage] = []
     private(set) var selected: Item? {
         didSet { if selected != oldValue { refreshShape() } }
     }
     private var frame0: CGRect?
+    private var dragTarget: Target?
     private var current: CGRect?
     private var holdStart: CGPoint?
-    private var resizing = false
+    private var grip: HeftObjGrip = .move
+    private var touchIsFinger = true
     private var zoom: CGFloat = 1
     private let outline = CAShapeLayer()
     private let handle = CAShapeLayer()
-    /// Seitenfüllende Bilder (Scans, PDF-Seiten; Anteil der Seitenfläche) nur per Halten – sonst griffe jeder Tipp die Seite.
-    private static let pageShare: CGFloat = 0.6
 
     init() {
         super.init(frame: .zero)
@@ -93,16 +109,49 @@ final class HeftSelectLayer: UIView, UIGestureRecognizerDelegate {
     func configure(size: CGSize, pages: [HeftPlaced]) {
         bounds = CGRect(origin: .zero, size: size)
         targets = []
+        hitPages = []
         for page in pages {
             let (o, data) = (page.origin, page.data)
-            let area = CGFloat(data.width * data.height) * Self.pageShare
-            // Der Seitenhintergrund ist kein Element: nicht antippen oder greifen.
-            for im in data.images where !im.background {
-                targets.append((item: Item.image(im.id), frame: CGRect(x: im.x + o.x, y: im.y + o.y, width: im.w, height: im.h), pageArea: area))
+            let h = Double(data.height)
+            var imgFrames: [HeftObjFrame] = []
+            var imgBgs: [Bool] = []
+            var imgItems: [Item] = []
+            // Der Seitenhintergrund ist kein Element: Rust (`heftHitObject`) filtert `background == true`.
+            for im in data.images {
+                imgFrames.append(HeftObjFrame(x: Double(im.x), y: Double(im.y), w: Double(im.w), h: Double(im.h)))
+                imgBgs.append(im.background)
+                imgItems.append(.image(im.id))
+                if !im.background {
+                    targets.append(Target(
+                        item: .image(im.id),
+                        frame: CGRect(x: im.x + o.x, y: im.y + o.y, width: im.w, height: im.h),
+                        pageOrigin: o,
+                        pageHeight: h
+                    ))
+                }
             }
+            var txtFrames: [HeftObjFrame] = []
+            var txtItems: [Item] = []
             for t in data.texts where !t.text.isEmpty {
-                targets.append((item: Item.text(t.id), frame: HeftTextStyle.frame(t).offsetBy(dx: o.x, dy: o.y), pageArea: area))
+                let f = HeftTextStyle.frame(t)
+                txtFrames.append(Self.objFrame(f))
+                txtItems.append(.text(t.id))
+                targets.append(Target(
+                    item: .text(t.id),
+                    frame: f.offsetBy(dx: o.x, dy: o.y),
+                    pageOrigin: o,
+                    pageHeight: h
+                ))
             }
+            hitPages.append(HitPage(
+                origin: o,
+                height: h,
+                imageFrames: imgFrames,
+                imageBackgrounds: imgBgs,
+                imageItems: imgItems,
+                textFrames: txtFrames,
+                textItems: txtItems
+            ))
         }
         if case .shape(let id) = selected {
             if shapeTarget(id) == nil { selected = nil } else { refreshShape() }
@@ -134,23 +183,75 @@ final class HeftSelectLayer: UIView, UIGestureRecognizerDelegate {
         if case .shape(let id) = selected { shapes?.show(shapeTarget(id)) } else { shapes?.show(nil) }
     }
 
-    private func frame(of item: Item) -> CGRect? { targets.first { $0.item == item }?.frame }
+    private static func objFrame(_ r: CGRect) -> HeftObjFrame {
+        HeftObjFrame(x: Double(r.minX), y: Double(r.minY), w: Double(r.width), h: Double(r.height))
+    }
+
+    private func target(of item: Item) -> Target? { targets.first { $0.item == item } }
+    private func frame(of item: Item) -> CGRect? { target(of: item)?.frame }
 
     /// Oberstes Element unter `p` (Textfelder liegen über Bildern); `tap`: ohne seitenfüllende Bilder.
     /// Eine getroffene Linie gewinnt: Formen liegen über den Bildern und meist um einen Text herum.
     private func hit(_ p: CGPoint, tap: Bool = false) -> Item? {
         if let shape = shapeAt(p) { return .shape(shape.stroke.id) }
-        return targets.reversed().first {
-            $0.frame.insetBy(dx: -6 / zoom, dy: -6 / zoom).contains(p)
-                && !(tap && $0.frame.width * $0.frame.height > $0.pageArea)
-        }?.item
+        for page in hitPages.reversed() {
+            guard let found = heftHitObject(
+                images: page.imageFrames,
+                imageBackgrounds: page.imageBackgrounds,
+                texts: page.textFrames,
+                x: Double(p.x - page.origin.x),
+                y: Double(p.y - page.origin.y),
+                pageHeight: page.height,
+                tap: tap
+            ) else { continue }
+            let idx = Int(found.index)
+            switch found.kind {
+            case .image:
+                if page.imageItems.indices.contains(idx) { return page.imageItems[idx] }
+            case .text:
+                if page.textItems.indices.contains(idx) { return page.textItems[idx] }
+            }
+        }
+        return nil
     }
 
     private var handleRadius: CGFloat { 9 / zoom }
 
-    private func onHandle(_ p: CGPoint) -> Bool {
-        guard let r = current ?? selected.flatMap(frame(of:)) else { return false }
-        return hypot(p.x - r.maxX, p.y - r.maxY) <= 26 / zoom
+    /// Griff über den Rust-Kern bestimmen; ohne sichtbaren Löschgriff auf der Fläche bleibt `allowDelete: false`.
+    private func grab(_ p: CGPoint, for r: CGRect, finger: Bool) -> HeftObjGrip? {
+        guard let g = heftObjectGrip(
+            frame: Self.objFrame(r),
+            x: Double(p.x),
+            y: Double(p.y),
+            finger: finger,
+            allowDelete: false
+        ) else { return nil }
+        return g == .delete ? nil : g
+    }
+
+    /// Neuer Rahmen (in Heft-Koordinaten) über den Kern in Seitenkoordinaten inklusive Seitengrenzen und Mindestbreiten.
+    private func dragged(_ item: Item, from r0: CGRect, target: Target, dx: CGFloat, dy: CGFloat, grip: HeftObjGrip) -> CGRect {
+        let kind: HeftObjKind
+        switch item {
+        case .image: kind = .image
+        case .text: kind = .text
+        case .shape: return r0
+        }
+        let local0 = r0.offsetBy(dx: -target.pageOrigin.x, dy: -target.pageOrigin.y)
+        let next = heftDragObject(
+            orig: Self.objFrame(local0),
+            kind: kind,
+            grip: grip,
+            dx: Double(dx),
+            dy: Double(dy),
+            pageHeight: target.pageHeight
+        )
+        return CGRect(
+            x: CGFloat(next.x) + target.pageOrigin.x,
+            y: CGFloat(next.y) + target.pageOrigin.y,
+            width: CGFloat(next.w),
+            height: CGFloat(next.h)
+        )
     }
 
     private func redraw() {
@@ -202,7 +303,9 @@ final class HeftSelectLayer: UIView, UIGestureRecognizerDelegate {
                 if AppHaptics.isEnabled { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
                 return
             }
-            frame0 = frame(of: item)
+            guard let target = target(of: item) else { return }
+            frame0 = target.frame
+            dragTarget = target
             holdStart = p
             if AppHaptics.isEnabled { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
         case .changed, .ended, .cancelled:
@@ -210,8 +313,8 @@ final class HeftSelectLayer: UIView, UIGestureRecognizerDelegate {
                 if g.state == .changed { shapes?.move(to: p) } else { shapes?.end(at: g.state == .ended ? p : nil) }
                 return
             }
-            guard let item = selected, let r0 = frame0, let s = holdStart else { return }
-            let r = r0.offsetBy(dx: p.x - s.x, dy: p.y - s.y)
+            guard let item = selected, let r0 = frame0, let target = dragTarget, let s = holdStart else { return }
+            let r = dragged(item, from: r0, target: target, dx: p.x - s.x, dy: p.y - s.y, grip: .move)
             let moved = hypot(p.x - s.x, p.y - s.y) > 2
             if g.state == .changed {
                 current = r
@@ -220,6 +323,7 @@ final class HeftSelectLayer: UIView, UIGestureRecognizerDelegate {
                 return
             }
             holdStart = nil
+            dragTarget = nil
             if g.state == .ended, moved {
                 current = r
                 redraw()
@@ -233,20 +337,23 @@ final class HeftSelectLayer: UIView, UIGestureRecognizerDelegate {
         }
     }
 
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if g === pan { touchIsFinger = touch.type == .direct }
+        return true
+    }
+
     override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
         let p = g.location(in: self)
         if g === canvasTap { return !fingerDraws() && (selected != nil || hit(p, tap: true) != nil) }
         if g === canvasHold { return shapes?.busy != true && hit(p) != nil }
         guard g === pan else { return true }
-        if selected != nil, onHandle(p) {
-            resizing = true
-        } else if let s = selected, frame(of: s)?.contains(p) == true {
-            resizing = false
-        } else {
-            return false
-        }
-        frame0 = selected.flatMap(frame(of:))
-        return frame0 != nil
+        guard let s = selected, let t = target(of: s) else { return false }
+        let r = current ?? t.frame
+        guard let hitGrip = grab(p, for: r, finger: touchIsFinger) else { return false }
+        grip = hitGrip
+        frame0 = r
+        dragTarget = t
+        return true
     }
 
     /// Halten läuft neben dem Fingerstrich an (der dann abbricht), nie neben dem Scrollen.
@@ -255,32 +362,25 @@ final class HeftSelectLayer: UIView, UIGestureRecognizerDelegate {
     }
 
     @objc private func panned(_ g: UIPanGestureRecognizer) {
-        guard let item = selected, let r0 = frame0 else { return }
-        let t = g.translation(in: self)
-        var r = r0
-        if resizing {
-            switch item {
-            case .image:
-                let w = max(40, r0.width + t.x)
-                r.size = CGSize(width: w, height: w * r0.height / max(r0.width, 1))
-            case .text:
-                r.size.width = max(80, r0.width + t.x)
-            case .shape:
-                return
-            }
-        } else {
-            r = r0.offsetBy(dx: t.x, dy: t.y)
+        guard let item = selected, let r0 = frame0, let target = dragTarget else { return }
+        switch item {
+        case .shape: return
+        case .image, .text: break
         }
+        let t = g.translation(in: self)
+        let r = dragged(item, from: r0, target: target, dx: t.x, dy: t.y, grip: grip)
         switch g.state {
         case .changed:
             current = r
             redraw()
             onPreview?(item, r)
         case .ended:
+            dragTarget = nil
             current = r
             redraw()
             onCommit?(item, r)
         case .cancelled, .failed:
+            dragTarget = nil
             current = nil
             redraw()
             onPreview?(item, r0)

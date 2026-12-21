@@ -6,26 +6,32 @@
 // löscht, unten rechts skaliert, die Fläche verschiebt; Antippen eines ausgewählten Texts
 // bearbeitet ihn. Formen (Griffe, Drehen) stehen in heft-shape.js. Zustand (Auswahl, laufende Geste) liegt in st, Hilfen kommen über H.
 
-import { PAGE_W, PAGE_H } from "./heft-document-core.js";
-import { hitBox, nearPoint } from "./heft-geometry.js";
+import { pageHeight } from "./heft-document-core.js";
 import { createHeftShape } from "./heft-shape.js";
+import { CORE } from "./rust-core.js";
 
 export function createHeftPick(st, H, { penRecently, cancelSnap }) {
-	const { vp, imagesOf, textsOf, hitText, redrawPage, updateChrome, recordEdit, refresh } = H;
+	const { vp, imagesOf, textsOf, redrawPage, updateChrome, recordEdit, refresh } = H;
 	const shapes = createHeftShape(st, H, { penRecently });
 	const PICK_HOLD_MS = 450, PICK_SLOP_PX = 8;
 	let pick = null;
-	const pickable = () => st.tool !== "lasso" && st.tool !== "laser";
-	// Seitenfüllende Bilder (Scans, PDF-Seiten) nur per Halten – sonst griffe jeder Tipp die Seite.
-	const pageSized = (im) => im.w * im.h > PAGE_W * PAGE_H * 0.6;
-	function objectAt(pg, p) {
+	const pickable = () => st.tool !== "lasso" && st.tool !== "laser" && st.tool !== "eraser";
+	const frameOf = (it) => ({ x: Number(it.x) || 0, y: Number(it.y) || 0, w: Number(it.w) || 0, h: Number(it.h) || 60 });
+	function hitObject(pg, p, tap) {
+		const imgs = imagesOf(pg), txts = textsOf(pg);
+		const hit = CORE.heftHitObject(
+			imgs.map((im) => ({ ...frameOf(im), background: !!im.background })),
+			txts.map(frameOf),
+			p[0], p[1], pageHeight(pg), tap,
+		);
+		if (!hit) return null;
+		return hit.kind === "text" ? { im: txts[hit.index], isText: true } : { im: imgs[hit.index], isText: false };
+	}
+	function objectAt(pg, p, tap = false) {
 		// Eine getroffene Linie gewinnt: Formen liegen über den Bildern und meist um einen Text herum.
 		const shape = shapes.shapeAt(pg, p);
 		if (shape) return { shape };
-		const t = hitText(pg, p);
-		if (t) return { im: t, isText: true };
-		const im = hitBox(imagesOf(pg), p);
-		return im ? { im, isText: false } : null;
+		return hitObject(pg, p, tap);
 	}
 	function selectObject(pi, obj) {
 		const old = st.sel && st.sel.pageIdx;
@@ -51,8 +57,9 @@ export function createHeftPick(st, H, { penRecently, cancelSnap }) {
 		const isText = !!st.sel.txtId;
 		const im = isText ? textsOf(pg).find((t) => t.id === st.sel.txtId) : imagesOf(pg).find((i) => i.id === st.sel.imgId);
 		if (!im) return false;
-		const tol = e.pointerType === "touch" ? 22 : 16, h = im.h || 60;
-		if (nearPoint(p, im.x + im.w, im.y, tol)) {
+		const grip = CORE.heftObjectGrip(frameOf(im), p[0], p[1], e.pointerType === "touch", true);
+		if (!grip) return false;
+		if (grip === "delete") {
 			e.preventDefault();
 			if (isText) { pg.texts = textsOf(pg).filter((t) => t !== im); recordEdit(pi, { texts: [im] }); }
 			else { pg.images = imagesOf(pg).filter((i) => i !== im); recordEdit(pi, { images: [im] }); }
@@ -60,10 +67,8 @@ export function createHeftPick(st, H, { penRecently, cancelSnap }) {
 			refresh(pi);
 			return true;
 		}
-		const resize = nearPoint(p, im.x + im.w, im.y + h, tol);
-		if (!resize && !hitBox([{ x: im.x, y: im.y, w: im.w, h }], p)) return false;
 		e.preventDefault();
-		grabObject(e, cv, pg, pi, p, { im, isText }, resize ? { imgMove: false, imgResize: true } : { tapEdit: isText });
+		grabObject(e, cv, pg, pi, p, { im, isText }, grip === "resize" ? { imgMove: false, imgResize: true } : { tapEdit: isText });
 		return true;
 	}
 	function armPick(e, cv, pg, pi, p, obj, nav) {
@@ -77,7 +82,7 @@ export function createHeftPick(st, H, { penRecently, cancelSnap }) {
 	}
 	function holdPick(e) {
 		const pk = pick; pick = null;
-		if (!pk || !st.doc || st.doc.pages[pk.pi] !== pk.pg) return;
+		if (!pk || !st.doc || st.doc.pages[pk.pi] !== pk.pg || (pk.nav && penRecently())) return;
 		if (!pk.nav) {
 			// Angefangenen Strich verwerfen – das Halten war ein Griff, kein Punkt.
 			if (!st.drawing || st.drawing.pointerId !== pk.pointerId || !st.drawing.pts) return;
@@ -96,7 +101,8 @@ export function createHeftPick(st, H, { penRecently, cancelSnap }) {
 		if (!pick || !e || e.pointerId !== pick.pointerId) return;
 		const pk = pick; cancelPick();
 		if (!pk.nav || e.type !== "pointerup" || Date.now() - pk.t > PICK_HOLD_MS) return;
-		if (pk.obj && (pk.obj.shape || !pageSized(pk.obj.im))) selectObject(pk.pi, pk.obj);
+		// Seitenfüllende Bilder (Scans, PDF-Seiten) nur per Halten – sonst griffe jeder Tipp die Seite.
+		if (pk.obj && (pk.obj.shape || pk.obj.isText || hitObject(pk.pg, pk.p, true)?.im === pk.obj.im)) selectObject(pk.pi, pk.obj);
 		else clearSelection();
 	}
 
