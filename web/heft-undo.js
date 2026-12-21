@@ -1,8 +1,7 @@
 "use strict";
 
-// Rückgängig/Wiederholen im Heft: ein Stapel aus Op-Listen. Die Umkehr jeder Änderung berechnet der
-// Kern (core/impala-heft/src/undo.rs) – dieselbe Regel wie in der Android- und der iPad-App. Wer einen
-// Schritt anwendet, legt dessen Umkehr auf den Gegenstapel (Umkehr der Umkehr = Wiederholen).
+// Rückgängig/Wiederholen im Heft: dünne Hülle um den Rust-Stapel `CORE.HeftUndoStack`
+// (core/impala-heft/src/undo.rs) – dieselbe Logik wie in der Android- und der iPad-App.
 import { CORE } from "./rust-core.js";
 
 const MAX = 100; // Speicher-Limit: stundenlanges Schreiben ließ den Stapel sonst unbegrenzt wachsen
@@ -60,13 +59,18 @@ function mergeItems(live = [], ids, result = []) {
 	return out;
 }
 
-export function createHeftUndo() {
-	let undo = [], redo = [];
-	const push = (stack, ops) => { stack.push(ops); if (stack.length > MAX) stack.shift(); };
+export function createHeftUndo(limit = MAX) {
+	let stack = new CORE.HeftUndoStack(limit);
+	const ensure = () => stack || (stack = new CORE.HeftUndoStack(limit));
 	return {
-		canUndo: () => undo.length > 0,
-		canRedo: () => redo.length > 0,
-		clear() { undo = []; redo = []; },
+		canUndo: () => (stack ? stack.canUndo() : false),
+		canRedo: () => (stack ? stack.canRedo() : false),
+		clear() { if (stack) stack.clear(); },
+		destroy() {
+			if (!stack) return;
+			stack.free();
+			stack = null;
+		},
 		// Elemente einer Seite haben sich geändert (schon in der Arbeitskopie): before/after je
 		// { strokes, images, texts } mit dem Stand vor bzw. nach der Änderung.
 		recordItems(page, before, after) {
@@ -78,21 +82,25 @@ export function createHeftUndo() {
 		},
 		// Allgemein: `ops` wurden auf `before` (Dokument-Ausschnitt vor der Änderung) angewandt.
 		record(before, ops) {
-			const inv = ops.length ? CORE.heftInverse(before, ops) : [];
-			if (!inv.length) return;
-			push(undo, inv); redo = [];
+			if (!ops?.length) return;
+			ensure().record(before, ops);
+		},
+		// Bereits berechnete Umkehr-Operationen direkt auf den Stapel legen.
+		recordInverse(inv) {
+			if (!inv?.length) return;
+			ensure().recordInverse(inv);
 		},
 		// Nächsten Schritt auf `doc` anwenden. Liefert die neuen Seiten (vollständig) und ob sich die
 		// Seitenfolge geändert haben kann; null, wenn nichts zu tun ist.
 		step(doc, isRedo) {
-			const from = isRedo ? redo : undo, to = isRedo ? undo : redo;
-			const ops = from.pop();
-			if (!ops || !doc) return null;
-			const { doc: part, touched } = scope(doc, ops);
-			const inv = CORE.heftInverse(part, ops);
-			const result = CORE.heftApplyOps(part, ops);
-			if (inv.length) push(to, inv);
-			if (!touched) return { pages: result, structural: true, pageIds: null };
+			if (!stack || !doc) return null;
+			const peekOps = stack.peek(!!isRedo);
+			if (!peekOps?.length) return null;
+			const { doc: part, touched } = scope(doc, peekOps);
+			const nextStep = isRedo ? stack.redo(part) : stack.undo(part);
+			if (!nextStep || !nextStep.ops?.length) return null;
+			const result = CORE.heftApplyOps(part, nextStep.ops);
+			if (!touched || nextStep.structural) return { pages: result, structural: true, pageIds: null };
 			const byId = new Map(result.map((pg) => [pg.id, pg]));
 			const pages = doc.pages.map((pg) => {
 				const next = byId.get(pg.id);
@@ -101,7 +109,7 @@ export function createHeftUndo() {
 				for (const [key, letter] of KINDS) merged[key] = mergeItems(pg[key], ids[letter], next[key]);
 				return merged;
 			});
-			return { pages, structural: false, pageIds: [...touched.keys()] };
+			return { pages, structural: false, pageIds: nextStep.touchedPages || [...touched.keys()] };
 		},
 	};
 }

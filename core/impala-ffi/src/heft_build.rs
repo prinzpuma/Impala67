@@ -83,7 +83,7 @@ impl Inner {
         edit::change_ops(self.heft(page_id)?, changes).map_err(edit_error)
     }
 
-    /// Ein Event schreiben und die Umkehr dazu berechnen (vor dem Schreiben, aus dem alten Stand).
+    /// Ein Event schreiben, die Umkehr berechnen und sie im zentralen Undo-Stapel ablegen.
     pub(crate) fn heft_edit(
         &mut self,
         page_id: &str,
@@ -94,8 +94,21 @@ impl Inner {
         if ops.is_empty() {
             return Ok(HeftEdit { ids, undo: "[]".into() });
         }
-        let undo = serde_json::to_string(&inverse(doc, &ops)).map_err(|e| invalid(e.to_string()))?;
+        let inv = inverse(doc, &ops);
+        let undo = serde_json::to_string(&inv).map_err(|e| invalid(e.to_string()))?;
         self.heft_ops(page_id, ops)?;
+        if !inv.is_empty() {
+            self.heft_undo.entry(page_id.to_owned()).or_default().record_inverse(inv);
+        }
         Ok(HeftEdit { ids, undo })
+    }
+
+    /// Mehrere bereits berechnete Umkehr-Schritte einzeln im Undo-Stapel ablegen (z. B. je Strich
+    /// trotz gebündeltem `heftOps`-Event).
+    pub(crate) fn heft_record_inverses(&mut self, page_id: &str, inverses: Vec<Vec<HeftOp>>) {
+        let stack = self.heft_undo.entry(page_id.to_owned()).or_default();
+        for inv in inverses {
+            stack.record_inverse(inv);
+        }
     }
 }

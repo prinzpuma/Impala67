@@ -135,7 +135,8 @@ export function createHeftActions(st, fx) {
 		if (!st.doc) return;
 		st.idx = Math.max(0, Math.min(st.doc.pages.length - 1, i));
 
-		st.drawing = null;
+		if (fx.cancelDrawing) fx.cancelDrawing();
+		else st.drawing = null;
 		const slot = st.host && st.host.querySelectorAll(".heft-page-slot")[st.idx];
 		const vpGo = fx.viewport();
 		if (slot && vpGo) fx.animateTo(fx.view.x, slot.offsetTop + slot.offsetHeight / 2 - (vpGo.height / fx.view.k) / 2, fx.view.k, 320);
@@ -159,8 +160,10 @@ export function createHeftActions(st, fx) {
 		const hasContent = (pg.strokes && pg.strokes.length) || pageImages(pg).length || (pg.texts && pg.texts.length);
 		if (hasContent && !(await confirmDelete("Diese Heftseite wirklich löschen?"))) return;
 		if (st.doc.pages[i] !== pg) return; // während des Dialogs geändert (z. B. Sync)
+		const beforePages = st.doc.pages.map((p) => (p === pg ? p : { id: p.id }));
+		fx.recordOps(beforePages, [{ t: "pg-", p: pg.id }]);
 		st.doc.pages.splice(i, 1);
-		st.sel = null; st.lassoSel = null; fx.history.clear();
+		st.sel = null; st.lassoSel = null;
 		fx.scheduleSave(); fx.rebuildScroll(); go(Math.min(i, st.doc.pages.length - 1));
 	}
 	async function deleteSelectedPages() {
@@ -171,12 +174,15 @@ export function createHeftActions(st, fx) {
 		// Während des Dialogs kann der Sync das Dokument ersetzt haben — dann nicht blind per Index löschen.
 		if (!st.doc || chosen.some((i, k) => !st.doc.pages[i] || st.doc.pages[i].id !== chosenIds[k])) { if (U.toast) U.toast("Heft wurde inzwischen geändert — bitte Auswahl prüfen", "error"); return; }
 		try { await writeSnapshot(st.pid, encodeDoc(st.doc), st.doc.pages.length); } catch (e) { console.warn("Heft: Sicherung vor Löschen fehlgeschlagen", e); }
+		const chosenSet = new Set(chosenIds);
+		const beforePages = st.doc.pages.map((p) => (chosenSet.has(p.id) ? p : { id: p.id }));
+		fx.recordOps(beforePages, chosenIds.map((id) => ({ t: "pg-", p: id })));
 		const currentId = fx.page() && fx.page().id;
 		chosen.forEach((i) => st.doc.pages.splice(i, 1));
 		st.idx = st.doc.pages.findIndex((pg) => pg.id === currentId);
 		if (st.idx < 0) st.idx = Math.min(chosen[chosen.length - 1] || 0, st.doc.pages.length - 1);
 		if (st.exportSel) st.exportSel = new Set(); // Popup kann während des Dialogs geschlossen worden sein
-		st.sel = null; st.lassoSel = null; fx.history.clear();
+		st.sel = null; st.lassoSel = null;
 		fx.scheduleSave(); fx.rebuildScroll(); fx.refreshPagesPop(); go(st.idx);
 		if (U.toast) U.toast(chosen.length + " Seite(n) gelöscht · über Verlauf wiederherstellbar", "success");
 	}

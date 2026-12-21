@@ -458,6 +458,144 @@ export class HeftTransform {
 if (Symbol.dispose) HeftTransform.prototype[Symbol.dispose] = HeftTransform.prototype.free;
 
 /**
+ * Rückgängig-/Wiederholen-Stapel eines Hefts (wie `impala-ffi` für Android/iPad).
+ */
+export class HeftUndoStack {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        HeftUndoStackFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_heftundostack_free(ptr, 0);
+    }
+    /**
+     * @returns {boolean}
+     */
+    canRedo() {
+        const ret = wasm.heftundostack_canRedo(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    /**
+     * @returns {boolean}
+     */
+    canUndo() {
+        const ret = wasm.heftundostack_canUndo(this.__wbg_ptr);
+        return ret !== 0;
+    }
+    clear() {
+        wasm.heftundostack_clear(this.__wbg_ptr);
+    }
+    /**
+     * @param {number | null} [limit]
+     */
+    constructor(limit) {
+        const ret = wasm.heftundostack_new(isLikeNone(limit) ? Number.MAX_SAFE_INTEGER : (limit) >>> 0);
+        this.__wbg_ptr = ret;
+        HeftUndoStackFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * Vorschau auf die nächsten Operationen (`undo`/`redo`) ohne Dokument-Kopie.
+     * @param {boolean} is_redo
+     * @returns {any}
+     */
+    peek(is_redo) {
+        const ret = wasm.heftundostack_peek(this.__wbg_ptr, is_redo);
+        return takeObject(ret);
+    }
+    /**
+     * Zeichnet bereits berechnete Umkehr-Operationen auf.
+     * @param {any} inv
+     * @returns {boolean}
+     */
+    recordInverse(inv) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.heftundostack_recordInverse(retptr, this.__wbg_ptr, addBorrowedObject(inv));
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 !== 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            heap[stack_pointer++] = undefined;
+        }
+    }
+    /**
+     * Zeichnet `ops` gegen den Stand `doc_before` auf; `true`, wenn ein Schritt gespeichert wurde.
+     * @param {any} doc_before
+     * @param {any} ops
+     * @returns {boolean}
+     */
+    record(doc_before, ops) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.heftundostack_record(retptr, this.__wbg_ptr, addBorrowedObject(doc_before), addBorrowedObject(ops));
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return r0 !== 0;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            heap[stack_pointer++] = undefined;
+            heap[stack_pointer++] = undefined;
+        }
+    }
+    /**
+     * Nächsten Wiederholen-Schritt (`{ ops, structural, touchedPages }`) oder `null`.
+     * @param {any} doc
+     * @returns {any}
+     */
+    redo(doc) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.heftundostack_redo(retptr, this.__wbg_ptr, addBorrowedObject(doc));
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return takeObject(r0);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            heap[stack_pointer++] = undefined;
+        }
+    }
+    /**
+     * Nächsten Rückgängig-Schritt (`{ ops, structural, touchedPages }`) oder `null`.
+     * @param {any} doc
+     * @returns {any}
+     */
+    undo(doc) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.heftundostack_undo(retptr, this.__wbg_ptr, addBorrowedObject(doc));
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return takeObject(r0);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            heap[stack_pointer++] = undefined;
+        }
+    }
+}
+if (Symbol.dispose) HeftUndoStack.prototype[Symbol.dispose] = HeftUndoStack.prototype.free;
+
+/**
  * Erfassungs-Zustandsmaschine (Tracker) für die PWA.
  */
 export class LzSessionTracker {
@@ -7193,7 +7331,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6037(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6065(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7231,7 +7369,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6037(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6065(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7321,7 +7459,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 188, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_5981);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6009);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -7348,14 +7486,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6037(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_6037(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_6065(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_6065(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_5981(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_6009(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_5981(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_6009(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {
@@ -7384,6 +7522,9 @@ const HeftShadowFinalization = (typeof FinalizationRegistry === 'undefined')
 const HeftTransformFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_hefttransform_free(ptr, 1));
+const HeftUndoStackFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_heftundostack_free(ptr, 1));
 const LzSessionTrackerFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_lzsessiontracker_free(ptr, 1));

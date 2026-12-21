@@ -233,10 +233,12 @@ export function createHeftChrome(st, fx) {
 	function movePageAt(from, to) {
 		if (!st.doc) return;
 		const currentId = fx.page() && fx.page().id;
+		const beforePages = st.doc.pages.map((pg) => ({ id: pg.id }));
 		if (!movePage(st.doc.pages, from, to)) return;
+		fx.recordOps(beforePages, [{ t: "pgo", order: st.doc.pages.map((pg) => pg.id) }]);
 		st.idx = Math.max(0, st.doc.pages.findIndex((pg) => pg.id === currentId));
-		st.sel = null; st.lassoSel = null; fx.history.clear();
-		fx.scheduleSave(); fx.rebuildScroll(); refreshPagesPop();
+		st.sel = null; st.lassoSel = null;
+		fx.scheduleSave(); fx.rebuildScroll(); refreshPagesPop(); fx.updateChrome();
 	}
 	function wirePagesPop() {
 		if (!st.pop || st.pop.dataset.kind !== "pages") return;

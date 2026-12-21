@@ -182,14 +182,14 @@ extension HeftCanvas.Coordinator {
         canvas.drawing = PKDrawing(strokes: canvas.drawing.strokes.map { $0.randomSeed == seed ? pk : $0 })
         applying = false
         select.refreshShape()
-        let (core, pageId, undoLog, page, stroke) = (core, pageId, undoLog, t.page, data)
+        let (core, pageId, page, stroke) = (core, pageId, t.page, data)
         writer.async {
             let edit = attempt("heftSetStrokes", { try core.heftSetStrokes(pageId: pageId, heftPageId: page, strokes: [stroke]) })
-            let flags = edit.map { undoLog.push([$0.undo]) }
+            let undoState = edit != nil ? core.heftUndoState(pageId: pageId) : nil
             DispatchQueue.main.async { [weak self] in
                 MainActor.assumeIsolated {
                     guard let self else { return }
-                    if let flags { self.applyUndoFlags(flags) }
+                    if let undoState { self.applyUndoState(undoState) }
                     // Ein vorher begonnenes Laden kann den alten Stand gebracht haben.
                     self.load([page], force: true)
                 }

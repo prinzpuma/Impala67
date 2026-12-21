@@ -3867,10 +3867,16 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func heftApplyOps(pageId: String, opsJson: String) throws  -> HeftEdit
     
     /**
+     * Rückgängig-/Wiederholen-Stapel eines Hefts leeren (z. B. beim Schließen).
+     */
+    func heftClearUndo(pageId: String) 
+    
+    /**
      * Gesammelte Strich-Änderungen einer Heftseite als *ein* `heftOps`-Event (wie `scheduleSave` in
      * heft.js der PWA: 350 ms Ruhe, dann ein Event statt eines je Strich). Erst `remove`, dann `add`;
      * neue Striche bringen ihre ID mit (die App vergibt sie, damit der Stift nicht auf den Kern wartet).
-     * Liefert die Umkehr fürs Rückgängig (leer, wenn nichts zu tun war).
+     * Im Undo-Stapel wird jeder hinzugefügte Strich als eigener Schritt abgelegt (Entfernen = 1 Schritt),
+     * sodass Rückgängig trotz Batching strichweise arbeitet.
      */
     func heftCommitStrokes(pageId: String, heftPageId: String, add: [HeftStroke], remove: [String]) throws  -> HeftEdit
     
@@ -3983,6 +3989,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      */
     func heftRecordOcr(pageId: String, heftPageId: String, strokeText: String, backgroundText: String?, src: String, expectedKey: String?) throws  -> Bool
     
+    /**
+     * Einen zurückgenommenen Schritt im Heft wiederholen (ein atomares `heftOps`-Event).
+     */
+    func heftRedo(pageId: String) throws  -> HeftUndoResult
+    
     func heftRemoveImages(pageId: String, heftPageId: String, ids: [String]) throws  -> HeftEdit
     
     /**
@@ -4056,6 +4067,16 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Farbe und/oder Dicke der Striche ändern (`None`: unverändert).
      */
     func heftStyleStrokes(pageId: String, heftPageId: String, ids: [String], color: String?, size: Double?) throws  -> HeftEdit
+    
+    /**
+     * Einen Schritt im Heft rückgängig machen (ein atomares `heftOps`-Event).
+     */
+    func heftUndo(pageId: String) throws  -> HeftUndoResult
+    
+    /**
+     * Aktueller Zustand von Rückgängig/Wiederholen für ein Heft.
+     */
+    func heftUndoState(pageId: String)  -> HeftUndoState
     
     /**
      * Lernanalyse der Startseite: `null`, falls es noch gar keine Lerndaten gibt.
@@ -5454,10 +5475,21 @@ open func heftApplyOps(pageId: String, opsJson: String)throws  -> HeftEdit  {
 }
     
     /**
+     * Rückgängig-/Wiederholen-Stapel eines Hefts leeren (z. B. beim Schließen).
+     */
+open func heftClearUndo(pageId: String)  {try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_heft_clear_undo(self.uniffiClonePointer(),
+        FfiConverterString.lower(pageId),$0
+    )
+}
+}
+    
+    /**
      * Gesammelte Strich-Änderungen einer Heftseite als *ein* `heftOps`-Event (wie `scheduleSave` in
      * heft.js der PWA: 350 ms Ruhe, dann ein Event statt eines je Strich). Erst `remove`, dann `add`;
      * neue Striche bringen ihre ID mit (die App vergibt sie, damit der Stift nicht auf den Kern wartet).
-     * Liefert die Umkehr fürs Rückgängig (leer, wenn nichts zu tun war).
+     * Im Undo-Stapel wird jeder hinzugefügte Strich als eigener Schritt abgelegt (Entfernen = 1 Schritt),
+     * sodass Rückgängig trotz Batching strichweise arbeitet.
      */
 open func heftCommitStrokes(pageId: String, heftPageId: String, add: [HeftStroke], remove: [String])throws  -> HeftEdit  {
     return try  FfiConverterTypeHeftEdit_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
@@ -5727,6 +5759,17 @@ open func heftRecordOcr(pageId: String, heftPageId: String, strokeText: String, 
 })
 }
     
+    /**
+     * Einen zurückgenommenen Schritt im Heft wiederholen (ein atomares `heftOps`-Event).
+     */
+open func heftRedo(pageId: String)throws  -> HeftUndoResult  {
+    return try  FfiConverterTypeHeftUndoResult_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_heft_redo(self.uniffiClonePointer(),
+        FfiConverterString.lower(pageId),$0
+    )
+})
+}
+    
 open func heftRemoveImages(pageId: String, heftPageId: String, ids: [String])throws  -> HeftEdit  {
     return try  FfiConverterTypeHeftEdit_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_heft_remove_images(self.uniffiClonePointer(),
@@ -5935,6 +5978,28 @@ open func heftStyleStrokes(pageId: String, heftPageId: String, ids: [String], co
         FfiConverterSequenceString.lower(ids),
         FfiConverterOptionString.lower(color),
         FfiConverterOptionDouble.lower(size),$0
+    )
+})
+}
+    
+    /**
+     * Einen Schritt im Heft rückgängig machen (ein atomares `heftOps`-Event).
+     */
+open func heftUndo(pageId: String)throws  -> HeftUndoResult  {
+    return try  FfiConverterTypeHeftUndoResult_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_heft_undo(self.uniffiClonePointer(),
+        FfiConverterString.lower(pageId),$0
+    )
+})
+}
+    
+    /**
+     * Aktueller Zustand von Rückgängig/Wiederholen für ein Heft.
+     */
+open func heftUndoState(pageId: String) -> HeftUndoState  {
+    return try!  FfiConverterTypeHeftUndoState_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_heft_undo_state(self.uniffiClonePointer(),
+        FfiConverterString.lower(pageId),$0
     )
 })
 }
@@ -16033,6 +16098,176 @@ public func FfiConverterTypeHeftText_lift(_ buf: RustBuffer) throws -> HeftText 
 #endif
 public func FfiConverterTypeHeftText_lower(_ value: HeftText) -> RustBuffer {
     return FfiConverterTypeHeftText.lower(value)
+}
+
+
+/**
+ * Ergebnis von [`ImpalaCore::heft_undo`] bzw. [`ImpalaCore::heft_redo`].
+ */
+public struct HeftUndoResult {
+    public var changed: Bool
+    public var structural: Bool
+    public var touchedPages: [String]
+    public var canUndo: Bool
+    public var canRedo: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(changed: Bool, structural: Bool, touchedPages: [String], canUndo: Bool, canRedo: Bool) {
+        self.changed = changed
+        self.structural = structural
+        self.touchedPages = touchedPages
+        self.canUndo = canUndo
+        self.canRedo = canRedo
+    }
+}
+
+#if compiler(>=6)
+extension HeftUndoResult: Sendable {}
+#endif
+
+
+extension HeftUndoResult: Equatable, Hashable {
+    public static func ==(lhs: HeftUndoResult, rhs: HeftUndoResult) -> Bool {
+        if lhs.changed != rhs.changed {
+            return false
+        }
+        if lhs.structural != rhs.structural {
+            return false
+        }
+        if lhs.touchedPages != rhs.touchedPages {
+            return false
+        }
+        if lhs.canUndo != rhs.canUndo {
+            return false
+        }
+        if lhs.canRedo != rhs.canRedo {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(changed)
+        hasher.combine(structural)
+        hasher.combine(touchedPages)
+        hasher.combine(canUndo)
+        hasher.combine(canRedo)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHeftUndoResult: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HeftUndoResult {
+        return
+            try HeftUndoResult(
+                changed: FfiConverterBool.read(from: &buf), 
+                structural: FfiConverterBool.read(from: &buf), 
+                touchedPages: FfiConverterSequenceString.read(from: &buf), 
+                canUndo: FfiConverterBool.read(from: &buf), 
+                canRedo: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HeftUndoResult, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.changed, into: &buf)
+        FfiConverterBool.write(value.structural, into: &buf)
+        FfiConverterSequenceString.write(value.touchedPages, into: &buf)
+        FfiConverterBool.write(value.canUndo, into: &buf)
+        FfiConverterBool.write(value.canRedo, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftUndoResult_lift(_ buf: RustBuffer) throws -> HeftUndoResult {
+    return try FfiConverterTypeHeftUndoResult.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftUndoResult_lower(_ value: HeftUndoResult) -> RustBuffer {
+    return FfiConverterTypeHeftUndoResult.lower(value)
+}
+
+
+/**
+ * Stand des Rückgängig-/Wiederholen-Stapels eines Hefts.
+ */
+public struct HeftUndoState {
+    public var canUndo: Bool
+    public var canRedo: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(canUndo: Bool, canRedo: Bool) {
+        self.canUndo = canUndo
+        self.canRedo = canRedo
+    }
+}
+
+#if compiler(>=6)
+extension HeftUndoState: Sendable {}
+#endif
+
+
+extension HeftUndoState: Equatable, Hashable {
+    public static func ==(lhs: HeftUndoState, rhs: HeftUndoState) -> Bool {
+        if lhs.canUndo != rhs.canUndo {
+            return false
+        }
+        if lhs.canRedo != rhs.canRedo {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(canUndo)
+        hasher.combine(canRedo)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHeftUndoState: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HeftUndoState {
+        return
+            try HeftUndoState(
+                canUndo: FfiConverterBool.read(from: &buf), 
+                canRedo: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HeftUndoState, into buf: inout [UInt8]) {
+        FfiConverterBool.write(value.canUndo, into: &buf)
+        FfiConverterBool.write(value.canRedo, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftUndoState_lift(_ buf: RustBuffer) throws -> HeftUndoState {
+    return try FfiConverterTypeHeftUndoState.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftUndoState_lower(_ value: HeftUndoState) -> RustBuffer {
+    return FfiConverterTypeHeftUndoState.lower(value)
 }
 
 
@@ -30829,7 +31064,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_apply_ops() != 13662) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_heft_commit_strokes() != 9656) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_heft_clear_undo() != 62013) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_heft_commit_strokes() != 52185) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_delete_lasso() != 32325) {
@@ -30892,6 +31130,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_record_ocr() != 18707) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_heft_redo() != 5478) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_remove_images() != 45588) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -30938,6 +31179,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_style_strokes() != 61548) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_heft_undo() != 20198) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_heft_undo_state() != 48313) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_home_analysis() != 22543) {

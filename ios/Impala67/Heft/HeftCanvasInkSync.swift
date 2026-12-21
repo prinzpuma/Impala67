@@ -152,7 +152,8 @@ extension HeftCanvas.Coordinator {
         }
     }
 
-    /// Gesammelte Strich-Änderungen als ein Event je Seite schreiben und als einen Undo-Schritt merken.
+    /// Gesammelte Strich-Änderungen als ein Event je Seite schreiben (der Kern legt jeden
+    /// hinzugefügten Strich als eigenen Undo-Schritt ab) und die Rückgängig-Anzeige aktualisieren.
     func flush() {
         flushTask?.cancel()
         flushTask = nil
@@ -165,17 +166,17 @@ extension HeftCanvas.Coordinator {
             flushingIds[page, default: []].formUnion(list.map(\.id))
         }
         let writtenIds = adds.mapValues { Set($0.map(\.id)) }
-        let (core, pageId, undoLog) = (core, pageId, undoLog)
+        let (core, pageId) = (core, pageId)
         writer.async {
-            var undoOps: [String] = []
+            var changed = false
             for page in pages {
                 let add = adds[page] ?? [], remove = removes[page] ?? []
                 guard !add.isEmpty || !remove.isEmpty else { continue }
-                if let edit = attempt("heftCommitStrokes", { try core.heftCommitStrokes(pageId: pageId, heftPageId: page, add: add, remove: remove) }) {
-                    undoOps.append(edit.undo)
+                if attempt("heftCommitStrokes", { try core.heftCommitStrokes(pageId: pageId, heftPageId: page, add: add, remove: remove) }) != nil {
+                    changed = true
                 }
             }
-            let flags: (canUndo: Bool, canRedo: Bool)? = undoOps.isEmpty ? nil : undoLog.push(undoOps)
+            let undoState = changed ? core.heftUndoState(pageId: pageId) : nil
             DispatchQueue.main.async { [weak self] in
                 MainActor.assumeIsolated {
                     guard let self else { return }
@@ -183,7 +184,7 @@ extension HeftCanvas.Coordinator {
                         self.flushingIds[page]?.subtract(ids)
                         if self.flushingIds[page]?.isEmpty == true { self.flushingIds[page] = nil }
                     }
-                    if let flags { self.applyUndoFlags(flags) }
+                    if let undoState { self.applyUndoState(undoState) }
                 }
             }
             HeftHistory.maybeSnapshot(core: core, pageId: pageId)

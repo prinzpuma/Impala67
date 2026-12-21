@@ -63,7 +63,7 @@ impl ImpalaCore {
         inner.heft(&page_id)?;
         let blob = heft_blob(&inner.model, &hash, &data);
         inner.run_events(blob)?;
-        inner.heft_ops(&page_id, ops)?;
+        inner.heft_edit(&page_id, ops, vec![id.clone()])?;
         Ok(id)
     }
 

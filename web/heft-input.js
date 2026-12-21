@@ -443,7 +443,7 @@ export function createHeftInput(st, H) {
 		// Seite per ID: Eine Fremdänderung während der Geste (neue Seite davor) verschiebt Indizes.
 		const pi = st.drawing.pageId ? st.doc.pages.findIndex((page) => page.id === st.drawing.pageId) : st.drawing.pageIdx;
 		const pg = st.doc.pages[pi];
-		if (!pg) { st.drawing = null; return; }
+		if (!pg) { freeDrawingResources(st.drawing); st.drawing = null; return; }
 		st.drawing.pageIdx = pi;
 		if (st.drawing.lasso) {
 			clearLiveInk(pi);
@@ -461,6 +461,7 @@ export function createHeftInput(st, H) {
 				scheduleSave(pg.id); renderThumb(pi);
 			}
 			if (st.lassoSel) st.lassoSel.bounds = lassoSelectionBounds(st.drawing.strokes, st.drawing.images, st.drawing.texts);
+			freeDrawingResources(st.drawing);
 			st.drawing = null; redrawPage(pi); updateChrome(); return;
 		}
 		if (st.drawing.lassoRotate) {
@@ -469,6 +470,7 @@ export function createHeftInput(st, H) {
 				scheduleSave(pg.id); renderThumb(pi);
 			}
 			if (st.lassoSel) st.lassoSel.bounds = lassoSelectionBounds(st.drawing.strokes, st.drawing.images, st.drawing.texts);
+			freeDrawingResources(st.drawing);
 			st.drawing = null; redrawPage(pi); updateChrome(); return;
 		}
 		if (st.drawing.lassoResize) {
@@ -477,6 +479,7 @@ export function createHeftInput(st, H) {
 				scheduleSave(pg.id); renderThumb(pi);
 			}
 			if (st.lassoSel) st.lassoSel.bounds = lassoSelectionBounds(st.drawing.strokes, st.drawing.images, st.drawing.texts);
+			freeDrawingResources(st.drawing);
 			st.drawing = null; redrawPage(pi); updateChrome(); return;
 		}
 		if (st.drawing.laser) {
@@ -504,12 +507,16 @@ export function createHeftInput(st, H) {
 			return;
 		}
 		if (st.drawing.erasing) {
-			const tail = st.drawing.eraser.finish?.();
+			let tail;
+			try {
+				tail = st.drawing.eraser.finish?.();
+			} finally {
+				freeDrawingResources(st.drawing);
+			}
 			if (tail?.length) applyEraseChanges(pg, tail);
 			const { start, live } = st.drawing;
 			const removed = [...start].filter(([k]) => !live.has(k)).map(([, s]) => s);
 			const added = [...live].filter(([k]) => !start.has(k)).map(([, s]) => s);
-			st.drawing.eraser.free();
 			if (removed.length) {
 				recordEdit(pi, { strokes: removed }, { strokes: added });
 				scheduleSave(pg.id);
@@ -534,6 +541,48 @@ export function createHeftInput(st, H) {
 		updateChrome();
 	}
 
+	function freeDrawingResources(d) {
+		if (!d) return;
+		if (d.eraser) { try { d.eraser.free(); } catch { } d.eraser = null; }
+		if (d.transform) { try { d.transform.free(); } catch { } d.transform = null; }
+	}
+	// Laufende Geste abbrechen und WASM-Helfer freigeben (z. B. vor Rückgängig/Wiederholen).
+	function cancelDrawing() {
+		if (eraseFrame) { cancelAnimationFrame(eraseFrame); eraseFrame = 0; }
+		framePage = -1; dirty = null; fullFrame = false; afterFrame = null;
+		if (snapTimer) { clearTimeout(snapTimer); snapTimer = null; }
+		cancelPick();
+		hideEraserRing();
+		setWriting(false);
+		const d = st.drawing;
+		if (!d) return;
+		st.drawing = null;
+		try { d.cv?.releasePointerCapture?.(d.pointerId); } catch { }
+		freeDrawingResources(d);
+		const pi = d.pageId && st.doc ? st.doc.pages.findIndex((page) => page.id === d.pageId) : d.pageIdx;
+		const pg = st.doc && pi >= 0 ? st.doc.pages[pi] : null;
+		if (d.lassoMove || d.lassoRotate || d.lassoResize) {
+			if (d.before) {
+				(d.strokes || []).forEach((s, i) => { if (d.before.strokes?.[i]) Object.assign(s, d.before.strokes[i]); });
+				(d.images || []).forEach((im, i) => { if (d.before.images?.[i]) Object.assign(im, d.before.images[i]); });
+				(d.texts || []).forEach((tb, i) => { if (d.before.texts?.[i]) Object.assign(tb, d.before.texts[i]); });
+			}
+			if (st.lassoSel) st.lassoSel.bounds = lassoSelectionBounds(st.lassoSel.strokes, st.lassoSel.images, st.lassoSel.texts);
+			if (pg) redrawPage(pi);
+		} else if ((d.imgMove || d.imgResize) && d.im && d.orig) {
+			Object.assign(d.im, d.orig);
+			if (pg) redrawPage(pi);
+		} else if (d.shapeDrag && pg) {
+			const stroke = (pg.strokes || []).find((s) => s.id === d.shapeId);
+			if (stroke && d.moved && d.before) Object.assign(stroke, d.before);
+			redrawPage(pi);
+		} else if (d.erasing && pg) {
+			if (d.start) pg.strokes = [...d.start.values()];
+			redrawPage(pi);
+		} else if (pg && !clearLiveInk(pi)) {
+			redrawPage(pi);
+		}
+	}
 	// Beim Schließen des Hefts: laufende Timer und Stift-Zustand verwerfen.
 	function reset() {
 		laserTimers.forEach(clearTimeout); laserTimers.clear();
@@ -541,10 +590,12 @@ export function createHeftInput(st, H) {
 		if (eraseFrame) { cancelAnimationFrame(eraseFrame); eraseFrame = 0; }
 		framePage = -1; dirty = null; fullFrame = false; afterFrame = null;
 		if (snapTimer) { clearTimeout(snapTimer); snapTimer = null; }
+		freeDrawingResources(st.drawing);
+		st.drawing = null;
 		cancelPick();
 	}
 	// Schreibt der Nutzer gerade (Strich läuft, Stift auf dem Glas oder Strich vor < 3,5 s)?
 	const isWriting = () => !!(st.drawing || activePenPointers.size > 0 || (Date.now() - lastStrokeAt < 3500));
 
-	return { onDown, onMove, onUp, penRecently, touchNavigates, isWriting, reset };
+	return { onDown, onMove, onUp, cancelDrawing, penRecently, touchNavigates, isWriting, reset };
 }

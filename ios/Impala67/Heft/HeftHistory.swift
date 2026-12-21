@@ -198,7 +198,12 @@ struct HeftHistoryGrid: View {
             } else {
                 ok = await Task.detached(priority: .userInitiated) { op(core, pid) }.value
             }
-            if ok { onRestored() } else { failed = true }
+            if ok {
+                writes?.refreshUndoState()
+                onRestored()
+            } else {
+                failed = true
+            }
         }
     }
 

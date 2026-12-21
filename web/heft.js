@@ -139,6 +139,7 @@ export const HEFT = (() => {
 		scheduleSave: fx.scheduleSave, renderThumb: fx.renderThumb,
 	});
 	const { onDown, onMove, onUp } = input;
+	fx.cancelDrawing = input.cancelDrawing;
 	function onGestureEnd(e) { onUp(e); fx.scheduleAdopt(); }
 
 	const CANVAS_EVENTS = [
@@ -170,6 +171,7 @@ export const HEFT = (() => {
 
 	function applyHistory(isRedo) {
 		PERF_PROFILER.measure("heft.undo-redo", () => {
+			input.cancelDrawing();
 			const before = st.doc ? st.doc.pages.map((pg) => pg.id) : null;
 			const step = history.step(st.doc, isRedo);
 			if (!step) return;
@@ -420,10 +422,10 @@ export const HEFT = (() => {
 
 		st.host = null; st.pid = null; st.doc = null; st.idx = 0;
 		st.canvases = []; st.pageSlots = []; st.detailCanvases = []; st.wetCanvases = [];
+		input.reset();
 		st.drawing = null; st.sel = null; st.lassoSel = null;
 		resetPull();
-		history.clear();
-		input.reset();
+		history.destroy();
 		vp.reset();
 		if (scrollSettleTimer) { clearTimeout(scrollSettleTimer); scrollSettleTimer = 0; }
 		fx.resetChrome();

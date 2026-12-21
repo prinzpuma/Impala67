@@ -2,7 +2,7 @@ import PencilKit
 import UIKit
 
 /// Objekt-Ebene (Bilder und Textfelder) sowie direktes Schreiben von Text auf der Seite (`HeftTextInline.swift`).
-/// Jede Änderung an Bildern und Textfeldern meldet ihre Umkehr an den gemeinsamen Kern-Undo-Stapel.
+/// Jede Änderung an Bildern und Textfeldern aktualisiert den Rückgängig-Zustand aus dem Kern.
 extension HeftCanvas.Coordinator {
     // MARK: Bilder und Textfelder anzeigen
 
@@ -121,10 +121,10 @@ extension HeftCanvas.Coordinator {
         case .image(let id):
             guard let page = objectPage[id] else { return }
             let f = frame.offsetBy(dx: -origin(of: page).x, dy: -origin(of: page).y)
-            if let edit = attempt("heftSetImageFrame", {
+            if attempt("heftSetImageFrame", {
                 try core.heftSetImageFrame(pageId: pageId, heftPageId: page, imageId: id,
                                            x: f.minX, y: f.minY, w: f.width, h: f.height)
-            }) { recordUndo(edit.undo) }
+            }) != nil { refreshUndoState() }
             load([page], force: true)
         case .text(let id):
             guard let page = objectPage[id], var t = text(id) else { return }
@@ -132,8 +132,8 @@ extension HeftCanvas.Coordinator {
             t.x = frame.minX - o.x
             t.y = frame.minY - o.y
             t.w = frame.width
-            if let edit = attempt("heftSetText", { try core.heftSetText(pageId: pageId, heftPageId: page, text: t) }) {
-                recordUndo(edit.undo)
+            if attempt("heftSetText", { try core.heftSetText(pageId: pageId, heftPageId: page, text: t) }) != nil {
+                refreshUndoState()
             }
             load([page], force: true)
         case .shape: break
@@ -145,8 +145,8 @@ extension HeftCanvas.Coordinator {
         switch item {
         case .image(let id):
             guard let page = objectPage[id] else { return }
-            if let edit = attempt("heftRemoveImages", { try core.heftRemoveImages(pageId: pageId, heftPageId: page, ids: [id]) }) {
-                recordUndo(edit.undo)
+            if attempt("heftRemoveImages", { try core.heftRemoveImages(pageId: pageId, heftPageId: page, ids: [id]) }) != nil {
+                refreshUndoState()
             }
             load([page], force: true)
         case .text(let id):
@@ -170,16 +170,16 @@ extension HeftCanvas.Coordinator {
             return
         }
         t.text = text
-        if let edit = attempt("heftSetText", { try core.heftSetText(pageId: pageId, heftPageId: page, text: t) }) {
-            recordUndo(edit.undo)
+        if attempt("heftSetText", { try core.heftSetText(pageId: pageId, heftPageId: page, text: t) }) != nil {
+            refreshUndoState()
         }
         load([page], force: true)
     }
 
     func removeText(_ id: String) {
         guard let page = objectPage[id] else { return }
-        if let edit = attempt("heftRemoveTexts", { try core.heftRemoveTexts(pageId: pageId, heftPageId: page, ids: [id]) }) {
-            recordUndo(edit.undo)
+        if attempt("heftRemoveTexts", { try core.heftRemoveTexts(pageId: pageId, heftPageId: page, ids: [id]) }) != nil {
+            refreshUndoState()
         }
         load([page], force: true)
     }
@@ -191,7 +191,7 @@ extension HeftCanvas.Coordinator {
             try core.heftAddText(pageId: pageId, heftPageId: target.heftPageId, text: text,
                                  x: Double(c.x) - 200, y: Double(c.y) - 30, w: 400, color: currentColor, size: 30)
         })
-        if let undo = new?.undo { recordUndo(undo) }
+        if new != nil { refreshUndoState() }
         load([target.heftPageId], force: true)
         if let tid = new?.ids.first { selectAfterReload(.text(tid)) }
     }
@@ -266,11 +266,11 @@ extension HeftCanvas.Coordinator {
         if let id = edit.textId {
             if self.text(id)?.text != text { setText(id, to: text) }
         } else if !empty {
-            if let res = attempt("heftAddText", {
+            if attempt("heftAddText", {
                 try core.heftAddText(pageId: pageId, heftPageId: edit.page, text: text,
                                      x: Double(edit.origin.x), y: Double(edit.origin.y), w: 400,
                                      color: currentTextColor, size: 30)
-            }) { recordUndo(res.undo) }
+            }) != nil { refreshUndoState() }
             load([edit.page], force: true)
         }
         canvas?.becomeFirstResponder()

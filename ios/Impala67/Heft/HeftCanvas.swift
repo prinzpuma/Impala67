@@ -6,7 +6,7 @@ import UIKit.UIGestureRecognizerSubclass
 /// frei scrollen und zoomen über Seitengrenzen hinweg, ein PencilKit-Canvas für alles. Der Kern ist die
 /// einzige Quelle: Seiten in der Nähe des sichtbaren Bereichs werden aus `heftPage` geladen; Stift- und
 /// Objektänderungen werden über die PencilKit-Delegates und eigenen Werkzeuge in den Kern geschrieben und
-/// über den gemeinsamen Kern-Undo-Stapel (`heftApplyOps`) rückgängig gemacht.
+/// über den gemeinsamen Kern-Undo-Stapel (`heftUndo`/`heftRedo`) rückgängig gemacht.
 struct HeftCanvas: UIViewRepresentable {
     let core: ImpalaCore
     let pageId: String
@@ -26,6 +26,8 @@ struct HeftCanvas: UIViewRepresentable {
     let onCurrentPage: (String) -> Void
     /// Über das Ende der letzten Seite hinaus gezogen (Hochziehen für eine neue Seite wie in der PWA).
     let onPullAdd: () -> Void
+    /// Seitenstruktur hat sich durch Undo/Redo geändert (hinzufügen, löschen, umsortieren).
+    let onStructureChanged: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(core: core, pageId: pageId, initialPageId: initialPageId) }
 
@@ -61,18 +63,22 @@ struct HeftCanvas: UIViewRepresentable {
 
     func updateUIView(_ canvas: PKCanvasView, context: Context) {
         let c = context.coordinator
+        let linked = c.link === link
         c.link = link
         link.coordinator = c
         c.onCurrentPage = onCurrentPage
         c.onPullAdd = onPullAdd
+        c.onStructureChanged = onStructureChanged
         c.apply(tools)
         c.applyDensity(density)
         c.setPages(pageIds, revision: revision)
+        if !linked { c.refreshUndoState() }
     }
 
     static func dismantleUIView(_ canvas: PKCanvasView, coordinator: Coordinator) {
         coordinator.rememberView()
         coordinator.flush()
+        coordinator.clearUndo()
         coordinator.stopObserving()
     }
 
@@ -84,6 +90,7 @@ struct HeftCanvas: UIViewRepresentable {
         weak var link: HeftCanvasLink?
         var onCurrentPage: ((String) -> Void)?
         var onPullAdd: (() -> Void)?
+        var onStructureChanged: (() -> Void)?
         let zoomer = HeftZoomAnimator()
 
         // MARK: Layout-Zustand (`HeftCanvasLayout.swift`, `HeftCanvasViewport.swift`)
@@ -137,6 +144,8 @@ struct HeftCanvas: UIViewRepresentable {
 
         var loaded: [String: HeftPageData] = [:]
         var loading: Set<String> = []
+        /// Seiten, für die während eines laufenden Ladens ein `force`-Neuladen angefordert wurde (z. B. Undo/Redo).
+        var reloadPending: Set<String> = []
         var objectPages: [String] = []
         var objectVisible: ClosedRange<Int>?
         var objectPage: [String: String] = [:]
@@ -166,8 +175,6 @@ struct HeftCanvas: UIViewRepresentable {
         static let flushDelay: Duration = .milliseconds(350)
         /// Laufende präzise Radier-Geste (`HeftCanvasErase.swift`).
         var eraseRun: EraseRun?
-        /// Gemeinsamer Kern-Undo-Stapel (`HeftCanvasUndo.swift`, nur auf `writer` mutiert).
-        let undoLog = HeftUndoStack()
         /// Kern-Schreiben und -Lesen in fester Reihenfolge im Hintergrund.
         let writer = DispatchQueue(label: "impala.heft.write", qos: .userInitiated)
         var resignObserver: NSObjectProtocol?

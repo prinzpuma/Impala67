@@ -1788,6 +1788,14 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2291,6 +2299,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_heft_apply(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_apply_ops(
 ): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_heft_clear_undo(
+): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_commit_strokes(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_delete_lasso(
@@ -2333,6 +2343,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_heft_page_svg(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_record_ocr(
 ): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_heft_redo(
+): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_remove_images(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_remove_page(
@@ -2364,6 +2376,10 @@ fun uniffi_impala_ffi_checksum_method_impalacore_heft_snapshot(
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_strokes_at(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_style_strokes(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_heft_undo(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_heft_undo_state(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_home_analysis(
 ): Short
@@ -2967,6 +2983,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_heft_apply(`ptr`: Pointer,`pageId`: R
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_heft_apply_ops(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`opsJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_heft_clear_undo(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_heft_commit_strokes(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,`add`: RustBuffer.ByValue,`remove`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_heft_delete_lasso(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,`selection`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3009,6 +3027,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_heft_page_svg(`ptr`: Pointer,`pageId`
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_heft_record_ocr(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,`strokeText`: RustBuffer.ByValue,`backgroundText`: RustBuffer.ByValue,`src`: RustBuffer.ByValue,`expectedKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_impala_ffi_fn_method_impalacore_heft_redo(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_heft_remove_images(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,`ids`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_heft_remove_page(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3040,6 +3060,10 @@ fun uniffi_impala_ffi_fn_method_impalacore_heft_snapshot(`ptr`: Pointer,`pageId`
 fun uniffi_impala_ffi_fn_method_impalacore_heft_strokes_at(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,`x`: Double,`y`: Double,`radius`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_heft_style_strokes(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,`ids`: RustBuffer.ByValue,`color`: RustBuffer.ByValue,`size`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_heft_undo(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_heft_undo_state(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_home_analysis(`ptr`: Pointer,`nowMs`: Long,`zone`: Pointer,`goalMin`: Int,`days`: RustBuffer.ByValue,`pace`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -4373,7 +4397,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_apply_ops() != 13662.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_commit_strokes() != 9656.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_clear_undo() != 62013.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_commit_strokes() != 52185.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_delete_lasso() != 32325.toShort()) {
@@ -4436,6 +4463,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_record_ocr() != 18707.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_redo() != 5478.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_remove_images() != 45588.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4482,6 +4512,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_style_strokes() != 61548.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_undo() != 20198.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_undo_state() != 48313.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_home_analysis() != 22543.toShort()) {
@@ -9898,10 +9934,16 @@ public interface ImpalaCoreInterface {
     fun `heftApplyOps`(`pageId`: kotlin.String, `opsJson`: kotlin.String): HeftEdit
     
     /**
+     * Rückgängig-/Wiederholen-Stapel eines Hefts leeren (z. B. beim Schließen).
+     */
+    fun `heftClearUndo`(`pageId`: kotlin.String)
+    
+    /**
      * Gesammelte Strich-Änderungen einer Heftseite als *ein* `heftOps`-Event (wie `scheduleSave` in
      * heft.js der PWA: 350 ms Ruhe, dann ein Event statt eines je Strich). Erst `remove`, dann `add`;
      * neue Striche bringen ihre ID mit (die App vergibt sie, damit der Stift nicht auf den Kern wartet).
-     * Liefert die Umkehr fürs Rückgängig (leer, wenn nichts zu tun war).
+     * Im Undo-Stapel wird jeder hinzugefügte Strich als eigener Schritt abgelegt (Entfernen = 1 Schritt),
+     * sodass Rückgängig trotz Batching strichweise arbeitet.
      */
     fun `heftCommitStrokes`(`pageId`: kotlin.String, `heftPageId`: kotlin.String, `add`: List<HeftStroke>, `remove`: List<kotlin.String>): HeftEdit
     
@@ -10014,6 +10056,11 @@ public interface ImpalaCoreInterface {
      */
     fun `heftRecordOcr`(`pageId`: kotlin.String, `heftPageId`: kotlin.String, `strokeText`: kotlin.String, `backgroundText`: kotlin.String?, `src`: kotlin.String, `expectedKey`: kotlin.String?): kotlin.Boolean
     
+    /**
+     * Einen zurückgenommenen Schritt im Heft wiederholen (ein atomares `heftOps`-Event).
+     */
+    fun `heftRedo`(`pageId`: kotlin.String): HeftUndoResult
+    
     fun `heftRemoveImages`(`pageId`: kotlin.String, `heftPageId`: kotlin.String, `ids`: List<kotlin.String>): HeftEdit
     
     /**
@@ -10087,6 +10134,16 @@ public interface ImpalaCoreInterface {
      * Farbe und/oder Dicke der Striche ändern (`None`: unverändert).
      */
     fun `heftStyleStrokes`(`pageId`: kotlin.String, `heftPageId`: kotlin.String, `ids`: List<kotlin.String>, `color`: kotlin.String?, `size`: kotlin.Double?): HeftEdit
+    
+    /**
+     * Einen Schritt im Heft rückgängig machen (ein atomares `heftOps`-Event).
+     */
+    fun `heftUndo`(`pageId`: kotlin.String): HeftUndoResult
+    
+    /**
+     * Aktueller Zustand von Rückgängig/Wiederholen für ein Heft.
+     */
+    fun `heftUndoState`(`pageId`: kotlin.String): HeftUndoState
     
     /**
      * Lernanalyse der Startseite: `null`, falls es noch gar keine Lerndaten gibt.
@@ -11794,10 +11851,25 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
+     * Rückgängig-/Wiederholen-Stapel eines Hefts leeren (z. B. beim Schließen).
+     */override fun `heftClearUndo`(`pageId`: kotlin.String)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_heft_clear_undo(
+        it, FfiConverterString.lower(`pageId`),_status)
+}
+    }
+    
+    
+
+    
+    /**
      * Gesammelte Strich-Änderungen einer Heftseite als *ein* `heftOps`-Event (wie `scheduleSave` in
      * heft.js der PWA: 350 ms Ruhe, dann ein Event statt eines je Strich). Erst `remove`, dann `add`;
      * neue Striche bringen ihre ID mit (die App vergibt sie, damit der Stift nicht auf den Kern wartet).
-     * Liefert die Umkehr fürs Rückgängig (leer, wenn nichts zu tun war).
+     * Im Undo-Stapel wird jeder hinzugefügte Strich als eigener Schritt abgelegt (Entfernen = 1 Schritt),
+     * sodass Rückgängig trotz Batching strichweise arbeitet.
      */
     @Throws(CoreException::class)override fun `heftCommitStrokes`(`pageId`: kotlin.String, `heftPageId`: kotlin.String, `add`: List<HeftStroke>, `remove`: List<kotlin.String>): HeftEdit {
             return FfiConverterTypeHeftEdit.lift(
@@ -12132,6 +12204,22 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     
 
     
+    /**
+     * Einen zurückgenommenen Schritt im Heft wiederholen (ein atomares `heftOps`-Event).
+     */
+    @Throws(CoreException::class)override fun `heftRedo`(`pageId`: kotlin.String): HeftUndoResult {
+            return FfiConverterTypeHeftUndoResult.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_heft_redo(
+        it, FfiConverterString.lower(`pageId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
     @Throws(CoreException::class)override fun `heftRemoveImages`(`pageId`: kotlin.String, `heftPageId`: kotlin.String, `ids`: List<kotlin.String>): HeftEdit {
             return FfiConverterTypeHeftEdit.lift(
     callWithPointer {
@@ -12374,6 +12462,37 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCallWithError(CoreException) { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_heft_style_strokes(
         it, FfiConverterString.lower(`pageId`),FfiConverterString.lower(`heftPageId`),FfiConverterSequenceString.lower(`ids`),FfiConverterOptionalString.lower(`color`),FfiConverterOptionalDouble.lower(`size`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Einen Schritt im Heft rückgängig machen (ein atomares `heftOps`-Event).
+     */
+    @Throws(CoreException::class)override fun `heftUndo`(`pageId`: kotlin.String): HeftUndoResult {
+            return FfiConverterTypeHeftUndoResult.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_heft_undo(
+        it, FfiConverterString.lower(`pageId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Aktueller Zustand von Rückgängig/Wiederholen für ein Heft.
+     */override fun `heftUndoState`(`pageId`: kotlin.String): HeftUndoState {
+            return FfiConverterTypeHeftUndoState.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_heft_undo_state(
+        it, FfiConverterString.lower(`pageId`),_status)
 }
     }
     )
@@ -18873,6 +18992,88 @@ public object FfiConverterTypeHeftText: FfiConverterRustBuffer<HeftText> {
             FfiConverterOptionalDouble.write(value.`h`, buf)
             FfiConverterOptionalString.write(value.`color`, buf)
             FfiConverterOptionalDouble.write(value.`size`, buf)
+    }
+}
+
+
+
+/**
+ * Ergebnis von [`ImpalaCore::heft_undo`] bzw. [`ImpalaCore::heft_redo`].
+ */
+data class HeftUndoResult (
+    var `changed`: kotlin.Boolean, 
+    var `structural`: kotlin.Boolean, 
+    var `touchedPages`: List<kotlin.String>, 
+    var `canUndo`: kotlin.Boolean, 
+    var `canRedo`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHeftUndoResult: FfiConverterRustBuffer<HeftUndoResult> {
+    override fun read(buf: ByteBuffer): HeftUndoResult {
+        return HeftUndoResult(
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: HeftUndoResult) = (
+            FfiConverterBoolean.allocationSize(value.`changed`) +
+            FfiConverterBoolean.allocationSize(value.`structural`) +
+            FfiConverterSequenceString.allocationSize(value.`touchedPages`) +
+            FfiConverterBoolean.allocationSize(value.`canUndo`) +
+            FfiConverterBoolean.allocationSize(value.`canRedo`)
+    )
+
+    override fun write(value: HeftUndoResult, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`changed`, buf)
+            FfiConverterBoolean.write(value.`structural`, buf)
+            FfiConverterSequenceString.write(value.`touchedPages`, buf)
+            FfiConverterBoolean.write(value.`canUndo`, buf)
+            FfiConverterBoolean.write(value.`canRedo`, buf)
+    }
+}
+
+
+
+/**
+ * Stand des Rückgängig-/Wiederholen-Stapels eines Hefts.
+ */
+data class HeftUndoState (
+    var `canUndo`: kotlin.Boolean, 
+    var `canRedo`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHeftUndoState: FfiConverterRustBuffer<HeftUndoState> {
+    override fun read(buf: ByteBuffer): HeftUndoState {
+        return HeftUndoState(
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: HeftUndoState) = (
+            FfiConverterBoolean.allocationSize(value.`canUndo`) +
+            FfiConverterBoolean.allocationSize(value.`canRedo`)
+    )
+
+    override fun write(value: HeftUndoState, buf: ByteBuffer) {
+            FfiConverterBoolean.write(value.`canUndo`, buf)
+            FfiConverterBoolean.write(value.`canRedo`, buf)
     }
 }
 

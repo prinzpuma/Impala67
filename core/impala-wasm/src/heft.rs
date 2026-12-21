@@ -579,6 +579,78 @@ pub fn heft_apply_ops(doc: &JsValue, ops: &JsValue) -> Result<JsValue, JsError> 
     Ok(out(&pages))
 }
 
+/// Rückgängig-/Wiederholen-Stapel eines Hefts (wie `impala-ffi` für Android/iPad).
+#[wasm_bindgen]
+pub struct HeftUndoStack {
+    inner: impala_heft::undo::UndoStack,
+}
+
+#[wasm_bindgen]
+impl HeftUndoStack {
+    #[wasm_bindgen(constructor)]
+    pub fn new(limit: Option<usize>) -> Self {
+        Self {
+            inner: impala_heft::undo::UndoStack::new(limit.unwrap_or(impala_heft::undo::DEFAULT_UNDO_LIMIT)),
+        }
+    }
+
+    /// Zeichnet `ops` gegen den Stand `doc_before` auf; `true`, wenn ein Schritt gespeichert wurde.
+    pub fn record(&mut self, doc_before: &JsValue, ops: &JsValue) -> Result<bool, JsError> {
+        let doc = doc_from(doc_before)?;
+        Ok(self.inner.record(&doc, &parse_ops(value(ops)?)))
+    }
+
+    /// Zeichnet bereits berechnete Umkehr-Operationen auf.
+    #[wasm_bindgen(js_name = recordInverse)]
+    pub fn record_inverse(&mut self, inv: &JsValue) -> Result<bool, JsError> {
+        Ok(self.inner.record_inverse(parse_ops(value(inv)?)))
+    }
+
+    /// Vorschau auf die nächsten Operationen (`undo`/`redo`) ohne Dokument-Kopie.
+    pub fn peek(&self, is_redo: bool) -> JsValue {
+        match self.inner.peek(is_redo) {
+            Some(ops) => out(ops),
+            None => JsValue::NULL,
+        }
+    }
+
+    /// Nächsten Rückgängig-Schritt (`{ ops, structural, touchedPages }`) oder `null`.
+    pub fn undo(&mut self, doc: &JsValue) -> Result<JsValue, JsError> {
+        self.step(doc, false)
+    }
+
+    /// Nächsten Wiederholen-Schritt (`{ ops, structural, touchedPages }`) oder `null`.
+    pub fn redo(&mut self, doc: &JsValue) -> Result<JsValue, JsError> {
+        self.step(doc, true)
+    }
+
+    fn step(&mut self, doc: &JsValue, is_redo: bool) -> Result<JsValue, JsError> {
+        let doc = doc_from(doc)?;
+        match self.inner.step(&doc, is_redo) {
+            Some(s) => Ok(out(&serde_json::json!({
+                "ops": s.ops,
+                "structural": s.structural,
+                "touchedPages": s.touched_pages,
+            }))),
+            None => Ok(JsValue::NULL),
+        }
+    }
+
+    #[wasm_bindgen(js_name = canUndo)]
+    pub fn can_undo(&self) -> bool {
+        self.inner.can_undo()
+    }
+
+    #[wasm_bindgen(js_name = canRedo)]
+    pub fn can_redo(&self) -> bool {
+        self.inner.can_redo()
+    }
+
+    pub fn clear(&mut self) {
+        self.inner.clear();
+    }
+}
+
 // ---------- Export und Seiten ----------
 
 /// Dateiname für Exporte aus dem Seitentitel.

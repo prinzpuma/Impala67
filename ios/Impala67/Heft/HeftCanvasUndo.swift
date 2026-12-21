@@ -1,55 +1,24 @@
 import PencilKit
 import UIKit
 
-/// Gemeinsamer Rückgängig-/Wiederholen-Stapel auf Basis der Kern-Operationen (`HeftEdit.undo` → `heftApplyOps`).
-/// Wird ausschließlich auf der seriellen `writer`-Warteschlange verändert, sodass offene Schreibvorgänge
+/// Rückgängig und Wiederholen über den gemeinsamen Rust-Kern-Stapel (`heftUndo`/`heftRedo`).
+/// Alle Aufrufe laufen auf der seriellen `writer`-Warteschlange, sodass offene Schreibvorgänge
 /// und Undo/Redo immer streng geordnet ablaufen.
-final class HeftUndoStack: @unchecked Sendable {
-    private static let maxSteps = 100
-    private var undoSteps: [[String]] = []
-    private var redoSteps: [[String]] = []
-
-    var flags: (canUndo: Bool, canRedo: Bool) { (!undoSteps.isEmpty, !redoSteps.isEmpty) }
-
-    func push(_ ops: [String]) -> (canUndo: Bool, canRedo: Bool) {
-        let nonEmpty = ops.filter { !$0.isEmpty && $0 != "[]" }
-        guard !nonEmpty.isEmpty else { return flags }
-        undoSteps.append(nonEmpty)
-        if undoSteps.count > Self.maxSteps { undoSteps.removeFirst(undoSteps.count - Self.maxSteps) }
-        redoSteps.removeAll()
-        return flags
-    }
-
-    func popUndo() -> [String]? { undoSteps.popLast() }
-    func popRedo() -> [String]? { redoSteps.popLast() }
-
-    func pushRedo(_ ops: [String]) {
-        let nonEmpty = ops.filter { !$0.isEmpty && $0 != "[]" }
-        if !nonEmpty.isEmpty { redoSteps.append(nonEmpty) }
-    }
-
-    func pushUndoFromRedo(_ ops: [String]) {
-        let nonEmpty = ops.filter { !$0.isEmpty && $0 != "[]" }
-        if !nonEmpty.isEmpty { undoSteps.append(nonEmpty) }
-    }
-}
-
-/// Rückgängig und Wiederholen über den Rust-Kern (gilt einheitlich für Striche, Formen, Radierer,
-/// Lasso, Bilder und Textfelder).
 extension HeftCanvas.Coordinator {
-    func recordUndo(_ opsJson: String) {
-        recordUndoBatch([opsJson])
+    func refreshUndoState() {
+        let (core, pageId) = (core, pageId)
+        writer.async {
+            let state = core.heftUndoState(pageId: pageId)
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated { self?.applyUndoState(state) }
+            }
+        }
     }
 
-    func recordUndoBatch(_ ops: [String]) {
-        let filtered = ops.filter { !$0.isEmpty && $0 != "[]" }
-        guard !filtered.isEmpty else { return }
-        let undoLog = undoLog
+    func clearUndo() {
+        let (core, pageId) = (core, pageId)
         writer.async {
-            let flags = undoLog.push(filtered)
-            DispatchQueue.main.async { [weak self] in
-                MainActor.assumeIsolated { self?.applyUndoFlags(flags) }
-            }
+            core.heftClearUndo(pageId: pageId)
         }
     }
 
@@ -71,10 +40,10 @@ extension HeftCanvas.Coordinator {
         redo()
     }
 
-    func applyUndoFlags(_ flags: (canUndo: Bool, canRedo: Bool)) {
+    func applyUndoState(_ state: HeftUndoState) {
         guard let link else { return }
-        if link.canUndo != flags.canUndo { link.canUndo = flags.canUndo }
-        if link.canRedo != flags.canRedo { link.canRedo = flags.canRedo }
+        if link.canUndo != state.canUndo { link.canUndo = state.canUndo }
+        if link.canRedo != state.canRedo { link.canRedo = state.canRedo }
     }
 
     private func applyUndoStep(isRedo: Bool) {
@@ -83,35 +52,32 @@ extension HeftCanvas.Coordinator {
         // Erst alle wartenden Stiftstriche und Batch-Änderungen in den Kern (und auf den Undo-Stapel).
         commitPending()
         flush()
-        let (core, pageId, undoLog) = (core, pageId, undoLog)
+        let (core, pageId) = (core, pageId)
         writer.async {
-            guard let step = isRedo ? undoLog.popRedo() : undoLog.popUndo() else {
-                let flags = undoLog.flags
-                DispatchQueue.main.async { [weak self] in
-                    MainActor.assumeIsolated { self?.applyUndoFlags(flags) }
-                }
-                return
+            let result = attempt(isRedo ? "heftRedo" : "heftUndo") {
+                isRedo ? try core.heftRedo(pageId: pageId) : try core.heftUndo(pageId: pageId)
             }
-            var inverse: [String] = []
-            for op in step.reversed() {
-                if let edit = attempt("heftApplyOps", { try core.heftApplyOps(pageId: pageId, opsJson: op) }) {
-                    inverse.append(edit.undo)
-                }
-            }
-            if isRedo {
-                undoLog.pushUndoFromRedo(inverse)
-            } else {
-                undoLog.pushRedo(inverse)
-            }
-            let flags = undoLog.flags
             DispatchQueue.main.async { [weak self] in
                 MainActor.assumeIsolated {
                     guard let self else { return }
+                    guard let result else {
+                        self.refreshUndoState()
+                        return
+                    }
+                    self.applyUndoState(HeftUndoState(canUndo: result.canUndo, canRedo: result.canRedo))
+                    guard result.changed else { return }
                     self.canvas?.undoManager?.removeAllActions()
                     self.clearLasso()
                     self.clearSelection()
-                    self.applyUndoFlags(flags)
-                    self.reloadLoaded()
+                    if result.structural {
+                        self.onStructureChanged?()
+                    } else if result.touchedPages.isEmpty {
+                        self.reloadLoaded()
+                    } else {
+                        let near = self.visibleRange().map { Set(self.clamped($0.lowerBound - 2, $0.upperBound + 2)) } ?? []
+                        let targets = result.touchedPages.filter { self.loaded[$0] != nil || near.contains($0) }
+                        if !targets.isEmpty { self.load(targets, force: true) }
+                    }
                 }
             }
         }

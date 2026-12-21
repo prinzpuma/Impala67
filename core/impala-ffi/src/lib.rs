@@ -68,6 +68,7 @@ mod views;
 pub use heft_items::HeftSelection;
 pub use views::*;
 
+use std::collections::HashMap;
 use std::fmt;
 use std::sync::Arc;
 
@@ -160,6 +161,7 @@ const LAST_HEFT_PAGE: &str = "Die letzte Seite eines Hefts lässt sich nicht lö
 struct Inner {
     session: Session,
     listener: Option<Arc<dyn ChangeListener>>,
+    heft_undo: HashMap<String, impala_heft::undo::UndoStack>,
 }
 
 /// Zustand, den [`ImpalaCore`] und ein [`sync::CloudSync`] teilen: Sperre plus Schnappschuss ([`Core`]).
@@ -180,7 +182,7 @@ impl std::ops::DerefMut for Inner {
 
 impl Inner {
     fn open(storage: SqliteStorage) -> Result<Inner, CoreError> {
-        Ok(Inner { session: Session::open(storage)?, listener: None })
+        Ok(Inner { session: Session::open(storage)?, listener: None, heft_undo: HashMap::new() })
     }
 
     fn dispatch(&mut self, kind: &str, payload: Value) -> Result<String, CoreError> {

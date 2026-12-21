@@ -42,7 +42,7 @@ impl ImpalaCore {
         inner.heft(&page_id)?;
         let id = new_id();
         let op = edit::page_add_op(at, id.clone(), paper.as_deref()).map_err(edit_error)?;
-        inner.heft_ops(&page_id, vec![op])?;
+        inner.heft_edit(&page_id, vec![op], vec![id.clone()])?;
         Ok(id)
     }
 
@@ -50,13 +50,15 @@ impl ImpalaCore {
     pub fn heft_remove_page(&self, page_id: String, heft_page_id: String) -> Result<(), CoreError> {
         let mut inner = self.lock();
         let ops = edit::remove_page_ops(inner.heft(&page_id)?, &heft_page_id).map_err(edit_error)?;
-        inner.heft_ops(&page_id, ops)
+        inner.heft_edit(&page_id, ops, Vec::new())?;
+        Ok(())
     }
 
     /// Gesammelte Strich-Änderungen einer Heftseite als *ein* `heftOps`-Event (wie `scheduleSave` in
     /// heft.js der PWA: 350 ms Ruhe, dann ein Event statt eines je Strich). Erst `remove`, dann `add`;
     /// neue Striche bringen ihre ID mit (die App vergibt sie, damit der Stift nicht auf den Kern wartet).
-    /// Liefert die Umkehr fürs Rückgängig (leer, wenn nichts zu tun war).
+    /// Im Undo-Stapel wird jeder hinzugefügte Strich als eigener Schritt abgelegt (Entfernen = 1 Schritt),
+    /// sodass Rückgängig trotz Batching strichweise arbeitet.
     pub fn heft_commit_strokes(
         &self,
         page_id: String,
@@ -69,7 +71,38 @@ impl ImpalaCore {
         changes.extend(add.into_iter().map(|s| Change::AddStroke { page: heft_page_id.clone(), stroke: s.input() }));
         let mut inner = self.lock();
         let ops = inner.change_ops(&page_id, changes)?;
-        inner.heft_edit(&page_id, ops, ids)
+        let doc = inner.heft(&page_id)?;
+        if ops.is_empty() {
+            return Ok(HeftEdit { ids, undo: "[]".into() });
+        }
+        let full_inv = impala_heft::undo::inverse(doc, &ops);
+        let undo = serde_json::to_string(&full_inv).map_err(|e| crate::invalid(e.to_string()))?;
+        let has_remove = ops.iter().any(|op| matches!(op, HeftOp::Remove { .. }));
+        // Nur bei reinem Strich-Batching (kein Remove) jeden *neuen* Strich als eigenen Undo-Schritt
+        // ablegen; bei Radier-/Lasso-Kombis (Remove + Add) bleibt alles ein atomarer Schritt.
+        let per_step = if has_remove {
+            vec![full_inv]
+        } else {
+            let pg = doc.page(&heft_page_id);
+            ops.iter()
+                .filter_map(|op| match op {
+                    HeftOp::Add { page, item }
+                        if !item.id().is_empty()
+                            && !pg.is_some_and(|p| p.strokes.iter().any(|s| s.id == item.id())) =>
+                    {
+                        Some(vec![HeftOp::Remove {
+                            page: page.clone(),
+                            kind: item.kind(),
+                            ids: vec![item.id().to_owned()],
+                        }])
+                    }
+                    _ => None,
+                })
+                .collect()
+        };
+        inner.heft_ops(&page_id, ops)?;
+        inner.heft_record_inverses(&page_id, per_step);
+        Ok(HeftEdit { ids, undo })
     }
 
     /// Striche unter dem Radierer (Kreis um `x`/`y`), oberster zuerst.

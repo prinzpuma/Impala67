@@ -92,8 +92,10 @@ extension HeftCanvas.Coordinator {
 
     /// Seiten im Hintergrund aus dem Kern lesen – hinter allem schon Geschriebenen – und anzeigen.
     func load(_ ids: [String], force: Bool = false) {
+        if force { reloadPending.formUnion(ids.filter { loading.contains($0) }) }
         let need = ids.filter { (force || loaded[$0] == nil) && !loading.contains($0) }
         guard !need.isEmpty else { return }
+        reloadPending.subtract(need)
         flush()
         loading.formUnion(need)
         let (core, pageId) = (core, pageId)
@@ -107,6 +109,11 @@ extension HeftCanvas.Coordinator {
                 defer { done() }
                 self.loading.subtract(need)
                 self.apply(datas, built: Dictionary(uniqueKeysWithValues: zip(datas.map(\.id), built)))
+                let again = self.reloadPending.intersection(need)
+                if !again.isEmpty {
+                    self.reloadPending.subtract(again)
+                    self.load(Array(again), force: true)
+                }
             }
         }
     }

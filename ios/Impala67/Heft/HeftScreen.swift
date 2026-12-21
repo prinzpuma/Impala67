@@ -43,7 +43,8 @@ struct HeftScreen: View {
                            link: link, tools: tools.setting,
                            density: AppDensity(rawValue: densityRaw) ?? .standard,
                            onCurrentPage: { id in if currentId != id { currentId = id } },
-                           onPullAdd: { addPage(nil) })
+                           onPullAdd: { addPage(nil) },
+                           onStructureChanged: { loadPages(); revision += 1 })
                     .ignoresSafeArea(edges: .bottom)
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -264,6 +265,7 @@ struct HeftScreen: View {
         }
         guard let id = attempt("heftAddPage", { try store.core.heftAddPage(pageId: pageId, at: at, paper: paper?.rawValue ?? last) }) else { return }
         loadPages()
+        link.coordinator?.refreshUndoState()
         jump(id)
     }
 
@@ -271,6 +273,7 @@ struct HeftScreen: View {
     private func pagesAdded(_ last: String?) {
         loadPages()
         revision += 1
+        link.coordinator?.refreshUndoState()
         if let last { jump(last) }
     }
 
@@ -278,6 +281,7 @@ struct HeftScreen: View {
         guard let id = currentId else { return }
         _ = attempt("heftSetPaper", { try store.core.heftSetPaper(pageId: pageId, heftPageId: id, paper: paper.rawValue) })
         revision += 1
+        link.coordinator?.refreshUndoState()
     }
 
     /// Zu einer Seite scrollen (‹ ›, Seitenübersicht, neue Seite). Eine eben angelegte Seite kennt der
@@ -302,6 +306,7 @@ struct HeftScreen: View {
         guard let id = currentId,
               let imageId = HeftImport.insertImage(core: store.core, pageId: pageId, heftPageId: id, image: image) else { return }
         link.coordinator?.reload()
+        link.coordinator?.refreshUndoState()
         link.coordinator?.selectAfterReload(.image(imageId))
     }
 

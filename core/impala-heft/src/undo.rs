@@ -8,11 +8,144 @@
 //!
 //! `doc` muss nur die Seiten enthalten, die `ops` berühren (bei Seiten-Operationen alle Seiten).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
 
 use impala_shared::Shared;
 
 use crate::{HeftDoc, HeftOp, HeftPage, Item, ItemKind};
+
+/// Standard-Grenze für Rückgängig- und Wiederholen-Schritte je Heft.
+pub const DEFAULT_UNDO_LIMIT: usize = 100;
+
+/// Ergebnis eines Rückgängig- oder Wiederholen-Schritts.
+#[derive(Debug, Clone, PartialEq)]
+pub struct UndoStep {
+    pub ops: Vec<HeftOp>,
+    /// `true`, wenn Seiten hinzugefügt, entfernt oder umgeordnet wurden.
+    pub structural: bool,
+    /// Eindeutige IDs der berührten Seiten (in Reihenfolge des Auftretens).
+    pub touched_pages: Vec<String>,
+}
+
+/// Rückgängig-/Wiederholen-Stapel eines offenen Hefts – eine Logik für PWA (WASM), Android und iPad (FFI).
+/// Beide Stapel sind auf `limit` begrenzt.
+#[derive(Debug, Clone)]
+pub struct UndoStack {
+    undo: VecDeque<Vec<HeftOp>>,
+    redo: VecDeque<Vec<HeftOp>>,
+    limit: usize,
+}
+
+impl Default for UndoStack {
+    fn default() -> Self {
+        Self::new(DEFAULT_UNDO_LIMIT)
+    }
+}
+
+impl UndoStack {
+    pub fn new(limit: usize) -> Self {
+        Self { undo: VecDeque::new(), redo: VecDeque::new(), limit: limit.max(1) }
+    }
+
+    /// Zeichnet eine Änderung anhand des Stands *vor* der Änderung auf (`doc_before`).
+    /// Leert den Wiederholen-Stapel, sobald eine nicht-leere Umkehr entsteht.
+    pub fn record(&mut self, doc_before: &HeftDoc, ops: &[HeftOp]) -> bool {
+        if ops.is_empty() {
+            return false;
+        }
+        self.record_inverse(inverse(doc_before, ops))
+    }
+
+    /// Zeichnet eine bereits berechnete Umkehr auf (z. B. je Strich trotz gebündeltem Speichern).
+    /// Leert den Wiederholen-Stapel, sobald die Umkehr nicht leer ist.
+    pub fn record_inverse(&mut self, inv: Vec<HeftOp>) -> bool {
+        if inv.is_empty() {
+            return false;
+        }
+        push_capped(&mut self.undo, inv, self.limit);
+        self.redo.clear();
+        true
+    }
+
+    /// Vorschau auf den nächsten Rückgängig- (`is_redo = false`) oder Wiederholen-Schritt (`true`),
+    /// ohne den Stapel zu verändern.
+    pub fn peek(&self, is_redo: bool) -> Option<&[HeftOp]> {
+        let stack = if is_redo { &self.redo } else { &self.undo };
+        stack.back().map(Vec::as_slice)
+    }
+
+    /// Entnimmt den nächsten Rückgängig- (`is_redo = false`) oder Wiederholen-Schritt (`true`),
+    /// berechnet gegen den aktuellen Stand `doc` die Gegenrichtung und legt sie auf den anderen Stapel.
+    pub fn step(&mut self, doc: &HeftDoc, is_redo: bool) -> Option<UndoStep> {
+        let (from, to) = if is_redo { (&mut self.redo, &mut self.undo) } else { (&mut self.undo, &mut self.redo) };
+        let ops = from.pop_back()?;
+        let counter = inverse(doc, &ops);
+        if !counter.is_empty() {
+            push_capped(to, counter, self.limit);
+        }
+        Some(describe_step(ops))
+    }
+
+    /// Schließt einen bereits vorbereiteten Schritt ab, nachdem die Operationen erfolgreich angewandt wurden.
+    pub fn commit_step(&mut self, is_redo: bool, counter: Vec<HeftOp>) {
+        let (from, to) = if is_redo { (&mut self.redo, &mut self.undo) } else { (&mut self.undo, &mut self.redo) };
+        let _ = from.pop_back();
+        if !counter.is_empty() {
+            push_capped(to, counter, self.limit);
+        }
+    }
+
+    pub fn can_undo(&self) -> bool {
+        !self.undo.is_empty()
+    }
+
+    pub fn can_redo(&self) -> bool {
+        !self.redo.is_empty()
+    }
+
+    pub fn clear(&mut self) {
+        self.undo.clear();
+        self.redo.clear();
+    }
+}
+
+/// Metadaten (`structural`, `touched_pages`) für eine Liste von Operationen.
+pub fn describe_step(ops: Vec<HeftOp>) -> UndoStep {
+    let mut structural = false;
+    let mut touched_pages = Vec::new();
+    for op in &ops {
+        let page = match op {
+            HeftOp::PageAdd { page, .. } | HeftOp::PageRemove { page } => {
+                structural = true;
+                Some(page.as_str())
+            }
+            HeftOp::PageOrder { .. } => {
+                structural = true;
+                None
+            }
+            HeftOp::Add { page, .. }
+            | HeftOp::Set { page, .. }
+            | HeftOp::Remove { page, .. }
+            | HeftOp::PagePaper { page, .. }
+            | HeftOp::PageBackground { page, .. }
+            | HeftOp::Ocr { page, .. } => Some(page.as_str()),
+            HeftOp::Other(_) => None,
+        };
+        if let Some(p) = page
+            && !touched_pages.iter().any(|x: &String| x == p)
+        {
+            touched_pages.push(p.to_owned());
+        }
+    }
+    UndoStep { ops, structural, touched_pages }
+}
+
+fn push_capped(stack: &mut VecDeque<Vec<HeftOp>>, entry: Vec<HeftOp>, limit: usize) {
+    if stack.len() >= limit {
+        stack.pop_front();
+    }
+    stack.push_back(entry);
+}
 
 /// Operationen, die `ops` auf `doc` zurücknehmen (in der Reihenfolge, in der sie anzuwenden sind).
 ///
@@ -122,12 +255,16 @@ fn inverse_single_page_disjoint(doc: &HeftDoc, ops: &[HeftOp]) -> Option<Vec<Hef
         if need_i { pg.images.iter().enumerate().map(|(i, s)| (s.id.as_str(), i)).collect() } else { HashMap::new() };
     let t_idx: HashMap<&str, usize> =
         if need_t { pg.texts.iter().enumerate().map(|(i, s)| (s.id.as_str(), i)).collect() } else { HashMap::new() };
+    let bg_note_id = if need_t { pg.bg_note.as_ref().map(|n| n.id.as_str()) } else { None };
 
     let lookup = |kind: ItemKind, id: &str| -> Option<Item> {
         match kind {
             ItemKind::Stroke => s_idx.get(id).map(|&i| Item::Stroke(pg.strokes[i].clone())),
             ItemKind::Image => i_idx.get(id).map(|&i| Item::Image(pg.images[i].clone())),
-            ItemKind::Text => t_idx.get(id).map(|&i| Item::Text(pg.texts[i].clone())),
+            ItemKind::Text => t_idx
+                .get(id)
+                .map(|&i| Item::Text(pg.texts[i].clone()))
+                .or_else(|| pg.bg_note.as_ref().filter(|n| n.id == id).cloned().map(Item::Text)),
         }
     };
 
@@ -138,7 +275,7 @@ fn inverse_single_page_disjoint(doc: &HeftDoc, ops: &[HeftOp]) -> Option<Vec<Hef
                 let exists = match item.kind() {
                     ItemKind::Stroke => s_idx.contains_key(item.id()),
                     ItemKind::Image => i_idx.contains_key(item.id()),
-                    ItemKind::Text => t_idx.contains_key(item.id()),
+                    ItemKind::Text => t_idx.contains_key(item.id()) || bg_note_id == Some(item.id()),
                 };
                 if !exists {
                     out.push(HeftOp::Remove { page: page.clone(), kind: item.kind(), ids: vec![item.id().to_owned()] });
@@ -163,7 +300,13 @@ fn find(pg: &HeftPage, kind: ItemKind, id: &str) -> Option<Item> {
     match kind {
         ItemKind::Stroke => pg.strokes.iter().find(|x| x.id == id).cloned().map(Item::Stroke),
         ItemKind::Image => pg.images.iter().find(|x| x.id == id).cloned().map(Item::Image),
-        ItemKind::Text => pg.texts.iter().find(|x| x.id == id).cloned().map(Item::Text),
+        ItemKind::Text => pg
+            .texts
+            .iter()
+            .find(|x| x.id == id)
+            .or_else(|| pg.bg_note.as_ref().filter(|n| n.id == id))
+            .cloned()
+            .map(Item::Text),
     }
 }
 
@@ -185,7 +328,7 @@ fn append_removed(out: &mut Vec<HeftOp>, pg: &HeftPage, page: &str, kind: ItemKi
             }
         }
         ItemKind::Text => {
-            for t in pg.texts.iter().filter(|x| want.contains(x.id.as_str())) {
+            for t in pg.texts.iter().chain(pg.bg_note.iter()).filter(|x| want.contains(x.id.as_str())) {
                 out.push(HeftOp::Add { page: page.to_owned(), item: Item::Text(t.clone()) });
             }
         }
@@ -322,5 +465,76 @@ mod tests {
         round_trip(vec![HeftOp::PageRemove { page: "a".into() }]);
         round_trip(vec![HeftOp::PageAdd { at: Some(1.0), page: "n".into(), paper: None, height: None }]);
         round_trip(vec![HeftOp::PageOrder { order: vec!["b".into(), "a".into()] }]);
+    }
+
+    #[test]
+    fn bg_note_wird_beim_rueckgaengig_wiederhergestellt() {
+        let mut d = doc();
+        let note = crate::doc::bg_note("a");
+        let note_id = note.id.clone();
+        let mut pg = (*d.pages[0]).clone();
+        pg.bg_note = Some(note.clone());
+        d.pages[0] = Shared::new(pg);
+
+        let rem = vec![HeftOp::Remove { page: "a".into(), kind: ItemKind::Text, ids: vec![note_id] }];
+        let inv = inverse(&d, &rem);
+        assert_eq!(inv, vec![HeftOp::Add { page: "a".into(), item: Item::Text(note.clone()) }]);
+        for op in rem {
+            d.apply_op(op);
+        }
+        assert!(d.pages[0].bg_note.is_none());
+        for op in inv {
+            d.apply_op(op);
+        }
+        assert_eq!(d.pages[0].bg_note.as_ref(), Some(&note));
+        assert!(d.pages[0].texts.is_empty());
+    }
+
+    #[test]
+    fn stapel_begrenzt_beide_seiten_und_meldet_struktur() {
+        let mut d = doc();
+        let mut stack = UndoStack::new(2);
+        for i in 0..3 {
+            let op = vec![HeftOp::Add { page: "a".into(), item: stroke(&format!("n{i}"), f64::from(i)) }];
+            assert!(stack.record(&d, &op));
+            for o in op {
+                d.apply_op(o);
+            }
+        }
+        assert!(stack.can_undo());
+        assert!(!stack.can_redo());
+
+        // Nur die letzten 2 Schritte sind rücknehmbar.
+        let s1 = stack.step(&d, false).unwrap();
+        assert!(!s1.structural);
+        assert_eq!(s1.touched_pages, vec!["a"]);
+        for o in s1.ops {
+            d.apply_op(o);
+        }
+        let s2 = stack.step(&d, false).unwrap();
+        for o in s2.ops {
+            d.apply_op(o);
+        }
+        assert!(!stack.can_undo());
+        assert!(stack.can_redo());
+
+        // Redo-Limit gilt ebenfalls.
+        let r1 = stack.step(&d, true).unwrap();
+        for o in r1.ops {
+            d.apply_op(o);
+        }
+        assert!(stack.can_undo());
+        assert!(stack.can_redo());
+
+        // Strukturelle Änderung setzt Flag.
+        let pg_op = vec![HeftOp::PageAdd { at: Some(1.0), page: "c".into(), paper: None, height: None }];
+        assert!(stack.record(&d, &pg_op));
+        assert!(!stack.can_redo());
+        for o in pg_op {
+            d.apply_op(o);
+        }
+        let ps = stack.step(&d, false).unwrap();
+        assert!(ps.structural);
+        assert_eq!(ps.touched_pages, vec!["c"]);
     }
 }

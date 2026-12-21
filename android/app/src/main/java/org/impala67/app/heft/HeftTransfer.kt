@@ -335,7 +335,7 @@ fun HeftImportDialog(vm: HeftViewModel, uris: List<Uri>, current: Int, onDone: (
                 scope.launch {
                     runCatching { if (to == TO_NOTES) intoNotes() else intoHeft(to) }
                         .onSuccess { first ->
-                            if (to == vm.pageId) vm.changed()
+                            if (to == vm.pageId) { vm.changed(); vm.syncUndo() }
                             vm.message(if (first == null) "Keine lesbare Datei" else "Import abgeschlossen")
                             onDone(first.takeIf { to == vm.pageId })
                         }

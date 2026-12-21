@@ -1292,6 +1292,11 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_apply(void*_Nonnull ptr, 
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_apply_ops(void*_Nonnull ptr, RustBuffer page_id, RustBuffer ops_json, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_CLEAR_UNDO
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_CLEAR_UNDO
+void uniffi_impala_ffi_fn_method_impalacore_heft_clear_undo(void*_Nonnull ptr, RustBuffer page_id, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_COMMIT_STROKES
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_COMMIT_STROKES
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_commit_strokes(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer add, RustBuffer remove, RustCallStatus *_Nonnull out_status
@@ -1397,6 +1402,11 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_page_svg(void*_Nonnull pt
 int8_t uniffi_impala_ffi_fn_method_impalacore_heft_record_ocr(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer stroke_text, RustBuffer background_text, RustBuffer src, RustBuffer expected_key, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_REDO
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_REDO
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_redo(void*_Nonnull ptr, RustBuffer page_id, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_REMOVE_IMAGES
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_REMOVE_IMAGES
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_remove_images(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer ids, RustCallStatus *_Nonnull out_status
@@ -1475,6 +1485,16 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_strokes_at(void*_Nonnull 
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_STYLE_STROKES
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_STYLE_STROKES
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_style_strokes(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer ids, RustBuffer color, RustBuffer size, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_UNDO
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_UNDO
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_undo(void*_Nonnull ptr, RustBuffer page_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_UNDO_STATE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_UNDO_STATE
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_undo_state(void*_Nonnull ptr, RustBuffer page_id, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HOME_ANALYSIS
@@ -4419,6 +4439,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_apply_ops(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_CLEAR_UNDO
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_CLEAR_UNDO
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_clear_undo(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_COMMIT_STROKES
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_COMMIT_STROKES
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_commit_strokes(void
@@ -4545,6 +4571,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_record_ocr(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_REDO
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_REDO
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_redo(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_REMOVE_IMAGES
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_REMOVE_IMAGES
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_remove_images(void
@@ -4638,6 +4670,18 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_strokes_at(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_STYLE_STROKES
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_STYLE_STROKES
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_style_strokes(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_UNDO
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_UNDO
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_undo(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_UNDO_STATE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_UNDO_STATE
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_undo_state(void
     
 );
 #endif

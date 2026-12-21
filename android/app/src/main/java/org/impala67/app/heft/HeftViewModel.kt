@@ -36,14 +36,16 @@ import uniffi.impala_ffi.HeftShapeGrip
 import uniffi.impala_ffi.HeftSpot
 import uniffi.impala_ffi.HeftStroke
 import uniffi.impala_ffi.HeftText
+import uniffi.impala_ffi.HeftUndoResult
+import uniffi.impala_ffi.HeftUndoState
 import uniffi.impala_ffi.ImpalaCore
 import uniffi.impala_ffi.heftDragShape
 import uniffi.impala_ffi.heftNewId
 
 /**
  * Zustand eines geöffneten Hefts. Gelesen wird Seite für Seite (nur die sichtbaren), geschrieben
- * ausschließlich über `heftApply` des Kerns: jede Geste ein Event, dazu die Umkehr für Rückgängig.
- * Der Kern hält keinen Undo-Stapel (`heft_undo.rs`); er liegt hier und gilt nur für diese Sitzung.
+ * ausschließlich über den Kern (`heftApply`, `heftCommitStrokes`, …). Rückgängig/Wiederholen
+ * liegen zentral im Rust-Kern (`heftUndo`, `heftRedo`, `heftUndoState`, `heftClearUndo`).
  */
 class HeftViewModel(val store: ImpalaStore, val pageId: String, private val prefs: DevicePrefs, historyDir: File) : ViewModel() {
     private val touched: (Changes) -> Boolean = { pageId in it.hefte || pageId in it.closedPages }
@@ -80,7 +82,10 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
             if (!toolsModified) tools = loaded.copy(tool = tools.tool, expanded = tools.expanded)
         }
         // Beim Öffnen: ältere PDF-Seiten und Scans (seitenfüllendes Bild) werden Seitenhintergrund.
-        viewModelScope.launch { runCatching { store.write { it.heftAdoptBackgrounds(pageId) } } }
+        viewModelScope.launch {
+            runCatching { store.write { it.heftAdoptBackgrounds(pageId) } }
+            syncUndoNow()
+        }
     }
 
     var canUndo by mutableStateOf(false)
@@ -96,10 +101,8 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
     /** Kurze Meldungen für die Snackbar (z. B. „Die letzte Seite lässt sich nicht löschen“). */
     val messages: SharedFlow<String> = _messages
 
-    private val undoStack = ArrayDeque<String>()
-    private val redoStack = ArrayDeque<String>()
     private val writes = Mutex()
-    private val strokeBatch = ArrayList<HeftChange>()
+    private val strokeBatch = ArrayList<HeftChange.AddStroke>()
     private var batchJob: Job? = null
 
     // ---- Werkzeuge (heft.js: tool, color, size, pens, penSlot) ----
@@ -266,8 +269,13 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
 
     override fun onCleared() {
         val pending = takeStrokeBatch()
-        if (pending != null) commitBatchAsync(store.scope, pending, scheduleOcr = false)
         indexer.close()
+        store.scope.launch {
+            writes.withLock {
+                commitBatchLocked(pending, scheduleOcr = false, updateUndo = false)
+                runCatching { withContext(Dispatchers.IO) { store.core.heftClearUndo(pageId) } }
+            }
+        }
         super.onCleared()
     }
 
@@ -297,11 +305,13 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
     suspend fun addScanned(at: Int, scans: List<ScannedPage>): String? {
         val pending = takeStrokeBatch()
         return writes.withLock {
-            commitBatchLocked(pending)
-            runCatching { store.write { it.insertScannedPages(pageId, at, scans) } }
+            commitBatchLocked(pending, updateUndo = false)
+            val id = runCatching { store.write { it.insertScannedPages(pageId, at, scans) } }
                 .onSuccess { changed() }
                 .onFailure { _messages.tryEmit(it.message ?: "Scan nicht eingefügt") }
                 .getOrNull()
+            syncUndoNow()
+            id
         }
     }
 
@@ -333,13 +343,14 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         val pending = takeStrokeBatch()
         viewModelScope.launch {
             writes.withLock {
-                commitBatchLocked(pending)
+                commitBatchLocked(pending, updateUndo = false)
                 runCatching {
                     val json = withContext(Dispatchers.IO) { snap.file.readText() }
                     backupNow()
                     store.write { it.heftRestore(pageId, json) }
                 }.onSuccess { record(it); overlayResetRev++; _messages.tryEmit("Heft-Stand wiederhergestellt") }
                     .onFailure { _messages.tryEmit("Wiederherstellen fehlgeschlagen: " + (it.message ?: "Stand fehlt oder ist beschädigt")) }
+                syncUndoNow()
             }
         }
     }
@@ -347,27 +358,32 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
     /** Kurze Meldung in der Snackbar. */
     fun message(text: String) { _messages.tryEmit(text) }
 
-    fun removePage(heftPageId: String) = edit { HeftChange.RemovePage(heftPageId) }
+    fun removePage(heftPageId: String) {
+        if (lasso?.heftPageId == heftPageId) lasso = null
+        if (objSel?.heftPageId == heftPageId) objSel = null
+        edit { HeftChange.RemovePage(heftPageId) }
+    }
 
     /**
-     * Mehrere Seiten nacheinander löschen (je eine Umkehr für Rückgängig). Der Kern prüft „letzte Seite
-     * bleibt“ je Aufruf gegen den aktuellen Stand.
-     * TODO(desk): `heftApply` prüft einen Stapel aus mehreren `RemovePage` gegen den Stand vor dem Stapel;
-     * die Regel im Kern (`change_op`) für Stapel nachziehen, dann in einem Schritt löschen.
+     * Mehrere Seiten als *ein* Event und ein Rückgängig-Schritt löschen. Der Kern prüft „letzte Seite
+     * bleibt“ gegen den gesamten Stapel.
      */
     fun removePages(heftPageIds: List<String>) {
+        if (heftPageIds.isEmpty()) return
+        val removed = heftPageIds.toHashSet()
+        if (lasso?.heftPageId in removed) lasso = null
+        if (objSel?.heftPageId in removed) objSel = null
         val pending = takeStrokeBatch()
         viewModelScope.launch {
             writes.withLock {
-                commitBatchLocked(pending)
+                commitBatchLocked(pending, updateUndo = false)
                 // Wie die PWA vorher sichern: Gelöschtes ist über den Verlauf wiederherstellbar.
                 runCatching { backupNow() }
-                for (id in heftPageIds) {
-                    val edit = runCatching { store.write { it.heftApply(pageId, listOf(HeftChange.RemovePage(id))) } }
-                        .onFailure { _messages.tryEmit(it.message ?: "Änderung nicht möglich") }
-                        .getOrNull() ?: break
-                    record(edit)
-                }
+                val changes = heftPageIds.map { HeftChange.RemovePage(it) }
+                runCatching { store.write { it.heftApply(pageId, changes) } }
+                    .onSuccess { record(it) }
+                    .onFailure { _messages.tryEmit(it.message ?: "Änderung nicht möglich") }
+                syncUndoNow()
             }
         }
     }
@@ -461,10 +477,12 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         val pending = takeStrokeBatch()
         viewModelScope.launch {
             val next = writes.withLock {
-                commitBatchLocked(pending)
-                store.write {
+                commitBatchLocked(pending, updateUndo = false)
+                val res = store.write {
                     runCatching { it.heftDuplicateLasso(pageId, sel.heftPageId, sel.selection) }.getOrNull()
                 }
+                syncUndoNow()
+                res
             }
             if (next != null) {
                 lasso = next.bounds?.let { b ->
@@ -665,11 +683,16 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         }) { it.heftAddImage(pageId, heftPageId, img.jpeg, "image/jpeg", (HeftPage.WIDTH - w) / 2, (pageH - h) / 2, w, h) }
     }
 
-    fun undo() { lasso = null; objSel = null; replay(undoStack, redoStack) }
+    fun undo() { lasso = null; objSel = null; stepUndo(isRedo = false) }
 
-    fun redo() { lasso = null; objSel = null; replay(redoStack, undoStack) }
+    fun redo() { lasso = null; objSel = null; stepUndo(isRedo = true) }
 
-    private data class StrokeBatch(val changes: List<HeftChange>, val pages: Set<String>)
+    /** Aktualisiert `canUndo`/`canRedo` aus dem Rust-Kern (z. B. nach direktem Import ins offene Heft). */
+    fun syncUndo() {
+        viewModelScope.launch { syncUndoNow() }
+    }
+
+    private data class StrokeBatch(val strokes: List<HeftChange.AddStroke>, val pages: Set<String>)
 
     private fun queueStroke(change: HeftChange.AddStroke) {
         strokeBatch += change
@@ -685,10 +708,20 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         batchJob?.cancel()
         batchJob = null
         if (strokeBatch.isEmpty()) return null
-        val changes = strokeBatch.toList()
-        val pages = strokeBatch.mapNotNullTo(HashSet()) { (it as? HeftChange.AddStroke)?.page }
+        val strokes = strokeBatch.toList()
+        val pages = strokeBatch.mapTo(HashSet()) { it.page }
         strokeBatch.clear()
-        return StrokeBatch(changes, pages)
+        return StrokeBatch(strokes, pages)
+    }
+
+    private fun groupStrokeRuns(strokes: List<HeftChange.AddStroke>): List<Pair<String, List<HeftStroke>>> {
+        val runs = ArrayList<Pair<String, ArrayList<HeftStroke>>>()
+        for (s in strokes) {
+            val last = runs.lastOrNull()
+            if (last != null && last.first == s.page) last.second += s.stroke
+            else runs += s.page to arrayListOf(s.stroke)
+        }
+        return runs
     }
 
     private fun commitBatchAsync(targetScope: CoroutineScope, pending: StrokeBatch, scheduleOcr: Boolean) {
@@ -697,70 +730,91 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         }
     }
 
-    private suspend fun commitBatchLocked(pending: StrokeBatch?, scheduleOcr: Boolean = true) {
+    private suspend fun commitBatchLocked(pending: StrokeBatch?, scheduleOcr: Boolean = true, updateUndo: Boolean = true) {
         if (pending == null) return
-        runCatching { store.write { Profiler.measure("heft", "save") { it.heftApply(pageId, pending.changes) } } }
-            .onSuccess { edit ->
-                record(edit)
-                if (scheduleOcr) pending.pages.forEach(indexer::schedule)
-            }
-            .onFailure {
+        val succeededPages = HashSet<String>()
+        for ((heftPageId, strokes) in groupStrokeRuns(pending.strokes)) {
+            val ok = runCatching {
+                store.write {
+                    Profiler.measure("heft", "save") {
+                        it.heftCommitStrokes(pageId, heftPageId, strokes, emptyList())
+                    }
+                }
+            }.onSuccess { edit ->
+                if (edit.undo != "[]") {
+                    succeededPages.add(heftPageId)
+                    changed()
+                }
+            }.onFailure {
                 overlayResetRev++
                 _messages.tryEmit(it.message ?: "Änderung nicht möglich")
-            }
+            }.isSuccess
+            if (!ok) break
+        }
+        if (scheduleOcr) succeededPages.forEach(indexer::schedule)
+        if (updateUndo) syncUndoNow()
     }
 
     private fun edit(change: () -> HeftChange) = write { it.heftApply(pageId, listOf(change())) }
 
-    /** Eine Änderung schreiben und ihre Umkehr merken; [after] läuft nach Erfolg mit dem Ergebnis, [failed] sonst. */
+    /** Eine Änderung schreiben; [after] läuft nach Erfolg mit dem Ergebnis, [failed] sonst. */
     private fun write(after: suspend (HeftEdit) -> Unit = {}, failed: () -> Unit = {}, block: (ImpalaCore) -> HeftEdit) {
         val pending = takeStrokeBatch()
         viewModelScope.launch {
             writes.withLock {
-                commitBatchLocked(pending)
+                commitBatchLocked(pending, updateUndo = false)
                 runCatching { store.write(block) }
                     .onSuccess { record(it); after(it) }
                     .onFailure { failed(); _messages.tryEmit(it.message ?: "Änderung nicht möglich") }
+                syncUndoNow()
             }
         }
     }
 
-    /** Neue Änderung: ihre Umkehr kommt auf den Undo-Stapel, Wiederholen verfällt. */
+    /** Nach einer erfolgreichen Änderung: lokalen Verlauf anstoßen (der Undo-Stapel liegt im Kern). */
     private fun record(edit: HeftEdit) {
-        if (edit.undo == "[]") return
-        changed()
-        undoStack.addLast(edit.undo)
-        // Wie die PWA höchstens 100 Schritte (heft.js `pushUndo`).
-        while (undoStack.size > UNDO_LIMIT) undoStack.removeFirst()
-        redoStack.clear()
-        refreshStacks()
+        if (edit.undo != "[]") changed()
     }
 
-    /** Umkehr anwenden; deren Umkehr (Wiederholen bzw. wieder Rückgängig) wandert auf den anderen Stapel. */
-    private fun replay(from: ArrayDeque<String>, to: ArrayDeque<String>) {
+    /** Rückgängig bzw. Wiederholen im zentralen Undo-Stapel des Rust-Kerns ausführen. */
+    private fun stepUndo(isRedo: Boolean) {
         val pending = takeStrokeBatch()
         viewModelScope.launch {
             writes.withLock {
-                commitBatchLocked(pending)
-                val ops = from.removeLastOrNull() ?: return@withLock
-                runCatching { store.write { it.heftApplyOps(pageId, ops) } }
-                    .onSuccess {
+                commitBatchLocked(pending, updateUndo = false)
+                runCatching {
+                    store.write { if (isRedo) it.heftRedo(pageId) else it.heftUndo(pageId) }
+                }.onSuccess { result ->
+                    applyUndoState(result)
+                    if (result.changed) {
+                        lasso = null
+                        objSel = null
                         overlayResetRev++
-                        if (it.undo != "[]") { to.addLast(it.undo); while (to.size > UNDO_LIMIT) to.removeFirst() }
                     }
-                    .onFailure { _messages.tryEmit(it.message ?: "Änderung nicht möglich") }
-                refreshStacks()
+                }.onFailure {
+                    _messages.tryEmit(it.message ?: "Änderung nicht möglich")
+                    syncUndoNow()
+                }
             }
         }
     }
 
-    private fun refreshStacks() {
-        canUndo = undoStack.isNotEmpty()
-        canRedo = redoStack.isNotEmpty()
+    private suspend fun syncUndoNow() {
+        val state = runCatching { withContext(Dispatchers.IO) { store.core.heftUndoState(pageId) } }.getOrNull() ?: return
+        applyUndoState(state)
+    }
+
+    private fun applyUndoState(state: HeftUndoState) {
+        canUndo = state.canUndo
+        canRedo = state.canRedo
+    }
+
+    private fun applyUndoState(result: HeftUndoResult) {
+        canUndo = result.canUndo
+        canRedo = result.canRedo
     }
 
     private companion object {
-        const val UNDO_LIMIT = 100
         const val STROKE_BATCH_MS = 350L
     }
 }

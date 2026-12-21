@@ -92,7 +92,7 @@ extension HeftCanvas.Coordinator {
             return
         }
         flush()
-        var undoOps: [String] = []
+        var changed = false
         let pureMove = abs(t.a - 1) < 1e-4 && abs(t.b) < 1e-4 && abs(t.c) < 1e-4 && abs(t.d - 1) < 1e-4
         if !lassoSeeds.isEmpty {
             var all = canvas.drawing.strokes
@@ -116,18 +116,18 @@ extension HeftCanvas.Coordinator {
             canvas.drawing = PKDrawing(strokes: all)
             applying = false
             for (page, ids) in movesByPage {
-                if let edit = attempt("heftMoveStrokes", {
+                if attempt("heftMoveStrokes", {
                     try core.heftMoveStrokes(pageId: pageId, heftPageId: page, ids: ids, dx: Double(t.tx), dy: Double(t.ty))
-                }) { undoOps.append(edit.undo) }
+                }) != nil { changed = true }
                 HeftOcr.schedule(core: core, pageId: pageId, heftPageId: page)
             }
             if !rewritePages.isEmpty {
                 for page in rewritePages {
                     let add = batchAdd.removeValue(forKey: page) ?? []
                     let remove = batchRemove.removeValue(forKey: page) ?? []
-                    if let edit = attempt("heftCommitStrokes", {
+                    if attempt("heftCommitStrokes", {
                         try core.heftCommitStrokes(pageId: pageId, heftPageId: page, add: add, remove: remove)
-                    }) { undoOps.append(edit.undo) }
+                    }) != nil { changed = true }
                     HeftOcr.schedule(core: core, pageId: pageId, heftPageId: page)
                 }
             }
@@ -141,10 +141,10 @@ extension HeftCanvas.Coordinator {
                 let o = origin(of: item.page)
                 let center = CGPoint(x: o.x + im.x + im.w / 2, y: o.y + im.y + im.h / 2).applying(t)
                 let nw = max(24.0, im.w * Double(s)), nh = max(24.0, im.h * Double(s))
-                if let edit = attempt("heftSetImageFrame", {
+                if attempt("heftSetImageFrame", {
                     try core.heftSetImageFrame(pageId: pageId, heftPageId: item.page, imageId: im.id,
                                                x: Double(center.x - o.x) - nw / 2, y: Double(center.y - o.y) - nh / 2, w: nw, h: nh)
-                }) { undoOps.append(edit.undo) }
+                }) != nil { changed = true }
             }
             for item in lassoTextIds {
                 guard var tb = loaded[item.page]?.texts.first(where: { $0.id == item.id }) else { continue }
@@ -157,14 +157,14 @@ extension HeftCanvas.Coordinator {
                 tb.w = nw
                 if tb.h != nil { tb.h = nh }
                 if abs(s - 1) > 0.001, let sz = tb.size { tb.size = min(96, max(10, sz * Double(s))) }
-                if let edit = attempt("heftSetText", { try core.heftSetText(pageId: pageId, heftPageId: item.page, text: tb) }) {
-                    undoOps.append(edit.undo)
+                if attempt("heftSetText", { try core.heftSetText(pageId: pageId, heftPageId: item.page, text: tb) }) != nil {
+                    changed = true
                 }
             }
             for p in changedPages { if let d = try? core.heftPage(pageId: pageId, heftPageId: p) { loaded[p] = d } }
             refreshObjects(force: true)
         }
-        recordUndoBatch(undoOps)
+        if changed { refreshUndoState() }
         refreshLasso()
     }
 
@@ -187,17 +187,17 @@ extension HeftCanvas.Coordinator {
             applying = false
         }
         let allPages = Set(strokesByPage.keys).union(imgsByPage.keys).union(txtsByPage.keys)
-        var undoOps: [String] = []
+        var changed = false
         for page in allPages {
-            if let edit = attempt("heftDeleteLasso", {
+            if attempt("heftDeleteLasso", {
                 try core.heftDeleteLasso(pageId: pageId, heftPageId: page,
                                          selection: HeftSelection(strokes: strokesByPage[page] ?? [],
                                                                   images: imgsByPage[page] ?? [],
                                                                   texts: txtsByPage[page] ?? []))
-            }) { undoOps.append(edit.undo) }
+            }) != nil { changed = true }
             if let d = try? core.heftPage(pageId: pageId, heftPageId: page) { loaded[page] = d }
         }
-        recordUndoBatch(undoOps)
+        if changed { refreshUndoState() }
         updateInk(only: allPages)
         if !imgsByPage.isEmpty || !txtsByPage.isEmpty { refreshObjects(force: true) }
     }
@@ -225,17 +225,20 @@ extension HeftCanvas.Coordinator {
         var newImgs: [(page: String, id: String)] = []
         var newTxts: [(page: String, id: String)] = []
         let objPages = Set(imgsByPage.keys).union(txtsByPage.keys)
+        var objChanged = false
         for page in objPages {
             if let dup = attempt("heftDuplicateLasso", {
                 try core.heftDuplicateLasso(pageId: pageId, heftPageId: page,
                                             selection: HeftSelection(strokes: [], images: imgsByPage[page] ?? [],
                                                                      texts: txtsByPage[page] ?? []))
             }) {
+                objChanged = true
                 newImgs.append(contentsOf: dup.selection.images.map { (page, $0) })
                 newTxts.append(contentsOf: dup.selection.texts.map { (page, $0) })
                 if let d = try? core.heftPage(pageId: pageId, heftPageId: page) { loaded[page] = d }
             }
         }
+        if objChanged { refreshUndoState() }
         if !objPages.isEmpty {
             lassoImageIds = newImgs
             lassoTextIds = newTxts
