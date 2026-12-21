@@ -343,8 +343,9 @@ final class HeftCanvasLink {
     /// Rückgängig/Wiederholen möglich (Knöpfe der Werkzeug-Pille).
     var canUndo = false
     var canRedo = false
-    /// Mit dem Lasso ausgewählte Striche; Einfügen möglich (Kopieren/Ausschneiden vorher).
+    /// Mit dem Lasso ausgewählte Elemente; enthält Bilder/Textfelder; Einfügen über Kern-Zwischenablage möglich.
     var lassoCount = 0
+    var lassoHasObjects = false
     var canPaste = false
     @ObservationIgnored weak var coordinator: HeftCanvas.Coordinator?
 }

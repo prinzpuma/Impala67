@@ -91,7 +91,7 @@ export const HEFT = (() => {
 		canvases: [], detailCanvases: [], wetCanvases: [], pageSlots: [],
 		tool: "pen", color: savedTools.color, size: savedTools.size, onlyPen: savedTools.onlyPen,
 		eraserSize: savedTools.eraserSize, eraserMode: savedTools.eraserMode, expanded: false,
-		drawing: null, sel: null, lassoSel: null,
+		drawing: null, sel: null, lassoSel: null, clipboard: null, lassoRecolorOpen: false,
 		pens: savedTools.pens, penSlot: savedTools.penSlot,
 		editingTxtId: null,
 		pop: null, exportSel: null, chromeMin: false, insertPos: "after", suppressPageClickUntil: 0,

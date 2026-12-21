@@ -162,6 +162,7 @@ struct Inner {
     session: Session,
     listener: Option<Arc<dyn ChangeListener>>,
     heft_undo: HashMap<String, impala_heft::undo::UndoStack>,
+    heft_clipboard: Option<impala_heft::edit::HeftClipboard>,
 }
 
 /// Zustand, den [`ImpalaCore`] und ein [`sync::CloudSync`] teilen: Sperre plus Schnappschuss ([`Core`]).
@@ -182,7 +183,12 @@ impl std::ops::DerefMut for Inner {
 
 impl Inner {
     fn open(storage: SqliteStorage) -> Result<Inner, CoreError> {
-        Ok(Inner { session: Session::open(storage)?, listener: None, heft_undo: HashMap::new() })
+        Ok(Inner {
+            session: Session::open(storage)?,
+            listener: None,
+            heft_undo: HashMap::new(),
+            heft_clipboard: None,
+        })
     }
 
     fn dispatch(&mut self, kind: &str, payload: Value) -> Result<String, CoreError> {

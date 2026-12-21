@@ -9,7 +9,10 @@ import { PDFS } from "./pdfs.js";
 import { canDeletePages } from "./heft-pages-core.js";
 import { emptyHeftPage, pageImages, pageHeight, PAGE_W } from "./heft-document-core.js";
 import { blobRef, encodeDoc, writeSnapshot } from "./heft-storage.js";
-import { duplicateLassoStrokes, deleteLassoStrokes } from "./heft-lasso.js";
+import {
+	duplicateLassoStrokes, deleteLassoStrokes,
+	copyLassoSelection, cutLassoSelection, pasteLassoClipboard, recolorLassoSelection,
+} from "./heft-lasso.js";
 import { selectedShape, duplicateShape } from "./heft-shape.js";
 import { saveToolPrefs as persistToolPrefs } from "./heft-tools.js";
 import { exportName, pdfBlob as exportPdfBlob, imageFiles as exportImageFiles, exportPdf as runExportPdf, deliverExport, openExportDialog as renderExportDialog } from "./heft-export.js";
@@ -93,11 +96,47 @@ export function createHeftActions(st, fx) {
 		}
 		fx.redrawPage(pi); fx.renderThumb(pi); fx.updateChrome();
 	}
-	// Die ausgewählte Form als Auswahl für die gemeinsame Leiste (Duplizieren, Löschen).
+	// Die ausgewählte Form als Auswahl für die gemeinsame Leiste (Kopieren, Duplizieren, Farbe, Löschen).
 	const shapeSelection = () => { const s = selectedShape(st); return s && { pageIdx: st.sel.pageIdx, strokes: [s] }; };
+	const activeSelection = () => shapeSelection() || st.lassoSel;
 	function clearShape() {
 		const spi = st.sel.pageIdx;
-		st.sel = null; fx.redrawPage(spi); fx.updateChrome();
+		st.sel = null; st.lassoRecolorOpen = false; fx.redrawPage(spi); fx.updateChrome();
+	}
+	function copyLasso() {
+		const clip = copyLassoSelection(activeSelection(), st.doc);
+		if (!clip) return;
+		st.clipboard = clip;
+		st.lassoRecolorOpen = false;
+		fx.updateChrome();
+	}
+	function cutLasso() {
+		const shape = shapeSelection();
+		const target = shape || st.lassoSel;
+		if (!target) return;
+		const { pageIdx, clipboard } = cutLassoSelection(target, st.doc, fx.recordEdit);
+		if (clipboard) st.clipboard = clipboard;
+		st.lassoRecolorOpen = false;
+		if (shape) { st.sel = null; st.tool = "lasso"; }
+		else st.lassoSel = null;
+		if (pageIdx == null) { fx.updateChrome(); return; }
+		fx.refresh(pageIdx);
+	}
+	function pasteLasso() {
+		if (!st.clipboard || !st.doc) return;
+		const next = pasteLassoClipboard(st.clipboard, st.doc, st.idx, fx.recordEdit);
+		if (!next) return;
+		st.tool = "lasso";
+		st.sel = null;
+		st.lassoRecolorOpen = false;
+		st.lassoSel = next;
+		fx.refresh(next.pageIdx);
+	}
+	function recolorLasso(color) {
+		const pi = recolorLassoSelection(activeSelection(), st.doc, color, fx.recordEdit);
+		st.lassoRecolorOpen = false;
+		if (pi == null) { fx.updateChrome(); return; }
+		fx.refresh(pi);
 	}
 	function duplicateLassoSelection() {
 		const shape = shapeSelection();
@@ -117,6 +156,7 @@ export function createHeftActions(st, fx) {
 
 	function deleteLassoSelection() {
 		const shape = shapeSelection();
+		st.lassoRecolorOpen = false;
 		if (shape) {
 			deleteLassoStrokes(shape, st.doc, fx.recordEdit);
 			st.sel = null; fx.refresh(shape.pageIdx);
@@ -302,6 +342,11 @@ export function createHeftActions(st, fx) {
 		if (d.hesidebar) { toggleSidebar(); return; }
 		if (d.henavback) { BUS.emit("tabs:nav-back"); return; }
 		if (d.henavforward) { BUS.emit("tabs:nav-forward"); return; }
+		if (d.helassocopy) { copyLasso(); return; }
+		if (d.helassocut) { cutLasso(); return; }
+		if (d.helassopaste) { pasteLasso(); return; }
+		if (d.helassorecolor) { st.lassoRecolorOpen = !st.lassoRecolorOpen; fx.updateChrome(); return; }
+		if (d.helassocolor) { recolorLasso(d.helassocolor); return; }
 		if (d.helassodup) { duplicateLassoSelection(); return; }
 		if (d.helassodel) { deleteLassoSelection(); return; }
 		if (d.helassoclear) { if (st.sel?.shapeId) { clearShape(); return; } fx.dropLasso(); fx.updateChrome(); return; }

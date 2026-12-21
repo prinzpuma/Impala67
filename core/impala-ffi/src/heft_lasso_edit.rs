@@ -116,4 +116,79 @@ impl ImpalaCore {
         inner.heft_page(&page_id, &heft_page_id)?;
         inner.heft_edit(&page_id, edit::delete(&heft_page_id, selection.into()), Vec::new())
     }
+
+    /// Gemischte Lasso-Auswahl (Striche, Bilder, Textfelder) in die Kern-Zwischenablage kopieren.
+    pub fn heft_copy_lasso(
+        &self,
+        page_id: String,
+        heft_page_id: String,
+        selection: HeftSelection,
+    ) -> Result<bool, CoreError> {
+        let mut inner = self.lock();
+        let pg = inner.heft_page(&page_id, &heft_page_id)?;
+        let Some(clip) = edit::copy_selection(pg, &selection.into()) else {
+            return Ok(false);
+        };
+        inner.heft_clipboard = Some(clip);
+        Ok(true)
+    }
+
+    /// Gemischte Lasso-Auswahl zuerst vollständig kopieren und dann in einem Undo-Schritt löschen.
+    pub fn heft_cut_lasso(
+        &self,
+        page_id: String,
+        heft_page_id: String,
+        selection: HeftSelection,
+    ) -> Result<bool, CoreError> {
+        let mut inner = self.lock();
+        let sel: edit::Selection = selection.into();
+        let pg = inner.heft_page(&page_id, &heft_page_id)?;
+        let Some(clip) = edit::copy_selection(pg, &sel) else {
+            return Ok(false);
+        };
+        inner.heft_edit(&page_id, edit::delete(&heft_page_id, sel), Vec::new())?;
+        inner.heft_clipboard = Some(clip);
+        Ok(true)
+    }
+
+    /// Inhalt der Zwischenablage auf eine Zielseite einfügen (ein Undo-Schritt).
+    pub fn heft_paste_lasso(
+        &self,
+        page_id: String,
+        heft_page_id: String,
+        cx: Option<f64>,
+        cy: Option<f64>,
+    ) -> Result<Option<HeftLassoSelection>, CoreError> {
+        let mut inner = self.lock();
+        let Some(clip) = inner.heft_clipboard.clone() else {
+            return Ok(None);
+        };
+        let page_h = inner.heft_page(&page_id, &heft_page_id)?.page_height();
+        let center = cx.zip(cy).map(|(x, y)| [x, y]);
+        let (ops, pasted, bounds) = edit::paste_clipboard(&heft_page_id, page_h, &clip, center, &mut new_id);
+        if ops.is_empty() {
+            return Ok(None);
+        }
+        inner.heft_edit(&page_id, ops, Vec::new())?;
+        Ok(Some(HeftLassoSelection { selection: pasted.into(), bounds: bounds.map(HeftRect::from) }))
+    }
+
+    /// Liegt etwas in der gemeinsamen Heft-Zwischenablage?
+    pub fn heft_has_clipboard(&self) -> bool {
+        self.lock().heft_clipboard.is_some()
+    }
+
+    /// Farbe aller gewählten Striche und Textfelder ändern (IDs bleiben erhalten, ein Undo-Schritt).
+    pub fn heft_recolor_lasso(
+        &self,
+        page_id: String,
+        heft_page_id: String,
+        selection: HeftSelection,
+        color: String,
+    ) -> Result<HeftEdit, CoreError> {
+        let mut inner = self.lock();
+        let pg = inner.heft_page(&page_id, &heft_page_id)?;
+        let ops = edit::recolor_selection(pg, &selection.into(), &color).map_err(edit_error)?;
+        inner.heft_edit(&page_id, ops, Vec::new())
+    }
 }

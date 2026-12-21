@@ -230,7 +230,7 @@ class PageInput(
                         // „Nur Stift“: auf der Auswahl greift der Finger, daneben beendet er eine aktive Auswahl;
                         // ohne Auswahl scrollt der Finger, ohne das Lasso-Werkzeug abzuwählen.
                         if (!sink.lasso.hasSelection()) return startPan(ev, i)
-                        when (heftLassoTouchAction(true, true, sink.lasso.onSelection(x, y))) {
+                        when (heftLassoTouchAction(true, true, sink.lasso.onSelection(x, y, finger))) {
                             HeftLassoTouch.DISMISS -> { if (!penRecently()) sink.lassoDismiss(); return startPan(ev, i) }
                             HeftLassoTouch.INTERACT, HeftLassoTouch.NONE -> Unit
                         }

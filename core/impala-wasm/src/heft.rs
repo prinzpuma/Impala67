@@ -432,6 +432,105 @@ pub fn heft_duplicate_strokes(selection: &JsValue, uid: &Function) -> Result<JsV
     Ok(out(duplicate_strokes(&strokes(selection)?, &mut next)))
 }
 
+/// Trifft `(x, y)` die Auswahlfläche, den Drehgriff oder einen der 4 Eckgriffe?
+#[wasm_bindgen(js_name = heftIsLassoInteractiveHit)]
+pub fn heft_is_lasso_interactive_hit(x: f64, y: f64, bounds: &JsValue, finger: bool) -> Result<bool, JsError> {
+    Ok(bbox_from(bounds)?.is_some_and(|b| impala_heft::lasso::is_lasso_interactive_hit(x, y, &b, finger)))
+}
+
+/// Skalierfaktor beim Ziehen am Griff (0,15…6, begrenzt auf `page_h`).
+#[wasm_bindgen(js_name = heftLassoResizeFactor)]
+pub fn heft_lasso_resize_factor(
+    bounds: &JsValue,
+    handle: &JsValue,
+    x: f64,
+    y: f64,
+    start_dist: f64,
+    page_h: f64,
+) -> Result<f64, JsError> {
+    let Some(bb) = bbox_from(bounds)? else { return Ok(1.0) };
+    let h: Value = value(handle)?;
+    let anchor = [
+        h["anchor"][0].as_f64().unwrap_or(0.0),
+        h["anchor"][1].as_f64().unwrap_or(0.0),
+    ];
+    let start = [h["x"].as_f64().unwrap_or(0.0), h["y"].as_f64().unwrap_or(0.0)];
+    Ok(impala_heft::lasso::lasso_resize_factor(anchor, start, start_dist, [x, y], &bb, page_h))
+}
+
+/// Gemeinsame Grenzen einer gemischten Lasso-Auswahl (Striche + Bilder + Textfelder).
+#[wasm_bindgen(js_name = heftLassoSelectionBounds)]
+pub fn heft_lasso_selection_bounds(
+    s_list: &JsValue,
+    i_list: &JsValue,
+    t_list: &JsValue,
+) -> Result<JsValue, JsError> {
+    let ss = strokes(s_list)?;
+    let ii: Vec<impala_heft::Image> = value(i_list)?
+        .as_array()
+        .map(|a| a.iter().filter_map(|x| impala_heft::Image::from_value(x.clone())).collect())
+        .unwrap_or_default();
+    let tt: Vec<impala_heft::TextBox> = value(t_list)?
+        .as_array()
+        .map(|a| a.iter().filter_map(|x| impala_heft::TextBox::from_value(x.clone())).collect())
+        .unwrap_or_default();
+    Ok(out(impala_heft::lasso::lasso_selection_bounds(ss.iter(), ii.iter(), tt.iter())))
+}
+
+/// Gemischte Auswahl in ein Zwischenablage-Objekt (`HeftClipboard`) kopieren.
+#[wasm_bindgen(js_name = heftCopyLasso)]
+pub fn heft_copy_lasso(page: &JsValue, selection: &JsValue) -> Result<JsValue, JsError> {
+    let pg = impala_heft::HeftPage::from_value(value(page)?);
+    let sel_v: Value = value(selection)?;
+    let sel = selection_from_value(&sel_v);
+    Ok(match impala_heft::edit::copy_selection(&pg, &sel) {
+        Some(clip) => out(&clip.to_value()),
+        None => JsValue::NULL,
+    })
+}
+
+/// Zwischenablage auf eine Zielseite einfügen: `{ ops, selection, bounds }` oder `null`.
+#[wasm_bindgen(js_name = heftPasteLasso)]
+pub fn heft_paste_lasso(
+    page_id: &str,
+    page_h: f64,
+    clipboard: &JsValue,
+    cx: Option<f64>,
+    cy: Option<f64>,
+    uid: &Function,
+) -> Result<JsValue, JsError> {
+    let clip = impala_heft::edit::HeftClipboard::from_value(value(clipboard)?)
+        .ok_or_else(|| JsError::new("Ungültige Zwischenablage"))?;
+    let mut next = || uid.call0(&JsValue::NULL).ok().and_then(|v| v.as_string()).unwrap_or_default();
+    let center = cx.zip(cy).map(|(x, y)| [x, y]);
+    let (ops, sel, bounds) = impala_heft::edit::paste_clipboard(page_id, page_h, &clip, center, &mut next);
+    Ok(out(&json!({
+        "ops": ops,
+        "selection": { "strokes": sel.strokes, "images": sel.images, "texts": sel.texts },
+        "bounds": bounds,
+    })))
+}
+
+/// Farbe aller gewählten Striche und Textfelder ändern (liefert `Set`-Operationen).
+#[wasm_bindgen(js_name = heftRecolorLasso)]
+pub fn heft_recolor_lasso(page: &JsValue, selection: &JsValue, color: &str) -> Result<JsValue, JsError> {
+    let pg = impala_heft::HeftPage::from_value(value(page)?);
+    let sel_v: Value = value(selection)?;
+    let sel = selection_from_value(&sel_v);
+    let ops = impala_heft::edit::recolor_selection(&pg, &sel, color).map_err(|e| JsError::new(&format!("{e:?}")))?;
+    Ok(out(&ops))
+}
+
+fn selection_from_value(v: &Value) -> impala_heft::edit::Selection {
+    let ids = |key: &str| {
+        v.get(key)
+            .and_then(Value::as_array)
+            .map(|arr| arr.iter().filter_map(Value::as_str).map(String::from).collect())
+            .unwrap_or_default()
+    };
+    impala_heft::edit::Selection { strokes: ids("strokes"), images: ids("images"), texts: ids("texts") }
+}
+
 // ---------- Dokument ----------
 
 /// Leere Heftseite.

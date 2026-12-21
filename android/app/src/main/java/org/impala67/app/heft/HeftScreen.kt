@@ -115,6 +115,7 @@ fun HeftScreen(
 
     LaunchedEffect(vm) { vm.messages.collect { snackbar.showSnackbar(it) } }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.flushStrokes() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.syncClipboard() }
     DisposableEffect(vm) { onDispose { vm.flushStrokes() } }
     // Lesemodus nur auf dem Telefon (mobile.js); auf dem Tablet schreibt der Stift immer.
     LaunchedEffect(desk) { if (desk) vm.setReading(false) else vm.openForReading() }
@@ -188,6 +189,13 @@ fun HeftScreen(
         when {
             ctrl && e.key == Key.Z && !e.isShiftPressed -> { vm.undo(); true }
             ctrl && (e.key == Key.Y || (e.key == Key.Z && e.isShiftPressed)) -> { vm.redo(); true }
+            ctrl && e.key == Key.C && vm.lasso != null -> { vm.lassoCopy(); true }
+            ctrl && e.key == Key.X && vm.lasso != null -> { vm.lassoCut(); true }
+            ctrl && e.key == Key.V && vm.hasClipboard -> {
+                val id = currentId ?: return@onPreviewKeyEvent false
+                vm.lassoPaste(id)
+                true
+            }
             e.key == Key.Escape -> when {
                 showPages -> { showPages = false; true }
                 vm.lasso != null -> { vm.dismissLasso(); true }
@@ -277,13 +285,16 @@ fun HeftScreen(
                     }
                 }
 
+                val showPastePill = !vm.reading && vm.tools.tool == HeftTool.LASSO && vm.hasClipboard
                 AnimatedVisibility(
-                    visible = vm.lasso != null || vm.objSel?.kind == ObjKind.SHAPE,
+                    visible = vm.lasso != null || vm.objSel?.kind == ObjKind.SHAPE || showPastePill,
                     modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (desk) 28.dp else 76.dp),
                     enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + slideInVertically { it / 2 },
                     exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + slideOutVertically { it / 2 },
                     label = "heft-lasso-bar",
-                ) { HeftLassoBar(vm) }
+                ) {
+                    HeftLassoBar(vm, onPaste = { currentId?.let { vm.lassoPaste(it) } })
+                }
             }
         }
     }

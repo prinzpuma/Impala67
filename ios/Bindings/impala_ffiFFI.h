@@ -1302,6 +1302,16 @@ void uniffi_impala_ffi_fn_method_impalacore_heft_clear_undo(void*_Nonnull ptr, R
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_commit_strokes(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer add, RustBuffer remove, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_COPY_LASSO
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_COPY_LASSO
+int8_t uniffi_impala_ffi_fn_method_impalacore_heft_copy_lasso(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer selection, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_CUT_LASSO
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_CUT_LASSO
+int8_t uniffi_impala_ffi_fn_method_impalacore_heft_cut_lasso(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer selection, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_DELETE_LASSO
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_DELETE_LASSO
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_delete_lasso(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer selection, RustCallStatus *_Nonnull out_status
@@ -1335,6 +1345,11 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_folder_path(void*_Nonnull
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_FOLDERS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_FOLDERS
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_folders(void*_Nonnull ptr, RustBuffer parent_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_HAS_CLIPBOARD
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_HAS_CLIPBOARD
+int8_t uniffi_impala_ffi_fn_method_impalacore_heft_has_clipboard(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_IMAGE_DATA
@@ -1395,6 +1410,16 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_page_ids(void*_Nonnull pt
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_PAGE_SVG
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_PAGE_SVG
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_page_svg(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer paper_ink, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_PASTE_LASSO
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_PASTE_LASSO
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_paste_lasso(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer cx, RustBuffer cy, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_RECOLOR_LASSO
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_RECOLOR_LASSO
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_recolor_lasso(void*_Nonnull ptr, RustBuffer page_id, RustBuffer heft_page_id, RustBuffer selection, RustBuffer color, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_RECORD_OCR
@@ -2383,6 +2408,11 @@ int8_t uniffi_impala_ffi_fn_func_heft_hit_lasso_rotate_handle(double x, double y
 int8_t uniffi_impala_ffi_fn_func_heft_is_lasso_body_hit(double x, double y, RustBuffer bounds, double tolerance, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_IS_LASSO_INTERACTIVE_HIT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_IS_LASSO_INTERACTIVE_HIT
+int8_t uniffi_impala_ffi_fn_func_heft_is_lasso_interactive_hit(double x, double y, RustBuffer bounds, int8_t finger, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_LASSO_HANDLES
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_LASSO_HANDLES
 RustBuffer uniffi_impala_ffi_fn_func_heft_lasso_handles(RustBuffer bounds, RustCallStatus *_Nonnull out_status
@@ -2390,7 +2420,7 @@ RustBuffer uniffi_impala_ffi_fn_func_heft_lasso_handles(RustBuffer bounds, RustC
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_LASSO_RESIZE_FACTOR
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_LASSO_RESIZE_FACTOR
-double uniffi_impala_ffi_fn_func_heft_lasso_resize_factor(double anchor_x, double anchor_y, double start_x, double start_y, double start_dist, double x, double y, RustBuffer bounds, RustCallStatus *_Nonnull out_status
+double uniffi_impala_ffi_fn_func_heft_lasso_resize_factor(double anchor_x, double anchor_y, double start_x, double start_y, double start_dist, double x, double y, RustBuffer bounds, double page_height, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_HEFT_LASSO_RESIZE_START_DIST
@@ -3350,6 +3380,12 @@ uint16_t uniffi_impala_ffi_checksum_func_heft_hit_lasso_rotate_handle(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_IS_LASSO_BODY_HIT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_IS_LASSO_BODY_HIT
 uint16_t uniffi_impala_ffi_checksum_func_heft_is_lasso_body_hit(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_IS_LASSO_INTERACTIVE_HIT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_HEFT_IS_LASSO_INTERACTIVE_HIT
+uint16_t uniffi_impala_ffi_checksum_func_heft_is_lasso_interactive_hit(void
     
 );
 #endif
@@ -4451,6 +4487,18 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_commit_strokes(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_COPY_LASSO
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_COPY_LASSO
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_copy_lasso(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_CUT_LASSO
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_CUT_LASSO
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_cut_lasso(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_DELETE_LASSO
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_DELETE_LASSO
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_delete_lasso(void
@@ -4490,6 +4538,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_folder_path(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_FOLDERS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_FOLDERS
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_folders(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_HAS_CLIPBOARD
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_HAS_CLIPBOARD
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_has_clipboard(void
     
 );
 #endif
@@ -4562,6 +4616,18 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_page_ids(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_PAGE_SVG
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_PAGE_SVG
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_page_svg(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_PASTE_LASSO
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_PASTE_LASSO
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_paste_lasso(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_RECOLOR_LASSO
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HEFT_RECOLOR_LASSO
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_heft_recolor_lasso(void
     
 );
 #endif

@@ -4722,6 +4722,30 @@ export function heftCanDeletePages(total, selected) {
 }
 
 /**
+ * Gemischte Auswahl in ein Zwischenablage-Objekt (`HeftClipboard`) kopieren.
+ * @param {any} page
+ * @param {any} selection
+ * @returns {any}
+ */
+export function heftCopyLasso(page, selection) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.heftCopyLasso(retptr, addBorrowedObject(page), addBorrowedObject(selection));
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+        heap[stack_pointer++] = undefined;
+    }
+}
+
+/**
  * Operationen, die ein leeres Heft in `doc` überführen.
  * @param {any} doc
  * @returns {HeftDiff}
@@ -4987,6 +5011,31 @@ export function heftIsLassoBodyHit(x, y, bounds, tolerance) {
 }
 
 /**
+ * Trifft `(x, y)` die Auswahlfläche, den Drehgriff oder einen der 4 Eckgriffe?
+ * @param {number} x
+ * @param {number} y
+ * @param {any} bounds
+ * @param {boolean} finger
+ * @returns {boolean}
+ */
+export function heftIsLassoInteractiveHit(x, y, bounds, finger) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.heftIsLassoInteractiveHit(retptr, x, y, addBorrowedObject(bounds), finger);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return r0 !== 0;
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+    }
+}
+
+/**
  * Gemeinsame Grenzen der Striche (Binärformat, [`unpack`]; ohne Rand), `null` ohne Punkte.
  * @param {Float64Array} coords
  * @param {Uint32Array} counts
@@ -5044,6 +5093,34 @@ export function heftLassoHandles(bounds) {
 }
 
 /**
+ * Skalierfaktor beim Ziehen am Griff (0,15…6, begrenzt auf `page_h`).
+ * @param {any} bounds
+ * @param {any} handle
+ * @param {number} x
+ * @param {number} y
+ * @param {number} start_dist
+ * @param {number} page_h
+ * @returns {number}
+ */
+export function heftLassoResizeFactor(bounds, handle, x, y, start_dist, page_h) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.heftLassoResizeFactor(retptr, addBorrowedObject(bounds), addBorrowedObject(handle), x, y, start_dist, page_h);
+        var r0 = getDataViewMemory0().getFloat64(retptr + 8 * 0, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+        if (r3) {
+            throw takeObject(r2);
+        }
+        return r0;
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+        heap[stack_pointer++] = undefined;
+    }
+}
+
+/**
  * Position `{ x, y, cx, cy }` des Drehgriffs über dem Auswahlrahmen.
  * @param {any} bounds
  * @returns {any}
@@ -5061,6 +5138,32 @@ export function heftLassoRotateHandle(bounds) {
         return takeObject(r0);
     } finally {
         wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+    }
+}
+
+/**
+ * Gemeinsame Grenzen einer gemischten Lasso-Auswahl (Striche + Bilder + Textfelder).
+ * @param {any} s_list
+ * @param {any} i_list
+ * @param {any} t_list
+ * @returns {any}
+ */
+export function heftLassoSelectionBounds(s_list, i_list, t_list) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.heftLassoSelectionBounds(retptr, addBorrowedObject(s_list), addBorrowedObject(i_list), addBorrowedObject(t_list));
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+        heap[stack_pointer++] = undefined;
         heap[stack_pointer++] = undefined;
     }
 }
@@ -5189,6 +5292,36 @@ export function heftOcrOp(page, stroke_text, src, expected_key) {
 }
 
 /**
+ * Zwischenablage auf eine Zielseite einfügen: `{ ops, selection, bounds }` oder `null`.
+ * @param {string} page_id
+ * @param {number} page_h
+ * @param {any} clipboard
+ * @param {number | null | undefined} cx
+ * @param {number | null | undefined} cy
+ * @param {Function} uid
+ * @returns {any}
+ */
+export function heftPasteLasso(page_id, page_h, clipboard, cx, cy, uid) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(page_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.heftPasteLasso(retptr, ptr0, len0, page_h, addBorrowedObject(clipboard), !isLikeNone(cx), isLikeNone(cx) ? 0 : cx, !isLikeNone(cy), isLikeNone(cy) ? 0 : cy, addBorrowedObject(uid));
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+        heap[stack_pointer++] = undefined;
+    }
+}
+
+/**
  * Form, solange der Stift nach dem Erkennen (bei `from`) noch liegt und weiterzieht.
  * @param {any} s
  * @param {number} from_x
@@ -5211,6 +5344,33 @@ export function heftPullHeldShape(s, from_x, from_y, x, y, unit) {
         return takeObject(r0);
     } finally {
         wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+    }
+}
+
+/**
+ * Farbe aller gewählten Striche und Textfelder ändern (liefert `Set`-Operationen).
+ * @param {any} page
+ * @param {any} selection
+ * @param {string} color
+ * @returns {any}
+ */
+export function heftRecolorLasso(page, selection, color) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(color, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.heftRecolorLasso(retptr, addBorrowedObject(page), addBorrowedObject(selection), ptr0, len0);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
         heap[stack_pointer++] = undefined;
     }
 }
@@ -7331,7 +7491,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6065(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6103(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7369,7 +7529,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6065(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6103(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7458,8 +7618,8 @@ function __wbg_get_imports() {
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 188, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6009);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 191, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6047);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -7486,14 +7646,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6065(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_6065(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_6103(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_6103(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_6009(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_6047(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_6009(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_6047(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

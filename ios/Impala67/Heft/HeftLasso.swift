@@ -1,21 +1,32 @@
 import PencilKit
 import UIKit
 
+/// Art der bestätigten Lasso-Transformation (in Inhaltskoordinaten der Leinwand).
+enum HeftLassoOp: Sendable {
+    case move(dx: Double, dy: Double)
+    case scale(ax: Double, ay: Double, factor: Double)
+    case rotate(cx: Double, cy: Double, angle: Double)
+}
+
 /// Eigenes Lasso wie in GoodNotes (statt `PKLassoTool`, dessen Auswahl bei den hier fast durchsichtigen
 /// PencilKit-Strichen unsichtbar blieb): Umkreisen wählt Striche, Bilder und Textfelder aus, die überwiegend
 /// innerhalb liegen. Die Auswahl zeigt einen gestrichelten Rahmen mit Griffen an den Ecken und einem Drehgriff
 /// darüber; Ziehen im Rahmen verschiebt, Ziehen an einer Ecke skaliert, Ziehen am Drehgriff dreht.
-/// Liegt in Inhaltskoordinaten der Leinwand über allen Ebenen.
+/// Liegt in Inhaltskoordinaten der Leinwand über allen Ebenen. Geometrie und Trefferprüfung kommen aus dem Kern.
 // funktion: heft.lasso-objekte
 final class HeftLassoLayer: UIView, UIGestureRecognizerDelegate {
     /// Lasso geschlossen: Umriss in Inhaltskoordinaten.
     var onLasso: (([CGPoint]) -> Void)?
     /// Verschieben/Skalieren beginnt: Bild der Auswahl für die Vorschau (nil = keins).
     var onBegin: (() -> UIImage?)?
-    /// Verschieben/Skalieren beendet: Transformation in Inhaltskoordinaten.
-    var onCommit: ((CGAffineTransform) -> Void)?
+    /// Verschieben/Skalieren/Drehen beendet: Operation in Inhaltskoordinaten.
+    var onCommit: ((HeftLassoOp) -> Void)?
+    /// Geste abgebrochen/fehlgeschlagen: ausgeblendete Striche wieder zeigen.
+    var onCancel: (() -> Void)?
     /// Neues Lasso bzw. Tipp neben die Auswahl hebt sie auf.
     var onClear: (() -> Void)?
+    /// Seiten-Ursprung `originY` und Höhe `height` für die Skalierbegrenzung im Kern.
+    var pageBounds: ((CGRect) -> (originY: CGFloat, height: CGFloat))?
     /// Zeichnet der Finger gerade? Sonst umkreist nur der Stift.
     var fingerDraws: () -> Bool = { false }
 
@@ -35,18 +46,28 @@ final class HeftLassoLayer: UIView, UIGestureRecognizerDelegate {
     /// Verschieben/Skalieren auf der Auswahl.
     let pan = UIPanGestureRecognizer()
 
-    private(set) var box: CGRect?
+    /// Ungepolsterte Auswahl-Grenzen in Inhaltskoordinaten (Basis für alle Kern-Geometrie-Aufrufe).
+    private(set) var rawBounds: CGRect?
+    /// Gepolsterter Auswahlrahmen (entspricht `LASSO_HANDLE_OFFSET = 8.0` im Kern).
+    var box: CGRect? { rawBounds?.insetBy(dx: -Self.frameOffset, dy: -Self.frameOffset) }
+
+    private static let frameOffset: CGFloat = 8
     private var points: [CGPoint] = []
     private var zoom: CGFloat = 1
     private let path = CAShapeLayer()
     private let frameLayer = CAShapeLayer()
     private let handles = CAShapeLayer()
     private let snapshot = CALayer()
-    private var corner: Int?
+    private var activeHandle: HeftLassoHandle?
+    private var resizeStartDist: Double = 0
+    private var resizeOriginY: Double = 0
+    private var resizePageHeight: Double = 1414
     private var rotating = false
     private var pivot = CGPoint.zero
-    private var startAngle: CGFloat = 0
+    private var startAngle: Double = 0
     private var start = CGPoint.zero
+    private var panIsFinger = true
+    private var lastTapIsFinger = true
     private var drag = CGAffineTransform.identity
 
     init() {
@@ -98,9 +119,9 @@ final class HeftLassoLayer: UIView, UIGestureRecognizerDelegate {
         CATransaction.commit()
     }
 
-    /// Auswahlrahmen zeigen (nil = keine Auswahl).
+    /// Auswahlrahmen zeigen (ungepolsterte Inhaltskoordinaten; nil = keine Auswahl).
     func show(_ rect: CGRect?) {
-        box = rect.map { $0.insetBy(dx: -6, dy: -6) }
+        rawBounds = rect
         snapshot.isHidden = true
         snapshot.contents = nil
         drag = .identity
@@ -112,21 +133,15 @@ final class HeftLassoLayer: UIView, UIGestureRecognizerDelegate {
 
     /// Nur der Auswahlrahmen samt Eck- und Drehgriffen fängt Berührungen; sonst gehen sie an die Leinwand.
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        guard active, let box else { return false }
-        let pad = 22 / zoom
-        if box.insetBy(dx: -pad, dy: -pad).contains(point) { return true }
-        let rot = rotateHandle(box)
-        return hypot(point.x - rot.x, point.y - rot.y) <= pad
+        guard active, let raw = rawBounds else { return false }
+        let finger = event?.allTouches.map { !$0.contains(where: { $0.type == .pencil }) } ?? true
+        return heftIsLassoInteractiveHit(x: Double(point.x), y: Double(point.y), bounds: heftRect(raw), finger: finger)
     }
 
-    private var shown: CGRect? { box?.applying(drag) }
+    private var shown: CGRect? { rawBounds?.applying(drag) }
 
-    private func corners(_ r: CGRect) -> [CGPoint] {
-        [CGPoint(x: r.minX, y: r.minY), CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.maxX, y: r.maxY), CGPoint(x: r.minX, y: r.maxY)]
-    }
-
-    private func rotateHandle(_ r: CGRect) -> CGPoint {
-        CGPoint(x: r.midX, y: r.minY - 26 / zoom)
+    private func heftRect(_ r: CGRect) -> HeftRect {
+        HeftRect(minX: Double(r.minX), minY: Double(r.minY), maxX: Double(r.maxX), maxY: Double(r.maxY))
     }
 
     private func redraw() {
@@ -146,17 +161,21 @@ final class HeftLassoLayer: UIView, UIGestureRecognizerDelegate {
             handles.path = nil
             return
         }
+        let frameRect = r.insetBy(dx: -Self.frameOffset, dy: -Self.frameOffset)
+        let b = heftRect(r)
         frameLayer.lineWidth = line
         frameLayer.lineDashPattern = [NSNumber(value: Double(6 / zoom)), NSNumber(value: Double(4 / zoom))]
-        frameLayer.path = CGPath(rect: r, transform: nil)
+        frameLayer.path = CGPath(rect: frameRect, transform: nil)
         let h = 7 / zoom
         let hp = CGMutablePath()
-        for c in corners(r) { hp.addEllipse(in: CGRect(x: c.x - h, y: c.y - h, width: 2 * h, height: 2 * h)) }
-        let rot = rotateHandle(r)
-        hp.move(to: CGPoint(x: r.midX, y: r.minY))
-        hp.addLine(to: rot)
+        for c in heftLassoHandles(bounds: b) {
+            hp.addEllipse(in: CGRect(x: CGFloat(c.x) - h, y: CGFloat(c.y) - h, width: 2 * h, height: 2 * h))
+        }
+        let rot = heftLassoRotateHandle(bounds: b)
+        hp.move(to: CGPoint(x: CGFloat(rot.cx), y: frameRect.minY))
+        hp.addLine(to: CGPoint(x: CGFloat(rot.x), y: CGFloat(rot.y)))
         let rh = 8 / zoom
-        hp.addEllipse(in: CGRect(x: rot.x - rh, y: rot.y - rh, width: 2 * rh, height: 2 * rh))
+        hp.addEllipse(in: CGRect(x: CGFloat(rot.x) - rh, y: CGFloat(rot.y) - rh, width: 2 * rh, height: 2 * rh))
         handles.lineWidth = line
         handles.path = hp
     }
@@ -167,7 +186,7 @@ final class HeftLassoLayer: UIView, UIGestureRecognizerDelegate {
         let p = g.location(in: self)
         switch g.state {
         case .began:
-            if box != nil { onClear?() }
+            if rawBounds != nil { onClear?() }
             points = [p]
         case .changed:
             // Ein Punkt je 2 Bildschirmpunkte reicht für den Umriss.
@@ -187,75 +206,127 @@ final class HeftLassoLayer: UIView, UIGestureRecognizerDelegate {
     }
 
     @objc private func tapped(_ g: UITapGestureRecognizer) {
-        guard box != nil, !point(inside: g.location(in: self), with: nil) else { return }
-        onClear?()
+        guard let raw = rawBounds else { return }
+        let p = g.location(in: self)
+        let onSelection = heftIsLassoInteractiveHit(x: Double(p.x), y: Double(p.y), bounds: heftRect(raw), finger: lastTapIsFinger)
+        switch heftLassoTouchAction(isTouch: lastTapIsFinger, lassoTool: active, onLasso: onSelection) {
+        case .dismiss:
+            onClear?()
+        case .interact:
+            break
+        case .none:
+            if !onSelection { onClear?() }
+        }
     }
 
-    // MARK: Verschieben und Skalieren
+    // MARK: Verschieben, Skalieren und Drehen
 
     @objc private func panned(_ g: UIPanGestureRecognizer) {
-        guard let box else { return }
+        guard let raw = rawBounds, let frameBox = box else {
+            if g.state == .cancelled || g.state == .failed {
+                activeHandle = nil
+                rotating = false
+                onCancel?()
+            }
+            return
+        }
         let p = g.location(in: self)
         switch g.state {
         case .began:
             start = p
-            let pad = 22 / zoom
-            let rot = rotateHandle(box)
-            if hypot(p.x - rot.x, p.y - rot.y) <= pad {
+            let b = heftRect(raw)
+            let rotHitRadius = panIsFinger ? 24.0 : 18.0
+            let cornerHitRadius = panIsFinger ? 22.0 : 18.0
+            if heftHitLassoRotateHandle(x: Double(p.x), y: Double(p.y), bounds: b, hitRadius: rotHitRadius) {
+                let rh = heftLassoRotateHandle(bounds: b)
                 rotating = true
-                corner = nil
-                pivot = CGPoint(x: box.midX, y: box.midY)
-                startAngle = atan2(p.y - pivot.y, p.x - pivot.x)
+                activeHandle = nil
+                pivot = CGPoint(x: rh.cx, y: rh.cy)
+                startAngle = atan2(Double(p.y - pivot.y), Double(p.x - pivot.x))
+            } else if let handle = heftHitLassoHandle(x: Double(p.x), y: Double(p.y), bounds: b, hitRadius: cornerHitRadius) {
+                rotating = false
+                activeHandle = handle
+                resizeStartDist = heftLassoResizeStartDist(
+                    anchorX: handle.anchorX,
+                    anchorY: handle.anchorY,
+                    startX: Double(p.x),
+                    startY: Double(p.y)
+                )
+                let pb = pageBounds?(raw) ?? (originY: 0, height: 1414)
+                resizeOriginY = Double(pb.originY)
+                resizePageHeight = Double(pb.height)
             } else {
                 rotating = false
-                corner = corners(box).firstIndex { hypot($0.x - p.x, $0.y - p.y) <= pad }
+                activeHandle = nil
             }
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             snapshot.setAffineTransform(.identity)
             if let img = onBegin?() {
                 snapshot.contents = img.cgImage
-                snapshot.frame = box
+                snapshot.frame = frameBox
                 snapshot.isHidden = false
             }
             CATransaction.commit()
         case .changed:
-            drag = currentTransform(p, box)
+            let (t, _) = currentTransform(p, raw)
+            drag = t
             CATransaction.begin()
             CATransaction.setDisableActions(true)
             // Ankerpunkt oben links: Inhalts-Transformation auf die Ebene umrechnen.
-            let o = box.origin
+            let o = frameBox.origin
             let m = CGAffineTransform(translationX: o.x, y: o.y).concatenating(drag).concatenating(CGAffineTransform(translationX: -o.x, y: -o.y))
             snapshot.setAffineTransform(m)
             snapshot.position = o
             redraw()
             CATransaction.commit()
         case .ended:
-            let t = currentTransform(p, box)
+            let (t, op) = currentTransform(p, raw)
             drag = t
-            onCommit?(t)
+            activeHandle = nil
+            rotating = false
+            onCommit?(op)
         default:
-            show(self.box.map { $0.insetBy(dx: 6, dy: 6) })
+            activeHandle = nil
+            rotating = false
+            show(rawBounds)
+            onCancel?()
         }
     }
 
-    private func currentTransform(_ p: CGPoint, _ box: CGRect) -> CGAffineTransform {
+    private func currentTransform(_ p: CGPoint, _ raw: CGRect) -> (CGAffineTransform, HeftLassoOp) {
         if rotating {
-            let angle = atan2(p.y - pivot.y, p.x - pivot.x) - startAngle
-            return CGAffineTransform(translationX: -pivot.x, y: -pivot.y)
-                .concatenating(CGAffineTransform(rotationAngle: angle))
+            let angle = atan2(Double(p.y - pivot.y), Double(p.x - pivot.x)) - startAngle
+            let t = CGAffineTransform(translationX: -pivot.x, y: -pivot.y)
+                .concatenating(CGAffineTransform(rotationAngle: CGFloat(angle)))
                 .concatenating(CGAffineTransform(translationX: pivot.x, y: pivot.y))
+            return (t, .rotate(cx: Double(pivot.x), cy: Double(pivot.y), angle: angle))
         }
-        guard let corner else { return CGAffineTransform(translationX: p.x - start.x, y: p.y - start.y) }
-        // Gegenüberliegende Ecke bleibt; Maßstab aus dem Abstand zur Ecke (mindestens 10 %).
-        let cs = corners(box)
-        let fixed = cs[(corner + 2) % 4]
-        let from = hypot(cs[corner].x - fixed.x, cs[corner].y - fixed.y)
-        guard from > 0 else { return .identity }
-        let s = max(0.1, hypot(p.x - fixed.x, p.y - fixed.y) / from)
-        return CGAffineTransform(translationX: -fixed.x, y: -fixed.y)
-            .concatenating(CGAffineTransform(scaleX: s, y: s))
-            .concatenating(CGAffineTransform(translationX: fixed.x, y: fixed.y))
+        guard let h = activeHandle else {
+            let dx = Double(p.x - start.x), dy = Double(p.y - start.y)
+            return (CGAffineTransform(translationX: CGFloat(dx), y: CGFloat(dy)), .move(dx: dx, dy: dy))
+        }
+        let localBounds = HeftRect(
+            minX: Double(raw.minX),
+            minY: Double(raw.minY) - resizeOriginY,
+            maxX: Double(raw.maxX),
+            maxY: Double(raw.maxY) - resizeOriginY
+        )
+        let s = heftLassoResizeFactor(
+            anchorX: h.anchorX,
+            anchorY: h.anchorY - resizeOriginY,
+            startX: Double(start.x),
+            startY: Double(start.y) - resizeOriginY,
+            startDist: resizeStartDist,
+            x: Double(p.x),
+            y: Double(p.y) - resizeOriginY,
+            bounds: localBounds,
+            pageHeight: resizePageHeight
+        )
+        let t = CGAffineTransform(translationX: CGFloat(-h.anchorX), y: CGFloat(-h.anchorY))
+            .concatenating(CGAffineTransform(scaleX: CGFloat(s), y: CGFloat(s)))
+            .concatenating(CGAffineTransform(translationX: CGFloat(h.anchorX), y: CGFloat(h.anchorY)))
+        return (t, .scale(ax: h.anchorX, ay: h.anchorY, factor: s))
     }
 
     // MARK: Gesten
@@ -271,40 +342,17 @@ final class HeftLassoLayer: UIView, UIGestureRecognizerDelegate {
     }
 
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        let isFinger = touch.type != .pencil
+        if g === pan {
+            panIsFinger = isFinger
+            return true
+        }
+        if g === tap {
+            lastTapIsFinger = isFinger
+            return true
+        }
         guard g === draw else { return true }
         return touch.type == .pencil || fingerDraws()
-    }
-
-    /// Ob ein Strich überwiegend im Lasso liegt (über die Hälfte seiner Punkte, wie GoodNotes beim Umkreisen).
-    static func contains(_ polygon: [CGPoint], stroke: PKStroke) -> Bool {
-        let t = stroke.transform
-        var inside = 0, total = 0
-        for point in stroke.path.interpolatedPoints(by: .distance(6)) {
-            total += 1
-            if contains(polygon, point.location.applying(t)) { inside += 1 }
-        }
-        if total == 0, let first = stroke.path.first { return contains(polygon, first.location.applying(t)) }
-        return total > 0 && inside * 2 > total
-    }
-
-    /// Ob ein Rechteck (Bild/Textfeld) im Lasso liegt: Mittelpunkt oder ≥ 2 Ecken innen.
-    static func containsRect(_ polygon: [CGPoint], _ r: CGRect) -> Bool {
-        if contains(polygon, CGPoint(x: r.midX, y: r.midY)) { return true }
-        let pts = [CGPoint(x: r.minX, y: r.minY), CGPoint(x: r.maxX, y: r.minY),
-                   CGPoint(x: r.maxX, y: r.maxY), CGPoint(x: r.minX, y: r.maxY)]
-        return pts.filter { contains(polygon, $0) }.count >= 2
-    }
-
-    /// Punkt im Polygon (Strahlverfahren).
-    static func contains(_ polygon: [CGPoint], _ p: CGPoint) -> Bool {
-        var inside = false
-        var j = polygon.count - 1
-        for i in polygon.indices {
-            let a = polygon[i], b = polygon[j]
-            if (a.y > p.y) != (b.y > p.y), p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x { inside.toggle() }
-            j = i
-        }
-        return inside
     }
 }
 

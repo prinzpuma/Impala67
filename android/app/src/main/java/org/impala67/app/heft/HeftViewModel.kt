@@ -85,12 +85,16 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         viewModelScope.launch {
             runCatching { store.write { it.heftAdoptBackgrounds(pageId) } }
             syncUndoNow()
+            syncClipboardNow()
         }
     }
 
     var canUndo by mutableStateOf(false)
         private set
     var canRedo by mutableStateOf(false)
+        private set
+    /** Liegt etwas in der gemeinsamen Heft-Zwischenablage des Kerns? */
+    var hasClipboard by mutableStateOf(false)
         private set
     /** Erhöht sich bei Undo/Redo/Wiederherstellen/Fehler, damit `HeftPageView` unbestätigte Striche abräumt. */
     var overlayResetRev by mutableStateOf(0)
@@ -452,7 +456,12 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         val sel = lasso ?: return
         val drag = sel.drag ?: return
         if (drag.isIdentity) { lasso = sel.copy(drag = null); return }
-        write(after = { refreshLasso(sel, drag) }) { core ->
+        val failed = {
+            if (lasso?.heftPageId == sel.heftPageId && lasso?.ids == sel.ids && lasso?.imageIds == sel.imageIds && lasso?.textIds == sel.textIds) {
+                lasso = lasso?.copy(drag = null)
+            }
+        }
+        write(after = { refreshLasso(sel, drag) }, failed = failed) { core ->
             when {
                 drag.angleRad != 0f -> core.heftRotateLasso(
                     pageId, sel.heftPageId, sel.selection,
@@ -469,6 +478,86 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
             }
         }
         indexer.schedule(sel.heftPageId)
+    }
+
+    /** Gemischte Lasso-Auswahl in die Zwischenablage des Kerns kopieren. */
+    fun lassoCopy() {
+        val sel = lasso ?: return
+        val pending = takeStrokeBatch()
+        viewModelScope.launch {
+            val copied = writes.withLock {
+                commitBatchLocked(pending, updateUndo = false)
+                val ok = runCatching { store.write { it.heftCopyLasso(pageId, sel.heftPageId, sel.selection) } }
+                    .onFailure { _messages.tryEmit(it.message ?: "Kopieren nicht möglich") }
+                    .getOrDefault(false)
+                syncClipboardNow()
+                syncUndoNow()
+                ok
+            }
+            if (copied) _messages.tryEmit("Auswahl kopiert")
+        }
+    }
+
+    /** Gemischte Lasso-Auswahl zuerst vollständig kopieren und dann in einem Undo-Schritt löschen. */
+    fun lassoCut() {
+        val sel = lasso ?: return
+        val pending = takeStrokeBatch()
+        viewModelScope.launch {
+            val cut = writes.withLock {
+                commitBatchLocked(pending, updateUndo = false)
+                val ok = runCatching { store.write { it.heftCutLasso(pageId, sel.heftPageId, sel.selection) } }
+                    .onFailure { _messages.tryEmit(it.message ?: "Ausschneiden nicht möglich") }
+                    .getOrDefault(false)
+                syncClipboardNow()
+                syncUndoNow()
+                ok
+            }
+            if (cut) {
+                if (lasso?.heftPageId == sel.heftPageId && lasso?.ids == sel.ids && lasso?.imageIds == sel.imageIds && lasso?.textIds == sel.textIds) {
+                    lasso = null
+                }
+                changed()
+                indexer.schedule(sel.heftPageId)
+                _messages.tryEmit("Auswahl ausgeschnitten")
+            }
+        }
+    }
+
+    /** Inhalt der Zwischenablage auf [heftPageId] einfügen; die Auswahl wandert auf die Kopien. */
+    fun lassoPaste(heftPageId: String, cx: Double? = null, cy: Double? = null) {
+        val pending = takeStrokeBatch()
+        viewModelScope.launch {
+            val next = writes.withLock {
+                commitBatchLocked(pending, updateUndo = false)
+                val res = runCatching { store.write { it.heftPasteLasso(pageId, heftPageId, cx, cy) } }
+                    .onFailure { _messages.tryEmit(it.message ?: "Einfügen nicht möglich") }
+                    .getOrNull()
+                syncClipboardNow()
+                syncUndoNow()
+                res
+            }
+            if (next != null) {
+                val sel = next.bounds?.let { b ->
+                    LassoSel(heftPageId, next.selection.strokes, b, next.selection.images, next.selection.texts).takeIf { it.hasItems }
+                }
+                lasso = sel
+                if (sel != null) {
+                    objSel = null
+                    if (tools.tool != HeftTool.LASSO) {
+                        tools = tools.copy(tool = HeftTool.LASSO, expanded = false)
+                    }
+                }
+                changed()
+                indexer.schedule(heftPageId)
+            }
+        }
+    }
+
+    /** Farbe aller gewählten Striche und Textfelder in einem Undo-Schritt ändern. */
+    fun lassoRecolor(color: String) {
+        val sel = lasso ?: return
+        if (sel.ids.isEmpty() && sel.textIds.isEmpty()) return
+        write { it.heftRecolorLasso(pageId, sel.heftPageId, sel.selection, color) }
     }
 
     /** Kopien 28 Einheiten versetzt; die Auswahl wandert auf die Kopien. */
@@ -505,8 +594,13 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
     private suspend fun refreshLasso(sel: LassoSel, drag: LassoDrag) {
         val bounds = store.write {
             runCatching { it.heftLassoBounds(pageId, sel.heftPageId, sel.selection) }.getOrNull()
-        } ?: return
-        if (lasso?.ids == sel.ids && lasso?.imageIds == sel.imageIds && lasso?.textIds == sel.textIds) {
+        } ?: run {
+            if (lasso?.heftPageId == sel.heftPageId && lasso?.ids == sel.ids && lasso?.imageIds == sel.imageIds && lasso?.textIds == sel.textIds) {
+                lasso = lasso?.copy(drag = null)
+            }
+            return
+        }
+        if (lasso?.heftPageId == sel.heftPageId && lasso?.ids == sel.ids && lasso?.imageIds == sel.imageIds && lasso?.textIds == sel.textIds) {
             lasso = sel.copy(bounds = bounds, drag = drag.copy(live = false))
         }
     }
@@ -692,6 +786,11 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         viewModelScope.launch { syncUndoNow() }
     }
 
+    /** Aktualisiert `hasClipboard` aus der gemeinsamen Zwischenablage des Rust-Kerns. */
+    fun syncClipboard() {
+        viewModelScope.launch { syncClipboardNow() }
+    }
+
     private data class StrokeBatch(val strokes: List<HeftChange.AddStroke>, val pages: Set<String>)
 
     private fun queueStroke(change: HeftChange.AddStroke) {
@@ -802,6 +901,11 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
     private suspend fun syncUndoNow() {
         val state = runCatching { withContext(Dispatchers.IO) { store.core.heftUndoState(pageId) } }.getOrNull() ?: return
         applyUndoState(state)
+    }
+
+    private suspend fun syncClipboardNow() {
+        val has = runCatching { withContext(Dispatchers.IO) { store.core.heftHasClipboard() } }.getOrNull() ?: return
+        hasClipboard = has
     }
 
     private fun applyUndoState(state: HeftUndoState) {

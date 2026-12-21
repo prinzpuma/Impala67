@@ -154,7 +154,7 @@ export function createHeftInput(st, H) {
 		if (!pg) return;
 		const p = pos(e, cv);
 		const activeLassoBox = st.lassoSel && st.lassoSel.pageIdx === pi ? (st.lassoSel.bounds || lassoSelectionBounds(st.lassoSel.strokes, st.lassoSel.images, st.lassoSel.texts)) : null;
-		const onLasso = !!activeLassoBox && (isLassoBodyHit(p, activeLassoBox, 20) || hitLassoRotateHandle(p, activeLassoBox, 24));
+		const onLasso = !!activeLassoBox && CORE.heftIsLassoInteractiveHit(p[0], p[1], activeLassoBox, e.pointerType === "touch");
 		// Ein Fingertipp außerhalb beendet Auswahl UND Lasso-Modus. Der Nur-Stift-
 		// Schalter darf dagegen Verschieben/Skalieren einer Auswahl per Finger zulassen.
 		const touchLasso = lassoTouchAction(e.pointerType, st.tool, onLasso);
@@ -211,7 +211,8 @@ export function createHeftInput(st, H) {
 				if (handle) {
 					const anchor = handle.anchor;
 					startLassoDrag({
-						lassoResize: true, anchor, bb, startPos: [p[0], p[1]],
+						lassoResize: true, anchor, bounds: bb,
+						handle: { ...handle, x: p[0], y: p[1] },
 						startDist: Math.max(12, Math.hypot(p[0] - anchor[0], p[1] - anchor[1])), factor: 1,
 					});
 					return;
@@ -337,42 +338,20 @@ export function createHeftInput(st, H) {
 			return;
 		}
 		if (st.drawing.lassoResize) {
-			const p = pos(e, st.drawing.cv);
-			const anchor = st.drawing.anchor;
-			const startPos = st.drawing.startPos;
-			const startDist = st.drawing.startDist;
-
-			// Vektor vom Anker zur Start-Klickposition
-			const vx = (startPos[0] - anchor[0]) / startDist;
-			const vy = (startPos[1] - anchor[1]) / startDist;
-
-			// Vektor vom Anker zur aktuellen Zeigerposition
-			const dx = p[0] - anchor[0];
-			const dy = p[1] - anchor[1];
-
-			// Projektion auf die Diagonale: startet bei exakt 1.0 (kein Ruck), wächst/schrumpft kontinuierlich
-			const currentDist = dx * vx + dy * vy;
-
-			// Maximaler Faktor, damit die skalierte Box auf der Seite bleibt (Kanten mit Abstand > 0 zum Anker)
-			const bb0 = st.drawing.bb;
-			let maxFactor = Infinity;
-			if (bb0.minX < anchor[0]) maxFactor = Math.min(maxFactor, anchor[0] / (anchor[0] - bb0.minX));
-			if (bb0.maxX > anchor[0]) maxFactor = Math.min(maxFactor, (PAGE_W - anchor[0]) / (bb0.maxX - anchor[0]));
-			if (bb0.minY < anchor[1]) maxFactor = Math.min(maxFactor, anchor[1] / (anchor[1] - bb0.minY));
-			if (bb0.maxY > anchor[1]) maxFactor = Math.min(maxFactor, (pageHeight(st.doc.pages[st.drawing.pageIdx]) - anchor[1]) / (bb0.maxY - anchor[1]));
-			// Mindestens 1, falls die Auswahl schon über den Rand ragt (sonst würde sie zwanghaft schrumpfen)
-			maxFactor = Math.max(1, maxFactor);
-
-			const factor = Math.max(0.15, Math.min(6.0, maxFactor, currentDist / startDist));
+			const d = st.drawing;
+			const p = pos(e, d.cv);
+			const pg = st.doc.pages[d.pageIdx];
+			if (!pg) return;
+			const factor = CORE.heftLassoResizeFactor(d.bounds, d.handle, p[0], p[1], d.startDist, pageHeight(pg));
 
 			const before = st.lassoSel && st.lassoSel.bounds;
-			if (st.drawing.transform) applyGeometries(st.drawing.strokes, st.drawing.transform.scaleBy(anchor[0], anchor[1], factor));
-			const op = { kind: "scale", ax: anchor[0], ay: anchor[1], factor };
-			st.drawing.images.forEach((im, i) => transformLassoItem(im, st.drawing.origImages[i], op, false));
-			st.drawing.texts.forEach((tb, i) => transformLassoItem(tb, st.drawing.origTexts[i], op, true));
-			st.drawing.factor = factor;
-			if (st.lassoSel) st.lassoSel.bounds = lassoSelectionBounds(st.drawing.strokes, st.drawing.images, st.drawing.texts);
-			redrawNextFrame(st.drawing.pageIdx, before && st.lassoSel && !st.drawing.images.length && !st.drawing.texts.length ? lassoRect(before, st.lassoSel.bounds) : null);
+			if (d.transform) applyGeometries(d.strokes, d.transform.scaleBy(d.anchor[0], d.anchor[1], factor));
+			const op = { kind: "scale", ax: d.anchor[0], ay: d.anchor[1], factor };
+			d.images.forEach((im, i) => transformLassoItem(im, d.origImages[i], op, false));
+			d.texts.forEach((tb, i) => transformLassoItem(tb, d.origTexts[i], op, true));
+			d.factor = factor;
+			if (st.lassoSel) st.lassoSel.bounds = lassoSelectionBounds(d.strokes, d.images, d.texts);
+			redrawNextFrame(d.pageIdx, before && st.lassoSel && !d.images.length && !d.texts.length ? lassoRect(before, st.lassoSel.bounds) : null);
 			return;
 		}
 		if (st.drawing.snapped) {

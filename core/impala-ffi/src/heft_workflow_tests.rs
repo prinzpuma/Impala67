@@ -305,13 +305,48 @@ fn heft_weist_nan_und_infinity_bei_lasso_und_text_ab() {
 
     // `heft_lasso_resize_factor` darf bei `start_dist <= 0` kein NaN liefern.
     let bounds = HeftRect { min_x: 10.0, min_y: 10.0, max_x: 100.0, max_y: 100.0 };
-    let f = heft_lasso_resize_factor(10.0, 10.0, 10.0, 10.0, 0.0, 50.0, 50.0, bounds);
+    let f = heft_lasso_resize_factor(10.0, 10.0, 10.0, 10.0, 0.0, 50.0, 50.0, bounds, 1414.0);
     assert!(f.is_finite() && f > 0.0, "heft_lasso_resize_factor lieferte ungültigen Wert: {f}");
 
     // Vorheriger Strich ist komplett unversehrt.
     let pg = core.heft_page(heft, hp).unwrap();
     assert_eq!(pg.strokes.len(), 1);
     assert!(pg.strokes[0].points.iter().all(|v| v.is_finite()));
+}
+
+#[test]
+fn heft_zwischenablage_und_umfaerben() {
+    let core = ImpalaCore::open_in_memory().unwrap();
+    let heft = core.create_heft("Clip".into(), None, None).unwrap();
+    let p1 = core.heft_page_ids(heft.clone())[0].clone();
+    let p2 = core.heft_add_page(heft.clone(), None, None).unwrap();
+    let s = HeftStroke {
+        id: "s1".into(),
+        tool: "pen".into(),
+        color: "#000".into(),
+        size: 3.0,
+        points: vec![50.0, 50.0, 0.5, 150.0, 120.0, 0.5],
+        shape: None,
+    };
+    core.heft_apply(heft.clone(), vec![HeftChange::AddStroke { page: p1.clone(), stroke: s }]).unwrap();
+    let t = core.heft_add_text(heft.clone(), p1.clone(), "Notiz".into(), 60.0, 80.0, Some(200.0), Some("#000".into()), None).unwrap();
+    let sel = crate::heft_items::HeftSelection { strokes: vec!["s1".into()], images: vec![], texts: t.ids };
+
+    assert!(!core.heft_has_clipboard());
+    assert!(core.heft_cut_lasso(heft.clone(), p1.clone(), sel).unwrap());
+    assert!(core.heft_has_clipboard());
+    assert!(core.heft_page(heft.clone(), p1.clone()).unwrap().strokes.is_empty());
+    assert!(core.heft_page(heft.clone(), p1.clone()).unwrap().texts.is_empty());
+
+    let pasted = core.heft_paste_lasso(heft.clone(), p2.clone(), Some(500.0), Some(500.0)).unwrap().unwrap();
+    assert_eq!((pasted.selection.strokes.len(), pasted.selection.texts.len()), (1, 1));
+    core.heft_recolor_lasso(heft.clone(), p2.clone(), pasted.selection.clone(), "#2f6fed".into()).unwrap();
+    let pg2 = core.heft_page(heft.clone(), p2.clone()).unwrap();
+    assert_eq!(pg2.strokes[0].color, "#2f6fed");
+    assert_eq!(pg2.texts[0].color.as_deref(), Some("#2f6fed"));
+    // Undo nimmt Umfärben zurück, IDs bleiben gleich.
+    core.heft_undo(heft.clone()).unwrap();
+    assert_eq!(core.heft_page(heft, p2).unwrap().strokes[0].id, pasted.selection.strokes[0]);
 }
 
 #[test]

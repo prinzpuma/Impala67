@@ -354,12 +354,16 @@ export function createHeftChrome(st, fx) {
 	function dropLasso() {
 		const lpi = st.lassoSel && st.lassoSel.pageIdx;
 		st.lassoSel = null;
+		st.lassoRecolorOpen = false;
 		if (lpi != null) fx.redrawPage(lpi);
 	}
 	function updateLassoBar() {
 		// Eine ausgewählte Form bekommt dieselbe Leiste.
 		const shape = selectedShape(st);
-		updateLassoBarUI(st.host, shape ? { strokes: [shape] } : st.lassoSel, lead);
+		updateLassoBarUI(st.host, shape ? { strokes: [shape] } : st.lassoSel, lead, {
+			canPaste: !!st.clipboard && st.tool === "lasso",
+			recolorOpen: !!st.lassoRecolorOpen,
+		});
 	}
 
 	let boundTray = null;

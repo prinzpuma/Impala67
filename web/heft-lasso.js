@@ -3,6 +3,9 @@
 import { U } from "./util.js";
 import { CORE } from "./rust-core.js";
 import { packStrokes } from "./heft-geometry.js";
+import { pageHeight } from "./heft-document-core.js";
+import { COLORS } from "./heft-tools.js";
+import { icon } from "./icons.js";
 
 // Lasso-Logik im Rust-Kern (core/impala-heft lasso.rs): Grenzen, Auswahl, Griffe, Kopien.
 // Hier bleiben Zeichnen und die Aktionen der Leiste.
@@ -37,6 +40,9 @@ export const getLassoRotateHandle = (bounds) => (bounds ? CORE.heftLassoRotateHa
 // Trifft der Zeiger den Drehgriff?
 export const hitLassoRotateHandle = (pos, bounds, hitRadius = LASSO_HIT_RADIUS) => !!bounds && CORE.heftHitLassoRotateHandle(pos[0], pos[1], bounds, hitRadius);
 
+// Trifft der Zeiger Auswahlfläche, Drehgriff oder einen der 4 Eckgriffe?
+export const isLassoInteractiveHit = (pos, bounds, finger = false) => !!bounds && CORE.heftIsLassoInteractiveHit(pos[0], pos[1], bounds, !!finger);
+
 // Bilder oder Textfelder einer Seite, die das Lasso umschließt (im Kern entschieden).
 export function selectItemsByLasso(items, poly, defaultH = 36) {
 	if (!Array.isArray(items) || !items.length || !Array.isArray(poly) || poly.length < 3) return [];
@@ -52,21 +58,13 @@ export function selectItemsByLasso(items, poly, defaultH = 36) {
 	return Array.from(CORE.heftSelectRectsByLasso(rects, polyFlat), (i) => items[i]);
 }
 
-// Gemeinsame Grenzen aus Strichen, Bildern und Textfeldern.
+// Gemeinsame Grenzen aus Strichen, Bildern und Textfeldern (im Rust-Kern).
 export function lassoSelectionBounds(strokes, images = [], texts = []) {
-	let bb = lassoBounds(strokes || []);
-	const grow = (x, y, w, h) => {
-		if (!bb) bb = { minX: x, minY: y, maxX: x + w, maxY: y + h };
-		else {
-			if (x < bb.minX) bb.minX = x;
-			if (y < bb.minY) bb.minY = y;
-			if (x + w > bb.maxX) bb.maxX = x + w;
-			if (y + h > bb.maxY) bb.maxY = y + h;
-		}
-	};
-	for (const im of images || []) grow(Number(im.x) || 0, Number(im.y) || 0, Math.max(1, Number(im.w) || 1), Math.max(1, Number(im.h) || 1));
-	for (const tb of texts || []) grow(Number(tb.x) || 0, Number(tb.y) || 0, Math.max(1, Number(tb.w) || 200), Math.max(1, Number(tb.h) || 36));
-	return bb;
+	const s = Array.isArray(strokes) ? strokes : [];
+	const i = Array.isArray(images) ? images : [];
+	const t = Array.isArray(texts) ? texts : [];
+	if (!s.length && !i.length && !t.length) return null;
+	return CORE.heftLassoSelectionBounds(s, i, t) ?? null;
 }
 
 // Bild oder Textfeld von einer gemerkten Ausgangslage aus verschieben, skalieren oder drehen.
@@ -158,26 +156,156 @@ export function drawLassoPath(ctx, pts) {
 }
 
 /**
- * Aktualisiert oder entfernt die kompakte, aufgeräumte Lasso-Aktionsleiste.
- * Keine störenden Tutorial-Texte mehr — nur noch direkte, intuitive Aktionen.
+ * Aktualisiert oder entfernt die kompakte, aufgeräumte Lasso-Aktionsleiste
+ * (inkl. Kopieren, Ausschneiden, Einfügen, Einfärben, Duplizieren und Löschen).
  */
-export function updateLassoBarUI(host, lassoSel, lead) {
+export function updateLassoBarUI(host, lassoSel, lead, opts = {}) {
 	if (!host) return;
-	let bar = host.querySelector(".heft-lasso-bar");
-	const total = lassoSel ? (lassoSel.strokes?.length || 0) + (lassoSel.images?.length || 0) + (lassoSel.texts?.length || 0) : 0;
-	if (!total) {
-		if (bar) bar.remove();
+	const { canPaste = false, recolorOpen = false } = opts;
+	let wrap = host.querySelector(".heft-lasso-wrap");
+	const strokes = lassoSel?.strokes || [];
+	const images = lassoSel?.images || [];
+	const texts = lassoSel?.texts || [];
+	const total = strokes.length + images.length + texts.length;
+	if (!total && !canPaste) {
+		if (wrap) wrap.remove();
 		return;
 	}
-	if (!bar) {
-		bar = document.createElement("div");
-		bar.className = "heft-lasso-bar";
-		host.appendChild(bar);
+	if (!wrap) {
+		wrap = document.createElement("div");
+		wrap.className = "heft-lasso-wrap";
+		host.appendChild(wrap);
 	}
-	bar.innerHTML =
-		'<button type="button" class="heft-lasso-btn" data-helassodup="1" title="Auswahl duplizieren">' + lead("copy") + 'Duplizieren</button>' +
-		'<button type="button" class="heft-lasso-btn heft-lasso-del" data-helassodel="1" title="Auswahl löschen">' + lead("trash") + 'Löschen</button>' +
-		'<button type="button" class="heft-lasso-btn heft-lasso-close" data-helassoclear="1" title="Auswahl aufheben" aria-label="Auswahl aufheben">✕</button>';
+	const canRecolor = strokes.length + texts.length > 0;
+	let activeColor = "";
+	if (canRecolor) {
+		const colors = [...strokes.map((s) => s.color), ...texts.map((t) => t.color || "#1c1c1e")];
+		const raw = colors.length && colors.every((c) => c === colors[0]) ? (colors[0] || "") : "";
+		if (/^#[0-9a-fA-F]{3,8}$/.test(raw)) activeColor = raw;
+	}
+	let html = "";
+	if (total && canRecolor && recolorOpen) {
+		html += '<div class="heft-lasso-colors" role="group" aria-label="Farbe wählen">' +
+			COLORS.map((c) => '<button type="button" class="heft-swatch' + (activeColor === c ? " active" : "") +
+				'" data-helassocolor="' + c + '" style="--sw:' + c + '" title="Auswahl einfärben" aria-label="Farbe ' + c + '"></button>').join("") +
+			'</div>';
+	}
+	html += '<div class="heft-lasso-bar" role="toolbar" aria-label="' + (total ? "Auswahl" : "Zwischenablage") + '">';
+	if (total) {
+		html +=
+			'<button type="button" class="heft-lasso-btn" data-helassocopy="1" title="Auswahl kopieren">Kopieren</button>' +
+			'<button type="button" class="heft-lasso-btn" data-helassocut="1" title="Auswahl ausschneiden">Ausschneiden</button>' +
+			(canPaste ? '<button type="button" class="heft-lasso-btn" data-helassopaste="1" title="Aus Zwischenablage einfügen">Einfügen</button>' : "") +
+			'<button type="button" class="heft-lasso-btn" data-helassodup="1" title="Auswahl duplizieren">' + lead("copy") + '<span class="heft-lasso-lbl">Duplizieren</span></button>' +
+			(canRecolor ? '<button type="button" class="heft-lasso-btn heft-lasso-color-btn' + (recolorOpen ? " active" : "") + '" data-helassorecolor="1" title="Farbe ändern" aria-label="Farbe ändern" aria-expanded="' + (recolorOpen ? "true" : "false") + '">' +
+				icon("palette") + (activeColor ? '<i class="heft-lasso-dot" style="--sw:' + activeColor + '"></i>' : "") + '</button>' : "") +
+			'<button type="button" class="heft-lasso-btn heft-lasso-del" data-helassodel="1" title="Auswahl löschen">' + lead("trash") + '<span class="heft-lasso-lbl">Löschen</span></button>' +
+			'<button type="button" class="heft-lasso-btn heft-lasso-close" data-helassoclear="1" title="Auswahl aufheben" aria-label="Auswahl aufheben">✕</button>';
+	} else {
+		html += '<button type="button" class="heft-lasso-btn" data-helassopaste="1" title="Aus Zwischenablage einfügen">Einfügen</button>';
+	}
+	html += '</div>';
+	if (wrap.dataset.html !== html) {
+		wrap.innerHTML = html;
+		wrap.dataset.html = html;
+	}
+}
+
+const selectionIds = (lassoSel) => ({
+	strokes: (lassoSel?.strokes || []).map((s) => s.id).filter(Boolean),
+	images: (lassoSel?.images || []).map((im) => im.id).filter(Boolean),
+	texts: (lassoSel?.texts || []).map((tb) => tb.id).filter(Boolean),
+});
+
+function scopedSelectionPage(pg, sel) {
+	const sIds = new Set(sel.strokes), iIds = new Set(sel.images), tIds = new Set(sel.texts);
+	return {
+		id: pg.id,
+		strokes: (pg.strokes || []).filter((s) => sIds.has(s.id)),
+		images: (pg.images || []).filter((im) => iIds.has(im.id)),
+		texts: (pg.texts || []).filter((tb) => tIds.has(tb.id)),
+	};
+}
+
+/**
+ * Kopiert alle ausgewählten Striche, Bilder und Textfelder über den Rust-Kern.
+ */
+export function copyLassoSelection(lassoSel, doc) {
+	if (!lassoSel || !doc) return null;
+	const pg = doc.pages[lassoSel.pageIdx];
+	if (!pg) return null;
+	const sel = selectionIds(lassoSel);
+	if (!sel.strokes.length && !sel.images.length && !sel.texts.length) return null;
+	return CORE.heftCopyLasso(scopedSelectionPage(pg, sel), sel) ?? null;
+}
+
+/**
+ * Schneidet die Auswahl aus: erst kopieren, dann als 1 Undo-Schritt löschen.
+ */
+export function cutLassoSelection(lassoSel, doc, recordEdit) {
+	const clipboard = copyLassoSelection(lassoSel, doc);
+	if (!clipboard) return { pageIdx: null, clipboard: null };
+	const pageIdx = deleteLassoStrokes(lassoSel, doc, recordEdit);
+	return { pageIdx, clipboard };
+}
+
+/**
+ * Fügt eine Zwischenablage auf die Zielseite ein, registriert Undo und liefert die neue Auswahl.
+ */
+export function pasteLassoClipboard(clipboard, doc, pageIdx, recordEdit, center = null) {
+	if (!clipboard || !doc) return null;
+	const pg = doc.pages[pageIdx];
+	if (!pg) return null;
+	const res = CORE.heftPasteLasso(pg.id, pageHeight(pg), clipboard, center?.[0] ?? null, center?.[1] ?? null, U.uid);
+	if (!res || !res.ops?.length) return null;
+	const strokes = [], images = [], texts = [];
+	for (const op of res.ops) {
+		if (!op || !op.o) continue;
+		if (op.t === "s+") strokes.push(op.o);
+		else if (op.t === "i+") images.push(op.o);
+		else if (op.t === "x+") texts.push(op.o);
+	}
+	if (!strokes.length && !images.length && !texts.length) return null;
+	if (strokes.length) (pg.strokes || (pg.strokes = [])).push(...strokes);
+	if (images.length) (pg.images || (pg.images = [])).push(...images);
+	if (texts.length) (pg.texts || (pg.texts = [])).push(...texts);
+	recordEdit(pageIdx, {}, { strokes, images, texts });
+	return {
+		pageIdx,
+		strokes,
+		images,
+		texts,
+		bounds: res.bounds ?? lassoSelectionBounds(strokes, images, texts),
+	};
+}
+
+/**
+ * Färbt ausgewählte Striche und Textfelder über den Rust-Kern um (UUIDs bleiben erhalten).
+ */
+export function recolorLassoSelection(lassoSel, doc, color, recordEdit) {
+	if (!lassoSel || !doc || !color) return null;
+	const pg = doc.pages[lassoSel.pageIdx];
+	if (!pg) return null;
+	const sel = selectionIds(lassoSel);
+	if (!sel.strokes.length && !sel.texts.length) return null;
+	const ops = CORE.heftRecolorLasso(scopedSelectionPage(pg, sel), sel, color);
+	if (!ops?.length) return null;
+	const strokeById = new Map((pg.strokes || []).map((s) => [s.id, s]));
+	const textById = new Map((pg.texts || []).map((t) => [t.id, t]));
+	const beforeStrokes = [], beforeTexts = [], afterStrokes = [], afterTexts = [];
+	for (const op of ops) {
+		if (!op || !op.o) continue;
+		if (op.t === "s=") {
+			const cur = strokeById.get(op.o.id);
+			if (cur && cur.color !== op.o.color) { beforeStrokes.push({ ...cur }); cur.color = op.o.color; afterStrokes.push(cur); }
+		} else if (op.t === "x=") {
+			const cur = textById.get(op.o.id);
+			if (cur && cur.color !== op.o.color) { beforeTexts.push({ ...cur }); cur.color = op.o.color; afterTexts.push(cur); }
+		}
+	}
+	if (!afterStrokes.length && !afterTexts.length) return null;
+	recordEdit(lassoSel.pageIdx, { strokes: beforeStrokes, texts: beforeTexts }, { strokes: afterStrokes, texts: afterTexts });
+	return lassoSel.pageIdx;
 }
 
 /**

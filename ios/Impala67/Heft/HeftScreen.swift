@@ -111,7 +111,7 @@ struct HeftScreen: View {
             }
             .padding(Space.s3)
             .animation(.snappy, value: link.selection)
-            .animation(.snappy, value: link.lassoCount > 0)
+            .animation(.snappy, value: link.lassoCount > 0 || link.canPaste)
         }
         .clipped()
         // Angezeigte Seite als Kontext für die KI (Seitenbild, `view_heft_page`) und Startseite beim
@@ -347,10 +347,17 @@ struct HeftScreen: View {
 private struct LassoBar: View {
     let link: HeftCanvasLink
 
+    private var countLabel: String {
+        if link.lassoHasObjects {
+            return link.lassoCount == 1 ? "1 Element" : "\(link.lassoCount) Elemente"
+        }
+        return link.lassoCount == 1 ? "1 Strich" : "\(link.lassoCount) Striche"
+    }
+
     var body: some View {
         HStack(spacing: Space.s3) {
             if link.lassoCount > 0 {
-                Text(link.lassoCount == 1 ? "1 Strich" : "\(link.lassoCount) Striche")
+                Text(countLabel)
                     .font(.system(size: TextSize.sm))
                     .foregroundStyle(Impala.text2)
                 Menu {

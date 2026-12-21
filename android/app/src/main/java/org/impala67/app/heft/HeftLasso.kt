@@ -14,6 +14,7 @@ import uniffi.impala_ffi.HeftStroke
 import uniffi.impala_ffi.heftHitLassoHandle
 import uniffi.impala_ffi.heftHitLassoRotateHandle
 import uniffi.impala_ffi.heftIsLassoBodyHit
+import uniffi.impala_ffi.heftIsLassoInteractiveHit
 import uniffi.impala_ffi.heftLassoHandles
 import uniffi.impala_ffi.heftLassoResizeFactor
 import uniffi.impala_ffi.heftLassoResizeStartDist
@@ -121,10 +122,9 @@ class LassoGesture(private val vm: HeftViewModel, private val heftPageId: String
     /** Gibt es aktuell eine aktive Lasso-Auswahl auf dieser Seite? */
     fun hasSelection(): Boolean = selection() != null
 
-    /** Liegt der Fingertipp auf der Auswahl (Rahmen + 20 oder Drehgriff)? */
-    fun onSelection(x: Float, y: Float) = selection()?.let {
-        heftIsLassoBodyHit(x.toDouble(), y.toDouble(), it.shown, 20.0) ||
-            heftHitLassoRotateHandle(x.toDouble(), y.toDouble(), it.shown, 24.0)
+    /** Liegt der Tipp auf der Auswahlfläche, dem Drehgriff oder einem der 4 Eckgriffe? */
+    fun onSelection(x: Float, y: Float, finger: Boolean = true) = selection()?.let {
+        heftIsLassoInteractiveHit(x.toDouble(), y.toDouble(), it.shown, finger)
     } ?: false
 
     fun down(x: Float, y: Float, finger: Boolean) {
@@ -166,11 +166,16 @@ class LassoGesture(private val vm: HeftViewModel, private val heftPageId: String
         when (mode) {
             Mode.PATH -> if (path.size < 2 || hypot(x - path[path.size - 2], y - path[path.size - 1]) >= 2.5f) { path += x; path += y }
             Mode.MOVE -> vm.lassoPreview { it.copy(dx = x - sx, dy = y - sy) }
-            Mode.RESIZE -> vm.lassoPreview {
-                val f = heftLassoResizeFactor(
-                    it.ax.toDouble(), it.ay.toDouble(), sx.toDouble(), sy.toDouble(), startDist, x.toDouble(), y.toDouble(), it.bounds0,
-                )
-                it.copy(factor = f.toFloat())
+            Mode.RESIZE -> {
+                val pageHeight = vm.page(heftPageId).value?.height
+                    ?: vm.pageHeights.value?.get(heftPageId)?.toDouble()
+                    ?: HeftPage.HEIGHT.toDouble()
+                vm.lassoPreview {
+                    val f = heftLassoResizeFactor(
+                        it.ax.toDouble(), it.ay.toDouble(), sx.toDouble(), sy.toDouble(), startDist, x.toDouble(), y.toDouble(), it.bounds0, pageHeight,
+                    )
+                    it.copy(factor = f.toFloat())
+                }
             }
             Mode.ROTATE -> vm.lassoPreview {
                 val angle = atan2(y.toDouble() - it.cy, x.toDouble() - it.cx) - startAngle

@@ -1796,6 +1796,18 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1936,6 +1948,8 @@ fun uniffi_impala_ffi_checksum_func_heft_hit_lasso_handle(
 fun uniffi_impala_ffi_checksum_func_heft_hit_lasso_rotate_handle(
 ): Short
 fun uniffi_impala_ffi_checksum_func_heft_is_lasso_body_hit(
+): Short
+fun uniffi_impala_ffi_checksum_func_heft_is_lasso_interactive_hit(
 ): Short
 fun uniffi_impala_ffi_checksum_func_heft_lasso_handles(
 ): Short
@@ -2303,6 +2317,10 @@ fun uniffi_impala_ffi_checksum_method_impalacore_heft_clear_undo(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_commit_strokes(
 ): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_heft_copy_lasso(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_heft_cut_lasso(
+): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_delete_lasso(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_duplicate_lasso(
@@ -2316,6 +2334,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_heft_folder_move(
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_folder_path(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_folders(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_heft_has_clipboard(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_image_data(
 ): Short
@@ -2340,6 +2360,10 @@ fun uniffi_impala_ffi_checksum_method_impalacore_heft_page_heights(
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_page_ids(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_page_svg(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_heft_paste_lasso(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_heft_recolor_lasso(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_record_ocr(
 ): Short
@@ -2987,6 +3011,10 @@ fun uniffi_impala_ffi_fn_method_impalacore_heft_clear_undo(`ptr`: Pointer,`pageI
 ): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_heft_commit_strokes(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,`add`: RustBuffer.ByValue,`remove`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_heft_copy_lasso(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,`selection`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_impala_ffi_fn_method_impalacore_heft_cut_lasso(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,`selection`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 fun uniffi_impala_ffi_fn_method_impalacore_heft_delete_lasso(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,`selection`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_heft_duplicate_lasso(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,`selection`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3001,6 +3029,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_heft_folder_path(`ptr`: Pointer,`fold
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_heft_folders(`ptr`: Pointer,`parentId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_heft_has_clipboard(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 fun uniffi_impala_ffi_fn_method_impalacore_heft_image_data(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,`imageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_heft_in_folder(`ptr`: Pointer,`folderId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3024,6 +3054,10 @@ fun uniffi_impala_ffi_fn_method_impalacore_heft_page_heights(`ptr`: Pointer,`pag
 fun uniffi_impala_ffi_fn_method_impalacore_heft_page_ids(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_heft_page_svg(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,`paperInk`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_heft_paste_lasso(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,`cx`: RustBuffer.ByValue,`cy`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_heft_recolor_lasso(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,`selection`: RustBuffer.ByValue,`color`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_heft_record_ocr(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,`strokeText`: RustBuffer.ByValue,`backgroundText`: RustBuffer.ByValue,`src`: RustBuffer.ByValue,`expectedKey`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
@@ -3417,9 +3451,11 @@ fun uniffi_impala_ffi_fn_func_heft_hit_lasso_rotate_handle(`x`: Double,`y`: Doub
 ): Byte
 fun uniffi_impala_ffi_fn_func_heft_is_lasso_body_hit(`x`: Double,`y`: Double,`bounds`: RustBuffer.ByValue,`tolerance`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
+fun uniffi_impala_ffi_fn_func_heft_is_lasso_interactive_hit(`x`: Double,`y`: Double,`bounds`: RustBuffer.ByValue,`finger`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 fun uniffi_impala_ffi_fn_func_heft_lasso_handles(`bounds`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_func_heft_lasso_resize_factor(`anchorX`: Double,`anchorY`: Double,`startX`: Double,`startY`: Double,`startDist`: Double,`x`: Double,`y`: Double,`bounds`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+fun uniffi_impala_ffi_fn_func_heft_lasso_resize_factor(`anchorX`: Double,`anchorY`: Double,`startX`: Double,`startY`: Double,`startDist`: Double,`x`: Double,`y`: Double,`bounds`: RustBuffer.ByValue,`pageHeight`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): Double
 fun uniffi_impala_ffi_fn_func_heft_lasso_resize_start_dist(`anchorX`: Double,`anchorY`: Double,`startX`: Double,`startY`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): Double
@@ -3854,10 +3890,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_heft_is_lasso_body_hit() != 37787.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_heft_is_lasso_interactive_hit() != 44574.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_heft_lasso_handles() != 29308.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_func_heft_lasso_resize_factor() != 62162.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_func_heft_lasso_resize_factor() != 44051.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_heft_lasso_resize_start_dist() != 25306.toShort()) {
@@ -4403,6 +4442,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_commit_strokes() != 52185.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_copy_lasso() != 26329.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_cut_lasso() != 38228.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_delete_lasso() != 32325.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4422,6 +4467,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_folders() != 41098.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_has_clipboard() != 14541.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_image_data() != 54123.toShort()) {
@@ -4458,6 +4506,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_page_svg() != 25974.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_paste_lasso() != 25289.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_recolor_lasso() != 17101.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_record_ocr() != 18707.toShort()) {
@@ -9948,6 +10002,16 @@ public interface ImpalaCoreInterface {
     fun `heftCommitStrokes`(`pageId`: kotlin.String, `heftPageId`: kotlin.String, `add`: List<HeftStroke>, `remove`: List<kotlin.String>): HeftEdit
     
     /**
+     * Gemischte Lasso-Auswahl (Striche, Bilder, Textfelder) in die Kern-Zwischenablage kopieren.
+     */
+    fun `heftCopyLasso`(`pageId`: kotlin.String, `heftPageId`: kotlin.String, `selection`: HeftSelection): kotlin.Boolean
+    
+    /**
+     * Gemischte Lasso-Auswahl zuerst vollständig kopieren und dann in einem Undo-Schritt löschen.
+     */
+    fun `heftCutLasso`(`pageId`: kotlin.String, `heftPageId`: kotlin.String, `selection`: HeftSelection): kotlin.Boolean
+    
+    /**
      * Gemischte Lasso-Auswahl in einem Undo-Schritt löschen.
      */
     fun `heftDeleteLasso`(`pageId`: kotlin.String, `heftPageId`: kotlin.String, `selection`: HeftSelection): HeftEdit
@@ -9982,6 +10046,11 @@ public interface ImpalaCoreInterface {
      * Ordner direkt unter `parent_id` (`None`: im Stamm), nach Regal-Reihenfolge.
      */
     fun `heftFolders`(`parentId`: kotlin.String?): List<HeftFolder>
+    
+    /**
+     * Liegt etwas in der gemeinsamen Heft-Zwischenablage?
+     */
+    fun `heftHasClipboard`(): kotlin.Boolean
     
     /**
      * Bytes und MIME-Typ eines Bilds (lädt es bei Bedarf aus Checkpoint bzw. Log nach; Altbilder mit
@@ -10047,6 +10116,16 @@ public interface ImpalaCoreInterface {
      * Zeilenumbrüchen um (die Schriftmetrik kennt nur die Plattform).
      */
     fun `heftPageSvg`(`pageId`: kotlin.String, `heftPageId`: kotlin.String, `paperInk`: kotlin.String): kotlin.String
+    
+    /**
+     * Inhalt der Zwischenablage auf eine Zielseite einfügen (ein Undo-Schritt).
+     */
+    fun `heftPasteLasso`(`pageId`: kotlin.String, `heftPageId`: kotlin.String, `cx`: kotlin.Double?, `cy`: kotlin.Double?): HeftLassoSelection?
+    
+    /**
+     * Farbe aller gewählten Striche und Textfelder ändern (IDs bleiben erhalten, ein Undo-Schritt).
+     */
+    fun `heftRecolorLasso`(`pageId`: kotlin.String, `heftPageId`: kotlin.String, `selection`: HeftSelection, `color`: kotlin.String): HeftEdit
     
     /**
      * Speichert das Ergebnis der Handschrift-Erkennung (`stroke_text`) der Plattform `src`
@@ -11885,6 +11964,38 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
+     * Gemischte Lasso-Auswahl (Striche, Bilder, Textfelder) in die Kern-Zwischenablage kopieren.
+     */
+    @Throws(CoreException::class)override fun `heftCopyLasso`(`pageId`: kotlin.String, `heftPageId`: kotlin.String, `selection`: HeftSelection): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_heft_copy_lasso(
+        it, FfiConverterString.lower(`pageId`),FfiConverterString.lower(`heftPageId`),FfiConverterTypeHeftSelection.lower(`selection`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Gemischte Lasso-Auswahl zuerst vollständig kopieren und dann in einem Undo-Schritt löschen.
+     */
+    @Throws(CoreException::class)override fun `heftCutLasso`(`pageId`: kotlin.String, `heftPageId`: kotlin.String, `selection`: HeftSelection): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_heft_cut_lasso(
+        it, FfiConverterString.lower(`pageId`),FfiConverterString.lower(`heftPageId`),FfiConverterTypeHeftSelection.lower(`selection`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Gemischte Lasso-Auswahl in einem Undo-Schritt löschen.
      */
     @Throws(CoreException::class)override fun `heftDeleteLasso`(`pageId`: kotlin.String, `heftPageId`: kotlin.String, `selection`: HeftSelection): HeftEdit {
@@ -11986,6 +12097,21 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_heft_folders(
         it, FfiConverterOptionalString.lower(`parentId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Liegt etwas in der gemeinsamen Heft-Zwischenablage?
+     */override fun `heftHasClipboard`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_heft_has_clipboard(
+        it, _status)
 }
     }
     )
@@ -12178,6 +12304,38 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCallWithError(CoreException) { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_heft_page_svg(
         it, FfiConverterString.lower(`pageId`),FfiConverterString.lower(`heftPageId`),FfiConverterString.lower(`paperInk`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Inhalt der Zwischenablage auf eine Zielseite einfügen (ein Undo-Schritt).
+     */
+    @Throws(CoreException::class)override fun `heftPasteLasso`(`pageId`: kotlin.String, `heftPageId`: kotlin.String, `cx`: kotlin.Double?, `cy`: kotlin.Double?): HeftLassoSelection? {
+            return FfiConverterOptionalTypeHeftLassoSelection.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_heft_paste_lasso(
+        it, FfiConverterString.lower(`pageId`),FfiConverterString.lower(`heftPageId`),FfiConverterOptionalDouble.lower(`cx`),FfiConverterOptionalDouble.lower(`cy`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Farbe aller gewählten Striche und Textfelder ändern (IDs bleiben erhalten, ein Undo-Schritt).
+     */
+    @Throws(CoreException::class)override fun `heftRecolorLasso`(`pageId`: kotlin.String, `heftPageId`: kotlin.String, `selection`: HeftSelection, `color`: kotlin.String): HeftEdit {
+            return FfiConverterTypeHeftEdit.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_heft_recolor_lasso(
+        it, FfiConverterString.lower(`pageId`),FfiConverterString.lower(`heftPageId`),FfiConverterTypeHeftSelection.lower(`selection`),FfiConverterString.lower(`color`),_status)
 }
     }
     )
@@ -26095,6 +26253,38 @@ public object FfiConverterOptionalTypeHeftLassoHandle: FfiConverterRustBuffer<He
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeHeftLassoSelection: FfiConverterRustBuffer<HeftLassoSelection?> {
+    override fun read(buf: ByteBuffer): HeftLassoSelection? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeHeftLassoSelection.read(buf)
+    }
+
+    override fun allocationSize(value: HeftLassoSelection?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeHeftLassoSelection.allocationSize(value)
+        }
+    }
+
+    override fun write(value: HeftLassoSelection?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeHeftLassoSelection.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeHeftPageData: FfiConverterRustBuffer<HeftPageData?> {
     override fun read(buf: ByteBuffer): HeftPageData? {
         if (buf.get().toInt() == 0) {
@@ -29876,6 +30066,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Trifft `(x, y)` die Auswahlfläche, den Drehgriff oder einen der 4 Eckgriffe?
+         */ fun `heftIsLassoInteractiveHit`(`x`: kotlin.Double, `y`: kotlin.Double, `bounds`: HeftRect, `finger`: kotlin.Boolean): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_heft_is_lasso_interactive_hit(
+        FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),FfiConverterTypeHeftRect.lower(`bounds`),FfiConverterBoolean.lower(`finger`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Die vier Eckgriffe (tl, tr, bl, br) zum Zeichnen.
          */ fun `heftLassoHandles`(`bounds`: HeftRect): List<HeftLassoHandle> {
             return FfiConverterSequenceTypeHeftLassoHandle.lift(
@@ -29889,11 +30091,11 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
 
         /**
          * Skalierfaktor beim Ziehen am Griff: 0,15…6 und so, dass die Auswahl auf der Seite bleibt.
-         */ fun `heftLassoResizeFactor`(`anchorX`: kotlin.Double, `anchorY`: kotlin.Double, `startX`: kotlin.Double, `startY`: kotlin.Double, `startDist`: kotlin.Double, `x`: kotlin.Double, `y`: kotlin.Double, `bounds`: HeftRect): kotlin.Double {
+         */ fun `heftLassoResizeFactor`(`anchorX`: kotlin.Double, `anchorY`: kotlin.Double, `startX`: kotlin.Double, `startY`: kotlin.Double, `startDist`: kotlin.Double, `x`: kotlin.Double, `y`: kotlin.Double, `bounds`: HeftRect, `pageHeight`: kotlin.Double): kotlin.Double {
             return FfiConverterDouble.lift(
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_heft_lasso_resize_factor(
-        FfiConverterDouble.lower(`anchorX`),FfiConverterDouble.lower(`anchorY`),FfiConverterDouble.lower(`startX`),FfiConverterDouble.lower(`startY`),FfiConverterDouble.lower(`startDist`),FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),FfiConverterTypeHeftRect.lower(`bounds`),_status)
+        FfiConverterDouble.lower(`anchorX`),FfiConverterDouble.lower(`anchorY`),FfiConverterDouble.lower(`startX`),FfiConverterDouble.lower(`startY`),FfiConverterDouble.lower(`startDist`),FfiConverterDouble.lower(`x`),FfiConverterDouble.lower(`y`),FfiConverterTypeHeftRect.lower(`bounds`),FfiConverterDouble.lower(`pageHeight`),_status)
 }
     )
     }

@@ -111,6 +111,13 @@ impl Serialize for BBox {
     }
 }
 
+impl<'de> Deserialize<'de> for BBox {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
+        let v = Value::deserialize(d)?;
+        BBox::from_value(&v).ok_or_else(|| serde::de::Error::custom("Ungültige BBox"))
+    }
+}
+
 /// Werkzeug eines Strichs.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Tool {

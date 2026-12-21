@@ -177,10 +177,15 @@ fn eingabe_hilfen() {
     let anchor = [100.0, 100.0];
     let start = [208.0, 208.0];
     let d = lasso_resize_start_dist(anchor, start);
-    assert!((lasso_resize_factor(anchor, start, d, start, &bb) - 1.0).abs() < 1e-12);
+    assert!((lasso_resize_factor(anchor, start, d, start, &bb, 1414.0) - 1.0).abs() < 1e-12);
     // Ziehen weit nach außen: höchstens bis an den Seitenrand (x: 900/100 = 9 → 6 ist kleiner).
-    assert_eq!(lasso_resize_factor(anchor, start, d, [5000.0, 5000.0], &bb), 6.0);
-    assert_eq!(lasso_resize_factor(anchor, start, d, [0.0, 0.0], &bb), 0.15);
+    assert_eq!(lasso_resize_factor(anchor, start, d, [5000.0, 5000.0], &bb, 1414.0), 6.0);
+    // Niedrige Seite begrenzt den Faktor auf page_h.
+    assert!((lasso_resize_factor(anchor, start, d, [5000.0, 5000.0], &bb, 400.0) - 3.0).abs() < 1e-12);
+    assert_eq!(lasso_resize_factor(anchor, start, d, [0.0, 0.0], &bb, 1414.0), 0.15);
+    // Äußerer Bereich eines Eckgriffs (8 + 20 = 28 Einheiten außerhalb) zählt als Treffer.
+    assert!(impala_heft::lasso::is_lasso_interactive_hit(228.0, 208.0, &bb, true));
+    assert!(!impala_heft::lasso::is_lasso_interactive_hit(260.0, 260.0, &bb, true));
 }
 
 #[test]
@@ -534,4 +539,27 @@ fn form_ohne_punkte_wird_trotzdem_gezeichnet() {
     assert_eq!(ink.paths.len(), 1);
     let empty_pen = Stroke { id: "p1".into(), tool: Some(Tool::Pen), pts: vec![], ..Default::default() };
     assert!(impala_heft::ink::stroke_paths(&empty_pen).is_none());
+}
+
+#[test]
+fn zwischenablage_kopieren_einfuegen_und_umfaerben() {
+    use impala_heft::edit::{Selection, copy_selection, paste_clipboard, recolor_selection};
+    let mut pg = HeftPage::empty("p1", Paper::Blank);
+    pg.strokes.push(pen("s1", &[[100.0, 100.0], [200.0, 150.0]]));
+    pg.images.push(Image { id: "i1".into(), x: Some(120.0), y: Some(110.0), w: Some(80.0), h: Some(60.0), ..Default::default() });
+    pg.texts.push(TextBox { id: "t1".into(), text: Some("Hi".into()), x: Some(150.0), y: Some(140.0), color: Some("#000".into()), ..Default::default() });
+    let sel = Selection { strokes: vec!["s1".into()], images: vec!["i1".into()], texts: vec!["t1".into()] };
+    let clip = copy_selection(&pg, &sel).expect("Zwischenablage");
+    assert_eq!((clip.strokes.len(), clip.images.len(), clip.texts.len()), (1, 1, 1));
+
+    let mut n = 0;
+    let mut uid = || { n += 1; format!("new-{n}") };
+    let (ops, pasted, bounds) = paste_clipboard("p2", 500.0, &clip, Some([999.0, 999.0]), &mut uid);
+    assert_eq!(ops.len(), 3);
+    assert_eq!(pasted.strokes.len(), 1);
+    let b = bounds.unwrap();
+    assert!(b.max_x <= 1000.0 + 1e-6 && b.max_y <= 500.0 + 1e-6, "eingefügt bleibt auf der Seite: {b:?}");
+
+    let color_ops = recolor_selection(&pg, &sel, "#e0483e").unwrap();
+    assert_eq!(color_ops.len(), 2, "Strich und Textfeld werden umgefärbt");
 }

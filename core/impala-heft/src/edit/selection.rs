@@ -4,7 +4,7 @@
 use std::collections::HashSet;
 
 use super::{EditError, finite, invalid, remove_op};
-use crate::doc::{BBox, HeftPage, Stroke};
+use crate::doc::{BBox, HeftPage, Image, PAGE_H, PAGE_W, Stroke, TextBox};
 use crate::lasso::{
     LassoTransformOp, duplicate_images, duplicate_strokes, duplicate_texts, lasso_selection_bounds,
     select_images_by_lasso, select_texts_by_lasso, transform_image, transform_text,
@@ -163,6 +163,150 @@ pub fn style_strokes(
             s.refresh_bounds();
         }
     }))
+}
+
+/// Serialisierbare Heft-Zwischenablage für Kopieren/Ausschneiden/Einfügen über Seiten und Plattformen hinweg.
+#[derive(Debug, Clone)]
+pub struct HeftClipboard {
+    pub strokes: Vec<Stroke>,
+    pub images: Vec<Image>,
+    pub texts: Vec<TextBox>,
+    pub bounds: BBox,
+}
+
+impl HeftClipboard {
+    pub fn to_value(&self) -> serde_json::Value {
+        serde_json::json!({
+            "strokes": self.strokes,
+            "images": self.images,
+            "texts": self.texts,
+            "bounds": self.bounds,
+        })
+    }
+
+    pub fn from_value(v: serde_json::Value) -> Option<Self> {
+        let strokes = v
+            .get("strokes")
+            .and_then(|a| a.as_array())
+            .map(|arr| arr.iter().filter_map(|x| Stroke::from_value(x.clone())).collect())
+            .unwrap_or_default();
+        let images = v
+            .get("images")
+            .and_then(|a| a.as_array())
+            .map(|arr| arr.iter().filter_map(|x| Image::from_value(x.clone())).collect())
+            .unwrap_or_default();
+        let texts = v
+            .get("texts")
+            .and_then(|a| a.as_array())
+            .map(|arr| arr.iter().filter_map(|x| TextBox::from_value(x.clone())).collect())
+            .unwrap_or_default();
+        let bounds = v.get("bounds").and_then(BBox::from_value)?;
+        Some(Self { strokes, images, texts, bounds })
+    }
+}
+
+/// Auswahl einer Seite für die Zwischenablage kopieren (`None`: nichts davon gefunden).
+pub fn copy_selection(pg: &HeftPage, sel: &Selection) -> Option<HeftClipboard> {
+    let w = Wanted::of(sel);
+    let strokes: Vec<Stroke> = pg.strokes.iter().filter(|s| w.strokes.contains(s.id.as_str())).cloned().collect();
+    let images: Vec<Image> = pg.images.iter().filter(|i| w.images.contains(i.id.as_str())).cloned().collect();
+    let texts: Vec<TextBox> = pg.texts.iter().filter(|t| w.texts.contains(t.id.as_str())).cloned().collect();
+    if strokes.is_empty() && images.is_empty() && texts.is_empty() {
+        return None;
+    }
+    let bounds = lasso_selection_bounds(strokes.iter(), images.iter(), texts.iter())?;
+    Some(HeftClipboard { strokes, images, texts, bounds })
+}
+
+/// Inhalt der Zwischenablage auf eine Zielseite einfügen (neue IDs, auf Seitenfläche geklemmt).
+/// Ohne `center` wird um +28/+28 Einheiten versetzt eingefügt.
+pub fn paste_clipboard(
+    target_page_id: &str,
+    page_h: f64,
+    clip: &HeftClipboard,
+    center: Option<[f64; 2]>,
+    new_id: &mut dyn FnMut() -> String,
+) -> (Vec<HeftOp>, Selection, Option<BBox>) {
+    let page_h = if page_h.is_finite() && page_h > 0.0 { page_h } else { PAGE_H };
+    let b = &clip.bounds;
+    let (raw_dx, raw_dy) = match center {
+        Some([cx, cy]) if cx.is_finite() && cy.is_finite() => {
+            (cx - (b.min_x + b.max_x) / 2.0, cy - (b.min_y + b.max_y) / 2.0)
+        }
+        _ => (28.0, 28.0),
+    };
+    let clamp = |d: f64, lo: f64, hi: f64, page: f64| {
+        if hi - lo <= page { d.clamp(-lo, page - hi) } else { d.clamp(20.0 - hi, page - 20.0 - lo) }
+    };
+    let dx = clamp(raw_dx, b.min_x, b.max_x, PAGE_W);
+    let dy = clamp(raw_dy, b.min_y, b.max_y, page_h);
+
+    let mut strokes = Vec::with_capacity(clip.strokes.len());
+    for s in &clip.strokes {
+        let mut c = Stroke {
+            id: new_id(),
+            tool: s.tool.clone(),
+            color: s.color.clone(),
+            size: s.size,
+            pts: s.pts.clone(),
+            shape: s.shape.clone(),
+            ..Default::default()
+        };
+        if let Some(op) = s.extra.get("opacity").filter(|v| !v.is_null()) {
+            c.extra.insert("opacity".into(), op.clone());
+        }
+        c.refresh_bounds();
+        c.translate(dx, dy);
+        strokes.push(c);
+    }
+    let mut images = Vec::with_capacity(clip.images.len());
+    for i in &clip.images {
+        let mut c = i.clone();
+        c.id = new_id();
+        c.x = Some(c.x.unwrap_or(0.0) + dx);
+        c.y = Some(c.y.unwrap_or(0.0) + dy);
+        images.push(c);
+    }
+    let mut texts = Vec::with_capacity(clip.texts.len());
+    for t in &clip.texts {
+        let mut c = t.clone();
+        c.id = new_id();
+        c.x = Some(c.x.unwrap_or(0.0) + dx);
+        c.y = Some(c.y.unwrap_or(0.0) + dy);
+        texts.push(c);
+    }
+    let bounds = lasso_selection_bounds(strokes.iter(), images.iter(), texts.iter());
+    let sel = Selection {
+        strokes: strokes.iter().map(|s| s.id.clone()).collect(),
+        images: images.iter().map(|i| i.id.clone()).collect(),
+        texts: texts.iter().map(|t| t.id.clone()).collect(),
+    };
+    let add = |item| HeftOp::Add { page: target_page_id.to_owned(), item };
+    let mut ops = Vec::with_capacity(strokes.len() + images.len() + texts.len());
+    ops.extend(strokes.into_iter().map(|s| add(Item::Stroke(s))));
+    ops.extend(images.into_iter().map(|i| add(Item::Image(i))));
+    ops.extend(texts.into_iter().map(|t| add(Item::Text(t))));
+    (ops, sel, bounds)
+}
+
+/// Farbe aller gewählten Striche und Textfelder ändern (IDs bleiben erhalten).
+pub fn recolor_selection(pg: &HeftPage, sel: &Selection, color: &str) -> Result<Vec<HeftOp>, EditError> {
+    if color.trim().is_empty() {
+        return Err(invalid("Farbe darf nicht leer sein"));
+    }
+    let w = Wanted::of(sel);
+    let mut ops = Vec::with_capacity(w.strokes.len() + w.texts.len());
+    for s in pg.strokes.iter().filter(|s| w.strokes.contains(s.id.as_str()) && s.color.as_deref() != Some(color)) {
+        let mut copy = s.clone();
+        copy.color = Some(color.to_owned());
+        ops.push(HeftOp::Set { page: pg.id.clone(), item: Item::Stroke(copy) });
+    }
+    for t in pg.texts.iter().filter(|t| w.texts.contains(t.id.as_str()) && t.color.as_deref() != Some(color)) {
+        let mut copy = t.clone();
+        copy.color = Some(color.to_owned());
+        ops.push(HeftOp::Set { page: pg.id.clone(), item: Item::Text(copy) });
+    }
+    Ok(ops)
 }
 
 /// `Set` für die gewählten Striche nach `change`; der Rest der Seite bleibt unberührt.

@@ -45,6 +45,12 @@ pub fn heft_is_lasso_body_hit(x: f64, y: f64, bounds: HeftRect, tolerance: f64) 
     lasso::is_lasso_body_hit(x, y, &bbox(&bounds), tolerance)
 }
 
+/// Trifft `(x, y)` die Auswahlfläche, den Drehgriff oder einen der 4 Eckgriffe?
+#[uniffi::export]
+pub fn heft_is_lasso_interactive_hit(x: f64, y: f64, bounds: HeftRect, finger: bool) -> bool {
+    lasso::is_lasso_interactive_hit(x, y, &bbox(&bounds), finger)
+}
+
 /// Was ein Fingertipp im Lasso-Modus bewirkt.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
 pub enum HeftLassoTouch {
@@ -107,6 +113,7 @@ pub fn heft_lasso_resize_factor(
     x: f64,
     y: f64,
     bounds: HeftRect,
+    page_height: f64,
 ) -> f64 {
-    lasso::lasso_resize_factor([anchor_x, anchor_y], [start_x, start_y], start_dist, [x, y], &bbox(&bounds))
+    lasso::lasso_resize_factor([anchor_x, anchor_y], [start_x, start_y], start_dist, [x, y], &bbox(&bounds), page_height)
 }

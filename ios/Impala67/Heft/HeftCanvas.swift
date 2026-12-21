@@ -72,7 +72,10 @@ struct HeftCanvas: UIViewRepresentable {
         c.apply(tools)
         c.applyDensity(density)
         c.setPages(pageIds, revision: revision)
-        if !linked { c.refreshUndoState() }
+        if !linked {
+            c.refreshUndoState()
+            c.refreshClipboardState()
+        }
     }
 
     static func dismantleUIView(_ canvas: PKCanvasView, coordinator: Coordinator) {
@@ -129,7 +132,8 @@ struct HeftCanvas: UIViewRepresentable {
         var lassoSeeds: Set<UInt32> = []
         var lassoImageIds: [(page: String, id: String)] = []
         var lassoTextIds: [(page: String, id: String)] = []
-        static var clipboard: [(stroke: PKStroke, data: HeftStroke, shape: HeftShape?)] = []
+        /// Zähler gegen veraltete async-Abschlüsse nach `clearLasso()` oder neuer Auswahl.
+        var lassoToken: UInt64 = 0
         var papers: [String: HeftPaperView] = [:]
         var inks: [String: HeftInkView] = [:]
         let hold = HoldWatcher(target: nil, action: nil)
@@ -229,7 +233,11 @@ struct HeftCanvas: UIViewRepresentable {
             select.canvasTap.isEnabled = !customTool
             select.canvasHold.isEnabled = !customTool
             if !textOn { endInline() }
-            if !lassoOn { clearLasso() }
+            if !lassoOn {
+                clearLasso()
+            } else if appliedTools?.tool != .lasso {
+                refreshClipboardState()
+            }
             lasso.active = lassoOn
             laser.active = s.tool == .laser
             let pan = canvas.panGestureRecognizer
@@ -284,8 +292,21 @@ struct HeftCanvas: UIViewRepresentable {
             canvas.addGestureRecognizer(lasso.tap)
             lasso.onLasso = { [weak self] polygon in self?.lassoSelect(polygon) }
             lasso.onBegin = { [weak self] in self?.lassoSnapshot() }
-            lasso.onCommit = { [weak self] t in self?.lassoCommit(t) }
+            lasso.onCommit = { [weak self] op in self?.lassoCommit(op) }
+            lasso.onCancel = { [weak self] in
+                guard let self else { return }
+                self.updateInk(hiding: [], only: self.lassoPages())
+            }
             lasso.onClear = { [weak self] in self?.clearLasso() }
+            lasso.pageBounds = { [weak self] rect in
+                guard let self, let topPage = self.pageAt(CGPoint(x: rect.midX, y: rect.minY)) else {
+                    return (originY: 0, height: Self.pageSize.height)
+                }
+                let topOrigin = self.origin(of: topPage)
+                let botPage = self.pageAt(CGPoint(x: rect.midX, y: rect.maxY)) ?? topPage
+                let botOrigin = self.origin(of: botPage)
+                return (originY: topOrigin.y, height: botOrigin.y + self.pageHeight(botPage) - topOrigin.y)
+            }
             canvas.panGestureRecognizer.require(toFail: select.pan)
             select.onSelect = { [weak self] item in self?.link?.selection = item }
             select.onPreview = { [weak self] item, frame in self?.preview(item, frame) }

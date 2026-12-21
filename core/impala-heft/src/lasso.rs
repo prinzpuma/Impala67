@@ -177,6 +177,18 @@ pub fn is_lasso_body_hit(x: f64, y: f64, b: &BBox, tolerance: f64) -> bool {
     x >= b.min_x - tolerance && x <= b.max_x + tolerance && y >= b.min_y - tolerance && y <= b.max_y + tolerance
 }
 
+/// Trifft ein Zeiger irgendeinen interaktiven Teil der Lasso-Auswahl (Rahmenfläche, Drehgriff
+/// oder einen der 4 Eckgriffe)? Verhindert, dass ein Fingertipp auf den äußeren Teil eines
+/// Eckgriffs die Auswahl fälschlich beendet.
+pub fn is_lasso_interactive_hit(x: f64, y: f64, b: &BBox, finger: bool) -> bool {
+    let body_tol = if finger { 20.0 } else { 14.0 };
+    let rot_r = if finger { 24.0 } else { 18.0 };
+    let corner_r = if finger { 22.0 } else { 18.0 };
+    is_lasso_body_hit(x, y, b, body_tol)
+        || hit_lasso_rotate_handle(x, y, b, rot_r)
+        || hit_lasso_handle(x, y, b, corner_r).is_some()
+}
+
 /// Kopien der Striche, 28 Einheiten versetzt (`duplicateLassoStrokes` + `cloneStroke`).
 /// Übernommen werden Werkzeug, Farbe, Dicke, Punkte, Form und `opacity`; `new_id` liefert
 /// die neuen IDs.
@@ -209,8 +221,16 @@ pub fn duplicate_strokes<'a>(
 /// Skalierfaktor beim Ziehen an einem Eckgriff (Lasso-Resize in `heft-input.js`): Projektion
 /// der Zeigerbewegung auf die Diagonale, begrenzt auf 0,15…6 und so, dass die Auswahl auf
 /// der Seite bleibt (mindestens 1, wenn sie schon über den Rand ragt).
-pub fn lasso_resize_factor(anchor: [f64; 2], start: [f64; 2], start_dist: f64, pointer: [f64; 2], bb: &BBox) -> f64 {
+pub fn lasso_resize_factor(
+    anchor: [f64; 2],
+    start: [f64; 2],
+    start_dist: f64,
+    pointer: [f64; 2],
+    bb: &BBox,
+    page_h: f64,
+) -> f64 {
     use crate::doc::{PAGE_H, PAGE_W};
+    let page_h = if page_h.is_finite() && page_h > 0.0 { page_h } else { PAGE_H };
     if !start_dist.is_finite() || start_dist <= 0.0 {
         return 1.0;
     }
@@ -230,7 +250,7 @@ pub fn lasso_resize_factor(anchor: [f64; 2], start: [f64; 2], start_dist: f64, p
         max_factor = max_factor.min(anchor[1] / (anchor[1] - bb.min_y));
     }
     if bb.max_y > anchor[1] {
-        max_factor = max_factor.min((PAGE_H - anchor[1]) / (bb.max_y - anchor[1]));
+        max_factor = max_factor.min((page_h - anchor[1]) / (bb.max_y - anchor[1]));
     }
     let max_factor = max_factor.max(1.0);
     (current / start_dist).min(max_factor).clamp(0.15, 6.0)

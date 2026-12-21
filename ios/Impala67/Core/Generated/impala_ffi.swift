@@ -3881,6 +3881,16 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func heftCommitStrokes(pageId: String, heftPageId: String, add: [HeftStroke], remove: [String]) throws  -> HeftEdit
     
     /**
+     * Gemischte Lasso-Auswahl (Striche, Bilder, Textfelder) in die Kern-Zwischenablage kopieren.
+     */
+    func heftCopyLasso(pageId: String, heftPageId: String, selection: HeftSelection) throws  -> Bool
+    
+    /**
+     * Gemischte Lasso-Auswahl zuerst vollständig kopieren und dann in einem Undo-Schritt löschen.
+     */
+    func heftCutLasso(pageId: String, heftPageId: String, selection: HeftSelection) throws  -> Bool
+    
+    /**
      * Gemischte Lasso-Auswahl in einem Undo-Schritt löschen.
      */
     func heftDeleteLasso(pageId: String, heftPageId: String, selection: HeftSelection) throws  -> HeftEdit
@@ -3915,6 +3925,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Ordner direkt unter `parent_id` (`None`: im Stamm), nach Regal-Reihenfolge.
      */
     func heftFolders(parentId: String?)  -> [HeftFolder]
+    
+    /**
+     * Liegt etwas in der gemeinsamen Heft-Zwischenablage?
+     */
+    func heftHasClipboard()  -> Bool
     
     /**
      * Bytes und MIME-Typ eines Bilds (lädt es bei Bedarf aus Checkpoint bzw. Log nach; Altbilder mit
@@ -3980,6 +3995,16 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Zeilenumbrüchen um (die Schriftmetrik kennt nur die Plattform).
      */
     func heftPageSvg(pageId: String, heftPageId: String, paperInk: String) throws  -> String
+    
+    /**
+     * Inhalt der Zwischenablage auf eine Zielseite einfügen (ein Undo-Schritt).
+     */
+    func heftPasteLasso(pageId: String, heftPageId: String, cx: Double?, cy: Double?) throws  -> HeftLassoSelection?
+    
+    /**
+     * Farbe aller gewählten Striche und Textfelder ändern (IDs bleiben erhalten, ein Undo-Schritt).
+     */
+    func heftRecolorLasso(pageId: String, heftPageId: String, selection: HeftSelection, color: String) throws  -> HeftEdit
     
     /**
      * Speichert das Ergebnis der Handschrift-Erkennung (`stroke_text`) der Plattform `src`
@@ -5503,6 +5528,32 @@ open func heftCommitStrokes(pageId: String, heftPageId: String, add: [HeftStroke
 }
     
     /**
+     * Gemischte Lasso-Auswahl (Striche, Bilder, Textfelder) in die Kern-Zwischenablage kopieren.
+     */
+open func heftCopyLasso(pageId: String, heftPageId: String, selection: HeftSelection)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_heft_copy_lasso(self.uniffiClonePointer(),
+        FfiConverterString.lower(pageId),
+        FfiConverterString.lower(heftPageId),
+        FfiConverterTypeHeftSelection_lower(selection),$0
+    )
+})
+}
+    
+    /**
+     * Gemischte Lasso-Auswahl zuerst vollständig kopieren und dann in einem Undo-Schritt löschen.
+     */
+open func heftCutLasso(pageId: String, heftPageId: String, selection: HeftSelection)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_heft_cut_lasso(self.uniffiClonePointer(),
+        FfiConverterString.lower(pageId),
+        FfiConverterString.lower(heftPageId),
+        FfiConverterTypeHeftSelection_lower(selection),$0
+    )
+})
+}
+    
+    /**
      * Gemischte Lasso-Auswahl in einem Undo-Schritt löschen.
      */
 open func heftDeleteLasso(pageId: String, heftPageId: String, selection: HeftSelection)throws  -> HeftEdit  {
@@ -5581,6 +5632,16 @@ open func heftFolders(parentId: String?) -> [HeftFolder]  {
     return try!  FfiConverterSequenceTypeHeftFolder.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_heft_folders(self.uniffiClonePointer(),
         FfiConverterOptionString.lower(parentId),$0
+    )
+})
+}
+    
+    /**
+     * Liegt etwas in der gemeinsamen Heft-Zwischenablage?
+     */
+open func heftHasClipboard() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_heft_has_clipboard(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -5736,6 +5797,34 @@ open func heftPageSvg(pageId: String, heftPageId: String, paperInk: String)throw
         FfiConverterString.lower(pageId),
         FfiConverterString.lower(heftPageId),
         FfiConverterString.lower(paperInk),$0
+    )
+})
+}
+    
+    /**
+     * Inhalt der Zwischenablage auf eine Zielseite einfügen (ein Undo-Schritt).
+     */
+open func heftPasteLasso(pageId: String, heftPageId: String, cx: Double?, cy: Double?)throws  -> HeftLassoSelection?  {
+    return try  FfiConverterOptionTypeHeftLassoSelection.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_heft_paste_lasso(self.uniffiClonePointer(),
+        FfiConverterString.lower(pageId),
+        FfiConverterString.lower(heftPageId),
+        FfiConverterOptionDouble.lower(cx),
+        FfiConverterOptionDouble.lower(cy),$0
+    )
+})
+}
+    
+    /**
+     * Farbe aller gewählten Striche und Textfelder ändern (IDs bleiben erhalten, ein Undo-Schritt).
+     */
+open func heftRecolorLasso(pageId: String, heftPageId: String, selection: HeftSelection, color: String)throws  -> HeftEdit  {
+    return try  FfiConverterTypeHeftEdit_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_heft_recolor_lasso(self.uniffiClonePointer(),
+        FfiConverterString.lower(pageId),
+        FfiConverterString.lower(heftPageId),
+        FfiConverterTypeHeftSelection_lower(selection),
+        FfiConverterString.lower(color),$0
     )
 })
 }
@@ -26448,6 +26537,30 @@ fileprivate struct FfiConverterOptionTypeHeftLassoHandle: FfiConverterRustBuffer
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeHeftLassoSelection: FfiConverterRustBuffer {
+    typealias SwiftType = HeftLassoSelection?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHeftLassoSelection.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHeftLassoSelection.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeHeftPageData: FfiConverterRustBuffer {
     typealias SwiftType = HeftPageData?
 
@@ -29690,6 +29803,19 @@ public func heftIsLassoBodyHit(x: Double, y: Double, bounds: HeftRect, tolerance
 })
 }
 /**
+ * Trifft `(x, y)` die Auswahlfläche, den Drehgriff oder einen der 4 Eckgriffe?
+ */
+public func heftIsLassoInteractiveHit(x: Double, y: Double, bounds: HeftRect, finger: Bool) -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_heft_is_lasso_interactive_hit(
+        FfiConverterDouble.lower(x),
+        FfiConverterDouble.lower(y),
+        FfiConverterTypeHeftRect_lower(bounds),
+        FfiConverterBool.lower(finger),$0
+    )
+})
+}
+/**
  * Die vier Eckgriffe (tl, tr, bl, br) zum Zeichnen.
  */
 public func heftLassoHandles(bounds: HeftRect) -> [HeftLassoHandle]  {
@@ -29702,7 +29828,7 @@ public func heftLassoHandles(bounds: HeftRect) -> [HeftLassoHandle]  {
 /**
  * Skalierfaktor beim Ziehen am Griff: 0,15…6 und so, dass die Auswahl auf der Seite bleibt.
  */
-public func heftLassoResizeFactor(anchorX: Double, anchorY: Double, startX: Double, startY: Double, startDist: Double, x: Double, y: Double, bounds: HeftRect) -> Double  {
+public func heftLassoResizeFactor(anchorX: Double, anchorY: Double, startX: Double, startY: Double, startDist: Double, x: Double, y: Double, bounds: HeftRect, pageHeight: Double) -> Double  {
     return try!  FfiConverterDouble.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_heft_lasso_resize_factor(
         FfiConverterDouble.lower(anchorX),
@@ -29712,7 +29838,8 @@ public func heftLassoResizeFactor(anchorX: Double, anchorY: Double, startX: Doub
         FfiConverterDouble.lower(startDist),
         FfiConverterDouble.lower(x),
         FfiConverterDouble.lower(y),
-        FfiConverterTypeHeftRect_lower(bounds),$0
+        FfiConverterTypeHeftRect_lower(bounds),
+        FfiConverterDouble.lower(pageHeight),$0
     )
 })
 }
@@ -30521,10 +30648,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_heft_is_lasso_body_hit() != 37787) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_heft_is_lasso_interactive_hit() != 44574) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_heft_lasso_handles() != 29308) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_func_heft_lasso_resize_factor() != 62162) {
+    if (uniffi_impala_ffi_checksum_func_heft_lasso_resize_factor() != 44051) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_heft_lasso_resize_start_dist() != 25306) {
@@ -31070,6 +31200,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_commit_strokes() != 52185) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_heft_copy_lasso() != 26329) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_heft_cut_lasso() != 38228) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_delete_lasso() != 32325) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -31089,6 +31225,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_folders() != 41098) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_heft_has_clipboard() != 14541) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_image_data() != 54123) {
@@ -31125,6 +31264,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_page_svg() != 25974) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_heft_paste_lasso() != 25289) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_heft_recolor_lasso() != 17101) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_record_ocr() != 18707) {
