@@ -102,6 +102,17 @@
 	--ic-red: #cf8282;
 	--ic-teal: #72b0ad;
 
+	/* Fachfarben (home-lernzeit.js subjectColor): nur Flächen, nie Schrift; 0 = ohne Fach */
+	--fach-0: #8b8b96;
+	--fach-1: #5a92f0;
+	--fach-2: #e2a33c;
+	--fach-3: #b482ea;
+	--fach-4: #35b5a6;
+	--fach-5: #ea7291;
+	--fach-6: #93bd4b;
+	--fach-7: #58bfe0;
+	--fach-8: #dc8560;
+
 	/* Ebenen (z-index) – nur diese Werte verwenden */
 	--z-menu: 40;          /* Seiten-/Modell-/Kontextmenüs */
 	--z-editor-pop: 400;   /* Slash-, Block- und Mathe-Menüs im Editor */

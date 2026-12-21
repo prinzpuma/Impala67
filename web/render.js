@@ -25,9 +25,9 @@ import { HEFT } from "./heft.js";
 import { LERNZEIT } from "./lernzeit.js";
 import { SCHULNOTEN } from "./schulnoten.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
-import { homeViewHtml, hydrateHome } from "./home-view.js";
+import { HOME_SHEETS, homeViewHtml, hydrateHome } from "./home-view.js";
 import { HOME_ARTICLE } from "./home-article.js";
-import { FACH } from "./fach.js";
+import { FACH, KNOWN_SUBJECTS } from "./fach.js";
 import { canGoBack, canGoForward } from "./nav-history.js";
 import { BACKUP } from "./backup-status.js";
 import { isConflictPage, loadPendingConflicts, openConflictResolver, resolveConflict } from "./conflict-flow.js";
@@ -882,7 +882,11 @@ function renderHome(main) {
 	// Scroll-Anker: als Funktion übergeben, weil .home beim Rebuild ersetzt werden kann.
 	const restoreScroll = U.scrollAnchor(() => main.querySelector(".home") || main);
 	const nonConflict = STATE.activePages().filter((p) => !isConflictPage(p));
-	const last = nonConflict.slice().sort(U.byNewest)[0];
+	// Fach nur, wenn es wirklich erkannt ist (sonst käme der Arbeitsbereich als „Fach“ aufs Blatt).
+	const sheets = nonConflict.slice().sort(U.byNewest).slice(0, HOME_SHEETS).map((page) => {
+		const name = STATE.pageSubject(page.id)?.name;
+		return { page, subject: KNOWN_SUBJECTS.includes(name) ? name : "" };
+	});
 	const now = new Date();
 	const lzTotals = LERNZEIT.totalsByDay?.() || null;
 	const lz = (LERNZEIT.statsForHome && (lzTotals ? LERNZEIT.statsForHome(lzTotals) : LERNZEIT.statsForHome())) || { goalPct: 0 };
@@ -890,17 +894,16 @@ function renderHome(main) {
 	const homeHtml = homeViewHtml({
 		greeting: CORE.greeting(now.getHours()),
 		name: ((S.settings || {}).homeUserName || "").trim(),
-		dateLine: now.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }),
 		conflictCount: loadPendingConflicts().length,
 		backup: BACKUP.homeHint(),
-		last,
+		sheets,
 		favPages: STATE.favoritePages().filter((p) => !isConflictPage(p)),
 		study: STATE.studySnapshot(null).counts,
 		cards: STATE.activeCards(),
-		todaySeconds: lz.todaySeconds,
-		week: LERNZEIT.weekData(0, lzTotals),
+		weekSeconds: LERNZEIT.weekData(0, lzTotals).reduce((sum, x) => sum + x.seconds, 0),
 		goalMin: LERNZEIT.weekGoalMinutes(),
 		streak: lz.streakDays || 0,
+		timeOpen: homeFoldOpen("time", false),
 		analysisHtml: la ? '<section class="la">' + homeFold("insights", la.summary, la.body, false) + "</section>" : "",
 		articleHtml: HOME_ARTICLE.homeHtml(),
 	});

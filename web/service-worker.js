@@ -46,6 +46,7 @@ const APP_FILES = [
 	"./icon.svg",
 	"./main.js",
 	"./app-badge.js",
+	"./home-lernzeit.js",
 	"./home-view.js",
 	"./home-article.js",
 	"./chat-start.js",

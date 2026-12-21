@@ -219,6 +219,108 @@ pub fn totals_by_day(
     groups.into_iter().map(|(key, list)| (key, merged_seconds(&list))).collect()
 }
 
+/// Abschnitte ab dieser Länge am Stück sind Aufzeichnungsfehler (Fenster über Nacht offen,
+/// alte Fassungen ohne Leerlauf-Erkennung) und bleiben aus der Tagesansicht heraus.
+pub const MAX_PHASE_MS: i64 = 4 * 60 * 60 * 1000;
+/// Kürzere Lücken im selben Fach zählen in der Anzeige als eine Phase.
+const PHASE_JOIN_MS: i64 = 5 * 60 * 1000;
+const DAY_MS: i64 = 86_400_000;
+
+/// Zusammenhängende Lernphase eines Tages; `start`/`end` in Minuten seit Mitternacht (Ortszeit).
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct StudyPhase {
+    pub start: f64,
+    pub end: f64,
+    /// Reine Lernzeit in Minuten (ohne überbrückte Lücken).
+    pub minutes: f64,
+    pub subject: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct StudyDay {
+    pub day: String,
+    pub minutes: f64,
+    pub phases: Vec<StudyPhase>,
+}
+
+/// Lernphasen der letzten `count` Tage (ältester zuerst, letzter = heute): an Mitternacht
+/// geteilt, gleichzeitige Abschnitte mehrerer Geräte zählen nur einmal.
+pub fn study_days(
+    sessions: &[LearningSessionData],
+    live: Option<&LearningSessionData>,
+    now_ms: i64,
+    count: u32,
+    zone: &dyn LocalZone,
+) -> Vec<StudyDay> {
+    let count = i64::from(count);
+    let first = Timestamp(now_ms).local_days(zone) - count + 1;
+    // Je Tag: (Beginn, Ende, Fach) in Millisekunden seit Mitternacht
+    let mut raw: Vec<Vec<(i64, i64, Option<&str>)>> = vec![Vec::new(); count.max(0) as usize];
+
+    let stored = sessions.iter().filter(|s| live.is_none_or(|l| l.id != s.id));
+    for s in stored.chain(live) {
+        let subject = s.subject.as_deref().filter(|x| !x.is_empty());
+        let mut add = |start: i64, end: i64| {
+            if end <= start || end - start > MAX_PHASE_MS {
+                return;
+            }
+            let mut from = Timestamp(start).local_millis(zone);
+            let to = from + (end - start);
+            while from < to {
+                let day = from.div_euclid(DAY_MS);
+                let midnight = day * DAY_MS;
+                let stop = to.min(midnight + DAY_MS);
+                if let Some(list) = usize::try_from(day - first).ok().and_then(|i| raw.get_mut(i)) {
+                    list.push((from - midnight, stop - midnight, subject));
+                }
+                from = stop;
+            }
+        };
+        if s.segments.is_empty() {
+            if let Some(start) = parse_ms(&s.started_at) {
+                add(start, start + s.duration_seconds as i64 * 1000);
+            }
+        } else {
+            for seg in &s.segments {
+                if let (Some(start), Some(end)) = (parse_ms(&seg.started_at), parse_ms(&seg.ended_at)) {
+                    add(start, end);
+                }
+            }
+        }
+    }
+
+    let min = |ms: i64| ms as f64 / 60_000.0;
+    raw.into_iter()
+        .enumerate()
+        .map(|(i, mut list)| {
+            list.sort_small_by_key(|&(start, _, _)| start);
+            let mut phases: Vec<StudyPhase> = Vec::new();
+            let (mut covered, mut total) = (0, 0);
+            for (start, end, subject) in list {
+                let start = start.max(covered);
+                if end <= start {
+                    continue;
+                }
+                total += end - start;
+                match phases.last_mut() {
+                    Some(p) if p.subject.as_deref() == subject && start - covered < PHASE_JOIN_MS => {
+                        p.end = min(end);
+                        p.minutes += min(end - start);
+                    }
+                    _ => phases.push(StudyPhase {
+                        start: min(start),
+                        end: min(end),
+                        minutes: min(end - start),
+                        subject: subject.map(str::to_owned),
+                    }),
+                }
+                covered = end;
+            }
+            StudyDay { day: day_key_of(first + i as i64), minutes: min(total), phases }
+        })
+        .collect()
+}
+
 /// Die 7 Tage der Woche (Montag bis Sonntag) als Sekunden-Array.
 pub fn week_data(totals: &HashMap<String, u64>, now_ms: i64, week_offset: i32, zone: &dyn LocalZone) -> [u64; 7] {
     let today_days = Timestamp(now_ms).local_days(zone);
@@ -639,6 +741,38 @@ mod tests {
         assert_eq!(HomeNudge::GoalReached.message(), " Das Wochenziel hast du schon geschafft.");
         assert_eq!(HomeNudge::TodayProgress { minutes: 25 }.message(), " Heute schon 25 Min gelernt.");
         assert_eq!(HomeNudge::TodayProgress { minutes: 90 }.message(), " Heute schon 1 h 30 gelernt.");
+    }
+
+    #[test]
+    fn lernphasen_je_tag() {
+        let session = |id: &str, subject: &str, from: &str, to: &str| LearningSessionData {
+            id: id.into(),
+            started_at: from.into(),
+            ended_at: Some(to.into()),
+            duration_seconds: 1,
+            segments: vec![TimeSegment { started_at: from.into(), ended_at: to.into() }],
+            category: "notes".into(),
+            subject: Some(subject.into()),
+            subject_source: None,
+            source_id: None,
+        };
+        let list = [
+            session("a", "Mathematik", "2026-11-06T23:30:00Z", "2026-11-07T00:30:00Z"), // über Mitternacht
+            session("b", "Physik", "2026-11-07T00:20:00Z", "2026-11-07T00:40:00Z"),     // zweites Gerät, überlappt
+            session("c", "Physik", "2026-11-07T00:43:00Z", "2026-11-07T00:53:00Z"),     // kurze Lücke: gleiche Phase
+            session("d", "Physik", "2026-11-07T02:00:00Z", "2026-11-07T12:00:00Z"),     // Dauerläufer: entfällt
+            session("e", "Physik", "2026-11-07T10:00:00Z", "2026-11-07T10:10:00Z"),
+        ];
+        let live = session("e", "Physik", "2026-11-07T10:00:00Z", "2026-11-07T10:30:00Z");
+        let now = parse_ms("2026-11-07T12:00:00Z").unwrap();
+        let days = study_days(&list, Some(&live), now, 2, &0i64);
+        assert_eq!(days.iter().map(|d| d.day.as_str()).collect::<Vec<_>>(), ["2026-11-06", "2026-11-07"]);
+        assert_eq!(days[0].minutes, 30.0);
+        assert_eq!(days[1].minutes, 80.0);
+        let phases: Vec<_> = days[1].phases.iter().map(|p| (p.start, p.end, p.minutes)).collect();
+        assert_eq!(phases, [(0.0, 30.0, 30.0), (30.0, 53.0, 20.0), (600.0, 630.0, 30.0)]);
+        // Ortszeit entscheidet über den Tag: +60 Min schiebt den Beginn auf 0:30 am 7.
+        assert_eq!(study_days(&list, None, now, 2, &60i64)[0].minutes, 0.0);
     }
 
     #[test]

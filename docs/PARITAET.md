@@ -117,6 +117,8 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Karten: Tabs Stapel/Browser/Statistik/Archiv | 🟡 | 🟡 Kopf/Menü |
 | Speichern verlangt Vorderseite | 🟡 | 🟡 |
 | Lernansicht: Selbsteinschätzung, Tastatur ␣/1–4 | ❌ | prüfen |
+| Startseite: zuletzt bearbeitete Seiten als Blätter in einer Mappe, Wendekarte „Weißt du's noch?“, füllt das Fenster | ❌ | ❌ |
+| Startseite: aufklappbare Lernzeit-Karte mit Tagesuhr (Stunden, Fächer) und 8-Wochen-Landschaft als Tagesauswahl | ❌ | ❌ |
 | Lernanalyse (Statistik-Tab, Startseite), Wochenziel-Prognose | ✅ | ❌ |
 | Beta-Lernfunktionen / Experimente (Hinweise, Quiz, Variation, Fehler-Detektor, Pre-Testing, Wissenslücken) | ❌ Platzhalter | ❌ teilweise |
 | Pausen-Erinnerung (Logik) | prüfen | 🟡 nur Schalter |

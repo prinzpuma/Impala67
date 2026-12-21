@@ -67,7 +67,7 @@ button, .row, .tab, .tabchip, .navbtn, .lib-card, .cal-day, .deck-row, .menu-ite
 #main.bm-enter :is(.hv, .anki-page, .lib-docs) > *:nth-child(3) { animation-delay: 80ms }
 #main.bm-enter :is(.hv, .anki-page, .lib-docs) > *:nth-child(n+4) { animation-delay: 120ms }
 #main.bm-enter :is(.hv-goalbar, .la-meter, .lz-progress, .lz-subject-track) i { transform-origin: left; animation: bm-grow-x .9s var(--ease-spring) .15s both }
-#main.bm-enter :is(.hv-bar, .lz-bar-col) i { transform-origin: bottom; animation: bm-grow-y .8s var(--ease-spring) .1s both }
+#main.bm-enter .lz-bar-col i { transform-origin: bottom; animation: bm-grow-y .8s var(--ease-spring) .1s both }
 
 /* Morph-Hülle (wandert von der angeklickten Fläche zur neuen Ansicht) */
 .bm-ghost { position: fixed; z-index: 9000; pointer-events: none; margin: 0; contain: strict }

@@ -292,6 +292,12 @@ export const LERNZEIT = (() => {
 		const live = currentAsSession();
 		return CORE.lzTotalsByDay(sessions, live);
 	}
+	// Lernphasen der letzten `count` Tage (heute zuletzt) mit Uhrzeit und Fach für die Startseite.
+	function studyDays(count) {
+		const since = new Date(Date.now() - (count + 1) * 864e5).toISOString();
+		const recent = activeSessions().filter((s) => String(s.endedAt || s.startedAt || "") >= since);
+		return CORE.lzStudyDays(recent, currentAsSession(), Date.now(), count);
+	}
 	function totalForDay(key) {
 		const totals = totalsByDay();
 		return totals[key] || 0;
@@ -398,6 +404,7 @@ export const LERNZEIT = (() => {
 		mergedSeconds,
 		totalForDay,
 		totalsByDay,
+		studyDays,
 		weekData,
 		streakDays,
 		weekGoalMinutes,

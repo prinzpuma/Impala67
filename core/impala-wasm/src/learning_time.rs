@@ -29,6 +29,20 @@ pub fn lz_totals_by_day(sessions: &JsValue, live: &JsValue) -> Result<JsValue, J
     Ok(to_js(&serde_json::to_value(totals).unwrap_or(Value::Null)))
 }
 
+/// Lernphasen der letzten `count` Tage: `[{ day, minutes, phases: [{ start, end, minutes, subject }] }]`.
+#[wasm_bindgen(js_name = lzStudyDays)]
+pub fn lz_study_days(sessions: &JsValue, live: &JsValue, now_ms: f64, count: u32) -> Result<JsValue, JsError> {
+    let val = from_js(sessions).map_err(|e| JsError::new(&e))?;
+    let list: Vec<LearningSessionData> = serde_json::from_value(val).map_err(|e| JsError::new(&e.to_string()))?;
+    let live_data: Option<LearningSessionData> = if live.is_null() || live.is_undefined() {
+        None
+    } else {
+        from_js(live).ok().and_then(|v| serde_json::from_value(v).ok())
+    };
+    let days = learning_time::study_days(&list, live_data.as_ref(), now_ms as i64, count, &browser_zone());
+    Ok(to_js(&serde_json::to_value(days).unwrap_or(Value::Null)))
+}
+
 /// Die 7 Tage der Woche (Mo–So) als Sekunden-Array.
 #[wasm_bindgen(js_name = lzWeekData)]
 pub fn lz_week_data(totals: &JsValue, now_ms: f64, week_offset: i32) -> Result<JsValue, JsError> {
