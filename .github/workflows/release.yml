@@ -1,9 +1,6 @@
 name: Release & Android APK veröffentlichen
 
 on:
-  push:
-    tags:
-      - 'v*.*.*'
   workflow_dispatch:
     inputs:
       release_type:
@@ -65,27 +62,22 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          if [ "${{ github.event_name }}" = "push" ]; then
-            TAG="${GITHUB_REF_NAME}"
-            VERSION="${TAG#v}"
+          EXISTING_TAGS=$(git ls-remote --tags origin "refs/tags/v*" | awk '{print $2}' | sed 's#refs/tags/##')
+          TYPE="${{ github.event.inputs.release_type }}"
+          if [ "$TYPE" = "manual" ]; then
+            VERSION="${{ github.event.inputs.manual_version }}"
+            if [ -z "$VERSION" ]; then
+              echo "::error::Manuelle Version darf nicht leer sein."
+              exit 1
+            fi
           else
-            EXISTING_TAGS=$(git ls-remote --tags origin "refs/tags/v*" | awk '{print $2}' | sed 's#refs/tags/##')
-            TYPE="${{ github.event.inputs.release_type }}"
-            if [ "$TYPE" = "manual" ]; then
-              VERSION="${{ github.event.inputs.manual_version }}"
-              if [ -z "$VERSION" ]; then
-                echo "::error::Manuelle Version darf nicht leer sein."
-                exit 1
-              fi
-            else
-              # Vom neuesten Release-Tag aus weiterzählen (package.json bleibt im Repository unverändert).
-              VERSION=$(node .github/scripts/version-from-tags.mjs next "$TYPE")
-            fi
-            TAG="v$VERSION"
-            if ! echo "$EXISTING_TAGS" | grep -qx "$TAG"; then
-              git tag -a "$TAG" "$GITHUB_SHA" -m "Impala67 $TAG"
-              git push origin "$TAG"
-            fi
+            # Vom neuesten Release-Tag aus weiterzählen (package.json bleibt im Repository unverändert).
+            VERSION=$(node .github/scripts/version-from-tags.mjs next "$TYPE")
+          fi
+          TAG="v$VERSION"
+          if ! echo "$EXISTING_TAGS" | grep -qx "$TAG"; then
+            git tag -a "$TAG" "$GITHUB_SHA" -m "Impala67 $TAG"
+            git push origin "$TAG"
           fi
 
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"

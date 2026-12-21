@@ -1,6 +1,6 @@
 # Regeln für Arbeiten am Rust-Kern (`core/`)
 
-Gilt für alle, die ein Crate unter `core/` schreiben (auch Subagents). Projektweite Regeln: `AGENTS.md`, `CLAUDE.md`, Plan: `docs/NATIV-PLAN.md`.
+Gilt, wenn ein Crate neu entsteht oder JS-Logik in den Kern umzieht. Für gewöhnliche Änderungen reicht `core/AGENTS.md`. Projektweite Regeln: `AGENTS.md`, `CLAUDE.md`, Plan: `docs/NATIV-PLAN.md`.
 
 ## Ziel
 Die ganze Nicht-UI-Logik liegt im Rust-Kern; die PWA nutzt ihn als WASM, Android und iPad über UniFFI (`impala-ffi`). DOM, Eingabe-Ereignisse und Rendering bleiben in den Oberflächen. Neue Logik kommt direkt hierher, nicht erst nach JS.
@@ -20,7 +20,7 @@ Die ganze Nicht-UI-Logik liegt im Rust-Kern; die PWA nutzt ihn als WASM, Android
 - Kommentare und Doku auf **Deutsch**, knapp, im Stil von `core/impala-sync/src/`. `rustfmt` (Konfiguration `core/rustfmt.toml`).
 - Öffentliche API klein und klar halten (spätere UniFFI-Grenze: grobe Aufrufe, einfache Typen, wenig Hin und Her).
 
-## Ablauf im Repo
+## Ablauf im Repo (nur für Subagents, die parallel an je einem Crate arbeiten)
 - Nur in deinem eigenen Crate `core/impala-<name>/` und deinen Skripten `core/tools/*-<name>*.mjs` arbeiten. **Nicht** ändern: `web/`, `test/`, `core/Cargo.toml` (Workspace), andere Crates (Ausnahme: ausdrücklich erlaubt). Abhängigkeiten nur in der eigenen `Cargo.toml`.
 - **Nicht committen, nicht pushen** – das macht der Orchestrator. Parallel arbeiten andere Agenten in anderen Crates; `cargo` sperrt das gemeinsame `core/target` kurz, das ist normal.
 - Prüfen: `cd core && cargo test -p impala-<name>` und `cargo clippy -p impala-<name> --all-targets -- -D warnings` müssen grün sein, `cargo fmt -p impala-<name>`.

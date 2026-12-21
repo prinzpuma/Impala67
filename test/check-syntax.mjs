@@ -1,35 +1,36 @@
+import { execFile } from "node:child_process";
 import { readdir } from "node:fs/promises";
+import { availableParallelism } from "node:os";
 import { join } from "node:path";
-import { spawnSync } from "node:child_process";
+import { promisify } from "node:util";
 
 const TARGET_DIRS = ["web", "server"];
-let checked = 0;
-let errors = 0;
+const run = promisify(execFile);
 
-async function scan(dir) {
-	const entries = await readdir(dir, { withFileTypes: true });
-	for (const entry of entries) {
-		const fullPath = join(dir, entry.name);
-		if (entry.isDirectory()) {
-			await scan(fullPath);
-		} else if (entry.isFile() && entry.name.endsWith(".js")) {
-			checked++;
-			const res = spawnSync(process.execPath, ["--check", fullPath], { stdio: "pipe", encoding: "utf8" });
-			if (res.status !== 0) {
-				console.error(`Syntax error in ${fullPath}:\n${res.stderr || res.stdout}`);
-				errors++;
-			}
-		}
+const files = [];
+for (const dir of TARGET_DIRS) {
+	for (const entry of await readdir(dir, { withFileTypes: true, recursive: true })) {
+		if (entry.isFile() && entry.name.endsWith(".js")) files.push(join(entry.parentPath, entry.name));
 	}
 }
 
-for (const dir of TARGET_DIRS) {
-	await scan(dir);
+// Mehrere Prüfungen gleichzeitig: `node --check` nimmt nur eine Datei je Aufruf.
+const queue = [...files];
+let errors = 0;
+async function worker() {
+	for (let file = queue.pop(); file; file = queue.pop()) {
+		try {
+			await run(process.execPath, ["--check", file]);
+		} catch (e) {
+			console.error(`Syntax error in ${file}:\n${e.stderr || e.message}`);
+			errors++;
+		}
+	}
 }
+await Promise.all(Array.from({ length: Math.min(8, availableParallelism()) }, worker));
 
 if (errors > 0) {
-	console.error(`Found ${errors} syntax error(s) across ${checked} files.`);
+	console.error(`Found ${errors} syntax error(s) across ${files.length} files.`);
 	process.exit(1);
-} else {
-	console.log(`All ${checked} JavaScript files passed syntax check.`);
 }
+console.log(`All ${files.length} JavaScript files passed syntax check.`);

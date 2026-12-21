@@ -1,0 +1,9 @@
+# Nur für die Codesuche (rg und die Suche der KI-Agenten), nicht für Git:
+# erzeugte Dateien und Testdaten, die Treffer überfluten. Trotzdem durchsuchen: rg --no-ignore
+web/core/
+ios/Bindings/
+ios/Impala67/Core/Generated/
+android/app/src/main/java/uniffi/
+core/*/tests/golden/
+package-lock.json
+core/Cargo.lock

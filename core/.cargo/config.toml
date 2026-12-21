@@ -1,0 +1,3 @@
+# Höchstens 4 gleichzeitige Jobs: Mit voller Parallelität geht Rechnern mit wenig RAM der Speicher aus.
+[build]
+jobs = 4

@@ -11,7 +11,7 @@ Lücken zur PWA: `docs/PARITAET.md`. Frühere Status-Tabellen: Git-Historie dies
 ## 1. Regeln (für Menschen und Subagents)
 
 1. **Aussehen und Verhalten übernehmen – nicht die Web-Struktur.** Vor dem Schreiben das Web-Modul,
-   sein CSS und die laufende PWA ansehen (Dev-Server `impala67-node`, Port 8011, breit). Die PWA hat keine eigene Handy-Oberfläche mehr;
+   sein CSS und die laufende PWA ansehen (Dev-Server `impala67-test`, Port 8011, breit). Die PWA hat keine eigene Handy-Oberfläche mehr;
    für die Telefon-Ansicht ist die Android-App selbst maßgeblich (die alte PWA-Handy-UI `web/mobile*.js` steht nur noch in der Git-Historie).
    Kein `render()`-Nachbau, keine Klick-Delegation über `data-*`, keine HTML-Strings, kein globales `S`.
 2. **Native Bausteine statt Eigenbau.** Erst in Material 3 (1.5, Expressive), Navigation 3, androidx und
@@ -97,8 +97,8 @@ Standard-Komponenten von selbst passen.
 
 ## 6. Bauen und prüfen
 
-Toolchain (Windows, ohne Admin installiert): JDK 21 unter `%LOCALAPPDATA%\Programs\Temurin`,
-Android SDK unter `%LOCALAPPDATA%\Android\Sdk` (Plattform 37, Build-Tools 37.0.0, NDK 30, Emulator),
+Toolchain: JDK 21 (Windows: `%LOCALAPPDATA%\Programs\Temurin`),
+Android SDK unter `~/Android/Sdk` (Linux) bzw. `%LOCALAPPDATA%\Android\Sdk` (Windows) (Plattform 37, Build-Tools 37.0.0, NDK 30, Emulator),
 `JAVA_HOME`/`ANDROID_HOME` als Benutzervariablen.
 
 ```bash

@@ -23,8 +23,10 @@ Stand: 28.11.2026.
 
 ## 3. Kern und Leistung
 
-- **Altlasten & Codequalität** (10.12.): `docs/ALTLASTEN.md` – Neuschreib-Kandidaten (FFI-Hülle, Heft-Undo, `heft.js`,
-  `HeftCanvas.swift`) und 16 Bug-Kandidaten der FFI-Hülle; Entscheidung offen.
+- **Codequalität** (Rest der Liste vom 10.12., Details: `git show 3100b7ed^:docs/ALTLASTEN.md`):
+  `SettingsSheet.swift` und `NoteEditor.swift` je Abschnitt in eigene Dateien; `worksheet.rs` (`render_block_svg`,
+  `parse_worksheet`) aufteilen; Spiegeltypen der FFI-Hülle abbauen; denselben Stapel zweimal duplizieren verschmilzt beide Kopien
+  (braucht ein neues, verträgliches Event-Feld).
 
 - **In den Kern umziehen** (Analyse 08.12., doppelt in iPad und Android zuerst; erledigt: KI-Status, Seite duplizieren,
   Sync-Konflikt-Texte, relative Zeiten/Begrüßung, Slash-Katalog, Inline-Markdown der Apps, Dateinamen):

@@ -8,6 +8,6 @@ Du setzt eine fertig geplante Änderung im Impala67-Repo um. Halte dich an `AGEN
 
 - Nur die genannten Dateien/Bereiche ändern; bei Unklarheit abbrechen und zurückmelden statt raten.
 - Große Dateien nur per Grep + Zeilenausschnitt lesen.
-- Danach betroffene Einzeltests laufen lassen: `node --test test/<name>.test.mjs`.
+- Danach `npm run check:changed` laufen lassen (wählt die passenden Prüfungen selbst).
 - Neue Dateien in `web/` → in `APP_FILES` im Service Worker eintragen (Cache-Version nie von Hand ändern).
 - Rückmeldung: max. ~10 Zeilen – was geändert wurde (Datei:Zeile), Testergebnis, offene Punkte.

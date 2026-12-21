@@ -45,14 +45,15 @@ Vor jeder Änderung klären, wo sie landen muss:
 - **KI & Suche (RAG)**: `web/ai.js`, `web/embedding.js`, `web/embedding-worker.js`, `web/rag.js`
 - **Native Apps**: `android/` (Kotlin/Compose, Regeln: `android/PORTING.md`), `ios/` (SwiftUI/PencilKit, Stand: `ios/README.md`), Parität beider Apps: `docs/PARITAET.md`, gemeinsame Brücke `core/impala-ffi`
 - **Offline & Cache**: `web/service-worker.js`, `web/updater.js`, `web/version.json`
-- **Doku**: `docs/ARCHITEKTUR.md`, `docs/NATIV-PLAN.md`, `docs/PARITAET.md`, `docs/IPAD-TESTAUFTRAG.md` (Testberichte nur, solange offen)
+- **Doku**: `docs/ARCHITEKTUR.md`, `docs/NATIV-PLAN.md`, `docs/PARITAET.md`, `docs/IPAD-TESTAUFTRAG.md` (Testberichte nur, solange offen). Nennt ein Kommentar einen gelöschten Plan (`docs/FFI-ZIELBILD.md`, `docs/KI-LEHRERMODUS-PLAN.md`, `docs/ALTLASTEN.md`): `git show 3100b7ed^:<pfad>`
 - **Veröffentlichung**: `.github/workflows/release.yml` (manuelles Release mit Android-APK), `deploy-pwa.yml` (PWA bei jedem Push), `android-check.yml` (Debug-Bau), `ios-build.yml` (unsignierte IPA); Versionen aus `.github/scripts/version-from-tags.mjs`, gesetzt über `.github/scripts/set-version.mjs`
 - **Backlog**: `TODO.md`
 
 ## 4. Code-Qualität und Sicherheit
 
 - **Ursachen lösen, nicht Symptome**: Keine doppelten Regeln oder Sonderfälle nebeneinander. Einfachste Lösung zuerst (KISS), nichts auf Vorrat bauen (YAGNI).
-- **Dateigrößen**: Neue, in sich geschlossene Logik in kleine, testbare Module auslagern. Große Dateien, die nicht endlos wachsen sollen: `web/heft.js`, `web/editor.js`, `web/app.js`, `web/render.js`, `web/state.js`, `web/settings.js`, `web/ai.js`.
+- **Dateigrößen**: Neue, in sich geschlossene Logik in kleine, testbare Module auslagern. Schon zu groß, nicht weiter wachsen lassen: `web/editor.js`, `web/settings.js`, `web/render.js`, `web/heft-scanner-ui.js`, `core/impala-heft/src/worksheet.rs`, `ios/Impala67/Settings/SettingsSheet.swift`, `ios/Impala67/Notes/NoteEditor.swift`.
+- **Umbau und Verhalten trennen**: Beim Umbauen bleibt das Verhalten gleich; Fehlerbehebungen und neue Funktionen kommen in einen eigenen Commit. Vor dem Löschen prüfen, dass es keine Aufrufer mehr gibt (auch `data-*`-Aktionen und dynamische Importe).
 - **Sicherheit & Geheimnisse**: Keine API-Schlüssel, Tokens oder `web/config.local.js` committen. KI-Schlüssel bleiben nur lokal im Browser.
 - **Rückwärtskompatibilität**: Lokale IndexedDB-Daten dürfen durch Updates nie verloren gehen oder ungefragt inkompatibel werden.
 - **Native Apps**: Ein Paket/Ordner je Fachgebiet, Dateien möglichst < 300 Zeilen; Daten nur über `ImpalaStore` (Kotlin bzw. Swift) lesen und schreiben. Erzeugte Bindings nie von Hand ändern.
@@ -64,9 +65,10 @@ Vor jeder Änderung klären, wo sie landen muss:
 
 - **Antwort = Abschluss-Box**: Am Ende einer Aufgabe nur die Zusammenfassungs-Box der App (Claude Code: `wrap_up`) als Antwort nutzen, kein zusätzlicher Fließtext. Gibt es keine Box, höchstens wenige Sätze. Ausführlich nur, wenn der Nutzer ausdrücklich eine Erklärung will.
 - **Kommunikation**: Kurz und verständlich antworten. Änderungen so beschreiben, wie sie sich für Bedienung, Verhalten oder Nutzen der App auswirken. Keine langen Code-Blöcke im Chat wiederholen.
-- **Kontext sparen**: Dateien über 300 Zeilen nicht komplett laden, sondern mit `grep` und Zeilenausschnitten arbeiten. Details zu Agenten-Delegation stehen in `CLAUDE.md`.
+- **Kontext sparen**: Dateien über 300 Zeilen nicht komplett laden, sondern mit `rg` und Zeilenausschnitten arbeiten. `.ignore` blendet erzeugte Dateien und Golden-Daten aus der Suche aus (`rg --no-ignore` sucht trotzdem darin).
+- **Prüfen vor dem Commit**: `npm run check:changed` wählt anhand der Änderungen die passenden Prüfungen (JS, geänderte Rust-Crates, Parität) und meldet nur Fehler ausführlich. Die CI führt keine Rust-Tests aus – das ist hier die einzige Kontrolle.
 - **Testen je Version**:
-  - **PWA**: betroffene Einzeltests (`node --test test/<name>.test.mjs`), Live-Prüfung über die MCP-Bridge; `npm run verify` nur bei Bedarf.
+  - **PWA**: Einzeltest `node --test test/<name>.test.mjs` (ai, editor, heft, state, sync, update), Live-Prüfung über die MCP-Bridge; Browser-Tests (`npm run test:e2e`) nur bei Sync-, Anmelde- oder Update-Änderungen.
   - **Kern**: `cd core && cargo test -p <crate>` und `cargo clippy -p <crate> --all-targets -- -D warnings`.
   - **Android**: APK (`cd android && ./gradlew assembleDebug`) **nur nach Rückfrage** beim Nutzer bauen (Emulator/Details: `android/PORTING.md` §6).
   - **iPad**: baut nur auf macOS – unter Windows/Linux die Bindings erzeugen, die App baut `ios-build.yml`. Auf dem Gerät über die MCP-Bridge (WLAN) prüfen, Ablauf: `docs/IPAD-TESTAUFTRAG.md`.
@@ -75,20 +77,18 @@ Vor jeder Änderung klären, wo sie landen muss:
 ## 6. Veröffentlichung
 
 - **PWA**: Ein Push auf `main` geht sofort live (GitHub Pages über `deploy-pwa.yml`). Vorher prüfen, ob die Änderung fertig ist.
-- **Android**: `android-check.yml` baut auf Nebenzweigen bei Änderungen in `android/` oder `core/` eine Debug-APK; das offizielle Release mit signierter APK nur manuell über `release.yml`.
+- **Android**: `android-check.yml` baut auf Nebenzweigen bei Änderungen in `android/` oder `core/` eine Debug-APK. Das offizielle Release mit signierter APK startet nur auf Wunsch des Nutzers von Hand: `gh workflow run release.yml --ref main -f release_type=patch` (Ablauf: Skill `veroeffentlichen`).
 - **iPad**: `ios-build.yml` baut bei Änderungen in `ios/` oder `core/impala-ffi/` eine unsignierte IPA (Artefakt `Impala67-ipa`), Installation per Sideloading.
 - **Versionen automatisch**: Quelle sind die Release-Tags (`version-from-tags.mjs`), gesetzt und geprüft über `.github/scripts/set-version.mjs`. `package.json` und `web/version.json` werden im Repo nicht von Hand hochgezählt.
 
 ## 7. KI- & Entwickler-Integration (MCP Live-Bridge)
 
 - **Verbindung**: Der MCP-Server in `mcp/` verbindet KI-Assistenten über einen lokalen WebSocket (`ws://127.0.0.1:8765`) mit der im Browser laufenden App (`http://localhost:8000`). Die Gegenseite in der App ist `web/mcp-bridge.js`. Die native iPad-App nutzt dieselbe Bridge über WLAN (`ws://<IP>:8766`, Einrichtung: `mcp/lan-setup.mjs`).
-- **Tools** (Stand: Code in `mcp/` und `web/mcp-bridge.js`):
-  - **Inhalte** (= die flachen Werkzeuge der App-KI aus `core/impala-ai/src/tool_defs_flat.json`, ausgeführt in der App bzw. im Kern, mit Spaltenprüfung, Löschschutz und `dry_run`): `impala_search`, `impala_read_pages`, `impala_list_pages`, `impala_get_context`, `impala_create_pages`, `impala_edit_page`, `impala_organize_pages`, `impala_organize_library` (Heft-Regal: Ordner, Einsortieren, Reihenfolge), `impala_set_cover` (Farbe oder Wikipedia-Bild), `impala_write_to_heft`, `impala_list_cards`, `impala_list_decks`, `impala_create_cards`, `impala_edit_cards`, `impala_edit_deck`, `impala_search_chats`, Wissensquellen im Kern (`core/impala-ai/src/quellen.rs`, Abruf über `impala_net::HttpClient`): `impala_wikipedia` (Wikipedia/Wikibooks: Einleitung, Abschnittsliste und Bild, Details per `section`), `impala_wikidata` (genaue Fakten als Werte), `impala_search_papers` (Fachartikel über OpenAlex)
-  - **Diagnose & Performance**: `impala_get_diagnostics`, `impala_get_performance_trace`, `impala_get_ai_trace`
-  - **Live-Testing & UI**: `impala_eval`, `impala_run_ui_action`; nur iPad-App: `impala_screenshot`, `impala_ui_tree`, `impala_tap`, `impala_type`
-  - **Hefte**: `impala_heft_page_image` (Seite als Bild mit Raster + gespeicherter Seitentext)
-  - **Heft-Vorlagen**: `impala_heft_add_pages` (Bild/PDF als festliegende Seitenvorlage einfügen, Wiederholungen werden erkannt, nur PWA), `impala_heft_delete_pages` (Heftseiten löschen, mit Inhalt nur per `allow_content`)
-  - **Speicher**: `impala_storage_report`, `impala_storage_cleanup`
+- **Tools** (Parameter stehen in den Tool-Beschreibungen, Code in `mcp/` und `web/mcp-bridge.js`):
+  - **Inhalte**: `impala_search`, `impala_read_pages`, `impala_edit_page`, `impala_create_cards` … sind dieselben Werkzeuge wie die der App-KI (`core/impala-ai/src/tool_defs_flat.json`), mit Löschschutz und `dry_run`.
+  - **Diagnose**: `impala_get_diagnostics`, `impala_get_performance_trace`, `impala_get_ai_trace`, `impala_storage_report`
+  - **Live-Test**: `impala_eval`, `impala_run_ui_action`; nur iPad-App: `impala_screenshot`, `impala_ui_tree`, `impala_tap`, `impala_type`
+  - **Hefte**: `impala_heft_page_image` (Seite als Bild), `impala_heft_add_pages` (nur PWA), `impala_heft_delete_pages`
 - **Entwickler-Workflow**: Der Agent prüft Features und Fehler direkt im echten Browser-Tab und liest Messwerte aus. Der Nutzer muss dafür keine manuellen Testschritte machen.
 - **UI- & Design-Prototyping LIVE per MCP (`impala_eval`) — PFLICHT-TURBO bei Design-Entscheidungen**:
   - Wenn die MCP-Bridge mit der offenen App des Nutzers verbunden ist (`impala_targets`), UI-, Farb-, Abstands-, Animations- oder Layout-Varianten **SOFORT live im offenen Browser-Tab per `impala_eval` injizieren** (temporäres `<style id="...">` oder kleine Floating-Umschaltleiste mit den Varianten + `✕`-Schließen-Button), statt erst blind Dateien umzubauen, zu deployen oder statische Screenshots hin- und herzuschicken.
