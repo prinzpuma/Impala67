@@ -342,50 +342,90 @@ struct HeftScreen: View {
     }
 }
 
-/// Leiste zur Lasso-Auswahl wie in GoodNotes: Farbe, Duplizieren, Kopieren, Ausschneiden, Löschen;
-/// ohne Auswahl „Einfügen“, sobald etwas kopiert ist.
+/// Aktionsleiste der Lasso-Auswahl (wie PWA `updateLassoBarUI` und Android `HeftLassoBar`):
+/// Kopieren, Ausschneiden, Einfügen (sobald die Zwischenablage gefüllt ist), Duplizieren,
+/// aufklappbare Farbpunkte, Löschen und Auswahl aufheben (✕).
 private struct LassoBar: View {
     let link: HeftCanvasLink
+    @State private var paletteOpen = false
 
-    private var countLabel: String {
-        if link.lassoHasObjects {
-            return link.lassoCount == 1 ? "1 Element" : "\(link.lassoCount) Elemente"
-        }
-        return link.lassoCount == 1 ? "1 Strich" : "\(link.lassoCount) Striche"
-    }
+    private var hasSelection: Bool { link.lassoCount > 0 }
 
     var body: some View {
-        HStack(spacing: Space.s3) {
-            if link.lassoCount > 0 {
-                Text(countLabel)
-                    .font(.system(size: TextSize.sm))
-                    .foregroundStyle(Impala.text2)
-                Menu {
+        VStack(spacing: 6) {
+            if hasSelection && paletteOpen {
+                HStack(spacing: Space.s1) {
                     ForEach(HeftPalette.colors, id: \.css) { c in
-                        Button(c.name) { link.coordinator?.lassoColor(c.css) }
+                        Button {
+                            link.coordinator?.lassoColor(c.css)
+                            paletteOpen = false
+                        } label: {
+                            Circle()
+                                .fill(Color(uiColor: UIColor(css: c.css)))
+                                .frame(width: 22, height: 22)
+                                .overlay(Circle().strokeBorder(.black.opacity(0.16), lineWidth: 1))
+                                .frame(width: 30, height: 30)
+                                .contentShape(Circle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(c.name)
                     }
-                } label: {
-                    Icon("palette", size: 16)
                 }
-                .accessibilityLabel("Farbe")
-                Button { link.coordinator?.lassoDuplicate() } label: { Icon("pages-stack", size: 16) }
-                    .accessibilityLabel("Duplizieren")
-                Button { link.coordinator?.lassoCopy() } label: { Icon("copy", size: 16) }
-                    .accessibilityLabel("Kopieren")
-                Button("Ausschneiden") { link.coordinator?.lassoCut() }
-                Button(role: .destructive) { link.coordinator?.lassoDelete() } label: { Icon("trash", size: 16) }
-                    .accessibilityLabel("Löschen")
-                Button("Fertig") { link.coordinator?.clearLasso() }
-                    .fontWeight(.semibold)
-            } else {
-                Button("Einfügen") { link.coordinator?.lassoPaste() }
-                    .fontWeight(.semibold)
+                .padding(.horizontal, Space.s2)
+                .frame(minHeight: 38)
+                .impalaGlass(interactive: true)
+                .transition(.move(edge: .top).combined(with: .opacity))
             }
+
+            HStack(spacing: Space.s2) {
+                if hasSelection {
+                    Button { link.coordinator?.lassoCopy() } label: {
+                        Label { Text("Kopieren") } icon: { Icon("copy", size: 15) }
+                    }
+                    Button("Ausschneiden") { link.coordinator?.lassoCut() }
+                    if link.canPaste {
+                        Button("Einfügen") { link.coordinator?.lassoPaste() }
+                    }
+                    Button { link.coordinator?.lassoDuplicate() } label: {
+                        Label { Text("Duplizieren") } icon: { Icon("pages-stack", size: 15) }
+                    }
+                    Button { paletteOpen.toggle() } label: {
+                        Icon("palette", size: 16)
+                            .foregroundStyle(paletteOpen ? Impala.accent : Impala.text)
+                            .frame(width: 32, height: 32)
+                            .background(paletteOpen ? Impala.activeTint : .clear, in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Farbe ändern")
+                    Button(role: .destructive) { link.coordinator?.lassoDelete() } label: {
+                        Label { Text("Löschen") } icon: { Icon("trash", size: 15) }
+                    }
+                    Button {
+                        paletteOpen = false
+                        link.coordinator?.clearLasso()
+                    } label: {
+                        Icon("x", size: 15)
+                            .foregroundStyle(Impala.text2)
+                            .frame(width: 30, height: 30)
+                            .contentShape(Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Auswahl aufheben")
+                } else if link.canPaste {
+                    Button("Einfügen") { link.coordinator?.lassoPaste() }
+                        .fontWeight(.semibold)
+                }
+            }
+            .font(.system(size: TextSize.sm, weight: .semibold))
+            .buttonStyle(.plain)
+            .padding(.horizontal, Space.s3)
+            .frame(minHeight: 40)
+            .impalaGlass(interactive: true)
         }
-        .font(.system(size: TextSize.sm))
-        .padding(.horizontal, Space.s3)
-        .frame(minHeight: 40)
-        .impalaGlass(interactive: true)
+        .animation(.snappy, value: paletteOpen)
+        .onChange(of: link.lassoCount) { _, count in
+            if count == 0 { paletteOpen = false }
+        }
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 }

@@ -85,10 +85,10 @@ enum HeftInk {
         return PKStroke(ink: ink, path: path, transform: .identity, mask: nil, randomSeed: seed)
     }
 
-    /// Punkte zum Zeichnen: Formen (`tool` „shape“) speichern keine Punkte, nur ihre Geometrie; der Umriss
-    /// kommt aus dem Kern (`heftShapeOutline`, `[x, y, …]`) und bekommt Druck 0,5.
+    /// Punkte zum Zeichnen: Formen (`tool` „shape“) werden immer aus ihrer Geometrie (`shape`) gezeichnet,
+    /// damit Drehungen/Umformungen nie auf veraltete gecachte Punkte zurückspringen.
     static func points(_ s: HeftStroke) -> [Float] {
-        guard s.points.isEmpty, let shape = s.shape else { return s.points }
+        guard let shape = s.shape else { return s.points }
         let o = heftShapeOutline(shape: shape)
         var out: [Float] = []
         out.reserveCapacity(o.count / 2 * 3)

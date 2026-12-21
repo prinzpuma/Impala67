@@ -81,7 +81,6 @@ struct HeftCanvas: UIViewRepresentable {
     static func dismantleUIView(_ canvas: PKCanvasView, coordinator: Coordinator) {
         coordinator.rememberView()
         coordinator.flush()
-        coordinator.clearUndo()
         coordinator.stopObserving()
     }
 
@@ -219,6 +218,7 @@ struct HeftCanvas: UIViewRepresentable {
                 select.select(nil)
                 DispatchQueue.main.async { [weak self] in self?.link?.selection = self?.select.selected }
             }
+            let wasLasso = appliedTools?.tool == .lasso
             appliedTools = s
             canvas.tool = s.pkTool
             let lassoOn = s.tool == .lasso
@@ -235,7 +235,7 @@ struct HeftCanvas: UIViewRepresentable {
             if !textOn { endInline() }
             if !lassoOn {
                 clearLasso()
-            } else if appliedTools?.tool != .lasso {
+            } else if !wasLasso {
                 refreshClipboardState()
             }
             lasso.active = lassoOn

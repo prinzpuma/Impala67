@@ -77,7 +77,7 @@ extension HeftCanvas.Coordinator {
             return
         }
         commitPending()
-        insertShape(HeftStroke(id: UUID().uuidString.lowercased(), tool: "shape", color: h.color, size: h.size, points: Self.shapePoints(h.live), shape: h.live), page: h.page)
+        insertShape(HeftStroke(id: UUID().uuidString.lowercased(), tool: "shape", color: h.color, size: h.size, points: [], shape: h.live), page: h.page)
         shapes.fadeGhost()
     }
 
@@ -135,7 +135,7 @@ extension HeftCanvas.Coordinator {
         var data = k.data
         let localShape = HeftInk.transformed(shape, CGAffineTransform(translationX: -o.x, y: -o.y))
         data.shape = localShape
-        data.points = Self.shapePoints(localShape)
+        data.points = []
         return HeftShapeLayer.Target(page: k.page, origin: o, pageHeight: pageHeight(k.page), stroke: data)
     }
 
@@ -174,6 +174,7 @@ extension HeftCanvas.Coordinator {
         guard let shape, let seed = hidden, let canvas, known[seed]?.id == t.stroke.id else { return }
         var data = t.stroke
         data.shape = shape
+        data.points = []
         guard let pk = HeftInk.pkStroke(data, seed: seed, hidden: true, offset: origin(of: t.page)) else { return }
         // Noch nicht geschriebene Striche (vielleicht diese Form selbst) zuerst.
         flush()

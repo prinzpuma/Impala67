@@ -277,7 +277,6 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         store.scope.launch {
             writes.withLock {
                 commitBatchLocked(pending, scheduleOcr = false, updateUndo = false)
-                runCatching { withContext(Dispatchers.IO) { store.core.heftClearUndo(pageId) } }
             }
         }
         super.onCleared()
