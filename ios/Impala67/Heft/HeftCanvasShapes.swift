@@ -38,7 +38,7 @@ extension HeftCanvas.Coordinator {
         let drawing = canvas.drawingGestureRecognizer.state
         guard drawing == .began || drawing == .changed else { return false }
         let o = origin(of: page)
-        let flat = points.flatMap { [Float($0.x - o.x), Float($0.y - o.y), 0.5] }
+        let flat: [Float] = points.flatMap { [Float($0.x - o.x), Float($0.y - o.y), Float(0.5)] }
         guard let shape = heftFitShape(points: flat) else { return false }
         held = HeldShape(page: page, origin: o, base: shape, from: HeftSpot(x: Double(last.x - o.x), y: Double(last.y - o.y)),
                          live: shape, color: tools.color, size: Double(tools.size))
