@@ -131,10 +131,10 @@ body.light #dark-style { display: none }
 .settings-dark-styles > button:hover:not(:disabled) { background: var(--hover-bg); color: var(--text) }
 .settings-dark-styles > button.active { box-shadow: 0 0 0 2px var(--accent); color: var(--text) }
 .dark-style-preview { width: 100%; height: 34px; border-radius: var(--radius-xs); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); background: linear-gradient(90deg, transparent 0 4%, var(--ds-side) 4% 30%, transparent 30% 34%, var(--ds-panel) 34% 96%, transparent 96%) 0 50% / 100% 78% no-repeat, var(--ds-bg) }
-.dark-style-graphit { --ds-bg: #0c0d0f; --ds-side: #131518; --ds-panel: #1a1c20 }
-.dark-style-oled { --ds-bg: #050506; --ds-side: #0c0c0e; --ds-panel: #141417 }
-.dark-style-schiefer { --ds-bg: #090d14; --ds-side: #0f1520; --ds-panel: #161d29 }
-.dark-style-charcoal { --ds-bg: #0f0e0d; --ds-side: #161514; --ds-panel: #1e1d1b }
+.dark-style-graphit { --ds-bg: var(--dark-graphit-bg); --ds-side: var(--dark-graphit-side); --ds-panel: var(--dark-graphit-panel) }
+.dark-style-oled { --ds-bg: var(--dark-oled-bg); --ds-side: var(--dark-oled-side); --ds-panel: var(--dark-oled-panel) }
+.dark-style-schiefer { --ds-bg: var(--dark-schiefer-bg); --ds-side: var(--dark-schiefer-side); --ds-panel: var(--dark-schiefer-panel) }
+.dark-style-charcoal { --ds-bg: var(--dark-charcoal-bg); --ds-side: var(--dark-charcoal-side); --ds-panel: var(--dark-charcoal-panel) }
 
 /* ---------- KI ---------- */
 /* Status oben: „KI bereit?“ mit genau einem nächsten Schritt */

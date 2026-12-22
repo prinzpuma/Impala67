@@ -24,7 +24,6 @@
 	--zs-motion: none;
 	--zs-year-font: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
 	--zs-read-font: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-	--zs-era-1: #6f9bcf; --zs-era-2: #c39a3e; --zs-era-3: #c56f86; --zs-era-4: #4fa889; --zs-era-5: #8f7fd0; --zs-era-6: #c47f4f;
 	flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior-y: contain; display: flex; flex-direction: column; color: var(--zs-text);
 	background-color: var(--zs-bg); background-image: var(--zs-pattern);
 }
@@ -145,7 +144,7 @@
 .zs-frame:hover { background: color-mix(in srgb, var(--text) 10%, var(--zs-card)); }
 .zs-frame:focus-visible { outline: 2px solid var(--zs-accent); outline-offset: -2px; }
 .zs-frame.is-next { box-shadow: inset 0 0 0 2px var(--zs-accent); }
-.zs-frame-band { display: block; height: 34px; padding: 8px 16px; box-sizing: border-box; background: var(--era); color: #151515; font-size: var(--text-xs); font-weight: var(--weight-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.zs-frame-band { display: block; height: 34px; padding: 8px 16px; box-sizing: border-box; background: var(--era); color: var(--zs-era-ink); font-size: var(--text-xs); font-weight: var(--weight-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .zs-frame-band.is-cont { color: transparent; }
 .zs-frame-in { position: relative; flex: 1; display: flex; flex-direction: column; gap: 10px; padding: 22px 20px; }
 .zs-frame-year { font-family: var(--zs-year-font); font-size: 64px; line-height: .9; color: var(--era); }
@@ -198,7 +197,7 @@
 .zs-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-2); margin: var(--space-4) 0; }
 .zs-gallery.single { grid-template-columns: 1fr; }
 .zs-fig { margin: 0; border-radius: var(--radius-lg); overflow: hidden; background: var(--surface); border: 1px solid var(--edge-soft); }
-.zs-fig img { display: block; width: 100%; max-height: 380px; object-fit: contain; background: #fff; }
+.zs-fig img { display: block; width: 100%; max-height: 380px; object-fit: contain; background: var(--media-paper); }
 .zs-fig figcaption { padding: 8px 12px; font-size: var(--text-xs); color: var(--text2); }
 .zs-body { line-height: 1.7; font-size: var(--text-md); }
 /* Story-Lesetext: Buchschrift; ###-Abschnitte (Das Rätsel, Der Weg …) als farbige Wegmarken. */
@@ -327,10 +326,10 @@ textarea.zs-input { width: 100%; resize: vertical; }
 
 .zs-lightbox { position: fixed; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, .82); z-index: 20; }
 .zs-lb-inner { position: relative; max-width: 94vw; max-height: 92dvh; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.zs-lb-img { max-width: 92vw; max-height: 82dvh; object-fit: contain; border-radius: var(--radius-md); background: #fff; cursor: zoom-in; transition: transform var(--motion-fast); }
+.zs-lb-img { max-width: 92vw; max-height: 82dvh; object-fit: contain; border-radius: var(--radius-md); background: var(--media-paper); cursor: zoom-in; transition: transform var(--motion-fast); }
 .zs-lb-img.is-zoomed { transform: scale(1.65); cursor: zoom-out; }
-.zs-lb-cap { margin: 0; color: #f3f3f3; font-size: var(--text-sm); text-align: center; max-width: 72ch; }
-.zs-lb-close { position: fixed; top: 18px; right: 18px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: #fff; cursor: pointer; }
+.zs-lb-cap { margin: 0; color: var(--on-glass-soft); font-size: var(--text-sm); text-align: center; max-width: 72ch; }
+.zs-lb-close { position: fixed; top: 18px; right: 18px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: rgba(255, 255, 255, .16); color: var(--on-glass); cursor: pointer; }
 .zs-lb-close:hover { background: rgba(255, 255, 255, .28); }
 
 .zs-src-body { line-height: 1.65; }

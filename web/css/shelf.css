@@ -69,13 +69,13 @@
 
 /* 3. Ordner: moderner GoodNotes-6 / iPadOS-Ordner mit matter Tiefe und sauberer Lasche */
 .lib-folder { position: relative; display: flex; flex-direction: column; align-items: stretch; text-align: left }
-.lib-folder { --folder: #5f7ea1; --folder-back: color-mix(in srgb, var(--folder) 74%, #0f131a) }
-.lib-folder.tone-sky { --folder: #5f7ea1 }
-.lib-folder.tone-mint { --folder: #5a8a70 }
-.lib-folder.tone-lilac { --folder: #7b6c94 }
-.lib-folder.tone-sand { --folder: #9c825a }
-.lib-folder.tone-rose { --folder: #9c6b6b }
-.lib-folder.tone-slate { --folder: #646c78 }
+.lib-folder { --folder: var(--folder-sky); --folder-back: color-mix(in srgb, var(--folder) 74%, var(--folder-shade)) }
+.lib-folder.tone-sky { --folder: var(--folder-sky) }
+.lib-folder.tone-mint { --folder: var(--folder-mint) }
+.lib-folder.tone-lilac { --folder: var(--folder-lilac) }
+.lib-folder.tone-sand { --folder: var(--folder-sand) }
+.lib-folder.tone-rose { --folder: var(--folder-rose) }
+.lib-folder.tone-slate { --folder: var(--folder-slate) }
 .lib-folder-visual { position: relative; height: var(--gn-folder-h); margin-top: calc(var(--gn-book-h) - var(--gn-folder-h)); filter: drop-shadow(0 12px 22px rgb(0 0 0 / .36)); transition: transform var(--motion-fast) var(--ease-out), filter var(--motion-fast) ease }
 @media (hover: hover) { .lib-folder:hover .lib-folder-visual { transform: translateY(-4px); filter: drop-shadow(0 18px 28px rgb(0 0 0 / .46)) } }
 .lib-folder:active .lib-folder-visual { transform: translateY(-1px) scale(.975) }

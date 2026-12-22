@@ -113,6 +113,55 @@
 	--fach-7: #58bfe0;
 	--fach-8: #dc8560;
 
+	/* Objektfarben: in jedem Thema gleich */
+	--on-glass: #fff;             /* Schrift und Symbole auf --glass, Bildern und Kameraansicht */
+	--on-glass-soft: #f3f3f3;     /* Bildunterschrift in der Großansicht */
+	--on-danger: #fff;            /* Schrift auf gefüllten Löschen-Knöpfen */
+	--media-paper: #fff;          /* Fläche hinter PDF-Seiten und Bildern */
+	--media-black: #000;          /* Fläche hinter Videos und Kamerabild */
+	--orb-glow: #7dd3fc;          /* Lichtsaum der KI-Kugel */
+
+	/* Scanner */
+	--scan-shutter-fill: #fff;    /* Auslöser und Blitz */
+	--scan-shutter-hover: #f1f1f1;
+	--scan-on-ok: #082014;        /* Schrift auf --scan-ok-rgb */
+	--scan-fail: #f29a8f;
+	--scan-corners: #bce6ff;      /* Knopf „Ecken“ */
+
+	/* Heft-Cover (page.css) */
+	--cover-sunset-1: #c48467; --cover-sunset-2: #9d5a41;
+	--cover-ocean-1: #4f6d93; --cover-ocean-2: #2f4668;
+	--cover-forest-1: #8ba67c; --cover-forest-2: #5d7a55;
+	--cover-grape-1: #9a6b8c; --cover-grape-2: #6c4461;
+	--cover-mono-bg: #1f1d1b;
+	--cover-aurora-rose: #ff8fb1; --cover-aurora-mint: #5eead4; --cover-aurora-bg: #10121c;
+	--cover-sheet-bg: #121722;    /* Karo, Linien, Punkte */
+	--cover-label-ink: #1d1f24;   /* Schrift auf dem hellen Cover-Schild */
+
+	/* Ordner (shelf.css) */
+	--folder-sky: #5f7ea1;
+	--folder-mint: #5a8a70;
+	--folder-lilac: #7b6c94;
+	--folder-sand: #9c825a;
+	--folder-rose: #9c6b6b;
+	--folder-slate: #646c78;
+	--folder-shade: #0f131a;      /* Rückseite: Ordnerfarbe damit abgedunkelt */
+
+	/* Zeitstrahl: Epochen (zeitstrahl-graph.js) */
+	--zs-era-1: #6f9bcf;
+	--zs-era-2: #c39a3e;
+	--zs-era-3: #c56f86;
+	--zs-era-4: #4fa889;
+	--zs-era-5: #8f7fd0;
+	--zs-era-6: #c47f4f;
+	--zs-era-ink: #151515;        /* Schrift auf Epochenfarben */
+
+	/* Dunkel-Stile: Grundflächen für 2. und 2b. und die Vorschau in den Einstellungen */
+	--dark-graphit-bg: #0c0d0f; --dark-graphit-side: #131518; --dark-graphit-panel: #1a1c20;
+	--dark-oled-bg: #050506; --dark-oled-side: #0c0c0e; --dark-oled-panel: #141417;
+	--dark-schiefer-bg: #090d14; --dark-schiefer-side: #0f1520; --dark-schiefer-panel: #161d29;
+	--dark-charcoal-bg: #0f0e0d; --dark-charcoal-side: #161514; --dark-charcoal-panel: #1e1d1b;
+
 	/* Ebenen (z-index) – nur diese Werte verwenden */
 	--z-menu: 40;          /* Seiten-/Modell-/Kontextmenüs */
 	--z-editor-pop: 400;   /* Slash-, Block- und Mathe-Menüs im Editor */
@@ -139,9 +188,9 @@
 	accent-color: var(--accent);
 
 	/* Flächen: von hinten nach vorne (Standard: Graphit) */
-	--app-bg: #0c0d0f;          /* hinter den Panels */
-	--panel-solid: #1a1c20;     /* Hauptfläche (Mitte), Karten */
-	--sidebar-bg: #131518;      /* linke Spalte */
+	--app-bg: var(--dark-graphit-bg);        /* hinter den Panels */
+	--panel-solid: var(--dark-graphit-panel);  /* Hauptfläche (Mitte), Karten */
+	--sidebar-bg: var(--dark-graphit-side);   /* linke Spalte */
 	--aside-bg: #15171b;        /* KI-Panel */
 	--menu-bg: #23262c;         /* schwebend: Menüs, Dialoge, Meldungen */
 	--bubble: #262a31;          /* eigene Chat-Nachricht */
@@ -176,7 +225,6 @@
 	--paper: #fbf8f1;             /* Heftpapier, Namensschilder: in beiden Themen hell */
 	--glass: rgb(15 16 19 / .58);       /* Knöpfe auf Bildern und Papier: dunkles Glas, Schrift weiß */
 	--glass-hover: rgb(15 16 19 / .75);
-	--on-glass: #fff;             /* Schrift und Symbole auf --glass */
 	--heft-paper: #fdfdf8;        /* Heftseite: Canvas, Seitenvorschau, Vorlagen */
 	--paper-rule: 92 120 170;     /* Linien und Raster auf Papier-Vorschauen (RGB) */
 	--heft-eraser: 150 150 150;   /* Radierer-Kreis auf der Heftseite (RGB) */
@@ -217,10 +265,10 @@
 
 /* 2b. Dunkel-Stile (Einstellungen → Darstellung → Dunkel-Stil, Standard: Graphit) */
 body:not(.light)[data-dark="oled"] {
-	--app-bg: #050506;
-	--sidebar-bg: #0c0c0e;
+	--app-bg: var(--dark-oled-bg);
+	--sidebar-bg: var(--dark-oled-side);
 	--aside-bg: #101013;
-	--panel-solid: #141417;
+	--panel-solid: var(--dark-oled-panel);
 	--menu-bg: #1e1e23;
 	--bubble: #222228;
 	--input-bg: rgba(0, 0, 0, .42);
@@ -239,10 +287,10 @@ body:not(.light)[data-dark="oled"] {
 }
 
 body:not(.light)[data-dark="schiefer"] {
-	--app-bg: #090d14;
-	--sidebar-bg: #0f1520;
+	--app-bg: var(--dark-schiefer-bg);
+	--sidebar-bg: var(--dark-schiefer-side);
 	--aside-bg: #121824;
-	--panel-solid: #161d29;
+	--panel-solid: var(--dark-schiefer-panel);
 	--menu-bg: #1f293a;
 	--bubble: #222d3f;
 	--input-bg: rgba(4, 8, 16, .35);
@@ -261,10 +309,10 @@ body:not(.light)[data-dark="schiefer"] {
 }
 
 body:not(.light)[data-dark="charcoal"] {
-	--app-bg: #0f0e0d;
-	--sidebar-bg: #161514;
+	--app-bg: var(--dark-charcoal-bg);
+	--sidebar-bg: var(--dark-charcoal-side);
 	--aside-bg: #181715;
-	--panel-solid: #1e1d1b;
+	--panel-solid: var(--dark-charcoal-panel);
 	--menu-bg: #282623;
 	--bubble: #2c2a26;
 	--text: rgba(246, 244, 240, .94);

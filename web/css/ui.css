@@ -39,7 +39,7 @@ button.primary:hover:not(:disabled), .is-primary:hover:not(:disabled) { backgrou
 /* Zerstörend: rote Schrift; .primary.danger = rote Fläche */
 button.danger { color: var(--danger) }
 button.danger:hover:not(:disabled) { background: var(--danger-soft) }
-button.primary.danger { background: var(--danger); color: #fff }
+button.primary.danger { background: var(--danger); color: var(--on-danger) }
 /* Leise: ohne Fläche (Nebenaktionen, Werkzeugleisten) */
 button.quiet { background: transparent; color: var(--text2) }
 button.quiet:hover:not(:disabled) { background: var(--hover); color: var(--text) }
