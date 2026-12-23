@@ -117,20 +117,29 @@ struct LibraryScreen: View {
         }
     }
 
-    /// Gewählte PDFs in den Kern; das letzte öffnet sich gleich.
+    /// Gewählte PDFs in den Kern; das letzte öffnet sich gleich. Lesen und Ablegen laufen im Hintergrund:
+    /// Große PDFs hielten sonst die Oberfläche an.
     private func importPdfs(_ urls: [URL]) {
-        var last: String?
-        for url in urls {
-            let scoped = url.startAccessingSecurityScopedResource()
-            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-            guard let data = try? Data(contentsOf: url),
-                  let id = attempt("importPdf", { try store.core.importPdf(name: url.lastPathComponent, bytes: data) }) else {
-                failed = true
-                continue
-            }
-            last = id
+        let core = store.core
+        Task {
+            let (last, ok) = await Task.detached(priority: .userInitiated) { () -> (String?, Bool) in
+                var last: String?
+                var ok = true
+                for url in urls {
+                    let scoped = url.startAccessingSecurityScopedResource()
+                    defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                    guard let data = try? Data(contentsOf: url),
+                          let id = attempt("importPdf", { try core.importPdf(name: url.lastPathComponent, bytes: data) }) else {
+                        ok = false
+                        continue
+                    }
+                    last = id
+                }
+                return (last, ok)
+            }.value
+            if !ok { failed = true }
+            if let last { pdf = last }
         }
-        if let last { pdf = last }
     }
 }
 

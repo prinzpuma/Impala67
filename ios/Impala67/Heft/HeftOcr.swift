@@ -19,6 +19,9 @@ enum HeftOcr {
 
     @MainActor private static var pageTasks: [String: Task<Void, Never>] = [:]
     @MainActor private static var bgTask: Task<Void, Never>?
+    /// Nummer des letzten Hintergrund-Laufs: Ein angehaltener Lauf, der seine Seite noch zu Ende liest, darf den
+    /// Platz eines inzwischen neu gestarteten nicht freigeben (sonst liefen zwei nebeneinander).
+    @MainActor private static var bgRun = 0
 
     /// Text im Bild, Zeilen von oben nach unten; leer, wenn nichts erkannt wurde.
     static func recognize(_ image: CGImage) async -> String {
@@ -122,8 +125,10 @@ enum HeftOcr {
     static func startBackgroundScan(core: ImpalaCore) {
         // Performance-Modus: keine Hintergrund-Erkennung (wie `motion` in der PWA).
         if bgTask != nil || AppMotion.isReduced { return }
+        bgRun += 1
+        let run = bgRun
         bgTask = Task { @MainActor in
-            defer { bgTask = nil }
+            defer { if bgRun == run { bgTask = nil } }
             try? await Task.sleep(nanoseconds: bgStartNs)
             var tried = Set<String>()
             while !Task.isCancelled {

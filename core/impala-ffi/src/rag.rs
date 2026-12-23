@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
+use impala_model::ModelView;
 use impala_net::UreqClient;
 use impala_search::embed::LOCAL_EMBEDDING_MODELS;
 use impala_search::onnx::OnnxEmbedder;
@@ -30,7 +31,7 @@ use impala_storage::{Blob, Storage, Write};
 use serde_json::{Value, json};
 
 use crate::ai::setting_text;
-use crate::{ImpalaCore, Inner, Shared, guard};
+use crate::{ImpalaCore, Shared, guard};
 
 mod api;
 mod local_model;
@@ -67,21 +68,22 @@ enum Outcome {
     Unchanged,
 }
 
-fn pdf_text(inner: &Inner, file_id: &str) -> Option<String> {
-    let blob = inner.storage.blob(&format!("pdftext:{file_id}")).ok()??;
+fn pdf_text(core: &Shared, file_id: &str) -> Option<String> {
+    let blob = core.with_storage(|st| st.blob(&format!("pdftext:{file_id}"))).ok()??;
     Some(String::from_utf8_lossy(&blob.bytes).into_owned())
 }
 
 /// Gesamttext einer Seite (Titel, Inhalt, PDF-Volltexte, Handschrift) und ihr Stand.
-fn source_of(inner: &Inner, id: &str) -> Option<(String, String)> {
-    let state = inner.model.state();
+fn source_of(core: &Shared, id: &str) -> Option<(String, String)> {
+    let view = core.view();
+    let state = view.model.state();
     let pg = state.pages.get(id).filter(|p| !p.is_trashed())?;
     let pdf_id = match pg.get("pdfId") {
         Some(Value::String(s)) if !s.is_empty() => Some(s),
         _ => None,
     };
     let inline: Vec<String> =
-        inline_file_ids(pg.content(), pdf_id.as_deref()).iter().filter_map(|f| pdf_text(inner, f)).collect();
+        inline_file_ids(pg.content(), pdf_id.as_deref()).iter().filter_map(|f| pdf_text(core, f)).collect();
     let heft_pages: Vec<HeftPageText> = state
         .hefte
         .get(id)
@@ -98,28 +100,27 @@ fn source_of(inner: &Inner, id: &str) -> Option<(String, String)> {
     let text = index_text(&IndexSource {
         title: pg.title().to_owned(),
         content: pg.content().to_owned(),
-        pdf_text: pdf_id.and_then(|f| pdf_text(inner, &f)),
+        pdf_text: pdf_id.and_then(|f| pdf_text(core, &f)),
         inline_pdf_texts: inline,
         heft_pages,
         heft_meta_ocr: None,
     });
-    Some((text, stamp_of(inner, id)))
+    Some((text, stamp_of(&view.model, id)))
 }
 
 /// Stand einer Seite für die Veraltet-Prüfung: bei Heften der Zeitpunkt des letzten Heft-Events.
-fn stamp_of(inner: &Inner, id: &str) -> String {
-    let Some(pg) = inner.model.state().pages.get(id) else { return String::new() };
-    if pg.is_heft()
-        && let Some(meta) = inner.model.heft_meta(id)
-        && !meta.updated.is_empty()
-    {
-        return meta.updated;
-    }
-    pg.updated().to_owned()
+fn stamp_of(model: &ModelView, id: &str) -> String {
+    let Some(pg) = model.state().pages.get(id) else { return String::new() };
+    let heft = if pg.is_heft() { model.heft_updated(id) } else { None };
+    heft.unwrap_or_else(|| pg.updated()).to_owned()
 }
 
 fn record_of(v: Value) -> Option<VecRecord> {
-    match serde_json::from_value::<VecEntry>(v).ok()? {
+    page_record(serde_json::from_value(v).ok()?)
+}
+
+fn page_record(entry: VecEntry) -> Option<VecRecord> {
+    match entry {
         VecEntry::Page(r) => Some(r),
         VecEntry::Card(_) => None,
     }
@@ -150,11 +151,8 @@ impl SemanticSearch {
     /// Seite einlesen → einbetten (ohne Sperre) → speichern, wenn sie sich nicht inzwischen änderte.
     fn index_one(&self, id: &str) -> Result<Outcome, SearchFailure> {
         let ident = self.embedder.identity();
-        let (source, previous) = {
-            let inner = guard(&self.core);
-            let previous = inner.storage.vec(id).map_err(storage_err)?;
-            (source_of(&inner, id), previous)
-        };
+        let previous = self.core.with_storage(|st| st.vec(id)).map_err(storage_err)?;
+        let source = source_of(&self.core, id);
         let chunks = source.as_ref().map(|(text, _)| chunk(text)).unwrap_or_default();
         let Some((_, stamp)) = source.filter(|_| !chunks.is_empty()) else {
             if previous.is_none() {
@@ -177,7 +175,7 @@ impl SemanticSearch {
         let value: Value =
             serde_json::from_str(&serde_json::to_string(&record).map_err(storage_err)?).map_err(storage_err)?;
         let mut inner = guard(&self.core);
-        if stamp_of(&inner, id) != stamp {
+        if stamp_of(&inner.model.view(), id) != stamp {
             return Ok(Outcome::Unchanged); // inzwischen geändert: der nächste Lauf holt es nach
         }
         inner.storage.apply(vec![Write::PutVec(id.to_owned(), value)]).map_err(storage_err)?;
@@ -189,15 +187,17 @@ impl SemanticSearch {
     /// Veraltete Seiten und Einträge ohne Seite.
     fn plan(&self) -> Result<(Vec<String>, Vec<String>), SearchFailure> {
         let ident = self.embedder.identity();
-        let inner = guard(&self.core);
-        // Nur die Kopfdaten: Die Vektoren aller Seiten zu parsen hielte die Sperre unnötig lange.
-        let stored: HashMap<String, Value> = inner.storage.vec_headers().map_err(storage_err)?.into_iter().collect();
-        let state = inner.model.state();
+        // Schnappschuss und Lese-Verbindung statt Kern-Sperre: Auch nur die Kopfdaten zu lesen geht durch
+        // alle gespeicherten Vektoren.
+        let stored: HashMap<String, Value> =
+            self.core.with_storage(|st| st.vec_headers()).map_err(storage_err)?.into_iter().collect();
+        let view = self.core.view();
+        let state = view.model.state();
         let skipped = self.skipped.lock().unwrap_or_else(|e| e.into_inner());
         let mut stale = Vec::new();
         for pg in state.pages.values().filter(|p| !p.is_trashed()) {
             let rec = stored.get(pg.id()).map(header_of);
-            let stamp = stamp_of(&inner, pg.id());
+            let stamp = stamp_of(&view.model, pg.id());
             if needs_reindex(&stamp, rec.as_ref(), &ident) && skipped.get(pg.id()) != Some(&stamp) {
                 stale.push(pg.id().to_owned());
             }
@@ -213,9 +213,9 @@ impl SemanticSearch {
     }
 
     fn page_meta(&self) -> HashMap<String, PageMeta> {
-        let inner = guard(&self.core);
-        let state = inner.model.state();
-        let pages: Vec<(String, PageMeta)> = state
+        let view = self.core.view();
+        let state = view.model.state();
+        state
             .pages
             .iter()
             .map(|(id, p)| {
@@ -226,19 +226,18 @@ impl SemanticSearch {
                 };
                 (id.clone(), meta)
             })
-            .collect();
-        drop(inner);
-        pages.into_iter().collect()
+            .collect()
     }
 
     fn built_index<'a>(&self, cache: &'a mut Cache) -> Result<&'a VectorIndex, SearchFailure> {
         if cache.index.is_none() {
-            let stored = guard(&self.core).storage.vecs().map_err(storage_err)?;
-            // Die Sperre gilt nur fürs Lesen; geparst wird danach, ohne jeden Eintrag zu kopieren.
+            // Rohtext über die Lese-Verbindung, geparst wird danach: Der ganze Index sind viele MB Zahlen,
+            // unter der Kern-Sperre stand solange jedes Speichern.
+            let stored = self.core.with_storage(|st| st.vecs_json()).map_err(storage_err)?;
             let records: Vec<(String, VecRecord)> = stored
                 .into_iter()
                 .filter(|(k, _)| !k.starts_with(GRAPH_CARD_PREFIX))
-                .filter_map(|(k, v)| Some((k, record_of(v)?)))
+                .filter_map(|(k, v)| Some((k, page_record(serde_json::from_str(&v).ok()?)?)))
                 .collect();
             let ident = self.embedder.identity();
             cache.index = Some(VectorIndex::build(records.iter().map(|(k, r)| (k.as_str(), r)), &ident));

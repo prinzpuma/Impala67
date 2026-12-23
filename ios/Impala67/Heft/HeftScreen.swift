@@ -131,8 +131,8 @@ struct HeftScreen: View {
             }.value
             if !Task.isCancelled { currentPaper = paper }
         }
-        .onChange(of: store.remoteRevision) {
-            guard store.remoteTouches(pageId) else { return }
+        .onChange(of: store.remoteRevision) { old, _ in
+            guard store.remoteTouches(pageId, since: old) else { return }
             loadPages()
             revision += 1
         }
@@ -168,13 +168,15 @@ struct HeftScreen: View {
             DocumentScanner { images in
                 showScanner = false
                 guard !images.isEmpty else { return }
-                pagesAdded(HeftImport.addScans(core: store.core, pageId: pageId, images: images, at: index + 1))
+                let core = store.core, id = pageId, at = index + 1
+                run("Importiere …") { HeftImport.addScans(core: core, pageId: id, images: images, at: at) }
             }
             .ignoresSafeArea()
         }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.pdf, .image], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
-            run("Importiere …") { pagesAdded(HeftImport.importFiles(core: store.core, pageId: pageId, urls: urls, at: index + 1)) }
+            let core = store.core, id = pageId, at = index + 1
+            run("Importiere …") { HeftImport.importFiles(core: core, pageId: id, urls: urls, at: at) }
         }
     }
 
@@ -332,12 +334,13 @@ struct HeftScreen: View {
     }
 
     /// Längere Arbeit nach dem nächsten Bild ausführen, damit der Hinweis vorher erscheint (Import).
-    private func run(_ status: String, _ work: @escaping () -> Void) {
+    /// Seiten im Hintergrund anlegen (ein großes PDF fror das Heft sonst ein); `work` liefert die letzte neue.
+    private func run(_ status: String, _ work: @escaping @Sendable () -> String?) {
         busy = status
         Task {
-            try? await Task.sleep(for: .milliseconds(60))
-            work()
+            let last = await Task.detached(priority: .userInitiated) { work() }.value
             busy = nil
+            pagesAdded(last)
         }
     }
 }
