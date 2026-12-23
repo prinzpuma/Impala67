@@ -92,7 +92,8 @@ Standard-Komponenten von selbst passen.
 - **Schmales Fenster** (< 600 dp, Telefon hochkant; `isNarrowWindow`): dasselbe Layout, aber Seitenleiste (☰) und KI-Panel
   gleiten über den Inhalt (`DeskOverlay`), im Heft stehen die Werkzeuge in einer zweiten Reihe, die Einstellungen
   zeigen erst die Bereiche, dann die Seite. Keine eigenen Funktionen nur dort.
-- **Kamera-Loch**: Flächen laufen bis an den Rand durch, nur ihr Inhalt rückt ein (`DeskShell`, `column`).
+- **Kamera-Loch**: Flächen laufen bis an den Rand durch, nur ihr Inhalt rückt ein (`DeskShell`, `column`). Quer
+  rückt neben einem mittigen Loch auch der Inhalt nicht ein, nur bei Loch in der Ecke oder Notch (`DeskInsets.kt`).
 - Hover-Zustände entfallen (Touch); Ripple + Formwechsel beim Drücken.
 - Meldungen (`U.toast`) als Snackbar.
 

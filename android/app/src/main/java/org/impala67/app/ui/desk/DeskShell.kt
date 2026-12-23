@@ -13,13 +13,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
@@ -161,7 +160,10 @@ fun DeskShell(
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { deskShortcut(it, nav, current) }) {
         // Jede Spalte malt ihre Fläche bis an den Rand (auch unter Kamera-Loch/Notch im Querformat) und
         // rückt nur ihren Inhalt aus den Systembereichen heraus.
-        val safe = WindowInsets.safeDrawing
+        // Seitlich gilt das nur, wenn das Loch wirklich stört ([ignoresSideCutout]).
+        val safe = appSafeInsets()
+        // Dann auch den Bildschirmen darin sagen, dass es dort nichts auszusparen gibt.
+        val inner = if (ignoresSideCutout()) Modifier.consumeWindowInsets(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal)) else Modifier
         // Kompakt (`body.density-compact`, Standard): Spalten randlos bis an die Kante, getrennt durch Linien.
         // Komfortabel: dunkler App-Hintergrund, Spalten als abgerundete Karten mit gleichem Rand und Abstand
         // (`--app-gap` in layout.css); der Rand wächst nur, wo Systemleisten oder Tastatur mehr verlangen. Unter
@@ -177,7 +179,7 @@ fun DeskShell(
         // Kompakt: Hintergrund hinter den Trennlinien, sonst scheint durch die halbtransparente Linie das helle Fenster.
         val outer = if (compact) Modifier.fillMaxSize().background(c.panel)
         else Modifier.fillMaxSize().background(c.bg0).windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.ime).union(WindowInsets(AppGap, AppGap, AppGap, AppGap)))
-        Row(outer, horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else AppGap)) {
+        Row(outer.then(inner), horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else AppGap)) {
             val standard = if (compact) SidebarWidth else SidebarWidthComfortable
             val width = dragWidth ?: savedWidth.takeIf { it > 0 }?.dp ?: standard
             if (sidebarSlide.shown) with(sidebarSlide) {
@@ -246,7 +248,7 @@ fun DeskShell(
         if (!nav.aiPanelOpen && !nav.immersive && !imeOpen && current !is ReviewRoute && current !is ChatRoute) {
             // `#btnAiFab`: 42-dp-Kreis mit Akzent-Tönung, 22 dp vom Rand.
             Box(
-                Modifier.align(Alignment.BottomEnd).safeDrawingPadding().padding(22.dp).size(42.dp).clip(CircleShape)
+                Modifier.align(Alignment.BottomEnd).windowInsetsPadding(safe).padding(22.dp).size(42.dp).clip(CircleShape)
                     .background(c.tint2.compositeOver(c.panel)).border(1.dp, c.accentBorder, CircleShape)
                     .clickable(onClickLabel = "KI öffnen", role = Role.Button) { nav.aiPanelOpen = true },
                 contentAlignment = Alignment.Center,
@@ -271,7 +273,7 @@ fun DeskShell(
                 toast = nav::toast,
             )
         }
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).safeDrawingPadding())
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).windowInsetsPadding(safe))
     }
 }
 

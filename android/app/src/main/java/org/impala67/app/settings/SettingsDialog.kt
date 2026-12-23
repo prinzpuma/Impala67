@@ -12,10 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -37,6 +37,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.impala67.app.R
 import org.impala67.app.core.ImpalaStore
+import org.impala67.app.ui.desk.appSafeInsets
 import org.impala67.app.ui.desk.isNarrowWindow
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
@@ -60,11 +61,11 @@ fun SettingsDialog(
     val c = Impala.colors
     val narrow = isNarrowWindow()
     val back: () -> Unit = { if (narrow && section.isNotEmpty()) onSection("") else onDismiss() }
-    // Schmal: bis unter das Kamera-Loch malen, sonst bliebe oben ein dunkler Streifen (`decorFitsSystemWindows`).
+    // Bis unter das Kamera-Loch malen, sonst bliebe daneben ein dunkler Streifen (`decorFitsSystemWindows`).
     // Dialoge erben keine Inhaltsfarbe: Texte ohne eigene Farbe wären sonst schwarz.
-    Dialog(back, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = !narrow)) { CompositionLocalProvider(LocalContentColor provides c.text) {
+    Dialog(back, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) { CompositionLocalProvider(LocalContentColor provides c.text) {
         if (narrow) {
-            Column(Modifier.fillMaxSize().background(c.panel).safeDrawingPadding()) {
+            Column(Modifier.fillMaxSize().background(c.panel).windowInsetsPadding(appSafeInsets())) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     if (section.isNotEmpty()) RoundButton(R.drawable.ic_i_chevron_left, "Zurück", onClick = back)
                     Text("Einstellungen", Modifier.weight(1f).padding(horizontal = 8.dp), fontSize = TextSize.md, fontWeight = FontWeight.Bold, color = c.text)
@@ -78,7 +79,7 @@ fun SettingsDialog(
             // Telefon quer: wenig Höhe, also kleinerer Rand.
             val short = LocalConfiguration.current.screenHeightDp < 480
             Box(
-                Modifier.safeDrawingPadding().padding(if (short) 8.dp else 24.dp).widthIn(max = 980.dp).heightIn(max = 720.dp).fillMaxSize()
+                Modifier.windowInsetsPadding(appSafeInsets()).padding(if (short) 8.dp else 24.dp).widthIn(max = 980.dp).heightIn(max = 720.dp).fillMaxSize()
                     .clip(RoundedCornerShape(Radius.xl)).background(c.panel),
             ) {
                 Row(Modifier.fillMaxSize()) {
