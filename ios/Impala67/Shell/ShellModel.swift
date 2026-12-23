@@ -88,6 +88,8 @@ final class ShellModel {
     private var homeHistory = TabHistory.home()
     private var activeSlot: String?
     private var initialized = false
+    /// Tabs, wie sie zuletzt im Kern standen.
+    @ObservationIgnored private var storedTabs: Set<String> = []
     private(set) var hasBackHistory = false
     private(set) var hasForwardHistory = false
 
@@ -465,12 +467,22 @@ final class ShellModel {
         DevBridge.shared.shell = self
     }
 
-    /// Vom Kern neu lesen (Start, Änderung auf einem anderen Gerät).
+    /// Vom Kern neu lesen (Start, Änderung auf einem anderen Gerät). Den aktiven Tab gibt nur der Start vor:
+    /// Danach bleibt offen, was hier gerade offen ist, auch wenn ein anderes Gerät den Tab wechselt.
     func reload() {
         let ui = store.core.uiTabs()
         let before = active
         // Ein „anki:main“ älterer Versionen fällt heraus: Karteikarten haben keinen Tab mehr.
-        tabs = ui.tabs.filter { $0 != Self.legacyCardsTab }
+        var next = ui.tabs.filter { $0 != Self.legacyCardsTab }
+        if initialized {
+            // Einen neuen, noch leeren Chat kennt der Kern nicht und speichert seinen Tab daher nicht mit.
+            for (i, tab) in tabs.enumerated() where !next.contains(tab) {
+                let unsavedChat = tab.hasPrefix("chat:") && !storedTabs.contains(tab)
+                if unsavedChat || (tab == before && exists(tab)) { next.insert(tab, at: min(i, next.count)) }
+            }
+        }
+        storedTabs = Set(ui.tabs)
+        tabs = next
         for t in tabs where tabHistories[t] == nil {
             tabHistories[t] = TabHistory.home(t)
         }
@@ -482,16 +494,23 @@ final class ShellModel {
         // „kein aktiver Tab“ nie — bei offenen Tabs macht der Reducer (`uiTabsSet`) daraus den letzten Tab.
         if (before == nil || standalone != nil) && initialized {
             active = nil
+        } else if initialized, let before, tabSet.contains(before) {
+            active = before
         } else if let id = ui.activeTabId {
             active = tabs.contains(id) ? id : tabs.first
         } else {
             active = nil
         }
-        if !initialized {
+        if !initialized || (active != nil && active != before) {
             initialized = true
             activeSlot = active
         }
         refreshTabInfos()
+    }
+
+    private func exists(_ tab: String) -> Bool {
+        let (pages, chats) = validEntrySet(for: [tab])
+        return isValidEntry(tab, pages: pages, chatTitles: chats)
     }
 
     /// Klick auf einen bereits offenen Tab (TabBar oder SidebarTabs): wechselt in dessen eigenen Verlauf.

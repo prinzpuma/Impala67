@@ -211,6 +211,19 @@ class ShellNav(
         if (next != null) openTab(next) else go(TopLevel.Home)
     }
 
+    /** Seiten im Papierkorb oder Archiv (auch von einem anderen Gerät): Tabs schließen, aus jedem Verlauf nehmen. */
+    fun dropPages(ids: Set<String>) {
+        if (ids.isEmpty()) return
+        tabs.filter { it in ids }.forEach(::closeTab)
+        val gone = { key: NavKey -> key is PageRoute && key.id in ids }
+        for (h in tabHistories.values) {
+            h.back.removeAll(gone)
+            h.forward.removeAll(gone)
+        }
+        backStack.removeAll(gone)
+        forwardStack.removeAll(gone)
+    }
+
     /** Tab an eine andere Stelle schieben (Tab-Leiste/Seitenleiste: halten und ziehen). */
     fun moveTab(from: Int, to: Int) {
         if (from !in tabs.indices || to !in tabs.indices || from == to) return
