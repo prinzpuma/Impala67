@@ -1,5 +1,7 @@
 package org.impala67.app.study
 
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.AlertDialog
@@ -126,7 +128,8 @@ fun LearningTimeHost(store: ImpalaStore, prefs: DevicePrefs, current: NavKey, pa
     val tracker = remember(store) { LearningTracker(store) }
     val record by prefs.telemetry.collectAsStateWithLifecycle(true)
     val breakOn by prefs.breakReminder.collectAsStateWithLifecycle(false)
-    var foreground by remember { mutableStateOf(true) }
+    /** Zählt jede Rückkehr in den Vordergrund: Der Abschnitt öffnet dann neu (Schlüssel des Effekts unten). */
+    var resumes by remember { mutableIntStateOf(0) }
     var idle by remember { mutableStateOf(false) }
     var showAnimal by remember { mutableStateOf(false) }
     var pose by remember { mutableStateOf(IdlePose.entries.random()) }
@@ -135,8 +138,10 @@ fun LearningTimeHost(store: ImpalaStore, prefs: DevicePrefs, current: NavKey, pa
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
         val obs = LifecycleEventObserver { _, e ->
-            if (e == Lifecycle.Event.ON_START) foreground = true
-            if (e == Lifecycle.Event.ON_STOP) foreground = false
+            // Direkt pausieren, nicht über einen Zustand: Compose zeichnet ab ON_STOP nicht mehr neu, der Abschnitt
+            // liefe sonst weiter und die Nacht mit gesperrtem Bildschirm zählte als Lernzeit.
+            if (e == Lifecycle.Event.ON_STOP) store.scope.launch(Dispatchers.Main.immediate) { tracker.pause() }
+            if (e == Lifecycle.Event.ON_START) { tracker.poke(); resumes++ }
         }
         lifecycle.addObserver(obs)
         onDispose { lifecycle.removeObserver(obs) }
@@ -152,8 +157,8 @@ fun LearningTimeHost(store: ImpalaStore, prefs: DevicePrefs, current: NavKey, pa
             else -> null
         }
     }
-    val active = record && foreground && !paused && !idle
-    LaunchedEffect(ctx, active) { tracker.open(if (active) ctx else null) }
+    val active = record && !paused && !idle
+    LaunchedEffect(ctx, active, resumes) { tracker.open(if (active) ctx else null) }
     // Takt alle 5 s: Leerlauf erkennen, Pausen-Erinnerung nach 40 Minuten am Stück.
     LaunchedEffect(ctx, active, breakOn) {
         while (active && ctx != null) {
@@ -192,12 +197,14 @@ fun LearningTimeHost(store: ImpalaStore, prefs: DevicePrefs, current: NavKey, pa
         IdleAnimal(showAnimal && ctx != null && ctx?.category != "notes", pose, Modifier.align(Alignment.BottomEnd))
     }
     if (breakAsk) {
+        // Auch beim Wegtippen: Ohne neuen Beginn käme die Frage beim nächsten Takt (5 s) schon wieder.
+        val keepLearning: () -> Unit = { breakAsk = false; scope.launch { tracker.pause(); tracker.open(ctx) } }
         AlertDialog(
-            onDismissRequest = { breakAsk = false },
+            onDismissRequest = keepLearning,
             title = { Text("Zeit für eine kurze Pause?") },
             text = { Text("Du lernst schon 40 Minuten am Stück. Eine 5-minütige Pause hilft deinem Gehirn, das Gelernte zu festigen.") },
             confirmButton = { TextButton({ breakAsk = false; scope.launch { tracker.pause() } }) { Text("5 Min Pause") } },
-            dismissButton = { TextButton({ breakAsk = false; scope.launch { tracker.pause(); tracker.open(ctx) } }) { Text("Weiterlernen") } },
+            dismissButton = { TextButton(keepLearning) { Text("Weiterlernen") } },
         )
     }
 }
