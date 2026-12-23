@@ -18,6 +18,7 @@ export const LERNZEIT = (() => {
 	const IDLE_MS = 60000;
 	const NOTES_IDLE_MS = 3 * 60000; // Notizen liest man oft länger ohne Eingabe
 	const SESSION_GAP_MS = 15 * 60000;
+	const BREAK_MS = 5 * 60000; // so lang ist die empfohlene Pause
 	const TICK_MS = 5000;
 	const TIMER_KEY = "impala67_lernzeit_timer_end";
 	const TIMER_MIN_KEY = "impala67_lernzeit_timer_minutes";
@@ -126,6 +127,11 @@ export const LERNZEIT = (() => {
 		lastActivityAt = Date.now();
 		if (!idle) return;
 		idle = false;
+		// Nach einer echten Pause zählt „40 Minuten am Stück“ von vorn.
+		if (tracker.hasCurrent && Date.now() - tracker.pausedAtMs >= BREAK_MS) {
+			activeStretchMs = 0;
+			reminderShownForBlock = false;
+		}
 		leaveAnimal();
 		openSegment(categoryNow());
 	}
@@ -221,8 +227,10 @@ export const LERNZEIT = (() => {
 			localStorage.removeItem(TIMER_KEY);
 			localStorage.removeItem(TIMER_PAUSE_KEY);
 			TELE.log("timerDone", { minutes });
+			idle = true; // die nächste Eingabe setzt fort
 			pauseSegment();
 			openTimerDone(minutes);
+			return;
 		}
 		if (!meta) {
 			lastActiveTickAt = 0;
@@ -252,7 +260,9 @@ export const LERNZEIT = (() => {
 			showAnimal();
 			return;
 		}
-		if (tracker.hasCurrent) maybeSplitSegment(meta);
+		// Nach Fensterwechsel oder Einstellungen ist der Abschnitt nur pausiert: wieder öffnen, sonst
+		// zählte die Zeit bis zum nächsten Leerlauf oder Seitenwechsel nicht mehr.
+		if (tracker.isActive) maybeSplitSegment(meta);
 		else openSegment(meta);
 
 		// Pausen-Erinnerung: Aktive, ununterbrochene Lernzeit tracken (40 min)
@@ -365,6 +375,7 @@ export const LERNZEIT = (() => {
 			const action = target.dataset.lzBreak;
 			U.closeOverlay();
 			if (action === "5") {
+				idle = true; // die nächste Eingabe setzt fort
 				pauseSegment();
 				activeStretchMs = 0;
 				reminderShownForBlock = false;

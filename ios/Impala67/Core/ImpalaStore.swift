@@ -46,6 +46,13 @@ final class ImpalaStore {
         core.setChangeListener(listener: listener)
     }
 
+    /// Zurück in der App: „Heute fällig“, Wochenzeit und Tagesartikel hängen auch an der Uhr, nicht nur an
+    /// Änderungen. Ohne neues Lesen zeigte die Startseite morgens noch den Stand von gestern.
+    func clockMoved() {
+        cardsRevision += 1
+        homeRevision += 1
+    }
+
     private func apply(_ c: Changes) {
         let done = Profiler.shared.begin("store.changes")
         defer { done() }

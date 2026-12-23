@@ -884,6 +884,14 @@ if (typeof window !== "undefined") {
 	const rerenderHome = () => { if (S.view === "home") renderMain(); };
 	window.addEventListener("lz:goal-changed", rerenderHome);
 	window.addEventListener("impala67:backup-status", rerenderHome);
+	// Fällige Karten, Wochenzeit und Tagesartikel hängen an der Uhr: Nach längerer Abwesenheit neu zeichnen,
+	// sonst zeigt die offene App morgens den Stand von gestern. Nicht im Lernmodus (dort liegt eine Karte).
+	let hiddenAt = 0;
+	document.addEventListener("visibilitychange", () => {
+		if (document.hidden) { hiddenAt = Date.now(); return; }
+		const stale = hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000;
+		if (stale && (S.view === "home" || (S.view === "anki" && S.ankiTab !== "study"))) renderMain();
+	});
 }
 
 function renderHome(main) {

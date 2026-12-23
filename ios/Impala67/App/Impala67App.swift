@@ -94,6 +94,7 @@ final class AppModel {
     }
 
     func onForeground() {
+        if !isForeground { store?.clockMoved() }
         isForeground = true
         sync?.onForeground()
         drive?.onForeground()
