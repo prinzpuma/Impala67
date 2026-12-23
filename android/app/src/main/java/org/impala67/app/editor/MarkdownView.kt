@@ -4,8 +4,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.TextStyle
 import org.impala67.app.core.ImpalaStore
+import uniffi.impala_ffi.MdBlock
 import uniffi.impala_ffi.markdownToBlocks
+import uniffi.impala_ffi.markdownToCardBlocks
 
 /**
  * Markdown als Blöcke anzeigen (`.md` aus styles.css + editor.css): Überschriften, Listen, Aufgaben,
@@ -21,9 +24,19 @@ fun MarkdownView(
     modifier: Modifier = Modifier,
     store: ImpalaStore? = null,
     onOpenPage: ((String) -> Unit)? = null,
-) {
-    val blocks = remember(markdown) { markdownToBlocks(markdown) }
+) = Blocks(remember(markdown) { markdownToBlocks(markdown) }, modifier, store, onOpenPage, null)
+
+/**
+ * Seite einer Karteikarte in der Schrift [style]. Wie [MarkdownView], nur dürfen Bilder, `$$…$$` und
+ * einfaches HTML mitten im Satz stehen ([markdownToCardBlocks]).
+ */
+@Composable
+fun CardMarkdown(markdown: String, style: TextStyle, store: ImpalaStore, modifier: Modifier = Modifier) =
+    Blocks(remember(markdown) { markdownToCardBlocks(markdown) }, modifier, store, null, style)
+
+@Composable
+private fun Blocks(blocks: List<MdBlock>, modifier: Modifier, store: ImpalaStore?, onOpenPage: ((String) -> Unit)?, base: TextStyle?) {
     val onLink = rememberLinkHandler(store, onOpenPage)
-    val ctx = remember(store, onOpenPage, onLink) { ReadContext(store, onLink, onOpenPage) }
+    val ctx = remember(store, onOpenPage, onLink, base) { ReadContext(store, onLink, onOpenPage, base = base) }
     BlockList(blocks, ctx, modifier.fillMaxWidth())
 }

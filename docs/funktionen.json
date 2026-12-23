@@ -86,6 +86,7 @@
 		{ "id": "lernen.karten-uebersicht", "bereich": "lernen", "titel": "Karteikarten-Startseite: heutiger Tag, Diagramm (jede Karte ein Strich, antippbar), Stapel einklappbar mit Ring-Startknopf", "pwa": ["anki-overview.js", "anki-diagram.js"] },
 		{ "id": "lernen.tagesportion", "bereich": "lernen", "titel": "Tagesportion (Standard 10 Karten, Lernoptionen), Rückstand wird über Tage verteilt, „Noch 10“", "pwa": ["studyMore"] },
 		{ "id": "lernen.karten-wiederholen", "bereich": "lernen", "titel": "Stapelmenü: „Heute Gelerntes wiederholen“ und „Alle Karten wiederholen“", "pwa": ["data-deckstudyrepeat"] },
+		{ "id": "lernen.karten-inhalt", "bereich": "lernen", "titel": "Karten zeigen Formeln, Bilder, Listen und Code wie Notizen, auch mitten im Satz", "pwa": ["md-html.js"] },
 		{ "id": "lernen.karten-tabs", "bereich": "lernen", "titel": "Karten eines Stapels: Liste mit Suche und Filtermenü, gewählte Karte daneben; Statistik und Archiv im Menü statt Reitern", "pwa": ["anki-cards.js"] },
 		{ "id": "lernen.vorderseite-pflicht", "bereich": "lernen", "titel": "Speichern verlangt Vorderseite", "android": "🟡", "ios": "🟡" },
 		{ "id": "lernen.selbsteinschaetzung", "bereich": "lernen", "titel": "Lernansicht: Tastatur ␣/1–4", "pwa": ["gradeStudyCard"], "android": "❌", "ios": "prüfen" },

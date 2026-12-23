@@ -112,11 +112,12 @@ private struct StudySheet: View {
         GeometryReader { geo in
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.s6) {
-                    MarkdownView(card.front, core: store.core)
+                    // funktion: lernen.karten-inhalt
+                    MarkdownView(card.front, core: store.core, card: true)
                         .environment(\.blockScale, (geo.size.width < 560 ? 24 : 29) / 17)
                     if model.showBack {
                         Divider().overlay(Impala.edgeSoft)
-                        MarkdownView(card.back, core: store.core)
+                        MarkdownView(card.back, core: store.core, card: true)
                             .environment(\.blockScale, 19 / 17)
                             .transition(.opacity.combined(with: .offset(y: 16)))
                     }

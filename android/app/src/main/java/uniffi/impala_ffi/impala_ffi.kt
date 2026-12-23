@@ -1844,6 +1844,10 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2047,6 +2051,8 @@ fun uniffi_impala_ffi_checksum_func_learning_time_weekday_index(
 ): Short
 fun uniffi_impala_ffi_checksum_func_local_embedding_model(
 ): Short
+fun uniffi_impala_ffi_checksum_func_markdown_card_line(
+): Short
 fun uniffi_impala_ffi_checksum_func_markdown_card_text(
 ): Short
 fun uniffi_impala_ffi_checksum_func_markdown_excerpt(
@@ -2056,6 +2062,8 @@ fun uniffi_impala_ffi_checksum_func_markdown_plain_text(
 fun uniffi_impala_ffi_checksum_func_markdown_teaser(
 ): Short
 fun uniffi_impala_ffi_checksum_func_markdown_to_blocks(
+): Short
+fun uniffi_impala_ffi_checksum_func_markdown_to_card_blocks(
 ): Short
 fun uniffi_impala_ffi_checksum_func_md_convert_block(
 ): Short
@@ -3607,6 +3615,8 @@ fun uniffi_impala_ffi_fn_func_learning_time_weekday_index(`nowMs`: Long,`zone`: 
 ): Int
 fun uniffi_impala_ffi_fn_func_local_embedding_model(`modelDir`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_markdown_card_line(`markdown`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_markdown_card_text(`markdown`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_markdown_excerpt(`title`: RustBuffer.ByValue,`content`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3616,6 +3626,8 @@ fun uniffi_impala_ffi_fn_func_markdown_plain_text(`markdown`: RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_markdown_teaser(`body`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_markdown_to_blocks(`markdown`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_markdown_to_card_blocks(`markdown`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_md_convert_block(`block`: RustBuffer.ByValue,`targetType`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -4091,6 +4103,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_local_embedding_model() != 46957.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_markdown_card_line() != 23554.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_markdown_card_text() != 58620.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4104,6 +4119,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_markdown_to_blocks() != 43341.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_markdown_to_card_blocks() != 8054.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_md_convert_block() != 26821.toShort()) {
@@ -32329,6 +32347,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Seite einer Karteikarte als eine lesbare Zeile (Listen, Suche): Formeln als Text, Bilder mit Namen.
+         */ fun `markdownCardLine`(`markdown`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_markdown_card_line(
+        FfiConverterString.lower(`markdown`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Klartext einer Karte (Bilder/HTML raus, Formeln als „…“).
          */ fun `markdownCardText`(`markdown`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(
@@ -32382,6 +32412,19 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
             return FfiConverterSequenceTypeMdBlock.lift(
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_markdown_to_blocks(
+        FfiConverterString.lower(`markdown`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Seite einer Karteikarte in Blöcke (nur Anzeige): Bilder, `$$…$$` und einfaches HTML mitten im Satz
+         * werden wie in der PWA dargestellt.
+         */ fun `markdownToCardBlocks`(`markdown`: kotlin.String): List<MdBlock> {
+            return FfiConverterSequenceTypeMdBlock.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_markdown_to_card_blocks(
         FfiConverterString.lower(`markdown`),_status)
 }
     )

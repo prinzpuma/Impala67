@@ -62,11 +62,22 @@ internal fun BlockList(blocks: List<MdBlock>, ctx: ReadContext, modifier: Modifi
     }
 }
 
-/** Schriftart je Blocktyp (editor.css: `.blk-text`, `.blk-h1…3`, `.blk-code`). */
-internal fun textStyleFor(block: MdBlock, c: ImpalaColors): TextStyle {
+/** Fließtext der Notizen (`.blk-text`), Bezugsgröße für [ReadContext.scale]. */
+internal const val NOTE_TEXT_SP = 17f
+
+/** Schriftart je Blocktyp (editor.css: `.blk-text`, `.blk-h1…3`, `.blk-code`), bei Karten auf [base] bezogen. */
+internal fun textStyleFor(block: MdBlock, c: ImpalaColors, base: TextStyle? = null): TextStyle {
+    val style = noteStyleFor(block, c)
+    if (base == null) return style
+    if (style.fontSize.value == NOTE_TEXT_SP) return base.merge(TextStyle(color = style.color, textDecoration = style.textDecoration))
+    val scale = base.fontSize.value / NOTE_TEXT_SP
+    return style.copy(fontSize = style.fontSize * scale, lineHeight = style.lineHeight * scale)
+}
+
+private fun noteStyleFor(block: MdBlock, c: ImpalaColors): TextStyle {
     val k = block.kind
     val color = block.textColor?.let { inlineColor(it, c.isDark) } ?: c.text
-    val base = TextStyle(color = color, fontFamily = Literata, fontSize = 17.sp, lineHeight = 27.sp)
+    val base = TextStyle(color = color, fontFamily = Literata, fontSize = NOTE_TEXT_SP.sp, lineHeight = 27.sp)
     return when {
         k is MdBlockKind.Heading -> when (k.level) {
             MdHeadingLevel.H1 -> base.copy(fontSize = 30.sp, lineHeight = 39.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.7).sp)
@@ -125,7 +136,7 @@ internal fun ReadBlock(block: MdBlock, ctx: ReadContext, number: Int?, first: Bo
 @Composable
 private fun TextBlock(block: MdBlock, ctx: ReadContext, editing: Boolean, modifier: Modifier) {
     val c = Impala.colors
-    val style = textStyleFor(block, c)
+    val style = textStyleFor(block, c, ctx.base)
     if (editing) {
         ctx.editSlot?.invoke(block, style, modifier)
     } else {
@@ -143,21 +154,22 @@ private fun TextBlock(block: MdBlock, ctx: ReadContext, editing: Boolean, modifi
 @Composable
 private fun ListRow(block: MdBlock, k: MdBlockKind.ListItem, ctx: ReadContext, editing: Boolean, number: Int?) {
     val c = Impala.colors
+    val lineBox = 28.dp * ctx.scale
     Row(Modifier.padding(start = (k.indent.toInt() * 24).dp), verticalAlignment = Alignment.Top) {
         val style = k.style
         when (style) {
             is MdListStyle.Todo -> {
                 val toggle = ctx.onToggleTodo
                 Box(
-                    Modifier.size(28.dp).clip(RoundedCornerShape(Radius.xs)).then(if (toggle != null) Modifier.clickable { toggle(block.id) } else Modifier),
+                    Modifier.size(28.dp, lineBox).clip(RoundedCornerShape(Radius.xs)).then(if (toggle != null) Modifier.clickable { toggle(block.id) } else Modifier),
                     contentAlignment = Alignment.Center,
                 ) { Checkbox(checked = style.checked, onCheckedChange = null) }
             }
-            MdListStyle.Bullet -> Box(Modifier.width(24.dp).heightIn(min = 28.dp), contentAlignment = Alignment.Center) {
-                Text("•", color = c.text, fontSize = 16.sp)
+            MdListStyle.Bullet -> Box(Modifier.width(24.dp).heightIn(min = lineBox), contentAlignment = Alignment.Center) {
+                Text("•", color = c.text, fontSize = 16.sp * ctx.scale)
             }
-            MdListStyle.Number -> Box(Modifier.width(28.dp).heightIn(min = 28.dp).padding(end = 2.dp), contentAlignment = Alignment.CenterEnd) {
-                Text("${number ?: 1}.", color = c.text, fontSize = 15.sp, textAlign = TextAlign.End)
+            MdListStyle.Number -> Box(Modifier.width(28.dp * ctx.scale).heightIn(min = lineBox).padding(end = 2.dp), contentAlignment = Alignment.CenterEnd) {
+                Text("${number ?: 1}.", color = c.text, fontSize = 15.sp * ctx.scale, textAlign = TextAlign.End)
             }
         }
         Box(Modifier.weight(1f)) { TextBlock(block, ctx, editing, Modifier.padding(vertical = 3.dp, horizontal = 2.dp)) }
@@ -203,7 +215,7 @@ private fun CodeBlock(block: MdBlock, k: MdBlockKind.Code, ctx: ReadContext, edi
             if (diagram != null) RichBlock(diagram, k.text, Modifier.padding(top = 8.dp), debounceMs = 350)
         } else {
             val text = k.text.ifEmpty { " " }
-            Text(text, Modifier.horizontalScroll(rememberScrollState()), style = textStyleFor(block, c), softWrap = false)
+            Text(text, Modifier.horizontalScroll(rememberScrollState()), style = textStyleFor(block, c, ctx.base), softWrap = false)
         }
     }
 }

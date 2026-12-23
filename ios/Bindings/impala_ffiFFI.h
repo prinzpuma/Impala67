@@ -2626,6 +2626,11 @@ uint32_t uniffi_impala_ffi_fn_func_learning_time_weekday_index(int64_t now_ms, v
 RustBuffer uniffi_impala_ffi_fn_func_local_embedding_model(RustBuffer model_dir, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MARKDOWN_CARD_LINE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MARKDOWN_CARD_LINE
+RustBuffer uniffi_impala_ffi_fn_func_markdown_card_line(RustBuffer markdown, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MARKDOWN_CARD_TEXT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MARKDOWN_CARD_TEXT
 RustBuffer uniffi_impala_ffi_fn_func_markdown_card_text(RustBuffer markdown, RustCallStatus *_Nonnull out_status
@@ -2649,6 +2654,11 @@ RustBuffer uniffi_impala_ffi_fn_func_markdown_teaser(RustBuffer body, RustCallSt
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MARKDOWN_TO_BLOCKS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MARKDOWN_TO_BLOCKS
 RustBuffer uniffi_impala_ffi_fn_func_markdown_to_blocks(RustBuffer markdown, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MARKDOWN_TO_CARD_BLOCKS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MARKDOWN_TO_CARD_BLOCKS
+RustBuffer uniffi_impala_ffi_fn_func_markdown_to_card_blocks(RustBuffer markdown, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_MD_CONVERT_BLOCK
@@ -3665,6 +3675,12 @@ uint16_t uniffi_impala_ffi_checksum_func_local_embedding_model(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MARKDOWN_CARD_LINE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MARKDOWN_CARD_LINE
+uint16_t uniffi_impala_ffi_checksum_func_markdown_card_line(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MARKDOWN_CARD_TEXT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MARKDOWN_CARD_TEXT
 uint16_t uniffi_impala_ffi_checksum_func_markdown_card_text(void
@@ -3692,6 +3708,12 @@ uint16_t uniffi_impala_ffi_checksum_func_markdown_teaser(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MARKDOWN_TO_BLOCKS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MARKDOWN_TO_BLOCKS
 uint16_t uniffi_impala_ffi_checksum_func_markdown_to_blocks(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MARKDOWN_TO_CARD_BLOCKS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_MARKDOWN_TO_CARD_BLOCKS
+uint16_t uniffi_impala_ffi_checksum_func_markdown_to_card_blocks(void
     
 );
 #endif

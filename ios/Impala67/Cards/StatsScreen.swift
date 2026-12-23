@@ -289,7 +289,7 @@ struct StatsScreen: View {
                         ForEach(d.hard, id: \.id) { c in
                             Button { shell.cards.editor = CardEditorTarget(cardId: c.id, deck: c.deck) } label: {
                                 HStack {
-                                    Text(markdownPlainText(markdown: c.front)).lineLimit(1).foregroundStyle(Impala.text)
+                                    Text(markdownCardLine(markdown: c.front)).lineLimit(1).foregroundStyle(Impala.text)
                                     Spacer()
                                     Text("\(c.lapses)× vergessen").foregroundStyle(Impala.danger)
                                 }

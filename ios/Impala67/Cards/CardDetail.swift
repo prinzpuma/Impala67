@@ -13,9 +13,9 @@ struct CardDetail: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.s4) {
-                    MarkdownView(card.front, core: store.core).fontWeight(.semibold).environment(\.blockScale, 21 / 17)
+                    MarkdownView(card.front, core: store.core, card: true).fontWeight(.semibold).environment(\.blockScale, 21 / 17)
                     Divider().overlay(Impala.edgeSoft)
-                    MarkdownView(card.back, core: store.core)
+                    MarkdownView(card.back, core: store.core, card: true)
                 }
                 .padding(Space.s6)
                 .frame(maxWidth: .infinity, alignment: .leading)

@@ -202,7 +202,7 @@ fun CardBrowserScreen(
                 if (wide) Box(Modifier.weight(1.1f).padding(bottom = Space.s4)) {
                     picked?.let { b ->
                         CardDetail(
-                            b, onEdit = { editor = Editor(b.card.id, b.card.deck) },
+                            store, b, onEdit = { editor = Editor(b.card.id, b.card.deck) },
                             onSuspend = { vm.setSuspended(b.card, !b.card.suspended) }, onTrash = { pick = null; vm.trash(b.card) },
                             modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.xl)).background(c.text.copy(alpha = 0.05f)),
                         )
@@ -213,7 +213,7 @@ fun CardBrowserScreen(
         if (!wide && picked != null && editor == null) {
             ModalBottomSheet({ pick = null }, containerColor = c.panel) {
                 CardDetail(
-                    picked, onEdit = { editor = Editor(picked.card.id, picked.card.deck) },
+                    store, picked, onEdit = { editor = Editor(picked.card.id, picked.card.deck) },
                     onSuspend = { vm.setSuspended(picked.card, !picked.card.suspended) }, onTrash = { pick = null; vm.trash(picked.card) },
                     modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
                 )

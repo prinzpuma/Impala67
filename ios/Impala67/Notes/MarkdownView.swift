@@ -1,18 +1,20 @@
 import SwiftUI
 
 /// Markdown nur anzeigen, mit denselben Blöcken wie der Notiz-Editor (Formeln, Code, Tabellen, Bilder,
-/// Callouts …). Für Lernkarten; Parsen macht der Kern (`markdownToBlocks`). Seitenlinks öffnen den Tab.
+/// Callouts …). `card`: Kartentext, in dem Bilder, `$$…$$` und einfaches HTML mitten im Satz stehen dürfen. Parsen macht der Kern (`markdownToBlocks`). Seitenlinks öffnen den Tab.
 struct MarkdownView: View {
     let markdown: String
+    let card: Bool
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
     @State private var model: NoteModel
 
     /// Sofort geparst, damit die Karte beim Umdrehen nicht nachspringt. `State(initialValue:)` läuft bei jedem
     /// Neuzeichnen des Elternteils; ohne Zwischenspeicher parste das jedes Mal (beim Streamen je Token doppelt).
-    init(_ markdown: String, core: ImpalaCore) {
+    init(_ markdown: String, core: ImpalaCore, card: Bool = false) {
         self.markdown = markdown
-        _model = State(initialValue: MarkdownCache.model(markdown, core: core))
+        self.card = card
+        _model = State(initialValue: MarkdownCache.model(markdown, core: core, card: card))
     }
 
     var body: some View {
@@ -23,7 +25,7 @@ struct MarkdownView: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .onChange(of: markdown) { model = MarkdownCache.model(markdown, core: store.core) }
+        .onChange(of: markdown) { model = MarkdownCache.model(markdown, core: store.core, card: card) }
         .environment(\.openURL, OpenURLAction { url in open(url) })
     }
 
@@ -45,12 +47,13 @@ struct MarkdownView: View {
 private enum MarkdownCache {
     private static var models: [String: NoteModel] = [:]
 
-    static func model(_ markdown: String, core: ImpalaCore) -> NoteModel {
-        if let m = models[markdown] { return m }
+    static func model(_ markdown: String, core: ImpalaCore, card: Bool) -> NoteModel {
+        let key = (card ? "k" : "n") + markdown
+        if let m = models[key] { return m }
         // Gestreamte Entwürfe erzeugen viele Zwischenstände: klein halten statt aufwendig zu verdrängen.
         if models.count >= 48 { models.removeAll(keepingCapacity: true) }
-        let m = NoteModel(core: core, markdown: markdown)
-        models[markdown] = m
+        let m = NoteModel(core: core, blocks: card ? markdownToCardBlocks(markdown: markdown) : markdownToBlocks(markdown: markdown))
+        models[key] = m
         return m
     }
 }

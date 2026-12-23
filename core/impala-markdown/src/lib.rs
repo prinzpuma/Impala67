@@ -5,6 +5,7 @@
 //! (Golden-Tests in `tests/`). HTML-Rendering bleibt in der PWA (`marked`).
 
 mod block;
+mod card;
 mod inline;
 mod js;
 mod mime;
@@ -13,9 +14,11 @@ mod parse;
 mod serialize;
 mod session;
 mod slash;
+mod tex;
 mod text;
 
 pub use block::{Block, BlockKind, HeadingLevel, ListStyle};
+pub use card::{card_blocks, card_line};
 pub use inline::{INLINE_COLORS, InlineKind, InlineRun, InlineStyle, inline_runs, is_safe_href};
 pub use mime::mime_from_name;
 pub use ops::*;
