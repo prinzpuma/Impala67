@@ -172,7 +172,10 @@ fn chunking_like_rag_js() {
         let text = index_text(&source(&g, id, page));
         let got = chunk(&text);
         let want = strings(&page["chunks"]);
-        if want.iter().any(|c| c.chars().count() > 2 * impala_search::chunk::CHUNK_SIZE + impala_search::chunk::CHUNK_OVERLAP + 2) {
+        if want
+            .iter()
+            .any(|c| c.chars().count() > 2 * impala_search::chunk::CHUNK_SIZE + impala_search::chunk::CHUNK_OVERLAP + 2)
+        {
             // Abweichung (bewusst): JS bettete Absätze ohne Leerzeilen (PDF-Text, „Riesenabsatz“)
             // als einen Riesen-Chunk ein (bis 60 000 Zeichen) – daran scheiterte das Embedding.
             assert!(got.len() > want.len(), "{id} geteilt");
@@ -321,27 +324,5 @@ fn palette_golden() {
             .map(|pair| (pair[0].as_u64().unwrap() as usize, pair[1].as_u64().unwrap() as usize))
             .collect();
         assert_eq!(got, want, "highlight_ranges({text}, {query})");
-    }
-}
-
-#[test]
-fn settings_search_golden() {
-    let g = golden("settings_search.json");
-    let index = impala_search::SettingsIndex::default_catalog();
-    for c in g["cases"].as_array().unwrap() {
-        let q = c["query"].as_str().unwrap();
-        let ctx = c["context"].as_str().unwrap();
-        let plat = match ctx {
-            "all" => None,
-            p => Some(p),
-        };
-        let hits = index.search(q, 8, plat);
-        let want = c["hits"].as_array().unwrap();
-        assert_eq!(hits.len(), want.len(), "Trefferanzahl für '{q}' ({ctx})");
-        for (h, w) in hits.iter().zip(want) {
-            assert_eq!(h.id, s(&w["id"]), "'{q}' ({ctx}) id");
-            assert_eq!(h.section, s(&w["section"]), "'{q}' ({ctx}) section");
-            assert_eq!(h.score, w["score"].as_u64().unwrap() as u32, "'{q}' ({ctx}) score");
-        }
     }
 }

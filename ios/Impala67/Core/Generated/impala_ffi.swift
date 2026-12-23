@@ -4483,6 +4483,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func storageCheck() throws  -> StorageCheckInfo
     
     /**
+     * Synchronisierte Einstellungen mit Standardwerten für alles, was nicht gespeichert ist.
+     */
+    func storedSettings()  -> StoredSettings
+    
+    /**
      * Lernwarteschlange jetzt. `deck`: Stapel samt Unterstapeln (`None`: alle).
      * `utc_offset_minutes`: aktueller Versatz der Ortszeit (MEZ +60, MESZ +120) für die Tagesgrenze.
      */
@@ -6906,6 +6911,16 @@ open func sidebarTreeRows() -> [SidebarRowInfo]  {
 open func storageCheck()throws  -> StorageCheckInfo  {
     return try  FfiConverterTypeStorageCheckInfo_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_storage_check(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * Synchronisierte Einstellungen mit Standardwerten für alles, was nicht gespeichert ist.
+     */
+open func storedSettings() -> StoredSettings  {
+    return try!  FfiConverterTypeStoredSettings_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_stored_settings(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -21248,44 +21263,37 @@ public func FfiConverterTypeSeriesDayRecord_lower(_ value: SeriesDayRecord) -> R
 
 
 /**
- * Ein Eintrag des Einstellungs-Suchindex (von der App übergeben oder aus dem Standard-Katalog).
+ * Eine Einstellung: Beschriftung der Zeile und Treffer der Suche.
  */
-public struct SettingsSearchEntry {
+public struct SettingsItemDef {
     public var id: String
     public var section: String
-    public var sectionLabel: String
     public var group: String
     public var label: String
     public var description: String
-    public var keywords: String
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(id: String, section: String, sectionLabel: String, group: String, label: String, description: String, keywords: String) {
+    public init(id: String, section: String, group: String, label: String, description: String) {
         self.id = id
         self.section = section
-        self.sectionLabel = sectionLabel
         self.group = group
         self.label = label
         self.description = description
-        self.keywords = keywords
     }
 }
 
 #if compiler(>=6)
-extension SettingsSearchEntry: Sendable {}
+extension SettingsItemDef: Sendable {}
 #endif
 
 
-extension SettingsSearchEntry: Equatable, Hashable {
-    public static func ==(lhs: SettingsSearchEntry, rhs: SettingsSearchEntry) -> Bool {
+extension SettingsItemDef: Equatable, Hashable {
+    public static func ==(lhs: SettingsItemDef, rhs: SettingsItemDef) -> Bool {
         if lhs.id != rhs.id {
             return false
         }
         if lhs.section != rhs.section {
-            return false
-        }
-        if lhs.sectionLabel != rhs.sectionLabel {
             return false
         }
         if lhs.group != rhs.group {
@@ -21297,20 +21305,15 @@ extension SettingsSearchEntry: Equatable, Hashable {
         if lhs.description != rhs.description {
             return false
         }
-        if lhs.keywords != rhs.keywords {
-            return false
-        }
         return true
     }
 
     public func hash(into hasher: inout Hasher) {
         hasher.combine(id)
         hasher.combine(section)
-        hasher.combine(sectionLabel)
         hasher.combine(group)
         hasher.combine(label)
         hasher.combine(description)
-        hasher.combine(keywords)
     }
 }
 
@@ -21319,28 +21322,24 @@ extension SettingsSearchEntry: Equatable, Hashable {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public struct FfiConverterTypeSettingsSearchEntry: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SettingsSearchEntry {
+public struct FfiConverterTypeSettingsItemDef: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SettingsItemDef {
         return
-            try SettingsSearchEntry(
+            try SettingsItemDef(
                 id: FfiConverterString.read(from: &buf), 
                 section: FfiConverterString.read(from: &buf), 
-                sectionLabel: FfiConverterString.read(from: &buf), 
                 group: FfiConverterString.read(from: &buf), 
                 label: FfiConverterString.read(from: &buf), 
-                description: FfiConverterString.read(from: &buf), 
-                keywords: FfiConverterString.read(from: &buf)
+                description: FfiConverterString.read(from: &buf)
         )
     }
 
-    public static func write(_ value: SettingsSearchEntry, into buf: inout [UInt8]) {
+    public static func write(_ value: SettingsItemDef, into buf: inout [UInt8]) {
         FfiConverterString.write(value.id, into: &buf)
         FfiConverterString.write(value.section, into: &buf)
-        FfiConverterString.write(value.sectionLabel, into: &buf)
         FfiConverterString.write(value.group, into: &buf)
         FfiConverterString.write(value.label, into: &buf)
         FfiConverterString.write(value.description, into: &buf)
-        FfiConverterString.write(value.keywords, into: &buf)
     }
 }
 
@@ -21348,49 +21347,54 @@ public struct FfiConverterTypeSettingsSearchEntry: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeSettingsSearchEntry_lift(_ buf: RustBuffer) throws -> SettingsSearchEntry {
-    return try FfiConverterTypeSettingsSearchEntry.lift(buf)
+public func FfiConverterTypeSettingsItemDef_lift(_ buf: RustBuffer) throws -> SettingsItemDef {
+    return try FfiConverterTypeSettingsItemDef.lift(buf)
 }
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeSettingsSearchEntry_lower(_ value: SettingsSearchEntry) -> RustBuffer {
-    return FfiConverterTypeSettingsSearchEntry.lower(value)
+public func FfiConverterTypeSettingsItemDef_lower(_ value: SettingsItemDef) -> RustBuffer {
+    return FfiConverterTypeSettingsItemDef.lower(value)
 }
 
 
 /**
- * Treffer der Einstellungssuche.
+ * Ein Bereich der Einstellungen; `icon` ist der Name in `web/icons.svg`.
  */
-public struct SettingsSearchHit {
+public struct SettingsSectionDef {
     public var id: String
-    public var section: String
-    public var score: UInt32
+    public var label: String
+    public var icon: String
+    public var description: String
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(id: String, section: String, score: UInt32) {
+    public init(id: String, label: String, icon: String, description: String) {
         self.id = id
-        self.section = section
-        self.score = score
+        self.label = label
+        self.icon = icon
+        self.description = description
     }
 }
 
 #if compiler(>=6)
-extension SettingsSearchHit: Sendable {}
+extension SettingsSectionDef: Sendable {}
 #endif
 
 
-extension SettingsSearchHit: Equatable, Hashable {
-    public static func ==(lhs: SettingsSearchHit, rhs: SettingsSearchHit) -> Bool {
+extension SettingsSectionDef: Equatable, Hashable {
+    public static func ==(lhs: SettingsSectionDef, rhs: SettingsSectionDef) -> Bool {
         if lhs.id != rhs.id {
             return false
         }
-        if lhs.section != rhs.section {
+        if lhs.label != rhs.label {
             return false
         }
-        if lhs.score != rhs.score {
+        if lhs.icon != rhs.icon {
+            return false
+        }
+        if lhs.description != rhs.description {
             return false
         }
         return true
@@ -21398,8 +21402,9 @@ extension SettingsSearchHit: Equatable, Hashable {
 
     public func hash(into hasher: inout Hasher) {
         hasher.combine(id)
-        hasher.combine(section)
-        hasher.combine(score)
+        hasher.combine(label)
+        hasher.combine(icon)
+        hasher.combine(description)
     }
 }
 
@@ -21408,20 +21413,22 @@ extension SettingsSearchHit: Equatable, Hashable {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public struct FfiConverterTypeSettingsSearchHit: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SettingsSearchHit {
+public struct FfiConverterTypeSettingsSectionDef: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SettingsSectionDef {
         return
-            try SettingsSearchHit(
+            try SettingsSectionDef(
                 id: FfiConverterString.read(from: &buf), 
-                section: FfiConverterString.read(from: &buf), 
-                score: FfiConverterUInt32.read(from: &buf)
+                label: FfiConverterString.read(from: &buf), 
+                icon: FfiConverterString.read(from: &buf), 
+                description: FfiConverterString.read(from: &buf)
         )
     }
 
-    public static func write(_ value: SettingsSearchHit, into buf: inout [UInt8]) {
+    public static func write(_ value: SettingsSectionDef, into buf: inout [UInt8]) {
         FfiConverterString.write(value.id, into: &buf)
-        FfiConverterString.write(value.section, into: &buf)
-        FfiConverterUInt32.write(value.score, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterString.write(value.icon, into: &buf)
+        FfiConverterString.write(value.description, into: &buf)
     }
 }
 
@@ -21429,15 +21436,15 @@ public struct FfiConverterTypeSettingsSearchHit: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeSettingsSearchHit_lift(_ buf: RustBuffer) throws -> SettingsSearchHit {
-    return try FfiConverterTypeSettingsSearchHit.lift(buf)
+public func FfiConverterTypeSettingsSectionDef_lift(_ buf: RustBuffer) throws -> SettingsSectionDef {
+    return try FfiConverterTypeSettingsSectionDef.lift(buf)
 }
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeSettingsSearchHit_lower(_ value: SettingsSearchHit) -> RustBuffer {
-    return FfiConverterTypeSettingsSearchHit.lower(value)
+public func FfiConverterTypeSettingsSectionDef_lower(_ value: SettingsSectionDef) -> RustBuffer {
+    return FfiConverterTypeSettingsSectionDef.lower(value)
 }
 
 
@@ -21892,6 +21899,286 @@ public func FfiConverterTypeStorageCheckInfo_lift(_ buf: RustBuffer) throws -> S
 #endif
 public func FfiConverterTypeStorageCheckInfo_lower(_ value: StorageCheckInfo) -> RustBuffer {
     return FfiConverterTypeStorageCheckInfo.lower(value)
+}
+
+
+/**
+ * Eine gespeicherte KI-Quelle (`aiProviders`).
+ */
+public struct StoredAiProvider {
+    public var id: String
+    public var name: String
+    public var base: String
+    public var key: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, name: String, base: String, key: String) {
+        self.id = id
+        self.name = name
+        self.base = base
+        self.key = key
+    }
+}
+
+#if compiler(>=6)
+extension StoredAiProvider: Sendable {}
+#endif
+
+
+extension StoredAiProvider: Equatable, Hashable {
+    public static func ==(lhs: StoredAiProvider, rhs: StoredAiProvider) -> Bool {
+        if lhs.id != rhs.id {
+            return false
+        }
+        if lhs.name != rhs.name {
+            return false
+        }
+        if lhs.base != rhs.base {
+            return false
+        }
+        if lhs.key != rhs.key {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(name)
+        hasher.combine(base)
+        hasher.combine(key)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStoredAiProvider: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StoredAiProvider {
+        return
+            try StoredAiProvider(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                base: FfiConverterString.read(from: &buf), 
+                key: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StoredAiProvider, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.base, into: &buf)
+        FfiConverterString.write(value.key, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoredAiProvider_lift(_ buf: RustBuffer) throws -> StoredAiProvider {
+    return try FfiConverterTypeStoredAiProvider.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoredAiProvider_lower(_ value: StoredAiProvider) -> RustBuffer {
+    return FfiConverterTypeStoredAiProvider.lower(value)
+}
+
+
+/**
+ * Die synchronisierten Einstellungen. Geändert wird über `update_settings`.
+ */
+public struct StoredSettings {
+    public var providers: [StoredAiProvider]
+    /**
+     * Aktive Quelle und Modell; leer = nichts gewählt.
+     */
+    public var providerId: String
+    public var model: String
+    public var thinkingEnabled: Bool
+    public var alwaysSendTools: Bool
+    public var customInstructions: String
+    public var userName: String
+    public var homeArticle: Bool
+    public var homeTopics: String
+    public var relatedPages: Bool
+    public var driveAutoSyncMinutes: UInt32
+    public var driveSyncAfterChange: Bool
+    public var driveClientId: String
+    public var syncSecrets: Bool
+    public var cfUrl: String
+    public var cfSyncKey: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(providers: [StoredAiProvider], 
+        /**
+         * Aktive Quelle und Modell; leer = nichts gewählt.
+         */providerId: String, model: String, thinkingEnabled: Bool, alwaysSendTools: Bool, customInstructions: String, userName: String, homeArticle: Bool, homeTopics: String, relatedPages: Bool, driveAutoSyncMinutes: UInt32, driveSyncAfterChange: Bool, driveClientId: String, syncSecrets: Bool, cfUrl: String, cfSyncKey: String) {
+        self.providers = providers
+        self.providerId = providerId
+        self.model = model
+        self.thinkingEnabled = thinkingEnabled
+        self.alwaysSendTools = alwaysSendTools
+        self.customInstructions = customInstructions
+        self.userName = userName
+        self.homeArticle = homeArticle
+        self.homeTopics = homeTopics
+        self.relatedPages = relatedPages
+        self.driveAutoSyncMinutes = driveAutoSyncMinutes
+        self.driveSyncAfterChange = driveSyncAfterChange
+        self.driveClientId = driveClientId
+        self.syncSecrets = syncSecrets
+        self.cfUrl = cfUrl
+        self.cfSyncKey = cfSyncKey
+    }
+}
+
+#if compiler(>=6)
+extension StoredSettings: Sendable {}
+#endif
+
+
+extension StoredSettings: Equatable, Hashable {
+    public static func ==(lhs: StoredSettings, rhs: StoredSettings) -> Bool {
+        if lhs.providers != rhs.providers {
+            return false
+        }
+        if lhs.providerId != rhs.providerId {
+            return false
+        }
+        if lhs.model != rhs.model {
+            return false
+        }
+        if lhs.thinkingEnabled != rhs.thinkingEnabled {
+            return false
+        }
+        if lhs.alwaysSendTools != rhs.alwaysSendTools {
+            return false
+        }
+        if lhs.customInstructions != rhs.customInstructions {
+            return false
+        }
+        if lhs.userName != rhs.userName {
+            return false
+        }
+        if lhs.homeArticle != rhs.homeArticle {
+            return false
+        }
+        if lhs.homeTopics != rhs.homeTopics {
+            return false
+        }
+        if lhs.relatedPages != rhs.relatedPages {
+            return false
+        }
+        if lhs.driveAutoSyncMinutes != rhs.driveAutoSyncMinutes {
+            return false
+        }
+        if lhs.driveSyncAfterChange != rhs.driveSyncAfterChange {
+            return false
+        }
+        if lhs.driveClientId != rhs.driveClientId {
+            return false
+        }
+        if lhs.syncSecrets != rhs.syncSecrets {
+            return false
+        }
+        if lhs.cfUrl != rhs.cfUrl {
+            return false
+        }
+        if lhs.cfSyncKey != rhs.cfSyncKey {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(providers)
+        hasher.combine(providerId)
+        hasher.combine(model)
+        hasher.combine(thinkingEnabled)
+        hasher.combine(alwaysSendTools)
+        hasher.combine(customInstructions)
+        hasher.combine(userName)
+        hasher.combine(homeArticle)
+        hasher.combine(homeTopics)
+        hasher.combine(relatedPages)
+        hasher.combine(driveAutoSyncMinutes)
+        hasher.combine(driveSyncAfterChange)
+        hasher.combine(driveClientId)
+        hasher.combine(syncSecrets)
+        hasher.combine(cfUrl)
+        hasher.combine(cfSyncKey)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStoredSettings: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StoredSettings {
+        return
+            try StoredSettings(
+                providers: FfiConverterSequenceTypeStoredAiProvider.read(from: &buf), 
+                providerId: FfiConverterString.read(from: &buf), 
+                model: FfiConverterString.read(from: &buf), 
+                thinkingEnabled: FfiConverterBool.read(from: &buf), 
+                alwaysSendTools: FfiConverterBool.read(from: &buf), 
+                customInstructions: FfiConverterString.read(from: &buf), 
+                userName: FfiConverterString.read(from: &buf), 
+                homeArticle: FfiConverterBool.read(from: &buf), 
+                homeTopics: FfiConverterString.read(from: &buf), 
+                relatedPages: FfiConverterBool.read(from: &buf), 
+                driveAutoSyncMinutes: FfiConverterUInt32.read(from: &buf), 
+                driveSyncAfterChange: FfiConverterBool.read(from: &buf), 
+                driveClientId: FfiConverterString.read(from: &buf), 
+                syncSecrets: FfiConverterBool.read(from: &buf), 
+                cfUrl: FfiConverterString.read(from: &buf), 
+                cfSyncKey: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StoredSettings, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeStoredAiProvider.write(value.providers, into: &buf)
+        FfiConverterString.write(value.providerId, into: &buf)
+        FfiConverterString.write(value.model, into: &buf)
+        FfiConverterBool.write(value.thinkingEnabled, into: &buf)
+        FfiConverterBool.write(value.alwaysSendTools, into: &buf)
+        FfiConverterString.write(value.customInstructions, into: &buf)
+        FfiConverterString.write(value.userName, into: &buf)
+        FfiConverterBool.write(value.homeArticle, into: &buf)
+        FfiConverterString.write(value.homeTopics, into: &buf)
+        FfiConverterBool.write(value.relatedPages, into: &buf)
+        FfiConverterUInt32.write(value.driveAutoSyncMinutes, into: &buf)
+        FfiConverterBool.write(value.driveSyncAfterChange, into: &buf)
+        FfiConverterString.write(value.driveClientId, into: &buf)
+        FfiConverterBool.write(value.syncSecrets, into: &buf)
+        FfiConverterString.write(value.cfUrl, into: &buf)
+        FfiConverterString.write(value.cfSyncKey, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoredSettings_lift(_ buf: RustBuffer) throws -> StoredSettings {
+    return try FfiConverterTypeStoredSettings.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStoredSettings_lower(_ value: StoredSettings) -> RustBuffer {
+    return FfiConverterTypeStoredSettings.lower(value)
 }
 
 
@@ -26795,6 +27082,76 @@ extension ServerAction: Equatable, Hashable {}
 
 
 
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum SettingsPlatform {
+    
+    case android
+    case ios
+}
+
+
+#if compiler(>=6)
+extension SettingsPlatform: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSettingsPlatform: FfiConverterRustBuffer {
+    typealias SwiftType = SettingsPlatform
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SettingsPlatform {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .android
+        
+        case 2: return .ios
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: SettingsPlatform, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .android:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .ios:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSettingsPlatform_lift(_ buf: RustBuffer) throws -> SettingsPlatform {
+    return try FfiConverterTypeSettingsPlatform.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSettingsPlatform_lower(_ value: SettingsPlatform) -> RustBuffer {
+    return FfiConverterTypeSettingsPlatform.lower(value)
+}
+
+
+extension SettingsPlatform: Equatable, Hashable {}
+
+
+
+
+
+
 
 public enum SyncFailure: Swift.Error {
 
@@ -29849,23 +30206,23 @@ fileprivate struct FfiConverterSequenceTypeSeriesDayRecord: FfiConverterRustBuff
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterSequenceTypeSettingsSearchEntry: FfiConverterRustBuffer {
-    typealias SwiftType = [SettingsSearchEntry]
+fileprivate struct FfiConverterSequenceTypeSettingsItemDef: FfiConverterRustBuffer {
+    typealias SwiftType = [SettingsItemDef]
 
-    public static func write(_ value: [SettingsSearchEntry], into buf: inout [UInt8]) {
+    public static func write(_ value: [SettingsItemDef], into buf: inout [UInt8]) {
         let len = Int32(value.count)
         writeInt(&buf, len)
         for item in value {
-            FfiConverterTypeSettingsSearchEntry.write(item, into: &buf)
+            FfiConverterTypeSettingsItemDef.write(item, into: &buf)
         }
     }
 
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SettingsSearchEntry] {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SettingsItemDef] {
         let len: Int32 = try readInt(&buf)
-        var seq = [SettingsSearchEntry]()
+        var seq = [SettingsItemDef]()
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
-            seq.append(try FfiConverterTypeSettingsSearchEntry.read(from: &buf))
+            seq.append(try FfiConverterTypeSettingsItemDef.read(from: &buf))
         }
         return seq
     }
@@ -29874,23 +30231,23 @@ fileprivate struct FfiConverterSequenceTypeSettingsSearchEntry: FfiConverterRust
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterSequenceTypeSettingsSearchHit: FfiConverterRustBuffer {
-    typealias SwiftType = [SettingsSearchHit]
+fileprivate struct FfiConverterSequenceTypeSettingsSectionDef: FfiConverterRustBuffer {
+    typealias SwiftType = [SettingsSectionDef]
 
-    public static func write(_ value: [SettingsSearchHit], into buf: inout [UInt8]) {
+    public static func write(_ value: [SettingsSectionDef], into buf: inout [UInt8]) {
         let len = Int32(value.count)
         writeInt(&buf, len)
         for item in value {
-            FfiConverterTypeSettingsSearchHit.write(item, into: &buf)
+            FfiConverterTypeSettingsSectionDef.write(item, into: &buf)
         }
     }
 
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SettingsSearchHit] {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [SettingsSectionDef] {
         let len: Int32 = try readInt(&buf)
-        var seq = [SettingsSearchHit]()
+        var seq = [SettingsSectionDef]()
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
-            seq.append(try FfiConverterTypeSettingsSearchHit.read(from: &buf))
+            seq.append(try FfiConverterTypeSettingsSectionDef.read(from: &buf))
         }
         return seq
     }
@@ -29966,6 +30323,31 @@ fileprivate struct FfiConverterSequenceTypeSlot: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeSlot.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStoredAiProvider: FfiConverterRustBuffer {
+    typealias SwiftType = [StoredAiProvider]
+
+    public static func write(_ value: [StoredAiProvider], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStoredAiProvider.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StoredAiProvider] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StoredAiProvider]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStoredAiProvider.read(from: &buf))
         }
         return seq
     }
@@ -31478,6 +31860,17 @@ public func resolvePageIcon(rawIcon: String, title: String, kind: String, isDb: 
     )
 })
 }
+/**
+ * Bereichs-ID zu einem Namen, einer früheren ID oder Kurzform; Unbekanntes führt zur Übersicht.
+ */
+public func resolveSettingsSection(name: String, platform: SettingsPlatform) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_resolve_settings_section(
+        FfiConverterString.lower(name),
+        FfiConverterTypeSettingsPlatform_lower(platform),$0
+    )
+})
+}
 public func resolvedHeftCover(cover: String, title: String, id: String) -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_resolved_heft_cover(
@@ -31556,26 +31949,34 @@ public func searchPreview(snippet: String) -> String  {
 })
 }
 /**
- * Durchsucht den Standard-Einstellungskatalog (`platform`: `"web"`, `"native"`, oder `None` für alle).
+ * Durchsucht die Einstellungen, bester Treffer zuerst.
  */
-public func searchSettingsCatalog(query: String, limit: UInt32, platform: String?) -> [SettingsSearchHit]  {
-    return try!  FfiConverterSequenceTypeSettingsSearchHit.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_func_search_settings_catalog(
+public func searchSettings(query: String, limit: UInt32, platform: SettingsPlatform) -> [SettingsItemDef]  {
+    return try!  FfiConverterSequenceTypeSettingsItemDef.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_search_settings(
         FfiConverterString.lower(query),
         FfiConverterUInt32.lower(limit),
-        FfiConverterOptionString.lower(platform),$0
+        FfiConverterTypeSettingsPlatform_lower(platform),$0
     )
 })
 }
 /**
- * Durchsucht übergebene Einstellungs-Einträge nach `query` wie `searchSettings` der PWA.
+ * Alle Einstellungen in Anzeigereihenfolge.
  */
-public func searchSettingsItems(entries: [SettingsSearchEntry], query: String, limit: UInt32) -> [SettingsSearchHit]  {
-    return try!  FfiConverterSequenceTypeSettingsSearchHit.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_func_search_settings_items(
-        FfiConverterSequenceTypeSettingsSearchEntry.lower(entries),
-        FfiConverterString.lower(query),
-        FfiConverterUInt32.lower(limit),$0
+public func settingsItems(platform: SettingsPlatform) -> [SettingsItemDef]  {
+    return try!  FfiConverterSequenceTypeSettingsItemDef.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_settings_items(
+        FfiConverterTypeSettingsPlatform_lower(platform),$0
+    )
+})
+}
+/**
+ * Bereiche in Anzeigereihenfolge.
+ */
+public func settingsSections(platform: SettingsPlatform) -> [SettingsSectionDef]  {
+    return try!  FfiConverterSequenceTypeSettingsSectionDef.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_settings_sections(
+        FfiConverterTypeSettingsPlatform_lower(platform),$0
     )
 })
 }
@@ -31983,6 +32384,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_resolve_page_icon() != 20078) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_resolve_settings_section() != 7288) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_resolved_heft_cover() != 12440) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -32004,10 +32408,13 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_search_preview() != 5993) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_func_search_settings_catalog() != 27008) {
+    if (uniffi_impala_ffi_checksum_func_search_settings() != 40729) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_func_search_settings_items() != 40169) {
+    if (uniffi_impala_ffi_checksum_func_settings_items() != 43653) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_settings_sections() != 10482) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_slash_commands() != 12554) {
@@ -32740,6 +33147,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_storage_check() != 52100) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_stored_settings() != 5324) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_study_queue() != 60615) {

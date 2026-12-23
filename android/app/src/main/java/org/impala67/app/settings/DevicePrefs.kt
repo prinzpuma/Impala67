@@ -55,7 +55,6 @@ class DevicePrefs(private val context: Context) {
     /** Performance-Modus: ohne Animationen (PWA `impala67Motion` = reduced). */
     val reduceMotion: Flow<Boolean> = boolFlow(REDUCE_MOTION, false)
     val nativeHaptics: Flow<Boolean> = boolFlow(HAPTICS, true)
-    val betaUi: Flow<Boolean> = boolFlow(BETA_UI, true)
     /** Vollbild: Status- und Navigationsleiste ausblenden, Wischen vom Rand holt sie kurz zurück. */
     val hideSystemBars: Flow<Boolean> = boolFlow(HIDE_SYSTEM_BARS, true)
 
@@ -146,7 +145,6 @@ class DevicePrefs(private val context: Context) {
     suspend fun setFontScale(scale: FontScale) = put(FONT_SCALE, scale.name)
     suspend fun setReduceMotion(on: Boolean) = put(REDUCE_MOTION, on)
     suspend fun setNativeHaptics(on: Boolean) = put(HAPTICS, on)
-    suspend fun setBetaUi(on: Boolean) = put(BETA_UI, on)
     suspend fun setHideSystemBars(on: Boolean) = put(HIDE_SYSTEM_BARS, on)
     suspend fun setOverlearn(on: Boolean) = put(OVERLEARN, on)
     suspend fun setConfidence(on: Boolean) = put(CONFIDENCE, on)
@@ -183,7 +181,6 @@ class DevicePrefs(private val context: Context) {
         val FONT_SCALE = stringPreferencesKey("fontScale")
         val REDUCE_MOTION = booleanPreferencesKey("reduceMotion")
         val HAPTICS = booleanPreferencesKey("nativeHaptics")
-        val BETA_UI = booleanPreferencesKey("betaUi")
         val HIDE_SYSTEM_BARS = booleanPreferencesKey("hideSystemBars")
         val OVERLEARN = booleanPreferencesKey("overlearn")
         val CONFIDENCE = booleanPreferencesKey("confidence")

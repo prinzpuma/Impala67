@@ -6,7 +6,7 @@ iPad-App (`ios/`) – was nicht hier steht, gilt als erledigt oder bewusst ander
 **Quelle ist der Funktionskatalog `docs/funktionen.json`**, nicht diese Datei: Die Tabellen unten erzeugt
 `npm run check:paritaet -- --schreiben`. Neue PWA-Funktion → Zeile im Katalog; Lücke geschlossen → Status in
 der Zeile löschen und im nativen Code `// funktion: <id>` an die Umsetzung schreiben. Einstellungen gleicht das
-Skript selbst ab (`web/settings-schema.js` gegen die Suchindizes der Apps). `npm run check:paritaet -- --details`
+Skript selbst ab (Katalog im Kern `core/impala-search/src/settings_catalog.rs` gegen die Zeilen der Apps). `npm run check:paritaet -- --details`
 zeigt unmarkierte Funktionen und PWA-Module ohne Katalogeintrag.
 
 Stand: 15.11.2026. Grundlage: Android-Inventar vom 01.11. und iPad-Abgleich vom 05.–12.11., gegen die
@@ -136,17 +136,14 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Backup-Ampel | prüfen | 🟡 nur Zeitstempel |
 | Übersicht: Backup-Kachel zeigt Ungesichertes und das Alter der letzten Drive- oder Datei-Sicherung (ab 14 Tagen Warnung), „Jetzt sichern“ wie auf der Startseite | prüfen | prüfen |
 | Profiler-Modus „Alle Messpunkte“ | – | ❌ |
-| Abschnitte: Übersicht · Allgemein · Darstellung · KI · Lernen · Sync & Backup · Tastenkürzel · App & Speicher (Startseite, Startansicht und Verwandte Seiten unter „Allgemein“) | ❌ ohne „Allgemein“ | ❌ ohne „Allgemein“ |
 | KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht | 🟡 nur Modellzeile | ✅ |
 | Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach | 🟡 aufklappbar, ohne Zustandspunkt und Rückfrage | ✅ |
-| Lokale KI: Semantische Suche | ❌ nicht im Suchindex | ✅ |
-| Beta-Lernfunktionen | ❌ nicht im Suchindex | ✅ |
-| Controller: Mit Controller lernen | ❌ nicht im Suchindex | ✅ |
-| Controller: Tastenbelegung | ❌ nicht im Suchindex | ❌ nicht im Suchindex |
-| Controller: Deadzone & HID | ❌ nicht im Suchindex | ❌ nicht im Suchindex |
-| Privatsphäre: KI-Schlüssel mitsynchronisieren | ❌ nicht im Suchindex | ✅ |
-| Erweitert: Google Client-ID | ❌ nicht im Suchindex | ✅ |
-| App: App-Updates | ❌ nicht im Suchindex | ✅ |
+| Beta-Lernfunktionen | ❌ fehlt | ❌ fehlt |
+| Controller: Mit Controller lernen | ❌ fehlt | ✅ |
+| Controller: Tastenbelegung | ❌ fehlt | ❌ fehlt |
+| Controller: Deadzone & HID | ❌ fehlt | ❌ fehlt |
+| Privatsphäre: KI-Schlüssel mitsynchronisieren | ❌ fehlt | ✅ |
+| Erweitert: Google Client-ID | ❌ fehlt | ✅ |
 
 ## 6. Telefon (nur Android)
 

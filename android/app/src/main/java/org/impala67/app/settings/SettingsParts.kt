@@ -66,6 +66,35 @@ fun SettingsRow(title: String, description: String?, trailing: (@Composable () -
     ) { Text(title) }
 }
 
+/** Zeile einer Einstellung aus dem Katalog; [description] nur für Texte, die den aktuellen Zustand nennen. */
+@Composable
+fun SettingsItemRow(id: String, description: String? = null, trailing: (@Composable () -> Unit)? = null) {
+    val item = SettingsCatalog.item(id)
+    SettingsRow(item.label, description ?: item.description, trailing)
+}
+
+/** Schalter einer Einstellung aus dem Katalog. */
+@Composable
+fun SettingsItemSwitch(id: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val item = SettingsCatalog.item(id)
+    SettingsSwitchRow(item.label, item.description, checked, onChange)
+}
+
+/** Auswahl einer Einstellung aus dem Katalog. */
+@Composable
+fun <T> SettingsItemChoice(id: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    val item = SettingsCatalog.item(id)
+    SettingsChoiceRow(title = item.label, description = item.description, options = options, selected = selected, onSelect = onSelect)
+}
+
+/** Titel und Erklärung einer Einstellung über einem eigenen Bedienelement (Farben, Vorschaukarten). */
+@Composable
+fun SettingsItemHead(id: String) {
+    val item = SettingsCatalog.item(id)
+    Text(item.label, style = MaterialTheme.typography.titleMedium)
+    Text(item.description, style = MaterialTheme.typography.bodySmall, color = Impala.colors.text2)
+}
+
 /** Zeile zum Öffnen eines Bereichs (Übersichtsliste, „Verwalten“). */
 @Composable
 fun SettingsLinkRow(title: String, description: String?, icon: Int? = null, onClick: () -> Unit) {
@@ -78,18 +107,6 @@ fun SettingsLinkRow(title: String, description: String?, icon: Int? = null, onCl
         trailingContent = { Icon(painterResource(R.drawable.ic_i_chevron_right), contentDescription = null, tint = Impala.colors.text2) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
     ) { Text(title) }
-}
-
-/**
- * Platzhalter für Bereiche, die erst mit ihrem Modul kommen (Sync, KI-Modelle, Speicher …).
- * Sichtbar und beschriftet, aber ohne Funktion.
- */
-@Composable
-fun SettingsPlaceholderRow(title: String, hint: String) {
-    ListItem(
-        supportingContent = { Text(hint) },
-        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-    ) { Text(title, color = Impala.colors.text2) }
 }
 
 /** Kreis-Auswahlpunkt für Akzentfarben (`.settings-accents` der PWA). */

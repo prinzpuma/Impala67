@@ -59,12 +59,8 @@ fun ModelMenuState.status(choice: AiChoice?): AiStatus = when {
  */
 class AiModels(private val store: ImpalaStore, private val prefs: DevicePrefs, private val scope: CoroutineScope) {
     val choice: StateFlow<AiChoice?> = store.query(Touches.settings) { core ->
-        val s = runCatching { JSONObject(core.settingsJson()) }.getOrDefault(JSONObject())
-        val arr = s.optJSONArray("aiProviders")
-        val providers = (0 until (arr?.length() ?: 0)).mapNotNull { i ->
-            arr!!.optJSONObject(i)?.let { it.optString("id") to it.optString("name").ifEmpty { it.optString("id") } }
-        }
-        AiChoice(providers, s.optString("aiProviderId"), s.optString("aiModel"), s.optBoolean("thinkingEnabled", true))
+        val s = core.storedSettings()
+        AiChoice(s.providers.map { it.id to it.name.ifEmpty { it.id } }, s.providerId, s.model, s.thinkingEnabled)
     }
 
     val favorites: StateFlow<Set<String>> = prefs.favModels.stateIn(scope, SharingStarted.Eagerly, emptySet())

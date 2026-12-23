@@ -36,9 +36,9 @@ fun UpdateGroup(installed: String) {
         Phase.ERROR -> ui.message
     }
 
-    SettingsGroup("App-Updates", footnote = "Updates kommen als APK aus den GitHub-Releases. Deine Daten bleiben beim Installieren erhalten.") {
-        SettingsRow(
-            "App-Version",
+    SettingsGroup("App", footnote = "Updates kommen als APK aus den GitHub-Releases. Deine Daten bleiben beim Installieren erhalten.") {
+        SettingsItemRow(
+            "updates",
             status,
             trailing = { Text("Installiert v$installed", style = MaterialTheme.typography.bodyMedium) },
         )

@@ -23,7 +23,7 @@ import kotlinx.coroutines.withContext
 import org.impala67.app.settings.DevicePrefs
 import org.impala67.app.settings.SettingsGroup
 import org.impala67.app.settings.SettingsRow
-import org.impala67.app.settings.SettingsSwitchRow
+import org.impala67.app.settings.SettingsItemSwitch
 import org.impala67.app.ui.theme.Space
 import java.time.LocalDate
 
@@ -43,7 +43,7 @@ fun ProfilerGroup(prefs: DevicePrefs, version: String) {
         }
     }
     SettingsGroup("Für Entwickler") {
-        SettingsSwitchRow("Performance-Profiler", "Misst Hänger, Start, Kern-Aufrufe und Fehler – nur auf diesem Gerät", on) { v ->
+        SettingsItemSwitch("performance-profiler", on) { v ->
             scope.launch { prefs.setProfiler(v) }
             Profiler.allPoints = false
         }

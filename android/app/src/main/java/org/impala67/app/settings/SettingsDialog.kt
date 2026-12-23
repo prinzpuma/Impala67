@@ -36,6 +36,7 @@ import org.impala67.app.core.ImpalaStore
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.TextSize
+import uniffi.impala_ffi.SettingsSectionDef
 
 /**
  * Einstellungen auf dem Tablet als Fenster wie `.settings-modal-v2` der PWA: höchstens 980 × 720 dp,
@@ -51,7 +52,7 @@ fun SettingsDialog(
     toast: (String) -> Unit,
 ) {
     val c = Impala.colors
-    val active = SettingsSectionInfo.resolve(section)
+    val active = SettingsCatalog.section(section)
     // Dialoge erben keine Inhaltsfarbe: Texte ohne eigene Farbe wären sonst schwarz.
     Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false)) { CompositionLocalProvider(LocalContentColor provides c.text) {
         Box(
@@ -67,7 +68,7 @@ fun SettingsDialog(
                         "Einstellungen", Modifier.padding(start = 10.dp, end = 10.dp, bottom = 14.dp),
                         fontSize = TextSize.md, fontWeight = FontWeight.Bold, color = c.text,
                     )
-                    SettingsSectionInfo.entries.forEach { info ->
+                    SettingsCatalog.sections.forEach { info ->
                         NavItem(info, info == active) { onSection(info.id) }
                     }
                 }
@@ -88,7 +89,7 @@ fun SettingsDialog(
 
 /** `.settings-nav-item`: 40 dp hoch, aktiv mit Akzent-Tönung, Icon in Akzentfarbe. */
 @Composable
-private fun NavItem(info: SettingsSectionInfo, active: Boolean, onClick: () -> Unit) {
+private fun NavItem(info: SettingsSectionDef, active: Boolean, onClick: () -> Unit) {
     val c = Impala.colors
     Row(
         Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(RoundedCornerShape(Radius.md))
@@ -97,7 +98,7 @@ private fun NavItem(info: SettingsSectionInfo, active: Boolean, onClick: () -> U
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(painterResource(info.icon), null, Modifier.size(17.dp), tint = if (active) c.accent else c.text2)
+        Icon(painterResource(info.iconRes), null, Modifier.size(17.dp), tint = if (active) c.accent else c.text2)
         Text(info.label, fontSize = TextSize.base, fontWeight = FontWeight.SemiBold, color = if (active) c.text else c.text2)
     }
 }

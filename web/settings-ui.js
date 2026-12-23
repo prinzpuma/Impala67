@@ -6,18 +6,18 @@
 
 import { U } from "./util.js";
 import { icon as spriteIcon, lead } from "./icons.js";
+import { settingsItem, settingsSection } from "./settings-schema.js";
 
 const e = (value) => U.esc(String(value ?? ""));
 
-// Abschnitts-Icons der Einstellungen → Namen im zentralen Sprite (icons.svg)
-const NAMES = { home: "home", sliders: "sliders", appearance: "palette", sparkles: "sparkles", sync: "sync", graduation: "graduation", gear: "gear", search: "search", chevron: "chevron-right", check: "check" };
-
 export function icon(name, className = "") {
-	return spriteIcon(NAMES[name] || name || "sliders", ("settings-icon " + className).trim());
+	return spriteIcon(name === "chevron" ? "chevron-right" : name, ("settings-icon " + className).trim());
 }
 
-export function page(title, description, content) {
-	return '<header class="settings-page-head"><h2>' + e(title) + "</h2>" + (description ? "<p>" + e(description) + "</p>" : "") + '</header><div class="settings-page-content">' + content + "</div>";
+// Seite eines Bereichs: Titel und Untertitel aus dem Katalog
+export function page(sectionId, content) {
+	const { label, description } = settingsSection(sectionId);
+	return '<header class="settings-page-head"><h2>' + e(label) + "</h2><p>" + e(description) + '</p></header><div class="settings-page-content">' + content + "</div>";
 }
 
 export function group(title, content, options = {}) {
@@ -35,12 +35,28 @@ export function row({ id, title, description = "", descriptionId = "", descripti
 		(trailing ? '<span class="settings-row-control">' + trailing + "</span>" : "") + "</" + tag + ">";
 }
 
+// Zeile, Schalter und Feld einer Einstellung aus dem Katalog: Name, Erklärung und Sprungziel kommen über
+// die ID; `description` nur für Texte, die den aktuellen Zustand nennen.
+export function item(id, options = {}) {
+	const { label, description } = settingsItem(id);
+	return row({ id, title: label, description, ...options });
+}
+
+export function itemToggle(id, inputId, checked, options = {}) {
+	return item(id, { ...options, trailing: switchControl(inputId, settingsItem(id).label, checked) });
+}
+
+export function itemField(id, inputId, value, options = {}) {
+	const { label, description } = settingsItem(id);
+	return field(label, inputId, value, { anchor: id, description, ...options });
+}
+
 // Schalter aus dem Baukasten (.switch)
 export function switchControl(id, label, checked, attrs = "") {
 	return '<label class="switch"><input id="' + e(id) + '" type="checkbox"' + (checked ? " checked" : "") + (attrs ? " " + attrs : "") + ' aria-label="' + e(label) + '"><span aria-hidden="true"></span></label>';
 }
 
-// Zeile mit Titel, Erklärung und Schalter rechts
+// Schalter für Unterpunkte, die nicht im Katalog stehen (Controller, Beta-Funktionen)
 export function toggle(id, title, description, checked, options = {}) {
 	return row({ id: options.anchor, title, description, trailing: switchControl(id, title, checked, options.attrs || "") });
 }

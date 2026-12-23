@@ -9,18 +9,13 @@ struct HomeSettings {
     var relatedPages = true
 
     static func read(_ core: ImpalaCore) -> HomeSettings {
-        let s = (try? JSONSerialization.jsonObject(with: Data(core.settingsJson().utf8))) as? [String: Any] ?? [:]
-        return HomeSettings(
-            name: (s["homeUserName"] as? String ?? "").trimmingCharacters(in: .whitespaces),
-            article: s["homeArticle"] as? Bool ?? true,
-            topics: s["homeArticleTopics"] as? String ?? "",
-            relatedPages: s["relatedPages"] as? Bool ?? true
-        )
+        let s = core.storedSettings()
+        return HomeSettings(name: s.userName, article: s.homeArticle, topics: s.homeTopics, relatedPages: s.relatedPages)
     }
 }
 
 /// „Startseite anpassen“ (Zahnrad, wie `data-set="home"`): dieselben Felder wie in den Einstellungen
-/// unter Darstellung → Oberfläche und Lernen → Wochenziel.
+/// unter Allgemein und Lernen → Wochenziel.
 struct HomeCustomizeSheet: View {
     var body: some View {
         NavigationStack {
@@ -54,7 +49,7 @@ struct WeekGoalSection: View {
     }
 }
 
-/// Begrüßungsname und Tagesartikel (settings-renderer.js, Gruppe „Oberfläche“).
+/// Begrüßungsname und Tagesartikel (wie Einstellungen → Allgemein).
 struct HomeSettingsSections: View {
     @Environment(ImpalaStore.self) private var store
     @State private var name = ""

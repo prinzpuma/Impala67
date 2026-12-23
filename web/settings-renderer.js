@@ -12,7 +12,7 @@ import { BACKUP } from "./backup-status.js";
 import { CHATS } from "./chats.js";
 import { SETTINGS_SYNC } from "./settings-sync.js";
 import { DRIVE_SYNC_INTERVAL_OPTIONS, driveSyncAfterChange, normalizeDriveSyncMinutes } from "./drive-sync-policy.js";
-import { SETTINGS_SECTIONS, searchSettings } from "./settings-schema.js";
+import { SETTINGS_SECTIONS, searchSettings, settingsItem } from "./settings-schema.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
 import { isLocalDev, mcpBridgeEnabled } from "./mcp-bridge-flag.js";
 import { backupActionState, backupOverviewState, cloudflareActionState, driveActionState, updateActionState } from "./settings-action-state.js";
@@ -137,7 +137,7 @@ function overviewTiles(vm) {
 }
 
 function renderOverview(vm) {
-	return UI.page("Übersicht", "Alles Wichtige auf einen Blick.", UI.group("", overviewTiles(vm), { id: "overview-status", plain: true }));
+	return UI.page("overview", UI.group("", overviewTiles(vm), { id: "overview-status", plain: true }));
 }
 
 // ---------- KI ----------
@@ -241,9 +241,9 @@ function localAiGroup() {
 function renderAi() {
 	const view = aiStatusView(aiStatusInput());
 	const hero = '<div id="aiStatusSettings" class="settings-hero is-' + view.tone + '" role="status">' + aiStatusHtml(view) + "</div>";
-	const behavior = UI.toggle("inpAlwaysTools", "App-Werkzeuge erlauben", "Die KI darf Notizen suchen, lesen und auf Wunsch ändern", S.settings.alwaysSendTools !== false, { anchor: "ai-tools" }) +
-		UI.field("Eigene Anweisungen", "inpCustomInstructions", S.settings.customInstructions || "", { anchor: "ai-instructions", explicit: true, multiline: true, rows: 4, stacked: true, description: "Tonfall, Fach und dauerhafte Vorlieben – gilt für jeden Chat", placeholder: "z. B. Antworte kurz und auf Deutsch." });
-	return UI.page("KI", "Wähle ein Modell und richte die Quellen ein, über die es läuft.",
+	const behavior = UI.itemToggle("ai-tools", "inpAlwaysTools", S.settings.alwaysSendTools !== false) +
+		UI.itemField("ai-instructions", "inpCustomInstructions", S.settings.customInstructions || "", { explicit: true, multiline: true, rows: 4, stacked: true, placeholder: "z. B. Antworte kurz und auf Deutsch." });
+	return UI.page("ai",
 		hero + aiModelsGroup() + aiSourcesGroup(S.settingsOpenProvider || "") + UI.group("Verhalten", behavior) + localAiGroup() + UI.saveBar());
 }
 
@@ -258,44 +258,42 @@ function renderAppearance(vm) {
 	const accents = [["blue", "Blau"], ["violet", "Violett"], ["green", "Grün"], ["orange", "Orange"]];
 	const accentButtons = '<div class="settings-accents" role="group" aria-label="Akzentfarbe">' + accents.map(([value, label]) =>
 		'<button type="button" data-accent="' + value + '" class="accent-' + value + (vm.accent === value ? " active" : "") + '" aria-pressed="' + (vm.accent === value) + '" aria-label="' + label + '" title="' + label + '"></button>').join("") + "</div>";
-	const design = UI.row({ id: "theme", title: "Erscheinungsbild", description: theme === "system" ? "Folgt automatisch deinem Gerät" : "Manuell festgelegt", trailing: UI.segmented("themeSegments", [
+	const design = UI.item("theme", { trailing: UI.segmented("themeSegments", [
 		{ value: "system", label: "System", id: "btnThemeSystem" }, { value: "light", label: "Hell", id: "btnThemeLight" }, { value: "dark", label: "Dunkel", id: "btnThemeDark" },
 	], theme, "Erscheinungsbild") }) +
-		UI.row({ id: "dark-style", title: "Dunkel-Stil", description: "Farbpalette für den dunklen Modus", trailing: darkStyleButtons }) +
-		UI.row({ id: "accent", title: "Akzentfarbe", description: "Für Auswahl, Fokus und wichtige Aktionen", trailing: accentButtons });
-	const layout = UI.row({ id: "density", title: "Darstellungsdichte", description: "Komfortabel ist der Standard, Kompakt zeigt mehr auf einmal", trailing: UI.segmented("densitySegments", [
+		UI.item("dark-style", { trailing: darkStyleButtons }) +
+		UI.item("accent", { trailing: accentButtons });
+	const layout = UI.item("density", { trailing: UI.segmented("densitySegments", [
 		{ value: "comfortable", label: "Komfortabel", id: "btnDensityComfortable" }, { value: "compact", label: "Kompakt", id: "btnDensityCompact" },
 	], vm.density, "Darstellungsdichte", "density-cards") }) +
-		UI.row({ id: "font-size", title: "Schriftgröße", description: "Gilt appweit", trailing: UI.segmented("fontSegments", [
-		{ value: "s", label: "Klein", id: "btnFontS" }, { value: "m", label: "Normal", id: "btnFontM" }, { value: "l", label: "Groß", id: "btnFontL" },
-	], vm.fontSize, "Schriftgröße") });
-	const motion = UI.toggle("inpReduceMotion", "Performance-Modus", "Für ältere Geräte: ohne Animationen, Milchglas-Effekte und Scan-Texterkennung", vm.motion === "reduced", { anchor: "motion" });
-	const tabs = UI.row({ id: "tabs-position", title: "Tab-Anordnung", description: vm.tabsPosition === "sidebar" ? "Vertikale Tabs in der Seitenleiste, offene Seiten im Baum markiert" : "Horizontale Leiste über dem Inhalt", trailing: UI.segmented("tabsSegments", [
-		{ value: "top", label: "Oben", id: "btnTabsTop" }, { value: "sidebar", label: "Seitenleiste", id: "btnTabsSidebar" },
-	], vm.tabsPosition || "top", "Tab-Anordnung") }) +
-		UI.row({ id: "tab-style", title: "Tab-Stil", description: vm.tabStyle === "reiter" ? "Reiter, die am Inhalt hängen (Komfortabel, Tabs oben)" : "Erste Zeile im Inhaltsbereich", trailing: UI.segmented("tabStyleSegments", [
+		UI.item("font-size", { trailing: UI.segmented("fontSegments", [
+			{ value: "s", label: "Klein", id: "btnFontS" }, { value: "m", label: "Normal", id: "btnFontM" }, { value: "l", label: "Groß", id: "btnFontL" },
+		], vm.fontSize, "Schriftgröße") }) +
+		UI.item("tabs-position", { trailing: UI.segmented("tabsSegments", [
+			{ value: "top", label: "Oben", id: "btnTabsTop" }, { value: "sidebar", label: "Seitenleiste", id: "btnTabsSidebar" },
+		], vm.tabsPosition || "top", "Tab-Anordnung") }) +
+		UI.item("tab-style", { trailing: UI.segmented("tabStyleSegments", [
 			{ value: "kopf", label: "Kopfzeile", id: "btnTabStyleKopf" }, { value: "reiter", label: "Reiter", id: "btnTabStyleReiter" },
 		], vm.tabStyle, "Tab-Stil") });
-	return UI.page("Darstellung", "Farben, Layout und Bewegung der Oberfläche.",
-		UI.group("Design", design) + UI.group("Layout", layout) + UI.group("Tabs", tabs) + UI.group("Bewegung", motion));
+	const motion = UI.itemToggle("motion", "inpReduceMotion", vm.motion === "reduced");
+	return UI.page("appearance", UI.group("Design", design) + UI.group("Layout", layout) + UI.group("Bewegung", motion));
 }
 
 // ---------- Allgemein ----------
 // Verhalten statt Aussehen: was beim Start erscheint, was die Startseite zeigt und was unter Notizen steht.
 function renderGeneral() {
-	const start = UI.toggle("inpStartLibrary", "In der Heft-Bibliothek starten", "Öffnet beim Start das Regal statt der zuletzt offenen Seite – nur auf diesem Gerät", localStorage.getItem("impala67StartLibrary") === "on", { anchor: "start-library" });
-	const notes = UI.toggle("inpRelatedPages", "Verwandte Seiten", "Bis zu drei inhaltlich ähnliche Seiten unter jeder Notiz (braucht die lokale KI)", S.settings.relatedPages !== false, { anchor: "related-pages" });
-	const home = UI.field("Begrüßungsname", "inpHomeName", S.settings.homeUserName || "", { anchor: "home-name", description: "Erscheint in der Begrüßung auf der Startseite. Auch der Betreiber des Sync-Servers sieht ihn.", placeholder: "Optional" }) +
-		UI.toggle("inpHomeArticle", "Tagesartikel", "Die KI fasst deine Notizen einmal am Tag als kurzen Artikel auf der Startseite zusammen", S.settings.homeArticle !== false, { anchor: "home-article" }) +
-		UI.field("Themen für den Tagesartikel", "inpHomeTopics", S.settings.homeArticleTopics || "", { anchor: "home-topics", description: "Kommagetrennt, wechseln täglich. Leer = eines deiner aktiven Fächer", placeholder: "Automatisch" }) +
+	const start = UI.itemToggle("start-library", "inpStartLibrary", localStorage.getItem("impala67StartLibrary") === "on");
+	const home = UI.itemField("home-name", "inpHomeName", S.settings.homeUserName || "", { placeholder: "Optional" }) +
+		UI.itemToggle("home-article", "inpHomeArticle", S.settings.homeArticle !== false) +
+		UI.itemField("home-topics", "inpHomeTopics", S.settings.homeArticleTopics || "", { placeholder: "Automatisch" }) +
 		topicSuggestions();
-	return UI.page("Allgemein", "Was beim Start erscheint und was die Startseite zeigt.",
-		UI.group("Beim Start", start) + UI.group("Startseite", home) + UI.group("Notizen", notes));
+	const notes = UI.itemToggle("related-pages", "inpRelatedPages", S.settings.relatedPages !== false);
+	return UI.page("general", UI.group("Beim Start", start) + UI.group("Startseite", home) + UI.group("Notizen", notes));
 }
 
 // ---------- Tastenkürzel ----------
 function renderShortcuts() {
-	return UI.page("Tastenkürzel", "Alle Tastenkürzel zum Nachschlagen.",
+	return UI.page("shortcuts",
 		UI.group("", '<div class="settings-sc-grid">' + shortcutsHtml() + "</div>", { id: "shortcuts", plain: true, footnote: "Auf macOS ersetzt Cmd die Strg-Taste." }));
 }
 
@@ -312,14 +310,14 @@ function renderLearning(vm) {
 	const conf = localStorage.getItem("impala67Confidence");
 	const confidence = !!conf && conf !== "off";
 	const telemetry = localStorage.getItem("impala67Telemetry") !== "off";
-	const options = UI.toggle("inpOverlearn", "Overlearning-Sperre", "Verhindert sofortiges Wiederholen frisch bewerteter Karten", overlearn) +
-		UI.toggle("inpConfidence", "Selbsteinschätzung abfragen", confidence ? "Du bewertest deine Sicherheit bewusst" : "Die App schätzt Sicherheit aus der Antwortzeit", confidence) +
-		UI.toggle("inpTelemetry", "Lernanalyse aufzeichnen", "Speichert Lernzeiten und Bewertungen für Statistik und Lernanalyse – nur auf deinen eigenen Geräten", telemetry) +
-		UI.toggle("inpBreakReminder", "Pausen-Erinnerung", "Erinnert nach 40 Minuten Lernen an eine kurze Pause", vm.breakReminder, { anchor: "break-reminder" });
+	const options = UI.itemToggle("overlearn", "inpOverlearn", overlearn) +
+		UI.itemToggle("confidence", "inpConfidence", confidence) +
+		UI.itemToggle("telemetry", "inpTelemetry", telemetry) +
+		UI.itemToggle("break-reminder", "inpBreakReminder", vm.breakReminder);
 	const beta = BUS.call("exp:settings-html") ?? "";
 	const controller = BUS.call("controller:settings-html") ?? "";
-	return UI.page("Lernen", "Wie Karteikarten abgefragt werden und welche Lernhilfen dich unterstützen.",
-		UI.group("Lernverhalten", options, { id: "learning-options" }) +
+	return UI.page("learning",
+		UI.group("Lernverhalten", options) +
 		UI.group("Beta-Lernfunktionen", beta, { id: "learning-beta", footnote: "Beta-Funktionen sind anfangs aus und lassen sich einzeln einschalten." }) +
 		UI.disclosure("Mit Controller lernen", "Gamepad, Tastenhinweise, Vibration und Tastenbelegung", controller));
 }
@@ -373,27 +371,24 @@ function renderSync() {
 	const modeDescription = modeLocked
 		? "Cloudflare synchronisiert deine Geräte; Drive lädt nur hoch"
 		: driveMode === "sync" ? "Drive holt auch Änderungen anderer Geräte" : "Drive lädt nur hoch; Wiederherstellen unter Backup";
-	const automation = '<div id="drive-automation" class="settings-stack" data-settings-anchor>' +
-		UI.row({ title: "Drive-Modus", description: modeDescription, trailing: '<select id="inpDriveMode" aria-label="Drive-Modus"' + (modeLocked ? " disabled" : "") + ">" + modeOptions + "</select>" }) +
-		UI.row({ title: "Intervall", description: "Holt und sichert Daten regelmäßig, solange die App geöffnet ist", trailing: '<select id="inpDriveAutoSyncMinutes" aria-label="Intervall für automatische Synchronisierung">' + intervalOptions + "</select>" }) +
-		UI.toggle("inpDriveSyncAfterChange", "Nach jeder Änderung sichern", "Sichert Änderungen nach kurzer Bündelung zusätzlich zum Intervall", driveSyncAfterChange(S.settings)) + "</div>";
-	const secrets = SETTINGS_SYNC.allowsSecrets(S.settings);
-	const privacy = UI.toggle("inpSyncSecrets", "KI-Schlüssel mitsynchronisieren", secrets ? "API-Schlüssel reisen verschlüsselt mit auf deine eigenen Geräte" : "API-Schlüssel bleiben nur auf diesem Gerät", secrets, { anchor: "token-sync" });
+	const automation = UI.item("drive-mode", { description: modeDescription, trailing: '<select id="inpDriveMode" aria-label="Drive-Modus"' + (modeLocked ? " disabled" : "") + ">" + modeOptions + "</select>" }) +
+		UI.item("drive-automation", { trailing: '<select id="inpDriveAutoSyncMinutes" aria-label="Intervall für automatische Synchronisierung">' + intervalOptions + "</select>" }) +
+		UI.itemToggle("drive-after-change", "inpDriveSyncAfterChange", driveSyncAfterChange(S.settings));
+	const privacy = UI.itemToggle("token-sync", "inpSyncSecrets", SETTINGS_SYNC.allowsSecrets(S.settings));
 	const lastBackup = localStorage.getItem("impala67LastBackup");
 	const backupAction = backupActionState({ hasBackup: !!lastBackup });
-	const backup = UI.row({ title: "Vollständiges Backup", description: (lastBackup ? "Zuletzt " + U.fmtDate(lastBackup) + " · " : "") + "Alles als JSON-Datei; Importe werden konfliktfrei zusammengeführt",
+	const backup = UI.item("backup", { ...(lastBackup && { description: "Zuletzt " + U.fmtDate(lastBackup) + " · " + settingsItem("backup").description }),
 		trailing: UI.button(backupAction.label, { id: "btnExport", variant: "primary", live: true }) + UI.button("Importieren", { id: "btnImport" }) }) +
-		UI.row({ title: "Aus Drive wiederherstellen", description: "Holt aus dem Drive-Backup, was diesem Gerät fehlt. Löscht nichts.", trailing: UI.button("Wiederherstellen", { id: "btnDriveRestore" }) });
-	const exports = UI.row({ title: "Lerndaten", description: "Lernanalyse als JSON", trailing: UI.button("Exportieren", { id: "btnTeleExport" }) }) +
-		UI.row({ title: "Bereich als Markdown", description: "Seitenbaum als ZIP mit Markdown-Dateien", trailing: '<span class="settings-chips">' + Object.values(S.workspaces).map((workspace) => '<button type="button" class="chip" data-zipws="' + e(workspace.id) + '">' + icon("download") + e(workspace.name) + "</button>").join("") + "</span>" });
-	const advanced = UI.field("Google Client-ID", "inpDrive", S.settings.driveClientId || "", { explicit: true, placeholder: "OAuth-Webclient-ID" });
-	return UI.page("Sync & Backup", "Halte deine Geräte synchron und sichere deine Daten.",
+		UI.item("drive-restore", { trailing: UI.button("Wiederherstellen", { id: "btnDriveRestore" }) }) +
+		UI.item("export-learning", { trailing: UI.button("Exportieren", { id: "btnTeleExport" }) }) +
+		UI.item("export-markdown", { trailing: '<span class="settings-chips">' + Object.values(S.workspaces).map((workspace) => '<button type="button" class="chip" data-zipws="' + e(workspace.id) + '">' + icon("download") + e(workspace.name) + "</button>").join("") + "</span>" });
+	const advanced = UI.itemField("sync-advanced", "inpDrive", S.settings.driveClientId || "", { explicit: true, placeholder: "OAuth-Webclient-ID" });
+	return UI.page("sync",
 		UI.group("Cloudflare Live-Sync", '<div id="cf-connection-status" class="settings-stack">' + cloudflareContent() + "</div>", { id: "cf-sync", footnote: "Ende-zu-Ende verschlüsselt (AES-GCM, 256 Bit). Der Server sieht nie Klartext." }) +
 		UI.group("Google Drive", '<div id="drive-connection-status" class="settings-stack">' + driveContent() + "</div>" + automation, { id: "drive", footnote: "Drive nutzt den privaten App-Speicher. Anmelde-Tokens bleiben immer auf dem Gerät." }) +
 		UI.group("Privatsphäre", privacy) +
-		UI.group("Backup & Wiederherstellung", backup, { id: "backup" }) +
-		UI.group("Weitere Exporte", exports, { id: "data-export" }) +
-		UI.disclosure("Erweitert", "Google Client-ID", '<div id="sync-advanced" class="settings-stack" data-settings-anchor>' + advanced + "</div>") +
+		UI.group("Backup", backup) +
+		UI.disclosure("Erweitert", "Google Client-ID", advanced) +
 		UI.saveBar());
 }
 
@@ -421,43 +416,39 @@ export function refreshCloudflareStatusUi() {
 function renderApp(vm) {
 	// Lokaler Speicher, gleich aufgebaut wie in den Apps: Belegung + Speicher-Kontrolle mit „Aufräumen“.
 	// Wortlaut der Kontrolle und der Rückmeldung kommt aus dem Kern (CORE.storageCheckText/compactText).
-	const storage = UI.row({
-		title: "Belegter Speicher",
-		description: "Datenbank, Hefte, PDFs und Offline-Daten",
+	const storage = UI.item("storage", {
 		extra: '<span class="progress settings-meter" aria-hidden="true"><span id="settingsStorageBar"' + (lastStorageUi ? ' style="width:' + Math.max(lastStorageUi.percent, 1).toFixed(1) + '%"' : "") + '></span></span>',
 		trailing: '<span id="settingsStorageValue" class="settings-value">' + e(lastStorageUi?.value || "Wird berechnet …") + '</span>',
-	}) + UI.row({
-		title: "Speicher-Kontrolle",
+	}) + UI.item("storage-check", {
 		description: lastStorageUi?.checkText || "Wird geprüft …",
 		descriptionId: "settingsStorageCheck",
 		descriptionLive: true,
 		trailing: UI.button("Aufräumen", { id: "btnStorageCompact" }),
 	});
 	const updateValues = '<span class="settings-version-values"><span>Installiert <b id="updateLocalVer">v' + e(plainVersion(vm.version)) + '</b></span><span>Verfügbar <b id="updateRemoteVer">—</b></span></span>';
-	const update = UI.row({ title: "App-Version", description: "Updates werden nur auf Wunsch geprüft", descriptionId: "updateStatus", descriptionLive: true, trailing: updateValues + updateButton(), className: "settings-update-row" });
+	const update = UI.item("updates", { description: "Updates werden nur auf Wunsch geprüft", descriptionId: "updateStatus", descriptionLive: true, trailing: updateValues + updateButton(), className: "settings-update-row" });
 	const chats = CHATS.load();
 	const cardCount = Object.keys(S.cards || {}).length;
 	const deckCount = Object.keys(S.decks || {}).length;
 	const synced = " · wird per Sync auch auf deinen anderen Geräten gelöscht";
 	const cardsDescription = cardCount ? cardCount + (cardCount === 1 ? " Karteikarte" : " Karteikarten") + synced : deckCount ? deckCount + " Stapel" + synced : "Keine Karteikarten vorhanden";
-	const danger = UI.row({ title: "Alle lokalen Seiten löschen", description: "Einstellungen, API-Schlüssel, Chats und Karteikarten bleiben erhalten", trailing: UI.button("Seiten löschen", { id: "btnResetAll", variant: "danger" }) }) +
-		UI.row({ id: "danger-chats", title: "Alle Chats löschen", description: chats.length ? chats.length + (chats.length === 1 ? " Chat" : " Chats") + synced : "Keine gespeicherten Chats vorhanden", trailing: UI.button("Chats löschen", { id: "btnResetChats", variant: "danger", disabled: !chats.length }) }) +
-		UI.row({ id: "danger-cards", title: "Alle Karteikarten löschen", description: cardsDescription, trailing: UI.button("Karten löschen", { id: "btnResetCards", variant: "danger", disabled: !cardCount && !deckCount }) });
+	const danger = UI.item("danger-zone", { trailing: UI.button("Seiten löschen", { id: "btnResetAll", variant: "danger" }) }) +
+		UI.item("danger-chats", { description: chats.length ? chats.length + (chats.length === 1 ? " Chat" : " Chats") + synced : "Keine gespeicherten Chats vorhanden", trailing: UI.button("Chats löschen", { id: "btnResetChats", variant: "danger", disabled: !chats.length }) }) +
+		UI.item("danger-cards", { description: cardsDescription, trailing: UI.button("Karten löschen", { id: "btnResetCards", variant: "danger", disabled: !cardCount && !deckCount }) });
 	const perf = PERF_PROFILER.status();
 	const isAnomalies = perf.mode !== "all";
 	const countPrefix = perf.enabled
 		? perf.records + (isAnomalies ? (perf.records === 1 ? " Auffälligkeit · " : " Auffälligkeiten · ") : (perf.records === 1 ? " Messpunkt · " : " Messpunkte · "))
 		: "";
-	const developer = '<div id="performance-profiler" class="settings-stack" data-settings-anchor>' +
-		UI.toggle("inpPerformanceProfiler", "Performance-Profiler", countPrefix + "Erfasst lokal Ruckler, Framedrops und echte Fehler samt Ursache – nie Inhalte oder Zugangsdaten", perf.enabled) +
-		(perf.records ? UI.actions([{ label: "Diagnose kopieren", id: "btnPerfCopy", icon: "copy" }, { label: "JSON exportieren", id: "btnPerfExport" }, { label: "Protokoll löschen", id: "btnPerfClear", variant: "quiet" }]) : "") + "</div>" +
-		UI.toggle("inpMcpBridge", "MCP-Live-Bridge", isLocalDev() ? "Auf dem lokalen Dev-Server immer aktiv" : "Verbindet die App mit einem KI-Assistenten auf diesem Rechner (ws://127.0.0.1:8765). Chrome fragt einmal nach Zugriff aufs lokale Netzwerk.", mcpBridgeEnabled(), { anchor: "mcp-bridge" });
+	const developer = UI.itemToggle("performance-profiler", "inpPerformanceProfiler", perf.enabled, { description: countPrefix + settingsItem("performance-profiler").description }) +
+		(perf.records ? UI.actions([{ label: "Diagnose kopieren", id: "btnPerfCopy", icon: "copy" }, { label: "JSON exportieren", id: "btnPerfExport" }, { label: "Protokoll löschen", id: "btnPerfClear", variant: "quiet" }]) : "") +
+		UI.itemToggle("mcp-bridge", "inpMcpBridge", mcpBridgeEnabled(), { description: isLocalDev() ? "Auf dem lokalen Dev-Server immer aktiv" : "Verbindet die App mit einem KI-Assistenten auf diesem Rechner (ws://127.0.0.1:8765). Chrome fragt einmal nach Zugriff aufs lokale Netzwerk." });
 	// Gefahrenzone bewusst ganz unten, damit niemand beim Scrollen hineinläuft.
-	return UI.page("App & Speicher", "Speicher im Blick behalten und die App aktuell halten.",
-		UI.group("Lokaler Speicher", storage, { id: "storage" }) +
-		UI.group("App-Updates", update, { id: "updates" }) +
+	return UI.page("app",
+		UI.group("Lokaler Speicher", storage) +
+		UI.group("App", update) +
 		UI.disclosure("Für Entwickler", "Performance-Profiler und MCP-Live-Bridge", developer) +
-		UI.group("Gefahrenzone", danger, { id: "danger-zone", danger: true }));
+		UI.group("Gefahrenzone", danger, { danger: true }));
 }
 
 const PAGES = { general: renderGeneral, appearance: renderAppearance, ai: renderAi, learning: renderLearning, sync: renderSync, shortcuts: renderShortcuts, app: renderApp };

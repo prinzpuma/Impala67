@@ -102,10 +102,7 @@ struct DriveSections: View {
 
             if drive.connected && !drive.needsLogin {
                 SettingsDivider()
-                SettingsRow(
-                    title: "Aus Drive wiederherstellen",
-                    description: "Holt aus dem Drive-Backup, was diesem iPad fehlt. Löscht nichts."
-                ) {
+                SettingsRow(item: "drive-restore") {
                     Button("Wiederherstellen") { Task { await drive.sync(restore: true) } }
                         .settingsButton(.secondary)
                         .disabled(drive.running)
@@ -116,20 +113,13 @@ struct DriveSections: View {
                 SettingsDivider()
                 SettingsRow(title: "Hinweis", description: message)
             }
-        }
-        .sensoryFeedback(.success, trigger: drive.lastOk)
-
-        // MARK: - Automatische Synchronisierung
-        SettingsCardGroup(
-            title: "Automatische Synchronisierung",
-            footnote: "Tipp: Bei aktivem Cloudflare-Sync reicht das tägliche Backup-Intervall völlig aus."
-        ) {
+            SettingsDivider()
             if let info = drive.modeInfo {
                 SettingsRow(
-                    title: "Drive-Modus",
+                    item: "drive-mode",
                     description: !info.selectable
                         ? "Cloudflare synchronisiert deine Geräte; Drive lädt nur hoch und holt nichts ab"
-                        : info.mode == "sync" ? "Drive holt auch Änderungen anderer Geräte" : "Drive lädt nur hoch; Wiederherstellen oben unter Google Drive"
+                        : info.mode == "sync" ? "Drive holt auch Änderungen anderer Geräte" : "Drive lädt nur hoch"
                 ) {
                     Picker("Drive-Modus", selection: Binding(get: { info.mode }, set: { drive.setMode($0) })) {
                         Text("Nur sichern (Backup)").tag("backup")
@@ -150,8 +140,7 @@ struct DriveSections: View {
                 SettingsDivider()
             }
             SettingsRow(
-                title: "Sync-Intervall",
-                description: "Holt und sichert Daten regelmäßig, solange die App geöffnet ist"
+                item: "drive-automation"
             ) {
                 Picker("Intervall", selection: $interval) {
                     ForEach(drive.intervalOptions, id: \.minutes) { Text($0.label).tag($0.minutes) }
@@ -174,8 +163,7 @@ struct DriveSections: View {
             SettingsDivider()
 
             SettingsSwitchRow(
-                title: "Nach jeder Änderung sichern",
-                description: "Sichert Änderungen nach kurzer Bündelung zusätzlich zum Intervall",
+                item: "drive-after-change",
                 isOn: Binding(
                     get: { syncAfterChange },
                     set: { val in
@@ -184,14 +172,13 @@ struct DriveSections: View {
                     }
                 )
             )
+        }
+        .sensoryFeedback(.success, trigger: drive.lastOk)
 
-            SettingsDivider()
-
+        // MARK: - Privatsphäre
+        SettingsCardGroup(title: "Privatsphäre") {
             SettingsSwitchRow(
-                title: "KI-Schlüssel mitsynchronisieren",
-                description: syncSecrets
-                    ? "API-Schlüssel reisen verschlüsselt mit auf deine eigenen Geräte"
-                    : "API-Schlüssel bleiben nur auf diesem Gerät",
+                item: "token-sync",
                 isOn: Binding(
                     get: { syncSecrets },
                     set: { val in
@@ -205,8 +192,8 @@ struct DriveSections: View {
         // MARK: - Erweitert
         SettingsCardGroup(title: "Erweitert") {
             SettingsDisclosure(
-                title: "Google Client-ID",
-                subtitle: "OAuth-Webclient-ID für eigene Google-Projekte",
+                title: SettingsCatalog.item("sync-advanced").label,
+                subtitle: SettingsCatalog.item("sync-advanced").description,
                 isExpanded: $showAdvanced
             ) {
                 SettingsInputRow(
@@ -227,7 +214,7 @@ struct DriveSections: View {
                 }
             }
         }
-        // Beim Erscheinen und bei jeder Einstellungsänderung genau einmal (Lesen + Parsen im Hintergrund).
+        // Beim Erscheinen und bei jeder Einstellungsänderung genau einmal (Lesen im Hintergrund).
         .task(id: store.settingsRevision) { await loadSettings() }
     }
 
@@ -235,8 +222,8 @@ struct DriveSections: View {
         interval = drive.intervalMinutes
         let core = store.core
         let loaded = await Task.detached(priority: .userInitiated) { () -> (after: Bool, secrets: Bool, client: String) in
-            let s = (try? JSONSerialization.jsonObject(with: Data(core.settingsJson().utf8))) as? [String: Any] ?? [:]
-            return (s["driveSyncAfterChange"] as? Bool ?? false, s["syncSecrets"] as? Bool ?? false, s["driveClientId"] as? String ?? "")
+            let s = core.storedSettings()
+            return (s.driveSyncAfterChange, s.syncSecrets, s.driveClientId)
         }.value
         if Task.isCancelled { return }
         syncAfterChange = loaded.after

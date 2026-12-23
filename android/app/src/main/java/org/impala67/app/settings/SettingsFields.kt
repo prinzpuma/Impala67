@@ -73,3 +73,10 @@ fun SettingsTextField(label: String, stored: String, placeholder: String, suppor
         },
     )
 }
+
+/** Textfeld einer Einstellung aus dem Katalog. */
+@Composable
+fun SettingsItemField(id: String, stored: String, placeholder: String, onCommit: (String) -> Unit) {
+    val item = SettingsCatalog.item(id)
+    SettingsTextField(item.label, stored, placeholder, item.description, onCommit)
+}

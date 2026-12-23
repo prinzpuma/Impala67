@@ -14,17 +14,14 @@ struct AiSettingsSections: View {
         let _ = store.settingsRevision
         let s = AiSettings.read(store.core)
         VStack(alignment: .leading, spacing: 0) {
-            SettingsPageHead(
-                title: "KI",
-                description: "Modelle, Zugänge und lokale KI – alles auf einer Seite."
-            )
+            SettingsPageHead(.ai)
             AiStatusHero(summary: AiStatus.summary(s, online: shell.chat.online), open: open) { id in
                 focus = (id, focus.tick + 1)
             }
             AiModelSection(s: s)
             AiSourcesSection(s: s, focusId: focus.id, focusTick: focus.tick)
-            AiLocalSection()
             AiBehaviorSection(s: s)
+            AiLocalSection()
         }
         .onAppear { shell.chat.refreshModels() }
     }
@@ -526,7 +523,7 @@ private struct AiLocalSection: View {
             )
             SettingsDivider()
             SettingsRow(
-                title: "Verwandte Seiten",
+                title: SettingsCatalog.item("ai-embedding").label,
                 description: semanticText,
                 leading: { StatusIndicator(tone: semanticPending == nil ? .warn : .ok) }
             )
@@ -559,8 +556,7 @@ private struct AiBehaviorSection: View {
     var body: some View {
         SettingsCardGroup(title: "Verhalten") {
             SettingsSwitchRow(
-                title: "App-Werkzeuge erlauben",
-                description: "Die KI darf Notizen suchen, lesen und auf Wunsch ändern",
+                item: "ai-tools",
                 isOn: Binding(
                     get: { s.alwaysSendTools },
                     set: { AiSettings.patch(store.core, ["alwaysSendTools": $0]) }
@@ -568,8 +564,7 @@ private struct AiBehaviorSection: View {
             )
             SettingsDivider()
             SettingsSwitchRow(
-                title: "Gedankengang (Denkaufwand)",
-                description: "Zeigt Denkprozesse von Modellen mit Denkaufwand an",
+                item: "ai-thinking",
                 isOn: Binding(
                     get: { s.thinkingEnabled },
                     set: { AiSettings.patch(store.core, ["thinkingEnabled": $0]) }
@@ -577,12 +572,7 @@ private struct AiBehaviorSection: View {
             )
             SettingsDivider()
             VStack(alignment: .leading, spacing: Space.s2) {
-                Text("Eigene Anweisungen")
-                    .font(.system(size: TextSize.base, weight: .semibold))
-                    .foregroundStyle(Impala.text)
-                Text("Tonfall, Fach und dauerhafte Vorgaben für den KI-Assistenten")
-                    .font(.system(size: TextSize.sm))
-                    .foregroundStyle(Impala.text2)
+                SettingsItemHead("ai-instructions")
                 TextField("z. B. Antworte kurz und auf Deutsch.", text: $instructions, axis: .vertical)
                     .settingsInputStyle()
                     .lineLimit(4...8)

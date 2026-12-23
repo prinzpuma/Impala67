@@ -48,6 +48,7 @@ mod palette;
 mod rag;
 mod relative_time;
 mod scan;
+mod settings;
 #[cfg(test)]
 mod start_workflow_tests;
 mod stats;

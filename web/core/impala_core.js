@@ -6681,30 +6681,6 @@ export function normalizeChatSession(raw_json, now) {
 }
 
 /**
- * Normalisiert Einstellungstext wie `normalize` in `settings-schema.js`.
- * @param {string} text
- * @returns {string}
- */
-export function normalizeSettingsText(text) {
-    let deferred2_0;
-    let deferred2_1;
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        const ptr0 = passStringToWasm0(text, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-        const len0 = WASM_VECTOR_LEN;
-        wasm.normalizeSettingsText(retptr, ptr0, len0);
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        deferred2_0 = r0;
-        deferred2_1 = r1;
-        return getStringFromWasm0(r0, r1);
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-        wasm.__wbindgen_export5(deferred2_0, deferred2_1, 1);
-    }
-}
-
-/**
  * Seitenverlauf aus dem Log (`[{ t, title, content }]`).
  * @param {string} events
  * @param {string} id
@@ -6932,6 +6908,30 @@ export function resolvePageIcon(raw_icon, title, kind, is_db, has_pdf, is_daily,
     const len2 = WASM_VECTOR_LEN;
     const ret = wasm.resolvePageIcon(ptr0, len0, ptr1, len1, ptr2, len2, is_db, has_pdf, is_daily, has_kids);
     return takeObject(ret);
+}
+
+/**
+ * Bereichs-ID zu einem Namen, einer früheren ID oder Kurzform.
+ * @param {string} name
+ * @returns {string}
+ */
+export function resolveSettingsSection(name) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(name, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.resolveSettingsSection(retptr, ptr0, len0);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred2_0 = r0;
+        deferred2_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export5(deferred2_0, deferred2_1, 1);
+    }
 }
 
 /**
@@ -7221,31 +7221,52 @@ export function searchPreview(snippet) {
 }
 
 /**
- * Durchsucht den Standard-Einstellungskatalog (`platform`: `"web"`, `"native"`, oder leer für alle).
- * Liefert `[{ id, section, score }]` als JSON.
+ * Durchsucht die Einstellungen der PWA; liefert die IDs als JSON-Array, bester Treffer zuerst.
  * @param {string} query
  * @param {number} limit
- * @param {string | null} [platform]
  * @returns {string}
  */
-export function searchSettingsCatalog(query, limit, platform) {
-    let deferred3_0;
-    let deferred3_1;
+export function searchSettings(query, limit) {
+    let deferred2_0;
+    let deferred2_1;
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
         const ptr0 = passStringToWasm0(query, wasm.__wbindgen_export, wasm.__wbindgen_export2);
         const len0 = WASM_VECTOR_LEN;
-        var ptr1 = isLikeNone(platform) ? 0 : passStringToWasm0(platform, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-        var len1 = WASM_VECTOR_LEN;
-        wasm.searchSettingsCatalog(retptr, ptr0, len0, limit, ptr1, len1);
+        wasm.searchSettings(retptr, ptr0, len0, limit);
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        deferred3_0 = r0;
-        deferred3_1 = r1;
+        deferred2_0 = r0;
+        deferred2_1 = r1;
         return getStringFromWasm0(r0, r1);
     } finally {
         wasm.__wbindgen_add_to_stack_pointer(16);
-        wasm.__wbindgen_export5(deferred3_0, deferred3_1, 1);
+        wasm.__wbindgen_export5(deferred2_0, deferred2_1, 1);
+    }
+}
+
+/**
+ * Der Einstellungs-Katalog einer Plattform (`"web"`, `"android"`, `"ios"`) als JSON:
+ * `{ sections: [{ id, label, icon, description }], items: [{ id, section, group, label, description }] }`.
+ * @param {string} platform
+ * @returns {string}
+ */
+export function settingsCatalog(platform) {
+    let deferred2_0;
+    let deferred2_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(platform, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        wasm.settingsCatalog(retptr, ptr0, len0);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred2_0 = r0;
+        deferred2_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export5(deferred2_0, deferred2_1, 1);
     }
 }
 
@@ -7650,7 +7671,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6267(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6269(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7688,7 +7709,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6267(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6269(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7778,7 +7799,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 193, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6211);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6213);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -7805,14 +7826,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6267(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_6267(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_6269(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_6269(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_6211(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_6213(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_6211(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_6213(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

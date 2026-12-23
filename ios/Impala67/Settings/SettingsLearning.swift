@@ -17,40 +17,19 @@ struct LearningSettingsSections: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SettingsPageHead(
-                title: "Lernen",
-                description: "Wie Karteikarten abgefragt werden und welche Lernhilfen dich unterstützen."
-            )
+            SettingsPageHead(.learning)
 
             // MARK: - Lernverhalten
             SettingsCardGroup(title: "Lernverhalten") {
-                SettingsSwitchRow(
-                    title: "Overlearning-Sperre",
-                    description: "Verhindert sofortiges Wiederholen frisch bewerteter Karten",
-                    isOn: $overlearn
-                )
+                SettingsSwitchRow(item: "overlearn", isOn: $overlearn)
                 SettingsDivider()
-                SettingsSwitchRow(
-                    title: "Selbsteinschätzung abfragen",
-                    description: confidence
-                        ? "Du bewertest deine Sicherheit bewusst"
-                        : "Die App schätzt Sicherheit aus der Antwortzeit",
-                    isOn: $confidence
-                )
+                SettingsSwitchRow(item: "confidence", isOn: $confidence)
                 SettingsDivider()
-                SettingsSwitchRow(
-                    title: "Lernanalyse aufzeichnen",
-                    description: "Speichert Lernzeiten und Bewertungen für Statistik und Lernanalyse – nur auf deinen eigenen Geräten",
-                    isOn: $telemetry
-                )
+                SettingsSwitchRow(item: "telemetry", isOn: $telemetry)
                 SettingsDivider()
-                SettingsSwitchRow(
-                    title: "Pausen-Erinnerung",
-                    description: "Erinnert nach 40 Minuten Lernen an eine kurze Pause",
-                    isOn: $breakReminder
-                )
+                SettingsSwitchRow(item: "break-reminder", isOn: $breakReminder)
                 SettingsDivider()
-                SettingsRow(title: "Wochenziel", description: "Lernzeit pro Woche (nur dieses Gerät)") {
+                SettingsRow(item: "week-goal") {
                     Picker("Wochenziel", selection: $weekGoal) {
                         ForEach(WeekGoal.presets, id: \.self) { minutes in
                             Text(HomeFormat.dur(Double(minutes))).tag(minutes)
@@ -69,44 +48,13 @@ struct LearningSettingsSections: View {
                 }
             }
 
-            // MARK: - Beta-Lernfunktionen
-            SettingsCardGroup(
-                title: "Beta-Lernfunktionen",
-                footnote: "Beta-Funktionen sind anfangs aus und lassen sich einzeln einschalten."
-            ) {
-                SettingsRow(
-                    title: "Elaborative Interrogation",
-                    description: "Die KI fragt nach guten Bewertungen nach dem „Warum?“ zur Festigung"
-                )
-                SettingsDivider()
-                SettingsRow(
-                    title: "Fragen-Variation",
-                    description: "Formuliert die Vorderseite bekannter Karten zur Abwechslung um"
-                )
-                SettingsDivider()
-                SettingsRow(
-                    title: "Gestufte Hinweise",
-                    description: "Gibt stufenweise Hilfestellungen vor dem Aufdecken der Antwort"
-                )
-                SettingsDivider()
-                SettingsRow(
-                    title: "Distraktor-Quiz",
-                    description: "Erzeugt aus Karteikarten Multiple-Choice-Fragen mit plausiblen Fallen"
-                )
-                SettingsDivider()
-                SettingsRow(
-                    title: "Fehler-Detektor",
-                    description: "Generiert fehlerhafte Beispieltexte zur aktiven Fehlersuche"
-                )
-            }
-
             // MARK: - Controller
             SettingsCardGroup(
                 title: "Controller",
                 footnote: "Unterstützt kabellose Bluetooth-Controller (PlayStation DualSense, Xbox Wireless, Nintendo Switch Pro und MFi-Controller)."
             ) {
                 SettingsDisclosure(
-                    title: "Mit Controller lernen",
+                    title: SettingsCatalog.item("controller-status").label,
                     subtitle: "Kabellose Bluetooth-Controller (PlayStation, Xbox, Switch Pro, MFi)",
                     badge: controllerEnabled ? "Aktiv" : nil,
                     isExpanded: $controllerExpanded

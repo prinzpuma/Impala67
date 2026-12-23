@@ -5,7 +5,7 @@ use std::collections::HashMap;
 
 use impala_search::store::ChunkVec;
 use impala_search::vector::rows;
-use impala_search::{ChatSearchDoc, EmbeddingIdentity, PageMeta, SettingsIndex, VecRecord};
+use impala_search::{ChatSearchDoc, EmbeddingIdentity, PageMeta, SettingsPlatform, VecRecord};
 use serde_json::json;
 use wasm_bindgen::prelude::*;
 
@@ -155,7 +155,7 @@ pub fn rag_is_pdf(mime: Option<String>, name: Option<String>) -> bool {
     impala_search::chunk::is_pdf(mime.as_deref(), name.as_deref())
 }
 
-// ---- Befehlspalette & Einstellungssuche (`web/search.js`, `web/settings-schema.js`) ----
+// ---- Befehlspalette & Einstellungs-Katalog (`web/search.js`, `web/settings-schema.js`) ----
 
 /// Vorschau-Ausschnitt (`snippet.replace(/\s+/g, " ").trim().slice(0, 110)`).
 #[wasm_bindgen(js_name = searchPreview)]
@@ -191,17 +191,26 @@ pub fn search_chats_js(chats_json: &str, query: &str, include_messages: bool, li
     serde_json::to_string(&ids).unwrap_or_else(|_| "[]".into())
 }
 
-/// Normalisiert Einstellungstext wie `normalize` in `settings-schema.js`.
-#[wasm_bindgen(js_name = normalizeSettingsText)]
-pub fn normalize_settings_text_js(text: &str) -> String {
-    impala_search::normalize_settings_text(text)
+/// Der Einstellungs-Katalog einer Plattform (`"web"`, `"android"`, `"ios"`) als JSON:
+/// `{ sections: [{ id, label, icon, description }], items: [{ id, section, group, label, description }] }`.
+#[wasm_bindgen(js_name = settingsCatalog)]
+pub fn settings_catalog(platform: &str) -> String {
+    let p = SettingsPlatform::from_name(platform);
+    let sections: Vec<_> = impala_search::settings_sections(p).collect();
+    let items: Vec<_> = impala_search::settings_items(p).collect();
+    serde_json::json!({ "sections": sections, "items": items }).to_string()
 }
 
-/// Durchsucht den Standard-Einstellungskatalog (`platform`: `"web"`, `"native"`, oder leer für alle).
-/// Liefert `[{ id, section, score }]` als JSON.
-#[wasm_bindgen(js_name = searchSettingsCatalog)]
-pub fn search_settings_catalog(query: &str, limit: usize, platform: Option<String>) -> String {
-    let plat = platform.as_deref().filter(|s| !s.is_empty());
-    let hits = SettingsIndex::default_catalog().search(query, limit, plat);
-    serde_json::to_string(&hits).unwrap_or_else(|_| "[]".into())
+/// Bereichs-ID zu einem Namen, einer früheren ID oder Kurzform.
+#[wasm_bindgen(js_name = resolveSettingsSection)]
+pub fn resolve_settings_section(name: &str) -> String {
+    impala_search::resolve_settings_section(name, SettingsPlatform::Web).to_owned()
+}
+
+/// Durchsucht die Einstellungen der PWA; liefert die IDs als JSON-Array, bester Treffer zuerst.
+#[wasm_bindgen(js_name = searchSettings)]
+pub fn search_settings(query: &str, limit: usize) -> String {
+    let ids: Vec<&str> =
+        impala_search::search_settings(query, limit, SettingsPlatform::Web).iter().map(|i| i.id).collect();
+    serde_json::to_string(&ids).unwrap_or_else(|_| "[]".into())
 }

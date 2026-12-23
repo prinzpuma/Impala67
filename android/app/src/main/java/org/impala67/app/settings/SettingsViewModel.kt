@@ -28,27 +28,12 @@ data class ModelList(val loading: Boolean = false, val models: List<AiModel> = e
 data class DataCounts(val chats: Int, val cards: Int, val decks: Int)
 
 /**
- * Einstellungen (web/settings.js). Kern-Werte kommen über `settingsJson` und gehen über
+ * Einstellungen (web/settings.js). Kern-Werte kommen über `storedSettings` und gehen über
  * `updateSettings` (wie `STATE.dispatch("settingsSet", …)`); Geräte-Werte schreibt [setPref] in DataStore.
  */
 class SettingsViewModel(private val store: ImpalaStore, private val prefs: DevicePrefs) : ViewModel() {
     /** `null` bis zum ersten Lesen. */
-    val values: StateFlow<SettingsValues?> = store.query(Touches.settings) { core ->
-        val s = runCatching { JSONObject(core.settingsJson()) }.getOrDefault(JSONObject())
-        SettingsValues(
-            providers = providersOf(s.optJSONArray("aiProviders")),
-            providerId = s.optString("aiProviderId"),
-            model = s.optString("aiModel"),
-            userName = s.optString("homeUserName"),
-            homeArticle = s.optBoolean("homeArticle", true),
-            homeTopics = s.optString("homeArticleTopics"),
-            relatedPages = s.optBoolean("relatedPages", true),
-            alwaysSendTools = s.optBoolean("alwaysSendTools", true),
-            customInstructions = s.optString("customInstructions"),
-            driveAutoSyncMinutes = s.optInt("driveAutoSyncMinutes", -1).takeIf { it > 0 },
-            driveSyncAfterChange = s.optBoolean("driveSyncAfterChange", false),
-        )
-    }
+    val values: StateFlow<SettingsValues?> = store.query(Touches.settings) { it.storedSettings() }
 
     val counts: StateFlow<DataCounts?> = store.query(Touches.any(Touches.chats, Touches.cards)) { core ->
         val totals = core.cardTotals()
@@ -221,12 +206,6 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
         val ENDPOINT = Regex("/(chat/completions|completions|responses|models|embeddings)$", RegexOption.IGNORE_CASE)
 
         fun cleanBase(raw: String) = raw.trim().trimEnd('/').replace(ENDPOINT, "")
-
-        fun providersOf(arr: JSONArray?): List<AiProvider> = (0 until (arr?.length() ?: 0)).mapNotNull { i ->
-            arr!!.optJSONObject(i)?.let {
-                AiProvider(it.optString("id"), it.optString("name"), it.optString("base"), it.optString("key"))
-            }
-        }
 
         /**
          * Quellen als Patch. Ein leerer Schlüssel geht als `null` hinaus (der Kern entfernt ihn ausdrücklich);

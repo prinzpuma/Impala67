@@ -14,8 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.impala67.app.ImpalaApp
-import org.impala67.app.settings.SettingsGroup
-import org.impala67.app.settings.SettingsRow
+import org.impala67.app.settings.SettingsItemRow
 import org.json.JSONArray
 import org.json.JSONObject
 import uniffi.impala_ffi.PageKind
@@ -23,9 +22,9 @@ import java.time.LocalDate
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** „Weitere Exporte“ (settings-renderer.js `data-export`): Lerndaten als JSON, Notizen als Markdown-ZIP. */
+/** Export-Zeilen der Karte „Backup“: Lerndaten als JSON, Notizen als Markdown-ZIP. */
 @Composable
-fun MoreExportsGroup() {
+fun ExportRows() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val toast = { t: String -> Toast.makeText(context, t, Toast.LENGTH_SHORT).show() }
@@ -35,13 +34,11 @@ fun MoreExportsGroup() {
     val zip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
         if (uri != null) scope.launch { write(context, uri) { markdownZip(context) }.let { toast(if (it) "Notizen als Markdown exportiert." else "Export fehlgeschlagen.") } }
     }
-    SettingsGroup("Weitere Exporte") {
-        SettingsRow("Lerndaten", "Bewertungen, Lernzeiten und Lern-Telemetrie als JSON") {
-            OutlinedButton({ learn.launch("impala67-lerndaten-${LocalDate.now()}.json") }) { Text("Exportieren") }
-        }
-        SettingsRow("Workspace", "Alle Notizen als Markdown-Dateien in einem ZIP") {
-            OutlinedButton({ zip.launch("impala67-notizen-${LocalDate.now()}.zip") }) { Text("Exportieren") }
-        }
+    SettingsItemRow("export-learning") {
+        OutlinedButton({ learn.launch("impala67-lerndaten-${LocalDate.now()}.json") }) { Text("Exportieren") }
+    }
+    SettingsItemRow("export-markdown", "Alle Notizen als Markdown-Dateien in einem ZIP") {
+        OutlinedButton({ zip.launch("impala67-notizen-${LocalDate.now()}.zip") }) { Text("Exportieren") }
     }
 }
 

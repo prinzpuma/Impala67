@@ -1824,6 +1824,12 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2061,6 +2067,8 @@ fun uniffi_impala_ffi_checksum_func_relative_time(
 ): Short
 fun uniffi_impala_ffi_checksum_func_resolve_page_icon(
 ): Short
+fun uniffi_impala_ffi_checksum_func_resolve_settings_section(
+): Short
 fun uniffi_impala_ffi_checksum_func_resolved_heft_cover(
 ): Short
 fun uniffi_impala_ffi_checksum_func_safe_file_name(
@@ -2075,9 +2083,11 @@ fun uniffi_impala_ffi_checksum_func_search_highlight_ranges(
 ): Short
 fun uniffi_impala_ffi_checksum_func_search_preview(
 ): Short
-fun uniffi_impala_ffi_checksum_func_search_settings_catalog(
+fun uniffi_impala_ffi_checksum_func_search_settings(
 ): Short
-fun uniffi_impala_ffi_checksum_func_search_settings_items(
+fun uniffi_impala_ffi_checksum_func_settings_items(
+): Short
+fun uniffi_impala_ffi_checksum_func_settings_sections(
 ): Short
 fun uniffi_impala_ffi_checksum_func_slash_commands(
 ): Short
@@ -2566,6 +2576,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_settings_json(
 fun uniffi_impala_ffi_checksum_method_impalacore_sidebar_tree_rows(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_storage_check(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_stored_settings(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_study_queue(
 ): Short
@@ -3273,6 +3285,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_sidebar_tree_rows(`ptr`: Pointer,unif
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_storage_check(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_stored_settings(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_study_queue(`ptr`: Pointer,`deck`: RustBuffer.ByValue,`utcOffsetMinutes`: Int,`mix`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_trash_card(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3593,6 +3607,8 @@ fun uniffi_impala_ffi_fn_func_relative_time(`iso`: RustBuffer.ByValue,`nowMs`: L
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_resolve_page_icon(`rawIcon`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,`kind`: RustBuffer.ByValue,`isDb`: Byte,`hasPdf`: Byte,`isDaily`: Byte,`hasKids`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_resolve_settings_section(`name`: RustBuffer.ByValue,`platform`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_resolved_heft_cover(`cover`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_safe_file_name(`title`: RustBuffer.ByValue,`fallback`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3607,9 +3623,11 @@ fun uniffi_impala_ffi_fn_func_search_highlight_ranges(`text`: RustBuffer.ByValue
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_search_preview(`snippet`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_func_search_settings_catalog(`query`: RustBuffer.ByValue,`limit`: Int,`platform`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+fun uniffi_impala_ffi_fn_func_search_settings(`query`: RustBuffer.ByValue,`limit`: Int,`platform`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_func_search_settings_items(`entries`: RustBuffer.ByValue,`query`: RustBuffer.ByValue,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
+fun uniffi_impala_ffi_fn_func_settings_items(`platform`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_settings_sections(`platform`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_slash_commands(`query`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -4082,6 +4100,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_resolve_page_icon() != 20078.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_resolve_settings_section() != 7288.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_resolved_heft_cover() != 12440.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4103,10 +4124,13 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_search_preview() != 5993.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_func_search_settings_catalog() != 27008.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_func_search_settings() != 40729.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_func_search_settings_items() != 40169.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_func_settings_items() != 43653.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_settings_sections() != 10482.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_slash_commands() != 12554.toShort()) {
@@ -4839,6 +4863,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_storage_check() != 52100.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_stored_settings() != 5324.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_study_queue() != 60615.toShort()) {
@@ -10673,6 +10700,11 @@ public interface ImpalaCoreInterface {
     fun `storageCheck`(): StorageCheckInfo
     
     /**
+     * Synchronisierte Einstellungen mit Standardwerten für alles, was nicht gespeichert ist.
+     */
+    fun `storedSettings`(): StoredSettings
+    
+    /**
      * Lernwarteschlange jetzt. `deck`: Stapel samt Unterstapeln (`None`: alle).
      * `utc_offset_minutes`: aktueller Versatz der Ortszeit (MEZ +60, MESZ +120) für die Tagesgrenze.
      */
@@ -13830,6 +13862,21 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     callWithPointer {
     uniffiRustCallWithError(CoreException) { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_storage_check(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Synchronisierte Einstellungen mit Standardwerten für alles, was nicht gespeichert ist.
+     */override fun `storedSettings`(): StoredSettings {
+            return FfiConverterTypeStoredSettings.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_stored_settings(
         it, _status)
 }
     }
@@ -21865,16 +21912,14 @@ public object FfiConverterTypeSeriesDayRecord: FfiConverterRustBuffer<SeriesDayR
 
 
 /**
- * Ein Eintrag des Einstellungs-Suchindex (von der App übergeben oder aus dem Standard-Katalog).
+ * Eine Einstellung: Beschriftung der Zeile und Treffer der Suche.
  */
-data class SettingsSearchEntry (
+data class SettingsItemDef (
     var `id`: kotlin.String, 
     var `section`: kotlin.String, 
-    var `sectionLabel`: kotlin.String, 
     var `group`: kotlin.String, 
     var `label`: kotlin.String, 
-    var `description`: kotlin.String, 
-    var `keywords`: kotlin.String
+    var `description`: kotlin.String
 ) {
     
     companion object
@@ -21883,11 +21928,9 @@ data class SettingsSearchEntry (
 /**
  * @suppress
  */
-public object FfiConverterTypeSettingsSearchEntry: FfiConverterRustBuffer<SettingsSearchEntry> {
-    override fun read(buf: ByteBuffer): SettingsSearchEntry {
-        return SettingsSearchEntry(
-            FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
+public object FfiConverterTypeSettingsItemDef: FfiConverterRustBuffer<SettingsItemDef> {
+    override fun read(buf: ByteBuffer): SettingsItemDef {
+        return SettingsItemDef(
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
@@ -21896,36 +21939,33 @@ public object FfiConverterTypeSettingsSearchEntry: FfiConverterRustBuffer<Settin
         )
     }
 
-    override fun allocationSize(value: SettingsSearchEntry) = (
+    override fun allocationSize(value: SettingsItemDef) = (
             FfiConverterString.allocationSize(value.`id`) +
             FfiConverterString.allocationSize(value.`section`) +
-            FfiConverterString.allocationSize(value.`sectionLabel`) +
             FfiConverterString.allocationSize(value.`group`) +
             FfiConverterString.allocationSize(value.`label`) +
-            FfiConverterString.allocationSize(value.`description`) +
-            FfiConverterString.allocationSize(value.`keywords`)
+            FfiConverterString.allocationSize(value.`description`)
     )
 
-    override fun write(value: SettingsSearchEntry, buf: ByteBuffer) {
+    override fun write(value: SettingsItemDef, buf: ByteBuffer) {
             FfiConverterString.write(value.`id`, buf)
             FfiConverterString.write(value.`section`, buf)
-            FfiConverterString.write(value.`sectionLabel`, buf)
             FfiConverterString.write(value.`group`, buf)
             FfiConverterString.write(value.`label`, buf)
             FfiConverterString.write(value.`description`, buf)
-            FfiConverterString.write(value.`keywords`, buf)
     }
 }
 
 
 
 /**
- * Treffer der Einstellungssuche.
+ * Ein Bereich der Einstellungen; `icon` ist der Name in `web/icons.svg`.
  */
-data class SettingsSearchHit (
+data class SettingsSectionDef (
     var `id`: kotlin.String, 
-    var `section`: kotlin.String, 
-    var `score`: kotlin.UInt
+    var `label`: kotlin.String, 
+    var `icon`: kotlin.String, 
+    var `description`: kotlin.String
 ) {
     
     companion object
@@ -21934,25 +21974,28 @@ data class SettingsSearchHit (
 /**
  * @suppress
  */
-public object FfiConverterTypeSettingsSearchHit: FfiConverterRustBuffer<SettingsSearchHit> {
-    override fun read(buf: ByteBuffer): SettingsSearchHit {
-        return SettingsSearchHit(
+public object FfiConverterTypeSettingsSectionDef: FfiConverterRustBuffer<SettingsSectionDef> {
+    override fun read(buf: ByteBuffer): SettingsSectionDef {
+        return SettingsSectionDef(
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
-            FfiConverterUInt.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
         )
     }
 
-    override fun allocationSize(value: SettingsSearchHit) = (
+    override fun allocationSize(value: SettingsSectionDef) = (
             FfiConverterString.allocationSize(value.`id`) +
-            FfiConverterString.allocationSize(value.`section`) +
-            FfiConverterUInt.allocationSize(value.`score`)
+            FfiConverterString.allocationSize(value.`label`) +
+            FfiConverterString.allocationSize(value.`icon`) +
+            FfiConverterString.allocationSize(value.`description`)
     )
 
-    override fun write(value: SettingsSearchHit, buf: ByteBuffer) {
+    override fun write(value: SettingsSectionDef, buf: ByteBuffer) {
             FfiConverterString.write(value.`id`, buf)
-            FfiConverterString.write(value.`section`, buf)
-            FfiConverterUInt.write(value.`score`, buf)
+            FfiConverterString.write(value.`label`, buf)
+            FfiConverterString.write(value.`icon`, buf)
+            FfiConverterString.write(value.`description`, buf)
     }
 }
 
@@ -22171,6 +22214,143 @@ public object FfiConverterTypeStorageCheckInfo: FfiConverterRustBuffer<StorageCh
             FfiConverterULong.write(value.`orphanImagesBytes`, buf)
             FfiConverterBoolean.write(value.`ok`, buf)
             FfiConverterString.write(value.`text`, buf)
+    }
+}
+
+
+
+/**
+ * Eine gespeicherte KI-Quelle (`aiProviders`).
+ */
+data class StoredAiProvider (
+    var `id`: kotlin.String, 
+    var `name`: kotlin.String, 
+    var `base`: kotlin.String, 
+    var `key`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStoredAiProvider: FfiConverterRustBuffer<StoredAiProvider> {
+    override fun read(buf: ByteBuffer): StoredAiProvider {
+        return StoredAiProvider(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StoredAiProvider) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`base`) +
+            FfiConverterString.allocationSize(value.`key`)
+    )
+
+    override fun write(value: StoredAiProvider, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`base`, buf)
+            FfiConverterString.write(value.`key`, buf)
+    }
+}
+
+
+
+/**
+ * Die synchronisierten Einstellungen. Geändert wird über `update_settings`.
+ */
+data class StoredSettings (
+    var `providers`: List<StoredAiProvider>, 
+    /**
+     * Aktive Quelle und Modell; leer = nichts gewählt.
+     */
+    var `providerId`: kotlin.String, 
+    var `model`: kotlin.String, 
+    var `thinkingEnabled`: kotlin.Boolean, 
+    var `alwaysSendTools`: kotlin.Boolean, 
+    var `customInstructions`: kotlin.String, 
+    var `userName`: kotlin.String, 
+    var `homeArticle`: kotlin.Boolean, 
+    var `homeTopics`: kotlin.String, 
+    var `relatedPages`: kotlin.Boolean, 
+    var `driveAutoSyncMinutes`: kotlin.UInt, 
+    var `driveSyncAfterChange`: kotlin.Boolean, 
+    var `driveClientId`: kotlin.String, 
+    var `syncSecrets`: kotlin.Boolean, 
+    var `cfUrl`: kotlin.String, 
+    var `cfSyncKey`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStoredSettings: FfiConverterRustBuffer<StoredSettings> {
+    override fun read(buf: ByteBuffer): StoredSettings {
+        return StoredSettings(
+            FfiConverterSequenceTypeStoredAiProvider.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StoredSettings) = (
+            FfiConverterSequenceTypeStoredAiProvider.allocationSize(value.`providers`) +
+            FfiConverterString.allocationSize(value.`providerId`) +
+            FfiConverterString.allocationSize(value.`model`) +
+            FfiConverterBoolean.allocationSize(value.`thinkingEnabled`) +
+            FfiConverterBoolean.allocationSize(value.`alwaysSendTools`) +
+            FfiConverterString.allocationSize(value.`customInstructions`) +
+            FfiConverterString.allocationSize(value.`userName`) +
+            FfiConverterBoolean.allocationSize(value.`homeArticle`) +
+            FfiConverterString.allocationSize(value.`homeTopics`) +
+            FfiConverterBoolean.allocationSize(value.`relatedPages`) +
+            FfiConverterUInt.allocationSize(value.`driveAutoSyncMinutes`) +
+            FfiConverterBoolean.allocationSize(value.`driveSyncAfterChange`) +
+            FfiConverterString.allocationSize(value.`driveClientId`) +
+            FfiConverterBoolean.allocationSize(value.`syncSecrets`) +
+            FfiConverterString.allocationSize(value.`cfUrl`) +
+            FfiConverterString.allocationSize(value.`cfSyncKey`)
+    )
+
+    override fun write(value: StoredSettings, buf: ByteBuffer) {
+            FfiConverterSequenceTypeStoredAiProvider.write(value.`providers`, buf)
+            FfiConverterString.write(value.`providerId`, buf)
+            FfiConverterString.write(value.`model`, buf)
+            FfiConverterBoolean.write(value.`thinkingEnabled`, buf)
+            FfiConverterBoolean.write(value.`alwaysSendTools`, buf)
+            FfiConverterString.write(value.`customInstructions`, buf)
+            FfiConverterString.write(value.`userName`, buf)
+            FfiConverterBoolean.write(value.`homeArticle`, buf)
+            FfiConverterString.write(value.`homeTopics`, buf)
+            FfiConverterBoolean.write(value.`relatedPages`, buf)
+            FfiConverterUInt.write(value.`driveAutoSyncMinutes`, buf)
+            FfiConverterBoolean.write(value.`driveSyncAfterChange`, buf)
+            FfiConverterString.write(value.`driveClientId`, buf)
+            FfiConverterBoolean.write(value.`syncSecrets`, buf)
+            FfiConverterString.write(value.`cfUrl`, buf)
+            FfiConverterString.write(value.`cfSyncKey`, buf)
     }
 }
 
@@ -26268,6 +26448,36 @@ public object FfiConverterTypeServerAction : FfiConverterRustBuffer<ServerAction
 
 
 
+enum class SettingsPlatform {
+    
+    ANDROID,
+    IOS;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSettingsPlatform: FfiConverterRustBuffer<SettingsPlatform> {
+    override fun read(buf: ByteBuffer) = try {
+        SettingsPlatform.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: SettingsPlatform) = 4UL
+
+    override fun write(value: SettingsPlatform, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
 
 sealed class SyncFailure: kotlin.Exception() {
     
@@ -29974,24 +30184,24 @@ public object FfiConverterSequenceTypeSeriesDayRecord: FfiConverterRustBuffer<Li
 /**
  * @suppress
  */
-public object FfiConverterSequenceTypeSettingsSearchEntry: FfiConverterRustBuffer<List<SettingsSearchEntry>> {
-    override fun read(buf: ByteBuffer): List<SettingsSearchEntry> {
+public object FfiConverterSequenceTypeSettingsItemDef: FfiConverterRustBuffer<List<SettingsItemDef>> {
+    override fun read(buf: ByteBuffer): List<SettingsItemDef> {
         val len = buf.getInt()
-        return List<SettingsSearchEntry>(len) {
-            FfiConverterTypeSettingsSearchEntry.read(buf)
+        return List<SettingsItemDef>(len) {
+            FfiConverterTypeSettingsItemDef.read(buf)
         }
     }
 
-    override fun allocationSize(value: List<SettingsSearchEntry>): ULong {
+    override fun allocationSize(value: List<SettingsItemDef>): ULong {
         val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeSettingsSearchEntry.allocationSize(it) }.sum()
+        val sizeForItems = value.map { FfiConverterTypeSettingsItemDef.allocationSize(it) }.sum()
         return sizeForLength + sizeForItems
     }
 
-    override fun write(value: List<SettingsSearchEntry>, buf: ByteBuffer) {
+    override fun write(value: List<SettingsItemDef>, buf: ByteBuffer) {
         buf.putInt(value.size)
         value.iterator().forEach {
-            FfiConverterTypeSettingsSearchEntry.write(it, buf)
+            FfiConverterTypeSettingsItemDef.write(it, buf)
         }
     }
 }
@@ -30002,24 +30212,24 @@ public object FfiConverterSequenceTypeSettingsSearchEntry: FfiConverterRustBuffe
 /**
  * @suppress
  */
-public object FfiConverterSequenceTypeSettingsSearchHit: FfiConverterRustBuffer<List<SettingsSearchHit>> {
-    override fun read(buf: ByteBuffer): List<SettingsSearchHit> {
+public object FfiConverterSequenceTypeSettingsSectionDef: FfiConverterRustBuffer<List<SettingsSectionDef>> {
+    override fun read(buf: ByteBuffer): List<SettingsSectionDef> {
         val len = buf.getInt()
-        return List<SettingsSearchHit>(len) {
-            FfiConverterTypeSettingsSearchHit.read(buf)
+        return List<SettingsSectionDef>(len) {
+            FfiConverterTypeSettingsSectionDef.read(buf)
         }
     }
 
-    override fun allocationSize(value: List<SettingsSearchHit>): ULong {
+    override fun allocationSize(value: List<SettingsSectionDef>): ULong {
         val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeSettingsSearchHit.allocationSize(it) }.sum()
+        val sizeForItems = value.map { FfiConverterTypeSettingsSectionDef.allocationSize(it) }.sum()
         return sizeForLength + sizeForItems
     }
 
-    override fun write(value: List<SettingsSearchHit>, buf: ByteBuffer) {
+    override fun write(value: List<SettingsSectionDef>, buf: ByteBuffer) {
         buf.putInt(value.size)
         value.iterator().forEach {
-            FfiConverterTypeSettingsSearchHit.write(it, buf)
+            FfiConverterTypeSettingsSectionDef.write(it, buf)
         }
     }
 }
@@ -30104,6 +30314,34 @@ public object FfiConverterSequenceTypeSlot: FfiConverterRustBuffer<List<Slot>> {
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeSlot.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeStoredAiProvider: FfiConverterRustBuffer<List<StoredAiProvider>> {
+    override fun read(buf: ByteBuffer): List<StoredAiProvider> {
+        val len = buf.getInt()
+        return List<StoredAiProvider>(len) {
+            FfiConverterTypeStoredAiProvider.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<StoredAiProvider>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeStoredAiProvider.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<StoredAiProvider>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeStoredAiProvider.write(it, buf)
         }
     }
 }
@@ -31782,6 +32020,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     )
     }
     
+
+        /**
+         * Bereichs-ID zu einem Namen, einer früheren ID oder Kurzform; Unbekanntes führt zur Übersicht.
+         */ fun `resolveSettingsSection`(`name`: kotlin.String, `platform`: SettingsPlatform): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_resolve_settings_section(
+        FfiConverterString.lower(`name`),FfiConverterTypeSettingsPlatform.lower(`platform`),_status)
+}
+    )
+    }
+    
  fun `resolvedHeftCover`(`cover`: kotlin.String, `title`: kotlin.String, `id`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(
     uniffiRustCall() { _status ->
@@ -31868,24 +32118,36 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
-         * Durchsucht den Standard-Einstellungskatalog (`platform`: `"web"`, `"native"`, oder `None` für alle).
-         */ fun `searchSettingsCatalog`(`query`: kotlin.String, `limit`: kotlin.UInt, `platform`: kotlin.String?): List<SettingsSearchHit> {
-            return FfiConverterSequenceTypeSettingsSearchHit.lift(
+         * Durchsucht die Einstellungen, bester Treffer zuerst.
+         */ fun `searchSettings`(`query`: kotlin.String, `limit`: kotlin.UInt, `platform`: SettingsPlatform): List<SettingsItemDef> {
+            return FfiConverterSequenceTypeSettingsItemDef.lift(
     uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_search_settings_catalog(
-        FfiConverterString.lower(`query`),FfiConverterUInt.lower(`limit`),FfiConverterOptionalString.lower(`platform`),_status)
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_search_settings(
+        FfiConverterString.lower(`query`),FfiConverterUInt.lower(`limit`),FfiConverterTypeSettingsPlatform.lower(`platform`),_status)
 }
     )
     }
     
 
         /**
-         * Durchsucht übergebene Einstellungs-Einträge nach `query` wie `searchSettings` der PWA.
-         */ fun `searchSettingsItems`(`entries`: List<SettingsSearchEntry>, `query`: kotlin.String, `limit`: kotlin.UInt): List<SettingsSearchHit> {
-            return FfiConverterSequenceTypeSettingsSearchHit.lift(
+         * Alle Einstellungen in Anzeigereihenfolge.
+         */ fun `settingsItems`(`platform`: SettingsPlatform): List<SettingsItemDef> {
+            return FfiConverterSequenceTypeSettingsItemDef.lift(
     uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_search_settings_items(
-        FfiConverterSequenceTypeSettingsSearchEntry.lower(`entries`),FfiConverterString.lower(`query`),FfiConverterUInt.lower(`limit`),_status)
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_settings_items(
+        FfiConverterTypeSettingsPlatform.lower(`platform`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Bereiche in Anzeigereihenfolge.
+         */ fun `settingsSections`(`platform`: SettingsPlatform): List<SettingsSectionDef> {
+            return FfiConverterSequenceTypeSettingsSectionDef.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_settings_sections(
+        FfiConverterTypeSettingsPlatform.lower(`platform`),_status)
 }
     )
     }

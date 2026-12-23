@@ -11,9 +11,9 @@ struct BackupSettingsSections: View {
     @State private var busy = false
 
     var body: some View {
-        SettingsCardGroup(title: "Backup & Wiederherstellung") {
+        SettingsCardGroup(title: "Backup") {
             SettingsRow(
-                title: "Vollständiges Backup",
+                item: "backup",
                 description: backupDescription
             ) {
                 HStack(spacing: Space.s2) {
@@ -34,22 +34,9 @@ struct BackupSettingsSections: View {
                 SettingsDivider()
                 SettingsRow(title: "Status", description: message)
             }
-        }
-        .fileImporter(
-            isPresented: $showImport,
-            allowedContentTypes: [.json, .plainText],
-            allowsMultipleSelection: false
-        ) { result in
-            importBackup(result: result)
-        }
-        .sheet(item: $shareFile) { file in
-            ShareSheet(items: [file.url])
-        }
-
-        SettingsCardGroup(title: "Weitere Exporte") {
+            SettingsDivider()
             SettingsRow(
-                title: "Lerndaten",
-                description: "Lernanalyse- und Telemetriedaten als JSON"
+                item: "export-learning"
             ) {
                 Button("Exportieren") {
                     exportTelemetry()
@@ -58,8 +45,7 @@ struct BackupSettingsSections: View {
             }
             SettingsDivider()
             SettingsRow(
-                title: "Workspace als Markdown",
-                description: "Alle Notizen des Arbeitsbereichs als Markdown (.md)"
+                item: "export-markdown"
             ) {
                 let workspaces = store.core.workspaces()
                 Menu {
@@ -83,11 +69,21 @@ struct BackupSettingsSections: View {
                 }
             }
         }
+        .fileImporter(
+            isPresented: $showImport,
+            allowedContentTypes: [.json, .plainText],
+            allowsMultipleSelection: false
+        ) { result in
+            importBackup(result: result)
+        }
+        .sheet(item: $shareFile) { file in
+            ShareSheet(items: [file.url])
+        }
     }
 
     private var backupDescription: String {
         let prefix = !lastBackup.isEmpty ? "Zuletzt \(lastBackup) · " : ""
-        return "\(prefix)Event-Log und Dateien als JSON; Importe werden konfliktfrei zusammengeführt"
+        return prefix + SettingsCatalog.item("backup").description
     }
 
     private func exportBackup() {
@@ -219,8 +215,7 @@ struct DangerZoneGroup: View {
 
         SettingsCardGroup(title: "Gefahrenzone", isDanger: true) {
             SettingsRow(
-                title: "Alle lokalen Seiten löschen",
-                description: "Einstellungen, API-Schlüssel, Chats und Karteikarten bleiben erhalten"
+                item: "danger-zone"
             ) {
                 Button("Seiten löschen", role: .destructive) {
                     confirmDanger = .pages
@@ -231,7 +226,7 @@ struct DangerZoneGroup: View {
             SettingsDivider()
 
             SettingsRow(
-                title: "Alle Chats löschen",
+                item: "danger-chats",
                 description: chatCount > 0
                     ? "\(chatCount) \(chatCount == 1 ? "Chat" : "Chats") · wird per Sync auch auf deinen anderen Geräten gelöscht"
                     : "Keine gespeicherten Chats vorhanden"
@@ -246,7 +241,7 @@ struct DangerZoneGroup: View {
             SettingsDivider()
 
             SettingsRow(
-                title: "Alle Karteikarten löschen",
+                item: "danger-cards",
                 description: hasCards
                     ? "\(cardTotals.cards) \(cardTotals.cards == 1 ? "Karte" : "Karten") in \(cardTotals.decks) \(cardTotals.decks == 1 ? "Stapel" : "Stapeln") · samt Lernfortschritt"
                     : "Keine Karteikarten vorhanden"

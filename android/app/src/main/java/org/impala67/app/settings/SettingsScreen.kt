@@ -21,7 +21,7 @@ import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Space
 
 /**
- * Abschnittsliste der Einstellungen (`SETTINGS_SECTIONS` der PWA). Die Shell entscheidet, ob sie
+ * Abschnittsliste der Einstellungen ([SettingsCatalog]). Die Shell entscheidet, ob sie
  * allein steht (Telefon) oder neben [SettingsSection] (Tablet, Liste + Detail).
  */
 @Composable
@@ -31,8 +31,8 @@ fun SettingsSections(onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
             .verticalScroll(rememberScrollState()).padding(horizontal = Space.s4, vertical = Space.s2),
     ) {
         PanelCard(Modifier.fillMaxWidth()) {
-            SettingsSectionInfo.entries.forEach { section ->
-                SettingsLinkRow(section.label, section.description, section.icon) { onOpen(section.id) }
+            SettingsCatalog.sections.forEach { section ->
+                SettingsLinkRow(section.label, section.description, section.iconRes) { onOpen(section.id) }
             }
         }
     }
@@ -55,28 +55,29 @@ fun SettingsSection(
 ) {
     val vm: SettingsViewModel = viewModel { SettingsViewModel(store, prefs) }
     LaunchedEffect(vm) { vm.messages.collect { toast(it) } }
-    val info = SettingsSectionInfo.resolve(section)
+    val info = SettingsCatalog.section(section)
     Column(
         modifier.fillMaxSize().background(Impala.colors.panel)
             .verticalScroll(rememberScrollState())
             .padding(contentPadding),
     ) {
         // `.settings-page-head h2`: Rundschrift, 32 px, halbfett.
-        Text(info.pageTitle, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold), color = Impala.colors.text)
+        Text(info.label, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold), color = Impala.colors.text)
         Text(
-            info.pageSubtitle, style = MaterialTheme.typography.bodyMedium, color = Impala.colors.text2,
+            info.description, style = MaterialTheme.typography.bodyMedium, color = Impala.colors.text2,
             modifier = Modifier.padding(top = Space.s1, bottom = Space.s4),
         )
-        when (info) {
-            SettingsSectionInfo.OVERVIEW -> {
+        when (info.id) {
+            "general" -> GeneralSettings(vm, prefs)
+            "appearance" -> AppearanceSettings(vm, prefs)
+            "ai" -> AiSettings(vm)
+            "learning" -> LearningSettings(vm, prefs)
+            "sync" -> SyncSettings(vm, prefs, toast)
+            "app" -> AppSettings(vm, prefs)
+            else -> {
                 SettingsSearchBox(onOpen)
                 OverviewSettings(vm, prefs, onOpen)
             }
-            SettingsSectionInfo.APPEARANCE -> AppearanceSettings(vm, prefs)
-            SettingsSectionInfo.AI -> AiSettings(vm)
-            SettingsSectionInfo.LEARNING -> LearningSettings(vm, prefs)
-            SettingsSectionInfo.SYNC -> SyncSettings(vm, prefs, toast)
-            SettingsSectionInfo.APP -> AppSettings(vm, prefs)
         }
     }
 }

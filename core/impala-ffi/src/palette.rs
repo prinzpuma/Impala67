@@ -1,11 +1,7 @@
-//! Befehlspalette (Strg+K) und Einstellungssuche für native Apps (iOS, Android).
-//! Nutzt die Logik aus `impala-search::palette` und `impala-search::settings`.
+//! Befehlspalette (Strg+K) für native Apps (iOS, Android), Logik aus `impala-search::palette`.
 
 use impala_model::types::{Page, State};
-use impala_search::{
-    ChatSearchDoc, SettingsIndex, SettingsItemDef, filter_actions, format_page_path, highlight_ranges_utf16,
-    normalize_settings_text, preview, search_chats,
-};
+use impala_search::{ChatSearchDoc, filter_actions, format_page_path, highlight_ranges_utf16, preview, search_chats};
 use serde_json::Value;
 
 use crate::chats::ChatInfo;
@@ -35,26 +31,6 @@ pub struct PaletteActionDef {
     pub label: String,
 }
 
-/// Ein Eintrag des Einstellungs-Suchindex (von der App übergeben oder aus dem Standard-Katalog).
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct SettingsSearchEntry {
-    pub id: String,
-    pub section: String,
-    pub section_label: String,
-    pub group: String,
-    pub label: String,
-    pub description: String,
-    pub keywords: String,
-}
-
-/// Treffer der Einstellungssuche.
-#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
-pub struct SettingsSearchHit {
-    pub id: String,
-    pub section: String,
-    pub score: u32,
-}
-
 /// Kürzt einen Ausschnitt auf 110 Zeichen (`snippet.replace(/\s+/g, " ").trim().slice(0, 110)`).
 #[uniffi::export]
 pub fn search_preview(snippet: String) -> String {
@@ -72,38 +48,6 @@ pub fn search_highlight_ranges(text: String, query: String, terms: Vec<String>) 
 pub fn search_filter_actions(actions: Vec<PaletteActionDef>, query: String) -> Vec<String> {
     let pairs: Vec<(String, String)> = actions.into_iter().map(|a| (a.id, a.label)).collect();
     filter_actions(&pairs, &query)
-}
-
-/// Durchsucht den Standard-Einstellungskatalog (`platform`: `"web"`, `"native"`, oder `None` für alle).
-#[uniffi::export]
-pub fn search_settings_catalog(query: String, limit: u32, platform: Option<String>) -> Vec<SettingsSearchHit> {
-    let plat = platform.as_deref().filter(|s| !s.is_empty());
-    SettingsIndex::default_catalog()
-        .search(&query, limit as usize, plat)
-        .into_iter()
-        .map(|h| SettingsSearchHit { id: h.id, section: h.section, score: h.score })
-        .collect()
-}
-
-/// Durchsucht übergebene Einstellungs-Einträge nach `query` wie `searchSettings` der PWA.
-#[uniffi::export]
-pub fn search_settings_items(entries: Vec<SettingsSearchEntry>, query: String, limit: u32) -> Vec<SettingsSearchHit> {
-    let defs: Vec<SettingsItemDef> = entries
-        .into_iter()
-        .map(|e| {
-            let title = normalize_settings_text(&e.label);
-            let haystack = normalize_settings_text(&format!(
-                "{} {} {} {} {}",
-                e.label, e.description, e.group, e.keywords, e.section_label
-            ));
-            SettingsItemDef { id: e.id, section: e.section, platform: None, title, haystack }
-        })
-        .collect();
-    SettingsIndex::from_items(defs)
-        .search(&query, limit as usize, None)
-        .into_iter()
-        .map(|h| SettingsSearchHit { id: h.id, section: h.section, score: h.score })
-        .collect()
 }
 
 fn text_of(v: Option<Value>) -> String {

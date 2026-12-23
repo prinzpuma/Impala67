@@ -67,12 +67,8 @@ fun BackupGroup(vm: SettingsViewModel, prefs: DevicePrefs) {
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.importBackup(context.contentResolver, uri)
     }
-    SettingsGroup("Backup & Wiederherstellung") {
-        SettingsRow(
-            "Vollständiges Backup",
-            (last?.let { "Zuletzt ${formatBackupTime(it)} · " } ?: "") +
-                "Event-Log und Dateien als JSON; Importe werden konfliktfrei zusammengeführt",
-        )
+    SettingsGroup("Backup") {
+        SettingsItemRow("backup", last?.let { "Zuletzt ${formatBackupTime(it)} · ${SettingsCatalog.item("backup").description}" })
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s2),
             horizontalArrangement = Arrangement.spacedBy(Space.s2, androidx.compose.ui.Alignment.End),
@@ -82,6 +78,7 @@ fun BackupGroup(vm: SettingsViewModel, prefs: DevicePrefs) {
                 export.launch("impala67-export-" + SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date()) + ".json")
             }) { Text(if (last != null) "Backup erneut erstellen" else "Backup erstellen") }
         }
+        org.impala67.app.diag.ExportRows()
     }
 }
 
@@ -97,7 +94,7 @@ fun StorageGroup(vm: SettingsViewModel) {
     val use = rememberStorageUse(check)
     LaunchedEffect(Unit) { vm.checkStorage() }
     SettingsGroup("Lokaler Speicher") {
-        SettingsRow("Belegter Speicher", "Datenbank, Hefte, PDFs und Offline-Daten") {
+        SettingsItemRow("storage") {
             Text(use?.text() ?: "Wird berechnet …", style = MaterialTheme.typography.bodySmall)
         }
         use?.let {
@@ -106,7 +103,7 @@ fun StorageGroup(vm: SettingsViewModel) {
                 modifier = Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s2),
             )
         }
-        SettingsRow("Speicher-Kontrolle", check ?: "Wird geprüft …") {
+        SettingsItemRow("storage-check", check ?: "Wird geprüft …") {
             OutlinedButton({ vm.cleanUpStorage(context) }, enabled = check != null) { Text("Aufräumen") }
         }
     }
@@ -128,18 +125,18 @@ fun DangerZoneGroup(vm: SettingsViewModel) {
     val decks = counts?.decks ?: 0
 
     SettingsGroup("Gefahrenzone") {
-        SettingsRow(
-            "Alle lokalen Seiten löschen", "Einstellungen, API-Schlüssel, Chats und Karteikarten bleiben erhalten",
+        SettingsItemRow(
+            "danger-zone",
             trailing = { DangerButton("Seiten löschen", true) { ask = Danger.PAGES } },
         )
-        SettingsRow(
-            "Alle Chats löschen",
+        SettingsItemRow(
+            "danger-chats",
             if (chats > 0) "$chats ${if (chats == 1) "Chat" else "Chats"} · wird per Sync auch auf deinen anderen Geräten gelöscht"
             else "Keine gespeicherten Chats vorhanden",
             trailing = { DangerButton("Chats löschen", chats > 0) { ask = Danger.CHATS } },
         )
-        SettingsRow(
-            "Alle Karteikarten löschen",
+        SettingsItemRow(
+            "danger-cards",
             if (cards > 0 || decks > 0) "$cards ${if (cards == 1) "Karte" else "Karten"} in $decks ${if (decks == 1) "Stapel" else "Stapeln"} · samt Lernfortschritt"
             else "Keine Karteikarten vorhanden",
             trailing = { DangerButton("Karten löschen", cards > 0 || decks > 0) { ask = Danger.CARDS } },

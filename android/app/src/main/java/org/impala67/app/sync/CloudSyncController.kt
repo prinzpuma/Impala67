@@ -189,10 +189,9 @@ class CloudSyncController(
     // --- intern ---
 
     private suspend fun refreshSettings(store: ImpalaStore) {
-        val raw = runCatching { store.write { it.settingsJson() } }.getOrDefault("{}")
-        val s = runCatching { JSONObject(raw) }.getOrDefault(JSONObject())
-        _ui.update { it.copy(url = s.optString("cfUrl"), syncKey = s.optString("cfSyncKey")) }
-        autoConnect(s.optString("cfUrl"), s.optString("cfSyncKey"))
+        val s = runCatching { store.write { it.storedSettings() } }.getOrNull() ?: return
+        _ui.update { it.copy(url = s.cfUrl, syncKey = s.cfSyncKey) }
+        autoConnect(s.cfUrl, s.cfSyncKey)
     }
 
     /**

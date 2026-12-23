@@ -30,6 +30,9 @@ pub use palette::{
     preview, search_chats,
 };
 pub use rank::{PageMeta, QueryCache, RagHit, RelatedHit, VectorIndex, rank_rag, related, search};
-pub use settings::{SettingsHit, SettingsIndex, SettingsItemDef, normalize_settings_text};
+pub use settings::{
+    SettingsItem, SettingsPlatform, SettingsSection, resolve_settings_section, search_settings, settings_items,
+    settings_sections,
+};
 pub use store::{ChunkVec, IndexError, ReindexPlan, VecEntry, VecRecord, index_page, needs_reindex};
 pub use vector::{Scored, VectorError, cosine, dot, norm, top_k};

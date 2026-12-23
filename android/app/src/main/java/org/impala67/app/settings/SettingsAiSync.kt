@@ -33,18 +33,12 @@ fun AiSettings(vm: SettingsViewModel) {
         AiModelsGroup(vm, s)
         AiSourcesGroup(vm, s)
     }
-    SettingsGroup(
-        "Lokale KI",
-        footnote = "Beide Modelle laufen direkt auf dem Gerät; deine Inhalte verlassen dafür das Gerät nicht.",
-    ) {
-        SemanticSearchRow()
-        SettingsPlaceholderRow("Handschrifterkennung (Digital Ink)", "Folgt mit dem Heft-Modul")
-    }
     SettingsGroup("Verhalten") {
-        SettingsSwitchRow("App-Werkzeuge erlauben", "Die KI darf Notizen suchen, lesen und auf Wunsch ändern", s?.alwaysSendTools ?: true) {
-            vm.setAlwaysSendTools(it)
-        }
+        SettingsItemSwitch("ai-tools", s?.alwaysSendTools ?: true) { vm.setAlwaysSendTools(it) }
         CustomInstructionsField(stored = s?.customInstructions ?: "") { vm.saveCustomInstructions(it) }
+    }
+    SettingsGroup("Lokale KI", footnote = "Läuft direkt auf dem Gerät; deine Inhalte verlassen dafür das Gerät nicht.") {
+        SemanticSearchRow()
     }
 }
 
@@ -70,7 +64,7 @@ private fun SemanticSearchRow() {
         is SemanticState.Ready -> "Aktiv – läuft lokal auf dem Gerät"
         is SemanticState.Failed -> "Fehler: ${s.message}"
     }
-    SettingsRow("Semantische Suche (Bekko a8m)", description) {
+    SettingsItemRow("ai-embedding", description) {
         when (state) {
             SemanticState.Off -> Button(onClick = download) { Text("Laden & aktivieren") }
             SemanticState.NeedsModel -> Button(onClick = download) { Text("Herunterladen") }
@@ -95,12 +89,13 @@ private fun SemanticSearchRow() {
 private fun CustomInstructionsField(stored: String, onSave: (String) -> Unit) {
     var text by remember(stored) { mutableStateOf(stored) }
     val dirty = text != stored
+    val item = SettingsCatalog.item("ai-instructions")
     OutlinedTextField(
         value = text,
         onValueChange = { text = it },
-        label = { Text("Eigene Anweisungen") },
+        label = { Text(item.label) },
         placeholder = { Text("Optional") },
-        supportingText = { Text("Tonfall, Fach und dauerhafte Vorlieben") },
+        supportingText = { Text(item.description) },
         minLines = 4,
         modifier = Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s2),
     )
@@ -115,9 +110,7 @@ private fun CustomInstructionsField(stored: String, onSave: (String) -> Unit) {
 @Composable
 fun SyncSettings(vm: SettingsViewModel, prefs: DevicePrefs, toast: (String) -> Unit) {
     CloudflareSyncGroup(toast)
-    DriveSyncGroup(toast)
-    DriveAutomationGroup(vm)
+    DriveSyncGroup(vm, toast)
     BackupGroup(vm, prefs)
-    org.impala67.app.diag.MoreExportsGroup()
     // „Erweitert“ mit Google Client-ID entfällt nativ (die Client-ID liegt im Projekt).
 }

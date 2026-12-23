@@ -52,7 +52,7 @@ import java.time.format.DateTimeFormatter
  * hier nur Anzeige und Eingabe. Meldungen gehen an [toast].
  */
 @Composable
-fun DriveSyncGroup(toast: (String) -> Unit) {
+fun DriveSyncGroup(vm: SettingsViewModel, toast: (String) -> Unit) {
     val context = LocalContext.current
     val drive = (context.applicationContext as ImpalaApp).drive
     val ui by drive.ui.collectAsStateWithLifecycle()
@@ -116,9 +116,8 @@ fun DriveSyncGroup(toast: (String) -> Unit) {
         }
 
         if (live) {
-            SettingsRow(
-                "Aus Drive wiederherstellen",
-                "Holt aus dem Drive-Backup, was diesem Gerät fehlt. Löscht nichts.",
+            SettingsItemRow(
+                "drive-restore",
                 trailing = {
                     OutlinedButton(enabled = !ui.running, onClick = { scope.launch { drive.sync(restore = true) } }) {
                         Text("Wiederherstellen")
@@ -137,71 +136,46 @@ fun DriveSyncGroup(toast: (String) -> Unit) {
                 modifier = Modifier.padding(horizontal = Space.s4, vertical = Space.s2),
             )
         }
+        DriveAutomationRows(vm)
     }
 }
 
-/** Automatische Synchronisierung (settings-renderer.js `renderSync`, Gruppe „Automatische Synchronisierung“). */
+/** Modus, Intervall und „Nach jeder Änderung sichern“ in der Karte „Google Drive“. */
 @Composable
-fun DriveAutomationGroup(vm: SettingsViewModel) {
+private fun DriveAutomationRows(vm: SettingsViewModel) {
     val values by vm.values.collectAsStateWithLifecycle()
     val s = values
     val options = remember { driveSyncIntervalOptions() }
     var menuOpen by remember { mutableStateOf(false) }
-    // Standard wie policy::DEFAULT_SYNC_MINUTES (30 Minuten), wenn kein gültiger Wert gespeichert ist.
-    val current = options.firstOrNull { it.minutes.toInt() == s?.driveAutoSyncMinutes }
-        ?: options.firstOrNull { it.minutes == 30u } ?: options.first()
+    // Der Kern liefert immer eine der Stufen; `null` nur, bis die Einstellungen gelesen sind.
+    val current = options.firstOrNull { it.minutes == s?.driveAutoSyncMinutes }
 
     // Neu gelesen bei jeder Einstellungsänderung (`values`): Mit Cloudflare-Schlüssel sichert Drive nur.
     val context = LocalContext.current
     val modeInfo = remember(values) { (context.applicationContext as ImpalaApp).drive.modeInfo() }
     var modeMenuOpen by remember { mutableStateOf(false) }
 
-    SettingsGroup(
-        "Automatische Synchronisierung",
-        footnote = "Tipp: Bei aktivem Cloudflare-Sync reicht das tägliche Backup-Intervall völlig aus.",
-    ) {
-        modeInfo?.let { info ->
-            val description = when {
-                !info.selectable -> "Cloudflare synchronisiert deine Geräte; Drive lädt nur hoch und holt nichts ab"
-                info.mode == "sync" -> "Drive holt auch Änderungen anderer Geräte"
-                else -> "Drive lädt nur hoch; Wiederherstellen unter Google Drive"
-            }
-            SettingsRow(
-                "Drive-Modus",
-                description,
-                trailing = {
-                    Box {
-                        TextButton(enabled = info.selectable, onClick = { modeMenuOpen = true }) {
-                            Text(if (info.mode == "sync") "Synchronisieren" else "Nur sichern")
-                        }
-                        DropdownMenu(expanded = modeMenuOpen, onDismissRequest = { modeMenuOpen = false }) {
-                            listOf("backup" to "Nur sichern (Backup)", "sync" to "Synchronisieren").forEach { (mode, label) ->
-                                DropdownMenuItem(
-                                    text = { Text(label) },
-                                    onClick = {
-                                        modeMenuOpen = false
-                                        vm.setDriveMode(mode)
-                                    },
-                                )
-                            }
-                        }
-                    }
-                },
-            )
+    modeInfo?.let { info ->
+        val description = when {
+            !info.selectable -> "Cloudflare synchronisiert deine Geräte; Drive lädt nur hoch und holt nichts ab"
+            info.mode == "sync" -> "Drive holt auch Änderungen anderer Geräte"
+            else -> "Drive lädt nur hoch"
         }
-        SettingsRow(
-            "Sync-Intervall",
-            "Holt und sichert Daten regelmäßig, solange die App geöffnet ist",
+        SettingsItemRow(
+            "drive-mode",
+            description,
             trailing = {
                 Box {
-                    TextButton(onClick = { menuOpen = true }) { Text(current.label) }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        options.forEach { option ->
+                    TextButton(enabled = info.selectable, onClick = { modeMenuOpen = true }) {
+                        Text(if (info.mode == "sync") "Synchronisieren" else "Nur sichern")
+                    }
+                    DropdownMenu(expanded = modeMenuOpen, onDismissRequest = { modeMenuOpen = false }) {
+                        listOf("backup" to "Nur sichern (Backup)", "sync" to "Synchronisieren").forEach { (mode, label) ->
                             DropdownMenuItem(
-                                text = { Text(option.label) },
+                                text = { Text(label) },
                                 onClick = {
-                                    menuOpen = false
-                                    vm.setDriveAutoSyncMinutes(option.minutes.toInt())
+                                    modeMenuOpen = false
+                                    vm.setDriveMode(mode)
                                 },
                             )
                         }
@@ -209,14 +183,29 @@ fun DriveAutomationGroup(vm: SettingsViewModel) {
                 }
             },
         )
-        SettingsSwitchRow(
-            "Nach jeder Änderung sichern",
-            "Sichert Änderungen nach kurzer Bündelung zusätzlich zum Intervall",
-            s?.driveSyncAfterChange ?: false,
-        ) { vm.setDriveSyncAfterChange(it) }
-        // TODO(desk): „Tokens über Drive synchronisieren“ (settingsSet syncSecrets) fehlt bewusst: Beim
-        // Ausschalten bereinigt die PWA auch alte Drive-Kopien (`impala67_drive_secret_scrub`); das fehlt nativ.
     }
+    SettingsItemRow(
+        "drive-automation",
+        trailing = {
+            Box {
+                TextButton(onClick = { menuOpen = true }) { Text(current?.label ?: "…") }
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    options.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(option.label) },
+                            onClick = {
+                                menuOpen = false
+                                vm.setDriveAutoSyncMinutes(option.minutes.toInt())
+                            },
+                        )
+                    }
+                }
+            }
+        },
+    )
+    SettingsItemSwitch("drive-after-change", s?.driveSyncAfterChange ?: false) { vm.setDriveSyncAfterChange(it) }
+    // TODO(desk): „Tokens über Drive synchronisieren“ (settingsSet syncSecrets) fehlt bewusst: Beim
+    // Ausschalten bereinigt die PWA auch alte Drive-Kopien (`impala67_drive_secret_scrub`); das fehlt nativ.
 }
 
 /** Ergebnis von „Verbinden“: nur Meldung; ein Zustimmungsfenster startet der Aufrufer. */

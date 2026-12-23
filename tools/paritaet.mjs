@@ -90,22 +90,26 @@ for (const f of katalog.funktionen) {
 	}
 }
 
-// ---- Einstellungen: Suchindex der PWA gegen die Suchindizes der Apps ----
-const { SETTINGS_ITEMS } = await import(pathToFileURL(path.join(webDir, "settings-schema.js")).href);
-const iosSettings = fs.readFileSync(path.join(ROOT, "ios/Impala67/Settings/SettingsSearch.swift"), "utf8");
-const iosSettingIds = new Set([...iosSettings.matchAll(/id:\s*"([a-z0-9-]+)"/g)].map((m) => m[1]));
-const androidSettings = fs.readFileSync(path.join(ROOT, "android/app/src/main/java/org/impala67/app/settings/SettingsSearch.kt"), "utf8");
-const androidLabels = new Set([...androidSettings.matchAll(/SettingsItem\(\s*"[^"]*"\s*,\s*"[^"]*"\s*,\s*"([^"]*)"/g)].map((m) => m[1]));
-const einstellungen = SETTINGS_ITEMS.map((item) => {
+// ---- Einstellungen: gemeinsamer Katalog im Kern (settings_catalog.rs) gegen seine Nutzung in den Apps ----
+const { CORE } = await import(pathToFileURL(path.join(webDir, "rust-core.js")).href);
+const settingsOf = (platform) => JSON.parse(CORE.settingsCatalog(platform)).items;
+const webSettings = settingsOf("web");
+const nativeSettings = { android: settingsOf("android"), ios: settingsOf("ios") };
+// Einträge, die für eine ganze Karte stehen und darum nicht als Zeile mit ID vorkommen.
+const KARTEN = new Set(["overview-status", "ai-models", "ai-sources", "cf-sync", "drive"]);
+for (const [key, name] of PLATTFORMEN) {
+	const known = new Set(nativeSettings[key].map((i) => i.id));
+	const used = new Set([...nativText[key].matchAll(/(?:SettingsItem\w*\(\s*|SettingsCatalog\.item\(|Settings\w+\(\s*item:\s*)"([a-z0-9-]+)"/g)].map((m) => m[1]));
+	for (const id of used) if (!known.has(id)) errors.push(`Einstellung „${id}“: im ${name}-Code genutzt, im Katalog für ${name} nicht vorgesehen`);
+	for (const id of known) if (!KARTEN.has(id) && !used.has(id)) errors.push(`Einstellung „${id}“: laut Katalog in ${name}, dort fehlt die Zeile`);
+}
+const einstellungen = webSettings.map((item) => {
 	const over = ids.get("einstellung." + item.id) || {};
-	return {
-		titel: item.group === item.label ? item.label : `${item.group}: ${item.label}`,
-		android: over.android ?? (androidLabels.has(item.label) ? undefined : "❌ nicht im Suchindex"),
-		ios: over.ios ?? (iosSettingIds.has(item.id) ? undefined : "❌ nicht im Suchindex"),
-	};
+	const status = (key) => over[key] ?? (nativeSettings[key].some((i) => i.id === item.id) ? undefined : "❌ fehlt");
+	return { titel: item.group === item.label ? item.label : `${item.group}: ${item.label}`, android: status("android"), ios: status("ios") };
 });
 for (const f of katalog.funktionen) {
-	if (f.id.startsWith("einstellung.") && !SETTINGS_ITEMS.some((i) => "einstellung." + i.id === f.id)) errors.push(`${f.id}: keine Einstellung mit dieser ID in settings-schema.js`);
+	if (f.id.startsWith("einstellung.") && !webSettings.some((i) => "einstellung." + i.id === f.id)) errors.push(`${f.id}: keine Einstellung mit dieser ID im Katalog`);
 }
 
 // ---- Markdown erzeugen ----
@@ -148,7 +152,7 @@ if (a < 0 || e < a) {
 
 // ---- Bericht ----
 const alle = katalog.funktionen.filter((f) => !f.id.startsWith("einstellung."));
-console.log(`Funktionskatalog: ${alle.length} Funktionen, ${SETTINGS_ITEMS.length} Einstellungen, ${budgets.length} Leistungsbudgets.`);
+console.log(`Funktionskatalog: ${alle.length} Funktionen, ${webSettings.length} Einstellungen, ${budgets.length} Leistungsbudgets.`);
 for (const [key, name] of PLATTFORMEN) {
 	const relevant = alle.filter((f) => !bereiche.get(f.bereich)?.nur || bereiche.get(f.bereich).nur.includes(key));
 	const zaehl = (re) => relevant.filter((f) => re.test(String(f[key] ?? "✅"))).length;

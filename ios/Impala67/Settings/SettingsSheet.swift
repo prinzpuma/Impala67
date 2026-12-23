@@ -1,48 +1,6 @@
 import SwiftUI
 import UIKit
 
-/// Bereiche der Einstellungen wie `SETTINGS_SECTIONS` in settings-schema.js (gleiche Reihenfolge,
-/// Namen, Beschreibungen und Icons).
-enum SettingsSection: String, CaseIterable, Identifiable, Hashable {
-    // funktion: einstellungen.reihenfolge
-    case overview, ai, appearance, learning, sync, app
-
-    var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .overview: "Übersicht"
-        case .appearance: "Darstellung"
-        case .ai: "KI"
-        case .learning: "Lernen"
-        case .sync: "Sync & Backup"
-        case .app: "App & Speicher"
-        }
-    }
-
-    var icon: String {
-        switch self {
-        case .overview: "home"
-        case .appearance: "palette"
-        case .ai: "sparkles"
-        case .learning: "graduation"
-        case .sync: "sync"
-        case .app: "gear"
-        }
-    }
-
-    var description: String {
-        switch self {
-        case .overview: "KI, Sync, Backup, Speicher und Version auf einen Blick"
-        case .appearance: "Design, Lesbarkeit und Oberfläche"
-        case .ai: "Modelle, Quellen und lokale KI"
-        case .learning: "Lernverhalten, Pausen und Controller"
-        case .sync: "Live-Sync, Google Drive und Backups"
-        case .app: "Speicher, Updates und Experimente"
-        }
-    }
-}
-
 /// Einstellungen wie in der PWA: links die Bereiche samt Live-Suche, rechts ihr Inhalt im warmen Impala-Card-Design.
 /// Der zuletzt offene Bereich bleibt gemerkt (`impala67SettingsLastSection`).
 struct SettingsSheet: View {
@@ -183,7 +141,7 @@ struct SettingsSheet: View {
             // Navigation / Suchergebnisse
             if searchQuery.trimmingCharacters(in: .whitespaces).isEmpty {
                 VStack(spacing: 3) {
-                    ForEach(SettingsSection.allCases) { s in
+                    ForEach(SettingsSection.all) { s in
                         Button {
                             selection = s
                             last = s.rawValue
@@ -208,7 +166,7 @@ struct SettingsSheet: View {
                 }
                 .padding(.top, 12)
             } else {
-                let results = SettingsSearchIndex.search(searchQuery)
+                let results = SettingsCatalog.search(searchQuery)
                 ScrollView {
                     if results.isEmpty {
                         Text("Keine Einstellung gefunden")
@@ -222,8 +180,8 @@ struct SettingsSheet: View {
                                     SettingsDivider()
                                 }
                                 Button {
-                                    selection = item.section
-                                    last = item.section.rawValue
+                                    selection = item.target
+                                    last = item.section
                                     searchQuery = ""
                                     searchFocused = false
                                 } label: {
@@ -232,7 +190,7 @@ struct SettingsSheet: View {
                                             Text(item.label)
                                                 .font(.system(size: TextSize.sm, weight: .semibold))
                                                 .foregroundStyle(Impala.text)
-                                            Text("\(item.section.label) · \(item.description)")
+                                            Text("\(item.target.label) · \(item.description)")
                                                 .font(.system(size: TextSize.xs))
                                                 .foregroundStyle(Impala.text2)
                                                 .lineLimit(1)
@@ -314,7 +272,7 @@ struct SettingsSheet: View {
             // Horizontale Reiter-Leiste
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
-                    ForEach(SettingsSection.allCases) { s in
+                    ForEach(SettingsSection.all) { s in
                         let isSelected = activeSection == s
                         Button {
                             selection = s
@@ -347,7 +305,7 @@ struct SettingsSheet: View {
 
             // Darunter Suchergebnisse oder ScrollView mit SettingsDetail
             if !searchQuery.trimmingCharacters(in: .whitespaces).isEmpty {
-                let results = SettingsSearchIndex.search(searchQuery)
+                let results = SettingsCatalog.search(searchQuery)
                 ScrollView {
                     if results.isEmpty {
                         Text("Keine Einstellung gefunden")
@@ -361,8 +319,8 @@ struct SettingsSheet: View {
                                     SettingsDivider()
                                 }
                                 Button {
-                                    selection = item.section
-                                    last = item.section.rawValue
+                                    selection = item.target
+                                    last = item.section
                                     searchQuery = ""
                                     searchFocused = false
                                 } label: {
@@ -371,7 +329,7 @@ struct SettingsSheet: View {
                                             Text(item.label)
                                                 .font(.system(size: TextSize.sm, weight: .semibold))
                                                 .foregroundStyle(Impala.text)
-                                            Text("\(item.section.label) · \(item.description)")
+                                            Text("\(item.target.label) · \(item.description)")
                                                 .font(.system(size: TextSize.xs))
                                                 .foregroundStyle(Impala.text2)
                                                 .lineLimit(1)
@@ -421,6 +379,8 @@ private struct SettingsDetail: View {
             switch section {
             case .overview:
                 OverviewSection(open: open)
+            case .general:
+                GeneralSettingsSections()
             case .appearance:
                 AppearanceSettingsSections()
             case .ai:
@@ -429,10 +389,7 @@ private struct SettingsDetail: View {
                 LearningSettingsSections()
             case .sync:
                 VStack(alignment: .leading, spacing: 0) {
-                    SettingsPageHead(
-                        title: "Sync & Backup",
-                        description: "Halte deine Geräte synchron und sichere deine Daten."
-                    )
+                    SettingsPageHead(.sync)
                     CloudflareSection()
                     DriveSections()
                     BackupSettingsSections()
@@ -465,10 +422,7 @@ private struct OverviewSection: View {
         let aiReady = aiState?.tone.status == .ok
 
         VStack(alignment: .leading, spacing: 0) {
-            SettingsPageHead(
-                title: "Übersicht",
-                description: "Alles Wichtige auf einen Blick."
-            )
+            SettingsPageHead(.overview)
 
             Text("Status")
                 .font(.system(size: 13, weight: .semibold))
@@ -583,7 +537,6 @@ enum AppTheme: String, CaseIterable {
 /// Design (Theme, Akzent, Dichte), Lesbarkeit (Schriftgröße, Performance-Modus, Haptik),
 /// Oberfläche (Tab-Anordnung, Begrüßungsname, Tagesartikel, Verwandte Seiten, Themen).
 private struct AppearanceSettingsSections: View {
-    @Environment(ImpalaStore.self) private var store
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage(AppTheme.key) private var theme = AppTheme.system.rawValue
     @AppStorage(AppDarkStyle.key) private var darkStyle = AppDarkStyle.graphit.rawValue
@@ -594,216 +547,54 @@ private struct AppearanceSettingsSections: View {
     @AppStorage(AppHaptics.key) private var haptics = true
     @AppStorage(AppTabsPosition.key) private var tabsPosition = AppTabsPosition.top.rawValue
     @AppStorage(AppTabStyle.key) private var tabStyle = AppTabStyle.kopf.rawValue
-    @AppStorage("impala67StartLibrary") private var startLibrary = false
     @AppStorage(AppStatusBar.hiddenKey) private var statusBarHidden = false
-
-    @State private var homeName = ""
-    @State private var homeArticle = true
-    @State private var homeTopics = ""
-    @State private var relatedPages = true
-    @State private var loaded = false
-    /// Fächernamen für die Themen-Vorschläge; einmal im Hintergrund gelesen, nicht bei jedem Neuzeichnen.
-    @State private var workspaceNames: [String] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SettingsPageHead(
-                title: "Darstellung",
-                description: "Ein ruhiges Erscheinungsbild, das zu deinem Gerät und deinem Lernstil passt."
-            )
+            SettingsPageHead(.appearance)
 
-            // MARK: - Design
-            SettingsCardGroup(
-                title: "Design",
-                footnote: "Bestimmt Farben, Kontraste und Informationsdichte"
-            ) {
-                SettingsRow(title: "Erscheinungsbild", description: theme == "system" ? "Folgt automatisch deinem Gerät" : "Manuell festgelegt") {
+            SettingsCardGroup(title: "Design") {
+                SettingsRow(item: "theme") {
                     SettingsSegmented(options: AppTheme.allCases.map { ($0.rawValue, $0.label) }, selection: $theme)
                 }
-
                 if colorScheme == .dark {
                     SettingsDivider()
-
                     DarkStylePickerRow(selected: $darkStyle)
                 }
-
                 SettingsDivider()
-
                 AccentPickerRow(selected: $accent)
-
-                SettingsDivider()
-
-                DensityPickerRow(selected: $density)
             }
 
-            // MARK: - Lesbarkeit
-            SettingsCardGroup(
-                title: "Lesbarkeit",
-                footnote: "Performance-Modus: für ältere Geräte ohne Animationen, Milchglas-Effekte und Hintergrund-Handschrifterkennung."
-            ) {
-                SettingsRow(title: "Schriftgröße", description: "Gilt appweit für Notizen und Menüs") {
+            SettingsCardGroup(title: "Layout") {
+                DensityPickerRow(selected: $density)
+                SettingsDivider()
+                SettingsRow(item: "font-size") {
                     SettingsSegmented(options: AppFontSize.allCases.map { ($0.rawValue, $0.label) }, selection: $fontSize)
                 }
-
                 SettingsDivider()
+                SettingsRow(item: "tabs-position") {
+                    SettingsSegmented(options: AppTabsPosition.allCases.map { ($0.rawValue, $0.label) }, selection: $tabsPosition)
+                }
+                SettingsDivider()
+                SettingsRow(item: "tab-style") {
+                    SettingsSegmented(options: AppTabStyle.allCases.map { ($0.rawValue, $0.label) }, selection: $tabStyle)
+                }
+                SettingsDivider()
+                SettingsSwitchRow(item: "fullscreen", isOn: $statusBarHidden)
+            }
 
+            SettingsCardGroup(title: "Bewegung") {
                 SettingsSwitchRow(
-                    title: "Performance-Modus",
-                    description: "Ohne Animationen, Milchglas und Hintergrund-OCR",
+                    item: "motion",
                     isOn: Binding(
                         get: { motion == AppMotion.reduced.rawValue },
                         set: { motion = $0 ? AppMotion.reduced.rawValue : AppMotion.full.rawValue }
                     )
                 )
-
                 SettingsDivider()
-
-                SettingsSwitchRow(
-                    title: "Haptisches Feedback",
-                    description: "Taktile Vibrationen bei Aktionen, Werkzeugwechsel und Bewertungen",
-                    isOn: $haptics
-                )
-            }
-
-            // MARK: - Oberfläche
-            SettingsCardGroup(
-                title: "Oberfläche",
-                footnote: "Die KI fasst Notizen einmal täglich als kurzen Startseiten-Artikel zusammen."
-            ) {
-                SettingsRow(title: "Tab-Anordnung", description: tabsPosition == AppTabsPosition.sidebar.rawValue ? "Vertikale Tabs in der Seitenleiste, offene Seiten im Baum markiert" : "Horizontale Leiste über dem Inhalt") {
-                    SettingsSegmented(options: AppTabsPosition.allCases.map { ($0.rawValue, $0.label) }, selection: $tabsPosition)
-                }
-
-                SettingsDivider()
-
-                SettingsRow(title: "Tab-Stil", description: tabStyle == AppTabStyle.reiter.rawValue ? "Reiter, die am Inhalt hängen (Komfortabel, Tabs oben)" : "Erste Zeile im Inhaltsbereich") {
-                    SettingsSegmented(options: AppTabStyle.allCases.map { ($0.rawValue, $0.label) }, selection: $tabStyle)
-                }
-
-                SettingsDivider()
-
-                SettingsSwitchRow(
-                    title: "In der Heft-Bibliothek starten",
-                    description: "Öffnet beim Start das Regal statt der zuletzt offenen Seite – nur auf diesem Gerät",
-                    isOn: $startLibrary
-                )
-
-                SettingsDivider()
-
-                SettingsSwitchRow(
-                    title: "Statusleiste ausblenden",
-                    description: "Uhrzeit, WLAN und Akku oben verstecken – mehr Platz für Notizen",
-                    isOn: $statusBarHidden
-                )
-
-                SettingsDivider()
-
-                SettingsInputRow(title: "Begrüßungsname", description: "Erscheint in der Begrüßung auf der Startseite. Auch der Betreiber des Sync-Servers sieht ihn.") {
-                    TextField("Optional", text: $homeName)
-                        .settingsInputStyle()
-                        .onSubmit(saveHome)
-                }
-
-                SettingsDivider()
-
-                SettingsSwitchRow(
-                    title: "Tagesartikel",
-                    description: "Tägliche Zusammenfassung deiner Notizen auf der Startseite",
-                    isOn: Binding(
-                        get: { homeArticle },
-                        set: {
-                            homeArticle = $0
-                            AiSettings.patch(store.core, ["homeArticle": $0])
-                        }
-                    )
-                )
-
-                if homeArticle {
-                    SettingsDivider()
-                    VStack(alignment: .leading, spacing: Space.s2) {
-                        Text("Themen für den Tagesartikel")
-                            .font(.system(size: TextSize.base, weight: .semibold))
-                            .foregroundStyle(Impala.text)
-                        Text("Kommagetrennt. Leer = automatisch aus deinen aktiven Fächern")
-                            .font(.system(size: TextSize.sm))
-                            .foregroundStyle(Impala.text2)
-                        TextField("Automatisch", text: $homeTopics)
-                            .settingsInputStyle()
-                            .onSubmit(saveHome)
-
-                        if !topicSuggestions.isEmpty {
-                            ScrollView(.horizontal, showsIndicators: false) {
-                                HStack(spacing: 6) {
-                                    ForEach(topicSuggestions.prefix(6), id: \.self) { s in
-                                        Button {
-                                            let trimmed = homeTopics.trimmingCharacters(in: .whitespaces)
-                                            homeTopics = trimmed.isEmpty ? s : "\(trimmed), \(s)"
-                                            saveHome()
-                                        } label: {
-                                            Text("+ \(s)")
-                                                .font(.system(size: TextSize.xs, weight: .medium))
-                                                .foregroundStyle(Impala.accent)
-                                                .padding(.horizontal, 8)
-                                                .padding(.vertical, 4)
-                                                .background(Impala.activeTint, in: Capsule())
-                                        }
-                                        .buttonStyle(.plain)
-                                    }
-                                }
-                                .padding(.vertical, 2)
-                            }
-                        }
-                    }
-                    .padding(.horizontal, Space.s4)
-                    .padding(.vertical, Space.s3)
-                }
-
-                SettingsDivider()
-
-                SettingsSwitchRow(
-                    title: "Verwandte Seiten",
-                    description: "Bis zu drei inhaltlich ähnliche Seiten unter jeder Notiz (braucht die lokale KI)",
-                    isOn: Binding(
-                        get: { relatedPages },
-                        set: {
-                            relatedPages = $0
-                            AiSettings.patch(store.core, ["relatedPages": $0])
-                        }
-                    )
-                )
+                SettingsSwitchRow(item: "haptics", isOn: $haptics)
             }
         }
-        // Einstellungs-JSON und Fächer im Hintergrund lesen (wie die KI-Übersicht), nicht beim Öffnen
-        // auf dem Hauptthread.
-        .task {
-            let core = store.core
-            let (s, ws) = await Task.detached(priority: .userInitiated) {
-                (HomeSettings.read(core), core.workspaces().map(\.name))
-            }.value
-            guard !Task.isCancelled else { return }
-            homeName = s.name
-            homeArticle = s.article
-            homeTopics = s.topics
-            relatedPages = s.relatedPages
-            workspaceNames = ws
-            loaded = true
-        }
-        .onDisappear {
-            saveHome()
-        }
-    }
-
-    private func saveHome() {
-        guard loaded else { return }
-        AiSettings.patch(store.core, [
-            "homeUserName": homeName.trimmingCharacters(in: .whitespaces),
-            "homeArticleTopics": homeTopics.trimmingCharacters(in: .whitespaces)
-        ])
-    }
-
-    private var topicSuggestions: [String] {
-        let own = Set(homeTopics.components(separatedBy: CharacterSet(charactersIn: ",;\n")).map { $0.trimmingCharacters(in: .whitespaces).lowercased() })
-        return workspaceNames.filter { !own.contains($0.lowercased()) && !$0.isEmpty }
     }
 }
 
@@ -813,14 +604,7 @@ private struct AccentPickerRow: View {
 
     var body: some View {
         HStack(alignment: .center, spacing: Space.s3) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Akzentfarbe")
-                    .font(.system(size: TextSize.base, weight: .semibold))
-                    .foregroundStyle(Impala.text)
-                Text("Für Auswahl, Fokus und wichtige Aktionen")
-                    .font(.system(size: TextSize.sm))
-                    .foregroundStyle(Impala.text2)
-            }
+            SettingsItemHead("accent")
             Spacer(minLength: Space.s2)
             HStack(spacing: 12) {
                 ForEach(AppAccent.allCases) { a in
@@ -867,12 +651,7 @@ private struct DarkStylePickerRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s2) {
-            Text("Dunkel-Stil")
-                .font(.system(size: TextSize.base, weight: .medium))
-                .foregroundStyle(Impala.text)
-            Text("Farbpalette für den dunklen Modus")
-                .font(.system(size: TextSize.sm))
-                .foregroundStyle(Impala.text2)
+            SettingsItemHead("dark-style")
             LazyVGrid(columns: columns, spacing: 8) {
                 ForEach(AppDarkStyle.allCases) { style in
                     let active = selected == style.rawValue
@@ -918,14 +697,7 @@ private struct DensityPickerRow: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Darstellungsdichte")
-                    .font(.system(size: TextSize.base, weight: .semibold))
-                    .foregroundStyle(Impala.text)
-                Text("Bestimmt Abstände und Zeilenhöhe")
-                    .font(.system(size: TextSize.sm))
-                    .foregroundStyle(Impala.text2)
-            }
+            SettingsItemHead("density")
 
             HStack(spacing: 10) {
                 ForEach(AppDensity.allCases) { d in
@@ -990,26 +762,22 @@ private struct DensityPickerRow: View {
     }
 }
 
-/// „App & Speicher“: Speicher und Speicher-Kontrolle, App-Version, Beta-Design, Gefahrenzone und Profiler.
+/// „App & Speicher“: Speicher und Speicher-Kontrolle, App-Version, Profiler und Gefahrenzone.
 private struct AppSection: View {
     @Environment(ImpalaStore.self) private var store
-    @AppStorage("impala67BetaUi") private var betaUi = false
     /// Text der Speicher-Kontrolle bzw. Rückmeldung nach „Aufräumen“; `nil` = läuft gerade.
     @State private var checkText: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SettingsPageHead(
-                title: "App & Speicher",
-                description: "Speicher im Blick behalten, die App aktuell halten und Neues ausprobieren."
-            )
+            SettingsPageHead(.app)
 
             // MARK: - Speicher
             // funktion: einstellungen.speicher-kontrolle
             // Wie PWA und Android: Belegung und Speicher-Kontrolle mit „Aufräumen“; Prüfung,
             // Verdichten und alle Texte kommen aus dem Kern (`storageCheck`, `compactLocal`, `compactText`).
             SettingsCardGroup(title: "Lokaler Speicher") {
-                SettingsRow(title: "Belegter Speicher", description: "Datenbank, Hefte, PDFs und Offline-Daten") {
+                SettingsRow(item: "storage") {
                     Text(AppInfo.storage)
                         .font(.system(size: TextSize.sm, weight: .semibold))
                         .foregroundStyle(Impala.text)
@@ -1020,7 +788,7 @@ private struct AppSection: View {
 
                 SettingsDivider()
 
-                SettingsRow(title: "Speicher-Kontrolle", description: checkText ?? "Wird geprüft …") {
+                SettingsRow(item: "storage-check", description: checkText ?? "Wird geprüft …") {
                     Button("Aufräumen") { compact() }
                         .settingsButton(.secondary)
                         .disabled(checkText == nil)
@@ -1030,30 +798,16 @@ private struct AppSection: View {
 
             // MARK: - App
             SettingsCardGroup(title: "App") {
-                SettingsRow(
-                    title: "App-Version",
-                    description: "\(AppInfo.version) · Native iPad-App",
-                    leading: { StatusIndicator(tone: .ok) }
-                )
+                SettingsRow(item: "updates", description: "\(AppInfo.version) · Native iPad-App") {
+                    StatusIndicator(tone: .ok)
+                }
             }
-
-            // MARK: - Experimente
-            SettingsCardGroup(
-                title: "Experimente",
-                footnote: "Experimentelle Funktionen gelten nur auf diesem iPad und können sich noch ändern."
-            ) {
-                SettingsSwitchRow(
-                    title: "Beta-Design",
-                    description: "Platz zum Testen neuer Design-Ideen",
-                    isOn: $betaUi
-                )
-            }
-
-            // MARK: - Gefahrenzone
-            DangerZoneGroup()
 
             // MARK: - Profiler
             ProfilerSection()
+
+            // MARK: - Gefahrenzone (bewusst ganz unten, damit niemand beim Scrollen hineinläuft)
+            DangerZoneGroup()
         }
     }
 
@@ -1096,13 +850,12 @@ private struct ProfilerSection: View {
         ) {
             SettingsDisclosure(
                 title: "Für Entwickler",
-                subtitle: "Performance-Profiler",
+                subtitle: "Performance-Profiler und MCP-Live-Bridge",
                 badge: enabled ? "Aktiv" : nil,
                 isExpanded: $isExpanded
             ) {
                 SettingsSwitchRow(
-                    title: "Performance-Profiler",
-                    description: "Hänger, App- und KI-Fehler lokal protokollieren",
+                    item: "performance-profiler",
                     isOn: Binding(
                         get: { enabled },
                         set: {
@@ -1178,7 +931,7 @@ private struct DevBridgeRow: View {
 
     var body: some View {
         let bridge = DevBridge.shared
-        SettingsInputRow(title: "MCP-Bridge (WLAN)", description: status(bridge)) {
+        SettingsInputRow(item: "mcp-bridge", description: status(bridge)) {
             TextField("Kopplungs-Code oder ws://…", text: $url)
                 .settingsInputStyle()
                 .keyboardType(.URL)

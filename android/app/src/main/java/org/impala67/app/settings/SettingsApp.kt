@@ -51,7 +51,7 @@ fun OverviewSettings(vm: SettingsViewModel, prefs: DevicePrefs, onOpen: (String)
     SettingsGroup("Status") {
         StatusRow(
             "KI", if (aiReady) provider!!.name.ifEmpty { provider.id } + " · " + s!!.model else "Noch kein Modell gewählt",
-            if (aiReady) c.accent else c.text2, if (aiReady) "Konfigurieren" else "Einrichten",
+            if (aiReady) c.accent else c.text2, if (aiReady) "Verwalten" else "Einrichten",
         ) { onOpen("ai") }
         StatusRow("Sync", syncText, syncDot, if (syncText.startsWith("Noch")) "Einrichten" else "Verwalten") { onOpen("sync") }
         StatusRow(
@@ -79,30 +79,18 @@ private fun StatusRow(title: String, description: String, dot: Color, action: St
 /** App & Speicher (settings-renderer.js `renderApp`). */
 @Composable
 fun AppSettings(vm: SettingsViewModel, prefs: DevicePrefs) {
-    val betaUi by prefs.betaUi.collectAsStateWithLifecycle(true)
+    val impalaScanner by prefs.impalaScanner.collectAsStateWithLifecycle(false)
     val version = appVersion()
 
     StorageGroup(vm)
     UpdateGroup(version)
-    val impalaScanner by prefs.impalaScanner.collectAsStateWithLifecycle(false)
-    SettingsGroup("Gerät") {
-        SettingsSwitchRow(
-            "Impala-Scanner",
-            if (impalaScanner) "Eigener Scanner mit Kamera, Auto-Scan, Ecken und Filtern" else "Aus: Dokumente mit dem Google-Scanner scannen",
-            impalaScanner,
-        ) { vm.setPref { setImpalaScanner(it) } }
+    SettingsGroup("Scanner") {
+        SettingsItemSwitch("scanner", impalaScanner) { vm.setPref { setImpalaScanner(it) } }
     }
-    SettingsGroup(
-        "Experimente",
-        footnote = "Experimente können sich noch ändern und gelten nur auf diesem Gerät.",
-    ) {
-        SettingsSwitchRow("Beta-Design", "Platz zum Testen neuer Design-Ideen – aktuell ohne Wirkung", betaUi) {
-            vm.setPref { setBetaUi(it) }
-        }
-    }
-    DangerZoneGroup(vm)
     // MCP-Live-Bridge entfällt nativ (PORTING § 8).
     org.impala67.app.diag.ProfilerGroup(prefs, version)
+    // Gefahrenzone bewusst ganz unten, damit niemand beim Scrollen hineinläuft.
+    DangerZoneGroup(vm)
 }
 
 /** Versionsname aus dem Paket (ohne BuildConfig). */

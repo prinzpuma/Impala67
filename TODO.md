@@ -29,10 +29,9 @@ Stand: 28.11.2026.
   (braucht ein neues, verträgliches Event-Feld).
 
 - **In den Kern umziehen** (Analyse 08.12., doppelt in iPad und Android zuerst; erledigt: KI-Status, Seite duplizieren,
-  Sync-Konflikt-Texte, relative Zeiten/Begrüßung, Slash-Katalog, Inline-Markdown der Apps, Dateinamen):
-  Cloudflare-Kopplungslink, Feynman-Prüfung (Prompt, JSON, Note), Inline-Markdown der PWA, Statistik-Leitsatz, Übersichtskacheln Sync/Backup, KI-Einstellungen als
-  typisierte Sicht statt `settingsJson`, Review-Telemetrie, Datenbank-Werte/Farben; danach Android-Graph/Lernauswertung/Lern-Hinweise, Tagesartikel-Prompt, Sync-Statustexte,
-  Einstellungs-Suchkatalog, KI-Karten-Prompt.
+  Sync-Konflikt-Texte, relative Zeiten/Begrüßung, Slash-Katalog, Inline-Markdown der Apps, Dateinamen, Einstellungskatalog und typisierte Einstellungen):
+  Cloudflare-Kopplungslink, Feynman-Prüfung (Prompt, JSON, Note), Inline-Markdown der PWA, Statistik-Leitsatz, Übersichtskacheln Sync/Backup, Review-Telemetrie, Datenbank-Werte/Farben; danach Android-Graph/Lernauswertung/Lern-Hinweise, Tagesartikel-Prompt, Sync-Statustexte,
+  KI-Karten-Prompt.
 
 - Bekko-Embedding mit tract Ende-zu-Ende prüfen; `ort`-Feature oder Plattform-Erkenner statt tract.
 
