@@ -34,6 +34,7 @@ let records = [];
 let active = new Map();
 let recentOperations = [];
 let recentFrameDrops = [];
+let idleFrames = [];               // verspätete Bilder, bei denen die App nicht blockiert war
 let observers = [];
 let initialized = false;
 let loafSupported = false;
@@ -222,6 +223,8 @@ function recordAt(kind, durationMs, meta = {}, at = wallTime()) {
 					if (meta.forcedLayoutMs) prev.forcedLayoutMs = meta.forcedLayoutMs;
 					if (meta.renderMs) prev.renderMs = meta.renderMs;
 					if (meta.operations) prev.operations = meta.operations;
+					if (meta.frameMs) prev.frameMs = meta.frameMs; else delete prev.frameMs;
+					if (kind === "memory-high") Object.assign(prev, safeMeta(meta));
 					if (view) prev.view = view;
 					if (action) prev.lastAction = action;
 				}
@@ -392,7 +395,7 @@ function summarizeLoaf(entry) {
 		const invoker = s.invoker ? `[${String(s.invoker).slice(0, 36)}]` : "";
 		const label = [fn || (pos ? "(anonym)" : "Skript"), pos, invoker].filter(Boolean).join(" ");
 		const shortKey = fn && file ? `${fn} ${file}` : (pos ? `${pos}${invoker ? " " + invoker : ""}` : label);
-		scripts.push({ label, shortKey, ms: Math.round(s.duration), named: !!fn });
+		scripts.push({ label, shortKey, ms: Math.round(s.duration), named: !!fn, startMs: s.startTime });
 	}
 	scripts.sort((a, b) => b.ms - a.ms);
 	const renderStart = entry.renderStart || entry.styleAndLayoutStart || 0;
@@ -405,16 +408,32 @@ function summarizeLoaf(entry) {
 	};
 }
 
-function reportLoaf(entry) {
-	const dur = entry.duration;
-	if (!isVisible() || !(dur >= FRAME_DROP_MS) || dur >= MAX_PLAUSIBLE_STALL_MS) return;
-	if (entry.startTime < lastVisibleAt) return;
+// Längste echte Blockade in einem Frame: [Beginn, Dauer]. entry.duration ist nur der Abstand bis zum
+// nächsten gezeichneten Bild. Zeichnet der Browser nicht (Fenster verdeckt, nichts zu tun), wächst er
+// auf Sekunden bis Stunden, obwohl die App frei ist – und verdeckt umgekehrt echte Hänger darin.
+function longestBlock(entry, scripts, renderMs) {
+	const { startTime, duration, blockingDuration } = entry;
+	// blockingDuration zählt je langer Aufgabe nur den Teil über 50 ms: Eine Aufgabe füllt den Frame.
+	if (!Number.isFinite(blockingDuration) || duration - blockingDuration <= 60) return [startTime, duration];
+	const top = scripts[0];
+	if (top && top.ms >= renderMs) return [top.startMs, top.ms];
+	if (renderMs >= FRAME_DROP_MS) return [startTime + duration - renderMs, renderMs];
+	return [startTime, blockingDuration > 0 ? Math.min(duration, blockingDuration + 50) : 0];
+}
 
-	const startMs = entry.startTime;
+function reportLoaf(entry) {
+	if (!isVisible() || !(entry.duration >= FRAME_DROP_MS)) return;
+	const { scripts, scriptsText, forcedLayoutMs, renderMs } = summarizeLoaf(entry);
+	const [startMs, dur] = longestBlock(entry, scripts, renderMs);
+	if (startMs < lastVisibleAt) return;
 	const endMs = startMs + dur;
+	if (dur < FRAME_DROP_MS) {
+		idleFrames.push({ start: entry.startTime, end: entry.startTime + entry.duration });
+		if (idleFrames.length > 20) idleFrames.shift();
+		return;
+	}
 	noteFrameDropWindow(startMs, endMs);
 
-	const { scripts, scriptsText, forcedLayoutMs, renderMs } = summarizeLoaf(entry);
 	const ops = operationsDuring(startMs, endMs);
 	const topOp = ops[0];
 	const topScript = scripts[0];
@@ -449,6 +468,7 @@ function reportLoaf(entry) {
 		causeKey: causeKey.slice(0, 70),
 		source: "loaf",
 		droppedFrames,
+		...(entry.duration - dur > 100 ? { frameMs: Math.round(entry.duration) } : {}),
 		...(scriptsText ? { scripts: scriptsText } : {}),
 		...(forcedLayoutMs >= 10 ? { forcedLayoutMs } : {}),
 		...(renderMs >= 15 ? { renderMs } : {}),
@@ -464,14 +484,18 @@ function reportFallbackStall(source, startMs, dur, inputName = "") {
 	if (coveredByFrameDrop(startMs, endMs)) return;
 	noteFrameDropWindow(startMs, endMs);
 
-	const ops = operationsDuring(startMs, endMs);
+	const appIdle = source === "raf" && idleFrames.some((f) => f.start <= startMs + 50 && f.end >= endMs - 50);
+	const ops = appIdle ? [] : operationsDuring(startMs, endMs);
 	const topOp = ops[0];
 	const droppedFrames = Math.max(1, Math.round(dur / 16.67) - 1);
 	const interaction = inputName || (lastInput && now() - lastInput.ts < 1500 ? lastInput.type : "");
 
 	let reason;
 	let causeKey;
-	if (source === "input") {
+	if (appIdle) {
+		reason = `Bild ${Math.round(dur)} ms verspätet, App war frei (Browser/Fenster)${interaction ? ` bei ${interaction}` : ""}`;
+		causeKey = "raf:app-idle";
+	} else if (source === "input") {
 		reason = `Verzögerte Eingabe (${interaction || "Interaktion"}, ${Math.round(dur)} ms)${topOp ? ` · ${topOp.name}` : ""}`;
 		causeKey = `input:${interaction || "ui"}${topOp ? ":" + topOp.name : ""}`;
 	} else if (topOp) {
@@ -721,6 +745,7 @@ function stop() {
 	active.clear();
 	recentOperations = [];
 	recentFrameDrops = [];
+	idleFrames = [];
 	initialized = false;
 }
 
