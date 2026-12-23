@@ -26,6 +26,7 @@ pub mod merge;
 pub mod migrate;
 pub mod model;
 pub mod order;
+pub mod overview;
 pub mod query;
 mod record;
 pub mod reduce;

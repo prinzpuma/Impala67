@@ -932,30 +932,33 @@ impl ModelCore {
         text(&self.m.state().active_deck_names(extra_name.as_deref().filter(|s| !s.is_empty())))
     }
 
-    #[wasm_bindgen(js_name = deckTree)]
-    pub fn deck_tree(
+    /// Karteikarten-Übersicht `{ today, decks }`; Zeiten wie bei `studySnapshot`.
+    #[wasm_bindgen(js_name = cardsOverview)]
+    pub fn cards_overview(
         &self,
         collapsed_json: &str,
         now: f64,
         day_start: f64,
         day_end: f64,
-        mix: bool,
         overlearn_lock: bool,
-    ) -> Result<String, JsError> {
-        let collapsed_vec: Vec<String> = parse(collapsed_json).unwrap_or_default();
-        let collapsed_set: std::collections::HashSet<String> = collapsed_vec.into_iter().collect();
-        let now_ts = Timestamp(now as i64);
-        let day_start_ts = Timestamp(day_start as i64);
-        let day_end_ts = Timestamp(day_end as i64);
-        let entries = self.m.state().deck_tree(&collapsed_set, |deck| StudyOptions {
-            deck: Some(deck),
-            now: now_ts,
-            day_start: day_start_ts,
-            day_end: day_end_ts,
-            mix,
+    ) -> String {
+        let collapsed = parse::<Vec<String>>(collapsed_json).unwrap_or_default().into_iter().collect();
+        let o = StudyOptions {
+            deck: None,
+            now: Timestamp(now as i64),
+            day_start: Timestamp(day_start as i64),
+            day_end: Timestamp(day_end as i64),
+            mix: false,
             overlearn_lock,
-        });
-        Ok(text(&entries))
+        };
+        text(&self.m.state().cards_overview(&o, &collapsed))
+    }
+
+    /// IDs der heute (seit `day_start`) gelernten Karten eines Stapels samt Unterstapeln.
+    #[wasm_bindgen(js_name = learnedToday)]
+    pub fn learned_today(&self, deck: Option<String>, day_start: f64) -> String {
+        let deck = deck.as_deref().filter(|d| !d.is_empty());
+        card_ids(self.m.state().learned_today(deck, Timestamp(day_start as i64)))
     }
 
     #[wasm_bindgen(js_name = isCardArchived)]

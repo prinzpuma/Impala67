@@ -5,7 +5,9 @@
 use impala_model::State;
 use impala_model::command::{DECK_SEP as SEP, DeckCommand, clean_deck_name};
 use impala_model::js;
+use impala_model::overview;
 use impala_model::study::StudyOptions;
+use impala_model::tree::{DeckTreeEntry, flatten_tree_entries};
 use serde_json::Value;
 
 use crate::cards::{DeckInfo, wall_now};
@@ -32,21 +34,43 @@ pub struct DeckConfig {
     pub leech_action: LeechAction,
 }
 
-/// Eine Zeile der Stapel-Übersicht.
+/// Wie es heute weitergeht.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum CardsPhase {
+    /// Noch keine Karten.
+    Empty,
+    /// Jetzt etwas zu lernen.
+    Open,
+    /// Pause: später heute kommen noch Lernschritte.
+    Waiting,
+    /// Für heute fertig.
+    Done,
+}
+
+/// Der heutige Lerntag über alle Stapel.
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
-pub struct DeckOverview {
-    /// Voller Name; Unterstapel als `"Eltern::Kind"`.
-    pub name: String,
-    /// Manuelle Reihenfolge (`reorder_decks`), `None` = alphabetisch.
-    pub order: Option<f64>,
-    /// Aktive Karten im Stapel samt Unterstapeln.
-    pub total: u64,
-    /// Davon ausgesetzt.
-    pub suspended: u64,
-    /// Heute zu lernen (Tageslimits eingerechnet), Stapel samt Unterstapeln.
-    pub new: u64,
-    pub learn: u64,
+pub struct CardsToday {
+    pub phase: CardsPhase,
+    /// Heute noch offen (`review + learn + new`).
+    pub open: u64,
     pub review: u64,
+    pub learn: u64,
+    pub new: u64,
+    /// Heute schon gelernte Karten.
+    pub learned: u64,
+    /// Geschätzte Lernzeit für `open` nach dem eigenen Tempo.
+    pub minutes: u64,
+    /// Nächster Lernschritt heute (ISO), für die Pause.
+    pub next_learn_at: Option<String>,
+    /// In wie vielen Lerntagen nach heute wieder etwas ansteht.
+    pub next_in_days: Option<u32>,
+}
+
+/// Karteikarten-Übersicht: der heutige Tag und alle Stapel (ausgeklappt).
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct CardsOverview {
+    pub today: CardsToday,
+    pub decks: Vec<DeckEntry>,
 }
 
 /// Eine Zeile im Stapelbaum mit Kennzahlen.
@@ -82,41 +106,85 @@ pub struct DeckEntry {
     pub due_now: u64,
     /// Karten heute offen (`!done`).
     pub open: bool,
+    /// Heute noch offen (`review + learn + new`).
+    pub today: u64,
+    /// Geschätzte Lernzeit für `today` (0 = nichts offen).
+    pub minutes: u64,
+    /// Heute schon gelernte Karten.
+    pub learned_today: u64,
+    /// Kenntnisstand ohne ausgesetzte Karten: nie gelernt, in Lernschritten, im Aufbau, sicher.
+    pub stock_new: u64,
+    pub stock_learning: u64,
+    pub stock_young: u64,
+    pub stock_mature: u64,
+    /// In wie vielen Lerntagen nach heute wieder etwas ansteht (`None`: nichts geplant).
+    pub next_in_days: Option<u32>,
     /// Manuelle Reihenfolge (`reorder_decks`), `None` = alphabetisch.
     pub order: Option<f64>,
-    /// Eingebettete Übersicht für direkte Kompatibilität (`entry.deck.xxx`).
-    pub deck: DeckOverview,
 }
 
-impl From<impala_model::tree::DeckTreeEntry> for DeckEntry {
-    fn from(e: impala_model::tree::DeckTreeEntry) -> Self {
-        let deck = DeckOverview {
-            name: e.name.clone(),
-            order: e.order,
-            total: e.total,
-            suspended: e.suspended,
-            new: e.new,
-            learn: e.learn,
-            review: e.review,
-        };
-        DeckEntry {
-            name: e.name,
-            label: e.label,
-            parent: e.parent,
-            depth: e.depth,
-            has_kids: e.has_kids,
-            collapsed: e.collapsed,
-            total: e.total,
-            suspended: e.suspended,
-            new: e.new,
-            learn: e.learn,
-            learn_now: e.learn_now,
-            review: e.review,
-            due: e.due,
-            due_now: e.due_now,
-            open: e.open,
-            order: e.order,
-            deck,
+/// Gleiche Felder hier und im Kern: in beide Richtungen übertragen.
+macro_rules! same_fields {
+    ($from:ty => $to:ident: $($field:ident),+ $(,)?) => {
+        impl From<$from> for $to {
+            fn from(e: $from) -> Self {
+                $to { $($field: e.$field),+ }
+            }
+        }
+    };
+}
+
+macro_rules! deck_entry_fields {
+    ($($field:ident),+ $(,)?) => {
+        same_fields!(DeckTreeEntry => DeckEntry: $($field),+);
+        same_fields!(DeckEntry => DeckTreeEntry: $($field),+);
+    };
+}
+
+deck_entry_fields!(
+    name,
+    label,
+    parent,
+    depth,
+    has_kids,
+    collapsed,
+    total,
+    suspended,
+    new,
+    learn,
+    learn_now,
+    review,
+    due,
+    due_now,
+    open,
+    today,
+    minutes,
+    learned_today,
+    stock_new,
+    stock_learning,
+    stock_young,
+    stock_mature,
+    next_in_days,
+    order
+);
+
+impl From<overview::CardsToday> for CardsToday {
+    fn from(t: overview::CardsToday) -> Self {
+        CardsToday {
+            phase: match t.phase {
+                overview::CardsPhase::Empty => CardsPhase::Empty,
+                overview::CardsPhase::Open => CardsPhase::Open,
+                overview::CardsPhase::Waiting => CardsPhase::Waiting,
+                overview::CardsPhase::Done => CardsPhase::Done,
+            },
+            open: t.open,
+            review: t.review,
+            learn: t.learn,
+            new: t.new,
+            learned: t.learned,
+            minutes: t.minutes,
+            next_learn_at: t.next_learn_at,
+            next_in_days: t.next_in_days,
         }
     }
 }
@@ -133,39 +201,11 @@ pub fn deck_parent(name: String) -> Option<String> {
     impala_model::tree::deck_parent(&name).map(str::to_owned)
 }
 
-/// Stapel-Übersicht in hierarchische Tiefenreihenfolge bringen; eingeklappte Äste entfallen.
+/// Stapel aus `cards_overview` neu einklappen, ohne die Kennzahlen neu zu berechnen.
 #[uniffi::export]
-pub fn flatten_decks(overview: Vec<DeckOverview>, collapsed: Vec<String>) -> Vec<DeckEntry> {
-    let collapsed_set: std::collections::HashSet<String> = collapsed.into_iter().collect();
-    let entries: Vec<impala_model::tree::DeckTreeEntry> = overview
-        .into_iter()
-        .map(|d| {
-            let label = impala_model::tree::deck_label(&d.name).to_owned();
-            let parent = impala_model::tree::deck_parent(&d.name).map(str::to_owned);
-            let due = d.review + d.learn;
-            let due_now = d.review + d.learn;
-            let open = d.new + d.learn + d.review > 0;
-            impala_model::tree::DeckTreeEntry {
-                name: d.name,
-                label,
-                parent,
-                depth: 0,
-                has_kids: false,
-                collapsed: false,
-                total: d.total,
-                suspended: d.suspended,
-                new: d.new,
-                learn: d.learn,
-                learn_now: d.learn,
-                review: d.review,
-                due,
-                due_now,
-                open,
-                order: d.order,
-            }
-        })
-        .collect();
-    impala_model::tree::flatten_tree_entries(entries, &collapsed_set).into_iter().map(DeckEntry::from).collect()
+pub fn flatten_decks(decks: Vec<DeckEntry>, collapsed: Vec<String>) -> Vec<DeckEntry> {
+    let decks = decks.into_iter().map(DeckTreeEntry::from).collect();
+    flatten_tree_entries(decks, &collapsed.into_iter().collect()).into_iter().map(DeckEntry::from).collect()
 }
 
 /// Name bereinigen (Regel im Kern: `clean_deck_name`).

@@ -1037,6 +1037,11 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_cards_in_deck(void*_Nonnull pt
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_cards_in_deck_tree(void*_Nonnull ptr, RustBuffer deck, int8_t include_trashed, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CARDS_OVERVIEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CARDS_OVERVIEW
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_cards_overview(void*_Nonnull ptr, int32_t utc_offset_minutes, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CHAT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CHAT
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_chat(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
@@ -1130,16 +1135,6 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_daily_notes(void*_Nonnull ptr,
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DECK_CONFIG
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DECK_CONFIG
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_deck_config(void*_Nonnull ptr, RustBuffer deck, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DECK_OVERVIEW
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DECK_OVERVIEW
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_deck_overview(void*_Nonnull ptr, int32_t utc_offset_minutes, int8_t mix, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DECK_TREE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DECK_TREE
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_deck_tree(void*_Nonnull ptr, RustBuffer collapsed, int32_t utc_offset_minutes, int8_t mix, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_DECKS
@@ -2334,7 +2329,7 @@ RustBuffer uniffi_impala_ffi_fn_func_embedding_setup(void*_Nonnull core, RustBuf
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FLATTEN_DECKS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FLATTEN_DECKS
-RustBuffer uniffi_impala_ffi_fn_func_flatten_decks(RustBuffer overview, RustBuffer collapsed, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_impala_ffi_fn_func_flatten_decks(RustBuffer decks, RustBuffer collapsed, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_FORMAT_DURATION
@@ -4292,6 +4287,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_cards_in_deck_tree(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_CARDS_OVERVIEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_CARDS_OVERVIEW
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_cards_overview(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_CHAT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_CHAT
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_chat(void
@@ -4403,18 +4404,6 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_daily_notes(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DECK_CONFIG
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DECK_CONFIG
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_deck_config(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DECK_OVERVIEW
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DECK_OVERVIEW
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_deck_overview(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DECK_TREE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_DECK_TREE
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_deck_tree(void
     
 );
 #endif

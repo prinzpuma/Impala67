@@ -20,11 +20,10 @@ const renderSidebar = (...a) => RENDER.renderSidebar(...a);
 const renderMain = (...a) => RENDER.renderMain(...a);
 const ankiCardsOf = (...a) => RENDER_ANKI.ankiCardsOf(...a);
 const openCardEditor = (...a) => RENDER_ANKI.openCardEditor(...a);
-const getCardsReviewedToday = (...a) => RENDER_ANKI.getCardsReviewedToday(...a);
 
 function startCustomStudy(deck, mode) {
 	if (mode === "repeat") {
-		const cards = getCardsReviewedToday(deck);
+		const cards = STATE.learnedToday(deck);
 		if (!cards.length) {
 			U.toast("In diesem Stapel wurden heute noch keine Karten gelernt.", "info");
 			return false;
@@ -129,7 +128,13 @@ export async function handleDeckMenuClick(e) {
 		return true;
 	}
 
-	// Topbar-Menüs (Teilen/⋯) VOR closeOutside; blurActive nötig, weil renderMain
+	// Übrige Menüpunkte (Ansehen, Neue Karte, Optionen …) erledigen die normalen Klick-Handler;
+	// das Menü schließt erst danach, damit der Eintrag bis dahin im DOM bleibt.
+	if (closestOf(e, "[data-deckmenu-panel]")) {
+		S.deckMenuOpenName = null;
+		S.deckMenuLocation = null;
+		setTimeout(() => { renderSidebar(); if (S.view === "anki") renderMain(); });
+	}
 	return false;
 }
 
@@ -222,7 +227,7 @@ export async function handleAnkiClick(t, e) {
 		return true;
 	}
 	if (t.dataset.ankiedit) { openCardEditor(t.dataset.ankiedit); return true; }
-	if (t.dataset.ankinewcard) { openCardEditor(null); return true; }
+	if (t.dataset.ankinewcard) { openCardEditor(null, { deck: t.dataset.carddeck }); return true; }
 	if (t.dataset.cardeditorsave) {
 		const front = ($("cardFront") || {}).value || "";
 		const back = ($("cardBack") || {}).value || "";

@@ -3592,6 +3592,13 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func cardsInDeckTree(deck: String, includeTrashed: Bool)  -> [CardInfo]
     
     /**
+     * Karteikarten-Übersicht in einem Aufruf: der heutige Tag und alle Stapel in Baumreihenfolge
+     * („Standard“ zuerst, dann manuell, dann alphabetisch). Einklappen: `flatten_decks`.
+     * `utc_offset_minutes` wie bei `study_queue`.
+     */
+    func cardsOverview(utcOffsetMinutes: Int32)  -> CardsOverview
+    
+    /**
      * Ein Chat mit allen Nachrichten.
      */
     func chat(id: String)  -> ChatData?
@@ -3688,19 +3695,6 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Stapel-Optionen mit Vererbung. `deck`: `None` = die Standardwerte aller Stapel (`"*"`).
      */
     func deckConfig(deck: String?)  -> DeckConfig
-    
-    /**
-     * Stapel-Übersicht wie der Stapelbaum der PWA: „Standard“ zuerst, dann manuelle Reihenfolge,
-     * dann alphabetisch; Eltern ohne eigenen Eintrag sind ergänzt. `utc_offset_minutes` wie bei
-     * `study_queue`.
-     */
-    func deckOverview(utcOffsetMinutes: Int32, mix: Bool)  -> [DeckOverview]
-    
-    /**
-     * Fertiger Stapelbaum: Hierarchie aus "A::B"-Namen, Tiefe, Elternteil, Kurzname,
-     * aktive Stapel, eingeklappt-Zustand als Eingabe, Zähler je Knoten summiert.
-     */
-    func deckTree(collapsed: [String], utcOffsetMinutes: Int32, mix: Bool)  -> [DeckEntry]
     
     /**
      * Stapel außerhalb von Papierkorb und Archiv, mit Kartenzahl.
@@ -4901,6 +4895,19 @@ open func cardsInDeckTree(deck: String, includeTrashed: Bool) -> [CardInfo]  {
 }
     
     /**
+     * Karteikarten-Übersicht in einem Aufruf: der heutige Tag und alle Stapel in Baumreihenfolge
+     * („Standard“ zuerst, dann manuell, dann alphabetisch). Einklappen: `flatten_decks`.
+     * `utc_offset_minutes` wie bei `study_queue`.
+     */
+open func cardsOverview(utcOffsetMinutes: Int32) -> CardsOverview  {
+    return try!  FfiConverterTypeCardsOverview_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_cards_overview(self.uniffiClonePointer(),
+        FfiConverterInt32.lower(utcOffsetMinutes),$0
+    )
+})
+}
+    
+    /**
      * Ein Chat mit allen Nachrichten.
      */
 open func chat(id: String) -> ChatData?  {
@@ -5113,34 +5120,6 @@ open func deckConfig(deck: String?) -> DeckConfig  {
     return try!  FfiConverterTypeDeckConfig_lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_deck_config(self.uniffiClonePointer(),
         FfiConverterOptionString.lower(deck),$0
-    )
-})
-}
-    
-    /**
-     * Stapel-Übersicht wie der Stapelbaum der PWA: „Standard“ zuerst, dann manuelle Reihenfolge,
-     * dann alphabetisch; Eltern ohne eigenen Eintrag sind ergänzt. `utc_offset_minutes` wie bei
-     * `study_queue`.
-     */
-open func deckOverview(utcOffsetMinutes: Int32, mix: Bool) -> [DeckOverview]  {
-    return try!  FfiConverterSequenceTypeDeckOverview.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_method_impalacore_deck_overview(self.uniffiClonePointer(),
-        FfiConverterInt32.lower(utcOffsetMinutes),
-        FfiConverterBool.lower(mix),$0
-    )
-})
-}
-    
-    /**
-     * Fertiger Stapelbaum: Hierarchie aus "A::B"-Namen, Tiefe, Elternteil, Kurzname,
-     * aktive Stapel, eingeklappt-Zustand als Eingabe, Zähler je Knoten summiert.
-     */
-open func deckTree(collapsed: [String], utcOffsetMinutes: Int32, mix: Bool) -> [DeckEntry]  {
-    return try!  FfiConverterSequenceTypeDeckEntry.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_method_impalacore_deck_tree(self.uniffiClonePointer(),
-        FfiConverterSequenceString.lower(collapsed),
-        FfiConverterInt32.lower(utcOffsetMinutes),
-        FfiConverterBool.lower(mix),$0
     )
 })
 }
@@ -9925,6 +9904,238 @@ public func FfiConverterTypeCardTotals_lower(_ value: CardTotals) -> RustBuffer 
 
 
 /**
+ * Karteikarten-Übersicht: der heutige Tag und alle Stapel (ausgeklappt).
+ */
+public struct CardsOverview {
+    public var today: CardsToday
+    public var decks: [DeckEntry]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(today: CardsToday, decks: [DeckEntry]) {
+        self.today = today
+        self.decks = decks
+    }
+}
+
+#if compiler(>=6)
+extension CardsOverview: Sendable {}
+#endif
+
+
+extension CardsOverview: Equatable, Hashable {
+    public static func ==(lhs: CardsOverview, rhs: CardsOverview) -> Bool {
+        if lhs.today != rhs.today {
+            return false
+        }
+        if lhs.decks != rhs.decks {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(today)
+        hasher.combine(decks)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCardsOverview: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CardsOverview {
+        return
+            try CardsOverview(
+                today: FfiConverterTypeCardsToday.read(from: &buf), 
+                decks: FfiConverterSequenceTypeDeckEntry.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CardsOverview, into buf: inout [UInt8]) {
+        FfiConverterTypeCardsToday.write(value.today, into: &buf)
+        FfiConverterSequenceTypeDeckEntry.write(value.decks, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCardsOverview_lift(_ buf: RustBuffer) throws -> CardsOverview {
+    return try FfiConverterTypeCardsOverview.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCardsOverview_lower(_ value: CardsOverview) -> RustBuffer {
+    return FfiConverterTypeCardsOverview.lower(value)
+}
+
+
+/**
+ * Der heutige Lerntag über alle Stapel.
+ */
+public struct CardsToday {
+    public var phase: CardsPhase
+    /**
+     * Heute noch offen (`review + learn + new`).
+     */
+    public var `open`: UInt64
+    public var review: UInt64
+    public var learn: UInt64
+    public var new: UInt64
+    /**
+     * Heute schon gelernte Karten.
+     */
+    public var learned: UInt64
+    /**
+     * Geschätzte Lernzeit für `open` nach dem eigenen Tempo.
+     */
+    public var minutes: UInt64
+    /**
+     * Nächster Lernschritt heute (ISO), für die Pause.
+     */
+    public var nextLearnAt: String?
+    /**
+     * In wie vielen Lerntagen nach heute wieder etwas ansteht.
+     */
+    public var nextInDays: UInt32?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(phase: CardsPhase, 
+        /**
+         * Heute noch offen (`review + learn + new`).
+         */`open`: UInt64, review: UInt64, learn: UInt64, new: UInt64, 
+        /**
+         * Heute schon gelernte Karten.
+         */learned: UInt64, 
+        /**
+         * Geschätzte Lernzeit für `open` nach dem eigenen Tempo.
+         */minutes: UInt64, 
+        /**
+         * Nächster Lernschritt heute (ISO), für die Pause.
+         */nextLearnAt: String?, 
+        /**
+         * In wie vielen Lerntagen nach heute wieder etwas ansteht.
+         */nextInDays: UInt32?) {
+        self.phase = phase
+        self.`open` = `open`
+        self.review = review
+        self.learn = learn
+        self.new = new
+        self.learned = learned
+        self.minutes = minutes
+        self.nextLearnAt = nextLearnAt
+        self.nextInDays = nextInDays
+    }
+}
+
+#if compiler(>=6)
+extension CardsToday: Sendable {}
+#endif
+
+
+extension CardsToday: Equatable, Hashable {
+    public static func ==(lhs: CardsToday, rhs: CardsToday) -> Bool {
+        if lhs.phase != rhs.phase {
+            return false
+        }
+        if lhs.`open` != rhs.`open` {
+            return false
+        }
+        if lhs.review != rhs.review {
+            return false
+        }
+        if lhs.learn != rhs.learn {
+            return false
+        }
+        if lhs.new != rhs.new {
+            return false
+        }
+        if lhs.learned != rhs.learned {
+            return false
+        }
+        if lhs.minutes != rhs.minutes {
+            return false
+        }
+        if lhs.nextLearnAt != rhs.nextLearnAt {
+            return false
+        }
+        if lhs.nextInDays != rhs.nextInDays {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(phase)
+        hasher.combine(`open`)
+        hasher.combine(review)
+        hasher.combine(learn)
+        hasher.combine(new)
+        hasher.combine(learned)
+        hasher.combine(minutes)
+        hasher.combine(nextLearnAt)
+        hasher.combine(nextInDays)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCardsToday: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CardsToday {
+        return
+            try CardsToday(
+                phase: FfiConverterTypeCardsPhase.read(from: &buf), 
+                open: FfiConverterUInt64.read(from: &buf), 
+                review: FfiConverterUInt64.read(from: &buf), 
+                learn: FfiConverterUInt64.read(from: &buf), 
+                new: FfiConverterUInt64.read(from: &buf), 
+                learned: FfiConverterUInt64.read(from: &buf), 
+                minutes: FfiConverterUInt64.read(from: &buf), 
+                nextLearnAt: FfiConverterOptionString.read(from: &buf), 
+                nextInDays: FfiConverterOptionUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CardsToday, into buf: inout [UInt8]) {
+        FfiConverterTypeCardsPhase.write(value.phase, into: &buf)
+        FfiConverterUInt64.write(value.`open`, into: &buf)
+        FfiConverterUInt64.write(value.review, into: &buf)
+        FfiConverterUInt64.write(value.learn, into: &buf)
+        FfiConverterUInt64.write(value.new, into: &buf)
+        FfiConverterUInt64.write(value.learned, into: &buf)
+        FfiConverterUInt64.write(value.minutes, into: &buf)
+        FfiConverterOptionString.write(value.nextLearnAt, into: &buf)
+        FfiConverterOptionUInt32.write(value.nextInDays, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCardsToday_lift(_ buf: RustBuffer) throws -> CardsToday {
+    return try FfiConverterTypeCardsToday.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCardsToday_lower(_ value: CardsToday) -> RustBuffer {
+    return FfiConverterTypeCardsToday.lower(value)
+}
+
+
+/**
  * Was sich seit der letzten Meldung geändert hat. `*_all`: die ganze Sammlung neu lesen.
  */
 public struct Changes {
@@ -11852,13 +12063,32 @@ public struct DeckEntry {
      */
     public var `open`: Bool
     /**
+     * Heute noch offen (`review + learn + new`).
+     */
+    public var today: UInt64
+    /**
+     * Geschätzte Lernzeit für `today` (0 = nichts offen).
+     */
+    public var minutes: UInt64
+    /**
+     * Heute schon gelernte Karten.
+     */
+    public var learnedToday: UInt64
+    /**
+     * Kenntnisstand ohne ausgesetzte Karten: nie gelernt, in Lernschritten, im Aufbau, sicher.
+     */
+    public var stockNew: UInt64
+    public var stockLearning: UInt64
+    public var stockYoung: UInt64
+    public var stockMature: UInt64
+    /**
+     * In wie vielen Lerntagen nach heute wieder etwas ansteht (`None`: nichts geplant).
+     */
+    public var nextInDays: UInt32?
+    /**
      * Manuelle Reihenfolge (`reorder_decks`), `None` = alphabetisch.
      */
     public var order: Double?
-    /**
-     * Eingebettete Übersicht für direkte Kompatibilität (`entry.deck.xxx`).
-     */
-    public var deck: DeckOverview
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -11909,11 +12139,23 @@ public struct DeckEntry {
          * Karten heute offen (`!done`).
          */`open`: Bool, 
         /**
-         * Manuelle Reihenfolge (`reorder_decks`), `None` = alphabetisch.
-         */order: Double?, 
+         * Heute noch offen (`review + learn + new`).
+         */today: UInt64, 
         /**
-         * Eingebettete Übersicht für direkte Kompatibilität (`entry.deck.xxx`).
-         */deck: DeckOverview) {
+         * Geschätzte Lernzeit für `today` (0 = nichts offen).
+         */minutes: UInt64, 
+        /**
+         * Heute schon gelernte Karten.
+         */learnedToday: UInt64, 
+        /**
+         * Kenntnisstand ohne ausgesetzte Karten: nie gelernt, in Lernschritten, im Aufbau, sicher.
+         */stockNew: UInt64, stockLearning: UInt64, stockYoung: UInt64, stockMature: UInt64, 
+        /**
+         * In wie vielen Lerntagen nach heute wieder etwas ansteht (`None`: nichts geplant).
+         */nextInDays: UInt32?, 
+        /**
+         * Manuelle Reihenfolge (`reorder_decks`), `None` = alphabetisch.
+         */order: Double?) {
         self.name = name
         self.label = label
         self.parent = parent
@@ -11929,8 +12171,15 @@ public struct DeckEntry {
         self.due = due
         self.dueNow = dueNow
         self.`open` = `open`
+        self.today = today
+        self.minutes = minutes
+        self.learnedToday = learnedToday
+        self.stockNew = stockNew
+        self.stockLearning = stockLearning
+        self.stockYoung = stockYoung
+        self.stockMature = stockMature
+        self.nextInDays = nextInDays
         self.order = order
-        self.deck = deck
     }
 }
 
@@ -11986,10 +12235,31 @@ extension DeckEntry: Equatable, Hashable {
         if lhs.`open` != rhs.`open` {
             return false
         }
-        if lhs.order != rhs.order {
+        if lhs.today != rhs.today {
             return false
         }
-        if lhs.deck != rhs.deck {
+        if lhs.minutes != rhs.minutes {
+            return false
+        }
+        if lhs.learnedToday != rhs.learnedToday {
+            return false
+        }
+        if lhs.stockNew != rhs.stockNew {
+            return false
+        }
+        if lhs.stockLearning != rhs.stockLearning {
+            return false
+        }
+        if lhs.stockYoung != rhs.stockYoung {
+            return false
+        }
+        if lhs.stockMature != rhs.stockMature {
+            return false
+        }
+        if lhs.nextInDays != rhs.nextInDays {
+            return false
+        }
+        if lhs.order != rhs.order {
             return false
         }
         return true
@@ -12011,8 +12281,15 @@ extension DeckEntry: Equatable, Hashable {
         hasher.combine(due)
         hasher.combine(dueNow)
         hasher.combine(`open`)
+        hasher.combine(today)
+        hasher.combine(minutes)
+        hasher.combine(learnedToday)
+        hasher.combine(stockNew)
+        hasher.combine(stockLearning)
+        hasher.combine(stockYoung)
+        hasher.combine(stockMature)
+        hasher.combine(nextInDays)
         hasher.combine(order)
-        hasher.combine(deck)
     }
 }
 
@@ -12040,8 +12317,15 @@ public struct FfiConverterTypeDeckEntry: FfiConverterRustBuffer {
                 due: FfiConverterUInt64.read(from: &buf), 
                 dueNow: FfiConverterUInt64.read(from: &buf), 
                 open: FfiConverterBool.read(from: &buf), 
-                order: FfiConverterOptionDouble.read(from: &buf), 
-                deck: FfiConverterTypeDeckOverview.read(from: &buf)
+                today: FfiConverterUInt64.read(from: &buf), 
+                minutes: FfiConverterUInt64.read(from: &buf), 
+                learnedToday: FfiConverterUInt64.read(from: &buf), 
+                stockNew: FfiConverterUInt64.read(from: &buf), 
+                stockLearning: FfiConverterUInt64.read(from: &buf), 
+                stockYoung: FfiConverterUInt64.read(from: &buf), 
+                stockMature: FfiConverterUInt64.read(from: &buf), 
+                nextInDays: FfiConverterOptionUInt32.read(from: &buf), 
+                order: FfiConverterOptionDouble.read(from: &buf)
         )
     }
 
@@ -12061,8 +12345,15 @@ public struct FfiConverterTypeDeckEntry: FfiConverterRustBuffer {
         FfiConverterUInt64.write(value.due, into: &buf)
         FfiConverterUInt64.write(value.dueNow, into: &buf)
         FfiConverterBool.write(value.`open`, into: &buf)
+        FfiConverterUInt64.write(value.today, into: &buf)
+        FfiConverterUInt64.write(value.minutes, into: &buf)
+        FfiConverterUInt64.write(value.learnedToday, into: &buf)
+        FfiConverterUInt64.write(value.stockNew, into: &buf)
+        FfiConverterUInt64.write(value.stockLearning, into: &buf)
+        FfiConverterUInt64.write(value.stockYoung, into: &buf)
+        FfiConverterUInt64.write(value.stockMature, into: &buf)
+        FfiConverterOptionUInt32.write(value.nextInDays, into: &buf)
         FfiConverterOptionDouble.write(value.order, into: &buf)
-        FfiConverterTypeDeckOverview.write(value.deck, into: &buf)
     }
 }
 
@@ -12155,149 +12446,6 @@ public func FfiConverterTypeDeckInfo_lift(_ buf: RustBuffer) throws -> DeckInfo 
 #endif
 public func FfiConverterTypeDeckInfo_lower(_ value: DeckInfo) -> RustBuffer {
     return FfiConverterTypeDeckInfo.lower(value)
-}
-
-
-/**
- * Eine Zeile der Stapel-Übersicht.
- */
-public struct DeckOverview {
-    /**
-     * Voller Name; Unterstapel als `"Eltern::Kind"`.
-     */
-    public var name: String
-    /**
-     * Manuelle Reihenfolge (`reorder_decks`), `None` = alphabetisch.
-     */
-    public var order: Double?
-    /**
-     * Aktive Karten im Stapel samt Unterstapeln.
-     */
-    public var total: UInt64
-    /**
-     * Davon ausgesetzt.
-     */
-    public var suspended: UInt64
-    /**
-     * Heute zu lernen (Tageslimits eingerechnet), Stapel samt Unterstapeln.
-     */
-    public var new: UInt64
-    public var learn: UInt64
-    public var review: UInt64
-
-    // Default memberwise initializers are never public by default, so we
-    // declare one manually.
-    public init(
-        /**
-         * Voller Name; Unterstapel als `"Eltern::Kind"`.
-         */name: String, 
-        /**
-         * Manuelle Reihenfolge (`reorder_decks`), `None` = alphabetisch.
-         */order: Double?, 
-        /**
-         * Aktive Karten im Stapel samt Unterstapeln.
-         */total: UInt64, 
-        /**
-         * Davon ausgesetzt.
-         */suspended: UInt64, 
-        /**
-         * Heute zu lernen (Tageslimits eingerechnet), Stapel samt Unterstapeln.
-         */new: UInt64, learn: UInt64, review: UInt64) {
-        self.name = name
-        self.order = order
-        self.total = total
-        self.suspended = suspended
-        self.new = new
-        self.learn = learn
-        self.review = review
-    }
-}
-
-#if compiler(>=6)
-extension DeckOverview: Sendable {}
-#endif
-
-
-extension DeckOverview: Equatable, Hashable {
-    public static func ==(lhs: DeckOverview, rhs: DeckOverview) -> Bool {
-        if lhs.name != rhs.name {
-            return false
-        }
-        if lhs.order != rhs.order {
-            return false
-        }
-        if lhs.total != rhs.total {
-            return false
-        }
-        if lhs.suspended != rhs.suspended {
-            return false
-        }
-        if lhs.new != rhs.new {
-            return false
-        }
-        if lhs.learn != rhs.learn {
-            return false
-        }
-        if lhs.review != rhs.review {
-            return false
-        }
-        return true
-    }
-
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(name)
-        hasher.combine(order)
-        hasher.combine(total)
-        hasher.combine(suspended)
-        hasher.combine(new)
-        hasher.combine(learn)
-        hasher.combine(review)
-    }
-}
-
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeDeckOverview: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DeckOverview {
-        return
-            try DeckOverview(
-                name: FfiConverterString.read(from: &buf), 
-                order: FfiConverterOptionDouble.read(from: &buf), 
-                total: FfiConverterUInt64.read(from: &buf), 
-                suspended: FfiConverterUInt64.read(from: &buf), 
-                new: FfiConverterUInt64.read(from: &buf), 
-                learn: FfiConverterUInt64.read(from: &buf), 
-                review: FfiConverterUInt64.read(from: &buf)
-        )
-    }
-
-    public static func write(_ value: DeckOverview, into buf: inout [UInt8]) {
-        FfiConverterString.write(value.name, into: &buf)
-        FfiConverterOptionDouble.write(value.order, into: &buf)
-        FfiConverterUInt64.write(value.total, into: &buf)
-        FfiConverterUInt64.write(value.suspended, into: &buf)
-        FfiConverterUInt64.write(value.new, into: &buf)
-        FfiConverterUInt64.write(value.learn, into: &buf)
-        FfiConverterUInt64.write(value.review, into: &buf)
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeDeckOverview_lift(_ buf: RustBuffer) throws -> DeckOverview {
-    return try FfiConverterTypeDeckOverview.lift(buf)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeDeckOverview_lower(_ value: DeckOverview) -> RustBuffer {
-    return FfiConverterTypeDeckOverview.lower(value)
 }
 
 
@@ -23606,6 +23754,105 @@ extension CardStage: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * Wie es heute weitergeht.
+ */
+
+public enum CardsPhase {
+    
+    /**
+     * Noch keine Karten.
+     */
+    case empty
+    /**
+     * Jetzt etwas zu lernen.
+     */
+    case `open`
+    /**
+     * Pause: später heute kommen noch Lernschritte.
+     */
+    case waiting
+    /**
+     * Für heute fertig.
+     */
+    case done
+}
+
+
+#if compiler(>=6)
+extension CardsPhase: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCardsPhase: FfiConverterRustBuffer {
+    typealias SwiftType = CardsPhase
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CardsPhase {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .empty
+        
+        case 2: return .`open`
+        
+        case 3: return .waiting
+        
+        case 4: return .done
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: CardsPhase, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .empty:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .`open`:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .waiting:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .done:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCardsPhase_lift(_ buf: RustBuffer) throws -> CardsPhase {
+    return try FfiConverterTypeCardsPhase.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCardsPhase_lower(_ value: CardsPhase) -> RustBuffer {
+    return FfiConverterTypeCardsPhase.lower(value)
+}
+
+
+extension CardsPhase: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * Art einer Nachricht für [`chat_flows`].
  */
 
@@ -29419,31 +29666,6 @@ fileprivate struct FfiConverterSequenceTypeDeckInfo: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterSequenceTypeDeckOverview: FfiConverterRustBuffer {
-    typealias SwiftType = [DeckOverview]
-
-    public static func write(_ value: [DeckOverview], into buf: inout [UInt8]) {
-        let len = Int32(value.count)
-        writeInt(&buf, len)
-        for item in value {
-            FfiConverterTypeDeckOverview.write(item, into: &buf)
-        }
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [DeckOverview] {
-        let len: Int32 = try readInt(&buf)
-        var seq = [DeckOverview]()
-        seq.reserveCapacity(Int(len))
-        for _ in 0 ..< len {
-            seq.append(try FfiConverterTypeDeckOverview.read(from: &buf))
-        }
-        return seq
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
 fileprivate struct FfiConverterSequenceTypeDeckRowRecord: FfiConverterRustBuffer {
     typealias SwiftType = [DeckRowRecord]
 
@@ -31446,12 +31668,12 @@ public func embeddingSetup(core: ImpalaCore, modelDir: String) -> EmbeddingSetup
 })
 }
 /**
- * Stapel-Übersicht in hierarchische Tiefenreihenfolge bringen; eingeklappte Äste entfallen.
+ * Stapel aus `cards_overview` neu einklappen, ohne die Kennzahlen neu zu berechnen.
  */
-public func flattenDecks(overview: [DeckOverview], collapsed: [String]) -> [DeckEntry]  {
+public func flattenDecks(decks: [DeckEntry], collapsed: [String]) -> [DeckEntry]  {
     return try!  FfiConverterSequenceTypeDeckEntry.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_flatten_decks(
-        FfiConverterSequenceTypeDeckOverview.lower(overview),
+        FfiConverterSequenceTypeDeckEntry.lower(decks),
         FfiConverterSequenceString.lower(collapsed),$0
     )
 })
@@ -32547,7 +32769,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_embedding_setup() != 54402) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_func_flatten_decks() != 50954) {
+    if (uniffi_impala_ffi_checksum_func_flatten_decks() != 64907) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_format_duration() != 3183) {
@@ -33033,6 +33255,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_cards_in_deck_tree() != 51692) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_cards_overview() != 2495) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_chat() != 63079) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -33088,12 +33313,6 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_deck_config() != 55764) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_method_impalacore_deck_overview() != 63645) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_method_impalacore_deck_tree() != 62951) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_decks() != 11748) {

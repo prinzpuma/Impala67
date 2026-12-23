@@ -84,6 +84,8 @@
 		{ "id": "lernen.chat-gruppen", "bereich": "lernen", "titel": "Chatliste nach Zeit gruppiert (Heute, Gestern, Letzte 7 Tage, Monat)", "pwa": ["chat-group"] },
 		{ "id": "lernen.vollbild-kopf", "bereich": "lernen", "titel": "Vollbild-Kopf „✦ Titel“ mit Status", "pwa": ["chat-fullscreen.js"], "android": "🟡", "ios": "🟡" },
 		{ "id": "lernen.modellwahl", "bereich": "lernen", "titel": "Modellwahl: Favoriten ★, Denkaufwand Automatisch/Reduziert", "android": "prüfen", "ios": "❌" },
+		{ "id": "lernen.karten-uebersicht", "bereich": "lernen", "titel": "Karteikarten-Übersicht: heutiger Tag als Balken, Hauptstapel als Karten mit Kenntnisstand, Lernzeit nach eigenem Tempo, nächster Termin", "pwa": ["anki-overview.js"] },
+		{ "id": "lernen.karten-wiederholen", "bereich": "lernen", "titel": "Stapelmenü: „Heute Gelerntes wiederholen“ und „Alle Karten wiederholen“", "pwa": ["data-deckstudyrepeat"], "android": "❌", "ios": "❌" },
 		{ "id": "lernen.karten-tabs", "bereich": "lernen", "titel": "Karten: Tabs Stapel/Browser/Statistik/Archiv", "pwa": ["render-anki.js"], "android": "🟡", "ios": "🟡 Kopf/Menü" },
 		{ "id": "lernen.vorderseite-pflicht", "bereich": "lernen", "titel": "Speichern verlangt Vorderseite", "android": "🟡", "ios": "🟡" },
 		{ "id": "lernen.selbsteinschaetzung", "bereich": "lernen", "titel": "Lernansicht: Tastatur ␣/1–4", "pwa": ["gradeStudyCard"], "android": "❌", "ios": "prüfen" },

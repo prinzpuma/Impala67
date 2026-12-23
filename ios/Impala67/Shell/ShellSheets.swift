@@ -152,7 +152,7 @@ private struct SearchSheet: View {
 
     /// `actionItems()` in search.js.
     private func actions() -> [Action] {
-        let due = shell.cards.queue?.dueNow.count ?? 0
+        let due = Int(shell.cards.overview?.today.open ?? 0)
         let light = theme == AppTheme.light.rawValue
         return [
             Action(id: "new-page", icon: "plus", label: "Neue Seite") {

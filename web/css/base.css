@@ -82,7 +82,6 @@ button, .tabchip, .row, .deck-row { -webkit-touch-callout: none }   /* kein iPad
 @media (any-pointer: coarse) {
 	.lib-card:hover, .deck-row:hover, .heft-swatch:hover, .blk-calloutdot:hover, .blk-cdot:hover, .grades [data-ankigrade]:hover, .study-reveal-controls [data-ankishowback]:hover { transform: none }
 	.lib-card:active, .deck-row:active { transform: none; background: var(--surface-hover) }
-	.deck-tool { opacity: 1 }
 }
 
 /* Leerer Zustand */

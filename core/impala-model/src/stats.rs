@@ -127,7 +127,7 @@ pub struct StatsData {
     pub per_day: HashMap<String, usize>,
 }
 
-fn card_due(card: &Card) -> Option<Timestamp> {
+pub(crate) fn card_due(card: &Card) -> Option<Timestamp> {
     let due = card.srs()?.get("due")?;
     match due {
         Value::String(s) => Timestamp::parse_iso(s),
@@ -199,6 +199,35 @@ pub fn compute_think_median(telemetry: &[Telemetry]) -> i64 {
     } else {
         0
     }
+}
+
+/// Zeit je Karte ohne eigene Messwerte (etwa 2,5 Karten pro Minute).
+pub const DEFAULT_CARD_MS: f64 = 24_000.0;
+
+/// Übliche Zeit je Karte (Frage bis Bewertung) in ms: Median der letzten 300 Abfragen ohne
+/// Ablenkung und Tippen; bei weniger als 12 Messwerten [`DEFAULT_CARD_MS`].
+pub fn card_pace_ms(telemetry: &[Telemetry]) -> f64 {
+    let flag = |d: &Value, key: &str| d.get(key).and_then(Value::as_bool).unwrap_or(false);
+    let ms = |d: &Value, key: &str| d.get(key).and_then(Value::as_f64).filter(|v| v.is_finite() && *v >= 0.0);
+    let mut vals: Vec<f64> = review_events(telemetry)
+        .into_iter()
+        .rev()
+        .filter(|d| !flag(d, "typed") && !flag(d, "distracted"))
+        .filter_map(|d| Some(ms(d, "thinkMs").filter(|t| *t > 400.0)? + ms(d, "gradeMs")?))
+        .filter(|v| *v < 300_000.0)
+        .take(300)
+        .collect();
+    if vals.len() < 12 {
+        return DEFAULT_CARD_MS;
+    }
+    vals.sort_small_by(f64::total_cmp);
+    vals[vals.len() / 2]
+}
+
+/// Sitzt die Karte sicher (nächster Abstand ab [`REIF_TAGE`] Tagen)?
+pub(crate) fn is_mature(c: &Card) -> bool {
+    let stability = c.srs().and_then(|s| s.get("stability")).and_then(Value::as_f64).unwrap_or(0.0);
+    c.srs_state() == Some("review") && stability >= REIF_TAGE
 }
 
 struct ReviewRow<'a> {
@@ -394,8 +423,7 @@ fn compute_stats_refs(
             bestand.lernen += 1;
         }
 
-        let stability = c.srs().and_then(|s| s.get("stability")).and_then(Value::as_f64).unwrap_or(0.0);
-        if state == "review" && stability >= REIF_TAGE {
+        if is_mature(c) {
             reif += 1;
             entry.reif += 1;
         }

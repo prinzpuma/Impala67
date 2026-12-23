@@ -53,6 +53,7 @@ const APP_FILES = [
 	"./html-escape.js",
 	"./icons.svg",
 	"./anki-stats.js",
+	"./anki-overview.js",
 	"./lernanalyse.js",
 	"./fonts/literata.woff2",
 	"./fonts/literata-italic.woff2",

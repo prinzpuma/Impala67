@@ -1,5 +1,4 @@
 "use strict";
-import { COLLAPSE } from "./collapse.js";
 import { SRS } from "./srs.js";
 import { S, STATE } from "./state.js";
 import { U } from "./util.js";
@@ -8,8 +7,8 @@ import { icon, lead } from "./icons.js";
 import { UI } from "./ui.js";
 import { BUS } from "./event-bus.js";
 import { ANALYSE } from "./lernmuster.js";
-import { statHtml, ankiSec, statsPageHtml } from "./anki-stats.js";
-import { PERF_PROFILER } from "./performance-profiler.js";
+import { ankiSec, statsPageHtml } from "./anki-stats.js";
+import { ankiOverviewHtml, deckTreeHtml } from "./anki-overview.js";
 import { PLATFORM } from "./platform.js";
 import { POPOVERS } from "./popovers.js";
 
@@ -20,7 +19,7 @@ const hydrateImages = (root) => BUS.emit("ui:hydrate-images", root);
 const pad = (id) => BUS.call("controller:badge", id) ?? "";
 
 // render-anki.js — aus render.js ausgelagert (Datei-Split): der komplette Anki-Bereich
-// (Stapel-Baum, Stapel-Liste, Karten-Browser, Statistik mit Heatmap & Retention,
+// (Karten-Browser, Statistik mit Heatmap & Retention,
 // Lern-Ansicht, Karten-Editor). Lädt in index.html direkt nach render.js.
 
 // ---------- Anki-Bereich (🃏-Tab): Stapel / Browser / Statistik / Lernen ----------
@@ -38,94 +37,16 @@ function ankiCardsOf(deck) {
 	return deck ? cards.filter((c) => STATE.deckInTree(c.deck || "Standard", deck)) : cards;
 }
 
-// „Heute gelernt“: nur Karten, die noch im Lernplan sind (nicht ausgesetzt).
-function getCardsReviewedToday(deck) {
-	const t = new Date();
-	const back = t.getHours() < 4 ? 1 : 0;
-	const dayStart = new Date(t.getFullYear(), t.getMonth(), t.getDate() - back, 4).getTime();
-	const reviewedCardIds = new Set();
-	for (const r of (S.reviews || [])) {
-		if (r && r.cardId && r.grade > 0) {
-			const rt = new Date(r.t).getTime();
-			if (Number.isFinite(rt) && rt >= dayStart) {
-				reviewedCardIds.add(r.cardId);
-			}
-		}
-	}
-	return ankiCardsOf(deck).filter((c) => !c.suspended && reviewedCardIds.has(c.id));
-}
-
 // Anki hat für die „für den Moment fertig“-Ansicht KEINEN Hintergrund-Timer und
 // KEINE live tickende Sekunden-Anzeige — das war vorher selbst erfunden und
 // buggy (löste alle ~1 Sekunde einen Re-Render aus, auch wenn die nächste
 // Lernkarte erst in Stunden fällig war). Anki zeigt einfach eine statische
 // „Congratulations“-Meldung; man kommt per erneutem Öffnen des Stapels zurück.
 
-// Aktuell fällige Queue (Learning → Review → New) inkl. Tageslimits
-function ankiDueOf(deck) {
-	return STATE.studySnapshot(deck).dueNow;
-}
 // Study Now aktiv, solange heute noch etwas offen ist (inkl. späterer Learning-Schritte)
 function ankiStudyOpen(deck) {
 	const snap = STATE.studySnapshot(deck);
 	return !snap.done;
-}
-
-// Stapel-Baum für die linke Spalte: Unterstapel per "::"-Namensschema (wie in Anki),
-// ein-/ausklappbar wie der Seitenbaum, mit Fällig/Neu-Zählern und Aktionen je Zeile.
-// „Standard“ erscheint wie jeder andere Stapel (inkl. ⋯ → Löschen); „Alle Stapel“
-// bleibt überflüssig (Lernen über die Stapel-Übersicht).
-function deckTreeHtml() {
-	return PERF_PROFILER.measure("anki.deck-tree", () => {
-		const collapsed = STATE.activeDeckNames().filter((n) => COLLAPSE.isCollapsed("deck:" + n));
-		const entries = STATE.deckTree(collapsed);
-		const rows = entries.map((entry) => {
-			const name = entry.name;
-			const label = entry.label;
-			const depth = entry.depth;
-			const hasKids = entry.hasKids;
-			const isCollapsed = entry.collapsed;
-			const key = "deck:" + name;
-			const due = entry.dueNow;
-			const neu = entry.new;
-			const chevron = hasKids
-				? '<button class="row-chevron' + (isCollapsed ? "" : " open") + '" data-collapse="' + U.esc(key) + '" title="Ein-/Ausklappen">' + icon("chevron-right") + '</button>'
-				: '<span class="row-chevron spacer"></span>';
-			const menuOpen = S.deckMenuOpenName === name && S.deckMenuLocation === "sidebar";
-			const renaming = S.renamingDeck === name;
-			return '<div class="row deck-tree-row' + (S.ankiDeck === name ? " active" : "") + '" draggable="true" data-deck="' + U.esc(name) + '" data-deckopen="' + U.esc(name) + '" style="--row-depth:' + depth + '">' +
-				chevron +
-				(renaming
-					? '<input class="row-rename-input" data-deckrenamename="' + U.esc(name) + '" value="' + U.esc(label) + '" autocomplete="off">'
-					: '<span class="row-title">' + lead("cards") + U.esc(label) + "</span>") +
-				(due ? '<span class="deck-badge due" title="fällig">' + due + "</span>" : "") +
-				(neu ? '<span class="deck-badge" title="neu">' + neu + "</span>" : "") +
-				'<button type="button" class="row-add" draggable="false" data-deckmenu="' + U.esc(name) + '" title="Weitere Optionen">' + icon("dots") + '</button>' +
-				'<button type="button" class="row-add" draggable="false" data-decksub="' + U.esc(name) + '" title="Unterstapel anlegen">' + icon("plus") + '</button>' +
-				(menuOpen ? deckMenuHtml(name) : "") +
-				"</div>";
-		}).join("");
-		return '<div class="ws-head"><span class="ws-name">Stapel</span>' +
-			'<button class="mini" data-decknew="1" title="Neuer Stapel">+</button></div>' +
-			(entries.length ? rows : '<div class="empty small">Noch keine Stapel — mit + einen anlegen</div>');
-	}, {}, 15);
-}
-
-// ⋯-Menü je Stapel (wie das Seiten-⋯): Wiederholen · Bearbeiten · Archiv/Papierkorb.
-// data-deckmenu-panel markiert das Stapel-Popover eindeutig (nicht mit Seiten-⋯ verwechseln).
-function deckMenuHtml(name) {
-	const todayCount = getCardsReviewedToday(name).length;
-	const allCount = ankiCardsOf(name).length;
-	return UI.menu([
-		{ label: "Heute Gelerntes wiederholen", icon: "rotate", hint: todayCount ? String(todayCount) : "", attrs: { "data-deckstudyrepeat": name } },
-		{ label: "Alle Karten wiederholen", icon: "cards", hint: allCount ? String(allCount) : "", attrs: { "data-deckstudyall": name } },
-		"-",
-		{ label: "Umbenennen", icon: "pen", attrs: { "data-deckrename": name } },
-		{ label: "Duplizieren", icon: "copy", attrs: { "data-deckduplicate": name } },
-		"-",
-		{ label: "Archivieren", icon: "archive", attrs: { "data-deckarchive": name } },
-		{ label: "In Papierkorb", icon: "trash", danger: true, attrs: { "data-deckdel": name } },
-	], { cls: "page-menu", attrs: { "data-deckmenu-panel": name } });
 }
 
 function renderAnki(main) {
@@ -135,10 +56,10 @@ function renderAnki(main) {
 		const tbtn = (id, label) => '<button type="button" data-ankitab="' + id + '" class="' + (tab === id ? "active" : "") + '">' + label + "</button>";
 		let html = '<div class="library anki' + (isStudy ? " anki-study-mode" : "") + '">';
 		// Kopf: Titel · Reiter · rechts leise Nebenaktionen und „Neu“ als Hauptaktion mit Menü
-		if (!isStudy) html += '<div class="lib-head"><h1>' + lead("cards") + (S.ankiDeck ? U.esc(S.ankiDeck) : "Karteikarten") + "</h1>" +
+		if (!isStudy) html += '<div class="lib-head"><h1>' + lead("cards") + (S.ankiDeck && tab !== "decks" ? U.esc(S.ankiDeck) : "Karteikarten") + "</h1>" +
 			'<div class="tabs mode-btns">' + tbtn("decks", "Stapel") + tbtn("browser", "Browser") + tbtn("stats", "Statistik") + tbtn("archive", "Archiv") + "</div>" +
 			'<div class="lib-head-actions">' +
-			UI.button("Optionen", { variant: "quiet", icon: "gear", title: "Tageslimits & Leech-Verhalten (Stapel-Optionen)", attrs: { "data-deckconf": S.ankiDeck || "*" } }) +
+			UI.button("Optionen", { variant: "quiet", icon: "gear", title: "Tageslimits & Leech-Verhalten (Stapel-Optionen)", attrs: { "data-deckconf": (tab !== "decks" && S.ankiDeck) || "*" } }) +
 			UI.iconButton("expand", "Vollbild: Seitenleiste und Tab-Leiste aus-/einblenden", { attrs: { "data-ankizen": "1" } }) +
 			'<details class="anki-new"><summary class="is-primary" title="Neue Karte, neuer Stapel, Import oder Export">' + icon("plus", "i-lead") + "Neu" + icon("chevron-down", "anki-new-caret") + "</summary>" +
 			UI.menu([
@@ -151,7 +72,7 @@ function renderAnki(main) {
 			"</details></div></div>";
 		// Alle Tabs teilen EIN Container (Mitte, 1120 px); der Lernmodus braucht die volle Breite.
 		if (isStudy) html += ankiStudyHtml();
-		else html += '<div class="anki-page">' + ({ browser: ankiBrowserHtml, stats: ankiStatsHtml, archive: ankiArchiveHtml }[tab] || ankiDecksHtml)() + "</div>";
+		else html += '<div class="anki-page">' + ({ browser: ankiBrowserHtml, stats: ankiStatsHtml, archive: ankiArchiveHtml }[tab] || ankiOverviewHtml)() + "</div>";
 		html += "</div>";
 		U.morph(main, html);
 		U.renderMath(main);
@@ -172,89 +93,12 @@ function renderAnki(main) {
 		try {
 			let fallback = '<div class="library anki"><div class="lib-head"><h1>' + lead("cards") + 'Karteikarten</h1>' +
 				'<div class="tabs mode-btns"><button type="button" data-ankitab="decks" class="active">Stapel</button></div></div>' +
-				ankiDecksHtml() + '</div>';
+				ankiOverviewHtml() + '</div>';
 			U.morph(main, fallback);
 		} catch (fallbackErr) {
 			main.innerHTML = '<div class="library anki"><div class="empty"><b>Karteikarten-Ansicht wird neu geladen…</b><br><small>' + U.esc(String(err?.message || err)) + '</small><br><br><button data-ankitab="decks" class="primary">Zu den Stapeln</button></div></div>';
 		}
 	}
-}
-
-// Stapel-Übersicht wie Ankis Deck-Liste: hierarchisch eingerückt (Unterstapel per "::"),
-// Zähler inklusive Unterstapel, Lernen/Durchsuchen/Unterstapel je Zeile.
-function ankiDecksHtml() {
-	const collapsed = STATE.activeDeckNames().filter((n) => COLLAPSE.isCollapsed("deck:" + n));
-	const flat = STATE.deckTree(collapsed);
-	const rows = flat.map((entry) => {
-		const d = entry.name;
-		const depth = entry.depth;
-		const hasKids = entry.hasKids;
-		const isCollapsed = entry.collapsed;
-		const label = entry.label;
-		const cardCount = entry.total;
-		const susp = entry.suspended;
-		const cnt = { review: entry.review, learn: entry.learn, neu: entry.new };
-		const open = entry.open;
-		const deckIco = hasKids
-			? '<button class="icon-btn deck-ico deck-collapse" data-collapse="deck:' + U.esc(d) + '" aria-expanded="' + (!isCollapsed) + '" title="Unterstapel ' + (isCollapsed ? "anzeigen" : "ausblenden") + '">' + (isCollapsed ? "▸" : "▾") + "</button>"
-			: '<span class="deck-ico" aria-hidden="true">' + (depth ? "↳" : icon("cards")) + "</span>";
-		return '<div class="card deck-row" style="--deck-depth:' + depth + '">' + deckIco +
-			'<span class="deck-info">' +
-				(S.renamingDeck === d
-					? '<input class="row-rename-input" data-deckrenamename="' + U.esc(d) + '" value="' + U.esc(label) + '" autocomplete="off">'
-					: '<span class="deck-name">' + U.esc(label) + "</span>") +
-			'<span class="deck-meta">' + cardCount + " Karten" + (susp ? " · " + susp + " ausgesetzt" : "") + "</span></span>" +
-			'<span class="deck-counts" title="Fällige Wiederholungen (mit Tageslimit) · offene Lernschritte heute · neue Karten (mit Tageslimit)">' +
-				(cnt.review + cnt.learn + cnt.neu
-					? (cnt.review ? '<b class="cnt-due">' + cnt.review + " fällig</b>" : '<b class="cnt-open">' + (cnt.learn + cnt.neu) + " offen</b>") + "<small>" + cnt.learn + " lernen · " + cnt.neu + " neu</small>"
-					: '<small class="deck-done">✓ fertig für heute</small>') +
-			"</span>" +
-			'<span class="deck-actions">' +
-				'<button class="icon-btn deck-tool" data-ankideckfilter="' + U.esc(d) + '" title="Stapel durchsuchen">' + icon("search") + '</button>' +
-				'<button class="icon-btn deck-tool" data-decksub="' + U.esc(d) + '" title="Unterstapel anlegen">' + icon("plus") + '</button>' +
-				'<button class="icon-btn deck-tool" data-deckarchive="' + U.esc(d) + '" title="Stapel archivieren">' + icon("archive") + '</button>' +
-				// 🗑 Direkt-Löschen — nutzt weiterhin den bestehenden [data-deckdel]-Handler
-				// in app.js (Nachfrage + Soft-Delete via deckTrash).
-				'<button class="icon-btn deck-tool danger" data-deckdel="' + U.esc(d) + '" title="Stapel in den Papierkorb">' + icon("trash") + '</button>' +
-				'<button class="primary deck-study" data-ankistudy="' + U.esc(d) + '" ' + (open ? "" : "disabled") + ">Lernen</button>" +
-				// 🧑‍🏫 Feynman-Modus als eigene Lern-Option je Stapel (Phase 2, beim Start wählbar)
-				'<button class="tonal deck-feyn" data-ankistudy="' + U.esc(d) + '" data-ankifeyn="1" ' + (open ? "" : "disabled") + ' title="Feynman-Modus: erst selbst erklären (tippen oder diktieren), die KI prüft gegen die Rückseite und schlägt die Note vor">' + lead("explain") + 'Feynman</button>' +
-				'<button type="button" class="icon-btn deck-tool" data-deckmenu="' + U.esc(d) + '" title="Weitere Optionen">' + icon("dots") + '</button>' +
-			"</span>" +
-			(S.deckMenuOpenName === d && S.deckMenuLocation === "main" ? deckMenuHtml(d) : "") +
-			"</div>";
-	}).join("");
-	// 🃏 Übersicht v3 wie der Homescreen (home-view.js): ein Satz vorn — die Kartenzahl ist selbst
-	// der Startknopf —, darunter Modi und zwei Kennzahlen, dann die ruhige Stapel-Liste. Dieselben
-	// data-Attribute wie vorher, damit die app.js-Handler unverändert greifen. Styles: css/anki.css.
-	const g = STATE.studySnapshot(null).counts;
-	const openAll = ankiStudyOpen(null);
-	const dis = openAll ? "" : "disabled";
-	// grobe Sessionschätzung: ~2,5 Karten pro Minute, mindestens 1 Minute
-	const minutes = Math.max(1, Math.round(g.total / 2.5));
-	const minText = minutes + (minutes === 1 ? " Minute" : " Minuten");
-	const word = g.total === 1 ? "Karte" : "Karten";
-	const dueTitle = g.review + " Wiederholungen, " + g.learn + " Lernschritte, " + g.neu + " neue Karten";
-	const leadText = !flat.length ? "Lege deinen ersten Stapel an — über „＋ Neu“."
-		: g.total
-			? (openAll ? '<button type="button" class="text-link" data-ankistudy="">' + g.total + " " + word + "</button>" : g.total + " " + word) + " warten auf dich, etwa " + minText + "."
-			: "Für heute ist alles gelernt.";
-	// Modi nur, wenn es etwas zu starten gibt — sonst wären sie tote, ausgegraute Knöpfe
-	const modes = openAll
-		? '<div class="anki-modes">' +
-			'<button type="button" class="tonal" data-ankistudy="" data-ankifeyn="1" title="Alle Stapel im Feynman-Modus: erst in eigenen Worten erklären, dann von der KI prüfen lassen">' + lead("explain") + 'Feynman-Modus</button>' +
-			'<button type="button" class="tonal" data-ankistudy="" data-ankimix="1" title="Fällige Karten aller Stapel gemischt statt Stapel für Stapel — Interleaved Practice festigt das Langzeitgedächtnis">' + lead("shuffle") + 'Gemischt</button>' +
-		"</div>"
-		: "";
-	const dueCard = g.total
-		? statHtml({ tag: "button", cls: "due", label: "Heute fällig", value: g.total + " " + word, note: "etwa " + minText + " · Lernen starten",
-			attrs: 'type="button" data-ankistudy="" ' + dis + ' title="' + U.esc(dueTitle) + '"' })
-		: statHtml({ label: "Heute fällig", value: flat.length ? "✓ Alles gelernt" : "Keine Karten", valueCls: flat.length ? "done" : "",
-			note: flat.length ? "Morgen geht’s weiter" : "Stapel anlegen" });
-	const overview = '<section class="anki-home"><p class="anki-lead">' + leadText + "</p>" + modes +
-		'<div class="anki-stats">' + dueCard + statHtml({ label: "Neue Karten", value: g.neu, note: "im heutigen Tageslimit" }) + "</div></section>";
-	return overview + ankiSec("Deine Stapel") +
-		'<div class="deck-list">' + (rows || '<div class="empty small">Noch keine Stapel — über „＋ Neu“ einen anlegen</div>') + "</div>";
 }
 
 // Karten-Browser: Suche, Stapel-Filter-Chips, sortierbare Spalten, Zeilen-Aktionen.
@@ -329,11 +173,11 @@ function ankiBrowserHtml() {
 function ankiArchiveHtml() {
 	const deckRows = STATE.archivedDeckRoots().map((name) => {
 		const count = Object.values(S.cards).filter((c) => c && !c.trashed && STATE.deckInTree(c.deck || "Standard", name)).length;
-		return '<div class="card deck-row"><span class="deck-ico" aria-hidden="true">' + icon("archive") + '</span>' +
+		return '<div class="card archive-row"><span class="deck-ico" aria-hidden="true">' + icon("archive") + '</span>' +
 			'<span class="deck-info"><span class="deck-name">' + U.esc(name) + '</span><span class="deck-meta">' + count + (count === 1 ? " Karte" : " Karten") + ' inklusive Unterstapel</span></span>' +
 			'<span class="deck-actions"><button class="btn-sm" data-deckunarchive="' + U.esc(name) + '">Wiederherstellen</button></span></div>';
 	}).join("");
-	const cardRows = STATE.orphanArchivedCards().map((card) => '<div class="card deck-row"><span class="deck-ico" aria-hidden="true">' + icon("cards") + '</span>' +
+	const cardRows = STATE.orphanArchivedCards().map((card) => '<div class="card archive-row"><span class="deck-ico" aria-hidden="true">' + icon("cards") + '</span>' +
 		'<span class="deck-info"><span class="deck-name">' + U.esc(String(card.front || "Ohne Vorderseite").slice(0, 100)) + '</span><span class="deck-meta">' + U.esc(card.deck || "Standard") + '</span></span>' +
 		'<span class="deck-actions"><button class="btn-sm" data-ankiunarchive="' + U.esc(card.id) + '">Wiederherstellen</button></span></div>').join("");
 	return ankiSec("Archiv", "Archivierte Karten bleiben erhalten, erscheinen aber nicht beim Lernen, in der aktiven Kartensuche oder im Wissensgraphen.") +
@@ -554,7 +398,7 @@ function openCardEditor(cardId, prefill) {
 	const initBack = c ? c.back : (prefill && prefill.back ? prefill.back : "");
 	const decks = editorDecks();
 	// Vorauswahl: bestehende Karte → ihr Stapel; sonst aktiver Anki-Stapel; sonst erster Eintrag
-	let current = (c && (c.deck || "Standard")) || S.ankiDeck || decks[0] || "Standard";
+	let current = (c && (c.deck || "Standard")) || (prefill && prefill.deck) || S.ankiDeck || decks[0] || "Standard";
 	if (!decks.includes(current)) decks.unshift(current);
 
 	const opts = decks.map((d) =>
@@ -605,11 +449,8 @@ function openCardEditor(cardId, prefill) {
 export const RENDER_ANKI = {
 	ankiDecks,
 	ankiCardsOf,
-	getCardsReviewedToday,
-	ankiDueOf,
 	ankiStudyOpen,
 	deckTreeHtml,
-	deckMenuHtml,
 	renderAnki,
 	openCardEditor,
 	readCardEditorDeck

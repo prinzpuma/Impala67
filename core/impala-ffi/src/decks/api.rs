@@ -91,45 +91,14 @@ impl ImpalaCore {
         state.trashed_deck_roots().into_iter().map(|name| tree_info(state, name)).collect()
     }
 
-    /// Fertiger Stapelbaum: Hierarchie aus "A::B"-Namen, Tiefe, Elternteil, Kurzname,
-    /// aktive Stapel, eingeklappt-Zustand als Eingabe, Zähler je Knoten summiert.
-    pub fn deck_tree(&self, collapsed: Vec<String>, utc_offset_minutes: i32, mix: bool) -> Vec<DeckEntry> {
+    /// Karteikarten-Übersicht in einem Aufruf: der heutige Tag und alle Stapel in Baumreihenfolge
+    /// („Standard“ zuerst, dann manuell, dann alphabetisch). Einklappen: `flatten_decks`.
+    /// `utc_offset_minutes` wie bei `study_queue`.
+    pub fn cards_overview(&self, utc_offset_minutes: i32) -> CardsOverview {
         let inner = self.read();
-        let state = inner.model.state();
-        let now = wall_now();
-        let collapsed_set: std::collections::HashSet<String> = collapsed.into_iter().collect();
-        let entries = state.deck_tree(&collapsed_set, |name| {
-            let mut opts = StudyOptions::with_offset(Some(name), now, i64::from(utc_offset_minutes));
-            opts.mix = mix;
-            opts
-        });
-        entries.into_iter().map(DeckEntry::from).collect()
-    }
-
-    /// Stapel-Übersicht wie der Stapelbaum der PWA: „Standard“ zuerst, dann manuelle Reihenfolge,
-    /// dann alphabetisch; Eltern ohne eigenen Eintrag sind ergänzt. `utc_offset_minutes` wie bei
-    /// `study_queue`.
-    pub fn deck_overview(&self, utc_offset_minutes: i32, mix: bool) -> Vec<DeckOverview> {
-        let inner = self.read();
-        let state = inner.model.state();
-        let now = wall_now();
-        state
-            .deck_overview_entries(|name| {
-                let mut opts = StudyOptions::with_offset(Some(name), now, i64::from(utc_offset_minutes));
-                opts.mix = mix;
-                opts
-            })
-            .into_iter()
-            .map(|e| DeckOverview {
-                order: e.order,
-                total: e.total,
-                suspended: e.suspended,
-                new: e.new,
-                learn: e.learn,
-                review: e.review,
-                name: e.name,
-            })
-            .collect()
+        let opts = StudyOptions::with_offset(None, wall_now(), i64::from(utc_offset_minutes));
+        let o = inner.model.state().cards_overview(&opts, &std::collections::HashSet::new());
+        CardsOverview { today: o.today.into(), decks: o.decks.into_iter().map(DeckEntry::from).collect() }
     }
 
     /// Stapel-Optionen mit Vererbung. `deck`: `None` = die Standardwerte aller Stapel (`"*"`).

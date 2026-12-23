@@ -654,16 +654,15 @@ export const STATE = (() => {
 			eod: new Date(t.getFullYear(), t.getMonth(), day + 1, 4),
 		};
 	}
-	function computeDeckTree(collapsedList, now = new Date()) {
-		const { t, dayStart, eod } = studyDayWindow(now);
-		return Object.freeze(parse(M.deckTree(JSON.stringify(collapsedList), t.getTime(), dayStart.getTime(), eod.getTime(), !!S.ankiMix, OVERLEARN_LOCK)));
+	// Karteikarten-Übersicht aus dem Kern (impala-model overview.rs): { today, decks }.
+	function cardsOverview(collapsed = []) {
+		return snapCached("overview|" + collapsed.join("\u0000"), () => PERF_PROFILER.measure("anki.overview", () => {
+			const { t, dayStart, eod } = studyDayWindow();
+			return Object.freeze(parse(M.cardsOverview(JSON.stringify(collapsed), t.getTime(), dayStart.getTime(), eod.getTime(), OVERLEARN_LOCK)));
+		}, {}, 15));
 	}
-	function deckTree(collapsed = [], now) {
-		const collapsedList = Array.isArray(collapsed) ? collapsed : Array.from(collapsed);
-		if (now !== undefined) return computeDeckTree(collapsedList, now);
-		const key = "tree|" + collapsedList.join("\u0000") + "|" + (S.ankiMix ? 1 : 0);
-		return snapCached(key, () => computeDeckTree(collapsedList));
-	}
+	// Heute gelernte Karten eines Stapels samt Unterstapeln (ohne ausgesetzte).
+	const learnedToday = (deck) => cardsOf(parse(M.learnedToday(deck || undefined, studyDayWindow().dayStart.getTime())));
 	const deckConfOf = (deck) => cardMemo("deckConf|" + (deck || ""), () => Object.freeze(parse(M.deckConf(String(deck || "")))));
 	const pageTitles = () => activePages().map((pg) => pg.title);
 	// Titel → erste nicht gelöschte Seite (Archiv inklusive): [[Wiki-Links]] im Editor.
@@ -799,7 +798,7 @@ export const STATE = (() => {
 		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, searchNotes,
 		pageTexts: () => M.pageTexts(),
 		dueCards, studySnapshot, learningStats, thinkMedian, retentionStats, deckConfOf, backlinksOf, pageHistory,
-		homeAnalysis, computeGoal, patternData, learningTotals, studyDays, activeDeckNames, deckTree, deckLabel, deckParent,
+		homeAnalysis, computeGoal, patternData, learningTotals, studyDays, activeDeckNames, cardsOverview, learnedToday, deckLabel, deckParent,
 		libraryNotionTree: (smart = null, tag = null, query = "") => parse(M.libraryNotionTree(smart || undefined, tag || undefined, String(query || ""))),
 		libraryArchiveTree: (typeFilter = "all", query = "") => parse(M.libraryArchiveTree(String(typeFilter || "all"), String(query || ""))),
 		libraryGnShelf: (folderId = null, filter = "all", query = "") => parse(M.libraryGnShelf(folderId || undefined, String(filter || "all"), String(query || ""))),

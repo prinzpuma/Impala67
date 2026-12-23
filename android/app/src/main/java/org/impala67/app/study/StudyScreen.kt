@@ -1,27 +1,24 @@
 package org.impala67.app.study
 
-import org.impala67.app.study.transfer.CardExportDialog
-import org.impala67.app.study.transfer.CardImportDialog
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,32 +30,24 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.impala67.app.R
 import org.impala67.app.core.ImpalaStore
+import org.impala67.app.study.transfer.CardExportDialog
+import org.impala67.app.study.transfer.CardImportDialog
 import org.impala67.app.ui.components.PanelCard
-import org.impala67.app.ui.components.TintButton
-import org.impala67.app.ui.components.TintLabel
 import org.impala67.app.ui.components.riseIn
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
-import kotlin.math.roundToInt
+import uniffi.impala_ffi.DeckEntry
 
 /**
- * Lernen-Übersicht (`ankiDecksHtml` in web/render-anki.js): ein Satz mit der Kartenzahl als Startknopf,
- * zwei Kennzahlen, darunter die Stapelliste (Unterstapel eingerückt und einklappbar).
+ * Karteikarten-Übersicht (`ankiOverviewHtml` in web/anki-overview.js): der heutige Tag als Karte, darunter
+ * je Hauptstapel eine Karte mit seinen Unterstapeln als Zeilen. Alle Zahlen liefert `cardsOverview` im Kern.
  * [onStudyDeck] startet das Lernen (`null`: alle Stapel), [onBrowse] öffnet den Kartenbrowser.
  * [onStudyMixed] (optional) zeigt „Gemischt“: fällige Karten aller Stapel durcheinander.
  */
@@ -91,69 +80,43 @@ fun StudyScreen(
         Box(modifier.fillMaxSize().background(Impala.colors.panel), contentAlignment = Alignment.Center) { LoadingIndicator() }
         return
     }
-    val entries = flattenDecks(d.decks, collapsed)
-    val open = d.new + d.learn + d.review
+    val hasDecks = d.decks.isNotEmpty()
+    val groups = remember(d, collapsed) { groupByRoot(flattenDecks(d.decks, collapsed)) }
     BoxWithConstraints(modifier.fillMaxSize().background(Impala.colors.panel)) {
         val narrow = maxWidth < 520.dp
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(horizontal = if (narrow) Space.s5 else 40.dp)
+                .padding(horizontal = if (narrow) Space.s4 else 40.dp)
                 .padding(top = if (narrow) Space.s4 else 48.dp, bottom = if (narrow) 48.dp else 80.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Modifier.widthIn(max = 800.dp).fillMaxWidth()) {
-                Lead(d, entries.isNotEmpty(), narrow, { onStudyDeck(null) }, Modifier.riseIn(0))
-                Row(Modifier.padding(top = Space.s4).riseIn(1), horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
-                    if (open > 0 && onStudyMixed != null) {
-                        TintButton(onStudyMixed, strong = false) {
-                            Icon(painterResource(R.drawable.ic_i_shuffle), null, Modifier.size(16.dp))
-                            Text("  Gemischt", fontSize = TextSize.sm, fontWeight = FontWeight.Medium)
-                        }
-                    }
-                    if (open > 0 && onFeynman != null) {
-                        TintButton({ onFeynman(null) }, strong = false) {
-                            Icon(painterResource(R.drawable.ic_i_explain), null, Modifier.size(16.dp))
-                            Text("  Feynman-Modus", fontSize = TextSize.sm, fontWeight = FontWeight.Medium)
-                        }
-                    }
-                    if (onStats != null) {
-                        TintButton(onStats, strong = false) {
-                            Icon(painterResource(R.drawable.ic_i_chart), null, Modifier.size(16.dp))
-                            Text("  Statistik", fontSize = TextSize.sm, fontWeight = FontWeight.Medium)
-                        }
-                    }
-                    if (onArchive != null) {
-                        TintButton(onArchive, strong = false) {
-                            Icon(painterResource(R.drawable.ic_i_archive), null, Modifier.size(16.dp))
-                            Text("  Archiv", fontSize = TextSize.sm, fontWeight = FontWeight.Medium)
-                        }
-                    }
-                    TintButton({ transfer = "import" }, strong = false) {
-                        Icon(painterResource(R.drawable.ic_i_download), null, Modifier.size(16.dp))
-                        Text("  Importieren", fontSize = TextSize.sm, fontWeight = FontWeight.Medium)
-                    }
-                    TintButton({ transfer = "export" }, strong = false) {
-                        Icon(painterResource(R.drawable.ic_i_upload), null, Modifier.size(16.dp))
-                        Text("  Exportieren", fontSize = TextSize.sm, fontWeight = FontWeight.Medium)
-                    }
-                }
-                Stats(d, entries.isNotEmpty(), { onStudyDeck(null) }, Modifier.padding(top = Space.s6).riseIn(1))
+            Column(Modifier.widthIn(max = 860.dp).fillMaxWidth()) {
+                TodayCard(
+                    d.today, hasDecks,
+                    onStudy = { onStudyDeck(null) }, onMixed = onStudyMixed, onFeynman = onFeynman?.let { f -> { f(null) } },
+                    onNewDeck = { dialog = DeckDialog.New }, onImport = { transfer = "import" }, modifier = Modifier.riseIn(0),
+                )
                 Row(
-                    Modifier.fillMaxWidth().padding(top = 40.dp, bottom = Space.s2).riseIn(2),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
+                    Modifier.fillMaxWidth().padding(top = Space.s6, bottom = Space.s1).riseIn(1),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("Deine Stapel", fontSize = TextSize.xs, color = Impala.colors.text2)
-                    TintButton({ dialog = DeckDialog.New }, strong = false) { TintLabel("+ Neuer Stapel", strong = false) }
+                    Text("Stapel", Modifier.weight(1f), fontSize = TextSize.md, fontWeight = FontWeight.SemiBold, color = Impala.colors.text)
+                    onStats?.let { HeadButton(R.drawable.ic_i_chart, "Statistik", it) }
+                    onArchive?.let { HeadButton(R.drawable.ic_i_archive, "Archiv", it) }
+                    NewMenu({ dialog = DeckDialog.New }, { transfer = "import" }, { transfer = "export" })
                 }
-                if (entries.isEmpty()) {
-                    Text("Noch keine Stapel — mit „Neuer Stapel“ einen anlegen", fontSize = TextSize.sm, color = Impala.colors.text2, modifier = Modifier.padding(vertical = Space.s4))
-                }
-                entries.forEachIndexed { i, e ->
-                    DeckRow(
-                        e, narrow, onStudy = { onStudyDeck(e.name) }, onToggle = { vm.toggle(e.name) },
-                        menu = deckMenuActions(e.name, vm, { onBrowse(e.name) }, feynman = onFeynman?.takeIf { e.open }?.let { f -> { f(e.name) } }) { dialog = it },
-                    )
-                    if (i < entries.lastIndex) HorizontalDivider(color = Impala.colors.edgeSoft)
+                Column(Modifier.riseIn(2), verticalArrangement = Arrangement.spacedBy(Space.s3)) {
+                    groups.forEach { rows ->
+                        PanelCard(Modifier.fillMaxWidth()) {
+                            rows.forEachIndexed { i, e ->
+                                if (i > 0) HorizontalDivider(Modifier.padding(start = Space.s4), color = Impala.colors.edgeSoft)
+                                DeckRow(
+                                    e, narrow, onStudy = { onStudyDeck(e.name) }, onToggle = { vm.toggle(e.name) },
+                                    menu = deckMenuActions(e.name, vm, { onBrowse(e.name) }, feynman = onFeynman?.takeIf { e.open }?.let { f -> { f(e.name) } }) { dialog = it },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -162,67 +125,36 @@ fun StudyScreen(
     error?.let { ErrorDialog(it, vm::dismissError) }
 }
 
-/** Ein Satz: „N Karten warten auf dich, etwa M Minuten.“ – die Kartenzahl startet das Lernen. */
-@Composable
-private fun Lead(d: DeckData, hasDecks: Boolean, narrow: Boolean, onStudy: () -> Unit, modifier: Modifier) {
-    val c = Impala.colors
-    val total = d.new + d.learn + d.review
-    val text = buildAnnotatedString {
-        when {
-            !hasDecks -> append("Lege deinen ersten Stapel an.")
-            total > 0 -> {
-                val link = LinkAnnotation.Clickable("study", TextLinkStyles(SpanStyle(color = c.text, textDecoration = TextDecoration.Underline))) { onStudy() }
-                withLink(link) { append(cards(total)) }
-                val min = minutes(total)
-                append(" ${if (total == 1) "wartet" else "warten"} auf dich, etwa $min ${if (min == 1) "Minute" else "Minuten"}.")
-            }
-            else -> withStyle(SpanStyle(color = c.text)) { append("Für heute ist alles gelernt.") }
-        }
-    }
-    Text(text, modifier.widthIn(max = 720.dp), color = c.text2, style = MaterialTheme.typography.headlineMedium.copy(fontSize = if (narrow) 24.sp else 28.sp))
-}
-
-private fun cards(n: Int) = if (n == 1) "1 Karte" else "$n Karten"
-
-/** Grobe Schätzung der PWA: etwa 2,5 Karten pro Minute, mindestens eine Minute. */
-private fun minutes(total: Int) = maxOf(1, (total / 2.5).roundToInt())
-
-/** „Heute fällig“ (Akzent / Grün / leer) und „Neue Karten“ (`.anki-stats`). */
-@Composable
-private fun Stats(d: DeckData, hasDecks: Boolean, onStudy: () -> Unit, modifier: Modifier) {
-    val c = Impala.colors
-    val total = d.new + d.learn + d.review
-    val big = MaterialTheme.typography.displaySmall
-    val pad = androidx.compose.foundation.layout.PaddingValues(horizontal = 22.dp, vertical = 20.dp)
-    Row(modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Space.s4)) {
-        val cell = Modifier.weight(1f).fillMaxHeight()
-        when {
-            total > 0 -> PanelCard(cell, color = c.tint2, border = c.accentBorder, padding = pad, onClick = onStudy) {
-                Small("Heute fällig")
-                Text(cards(total), style = big, color = c.accent)
-                Text("etwa ${minutes(total)} Min · Lernen starten", fontSize = TextSize.sm, color = c.text2)
-            }
-            hasDecks -> PanelCard(cell, color = c.successPanel, padding = pad) {
-                Small("Heute fällig")
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
-                    Icon(painterResource(R.drawable.ic_i_check), null, Modifier.size(18.dp), tint = c.success)
-                    Text("Alles gelernt", style = big, color = c.success, maxLines = 1, autoSize = TextAutoSize.StepBased(minFontSize = 18.sp, maxFontSize = big.fontSize))
-                }
-                Text("Morgen geht's weiter", fontSize = TextSize.sm, color = c.text2)
-            }
-            else -> PanelCard(cell, padding = pad) {
-                Small("Heute fällig")
-                Text("Keine Karten", fontSize = TextSize.md, fontWeight = FontWeight.SemiBold)
-                Text("Stapel anlegen", fontSize = TextSize.sm, color = c.text2)
-            }
-        }
-        PanelCard(cell, padding = pad) {
-            Small("Neue Karten")
-            Text("${d.new}", style = big)
-            Text("im heutigen Tageslimit", fontSize = TextSize.sm, color = c.text2)
-        }
-    }
+/** Hauptstapel mit seinen sichtbaren Unterstapeln je eine Gruppe. */
+private fun groupByRoot(entries: List<DeckEntry>): List<List<DeckEntry>> {
+    val groups = mutableListOf<MutableList<DeckEntry>>()
+    for (e in entries) if (e.depth == 0 || groups.isEmpty()) groups += mutableListOf(e) else groups.last() += e
+    return groups
 }
 
 @Composable
-private fun Small(text: String) = Text(text, fontSize = TextSize.xs, color = Impala.colors.text2)
+private fun HeadButton(icon: Int, label: String, onClick: () -> Unit) {
+    IconButton(onClick, Modifier.size(44.dp)) {
+        Icon(painterResource(icon), label, Modifier.size(20.dp), tint = Impala.colors.text2)
+    }
+}
+
+/** „＋“ (`.anki-new` der PWA): neuer Stapel, Import, Export. */
+@Composable
+private fun NewMenu(onNewDeck: () -> Unit, onImport: () -> Unit, onExport: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        HeadButton(R.drawable.ic_i_plus, "Neu") { open = true }
+        DropdownMenu(open, { open = false }, shape = MaterialTheme.shapes.large) {
+            @Composable
+            fun item(text: String, icon: Int, action: () -> Unit) = DropdownMenuItem(
+                text = { Text(text) },
+                leadingIcon = { Icon(painterResource(icon), null, Modifier.size(18.dp), tint = Impala.colors.text2) },
+                onClick = { open = false; action() },
+            )
+            item("Neuer Stapel", R.drawable.ic_i_plus, onNewDeck)
+            item("Importieren", R.drawable.ic_i_download, onImport)
+            item("Exportieren", R.drawable.ic_i_upload, onExport)
+        }
+    }
+}

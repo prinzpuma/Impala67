@@ -113,6 +113,7 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Änderungskarte „Änderungen anzeigen“ / Seiten-Diff | 🟡 | ❌ |
 | Vollbild-Kopf „✦ Titel“ mit Status | 🟡 | 🟡 |
 | Modellwahl: Favoriten ★, Denkaufwand Automatisch/Reduziert | prüfen | ❌ |
+| Stapelmenü: „Heute Gelerntes wiederholen“ und „Alle Karten wiederholen“ | ❌ | ❌ |
 | Karten: Tabs Stapel/Browser/Statistik/Archiv | 🟡 | 🟡 Kopf/Menü |
 | Speichern verlangt Vorderseite | 🟡 | 🟡 |
 | Lernansicht: Tastatur ␣/1–4 | ❌ | prüfen |

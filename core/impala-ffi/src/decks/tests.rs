@@ -1,7 +1,7 @@
 use super::*;
 
 fn names(core: &ImpalaCore) -> Vec<String> {
-    core.deck_overview(60, false).into_iter().map(|d| d.name).collect()
+    core.cards_overview(60).decks.into_iter().map(|d| d.name).collect()
 }
 
 #[test]
@@ -15,7 +15,7 @@ fn anlegen_umbenennen_verschieben() {
     // Doppeltes Anlegen ändert nichts (deckCreate würde die Reihenfolge verwerfen).
     core.reorder_decks(vec!["Mathe::Analysis".into()]).unwrap();
     core.create_deck("Mathe::Analysis".into()).unwrap();
-    assert_eq!(core.deck_overview(60, false).iter().find(|d| d.name == "Mathe::Analysis").unwrap().order, Some(1000.0));
+    assert_eq!(core.cards_overview(60).decks.iter().find(|d| d.name == "Mathe::Analysis").unwrap().order, Some(1000.0));
 
     assert_eq!(core.rename_deck("Mathe".into(), "Math".into()).unwrap(), "Math");
     assert_eq!(core.cards_in_deck_tree("Math".into(), false).len(), 1);
@@ -66,10 +66,10 @@ fn ueberblick_und_optionen() {
     }
     // Neue Karten sind erst ab ihrem Event-Zeitpunkt fällig.
     std::thread::sleep(std::time::Duration::from_millis(10));
-    let bio = core.deck_overview(60, false).into_iter().find(|d| d.name == "Bio").unwrap();
+    let bio = core.cards_overview(60).decks.into_iter().find(|d| d.name == "Bio").unwrap();
     assert_eq!((bio.total, bio.new), (3, 3));
     core.set_card_suspended(core.cards_in_deck("Bio::Zelle".into())[0].id.clone(), true).unwrap();
-    let bio = core.deck_overview(60, false).into_iter().find(|d| d.name == "Bio").unwrap();
+    let bio = core.cards_overview(60).decks.into_iter().find(|d| d.name == "Bio").unwrap();
     assert_eq!((bio.total, bio.suspended, bio.new), (3, 1, 2));
 
     let base = core.deck_config(None);
@@ -101,7 +101,7 @@ fn stapelbaum_hierarchie_und_eingeklappt() {
     core.create_card("f3".into(), "b3".into(), Some("Informatik".into()), None).unwrap();
 
     // 1. Alle ausgeklappt
-    let tree = core.deck_tree(vec![], 60, false);
+    let tree = core.cards_overview(60).decks;
     let names_depth: Vec<(&str, i32, bool)> = tree.iter().map(|e| (e.name.as_str(), e.depth, e.has_kids)).collect();
     assert_eq!(
         names_depth,
@@ -131,19 +131,19 @@ fn stapelbaum_hierarchie_und_eingeklappt() {
     assert_eq!(analysis.open, analysis.new > 0);
 
     // 2. Mit eingeklapptem Mathe::Analysis
-    let tree2 = core.deck_tree(vec!["Mathe::Analysis".into()], 60, false);
+    let tree2 = flatten_decks(core.cards_overview(60).decks, vec!["Mathe::Analysis".into()]);
     let names2: Vec<&str> = tree2.iter().map(|e| e.name.as_str()).collect();
     assert_eq!(names2, ["Standard", "Informatik", "Mathe", "Mathe::Analysis", "Mathe::LinAlg"]);
     let ana2 = tree2.iter().find(|e| e.name == "Mathe::Analysis").unwrap();
     assert!(ana2.collapsed);
 
     // 3. Mit eingeklapptem Mathe
-    let tree3 = core.deck_tree(vec!["Mathe".into()], 60, false);
+    let tree3 = flatten_decks(core.cards_overview(60).decks, vec!["Mathe".into()]);
     let names3: Vec<&str> = tree3.iter().map(|e| e.name.as_str()).collect();
     assert_eq!(names3, ["Standard", "Informatik", "Mathe"]);
 
     // 4. flatten_decks liefert dieselbe Struktur aus einer flachen Übersicht
-    let overview = core.deck_overview(60, false);
+    let overview = core.cards_overview(60).decks;
     let flat = flatten_decks(overview, vec!["Mathe::Analysis".into()]);
     let flat_names: Vec<&str> = flat.iter().map(|e| e.name.as_str()).collect();
     assert_eq!(flat_names, names2);

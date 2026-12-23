@@ -400,19 +400,11 @@ private struct ReviewDone: View {
     private var lines: [String] {
         if queue.done { return ["Du hast diesen Stapel für heute fertig — keine fälligen Karten und keine offenen Lernschritte mehr."] }
         if queue.finishedForNow {
-            let at = queue.nextLearnAt.flatMap(Self.time)
+            let at = queue.nextLearnAt.flatMap(Deck.time)
             return ["Du hast diesen Stapel für den Moment fertig gelernt.",
                     at.map { "Die nächste Lernkarte ist ab \($0) Uhr wieder dran." } ?? "Lernkarten sind später heute wieder dran."]
         }
         return ["Für diesen Stapel gibt es gerade keine weiteren fälligen Karten zum Lernen."]
-    }
-
-    /// ISO-Zeitpunkt → „HH:mm“.
-    static func time(_ iso: String) -> String? {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        guard let d = f.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return nil }
-        return d.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
     }
 }
 

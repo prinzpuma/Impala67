@@ -27,8 +27,8 @@ pub fn deck_parent(name: &str) -> Option<&str> {
     if p.is_empty() { None } else { Some(p) }
 }
 
-/// Eine Zeile im Stapelbaum mit Kennzahlen.
-#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+/// Eine Zeile im Stapelbaum mit Kennzahlen (berechnet in `overview.rs`).
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeckTreeEntry {
     pub name: String,
@@ -46,6 +46,19 @@ pub struct DeckTreeEntry {
     pub due: u64,
     pub due_now: u64,
     pub open: bool,
+    /// Heute noch offen: Wiederholungen, Lernschritte und neue Karten zusammen.
+    pub today: u64,
+    /// Geschätzte Lernzeit dafür (0 = nichts offen).
+    pub minutes: u64,
+    /// Heute schon gelernte Karten.
+    pub learned_today: u64,
+    /// Kenntnisstand ohne ausgesetzte Karten: nie gelernt, in Lernschritten, im Aufbau, sicher.
+    pub stock_new: u64,
+    pub stock_learning: u64,
+    pub stock_young: u64,
+    pub stock_mature: u64,
+    /// In wie vielen Lerntagen nach heute wieder etwas ansteht (`None`: nichts geplant).
+    pub next_in_days: Option<u32>,
     pub order: Option<f64>,
 }
 
@@ -278,76 +291,6 @@ impl State {
         });
         names
     }
-
-    /// Berechnet die flache Stapel-Übersicht mit Kennzahlen je Knoten in einem Durchlauf (O(C + D·Tiefe)).
-    pub fn deck_overview_entries(
-        &self,
-        study_opts_fn: impl Fn(&str) -> crate::study::StudyOptions<'_>,
-    ) -> Vec<DeckTreeEntry> {
-        let names = self.active_deck_names(None);
-        let all_counts = self.deck_tree_counts(&names, study_opts_fn);
-
-        let mut totals: HashMap<&str, (u64, u64)> = HashMap::with_capacity(names.len());
-        for c in self.cards.values() {
-            if c.is_trashed() || self.is_card_archived(c) {
-                continue;
-            }
-            let susp = u64::from(c.is_suspended());
-            let d = c.deck_name();
-            let mut cur = (!d.is_empty()).then_some(d);
-            while let Some(anc) = cur {
-                let e = totals.entry(anc).or_default();
-                e.0 += 1;
-                e.1 += susp;
-                cur = deck_parent(anc);
-            }
-        }
-
-        names
-            .into_iter()
-            .zip(all_counts)
-            .map(|(name, (counts, done))| {
-                let (total, suspended) = totals.get(name.as_str()).copied().unwrap_or((0, 0));
-                let new_cnt = counts.new as u64;
-                let learn_cnt = counts.learn as u64;
-                let learn_now_cnt = counts.learn_now as u64;
-                let review_cnt = counts.review as u64;
-                let due = review_cnt + learn_cnt;
-                let due_now = review_cnt + learn_now_cnt;
-                let open = !done;
-                let label = deck_label(&name).to_owned();
-                let parent = deck_parent(&name).map(str::to_owned);
-                let order = self.decks.get(&name).and_then(|d| d.order);
-                DeckTreeEntry {
-                    name,
-                    label,
-                    parent,
-                    depth: 0,
-                    has_kids: false,
-                    collapsed: false,
-                    total,
-                    suspended,
-                    new: new_cnt,
-                    learn: learn_cnt,
-                    learn_now: learn_now_cnt,
-                    review: review_cnt,
-                    due,
-                    due_now,
-                    open,
-                    order,
-                }
-            })
-            .collect()
-    }
-
-    /// Berechnet den vollständigen Stapelbaum mit Kennzahlen je Knoten und klappt Äste ein.
-    pub fn deck_tree(
-        &self,
-        collapsed: &HashSet<String>,
-        study_opts_fn: impl Fn(&str) -> crate::study::StudyOptions<'_>,
-    ) -> Vec<DeckTreeEntry> {
-        flatten_tree_entries(self.deck_overview_entries(study_opts_fn), collapsed)
-    }
 }
 
 #[cfg(test)]
@@ -379,19 +322,11 @@ mod tests {
             name: name.to_owned(),
             label: deck_label(name).to_owned(),
             parent: deck_parent(name).map(str::to_owned),
-            depth: 0,
-            has_kids: false,
-            collapsed: false,
             total: 1,
-            suspended: 0,
             new: 1,
-            learn: 0,
-            learn_now: 0,
-            review: 0,
-            due: 0,
-            due_now: 0,
             open: true,
             order,
+            ..Default::default()
         };
 
         let entries = vec![
@@ -528,7 +463,7 @@ mod tests {
         }
 
         let collapsed: HashSet<String> = ["Fach2::Kapitel1".to_owned()].into_iter().collect();
-        let tree = st.deck_tree(&collapsed, |d| StudyOptions::with_offset(Some(d), now, 60));
+        let tree = st.cards_overview(&StudyOptions::with_offset(None, now, 60), &collapsed).decks;
 
         // 1. Korrektheit: jeder Knoten im Baum stimmt exakt mit einzelnem `study_snapshot` überein.
         for e in &tree {
@@ -551,13 +486,13 @@ mod tests {
         let t0 = Instant::now();
         let mut checksum = 0u64;
         for _ in 0..20 {
-            let t = st.deck_tree(&collapsed, |d| StudyOptions::with_offset(Some(d), now, 60));
+            let t = st.cards_overview(&StudyOptions::with_offset(None, now, 60), &collapsed).decks;
             checksum += t.iter().map(|e| e.total + e.due).sum::<u64>();
         }
         let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
         assert!(checksum > 0);
         eprintln!(
-            "deck_tree (80 decks, 4000 cards, 2000 reviews): 20 runs = {elapsed_ms:.2} ms ({:.2} ms/run)",
+            "cards_overview (80 decks, 4000 cards, 2000 reviews): 20 runs = {elapsed_ms:.2} ms ({:.2} ms/run)",
             elapsed_ms / 20.0
         );
     }

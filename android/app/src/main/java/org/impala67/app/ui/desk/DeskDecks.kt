@@ -59,7 +59,7 @@ import uniffi.impala_ffi.DeckEntry
 
 /**
  * Stapelbaum der Seitenleiste (Modus „Karten“, `deckTreeHtml` in der PWA): Unterstapel eingerückt und
- * einklappbar, Zähler für fällige und neue Karten. Antippen öffnet die Lernansicht des Stapels; ⋯ oder Halten
+ * einklappbar, Zähler für heute offene Karten. Antippen öffnet die Lernansicht des Stapels; ⋯ oder Halten
  * öffnet das Stapelmenü, Halten und Ziehen sortiert (davor/danach, nur unter Geschwistern) oder hängt den
  * Stapel unter einen anderen (Mitte) bzw. nach oben (freie Fläche) – wie das Stapel-Ziehen in app-sidebar-events.js.
  * Daten und Einklapp-Zustand kommen aus [StudyViewModel], wie in der Lernen-Übersicht.
@@ -163,8 +163,7 @@ private fun DeckTreeRow(
             color = if (active) c.text else c.text2, fontSize = TextSize.base,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
-        if (e.due > 0uL) CountBadge("${e.due}", c.accent)
-        if (e.new > 0uL) CountBadge("${e.new}", c.success)
+        if (e.today > 0uL) CountBadge("${e.today}", c.accent)
         Box {
             RowButton(R.drawable.ic_i_dots, "Weitere Optionen") { menuOpen = true }
             DeckMenu(e.name, menuOpen, { menuOpen = false }, menu)
@@ -172,7 +171,7 @@ private fun DeckTreeRow(
     }
 }
 
-/** Stapel-⋯-Menü (`deckMenuHtml` in render-anki.js); „Standard“ lässt sich weder umbenennen noch löschen. */
+/** Stapel-⋯-Menü (`deckMenuHtml` in anki-overview.js); „Standard“ lässt sich weder umbenennen noch löschen. */
 @Composable
 private fun DeckMenu(name: String, open: Boolean, close: () -> Unit, a: DeckMenuActions) {
     val standard = name == DEFAULT_DECK
@@ -187,7 +186,7 @@ private fun DeckMenu(name: String, open: Boolean, close: () -> Unit, a: DeckMenu
     }
 }
 
-/** Zähler-Pille (`.deck-badge`): Fällige in Akzent, neue in Erfolgsfarbe, je mit leichter Tönung. */
+/** Zähler-Pille (`.deck-badge`): heute offene Karten mit leichter Tönung. */
 @Composable
 private fun CountBadge(text: String, color: Color) {
     Box(

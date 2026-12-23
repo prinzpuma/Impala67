@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -27,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -41,7 +40,7 @@ import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
 import uniffi.impala_ffi.DeckEntry
 
-/** Was das ⋯-Menü eines Stapels auslösen kann (`deckMenuHtml` in render-anki.js). */
+/** Was das ⋯-Menü eines Stapels auslösen kann (`deckMenuHtml` in anki-overview.js). */
 data class DeckMenuActions(
     val browse: () -> Unit,
     val subdeck: () -> Unit,
@@ -54,38 +53,42 @@ data class DeckMenuActions(
     val feynman: (() -> Unit)? = null,
 )
 
-/** Stapel-Zeile (`.deck-row`): Auf-/Zuklappen, Name mit Kartenzahl, Zähler, „Lernen“, ⋯-Menü. */
+/**
+ * Stapel-Zeile (`deckRowHtml` in anki-overview.js): Name, Kenntnisstand als Balken, heute offene Karten mit
+ * Dauer, ⋯-Menü. Antippen lernt den Stapel; ist nichts offen, zeigt es seine Karten.
+ */
 @Composable
 fun DeckRow(e: DeckEntry, compact: Boolean, onStudy: () -> Unit, onToggle: () -> Unit, menu: DeckMenuActions) {
     val c = Impala.colors
+    val sub = e.depth > 0
     Row(
-        Modifier.fillMaxWidth().padding(start = (e.depth * 22).dp).clip(MaterialTheme.shapes.medium)
-            .clickable(enabled = e.open, onClick = onStudy).defaultMinSize(minHeight = 60.dp).padding(vertical = Space.s1),
+        Modifier.fillMaxWidth().clickable(onClickLabel = if (e.open) "Lernen" else "Karten ansehen", onClick = if (e.open) onStudy else menu.browse)
+            .defaultMinSize(minHeight = if (sub) 56.dp else 68.dp)
+            .padding(start = Space.s2 + (maxOf(0, e.depth - 1) * 20).dp, top = Space.s1, bottom = Space.s1),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Chevron(e, onToggle)
-        Column(Modifier.weight(1f).padding(end = Space.s2)) {
-            Text(e.label, fontSize = TextSize.md, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Box(Modifier.width(36.dp)) { if (e.hasKids) Chevron(e, onToggle) }
+        Column(Modifier.weight(1f).padding(end = Space.s3)) {
             Text(
-                cardsText(e.total.toInt()) + if (e.suspended > 0uL) " · ${e.suspended} ausgesetzt" else "",
+                e.label, fontSize = if (sub) TextSize.base else TextSize.md, fontWeight = if (sub) FontWeight.Medium else FontWeight.SemiBold,
+                color = c.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                (if (e.total > 0uL) cardsText(e.total.toInt()) else "Noch leer") + if (e.suspended > 0uL) " · ${e.suspended} ausgesetzt" else "",
                 fontSize = TextSize.xs, color = c.text2, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
+            if (compact && e.total > e.suspended) StackBar(stockParts(e), 4.dp, Modifier.fillMaxWidth().padding(top = Space.s1))
         }
-        Counts(e)
-        if (!compact && e.open) TintButton(onStudy, Modifier.padding(start = Space.s2)) { TintLabel("Lernen") }
+        if (!compact && e.total > e.suspended) StackBar(stockParts(e), 6.dp, Modifier.width(140.dp))
+        Today(e, Modifier.widthIn(min = 64.dp).padding(start = Space.s2))
+        if (!compact && !sub && e.open) TintButton(onStudy, Modifier.padding(start = Space.s3)) { TintLabel("Lernen") }
         DeckMenu(e.name, menu)
     }
 }
 
-private fun cardsText(n: Int) = if (n == 1) "1 Karte" else "$n Karten"
-
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun Chevron(e: DeckEntry, onToggle: () -> Unit) {
-    if (!e.hasKids) {
-        Box(Modifier.width(Space.s2))
-        return
-    }
     val turn by animateFloatAsState(if (e.collapsed) 0f else 90f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "chevron")
     IconButton(onToggle, modifier = Modifier.size(36.dp), shapes = IconButtonDefaults.shapes()) {
         Icon(
@@ -95,19 +98,18 @@ private fun Chevron(e: DeckEntry, onToggle: () -> Unit) {
     }
 }
 
-/** Fällige Wiederholungen oder offene Karten groß, darunter „lernen · neu“; sonst „fertig für heute“. */
+/** Heute offene Karten mit Dauer; sonst, wann der Stapel wieder dran ist (`deckToday`). */
 @Composable
-private fun Counts(e: DeckEntry) {
+private fun Today(e: DeckEntry, modifier: Modifier) {
     val c = Impala.colors
-    Column(horizontalAlignment = Alignment.End) {
-        if (e.open) {
-            if (e.review > 0uL) Text("${e.review} fällig", fontSize = TextSize.base, fontWeight = FontWeight.Bold, color = c.accent)
-            else Text("${e.learn + e.new} offen", fontSize = TextSize.base, fontWeight = FontWeight.SemiBold)
-            Text("${e.learn} lernen · ${e.new} neu", fontSize = TextSize.xs2, color = c.text2)
-        } else {
+    Column(modifier, horizontalAlignment = Alignment.End) {
+        if (e.today > 0uL) {
+            Text("${e.today}", fontSize = if (e.depth > 0) TextSize.md else TextSize.lg, fontWeight = FontWeight.SemiBold, color = c.text)
+            Text(if (e.open) "${e.minutes} Min." else "später", fontSize = TextSize.xs, color = c.text2)
+        } else if (e.total > 0uL) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
                 Icon(painterResource(R.drawable.ic_i_check), null, Modifier.size(12.dp), tint = c.success)
-                Text("fertig für heute", fontSize = TextSize.xs2, color = c.success)
+                Text(nextDayText(e.nextInDays) ?: "fertig", fontSize = TextSize.xs, color = c.text2)
             }
         }
     }

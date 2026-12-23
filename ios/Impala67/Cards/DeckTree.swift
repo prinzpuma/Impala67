@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Stapelbaum der Seitenleiste (Pille „Karten“, `deckTreeHtml` der PWA, `DeskDecks.kt`): Unterstapel
-/// eingerückt und einklappbar, Zähler für fällige (Akzent) und neue Karten (Grün). Antippen lernt den
+/// eingerückt und einklappbar, Zähler für heute offene Karten. Antippen lernt den
 /// Stapel, Halten öffnet das Stapelmenü (`deckMenuHtml`).
 struct DeckTree: View {
     @Environment(ImpalaStore.self) private var store
@@ -10,7 +10,7 @@ struct DeckTree: View {
 
     var body: some View {
         let cards = shell.cards
-        let entries = DeckEntry.flatten(cards.overview, collapsed: cards.collapsed)
+        let entries = cards.entries
         let activeDeck = shell.cardsOpen ? cards.view.deck : nil
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 1) {
@@ -94,8 +94,7 @@ private struct DeckTreeRow<MenuContent: View>: View {
                 .foregroundStyle(active ? Impala.text : Impala.text2)
                 .lineLimit(1)
             Spacer(minLength: 0)
-            if entry.due > 0 { CountBadge(value: entry.due, color: Impala.accent) }
-            if entry.new > 0 { CountBadge(value: entry.new, color: Impala.success) }
+            if entry.today > 0 { CountBadge(value: entry.today, color: Impala.accent) }
         }
         .padding(.trailing, 4)
         .treeRowLayout(depth: Int(entry.depth))
@@ -133,7 +132,7 @@ struct CountBadge: View {
     }
 }
 
-/// Stapelmenü (`deckMenuHtml` in render-anki.js); „Standard“ lässt sich weder umbenennen noch löschen.
+/// Stapelmenü (`deckMenuHtml` in anki-overview.js); „Standard“ lässt sich weder umbenennen noch löschen.
 struct DeckMenuItems: View {
     let name: String
     @Environment(ImpalaStore.self) private var store

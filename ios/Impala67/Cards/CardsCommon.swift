@@ -58,6 +58,19 @@ enum Deck {
     static var utcOffset: Int32 { Int32(TimeZone.current.secondsFromGMT() / 60) }
 
     static func cardsText(_ n: Int) -> String { n == 1 ? "1 Karte" : "\(n) Karten" }
+
+    /// ISO-Zeitpunkt → „HH:mm“.
+    static func time(_ iso: String) -> String? {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        guard let d = f.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return nil }
+        return d.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+    }
+
+    /// Nächster Termin: „morgen“, „in 3 Tagen“ (nil: nichts geplant).
+    static func nextDay(_ days: UInt32?) -> String? {
+        days.map { $0 == 1 ? "morgen" : "in \($0) Tagen" }
+    }
 }
 
 /// Ortszeit für Tagesgrenzen im Kern: Versatz je Zeitpunkt (Sommer-/Winterzeit des jeweiligen Datums).
@@ -73,8 +86,8 @@ extension DeckEntry: Identifiable {
     public var id: String { name }
 
     /// Unterstapel direkt unter ihrem Eltern-Stapel; die Reihenfolge bestimmt der Kern.
-    static func flatten(_ overview: [DeckOverview], collapsed: Set<String>) -> [DeckEntry] {
-        flattenDecks(overview: overview, collapsed: Array(collapsed))
+    static func flatten(_ decks: [DeckEntry], collapsed: Set<String>) -> [DeckEntry] {
+        flattenDecks(decks: decks, collapsed: Array(collapsed))
     }
 }
 
@@ -112,24 +125,20 @@ final class CardsModel {
     var feynman = false
     /// Fehlertext des Kerns (z. B. Name schon vergeben).
     var error: String?
-    /// Stapel mit Zählern und die heutige Lernschlange (alle Stapel). Einmal je Kartenänderung im
-    /// Hintergrund gelesen ([refresh]) und von Stapelbaum, Übersicht und Suche geteilt.
-    private(set) var overview: [DeckOverview] = []
-    private(set) var queue: StudyQueue?
+    /// Der heutige Tag und alle Stapel mit fertigen Kennzahlen aus dem Kern. Einmal je Kartenänderung
+    /// im Hintergrund gelesen ([refresh]) und von Stapelbaum, Übersicht und Suche geteilt.
+    private(set) var overview: CardsOverview?
 
-    /// Heute offene Karten aller Stapel (neu + lernen + wiederholen).
-    var openCount: Int { queue.map { Int($0.new + $0.learn + $0.review) } ?? 0 }
+    /// Sichtbare Stapelzeilen (eingeklappte Äste entfallen).
+    var entries: [DeckEntry] { DeckEntry.flatten(overview?.decks ?? [], collapsed: collapsed) }
 
-    /// Stapel und Lernschlange neu lesen, ohne den Hauptthread auf die Kern-Sperre warten zu lassen.
+    /// Übersicht neu lesen, ohne den Hauptthread auf die Kern-Sperre warten zu lassen.
     func refresh(core: ImpalaCore) async {
-        let (overview, queue) = await Task.detached(priority: .userInitiated) {
-            let offset = Deck.utcOffset
-            return (core.deckOverview(utcOffsetMinutes: offset, mix: false),
-                    core.studyQueue(deck: nil, utcOffsetMinutes: offset, mix: false))
+        let overview = await Task.detached(priority: .userInitiated) {
+            core.cardsOverview(utcOffsetMinutes: Deck.utcOffset)
         }.value
         guard !Task.isCancelled else { return }
         self.overview = overview
-        self.queue = queue
     }
 
     func toggle(_ name: String) {

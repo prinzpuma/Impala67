@@ -1836,8 +1836,6 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
-
-
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2255,6 +2253,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_cards_in_deck(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_cards_in_deck_tree(
 ): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_cards_overview(
+): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_chat(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_chats(
@@ -2292,10 +2292,6 @@ fun uniffi_impala_ffi_checksum_method_impalacore_create_workspace(
 fun uniffi_impala_ffi_checksum_method_impalacore_daily_notes(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_deck_config(
-): Short
-fun uniffi_impala_ffi_checksum_method_impalacore_deck_overview(
-): Short
-fun uniffi_impala_ffi_checksum_method_impalacore_deck_tree(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_decks(
 ): Short
@@ -2963,6 +2959,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_cards_in_deck(`ptr`: Pointer,`deck`: 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_cards_in_deck_tree(`ptr`: Pointer,`deck`: RustBuffer.ByValue,`includeTrashed`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_cards_overview(`ptr`: Pointer,`utcOffsetMinutes`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_chat(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_chats(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -3000,10 +2998,6 @@ fun uniffi_impala_ffi_fn_method_impalacore_create_workspace(`ptr`: Pointer,`name
 fun uniffi_impala_ffi_fn_method_impalacore_daily_notes(`ptr`: Pointer,`prefix`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_deck_config(`ptr`: Pointer,`deck`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_method_impalacore_deck_overview(`ptr`: Pointer,`utcOffsetMinutes`: Int,`mix`: Byte,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_method_impalacore_deck_tree(`ptr`: Pointer,`collapsed`: RustBuffer.ByValue,`utcOffsetMinutes`: Int,`mix`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_decks(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3479,7 +3473,7 @@ fun uniffi_impala_ffi_fn_func_embedding_model_key(`model`: RustBuffer.ByValue,un
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_embedding_setup(`core`: Pointer,`modelDir`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_func_flatten_decks(`overview`: RustBuffer.ByValue,`collapsed`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+fun uniffi_impala_ffi_fn_func_flatten_decks(`decks`: RustBuffer.ByValue,`collapsed`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_format_duration(`minutes`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3908,7 +3902,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_embedding_setup() != 54402.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_func_flatten_decks() != 50954.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_func_flatten_decks() != 64907.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_format_duration() != 3183.toShort()) {
@@ -4394,6 +4388,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_cards_in_deck_tree() != 51692.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_cards_overview() != 2495.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_chat() != 63079.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4449,12 +4446,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_deck_config() != 55764.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_deck_overview() != 63645.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_deck_tree() != 62951.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_decks() != 11748.toShort()) {
@@ -9845,6 +9836,13 @@ public interface ImpalaCoreInterface {
     fun `cardsInDeckTree`(`deck`: kotlin.String, `includeTrashed`: kotlin.Boolean): List<CardInfo>
     
     /**
+     * Karteikarten-Übersicht in einem Aufruf: der heutige Tag und alle Stapel in Baumreihenfolge
+     * („Standard“ zuerst, dann manuell, dann alphabetisch). Einklappen: `flatten_decks`.
+     * `utc_offset_minutes` wie bei `study_queue`.
+     */
+    fun `cardsOverview`(`utcOffsetMinutes`: kotlin.Int): CardsOverview
+    
+    /**
      * Ein Chat mit allen Nachrichten.
      */
     fun `chat`(`id`: kotlin.String): ChatData?
@@ -9941,19 +9939,6 @@ public interface ImpalaCoreInterface {
      * Stapel-Optionen mit Vererbung. `deck`: `None` = die Standardwerte aller Stapel (`"*"`).
      */
     fun `deckConfig`(`deck`: kotlin.String?): DeckConfig
-    
-    /**
-     * Stapel-Übersicht wie der Stapelbaum der PWA: „Standard“ zuerst, dann manuelle Reihenfolge,
-     * dann alphabetisch; Eltern ohne eigenen Eintrag sind ergänzt. `utc_offset_minutes` wie bei
-     * `study_queue`.
-     */
-    fun `deckOverview`(`utcOffsetMinutes`: kotlin.Int, `mix`: kotlin.Boolean): List<DeckOverview>
-    
-    /**
-     * Fertiger Stapelbaum: Hierarchie aus "A::B"-Namen, Tiefe, Elternteil, Kurzname,
-     * aktive Stapel, eingeklappt-Zustand als Eingabe, Zähler je Knoten summiert.
-     */
-    fun `deckTree`(`collapsed`: List<kotlin.String>, `utcOffsetMinutes`: kotlin.Int, `mix`: kotlin.Boolean): List<DeckEntry>
     
     /**
      * Stapel außerhalb von Papierkorb und Archiv, mit Kartenzahl.
@@ -11259,6 +11244,23 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
+     * Karteikarten-Übersicht in einem Aufruf: der heutige Tag und alle Stapel in Baumreihenfolge
+     * („Standard“ zuerst, dann manuell, dann alphabetisch). Einklappen: `flatten_decks`.
+     * `utc_offset_minutes` wie bei `study_queue`.
+     */override fun `cardsOverview`(`utcOffsetMinutes`: kotlin.Int): CardsOverview {
+            return FfiConverterTypeCardsOverview.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_cards_overview(
+        it, FfiConverterInt.lower(`utcOffsetMinutes`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Ein Chat mit allen Nachrichten.
      */override fun `chat`(`id`: kotlin.String): ChatData? {
             return FfiConverterOptionalTypeChatData.lift(
@@ -11547,39 +11549,6 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_deck_config(
         it, FfiConverterOptionalString.lower(`deck`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Stapel-Übersicht wie der Stapelbaum der PWA: „Standard“ zuerst, dann manuelle Reihenfolge,
-     * dann alphabetisch; Eltern ohne eigenen Eintrag sind ergänzt. `utc_offset_minutes` wie bei
-     * `study_queue`.
-     */override fun `deckOverview`(`utcOffsetMinutes`: kotlin.Int, `mix`: kotlin.Boolean): List<DeckOverview> {
-            return FfiConverterSequenceTypeDeckOverview.lift(
-    callWithPointer {
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_deck_overview(
-        it, FfiConverterInt.lower(`utcOffsetMinutes`),FfiConverterBoolean.lower(`mix`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Fertiger Stapelbaum: Hierarchie aus "A::B"-Namen, Tiefe, Elternteil, Kurzname,
-     * aktive Stapel, eingeklappt-Zustand als Eingabe, Zähler je Knoten summiert.
-     */override fun `deckTree`(`collapsed`: List<kotlin.String>, `utcOffsetMinutes`: kotlin.Int, `mix`: kotlin.Boolean): List<DeckEntry> {
-            return FfiConverterSequenceTypeDeckEntry.lift(
-    callWithPointer {
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_deck_tree(
-        it, FfiConverterSequenceString.lower(`collapsed`),FfiConverterInt.lower(`utcOffsetMinutes`),FfiConverterBoolean.lower(`mix`),_status)
 }
     }
     )
@@ -16532,6 +16501,119 @@ public object FfiConverterTypeCardTotals: FfiConverterRustBuffer<CardTotals> {
 
 
 /**
+ * Karteikarten-Übersicht: der heutige Tag und alle Stapel (ausgeklappt).
+ */
+data class CardsOverview (
+    var `today`: CardsToday, 
+    var `decks`: List<DeckEntry>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCardsOverview: FfiConverterRustBuffer<CardsOverview> {
+    override fun read(buf: ByteBuffer): CardsOverview {
+        return CardsOverview(
+            FfiConverterTypeCardsToday.read(buf),
+            FfiConverterSequenceTypeDeckEntry.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CardsOverview) = (
+            FfiConverterTypeCardsToday.allocationSize(value.`today`) +
+            FfiConverterSequenceTypeDeckEntry.allocationSize(value.`decks`)
+    )
+
+    override fun write(value: CardsOverview, buf: ByteBuffer) {
+            FfiConverterTypeCardsToday.write(value.`today`, buf)
+            FfiConverterSequenceTypeDeckEntry.write(value.`decks`, buf)
+    }
+}
+
+
+
+/**
+ * Der heutige Lerntag über alle Stapel.
+ */
+data class CardsToday (
+    var `phase`: CardsPhase, 
+    /**
+     * Heute noch offen (`review + learn + new`).
+     */
+    var `open`: kotlin.ULong, 
+    var `review`: kotlin.ULong, 
+    var `learn`: kotlin.ULong, 
+    var `new`: kotlin.ULong, 
+    /**
+     * Heute schon gelernte Karten.
+     */
+    var `learned`: kotlin.ULong, 
+    /**
+     * Geschätzte Lernzeit für `open` nach dem eigenen Tempo.
+     */
+    var `minutes`: kotlin.ULong, 
+    /**
+     * Nächster Lernschritt heute (ISO), für die Pause.
+     */
+    var `nextLearnAt`: kotlin.String?, 
+    /**
+     * In wie vielen Lerntagen nach heute wieder etwas ansteht.
+     */
+    var `nextInDays`: kotlin.UInt?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCardsToday: FfiConverterRustBuffer<CardsToday> {
+    override fun read(buf: ByteBuffer): CardsToday {
+        return CardsToday(
+            FfiConverterTypeCardsPhase.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterOptionalString.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CardsToday) = (
+            FfiConverterTypeCardsPhase.allocationSize(value.`phase`) +
+            FfiConverterULong.allocationSize(value.`open`) +
+            FfiConverterULong.allocationSize(value.`review`) +
+            FfiConverterULong.allocationSize(value.`learn`) +
+            FfiConverterULong.allocationSize(value.`new`) +
+            FfiConverterULong.allocationSize(value.`learned`) +
+            FfiConverterULong.allocationSize(value.`minutes`) +
+            FfiConverterOptionalString.allocationSize(value.`nextLearnAt`) +
+            FfiConverterOptionalUInt.allocationSize(value.`nextInDays`)
+    )
+
+    override fun write(value: CardsToday, buf: ByteBuffer) {
+            FfiConverterTypeCardsPhase.write(value.`phase`, buf)
+            FfiConverterULong.write(value.`open`, buf)
+            FfiConverterULong.write(value.`review`, buf)
+            FfiConverterULong.write(value.`learn`, buf)
+            FfiConverterULong.write(value.`new`, buf)
+            FfiConverterULong.write(value.`learned`, buf)
+            FfiConverterULong.write(value.`minutes`, buf)
+            FfiConverterOptionalString.write(value.`nextLearnAt`, buf)
+            FfiConverterOptionalUInt.write(value.`nextInDays`, buf)
+    }
+}
+
+
+
+/**
  * Was sich seit der letzten Meldung geändert hat. `*_all`: die ganze Sammlung neu lesen.
  */
 data class Changes (
@@ -17503,13 +17585,32 @@ data class DeckEntry (
      */
     var `open`: kotlin.Boolean, 
     /**
+     * Heute noch offen (`review + learn + new`).
+     */
+    var `today`: kotlin.ULong, 
+    /**
+     * Geschätzte Lernzeit für `today` (0 = nichts offen).
+     */
+    var `minutes`: kotlin.ULong, 
+    /**
+     * Heute schon gelernte Karten.
+     */
+    var `learnedToday`: kotlin.ULong, 
+    /**
+     * Kenntnisstand ohne ausgesetzte Karten: nie gelernt, in Lernschritten, im Aufbau, sicher.
+     */
+    var `stockNew`: kotlin.ULong, 
+    var `stockLearning`: kotlin.ULong, 
+    var `stockYoung`: kotlin.ULong, 
+    var `stockMature`: kotlin.ULong, 
+    /**
+     * In wie vielen Lerntagen nach heute wieder etwas ansteht (`None`: nichts geplant).
+     */
+    var `nextInDays`: kotlin.UInt?, 
+    /**
      * Manuelle Reihenfolge (`reorder_decks`), `None` = alphabetisch.
      */
-    var `order`: kotlin.Double?, 
-    /**
-     * Eingebettete Übersicht für direkte Kompatibilität (`entry.deck.xxx`).
-     */
-    var `deck`: DeckOverview
+    var `order`: kotlin.Double?
 ) {
     
     companion object
@@ -17536,8 +17637,15 @@ public object FfiConverterTypeDeckEntry: FfiConverterRustBuffer<DeckEntry> {
             FfiConverterULong.read(buf),
             FfiConverterULong.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterOptionalUInt.read(buf),
             FfiConverterOptionalDouble.read(buf),
-            FfiConverterTypeDeckOverview.read(buf),
         )
     }
 
@@ -17557,8 +17665,15 @@ public object FfiConverterTypeDeckEntry: FfiConverterRustBuffer<DeckEntry> {
             FfiConverterULong.allocationSize(value.`due`) +
             FfiConverterULong.allocationSize(value.`dueNow`) +
             FfiConverterBoolean.allocationSize(value.`open`) +
-            FfiConverterOptionalDouble.allocationSize(value.`order`) +
-            FfiConverterTypeDeckOverview.allocationSize(value.`deck`)
+            FfiConverterULong.allocationSize(value.`today`) +
+            FfiConverterULong.allocationSize(value.`minutes`) +
+            FfiConverterULong.allocationSize(value.`learnedToday`) +
+            FfiConverterULong.allocationSize(value.`stockNew`) +
+            FfiConverterULong.allocationSize(value.`stockLearning`) +
+            FfiConverterULong.allocationSize(value.`stockYoung`) +
+            FfiConverterULong.allocationSize(value.`stockMature`) +
+            FfiConverterOptionalUInt.allocationSize(value.`nextInDays`) +
+            FfiConverterOptionalDouble.allocationSize(value.`order`)
     )
 
     override fun write(value: DeckEntry, buf: ByteBuffer) {
@@ -17577,8 +17692,15 @@ public object FfiConverterTypeDeckEntry: FfiConverterRustBuffer<DeckEntry> {
             FfiConverterULong.write(value.`due`, buf)
             FfiConverterULong.write(value.`dueNow`, buf)
             FfiConverterBoolean.write(value.`open`, buf)
+            FfiConverterULong.write(value.`today`, buf)
+            FfiConverterULong.write(value.`minutes`, buf)
+            FfiConverterULong.write(value.`learnedToday`, buf)
+            FfiConverterULong.write(value.`stockNew`, buf)
+            FfiConverterULong.write(value.`stockLearning`, buf)
+            FfiConverterULong.write(value.`stockYoung`, buf)
+            FfiConverterULong.write(value.`stockMature`, buf)
+            FfiConverterOptionalUInt.write(value.`nextInDays`, buf)
             FfiConverterOptionalDouble.write(value.`order`, buf)
-            FfiConverterTypeDeckOverview.write(value.`deck`, buf)
     }
 }
 
@@ -17614,76 +17736,6 @@ public object FfiConverterTypeDeckInfo: FfiConverterRustBuffer<DeckInfo> {
     override fun write(value: DeckInfo, buf: ByteBuffer) {
             FfiConverterString.write(value.`name`, buf)
             FfiConverterULong.write(value.`cards`, buf)
-    }
-}
-
-
-
-/**
- * Eine Zeile der Stapel-Übersicht.
- */
-data class DeckOverview (
-    /**
-     * Voller Name; Unterstapel als `"Eltern::Kind"`.
-     */
-    var `name`: kotlin.String, 
-    /**
-     * Manuelle Reihenfolge (`reorder_decks`), `None` = alphabetisch.
-     */
-    var `order`: kotlin.Double?, 
-    /**
-     * Aktive Karten im Stapel samt Unterstapeln.
-     */
-    var `total`: kotlin.ULong, 
-    /**
-     * Davon ausgesetzt.
-     */
-    var `suspended`: kotlin.ULong, 
-    /**
-     * Heute zu lernen (Tageslimits eingerechnet), Stapel samt Unterstapeln.
-     */
-    var `new`: kotlin.ULong, 
-    var `learn`: kotlin.ULong, 
-    var `review`: kotlin.ULong
-) {
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeDeckOverview: FfiConverterRustBuffer<DeckOverview> {
-    override fun read(buf: ByteBuffer): DeckOverview {
-        return DeckOverview(
-            FfiConverterString.read(buf),
-            FfiConverterOptionalDouble.read(buf),
-            FfiConverterULong.read(buf),
-            FfiConverterULong.read(buf),
-            FfiConverterULong.read(buf),
-            FfiConverterULong.read(buf),
-            FfiConverterULong.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: DeckOverview) = (
-            FfiConverterString.allocationSize(value.`name`) +
-            FfiConverterOptionalDouble.allocationSize(value.`order`) +
-            FfiConverterULong.allocationSize(value.`total`) +
-            FfiConverterULong.allocationSize(value.`suspended`) +
-            FfiConverterULong.allocationSize(value.`new`) +
-            FfiConverterULong.allocationSize(value.`learn`) +
-            FfiConverterULong.allocationSize(value.`review`)
-    )
-
-    override fun write(value: DeckOverview, buf: ByteBuffer) {
-            FfiConverterString.write(value.`name`, buf)
-            FfiConverterOptionalDouble.write(value.`order`, buf)
-            FfiConverterULong.write(value.`total`, buf)
-            FfiConverterULong.write(value.`suspended`, buf)
-            FfiConverterULong.write(value.`new`, buf)
-            FfiConverterULong.write(value.`learn`, buf)
-            FfiConverterULong.write(value.`review`, buf)
     }
 }
 
@@ -23183,6 +23235,53 @@ public object FfiConverterTypeCardStage: FfiConverterRustBuffer<CardStage> {
     override fun allocationSize(value: CardStage) = 4UL
 
     override fun write(value: CardStage, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * Wie es heute weitergeht.
+ */
+
+enum class CardsPhase {
+    
+    /**
+     * Noch keine Karten.
+     */
+    EMPTY,
+    /**
+     * Jetzt etwas zu lernen.
+     */
+    OPEN,
+    /**
+     * Pause: später heute kommen noch Lernschritte.
+     */
+    WAITING,
+    /**
+     * Für heute fertig.
+     */
+    DONE;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCardsPhase: FfiConverterRustBuffer<CardsPhase> {
+    override fun read(buf: ByteBuffer) = try {
+        CardsPhase.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: CardsPhase) = 4UL
+
+    override fun write(value: CardsPhase, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }
@@ -29164,34 +29263,6 @@ public object FfiConverterSequenceTypeDeckInfo: FfiConverterRustBuffer<List<Deck
 /**
  * @suppress
  */
-public object FfiConverterSequenceTypeDeckOverview: FfiConverterRustBuffer<List<DeckOverview>> {
-    override fun read(buf: ByteBuffer): List<DeckOverview> {
-        val len = buf.getInt()
-        return List<DeckOverview>(len) {
-            FfiConverterTypeDeckOverview.read(buf)
-        }
-    }
-
-    override fun allocationSize(value: List<DeckOverview>): ULong {
-        val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeDeckOverview.allocationSize(it) }.sum()
-        return sizeForLength + sizeForItems
-    }
-
-    override fun write(value: List<DeckOverview>, buf: ByteBuffer) {
-        buf.putInt(value.size)
-        value.iterator().forEach {
-            FfiConverterTypeDeckOverview.write(it, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
 public object FfiConverterSequenceTypeDeckRowRecord: FfiConverterRustBuffer<List<DeckRowRecord>> {
     override fun read(buf: ByteBuffer): List<DeckRowRecord> {
         val len = buf.getInt()
@@ -31466,12 +31537,12 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
-         * Stapel-Übersicht in hierarchische Tiefenreihenfolge bringen; eingeklappte Äste entfallen.
-         */ fun `flattenDecks`(`overview`: List<DeckOverview>, `collapsed`: List<kotlin.String>): List<DeckEntry> {
+         * Stapel aus `cards_overview` neu einklappen, ohne die Kennzahlen neu zu berechnen.
+         */ fun `flattenDecks`(`decks`: List<DeckEntry>, `collapsed`: List<kotlin.String>): List<DeckEntry> {
             return FfiConverterSequenceTypeDeckEntry.lift(
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_flatten_decks(
-        FfiConverterSequenceTypeDeckOverview.lower(`overview`),FfiConverterSequenceString.lower(`collapsed`),_status)
+        FfiConverterSequenceTypeDeckEntry.lower(`decks`),FfiConverterSequenceString.lower(`collapsed`),_status)
 }
     )
     }

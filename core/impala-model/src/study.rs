@@ -338,29 +338,10 @@ impl State {
         }
     }
 
-    /// Zähler und `done` für viele Stapel auf einmal (für [`State::deck_tree`]): wertet Karten,
+    /// Zähler und `done` für viele Stapel auf einmal (für [`State::cards_overview`]): wertet Karten,
     /// Reviews und Tageslimits genau einmal in O(C + D·Tiefe) aus und summiert je Teilbaum auf.
-    pub(crate) fn deck_tree_counts<'a>(
-        &'a self,
-        decks: &[String],
-        study_opts_fn: impl Fn(&str) -> StudyOptions<'_>,
-    ) -> Vec<(StudyCounts, bool)> {
-        let all_opts: Vec<StudyOptions<'_>> = decks.iter().map(|d| study_opts_fn(d)).collect();
-        let Some(first) = all_opts.first() else { return Vec::new() };
-        let same_window = all_opts.iter().all(|o| {
-            (o.now, o.day_start, o.day_end, o.overlearn_lock)
-                == (first.now, first.day_start, first.day_end, first.overlearn_lock)
-        });
-        if !same_window {
-            return all_opts
-                .iter()
-                .map(|o| {
-                    let s = self.study_snapshot(o);
-                    (s.counts, s.done)
-                })
-                .collect();
-        }
-
+    /// `o.deck` spielt keine Rolle.
+    pub(crate) fn deck_tree_counts(&self, decks: &[String], o: &StudyOptions<'_>) -> Vec<(StudyCounts, bool)> {
         #[derive(Default, Clone, Copy)]
         struct Bucket {
             learn_due: usize,
@@ -381,13 +362,12 @@ impl State {
             }
         }
 
-        let t_iso = Value::from(first.now.to_iso());
-        let eod_iso = Value::from(first.day_end.to_iso());
-        let ahead_iso = Value::from(first.now.add_millis(LEARN_AHEAD_MS).to_iso());
-        let ReviewUsage { used_new, used_rev, fresh } =
-            self.collect_review_usage(first.day_start, first.now, first.overlearn_lock);
+        let t_iso = Value::from(o.now.to_iso());
+        let eod_iso = Value::from(o.day_end.to_iso());
+        let ahead_iso = Value::from(o.now.add_millis(LEARN_AHEAD_MS).to_iso());
+        let ReviewUsage { used_new, used_rev, fresh } = self.collect_review_usage(o.day_start, o.now, o.overlearn_lock);
 
-        let mut per_deck: HashMap<&'a str, Bucket> = HashMap::new();
+        let mut per_deck: HashMap<&str, Bucket> = HashMap::new();
         for c in self.cards.values() {
             if c.is_trashed() || self.is_card_archived(c) || c.is_suspended() || !c.srs().is_some_and(js::truthy) {
                 continue;
@@ -401,7 +381,7 @@ impl State {
                     } else if js::value_lt(&t_iso, d) && js::value_lt(d, &eod_iso) {
                         let b = per_deck.entry(deck).or_default();
                         b.learn_waiting += 1;
-                        if le(d, &ahead_iso) && (!first.overlearn_lock || !fresh.contains(c.id())) {
+                        if le(d, &ahead_iso) && (!o.overlearn_lock || !fresh.contains(c.id())) {
                             b.ahead_free += 1;
                         }
                     }
@@ -413,8 +393,7 @@ impl State {
         }
 
         // Tageslimits gelten je eigenem Stapel der Karte und sind unabhängig vom abgefragten Elternstapel.
-        let mut total_all = Bucket::default();
-        let mut subtree: HashMap<&'a str, Bucket> = HashMap::with_capacity(per_deck.len() * 2);
+        let mut subtree: HashMap<&str, Bucket> = HashMap::with_capacity(per_deck.len() * 2);
         for (deck, mut b) in per_deck {
             if b.raw_rev > 0 || b.raw_new > 0 {
                 let conf = self.deck_conf(deck);
@@ -439,7 +418,6 @@ impl State {
                     }
                 }
             }
-            total_all.add_counts(b);
             let mut cur = (!deck.is_empty()).then_some(deck);
             while let Some(anc) = cur {
                 subtree.entry(anc).or_default().add_counts(b);
@@ -447,13 +425,10 @@ impl State {
             }
         }
 
-        all_opts
-            .into_iter()
-            .map(|o| {
-                let b = match o.deck {
-                    None => total_all,
-                    Some(d) => subtree.get(d).copied().unwrap_or_default(),
-                };
+        decks
+            .iter()
+            .map(|d| {
+                let b = subtree.get(d.as_str()).copied().unwrap_or_default();
                 let (counts, _, done) =
                     finalize_counts(b.learn_due, b.learn_waiting, b.limited_rev, b.limited_new, b.ahead_free);
                 (counts, done)
@@ -608,13 +583,13 @@ mod tests {
         let names = st.active_deck_names(None);
         for overlearn_lock in [true, false] {
             for mix in [false, true] {
-                let fast = st.deck_tree_counts(&names, |name| make_opts(name, now, overlearn_lock, mix));
+                let fast = st.deck_tree_counts(&names, &make_opts("", now, overlearn_lock, mix));
                 assert_eq!(fast.len(), names.len());
                 for (name, (counts, done)) in names.iter().zip(&fast) {
                     let snap = st.study_snapshot(&make_opts(name, now, overlearn_lock, mix));
                     assert_eq!((*counts, *done), (snap.counts, snap.done), "deck={name}");
                 }
-                let tree = st.deck_tree(&HashSet::new(), |name| make_opts(name, now, overlearn_lock, mix));
+                let tree = st.cards_overview(&make_opts("", now, overlearn_lock, mix), &HashSet::new()).decks;
                 for entry in tree {
                     let snap = st.study_snapshot(&make_opts(&entry.name, now, overlearn_lock, mix));
                     assert_eq!(entry.new, snap.counts.new as u64);
@@ -624,13 +599,6 @@ mod tests {
                     assert_eq!(entry.open, !snap.done);
                 }
             }
-        }
-
-        // Fallback bei abweichenden Optionen je Stapel
-        let fallback = st.deck_tree_counts(&names, |name| make_opts(name, now, name == "Mathe::LinAlg", false));
-        for (name, (counts, done)) in names.iter().zip(&fallback) {
-            let snap = st.study_snapshot(&make_opts(name, now, name == "Mathe::LinAlg", false));
-            assert_eq!((*counts, *done), (snap.counts, snap.done));
         }
     }
 }
