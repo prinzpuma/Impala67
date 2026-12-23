@@ -51,8 +51,8 @@ pub struct Touched {
     pub decks: bool,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub grades: bool,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub learning_sessions: bool,
+    #[serde(skip_serializing_if = "Ids::is_none")]
+    pub learning_sessions: Ids,
     #[serde(skip_serializing_if = "Ids::is_none")]
     pub chat_sessions: Ids,
     #[serde(skip_serializing_if = "std::ops::Not::not")]
@@ -103,7 +103,7 @@ pub fn touched(ev: &LogEvent, state: &State) -> Touched {
             t.closed_pages = id.map(|i| state.page_subtree(i)).unwrap_or_default();
         }
         "pageRestore" | "pageUnarchive" => t.pages = Ids::All,
-        "learningSessionUpsert" | "learningSessionDelete" => t.learning_sessions = true,
+        "learningSessionUpsert" | "learningSessionDelete" => t.learning_sessions = Ids::one(id),
         "teleEvent" => t.telemetry = true,
         "gradeAdd" | "gradeDelete" => t.grades = true,
         "cardCreate" | "cardRestore" => {

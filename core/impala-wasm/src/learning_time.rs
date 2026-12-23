@@ -1,10 +1,12 @@
 //! Lernzeit-Logik (`web/lernzeit.js`, `web/home-view.js`) für die PWA als WASM.
 
 use impala_model::learning_time::{self, LearningSessionData};
+use impala_model::learning_totals::recent_study_days;
 use serde_json::Value;
 use wasm_bindgen::prelude::*;
 
 use crate::js::{browser_zone, from_js, to_js};
+use crate::model::ModelCore;
 
 /// Intervall-Vereinigung: Vereinigt überlappende Zeitabschnitte (Wanduhrzeit).
 #[wasm_bindgen(js_name = lzMergedSeconds)]
@@ -14,33 +16,33 @@ pub fn lz_merged_seconds(sessions: &JsValue) -> Result<f64, JsError> {
     Ok(learning_time::merged_seconds(&list) as f64)
 }
 
-/// Gruppiert Sitzungen nach Kalendertag (lokal nach Beginn der Sitzung).
-#[wasm_bindgen(js_name = lzTotalsByDay)]
-pub fn lz_totals_by_day(sessions: &JsValue, live: &JsValue) -> Result<JsValue, JsError> {
-    let val = from_js(sessions).map_err(|e| JsError::new(&e))?;
-    let list: Vec<LearningSessionData> = serde_json::from_value(val).map_err(|e| JsError::new(&e.to_string()))?;
-    let live_data: Option<LearningSessionData> = if live.is_null() || live.is_undefined() {
-        None
-    } else {
-        let lv = from_js(live).map_err(|e| JsError::new(&e))?;
-        serde_json::from_value(lv).ok()
-    };
-    let totals = learning_time::totals_by_day(&list, live_data.as_ref(), &browser_zone());
-    Ok(to_js(&serde_json::to_value(totals).unwrap_or(Value::Null)))
+/// Laufende Sitzung des Trackers (`currentAsSession`) oder keine.
+fn live_session(live: &JsValue) -> Option<LearningSessionData> {
+    if live.is_null() || live.is_undefined() {
+        return None;
+    }
+    from_js(live).ok().and_then(|v| serde_json::from_value(v).ok())
 }
 
-/// Lernphasen der letzten `count` Tage: `[{ day, minutes, phases: [{ start, end, minutes, subject }] }]`.
-#[wasm_bindgen(js_name = lzStudyDays)]
-pub fn lz_study_days(sessions: &JsValue, live: &JsValue, now_ms: f64, count: u32) -> Result<JsValue, JsError> {
-    let val = from_js(sessions).map_err(|e| JsError::new(&e))?;
-    let list: Vec<LearningSessionData> = serde_json::from_value(val).map_err(|e| JsError::new(&e.to_string()))?;
-    let live_data: Option<LearningSessionData> = if live.is_null() || live.is_undefined() {
-        None
-    } else {
-        from_js(live).ok().and_then(|v| serde_json::from_value(v).ok())
-    };
-    let days = learning_time::study_days(&list, live_data.as_ref(), now_ms as i64, count, &browser_zone());
-    Ok(to_js(&serde_json::to_value(days).unwrap_or(Value::Null)))
+#[wasm_bindgen]
+impl ModelCore {
+    /// Sekunden je Kalendertag `{ "JJJJ-MM-TT": s }`; gerechnet werden nur geänderte Tage.
+    #[wasm_bindgen(js_name = learningTotals)]
+    pub fn learning_totals(&mut self, live: &JsValue, now_ms: f64) -> JsValue {
+        let live = live_session(live);
+        let sessions = &self.m.state().learning_sessions;
+        let totals = self.day_totals.read(sessions, live.as_ref(), now_ms as i64, &browser_zone());
+        to_js(&serde_json::to_value(totals).unwrap_or(Value::Null))
+    }
+
+    /// Lernphasen der letzten `count` Tage: `[{ day, minutes, phases: [{ start, end, minutes, subject }] }]`.
+    #[wasm_bindgen(js_name = studyDays)]
+    pub fn study_days(&self, live: &JsValue, now_ms: f64, count: u32) -> JsValue {
+        let live = live_session(live);
+        let sessions = &self.m.state().learning_sessions;
+        let days = recent_study_days(sessions, live.as_ref(), now_ms as i64, count, &browser_zone());
+        to_js(&serde_json::to_value(days).unwrap_or(Value::Null))
+    }
 }
 
 /// Die 7 Tage der Woche (Mo–So) als Sekunden-Array.

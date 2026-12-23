@@ -12,7 +12,9 @@
 //! Die Regel steht hier und in [`crate::diff::Shadow`] und hängt nur von der Reihenfolge im Log ab:
 //! Alle Geräte kommen so zum selben Ergebnis.
 
-use crate::doc::{HeftPage, compose_page_text};
+use serde_json::Value;
+
+use crate::doc::{HeftPage, Image, PAGE_H, PAGE_W, compose_page_text};
 use crate::json::radix36;
 use crate::ops::HeftOp;
 
@@ -135,8 +137,26 @@ impl Fnv {
     }
 }
 
+/// Bilder der Seite, deren Text noch zu lesen ist (ohne `ocr`): Seitenhintergrund, als Scan
+/// markierte Bilder und ältere Scans ohne Markierung – einziges, seitenfüllendes Bild ohne Striche.
+pub fn open_scans(page: &HeftPage) -> impl Iterator<Item = &Image> {
+    const EDGE: f64 = 1.0;
+    let fills = |start: Option<f64>, size: Option<f64>, full: f64| match (start, size) {
+        (Some(a), Some(len)) => a <= EDGE && full - (a + len) <= EDGE,
+        _ => false,
+    };
+    let old_scan = move |im: &Image| {
+        page.strokes.is_empty() && page.images.len() == 1 && (fills(im.x, im.w, PAGE_W) || fills(im.y, im.h, PAGE_H))
+    };
+    let images = page.images.iter().filter(move |im| im.extra.get("scan") == Some(&Value::Bool(true)) || old_scan(im));
+    let open = |im: &&Image| im.ocr.is_none() && im.r#ref.as_deref().is_some_and(|r| !r.is_empty());
+    page.background.iter().chain(images).filter(open)
+}
+
 #[cfg(test)]
 mod tests {
+    use serde_json::json;
+
     use super::*;
     use crate::doc::{Point, Stroke};
 
@@ -219,5 +239,26 @@ mod tests {
         let op = ocr_op(&p, "", "android", None).unwrap();
         apply(&mut p, op);
         assert!(!needs_ocr(&p, "android") && needs_ocr(&p, "apple"));
+    }
+
+    #[test]
+    fn offene_scans() {
+        let ids = |v: Value| open_scans(&HeftPage::from_value(v)).map(|i| i.id.clone()).collect::<Vec<_>>();
+        let img = |id: &str, w: f64| json!({ "id": id, "ref": "r", "x": 0, "y": 5, "w": w, "h": 10 });
+        let with = |mut v: Value, k: &str, x: Value| {
+            v[k] = x;
+            v
+        };
+        let stroke = json!([{ "id": "s", "pts": [[1, 1, 0.5], [2, 2, 0.5]] }]);
+        // Hintergrund immer, auch neben Strichen; schon gelesen oder ohne Bilddaten nie
+        assert_eq!(ids(json!({ "id": "p", "bg": img("b", 10.0), "strokes": stroke })), ["b"]);
+        assert!(ids(json!({ "id": "p", "bg": with(img("b", 10.0), "ocr", json!("")) })).is_empty());
+        assert!(ids(json!({ "id": "p", "images": [with(img("a", PAGE_W), "ref", json!(""))] })).is_empty());
+        // Markierter Scan immer; ohne Markierung nur allein, seitenfüllend und strichlos
+        let scan = with(img("a", 10.0), "scan", json!(true));
+        assert_eq!(ids(json!({ "id": "p", "images": [scan, img("c", PAGE_W)], "strokes": stroke })), ["a"]);
+        assert_eq!(ids(json!({ "id": "p", "images": [img("a", PAGE_W)] })), ["a"]);
+        assert!(ids(json!({ "id": "p", "images": [img("a", 10.0)] })).is_empty());
+        assert!(ids(json!({ "id": "p", "images": [img("a", PAGE_W)], "strokes": stroke })).is_empty());
     }
 }

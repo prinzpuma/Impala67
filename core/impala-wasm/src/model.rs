@@ -8,6 +8,7 @@
 use std::collections::HashMap;
 
 use impala_model::conflict::{self, Conflict, ConflictKind, ImportContext, PageInfo, Resolution, ResolveError, Row};
+use impala_model::learning_totals::DayTotals;
 use impala_model::query::{page_history, sort_key_of};
 use impala_model::search::NoteSearch;
 use impala_model::study::StudyOptions;
@@ -266,6 +267,7 @@ struct HeftMetaJs {
 pub struct ModelCore {
     pub(crate) m: Model,
     pub(crate) search: NoteSearch,
+    pub(crate) day_totals: DayTotals,
     load: Option<Prefetched>,
 }
 
@@ -279,7 +281,7 @@ impl Default for ModelCore {
 impl ModelCore {
     #[wasm_bindgen(constructor)]
     pub fn new() -> ModelCore {
-        ModelCore { m: Model::new(), search: NoteSearch::new(), load: None }
+        ModelCore { m: Model::new(), search: NoteSearch::new(), day_totals: DayTotals::default(), load: None }
     }
 
     // ---- Start ---------------------------------------------------------------------------
@@ -746,47 +748,16 @@ impl ModelCore {
         text(&refs)
     }
 
-    /// Übersicht aller Hefte für den Handschrift-Index, ohne Punkte:
-    /// `[{ pageId, pages: [{ id, strokes, ocrText, images: [{ id, ref, scan, ocr, x, y, w, h }], bg }] }]`
-    /// (`strokes`: Anzahl; `ocr`: nur vorhanden, wenn das Bild schon erkannt ist).
-    #[wasm_bindgen(js_name = heftIndexSummary)]
-    pub fn heft_index_summary(&self) -> String {
-        let out: Vec<Value> = self
-            .m
-            .state()
-            .hefte
-            .iter()
-            .map(|(id, doc)| {
-                let pages: Vec<Value> = doc
-                    .pages
-                    .iter()
-                    .map(|p| {
-                        let summary = |im: &impala_heft::Image| {
-                            let mut o = match serde_json::to_value(im) {
-                                Ok(Value::Object(o)) => o,
-                                _ => Object::new(),
-                            };
-                            o.remove("src");
-                            if o.contains_key("ocr") {
-                                o.insert("ocr".into(), Value::Bool(true));
-                            }
-                            Value::Object(o)
-                        };
-                        let images: Vec<Value> = p.images.iter().map(summary).collect();
-                        json!({
-                            "id": p.id,
-                            "strokes": p.strokes.len(),
-                            "ocrText": p.ocr_text,
-                            "ocrSrc": p.ocr_src,
-                            "ocrKey": p.ocr_key,
-                            "contentKey": impala_heft::ocr::content_key(p),
-                            "needsOcr": impala_heft::ocr::needs_ocr(p, "pwa"),
-                            "images": images,
-                            "bg": p.background.as_ref().map(summary),
-                        })
-                    })
-                    .collect();
-                json!({ "pageId": id, "pages": pages })
+    /// Offene Scan-Aufgaben aller Hefte (Bilder ohne erkannten Text, [`impala_heft::ocr::open_scans`]):
+    /// `[{ pageId, pageIdx, pageKey, imageId }]`.
+    #[wasm_bindgen(js_name = heftOpenScans)]
+    pub fn heft_open_scans(&self) -> String {
+        let hefte = self.m.state().hefte.iter();
+        let out: Vec<Value> = hefte
+            .flat_map(|(id, doc)| doc.pages.iter().enumerate().map(move |(i, page)| (id, i, page)))
+            .flat_map(|(id, i, page)| {
+                impala_heft::ocr::open_scans(page)
+                    .map(move |im| json!({ "pageId": id, "pageIdx": i, "pageKey": page.id, "imageId": im.id }))
             })
             .collect();
         Value::Array(out).to_string()

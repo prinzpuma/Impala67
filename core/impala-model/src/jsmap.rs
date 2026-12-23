@@ -76,6 +76,20 @@ impl<V> JsMap<V> {
     }
 }
 
+impl<V> JsMap<V> {
+    /// Schlüssel, deren Eintrag seit `old` (einer früheren Kopie dieser Tabelle) neu, geändert oder
+    /// entfernt ist. Vergleicht nur Zeiger; ohne Änderung kostet das nichts.
+    pub fn changed_since(&self, old: &JsMap<V>) -> Vec<String> {
+        if Shared::ptr_eq(&self.map, &old.map) {
+            return Vec::new();
+        }
+        let same = |a: &Shared<V>, b: Option<&Shared<V>>| b.is_some_and(|b| Shared::ptr_eq(a, b));
+        let changed = self.map.iter().filter(|(k, v)| !same(v, old.map.get(*k)));
+        let removed = old.map.iter().filter(|(k, _)| !self.map.contains_key(*k));
+        changed.chain(removed).map(|(k, _)| k.clone()).collect()
+    }
+}
+
 impl<V: Clone> JsMap<V> {
     /// Eintrag zum Ändern (kopiert ihn, falls ein Schnappschuss ihn noch hält).
     pub fn get_mut(&mut self, key: &str) -> Option<&mut V> {

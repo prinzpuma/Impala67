@@ -364,7 +364,7 @@ pub fn heft_hit_object(
     let txts: Vec<impala_heft::object_edit::ObjFrame> =
         txts_v.as_array().map(|arr| arr.iter().map(obj_frame_from).collect()).unwrap_or_default();
     Ok(match impala_heft::object_edit::hit_object(&imgs, &txts, x, y, page_h, tap) {
-        Some((kind, index)) => out(&json!({
+        Some((kind, index)) => out(json!({
             "kind": match kind {
                 impala_heft::object_edit::ObjKind::Image => "image",
                 impala_heft::object_edit::ObjKind::Text => "text",
@@ -414,7 +414,7 @@ pub fn heft_drag_object(
         _ => impala_heft::object_edit::ObjGrip::Move,
     };
     let out_f = impala_heft::object_edit::drag_object(f, k, g, dx, dy, page_h);
-    Ok(out(&json!({ "x": out_f.x, "y": out_f.y, "w": out_f.w, "h": out_f.h })))
+    Ok(out(json!({ "x": out_f.x, "y": out_f.y, "w": out_f.w, "h": out_f.h })))
 }
 
 // ---------- Lasso ----------
@@ -571,7 +571,7 @@ pub fn heft_copy_lasso(page: &JsValue, selection: &JsValue) -> Result<JsValue, J
     let sel_v: Value = value(selection)?;
     let sel = selection_from_value(&sel_v);
     Ok(match impala_heft::edit::copy_selection(&pg, &sel) {
-        Some(clip) => out(&clip.to_value()),
+        Some(clip) => out(clip.to_value()),
         None => JsValue::NULL,
     })
 }
@@ -591,7 +591,7 @@ pub fn heft_paste_lasso(
     let mut next = || uid.call0(&JsValue::NULL).ok().and_then(|v| v.as_string()).unwrap_or_default();
     let center = cx.zip(cy).map(|(x, y)| [x, y]);
     let (ops, sel, bounds) = impala_heft::edit::paste_clipboard(page_id, page_h, &clip, center, &mut next);
-    Ok(out(&json!({
+    Ok(out(json!({
         "ops": ops,
         "selection": { "strokes": sel.strokes, "images": sel.images, "texts": sel.texts },
         "bounds": bounds,
@@ -813,7 +813,7 @@ impl HeftUndoStack {
     fn step(&mut self, doc: &JsValue, is_redo: bool) -> Result<JsValue, JsError> {
         let doc = doc_from(doc)?;
         match self.inner.step(&doc, is_redo) {
-            Some(s) => Ok(out(&serde_json::json!({
+            Some(s) => Ok(out(serde_json::json!({
                 "ops": s.ops,
                 "structural": s.structural,
                 "touchedPages": s.touched_pages,

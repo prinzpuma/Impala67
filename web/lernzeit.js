@@ -51,9 +51,6 @@ export const LERNZEIT = (() => {
 
 	function iso() { return new Date().toISOString(); }
 	const dayKey = (value) => U.dayKey(value);
-	function activeSessions() {
-		return Object.values(S.learningSessions || {}).filter((item) => item && !item.deleted && item.durationSeconds > 0);
-	}
 	function subjectNowMeta() {
 		const page = S.currentPageId && S.pages[S.currentPageId];
 		if (S.view === "anki" && S.ankiTab === "study") {
@@ -288,15 +285,11 @@ export const LERNZEIT = (() => {
 		return tracker.currentAsSession(iso());
 	}
 	function totalsByDay() {
-		const sessions = activeSessions();
-		const live = currentAsSession();
-		return CORE.lzTotalsByDay(sessions, live);
+		return STATE.learningTotals(currentAsSession());
 	}
 	// Lernphasen der letzten `count` Tage (heute zuletzt) mit Uhrzeit und Fach für die Startseite.
 	function studyDays(count) {
-		const since = new Date(Date.now() - (count + 1) * 864e5).toISOString();
-		const recent = activeSessions().filter((s) => String(s.endedAt || s.startedAt || "") >= since);
-		return CORE.lzStudyDays(recent, currentAsSession(), Date.now(), count);
+		return STATE.studyDays(currentAsSession(), count);
 	}
 	function totalForDay(key) {
 		const totals = totalsByDay();

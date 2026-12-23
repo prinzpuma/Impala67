@@ -512,8 +512,8 @@ export const STATE = (() => {
 	const heftShadow = (pageId) => M.heftShadow(String(pageId)) || null;
 	const heftIds = () => parse(M.heftIds());
 	const heftImageRefs = (pageId) => parse(M.heftImageRefs(String(pageId)));
-	// Alle Hefte ohne Strichpunkte (Handschrift-Index): [{ pageId, pages: [{ id, strokes, ocrText, images }] }].
-	const heftIndexSummary = () => parse(M.heftIndexSummary());
+	// Heftbilder, deren Text noch zu lesen ist: [{ pageId, pageIdx, pageKey, imageId }].
+	const heftOpenScans = () => parse(M.heftOpenScans());
 	// Altbestand: seitenfüllende Bilder (PDF-Seiten, Scans) als Seitenhintergrund — Operationen oder null.
 	const heftAdoptBackgroundOps = (pageId) => parseOrNull(M.heftAdoptBackgroundOps(String(pageId)));
 	// { rev, pages, ocrText, updated, bytes } — gemerkt bis zum nächsten Event dieses Hefts.
@@ -783,17 +783,21 @@ export const STATE = (() => {
 	}
 	const computeGoal = (goalMin, days, today, pace) => M.computeGoal(goalMin, JSON.stringify(days || []), today, pace);
 	const patternData = () => M.patternData();
+	// Lernzeit je Tag und Lernphasen: der Kern hält die Summen und rechnet nur geänderte Tage neu.
+	// live: laufende, noch nicht gespeicherte Sitzung (lernzeit.js) oder null.
+	const learningTotals = (live) => M.learningTotals(live, Date.now());
+	const studyDays = (live, count) => M.studyDays(live, Date.now(), count);
 
 	return {
 		onChange: null, dispatch, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied,
-		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftIndexSummary, heftAdoptBackgroundOps, heftMeta, heftPreview,
+		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftOpenScans, heftAdoptBackgroundOps, heftMeta, heftPreview,
 		scheduleCheckpoint, checkpointNow: persistCheckpoint, loadedSeq: () => M.loadedSeq(), loadedTime: () => M.loadedTime(), cardRevision: () => _cardRev, pageRevision: () => _pageRev,
 		importConflicts, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, duplicatePagePlan, pageInTree, deckInTree,
 		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, favoritePages, archivedPages, archivedPageRoots, activeCards,
 		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, searchNotes,
 		pageTexts: () => M.pageTexts(),
 		dueCards, studySnapshot, learningStats, thinkMedian, retentionStats, deckConfOf, backlinksOf, pageHistory,
-		homeAnalysis, computeGoal, patternData, activeDeckNames, deckTree, deckLabel, deckParent,
+		homeAnalysis, computeGoal, patternData, learningTotals, studyDays, activeDeckNames, deckTree, deckLabel, deckParent,
 		libraryNotionTree: (smart = null, tag = null, query = "") => parse(M.libraryNotionTree(smart || undefined, tag || undefined, String(query || ""))),
 		libraryArchiveTree: (typeFilter = "all", query = "") => parse(M.libraryArchiveTree(String(typeFilter || "all"), String(query || ""))),
 		libraryGnShelf: (folderId = null, filter = "all", query = "") => parse(M.libraryGnShelf(folderId || undefined, String(filter || "all"), String(query || ""))),

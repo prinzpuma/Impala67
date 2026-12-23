@@ -3,7 +3,7 @@
 import { STATE } from "./state.js";
 import { HEFT } from "./heft.js";
 import { RAG } from "./rag.js";
-import { PAGE_W, PAGE_H, ocrOp } from "./heft-document-core.js";
+import { ocrOp } from "./heft-document-core.js";
 import { SCAN_OCR } from "./scan-ocr.js";
 import { BUS } from "./event-bus.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
@@ -24,7 +24,6 @@ export const HEFT_INDEXER = (() => {
 	let busy = false;
 	// In dieser Sitzung schon geprüfte Bilder
 	const checked = new Set();
-	const scanKey = (pageId, pg, im) => `${pageId}:${pg.id}:img:${im.id}`;
 
 	// Performance-Modus (Einstellungen): Scan-Texterkennung aus; der nächste Start ohne Modus holt alles nach.
 	const isEnabled = () => {
@@ -75,33 +74,12 @@ export const HEFT_INDEXER = (() => {
 	// Normales Schließen ist kein Absturz
 	if (typeof window !== "undefined") window.addEventListener("pagehide", clearInflight);
 
-	// Ein Bild ist eine offene Scan-Aufgabe, wenn es noch kein ocr-Feld hat und entweder
-	// als Scan markiert ist oder als älterer Vollseiten-Scan gilt.
-	const EDGE_PX = 1;
-	const fillsPage = (im) => (im.x <= EDGE_PX && PAGE_W - (im.x + im.w) <= EDGE_PX) || (im.y <= EDGE_PX && PAGE_H - (im.y + im.h) <= EDGE_PX);
-	function isPendingScan(pg, im) {
-		if (!im || !im.ref || im.ocr !== undefined) return false;
-		// Seitenhintergrund (Scan, PDF-Seite ohne Text, Arbeitsblatt): immer lesen.
-		if (im === pg.bg || im.scan === true) return true;
-		// Ältere Scans ohne Flag: einziges Bild einer strichlosen Seite, das die Seite ausfüllt.
-		return !(Array.isArray(pg.strokes) ? pg.strokes.length : pg.strokes) && pg.images.length === 1 && fillsPage(im);
-	}
-
+	// Welche Bilder offen sind, entscheidet der Kern (open_scans); hier fällt weg, was in dieser
+	// Sitzung schon dran war oder die App zweimal abstürzen ließ.
 	function findPendingScans() {
-		const jobs = [];
-		for (const { pageId, pages } of STATE.heftIndexSummary()) {
-			for (let idx = 0; idx < pages.length; idx++) {
-				const pg = pages[idx];
-				if (!pg) continue;
-				for (const im of pg.bg ? [pg.bg, ...(pg.images || [])] : pg.images || []) {
-					const key = scanKey(pageId, pg, im);
-					if (!checked.has(key) && !crashedTooOften(key) && isPendingScan(pg, im)) {
-						jobs.push({ key, pageId, pageIdx: idx, pageKey: pg.id, imageId: im.id });
-					}
-				}
-			}
-		}
-		return jobs;
+		return STATE.heftOpenScans()
+			.map((job) => ({ ...job, key: `${job.pageId}:${job.pageKey}:img:${job.imageId}` }))
+			.filter(({ key }) => !checked.has(key) && !crashedTooOften(key));
 	}
 
 	// Aktuelle Fassung einer Heftseite: aus dem offenen Heft (auch Ungespeichertes), sonst aus dem Kern.

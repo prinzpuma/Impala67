@@ -1864,28 +1864,6 @@ export class ModelCore {
         }
     }
     /**
-     * Übersicht aller Hefte für den Handschrift-Index, ohne Punkte:
-     * `[{ pageId, pages: [{ id, strokes, ocrText, images: [{ id, ref, scan, ocr, x, y, w, h }], bg }] }]`
-     * (`strokes`: Anzahl; `ocr`: nur vorhanden, wenn das Bild schon erkannt ist).
-     * @returns {string}
-     */
-    heftIndexSummary() {
-        let deferred1_0;
-        let deferred1_1;
-        try {
-            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            wasm.modelcore_heftIndexSummary(retptr, this.__wbg_ptr);
-            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-            deferred1_0 = r0;
-            deferred1_1 = r1;
-            return getStringFromWasm0(r0, r1);
-        } finally {
-            wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export5(deferred1_0, deferred1_1, 1);
-        }
-    }
-    /**
      * Bildreferenzen aller Hefte (sortiert, ohne Doppelte): was die Kompaktierung behalten muss.
      * @returns {string}
      */
@@ -1926,6 +1904,27 @@ export class ModelCore {
             return v2;
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
+     * Offene Scan-Aufgaben aller Hefte (Bilder ohne erkannten Text, [`impala_heft::ocr::open_scans`]):
+     * `[{ pageId, pageIdx, pageKey, imageId }]`.
+     * @returns {string}
+     */
+    heftOpenScans() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.modelcore_heftOpenScans(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export5(deferred1_0, deferred1_1, 1);
         }
     }
     /**
@@ -2193,6 +2192,20 @@ export class ModelCore {
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
             wasm.__wbindgen_export5(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Sekunden je Kalendertag `{ "JJJJ-MM-TT": s }`; gerechnet werden nur geänderte Tage.
+     * @param {any} live
+     * @param {number} now_ms
+     * @returns {any}
+     */
+    learningTotals(live, now_ms) {
+        try {
+            const ret = wasm.modelcore_learningTotals(this.__wbg_ptr, addBorrowedObject(live), now_ms);
+            return takeObject(ret);
+        } finally {
+            heap[stack_pointer++] = undefined;
         }
     }
     /**
@@ -2840,6 +2853,21 @@ export class ModelCore {
         const len0 = WASM_VECTOR_LEN;
         const ret = wasm.modelcore_sortKeyOf(this.__wbg_ptr, ptr0, len0);
         return ret;
+    }
+    /**
+     * Lernphasen der letzten `count` Tage: `[{ day, minutes, phases: [{ start, end, minutes, subject }] }]`.
+     * @param {any} live
+     * @param {number} now_ms
+     * @param {number} count
+     * @returns {any}
+     */
+    studyDays(live, now_ms, count) {
+        try {
+            const ret = wasm.modelcore_studyDays(this.__wbg_ptr, addBorrowedObject(live), now_ms, count);
+            return takeObject(ret);
+        } finally {
+            heap[stack_pointer++] = undefined;
+        }
     }
     /**
      * Lernwarteschlange; Zeiten in ms seit 1970 (lokale Tagesgrenzen rechnet JS).
@@ -6204,56 +6232,6 @@ export function lzStreakDays(totals, now_ms) {
 }
 
 /**
- * Lernphasen der letzten `count` Tage: `[{ day, minutes, phases: [{ start, end, minutes, subject }] }]`.
- * @param {any} sessions
- * @param {any} live
- * @param {number} now_ms
- * @param {number} count
- * @returns {any}
- */
-export function lzStudyDays(sessions, live, now_ms, count) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.lzStudyDays(retptr, addBorrowedObject(sessions), addBorrowedObject(live), now_ms, count);
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-        if (r2) {
-            throw takeObject(r1);
-        }
-        return takeObject(r0);
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-        heap[stack_pointer++] = undefined;
-        heap[stack_pointer++] = undefined;
-    }
-}
-
-/**
- * Gruppiert Sitzungen nach Kalendertag (lokal nach Beginn der Sitzung).
- * @param {any} sessions
- * @param {any} live
- * @returns {any}
- */
-export function lzTotalsByDay(sessions, live) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.lzTotalsByDay(retptr, addBorrowedObject(sessions), addBorrowedObject(live));
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-        if (r2) {
-            throw takeObject(r1);
-        }
-        return takeObject(r0);
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-        heap[stack_pointer++] = undefined;
-        heap[stack_pointer++] = undefined;
-    }
-}
-
-/**
  * Die 7 Tage der Woche (Mo–So) als Sekunden-Array.
  * @param {any} totals
  * @param {number} now_ms
@@ -7672,7 +7650,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6244(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6267(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7710,7 +7688,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6244(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6267(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7799,8 +7777,8 @@ function __wbg_get_imports() {
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 192, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6188);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 193, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6211);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -7827,14 +7805,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6244(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_6244(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_6267(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_6267(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_6188(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_6211(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_6188(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_6211(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

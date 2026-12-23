@@ -76,7 +76,7 @@ impl Changes {
         self.decks |= t.decks;
         self.reviews |= t.reviews;
         self.grades |= t.grades;
-        self.learning_sessions |= t.learning_sessions;
+        self.learning_sessions |= t.learning_sessions != Ids::None;
         self.home_articles |= t.home_articles;
         self.settings |= t.settings;
         self.workspaces |= t.workspaces;
