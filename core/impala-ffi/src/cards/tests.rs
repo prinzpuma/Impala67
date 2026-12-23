@@ -38,3 +38,40 @@ fn karten_anlegen_lernen_bewerten() {
     core.trash_card(a).unwrap();
     assert!(core.cards_in_deck("Mathe".into()).is_empty());
 }
+
+#[test]
+fn tagesportion_noch_zehn_und_uebungsrunden() {
+    let core = ImpalaCore::open_in_memory().unwrap();
+    for i in 0..15 {
+        core.create_card(format!("Frage {i}"), "A".into(), Some("Bio".into()), None).unwrap();
+    }
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    let bio = || Some("Bio".to_owned());
+    assert_eq!(core.daily_portion(), 10);
+    let q = core.study_queue(bio(), 60, false);
+    assert_eq!((q.due_now.len(), q.held_back), (10, 5));
+    let first = q.due_now[0].clone();
+    assert!(!first.created.is_empty());
+    assert_eq!(first.reps, 0);
+
+    core.set_daily_portion(1).unwrap();
+    core.review_card(first.id.clone(), 4).unwrap();
+    assert_eq!(core.card(first.id.clone()).unwrap().reps, 1);
+    let q = core.study_queue(bio(), 60, false);
+    assert!(q.done && q.due_now.is_empty() && q.held_back == 14, "{q:?}");
+    let today = core.cards_overview(60).today;
+    assert_eq!((today.phase, today.more), (crate::decks::CardsPhase::Done, 14));
+
+    // „Noch 10“ gilt nur für den gewählten Stapel.
+    core.study_more(bio(), 60).unwrap();
+    assert_eq!(core.study_queue(bio(), 60, false).due_now.len(), 10);
+    assert!(core.study_queue(None, 60, false).done);
+
+    core.set_daily_portion(0).unwrap();
+    assert_eq!(core.daily_portion(), 0);
+    assert_eq!(core.study_queue(None, 60, false).due_now.len(), 14);
+
+    use crate::study::PracticeKind;
+    assert_eq!(core.practice_round(bio(), PracticeKind::LearnedToday, 60), vec![first.id]);
+    assert_eq!(core.practice_round(None, PracticeKind::All, 60).len(), 15);
+}

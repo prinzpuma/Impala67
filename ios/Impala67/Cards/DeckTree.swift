@@ -149,6 +149,7 @@ struct DeckMenuItems: View {
         Divider()
         if !standard { MenuItem("Umbenennen", icon: "pen") { cards.dialog = .rename(name) } }
         MenuItem("Lernoptionen", icon: "sliders") { cards.options = DeckOptionsTarget(deck: name) }
+        MenuItem("Statistik", icon: "chart") { shell.openCards(.stats(deck: name)) }
         Divider()
         MenuItem("Archivieren", icon: "archive") {
             cards.run { try store.core.archiveDeck(name: name) }
@@ -242,7 +243,8 @@ struct DeckDialogsModifier: ViewModifier {
                 let to = try core.renameDeck(from: from, to: parent.isEmpty ? name : parent + Deck.sep + name)
                 // Offene Ansicht folgt dem neuen Namen.
                 switch cards.view {
-                case .review(let d?) where d == from: cards.view = .review(deck: to)
+                case .review(let d?, let practice) where d == from: cards.view = .review(deck: to, practice: practice)
+                case .stats(let d?) where d == from: cards.view = .stats(deck: to)
                 case .browse(let d?, _) where d == from: cards.view = .browse(deck: to)
                 default: break
                 }

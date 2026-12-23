@@ -301,6 +301,11 @@ func blobId(_ src: String) -> String? {
     return nil
 }
 
+extension EnvironmentValues {
+    /// Vergrößerung der Textblöcke in reinen Anzeigen (Frage und Antwort beim Lernen).
+    @Entry var blockScale: CGFloat = 1
+}
+
 /// Schrift je Blocktyp (editor.css: `.blk-text`, `.blk-h1…3`, `.blk-code`); gleich für Anzeige und Eingabe.
 struct BlockFont {
     let size: CGFloat
@@ -315,6 +320,11 @@ struct BlockFont {
     }
 
     var font: Font { Font(uiFont as CTFont) }
+
+    /// Größer oder kleiner für Lernkarten (`blockScale`).
+    func scaled(_ f: CGFloat) -> BlockFont {
+        f == 1 ? self : BlockFont(size: size * f, weight: weight, mono: mono, lineSpacing: lineSpacing * f, kern: kern * f)
+    }
 
     static func of(_ block: MdBlock) -> BlockFont {
         switch block.kind {

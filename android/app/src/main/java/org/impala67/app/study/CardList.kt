@@ -53,9 +53,10 @@ enum class CardFilter(val label: String, val test: (BrowserCard, Instant) -> Boo
     OFF("Ausgesetzt", { b, _ -> b.card.suspended }),
 }
 
-/** „Sortieren“ im Filtermenü (`SORTS`; „Neueste zuerst“ fehlt, die Brücke liefert kein Anlagedatum). */
+/** „Sortieren“ im Filtermenü (`SORTS`). */
 enum class CardSort(val label: String, val order: Comparator<BrowserCard>) {
     DUE("Nächster Termin", compareBy { it.card.due }),
+    CREATED("Neueste zuerst", compareByDescending { it.card.created }),
     LAPSES("Am häufigsten vergessen", compareByDescending { it.lapses }),
     FRONT("Alphabetisch", compareBy { it.frontText.lowercase() }),
 }

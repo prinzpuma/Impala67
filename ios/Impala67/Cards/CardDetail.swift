@@ -13,7 +13,7 @@ struct CardDetail: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.s4) {
-                    MarkdownView(card.front, core: store.core).fontWeight(.semibold)
+                    MarkdownView(card.front, core: store.core).fontWeight(.semibold).environment(\.blockScale, 21 / 17)
                     Divider().overlay(Impala.edgeSoft)
                     MarkdownView(card.back, core: store.core)
                 }
@@ -38,14 +38,14 @@ struct CardDetail: View {
     }
 
     private var facts: String {
-        if card.stage == .new { return "Noch nie gelernt" }
-        var parts: [String] = []
+        if card.reps == 0 { return "Noch nie gelernt" }
+        var parts = ["\(card.reps)-mal gelernt"]
         if let srs, srs.lapses > 0 { parts.append("\(srs.lapses)-mal vergessen") }
         if let srs, card.stage == .review {
             let days = max(1, Int(srs.stability.rounded()))
             parts.append("Abstand \(days) " + (days == 1 ? "Tag" : "Tage"))
         }
-        return parts.isEmpty ? "Im Lernen" : parts.joined(separator: ", ")
+        return parts.joined(separator: ", ")
     }
 
     private func button(_ icon: String, _ label: String, action: @escaping () -> Void) -> some View {

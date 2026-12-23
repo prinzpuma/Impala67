@@ -53,6 +53,7 @@ mod settings;
 mod start_workflow_tests;
 mod stats;
 mod storage_care;
+mod study;
 mod study_records;
 mod subjects;
 mod sync;
@@ -185,12 +186,7 @@ impl std::ops::DerefMut for Inner {
 
 impl Inner {
     fn open(storage: SqliteStorage) -> Result<Inner, CoreError> {
-        Ok(Inner {
-            session: Session::open(storage)?,
-            listener: None,
-            heft_undo: HashMap::new(),
-            heft_clipboard: None,
-        })
+        Ok(Inner { session: Session::open(storage)?, listener: None, heft_undo: HashMap::new(), heft_clipboard: None })
     }
 
     fn dispatch(&mut self, kind: &str, payload: Value) -> Result<String, CoreError> {

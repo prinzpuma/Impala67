@@ -1836,6 +1836,14 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2291,6 +2299,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_create_workspace(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_daily_notes(
 ): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_daily_portion(
+): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_deck_config(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_decks(
@@ -2517,6 +2527,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_palette_pages(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_pattern_data(
 ): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_practice_round(
+): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_recent_pages(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_rename_deck(
@@ -2563,6 +2575,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_set_cover_from_web(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_set_cover_image(
 ): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_set_daily_portion(
+): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_set_deck_config(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_set_page_cover(
@@ -2590,6 +2604,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_sidebar_tree_rows(
 fun uniffi_impala_ffi_checksum_method_impalacore_storage_check(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_stored_settings(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_study_more(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_study_queue(
 ): Short
@@ -2997,6 +3013,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_create_workspace(`ptr`: Pointer,`name
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_daily_notes(`ptr`: Pointer,`prefix`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_daily_portion(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Int
 fun uniffi_impala_ffi_fn_method_impalacore_deck_config(`ptr`: Pointer,`deck`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_decks(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -3223,6 +3241,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_palette_pages(`ptr`: Pointer,`query`:
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_pattern_data(`ptr`: Pointer,`livePages`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_practice_round(`ptr`: Pointer,`deck`: RustBuffer.ByValue,`kind`: RustBuffer.ByValue,`utcOffsetMinutes`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_recent_pages(`ptr`: Pointer,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_rename_deck(`ptr`: Pointer,`from`: RustBuffer.ByValue,`to`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3269,6 +3289,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_set_cover_from_web(`ptr`: Pointer,`pa
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_set_cover_image(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`bytes`: RustBuffer.ByValue,`mime`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_set_daily_portion(`ptr`: Pointer,`cards`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_set_deck_config(`ptr`: Pointer,`deck`: RustBuffer.ByValue,`conf`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_set_page_cover(`ptr`: Pointer,`id`: RustBuffer.ByValue,`cover`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3297,6 +3319,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_storage_check(`ptr`: Pointer,uniffi_o
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_stored_settings(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_study_more(`ptr`: Pointer,`deck`: RustBuffer.ByValue,`utcOffsetMinutes`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_study_queue(`ptr`: Pointer,`deck`: RustBuffer.ByValue,`utcOffsetMinutes`: Int,`mix`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_trash_card(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -4445,6 +4469,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_daily_notes() != 65015.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_daily_portion() != 38460.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_deck_config() != 55764.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4784,6 +4811,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_pattern_data() != 63352.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_practice_round() != 38382.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_recent_pages() != 10769.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4853,6 +4883,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_cover_image() != 56527.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_daily_portion() != 59208.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_set_deck_config() != 55597.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4895,7 +4928,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_stored_settings() != 5324.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_study_queue() != 60615.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_study_more() != 6393.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_study_queue() != 20418.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_trash_card() != 5817.toShort()) {
@@ -9936,6 +9972,11 @@ public interface ImpalaCoreInterface {
     fun `dailyNotes`(`prefix`: kotlin.String): List<DailyNote>
     
     /**
+     * Karten am Tag (synchronisierte Einstellung); 0 = ohne Grenze.
+     */
+    fun `dailyPortion`(): kotlin.UInt
+    
+    /**
      * Stapel-Optionen mit Vererbung. `deck`: `None` = die Standardwerte aller Stapel (`"*"`).
      */
     fun `deckConfig`(`deck`: kotlin.String?): DeckConfig
@@ -10525,6 +10566,11 @@ public interface ImpalaCoreInterface {
     fun `patternData`(`livePages`: List<kotlin.String>?): PatternData
     
     /**
+     * Karten-IDs einer Runde außer der Reihe, gemischt; `deck` samt Unterstapeln (`None`: alle).
+     */
+    fun `practiceRound`(`deck`: kotlin.String?, `kind`: PracticeKind, `utcOffsetMinutes`: kotlin.Int): List<kotlin.String>
+    
+    /**
      * Alle Seiten außerhalb von Papierkorb und Archiv, zuletzt geänderte zuerst.
      */
     fun `recentPages`(`limit`: kotlin.UInt): List<PageSummary>
@@ -10655,6 +10701,11 @@ public interface ImpalaCoreInterface {
     fun `setCoverImage`(`pageId`: kotlin.String, `bytes`: kotlin.ByteArray, `mime`: kotlin.String, `name`: kotlin.String): kotlin.String
     
     /**
+     * Karten am Tag festlegen; 0 = ohne Grenze.
+     */
+    fun `setDailyPortion`(`cards`: kotlin.UInt)
+    
+    /**
      * Optionen für einen Stapel (samt Unterstapeln, die nichts Eigenes haben) oder – mit `None` –
      * für alle speichern (`settingsSet { deckConf }`). Schwelle mindestens 1.
      */
@@ -10726,7 +10777,14 @@ public interface ImpalaCoreInterface {
     fun `storedSettings`(): StoredSettings
     
     /**
-     * Lernwarteschlange jetzt. `deck`: Stapel samt Unterstapeln (`None`: alle).
+     * „Noch 10“: heute zehn Karten über das schon Gelernte hinaus, je Stapel (`None`: alle) und nur
+     * auf diesem Gerät. Danach `study_queue` neu lesen.
+     */
+    fun `studyMore`(`deck`: kotlin.String?, `utcOffsetMinutes`: kotlin.Int)
+    
+    /**
+     * Lernwarteschlange jetzt, begrenzt auf die Tagesportion. `deck`: Stapel samt Unterstapeln
+     * (`None`: alle).
      * `utc_offset_minutes`: aktueller Versatz der Ortszeit (MEZ +60, MESZ +120) für die Tagesgrenze.
      */
     fun `studyQueue`(`deck`: kotlin.String?, `utcOffsetMinutes`: kotlin.Int, `mix`: kotlin.Boolean): StudyQueue
@@ -11534,6 +11592,21 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_daily_notes(
         it, FfiConverterString.lower(`prefix`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Karten am Tag (synchronisierte Einstellung); 0 = ohne Grenze.
+     */override fun `dailyPortion`(): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_daily_portion(
+        it, _status)
 }
     }
     )
@@ -13313,6 +13386,21 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
+     * Karten-IDs einer Runde außer der Reihe, gemischt; `deck` samt Unterstapeln (`None`: alle).
+     */override fun `practiceRound`(`deck`: kotlin.String?, `kind`: PracticeKind, `utcOffsetMinutes`: kotlin.Int): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_practice_round(
+        it, FfiConverterOptionalString.lower(`deck`),FfiConverterTypePracticeKind.lower(`kind`),FfiConverterInt.lower(`utcOffsetMinutes`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Alle Seiten außerhalb von Papierkorb und Archiv, zuletzt geänderte zuerst.
      */override fun `recentPages`(`limit`: kotlin.UInt): List<PageSummary> {
             return FfiConverterSequenceTypePageSummary.lift(
@@ -13679,6 +13767,21 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
+     * Karten am Tag festlegen; 0 = ohne Grenze.
+     */
+    @Throws(CoreException::class)override fun `setDailyPortion`(`cards`: kotlin.UInt)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_set_daily_portion(
+        it, FfiConverterUInt.lower(`cards`),_status)
+}
+    }
+    
+    
+
+    
+    /**
      * Optionen für einen Stapel (samt Unterstapeln, die nichts Eigenes haben) oder – mit `None` –
      * für alle speichern (`settingsSet { deckConf }`). Schwelle mindestens 1.
      */
@@ -13891,7 +13994,24 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Lernwarteschlange jetzt. `deck`: Stapel samt Unterstapeln (`None`: alle).
+     * „Noch 10“: heute zehn Karten über das schon Gelernte hinaus, je Stapel (`None`: alle) und nur
+     * auf diesem Gerät. Danach `study_queue` neu lesen.
+     */
+    @Throws(CoreException::class)override fun `studyMore`(`deck`: kotlin.String?, `utcOffsetMinutes`: kotlin.Int)
+        = 
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_study_more(
+        it, FfiConverterOptionalString.lower(`deck`),FfiConverterInt.lower(`utcOffsetMinutes`),_status)
+}
+    }
+    
+    
+
+    
+    /**
+     * Lernwarteschlange jetzt, begrenzt auf die Tagesportion. `deck`: Stapel samt Unterstapeln
+     * (`None`: alle).
      * `utc_offset_minutes`: aktueller Versatz der Ortszeit (MEZ +60, MESZ +120) für die Tagesgrenze.
      */override fun `studyQueue`(`deck`: kotlin.String?, `utcOffsetMinutes`: kotlin.Int, `mix`: kotlin.Boolean): StudyQueue {
             return FfiConverterTypeStudyQueue.lift(
@@ -16408,6 +16528,14 @@ data class CardInfo (
      */
     var `leech`: kotlin.Boolean, 
     /**
+     * Angelegt am (ISO), leer bei sehr alten Karten.
+     */
+    var `created`: kotlin.String, 
+    /**
+     * So oft bewertet.
+     */
+    var `reps`: kotlin.UInt, 
+    /**
      * Einzeln archiviert (nicht: über den Stapel).
      */
     var `archived`: kotlin.Boolean, 
@@ -16432,6 +16560,8 @@ public object FfiConverterTypeCardInfo: FfiConverterRustBuffer<CardInfo> {
             FfiConverterString.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterUInt.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
         )
@@ -16447,6 +16577,8 @@ public object FfiConverterTypeCardInfo: FfiConverterRustBuffer<CardInfo> {
             FfiConverterString.allocationSize(value.`due`) +
             FfiConverterBoolean.allocationSize(value.`suspended`) +
             FfiConverterBoolean.allocationSize(value.`leech`) +
+            FfiConverterString.allocationSize(value.`created`) +
+            FfiConverterUInt.allocationSize(value.`reps`) +
             FfiConverterBoolean.allocationSize(value.`archived`) +
             FfiConverterBoolean.allocationSize(value.`trashed`)
     )
@@ -16461,6 +16593,8 @@ public object FfiConverterTypeCardInfo: FfiConverterRustBuffer<CardInfo> {
             FfiConverterString.write(value.`due`, buf)
             FfiConverterBoolean.write(value.`suspended`, buf)
             FfiConverterBoolean.write(value.`leech`, buf)
+            FfiConverterString.write(value.`created`, buf)
+            FfiConverterUInt.write(value.`reps`, buf)
             FfiConverterBoolean.write(value.`archived`, buf)
             FfiConverterBoolean.write(value.`trashed`, buf)
     }
@@ -16544,6 +16678,10 @@ data class CardsToday (
      * Heute noch offen (`review + learn + new`).
      */
     var `open`: kotlin.ULong, 
+    /**
+     * Heute noch lernbar, aber über der Tagesportion (`study_more`).
+     */
+    var `more`: kotlin.ULong, 
     var `review`: kotlin.ULong, 
     var `learn`: kotlin.ULong, 
     var `new`: kotlin.ULong, 
@@ -16581,6 +16719,7 @@ public object FfiConverterTypeCardsToday: FfiConverterRustBuffer<CardsToday> {
             FfiConverterULong.read(buf),
             FfiConverterULong.read(buf),
             FfiConverterULong.read(buf),
+            FfiConverterULong.read(buf),
             FfiConverterOptionalString.read(buf),
             FfiConverterOptionalUInt.read(buf),
         )
@@ -16589,6 +16728,7 @@ public object FfiConverterTypeCardsToday: FfiConverterRustBuffer<CardsToday> {
     override fun allocationSize(value: CardsToday) = (
             FfiConverterTypeCardsPhase.allocationSize(value.`phase`) +
             FfiConverterULong.allocationSize(value.`open`) +
+            FfiConverterULong.allocationSize(value.`more`) +
             FfiConverterULong.allocationSize(value.`review`) +
             FfiConverterULong.allocationSize(value.`learn`) +
             FfiConverterULong.allocationSize(value.`new`) +
@@ -16601,6 +16741,7 @@ public object FfiConverterTypeCardsToday: FfiConverterRustBuffer<CardsToday> {
     override fun write(value: CardsToday, buf: ByteBuffer) {
             FfiConverterTypeCardsPhase.write(value.`phase`, buf)
             FfiConverterULong.write(value.`open`, buf)
+            FfiConverterULong.write(value.`more`, buf)
             FfiConverterULong.write(value.`review`, buf)
             FfiConverterULong.write(value.`learn`, buf)
             FfiConverterULong.write(value.`new`, buf)
@@ -22548,7 +22689,11 @@ data class StudyQueue (
     /**
      * Heute nichts mehr zu tun.
      */
-    var `done`: kotlin.Boolean
+    var `done`: kotlin.Boolean, 
+    /**
+     * Heute noch lernbar, aber über der Tagesportion (`study_more`).
+     */
+    var `heldBack`: kotlin.ULong
 ) {
     
     companion object
@@ -22567,6 +22712,7 @@ public object FfiConverterTypeStudyQueue: FfiConverterRustBuffer<StudyQueue> {
             FfiConverterOptionalString.read(buf),
             FfiConverterBoolean.read(buf),
             FfiConverterBoolean.read(buf),
+            FfiConverterULong.read(buf),
         )
     }
 
@@ -22577,7 +22723,8 @@ public object FfiConverterTypeStudyQueue: FfiConverterRustBuffer<StudyQueue> {
             FfiConverterULong.allocationSize(value.`new`) +
             FfiConverterOptionalString.allocationSize(value.`nextLearnAt`) +
             FfiConverterBoolean.allocationSize(value.`finishedForNow`) +
-            FfiConverterBoolean.allocationSize(value.`done`)
+            FfiConverterBoolean.allocationSize(value.`done`) +
+            FfiConverterULong.allocationSize(value.`heldBack`)
     )
 
     override fun write(value: StudyQueue, buf: ByteBuffer) {
@@ -22588,6 +22735,7 @@ public object FfiConverterTypeStudyQueue: FfiConverterRustBuffer<StudyQueue> {
             FfiConverterOptionalString.write(value.`nextLearnAt`, buf)
             FfiConverterBoolean.write(value.`finishedForNow`, buf)
             FfiConverterBoolean.write(value.`done`, buf)
+            FfiConverterULong.write(value.`heldBack`, buf)
     }
 }
 
@@ -26459,6 +26607,45 @@ public object FfiConverterTypePageKind: FfiConverterRustBuffer<PageKind> {
     override fun allocationSize(value: PageKind) = 4UL
 
     override fun write(value: PageKind, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * Welche Karten eine Runde außer der Reihe zeigt.
+ */
+
+enum class PracticeKind {
+    
+    /**
+     * Heute schon Gelerntes noch einmal.
+     */
+    LEARNED_TODAY,
+    /**
+     * Alle Karten, auch ausgesetzte.
+     */
+    ALL;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypePracticeKind: FfiConverterRustBuffer<PracticeKind> {
+    override fun read(buf: ByteBuffer) = try {
+        PracticeKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: PracticeKind) = 4UL
+
+    override fun write(value: PracticeKind, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }

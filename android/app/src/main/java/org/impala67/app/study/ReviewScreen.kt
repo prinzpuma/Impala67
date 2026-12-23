@@ -46,6 +46,7 @@ import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Literata
 import org.impala67.app.ui.theme.Space
 import uniffi.impala_ffi.CardInfo
+import uniffi.impala_ffi.PracticeKind
 
 /**
  * Lernmodus (web/anki-study.js): eine große ruhige Karte → „Antwort zeigen“ → vier Bewertungen mit den
@@ -53,11 +54,11 @@ import uniffi.impala_ffi.CardInfo
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ReviewScreen(store: ImpalaStore, deck: String?, onExit: () -> Unit, modifier: Modifier = Modifier, feynman: Boolean = false) {
+fun ReviewScreen(store: ImpalaStore, deck: String?, onExit: () -> Unit, modifier: Modifier = Modifier, feynman: Boolean = false, practice: PracticeKind? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val prefs = (context.applicationContext as org.impala67.app.ImpalaApp).prefs
     val record = prefs.telemetry.collectAsStateWithLifecycle(true)
-    val vm = viewModel(key = "review:$deck:$feynman") { ReviewViewModel(store, deck, { record.value }, feynman, prefs) }
+    val vm = viewModel(key = "review:$deck:$feynman:$practice") { ReviewViewModel(store, deck, { record.value }, feynman, prefs, practice) }
     val state by vm.state.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     val hint by vm.hint.collectAsStateWithLifecycle()
@@ -90,7 +91,7 @@ fun ReviewScreen(store: ImpalaStore, deck: String?, onExit: () -> Unit, modifier
     Column(modifier.fillMaxSize().background(Impala.colors.panel).then(keys)) {
         val card = s?.card
         ReviewHeader(
-            deck, feynman, leech = card?.leech == true, left = if (card == null) null else s.remaining,
+            deck, modeText(feynman, s), leech = card?.leech == true, left = if (card == null) null else s.remaining,
             canUndo = s?.canUndo == true, onExit = onExit, onUndo = vm::undo,
             onEdit = card?.let { { editing = true } }, onSuspend = card?.let { { vm.suspend() } }, onOptions = { options = true },
         )
@@ -100,7 +101,7 @@ fun ReviewScreen(store: ImpalaStore, deck: String?, onExit: () -> Unit, modifier
         }
         if (card == null) {
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                ReviewDone(s.queue, onRecheck = { vm.refresh(unpin = true) }, onExit = onExit)
+                ReviewDone(s, onRecheck = { vm.refresh(unpin = true) }, onMore = vm::more, onRound = vm::startRound, onExit = onExit)
             }
         } else {
             StudySheet(
@@ -134,6 +135,13 @@ fun ReviewScreen(store: ImpalaStore, deck: String?, onExit: () -> Unit, modifier
         if (options) DeckConfigDialog(store, deck ?: card?.deck) { options = false }
     }
     error?.let { ErrorDialog(it, vm::dismissError) }
+}
+
+/** Lernart neben dem Stapelnamen (`study-mode`). */
+private fun modeText(feynman: Boolean, s: ReviewState?): String? = when (s?.practice) {
+    PracticeKind.LEARNED_TODAY -> "Heute gelernt (${s.roundSize})"
+    PracticeKind.ALL -> "Alle Karten (${s.roundSize})"
+    null -> if (feynman) "Mit eigenen Worten" else null
 }
 
 /** Die große Karte: Frage mittig; nach dem Aufdecken darunter die Antwort. Nur die Karte scrollt. */

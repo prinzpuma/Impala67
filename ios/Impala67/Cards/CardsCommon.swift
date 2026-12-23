@@ -6,19 +6,20 @@ import SwiftUI
 /// (wie `S.ankiTab`/`S.ankiDeck` der PWA).
 enum CardsView: Equatable {
     case decks
-    /// `deck` nil = alle Stapel.
-    case review(deck: String?)
+    /// `deck` nil = alle Stapel; `practice`: Runde außer der Reihe („Heute Gelerntes“, „Alle Karten“).
+    case review(deck: String?, practice: PracticeKind? = nil)
     /// Karten eines Stapels (nil = alle), optional mit gewählter Karte.
     case browse(deck: String?, card: String? = nil)
-    /// Statistik-Tab (`ankiStatsHtml`).
-    case stats
+    /// Statistik (`ankiStatsHtml`) eines Stapels oder (nil) aller.
+    case stats(deck: String?)
     /// Archiv-Tab (`ankiArchiveHtml`).
     case archive
 
     var deck: String? {
         switch self {
-        case .decks, .stats, .archive: nil
-        case .review(let d): d
+        case .decks, .archive: nil
+        case .stats(let d): d
+        case .review(let d, _): d
         case .browse(let d, _): d
         }
     }
@@ -59,6 +60,9 @@ enum Deck {
     static var utcOffset: Int32 { Int32(TimeZone.current.secondsFromGMT() / 60) }
 
     static func cardsText(_ n: Int) -> String { n == 1 ? "1 Karte" : "\(n) Karten" }
+
+    /// „Noch 10“: höchstens so viele, wie noch warten.
+    static func moreText(_ waiting: Int) -> String { "Noch \(min(waiting, 10))" }
 
     static func minutesText(_ n: UInt64) -> String { n == 1 ? "etwa 1 Minute" : "etwa \(n) Minuten" }
 

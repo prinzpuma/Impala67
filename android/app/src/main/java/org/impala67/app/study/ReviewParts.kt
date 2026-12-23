@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -39,13 +40,13 @@ import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
-import uniffi.impala_ffi.StudyQueue
+import uniffi.impala_ffi.PracticeKind
 
 /** Kopf des Lernmodus (`.study-top`): zurück, Lernart, „noch N“, Rückgängig, Bearbeiten und Menü. */
 @Composable
 fun ReviewHeader(
     deck: String?,
-    feynman: Boolean,
+    mode: String?,
     leech: Boolean,
     left: Int?,
     canUndo: Boolean,
@@ -64,7 +65,7 @@ fun ReviewHeader(
         ) {
             Icon(painterResource(R.drawable.ic_i_chevron_left), "Lernen beenden", Modifier.size(18.dp), tint = c.text2)
             Text(
-                (deck?.let { deckLabel(it) } ?: "Alle Stapel") + if (feynman) " · Mit eigenen Worten" else "",
+                (deck?.let { deckLabel(it) } ?: "Alle Stapel") + (mode?.let { " · $it" } ?: ""),
                 Modifier.padding(start = Space.s1), fontSize = TextSize.sm, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
@@ -130,29 +131,46 @@ fun GradeButtons(preview: List<String>, onGrade: (Int) -> Unit) {
     }
 }
 
-/** Ende der Sitzung: „Gratulation!“, „Geschafft!“ (später heute noch Lernschritte) oder nichts fällig. */
+/** Ende (`restHtml` in anki-study.js): Runde geschafft, kurze Pause oder für heute fertig samt „Noch 10“. */
 @Composable
-fun ReviewDone(queue: StudyQueue, onRecheck: () -> Unit, onExit: () -> Unit) {
+fun ReviewDone(s: ReviewState, onRecheck: () -> Unit, onMore: () -> Unit, onRound: (PracticeKind) -> Unit, onExit: () -> Unit) {
     val c = Impala.colors
-    val (title, lines) = when {
-        queue.done -> "Für heute fertig" to listOf("Du hast diesen Stapel für heute fertig — keine fälligen Karten und keine offenen Lernschritte mehr.")
-        queue.finishedForNow -> "Kurze Pause" to listOfNotNull(
-            "Du hast diesen Stapel für den Moment fertig gelernt.",
-            queue.nextLearnAt?.let { formatTime(it) }?.takeIf { it.isNotEmpty() }?.let { "Die nächste Lernkarte ist ab $it Uhr wieder dran." }
-                ?: "Lernkarten sind später heute wieder dran.",
-        )
-        else -> "Keine Karten fällig" to listOf("Für diesen Stapel gibt es gerade keine weiteren fälligen Karten zum Lernen.")
+    val q = s.queue
+    val round = s.practice != null
+    val waiting = !round && q.finishedForNow && !q.done
+    val title = if (round) "Runde geschafft" else if (waiting) "Kurze Pause" else "Für heute fertig"
+    val text = when {
+        round -> "Du hast alle Karten dieser Runde gesehen."
+        waiting -> {
+            val at = q.nextLearnAt?.let(::formatTime)?.takeIf { it.isNotEmpty() }
+            (if (q.learn == 1uL) "1 Karte kommt" else "${q.learn} Karten kommen") + " heute noch einmal" + (at?.let { ", die nächste um $it Uhr." } ?: ".")
+        }
+        else -> (if (s.learned > 0) "${cardsText(s.learned)} gelernt. " else "") +
+            (nextDayText(s.nextInDays)?.let { "Die nächsten kommen $it." } ?: "Gerade ist nichts weiter geplant.")
     }
     Column(
         Modifier.fillMaxWidth().padding(Space.s6), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(Space.s3, Alignment.CenterVertically),
     ) {
-        Icon(painterResource(R.drawable.ic_i_party), null, Modifier.size(40.dp), tint = if (queue.done) c.success else c.accent)
-        Text(title, style = androidx.compose.material3.MaterialTheme.typography.headlineMedium)
-        lines.forEach { Text(it, fontSize = TextSize.base, color = c.text2, textAlign = TextAlign.Center) }
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.s2), modifier = Modifier.padding(top = Space.s2)) {
-            if (queue.finishedForNow && !queue.done) TintButton(onRecheck) { TintLabel("Weiter, wenn fällig") }
-            TintButton(onExit, strong = !(queue.finishedForNow && !queue.done)) { TintLabel("Zu den Stapeln", strong = false) }
+        Icon(painterResource(if (waiting) R.drawable.ic_i_clock else R.drawable.ic_i_check), null, Modifier.size(40.dp), tint = c.accent)
+        Text(title, style = MaterialTheme.typography.headlineMedium)
+        Text(text, fontSize = TextSize.base, color = c.text2, textAlign = TextAlign.Center)
+        FlowRow(
+            Modifier.padding(top = Space.s2), horizontalArrangement = Arrangement.spacedBy(Space.s2, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(Space.s2),
+        ) {
+            @Composable
+            fun quiet(label: String, action: () -> Unit) = TintButton(action, strong = false, height = 48.dp) { TintLabel(label, strong = false) }
+            if (waiting) {
+                TintButton(onRecheck, height = 48.dp) { TintLabel("Weiter, wenn fällig") }
+                quiet("Zu den Stapeln", onExit)
+            } else {
+                val more = if (round) 0 else q.heldBack.toInt()
+                if (more > 0) quiet(moreText(more), onMore)
+                TintButton(onExit, height = 48.dp) { TintLabel("Zu den Stapeln") }
+                if (round || s.learned > 0) quiet("Heute Gelerntes wiederholen") { onRound(PracticeKind.LEARNED_TODAY) }
+                if (!round && more == 0) quiet("Alle Karten üben") { onRound(PracticeKind.ALL) }
+            }
         }
     }
 }

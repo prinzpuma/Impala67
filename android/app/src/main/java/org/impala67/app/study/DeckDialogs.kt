@@ -4,7 +4,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.OutlinedTextField
@@ -43,8 +45,8 @@ sealed interface DeckDialog {
 }
 
 /** ⋯-Menü eines Stapels: Dialoge über [open], der Rest direkt über [vm]. */
-fun deckMenuActions(name: String, vm: StudyViewModel, browse: () -> Unit, open: (DeckDialog) -> Unit) = DeckMenuActions(
-    browse = browse, newCard = { open(DeckDialog.NewCard(name)) }, subdeck = { open(DeckDialog.Sub(name)) },
+fun deckMenuActions(name: String, vm: StudyViewModel, browse: () -> Unit, stats: () -> Unit, open: (DeckDialog) -> Unit) = DeckMenuActions(
+    browse = browse, stats = stats, newCard = { open(DeckDialog.NewCard(name)) }, subdeck = { open(DeckDialog.Sub(name)) },
     rename = { open(DeckDialog.Rename(name)) }, options = { open(DeckDialog.Options(name)) },
     archive = { vm.archive(name) }, trash = { open(DeckDialog.Trash(name)) },
 )
@@ -127,6 +129,9 @@ fun DeckConfigDialog(store: ImpalaStore, deck: String?, onDismiss: () -> Unit) {
     val conf by produceState<DeckConfig?>(null, deck) { value = store.write { it.deckConfig(deck) } }
     val c = conf
     if (c == null) return
+    // Die Tagesportion gilt für alle Stapel zusammen (synchronisierte Einstellung).
+    val saved by produceState<UInt?>(null) { value = store.write { it.dailyPortion() } }
+    var portion by rememberSaveable { mutableStateOf<String?>(null) }
     var newPerDay by rememberSaveable { mutableStateOf(c.newPerDay.toString()) }
     var revPerDay by rememberSaveable { mutableStateOf(c.revPerDay.toString()) }
     var leech by rememberSaveable { mutableStateOf(c.leechThreshold.toString()) }
@@ -136,7 +141,12 @@ fun DeckConfigDialog(store: ImpalaStore, deck: String?, onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         title = { Text("Stapel-Optionen — " + (deck?.let { deckLabel(it) } ?: "Standardwerte (alle Stapel)")) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.s3)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.s3)) {
+                if (deck == null) OutlinedTextField(
+                    portion ?: saved?.toString().orEmpty(), { portion = it.filter(Char::isDigit) }, Modifier.fillMaxWidth(), singleLine = true,
+                    keyboardOptions = number, label = { Text("Karten am Tag") },
+                    supportingText = { Text("Mehr zeigt die App nicht an. 0 heißt ohne Grenze.") },
+                )
                 OutlinedTextField(newPerDay, { newPerDay = it.filter(Char::isDigit) }, Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = number, label = { Text("Neue Karten pro Tag") })
                 OutlinedTextField(revPerDay, { revPerDay = it.filter(Char::isDigit) }, Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = number, label = { Text("Wiederholungen pro Tag") })
                 OutlinedTextField(leech, { leech = it.filter(Char::isDigit) }, Modifier.fillMaxWidth(), singleLine = true, keyboardOptions = number, label = { Text("Leech-Schwelle (Fehler bis zur Markierung)") })
@@ -159,7 +169,13 @@ fun DeckConfigDialog(store: ImpalaStore, deck: String?, onDismiss: () -> Unit) {
                     newPerDay.toUIntOrNull() ?: 0u, revPerDay.toUIntOrNull() ?: 0u,
                     (leech.toUIntOrNull() ?: 8u).coerceAtLeast(1u), LeechAction.valueOf(action),
                 )
-                scope.launch { store.write { it.setDeckConfig(deck, conf2) }; onDismiss() }
+                scope.launch { 
+                    store.write { core ->
+                        core.setDeckConfig(deck, conf2)
+                        portion?.takeIf { deck == null }?.let { core.setDailyPortion(it.toUIntOrNull() ?: 0u) }
+                    }
+                    onDismiss()
+                 }
             }) { Text("Speichern") }
         },
         dismissButton = {

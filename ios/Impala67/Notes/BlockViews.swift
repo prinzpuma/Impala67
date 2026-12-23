@@ -160,9 +160,10 @@ private struct BlockText: View {
     let block: MdBlock
     let editing: Bool
     let model: NoteModel
+    @Environment(\.blockScale) private var scale
 
     var body: some View {
-        let font = BlockFont.of(block)
+        let font = BlockFont.of(block).scaled(scale)
         let color = block.textColor.map(noteColor) ?? Impala.text
         if editing {
             BlockInput(block: block, color: color, model: model)

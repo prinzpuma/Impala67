@@ -18,7 +18,7 @@ struct DeckOverviewScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if let today = cards.overview?.today {
-                    DayHeader(today: today, hasDecks: !decks.isEmpty).riseIn(0)
+                    DayHeader(today: today, hasDecks: !decks.isEmpty, total: tops.reduce(0) { $0 + Int($1.total) }).riseIn(0)
                     if let diagram, !tops.isEmpty {
                         CardDiagram(data: diagram, tops: tops) { card in
                             let top = card.deck.components(separatedBy: Deck.sep).first ?? card.deck
@@ -77,7 +77,7 @@ struct DeckOverviewScreen: View {
                 MenuItem("Importieren", icon: "download") { cards.io = .importing }
                 MenuItem("Exportieren", icon: "upload") { cards.io = .exporting }
                 Divider()
-                MenuItem("Statistik", icon: "chart") { withAnimation(.smooth) { cards.view = .stats } }
+                MenuItem("Statistik", icon: "chart") { withAnimation(.smooth) { cards.view = .stats(deck: nil) } }
                 MenuItem("Archiv", icon: "archive") { withAnimation(.smooth) { cards.view = .archive } }
             } label: {
                 barIcon("dots")
@@ -166,8 +166,8 @@ private struct DeckRow: View {
 
     private var note: String {
         if entry.total == 0 { return "Noch leer" }
-        if entry.open { return Deck.minutesText(entry.minutes) }
-        if entry.today > 0 { return "später heute weiter" }
+        if entry.today > 0 { return entry.open ? Deck.minutesText(entry.minutes) : "später heute weiter" }
+        if entry.open { return Deck.cardsText(Int(entry.total)) }
         return Deck.nextDay(entry.nextInDays).map { "weiter \($0)" } ?? "fertig"
     }
 

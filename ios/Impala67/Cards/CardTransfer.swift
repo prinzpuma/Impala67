@@ -7,6 +7,7 @@ struct DeckOptionsSheet: View {
     let deck: String?
     @Environment(ImpalaStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    @State private var portion = 10
     @State private var newPerDay = 20
     @State private var revPerDay = 200
     @State private var leech = 8
@@ -16,6 +17,14 @@ struct DeckOptionsSheet: View {
     var body: some View {
         NavigationStack {
             Form {
+                // Die Tagesportion gilt für alle Stapel zusammen (synchronisierte Einstellung).
+                if deck == nil {
+                    Section {
+                        Stepper(value: $portion, in: 0...9999) { row("Karten am Tag", portion) }
+                    } footer: {
+                        Text("Mehr zeigt die App nicht an. 0 heißt ohne Grenze.")
+                    }
+                }
                 Section {
                     Stepper(value: $newPerDay, in: 0...9999) { row("Neue Karten pro Tag", newPerDay) }
                     Stepper(value: $revPerDay, in: 0...99999, step: 10) { row("Wiederholungen pro Tag", revPerDay) }
@@ -47,6 +56,7 @@ struct DeckOptionsSheet: View {
                             try store.core.setDeckConfig(deck: deck, conf: DeckConfig(
                                 newPerDay: UInt32(newPerDay), revPerDay: UInt32(revPerDay),
                                 leechThreshold: UInt32(max(1, leech)), leechAction: action))
+                            if deck == nil { try store.core.setDailyPortion(cards: UInt32(portion)) }
                         }
                     }
                 }
@@ -57,6 +67,7 @@ struct DeckOptionsSheet: View {
         }
         .onAppear {
             let c = store.core.deckConfig(deck: deck)
+            portion = Int(store.core.dailyPortion())
             newPerDay = Int(c.newPerDay)
             revPerDay = Int(c.revPerDay)
             leech = Int(c.leechThreshold)

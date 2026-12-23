@@ -50,6 +50,7 @@ import org.impala67.app.study.deckParent
 import org.impala67.app.study.flattenDecks
 import org.impala67.app.ui.shell.CardBrowserRoute
 import org.impala67.app.ui.shell.ReviewRoute
+import org.impala67.app.ui.shell.StatsRoute
 import org.impala67.app.ui.shell.ShellNav
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
@@ -114,7 +115,7 @@ fun DeskDecks(store: ImpalaStore, nav: ShellNav, current: NavKey, modifier: Modi
                     onToggle = { vm.toggle(e) },
                     onOpen = { nav.open(ReviewRoute(e.name)) },
                     onDrop = { drop(e.name, it) },
-                    menu = deckMenuActions(e.name, vm, { nav.open(CardBrowserRoute(e.name)) }) { dialog = it },
+                    menu = deckMenuActions(e.name, vm, { nav.open(CardBrowserRoute(e.name)) }, { nav.open(StatsRoute(e.name)) }) { dialog = it },
                 )
             }
         }
@@ -180,6 +181,7 @@ private fun DeckMenu(name: String, open: Boolean, close: () -> Unit, a: DeckMenu
         MenuEntry(R.drawable.ic_i_layers, "Neuer Unterstapel") { close(); a.subdeck() }
         if (!standard) MenuEntry(R.drawable.ic_i_pen, "Umbenennen") { close(); a.rename() }
         MenuEntry(R.drawable.ic_i_sliders, "Lernoptionen") { close(); a.options() }
+        MenuEntry(R.drawable.ic_i_chart, "Statistik") { close(); a.stats() }
         MenuEntry(R.drawable.ic_i_archive, "Archivieren") { close(); a.archive() }
         if (!standard) MenuEntry(R.drawable.ic_i_trash, "In den Papierkorb", danger = true) { close(); a.trash() }
     }

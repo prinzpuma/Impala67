@@ -29,16 +29,23 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.launch
 import org.impala67.app.R
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.ui.components.TintButton
@@ -66,14 +73,15 @@ fun CardBrowserScreen(
     cardId: String?,
     onBack: () -> Unit,
     onOpenDeck: (String) -> Unit,
-    onStudy: (String?) -> Unit,
-    onFeynman: (String?) -> Unit,
+    onStart: (StudyStart) -> Unit,
+    onStats: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val vm = viewModel { CardBrowserViewModel(store) }
+    val vm = viewModel { CardBrowserViewModel(store, deck) }
     val decks = viewModel { StudyViewModel(store) }
     val all by vm.cards.collectAsStateWithLifecycle()
     val data by decks.data.collectAsStateWithLifecycle()
+    val queue by vm.queue.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     val deckError by decks.error.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
@@ -83,6 +91,7 @@ fun CardBrowserScreen(
     var editor by remember { mutableStateOf<Editor?>(null) }
     var dialog by remember { mutableStateOf<DeckDialog?>(null) }
     val c = Impala.colors
+    val scope = rememberCoroutineScope()
 
     val entry = data?.overview?.decks?.find { it.name == deck }
     // Gelöscht, archiviert oder umbenannt: zurück.
@@ -129,7 +138,7 @@ fun CardBrowserScreen(
                     Text(entry?.label ?: "Alle Karten", style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     val total = cardsText(entry?.total?.toInt() ?: cards?.size ?: 0)
                     Text(
-                        if (entry != null && entry.today > 0uL) "${entry.today} von $total heute, ${minutesText(entry.minutes)}" else total,
+                        if (entry != null && entry.learnedToday > 0uL) "$total, ${entry.learnedToday} heute gelernt" else total,
                         fontSize = TextSize.sm, color = c.text2, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -137,8 +146,15 @@ fun CardBrowserScreen(
                     Icon(painterResource(R.drawable.ic_i_plus), "Neue Karte", Modifier.size(20.dp))
                 }
                 if (entry != null) {
-                    DeckMenu(entry.name, deckMenuActions(entry.name, decks, {}) { dialog = it }, withBrowse = false)
-                    if (entry.open) Box(Modifier.padding(end = Space.s2)) { StudyButton({ onStudy(entry.name) }, { onFeynman(entry.name) }) }
+                    DeckMenu(entry.name, deckMenuActions(entry.name, decks, {}, { onStats(entry.name) }) { dialog = it }, withBrowse = false)
+                    queue?.let { q ->
+                        Box(Modifier.padding(end = Space.s2)) {
+                            StudyButton(
+                                entry.name, q.dueNow.isNotEmpty(), entry.learnedToday.toInt(), entry.total.toInt(),
+                                if (q.done) q.heldBack.toInt() else 0, onStart,
+                            ) { decks.more(entry.name) { onStart(StudyStart(entry.name)) } }
+                        }
+                    }
                 }
             }
             if (all == null) {
@@ -153,7 +169,20 @@ fun CardBrowserScreen(
                 return@Column
             }
             Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = Space.s4), horizontalArrangement = Arrangement.spacedBy(Space.s6)) {
-                Column(Modifier.weight(1f)) {
+                // Pfeiltasten wählen die nächste Karte (wie in der PWA).
+                val step = { by: Int ->
+                    val at = (shown.indexOfFirst { it.card.id == picked?.card?.id } + by).coerceIn(0, shown.lastIndex)
+                    pick = shown[at].card.id
+                    scope.launch { list.scrollToItem(maxOf(0, rows.indexOf(shown[at]) - 2)) }
+                }
+                Column(
+                    Modifier.weight(1f).onPreviewKeyEvent { e ->
+                        val by = when (e.key) { Key.DirectionDown -> 1; Key.DirectionUp -> -1; else -> 0 }
+                        if (by == 0 || !wide || shown.isEmpty()) return@onPreviewKeyEvent false
+                        if (e.type == KeyEventType.KeyDown) step(by)
+                        true
+                    },
+                ) {
                     Row(Modifier.fillMaxWidth().padding(bottom = Space.s2), Arrangement.spacedBy(Space.s2), Alignment.CenterVertically) {
                         OutlinedTextField(
                             query, { query = it }, Modifier.weight(1f), singleLine = true, shape = RoundedCornerShape(Radius.md),

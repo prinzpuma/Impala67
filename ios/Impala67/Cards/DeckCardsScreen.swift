@@ -12,11 +12,14 @@ struct DeckCardsScreen: View {
     @State private var allCards: [CardInfo]?
     /// Lernstand je Karte (Abstand, Vergessen) für Filter, Sortierung und Anzeige.
     @State private var srs: [String: LearnStats.Card] = [:]
+    /// Was im Stapel heute offen ist und wie viel über der Tagesportion wartet.
+    @State private var queue: StudyQueue?
     @State private var filter = CardFilter.all
     @AppStorage("impala67CardSort") private var sort = CardSort.due
-    @AppStorage("impala67CardSortReversed") private var reversed = false
     @State private var pick: String?
     @State private var wide = true
+    /// Zuletzt mit einer Pfeiltaste gewählte Karte (in Sicht scrollen).
+    @State private var stepped: String?
 
     private struct CardGroup: Identifiable {
         let deck: String
@@ -30,7 +33,7 @@ struct DeckCardsScreen: View {
         let now = Date()
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
         let found = (allCards ?? []).filter { q.isEmpty || ($0.front + "\n" + $0.back).lowercased().contains(q) }
-        let shown = sort.apply(found.filter { filter.matches($0, srs[$0.id], now: now) }, srs: srs, reversed: reversed)
+        let shown = sort.apply(found.filter { filter.matches($0, srs[$0.id], now: now) }, srs: srs)
         let groups = grouped(shown)
         let picked = allCards?.first { $0.id == pick } ?? (wide ? groups.first?.cards.first : nil)
         VStack(spacing: 0) {
@@ -53,6 +56,7 @@ struct DeckCardsScreen: View {
                             filterMenu(found, now: now)
                         }
                         list(groups, picked: picked, now: now)
+                            .background { if wide { arrows(groups.flatMap(\.cards), picked: picked) } }
                     }
                     if wide, let picked {
                         CardDetail(card: picked, srs: srs[picked.id]) { edit(picked) }
@@ -82,17 +86,18 @@ struct DeckCardsScreen: View {
         .task(id: "\(deck ?? "*"):\(store.cardsRevision)") {
             let core = store.core
             let deck = self.deck
-            let (loaded, states) = await Task.detached(priority: .userInitiated) {
+            let (loaded, states, today) = await Task.detached(priority: .userInitiated) {
                 let decks = deck.map { [$0] } ?? core.decks().map(\.name)
                 var seen = Set<String>()
                 let list = decks.flatMap { core.cardsInDeckTree(deck: $0, includeTrashed: false) }
                     .filter { !$0.archived && seen.insert($0.id).inserted }
                 let byId = Dictionary(LearnStats.cards(json: core.learningStatsJson()).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-                return (list, byId)
+                return (list, byId, core.studyQueue(deck: deck, utcOffsetMinutes: Deck.utcOffset, mix: false))
             }.value
             if !Task.isCancelled {
                 allCards = loaded
                 srs = states
+                queue = today
             }
         }
     }
@@ -110,7 +115,8 @@ struct DeckCardsScreen: View {
     private func header(_ entry: DeckEntry?) -> some View {
         let cards = shell.cards
         let total = Deck.cardsText(entry.map { Int($0.total) } ?? allCards?.count ?? 0)
-        let note = entry.flatMap { e in e.today > 0 ? "\(e.today) von \(total) heute, \(Deck.minutesText(e.minutes))" : nil } ?? total
+        let learned = Int(entry?.learnedToday ?? 0)
+        let note = learned > 0 ? "\(total), \(learned) heute gelernt" : total
         return HStack(spacing: 2) {
             Button { withAnimation(.smooth) { cards.back() } } label: {
                 Icon("chevron-left", size: 18).foregroundStyle(Impala.text2).frame(width: 44, height: 44).contentShape(Rectangle())
@@ -133,7 +139,11 @@ struct DeckCardsScreen: View {
                     Icon("dots", size: 18).foregroundStyle(Impala.text2).frame(width: 44, height: 44).contentShape(Rectangle())
                 }
                 .accessibilityLabel("Stapel verwalten")
-                if entry.open { StudyButton(deck: entry.name).padding(.leading, Space.s2) }
+                if let queue {
+                    StudyButton(deck: entry.name, open: !queue.dueNow.isEmpty, learned: learned, total: Int(entry.total),
+                                more: queue.done ? Int(queue.heldBack) : 0)
+                        .padding(.leading, Space.s2)
+                }
             }
         }
         .padding(.horizontal, Space.s3)
@@ -151,7 +161,6 @@ struct DeckCardsScreen: View {
             Picker("Sortieren", selection: $sort) {
                 ForEach(CardSort.allCases, id: \.self) { Text($0.label).tag($0) }
             }
-            Toggle("Reihenfolge umkehren", isOn: $reversed)
         } label: {
             HStack(spacing: 6) {
                 Icon("sliders", size: 16)
@@ -215,10 +224,29 @@ struct DeckCardsScreen: View {
             .scrollContentBackground(.hidden)
             .scrollIndicators(.hidden)
             // Aus dem Diagramm gewählte Karte sichtbar machen.
+            .onChange(of: stepped) { _, id in
+                if let id { proxy.scrollTo(id) }
+            }
             .onChange(of: allCards == nil) { _, loading in
                 if !loading, let initialCard { proxy.scrollTo(initialCard, anchor: .center) }
             }
         }
+    }
+
+    /// Pfeiltasten wählen die nächste Karte (wie in der PWA).
+    private func arrows(_ shown: [CardInfo], picked: CardInfo?) -> some View {
+        func step(_ by: Int) {
+            guard !shown.isEmpty else { return }
+            let at = (shown.firstIndex { $0.id == picked?.id } ?? -1) + by
+            let id = shown[min(max(at, 0), shown.count - 1)].id
+            pick = id
+            stepped = id
+        }
+        return ZStack {
+            Button("") { step(1) }.keyboardShortcut(.downArrow, modifiers: [])
+            Button("") { step(-1) }.keyboardShortcut(.upArrow, modifiers: [])
+        }
+        .hidden()
     }
 
     private func path(_ name: String) -> String {

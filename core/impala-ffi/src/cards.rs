@@ -5,7 +5,6 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use impala_model::Card;
 use impala_model::command::{CardCommand, DeckCommand, NewCard, ReviewCommand, card_deck, card_srs, stored_srs};
-use impala_model::study::StudyOptions;
 use impala_srs::Timestamp;
 use serde_json::Value;
 
@@ -35,6 +34,10 @@ pub struct CardInfo {
     pub suspended: bool,
     /// Zu oft vergessen (Leech-Markierung).
     pub leech: bool,
+    /// Angelegt am (ISO), leer bei sehr alten Karten.
+    pub created: String,
+    /// So oft bewertet.
+    pub reps: u32,
     /// Einzeln archiviert (nicht: über den Stapel).
     pub archived: bool,
     pub trashed: bool,
@@ -60,6 +63,8 @@ pub struct StudyQueue {
     pub finished_for_now: bool,
     /// Heute nichts mehr zu tun.
     pub done: bool,
+    /// Heute noch lernbar, aber über der Tagesportion (`study_more`).
+    pub held_back: u64,
 }
 
 fn text(c: &Card, key: &str) -> String {
@@ -85,6 +90,8 @@ pub(crate) fn info(c: &Card) -> CardInfo {
         due: c.srs_due().unwrap_or_default().to_owned(),
         suspended: c.is_suspended(),
         leech: c.truthy("leech"),
+        created: text(c, "created"),
+        reps: c.srs().and_then(|s| s.get("reps")).and_then(Value::as_u64).unwrap_or(0) as u32,
         archived: c.is_archived(),
         trashed: c.is_trashed(),
     }
@@ -149,12 +156,13 @@ impl ImpalaCore {
         self.read().model.state().cards.get(&id).map(info)
     }
 
-    /// Lernwarteschlange jetzt. `deck`: Stapel samt Unterstapeln (`None`: alle).
+    /// Lernwarteschlange jetzt, begrenzt auf die Tagesportion. `deck`: Stapel samt Unterstapeln
+    /// (`None`: alle).
     /// `utc_offset_minutes`: aktueller Versatz der Ortszeit (MEZ +60, MESZ +120) für die Tagesgrenze.
     pub fn study_queue(&self, deck: Option<String>, utc_offset_minutes: i32, mix: bool) -> StudyQueue {
         let inner = self.read();
         let state = inner.model.state();
-        let mut opts = StudyOptions::with_offset(deck.as_deref(), wall_now(), i64::from(utc_offset_minutes));
+        let mut opts = self.study_options(deck.as_deref(), utc_offset_minutes);
         opts.mix = mix;
         let snap = state.study_snapshot(&opts);
         StudyQueue {
@@ -165,6 +173,7 @@ impl ImpalaCore {
             next_learn_at: snap.next_learn_at,
             finished_for_now: snap.finished_for_now,
             done: snap.done,
+            held_back: snap.held_back as u64,
         }
     }
 

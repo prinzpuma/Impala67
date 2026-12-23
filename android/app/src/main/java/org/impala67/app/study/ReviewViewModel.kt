@@ -9,18 +9,25 @@ import kotlinx.coroutines.launch
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.settings.DevicePrefs
 import uniffi.impala_ffi.CardInfo
+import uniffi.impala_ffi.PracticeKind
 import uniffi.impala_ffi.StudyQueue
 
 /** Stand des Lernmodus. */
 data class ReviewState(
     val queue: StudyQueue,
     val card: CardInfo?,
+    /** Noch zu zeigende Karten: heute offen bzw. in der Runde. */
+    val remaining: Int,
+    /** Runde außer der Reihe (`null`: normales Lernen) und mit wie vielen Karten sie begann. */
+    val practice: PracticeKind?,
+    val roundSize: Int,
+    /** Heute gelernt und nächster Termin, sobald keine Karte mehr liegt. */
+    val learned: Int,
+    val nextInDays: UInt?,
     val preview: List<String>,
     val showBack: Boolean,
     val canUndo: Boolean,
-) {
-    val remaining: Int get() = (queue.new + queue.learn + queue.review).toInt()
-}
+)
 
 /**
  * Lernmodus (`ankiStudyHtml` in render-anki.js, Bewerten in app-click-anki.js). Planung und Intervalle
@@ -34,6 +41,7 @@ class ReviewViewModel(
     /** Feynman-Lernmodus: erst erklären, die KI prüft ([check]) und schlägt eine Note vor. */
     val feynman: Boolean = false,
     private val prefs: DevicePrefs? = null,
+    practice: PracticeKind? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow<ReviewState?>(null)
     val state: StateFlow<ReviewState?> = _state.asStateFlow()
@@ -51,6 +59,10 @@ class ReviewViewModel(
     private val hints = StudyHints()
 
     private var pinned: String? = null
+    /** Runde außer der Reihe (`S.ankiCustomQueue`): übrige Karten-IDs; `null` = noch nicht geladen. */
+    private var practice: PracticeKind? = practice
+    private var round: MutableList<String>? = null
+    private var roundSize = 0
     private var busy = false
     /** Für die Lern-Telemetrie (telemetrie.js): wann die Frage erschien, wann aufgedeckt, wievielte Karte. */
     private var shownCard: String? = null
@@ -68,8 +80,18 @@ class ReviewViewModel(
         viewModelScope.launch {
             _state.value = store.write { core ->
                 val queue = core.studyQueue(deck, utcOffsetMinutes(), false)
-                val keep = pinned?.let { id -> core.card(id)?.takeIf { !it.trashed && !it.suspended && !it.archived } }
-                val card = keep ?: queue.dueNow.firstOrNull()
+                val mode = practice
+                // Eigene Runden zeigen auch ausgesetzte Karten.
+                val usable = { id: String -> core.card(id)?.takeIf { !it.trashed && !it.archived && (mode != null || !it.suspended) } }
+                val ids = mode?.let { kind ->
+                    round ?: core.practiceRound(deck, kind, utcOffsetMinutes()).toMutableList().also { round = it; roundSize = it.size }
+                }
+                val keep = pinned?.let(usable)
+                if (keep == null) while (ids?.isNotEmpty() == true && usable(ids[0]) == null) ids.removeAt(0)
+                val card = keep ?: if (ids != null) ids.firstOrNull()?.let(usable) else queue.dueNow.firstOrNull()
+                // Nur für die Fertig-Ansicht: heute gelernt und nächster Termin.
+                val overview = if (card == null) core.cardsOverview(utcOffsetMinutes()) else null
+                val entry = overview?.decks?.find { it.name == deck }
                 pinned = card?.id
                 if (card?.id != shownCard) {
                     shownCard = card?.id; shownAt = System.currentTimeMillis(); revealedAt = 0
@@ -77,7 +99,10 @@ class ReviewViewModel(
                     if (verdict.value?.cardId != card?.id) verdict.value = null
                 }
                 ReviewState(
-                    queue, card, card?.let { core.reviewPreview(it.id) }.orEmpty(),
+                    queue, card, ids?.size ?: (queue.new + queue.learn + queue.review).toInt(), mode, roundSize,
+                    (entry?.learnedToday ?: overview?.today?.learned ?: 0uL).toInt(),
+                    if (entry != null) entry.nextInDays else overview?.today?.nextInDays,
+                    card?.let { core.reviewPreview(it.id) }.orEmpty(),
                     showBack && card != null && card.id == keep?.id,
                     core.canUndoReview(),
                 )
@@ -124,6 +149,8 @@ class ReviewViewModel(
             try {
                 store.write { it.reviewCard(card.id, grade.toUByte()) }
                 logReview(card, grade)
+                // „Nochmal“ kommt am Ende der Runde wieder.
+                round?.let { it.remove(card.id); if (grade == 1) it.add(card.id) }
                 refresh(unpin = true)
             } finally {
                 busy = false
@@ -154,10 +181,26 @@ class ReviewViewModel(
         }
     }
 
+    /** Neue Runde außer der Reihe („Heute Gelerntes“, „Alle Karten“). */
+    fun startRound(kind: PracticeKind) {
+        practice = kind
+        round = null
+        refresh(unpin = true)
+    }
+
+    /** „Noch 10“: Ziel für heute erhöhen und weiterlernen. */
+    fun more() {
+        viewModelScope.guarded(_error) {
+            store.write { it.studyMore(deck, utcOffsetMinutes()) }
+            refresh(unpin = true)
+        }
+    }
+
     fun suspend() {
         val card = _state.value?.card ?: return
         viewModelScope.guarded(_error) {
             store.write { it.setCardSuspended(card.id, true) }
+            round?.remove(card.id)
             refresh(unpin = true)
         }
     }
@@ -166,7 +209,10 @@ class ReviewViewModel(
     fun undo() {
         viewModelScope.guarded(_error) {
             val id = store.write { it.undoReview() }
-            if (id != null) pinned = id
+            if (id != null) {
+                pinned = id
+                round?.let { it.remove(id); it.add(0, id) }
+            }
             refresh()
         }
     }

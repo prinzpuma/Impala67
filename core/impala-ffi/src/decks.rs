@@ -6,11 +6,10 @@ use impala_model::State;
 use impala_model::command::{DECK_SEP as SEP, DeckCommand, clean_deck_name};
 use impala_model::js;
 use impala_model::overview;
-use impala_model::study::StudyOptions;
 use impala_model::tree::{DeckTreeEntry, flatten_tree_entries};
 use serde_json::Value;
 
-use crate::cards::{DeckInfo, wall_now};
+use crate::cards::DeckInfo;
 use crate::commands::rule_error;
 use crate::{CoreError, ImpalaCore};
 
@@ -53,6 +52,8 @@ pub struct CardsToday {
     pub phase: CardsPhase,
     /// Heute noch offen (`review + learn + new`).
     pub open: u64,
+    /// Heute noch lernbar, aber über der Tagesportion (`study_more`).
+    pub more: u64,
     pub review: u64,
     pub learn: u64,
     pub new: u64,
@@ -178,6 +179,7 @@ impl From<overview::CardsToday> for CardsToday {
                 overview::CardsPhase::Done => CardsPhase::Done,
             },
             open: t.open,
+            more: t.more,
             review: t.review,
             learn: t.learn,
             new: t.new,

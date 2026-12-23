@@ -202,7 +202,7 @@ struct HomeScreen: View {
                     onSetGoal: { storedGoal = $0 },
                     onOpenStats: {
                         sheet = nil
-                        shell.openCards(.stats)
+                        shell.openCards(.stats(deck: nil))
                     }
                 )
             }

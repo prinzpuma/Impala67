@@ -370,7 +370,7 @@ class ShellNav(
         "cards-manage" -> { go(TopLevel.Study); open(CardBrowserRoute()) }
         "search" -> open(SearchRoute)
         "newchat" -> openNewChatTab()
-        "stats", "lernzeit" -> { go(TopLevel.Study); open(StatsRoute) }
+        "stats", "lernzeit" -> { go(TopLevel.Study); open(StatsRoute()) }
         "graph" -> open(GraphRoute)
         "daily" -> openDaily(java.time.LocalDate.now())
         "daily-calendar" -> open(DailyRoute)
@@ -406,7 +406,7 @@ fun tabKey(key: NavKey): String? = when (key) {
 /** Eigenständige Ansichten ohne Tab-Chip, die im Tablet-Modus einen neuen Pfad ab Home beginnen. */
 private fun isStandaloneView(key: NavKey): Boolean = when (key) {
     LibraryRoute, TrashRoute, ArchiveRoute, GraphRoute, DailyRoute,
-    StudyRoute, is ReviewRoute, is CardBrowserRoute, StatsRoute, CardArchiveRoute -> true
+    StudyRoute, is ReviewRoute, is CardBrowserRoute, is StatsRoute, CardArchiveRoute -> true
     else -> false
 }
 

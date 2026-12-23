@@ -3692,6 +3692,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func dailyNotes(prefix: String)  -> [DailyNote]
     
     /**
+     * Karten am Tag (synchronisierte Einstellung); 0 = ohne Grenze.
+     */
+    func dailyPortion()  -> UInt32
+    
+    /**
      * Stapel-Optionen mit Vererbung. `deck`: `None` = die Standardwerte aller Stapel (`"*"`).
      */
     func deckConfig(deck: String?)  -> DeckConfig
@@ -4281,6 +4286,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func patternData(livePages: [String]?)  -> PatternData
     
     /**
+     * Karten-IDs einer Runde außer der Reihe, gemischt; `deck` samt Unterstapeln (`None`: alle).
+     */
+    func practiceRound(deck: String?, kind: PracticeKind, utcOffsetMinutes: Int32)  -> [String]
+    
+    /**
      * Alle Seiten außerhalb von Papierkorb und Archiv, zuletzt geänderte zuerst.
      */
     func recentPages(limit: UInt32)  -> [PageSummary]
@@ -4411,6 +4421,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func setCoverImage(pageId: String, bytes: Data, mime: String, name: String) throws  -> String
     
     /**
+     * Karten am Tag festlegen; 0 = ohne Grenze.
+     */
+    func setDailyPortion(cards: UInt32) throws 
+    
+    /**
      * Optionen für einen Stapel (samt Unterstapeln, die nichts Eigenes haben) oder – mit `None` –
      * für alle speichern (`settingsSet { deckConf }`). Schwelle mindestens 1.
      */
@@ -4482,7 +4497,14 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func storedSettings()  -> StoredSettings
     
     /**
-     * Lernwarteschlange jetzt. `deck`: Stapel samt Unterstapeln (`None`: alle).
+     * „Noch 10“: heute zehn Karten über das schon Gelernte hinaus, je Stapel (`None`: alle) und nur
+     * auf diesem Gerät. Danach `study_queue` neu lesen.
+     */
+    func studyMore(deck: String?, utcOffsetMinutes: Int32) throws 
+    
+    /**
+     * Lernwarteschlange jetzt, begrenzt auf die Tagesportion. `deck`: Stapel samt Unterstapeln
+     * (`None`: alle).
      * `utc_offset_minutes`: aktueller Versatz der Ortszeit (MEZ +60, MESZ +120) für die Tagesgrenze.
      */
     func studyQueue(deck: String?, utcOffsetMinutes: Int32, mix: Bool)  -> StudyQueue
@@ -5109,6 +5131,16 @@ open func dailyNotes(prefix: String) -> [DailyNote]  {
     return try!  FfiConverterSequenceTypeDailyNote.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_daily_notes(self.uniffiClonePointer(),
         FfiConverterString.lower(prefix),$0
+    )
+})
+}
+    
+    /**
+     * Karten am Tag (synchronisierte Einstellung); 0 = ohne Grenze.
+     */
+open func dailyPortion() -> UInt32  {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_daily_portion(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -6487,6 +6519,19 @@ open func patternData(livePages: [String]?) -> PatternData  {
 }
     
     /**
+     * Karten-IDs einer Runde außer der Reihe, gemischt; `deck` samt Unterstapeln (`None`: alle).
+     */
+open func practiceRound(deck: String?, kind: PracticeKind, utcOffsetMinutes: Int32) -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_practice_round(self.uniffiClonePointer(),
+        FfiConverterOptionString.lower(deck),
+        FfiConverterTypePracticeKind_lower(kind),
+        FfiConverterInt32.lower(utcOffsetMinutes),$0
+    )
+})
+}
+    
+    /**
      * Alle Seiten außerhalb von Papierkorb und Archiv, zuletzt geänderte zuerst.
      */
 open func recentPages(limit: UInt32) -> [PageSummary]  {
@@ -6753,6 +6798,16 @@ open func setCoverImage(pageId: String, bytes: Data, mime: String, name: String)
 }
     
     /**
+     * Karten am Tag festlegen; 0 = ohne Grenze.
+     */
+open func setDailyPortion(cards: UInt32)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_set_daily_portion(self.uniffiClonePointer(),
+        FfiConverterUInt32.lower(cards),$0
+    )
+}
+}
+    
+    /**
      * Optionen für einen Stapel (samt Unterstapeln, die nichts Eigenes haben) oder – mit `None` –
      * für alle speichern (`settingsSet { deckConf }`). Schwelle mindestens 1.
      */
@@ -6905,7 +6960,20 @@ open func storedSettings() -> StoredSettings  {
 }
     
     /**
-     * Lernwarteschlange jetzt. `deck`: Stapel samt Unterstapeln (`None`: alle).
+     * „Noch 10“: heute zehn Karten über das schon Gelernte hinaus, je Stapel (`None`: alle) und nur
+     * auf diesem Gerät. Danach `study_queue` neu lesen.
+     */
+open func studyMore(deck: String?, utcOffsetMinutes: Int32)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_study_more(self.uniffiClonePointer(),
+        FfiConverterOptionString.lower(deck),
+        FfiConverterInt32.lower(utcOffsetMinutes),$0
+    )
+}
+}
+    
+    /**
+     * Lernwarteschlange jetzt, begrenzt auf die Tagesportion. `deck`: Stapel samt Unterstapeln
+     * (`None`: alle).
      * `utc_offset_minutes`: aktueller Versatz der Ortszeit (MEZ +60, MESZ +120) für die Tagesgrenze.
      */
 open func studyQueue(deck: String?, utcOffsetMinutes: Int32, mix: Bool) -> StudyQueue  {
@@ -9687,6 +9755,14 @@ public struct CardInfo {
      */
     public var leech: Bool
     /**
+     * Angelegt am (ISO), leer bei sehr alten Karten.
+     */
+    public var created: String
+    /**
+     * So oft bewertet.
+     */
+    public var reps: UInt32
+    /**
      * Einzeln archiviert (nicht: über den Stapel).
      */
     public var archived: Bool
@@ -9705,6 +9781,12 @@ public struct CardInfo {
          * Zu oft vergessen (Leech-Markierung).
          */leech: Bool, 
         /**
+         * Angelegt am (ISO), leer bei sehr alten Karten.
+         */created: String, 
+        /**
+         * So oft bewertet.
+         */reps: UInt32, 
+        /**
          * Einzeln archiviert (nicht: über den Stapel).
          */archived: Bool, trashed: Bool) {
         self.id = id
@@ -9716,6 +9798,8 @@ public struct CardInfo {
         self.due = due
         self.suspended = suspended
         self.leech = leech
+        self.created = created
+        self.reps = reps
         self.archived = archived
         self.trashed = trashed
     }
@@ -9755,6 +9839,12 @@ extension CardInfo: Equatable, Hashable {
         if lhs.leech != rhs.leech {
             return false
         }
+        if lhs.created != rhs.created {
+            return false
+        }
+        if lhs.reps != rhs.reps {
+            return false
+        }
         if lhs.archived != rhs.archived {
             return false
         }
@@ -9774,6 +9864,8 @@ extension CardInfo: Equatable, Hashable {
         hasher.combine(due)
         hasher.combine(suspended)
         hasher.combine(leech)
+        hasher.combine(created)
+        hasher.combine(reps)
         hasher.combine(archived)
         hasher.combine(trashed)
     }
@@ -9797,6 +9889,8 @@ public struct FfiConverterTypeCardInfo: FfiConverterRustBuffer {
                 due: FfiConverterString.read(from: &buf), 
                 suspended: FfiConverterBool.read(from: &buf), 
                 leech: FfiConverterBool.read(from: &buf), 
+                created: FfiConverterString.read(from: &buf), 
+                reps: FfiConverterUInt32.read(from: &buf), 
                 archived: FfiConverterBool.read(from: &buf), 
                 trashed: FfiConverterBool.read(from: &buf)
         )
@@ -9812,6 +9906,8 @@ public struct FfiConverterTypeCardInfo: FfiConverterRustBuffer {
         FfiConverterString.write(value.due, into: &buf)
         FfiConverterBool.write(value.suspended, into: &buf)
         FfiConverterBool.write(value.leech, into: &buf)
+        FfiConverterString.write(value.created, into: &buf)
+        FfiConverterUInt32.write(value.reps, into: &buf)
         FfiConverterBool.write(value.archived, into: &buf)
         FfiConverterBool.write(value.trashed, into: &buf)
     }
@@ -9985,6 +10081,10 @@ public struct CardsToday {
      * Heute noch offen (`review + learn + new`).
      */
     public var `open`: UInt64
+    /**
+     * Heute noch lernbar, aber über der Tagesportion (`study_more`).
+     */
+    public var more: UInt64
     public var review: UInt64
     public var learn: UInt64
     public var new: UInt64
@@ -10010,7 +10110,10 @@ public struct CardsToday {
     public init(phase: CardsPhase, 
         /**
          * Heute noch offen (`review + learn + new`).
-         */`open`: UInt64, review: UInt64, learn: UInt64, new: UInt64, 
+         */`open`: UInt64, 
+        /**
+         * Heute noch lernbar, aber über der Tagesportion (`study_more`).
+         */more: UInt64, review: UInt64, learn: UInt64, new: UInt64, 
         /**
          * Heute schon gelernte Karten.
          */learned: UInt64, 
@@ -10025,6 +10128,7 @@ public struct CardsToday {
          */nextInDays: UInt32?) {
         self.phase = phase
         self.`open` = `open`
+        self.more = more
         self.review = review
         self.learn = learn
         self.new = new
@@ -10046,6 +10150,9 @@ extension CardsToday: Equatable, Hashable {
             return false
         }
         if lhs.`open` != rhs.`open` {
+            return false
+        }
+        if lhs.more != rhs.more {
             return false
         }
         if lhs.review != rhs.review {
@@ -10075,6 +10182,7 @@ extension CardsToday: Equatable, Hashable {
     public func hash(into hasher: inout Hasher) {
         hasher.combine(phase)
         hasher.combine(`open`)
+        hasher.combine(more)
         hasher.combine(review)
         hasher.combine(learn)
         hasher.combine(new)
@@ -10096,6 +10204,7 @@ public struct FfiConverterTypeCardsToday: FfiConverterRustBuffer {
             try CardsToday(
                 phase: FfiConverterTypeCardsPhase.read(from: &buf), 
                 open: FfiConverterUInt64.read(from: &buf), 
+                more: FfiConverterUInt64.read(from: &buf), 
                 review: FfiConverterUInt64.read(from: &buf), 
                 learn: FfiConverterUInt64.read(from: &buf), 
                 new: FfiConverterUInt64.read(from: &buf), 
@@ -10109,6 +10218,7 @@ public struct FfiConverterTypeCardsToday: FfiConverterRustBuffer {
     public static func write(_ value: CardsToday, into buf: inout [UInt8]) {
         FfiConverterTypeCardsPhase.write(value.phase, into: &buf)
         FfiConverterUInt64.write(value.`open`, into: &buf)
+        FfiConverterUInt64.write(value.more, into: &buf)
         FfiConverterUInt64.write(value.review, into: &buf)
         FfiConverterUInt64.write(value.learn, into: &buf)
         FfiConverterUInt64.write(value.new, into: &buf)
@@ -22526,6 +22636,10 @@ public struct StudyQueue {
      * Heute nichts mehr zu tun.
      */
     public var done: Bool
+    /**
+     * Heute noch lernbar, aber über der Tagesportion (`study_more`).
+     */
+    public var heldBack: UInt64
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
@@ -22541,7 +22655,10 @@ public struct StudyQueue {
          */finishedForNow: Bool, 
         /**
          * Heute nichts mehr zu tun.
-         */done: Bool) {
+         */done: Bool, 
+        /**
+         * Heute noch lernbar, aber über der Tagesportion (`study_more`).
+         */heldBack: UInt64) {
         self.dueNow = dueNow
         self.learn = learn
         self.review = review
@@ -22549,6 +22666,7 @@ public struct StudyQueue {
         self.nextLearnAt = nextLearnAt
         self.finishedForNow = finishedForNow
         self.done = done
+        self.heldBack = heldBack
     }
 }
 
@@ -22580,6 +22698,9 @@ extension StudyQueue: Equatable, Hashable {
         if lhs.done != rhs.done {
             return false
         }
+        if lhs.heldBack != rhs.heldBack {
+            return false
+        }
         return true
     }
 
@@ -22591,6 +22712,7 @@ extension StudyQueue: Equatable, Hashable {
         hasher.combine(nextLearnAt)
         hasher.combine(finishedForNow)
         hasher.combine(done)
+        hasher.combine(heldBack)
     }
 }
 
@@ -22609,7 +22731,8 @@ public struct FfiConverterTypeStudyQueue: FfiConverterRustBuffer {
                 new: FfiConverterUInt64.read(from: &buf), 
                 nextLearnAt: FfiConverterOptionString.read(from: &buf), 
                 finishedForNow: FfiConverterBool.read(from: &buf), 
-                done: FfiConverterBool.read(from: &buf)
+                done: FfiConverterBool.read(from: &buf), 
+                heldBack: FfiConverterUInt64.read(from: &buf)
         )
     }
 
@@ -22621,6 +22744,7 @@ public struct FfiConverterTypeStudyQueue: FfiConverterRustBuffer {
         FfiConverterOptionString.write(value.nextLearnAt, into: &buf)
         FfiConverterBool.write(value.finishedForNow, into: &buf)
         FfiConverterBool.write(value.done, into: &buf)
+        FfiConverterUInt64.write(value.heldBack, into: &buf)
     }
 }
 
@@ -27329,6 +27453,85 @@ public func FfiConverterTypePageKind_lower(_ value: PageKind) -> RustBuffer {
 
 
 extension PageKind: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Welche Karten eine Runde außer der Reihe zeigt.
+ */
+
+public enum PracticeKind {
+    
+    /**
+     * Heute schon Gelerntes noch einmal.
+     */
+    case learnedToday
+    /**
+     * Alle Karten, auch ausgesetzte.
+     */
+    case all
+}
+
+
+#if compiler(>=6)
+extension PracticeKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypePracticeKind: FfiConverterRustBuffer {
+    typealias SwiftType = PracticeKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PracticeKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .learnedToday
+        
+        case 2: return .all
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: PracticeKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .learnedToday:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .all:
+            writeInt(&buf, Int32(2))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePracticeKind_lift(_ buf: RustBuffer) throws -> PracticeKind {
+    return try FfiConverterTypePracticeKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypePracticeKind_lower(_ value: PracticeKind) -> RustBuffer {
+    return FfiConverterTypePracticeKind.lower(value)
+}
+
+
+extension PracticeKind: Equatable, Hashable {}
 
 
 
@@ -33312,6 +33515,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_daily_notes() != 65015) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_daily_portion() != 38460) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_deck_config() != 55764) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -33651,6 +33857,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_pattern_data() != 63352) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_practice_round() != 38382) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_recent_pages() != 10769) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -33720,6 +33929,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_set_cover_image() != 56527) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_set_daily_portion() != 59208) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_set_deck_config() != 55597) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -33762,7 +33974,10 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_stored_settings() != 5324) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_study_queue() != 60615) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_study_more() != 6393) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_study_queue() != 20418) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_trash_card() != 5817) {

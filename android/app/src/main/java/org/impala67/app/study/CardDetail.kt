@@ -29,14 +29,14 @@ import uniffi.impala_ffi.CardStage
 import kotlin.math.roundToInt
 
 private fun factsText(b: BrowserCard): String {
-    if (b.card.stage == CardStage.NEW) return "Noch nie gelernt"
-    val parts = mutableListOf<String>()
+    if (b.card.reps == 0u) return "Noch nie gelernt"
+    val parts = mutableListOf("${b.card.reps}-mal gelernt")
     if (b.lapses > 0) parts += "${b.lapses}-mal vergessen"
     if (b.card.stage == CardStage.REVIEW) {
         val days = maxOf(1, b.stability.roundToInt())
         parts += "Abstand $days " + if (days == 1) "Tag" else "Tage"
     }
-    return parts.joinToString(", ").ifEmpty { "Im Lernen" }
+    return parts.joinToString(", ")
 }
 
 /** Gewählte Karte (`.kk-det`): Frage, Antwort, Lernstand und Aktionen. */

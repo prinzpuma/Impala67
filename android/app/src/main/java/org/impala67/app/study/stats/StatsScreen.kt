@@ -40,8 +40,8 @@ import java.util.Locale
 
 /** Statistik-Tab der Karteikarten (anki-stats.js `statsPageHtml` + lernmuster.js `statsHtml`). */
 @Composable
-fun StatsScreen(store: ImpalaStore, prefs: DevicePrefs, onToast: (String) -> Unit, modifier: Modifier = Modifier) {
-    val vm = viewModel { StatsViewModel(store, prefs) }
+fun StatsScreen(store: ImpalaStore, prefs: DevicePrefs, deck: String?, onToast: (String) -> Unit, modifier: Modifier = Modifier) {
+    val vm = viewModel { StatsViewModel(store, prefs, deck) }
     val view by vm.view.collectAsStateWithLifecycle()
     val busy by vm.busy.collectAsStateWithLifecycle()
     var editing by remember { mutableStateOf<Pair<String, String>?>(null) }

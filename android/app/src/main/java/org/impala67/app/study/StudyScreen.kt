@@ -52,20 +52,19 @@ import uniffi.impala_ffi.DeckEntry
 /**
  * Startseite der Karteikarten (`ankiOverviewHtml` in web/anki-overview.js): der heutige Tag, das Diagramm
  * und je Hauptstapel eine ruhige Fläche. Alle Zahlen liefert `cardsOverview` im Kern.
- * [onStudyDeck] startet das Lernen (`null`: alle Stapel), [onBrowse] öffnet die Karten (optional mit
+ * [onStart] startet das Lernen, [onBrowse] öffnet die Karten (optional mit
  * gewählter Karte).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun StudyScreen(
     store: ImpalaStore,
-    onStudyDeck: (deck: String?) -> Unit,
+    onStart: (StudyStart) -> Unit,
     onBrowse: (deck: String?, card: String?) -> Unit,
     modifier: Modifier = Modifier,
-    onStats: (() -> Unit)? = null,
+    /** Statistik eines Stapels (`null`: alle). */
+    onStats: (String?) -> Unit = {},
     onArchive: (() -> Unit)? = null,
-    /** „Mit eigenen Worten“ (`null`: alle Stapel). */
-    onFeynman: ((String?) -> Unit)? = null,
     onToast: (String) -> Unit = {},
 ) {
     val vm = viewModel { StudyViewModel(store) }
@@ -104,7 +103,8 @@ fun StudyScreen(
             Column(Modifier.widthIn(max = 720.dp).fillMaxWidth()) {
                 DayHeader(
                     overview.today, hasDecks,
-                    onStudy = { onStudyDeck(null) }, onFeynman = onFeynman?.let { f -> { f(null) } },
+                    total = tops.sumOf { it.total.toInt() }, onStart = onStart,
+                    onMore = { vm.more(null) { onStart(StudyStart(null)) } },
                     onNewDeck = { dialog = DeckDialog.New }, onNewCard = { dialog = DeckDialog.NewCard(null) },
                     onImport = { transfer = "import" },
                 )
@@ -126,7 +126,7 @@ fun StudyScreen(
                     MoreMenu(
                         onNewDeck = { dialog = DeckDialog.New }, onOptions = { dialog = DeckDialog.Options(null) },
                         onImport = { transfer = "import" }, onExport = { transfer = "export" },
-                        onStats = onStats, onArchive = onArchive,
+                        onStats = { onStats(null) }, onArchive = onArchive,
                     )
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(if (compact) Space.s1 else Space.s2)) {
@@ -135,8 +135,8 @@ fun StudyScreen(
                             rows.forEachIndexed { i, e ->
                                 if (i == 1) HorizontalDivider(Modifier.padding(start = Space.s4), color = Impala.colors.edgeSoft)
                                 DeckRow(
-                                    e, onOpen = { onBrowse(e.name, null) }, onStudy = { onStudyDeck(e.name) }, onToggle = { vm.toggle(e) },
-                                    menu = deckMenuActions(e.name, vm, { onBrowse(e.name, null) }) { dialog = it },
+                                    e, onOpen = { onBrowse(e.name, null) }, onStudy = { onStart(StudyStart(e.name)) }, onToggle = { vm.toggle(e) },
+                                    menu = deckMenuActions(e.name, vm, { onBrowse(e.name, null) }, { onStats(e.name) }) { dialog = it },
                                 )
                             }
                         }

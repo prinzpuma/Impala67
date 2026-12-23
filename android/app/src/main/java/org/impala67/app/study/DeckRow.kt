@@ -53,6 +53,7 @@ data class DeckMenuActions(
     val subdeck: () -> Unit,
     val rename: () -> Unit,
     val options: () -> Unit,
+    val stats: () -> Unit,
     val archive: () -> Unit,
     val trash: () -> Unit,
 )
@@ -60,8 +61,8 @@ data class DeckMenuActions(
 /** Unterzeile eines Hauptstapels (`deckNote`). */
 private fun deckNote(e: DeckEntry): String = when {
     e.total == 0uL -> "Noch leer"
-    e.open -> minutesText(e.minutes)
-    e.today > 0uL -> "später heute weiter"
+    e.today > 0uL -> if (e.open) minutesText(e.minutes) else "später heute weiter"
+    e.open -> cardsText(e.total.toInt())
     else -> nextDayText(e.nextInDays)?.let { "weiter $it" } ?: "fertig"
 }
 
@@ -159,6 +160,7 @@ fun DeckMenu(name: String, a: DeckMenuActions, withBrowse: Boolean) {
             item("Neuer Unterstapel", R.drawable.ic_i_layers, action = a.subdeck)
             if (!standard) item("Umbenennen", R.drawable.ic_i_pen, action = a.rename)
             item("Lernoptionen", R.drawable.ic_i_sliders, action = a.options)
+            item("Statistik", R.drawable.ic_i_chart, action = a.stats)
             item("Archivieren", R.drawable.ic_i_archive, action = a.archive)
             if (!standard) item("In den Papierkorb", R.drawable.ic_i_trash, danger = true, action = a.trash)
         }

@@ -30,6 +30,12 @@ class StudyViewModel(private val store: ImpalaStore) : ViewModel() {
 
     fun toggle(e: DeckEntry) = viewModelScope.guarded(_error) { store.write { it.setTreeOpen("deck:${e.name}", e.collapsed) } }
 
+    /** „Noch 10“: Ziel für heute erhöhen, danach [then] (Lernen öffnen). */
+    fun more(deck: String?, then: () -> Unit) = viewModelScope.guarded(_error) {
+        store.write { it.studyMore(deck, utcOffsetMinutes()) }
+        then()
+    }
+
     fun dismissError() { _error.value = null }
 
     fun create(name: String) = viewModelScope.guarded(_error) { store.write { it.createDeck(name) } }

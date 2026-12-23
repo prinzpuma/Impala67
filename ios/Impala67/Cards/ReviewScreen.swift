@@ -5,6 +5,7 @@ import SwiftUI
 /// ⌘Z letzte Bewertung zurück.
 struct ReviewScreen: View {
     let deck: String?
+    let practice: PracticeKind?
     @Environment(ImpalaStore.self) private var store
     @State private var model: ReviewModel?
 
@@ -12,7 +13,7 @@ struct ReviewScreen: View {
         Group {
             if let model { ReviewBody(model: model) } else { Color.clear }
         }
-        .onAppear { if model == nil { model = ReviewModel(core: store.core, deck: deck) } }
+        .onAppear { if model == nil { model = ReviewModel(core: store.core, deck: deck, practice: practice) } }
         // Lernzeit wie lernzeit.js (Kategorie `cards`, Quelle: Stapel).
         .learningTime(LearnContext(category: "cards", sourceId: deck))
         // Fremde oder eigene Änderungen (Bearbeiten, Sync): neu lesen, angezeigte Karte bleibt liegen.
@@ -43,7 +44,7 @@ private struct ReviewBody: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 actions
             } else if let q = model.queue {
-                ReviewDone(queue: q, onRecheck: { withAnimation(.smooth) { model.refresh(unpin: true) } }, onExit: exit)
+                ReviewDone(queue: q, model: model, onExit: exit)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
             } else {
@@ -112,9 +113,11 @@ private struct StudySheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: Space.s6) {
                     MarkdownView(card.front, core: store.core)
+                        .environment(\.blockScale, (geo.size.width < 560 ? 24 : 29) / 17)
                     if model.showBack {
                         Divider().overlay(Impala.edgeSoft)
                         MarkdownView(card.back, core: store.core)
+                            .environment(\.blockScale, 19 / 17)
                             .transition(.opacity.combined(with: .offset(y: 16)))
                     }
                     if shell.cards.feynman, !model.showBack {
@@ -142,13 +145,22 @@ private struct ReviewHeader: View {
     let onExit: () -> Void
     @Environment(ShellModel.self) private var shell
 
+    /// Lernart neben dem Stapelnamen (`study-mode`).
+    private var mode: String {
+        switch model.practice {
+        case .learnedToday?: " · Heute gelernt (\(model.roundSize))"
+        case .all?: " · Alle Karten (\(model.roundSize))"
+        case nil: shell.cards.feynman ? " · Mit eigenen Worten" : ""
+        }
+    }
+
     var body: some View {
         let card = model.card
         HStack(spacing: 2) {
             Button(action: onExit) {
                 HStack(spacing: 4) {
                     Icon("chevron-left", size: 16)
-                    Text((model.deck.map(Deck.label) ?? "Alle Stapel") + (shell.cards.feynman ? " · Mit eigenen Worten" : ""))
+                    Text((model.deck.map(Deck.label) ?? "Alle Stapel") + mode)
                         .font(.system(size: TextSize.sm, weight: .semibold))
                         .lineLimit(1)
                 }
@@ -244,45 +256,5 @@ private struct GradeButton: View {
             }
         }
         .accessibilityLabel("\(grade.label), \(interval)")
-    }
-}
-
-/// Ende der Sitzung: „Gratulation!“, „Geschafft!“ (später heute noch Lernschritte) oder nichts fällig.
-private struct ReviewDone: View {
-    let queue: StudyQueue
-    let onRecheck: () -> Void
-    let onExit: () -> Void
-
-    var body: some View {
-        let waiting = queue.finishedForNow && !queue.done
-        VStack(spacing: Space.s3) {
-            Icon("party", size: 40)
-                .foregroundStyle(queue.done ? Impala.success : Impala.accent)
-            Text(title).font(.system(size: 26, weight: .bold, design: .rounded)).foregroundStyle(Impala.text)
-            ForEach(lines, id: \.self) {
-                Text($0).font(.system(size: TextSize.base)).foregroundStyle(Impala.text2).multilineTextAlignment(.center)
-            }
-            HStack(spacing: Space.s2) {
-                if waiting { TintButton(title: "Weiter, wenn fällig", strong: true, action: onRecheck) }
-                TintButton(title: "Zu den Stapeln", strong: !waiting, action: onExit)
-            }
-            .padding(.top, Space.s2)
-        }
-        .frame(maxWidth: 460)
-        .padding(Space.s6)
-    }
-
-    private var title: String {
-        queue.done ? "Für heute fertig" : queue.finishedForNow ? "Kurze Pause" : "Keine Karten fällig"
-    }
-
-    private var lines: [String] {
-        if queue.done { return ["Du hast diesen Stapel für heute fertig — keine fälligen Karten und keine offenen Lernschritte mehr."] }
-        if queue.finishedForNow {
-            let at = queue.nextLearnAt.flatMap(Deck.time)
-            return ["Du hast diesen Stapel für den Moment fertig gelernt.",
-                    at.map { "Die nächste Lernkarte ist ab \($0) Uhr wieder dran." } ?? "Lernkarten sind später heute wieder dran."]
-        }
-        return ["Für diesen Stapel gibt es gerade keine weiteren fälligen Karten zum Lernen."]
     }
 }

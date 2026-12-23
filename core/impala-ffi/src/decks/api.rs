@@ -96,7 +96,7 @@ impl ImpalaCore {
     /// `utc_offset_minutes` wie bei `study_queue`.
     pub fn cards_overview(&self, utc_offset_minutes: i32) -> CardsOverview {
         let inner = self.read();
-        let opts = StudyOptions::with_offset(None, wall_now(), i64::from(utc_offset_minutes));
+        let opts = self.study_options(None, utc_offset_minutes);
         let o = inner.model.state().cards_overview(&opts, &std::collections::HashSet::new());
         CardsOverview { today: o.today.into(), decks: o.decks.into_iter().map(DeckEntry::from).collect() }
     }

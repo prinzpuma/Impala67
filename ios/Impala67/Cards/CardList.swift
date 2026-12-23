@@ -32,54 +32,38 @@ enum CardFilter: CaseIterable {
     }
 }
 
-/// „Sortieren“ im Filtermenü („Neueste zuerst“ fehlt, die Brücke liefert kein Anlagedatum).
+/// „Sortieren“ im Filtermenü (`SORTS` in anki-cards.js).
 enum CardSort: String, CaseIterable {
-    case due, front, lapses, interval, state
+    case due, created, lapses, front
 
     var label: String {
         switch self {
         case .due: "Nächster Termin"
-        case .front: "Alphabetisch"
+        case .created: "Neueste zuerst"
         case .lapses: "Am häufigsten vergessen"
-        case .interval: "Größter Abstand"
-        case .state: "Status"
+        case .front: "Alphabetisch"
         }
     }
 
-    func apply(_ cards: [CardInfo], srs: [String: LearnStats.Card], reversed: Bool) -> [CardInfo] {
+    func apply(_ cards: [CardInfo], srs: [String: LearnStats.Card]) -> [CardInfo] {
         func less(_ a: CardInfo, _ b: CardInfo) -> Bool? {
             switch self {
             case .due:
                 return a.due == b.due ? nil : a.due < b.due
+            case .created:
+                return a.created == b.created ? nil : a.created > b.created
             case .front:
                 let r = markdownPlainText(markdown: a.front).localizedCompare(markdownPlainText(markdown: b.front))
                 return r == .orderedSame ? nil : r == .orderedAscending
             case .lapses:
                 let x = srs[a.id]?.lapses ?? 0, y = srs[b.id]?.lapses ?? 0
                 return x == y ? nil : x > y
-            case .interval:
-                let x = srs[a.id]?.stability ?? 0, y = srs[b.id]?.stability ?? 0
-                return x == y ? nil : x > y
-            case .state:
-                let x = Self.rank(a), y = Self.rank(b)
-                return x == y ? nil : x < y
             }
         }
         // Stabil: Gleichstand behält die Reihenfolge des Kerns.
         return cards.enumerated().sorted { l, r in
-            guard let lt = less(l.element, r.element) else { return l.offset < r.offset }
-            return reversed ? !lt : lt
+            less(l.element, r.element) ?? (l.offset < r.offset)
         }.map(\.element)
-    }
-
-    private static func rank(_ c: CardInfo) -> Int {
-        if c.suspended { return 4 }
-        switch c.stage {
-        case .new: return 0
-        case .learning: return 1
-        case .relearning: return 2
-        case .review: return 3
-        }
     }
 }
 

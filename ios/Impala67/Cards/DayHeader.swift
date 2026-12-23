@@ -1,10 +1,12 @@
 import SwiftUI
 
 // funktion: lernen.karten-uebersicht
+// funktion: lernen.tagesportion
 /// Der heutige Tag (`dayHtml` in anki-overview.js), flach auf der Seite: ein Satz und „Lernen“.
 struct DayHeader: View {
     let today: CardsToday
     let hasDecks: Bool
+    let total: Int
     @Environment(ShellModel.self) private var shell
     @AppStorage(AppDensity.key) private var density = AppDensity.standard.rawValue
 
@@ -45,15 +47,14 @@ struct DayHeader: View {
             let cards = today.open == 1 ? "1 Karte kommt" : "\(today.open) Karten kommen"
             return cards + " heute noch einmal" + (today.nextLearnAt.flatMap(Deck.time).map { ", ab \($0) Uhr" } ?? "")
         case .done:
-            return Deck.nextDay(today.nextInDays).map { "Weiter geht es \($0)" } ?? "Gerade ist nichts geplant"
+            return (today.learned > 0 ? Deck.cardsText(Int(today.learned)) + " gelernt. " : "")
+                + (Deck.nextDay(today.nextInDays).map { "Weiter geht es \($0)." } ?? "Gerade ist nichts geplant.")
         }
     }
 
     @ViewBuilder private var actions: some View {
         let cards = shell.cards
         switch today.phase {
-        case .open:
-            StudyButton(deck: nil)
         case .empty:
             HStack(spacing: Space.s2) {
                 TintButton(title: "Importieren") { cards.io = .importing }
@@ -62,40 +63,10 @@ struct DayHeader: View {
                 }
             }
             .frame(minHeight: 44)
-        case .waiting, .done:
-            EmptyView()
+        case .open, .waiting, .done:
+            StudyButton(deck: nil, open: today.phase == .open, learned: Int(today.learned), total: total,
+                        more: today.phase == .done ? Int(today.more) : 0)
         }
-    }
-}
-
-/// „Lernen“ mit den weiteren Lernarten hinter dem Pfeil (`.kk-go`).
-struct StudyButton: View {
-    let deck: String?
-    @Environment(ShellModel.self) private var shell
-
-    var body: some View {
-        HStack(spacing: 0) {
-            Button { shell.openCards(.review(deck: deck)) } label: {
-                Text("Lernen")
-                    .font(.system(size: TextSize.md, weight: .semibold))
-                    .padding(.leading, 22)
-                    .padding(.trailing, 10)
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .pressable()
-            Menu {
-                MenuItem("Mit eigenen Worten", icon: "explain", hint: "Erst erklären, dann prüft die KI") {
-                    shell.openCards(.review(deck: deck), feynman: true)
-                }
-            } label: {
-                Icon("chevron-down", size: 15).frame(width: 44, height: 44).contentShape(Rectangle())
-            }
-            .accessibilityLabel("Weitere Lernarten")
-        }
-        .foregroundStyle(Impala.onAccent)
-        .background(Impala.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-        .fixedSize()
     }
 }
 

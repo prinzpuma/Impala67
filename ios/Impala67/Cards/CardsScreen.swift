@@ -10,16 +10,18 @@ struct CardsScreen: View {
             switch view {
             case .decks:
                 DeckOverviewScreen().transition(.opacity.combined(with: .scale(scale: 0.99)))
-            case .review(let deck):
-                ReviewScreen(deck: deck)
-                    .id("review:\(deck ?? "*")")
+            case .review(let deck, let practice):
+                ReviewScreen(deck: deck, practice: practice)
+                    .id("review:\(deck ?? "*"):\(String(describing: practice))")
                     .transition(.opacity.combined(with: .move(edge: .trailing)))
             case .browse(let deck, let card):
                 DeckCardsScreen(deck: deck, initialCard: card)
                     .id("browse:\(deck ?? "*"):\(card ?? "")")
                     .transition(.opacity.combined(with: .move(edge: .trailing)))
-            case .stats:
-                StatsScreen().transition(.opacity.combined(with: .move(edge: .trailing)))
+            case .stats(let deck):
+                StatsScreen(deck: deck)
+                    .id("stats:\(deck ?? "*")")
+                    .transition(.opacity.combined(with: .move(edge: .trailing)))
             case .archive:
                 CardArchiveScreen().transition(.opacity.combined(with: .move(edge: .trailing)))
             }

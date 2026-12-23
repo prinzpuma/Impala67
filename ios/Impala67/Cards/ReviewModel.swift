@@ -8,6 +8,14 @@ import Observation
 @MainActor @Observable
 final class ReviewModel {
     let deck: String?
+    /// Runde außer der Reihe (nil: normales Lernen) und mit wie vielen Karten sie begann.
+    private(set) var practice: PracticeKind?
+    private(set) var roundSize = 0
+    /// Übrige Karten der Runde (`S.ankiCustomQueue`); nil = noch nicht geladen.
+    private var round: [String]?
+    /// Heute gelernt und nächster Termin, sobald keine Karte mehr liegt.
+    private(set) var learned = 0
+    private(set) var nextInDays: UInt32?
     @ObservationIgnored private let core: ImpalaCore
 
     private(set) var queue: StudyQueue?
@@ -47,13 +55,14 @@ final class ReviewModel {
     @ObservationIgnored private var shownAt: TimeInterval = 0
     @ObservationIgnored private var revealedAt: TimeInterval = 0
 
-    init(core: ImpalaCore, deck: String?) {
+    init(core: ImpalaCore, deck: String?, practice: PracticeKind? = nil) {
         self.core = core
         self.deck = deck
+        self.practice = practice
         refresh()
     }
 
-    var remaining: Int { queue.map { Int($0.new + $0.learn + $0.review) } ?? 0 }
+    var remaining: Int { round?.count ?? queue.map { Int($0.new + $0.learn + $0.review) } ?? 0 }
 
     /// Ergebnis eines Hintergrund-Lesens (Warteschlange, anzuzeigende Karte, Intervall-Texte, Undo).
     private struct Loaded: Sendable {
@@ -61,6 +70,9 @@ final class ReviewModel {
         let next: CardInfo?
         let preview: [String]
         let canUndo: Bool
+        let round: [String]?
+        let learned: Int
+        let nextInDays: UInt32?
     }
 
     /// Warteschlange im Hintergrund neu lesen (der Kern hat nur eine Sperre; auf dem Hauptthread würde
@@ -79,10 +91,10 @@ final class ReviewModel {
         // Nur eigene Aktionen (Bewerten, Aussetzen, Rückgängig) sperren; ein Lesen durch Sync soll die Knöpfe
         // nicht aufblitzen lassen (eine Bewertung währenddessen verwirft das laufende Lesen über `generation`).
         if unpin { loading = true }
-        let core = self.core, deck = self.deck, pin = pinned, offset = Deck.utcOffset
+        let core = self.core, deck = self.deck, pin = pinned, offset = Deck.utcOffset, practice = self.practice, round = self.round
         Task {
             let loaded = await Task.detached(priority: .userInitiated) {
-                Self.load(core: core, deck: deck, pin: pin, offset: offset)
+                Self.load(core: core, deck: deck, pin: pin, offset: offset, practice: practice, round: round)
             }.value
             // Ein neueres Lesen hat dieses überholt: Ergebnis verwerfen.
             guard gen == generation else { return }
@@ -101,12 +113,26 @@ final class ReviewModel {
         }
     }
 
-    nonisolated private static func load(core: ImpalaCore, deck: String?, pin: String?, offset: Int32) -> Loaded {
+    nonisolated private static func load(core: ImpalaCore, deck: String?, pin: String?, offset: Int32,
+                                         practice: PracticeKind?, round: [String]?) -> Loaded {
         let q = core.studyQueue(deck: deck, utcOffsetMinutes: offset, mix: false)
-        let keep = pin.flatMap { core.card(id: $0) }.flatMap { $0.trashed || $0.suspended || $0.archived ? nil : $0 }
-        let next = keep ?? q.dueNow.first
+        // Eigene Runden zeigen auch ausgesetzte Karten.
+        func usable(_ id: String) -> CardInfo? {
+            core.card(id: id).flatMap { $0.trashed || $0.archived || ($0.suspended && practice == nil) ? nil : $0 }
+        }
+        var ids = practice.map { round ?? core.practiceRound(deck: deck, kind: $0, utcOffsetMinutes: offset) }
+        let keep = pin.flatMap(usable)
+        if keep == nil {
+            while let first = ids?.first, usable(first) == nil { ids?.removeFirst() }
+        }
+        let next = keep ?? (practice == nil ? q.dueNow.first : ids?.first.flatMap(usable))
+        // Nur für die Fertig-Ansicht: heute gelernt und nächster Termin.
+        let overview = next == nil ? core.cardsOverview(utcOffsetMinutes: offset) : nil
+        let entry = overview?.decks.first { $0.name == deck }
         let preview = next.flatMap { card in attempt("reviewPreview", { try core.reviewPreview(cardId: card.id) }) } ?? []
-        return Loaded(queue: q, next: next, preview: preview, canUndo: core.canUndoReview())
+        return Loaded(queue: q, next: next, preview: preview, canUndo: core.canUndoReview(), round: ids,
+                      learned: Int(entry?.learnedToday ?? overview?.today.learned ?? 0),
+                      nextInDays: entry == nil ? overview?.today.nextInDays : entry?.nextInDays)
     }
 
     private func apply(_ loaded: Loaded) {
@@ -126,6 +152,10 @@ final class ReviewModel {
         card = next
         preview = loaded.preview
         canUndo = loaded.canUndo
+        if round == nil { roundSize = loaded.round?.count ?? 0 }
+        round = loaded.round
+        learned = loaded.learned
+        nextInDays = loaded.nextInDays
     }
 
     /// Karte aufdecken („Antwort zeigen“); stoppt die Denkzeit (`thinkMs`).
@@ -157,6 +187,9 @@ final class ReviewModel {
         } done: { [weak self] _ in
             self?.lastGrade = grade
             self?.graded += 1
+            // „Nochmal“ kommt am Ende der Runde wieder.
+            self?.round?.removeAll { $0 == id }
+            if grade == 1 { self?.round?.append(id) }
         }
     }
 
@@ -242,13 +275,32 @@ final class ReviewModel {
     func suspend() {
         guard let card, !loading else { return }
         let id = card.id
-        perform { try $0.setCardSuspended(id: id, suspended: true); return nil }
+        perform { try $0.setCardSuspended(id: id, suspended: true); return nil } done: { [weak self] _ in
+            self?.round?.removeAll { $0 == id }
+        }
     }
 
     /// Letzte Bewertung zurücknehmen; die Karte kommt verdeckt wieder.
     func undo() {
         guard !loading else { return }
         // Nichts zurückzunehmen (`nil`): nur neu lesen, die angezeigte Karte bleibt.
-        perform(unpin: false) { try $0.undoReview() }
+        perform(unpin: false) { try $0.undoReview() } done: { [weak self] id in
+            guard let id, self?.round != nil else { return }
+            self?.round?.removeAll { $0 == id }
+            self?.round?.insert(id, at: 0)
+        }
+    }
+
+    /// Neue Runde außer der Reihe („Heute Gelerntes“, „Alle Karten“).
+    func startRound(_ kind: PracticeKind) {
+        practice = kind
+        round = nil
+        refresh(unpin: true)
+    }
+
+    /// „Noch 10“: Ziel für heute erhöhen und weiterlernen.
+    func more() {
+        let deck = self.deck, offset = Deck.utcOffset
+        perform { try $0.studyMore(deck: deck, utcOffsetMinutes: offset); return nil }
     }
 }

@@ -153,6 +153,8 @@ struct LearnStats {
 /// Statistik-Tab der Karteikarten (`ankiStatsHtml`): Satz vorn, Kennzahlen, Verlauf der letzten 30 Tage,
 /// Prognose, Lernbestand, Behalten nach Abstand, Stapel und die schwierigsten Karten.
 struct StatsScreen: View {
+    /// nil = alle Stapel.
+    let deck: String?
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
     @State private var stats: LearnStats?
@@ -166,9 +168,9 @@ struct StatsScreen: View {
             }
         }
         .task(id: store.cardsRevision) {
-            let core = store.core
+            let core = store.core, deck = self.deck
             let loaded = await Task.detached(priority: .userInitiated) {
-                LearnStats(stats: core.learningStats(deck: nil, nowMs: nil, zone: SystemZone.shared))
+                LearnStats(stats: core.learningStats(deck: deck, nowMs: nil, zone: SystemZone.shared))
             }.value
             if !Task.isCancelled { stats = loaded }
         }
@@ -184,7 +186,7 @@ struct StatsScreen: View {
                     .buttonStyle(.plain)
                     .accessibilityLabel("Zurück zu den Stapeln")
                     Icon("chart", size: 24).foregroundStyle(Impala.text2)
-                    Text("Statistik").font(.system(size: TextSize.xl, weight: .bold, design: .rounded)).foregroundStyle(Impala.text)
+                    Text(deck.map { "Statistik: " + Deck.label($0) } ?? "Statistik").font(.system(size: TextSize.xl, weight: .bold, design: .rounded)).foregroundStyle(Impala.text)
                 }
                 Text(d.lead).font(.system(size: TextSize.lg)).foregroundStyle(Impala.text)
                 HStack(alignment: .top, spacing: Space.s3) {

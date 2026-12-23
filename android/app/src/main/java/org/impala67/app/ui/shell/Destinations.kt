@@ -60,26 +60,25 @@ fun EntryProviderScope<NavKey>.appEntries(nav: ShellNav, store: ImpalaStore, pre
     entry<StudyRoute> {
         StudyScreen(
             store,
-            onStudyDeck = { nav.open(ReviewRoute(it)) },
+            onStart = { nav.open(ReviewRoute(it.deck, it.feynman, it.practice)) },
             onBrowse = { deck, card -> nav.open(CardBrowserRoute(deck, card)) },
-            onFeynman = { nav.open(ReviewRoute(it, feynman = true)) },
-            onStats = { nav.open(StatsRoute) },
+            onStats = { nav.open(StatsRoute(it)) },
             onArchive = { nav.open(CardArchiveRoute) },
             onToast = nav::toast,
         )
     }
     entry<CardArchiveRoute> { CardArchiveScreen(store, onToast = nav::toast) }
-    entry<ReviewRoute> { ReviewScreen(store, it.deck, onExit = nav::back, feynman = it.feynman) }
+    entry<ReviewRoute> { ReviewScreen(store, it.deck, onExit = nav::back, feynman = it.feynman, practice = it.practice) }
     entry<CardBrowserRoute> {
         CardBrowserScreen(
             store, it.deck, it.card,
             onBack = nav::back,
             onOpenDeck = { deck -> nav.open(CardBrowserRoute(deck)) },
-            onStudy = { deck -> nav.open(ReviewRoute(deck)) },
-            onFeynman = { deck -> nav.open(ReviewRoute(deck, feynman = true)) },
+            onStart = { nav.open(ReviewRoute(it.deck, it.feynman, it.practice)) },
+            onStats = { deck -> nav.open(StatsRoute(deck)) },
         )
     }
-    entry<StatsRoute> { StatsScreen(store, prefs, onToast = nav::toast) }
+    entry<StatsRoute> { StatsScreen(store, prefs, it.deck, onToast = nav::toast) }
     entry<MoreRoute> { MoreScreen(onAction = nav::action) }
     entry<TrashRoute> { TrashScreen(store, onOpenPage = { nav.open(PageRoute(it)) }) }
     entry<ArchiveRoute> { ArchiveScreen(store, onOpenPage = { nav.open(PageRoute(it)) }) }
