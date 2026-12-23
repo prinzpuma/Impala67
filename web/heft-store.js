@@ -191,7 +191,7 @@ export function createHeftStore(st, fx) {
 	// unsaved: die Arbeitskopie hat Änderungen, die noch nicht im Log stehen (jede Bearbeitung plant
 	// ein Speichern ein); saving: ein Speichern läuft gerade. Beides entscheidet, wie Fremdänderungen
 	// übernommen werden (adoptForeign).
-	let unsaved = false, saving = false, editSeq = 0, saveT = 0;
+	let unsaved = false, saving = false, editSeq = 0, saveT = 0, saveFails = 0;
 	// PERF: Geänderte Seiten seit dem letzten Speichern (null = alles vergleichen). Die heißen Pfade
 	// (Strich, Radieren, Lasso, Bild verschieben) nennen ihre Seite; dann geht nur sie in den Diff,
 	// nicht das ganze Heft. Jeder andere Aufruf ohne Seite vergleicht wie bisher alles.
@@ -225,7 +225,7 @@ export function createHeftStore(st, fx) {
 
 	// Neues Heft öffnen: Arbeitskopien anderer Hefte freigeben (nur das geöffnete bleibt im Speicher).
 	function startStore(pageId) {
-		dirtyPages = null; foreignQueue = []; unsaved = false;
+		dirtyPages = null; foreignQueue = []; unsaved = false; saveFails = 0;
 		for (const key of Object.keys(docs)) if (key !== pageId) { delete docs[key]; delete published[key]; }
 	}
 	// Beim Aushängen: geplantes Speichern sofort ausführen oder verwerfen.
@@ -245,8 +245,14 @@ export function createHeftStore(st, fx) {
 		saving = true;
 		try {
 			await PERF_PROFILER.run("heft.save", () => persistDoc(savePid, saveDoc, changed), { pages: saveDoc.pages?.length }, 30);
+			saveFails = 0;
 			if (savePid === st.pid && seq === editSeq) unsaved = false;
-		} catch (e) { dirtyPages = null; console.warn("Heft: Speichern fehlgeschlagen", e); }
+		} catch (e) {
+			dirtyPages = null;
+			console.warn("Heft: Speichern fehlgeschlagen", e);
+			// Begrenzt nachholen: Sonst stünden die Striche bis zur nächsten Änderung nur auf dem Bildschirm.
+			if (savePid === st.pid && ++saveFails <= 3) { clearTimeout(saveT); saveT = setTimeout(saveNow, 3000 * saveFails); }
+		}
 		finally { saving = false; }
 	}
 

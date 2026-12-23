@@ -175,6 +175,7 @@ export const CLOUDFLARE_SYNC = (() => {
 			}
 			refreshState();
 			reportOversized(report.blobs?.oversized);
+			if (report.blobs?.downloaded) BUS.emit("ui:files-arrived");
 			if (report.compactionSkipped) console.warn("[cf-sync] Kompaktierung übersprungen, ganzes Log hochgeladen:", report.compactionSkipped);
 			state.progress = null; state.lastError = null;
 			clearTimeout(retryTimer); retryTimer = 0; retryAttempts = 0;
