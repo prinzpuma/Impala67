@@ -306,7 +306,7 @@ export function createHeftActions(st, fx) {
 	}
 	// Export: dieselben dekodierten Bilder fürs Laden und fürs Zeichnen.
 	function exportDeps(pageId) {
-		const imgOf = fx.imagesFor(pageId);
+		const imgOf = fx.scratchImages();
 		return { loadDoc: (id) => docWithImages(id, imgOf), renderCanvas: (pg, w) => fx.renderPageCanvas(pg, w, -1, imgOf) };
 	}
 	async function pdfBlob(pageId, indices, onStatus) {

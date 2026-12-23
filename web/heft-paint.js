@@ -84,6 +84,25 @@ export function createHeftPaint(st, fx) {
 	// cache: imgCache gehört dem geöffneten Heft (unmount leert ihn). Vorschauen und Exporte
 	// anderer Hefte bekommen einen eigenen, kurzlebigen Cache (scratchImages) — sonst sammelten
 	// sich dort dekodierte Scans aller je angezeigten Hefte bis zum nächsten Schließen an.
+	// Das offene Heft hält nur Bilder von Seiten, deren Fläche gerade gezeichnet ist (die gibt
+	// heft-viewport.js einige Bildschirmhöhen weiter wieder frei). Vorher blieb jedes einmal gezeigte
+	// Bild bis zum Schließen dekodiert: 380 PDF-Seiten durchgeblättert = 2,8 GB.
+	let trimTimer = 0;
+	function trimImages() {
+		trimTimer = 0;
+		if (!st.doc) return;
+		const keep = new Set();
+		st.doc.pages.forEach((pg, i) => { if (st.canvases[i]?.width > 1) for (const im of pageImages(pg)) keep.add(im.id); });
+		for (const id in imgCache) {
+			const el = imgCache[id];
+			// Noch ladende Bilder zeichnen sich erst in onload; das stößt das Aufräumen erneut an.
+			if (keep.has(id) || !el.complete) continue;
+			el.onload = null; el.src = "";
+			delete imgCache[id];
+		}
+	}
+	const scheduleTrim = () => { trimTimer ||= setTimeout(trimImages, 300); };
+
 	function imgEl(im, cache = imgCache) {
 		let c = cache[im.id];
 		if (!c) {
@@ -93,7 +112,7 @@ export function createHeftPaint(st, fx) {
 			if (!src) return new Image();
 			c = new Image();
 			if (cache === imgCache) c.onload = () => {
-
+				scheduleTrim();
 				if (st.pid) fx.dropThumbs(st.pid);
 
 				if (st.host && st.doc) {
@@ -271,8 +290,8 @@ export function createHeftPaint(st, fx) {
 	// ---- Heft-Export (Seiten-Menü + Teilen-Menü): Seiten als PDF oder PNG ----
 	// Bilder vorab dekodieren, sonst fehlen Scans und PDF-Seiten auf frisch erzeugten
 	// Canvases (Export, Vorschauen auf Startseite/Einbettungen, Seitenbild für die KI).
+	// Immer ein eigener Cache: Der des offenen Hefts gibt Bilder zwischen Dekodieren und Zeichnen frei.
 	const scratchImages = () => { const cache = {}; return (im) => imgEl(im, cache); };
-	const imagesFor = (pageId) => (pageId === st.pid ? imgEl : scratchImages());
 	const decodeImages = (pages, imgOf) => Promise.all(pages.flatMap((pg) => pageImages(pg).map((im) => {
 		const el = imgOf(im);
 		return el.decode && el.src ? el.decode().catch(() => {}) : null;
@@ -284,5 +303,5 @@ export function createHeftPaint(st, fx) {
 		return c;
 	}
 
-	return { imgCache, contentBottom, pagesOf, textsOf, TEXT_LH, hitText, imgEl, renderPageTo, renderBlobPreview, applyTransform, redrawPage, redrawBasePage, paintLayerAsync, redrawBasePageAsync, paintInto, imagesFor, decodeImages, renderPageCanvas };
+	return { imgCache, contentBottom, pagesOf, textsOf, TEXT_LH, hitText, imgEl, renderPageTo, renderBlobPreview, applyTransform, redrawPage, redrawBasePage, paintLayerAsync, redrawBasePageAsync, paintInto, scratchImages, decodeImages, renderPageCanvas };
 }

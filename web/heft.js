@@ -443,7 +443,7 @@ export const HEFT = (() => {
 	async function renderPageDataUrl(pageId, pageIdx, width) {
 		const pg = await previewPage(pageId, pageIdx);
 		if (!pg) return null;
-		const imgOf = fx.imagesFor(pageId);
+		const imgOf = fx.scratchImages();
 		await fx.decodeImages([pg], imgOf);
 		return fx.renderPageCanvas(pg, width, -1, imgOf).toDataURL("image/png");
 	}
