@@ -80,6 +80,9 @@ struct HeftCanvas: UIViewRepresentable {
 
     static func dismantleUIView(_ canvas: PKCanvasView, coordinator: Coordinator) {
         coordinator.rememberView()
+        // Offenes Textfeld und den gerade beendeten Strich (wartet bis zu einem Durchlauf in `pending`) mitnehmen.
+        coordinator.endInline()
+        coordinator.commitPending()
         coordinator.flush()
         coordinator.stopObserving()
     }
@@ -335,7 +338,10 @@ struct HeftCanvas: UIViewRepresentable {
             canvas.addGestureRecognizer(hold)
             resignObserver = NotificationCenter.default.addObserver(
                 forName: UIApplication.willResignActiveNotification, object: nil, queue: .main
-            ) { [weak self] _ in MainActor.assumeIsolated { self?.flush() } }
+            ) { [weak self] _ in MainActor.assumeIsolated {
+                self?.commitPending()
+                self?.flush()
+            } }
             DispatchQueue.main.async { [weak canvas] in canvas?.becomeFirstResponder() }
         }
     }
