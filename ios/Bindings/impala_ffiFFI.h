@@ -927,6 +927,11 @@ void*_Nonnull uniffi_impala_ffi_fn_constructor_impalacore_open_in_memory(RustCal
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_ACTIVE_CARDS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_ACTIVE_CARDS
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_active_cards(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_ACTIVE_PLAIN_CARDS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_ACTIVE_PLAIN_CARDS
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_active_plain_cards(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
@@ -4193,6 +4198,12 @@ uint16_t uniffi_impala_ffi_checksum_method_hefterasegesture_finish(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_HEFTERASEGESTURE_NET
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_HEFTERASEGESTURE_NET
 uint16_t uniffi_impala_ffi_checksum_method_hefterasegesture_net(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_ACTIVE_CARDS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_ACTIVE_CARDS
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_active_cards(void
     
 );
 #endif
