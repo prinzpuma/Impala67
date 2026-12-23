@@ -47,7 +47,7 @@ export function createHeftActions(st, fx) {
 		ta.style.lineHeight = String(fx.TEXT_LH);
 		ta.style.color = txt ? (txt.color || "#1c1c1e") : st.color;
 		slot.appendChild(ta);
-		inlineEd = { ta, pi, txt, x: px, y: py };
+		inlineEd = { ta, pageId: pg.id, txt, x: px, y: py };
 		if (txt) { st.editingTxtId = txt.id; fx.redrawPage(pi); }
 		const fit = () => { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; };
 		fit();
@@ -69,11 +69,13 @@ export function createHeftActions(st, fx) {
 	}
 	function closeTextEditor(commit) {
 		if (!inlineEd) return;
-		const { ta, pi, txt, x: px, y: py } = inlineEd;
+		const { ta, pageId, txt, x: px, y: py } = inlineEd;
 		inlineEd = null;
 		const val = String(ta.value || "");
 		ta.remove();
-		const pg = st.doc && st.doc.pages[pi];
+		// Seite per ID: Ein Sync während des Tippens kann davor Seiten eingefügt oder gelöscht haben.
+		const pi = st.doc ? st.doc.pages.findIndex((page) => page.id === pageId) : -1;
+		const pg = pi >= 0 ? st.doc.pages[pi] : null;
 		st.editingTxtId = null;
 		if (!pg) return;
 		const body = val.replace(/\s+$/, "");

@@ -15,6 +15,13 @@ export const download = (name, text) => save(name, new Blob([text], { type: "app
 export const downloadText = (name, text) => save(name, new Blob([text], { type: "text/plain" }));
 export const downloadBlob = (name, blob) => save(name, blob);
 
+// Excel, Word und Co. legen zum Text zusätzlich ein Bild davon in die Zwischenablage: gemeint ist der Text.
+export function isRichTextPaste(data) {
+	const items = [...(data?.items || [])].filter((item) => item.kind === "file");
+	return items.length > 0 && items.every((item) => item.type.startsWith("image/")) &&
+		!!data.getData("text/html") && !!data.getData("text/plain").trim();
+}
+
 // ---- Minimaler ZIP-Writer (Methode "Store", ohne Kompression, ohne Bibliothek) ----
 // Für Workspace-Exporte: files = [{ name, text }] → ZIP-Blob.
 let crcTable = null;

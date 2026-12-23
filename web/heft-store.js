@@ -139,7 +139,8 @@ export function createHeftStore(st, fx) {
 		st.idx = Math.max(0, Math.min(st.idx, d.pages.length - 1));
 		// Auswahl nur aufheben, wenn ihr Bild/Textfeld weg ist (sie hält nur IDs).
 		relinkSelection(d);
-		if (structural) fx.rebuildScroll();
+		// Ein offenes Textfeld hängt an der alten Ansicht: Text übernehmen statt ihn still zu verlieren.
+		if (structural) { fx.rebuildScroll(); fx.closeTextEditor(true); }
 		else {
 			// FIX (25. Juli, "Striche erscheinen erst nach dem Neuladen"): renderVisiblePages()
 			// zeichnet eine Seite nur dann neu, wenn sich die CANVAS-GRÖSSE geändert hat. Nach einer

@@ -729,15 +729,18 @@ export const EDITOR = (() => {
 		input.type = "file";
 		if (accept) input.accept = accept;
 		input.multiple = true;
-		input.onchange = async () => {
-			let after = bid;
-			for (const file of input.files || []) after = await insertFileBlock(file, after);
-		};
+		input.onchange = () => insertFiles(input.files, bid);
 		input.click();
 	}
 
 	// EINE Funktion für ALLE Uploads: Bilder → Bildblock, alles andere → Dateiblock. Liefert die
 	// neue ID, damit sich mehrere Dateien der Reihe nach anhängen.
+	// Mehrere Dateien gehören zur Seite, auf der das Einfügen begann (Seitenwechsel beendet es).
+	async function insertFiles(files, after) {
+		const pid = pageId;
+		for (const file of [...(files || [])]) if (pageId === pid) after = await insertFileBlock(file, after);
+	}
+
 	async function insertFileBlock(file, afterBid) {
 		const pid = pageId;
 		const isImg = (file.type || mimeFromName(file.name)).startsWith("image/");
@@ -1500,9 +1503,8 @@ export const EDITOR = (() => {
 			clearDropMarks();
 			const over = e.target.closest?.("[data-blk]");
 			if (e.dataTransfer.files?.length) {
-				let after = over?.dataset.blk;
-				for (const f of e.dataTransfer.files) after = await insertFileBlock(f, after);
 				dragBid = null;
+				await insertFiles(e.dataTransfer.files, over?.dataset.blk);
 				return;
 			}
 			if (!dragBid) return;
@@ -1527,10 +1529,9 @@ export const EDITOR = (() => {
 			const field = e.target.closest?.(FIELD_SEL);
 			// Alle eingefügten Dateien der Reihe nach (vorher nur die erste).
 			const files = [...(e.clipboardData?.items || [])].filter((item) => item.kind === "file").map((item) => item.getAsFile()).filter(Boolean);
-			if (files.length) {
+			if (files.length && !(field && U.isRichTextPaste(e.clipboardData))) {
 				e.preventDefault();
-				let after = caretInfo()?.bid;
-				for (const f of files) after = await insertFileBlock(f, after);
+				await insertFiles(files, caretInfo()?.bid);
 				return;
 			}
 			if (!field) return;
