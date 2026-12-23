@@ -115,9 +115,7 @@ struct PageHistorySheet: View {
 
     /// ISO-Zeitpunkt → „12.11.2026, 14:37“.
     static func when(_ iso: String) -> String {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        guard let d = f.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return iso }
+        guard let d = ISODate.parse(iso) else { return iso }
         return d.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year().hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
     }
 }
