@@ -32,17 +32,17 @@ import java.util.TimeZone
 
 /** Sammelt die Daten der Startseite (in der PWA: `renderHome` in render.js). */
 class HomeViewModel(private val store: ImpalaStore, private val prefs: DevicePrefs) : ViewModel() {
-    private val pages = store.query(Touches.pages) { core ->
+    private val pages = store.query(viewModelScope, Touches.pages) { core ->
         val active = core.recentPages(UInt.MAX_VALUE)
         Pages(active.firstOrNull()?.let { continueItem(core, it) }, active.filter { it.favorite }.take(6), core.conflictCount().toInt())
     }
-    private val cards = store.query(Touches.cards) { core ->
+    private val cards = store.query(viewModelScope, Touches.cards) { core ->
         val queue = core.studyQueue(null, utcOffsetMinutes(), false)
         val all = core.decks().flatMap { core.cardsInDeck(it.name) }.filter { !it.trashed && !it.archived }
         Cards((queue.new + queue.review + queue.learn).toInt(), all.isNotEmpty(), recall(all))
     }
-    private val learning = store.query(Touches.learning) { LearningTime(it) }
-    private val articles = store.query(Touches.any(Touches.articles, Touches.settings)) { core ->
+    private val learning = store.query(viewModelScope, Touches.learning) { LearningTime(it) }
+    private val articles = store.query(viewModelScope, Touches.any(Touches.articles, Touches.settings)) { core ->
         val settings = core.storedSettings()
         val name = settings.userName
         val list = if (settings.homeArticle) core.homeArticles(30u) else emptyList()
@@ -52,7 +52,7 @@ class HomeViewModel(private val store: ImpalaStore, private val prefs: DevicePre
     }
 
     /** Alle Tagesartikel, neueste zuerst (Verlauf). */
-    val history: StateFlow<List<uniffi.impala_ffi.HomeArticleInfo>?> = store.query(Touches.articles) { it.homeArticles(30u) }
+    val history: StateFlow<List<uniffi.impala_ffi.HomeArticleInfo>?> = store.query(viewModelScope, Touches.articles) { it.homeArticles(30u) }
 
     /** Neu zeichnen, wenn die Uhr Begrüßung, Datum oder „vor x Min.“ ändert. */
     private val minute = flow { while (true) { emit(System.currentTimeMillis()); delay(60_000) } }
@@ -72,7 +72,8 @@ class HomeViewModel(private val store: ImpalaStore, private val prefs: DevicePre
 
     /** Lernanalyse (lernanalyse.js); `null`, solange es noch keine Lerndaten gibt. */
     val analysis: StateFlow<HomeAnalysis?> = combine(
-        store.query(Touches.cards) { it }.filterNotNull(),
+        // Kein `query`: Der Kern ist immer dasselbe Objekt, ein StateFlow meldete geänderte Karten nie weiter.
+        store.reads(Touches.cards) { it },
         learning.filterNotNull(),
         prefs.weekGoalMinutes,
     ) { core, time, goal -> core.homeAnalysis(time, goal) }

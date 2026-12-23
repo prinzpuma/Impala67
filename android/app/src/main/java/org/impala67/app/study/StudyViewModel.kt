@@ -16,14 +16,14 @@ data class DeckData(val overview: CardsOverview, val collapsed: Set<String>)
 /** Stapelübersicht (in der PWA: `anki-overview.js` und ihre Klick-Handler); alle Zahlen kommen fertig aus dem Kern. */
 class StudyViewModel(private val store: ImpalaStore) : ViewModel() {
     /** Eingeklappt ist der Standard; gemerkt wie in der PWA (`collapse.js`, Schlüssel `deck:NAME`, synchronisiert). */
-    val data: StateFlow<DeckData?> = store.query(Touches.any(Touches.cards, Touches.ui)) { core ->
+    val data: StateFlow<DeckData?> = store.query(viewModelScope, Touches.any(Touches.cards, Touches.ui)) { core ->
         val overview = core.cardsOverview(utcOffsetMinutes())
         val open = core.treeOpen()
         DeckData(overview, overview.decks.filter { it.hasKids && open["deck:${it.name}"] != true }.map { it.name }.toSet())
     }
 
     /** Daten des Diagramms; wird nur gelesen, solange die Startseite sichtbar ist. */
-    val diagram: StateFlow<DiagramData?> = store.query(Touches.cards) { core -> loadDiagram(core) }
+    val diagram: StateFlow<DiagramData?> = store.query(viewModelScope, Touches.cards) { core -> loadDiagram(core) }
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()

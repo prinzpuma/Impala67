@@ -1,5 +1,6 @@
 package org.impala67.app.editor
 
+import org.impala67.app.core.rememberQuery
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,7 +49,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.impala67.app.R
 import org.impala67.app.core.ImpalaStore
@@ -111,15 +111,13 @@ private class DbData(val number: DbColumn?, val columns: List<DbColumn>, val row
  */
 @Composable
 internal fun DatabaseView(store: ImpalaStore, pageId: String, onOpenPage: (String) -> Unit, modifier: Modifier = Modifier) {
-    val data by remember(store, pageId) {
-        store.query(Touches.pagesMeta) { core ->
-            core.pageDb(pageId)?.let { schema ->
-                val all = schema.filter { it.kind != "title" }
-                val number = all.firstOrNull { it.kind == "number" }
-                DbData(number, all.filter { it != number }, core.childrenOf(pageId, null).map { DbRow(it, core.pageProps(it.id)) })
-            }
+    val data by rememberQuery(store, Touches.pagesMeta, pageId) { core ->
+        core.pageDb(pageId)?.let { schema ->
+            val all = schema.filter { it.kind != "title" }
+            val number = all.firstOrNull { it.kind == "number" }
+            DbData(number, all.filter { it != number }, core.childrenOf(pageId, null).map { DbRow(it, core.pageProps(it.id)) })
         }
-    }.collectAsStateWithLifecycle()
+    }
     val db = data ?: return
     val c = Impala.colors
     val scope = rememberCoroutineScope()

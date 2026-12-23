@@ -1,5 +1,6 @@
 package org.impala67.app.sync
 
+import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.ViewModel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -13,7 +14,7 @@ import uniffi.impala_ffi.CoreException
 /** Offene Sync-Konflikte und ihre Entscheidungen (Kern: `conflicts`, `resolveConflict`, …). */
 class ConflictsViewModel(private val store: ImpalaStore) : ViewModel() {
     /** Jede Änderung kann einen Konflikt anlegen oder erledigen; die Liste liest der Kern neu. */
-    val conflicts: StateFlow<List<ConflictInfo>?> = store.query({ true }) { it.conflicts() }
+    val conflicts: StateFlow<List<ConflictInfo>?> = store.query(viewModelScope, { true }) { it.conflicts() }
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
 

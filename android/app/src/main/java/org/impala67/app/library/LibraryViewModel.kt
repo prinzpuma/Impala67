@@ -56,14 +56,14 @@ class LibraryViewModel(val store: ImpalaStore) : ViewModel() {
     private val _folder = MutableStateFlow<String?>(null)
     val folder: StateFlow<String?> = _folder
 
-    val counts: StateFlow<Pair<Int, Int>?> = store.query(Touches.pagesMeta) { core ->
+    val counts: StateFlow<Pair<Int, Int>?> = store.query(viewModelScope, Touches.pagesMeta) { core ->
         val all = core.recentPages(UInt.MAX_VALUE)
         val hefte = all.count { it.kind == PageKind.HEFT }
         (all.size - hefte) to hefte
     }
 
     val notionData: StateFlow<NotionLoaded?> = combine(_smartFilter, _query) { f, q -> f to q }.flatMapLatest { (smart, q) ->
-        store.query(Touches.any(Touches.pagesMeta, Touches.ui)) { core ->
+        store.reads(Touches.any(Touches.pagesMeta, Touches.ui)) { core ->
             val v = core.libraryNotionView(smart, q)
             val allPages = core.recentPages(UInt.MAX_VALUE)
             val wsPages = HashMap<String, Int>()
@@ -84,7 +84,7 @@ class LibraryViewModel(val store: ImpalaStore) : ViewModel() {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val shelf: StateFlow<ShelfLoaded?> = combine(_folder, _query) { id, q -> id to q }.flatMapLatest { (id, q) ->
-        store.query({ c -> Touches.pagesMeta(c) || c.heftFolders }) { core ->
+        store.reads({ c -> Touches.pagesMeta(c) || c.heftFolders }) { core ->
             val s = core.libraryHeftShelf(id, "all", q)
             val entries = s.folders.map { ShelfEntry.Folder(it.folder, it.count.toInt()) } +
                 s.shown.map { ShelfEntry.Heft(it.page, it.pagesCount.toInt()) }
@@ -93,7 +93,7 @@ class LibraryViewModel(val store: ImpalaStore) : ViewModel() {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val archived: StateFlow<ArchiveLoaded?> = combine(_archiveFilter, _query) { f, q -> f to q }.flatMapLatest { (f, q) ->
-        store.query(Touches.pagesMeta) { core ->
+        store.reads(Touches.pagesMeta) { core ->
             val v = core.libraryArchiveView(f, q)
             ArchiveLoaded(v.allCount.toInt(), v.pageCount.toInt(), v.heftCount.toInt(), v.shown)
         }

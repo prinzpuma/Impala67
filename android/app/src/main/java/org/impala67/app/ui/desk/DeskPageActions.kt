@@ -1,5 +1,6 @@
 package org.impala67.app.ui.desk
 
+import org.impala67.app.core.rememberQuery
 import android.content.ClipData
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -29,7 +30,6 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -75,10 +75,10 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
     val clipboard = LocalClipboard.current
     // Gleiche Instanz wie im Editor darunter (PageActions läuft in dessen `chromeActions`).
     val editor: EditorViewModel = viewModel(key = "editor:$pageId") { EditorViewModel(store, pageId) }
-    val summary by remember(store, pageId) { store.query(Touches.pagesMeta) { it.page(pageId)?.summary } }.collectAsStateWithLifecycle()
-    val marks by remember(store, pageId) { store.query(Touches.page(pageId)) { highlightCount(it.page(pageId)?.content.orEmpty()) } }.collectAsStateWithLifecycle()
-    val archived by remember(store, pageId) { store.query(Touches.pagesMeta) { it.page(pageId)?.archived } }.collectAsStateWithLifecycle()
-    val isDb by remember(store, pageId) { store.query(Touches.pagesMeta) { it.pageDb(pageId) != null } }.collectAsStateWithLifecycle()
+    val summary by rememberQuery(store, Touches.pagesMeta, pageId) { it.page(pageId)?.summary }
+    val marks by rememberQuery(store, Touches.page(pageId), pageId) { highlightCount(it.page(pageId)?.content.orEmpty()) }
+    val archived by rememberQuery(store, Touches.pagesMeta, pageId) { it.page(pageId)?.archived }
+    val isDb by rememberQuery(store, Touches.pagesMeta, pageId) { it.pageDb(pageId) != null }
     var menuOpen by remember { mutableStateOf(false) }
     var shareOpen by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf(PageMenuPanel.ROOT) }

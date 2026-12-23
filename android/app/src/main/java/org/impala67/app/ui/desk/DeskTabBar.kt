@@ -1,5 +1,6 @@
 package org.impala67.app.ui.desk
 
+import org.impala67.app.core.rememberQuery
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -39,7 +40,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.impala67.app.R
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.core.Touches
@@ -60,10 +60,8 @@ data class TabInfo(val title: String, val icon: Int, val emoji: String?)
 /** Titel/Symbol je Tab-Schlüssel, nachgeführt bei Änderungen an Seiten und Chats. */
 @Composable
 internal fun rememberTabInfo(store: ImpalaStore): (String) -> TabInfo {
-    val pages by remember(store) {
-        store.query(Touches.pagesMeta) { core -> core.recentPages(UInt.MAX_VALUE).associateBy { it.id } }
-    }.collectAsStateWithLifecycle()
-    val chats by remember(store) { store.query(Touches.chats) { core -> core.chats().associateBy { it.id } } }.collectAsStateWithLifecycle()
+    val pages by rememberQuery(store, Touches.pagesMeta) { core -> core.recentPages(UInt.MAX_VALUE).associateBy { it.id } }
+    val chats by rememberQuery(store, Touches.chats) { core -> core.chats().associateBy { it.id } }
     return { tab ->
         when {
             tab.startsWith(CHAT_TAB) ->
