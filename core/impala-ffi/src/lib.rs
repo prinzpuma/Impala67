@@ -73,10 +73,11 @@ pub use views::*;
 
 use std::collections::HashMap;
 use std::fmt;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use impala_app::Session;
 use impala_model::command::NewPage;
+use impala_model::learning_totals::DayTotals;
 use impala_model::{CheckpointSave, Page};
 use impala_storage::{ExportOptions, ImportOptions, SqliteStorage, Storage, StorageExt};
 use serde_json::{Value, json};
@@ -200,12 +201,14 @@ impl Inner {
 #[derive(uniffi::Object)]
 pub struct ImpalaCore {
     inner: Shared,
+    /// Tagessummen der Lernzeit, zwischen den Abfragen gehalten ([`DayTotals`]).
+    day_totals: Mutex<DayTotals>,
 }
 
 impl ImpalaCore {
     /// `reader`: zweite Verbindung derselben Datei nur zum Lesen ([`Core::with_storage`]).
     fn new(inner: Inner, reader: Option<SqliteStorage>) -> Arc<Self> {
-        Arc::new(ImpalaCore { inner: Arc::new(Core::new(inner, reader)) })
+        Arc::new(ImpalaCore { inner: Arc::new(Core::new(inner, reader)), day_totals: Mutex::default() })
     }
 
     #[track_caller]

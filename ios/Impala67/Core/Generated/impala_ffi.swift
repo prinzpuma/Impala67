@@ -4126,6 +4126,12 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func importPdfPage(name: String, bytes: Data) throws  -> String
     
     /**
+     * Sekunden je Bereich (`cards`, `notebook`, `notes`, `ai`, `other`) aller Sitzungen mit Beginn in
+     * `from_ms..to_ms`.
+     */
+    func learningCategorySeconds(fromMs: Int64, toMs: Int64)  -> [String: UInt64]
+    
+    /**
      * Gesamte Lernzeit in Sekunden aller Sitzungen (ohne gelöschte).
      */
     func learningSecondsTotal()  -> UInt64
@@ -4147,6 +4153,12 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * telemetry: [...] }` als JSON; Bewertungen und Telemetrie wie in `S.reviews` / `S.telemetry`.
      */
     func learningStatsJson()  -> String
+    
+    /**
+     * Sekunden je lokalem Kalendertag `JJJJ-MM-TT` (nach Beginn der Sitzung, mit der Ortszeit dieses
+     * Tages); gerechnet werden nur Tage, die sich seit dem letzten Aufruf geändert haben.
+     */
+    func learningTotals(nowMs: Int64, zone: DeviceZone)  -> [String: UInt64]
     
     /**
      * Archiv-Liste für die Bibliothek samt Filter-Zählern.
@@ -6168,6 +6180,19 @@ open func importPdfPage(name: String, bytes: Data)throws  -> String  {
 }
     
     /**
+     * Sekunden je Bereich (`cards`, `notebook`, `notes`, `ai`, `other`) aller Sitzungen mit Beginn in
+     * `from_ms..to_ms`.
+     */
+open func learningCategorySeconds(fromMs: Int64, toMs: Int64) -> [String: UInt64]  {
+    return try!  FfiConverterDictionaryStringUInt64.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_learning_category_seconds(self.uniffiClonePointer(),
+        FfiConverterInt64.lower(fromMs),
+        FfiConverterInt64.lower(toMs),$0
+    )
+})
+}
+    
+    /**
      * Gesamte Lernzeit in Sekunden aller Sitzungen (ohne gelöschte).
      */
 open func learningSecondsTotal() -> UInt64  {
@@ -6215,6 +6240,19 @@ open func learningStats(deck: String?, nowMs: Int64?, zone: DeviceZone) -> Learn
 open func learningStatsJson() -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_learning_stats_json(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * Sekunden je lokalem Kalendertag `JJJJ-MM-TT` (nach Beginn der Sitzung, mit der Ortszeit dieses
+     * Tages); gerechnet werden nur Tage, die sich seit dem letzten Aufruf geändert haben.
+     */
+open func learningTotals(nowMs: Int64, zone: DeviceZone) -> [String: UInt64]  {
+    return try!  FfiConverterDictionaryStringUInt64.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_learning_totals(self.uniffiClonePointer(),
+        FfiConverterInt64.lower(nowMs),
+        FfiConverterTypeDeviceZone_lower(zone),$0
     )
 })
 }
@@ -32412,17 +32450,6 @@ public func learningTimeStreakDays(totals: [String: UInt64], nowMs: Int64, zone:
     )
 })
 }
-/**
- * Sekunden je lokalem Kalendertag (nach Beginn der Sitzung, mit der Ortszeit dieses Tages).
- */
-public func learningTimeTotalsByDay(sessions: [LearningSessionInfo], zone: DeviceZone) -> [String: UInt64]  {
-    return try!  FfiConverterDictionaryStringUInt64.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_func_learning_time_totals_by_day(
-        FfiConverterSequenceTypeLearningSessionInfo.lower(sessions),
-        FfiConverterTypeDeviceZone_lower(zone),$0
-    )
-})
-}
 public func learningTimeWeekData(totals: [String: UInt64], nowMs: Int64, weekOffset: Int32, zone: DeviceZone) -> [UInt64]  {
     return try!  FfiConverterSequenceUInt64.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_learning_time_week_data(
@@ -33146,9 +33173,6 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_learning_time_streak_days() != 33618) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_func_learning_time_totals_by_day() != 44002) {
-        return InitializationResult.apiChecksumMismatch
-    }
     if (uniffi_impala_ffi_checksum_func_learning_time_week_data() != 6305) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -33791,6 +33815,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_import_pdf_page() != 28197) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_learning_category_seconds() != 40999) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_learning_seconds_total() != 19000) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -33804,6 +33831,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_learning_stats_json() != 14105) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_learning_totals() != 51756) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_library_archive_view() != 22816) {

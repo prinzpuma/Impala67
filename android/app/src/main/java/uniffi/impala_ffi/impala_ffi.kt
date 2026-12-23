@@ -1848,6 +1848,8 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2042,8 +2044,6 @@ fun uniffi_impala_ffi_checksum_func_learning_time_merged_seconds(
 fun uniffi_impala_ffi_checksum_func_learning_time_normalize_goal(
 ): Short
 fun uniffi_impala_ffi_checksum_func_learning_time_streak_days(
-): Short
-fun uniffi_impala_ffi_checksum_func_learning_time_totals_by_day(
 ): Short
 fun uniffi_impala_ffi_checksum_func_learning_time_week_data(
 ): Short
@@ -2473,6 +2473,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_import_json(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_import_pdf_page(
 ): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_learning_category_seconds(
+): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_learning_seconds_total(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_learning_session(
@@ -2482,6 +2484,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_learning_sessions(
 fun uniffi_impala_ffi_checksum_method_impalacore_learning_stats(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_learning_stats_json(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_learning_totals(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_library_archive_view(
 ): Short
@@ -3187,6 +3191,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_import_json(`ptr`: Pointer,`json`: Ru
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_import_pdf_page(`ptr`: Pointer,`name`: RustBuffer.ByValue,`bytes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_learning_category_seconds(`ptr`: Pointer,`fromMs`: Long,`toMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_learning_seconds_total(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
 fun uniffi_impala_ffi_fn_method_impalacore_learning_session(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3196,6 +3202,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_learning_sessions(`ptr`: Pointer,unif
 fun uniffi_impala_ffi_fn_method_impalacore_learning_stats(`ptr`: Pointer,`deck`: RustBuffer.ByValue,`nowMs`: RustBuffer.ByValue,`zone`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_learning_stats_json(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_learning_totals(`ptr`: Pointer,`nowMs`: Long,`zone`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_library_archive_view(`ptr`: Pointer,`filter`: RustBuffer.ByValue,`query`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3607,8 +3615,6 @@ fun uniffi_impala_ffi_fn_func_learning_time_normalize_goal(`stored`: Int,uniffi_
 ): Int
 fun uniffi_impala_ffi_fn_func_learning_time_streak_days(`totals`: RustBuffer.ByValue,`nowMs`: Long,`zone`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
-fun uniffi_impala_ffi_fn_func_learning_time_totals_by_day(`sessions`: RustBuffer.ByValue,`zone`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_learning_time_week_data(`totals`: RustBuffer.ByValue,`nowMs`: Long,`weekOffset`: Int,`zone`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_learning_time_weekday_index(`nowMs`: Long,`zone`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
@@ -4089,9 +4095,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_learning_time_streak_days() != 33618.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_func_learning_time_totals_by_day() != 44002.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_learning_time_week_data() != 6305.toShort()) {
@@ -4736,6 +4739,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_import_pdf_page() != 28197.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_learning_category_seconds() != 40999.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_learning_seconds_total() != 19000.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4749,6 +4755,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_learning_stats_json() != 14105.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_learning_totals() != 51756.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_library_archive_view() != 22816.toShort()) {
@@ -10424,6 +10433,12 @@ public interface ImpalaCoreInterface {
     fun `importPdfPage`(`name`: kotlin.String, `bytes`: kotlin.ByteArray): kotlin.String
     
     /**
+     * Sekunden je Bereich (`cards`, `notebook`, `notes`, `ai`, `other`) aller Sitzungen mit Beginn in
+     * `from_ms..to_ms`.
+     */
+    fun `learningCategorySeconds`(`fromMs`: kotlin.Long, `toMs`: kotlin.Long): Map<kotlin.String, kotlin.ULong>
+    
+    /**
      * Gesamte Lernzeit in Sekunden aller Sitzungen (ohne gelöschte).
      */
     fun `learningSecondsTotal`(): kotlin.ULong
@@ -10445,6 +10460,12 @@ public interface ImpalaCoreInterface {
      * telemetry: [...] }` als JSON; Bewertungen und Telemetrie wie in `S.reviews` / `S.telemetry`.
      */
     fun `learningStatsJson`(): kotlin.String
+    
+    /**
+     * Sekunden je lokalem Kalendertag `JJJJ-MM-TT` (nach Beginn der Sitzung, mit der Ortszeit dieses
+     * Tages); gerechnet werden nur Tage, die sich seit dem letzten Aufruf geändert haben.
+     */
+    fun `learningTotals`(`nowMs`: kotlin.Long, `zone`: DeviceZone): Map<kotlin.String, kotlin.ULong>
     
     /**
      * Archiv-Liste für die Bibliothek samt Filter-Zählern.
@@ -12931,6 +12952,22 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
+     * Sekunden je Bereich (`cards`, `notebook`, `notes`, `ai`, `other`) aller Sitzungen mit Beginn in
+     * `from_ms..to_ms`.
+     */override fun `learningCategorySeconds`(`fromMs`: kotlin.Long, `toMs`: kotlin.Long): Map<kotlin.String, kotlin.ULong> {
+            return FfiConverterMapStringULong.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_learning_category_seconds(
+        it, FfiConverterLong.lower(`fromMs`),FfiConverterLong.lower(`toMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Gesamte Lernzeit in Sekunden aller Sitzungen (ohne gelöschte).
      */override fun `learningSecondsTotal`(): kotlin.ULong {
             return FfiConverterULong.lift(
@@ -12996,6 +13033,22 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_learning_stats_json(
         it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Sekunden je lokalem Kalendertag `JJJJ-MM-TT` (nach Beginn der Sitzung, mit der Ortszeit dieses
+     * Tages); gerechnet werden nur Tage, die sich seit dem letzten Aufruf geändert haben.
+     */override fun `learningTotals`(`nowMs`: kotlin.Long, `zone`: DeviceZone): Map<kotlin.String, kotlin.ULong> {
+            return FfiConverterMapStringULong.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_learning_totals(
+        it, FfiConverterLong.lower(`nowMs`),FfiConverterTypeDeviceZone.lower(`zone`),_status)
 }
     }
     )
@@ -32299,18 +32352,6 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_learning_time_streak_days(
         FfiConverterMapStringULong.lower(`totals`),FfiConverterLong.lower(`nowMs`),FfiConverterTypeDeviceZone.lower(`zone`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * Sekunden je lokalem Kalendertag (nach Beginn der Sitzung, mit der Ortszeit dieses Tages).
-         */ fun `learningTimeTotalsByDay`(`sessions`: List<LearningSessionInfo>, `zone`: DeviceZone): Map<kotlin.String, kotlin.ULong> {
-            return FfiConverterMapStringULong.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_learning_time_totals_by_day(
-        FfiConverterSequenceTypeLearningSessionInfo.lower(`sessions`),FfiConverterTypeDeviceZone.lower(`zone`),_status)
 }
     )
     }

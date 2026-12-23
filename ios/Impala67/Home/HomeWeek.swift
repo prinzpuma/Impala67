@@ -129,7 +129,7 @@ struct WeekStat: View {
 
 /// Detail-Blatt für „Diese Woche gelernt“: Wochenvergleich, Balkendiagramm, Kategorien, Ziel & Link zur Statistik.
 struct LearningTimeSheet: View {
-    let sessions: [LearningSessionInfo]
+    let core: ImpalaCore
     let time: LearningTime
     let goalMin: Int
     let onSetGoal: (Int) -> Void
@@ -187,11 +187,9 @@ struct LearningTimeSheet: View {
 
     private var categoryRows: [CategoryRow] {
         let (start, end) = weekRange
-        var totals: [String: UInt64] = [:]
-        for s in sessions {
-            guard let d = ISODate.parse(s.startedAt), d >= start, d < end else { continue }
-            totals[s.category, default: 0] += s.durationSeconds
-        }
+        let totals = core.learningCategorySeconds(
+            fromMs: Int64(start.timeIntervalSince1970 * 1000), toMs: Int64(end.timeIntervalSince1970 * 1000)
+        )
         let meta: [(key: String, label: String, icon: String)] = [
             ("cards", "Karten", "cards"),
             ("notebook", "Heft", "notebook"),

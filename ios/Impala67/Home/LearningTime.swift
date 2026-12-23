@@ -1,15 +1,15 @@
 import SwiftUI
 
 /// Auswertung der Lernzeit wie web/lernzeit.js (`mergedSeconds`, `totalsByDay`, `weekData`, `streakDays`)
-/// über den Rust-Kern (`study_records.rs`, `learning_time.rs`).
+/// über den Rust-Kern (`learning_time.rs`), der die Tagessummen hält und nur geänderte Tage neu rechnet.
 struct LearningTime {
     /// Sekunden je Kalendertag (lokal, Schlüssel `JJJJ-MM-TT`), nach Beginn der Sitzung.
     private let totals: [String: Int]
     private let calendar: Calendar
 
-    init(_ sessions: [LearningSessionInfo], calendar: Calendar = .monday) {
+    init(_ core: ImpalaCore, calendar: Calendar = .monday) {
         self.calendar = calendar
-        let rawTotals = learningTimeTotalsByDay(sessions: sessions, zone: SystemZone.shared)
+        let rawTotals = core.learningTotals(nowMs: Int64(Date.now.timeIntervalSince1970 * 1000), zone: SystemZone.shared)
         self.totals = rawTotals.mapValues { Int($0) }
     }
 

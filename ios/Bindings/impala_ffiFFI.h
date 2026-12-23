@@ -1547,6 +1547,11 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_import_json(void*_Nonnull ptr,
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_import_pdf_page(void*_Nonnull ptr, RustBuffer name, RustBuffer bytes, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_LEARNING_CATEGORY_SECONDS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_LEARNING_CATEGORY_SECONDS
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_learning_category_seconds(void*_Nonnull ptr, int64_t from_ms, int64_t to_ms, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_LEARNING_SECONDS_TOTAL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_LEARNING_SECONDS_TOTAL
 uint64_t uniffi_impala_ffi_fn_method_impalacore_learning_seconds_total(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
@@ -1570,6 +1575,11 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_learning_stats(void*_Nonnull p
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_LEARNING_STATS_JSON
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_LEARNING_STATS_JSON
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_learning_stats_json(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_LEARNING_TOTALS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_LEARNING_TOTALS
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_learning_totals(void*_Nonnull ptr, int64_t now_ms, void*_Nonnull zone, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_LIBRARY_ARCHIVE_VIEW
@@ -2604,11 +2614,6 @@ uint32_t uniffi_impala_ffi_fn_func_learning_time_normalize_goal(uint32_t stored,
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_LEARNING_TIME_STREAK_DAYS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_LEARNING_TIME_STREAK_DAYS
 uint32_t uniffi_impala_ffi_fn_func_learning_time_streak_days(RustBuffer totals, int64_t now_ms, void*_Nonnull zone, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_LEARNING_TIME_TOTALS_BY_DAY
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_LEARNING_TIME_TOTALS_BY_DAY
-RustBuffer uniffi_impala_ffi_fn_func_learning_time_totals_by_day(RustBuffer sessions, void*_Nonnull zone, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_LEARNING_TIME_WEEK_DATA
@@ -3648,12 +3653,6 @@ uint16_t uniffi_impala_ffi_checksum_func_learning_time_normalize_goal(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_LEARNING_TIME_STREAK_DAYS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_LEARNING_TIME_STREAK_DAYS
 uint16_t uniffi_impala_ffi_checksum_func_learning_time_streak_days(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_LEARNING_TIME_TOTALS_BY_DAY
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_LEARNING_TIME_TOTALS_BY_DAY
-uint16_t uniffi_impala_ffi_checksum_func_learning_time_totals_by_day(void
     
 );
 #endif
@@ -4941,6 +4940,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_import_pdf_page(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_LEARNING_CATEGORY_SECONDS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_LEARNING_CATEGORY_SECONDS
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_learning_category_seconds(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_LEARNING_SECONDS_TOTAL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_LEARNING_SECONDS_TOTAL
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_learning_seconds_total(void
@@ -4968,6 +4973,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_learning_stats(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_LEARNING_STATS_JSON
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_LEARNING_STATS_JSON
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_learning_stats_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_LEARNING_TOTALS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_LEARNING_TOTALS
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_learning_totals(void
     
 );
 #endif

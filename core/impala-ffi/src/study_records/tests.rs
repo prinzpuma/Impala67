@@ -144,10 +144,15 @@ fn lernzeit_auswertung() {
     let merged = learning_time_merged_seconds(sessions.clone());
     assert_eq!(merged, 1800);
 
-    let totals = learning_time_totals_by_day(sessions, crate::zone::utc());
+    let ref_ms = impala_srs::Timestamp::parse_iso("2026-11-04T12:00:00.000Z").unwrap().millis();
+    let totals = core.learning_totals(ref_ms, crate::zone::utc());
     assert_eq!(totals.get("2026-11-04").copied(), Some(1800));
 
-    let ref_ms = impala_srs::Timestamp::parse_iso("2026-11-04T12:00:00.000Z").unwrap().millis();
+    let start = impala_srs::Timestamp::parse_iso("2026-11-04T10:00:00.000Z").unwrap().millis();
+    let areas = core.learning_category_seconds(start, start + 1);
+    assert_eq!(areas.into_iter().collect::<Vec<_>>(), [("cards".to_owned(), 1800)]);
+    assert!(core.learning_category_seconds(start - 1, start).is_empty());
+
     let week = learning_time_week_data(totals.clone(), ref_ms, 0, crate::zone::utc());
     assert_eq!(week.len(), 7);
     // Mittwoch ist Index 2 (Mo=0, Di=1, Mi=2)
