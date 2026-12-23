@@ -10,12 +10,14 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.mapLatest
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.withContext
 import org.impala67.app.core.ImpalaStore
+import org.impala67.app.core.Touches
 import org.impala67.app.search.SearchText.ACTIONS
 import org.impala67.app.search.SearchText.PAGES
 import org.impala67.app.search.SearchText.RECENT
@@ -37,7 +39,8 @@ class SearchViewModel(private val store: ImpalaStore) : ViewModel() {
     /** `null` bis zum ersten Ergebnis; sonst die Abschnitte (leer: „Nichts gefunden“). */
     val sections: StateFlow<List<SearchSection>?> = combine(
         query.debounce { if (it.isBlank()) 0L else DEBOUNCE_MS },
-        store.changes.map { }.onStart { emit(Unit) },
+        // Nur Seiten und Karten, gesammelt: Ein Sync meldet Hunderte Änderungen, und jede suchte neu.
+        store.changes.filter { it.everything || RELEVANT(it) }.map { }.debounce(CHANGES_MS).onStart { emit(Unit) },
     ) { text, _ -> text }
         .mapLatest { text -> withContext(Dispatchers.IO) { load(text) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -62,6 +65,8 @@ class SearchViewModel(private val store: ImpalaStore) : ViewModel() {
 
     private companion object {
         const val DEBOUNCE_MS = 150L
+        const val CHANGES_MS = 300L
+        val RELEVANT = Touches.any(Touches.pages, Touches.cards)
         const val RECENT_LIMIT = 6u
     }
 }

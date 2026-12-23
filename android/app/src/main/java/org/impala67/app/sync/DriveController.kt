@@ -185,7 +185,8 @@ class DriveController(
         val ticker = scope.launch(Dispatchers.IO) {
             while (isActive) {
                 delay(LOADED_TICK_MS)
-                val bytes = current.status().loadedBytes.toLong()
+                // Beim Abmelden geschlossen: Der Aufruf wirft dann.
+                val bytes = runCatching { current.status().loadedBytes.toLong() }.getOrNull() ?: break
                 _ui.update { it.copy(loadedBytes = bytes) }
             }
         }
@@ -255,7 +256,7 @@ class DriveController(
 
     private suspend fun refreshStatus() {
         val current = drive ?: return
-        val status = withContext(Dispatchers.IO) { current.status() }
+        val status = withContext(Dispatchers.IO) { runCatching { current.status() }.getOrNull() } ?: return
         val storage = withContext(Dispatchers.IO) { runCatching { current.storageInfo() }.getOrNull() }
         _ui.update {
             it.copy(

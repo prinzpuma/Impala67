@@ -97,7 +97,13 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
         list.map { if (it.id == changed.id) clean else it }
     }
 
-    fun removeProvider(id: String) = editProviders("Quelle entfernt.") { list -> list.filter { it.id != id } }
+    /** War die Quelle gewählt, rückt die nächste nach (`handleRemoveProvider`); sonst zeigte der Chat ins Leere. */
+    fun removeProvider(id: String) {
+        val now = values.value ?: return
+        val rest = now.providers.filter { it.id != id }
+        val choice = if (now.providerId == id) mapOf("aiProviderId" to rest.firstOrNull()?.id.orEmpty(), "aiModel" to "") else emptyMap()
+        patch(mapOf("aiProviders" to providersJson(rest, keepEmptyKeys = false)) + choice, "Quelle entfernt.")
+    }
 
     /** „Quelle hinzufügen“ (`handleAddProvider`). */
     fun addProvider() = editProviders(null) { list ->
