@@ -378,6 +378,7 @@ fn abfragen_und_lernen_wie_js() {
                 day_end: ts("dayEnd"),
                 mix: s["mix"].as_bool().unwrap(),
                 overlearn_lock: s["lock"].as_bool().unwrap(),
+                portion: None,
             };
             let snap = st.study_snapshot(&opts);
             let what = at(&format!("studySnapshot {} {}", s["deck"], s["now"]));

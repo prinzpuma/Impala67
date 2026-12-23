@@ -8,7 +8,7 @@ import { BUS } from "./event-bus.js";
 import { ANALYSE } from "./lernmuster.js";
 import { statsPageHtml } from "./anki-stats.js";
 import { mountDiagram } from "./anki-diagram.js";
-import { ankiOverviewHtml, cardsText, deckMenuHtml, deckTreeHtml, minutesText, studyButton } from "./anki-overview.js";
+import { ankiOverviewHtml, cardsText, deckMenuHtml, deckTreeHtml, studyButton } from "./anki-overview.js";
 import { cardListHtml, openCardEditor, pickCard, readCardEditorDeck } from "./anki-cards.js";
 import { ankiStudyHtml, studyMotion } from "./anki-study.js";
 import { POPOVERS } from "./popovers.js";
@@ -43,14 +43,15 @@ function headHtml(tab) {
 	const deck = tab === "archive" ? null : S.ankiDeck;
 	const d = deck ? STATE.cardsOverview([]).decks.find((x) => x.name === deck) : null;
 	const cards = tab === "decks" || tab === "browser";
+	const snap = d && cards ? STATE.studySnapshot(deck) : null;
 	const total = d ? d.total : STATE.activeCards().length;
 	const title = { stats: "Statistik", archive: "Archiv" }[tab] || (d ? d.label : "Alle Karten");
-	const note = !cards ? (d ? d.label : "") : d?.today ? d.today + " von " + cardsText(total) + " heute, " + minutesText(d.minutes) : cardsText(total);
+	const note = !cards ? (d ? d.label : "") : cardsText(total) + (d?.learnedToday ? ", " + d.learnedToday + " heute gelernt" : "");
 	const up = cards ? { "data-ankideckopen": (deck && STATE.deckParent(deck)) || "" } : deck ? { "data-ankitab": "decks" } : { "data-ankideckopen": "" };
 	return '<header class="kk-top">' + UI.iconButton("chevron-left", "Zurück", { attrs: up }) +
 		"<div><h1>" + U.esc(title) + "</h1>" + (note ? "<p>" + U.esc(note) + "</p>" : "") + "</div>" +
 		(cards ? UI.iconButton("plus", "Neue Karte", { attrs: { "data-ankinewcard": "1", "data-carddeck": deck } }) : "") +
-		(cards && d ? UI.iconButton("dots", "Stapel verwalten", { attrs: { "data-deckmenu": d.name } }) + studyButton(d.name, d.open, d.learnedToday, d.total) : "") + "</header>";
+		(cards && d ? UI.iconButton("dots", "Stapel verwalten", { attrs: { "data-deckmenu": d.name } }) + studyButton(d.name, snap.available, d.learnedToday, d.total, snap.done ? snap.heldBack : 0) : "") + "</header>";
 }
 
 function pageHtml(tab) {

@@ -1274,21 +1274,23 @@ export class ModelCore {
     }
     /**
      * Karteikarten-Übersicht `{ today, decks }`; Zeiten wie bei `studySnapshot`.
+     * `portion`: Ziel für heute („Noch 10“), sonst gilt die Einstellung.
      * @param {string} collapsed_json
      * @param {number} now
      * @param {number} day_start
      * @param {number} day_end
      * @param {boolean} overlearn_lock
+     * @param {number | null} [portion]
      * @returns {string}
      */
-    cardsOverview(collapsed_json, now, day_start, day_end, overlearn_lock) {
+    cardsOverview(collapsed_json, now, day_start, day_end, overlearn_lock, portion) {
         let deferred2_0;
         let deferred2_1;
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
             const ptr0 = passStringToWasm0(collapsed_json, wasm.__wbindgen_export, wasm.__wbindgen_export2);
             const len0 = WASM_VECTOR_LEN;
-            wasm.modelcore_cardsOverview(retptr, this.__wbg_ptr, ptr0, len0, now, day_start, day_end, overlearn_lock);
+            wasm.modelcore_cardsOverview(retptr, this.__wbg_ptr, ptr0, len0, now, day_start, day_end, overlearn_lock, !isLikeNone(portion), isLikeNone(portion) ? 0 : portion);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             deferred2_0 = r0;
@@ -2893,16 +2895,17 @@ export class ModelCore {
      * @param {number} day_end
      * @param {boolean} mix
      * @param {boolean} overlearn_lock
+     * @param {number | null} [portion]
      * @returns {string}
      */
-    studySnapshot(deck, now, day_start, day_end, mix, overlearn_lock) {
+    studySnapshot(deck, now, day_start, day_end, mix, overlearn_lock, portion) {
         let deferred2_0;
         let deferred2_1;
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
             var ptr0 = isLikeNone(deck) ? 0 : passStringToWasm0(deck, wasm.__wbindgen_export, wasm.__wbindgen_export2);
             var len0 = WASM_VECTOR_LEN;
-            wasm.modelcore_studySnapshot(retptr, this.__wbg_ptr, ptr0, len0, now, day_start, day_end, mix, overlearn_lock);
+            wasm.modelcore_studySnapshot(retptr, this.__wbg_ptr, ptr0, len0, now, day_start, day_end, mix, overlearn_lock, !isLikeNone(portion), isLikeNone(portion) ? 0 : portion);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             deferred2_0 = r0;
@@ -7782,7 +7785,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6290(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6302(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7820,7 +7823,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6290(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6302(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7909,8 +7912,8 @@ function __wbg_get_imports() {
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 195, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6234);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 201, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6246);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -7937,14 +7940,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6290(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_6290(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_6302(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_6302(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_6234(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_6246(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_6234(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_6246(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

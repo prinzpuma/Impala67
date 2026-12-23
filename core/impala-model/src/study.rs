@@ -17,6 +17,7 @@ use impala_srs::Timestamp;
 use serde_json::Value;
 
 use crate::js;
+use crate::stats::card_due;
 use crate::tree::{DeckConf, deck_in_tree};
 use crate::types::{Card, Review, State};
 
@@ -38,6 +39,8 @@ pub struct StudyOptions<'a> {
     pub mix: bool,
     /// Overlearning-Sperre (Einstellung, Standard an).
     pub overlearn_lock: bool,
+    /// Tagesportion: so viele Karten sind heute insgesamt dran, der Rest wartet (`None`: alle).
+    pub portion: Option<usize>,
 }
 
 impl<'a> StudyOptions<'a> {
@@ -53,9 +56,13 @@ impl<'a> StudyOptions<'a> {
             day_end: Timestamp(start + day),
             mix: false,
             overlearn_lock: true,
+            portion: None,
         }
     }
 }
+
+/// Karten am Tag, solange die Einstellung `cardsPortion` fehlt.
+pub const DEFAULT_PORTION: usize = 10;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct StudyCounts {
@@ -72,6 +79,8 @@ pub struct StudyCounts {
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct StudySnapshot {
     pub due_now: Vec<String>,
+    /// Heute noch lernbar, aber über der Tagesportion.
+    pub held_back: usize,
     pub learn_due: Vec<String>,
     pub learn_waiting: Vec<String>,
     pub learn_later_today: Vec<String>,
@@ -271,9 +280,55 @@ impl State {
         }
     }
 
+    /// Tagesportion aus der Einstellung `cardsPortion`; 0 heißt ohne Grenze.
+    pub fn daily_portion(&self) -> Option<usize> {
+        match self.settings.get("cardsPortion").as_ref().and_then(Value::as_f64) {
+            Some(n) if n < 1.0 => None,
+            Some(n) => Some(n as usize),
+            None => Some(DEFAULT_PORTION),
+        }
+    }
+
+    /// Kürzt die Listen auf die Tagesportion und liefert, wie viele Karten warten.
+    /// Heute begonnene Lernschritte bleiben immer. Dann Wiederholungen – was am besten noch zu retten
+    /// ist (Verspätung gemessen am Abstand) zuerst –, liegengebliebene Lernschritte und nur auf
+    /// freien Plätzen neue Karten. So baut sich ein Rückstand über Tage ab.
+    fn cut_to_portion(
+        &self,
+        goal: usize,
+        o: &StudyOptions,
+        learn: &mut Vec<&Card>,
+        rev: &mut Vec<&Card>,
+        new: &mut Vec<&Card>,
+    ) -> usize {
+        let graded = self.graded_since(o.day_start);
+        let mut left = goal.saturating_sub(self.learned_today(o.deck, o.day_start).len());
+        let mut held = 0;
+        let mut take = |list: &mut Vec<&Card>| {
+            let n = list.len().min(left);
+            held += list.len() - n;
+            left -= n;
+            list.truncate(n);
+        };
+        let lateness = |c: &Card| {
+            let late = card_due(c).map_or(0, |d| o.now.millis() - d.millis()) as f64;
+            let stability = c.srs().and_then(|s| s.get("stability")).and_then(Value::as_f64).unwrap_or(0.0);
+            late / stability.max(0.1)
+        };
+        rev.sort_small_by(|a, b| lateness(a).total_cmp(&lateness(b)));
+        take(rev);
+        let (mut steps, mut stale): (Vec<&Card>, Vec<&Card>) =
+            learn.iter().copied().partition(|c| graded.contains(c.id()));
+        take(&mut stale);
+        take(new);
+        steps.append(&mut stale);
+        *learn = steps;
+        held
+    }
+
     /// Lernstand jetzt (`computeStudySnapshot`).
     pub fn study_snapshot<'s>(&'s self, o: &StudyOptions) -> StudySnapshot {
-        let prep = self.prepare_study(o.now, o.day_end, o.deck);
+        let mut prep = self.prepare_study(o.now, o.day_end, o.deck);
         let learn_ahead: Vec<&Card> =
             prep.learn_waiting.iter().copied().filter(|c| le(due_ref(c), &prep.ahead_iso)).collect();
         let learn_later: Vec<&Card> =
@@ -295,6 +350,10 @@ impl State {
         self.take_limited(prep.new_raw.iter().copied(), true, &mut used_new, &mut used_rev, &mut conf_cache, |c| {
             limited_new.push(c);
         });
+        let held_back = match o.portion {
+            Some(goal) => self.cut_to_portion(goal, o, &mut prep.learn_due, &mut limited_rev, &mut limited_new),
+            None => 0,
+        };
 
         let ahead_free: Vec<&Card> = if o.overlearn_lock {
             learn_ahead.iter().copied().filter(|c| !fresh.contains(c.id())).collect()
@@ -325,6 +384,7 @@ impl State {
         StudySnapshot {
             counts,
             due_now: ids(&due_now),
+            held_back,
             learn_due: ids(&prep.learn_due),
             learn_waiting: ids(&prep.learn_waiting),
             learn_later_today: ids(&learn_later),

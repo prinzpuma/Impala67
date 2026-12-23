@@ -656,11 +656,29 @@ export const STATE = (() => {
 			eod: new Date(t.getFullYear(), t.getMonth(), day + 1, 4),
 		};
 	}
+	// „Noch 10“: erhöht das heutige Ziel über die Tagesportion hinaus, je Stapel und nur auf diesem Gerät.
+	// Die Portion selbst (Einstellung cardsPortion, Standard 10) kennt der Kern.
+	const TARGET_KEY = "impala67StudyTarget";
+	const MORE_CARDS = 10;
+	function studyTargets(dayStart) {
+		try {
+			const t = JSON.parse(localStorage.getItem(TARGET_KEY));
+			if (t?.day === dayStart.getTime()) return t.decks;
+		} catch { /* leer oder unlesbar: neues Ziel */ }
+		return {};
+	}
+	const studyTarget = (deck, dayStart) => studyTargets(dayStart)[deck || ""];
+	function studyMore(deck) {
+		const { dayStart } = studyDayWindow();
+		const decks = { ...studyTargets(dayStart), [deck || ""]: learnedToday(deck).length + MORE_CARDS };
+		try { localStorage.setItem(TARGET_KEY, JSON.stringify({ day: dayStart.getTime(), decks })); } catch { /* Speicher gesperrt */ }
+		_snapCache.map.clear();
+	}
 	// Karteikarten-Übersicht aus dem Kern (impala-model overview.rs): { today, decks }.
 	function cardsOverview(collapsed = []) {
 		return snapCached("overview|" + collapsed.join("\u0000"), () => PERF_PROFILER.measure("anki.overview", () => {
 			const { t, dayStart, eod } = studyDayWindow();
-			return Object.freeze(parse(M.cardsOverview(JSON.stringify(collapsed), t.getTime(), dayStart.getTime(), eod.getTime(), OVERLEARN_LOCK)));
+			return Object.freeze(parse(M.cardsOverview(JSON.stringify(collapsed), t.getTime(), dayStart.getTime(), eod.getTime(), OVERLEARN_LOCK, studyTarget(null, dayStart))));
 		}, {}, 15));
 	}
 	// Heute gelernte Karten eines Stapels samt Unterstapeln (ohne ausgesetzte).
@@ -719,11 +737,12 @@ export const STATE = (() => {
 	}
 	function computeStudySnapshot(deck, now = new Date()) {
 		const { t, dayStart, eod } = studyDayWindow(now);
-		const s = parse(M.studySnapshot(deck || undefined, t.getTime(), dayStart.getTime(), eod.getTime(), false, OVERLEARN_LOCK));
+		const s = parse(M.studySnapshot(deck || undefined, t.getTime(), dayStart.getTime(), eod.getTime(), false, OVERLEARN_LOCK, studyTarget(deck, dayStart)));
 		const snap = {
 			counts: s.counts,
 			nextLearnAt: s.nextLearnAt ? new Date(s.nextLearnAt) : null,
 			lockedAhead: s.lockedAhead,
+			heldBack: s.heldBack,
 			done: s.done,
 			finishedForNow: s.finishedForNow,
 			available: s.available,
@@ -799,7 +818,7 @@ export const STATE = (() => {
 		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, favoritePages, archivedPages, archivedPageRoots, activeCards,
 		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, searchNotes,
 		pageTexts: () => M.pageTexts(),
-		dueCards, studySnapshot, learningStats, thinkMedian, retentionStats, deckConfOf, backlinksOf, pageHistory,
+		dueCards, studySnapshot, studyMore, MORE_CARDS, learningStats, thinkMedian, retentionStats, deckConfOf, backlinksOf, pageHistory,
 		homeAnalysis, computeGoal, patternData, learningTotals, studyDays, activeDeckNames, cardsOverview, learnedToday, deckLabel, deckParent,
 		libraryNotionTree: (smart = null, tag = null, query = "") => parse(M.libraryNotionTree(smart || undefined, tag || undefined, String(query || ""))),
 		libraryArchiveTree: (typeFilter = "all", query = "") => parse(M.libraryArchiveTree(String(typeFilter || "all"), String(query || ""))),

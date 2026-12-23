@@ -198,6 +198,7 @@ export async function handleAnkiClick(t, e) {
 		S.ankiCustomTitle = null;
 		rememberReturn();
 		S.ankiDeck = t.dataset.ankistudy || null;
+		if (t.dataset.ankimore10) STATE.studyMore(S.ankiDeck);
 		// 🧑‍🏫 Feynman-Modus als eigene Lern-Option aus der Stapel-Übersicht
 		S.ankiFeyn = t.hasAttribute("data-ankifeyn");
 		S.ankiTab = "study";

@@ -933,6 +933,7 @@ impl ModelCore {
     }
 
     /// Karteikarten-Übersicht `{ today, decks }`; Zeiten wie bei `studySnapshot`.
+    /// `portion`: Ziel für heute („Noch 10“), sonst gilt die Einstellung.
     #[wasm_bindgen(js_name = cardsOverview)]
     pub fn cards_overview(
         &self,
@@ -941,6 +942,7 @@ impl ModelCore {
         day_start: f64,
         day_end: f64,
         overlearn_lock: bool,
+        portion: Option<f64>,
     ) -> String {
         let collapsed = parse::<Vec<String>>(collapsed_json).unwrap_or_default().into_iter().collect();
         let o = StudyOptions {
@@ -950,6 +952,7 @@ impl ModelCore {
             day_end: Timestamp(day_end as i64),
             mix: false,
             overlearn_lock,
+            portion: self.portion(portion),
         };
         text(&self.m.state().cards_overview(&o, &collapsed))
     }
@@ -974,6 +977,7 @@ impl ModelCore {
 
     /// Lernwarteschlange; Zeiten in ms seit 1970 (lokale Tagesgrenzen rechnet JS).
     #[wasm_bindgen(js_name = studySnapshot)]
+    #[allow(clippy::too_many_arguments)] // Zahlen aus JS, einzeln übergeben
     pub fn study_snapshot(
         &self,
         deck: Option<String>,
@@ -982,6 +986,7 @@ impl ModelCore {
         day_end: f64,
         mix: bool,
         overlearn_lock: bool,
+        portion: Option<f64>,
     ) -> String {
         let o = StudyOptions {
             deck: deck.as_deref().filter(|d| !d.is_empty()),
@@ -990,6 +995,7 @@ impl ModelCore {
             day_end: Timestamp(day_end as i64),
             mix,
             overlearn_lock,
+            portion: self.portion(portion),
         };
         let s = self.m.state().study_snapshot(&o);
         json!({
@@ -1009,6 +1015,7 @@ impl ModelCore {
             },
             "nextLearnAt": s.next_learn_at,
             "lockedAhead": s.locked_ahead,
+            "heldBack": s.held_back,
             "done": s.done,
             "finishedForNow": s.finished_for_now,
             "available": s.available,
@@ -1341,6 +1348,14 @@ pub fn normalize_chat_session_js(raw_json: &str, now: &str) -> Result<Option<Str
 pub fn sort_chat_sessions_js(list_json: &str) -> Result<String, JsError> {
     let list: Vec<Value> = parse(list_json)?;
     Ok(text(&impala_model::kleinteile::sort_chat_values(list)))
+}
+
+impl ModelCore {
+    /// Tagesportion: ausdrückliches Ziel oder die Einstellung.
+    fn portion(&self, target: Option<f64>) -> Option<usize> {
+        let set = self.m.state().daily_portion()?;
+        Some(target.map_or(set, |n| (n as usize).max(set)))
+    }
 }
 
 #[cfg(test)]

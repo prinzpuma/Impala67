@@ -16,12 +16,15 @@ export const cardsText = (n) => plural(n, "Karte", "Karten");
 export const nextDay = (days) => (!days ? "" : days === 1 ? "morgen" : "in " + days + " Tagen");
 export const minutesText = (n) => "etwa " + plural(n, "Minute", "Minuten");
 
+// Portion geschafft, aber es liegt noch etwas: freiwillig weiterlernen.
+export const moreButton = (deck, more, cls = "") => '<button type="button" class="' + cls + '" data-ankistudy="' + esc(deck || "") + '" data-ankimore10="1">Noch ' + Math.min(more, STATE.MORE_CARDS) + "</button>";
+
 // „Lernen“ mit den weiteren Lernarten daneben; deck leer = alle Stapel. Ohne offene Karten bleibt nur das Üben.
-export function studyButton(deck, open, learned, total) {
+export function studyButton(deck, open, learned, total, more = 0) {
 	if (!total) return "";
 	const name = deck || "";
-	return '<div class="kk-go' + (open ? "" : " is-rest") + '">' + (open ? '<button type="button" data-ankistudy="' + esc(name) + '">Lernen</button>' : "") +
-		'<details class="anki-new"><summary aria-label="Weitere Lernarten" title="Weitere Lernarten">' + (open ? "" : "Üben") + icon("chevron-down") + "</summary>" + UI.menu([
+	return '<div class="kk-go' + (open ? "" : " is-rest") + '">' + (open ? '<button type="button" data-ankistudy="' + esc(name) + '">Lernen</button>' : more ? moreButton(name, more) : "") +
+		'<details class="anki-new"><summary aria-label="Weitere Lernarten" title="Weitere Lernarten">' + (open || more ? "" : "Üben") + icon("chevron-down") + "</summary>" + UI.menu([
 			open && { label: "Mit eigenen Worten", desc: "Erst erklären, dann prüft die KI", icon: "explain", attrs: { "data-ankistudy": name, "data-ankifeyn": "1" } },
 			learned && { label: "Heute Gelerntes", desc: cardsText(learned) + " noch einmal", icon: "rotate", attrs: { "data-deckstudyrepeat": name } },
 			{ label: "Alle Karten", desc: cardsText(total) + ", egal wann sie dran sind", icon: "cards", attrs: { "data-deckstudyall": name } },
@@ -37,13 +40,13 @@ function dayText(t, hasDecks) {
 			const at = t.nextLearnAt && new Date(t.nextLearnAt).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
 			return ["Kurze Pause", plural(t.open, "Karte kommt", "Karten kommen") + " heute noch einmal" + (at ? ", ab " + at + " Uhr" : "")];
 		}
-		default: return ["Für heute fertig", t.nextInDays ? "Weiter geht es " + nextDay(t.nextInDays) : "Gerade ist nichts geplant"];
+		default: return ["Für heute fertig", (t.learned ? cardsText(t.learned) + " gelernt. " : "") + (t.nextInDays ? "Weiter geht es " + nextDay(t.nextInDays) + "." : "Gerade ist nichts geplant.")];
 	}
 }
 
 function dayHtml(t, total, hasDecks) {
 	const [title, note] = dayText(t, hasDecks);
-	const actions = total ? studyButton(null, t.phase === "open", t.learned, total)
+	const actions = total ? studyButton(null, t.phase === "open", t.learned, total, t.phase === "done" ? t.more : 0)
 		: '<div class="kk-start">' + UI.button("Importieren", { attrs: { "data-ankiimport": "1" } }) +
 			UI.button(hasDecks ? "Neue Karte" : "Neuer Stapel", { variant: "primary", attrs: hasDecks ? { "data-ankinewcard": "1" } : { "data-decknew": "1" } }) + "</div>";
 	return '<header class="kk-day"><div class="kk-day-top"><div><h1>' + title + '</h1><p class="kk-sum">' + note + "</p></div>" + actions + "</div>" + (total ? diagramHtml() : "") + "</header>";
@@ -52,8 +55,8 @@ function dayHtml(t, total, hasDecks) {
 // ---------- Darunter: die Stapel ----------
 function deckNote(d) {
 	if (!d.total) return "Noch leer";
-	if (d.open) return minutesText(d.minutes);
-	if (d.today) return "später heute weiter";
+	if (d.today) return d.open ? minutesText(d.minutes) : "später heute weiter";
+	if (d.open) return cardsText(d.total);
 	return d.nextInDays ? "weiter " + nextDay(d.nextInDays) : "fertig";
 }
 

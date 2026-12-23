@@ -298,6 +298,7 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 	}
 
 	// ---- Stapel-Optionen-Dialog: Tageslimits + Leech-Verhalten (settingsSet-Event) ----
+	const DEFAULT_PORTION = 10; // wie DEFAULT_PORTION im Kern (impala-model study.rs)
 	function openDeckConf(deck) {
 		const key = deck || "*";
 		const conf = STATE.deckConfOf(key === "*" ? "" : key);
@@ -305,7 +306,8 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 		UI.openDialog(U.el("overlay"), {
 			title: key === "*" ? "Lernoptionen für alle Stapel" : "Lernoptionen für " + STATE.deckLabel(key), size: "", focus: false,
 			hint: key === "*" ? "Gilt überall, wo ein Stapel nichts Eigenes festlegt." : "Gilt auch für alle Unterstapel ohne eigene Optionen.",
-			body: '<div class="kk-opts">' + UI.field("Neue Karten pro Tag", num("dcNew", 0, conf.newPerDay)) +
+			body: (key === "*" ? '<div class="kk-opts">' + UI.field("Karten am Tag", num("dcPortion", 0, S.settings.cardsPortion ?? DEFAULT_PORTION), "Mehr zeigt die App nicht an. 0 heißt ohne Grenze.") + "</div>" : "") +
+				'<div class="kk-opts">' + UI.field("Neue Karten pro Tag", num("dcNew", 0, conf.newPerDay)) +
 				UI.field("Wiederholungen pro Tag", num("dcRev", 0, conf.revPerDay)) + "</div>" +
 				'<div class="kk-opts">' + UI.field("Oft vergessen ab", num("dcLeech", 1, conf.leechThreshold), "So viele Fehler, dann gilt eine Karte als schwierig") +
 				UI.field("Schwierige Karten", '<select id="dcLeechAct">' +
@@ -331,7 +333,8 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 				leechThreshold: Math.max(1, Number(U.el("dcLeech").value) || 8),
 				leechAction: U.el("dcLeechAct").value,
 			};
-			await STATE.dispatch("settingsSet", { deckConf: dc });
+			const portion = U.el("dcPortion");
+			await STATE.dispatch("settingsSet", { deckConf: dc, ...(portion ? { cardsPortion: Math.max(0, Math.floor(Number(portion.value)) || 0) } : {}) });
 			U.closeOverlay();
 		});
 	}

@@ -8,7 +8,7 @@ use serde::Serialize;
 
 use crate::js;
 use crate::stats::{card_due, card_pace_ms, is_mature};
-use crate::study::StudyOptions;
+use crate::study::{StudyCounts, StudyOptions, StudySnapshot};
 use crate::tree::{DeckTreeEntry, deck_in_tree, deck_label, deck_parent, flatten_tree_entries};
 use crate::types::{Card, State};
 
@@ -33,6 +33,8 @@ pub struct CardsToday {
     pub phase: CardsPhase,
     /// Heute noch offen (`review + learn + new`).
     pub open: u64,
+    /// Heute noch lernbar, aber über der Tagesportion („Noch ein paar“).
+    pub more: u64,
     pub review: u64,
     pub learn: u64,
     pub new: u64,
@@ -100,7 +102,7 @@ fn minutes(cards: u64, pace_ms: f64) -> u64 {
 
 impl State {
     /// IDs aller seit `day_start` bewerteten Karten (auch inzwischen gelöschte).
-    fn graded_since(&self, day_start: Timestamp) -> HashSet<&str> {
+    pub(crate) fn graded_since(&self, day_start: Timestamp) -> HashSet<&str> {
         let cut = day_start.to_iso();
         self.reviews
             .iter()
@@ -179,19 +181,46 @@ impl State {
         (tree, all)
     }
 
+    /// Anteil jedes Stapels samt Unterstapeln an der heutigen Portion.
+    fn portion_share(&self, snap: &StudySnapshot) -> HashMap<&str, StudyCounts> {
+        let mut out: HashMap<&str, StudyCounts> = HashMap::new();
+        let mut add = |ids: &[String], count: fn(&mut StudyCounts)| {
+            for c in ids.iter().filter_map(|id| self.cards.get(id)) {
+                let mut cur = Some(c.deck_name()).filter(|d| !d.is_empty());
+                while let Some(name) = cur {
+                    count(out.entry(name).or_default());
+                    cur = deck_parent(name);
+                }
+            }
+        };
+        add(&snap.reviews_due, |n| n.review += 1);
+        add(&snap.new_due, |n| n.new += 1);
+        add(&snap.learn_waiting, |n| n.learn += 1);
+        add(&snap.learn_due, |n| {
+            n.learn += 1;
+            n.learn_now += 1;
+        });
+        out
+    }
+
     /// Übersicht jetzt. `o.deck` spielt keine Rolle; `collapsed` blendet Unterstapel aus.
     pub fn cards_overview(&self, o: &StudyOptions<'_>, collapsed: &HashSet<String>) -> CardsOverview {
         let pace = card_pace_ms(&self.telemetry);
         let (tree, all) = self.deck_stock(o);
         let names = self.active_deck_names(None);
         let counts = self.deck_tree_counts(&names, o);
+        let snap = self.study_snapshot(&StudyOptions { deck: None, ..*o });
+        let share = o.portion.map(|_| self.portion_share(&snap));
         let entries = names
             .into_iter()
             .zip(counts)
             .map(|(name, (n, done))| {
                 let s = tree.get(name.as_str()).copied().unwrap_or_default();
                 let (new, learn, learn_now, review) =
-                    (n.new as u64, n.learn as u64, n.learn_now as u64, n.review as u64);
+                    match share.as_ref().map(|m| m.get(name.as_str()).copied().unwrap_or_default()) {
+                        Some(p) => (p.new as u64, p.learn as u64, p.learn_now as u64, p.review as u64),
+                        None => (n.new as u64, n.learn as u64, n.learn_now as u64, n.review as u64),
+                    };
                 let today = review + learn + new;
                 DeckTreeEntry {
                     label: deck_label(&name).to_owned(),
@@ -220,7 +249,6 @@ impl State {
             })
             .collect();
 
-        let snap = self.study_snapshot(&StudyOptions { deck: None, ..*o });
         let (review, learn, new) = (snap.counts.review as u64, snap.counts.learn as u64, snap.counts.new as u64);
         let open = review + learn + new;
         let phase = match () {
@@ -233,6 +261,7 @@ impl State {
             today: CardsToday {
                 phase,
                 open,
+                more: snap.held_back as u64,
                 review,
                 learn,
                 new,
@@ -328,5 +357,40 @@ mod tests {
         assert_eq!(card_pace_ms(&log), crate::stats::DEFAULT_CARD_MS);
         log.push(entry(8000, false));
         assert_eq!(card_pace_ms(&log), 10_000.0);
+    }
+
+    #[test]
+    fn portion_begrenzt_den_tag_und_haelt_neues_zurueck() {
+        let mut st = State::default();
+        for i in 0..6 {
+            card(&mut st, &format!("alt{i}"), "Mathe::A", "review", "2026-10-01T08:00:00Z", 1.0 + f64::from(i));
+        }
+        card(&mut st, "liegt", "Mathe::B", "learning", "2026-10-20T08:00:00Z", 0.5);
+        for i in 0..5 {
+            card(&mut st, &format!("neu{i}"), "Bio", "new", "2026-10-02T08:00:00Z", 0.0);
+        }
+        let now = Timestamp::parse_iso(NOW).unwrap();
+        let opts = |portion| StudyOptions { portion, ..StudyOptions::with_offset(None, now, 60) };
+        // Rückstand größer als die Portion: das am ehesten Gemerkte zuerst, nichts Neues.
+        let snap = st.study_snapshot(&opts(Some(4)));
+        assert_eq!(snap.due_now, ["alt5", "alt4", "alt3", "alt2"]);
+        assert_eq!((snap.counts.new, snap.held_back), (0, 8));
+        let o = st.cards_overview(&opts(Some(4)), &HashSet::new());
+        assert_eq!((o.today.open, o.today.more, o.today.phase), (4, 8, CardsPhase::Open));
+        let today = |name: &str| o.decks.iter().find(|d| d.name == name).unwrap().today;
+        assert_eq!((today("Mathe"), today("Mathe::B"), today("Bio")), (4, 0, 0));
+        // Platz übrig: Liegengebliebenes, dann Neues.
+        let snap = st.study_snapshot(&opts(Some(9)));
+        assert_eq!((snap.counts.review, snap.counts.learn, snap.counts.new), (6, 1, 2));
+        // Portion geschafft: für heute fertig, morgen geht es weiter.
+        let snap = st.study_snapshot(&opts(Some(0)));
+        assert!(snap.done && snap.due_now.is_empty());
+        assert_eq!(st.study_snapshot(&opts(None)).held_back, 0);
+        // Einstellung: Standard, eigener Wert, ohne Grenze.
+        assert_eq!(st.daily_portion(), Some(crate::study::DEFAULT_PORTION));
+        st.settings.extra.insert("cardsPortion".into(), json!(25));
+        assert_eq!(st.daily_portion(), Some(25));
+        st.settings.extra.insert("cardsPortion".into(), json!(0));
+        assert_eq!(st.daily_portion(), None);
     }
 }

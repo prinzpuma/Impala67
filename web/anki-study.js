@@ -3,7 +3,7 @@
 // Reihenfolge wie Anki: Lernschritte, dann Wiederholungen, dann Neue. Leertaste deckt auf bzw. bewertet „Gut“.
 // experimente.js hängt sich an .study-card, [data-ankishowback] und .grades; controller.js an die data-anki*-Knöpfe.
 import { BUS } from "./event-bus.js";
-import { nextDay, plural } from "./anki-overview.js";
+import { moreButton, nextDay, plural } from "./anki-overview.js";
 import { EXTRAS } from "./extras.js";
 import { icon, lead } from "./icons.js";
 import { SRS } from "./srs.js";
@@ -85,7 +85,7 @@ function restHtml(snap, isCustom) {
 		v = {
 			ic: "check", title: "Für heute fertig",
 			text: (learned ? plural(learned, "Karte", "Karten") + " gelernt. " : "") + (next ? "Die nächsten kommen " + next + "." : "Gerade ist nichts weiter geplant."),
-			actions: back + (learned ? repeat("Heute Gelerntes wiederholen") : "") + all,
+			actions: (snap.heldBack ? moreButton(deck, snap.heldBack) : "") + back + (learned ? repeat("Heute Gelerntes wiederholen") : "") + (snap.heldBack ? "" : all),
 		};
 	}
 	return topHtml(null, 0) + '<div class="study-card study-rest"><div class="study-sheet">' + icon(v.ic) + "<h2>" + v.title + "</h2><p>" + v.text + '</p><div class="modal-actions">' + v.actions + "</div></div></div>";
