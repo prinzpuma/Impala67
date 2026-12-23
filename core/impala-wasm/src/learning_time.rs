@@ -106,6 +106,12 @@ pub fn relative_time(iso: &str, now_ms: f64) -> String {
     impala_model::relative_time::relative_time(iso, now_ms as i64, &browser_zone())
 }
 
+/// Überschrift der Chatliste: „Heute“, „Gestern“, „Letzte 7 Tage“, „November 2026“ (Ortszeit des Browsers).
+#[wasm_bindgen(js_name = dayGroup)]
+pub fn day_group(iso: &str, now_ms: f64) -> String {
+    impala_model::relative_time::day_group(iso, now_ms as i64, &browser_zone())
+}
+
 /// Begrüßung nach Stunde der Ortszeit.
 #[wasm_bindgen(js_name = greeting)]
 pub fn greeting(hour: u32) -> String {

@@ -32,6 +32,7 @@ use crate::rag::SemanticSearch;
 use crate::view::StateReads;
 use crate::{CoreError, ImpalaCore, Inner, Shared, guard};
 
+mod ablauf;
 mod assistant;
 mod models;
 mod types;

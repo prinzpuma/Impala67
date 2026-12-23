@@ -154,8 +154,9 @@ body.density-compact .row { min-height: 24px; padding: 2px 5px; gap: 5px }
 	.row .row-add { width: 0; min-width: 0; padding: 0; border: 0; overflow: hidden; flex: 0 0 auto }
 	.row:hover .row-add, .row:focus-within .row-add { width: 22px; min-width: 22px; padding: 0 }
 	.row.chat-selbar .row-add, .row.chat-selbar:hover .row-add { width: auto; min-width: 22px; padding: 0 7px }
-	.chat-row:hover .chat-date, .chat-row:focus-within .chat-date { display: none }
 }
+/* Zeitgruppen der Chatliste („Heute“, „Gestern“ …) */
+.chat-group { padding: var(--space-3) var(--space-1-5) var(--space-1); color: var(--text2); font-size: var(--text-xs); font-weight: var(--weight-strong) }
 .chat-row-actions { display: flex; align-items: center; gap: 2px }
 /* ↔️ Breite der linken Spalte ziehbar: Griff an der rechten Kante, Wert lebt in --sidebar-w
    (app.js schreibt sie inline auf <body> und merkt sie lokal). Doppelklick = Standardbreite. */

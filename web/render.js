@@ -561,11 +561,17 @@ function chatListHtml() {
 			'<button class="row-add" data-chatselnone="1" title="Auswahl aufheben">✕</button>' +
 			`<button class="row-add danger" data-chatdelsel="1" title="Ausgewählte Chats löschen">${icon("trash")}</button></div>`
 		: `<div class="row row-new" data-newchat="1">${icon("plus")}<span class="row-title">Neuer Chat</span></div>`;
+	// Nach Zeit gruppiert („Heute“, „Gestern“ …, Kern: relative_time::day_group) statt Datum je Zeile
+	const now = Date.now();
+	let last = "";
 	return head + list.map((s) => {
 		const on = sel.has(s.id);
-		return `<div class="row chat-row${s.id === S.currentChatId ? " active" : ""}${on ? " selected" : ""}" data-key="chat:${s.id}" data-chat="${s.id}">` +
+		const group = CORE.dayGroup(String(s.updated || s.created || ""), now);
+		const groupHead = group && group !== last ? `<div class="chat-group" data-key="chatgroup:${group}">${group}</div>` : "";
+		if (group) last = group;
+		return groupHead + `<div class="row chat-row${s.id === S.currentChatId ? " active" : ""}${on ? " selected" : ""}" data-key="chat:${s.id}" data-chat="${s.id}">` +
 			(sel.size ? `<button class="row-add chat-sel${on ? " on" : ""}" data-chatsel="${s.id}" aria-pressed="${on ? "true" : "false"}" title="${on ? "Abwählen" : "Auswählen"}">${icon(on ? "check-square" : "square")}</button>` : "") +
-			`<span class="row-title">${esc(s.title || "Chat")}</span><span class="hint chat-date">${U.fmtDate(s.updated || s.created)}</span>` +
+			`<span class="row-title">${esc(s.title || "Chat")}</span>` +
 			'<div class="chat-row-actions">' +
 			`<button class="row-add" data-chatrename="${s.id}" title="Chat umbenennen">${icon("pen")}</button>` +
 			`<button class="row-add danger" data-chatdel="${s.id}" title="Chat löschen">${icon("trash")}</button>` +

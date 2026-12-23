@@ -451,6 +451,35 @@ pub fn cover_image_search(http: JsValue, args: JsValue) -> Promise {
     future_to_promise(async move { Ok(to_js(&impala_ai::bilder::run(&JsHttp(http), &args).await)) })
 }
 
+/// Gebündelte Gedanken und Werkzeuge eines Verlaufs als JSON `[{ start, len, label }]`. `steps`: ein Zeichen
+/// je Nachricht – `d` Gedanke, `w` Werkzeug, `f` fehlgeschlagenes Werkzeug, sonst etwas anderes.
+#[wasm_bindgen(js_name = chatFlows)]
+pub fn chat_flows(steps: &str) -> String {
+    use impala_ai::ablauf::{Step, flows};
+    let steps: Vec<Step> = steps
+        .chars()
+        .map(|c| match c {
+            'd' => Step::Thought,
+            'w' => Step::Tool,
+            'f' => Step::ToolFailed,
+            _ => Step::Other,
+        })
+        .collect();
+    serde_json::to_string(&flows(&steps)).unwrap_or_default()
+}
+
+/// Klartext zu einem Werkzeugnamen („Seite gelesen“).
+#[wasm_bindgen(js_name = toolLabel)]
+pub fn tool_label(name: &str) -> String {
+    impala_ai::ablauf::tool_label(name).into()
+}
+
+/// Stufen von „Anpassen“ als JSON `[{ id, label, icon, prompt }]`.
+#[wasm_bindgen(js_name = refineModes)]
+pub fn refine_modes() -> String {
+    serde_json::to_string(&impala_ai::ablauf::REFINE_MODES).unwrap_or_default()
+}
+
 /// Dokumentierte Thinking-Stufen für Quelle und Modell (`settings` wie bei [`AiRun::agent`]).
 #[wasm_bindgen(js_name = aiThinkingCapabilities)]
 pub fn ai_thinking_capabilities(settings: JsValue) -> JsValue {

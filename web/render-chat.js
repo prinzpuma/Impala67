@@ -1,6 +1,6 @@
 "use strict";
 
-// Chat-Darstellung (Seitenpanel und Vollbild): Nachrichten, Denk-Box, Streaming-Entwurf, Rückfragen,
+// Chat-Darstellung (Seitenpanel und Vollbild): Nachrichten, Ablauf-Zeile, Streaming-Entwurf, Rückfragen,
 // Änderungs-Karten, Anhang- und Kontext-Chips. Aus render.js ausgelagert. Zustand des Abgleichs
 // (fertige Blasen, Live-Bereich, Streaming-Stand) liegt in einer WeakMap je Element, nicht am DOM.
 
@@ -14,7 +14,6 @@ import { POPOVERS } from "./popovers.js";
 import { HEFT } from "./heft.js";
 import { icon, lead, pageIcon } from "./icons.js";
 import { UI } from "./ui.js";
-import { chatStartHtml, chatSuggestsHtml } from "./chat-start.js";
 
 const $ = (id) => U.el(id);
 const esc = (s) => U.esc(s);
@@ -37,36 +36,39 @@ function userMsgHtml(m, locked) {
 // Lange geklebte Texte als .txt-Karte (Modell bekommt den Inhalt trotzdem als Kontext)
 const fileChipHtml = (m) => `<div class="file-chip"><span>${lead("file")}${esc(m.textFile.name)} · ${m.textFile.size} Zeichen</span><button class="btn-sm" data-filedownload="${m.mid}">Herunterladen</button></div>`;
 
-// Werkzeug-Karte je Tool-Aufruf („Hat … verwendet“)
-const TOOL_LABELS = {
-	inspect: "App-Daten gelesen", change: "Änderungen ausgeführt", view_heft_page: "Heftseite angesehen",
-	read_page: "Seite gelesen", search_notes: "Notizen durchsucht", semantic_search: "Semantische Suche",
-	create_page: "Seite erstellt", append_to_page: "Seite ergänzt", replace_page_content: "Seite überschrieben",
-	create_flashcard: "Karteikarte erstellt", create_cloze_card: "Cloze-Karten erstellt", move_page: "Seite verschoben",
-	list_pages: "Seiten aufgelistet", list_due_cards: "Fällige Karten",
-	ask_choice: "Rückfrage gestellt", delete_page: "Seite gelöscht", delete_flashcard: "Karte gelöscht", delete_deck: "Stapel gelöscht",
-	// 26. Juli: Karten-Verwaltung, Hefte und Werkzeuge zeigten bisher nur ihren rohen
-	// Tool-Namen im Chip (z.B. „move_flashcards“) — jetzt alle mit Klartext-Beschriftung.
-	create_flashcards: "Karteikarten erstellt", delete_flashcards: "Karten gelöscht", list_flashcards: "Karten durchgesehen",
-	list_decks: "Stapel aufgelistet", create_deck: "Stapel angelegt", rename_deck: "Stapel umbenannt", move_deck: "Stapel verschoben",
-	move_flashcards: "Karten verschoben", update_flashcard: "Karte überarbeitet", suspend_flashcards: "Karten pausiert",
-	reset_card_progress: "Lernfortschritt zurückgesetzt", get_context: "Kontext geholt",
-	write_to_heft: "Ins Heft geschrieben", get_heft_page_image: "Heftseite angesehen",
-	search_chat_history: "Frühere Chats durchsucht", calculate: "Gerechnet", request_tools: "Werkzeuge freigeschaltet",
-	search: "Notizen durchsucht", read_pages: "Seiten gelesen", create_pages: "Seiten erstellt",
-	edit_page: "Seite bearbeitet", organize_pages: "Seiten organisiert", list_cards: "Karten durchgesehen",
-	create_cards: "Karteikarten erstellt", edit_cards: "Karten bearbeitet", edit_deck: "Stapel bearbeitet",
-	search_chats: "Frühere Chats durchsucht", organize_library: "Bibliothek sortiert", set_cover: "Cover gesetzt",
-	wikipedia: "Wikipedia gelesen", wikidata: "Wikidata abgefragt", search_papers: "Fachartikel gesucht",
-};
-const toolChipHtml = (m) => `<div class="tool-chip${m.error ? " err" : ""}" title="Werkzeug: ${esc(m.name)}">${icon("gear")} ${esc(TOOL_LABELS[m.name] || m.name)}${m.detail ? ` <span class="tool-detail">· ${esc(m.detail)}</span>` : ""}${m.error ? " — Fehler" : ""}</div>`;
+// Gedanken und Werkzeuge zwischen Frage und Antwort: EINE Zeile („Nachgedacht · 3 Schritte“), Antippen
+// klappt sie auf. Was zusammengehört, bestimmt der Kern (impala-ai/ablauf.rs) wie bei Android und iPad.
+// S.openFlows (nur Laufzeit) merkt sich die aufgeklappten Zeilen über die mid ihres ersten Eintrags.
+const flowKind = (m) => (m.role === "thought" ? "d" : m.role === "tool" ? (m.error ? "f" : "w") : ".");
+const flowOpen = (mid) => !!S.openFlows?.has(String(mid));
+
+// Je Nachricht: { mid, open, label } – label nur beim ersten Eintrag einer Zeile. Einmal je Verlauf gerechnet.
+function flowsOf(log, list) {
+	const v = viewOf(log), kinds = list.map(flowKind).join("");
+	if (v.flowKinds !== kinds) {
+		v.flowKinds = kinds;
+		v.flows = /[^.]/.test(kinds) ? JSON.parse(CORE.chatFlows(kinds)) : [];
+	}
+	const out = [];
+	for (const f of v.flows) {
+		const mid = list[f.start].mid, open = flowOpen(mid);
+		for (let i = 0; i < f.len; i++) out[f.start + i] = { mid, open, label: i ? "" : f.label };
+	}
+	return out;
+}
+
+const flowToggleHtml = (mid, label, open) =>
+	`<button type="button" class="flow-toggle" data-flowtoggle="${esc(mid)}" aria-expanded="${open}">${icon("bulb")}<span>${esc(label)}</span>${icon("chevron-right", "flow-chevron")}</button>`;
+const thoughtHtml = (text, open) => `<div class="flow-step flow-thought"${open ? "" : " hidden"}>${esc(String(text || "").trim())}</div>`;
+const toolHtml = (m, open) => `<div class="flow-step${m.error ? " err" : ""}" title="Werkzeug: ${esc(m.name)}"${open ? "" : " hidden"}>${icon("gear")}<span>${esc(CORE.toolLabel(m.name || ""))}${m.detail ? " · " + esc(m.detail) : ""}</span></div>`;
+const flowStepHtml = (m, flow) => (flow.label ? flowToggleHtml(flow.mid, flow.label, flow.open) : "") +
+	(m.role === "tool" ? toolHtml(m, flow.open) : thoughtHtml(m.reasoning, flow.open));
 
 // Markup EINER fertigen Nachricht (der Live-Entwurf läuft getrennt)
-function msgHtml(m, locked) {
+function msgHtml(m, locked, flow) {
 	return m.role === "edit" ? editCardHtml(m)
 		: m.role === "question" ? questionCardHtml(m)
-		: m.role === "tool" ? toolChipHtml(m)
-		: m.role === "thought" ? thinkBoxHtml({ text: m.reasoning, expanded: !!m.reasoningExpanded, live: false, label: "Gedankengang", toggleAttr: `data-reasoningtoggle="${m.mid}"` })
+		: flow ? flowStepHtml(m, flow)
 		: m.role === "assistant" ? assistantMsgHtml(m)
 		: userMsgHtml(m, locked);
 }
@@ -173,9 +175,9 @@ function streamDraft(host, draft) {
 // Lange Texte gehen über Länge + Anfang + Ende ein (Bild-Data-URLs nie ganz).
 const brief = (v) => { const s = v == null ? "" : String(v); return s.length > 128 ? s.length + s.slice(0, 64) + s.slice(-64) : s; };
 const midOf = (m, i) => String(m.mid ?? "i" + i);
-const rowKeyOf = (m, i, locked) => [
+const rowKeyOf = (m, i, locked, flow) => [
 	midOf(m, i), m.role, brief(m.content), brief(m.reasoning), brief(m.image), brief(m.summary),
-	m.undone ? 1 : 0, m.answered ? 1 : 0, m.answer || "", m.reasoningExpanded ? 1 : 0,
+	m.undone ? 1 : 0, m.answered ? 1 : 0, m.answer || "", flow ? flow.label + (flow.open ? 1 : 0) : m.reasoning && flowOpen(m.mid) ? 1 : 0,
 	m.error ? 1 : 0, m.detail || "", m.name || "", m.pageTitle || "",
 	(m.textFile || m.pdfFile || {}).name || "", locked ? 1 : 0,
 	// FIX: Das „Anpassen“-Menü hängt an S.refineOpenMid, nicht an der Nachricht — es floss nirgends
@@ -185,9 +187,9 @@ const rowKeyOf = (m, i, locked) => [
 
 const enhance = (nodes) => nodes.forEach((n) => { if (n.nodeType === Node.ELEMENT_NODE) { U.renderMath(n); U.highlightCode(n); } });
 // Baut eine Blase und setzt sie vor `before` ein. Formel-/Code-Satz nur über diese Knoten.
-function buildRow(m, locked, before) {
+function buildRow(m, locked, flow, before) {
 	const tpl = document.createElement("template");
-	tpl.innerHTML = msgHtml(m, locked);
+	tpl.innerHTML = msgHtml(m, locked, flow);
 	const nodes = [...tpl.content.childNodes];
 	before.before(tpl.content);
 	enhance(nodes);
@@ -197,27 +199,28 @@ function buildRow(m, locked, before) {
 // Gleicht die fertigen Nachrichten vor `end` an `list` an. Rückgabe: wurde etwas verändert?
 function chatStaticPlan(log, list) {
 	const rows = viewOf(log).chatRows || (viewOf(log).chatRows = []);
+	const flows = flowsOf(log, list);
 	// Ab dem letzten offenen Edit ist Bearbeiten gesperrt — einmal bestimmt statt pro Blase gesucht
 	let lastOpenEdit = -1;
 	for (let i = 0; i < list.length; i++) if (list[i].role === "edit" && !list[i].undone) lastOpenEdit = i;
-	if (rows.length !== list.length) return { dirty: true, lastOpenEdit };
+	if (rows.length !== list.length) return { dirty: true, lastOpenEdit, flows };
 	for (let i = 0; i < list.length; i++) {
 		const locked = i < lastOpenEdit;
-		if (rows[i].mid !== midOf(list[i], i) || rows[i].key !== rowKeyOf(list[i], i, locked)) return { dirty: true, lastOpenEdit };
+		if (rows[i].mid !== midOf(list[i], i) || rows[i].key !== rowKeyOf(list[i], i, locked, flows[i])) return { dirty: true, lastOpenEdit, flows };
 	}
-	return { dirty: false, lastOpenEdit };
+	return { dirty: false, lastOpenEdit, flows };
 }
 
-function syncChatStatic(log, list, end, lastOpenEdit) {
+function syncChatStatic(log, list, end, { lastOpenEdit, flows }) {
 	const rows = viewOf(log).chatRows || (viewOf(log).chatRows = []);
 	let dirty = false, i = 0;
 	for (; i < rows.length && i < list.length; i++) {
 		const locked = i < lastOpenEdit;
-		const key = rowKeyOf(list[i], i, locked);
+		const key = rowKeyOf(list[i], i, locked, flows[i]);
 		if (rows[i].key === key) continue;
 		// Andere Nachricht an dieser Stelle = Liste ab hier umgebaut: Rest verwerfen statt patchen
 		if (rows[i].mid !== midOf(list[i], i)) break;
-		const nodes = buildRow(list[i], locked, rows[i].nodes[0]);
+		const nodes = buildRow(list[i], locked, flows[i], rows[i].nodes[0]);
 		rows[i].nodes.forEach((n) => n.remove());
 		rows[i] = { mid: midOf(list[i], i), key, nodes };
 		dirty = true;
@@ -225,7 +228,7 @@ function syncChatStatic(log, list, end, lastOpenEdit) {
 	for (let k = rows.length - 1; k >= i; k--) { rows[k].nodes.forEach((n) => n.remove()); rows.pop(); dirty = true; }
 	for (; i < list.length; i++) {
 		const locked = i < lastOpenEdit;
-		rows.push({ mid: midOf(list[i], i), key: rowKeyOf(list[i], i, locked), nodes: buildRow(list[i], locked, end) });
+		rows.push({ mid: midOf(list[i], i), key: rowKeyOf(list[i], i, locked, flows[i]), nodes: buildRow(list[i], locked, flows[i], end) });
 		dirty = true;
 	}
 	return dirty;
@@ -281,7 +284,7 @@ function renderChatLog(log, historyList) {
 	if (!staticPlan.dirty && !liveDirty) return;
 	const restoreScroll = U.scrollAnchor(log, { bottomPad: 160 });
 	const wasNearBottom = restoreScroll.atBottom;
-	if (staticPlan.dirty && syncChatStatic(log, historyList, staticEnd, staticPlan.lastOpenEdit) && !wasNearBottom) restoreScroll();
+	if (staticPlan.dirty && syncChatStatic(log, historyList, staticEnd, staticPlan) && !wasNearBottom) restoreScroll();
 	if (viewOf(thinkHost).structure !== thinkStructure) {
 		thinkHost.innerHTML = liveParts.think;
 		viewOf(thinkHost).structure = thinkStructure;
@@ -441,7 +444,7 @@ function renderFullChat(main) {
 		`<div class="chat-full-wrap${empty ? " is-empty" : ""}" data-chatid="${esc(String(S.currentChatId || ""))}">` +
 			'<div class="chat-full-head"><button type="button" class="chip ai-status-chip" id="aiStatusChipFull" title="KI-Status" data-aistatus="1"></button>' +
 			`<h1>✦ ${esc(title)}</h1></div>` +
-			(empty ? chatStartHtml() : "") +
+			(empty ? '<div class="chat-start"><h2>Was möchtest du heute verstehen?</h2></div>' : "") +
 			'<div id="mainChatLog" class="chat-log-full"></div>' +
 			'<form id="mainChatForm" class="composer chat-form-full"><div id="mainPendingChip" hidden></div>' +
 				'<div class="composer-body"><textarea id="mainChatInput" rows="1" placeholder="Frag deinen KI-Coach…"></textarea></div>' +
@@ -449,8 +452,7 @@ function renderFullChat(main) {
 					'<button type="button" id="btnAttachFull" class="icon-btn composer-tool" title="Fotos und Dateien hinzufügen" aria-label="Anhängen">' + icon("plus") + '</button>' +
 					'<button type="button" id="btnModelChipFull" class="icon-btn composer-tool" title="Modell wählen"></button>' +
 				'</div><button id="mainChatSubmit" class="composer-send" type="submit" title="Senden" aria-label="Senden" disabled>' + icon("arrow-up") + '</button></div>' +
-				'<div id="modelMenuFull" class="menu model-menu" role="menu" hidden></div></form>' +
-			(empty ? chatSuggestsHtml() : "") + "</div>";
+				'<div id="modelMenuFull" class="menu model-menu" role="menu" hidden></div></form></div>';
 	renderMainChatLog();
 	renderPendingChip("full");
 	BUS.emit("ui:render-status-dot");
@@ -459,50 +461,39 @@ function renderFullChat(main) {
 function renderMainChatLog() {
 	const log = $("mainChatLog");
 	if (!log) return;
-	// Erste Nachricht: Begrüßung und Vorschläge weichen dem Verlauf
+	// Erste Nachricht: die Überschrift weicht dem Verlauf
 	const wrap = log.parentElement;
 	if (S.chat.length && wrap.classList.contains("is-empty")) {
 		wrap.classList.remove("is-empty");
 		wrap.querySelector(".chat-start")?.remove();
-		wrap.querySelector(".chat-suggests")?.remove();
 	}
 	renderChatLog(log, S.chat);
 }
 
-// EINE "Gedankengang"-Box für live UND finalisiert (gleiche Struktur/Optik)
-function thinkBoxHtml(opts) {
-	const expanded = !!opts.expanded;
-	const text = String(opts.text || "").trim();
-	const words = text ? text.split(/\s+/).filter(Boolean).length : 0;
-	let label = opts.label || "Gedankengang";
-	if (!opts.live && words > 0) {
-		label += ` (${words} Wörter)`;
-	}
-	return `<div class="think-box${opts.live ? " live" : ""}${expanded ? " expanded" : opts.live ? " peek" : ""}">` +
-		`<button type="button" class="think-toggle" ${opts.toggleAttr} aria-expanded="${expanded ? "true" : "false"}">` +
-			`<span class="think-icon">${icon("bulb")}</span><span class="think-label">${esc(label)}</span><span class="think-chevron">${icon("chevron-right")}</span></button>` +
-		`<div class="think-body-wrap"><div class="think-body">${esc(text || "…denkt nach…")}</div></div></div>`;
+// Gedankengang während der Antwort: Vorschau mit den letzten 2 Zeilen, ausklappbar
+function thinkingLiveHtml() {
+	const open = !!S.thinkingLiveExpanded;
+	const text = open ? S.aiThinkingDraft : U.lastLines(S.aiThinkingDraft, 2);
+	return `<div class="think-box live ${open ? "expanded" : "peek"}">` +
+		`<button type="button" class="flow-toggle" id="btnThinkLive" aria-expanded="${open}">${icon("bulb")}<span>Denkt nach…</span>${icon("chevron-right", "flow-chevron")}</button>` +
+		`<div class="think-body-wrap"><div class="think-body">${esc(text)}</div></div></div>`;
 }
 
-// Live: Mini-Vorschau mit den letzten 2 Zeilen, ausklappbar
-const thinkingLiveHtml = () => thinkBoxHtml({
-	text: S.thinkingLiveExpanded ? S.aiThinkingDraft : U.lastLines(S.aiThinkingDraft, 2),
-	expanded: !!S.thinkingLiveExpanded, live: true, label: "Gedankengang…", toggleAttr: 'id="btnThinkLive"',
-});
+const REFINE_MODES = JSON.parse(CORE.refineModes());
 
 function assistantMsgHtml(m) {
-	const think = m.reasoning ? thinkBoxHtml({ text: m.reasoning, expanded: !!m.reasoningExpanded, live: false, label: "Gedankengang", toggleAttr: `data-reasoningtoggle="${m.mid}"` }) : "";
+	// Umformulierte Antworten tragen ihren Gedankengang selbst
+	const open = flowOpen(m.mid);
+	const think = m.reasoning ? flowToggleHtml(m.mid, "Nachgedacht", open) + thoughtHtml(m.reasoning, open) : "";
 	const refine = S.refineOpenMid === m.mid
 		? UI.menu([
 			{ heading: "Antwort anpassen" },
-			{ label: "Länger", icon: "arrow-up", attrs: { "data-refine": m.mid, "data-mode": "longer" } },
-			{ label: "Gleich lang, neu formuliert", icon: "arrows-h", attrs: { "data-refine": m.mid, "data-mode": "same" } },
-			{ label: "Kürzer", icon: "arrow-down", attrs: { "data-refine": m.mid, "data-mode": "shorter" } },
+			...REFINE_MODES.map((r) => ({ label: r.label, icon: r.icon, attrs: { "data-refine": m.mid, "data-mode": r.id } })),
 		], { cls: "refine-menu" })
 		: "";
 	return think + '<div class="msg assistant"><div class="md">' + U.md(m.content) + "</div>" +
-		`<div class="msg-tools"><button class="quiet btn-sm msg-tool-btn" data-copymsg="${m.mid}" title="Antwort in die Zwischenablage kopieren">${lead("copy")}Kopieren</button>` +
-		`<button class="quiet btn-sm msg-tool-btn" data-refinetoggle="${m.mid}" title="Antwort anpassen">${lead("sparkles")}Anpassen</button>${refine}</div></div>`;
+		`<div class="msg-tools"><button class="icon-btn msg-tool-btn" data-copymsg="${m.mid}" title="Antwort kopieren" aria-label="Antwort kopieren">${icon("copy")}</button>` +
+		`<button class="icon-btn msg-tool-btn" data-refinetoggle="${m.mid}" title="Antwort anpassen" aria-label="Antwort anpassen">${icon("sparkles")}</button>${refine}</div></div>`;
 }
 
 function editCardHtml(m) {

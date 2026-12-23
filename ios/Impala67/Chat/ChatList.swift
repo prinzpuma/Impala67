@@ -1,5 +1,6 @@
 import SwiftUI
 
+// funktion: lernen.chat-gruppen
 /// Chat-Liste der Seitenleiste (Pille „Chat“, `ChatList.kt` bzw. `renderChatList` der PWA): neuer Chat,
 /// gespeicherte Chats (zuletzt geänderte zuerst). Antippen öffnet den Chat als Tab wie die PWA
 /// (`data-chat` → `openPage("chat:…")`), Halten: neuer Tab, Umbenennen, Löschen.
@@ -36,8 +37,19 @@ struct ChatList: View {
                         .foregroundStyle(Impala.text2)
                         .padding(Space.s2)
                 }
-                ForEach(list, id: \.id) { info in
-                    row(info, active: openChat == info.id)
+                // Nach Zeit gruppiert wie die PWA („Heute“, „Gestern“ …) statt Zeitangabe je Zeile
+                ForEach(groups, id: \.label) { group in
+                    if !group.label.isEmpty {
+                        Text(group.label)
+                            .font(.system(size: TextSize.xs, weight: .semibold))
+                            .foregroundStyle(Impala.text2)
+                            .padding(.horizontal, Space.s2)
+                            .padding(.top, Space.s3)
+                            .padding(.bottom, Space.s1)
+                    }
+                    ForEach(group.chats, id: \.id) { info in
+                        row(info, active: openChat == info.id)
+                    }
                 }
             }
             .animation(.smooth(duration: 0.25), value: list.map(\.id))
@@ -63,19 +75,24 @@ struct ChatList: View {
         }
     }
 
+    private var groups: [(label: String, chats: [ChatInfo])] {
+        let now = Int64(Date().timeIntervalSince1970 * 1000)
+        var out: [(label: String, chats: [ChatInfo])] = []
+        for chat in list {
+            let label = dayGroup(iso: chat.updated, nowMs: now, zone: SystemZone.shared)
+            if out.last?.label == label { out[out.count - 1].chats.append(chat) } else { out.append((label, [chat])) }
+        }
+        return out
+    }
+
     private func row(_ info: ChatInfo, active: Bool) -> some View {
         Button {
             withAnimation(.smooth) { shell.open("chat:" + info.id) }
         } label: {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(info.title.isEmpty ? "Chat" : info.title)
-                    .font(.system(size: TextSize.sm, weight: active ? .medium : .regular))
-                    .foregroundStyle(Impala.text)
-                    .lineLimit(1)
-                Text(Self.when(info.updated))
-                    .font(.system(size: TextSize.xs))
-                    .foregroundStyle(Impala.text2)
-            }
+            Text(info.title.isEmpty ? "Chat" : info.title)
+                .font(.system(size: TextSize.sm, weight: active ? .medium : .regular))
+                .foregroundStyle(Impala.text)
+                .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Space.s2)
             .padding(.vertical, density == AppDensity.compact.rawValue ? 4 : 8)

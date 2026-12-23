@@ -1830,6 +1830,14 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1867,6 +1875,8 @@ fun uniffi_impala_ffi_checksum_func_card_parse_table_cards(
 ): Short
 fun uniffi_impala_ffi_checksum_func_card_strip_html(
 ): Short
+fun uniffi_impala_ffi_checksum_func_chat_flows(
+): Short
 fun uniffi_impala_ffi_checksum_func_cloze_mark_count(
 ): Short
 fun uniffi_impala_ffi_checksum_func_cloze_plain(
@@ -1882,6 +1892,8 @@ fun uniffi_impala_ffi_checksum_func_conflict_diff_rows(
 fun uniffi_impala_ffi_checksum_func_core_lock_holder(
 ): Short
 fun uniffi_impala_ffi_checksum_func_core_long_lock_holds(
+): Short
+fun uniffi_impala_ffi_checksum_func_day_group(
 ): Short
 fun uniffi_impala_ffi_checksum_func_deck_label(
 ): Short
@@ -2063,6 +2075,8 @@ fun uniffi_impala_ffi_checksum_func_pick_article_topic(
 ): Short
 fun uniffi_impala_ffi_checksum_func_picker_icons(
 ): Short
+fun uniffi_impala_ffi_checksum_func_refine_options(
+): Short
 fun uniffi_impala_ffi_checksum_func_relative_time(
 ): Short
 fun uniffi_impala_ffi_checksum_func_resolve_page_icon(
@@ -2094,6 +2108,8 @@ fun uniffi_impala_ffi_checksum_func_slash_commands(
 fun uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms(
 ): Short
 fun uniffi_impala_ffi_checksum_func_sync_retry_delay_ms(
+): Short
+fun uniffi_impala_ffi_checksum_func_tool_label(
 ): Short
 fun uniffi_impala_ffi_checksum_func_wrap_cloze(
 ): Short
@@ -3407,6 +3423,8 @@ fun uniffi_impala_ffi_fn_func_card_parse_table_cards(`text`: RustBuffer.ByValue,
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_card_strip_html(`html`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_chat_flows(`steps`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_cloze_mark_count(`content`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
 fun uniffi_impala_ffi_fn_func_cloze_plain(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3422,6 +3440,8 @@ fun uniffi_impala_ffi_fn_func_conflict_diff_rows(`left`: RustBuffer.ByValue,`rig
 fun uniffi_impala_ffi_fn_func_core_lock_holder(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_core_long_lock_holds(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_day_group(`iso`: RustBuffer.ByValue,`nowMs`: Long,`zone`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_deck_label(`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3603,6 +3623,8 @@ fun uniffi_impala_ffi_fn_func_pick_article_topic(`topicsRaw`: RustBuffer.ByValue
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_picker_icons(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_refine_options(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_relative_time(`iso`: RustBuffer.ByValue,`nowMs`: Long,`zone`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_resolve_page_icon(`rawIcon`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,`kind`: RustBuffer.ByValue,`isDb`: Byte,`hasPdf`: Byte,`isDaily`: Byte,`hasKids`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -3635,6 +3657,8 @@ fun uniffi_impala_ffi_fn_func_sync_reconnect_delay_ms(`attempt`: Int,uniffi_out_
 ): Long
 fun uniffi_impala_ffi_fn_func_sync_retry_delay_ms(`attempt`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
+fun uniffi_impala_ffi_fn_func_tool_label(`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_wrap_cloze(`text`: RustBuffer.ByValue,`selectionStart`: Int,`selectionEnd`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_ws_ping_interval_ms(uniffi_out_err: UniffiRustCallStatus, 
@@ -3800,6 +3824,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_card_strip_html() != 53707.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_chat_flows() != 25437.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_cloze_mark_count() != 32407.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3822,6 +3849,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_core_long_lock_holds() != 58262.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_day_group() != 21754.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_deck_label() != 20186.toShort()) {
@@ -4094,6 +4124,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_picker_icons() != 17411.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_refine_options() != 37485.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_relative_time() != 26256.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4140,6 +4173,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_sync_retry_delay_ms() != 52390.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_tool_label() != 19411.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_wrap_cloze() != 62727.toShort()) {
@@ -16677,6 +16713,48 @@ public object FfiConverterTypeChatData: FfiConverterRustBuffer<ChatData> {
 
 
 /**
+ * Aufeinanderfolgende Gedanken und Werkzeuge als eine Zeile: Nachrichten `start` bis `start + len`.
+ */
+data class ChatFlow (
+    var `start`: kotlin.UInt, 
+    var `len`: kotlin.UInt, 
+    /**
+     * „Nachgedacht · 3 Schritte“
+     */
+    var `label`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeChatFlow: FfiConverterRustBuffer<ChatFlow> {
+    override fun read(buf: ByteBuffer): ChatFlow {
+        return ChatFlow(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: ChatFlow) = (
+            FfiConverterUInt.allocationSize(value.`start`) +
+            FfiConverterUInt.allocationSize(value.`len`) +
+            FfiConverterString.allocationSize(value.`label`)
+    )
+
+    override fun write(value: ChatFlow, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`start`, buf)
+            FfiConverterUInt.write(value.`len`, buf)
+            FfiConverterString.write(value.`label`, buf)
+    }
+}
+
+
+
+/**
  * Chat ohne Nachrichten (Liste).
  */
 data class ChatInfo (
@@ -21515,6 +21593,49 @@ public object FfiConverterTypeRefetchReport: FfiConverterRustBuffer<RefetchRepor
 
 
 
+/**
+ * Eine Stufe von „Anpassen“; `icon` ist der Name in `web/icons.svg`.
+ */
+data class RefineOption (
+    var `id`: kotlin.String, 
+    var `label`: kotlin.String, 
+    var `icon`: kotlin.String, 
+    var `prompt`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeRefineOption: FfiConverterRustBuffer<RefineOption> {
+    override fun read(buf: ByteBuffer): RefineOption {
+        return RefineOption(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: RefineOption) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`label`) +
+            FfiConverterString.allocationSize(value.`icon`) +
+            FfiConverterString.allocationSize(value.`prompt`)
+    )
+
+    override fun write(value: RefineOption, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`label`, buf)
+            FfiConverterString.write(value.`icon`, buf)
+            FfiConverterString.write(value.`prompt`, buf)
+    }
+}
+
+
+
 data class RelatedPage (
     var `pageId`: kotlin.String, 
     var `score`: kotlin.Float
@@ -23062,6 +23183,41 @@ public object FfiConverterTypeCardStage: FfiConverterRustBuffer<CardStage> {
     override fun allocationSize(value: CardStage) = 4UL
 
     override fun write(value: CardStage, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * Art einer Nachricht für [`chat_flows`].
+ */
+
+enum class ChatStep {
+    
+    THOUGHT,
+    TOOL,
+    TOOL_FAILED,
+    OTHER;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeChatStep: FfiConverterRustBuffer<ChatStep> {
+    override fun read(buf: ByteBuffer) = try {
+        ChatStep.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: ChatStep) = 4UL
+
+    override fun write(value: ChatStep, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }
@@ -28672,6 +28828,34 @@ public object FfiConverterSequenceTypeCardInfo: FfiConverterRustBuffer<List<Card
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeChatFlow: FfiConverterRustBuffer<List<ChatFlow>> {
+    override fun read(buf: ByteBuffer): List<ChatFlow> {
+        val len = buf.getInt()
+        return List<ChatFlow>(len) {
+            FfiConverterTypeChatFlow.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<ChatFlow>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeChatFlow.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<ChatFlow>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeChatFlow.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeChatInfo: FfiConverterRustBuffer<List<ChatInfo>> {
     override fun read(buf: ByteBuffer): List<ChatInfo> {
         val len = buf.getInt()
@@ -30072,6 +30256,34 @@ public object FfiConverterSequenceTypeRateRow: FfiConverterRustBuffer<List<RateR
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeRefineOption: FfiConverterRustBuffer<List<RefineOption>> {
+    override fun read(buf: ByteBuffer): List<RefineOption> {
+        val len = buf.getInt()
+        return List<RefineOption>(len) {
+            FfiConverterTypeRefineOption.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<RefineOption>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeRefineOption.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<RefineOption>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeRefineOption.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeRelatedPage: FfiConverterRustBuffer<List<RelatedPage>> {
     override fun read(buf: ByteBuffer): List<RelatedPage> {
         val len = buf.getInt()
@@ -30454,6 +30666,34 @@ public object FfiConverterSequenceTypeWorkspaceInfo: FfiConverterRustBuffer<List
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeWorkspaceInfo.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeChatStep: FfiConverterRustBuffer<List<ChatStep>> {
+    override fun read(buf: ByteBuffer): List<ChatStep> {
+        val len = buf.getInt()
+        return List<ChatStep>(len) {
+            FfiConverterTypeChatStep.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<ChatStep>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeChatStep.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<ChatStep>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeChatStep.write(it, buf)
         }
     }
 }
@@ -30887,6 +31127,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Bündelt einen Verlauf; `steps` hat einen Eintrag je Nachricht.
+         */ fun `chatFlows`(`steps`: List<ChatStep>): List<ChatFlow> {
+            return FfiConverterSequenceTypeChatFlow.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_chat_flows(
+        FfiConverterSequenceTypeChatStep.lower(`steps`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Lernmarken einer Seite: `==Markierungen==` plus Lücken.
          */ fun `clozeMarkCount`(`content`: kotlin.String): kotlin.UInt {
             return FfiConverterUInt.lift(
@@ -30976,6 +31228,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_core_long_lock_holds(
         _status)
+}
+    )
+    }
+    
+
+        /**
+         * Überschrift der Chatliste: „Heute“, „Gestern“, „Letzte 7 Tage“, „November 2026“; ungültig: „“.
+         */ fun `dayGroup`(`iso`: kotlin.String, `nowMs`: kotlin.Long, `zone`: DeviceZone): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_day_group(
+        FfiConverterString.lower(`iso`),FfiConverterLong.lower(`nowMs`),FfiConverterTypeDeviceZone.lower(`zone`),_status)
 }
     )
     }
@@ -32001,6 +32265,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Stufen von „Anpassen“ in Menü-Reihenfolge.
+         */ fun `refineOptions`(): List<RefineOption> {
+            return FfiConverterSequenceTypeRefineOption.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_refine_options(
+        _status)
+}
+    )
+    }
+    
+
+        /**
          * „gerade eben“, „vor 5 Min.“, „heute 14:02“, „gestern …“, Wochentag, „8. Dez.“; ungültig: „“.
          */ fun `relativeTime`(`iso`: kotlin.String, `nowMs`: kotlin.Long, `zone`: DeviceZone): kotlin.String {
             return FfiConverterString.lift(
@@ -32184,6 +32460,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_sync_retry_delay_ms(
         FfiConverterUInt.lower(`attempt`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Klartext zu einem Werkzeugnamen („Seite gelesen“).
+         */ fun `toolLabel`(`name`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_tool_label(
+        FfiConverterString.lower(`name`),_status)
 }
     )
     }

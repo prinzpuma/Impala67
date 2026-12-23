@@ -6,7 +6,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -29,11 +28,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.impala67.app.R
-import org.impala67.app.notes.formatDate
+import org.impala67.app.study.SystemZone
 import org.impala67.app.ui.desk.MenuEntry
 import org.impala67.app.ui.desk.SmallButton
 import org.impala67.app.ui.theme.Impala
@@ -41,10 +41,14 @@ import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
 import uniffi.impala_ffi.ChatInfo
+import uniffi.impala_ffi.dayGroup
+
+// funktion: lernen.chat-gruppen
+private val chatZone = SystemZone()
 
 /**
  * Chat-Verlauf der Seitenleiste (`chatListHtml` in web/render.js): „+ Neuer Chat“, darunter die Chats
- * mit Datum. Antippen öffnet den Chat im KI-Panel; ⋯ (oder Halten) bietet „In eigenem Tab öffnen“,
+ * nach Zeit gruppiert. Antippen öffnet den Chat im KI-Panel; ⋯ (oder Halten) bietet „In eigenem Tab öffnen“,
  * „Umbenennen“, „Auswählen“ und „Löschen“. In der Auswahl ersetzt eine Leiste („N ausgewählt“, Alle, ✕,
  * Löschen) den Kopf; Antippen wählt dann aus statt zu öffnen.
  */
@@ -58,6 +62,7 @@ fun ChatList(ai: AiChatViewModel, modifier: Modifier = Modifier, onOpenTab: ((St
     var renaming by remember { mutableStateOf<ChatInfo?>(null) }
     var selection by rememberSaveable { mutableStateOf(emptySet<String>()) }
     val list = chats.orEmpty()
+    val groups = remember(chats) { System.currentTimeMillis().let { now -> list.groupBy { dayGroup(it.updated, now, chatZone) } } }
     // Gelöschte Chats (auch von anderen Geräten) fallen aus der Auswahl.
     if (chats != null) selection.filterTo(HashSet()) { id -> list.any { it.id == id } }.let { if (it != selection) selection = it }
     fun toggle(id: String) { selection = if (id in selection) selection - id else selection + id }
@@ -83,22 +88,31 @@ fun ChatList(ai: AiChatViewModel, modifier: Modifier = Modifier, onOpenTab: ((St
         if (chats != null && list.isEmpty()) {
             item { Text("Noch keine gespeicherten Chats.", Modifier.padding(horizontal = Space.s2, vertical = Space.s1), color = c.text2, fontSize = TextSize.sm) }
         }
-        items(list, key = { it.id }) { chat ->
-            val busy = running && chat.id == current
-            ChatRow(
-                chat = chat,
-                active = chat.id == current,
-                enabled = !busy,
-                selecting = selection.isNotEmpty(),
-                selected = chat.id in selection,
-                actions = ChatRowActions(
-                    open = { if (selection.isNotEmpty()) toggle(chat.id) else ai.open(chat.id) },
-                    openTab = onOpenTab?.let { f -> { f(chat.id) } },
-                    rename = { renaming = chat },
-                    select = { toggle(chat.id) },
-                    delete = { pendingDelete = setOf(chat.id) },
-                ),
-            )
+        // Nach Zeit gruppiert wie die PWA („Heute“, „Gestern“ …) statt Datum je Zeile
+        groups.forEach { (label, group) ->
+            if (label.isNotEmpty()) item(key = "gruppe:$label") {
+                Text(
+                    label, Modifier.padding(start = Space.s2, top = Space.s3, bottom = Space.s1),
+                    color = c.text2, fontSize = TextSize.xs, fontWeight = FontWeight.SemiBold,
+                )
+            }
+            items(group, key = { it.id }) { chat ->
+                val busy = running && chat.id == current
+                ChatRow(
+                    chat = chat,
+                    active = chat.id == current,
+                    enabled = !busy,
+                    selecting = selection.isNotEmpty(),
+                    selected = chat.id in selection,
+                    actions = ChatRowActions(
+                        open = { if (selection.isNotEmpty()) toggle(chat.id) else ai.open(chat.id) },
+                        openTab = onOpenTab?.let { f -> { f(chat.id) } },
+                        rename = { renaming = chat },
+                        select = { toggle(chat.id) },
+                        delete = { pendingDelete = setOf(chat.id) },
+                    ),
+                )
+            }
         }
     }
     pendingDelete?.let { ids ->
@@ -178,13 +192,10 @@ private fun ChatRow(chat: ChatInfo, active: Boolean, enabled: Boolean, selecting
         if (selecting) {
             SmallButton(if (selected) R.drawable.ic_i_check_square else R.drawable.ic_i_square, if (selected) "Abwählen" else "Auswählen", size = 28, active = selected, onClick = actions.select)
         }
-        Column(Modifier.weight(1f).padding(vertical = Space.s1)) {
-            Text(
-                chat.title.ifBlank { "Chat" }, color = if (enabled) c.text else c.text2, fontSize = TextSize.sm,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            Text(formatDate(chat.updated), color = c.text2, fontSize = TextSize.xs3, maxLines = 1)
-        }
+        Text(
+            chat.title.ifBlank { "Chat" }, Modifier.weight(1f).padding(vertical = Space.s1),
+            color = if (enabled) c.text else c.text2, fontSize = TextSize.sm, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
         if (!selecting) Box {
             SmallButton(R.drawable.ic_i_dots, "Chat-Optionen", enabled = enabled) { menuOpen = true }
             DropdownMenu(menuOpen, { menuOpen = false }, containerColor = c.menu) {

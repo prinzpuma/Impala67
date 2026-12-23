@@ -10293,6 +10293,93 @@ public func FfiConverterTypeChatData_lower(_ value: ChatData) -> RustBuffer {
 
 
 /**
+ * Aufeinanderfolgende Gedanken und Werkzeuge als eine Zeile: Nachrichten `start` bis `start + len`.
+ */
+public struct ChatFlow {
+    public var start: UInt32
+    public var len: UInt32
+    /**
+     * „Nachgedacht · 3 Schritte“
+     */
+    public var label: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(start: UInt32, len: UInt32, 
+        /**
+         * „Nachgedacht · 3 Schritte“
+         */label: String) {
+        self.start = start
+        self.len = len
+        self.label = label
+    }
+}
+
+#if compiler(>=6)
+extension ChatFlow: Sendable {}
+#endif
+
+
+extension ChatFlow: Equatable, Hashable {
+    public static func ==(lhs: ChatFlow, rhs: ChatFlow) -> Bool {
+        if lhs.start != rhs.start {
+            return false
+        }
+        if lhs.len != rhs.len {
+            return false
+        }
+        if lhs.label != rhs.label {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(start)
+        hasher.combine(len)
+        hasher.combine(label)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeChatFlow: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ChatFlow {
+        return
+            try ChatFlow(
+                start: FfiConverterUInt32.read(from: &buf), 
+                len: FfiConverterUInt32.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: ChatFlow, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.start, into: &buf)
+        FfiConverterUInt32.write(value.len, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChatFlow_lift(_ buf: RustBuffer) throws -> ChatFlow {
+    return try FfiConverterTypeChatFlow.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChatFlow_lower(_ value: ChatFlow) -> RustBuffer {
+    return FfiConverterTypeChatFlow.lower(value)
+}
+
+
+/**
  * Chat ohne Nachrichten (Liste).
  */
 public struct ChatInfo {
@@ -20423,6 +20510,95 @@ public func FfiConverterTypeRefetchReport_lower(_ value: RefetchReport) -> RustB
 }
 
 
+/**
+ * Eine Stufe von „Anpassen“; `icon` ist der Name in `web/icons.svg`.
+ */
+public struct RefineOption {
+    public var id: String
+    public var label: String
+    public var icon: String
+    public var prompt: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, label: String, icon: String, prompt: String) {
+        self.id = id
+        self.label = label
+        self.icon = icon
+        self.prompt = prompt
+    }
+}
+
+#if compiler(>=6)
+extension RefineOption: Sendable {}
+#endif
+
+
+extension RefineOption: Equatable, Hashable {
+    public static func ==(lhs: RefineOption, rhs: RefineOption) -> Bool {
+        if lhs.id != rhs.id {
+            return false
+        }
+        if lhs.label != rhs.label {
+            return false
+        }
+        if lhs.icon != rhs.icon {
+            return false
+        }
+        if lhs.prompt != rhs.prompt {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(label)
+        hasher.combine(icon)
+        hasher.combine(prompt)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeRefineOption: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> RefineOption {
+        return
+            try RefineOption(
+                id: FfiConverterString.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf), 
+                icon: FfiConverterString.read(from: &buf), 
+                prompt: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: RefineOption, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterString.write(value.icon, into: &buf)
+        FfiConverterString.write(value.prompt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRefineOption_lift(_ buf: RustBuffer) throws -> RefineOption {
+    return try FfiConverterTypeRefineOption.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeRefineOption_lower(_ value: RefineOption) -> RustBuffer {
+    return FfiConverterTypeRefineOption.lower(value)
+}
+
+
 public struct RelatedPage {
     public var pageId: String
     public var score: Float
@@ -23421,6 +23597,93 @@ public func FfiConverterTypeCardStage_lower(_ value: CardStage) -> RustBuffer {
 
 
 extension CardStage: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Art einer Nachricht für [`chat_flows`].
+ */
+
+public enum ChatStep {
+    
+    case thought
+    case tool
+    case toolFailed
+    case other
+}
+
+
+#if compiler(>=6)
+extension ChatStep: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeChatStep: FfiConverterRustBuffer {
+    typealias SwiftType = ChatStep
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> ChatStep {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .thought
+        
+        case 2: return .tool
+        
+        case 3: return .toolFailed
+        
+        case 4: return .other
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: ChatStep, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .thought:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .tool:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .toolFailed:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .other:
+            writeInt(&buf, Int32(4))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChatStep_lift(_ buf: RustBuffer) throws -> ChatStep {
+    return try FfiConverterTypeChatStep.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeChatStep_lower(_ value: ChatStep) -> RustBuffer {
+    return FfiConverterTypeChatStep.lower(value)
+}
+
+
+extension ChatStep: Equatable, Hashable {}
 
 
 
@@ -28856,6 +29119,31 @@ fileprivate struct FfiConverterSequenceTypeCardInfo: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeChatFlow: FfiConverterRustBuffer {
+    typealias SwiftType = [ChatFlow]
+
+    public static func write(_ value: [ChatFlow], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeChatFlow.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [ChatFlow] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [ChatFlow]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeChatFlow.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeChatInfo: FfiConverterRustBuffer {
     typealias SwiftType = [ChatInfo]
 
@@ -30106,6 +30394,31 @@ fileprivate struct FfiConverterSequenceTypeRateRow: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeRefineOption: FfiConverterRustBuffer {
+    typealias SwiftType = [RefineOption]
+
+    public static func write(_ value: [RefineOption], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeRefineOption.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [RefineOption] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [RefineOption]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeRefineOption.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeRelatedPage: FfiConverterRustBuffer {
     typealias SwiftType = [RelatedPage]
 
@@ -30448,6 +30761,31 @@ fileprivate struct FfiConverterSequenceTypeWorkspaceInfo: FfiConverterRustBuffer
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeWorkspaceInfo.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeChatStep: FfiConverterRustBuffer {
+    typealias SwiftType = [ChatStep]
+
+    public static func write(_ value: [ChatStep], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeChatStep.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [ChatStep] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [ChatStep]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeChatStep.read(from: &buf))
         }
         return seq
     }
@@ -30803,6 +31141,16 @@ public func cardStripHtml(html: String) -> String  {
 })
 }
 /**
+ * Bündelt einen Verlauf; `steps` hat einen Eintrag je Nachricht.
+ */
+public func chatFlows(steps: [ChatStep]) -> [ChatFlow]  {
+    return try!  FfiConverterSequenceTypeChatFlow.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_chat_flows(
+        FfiConverterSequenceTypeChatStep.lower(steps),$0
+    )
+})
+}
+/**
  * Lernmarken einer Seite: `==Markierungen==` plus Lücken.
  */
 public func clozeMarkCount(content: String) -> UInt32  {
@@ -30881,6 +31229,18 @@ public func coreLockHolder() -> CoreLockHold?  {
 public func coreLongLockHolds() -> [CoreLockHold]  {
     return try!  FfiConverterSequenceTypeCoreLockHold.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_core_long_lock_holds($0
+    )
+})
+}
+/**
+ * Überschrift der Chatliste: „Heute“, „Gestern“, „Letzte 7 Tage“, „November 2026“; ungültig: „“.
+ */
+public func dayGroup(iso: String, nowMs: Int64, zone: DeviceZone) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_day_group(
+        FfiConverterString.lower(iso),
+        FfiConverterInt64.lower(nowMs),
+        FfiConverterTypeDeviceZone_lower(zone),$0
     )
 })
 }
@@ -31836,6 +32196,15 @@ public func pickerIcons() -> [String]  {
 })
 }
 /**
+ * Stufen von „Anpassen“ in Menü-Reihenfolge.
+ */
+public func refineOptions() -> [RefineOption]  {
+    return try!  FfiConverterSequenceTypeRefineOption.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_refine_options($0
+    )
+})
+}
+/**
  * „gerade eben“, „vor 5 Min.“, „heute 14:02“, „gestern …“, Wochentag, „8. Dez.“; ungültig: „“.
  */
 public func relativeTime(iso: String, nowMs: Int64, zone: DeviceZone) -> String  {
@@ -32011,6 +32380,16 @@ public func syncRetryDelayMs(attempt: UInt32) -> UInt64  {
 })
 }
 /**
+ * Klartext zu einem Werkzeugnamen („Seite gelesen“).
+ */
+public func toolLabel(name: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_tool_label(
+        FfiConverterString.lower(name),$0
+    )
+})
+}
+/**
  * Markierten Text in `{{cN::…}}` setzen (N = nächste freie Nummer); ohne Markierung eine
  * leere Lücke an der Schreibmarke. Positionen als UTF-16-Code-Units (Swift / Kotlin).
  */
@@ -32084,6 +32463,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_card_strip_html() != 53707) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_chat_flows() != 25437) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_cloze_mark_count() != 32407) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -32106,6 +32488,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_core_long_lock_holds() != 58262) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_day_group() != 21754) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_deck_label() != 20186) {
@@ -32378,6 +32763,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_picker_icons() != 17411) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_refine_options() != 37485) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_relative_time() != 26256) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -32424,6 +32812,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_sync_retry_delay_ms() != 52390) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_tool_label() != 19411) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_wrap_cloze() != 62727) {

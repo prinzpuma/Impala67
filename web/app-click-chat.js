@@ -18,7 +18,7 @@ export async function handleChatClick(t) {
 	// Thinking-Prozess (finalisiert) ausklappen. Die LIVE-Box läuft über den
 	// pointerdown-Listener oben — hier nur abfangen, damit nichts doppelt feuert.
 	if (t.id === "btnThinkLive") return true;
-	if (t.dataset.reasoningtoggle) {
+	if (t.dataset.flowtoggle) {
 		CHAT_FULLSCREEN.handleReasoningToggle(t);
 		return true;
 	}

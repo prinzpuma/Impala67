@@ -38,6 +38,39 @@ pub fn relative_time(iso: &str, now_ms: i64, zone: &dyn LocalZone) -> String {
     }
 }
 
+const MONTHS_LONG: [&str; 12] = [
+    "Januar",
+    "Februar",
+    "März",
+    "April",
+    "Mai",
+    "Juni",
+    "Juli",
+    "August",
+    "September",
+    "Oktober",
+    "November",
+    "Dezember",
+];
+
+/// Überschrift einer nach Zeit gruppierten Liste (Chats): „Heute“, „Gestern“, „Letzte 7 Tage“,
+/// sonst „November 2026“; ungültig: „“.
+pub fn day_group(iso: &str, now_ms: i64, zone: &dyn LocalZone) -> String {
+    let Some(t) = Timestamp::parse_iso(iso) else {
+        return String::new();
+    };
+    let days = t.local_days(zone);
+    match Timestamp(now_ms).local_days(zone) - days {
+        ..=0 => "Heute".into(),
+        1 => "Gestern".into(),
+        2..=7 => "Letzte 7 Tage".into(),
+        _ => {
+            let (y, m, _) = civil_from_days(days);
+            format!("{} {y}", MONTHS_LONG[(m - 1) as usize])
+        }
+    }
+}
+
 /// Begrüßung nach Stunde der Ortszeit (0–23).
 pub fn greeting(hour: u32) -> &'static str {
     match hour {
@@ -76,6 +109,16 @@ mod tests {
         assert_eq!(at("2026-12-09T12:00:00.000Z"), "gerade eben");
         assert_eq!(at("kein Datum"), "");
         assert_eq!(at(""), "");
+    }
+
+    #[test]
+    fn gruppen() {
+        let g = |iso| day_group(iso, NOW, &MEZ);
+        assert_eq!(g("2026-12-07T23:30:00Z"), "Heute");
+        assert_eq!(g("2026-12-07T22:30:00Z"), "Gestern");
+        assert_eq!(g("2026-12-01T12:00:00Z"), "Letzte 7 Tage");
+        assert_eq!(g("2026-11-30T12:00:00Z"), "November 2026");
+        assert_eq!(g("kein Datum"), "");
     }
 
     #[test]

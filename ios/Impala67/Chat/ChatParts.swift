@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Eine Nachricht je nach Art (`role`), wie `renderMessage` der PWA bzw. `ChatParts.kt`.
+/// Eine Nachricht je nach Art (`role`) wie `ChatParts.kt`; Gedanken und Werkzeuge zeigt `FlowBlock`.
 struct ChatMessageRow: View {
     let message: ChatMessage
     let onEdit: (String) -> Void
@@ -14,8 +14,6 @@ struct ChatMessageRow: View {
             }
         case "assistant":
             if message.mid == nil || message.mid != chat.refining { AssistantMessage(message: message) }
-        case "thought": ThinkBox(text: message.reasoning ?? "", live: false)
-        case "tool": ToolChip(name: message.name ?? "", detail: message.detail, error: message.error == true)
         case "edit": EditCard(summary: message.summary ?? "KI-Änderungen", undone: message.undone == true, enabled: !chat.running) {
             if let mid = message.mid { chat.undo(mid) }
         }
@@ -96,7 +94,7 @@ private struct UserBubble: View {
     }
 }
 
-/// Antwort als Markdown über die Blöcke des Notiz-Editors, darunter „Kopieren“ und „Anpassen“.
+/// Antwort als Markdown über die Blöcke des Notiz-Editors, darunter als Symbole „Kopieren“ und „Anpassen“.
 private struct AssistantMessage: View {
     let message: ChatMessage
     @Environment(ImpalaStore.self) private var store
@@ -105,20 +103,21 @@ private struct AssistantMessage: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s1) {
             MarkdownView(message.content ?? "", core: store.core)
-            HStack(spacing: Space.s1) {
+            HStack(spacing: 0) {
                 SmallAction(icon: "copy", label: "Kopieren") {
                     UIPasteboard.general.string = message.content ?? ""
                     chat.show("Antwort kopiert.")
                 }
                 Menu {
-                    ForEach(Refine.allCases) { r in
-                        Button(r.rawValue) { if let mid = message.mid { chat.refine(mid, r) } }
+                    ForEach(refineModes, id: \.id) { r in
+                        Button(r.label) { if let mid = message.mid { chat.refine(mid, r) } }
                     }
                 } label: {
                     SmallActionLabel(icon: "sparkles", label: "Anpassen")
                 }
                 .disabled(chat.running || message.mid == nil)
             }
+            .padding(.leading, -14)
             .sensoryFeedback(.success, trigger: chat.notice) { _, n in n == "Antwort kopiert." }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -134,85 +133,107 @@ private struct SmallAction: View {
     }
 }
 
+/// Nur Symbol, gedämpft (`.msg-tool-btn` der PWA); Tippfläche 44 pt.
 private struct SmallActionLabel: View {
     let icon: String
     let label: String
     var body: some View {
-        HStack(spacing: Space.s1) {
-            Icon(icon, size: 12)
-            Text(label).font(.system(size: TextSize.xs))
-        }
-        .foregroundStyle(Impala.text2)
-        .padding(.horizontal, Space.s2)
-        .padding(.vertical, Space.s1)
-        .contentShape(Rectangle())
+        Icon(icon, size: 15)
+            .foregroundStyle(Impala.text2.opacity(0.6))
+            .frame(width: 44, height: 44)
+            .contentShape(Rectangle())
+            .accessibilityLabel(label)
     }
 }
 
-/// Gedankengang: fertig eingeklappt mit Wortzahl (`thinkBoxHtml`), live die letzten zwei Zeilen.
-struct ThinkBox: View {
-    let text: String
-    let live: Bool
-    @State private var expanded = false
+/// Stufen von „Anpassen“ aus dem Kern (`impala_ai::ablauf`).
+private let refineModes = refineOptions()
+
+// funktion: lernen.chat-ablauf
+/// Pille des Ablaufs („Nachgedacht · 3 Schritte“, `.flow-toggle` der PWA).
+private struct FlowPill: View {
+    let label: String
+    @Binding var expanded: Bool
 
     var body: some View {
         Button {
             withAnimation(.smooth(duration: 0.25)) { expanded.toggle() }
         } label: {
-            VStack(alignment: .leading, spacing: Space.s1) {
-                HStack(spacing: Space.s1) {
-                    Icon("brain", size: 13)
-                    Text(live ? "Gedankengang…" : "Gedankengang (\(words) Wörter)")
-                        .font(.system(size: TextSize.xs, weight: .semibold))
-                    Spacer(minLength: 0)
-                    Icon("chevron-down", size: 11).rotationEffect(.degrees(expanded ? 180 : 0))
-                }
-                if expanded || live {
-                    Text(shown)
-                        .font(.system(size: TextSize.xs).italic())
-                        .multilineTextAlignment(.leading)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                }
+            HStack(spacing: Space.s2) {
+                Icon("bulb", size: 14)
+                Text(label).font(.system(size: TextSize.sm, weight: .medium))
+                Icon("chevron-right", size: 11).rotationEffect(.degrees(expanded ? 90 : 0))
             }
             .foregroundStyle(Impala.text2)
-            .padding(Space.s2)
-            .overlay(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous).stroke(Impala.edgeSoft))
+            .padding(.horizontal, Space.s3)
+            .frame(minHeight: 32)
+            .background(Impala.surface, in: Capsule())
+            // Tippfläche 44 pt, die Pille bleibt schlank
+            .contentShape(Rectangle().inset(by: -6))
         }
         .buttonStyle(.plain)
+        .accessibilityValue(expanded ? "aufgeklappt" : "eingeklappt")
+    }
+}
+
+/// Text der Einträge steht unter der Beschriftung der Pille (Rand + Symbol + Abstand).
+private let flowIndent = Space.s3 + 14 + Space.s2
+
+/// Gedanken und Werkzeuge zwischen Frage und Antwort als eine Zeile; Antippen zeigt die Einträge.
+struct FlowBlock: View {
+    let label: String
+    let steps: [ChatMessage]
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s2) {
+            FlowPill(label: label, expanded: $expanded)
+            if expanded {
+                ForEach(Array(steps.enumerated()), id: \.offset) { _, m in
+                    if m.role == "tool" {
+                        HStack(alignment: .firstTextBaseline, spacing: Space.s2) {
+                            Icon("gear", size: 14)
+                            Text(toolText(m))
+                        }
+                        .foregroundStyle(m.error == true ? Impala.danger : Impala.text2)
+                        .padding(.leading, Space.s3)
+                    } else {
+                        Text((m.reasoning ?? "").trimmingCharacters(in: .whitespacesAndNewlines))
+                            .foregroundStyle(Impala.text2)
+                            .padding(.leading, flowIndent)
+                    }
+                }
+                .font(.system(size: TextSize.sm))
+                .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private var words: Int { text.split(whereSeparator: \.isWhitespace).count }
+    private func toolText(_ m: ChatMessage) -> String {
+        let detail = (m.detail ?? "").trimmingCharacters(in: .whitespaces)
+        return toolLabel(name: m.name ?? "") + (detail.isEmpty ? "" : " · " + detail)
+    }
+}
+
+/// Gedankengang während der Antwort: die letzten zwei Zeilen, ausklappbar (`thinkingLiveHtml`).
+private struct ThinkLive: View {
+    let text: String
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s2) {
+            FlowPill(label: "Denkt nach…", expanded: $expanded)
+            Text(shown)
+                .font(.system(size: TextSize.sm))
+                .foregroundStyle(Impala.text2)
+                .padding(.leading, flowIndent)
+        }
+    }
 
     private var shown: String {
         if expanded { return text }
         return text.trimmingCharacters(in: .whitespacesAndNewlines).components(separatedBy: "\n").suffix(2).joined(separator: "\n")
-    }
-}
-
-/// Werkzeug-Chip („Seite gelesen · …“).
-private struct ToolChip: View {
-    let name: String
-    let detail: String?
-    let error: Bool
-
-    var body: some View {
-        HStack(spacing: Space.s1) {
-            Icon("gear", size: 12)
-            Text(label).font(.system(size: TextSize.xs)).lineLimit(2)
-        }
-        .foregroundStyle(error ? Impala.danger : Impala.text2)
-        .padding(.horizontal, Space.s2)
-        .padding(.vertical, Space.s1)
-        .overlay(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous).stroke(Impala.edgeSoft))
-        .frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private var label: String {
-        var s = toolLabel(name)
-        if let d = detail?.trimmingCharacters(in: .whitespaces), !d.isEmpty { s += " · " + d }
-        if error { s += " — Fehler" }
-        return s
     }
 }
 
@@ -297,11 +318,11 @@ struct LiveBlock: View {
     var body: some View {
         let thinking = chat.thinking, draft = chat.draft, tool = chat.tool
         VStack(alignment: .leading, spacing: Space.s2) {
-            if !thinking.isEmpty { ThinkBox(text: thinking, live: true) }
+            if !thinking.isEmpty { ThinkLive(text: thinking) }
             if !draft.isEmpty {
                 MarkdownView(draft, core: store.core)
-            } else {
-                Text(tool.map { toolLabel($0) + " …" } ?? "Denkt nach…")
+            } else if thinking.isEmpty || tool != nil {
+                Text(tool.map { toolLabel(name: $0) + " …" } ?? "Denkt nach…")
                     .font(.system(size: TextSize.sm).italic())
                     .foregroundStyle(Impala.text2)
                     .phaseAnimator([0.45, 1]) { t, o in t.opacity(o) } animation: { _ in .easeInOut(duration: 0.8) }
@@ -335,27 +356,3 @@ struct ChatErrorBox: View {
         .background(error.aborted ? Impala.surface : Impala.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
     }
 }
-
-/// Werkzeugnamen wie `TOOL_LABELS` in web/render.js.
-func toolLabel(_ name: String) -> String { toolLabels[name] ?? name }
-
-private let toolLabels: [String: String] = [
-    "inspect": "App-Daten gelesen", "change": "Änderungen ausgeführt", "view_heft_page": "Heftseite angesehen",
-    "read_page": "Seite gelesen", "search_notes": "Notizen durchsucht", "semantic_search": "Semantische Suche",
-    "create_page": "Seite erstellt", "append_to_page": "Seite ergänzt", "replace_page_content": "Seite überschrieben",
-    "create_flashcard": "Karteikarte erstellt", "create_cloze_card": "Cloze-Karten erstellt", "move_page": "Seite verschoben",
-    "list_pages": "Seiten aufgelistet", "list_due_cards": "Fällige Karten",
-    "ask_choice": "Rückfrage gestellt", "delete_page": "Seite gelöscht", "delete_flashcard": "Karte gelöscht",
-    "delete_deck": "Stapel gelöscht", "create_flashcards": "Karteikarten erstellt", "delete_flashcards": "Karten gelöscht",
-    "list_flashcards": "Karten durchgesehen", "list_decks": "Stapel aufgelistet", "create_deck": "Stapel angelegt",
-    "rename_deck": "Stapel umbenannt", "move_deck": "Stapel verschoben", "move_flashcards": "Karten verschoben",
-    "update_flashcard": "Karte überarbeitet", "suspend_flashcards": "Karten pausiert",
-    "reset_card_progress": "Lernfortschritt zurückgesetzt", "get_context": "Kontext geholt",
-    "write_to_heft": "Ins Heft geschrieben", "get_heft_page_image": "Heftseite angesehen",
-    "search_chat_history": "Frühere Chats durchsucht", "calculate": "Gerechnet", "request_tools": "Werkzeuge freigeschaltet",
-    "search": "Notizen durchsucht", "read_pages": "Seiten gelesen", "create_pages": "Seiten erstellt",
-    "edit_page": "Seite bearbeitet", "organize_pages": "Seiten organisiert", "list_cards": "Karten durchgesehen",
-    "create_cards": "Karteikarten erstellt", "edit_cards": "Karten bearbeitet", "edit_deck": "Stapel bearbeitet",
-    "search_chats": "Frühere Chats durchsucht",
-    "wikipedia": "Wikipedia gelesen", "wikidata": "Wikidata abgefragt", "search_papers": "Fachartikel gesucht",
-]

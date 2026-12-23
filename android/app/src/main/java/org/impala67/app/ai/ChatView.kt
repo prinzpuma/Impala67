@@ -17,7 +17,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
@@ -57,12 +58,14 @@ import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
+import uniffi.impala_ffi.ChatMessage
+import uniffi.impala_ffi.ChatStep
 import uniffi.impala_ffi.PageKind
-import java.time.LocalTime
+import uniffi.impala_ffi.chatFlows
 
 /**
  * Chatverlauf und Eingabe des KI-Panels (`#chatView` der PWA): Nachrichten, Live-Antwort, Fehler,
- * Begrüßung mit Vorschlägen im leeren Chat, unten der Composer mit Anhang, Modell, Sprache, Senden und Stopp.
+ * Überschrift im leeren Chat, unten der Composer mit Anhang, Modell, Sprache, Senden und Stopp.
  */
 @Composable
 fun ChatView(
@@ -86,7 +89,8 @@ fun ChatView(
     val page by produceState<uniffi.impala_ffi.PageSummary?>(null, activePageId) { value = activePageId?.let { ai.pageSummary(it) } }
     var input by rememberSaveable { mutableStateOf("") }
     val listState = rememberLazyListState()
-    val lastIndex = messages.size + (if (running) 1 else 0) + (if (error != null) 1 else 0) - 1
+    val rows = remember(messages) { chatRows(messages) }
+    val lastIndex = rows.size + (if (running) 1 else 0) + (if (error != null) 1 else 0) - 1
     val empty = messages.isEmpty() && !running && error == null
 
     LaunchedEffect(ai) { ai.notices.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() } }
@@ -102,7 +106,7 @@ fun ChatView(
 
     Column(modifier.fillMaxWidth()) {
         if (empty) {
-            EmptyChat(Modifier.weight(1f)) { input = it }
+            EmptyChat(Modifier.weight(1f))
         } else {
             LazyColumn(
                 Modifier.weight(1f).fillMaxWidth(),
@@ -110,7 +114,9 @@ fun ChatView(
                 contentPadding = PaddingValues(horizontal = Space.s3, vertical = Space.s2),
                 verticalArrangement = Arrangement.spacedBy(Space.s3),
             ) {
-                itemsIndexed(messages) { _, m -> ChatMessageItem(m, ai, refining, running) { input = it } }
+                items(rows) { row ->
+                    if (row.flow != null) FlowBlock(row.flow, row.messages) else ChatMessageItem(row.messages[0], ai, refining, running) { input = it }
+                }
                 if (running) item { LiveBlock(thinking, draft, tool) }
                 error?.let { e -> item { ErrorBox(e, onOpenSettings) } }
             }
@@ -256,43 +262,39 @@ private fun RoundButton(icon: Int, label: String, background: Color, tint: Color
     ) { Icon(painterResource(icon), label, Modifier.size(16.dp), tint = tint) }
 }
 
-/** Leerzustand (`chatStartHtml` + `chatSuggestsHtml`): Begrüßung und Vorschläge, die nur den Anfang ins Eingabefeld setzen. */
+// funktion: lernen.leerer-chat
+/** Neuer Chat (`.chat-start` der PWA): nur die Überschrift, die Eingabe steht unten wie im laufenden Chat. */
 @Composable
-private fun EmptyChat(modifier: Modifier, onSuggest: (String) -> Unit) {
-    val c = Impala.colors
-    val greeting = uniffi.impala_ffi.greeting(LocalTime.now().hour.toUInt())
-    Column(modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s5), verticalArrangement = Arrangement.spacedBy(Space.s3)) {
-        ChatOrb()
-        Text("$greeting.", color = c.text, fontSize = TextSize.lg, fontWeight = FontWeight.SemiBold)
-        Text("Was möchtest du heute verstehen?", color = c.text, fontSize = TextSize.lg)
+private fun EmptyChat(modifier: Modifier) {
+    Box(modifier.fillMaxWidth().padding(horizontal = Space.s4), contentAlignment = Alignment.Center) {
         Text(
-            "Frag nach deinen Notizen, lass dir etwas erklären oder dich abfragen. Formeln und Code erscheinen sauber gesetzt.",
-            color = c.text2, fontSize = TextSize.sm,
+            "Was möchtest du heute verstehen?",
+            color = Impala.colors.text, fontSize = TextSize.lg, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.size(Space.s2))
-        SUGGESTS.chunked(2).forEach { pair ->
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
-                pair.forEach { (icon, title, sub, prompt) ->
-                    Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(Radius.md)).border(1.dp, c.edge, RoundedCornerShape(Radius.md))
-                            .clickable { onSuggest(prompt) }.padding(Space.s3),
-                        verticalArrangement = Arrangement.spacedBy(Space.s1),
-                    ) {
-                        Icon(painterResource(icon), null, Modifier.size(16.dp), tint = c.accent)
-                        Text(title, color = c.text, fontSize = TextSize.sm, fontWeight = FontWeight.SemiBold)
-                        Text(sub, color = c.text2, fontSize = TextSize.xs)
-                    }
-                }
-            }
-        }
     }
 }
 
-private data class Suggest(val icon: Int, val title: String, val sub: String, val prompt: String)
+/** Zeile des Verlaufs: eine Nachricht oder – mit [flow] als Beschriftung – gebündelte Gedanken und Werkzeuge. */
+private class ChatRowItem(val flow: String?, val messages: List<ChatMessage>)
 
-private val SUGGESTS = listOf(
-    Suggest(R.drawable.ic_i_bulb, "Erklär's mir", "Schritt für Schritt, bis es klickt", "Erkläre mir Schritt für Schritt: "),
-    Suggest(R.drawable.ic_i_cards, "Karteikarten", "Aus einem Thema oder deinen Notizen", "Erstelle Karteikarten zu: "),
-    Suggest(R.drawable.ic_i_file, "Zusammenfassen", "Das Wichtigste kompakt auf einen Blick", "Fasse kompakt zusammen: "),
-    Suggest(R.drawable.ic_i_target, "Quiz mich", "5 Prüfungsfragen mit Auflösung", "Stell mir 5 Prüfungsfragen zu: "),
-)
+/** Bündelung aus dem Kern (`impala_ai::ablauf`), gleich in PWA, Android und iPad. */
+private fun chatRows(messages: List<ChatMessage>): List<ChatRowItem> {
+    val flows = chatFlows(
+        messages.map {
+            when (it.role) {
+                "thought" -> ChatStep.THOUGHT
+                "tool" -> if (it.error == true) ChatStep.TOOL_FAILED else ChatStep.TOOL
+                else -> ChatStep.OTHER
+            }
+        },
+    ).associateBy { it.start.toInt() }
+    return buildList {
+        var i = 0
+        while (i < messages.size) {
+            val flow = flows[i]
+            val end = i + (flow?.len?.toInt() ?: 1)
+            add(ChatRowItem(flow?.label, messages.subList(i, end)))
+            i = end
+        }
+    }
+}

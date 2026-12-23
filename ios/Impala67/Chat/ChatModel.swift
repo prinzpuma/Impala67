@@ -16,19 +16,6 @@ struct ContextSent: Equatable {
     let total: Int
 }
 
-/// Umformulieren einer Antwort (chat-fullscreen.js `REFINE_PROMPTS`).
-enum Refine: String, CaseIterable, Identifiable {
-    case longer = "Länger", same = "Gleich", shorter = "Kürzer"
-    var id: String { rawValue }
-    var prompt: String {
-        switch self {
-        case .longer: "Bitte formuliere deine letzte Antwort ausführlicher und länger, mit mehr Details."
-        case .same: "Bitte formuliere deine letzte Antwort in etwa gleicher Länge neu — anderer Wortlaut, gleicher Inhalt und Umfang."
-        case .shorter: "Bitte formuliere deine letzte Antwort kürzer und knapper, auf das Wesentliche reduziert."
-        }
-    }
-}
-
 /// Zuletzt angezeigte Heftseite je Heft (Öffnen springt dorthin; Kontext und `view_heft_page` der KI).
 /// Gerätewahl wie in der PWA (`impala67HeftPos`), bleibt über Neustarts erhalten.
 @MainActor
@@ -182,7 +169,7 @@ final class ChatModel {
     }
 
     /// „Anpassen“ einer Antwort: ersetzt sie an ihrer Stelle (Text kommt gestreamt als Entwurf).
-    func refine(_ mid: String, _ mode: Refine) {
+    func refine(_ mid: String, _ mode: RefineOption) {
         guard !running, let idx = messages.firstIndex(where: { $0.mid == mid && $0.role == "assistant" }) else { return }
         let history: [[String: String]] = messages[...idx]
             .filter { $0.role == "user" || $0.role == "assistant" }

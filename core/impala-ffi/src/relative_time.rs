@@ -10,6 +10,12 @@ pub fn relative_time(iso: String, now_ms: i64, zone: Arc<dyn DeviceZone>) -> Str
     impala_model::relative_time::relative_time(&iso, now_ms, &local_zone(zone))
 }
 
+/// Überschrift der Chatliste: „Heute“, „Gestern“, „Letzte 7 Tage“, „November 2026“; ungültig: „“.
+#[uniffi::export]
+pub fn day_group(iso: String, now_ms: i64, zone: Arc<dyn DeviceZone>) -> String {
+    impala_model::relative_time::day_group(&iso, now_ms, &local_zone(zone))
+}
+
 /// „Gute Nacht“ / „Guten Morgen“ / „Guten Tag“ / „Guten Abend“ nach Stunde der Ortszeit.
 #[uniffi::export]
 pub fn greeting(hour: u32) -> String {

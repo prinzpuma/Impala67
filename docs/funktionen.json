@@ -79,7 +79,9 @@
 
 		{ "id": "lernen.zeitstrahl", "bereich": "lernen", "titel": "KI-Zeitstrahl: verzweigte Lernwelt mit Lektionen, Quiz und Arbeitsblatt-Prüfung (Opt-in, eigene Lehrer-Datenbank)", "pwa": ["zeitstrahl.js"], "android": "❌", "ios": "❌" },
 		{ "id": "lernen.aenderungskarte", "bereich": "lernen", "titel": "Änderungskarte „Änderungen anzeigen“ / Seiten-Diff", "pwa": ["diffTableHtml"], "android": "🟡", "ios": "❌" },
-		{ "id": "lernen.leerer-chat", "bereich": "lernen", "titel": "Leerer Chat: Leucht-Kugel, Eingabe mittig", "pwa": ["chat-start.js"], "ios": "❌" },
+		{ "id": "lernen.leerer-chat", "bereich": "lernen", "titel": "Neuer Chat: nur die Überschrift, Eingabe unten wie im laufenden Chat", "pwa": ["chat-start"] },
+		{ "id": "lernen.chat-ablauf", "bereich": "lernen", "titel": "Chat: Gedanken und Werkzeuge als eine aufklappbare Pille („Nachgedacht · 3 Schritte“)", "pwa": ["flow-toggle"] },
+		{ "id": "lernen.chat-gruppen", "bereich": "lernen", "titel": "Chatliste nach Zeit gruppiert (Heute, Gestern, Letzte 7 Tage, Monat)", "pwa": ["chat-group"] },
 		{ "id": "lernen.vollbild-kopf", "bereich": "lernen", "titel": "Vollbild-Kopf „✦ Titel“ mit Status", "pwa": ["chat-fullscreen.js"], "android": "🟡", "ios": "🟡" },
 		{ "id": "lernen.modellwahl", "bereich": "lernen", "titel": "Modellwahl: Favoriten ★, Denkaufwand Automatisch/Reduziert", "android": "prüfen", "ios": "❌" },
 		{ "id": "lernen.karten-tabs", "bereich": "lernen", "titel": "Karten: Tabs Stapel/Browser/Statistik/Archiv", "pwa": ["render-anki.js"], "android": "🟡", "ios": "🟡 Kopf/Menü" },

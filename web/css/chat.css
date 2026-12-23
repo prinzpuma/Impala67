@@ -1,7 +1,7 @@
 /* ==========================================================================
    chat.css — KI-Panel und Chat-Vollbild: Kopf, Nachrichten, Eingabe, Anhänge, Rückfragen,
-   Gedankengang, Änderungskarten und -vorschau, KI-Knopf. Leerzustand: chat-start.css.
-   Knöpfe aus ui.css: Kopf- und Eingabe-Symbole .icon-btn, Antwort-Werkzeuge .quiet.btn-sm,
+   Ablauf-Zeile, Änderungskarten und -vorschau, KI-Knopf, neuer Chat.
+   Knöpfe aus ui.css: Kopf- und Eingabe-Symbole .icon-btn, Antwort-Werkzeuge .icon-btn,
    Rückfrage-Optionen .tonal.btn-sm, Status .chip + .status-dot.
    ========================================================================== */
 
@@ -39,9 +39,10 @@ body.light .msg.user { box-shadow: inset 0 0 0 1px var(--accent-border) }
 .msg-edit.locked { opacity: .55; cursor: not-allowed }
 .msg.user:hover .msg-edit.locked { opacity: .85 }
 .msg.user:hover .msg-edit.locked:hover { color: var(--text2) }
-/* Antwort-Werkzeuge (Kopieren, Anpassen): erscheinen beim Überfahren */
-.msg-tools { position: relative; display: flex; gap: 2px; margin-top: var(--space-1) }
-.msg-tool-btn { display: inline-flex; align-items: center; opacity: 0; transition: opacity var(--motion-fast) }
+/* Antwort-Werkzeuge (Kopieren, Anpassen): nur Symbole, gedämpft bis zum Überfahren */
+.msg-tools { position: relative; display: flex; gap: 2px; margin: var(--space-1) 0 0 -7px }
+.msg-tool-btn { width: 30px; height: 30px; opacity: .5; transition: opacity var(--motion-fast) }
+.msg-tool-btn > svg { width: 15px; height: 15px }
 .msg.assistant:hover .msg-tool-btn, .msg.assistant:focus-within .msg-tool-btn { opacity: 1 }
 .refine-menu { position: absolute; top: 100%; left: 0; z-index: 6; margin-top: 2px }
 .menu-row > .model-fav:hover { color: var(--warn) }
@@ -97,10 +98,6 @@ body.light .msg.user { box-shadow: inset 0 0 0 1px var(--accent-border) }
 /* Datei im Verlauf (PDF, geklebter Text als .txt) */
 .file-chip { display: flex; align-items: center; gap: 10px; white-space: normal; margin: var(--space-1) 0; padding: var(--space-1-5) 10px; border-radius: var(--radius-lg); background: var(--surface-subtle); box-shadow: inset 0 0 0 1px var(--edge-soft); font-size: var(--text-xs) }
 .file-chip > button { flex: none; margin-left: auto }
-/* Werkzeug-Aufruf im Verlauf */
-.tool-chip { width: fit-content; margin: 2px 0; padding: var(--space-1) 10px; border-radius: var(--radius-sm); background: var(--surface); color: var(--text2); font-size: var(--text-xs) }
-.tool-chip.err { color: var(--danger) }
-.tool-chip svg { display: inline-block; width: 14px; height: 14px; vertical-align: -3px }
 
 /* 6. Rückfrage der KI (ask_choice) ----------------------------------------- */
 .msg.question-card { padding: var(--space-3); border-radius: var(--radius-lg); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent-border) }
@@ -111,23 +108,24 @@ body.light .msg.user { box-shadow: inset 0 0 0 1px var(--accent-border) }
 .q-picked { color: var(--text2); font-size: var(--text-sm) }
 .q-check { color: var(--success) }
 
-/* 7. Gedankengang: eine Box für live und fertig ---------------------------- */
-.think-box { flex-shrink: 0; margin: var(--space-1-5) 0 var(--space-2); overflow: hidden; border-radius: var(--radius-md); background: var(--surface-subtle); box-shadow: inset 0 0 0 1px var(--edge-soft), inset 3px 0 0 var(--accent) }
-.think-toggle { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 34px; padding: var(--space-2) var(--space-3); border-radius: 0; background: transparent; color: var(--text); font-size: var(--text-sm); font-weight: var(--weight-strong); text-align: left }
-.think-toggle:hover:not(:disabled) { background: var(--surface-hover) }
-.think-icon { display: inline-flex; flex-shrink: 0; color: var(--accent) }
-.think-icon svg { width: 14px; height: 14px }
-.think-box.live .think-icon { animation: softPulse 1.2s ease-in-out infinite }
-.think-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.think-chevron { display: inline-flex; flex-shrink: 0; color: var(--text2); transition: transform var(--motion-fast) ease }
-.think-chevron svg { width: 12px; height: 12px }
-.think-toggle[aria-expanded="true"] .think-chevron { transform: rotate(90deg) }
-.think-body-wrap { position: relative; max-height: 0; overflow: hidden; transition: max-height var(--motion-base) ease }
+/* 7. Ablauf zwischen Frage und Antwort: Pille „Nachgedacht · 3 Schritte“, aufgeklappt die Einträge.
+   Live („Denkt nach…“) dieselbe Pille mit Vorschau. --------------------------------------------- */
+.flow-toggle { position: relative; display: inline-flex; align-items: center; align-self: flex-start; gap: var(--space-2); width: fit-content; min-height: 32px; padding: 0 var(--space-3); border-radius: var(--radius-pill); background: var(--surface-subtle); color: var(--text2); font-size: var(--text-sm); font-weight: 500 }
+.flow-toggle:hover:not(:disabled) { background: var(--surface-hover); color: var(--text) }
+.flow-toggle svg { flex: none; width: 14px; height: 14px }
+.flow-toggle .flow-chevron { width: 11px; height: 11px; transition: transform var(--motion-fast) ease }
+.flow-toggle[aria-expanded="true"] .flow-chevron { transform: rotate(90deg) }
+.flow-step { display: flex; gap: var(--space-2); padding-left: var(--space-3); color: var(--text2); font-size: var(--text-sm); line-height: 1.55 }
+.flow-step[hidden] { display: none }
+.flow-step.err { color: var(--danger) }
+.flow-step > svg { flex: none; width: 14px; height: 14px; margin-top: .22em }
+.flow-thought { padding-left: calc(var(--space-3) + 14px + var(--space-2)); white-space: pre-wrap; overflow-wrap: anywhere }
+.think-box { flex-shrink: 0 }
+.think-box.live .flow-toggle > svg:first-child { animation: softPulse 1.2s ease-in-out infinite }
+.think-body-wrap { position: relative; margin-top: var(--space-1-5); overflow: hidden }
 /* Live-Vorschau unten verankert: umgebrochene Zeilen schieben das Neueste nicht aus dem Fenster */
 .think-box.peek .think-body-wrap { display: flex; flex-direction: column; justify-content: flex-end; max-height: 3.6em }
-.think-box.peek .think-body-wrap::after { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 14px; background: linear-gradient(0deg, transparent, var(--surface-subtle)); pointer-events: none }
-.think-box.expanded .think-body-wrap { max-height: 480px }
-.think-body { padding: var(--space-1) var(--space-3) 10px; color: var(--text2); font-size: var(--text-sm); line-height: 1.55; white-space: pre-wrap }
+.think-body { padding-left: calc(var(--space-3) + 14px + var(--space-2)); color: var(--text2); font-size: var(--text-sm); line-height: 1.55; white-space: pre-wrap }
 .think-box.expanded .think-body { max-height: 480px; overflow-y: auto }
 
 /* 8. Änderungen der KI: Karte im Verlauf und große Vorschau ---------------- */
@@ -166,14 +164,26 @@ body.light .msg.user { box-shadow: inset 0 0 0 1px var(--accent-border) }
 .change-page-legend .leg.del { background: var(--danger-soft); color: var(--danger) }
 
 /* 9. Chat als eigener Tab: Verlauf scrollt randvoll, Lesespalte 760 px über Innenabstand -------- */
-.chat-full-wrap { display: flex; flex-direction: column; height: 100%; padding: 28px 0 var(--space-5); overflow: hidden }
-.chat-full-head { display: flex; flex-shrink: 0; align-items: center; gap: 10px; width: 100%; max-width: 760px; margin: 0 auto var(--space-1-5); padding: 0 var(--space-5) }
-.chat-full-head h1 { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.chat-full-wrap { display: flex; flex-direction: column; height: 100%; padding: 14px 0 var(--space-5); overflow: hidden }
+.chat-full-head { display: flex; flex-shrink: 0; align-items: center; gap: 10px; width: calc(100% - 40px); max-width: 760px; min-height: 28px; margin: 0 auto var(--space-1) }
+.chat-full-wrap .chat-full-head h1 { flex: 1; min-width: 0; margin: 0; overflow: hidden; font-size: var(--text-md); font-weight: var(--weight-strong); letter-spacing: 0; text-overflow: ellipsis; white-space: nowrap }
+/* Status nur, wenn etwas nicht stimmt */
 .chat-full-head .ai-status-chip { order: 1; flex-shrink: 0 }
-.chat-log-full { display: flex; flex: 1; flex-direction: column; gap: 10px; width: 100%; padding: var(--space-2) max(var(--space-5), calc((100% - 760px) / 2)) var(--space-4); overflow-y: auto }
-/* Einträge nie stauchen, sonst drückt der Scroll-Container die Gedankengang-Box auf 0 px */
-.chat-log-full > * { flex-shrink: 0 }
+.chat-full-head .ai-status-chip:not(.offline) { display: none }
+/* Rollbalken-Platz auf beiden Seiten: Antwort und Eingabe stehen genau untereinander */
+.chat-log-full { --gutter: max(0px, calc((100% - 760px) / 2)); display: flex; flex: 1; flex-direction: column; gap: 10px; width: 100%; padding: var(--space-5) 20px; overflow-y: auto; scrollbar-gutter: stable both-edges }
+/* Einträge nie stauchen, sonst drückt der Scroll-Container sie auf 0 px */
+.chat-log-full > *, .chat-log-full > .chat-live > * > * { flex-shrink: 0; margin-inline: var(--gutter) }
+.chat-log-full > .msg.user { max-width: min(80%, 560px) }
+.chat-log-full > .msg.assistant, .chat-log-full .chat-live .msg.assistant { max-width: none }
+.chat-log-full .md { max-width: none }
+.msg.user:not(:first-child) { margin-top: var(--space-4) }
 .chat-form-full { align-self: center; width: calc(100% - 40px); max-width: 760px }
+/* Neuer Chat: nur die Überschrift, die Eingabe steht unten wie im laufenden Chat */
+.chat-start { display: grid; flex: 1; place-items: center; padding: 0 var(--space-5); text-align: center }
+.chat-start h2 { margin: 0; font-family: var(--font-display); font-size: clamp(24px, 3vw, 28px); font-weight: var(--weight-strong); line-height: 1.2; letter-spacing: -.01em; text-wrap: balance }
+.chat-full-wrap.is-empty :is(.chat-log-full, .chat-full-head h1) { display: none }
+.chat-full-wrap.is-empty .chat-full-head { justify-content: flex-end }
 .model-menu { position: fixed; left: 8px; z-index: var(--z-menu); min-width: 280px; max-height: min(420px, 70vh) }
 #modelMenuFull { left: auto; right: auto }
 
@@ -192,5 +202,8 @@ body:not(.panel-collapsed) #btnAiFab, body.heft-open #btnAiFab { display: none }
 @media (pointer: coarse) {
 	.composer-tool { width: 38px; height: 38px }
 	.msg-tool-btn, .msg-edit, .code-copy { opacity: 1 }
-	.msg-tool-btn { min-height: 38px }
+	.msg-tool-btn { width: 44px; height: 44px }
+	.msg-tools { margin-left: -14px }
+	/* Tippfläche 44 px, die Pille bleibt schlank */
+	.flow-toggle::after { content: ""; position: absolute; inset: -6px 0 }
 }

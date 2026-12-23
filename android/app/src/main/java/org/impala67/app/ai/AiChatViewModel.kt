@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import java.util.TimeZone
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -32,20 +33,12 @@ import uniffi.impala_ffi.AiRunRequest
 import uniffi.impala_ffi.ChatInfo
 import uniffi.impala_ffi.ChatMessage
 import uniffi.impala_ffi.PageSummary
-import java.util.TimeZone
 
 /** Fehler eines Laufs; `aborted` = vom Nutzer gestoppt; [partial] = Teilantwort bis zum Abbruch. */
 data class AiError(val message: String, val aborted: Boolean, val partial: String = "", val withImage: Boolean = false)
 
 /** Wie viel vom Seitentext zuletzt mitging (`Kontext: x von y Zeichen`). */
 data class ContextSent(val pageId: String, val sent: Int, val total: Int)
-
-/** Umformulieren einer Antwort (chat-fullscreen.js `REFINE_PROMPTS`). */
-enum class Refine(val label: String, val prompt: String) {
-    LONGER("Länger", "Bitte formuliere deine letzte Antwort ausführlicher und länger, mit mehr Details."),
-    SAME("Gleich", "Bitte formuliere deine letzte Antwort in etwa gleicher Länge neu — anderer Wortlaut, gleicher Inhalt und Umfang."),
-    SHORTER("Kürzer", "Bitte formuliere deine letzte Antwort kürzer und knapper, auf das Wesentliche reduziert."),
-}
 
 /**
  * KI-Chat der Tablet-Ansicht. Der Rust-Assistent ([AiAssistant.runAsync]) läuft im Kern; hier landen
@@ -268,8 +261,8 @@ class AiChatViewModel(
         return list[idx].content.orEmpty()
     }
 
-    /** „Anpassen“ einer Antwort (Länger / Gleich / Kürzer): ersetzt sie an ihrer Stelle. */
-    fun refine(mid: String, mode: Refine) {
+    /** „Anpassen“ einer Antwort: ersetzt sie an ihrer Stelle. */
+    fun refine(mid: String, mode: uniffi.impala_ffi.RefineOption) {
         val list = _messages.value
         val idx = list.indexOfFirst { it.mid == mid && it.role == "assistant" }
         if (_running.value || idx < 0) return

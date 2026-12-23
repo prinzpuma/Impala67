@@ -2187,6 +2187,11 @@ RustBuffer uniffi_impala_ffi_fn_func_card_parse_table_cards(RustBuffer text, Rus
 RustBuffer uniffi_impala_ffi_fn_func_card_strip_html(RustBuffer html, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CHAT_FLOWS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CHAT_FLOWS
+RustBuffer uniffi_impala_ffi_fn_func_chat_flows(RustBuffer steps, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CLOZE_MARK_COUNT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CLOZE_MARK_COUNT
 uint32_t uniffi_impala_ffi_fn_func_cloze_mark_count(RustBuffer content, RustCallStatus *_Nonnull out_status
@@ -2227,6 +2232,11 @@ RustBuffer uniffi_impala_ffi_fn_func_core_lock_holder(RustCallStatus *_Nonnull o
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CORE_LONG_LOCK_HOLDS
 RustBuffer uniffi_impala_ffi_fn_func_core_long_lock_holds(RustCallStatus *_Nonnull out_status
     
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DAY_GROUP
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DAY_GROUP
+RustBuffer uniffi_impala_ffi_fn_func_day_group(RustBuffer iso, int64_t now_ms, void*_Nonnull zone, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DECK_LABEL
@@ -2688,6 +2698,12 @@ RustBuffer uniffi_impala_ffi_fn_func_picker_icons(RustCallStatus *_Nonnull out_s
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_REFINE_OPTIONS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_REFINE_OPTIONS
+RustBuffer uniffi_impala_ffi_fn_func_refine_options(RustCallStatus *_Nonnull out_status
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_RELATIVE_TIME
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_RELATIVE_TIME
 RustBuffer uniffi_impala_ffi_fn_func_relative_time(RustBuffer iso, int64_t now_ms, void*_Nonnull zone, RustCallStatus *_Nonnull out_status
@@ -2766,6 +2782,11 @@ uint64_t uniffi_impala_ffi_fn_func_sync_reconnect_delay_ms(uint32_t attempt, Rus
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_RETRY_DELAY_MS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_RETRY_DELAY_MS
 uint64_t uniffi_impala_ffi_fn_func_sync_retry_delay_ms(uint32_t attempt, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_TOOL_LABEL
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_TOOL_LABEL
+RustBuffer uniffi_impala_ffi_fn_func_tool_label(RustBuffer name, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_WRAP_CLOZE
@@ -3131,6 +3152,12 @@ uint16_t uniffi_impala_ffi_checksum_func_card_strip_html(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CHAT_FLOWS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CHAT_FLOWS
+uint16_t uniffi_impala_ffi_checksum_func_chat_flows(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CLOZE_MARK_COUNT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CLOZE_MARK_COUNT
 uint16_t uniffi_impala_ffi_checksum_func_cloze_mark_count(void
@@ -3176,6 +3203,12 @@ uint16_t uniffi_impala_ffi_checksum_func_core_lock_holder(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CORE_LONG_LOCK_HOLDS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CORE_LONG_LOCK_HOLDS
 uint16_t uniffi_impala_ffi_checksum_func_core_long_lock_holds(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DAY_GROUP
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DAY_GROUP
+uint16_t uniffi_impala_ffi_checksum_func_day_group(void
     
 );
 #endif
@@ -3719,6 +3752,12 @@ uint16_t uniffi_impala_ffi_checksum_func_picker_icons(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_REFINE_OPTIONS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_REFINE_OPTIONS
+uint16_t uniffi_impala_ffi_checksum_func_refine_options(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_RELATIVE_TIME
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_RELATIVE_TIME
 uint16_t uniffi_impala_ffi_checksum_func_relative_time(void
@@ -3812,6 +3851,12 @@ uint16_t uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_RETRY_DELAY_MS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_RETRY_DELAY_MS
 uint16_t uniffi_impala_ffi_checksum_func_sync_retry_delay_ms(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_TOOL_LABEL
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_TOOL_LABEL
+uint16_t uniffi_impala_ffi_checksum_func_tool_label(void
     
 );
 #endif

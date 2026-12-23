@@ -2,6 +2,7 @@ import PhotosUI
 import SwiftUI
 import UniformTypeIdentifiers
 
+// funktion: lernen.leerer-chat
 /// Chatverlauf mit Eingabe (`ChatView.kt`, `web/chat-*.js`): im KI-Panel rechts und als Tab `chat:<id>`.
 /// `chat`: Chat des Panels bzw. des Tabs; `activePageId`: geöffnete Seite als Kontext (im Tab keiner).
 struct ChatView: View {
@@ -17,12 +18,15 @@ struct ChatView: View {
                 // VStack statt LazyVStack: Mit dem Anker unten sprang die Liste beim Streamen und Nachladen,
                 // weil die geschätzten Höhen der noch nicht gebauten Zeilen ständig korrigiert wurden.
                 VStack(alignment: .leading, spacing: Space.s3) {
-                    if chat.messages.isEmpty && !chat.running {
-                        EmptyChat { prompt in chat.inputDraft = prompt; focused = true }
-                    }
                     ForEach(ChatRow.rows(chat.messages)) { row in
-                        ChatMessageRow(message: row.message) { text in chat.inputDraft = text; focused = true }
-                            .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 8)), removal: .opacity))
+                        Group {
+                            if let label = row.flow {
+                                FlowBlock(label: label, steps: row.messages)
+                            } else {
+                                ChatMessageRow(message: row.messages[0]) { text in chat.inputDraft = text; focused = true }
+                            }
+                        }
+                        .transition(.asymmetric(insertion: .opacity.combined(with: .offset(y: 8)), removal: .opacity))
                     }
                     if chat.running { LiveBlock().transition(.opacity) }
                     if let e = chat.error { ChatErrorBox(error: e).transition(.opacity) }
@@ -39,6 +43,17 @@ struct ChatView: View {
             .defaultScrollAnchor(.bottom, for: .initialOffset)
             .defaultScrollAnchor(.bottom, for: .sizeChanges)
             .scrollDismissesKeyboard(.interactively)
+            // Neuer Chat (`.chat-start` der PWA): nur die Überschrift, die Eingabe steht unten wie sonst.
+            .overlay {
+                if chat.messages.isEmpty && !chat.running && chat.error == nil {
+                    Text("Was möchtest du heute verstehen?")
+                        .font(.system(size: TextSize.lg, weight: .semibold))
+                        .foregroundStyle(Impala.text)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, Space.s4)
+                        .allowsHitTesting(false)
+                }
+            }
             .onChange(of: chat.messages.count) { withAnimation(.smooth) { proxy.scrollTo("end", anchor: .bottom) } }
             .onChange(of: chat.chatId) { proxy.scrollTo("end", anchor: .bottom) }
         }
@@ -65,68 +80,36 @@ struct ChatView: View {
     }
 }
 
-/// Zeile des Verlaufs mit fester Identität (Nachrichten-ID), damit beim Nachladen aus dem Kern oder beim
+/// Zeile des Verlaufs: eine Nachricht oder – mit `flow` als Beschriftung – gebündelte Gedanken und Werkzeuge
+/// (`impala_ai::ablauf`). Feste Identität (Nachrichten-ID), damit beim Nachladen aus dem Kern oder beim
 /// Kürzen („Bearbeiten“) keine Zeile den Zustand einer anderen erbt.
 private struct ChatRow: Identifiable {
     let id: String
-    let message: ChatMessage
+    let flow: String?
+    let messages: [ChatMessage]
 
     static func rows(_ messages: [ChatMessage]) -> [ChatRow] {
+        let flows = chatFlows(steps: messages.map { m in
+            switch m.role {
+            case "thought": .thought
+            case "tool": m.error == true ? .toolFailed : .tool
+            default: .other
+            }
+        })
+        let byStart = Dictionary(uniqueKeysWithValues: flows.map { (Int($0.start), $0) })
         var seen = Set<String>()
         var rows: [ChatRow] = []
         rows.reserveCapacity(messages.count)
-        for (i, m) in messages.enumerated() {
+        var i = 0
+        while i < messages.count {
+            let m = messages[i], flow = byStart[i]
+            let end = i + Int(flow?.len ?? 1)
             var id = m.mid.map { "\($0)|\(m.role)" } ?? "#\(i)"
             if !seen.insert(id).inserted { id += "#\(i)" }
-            rows.append(ChatRow(id: id, message: m))
+            rows.append(ChatRow(id: id, flow: flow?.label, messages: Array(messages[i..<end])))
+            i = end
         }
         return rows
-    }
-}
-
-/// Leerer Chat: Begrüßung und Vorschläge (`ChatView.kt` `EmptyChat`).
-private struct EmptyChat: View {
-    let onPick: (String) -> Void
-
-    private static let suggestions: [(icon: String, title: String, sub: String, prompt: String)] = [
-        ("bulb", "Erklär's mir", "Schritt für Schritt, bis es klickt", "Erkläre mir Schritt für Schritt: "),
-        ("cards", "Karteikarten", "Aus einem Thema oder deinen Notizen", "Erstelle Karteikarten zu: "),
-        ("file", "Zusammenfassen", "Das Wichtigste kompakt auf einen Blick", "Fasse kompakt zusammen: "),
-        ("target", "Quiz mich", "5 Prüfungsfragen mit Auflösung", "Stell mir 5 Prüfungsfragen zu: "),
-    ]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: Space.s3) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("\(HomeFormat.greet()).").font(.system(size: TextSize.lg, weight: .semibold))
-                Text("Was möchtest du heute verstehen?").font(.system(size: TextSize.lg))
-            }
-            .foregroundStyle(Impala.text)
-            .riseIn(0)
-            Text("Frag nach deinen Notizen, lass dir etwas erklären oder dich abfragen. Formeln und Code erscheinen sauber gesetzt.")
-                .font(.system(size: TextSize.sm))
-                .foregroundStyle(Impala.text2)
-                .riseIn(1)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: Space.s2)], spacing: Space.s2) {
-                ForEach(Array(Self.suggestions.enumerated()), id: \.offset) { i, s in
-                    Button { onPick(s.prompt) } label: {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Icon(s.icon, size: 16).foregroundStyle(Impala.accent)
-                            Text(s.title).font(.system(size: TextSize.sm, weight: .semibold)).foregroundStyle(Impala.text)
-                            Text(s.sub).font(.system(size: TextSize.xs)).foregroundStyle(Impala.text2).lineLimit(2)
-                        }
-                        .frame(maxWidth: .infinity, minHeight: 70, alignment: .topLeading)
-                        .padding(Space.s3)
-                        .background(Impala.surface, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-                        .overlay(RoundedRectangle(cornerRadius: Radius.md, style: .continuous).stroke(Impala.edgeSoft))
-                    }
-                    .pressable()
-                    .hoverEffect(.highlight)
-                    .riseIn(i + 2)
-                }
-            }
-        }
-        .padding(.top, Space.s6)
     }
 }
 

@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -28,11 +29,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
-import org.json.JSONObject
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -42,16 +43,17 @@ import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
+import org.json.JSONObject
 import uniffi.impala_ffi.ChatMessage
+import uniffi.impala_ffi.refineOptions
+import uniffi.impala_ffi.toolLabel
 
-/** Eine Nachricht des Chats je nach Art (`role`), wie `renderMessage` in der PWA. [onEdit]: Text zurück ins Eingabefeld. */
+/** Eine Nachricht des Chats je nach Art (`role`); Gedanken und Werkzeuge zeigt [FlowBlock]. [onEdit]: Text zurück ins Eingabefeld. */
 @Composable
 fun ChatMessageItem(m: ChatMessage, ai: AiChatViewModel, refining: String?, running: Boolean, onEdit: (String) -> Unit) {
     when (m.role) {
         "user" -> UserBubble(m, enabled = !running) { m.mid?.let(ai::editFrom)?.let(onEdit) }
         "assistant" -> if (m.mid == null || m.mid != refining) AssistantMessage(m, ai, running)
-        "thought" -> ThinkBox(m.reasoning.orEmpty())
-        "tool" -> ToolChip(m.name.orEmpty(), m.detail, m.error == true)
         "edit" -> EditCard(m.summary ?: "KI-Änderungen", undone = m.undone == true) { m.mid?.let(ai::undo) }
         "question" -> QuestionCard(m) { option -> m.mid?.let { ai.answer(it, option) } }
     }
@@ -84,14 +86,14 @@ fun UserBubble(m: ChatMessage, enabled: Boolean, onEdit: () -> Unit) {
     }
 }
 
-/** Antwort als Markdown, darunter „Kopieren“ und „Anpassen ✦“ (Länger / Gleich / Kürzer). */
+/** Antwort als Markdown, darunter als Symbole „Kopieren“ und „Anpassen“ (Stufen aus dem Kern). */
 @Composable
 fun AssistantMessage(m: ChatMessage, ai: AiChatViewModel, running: Boolean) {
     val clipboard = LocalClipboardManager.current
     var menu by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth()) {
         MarkdownView(m.content.orEmpty(), Modifier.fillMaxWidth())
-        Row(horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
+        Row {
             SmallAction(R.drawable.ic_i_copy, "Kopieren") {
                 clipboard.setText(AnnotatedString(m.content.orEmpty()))
                 ai.notice("Antwort kopiert.")
@@ -99,7 +101,7 @@ fun AssistantMessage(m: ChatMessage, ai: AiChatViewModel, running: Boolean) {
             Box {
                 SmallAction(R.drawable.ic_i_sparkles, "Anpassen", enabled = !running) { menu = true }
                 DropdownMenu(menu, { menu = false }) {
-                    Refine.entries.forEach { r ->
+                    REFINE_OPTIONS.forEach { r ->
                         DropdownMenuItem(text = { Text(r.label) }, onClick = { menu = false; m.mid?.let { ai.refine(it, r) } })
                     }
                 }
@@ -108,17 +110,16 @@ fun AssistantMessage(m: ChatMessage, ai: AiChatViewModel, running: Boolean) {
     }
 }
 
+/** Stufen von „Anpassen“ (`impala_ai::ablauf`). */
+private val REFINE_OPTIONS by lazy { refineOptions() }
+
+/** Antwort-Werkzeug: nur Symbol, gedämpft wie `.msg-tool-btn` der PWA. */
 @Composable
 private fun SmallAction(icon: Int, label: String, enabled: Boolean = true, onClick: () -> Unit) {
-    val c = Impala.colors
-    Row(
-        Modifier.clip(RoundedCornerShape(Radius.sm)).clickable(enabled = enabled, onClick = onClick).padding(horizontal = Space.s2, vertical = Space.s1),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.s1),
-    ) {
-        Icon(painterResource(icon), null, Modifier.size(12.dp), tint = c.text2)
-        Text(label, color = c.text2, fontSize = TextSize.xs)
-    }
+    Box(
+        Modifier.size(40.dp).clip(RoundedCornerShape(Radius.sm)).clickable(enabled = enabled, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Icon(painterResource(icon), label, Modifier.size(15.dp), tint = Impala.colors.text2.copy(alpha = 0.6f)) }
 }
 
 /** Bild aus einer Data-URL (Anhänge). */
@@ -133,56 +134,59 @@ fun DataUrlImage(url: String, modifier: Modifier = Modifier) {
     bmp?.let { Image(it, null, modifier) }
 }
 
-/** Gedankengang: eingeklappt bis zum Antippen, mit Wortzahl (`thinkBoxHtml`). */
+// funktion: lernen.chat-ablauf
+/** Pille des Ablaufs („Nachgedacht · 3 Schritte“, `.flow-toggle` der PWA). */
 @Composable
-fun ThinkBox(text: String) {
+private fun FlowPill(label: String, expanded: Boolean, onToggle: () -> Unit) {
     val c = Impala.colors
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    val words = remember(text) { text.split(Regex("\\s+")).count { it.isNotBlank() } }
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.sm)).border(1.dp, c.edgeSoft, RoundedCornerShape(Radius.sm))
-            .clickable { expanded = !expanded }.padding(Space.s2),
+    Row(
+        Modifier.clip(CircleShape).background(c.surface).clickable(onClick = onToggle)
+            .heightIn(min = 36.dp).padding(horizontal = Space.s3),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(Space.s2),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
-            Icon(painterResource(R.drawable.ic_i_brain), null, Modifier.size(13.dp), tint = c.text2)
-            Text("Gedankengang ($words Wörter)", color = c.text2, fontSize = TextSize.xs, fontWeight = FontWeight.SemiBold)
-        }
-        if (expanded) Text(text, Modifier.padding(top = Space.s1), color = c.text2, fontSize = TextSize.xs, fontStyle = FontStyle.Italic)
+        Icon(painterResource(R.drawable.ic_i_bulb), null, Modifier.size(14.dp), tint = c.text2)
+        Text(label, color = c.text2, fontSize = TextSize.sm, fontWeight = FontWeight.Medium)
+        Icon(
+            painterResource(R.drawable.ic_i_chevron_right), if (expanded) "Einklappen" else "Aufklappen",
+            Modifier.size(11.dp).rotate(if (expanded) 90f else 0f), tint = c.text2,
+        )
     }
 }
+
+/** Gedanken und Werkzeuge zwischen Frage und Antwort als eine Zeile; Antippen zeigt die Einträge. */
+@Composable
+fun FlowBlock(label: String, steps: List<ChatMessage>) {
+    val c = Impala.colors
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
+        FlowPill(label, expanded) { expanded = !expanded }
+        if (expanded) steps.forEach { m ->
+            if (m.role == "tool") {
+                val tint = if (m.error == true) c.danger else c.text2
+                Row(Modifier.padding(start = Space.s3), horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
+                    Icon(painterResource(R.drawable.ic_i_gear), null, Modifier.padding(top = 2.dp).size(14.dp), tint = tint)
+                    val detail = m.detail?.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
+                    Text(toolLabel(m.name.orEmpty()) + detail, color = tint, fontSize = TextSize.sm)
+                }
+            } else {
+                Text(m.reasoning.orEmpty().trim(), Modifier.padding(start = FLOW_INDENT), color = c.text2, fontSize = TextSize.sm)
+            }
+        }
+    }
+}
+
+/** Text der Einträge steht unter der Beschriftung der Pille (Rand + Symbol + Abstand). */
+private val FLOW_INDENT = Space.s3 + 14.dp + Space.s2
 
 /** Gedankengang während der Antwort: die letzten zwei Zeilen, ausklappbar (`thinkingLiveHtml`). */
 @Composable
-fun ThinkLive(text: String) {
-    val c = Impala.colors
+private fun ThinkLive(text: String) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     val shown = if (expanded) text else text.trimEnd().lines().takeLast(2).joinToString("\n")
-    Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.sm)).border(1.dp, c.edgeSoft, RoundedCornerShape(Radius.sm))
-            .clickable { expanded = !expanded }.padding(Space.s2),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
-            Icon(painterResource(R.drawable.ic_i_brain), null, Modifier.size(13.dp), tint = c.text2)
-            Text("Gedankengang…", color = c.text2, fontSize = TextSize.xs, fontWeight = FontWeight.SemiBold)
-        }
-        Text(shown, Modifier.padding(top = Space.s1), color = c.text2, fontSize = TextSize.xs, fontStyle = FontStyle.Italic)
-    }
-}
-
-/** Werkzeug-Chip („Hat … verwendet“). */
-@Composable
-fun ToolChip(name: String, detail: String?, error: Boolean) {
-    val c = Impala.colors
-    val tint = if (error) c.danger else c.text2
-    Row(
-        Modifier.clip(RoundedCornerShape(Radius.sm)).border(1.dp, c.edgeSoft, RoundedCornerShape(Radius.sm)).padding(horizontal = Space.s2, vertical = Space.s1),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(Space.s1),
-    ) {
-        Icon(painterResource(R.drawable.ic_i_gear), null, Modifier.size(12.dp), tint = tint)
-        val label = TOOL_LABELS[name] ?: name
-        val suffix = listOfNotNull(detail?.takeIf { it.isNotBlank() }?.let { "· $it" }, "— Fehler".takeIf { error }).joinToString(" ")
-        Text(if (suffix.isEmpty()) label else "$label $suffix", color = tint, fontSize = TextSize.xs)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
+        FlowPill("Denkt nach…", expanded) { expanded = !expanded }
+        Text(shown, Modifier.padding(start = FLOW_INDENT), color = Impala.colors.text2, fontSize = TextSize.sm)
     }
 }
 
@@ -247,8 +251,8 @@ fun LiveBlock(thinking: String, draft: String, tool: String?) {
         if (thinking.isNotEmpty()) ThinkLive(thinking)
         if (draft.isNotEmpty()) {
             MarkdownView(draft, Modifier.fillMaxWidth())
-        } else {
-            Text(tool?.let { "${TOOL_LABELS[it] ?: it} …" } ?: "Denkt nach…", color = c.text2, fontSize = TextSize.sm, fontStyle = FontStyle.Italic)
+        } else if (thinking.isEmpty() || tool != null) {
+            Text(tool?.let { "${toolLabel(it)} …" } ?: "Denkt nach…", color = c.text2, fontSize = TextSize.sm, fontStyle = FontStyle.Italic)
         }
     }
 }
@@ -276,25 +280,3 @@ fun ErrorBox(error: AiError, onOpenSettings: () -> Unit) {
         }
     }
 }
-
-/** Werkzeugnamen wie `TOOL_LABELS` in web/render.js. */
-val TOOL_LABELS: Map<String, String> = mapOf(
-    "inspect" to "App-Daten gelesen", "change" to "Änderungen ausgeführt", "view_heft_page" to "Heftseite angesehen",
-    "read_page" to "Seite gelesen", "search_notes" to "Notizen durchsucht", "semantic_search" to "Semantische Suche",
-    "create_page" to "Seite erstellt", "append_to_page" to "Seite ergänzt", "replace_page_content" to "Seite überschrieben",
-    "create_flashcard" to "Karteikarte erstellt", "create_cloze_card" to "Cloze-Karten erstellt", "move_page" to "Seite verschoben",
-    "list_pages" to "Seiten aufgelistet", "list_due_cards" to "Fällige Karten",
-    "ask_choice" to "Rückfrage gestellt", "delete_page" to "Seite gelöscht", "delete_flashcard" to "Karte gelöscht",
-    "delete_deck" to "Stapel gelöscht", "create_flashcards" to "Karteikarten erstellt", "delete_flashcards" to "Karten gelöscht",
-    "list_flashcards" to "Karten durchgesehen", "list_decks" to "Stapel aufgelistet", "create_deck" to "Stapel angelegt",
-    "rename_deck" to "Stapel umbenannt", "move_deck" to "Stapel verschoben", "move_flashcards" to "Karten verschoben",
-    "update_flashcard" to "Karte überarbeitet", "suspend_flashcards" to "Karten pausiert",
-    "reset_card_progress" to "Lernfortschritt zurückgesetzt", "get_context" to "Kontext geholt",
-    "write_to_heft" to "Ins Heft geschrieben", "get_heft_page_image" to "Heftseite angesehen",
-    "search_chat_history" to "Frühere Chats durchsucht", "calculate" to "Gerechnet", "request_tools" to "Werkzeuge freigeschaltet",
-    "search" to "Notizen durchsucht", "read_pages" to "Seiten gelesen", "create_pages" to "Seiten erstellt",
-    "edit_page" to "Seite bearbeitet", "organize_pages" to "Seiten organisiert", "list_cards" to "Karten durchgesehen",
-    "create_cards" to "Karteikarten erstellt", "edit_cards" to "Karten bearbeitet", "edit_deck" to "Stapel bearbeitet",
-    "search_chats" to "Frühere Chats durchsucht",
-    "wikipedia" to "Wikipedia gelesen", "wikidata" to "Wikidata abgefragt", "search_papers" to "Fachartikel gesucht",
-)

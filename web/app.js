@@ -141,14 +141,6 @@ const PRE_DATA_ACTIONS = indexActions({
 			RENDER.render();
 		}, s.title || "");
 	},
-	chatsuggest: (t) => {
-		const inp = $("mainChatInput") || $("chatInput");
-		if (inp) {
-			inp.value = t.dataset.chatsuggest;
-			inp.focus();
-			inp.dispatchEvent(new Event("input", { bubbles: true }));
-		}
-	},
 	codecopy: (t) => copyCodeBlock(t),
 	copymsg: (t) => {
 		const mid = t.dataset.copymsg;
@@ -325,7 +317,7 @@ const RESET_DELAYS = [50, 180, 360];
 const CLICKABLE = [
 	"[data-page],[data-set],[data-chat],[data-sidechat],[data-newchat],[data-newpage]",
 	"[data-collapse],[data-crumbws],[data-tabopen],[data-tabclose],[data-tabnew],[data-undo],[data-difftoggle]",
-	"[data-reasoningtoggle],[data-iconset],[data-coverset],[data-coverpick],[data-coverremove]",
+	"[data-flowtoggle],[data-iconset],[data-coverset],[data-coverpick],[data-coverremove]",
 	"[data-iconpick],[data-filedownload],[data-modelset],[data-chatdel],[data-chatsel],[data-chatselall],[data-chatselnone],[data-chatdelsel],[data-editmsg]",
 	"[data-answerq],[data-refinetoggle],[data-refine],[data-inserttoggle],[data-insertmark]",
 	"[data-ankitab],[data-ankistudy],[data-ankigrade],[data-ankishowback],[data-ankiwaitrefresh],[data-ankisort],[data-ankimore],[data-ankideckfilter],[data-ankizen]",

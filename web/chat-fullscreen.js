@@ -9,6 +9,7 @@ import { RENDER } from "./render.js";
 import { POPOVERS } from "./popovers.js";
 import { VOICE } from "./voice.js";
 import { icon } from "./icons.js";
+import { CORE } from "./rust-core.js";
 
 // chat-fullscreen.js — Steuerung für BEIDE Chat-Flächen (Seitenpanel + Chat-Tab).
 // Der Dateiname bleibt, weil main.js, app.js und der Service-Worker darauf zeigen.
@@ -94,11 +95,7 @@ function setBusy(isSide, busy, id = currentId(isSide)) {
 }
 
 // ---------- Antwort umformulieren ----------
-const REFINE_PROMPTS = {
-	longer: "Bitte formuliere deine letzte Antwort ausführlicher und länger, mit mehr Details.",
-	shorter: "Bitte formuliere deine letzte Antwort kürzer und knapper, auf das Wesentliche reduziert.",
-	same: "Bitte formuliere deine letzte Antwort in etwa gleicher Länge neu — anderer Wortlaut, gleicher Inhalt und Umfang.",
-};
+const REFINE_PROMPTS = Object.fromEntries(JSON.parse(CORE.refineModes()).map((r) => [r.id, r.prompt]));
 
 export async function refineMessage(mid, mode) {
 	if (S.aiBusy) return;
@@ -193,9 +190,10 @@ export function handleReasoningToggle(t) {
 		else repaint();
 		return;
 	}
-	const hit = find(t.dataset.reasoningtoggle);
+	const mid = t.dataset.flowtoggle, hit = find(mid);
 	if (!hit) return;
-	hit.msg.reasoningExpanded = !hit.msg.reasoningExpanded;
+	const open = (S.openFlows ||= new Set());
+	if (!open.delete(mid)) open.add(mid);
 	schedulePaint(hit.isSide);
 }
 

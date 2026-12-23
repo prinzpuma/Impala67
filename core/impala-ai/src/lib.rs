@@ -9,6 +9,7 @@
 mod js;
 mod pattern;
 
+pub mod ablauf;
 pub mod agent;
 pub mod api;
 pub mod bilder;
@@ -39,6 +40,7 @@ pub use api::{
 };
 pub use chat::{ChatTurn, HttpProvider, LlmProvider, ModelInfo, SleepFuture, Sleeper, complete};
 pub use error::AiError;
+pub use flat::{flat_call, flat_tools};
 pub use message::{AssistantMessage, Content, Message, Part, Role, ToolCall, ToolDef};
 pub use prompt::{
     AnkiCard, AnkiView, Attachment, ChatEntry, ChatSummary, LocalTime, PageContext, RagHit, Workspace, rag_query,
@@ -49,5 +51,4 @@ pub use provider::{
 };
 pub use request::{CloudflareAuth, RequestOptions};
 pub use stream::{StreamParser, StreamUpdate};
-pub use flat::{flat_call, flat_tools};
 pub use tools::builtin_tools;
