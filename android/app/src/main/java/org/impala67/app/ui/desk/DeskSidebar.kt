@@ -53,7 +53,7 @@ import org.impala67.app.ui.shell.PageRoute
 import org.impala67.app.ui.shell.ShellNav
 import org.impala67.app.ui.shell.StudyRoute
 import org.impala67.app.ui.shell.TopLevel
-import org.impala67.app.ui.shell.topLevel
+import org.impala67.app.ui.shell.isStudy
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
@@ -87,7 +87,7 @@ fun DeskSidebar(store: ImpalaStore, nav: ShellNav, current: NavKey, ai: AiChatVi
     var mode by rememberSaveable { mutableStateOf(SidebarMode.Files) }
     // Wie `openPage` in tabs.js: Karteikarten zeigen den Stapelbaum, ein Chat-Tab den Chat-Verlauf.
     val shownMode = when {
-        mode == SidebarMode.Files && current.topLevel() == TopLevel.Study -> SidebarMode.Cards
+        mode == SidebarMode.Files && current.isStudy() -> SidebarMode.Cards
         mode == SidebarMode.Files && current is ChatRoute -> SidebarMode.Chats
         else -> mode
     }

@@ -21,8 +21,7 @@ import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Space
 
 /**
- * Abschnittsliste der Einstellungen ([SettingsCatalog]). Die Shell entscheidet, ob sie
- * allein steht (Telefon) oder neben [SettingsSection] (Tablet, Liste + Detail).
+ * Abschnittsliste der Einstellungen ([SettingsCatalog]), im schmalen Fenster die Übersicht vor [SettingsSection].
  */
 @Composable
 fun SettingsSections(onOpen: (String) -> Unit, modifier: Modifier = Modifier) {

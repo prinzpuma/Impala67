@@ -22,7 +22,7 @@ reicht), eigener KI-Knopf im Heft, @-Erwähnungen und eigene Modell-ID (in der P
 KI-Trainingsbeispiel aus dem Lasso, MCP-Bridge in Android, Statusband/Update-Banner (nur PWA).
 
 **Android vorerst zurückgestellt:** Schulnoten, Fächer, Experimente, Handschrift-Einstellungen, Controller,
-Heft-Kopfmenüs, eigenes Cover-Bild, Startbildschirm-Widget und die Telefon-Oberfläche (Teil 6).
+Heft-Kopfmenüs, eigenes Cover-Bild und Startbildschirm-Widget.
 
 ## Leistung (iPad, vor allen Funktionslücken)
 
@@ -49,7 +49,7 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Boot-Splash mit 12-s-Hinweis „Neu laden“ | ✅ | 🟡 nur Spinner |
 | Tablet 701–1024 px: KI-Panel als Overlay, Seitenleiste 220 px | 🟡 andere Schwellen | 🟡 Seitenleiste 260 px |
 | Dialoge als Sheet ≤ 600 px | 🟡 Mitten-Dialoge | ⚪ System |
-| Umbenennen direkt in der Zeile | ✅ Desk, 🟡 Telefon (Dialog) | 🟡 Alert |
+| Umbenennen direkt in der Zeile | ✅ | 🟡 Alert |
 | „Aus Archiv holen“ im Seitenmenü | 🟡 nur Archiv-Ansicht | 🟡 nur Bibliothek |
 | Stapel / Tabs per Ziehen ordnen | ✅ | 🟡 Tabs ✅, Stapel ❌ |
 | Chat-Verlauf: Mehrfachauswahl | ✅ | ❌ |
@@ -139,18 +139,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Quellen: Schlüssel mitsynchronisieren | ❌ fehlt | ❌ fehlt |
 | Beta-Lernfunktionen | ❌ fehlt | ❌ fehlt |
 | Controller: Mit Controller lernen | ❌ fehlt | ✅ |
-
-## 6. Telefon (nur Android)
-
-| PWA-Funktion | Android |
-|---|---|
-| Seitenoptionen (⋯) im Editor-Kopf mit allen Einträgen des Desk-Menüs | ❌ |
-| Kopf-Untertitel „N fällig“, Badge-Kappung „99+“ | ❌ |
-| „+“ im Dock legt im Kontext eine Unterseite an | 🟡 |
-| Notiz-Menü: Duplizieren, Verschieben; Menüs als Bottom-Sheet | 🟡 |
-| Langdruck auf Stapel, Bibliotheks-Karten, Blöcke | ❌ |
-| Dock bei Tastatur/Lernmodus ausblenden | 🟡 |
-| Übergänge: Morph, Hochzählen, Puls am Sync-Punkt; System-„Reduzierte Bewegung“ | 🟡 |
 
 ## Leistungsbudgets
 

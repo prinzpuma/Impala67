@@ -91,7 +91,6 @@ class PageInput(
     private val view: InProgressStrokesView,
     private val host: PageInputHost,
     private val currentTools: () -> HeftTools,
-    private val isReading: () -> Boolean,
 ) {
     /** Seite der laufenden Geste: Empfänger, Bildschirmlage und Pixel je Seiteneinheit (beim Aufsetzen festgelegt). */
     private var sink: PageInputSink = NoSink
@@ -99,7 +98,6 @@ class PageInput(
     private var ox = 0f
     private var oy = 0f
     private val tools: HeftTools get() = currentTools()
-    private val reading: Boolean get() = isReading()
 
     private class Meta(val tool: String, val color: String, val size: Double, val laser: Boolean, val sink: PageInputSink)
 
@@ -114,7 +112,7 @@ class PageInput(
 
     private enum class Mode { INK, ERASE, LASSO, OBJ, PAN, IDLE }
 
-    /** Verschieben (Finger bei „nur Stift“, alles im Lesemodus, alles neben den Seiten). */
+    /** Verschieben (Finger bei „nur Stift“, alles neben den Seiten). */
     private val velocity = VelocityTracker.obtain()
     private val slop = ViewConfiguration.get(view.context).scaledTouchSlop.toFloat()
     private var lastX = 0f
@@ -168,7 +166,7 @@ class PageInput(
     }
 
     fun onHover(ev: MotionEvent): Boolean {
-        if (reading || pointerId != -1) { clearHover(); return false }
+        if (pointerId != -1) { clearHover(); return false }
         when (ev.actionMasked) {
             MotionEvent.ACTION_HOVER_EXIT -> { clearHover(); return false }
             MotionEvent.ACTION_HOVER_ENTER, MotionEvent.ACTION_HOVER_MOVE,
@@ -198,12 +196,11 @@ class PageInput(
                 val i = ev.actionIndex
                 if (pointerId != -1) {
                     // Stift setzt auf, während die Hand verschiebt (Handballen): der Stift gewinnt.
-                    if (mode != Mode.PAN || reading || !isPen(ev.getToolType(i))) return true
+                    if (mode != Mode.PAN || !isPen(ev.getToolType(i))) return true
                     pointerId = -1
                     mode = Mode.INK
                 }
                 host.stopFling()
-                if (reading) return startPan(ev, i)
                 val hit = host.locate(ev.getX(i), ev.getY(i)) ?: return startPan(ev, i)
                 sink = hit.sink
                 k = hit.k

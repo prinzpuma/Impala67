@@ -34,6 +34,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.impala67.app.core.ImpalaStore
+import org.impala67.app.ui.desk.isNarrowWindow
 import org.impala67.app.ui.theme.Impala
 
 /**
@@ -49,8 +50,9 @@ fun EditorScreen(
     store: ImpalaStore,
     pageId: String,
     onOpenPage: (String) -> Unit,
+    /** Seiten-Aktionen rechts in der Seitenzeile. */
+    chromeActions: @Composable () -> Unit,
     modifier: Modifier = Modifier,
-    chromeActions: (@Composable () -> Unit)? = null,
     /** ☰ ‹ › links in der Seitenzeile, wenn die Tab-Leiste darüber fehlt (Tabs in der Seitenleiste). */
     navButtons: (@Composable () -> Unit)? = null,
     onToast: (String) -> Unit = {},
@@ -58,14 +60,13 @@ fun EditorScreen(
     val vm: EditorViewModel = viewModel(key = "editor:$pageId") { EditorViewModel(store, pageId) }
     val head by vm.header.collectAsStateWithLifecycle()
     val c = Impala.colors
+    val narrow = isNarrowWindow()
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.flush() }
     BackHandler(enabled = vm.active != null) { vm.clearActive() }
 
     val onLink = rememberLinkHandler(store, onOpenPage)
     val pick = rememberMediaPick(vm, onToast)
     val menus = remember(pick) { EditorMenus(SlashState(), LinkState(), pick) }
-    // Tablet (Seitenzeile wie die PWA): Griff mit „+“ und „⋮⋮“ links neben den Blöcken.
-    val gutter = chromeActions != null
     val active = vm.active
     val selectedId = active?.takeIf { it.mode == EditMode.Select }?.id
     val editingId = active?.takeIf { it.mode == EditMode.Text }?.id
@@ -86,21 +87,18 @@ fun EditorScreen(
             vm.missing -> Text("Seite nicht gefunden.", Modifier.align(Alignment.Center), color = c.text2)
             !vm.loaded -> LoadingIndicator(Modifier.align(Alignment.Center))
             else -> Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
-                // Tablet: Seitenzeile wie `.page-chrome` der PWA – Pfad links, Seiten-Aktionen rechts.
-                if (chromeActions != null) {
-                    Row(Modifier.fillMaxWidth().heightIn(min = 38.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        navButtons?.invoke()
-                        Breadcrumbs(head, vm.title, onOpenPage, Modifier.weight(1f))
-                        chromeActions()
-                    }
+                // Seitenzeile wie `.page-chrome` der PWA – Pfad links, Seiten-Aktionen rechts.
+                Row(Modifier.fillMaxWidth().heightIn(min = 38.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    navButtons?.invoke()
+                    Breadcrumbs(head, vm.title, onOpenPage, Modifier.weight(1f))
+                    chromeActions()
                 }
                 LazyColumn(
                     Modifier.widthIn(max = 760.dp).fillMaxWidth().weight(1f), rememberLazyListState(),
-                    contentPadding = PaddingValues(start = if (gutter) 4.dp else 20.dp, end = 20.dp, top = if (chromeActions != null) 56.dp else 0.dp, bottom = 180.dp),
+                    contentPadding = PaddingValues(start = 4.dp, end = 20.dp, top = if (narrow) 20.dp else 56.dp, bottom = 180.dp),
                 ) {
                     item(key = "head") {
-                        Column(Modifier.padding(start = if (gutter) GUTTER else 0.dp)) {
-                            if (chromeActions == null) Breadcrumbs(head, vm.title, onOpenPage)
+                        Column(Modifier.padding(start = GUTTER)) {
                             if (head?.page?.archived == true) ArchivedBanner(store, pageId, onToast)
                             PageTitleBlock(head, vm.title, vm::onTitle, vm::focusFirst, onOpenPage)
                             // Datenbank-Seiten zeigen ihre Unterseiten zwischen Titel und Inhalt (render.js).
@@ -110,14 +108,14 @@ fun EditorScreen(
                     itemsIndexed(vm.blocks, key = { _, b -> b.id }) { i, b ->
                         val raw = active?.takeIf { it.mode == EditMode.Raw && it.id == b.id }
                         Row(Modifier.padding(vertical = 1.dp)) {
-                            if (gutter) BlockGutter(b, vm, menus, onToast)
+                            BlockGutter(b, vm, menus, onToast)
                             Box(Modifier.weight(1f)) {
                                 if (raw != null) RawBlockEditor(b, raw, vm) else ReadBlock(b, ctx, numbers[b.id], i == 0)
                             }
                         }
                     }
                     item(key = "footer") {
-                        Box(Modifier.padding(start = if (gutter) GUTTER else 0.dp)) { PageFooter(store, pageId, vm.blocks, onOpenPage, onToast) }
+                        Box(Modifier.padding(start = GUTTER)) { PageFooter(store, pageId, vm.blocks, onOpenPage, onToast) }
                     }
                     item(key = "tail") {
                         Box(Modifier.fillMaxWidth().heightIn(min = 160.dp).clickable(indication = null, interactionSource = null) { vm.focusEnd() })

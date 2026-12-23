@@ -60,7 +60,6 @@ fun AppearanceSettings(vm: SettingsViewModel, prefs: DevicePrefs) {
         SettingsItemChoice("font-size", listOf(FontScale.SMALL to "Klein", FontScale.NORMAL to "Normal", FontScale.LARGE to "Groß"), fontScale) { f ->
             vm.setPref { setFontScale(f) }
         }
-        // Nur im Tablet-Layout gibt es Tabs; auf dem Telefon bleibt die Navigationsleiste.
         // Eine Auswahl für zwei Gerätewerte; in der Seitenleiste bleibt der Stil gemerkt.
         val tabs = if (tabsInSidebar) null else tabStyle
         SettingsItemChoice("tabs-position", listOf(TabStyle.KOPF to "Kopfzeile", TabStyle.REITER to "Reiter", null to "Seitenleiste"), tabs) { style ->

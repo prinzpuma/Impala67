@@ -94,11 +94,10 @@ private fun dotDp(size: Double): Dp = (2 + size * 1.6).coerceIn(4.0, 12.0).round
 /**
  * Werkzeugleiste oben mittig (heft-toolbar-ui.js `toolbarHtml`) mit der Optionsleiste direkt darunter:
  * drei Stift-Favoriten und Marker | Radierer (halten = kurz radieren) | Lasso, Laser | Bilder (Menü) |
- * Rückgängig, Wiederholen | Einklappen. Auf dem Telefon ([phone]) ohne Laser; Rückgängig/Wiederholen stehen dort
- * in der Kopfzeile. Ein zweiter Tipp auf das aktive Werkzeug öffnet die Optionen.
+ * Rückgängig, Wiederholen | Einklappen. Ein zweiter Tipp auf das aktive Werkzeug öffnet die Optionen.
  */
 @Composable
-fun HeftToolbar(vm: HeftViewModel, phone: Boolean, media: HeftMediaActions, modifier: Modifier = Modifier) {
+fun HeftToolbar(vm: HeftViewModel, media: HeftMediaActions, modifier: Modifier = Modifier) {
     val motion = MaterialTheme.motionScheme
     val t = vm.tools
     Column(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
@@ -111,7 +110,7 @@ fun HeftToolbar(vm: HeftViewModel, phone: Boolean, media: HeftMediaActions, modi
             contentAlignment = Alignment.TopCenter,
             label = "heft-toolbar",
         ) { collapsed ->
-            if (collapsed) MiniCapsule(vm) else FullCapsule(vm, phone, media)
+            if (collapsed) MiniCapsule(vm) else FullCapsule(vm, media)
         }
         AnimatedVisibility(
             visible = t.expanded && !t.collapsed && t.tool.hasOptions,
@@ -119,15 +118,15 @@ fun HeftToolbar(vm: HeftViewModel, phone: Boolean, media: HeftMediaActions, modi
             exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + shrinkVertically(shrinkTowards = Alignment.Top),
             label = "heft-tray",
         ) {
-            HeftOptions(vm, phone)
+            HeftOptions(vm)
         }
     }
 }
 
 @Composable
-private fun FullCapsule(vm: HeftViewModel, phone: Boolean, media: HeftMediaActions) {
+private fun FullCapsule(vm: HeftViewModel, media: HeftMediaActions) {
     val t = vm.tools
-    val btn = if (phone) 34.dp else 36.dp
+    val btn = 36.dp
     Row(
         Modifier.heftFloat(CapsuleShape).horizontalScroll(rememberScrollState()).padding(5.dp),
         Arrangement.spacedBy(2.dp),
@@ -158,12 +157,10 @@ private fun FullCapsule(vm: HeftViewModel, phone: Boolean, media: HeftMediaActio
         )
         Sep()
         ToolButton(R.drawable.ic_i_lasso, "Lasso — Striche auswählen", btn, active = t.tool == HeftTool.LASSO, onClick = { vm.selectTool(HeftTool.LASSO) })
-        if (!phone) {
-            ToolButton(
-                R.drawable.ic_i_laser, "Laserpointer — nicht speichern", btn, active = t.tool == HeftTool.LASER,
-                danger = true, onClick = { vm.selectTool(HeftTool.LASER) },
-            )
-        }
+        ToolButton(
+            R.drawable.ic_i_laser, "Laserpointer — nicht speichern", btn, active = t.tool == HeftTool.LASER,
+            danger = true, onClick = { vm.selectTool(HeftTool.LASER) },
+        )
         Sep()
         var imgMenu by remember { mutableStateOf(false) }
         Box {
@@ -173,11 +170,9 @@ private fun FullCapsule(vm: HeftViewModel, phone: Boolean, media: HeftMediaActio
             )
             HeftImageMenu(imgMenu, { imgMenu = false }, vm, media)
         }
-        if (!phone) {
-            Sep()
-            ToolButton(R.drawable.ic_i_undo, "Rückgängig", btn, enabled = vm.canUndo, onClick = vm::undo)
-            ToolButton(R.drawable.ic_i_redo, "Wiederholen", btn, enabled = vm.canRedo, onClick = vm::redo)
-        }
+        Sep()
+        ToolButton(R.drawable.ic_i_undo, "Rückgängig", btn, enabled = vm.canUndo, onClick = vm::undo)
+        ToolButton(R.drawable.ic_i_redo, "Wiederholen", btn, enabled = vm.canRedo, onClick = vm::redo)
         Sep()
         ToolButton(R.drawable.ic_i_chevron_down, "Leiste einklappen — mehr Platz zum Schreiben", btn, onClick = vm::toggleCollapsed)
     }
@@ -217,9 +212,9 @@ private fun MiniCapsule(vm: HeftViewModel) {
  * „Finger dürfen zeichnen“; beim Radierer drei Balken (Klein, Mittel, Groß).
  */
 @Composable
-fun HeftOptions(vm: HeftViewModel, phone: Boolean, modifier: Modifier = Modifier) {
+fun HeftOptions(vm: HeftViewModel, modifier: Modifier = Modifier) {
     val t = vm.tools
-    val cell = if (phone) 30.dp else 32.dp
+    val cell = 32.dp
     Row(
         modifier.heftFloat(TrayShape).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 5.dp),
         Arrangement.spacedBy(2.dp),

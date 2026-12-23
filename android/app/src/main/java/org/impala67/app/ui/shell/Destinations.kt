@@ -1,7 +1,5 @@
 package org.impala67.app.ui.shell
 
-import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
-import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -15,14 +13,10 @@ import org.impala67.app.home.HomeActions
 import org.impala67.app.home.HomeScreen
 import org.impala67.app.home.HomeViewModel
 import org.impala67.app.library.LibraryScreen
-import org.impala67.app.more.MoreScreen
 import org.impala67.app.notes.ArchiveScreen
-import org.impala67.app.notes.NotesScreen
 import org.impala67.app.notes.TrashScreen
 import org.impala67.app.search.SearchScreen
 import org.impala67.app.settings.DevicePrefs
-import org.impala67.app.settings.SettingsSection
-import org.impala67.app.settings.SettingsSections
 import org.impala67.app.study.CardArchiveScreen
 import org.impala67.app.study.CardBrowserScreen
 import org.impala67.app.sync.ConflictsScreen
@@ -32,8 +26,7 @@ import org.impala67.app.study.stats.StatsScreen
 import org.impala67.app.graph.GraphScreen
 import org.impala67.app.library.PdfViewer
 
-/** Alle Ziele der App: welche Route welchen Bildschirm zeigt und in welchem Bereich (Liste/Detail). */
-@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+/** Alle Ziele der App: welche Route welchen Bildschirm zeigt. */
 fun EntryProviderScope<NavKey>.appEntries(nav: ShellNav, store: ImpalaStore, prefs: DevicePrefs) {
     entry<HomeRoute> {
         HomeScreen(
@@ -51,12 +44,7 @@ fun EntryProviderScope<NavKey>.appEntries(nav: ShellNav, store: ImpalaStore, pre
             ),
         )
     }
-    entry<NotesRoute>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = {
-        Placeholder("Keine Seite gewählt", "Wähle eine Seite aus der Liste.")
-    })) {
-        NotesScreen(store, onOpenPage = { nav.open(PageRoute(it)) }, onNewPage = { nav.askNewPage(parentId = it) })
-    }
-    entry<PageRoute>(metadata = ListDetailSceneStrategy.detailPane()) { PageEntry(store, it.id, nav) }
+    entry<PageRoute> { PageEntry(store, it.id, nav) }
     entry<StudyRoute> {
         StudyScreen(
             store,
@@ -79,7 +67,6 @@ fun EntryProviderScope<NavKey>.appEntries(nav: ShellNav, store: ImpalaStore, pre
         )
     }
     entry<StatsRoute> { StatsScreen(store, prefs, it.deck, onToast = nav::toast) }
-    entry<MoreRoute> { MoreScreen(onAction = nav::action) }
     entry<TrashRoute> { TrashScreen(store, onOpenPage = { nav.open(PageRoute(it)) }) }
     entry<ArchiveRoute> { ArchiveScreen(store, onOpenPage = { nav.open(PageRoute(it)) }) }
     entry<LibraryRoute> { LibraryScreen(store, onOpenPage = { nav.open(PageRoute(it)) }, onToast = nav::toast, onOpenPdf = { id, t -> nav.open(PdfRoute(id, t)) }) }
@@ -104,20 +91,10 @@ fun EntryProviderScope<NavKey>.appEntries(nav: ShellNav, store: ImpalaStore, pre
             onClose = { nav.searchInNewTab = false; nav.back() },
         )
     }
-    entry<AiRoute> {
-        val semantic = semanticIndex()
-        ChatView(viewModel { AiChatViewModel(store, prefs, semantic) }, activePageId = null, onOpenSettings = { nav.action("settings") })
-    }
-    // Chat im eigenen Tab (Tablet): eigener Verlauf, getrennt vom KI-Panel – ein Chat lebt nur an einer Stelle.
+    // Chat im eigenen Tab: eigener Verlauf, getrennt vom KI-Panel – ein Chat lebt nur an einer Stelle.
     entry<ChatRoute> { route ->
         val semantic = semanticIndex()
         ChatView(viewModel { AiChatViewModel(store, prefs, semantic).also { it.open(route.id) } }, activePageId = null, onOpenSettings = { nav.action("settings") })
-    }
-    entry<SettingsRoute>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = {
-        SettingsSection("general", store, prefs, nav::toast)
-    })) { SettingsSections(onOpen = { nav.open(SettingsSectionRoute(it)) }) }
-    entry<SettingsSectionRoute>(metadata = ListDetailSceneStrategy.detailPane()) {
-        SettingsSection(it.section, store, prefs, nav::toast)
     }
     entry<ConflictsRoute> { ConflictsScreen(store, onDone = nav::back) }
 }

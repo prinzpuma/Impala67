@@ -26,7 +26,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.settings.DevicePrefs
-import org.impala67.app.ui.shell.AiRoute
 import org.impala67.app.ui.shell.ChatRoute
 import org.impala67.app.ui.shell.PageRoute
 import org.impala67.app.ui.shell.ReviewRoute
@@ -146,7 +145,6 @@ fun LearningTimeHost(store: ImpalaStore, prefs: DevicePrefs, current: NavKey, pa
         ctx = when (current) {
             is ReviewRoute -> LearnContext("cards", current.deck)
             is ChatRoute -> LearnContext("ai", current.id)
-            AiRoute -> LearnContext("ai", null)
             is PageRoute -> {
                 val kind = runCatching { store.write { it.page(current.id)?.summary?.kind } }.getOrNull()
                 if (kind == null) null else LearnContext(if (kind == PageKind.HEFT) "notebook" else "notes", current.id)

@@ -23,13 +23,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -44,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import org.impala67.app.R
+import org.impala67.app.ui.desk.isNarrowWindow
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.TextSize
 
@@ -55,22 +54,21 @@ internal fun seitenZahl(n: Int) = "$n " + if (n == 1) "Seite" else "Seiten"
  * Raster/Verlauf, Inhalt, Fußleiste. Antippen springt zur Seite ([onJump]); „Auswählen“ markiert Seiten
  * zum Löschen oder Exportieren; „Neue Seite“ hängt eine Seite mit dem Papier der letzten Seite an;
  * „Importieren“ holt PDFs oder Bilder ([onImport]). Der Verlauf zeigt die lokalen Stände der letzten
- * 24 Stunden. Auf dem Tablet ([desk]) ein mittiges Popover (560 dp, Radius 22) wie in der PWA, sonst ein
- * Bottom Sheet.
+ * 24 Stunden. Mittiges Popover (höchstens 560 dp, Radius 22) wie in der PWA.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HeftPagesSheet(
     vm: HeftViewModel,
     pages: List<String>,
     current: Int,
-    desk: Boolean,
     title: String,
     onJump: (String) -> Unit,
     onImport: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     val c = Impala.colors
+    // 3 × 160 dp wie in der PWA; im schmalen Fenster so viele, wie hineinpassen.
+    val columns = if (isNarrowWindow()) null else 3
     val scope = rememberCoroutineScope()
     var picking by remember { mutableStateOf(false) }
     var selected by remember { mutableStateOf(emptySet<String>()) }
@@ -120,7 +118,7 @@ fun HeftPagesSheet(
         }
 
         if (historyTab && !picking) {
-            HeftHistoryGrid(snaps, columns = if (desk) 3 else null, modifier = Modifier.weight(1f, fill = false)) { restoring = it }
+            HeftHistoryGrid(snaps, columns = columns, modifier = Modifier.weight(1f, fill = false)) { restoring = it }
             Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Letzte 24 h · antippen zum Wiederherstellen", color = c.text2, fontSize = TextSize.xs)
             }
@@ -135,7 +133,7 @@ fun HeftPagesSheet(
             onAdd = { scope.launch { onJump(vm.addPage(null, vm.lastPaper())) } },
             onMove = vm::movePage,
             modifier = Modifier.weight(1f, fill = false),
-            columns = if (desk) 3 else null,
+            columns = columns,
         )
 
         // `.heft-pages-foot`: 58 dp hoch, Textknopf links, Aktion rechts.
@@ -167,22 +165,11 @@ fun HeftPagesSheet(
         }
     }
 
-    if (desk) {
-        Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            Column(
-                Modifier.width(560.dp).heightIn(max = 620.dp)
-                    .heftFloat(RoundedCornerShape(22.dp), border = false),
-            ) { content() }
-        }
-    } else {
-        ModalBottomSheet(
-            onDismissRequest = onDismiss,
-            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-            containerColor = c.menu,
-        ) {
-            content()
-            Spacer(Modifier.height(8.dp))
-        }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Column(
+            Modifier.padding(12.dp).widthIn(max = 560.dp).fillMaxWidth().heightIn(max = 620.dp)
+                .heftFloat(RoundedCornerShape(22.dp), border = false),
+        ) { content() }
     }
 
     if (confirm) {

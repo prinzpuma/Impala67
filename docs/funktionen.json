@@ -5,8 +5,7 @@
 		{ "id": "editor", "titel": "2. Seiten & Editor" },
 		{ "id": "heft", "titel": "3. Heft" },
 		{ "id": "lernen", "titel": "4. KI-Chat & Karteikarten" },
-		{ "id": "einstellungen", "titel": "5. Einstellungen, Sync, Backup" },
-		{ "id": "telefon", "titel": "6. Telefon (nur Android)", "nur": ["android"] }
+		{ "id": "einstellungen", "titel": "5. Einstellungen, Sync, Backup" }
 	],
 	"funktionen": [
 		{ "id": "shell.boot-splash", "bereich": "shell", "titel": "Boot-Splash mit 12-s-Hinweis „Neu laden“", "pwa": ["bootSplash"], "ios": "🟡 nur Spinner" },
@@ -15,7 +14,7 @@
 		{ "id": "shell.seitenbaum-kompakt", "bereich": "shell", "titel": "Seitenbaum kompakt: 12 px Einzug je Ebene (Kompakt 10), feine Führungslinien, Punkt- bzw. Pfeil-Symbolplatz 20 px", "pwa": ["--tree-indent"] },
 		{ "id": "shell.tablet-layout", "bereich": "shell", "titel": "Tablet 701–1024 px: KI-Panel als Overlay, Seitenleiste 220 px", "android": "🟡 andere Schwellen", "ios": "🟡 Seitenleiste 260 px" },
 		{ "id": "shell.dialog-sheet", "bereich": "shell", "titel": "Dialoge als Sheet ≤ 600 px", "android": "🟡 Mitten-Dialoge", "ios": "⚪ System" },
-		{ "id": "shell.umbenennen-inline", "bereich": "shell", "titel": "Umbenennen direkt in der Zeile", "pwa": ["commitRename"], "android": "✅ Desk, 🟡 Telefon (Dialog)", "ios": "🟡 Alert" },
+		{ "id": "shell.umbenennen-inline", "bereich": "shell", "titel": "Umbenennen direkt in der Zeile", "pwa": ["commitRename"], "ios": "🟡 Alert" },
 		{ "id": "shell.archiv-holen", "bereich": "shell", "titel": "„Aus Archiv holen“ im Seitenmenü", "android": "🟡 nur Archiv-Ansicht", "ios": "🟡 nur Bibliothek" },
 		{ "id": "shell.ziehen-ordnen", "bereich": "shell", "titel": "Stapel / Tabs per Ziehen ordnen", "ios": "🟡 Tabs ✅, Stapel ❌" },
 		{ "id": "shell.chat-mehrfachauswahl", "bereich": "shell", "titel": "Chat-Verlauf: Mehrfachauswahl", "ios": "❌" },
@@ -114,14 +113,6 @@
 		{ "id": "einstellung.sync-advanced", "bereich": "einstellungen", "titel": "Google Client-ID (Einstellung)", "android": "⚪ liegt im Projekt", "ios": "⚪ liegt im Projekt" },
 		{ "id": "einstellungen.reihenfolge", "bereich": "einstellungen", "titel": "Abschnitte: Allgemein · Darstellung · KI · Lernen · Sync & Backup · App (seltene und heikle Punkte zugeklappt)", "pwa": ["SETTINGS_SECTIONS"] },
 		{ "id": "einstellungen.ki-status", "bereich": "einstellungen", "titel": "KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht", "pwa": ["aiStatusView", "btnRecheckAI"], "android": "🟡 nur Modellzeile" },
-		{ "id": "einstellungen.ki-anbieter", "bereich": "einstellungen", "titel": "Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach", "pwa": ["providerState"], "android": "🟡 aufklappbar, ohne Zustandspunkt und Rückfrage" },
-
-		{ "id": "telefon.seitenoptionen", "bereich": "telefon", "titel": "Seitenoptionen (⋯) im Editor-Kopf mit allen Einträgen des Desk-Menüs", "android": "❌" },
-		{ "id": "telefon.kopf-faellig", "bereich": "telefon", "titel": "Kopf-Untertitel „N fällig“, Badge-Kappung „99+“", "pwa": ["app-badge.js"], "android": "❌" },
-		{ "id": "telefon.dock-plus", "bereich": "telefon", "titel": "„+“ im Dock legt im Kontext eine Unterseite an", "android": "🟡" },
-		{ "id": "telefon.notiz-menue", "bereich": "telefon", "titel": "Notiz-Menü: Duplizieren, Verschieben; Menüs als Bottom-Sheet", "android": "🟡" },
-		{ "id": "telefon.langdruck", "bereich": "telefon", "titel": "Langdruck auf Stapel, Bibliotheks-Karten, Blöcke", "android": "❌" },
-		{ "id": "telefon.dock-ausblenden", "bereich": "telefon", "titel": "Dock bei Tastatur/Lernmodus ausblenden", "android": "🟡" },
-		{ "id": "telefon.uebergaenge", "bereich": "telefon", "titel": "Übergänge: Morph, Hochzählen, Puls am Sync-Punkt; System-„Reduzierte Bewegung“", "pwa": ["motion.js"], "android": "🟡" }
+		{ "id": "einstellungen.ki-anbieter", "bereich": "einstellungen", "titel": "Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach", "pwa": ["providerState"], "android": "🟡 aufklappbar, ohne Zustandspunkt und Rückfrage" }
 	]
 }

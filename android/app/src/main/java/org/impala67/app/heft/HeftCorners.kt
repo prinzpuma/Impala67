@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -68,7 +70,7 @@ class HeftPageActions(
     val setInsertPos: (InsertPos) -> Unit,
 )
 
-/** Links oben im Tablet-Heft (`.heft-corner-l`): Seitenübersicht. */
+/** Links oben im Heft (`.heft-corner-l`): Seitenübersicht. */
 @Composable
 fun HeftCornerPages(onClick: () -> Unit, modifier: Modifier = Modifier) {
     HeftCornerButton("Seiten", onClick, modifier) {
@@ -76,7 +78,7 @@ fun HeftCornerPages(onClick: () -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** Rechts oben im Tablet-Heft (`.heft-corner-r`): KI-Chat und „+“ mit dem Menü der PWA. */
+/** Rechts oben im Heft (`.heft-corner-r`): KI-Chat und „+“ mit dem Menü der PWA. */
 @Composable
 fun HeftCornerActions(actions: HeftPageActions, onAi: () -> Unit, modifier: Modifier = Modifier) {
     var menu by remember { mutableStateOf(false) }
@@ -145,6 +147,18 @@ fun HeftAddMenu(expanded: Boolean, onDismiss: () -> Unit, actions: HeftPageActio
         }
     }
     if (confirm) DeletePageDialog(onDismiss = { confirm = false }, onConfirm = { confirm = false; actions.remove() })
+}
+
+/** Rückfrage vor „Seite löschen“ („+“-Menü). */
+@Composable
+private fun DeletePageDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Seite löschen?") },
+        text = { Text("Die Seite mit allem, was darauf steht, wird entfernt. Rückgängig geht in dieser Sitzung.") },
+        confirmButton = { TextButton(onConfirm) { Text("Löschen", color = Impala.colors.danger) } },
+        dismissButton = { TextButton(onDismiss) { Text("Abbrechen") } },
+    )
 }
 
 /** Einträge des „Bilder“-Menüs, die die Plattform braucht (Galerie, Kamera) bzw. die aktuelle Seite kennen. */
@@ -291,7 +305,7 @@ private fun MenuHead(text: String) {
 
 /**
  * `.heft-corner`: runder Knopf in Menüfarbe mit feinem Ring und Schatten, Icon 18 dp; offen bzw.
- * [active] mit Akzent-Tönung. Auch für die Eckgruppe auf dem Telefon (Rückgängig/Wiederholen).
+ * [active] mit Akzent-Tönung.
  */
 @Composable
 fun HeftCornerButton(

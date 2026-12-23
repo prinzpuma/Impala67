@@ -17,7 +17,10 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -93,13 +96,17 @@ import org.impala67.app.settings.TabStyle
 import kotlin.math.roundToInt
 
 /**
- * Tablet-Rahmen wie die PWA am Desktop/iPad (`#app`-Raster in css/layout.css): links die Seitenleiste
+ * Rahmen der App wie die PWA (`#app`-Raster in css/layout.css): links die Seitenleiste
  * (236 dp, per ☰ einklappbar), in der Mitte Tab-Leiste + Inhalt, rechts das KI-Panel (320 dp). Das Panel
  * startet wie in der PWA eingeklappt (`body.panel-collapsed`); der Sparkles-Knopf unten rechts öffnet es
- * (`#btnAiFab`). Auch im Heft bleiben Seitenleiste und Tabs – wie in der PWA.
+ * (`#btnAiFab`). Auch im Heft bleiben Seitenleiste und Tabs – wie in der PWA. Im schmalen Fenster (Telefon
+ * hochkant) liegen Seitenleiste und KI-Panel über dem Inhalt ([DeskOverlay]) und starten zu.
  */
 /** Rand und Abstand der Karten im Komfortabel-Modus (`--app-gap` in layout.css). */
 private val AppGap = 6.dp
+
+/** Breite der Seitenleiste als Überlagerung; rechts bleibt ein Streifen zum Schließen frei. */
+private val DrawerWidth = 292.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -117,7 +124,11 @@ fun DeskShell(
     val scope = rememberCoroutineScope()
     // Eingeklappt und Breite bleiben über Neustarts (PWA: localStorage `impala67.sidebarCollapsed`, `--sidebar-w`).
     val collapsed by prefs.sidebarCollapsed.collectAsStateWithLifecycle(false)
-    val sidebarOpen = !collapsed
+    val narrow = isNarrowWindow()
+    val aiDocked = nav.aiPanelOpen && !narrow
+    val sidebarYields = aiDocked && !fitsBothPanels()
+    val sidebarOpen = !collapsed && !narrow && !sidebarYields
+    var drawer by rememberSaveable { mutableStateOf(false) }
     val savedWidth by prefs.sidebarWidth.collectAsStateWithLifecycle(0)
     var dragWidth by remember { mutableStateOf<Dp?>(null) }
     val tabsInSidebar by prefs.tabsInSidebar.collectAsStateWithLifecycle(false)
@@ -127,25 +138,45 @@ fun DeskShell(
     val openRequest by ai.openRequests.collectAsStateWithLifecycle()
     LaunchedEffect(openRequest) { if (openRequest > 0) nav.aiPanelOpen = true }
     DeskSession(store, nav, prefs)
+    // Schmal: Was über dem Inhalt liegt, macht Platz, sobald darunter etwas anderes aufgeht.
+    LaunchedEffect(current) { if (narrow) { drawer = false; nav.aiPanelOpen = false } }
+    LaunchedEffect(nav.aiPanelOpen, nav.settingsSection, nav.pendingNewPage, narrow) { drawer = false }
     val imeOpen = WindowInsets.isImeVisible
+    val aiPanel: @Composable (Modifier) -> Unit = { m ->
+        DeskAiPanel(
+            ai = ai,
+            activePageId = nav.currentPageId,
+            onOpenSettings = { nav.action("settings") },
+            onClose = { nav.aiPanelOpen = false },
+            onExpand = {
+                // `#btnChatExpand`: der Chat zieht in einen eigenen Tab, das Panel beginnt neu.
+                val id = ai.chatId.value
+                ai.newChat(reveal = false)
+                nav.aiPanelOpen = false
+                if (id.isEmpty()) nav.openNewChatTab() else nav.openNewTab(ChatRoute(id))
+            },
+            modifier = m,
+        )
+    }
     Box(Modifier.fillMaxSize().onPreviewKeyEvent { deskShortcut(it, nav, current) }) {
         // Jede Spalte malt ihre Fläche bis an den Rand (auch unter Kamera-Loch/Notch im Querformat) und
         // rückt nur ihren Inhalt aus den Systembereichen heraus.
         val safe = WindowInsets.safeDrawing
         // Kompakt (`body.density-compact`, Standard): Spalten randlos bis an die Kante, getrennt durch Linien.
         // Komfortabel: dunkler App-Hintergrund, Spalten als abgerundete Karten mit gleichem Rand und Abstand
-        // (`--app-gap` in layout.css); der Rand wächst nur, wo Systemleisten oder Kamera-Loch mehr verlangen.
+        // (`--app-gap` in layout.css); der Rand wächst nur, wo Systemleisten oder Tastatur mehr verlangen. Unter
+        // dem Kamera-Loch läuft die Karte durch, sonst bliebe daneben ein leerer Streifen über die ganze Seite.
         val compact = Impala.appearance.compact
         val gap = if (compact) 0.dp else AppGap
         val sidebarSlide = rememberDeskSlide(sidebarOpen, gap)
-        val aiSlide = rememberDeskSlide(nav.aiPanelOpen, gap)
+        val aiSlide = rememberDeskSlide(aiDocked, gap)
         val card = RoundedCornerShape(Radius.lg)
         fun Modifier.column(color: Color, sides: WindowInsetsSides) =
-            if (compact) background(color).windowInsetsPadding(safe.only(sides))
-            else clip(card).border(1.dp, c.edgeSoft, card).background(color)
+            (if (compact) background(color) else clip(card).border(1.dp, c.edgeSoft, card).background(color))
+                .windowInsetsPadding(safe.only(sides))
         // Kompakt: Hintergrund hinter den Trennlinien, sonst scheint durch die halbtransparente Linie das helle Fenster.
         val outer = if (compact) Modifier.fillMaxSize().background(c.panel)
-        else Modifier.fillMaxSize().background(c.bg0).windowInsetsPadding(safe.union(WindowInsets(AppGap, AppGap, AppGap, AppGap)))
+        else Modifier.fillMaxSize().background(c.bg0).windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.ime).union(WindowInsets(AppGap, AppGap, AppGap, AppGap)))
         Row(outer, horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else AppGap)) {
             val standard = if (compact) SidebarWidth else SidebarWidthComfortable
             val width = dragWidth ?: savedWidth.takeIf { it > 0 }?.dp ?: standard
@@ -164,10 +195,22 @@ fun DeskShell(
                     )
                 }
             }
-            var sides = WindowInsetsSides.Vertical
-            if (!sidebarOpen) sides += WindowInsetsSides.Start
-            if (!nav.aiPanelOpen) sides += WindowInsetsSides.End
-            val toggleSidebar = { scope.launch { prefs.setSidebarCollapsed(sidebarOpen) }; Unit }
+            fun outerSides(base: WindowInsetsSides): WindowInsetsSides {
+                var sides = base
+                if (!sidebarOpen) sides += WindowInsetsSides.Start
+                if (!aiDocked) sides += WindowInsetsSides.End
+                return sides
+            }
+            val sides = outerSides(WindowInsetsSides.Vertical)
+            val toggleSidebar = {
+                when {
+                    narrow -> drawer = !drawer
+                    // Die Seitenleiste ist nur dem KI-Panel gewichen: ☰ holt sie zurück.
+                    sidebarYields -> { nav.aiPanelOpen = false; scope.launch { prefs.setSidebarCollapsed(false) } }
+                    else -> scope.launch { prefs.setSidebarCollapsed(sidebarOpen) }
+                }
+                Unit
+            }
             // Tabs in der Seitenleiste: in Notiz und Heft keine eigene Leiste, ☰ ‹ › sitzen im Kopf der Seite.
             val pageOnly = tabsInSidebar && current is PageRoute
             val reiter = tabStyle == TabStyle.REITER && !compact && !tabsInSidebar && !pageOnly
@@ -177,9 +220,10 @@ fun DeskShell(
                     DeskTabBar(
                         store, nav, canGoBack, tabsInSidebar = false, reiter = true,
                         onToggleSidebar = toggleSidebar,
-                        modifier = Modifier.zIndex(1f).offset(y = 1.dp),
+                        modifier = Modifier.zIndex(1f).offset(y = 1.dp).windowInsetsPadding(safe.only(outerSides(WindowInsetsSides.Top))),
                     )
-                    Column(Modifier.weight(1f).fillMaxWidth().column(c.panel, sides)) {
+                    // Oben hat die Tab-Leiste das Kamera-Loch schon ausgespart; der Inhalt darf es nicht noch einmal tun.
+                    Column(Modifier.weight(1f).fillMaxWidth().consumeWindowInsets(safe.only(WindowInsetsSides.Top)).column(c.panel, outerSides(WindowInsetsSides.Bottom))) {
                         CompositionLocalProvider(LocalDeskNav provides navButtons) { content(Modifier.weight(1f)) }
                     }
                 }
@@ -192,20 +236,7 @@ fun DeskShell(
             if (aiSlide.shown) with(aiSlide) {
                 Row(Modifier.fillMaxHeight().slidePanel(fromStart = false).column(c.panel, WindowInsetsSides.End + WindowInsetsSides.Vertical)) {
                     if (compact) VerticalDivider(color = c.edgeSoft)
-                    DeskAiPanel(
-                        ai = ai,
-                        activePageId = nav.currentPageId,
-                        onOpenSettings = { nav.action("settings") },
-                        onClose = { nav.aiPanelOpen = false },
-                        onExpand = {
-                            // `#btnChatExpand`: der Chat zieht in einen eigenen Tab, das Panel beginnt neu.
-                            val id = ai.chatId.value
-                            ai.newChat(reveal = false)
-                            nav.aiPanelOpen = false
-                            if (id.isEmpty()) nav.openNewChatTab() else nav.openNewTab(ChatRoute(id))
-                        },
-                        modifier = Modifier.width(AiPanelWidth),
-                    )
+                    aiPanel(Modifier.width(AiPanelWidth))
                 }
             }
         }
@@ -220,6 +251,17 @@ fun DeskShell(
                     .clickable(onClickLabel = "KI öffnen", role = Role.Button) { nav.aiPanelOpen = true },
                 contentAlignment = Alignment.Center,
             ) { Icon(painterResource(R.drawable.ic_i_sparkles), "KI öffnen", Modifier.size(18.dp), tint = c.text) }
+        }
+        if (narrow) {
+            DeskOverlay(drawer, fromStart = true, onClose = { drawer = false }) {
+                DeskSidebar(
+                    store, nav, current, ai, tabsInSidebar,
+                    Modifier.background(c.sidebar).windowInsetsPadding(safe.only(WindowInsetsSides.Start + WindowInsetsSides.Vertical)).width(DrawerWidth),
+                )
+            }
+            DeskOverlay(nav.aiPanelOpen, fromStart = false, onClose = { nav.aiPanelOpen = false }) {
+                aiPanel(Modifier.background(c.panel).windowInsetsPadding(safe).fillMaxWidth())
+            }
         }
         nav.settingsSection?.let { section ->
             SettingsDialog(
@@ -301,7 +343,7 @@ private fun DeskSession(store: ImpalaStore, nav: ShellNav, prefs: DevicePrefs) {
 }
 
 /**
- * Tastenkürzel am Tablet mit Tastatur (shortcuts.js): Strg/Cmd+K öffnet und schließt die Suche,
+ * Tastenkürzel mit Tastatur (shortcuts.js): Strg/Cmd+K öffnet und schließt die Suche,
  * Escape schließt die Suche bzw. das KI-Panel. Menüs und Dialoge schließen ihr Escape selbst.
  */
 private fun deskShortcut(e: KeyEvent, nav: ShellNav, current: NavKey): Boolean {

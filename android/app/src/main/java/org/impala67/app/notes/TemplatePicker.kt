@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -25,13 +23,11 @@ import uniffi.impala_ffi.PageSummary
 
 /**
  * „Neu anlegen“ (`openTemplatePicker` in web/render.js): Notion-Seite, GoodNotes-Heft oder eine als
- * Vorlage markierte Seite. Telefon: Bottom-Sheet, Tablet: Dialog.
+ * Vorlage markierte Seite.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NewPageDialog(
     store: ImpalaStore,
-    desk: Boolean,
     onPick: (heft: Boolean) -> Unit,
     onTemplate: (PageSummary) -> Unit,
     onDismiss: () -> Unit,
@@ -39,20 +35,12 @@ fun NewPageDialog(
     val templates by produceState(emptyList<PageSummary>()) {
         value = store.write { core -> core.recentPages(UInt.MAX_VALUE).filter { it.isTemplate } }
     }
-    if (desk) {
-        AlertDialog(
-            onDismissRequest = onDismiss,
-            title = { Text("Neu anlegen") },
-            text = { NewPageChoices(templates, onPick, onTemplate) },
-            confirmButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
-        )
-    } else {
-        ModalBottomSheet(onDismissRequest = onDismiss) {
-            Text("Neu anlegen", Modifier.padding(horizontal = Space.s4, vertical = Space.s2))
-            NewPageChoices(templates, onPick, onTemplate)
-            TextButton(onClick = onDismiss, modifier = Modifier.padding(horizontal = Space.s4, vertical = Space.s2)) { Text("Abbrechen") }
-        }
-    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Neu anlegen") },
+        text = { NewPageChoices(templates, onPick, onTemplate) },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Abbrechen") } },
+    )
 }
 
 /** Die beiden Typen mit den Beschreibungen der PWA, darunter die Vorlagen. */

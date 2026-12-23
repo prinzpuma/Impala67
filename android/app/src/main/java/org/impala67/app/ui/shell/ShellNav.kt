@@ -26,33 +26,26 @@ class ShellNav(
     private val store: ImpalaStore,
     private val snackbar: SnackbarHostState,
 ) {
-    /** Heft offen: Telefon-Shell ohne Leisten (Heft bringt eigene Kopfzeile mit); [desk] behält Leisten, blendet nur den KI-Knopf aus. */
+    /** Heft oder PDF im Vollbild: der schwebende KI-Knopf ist ausgeblendet. */
     var immersive by mutableStateOf(false)
 
-    /** Tablet-Layout wie die PWA am Desktop/iPad: Seitenleiste, Tab-Leiste, KI-Panel (`ui/desk/`). */
-    var desk by mutableStateOf(false)
-
-    /** KI-Panel rechts offen (nur [desk]; in der PWA `body:not(.panel-collapsed)`), startet zu. */
+    /** KI-Panel rechts offen (in der PWA `body:not(.panel-collapsed)`), startet zu. */
     var aiPanelOpen by mutableStateOf(false)
 
-    /** Einstellungsfenster offen (nur [desk], wie `.settings-modal-v2`): gewählter Bereich, null = zu. */
+    /** Einstellungsfenster offen (wie `.settings-modal-v2`): gewählter Bereich, leer = Übersicht, null = zu. */
     var settingsSection by mutableStateOf<String?>(null)
 
-    /** Einstellungen öffnen: auf dem Tablet als Fenster, auf dem Telefon als Liste (+ Bereich). */
-    fun openSettings(section: String? = null) {
-        if (desk) { settingsSection = section ?: "general"; return }
-        open(SettingsRoute)
-        if (section != null) open(SettingsSectionRoute(section))
-    }
+    /** Einstellungsfenster öffnen, ohne [section] mit der Übersicht. */
+    fun openSettings(section: String? = null) { settingsSection = section.orEmpty() }
 
-    /** Offene Tabs (nur [desk]; in der PWA `S.tabs`): Seiten-IDs, `chat:<id>`. Karteikarten sind wie die Bibliothek eine Ansicht ohne Tab. */
+    /** Offene Tabs (in der PWA `S.tabs`): Seiten-IDs, `chat:<id>`. Karteikarten sind wie die Bibliothek eine Ansicht ohne Tab. */
     val tabs = mutableStateListOf<String>()
 
     /** Mit „Zurück“ verlassene Ziele für „Vor“ (`S.navHistory` hinter `S.navIndex`); neue Navigation leert sie. */
     private val forwardStack = mutableStateListOf<NavKey>()
     val canGoForward: Boolean get() = forwardStack.isNotEmpty()
 
-    /** Tabspezifischer Verlauf im Tablet-Modus (`desk`): je Tab ein eigener Zurück/Vor-Stapel mit Home am Boden. */
+    /** Tabspezifischer Verlauf: je Tab ein eigener Zurück/Vor-Stapel mit Home am Boden. */
     private data class TabHistory(val back: MutableList<NavKey>, val forward: MutableList<NavKey>)
     private val tabHistories = mutableMapOf<String, TabHistory>()
     private var activeSlot: String? = null
@@ -92,11 +85,6 @@ class ShellNav(
 
     fun open(key: NavKey) {
         if (backStack.lastOrNull() == key) return
-        if (!desk) {
-            forwardStack.clear()
-            backStack.add(key)
-            return
-        }
         val targetTab = tabKey(key)
         if (targetTab == null) {
             if (key == SearchRoute) {
@@ -171,7 +159,6 @@ class ShellNav(
 
     /** Ziel mit eigenem Tab ([tabKey]) in einem neuen Tab öffnen. */
     fun openNewTab(key: NavKey) {
-        if (!desk) { open(key); return }
         val tab = tabKey(key) ?: run { open(key); return }
         saveActiveSlot()
         if (tab !in tabs) {
@@ -189,7 +176,6 @@ class ShellNav(
 
     /** Tab antippen: in seinen eigenen Verlauf wechseln. */
     fun openTab(tab: String) {
-        if (!desk) { open(tabRoute(tab)); return }
         if (activeSlot == tab && currentTab == tab) return
         saveActiveSlot()
         if (tab !in tabs) {
@@ -280,7 +266,7 @@ class ShellNav(
 
     private fun adoptTab(leaving: String?) {
         val now = currentTab ?: return
-        if (!desk || now in tabs) return
+        if (now in tabs) return
         val slot = leaving ?: activeSlot
         val i = slot?.let(tabs::indexOf) ?: -1
         if (i >= 0) {
@@ -294,7 +280,7 @@ class ShellNav(
 
     /** Hauptbereich wechseln: Start bleibt unten liegen, damit „Zurück“ immer dort endet. */
     fun go(top: TopLevel) {
-        if (desk) saveActiveSlot()
+        saveActiveSlot()
         activeSlot = null
         forwardStack.clear()
         backStack.clear()
@@ -358,7 +344,7 @@ class ShellNav(
         }
     }
 
-    /** Aktionen aus „Mehr“ und Suche (IDs wie in der PWA). */
+    /** Aktionen aus Seitenleiste und Suche (IDs wie in der PWA). */
     fun action(id: String) = when (id) {
         "settings" -> openSettings()
         "sync" -> openSettings("sync")
@@ -403,7 +389,7 @@ fun tabKey(key: NavKey): String? = when (key) {
 }
 
 // funktion: shell.ansichten-ohne-tab
-/** Eigenständige Ansichten ohne Tab-Chip, die im Tablet-Modus einen neuen Pfad ab Home beginnen. */
+/** Eigenständige Ansichten ohne Tab-Chip, die einen neuen Pfad ab Home beginnen. */
 private fun isStandaloneView(key: NavKey): Boolean = when (key) {
     LibraryRoute, TrashRoute, ArchiveRoute, GraphRoute, DailyRoute,
     StudyRoute, is ReviewRoute, is CardBrowserRoute, is StatsRoute, CardArchiveRoute -> true

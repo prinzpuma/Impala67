@@ -82,6 +82,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.LocalAppearance
+import org.impala67.app.ui.desk.isNarrowWindow
 import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.TextSize
 import kotlin.math.ceil
@@ -93,11 +94,15 @@ import kotlin.math.roundToInt
 /** Lücke unter jeder Seite (PWA 24 px), darin „Seite N“. */
 private val PAGE_GAP = 24.dp
 
-/** Oberkante der ersten Seite auf dem Tablet: knapp unter der Leiste, die leicht übersteht (PWA). */
-private val DESK_TOP = 52.dp
+/** Oberkante der ersten Seite: knapp unter der Leiste, die leicht übersteht (PWA). */
+private val TOP = 52.dp
 
-/** Auf dem Telefon liegt die Werkzeugleiste über dem Heft unter der Kopfzeile. */
-private val PHONE_TOP = 64.dp
+/** Im schmalen Fenster liegt die Werkzeugleiste unter den Ecken-Knöpfen in einer zweiten Reihe. */
+private val NARROW_TOP = 104.dp
+
+/** Unter dieser Höhe (Telefon quer) richtet sich die Seite nach der Breite, höchstens [SHORT_PAGE_W]. */
+private val SHORT_H = 440.dp
+private val SHORT_PAGE_W = 560.dp
 
 /** Schlüssel des Eintrags „Neue Seite“ am Ende der Liste. */
 private const val ADD_KEY = "heft-add-end"
@@ -270,7 +275,6 @@ fun HeftViewport(
     vm: HeftViewModel,
     pages: List<String>,
     camera: HeftCamera,
-    desk: Boolean,
     onAddPage: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -313,10 +317,13 @@ fun HeftViewport(
         val margin = with(density) { 16.dp.roundToPx() }.toFloat()
         // Passbreite wie fitScale in heft-viewport.js: die ganze Seite sichtbar, oben Platz für die
         // schwebende Leiste, unten für die Seitenzahl.
-        val top = if (desk) DESK_TOP else PHONE_TOP
-        val bottom = if (desk) 72.dp else 96.dp
+        val narrow = isNarrowWindow()
+        val top = if (narrow) NARROW_TOP else TOP
+        val bottom = 72.dp
         val fitH = steadyH - with(density) { (top + 40.dp).toPx() }
-        val baseW = max(1f, floor(min(viewW - 2 * margin, fitH * HeftPage.RATIO)))
+        // Telefon quer: Ganz in die Höhe gepasst wäre die Seite winzig. Dort zählt die Breite, senkrecht wird geblättert.
+        val fitW = if (steadyH < with(density) { SHORT_H.toPx() }) with(density) { SHORT_PAGE_W.toPx() } else fitH * HeftPage.RATIO
+        val baseW = max(1f, floor(min(viewW - 2 * margin, fitW)))
         val colW = baseW + 2 * margin
         // Höhe je Seite aus einem Kern-Aufruf (alle Seiten), nicht aus den geladenen Seiten.
         val heights by vm.pageHeights.collectAsState()
@@ -340,9 +347,9 @@ fun HeftViewport(
             transform = { c, pan, zoom -> flingJob[0]?.cancel(); camera.transform(c, pan, zoom) },
             transformEnd = camera::settle,
             doubleTap = { zoomTo(it) },
-            undo = { if (!vm.reading) vm.undo() },
-            redo = { if (!vm.reading) vm.redo() },
-            fingerFree = { vm.reading || vm.tools.onlyPen },
+            undo = { vm.undo() },
+            redo = { vm.redo() },
+            fingerFree = { vm.tools.onlyPen },
         ))
         val ghostTouch = remember { MutableInteractionSource() }
         val ghostW = min(baseW, with(density) { 360.dp.roundToPx() }.toFloat())
@@ -357,7 +364,7 @@ fun HeftViewport(
                 .heftGestures(gestures)
                 .heftFingerPicks(targets, camera) {
                     // Nur wenn der Finger blättert; zeichnet er, erkennt `PageInput` das Halten.
-                    vm.tools.onlyPen && !vm.reading && vm.tools.tool != HeftTool.LASSO && vm.tools.tool != HeftTool.LASER
+                    vm.tools.onlyPen && vm.tools.tool != HeftTool.LASSO && vm.tools.tool != HeftTool.LASER
                 }
                 .heftWheel(wheelStep) { camera.pan(it) },
         ) {
@@ -408,12 +415,12 @@ fun HeftViewport(
             // `InProgressStrokesView` beim nächsten Strich exakt auf der neuen Position liegt.
             val orientation = LocalConfiguration.current.orientation
             val displayRotation = LocalView.current.display?.rotation ?: 0
-            key(desk, orientation, displayRotation, viewOrigin) {
+            key(narrow, orientation, displayRotation, viewOrigin) {
                 val input = remember { arrayOfNulls<PageInput>(1) }
                 AndroidView(
                     factory = { ctx ->
                         InProgressStrokesView(ctx).also { view ->
-                            val pageInput = PageInput(view, host, currentTools = { vm.tools }, isReading = { vm.reading })
+                            val pageInput = PageInput(view, host, currentTools = { vm.tools })
                             input[0] = pageInput
                             view.setOnTouchListener { _, ev -> pageInput.onTouch(ev) }
                             view.setOnHoverListener { _, ev -> pageInput.onHover(ev) }

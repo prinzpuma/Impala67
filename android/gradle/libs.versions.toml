@@ -9,7 +9,6 @@ kotlin = "2.4.21"
 coroutines = "1.11.0"
 compose-bom = "2026.09.00"
 material3 = "1.5.0-beta02"
-material3-adaptive = "1.3.0"
 navigation3 = "1.2.0"
 lifecycle = "2.11.0"
 activity = "1.13.0"
@@ -52,10 +51,6 @@ compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview"
 compose-foundation = { module = "androidx.compose.foundation:foundation" }
 # Über die BOM hinweg erzwungen (Expressive): Version steht hier, nicht in der BOM.
 compose-material3 = { module = "androidx.compose.material3:material3", version.ref = "material3" }
-compose-material3-navigation-suite = { module = "androidx.compose.material3:material3-adaptive-navigation-suite", version.ref = "material3" }
-compose-material3-adaptive = { module = "androidx.compose.material3.adaptive:adaptive", version.ref = "material3-adaptive" }
-compose-material3-adaptive-layout = { module = "androidx.compose.material3.adaptive:adaptive-layout", version.ref = "material3-adaptive" }
-compose-material3-adaptive-navigation3 = { module = "androidx.compose.material3.adaptive:adaptive-navigation3", version.ref = "material3-adaptive" }
 
 navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
 navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
@@ -85,7 +80,7 @@ play-services-code-scanner = { module = "com.google.android.gms:play-services-co
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 
 [bundles]
-compose = ["compose-ui", "compose-ui-tooling-preview", "compose-foundation", "compose-material3", "compose-material3-navigation-suite", "compose-material3-adaptive", "compose-material3-adaptive-layout", "compose-material3-adaptive-navigation3"]
+compose = ["compose-ui", "compose-ui-tooling-preview", "compose-foundation", "compose-material3"]
 ink = ["androidx-ink-authoring", "androidx-ink-authoring-compose", "androidx-ink-brush", "androidx-ink-geometry", "androidx-ink-rendering", "androidx-ink-strokes", "androidx-graphics-core"]
 navigation3 = ["navigation3-runtime", "navigation3-ui", "androidx-lifecycle-viewmodel-compose", "androidx-lifecycle-viewmodel-navigation3"]
 

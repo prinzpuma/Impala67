@@ -11,8 +11,8 @@ Lücken zur PWA: `docs/PARITAET.md`. Frühere Status-Tabellen: Git-Historie dies
 ## 1. Regeln (für Menschen und Subagents)
 
 1. **Aussehen und Verhalten übernehmen – nicht die Web-Struktur.** Vor dem Schreiben das Web-Modul,
-   sein CSS und die laufende PWA ansehen (Dev-Server `impala67-test`, Port 8011, breit). Die PWA hat keine eigene Handy-Oberfläche mehr;
-   für die Telefon-Ansicht ist die Android-App selbst maßgeblich (die alte PWA-Handy-UI `web/mobile*.js` steht nur noch in der Git-Historie).
+   sein CSS und die laufende PWA ansehen (Dev-Server `impala67-test`, Port 8011, breit). Weder PWA noch
+   Android-App haben eine eigene Handy-Oberfläche; hochkant gilt dasselbe Layout mit Überlagerungen (§ 5).
    Kein `render()`-Nachbau, keine Klick-Delegation über `data-*`, keine HTML-Strings, kein globales `S`.
 2. **Native Bausteine statt Eigenbau.** Erst in Material 3 (1.5, Expressive), Navigation 3, androidx und
    ML Kit suchen (siehe Tabelle unten). Eigene Composables nur für das, was es dort nicht gibt.
@@ -40,15 +40,14 @@ org.impala67.app
 ├─ ImpalaApp.kt, MainActivity.kt   Kern öffnen, Single Activity, Edge-to-Edge, Splash
 ├─ core/ImpalaStore.kt             query / write / dispatch + Touches (Änderungsgruppen)
 ├─ ui/theme, ui/components         Tokens (CSS-Variablen), Theme, PanelCard, TintButton, riseIn …
-├─ ui/shell                        Telefon-Shell (NavigationSuiteScaffold + NavDisplay), Routes, ShellNav
-├─ ui/desk                         Tablet-Layout wie die PWA (Seitenleiste, Tabs, KI-Panel)
-├─ home, notes, editor, heft, library, study, ai, graph, notebook, daily, search, settings, sync, share, more, diag
+├─ ui/shell                        AppShell (NavDisplay), Routes, ShellNav
+├─ ui/desk                         Layout der PWA für alle Geräte (Seitenleiste, Tabs, KI-Panel)
+├─ home, notes, editor, heft, library, study, ai, graph, notebook, daily, search, settings, sync, share, diag
 └─ settings/DevicePrefs            Geräte-Einstellungen (DataStore; in der PWA: localStorage)
 ```
 
 **Navigation:** Ziele sind `@Serializable`-`NavKey`s in `ui/shell/Routes.kt`. Ein neuer Bildschirm =
-Route + `entry<…>` in `AppShell`. Listen bekommen `ListDetailSceneStrategy.listPane()`, Details
-`detailPane()` – auf breiten Bildschirmen stehen sie dann nebeneinander. Zurück und die vorausschauende
+Route + `entry<…>` in `ui/shell/Destinations.kt`. Zurück und die vorausschauende
 Geste macht `NavDisplay`. Dialoge/Sheets: `ModalBottomSheet`, `AlertDialog`; Menüs: `DropdownMenu`.
 
 ## 3. Aussehen: CSS → Kotlin
@@ -85,13 +84,15 @@ Standard-Komponenten von selbst passen.
 
 ## 5. Plattformanpassungen (bewusst anders als die PWA)
 
-- **Telefon hochkant** (< 840 dp): Top-App-Bar mit Titel, Suche und KI; Navigationsleiste unten (wie das frühere Mobil-Dock
-  der PWA), „+“ als mittlerer Leisteneintrag (Sheet).
-- **Tablet** (≥ 840 dp, Telefon quer ab 600 dp; `ui/desk/`): Layout der PWA am Desktop/iPad – links Seitenleiste (Pillen Home ·
+- **Ein Layout für alle Geräte** (`ui/desk/`): wie die PWA am Desktop/iPad – links Seitenleiste (Pillen Home ·
   Chat · Karten · Suche, Seitenbaum mit Favoriten und Arbeitsbereichen, unten Wissensgraph,
   Bibliothek, Papierkorb, Einstellungen), in der Mitte Tab-Leiste + Inhalt, rechts das
   einklappbare KI-Panel (Sparkles-Knopf unten rechts). Keine Navigationsschiene, keine Top-App-Bar.
   Offene Punkte stehen als `TODO(desk)` im Code.
+- **Schmales Fenster** (< 600 dp, Telefon hochkant; `isNarrowWindow`): dasselbe Layout, aber Seitenleiste (☰) und KI-Panel
+  gleiten über den Inhalt (`DeskOverlay`), im Heft stehen die Werkzeuge in einer zweiten Reihe, die Einstellungen
+  zeigen erst die Bereiche, dann die Seite. Keine eigenen Funktionen nur dort.
+- **Kamera-Loch**: Flächen laufen bis an den Rand durch, nur ihr Inhalt rückt ein (`DeskShell`, `column`).
 - Hover-Zustände entfallen (Touch); Ripple + Formwechsel beim Drücken.
 - Meldungen (`U.toast`) als Snackbar.
 
