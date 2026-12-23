@@ -57,17 +57,18 @@ extension Calendar {
 
 /// ISO-Zeitpunkte wie `toISOString()` der PWA (mit Millisekunden, UTC).
 enum ISODate {
-    static func parse(_ iso: String) -> Date? {
+    // Einmal anlegen: Ein Formatter kostet weit mehr als das Umwandeln, und Listen rufen das je Zeile auf.
+    // `ISO8601DateFormatter` ist threadsicher, solange sich seine Optionen nicht ändern.
+    nonisolated(unsafe) private static let millis: ISO8601DateFormatter = {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
-    }
+        return f
+    }()
+    nonisolated(unsafe) private static let seconds = ISO8601DateFormatter()
 
-    static func string(_ date: Date = .now) -> String {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f.string(from: date)
-    }
+    static func parse(_ iso: String) -> Date? { millis.date(from: iso) ?? seconds.date(from: iso) }
+
+    static func string(_ date: Date = .now) -> String { millis.string(from: date) }
 
     /// Heutiger Tag als `JJJJ-MM-TT` (lokal, wie `today()` in home-article.js).
     static func today(_ date: Date = .now) -> String {
@@ -131,12 +132,26 @@ final class LearningTracker {
     /// Der KI-Knopf unten rechts ist sichtbar (setzt `AiOrbButton`): Tier weicht aus, Plakette zieht hinein.
     var orbShown = false
     @ObservationIgnored private var current: Session?
+    /// Sichtbare Ansichten, die zuletzt geöffnete hinten: Sie wird gemessen, danach wieder die davor.
+    @ObservationIgnored private var visible: [(owner: UUID, ctx: LearnContext)] = []
     @ObservationIgnored private var lastActivity = Date()
     @ObservationIgnored private weak var core: ImpalaCore?
     @ObservationIgnored private var animalLeave: Task<Void, Never>?
 
+    /// Ansicht `owner` erscheint oder zeigt etwas anderes.
+    func open(_ ctx: LearnContext, owner: UUID, core: ImpalaCore) {
+        visible.removeAll { $0.owner == owner }
+        visible.append((owner, ctx))
+        start(ctx, core: core)
+    }
+
+    /// App wieder im Vordergrund: die zuletzt geöffnete Ansicht weiter messen.
+    func resume(core: ImpalaCore) {
+        if let last = visible.last { start(last.ctx, core: core) }
+    }
+
     /// Abschnitt öffnen oder fortsetzen (`openSegment`).
-    func open(_ ctx: LearnContext, core: ImpalaCore) {
+    private func start(_ ctx: LearnContext, core: ImpalaCore) {
         self.core = core
         lastActivity = Date()
         idle = false
@@ -174,7 +189,7 @@ final class LearningTracker {
         lastActivity = Date()
         guard idle, let ctx = current?.ctx, let core else { return }
         let wasShowing = showsAnimal
-        open(ctx, core: core)
+        start(ctx, core: core)
         guard wasShowing else { return }
         showsAnimal = true
         animalLeave = Task { [weak self] in
@@ -203,8 +218,17 @@ final class LearningTracker {
         idle = true
     }
 
-    /// Ansicht verlassen: pausieren, ohne nachzufragen.
-    func leave() {
+    /// Ansicht `owner` verlassen. Beim Seitenwechsel verschwindet die alte Ansicht erst nach dem Überblenden,
+    /// also nach dem Öffnen der neuen: Deren Messung läuft dann weiter.
+    func leave(owner: UUID) {
+        let wasLast = visible.last?.owner == owner
+        visible.removeAll { $0.owner == owner }
+        guard wasLast else { return }
+        if let last = visible.last, let core { start(last.ctx, core: core) } else { suspend() }
+    }
+
+    /// App im Hintergrund oder nichts mehr zu messen: pausieren, ohne nachzufragen.
+    func suspend() {
         pause()
         idle = false
         hideAnimal()
@@ -232,6 +256,7 @@ private struct LearningTimeModifier: ViewModifier {
     let ctx: LearnContext
     @Environment(ImpalaStore.self) private var store
     @Environment(\.scenePhase) private var phase
+    @State private var owner = UUID()
     private var tracker: LearningTracker { .shared }
 
     func body(content: Content) -> some View {
@@ -244,11 +269,11 @@ private struct LearningTimeModifier: ViewModifier {
                 }
             }
             .animation(.spring(duration: 0.4, bounce: 0.2), value: tracker.showsAnimal)
-            .onAppear { tracker.open(ctx, core: store.core) }
-            .onDisappear { tracker.leave() }
-            .onChange(of: ctx) { tracker.open(ctx, core: store.core) }
+            .onAppear { tracker.open(ctx, owner: owner, core: store.core) }
+            .onDisappear { tracker.leave(owner: owner) }
+            .onChange(of: ctx) { tracker.open(ctx, owner: owner, core: store.core) }
             .onChange(of: phase) { _, p in
-                if p == .active { tracker.open(ctx, core: store.core) } else { tracker.leave() }
+                if p == .active { tracker.resume(core: store.core) } else { tracker.suspend() }
             }
             // Bewertungen (auch per Tastatur) ändern Karten: zählt als Eingabe.
             .onChange(of: store.cardsRevision) { tracker.poke() }
