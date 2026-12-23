@@ -543,7 +543,9 @@ private struct FileCard: View {
     var body: some View {
         LinkCard(icon: "paperclip", label: name.isEmpty ? "Datei" : name) {
             guard let id = blobId(src), let file = attempt("file", { try store.core.file(id: id) }) ?? nil else { return }
-            let url = FileManager.default.temporaryDirectory.appending(path: name.isEmpty ? (file.name.isEmpty ? "Datei" : file.name) : name)
+            // Namen mit „/“ ergäben sonst einen Ordner, den es nicht gibt: Die Datei ließe sich nicht öffnen.
+            let fileName = safeFileName(title: name.isEmpty ? file.name : name, fallback: "Datei")
+            let url = FileManager.default.temporaryDirectory.appending(path: fileName)
             if (try? file.bytes.write(to: url)) != nil { preview = url }
         }
         .quickLookPreview($preview)

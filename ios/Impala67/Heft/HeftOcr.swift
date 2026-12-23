@@ -24,7 +24,8 @@ enum HeftOcr {
     @MainActor private static var bgRun = 0
 
     /// Text im Bild, Zeilen von oben nach unten; leer, wenn nichts erkannt wurde.
-    static func recognize(_ image: CGImage) async -> String {
+    /// `nil`: Vision ist gescheitert (z. B. App im Hintergrund) – dann nichts speichern, sonst gälte die Seite als gelesen.
+    static func recognize(_ image: CGImage) async -> String? {
         await Task.detached(priority: .utility) {
             let request = VNRecognizeTextRequest()
             request.recognitionLevel = .accurate
@@ -33,7 +34,7 @@ enum HeftOcr {
             do {
                 try VNImageRequestHandler(cgImage: image).perform([request])
             } catch {
-                return ""
+                return nil
             }
             let lines = (request.results ?? [])
                 .sorted { $0.boundingBox.maxY > $1.boundingBox.maxY }
@@ -81,8 +82,8 @@ enum HeftOcr {
         // Arbeitsblatt) in einem Durchgang; der Kern speichert beides zusammen.
         var strokeText = ""
         if !page.strokes.isEmpty {
-            guard let cg = renderStrokes(page.strokes) else { return }
-            strokeText = await recognize(cg)
+            guard let cg = renderStrokes(page.strokes), let text = await recognize(cg) else { return }
+            strokeText = text
         }
         let backgroundText = await readBackground(core: core, pageId: pageId, page: page)
         guard !Task.isCancelled else { return }
