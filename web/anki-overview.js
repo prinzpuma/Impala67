@@ -1,174 +1,148 @@
 "use strict";
-// anki-overview.js — Karteikarten-Übersicht (Tab „Stapel“) und Stapelbaum der Seitenleiste.
+// anki-overview.js — Startseite der Karteikarten (Tag, Diagramm, Stapel) und Stapelbaum der Seitenleiste.
 // Alle Zahlen kommen fertig aus dem Rust-Kern (STATE.cardsOverview, impala-model overview.rs);
-// hier entsteht nur Markup. Klicks: app-click-anki.js, Styles: css/anki.css.
-import { ankiSec } from "./anki-stats.js";
+// hier entsteht nur Markup. Klicks: app-click-anki.js, Diagramm: anki-diagram.js, Styles: css/anki.css.
+import { diagramHtml } from "./anki-diagram.js";
 import { COLLAPSE } from "./collapse.js";
-import { icon, lead } from "./icons.js";
+import { icon } from "./icons.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
 import { S, STATE } from "./state.js";
 import { UI } from "./ui.js";
 import { U } from "./util.js";
 
 const esc = (s) => U.esc(s);
-const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
-const cards = (n) => plural(n, "Karte", "Karten");
-const nextDay = (days) => (!days ? "" : days === 1 ? "morgen" : "in " + days + " Tagen");
+export const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+export const cardsText = (n) => plural(n, "Karte", "Karten");
+export const nextDay = (days) => (!days ? "" : days === 1 ? "morgen" : "in " + days + " Tagen");
+export const minutesText = (n) => "etwa " + plural(n, "Minute", "Minuten");
 
-const overview = () => STATE.cardsOverview(STATE.activeDeckNames().filter((n) => COLLAPSE.isCollapsed("deck:" + n)));
+// „Lernen“ mit den weiteren Lernarten daneben; deck leer = alle Stapel. Ohne offene Karten bleibt nur das Üben.
+export function studyButton(deck, open, learned, total) {
+	if (!total) return "";
+	const name = deck || "";
+	return '<div class="kk-go' + (open ? "" : " is-rest") + '">' + (open ? '<button type="button" data-ankistudy="' + esc(name) + '">Lernen</button>' : "") +
+		'<details class="anki-new"><summary aria-label="Weitere Lernarten" title="Weitere Lernarten">' + (open ? "" : "Üben") + icon("chevron-down") + "</summary>" + UI.menu([
+			open && { label: "Mit eigenen Worten", desc: "Erst erklären, dann prüft die KI", icon: "explain", attrs: { "data-ankistudy": name, "data-ankifeyn": "1" } },
+			learned && { label: "Heute Gelerntes", desc: cardsText(learned) + " noch einmal", icon: "rotate", attrs: { "data-deckstudyrepeat": name } },
+			{ label: "Alle Karten", desc: cardsText(total) + ", egal wann sie dran sind", icon: "cards", attrs: { "data-deckstudyall": name } },
+		], { cls: "anki-new-menu" }) + "</details></div>";
+}
 
-// Kenntnisstand eines Stapels bzw. Tagesstand: [Klasse, Bezeichnung, Anzahl]
-const stockParts = (d) => [
-	["st-sicher", "sicher", d.stockMature],
-	["st-wiederholen", "im Aufbau", d.stockYoung],
-	["st-lernen", "in Lernschritten", d.stockLearning],
-	["st-neu", "neu", d.stockNew],
-];
-const dayParts = (t) => [
-	["st-sicher", "gelernt", t.learned],
-	["st-wiederholen", "wiederholen", t.review],
-	["st-lernen", t.learn === 1 ? "Lernschritt" : "Lernschritte", t.learn],
-	["st-neu", "neu", t.new],
-];
-const segments = (parts) => parts.filter((p) => p[2]).map(([cls, , n]) => '<i class="' + cls + '" style="flex-grow:' + n + '"></i>').join("");
-const partsText = (parts) => parts.filter((p) => p[2]).map(([, label, n]) => n + " " + label).join(" · ");
-
-// ---------- Heute: ein Satz, der Tag als Balken, Lernen starten ----------
-const learnBtn = (label, attrs, opts = {}) => UI.button(label, { ...opts, attrs: { "data-ankistudy": "", ...attrs } });
-
-function todayText(t, hasDecks) {
-	const next = nextDay(t.nextInDays);
+// ---------- Oben: der heutige Tag ----------
+function dayText(t, hasDecks) {
 	switch (t.phase) {
-		case "empty":
-			return hasDecks
-				? { title: "Noch keine Karten", note: "Leg die erste an oder importiere einen Stapel." }
-				: { title: "Leg deinen ersten Stapel an", note: "Oder importiere einen aus Anki, TXT oder CSV." };
-		case "open":
-			return { title: cards(t.open) + (t.open === 1 ? " wartet" : " warten") + " auf dich", note: "etwa " + plural(t.minutes, "Minute", "Minuten") };
+		case "empty": return hasDecks ? ["Noch keine Karten", "Schreib die erste Karte oder importiere welche."] : ["Leg deinen ersten Stapel an", "Oder importiere einen aus Anki, TXT oder CSV."];
+		case "open": return [cardsText(t.open) + " heute", minutesText(t.minutes) + (t.learned ? ", " + t.learned + " schon gelernt" : "")];
 		case "waiting": {
 			const at = t.nextLearnAt && new Date(t.nextLearnAt).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
-			return { title: "Kurze Pause", note: plural(t.learn, "Lernschritt", "Lernschritte") + " heute noch" + (at ? ", weiter um " + at + " Uhr" : "") };
+			return ["Kurze Pause", plural(t.open, "Karte kommt", "Karten kommen") + " heute noch einmal" + (at ? ", ab " + at + " Uhr" : "")];
 		}
-		default:
-			return { title: "Für heute ist alles gelernt", note: next ? "Weiter geht es " + next + "." : "" };
+		default: return ["Für heute fertig", t.nextInDays ? "Weiter geht es " + nextDay(t.nextInDays) : "Gerade ist nichts geplant"];
 	}
 }
 
-function todayActions(t, hasDecks) {
-	if (t.phase === "open") {
-		return learnBtn("Lernen", {}, { variant: "primary", icon: "play" }) +
-			learnBtn("Gemischt", { "data-ankimix": "1" }, { variant: "tonal", icon: "shuffle", title: "Fällige Karten aller Stapel gemischt statt Stapel für Stapel" }) +
-			learnBtn("Feynman", { "data-ankifeyn": "1" }, { variant: "tonal", icon: "explain", title: "Erst in eigenen Worten erklären, dann von der KI prüfen lassen" });
-	}
-	if (t.phase !== "empty") return "";
-	return UI.button(hasDecks ? "Neue Karte" : "Neuer Stapel", { variant: "primary", icon: "plus", attrs: hasDecks ? { "data-ankinewcard": "1" } : { "data-decknew": "1" } }) +
-		UI.button("Import", { variant: "tonal", icon: "download", attrs: { "data-ankiimport": "1" } });
+function dayHtml(t, total, hasDecks) {
+	const [title, note] = dayText(t, hasDecks);
+	const actions = total ? studyButton(null, t.phase === "open", t.learned, total)
+		: '<div class="kk-start">' + UI.button("Importieren", { attrs: { "data-ankiimport": "1" } }) +
+			UI.button(hasDecks ? "Neue Karte" : "Neuer Stapel", { variant: "primary", attrs: hasDecks ? { "data-ankinewcard": "1" } : { "data-decknew": "1" } }) + "</div>";
+	return '<header class="kk-day"><div class="kk-day-top"><div><h1>' + title + '</h1><p class="kk-sum">' + note + "</p></div>" + actions + "</div>" + (total ? diagramHtml() : "") + "</header>";
 }
 
-function todayHtml(t, hasDecks) {
-	const { title, note } = todayText(t, hasDecks);
-	const parts = dayParts(t);
-	const actions = todayActions(t, hasDecks);
-	return '<section class="card anki-today is-' + t.phase + '"><div class="anki-today-text"><h2>' + title + "</h2>" + (note ? "<p>" + note + "</p>" : "") + "</div>" +
-		(actions ? '<div class="anki-today-actions">' + actions + "</div>" : "") +
-		(t.open || t.learned
-			? '<div class="anki-today-day"><div class="anki-stack" aria-hidden="true">' + segments(parts) + '</div><div class="anki-legend">' +
-				parts.filter((p) => p[2]).map(([cls, label, n]) => '<span><i class="' + cls + '"></i><b>' + n + "</b> " + label + "</span>").join("") + "</div></div>"
-			: "") + "</section>";
+// ---------- Darunter: die Stapel ----------
+function deckNote(d) {
+	if (!d.total) return "Noch leer";
+	if (d.open) return minutesText(d.minutes);
+	if (d.today) return "später heute weiter";
+	return d.nextInDays ? "weiter " + nextDay(d.nextInDays) : "fertig";
 }
 
-// ---------- Stapel: je Hauptstapel eine Karte, Unterstapel als Zeilen darin ----------
-function chevron(d, cls) {
-	if (!d.hasKids) return '<span class="' + cls + '"></span>';
-	const label = d.collapsed ? "Unterstapel anzeigen" : "Unterstapel ausblenden";
-	return '<button type="button" class="icon-btn row-chevron ' + cls + (d.collapsed ? "" : " open") + '" data-collapse="deck:' + esc(d.name) + '" aria-expanded="' + !d.collapsed + '" aria-label="' + label + '" title="' + label + '">' + icon("chevron-right") + "</button>";
+// Startknopf; der Ring füllt sich mit dem, was heute schon gelernt ist.
+const RING = 2 * Math.PI * 16;
+function ringHtml(d) {
+	if (!d.total) return "<span></span>";
+	if (!d.open) return '<span class="kk-ring is-done" title="' + (d.today ? "Später heute weiter" : "Für heute fertig") + '">' + icon(d.today ? "clock" : "check") + "</span>";
+	const part = d.learnedToday / (d.learnedToday + d.today || 1);
+	return '<button type="button" class="kk-ring" data-ankistudy="' + esc(d.name) + '" aria-label="' + esc(d.label) + ' lernen" title="' + esc(d.label) + " lernen" + (d.learnedToday ? ", heute schon " + d.learnedToday + " gelernt" : "") + '">' +
+		'<svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16"/>' + (part ? '<circle cx="18" cy="18" r="16" stroke-dasharray="' + (part * RING).toFixed(1) + " " + RING.toFixed(1) + '"/>' : "") + "</svg>" + icon("play") + "</button>";
 }
 
-const renameInput = (d) => '<input class="row-rename-input" data-deckrenamename="' + esc(d.name) + '" value="' + esc(d.label) + '" aria-label="Name des Stapels" autocomplete="off">';
-
-function deckToday(d) {
-	if (d.today) return "<b>" + d.today + "</b><small>" + (d.open ? d.minutes + " Min." : "später") + "</small>";
-	if (!d.total) return "";
-	return '<small class="deck-done">' + icon("check") + (nextDay(d.nextInDays) || "fertig") + "</small>";
-}
-
-function deckRowHtml(d) {
+function deckRow(d, open) {
 	const name = esc(d.name);
-	const todayTitle = d.today ? "Heute offen: " + partsText(dayParts({ review: d.review, learn: d.learn, new: d.new, learned: 0 })) : "Heute nichts offen";
-	// Ein Tipp auf die Zeile lernt den Stapel; ist nichts offen, zeigt er die Karten.
-	const main = d.open ? 'data-ankistudy="' + name + '" title="Lernen"' : 'data-ankideckfilter="' + name + '" title="Karten ansehen"';
-	const start = !d.open ? ""
-		: d.depth ? UI.iconButton("play", d.label + " lernen", { attrs: { "data-ankistudy": d.name } })
-			: UI.button("Lernen", { variant: "tonal", attrs: { "data-ankistudy": d.name } });
-	return '<div class="deck-row' + (d.depth ? " is-sub" : "") + (S.ankiDeck === d.name ? " is-current" : "") + '" style="--deck-depth:' + d.depth + '">' +
-		chevron(d, "deck-chevron") +
-		(S.renamingDeck === d.name ? renameInput(d)
-			: '<button type="button" class="deck-main" ' + main + '><span class="deck-name">' + esc(d.label) + '</span><span class="deck-meta">' +
-				(d.total ? cards(d.total) : "Noch leer") + (d.suspended ? " · " + d.suspended + " ausgesetzt" : "") + "</span></button>") +
-		(d.total > d.suspended
-			? '<span class="deck-stock anki-stack" role="img" title="' + partsText(stockParts(d)) + '" aria-label="Kenntnisstand: ' + partsText(stockParts(d)) + '">' + segments(stockParts(d)) + "</span>"
-			: '<span class="deck-stock"></span>') +
-		'<span class="deck-today" title="' + todayTitle + '">' + deckToday(d) + "</span>" +
-		'<span class="deck-start">' + start + "</span>" +
-		UI.iconButton("dots", "Weitere Optionen", { attrs: { "data-deckmenu": d.name } }) +
-		(S.deckMenuOpenName === d.name && S.deckMenuLocation === "main" ? deckMenuHtml(d) : "") +
-		"</div>";
+	const title = S.renamingDeck === d.name
+		? '<input class="row-rename-input" data-deckrenamename="' + name + '" value="' + esc(d.label) + '" aria-label="Name des Stapels" autocomplete="off">'
+		: '<button type="button" class="kk-name" data-ankideckopen="' + name + '"><span>' + esc(d.label) + "</span>" + (d.depth ? "" : "<small>" + deckNote(d) + "</small>") + "</button>";
+	return '<div class="kk-dk' + (d.depth ? "" : " is-top") + '" style="--d:' + d.depth + '" data-kkdeck="' + name + '">' +
+		(d.hasKids ? UI.iconButton("chevron-right", "Unterstapel ein-/ausklappen", { cls: "kk-fold", attrs: { "data-collapse": "deck:" + d.name, "aria-expanded": String(open) } }) : "<span></span>") +
+		title + '<span class="kk-count">' + (d.today || "") + "</span>" + ringHtml(d) + UI.iconButton("dots", "Stapel verwalten", { attrs: { "data-deckmenu": d.name } }) + "</div>";
+}
+
+// Eingeklappt ist der Standard; gemerkt wird es wie in der Seitenleiste (COLLAPSE, auf allen Geräten gleich).
+function treeHtml(decks, parent) {
+	return decks.filter((d) => (d.parent || null) === parent && (d.total || d.name !== "Standard")).map((d) => {
+		const open = d.hasKids && !COLLAPSE.isCollapsed("deck:" + d.name);
+		const kids = d.hasKids ? '<div class="kk-kids' + (open ? " is-open" : "") + '"' + (open ? "" : " inert") + "><div>" + treeHtml(decks, d.name) + "</div></div>" : "";
+		return parent ? deckRow(d, open) + kids : '<section class="kk-g">' + deckRow(d, open) + kids + "</section>";
+	}).join("");
 }
 
 export function ankiOverviewHtml() {
-	const { today, decks } = overview();
-	const groups = [];
-	for (const d of decks) {
-		if (!d.depth) groups.push("");
-		groups[groups.length - 1] += deckRowHtml(d);
-	}
-	const legend = '<div class="anki-legend" aria-hidden="true">' + stockParts({}).map(([cls, label]) => '<span><i class="' + cls + '"></i>' + label + "</span>").join("") + "</div>";
-	return todayHtml(today, decks.length > 0) + (decks.length
-		? '<div class="deck-head">' + ankiSec("Stapel") + (today.phase === "empty" ? "" : legend) + "</div>" +
-			'<div class="deck-list">' + groups.map((rows) => '<section class="card deck-group">' + rows + "</section>").join("") + "</div>"
-		: "");
+	const { today, decks } = STATE.cardsOverview([]);
+	const total = decks.reduce((n, d) => n + (d.depth ? 0 : d.total), 0);
+	const tree = treeHtml(decks, null);
+	return dayHtml(today, total, decks.length > 0) +
+		(decks.length ? '<div class="kk-bar"><h2>Stapel</h2>' +
+			UI.iconButton("search", "Alle Karten durchsuchen", { attrs: { "data-ankitab": "browser" } }) +
+			UI.iconButton("plus", "Neue Karte", { attrs: { "data-ankinewcard": "1" } }) +
+			'<details class="anki-new"><summary class="icon-btn" aria-label="Mehr" title="Mehr">' + icon("dots") + "</summary>" + UI.menu([
+				{ label: "Neuer Stapel", icon: "layers", attrs: { "data-decknew": "1" } },
+				{ label: "Lernoptionen", icon: "sliders", attrs: { "data-deckconf": "*" } },
+				{ label: "Importieren", icon: "download", attrs: { "data-ankiimport": "1" } },
+				{ label: "Exportieren", icon: "upload", attrs: { "data-ankiexport": "1" } },
+				"-",
+				{ label: "Statistik", icon: "chart", attrs: { "data-ankistats": "" } },
+				{ label: "Archiv", icon: "archive", attrs: { "data-ankitab": "archive" } },
+			], { cls: "anki-new-menu" }) + "</details></div>" + tree : "");
 }
 
 // ---------- Seitenleiste ----------
 export function deckTreeHtml() {
 	return PERF_PROFILER.measure("anki.deck-tree", () => {
-		const { decks } = overview();
+		const { decks } = STATE.cardsOverview(STATE.activeDeckNames().filter((n) => COLLAPSE.isCollapsed("deck:" + n)));
 		const rows = decks.map((d) => {
 			const name = esc(d.name);
 			return '<div class="row deck-tree-row' + (S.ankiDeck === d.name ? " active" : "") + '" draggable="true" data-deck="' + name + '" data-deckopen="' + name + '" style="--row-depth:' + d.depth + '">' +
 				(d.hasKids
 					? '<button class="row-chevron' + (d.collapsed ? "" : " open") + '" data-collapse="deck:' + name + '" title="Ein-/Ausklappen">' + icon("chevron-right") + "</button>"
 					: '<span class="row-chevron spacer"></span>') +
-				(S.renamingDeck === d.name ? renameInput(d) : '<span class="row-title">' + lead("cards") + esc(d.label) + "</span>") +
-				(d.today ? '<span class="deck-badge due" title="heute offen">' + d.today + "</span>" : "") +
-				'<button type="button" class="row-add" draggable="false" data-deckmenu="' + name + '" title="Weitere Optionen">' + icon("dots") + "</button>" +
-				'<button type="button" class="row-add" draggable="false" data-decksub="' + name + '" title="Unterstapel anlegen">' + icon("plus") + "</button>" +
+				(S.renamingDeck === d.name
+					? '<input class="row-rename-input" data-deckrenamename="' + name + '" value="' + esc(d.label) + '" aria-label="Name des Stapels" autocomplete="off">'
+					: '<span class="row-title">' + esc(d.label) + "</span>") +
+				(d.today ? '<span class="deck-count" title="heute offen">' + d.today + "</span>" : "") +
+				'<button type="button" class="row-add" draggable="false" data-deckmenu="' + name + '" title="Stapel verwalten">' + icon("dots") + "</button>" +
+				'<button type="button" class="row-add" draggable="false" data-ankinewcard="1" data-carddeck="' + name + '" title="Neue Karte in diesem Stapel">' + icon("plus") + "</button>" +
 				(S.deckMenuOpenName === d.name && S.deckMenuLocation === "sidebar" ? deckMenuHtml(d) : "") +
 				"</div>";
 		}).join("");
-		return '<div class="ws-head"><span class="ws-name">Stapel</span>' +
+		return '<div class="ws-head"><button type="button" class="ws-name deck-all" data-ankideckopen="">Alle Stapel</button>' +
 			'<button class="mini" data-decknew="1" title="Neuer Stapel">+</button></div>' +
-			(rows || '<div class="empty small">Noch keine Stapel — mit + einen anlegen</div>');
+			(rows || '<div class="empty small">Noch keine Stapel. Mit + legst du einen an.</div>');
 	}, {}, 15);
 }
 
-// ⋯-Menü je Stapel, gleich in Übersicht und Seitenleiste. data-deckmenu-panel unterscheidet es vom Seiten-⋯.
-function deckMenuHtml(d) {
+// Stapelmenü, gleich auf der Seite und in der Seitenleiste: nur Verwalten, Lernarten stehen neben „Lernen“.
+// data-deckmenu-panel unterscheidet es vom Seiten-⋯.
+export function deckMenuHtml(d) {
 	const name = d.name;
 	return UI.menu([
-		d.open && { label: "Feynman-Modus", icon: "explain", attrs: { "data-ankistudy": name, "data-ankifeyn": "1" } },
-		d.learnedToday && { label: "Heute Gelerntes wiederholen", icon: "rotate", hint: String(d.learnedToday), attrs: { "data-deckstudyrepeat": name } },
-		d.total && { label: "Alle Karten wiederholen", icon: "cards", hint: String(d.total), attrs: { "data-deckstudyall": name } },
-		d.total && "-",
-		{ label: "Karten ansehen", icon: "search", attrs: { "data-ankideckfilter": name } },
 		{ label: "Neue Karte", icon: "plus", attrs: { "data-ankinewcard": "1", "data-carddeck": name } },
-		{ label: "Unterstapel anlegen", icon: "layers", attrs: { "data-decksub": name } },
+		{ label: "Neuer Unterstapel", icon: "layers", attrs: { "data-decksub": name } },
 		"-",
 		{ label: "Umbenennen", icon: "pen", attrs: { "data-deckrename": name } },
-		{ label: "Duplizieren", icon: "copy", attrs: { "data-deckduplicate": name } },
-		{ label: "Optionen", icon: "gear", attrs: { "data-deckconf": name } },
+		{ label: "Lernoptionen", icon: "sliders", attrs: { "data-deckconf": name } },
+		{ label: "Statistik", icon: "chart", attrs: { "data-ankistats": name } },
 		"-",
 		{ label: "Archivieren", icon: "archive", attrs: { "data-deckarchive": name } },
-		{ label: "In Papierkorb", icon: "trash", danger: true, attrs: { "data-deckdel": name } },
-	].filter(Boolean), { cls: "page-menu", attrs: { "data-deckmenu-panel": name } });
+		{ label: "In den Papierkorb", icon: "trash", danger: true, attrs: { "data-deckdel": name } },
+	], { cls: "page-menu", attrs: { "data-deckmenu-panel": name } });
 }

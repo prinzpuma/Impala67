@@ -316,6 +316,6 @@ kbd, .kbd { display: inline-block; min-width: 1.5em; padding: 1px 5px; border: 1
 	.modal-x { width: 44px; height: 44px }
 	input, textarea, select { font-size: max(16px, 1em) }   /* verhindert iOS-Auto-Zoom */
 	.chip, .tag-chip, .menu-chip { min-height: 36px; padding-inline: var(--space-3) }
-	:is(button, .menu, .page-menu, .attach-menu, .model-menu, .blk-menu, .menu-chips, .lib-card, .tabstrip, .side-foot, .ws-head, .deck-row, .cal-day) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
+	:is(button, .menu, .page-menu, .attach-menu, .model-menu, .blk-menu, .menu-chips, .lib-card, .tabstrip, .side-foot, .ws-head, .cal-day) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none }
 	:is(input, textarea, [contenteditable="true"]) { -webkit-user-select: text; user-select: text }
 }

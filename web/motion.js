@@ -4,7 +4,7 @@
 // ändert keinen App-Zustand. Aus bei „Bewegung reduzieren“ (App-Einstellung, wie überall).
 import { S } from "./state.js";
 
-const SOURCES = ".deck-group, .anki-today, .hv-sheet, .hv-lip, .hv-pins > .chip, .hv-due, .anki-stat, .la-block, .lib-card, .notion-tree-row";
+const SOURCES = ".kk-g, .hv-sheet, .hv-lip, .hv-pins > .chip, .hv-due, .anki-stat, .la-block, .lib-card, .notion-tree-row";
 const SWITCHES = [".lib-tabs", ".lib-modes", ".mode-btns", "#tree", "#sidebar .topbar", ".tabstrip"];
 const EASE = "cubic-bezier(.2, .8, .2, 1)";
 

@@ -72,8 +72,10 @@ export const S = {
 	ankiDeck: null, // null = alle
 	ankiCustomQueue: null, // Karten-IDs für Wiederholungssitzungen
 	ankiCustomTitle: null, // "Heute gelernt" | "Alle Karten"
-	ankiSort: "due", // "front" | "deck" | "state" | "due" | "interval" | "reps" | "lapses" | "created"
-	ankiSortDir: 1, // 1 = aufsteigend, -1 = absteigend
+	ankiSort: "due", // "due" | "created" | "lapses" | "front"
+	ankiFilter: "", // "" | "due" | "new" | "hard" | "off"
+	ankiPick: null, // gewählte Karte in der Kartenliste
+	ankiReturnDeck: null, // Stapel, von dem aus das Lernen begann
 	ankiSearch: "",
 	ankiBrowserLimit: 200,
 };
@@ -717,7 +719,7 @@ export const STATE = (() => {
 	}
 	function computeStudySnapshot(deck, now = new Date()) {
 		const { t, dayStart, eod } = studyDayWindow(now);
-		const s = parse(M.studySnapshot(deck || undefined, t.getTime(), dayStart.getTime(), eod.getTime(), !!S.ankiMix, OVERLEARN_LOCK));
+		const s = parse(M.studySnapshot(deck || undefined, t.getTime(), dayStart.getTime(), eod.getTime(), false, OVERLEARN_LOCK));
 		const snap = {
 			counts: s.counts,
 			nextLearnAt: s.nextLearnAt ? new Date(s.nextLearnAt) : null,
@@ -740,7 +742,7 @@ export const STATE = (() => {
 	}
 	function studySnapshot(deck, now) {
 		if (now !== undefined) return computeStudySnapshot(deck, now);
-		const key = "snap|" + (deck || "") + "|" + (S.ankiMix ? 1 : 0);
+		const key = "snap|" + (deck || "");
 		return snapCached(key, () => PERF_PROFILER.measure("anki.study-snapshot", () => computeStudySnapshot(deck), { deck: String(deck || "all") }, 15));
 	}
 	// .slice(): Aufrufer dürfen das Ergebnis verändern, ohne den Zwischenspeicher zu beschädigen.

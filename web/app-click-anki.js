@@ -7,6 +7,7 @@ import { RENDER } from "./render.js";
 import { RENDER_ANKI } from "./render-anki.js";
 import { S, STATE } from "./state.js";
 import { U } from "./util.js";
+import { diagramCardAt } from "./anki-diagram.js";
 import { TABS } from "./tabs.js";
 import { focusRenameInput } from "./app-sidebar-events.js";
 import { PLATFORM } from "./platform.js";
@@ -21,6 +22,26 @@ const renderMain = (...a) => RENDER.renderMain(...a);
 const ankiCardsOf = (...a) => RENDER_ANKI.ankiCardsOf(...a);
 const openCardEditor = (...a) => RENDER_ANKI.openCardEditor(...a);
 
+const rememberReturn = () => { if (S.ankiTab !== "study") S.ankiReturnDeck = S.view === "anki" ? S.ankiDeck : null; };
+function clearList() {
+	S.ankiSearch = "";
+	S.ankiFilter = "";
+	S.ankiPick = null;
+	S.ankiBrowserLimit = 0;
+}
+// Stapelseite öffnen (null = Startseite), auf Wunsch mit einer gewählten Karte.
+function openDeck(deck, cardId = null) {
+	S.ankiDeck = deck;
+	S.ankiTab = "decks";
+	S.ankiCustomQueue = null;
+	S.ankiCustomTitle = null;
+	clearList();
+	S.ankiPick = cardId;
+	resetStudyCard();
+	if (S.view !== "anki") openAnkiView();
+	else { render(); $("main")?.scrollTo?.(0, 0); }
+}
+
 function startCustomStudy(deck, mode) {
 	if (mode === "repeat") {
 		const cards = STATE.learnedToday(deck);
@@ -28,6 +49,7 @@ function startCustomStudy(deck, mode) {
 			U.toast("In diesem Stapel wurden heute noch keine Karten gelernt.", "info");
 			return false;
 		}
+		rememberReturn();
 		S.ankiDeck = deck || null;
 		S.ankiCustomQueue = cards.map((c) => c.id).sort(() => Math.random() - 0.5);
 		S.ankiCustomTitle = "Heute gelernt (" + cards.length + ")";
@@ -38,6 +60,7 @@ function startCustomStudy(deck, mode) {
 			U.toast("Dieser Stapel enthält keine aktiven Karten.", "info");
 			return false;
 		}
+		rememberReturn();
 		S.ankiDeck = deck || null;
 		S.ankiCustomQueue = cards.map((c) => c.id).sort(() => Math.random() - 0.5);
 		S.ankiCustomTitle = "Alle Karten (" + cards.length + ")";
@@ -69,11 +92,11 @@ export async function handleDeckMenuClick(e) {
 		if (S.view === "anki") renderMain();
 		return true;
 	}
-	const deckAction = closestOf(e, "[data-deckdel],[data-deckrename],[data-deckduplicate],[data-deckarchive],[data-deckstudyrepeat],[data-deckstudyall]");
+	const deckAction = closestOf(e, "[data-deckdel],[data-deckrename],[data-deckarchive],[data-deckstudyrepeat],[data-deckstudyall]");
 	if (deckAction) {
 		e.preventDefault();
 		e.stopPropagation();
-		const name = deckAction.dataset.deckdel || deckAction.dataset.deckrename || deckAction.dataset.deckduplicate || deckAction.dataset.deckarchive || deckAction.dataset.deckstudyrepeat || deckAction.dataset.deckstudyall;
+		const name = deckAction.dataset.deckdel || deckAction.dataset.deckrename || deckAction.dataset.deckarchive || deckAction.dataset.deckstudyrepeat || deckAction.dataset.deckstudyall;
 		S.deckMenuOpenName = null;
 		S.deckMenuLocation = null;
 		renderSidebar();
@@ -103,10 +126,6 @@ export async function handleDeckMenuClick(e) {
 			if (inp) focusRenameInput(inp);
 			return true;
 		}
-		if (deckAction.hasAttribute("data-deckduplicate")) {
-			await STATE.dispatch("deckDuplicate", { name });
-			return true;
-		}
 		if (deckAction.hasAttribute("data-deckarchive")) {
 			await STATE.dispatch("deckArchive", { name });
 			if (S.ankiDeck && STATE.deckInTree(S.ankiDeck, name)) S.ankiDeck = null;
@@ -128,7 +147,7 @@ export async function handleDeckMenuClick(e) {
 		return true;
 	}
 
-	// Übrige Menüpunkte (Ansehen, Neue Karte, Optionen …) erledigen die normalen Klick-Handler;
+	// Übrige Menüpunkte (Neue Karte, Optionen …) erledigen die normalen Klick-Handler;
 	// das Menü schließt erst danach, damit der Eintrag bis dahin im DOM bleibt.
 	if (closestOf(e, "[data-deckmenu-panel]")) {
 		S.deckMenuOpenName = null;
@@ -144,13 +163,41 @@ export async function handleAnkiClick(t, e) {
 	// ⛶ Vollbild (23. Juli): Body-Klasse blendet Seitenleiste + Tab-Leiste aus — rein per
 	// CSS auf die sichtbare Anki-Ansicht begrenzt (css/anki.css, :has), erneut klicken = zurück.
 	if (t.dataset.ankizen) { setAnkiZen(!S.ankiZen); return true; }
-	if (t.dataset.ankitab) { if (t.dataset.ankitab !== "study") { S.ankiCustomQueue = null; S.ankiCustomTitle = null; } S.ankiTab = t.dataset.ankitab; resetStudyCard(); renderMain(); return true; }
+	if (t.dataset.ankitab) {
+		if (t.dataset.ankitab !== "study") { S.ankiCustomQueue = null; S.ankiCustomTitle = null; }
+		// Lernen beenden führt dorthin zurück, wo es begonnen hat.
+		if (t.dataset.ankiexit) S.ankiDeck = S.ankiReturnDeck;
+		if (t.dataset.ankitab === "browser") { S.ankiDeck = null; clearList(); }
+		S.ankiTab = t.dataset.ankitab;
+		resetStudyCard();
+		render();
+		if (t.dataset.ankitab === "browser" && !PLATFORM.isTouch()) $("ankiSearch")?.focus();
+		return true;
+	}
+	if (t.hasAttribute("data-ankideckopen")) { openDeck(t.dataset.ankideckopen || null); return true; }
+	if (t.dataset.ankipick) { RENDER_ANKI.selectCard(t.dataset.ankipick); return true; }
+	// Strich im Diagramm: Karte in ihrem Stapel zeigen
+	if (t.dataset.ankilines) {
+		const card = diagramCardAt(e);
+		if (!card) return true;
+		openDeck(STATE.activeDeckNames().find((n) => n === (card.deck || "Standard").split("::")[0]) || card.deck || "Standard", card.id);
+		document.querySelector('#main .kk-row[aria-current="true"]')?.scrollIntoView({ block: "center" });
+		return true;
+	}
+	if (t.hasAttribute("data-ankistats")) {
+		S.ankiDeck = t.dataset.ankistats || null;
+		S.ankiTab = "stats";
+		if (S.view !== "anki") openAnkiView();
+		else render();
+		return true;
+	}
+	if (t.dataset.ankisort) { S.ankiSort = t.dataset.ankisort; S.ankiBrowserLimit = 0; renderMain(); return true; }
+	if (t.hasAttribute("data-ankifilter")) { S.ankiFilter = t.dataset.ankifilter; S.ankiPick = null; S.ankiBrowserLimit = 0; renderMain(); return true; }
 	if (t.hasAttribute("data-ankistudy")) {
 		S.ankiCustomQueue = null;
 		S.ankiCustomTitle = null;
+		rememberReturn();
 		S.ankiDeck = t.dataset.ankistudy || null;
-		// Interleaved Practice: nur der „Gemischt lernen“-Button aktiviert den Misch-Modus
-		S.ankiMix = t.hasAttribute("data-ankimix");
 		// 🧑‍🏫 Feynman-Modus als eigene Lern-Option aus der Stapel-Übersicht
 		S.ankiFeyn = t.hasAttribute("data-ankifeyn");
 		S.ankiTab = "study";
@@ -174,19 +221,7 @@ export async function handleAnkiClick(t, e) {
 		return true;
 	}
 	if (t.dataset.ankimore) {
-		S.ankiBrowserLimit = (S.ankiBrowserLimit || 200) + 500;
-		renderMain();
-		return true;
-	}
-	if (t.dataset.ankisort) {
-		if (S.ankiSort === t.dataset.ankisort) S.ankiSortDir = -(S.ankiSortDir || 1);
-		else { S.ankiSort = t.dataset.ankisort; S.ankiSortDir = 1; }
-		renderMain();
-		return true;
-	}
-	if (t.hasAttribute("data-ankideckfilter")) {
-		S.ankiDeck = t.dataset.ankideckfilter || null;
-		S.ankiTab = "browser";
+		S.ankiBrowserLimit = (S.ankiBrowserLimit || 60) + 120;
 		renderMain();
 		return true;
 	}
@@ -200,12 +235,6 @@ export async function handleAnkiClick(t, e) {
 			if (Array.isArray(S.ankiCustomQueue)) S.ankiCustomQueue = S.ankiCustomQueue.filter((id) => id !== c.id);
 		}
 		if (c) await STATE.dispatch("cardUpdate", { id: c.id, patch: { suspended: fromStudy ? true : !c.suspended } });
-		return true;
-	}
-	if (t.dataset.ankiarchive) {
-		if (t.dataset.ankiarchive === S.reviewCardId) resetStudyCard();
-		await STATE.dispatch("cardArchive", { id: t.dataset.ankiarchive });
-		U.toast("Karte archiviert.", "success");
 		return true;
 	}
 	if (t.dataset.ankiunarchive) {
@@ -247,8 +276,9 @@ export async function handleAnkiClick(t, e) {
 		// Bug-Fix (Karteikarten): Nicht mitten im Lernen den aktiven Stapel
 		// wechseln — ✎ Bearbeiten im Lernmodus kappte sonst die laufende
 		// Session auf den Stapel der gerade bearbeiteten Karte.
-		if (S.ankiTab !== "study") S.ankiDeck = deck === "Standard" ? null : deck;
-		closeOverlay();
+		if (S.ankiTab !== "study") S.ankiDeck = S.ankiDeck && STATE.deckInTree(deck, S.ankiDeck) ? S.ankiDeck : null;
+		if (t.dataset.cardeditornext) { U.toast("Karte gespeichert.", "success"); openCardEditor(null, { deck }); }
+		else closeOverlay();
 		return true;
 	}
 
@@ -259,7 +289,8 @@ export async function handleAnkiClick(t, e) {
 		S.deckMenuLocation = null;
 		S.ankiCustomQueue = null;
 		S.ankiCustomTitle = null;
-		if (S.ankiTab === "study") S.ankiTab = "decks";
+		S.ankiTab = "decks";
+		clearList();
 		render();
 		return true;
 	}

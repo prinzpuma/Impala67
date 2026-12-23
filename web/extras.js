@@ -303,14 +303,14 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 		const conf = STATE.deckConfOf(key === "*" ? "" : key);
 		const num = (id, min, value) => '<input id="' + id + '" type="number" min="' + min + '" value="' + value + '">';
 		UI.openDialog(U.el("overlay"), {
-			title: "Stapel-Optionen — " + (key === "*" ? "Standardwerte (alle Stapel)" : key), icon: "gear", size: "", focus: false,
-			hint: "Unterstapel erben die Einstellungen ihres Eltern-Stapels; „*“ gilt für alle.",
-			body: UI.field("Neue Karten pro Tag", num("dcNew", 0, conf.newPerDay)) +
-				UI.field("Wiederholungen pro Tag", num("dcRev", 0, conf.revPerDay)) +
-				UI.field("Leech-Schwelle", num("dcLeech", 1, conf.leechThreshold), "Fehler, bis eine Karte als Leech markiert wird") +
-				UI.field("Leech-Aktion", '<select id="dcLeechAct">' +
-					'<option value="suspend"' + (conf.leechAction === "suspend" ? " selected" : "") + ">Karte aussetzen</option>" +
-					'<option value="mark"' + (conf.leechAction === "mark" ? " selected" : "") + ">Nur markieren</option></select>"),
+			title: key === "*" ? "Lernoptionen für alle Stapel" : "Lernoptionen für " + STATE.deckLabel(key), size: "", focus: false,
+			hint: key === "*" ? "Gilt überall, wo ein Stapel nichts Eigenes festlegt." : "Gilt auch für alle Unterstapel ohne eigene Optionen.",
+			body: '<div class="kk-opts">' + UI.field("Neue Karten pro Tag", num("dcNew", 0, conf.newPerDay)) +
+				UI.field("Wiederholungen pro Tag", num("dcRev", 0, conf.revPerDay)) + "</div>" +
+				'<div class="kk-opts">' + UI.field("Oft vergessen ab", num("dcLeech", 1, conf.leechThreshold), "So viele Fehler, dann gilt eine Karte als schwierig") +
+				UI.field("Schwierige Karten", '<select id="dcLeechAct">' +
+					'<option value="suspend"' + (conf.leechAction === "suspend" ? " selected" : "") + ">Aussetzen</option>" +
+					'<option value="mark"' + (conf.leechAction === "mark" ? " selected" : "") + ">Nur markieren</option></select>") + "</div>",
 			actions: [
 				{ label: "Letzte Bewertung rückgängig", variant: "quiet", icon: "undo", id: "btnDeckConfUndo", disabled: !canUndoReview() },
 				"spacer",
@@ -381,13 +381,14 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 		});
 		inp.click();
 	}
+	const choice = (id, ic, title, note, cls = "") => '<button type="button" id="' + id + '" class="kk-choice ' + cls + '">' + icon(ic) + "<span><b>" + title + "</b><small>" + note + "</small></span></button>";
 	function openAnkiIo(mode) {
 		const overlay = U.el("overlay");
 		if (mode === "export") {
 			UI.openDialog(overlay, {
-				title: "Karten exportieren", icon: "upload", focus: false,
-				hint: "Das Anki-Paket lädt beim ersten Mal sql.js nach (einmalig Internet nötig, danach im Cache).",
-				body: '<div class="row-btns"><button type="button" id="btnExpTxt">Textdatei</button><button type="button" id="btnExpCsv">CSV</button><button type="button" id="btnExpApkg">Anki-Paket</button></div>',
+				title: "Karten exportieren", focus: false,
+				body: '<div class="kk-choices">' + choice("btnExpApkg", "cards", "Anki-Paket", "Zum Öffnen in Anki. Braucht beim ersten Mal Internet.") +
+					choice("btnExpCsv", "grid", "CSV", "Für Tabellenprogramme") + choice("btnExpTxt", "file", "Textdatei", "Lesbar und wieder importierbar") + "</div>",
 				actions: [{ label: "Schließen", close: true }],
 			});
 			U.el("btnExpTxt").addEventListener("click", exportTxt);
@@ -395,9 +396,9 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 			U.el("btnExpApkg").addEventListener("click", () => exportApkg().catch((e) => U.toast("Export fehlgeschlagen: " + (e.message || e), "error")));
 		} else {
 			UI.openDialog(overlay, {
-				title: "Karten importieren", icon: "download", size: "", focus: false,
-				hint: "Textdatei (empfohlen), CSV/TSV bzw. Anki-Text oder Anki-Paket (.apkg ohne Medien).",
-				body: '<div class="row-btns"><button type="button" id="btnPickImport" class="primary">Datei wählen …</button><button type="button" id="btnCopyCardPrompt">KI-Anweisung kopieren</button></div>' +
+				title: "Karten importieren", size: "", focus: false,
+				body: '<div class="kk-choices">' + choice("btnPickImport", "download", "Datei wählen", "Text, CSV oder Anki-Paket (.apkg, ohne Medien)") +
+					choice("btnCopyCardPrompt", "sparkles", "Von einer KI schreiben lassen", "Kopiert eine Anweisung. Die Antwort speicherst du als Textdatei und wählst sie hier.") + "</div>" +
 					'<details class="anki-import-details"><summary>TXT-Format anzeigen</summary><pre class="anki-import-format">' + U.esc(AI_CARD_PROMPT.split("\n\n").slice(1).join("\n\n")) + '</pre></details>',
 				actions: [{ label: "Schließen", close: true }],
 			});

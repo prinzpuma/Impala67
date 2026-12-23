@@ -3,6 +3,8 @@
 import { S } from "./state.js";
 import { U } from "./util.js";
 import { RENDER } from "./render.js";
+import { RENDER_ANKI } from "./render-anki.js";
+import { neighbourCard } from "./anki-cards.js";
 import { SEARCH } from "./search.js";
 import { TABS } from "./tabs.js";
 import { SPLIT } from "./split-view.js";
@@ -137,6 +139,11 @@ export function wireShortcuts() {
 					if (gradeStudyCard) gradeStudyCard(Number(e.key));
 					return;
 				}
+			}
+			// Kartenliste: ↑/↓ wählt die Nachbarkarte
+			else if (S.view === "anki" && (e.key === "ArrowUp" || e.key === "ArrowDown") && U.el("overlay")?.hidden !== false) {
+				const id = neighbourCard(e.key === "ArrowDown" ? 1 : -1);
+				if (id) { e.preventDefault(); RENDER_ANKI.selectCard(id, "nearest"); }
 			}
 		}
 	});

@@ -238,7 +238,7 @@ export async function handleButtonClick(t) {
 			break;
 		case "btnCloseSettings": await SETTINGS.requestCloseSettings(); break;
 		case "btnCloseOverlay": closeOverlay(); break;
-		case "btnAnki": openAnki(); break;
+		case "btnAnki": openAnki("decks", null); break;
 		case "btnReview":
 		case "btnReviewHome":
 			openAnki("study", null);

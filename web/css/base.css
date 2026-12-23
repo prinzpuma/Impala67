@@ -13,9 +13,9 @@ img { -webkit-user-drag: none }
 ::selection { background: var(--accent-soft); color: var(--text) }
 
 /* Typografie-Details: ruhige Zeilenumbrüche, gleich breite Ziffern in Zählern */
-h1, h2, h3, h4, .blk-h, .change-page-title, .study-side-label { text-wrap: balance }
+h1, h2, h3, h4, .blk-h, .change-page-title { text-wrap: balance }
 .md, .blk-body, .card-face { text-wrap: pretty }
-.kpi-num, .deck-badge, .study-counts-row, .lib-tab-n, .badge, kbd, .bar-label, .study-head, .row .hint, .ai-provider-count { font-variant-numeric: tabular-nums }
+.kpi-num, .lib-tab-n, .badge, kbd, .bar-label, .row .hint, .ai-provider-count { font-variant-numeric: tabular-nums }
 .hint { line-height: 1.5 }
 .hint, small { font-size: var(--text-sm) }
 
@@ -43,7 +43,7 @@ h1, h2, h3, h4, .blk-h, .change-page-title, .study-side-label { text-wrap: balan
 .page-emoji { font-style: normal }
 
 /* Bewegung: eine Übergangsregel für alle direkten Interaktionen */
-button, .row, .tab, .tabchip, .navbtn, .lib-card, .cal-day, .deck-row, .menu-item {
+button, .row, .tab, .tabchip, .navbtn, .lib-card, .cal-day, .menu-item {
 	transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, border-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease, opacity var(--motion-fast) ease, transform var(--motion-fast) var(--ease-out);
 }
 /* Drücken: Knöpfe geben nach, Listenzeilen bleiben ruhig (nur Fläche) */
@@ -51,7 +51,7 @@ button, .row, .tab, .tabchip, .navbtn, .lib-card, .cal-day, .deck-row, .menu-ite
 @media (hover: hover) and (pointer: fine) {
 	button:not(:disabled):active, .tabchip:active, .lib-card:active, .cal-day:active { transform: scale(.97) }
 }
-.row:active, .deck-row:active { background: var(--pressed) }
+.row:active { background: var(--pressed) }
 @keyframes uiEnter { from { opacity: 0; transform: translateY(6px) scale(.985) } }
 @keyframes popIn { from { opacity: 0; transform: translateY(-4px) scale(.98) } }
 @keyframes riseIn { from { opacity: 0; transform: translateY(10px) } }
@@ -75,13 +75,13 @@ button, .row, .tab, .tabchip, .navbtn, .lib-card, .cal-day, .deck-row, .menu-ite
 /* Touch: keine Doppeltipp-Zoom-Verzögerung, kein grauer Tipp-Blitz */
 button, .row, .tab, .tabchip, .lib-card, .cal-day, .menu-item, .palette-item { touch-action: manipulation }
 button, input, textarea, select, .row, .lib-card, .cal-day { -webkit-tap-highlight-color: transparent }
-button, .tabchip, .row, .deck-row { -webkit-touch-callout: none }   /* kein iPad-Langdruck-Menü auf Bedienelementen */
+button, .tabchip, .row { -webkit-touch-callout: none }   /* kein iPad-Langdruck-Menü auf Bedienelementen */
 /* Touch kennt kein echtes Hover: angetippte Flächen bleiben sonst angehoben stehen. Volle Selektoren
    (nicht :where), damit die Regeln gegen die Hover-Regeln der Bereiche gewinnen; any-pointer greift
    auch am iPad mit Trackpad, sonst bräuchte „Lernen“ zwei Tipps. */
 @media (any-pointer: coarse) {
-	.lib-card:hover, .deck-row:hover, .heft-swatch:hover, .blk-calloutdot:hover, .blk-cdot:hover, .grades [data-ankigrade]:hover, .study-reveal-controls [data-ankishowback]:hover { transform: none }
-	.lib-card:active, .deck-row:active { transform: none; background: var(--surface-hover) }
+	.lib-card:hover, .heft-swatch:hover, .blk-calloutdot:hover, .blk-cdot:hover, .grades [data-ankigrade]:hover, .study-reveal [data-ankishowback]:hover { transform: none }
+	.lib-card:active { transform: none; background: var(--surface-hover) }
 }
 
 /* Leerer Zustand */

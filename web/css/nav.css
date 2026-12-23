@@ -372,8 +372,6 @@ body.perf-mode .topbar-pill { transition: none }
 	#tree, #chatLog, .tabstrip, .block-editor, .library, .home, #main { -webkit-overflow-scrolling: touch }
 }
 /* == Stapel-Baum in der Seitenleiste (Karteikarten) == */
-.deck-badge { flex-shrink: 0; font-size: var(--text-2xs); min-width: 18px; text-align: center; border-radius: var(--radius-lg); padding: 1px 5px; margin-left: 2px; background: var(--success-soft); color: var(--success) }
-.deck-badge.due { background: var(--accent-soft); color: var(--accent) }
 .deck-tree-row .row-add { font-size: var(--text-xs) }
 .side-foot button svg, .tab svg { flex-shrink: 0 }
 #btnReview.attention svg { animation: wiggle 2.6s ease-in-out infinite }
