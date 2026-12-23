@@ -132,12 +132,10 @@ const PRE_DATA_ACTIONS = indexActions({
 	removeattachment: () => CHAT_FULLSCREEN.handleRemoveAttachment(),
 	removecontext: () => { S.sideContextOff = S.currentPageId; RENDER.renderChat(); },
 	chatrename: (t) => {
-		const list = CHATS.load();
-		const s = list.find((x) => x.id === t.dataset.chatrename);
+		const s = CHATS.get(t.dataset.chatrename);
 		if (!s) return;
 		openPromptDialog("Chat umbenennen", (name) => {
-			s.title = name;
-			CHATS.save(list);
+			CHATS.rename(s.id, name);
 			RENDER.render();
 		}, s.title || "");
 	},

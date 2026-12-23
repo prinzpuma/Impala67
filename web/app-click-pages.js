@@ -248,7 +248,8 @@ export async function handlePageClick(t, e) {
 	}
 	// Papierkorb vollständig und endgültig leeren. Die Reihenfolge ist wichtig:
 	// erst Seiten, dann Stapel, danach verwaiste Karten; alles bleibt bis zur
-	// Bestätigung unverändert und wird als einzelne, synchronisierbare Events gelöscht.
+	// Bestätigung unverändert und wird als einzelne, synchronisierbare Events gelöscht
+	// (in einem Schwung: einzeln gespeichert dauerte ein voller Papierkorb viele Sekunden).
 	if (t.dataset.trashclear) {
 		const pageIds = STATE.trashedPages().map((p) => p.id);
 		const deckRoots = STATE.trashedDeckRoots();
@@ -258,9 +259,11 @@ export async function handlePageClick(t, e) {
 		if (!await U.confirm("Alle " + total + " Elemente im Papierkorb endgültig löschen? Das kann nicht rückgängig gemacht werden.", {
 			title: "Papierkorb leeren", ok: "Endgültig löschen", danger: true,
 		})) return true;
-		for (const id of pageIds) await STATE.dispatch("pageDelete", { id });
-		for (const name of deckRoots) await STATE.dispatch("deckDelete", { name });
-		for (const id of cardIds) await STATE.dispatch("cardDelete", { id });
+		await STATE.dispatchMany([
+			...pageIds.map((id) => ["pageDelete", { id }]),
+			...deckRoots.map((name) => ["deckDelete", { name }]),
+			...cardIds.map((id) => ["cardDelete", { id }]),
+		]);
 		U.toast("Papierkorb geleert.", "success");
 		return true;
 	}

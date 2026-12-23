@@ -995,10 +995,10 @@ export async function handleDeleteAllCards(t) {
 
 	if (t) { t.disabled = true; t.textContent = "Lösche Karten…"; }
 	try {
-		for (const name of deckNames) {
-			if (!name.includes("::")) await STATE.dispatch("deckDelete", { name });
-		}
-		for (const id of cardIds) await STATE.dispatch("cardDelete", { id });
+		await STATE.dispatchMany([
+			...deckNames.filter((name) => !name.includes("::")).map((name) => ["deckDelete", { name }]),
+			...cardIds.map((id) => ["cardDelete", { id }]),
+		]);
 		if (S.ankiDeck) S.ankiDeck = null;
 		S.reviewShowBack = false;
 		S.reviewCardId = null;

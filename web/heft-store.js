@@ -227,8 +227,10 @@ export function createHeftStore(st, fx) {
 	function flushSave(discard) {
 		if (!saveT) return;
 		if (discard) { clearTimeout(saveT); saveT = 0; }
-		else saveNow();
+		else saveIfDirty();
 	}
+	// PERF: Beim Schließen und Ausblenden ohne offene Änderung nicht das ganze Heft vergleichen.
+	const saveIfDirty = () => { if (unsaved) saveNow().catch(() => {}); };
 	async function saveNow() {
 		clearTimeout(saveT);
 		if (!st.pid || !st.doc) return;
@@ -245,12 +247,12 @@ export function createHeftStore(st, fx) {
 
 	if (typeof document !== "undefined") {
 		document.addEventListener("visibilitychange", () => {
-			if (document.hidden) saveNow().catch(() => {});
+			if (document.hidden) saveIfDirty();
 		});
 	}
 	if (typeof window !== "undefined") {
-		window.addEventListener("pagehide", () => { saveNow().catch(() => {}); });
-		window.addEventListener("freeze", () => { saveNow().catch(() => {}); });
+		window.addEventListener("pagehide", saveIfDirty);
+		window.addEventListener("freeze", saveIfDirty);
 	}
 
 	async function restoreSnapshot(p, key) {

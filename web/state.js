@@ -112,6 +112,7 @@ export const STATE = (() => {
 	let _pageRev = 0;
 	let _cardRev = 0;
 	let _learningRev = 0;
+	let _chatRev = 0;
 	let _stateRevision = 0;
 	let _loading = false;
 	let _queuedRemoteEvents = [];
@@ -170,6 +171,7 @@ export const STATE = (() => {
 		if (touched.pages || touched.heft || touched.workspaces) { _pageRev++; _pageMemo.clear(); }
 		if (touched.cards || touched.decks || touched.reviews || touched.settings) { _cardRev++; _cardMemo.clear(); }
 		if (touched.learningSessions) _learningRev++;
+		if (touched.chatSessions) _chatRev++;
 		if (touched.heft) _heftMeta.delete(touched.heft);
 		if (touched.blob) _heftMeta.clear();
 		if (touched.closedPages) closePageTabs(touched.closedPages);
@@ -417,7 +419,7 @@ export const STATE = (() => {
 			// Der neue Kernzustand kennt den offenen Chat nicht (sortiertes Neuladen im laufenden Betrieb).
 			M.setCurrentChatId(_currentChatId == null ? undefined : String(_currentChatId));
 			VIEWS.reset();
-			_pageRev++; _cardRev++; _learningRev++; _stateRevision++;
+			_pageRev++; _cardRev++; _learningRev++; _chatRev++; _stateRevision++;
 			_pageMemo.clear(); _cardMemo.clear(); _heftMeta.clear();
 			adoptTabs();
 			_loading = false;
@@ -487,16 +489,18 @@ export const STATE = (() => {
 		let recoveredCount = 0;
 		if (missing.size) {
 			console.warn("[state] Heft-Checkpoint-Payload unvollständig (" + missing.size + " fehlend), prüfe Event-Log:", [...missing]);
-			for (const event of await DB.allEvents()) {
+			const recover = (event) => {
 				const p = event?.payload || {};
-				if (event?.type === "heftBlob" && missing.has(p.hash) && typeof p.data === "string") {
-					recovered[p.hash] = p.data;
-					repointed[p.hash] = event.seq;
-					recoveredCount++;
-					missing.delete(p.hash);
-					if (!missing.size) break;
-				}
-			}
+				if (event?.type !== "heftBlob" || !missing.has(p.hash) || typeof p.data !== "string") return;
+				recovered[p.hash] = p.data;
+				repointed[p.hash] = event.seq;
+				recoveredCount++;
+				missing.delete(p.hash);
+			};
+			// PERF: gezielt über den Bild-Index; das ganze Log (bis zu 200 MB) nur, wenn der Index nicht stimmt.
+			const seqs = await DB.heftBlobSeqs(missing).catch(() => null);
+			if (seqs) for (const seq of Object.values(seqs)) recover(await DB.eventAtSeq(seq));
+			if (!seqs || Object.keys(seqs).some((hash) => missing.has(hash))) (await DB.allEvents()).forEach(recover);
 		}
 		M.hydrateHeftBlobs(targets, JSON.stringify(found), JSON.stringify(recovered));
 		if (recoveredCount) _heftMeta.clear();
@@ -813,7 +817,7 @@ export const STATE = (() => {
 	return {
 		onChange: null, dispatch, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied,
 		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftOpenScans, heftAdoptBackgroundOps, heftMeta, heftPreview,
-		scheduleCheckpoint, checkpointNow: persistCheckpoint, loadedSeq: () => M.loadedSeq(), loadedTime: () => M.loadedTime(), cardRevision: () => _cardRev, pageRevision: () => _pageRev,
+		scheduleCheckpoint, checkpointNow: persistCheckpoint, loadedSeq: () => M.loadedSeq(), loadedTime: () => M.loadedTime(), cardRevision: () => _cardRev, pageRevision: () => _pageRev, chatRevision: () => _chatRev,
 		importConflicts, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, duplicatePagePlan, pageInTree, deckInTree,
 		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, favoritePages, archivedPages, archivedPageRoots, activeCards,
 		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, searchNotes,
