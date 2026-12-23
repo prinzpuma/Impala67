@@ -2,6 +2,7 @@
 
 import { CORE } from "./rust-core.js";
 import { BUS } from "./event-bus.js";
+import { U } from "./util.js";
 
 // zeitstrahl-store.js — Getrennte Lehrer-Datenbank des KI-Zeitstrahls.
 // Eigene IndexedDB („impala67-lehrer“), unabhängig vom Event-Log der Notizen: kein Sync,
@@ -58,7 +59,12 @@ async function load() {
 }
 
 async function persist(tl) {
-	try { await tx("readwrite", (st) => st.put(tl)); } catch { /* Node/Tests: nur Speicher */ }
+	try { await tx("readwrite", (st) => st.put(tl)); }
+	catch (err) {
+		if (typeof indexedDB === "undefined") return; // Node-Tests: nur Speicher
+		console.warn("Zeitstrahl nicht gespeichert:", err);
+		U.toast("Zeitstrahl konnte nicht gespeichert werden: " + (err?.message || err), "error");
+	}
 }
 
 const norm = (s) => String(s ?? "").trim().toLowerCase();

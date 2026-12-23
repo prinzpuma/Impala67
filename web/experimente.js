@@ -459,7 +459,9 @@ export const EXP = (() => {
 		rec.interimResults = false;
 		rec.onresult = (e) => {
 			for (let i = e.resultIndex; i < e.results.length; i++) {
-				if (e.results[i].isFinal && ta) ta.value = (ta.value + " " + e.results[i][0].transcript).trim();
+				if (!e.results[i].isFinal || !ta) continue;
+				ta.value = (ta.value + " " + e.results[i][0].transcript).trim();
+				ta.dispatchEvent(new Event("input", { bubbles: true })); // auch Diktiertes als Entwurf merken
 			}
 		};
 		rec.onend = () => { rec = null; btn.classList.remove("active"); };

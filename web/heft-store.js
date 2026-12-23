@@ -135,6 +135,11 @@ export function createHeftStore(st, fx) {
 		if (!d || !d.pages.length || !st.host) return;
 		fx.dropThumbs(st.pid);
 		const structural = !st.doc || d.pages.length !== st.canvases.length || d.pages.some((pg, i) => pg.id !== st.doc.pages[i]?.id);
+		// Die Seitenauswahl hält Positionen: auf dieselben Seiten umrechnen, sonst träfe „Löschen“ nach einem Sync andere.
+		if (structural && st.exportSel && st.doc) {
+			const picked = new Set([...st.exportSel].map((i) => st.doc.pages[i]?.id));
+			st.exportSel = new Set(d.pages.flatMap((pg, i) => (picked.has(pg.id) ? [i] : [])));
+		}
 		st.doc = d; docs[st.pid] = d;
 		st.idx = Math.max(0, Math.min(st.idx, d.pages.length - 1));
 		// Auswahl nur aufheben, wenn ihr Bild/Textfeld weg ist (sie hält nur IDs).

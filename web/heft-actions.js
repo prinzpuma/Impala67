@@ -220,7 +220,7 @@ export function createHeftActions(st, fx) {
 		const beforePages = st.doc.pages.map((p) => (chosenSet.has(p.id) ? p : { id: p.id }));
 		fx.recordOps(beforePages, chosenIds.map((id) => ({ t: "pg-", p: id })));
 		const currentId = fx.page() && fx.page().id;
-		chosen.forEach((i) => st.doc.pages.splice(i, 1));
+		for (let i = st.doc.pages.length - 1; i >= 0; i--) if (chosenSet.has(st.doc.pages[i].id)) st.doc.pages.splice(i, 1);
 		st.idx = st.doc.pages.findIndex((pg) => pg.id === currentId);
 		if (st.idx < 0) st.idx = Math.min(chosen[chosen.length - 1] || 0, st.doc.pages.length - 1);
 		if (st.exportSel) st.exportSel = new Set(); // Popup kann während des Dialogs geschlossen worden sein
