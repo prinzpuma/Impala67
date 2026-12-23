@@ -37,11 +37,18 @@ export const EXTRAS = (() => {
 		div.querySelector("button").addEventListener("click", () => div.remove());
 		document.body.appendChild(div);
 	}
+	// PERF: Ein Import schickt tausende Events einzeln. Gesammelt anwenden statt je Event neu zu zeichnen.
+	let incoming = [];
+	function applyIncoming() {
+		const events = incoming;
+		incoming = [];
+		STATE.applyRemoteEvents(events);
+	}
 	if (bc) {
 		bc.onmessage = (m) => {
 			const d = m.data || {};
 			if (d.from === TAB_ID) return;
-			if (d.kind === "event") STATE.applyRemoteEvents([d.ev]);
+			if (d.kind === "event" && incoming.push(d.ev) === 1) setTimeout(applyIncoming, 30);
 			if (d.kind === "hello") { bc.postMessage({ kind: "here", from: TAB_ID }); warnMultiTab(); }
 			if (d.kind === "here") warnMultiTab();
 		};
@@ -84,25 +91,23 @@ export const EXTRAS = (() => {
 	const clozeBack = (text, idx) => CORE.clozeBack(String(text || ""), idx);
 	async function createClozeCards(text, deck, pageId) {
 		const idxs = clozeIndexes(text);
-		for (const i of idxs) {
-			await STATE.dispatch("cardCreate", {
-				id: U.uid(), front: clozeFront(text, i), back: clozeBack(text, i),
-				pageId: pageId || null, deck: deck || undefined,
-				type: "cloze", cloze: { src: text, index: i },
-			});
-		}
+		await STATE.dispatchMany([...idxs].map((i) => ["cardCreate", {
+			id: U.uid(), front: clozeFront(text, i), back: clozeBack(text, i),
+			pageId: pageId || null, deck: deck || undefined,
+			type: "cloze", cloze: { src: text, index: i },
+		}]));
 		return idxs.length;
 	}
 
 	// ---- Karten aus ==Markierungen== und Cloze-Lücken einer Seite ----
-	const hasClozeCard = (src) => Object.values(S.cards).some((c) => c && c.cloze && c.cloze.src === src);
 	async function cardsFromHighlights(pageId) {
 		const pg = S.pages[pageId];
 		if (!pg) return 0;
 		let n = 0;
 		const sources = CORE.clozeSourcesFromContent(pg.content || "");
-		for (const src of sources) {
-			if (!hasClozeCard(src)) n += await createClozeCards(src, S.ankiDeck || undefined, pageId);
+		const known = new Set(Object.values(S.cards).map((c) => c?.cloze?.src));
+		for (const src of new Set(sources)) {
+			if (!known.has(src)) n += await createClozeCards(src, S.ankiDeck || undefined, pageId);
 		}
 		U.toast(n ? n + " Karteikarte(n) erstellt." : "Keine neuen Markierungen — für alle gibt es schon Karten.", n ? "success" : "info");
 		return n;
