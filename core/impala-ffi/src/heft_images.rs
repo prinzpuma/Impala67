@@ -75,24 +75,26 @@ impl ImpalaCore {
         heft_page_id: String,
         image_id: String,
     ) -> Result<Option<HeftImageData>, CoreError> {
-        let mut guard = self.lock();
-        let inner = &mut *guard;
-        let image = inner
+        let view = self.read();
+        let image = view
             .heft_page(&page_id, &heft_page_id)?
             .all_images()
             .find(|i| i.id == image_id)
             .cloned()
             .ok_or_else(|| invalid(format!("Kein Bild {image_id}")))?;
         let data = match image.r#ref.filter(|r| !r.is_empty()) {
-            Some(hash) => {
-                if !inner.model.state().hefte.blobs.contains_key(&hash) {
+            // Meist schon im Speicher; nur zum Nachladen braucht es die Schreibsperre. Sonst wartete jedes
+            // Bild einer Seite auf einen laufenden Sync, und Zeichnen hielt umgekehrt das Speichern auf.
+            Some(hash) => match view.model.state().hefte.blobs.get(&hash).cloned() {
+                Some(data) => Some(data),
+                None => {
+                    let mut inner = self.lock();
                     inner.hydrate_heft_blobs(std::slice::from_ref(&hash))?;
+                    inner.model.state().hefte.blobs.get(&hash).cloned()
                 }
-                inner.model.state().hefte.blobs.get(&hash).cloned()
-            }
+            },
             None => image.src,
         };
-        drop(guard);
         Ok(data.and_then(|d| edit::split_data_url(&d)).map(|(mime, bytes)| HeftImageData { bytes, mime }))
     }
 

@@ -3478,6 +3478,11 @@ public func FfiConverterTypeHeftEraseGesture_lower(_ value: HeftEraseGesture) ->
 public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     
     /**
+     * Alle Karten außerhalb von Papierkorb und Archiv in einem Durchgang.
+     */
+    func activeCards()  -> [CardInfo]
+    
+    /**
      * Aktive Karten für den Export (ohne Papierkorb und Archiv).
      */
     func activePlainCards()  -> [PlainCard]
@@ -4681,6 +4686,16 @@ public static func openInMemory()throws  -> ImpalaCore  {
 }
     
 
+    
+    /**
+     * Alle Karten außerhalb von Papierkorb und Archiv in einem Durchgang.
+     */
+open func activeCards() -> [CardInfo]  {
+    return try!  FfiConverterSequenceTypeCardInfo.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_active_cards(self.uniffiClonePointer(),$0
+    )
+})
+}
     
     /**
      * Aktive Karten für den Export (ohne Papierkorb und Archiv).
@@ -33441,6 +33456,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_hefterasegesture_net() != 20492) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_active_cards() != 10831) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_active_plain_cards() != 4946) {

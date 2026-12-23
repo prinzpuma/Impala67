@@ -355,7 +355,7 @@ extension NoteModel {
         let at = min(selection.location, ns.length)
         switch key {
         case .tab: return menuOpen || b.indent > 0 || b.isCode || b.type == .bullet || b.type == .number || b.type == .todo
-        case .shiftTab: return b.indent > 0
+        case .shiftTab: return b.indent > 0 || b.isCode
         // Wie editor-keys.js: ↑ verlässt den Block nur am Textanfang, ↓ nur am Textende.
         case .up: return menuOpen || (selection.length == 0 && at == 0)
         case .down: return menuOpen || (selection.length == 0 && at == ns.length)

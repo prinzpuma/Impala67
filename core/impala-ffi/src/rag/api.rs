@@ -96,10 +96,10 @@ impl SemanticSearch {
         }
         if !failed.is_empty() {
             // Das Einbetten geht, nur diese Seiten nicht: bis zu ihrer nächsten Änderung überspringen.
-            let inner = guard(&self.core);
+            let view = self.core.view();
             let mut skipped = self.skipped.lock().unwrap_or_else(|e| e.into_inner());
             for (id, _) in failed {
-                skipped.insert(id.clone(), stamp_of(&inner, id));
+                skipped.insert(id.clone(), stamp_of(&view.model, id));
             }
         }
         report.remaining = stale.len().saturating_sub(limit) as u32;

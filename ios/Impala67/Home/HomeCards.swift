@@ -35,9 +35,7 @@ enum HomeRecall {
 
     /// Geht alle Karten durch: nur über `current` und im Hintergrund aufrufen.
     private static func compute(core: ImpalaCore) -> Recall? {
-        let allDecks = core.decks()
-        let cards = allDecks.flatMap { core.cardsInDeck(deck: $0.name) }
-        let pool = cards.filter { !$0.suspended && !$0.archived && !$0.trashed && $0.stage == .review && markdownCardText(markdown: $0.front).count >= 3 }
+        let pool = core.activeCards().filter { !$0.suspended && !$0.archived && !$0.trashed && $0.stage == .review && markdownCardText(markdown: $0.front).count >= 3 }
         guard pool.count >= 5 else { return nil }
 
         let day = today()

@@ -29,11 +29,17 @@ type Backup<H> = DriveBackup<Stoppable<H>, Tokens, DriveAdapter<CoreHandle>, Dri
 
 /// Optionen aus den Einstellungen: Geheimnisse und Modus ([`impala_drive::policy::drive_mode`]).
 fn options(inner: &Inner) -> DriveOptions {
-    let settings = &inner.model.state().settings;
+    let (mode, has_cloudflare) = mode_of(inner.model.state());
+    DriveOptions { allow_secrets: inner.allow_secrets(), mode, has_cloudflare }
+}
+
+/// Geltender Modus und ob ein Cloudflare-Schlüssel eingetragen ist.
+fn mode_of(state: &State) -> (DriveMode, bool) {
+    let settings = &state.settings;
     let key = settings.get("cfSyncKey");
     let mode = impala_drive::policy::drive_mode(key.as_ref(), settings.get("driveMode").as_ref());
     let has_cloudflare = key.as_ref().and_then(Value::as_str).is_some_and(|k| !k.trim().is_empty());
-    DriveOptions { allow_secrets: inner.allow_secrets(), mode, has_cloudflare }
+    (mode, has_cloudflare)
 }
 
 /// Zugang aus dem Backup übernehmen (erster Durchgang ohne Schlüssel): Der Bestand kommt dann
@@ -182,10 +188,11 @@ impl DriveSync {
 
     /// Modus, der gerade gilt (`backup` oder `sync`), und ob „Sync“ wählbar ist (nur ohne Cloudflare).
     pub fn mode(&self) -> DriveModeInfo {
-        let inner = crate::guard(&self.core);
-        let cf = inner.model.state().settings.get("cfSyncKey");
+        // Aus dem Schnappschuss: Die Einstellungen fragen das beim Zeichnen ab.
+        let view = self.core.view();
+        let cf = view.model.state().settings.get("cfSyncKey");
         DriveModeInfo {
-            mode: options(&inner).mode.as_str().to_owned(),
+            mode: mode_of(view.model.state()).0.as_str().to_owned(),
             selectable: impala_drive::policy::drive_mode_selectable(cf.as_ref()),
         }
     }

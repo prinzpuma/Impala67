@@ -66,11 +66,7 @@ enum Deck {
 
     static func minutesText(_ n: UInt64) -> String { n == 1 ? "etwa 1 Minute" : "etwa \(n) Minuten" }
 
-    static func date(_ iso: String) -> Date? {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        return f.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
-    }
+    static func date(_ iso: String) -> Date? { ISODate.parse(iso) }
 
     /// ISO-Zeitpunkt → „HH:mm“.
     static func time(_ iso: String) -> String? {

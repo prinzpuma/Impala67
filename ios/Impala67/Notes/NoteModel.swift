@@ -272,6 +272,8 @@ final class NoteModel {
         if !textOnly { numbersCache = nil }
         blocks = next
         lastEdit = Date()
+        // Tippen zählt als Eingabe: Ohne das galt langes Schreiben nach 3 Minuten als Leerlauf.
+        LearningTracker.shared.poke()
         dirtyContent = true
         updateHistoryFlags()
         scheduleSave()

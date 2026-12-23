@@ -49,6 +49,13 @@ impl ModelView {
         page_updated(&self.heft_updated, page)
     }
 
+    /// Zeitpunkt des letzten Heft-Events (`None` ohne Heft-Dokument oder ohne Zeit) – ohne die übrigen
+    /// Kennzahlen aus [`crate::Model::heft_meta`], die dafür jeden Strich zählen.
+    pub fn heft_updated(&self, page_id: &str) -> Option<&str> {
+        self.state.hefte.get(page_id)?;
+        self.heft_updated.get(page_id).map(String::as_str).filter(|t| !t.is_empty())
+    }
+
     /// „Zuletzt bearbeitet“ – eine Regel für Startseite, Link-Menü und Befehlspalette: aktive Seiten
     /// ohne Konfliktkopien, die `keep` gelten lässt, neueste Änderung (bei Heften auch die Striche) zuerst.
     pub fn recent_pages(&self, limit: usize, keep: impl Fn(&Page) -> bool) -> Vec<&Page> {

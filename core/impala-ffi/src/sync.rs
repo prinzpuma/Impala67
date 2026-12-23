@@ -205,8 +205,9 @@ impl CloudSync {
 
     /// Erste Nachricht nach dem Verbinden; trägt den aktuellen Begrüßungsnamen als Kontonamen.
     pub fn ws_auth_message(&self) -> String {
-        let settings = serde_json::to_value(&crate::guard(&self.core).model.state().settings).unwrap_or_default();
-        self.endpoint.ws_auth_message(settings.get("homeUserName").and_then(|v| v.as_str()).unwrap_or(""))
+        // Aus dem Schnappschuss: Die App ruft das auf dem Hauptthread, während ein Import die Sperre halten kann.
+        let name = self.core.view().model.state().settings.get("homeUserName");
+        self.endpoint.ws_auth_message(name.as_ref().and_then(Value::as_str).unwrap_or(""))
     }
 }
 
