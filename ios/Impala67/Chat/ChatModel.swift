@@ -93,7 +93,7 @@ final class ChatModel {
     /// Schickt eine Nachricht in den offenen (oder einen neuen) Chat; `activePageId`: geöffnete Seite als Kontext.
     func send(_ text: String, activePageId: String?) {
         let prompt = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !prompt.isEmpty, !running else { return }
+        guard !prompt.isEmpty || attachment != nil, !running else { return }
         error = nil
         let att = attachment
         attachment = nil

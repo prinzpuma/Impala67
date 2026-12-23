@@ -68,10 +68,15 @@ impl AiAssistant {
     /// Lauf auf dem aufrufenden Thread.
     fn run_blocking(&self, req: AiRunRequest, listener: Option<Arc<dyn AiListener>>) -> Result<AiOutcome, AiFailure> {
         let (_busy, cancel) = self.begin()?;
-        let text = req.text.trim().to_owned();
-        if text.is_empty() && req.image.is_none() && req.text_file.is_none() && req.pdf_file.is_none() {
-            return Err(AiFailure::Other { reason: "Leere Nachricht.".into() });
+        // Nur ein Anhang ohne Frage: Auftrag wie in `web/chat-fullscreen.js`. Einen leeren Text lehnen manche Anbieter ab.
+        let text = match req.text.trim() {
+            "" if req.pdf_file.is_some() => "Analysiere das angehängte PDF.",
+            "" if req.text_file.is_some() => "Fasse die angehängte Datei zusammen.",
+            "" if req.image.is_some() => "Beschreibe das angehängte Bild.",
+            "" => return Err(AiFailure::Other { reason: "Leere Nachricht.".into() }),
+            text => text,
         }
+        .to_owned();
         let mut prep = self.prepare(&req, &text)?;
         let config = ChatConfig::resolve(&prep.resolved.settings);
 

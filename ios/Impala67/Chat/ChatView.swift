@@ -136,7 +136,7 @@ private struct Composer: View {
     }
 
     var body: some View {
-        let canSend = !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let canSend = sendable
         // Beim Seitenwechsel nie die Zusammenfassung der alten Seite zeigen.
         let page = contextPage.flatMap { $0.id == activePageId ? $0 : nil }
         let heft = page.flatMap { $0.kind == .heft ? $0 : nil }
@@ -277,9 +277,14 @@ private struct Composer: View {
         if let att { chat.attachment = att } else { attachError = fail }
     }
 
+    /// Text oder nur ein Anhang (den Auftrag dazu ergänzt der Kern).
+    private var sendable: Bool {
+        chat.attachment != nil || !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     private func submit() {
         if dictation.listening { dictation.stop() }
-        guard !chat.running, !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        guard !chat.running, sendable else { return }
         chat.send(input, activePageId: activePageId)
         input = ""
     }

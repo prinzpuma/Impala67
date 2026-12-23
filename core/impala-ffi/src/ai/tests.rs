@@ -236,6 +236,13 @@ fn fehler_abbruch_und_async() {
     }
     assert!(events.log.lock().unwrap().iter().any(|l| l.starts_with("done:")), "{:?}", events.log.lock().unwrap());
 
+    // Nur ein Anhang ohne Text: Der Kern ergänzt den Auftrag.
+    let file = AiFile { name: "a.txt".into(), content: "Inhalt".into() };
+    let req = AiRunRequest { chat_id: "anhang".into(), text_file: Some(file), ..Default::default() };
+    ai.run(req, None).unwrap();
+    let first = core.chat("anhang".into()).unwrap().messages.remove(0);
+    assert_eq!(first.content.as_deref(), Some("Fasse die angehängte Datei zusammen."));
+
     // Stopp während der Antwort: Die Teilantwort bleibt im Verlauf stehen.
     let token: Arc<Mutex<Option<Arc<AiAssistant>>>> = Arc::default();
     let ai = AiAssistant::start(&core, Stopped(token.clone()), options(), None, None);
