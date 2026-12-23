@@ -115,9 +115,9 @@ pub(crate) static ITEMS: &[SettingsItem] = &[
     item(("ai", "Verhalten", "ai-tools"), "Zugriff auf Notizen", "Die KI darf Notizen suchen, lesen und auf Wunsch ändern", "app-werkzeuge erlauben tools funktionen mitsenden", ALL),
     item(("ai", "Lokale KI", "ai-embedding"), "Semantische Suche", "Findet Notizen nach Bedeutung statt nur nach Wörtern", "rag vektor bekko embedding offline modell", ALL),
 
-    item(("learning", "Lernen", "break-reminder"), "Pausen-Erinnerung", "Nach 40 Minuten Lernen", "karten lernzeit timer 40 min break reminder", ALL),
-    item(("learning", "Lernen", "week-goal"), "Wochenziel", "Lernzeit pro Woche – nur auf diesem Gerät", "stunden ziel", ANDROID | IOS),
-    item(("learning", "Lernen", "telemetry"), "Lernanalyse", "Zeichnet Lernzeiten und Bewertungen für die Statistik auf – nur auf deinen Geräten", "telemetrie aufzeichnen karten daten privatsphäre", ALL),
+    item(("learning", "Beim Lernen", "break-reminder"), "Pausen-Erinnerung", "Nach 40 Minuten Lernen", "karten lernzeit timer 40 min break reminder", ALL),
+    item(("learning", "Beim Lernen", "week-goal"), "Wochenziel", "Lernzeit pro Woche – nur auf diesem Gerät", "stunden ziel", ANDROID | IOS),
+    item(("learning", "Beim Lernen", "telemetry"), "Lernanalyse", "Zeichnet Lernzeiten und Bewertungen für die Statistik auf – nur auf deinen Geräten", "telemetrie aufzeichnen karten daten privatsphäre", ALL),
     item(("learning", "Beta-Lernfunktionen", "learning-beta"), "Beta-Lernfunktionen", "Optionale KI-gestützte Lernmodi", "experimente feynman fehler hinweise multiple choice", WEB),
     item(("learning", "Controller", "controller-status"), "Mit Controller lernen", "Gamepad, Tastenbelegung und Vibration", "pad xbox playstation stadia mapping anlernen taste button deadzone hid achse trigger", WEB | IOS),
 

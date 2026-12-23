@@ -13,7 +13,7 @@ fun LearningSettings(vm: SettingsViewModel, prefs: DevicePrefs) {
     val breakReminder by prefs.breakReminder.collectAsStateWithLifecycle(false)
     val weekGoal by prefs.weekGoalMinutes.collectAsStateWithLifecycle(300)
 
-    SettingsGroup("Lernen") {
+    SettingsGroup("Beim Lernen") {
         SettingsItemSwitch("break-reminder", breakReminder) { vm.setPref { setBreakReminder(it) } }
         // Wie `cycleGoal` in lernzeit.js: Die Schaltfläche springt zur nächsten Stufe.
         SettingsItemRow("week-goal") {

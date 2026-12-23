@@ -17,7 +17,7 @@ struct LearningSettingsSections: View {
             SettingsPageHead(.learning)
 
             // MARK: - Lernen
-            SettingsCardGroup(title: "Lernen") {
+            SettingsCardGroup(title: "Beim Lernen") {
                 SettingsSwitchRow(item: "break-reminder", isOn: $breakReminder)
                 SettingsDivider()
                 SettingsRow(item: "week-goal") {

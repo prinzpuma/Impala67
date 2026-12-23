@@ -265,7 +265,7 @@ function renderLearning(vm) {
 	const controller = BUS.call("controller:settings-html") ?? "";
 	const { label, description } = settingsItem("controller-status");
 	return UI.page("learning",
-		UI.group("Lernen", options) +
+		UI.group("Beim Lernen", options) +
 		UI.group("Beta-Lernfunktionen", beta, { id: "learning-beta", footnote: "Beta-Funktionen sind anfangs aus und lassen sich einzeln einschalten." }) +
 		UI.disclosure(label, description, controller));
 }
