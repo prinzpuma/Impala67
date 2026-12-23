@@ -96,13 +96,18 @@ fun DrawScope.drawHeftImages(images: List<HeftImage>, bitmaps: Map<String, Image
 private const val TEXT_LH = 1.4f
 private const val TEXT_PAD = 10f
 private val WHITESPACE = Regex("\\s+")
-private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+/** Je Thread einer: Export und Ansicht messen und zeichnen gleichzeitig, mit verschiedenen Schriftgrößen. */
+private val textPaints = object : ThreadLocal<Paint>() {
+    override fun initialValue() = Paint(Paint.ANTI_ALIAS_FLAG).apply { typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL) }
+}
+private val textPaint: Paint get() = textPaints.get()!!
 private data class WrapKey(val text: String, val size: Float, val maxW: Float)
 private val wrapCache = LruCache<WrapKey, List<String>>(256)
 
 /** Textfelder wie `drawTextBox` (heft.js): Umbruch an Wörtern in Feldbreite, Zeilenhöhe 1,4. */
 fun DrawScope.drawHeftTexts(texts: List<HeftText>, k: Float) {
     if (texts.isEmpty()) return
+    val textPaint = textPaint
     drawIntoCanvas { canvas ->
         val nc = canvas.nativeCanvas
         nc.save()
@@ -131,6 +136,7 @@ fun heftTextHeight(t: HeftText): Float {
 private fun wrapLines(text: String, size: Float, maxW: Float): List<String> {
     val key = WrapKey(text, size, maxW)
     wrapCache.get(key)?.let { return it }
+    val textPaint = textPaint
     textPaint.textSize = size
     val lines = ArrayList<String>()
     for (raw in text.split("\n")) {

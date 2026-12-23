@@ -58,7 +58,7 @@ fun ModelMenuState.status(choice: AiChoice?): AiStatus = when {
  * Denkaufwand. Gespeichert wird wie in der PWA über `settingsSet`.
  */
 class AiModels(private val store: ImpalaStore, private val prefs: DevicePrefs, private val scope: CoroutineScope) {
-    val choice: StateFlow<AiChoice?> = store.query(Touches.settings) { core ->
+    val choice: StateFlow<AiChoice?> = store.query(scope, Touches.settings) { core ->
         val s = core.storedSettings()
         AiChoice(s.providers.map { it.id to it.name.ifEmpty { it.id } }, s.providerId, s.model, s.thinkingEnabled)
     }

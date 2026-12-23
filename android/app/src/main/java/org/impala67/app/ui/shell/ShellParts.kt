@@ -1,11 +1,10 @@
 package org.impala67.app.ui.shell
 
+import org.impala67.app.core.rememberQuery
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.impala67.app.core.ImpalaStore
@@ -33,7 +32,7 @@ fun PageEntry(store: ImpalaStore, id: String, nav: ShellNav) {
             store, id, onOpenPage = { nav.open(PageRoute(it)) },
             navButtons = navButtons,
             chromeActions = {
-                val favorite by remember(store, id) { store.query(Touches.pagesMeta) { it.page(id)?.summary?.favorite == true } }.collectAsStateWithLifecycle()
+                val favorite by rememberQuery(store, Touches.pagesMeta, id) { it.page(id)?.summary?.favorite == true }
                 PageActions(store, nav, id, favorite = favorite == true)
             },
             onToast = nav::toast,

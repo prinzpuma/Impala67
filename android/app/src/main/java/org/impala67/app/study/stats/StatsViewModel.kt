@@ -17,7 +17,7 @@ import org.json.JSONObject
 data class StatsView(val stats: StatsData, val patterns: PatternData, val titles: Map<String, String>)
 
 class StatsViewModel(private val store: ImpalaStore, private val prefs: DevicePrefs, deck: String?) : ViewModel() {
-    val view: StateFlow<StatsView?> = store.query(Touches.any(Touches.cards, Touches.pagesMeta)) { core ->
+    val view: StateFlow<StatsView?> = store.query(viewModelScope, Touches.any(Touches.cards, Touches.pagesMeta)) { core ->
         val stats = StatsData.from(core.learningStats(deck = deck, nowMs = null, zone = org.impala67.app.study.SystemZone()))
         val live = core.recentPages(UInt.MAX_VALUE).associate { it.id to it.title }
         StatsView(stats, core.patterns(live.keys), live)

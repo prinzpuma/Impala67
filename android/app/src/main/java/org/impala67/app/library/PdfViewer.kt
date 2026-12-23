@@ -1,5 +1,6 @@
 package org.impala67.app.library
 
+import kotlinx.coroutines.CoroutineScope
 import android.graphics.Bitmap
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
@@ -75,7 +76,10 @@ private class OpenPdf(val file: File) {
         }
     }
 
-    fun close() { runCatching { renderer.close(); fd.close() } }
+    /** Wartet auf eine laufende Seite: Mit offener Seite wirft `PdfRenderer.close()`, und die Datei bliebe offen. */
+    fun close() {
+        CoroutineScope(Dispatchers.IO).launch { lock.withLock { runCatching { renderer.close() }; runCatching { fd.close() } } }
+    }
 }
 
 /**

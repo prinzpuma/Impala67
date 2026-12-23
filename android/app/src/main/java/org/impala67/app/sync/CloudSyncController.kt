@@ -107,7 +107,7 @@ class CloudSyncController(
         foreground = true
         scope.launch {
             val key = prefs.cfSyncKey.first()
-            if (key.isNotBlank()) lock.withLock { connectLocked(key, _ui.value.url) }
+            if (key.isNotBlank()) lock.withLock { connectLocked(key) }
         }
     }
 
@@ -152,7 +152,7 @@ class CloudSyncController(
         val key = prefs.cfSyncKey.first()
         if (key.isBlank()) return true
         val before = passes.value
-        val error = lock.withLock { connectLocked(key, _ui.value.url) }
+        val error = lock.withLock { connectLocked(key) }
         if (error != null) return false
         syncNow()
         return withTimeoutOrNull(BACKGROUND_PASS_TIMEOUT_MS) { passes.first { it > before } } != null &&
@@ -209,8 +209,12 @@ class CloudSyncController(
         }
     }
 
-    /** Leitet den Schlüssel ab (PBKDF2, bis ~1 s), erster Durchgang, dann WebSocket. */
-    private suspend fun connectLocked(key: String, url: String): String? {
+    /**
+     * Leitet den Schlüssel ab (PBKDF2, bis ~1 s), erster Durchgang, dann WebSocket. Ohne [url] gilt die
+     * gespeicherte – aus dem Kern gelesen, denn [ui] ist beim App-Start oder im Worker noch leer, und mit
+     * leerer URL liefe ein eigener Worker bis zum Prozessende gegen den Standard-Server.
+     */
+    private suspend fun connectLocked(key: String, url: String? = null): String? {
         if (sync != null) {
             if (foreground && socket == null) openSocket()
             return null
@@ -218,7 +222,9 @@ class CloudSyncController(
         _ui.update { it.copy(state = CloudSyncState.CONNECTING, label = "Verbinde …", progress = null) }
         val store = storeAsync.await()
         val created = try {
-            withContext(Dispatchers.IO) { CloudSync(store.core, key, url.ifBlank { null }, listener) }
+            withContext(Dispatchers.IO) {
+                CloudSync(store.core, key, (url ?: store.core.storedSettings().cfUrl).ifBlank { null }, listener)
+            }
         } catch (e: SyncFailure) {
             val message = e.message ?: "Ungültiger Sync-Schlüssel."
             _ui.update { it.copy(state = CloudSyncState.ERROR, label = "Fehler", detail = message) }

@@ -153,7 +153,6 @@ fun HistoryDialog(store: ImpalaStore, pageId: String, onDismiss: () -> Unit) {
 @Composable
 fun IconDialog(store: ImpalaStore, pageId: String, onDismiss: () -> Unit) {
     val c = Impala.colors
-    val scope = rememberCoroutineScope()
     val colors = remember { iconColors() }
     val icons = remember { pickerIcons() }
     var selectedColor by remember { mutableStateOf("") }
@@ -168,7 +167,8 @@ fun IconDialog(store: ImpalaStore, pageId: String, onDismiss: () -> Unit) {
     }
     fun set(icon: String?) {
         onDismiss()
-        scope.launch { store.write { it.setPageIcon(pageId, icon) } }
+        // Bereich der App: Der des Dialogs endet mit onDismiss und bräche das Speichern ab.
+        store.scope.launch { store.write { it.setPageIcon(pageId, icon) } }
     }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -222,17 +222,17 @@ fun IconDialog(store: ImpalaStore, pageId: String, onDismiss: () -> Unit) {
 fun CoverDialog(store: ImpalaStore, pageId: String, onDismiss: () -> Unit) {
     val c = Impala.colors
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val summary by produceState<PageSummary?>(null, pageId) { value = store.write { it.page(pageId)?.summary } }
     val current = summary?.takeIf { it.coverImg == null }?.cover.orEmpty()
     fun set(cover: String?) {
         onDismiss()
-        scope.launch { store.write { it.setPageCover(pageId, cover) } }
+        store.scope.launch { store.write { it.setPageCover(pageId, cover) } }
     }
     val upload = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         onDismiss()
-        scope.launch {
+        // Bereich der App: Der des Dialogs endet mit onDismiss, das Bild käme dann nie an.
+        store.scope.launch {
             val bytes = encodeCoverJpeg(context, uri) ?: return@launch
             runCatching { store.write { it.setCoverImage(pageId, bytes, "image/jpeg", "Cover.jpg") } }
         }

@@ -33,9 +33,9 @@ data class DataCounts(val chats: Int, val cards: Int, val decks: Int)
  */
 class SettingsViewModel(private val store: ImpalaStore, private val prefs: DevicePrefs) : ViewModel() {
     /** `null` bis zum ersten Lesen. */
-    val values: StateFlow<SettingsValues?> = store.query(Touches.settings) { it.storedSettings() }
+    val values: StateFlow<SettingsValues?> = store.query(viewModelScope, Touches.settings) { it.storedSettings() }
 
-    val counts: StateFlow<DataCounts?> = store.query(Touches.any(Touches.chats, Touches.cards)) { core ->
+    val counts: StateFlow<DataCounts?> = store.query(viewModelScope, Touches.any(Touches.chats, Touches.cards)) { core ->
         val totals = core.cardTotals()
         DataCounts(core.chats().size, totals.cards.toInt(), totals.decks.toInt())
     }

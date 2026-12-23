@@ -106,12 +106,12 @@ fun DriveSyncGroup(vm: SettingsViewModel, toast: (String) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (ui.connected || ui.needsLogin) {
-                OutlinedButton(onClick = { scope.launch { drive.logout() } }) { Text("Abmelden") }
+                OutlinedButton(onClick = { drive.startLogout() }) { Text("Abmelden") }
                 Spacer(Modifier.size(Space.s2))
             }
             Button(
                 enabled = !ui.running,
-                onClick = { if (live) scope.launch { drive.sync() } else connect() },
+                onClick = { if (live) drive.startSync() else connect() },
             ) { Text(label) }
         }
 
@@ -119,7 +119,7 @@ fun DriveSyncGroup(vm: SettingsViewModel, toast: (String) -> Unit) {
             SettingsItemRow(
                 "drive-restore",
                 trailing = {
-                    OutlinedButton(enabled = !ui.running, onClick = { scope.launch { drive.sync(restore = true) } }) {
+                    OutlinedButton(enabled = !ui.running, onClick = { drive.startSync(restore = true) }) {
                         Text("Wiederherstellen")
                     }
                 },

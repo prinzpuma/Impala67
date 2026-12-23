@@ -76,37 +76,39 @@ class ReviewViewModel(
 
     /** Warteschlange neu lesen; `unpin` wählt die nächste fällige Karte statt der angezeigten. */
     fun refresh(unpin: Boolean = false, showBack: Boolean = false) {
+        viewModelScope.launch { load(unpin, showBack) }
+    }
+
+    private suspend fun load(unpin: Boolean = false, showBack: Boolean = false) {
         if (unpin) pinned = null
-        viewModelScope.launch {
-            _state.value = store.write { core ->
-                val queue = core.studyQueue(deck, utcOffsetMinutes(), false)
-                val mode = practice
-                // Eigene Runden zeigen auch ausgesetzte Karten.
-                val usable = { id: String -> core.card(id)?.takeIf { !it.trashed && !it.archived && (mode != null || !it.suspended) } }
-                val ids = mode?.let { kind ->
-                    round ?: core.practiceRound(deck, kind, utcOffsetMinutes()).toMutableList().also { round = it; roundSize = it.size }
-                }
-                val keep = pinned?.let(usable)
-                if (keep == null) while (ids?.isNotEmpty() == true && usable(ids[0]) == null) ids.removeAt(0)
-                val card = keep ?: if (ids != null) ids.firstOrNull()?.let(usable) else queue.dueNow.firstOrNull()
-                // Nur für die Fertig-Ansicht: heute gelernt und nächster Termin.
-                val overview = if (card == null) core.cardsOverview(utcOffsetMinutes()) else null
-                val entry = overview?.decks?.find { it.name == deck }
-                pinned = card?.id
-                if (card?.id != shownCard) {
-                    shownCard = card?.id; shownAt = System.currentTimeMillis(); revealedAt = 0
-                    explanation.value = ""
-                    if (verdict.value?.cardId != card?.id) verdict.value = null
-                }
-                ReviewState(
-                    queue, card, ids?.size ?: (queue.new + queue.learn + queue.review).toInt(), mode, roundSize,
-                    (entry?.learnedToday ?: overview?.today?.learned ?: 0uL).toInt(),
-                    if (entry != null) entry.nextInDays else overview?.today?.nextInDays,
-                    card?.let { core.reviewPreview(it.id) }.orEmpty(),
-                    showBack && card != null && card.id == keep?.id,
-                    core.canUndoReview(),
-                )
+        _state.value = store.write { core ->
+            val queue = core.studyQueue(deck, utcOffsetMinutes(), false)
+            val mode = practice
+            // Eigene Runden zeigen auch ausgesetzte Karten.
+            val usable = { id: String -> core.card(id)?.takeIf { !it.trashed && !it.archived && (mode != null || !it.suspended) } }
+            val ids = mode?.let { kind ->
+                round ?: core.practiceRound(deck, kind, utcOffsetMinutes()).toMutableList().also { round = it; roundSize = it.size }
             }
+            val keep = pinned?.let(usable)
+            if (keep == null) while (ids?.isNotEmpty() == true && usable(ids[0]) == null) ids.removeAt(0)
+            val card = keep ?: if (ids != null) ids.firstOrNull()?.let(usable) else queue.dueNow.firstOrNull()
+            // Nur für die Fertig-Ansicht: heute gelernt und nächster Termin.
+            val overview = if (card == null) core.cardsOverview(utcOffsetMinutes()) else null
+            val entry = overview?.decks?.find { it.name == deck }
+            pinned = card?.id
+            if (card?.id != shownCard) {
+                shownCard = card?.id; shownAt = System.currentTimeMillis(); revealedAt = 0
+                explanation.value = ""
+                if (verdict.value?.cardId != card?.id) verdict.value = null
+            }
+            ReviewState(
+                queue, card, ids?.size ?: (queue.new + queue.learn + queue.review).toInt(), mode, roundSize,
+                (entry?.learnedToday ?: overview?.today?.learned ?: 0uL).toInt(),
+                if (entry != null) entry.nextInDays else overview?.today?.nextInDays,
+                card?.let { core.reviewPreview(it.id) }.orEmpty(),
+                showBack && card != null && card.id == keep?.id,
+                core.canUndoReview(),
+            )
         }
     }
 
@@ -151,7 +153,8 @@ class ReviewViewModel(
                 logReview(card, grade)
                 // „Nochmal“ kommt am Ende der Runde wieder.
                 round?.let { it.remove(card.id); if (grade == 1) it.add(card.id) }
-                refresh(unpin = true)
+                // Bis die nächste Karte steht gesperrt: Ein Doppeltipp bewertete sonst dieselbe Karte zweimal.
+                load(unpin = true)
             } finally {
                 busy = false
             }

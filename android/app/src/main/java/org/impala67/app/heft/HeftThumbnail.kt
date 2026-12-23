@@ -1,5 +1,6 @@
 package org.impala67.app.heft
 
+import org.impala67.app.core.rememberQuery
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.compose.foundation.Canvas
@@ -10,10 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.IntSize
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.ui.theme.Impala
-import uniffi.impala_ffi.Changes
 import uniffi.impala_ffi.HeftPageData
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.roundToInt
@@ -47,14 +46,11 @@ object HeftLastPage {
  */
 @Composable
 fun HeftThumbnail(store: ImpalaStore, pageId: String, modifier: Modifier = Modifier) {
-    val page by remember(store, pageId) {
-        val touched = { c: Changes -> pageId in c.hefte }
-        store.query(touched) { core ->
-            val ids = core.heftPageIds(pageId)
-            ids.getOrNull(HeftLastPage[pageId].coerceIn(0, (ids.size - 1).coerceAtLeast(0)))
-                ?.let { runCatching { core.heftPage(pageId, it) }.getOrNull() }
-        }
-    }.collectAsStateWithLifecycle()
+    val page by rememberQuery(store, { pageId in it.hefte }, pageId) { core ->
+        val ids = core.heftPageIds(pageId)
+        ids.getOrNull(HeftLastPage[pageId].coerceIn(0, (ids.size - 1).coerceAtLeast(0)))
+            ?.let { runCatching { core.heftPage(pageId, it) }.getOrNull() }
+    }
     PageSketch(page, modifier, rememberHeftImages(store, pageId, page?.id, page?.images.orEmpty(), maxSide = 512))
 }
 

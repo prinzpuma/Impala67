@@ -1,5 +1,6 @@
 package org.impala67.app.study
 
+import org.impala67.app.core.rememberQuery
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,7 +17,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -24,7 +24,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.impala67.app.R
 import org.impala67.app.core.ImpalaStore
@@ -47,8 +46,7 @@ private data class ArchiveData(val decks: List<DeckInfo>, val cards: List<CardIn
 fun CardArchiveScreen(store: ImpalaStore, onToast: (String) -> Unit, modifier: Modifier = Modifier) {
     val c = Impala.colors
     val scope = rememberCoroutineScope()
-    val data by remember(store) { store.query(Touches.cards) { ArchiveData(it.archivedDecks(), it.orphanArchivedCards()) } }
-        .collectAsStateWithLifecycle()
+    val data by rememberQuery(store, Touches.cards) { ArchiveData(it.archivedDecks(), it.orphanArchivedCards()) }
     fun run(done: String, block: (uniffi.impala_ffi.ImpalaCore) -> Unit) {
         scope.launch { runCatching { store.write(block) }.onSuccess { onToast(done) }.onFailure { onToast(it.message ?: "Fehlgeschlagen.") } }
     }

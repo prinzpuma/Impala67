@@ -1,5 +1,8 @@
 package org.impala67.app.heft
 
+import androidx.compose.ui.unit.toSize
+import androidx.compose.ui.layout.positionInRoot
+import org.impala67.app.ui.components.KeepInList
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -123,6 +126,7 @@ fun HeftPagesGrid(
         itemsIndexed(pages, key = { _, id -> id }) { i, id ->
             val d = drag
             val mine = d?.id == id
+            KeepInList(mine)
             PageTile(
                 vm = vm,
                 heftPageId = id,
@@ -132,7 +136,7 @@ fun HeftPagesGrid(
                 picking = picking,
                 dropTarget = d != null && !mine && d.target == i,
                 onClick = { onTap(id) },
-                modifier = Modifier.onGloballyPositioned { tiles[id] = it.boundsInRoot() },
+                modifier = Modifier.onGloballyPositioned { tiles[id] = Rect(it.positionInRoot(), it.size.toSize()) },
                 lift = if (mine && d != null) {
                     { tiles[id]?.let { d.pointer - d.grab - it.topLeft } ?: Offset.Zero }
                 } else null,

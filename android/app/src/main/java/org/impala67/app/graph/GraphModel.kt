@@ -55,13 +55,24 @@ class KnowledgeGraph(val raw: JSONObject, cards: Map<String, SCard>) {
         bridges = raw.optJSONArray("bridges").objects().map { Bridge(it.optString("a"), it.optString("b"), it.optBoolean("gap")) }.filter { it.a in ids && it.b in ids }
     }
 
-    fun skill(id: String?) = skills.firstOrNull { it.id == id }
+    private val byId = skills.associateBy { it.id }
+    private val levels = HashMap<String, Int>()
+
+    init { skills.forEach { levelOf(it, HashSet()) } }
+
+    fun skill(id: String?) = byId[id]
 
     /** Ebene im Voraussetzungsbaum (0 = ohne Voraussetzung). */
-    fun level(s: Skill, seen: Set<String> = emptySet()): Int {
-        if (s.id in seen) return 0
-        val parents = s.prereqIds.mapNotNull(::skill)
-        return if (parents.isEmpty()) 0 else 1 + parents.maxOf { level(it, seen + s.id) }
+    fun level(s: Skill): Int = levels[s.id] ?: 0
+
+    /** Jeder Skill einmal: ohne Merken lief das alle Pfade ab, bei jedem Neuzeichnen und exponentiell in der Tiefe. */
+    private fun levelOf(s: Skill, path: HashSet<String>): Int {
+        levels[s.id]?.let { return it }
+        if (!path.add(s.id)) return 0
+        val level = s.prereqIds.mapNotNull(byId::get).maxOfOrNull { 1 + levelOf(it, path) } ?: 0
+        path.remove(s.id)
+        levels[s.id] = level
+        return level
     }
 
     companion object {

@@ -1,5 +1,6 @@
 package org.impala67.app.ui.desk
 
+import org.impala67.app.core.rememberQuery
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -36,7 +37,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
 import kotlinx.coroutines.launch
 import org.impala67.app.R
@@ -171,7 +171,7 @@ private fun SidebarTabs(store: ImpalaStore, nav: ShellNav) {
 
 @Composable
 private fun PageTree(store: ImpalaStore, nav: ShellNav, tabsInSidebar: Boolean) {
-    val tree by remember(store) { store.query(Touches.any(Touches.pagesMeta, Touches.ui), ::readDeskTree) }.collectAsStateWithLifecycle()
+    val tree by rememberQuery(store, Touches.any(Touches.pagesMeta, Touches.ui), read = ::readDeskTree)
     var renaming by remember { mutableStateOf<String?>(null) }
     var moving by remember { mutableStateOf<PageSummary?>(null) }
     val drag = remember { TreeDrag() }

@@ -1,5 +1,6 @@
 package org.impala67.app.heft
 
+import androidx.ink.rendering.android.canvas.CanvasStrokeRenderer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -20,9 +21,20 @@ val PaperColor = Color(0xFFFBFAF7)
 private const val GAP = 28f
 
 private data class PaperKey(val paper: Paper, val height: Int)
-private val paperCache = HashMap<PaperKey, List<Offset>>()
-private val drawCanvasMatrix = android.graphics.Matrix()
-private val drawLodMatrix = android.graphics.Matrix()
+private val paperCache = java.util.concurrent.ConcurrentHashMap<PaperKey, List<Offset>>()
+
+/**
+ * Arbeitsobjekte je Thread: Export und Heftbild für die KI zeichnen im Hintergrund, während die Ansicht im
+ * Hauptthread zeichnet. Geteilt überschriebe einer dem anderen die Matrix (Striche falsch skaliert).
+ */
+private class InkScratch {
+    val canvas = android.graphics.Matrix()
+    val lod = android.graphics.Matrix()
+    val renderer = CanvasStrokeRenderer.create()
+}
+private val inkScratch = object : ThreadLocal<InkScratch>() {
+    override fun initialValue() = InkScratch()
+}
 
 private fun paperPoints(paper: Paper, pageH: Float): List<Offset> {
     val key = PaperKey(paper, pageH.toInt())
@@ -84,14 +96,15 @@ fun DrawScope.drawPaper(paper: Paper, ink: Color, k: Float, pageH: Float = HeftP
  */
 fun DrawScope.drawInkStrokes(strokes: List<Stroke>, k: Float, lod: Float = k) {
     if (strokes.isEmpty()) return
-    drawCanvasMatrix.setScale(k, k)
-    drawLodMatrix.setScale(lod, lod)
+    val scratch = inkScratch.get()!!
+    scratch.canvas.setScale(k, k)
+    scratch.lod.setScale(lod, lod)
     drawIntoCanvas { canvas ->
         // Der Renderer nutzt die Matrix nur für die Detailstufe; zeichnen muss der Canvas selbst skaliert.
         val native = canvas.nativeCanvas
         val saved = native.save()
-        native.concat(drawCanvasMatrix)
-        for (stroke in strokes) HeftInk.renderer.draw(native, stroke, drawLodMatrix)
+        native.concat(scratch.canvas)
+        for (stroke in strokes) scratch.renderer.draw(native, stroke, scratch.lod)
         native.restoreToCount(saved)
     }
 }

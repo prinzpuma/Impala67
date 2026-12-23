@@ -206,6 +206,11 @@ class DriveController(
         }
     }
 
+    /** [sync] bzw. [logout] unabhängig vom Bildschirm: Beim Schließen der Einstellungen liefen sie sonst nicht zu Ende. */
+    fun startSync(restore: Boolean = false) { scope.launch { sync(restore) } }
+
+    fun startLogout() { scope.launch { logout() } }
+
     // --- intern ---
 
     private suspend fun finishLogin(result: AuthorizationResult): DriveConnect {

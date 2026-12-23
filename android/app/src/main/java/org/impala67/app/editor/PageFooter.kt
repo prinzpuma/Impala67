@@ -1,5 +1,6 @@
 package org.impala67.app.editor
 
+import org.impala67.app.core.rememberQuery
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -101,8 +102,7 @@ internal fun PageFooter(
 @Composable
 private fun ChildPages(store: ImpalaStore, pageId: String, blocks: List<MdBlock>, onOpenPage: (String) -> Unit) {
     val c = Impala.colors
-    val children by remember(store, pageId) { store.query(Touches.pagesMeta) { core -> childPages(core, pageId) } }
-        .collectAsStateWithLifecycle()
+    val children by rememberQuery(store, Touches.pagesMeta, pageId) { core -> childPages(core, pageId) }
     val embedded = remember(blocks) { buildSet { collectHefte(blocks) } }
     val kids = children.orEmpty().filter { it.id !in embedded }
     if (kids.isEmpty()) return
@@ -136,9 +136,7 @@ private fun RelatedPages(store: ImpalaStore, pageId: String, onOpenPage: (String
     val c = Impala.colors
     val semantic = semanticIndex()
     val revision by semantic.revision.collectAsStateWithLifecycle()
-    val on by remember(store) {
-        store.query(Touches.settings) { it.storedSettings().relatedPages }
-    }.collectAsStateWithLifecycle()
+    val on by rememberQuery(store, Touches.settings) { it.storedSettings().relatedPages }
     var related by remember(pageId) { mutableStateOf(emptyList<PageSummary>()) }
     LaunchedEffect(pageId, revision, on) {
         if (on != true) {

@@ -1,5 +1,6 @@
 package org.impala67.app.ui.desk
 
+import org.impala67.app.ui.components.KeepInList
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -108,6 +109,7 @@ fun Modifier.treeRow(drag: TreeDrag, key: String, label: String, enabled: Boolea
     val hold by rememberUpdatedState(onHold)
     val dropTo by rememberUpdatedState(onDrop)
     val text by rememberUpdatedState(label)
+    KeepInList(drag.source == key)
     DisposableEffect(drag, key) { onDispose { drag.rows.remove(key) } }
     val placed = onGloballyPositioned { coords[0] = it; drag.rows[key] = it.boundsInRoot() }
     if (!enabled) return placed

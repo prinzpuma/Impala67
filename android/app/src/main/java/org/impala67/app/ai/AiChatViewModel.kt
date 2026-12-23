@@ -51,7 +51,7 @@ class AiChatViewModel(
     private val semantic: SemanticIndex,
 ) : ViewModel() {
     /** Chat-Liste der Seitenleiste, zuletzt geänderte zuerst. */
-    val chats: StateFlow<List<ChatInfo>?> = store.query(Touches.chats) { it.chats() }
+    val chats: StateFlow<List<ChatInfo>?> = store.query(viewModelScope, Touches.chats) { it.chats() }
 
     /** Modellwahl und Denkaufwand (Composer-Menü). */
     val models = AiModels(store, prefs, viewModelScope)

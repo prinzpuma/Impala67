@@ -1,5 +1,8 @@
 package org.impala67.app.core
 
+import kotlinx.coroutines.flow.catch
+import android.util.Log
+import kotlinx.coroutines.flow.Flow
 import org.impala67.app.diag.Profiler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -48,16 +51,25 @@ class ImpalaStore(val core: ImpalaCore, val scope: CoroutineScope) {
      * Wert aus dem Kern, neu gelesen bei jeder Änderung, die [relevant] betrifft (`everything` immer).
      * Gelesen wird im Hintergrund; `null` bis zum ersten Ergebnis. Kommen während eines Lesens
      * weitere Änderungen, wird danach genau einmal neu gelesen (nicht einmal je Änderung).
+     *
+     * Die Abfrage lebt höchstens so lange wie [owner] (`viewModelScope`; in Composables [rememberQuery]).
+     * Im App-Bereich bliebe sie samt letztem Ergebnis – etwa allen Strichen einer Heftseite – bis zum
+     * Prozessende im Speicher.
      */
-    fun <T> query(relevant: (Changes) -> Boolean, read: (ImpalaCore) -> T): StateFlow<T?> =
+    fun <T> query(owner: CoroutineScope, relevant: (Changes) -> Boolean, read: (ImpalaCore) -> T): StateFlow<T?> =
+        reads(relevant, read).stateIn(owner, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Wie [query], aber ohne eigenen Zustand: liest nur, solange jemand sammelt (z. B. in `flatMapLatest`). */
+    fun <T> reads(relevant: (Changes) -> Boolean, read: (ImpalaCore) -> T): Flow<T> =
         changes
             .filter { it.everything || relevant(it) }
             .map { }
             .onStart { emit(Unit) }
             .conflate()
             .map { Profiler.measure("core", "query") { read(core) } }
+            // Ein Lesefehler beendet nur diese Abfrage, nicht die App.
+            .catch { Log.e("Impala67", "Abfrage fehlgeschlagen", it) }
             .flowOn(Dispatchers.IO)
-            .stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Schreibender Aufruf im Hintergrund (z. B. `store.write { it.markHomeArticleRead(id) }`). */
     suspend fun <T> write(block: (ImpalaCore) -> T): T = withContext(Dispatchers.IO) {

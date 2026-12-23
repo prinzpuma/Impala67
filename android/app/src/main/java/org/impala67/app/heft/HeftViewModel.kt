@@ -53,13 +53,13 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
     /** Erkennt die Handschrift einer Seite nach Strich-Änderungen und macht sie durchsuchbar. */
     private val indexer = HeftIndexer(store, viewModelScope, pageId)
 
-    val title: StateFlow<String?> = store.query(Touches.pagesMeta) { it.page(pageId)?.summary?.title }
+    val title: StateFlow<String?> = store.query(viewModelScope, Touches.pagesMeta) { it.page(pageId)?.summary?.title }
 
     /** IDs der Heftseiten in Reihenfolge. */
-    val pageIds: StateFlow<List<String>?> = store.query(touched) { it.heftPageIds(pageId) }
+    val pageIds: StateFlow<List<String>?> = store.query(viewModelScope, touched) { it.heftPageIds(pageId) }
 
     /** Höhe je Seite (gleiche Reihenfolge wie [pageIds]) fürs Layout, ohne jede Seite zu lesen. */
-    val pageHeights: StateFlow<Map<String, Float>?> = store.query(touched) { core ->
+    val pageHeights: StateFlow<Map<String, Float>?> = store.query(viewModelScope, touched) { core ->
         core.heftPageIds(pageId).zip(core.heftPageHeights(pageId)) { id, h -> id to h.toFloat() }.toMap()
     }
 
@@ -67,7 +67,7 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
 
     /** Eine Heftseite zum Zeichnen; liest bei jeder Änderung des Hefts neu, solange sie sichtbar ist. */
     fun page(heftPageId: String): StateFlow<HeftPageData?> = pages.getOrPut(heftPageId) {
-        store.query(touched) { core ->
+        store.query(viewModelScope, touched) { core ->
             Profiler.measure("heft", "load") { runCatching { core.heftPage(pageId, heftPageId) }.getOrNull() }
         }
     }
