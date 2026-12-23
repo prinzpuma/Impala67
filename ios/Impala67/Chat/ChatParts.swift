@@ -333,26 +333,20 @@ struct LiveBlock: View {
     }
 }
 
-/// Abbruch oder Fehler des Laufs; bei Fehlern der Weg zu den KI-Einstellungen.
+/// Fehler des Laufs mit dem Weg zu den KI-Einstellungen.
 struct ChatErrorBox: View {
     let error: ChatRunError
-    @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s2) {
-            if error.aborted {
-                if !error.partial.isEmpty { MarkdownView(error.partial, core: store.core) }
-                Text("(Abgebrochen.)").font(.system(size: TextSize.sm).italic()).foregroundStyle(Impala.text2)
-            } else {
-                Text("Fehler: " + error.message).font(.system(size: TextSize.sm)).foregroundStyle(Impala.danger)
-                Button("KI-Einstellungen öffnen") { shell.sheet = .settings }
-                    .font(.system(size: TextSize.sm, weight: .medium))
-                    .tint(Impala.accent)
-            }
+            Text("Fehler: " + error.message).font(.system(size: TextSize.sm)).foregroundStyle(Impala.danger)
+            Button("KI-Einstellungen öffnen") { shell.sheet = .settings }
+                .font(.system(size: TextSize.sm, weight: .medium))
+                .tint(Impala.accent)
         }
         .padding(Space.s3)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(error.aborted ? Impala.surface : Impala.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+        .background(Impala.danger.opacity(0.08), in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
     }
 }

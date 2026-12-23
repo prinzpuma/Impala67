@@ -196,6 +196,16 @@ fn anpassen_ersetzt_das_abbruch_token_nicht_waehrend_eines_laufs() {
     drop(running);
 }
 
+/// Anbieter, der den Lauf stoppt, während seine Antwort ankommt.
+struct Stopped(Arc<Mutex<Option<Arc<AiAssistant>>>>);
+
+impl HttpClient for Stopped {
+    async fn send(&self, _: &Request) -> Result<Response, NetError> {
+        self.0.lock().unwrap().take().unwrap().cancel();
+        Ok(sse(&[json!({ "content": "Das Integral misst die Fläche." })]))
+    }
+}
+
 #[test]
 fn fehler_abbruch_und_async() {
     let core = ImpalaCore::open_in_memory().unwrap();
@@ -225,6 +235,15 @@ fn fehler_abbruch_und_async() {
         thread::sleep(std::time::Duration::from_millis(5));
     }
     assert!(events.log.lock().unwrap().iter().any(|l| l.starts_with("done:")), "{:?}", events.log.lock().unwrap());
+
+    // Stopp während der Antwort: Die Teilantwort bleibt im Verlauf stehen.
+    let token: Arc<Mutex<Option<Arc<AiAssistant>>>> = Arc::default();
+    let ai = AiAssistant::start(&core, Stopped(token.clone()), options(), None, None);
+    *token.lock().unwrap() = Some(ai.clone());
+    let req = AiRunRequest { chat_id: "stopp".into(), text: "Erkläre das bitte.".into(), ..Default::default() };
+    assert_eq!(ai.run(req, None), Err(AiFailure::Aborted));
+    let last = core.chat("stopp".into()).unwrap().messages.pop().unwrap();
+    assert_eq!((last.role.as_str(), last.content.as_deref()), ("assistant", Some("Das Integral misst die Fläche.\n\n*(Abgebrochen.)*")));
 }
 
 #[test]

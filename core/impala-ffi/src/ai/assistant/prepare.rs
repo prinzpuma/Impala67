@@ -20,6 +20,13 @@ pub(super) fn item_message(item: &AgentItem) -> Value {
     }
 }
 
+/// Antwort eines gestoppten Laufs: bisheriger Entwurf mit Vermerk (wie `web/chat-fullscreen.js`).
+pub(super) fn aborted_message(draft: &str) -> Value {
+    let gap = if draft.trim().is_empty() { "" } else { "\n\n" };
+    let content = format!("{}{gap}*(Abgebrochen.)*", draft.trim_end());
+    chat_message::assistant(&uuid::Uuid::new_v4().to_string(), &content, "")
+}
+
 pub(super) fn user_message(req: &AiRunRequest, text: &str) -> Value {
     fn file(f: &Option<AiFile>) -> Option<Attachment<'_>> {
         f.as_ref().map(|f| Attachment { name: &f.name, content: &f.content })

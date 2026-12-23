@@ -140,23 +140,39 @@ impl AiAssistant {
                 now,
                 max_steps: Some(impala_ai::MAX_STEPS),
             };
+            let mut draft = String::new();
             let mut on_event = |ev: AgentEvent<'_>| match ev {
-                AgentEvent::Draft(t) => listener.iter().for_each(|l| l.on_draft(t.to_owned())),
+                AgentEvent::Draft(t) => {
+                    t.clone_into(&mut draft);
+                    listener.iter().for_each(|l| l.on_draft(t.to_owned()));
+                }
                 AgentEvent::Thinking(t) => listener.iter().for_each(|l| l.on_thinking(t.to_owned())),
                 AgentEvent::ToolStarted(n) => listener.iter().for_each(|l| l.on_tool_started(n.to_owned())),
                 AgentEvent::Item(item) => {
+                    if matches!(item, AgentItem::Assistant { .. }) {
+                        draft.clear();
+                    }
                     let m = item_message(&item);
                     transcript.borrow_mut().push(m.clone());
                     notify(&m);
                 }
             };
-            block_on(run_agent(&provider, &mut env, &agent_req, &mut session, &cancel, &mut on_event))
+            let result = block_on(run_agent(&provider, &mut env, &agent_req, &mut session, &cancel, &mut on_event))
+                .map_err(AiFailure::from);
+            // Gestoppt: Die Teilantwort gehört wie in der PWA in den Verlauf, sonst ist sie mit der nächsten
+            // Nachricht weg.
+            if matches!(result, Err(AiFailure::Aborted)) {
+                let m = aborted_message(&draft);
+                transcript.borrow_mut().push(m.clone());
+                notify(&m);
+            }
+            result
         };
 
         // Auch nach Fehler und Abbruch sichern, was bis dahin entstand (die Nutzernachricht zuerst).
         let saved = save_run(&self.core, &prep, stored, transcript.into_inner());
         self.sessions.lock().unwrap_or_else(|e| e.into_inner()).insert(prep.chat_id.clone(), session);
-        let out = result.map_err(AiFailure::from)?;
+        let out = result?;
         saved.map_err(|e| AiFailure::Other { reason: e.to_string() })?;
         Ok(AiOutcome {
             chat_id: prep.chat_id,
