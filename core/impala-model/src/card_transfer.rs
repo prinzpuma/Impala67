@@ -43,14 +43,19 @@ pub struct ParsedCards {
     pub format: String,
 }
 
+/// Rest hinter `prefix` (Groß-/Kleinschreibung egal). Nie `s[..n]` mit fester Länge: Liegt dort ein
+/// Umlaut, stürzt das Schneiden ab.
+fn strip_prefix_ci<'a>(s: &'a str, prefix: &str) -> Option<&'a str> {
+    s.get(..prefix.len())?.eq_ignore_ascii_case(prefix).then(|| &s[prefix.len()..])
+}
+
 /// Prüft, ob eine Zeile mit einem Impala67-Formatmarker beginnt.
 fn is_text_marker(line: &str) -> bool {
     if line.starts_with('\\') {
         return true;
     }
     for marker in ["@stapel", "@frage", "@antwort"] {
-        if line.len() >= marker.len() && line[..marker.len()].eq_ignore_ascii_case(marker) {
-            let tail = &line[marker.len()..];
+        if let Some(tail) = strip_prefix_ci(line, marker) {
             match tail.chars().next() {
                 None => return true,
                 Some(c) if !c.is_alphanumeric() && c != '_' => return true,
@@ -169,8 +174,8 @@ pub fn parse_csv(text: &str) -> Vec<Vec<String>> {
     let mut separator_name = None;
     for line in text.lines() {
         let trimmed = line.trim();
-        if trimmed.len() > 11 && trimmed[..11].eq_ignore_ascii_case("#separator:") {
-            separator_name = Some(trimmed[11..].trim().to_ascii_lowercase());
+        if let Some(name) = strip_prefix_ci(trimmed, "#separator:").filter(|name| !name.is_empty()) {
+            separator_name = Some(name.trim().to_ascii_lowercase());
             break;
         }
     }
@@ -225,7 +230,7 @@ pub fn parse_csv(text: &str) -> Vec<Vec<String>> {
             } else {
                 cur.push(ch);
             }
-        } else if ch == '"' {
+        } else if ch == '"' && cur.is_empty() {
             in_q = true;
         } else if ch == sep {
             row.push(cur);
@@ -263,9 +268,9 @@ pub fn parse_table_cards(text: &str, default_deck: &str) -> ParsedCards {
         }
     }
 
-    let deck_directive = directives.iter().find_map(|line| {
-        if line.len() > 6 && line[..6].eq_ignore_ascii_case("#deck:") { Some(line[6..].trim()) } else { None }
-    });
+    let deck_directive = directives
+        .iter()
+        .find_map(|line| strip_prefix_ci(line, "#deck:").filter(|deck| !deck.is_empty()).map(str::trim));
 
     let default_deck_trimmed = default_deck.trim();
     let fallback_deck = if !default_deck_trimmed.is_empty() { default_deck_trimmed } else { "Standard" };
@@ -275,9 +280,8 @@ pub fn parse_table_cards(text: &str, default_deck: &str) -> ParsedCards {
     let column_of = |name: &str| -> Option<usize> {
         let prefix = format!("#{name} column:");
         for d in &directives {
-            if d.len() > prefix.len()
-                && d[..prefix.len()].eq_ignore_ascii_case(&prefix)
-                && let Ok(num) = d[prefix.len()..].trim().parse::<usize>()
+            if let Some(tail) = strip_prefix_ci(d, &prefix)
+                && let Ok(num) = tail.trim().parse::<usize>()
                 && num > 0
             {
                 return Some(num - 1);
@@ -419,9 +423,9 @@ pub fn parse_impala_txt(text: &str, default_deck: &str) -> ParsedCards {
         line_no += 1;
         let line = raw.trim();
 
-        if line.len() > 8 && line[..7].eq_ignore_ascii_case("@stapel") && line.as_bytes()[7].is_ascii_whitespace() {
+        if let Some(path) = strip_prefix_ci(line, "@stapel").filter(|t| t.len() > 1 && t.as_bytes()[0].is_ascii_whitespace()) {
             save_card(&mut mode, &mut value, &mut draft, &mut cards, &mut errors);
-            let parts: Vec<&str> = line[7..].split("::").map(str::trim).collect();
+            let parts: Vec<&str> = path.split("::").map(str::trim).collect();
             if parts.iter().any(|p| p.is_empty()) {
                 deck.clear();
                 errors.push(format!("Zeile {line_no}: Ungültiger Stapelpfad."));
@@ -431,14 +435,14 @@ pub fn parse_impala_txt(text: &str, default_deck: &str) -> ParsedCards {
             continue;
         }
 
-        if line.len() >= 6 && line[..6].eq_ignore_ascii_case("@frage") && line[6..].trim().is_empty() {
+        if strip_prefix_ci(line, "@frage").is_some_and(|t| t.trim().is_empty()) {
             save_card(&mut mode, &mut value, &mut draft, &mut cards, &mut errors);
             draft = Some(Draft { front: String::new(), back: String::new(), deck: deck.clone(), line: line_no });
             mode = Mode::Front;
             continue;
         }
 
-        if line.len() >= 8 && line[..8].eq_ignore_ascii_case("@antwort") && line[8..].trim().is_empty() {
+        if strip_prefix_ci(line, "@antwort").is_some_and(|t| t.trim().is_empty()) {
             save_value(&mode, &mut value, &mut draft);
             if draft.is_none() {
                 errors.push(format!("Zeile {line_no}: Antwort ohne Frage."));
@@ -468,8 +472,7 @@ fn has_card_marker(text: &str) -> bool {
     let mut rest = text;
     while !rest.is_empty() {
         for marker in ["@stapel", "@frage", "@antwort"] {
-            if rest.len() >= marker.len() && rest[..marker.len()].eq_ignore_ascii_case(marker) {
-                let tail = &rest[marker.len()..];
+            if let Some(tail) = strip_prefix_ci(rest, marker) {
                 match tail.chars().next() {
                     None => return true,
                     Some(c) if !c.is_alphanumeric() && c != '_' => return true,
@@ -511,10 +514,7 @@ pub fn duplicate_count(cards: &[PlainCard], mut seen: HashSet<String>) -> usize 
 }
 
 fn match_br(s: &str) -> Option<&str> {
-    if s.len() < 4 || !s[..3].eq_ignore_ascii_case("<br") {
-        return None;
-    }
-    let mut tail = &s[3..];
+    let mut tail = strip_prefix_ci(s, "<br")?;
     while let Some(c) = tail.chars().next() {
         if c.is_ascii_whitespace() {
             tail = &tail[c.len_utf8()..];
@@ -536,10 +536,7 @@ fn match_br(s: &str) -> Option<&str> {
 }
 
 fn match_div_pair(s: &str) -> Option<&str> {
-    if s.len() < 6 || !s[..6].eq_ignore_ascii_case("</div>") {
-        return None;
-    }
-    let mut tail = &s[6..];
+    let mut tail = strip_prefix_ci(s, "</div>")?;
     while let Some(c) = tail.chars().next() {
         if c.is_ascii_whitespace() {
             tail = &tail[c.len_utf8()..];
@@ -547,7 +544,7 @@ fn match_div_pair(s: &str) -> Option<&str> {
             break;
         }
     }
-    if tail.len() >= 5 && tail[..5].eq_ignore_ascii_case("<div>") { Some(&tail[5..]) } else { None }
+    strip_prefix_ci(tail, "<div>")
 }
 
 fn find_closing_tag(s: &str, tag: &str) -> Option<usize> {
@@ -799,5 +796,28 @@ mod tests {
         let parsed_csv = parse_table_cards(&csv, "Standard");
         assert_eq!(parsed_csv.errors, Vec::<String>::new());
         assert_eq!(parsed_csv.cards, cards);
+    }
+
+    /// Umlaute an beliebiger Stelle: Die Marker-Prüfung schnitt früher mitten im Zeichen und stürzte ab.
+    #[test]
+    fn umlaute_am_zeilenanfang() {
+        let fronts = ["Die Fläche", "Größenä", "Über öä", "Für überä", "<aä", "€€€€", "ab€d€fg", "aäöüßäöü"];
+        for front in fronts {
+            let cards = vec![PlainCard { front: front.into(), back: format!("{front}!"), deck: "Ma".into() }];
+            assert_eq!(parse_card_text(&export_txt(&cards), "Standard").cards, cards);
+            assert_eq!(parse_card_text(&export_csv(&cards), "Standard").cards, cards);
+            assert!(strip_html(&format!("Rest<b>x</b> 1 <{front}")).starts_with("Restx 1"));
+            for prefix in ["#", "#a", "#ab", "#separat", "#deck ", "#notetype colum"] {
+                assert!(parse_card_text(&format!("{prefix}{front}\nF;A"), "").cards.len() == 1);
+            }
+        }
+    }
+
+    /// Anführungszeichen mitten in einer Zelle sind Text, nur am Zellanfang öffnen sie ein geschütztes Feld.
+    #[test]
+    fn anfuehrungszeichen_im_text_bleiben() {
+        let parsed = parse_table_cards("Was heißt \"Glück\"?\tLuck\n5\" Rohr\tZoll\n\"a \"\"b\"\"\"\tc", "");
+        let fronts: Vec<&str> = parsed.cards.iter().map(|c| c.front.as_str()).collect();
+        assert_eq!(fronts, ["Was heißt \"Glück\"?", "5\" Rohr", "a \"b\""]);
     }
 }
