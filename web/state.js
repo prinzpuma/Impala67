@@ -240,7 +240,7 @@ export const STATE = (() => {
 				afterApply(ev, touched, REMOTE);
 				return ev;
 			});
-			countForCheckpoint(ordered.length);
+			countForCheckpoint(ordered);
 			notifyChange("syncImport", { payload: { count: ordered.length } });
 			emitRemoteApplied(ordered);
 			if (!M.replayOrdered()) {
@@ -291,7 +291,7 @@ export const STATE = (() => {
 	// ---- Eigene Änderungen ------------------------------------------------------------------
 	function finalizeLocal(ev, touched, meta, type = ev.type) {
 		afterApply(ev, touched, meta);
-		countForCheckpoint(1);
+		countForCheckpoint([ev]);
 		notifyChange(type, ev);
 		runHooks(_dispatchHooks.after, "dispatch-Hook (after):", ev);
 	}
@@ -592,9 +592,11 @@ export const STATE = (() => {
 	// In langen Sitzungen periodisch neu planen, damit der nächste Start nicht hunderte Events nachspielt.
 	const CHECKPOINT_EVERY = 300;
 	let _sinceCheckpoint = 0;
-	function countForCheckpoint(n) {
-		_sinceCheckpoint += n;
-		if (_sinceCheckpoint < CHECKPOINT_EVERY) return;
+	// Ein Heft-Bild reicht schon (Import): Der Start liest jedes Bild seit dem letzten Checkpoint ganz
+	// ein – 96 Scans waren 26 MB und rund 0,7 s bei jedem Start, bis 300 Events zusammenkamen.
+	function countForCheckpoint(events) {
+		_sinceCheckpoint += events.length;
+		if (_sinceCheckpoint < CHECKPOINT_EVERY && !events.some((ev) => ev?.type === "heftBlob")) return;
 		_sinceCheckpoint = 0;
 		scheduleCheckpoint();
 	}

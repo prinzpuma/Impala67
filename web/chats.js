@@ -122,8 +122,12 @@ export const CHATS = {
 	},
 
 	async migrateLocal() {
-		for (const s of readLocal().map(normalize).filter(Boolean)) {
-			const cur = S.chatSessions?.[s.id];
+		for (const raw of readLocal()) {
+			const cur = S.chatSessions?.[raw?.id];
+			// Regelfall ohne Umweg über den Kern: Der gespeicherte Stand ist mindestens so neu.
+			if (cur && raw.updated && String(raw.updated) <= String(cur.updated || "")) continue;
+			const s = normalize(raw);
+			if (!s) continue;
 			if (isTombstoneActive(cur, s.updated)) continue;
 			if (!cur || String(s.updated) > String(cur.updated || "")) await STATE.dispatch("chatUpsert", s);
 		}

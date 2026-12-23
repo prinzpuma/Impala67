@@ -150,8 +150,6 @@ export async function initApp() {
 	} catch (e) {
 		console.warn("[boot] v4-Heft-Migration fehlgeschlagen:", e);
 	}
-	// Alte lokale Chat-Verläufe einmalig in Event-Log/Drive übernehmen.
-	await CHATS.migrateLocal();
 	await seedIfEmpty();
 	// Der synchronisierte Arbeitsbereich wird geladen, bevor die erste Ansicht
 	// erscheint. Ohne gültigen gespeicherten Tab bleibt die Startseite sichtbar.
@@ -308,6 +306,9 @@ export async function initApp() {
 	const scheduleIdle = typeof window.requestIdleCallback === "function"
 		? (fn) => window.requestIdleCallback(fn, { timeout: 3000 })
 		: (fn) => setTimeout(fn, 600);
+	// Nur lokal gesicherte Chats (abgebrochene Antwort) ins Event-Log übernehmen. Erst jetzt, weil
+	// dafür alle Chats eingelesen werden; die Chat-Liste zeigt den lokalen Stand auch vorher schon.
+	scheduleIdle(() => CHATS.migrateLocal().catch((e) => console.warn("[boot] Lokale Chats nicht übernommen:", e)));
 	scheduleIdle(() => {
 		RAG.reindexStale();
 		try { HEFT_INDEXER.startBackgroundScan(); } catch (e) { console.warn("Heft-Indexer Start übersprungen:", e); }
