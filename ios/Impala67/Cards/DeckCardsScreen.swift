@@ -87,11 +87,8 @@ struct DeckCardsScreen: View {
             let core = store.core
             let deck = self.deck
             let (loaded, states, today) = await Task.detached(priority: .userInitiated) {
-                let decks = deck.map { [$0] } ?? core.decks().map(\.name)
-                var seen = Set<String>()
-                let list = decks.flatMap { core.cardsInDeckTree(deck: $0, includeTrashed: false) }
-                    .filter { !$0.archived && seen.insert($0.id).inserted }
-                let byId = Dictionary(LearnStats.cards(json: core.learningStatsJson()).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+                let list = deck.map { core.cardsInDeckTree(deck: $0, includeTrashed: false) } ?? core.activeCards()
+                let byId = Dictionary(LearnStats.cards(json: core.cardStatsJson()).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
                 return (list, byId, core.studyQueue(deck: deck, utcOffsetMinutes: Deck.utcOffset, mix: false))
             }.value
             if !Task.isCancelled {

@@ -188,6 +188,28 @@ impl From<ModelStats> for LearningStats {
     }
 }
 
+/// Aktive Karten mit Lernstand (Felder siehe `learning_stats_json`).
+fn card_stats(state: &impala_model::State) -> Vec<Value> {
+    state
+        .active_cards()
+        .into_iter()
+        .map(|c| {
+            let srs = c.srs().cloned().unwrap_or(Value::Null);
+            json!({
+                "id": c.id(),
+                "front": c.get("front").unwrap_or(Value::Null),
+                "deck": c.deck_name(),
+                "pageId": c.get("pageId").unwrap_or(Value::Null),
+                "state": srs.get("state").cloned().unwrap_or(Value::from("new")),
+                "stability": srs.get("stability").cloned().unwrap_or(Value::from(0)),
+                "lapses": srs.get("lapses").cloned().unwrap_or(Value::from(0)),
+                "due": srs.get("due").cloned().unwrap_or(Value::Null),
+                "suspended": c.is_suspended(),
+            })
+        })
+        .collect()
+}
+
 #[uniffi::export]
 impl ImpalaCore {
     /// Berechnete Statistik-Kennzahlen (`StatsData` / `anki-stats.js`).
@@ -197,10 +219,11 @@ impl ImpalaCore {
         now_ms: Option<i64>,
         zone: Arc<dyn DeviceZone>,
     ) -> LearningStats {
-        let mut inner = self.lock();
         let now = now_ms
             .map(Timestamp::from_millis)
-            .unwrap_or_else(|| Timestamp::parse_iso(&inner.clock.now()).unwrap_or(Timestamp(0)));
+            .unwrap_or_else(|| Timestamp::parse_iso(&self.lock().clock.now()).unwrap_or(Timestamp(0)));
+        // Rechnen nur mit der Lesesicht: Unter der Schreibsperre warteten Bewertungen und Striche darauf.
+        let inner = self.read();
         let options = StatsOptions {
             deck: deck.as_deref().filter(|d| !d.is_empty()),
             now,
@@ -211,31 +234,19 @@ impl ImpalaCore {
         LearningStats::from(stats)
     }
 
+    /// Wie `learning_stats_json`, aber nur `{ cards: [...] }`: Kartenliste und Diagramm lesen nach jeder
+    /// Bewertung neu und brauchen den ganzen Verlauf aller Bewertungen nicht.
+    pub fn card_stats_json(&self) -> String {
+        json!({ "cards": card_stats(self.read().model.state()) }).to_string()
+    }
+
     /// `{ cards: [{ id, front, deck, pageId, state, stability, lapses, due, suspended }], reviews: [...],
     /// telemetry: [...] }` als JSON; Bewertungen und Telemetrie wie in `S.reviews` / `S.telemetry`.
     pub fn learning_stats_json(&self) -> String {
         let inner = self.read();
         let state = inner.model.state();
-        let cards: Vec<Value> = state
-            .active_cards()
-            .into_iter()
-            .map(|c| {
-                let srs = c.srs().cloned().unwrap_or(Value::Null);
-                json!({
-                    "id": c.id(),
-                    "front": c.get("front").unwrap_or(Value::Null),
-                    "deck": c.deck_name(),
-                    "pageId": c.get("pageId").unwrap_or(Value::Null),
-                    "state": srs.get("state").cloned().unwrap_or(Value::from("new")),
-                    "stability": srs.get("stability").cloned().unwrap_or(Value::from(0)),
-                    "lapses": srs.get("lapses").cloned().unwrap_or(Value::from(0)),
-                    "due": srs.get("due").cloned().unwrap_or(Value::Null),
-                    "suspended": c.is_suspended(),
-                })
-            })
-            .collect();
         json!({
-            "cards": cards,
+            "cards": card_stats(state),
             "reviews": serde_json::to_value(&state.reviews).unwrap_or(Value::Null),
             "telemetry": serde_json::to_value(&state.telemetry).unwrap_or(Value::Null),
         })
@@ -284,5 +295,7 @@ mod tests {
         let v: serde_json::Value = serde_json::from_str(&json_str).unwrap();
         assert_eq!(v["cards"].as_array().unwrap().len(), 1);
         assert_eq!(v["reviews"].as_array().unwrap().len(), 1);
+        let cards: serde_json::Value = serde_json::from_str(&core.card_stats_json()).unwrap();
+        assert_eq!(cards, json!({ "cards": v["cards"] }));
     }
 }

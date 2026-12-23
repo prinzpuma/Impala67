@@ -16,6 +16,9 @@ import { closeOverlay, studySpaceOrEnter, showStudyAnswer, gradeStudyCard } from
 const renderSidebar = (...args) => RENDER.renderSidebar(...args);
 const renderMain = (...args) => RENDER.renderMain(...args);
 
+// Offener Dialog (#overlay oder darüberliegend): Leertaste, Enter und Ziffern gehören ihm, nicht der Lernkarte dahinter.
+const dialogOpen = () => U.el("overlay")?.hidden === false || !!document.querySelector(".stack-dialog");
+
 function isTypingTarget(el) {
 	if (!el || el === document.body) return false;
 	const tag = (el.tagName || "").toLowerCase();
@@ -126,8 +129,11 @@ export function wireShortcuts() {
 		// Anki-Study: ␣/Enter = Antwort, bei Rückseite = Gut; 1–4 = bewerten
 		if (!e.ctrlKey && !e.metaKey && !e.altKey && !isTypingTarget(e.target)) {
 			if (S.view === "anki" && S.ankiTab === "study") {
+				if (dialogOpen()) return;
 				if (e.key === " " || e.key === "Enter") {
 					e.preventDefault();
+					// Gehaltene Taste wiederholt sich: Sie deckte sonst auf, bewertete mit „Gut“ und lief so durch den Stapel.
+					if (e.repeat) return;
 					if (studySpaceOrEnter) studySpaceOrEnter();
 					else if (showStudyAnswer) showStudyAnswer();
 					return;

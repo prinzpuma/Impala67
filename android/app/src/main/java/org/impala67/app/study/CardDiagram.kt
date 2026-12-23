@@ -46,7 +46,7 @@ private const val GROW_MS = 400f
 data class DiagramData(val cards: List<SCard>, val due: Set<String>)
 
 fun loadDiagram(core: ImpalaCore) = DiagramData(
-    LearnData.parse(core.learningStatsJson()).cards,
+    LearnData.parse(core.cardStatsJson()).cards,
     core.studyQueue(null, utcOffsetMinutes(), false).dueNow.map { it.id }.toSet(),
 )
 

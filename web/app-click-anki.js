@@ -115,6 +115,7 @@ export async function handleDeckMenuClick(e) {
 					const trimmed = newName.trim();
 					if (trimmed && trimmed !== name) {
 						await STATE.dispatch("deckRename", { from: name, to: trimmed });
+						if (S.ankiDeck && STATE.deckInTree(S.ankiDeck, name)) S.ankiDeck = trimmed + S.ankiDeck.slice(name.length);
 					}
 				}, name);
 				return true;

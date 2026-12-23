@@ -100,7 +100,10 @@ struct CardIoSheet: View {
     @Environment(ImpalaStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     @State private var picking = false
-    @State private var parsed: (name: String, result: ParsedCards)?
+    /// Geprüfte Datei; `known` = Karten daraus, die es schon gibt.
+    @State private var parsed: (name: String, result: ParsedCards, known: Int)?
+    /// Einlesen bzw. Anlegen läuft im Hintergrund.
+    @State private var busy = false
     @State private var duplicates = false
     @State private var share: SharedFile?
     @State private var message: String?
@@ -158,7 +161,7 @@ struct CardIoSheet: View {
         if let parsed {
             let r = parsed.result
             let decks = Set(r.cards.map(\.deck))
-            let dup = duplicateCount(r.cards)
+            let dup = parsed.known
             Section {
                 LabeledContent("Datei", value: parsed.name)
                 LabeledContent("Format", value: r.format)
@@ -183,12 +186,12 @@ struct CardIoSheet: View {
                 } header: { Text("Vorschau") }
             }
             Section {
-                Button("Importieren") { importCards(r.cards) }.disabled(r.cards.isEmpty)
-                Button("Andere Datei wählen …") { picking = true }
+                Button(busy ? "Importiere …" : "Importieren") { importCards(r.cards) }.disabled(r.cards.isEmpty || busy)
+                Button("Andere Datei wählen …") { picking = true }.disabled(busy)
             }
         } else {
             Section {
-                Button("Datei wählen …") { picking = true }
+                Button(busy ? "Lese …" : "Datei wählen …") { picking = true }.disabled(busy)
                 Button("KI-Anweisung kopieren") {
                     UIPasteboard.general.string = CardText.aiPrompt
                     message = "KI-Anweisung kopiert."
@@ -202,44 +205,57 @@ struct CardIoSheet: View {
         }
     }
 
+    /// Lesen und Prüfen im Hintergrund: Große Stapel hielten die Oberfläche sonst sekundenlang an.
     private func read(_ url: URL) {
-        let scoped = url.startAccessingSecurityScopedResource()
-        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        guard let data = try? Data(contentsOf: url),
-              let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else {
-            message = "Datei konnte nicht gelesen werden."
-            return
+        let core = store.core
+        busy = true
+        Task {
+            let found = await Task.detached(priority: .userInitiated) { () -> (result: ParsedCards, known: Int)? in
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                guard let data = try? Data(contentsOf: url),
+                      let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1) else { return nil }
+                let result = CardText.parse(text)
+                return (result, Int(core.duplicateCount(cards: result.cards)))
+            }.value
+            busy = false
+            guard let found else {
+                message = "Datei konnte nicht gelesen werden."
+                return
+            }
+            parsed = (url.lastPathComponent, found.result, found.known)
+            duplicates = false
         }
-        parsed = (url.lastPathComponent, CardText.parse(text))
-        duplicates = false
-    }
-
-    private func existingKeys() -> Set<String> {
-        Set(store.core.existingCardKeys())
-    }
-
-    private func duplicateCount(_ cards: [PlainCard]) -> Int {
-        Int(store.core.duplicateCount(cards: cards))
     }
 
     private func importCards(_ cards: [PlainCard]) {
-        var seen = existingKeys()
-        var n = 0
-        do {
-            for c in cards {
-                let key = CardText.key(c)
-                if !duplicates, seen.contains(key) { continue }
-                _ = try store.core.createCard(front: c.front, back: c.back, deck: c.deck, pageId: nil)
-                seen.insert(key)
-                n += 1
+        let core = store.core
+        let all = duplicates
+        busy = true
+        Task {
+            let result = await Task.detached(priority: .userInitiated) {
+                Result<Int, Error> {
+                    var seen = Set(core.existingCardKeys())
+                    var n = 0
+                    for c in cards {
+                        let key = CardText.key(c)
+                        if !all, seen.contains(key) { continue }
+                        _ = try core.createCard(front: c.front, back: c.back, deck: c.deck, pageId: nil)
+                        seen.insert(key)
+                        n += 1
+                    }
+                    return n
+                }
+            }.value
+            busy = false
+            switch result {
+            case .success(let n):
+                parsed = nil
+                message = "\(n) Karten in \(Set(cards.map(\.deck)).count) Stapel importiert."
+            case .failure(let error):
+                message = "Import fehlgeschlagen: " + CardsModel.reason(error)
             }
-        } catch {
-            message = "Import fehlgeschlagen: " + CardsModel.reason(error)
-            return
         }
-        let decks = Set(cards.map(\.deck)).count
-        parsed = nil
-        message = "\(n) Karten in \(decks) Stapel importiert."
     }
 }
 

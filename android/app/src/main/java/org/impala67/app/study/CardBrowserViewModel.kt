@@ -18,8 +18,8 @@ data class BrowserCard(val card: CardInfo, val frontText: String, val backText: 
 /** Kartenliste (web/anki-cards.js): alle aktiven Karten, Suche, Filter und Sortierung lokal. */
 class CardBrowserViewModel(private val store: ImpalaStore, deck: String?) : ViewModel() {
     val cards: StateFlow<List<BrowserCard>?> = store.query(viewModelScope, Touches.cards) { core ->
-        val srs = LearnData.parse(core.learningStatsJson()).cards.associateBy { it.id }
-        core.decks().flatMap { core.cardsInDeck(it.name) }.distinctBy { it.id }.map {
+        val srs = LearnData.parse(core.cardStatsJson()).cards.associateBy { it.id }
+        core.activeCards().map {
             BrowserCard(it, markdownCardLine(it.front), markdownCardLine(it.back), srs[it.id]?.lapses ?: 0, srs[it.id]?.stability ?: 0.0)
         }
     }

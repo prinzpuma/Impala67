@@ -3575,6 +3575,12 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func card(id: String)  -> CardInfo?
     
     /**
+     * Wie `learning_stats_json`, aber nur `{ cards: [...] }`: Kartenliste und Diagramm lesen nach jeder
+     * Bewertung neu und brauchen den ganzen Verlauf aller Bewertungen nicht.
+     */
+    func cardStatsJson()  -> String
+    
+    /**
      * Alle Karten und Stapel, auch archivierte und gelöschte (Anzeige der Gefahrenzone).
      */
     func cardTotals()  -> CardTotals
@@ -4892,6 +4898,17 @@ open func card(id: String) -> CardInfo?  {
     return try!  FfiConverterOptionTypeCardInfo.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_card(self.uniffiClonePointer(),
         FfiConverterString.lower(id),$0
+    )
+})
+}
+    
+    /**
+     * Wie `learning_stats_json`, aber nur `{ cards: [...] }`: Kartenliste und Diagramm lesen nach jeder
+     * Bewertung neu und brauchen den ganzen Verlauf aller Bewertungen nicht.
+     */
+open func cardStatsJson() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_card_stats_json(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -33513,6 +33530,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_card() != 7297) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_card_stats_json() != 13050) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_card_totals() != 32183) {
