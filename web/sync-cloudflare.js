@@ -132,6 +132,13 @@ export const CLOUDFLARE_SYNC = (() => {
 				const imported = result.importedEvents || [];
 				// Offene Hefte brauchen hier keinen Flush: ihr Veröffentlichungs-Schatten folgt dem Log (heft.js).
 				if (imported.length) await STATE.applyRemoteEventsCooperative(imported);
+				// Vormerken und melden, aber den Dialog nicht mitten ins Tippen öffnen: Startseite und
+				// nächster Start führen hin.
+				const conflicts = result.conflictDetails || [];
+				if (conflicts.length) {
+					BUS.emit("ui:merge-pending-conflicts", conflicts);
+					U.toast(conflicts.length === 1 ? "Ein Sync-Konflikt wartet auf deine Entscheidung (Startseite)." : `${conflicts.length} Sync-Konflikte warten auf deine Entscheidung (Startseite).`, "error");
+				}
 				return imported.length;
 			},
 			// Für die Prüfung, welche Dateien noch gebraucht werden: der Kern liefert die Seitentexte am Stück.

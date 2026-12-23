@@ -36,7 +36,16 @@ function markConflictResolved(conflictPageId) {
 // PERF: billige Titelprüfung zuerst — sonst las die Startseite pro Seite (3×) die
 // Erledigt-Liste aus dem localStorage und parste sie neu.
 export const isConflictPage = (p) => !!(p && (p.title || "").startsWith("⚠ Konflikt") && !loadResolvedConflictIds().has(p.id));
-export const loadPendingConflicts = () => lsGet(CONFLICT_KEY, []);
+const storedConflicts = () => lsGet(CONFLICT_KEY, []);
+
+// Offen ist ein Konflikt nur, solange seine Kopie es ist: Auf einem anderen Gerät entschiedene
+// fallen weg (wie copy_is_open in core/impala-app/src/conflicts.rs).
+function copyIsOpen(c) {
+	if (!c.conflictPageId) return true;
+	const p = S.pages[c.conflictPageId];
+	return !!p && !p.trashed && (p.title || "").startsWith("⚠ Konflikt");
+}
+export const loadPendingConflicts = () => storedConflicts().filter(copyIsOpen);
 
 function savePendingConflicts(list) {
 	if (!list || !list.length) { U.storage.remove(CONFLICT_KEY); return; }
@@ -49,7 +58,7 @@ function savePendingConflicts(list) {
 }
 
 export function mergePendingConflicts(details) {
-	const map = new Map(loadPendingConflicts().map((c) => [c.conflictPageId || c.pageId, c]));
+	const map = new Map(storedConflicts().map((c) => [c.conflictPageId || c.pageId, c]));
 	for (const c of details || []) map.set(c.conflictPageId || c.pageId, c);
 	savePendingConflicts([...map.values()]);
 }
@@ -88,7 +97,7 @@ async function applyConflictAction(conf, action) {
 	// Konflikt quittieren und aus der Pending-Liste nehmen (sonst kommt derselbe Dialog nach dem nächsten Start wieder)
 	markConflictResolved(copyId);
 	const key = copyId || conf.pageId;
-	savePendingConflicts(loadPendingConflicts().filter((x) => (x.conflictPageId || x.pageId) !== key));
+	savePendingConflicts(storedConflicts().filter((x) => (x.conflictPageId || x.pageId) !== key));
 	return true;
 }
 
