@@ -1,6 +1,6 @@
 "use strict";
 
-import { S, STATE } from "./state.js";
+import { S } from "./state.js";
 import { U } from "./util.js";
 import { BUS } from "./event-bus.js";
 import { LERNZEIT } from "./lernzeit.js";
@@ -83,12 +83,8 @@ function activeIds(p) {
 }
 
 // ---------- Aktionen, die keine fertige Schaltfläche haben ----------
-async function suspendCurrent() {
-	const c = S.cards[S.reviewCardId] || STATE.studySnapshot(S.ankiDeck).dueNow[0];
-	if (!c) return;
-	S.reviewShowBack = false;
-	await STATE.dispatch("cardUpdate", { id: c.id, patch: { suspended: true } }); // rendert selbst
-	U.toast("Karte ausgesetzt.", "success");
+function suspendCurrent() {
+	if (click("#main [data-ankisuspend]")) U.toast("Karte ausgesetzt.", "success");
 }
 
 // Stapel wechseln — nur Stapel, in denen heute noch etwas offen ist.
@@ -97,7 +93,11 @@ function hopDeck(dir) {
 	if (!decks.length) return;
 	const i = decks.indexOf(S.ankiDeck);
 	S.ankiDeck = decks[i === -1 ? (dir > 0 ? 0 : decks.length - 1) : (i + dir + decks.length) % decks.length];
+	// Festgepinnte Karte und eigene Runde loslassen, sonst bliebe die Karte des alten Stapels stehen.
 	S.reviewShowBack = false;
+	S.reviewCardId = null;
+	S.ankiCustomQueue = null;
+	S.ankiCustomTitle = null;
 	BUS.emit("ui:render-main");
 	U.toast("Stapel: " + S.ankiDeck, "success");
 }

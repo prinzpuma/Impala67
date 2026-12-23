@@ -135,11 +135,17 @@ export function createHeftStore(st, fx) {
 		if (!d || !d.pages.length || !st.host) return;
 		fx.dropThumbs(st.pid);
 		const structural = !st.doc || d.pages.length !== st.canvases.length || d.pages.some((pg, i) => pg.id !== st.doc.pages[i]?.id);
+		// Die Seitenauswahl hält Positionen: auf dieselben Seiten umrechnen, sonst träfe „Löschen“ nach einem Sync andere.
+		if (structural && st.exportSel && st.doc) {
+			const picked = new Set([...st.exportSel].map((i) => st.doc.pages[i]?.id));
+			st.exportSel = new Set(d.pages.flatMap((pg, i) => (picked.has(pg.id) ? [i] : [])));
+		}
 		st.doc = d; docs[st.pid] = d;
 		st.idx = Math.max(0, Math.min(st.idx, d.pages.length - 1));
 		// Auswahl nur aufheben, wenn ihr Bild/Textfeld weg ist (sie hält nur IDs).
 		relinkSelection(d);
-		if (structural) fx.rebuildScroll();
+		// Ein offenes Textfeld hängt an der alten Ansicht: Text übernehmen statt ihn still zu verlieren.
+		if (structural) { fx.rebuildScroll(); fx.closeTextEditor(true); }
 		else {
 			// FIX (25. Juli, "Striche erscheinen erst nach dem Neuladen"): renderVisiblePages()
 			// zeichnet eine Seite nur dann neu, wenn sich die CANVAS-GRÖSSE geändert hat. Nach einer
@@ -226,8 +232,10 @@ export function createHeftStore(st, fx) {
 	function flushSave(discard) {
 		if (!saveT) return;
 		if (discard) { clearTimeout(saveT); saveT = 0; }
-		else saveNow();
+		else saveIfDirty();
 	}
+	// PERF: Beim Schließen und Ausblenden ohne offene Änderung nicht das ganze Heft vergleichen.
+	const saveIfDirty = () => { if (unsaved) saveNow().catch(() => {}); };
 	async function saveNow() {
 		clearTimeout(saveT);
 		if (!st.pid || !st.doc) return;
@@ -244,12 +252,12 @@ export function createHeftStore(st, fx) {
 
 	if (typeof document !== "undefined") {
 		document.addEventListener("visibilitychange", () => {
-			if (document.hidden) saveNow().catch(() => {});
+			if (document.hidden) saveIfDirty();
 		});
 	}
 	if (typeof window !== "undefined") {
-		window.addEventListener("pagehide", () => { saveNow().catch(() => {}); });
-		window.addEventListener("freeze", () => { saveNow().catch(() => {}); });
+		window.addEventListener("pagehide", saveIfDirty);
+		window.addEventListener("freeze", saveIfDirty);
 	}
 
 	async function restoreSnapshot(p, key) {

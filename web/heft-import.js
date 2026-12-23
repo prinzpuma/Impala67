@@ -101,11 +101,12 @@ export async function insertImageFile(f, {
 	toast = U.toast
 } = {}) {
 	try {
+		// Seite erst nach dem Einlesen holen: Ein Sync dazwischen ersetzt das Dokument.
+		const im = await fileToImageData(f, 1400);
 		const pg = typeof getPage === "function" ? getPage() : getPage;
 		if (!pg) return null;
 		const pageW = PAGE_W, pageH = pageHeight(pg);
 		const pageIdx = typeof getIdx === "function" ? getIdx() : getIdx;
-		const im = await fileToImageData(f, 1400);
 		const k = Math.min((pageW * 0.7) / im.w, (pageH * 0.7) / im.h, 1);
 		const ref = im.ref || blobRef(im.src);
 		const img = {
@@ -190,40 +191,43 @@ export async function importFilesIntoHeft(targetId, files, position, onStatus, {
 	pdfs = PDFS,
 	toast = U.toast
 } = {}) {
-	const activePid = typeof getActivePid === "function" ? getActivePid() : getActivePid;
-	const activeDoc = typeof getActiveDoc === "function" ? getActiveDoc() : getActiveDoc;
-	const activeIdx = typeof getActiveIdx === "function" ? getActiveIdx() : getActiveIdx;
-
-	const targetDoc = (targetId === activePid && activeDoc)
-		? activeDoc
-		: (loadDoc ? await loadDoc(targetId) : null);
-	if (!targetDoc) throw new Error("Ziel-Heft konnte nicht geöffnet werden.");
-	const current = targetId === activePid ? activeIdx : Math.max(0, (targetDoc.pages ? targetDoc.pages.length : 1) - 1);
+	const activeOf = (v) => (typeof v === "function" ? v() : v);
+	const openDoc = async () => {
+		const active = targetId === activeOf(getActivePid) ? activeOf(getActiveDoc) : null;
+		const doc = active || (loadDoc ? await loadDoc(targetId) : null);
+		if (!doc) throw new Error("Ziel-Heft konnte nicht geöffnet werden.");
+		return doc;
+	};
+	const before = await openDoc();
+	const current = targetId === activeOf(getActivePid) ? activeOf(getActiveIdx) : Math.max(0, before.pages.length - 1);
 	// Zahl = fester Einfügeindex (MCP), sonst relativ zur aktuellen Seite ("start", "after", …).
 	let at = Number.isInteger(position)
-		? Math.max(0, Math.min(position, targetDoc.pages.length))
-		: insertAt(position, current, targetDoc.pages.length);
-	// Neues Heft (nur eine leere Seite): die Vorlagen ersetzen diese Seite statt sie stehen zu lassen.
-	const blank = targetDoc.pages.length === 1 && isBlankPage(targetDoc.pages[0]) ? targetDoc.pages[0] : null;
+		? Math.max(0, Math.min(position, before.pages.length))
+		: insertAt(position, current, before.pages.length);
+	const nextId = before.pages[at]?.id;
+	const fresh = { pages: [] };
 	for (const f of files) {
 		if (onStatus) onStatus("Importiere " + f.name + " …");
 		const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
 		if (isPdf) {
-			at = await importPdf(f, at, targetDoc, { blobRef, newPage, pdfs, toast });
+			await importPdf(f, fresh.pages.length, fresh, { blobRef, newPage, pdfs, toast });
 		} else if (f.type.startsWith("image/") || /\.(png|jpe?g|webp|gif)$/i.test(f.name)) {
 			const im = await fileToImageData(f, 1600);
-			const pg = imagePage(im, "blank", { blobRef, newPage });
-			targetDoc.pages.splice(at, 0, pg);
-			at++;
+			fresh.pages.push(imagePage(im, "blank", { blobRef, newPage }));
 		}
 	}
-	const blankIdx = blank && targetDoc.pages.length > 1 ? targetDoc.pages.indexOf(blank) : -1;
-	if (blankIdx >= 0) {
-		targetDoc.pages.splice(blankIdx, 1);
-		if (blankIdx < at) at--;
-	}
+	// Erst jetzt einsetzen, in den AKTUELLEN Stand: Ein großes PDF braucht Minuten. Kam währenddessen
+	// ein Sync an, hätte das Speichern des alten Stands dessen Striche und Seiten wieder gelöscht.
+	const targetDoc = await openDoc();
+	const nextIdx = nextId ? targetDoc.pages.findIndex((pg) => pg.id === nextId) : targetDoc.pages.length;
+	at = nextIdx >= 0 ? nextIdx : Math.min(at, targetDoc.pages.length);
+	// Neues Heft (nur eine leere Seite): die Vorlagen ersetzen diese Seite statt sie stehen zu lassen.
+	const replaceBlank = fresh.pages.length && targetDoc.pages.length === 1 && isBlankPage(targetDoc.pages[0]);
+	if (replaceBlank) at = 0;
+	targetDoc.pages.splice(at, replaceBlank ? 1 : 0, ...fresh.pages);
+	at += fresh.pages.length;
 	if (persistDoc) await persistDoc(targetId, targetDoc);
-	if (targetId === activePid && activeDoc === targetDoc) {
+	if (targetId === activeOf(getActivePid) && activeOf(getActiveDoc) === targetDoc) {
 		if (rebuildScroll) rebuildScroll();
 		if (go) go(Math.max(0, at - 1));
 	}

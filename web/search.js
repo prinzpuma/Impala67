@@ -27,6 +27,7 @@ let renderTimer = 0; // Debounce-Handle fuer die Eingabe (siehe wirePalette)
 // ↑/↓) erneut. Einmal je Palette-Sitzung reicht; beim Oeffnen/Schliessen verworfen.
 let chatCache = null;
 const loadChats = () => (chatCache || (chatCache = CHATS.load()));
+let chatDocs = {}; // Suchtexte als JSON, je Palette-Sitzung einmal (mit/ohne Nachrichten)
 
 function host() {
 	let el = U.el("palette");
@@ -51,7 +52,7 @@ function openPaletteUi(mode, placeholder, opts = {}) {
 	if (!isPaletteOpen()) lastFocus = document.activeElement;
 	paletteMode = mode || "command";
 	const el = host();
-	chatCache = null; // frische Sitzung -> Chat-Liste neu einlesen
+	chatCache = null; chatDocs = {}; // frische Sitzung -> Chat-Liste neu einlesen
 	el.hidden = false;
 	el.dataset.mode = paletteMode;
 	el.innerHTML = '<div class="palette-box' + (paletteMode === "newTab" ? " palette-newtab" : "") + '">' +
@@ -91,7 +92,7 @@ export function closePalette() {
 	paletteMode = "command";
 	// WARUM: laufender Debounce wuerde nach dem Schliessen noch suchen/rendern -> abbrechen.
 	if (renderTimer) { clearTimeout(renderTimer); renderTimer = 0; }
-	chatCache = null;
+	chatCache = null; chatDocs = {};
 	const back = lastFocus;
 	lastFocus = null;
 	// Auf Touchgeräten Fokus nicht ungefragt zurückgeben, da sonst die Tastatur erneut aufpoppt
@@ -177,12 +178,12 @@ function filterActionsByQuery(allActions, q) {
 }
 
 function filterChatsByQuery(allChats, q, includeMessages, limit) {
-	const docs = allChats.map((s) => ({
+	const docs = chatDocs[includeMessages] ??= JSON.stringify(allChats.map((s) => ({
 		id: String(s.id || ""),
 		title: String(s.title || ""),
 		messages: includeMessages ? (s.messages || []).map((m) => String(m.content || "")) : [],
-	}));
-	const ids = new Set(JSON.parse(CORE.searchChats(JSON.stringify(docs), q, includeMessages, limit)));
+	})));
+	const ids = new Set(JSON.parse(CORE.searchChats(docs, q, includeMessages, limit)));
 	return allChats.filter((s) => ids.has(String(s.id || "")));
 }
 

@@ -35,12 +35,8 @@ const dropZoneFor = (row, clientY) => {
 
 export async function movePageSubtreeToWorkspace(pageId, workspaceId) {
 	if (!pageId || !workspaceId) return;
-	for (const id of STATE.pageSubtreeIds(pageId)) {
-		const page = S.pages[id];
-		if (page && (page.workspaceId || "default") !== workspaceId) {
-			await STATE.dispatch("pageUpdate", { id, patch: { workspaceId } });
-		}
-	}
+	const moved = [...STATE.pageSubtreeIds(pageId)].filter((id) => S.pages[id] && (S.pages[id].workspaceId || "default") !== workspaceId);
+	if (moved.length) await STATE.dispatchMany(moved.map((id) => ["pageUpdate", { id, patch: { workspaceId } }]));
 }
 
 async function movePageRelative(movedId, targetId, zone) {
@@ -162,9 +158,7 @@ export function wireSidebarEvents() {
 			if (idx === -1) return;
 			sibs.splice(zone === "before" ? idx : idx + 1, 0, moved);
 			// Reihenfolge komplett neu durchnummerieren — robust gegen fehlende order-Werte
-			for (let i = 0; i < sibs.length; i++) {
-				await STATE.dispatch("deckReorder", { name: sibs[i], order: (i + 1) * 1000 });
-			}
+			await STATE.dispatchMany(sibs.map((name, i) => ["deckReorder", { name, order: (i + 1) * 1000 }]));
 			return;
 		}
 		const targetDeck = deckRow ? deckRow.dataset.deck : "";

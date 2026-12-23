@@ -468,7 +468,7 @@ export function handlePaste(e) {
 	const target = targetOf(e.target.id);
 	const items = e.clipboardData ? [...e.clipboardData.items] : [];
 	// 🖼️ Bilder aus der Zwischenablage (Screenshot, kopiertes Foto) landen als Anhang.
-	const imgItem = items.find((it) => it.kind === "file" && it.type.startsWith("image/"));
+	const imgItem = !U.isRichTextPaste(e.clipboardData) && items.find((it) => it.kind === "file" && it.type.startsWith("image/"));
 	if (imgItem) {
 		const file = imgItem.getAsFile();
 		if (!file) return;

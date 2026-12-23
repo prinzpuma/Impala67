@@ -5,6 +5,7 @@
 
 import { S, STATE } from "./state.js";
 import { U } from "./util.js";
+import { BUS } from "./event-bus.js";
 import { TABS } from "./tabs.js";
 import { PDFS } from "./pdfs.js";
 import { HEFT } from "./heft.js";
@@ -17,6 +18,7 @@ let pickerQuery = "";
 let wired = false;
 let splitRatio = 0.5;
 let lastRenderedKey = "";
+let lastPageId = null;
 
 const paneEl = () => U.el("splitPane");
 const resizerEl = () => U.el("splitResizer");
@@ -39,38 +41,28 @@ function applyRatio() {
 	pane.style.flexBasis = pct + "%";
 }
 
-function renderPickerHtml() {
-	if (!pickerOpen) return "";
+function pickerListHtml() {
 	const q = pickerQuery.trim().toLowerCase();
 	const pages = STATE.activePages()
 		.filter((p) => !q || String(p.title || "").toLowerCase().includes(q))
 		.sort(U.byNewest)
 		.slice(0, 24);
-	const list = pages.map((p) =>
+	return pages.map((p) =>
 		`<button type="button" class="menu-item split-pick-item${p.id === splitPageId ? " active" : ""}" data-splitselect="${U.esc(p.id)}">` +
 		`<span class="split-pick-ic">${pageIcon(p)}</span>` +
 		`<span class="split-pick-t">${U.esc(p.title || "Ohne Titel")}</span></button>`
 	).join("") || '<div class="split-pick-empty">Keine Seite gefunden</div>';
-	return '<div class="split-picker" id="splitPicker">' +
-		`<input id="splitPickInput" class="search-field" placeholder="Seite wechseln…" value="${U.esc(pickerQuery)}" autocomplete="off">` +
-		`<div class="split-pick-list">${list}</div></div>`;
 }
 
-function renderPane(force) {
-	const pane = paneEl();
-	const resizer = resizerEl();
-	if (!pane || !resizer) return;
-	if (!splitPageId || !S.pages[splitPageId] || S.pages[splitPageId].trashed) {
-		if (splitPageId) close();
-		return;
-	}
-	const pg = S.pages[splitPageId];
-	const key = [pg.id, pg.updated, pg.title, pg.icon || "", pg.pdfId || "", pg.kind || "", pickerOpen ? "1" : "0", pickerQuery].join("|");
-	if (!force && key === lastRenderedKey && !pane.hidden) return;
-	lastRenderedKey = key;
+function renderPickerHtml() {
+	if (!pickerOpen) return "";
+	return '<div class="split-picker" id="splitPicker">' +
+		`<input id="splitPickInput" class="search-field" placeholder="Seite wechseln…" value="${U.esc(pickerQuery)}" autocomplete="off">` +
+		`<div class="split-pick-list">${pickerListHtml()}</div></div>`;
+}
 
-	const headerHtml =
-		'<div class="split-chrome" id="splitChrome">' +
+function headerHtml(pg) {
+	return '<div class="split-chrome" id="splitChrome">' +
 			'<div class="split-head-left">' +
 				`<button type="button" class="quiet split-picker-btn" data-splitpick="1" title="Andere Seite in der rechten Spalte wählen">` +
 					`<span class="split-head-ic">${pageIcon(pg)}</span>` +
@@ -85,6 +77,39 @@ function renderPane(force) {
 				`<button type="button" class="icon-btn" data-splitclose="1" title="Geteilte Ansicht schließen (Alt+S)" aria-label="Schließen">${icon("x", "", 15)}</button>` +
 			"</div>" +
 		"</div>";
+}
+
+// Seitenauswahl auf/zu: nur die Kopfzeile tauschen. Der Inhalt darunter (Lesestand, PDF) bleibt stehen.
+function setPicker(openNow) {
+	pickerOpen = openNow;
+	pickerQuery = "";
+	const chrome = U.el("splitChrome"), pg = S.pages[splitPageId];
+	if (!chrome || !pg) return;
+	const scrolled = chrome.classList.contains("is-scrolled");
+	chrome.outerHTML = headerHtml(pg);
+	U.el("splitChrome").classList.toggle("is-scrolled", scrolled);
+	focusPicker();
+}
+
+function focusPicker() {
+	const inp = pickerOpen && U.el("splitPickInput");
+	if (!inp) return;
+	inp.focus();
+	try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch { /* ignore */ }
+}
+
+function renderPane(force) {
+	const pane = paneEl();
+	const resizer = resizerEl();
+	if (!pane || !resizer) return;
+	if (!splitPageId || !S.pages[splitPageId] || S.pages[splitPageId].trashed) {
+		if (splitPageId) close();
+		return;
+	}
+	const pg = S.pages[splitPageId];
+	const key = [pg.id, pg.updated, pg.title, pg.icon || "", pg.pdfId || "", pg.kind || ""].join("|");
+	if (!force && key === lastRenderedKey && !pane.hidden) return;
+	lastRenderedKey = key;
 
 	let bodyHtml = "";
 	if (pg.kind === "heft") {
@@ -104,7 +129,10 @@ function renderPane(force) {
 		bodyHtml = `<h1 class="split-title">${U.esc(pg.title || "Ohne Titel")}</h1>${pdfHtml}${contentHtml}`;
 	}
 
-	pane.innerHTML = `${headerHtml}<div class="split-scroll" id="splitScroll"><div class="split-doc">${bodyHtml}</div></div>`;
+	// Dieselbe Seite mit neuem Stand (z. B. Sync): Leseposition behalten.
+	const keepScroll = lastPageId === pg.id ? U.el("splitScroll")?.scrollTop || 0 : 0;
+	lastPageId = pg.id;
+	pane.innerHTML = `${headerHtml(pg)}<div class="split-scroll" id="splitScroll"><div class="split-doc">${bodyHtml}</div></div>`;
 
 	const sc = U.el("splitScroll");
 	if (sc) {
@@ -116,7 +144,7 @@ function renderPane(force) {
 		}, { passive: true });
 	}
 	const bodyEl = pane.querySelector(".split-body");
-	if (bodyEl) U.renderMath(bodyEl);
+	if (bodyEl) { U.renderMath(bodyEl); U.highlightCode(bodyEl); BUS.emit("ui:hydrate-images", bodyEl); }
 	if (pg.pdfId) {
 		const viewer = U.el("splitPdfViewer");
 		if (viewer) PDFS.mountViewer(viewer, pg.pdfId, { title: pg.title });
@@ -130,13 +158,8 @@ function renderPane(force) {
 				.catch(() => {});
 		}
 	}
-	if (pickerOpen) {
-		const inp = U.el("splitPickInput");
-		if (inp) {
-			inp.focus();
-			try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch { /* ignore */ }
-		}
-	}
+	if (sc && keepScroll) sc.scrollTop = keepScroll;
+	focusPicker();
 }
 
 function wireSplit() {
@@ -147,18 +170,14 @@ function wireSplit() {
 		const pane = paneEl();
 		if (!pane || pane.hidden) return;
 		if (pickerOpen && !e.target.closest("#splitPicker") && !e.target.closest("[data-splitpick]")) {
-			pickerOpen = false;
-			pickerQuery = "";
-			renderPane(true);
+			setPicker(false);
 			return;
 		}
 		if (!pane.contains(e.target)) return;
 
 		if (e.target.closest("[data-splitclose]")) { close(); return; }
 		if (e.target.closest("[data-splitpick]")) {
-			pickerOpen = !pickerOpen;
-			pickerQuery = "";
-			renderPane(true);
+			setPicker(!pickerOpen);
 			return;
 		}
 		const pickBtn = e.target.closest("[data-splitselect]");
@@ -198,7 +217,8 @@ function wireSplit() {
 	document.addEventListener("input", (e) => {
 		if (e.target && e.target.id === "splitPickInput") {
 			pickerQuery = e.target.value;
-			renderPane(true);
+			const list = document.querySelector("#splitPicker .split-pick-list");
+			if (list) list.innerHTML = pickerListHtml();
 		}
 	});
 
@@ -261,6 +281,7 @@ export function close() {
 	pickerOpen = false;
 	pickerQuery = "";
 	lastRenderedKey = "";
+	lastPageId = null;
 	const pane = paneEl();
 	const resizer = resizerEl();
 	if (pane) { pane.hidden = true; pane.innerHTML = ""; pane.style.flexBasis = ""; }
@@ -284,9 +305,7 @@ export function getPageId() {
 
 export function closePicker() {
 	if (!pickerOpen) return false;
-	pickerOpen = false;
-	pickerQuery = "";
-	renderPane(true);
+	setPicker(false);
 	return true;
 }
 

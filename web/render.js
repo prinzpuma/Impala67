@@ -403,12 +403,12 @@ function syncActiveSidebarRow(tree) {
 	const targetId = isChats ? S.currentChatId : (S.view === "page" ? S.currentPageId : null);
 	// Vertikale Tab-Zeilen sind auch .row mit eigener Markierung (tabsKey) — ohne :not() nahm
 	// querySelector der ersten Tab-Zeile die Markierung weg.
-	const curActive = tree.querySelector(isChats ? ".row.active" : ".row.active:not(.sidebar-tab-row)");
-	const targetRow = targetId ? tree.querySelector(`.row[data-${isChats ? "chat" : "page"}="${cssEsc(targetId)}"]`) : null;
-	if (curActive === targetRow) return true;
-	if (targetId && !targetRow) return false;
-	curActive?.classList.remove("active");
-	targetRow?.classList.add("active");
+	// Alle Treffer: Eine Seite unter „Favoriten“ steht ein zweites Mal im Baum.
+	const curActive = tree.querySelectorAll(isChats ? ".row.active" : ".row.active:not(.sidebar-tab-row)");
+	const targetRows = targetId ? tree.querySelectorAll(`.row[data-${isChats ? "chat" : "page"}="${cssEsc(targetId)}"]`) : [];
+	if (targetId && !targetRows.length) return false;
+	for (const row of curActive) if (row.dataset[isChats ? "chat" : "page"] !== targetId) row.classList.remove("active");
+	for (const row of targetRows) row.classList.add("active");
 	return true;
 }
 
@@ -519,7 +519,7 @@ function renderSidebar() {
 		const openTabs = inSidebarTabs ? new Set(S.tabs) : null;
 		const favs = STATE.favoritePages();
 		html = sidebarTabsHtml() + (favs.length
-			? `<div class="ws-head"><span class="ws-name">${icon("star", "ws-icon")}Favoriten</span></div>` + favs.map((p) => rowHtml(p, 0, p.workspaceId, openTabs)).join("")
+			? `<div class="ws-head"><span class="ws-name">${icon("star", "ws-icon")}Favoriten</span></div>` + favs.map((p) => rowHtml(p, 0, p.workspaceId, openTabs, "fav:")).join("")
 			: "");
 		for (const ws of Object.values(S.workspaces)) {
 			html += wsHeadHtml(ws);
@@ -583,7 +583,9 @@ function branchHtml(parentId, depth, wsId, openTabs) {
 	return depth > 8 ? "" : STATE.childrenOf(parentId, wsId).map((pg) => rowHtml(pg, depth, wsId, openTabs)).join("");
 }
 
-function rowHtml(pg, depth, wsId, openTabs) {
+// keyPrefix: Favoriten zeigen Seiten, die im Baum noch einmal stehen — ohne eigenen Schlüssel
+// baute U.morph die zweite Zeile bei jedem Rendern neu.
+function rowHtml(pg, depth, wsId, openTabs, keyPrefix = "pg:") {
 	const active = pg.id === S.currentPageId && S.view === "page" ? " active" : "";
 	const ws = wsId || pg.workspaceId;
 	const kids = STATE.childrenOf(pg.id, ws);
@@ -595,7 +597,7 @@ function rowHtml(pg, depth, wsId, openTabs) {
 	// Bewusst kein draggable: iPad startet HTML5-DnD nur per Long-Press. Verschieben läuft über
 	// Pointer-Events in app.js (ein Pfad für Maus und Touch). data-key = stabile Identität der
 	// Zeile für U.morph, auch wenn sie im Baum die Position wechselt.
-	return `<div class="row${active}${tabOpen ? " tab-open" : ""}${hasKids ? " has-kids" : ""}" data-key="pg:${pg.id}" data-page="${pg.id}" style="--row-depth:${depth}">` +
+	return `<div class="row${active}${tabOpen ? " tab-open" : ""}${hasKids ? " has-kids" : ""}" data-key="${keyPrefix}${pg.id}" data-page="${pg.id}" style="--row-depth:${depth}">` +
 		`<span class="row-lead${colCls}"><span class="row-dot" aria-hidden="true"></span>${hasKids ? `<button class="row-chevron${collapsed ? "" : " open"}" data-collapse="${pg.id}" title="Ein-/Ausklappen">${icon("chevron-right")}</button>` : ""}</span>` +
 		(S.renamingPageId === pg.id
 			? `<input class="row-rename-input" data-renamename="${esc(pg.id)}" value="${esc(pg.title)}" autocomplete="off">`
@@ -605,7 +607,7 @@ function rowHtml(pg, depth, wsId, openTabs) {
 		`<button class="row-add" data-addchild="${pg.id}" title="Unterseite anlegen">${icon("plus")}</button>` +
 		(tabOpen ? `<button class="row-add" data-tabclose="${pg.id}" title="Tab schließen">${icon("x")}</button>` : "") +
 		(S.pageMenuOpenId === pg.id ? pageMenuHtml(pg) : "") +
-		"</div>" + (hasKids && !collapsed && depth < 8 ? kids.map((k) => rowHtml(k, depth + 1, ws, openTabs)).join("") : "");
+		"</div>" + (hasKids && !collapsed && depth < 8 ? kids.map((k) => rowHtml(k, depth + 1, ws, openTabs, keyPrefix)).join("") : "");
 }
 
 // Geteilte Menüpunkte für Seiten-⋯ (Sidebar) und Topbar-⋯ — Daten für UI.menu (ui.js).
@@ -1059,7 +1061,8 @@ function openIconPicker() {
 		body: renderColors() + renderGrid(),
 		actions: [{ label: "Entfernen", variant: "quiet", attrs: { "data-iconset": "" } }, "spacer", { label: "Schließen", close: true }],
 	}));
-	overlay?.addEventListener("click", (e) => {
+	// onclick statt addEventListener: #overlay bleibt bestehen, sonst sammelte sich je Öffnen ein Handler an.
+	if (overlay) overlay.onclick = (e) => {
 		const btn = e.target.closest("[data-iconcolor]");
 		if (!btn) return;
 		activeColor = btn.dataset.iconcolor || "";
@@ -1068,7 +1071,7 @@ function openIconPicker() {
 			opt.dataset.iconset = formatPageIcon(opt.dataset.iconname, activeColor);
 			opt.className = "icon-opt" + (activeColor ? " ic-col-" + activeColor : "") + (opt.dataset.iconname === cur.name && pg.icon ? " active" : "");
 		});
-	});
+	};
 }
 
 function openCoverPicker() {

@@ -10,7 +10,12 @@ const CACHE_LIMIT = 200; // kürzt NUR den lokalen Cache — niemals das Event-L
 
 const atLeast = (a, b) => String(a || "") >= String(b || "");
 const isTombstoneActive = (cur, updated) => Boolean(cur?.deleted && atLeast(cur.deletedAt, updated));
-const sorted = (list) => JSON.parse(CORE.sortChatSessions(JSON.stringify(list || [])));
+// Reihenfolge aus dem Kern; hin und her gehen nur die Sortierfelder, nicht die Nachrichten.
+const sorted = (list) => {
+	const byId = new Map(list.map((s) => [s.id, s]));
+	const stubs = list.map(({ id, updated, created }) => ({ id, updated, created }));
+	return JSON.parse(CORE.sortChatSessions(JSON.stringify(stubs))).map((s) => byId.get(s.id));
+};
 
 const sig = (s) => [s.updated, s.title, s.messages.length].join("|");
 
@@ -24,8 +29,10 @@ function readLocal() {
 	} catch { _localParsed = []; return _localParsed; }
 }
 
-let listCache = null;
-const dropCache = () => { listCache = null; };
+// PERF: Die Liste gilt, bis der Kern eine Chat-Änderung meldet (STATE.chatRevision) oder hier
+// geschrieben wird. Vorher baute sie jeder Render mit offenem Chat-Tab neu (200 Chats ≈ 80 ms).
+let listCache = null, listRev = -1;
+const keepCache = (list) => { listCache = list; listRev = STATE.chatRevision(); return list; };
 const prints = new Map();
 const textHash = (value) => {
 	const text = String(value || "");
@@ -41,7 +48,6 @@ let writtenPrint = null;
 const listPrint = (list) => list.map(sig).join(";");
 
 function writeLocal(list) {
-	dropCache();
 	const print = listPrint(list);
 	if (print === writtenPrint) return;
 	try {
@@ -70,12 +76,10 @@ const queueSync = (type, payload) =>
 
 export const CHATS = {
 	load() {
-		if (listCache) return listCache;
+		if (listCache && listRev === STATE.chatRevision()) return listCache;
 		const list = mergedSessions();
 		writeLocal(list);
-		listCache = list;
-		queueMicrotask(dropCache);
-		return list;
+		return keepCache(list);
 	},
 
 	get(id) {
@@ -94,18 +98,23 @@ export const CHATS = {
 		return s ? structuredClone(s.messages) : [];
 	},
 
-	// Reines Upsert: fehlende Einträge bedeuten NICHT "gelöscht". localOnly: nur im Gerät sichern
-	// (laufende KI-Antwort); migrateLocal hebt einen danach abgebrochenen Stand beim Start ins Log.
-	save(list, { localOnly = false } = {}) {
-		const sessions = sorted((Array.isArray(list) ? list : []).map(normalize).filter(Boolean));
-		writeLocal(sessions);
-		if (localOnly) return sessions;
-		for (const s of sessions) {
-			const cur = S.chatSessions?.[s.id];
-			if (isTombstoneActive(cur, s.updated)) continue;
-			if (!cur || cur.deleted || sig(normalize(cur)) !== sig(s)) queueSync("chatUpsert", s);
-		}
-		return sessions;
+	// Upsert EINER Sitzung. localOnly: nur im Gerät sichern (laufende KI-Antwort); migrateLocal
+	// hebt einen danach abgebrochenen Stand beim Start ins Log.
+	save(session, { localOnly = false } = {}) {
+		const s = normalize(session);
+		if (!s) return null;
+		const list = sorted([s, ...this.load().filter((x) => x.id !== s.id)]);
+		writeLocal(list);
+		keepCache(list);
+		if (localOnly) return s;
+		const cur = S.chatSessions?.[s.id];
+		if (!isTombstoneActive(cur, s.updated) && (!cur || cur.deleted || sig(normalize(cur)) !== sig(s))) queueSync("chatUpsert", s);
+		return s;
+	},
+
+	rename(id, title) {
+		const s = this.get(id);
+		return s ? this.save({ ...s, title }) : null;
 	},
 
 	remove(id) {
@@ -116,7 +125,9 @@ export const CHATS = {
 		const keys = new Set((Array.isArray(ids) ? ids : [ids]).filter(Boolean).map(String));
 		if (!keys.size) return 0;
 		const deletedAt = U.now();
-		writeLocal(this.load().filter((s) => !keys.has(s.id)));
+		const list = this.load().filter((s) => !keys.has(s.id));
+		writeLocal(list);
+		keepCache(list);
 		for (const key of keys) queueSync("chatDelete", { id: key, deletedAt });
 		return keys.size;
 	},
@@ -135,14 +146,10 @@ export const CHATS = {
 
 	persist(messages, idKey, fixedId, options) {
 		if (!Array.isArray(messages) || !messages.length) return null;
-		const list = this.load();
 		const wantedId = fixedId || S[idKey];
-		let s = wantedId ? list.find((x) => x.id === wantedId) : null;
-		if (!s) {
-			s = { id: wantedId || U.uid(), title: "", created: U.now(), updated: U.now(), messages: [] };
-			if (!fixedId || !S[idKey]) S[idKey] = s.id;
-			list.unshift(s);
-		}
+		const known = wantedId ? this.get(wantedId) : null;
+		const s = known ? { ...known } : { id: wantedId || U.uid(), title: "", created: U.now(), updated: U.now(), messages: [] };
+		if (!known && (!fixedId || !S[idKey])) S[idKey] = s.id;
 		const print = printOf(messages);
 		if ((prints.has(s.id) ? prints.get(s.id) : printOf(s.messages)) !== print) s.updated = U.now();
 		prints.set(s.id, print);
@@ -151,7 +158,6 @@ export const CHATS = {
 			const first = messages.find((m) => m.role === "user");
 			s.title = String(first?.content || "").slice(0, 60) || "Neuer Chat";
 		}
-		this.save(list, options);
-		return s;
+		return this.save(s, options);
 	},
 };
