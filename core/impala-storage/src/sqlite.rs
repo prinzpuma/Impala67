@@ -137,6 +137,27 @@ impl SqliteStorage {
         Ok(vacuum)
     }
 
+    /// Alle Events außer Heft-Bildern, in deren JSON `id` vorkommt (Seitenverlauf). SQLite sucht den
+    /// Text selbst: Das ganze Log zu parsen dauerte bei vielen Heften Sekunden und lud alle Bilder.
+    pub fn events_mentioning(&self, id: &str) -> Result<Vec<Object>, Error> {
+        // So, wie die ID im gespeicherten JSON steht (mit Anführungszeichen und Escapes).
+        let needle = serde_json::to_string(id).map_err(json_err)?;
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached("SELECT seq, body FROM events WHERE blob_hash IS NULL AND instr(body, ?1) > 0 ORDER BY seq")
+            .map_err(db)?;
+        read_events(stmt.query([needle]).map_err(db)?)
+    }
+
+    /// Alle Vektor-Einträge als rohes JSON: Das Parsen (viele MB Zahlen) gehört dem Aufrufer, damit
+    /// solange weder diese Verbindung noch die Kern-Sperre belegt ist.
+    pub fn vecs_json(&self) -> Result<Vec<(String, String)>, Error> {
+        let conn = self.conn();
+        let mut stmt = conn.prepare_cached("SELECT key, rec FROM vecs ORDER BY key").map_err(db)?;
+        let rows = stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?))).map_err(db)?;
+        rows.collect::<Result<_, _>>().map_err(db)
+    }
+
     pub fn schema_version(&self) -> Result<u32, Error> {
         self.conn().query_row("PRAGMA user_version", [], |r| r.get(0)).map_err(db)
     }

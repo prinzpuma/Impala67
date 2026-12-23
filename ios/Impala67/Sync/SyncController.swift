@@ -270,15 +270,18 @@ final class SyncController {
             state = .syncing
             label = "Synchronisiere …"
             var attempt: UInt32 = 0
-            while true {
-                let all = forceAll
-                forceAll = false
+            // Gilt für alle Versuche dieses Durchgangs, nicht nur den ersten.
+            let all = forceAll
+            forceAll = false
+            // Nach „Trennen“ oder neuem Schlüssel gehört ein auslaufender Durchgang nicht mehr zur Anzeige.
+            while sync === current {
                 do {
                     let report = try await Task.detached {
                         let done = Profiler.shared.begin("cloudflare.sync", thresholdMs: 500)
                         defer { done() }
                         return try current.sync(forceAll: all)
                     }.value
+                    guard sync === current else { break }
                     state = socket != nil ? .connected : .connecting
                     label = socket != nil ? "Verbunden" : "Synchronisiert"
                     detail = report.conflicts > 0 ? "\(report.conflicts) Konflikt(e) – siehe Konflikte" : "Alle Geräte auf demselben Stand"
@@ -289,7 +292,8 @@ final class SyncController {
                 } catch SyncFailure.Stopped {
                     break
                 } catch let SyncFailure.Failed(reason, _, retryable, quota) {
-                    if retryable && attempt < Self.maxRetries && sync === current {
+                    guard sync === current else { break }
+                    if retryable && attempt < Self.maxRetries {
                         attempt += 1
                         try? await Task.sleep(for: .milliseconds(Int(syncRetryDelayMs(attempt: attempt))))
                         continue
@@ -298,6 +302,7 @@ final class SyncController {
                     passes += 1
                     break
                 } catch {
+                    guard sync === current else { break }
                     fail(Self.message(error))
                     passes += 1
                     break
@@ -320,7 +325,6 @@ final class SyncController {
         socket = task
         task.resume()
         task.send(.string(current.wsAuthMessage())) { _ in }
-        reconnectAttempt = 0
         if state != .syncing { state = .connected; label = "Verbunden" }
         pingTask?.cancel()
         pingTask = Task { [weak self, weak task] in
@@ -337,6 +341,9 @@ final class SyncController {
         task.receive { [weak self] result in
             Task { @MainActor in
                 guard let self, self.socket === task else { return }
+                // Erst eine Antwort heißt „Verbindung steht“. Schon beim Öffnen zurückgesetzt, wuchs die Pause
+                // ohne Netz nie: alle 1–2 s ein neuer Versuch samt Durchgang.
+                if case .success = result { self.reconnectAttempt = 0 }
                 switch result {
                 case .success(.string(let text)):
                     await self.handle(text, current)

@@ -11,8 +11,8 @@ import VisionKit
 ///   PDF-Text wird als Texterkennung der Seite übernommen (ab 20 Zeichen), damit die Suche ihn findet.
 @MainActor
 enum HeftImport {
-    static let insertMaxEdge: CGFloat = 1400
-    static let pageMaxEdge: CGFloat = 2400
+    nonisolated static let insertMaxEdge: CGFloat = 1400
+    nonisolated static let pageMaxEdge: CGFloat = 2400
     nonisolated static let jpegQuality: CGFloat = 0.82
 
     /// Bild auf die Seite `heftPageId` legen; liefert die Bild-ID.
@@ -33,7 +33,7 @@ enum HeftImport {
     /// Neue Seite im Format von `image` an Stelle `at` (nil = am Ende). Das Bild wird Seitenhintergrund
     /// (liegt fest, wie in der PWA); `text`: eingebetteter PDF-Text. Liefert die Seiten-ID.
     @discardableResult
-    static func addImagePage(core: ImpalaCore, pageId: String, image: UIImage, at: Int?, text: String? = nil) -> String? {
+    nonisolated static func addImagePage(core: ImpalaCore, pageId: String, image: UIImage, at: Int?, text: String? = nil) -> String? {
         guard let (data, size) = jpeg(image, maxEdge: pageMaxEdge) else { return nil }
         let pageText = text.flatMap { $0.count >= 20 ? $0 : nil }
         return attempt("heftAddBackgroundPage", { try core.heftAddBackgroundPage(
@@ -43,8 +43,8 @@ enum HeftImport {
     }
 
     /// Dateien aus dem Dateiimporter: PDFs seitenweise, Bilder je als Seite, ab Stelle `at`.
-    /// Liefert die ID der letzten neuen Seite.
-    static func importFiles(core: ImpalaCore, pageId: String, urls: [URL], at: Int?) -> String? {
+    /// Liefert die ID der letzten neuen Seite. Rendern dauert je Seite: aus einem Hintergrund-Task rufen.
+    nonisolated static func importFiles(core: ImpalaCore, pageId: String, urls: [URL], at: Int?) -> String? {
         var next = at
         var last: String?
         for url in urls {
@@ -53,9 +53,12 @@ enum HeftImport {
             if url.pathExtension.lowercased() == "pdf" {
                 guard let doc = PDFDocument(url: url) else { continue }
                 for i in 0..<doc.pageCount {
-                    guard let p = doc.page(at: i), let img = render(p) else { continue }
-                    let text = p.string.map(cleanText)
-                    if let id = addImagePage(core: core, pageId: pageId, image: img, at: next, text: text) {
+                    // Je Seite aufräumen: Ein gerendertes Bild belegt gut 15 MB.
+                    let id = autoreleasepool { () -> String? in
+                        guard let p = doc.page(at: i), let img = render(p) else { return nil }
+                        return addImagePage(core: core, pageId: pageId, image: img, at: next, text: p.string.map(cleanText))
+                    }
+                    if let id {
                         last = id
                         next = next.map { $0 + 1 }
                     }
@@ -71,7 +74,7 @@ enum HeftImport {
     }
 
     /// Gescannte Seiten (VisionKit, schon entzerrt) als randlose Seiten ab `at`.
-    static func addScans(core: ImpalaCore, pageId: String, images: [UIImage], at: Int?) -> String? {
+    nonisolated static func addScans(core: ImpalaCore, pageId: String, images: [UIImage], at: Int?) -> String? {
         var next = at
         var last: String?
         for img in images {
@@ -84,7 +87,7 @@ enum HeftImport {
     }
 
     /// PDF-Seite weiß hinterlegt rendern, längere Seite höchstens 1800 px (höchstens dreifach vergrößert).
-    private static func render(_ page: PDFPage) -> UIImage? {
+    nonisolated private static func render(_ page: PDFPage) -> UIImage? {
         let box = page.bounds(for: .mediaBox)
         guard box.width > 0, box.height > 0 else { return nil }
         let k = min(4, pageMaxEdge / max(box.width, box.height))
@@ -102,7 +105,7 @@ enum HeftImport {
     }
 
     /// Text wie `cleanOcrText`: Leerraum je Zeile zusammenfassen, leere Zeilen weg.
-    private static func cleanText(_ s: String) -> String {
+    nonisolated private static func cleanText(_ s: String) -> String {
         s.components(separatedBy: .newlines)
             .map { $0.split(whereSeparator: \.isWhitespace).joined(separator: " ") }
             .filter { !$0.isEmpty }

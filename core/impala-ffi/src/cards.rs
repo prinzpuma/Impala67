@@ -130,10 +130,12 @@ impl ImpalaCore {
             .filter(|d| !d.is_trashed() && !d.is_archived())
             .filter_map(|d| d.name.clone())
             .collect();
+        let mut known: std::collections::HashSet<String> = names.iter().cloned().collect();
         // In Kartenreihenfolge ergänzen (nicht in HashMap-Reihenfolge), damit die Liste stabil bleibt.
         for c in state.active_cards() {
             let d = c.deck_name();
-            if !names.iter().any(|n| n == d) {
+            if !known.contains(d) {
+                known.insert(d.to_owned());
                 names.push(d.to_owned());
             }
         }
@@ -150,6 +152,11 @@ impl ImpalaCore {
     pub fn cards_in_deck(&self, deck: String) -> Vec<CardInfo> {
         let inner = self.read();
         inner.model.state().active_cards().into_iter().filter(|c| c.deck_name() == deck).map(info).collect()
+    }
+
+    /// Alle Karten außerhalb von Papierkorb und Archiv in einem Durchgang.
+    pub fn active_cards(&self) -> Vec<CardInfo> {
+        self.read().model.state().active_cards().into_iter().map(info).collect()
     }
 
     pub fn card(&self, id: String) -> Option<CardInfo> {

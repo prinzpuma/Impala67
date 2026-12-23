@@ -4,7 +4,6 @@
 use impala_model::command::{NewWorkspace, PageCommand, SettingsCommand};
 use impala_model::query::{page_history, sort_key_of};
 use impala_model::{LogEvent, Page};
-use impala_storage::Storage;
 use serde_json::Value;
 
 use crate::{CoreError, ImpalaCore, Inner, PageSummary, invalid, not_found, summaries, summary};
@@ -203,7 +202,7 @@ impl ImpalaCore {
 
     /// Alle Versionen (Titel/Inhalt) aus dem Log, älteste zuerst. Liest das ganze Log: im Hintergrund rufen.
     pub fn page_history(&self, id: String) -> Result<Vec<PageVersion>, CoreError> {
-        let events = self.with_storage(|st| st.events_after(0, None, None))?;
+        let events = self.with_storage(|st| st.events_mentioning(&id))?;
         let events: Vec<LogEvent> = events.iter().filter_map(LogEvent::from_object).collect();
         Ok(page_history(events, &id)
             .into_iter()

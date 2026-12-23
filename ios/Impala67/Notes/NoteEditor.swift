@@ -39,8 +39,8 @@ struct NoteEditor: View {
         }
         // Jede Änderung der Seite, auch von diesem Gerät (KI, Bridge): sonst überschriebe das nächste
         // Speichern sie mit dem alten Stand. Eigene Speicherungen erkennt `applyRemote` am Inhalt.
-        .onChange(of: store.revision) {
-            if store.touches(pageId) { model?.applyRemote() }
+        .onChange(of: store.revision) { old, _ in
+            if store.touches(pageId, since: old) { model?.applyRemote() }
         }
         .learningTime(LearnContext(category: "notes", sourceId: pageId))
     }

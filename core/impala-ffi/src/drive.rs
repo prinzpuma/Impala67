@@ -11,10 +11,11 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
-use impala_drive::policy::{self, ChangeStep, ChangeTimer, Gate, TimerStep};
+use impala_drive::policy::{self, ChangeStep, ChangeTimer, DriveMode, Gate, TimerStep};
 use impala_drive::state::DriveState;
 use impala_drive::status::{self, AuthState, BackupLevel, DriveAction, SyncUi, UiState};
 use impala_drive::{DriveBackup, DriveError, DriveOptions, Phase, StorageInfo, TokenSource};
+use impala_model::State;
 use impala_net::{HttpClient, NetError, Request, Response, UreqClient, block_on};
 use impala_storage::Storage;
 use serde_json::Value;

@@ -17,6 +17,8 @@ extension HeftCanvas.Coordinator {
 
     /// Seiten neu anordnen: Papier für alle Seiten, Striche und Ebenen der geladenen Seiten neu laden.
     func relayout(_ ids: [String]) {
+        // Ein eben beendeter Strich wartet noch in `pending`; unten wird es geleert, er wäre sonst weg.
+        commitPending()
         flush()
         order = ids
         slot = Dictionary(ids.enumerated().map { ($0.element, $0.offset) }, uniquingKeysWith: { a, _ in a })

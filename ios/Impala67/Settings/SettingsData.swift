@@ -114,7 +114,7 @@ struct BackupSettingsSections: View {
         message = nil
         Task {
             do {
-                shareFile = SharedFile(url: try BackupExport.write(store))
+                shareFile = SharedFile(url: try await BackupExport.write(store))
                 message = "Backup erfolgreich erstellt."
             } catch {
                 message = "Export-Fehler: \(error.localizedDescription)"
@@ -126,18 +126,21 @@ struct BackupSettingsSections: View {
     private func importBackup(result: Result<[URL], Error>) {
         busy = true
         message = nil
+        let core = store.core
         Task {
+            defer { busy = false }
             do {
                 guard let url = try result.get().first else { return }
-                let accessing = url.startAccessingSecurityScopedResource()
-                defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-                let json = try String(contentsOf: url, encoding: .utf8)
-                let summary = try store.core.importJson(json: json)
+                // Lesen und Einspielen dauern bei großen Backups Sekunden: nicht auf dem Hauptthread.
+                let summary = try await Task.detached(priority: .userInitiated) {
+                    let accessing = url.startAccessingSecurityScopedResource()
+                    defer { if accessing { url.stopAccessingSecurityScopedResource() } }
+                    return try core.importJson(json: String(contentsOf: url, encoding: .utf8))
+                }.value
                 message = "Import erfolgreich: \(summary.added) Ereignisse übernommen."
             } catch {
                 message = "Import-Fehler: \(error.localizedDescription)"
             }
-            busy = false
         }
     }
 
@@ -170,11 +173,14 @@ struct BackupSettingsSections: View {
 /// Genutzt vom Backup-Bereich und von der Backup-Kachel der Übersicht.
 enum BackupExport {
     @MainActor
-    static func write(_ store: ImpalaStore) throws -> URL {
-        let json = try store.core.exportJson(includeBlobs: true)
+    static func write(_ store: ImpalaStore) async throws -> URL {
+        let core = store.core
         let dateStr = Date().formatted(Date.FormatStyle().year().month().day())
         let fileUrl = FileManager.default.temporaryDirectory.appendingPathComponent("impala67-export-\(dateStr).json")
-        try json.write(to: fileUrl, atomically: true, encoding: .utf8)
+        // Alle Daten samt Dateien: im Hintergrund, sonst steht die App so lange.
+        try await Task.detached(priority: .userInitiated) {
+            try core.exportJson(includeBlobs: true).write(to: fileUrl, atomically: true, encoding: .utf8)
+        }.value
         let now = Date().formatted(
             Date.FormatStyle()
                 .day(.twoDigits).month(.twoDigits).year(.defaultDigits)
