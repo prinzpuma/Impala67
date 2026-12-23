@@ -40,8 +40,6 @@ object HeftInk {
     private const val MARKER_ALPHA = 0.32f
     private const val EPSILON = 0.1f
 
-    val renderer: CanvasStrokeRenderer by lazy { CanvasStrokeRenderer.create() }
-
     private val pressurePen by lazy { StockBrushes.pressurePen() }
     private val highlighter by lazy { StockBrushes.highlighter() }
 
@@ -152,6 +150,8 @@ class PageStrokeLayer {
     private class DrawnStroke(val id: String, val key: String, val bounds: RectF)
 
     private val mutex = Mutex()
+    /** Eigener Renderer je Seite (unter [mutex]): mehrere Seiten rendern gleichzeitig. */
+    private val renderer by lazy { CanvasStrokeRenderer.create() }
     private var bitmap: Bitmap? = null
     private var canvas: android.graphics.Canvas? = null
     private var width = 0
@@ -206,7 +206,7 @@ class PageStrokeLayer {
             native.concat(matrix)
             for (i in drawn.size until resolved.size) {
                 val (id, e) = resolved[i]
-                HeftInk.renderer.draw(native, e.stroke, matrix)
+                renderer.draw(native, e.stroke, matrix)
                 drawn += DrawnStroke(id, e.key, e.bounds)
             }
             native.restoreToCount(saved)
@@ -224,7 +224,7 @@ class PageStrokeLayer {
                 native.concat(matrix)
                 for ((_, e) in resolved) {
                     if (RectF.intersects(e.bounds, dirty)) {
-                        HeftInk.renderer.draw(native, e.stroke, matrix)
+                        renderer.draw(native, e.stroke, matrix)
                     }
                 }
                 native.restoreToCount(saved)
@@ -233,7 +233,7 @@ class PageStrokeLayer {
                 val saved = native.save()
                 native.concat(matrix)
                 for ((_, e) in resolved) {
-                    HeftInk.renderer.draw(native, e.stroke, matrix)
+                    renderer.draw(native, e.stroke, matrix)
                 }
                 native.restoreToCount(saved)
             }
