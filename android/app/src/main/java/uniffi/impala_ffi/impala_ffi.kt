@@ -4100,7 +4100,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_resolve_page_icon() != 20078.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_func_resolve_settings_section() != 7288.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_func_resolve_settings_section() != 57298.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_resolved_heft_cover() != 12440.toShort()) {
@@ -32022,7 +32022,7 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
-         * Bereichs-ID zu einem Namen, einer früheren ID oder Kurzform; Unbekanntes führt zur Übersicht.
+         * Bereichs-ID zu einem Namen, einer früheren ID oder Kurzform; Unbekanntes führt zu „Allgemein“.
          */ fun `resolveSettingsSection`(`name`: kotlin.String, `platform`: SettingsPlatform): kotlin.String {
             return FfiConverterString.lift(
     uniffiRustCall() { _status ->

@@ -22,7 +22,7 @@ import kotlin.math.roundToInt
 
 /** App-Updates (settings-renderer.js „App-Updates“): auf Wunsch prüfen, APK laden und installieren. */
 @Composable
-fun UpdateGroup(installed: String) {
+fun UpdateRow(installed: String) {
     val context = LocalContext.current
     val ui by AppUpdater.ui.collectAsStateWithLifecycle()
 
@@ -36,33 +36,31 @@ fun UpdateGroup(installed: String) {
         Phase.ERROR -> ui.message
     }
 
-    SettingsGroup("App", footnote = "Updates kommen als APK aus den GitHub-Releases. Deine Daten bleiben beim Installieren erhalten.") {
-        SettingsItemRow(
-            "updates",
-            status,
-            trailing = { Text("Installiert v$installed", style = MaterialTheme.typography.bodyMedium) },
-        )
-        if (ui.phase == Phase.DOWNLOADING) {
-            val mod = Modifier.fillMaxWidth().padding(horizontal = Space.s4)
-            if (ui.progress >= 0) LinearProgressIndicator(progress = { ui.progress }, modifier = mod)
-            else LinearProgressIndicator(mod)
+    SettingsItemRow(
+        "updates",
+        status,
+        trailing = { Text("Installiert v$installed", style = MaterialTheme.typography.bodyMedium) },
+    )
+    if (ui.phase == Phase.DOWNLOADING) {
+        val mod = Modifier.fillMaxWidth().padding(horizontal = Space.s4)
+        if (ui.progress >= 0) LinearProgressIndicator(progress = { ui.progress }, modifier = mod)
+        else LinearProgressIndicator(mod)
+    }
+    if (ui.phase == Phase.READY && ui.message.isNotEmpty()) {
+        Text(ui.message, style = MaterialTheme.typography.bodySmall, color = Impala.colors.warn, modifier = Modifier.padding(horizontal = Space.s4))
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s2),
+        horizontalArrangement = Arrangement.spacedBy(Space.s2),
+    ) {
+        when (ui.phase) {
+            Phase.AVAILABLE -> Button(onClick = { AppUpdater.download(context) }) { Text("Herunterladen") }
+            Phase.DOWNLOADING -> TextButton(onClick = AppUpdater::cancel) { Text("Abbrechen") }
+            Phase.READY -> Button(onClick = { AppUpdater.install(context) }) { Text("Installieren") }
+            else -> {}
         }
-        if (ui.phase == Phase.READY && ui.message.isNotEmpty()) {
-            Text(ui.message, style = MaterialTheme.typography.bodySmall, color = Impala.colors.warn, modifier = Modifier.padding(horizontal = Space.s4))
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s2),
-            horizontalArrangement = Arrangement.spacedBy(Space.s2),
-        ) {
-            when (ui.phase) {
-                Phase.AVAILABLE -> Button(onClick = { AppUpdater.download(context) }) { Text("Herunterladen") }
-                Phase.DOWNLOADING -> TextButton(onClick = AppUpdater::cancel) { Text("Abbrechen") }
-                Phase.READY -> Button(onClick = { AppUpdater.install(context) }) { Text("Installieren") }
-                else -> {}
-            }
-            if (ui.phase != Phase.DOWNLOADING) {
-                OutlinedButton(onClick = { AppUpdater.check(installed) }, enabled = ui.phase != Phase.CHECKING) { Text("Nach Updates suchen") }
-            }
+        if (ui.phase != Phase.DOWNLOADING) {
+            OutlinedButton(onClick = { AppUpdater.check(installed) }, enabled = ui.phase != Phase.CHECKING) { Text("Nach Updates suchen") }
         }
     }
 }

@@ -11,13 +11,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -46,6 +53,31 @@ fun SettingsGroup(title: String, footnote: String? = null, content: @Composable 
     }
 }
 
+/** Zugeklappte Karte (`UI.disclosure` der PWA) für seltene oder heikle Einstellungen. */
+@Composable
+fun SettingsDisclosure(title: String, description: String, content: @Composable () -> Unit) {
+    var open by rememberSaveable(title) { mutableStateOf(false) }
+    PanelCard(Modifier.fillMaxWidth().padding(bottom = Space.s4)) {
+        ListItem(
+            modifier = Modifier.clickable(role = Role.Button, onClickLabel = if (open) "Zuklappen" else "Aufklappen") { open = !open },
+            supportingContent = { Text(description) },
+            trailingContent = {
+                Icon(painterResource(if (open) R.drawable.ic_i_chevron_down else R.drawable.ic_i_chevron_right), contentDescription = null, tint = Impala.colors.text2)
+            },
+            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        ) { Text(title) }
+        if (open) content()
+    }
+}
+
+/** Weißes Symbol auf der farbigen Fläche eines Bereichs. */
+@Composable
+fun SettingsTile(@DrawableRes icon: Int, color: Color) {
+    Box(Modifier.size(28.dp).clip(RoundedCornerShape(9.dp)).background(color), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), contentDescription = null, Modifier.size(16.dp), tint = Color.White)
+    }
+}
+
 /** Zeile mit Schalter (`switchControl` der PWA). */
 @Composable
 fun SettingsSwitchRow(title: String, description: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
@@ -70,21 +102,21 @@ fun SettingsRow(title: String, description: String?, trailing: (@Composable () -
 @Composable
 fun SettingsItemRow(id: String, description: String? = null, trailing: (@Composable () -> Unit)? = null) {
     val item = SettingsCatalog.item(id)
-    SettingsRow(item.label, description ?: item.description, trailing)
+    SettingsRow(item.label, description ?: item.description.ifEmpty { null }, trailing)
 }
 
 /** Schalter einer Einstellung aus dem Katalog. */
 @Composable
 fun SettingsItemSwitch(id: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     val item = SettingsCatalog.item(id)
-    SettingsSwitchRow(item.label, item.description, checked, onChange)
+    SettingsSwitchRow(item.label, item.description.ifEmpty { null }, checked, onChange)
 }
 
 /** Auswahl einer Einstellung aus dem Katalog. */
 @Composable
 fun <T> SettingsItemChoice(id: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
     val item = SettingsCatalog.item(id)
-    SettingsChoiceRow(title = item.label, description = item.description, options = options, selected = selected, onSelect = onSelect)
+    SettingsChoiceRow(title = item.label, description = item.description.ifEmpty { null }, options = options, selected = selected, onSelect = onSelect)
 }
 
 /** Titel und Erklärung einer Einstellung über einem eigenen Bedienelement (Farben, Vorschaukarten). */
@@ -92,17 +124,17 @@ fun <T> SettingsItemChoice(id: String, options: List<Pair<T, String>>, selected:
 fun SettingsItemHead(id: String) {
     val item = SettingsCatalog.item(id)
     Text(item.label, style = MaterialTheme.typography.titleMedium)
-    Text(item.description, style = MaterialTheme.typography.bodySmall, color = Impala.colors.text2)
+    if (item.description.isNotEmpty()) Text(item.description, style = MaterialTheme.typography.bodySmall, color = Impala.colors.text2)
 }
 
 /** Zeile zum Öffnen eines Bereichs (Übersichtsliste, „Verwalten“). */
 @Composable
-fun SettingsLinkRow(title: String, description: String?, icon: Int? = null, onClick: () -> Unit) {
+fun SettingsLinkRow(title: String, description: String?, icon: Int? = null, tile: Color = Color.Unspecified, onClick: () -> Unit) {
     ListItem(
         modifier = Modifier.clickable(role = Role.Button, onClick = onClick),
         supportingContent = if (description != null) { { Text(description) } } else null,
         leadingContent = if (icon != null) {
-            { Icon(painterResource(icon), contentDescription = null, tint = Impala.colors.text2) }
+            { if (tile == Color.Unspecified) Icon(painterResource(icon), contentDescription = null, tint = Impala.colors.text2) else SettingsTile(icon, tile) }
         } else null,
         trailingContent = { Icon(painterResource(R.drawable.ic_i_chevron_right), contentDescription = null, tint = Impala.colors.text2) },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),

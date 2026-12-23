@@ -46,7 +46,7 @@ extension HeftCanvas.Coordinator {
         dropsStroke = true
         cancelTouchInput()
         shapes.showGhost(shape, origin: o, color: tools.color, size: Double(tools.size))
-        if AppHaptics.isEnabled { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
         return true
     }
 

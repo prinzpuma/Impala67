@@ -350,15 +350,6 @@ enum AppMotion: String, CaseIterable, Identifiable {
     }
 }
 
-/// Haptisches Feedback wie `impala67NativeHaptics` in PWA und Android.
-enum AppHaptics {
-    static let key = "impala67NativeHaptics"
-
-    static var isEnabled: Bool {
-        UserDefaults.standard.object(forKey: key) as? Bool ?? true
-    }
-}
-
 /// Statusleiste (Uhrzeit, Akku) oben ausblenden – nur iPad, für mehr Platz.
 enum AppStatusBar {
     static let hiddenKey = "impala67HideStatusBar"

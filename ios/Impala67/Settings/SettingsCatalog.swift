@@ -21,7 +21,7 @@ enum SettingsCatalog {
 /// Bereiche der Einstellungen; Reihenfolge, Namen und Symbole kommen aus dem Katalog.
 enum SettingsSection: String, Identifiable, Hashable {
     // funktion: einstellungen.reihenfolge
-    case overview, general, appearance, ai, learning, sync, app
+    case general, appearance, ai, learning, sync, app
 
     static let all: [SettingsSection] = SettingsCatalog.sections.compactMap { SettingsSection(rawValue: $0.id) }
 
@@ -29,12 +29,23 @@ enum SettingsSection: String, Identifiable, Hashable {
     private var def: SettingsSectionDef? { SettingsCatalog.sections.first { $0.id == rawValue } }
     var label: String { def?.label ?? rawValue }
     var icon: String { def?.icon ?? "sliders" }
-    var description: String { def?.description ?? "" }
+
+    /// Symbolfläche in der Navigation (`--tile-*` in web/css/tokens.css).
+    var tile: Color {
+        switch self {
+        case .general: Color(red: 0x6D / 255, green: 0x76 / 255, blue: 0x86 / 255)
+        case .appearance: Color(red: 0x8A / 255, green: 0x5F / 255, blue: 0xD0 / 255)
+        case .ai: Color(red: 0xC4 / 255, green: 0x58 / 255, blue: 0x9A / 255)
+        case .learning: Color(red: 0xC2 / 255, green: 0x70 / 255, blue: 0x2A / 255)
+        case .sync: Color(red: 0x2F / 255, green: 0x8F / 255, blue: 0x5B / 255)
+        case .app: Color(red: 0x3F / 255, green: 0x7F / 255, blue: 0xD9 / 255)
+        }
+    }
 }
 
 extension SettingsItemDef {
     /// Bereich des Suchtreffers.
-    var target: SettingsSection { SettingsSection(rawValue: section) ?? .overview }
+    var target: SettingsSection { SettingsSection(rawValue: section) ?? .general }
 }
 
 // MARK: - Bausteine mit Texten aus dem Katalog
@@ -42,7 +53,7 @@ extension SettingsItemDef {
 
 extension SettingsPageHead {
     init(_ section: SettingsSection) {
-        self.init(title: section.label, description: section.description)
+        self.init(title: section.label, description: "")
     }
 }
 
@@ -78,10 +89,12 @@ struct SettingsItemHead: View {
             Text(item.label)
                 .font(.system(size: TextSize.base, weight: .semibold))
                 .foregroundStyle(Impala.text)
-            Text(item.description)
-                .font(.system(size: TextSize.sm))
-                .foregroundStyle(Impala.text2)
-                .fixedSize(horizontal: false, vertical: true)
+            if !item.description.isEmpty {
+                Text(item.description)
+                    .font(.system(size: TextSize.sm))
+                    .foregroundStyle(Impala.text2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 }

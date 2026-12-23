@@ -40,7 +40,7 @@ class ShellNav(
 
     /** Einstellungen öffnen: auf dem Tablet als Fenster, auf dem Telefon als Liste (+ Bereich). */
     fun openSettings(section: String? = null) {
-        if (desk) { settingsSection = section ?: "overview"; return }
+        if (desk) { settingsSection = section ?: "general"; return }
         open(SettingsRoute)
         if (section != null) open(SettingsSectionRoute(section))
     }

@@ -60,11 +60,13 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
 
     fun saveCustomInstructions(text: String) = patch(mapOf("customInstructions" to text), "Anweisungen gespeichert.")
 
-    /** Auto-Sync-Intervall (Minuten); Meldung wie in der PWA (`handleDriveAutoSyncMinutes`). */
-    fun setDriveAutoSyncMinutes(min: Int) =
-        patch(mapOf("driveAutoSyncMinutes" to min), "Automatischer Sync: alle $min Minuten.")
+    /** „Automatisch sichern“ (`handleDriveAutomation` der PWA): festes Intervall … */
+    fun setDriveInterval(min: Int, label: String) =
+        patch(mapOf("driveAutoSyncMinutes" to min, "driveSyncAfterChange" to false), "Drive sichert automatisch: $label.")
 
-    fun setDriveSyncAfterChange(on: Boolean) = patch(mapOf("driveSyncAfterChange" to on))
+    /** … oder nach jeder Änderung (zusätzlich zum gespeicherten Intervall). */
+    fun setDriveAfterChange() = patch(mapOf("driveSyncAfterChange" to true), "Drive sichert nach jeder Änderung.")
+
     fun setDriveMode(mode: String) = patch(mapOf("driveMode" to if (mode == "sync") "sync" else "backup"))
 
     // ---------- KI: Modelle und Quellen ----------

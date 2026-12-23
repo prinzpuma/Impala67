@@ -96,7 +96,7 @@ const settingsOf = (platform) => JSON.parse(CORE.settingsCatalog(platform)).item
 const webSettings = settingsOf("web");
 const nativeSettings = { android: settingsOf("android"), ios: settingsOf("ios") };
 // Einträge, die für eine ganze Karte stehen und darum nicht als Zeile mit ID vorkommen.
-const KARTEN = new Set(["overview-status", "ai-models", "ai-sources", "cf-sync", "drive"]);
+const KARTEN = new Set(["ai-models", "ai-sources", "cf-sync", "drive"]);
 for (const [key, name] of PLATTFORMEN) {
 	const known = new Set(nativeSettings[key].map((i) => i.id));
 	const used = new Set([...nativText[key].matchAll(/(?:SettingsItem\w*\(\s*|SettingsCatalog\.item\(|Settings\w+\(\s*item:\s*)"([a-z0-9-]+)"/g)].map((m) => m[1]));

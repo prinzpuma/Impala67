@@ -10,7 +10,7 @@ import { BUS } from "./event-bus.js";
 import { DRIVE } from "./drive.js";
 import { BACKUP } from "./backup-status.js";
 import { SETTINGS_SYNC } from "./settings-sync.js";
-import { normalizeDriveSyncMinutes } from "./drive-sync-policy.js";
+import { DRIVE_SYNC_INTERVAL_OPTIONS, normalizeDriveSyncMinutes } from "./drive-sync-policy.js";
 import { SETTINGS_LAST_SECTION_KEY, SETTINGS_SECTIONS, resolveSettingsSection, valuesSnapshot, valuesAreDirty, BREAK_REMINDER_KEY } from "./settings-schema.js";
 import { renderSettingsPage, renderSettingsShell, renderSearchResults, hydrateStorageUsage, hydrateDriveStorage, refreshDriveStatusUi, refreshCloudflareStatusUi, renderSettingsModelList, localEmbeddingStatusView, refreshAiStatusUi, PROVIDER_PRESETS } from "./settings-renderer.js";
 import { backupActionState, updateActionState } from "./settings-action-state.js";
@@ -44,16 +44,15 @@ const DARK_STYLE_BG = {
 const DEFAULT_DARK_STYLE = "graphit";
 
 const LEGACY_ANCHORS = {
-	ki: "ai-models", home: "home-name", look: "theme", backup: "backup", update: "updates",
+	ki: "ai-models", home: "home-name", look: "theme", backup: "backup", update: "updates", shortcuts: "shortcuts", tastenkurzel: "shortcuts",
 	controller: "controller-status", devices: "controller-status", experimente: "learning-beta",
 	pause: "break-reminder", lernzeit: "break-reminder",
 };
 
 const APPEARANCE_KEYS = {
 	accent: "impala67Accent", darkstyle: "impala67DarkStyle", density: "impala67Density", motion: "impala67Motion",
-	fontsize: "impala67FontSize", tabspos: "impala67TabsPosition", tabsposition: "impala67TabsPosition",
-	overlearn: "impala67Overlearn", confidence: "impala67Confidence", telemetry: "impala67Telemetry",
-	breakReminder: BREAK_REMINDER_KEY, impala67BreakReminder: BREAK_REMINDER_KEY, tabStyle: "impala67TabStyle",
+	fontsize: "impala67FontSize", telemetry: "impala67Telemetry",
+	breakReminder: BREAK_REMINDER_KEY, impala67BreakReminder: BREAK_REMINDER_KEY,
 };
 
 // Standard: Theme vom Betriebssystem übernehmen. Nur ein explizites "0" schaltet das ab, so
@@ -202,9 +201,8 @@ function settingsViewModel() {
 		density: ls.getItem("impala67Density") || DEFAULT_DENSITY,
 		motion: ls.getItem("impala67Motion") || "full",
 		fontSize: ls.getItem("impala67FontSize") || "m",
-		// Nur „top“ oder „sidebar“; ein altes „inline“ zählt als „top“.
-		tabsPosition: ls.getItem("impala67TabsPosition") === "sidebar" ? "sidebar" : "top",
-		tabStyle: ls.getItem("impala67TabStyle") === "reiter" ? "reiter" : "kopf",
+		// Eine Auswahl für zwei Gerätewerte; ein altes „inline“ zählt als „top“.
+		tabs: ls.getItem("impala67TabsPosition") === "sidebar" ? "sidebar" : ls.getItem("impala67TabStyle") === "reiter" ? "reiter" : "kopf",
 		breakReminder: getBreakReminder(),
 	};
 }
@@ -222,7 +220,7 @@ function focusSettingsAnchor(anchor) {
 }
 
 export function openSettings(section, anchor) {
-	const resolved = resolveSettingsSection(section || localStorage.getItem(SETTINGS_LAST_SECTION_KEY) || "overview");
+	const resolved = resolveSettingsSection(section || localStorage.getItem(SETTINGS_LAST_SECTION_KEY) || "general");
 	const legacyAnchor = LEGACY_ANCHORS[section];
 	const previousSec = S.settingsSection;
 	S.settingsSection = resolved;
@@ -268,7 +266,7 @@ export function openSettings(section, anchor) {
 	hydrateStorageUsage();
 	hydrateDriveStorage();
 	refreshAiStatusUi();
-	if (resolved === "overview") BACKUP.refresh();
+	if (resolved === "sync") BACKUP.refresh();
 	if (resolved === "ai") {
 		renderStatusDot();
 		queueMicrotask(() => {
@@ -291,7 +289,7 @@ export async function requestCloseSettings() {
 }
 
 export function discardSettingsDraft() {
-	openSettings(S.settingsSection || "overview");
+	openSettings(S.settingsSection || "general");
 }
 
 export function updateSettingsSearch(value) {
@@ -311,18 +309,15 @@ export async function handleSyncSecretsToggle(enabled) {
 	if (enabled) await STATE.dispatch("settingsSet", SETTINGS_SYNC.secretSnapshot(S.settings));
 	else localStorage.setItem("impala67_drive_secret_scrub", "1");
 	U.toast(enabled ? "KI-Schlüssel werden mitsynchronisiert." : "KI-Schlüssel bleiben nur auf diesem Gerät.", "success");
-	openSettings("sync");
+	openSettings("ai");
 }
 
-export async function handleDriveAutoSyncMinutes(value) {
+/** „Automatisch sichern“: „change“ = nach jeder Änderung (zusätzlich zum Intervall), sonst Minuten. */
+export async function handleDriveAutomation(value) {
+	const afterChange = value === "change";
 	const minutes = normalizeDriveSyncMinutes({ driveAutoSyncMinutes: value });
-	await STATE.dispatch("settingsSet", { driveAutoSyncMinutes: minutes });
-	U.toast("Automatischer Sync: alle " + minutes + " Minuten.", "success");
-}
-
-export async function handleDriveSyncAfterChange(enabled) {
-	await STATE.dispatch("settingsSet", { driveSyncAfterChange: enabled === true });
-	U.toast(enabled ? "Sync nach jeder Änderung aktiviert." : "Sync nach jeder Änderung deaktiviert.", "success");
+	await STATE.dispatch("settingsSet", afterChange ? { driveSyncAfterChange: true } : { driveSyncAfterChange: false, driveAutoSyncMinutes: minutes });
+	U.toast(afterChange ? "Drive sichert nach jeder Änderung." : "Drive sichert automatisch: " + DRIVE_SYNC_INTERVAL_OPTIONS.find((o) => o.value === minutes).label + ".", "success");
 }
 
 export async function handleCfConnect(t) {
@@ -1039,6 +1034,15 @@ export async function handleBackupNow(button) {
 	if (document.querySelector(".settings-modal-v2")) openSettings(S.settingsSection);
 }
 
+/** Tabs: „kopf“ und „reiter“ stehen oben, „sidebar“ in der Seitenleiste (der Stil bleibt dann gemerkt). */
+export function handleTabsSelect(value) {
+	localStorage.setItem("impala67TabsPosition", value === "sidebar" ? "sidebar" : "top");
+	if (value !== "sidebar") localStorage.setItem("impala67TabStyle", value);
+	applyAppearance();
+	render();
+	openSettings("appearance");
+}
+
 export function handleAppearanceSelect(kind, value) {
 	if (!APPEARANCE_KEYS[kind]) return;
 	localStorage.setItem(APPEARANCE_KEYS[kind], value);
@@ -1121,8 +1125,8 @@ export const SETTINGS = {
 	handleUpdateAction,
 	handleSaveSettings,
 	handleSyncSecretsToggle,
-	handleDriveAutoSyncMinutes,
-	handleDriveSyncAfterChange,
+	handleDriveAutomation,
+	handleTabsSelect,
 	handleDriveMode,
 	handleDriveRestore,
 	handleResetAll,
@@ -1180,7 +1184,8 @@ document.addEventListener("change", (e) => {
 			STATE.dispatch("settingsSet", { homeUserName: t.value.trim() }).then(() => U.toast("Name gespeichert.", "success"));
 			break;
 		case "inpHomeArticle":
-			STATE.dispatch("settingsSet", { homeArticle: t.checked });
+			// Das Themenfeld steht nur bei eingeschaltetem Artikel.
+			STATE.dispatch("settingsSet", { homeArticle: t.checked }).then(() => openSettings("general"));
 			break;
 		case "inpRelatedPages":
 			STATE.dispatch("settingsSet", { relatedPages: t.checked });

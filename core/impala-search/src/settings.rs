@@ -43,11 +43,11 @@ pub fn settings_items(platform: SettingsPlatform) -> impl Iterator<Item = &'stat
     ITEMS.iter().filter(move |i| i.platforms & platform.bit() != 0)
 }
 
-/// Bereichs-ID zu einem Namen, einer früheren ID oder Kurzform; Unbekanntes führt zur Übersicht.
+/// Bereichs-ID zu einem Namen, einer früheren ID oder Kurzform; Unbekanntes führt zu „Allgemein“.
 pub fn resolve_settings_section(name: &str, platform: SettingsPlatform) -> &'static str {
     let key = normalize_settings_text(name).replace(' ', "");
     let id = ALIASES.iter().find(|(alias, _)| *alias == key).map_or(key.as_str(), |(_, id)| id);
-    settings_sections(platform).find(|s| s.id == id).map_or("overview", |s| s.id)
+    settings_sections(platform).find(|s| s.id == id).map_or("general", |s| s.id)
 }
 
 /// Kleinbuchstaben, diakritische Zeichen (NFD) entfernen, Zeichen außerhalb von [a-z0-9] zu Leerzeichen, getrimmt.
@@ -132,17 +132,17 @@ mod tests {
     #[test]
     fn bereiche_aufloesen() {
         assert_eq!(resolve_settings_section("KI", Web), "ai");
-        assert_eq!(resolve_settings_section("Tastenkürzel", Web), "shortcuts");
-        assert_eq!(resolve_settings_section("shortcuts", Android), "overview");
+        assert_eq!(resolve_settings_section("Tastenkürzel", Web), "app");
+        assert_eq!(resolve_settings_section("overview", Android), "general");
         assert_eq!(resolve_settings_section("general", Ios), "general");
-        assert_eq!(resolve_settings_section("gibt es nicht", Web), "overview");
+        assert_eq!(resolve_settings_section("gibt es nicht", Web), "general");
     }
 
     #[test]
     fn suche_je_plattform() {
         assert_eq!(ids("tagesartikel", Web), ["home-article", "home-topics"]);
         assert_eq!(ids("google drive", Android)[0], "drive");
-        assert_eq!(ids("KI Quellen", Ios), ["ai-sources"]);
+        assert_eq!(ids("KI Quellen", Ios)[0], "ai-sources");
         assert_eq!(ids("oled", Web), ["dark-style"]);
         assert_eq!(ids("Größe", Web)[0], "font-size");
         assert_eq!(ids("scanner", Android), ["scanner"]);

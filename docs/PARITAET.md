@@ -116,7 +116,7 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Modellwahl: Favoriten ★, Denkaufwand Automatisch/Reduziert | prüfen | ❌ |
 | Karten: Tabs Stapel/Browser/Statistik/Archiv | 🟡 | 🟡 Kopf/Menü |
 | Speichern verlangt Vorderseite | 🟡 | 🟡 |
-| Lernansicht: Selbsteinschätzung, Tastatur ␣/1–4 | ❌ | prüfen |
+| Lernansicht: Tastatur ␣/1–4 | ❌ | prüfen |
 | Startseite: zuletzt bearbeitete Seiten als Blätter in einer Mappe, Wendekarte „Weißt du's noch?“, füllt das Fenster | ❌ | ❌ |
 | Startseite: aufklappbare Lernzeit-Karte mit Tagesuhr (Stunden, Fächer) und 8-Wochen-Landschaft als Tagesauswahl | ❌ | ❌ |
 | Lernanalyse (Statistik-Tab, Startseite), Wochenziel-Prognose | ✅ | ❌ |
@@ -138,12 +138,9 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Profiler-Modus „Alle Messpunkte“ | – | ❌ |
 | KI-Status „bereit / nicht erreichbar / Einrichtung fehlt“ mit genau einem nächsten Schritt und „Erneut prüfen“, auch in der Übersicht | 🟡 nur Modellzeile | ✅ |
 | Anbieter als Liste mit Zustandspunkt; Bearbeiten klappt die Zeile auf, Entfernen fragt nach | 🟡 aufklappbar, ohne Zustandspunkt und Rückfrage | ✅ |
+| Quellen: Schlüssel mitsynchronisieren | ❌ fehlt | ❌ fehlt |
 | Beta-Lernfunktionen | ❌ fehlt | ❌ fehlt |
 | Controller: Mit Controller lernen | ❌ fehlt | ✅ |
-| Controller: Tastenbelegung | ❌ fehlt | ❌ fehlt |
-| Controller: Deadzone & HID | ❌ fehlt | ❌ fehlt |
-| Privatsphäre: KI-Schlüssel mitsynchronisieren | ❌ fehlt | ✅ |
-| Erweitert: Google Client-ID | ❌ fehlt | ✅ |
 
 ## 6. Telefon (nur Android)
 

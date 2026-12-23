@@ -44,6 +44,9 @@
 	--radius-lg: 16px;     /* Menüs, Karten, Panels */
 	--radius-xl: 22px;     /* Dialoge, große Karten */
 	--radius-pill: 999px;
+
+	/* Symbolflächen der Einstellungs-Navigation (weißes Symbol, hell und dunkel gleich) */
+	--tile-gray: #6d7686; --tile-violet: #8a5fd0; --tile-pink: #c4589a; --tile-orange: #c2702a; --tile-green: #2f8f5b; --tile-blue: #3f7fd9;
 	--bar-pad: 6px;        /* Luft ringsum in Kopfzeilen und Seitenleiste */
 	/* --radius-btn / --radius-row (Form aller Knöpfe und Zeilen) stehen unter 4., abgeleitet aus --radius-lg − --bar-pad */
 

@@ -108,10 +108,10 @@ fun EntryProviderScope<NavKey>.appEntries(nav: ShellNav, store: ImpalaStore, pre
         ChatView(viewModel { AiChatViewModel(store, prefs, semantic).also { it.open(route.id) } }, activePageId = null, onOpenSettings = { nav.action("settings") })
     }
     entry<SettingsRoute>(metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = {
-        SettingsSection("overview", store, prefs, nav::toast, onOpen = { nav.open(SettingsSectionRoute(it)) })
+        SettingsSection("general", store, prefs, nav::toast)
     })) { SettingsSections(onOpen = { nav.open(SettingsSectionRoute(it)) }) }
     entry<SettingsSectionRoute>(metadata = ListDetailSceneStrategy.detailPane()) {
-        SettingsSection(it.section, store, prefs, nav::toast, onOpen = { s -> nav.open(SettingsSectionRoute(s)) })
+        SettingsSection(it.section, store, prefs, nav::toast)
     }
     entry<ConflictsRoute> { ConflictsScreen(store, onDone = nav::back) }
 }

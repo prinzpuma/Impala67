@@ -203,7 +203,7 @@ private struct MainContent: View {
         .animation(.smooth(duration: 0.22), value: shell.standalone)
         // Ansicht als Kontext für den Profiler (welche Ansicht hing bzw. scheiterte).
         .onChange(of: screenName, initial: true) { Profiler.shared.setScreen(screenName) }
-        .sensoryFeedback(trigger: shell.active) { _, _ in AppHaptics.isEnabled ? .selection : nil }
+        .sensoryFeedback(.selection, trigger: shell.active)
     }
 
     /// Art der Ansicht ohne Inhalte (keine Titel im Protokoll).

@@ -1,6 +1,7 @@
 package org.impala67.app.settings
 
 import androidx.annotation.DrawableRes
+import androidx.compose.ui.graphics.Color
 import org.impala67.app.R
 import uniffi.impala_ffi.SettingsItemDef
 import uniffi.impala_ffi.SettingsPlatform
@@ -34,11 +35,21 @@ object SettingsCatalog {
 @get:DrawableRes
 val SettingsSectionDef.iconRes: Int
     get() = when (icon) {
-        "home" -> R.drawable.ic_i_home
         "palette" -> R.drawable.ic_i_palette
         "sparkles" -> R.drawable.ic_i_sparkles
         "graduation" -> R.drawable.ic_i_graduation
         "sync" -> R.drawable.ic_i_sync
         "gear" -> R.drawable.ic_i_gear
         else -> R.drawable.ic_i_sliders
+    }
+
+/** Symbolfläche eines Bereichs (`--tile-*` in web/css/tokens.css). */
+val SettingsSectionDef.tile: Color
+    get() = when (id) {
+        "appearance" -> Color(0xFF8A5FD0)
+        "ai" -> Color(0xFFC4589A)
+        "learning" -> Color(0xFFC2702A)
+        "sync" -> Color(0xFF2F8F5B)
+        "app" -> Color(0xFF3F7FD9)
+        else -> Color(0xFF6D7686)
     }

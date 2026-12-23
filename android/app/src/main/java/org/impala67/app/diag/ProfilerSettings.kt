@@ -21,7 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.impala67.app.settings.DevicePrefs
-import org.impala67.app.settings.SettingsGroup
+import org.impala67.app.settings.SettingsDisclosure
 import org.impala67.app.settings.SettingsRow
 import org.impala67.app.settings.SettingsItemSwitch
 import org.impala67.app.ui.theme.Space
@@ -42,7 +42,7 @@ fun ProfilerGroup(prefs: DevicePrefs, version: String) {
                 .onSuccess { toast("Performance-Diagnose gespeichert.") }.onFailure { toast("Speichern fehlgeschlagen.") }
         }
     }
-    SettingsGroup("Für Entwickler") {
+    SettingsDisclosure("Für Entwickler", "Profiler und Rohdaten") {
         SettingsItemSwitch("performance-profiler", on) { v ->
             scope.launch { prefs.setProfiler(v) }
             Profiler.allPoints = false
@@ -56,5 +56,6 @@ fun ProfilerGroup(prefs: DevicePrefs, version: String) {
             OutlinedButton({ export.launch("impala67-performance-${LocalDate.now()}.json") }, enabled = count.second > 0) { Text("JSON exportieren") }
             OutlinedButton({ Profiler.clear(); toast("Protokoll gelöscht.") }, enabled = count.second > 0) { Text("Protokoll löschen") }
         }
+        LearningExportRow()
     }
 }

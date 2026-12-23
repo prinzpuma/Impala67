@@ -300,14 +300,14 @@ final class HeftSelectLayer: UIView, UIGestureRecognizerDelegate {
             choose(item)
             if case .shape = item {
                 shapes?.begin(.body, at: p)
-                if AppHaptics.isEnabled { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 return
             }
             guard let target = target(of: item) else { return }
             frame0 = target.frame
             dragTarget = target
             holdStart = p
-            if AppHaptics.isEnabled { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         case .changed, .ended, .cancelled:
             if case .shape = selected {
                 if g.state == .changed { shapes?.move(to: p) } else { shapes?.end(at: g.state == .ended ? p : nil) }

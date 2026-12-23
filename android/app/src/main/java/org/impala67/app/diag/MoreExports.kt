@@ -22,25 +22,34 @@ import java.time.LocalDate
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** Export-Zeilen der Karte „Backup“: Lerndaten als JSON, Notizen als Markdown-ZIP. */
+/** Lerndaten als JSON (Karte „Für Entwickler“). */
 @Composable
-fun ExportRows() {
+fun LearningExportRow() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val toast = { t: String -> Toast.makeText(context, t, Toast.LENGTH_SHORT).show() }
     val learn = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
-        if (uri != null) scope.launch { write(context, uri) { learningJson(context).toByteArray() }.let { toast(if (it) "Lerndaten exportiert." else "Export fehlgeschlagen.") } }
-    }
-    val zip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
-        if (uri != null) scope.launch { write(context, uri) { markdownZip(context) }.let { toast(if (it) "Notizen als Markdown exportiert." else "Export fehlgeschlagen.") } }
+        if (uri != null) scope.launch { toast(context, write(context, uri) { learningJson(context).toByteArray() }, "Lerndaten exportiert.") }
     }
     SettingsItemRow("export-learning") {
         OutlinedButton({ learn.launch("impala67-lerndaten-${LocalDate.now()}.json") }) { Text("Exportieren") }
     }
-    SettingsItemRow("export-markdown", "Alle Notizen als Markdown-Dateien in einem ZIP") {
+}
+
+/** Notizen als Markdown-ZIP (Karte „Dateien“). */
+@Composable
+fun MarkdownExportRow() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val zip = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
+        if (uri != null) scope.launch { toast(context, write(context, uri) { markdownZip(context) }, "Notizen als Markdown exportiert.") }
+    }
+    SettingsItemRow("export-markdown", "Alle Notizen in einem ZIP") {
         OutlinedButton({ zip.launch("impala67-notizen-${LocalDate.now()}.zip") }) { Text("Exportieren") }
     }
 }
+
+private fun toast(context: Context, ok: Boolean, done: String) =
+    Toast.makeText(context, if (ok) done else "Export fehlgeschlagen.", Toast.LENGTH_SHORT).show()
 
 private suspend fun write(context: Context, uri: Uri, bytes: suspend () -> ByteArray): Boolean = runCatching {
     val data = bytes()

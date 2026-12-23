@@ -1,7 +1,7 @@
 import Foundation
 import UIKit
 
-/// Performance-Profiler wie web/performance-profiler.js (Einstellungen → App & Speicher → Für Entwickler):
+/// Performance-Profiler wie web/performance-profiler.js (Einstellungen → App → Für Entwickler):
 /// protokolliert nur Auffälligkeiten – Hänger des Hauptthreads, Fehler des Rust-Kerns, Sync- und KI-Fehler,
 /// langsamer Start. Gleiche Auffälligkeiten werden zusammengefasst (Anzahl, längste/mittlere Dauer), höchstens
 /// 180 Einträge, gespeichert nur auf diesem Gerät. Aus jedem Thread aufrufbar.

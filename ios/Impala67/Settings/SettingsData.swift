@@ -1,7 +1,39 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Backup, Wiederherstellung, Exporte und Gefahrenzone (settings-renderer.js `renderSync`, `renderApp`, `SettingsData.kt`).
+/// „Lerndaten exportieren“ (Karte „Für Entwickler“).
+struct LearningExportRow: View {
+    @Environment(ImpalaStore.self) private var store
+    @State private var shareFile: SharedFile?
+
+    var body: some View {
+        SettingsRow(item: "export-learning") {
+            Button("Exportieren") { exportTelemetry() }
+                .settingsButton(.secondary)
+        }
+        .sheet(item: $shareFile) { ShareSheet(items: [$0.url]) }
+    }
+
+    private func exportTelemetry() {
+        Task {
+            let sessions = store.core.learningSessions()
+            let list = sessions.map { [
+                "id": $0.id,
+                "startedAt": $0.startedAt,
+                "endedAt": $0.endedAt,
+                "durationSeconds": $0.durationSeconds,
+                "category": $0.category,
+                "sourceId": $0.sourceId ?? ""
+            ] }
+            guard let data = try? JSONSerialization.data(withJSONObject: list, options: [.prettyPrinted]) else { return }
+            let tempUrl = FileManager.default.temporaryDirectory.appendingPathComponent("impala67-lerndaten.json")
+            try? data.write(to: tempUrl)
+            shareFile = SharedFile(url: tempUrl)
+        }
+    }
+}
+
+/// Backup, Wiederherstellung, Exporte und Löschen (settings-renderer.js `renderSync`, `renderApp`, `SettingsData.kt`).
 struct BackupSettingsSections: View {
     @Environment(ImpalaStore.self) private var store
     @AppStorage("impala67LastBackup") private var lastBackup: String = ""
@@ -11,7 +43,7 @@ struct BackupSettingsSections: View {
     @State private var busy = false
 
     var body: some View {
-        SettingsCardGroup(title: "Backup") {
+        SettingsCardGroup(title: "Dateien") {
             SettingsRow(
                 item: "backup",
                 description: backupDescription
@@ -33,15 +65,6 @@ struct BackupSettingsSections: View {
             if let message {
                 SettingsDivider()
                 SettingsRow(title: "Status", description: message)
-            }
-            SettingsDivider()
-            SettingsRow(
-                item: "export-learning"
-            ) {
-                Button("Exportieren") {
-                    exportTelemetry()
-                }
-                .settingsButton(.secondary)
             }
             SettingsDivider()
             SettingsRow(
@@ -118,24 +141,6 @@ struct BackupSettingsSections: View {
         }
     }
 
-    private func exportTelemetry() {
-        Task {
-            let sessions = store.core.learningSessions()
-            let list = sessions.map { [
-                "id": $0.id,
-                "startedAt": $0.startedAt,
-                "endedAt": $0.endedAt,
-                "durationSeconds": $0.durationSeconds,
-                "category": $0.category,
-                "sourceId": $0.sourceId ?? ""
-            ] }
-            guard let data = try? JSONSerialization.data(withJSONObject: list, options: [.prettyPrinted]) else { return }
-            let tempUrl = FileManager.default.temporaryDirectory.appendingPathComponent("impala67-lerndaten.json")
-            try? data.write(to: tempUrl)
-            shareFile = SharedFile(url: tempUrl)
-        }
-    }
-
     private func exportWorkspace(_ wsId: String, name: String) {
         Task {
             var pages: [PageSummary] = []
@@ -181,10 +186,11 @@ enum BackupExport {
     }
 }
 
-/// Gefahrenzone wie `danger-zone` der PWA: Seiten, Chats oder Karten löschen mit Bestätigung.
+/// „Daten löschen“ wie in der PWA, zugeklappt: Seiten, Chats oder Karten löschen mit Bestätigung.
 struct DangerZoneGroup: View {
     @Environment(ImpalaStore.self) private var store
     @State private var confirmDanger: DangerAction?
+    @State private var isExpanded = false
     /// Zähler für die Beschreibungen; im Hintergrund gelesen (`.task` unten), nicht im Body.
     @State private var chatCount = 0
     @State private var cardTotals = (cards: UInt64(0), decks: UInt64(0))
@@ -213,44 +219,46 @@ struct DangerZoneGroup: View {
     var body: some View {
         let hasCards = cardTotals.cards > 0 || cardTotals.decks > 0
 
-        SettingsCardGroup(title: "Gefahrenzone", isDanger: true) {
-            SettingsRow(
-                item: "danger-zone"
-            ) {
-                Button("Seiten löschen", role: .destructive) {
-                    confirmDanger = .pages
+        SettingsCardGroup {
+            SettingsDisclosure(title: "Daten löschen", subtitle: "Seiten, Chats oder Karteikarten", isExpanded: $isExpanded) {
+                SettingsRow(
+                    item: "danger-zone"
+                ) {
+                    Button("Seiten löschen", role: .destructive) {
+                        confirmDanger = .pages
+                    }
+                    .settingsButton(.danger)
                 }
-                .settingsButton(.danger)
-            }
 
-            SettingsDivider()
+                SettingsDivider()
 
-            SettingsRow(
-                item: "danger-chats",
-                description: chatCount > 0
-                    ? "\(chatCount) \(chatCount == 1 ? "Chat" : "Chats") · wird per Sync auch auf deinen anderen Geräten gelöscht"
-                    : "Keine gespeicherten Chats vorhanden"
-            ) {
-                Button("Chats löschen", role: .destructive) {
-                    confirmDanger = .chats
+                SettingsRow(
+                    item: "danger-chats",
+                    description: chatCount > 0
+                        ? "\(chatCount) \(chatCount == 1 ? "Chat" : "Chats") · wird per Sync auch auf deinen anderen Geräten gelöscht"
+                        : "Keine gespeicherten Chats vorhanden"
+                ) {
+                    Button("Chats löschen", role: .destructive) {
+                        confirmDanger = .chats
+                    }
+                    .settingsButton(.danger)
+                    .disabled(chatCount == 0)
                 }
-                .settingsButton(.danger)
-                .disabled(chatCount == 0)
-            }
 
-            SettingsDivider()
+                SettingsDivider()
 
-            SettingsRow(
-                item: "danger-cards",
-                description: hasCards
-                    ? "\(cardTotals.cards) \(cardTotals.cards == 1 ? "Karte" : "Karten") in \(cardTotals.decks) \(cardTotals.decks == 1 ? "Stapel" : "Stapeln") · samt Lernfortschritt"
-                    : "Keine Karteikarten vorhanden"
-            ) {
-                Button("Karten löschen", role: .destructive) {
-                    confirmDanger = .cards
+                SettingsRow(
+                    item: "danger-cards",
+                    description: hasCards
+                        ? "\(cardTotals.cards) \(cardTotals.cards == 1 ? "Karte" : "Karten") in \(cardTotals.decks) \(cardTotals.decks == 1 ? "Stapel" : "Stapeln") · samt Lernfortschritt"
+                        : "Keine Karteikarten vorhanden"
+                ) {
+                    Button("Karten löschen", role: .destructive) {
+                        confirmDanger = .cards
+                    }
+                    .settingsButton(.danger)
+                    .disabled(!hasCards)
                 }
-                .settingsButton(.danger)
-                .disabled(!hasCards)
             }
         }
         .task(id: [store.chatsRevision, store.cardsRevision]) {

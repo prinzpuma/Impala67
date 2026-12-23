@@ -84,7 +84,7 @@ struct SettingsPageHead: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.system(size: 22, weight: .bold))
+                .font(.system(size: 28, weight: .semibold))
                 .foregroundStyle(Impala.text)
             if !description.isEmpty {
                 Text(description)
@@ -119,30 +119,26 @@ struct SettingsCardGroup<Content: View>: View {
         VStack(alignment: .leading, spacing: 6) {
             if !title.isEmpty {
                 Text(title)
-                    .font(.system(size: TextSize.sm, weight: .semibold))
+                    .font(.system(size: TextSize.sm, weight: .medium))
                     .foregroundStyle(isDanger ? Impala.danger : Impala.text2)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, Space.s4)
             }
 
             VStack(spacing: 0) {
                 content()
             }
-            .background(isDanger ? Impala.danger.opacity(0.07) : Impala.surface, in: RoundedRectangle(cornerRadius: Radius.lg))
-            .overlay {
-                RoundedRectangle(cornerRadius: Radius.lg)
-                    .strokeBorder(isDanger ? Impala.danger.opacity(0.32) : Impala.edgeSoft, lineWidth: 1)
-            }
-            .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
+            .background(isDanger ? Impala.danger.opacity(0.07) : Impala.surface, in: RoundedRectangle(cornerRadius: 22))
+            .clipShape(RoundedRectangle(cornerRadius: 22))
 
             if let footnote, !footnote.isEmpty {
                 Text(footnote)
                     .font(.system(size: TextSize.xs))
                     .foregroundStyle(Impala.text2)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, Space.s4)
                     .padding(.top, 2)
             }
         }
-        .padding(.bottom, Space.s4)
+        .padding(.bottom, Space.s6)
     }
 }
 
@@ -151,6 +147,7 @@ struct SettingsDivider: View {
     var body: some View {
         Divider()
             .overlay(Impala.edgeSoft)
+            .padding(.horizontal, Space.s4)
     }
 }
 
@@ -398,63 +395,6 @@ struct SettingsMeter: View {
         case .syncing: Impala.accent
         case .idle: Impala.text2.opacity(0.55)
         }
-    }
-}
-
-/// Kachel wie in `#overview-status .settings-group-card` der PWA.
-struct SettingsOverviewTile: View {
-    let title: String
-    let description: String
-    let statusTone: StatusTone
-    var meterFraction: Double? = nil
-    var actionTitle: String? = nil
-    var action: (() -> Void)? = nil
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(alignment: .top, spacing: 12) {
-                StatusIndicator(tone: statusTone)
-                    .padding(.top, 4)
-
-                VStack(alignment: .leading, spacing: 3) {
-                    Text(title)
-                        .font(.system(size: TextSize.base, weight: .semibold))
-                        .foregroundStyle(Impala.text)
-
-                    Text(description)
-                        .font(.system(size: TextSize.sm))
-                        .foregroundStyle(Impala.text2)
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    if let meterFraction {
-                        SettingsMeter(fraction: meterFraction, tone: statusTone)
-                            .padding(.top, 4)
-                    }
-                }
-            }
-
-            if let actionTitle, let action {
-                Spacer(minLength: 10)
-                Button(action: action) {
-                    Text(actionTitle)
-                        .font(.system(size: TextSize.sm, weight: .semibold))
-                        .foregroundStyle(Impala.text)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 5)
-                        .frame(minHeight: 30)
-                        .background(Impala.activeTint, in: Capsule())
-                }
-                .buttonStyle(.plain)
-                .padding(.leading, 21)
-            }
-        }
-        .padding(14)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(Impala.surface, in: RoundedRectangle(cornerRadius: Radius.lg))
-        .overlay(
-            RoundedRectangle(cornerRadius: Radius.lg)
-                .strokeBorder(Impala.edgeSoft, lineWidth: 1)
-        )
     }
 }
 

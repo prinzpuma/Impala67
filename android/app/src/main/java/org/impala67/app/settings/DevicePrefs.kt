@@ -54,13 +54,10 @@ class DevicePrefs(private val context: Context) {
     val fontScale: Flow<FontScale> = enumFlow(FONT_SCALE, FontScale.NORMAL)
     /** Performance-Modus: ohne Animationen (PWA `impala67Motion` = reduced). */
     val reduceMotion: Flow<Boolean> = boolFlow(REDUCE_MOTION, false)
-    val nativeHaptics: Flow<Boolean> = boolFlow(HAPTICS, true)
     /** Vollbild: Status- und Navigationsleiste ausblenden, Wischen vom Rand holt sie kurz zurück. */
     val hideSystemBars: Flow<Boolean> = boolFlow(HIDE_SYSTEM_BARS, true)
 
-    /** Lernverhalten (`impala67Overlearn`, `impala67Confidence`, `impala67Telemetry`, `impala67BreakReminder`). */
-    val overlearn: Flow<Boolean> = boolFlow(OVERLEARN, false)
-    val confidence: Flow<Boolean> = boolFlow(CONFIDENCE, false)
+    /** Lernen (`impala67Telemetry`, `impala67BreakReminder`). */
     val telemetry: Flow<Boolean> = boolFlow(TELEMETRY, true)
     val breakReminder: Flow<Boolean> = boolFlow(BREAK_REMINDER, false)
 
@@ -144,10 +141,7 @@ class DevicePrefs(private val context: Context) {
     suspend fun setDensity(density: Density) = put(DENSITY, density.name)
     suspend fun setFontScale(scale: FontScale) = put(FONT_SCALE, scale.name)
     suspend fun setReduceMotion(on: Boolean) = put(REDUCE_MOTION, on)
-    suspend fun setNativeHaptics(on: Boolean) = put(HAPTICS, on)
     suspend fun setHideSystemBars(on: Boolean) = put(HIDE_SYSTEM_BARS, on)
-    suspend fun setOverlearn(on: Boolean) = put(OVERLEARN, on)
-    suspend fun setConfidence(on: Boolean) = put(CONFIDENCE, on)
     suspend fun setTelemetry(on: Boolean) = put(TELEMETRY, on)
     suspend fun setBreakReminder(on: Boolean) = put(BREAK_REMINDER, on)
 
@@ -180,10 +174,7 @@ class DevicePrefs(private val context: Context) {
         val DENSITY = stringPreferencesKey("density")
         val FONT_SCALE = stringPreferencesKey("fontScale")
         val REDUCE_MOTION = booleanPreferencesKey("reduceMotion")
-        val HAPTICS = booleanPreferencesKey("nativeHaptics")
         val HIDE_SYSTEM_BARS = booleanPreferencesKey("hideSystemBars")
-        val OVERLEARN = booleanPreferencesKey("overlearn")
-        val CONFIDENCE = booleanPreferencesKey("confidence")
         val TELEMETRY = booleanPreferencesKey("telemetry")
         val BREAK_REMINDER = booleanPreferencesKey("breakReminder")
         val WEEK_GOAL = intPreferencesKey("weekGoalMinutes")

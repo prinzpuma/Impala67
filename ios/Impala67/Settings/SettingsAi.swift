@@ -547,7 +547,7 @@ private struct AiLocalSection: View {
     }
 }
 
-/// „Verhalten“: Werkzeuge mitsenden, Gedankengang, eigene Anweisungen.
+/// „Verhalten“: eigene Anweisungen und Zugriff auf Notizen. Den Denkaufwand wählt man im Chat.
 private struct AiBehaviorSection: View {
     let s: AiSettings
     @Environment(ImpalaStore.self) private var store
@@ -555,22 +555,6 @@ private struct AiBehaviorSection: View {
 
     var body: some View {
         SettingsCardGroup(title: "Verhalten") {
-            SettingsSwitchRow(
-                item: "ai-tools",
-                isOn: Binding(
-                    get: { s.alwaysSendTools },
-                    set: { AiSettings.patch(store.core, ["alwaysSendTools": $0]) }
-                )
-            )
-            SettingsDivider()
-            SettingsSwitchRow(
-                item: "ai-thinking",
-                isOn: Binding(
-                    get: { s.thinkingEnabled },
-                    set: { AiSettings.patch(store.core, ["thinkingEnabled": $0]) }
-                )
-            )
-            SettingsDivider()
             VStack(alignment: .leading, spacing: Space.s2) {
                 SettingsItemHead("ai-instructions")
                 TextField("z. B. Antworte kurz und auf Deutsch.", text: $instructions, axis: .vertical)
@@ -587,6 +571,14 @@ private struct AiBehaviorSection: View {
             }
             .padding(.horizontal, Space.s4)
             .padding(.vertical, Space.s3)
+            SettingsDivider()
+            SettingsSwitchRow(
+                item: "ai-tools",
+                isOn: Binding(
+                    get: { s.alwaysSendTools },
+                    set: { AiSettings.patch(store.core, ["alwaysSendTools": $0]) }
+                )
+            )
         }
         .onAppear { instructions = s.customInstructions }
         .onChange(of: s.customInstructions) { instructions = s.customInstructions }

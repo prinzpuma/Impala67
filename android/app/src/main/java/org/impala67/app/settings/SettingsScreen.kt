@@ -30,9 +30,10 @@ fun SettingsSections(onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
         modifier.fillMaxSize().background(Impala.colors.panel)
             .verticalScroll(rememberScrollState()).padding(horizontal = Space.s4, vertical = Space.s2),
     ) {
+        SettingsSearchBox(onOpen)
         PanelCard(Modifier.fillMaxWidth()) {
             SettingsCatalog.sections.forEach { section ->
-                SettingsLinkRow(section.label, section.description, section.iconRes) { onOpen(section.id) }
+                SettingsLinkRow(section.label, section.description, section.iconRes, section.tile) { onOpen(section.id) }
             }
         }
     }
@@ -40,7 +41,7 @@ fun SettingsSections(onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
 
 /**
  * Detailseite eines Abschnitts (`renderSettingsPage` der PWA). [section] ist die ID aus [SettingsSections];
- * unbekannte IDs zeigen die Übersicht. Meldungen wie „Name gespeichert.“ gehen an [toast].
+ * unbekannte IDs zeigen „Allgemein“. Meldungen wie „Name gespeichert.“ gehen an [toast].
  */
 @Composable
 fun SettingsSection(
@@ -50,8 +51,6 @@ fun SettingsSection(
     toast: (String) -> Unit = {},
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(start = Space.s4, end = Space.s4, top = Space.s4, bottom = Space.s8),
-    /** Sprung in einen anderen Bereich (Übersicht: „Einrichten“, „Verwalten“). */
-    onOpen: (String) -> Unit = {},
 ) {
     val vm: SettingsViewModel = viewModel { SettingsViewModel(store, prefs) }
     LaunchedEffect(vm) { vm.messages.collect { toast(it) } }
@@ -62,22 +61,17 @@ fun SettingsSection(
             .padding(contentPadding),
     ) {
         // `.settings-page-head h2`: Rundschrift, 32 px, halbfett.
-        Text(info.label, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold), color = Impala.colors.text)
         Text(
-            info.description, style = MaterialTheme.typography.bodyMedium, color = Impala.colors.text2,
-            modifier = Modifier.padding(top = Space.s1, bottom = Space.s4),
+            info.label, style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.SemiBold), color = Impala.colors.text,
+            modifier = Modifier.padding(bottom = Space.s5),
         )
         when (info.id) {
-            "general" -> GeneralSettings(vm, prefs)
             "appearance" -> AppearanceSettings(vm, prefs)
             "ai" -> AiSettings(vm)
             "learning" -> LearningSettings(vm, prefs)
             "sync" -> SyncSettings(vm, prefs, toast)
             "app" -> AppSettings(vm, prefs)
-            else -> {
-                SettingsSearchBox(onOpen)
-                OverviewSettings(vm, prefs, onOpen)
-            }
+            else -> GeneralSettings(vm, prefs)
         }
     }
 }

@@ -5,10 +5,7 @@ import androidx.compose.animation.core.snap
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.Density
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -171,11 +168,6 @@ private object SnapMotion : MotionScheme {
     override fun <T> slowEffectsSpec(): FiniteAnimationSpec<T> = snap()
 }
 
-/** Haptik aus: alle Rückmeldungen verschlucken. */
-private object NoHaptics : HapticFeedback {
-    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
-}
-
 /**
  * [fontScale] wirkt wie `--font-base` der PWA (15 / 16 / 18 px) zusätzlich zur Schriftgröße des Systems.
  */
@@ -187,7 +179,6 @@ fun ImpalaTheme(
     accent: Color? = null,
     fontScale: Float = 1f,
     appearance: Appearance = Appearance(),
-    haptics: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     val base = if (dark) darkColorsFor(darkStyle) else LightColors
@@ -199,7 +190,6 @@ fun ImpalaTheme(
         LocalImpalaColors provides colors,
         LocalAppearance provides appearance,
         LocalDensity provides Density(density.density, density.fontScale * fontScale),
-        LocalHapticFeedback provides if (haptics) LocalHapticFeedback.current else NoHaptics,
     ) {
         MaterialExpressiveTheme(
             colorScheme = colorScheme(colors),

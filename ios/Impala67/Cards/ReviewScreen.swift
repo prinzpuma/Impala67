@@ -29,7 +29,6 @@ private struct ReviewBody: View {
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || AppMotion.isReduced }
     @Namespace private var glass
-    @AppStorage("impala67Confidence") private var confidence = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -73,10 +72,9 @@ private struct ReviewBody: View {
         }
         .background(Impala.panel)
         .animation(.smooth(duration: 0.38), value: model.card?.id)
-        .sensoryFeedback(.impact(weight: .light), trigger: model.showBack) { _, now in AppHaptics.isEnabled && now }
+        .sensoryFeedback(.impact(weight: .light), trigger: model.showBack) { _, now in now }
         .sensoryFeedback(trigger: model.graded) { _, _ in
-            guard AppHaptics.isEnabled else { return nil }
-            return model.lastGrade == 1 ? SensoryFeedback.warning : SensoryFeedback.impact(flexibility: .solid, intensity: 0.7)
+            model.lastGrade == 1 ? SensoryFeedback.warning : SensoryFeedback.impact(flexibility: .solid, intensity: 0.7)
         }
         .alert("Das hat nicht geklappt", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
             Button("OK", role: .cancel) {}
@@ -89,17 +87,6 @@ private struct ReviewBody: View {
     private func actions(_ card: CardInfo) -> some View {
         VStack(spacing: Space.s3) {
             QueueCounts(queue: model.queue)
-            if !model.showBack, confidence {
-                HStack(spacing: Space.s2) {
-                    Text("Wie sicher bist du?")
-                        .font(.system(size: TextSize.xs))
-                        .foregroundStyle(Impala.text2)
-                    confidenceChip("sure", label: "Sicher", icon: "check-circle")
-                    confidenceChip("unsure", label: "Unsicher", icon: "help")
-                    confidenceChip("guess", label: "Geraten", icon: "dice")
-                }
-                .transition(.opacity)
-            }
             GlassEffectContainer(spacing: Space.s2) {
                 HStack(spacing: Space.s2) {
                     if model.showBack {
@@ -147,25 +134,6 @@ private struct ReviewBody: View {
         .frame(maxWidth: 680)
         .padding(.horizontal, Space.s4)
         .padding(.bottom, Space.s3)
-    }
-
-    private func confidenceChip(_ value: String, label: String, icon: String) -> some View {
-        // Wie `data-confidence` in web/telemetrie.js: merkt die Einschätzung, deckt aber nicht auf.
-        let active = model.confidence == value
-        return Button {
-            model.confidence = value
-        } label: {
-            HStack(spacing: 5) {
-                Icon(icon, size: 13)
-                Text(label).font(.system(size: TextSize.xs, weight: .medium))
-            }
-            .foregroundStyle(active ? Impala.accent : Impala.text2)
-            .padding(.horizontal, 10)
-            .frame(minHeight: 28)
-            .background(active ? Impala.activeTint : Impala.surface, in: Capsule())
-            .overlay(Capsule().stroke(active ? Impala.accentBorder : Impala.edge, lineWidth: 1))
-        }
-        .pressable()
     }
 
     private func exit() { withAnimation(.smooth) { shell.cards.view = .decks } }

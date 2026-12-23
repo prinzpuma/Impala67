@@ -70,7 +70,7 @@ ios/
 
 ## Entwickler-Werkzeuge
 
-- **Performance-Profiler** (`App/Profiler.swift`, Einstellungen → App & Speicher → Für Entwickler): Hänger > 100 ms,
+- **Performance-Profiler** (`App/Profiler.swift`, Einstellungen → App → Für Entwickler): Hänger > 100 ms,
   Kern-, Sync- und KI-Fehler, Start > 1,5 s; höchstens 180 Einträge in `impala67-performance.json`.
 - **MCP-Bridge (WLAN)** (`App/DevBridge.swift`): Adresse aus `node mcp/lan-setup.mjs` eintragen; Werkzeuge Diagnose,
   Trace, Seiten, Suche, UI-Aktionen, `impala_screenshot`, `impala_ui_tree`, `impala_tap`, `impala_type`. Kein `impala_eval`.

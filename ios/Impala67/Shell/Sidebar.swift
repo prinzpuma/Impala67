@@ -160,7 +160,7 @@ private struct Pill: View {
             .accessibilityLabel(label)
             .accessibilityAddTraits(active ? .isSelected : [])
             .help(label)
-            .sensoryFeedback(.selection, trigger: active) { _, now in AppHaptics.isEnabled && now }
+            .sensoryFeedback(.selection, trigger: active) { _, now in now }
     }
 
     private var content: some View {

@@ -28,7 +28,7 @@ import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
 
-/** Suchfeld der Übersicht mit höchstens acht Treffern; ein Treffer öffnet seinen Bereich. */
+/** Suchfeld über der Bereichsliste mit höchstens acht Treffern; ein Treffer öffnet seinen Bereich. */
 @Composable
 fun SettingsSearchBox(onOpen: (String) -> Unit) {
     val c = Impala.colors
@@ -37,7 +37,7 @@ fun SettingsSearchBox(onOpen: (String) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(bottom = Space.s4)) {
         OutlinedTextField(
             query, { query = it }, Modifier.fillMaxWidth(), singleLine = true,
-            placeholder = { Text("Einstellungen durchsuchen") },
+            placeholder = { Text("Suchen") },
             leadingIcon = { Icon(painterResource(R.drawable.ic_i_search), null, Modifier.size(18.dp)) },
         )
         if (query.isNotBlank() && hits.isEmpty()) {
@@ -50,7 +50,7 @@ fun SettingsSearchBox(onOpen: (String) -> Unit) {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(item.label, color = c.text, fontSize = TextSize.base, fontWeight = FontWeight.SemiBold)
-                    Text(SettingsCatalog.section(item.section).label + " · " + item.description, color = c.text2, fontSize = TextSize.xs)
+                    Text(listOf(SettingsCatalog.section(item.section).label, item.description).filter { it.isNotEmpty() }.joinToString(" · "), color = c.text2, fontSize = TextSize.xs)
                 }
                 Icon(painterResource(R.drawable.ic_i_chevron_right), null, Modifier.size(16.dp), tint = c.text2)
             }

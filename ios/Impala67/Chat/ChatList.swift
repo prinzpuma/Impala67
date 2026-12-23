@@ -101,7 +101,7 @@ struct ChatList: View {
                 Label { Text("Löschen") } icon: { Icon("trash") }
             }
         }
-        .sensoryFeedback(.selection, trigger: active) { _, now in AppHaptics.isEnabled && now }
+        .sensoryFeedback(.selection, trigger: active) { _, now in now }
     }
 
     /// „vor 5 Minuten“ aus dem ISO-Zeitstempel des Kerns.

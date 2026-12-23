@@ -1,4 +1,4 @@
-// Tastenkürzel-Übersicht (Einstellungen → App & Speicher). Eigene Datei, weil es sie nur in der PWA gibt
+// Tastenkürzel-Übersicht (Einstellungen → App). Eigene Datei, weil es sie nur in der PWA gibt
 // (Tastatur am Rechner); tools/ui-abgleich.mjs zählt ihre Texte darum nicht als native Lücke.
 import { U } from "./util.js";
 

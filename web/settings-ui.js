@@ -14,10 +14,10 @@ export function icon(name, className = "") {
 	return spriteIcon(name === "chevron" ? "chevron-right" : name, ("settings-icon " + className).trim());
 }
 
-// Seite eines Bereichs: Titel und Untertitel aus dem Katalog
+// Seite eines Bereichs: Titel aus dem Katalog
 export function page(sectionId, content) {
-	const { label, description } = settingsSection(sectionId);
-	return '<header class="settings-page-head"><h2>' + e(label) + "</h2><p>" + e(description) + '</p></header><div class="settings-page-content">' + content + "</div>";
+	const { label } = settingsSection(sectionId);
+	return '<header class="settings-page-head"><h2>' + e(label) + '</h2></header><div class="settings-page-content">' + content + "</div>";
 }
 
 export function group(title, content, options = {}) {

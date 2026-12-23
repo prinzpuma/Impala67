@@ -64,13 +64,12 @@ function indexActions(def) {
 // Darstellungs-Buttons → SETTINGS.handleAppearanceSelect(gruppe, wert)
 const APPEARANCE_BTN = dict({
 	btnDensityComfortable: ["density", "comfortable"], btnDensityCompact: ["density", "compact"],
-	btnTabsTop: ["tabspos", "top"], btnTabsSidebar: ["tabspos", "sidebar"],
-	btnTabStyleKopf: ["tabStyle", "kopf"], btnTabStyleReiter: ["tabStyle", "reiter"],
 	btnFontS: ["fontsize", "s"], btnFontM: ["fontsize", "m"], btnFontL: ["fontsize", "l"],
-	btnLockOn: ["overlearn", "on"], btnLockOff: ["overlearn", "off"],
-	btnConfOn: ["confidence", "on"], btnConfOff: ["confidence", "off"],
 	btnTeleOn: ["telemetry", "on"], btnTeleOff: ["telemetry", "off"],
 });
+
+// Tabs: eine Auswahl für Position und Stil
+const TABS_BTN = dict({ btnTabsKopf: "kopf", btnTabsReiter: "reiter", btnTabsSidebar: "sidebar" });
 
 // Schnellaktionen des Home-Dashboards (data-homeaction)
 const HOME_ACTIONS = dict({
@@ -272,6 +271,8 @@ async function runClickAction(t, e) {
 
 	const appearance = APPEARANCE_BTN[id];
 	if (appearance) { SETTINGS.handleAppearanceSelect(appearance[0], appearance[1]); return; }
+	const tabs = TABS_BTN[id];
+	if (tabs) { SETTINGS.handleTabsSelect(tabs); return; }
 
 	handleButtonClick(t);
 }
@@ -282,12 +283,9 @@ const withFile = (fn) => (e) => e.target.files[0] && fn(e);
 const CHANGE_BY_ID = dict({
 	inpThemeFollowSystem: (e) => SETTINGS.handleSystemThemeToggle(!!e.target.checked),
 	inpSyncSecrets: (e) => SETTINGS.handleSyncSecretsToggle(!!e.target.checked),
-	inpDriveAutoSyncMinutes: (e) => SETTINGS.handleDriveAutoSyncMinutes(e.target.value),
+	inpDriveAutomation: (e) => SETTINGS.handleDriveAutomation(e.target.value),
 	inpDriveMode: (e) => SETTINGS.handleDriveMode(e.target.value),
-	inpDriveSyncAfterChange: (e) => SETTINGS.handleDriveSyncAfterChange(!!e.target.checked),
 	inpReduceMotion: appearanceToggle("motion", "reduced", "full"),
-	inpOverlearn: appearanceToggle("overlearn", "on", "off"),
-	inpConfidence: appearanceToggle("confidence", "on", "off"),
 	inpBreakReminder: appearanceToggle("breakReminder", "1", "0"),
 	inpTelemetry: appearanceToggle("telemetry", "on", "off"),
 	inpAlwaysTools: (e) => STATE.dispatch("settingsSet", { alwaysSendTools: !!e.target.checked }),

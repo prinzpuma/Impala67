@@ -31861,7 +31861,7 @@ public func resolvePageIcon(rawIcon: String, title: String, kind: String, isDb: 
 })
 }
 /**
- * Bereichs-ID zu einem Namen, einer früheren ID oder Kurzform; Unbekanntes führt zur Übersicht.
+ * Bereichs-ID zu einem Namen, einer früheren ID oder Kurzform; Unbekanntes führt zu „Allgemein“.
  */
 public func resolveSettingsSection(name: String, platform: SettingsPlatform) -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
@@ -32384,7 +32384,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_resolve_page_icon() != 20078) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_func_resolve_settings_section() != 7288) {
+    if (uniffi_impala_ffi_checksum_func_resolve_settings_section() != 57298) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_resolved_heft_cover() != 12440) {

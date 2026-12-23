@@ -3,7 +3,7 @@
 Ziel: Die iPad-App soll flüssiger als die PWA sein und alles können, was die PWA kann. Der Tester **testet und
 misst nur**, er ändert keinen Code. Ergebnis ist ein Bericht `docs/IPAD-TESTBERICHT-<JJJJ-MM-TT>.md`; sind die
 Befunde behoben und in `docs/PARITAET.md` übernommen, wird der Bericht wieder gelöscht.
-Einrichtung der Bridge: `node mcp/lan-setup.mjs` (Port 8766), Adresse in der App unter Einstellungen → App & Speicher
+Einrichtung der Bridge: `node mcp/lan-setup.mjs` (Port 8766), Adresse in der App unter Einstellungen → App
 → Für Entwickler.
 
 ## Regeln

@@ -149,7 +149,7 @@ struct DatabaseView: View {
     }
 
     private func addRow(_ db: DbData) {
-        if AppHaptics.isEnabled { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
         _ = attempt("createPage", { try store.core.createPage(title: "Neue Zeile", content: "", parentId: pageId, workspaceId: db.workspaceId) })
     }
 }

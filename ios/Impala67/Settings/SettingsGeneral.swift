@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// „Allgemein“ (settings-renderer.js `renderGeneral`): Start, Startseite und Notizen.
+/// „Allgemein“ (settings-renderer.js `renderGeneral`): Start und Notizen.
 struct GeneralSettingsSections: View {
     @Environment(ImpalaStore.self) private var store
     @AppStorage("impala67StartLibrary") private var startLibrary = false
@@ -16,11 +16,9 @@ struct GeneralSettingsSections: View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsPageHead(.general)
 
-            SettingsCardGroup(title: "Beim Start") {
+            SettingsCardGroup(title: "Start") {
                 SettingsSwitchRow(item: "start-library", isOn: $startLibrary)
-            }
-
-            SettingsCardGroup(title: "Startseite") {
+                SettingsDivider()
                 SettingsInputRow(item: "home-name") {
                     TextField("Optional", text: $homeName)
                         .settingsInputStyle()

@@ -73,71 +73,32 @@ function aiStatusHtml(view) {
 		'<span class="settings-row-control">' + act + UI.button("Erneut prüfen", { id: "btnRecheckAI", variant: "quiet" }) + "</span>";
 }
 
-function aiOverviewRow(view) {
-	return UI.row({ id: "overview-ai", title: "KI", description: view.tone === "ok" ? view.detail : view.title, leading: UI.statusDot(view.tone), trailing: UI.link(view.tone === "ok" ? "Verwalten" : "Einrichten", "ai") });
-}
-
-// Hält Status-Kopf (KI-Seite) und KI-Kachel (Übersicht) aktuell; render.js ruft das bei jedem
-// Status-Wechsel. Unveränderte Anzeigen werden nicht neu geschrieben (Klicks gehen nicht verloren).
+// Hält den Status-Kopf der KI-Seite aktuell; render.js ruft das bei jedem Status-Wechsel.
+// Unveränderte Anzeigen werden nicht neu geschrieben (Klicks gehen nicht verloren).
 export function refreshAiStatusUi() {
 	const hero = document.getElementById("aiStatusSettings");
-	const tile = document.getElementById("overview-ai");
-	if (!hero && !tile) return;
+	if (!hero) return;
 	const view = aiStatusView(aiStatusInput());
 	const key = JSON.stringify(view);
-	if (hero && hero._key !== key) {
-		hero._key = key;
-		hero.className = "settings-hero is-" + view.tone;
-		hero.innerHTML = aiStatusHtml(view);
-	}
-	if (tile && tile._key !== key) {
-		const tmp = document.createElement("div");
-		tmp.innerHTML = aiOverviewRow(view);
-		const next = tmp.firstElementChild;
-		next._key = key;
-		tile.replaceWith(next);
-	}
+	if (hero._key === key) return;
+	hero._key = key;
+	hero.className = "settings-hero is-" + view.tone;
+	hero.innerHTML = aiStatusHtml(view);
 }
 
-// ---------- Übersicht: eine Kachel je Bereich, jede mit genau einer Aktion ----------
-// Cloudflare hat Vorrang vor Drive, weil es live synchronisiert.
-function syncOverviewRow() {
-	const cf = cloudflareSession();
-	const drive = driveSession();
-	const [tone, description] = cfLive(cf) ? ["ok", "Cloudflare Live-Sync aktiv"]
-		: drive.connected ? ["ok", drive.email ? "Google Drive · " + drive.email : "Google Drive verbunden"]
-			: drive.needsLogin ? [backupTone(), "Google Drive · " + driveLastOk(drive)]
-				: ["idle", "Noch nicht eingerichtet"];
-	return UI.row({ id: "sync-overview-status", title: "Sync", description, leading: UI.statusDot(tone), trailing: UI.link(description.startsWith("Noch") ? "Einrichten" : "Verwalten", "sync") });
-}
-
-// Kachel „Backup“: Liegt Ungesichertes nur hier (backup-status.js), und wie alt ist die letzte
-// eigenständige Sicherung? „Jetzt sichern“ nutzt denselben Weg wie der Hinweis auf der Startseite.
-function backupOverviewRow() {
+// ---------- Backup-Status ----------
+// Kopf der Seite „Sync & Backup“: Liegt Ungesichertes nur hier (backup-status.js), und wie alt ist die
+// letzte eigenständige Sicherung? „Jetzt sichern“ nutzt denselben Weg wie der Hinweis auf der Startseite.
+function backupStatusHtml() {
 	const view = BACKUP.view();
 	const drive = driveSession();
 	const state = backupOverviewState({
 		level: view.level, since: view.since, cloudflare: cfLive(), drive: !!(drive.connected || drive.needsLogin),
 		lastDrive: drive.lastOkAt, lastExport: localStorage.getItem("impala67LastBackup"), fmt: U.fmtDate,
 	});
-	const trailing = state.action === "manage" ? UI.link("Verwalten", "sync", "backup")
-		: UI.button(state.label, state.action === "now" ? { data: 'data-homeaction="backup-now"' } : { id: "btnExport" });
-	return UI.row({ id: "overview-backup", title: "Backup", description: state.text, leading: UI.statusDot(state.tone), trailing });
-}
-
-function overviewTiles(vm) {
-	const storageMeter = '<span class="progress settings-meter" aria-hidden="true"><span id="settingsStorageBar"></span></span>';
-	return [
-		aiOverviewRow(aiStatusView(aiStatusInput())),
-		syncOverviewRow(),
-		backupOverviewRow(),
-		UI.row({ title: "Speicher", description: "Wird berechnet …", descriptionId: "settingsStorageOverview", extra: storageMeter, leading: UI.statusDot("idle"), trailing: UI.link("Verwalten", "app", "storage") }),
-		UI.row({ title: "App-Version", description: "v" + plainVersion(vm.version) + " · Offline-App", leading: UI.statusDot("ok"), trailing: updateButton() }),
-	].join("");
-}
-
-function renderOverview(vm) {
-	return UI.page("overview", UI.group("", overviewTiles(vm), { id: "overview-status", plain: true }));
+	const action = state.action === "now" ? UI.button(state.label, { variant: "primary", data: 'data-homeaction="backup-now"' }) : "";
+	return '<div id="backup-status" class="settings-hero is-' + state.tone + '" role="status">' + UI.statusDot(state.tone) +
+		'<span class="settings-row-copy"><b>' + e(state.text) + "</b></span>" + (action && '<span class="settings-row-control">' + action + "</span>") + "</div>";
 }
 
 // ---------- KI ----------
@@ -168,7 +129,7 @@ function providerCard(provider, activeId, openId) {
 	const name = provider.name || id;
 	const state = providerState(provider, hasSyncKey());
 	const isCf = id === "cloudflare";
-	const keyNote = SETTINGS_SYNC.allowsSecrets(S.settings) ? "Reist verschlüsselt mit auf deine eigenen Geräte (Sync & Backup)" : "Bleibt nur auf diesem Gerät";
+	const keyNote = SETTINGS_SYNC.allowsSecrets(S.settings) ? "Reist verschlüsselt mit auf deine eigenen Geräte" : "Bleibt nur auf diesem Gerät";
 	const fields =
 		UI.field("Name", "prov-name-" + id, provider.name, { explicit: true, attrs: 'data-provname="' + e(id) + '"' }) +
 		UI.field("Server-URL", "prov-base-" + id, provider.base, { explicit: true, placeholder: "https://…/v1", attrs: 'data-provbase="' + e(id) + '"', description: isCf ? "Dein Impala-Sync-Server" : "OpenAI-kompatibler Endpunkt" }) +
@@ -193,7 +154,8 @@ function aiSourcesGroup(openId) {
 		missing.map((p) => '<button type="button" class="chip" data-provpreset="' + e(p.id) + '">' + icon("plus") + e(p.name) + "</button>").join("") +
 		'<button type="button" class="chip" id="btnAddProvider">' + icon("plus") + "Eigene Quelle</button></div>";
 	const empty = providers.length ? "" : '<div class="settings-empty">Noch keine Quelle – wähle unten eine aus.</div>';
-	return UI.group("Quellen", empty + providers.map((p) => providerCard(p, activeId, openId)).join("") + add, { id: "ai-sources" });
+	return UI.group("Quellen", empty + providers.map((p) => providerCard(p, activeId, openId)).join("") + add +
+		UI.itemToggle("token-sync", "inpSyncSecrets", SETTINGS_SYNC.allowsSecrets(S.settings)), { id: "ai-sources" });
 }
 
 export function localEmbeddingStatusView({ configured, cached, partial, sizeMb = 165, checking = false }) {
@@ -241,8 +203,8 @@ function localAiGroup() {
 function renderAi() {
 	const view = aiStatusView(aiStatusInput());
 	const hero = '<div id="aiStatusSettings" class="settings-hero is-' + view.tone + '" role="status">' + aiStatusHtml(view) + "</div>";
-	const behavior = UI.itemToggle("ai-tools", "inpAlwaysTools", S.settings.alwaysSendTools !== false) +
-		UI.itemField("ai-instructions", "inpCustomInstructions", S.settings.customInstructions || "", { explicit: true, multiline: true, rows: 4, stacked: true, placeholder: "z. B. Antworte kurz und auf Deutsch." });
+	const behavior = UI.itemField("ai-instructions", "inpCustomInstructions", S.settings.customInstructions || "", { explicit: true, multiline: true, rows: 3, stacked: true, placeholder: "z. B. Antworte kurz und auf Deutsch." }) +
+		UI.itemToggle("ai-tools", "inpAlwaysTools", S.settings.alwaysSendTools !== false);
 	return UI.page("ai",
 		hero + aiModelsGroup() + aiSourcesGroup(S.settingsOpenProvider || "") + UI.group("Verhalten", behavior) + localAiGroup() + UI.saveBar());
 }
@@ -270,31 +232,22 @@ function renderAppearance(vm) {
 			{ value: "s", label: "Klein", id: "btnFontS" }, { value: "m", label: "Normal", id: "btnFontM" }, { value: "l", label: "Groß", id: "btnFontL" },
 		], vm.fontSize, "Schriftgröße") }) +
 		UI.item("tabs-position", { trailing: UI.segmented("tabsSegments", [
-			{ value: "top", label: "Oben", id: "btnTabsTop" }, { value: "sidebar", label: "Seitenleiste", id: "btnTabsSidebar" },
-		], vm.tabsPosition || "top", "Tab-Anordnung") }) +
-		UI.item("tab-style", { trailing: UI.segmented("tabStyleSegments", [
-			{ value: "kopf", label: "Kopfzeile", id: "btnTabStyleKopf" }, { value: "reiter", label: "Reiter", id: "btnTabStyleReiter" },
-		], vm.tabStyle, "Tab-Stil") });
-	const motion = UI.itemToggle("motion", "inpReduceMotion", vm.motion === "reduced");
-	return UI.page("appearance", UI.group("Design", design) + UI.group("Layout", layout) + UI.group("Bewegung", motion));
+			{ value: "kopf", label: "Kopfzeile", id: "btnTabsKopf" }, { value: "reiter", label: "Reiter", id: "btnTabsReiter" }, { value: "sidebar", label: "Seitenleiste", id: "btnTabsSidebar" },
+		], vm.tabs, "Tabs") }) +
+		UI.itemToggle("motion", "inpReduceMotion", vm.motion === "reduced");
+	return UI.page("appearance", UI.group("Farben", design) + UI.group("Layout", layout));
 }
 
 // ---------- Allgemein ----------
-// Verhalten statt Aussehen: was beim Start erscheint, was die Startseite zeigt und was unter Notizen steht.
+// Verhalten statt Aussehen: was beim Start erscheint und was unter Notizen steht.
 function renderGeneral() {
-	const start = UI.itemToggle("start-library", "inpStartLibrary", localStorage.getItem("impala67StartLibrary") === "on");
-	const home = UI.itemField("home-name", "inpHomeName", S.settings.homeUserName || "", { placeholder: "Optional" }) +
-		UI.itemToggle("home-article", "inpHomeArticle", S.settings.homeArticle !== false) +
-		UI.itemField("home-topics", "inpHomeTopics", S.settings.homeArticleTopics || "", { placeholder: "Automatisch" }) +
-		topicSuggestions();
+	const article = S.settings.homeArticle !== false;
+	const start = UI.itemToggle("start-library", "inpStartLibrary", localStorage.getItem("impala67StartLibrary") === "on") +
+		UI.itemField("home-name", "inpHomeName", S.settings.homeUserName || "", { placeholder: "Optional" }) +
+		UI.itemToggle("home-article", "inpHomeArticle", article) +
+		(article ? UI.itemField("home-topics", "inpHomeTopics", S.settings.homeArticleTopics || "", { placeholder: "Automatisch" }) + topicSuggestions() : "");
 	const notes = UI.itemToggle("related-pages", "inpRelatedPages", S.settings.relatedPages !== false);
-	return UI.page("general", UI.group("Beim Start", start) + UI.group("Startseite", home) + UI.group("Notizen", notes));
-}
-
-// ---------- Tastenkürzel ----------
-function renderShortcuts() {
-	return UI.page("shortcuts",
-		UI.group("", '<div class="settings-sc-grid">' + shortcutsHtml() + "</div>", { id: "shortcuts", plain: true, footnote: "Auf macOS ersetzt Cmd die Strg-Taste." }));
+	return UI.page("general", UI.group("Start", start) + UI.group("Notizen", notes));
 }
 
 // Erkannte Fächer der aktiven Notizen als Vorschläge zum Antippen (settings.js hängt sie an)
@@ -306,20 +259,15 @@ function topicSuggestions() {
 
 // ---------- Lernen ----------
 function renderLearning(vm) {
-	const overlearn = localStorage.getItem("impala67Overlearn") === "on";
-	const conf = localStorage.getItem("impala67Confidence");
-	const confidence = !!conf && conf !== "off";
-	const telemetry = localStorage.getItem("impala67Telemetry") !== "off";
-	const options = UI.itemToggle("overlearn", "inpOverlearn", overlearn) +
-		UI.itemToggle("confidence", "inpConfidence", confidence) +
-		UI.itemToggle("telemetry", "inpTelemetry", telemetry) +
-		UI.itemToggle("break-reminder", "inpBreakReminder", vm.breakReminder);
+	const options = UI.itemToggle("break-reminder", "inpBreakReminder", vm.breakReminder) +
+		UI.itemToggle("telemetry", "inpTelemetry", localStorage.getItem("impala67Telemetry") !== "off");
 	const beta = BUS.call("exp:settings-html") ?? "";
 	const controller = BUS.call("controller:settings-html") ?? "";
+	const { label, description } = settingsItem("controller-status");
 	return UI.page("learning",
-		UI.group("Lernverhalten", options) +
+		UI.group("Lernen", options) +
 		UI.group("Beta-Lernfunktionen", beta, { id: "learning-beta", footnote: "Beta-Funktionen sind anfangs aus und lassen sich einzeln einschalten." }) +
-		UI.disclosure("Mit Controller lernen", "Gamepad, Tastenhinweise, Vibration und Tastenbelegung", controller));
+		UI.disclosure(label, description, controller));
 }
 
 // ---------- Sync & Backup ----------
@@ -331,16 +279,18 @@ function driveContent() {
 	const lastOk = session.lastOkAt ? "Zuletzt gesichert " + U.fmtDate(session.lastOkAt) : "";
 	const description = session.connected ? [session.email || "Google Drive", lastOk].filter(Boolean).join(" · ")
 		: session.needsLogin ? [lastOk, "Google meldet dich nach einer Stunde ab – ein Tipp sichert weiter"].filter(Boolean).join(" · ")
-			: hasDriveClient() ? "Google öffnet erst nach deinem Klick ein Anmeldefenster" : "Hinterlege unter Erweitert eine Google Client-ID";
+			: hasDriveClient() ? "Google öffnet erst nach deinem Klick ein Anmeldefenster" : "Trag unten eine Google Client-ID ein";
 	const storage = session.connected ? '<small id="driveStorageInfo">Speicher wird ermittelt …</small>' : "";
 	return UI.status(tone, title, description,
 		UI.button(action.label, { id: "btnDrivePrimaryAction", variant: session.connected ? "" : "primary" }) + (session.connected || session.needsLogin ? UI.button("Abmelden", { id: "btnDriveLogout", variant: "quiet" }) : ""),
 		{ extra: storage });
 }
 
-function cloudflareContent() {
+// `open`: Verbindungsdaten aufgeklappt; ohne Einrichtung immer.
+function cloudflareContent(open = false) {
 	const cf = cloudflareSession();
-	const primary = cloudflareActionState({ status: cf.status, configured: hasCloudflareConfig(cf) });
+	const configured = hasCloudflareConfig(cf);
+	const primary = cloudflareActionState({ status: cf.status, configured });
 	const tone = cf.status === "connected" ? "ok" : cf.status === "syncing" || cf.status === "connecting" ? "busy" : cf.status === "error" ? "bad" : "idle";
 	const progress = cf.status === "syncing" && cf.progress && cf.progress.total > 0
 		? '<span class="settings-progress-label"><span>' + e(cf.progress.label || "Synchronisiere …") + "</span><span>" + cf.progress.percent + " %</span></span>" + UI.progress("", cf.progress.percent)
@@ -350,80 +300,78 @@ function cloudflareContent() {
 		UI.button(primary.label, { id: "btnCfPrimaryAction", variant: cf.status === "connected" ? "" : "primary", disabled: primary.disabled, live: true }) +
 		(cf.status === "connected" || cf.status === "connecting" ? UI.button("Trennen", { id: "btnCfDisconnect", variant: "quiet" }) : ""),
 		{ extra: progress }) +
-		UI.field("Worker-URL", "inpCfUrl", cf.url || "", { explicit: true, placeholder: "https://impala67-sync.<account>.workers.dev" }) +
-		UI.field("Sync-Schlüssel (E2EE)", "inpCfKey", key || "", { explicit: true, type: "password", placeholder: "impala-xxxx-xxxx-xxxx-xxxx" }) +
 		UI.actions([
-			{ label: "QR-Code scannen", icon: "camera", id: "btnCfScanPairing" },
-			{ label: "Gerät koppeln", icon: "phone", id: "btnCfPairing", hidden: !hasCloudflareConfig(cf) },
-			{ label: "Schlüssel erzeugen", id: "btnCfGenKey", hidden: !!key },
-			{ label: "Schlüssel kopieren", icon: "copy", id: "btnCfCopyKey", hidden: !key },
+			{ label: "QR-Code scannen", icon: "camera", id: "btnCfScanPairing", hidden: configured },
+			{ label: "Weiteres Gerät koppeln", icon: "phone", id: "btnCfPairing", hidden: !configured },
 		]) +
-		UI.row({ title: "Cloud-Speicher", description: "Belegt auf deinem Sync-Server (Limit " + (cf.usage?.mbLimit || 1000) + " MB)", trailing: '<span id="cfStorageValue" class="settings-value">' + e(cf.usage?.formatted || ("0.0 MB / " + (cf.usage?.mbLimit || 1000) + " MB (0 %)")) + "</span>" }) +
-		(hasCloudflareConfig(cf) ? UI.row({ title: "Cloud-Daten löschen", description: "Löscht den synchronisierten Stand auf dem Server; deine Geräte behalten ihre Daten", trailing: UI.button("Cloud-Stand leeren", { id: "btnCfPurge", variant: "danger" }) }) : "");
+		UI.disclosure("Verbindungsdaten", "Server, Schlüssel und Cloud-Speicher",
+			UI.field("Worker-URL", "inpCfUrl", cf.url || "", { explicit: true, placeholder: "https://impala67-sync.<account>.workers.dev" }) +
+			UI.field("Sync-Schlüssel", "inpCfKey", key || "", { explicit: true, type: "password", placeholder: "impala-xxxx-xxxx-xxxx-xxxx" }) +
+			UI.actions([
+				{ label: "Schlüssel erzeugen", id: "btnCfGenKey", hidden: !!key },
+				{ label: "Schlüssel kopieren", icon: "copy", id: "btnCfCopyKey", hidden: !key },
+			]) +
+			(configured ? UI.row({ title: "Cloud-Speicher", description: "Leeren löscht nur den Stand auf dem Server; deine Geräte behalten ihre Daten",
+				trailing: '<span id="cfStorageValue" class="settings-value">' + e(cf.usage?.formatted || ("0.0 MB / " + (cf.usage?.mbLimit || 1000) + " MB (0 %)")) + "</span>" + UI.button("Leeren", { id: "btnCfPurge", variant: "danger" }) }) : ""),
+			open || !configured, 'id="cfDetails"');
 }
 
 function renderSync() {
-	const syncMinutes = normalizeDriveSyncMinutes(S.settings);
-	const intervalOptions = DRIVE_SYNC_INTERVAL_OPTIONS.map(({ value, label }) => option(value, label, syncMinutes)).join("");
+	const automationValue = driveSyncAfterChange(S.settings) ? "change" : normalizeDriveSyncMinutes(S.settings);
+	const automationOptions = [{ value: "change", label: "Nach jeder Änderung" }, ...DRIVE_SYNC_INTERVAL_OPTIONS]
+		.map(({ value, label }) => option(value, label, automationValue)).join("");
 	// Mit Cloudflare-Schlüssel sichert Drive nur (fest); ohne ist „Sync“ wählbar.
 	const driveMode = DRIVE.mode(), modeLocked = !DRIVE.modeSelectable();
 	const modeOptions = [["backup", "Nur sichern"], ["sync", "Synchronisieren"]].map(([value, label]) => option(value, label, driveMode)).join("");
 	const modeDescription = modeLocked
 		? "Cloudflare synchronisiert deine Geräte; Drive lädt nur hoch"
-		: driveMode === "sync" ? "Drive holt auch Änderungen anderer Geräte" : "Drive lädt nur hoch; Wiederherstellen unter Backup";
+		: driveMode === "sync" ? "Drive holt auch Änderungen anderer Geräte" : "Drive lädt nur hoch";
 	const automation = UI.item("drive-mode", { description: modeDescription, trailing: '<select id="inpDriveMode" aria-label="Drive-Modus"' + (modeLocked ? " disabled" : "") + ">" + modeOptions + "</select>" }) +
-		UI.item("drive-automation", { trailing: '<select id="inpDriveAutoSyncMinutes" aria-label="Intervall für automatische Synchronisierung">' + intervalOptions + "</select>" }) +
-		UI.itemToggle("drive-after-change", "inpDriveSyncAfterChange", driveSyncAfterChange(S.settings));
-	const privacy = UI.itemToggle("token-sync", "inpSyncSecrets", SETTINGS_SYNC.allowsSecrets(S.settings));
+		UI.item("drive-automation", { trailing: '<select id="inpDriveAutomation" aria-label="Automatisch sichern">' + automationOptions + "</select>" }) +
+		UI.item("drive-restore", { trailing: UI.button("Wiederherstellen", { id: "btnDriveRestore" }) }) +
+		// Nur nötig, wenn die App ohne eigene Client-ID gebaut ist.
+		(window.APP_CONFIG?.GOOGLE_WEB_CLIENT_ID ? "" : UI.itemField("sync-advanced", "inpDrive", S.settings.driveClientId || "", { explicit: true, placeholder: "OAuth-Webclient-ID" }));
 	const lastBackup = localStorage.getItem("impala67LastBackup");
 	const backupAction = backupActionState({ hasBackup: !!lastBackup });
 	const backup = UI.item("backup", { ...(lastBackup && { description: "Zuletzt " + U.fmtDate(lastBackup) + " · " + settingsItem("backup").description }),
-		trailing: UI.button(backupAction.label, { id: "btnExport", variant: "primary", live: true }) + UI.button("Importieren", { id: "btnImport" }) }) +
-		UI.item("drive-restore", { trailing: UI.button("Wiederherstellen", { id: "btnDriveRestore" }) }) +
-		UI.item("export-learning", { trailing: UI.button("Exportieren", { id: "btnTeleExport" }) }) +
+		trailing: UI.button(backupAction.label, { id: "btnExport", live: true }) + UI.button("Importieren", { id: "btnImport" }) }) +
 		UI.item("export-markdown", { trailing: '<span class="settings-chips">' + Object.values(S.workspaces).map((workspace) => '<button type="button" class="chip" data-zipws="' + e(workspace.id) + '">' + icon("download") + e(workspace.name) + "</button>").join("") + "</span>" });
-	const advanced = UI.itemField("sync-advanced", "inpDrive", S.settings.driveClientId || "", { explicit: true, placeholder: "OAuth-Webclient-ID" });
 	return UI.page("sync",
+		backupStatusHtml() +
 		UI.group("Cloudflare Live-Sync", '<div id="cf-connection-status" class="settings-stack">' + cloudflareContent() + "</div>", { id: "cf-sync", footnote: "Ende-zu-Ende verschlüsselt (AES-GCM, 256 Bit). Der Server sieht nie Klartext." }) +
 		UI.group("Google Drive", '<div id="drive-connection-status" class="settings-stack">' + driveContent() + "</div>" + automation, { id: "drive", footnote: "Drive nutzt den privaten App-Speicher. Anmelde-Tokens bleiben immer auf dem Gerät." }) +
-		UI.group("Privatsphäre", privacy) +
-		UI.group("Backup", backup) +
-		UI.disclosure("Erweitert", "Google Client-ID", advanced) +
+		UI.group("Dateien", backup) +
 		UI.saveBar());
 }
 
-function refreshSyncOverview() {
-	const overview = document.getElementById("sync-overview-status");
-	if (overview) overview.outerHTML = syncOverviewRow();
-	const backup = document.getElementById("overview-backup");
-	if (backup) backup.outerHTML = backupOverviewRow();
+function refreshBackupStatus() {
+	const status = document.getElementById("backup-status");
+	if (status) status.outerHTML = backupStatusHtml();
 }
-if (typeof window !== "undefined") window.addEventListener("impala67:backup-status", refreshSyncOverview);
+if (typeof window !== "undefined") window.addEventListener("impala67:backup-status", refreshBackupStatus);
 
 export function refreshDriveStatusUi() {
-	refreshSyncOverview();
+	refreshBackupStatus();
 	const connection = document.getElementById("drive-connection-status");
 	if (connection) { connection.innerHTML = driveContent(); hydrateDriveStorage(); }
 }
 
 export function refreshCloudflareStatusUi() {
-	refreshSyncOverview();
+	refreshBackupStatus();
 	const connection = document.getElementById("cf-connection-status");
-	if (connection) connection.innerHTML = cloudflareContent();
+	if (connection) connection.innerHTML = cloudflareContent(!!document.getElementById("cfDetails")?.open);
 }
 
-// ---------- App & Speicher ----------
+// ---------- App ----------
 function renderApp(vm) {
 	// Lokaler Speicher, gleich aufgebaut wie in den Apps: Belegung + Speicher-Kontrolle mit „Aufräumen“.
 	// Wortlaut der Kontrolle und der Rückmeldung kommt aus dem Kern (CORE.storageCheckText/compactText).
 	const storage = UI.item("storage", {
-		extra: '<span class="progress settings-meter" aria-hidden="true"><span id="settingsStorageBar"' + (lastStorageUi ? ' style="width:' + Math.max(lastStorageUi.percent, 1).toFixed(1) + '%"' : "") + '></span></span>',
-		trailing: '<span id="settingsStorageValue" class="settings-value">' + e(lastStorageUi?.value || "Wird berechnet …") + '</span>',
-	}) + UI.item("storage-check", {
 		description: lastStorageUi?.checkText || "Wird geprüft …",
 		descriptionId: "settingsStorageCheck",
 		descriptionLive: true,
-		trailing: UI.button("Aufräumen", { id: "btnStorageCompact" }),
+		extra: '<span class="progress settings-meter" aria-hidden="true"><span id="settingsStorageBar"' + (lastStorageUi ? ' style="width:' + Math.max(lastStorageUi.percent, 1).toFixed(1) + '%"' : "") + '></span></span>',
+		trailing: '<span id="settingsStorageValue" class="settings-value">' + e(lastStorageUi?.value || "Wird berechnet …") + "</span>" + UI.button("Aufräumen", { id: "btnStorageCompact" }),
 	});
 	const updateValues = '<span class="settings-version-values"><span>Installiert <b id="updateLocalVer">v' + e(plainVersion(vm.version)) + '</b></span><span>Verfügbar <b id="updateRemoteVer">—</b></span></span>';
 	const update = UI.item("updates", { description: "Updates werden nur auf Wunsch geprüft", descriptionId: "updateStatus", descriptionLive: true, trailing: updateValues + updateButton(), className: "settings-update-row" });
@@ -442,20 +390,21 @@ function renderApp(vm) {
 		: "";
 	const developer = UI.itemToggle("performance-profiler", "inpPerformanceProfiler", perf.enabled, { description: countPrefix + settingsItem("performance-profiler").description }) +
 		(perf.records ? UI.actions([{ label: "Diagnose kopieren", id: "btnPerfCopy", icon: "copy" }, { label: "JSON exportieren", id: "btnPerfExport" }, { label: "Protokoll löschen", id: "btnPerfClear", variant: "quiet" }]) : "") +
-		UI.itemToggle("mcp-bridge", "inpMcpBridge", mcpBridgeEnabled(), { description: isLocalDev() ? "Auf dem lokalen Dev-Server immer aktiv" : "Verbindet die App mit einem KI-Assistenten auf diesem Rechner (ws://127.0.0.1:8765). Chrome fragt einmal nach Zugriff aufs lokale Netzwerk." });
-	// Gefahrenzone bewusst ganz unten, damit niemand beim Scrollen hineinläuft.
+		UI.itemToggle("mcp-bridge", "inpMcpBridge", mcpBridgeEnabled(), { description: isLocalDev() ? "Auf dem lokalen Dev-Server immer aktiv" : "Verbindet die App mit einem KI-Assistenten auf diesem Rechner (ws://127.0.0.1:8765). Chrome fragt einmal nach Zugriff aufs lokale Netzwerk." }) +
+		UI.item("export-learning", { trailing: UI.button("Exportieren", { id: "btnTeleExport" }) });
+	const shortcuts = settingsItem("shortcuts");
+	// Löschen bewusst ganz unten und zugeklappt, damit niemand beim Scrollen hineinläuft.
 	return UI.page("app",
-		UI.group("Lokaler Speicher", storage) +
-		UI.group("App", update) +
-		UI.disclosure("Für Entwickler", "Performance-Profiler und MCP-Live-Bridge", developer) +
-		UI.group("Gefahrenzone", danger, { danger: true }));
+		UI.group("Speicher & Version", storage + update) +
+		UI.disclosure(shortcuts.label, shortcuts.description, '<div id="shortcuts" class="settings-sc-grid" data-settings-anchor>' + shortcutsHtml() + '</div><p class="settings-footnote">Auf macOS ersetzt Cmd die Strg-Taste.</p>') +
+		UI.disclosure("Für Entwickler", "Profiler, MCP-Live-Bridge und Rohdaten", developer) +
+		UI.disclosure("Daten löschen", "Seiten, Chats oder Karteikarten", danger));
 }
 
-const PAGES = { general: renderGeneral, appearance: renderAppearance, ai: renderAi, learning: renderLearning, sync: renderSync, shortcuts: renderShortcuts, app: renderApp };
+const PAGES = { general: renderGeneral, appearance: renderAppearance, ai: renderAi, learning: renderLearning, sync: renderSync, app: renderApp };
 
 export function renderSettingsPage(section, vm) {
-	if (PAGES[section]) return PAGES[section](vm);
-	return renderOverview(vm);
+	return (PAGES[section] || renderGeneral)(vm);
 }
 
 export function renderSettingsShell(section, body, query = "", vm = {}) {
@@ -473,7 +422,7 @@ export function renderSearchResults(query) {
 	const results = searchSettings(query, 8);
 	if (!query.trim()) return "";
 	if (!results.length) return '<div class="menu-note">Keine Einstellung gefunden</div>';
-	return results.map((item) => menuItem({ label: item.label, desc: item.sectionLabel + " · " + item.description, arrow: true, attrs: { "data-settings-go": item.section, "data-settings-anchor-target": item.id } })).join("");
+	return results.map((item) => menuItem({ label: item.label, desc: [item.sectionLabel, item.description].filter(Boolean).join(" · "), arrow: true, attrs: { "data-settings-go": item.section, "data-settings-anchor-target": item.id } })).join("");
 }
 
 const fmtBytes = (b) => (b >= 1073741824 ? (b / 1073741824).toFixed(1).replace(".", ",") + " GB" : b >= 1048576 ? (b / 1048576).toFixed(b < 10485760 ? 1 : 0).replace(".", ",") + " MB" : Math.max(1, Math.round(b / 1024)) + " KB");
@@ -507,10 +456,8 @@ export async function hydrateStorageUsage() {
 		text = CORE.formatMb(usage) + (quota ? " von " + CORE.formatMb(quota) : "");
 		if (quota) percent = Math.min(100, (usage / quota) * 100);
 	} catch { /* Anzeige bleibt neutral */ }
-	for (const id of ["settingsStorageValue", "settingsStorageOverview"]) {
-		const target = document.getElementById(id);
-		if (target) target.textContent = text;
-	}
+	const value = document.getElementById("settingsStorageValue");
+	if (value) value.textContent = text;
 	const bar = document.getElementById("settingsStorageBar");
 	if (bar) bar.style.width = Math.max(percent, 1).toFixed(1) + "%";
 	const check = document.getElementById("settingsStorageCheck");

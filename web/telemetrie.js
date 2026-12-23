@@ -128,11 +128,6 @@ export const TELE = (() => {
 	const ACTIONS = {
 		"data-ankistudy": (v) => startSession(v || null),
 		"data-ankishowback": () => { if (session && !session.revealedAt) session.revealedAt = Date.now(); },
-		"data-confidence": (v, t) => {
-			if (session) session.confidence = v;
-			const row = t.closest(".confidence-row");
-			if (row) row.querySelectorAll("[data-confidence]").forEach((b) => b.classList.toggle("active", b === t));
-		},
 		"data-ankigrade": (v, t) => onGrade(t.getAttribute("data-card"), v, t.getAttribute("data-review-id")),
 		"data-ankiundo": () => { if (session && session.graded > 0) session.graded--; log("reviewUndo", { reviewId: session?.lastReviewId || null }); },
 		"data-ankitab": (v) => { if (session && v !== "study") endSession("nav"); },

@@ -34,8 +34,8 @@ fun AiSettings(vm: SettingsViewModel) {
         AiSourcesGroup(vm, s)
     }
     SettingsGroup("Verhalten") {
-        SettingsItemSwitch("ai-tools", s?.alwaysSendTools ?: true) { vm.setAlwaysSendTools(it) }
         CustomInstructionsField(stored = s?.customInstructions ?: "") { vm.saveCustomInstructions(it) }
+        SettingsItemSwitch("ai-tools", s?.alwaysSendTools ?: true) { vm.setAlwaysSendTools(it) }
     }
     SettingsGroup("Lokale KI", footnote = "Läuft direkt auf dem Gerät; deine Inhalte verlassen dafür das Gerät nicht.") {
         SemanticSearchRow()

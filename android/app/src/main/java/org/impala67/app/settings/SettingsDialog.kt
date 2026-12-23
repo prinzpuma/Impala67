@@ -68,6 +68,7 @@ fun SettingsDialog(
                         "Einstellungen", Modifier.padding(start = 10.dp, end = 10.dp, bottom = 14.dp),
                         fontSize = TextSize.md, fontWeight = FontWeight.Bold, color = c.text,
                     )
+                    SettingsSearchBox(onSection)
                     SettingsCatalog.sections.forEach { info ->
                         NavItem(info, info == active) { onSection(info.id) }
                     }
@@ -75,7 +76,6 @@ fun SettingsDialog(
                 SettingsSection(
                     active.id, store, prefs, toast, Modifier.weight(1f),
                     contentPadding = PaddingValues(start = 48.dp, end = 48.dp, top = 38.dp, bottom = 48.dp),
-                    onOpen = onSection,
                 )
             }
             Box(
@@ -87,7 +87,7 @@ fun SettingsDialog(
     } }
 }
 
-/** `.settings-nav-item`: 40 dp hoch, aktiv mit Akzent-Tönung, Icon in Akzentfarbe. */
+/** `.settings-nav-item`: 40 dp hoch, aktiv mit Akzent-Tönung, Symbol auf farbiger Fläche. */
 @Composable
 private fun NavItem(info: SettingsSectionDef, active: Boolean, onClick: () -> Unit) {
     val c = Impala.colors
@@ -98,7 +98,7 @@ private fun NavItem(info: SettingsSectionDef, active: Boolean, onClick: () -> Un
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Icon(painterResource(info.iconRes), null, Modifier.size(17.dp), tint = if (active) c.accent else c.text2)
+        SettingsTile(info.iconRes, info.tile)
         Text(info.label, fontSize = TextSize.base, fontWeight = FontWeight.SemiBold, color = if (active) c.text else c.text2)
     }
 }

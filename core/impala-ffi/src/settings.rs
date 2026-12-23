@@ -70,7 +70,7 @@ pub fn settings_items(platform: SettingsPlatform) -> Vec<SettingsItemDef> {
     impala_search::settings_items(platform.into()).map(item_def).collect()
 }
 
-/// Bereichs-ID zu einem Namen, einer früheren ID oder Kurzform; Unbekanntes führt zur Übersicht.
+/// Bereichs-ID zu einem Namen, einer früheren ID oder Kurzform; Unbekanntes führt zu „Allgemein“.
 #[uniffi::export]
 pub fn resolve_settings_section(name: String, platform: SettingsPlatform) -> String {
     impala_search::resolve_settings_section(&name, platform.into()).into()
@@ -183,7 +183,7 @@ mod tests {
     #[test]
     fn katalog_je_app() {
         let ids = |p| settings_sections(p).into_iter().map(|s| s.id).collect::<Vec<_>>();
-        assert_eq!(ids(SettingsPlatform::Ios), ["overview", "general", "appearance", "ai", "learning", "sync", "app"]);
+        assert_eq!(ids(SettingsPlatform::Ios), ["general", "appearance", "ai", "learning", "sync", "app"]);
         assert_eq!(search_settings("scanner".into(), 8, SettingsPlatform::Android)[0].id, "scanner");
         assert!(search_settings("scanner".into(), 8, SettingsPlatform::Ios).is_empty());
     }

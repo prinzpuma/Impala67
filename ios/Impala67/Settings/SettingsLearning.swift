@@ -1,11 +1,8 @@
 import SwiftUI
 
 /// Einstellungen für den Bereich „Lernen“ (settings-renderer.js `renderLearning`, `SettingsLearning.kt`):
-/// Lernverhalten (Overlearning, Selbsteinschätzung, Telemetrie, Pausen-Erinnerung, Wochenziel),
-/// Beta-Lernfunktionen und Controller-Steuerung.
+/// Pausen-Erinnerung, Wochenziel, Lernanalyse und Controller-Steuerung.
 struct LearningSettingsSections: View {
-    @AppStorage("impala67Overlearn") private var overlearn = false
-    @AppStorage("impala67Confidence") private var confidence = false
     @AppStorage("impala67Telemetry") private var telemetry = true
     @AppStorage("impala67BreakReminder") private var breakReminder = false
     @AppStorage(WeekGoal.key) private var weekGoal = 300
@@ -19,14 +16,8 @@ struct LearningSettingsSections: View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsPageHead(.learning)
 
-            // MARK: - Lernverhalten
-            SettingsCardGroup(title: "Lernverhalten") {
-                SettingsSwitchRow(item: "overlearn", isOn: $overlearn)
-                SettingsDivider()
-                SettingsSwitchRow(item: "confidence", isOn: $confidence)
-                SettingsDivider()
-                SettingsSwitchRow(item: "telemetry", isOn: $telemetry)
-                SettingsDivider()
+            // MARK: - Lernen
+            SettingsCardGroup(title: "Lernen") {
                 SettingsSwitchRow(item: "break-reminder", isOn: $breakReminder)
                 SettingsDivider()
                 SettingsRow(item: "week-goal") {
@@ -46,6 +37,8 @@ struct LearningSettingsSections: View {
                             .strokeBorder(Impala.edgeSoft, lineWidth: 1)
                     )
                 }
+                SettingsDivider()
+                SettingsSwitchRow(item: "telemetry", isOn: $telemetry)
             }
 
             // MARK: - Controller

@@ -68,14 +68,12 @@ class MainActivity : ComponentActivity() {
             val density by app.prefs.density.collectAsState(Density.DEFAULT)
             val fontScale by app.prefs.fontScale.collectAsState(FontScale.NORMAL)
             val reduceMotion by app.prefs.reduceMotion.collectAsState(false)
-            val haptics by app.prefs.nativeHaptics.collectAsState(true)
             ImpalaTheme(
                 dark = dark,
                 darkStyle = darkStyle,
                 accent = accent.resolve(dark),
                 fontScale = fontScale.factor,
                 appearance = Appearance(compact = density == Density.COMPACT, reduceMotion = reduceMotion),
-                haptics = haptics,
             ) {
                 val store by produceState<Result<ImpalaStore>?>(null) { value = runCatching { app.store.await() } }
                 val result = store

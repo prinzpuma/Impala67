@@ -36,7 +36,7 @@ export const S = {
 	pendingImage: null,
 	pendingAttachmentTarget: null, // "side" | "full" — Chat, dem der ausgewählte Anhang gehört
 	attachTarget: "side", // zuletzt geöffneter Datei-Dialog; Zuordnung erst nach Dateiauswahl
-	settingsSection: "overview",
+	settingsSection: "general",
 	sidebarMode: "files", // "files" | "chats"
 	navHistory: [],
 	navIndex: -1,
@@ -641,8 +641,8 @@ export const STATE = (() => {
 	const activeDeckNames = (extraName = null) => cardMemo("activeDeckNames|" + (extraName || ""), () => Object.freeze(parse(M.activeDeckNames(extraName ? String(extraName) : null))));
 	const deckLabel = (name) => CORE.deckLabel(String(name || ""));
 	const deckParent = (name) => CORE.deckParent(String(name || ""));
-	// Overlearning-Sperre ist standardmäßig aus (nur „on“ schaltet sie ein).
-	const overlearnLock = () => { try { return localStorage.getItem("impala67Overlearn") === "on"; } catch { return false; } };
+	// Die Overlearning-Sperre des Kerns ist aus: Frisch bewertete Karten dürfen gleich wiederkommen.
+	const OVERLEARN_LOCK = false;
 
 	function studyDayWindow(now = new Date()) {
 		const t = toDate(now);
@@ -656,12 +656,12 @@ export const STATE = (() => {
 	}
 	function computeDeckTree(collapsedList, now = new Date()) {
 		const { t, dayStart, eod } = studyDayWindow(now);
-		return Object.freeze(parse(M.deckTree(JSON.stringify(collapsedList), t.getTime(), dayStart.getTime(), eod.getTime(), !!S.ankiMix, overlearnLock())));
+		return Object.freeze(parse(M.deckTree(JSON.stringify(collapsedList), t.getTime(), dayStart.getTime(), eod.getTime(), !!S.ankiMix, OVERLEARN_LOCK)));
 	}
 	function deckTree(collapsed = [], now) {
 		const collapsedList = Array.isArray(collapsed) ? collapsed : Array.from(collapsed);
 		if (now !== undefined) return computeDeckTree(collapsedList, now);
-		const key = "tree|" + collapsedList.join("\u0000") + "|" + (S.ankiMix ? 1 : 0) + "|" + (overlearnLock() ? 1 : 0);
+		const key = "tree|" + collapsedList.join("\u0000") + "|" + (S.ankiMix ? 1 : 0);
 		return snapCached(key, () => computeDeckTree(collapsedList));
 	}
 	const deckConfOf = (deck) => cardMemo("deckConf|" + (deck || ""), () => Object.freeze(parse(M.deckConf(String(deck || "")))));
@@ -718,7 +718,7 @@ export const STATE = (() => {
 	}
 	function computeStudySnapshot(deck, now = new Date()) {
 		const { t, dayStart, eod } = studyDayWindow(now);
-		const s = parse(M.studySnapshot(deck || undefined, t.getTime(), dayStart.getTime(), eod.getTime(), !!S.ankiMix, overlearnLock()));
+		const s = parse(M.studySnapshot(deck || undefined, t.getTime(), dayStart.getTime(), eod.getTime(), !!S.ankiMix, OVERLEARN_LOCK));
 		const snap = {
 			counts: s.counts,
 			nextLearnAt: s.nextLearnAt ? new Date(s.nextLearnAt) : null,
@@ -741,7 +741,7 @@ export const STATE = (() => {
 	}
 	function studySnapshot(deck, now) {
 		if (now !== undefined) return computeStudySnapshot(deck, now);
-		const key = "snap|" + (deck || "") + "|" + (S.ankiMix ? 1 : 0) + "|" + (overlearnLock() ? 1 : 0);
+		const key = "snap|" + (deck || "") + "|" + (S.ankiMix ? 1 : 0);
 		return snapCached(key, () => PERF_PROFILER.measure("anki.study-snapshot", () => computeStudySnapshot(deck), { deck: String(deck || "all") }, 15));
 	}
 	// .slice(): Aufrufer dürfen das Ergebnis verändern, ohne den Zwischenspeicher zu beschädigen.

@@ -182,11 +182,9 @@ body.anki-study-open #mainWrap, body.anki-study-open #main { min-height: 0; heig
 .study-divider::before, .study-divider::after { content: ""; flex: 1; height: 1px; background: var(--edge) }
 .study-divider span { color: var(--accent); font-size: var(--text-3xs); font-weight: var(--weight-strong); letter-spacing: .12em; text-transform: uppercase }
 
-/* Aufdecken: Zähler, optionale Selbsteinschätzung, „Antwort zeigen“ als klarer nächster Schritt */
+/* Aufdecken: Zähler, „Antwort zeigen“ als klarer nächster Schritt */
 .study-reveal-controls { display: flex; flex-direction: column; gap: var(--space-2); margin-top: auto }
-.study-reveal-controls :is(.confidence-row, .study-counts-row) { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-1-5) }
-.confidence-row { margin-top: 14px }
-.confidence-row .menu-chip.active { background: var(--accent-soft); color: var(--accent) }
+.study-reveal-controls .study-counts-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-1-5) }
 .study-counts-row { min-height: 20px; margin-top: var(--space-1); color: var(--text2); font-size: var(--text-sm); text-align: center }
 .study-counts b { font-weight: var(--weight-strong) }
 .study-counts .cnt-new { color: var(--warn) }

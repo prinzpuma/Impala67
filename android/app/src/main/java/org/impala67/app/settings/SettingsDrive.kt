@@ -140,7 +140,7 @@ fun DriveSyncGroup(vm: SettingsViewModel, toast: (String) -> Unit) {
     }
 }
 
-/** Modus, Intervall und „Nach jeder Änderung sichern“ in der Karte „Google Drive“. */
+/** Modus und „Automatisch sichern“ in der Karte „Google Drive“. */
 @Composable
 private fun DriveAutomationRows(vm: SettingsViewModel) {
     val values by vm.values.collectAsStateWithLifecycle()
@@ -157,7 +157,7 @@ private fun DriveAutomationRows(vm: SettingsViewModel) {
 
     modeInfo?.let { info ->
         val description = when {
-            !info.selectable -> "Cloudflare synchronisiert deine Geräte; Drive lädt nur hoch und holt nichts ab"
+            !info.selectable -> "Cloudflare synchronisiert deine Geräte; Drive lädt nur hoch"
             info.mode == "sync" -> "Drive holt auch Änderungen anderer Geräte"
             else -> "Drive lädt nur hoch"
         }
@@ -188,14 +188,21 @@ private fun DriveAutomationRows(vm: SettingsViewModel) {
         "drive-automation",
         trailing = {
             Box {
-                TextButton(onClick = { menuOpen = true }) { Text(current?.label ?: "…") }
+                TextButton(onClick = { menuOpen = true }) { Text(if (s?.driveSyncAfterChange == true) AFTER_CHANGE else current?.label ?: "…") }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(AFTER_CHANGE) },
+                        onClick = {
+                            menuOpen = false
+                            vm.setDriveAfterChange()
+                        },
+                    )
                     options.forEach { option ->
                         DropdownMenuItem(
                             text = { Text(option.label) },
                             onClick = {
                                 menuOpen = false
-                                vm.setDriveAutoSyncMinutes(option.minutes.toInt())
+                                vm.setDriveInterval(option.minutes.toInt(), option.label)
                             },
                         )
                     }
@@ -203,10 +210,11 @@ private fun DriveAutomationRows(vm: SettingsViewModel) {
             }
         },
     )
-    SettingsItemSwitch("drive-after-change", s?.driveSyncAfterChange ?: false) { vm.setDriveSyncAfterChange(it) }
     // TODO(desk): „Tokens über Drive synchronisieren“ (settingsSet syncSecrets) fehlt bewusst: Beim
     // Ausschalten bereinigt die PWA auch alte Drive-Kopien (`impala67_drive_secret_scrub`); das fehlt nativ.
 }
+
+private const val AFTER_CHANGE = "Nach jeder Änderung"
 
 /** Ergebnis von „Verbinden“: nur Meldung; ein Zustimmungsfenster startet der Aufrufer. */
 private fun toastConnect(result: DriveConnect, toast: (String) -> Unit) {

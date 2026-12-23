@@ -31,7 +31,7 @@ import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
 import org.impala67.app.ui.theme.darkColorsFor
 
-/** Darstellung (settings-renderer.js `renderAppearance`): Design, Layout, Bewegung. */
+/** Darstellung (settings-renderer.js `renderAppearance`): Farben und Layout. */
 @Composable
 fun AppearanceSettings(vm: SettingsViewModel, prefs: DevicePrefs) {
     val theme by prefs.themeMode.collectAsStateWithLifecycle(ThemeMode.SYSTEM)
@@ -43,9 +43,8 @@ fun AppearanceSettings(vm: SettingsViewModel, prefs: DevicePrefs) {
     val tabStyle by prefs.tabStyle.collectAsStateWithLifecycle(TabStyle.KOPF)
     val hideBars by prefs.hideSystemBars.collectAsStateWithLifecycle(true)
     val reduceMotion by prefs.reduceMotion.collectAsStateWithLifecycle(false)
-    val haptics by prefs.nativeHaptics.collectAsStateWithLifecycle(true)
 
-    SettingsGroup("Design") {
+    SettingsGroup("Farben") {
         SettingsItemChoice("theme", listOf(ThemeMode.SYSTEM to "System", ThemeMode.LIGHT to "Hell", ThemeMode.DARK to "Dunkel"), theme) { mode ->
             vm.setPref { setThemeMode(mode) }
         }
@@ -62,17 +61,16 @@ fun AppearanceSettings(vm: SettingsViewModel, prefs: DevicePrefs) {
             vm.setPref { setFontScale(f) }
         }
         // Nur im Tablet-Layout gibt es Tabs; auf dem Telefon bleibt die Navigationsleiste.
-        SettingsItemChoice("tabs-position", listOf(false to "Oben", true to "Seitenleiste"), tabsInSidebar) { on ->
-            vm.setPref { setTabsInSidebar(on) }
-        }
-        SettingsItemChoice("tab-style", listOf(TabStyle.KOPF to "Kopfzeile", TabStyle.REITER to "Reiter"), tabStyle) { style ->
-            vm.setPref { setTabStyle(style) }
+        // Eine Auswahl für zwei Gerätewerte; in der Seitenleiste bleibt der Stil gemerkt.
+        val tabs = if (tabsInSidebar) null else tabStyle
+        SettingsItemChoice("tabs-position", listOf(TabStyle.KOPF to "Kopfzeile", TabStyle.REITER to "Reiter", null to "Seitenleiste"), tabs) { style ->
+            vm.setPref {
+                setTabsInSidebar(style == null)
+                if (style != null) setTabStyle(style)
+            }
         }
         SettingsItemSwitch("fullscreen", hideBars) { on -> vm.setPref { setHideSystemBars(on) } }
-    }
-    SettingsGroup("Bewegung") {
         SettingsItemSwitch("motion", reduceMotion) { on -> vm.setPref { setReduceMotion(on) } }
-        SettingsItemSwitch("haptics", haptics) { on -> vm.setPref { setNativeHaptics(on) } }
     }
 }
 

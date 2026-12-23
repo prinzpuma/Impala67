@@ -4,14 +4,14 @@ import UIKit
 /// Einstellungen wie in der PWA: links die Bereiche samt Live-Suche, rechts ihr Inhalt im warmen Impala-Card-Design.
 /// Der zuletzt offene Bereich bleibt gemerkt (`impala67SettingsLastSection`).
 struct SettingsSheet: View {
-    @AppStorage("impala67SettingsLastSection") private var last = SettingsSection.overview.rawValue
+    @AppStorage("impala67SettingsLastSection") private var last = SettingsSection.general.rawValue
     @State private var selection: SettingsSection?
     @State private var searchQuery = ""
     @FocusState private var searchFocused: Bool
     @Environment(\.dismiss) private var dismiss
 
     private var activeSection: SettingsSection {
-        selection ?? SettingsSection(rawValue: last) ?? .overview
+        selection ?? SettingsSection(rawValue: last) ?? .general
     }
 
     var body: some View {
@@ -32,7 +32,7 @@ struct SettingsSheet: View {
             .opacity(0)
         }
         .onAppear {
-            selection = SettingsSection(rawValue: last) ?? .overview
+            selection = SettingsSection(rawValue: last) ?? .general
         }
         .onChange(of: selection) {
             if let selection { last = selection.rawValue }
@@ -147,9 +147,10 @@ struct SettingsSheet: View {
                             last = s.rawValue
                         } label: {
                             HStack(spacing: 10) {
-                                Icon(s.icon, size: 17)
-                                    .foregroundStyle(activeSection == s ? Impala.accent : Impala.text2)
-                                    .frame(width: 25, height: 25)
+                                Icon(s.icon, size: 16)
+                                    .foregroundStyle(.white)
+                                    .frame(width: 28, height: 28)
+                                    .background(s.tile, in: RoundedRectangle(cornerRadius: 9))
                                 Text(s.label)
                                     .font(.system(size: 14, weight: .semibold))
                                     .foregroundStyle(activeSection == s ? Impala.text : Impala.text2)
@@ -190,7 +191,7 @@ struct SettingsSheet: View {
                                             Text(item.label)
                                                 .font(.system(size: TextSize.sm, weight: .semibold))
                                                 .foregroundStyle(Impala.text)
-                                            Text("\(item.target.label) · \(item.description)")
+                                            Text([item.target.label, item.description].filter { !$0.isEmpty }.joined(separator: " · "))
                                                 .font(.system(size: TextSize.xs))
                                                 .foregroundStyle(Impala.text2)
                                                 .lineLimit(1)
@@ -329,7 +330,7 @@ struct SettingsSheet: View {
                                             Text(item.label)
                                                 .font(.system(size: TextSize.sm, weight: .semibold))
                                                 .foregroundStyle(Impala.text)
-                                            Text("\(item.target.label) · \(item.description)")
+                                            Text([item.target.label, item.description].filter { !$0.isEmpty }.joined(separator: " · "))
                                                 .font(.system(size: TextSize.xs))
                                                 .foregroundStyle(Impala.text2)
                                                 .lineLimit(1)
@@ -377,8 +378,6 @@ private struct SettingsDetail: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             switch section {
-            case .overview:
-                OverviewSection(open: open)
             case .general:
                 GeneralSettingsSections()
             case .appearance:
@@ -399,114 +398,6 @@ private struct SettingsDetail: View {
             }
         }
         .id(section)
-    }
-}
-
-/// „Übersicht“: Status-Kacheln für KI, Sync, Backup, Speicher und Version mit direkten Aktionen wie in der PWA.
-private struct OverviewSection: View {
-    @Environment(ImpalaStore.self) private var store
-    @Environment(SyncController.self) private var sync
-    @Environment(DriveController.self) private var drive
-    @Environment(ShellModel.self) private var shell
-    @AppStorage("impala67LastBackup") private var lastBackup: String = ""
-    let open: (SettingsSection) -> Void
-    /// KI-Einstellungen: JSON-Lesen und Schlüsselbund im Hintergrund (`.task` unten), nicht im Body.
-    @State private var ai: AiSettings?
-    /// Backup-Kachel erstellt das Backup direkt wie `btnExport` in der PWA-Übersicht.
-    @State private var backupFile: SharedFile?
-
-    var body: some View {
-        let _ = (store.settingsRevision, store.pageMetaRevision)
-        // KI-Kachel wie `aiOverviewRow`: bereit → Modell, sonst der Zustand mit „Einrichten“.
-        let aiState = ai.map { AiStatus.summary($0, online: shell.chat.online) }
-        let aiReady = aiState?.tone.status == .ok
-
-        VStack(alignment: .leading, spacing: 0) {
-            SettingsPageHead(.overview)
-
-            Text("Status")
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(Impala.text2)
-                .padding(.horizontal, 4)
-                .padding(.bottom, 6)
-
-            LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
-                // 1. KI
-                SettingsOverviewTile(
-                    title: "KI",
-                    description: aiState.map { aiReady ? $0.detail : $0.title } ?? "…",
-                    statusTone: aiState?.tone.status ?? .idle,
-                    actionTitle: aiReady ? "Verwalten" : "Einrichten",
-                    action: { open(.ai) }
-                )
-
-                // 2. Sync
-                SettingsOverviewTile(
-                    title: "Sync",
-                    description: syncDescription,
-                    statusTone: syncTone,
-                    actionTitle: sync.isPaired || drive.connected ? "Verwalten" : "Einrichten",
-                    action: { open(.sync) }
-                )
-
-                // 3. Backup
-                SettingsOverviewTile(
-                    title: "Backup",
-                    description: !lastBackup.isEmpty ? "Zuletzt \(lastBackup)" : "Noch kein lokales Backup",
-                    statusTone: !lastBackup.isEmpty ? .ok : (sync.isPaired || drive.connected ? .idle : .warn),
-                    actionTitle: !lastBackup.isEmpty ? "Backup erneut erstellen" : "Backup erstellen",
-                    action: { backupFile = (try? BackupExport.write(store)).map { SharedFile(url: $0) } }
-                )
-
-                // 4. Speicher
-                SettingsOverviewTile(
-                    title: "Speicher",
-                    description: AppInfo.storage,
-                    statusTone: .idle,
-                    meterFraction: AppInfo.storageFraction,
-                    actionTitle: "Verwalten",
-                    action: { open(.app) }
-                )
-            }
-
-            // 5. App-Version über die volle Breite
-            SettingsOverviewTile(
-                title: "App-Version",
-                description: "\(AppInfo.version) · Offline-App",
-                statusTone: .ok,
-                actionTitle: "App & Speicher",
-                action: { open(.app) }
-            )
-            .padding(.top, 10)
-        }
-        .sheet(item: $backupFile) { ShareSheet(items: [$0.url]) }
-        .task(id: store.settingsRevision) {
-            let core = store.core
-            let next = await Task.detached(priority: .userInitiated) { AiSettings.read(core) }.value
-            if !Task.isCancelled { ai = next }
-            shell.chat.refreshModels()
-        }
-    }
-
-    private var syncDescription: String {
-        if sync.state == .connected || sync.state == .syncing {
-            return "Cloudflare Live-Sync aktiv"
-        }
-        if drive.connected && !drive.needsLogin {
-            return drive.email.isEmpty ? "Google Drive verbunden" : "Google Drive · \(drive.email)"
-        }
-        if drive.needsLogin {
-            return "Google Drive · Anmeldung nötig"
-        }
-        return "Noch nicht eingerichtet"
-    }
-
-    private var syncTone: StatusTone {
-        if sync.state == .syncing || sync.state == .connecting { return .syncing }
-        if sync.state == .connected { return .ok }
-        if drive.connected && !drive.needsLogin { return .ok }
-        if drive.needsLogin { return .warn }
-        return .idle
     }
 }
 
@@ -534,8 +425,7 @@ enum AppTheme: String, CaseIterable {
 }
 
 /// Darstellung wie die PWA (settings-renderer.js `renderAppearance`):
-/// Design (Theme, Akzent, Dichte), Lesbarkeit (Schriftgröße, Performance-Modus, Haptik),
-/// Oberfläche (Tab-Anordnung, Begrüßungsname, Tagesartikel, Verwandte Seiten, Themen).
+/// Farben (Theme, Dunkel-Stil, Akzent) und Layout (Dichte, Schrift, Tabs, Vollbild, Effekte).
 private struct AppearanceSettingsSections: View {
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage(AppTheme.key) private var theme = AppTheme.system.rawValue
@@ -544,16 +434,26 @@ private struct AppearanceSettingsSections: View {
     @AppStorage(AppDensity.key) private var density = AppDensity.standard.rawValue
     @AppStorage(AppFontSize.key) private var fontSize = AppFontSize.medium.rawValue
     @AppStorage(AppMotion.key) private var motion = AppMotion.full.rawValue
-    @AppStorage(AppHaptics.key) private var haptics = true
     @AppStorage(AppTabsPosition.key) private var tabsPosition = AppTabsPosition.top.rawValue
     @AppStorage(AppTabStyle.key) private var tabStyle = AppTabStyle.kopf.rawValue
     @AppStorage(AppStatusBar.hiddenKey) private var statusBarHidden = false
+
+    /// Eine Auswahl für zwei Gerätewerte; in der Seitenleiste bleibt der Stil gemerkt.
+    private var tabs: Binding<String> {
+        Binding(
+            get: { tabsPosition == AppTabsPosition.sidebar.rawValue ? "sidebar" : tabStyle },
+            set: {
+                tabsPosition = ($0 == "sidebar" ? AppTabsPosition.sidebar : .top).rawValue
+                if $0 != "sidebar" { tabStyle = $0 }
+            }
+        )
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsPageHead(.appearance)
 
-            SettingsCardGroup(title: "Design") {
+            SettingsCardGroup(title: "Farben") {
                 SettingsRow(item: "theme") {
                     SettingsSegmented(options: AppTheme.allCases.map { ($0.rawValue, $0.label) }, selection: $theme)
                 }
@@ -573,17 +473,11 @@ private struct AppearanceSettingsSections: View {
                 }
                 SettingsDivider()
                 SettingsRow(item: "tabs-position") {
-                    SettingsSegmented(options: AppTabsPosition.allCases.map { ($0.rawValue, $0.label) }, selection: $tabsPosition)
-                }
-                SettingsDivider()
-                SettingsRow(item: "tab-style") {
-                    SettingsSegmented(options: AppTabStyle.allCases.map { ($0.rawValue, $0.label) }, selection: $tabStyle)
+                    SettingsSegmented(options: [("kopf", "Kopfzeile"), ("reiter", "Reiter"), ("sidebar", "Seitenleiste")], selection: tabs)
                 }
                 SettingsDivider()
                 SettingsSwitchRow(item: "fullscreen", isOn: $statusBarHidden)
-            }
-
-            SettingsCardGroup(title: "Bewegung") {
+                SettingsDivider()
                 SettingsSwitchRow(
                     item: "motion",
                     isOn: Binding(
@@ -591,8 +485,6 @@ private struct AppearanceSettingsSections: View {
                         set: { motion = $0 ? AppMotion.reduced.rawValue : AppMotion.full.rawValue }
                     )
                 )
-                SettingsDivider()
-                SettingsSwitchRow(item: "haptics", isOn: $haptics)
             }
         }
     }
@@ -762,7 +654,7 @@ private struct DensityPickerRow: View {
     }
 }
 
-/// „App & Speicher“: Speicher und Speicher-Kontrolle, App-Version, Profiler und Gefahrenzone.
+/// „App“: Speicher und Speicher-Kontrolle, App-Version, Entwickler und Löschen.
 private struct AppSection: View {
     @Environment(ImpalaStore.self) private var store
     /// Text der Speicher-Kontrolle bzw. Rückmeldung nach „Aufräumen“; `nil` = läuft gerade.
@@ -772,41 +664,30 @@ private struct AppSection: View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsPageHead(.app)
 
-            // MARK: - Speicher
+            // MARK: - Speicher und Version
             // funktion: einstellungen.speicher-kontrolle
             // Wie PWA und Android: Belegung und Speicher-Kontrolle mit „Aufräumen“; Prüfung,
             // Verdichten und alle Texte kommen aus dem Kern (`storageCheck`, `compactLocal`, `compactText`).
-            SettingsCardGroup(title: "Lokaler Speicher") {
-                SettingsRow(item: "storage") {
-                    Text(AppInfo.storage)
-                        .font(.system(size: TextSize.sm, weight: .semibold))
-                        .foregroundStyle(Impala.text)
-                }
-                SettingsMeter(fraction: AppInfo.storageFraction)
-                    .padding(.horizontal, Space.s4)
-                    .padding(.bottom, 12)
-
-                SettingsDivider()
-
-                SettingsRow(item: "storage-check", description: checkText ?? "Wird geprüft …") {
+            SettingsCardGroup(title: "Speicher & Version") {
+                SettingsRow(item: "storage", description: "\(AppInfo.storage) · \(checkText ?? "Wird geprüft …")") {
                     Button("Aufräumen") { compact() }
                         .settingsButton(.secondary)
                         .disabled(checkText == nil)
                 }
-            }
-            .task { await check() }
-
-            // MARK: - App
-            SettingsCardGroup(title: "App") {
+                SettingsMeter(fraction: AppInfo.storageFraction)
+                    .padding(.horizontal, Space.s4)
+                    .padding(.bottom, 12)
+                SettingsDivider()
                 SettingsRow(item: "updates", description: "\(AppInfo.version) · Native iPad-App") {
                     StatusIndicator(tone: .ok)
                 }
             }
+            .task { await check() }
 
             // MARK: - Profiler
             ProfilerSection()
 
-            // MARK: - Gefahrenzone (bewusst ganz unten, damit niemand beim Scrollen hineinläuft)
+            // MARK: - Löschen (bewusst ganz unten und zugeklappt, damit niemand beim Scrollen hineinläuft)
             DangerZoneGroup()
         }
     }
@@ -850,7 +731,7 @@ private struct ProfilerSection: View {
         ) {
             SettingsDisclosure(
                 title: "Für Entwickler",
-                subtitle: "Performance-Profiler und MCP-Live-Bridge",
+                subtitle: "Profiler, MCP-Live-Bridge und Rohdaten",
                 badge: enabled ? "Aktiv" : nil,
                 isExpanded: $isExpanded
             ) {
@@ -867,6 +748,8 @@ private struct ProfilerSection: View {
 
                 SettingsDivider()
                 DevBridgeRow()
+                SettingsDivider()
+                LearningExportRow()
 
                 if enabled || !records.isEmpty {
                     SettingsDivider()

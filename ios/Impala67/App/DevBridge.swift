@@ -4,7 +4,7 @@ import UIKit
 
 /// Live-Verbindung zum MCP-Server im WLAN wie `web/mcp-bridge.js` der PWA: Die App nimmt den
 /// Kopplungs-Code (findet den PC automatisch per Bonjour `_impala-dev._tcp`) oder eine volle Adresse
-/// `ws://<PC>:8766/?token=…` aus `node mcp/lan-setup.mjs` (Einstellungen → App & Speicher → Für
+/// `ws://<PC>:8766/?token=…` aus `node mcp/lan-setup.mjs` (Einstellungen → App → Für
 /// Entwickler), empfängt `{ callId, tool, args }` und antwortet mit `{ callId, result }`. Leer = aus.
 /// Nur im Vordergrund verbunden.
 @MainActor @Observable

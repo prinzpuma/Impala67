@@ -67,7 +67,7 @@ fun BackupGroup(vm: SettingsViewModel, prefs: DevicePrefs) {
     val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) vm.importBackup(context.contentResolver, uri)
     }
-    SettingsGroup("Backup") {
+    SettingsGroup("Dateien") {
         SettingsItemRow("backup", last?.let { "Zuletzt ${formatBackupTime(it)} · ${SettingsCatalog.item("backup").description}" })
         Row(
             Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s2),
@@ -78,34 +78,29 @@ fun BackupGroup(vm: SettingsViewModel, prefs: DevicePrefs) {
                 export.launch("impala67-export-" + SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date()) + ".json")
             }) { Text(if (last != null) "Backup erneut erstellen" else "Backup erstellen") }
         }
-        org.impala67.app.diag.ExportRows()
+        org.impala67.app.diag.MarkdownExportRow()
     }
 }
 
 /**
- * „Lokaler Speicher“ wie in PWA und iPad: Belegung und Speicher-Kontrolle mit „Aufräumen“.
+ * „Belegter Speicher“ wie in PWA und iPad: Belegung, Speicher-Kontrolle und „Aufräumen“.
  * Prüfung, Verdichten und alle Texte kommen aus dem Kern (`storageCheck`, `compactLocal`, `compactText`).
  */
 // funktion: einstellungen.speicher-kontrolle
 @Composable
-fun StorageGroup(vm: SettingsViewModel) {
+fun StorageRow(vm: SettingsViewModel) {
     val context = LocalContext.current
     val check by vm.storageCheck.collectAsStateWithLifecycle()
     val use = rememberStorageUse(check)
     LaunchedEffect(Unit) { vm.checkStorage() }
-    SettingsGroup("Lokaler Speicher") {
-        SettingsItemRow("storage") {
-            Text(use?.text() ?: "Wird berechnet …", style = MaterialTheme.typography.bodySmall)
-        }
-        use?.let {
-            LinearProgressIndicator(
-                progress = { (it.used.toFloat() / (it.used + it.free).coerceAtLeast(1)).coerceIn(0.01f, 1f) },
-                modifier = Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s2),
-            )
-        }
-        SettingsItemRow("storage-check", check ?: "Wird geprüft …") {
-            OutlinedButton({ vm.cleanUpStorage(context) }, enabled = check != null) { Text("Aufräumen") }
-        }
+    SettingsItemRow("storage", listOfNotNull(use?.text(), check ?: "Wird geprüft …").joinToString(" · ")) {
+        OutlinedButton({ vm.cleanUpStorage(context) }, enabled = check != null) { Text("Aufräumen") }
+    }
+    use?.let {
+        LinearProgressIndicator(
+            progress = { (it.used.toFloat() / (it.used + it.free).coerceAtLeast(1)).coerceIn(0.01f, 1f) },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s2),
+        )
     }
 }
 
@@ -115,7 +110,7 @@ private enum class Danger(val title: String, val ok: String) {
     CARDS("Alle Karteikarten löschen", "Alle löschen"),
 }
 
-/** „Gefahrenzone“ (settings-renderer.js `renderApp` → `danger`); jede Aktion fragt vorher nach. */
+/** „Daten löschen“ (settings-renderer.js `renderApp` → `danger`); jede Aktion fragt vorher nach. */
 @Composable
 fun DangerZoneGroup(vm: SettingsViewModel) {
     val counts by vm.counts.collectAsStateWithLifecycle()
@@ -124,7 +119,7 @@ fun DangerZoneGroup(vm: SettingsViewModel) {
     val cards = counts?.cards ?: 0
     val decks = counts?.decks ?: 0
 
-    SettingsGroup("Gefahrenzone") {
+    SettingsDisclosure("Daten löschen", "Seiten, Chats oder Karteikarten") {
         SettingsItemRow(
             "danger-zone",
             trailing = { DangerButton("Seiten löschen", true) { ask = Danger.PAGES } },

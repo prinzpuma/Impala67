@@ -2,18 +2,16 @@ import AuthenticationServices
 import SwiftUI
 
 /// Google-Drive-Backup (settings-renderer.js `driveContent`, Texte wie `SettingsDrive.kt`).
-/// Ablauf im Kern; hier Anzeige, Anmeldung, Intervall und erweiterte Optionen.
+/// Ablauf im Kern; hier Anzeige, Anmeldung, Modus und „Automatisch sichern“.
 struct DriveSections: View {
     @Environment(DriveController.self) private var drive
     @Environment(ImpalaStore.self) private var store
     @Environment(\.webAuthenticationSession) private var webAuth
     @State private var message: String?
     @State private var busy = false
-    @State private var interval: UInt32 = 0
-    @State private var syncAfterChange = false
-    @State private var syncSecrets = false
-    @State private var clientId = ""
-    @State private var showAdvanced = false
+    /// „Automatisch sichern“: 0 = nach jeder Änderung, sonst Minuten.
+    @State private var automation: UInt32 = 0
+    @State private var loaded = false
 
     var body: some View {
         let _ = store.settingsRevision
@@ -118,7 +116,7 @@ struct DriveSections: View {
                 SettingsRow(
                     item: "drive-mode",
                     description: !info.selectable
-                        ? "Cloudflare synchronisiert deine Geräte; Drive lädt nur hoch und holt nichts ab"
+                        ? "Cloudflare synchronisiert deine Geräte; Drive lädt nur hoch"
                         : info.mode == "sync" ? "Drive holt auch Änderungen anderer Geräte" : "Drive lädt nur hoch"
                 ) {
                     Picker("Drive-Modus", selection: Binding(get: { info.mode }, set: { drive.setMode($0) })) {
@@ -142,7 +140,8 @@ struct DriveSections: View {
             SettingsRow(
                 item: "drive-automation"
             ) {
-                Picker("Intervall", selection: $interval) {
+                Picker("Automatisch sichern", selection: Binding(get: { automation }, set: { setAutomation($0) })) {
+                    Text("Nach jeder Änderung").tag(UInt32(0))
                     ForEach(drive.intervalOptions, id: \.minutes) { Text($0.label).tag($0.minutes) }
                 }
                 .labelsHidden()
@@ -156,79 +155,27 @@ struct DriveSections: View {
                         .strokeBorder(Impala.edgeSoft, lineWidth: 1)
                 )
             }
-            .onChange(of: interval) { _, minutes in
-                if minutes != drive.intervalMinutes { drive.intervalMinutes = minutes }
-            }
+            .disabled(!loaded)
 
-            SettingsDivider()
-
-            SettingsSwitchRow(
-                item: "drive-after-change",
-                isOn: Binding(
-                    get: { syncAfterChange },
-                    set: { val in
-                        syncAfterChange = val
-                        AiSettings.patch(store.core, ["driveSyncAfterChange": val])
-                    }
-                )
-            )
         }
         .sensoryFeedback(.success, trigger: drive.lastOk)
 
-        // MARK: - Privatsphäre
-        SettingsCardGroup(title: "Privatsphäre") {
-            SettingsSwitchRow(
-                item: "token-sync",
-                isOn: Binding(
-                    get: { syncSecrets },
-                    set: { val in
-                        syncSecrets = val
-                        AiSettings.patch(store.core, ["syncSecrets": val])
-                    }
-                )
-            )
-        }
-
-        // MARK: - Erweitert
-        SettingsCardGroup(title: "Erweitert") {
-            SettingsDisclosure(
-                title: SettingsCatalog.item("sync-advanced").label,
-                subtitle: SettingsCatalog.item("sync-advanced").description,
-                isExpanded: $showAdvanced
-            ) {
-                SettingsInputRow(
-                    title: "Client-ID",
-                    description: "Wird gerätelokal für den OAuth-Flow hinterlegt"
-                ) {
-                    HStack(spacing: Space.s2) {
-                        TextField("OAuth-Webclient-ID", text: $clientId)
-                            .settingsInputStyle()
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-
-                        Button("Speichern") {
-                            AiSettings.patch(store.core, ["driveClientId": clientId.trimmingCharacters(in: .whitespacesAndNewlines)])
-                        }
-                        .settingsButton(.primary)
-                    }
-                }
-            }
-        }
         // Beim Erscheinen und bei jeder Einstellungsänderung genau einmal (Lesen im Hintergrund).
         .task(id: store.settingsRevision) { await loadSettings() }
     }
 
     private func loadSettings() async {
-        interval = drive.intervalMinutes
         let core = store.core
-        let loaded = await Task.detached(priority: .userInitiated) { () -> (after: Bool, secrets: Bool, client: String) in
-            let s = core.storedSettings()
-            return (s.driveSyncAfterChange, s.syncSecrets, s.driveClientId)
-        }.value
+        let afterChange = await Task.detached(priority: .userInitiated) { core.storedSettings().driveSyncAfterChange }.value
         if Task.isCancelled { return }
-        syncAfterChange = loaded.after
-        syncSecrets = loaded.secrets
-        clientId = loaded.client
+        automation = afterChange ? 0 : drive.intervalMinutes
+        loaded = true
+    }
+
+    private func setAutomation(_ minutes: UInt32) {
+        automation = minutes
+        AiSettings.patch(store.core, ["driveSyncAfterChange": minutes == 0])
+        if minutes != 0, minutes != drive.intervalMinutes { drive.intervalMinutes = minutes }
     }
 
     private var title: String {

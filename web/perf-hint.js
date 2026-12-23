@@ -1,5 +1,5 @@
 "use strict";
-// Tipp „Performance-Modus“: Ruckelt die App auf diesem Gerät in zwei Sitzungen spürbar,
+// Tipp „Weniger Effekte“: Ruckelt die App auf diesem Gerät in zwei Sitzungen spürbar,
 // schlägt sie den Modus einmal vor. Gemessen wird die Zeit von Klick/Taste bis zum
 // nächsten Bild — das klappt auch in Safari, wo es keine Long-Task-Messung gibt.
 // Nach „Einschalten“ oder „Nein danke“ kommt der Tipp auf diesem Gerät nie wieder.
@@ -59,7 +59,7 @@ function show() {
 	}
 	const t = document.createElement("div");
 	t.className = "toast perf-hint";
-	t.innerHTML = "<div>Die App ruckelt auf diesem Gerät öfter. Performance-Modus einschalten? Weniger Animationen und Effekte, dafür flüssiger.</div>" +
+	t.innerHTML = "<div>Die App ruckelt auf diesem Gerät öfter. Auf „Weniger Effekte“ umschalten? Dann läuft sie flüssiger.</div>" +
 		'<div class="toast-actions"><button type="button" data-perfhint="no">Nein danke</button><button type="button" class="primary" data-perfhint="on">Einschalten</button></div>';
 	const close = () => { t.classList.add("hide"); setTimeout(() => t.remove(), 350); };
 	const timer = setTimeout(close, SHOW_MS);
@@ -72,7 +72,7 @@ function show() {
 		if (choice !== "on") return;
 		set(MOTION_KEY, "reduced");
 		document.body.classList.add("perf-mode");
-		U.toast("Performance-Modus ist an — änderbar unter Einstellungen › Darstellung.", "success");
+		U.toast("„Weniger Effekte“ ist an — änderbar unter Einstellungen › Darstellung.", "success");
 	});
 	wrap.appendChild(t);
 }
