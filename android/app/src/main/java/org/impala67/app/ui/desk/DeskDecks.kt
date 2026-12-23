@@ -68,11 +68,10 @@ import uniffi.impala_ffi.DeckEntry
 fun DeskDecks(store: ImpalaStore, nav: ShellNav, current: NavKey, modifier: Modifier = Modifier) {
     val vm = viewModel { StudyViewModel(store) }
     val data by vm.data.collectAsStateWithLifecycle()
-    val collapsed by vm.collapsed.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
     var dialog by remember { mutableStateOf<DeckDialog?>(null) }
     val activeDeck = (current as? ReviewRoute)?.deck
-    val entries = remember(data, collapsed) { data?.let { flattenDecks(it.decks, collapsed) }.orEmpty() }
+    val entries = remember(data) { data?.let { flattenDecks(it.overview.decks, it.collapsed) }.orEmpty() }
     val drag = remember { TreeDrag() }
     val list = rememberLazyListState()
     fun drop(moved: String, d: Drop) {
@@ -82,7 +81,7 @@ fun DeskDecks(store: ImpalaStore, nav: ShellNav, current: NavKey, modifier: Modi
             target == null -> if (moved.contains(DECK_SEP)) vm.move(moved, null)
             d.zone == DropZone.Into -> if (target != DEFAULT_DECK) vm.move(moved, target)
             parent(target) == parent(moved) -> {
-                val sibs = data?.decks.orEmpty().map { it.name }.filter { parent(it) == parent(target) && it != moved }.toMutableList()
+                val sibs = data?.overview?.decks.orEmpty().map { it.name }.filter { parent(it) == parent(target) && it != moved }.toMutableList()
                 val i = sibs.indexOf(target)
                 if (i < 0) return
                 sibs.add(if (d.zone == DropZone.Before) i else i + 1, moved)
@@ -112,7 +111,7 @@ fun DeskDecks(store: ImpalaStore, nav: ShellNav, current: NavKey, modifier: Modi
                     e,
                     active = e.name == activeDeck,
                     drag = drag,
-                    onToggle = { vm.toggle(e.name) },
+                    onToggle = { vm.toggle(e) },
                     onOpen = { nav.open(ReviewRoute(e.name)) },
                     onDrop = { drop(e.name, it) },
                     menu = deckMenuActions(e.name, vm, { nav.open(CardBrowserRoute(e.name)) }) { dialog = it },
@@ -177,12 +176,12 @@ private fun DeckMenu(name: String, open: Boolean, close: () -> Unit, a: DeckMenu
     val standard = name == DEFAULT_DECK
     DropdownMenu(open, close, containerColor = Impala.colors.menu) {
         MenuEntry(R.drawable.ic_i_search, "Karten ansehen") { close(); a.browse() }
-        MenuEntry(R.drawable.ic_i_plus, "Unterstapel anlegen") { close(); a.subdeck() }
+        MenuEntry(R.drawable.ic_i_plus, "Neue Karte") { close(); a.newCard() }
+        MenuEntry(R.drawable.ic_i_layers, "Neuer Unterstapel") { close(); a.subdeck() }
         if (!standard) MenuEntry(R.drawable.ic_i_pen, "Umbenennen") { close(); a.rename() }
-        MenuEntry(R.drawable.ic_i_copy, "Duplizieren") { close(); a.duplicate() }
-        MenuEntry(R.drawable.ic_i_gear, "Optionen") { close(); a.options() }
+        MenuEntry(R.drawable.ic_i_sliders, "Lernoptionen") { close(); a.options() }
         MenuEntry(R.drawable.ic_i_archive, "Archivieren") { close(); a.archive() }
-        if (!standard) MenuEntry(R.drawable.ic_i_trash, "In Papierkorb", danger = true) { close(); a.trash() }
+        if (!standard) MenuEntry(R.drawable.ic_i_trash, "In den Papierkorb", danger = true) { close(); a.trash() }
     }
 }
 

@@ -7,20 +7,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.core.Touches
+import org.impala67.app.study.stats.LearnData
 import uniffi.impala_ffi.CardInfo
 import uniffi.impala_ffi.markdownCardText
 
-/** Zeile des Kartenbrowsers: Klartext der Vorderseite für Suche und Liste. */
-data class BrowserCard(val card: CardInfo, val frontText: String, val backText: String)
+/** Zeile der Kartenliste: Klartext für Suche und Liste, dazu Lernstand (Vergessen, Abstand in Tagen). */
+data class BrowserCard(val card: CardInfo, val frontText: String, val backText: String, val lapses: Int, val stability: Double)
 
-/** Kartenbrowser (`ankiBrowserHtml` in render-anki.js): alle aktiven Karten, Suche und Filter lokal. */
+/** Kartenliste (web/anki-cards.js): alle aktiven Karten, Suche, Filter und Sortierung lokal. */
 class CardBrowserViewModel(private val store: ImpalaStore) : ViewModel() {
     val cards: StateFlow<List<BrowserCard>?> = store.query(Touches.cards) { core ->
-        core.decks().flatMap { core.cardsInDeck(it.name) }.distinctBy { it.id }
-            .map { BrowserCard(it, markdownCardText(it.front), markdownCardText(it.back)) }
+        val srs = LearnData.parse(core.learningStatsJson()).cards.associateBy { it.id }
+        core.decks().flatMap { core.cardsInDeck(it.name) }.distinctBy { it.id }.map {
+            BrowserCard(it, markdownCardText(it.front), markdownCardText(it.back), srs[it.id]?.lapses ?: 0, srs[it.id]?.stability ?: 0.0)
+        }
     }
-
-    val decks: StateFlow<List<String>?> = store.query(Touches.cards) { core -> core.decks().map { it.name }.sorted() }
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()

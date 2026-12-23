@@ -64,11 +64,6 @@ fun CoroutineScope.guarded(error: MutableStateFlow<String?>, block: suspend () -
     }
 }
 
-/** ISO-Zeitpunkt → „dd.MM.yyyy“ (leer bei fehlendem oder unlesbarem Wert). */
-fun formatDate(iso: String): String = runCatching {
-    DateTimeFormatter.ofPattern("dd.MM.yyyy").format(Instant.parse(iso).atZone(ZoneId.systemDefault()))
-}.getOrDefault("")
-
 /** ISO-Zeitpunkt → „HH:mm“. */
 fun formatTime(iso: String): String = runCatching {
     DateTimeFormatter.ofPattern("HH:mm").format(Instant.parse(iso).atZone(ZoneId.systemDefault()))

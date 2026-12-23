@@ -6,9 +6,10 @@ import SwiftUI
 /// (wie `S.ankiTab`/`S.ankiDeck` der PWA).
 enum CardsView: Equatable {
     case decks
-    /// `deck` nil = alle Stapel; `mix` mischt die fälligen Karten aller Stapel.
-    case review(deck: String?, mix: Bool)
-    case browse(deck: String)
+    /// `deck` nil = alle Stapel.
+    case review(deck: String?)
+    /// Karten eines Stapels (nil = alle), optional mit gewählter Karte.
+    case browse(deck: String?, card: String? = nil)
     /// Statistik-Tab (`ankiStatsHtml`).
     case stats
     /// Archiv-Tab (`ankiArchiveHtml`).
@@ -17,8 +18,8 @@ enum CardsView: Equatable {
     var deck: String? {
         switch self {
         case .decks, .stats, .archive: nil
-        case .review(let d, _): d
-        case .browse(let d): d
+        case .review(let d): d
+        case .browse(let d, _): d
         }
     }
 }
@@ -59,11 +60,17 @@ enum Deck {
 
     static func cardsText(_ n: Int) -> String { n == 1 ? "1 Karte" : "\(n) Karten" }
 
-    /// ISO-Zeitpunkt → „HH:mm“.
-    static func time(_ iso: String) -> String? {
+    static func minutesText(_ n: UInt64) -> String { n == 1 ? "etwa 1 Minute" : "etwa \(n) Minuten" }
+
+    static func date(_ iso: String) -> Date? {
         let f = ISO8601DateFormatter()
         f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        guard let d = f.date(from: iso) ?? ISO8601DateFormatter().date(from: iso) else { return nil }
+        return f.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
+    }
+
+    /// ISO-Zeitpunkt → „HH:mm“.
+    static func time(_ iso: String) -> String? {
+        guard let d = date(iso) else { return nil }
         return d.formatted(.dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
     }
 
@@ -113,7 +120,10 @@ enum DeckDialog: Identifiable, Equatable {
 @MainActor @Observable
 final class CardsModel {
     var view: CardsView = .decks
-    var collapsed: Set<String> = []
+    /// Wohin „Lernen beenden“ zurückführt: dorthin, wo es begonnen hat.
+    var reviewReturn: CardsView = .decks
+    /// Aufklapp-Zustand wie `S.treeOpen` (synchronisiert, Schlüssel `deck:NAME`, Standard: eingeklappt).
+    private var treeOpen: [String: Bool] = [:]
     var dialog: DeckDialog?
     /// Karten-Editor: `.some(nil)` = neue Karte.
     var editor: CardEditorTarget?
@@ -129,20 +139,40 @@ final class CardsModel {
     /// im Hintergrund gelesen ([refresh]) und von Stapelbaum, Übersicht und Suche geteilt.
     private(set) var overview: CardsOverview?
 
+    var collapsed: Set<String> {
+        Set((overview?.decks ?? []).filter { $0.hasKids && treeOpen["deck:\($0.name)"] != true }.map(\.name))
+    }
+
     /// Sichtbare Stapelzeilen (eingeklappte Äste entfallen).
     var entries: [DeckEntry] { DeckEntry.flatten(overview?.decks ?? [], collapsed: collapsed) }
 
     /// Übersicht neu lesen, ohne den Hauptthread auf die Kern-Sperre warten zu lassen.
     func refresh(core: ImpalaCore) async {
-        let overview = await Task.detached(priority: .userInitiated) {
-            core.cardsOverview(utcOffsetMinutes: Deck.utcOffset)
+        let (overview, open) = await Task.detached(priority: .userInitiated) {
+            (core.cardsOverview(utcOffsetMinutes: Deck.utcOffset), core.treeOpen())
         }.value
         guard !Task.isCancelled else { return }
         self.overview = overview
+        self.treeOpen = open
     }
 
-    func toggle(_ name: String) {
-        if collapsed.contains(name) { collapsed.remove(name) } else { collapsed.insert(name) }
+    func toggle(_ e: DeckEntry, store: ImpalaStore) {
+        let key = "deck:\(e.name)", open = e.collapsed
+        treeOpen[key] = open
+        store.write("setTreeOpen") { try $0.setTreeOpen(key: key, open: open) }
+    }
+
+    /// Eine Ebene zurück: vom Lernen zum Ausgangspunkt, vom Unterstapel zum Elternstapel.
+    func back() {
+        switch view {
+        case .review:
+            view = reviewReturn
+        case .browse(let d?, _):
+            let parent = Deck.parent(d)
+            view = parent.isEmpty ? .decks : .browse(deck: parent)
+        default:
+            view = .decks
+        }
     }
 
     /// Kern-Aufruf; ein Fehler landet als Text in `error`.

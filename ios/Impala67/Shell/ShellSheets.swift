@@ -160,7 +160,7 @@ private struct SearchSheet: View {
                 if let id = store.core.createNew(.note, parent: nil, workspace: nil) { shell.open(id) }
             },
             Action(id: "review-cards", icon: "cards", label: "Karten wiederholen" + (due > 0 ? " — \(due) fällig" : "")) {
-                dismiss(); shell.openCards(.review(deck: nil, mix: false))
+                dismiss(); shell.openCards(.review(deck: nil))
             },
             Action(id: "manage-cards", icon: "cards", label: "Karten verwalten") { dismiss(); shell.openCards(.decks) },
             Action(id: "toggle-theme", icon: light ? "moon" : "sun", label: light ? "Dunkles Design" : "Helles Design") {

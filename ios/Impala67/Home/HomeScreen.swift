@@ -170,7 +170,7 @@ struct HomeScreen: View {
                 }
                 if let recall {
                     RecallCard(recall: recall) {
-                        shell.openCards(.review(deck: recall.deck.isEmpty ? nil : recall.deck, mix: false))
+                        shell.openCards(.review(deck: recall.deck.isEmpty ? nil : recall.deck))
                     }
                     .riseIn(3)
                 }
@@ -254,7 +254,7 @@ struct HomeScreen: View {
             }()
             Text(cards + AttributedString(" \(open == 1 ? "wartet" : "warten"), etwa \(estMin) \(estMin == 1 ? "Minute" : "Minuten").\(nudge)"))
                 .environment(\.openURL, OpenURLAction { _ in
-                    shell.openCards(.review(deck: nil, mix: false))
+                    shell.openCards(.review(deck: nil))
                     return .handled
                 })
         } else {
@@ -267,7 +267,7 @@ struct HomeScreen: View {
         Group {
             if open > 0 {
                 StatCard(label: "Heute fällig", value: Deck.cardsText(open), note: "etwa \(estMin) Min · Lernen starten", tone: .due) {
-                    shell.openCards(.review(deck: nil, mix: false))
+                    shell.openCards(.review(deck: nil))
                 }
             } else if hasCards {
                 StatCard(label: "Heute fällig", value: "Alles gelernt", note: "Morgen geht's weiter", tone: .done) {

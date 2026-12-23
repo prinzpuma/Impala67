@@ -65,7 +65,7 @@ struct LearnStats {
         return f.date(from: s)
     }
 
-    /// Lernstand je Karte aus `learningStatsJson` (für die Sortierung/Anzeige im Kartenbrowser `CardsScreen`).
+    /// Lernstand je Karte aus `learningStatsJson` (für Kartenliste und Diagramm).
     static func cards(_ o: [String: Any]) -> [Card] {
         ((o["cards"] as? [[String: Any]]) ?? []).map {
             Card(id: $0["id"] as? String ?? "", front: $0["front"] as? String ?? "",

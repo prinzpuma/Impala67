@@ -61,9 +61,9 @@ struct DeckTree: View {
                         entry: e,
                         active: activeDeck == e.name,
                         ns: highlight,
-                        onOpen: { shell.openCards(.review(deck: e.name, mix: false)) },
-                        onToggle: { withAnimation(.snappy(duration: 0.28)) { cards.toggle(e.name) } }
-                    ) { DeckMenuItems(name: e.name) }
+                        onOpen: { shell.openCards(.review(deck: e.name)) },
+                        onToggle: { withAnimation(.snappy(duration: 0.28)) { cards.toggle(e, store: store) } }
+                    ) { DeckMenuItems(name: e.name, sidebar: true) }
                 }
             }
             .animation(.snappy(duration: 0.28), value: entries.map(\.id))
@@ -135,31 +135,27 @@ struct CountBadge: View {
 /// Stapelmenü (`deckMenuHtml` in anki-overview.js); „Standard“ lässt sich weder umbenennen noch löschen.
 struct DeckMenuItems: View {
     let name: String
+    /// In der Seitenleiste startet Antippen das Lernen; dort führt zusätzlich „Karten ansehen“ zur Liste.
+    var sidebar = false
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
 
     var body: some View {
         let cards = shell.cards
         let standard = name == Deck.standard
-        MenuItem("Lernen", icon: "cards") { shell.openCards(.review(deck: name, mix: false)) }
-        MenuItem("Feynman-Modus", icon: "explain") { shell.openCards(.review(deck: name, mix: false), feynman: true) }
+        if sidebar { MenuItem("Karten ansehen", icon: "search") { shell.openCards(.browse(deck: name)) } }
         MenuItem("Neue Karte", icon: "plus") { cards.editor = CardEditorTarget(cardId: nil, deck: name) }
-        MenuItem("Karten ansehen", icon: "search") { shell.openCards(.browse(deck: name)) }
+        MenuItem("Neuer Unterstapel", icon: "layers") { cards.dialog = .sub(parent: name) }
         Divider()
-        MenuItem("Unterstapel anlegen", icon: "plus") { cards.dialog = .sub(parent: name) }
         if !standard { MenuItem("Umbenennen", icon: "pen") { cards.dialog = .rename(name) } }
-        MenuItem("Optionen", icon: "gear") { cards.options = DeckOptionsTarget(deck: name) }
-        MenuItem("Duplizieren", icon: "copy") { cards.run { _ = try store.core.duplicateDeck(name: name) } }
+        MenuItem("Lernoptionen", icon: "sliders") { cards.options = DeckOptionsTarget(deck: name) }
+        Divider()
         MenuItem("Archivieren", icon: "archive") {
             cards.run { try store.core.archiveDeck(name: name) }
             leave(name)
         }
-        MenuItem("Archivierte Karten & Stapel", icon: "archive") {
-            shell.openCards(.archive)
-        }
         if !standard {
-            Divider()
-            MenuItem("In Papierkorb", icon: "trash", role: .destructive) { cards.dialog = .trash(name) }
+            MenuItem("In den Papierkorb", icon: "trash", role: .destructive) { cards.dialog = .trash(name) }
         }
     }
 
@@ -246,8 +242,8 @@ struct DeckDialogsModifier: ViewModifier {
                 let to = try core.renameDeck(from: from, to: parent.isEmpty ? name : parent + Deck.sep + name)
                 // Offene Ansicht folgt dem neuen Namen.
                 switch cards.view {
-                case .review(let d?, let mix) where d == from: cards.view = .review(deck: to, mix: mix)
-                case .browse(let d) where d == from: cards.view = .browse(deck: to)
+                case .review(let d?) where d == from: cards.view = .review(deck: to)
+                case .browse(let d?, _) where d == from: cards.view = .browse(deck: to)
                 default: break
                 }
             case .trash: break

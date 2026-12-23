@@ -5,30 +5,36 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.core.Touches
 import uniffi.impala_ffi.CardsOverview
+import uniffi.impala_ffi.DeckEntry
+
+/** Übersicht samt eingeklappter Stapel. */
+data class DeckData(val overview: CardsOverview, val collapsed: Set<String>)
 
 /** Stapelübersicht (in der PWA: `anki-overview.js` und ihre Klick-Handler); alle Zahlen kommen fertig aus dem Kern. */
 class StudyViewModel(private val store: ImpalaStore) : ViewModel() {
-    val data: StateFlow<CardsOverview?> = store.query(Touches.cards) { core -> core.cardsOverview(utcOffsetMinutes()) }
+    /** Eingeklappt ist der Standard; gemerkt wie in der PWA (`collapse.js`, Schlüssel `deck:NAME`, synchronisiert). */
+    val data: StateFlow<DeckData?> = store.query(Touches.any(Touches.cards, Touches.ui)) { core ->
+        val overview = core.cardsOverview(utcOffsetMinutes())
+        val open = core.treeOpen()
+        DeckData(overview, overview.decks.filter { it.hasKids && open["deck:${it.name}"] != true }.map { it.name }.toSet())
+    }
 
-    private val _collapsed = MutableStateFlow<Set<String>>(emptySet())
-    val collapsed: StateFlow<Set<String>> = _collapsed.asStateFlow()
+    /** Daten des Diagramms; wird nur gelesen, solange die Startseite sichtbar ist. */
+    val diagram: StateFlow<DiagramData?> = store.query(Touches.cards) { core -> loadDiagram(core) }
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()
 
-    fun toggle(name: String) = _collapsed.update { if (name in it) it - name else it + name }
+    fun toggle(e: DeckEntry) = viewModelScope.guarded(_error) { store.write { it.setTreeOpen("deck:${e.name}", e.collapsed) } }
 
     fun dismissError() { _error.value = null }
 
     fun create(name: String) = viewModelScope.guarded(_error) { store.write { it.createDeck(name) } }
 
     fun rename(from: String, to: String) = viewModelScope.guarded(_error) { store.write { it.renameDeck(from, to) } }
-
-    fun duplicate(name: String) = viewModelScope.guarded(_error) { store.write { it.duplicateDeck(name) } }
 
     fun archive(name: String) = viewModelScope.guarded(_error) { store.write { it.archiveDeck(name) } }
 

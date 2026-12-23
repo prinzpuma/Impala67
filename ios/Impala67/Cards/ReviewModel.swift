@@ -8,7 +8,6 @@ import Observation
 @MainActor @Observable
 final class ReviewModel {
     let deck: String?
-    let mix: Bool
     @ObservationIgnored private let core: ImpalaCore
 
     private(set) var queue: StudyQueue?
@@ -22,8 +21,6 @@ final class ReviewModel {
             }
         }
     }
-    /// Größte offene Kartenzahl dieser Sitzung (für den Fortschritt).
-    private(set) var total = 0
     private(set) var canUndo = false
     /// Zählt jede Bewertung (Haptik); `lastGrade` sagt, welche.
     private(set) var graded = 0
@@ -50,15 +47,13 @@ final class ReviewModel {
     @ObservationIgnored private var shownAt: TimeInterval = 0
     @ObservationIgnored private var revealedAt: TimeInterval = 0
 
-    init(core: ImpalaCore, deck: String?, mix: Bool) {
+    init(core: ImpalaCore, deck: String?) {
         self.core = core
         self.deck = deck
-        self.mix = mix
         refresh()
     }
 
     var remaining: Int { queue.map { Int($0.new + $0.learn + $0.review) } ?? 0 }
-    var progress: Double { total == 0 ? 1 : min(1, max(0, 1 - Double(remaining) / Double(total))) }
 
     /// Ergebnis eines Hintergrund-Lesens (Warteschlange, anzuzeigende Karte, Intervall-Texte, Undo).
     private struct Loaded: Sendable {
@@ -84,10 +79,10 @@ final class ReviewModel {
         // Nur eigene Aktionen (Bewerten, Aussetzen, Rückgängig) sperren; ein Lesen durch Sync soll die Knöpfe
         // nicht aufblitzen lassen (eine Bewertung währenddessen verwirft das laufende Lesen über `generation`).
         if unpin { loading = true }
-        let core = self.core, deck = self.deck, mix = self.mix, pin = pinned, offset = Deck.utcOffset
+        let core = self.core, deck = self.deck, pin = pinned, offset = Deck.utcOffset
         Task {
             let loaded = await Task.detached(priority: .userInitiated) {
-                Self.load(core: core, deck: deck, mix: mix, pin: pin, offset: offset)
+                Self.load(core: core, deck: deck, pin: pin, offset: offset)
             }.value
             // Ein neueres Lesen hat dieses überholt: Ergebnis verwerfen.
             guard gen == generation else { return }
@@ -106,8 +101,8 @@ final class ReviewModel {
         }
     }
 
-    nonisolated private static func load(core: ImpalaCore, deck: String?, mix: Bool, pin: String?, offset: Int32) -> Loaded {
-        let q = core.studyQueue(deck: deck, utcOffsetMinutes: offset, mix: mix)
+    nonisolated private static func load(core: ImpalaCore, deck: String?, pin: String?, offset: Int32) -> Loaded {
+        let q = core.studyQueue(deck: deck, utcOffsetMinutes: offset, mix: false)
         let keep = pin.flatMap { core.card(id: $0) }.flatMap { $0.trashed || $0.suspended || $0.archived ? nil : $0 }
         let next = keep ?? q.dueNow.first
         let preview = next.flatMap { card in attempt("reviewPreview", { try core.reviewPreview(cardId: card.id) }) } ?? []
@@ -130,7 +125,6 @@ final class ReviewModel {
         queue = loaded.queue
         card = next
         preview = loaded.preview
-        total = max(total, remaining)
         canUndo = loaded.canUndo
     }
 

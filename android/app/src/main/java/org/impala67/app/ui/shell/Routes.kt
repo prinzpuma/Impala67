@@ -17,8 +17,8 @@ import org.impala67.app.R
 @Serializable data class SettingsSectionRoute(val section: String) : NavKey
 @Serializable data object ConflictsRoute : NavKey
 @Serializable data object TrashRoute : NavKey
-@Serializable data class ReviewRoute(val deck: String? = null, val mix: Boolean = false, val feynman: Boolean = false) : NavKey
-@Serializable data class CardBrowserRoute(val deck: String? = null) : NavKey
+@Serializable data class ReviewRoute(val deck: String? = null, val feynman: Boolean = false) : NavKey
+@Serializable data class CardBrowserRoute(val deck: String? = null, val card: String? = null) : NavKey
 @Serializable data object ArchiveRoute : NavKey
 @Serializable data object LibraryRoute : NavKey
 /** Statistik und Lernanalyse der Karteikarten (Anki-Tab „Statistik“). */

@@ -113,10 +113,8 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Änderungskarte „Änderungen anzeigen“ / Seiten-Diff | 🟡 | ❌ |
 | Vollbild-Kopf „✦ Titel“ mit Status | 🟡 | 🟡 |
 | Modellwahl: Favoriten ★, Denkaufwand Automatisch/Reduziert | prüfen | ❌ |
-| Karteikarten-Startseite: heutiger Tag, Diagramm (jede Karte ein Strich, antippbar), Stapel einklappbar mit Ring-Startknopf | 🟡 altes Design | 🟡 altes Design |
 | Tagesportion (Standard 10 Karten, Lernoptionen), Rückstand wird über Tage verteilt, „Noch 10“ | ❌ | ❌ |
 | Stapelmenü: „Heute Gelerntes wiederholen“ und „Alle Karten wiederholen“ | ❌ | ❌ |
-| Karten eines Stapels: Liste mit Suche und Filtermenü, gewählte Karte daneben; Statistik und Archiv im Menü statt Reitern | 🟡 | 🟡 Kopf/Menü |
 | Speichern verlangt Vorderseite | 🟡 | 🟡 |
 | Lernansicht: Tastatur ␣/1–4 | ❌ | prüfen |
 | Startseite: zuletzt bearbeitete Seiten als Blätter in einer Mappe, Wendekarte „Weißt du's noch?“, füllt das Fenster | ❌ | ❌ |
