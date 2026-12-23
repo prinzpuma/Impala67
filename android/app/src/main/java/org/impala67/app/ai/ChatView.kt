@@ -1,5 +1,7 @@
 package org.impala67.app.ai
 
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -94,8 +96,21 @@ fun ChatView(
     val empty = messages.isEmpty() && !running && error == null
 
     LaunchedEffect(ai) { ai.notices.collect { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() } }
-    LaunchedEffect(messages.size, draft.length, running, error) {
-        if (lastIndex >= 0) listState.animateScrollToItem(lastIndex)
+    // Der Antwort nur folgen, solange man unten steht (render-chat.js `wasNearBottom`): Wer hochscrollt, liest in
+    // Ruhe weiter; zurück am Ende, beim Senden oder in einem anderen Chat folgt die Ansicht wieder.
+    val chatId by ai.chatId.collectAsStateWithLifecycle()
+    var follow by remember { mutableStateOf(true) }
+    val dragged by listState.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(listState) {
+        snapshotFlow { Triple(dragged, listState.isScrollInProgress, listState.canScrollForward) }.collect { (drag, moving, more) ->
+            if (drag) follow = false else if (!moving && !more) follow = true
+        }
+    }
+    LaunchedEffect(chatId) { follow = true }
+    LaunchedEffect(running) { if (running) follow = true }
+    LaunchedEffect(messages.size, draft.length, thinking.length, running, error, follow) {
+        // Ans Ende des letzten Eintrags, nicht an seinen Anfang: Lange Antworten wüchsen sonst unten aus dem Bild.
+        if (follow && lastIndex >= 0) listState.scrollToItem(lastIndex, END_OFFSET)
     }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
@@ -167,6 +182,9 @@ fun ChatView(
         )
     }
 }
+
+/** Weiter als jeder Eintrag hoch ist; die Liste begrenzt den Versatz auf ihr Ende. */
+private const val END_OFFSET = 1_000_000
 
 /** Was zwischen [old] und [new] dazugekommen ist (gleicher Anfang und gleiches Ende); `null` bei Löschen. */
 private fun insertedText(old: String, new: String): String? {
