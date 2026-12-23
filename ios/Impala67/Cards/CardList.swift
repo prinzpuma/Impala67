@@ -7,6 +7,35 @@ extension View {
     }
 }
 
+/// Eine Karte der Liste mit allem, was Suche, Filter und Sortierung brauchen. Einmal beim Laden im Hintergrund
+/// berechnet: Die Liste zeichnet bei jedem Buchstaben und jedem Antippen neu.
+struct CardRow: Identifiable, Sendable {
+    let card: CardInfo
+    let srs: LearnStats.Card?
+    /// Frage als eine Zeile ohne Markdown.
+    let line: String
+    let search: String
+    let due: Date?
+    /// Platz in alphabetischer Reihenfolge.
+    let rank: Int
+    var id: String { card.id }
+
+    static func rows(_ cards: [CardInfo], srs: [String: LearnStats.Card]) -> [CardRow] {
+        let lines = cards.map { markdownCardLine(markdown: $0.front).trimmingCharacters(in: .whitespacesAndNewlines) }
+        var ranks = [Int](repeating: 0, count: cards.count)
+        let sorted = lines.indices.sorted {
+            let r = lines[$0].localizedCompare(lines[$1])
+            return r == .orderedSame ? $0 < $1 : r == .orderedAscending
+        }
+        for (rank, index) in sorted.enumerated() { ranks[index] = rank }
+        return cards.indices.map { i in
+            let c = cards[i]
+            return CardRow(card: c, srs: srs[c.id], line: lines[i], search: (c.front + "\n" + c.back).lowercased(),
+                           due: Deck.date(c.due), rank: ranks[i])
+        }
+    }
+}
+
 /// „Zeigen“ im Filtermenü (`FILTERS` in anki-cards.js).
 enum CardFilter: CaseIterable {
     case all, due, new, hard, off
@@ -21,12 +50,13 @@ enum CardFilter: CaseIterable {
         }
     }
 
-    func matches(_ c: CardInfo, _ srs: LearnStats.Card?, now: Date) -> Bool {
+    func matches(_ row: CardRow, now: Date) -> Bool {
+        let c = row.card
         switch self {
         case .all: true
-        case .due: !c.suspended && c.stage != .new && (Deck.date(c.due).map { $0 <= now } ?? true)
+        case .due: !c.suspended && c.stage != .new && (row.due.map { $0 <= now } ?? true)
         case .new: !c.suspended && c.stage == .new
-        case .hard: (srs?.lapses ?? 0) >= 3 || c.leech
+        case .hard: (row.srs?.lapses ?? 0) >= 3 || c.leech
         case .off: c.suspended
         }
     }
@@ -45,23 +75,22 @@ enum CardSort: String, CaseIterable {
         }
     }
 
-    func apply(_ cards: [CardInfo], srs: [String: LearnStats.Card]) -> [CardInfo] {
-        func less(_ a: CardInfo, _ b: CardInfo) -> Bool? {
+    func apply(_ rows: [CardRow]) -> [CardRow] {
+        func less(_ a: CardRow, _ b: CardRow) -> Bool? {
             switch self {
             case .due:
-                return a.due == b.due ? nil : a.due < b.due
+                return a.card.due == b.card.due ? nil : a.card.due < b.card.due
             case .created:
-                return a.created == b.created ? nil : a.created > b.created
+                return a.card.created == b.card.created ? nil : a.card.created > b.card.created
             case .front:
-                let r = markdownCardLine(markdown: a.front).localizedCompare(markdownCardLine(markdown: b.front))
-                return r == .orderedSame ? nil : r == .orderedAscending
+                return a.rank == b.rank ? nil : a.rank < b.rank
             case .lapses:
-                let x = srs[a.id]?.lapses ?? 0, y = srs[b.id]?.lapses ?? 0
+                let x = a.srs?.lapses ?? 0, y = b.srs?.lapses ?? 0
                 return x == y ? nil : x > y
             }
         }
         // Stabil: Gleichstand behält die Reihenfolge des Kerns.
-        return cards.enumerated().sorted { l, r in
+        return rows.enumerated().sorted { l, r in
             less(l.element, r.element) ?? (l.offset < r.offset)
         }.map(\.element)
     }
@@ -69,15 +98,14 @@ enum CardSort: String, CaseIterable {
 
 /// Eine Zeile (`.kk-row`): Frage in einer Zeile, rechts der nächste Termin.
 struct CardListRow: View {
-    let card: CardInfo
+    let row: CardRow
     let selected: Bool
     let now: Date
     @AppStorage(AppDensity.key) private var density = AppDensity.standard.rawValue
 
     var body: some View {
-        let text = markdownCardLine(markdown: card.front).trimmingCharacters(in: .whitespacesAndNewlines)
         HStack(spacing: Space.s3) {
-            Text(text.isEmpty ? "(leer)" : text)
+            Text(row.line.isEmpty ? "(leer)" : row.line)
                 .font(Impala.readFont(size: TextSize.md))
                 .foregroundStyle(Impala.text)
                 .lineLimit(1)
@@ -93,9 +121,9 @@ struct CardListRow: View {
 
     /// Wann die Karte wieder kommt (`whenText`).
     private var when: String {
-        if card.suspended { return "ausgesetzt" }
-        if card.stage == .new { return "neu" }
-        guard let due = Deck.date(card.due), due > now else { return "heute" }
+        if row.card.suspended { return "ausgesetzt" }
+        if row.card.stage == .new { return "neu" }
+        guard let due = row.due, due > now else { return "heute" }
         let cal = Calendar.current
         let days = cal.dateComponents([.day], from: cal.startOfDay(for: now), to: cal.startOfDay(for: due)).day ?? 0
         return days <= 0 ? "später heute" : days == 1 ? "morgen" : "in \(days) Tagen"
