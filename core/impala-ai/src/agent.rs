@@ -150,7 +150,7 @@ pub struct AgentOutcome {
     pub page_context: Option<PageContextInfo>,
 }
 
-/// Zusammenfassung älterer Nachrichten; Fehler (außer Abbruch) lassen sie still weg.
+/// Zusammenfassung älterer Nachrichten; bei einem Fehler (außer Abbruch) gilt die bisherige weiter.
 async fn summarize(
     provider: &impl LlmProvider,
     overflow: &[ChatEntry],
@@ -174,7 +174,8 @@ async fn summarize(
             Ok(text)
         }
         Err(AiError::Aborted) => Err(AiError::Aborted),
-        Err(_) => Ok(String::new()),
+        // Die bisherige Zusammenfassung bleibt gültig; ohne sie vergäße die KI den ganzen Anfang des Gesprächs.
+        Err(_) => Ok(cached.unwrap_or_default()),
     }
 }
 

@@ -36,8 +36,6 @@ import {
 	openAnki,
 	rateAndReviewCard,
 	showStudyAnswer,
-	gradeStudyCard,
-	studySpaceOrEnter,
 	startNewChat,
 	createPageInNewTab,
 	syncComposer,
@@ -593,6 +591,4 @@ export const APP = {
 	setAnkiZen,
 	rateAndReviewCard,
 	showStudyAnswer,
-	gradeStudyCard,
-	studySpaceOrEnter,
 };

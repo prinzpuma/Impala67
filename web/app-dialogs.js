@@ -202,20 +202,6 @@ export function showStudyAnswer(cardId) {
 	return true;
 }
 
-export async function gradeStudyCard(grade) {
-	if (!inStudy() || !S.reviewShowBack) return false;
-	const c = S.cards[S.reviewCardId];
-	if (!c) return false;
-	await rateAndReviewCard(c.id, Math.max(1, Math.min(4, Number(grade) || 3)));
-	resetStudyCard(); // dispatch triggert den Render
-	return true;
-}
-
-export async function studySpaceOrEnter() {
-	if (!inStudy()) return false;
-	return S.reviewShowBack ? gradeStudyCard(3) : showStudyAnswer();
-}
-
 // Einheitlicher Einstieg für neue Chats (Sidebar, Home, „+ Tab“-Menü)
 export function startNewChat(opts = {}) {
 	saveCurrentChat();
