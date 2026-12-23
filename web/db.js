@@ -567,9 +567,17 @@ export const DB = (() => {
 	}
 
 	// Vecs (RAG-Embeddings): nicht Teil des Event-Logs, lokal neu berechenbar.
-	const putVec = (pageId, rec) => rw("vecs", (s) => s.put(rec, pageId));
+	// Jede Änderung geht an alle Suchindizes (rag-worker.js, auch in anderen Tabs): Sie lesen dann
+	// nur diesen Eintrag neu, statt regelmäßig alle Vektoren einzulesen.
+	let vecChannel = null;
+	function vecChanged(key) {
+		if (typeof BroadcastChannel === "undefined" || typeof window === "undefined") return;
+		vecChannel ??= new BroadcastChannel("impala67-vecs");
+		vecChannel.postMessage(key);
+	}
+	const putVec = (pageId, rec) => rw("vecs", (s) => s.put(rec, pageId)).then(() => vecChanged(pageId));
 	const getVec = (pageId) => ro("vecs", (s) => s.get(pageId));
-	const delVec = (pageId) => rw("vecs", (s) => s.delete(pageId));
+	const delVec = (pageId) => rw("vecs", (s) => s.delete(pageId)).then(() => vecChanged(pageId));
 	const allVecs = async () => Object.fromEntries(await dump("vecs"));
 
 	// Kompaktierungs-Regeln: compact-events.js. Untergrenze verhindert Wiedereinschleusen
@@ -881,7 +889,7 @@ export const DB = (() => {
 		const blobStore = t.objectStore("blobs");
 		const keysReq = blobStore.getAllKeys();
 		keysReq.onsuccess = () => { for (const k of keysReq.result) if (k !== "bgImage") blobStore.delete(k); };
-		return done(t);
+		return done(t).then(() => vecChanged(null));
 	}
 
 	return {

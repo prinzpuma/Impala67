@@ -33,7 +33,7 @@ export const RAG = (() => {
 					const msg = event.data || {}, pending = rankingPending.get(msg.id);
 					if (!pending) return;
 					rankingPending.delete(msg.id);
-					msg.type === "error" ? pending.reject(new Error(msg.error || "RAG-Worker-Fehler")) : pending.resolve(msg.hits || []);
+					msg.type === "error" ? pending.reject(new Error(msg.error || "RAG-Worker-Fehler")) : pending.resolve(msg.value);
 				});
 				rankingWorker.addEventListener("error", (error) => {
 					for (const pending of rankingPending.values()) pending.reject(new Error(error?.message || "RAG-Worker-Fehler"));
@@ -45,12 +45,28 @@ export const RAG = (() => {
 		}
 		return rankingWorker;
 	}
-	const invalidateRankingIndex = () => { dropMainIndex(); try { rankingWorker?.postMessage({ type: "invalidate" }); } catch {} };
-
-	// FIX: Beim Entfernen aus dem Index wurde der Speicher-Cache NICHT verworfen — bis zu 30 s
-	// lieferte die Suche danach weiter Treffer aus geleerten Seiten (Papierkorb wird zwar
-	// gefiltert, eine geleerte Seite nicht). Eine Ausgangstür statt zwei halber.
-	const dropIndex = async (pageId) => { await DB.delVec(pageId); invalidateRankingIndex(); };
+	// Anfrage an den Such-Worker; ohne Worker oder bei einem Fehler rechnet `fallback` im Hauptthread.
+	async function ask(msg, fallback) {
+		const worker = getRankingWorker();
+		if (worker) {
+			const id = "rank_" + (++rankingReqId) + "_" + Date.now();
+			try {
+				return await new Promise((resolve, reject) => {
+					const timer = setTimeout(() => {
+						rankingPending.delete(id);
+						reject(new Error("RAG-Worker antwortet nicht."));
+					}, 8000);
+					rankingPending.set(id, {
+						resolve: (value) => { clearTimeout(timer); resolve(value); },
+						reject: (error) => { clearTimeout(timer); reject(error); },
+					});
+					worker.postMessage({ ...msg, id });
+				});
+			} catch (error) { console.warn("RAG-Worker nicht verfügbar, verwende Hauptthread:", error); }
+		}
+		return fallback();
+	}
+	const dropIndex = async (pageId) => { await DB.delVec(pageId); dropMainIndex(); };
 
 	// Abschnitte (Rust-Kern): Überschriften beginnen neue, Nachbarn überlappen leicht, höchstens 80.
 	const chunk = (text) => CORE.ragChunk(text);
@@ -159,7 +175,7 @@ export const RAG = (() => {
 				return { text, vec, norm: norm(vec) };
 			}),
 		});
-		invalidateRankingIndex(); // Suche lädt beim nächsten Mal frisch
+		dropMainIndex(); // der Worker erfährt es von db.js
 		return { chunks: chunks.length, embedded: missing.length };
 	}
 
@@ -208,7 +224,7 @@ export const RAG = (() => {
 	// (Alt-Einträge ohne model-Feld werden dabei einmalig migriert).
 	async function reindexStale() {
 		if (!enabled()) return;
-		const vecs = await DB.allVecs();
+		const vecs = await ask({ type: "meta" }, () => DB.allVecs());
 		const model = embeddingModel(), providerId = embeddingProviderId();
 		for (const pg of Object.values(S.pages)) {
 			if (pg.trashed) continue;
@@ -218,8 +234,8 @@ export const RAG = (() => {
 	}
 
 	// Suche v2 (15. Juli):
-	// - Vektoren werden im Speicher gecacht (IndexedDB-Volllast nur noch alle 30 s
-	//   bzw. nach eigenem Re-Index) statt bei JEDER Suche.
+	// - Vektoren und Index bleiben im Worker geladen (rag-worker.js); nach einer Änderung
+	//   liest er nur den betroffenen Eintrag neu.
 	// - Query-Embeddings der letzten 20 Fragen werden wiederverwendet (Auto-RAG in
 	//   ai.js stellt oft ähnliche/identische Fragen erneut).
 	// - Vorberechnete Normen + reines Skalarprodukt statt kompletter Kosinus-Formel.
@@ -227,8 +243,8 @@ export const RAG = (() => {
 	//   eine einzige lange Seite alle Plätze belegt.
 	// - Chunks mit fremder Embedding-Dimension (Modellwechsel) werden übersprungen
 	//   statt falsche Scores zu liefern; reindexStale() ersetzt sie ohnehin.
-	// Rust-Index im Hauptthread (verwandte Seiten, Suche ohne Worker): bleibt bestehen, bis
-	// ein Re-Index, ein Herkunftswechsel oder 30 s ihn veralten lassen.
+	// Rust-Index im Hauptthread, nur falls es keinen Worker gibt: bleibt bestehen, bis ein
+	// Re-Index, ein Herkunftswechsel oder 30 s (Änderungen aus anderen Tabs) ihn veralten lassen.
 	let mainIndex = null, mainIndexAt = 0, mainIndexIdentity = "";
 	const queryCache = new Map();
 	function dropMainIndex() {
@@ -266,30 +282,16 @@ export const RAG = (() => {
 		const qv = await queryVec(query);
 		const model = embeddingModel(), providerId = embeddingProviderId();
 		const pages = pageFlags();
-		const worker = getRankingWorker();
-		if (worker) {
-			const id = "rank_" + (++rankingReqId) + "_" + Date.now();
-			try {
-				return await new Promise((resolve, reject) => {
-					const timer = setTimeout(() => {
-						rankingPending.delete(id);
-						reject(new Error("RAG-Worker antwortet nicht."));
-					}, 8000);
-					rankingPending.set(id, {
-						resolve: (value) => { clearTimeout(timer); resolve(value); },
-						reject: (error) => { clearTimeout(timer); reject(error); },
-					});
-					worker.postMessage({ type: "search", id, identity: providerId + "::" + model, query, qv, pages, model, providerId, k });
-				});
-			} catch (error) { console.warn("RAG-Worker nicht verfügbar, verwende Hauptthread:", error); }
-		}
-		return rankRag(await mainIndexCached(), { query, qv, pages, k });
+		return ask({ type: "search", identity: providerId + "::" + model, query, qv, pages, model, providerId, k },
+			async () => rankRag(await mainIndexCached(), { query, qv, pages, k }));
 	}
 
 	// Verwandte Seiten: Ähnlichkeit der Seitenvektoren (normierter Mittelwert der Chunks), ab 0,5.
 	async function related(pageId, k = 3) {
 		if (!enabled()) return [];
-		return relatedPages(await mainIndexCached(), pageFlags(), pageId, k);
+		const model = embeddingModel(), providerId = embeddingProviderId(), pages = pageFlags();
+		return ask({ type: "related", identity: providerId + "::" + model, pages, pageId, model, providerId, k },
+			async () => relatedPages(await mainIndexCached(), pages, pageId, k));
 	}
 
 	return { queuePage, reindexStale, search, enabled, related };

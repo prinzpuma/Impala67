@@ -6,14 +6,14 @@
 // bevor die KI-Anfrage überhaupt losging. Deshalb erst bei Bedarf laden.
 const rankingReady = import("./rag-ranking.js");
 
-let dbPromise = null, vecCacheAt = 0, vecCacheIdentity = "";
+let dbPromise = null;
 
 function openDb() {
 	dbPromise ??= new Promise((resolve, reject) => {
 		const req = indexedDB.open("impala67");
 		req.onsuccess = () => {
 			const db = req.result;
-			db.onversionchange = () => { db.close(); dbPromise = null; dropIndex(); };
+			db.onversionchange = () => { db.close(); dbPromise = null; forgetAll(); };
 			resolve(db);
 		};
 		req.onerror = () => reject(req.error);
@@ -21,42 +21,76 @@ function openDb() {
 	return dbPromise;
 }
 
-// Der Rust-Index bleibt zwischen Anfragen bestehen; neu gebaut nach eigenem Re-Index
-// (invalidate), Herkunftswechsel oder nach 30 s (Änderungen aus anderen Tabs und vom Sync).
-let built = null;
+// Vektoren (pageId → Eintrag) bleiben geladen; db.js meldet jede Änderung über den Kanal, dann wird
+// nur dieser Eintrag nachgelesen. Meldung `null` = alles verwerfen (Speicher geleert).
+let rows = null, built = null, builtIdentity = "";
+const changed = new Set();
 function dropIndex() {
 	built?.index.free();
 	built = null;
 }
+function forgetAll() {
+	rows = null;
+	changed.clear();
+	dropIndex();
+}
+new BroadcastChannel("impala67-vecs").onmessage = ({ data }) => {
+	if (data === null) forgetAll();
+	else changed.add(data);
+};
+
+const result = (req) => new Promise((resolve, reject) => {
+	req.onsuccess = () => resolve(req.result);
+	req.onerror = () => reject(req.error);
+});
+
+async function currentRows() {
+	if (rows && !changed.size) return rows;
+	const db = await openDb();
+	// Vor dem Lesen leeren: Was währenddessen dazukommt, bleibt für das nächste Mal vorgemerkt.
+	const keys = [...changed];
+	changed.clear();
+	const store = db.transaction("vecs").objectStore("vecs");
+	if (!rows) {
+		const [ids, values] = await Promise.all([result(store.getAllKeys()), result(store.getAll())]);
+		rows = new Map(ids.map((id, i) => [id, values[i]]));
+	} else {
+		const values = await Promise.all(keys.map((key) => result(store.get(key))));
+		keys.forEach((key, i) => (values[i] ? rows?.set(key, values[i]) : rows?.delete(key)));
+	}
+	dropIndex();
+	return rows;
+}
 
 async function loadIndex(msg) {
-	if (built && vecCacheIdentity === msg.identity && Date.now() - vecCacheAt <= 30000) return built;
 	const { buildRagIndex } = await rankingReady;
-	const db = await openDb();
-	const rows = await new Promise((resolve, reject) => {
-		const store = db.transaction("vecs").objectStore("vecs");
-		const keysReq = store.getAllKeys(), valuesReq = store.getAll();
-		let keys = null, values = null;
-		const done = () => { if (keys && values) resolve(keys.map((key, i) => [key, values[i]])); };
-		keysReq.onsuccess = () => { keys = keysReq.result; done(); };
-		valuesReq.onsuccess = () => { values = valuesReq.result; done(); };
-		keysReq.onerror = valuesReq.onerror = () => reject(keysReq.error || valuesReq.error);
-	});
+	const current = await currentRows();
+	if (built && builtIdentity === msg.identity) return built;
 	dropIndex();
-	built = buildRagIndex(Object.fromEntries(rows), msg.model, msg.providerId);
-	vecCacheAt = Date.now();
-	vecCacheIdentity = msg.identity;
+	built = buildRagIndex(Object.fromEntries(current), msg.model, msg.providerId);
+	builtIdentity = msg.identity;
 	return built;
 }
 
-self.addEventListener("message", async (event) => {
-	const msg = event.data || {};
-	if (msg.type === "invalidate") { dropIndex(); return; }
-	if (msg.type !== "search" || !msg.id) return;
-	try {
-		const { rankRag } = await rankingReady;
-		self.postMessage({ type: "result", id: msg.id, hits: rankRag(await loadIndex(msg), msg) });
-	} catch (error) {
-		self.postMessage({ type: "error", id: msg.id, error: String(error?.message || error) });
-	}
+// Stand je Seite ohne Texte und Vektoren (rag.js reindexStale).
+const metaOf = (all) => Object.fromEntries([...all].map(([id, rec]) => [id, { updated: rec?.updated, model: rec?.model, providerId: rec?.providerId }]));
+
+const JOBS = {
+	search: async (msg) => (await rankingReady).rankRag(await loadIndex(msg), msg),
+	related: async (msg) => (await rankingReady).relatedPages(await loadIndex(msg), msg.pages, msg.pageId, msg.k),
+	meta: async () => metaOf(await currentRows()),
+};
+
+// Nacheinander: Zwei Anfragen gleichzeitig würden sonst beide alles lesen und den Index doppelt bauen.
+let running = Promise.resolve();
+self.addEventListener("message", ({ data: msg }) => {
+	const job = JOBS[msg?.type];
+	if (!job || !msg.id) return;
+	running = running.then(async () => {
+		try {
+			self.postMessage({ type: "result", id: msg.id, value: await job(msg) });
+		} catch (error) {
+			self.postMessage({ type: "error", id: msg.id, error: String(error?.message || error) });
+		}
+	});
 });
