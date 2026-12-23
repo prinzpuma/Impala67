@@ -279,12 +279,9 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
         // Konflikterkennung abschalten.
         let uploaded_seq = st.uploaded_seq.unwrap_or(0).min(self.store.max_seq().await?);
         let backup = self.options.mode == DriveMode::Backup;
-        // Lokaler Log kürzer als gemerkt (z. B. Daten gelöscht): „Schon bekannt“ gilt nicht mehr, sonst
-        // ersetzte das Verdichten das Backup durch den leeren Stand.
-        if backup && st.uploaded_seq.is_some_and(|s| s > uploaded_seq) {
-            st.snapshot_stamp = None;
-            st.known_deltas.clear();
-        }
+        // Lokaler Log kürzer als gemerkt oder Seiten hier gelöscht: „Schon bekannt“ gilt nicht mehr, sonst
+        // ersetzte das Verdichten das Backup durch den kleineren Stand.
+        let trust_known = !st.log_reset && st.uploaded_seq.is_none_or(|s| s <= uploaded_seq);
         // Erster Durchgang dieses Geräts mit Drive: nie etwas gesichert oder gelesen.
         let first = st.uploaded_seq.is_none() && st.snapshot_stamp.is_none() && st.known_deltas.is_empty();
         // Erster Durchgang ohne Cloudflare-Schlüssel: Wiederherstellung (samt Schlüssel). Mit
@@ -334,7 +331,7 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
                 // liest das Gerät fremde Deltas nicht ein – verdichtet wird dann nur, wenn es trotzdem
                 // alles kennt (über Cloudflare), sonst gingen Änderungen im Backup verloren.
                 if !backup
-                    || (delta_count >= self.recheck_at_deltas && self.knows_all(&mut st, &files, on_phase).await?)
+                    || (delta_count >= self.recheck_at_deltas && self.knows_all(&mut st, &files, trust_known, on_phase).await?)
                 {
                     self.recheck_at_deltas = 0;
                     on_phase(Phase::Compact);
@@ -770,11 +767,16 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
         &mut self,
         st: &mut DriveState,
         files: &[DriveFile],
+        trust_known: bool,
         on_phase: &mut dyn FnMut(Phase),
     ) -> Result<bool, DriveError> {
         // Deltas zuerst: Sie sind klein, und meist scheitert es schon an einem von ihnen.
-        let snapshot = newest_snapshot(files).filter(|f| st.snapshot_stamp.as_ref() != Some(&f.stamp()));
-        let wanted: Vec<&DriveFile> = unseen_deltas(files, st).into_iter().chain(snapshot).collect();
+        let wanted: Vec<&DriveFile> = if trust_known {
+            let snapshot = newest_snapshot(files).filter(|f| st.snapshot_stamp.as_ref() != Some(&f.stamp()));
+            unseen_deltas(files, st).into_iter().chain(snapshot).collect()
+        } else {
+            files.iter().filter(|f| f.kind() == FileKind::Delta).chain(newest_snapshot(files)).collect()
+        };
         for (i, &file) in wanted.iter().enumerate() {
             on_phase(Phase::Fetch { done: i, total: wanted.len() });
             let res = self.download_raw(file).await?;

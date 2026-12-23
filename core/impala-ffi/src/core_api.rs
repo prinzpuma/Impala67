@@ -287,6 +287,7 @@ impl ImpalaCore {
     /// Einstellungen, Chats und Karteikarten bleiben. Ein lokaler Neuanfang, kein Sync-Reset.
     pub fn clear_pages(&self) -> Result<(), CoreError> {
         let mut inner = self.lock();
+        inner.mark_drive_log_reset().map_err(|e| CoreError::Storage { reason: e.0 })?;
         inner.storage.clear_pages()?;
         inner.reload()?;
         Ok(())

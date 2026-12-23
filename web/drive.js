@@ -407,7 +407,7 @@ export const DRIVE = (() => {
 		if (!force && isEditing()) { scheduleAutoSync(reason); return null; }
 		if (syncInFlight) { // laufender manueller Sync behält seinen eigenen UI-Flow
 			// Die Änderung kam vielleicht nach dem Einlesen: danach erneut sichern.
-			if (reason === "change") scheduleAutoSync(reason);
+			if (reason === "change") syncInFlight.catch(() => {}).then(() => scheduleAutoSync(reason));
 			return null;
 		}
 		try {

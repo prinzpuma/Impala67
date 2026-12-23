@@ -471,6 +471,17 @@ fn backup_mode_compacts_own_deltas_after_local_compaction() {
         assert!(!sync(&mut a).compacted);
     }
     a.store_mut().storage.apply(vec![Write::DeleteEvent(1), Write::DeleteEvent(2)]).unwrap();
+    // Seiten hier gelöscht: Das Backup behält alles.
+    let mark = |v: Option<&str>| Write::SetMeta(impala_drive::state::KEY_LOG_RESET.into(), v.map(Into::into));
+    a.store_mut().storage.apply(vec![mark(Some("1"))]).unwrap();
+    assert!(sync(&mut a).compaction_deferred);
+    a.store_mut().storage.apply(vec![mark(None)]).unwrap();
+    // Aufgeschoben: erst mit weiteren Deltas wieder prüfen.
+    assert!(sync(&mut a).compaction_deferred);
+    for i in 0..10 {
+        add_event(&mut a, &format!("n{i}"), "pageUpdate", json!({"id": "p", "patch": {"content": i}}));
+        sync(&mut a);
+    }
     let before = drive.lock().unwrap().log.len();
     let r = sync(&mut a);
     assert!(r.compacted && !r.compaction_deferred);
