@@ -492,7 +492,9 @@ private struct NoteImage: View {
     let alt: String
     let src: String
     @Environment(ImpalaStore.self) private var store
-    @State private var image: UIImage?
+    @State private var loaded: (src: String, image: UIImage)?
+    /// Neues Ziel: nicht weiter das alte Bild zeigen.
+    private var image: UIImage? { loaded?.src == src ? loaded?.image : nil }
 
     var body: some View {
         Group {
@@ -512,14 +514,15 @@ private struct NoteImage: View {
             }
         }
         .padding(.vertical, 6)
-        .task(id: src) {
-            image = nil  // neues Ziel: nicht weiter das alte Bild zeigen
-            guard let id = blobId(src) else { return }
-            let core = store.core
-            image = await Task.detached {
+        // Fehlt das Bild noch (Sync lädt es nach der Notiz), bei jeder fremden Änderung erneut versuchen.
+        .task(id: "\(src)|\(image == nil ? store.remoteRevision : -1)") {
+            guard image == nil, let id = blobId(src) else { return }
+            let core = store.core, src = src
+            let img = await Task.detached { () -> UIImage? in
                 guard let file = attempt("file", { try core.file(id: id) }) ?? nil else { return nil }
                 return UIImage(data: file.bytes)?.preparingThumbnail(of: CGSize(width: 1600, height: 1600))
             }.value
+            if let img, !Task.isCancelled { loaded = (src: src, image: img) }
         }
     }
 

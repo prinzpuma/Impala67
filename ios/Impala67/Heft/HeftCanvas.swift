@@ -128,7 +128,7 @@ struct HeftCanvas: UIViewRepresentable {
         let eraser = HeftEraseLayer()
         let shapes = HeftShapeLayer()
         let inline = HeftInlineText()
-        var inlineEdit: (textId: String?, page: String, origin: CGPoint)?
+        var inlineEdit: (textId: String?, page: String, origin: CGPoint, width: CGFloat)?
         let textTap = UITapGestureRecognizer()
         var panDefaults: (types: [NSNumber], min: Int)?
         var lassoSeeds: Set<UInt32> = []

@@ -13,19 +13,25 @@ final class Dictation {
     var error: String?
     @ObservationIgnored var onFinal: ((String) -> Void)?
 
+    /// Wartet auf die Erlaubnis; ein zweites Tippen bricht ab, statt eine zweite Aufnahme zu starten.
+    @ObservationIgnored private var starting = false
     @ObservationIgnored private let engine = AVAudioEngine()
     @ObservationIgnored private var request: SFSpeechAudioBufferRecognitionRequest?
     @ObservationIgnored private var task: SFSpeechRecognitionTask?
     @ObservationIgnored private let recognizer = SFSpeechRecognizer(locale: Locale(identifier: "de-DE"))
 
     func toggle() {
-        if listening { stop() } else { start() }
+        if listening || starting { stop() } else { start() }
     }
 
     func start() {
-        guard !listening else { return }
+        guard !listening, !starting else { return }
+        starting = true
         Task {
-            guard await Self.authorize() else {
+            let allowed = await Self.authorize()
+            guard starting else { return }
+            starting = false
+            guard allowed else {
                 error = "Mikrofon oder Spracherkennung nicht erlaubt (Einstellungen → Impala67)."
                 return
             }
@@ -35,6 +41,7 @@ final class Dictation {
 
     /// Aufnahme beenden; das Endergebnis kommt danach über die Erkennung.
     func stop() {
+        starting = false
         guard listening else { return }
         engine.stop()
         engine.inputNode.removeTap(onBus: 0)

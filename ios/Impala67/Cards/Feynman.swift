@@ -78,6 +78,11 @@ struct FeynmanInput: View {
                 text = base.isEmpty ? said : base + " " + said
             }
         }
+        .onDisappear {
+            // Sonst liefe das Mikrofon weiter und der späte Text landete in der Erklärung der nächsten Karte.
+            dictation.onFinal = nil
+            dictation.stop()
+        }
         .alert("Diktat", isPresented: Binding(get: { dictation.error != nil }, set: { if !$0 { dictation.error = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(dictation.error ?? "") }

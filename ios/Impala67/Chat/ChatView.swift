@@ -272,7 +272,7 @@ private struct Composer: View {
     }
 
     private func submit() {
-        if dictation.listening { dictation.stop() }
+        dictation.stop()
         guard !chat.running, !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         chat.send(input, activePageId: activePageId)
         input = ""

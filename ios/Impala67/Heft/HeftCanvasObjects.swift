@@ -163,10 +163,13 @@ extension HeftCanvas.Coordinator {
         return loaded[page]?.texts.first { $0.id == id }
     }
 
-    func setText(_ id: String, to text: String) {
-        guard let page = objectPage[id], var t = self.text(id) else { return }
+    /// `onPage`: Seite des offenen Textfelds. Ist sie inzwischen weggescrollt, liest der Kern das Feld.
+    func setText(_ id: String, to text: String, onPage: String? = nil) {
+        guard let page = onPage ?? objectPage[id],
+              var t = self.text(id) ?? attempt("heftPage", { try core.heftPage(pageId: pageId, heftPageId: page) })?.texts.first(where: { $0.id == id }),
+              t.text != text else { return }
         if text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            removeText(id)
+            removeText(id, onPage: page)
             return
         }
         t.text = text
@@ -176,8 +179,8 @@ extension HeftCanvas.Coordinator {
         load([page], force: true)
     }
 
-    func removeText(_ id: String) {
-        guard let page = objectPage[id] else { return }
+    func removeText(_ id: String, onPage: String? = nil) {
+        guard let page = onPage ?? objectPage[id] else { return }
         if attempt("heftRemoveTexts", { try core.heftRemoveTexts(pageId: pageId, heftPageId: page, ids: [id]) }) != nil {
             refreshUndoState()
         }
@@ -243,7 +246,7 @@ extension HeftCanvas.Coordinator {
     func beginInline(textId: String?, page: String, at p: CGPoint, text: String, width: CGFloat, size: CGFloat, color: String) {
         guard let canvas else { return }
         endInline()
-        inlineEdit = (textId: textId, page: page, origin: p)
+        inlineEdit = (textId: textId, page: page, origin: p, width: width)
         texts.hiddenId = textId
         let o = origin(of: page)
         inline.begin(text: text, origin: CGPoint(x: p.x + o.x, y: p.y + o.y), width: width, size: size,
@@ -264,11 +267,11 @@ extension HeftCanvas.Coordinator {
         texts.hiddenId = nil
         let empty = text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         if let id = edit.textId {
-            if self.text(id)?.text != text { setText(id, to: text) }
+            setText(id, to: text, onPage: edit.page)
         } else if !empty {
             if attempt("heftAddText", {
                 try core.heftAddText(pageId: pageId, heftPageId: edit.page, text: text,
-                                     x: Double(edit.origin.x), y: Double(edit.origin.y), w: 400,
+                                     x: Double(edit.origin.x), y: Double(edit.origin.y), w: Double(edit.width),
                                      color: currentTextColor, size: 30)
             }) != nil { refreshUndoState() }
             load([edit.page], force: true)
