@@ -123,11 +123,11 @@ final class NoteModel {
     }
 
     /// Markdown ohne Seite anzeigen (Vorder-/Rückseite einer Lernkarte über `MarkdownView`).
-    init(core: ImpalaCore, markdown: String) {
+    init(core: ImpalaCore, blocks: [MdBlock]) {
         self.core = core
         pageId = ""
         readOnly = true
-        blocks = markdownToBlocks(markdown: markdown)
+        self.blocks = blocks
     }
 
     // MARK: Laden und Speichern

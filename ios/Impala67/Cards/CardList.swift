@@ -53,7 +53,7 @@ enum CardSort: String, CaseIterable {
             case .created:
                 return a.created == b.created ? nil : a.created > b.created
             case .front:
-                let r = markdownPlainText(markdown: a.front).localizedCompare(markdownPlainText(markdown: b.front))
+                let r = markdownCardLine(markdown: a.front).localizedCompare(markdownCardLine(markdown: b.front))
                 return r == .orderedSame ? nil : r == .orderedAscending
             case .lapses:
                 let x = srs[a.id]?.lapses ?? 0, y = srs[b.id]?.lapses ?? 0
@@ -75,7 +75,7 @@ struct CardListRow: View {
     @AppStorage(AppDensity.key) private var density = AppDensity.standard.rawValue
 
     var body: some View {
-        let text = markdownPlainText(markdown: card.front).trimmingCharacters(in: .whitespacesAndNewlines)
+        let text = markdownCardLine(markdown: card.front).trimmingCharacters(in: .whitespacesAndNewlines)
         HStack(spacing: Space.s3) {
             Text(text.isEmpty ? "(leer)" : text)
                 .font(Impala.readFont(size: TextSize.md))

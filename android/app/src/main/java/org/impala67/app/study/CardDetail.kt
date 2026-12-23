@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.impala67.app.R
+import org.impala67.app.core.ImpalaStore
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Literata
 import org.impala67.app.ui.theme.Space
@@ -41,13 +42,13 @@ private fun factsText(b: BrowserCard): String {
 
 /** Gewählte Karte (`.kk-det`): Frage, Antwort, Lernstand und Aktionen. */
 @Composable
-fun CardDetail(b: BrowserCard, onEdit: () -> Unit, onSuspend: () -> Unit, onTrash: () -> Unit, modifier: Modifier = Modifier) {
+fun CardDetail(store: ImpalaStore, b: BrowserCard, onEdit: () -> Unit, onSuspend: () -> Unit, onTrash: () -> Unit, modifier: Modifier = Modifier) {
     val c = Impala.colors
     Column(modifier) {
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(Space.s6), verticalArrangement = Arrangement.spacedBy(Space.s4)) {
-            CardContent(b.card.front, style = TextStyle(fontFamily = Literata, fontSize = 21.sp, lineHeight = 29.sp, fontWeight = FontWeight.SemiBold))
+            CardContent(b.card.front, store, style = TextStyle(fontFamily = Literata, fontSize = 21.sp, lineHeight = 29.sp, fontWeight = FontWeight.SemiBold))
             HorizontalDivider(color = c.edgeSoft)
-            CardContent(b.card.back, style = TextStyle(fontFamily = Literata, fontSize = 16.sp, lineHeight = 25.sp))
+            CardContent(b.card.back, store, style = TextStyle(fontFamily = Literata, fontSize = 16.sp, lineHeight = 25.sp))
         }
         Row(Modifier.fillMaxWidth().padding(start = Space.s6, end = Space.s2, bottom = Space.s2), verticalAlignment = Alignment.CenterVertically) {
             Text(factsText(b), Modifier.weight(1f), fontSize = TextSize.sm, color = c.text2)

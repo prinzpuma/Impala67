@@ -75,14 +75,14 @@ internal fun ComplexBlock(block: MdBlock, ctx: ReadContext) {
                 is MdBlockKind.Image -> ImageBlock(k, ctx.store)
                 is MdBlockKind.Heft -> LinkCard(R.drawable.ic_i_notebook, "Heft") { ctx.onOpenPage?.invoke(k.heftId) }
                 is MdBlockKind.File -> FileBlock(k, ctx.store)
-                is MdBlockKind.Math -> RichBlock(RichKind.Math, k.text, Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                is MdBlockKind.Math -> RichBlock(RichKind.Math, k.text, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), fontPx = MATH_PX * ctx.scale)
                 is MdBlockKind.Table -> ctx.onTableEdit?.let { edit -> TableEditor(block.id, k.rows) { edit(block.id, it) } } ?: TableBlock(k.rows, ctx)
                 is MdBlockKind.Callout -> CalloutBlock(k, ctx)
                 is MdBlockKind.Toggle -> ToggleBlock(block.id, k, ctx)
                 is MdBlockKind.Columns -> Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     k.columns.forEach { col -> BlockList(col, ctx.forChildren(), Modifier.weight(1f)) }
                 }
-                is MdBlockKind.Other -> Text(k.text, Modifier.padding(3.dp), color = c.text, fontSize = 16.sp, lineHeight = 25.sp)
+                is MdBlockKind.Other -> Text(k.text, Modifier.padding(3.dp), color = c.text, fontSize = 16.sp * ctx.scale, lineHeight = 25.sp * ctx.scale)
                 else -> Unit
             }
         }
@@ -204,7 +204,7 @@ private fun ToggleBlock(id: String, k: MdBlockKind.Toggle, ctx: ReadContext) {
                 Icon(painterResource(R.drawable.ic_i_chevron_right), if (open) "Zuklappen" else "Aufklappen", Modifier.size(16.dp).rotate(if (open) 90f else 0f), tint = c.text2)
             }
             val styled = remember(styler, k.summary) { styler.build(k.summary) }
-            MathText(styled, Modifier.weight(1f), style = TextStyle(color = c.text, fontSize = 16.sp, lineHeight = 25.sp))
+            MathText(styled, Modifier.weight(1f), style = TextStyle(color = c.text, fontSize = 16.sp * ctx.scale, lineHeight = 25.sp * ctx.scale))
         }
         AnimatedVisibility(open) {
             BlockList(k.children, ctx.forChildren(), Modifier.padding(start = 24.dp))

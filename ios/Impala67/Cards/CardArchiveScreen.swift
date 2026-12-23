@@ -177,7 +177,7 @@ struct CardArchiveScreen: View {
     }
 
     private func plain(_ md: String, _ empty: String) -> String {
-        let t = markdownPlainText(markdown: md).trimmingCharacters(in: .whitespacesAndNewlines)
+        let t = markdownCardLine(markdown: md).trimmingCharacters(in: .whitespacesAndNewlines)
         return t.isEmpty ? empty : t
     }
 }

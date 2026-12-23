@@ -90,7 +90,7 @@ fun StatsScreen(store: ImpalaStore, prefs: DevicePrefs, deck: String?, onToast: 
             if (d.hard.isNotEmpty()) {
                 Section("Schwierigste Karten", "Am häufigsten vergessen. Ein Klick öffnet die Karte zum Bearbeiten.")
                 d.hard.forEach { card ->
-                    val front = uniffi.impala_ffi.clozePlain(card.front)
+                    val front = uniffi.impala_ffi.markdownCardLine(uniffi.impala_ffi.clozePlain(card.front))
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(front.ifEmpty { "Ohne Vorderseite" }, color = c.text, fontSize = TextSize.sm, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -44,15 +44,18 @@ private const val KATEX_JS_SRI = "sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY
 private const val MERMAID_JS = "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js"
 private const val MERMAID_JS_SRI = "sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2"
 
+/** Schriftgröße der Formeln neben Notiztext (CSS-Pixel; die WebView rechnet die Systemschriftgröße selbst ein). */
+internal const val MATH_PX = 16f
+
 /**
  * Formel, Mermaid oder SVG als Grafik. Die WebView nimmt keine Berührungen an, damit ein Tipp wie bei
  * jedem Block die Bearbeitung öffnet. [debounceMs] verzögert das Neuzeichnen beim Tippen (Live-Vorschau).
  */
 @Composable
-internal fun RichBlock(kind: RichKind, source: String, modifier: Modifier = Modifier, debounceMs: Long = 0) {
+internal fun RichBlock(kind: RichKind, source: String, modifier: Modifier = Modifier, debounceMs: Long = 0, fontPx: Float = MATH_PX) {
     val c = Impala.colors
     val shown by produceState(source, source) { if (debounceMs > 0) delay(debounceMs); value = source }
-    val html = remember(kind, shown, c.text, c.text2, c.isDark) { richHtml(kind, shown, c.text, c.text2, c.isDark) }
+    val html = remember(kind, shown, fontPx, c.text, c.text2, c.isDark) { richHtml(kind, shown, fontPx, c.text, c.text2, c.isDark) }
     var heightDp by remember { mutableFloatStateOf(if (kind == RichKind.Math) 56f else 120f) }
     AndroidView(
         factory = { ctx -> PassiveWebView(ctx) { _, h -> heightDp = h } },
@@ -64,9 +67,9 @@ internal fun RichBlock(kind: RichKind, source: String, modifier: Modifier = Modi
 
 /** Inline-Formel `$…$` im Fließtext; meldet ihre Größe (dp), damit der Platzhalter im Text passt. */
 @Composable
-internal fun InlineMathView(source: String, onSize: (Float, Float) -> Unit, modifier: Modifier = Modifier) {
+internal fun InlineMathView(source: String, fontPx: Int, onSize: (Float, Float) -> Unit, modifier: Modifier = Modifier) {
     val c = Impala.colors
-    val html = remember(source, c.text, c.text2, c.isDark) { richHtml(RichKind.InlineMath, source, c.text, c.text2, c.isDark) }
+    val html = remember(source, fontPx, c.text, c.text2, c.isDark) { richHtml(RichKind.InlineMath, source, fontPx.toFloat(), c.text, c.text2, c.isDark) }
     AndroidView(
         factory = { ctx -> PassiveWebView(ctx, onSize) },
         update = { it.show(html) },
@@ -109,9 +112,18 @@ private class PassiveWebView(context: Context, onSize: (Float, Float) -> Unit) :
     override fun dispatchTouchEvent(event: MotionEvent?) = false
 }
 
+// Zu breite Formeln kleiner setzen: Die WebView nimmt keine Berührungen an, waagerecht schieben geht nicht.
+private const val FIT_WIDTH = """
+  out.style.fontSize = "";
+  if (out.scrollWidth > out.clientWidth && out.clientWidth > 0) {
+    var px = parseFloat(getComputedStyle(out).fontSize);
+    out.style.fontSize = Math.max(9, px * out.clientWidth / out.scrollWidth * 0.98) + "px";
+  }
+"""
+
 private fun css(c: Color) = String.format("#%06X", c.toArgb() and 0xFFFFFF)
 
-private fun richHtml(kind: RichKind, source: String, text: Color, text2: Color, dark: Boolean): String {
+private fun richHtml(kind: RichKind, source: String, fontPx: Float, text: Color, text2: Color, dark: Boolean): String {
     val src = JSONObject.quote(source) // maskiert auch „</“, das Skript kann nicht vorzeitig enden
     val head = when (kind) {
         RichKind.Math, RichKind.InlineMath -> """<link rel="stylesheet" href="$KATEX_CSS" integrity="$KATEX_CSS_SRI" crossorigin="anonymous">
@@ -144,9 +156,9 @@ var img = new Image(); img.onload = done; img.onerror = function () { fail("Kein
 img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(s); out.appendChild(img);"""
     }
     val outCss = if (kind == RichKind.InlineMath) {
-        "#out { display: inline-block; white-space: nowrap; font-size: 16px; line-height: 1.2; }\n.katex { font-size: 1.05em; }"
+        "#out { display: inline-block; white-space: nowrap; font-size: ${fontPx}px; line-height: 1.2; }\n.katex { font-size: 1.05em; }"
     } else {
-        "#out { padding: 6px 0; text-align: center; overflow-x: auto; }\n.katex { font-size: 1.15em; }"
+        "#out { padding: 6px 0; text-align: center; overflow-x: auto; font-size: ${fontPx}px; }\n.katex { font-size: 1.15em; }"
     }
     return """<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -159,7 +171,7 @@ pre { white-space: pre-wrap; text-align: left; font-size: 13px; margin: 4px 0 0;
 </style>$head</head><body><div id="out"></div><script>
 var SRC = $src, out = document.getElementById("out");
 function done() {
-  var r = out.getBoundingClientRect();
+${if (kind == RichKind.Math) FIT_WIDTH else ""}  var r = out.getBoundingClientRect();
   // Blockinhalt: Unterkante von #out (overflow → eigener Formatierungskontext, Ränder inklusive).
   // scrollHeight des Dokuments wuchs mit der WebView mit und schrumpfte nie wieder.
   Impala.size(Math.ceil(r.width), Math.ceil(${if (kind == RichKind.InlineMath) "r.height" else "r.bottom"}));

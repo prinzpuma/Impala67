@@ -202,6 +202,14 @@ pub fn markdown_to_blocks(markdown: String) -> Vec<MdBlock> {
     md_blocks(impala_markdown::parse(&markdown, &mut new_id))
 }
 
+/// Seite einer Karteikarte in Blöcke (nur Anzeige): Bilder, `$$…$$` und einfaches HTML mitten im Satz
+/// werden wie in der PWA dargestellt.
+#[uniffi::export]
+pub fn markdown_to_card_blocks(markdown: String) -> Vec<MdBlock> {
+    let mut new_id = || uuid::Uuid::new_v4().to_string();
+    md_blocks(impala_markdown::card_blocks(&markdown, &mut new_id))
+}
+
 /// Blöcke zurück in Markdown (Block-IDs gehen dabei verloren).
 #[uniffi::export]
 pub fn blocks_to_markdown(blocks: Vec<MdBlock>) -> String {
@@ -229,6 +237,12 @@ pub fn markdown_excerpt(title: String, content: String) -> Vec<String> {
 #[uniffi::export]
 pub fn markdown_card_text(markdown: String) -> String {
     impala_markdown::card_text(&markdown)
+}
+
+/// Seite einer Karteikarte als eine lesbare Zeile (Listen, Suche): Formeln als Text, Bilder mit Namen.
+#[uniffi::export]
+pub fn markdown_card_line(markdown: String) -> String {
+    impala_markdown::card_line(&markdown)
 }
 
 /// Erster Fließtext-Absatz, höchstens 180 Zeichen (Tagesartikel).

@@ -105,7 +105,7 @@ fun ReviewScreen(store: ImpalaStore, deck: String?, onExit: () -> Unit, modifier
             }
         } else {
             StudySheet(
-                card, s.showBack,
+                store, card, s.showBack,
                 Modifier.weight(1f).fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s2)
                     .widthIn(max = 760.dp).align(Alignment.CenterHorizontally),
             ) {
@@ -146,7 +146,7 @@ private fun modeText(feynman: Boolean, s: ReviewState?): String? = when (s?.prac
 
 /** Die große Karte: Frage mittig; nach dem Aufdecken darunter die Antwort. Nur die Karte scrollt. */
 @Composable
-private fun StudySheet(card: CardInfo, showBack: Boolean, modifier: Modifier, extra: @Composable () -> Unit) {
+private fun StudySheet(store: ImpalaStore, card: CardInfo, showBack: Boolean, modifier: Modifier, extra: @Composable () -> Unit) {
     val c = Impala.colors
     BoxWithConstraints(modifier.clip(RoundedCornerShape(24.dp)).background(c.text.copy(alpha = 0.05f))) {
         val narrow = maxWidth < 560.dp
@@ -156,10 +156,10 @@ private fun StudySheet(card: CardInfo, showBack: Boolean, modifier: Modifier, ex
             verticalArrangement = Arrangement.spacedBy(Space.s6, if (showBack) Alignment.Top else Alignment.CenterVertically),
         ) {
             val front = if (narrow) 24.sp else 29.sp
-            CardContent(card.front, style = TextStyle(fontFamily = Literata, fontSize = front, lineHeight = front * 1.35f))
+            CardContent(card.front, store, style = TextStyle(fontFamily = Literata, fontSize = front, lineHeight = front * 1.35f))
             if (showBack) {
                 HorizontalDivider(color = c.edgeSoft)
-                CardContent(card.back, style = TextStyle(fontFamily = Literata, fontSize = if (narrow) 18.sp else 19.sp, lineHeight = 29.sp))
+                CardContent(card.back, store, style = TextStyle(fontFamily = Literata, fontSize = if (narrow) 18.sp else 19.sp, lineHeight = 29.sp))
             }
             extra()
         }

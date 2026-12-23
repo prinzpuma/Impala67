@@ -2,23 +2,14 @@ package org.impala67.app.study
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.Text
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
-import org.impala67.app.ui.theme.Impala
+import org.impala67.app.core.ImpalaStore
+import org.impala67.app.editor.CardMarkdown
 import uniffi.impala_ffi.CoreException
-import uniffi.impala_ffi.MdInlineKind
-import uniffi.impala_ffi.mdInlineRuns
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -69,37 +60,9 @@ fun formatTime(iso: String): String = runCatching {
     DateTimeFormatter.ofPattern("HH:mm").format(Instant.parse(iso).atZone(ZoneId.systemDefault()))
 }.getOrDefault("")
 
-private val IMAGE = Regex("""!\[[^\]]*]\([^)]*\)""")
-private val TAGS = Regex("""<[^>]+>""")
-
-/** Läufe aus dem Kern (`mdInlineRuns`); Marker entfallen, Markierungen/Farben als Hintergrund. */
-private fun AnnotatedString.Builder.inline(text: String, mark: Color, code: Color) {
-    for (run in mdInlineRuns(text)) {
-        if (run.kind == MdInlineKind.MARKER) continue
-        val st = run.style
-        var style = SpanStyle()
-        if (st.bold) style = style.merge(SpanStyle(fontWeight = FontWeight.Bold))
-        if (st.italic) style = style.merge(SpanStyle(fontStyle = FontStyle.Italic))
-        if (st.bg != null) style = style.merge(SpanStyle(background = mark))
-        if (st.code) style = style.merge(SpanStyle(background = code))
-        withStyle(style) { append(text.substring(run.start.toInt(), run.end.toInt())) }
-    }
-}
-
-/** Markdown einer Kartenseite als Text: **fett**, ==Markierung==, *kursiv*, `Code`; Bilder/HTML entfallen. */
-fun cardAnnotated(markdown: String, mark: Color, code: Color): AnnotatedString {
-    val clean = markdown.replace(IMAGE, "[Bild]").replace(TAGS, "")
-    return buildAnnotatedString { inline(clean, mark, code) }
-}
-
-/**
- * Anzeige einer Kartenseite. Vorerst eine kleine Inline-Darstellung (reicht für Lückentext-Karten:
- * `**[…]**` vorn, `**==Antwort==**` hinten); sobald der Editor-Teil ein `MarkdownView` liefert,
- * wird nur der Rumpf dieser Funktion ersetzt.
- */
+/** Eine Kartenseite in der Schrift [style]: Text mit Formeln, Bildern, Listen, Code … wie in der PWA. */
+// funktion: lernen.karten-inhalt
 @Composable
-fun CardContent(markdown: String, modifier: Modifier = Modifier, style: TextStyle = androidx.compose.material3.MaterialTheme.typography.titleLarge) {
-    val c = Impala.colors
-    val text = cardAnnotated(markdown, c.accent.copy(alpha = 0.22f), c.text.copy(alpha = 0.08f))
-    SelectionContainer { Text(text, modifier, style = style, color = c.text) }
+fun CardContent(markdown: String, store: ImpalaStore, style: TextStyle, modifier: Modifier = Modifier) {
+    SelectionContainer(modifier) { CardMarkdown(markdown, style, store) }
 }

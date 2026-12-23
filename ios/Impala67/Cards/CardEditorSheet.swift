@@ -37,7 +37,7 @@ struct CardEditorSheet: View {
                 }
                 Section {
                     if preview {
-                        MarkdownView(front.isEmpty ? "*Frage…*" : front, core: store.core)
+                        MarkdownView(front.isEmpty ? "*Frage…*" : front, core: store.core, card: true)
                     } else {
                         TextEditor(text: $front, selection: $selection)
                             .frame(minHeight: 96)
@@ -50,7 +50,7 @@ struct CardEditorSheet: View {
                 }
                 Section("Rückseite") {
                     if preview {
-                        MarkdownView(back.isEmpty ? "*Antwort…*" : back, core: store.core)
+                        MarkdownView(back.isEmpty ? "*Antwort…*" : back, core: store.core, card: true)
                     } else {
                         TextEditor(text: $back)
                             .frame(minHeight: 96)

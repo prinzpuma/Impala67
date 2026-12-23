@@ -150,6 +150,33 @@ pub fn card_text(md: &str) -> String {
     trim(&collapse_ws(&out)).to_owned()
 }
 
+/// Markdown-Zeichen, Farben und HTML eines Textstücks weglassen; Links behalten ihre Beschriftung.
+pub(crate) fn strip_marks(s: &str) -> String {
+    let s = replace_tags(s, " ").replace("==", "").replace("[[", "").replace("]]", "");
+    let mut out = String::with_capacity(s.len());
+    let mut k = 0;
+    while let Some(c) = s[k..].chars().next() {
+        if let Some((label, end)) = link_at(&s, k) {
+            out.push_str(label);
+            k = end;
+            continue;
+        }
+        if c == '{'
+            && let Some(end) = s[k..].find('}')
+            && let name = &s[k + 1..k + end]
+            && (name == "/" || crate::INLINE_COLORS.contains(&name.trim_start_matches("bg-")))
+        {
+            k += end + 1;
+            continue;
+        }
+        if !matches!(c, '*' | '`' | '#' | '>' | '~' | '|') {
+            out.push(c);
+        }
+        k += c.len_utf8();
+    }
+    out
+}
+
 /// `!\[[^\]]*\]\([^)]*\)` entfernen
 fn replace_images(s: &str) -> String {
     let mut out = String::with_capacity(s.len());

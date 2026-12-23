@@ -72,7 +72,7 @@ fun CardArchiveScreen(store: ImpalaStore, onToast: (String) -> Unit, modifier: M
             Section("Einzelne Karten")
             if (d.cards.isEmpty()) Empty("Keine einzeln archivierten Karten")
             d.cards.forEachIndexed { i, card ->
-                ArchiveRow(R.drawable.ic_i_cards, card.front.ifBlank { "Ohne Vorderseite" }.take(100), card.deck.ifBlank { "Standard" }) {
+                ArchiveRow(R.drawable.ic_i_cards, uniffi.impala_ffi.markdownCardLine(card.front).ifBlank { "Ohne Vorderseite" }.take(100), card.deck.ifBlank { "Standard" }) {
                     run("Karte wiederhergestellt.") { it.unarchiveCard(card.id) }
                 }
                 if (i < d.cards.lastIndex) HorizontalDivider(color = c.edgeSoft)

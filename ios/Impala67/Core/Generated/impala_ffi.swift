@@ -32452,6 +32452,16 @@ public func localEmbeddingModel(modelDir: String) -> LocalEmbeddingModel  {
 })
 }
 /**
+ * Seite einer Karteikarte als eine lesbare Zeile (Listen, Suche): Formeln als Text, Bilder mit Namen.
+ */
+public func markdownCardLine(markdown: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_markdown_card_line(
+        FfiConverterString.lower(markdown),$0
+    )
+})
+}
+/**
  * Klartext einer Karte (Bilder/HTML raus, Formeln als „…“).
  */
 public func markdownCardText(markdown: String) -> String  {
@@ -32498,6 +32508,17 @@ public func markdownTeaser(body: String) -> String  {
 public func markdownToBlocks(markdown: String) -> [MdBlock]  {
     return try!  FfiConverterSequenceTypeMdBlock.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_markdown_to_blocks(
+        FfiConverterString.lower(markdown),$0
+    )
+})
+}
+/**
+ * Seite einer Karteikarte in Blöcke (nur Anzeige): Bilder, `$$…$$` und einfaches HTML mitten im Satz
+ * werden wie in der PWA dargestellt.
+ */
+public func markdownToCardBlocks(markdown: String) -> [MdBlock]  {
+    return try!  FfiConverterSequenceTypeMdBlock.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_markdown_to_card_blocks(
         FfiConverterString.lower(markdown),$0
     )
 })
@@ -33137,6 +33158,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_local_embedding_model() != 46957) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_markdown_card_line() != 23554) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_markdown_card_text() != 58620) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -33150,6 +33174,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_markdown_to_blocks() != 43341) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_markdown_to_card_blocks() != 8054) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_md_convert_block() != 26821) {
