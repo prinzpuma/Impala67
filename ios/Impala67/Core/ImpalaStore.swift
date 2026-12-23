@@ -29,12 +29,10 @@ final class ImpalaStore {
     private(set) var homeRevision = 0
     /// Jede Änderung (Sync-Konflikte entstehen und verschwinden bei beliebigen Änderungen).
     private(set) var revision = 0
-    /// Letzte Änderung von einem anderen Gerät (Editor und Heft laden dann nach).
-    private(set) var lastRemote: Changes?
-    /// Letzte Änderung überhaupt, auch von diesem Gerät (KI, MCP-Bridge, andere Ansichten); zählt mit `revision`.
-    @ObservationIgnored private(set) var lastChanges: Changes?
-    /// Zählt jede fremde Änderung. Ansichten beobachten diesen Zähler statt `lastRemote`: zwei gleiche
-    /// `Changes` hintereinander (z. B. zweimal neue Striche im selben Heft) lösen sonst kein `onChange` aus.
+    /// Welche Seiten eine Änderung zuletzt betraf, gezählt mit `revision` (jede) bzw. `remoteRevision` (fremde).
+    @ObservationIgnored private var touched = TouchLog()
+    @ObservationIgnored private var remoteTouched = TouchLog()
+    /// Zählt jede fremde Änderung (Editor und Heft laden dann nach, siehe `remoteTouches`).
     private(set) var remoteRevision = 0
 
     @ObservationIgnored private var listener: Listener?
@@ -51,7 +49,8 @@ final class ImpalaStore {
     private func apply(_ c: Changes) {
         let done = Profiler.shared.begin("store.changes")
         defer { done() }
-        lastChanges = c
+        // Erst merken, dann zählen: Wer auf den Zähler reagiert, fragt gleich danach `touches`.
+        touched.note(c, at: revision + 1)
         revision += 1
         if c.everything || c.pagesAll || !c.pages.isEmpty || !c.hefte.isEmpty || c.workspaces { pagesRevision += 1 }
         if c.everything || c.pagesAll || c.pagesMeta || c.workspaces { pageMetaRevision += 1 }
@@ -61,7 +60,7 @@ final class ImpalaStore {
         if c.everything || c.settings { settingsRevision += 1 }
         if c.everything || c.learningSessions || c.homeArticles || c.settings { homeRevision += 1 }
         if c.remote || c.everything {
-            lastRemote = c
+            remoteTouched.note(c, at: remoteRevision + 1)
             remoteRevision += 1
             // Nur bei offener App: Ein Sync im Hintergrund (`backgroundRefresh`) startet sonst die
             // Erkennung, die `onBackground` gerade angehalten hat.
@@ -84,18 +83,32 @@ final class ImpalaStore {
         Self.writer.async { attempt(op, { try body(core) }, file: file, line: line) }
     }
 
-    /// Ob die letzte Änderung (egal woher) die Seite `id` betrifft – für den offenen Editor, damit z. B. eine
-    /// Änderung der KI sofort erscheint und nicht vom nächsten Speichern mit altem Stand überschrieben wird.
-    func touches(_ id: String) -> Bool {
-        guard let c = lastChanges else { return false }
-        return c.everything || c.pagesAll || c.pages.contains(id)
+    /// Ob eine Änderung (egal woher) nach `since` (Stand von `revision`) die Seite `id` betrifft – für den offenen
+    /// Editor, damit z. B. eine Änderung der KI sofort erscheint und nicht vom nächsten Speichern mit altem Stand
+    /// überschrieben wird. Mit `since`, weil SwiftUI mehrere Meldungen zu einem `onChange` zusammenfasst: Nur die
+    /// letzte anzusehen ließ frühere (z. B. Striche mitten in einem großen Sync) unbemerkt.
+    func touches(_ id: String, since: Int) -> Bool { touched.touches(id, since: since) }
+
+    /// Ob eine fremde Änderung nach `since` (Stand von `remoteRevision`) die Seite `id` betrifft (Notiz oder Heft).
+    func remoteTouches(_ id: String, since: Int) -> Bool { remoteTouched.touches(id, since: since) }
+}
+
+/// Letzter Zählerstand, zu dem eine Seite bzw. alle Seiten betroffen waren.
+private struct TouchLog {
+    private var pages: [String: Int] = [:]
+    private var all = 0
+
+    mutating func note(_ c: Changes, at revision: Int) {
+        if c.everything || c.pagesAll {
+            all = revision
+            pages.removeAll()
+            return
+        }
+        for id in c.pages { pages[id] = revision }
+        for id in c.hefte { pages[id] = revision }
     }
 
-    /// Ob eine fremde Änderung die Seite `id` betrifft (Notiz oder Heft).
-    func remoteTouches(_ id: String) -> Bool {
-        guard let c = lastRemote else { return false }
-        return c.everything || c.pagesAll || c.pages.contains(id) || c.hefte.contains(id)
-    }
+    func touches(_ id: String, since: Int) -> Bool { max(all, pages[id] ?? 0) > since }
 }
 
 /// Rückruf des Kerns; kommt aus beliebigen Threads und kehrt sofort zurück.
