@@ -1,5 +1,6 @@
 package org.impala67.app.library
 
+import org.impala67.app.core.upright
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -114,7 +115,7 @@ private fun decodeCoverBitmap(bytes: ByteArray, maxSide: Int): Bitmap? {
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     var sample = 1
     while (max(bounds.outWidth, bounds.outHeight) / sample > maxSide * 2) sample *= 2
-    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+    return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })?.upright { bytes.inputStream() }
 }
 
 /** Verkleinert ein gewähltes Bild auf max. 1600 px und kodiert es als JPEG (85 %). */

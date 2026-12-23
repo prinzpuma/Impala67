@@ -1,5 +1,6 @@
 package org.impala67.app.ai
 
+import org.impala67.app.core.upright
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
@@ -61,7 +62,8 @@ fun imageAttachment(name: String, bytes: ByteArray): ChatAttachment.Image? {
     BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
     var sample = 1
     while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_SIDE) sample *= 2
-    val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample }) ?: return null
+    val bmp = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+        ?.upright { bytes.inputStream() } ?: return null
     return bitmapAttachment(name, bmp)
 }
 

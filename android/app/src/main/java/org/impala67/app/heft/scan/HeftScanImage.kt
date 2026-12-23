@@ -1,5 +1,6 @@
 package org.impala67.app.heft.scan
 
+import org.impala67.app.core.upright
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -37,7 +38,8 @@ fun decodeScanPage(context: Context, uri: Uri, maxEdge: Int = SCAN_MAX_EDGE): Sc
     var sample = 1
     while (longest / (sample * 2) >= maxEdge) sample *= 2
     val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-    val raw = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return null
+    val raw = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+        ?.upright { resolver.openInputStream(uri) } ?: return null
 
     val k = min(1f, maxEdge / max(raw.width, raw.height).toFloat())
     val w = max(1, (raw.width * k).roundToInt())

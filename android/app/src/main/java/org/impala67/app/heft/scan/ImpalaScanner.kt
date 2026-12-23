@@ -1,5 +1,6 @@
 package org.impala67.app.heft.scan
 
+import org.impala67.app.core.upright
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -612,6 +613,7 @@ private fun decodeLarge(context: Context, uri: Uri): Bitmap? = runCatching {
     var sample = 1
     while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= SCAN_SOURCE_EDGE) sample *= 2
     context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample }) }
+        ?.upright { context.contentResolver.openInputStream(uri) }
 }.getOrNull()
 
 @Suppress("DEPRECATION")
