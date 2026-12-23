@@ -1850,6 +1850,8 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2224,6 +2226,8 @@ fun uniffi_impala_ffi_checksum_method_hefterasegesture_erase_at(
 fun uniffi_impala_ffi_checksum_method_hefterasegesture_finish(
 ): Short
 fun uniffi_impala_ffi_checksum_method_hefterasegesture_net(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_active_cards(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_active_plain_cards(
 ): Short
@@ -2943,6 +2947,8 @@ fun uniffi_impala_ffi_fn_constructor_impalacore_open(`dbPath`: RustBuffer.ByValu
 ): Pointer
 fun uniffi_impala_ffi_fn_constructor_impalacore_open_in_memory(uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
+fun uniffi_impala_ffi_fn_method_impalacore_active_cards(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_active_plain_cards(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_add_file(`ptr`: Pointer,`bytes`: RustBuffer.ByValue,`mime`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -4365,6 +4371,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_hefterasegesture_net() != 20492.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_active_cards() != 10831.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_active_plain_cards() != 4946.toShort()) {
@@ -9785,6 +9794,11 @@ public object FfiConverterTypeHeftEraseGesture: FfiConverter<HeftEraseGesture, P
 public interface ImpalaCoreInterface {
     
     /**
+     * Alle Karten außerhalb von Papierkorb und Archiv in einem Durchgang.
+     */
+    fun `activeCards`(): List<CardInfo>
+    
+    /**
      * Aktive Karten für den Export (ohne Papierkorb und Archiv).
      */
     fun `activePlainCards`(): List<PlainCard>
@@ -10999,6 +11013,21 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
             UniffiLib.INSTANCE.uniffi_impala_ffi_fn_clone_impalacore(pointer!!, status)
         }
     }
+
+    
+    /**
+     * Alle Karten außerhalb von Papierkorb und Archiv in einem Durchgang.
+     */override fun `activeCards`(): List<CardInfo> {
+            return FfiConverterSequenceTypeCardInfo.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_active_cards(
+        it, _status)
+}
+    }
+    )
+    }
+    
 
     
     /**

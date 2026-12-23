@@ -123,9 +123,6 @@ struct ChatList: View {
 
     /// „vor 5 Minuten“ aus dem ISO-Zeitstempel des Kerns.
     static func when(_ iso: String) -> String {
-        let f = ISO8601DateFormatter()
-        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        let date = f.date(from: iso) ?? ISO8601DateFormatter().date(from: iso)
-        return date?.formatted(.relative(presentation: .named)) ?? ""
+        ISODate.parse(iso)?.formatted(.relative(presentation: .named)) ?? ""
     }
 }

@@ -40,9 +40,10 @@ final class Dictation {
         engine.inputNode.removeTap(onBus: 0)
         request?.endAudio()
         // Falls die Erkennung kein Endergebnis mehr meldet: spätestens nach 1,5 s abschließen.
+        let run = request
         Task {
             try? await Task.sleep(for: .milliseconds(1500))
-            finish()
+            finish(run)
         }
     }
 
@@ -76,14 +77,15 @@ final class Dictation {
         partial = ""
         listening = true
         task = Self.recognize(recognizer, req) { [weak self] text, done in
-            guard let self else { return }
+            guard let self, self.request === req else { return }
             if let text { self.partial = text }
-            if done { self.finish() }
+            if done { self.finish(req) }
         }
     }
 
-    private func finish() {
-        guard listening else { return }
+    /// Schließt nur die Aufnahme `run` ab: Eine späte Meldung der vorigen darf eine neue nicht beenden.
+    private func finish(_ run: SFSpeechAudioBufferRecognitionRequest?) {
+        guard listening, request === run else { return }
         listening = false
         if engine.isRunning {
             engine.stop()
