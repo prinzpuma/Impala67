@@ -37,15 +37,16 @@ sealed interface DeckDialog {
     data class Sub(val parent: String) : DeckDialog
     data class Rename(val name: String) : DeckDialog
     data class Trash(val name: String) : DeckDialog
-    data class Options(val name: String) : DeckDialog
+    /** Lernoptionen; `null` = Standardwerte aller Stapel. */
+    data class Options(val name: String?) : DeckDialog
+    data class NewCard(val deck: String?) : DeckDialog
 }
 
 /** ⋯-Menü eines Stapels: Dialoge über [open], der Rest direkt über [vm]. */
-fun deckMenuActions(name: String, vm: StudyViewModel, browse: () -> Unit, feynman: (() -> Unit)? = null, open: (DeckDialog) -> Unit) = DeckMenuActions(
-    browse = browse, subdeck = { open(DeckDialog.Sub(name)) },
-    rename = { open(DeckDialog.Rename(name)) }, duplicate = { vm.duplicate(name) },
-    options = { open(DeckDialog.Options(name)) }, archive = { vm.archive(name) },
-    trash = { open(DeckDialog.Trash(name)) }, feynman = feynman,
+fun deckMenuActions(name: String, vm: StudyViewModel, browse: () -> Unit, open: (DeckDialog) -> Unit) = DeckMenuActions(
+    browse = browse, newCard = { open(DeckDialog.NewCard(name)) }, subdeck = { open(DeckDialog.Sub(name)) },
+    rename = { open(DeckDialog.Rename(name)) }, options = { open(DeckDialog.Options(name)) },
+    archive = { vm.archive(name) }, trash = { open(DeckDialog.Trash(name)) },
 )
 
 @Composable
@@ -70,6 +71,7 @@ fun DeckDialogs(dialog: DeckDialog?, close: () -> Unit, store: ImpalaStore, vm: 
         )
         is DeckDialog.Trash -> DeckTrashDialog(dialog.name, { vm.trash(dialog.name); close() }, close)
         is DeckDialog.Options -> DeckConfigDialog(store, dialog.name, close)
+        is DeckDialog.NewCard -> CardEditorSheet(store, null, dialog.deck, onDismiss = close)
     }
 }
 

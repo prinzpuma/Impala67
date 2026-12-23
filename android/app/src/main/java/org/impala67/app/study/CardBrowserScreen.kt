@@ -1,10 +1,11 @@
 package org.impala67.app.study
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,33 +13,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -48,121 +44,155 @@ import org.impala67.app.core.ImpalaStore
 import org.impala67.app.ui.components.TintButton
 import org.impala67.app.ui.components.TintLabel
 import org.impala67.app.ui.theme.Impala
+import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
-import uniffi.impala_ffi.CardInfo
-import uniffi.impala_ffi.CardStage
+import java.text.Collator
+import java.time.Instant
+import java.util.Locale
 
-private const val PAGE = 200
+private data class Editor(val cardId: String?, val deck: String?)
 
-/** Kartenbrowser einer Stapel-Ebene (`null`: alle) mit Suche, Stapel-Filter, Bearbeiten, Aussetzen, Löschen. */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+// funktion: lernen.karten-tabs
+/**
+ * Karten eines Stapels samt Unterstapeln (`null`: alle), web/anki-cards.js: Suche, ein Filtermenü, nach
+ * Unterstapel gruppiert. Breit steht die gewählte Karte rechts daneben, schmal kommt sie als Blatt von unten.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun CardBrowserScreen(store: ImpalaStore, deck: String?, onBack: () -> Unit, modifier: Modifier = Modifier) {
+fun CardBrowserScreen(
+    store: ImpalaStore,
+    deck: String?,
+    cardId: String?,
+    onBack: () -> Unit,
+    onOpenDeck: (String) -> Unit,
+    onStudy: (String?) -> Unit,
+    onFeynman: (String?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val vm = viewModel { CardBrowserViewModel(store) }
+    val decks = viewModel { StudyViewModel(store) }
     val all by vm.cards.collectAsStateWithLifecycle()
-    val decks by vm.decks.collectAsStateWithLifecycle()
+    val data by decks.data.collectAsStateWithLifecycle()
     val error by vm.error.collectAsStateWithLifecycle()
+    val deckError by decks.error.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf("") }
-    var filter by rememberSaveable(deck) { mutableStateOf(deck) }
-    var limit by remember { mutableIntStateOf(PAGE) }
+    var filter by rememberSaveable { mutableStateOf(CardFilter.ALL) }
+    var sort by rememberSaveable { mutableStateOf(CardSort.DUE) }
+    var pick by rememberSaveable { mutableStateOf(cardId) }
     var editor by remember { mutableStateOf<Editor?>(null) }
-
-    val cards = all
-    val shown = remember(cards, query, filter) {
-        val q = query.trim().lowercase()
-        cards.orEmpty().filter { b ->
-            (filter == null || b.card.deck == filter || b.card.deck.startsWith(filter + DECK_SEP)) &&
-                (q.isEmpty() || (b.frontText + "\n" + b.backText).lowercase().contains(q))
-        }.sortedWith(compareBy({ it.card.deck.lowercase() }, { it.card.due }))
-    }
-    Column(modifier.fillMaxSize().background(Impala.colors.panel)) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = Space.s1, vertical = Space.s1), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onBack, modifier = Modifier.size(44.dp), shapes = IconButtonDefaults.shapes()) {
-                Icon(painterResource(R.drawable.ic_i_chevron_left), "Zurück", Modifier.size(20.dp))
-            }
-            Text(
-                filter?.let { deckLabel(it) } ?: "Karteikarten", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
-            TintButton({ editor = Editor(null) }, Modifier.padding(end = Space.s3)) { TintLabel("+ Neue Karte") }
-        }
-        OutlinedTextField(
-            query, { query = it; limit = PAGE }, Modifier.fillMaxWidth().padding(horizontal = Space.s4), singleLine = true, shape = CircleShape,
-            placeholder = { Text("Karten durchsuchen…") },
-            leadingIcon = { Icon(painterResource(R.drawable.ic_i_search), null, Modifier.size(18.dp)) },
-        )
-        LazyRow(contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Space.s4, vertical = Space.s2), horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
-            item { FilterChip(filter == null, { filter = null; limit = PAGE }, { Text("Alle") }) }
-            items(decks.orEmpty()) { d -> FilterChip(filter == d, { filter = d; limit = PAGE }, { Text(d) }) }
-        }
-        if (cards == null) {
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { LoadingIndicator() }
-        } else if (shown.isEmpty()) {
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Text(if (cards.isEmpty()) "Noch keine Karten — mit „Neue Karte“ eine anlegen" else "Keine Karte gefunden", fontSize = TextSize.sm, color = Impala.colors.text2)
-            }
-        } else {
-            LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = Space.s4, vertical = Space.s2)) {
-                items(shown.take(limit), key = { it.card.id }) { b ->
-                    CardRow(b, filter == null, { editor = Editor(b.card.id) }, vm)
-                    HorizontalDivider(color = Impala.colors.edgeSoft)
-                }
-                if (shown.size > limit) item {
-                    TextButton({ limit += PAGE }, Modifier.fillMaxWidth()) { Text("Mehr anzeigen (${shown.size - limit} weitere)") }
-                }
-            }
-        }
-    }
-    editor?.let { e -> CardEditorSheet(store, e.cardId, filter, onDismiss = { editor = null }) }
-    error?.let { ErrorDialog(it, vm::dismissError) }
-}
-
-private data class Editor(val cardId: String?)
-
-@Composable
-private fun CardRow(b: BrowserCard, showDeck: Boolean, onEdit: () -> Unit, vm: CardBrowserViewModel) {
+    var dialog by remember { mutableStateOf<DeckDialog?>(null) }
     val c = Impala.colors
-    val card = b.card
-    var menu by remember { mutableStateOf(false) }
-    Row(Modifier.fillMaxWidth().widthIn(max = 800.dp).clickable(onClick = onEdit).padding(vertical = Space.s2), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                b.frontText.ifBlank { "(leer)" }, fontSize = TextSize.md, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                color = if (card.suspended) c.text2 else c.text,
-            )
-            Text(meta(card, showDeck), fontSize = TextSize.xs, color = c.text2, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        Box {
-            IconButton({ menu = true }, Modifier.size(44.dp)) {
-                Icon(painterResource(R.drawable.ic_i_dots), "Weitere Optionen", Modifier.size(18.dp), tint = c.text2)
-            }
-            DropdownMenu(menu, { menu = false }, shape = MaterialTheme.shapes.large) {
-                DropdownMenuItem({ Text("Bearbeiten") }, { menu = false; onEdit() }, leadingIcon = { Icon(painterResource(R.drawable.ic_i_pen), null, Modifier.size(18.dp)) })
-                DropdownMenuItem(
-                    { Text(if (card.suspended) "Fortsetzen" else "Aussetzen") }, { menu = false; vm.setSuspended(card, !card.suspended) },
-                    leadingIcon = { Icon(painterResource(if (card.suspended) R.drawable.ic_i_play else R.drawable.ic_i_pause), null, Modifier.size(18.dp)) },
-                )
-                DropdownMenuItem(
-                    { Text("In Papierkorb", color = c.danger) }, { menu = false; vm.trash(card) },
-                    leadingIcon = { Icon(painterResource(R.drawable.ic_i_trash), null, Modifier.size(18.dp), tint = c.danger) },
-                )
-            }
-        }
-    }
-}
 
-/** „Stapel · Status · fällig dd.MM.yyyy“ (Spalten des PWA-Browsers). */
-private fun meta(card: CardInfo, showDeck: Boolean): String {
-    val stage = when (card.stage) {
-        CardStage.NEW -> "Neu"
-        CardStage.LEARNING -> "Lernen"
-        CardStage.RELEARNING -> "Neu lernen"
-        CardStage.REVIEW -> "Wiederholen"
+    val entry = data?.overview?.decks?.find { it.name == deck }
+    // Gelöscht, archiviert oder umbenannt: zurück.
+    LaunchedEffect(data, entry) { if (deck != null && data != null && entry == null) onBack() }
+
+    val cards = all?.filter { deck == null || it.card.deck == deck || it.card.deck.startsWith(deck + DECK_SEP) }
+    val now = remember(cards) { Instant.now() }
+    val found = remember(cards, query) {
+        val q = query.trim().lowercase()
+        cards.orEmpty().filter { q.isEmpty() || (it.frontText + "\n" + it.backText).lowercase().contains(q) }
     }
-    val due = if (card.stage == CardStage.NEW) "" else formatDate(card.due).let { if (it.isEmpty()) "" else "fällig $it" }
-    return listOfNotNull(
-        deckLabel(card.deck).takeIf { showDeck }, if (card.suspended) "Ausgesetzt" else stage,
-        "Leech".takeIf { card.leech }, due.takeIf { it.isNotEmpty() },
-    ).joinToString(" · ")
+    // Nach Stapel gruppiert, darin sortiert.
+    val shown = remember(found, filter, sort, now) {
+        val collator = Collator.getInstance(Locale.GERMAN)
+        found.filter { filter.test(it, now) }
+            .sortedWith(Comparator<BrowserCard> { a, b -> collator.compare(a.card.deck, b.card.deck) }.then(sort.order))
+    }
+    val rows: List<Any> = remember(shown, deck) {
+        buildList {
+            var last = deck
+            for (b in shown) {
+                if (b.card.deck != last) add(b.card.deck)
+                last = b.card.deck
+                add(b)
+            }
+        }
+    }
+
+    BoxWithConstraints(modifier.fillMaxSize().background(c.panel)) {
+        val wide = maxWidth >= 700.dp
+        val picked = cards?.find { it.card.id == pick } ?: if (wide) shown.firstOrNull() else null
+        val list = rememberLazyListState()
+        // Aus dem Diagramm gewählte Karte sichtbar machen.
+        LaunchedEffect(cardId, rows.isNotEmpty()) {
+            val at = rows.indexOfFirst { it is BrowserCard && it.card.id == cardId }
+            if (at >= 0) list.scrollToItem(at)
+        }
+        Column(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = Space.s1, vertical = Space.s1), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onBack, Modifier.size(48.dp)) {
+                    Icon(painterResource(R.drawable.ic_i_chevron_left), "Zurück", Modifier.size(20.dp))
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(entry?.label ?: "Alle Karten", style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val total = cardsText(entry?.total?.toInt() ?: cards?.size ?: 0)
+                    Text(
+                        if (entry != null && entry.today > 0uL) "${entry.today} von $total heute, ${minutesText(entry.minutes)}" else total,
+                        fontSize = TextSize.sm, color = c.text2, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                IconButton({ editor = Editor(null, deck) }, Modifier.size(48.dp)) {
+                    Icon(painterResource(R.drawable.ic_i_plus), "Neue Karte", Modifier.size(20.dp))
+                }
+                if (entry != null) {
+                    DeckMenu(entry.name, deckMenuActions(entry.name, decks, {}) { dialog = it }, withBrowse = false)
+                    if (entry.open) Box(Modifier.padding(end = Space.s2)) { StudyButton({ onStudy(entry.name) }, { onFeynman(entry.name) }) }
+                }
+            }
+            if (all == null) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) { LoadingIndicator() }
+                return@Column
+            }
+            if (cards.isNullOrEmpty()) {
+                Column(Modifier.weight(1f).fillMaxWidth(), Arrangement.Center, Alignment.CenterHorizontally) {
+                    Text("Hier gibt es noch keine Karten.", fontSize = TextSize.md, color = c.text2)
+                    TintButton({ editor = Editor(null, deck) }, Modifier.padding(top = Space.s3)) { TintLabel("Neue Karte") }
+                }
+                return@Column
+            }
+            Row(Modifier.weight(1f).fillMaxWidth().padding(horizontal = Space.s4), horizontalArrangement = Arrangement.spacedBy(Space.s6)) {
+                Column(Modifier.weight(1f)) {
+                    Row(Modifier.fillMaxWidth().padding(bottom = Space.s2), Arrangement.spacedBy(Space.s2), Alignment.CenterVertically) {
+                        OutlinedTextField(
+                            query, { query = it }, Modifier.weight(1f), singleLine = true, shape = RoundedCornerShape(Radius.md),
+                            placeholder = { Text("Suchen") },
+                        )
+                        FilterMenu(found, filter, sort, now, { filter = it; pick = null }, { sort = it })
+                    }
+                    LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(bottom = 40.dp)) {
+                        items(rows.size, key = { i -> (rows[i] as? BrowserCard)?.card?.id ?: "h:${rows[i]}" }) { i ->
+                            val row = rows[i]
+                            if (row is BrowserCard) CardRow(row, row.card.id == picked?.card?.id, now) { pick = row.card.id }
+                            else (row as String).let { name -> DeckHeading(name, deck) { onOpenDeck(name) } }
+                        }
+                        if (shown.isEmpty()) item { Text("Keine Karte gefunden.", Modifier.padding(Space.s3), fontSize = TextSize.sm, color = c.text2) }
+                    }
+                }
+                if (wide) Box(Modifier.weight(1.1f).padding(bottom = Space.s4)) {
+                    picked?.let { b ->
+                        CardDetail(
+                            b, onEdit = { editor = Editor(b.card.id, b.card.deck) },
+                            onSuspend = { vm.setSuspended(b.card, !b.card.suspended) }, onTrash = { pick = null; vm.trash(b.card) },
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.xl)).background(c.text.copy(alpha = 0.05f)),
+                        )
+                    }
+                }
+            }
+        }
+        if (!wide && picked != null && editor == null) {
+            ModalBottomSheet({ pick = null }, containerColor = c.panel) {
+                CardDetail(
+                    picked, onEdit = { editor = Editor(picked.card.id, picked.card.deck) },
+                    onSuspend = { vm.setSuspended(picked.card, !picked.card.suspended) }, onTrash = { pick = null; vm.trash(picked.card) },
+                    modifier = Modifier.widthIn(max = 640.dp).fillMaxWidth(),
+                )
+            }
+        }
+    }
+    editor?.let { e -> CardEditorSheet(store, e.cardId, e.deck, onDismiss = { editor = null }) }
+    DeckDialogs(dialog, { dialog = null }, store, decks)
+    error?.let { ErrorDialog(it, vm::dismissError) }
+    deckError?.let { ErrorDialog(it, decks::dismissError) }
 }

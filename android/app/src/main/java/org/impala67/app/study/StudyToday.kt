@@ -1,78 +1,44 @@
 package org.impala67.app.study
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.impala67.app.R
-import org.impala67.app.ui.components.PanelCard
 import org.impala67.app.ui.components.TintButton
+import org.impala67.app.ui.components.TintLabel
 import org.impala67.app.ui.theme.Impala
+import org.impala67.app.ui.theme.LocalAppearance
+import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
 import uniffi.impala_ffi.CardsPhase
 import uniffi.impala_ffi.CardsToday
-import uniffi.impala_ffi.DeckEntry
-
-/** Teil eines Balkens samt Legende: Bezeichnung, Anzahl, Farbe. */
-data class Part(val label: String, val count: Int, val color: Color)
-
-/** Kenntnisstand eines Stapels (`stockParts` in anki-overview.js). */
-@Composable
-fun stockParts(d: DeckEntry): List<Part> {
-    val c = Impala.colors
-    return listOf(
-        Part("sicher", d.stockMature.toInt(), c.success),
-        Part("im Aufbau", d.stockYoung.toInt(), c.accent),
-        Part("in Lernschritten", d.stockLearning.toInt(), c.warn),
-        Part("neu", d.stockNew.toInt(), c.accent.copy(alpha = 0.35f)),
-    )
-}
-
-@Composable
-private fun dayParts(t: CardsToday): List<Part> {
-    val c = Impala.colors
-    return listOf(
-        Part("gelernt", t.learned.toInt(), c.success),
-        Part("wiederholen", t.review.toInt(), c.accent),
-        Part(if (t.learn == 1uL) "Lernschritt" else "Lernschritte", t.learn.toInt(), c.warn),
-        Part("neu", t.new.toInt(), c.accent.copy(alpha = 0.35f)),
-    )
-}
-
-/** Gestapelter Balken (`.anki-stack`). */
-@Composable
-fun StackBar(parts: List<Part>, height: Dp, modifier: Modifier = Modifier) {
-    Row(
-        modifier.height(height).clip(CircleShape).background(Impala.colors.surfaceHover),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        parts.filter { it.count > 0 }.forEach { Box(Modifier.weight(it.count.toFloat()).fillMaxHeight().background(it.color)) }
-    }
-}
 
 /** „1 Karte“ / „5 Karten“. */
 fun cardsText(n: Int) = if (n == 1) "1 Karte" else "$n Karten"
@@ -80,91 +46,86 @@ fun cardsText(n: Int) = if (n == 1) "1 Karte" else "$n Karten"
 /** Nächster Termin: „morgen“, „in 3 Tagen“ (`null`: nichts geplant). */
 fun nextDayText(days: UInt?): String? = days?.let { if (it == 1u) "morgen" else "in $it Tagen" }
 
-/** Überschrift und Hinweis des Tages (`todayText` in anki-overview.js). */
-private fun todayText(t: CardsToday, hasDecks: Boolean): Pair<String, String?> = when (t.phase) {
+/** „etwa 1 Minute“ / „etwa 13 Minuten“. */
+fun minutesText(n: ULong) = if (n == 1uL) "etwa 1 Minute" else "etwa $n Minuten"
+
+/** Überschrift und Hinweis des Tages (`dayText` in anki-overview.js). */
+private fun dayText(t: CardsToday, hasDecks: Boolean): Pair<String, String> = when (t.phase) {
     CardsPhase.EMPTY ->
-        if (hasDecks) "Noch keine Karten" to "Leg die erste an oder importiere einen Stapel."
+        if (hasDecks) "Noch keine Karten" to "Schreib die erste Karte oder importiere welche."
         else "Leg deinen ersten Stapel an" to "Oder importiere einen aus Anki, TXT oder CSV."
     CardsPhase.OPEN ->
-        "${cardsText(t.open.toInt())} ${if (t.open == 1uL) "wartet" else "warten"} auf dich" to
-            "etwa ${t.minutes} ${if (t.minutes == 1uL) "Minute" else "Minuten"}"
+        "${cardsText(t.open.toInt())} heute" to minutesText(t.minutes) + if (t.learned > 0uL) ", ${t.learned} schon gelernt" else ""
     CardsPhase.WAITING -> {
         val at = t.nextLearnAt?.let(::formatTime)?.takeIf { it.isNotEmpty() }
-        "Kurze Pause" to "${t.learn} ${if (t.learn == 1uL) "Lernschritt" else "Lernschritte"} heute noch" + (at?.let { ", weiter um $it Uhr" } ?: "")
+        "Kurze Pause" to (if (t.open == 1uL) "1 Karte kommt" else "${t.open} Karten kommen") + " heute noch einmal" + (at?.let { ", ab $it Uhr" } ?: "")
     }
-    CardsPhase.DONE -> "Für heute ist alles gelernt" to nextDayText(t.nextInDays)?.let { "Weiter geht es $it." }
+    CardsPhase.DONE -> "Für heute fertig" to (nextDayText(t.nextInDays)?.let { "Weiter geht es $it" } ?: "Gerade ist nichts geplant")
 }
 
 // funktion: lernen.karten-uebersicht
-/** Der heutige Tag (`todayHtml` in anki-overview.js): ein Satz, Lernarten und der Tag als Balken. */
+/** Der heutige Tag (`dayHtml` in anki-overview.js), flach auf der Seite: ein Satz und „Lernen“. */
 @Composable
-fun TodayCard(
+fun DayHeader(
     t: CardsToday,
     hasDecks: Boolean,
     onStudy: () -> Unit,
-    onMixed: (() -> Unit)?,
     onFeynman: (() -> Unit)?,
     onNewDeck: () -> Unit,
+    onNewCard: () -> Unit,
     onImport: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val c = Impala.colors
-    val (title, note) = todayText(t, hasDecks)
-    PanelCard(
-        modifier.fillMaxWidth(),
-        color = if (t.phase == CardsPhase.DONE) c.successPanel else c.panel,
-        padding = PaddingValues(Space.s5),
+    val (title, note) = dayText(t, hasDecks)
+    FlowRow(
+        modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(Space.s3), itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, fontWeight = FontWeight.SemiBold), color = c.text)
-        if (note != null) Text(note, Modifier.padding(top = Space.s1), fontSize = TextSize.md, color = c.text2)
-        if (t.phase == CardsPhase.OPEN || t.phase == CardsPhase.EMPTY) {
-            FlowRow(
-                Modifier.padding(top = Space.s4),
-                horizontalArrangement = Arrangement.spacedBy(Space.s2), verticalArrangement = Arrangement.spacedBy(Space.s1),
-            ) {
-                if (t.phase == CardsPhase.OPEN) {
-                    MainButton("Lernen", R.drawable.ic_i_play, onStudy)
-                    onMixed?.let { SideButton("Gemischt", R.drawable.ic_i_shuffle, it) }
-                    onFeynman?.let { SideButton("Feynman", R.drawable.ic_i_explain, it) }
-                } else {
-                    MainButton("Neuer Stapel", R.drawable.ic_i_plus, onNewDeck)
-                    SideButton("Import", R.drawable.ic_i_download, onImport)
-                }
+        Column(Modifier.padding(end = Space.s3)) {
+            Text(
+                title, fontSize = if (LocalAppearance.current.compact) 27.sp else 32.sp, lineHeight = 36.sp,
+                fontWeight = FontWeight.Bold, color = c.text,
+            )
+            Text(note, Modifier.padding(top = Space.s1), fontSize = TextSize.md, color = c.text2)
+        }
+        when (t.phase) {
+            CardsPhase.OPEN -> StudyButton(onStudy, onFeynman)
+            CardsPhase.EMPTY -> Row(horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
+                TintButton(onImport, strong = false, height = 48.dp) { TintLabel("Importieren", strong = false) }
+                TintButton(if (hasDecks) onNewCard else onNewDeck, height = 48.dp) { TintLabel(if (hasDecks) "Neue Karte" else "Neuer Stapel") }
             }
-        }
-        if (t.open + t.learned > 0uL) {
-            val parts = dayParts(t)
-            StackBar(parts, 10.dp, Modifier.fillMaxWidth().padding(top = Space.s4))
-            Legend(parts.filter { it.count > 0 }, counts = true, Modifier.padding(top = Space.s3))
+            else -> Unit
         }
     }
 }
 
+/** „Lernen“ mit den weiteren Lernarten hinter dem Pfeil (`.kk-go`). */
 @Composable
-private fun MainButton(text: String, icon: Int, onClick: () -> Unit) {
+fun StudyButton(onStudy: () -> Unit, onFeynman: (() -> Unit)?) {
     val c = Impala.colors
-    Button(onClick, Modifier.height(44.dp), colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent)) {
-        Icon(painterResource(icon), null, Modifier.size(16.dp))
-        Text(text, Modifier.padding(start = Space.s2), fontSize = TextSize.base, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-@Composable
-private fun SideButton(text: String, icon: Int, onClick: () -> Unit) = TintButton(onClick) {
-    Icon(painterResource(icon), null, Modifier.size(16.dp))
-    Text(text, Modifier.padding(start = Space.s2), fontSize = TextSize.base, fontWeight = FontWeight.SemiBold)
-}
-
-/** Legende zu [StackBar] (`.anki-legend`). */
-@Composable
-fun Legend(parts: List<Part>, counts: Boolean, modifier: Modifier = Modifier) {
-    val c = Impala.colors
-    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(Space.s4), verticalArrangement = Arrangement.spacedBy(Space.s1)) {
-        parts.forEach { p ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s1_5)) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(p.color))
-                if (counts) Text("${p.count}", fontSize = TextSize.sm, fontWeight = FontWeight.SemiBold, color = c.text)
-                Text(p.label, fontSize = if (counts) TextSize.sm else TextSize.xs, color = c.text2)
+    var open by remember { mutableStateOf(false) }
+    Row(Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(Radius.md)).background(c.accent), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.clickable(onClick = onStudy).defaultMinSize(minHeight = 48.dp).padding(start = 22.dp, end = if (onFeynman == null) 22.dp else 10.dp), contentAlignment = Alignment.Center) {
+            Text("Lernen", fontSize = TextSize.md, fontWeight = FontWeight.SemiBold, color = c.onAccent)
+        }
+        if (onFeynman != null) {
+            Box {
+                Box(Modifier.clip(CircleShape).clickable { open = true }.size(48.dp), contentAlignment = Alignment.Center) {
+                    Icon(painterResource(R.drawable.ic_i_chevron_down), "Weitere Lernarten", Modifier.size(16.dp), tint = c.onAccent)
+                }
+                DropdownMenu(open, { open = false }, shape = MaterialTheme.shapes.large) {
+                    DropdownMenuItem(
+                        text = {
+                            Column {
+                                Text("Mit eigenen Worten")
+                                Text("Erst erklären, dann prüft die KI", fontSize = TextSize.xs, color = c.text2)
+                            }
+                        },
+                        leadingIcon = { Icon(painterResource(R.drawable.ic_i_explain), null, Modifier.size(18.dp), tint = c.text2) },
+                        onClick = { open = false; onFeynman() },
+                    )
+                }
             }
         }
     }

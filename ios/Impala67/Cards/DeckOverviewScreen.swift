@@ -1,79 +1,93 @@
 import SwiftUI
 
-/// Karteikarten-Übersicht (`ankiOverviewHtml` in web/anki-overview.js): der heutige Tag als Karte, darunter
-/// je Hauptstapel eine Karte mit seinen Unterstapeln als Zeilen. Alle Zahlen liefert `cardsOverview` im Kern.
+/// Startseite der Karteikarten (`ankiOverviewHtml` in web/anki-overview.js): der heutige Tag, das Diagramm
+/// und je Hauptstapel eine ruhige Fläche. Alle Zahlen liefert `cardsOverview` im Kern.
 struct DeckOverviewScreen: View {
+    @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
+    @AppStorage(AppDensity.key) private var density = AppDensity.standard.rawValue
+    @State private var diagram: CardDiagramData?
 
     var body: some View {
         let cards = shell.cards
-        let entries = cards.entries
+        let compact = density == AppDensity.compact.rawValue
+        let decks = cards.overview?.decks ?? []
+        let tops = decks.filter { $0.depth == 0 && $0.total > 0 }
+        // Ein leerer Stapel „Standard“ wird ausgeblendet.
+        let entries = DeckEntry.flatten(decks.filter { $0.name != Deck.standard || $0.total > 0 }, collapsed: cards.collapsed)
         ScrollView {
-            VStack(alignment: .leading, spacing: Space.s5) {
-                header.riseIn(0)
+            VStack(alignment: .leading, spacing: 0) {
                 if let today = cards.overview?.today {
-                    TodayCard(today: today, hasDecks: !entries.isEmpty).riseIn(1)
-                    if !entries.isEmpty {
-                        VStack(alignment: .leading, spacing: Space.s3) {
-                            HStack(alignment: .firstTextBaseline) {
-                                Text("Stapel").font(.system(size: TextSize.md, weight: .semibold)).foregroundStyle(Impala.text)
-                                Spacer(minLength: Space.s4)
-                                if today.phase != .empty { StackLegend(parts: StackPart.stockLegend, counts: false) }
-                            }
-                            ForEach(DeckGroup.byRoot(entries)) { group in
-                                VStack(spacing: 0) {
-                                    ForEach(group.rows) { e in
-                                        if e.depth > 0 {
-                                            Divider().overlay(Impala.edgeSoft)
-                                                .padding(.leading, DeckRow.textInset + CGFloat(e.depth - 1) * DeckRow.indent)
-                                        }
-                                        DeckRow(entry: e)
-                                    }
-                                }
-                                .background(Impala.panel, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous).stroke(Impala.edgeSoft, lineWidth: 1))
+                    DayHeader(today: today, hasDecks: !decks.isEmpty).riseIn(0)
+                    if let diagram, !tops.isEmpty {
+                        CardDiagram(data: diagram, tops: tops) { card in
+                            let top = card.deck.components(separatedBy: Deck.sep).first ?? card.deck
+                            withAnimation(.smooth) {
+                                cards.view = .browse(deck: decks.contains { $0.name == top } ? top : card.deck, card: card.id)
                             }
                         }
-                        .riseIn(2)
-                        .animation(.snappy(duration: 0.28), value: entries.map(\.id))
+                        .padding(.top, compact ? Space.s2 : Space.s5)
                     }
+                    bar.padding(.top, compact ? Space.s3 : Space.s6).padding(.bottom, Space.s1)
+                    VStack(spacing: compact ? Space.s1 : Space.s2) {
+                        ForEach(DeckGroup.byRoot(entries)) { group in
+                            VStack(spacing: 0) {
+                                ForEach(Array(group.rows.enumerated()), id: \.element.name) { i, e in
+                                    if i == 1 { Divider().overlay(Impala.edgeSoft).padding(.leading, Space.s4) }
+                                    DeckRow(entry: e)
+                                }
+                            }
+                            .background(Impala.text.opacity(0.05))
+                            .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+                        }
+                    }
+                    .riseIn(1)
+                    .animation(.snappy(duration: 0.28), value: entries.map(\.id))
                 }
             }
-            .padding(Space.s6)
-            .frame(maxWidth: 960, alignment: .leading)
+            .padding(compact ? Space.s4 : Space.s6)
+            .frame(maxWidth: 768, alignment: .leading)
             .frame(maxWidth: .infinity)
+        }
+        .scrollIndicators(.hidden)
+        .task(id: store.cardsRevision) {
+            let core = store.core
+            let revision = store.cardsRevision
+            let loaded = await Task.detached(priority: .userInitiated) {
+                CardDiagramData.load(core: core, revision: revision)
+            }.value
+            if !Task.isCancelled { diagram = loaded }
         }
     }
 
-    /// Wie die Kopfzeile der PWA: Statistik, Optionen (Tageslimits & Leech), ＋ Neu.
-    private var header: some View {
+    private var bar: some View {
         let cards = shell.cards
-        return HStack {
-            HStack(spacing: Space.s2) {
-                Icon("cards", size: 24).foregroundStyle(Impala.text2)
-                Text("Karteikarten").font(.system(size: TextSize.lg, weight: .semibold)).foregroundStyle(Impala.text)
-            }
+        return HStack(spacing: 2) {
+            Text("Stapel").font(.system(size: TextSize.md, weight: .semibold)).foregroundStyle(Impala.text)
             Spacer()
-            HeaderButton(icon: "chart", label: "Statistik") { withAnimation(.smooth) { cards.view = .stats } }
-            HeaderButton(icon: "gear", label: "Optionen") { cards.options = DeckOptionsTarget(deck: nil) }
+            Button { withAnimation(.smooth) { cards.view = .browse(deck: nil) } } label: { barIcon("search") }
+                .pressable()
+                .accessibilityLabel("Alle Karten durchsuchen")
+            Button { cards.editor = CardEditorTarget(cardId: nil, deck: nil) } label: { barIcon("plus") }
+                .pressable()
+                .accessibilityLabel("Neue Karte")
             Menu {
-                MenuItem("Neue Karte", icon: "cards") { cards.editor = CardEditorTarget(cardId: nil, deck: nil) }
-                MenuItem("Neuer Stapel", icon: "plus") { cards.dialog = .new }
+                MenuItem("Neuer Stapel", icon: "layers") { cards.dialog = .new }
+                MenuItem("Lernoptionen", icon: "sliders") { cards.options = DeckOptionsTarget(deck: nil) }
+                MenuItem("Importieren", icon: "download") { cards.io = .importing }
+                MenuItem("Exportieren", icon: "upload") { cards.io = .exporting }
                 Divider()
-                MenuItem("Import", icon: "download") { cards.io = .importing }
-                MenuItem("Export", icon: "upload") { cards.io = .exporting }
-                Divider()
-                MenuItem("Archivierte Karten & Stapel", icon: "archive") { withAnimation(.smooth) { cards.view = .archive } }
+                MenuItem("Statistik", icon: "chart") { withAnimation(.smooth) { cards.view = .stats } }
+                MenuItem("Archiv", icon: "archive") { withAnimation(.smooth) { cards.view = .archive } }
             } label: {
-                Text("＋ Neu")
-                    .font(.system(size: TextSize.sm, weight: .semibold))
-                    .foregroundStyle(Impala.accent)
-                    .padding(.horizontal, 14)
-                    .frame(minHeight: 36)
-                    .background(Impala.accent.opacity(0.09), in: Capsule())
-                    .overlay(Capsule().stroke(Impala.accentBorder, lineWidth: 1))
+                barIcon("dots")
             }
+            .accessibilityLabel("Mehr")
         }
+    }
+
+    private func barIcon(_ name: String) -> some View {
+        Icon(name, size: 19).foregroundStyle(Impala.text2).frame(width: 44, height: 44).contentShape(Rectangle())
     }
 }
 
@@ -91,101 +105,97 @@ private struct DeckGroup: Identifiable {
     }
 }
 
-/// Runder Knopf der Kopfzeile (Statistik, Optionen).
-private struct HeaderButton: View {
-    let icon: String
-    let label: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Icon(icon, size: 16)
-                Text(label).font(.system(size: TextSize.sm, weight: .medium))
-            }
-            .foregroundStyle(Impala.text2)
-            .padding(.horizontal, 12)
-            .frame(minHeight: 36)
-            .contentShape(Capsule())
-        }
-        .pressable()
-        .accessibilityLabel(label)
-    }
-}
-
-/// Stapel-Zeile (`deckRowHtml`): Name, Kenntnisstand als Balken, heute offene Karten mit Dauer, ⋯-Menü.
-/// Antippen lernt den Stapel; ist nichts offen, zeigt es seine Karten.
+/// Stapel-Zeile (`deckRow`): Name, Unterzeile, Zahl heute, Startknopf mit Ring, ⋯-Menü.
+/// Antippen öffnet die Karten des Stapels, der Ring startet das Lernen.
 private struct DeckRow: View {
-    static let indent: CGFloat = 20
-    static let textInset: CGFloat = 46
-
     let entry: DeckEntry
+    @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
+    @AppStorage(AppDensity.key) private var density = AppDensity.standard.rawValue
 
     var body: some View {
         let sub = entry.depth > 0
-        HStack(spacing: Space.s3) {
-            Group {
-                if entry.hasKids {
-                    Chevron(open: !entry.collapsed) { withAnimation(.snappy(duration: 0.28)) { shell.cards.toggle(entry.name) } }
-                } else {
-                    Color.clear
+        let compact = density == AppDensity.compact.rawValue
+        HStack(spacing: Space.s1) {
+            if entry.hasKids {
+                Chevron(open: !entry.collapsed) {
+                    withAnimation(.snappy(duration: 0.28)) { shell.cards.toggle(entry, store: store) }
                 }
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+                .onTapGesture { withAnimation(.snappy(duration: 0.28)) { shell.cards.toggle(entry, store: store) } }
+            } else {
+                Color.clear.frame(width: sub ? 44 : Space.s3, height: 1)
             }
-            .frame(width: 22, height: 22)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(entry.label)
-                    .font(.system(size: sub ? TextSize.base : TextSize.md, weight: sub ? .medium : .semibold))
-                    .foregroundStyle(Impala.text)
-                    .lineLimit(1)
-                Text((entry.total > 0 ? Deck.cardsText(Int(entry.total)) : "Noch leer") + (entry.suspended > 0 ? " · \(entry.suspended) ausgesetzt" : ""))
-                    .font(.system(size: TextSize.xs))
-                    .foregroundStyle(Impala.text2)
-                    .lineLimit(1)
+            Button(action: open) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(entry.label)
+                        .font(.system(size: sub ? TextSize.md : 17, weight: sub ? .regular : .semibold))
+                        .foregroundStyle(Impala.text)
+                        .lineLimit(1)
+                    if !sub {
+                        Text(note).font(.system(size: TextSize.sm)).foregroundStyle(Impala.text2).lineLimit(1)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            Spacer(minLength: Space.s2)
-            if entry.total > entry.suspended {
-                StackBar(parts: StackPart.stock(entry), height: 6).frame(width: 140)
-            }
-            today.frame(minWidth: 84, alignment: .trailing)
-            Group {
-                if entry.open && !sub { TintButton(title: "Lernen", action: activate) } else { Color.clear.frame(height: 1) }
-            }
-            .frame(width: 84)
+            .buttonStyle(.plain)
+            .accessibilityHint("Karten ansehen")
+            Text(entry.today > 0 ? "\(entry.today)" : "")
+                .font(.system(size: sub ? TextSize.md : 19, weight: sub ? .regular : .semibold))
+                .monospacedDigit()
+                .foregroundStyle(Impala.text)
+                .padding(.trailing, Space.s1)
+            ring.frame(width: 48, height: 44)
             Menu { DeckMenuItems(name: entry.name) } label: {
-                Icon("dots", size: 18).foregroundStyle(Impala.text2).frame(width: 40, height: 40).contentShape(Rectangle())
+                Icon("dots", size: 18).foregroundStyle(Impala.text2).frame(width: 44, height: 44).contentShape(Rectangle())
             }
-            .accessibilityLabel("Weitere Optionen")
+            .accessibilityLabel("Stapel verwalten")
         }
-        .padding(.leading, Space.s3 + CGFloat(max(0, entry.depth - 1)) * Self.indent)
-        .padding(.trailing, Space.s2)
-        .padding(.vertical, Space.rowPadding)
-        .frame(minHeight: sub ? 52 : 64)
-        .contentShape(Rectangle())
-        .onTapGesture(perform: activate)
+        .padding(.leading, Space.s1 + CGFloat(entry.depth) * 20)
+        .padding(.trailing, Space.s1)
+        .frame(minHeight: sub ? 46 : compact ? 48 : 62)
         .contextMenu { DeckMenuItems(name: entry.name) }
         .transition(.opacity)
     }
 
-    private func activate() {
-        if entry.open { shell.openCards(.review(deck: entry.name, mix: false)) } else { shell.openCards(.browse(deck: entry.name)) }
+    private func open() {
+        withAnimation(.smooth) { shell.cards.view = .browse(deck: entry.name) }
     }
 
-    @ViewBuilder private var today: some View {
-        if entry.today > 0 {
-            VStack(alignment: .trailing, spacing: 0) {
-                Text("\(entry.today)")
-                    .font(.system(size: entry.depth > 0 ? TextSize.md : TextSize.lg, weight: .semibold))
-                    .foregroundStyle(Impala.text)
-                    .contentTransition(.numericText())
-                Text(entry.open ? "\(entry.minutes) Min." : "später").font(.system(size: TextSize.xs)).foregroundStyle(Impala.text2)
+    private var note: String {
+        if entry.total == 0 { return "Noch leer" }
+        if entry.open { return Deck.minutesText(entry.minutes) }
+        if entry.today > 0 { return "später heute weiter" }
+        return Deck.nextDay(entry.nextInDays).map { "weiter \($0)" } ?? "fertig"
+    }
+
+    /// Startknopf; der Ring füllt sich mit dem, was heute schon gelernt ist (`ringHtml`).
+    @ViewBuilder private var ring: some View {
+        if entry.total == 0 {
+            Color.clear
+        } else if !entry.open {
+            Icon(entry.today > 0 ? "clock" : "check", size: 16)
+                .foregroundStyle(Impala.accent)
+                .accessibilityLabel(entry.today > 0 ? "Später heute weiter" : "Für heute fertig")
+        } else {
+            let done = Double(entry.learnedToday)
+            let part = done / max(1, done + Double(entry.today))
+            Button { shell.openCards(.review(deck: entry.name)) } label: {
+                ZStack {
+                    Circle().stroke(Impala.text.opacity(0.09), lineWidth: 2.5)
+                    Circle().trim(from: 0, to: part)
+                        .stroke(Impala.accent, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                    Icon("play", size: 13).foregroundStyle(Impala.accent)
+                }
+                .frame(width: 34, height: 34)
+                .frame(width: 44, height: 44)
+                .contentShape(Circle())
             }
-            .monospacedDigit()
-        } else if entry.total > 0 {
-            HStack(spacing: Space.s1) {
-                Icon("check", size: 12).foregroundStyle(Impala.success)
-                Text(Deck.nextDay(entry.nextInDays) ?? "fertig").font(.system(size: TextSize.xs)).foregroundStyle(Impala.text2)
-            }
+            .pressable()
+            .accessibilityLabel("\(entry.label) lernen")
         }
     }
 }

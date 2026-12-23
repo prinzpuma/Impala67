@@ -136,7 +136,7 @@ final class ShellModel {
             return
         }
         if cardsOpen && cards.view != .decks {
-            withAnimation(.smooth) { cards.view = .decks }
+            withAnimation(.smooth) { cards.back() }
             return
         }
         let prev = prevValidIndex()
@@ -161,7 +161,7 @@ final class ShellModel {
             return
         }
         if cardsOpen && cards.view != .decks {
-            withAnimation(.smooth) { cards.view = .decks }
+            withAnimation(.smooth) { cards.back() }
             return
         }
     }
@@ -622,6 +622,9 @@ final class ShellModel {
     /// ohne Tab; `feynman` lernt im Feynman-Modus (erst erklären, dann aufdecken).
     func openCards(_ view: CardsView, feynman: Bool = false) {
         cards.feynman = feynman
+        if case .review = view {
+            if case .review = cards.view {} else { cards.reviewReturn = cardsOpen ? cards.view : .decks }
+        }
         cards.view = view
         openStandalone(Self.cardsTarget)
     }

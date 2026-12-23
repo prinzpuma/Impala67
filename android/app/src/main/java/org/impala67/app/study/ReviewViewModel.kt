@@ -11,13 +11,12 @@ import org.impala67.app.settings.DevicePrefs
 import uniffi.impala_ffi.CardInfo
 import uniffi.impala_ffi.StudyQueue
 
-/** Stand des Lernmodus. [total] ist die größte offene Kartenzahl dieser Sitzung (für den Fortschritt). */
+/** Stand des Lernmodus. */
 data class ReviewState(
     val queue: StudyQueue,
     val card: CardInfo?,
     val preview: List<String>,
     val showBack: Boolean,
-    val total: Int,
     val canUndo: Boolean,
 ) {
     val remaining: Int get() = (queue.new + queue.learn + queue.review).toInt()
@@ -31,7 +30,6 @@ data class ReviewState(
 class ReviewViewModel(
     private val store: ImpalaStore,
     private val deck: String?,
-    private val mix: Boolean,
     private val telemetry: () -> Boolean = { true },
     /** Feynman-Lernmodus: erst erklären, die KI prüft ([check]) und schlägt eine Note vor. */
     val feynman: Boolean = false,
@@ -68,13 +66,11 @@ class ReviewViewModel(
     fun refresh(unpin: Boolean = false, showBack: Boolean = false) {
         if (unpin) pinned = null
         viewModelScope.launch {
-            val old = _state.value
             _state.value = store.write { core ->
-                val queue = core.studyQueue(deck, utcOffsetMinutes(), mix)
+                val queue = core.studyQueue(deck, utcOffsetMinutes(), false)
                 val keep = pinned?.let { id -> core.card(id)?.takeIf { !it.trashed && !it.suspended && !it.archived } }
                 val card = keep ?: queue.dueNow.firstOrNull()
                 pinned = card?.id
-                val remaining = (queue.new + queue.learn + queue.review).toInt()
                 if (card?.id != shownCard) {
                     shownCard = card?.id; shownAt = System.currentTimeMillis(); revealedAt = 0
                     explanation.value = ""
@@ -83,7 +79,7 @@ class ReviewViewModel(
                 ReviewState(
                     queue, card, card?.let { core.reviewPreview(it.id) }.orEmpty(),
                     showBack && card != null && card.id == keep?.id,
-                    maxOf(old?.total ?: 0, remaining), core.canUndoReview(),
+                    core.canUndoReview(),
                 )
             }
         }

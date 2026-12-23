@@ -1,11 +1,10 @@
 import SwiftUI
 
-/// Lernmodus (`ankiStudyHtml` in render-anki.js, `ReviewScreen.kt`): Frage → „Antwort zeigen“ dreht die
-/// Karte um (3D-Flip mit Feder) → Antwort und die vier Bewertungen mit den Intervallen des Kerns.
-/// Tastatur wie shortcuts.js: ␣ Antwort/Gut, 1–4 bewerten, ⌘Z letzte Bewertung zurück.
+/// Lernmodus (web/anki-study.js): eine große ruhige Karte → „Antwort zeigen“ → Antwort und die vier
+/// Bewertungen mit den Intervallen des Kerns. Tastatur wie shortcuts.js: ␣ Antwort/Gut, 1–4 bewerten,
+/// ⌘Z letzte Bewertung zurück.
 struct ReviewScreen: View {
     let deck: String?
-    let mix: Bool
     @Environment(ImpalaStore.self) private var store
     @State private var model: ReviewModel?
 
@@ -13,7 +12,7 @@ struct ReviewScreen: View {
         Group {
             if let model { ReviewBody(model: model) } else { Color.clear }
         }
-        .onAppear { if model == nil { model = ReviewModel(core: store.core, deck: deck, mix: mix) } }
+        .onAppear { if model == nil { model = ReviewModel(core: store.core, deck: deck) } }
         // Lernzeit wie lernzeit.js (Kategorie `cards`, Quelle: Stapel).
         .learningTime(LearnContext(category: "cards", sourceId: deck))
         // Fremde oder eigene Änderungen (Bearbeiten, Sync): neu lesen, angezeigte Karte bleibt liegen.
@@ -24,54 +23,35 @@ struct ReviewScreen: View {
 
 private struct ReviewBody: View {
     @Bindable var model: ReviewModel
-    @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || AppMotion.isReduced }
-    @Namespace private var glass
 
     var body: some View {
         VStack(spacing: 0) {
             ReviewHeader(model: model) { exit() }
-            ProgressView(value: model.progress)
-                .tint(Impala.accent)
-                .padding(.horizontal, Space.s4)
-                .animation(.smooth(duration: 0.5), value: model.progress)
             if let card = model.card {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Space.s3) {
-                        CardMeta(card: card)
-                        FlipCard(card: card, showBack: model.showBack, reduceMotion: reduceMotion)
-                        if shell.cards.feynman, !model.showBack {
-                            FeynmanInput(text: $model.feynText, checking: model.checking) {
-                                withAnimation(.smooth) { model.checkFeynman(chat: shell.chat) }
-                            }
-                            .transition(.opacity)
-                        }
-                        if model.showBack, let v = model.verdict, v.cardId == card.id {
-                            FeynmanFeedback(verdict: v).transition(.opacity.combined(with: .move(edge: .bottom)))
-                        }
-                    }
-                    .frame(maxWidth: 680)
-                    .padding(.horizontal, Space.s6)
-                    .padding(.vertical, Space.s4)
-                    .frame(maxWidth: .infinity)
+                StudySheet(card: card, model: model)
                     .id(card.id)
                     // Nächste Karte schiebt herein, die bewertete gleitet hinaus.
                     .transition(reduceMotion ? .opacity : .asymmetric(
                         insertion: .move(edge: .trailing).combined(with: .opacity),
                         removal: .move(edge: .leading).combined(with: .opacity)))
-                }
-                .scrollIndicators(.hidden)
-                actions(card)
+                    .frame(maxWidth: 760)
+                    .padding(.horizontal, Space.s4)
+                    .padding(.vertical, Space.s2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                actions
             } else if let q = model.queue {
                 ReviewDone(queue: q, onRecheck: { withAnimation(.smooth) { model.refresh(unpin: true) } }, onExit: exit)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .transition(.opacity.combined(with: .scale(scale: 0.96)))
+            } else {
+                Spacer()
             }
         }
         .background(Impala.panel)
-        .animation(.smooth(duration: 0.38), value: model.card?.id)
+        .animation(.smooth(duration: 0.3), value: model.card?.id)
         .sensoryFeedback(.impact(weight: .light), trigger: model.showBack) { _, now in now }
         .sensoryFeedback(trigger: model.graded) { _, _ in
             model.lastGrade == 1 ? SensoryFeedback.warning : SensoryFeedback.impact(flexibility: .solid, intensity: 0.7)
@@ -81,87 +61,115 @@ private struct ReviewBody: View {
         } message: { Text(model.error ?? "") }
     }
 
-    /// Zähler, „Antwort zeigen“ bzw. Bewertungen (Liquid Glass; der Knopf verwandelt sich in „Gut“)
-    /// und die Fußleiste.
-    @ViewBuilder
-    private func actions(_ card: CardInfo) -> some View {
-        VStack(spacing: Space.s3) {
-            QueueCounts(queue: model.queue)
-            GlassEffectContainer(spacing: Space.s2) {
-                HStack(spacing: Space.s2) {
-                    if model.showBack {
-                        ForEach(Grade.all) { g in
-                            GradeButton(grade: g, interval: model.preview.indices.contains(g.value - 1) ? model.preview[g.value - 1] : "", ns: glass) {
-                                withAnimation(.smooth(duration: 0.38)) { model.grade(g.value) }
-                            }
-                            .disabled(model.loading)
-                        }
-                    } else {
-                        Button {
-                            withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.6, bounce: 0.22)) { model.flip() }
-                        } label: {
-                            Text(shell.cards.feynman ? "Ohne Erklärung aufdecken" : "Antwort zeigen")
-                                .font(.system(size: TextSize.md, weight: .semibold))
-                                .foregroundStyle(Impala.onAccent)
-                                .frame(minWidth: 220, minHeight: 52)
-                                .contentShape(Capsule())
-                        }
-                        .buttonStyle(.plain)
-                        .glassEffect(.regular.tint(Impala.accent).interactive(), in: Capsule())
-                        .glassEffectID(3, in: glass)
-                        .keyboardShortcut(shell.cards.feynman ? nil : KeyboardShortcut(.space, modifiers: []))
-                        .background {
-                            if !shell.cards.feynman {
-                                Button("", action: {
-                                    withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .spring(duration: 0.6, bounce: 0.22)) { model.flip() }
-                                }).keyboardShortcut(.return, modifiers: []).hidden()
-                            }
-                        }
+    private func flip() {
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .smooth(duration: 0.3)) { model.flip() }
+    }
+
+    /// „Antwort zeigen“ bzw. die vier Bewertungen.
+    private var actions: some View {
+        HStack(spacing: Space.s2) {
+            if model.showBack {
+                ForEach(Grade.all) { g in
+                    GradeButton(grade: g, interval: model.preview.indices.contains(g.value - 1) ? model.preview[g.value - 1] : "") {
+                        withAnimation(.smooth(duration: 0.3)) { model.grade(g.value) }
+                    }
+                    .disabled(model.loading)
+                }
+            } else {
+                Button(action: flip) {
+                    Text(shell.cards.feynman ? "Ohne Erklärung aufdecken" : "Antwort zeigen")
+                        .font(.system(size: TextSize.md, weight: .semibold))
+                        .foregroundStyle(Impala.onAccent)
+                        .frame(maxWidth: .infinity, minHeight: 58)
+                        .background(Impala.accent, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+                }
+                .pressable()
+                .keyboardShortcut(shell.cards.feynman ? nil : KeyboardShortcut(.space, modifiers: []))
+                .background {
+                    if !shell.cards.feynman {
+                        Button("", action: flip).keyboardShortcut(.return, modifiers: []).hidden()
                     }
                 }
             }
-            HStack {
-                FooterButton(label: "Bearbeiten", icon: "pen") {
-                    shell.cards.editor = CardEditorTarget(cardId: card.id, deck: card.deck)
-                }
-                Spacer()
-                FooterButton(label: "Optionen", icon: "gear") {
-                    shell.cards.options = DeckOptionsTarget(deck: card.deck)
-                }
-                FooterButton(label: "Aussetzen", icon: "pause") { withAnimation(.smooth) { model.suspend() } }
-            }
         }
-        .frame(maxWidth: 680)
+        .frame(maxWidth: 760)
         .padding(.horizontal, Space.s4)
-        .padding(.bottom, Space.s3)
+        .padding(.bottom, Space.s4)
     }
 
-    private func exit() { withAnimation(.smooth) { shell.cards.view = .decks } }
+    private func exit() { withAnimation(.smooth) { shell.cards.back() } }
 }
 
-/// Kopf (`.study-head`): zurück zu den Stapeln, Stapelname, Rückgängig.
+/// Die große Karte: Frage mittig; nach dem Aufdecken darunter die Antwort. Nur die Karte scrollt.
+private struct StudySheet: View {
+    let card: CardInfo
+    @Bindable var model: ReviewModel
+    @Environment(ImpalaStore.self) private var store
+    @Environment(ShellModel.self) private var shell
+
+    var body: some View {
+        GeometryReader { geo in
+            ScrollView {
+                VStack(alignment: .leading, spacing: Space.s6) {
+                    MarkdownView(card.front, core: store.core)
+                    if model.showBack {
+                        Divider().overlay(Impala.edgeSoft)
+                        MarkdownView(card.back, core: store.core)
+                            .transition(.opacity.combined(with: .offset(y: 16)))
+                    }
+                    if shell.cards.feynman, !model.showBack {
+                        FeynmanInput(text: $model.feynText, checking: model.checking) {
+                            withAnimation(.smooth) { model.checkFeynman(chat: shell.chat) }
+                        }
+                    }
+                    if model.showBack, let v = model.verdict, v.cardId == card.id {
+                        FeynmanFeedback(verdict: v)
+                    }
+                }
+                .padding(.horizontal, geo.size.width < 560 ? Space.s6 : 44)
+                .padding(.vertical, 36)
+                .frame(maxWidth: .infinity, minHeight: geo.size.height, alignment: model.showBack ? .top : .center)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .background(Impala.text.opacity(0.05), in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+}
+
+/// Kopf (`.study-top`): zurück, Lernart, „noch N“, Rückgängig, Bearbeiten und Menü.
 private struct ReviewHeader: View {
     let model: ReviewModel
     let onExit: () -> Void
+    @Environment(ShellModel.self) private var shell
 
     var body: some View {
-        HStack {
+        let card = model.card
+        HStack(spacing: 2) {
             Button(action: onExit) {
-                HStack(spacing: 2) {
+                HStack(spacing: 4) {
                     Icon("chevron-left", size: 16)
-                    Text("Stapel").font(.system(size: TextSize.base))
+                    Text((model.deck.map(Deck.label) ?? "Alle Stapel") + (shell.cards.feynman ? " · Mit eigenen Worten" : ""))
+                        .font(.system(size: TextSize.sm, weight: .semibold))
+                        .lineLimit(1)
                 }
-                .foregroundStyle(Impala.text2)
+                .foregroundStyle(Impala.text)
                 .frame(minHeight: 44)
+                .contentShape(Rectangle())
             }
             .pressable()
-            Spacer()
-            Text((model.deck.map(Deck.label) ?? "Alle Stapel") + (model.mix ? " · gemischt" : ""))
-                .font(.system(size: TextSize.sm, weight: .semibold))
-                .foregroundStyle(Impala.text)
-                .lineLimit(1)
-            Spacer()
-            Button { withAnimation(.smooth(duration: 0.38)) { model.undo() } } label: {
+            .accessibilityLabel("Lernen beenden")
+            Spacer(minLength: Space.s2)
+            if card?.leech == true {
+                Text("oft vergessen").font(.system(size: TextSize.sm, weight: .semibold)).foregroundStyle(Impala.danger)
+            }
+            if card != nil {
+                Text("noch \(model.remaining)")
+                    .font(.system(size: TextSize.sm))
+                    .monospacedDigit()
+                    .foregroundStyle(Impala.text2)
+                    .padding(.horizontal, Space.s2)
+            }
+            Button { withAnimation(.smooth(duration: 0.3)) { model.undo() } } label: {
                 Icon("undo", size: 17)
                     .foregroundStyle(Impala.text2.opacity(model.canUndo ? 1 : 0.35))
                     .frame(width: 44, height: 44)
@@ -169,202 +177,73 @@ private struct ReviewHeader: View {
             .pressable()
             .disabled(!model.canUndo || model.loading)
             .keyboardShortcut("z", modifiers: .command)
-            .accessibilityLabel("Letzte Bewertung rückgängig")
+            .accessibilityLabel("Letzte Bewertung rückgängig machen")
+            if let card {
+                Button { shell.cards.editor = CardEditorTarget(cardId: card.id, deck: card.deck) } label: {
+                    Icon("pen", size: 17).foregroundStyle(Impala.text2).frame(width: 44, height: 44)
+                }
+                .pressable()
+                .accessibilityLabel("Karte bearbeiten")
+                Menu {
+                    MenuItem("Karte aussetzen", icon: "pause", hint: "Kommt erst wieder, wenn du es willst") {
+                        withAnimation(.smooth) { model.suspend() }
+                    }
+                    MenuItem("Lernoptionen", icon: "sliders", hint: "Karten pro Tag, oft Vergessenes") {
+                        shell.cards.options = DeckOptionsTarget(deck: model.deck ?? card.deck)
+                    }
+                } label: {
+                    Icon("dots", size: 17).foregroundStyle(Impala.text2).frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .accessibilityLabel("Mehr")
+            }
         }
         .padding(.horizontal, Space.s3)
     }
 }
 
-/// Stapel links, Stufe rechts (`.study-meta-bar`).
-private struct CardMeta: View {
-    let card: CardInfo
-
-    var body: some View {
-        HStack(spacing: Space.s2) {
-            Text(Deck.label(card.deck).uppercased())
-                .font(.system(size: 11, weight: .semibold))
-                .kerning(0.7)
-                .foregroundStyle(Impala.text2)
-                .lineLimit(1)
-            Spacer(minLength: 0)
-            if card.leech { LeechBadge() }
-            Text(stage).font(.system(size: 11, weight: .semibold)).foregroundStyle(Impala.accent)
-        }
-    }
-
-    private var stage: String {
-        switch card.stage {
-        case .new: "Neu"
-        case .learning: "Lernen"
-        case .relearning: "Neu lernen"
-        case .review: "Wiederholen"
-        }
-    }
-}
-
-/// Die Karte: vorne die Frage, hinten Frage (abgeblendet), „Antwort“ und Rückseite (Akzentrand) – wie die
-/// eine Karte der PWA (`.card-face front/back`). Umdrehen über die Y-Achse mit Perspektive.
-private struct FlipCard: View {
-    let card: CardInfo
-    let showBack: Bool
-    let reduceMotion: Bool
-    @Environment(ImpalaStore.self) private var store
-
-    var body: some View {
-        // Die Rückseite (Frage + Antwort) bestimmt die Größe; die Vorderseite liegt deckungsgleich darüber,
-        // damit beide Seiten beim Drehen gleich groß sind.
-        face(back: true) {
-            SideLabel("Frage")
-            MarkdownView(card.front, core: store.core).opacity(0.6)
-            AnswerDivider()
-            MarkdownView(card.back, core: store.core)
-        }
-        .modifier(FlipFace(angle: showBack ? 180 : 0, back: true, flat: reduceMotion))
-        .overlay {
-            face(back: false) {
-                SideLabel("Frage")
-                MarkdownView(card.front, core: store.core)
-            }
-            .modifier(FlipFace(angle: showBack ? 180 : 0, back: false, flat: reduceMotion))
-        }
-    }
-
-    private func face(back: Bool, @ViewBuilder _ content: () -> some View) -> some View {
-        VStack(alignment: .leading, spacing: Space.s3, content: content)
-            .padding(18)
-            .frame(maxWidth: .infinity, minHeight: 220, maxHeight: back ? nil : .infinity, alignment: .topLeading)
-            .background(Impala.surface, in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous)
-                .stroke(back ? Impala.accentBorder : Impala.edgeSoft, lineWidth: 1))
-    }
-}
-
-/// Eine Kartenseite drehen: sichtbar bis 90° (vorne) bzw. ab 90° (hinten). Animierbar, damit der
-/// Wechsel genau auf der Kante passiert. „Bewegung reduzieren“: nur überblenden.
-private struct FlipFace: ViewModifier, Animatable {
-    var angle: Double
-    let back: Bool
-    let flat: Bool
-
-    var animatableData: Double {
-        get { angle }
-        set { angle = newValue }
-    }
-
-    @ViewBuilder
-    func body(content: Content) -> some View {
-        let visible = back ? angle >= 90 : angle < 90
-        if flat {
-            content.opacity(back ? angle / 180 : 1 - angle / 180)
-                .allowsHitTesting(visible)
-        } else {
-            content
-                .opacity(visible ? 1 : 0)
-                .rotation3DEffect(.degrees(back ? angle - 180 : angle), axis: (x: 0, y: 1, z: 0), perspective: 0.45)
-                .allowsHitTesting(visible)
-                .accessibilityHidden(!visible)
-        }
-    }
-}
-
-private struct SideLabel: View {
-    let text: String
-    init(_ text: String) { self.text = text }
-    var body: some View {
-        Text(text.uppercased()).font(.system(size: 11)).kerning(0.5).foregroundStyle(Impala.text2)
-    }
-}
-
-/// Trennlinie mit „Antwort“ (`.study-divider`).
-private struct AnswerDivider: View {
-    var body: some View {
-        HStack(spacing: Space.s3) {
-            Rectangle().fill(Impala.edge).frame(height: 1)
-            Text("Antwort").font(.system(size: TextSize.xs)).foregroundStyle(Impala.text2).fixedSize()
-            Rectangle().fill(Impala.edge).frame(height: 1)
-        }
-    }
-}
-
-/// „N neu · N lernen · N wdh.“ über den Knöpfen.
-private struct QueueCounts: View {
-    let queue: StudyQueue?
-
-    var body: some View {
-        let q = queue
-        Text("\(count(q?.new ?? 0, Impala.success)) neu · \(count(q?.learn ?? 0, Impala.accent)) lernen · \(count(q?.review ?? 0, Impala.accent)) wdh.")
-            .font(.system(size: TextSize.sm))
-            .foregroundStyle(Impala.text2)
-            .contentTransition(.numericText())
-    }
-
-    private func count(_ n: UInt64, _ color: Color) -> Text {
-        Text("\(n)").bold().foregroundStyle(color)
-    }
-}
-
-/// Bewertung mit Farbe der PWA (`.grades button`): Nochmal rot, Schwer gelb, Gut Akzent, Einfach grün.
+/// Bewertung: neutral, nur „Gut“ (Leertaste) trägt die Akzentfarbe.
 private struct Grade: Identifiable {
     let value: Int
     let label: String
-    let tone: Color
     var id: Int { value }
 
     static let all = [
-        Grade(value: 1, label: "Nochmal", tone: Impala.danger),
-        Grade(value: 2, label: "Schwer", tone: Impala.warn),
-        Grade(value: 3, label: "Gut", tone: Impala.accent),
-        Grade(value: 4, label: "Einfach", tone: Impala.success),
+        Grade(value: 1, label: "Nochmal"),
+        Grade(value: 2, label: "Schwer"),
+        Grade(value: 3, label: "Gut"),
+        Grade(value: 4, label: "Einfach"),
     ]
 }
 
 private struct GradeButton: View {
     let grade: Grade
     let interval: String
-    let ns: Namespace.ID
     let action: () -> Void
 
     var body: some View {
+        let good = grade.value == 3
         Button(action: action) {
             VStack(spacing: 1) {
-                Text(grade.label).font(.system(size: TextSize.base, weight: .semibold)).foregroundStyle(Impala.text)
-                Text(interval).font(.system(size: TextSize.xs)).foregroundStyle(Impala.text2).monospacedDigit()
+                Text(grade.label).font(.system(size: TextSize.md, weight: .semibold))
+                    .foregroundStyle(good ? Impala.onAccent : Impala.text)
+                Text(interval).font(.system(size: TextSize.sm)).monospacedDigit()
+                    .foregroundStyle(good ? Impala.onAccent.opacity(0.85) : Impala.text2)
             }
             .lineLimit(1)
-            .frame(maxWidth: .infinity, minHeight: 56)
-            .contentShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
+            .frame(maxWidth: .infinity, minHeight: 58)
+            .background(good ? Impala.accent : Impala.text.opacity(0.09),
+                        in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
         }
-        .buttonStyle(.plain)
-        .glassEffect(.regular.tint(grade.tone.opacity(grade.value == 3 ? 0.4 : 0.26)).interactive(),
-                     in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
-        .glassEffectID(grade.value, in: ns)
+        .pressable()
         .keyboardShortcut(KeyEquivalent(Character("\(grade.value)")), modifiers: [])
         .background {
             // ␣ oder ⏎ = Gut (wie in der PWA).
-            if grade.value == 3 {
+            if good {
                 Button("", action: action).keyboardShortcut(.space, modifiers: []).hidden()
                 Button("", action: action).keyboardShortcut(.return, modifiers: []).hidden()
             }
         }
         .accessibilityLabel("\(grade.label), \(interval)")
-    }
-}
-
-private struct FooterButton: View {
-    let label: String
-    let icon: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            HStack(spacing: 6) {
-                Icon(icon, size: 15)
-                Text(label).font(.system(size: TextSize.sm))
-            }
-            .foregroundStyle(Impala.text2)
-            .frame(minHeight: 40)
-        }
-        .pressable()
     }
 }
 
@@ -384,8 +263,8 @@ private struct ReviewDone: View {
                 Text($0).font(.system(size: TextSize.base)).foregroundStyle(Impala.text2).multilineTextAlignment(.center)
             }
             HStack(spacing: Space.s2) {
-                if waiting { TintButton(title: "Erneut prüfen", strong: true, action: onRecheck) }
-                TintButton(title: "Zur Stapelübersicht", strong: !waiting, action: onExit)
+                if waiting { TintButton(title: "Weiter, wenn fällig", strong: true, action: onRecheck) }
+                TintButton(title: "Zu den Stapeln", strong: !waiting, action: onExit)
             }
             .padding(.top, Space.s2)
         }
@@ -394,7 +273,7 @@ private struct ReviewDone: View {
     }
 
     private var title: String {
-        queue.done ? "Gratulation!" : queue.finishedForNow ? "Geschafft!" : "Keine Karten fällig"
+        queue.done ? "Für heute fertig" : queue.finishedForNow ? "Kurze Pause" : "Keine Karten fällig"
     }
 
     private var lines: [String] {
@@ -405,24 +284,5 @@ private struct ReviewDone: View {
                     at.map { "Die nächste Lernkarte ist ab \($0) Uhr wieder dran." } ?? "Lernkarten sind später heute wieder dran."]
         }
         return ["Für diesen Stapel gibt es gerade keine weiteren fälligen Karten zum Lernen."]
-    }
-}
-
-/// Getönter Knopf (`TintButton` der Android-App, `.primary`/Standard-Knopf der PWA).
-struct TintButton: View {
-    let title: String
-    var strong = false
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: TextSize.sm, weight: .semibold))
-                .foregroundStyle(strong ? Impala.onAccent : Impala.accent)
-                .padding(.horizontal, 16)
-                .frame(minHeight: 40)
-                .background(strong ? Impala.accent : Impala.accent.opacity(0.1), in: Capsule())
-        }
-        .pressable()
     }
 }
