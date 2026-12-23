@@ -50,7 +50,14 @@ export function svgToPng(svgText, width = RENDER_W, height = RENDER_H) {
 				ctx.fillStyle = PAPER_BG;
 				ctx.fillRect(0, 0, width, height);
 				ctx.drawImage(img, 0, 0, width, height);
-				resolve({ src: canvas.toDataURL("image/webp", WEBP_QUALITY), w: width, h: height });
+				// toBlob statt toDataURL: Das Packen als WebP (über 1 s je Seite) läuft neben dem Hauptthread.
+				canvas.toBlob((out) => {
+					if (!out) return reject(new Error("Arbeitsblatt-Seite konnte nicht gespeichert werden."));
+					const reader = new FileReader();
+					reader.onload = () => resolve({ src: reader.result, w: width, h: height });
+					reader.onerror = () => reject(reader.error);
+					reader.readAsDataURL(out);
+				}, "image/webp", WEBP_QUALITY);
 			} catch (err) {
 				reject(err);
 			} finally {
