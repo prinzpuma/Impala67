@@ -126,6 +126,21 @@ pub fn recent_study_days(
     study_days(&recent, live, now_ms, count, zone)
 }
 
+/// Sekunden je Bereich (`cards`, `notebook`, `notes`, `ai`, `other`) aller Sitzungen, die in
+/// `from_ms..to_ms` beginnen.
+pub fn category_seconds(sessions: &JsMap<LearningSession>, from_ms: i64, to_ms: i64) -> HashMap<String, u64> {
+    let mut out = HashMap::new();
+    for s in sessions.values().filter(|s| counts(s)) {
+        if !s.started_at.as_deref().and_then(parse_ms).is_some_and(|ms| (from_ms..to_ms).contains(&ms)) {
+            continue;
+        }
+        let category = s.get("category");
+        let category = category.as_ref().and_then(serde_json::Value::as_str).filter(|c| !c.is_empty());
+        *out.entry(category.unwrap_or("other").to_owned()).or_default() += s.duration_seconds.unwrap_or(0.0) as u64;
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

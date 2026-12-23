@@ -196,7 +196,7 @@ struct HomeScreen: View {
             case .history: ArticleHistorySheet().environment(store).environment(shell)
             case .learningTime:
                 LearningTimeSheet(
-                    sessions: data.sessions,
+                    core: store.core,
                     time: data.time,
                     goalMin: goal,
                     onSetGoal: { storedGoal = $0 },
@@ -289,7 +289,6 @@ struct HomeScreen: View {
 /// Was die Startseite aus dem Kern liest (ein Hintergrund-Aufruf statt sechs im `body`).
 struct HomeData {
     let settings: HomeSettings
-    let sessions: [LearningSessionInfo]
     let time: LearningTime
     let articles: [HomeArticleInfo]
     let conflicts: Int
@@ -303,7 +302,6 @@ struct HomeData {
     static func load(_ core: ImpalaCore) -> HomeData {
         let settings = HomeSettings.read(core)
         let study = core.studyQueue(deck: nil, utcOffsetMinutes: Deck.utcOffset, mix: false)
-        let sessions = core.learningSessions()
         let recent = core.recentPages(limit: 40)
         var continueExcerpt: [String] = []
         var continueHeftPageIds: [String] = []
@@ -317,8 +315,7 @@ struct HomeData {
         }
         return HomeData(
             settings: settings,
-            sessions: sessions,
-            time: LearningTime(sessions),
+            time: LearningTime(core),
             articles: settings.article ? core.homeArticles(limit: 30) : [],
             conflicts: Int(core.conflictCount()),
             recent: recent,

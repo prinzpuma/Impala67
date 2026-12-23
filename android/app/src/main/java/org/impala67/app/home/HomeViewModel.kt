@@ -41,7 +41,7 @@ class HomeViewModel(private val store: ImpalaStore, private val prefs: DevicePre
         val all = core.decks().flatMap { core.cardsInDeck(it.name) }.filter { !it.trashed && !it.archived }
         Cards((queue.new + queue.review + queue.learn).toInt(), all.isNotEmpty(), recall(all))
     }
-    private val learning = store.query(Touches.learning) { LearningTime(it.learningSessions()) }
+    private val learning = store.query(Touches.learning) { LearningTime(it) }
     private val articles = store.query(Touches.any(Touches.articles, Touches.settings)) { core ->
         val settings = core.storedSettings()
         val name = settings.userName

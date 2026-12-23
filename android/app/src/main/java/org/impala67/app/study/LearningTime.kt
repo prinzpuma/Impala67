@@ -1,5 +1,6 @@
 package org.impala67.app.study
 
+import uniffi.impala_ffi.ImpalaCore
 import uniffi.impala_ffi.LearningSessionInfo
 import java.time.LocalDate
 import java.time.ZoneId
@@ -7,12 +8,12 @@ import java.time.ZoneId
 /**
  * Auswertung der Lernzeit wie in web/lernzeit.js (`mergedSeconds`, `totalsByDay`, `weekData`,
  * `streakDays`). Überlappende Abschnitte zweier Geräte zählen nur einmal (Wanduhr-Zeit).
- * Delegiert an den Rust-Kern (`core/impala-ffi`).
+ * Delegiert an den Rust-Kern (`core/impala-ffi`), der die Tagessummen hält und nur geänderte Tage neu rechnet.
  */
-class LearningTime(sessions: List<LearningSessionInfo>, private val zone: ZoneId = ZoneId.systemDefault()) {
+class LearningTime(core: ImpalaCore, private val zone: ZoneId = ZoneId.systemDefault()) {
     private val coreZone = SystemZone(zone)
 
-    private val rawTotals: Map<String, ULong> = uniffi.impala_ffi.learningTimeTotalsByDay(sessions, coreZone)
+    private val rawTotals: Map<String, ULong> = core.learningTotals(System.currentTimeMillis(), coreZone)
 
     /** Sekunden je Kalendertag (lokal), nach Beginn der Sitzung. */
     val totals: Map<LocalDate, Long> = rawTotals.mapNotNull { (k, v) ->

@@ -121,15 +121,22 @@ pub fn learning_time_merged_seconds(sessions: Vec<LearningSessionInfo>) -> u64 {
     impala_model::learning_time::merged_seconds(&data)
 }
 
-/// Sekunden je lokalem Kalendertag (nach Beginn der Sitzung, mit der Ortszeit dieses Tages).
 #[uniffi::export]
-pub fn learning_time_totals_by_day(
-    sessions: Vec<LearningSessionInfo>,
-    zone: Arc<dyn DeviceZone>,
-) -> std::collections::HashMap<String, u64> {
-    let data: Vec<impala_model::learning_time::LearningSessionData> =
-        sessions.iter().map(session_info_to_data).collect();
-    impala_model::learning_time::totals_by_day(&data, None, &local_zone(zone))
+impl ImpalaCore {
+    /// Sekunden je lokalem Kalendertag `JJJJ-MM-TT` (nach Beginn der Sitzung, mit der Ortszeit dieses
+    /// Tages); gerechnet werden nur Tage, die sich seit dem letzten Aufruf geändert haben.
+    pub fn learning_totals(&self, now_ms: i64, zone: Arc<dyn DeviceZone>) -> std::collections::HashMap<String, u64> {
+        let view = self.read();
+        let mut totals = self.day_totals.lock().unwrap_or_else(|e| e.into_inner());
+        totals.read(&view.model.state().learning_sessions, None, now_ms, &local_zone(zone))
+    }
+
+    /// Sekunden je Bereich (`cards`, `notebook`, `notes`, `ai`, `other`) aller Sitzungen mit Beginn in
+    /// `from_ms..to_ms`.
+    pub fn learning_category_seconds(&self, from_ms: i64, to_ms: i64) -> std::collections::HashMap<String, u64> {
+        let view = self.read();
+        impala_model::learning_totals::category_seconds(&view.model.state().learning_sessions, from_ms, to_ms)
+    }
 }
 
 #[uniffi::export]
