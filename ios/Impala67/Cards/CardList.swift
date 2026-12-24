@@ -52,7 +52,7 @@ enum CardFilter: CaseIterable {
 
     func matches(_ row: CardRow, now: Date) -> Bool {
         let c = row.card
-        switch self {
+        return switch self {
         case .all: true
         case .due: !c.suspended && c.stage != .new && (row.due.map { $0 <= now } ?? true)
         case .new: !c.suspended && c.stage == .new
