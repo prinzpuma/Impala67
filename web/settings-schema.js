@@ -28,11 +28,3 @@ export function searchSettings(query, limit = 8) {
 		return { ...item, sectionLabel: settingsSection(item.section).label };
 	});
 }
-
-export function valuesSnapshot(entries) {
-	return JSON.stringify(entries.map(({ key, value }) => [key, String(value ?? "")]));
-}
-
-export function valuesAreDirty(initial, entries) {
-	return initial !== valuesSnapshot(entries);
-}
