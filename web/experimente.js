@@ -210,6 +210,19 @@ export const EXP = (() => {
 		}
 	}
 
+	// Zwischenspeicher für KI-Texte je Karte. Gilt nur für den Wortlaut, zu dem er entstand: Nach dem Bearbeiten
+	// kamen sonst Varianten und Hinweise der alten Karte.
+	const sourceOf = (card) => card.front + "\u001f" + card.back;
+	function readCache(key, card) {
+		try {
+			const saved = JSON.parse(localStorage.getItem(key) || "null");
+			return saved?.source === sourceOf(card) && Array.isArray(saved.list) && saved.list.length ? saved.list : null;
+		} catch { return null; }
+	}
+	function writeCache(key, card, list) {
+		try { localStorage.setItem(key, JSON.stringify({ source: sourceOf(card), list })); } catch { /* voll: nächstes Mal neu */ }
+	}
+
 	// ---------- 🔀 Fragen-Variation (Cache in localStorage → offline-fähig) ----------
 	async function applyVariation(cardEl, card) {
 		const seenKey = "impala67ExpSeen:" + card.id;
@@ -221,8 +234,7 @@ export const EXP = (() => {
 		}
 		if (seen < 3 || seen % 3 !== 0) return;
 		const cacheKey = "impala67ExpVar:" + card.id;
-		let vars = [];
-		try { vars = JSON.parse(localStorage.getItem(cacheKey) || "[]"); } catch (err) {}
+		let vars = readCache(cacheKey, card) || [];
 		if (!vars.length) {
 			try {
 				const raw = await ask("Karteikarte:\nFrage: " + card.front + "\nAntwort: " + card.back +
@@ -230,7 +242,7 @@ export const EXP = (() => {
 				const j = parseJson(raw);
 				if (j && Array.isArray(j.varianten) && j.varianten.length) {
 					vars = j.varianten.map(String);
-					try { localStorage.setItem(cacheKey, JSON.stringify(vars)); } catch (err) {}
+					writeCache(cacheKey, card, vars);
 				}
 			} catch (err) { /* offline → Original zeigen */ }
 		}
@@ -260,8 +272,7 @@ export const EXP = (() => {
 			return;
 		}
 		const key = "impala67ExpHints:" + card.id;
-		let hints = null;
-		try { hints = JSON.parse(localStorage.getItem(key) || "null"); } catch (err) {}
+		let hints = readCache(key, card);
 		if (!hints) {
 			btn.disabled = true;
 			const old = btn.innerHTML;
@@ -271,7 +282,7 @@ export const EXP = (() => {
 					'\n\nErzeuge 3 gestufte Hinweise, OHNE die Antwort zu verraten:\n1) grobe Kategorie/Richtung, 2) Anfangsbuchstabe oder Struktur, 3) Eselsbrücke.\nAntworte NUR als JSON: {"hinweise":["…","…","…"]}');
 				const j = parseJson(raw);
 				hints = j && Array.isArray(j.hinweise) ? j.hinweise.map(String) : null;
-				if (hints) { try { localStorage.setItem(key, JSON.stringify(hints)); } catch (err) {} }
+				if (hints) writeCache(key, card, hints);
 			} catch (err) {
 				if (U.toast) U.toast("Hinweise gerade nicht verfügbar (KI offline?)");
 			}
