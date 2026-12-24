@@ -371,8 +371,13 @@ final class ChatModel {
 
     /// Einfache Antwort ohne Werkzeuge und Chat (`AI.complete` der PWA: Tagesartikel); läuft im Hintergrund.
     func complete(_ prompt: String, system: String?) async throws -> String {
+        try await background { try $0.complete(prompt: prompt, system: system) }
+    }
+
+    /// KI-Aufgabe des Kerns außerhalb des Chats (z. B. Analyse des Wissensgraphen), im Hintergrund.
+    func background<T: Sendable>(_ task: @escaping @Sendable (AiAssistant) throws -> T) async throws -> T {
         let a = makeAssistant()
-        return try await Task.detached { try a.complete(prompt: prompt, system: system) }.value
+        return try await Task.detached { try task(a) }.value
     }
 
     /// Der Assistent hält Zustand je Chat (Zusammenfassung, Werkzeuge); neu gebaut wird er nur, wenn sich
