@@ -242,8 +242,9 @@ impl<C: HttpClient> LlmProvider for HttpProvider<C> {
         let (mut extras, mut produced, mut last): (bool, bool, Option<AiError>) = (true, false, None);
         let mut i = 0;
         while i < plans.len() {
-            // Ein Limit sagt nichts über das Tool-Schema – Werkzeuge bleiben dann erhalten.
-            let with_tools = plans[i] || last.as_ref().and_then(AiError::status) == Some(429);
+            // Limit und Netzfehler sagen nichts über das Tool-Schema – Werkzeuge bleiben dann erhalten.
+            let with_tools = plans[i]
+                || last.as_ref().is_some_and(|e| e.status() == Some(429) || matches!(e, AiError::Network(_)));
             if i > 0 {
                 (self.sleep)(waits[i].max(last.as_ref().map_or(0, AiError::retry_after_ms))).await;
             }

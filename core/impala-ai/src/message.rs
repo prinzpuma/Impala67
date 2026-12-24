@@ -310,7 +310,8 @@ const MAX_IMAGES: usize = 2;
 const TOOL_TOTAL: usize = 24000;
 
 /// Verlauf eines Laufs vor jedem Schritt kürzen: ältere Werkzeug-Ergebnisse über dem Budget
-/// und Bilder (nach Werkzeug-Schritten hat das Modell sie bereits gesehen) ersetzen.
+/// und Bilder ersetzen, die das Modell schon gesehen hat. Ergebnisse des letzten Schritts bleiben
+/// vollständig – sonst antwortet es auf Seiten, die es nie zu lesen bekam.
 pub fn prune_run_history(messages: &mut [Message]) {
     let (mut images, mut tool_chars) = (0, 0);
     let has_tool_turns = messages.iter().any(|m| m.role == Role::Tool);
@@ -326,7 +327,7 @@ pub fn prune_run_history(messages: &mut [Message]) {
             && let Some(Content::Text(t)) = &mut m.content
         {
             let len = js::len16(t);
-            if tool_chars + len > TOOL_TOTAL && len > js::len16(TOOL_DROPPED) {
+            if seen_by_model && tool_chars + len > TOOL_TOTAL && len > js::len16(TOOL_DROPPED) {
                 *t = TOOL_DROPPED.into();
             }
             tool_chars += js::len16(t);
@@ -376,11 +377,18 @@ mod tests {
             Message::user_image("alt", "u1"),
             Message::text(Role::Assistant, "a"),
             Message::tool_result("c", "x".repeat(30000)),
+            Message::text(Role::Assistant, "b"),
+            Message::tool_result("d", "y".repeat(12000)),
+            Message::tool_result("e", "z".repeat(12000)),
+            Message::tool_result("f", "z".repeat(12000)),
             Message::user_image("neu", "u2"),
         ];
         prune_run_history(&mut msgs);
         assert!(!msgs[0].content.as_ref().unwrap().has_image(), "gesehenes Bild fällt weg");
-        assert!(msgs[3].content.as_ref().unwrap().has_image(), "neues Bild bleibt");
-        assert_eq!(msgs[2].content, Some(Content::Text(TOOL_DROPPED.into())));
+        assert!(msgs[7].content.as_ref().unwrap().has_image(), "neues Bild bleibt");
+        assert_eq!(msgs[2].content, Some(Content::Text(TOOL_DROPPED.into())), "gesehenes Ergebnis fällt weg");
+        for m in &msgs[4..7] {
+            assert_ne!(m.content, Some(Content::Text(TOOL_DROPPED.into())), "ungesehenes Ergebnis bleibt");
+        }
     }
 }

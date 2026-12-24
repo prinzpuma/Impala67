@@ -270,7 +270,13 @@ export const AI = (() => {
 
 	// Ein Kern-Lauf, der mit ⏹ abgebrochen werden kann.
 	async function withRun(task) {
-		const run = new CORE.AiRun(http);
+		// ⏹ während einer Wartezeit zwischen zwei Versuchen: keine neue Anfrage mehr beginnen.
+		const aborts = abortCount;
+		const guarded = (send) => async (req) => {
+			if (abortCount !== aborts) throw new DOMException("The run was aborted.", "AbortError");
+			return send(req);
+		};
+		const run = new CORE.AiRun({ send: guarded(http.send), open: guarded(http.open) });
 		activeRuns.add(run);
 		try { return await task(run); } finally { activeRuns.delete(run); run.free(); }
 	}
