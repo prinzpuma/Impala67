@@ -61,7 +61,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Escape-Kaskade, Palette mit ↑ ↓ Enter, Strg/⌘+K | 🟡 | 🟡 |
 | Befehlspalette: Präfix „Archiv · “, Gruppe „Chats“ | prüfen | 🟡 Präfix fehlt |
 | Befehlspalette: Gruppe „Einstellungen“ springt direkt zur gefundenen Einstellung; „Helles/Dunkles Design“ legt den Modus fest (auch bei „System folgen“) | prüfen | prüfen |
-| Wissensgraph: Modi, Suche, Analyse | ✅ | 🟡 nur Erkunden |
 | Performance-Hinweis „Einschalten“ | ❌ | ❌ |
 | Heft-Vollbild blendet Seitenleiste und Tabs aus | 🟡 nur KI-Knopf | prüfen |
 
