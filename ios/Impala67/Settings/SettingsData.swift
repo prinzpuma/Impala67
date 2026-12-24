@@ -159,7 +159,8 @@ struct BackupSettingsSections: View {
                     }
                 }
                 append(nil)
-                let safeName = name.replacingOccurrences(of: " ", with: "-").lowercased()
+                // „Mathe/Physik“: Der Schrägstrich ergäbe einen Ordner, den es nicht gibt – der Export blieb still aus.
+                let safeName = name.components(separatedBy: CharacterSet(charactersIn: " /:")).joined(separator: "-").lowercased()
                 let tempUrl = FileManager.default.temporaryDirectory.appendingPathComponent("impala67-\(safeName).md")
                 do { try exportText.write(to: tempUrl, atomically: true, encoding: .utf8) } catch { return nil }
                 return tempUrl

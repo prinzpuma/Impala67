@@ -178,9 +178,13 @@ final class AppModel {
 final class BackgroundTime {
     private var id = UIBackgroundTaskIdentifier.invalid
 
-    static func begin(_ name: String) -> BackgroundTime {
+    /// `onExpire`: läuft die Zeit ab, direkt vor dem Ende (z. B. einen Upload abbrechen).
+    static func begin(_ name: String, onExpire: (@MainActor () -> Void)? = nil) -> BackgroundTime {
         let time = BackgroundTime()
-        time.id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak time] in time?.end() }
+        time.id = UIApplication.shared.beginBackgroundTask(withName: name) { [weak time] in
+            onExpire?()
+            time?.end()
+        }
         return time
     }
 

@@ -26,6 +26,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -64,7 +65,8 @@ fun SearchScreen(
     onClose: () -> Unit,
 ) {
     val vm = viewModel { SearchViewModel(store) }
-    val sections by vm.sections.collectAsStateWithLifecycle()
+    val found by vm.found.collectAsStateWithLifecycle()
+    val sections = found?.sections
     val text = rememberTextFieldState()
     val barState = rememberSearchBarState(initialValue = SearchBarValue.Expanded)
     val query = text.text.toString()
@@ -81,14 +83,22 @@ fun SearchScreen(
     // search.js:341–348: ↑/↓ wählen eine Zeile, Enter führt sie aus, Escape schließt.
     val flat = sections.orEmpty().flatMap { it.rows }
     var selected by remember { mutableIntStateOf(0) }
-    LaunchedEffect(query) { selected = 0 }
+    // Enter direkt nach dem Tippen: Die Liste zeigt noch die Treffer davor. Erst mit den passenden ausführen.
+    var enterPending by remember { mutableStateOf(false) }
+    LaunchedEffect(query) { selected = 0; enterPending = false }
+    LaunchedEffect(found, enterPending) {
+        if (enterPending && found?.query == query) {
+            enterPending = false
+            flat.getOrNull(selected)?.let(::run)
+        }
+    }
     val listState = rememberLazyListState()
     val keys = Modifier.onPreviewKeyEvent { e ->
         if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         when (e.key) {
             Key.DirectionDown -> { if (flat.isNotEmpty()) selected = (selected + 1) % flat.size; true }
             Key.DirectionUp -> { if (flat.isNotEmpty()) selected = (selected - 1 + flat.size) % flat.size; true }
-            Key.Enter, Key.NumPadEnter -> { flat.getOrNull(selected)?.let(::run); true }
+            Key.Enter, Key.NumPadEnter -> { enterPending = true; true }
             Key.Escape -> { onClose(); true }
             else -> false
         }
@@ -109,7 +119,7 @@ fun SearchScreen(
         SearchBarDefaults.InputField(
             searchBarState = barState,
             textFieldState = text,
-            onSearch = { flat.getOrNull(selected)?.let(::run) },
+            onSearch = { enterPending = true },
             modifier = Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s2),
             placeholder = { Text(SearchText.PLACEHOLDER, color = c.text2) },
             leadingIcon = {
