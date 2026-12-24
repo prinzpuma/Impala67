@@ -1311,6 +1311,41 @@ export class ModelCore {
         }
     }
     /**
+     * Prüft den neuen Namen eines Stapels (Umbenennen, Verschieben) nach den Regeln der nativen Apps und
+     * liefert ihn bereinigt; Fehler mit Meldung für den Nutzer, etwa wenn der Name vergeben ist.
+     * @param {string} from
+     * @param {string} to
+     * @returns {string}
+     */
+    checkDeckRename(from, to) {
+        let deferred4_0;
+        let deferred4_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(from, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(to, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.modelcore_checkDeckRename(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            var ptr3 = r0;
+            var len3 = r1;
+            if (r3) {
+                ptr3 = 0; len3 = 0;
+                throw takeObject(r2);
+            }
+            deferred4_0 = ptr3;
+            deferred4_1 = len3;
+            return getStringFromWasm0(ptr3, len3);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export5(deferred4_0, deferred4_1, 1);
+        }
+    }
+    /**
      * @param {string} dirty
      */
     checkpointNotWritten(dirty) {
@@ -1575,6 +1610,39 @@ export class ModelCore {
         }
     }
     /**
+     * Stapel anlegen: `{ name, events }` mit bereinigtem Namen. `for_card`: Ziel einer Karte; ein schon
+     * vorhandener Name gilt dann genau so, und aus dem Papierkorb kommt nur der Stapel selbst zurück.
+     * @param {string} raw
+     * @param {boolean} for_card
+     * @returns {string}
+     */
+    createDeck(raw, for_card) {
+        let deferred3_0;
+        let deferred3_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(raw, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.modelcore_createDeck(retptr, this.__wbg_ptr, ptr0, len0, for_card);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            var ptr2 = r0;
+            var len2 = r1;
+            if (r3) {
+                ptr2 = 0; len2 = 0;
+                throw takeObject(r2);
+            }
+            deferred3_0 = ptr2;
+            deferred3_1 = len2;
+            return getStringFromWasm0(ptr2, len2);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export5(deferred3_0, deferred3_1, 1);
+        }
+    }
+    /**
      * @param {string} deck
      * @returns {string}
      */
@@ -1626,6 +1694,26 @@ export class ModelCore {
             wasm.__wbindgen_add_to_stack_pointer(16);
             heap[stack_pointer++] = undefined;
             wasm.__wbindgen_export5(deferred4_0, deferred4_1, 1);
+        }
+    }
+    /**
+     * Events zum Leeren des Karten-Papierkorbs (Stapel und einzelne Karten): `[[Art, Payload], …]`.
+     * @returns {string}
+     */
+    emptyCardTrash() {
+        let deferred1_0;
+        let deferred1_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.modelcore_emptyCardTrash(retptr, this.__wbg_ptr);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred1_0 = r0;
+            deferred1_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export5(deferred1_0, deferred1_1, 1);
         }
     }
     /**
@@ -2707,6 +2795,37 @@ export class ModelCore {
         }
     }
     /**
+     * Events zum endgültigen Löschen eines Stapels im Papierkorb: `[[Art, Payload], …]`.
+     * @param {string} name
+     * @returns {string}
+     */
+    purgeDeck(name) {
+        let deferred3_0;
+        let deferred3_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(name, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.modelcore_purgeDeck(retptr, this.__wbg_ptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            var ptr2 = r0;
+            var len2 = r1;
+            if (r3) {
+                ptr2 = 0; len2 = 0;
+                throw takeObject(r2);
+            }
+            deferred3_0 = ptr2;
+            deferred3_1 = len2;
+            return getStringFromWasm0(ptr2, len2);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export5(deferred3_0, deferred3_1, 1);
+        }
+    }
+    /**
      * Ein Feld eines Eintrags, das [`ModelCore::records`] auslässt (`content`).
      * @param {string} kind
      * @param {string} id
@@ -3304,11 +3423,10 @@ export class SyncCore {
     }
     /**
      * Cloud-Kompaktierung: abgleichen, Generationsschnitt, Neuaufbau.
-     * @param {boolean} bypass_cooldown
      * @returns {Promise<any>}
      */
-    compactCloud(bypass_cooldown) {
-        const ret = wasm.synccore_compactCloud(this.__wbg_ptr, bypass_cooldown);
+    compactCloud() {
+        const ret = wasm.synccore_compactCloud(this.__wbg_ptr);
         return takeObject(ret);
     }
     /**
@@ -7900,7 +8018,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6527(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6585(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7938,7 +8056,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6527(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6585(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8028,7 +8146,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 214, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6471);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6529);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -8055,14 +8173,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6527(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_6527(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_6585(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_6585(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_6471(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_6529(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_6471(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_6529(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {
