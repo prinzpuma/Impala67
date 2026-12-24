@@ -301,6 +301,20 @@ fn deterministic_shuffle_in_place<T>(items: &mut [T], seed_str: &str) {
     }
 }
 
+/// Ende der Lücke: das erste `}}`, vor dem alle Klammern einer Formel geschlossen sind (`{{$e^{x}$}}`, `{{x^{2}}}`).
+fn cloze_end(after: &str) -> Option<usize> {
+    let mut depth = 0usize;
+    for (i, b) in after.bytes().enumerate() {
+        match b {
+            b'{' => depth += 1,
+            b'}' if depth > 0 => depth -= 1,
+            b'}' if after[i + 1..].starts_with('}') => return Some(i),
+            _ => {}
+        }
+    }
+    after.find("}}")
+}
+
 fn parse_cloze(raw: &str) -> (Vec<ClozePart>, Vec<String>) {
     let mut parts = Vec::new();
     let mut blanks = Vec::new();
@@ -310,7 +324,7 @@ fn parse_cloze(raw: &str) -> (Vec<ClozePart>, Vec<String>) {
             parts.push(ClozePart::Text(rest[..start].to_owned()));
         }
         let after = &rest[start + 2..];
-        let Some(end) = after.find("}}") else {
+        let Some(end) = cloze_end(after) else {
             parts.push(ClozePart::Text(rest[start..].to_owned()));
             return (parts, blanks);
         };
@@ -2516,6 +2530,14 @@ mod tests {
         assert!(out.pages[0].svg.contains("Wortbank:"));
         assert!(out.pages[1].ocr_text.contains("Valenzband"));
         assert!(out.pages[1].ocr_text.contains("x^2 + C"));
+    }
+
+    #[test]
+    fn luecke_mit_formel_endet_erst_nach_ihren_klammern() {
+        let (parts, blanks) = parse_cloze("Es gilt {{x^{2}}} und {{$\\frac{a}{b^{2}}$}}.");
+        assert_eq!(blanks, ["x^{2}", "$\\frac{a}{b^{2}}$"]);
+        assert!(matches!(parts.last(), Some(ClozePart::Text(t)) if t == "."));
+        assert_eq!(parse_cloze("{{offen { Klammer}} Text").1, ["offen { Klammer"]);
     }
 
     #[test]
