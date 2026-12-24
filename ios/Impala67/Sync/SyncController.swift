@@ -29,6 +29,8 @@ final class SyncController {
     @ObservationIgnored private let store: ImpalaStore
     @ObservationIgnored private var sync: CloudSync?
     @ObservationIgnored private var socket: URLSessionWebSocketTask?
+    /// Seit dem letzten Ping kam eine Nachricht (Pong).
+    @ObservationIgnored private var heard = true
     @ObservationIgnored private var pingTask: Task<Void, Never>?
     @ObservationIgnored private var reconnectTask: Task<Void, Never>?
     @ObservationIgnored private var debounceTask: Task<Void, Never>?
@@ -224,7 +226,7 @@ final class SyncController {
         if let connecting { return await connecting.value }
         let task = Task { await createSync(key: key, url: url) }
         connecting = task
-        defer { connecting = nil }
+        defer { if connecting == task { connecting = nil } }
         return await task.value
     }
 
@@ -238,6 +240,8 @@ final class SyncController {
             let created = try await Task.detached(priority: .userInitiated) {
                 try CloudSync(core: core, syncKey: key, workerUrl: url.isEmpty ? nil : url, listener: listener)
             }.value
+            // „Trennen“ oder ein neuer Schlüssel kam dazwischen: Der alte darf sich nicht mehr verbinden.
+            guard !Task.isCancelled else { return Self.message(SyncFailure.Stopped) }
             sync = created
             usage = created.status().usageText
             syncNow()
@@ -245,6 +249,7 @@ final class SyncController {
             return nil
         } catch {
             let message = Self.message(error)
+            guard !Task.isCancelled else { return message }
             Profiler.shared.error("sync-error", message, name: "cloudflare.configure")
             state = .error
             label = "Fehler"
@@ -257,6 +262,8 @@ final class SyncController {
         closeSocket()
         reconnectTask?.cancel()
         debounceTask?.cancel()
+        connecting?.cancel()
+        connecting = nil
         sync?.stop()
         sync = nil
     }
@@ -323,6 +330,7 @@ final class SyncController {
         guard let current = sync, let url = URL(string: current.wsUrl()) else { return }
         let task = URLSession.shared.webSocketTask(with: url)
         socket = task
+        heard = true
         task.resume()
         task.send(.string(current.wsAuthMessage())) { _ in }
         if state != .syncing, state != .error { state = .connecting; label = "Verbinde …" }
@@ -330,7 +338,11 @@ final class SyncController {
         pingTask = Task { [weak self, weak task] in
             while !Task.isCancelled {
                 try? await Task.sleep(for: .milliseconds(Int(wsPingIntervalMs())))
-                guard let task, self?.socket === task else { return }
+                guard let self, let task, self.socket === task else { return }
+                // Kein Pong seit dem letzten Ping (WLAN-Wechsel): Die Leitung ist tot, URLSession meldet das oft
+                // erst nach Minuten. Während eines Durchgangs kann eine Antwort dagegen einfach warten.
+                if !self.heard && self.state != .syncing { return self.lost(task) }
+                self.heard = false
                 task.send(.string(wsPingMessage())) { _ in }
             }
         }
@@ -343,7 +355,7 @@ final class SyncController {
                 guard let self, self.socket === task else { return }
                 // Erst eine Antwort heißt „Verbindung steht“. Schon beim Öffnen zurückgesetzt, wuchs die Pause
                 // ohne Netz nie: alle 1–2 s ein neuer Versuch samt Durchgang.
-                if case .success = result { self.reconnectAttempt = 0 }
+                if case .success = result { self.reconnectAttempt = 0; self.heard = true }
                 switch result {
                 case .success(.string(let text)):
                     await self.handle(text, current)

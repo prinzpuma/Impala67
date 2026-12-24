@@ -84,7 +84,7 @@ class CloudSyncController(
     private var reconnectJob: Job? = null
     private var debounceJob: Job? = null
     private var reconnectAttempt = 0
-    private var foreground = false
+    @Volatile private var foreground = false
 
     /** Ein Durchgang zur Zeit; Anfragen währenddessen werden zu einem weiteren zusammengefasst. */
     private val requests = Channel<Unit>(Channel.CONFLATED)
@@ -115,7 +115,8 @@ class CloudSyncController(
     /** App im Hintergrund: WebSocket schließen (Akku); der Kern bleibt verbunden. */
     fun onBackground() {
         foreground = false
-        scope.launch { lock.withLock { closeSocket() } }
+        // Schnell wieder zurück: Das Schließen darf den Socket der sichtbaren App nicht mehr treffen.
+        scope.launch { lock.withLock { if (!foreground) closeSocket() } }
     }
 
     /**
@@ -318,17 +319,27 @@ class CloudSyncController(
         val current = sync ?: return
         val request = Request.Builder().url(current.wsUrl()).build()
         socket = http.newWebSocket(request, object : WebSocketListener() {
+            @Volatile private var heard = true
+
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 webSocket.send(current.wsAuthMessage())
                 reconnectAttempt = 0
                 _ui.update { if (it.state == CloudSyncState.SYNCING) it else it.copy(state = CloudSyncState.CONNECTED, label = "Verbunden") }
                 pingJob?.cancel()
                 pingJob = scope.launch {
-                    while (isActive) { delay(wsPingIntervalMs().toLong()); webSocket.send(wsPingMessage()) }
+                    while (isActive) {
+                        delay(wsPingIntervalMs().toLong())
+                        // Kein Pong seit dem letzten Ping (WLAN-Wechsel): Die Leitung ist tot, OkHttp meldet das
+                        // oft erst nach vielen Minuten. So lange fehlten die Änderungen der anderen Geräte.
+                        if (!heard) { lost(webSocket); break }
+                        heard = false
+                        webSocket.send(wsPingMessage())
+                    }
                 }
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
+                heard = true
                 scope.launch(Dispatchers.IO) {
                     when (val action = runCatching { current.handleServerMessage(text) }.getOrNull()) {
                         is ServerAction.Sync -> syncNow(action.forceAll)
@@ -340,6 +351,10 @@ class CloudSyncController(
                     }
                 }
             }
+
+            // Schließt der Server, meldet OkHttp nur das; `onClosed` kommt erst, wenn auch wir schließen.
+            // Ohne das blieb „Verbunden“ stehen, und der Live-Sync schwieg.
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) = lost(webSocket)
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) = lost(webSocket)
 

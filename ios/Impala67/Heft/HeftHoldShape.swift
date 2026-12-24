@@ -52,7 +52,8 @@ final class HoldWatcher: UIGestureRecognizer, UIGestureRecognizerDelegate {
             return
         }
         guard let t = touches.first(where: accepts) else {
-            state = .failed
+            // Nicht aufgeben: Liegt der Handballen zuerst auf, soll der Stift danach trotzdem Formen erkennen.
+            touches.forEach { ignore($0, for: event) }
             return
         }
         tracked = t

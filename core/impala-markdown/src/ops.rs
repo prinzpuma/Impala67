@@ -620,6 +620,12 @@ fn merge_next(root: &mut Vec<Block>, place: &Place) -> Outcome {
             Outcome::NOTHING
         };
     };
+    // Entf in einer leeren Zeile entfernt nur sie: Überschrift, To-do und Farbe darunter bleiben.
+    if text.is_empty() && matches!(list[i].kind, BlockKind::Paragraph { .. }) {
+        let next_id = next.id.clone();
+        list.remove(i);
+        return Outcome::changed().focus(next_id, FocusAt::Offset, 0);
+    }
     let join = len16(&text);
     let merged = text + next_text;
     list[i].set_rich_text(merged);

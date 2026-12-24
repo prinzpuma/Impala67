@@ -63,7 +63,8 @@ fn zufallsdokumente() {
 
 /// Bewusste Abweichung: Absatzzeilen, die als Blockanfang gelesen würden („> q“, „- l“), schreibt
 /// Rust mit `\` nach der Einrückung, damit sie Absatz bleiben. Sonst muss alles gleich sein.
-/// Ebenso: Ein mehrzeiliger Toggle-Titel wird einzeilig geschrieben (sonst liest parse ihn nicht).
+/// Ebenso: Ein mehrzeiliger Toggle-Titel wird einzeilig geschrieben (sonst liest parse ihn nicht), und die
+/// Farbe eines leeren Absatzes fällt weg (sonst bekäme sie beim Laden der nächste Block).
 fn same_except_escapes(ours: &str, js: &str) -> bool {
     let mut one_line = String::new();
     let mut rest = js;
@@ -76,11 +77,31 @@ fn same_except_escapes(ours: &str, js: &str) -> bool {
         rest = &rest[end..];
     }
     one_line.push_str(rest);
-    let (a, b): (Vec<&str>, Vec<&str>) = (ours.split('\n').collect(), one_line.split('\n').collect());
+    let (a, b) = (without_empty_colors(ours), without_empty_colors(&one_line));
     a.len() == b.len()
         && a.iter().zip(&b).all(|(o, j)| {
             o == j || o.replacen('\\', "", 1) == *j
         })
+}
+
+/// Zeilen ohne Farbmarken, unter denen nichts steht.
+fn without_empty_colors(md: &str) -> Vec<&str> {
+    let lines: Vec<&str> = md.split('\n').collect();
+    let bare = |k: usize| lines.get(k).map_or("", |l| l.trim_start_matches("> ").trim_start_matches('>').trim());
+    let keep = |k: &usize| !(bare(*k).starts_with("<!--@c:") && bare(k + 1).is_empty());
+    (0..lines.len()).filter(keep).map(|k| lines[k]).collect()
+}
+
+/// Texte aller mehrzeiligen Überschriften, auch in Callouts, Toggles und Spalten.
+fn headings(v: &Value) -> Vec<String> {
+    match v {
+        Value::Array(a) => a.iter().flat_map(headings).collect(),
+        Value::Object(o) => {
+            let own = (matches!(o.get("type").and_then(Value::as_str), Some("h1" | "h2" | "h3"))).then(|| o.get("text")?.as_str()).flatten();
+            own.filter(|t| t.contains('\n')).map(str::to_owned).into_iter().chain(o.values().flat_map(headings)).collect()
+        }
+        _ => Vec::new(),
+    }
 }
 
 #[test]
@@ -89,7 +110,13 @@ fn lose_js_bloecke_serialisieren() {
     for (k, c) in load("blocks.json").iter().enumerate() {
         let blocks: Vec<Block> = serde_json::from_value(c["blocks"].clone()).unwrap();
         let ours = serialize(&blocks);
-        let js = c["out"].as_str().unwrap();
+        let mut js = c["out"].as_str().unwrap().to_owned();
+        // Überschriften sind einzeilig (sonst läse parse die zweite Zeile als Absatz).
+        for text in headings(&c["blocks"]) {
+            let one_line = format!("# {}", text.replace('\n', " "));
+            js = js.replace(&format!("# {text}"), &one_line).replace(&format!("# {}", text.replace('\n', "\n> ")), &one_line);
+        }
+        let js = js.as_str();
         if ours != js {
             assert!(same_except_escapes(&ours, js), "Fall {k}\n{ours:?}\n{js:?}");
             // … und beim Lesen kommen genau die Absatztexte zurück
@@ -98,7 +125,7 @@ fn lose_js_bloecke_serialisieren() {
                 bs.iter().filter(|b| matches!(b.kind, BlockKind::Paragraph { .. })).map(plain_text).collect()
             };
             let back = texts(&again);
-            assert!(texts(&blocks).iter().all(|t| back.contains(t)), "Fall {k}: Rückweg {back:?}");
+            assert!(texts(&blocks).iter().all(|t| t.trim().is_empty() || back.contains(t)), "Fall {k}: Rückweg {back:?}");
             escaped += 1;
         }
         let plain: Vec<String> = blocks.iter().map(plain_text).collect();

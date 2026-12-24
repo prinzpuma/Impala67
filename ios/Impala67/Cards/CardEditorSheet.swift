@@ -98,8 +98,15 @@ struct CardEditorSheet: View {
             }
         }
         .presentationDetents([.large])
+        // Ein versehentliches Wischen verwarf sonst den getippten Text; „Abbrechen“ schließt weiterhin.
+        .interactiveDismissDisabled(dirty)
         .sensoryFeedback(.error, trigger: error) { _, now in now != nil }
         .onAppear(perform: load)
+    }
+
+    /// Getippt und noch nicht gespeichert.
+    private var dirty: Bool {
+        loaded && (front != (card?.front ?? "") || back != (card?.back ?? ""))
     }
 
     private func placeholder(_ text: String, _ value: String) -> some View {

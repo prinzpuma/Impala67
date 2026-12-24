@@ -9,6 +9,9 @@ import { LISTY, TEXTY } from "./editor-markdown.js";
 import { closeMenus } from "./editor-menus.js";
 import { splitFieldAtCaret, visibleLength, caretInfo, caretOnEdgeLine, caretX, setCaretAtX, chipBeside } from "./editor-inline.js";
 
+/** ↑/↓ ohne Zusatztaste: nur dann wechselt der Caret den Block (mit Shift wird im Feld markiert). */
+export const plainVertical = (e) => (e.key === "ArrowUp" || e.key === "ArrowDown") && !e.shiftKey && !e.ctrlKey && !e.metaKey;
+
 export function createBlockKeys(ctx) {
 	const { mutate, command, focusBlock, findBlock, findContext, turnInto, newBlock, selectTopOf } = ctx;
 
@@ -50,7 +53,7 @@ export function createBlockKeys(ctx) {
 		}
 
 		// ↑/↓ in der ersten/letzten Sichtzeile: in den Nachbarblock wechseln, gleiche Spalte.
-		if ((e.key === "ArrowUp" || e.key === "ArrowDown") && !e.shiftKey && !e.ctrlKey && !e.metaKey) {
+		if (plainVertical(e)) {
 			const d = e.key === "ArrowUp" ? -1 : 1;
 			const edge = d < 0 ? off === 0 || caretOnEdgeLine(field, -1) : atEnd || caretOnEdgeLine(field, 1);
 			if (!edge) return;
@@ -168,8 +171,10 @@ export function createBlockKeys(ctx) {
 			}
 			return false;
 		}
-		if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+		// Mit Shift wird markiert, und in mehrzeiligen Zellen geht es erst am Rand der Zelle weiter.
+		if (plainVertical(e)) {
 			const d = e.key === "ArrowUp" ? -1 : 1;
+			if (field.innerText.trim() && !caretOnEdgeLine(field, d)) return false;
 			const nr = ri + d;
 			if (nr >= 0 && nr <= lastRow) {
 				e.preventDefault();
@@ -237,7 +242,7 @@ export function createBlockKeys(ctx) {
 				return true;
 			}
 		}
-		if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+		if (plainVertical(e)) {
 			const b = findBlock(bid);
 			const caret = caretInfo();
 			const text = String(b && b.text || "");

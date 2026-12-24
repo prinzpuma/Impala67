@@ -85,8 +85,11 @@ STATE.onRemoteApplied((types) => {
 	if ((types.has("chatUpsert") || types.has("chatDelete")) && followStored()) RENDER.render();
 });
 
-export function saveCurrentChat() { CHATS.persist(S.chat, "currentChatId"); }
-export function saveSideChat() { CHATS.persist(S.sideChat, "sideChatId"); }
+// Zum Bearbeiten gekürzte Listen: Erst das Absenden macht die Kürzung gültig. Vorher schrieb schon das Wechseln
+// des Chats den gekürzten Stand fest, und alles nach der bearbeiteten Nachricht war weg.
+const editing = new WeakSet();
+export function saveCurrentChat() { if (!editing.has(S.chat)) CHATS.persist(S.chat, "currentChatId"); }
+export function saveSideChat() { if (!editing.has(S.sideChat)) CHATS.persist(S.sideChat, "sideChatId"); }
 
 // Senden-Knopf ⇄ ⏹-Abbrechen spiegeln (app.js hält ihn beim Tippen über syncComposer aktuell)
 function updateSubmitButtons() {
@@ -169,6 +172,7 @@ export async function sendChatMessage(text, type) {
 	const idKey = isSide ? "sideChatId" : "currentChatId";
 	if (!S[idKey]) S[idKey] = U.uid();
 	const runId = S[idKey], target = listOf(isSide);
+	if (editing.delete(target)) AI.forgetSession(kind, runId);
 
 	setBusy(isSide, true, runId);
 	try {
@@ -259,8 +263,11 @@ export function handleEditUserMessage(t) {
 		U.toast("Diese Nachricht lässt sich erst bearbeiten, wenn die späteren Seitenänderungen rückgängig gemacht wurden — nutze „Rückgängig machen“ bei den Änderungs-Karten weiter unten.", "error");
 		return;
 	}
-	if (isSide) S.sideChat = list.slice(0, idx); else S.chat = list.slice(0, idx);
+	const kept = list.slice(0, idx);
+	editing.add(kept);
+	if (isSide) S.sideChat = kept; else S.chat = kept;
 	RENDER.render();
+	restoreAttachment(msg, isSide ? "side" : "full");
 	// Ziel-Composer nach dem CHAT wählen, nicht nach der Ansicht.
 	const inp = U.el(isSide ? "chatInput" : "mainChatInput");
 	if (inp) {
@@ -443,6 +450,14 @@ function setAttachment(slot, value, target) {
 	S[slot] = value;
 	S.pendingAttachmentTarget = target;
 	paintChips();
+}
+
+// Bearbeiten nimmt die Nachricht samt Anhang zurück; ohne ihn ginge die neue Fassung ohne Bild bzw. Datei raus.
+function restoreAttachment(msg, target) {
+	const file = (f) => ({ ...f, size: f.size ?? f.content.length });
+	if (msg.image) setAttachment("pendingImage", msg.image, target);
+	else if (msg.textFile?.content) setAttachment("pendingTextFile", file(msg.textFile), target);
+	else if (msg.pdfFile?.content) setAttachment("pendingPdf", file(msg.pdfFile), target);
 }
 
 const targetOf = (id) => (id === "mainChatInput" || id === "btnAttachFull" ? "full" : "side");

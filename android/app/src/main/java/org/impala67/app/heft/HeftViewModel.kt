@@ -816,7 +816,7 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         if (pending == null) return
         val succeededPages = HashSet<String>()
         for ((heftPageId, strokes) in groupStrokeRuns(pending.strokes)) {
-            val ok = runCatching {
+            runCatching {
                 store.write {
                     Profiler.measure("heft", "save") {
                         it.heftCommitStrokes(pageId, heftPageId, strokes, emptyList())
@@ -830,8 +830,8 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
             }.onFailure {
                 overlayResetRev++
                 _messages.tryEmit(it.message ?: "Änderung nicht möglich")
-            }.isSuccess
-            if (!ok) break
+            }
+            // Weiter mit den anderen Seiten: Ihre Striche gingen sonst verloren, nur weil z. B. ein Sync eine Seite gelöscht hat.
         }
         if (scheduleOcr) succeededPages.forEach(indexer::schedule)
         if (updateUndo) syncUndoNow()

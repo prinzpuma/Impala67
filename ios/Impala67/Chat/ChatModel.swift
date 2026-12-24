@@ -150,7 +150,7 @@ final class ChatModel {
         reload()
     }
 
-    /// Stift an einer Nutzernachricht: ihr Text kommt zurück ins Feld, sie und alles danach fällt weg.
+    /// Stift an einer Nutzernachricht: ihr Text und ihr Anhang kommen zurück ins Feld, sie und alles danach fällt weg.
     /// Gesperrt, solange spätere KI-Änderungen nicht rückgängig gemacht sind.
     func editFrom(_ mid: String) -> String? {
         guard !running, let i = messages.firstIndex(where: { $0.mid == mid }) else { return nil }
@@ -159,6 +159,7 @@ final class ChatModel {
             return nil
         }
         let text = messages[i].content ?? ""
+        if let back = ChatAttachment.restored(from: messages[i]) { attachment = back }
         messages = Array(messages[..<i])
         error = nil
         persist()

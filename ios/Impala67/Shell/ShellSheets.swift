@@ -95,7 +95,7 @@ private struct SearchSheet: View {
             if !pages.isEmpty {
                 Section(ql.isEmpty ? "Zuletzt bearbeitet" : "Seiten") {
                     ForEach(pages, id: \.summary.id) { p in
-                        Button { dismiss(); shell.open(p.summary.id) } label: {
+                        Button { openHit(p.summary.id) } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(p.summary.title.isEmpty ? "Ohne Titel" : p.summary.title)
                                     .font(.system(size: TextSize.md, weight: .medium)).foregroundStyle(Impala.text)
@@ -118,10 +118,7 @@ private struct SearchSheet: View {
             if !chats.isEmpty {
                 Section("Chats") {
                     ForEach(chats, id: \.id) { c in
-                        Button {
-                            dismiss()
-                            shell.open("chat:" + c.id)
-                        } label: {
+                        Button { openHit("chat:" + c.id) } label: {
                             HStack(spacing: Space.s2) {
                                 Text("✦").foregroundStyle(Impala.accent)
                                 Text(c.title.isEmpty ? "Chat" : c.title).foregroundStyle(Impala.text)
@@ -145,9 +142,17 @@ private struct SearchSheet: View {
             if !ql.isEmpty && found.query == ql && pages.isEmpty && chats.isEmpty && acts.isEmpty { ContentUnavailableView.search(text: query) }
         }
         .task(id: query) { await runSearch() }
+        .onDisappear { shell.searchInNewTab = false }
         .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Suchen oder Befehl eingeben…")
         .navigationTitle("Suchen")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    /// Treffer öffnen; aus „In neuem Tab öffnen…“ heraus ersetzt er den aktiven Tab nicht.
+    private func openHit(_ target: String) {
+        let newTab = shell.searchInNewTab
+        dismiss()
+        if newTab { shell.openNewTab(target) } else { shell.open(target) }
     }
 
     /// `actionItems()` in search.js.

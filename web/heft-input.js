@@ -61,12 +61,13 @@ export function createHeftInput(st, H) {
 			if (then) then();
 		});
 	}
-	// Ausschnitt eines Lassos: Rahmen samt Eckgriffen (Radius 5,5) alter und neuer Lage, mindestens
-	// so breit wie die dickste Linie der Auswahl.
+	// Ausschnitt eines Lassos: Rahmen samt Eck- und Drehgriff (Radius 7 und Rand) alter und neuer Lage,
+	// mindestens so breit wie die dickste Linie der Auswahl. Ohne den Drehgriff blieb dessen Spur stehen.
+	const withRotateHandle = (b) => { const r = b && getLassoRotateHandle(b); return r ? { ...b, minY: Math.min(b.minY, r.y) } : b; };
 	const lassoRect = (a, b) => {
 		const d = st.drawing;
 		if (d.inkPad == null) d.inkPad = Math.max(12, ...d.strokes.map(inkMargin));
-		return grow(grow(null, a, d.inkPad), b, d.inkPad);
+		return grow(grow(null, withRotateHandle(a), d.inkPad), withRotateHandle(b), d.inkPad);
 	};
 	// Radierer-Feedback ("wo wirkt er?"): ein Ring in echter Radierer-Größe als DOM-Element
 	// im Host. Bewusst KEIN Canvas-Zeichnen — das hinterlässt Schlieren auf der Seite oder
@@ -146,16 +147,14 @@ export function createHeftInput(st, H) {
 		// nicht 'sel' benennen: verdeckte die Heft-Auswahl im ganzen Block
 		if (e.pointerType !== "mouse") { const domSel = window.getSelection?.(); if (domSel && !domSel.isCollapsed) domSel.removeAllRanges(); }
 		if (!st.doc) return;
-		// Zweiter Finger während eines Finger-Strichs: Das ist ein Pinch, kein Strich. Den
-		// angefangenen Strich verwerfen – sonst landeten beide Finger als Zickzack darin.
-		if (st.drawing && st.drawing.pts && !st.drawing.lasso && st.drawing.pointerType === "touch" && e.pointerType === "touch" && st.drawing.pointerId !== e.pointerId) {
-			const pi0 = st.drawing.pageIdx;
-			if (snapTimer) { clearTimeout(snapTimer); snapTimer = null; }
-			st.drawing = null;
-			setWriting(false);
-			if (!clearLiveInk(pi0)) redrawPage(pi0);
+		// Zweiter Finger, während der erste zeichnet, radiert oder eine Auswahl zieht: Das ist ein Pinch.
+		// Das Angefangene verwerfen – sonst zeichneten bzw. radierten beide Finger beim Zoomen weiter.
+		if (st.drawing && st.drawing.pointerType === "touch" && e.pointerType === "touch" && st.drawing.pointerId !== e.pointerId) {
+			cancelDrawing();
 			return;
 		}
+		// Der erste Finger liegt neben der Seite (oder zeichnet nicht): Auch dann gehört der zweite zum Zoom.
+		if (e.pointerType === "touch" && !e.isPrimary) { cancelPick(); return; }
 		const cv = e.currentTarget;
 		const slot = cv.closest('.heft-page-slot');
 		const pi = slot ? Number(slot.dataset.hepage) : st.idx;
@@ -167,7 +166,8 @@ export function createHeftInput(st, H) {
 		// Ein Fingertipp außerhalb beendet Auswahl UND Lasso-Modus. Der Nur-Stift-
 		// Schalter darf dagegen Verschieben/Skalieren einer Auswahl per Finger zulassen.
 		const touchLasso = lassoTouchAction(e.pointerType, st.tool, onLasso);
-		if (touchLasso === "dismiss") {
+		// Dürfen Finger zeichnen, ziehen sie auch das Lasso (wie Android und iPad): dann beginnt hier eine neue Auswahl.
+		if (touchLasso === "dismiss" && st.onlyPen) {
 			// Kurz nach dem Stift ist eine Berührung der Handballen – nicht „Lasso beenden“.
 			if (penRecently()) return;
 			st.tool = "pen"; st.expanded = true;

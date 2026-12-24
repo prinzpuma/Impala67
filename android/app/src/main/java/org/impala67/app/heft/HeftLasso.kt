@@ -99,8 +99,16 @@ data class LassoDrag(
     }
 }
 
-/** Kennzeichen der Lage eines Strichs (erster Punkt bzw. Form). */
-fun HeftStroke.mark(): Any = if (points.size >= 2) points[0] to points[1] else (shape ?: id)
+/**
+ * Kennzeichen der Lage eines Strichs: erster, mittlerer und letzter Punkt samt Form. Der erste allein genügt
+ * nicht: Beim Skalieren bleibt er liegen, wenn der Strich genau an der festen Ecke beginnt.
+ */
+fun HeftStroke.mark(): Any {
+    val n = points.size / 3
+    if (n == 0) return shape ?: id
+    val at = { i: Int -> points[i * 3] to points[i * 3 + 1] }
+    return listOf(at(0), at(n / 2), at(n - 1), shape)
+}
 
 /**
  * Lasso-Geste einer Seite (heft-input.js): Auf dem Drehgriff drehen, auf einem Eckgriff skalieren,

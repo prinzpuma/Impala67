@@ -50,17 +50,18 @@ function start(type) {
 
 	const handleResult = (text) => {
 		if (!text) return;
-		if (S.aiBusy) {
-			toast("Die KI antwortet noch — bitte kurz warten.", "error");
-			return;
-		}
 		const full = (type || "side") === "full";
 		const input = document.getElementById(full ? "mainChatInput" : "chatInput");
 		const form = document.getElementById(full ? "mainChatForm" : "chatForm");
 		if (!input || !form) return toast("Chat-Eingabe ist nicht offen.", "error");
-		speakNextReply = true;
 		input.value = input.value.trim() ? input.value.trim() + " " + text : text;
 		input.dispatchEvent(new Event("input", { bubbles: true }));
+		// Während die KI noch antwortet, bleibt das Gesprochene im Feld stehen, statt verloren zu gehen.
+		if (S.aiBusy) {
+			toast("Die KI antwortet noch — dein Text steht im Eingabefeld.");
+			return;
+		}
+		speakNextReply = true;
 		form.requestSubmit();
 	};
 

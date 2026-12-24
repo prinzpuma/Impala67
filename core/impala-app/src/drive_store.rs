@@ -68,7 +68,7 @@ impl<H: SessionHandle> DriveStore for DriveAdapter<H> {
     }
 
     async fn max_seq(&self) -> Result<u64, StoreError> {
-        self.handle.read().storage.log_info().map(|i| i.max_seq).map_err(store_err)
+        self.handle.read().storage.max_seq().map_err(store_err)
     }
 
     async fn events_between(&self, after: u64, up_to: u64) -> Result<Vec<Value>, StoreError> {
