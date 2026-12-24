@@ -164,7 +164,7 @@ export function createGraphMap(canvas, { insets, onTap }) {
 			ctx.arc(x, y, r + 6, 0, TAU);
 			ctx.stroke();
 		}
-				const show = i === selected ? 1 : fade(z, PLACES_FROM);
+		const show = i === selected ? 1 : fade(z, PLACES_FROM);
 		if (!show) return;
 		const size = 12.5 * clamp(px, 1, 1.35);
 		ctx.globalAlpha = alpha * show;

@@ -10,10 +10,14 @@ import uniffi.impala_ffi.AiOptions
  * Einfache KI-Antwort ohne Chat und Werkzeuge (`AI.complete` der PWA) mit Quelle und Modell aus den
  * Einstellungen. Wirft bei Netz- oder Anbieterfehlern.
  */
-suspend fun aiComplete(store: ImpalaStore, prefs: DevicePrefs, prompt: String, system: String? = null): String {
+suspend fun aiComplete(store: ImpalaStore, prefs: DevicePrefs, prompt: String, system: String? = null): String =
+    withAssistant(store, prefs) { it.complete(prompt, system) }
+
+/** Kurzlebiger KI-Helfer des Kerns für Aufgaben außerhalb des Chats, im Hintergrund ausgeführt. */
+suspend fun <T> withAssistant(store: ImpalaStore, prefs: DevicePrefs, block: (AiAssistant) -> T): T {
     val syncKey = prefs.cfSyncKey.first().takeIf { it.isNotBlank() }
     return store.write { core ->
-        AiAssistant(core, AiOptions(null, null, null, null, null, null, syncKey, null), null, null).use { it.complete(prompt, system) }
+        AiAssistant(core, AiOptions(null, null, null, null, null, null, syncKey, null), null, null).use(block)
     }
 }
 
