@@ -267,6 +267,13 @@ async function runClickAction(t, e) {
 
 // Einstellungs- und Dateifelder (change) nach Element-ID
 const appearanceToggle = (key, on, off) => (e) => SETTINGS.handleAppearanceSelect(key, e.target.checked ? on : off);
+async function savePageTitle(field) {
+	const pg = S.pages[field.dataset.pageid];
+	const title = field.value.replace(/\s*[\r\n]+\s*/g, " ").trim();
+	if (!pg || !title || title === pg.title) return;
+	await STATE.dispatch("pageUpdate", { id: pg.id, patch: { title } });
+	RAG.queuePage(pg.id);
+}
 const withFile = (fn) => (e) => e.target.files[0] && fn(e);
 const CHANGE_BY_ID = dict({
 	inpThemeFollowSystem: (e) => SETTINGS.handleSystemThemeToggle(!!e.target.checked),
@@ -283,11 +290,12 @@ const CHANGE_BY_ID = dict({
 		RAG.reindexStale();
 	},
 	pageTitle: async (e) => {
+		await savePageTitle(e.target);
+		// Ein geleerter Titel gilt nicht: wieder den gespeicherten zeigen statt eines leeren Felds.
 		const pg = S.pages[e.target.dataset.pageid];
-		const title = e.target.value.replace(/\s*[\r\n]+\s*/g, " ").trim();
-		if (pg && title) {
-			await STATE.dispatch("pageUpdate", { id: pg.id, patch: { title } });
-			RAG.queuePage(pg.id);
+		if (pg && !e.target.value.trim() && e.target !== document.activeElement) {
+			e.target.value = pg.title;
+			e.target.dispatchEvent(new Event("input"));
 		}
 	},
 	modelSelect: async (e) => {
@@ -441,7 +449,9 @@ function wireEvents() {
 		if (inp) { inp.focus(); inp.selectionStart = inp.selectionEnd = pos; }
 	}, 150);
 
+	const saveTitleSoon = U.debounce(savePageTitle, 600);
 	const INPUT_BY_ID = dict({
+		pageTitle: (e) => saveTitleSoon(e.target),
 		chatInput: (e) => syncComposer(e.target),
 		mainChatInput: (e) => syncComposer(e.target),
 		libFilter: (e) => LIBRARY.handleFilterInput(e),
@@ -455,6 +465,12 @@ function wireEvents() {
 		INPUT_BY_ID[target.id]?.(e);
 		if (target.hasAttribute?.("data-settings-explicit")) SETTINGS.refreshSettingsDirtyState();
 	});
+
+	// Titel wie den Text nach einer Tipp-Pause sichern: „change“ kommt erst beim Verlassen des Felds,
+	// beim Neuladen, Schließen oder Weglegen der App ginge er sonst verloren.
+	const flushTitle = () => { const f = $("pageTitle"); if (f && f === document.activeElement) savePageTitle(f); };
+	document.addEventListener("visibilitychange", () => { if (document.hidden) flushTitle(); });
+	window.addEventListener("pagehide", flushTitle);
 
 	document.addEventListener("change", async (e) => {
 		const cell = closestOf(e, ".db-cell");

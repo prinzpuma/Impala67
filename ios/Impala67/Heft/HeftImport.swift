@@ -83,11 +83,12 @@ enum HeftImport {
     }
 
     /// Gescannte Seiten (VisionKit, schon entzerrt) als randlose Seiten ab `at`.
-    nonisolated static func addScans(core: ImpalaCore, pageId: String, images: [UIImage], at: Int?) -> String? {
+    nonisolated static func addScans(core: ImpalaCore, pageId: String, scan: DocumentScan, at: Int?) -> String? {
         var next = at
         var last: String?
-        for img in images {
-            if let id = addImagePage(core: core, pageId: pageId, image: img, at: next) {
+        for i in 0..<scan.count {
+            // Je Seite holen und aufräumen: Ein Kamerabild belegt gut 40 MB.
+            if let id = autoreleasepool(invoking: { addImagePage(core: core, pageId: pageId, image: scan.image(i), at: next) }) {
                 last = id
                 next = next.map { $0 + 1 }
             }
@@ -143,9 +144,18 @@ enum HeftImport {
     }
 }
 
+/// Fertiger Scan. Die Seiten werden einzeln geholt: Alle auf einmal als Bild im Speicher beendeten bei
+/// längeren Dokumenten die App.
+struct DocumentScan: @unchecked Sendable {
+    fileprivate let scan: VNDocumentCameraScan
+    var count: Int { scan.pageCount }
+    func image(_ i: Int) -> UIImage { scan.imageOfPage(at: i) }
+}
+
 /// „Dokument scannen“: Dokumentenkamera von VisionKit (Kanten finden, entzerren, mehrere Seiten).
 struct DocumentScanner: UIViewControllerRepresentable {
-    let onDone: ([UIImage]) -> Void
+    /// `nil`: abgebrochen oder gescheitert.
+    let onDone: (DocumentScan?) -> Void
 
     static var isAvailable: Bool { VNDocumentCameraViewController.isSupported }
 
@@ -160,16 +170,16 @@ struct DocumentScanner: UIViewControllerRepresentable {
     func updateUIViewController(_ vc: VNDocumentCameraViewController, context: Context) {}
 
     final class Coordinator: NSObject, VNDocumentCameraViewControllerDelegate {
-        let onDone: ([UIImage]) -> Void
-        init(_ onDone: @escaping ([UIImage]) -> Void) { self.onDone = onDone }
+        let onDone: (DocumentScan?) -> Void
+        init(_ onDone: @escaping (DocumentScan?) -> Void) { self.onDone = onDone }
 
         func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFinishWith scan: VNDocumentCameraScan) {
-            onDone((0..<scan.pageCount).map { scan.imageOfPage(at: $0) })
+            onDone(DocumentScan(scan: scan))
         }
 
-        func documentCameraViewControllerDidCancel(_ controller: VNDocumentCameraViewController) { onDone([]) }
+        func documentCameraViewControllerDidCancel(_ controller: VNDocumentCameraViewController) { onDone(nil) }
 
-        func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFailWithError error: Error) { onDone([]) }
+        func documentCameraViewController(_ controller: VNDocumentCameraViewController, didFailWithError error: Error) { onDone(nil) }
     }
 }
 

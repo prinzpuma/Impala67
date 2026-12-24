@@ -278,8 +278,24 @@ fn link_at(s: &str, at: usize) -> Option<(usize, Hit)> {
         return None;
     }
     let h = b + 2;
-    let he = until(s, h, |c| c == ')' || c.is_whitespace())?;
+    let he = link_end(s, h)?;
     (he > h && s[he..].starts_with(')')).then_some((he + 1, Hit::Link { label: (a, b), href: (h, he) }))
+}
+
+/// Ende der Link-Adresse ab `from`: die Klammer, die den Link schließt. Klammern in der Adresse zählen
+/// paarweise mit (`…/wiki/Kern_(Physik)`); geht die Zählung nicht auf, gilt die erste schließende.
+pub(crate) fn link_end(s: &str, from: usize) -> Option<usize> {
+    let stop = until(s, from, char::is_whitespace).unwrap_or(s.len());
+    let mut depth = 0usize;
+    for (i, c) in s[from..stop].char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' if depth == 0 => return Some(from + i),
+            ')' => depth -= 1,
+            _ => {}
+        }
+    }
+    until(s, from, |c| c == ')' || c.is_whitespace())
 }
 
 /// `\(` + kürzester Inhalt (mind. ein Zeichen, kein Zeilenumbruch) + `\)`.
@@ -332,12 +348,22 @@ mod tests {
     }
 
     #[test]
+    fn link_mit_klammern_in_der_adresse() {
+        let link = |t: &str| inline_runs(t).into_iter().find_map(|r| r.style.link);
+        assert_eq!(show("[K](https://x.de/Kern_(Physik)) da")[3], "t: da");
+        assert_eq!(link("([K](https://x.de/Kern_(Physik)))").as_deref(), Some("https://x.de/Kern_(Physik)"));
+        assert_eq!(link("[K](https://x.de/a)b)").as_deref(), Some("https://x.de/a"));
+        // Ohne passende Klammer endet die Adresse wie bisher an der ersten schließenden.
+        assert_eq!(link("[K](https://x.de/a(b) c").as_deref(), Some("https://x.de/a(b"));
+    }
+
+    #[test]
     fn links_und_wiki() {
         let r = inline_runs("[Seite](#abc) und [[Zelle]]");
         assert_eq!(r[1].style.link.as_deref(), Some("#abc"));
         assert_eq!(r.last().unwrap().kind, InlineKind::Marker);
         assert!(r.iter().any(|x| x.style.link.as_deref() == Some("wiki:Zelle")));
-        assert_eq!(show("[x](javascript:alert(1))")[0], "t:[x](javascript:alert(1)");
+        assert_eq!(show("[x](javascript:alert(1))")[0], "t:[x](javascript:alert(1))");
     }
 
     #[test]
