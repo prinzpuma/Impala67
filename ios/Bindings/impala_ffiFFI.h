@@ -1227,11 +1227,6 @@ uint64_t uniffi_impala_ffi_fn_method_impalacore_empty_card_trash(void*_Nonnull p
 uint32_t uniffi_impala_ffi_fn_method_impalacore_empty_page_trash(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EXISTING_CARD_KEYS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EXISTING_CARD_KEYS
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_existing_card_keys(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EXPORT_GRADES_MARKDOWN
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EXPORT_GRADES_MARKDOWN
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_export_grades_markdown(void*_Nonnull ptr, RustBuffer today_label, RustCallStatus *_Nonnull out_status
@@ -1545,6 +1540,11 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_home_article(void*_Nonnull ptr
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HOME_ARTICLES
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HOME_ARTICLES
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_home_articles(void*_Nonnull ptr, uint32_t limit, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_IMPORT_CARDS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_IMPORT_CARDS
+uint64_t uniffi_impala_ffi_fn_method_impalacore_import_cards(void*_Nonnull ptr, RustBuffer cards, int8_t include_duplicates, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_IMPORT_JSON
@@ -4566,12 +4566,6 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_empty_page_trash(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EXISTING_CARD_KEYS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EXISTING_CARD_KEYS
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_existing_card_keys(void
-    
-);
-#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EXPORT_GRADES_MARKDOWN
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EXPORT_GRADES_MARKDOWN
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_export_grades_markdown(void
@@ -4947,6 +4941,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_home_article(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HOME_ARTICLES
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HOME_ARTICLES
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_home_articles(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_IMPORT_CARDS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_IMPORT_CARDS
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_import_cards(void
     
 );
 #endif

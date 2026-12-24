@@ -253,6 +253,32 @@ fn fehler_abbruch_und_async() {
     assert_eq!((last.role.as_str(), last.content.as_deref()), ("assistant", Some("Das Integral misst die Fläche.\n\n*(Abgebrochen.)*")));
 }
 
+/// Anbieter, dessen Verbindung hängt: Es kommt nie ein Byte.
+struct Hanging;
+
+impl HttpClient for Hanging {
+    async fn send(&self, _: &Request) -> Result<Response, NetError> {
+        thread::sleep(std::time::Duration::from_secs(20));
+        Err(NetError::Timeout)
+    }
+}
+
+#[test]
+fn stopp_beendet_eine_haengende_verbindung() {
+    let core = ImpalaCore::open_in_memory().unwrap();
+    let ai = AiAssistant::start(&core, Hanging, options(), None, None);
+    let stopper = ai.clone();
+    let start = std::time::Instant::now();
+    let t = thread::spawn(move || {
+        thread::sleep(std::time::Duration::from_millis(300));
+        stopper.cancel();
+    });
+    let req = AiRunRequest { text: "Hallo".into(), ..Default::default() };
+    assert_eq!(ai.run(req, None), Err(AiFailure::Aborted));
+    assert!(start.elapsed().as_secs() < 5, "{:?}", start.elapsed());
+    t.join().unwrap();
+}
+
 #[test]
 fn ortszeit() {
     // 2026-10-28 13:05 UTC ist ein Mittwoch.

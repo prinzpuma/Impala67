@@ -65,6 +65,12 @@ impl AiAssistant {
         Ok((busy, cancel))
     }
 
+    /// Sprachmodell eines Laufs; `cancel` beendet auch hängende Verbindungen und Wartezeiten.
+    fn provider(&self, config: ChatConfig, resolved: &Resolved, cancel: &CancelToken) -> HttpProvider<HttpHandle> {
+        let http = HttpHandle { http: self.http.clone(), cancel: cancel.clone() };
+        HttpProvider::new(http, config, resolved.request.clone()).with_sleep(abbruch::sleeper(cancel.clone()))
+    }
+
     /// Lauf auf dem aufrufenden Thread.
     fn run_blocking(&self, req: AiRunRequest, listener: Option<Arc<dyn AiListener>>) -> Result<AiOutcome, AiFailure> {
         let (_busy, cancel) = self.begin()?;
@@ -104,7 +110,7 @@ impl AiAssistant {
             _ => vec![],
         };
 
-        let provider = HttpProvider::new(HttpHandle(self.http.clone()), config, prep.resolved.request.clone());
+        let provider = self.provider(config, &prep.resolved, &cancel);
         let tools = tool_defs(self.platform.as_ref());
         let mut session =
             self.sessions.lock().unwrap_or_else(|e| e.into_inner()).get(&prep.chat_id).cloned().unwrap_or_default();
@@ -131,7 +137,7 @@ impl AiAssistant {
                 utc_offset: req.utc_offset_minutes,
                 transcript: &transcript,
                 notify: &notify,
-                http: Some(HttpHandle(self.http.clone())),
+                http: Some(HttpHandle { http: self.http.clone(), cancel: cancel.clone() }),
             };
             let agent_req = AgentRequest {
                 chat: &chat,
@@ -200,7 +206,7 @@ impl AiAssistant {
         platform: Option<Arc<dyn AiPlatform>>,
         search: Option<Arc<SemanticSearch>>,
     ) -> Arc<Self> {
-        AiAssistant::start(&core, UreqClient::default(), options, platform, search)
+        AiAssistant::start(&core, abbruch::client(), options, platform, search)
     }
 
     /// Schickt eine Nutzernachricht, fährt die Agent-Schleife (Werkzeuge, Rückfragen) und speichert den
@@ -245,7 +251,7 @@ impl AiAssistant {
     pub fn complete(&self, prompt: String, system: Option<String>) -> Result<String, AiFailure> {
         let resolved = resolve(&mut guard(&self.core), &self.options);
         let config = ChatConfig::resolve(&resolved.settings);
-        let provider = HttpProvider::new(HttpHandle(self.http.clone()), config, resolved.request.clone());
+        let provider = self.provider(config, &resolved, &CancelToken::default());
         Ok(block_on(impala_ai::chat::complete(&provider, &prompt, system.as_deref()))?)
     }
 
@@ -262,7 +268,7 @@ impl AiAssistant {
         let (_busy, cancel) = self.begin()?;
         let resolved = resolve(&mut guard(&self.core), &self.options);
         let config = ChatConfig::resolve(&resolved.settings);
-        let provider = HttpProvider::new(HttpHandle(self.http.clone()), config, resolved.request.clone());
+        let provider = self.provider(config, &resolved, &cancel);
         let history: Vec<impala_ai::Message> = serde_json::from_str::<Vec<Value>>(&history_json)
             .unwrap_or_default()
             .iter()
