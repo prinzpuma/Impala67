@@ -167,11 +167,11 @@ struct HeftScreen: View {
             .ignoresSafeArea()
         }
         .fullScreenCover(isPresented: $showScanner) {
-            DocumentScanner { images in
+            DocumentScanner { scan in
                 showScanner = false
-                guard !images.isEmpty else { return }
+                guard let scan, scan.count > 0 else { return }
                 let core = store.core, id = pageId, at = index + 1
-                run("Importiere …") { HeftImport.addScans(core: core, pageId: id, images: images, at: at) }
+                run("Importiere …") { HeftImport.addScans(core: core, pageId: id, scan: scan, at: at) }
             }
             .ignoresSafeArea()
         }

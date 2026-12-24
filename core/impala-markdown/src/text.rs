@@ -98,12 +98,14 @@ fn callout_prefix(l: &str) -> Option<&str> {
     after.strip_prefix(']')
 }
 
-/// `\[([^\]]*)\]\([^)]*\)` ab Byte `k` → (Beschriftung, Ende)
+/// `[Beschriftung](Ziel)` ab Byte `k` → (Beschriftung, Ende); Klammern im Ziel wie in der Anzeige.
 fn link_at(s: &str, k: usize) -> Option<(&str, usize)> {
     let rest = s.get(k..)?.strip_prefix('[')?;
     let close = rest.find(']')?;
     let target = rest[close + 1..].strip_prefix('(')?;
-    let end = target.find(')')?;
+    let end = crate::inline::link_end(target, 0)
+        .filter(|&i| target[i..].starts_with(')'))
+        .or_else(|| target.find(')'))?;
     let consumed = s.len() - target.len() + end + 1;
     Some((&rest[..close], consumed))
 }

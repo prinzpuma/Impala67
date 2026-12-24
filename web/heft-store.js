@@ -61,7 +61,7 @@ export function createHeftStore(st, fx) {
 		const events = foreignQueue; foreignQueue = [];
 		if (!st.pid || !st.doc || !published[st.pid]) return;
 		PERF_PROFILER.measure("heft.remote-apply", () => {
-			if (unsaved || saving) {
+			if (unsaved || running) {
 				const pending = diffDocument(published[st.pid], st.doc).ops;
 				for (const event of events) if (event?.payload?.pageId === st.pid) advanceShadow(st.pid, event);
 				const d = STATE.heftPreview(st.pid, pending);
@@ -92,6 +92,9 @@ export function createHeftStore(st, fx) {
 	async function load(p, { create = true } = {}) {
 		if (p === st.pid && st.doc) return st.doc;
 		if (docs[p]) return docs[p];
+		// Gerade geschlossen und noch am Speichern: erst fertig schreiben lassen. Sonst käme der Stand davor
+		// zurück, und das nächste Speichern löschte die eben geschriebenen Striche wieder.
+		if (running) { await running; return load(p, { create }); }
 		// Ein bekanntes Heft ohne Bilder braucht keine Bilddaten — nur ein noch unbekanntes lädt alle.
 		const meta = STATE.heftMeta(p);
 		const refs = meta ? STATE.heftImageRefs(p) : [];
@@ -189,9 +192,9 @@ export function createHeftStore(st, fx) {
 		}
 	}
 	// unsaved: die Arbeitskopie hat Änderungen, die noch nicht im Log stehen (jede Bearbeitung plant
-	// ein Speichern ein); saving: ein Speichern läuft gerade. Beides entscheidet, wie Fremdänderungen
+	// ein Speichern ein); running: ein Speichern läuft gerade. Beides entscheidet, wie Fremdänderungen
 	// übernommen werden (adoptForeign).
-	let unsaved = false, saving = false, editSeq = 0, saveT = 0, saveFails = 0;
+	let unsaved = false, running = null, editSeq = 0, saveT = 0, saveFails = 0;
 	// PERF: Geänderte Seiten seit dem letzten Speichern (null = alles vergleichen). Die heißen Pfade
 	// (Strich, Radieren, Lasso, Bild verschieben) nennen ihre Seite; dann geht nur sie in den Diff,
 	// nicht das ganze Heft. Jeder andere Aufruf ohne Seite vergleicht wie bisher alles.
@@ -201,7 +204,17 @@ export function createHeftStore(st, fx) {
 		if (pageId && dirtyPages) dirtyPages.add(pageId); else dirtyPages = null;
 		clearTimeout(saveT); saveT = setTimeout(saveNow, 350);
 	}
-	const refresh = (i) => { scheduleSave(); fx.redrawPage(i); fx.renderThumb(i); fx.updateChrome(); };
+	const refresh = (i) => { scheduleSave(st.doc?.pages[i]?.id); fx.redrawPage(i); fx.renderThumb(i); fx.updateChrome(); };
+
+	// Immer nur ein Speichern zur Zeit: Der Schatten rückt erst nach dem Schreiben vor. Ein zweites, das
+	// währenddessen verglich, übersah einen eben zurückgenommenen oder radierten Strich – er war nach dem
+	// Neuladen wieder da. Ohne laufendes Speichern startet job sofort (nötig beim Verlassen der Seite).
+	function enqueue(job) {
+		const result = running ? running.then(job) : job();
+		const done = result.catch(() => {}).then(() => { if (running === done) running = null; });
+		running = done;
+		return result;
+	}
 
 	// Speichern = Unterschied ermitteln und als Operationsliste ins Log schicken.
 	// Kein Blob, kein Hash, keine Datei — der Sync trägt das Event wie jedes andere.
@@ -209,7 +222,7 @@ export function createHeftStore(st, fx) {
 	// die Hänger kurz nach dem Absetzen des Stifts (Trace: touchend bis 1,4 s).
 	async function persistDoc(savePid, saveDoc, changed) {
 		const pages = saveDoc?.pages?.length;
-		const { ops } = PERF_PROFILER.measure("heft.save-diff", () => diffChangedPages(published[savePid], saveDoc, changed), { pages, changed: changed ? changed.size : pages }, 16);
+		const { ops } = PERF_PROFILER.measure("heft.save-diff", () => diffChangedPages(published[savePid] || STATE.heftShadow(savePid), saveDoc, changed), { pages, changed: changed ? changed.size : pages }, 16);
 		if (!ops.length) return;
 		await PERF_PROFILER.run("heft.save-blobs", () => persistReferencedBlobs(saveDoc), {}, 16);
 		fx.dropThumbs(savePid);
@@ -240,22 +253,27 @@ export function createHeftStore(st, fx) {
 	const saveOnLeave = () => { if (st.pid) fx.closeTextEditor(true); saveIfDirty(); };
 	async function saveNow() {
 		clearTimeout(saveT);
-		if (!st.pid || !st.doc) return;
-
-		const savePid = st.pid, saveDoc = st.doc, seq = editSeq, changed = dirtyPages && dirtyPages.size ? dirtyPages : null;
-		dirtyPages = new Set();
-		saving = true;
+		if (!st.pid || !st.doc) return running;
+		const pid = st.pid, doc = st.doc;
+		return enqueue(() => writeDoc(pid, doc));
+	}
+	async function writeDoc(savePid, doc) {
+		// Nach dem Warten kann das Heft schon geschlossen sein: dann die Kopie von damals ganz vergleichen.
+		const open = savePid === st.pid && !!st.doc;
+		if (!open && !STATE.heftMeta(savePid)) return; // inzwischen gelöscht
+		const saveDoc = open ? st.doc : doc, seq = editSeq;
+		const changed = open && dirtyPages && dirtyPages.size ? dirtyPages : null;
+		if (open) dirtyPages = new Set();
 		try {
 			await PERF_PROFILER.run("heft.save", () => persistDoc(savePid, saveDoc, changed), { pages: saveDoc.pages?.length }, 30);
 			saveFails = 0;
-			if (savePid === st.pid && seq === editSeq) unsaved = false;
+			if (open && savePid === st.pid && seq === editSeq) unsaved = false;
 		} catch (e) {
 			dirtyPages = null;
 			console.warn("Heft: Speichern fehlgeschlagen", e);
 			// Begrenzt nachholen: Sonst stünden die Striche bis zur nächsten Änderung nur auf dem Bildschirm.
 			if (savePid === st.pid && ++saveFails <= 3) { clearTimeout(saveT); saveT = setTimeout(saveNow, 3000 * saveFails); }
 		}
-		finally { saving = false; }
 	}
 
 	if (typeof document !== "undefined") {
@@ -281,7 +299,7 @@ export function createHeftStore(st, fx) {
 		// Erst ungespeicherte Änderungen ins Log: Der Diff läuft gegen das lebende Dokument. Eine
 		// noch nicht gespeicherte Radierung fehlte darin schon, erzeugte also kein „s-“ – der
 		// Strich blieb im Log und tauchte nach dem Neuladen wieder auf.
-		if (st.pid === p) await saveNow();
+		await (st.pid === p ? saveNow() : running);
 		const target = { v: 2, rev: 0, pages: JSON.parse(JSON.stringify(restored?.pages || [])) };
 		const current = STATE.heftDoc(p) || { v: 2, rev: 0, pages: [] };
 		const { ops } = diffDocument(documentShadow(current), target);
@@ -296,5 +314,5 @@ export function createHeftStore(st, fx) {
 		return { ok: true };
 	}
 
-	return { scheduleAdopt, load, relinkSelection, scheduleSave, refresh, persistDoc, startStore, flushSave, saveNow, restoreSnapshot, restoreDoc };
+	return { scheduleAdopt, load, relinkSelection, scheduleSave, refresh, persistDoc: (pid, doc) => enqueue(() => persistDoc(pid, doc, null)), startStore, flushSave, saveNow, restoreSnapshot, restoreDoc };
 }

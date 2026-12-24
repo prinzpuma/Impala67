@@ -44,8 +44,16 @@ enum HeftOcr {
     }
 
     /// Seite nach einer Strich-Änderung verzögert mit Apple Vision erkennen und im Kern speichern.
+    /// Aus jedem Thread: Die Lasso-Befehle rufen auf der Schreib-Warteschlange, `pageTasks` gehört dem Hauptthread
+    /// (gleichzeitiges Ändern des Wörterbuchs kann die App beenden).
+    nonisolated static func schedule(core: ImpalaCore, pageId: String, heftPageId: String) {
+        DispatchQueue.main.async {
+            MainActor.assumeIsolated { enqueue(core: core, pageId: pageId, heftPageId: heftPageId) }
+        }
+    }
+
     @MainActor
-    static func schedule(core: ImpalaCore, pageId: String, heftPageId: String) {
+    private static func enqueue(core: ImpalaCore, pageId: String, heftPageId: String) {
         let key = "\(pageId):\(heftPageId)"
         pageTasks[key]?.cancel()
         pageTasks[key] = Task { @MainActor in
