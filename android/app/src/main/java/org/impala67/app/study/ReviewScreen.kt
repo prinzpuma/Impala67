@@ -75,7 +75,7 @@ fun ReviewScreen(store: ImpalaStore, deck: String?, onExit: () -> Unit, modifier
     val s = state
     val focus = remember { FocusRequester() }
     LaunchedEffect(s?.card?.id, editing, options) { if (!editing && !options) runCatching { focus.requestFocus() } }
-    // shortcuts.js (Anki-Zweig): Leertaste/Enter = Antwort zeigen, 1–4 = bewerten, Strg+Z = letzte Bewertung zurück.
+    // shortcuts.js (Anki-Zweig): Leertaste/Enter = Antwort zeigen, danach „Gut“, 1–4 = bewerten, Strg+Z = letzte Bewertung zurück.
     val keys = Modifier.focusRequester(focus).focusable().onPreviewKeyEvent { e ->
         if (e.type != KeyEventType.KeyDown || editing || options || s?.card == null) return@onPreviewKeyEvent false
         // Im Erklär-Feld lösen ␣ und 1–4 keine Lern-Kürzel aus (experimente.js).
@@ -83,7 +83,11 @@ fun ReviewScreen(store: ImpalaStore, deck: String?, onExit: () -> Unit, modifier
         val grade = when (e.key) { Key.One, Key.NumPad1 -> 1; Key.Two, Key.NumPad2 -> 2; Key.Three, Key.NumPad3 -> 3; Key.Four, Key.NumPad4 -> 4; else -> 0 }
         when {
             e.isCtrlPressed && e.key == Key.Z -> { if (s.canUndo) vm.undo(); true }
-            !s.showBack && (e.key == Key.Spacebar || e.key == Key.Enter) -> { vm.reveal(); true }
+            e.key == Key.Spacebar || e.key == Key.Enter -> {
+                // Gehaltene Taste: Die Wiederholungen dürfen nicht Karte um Karte bewerten.
+                if (e.nativeKeyEvent.repeatCount == 0) { if (s.showBack) vm.grade(3) else vm.reveal() }
+                true
+            }
             s.showBack && grade > 0 -> { vm.grade(grade); true }
             else -> false
         }

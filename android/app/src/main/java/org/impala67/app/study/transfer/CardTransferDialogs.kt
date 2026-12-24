@@ -111,7 +111,7 @@ fun CardImportDialog(store: ImpalaStore, defaultDeck: String?, onToast: (String)
                     val cards = withContext(Dispatchers.IO) { Apkg.import(bytes, File(context.cacheDir, "import.anki2")) }
                         ?: error("Keine collection.anki2 im Archiv — das neue .apkg-Format (anki21b, zstd-komprimiert) wird nicht unterstützt. In Anki beim Export „Support older Anki versions“ anhaken.")
                     ParsedCards(cards, emptyList(), "Anki-Paket")
-                } else CardText.parse(bytes.decodeToString(), defaultDeck ?: "Standard")
+                } else withContext(Dispatchers.Default) { CardText.parse(bytes.decodeToString(), defaultDeck ?: "Standard") }
                 duplicates = store.write { core -> core.duplicateCount(result.cards).toInt() }
                 parsed = name to result
             }.onFailure { onToast("Import fehlgeschlagen: ${it.message}") }
