@@ -275,6 +275,9 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
     fun redo() = step(redo = true)
 
     private fun step(redo: Boolean) {
+        // Getippter Rohtext wird zuerst ein eigener Schritt. Sonst nähme das Rückgängig eine ältere Änderung
+        // zurück, und der neu aufgebaute Rohtext-Editor schriebe seinen Entwurf danach als neue Änderung.
+        rawDraft?.let { (id, base, text) -> commitRaw(id, base, text) }
         val step = editSession?.step(redo, "") ?: return
         changed(blocks.patched(step.patch))
         lastEdit = 0
@@ -386,7 +389,9 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
      * Rohtext eine Änderung, die inzwischen über das Blockmenü kam (Farbe, Umwandeln).
      */
     fun commitRaw(id: String, base: String, markdown: String) {
-        if (rawDraft?.first == id) rawDraft = null
+        // Ohne Entwurf ist nichts offen: unberührt oder schon übernommen (Rückgängig, App im Hintergrund).
+        if (rawDraft?.first != id) return
+        rawDraft = null
         if (markdown == base) return
         val i = blocks.indexOfFirst { it.id == id }.takeIf { it >= 0 } ?: return
         val old = blocks[i]

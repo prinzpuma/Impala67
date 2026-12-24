@@ -68,15 +68,16 @@ pub fn needs_ocr(page: &HeftPage, src: &str) -> bool {
 /// - `expected_key`: Fingerabdruck der Seite beim Start der Erkennung. Hat sich die Seite seitdem
 ///   geändert, ist das Ergebnis schon veraltet und wird verworfen.
 /// - Ein leeres Ergebnis ersetzt keinen vorhandenen Text, solange die Seite Striche hat (die
-///   Erkennung findet bei Skizzen oft nichts, ein alter Text ist dann besser als keiner).
+///   Erkennung findet bei Skizzen oft nichts, ein alter Text ist dann besser als keiner). Quelle und
+///   Fingerabdruck werden trotzdem vermerkt, sonst käme die Seite bei jedem Leerlauf erneut dran.
 pub fn ocr_op(page: &HeftPage, stroke_text: &str, src: &str, expected_key: Option<&str>) -> Option<HeftOp> {
     let key = content_key(page);
     if expected_key.is_some_and(|k| k != key) {
         return None;
     }
-    let text = compose_page_text(stroke_text, page);
-    if text.is_empty() && !page.strokes.is_empty() && !page.ocr_text.is_empty() {
-        return None;
+    let mut text = compose_page_text(stroke_text, page);
+    if text.is_empty() && !page.strokes.is_empty() {
+        text.clone_from(&page.ocr_text);
     }
     if !accepts(&page.ocr_src, &page.ocr_key, src, &key) {
         return None;
@@ -222,7 +223,11 @@ mod tests {
         apply(&mut p, op);
         p.strokes.extend(page(2).strokes.into_iter().skip(1));
         assert!(ocr_op(&p, "x", "apple", Some(&key)).is_none(), "Seite hat sich während der Erkennung geändert");
-        assert!(ocr_op(&p, "", "apple", None).is_none(), "leeres Ergebnis ersetzt keinen Text");
+        let op = ocr_op(&p, "", "apple", None).unwrap();
+        apply(&mut p, op);
+        assert_eq!(p.ocr_text, "text", "leeres Ergebnis ersetzt keinen Text");
+        assert!(!needs_ocr(&p, "apple"), "die Seite gilt trotzdem als erkannt");
+        assert!(ocr_op(&p, "", "apple", None).is_none());
         // Ohne Striche wird der Text geleert.
         let mut empty = page(0);
         empty.ocr_text = "alt".into();

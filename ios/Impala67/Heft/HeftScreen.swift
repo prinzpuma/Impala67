@@ -240,7 +240,12 @@ struct HeftScreen: View {
     /// Linke Ecke wie `heft-corner-l-group`: Seitenanzeige „n / m“, Antippen öffnet die Seitenübersicht.
     /// Geblättert wird durch Scrollen (alle Seiten liegen untereinander).
     private var pageNav: some View {
-        PageNav(index: index, count: pageIds.count, namespace: namespace, onPages: { showPages = true })
+        PageNav(index: index, count: pageIds.count, namespace: namespace, onPages: {
+            // Eben Geschriebenes zuerst in den Kern, sonst fehlt es in den Vorschaubildern und im Export.
+            link.coordinator?.endInline()
+            link.coordinator?.settleStrokes()
+            showPages = true
+        })
     }
 
     // MARK: Seiten

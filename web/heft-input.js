@@ -149,9 +149,16 @@ export function createHeftInput(st, H) {
 		if (!st.doc) return;
 		// Zweiter Finger, während der erste zeichnet, radiert oder eine Auswahl zieht: Das ist ein Pinch.
 		// Das Angefangene verwerfen – sonst zeichneten bzw. radierten beide Finger beim Zoomen weiter.
-		if (st.drawing && st.drawing.pointerType === "touch" && e.pointerType === "touch" && st.drawing.pointerId !== e.pointerId) {
+		if (st.drawing && st.drawing.pointerId !== e.pointerId) {
+			const penDraws = st.drawing.pointerType === "pen" && activePenPointers.has(st.drawing.pointerId);
+			// Der Stift arbeitet: Handballen und Finger greifen nicht ein. Lag der Handballen auf der Auswahl, die der
+			// Stift gerade zog, übernahm er sie – die Verschiebung war dann weder gesichert noch rücknehmbar.
+			if (penDraws && e.pointerType !== "pen") return;
+			// Setzt der Stift auf, während eine Berührung zeichnet, radiert oder zieht, war sie der Handballen:
+			// zurücknehmen. Einfach überschrieben, blieb das Radierte ohne „Rückgängig“ weg.
+			const pinch = st.drawing.pointerType === "touch" && e.pointerType === "touch";
 			cancelDrawing();
-			return;
+			if (pinch) return;
 		}
 		// Der erste Finger liegt neben der Seite (oder zeichnet nicht): Auch dann gehört der zweite zum Zoom.
 		if (e.pointerType === "touch" && !e.isPrimary) { cancelPick(); return; }

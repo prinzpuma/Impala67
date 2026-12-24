@@ -40,6 +40,13 @@ final class HoldWatcher: UIGestureRecognizer, UIGestureRecognizerDelegate {
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        if let old = tracked, old.type != .pencil, let pen = touches.first(where: { $0.type == .pencil }) {
+            // Der Stift löst den Finger oder Handballen ab.
+            if snapped { onRelease(false) }
+            snapped = false
+            watch(pen)
+            return
+        }
         if let tracked {
             // Zweiter Finger beim Zeichnen mit dem Finger: Das ist ein Zoom. Der Handballen neben dem Stift zählt nicht.
             if tracked.type != .pencil {
@@ -51,11 +58,15 @@ final class HoldWatcher: UIGestureRecognizer, UIGestureRecognizerDelegate {
             }
             return
         }
-        guard let t = touches.first(where: accepts) else {
+        guard let t = touches.first(where: { $0.type == .pencil }) ?? touches.first(where: accepts) else {
             // Nicht aufgeben: Liegt der Handballen zuerst auf, soll der Stift danach trotzdem Formen erkennen.
             touches.forEach { ignore($0, for: event) }
             return
         }
+        watch(t)
+    }
+
+    private func watch(_ t: UITouch) {
         tracked = t
         let p = content(t)
         points = [p]

@@ -104,13 +104,28 @@ export function createHeftPaint(st, fx) {
 	}
 	const scheduleTrim = () => { trimTimer ||= setTimeout(trimImages, 300); };
 
+	// Bild, dessen Daten nur in der Datenbank liegen (aus einem anderen Heft eingefügt, alter Stand
+	// wiederhergestellt): nachladen und seine Seiten neu zeichnen. Vorher blieb es bis zum nächsten Öffnen leer.
+	// Was sich nicht laden lässt, bleibt gemerkt und wird nicht endlos versucht.
+	const loadingRefs = new Set();
+	function loadMissing(ref) {
+		if (!ref || loadingRefs.has(ref) || !STATE.hasHeftBlob(ref)) return;
+		loadingRefs.add(ref);
+		STATE.hydrateHeftBlobs([ref]).then(() => {
+			if (!STATE.heftBlob(ref)) return;
+			loadingRefs.delete(ref);
+			if (!st.host || !st.doc) return;
+			st.doc.pages.forEach((pg, i) => { if (pageImages(pg).some((im) => im.ref === ref)) { redrawPage(i); fx.renderThumb(i); } });
+		}).catch((e) => console.warn("Heft: Bilddaten nachladen fehlgeschlagen", e));
+	}
+
 	function imgEl(im, cache = imgCache) {
 		let c = cache[im.id];
 		if (!c) {
 			const src = imgSrc(im);
 			// Bilddaten noch nicht da (Fremd-Event vor seinem heftBlob): nicht merken — sonst bliebe
 			// das leere Bild bis zum Schließen im Cache, obwohl die Daten kurz danach eintreffen.
-			if (!src) return new Image();
+			if (!src) { if (cache === imgCache) loadMissing(im.ref); return new Image(); }
 			c = new Image();
 			if (cache === imgCache) c.onload = () => {
 				scheduleTrim();
@@ -190,7 +205,10 @@ export function createHeftPaint(st, fx) {
 			const pi = Math.max(0, Math.min(d.pages.length - 1, pageIndex));
 			const pg = d.pages[pi];
 			if (!Array.isArray(pg.strokes)) pg.strokes = [];
-			paintInto(cv, pg, -1);
+			// Eigener Cache, vorab dekodiert: Scans und PDF-Seiten fehlten sonst in der Vorschau.
+			const imgOf = scratchImages();
+			await decodeImages([pg], imgOf);
+			paintInto(cv, pg, -1, imgOf);
 			return { pageIndex: pi, pageCount: d.pages.length };
 		} catch (e) {
 			console.warn("Heft-Konflikt-Vorschau fehlgeschlagen:", e);
@@ -294,10 +312,15 @@ export function createHeftPaint(st, fx) {
 	// Canvases (Export, Vorschauen auf Startseite/Einbettungen, Seitenbild für die KI).
 	// Immer ein eigener Cache: Der des offenen Hefts gibt Bilder zwischen Dekodieren und Zeichnen frei.
 	const scratchImages = () => { const cache = {}; return (im) => imgEl(im, cache); };
-	const decodeImages = (pages, imgOf) => Promise.all(pages.flatMap((pg) => pageImages(pg).map((im) => {
-		const el = imgOf(im);
-		return el.decode && el.src ? el.decode().catch(() => {}) : null;
-	})));
+	async function decodeImages(pages, imgOf) {
+		const images = pages.flatMap(pageImages);
+		const missing = images.filter((im) => im.ref && !imgSrc(im)).map((im) => im.ref);
+		if (missing.length) await STATE.hydrateHeftBlobs(missing);
+		await Promise.all(images.map((im) => {
+			const el = imgOf(im);
+			return el.decode && el.src ? el.decode().catch(() => {}) : null;
+		}));
+	}
 	function renderPageCanvas(pg, w, pageIdx = -1, imgOf = imgEl) {
 		const c = document.createElement("canvas");
 		c.width = w;

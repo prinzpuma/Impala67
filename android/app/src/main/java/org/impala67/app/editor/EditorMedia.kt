@@ -12,12 +12,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
+import androidx.lifecycle.viewModelScope
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -39,14 +39,15 @@ internal enum class MediaKind(val mime: Array<String>) {
 @Composable
 internal fun rememberMediaPick(vm: EditorViewModel, onToast: (String) -> Unit): (String, MediaKind) -> Unit {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     // Saveable: Wird die Activity während der Dateiauswahl neu erzeugt (Drehen, Speicherdruck),
     // landen die Dateien trotzdem hinter dem richtigen Block statt am Seitenende.
     var target by rememberSaveable { mutableStateOf<String?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         var after = target
         target = null
-        scope.launch {
+        // Bereich der Seite, nicht der Ansicht: Drehen oder ein Wechsel auf eine andere Seite während des
+        // Einlesens bräche das Einfügen sonst ab.
+        vm.viewModelScope.launch {
             // Nach einer Neuerzeugung lädt die Seite evtl. noch: erst dann einfügen (sonst ginge es verloren).
             if (uris.isNotEmpty() && withTimeoutOrNull(10_000) { snapshotFlow { vm.loaded }.first { it } } == null) {
                 onToast("Seite nicht geladen – Datei nicht eingefügt.")
