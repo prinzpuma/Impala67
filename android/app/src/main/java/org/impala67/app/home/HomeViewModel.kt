@@ -36,7 +36,7 @@ class HomeViewModel(private val store: ImpalaStore, private val prefs: DevicePre
         val active = core.recentPages(UInt.MAX_VALUE)
         Pages(active.firstOrNull()?.let { continueItem(core, it) }, active.filter { it.favorite }.take(6), core.conflictCount().toInt())
     }
-    private val cards = store.query(viewModelScope, Touches.cards) { core ->
+    private val cards = store.query(viewModelScope, Touches.study) { core ->
         val queue = core.studyQueue(null, utcOffsetMinutes(), false)
         val all = core.activeCards()
         Cards((queue.new + queue.review + queue.learn).toInt(), all.isNotEmpty(), recall(all))
