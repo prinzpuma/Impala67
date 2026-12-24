@@ -54,6 +54,8 @@ fn is_text_marker(line: &str) -> bool {
     if line.starts_with('\\') {
         return true;
     }
+    // Der Import erkennt Marker auch eingerückt; ohne Schutz endete die Karte an einer Zeile wie „  ---“.
+    let line = line.trim_start();
     for marker in ["@stapel", "@frage", "@antwort"] {
         if let Some(tail) = strip_prefix_ci(line, marker) {
             match tail.chars().next() {
@@ -133,9 +135,10 @@ pub fn export_txt(cards: &[PlainCard]) -> String {
     parts.join("\n")
 }
 
-/// Schützt CSV-Zellen mit Semikolon, Anführungszeichen, Zeilenumbruch oder Tabulator.
+/// Schützt CSV-Zellen mit Semikolon, Anführungszeichen, Zeilenumbruch oder Tabulator, dazu `#` am Anfang:
+/// Ohne Anführungszeichen gälte „# Überschrift“ beim Import als Kommentar.
 pub fn csv_escape(s: &str) -> String {
-    if s.contains(['"', ';', '\n', '\t']) {
+    if s.starts_with('#') || s.contains(['"', ';', '\n', '\r', '\t']) {
         let mut out = String::with_capacity(s.len() + 8);
         out.push('"');
         for ch in s.chars() {
@@ -171,6 +174,16 @@ pub fn export_csv(cards: &[PlainCard]) -> String {
 
 /// Parst eine CSV/TSV-Datei mit automatischer Erkennung des Trennzeichens.
 pub fn parse_csv(text: &str) -> Vec<Vec<String>> {
+    parse_rows(text).into_iter().map(|r| r.cells).collect()
+}
+
+struct CsvRow {
+    cells: Vec<String>,
+    /// Kommentar oder `#`-Direktive: `#` am Zeilenanfang ohne Anführungszeichen (wie Anki).
+    comment: bool,
+}
+
+fn parse_rows(text: &str) -> Vec<CsvRow> {
     let mut separator_name = None;
     for line in text.lines() {
         let trimmed = line.trim();
@@ -215,7 +228,9 @@ pub fn parse_csv(text: &str) -> Vec<Vec<String>> {
     let mut row = Vec::new();
     let mut cur = String::new();
     let mut in_q = false;
+    let mut row_start = 0;
     let mut i = 0;
+    let comment_at = |start: usize| chars.get(start) == Some(&'#');
 
     while i < chars.len() {
         let ch = chars[i];
@@ -242,9 +257,10 @@ pub fn parse_csv(text: &str) -> Vec<Vec<String>> {
             row.push(cur);
             cur = String::new();
             if row.iter().any(|x| !x.is_empty()) {
-                rows.push(row);
+                rows.push(CsvRow { cells: row, comment: comment_at(row_start) });
             }
             row = Vec::new();
+            row_start = i + 1;
         } else {
             cur.push(ch);
         }
@@ -252,14 +268,14 @@ pub fn parse_csv(text: &str) -> Vec<Vec<String>> {
     }
     row.push(cur);
     if row.iter().any(|x| !x.is_empty()) {
-        rows.push(row);
+        rows.push(CsvRow { cells: row, comment: comment_at(row_start) });
     }
     rows
 }
 
 /// Tabellarische Karten (CSV/TSV oder Anki-Text mit `#`-Direktiven) einlesen.
 pub fn parse_table_cards(text: &str, default_deck: &str) -> ParsedCards {
-    let rows = parse_csv(text);
+    let rows = parse_rows(text);
     let mut directives: Vec<&str> = Vec::new();
     for line in text.lines() {
         let t = line.trim();
@@ -296,8 +312,8 @@ pub fn parse_table_cards(text: &str, default_deck: &str) -> ParsedCards {
     let mut cards = Vec::new();
     let mut errors = Vec::new();
 
-    for row in rows {
-        if row.is_empty() || row[0].starts_with('#') {
+    for CsvRow { cells: row, comment } in rows {
+        if comment {
             continue;
         }
         if row.len() >= 2 && row[0].trim().eq_ignore_ascii_case("front") && row[1].trim().eq_ignore_ascii_case("back") {
@@ -737,6 +753,23 @@ mod tests {
         assert_eq!(cards[1].front, "");
         assert_eq!(cards[1].back, "42");
         assert_eq!(cards[2].deck, "");
+    }
+
+    /// Was exportiert wird, kommt beim Import unverändert zurück.
+    #[test]
+    fn test_export_import_roundtrip() {
+        let fronts = ["# Überschrift", "#tag", "a\rb", "x\n  ---\ny", "x\n  @antwort\ny", "x\n  \\frac12", "x\n\\  ---", "\"#\"", "a;b\t\"c\""];
+        let cards: Vec<PlainCard> =
+            fronts.iter().map(|f| PlainCard { front: (*f).into(), back: format!("{f} A"), deck: "D::E".into() }).collect();
+        assert_eq!(parse_table_cards(&export_csv(&cards), "").cards, cards);
+        let txt = parse_card_text(&export_txt(&cards), "");
+        assert_eq!(txt.errors, Vec::<String>::new());
+        // Einzelne `\r` normalisiert das Textformat zu `\n`.
+        let lf: Vec<PlainCard> =
+            cards.iter().map(|c| PlainCard { front: c.front.replace('\r', "\n"), back: c.back.replace('\r', "\n"), deck: c.deck.clone() }).collect();
+        assert_eq!(txt.cards, lf);
+        // Unmarkierte `#`-Zeilen bleiben Kommentare.
+        assert_eq!(parse_table_cards("#separator:tab\n# Notiz\nF\tB", "").cards.len(), 1);
     }
 
     #[test]
