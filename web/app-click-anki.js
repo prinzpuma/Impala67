@@ -22,7 +22,9 @@ const renderMain = (...a) => RENDER.renderMain(...a);
 const ankiCardsOf = (...a) => RENDER_ANKI.ankiCardsOf(...a);
 const openCardEditor = (...a) => RENDER_ANKI.openCardEditor(...a);
 
-const rememberReturn = () => { if (S.ankiTab !== "study") S.ankiReturnDeck = S.view === "anki" ? S.ankiDeck : null; };
+// S.ankiTab bleibt „study“, wenn man die Ansicht mitten im Lernen verlässt: Nur zusammen mit S.view gilt es.
+const inStudy = () => S.view === "anki" && S.ankiTab === "study";
+const rememberReturn = () => { if (!inStudy()) S.ankiReturnDeck = S.view === "anki" ? S.ankiDeck : null; };
 function clearList() {
 	S.ankiSearch = "";
 	S.ankiFilter = "";
@@ -65,6 +67,8 @@ function startCustomStudy(deck, mode) {
 		S.ankiCustomQueue = cards.map((c) => c.id).sort(() => Math.random() - 0.5);
 		S.ankiCustomTitle = "Alle Karten (" + cards.length + ")";
 	}
+	// Eine neue Runde beginnt ohne Erklärpflicht; nur die direkt angehängte behält den Modus (wie die Apps).
+	if (!inStudy()) S.ankiFeyn = false;
 	S.ankiTab = "study";
 	resetStudyCard();
 	if (S.view !== "anki") openAnkiView();
@@ -266,14 +270,21 @@ export async function handleAnkiClick(t, e) {
 		const deck = (RENDER_ANKI.readCardEditorDeck && RENDER_ANKI.readCardEditorDeck()) || "Standard";
 		if (!front.trim()) { U.toast("Die Vorderseite darf nicht leer sein.", "error"); return true; }
 		if (deck === "__new__" || !String(deck).trim()) { U.toast("Bitte einen Stapel wählen oder einen neuen Namen eingeben.", "error"); return true; }
-		// Neuen Stapel-Namen im Baum anlegen, falls noch unbekannt
-		if (deck !== "Standard" && !(S.decks || {})[deck] && !Object.values(S.cards).some((c) => (c.deck || "") === deck)) {
-			await STATE.dispatch("deckCreate", { name: deck });
-		}
-		if (t.dataset.cardeditorsave === "new") {
-			await STATE.dispatch("cardCreate", { id: U.uid(), front, back, deck });
-		} else {
-			await STATE.dispatch("cardUpdate", { id: t.dataset.cardeditorsave, patch: { front, back, deck } });
+		// Doppelklick legte die Karte sonst zweimal an.
+		if (t.disabled) return true;
+		t.disabled = true;
+		try {
+			// Neuen Stapel-Namen im Baum anlegen, falls noch unbekannt
+			if (deck !== "Standard" && !(S.decks || {})[deck] && !Object.values(S.cards).some((c) => (c.deck || "") === deck)) {
+				await STATE.dispatch("deckCreate", { name: deck });
+			}
+			if (t.dataset.cardeditorsave === "new") {
+				await STATE.dispatch("cardCreate", { id: U.uid(), front, back, deck });
+			} else {
+				await STATE.dispatch("cardUpdate", { id: t.dataset.cardeditorsave, patch: { front, back, deck } });
+			}
+		} finally {
+			t.disabled = false;
 		}
 		// Bug-Fix (Karteikarten): Nicht mitten im Lernen den aktiven Stapel
 		// wechseln — ✎ Bearbeiten im Lernmodus kappte sonst die laufende

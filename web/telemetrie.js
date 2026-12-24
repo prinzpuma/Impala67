@@ -45,8 +45,10 @@ export const TELE = (() => {
 		return null;
 	}
 
+	// Einstellung „Lernanalyse“: gilt für Bewertungen hier und für die Lernzeit (lernzeit.js).
+	const enabled = () => localStorage.getItem("impala67Telemetry") !== "off";
 	function log(kind, data) {
-		if (localStorage.getItem("impala67Telemetry") === "off") return; // Einstellung: Aufzeichnung aus
+		if (!enabled()) return;
 		try { STATE.dispatch("teleEvent", { id: U.uid(), kind, data: data || {} }).catch(() => {}); }
 		catch { /* Telemetrie ist nie kritisch */ }
 	}
@@ -132,6 +134,7 @@ export const TELE = (() => {
 		"data-deckstudyrepeat": (v) => startSession(v || S.ankiDeck),
 		"data-deckstudyall": (v) => startSession(v || S.ankiDeck),
 		"data-ankitab": (v) => { if (session && v !== "study") endSession("nav"); },
+		"data-ankideckopen": () => endSession("nav"), // „Zu den Stapeln“ nach der letzten Karte
 	};
 	// PERF (Audit 21. Juli): Selektor einmal bauen — dieser Capture-Listener läuft bei
 	// JEDEM Klick in der App; der String-Aufbau pro Klick war unnötige Arbeit.
@@ -179,7 +182,7 @@ export const TELE = (() => {
 			if (!e || !e.data) continue;
 			if (e.kind === "review" && e.data.grade > 0) out.push(e);
 			else if (e.kind === "reviewUndo") {
-				const index = e.data.reviewId ? out.findIndex((item) => item.data.reviewId === e.data.reviewId) : out.length - 1;
+				const index = e.data.reviewId ? out.findLastIndex((item) => item.data.reviewId === e.data.reviewId) : out.length - 1;
 				if (index >= 0) out.splice(index, 1);
 			} // Fallback für alte Undo-Ereignisse bleibt chronologisch
 		}
@@ -290,5 +293,5 @@ export const TELE = (() => {
 		U.toast("Lerndaten exportiert.", "success");
 	}
 
-	return { log, mark, onReview, reviewEvents, passRate, thinkMedian, rangeStats, retentionStatsForReviews, exportDump };
+	return { enabled, log, mark, onReview, reviewEvents, passRate, thinkMedian, rangeStats, retentionStatsForReviews, exportDump };
 })();

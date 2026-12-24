@@ -277,7 +277,8 @@ export const EXP = (() => {
 			}
 			btn.disabled = false;
 			btn.innerHTML = old;
-			if (!hints) return;
+			// Inzwischen weiter: Der Hinweis zählte sonst bei der nächsten Karte mit.
+			if (!hints || !btn.isConnected) return;
 		}
 		if (!hints[hintLevel]) return;
 		hintsUsedFor = card.id;
@@ -316,7 +317,7 @@ export const EXP = (() => {
 				'<p class="hint">Nach deinem Klick kommt sofort die Auflösung mit Erklärung — so prägt sich kein Distraktor ein.</p>';
 			mathify(body);
 		} catch (err) {
-			closeModal();
+			if (currentModal?.el === bd) closeModal(); // sonst hat der Nutzer es schon geschlossen
 			if (U.toast) U.toast("Quiz nicht möglich: " + ((err && err.message) || err));
 		}
 	}
@@ -427,7 +428,7 @@ export const EXP = (() => {
 				// Lernmodus: Feedback wandert auf die Rückseite (enhance() rendert es
 				// über den Bewertungs-Buttons) — Karte automatisch aufdecken.
 				feynVerdict = { cardId: card.id, note, html: verdictHtml };
-				feynDraft = null;
+				if (feynDraft?.cardId === card.id) feynDraft = null; // der Entwurf der nächsten Karte bleibt
 				const show = [...document.querySelectorAll('.anki-study-mode [data-ankishowback]')]
 					.find((el) => el.dataset.card === card.id);
 				if (show) { show.click(); return; } // Re-Render — die Karte samt Button existiert danach neu
@@ -525,7 +526,7 @@ export const EXP = (() => {
 				}
 			});
 		} catch (err) {
-			closeModal(); // still scheitern — der normale Lernfluss geht einfach weiter
+			if (currentModal?.el === bd) closeModal(); // still scheitern — der normale Lernfluss geht einfach weiter
 		}
 	}
 
@@ -553,7 +554,7 @@ export const EXP = (() => {
 					(f.warum ? ' <span class="hint">(' + U.esc(String(f.warum)) + ")</span>" : "") + "</li>").join("") + "</ul>");
 			});
 		} catch (err) {
-			closeModal();
+			if (currentModal?.el === bd) closeModal();
 			if (U.toast) U.toast("Fehler-Detektor nicht möglich: " + ((err && err.message) || err));
 		}
 	}
@@ -593,7 +594,7 @@ export const EXP = (() => {
 				});
 			});
 		} catch (err) {
-			closeModal(); // kein Drama — das PDF ist ja bereits einsortiert
+			if (currentModal?.el === bd) closeModal(); // kein Drama — das PDF ist ja bereits einsortiert
 		}
 	}
 
