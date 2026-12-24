@@ -58,7 +58,7 @@ const toBytes = async (raw) => {
 };
 
 export const CLOUDFLARE_SYNC = (() => {
-	let socket = null, reconnectTimer = 0, retryTimer = 0, pingTimer = 0, localTimer = 0;
+	let socket = null, socketHeard = false, reconnectTimer = 0, retryTimer = 0, pingTimer = 0, localTimer = 0;
 	let reconnectAttempts = 0, retryAttempts = 0, core = null, socketAuthenticated = false, initialized = false;
 	let configureGeneration = 0, syncPromise = null, syncAgain = false, forceAgain = false;
 
@@ -316,7 +316,14 @@ export const CLOUDFLARE_SYNC = (() => {
 			socketAuthenticated = true; reconnectAttempts = 0;
 			setStatus("connected", "Live verbunden", "Echtzeit-Synchronisierung aktiv");
 			clearInterval(pingTimer);
-			pingTimer = setInterval(() => { if (socket === ws && ws.readyState === WebSocket.OPEN) ws.send(CORE.wsPingMessage()); }, CORE.wsPingIntervalMs());
+			pingTimer = setInterval(() => {
+				if (socket !== ws || ws.readyState !== WebSocket.OPEN) return;
+				// Kein Pong seit dem letzten Ping (WLAN-Wechsel, Aufwachen): Die Leitung ist tot, ein „close“ käme
+				// oft erst nach vielen Minuten. So lange fehlten hier die Änderungen der anderen Geräte.
+				if (!socketHeard) { closeSocket(); scheduleReconnect(); return; }
+				socketHeard = false;
+				ws.send(CORE.wsPingMessage());
+			}, CORE.wsPingIntervalMs());
 		}
 		if (action === "sync") requestSync(forceAll).catch(() => {});
 		else if (action === "rejected") {
@@ -338,6 +345,7 @@ export const CLOUDFLARE_SYNC = (() => {
 		});
 		ws.addEventListener("message", (event) => {
 			if (socket !== ws) return;
+			socketHeard = true;
 			onSocketMessage(ws, String(event.data)).catch((error) => {
 				PERF_PROFILER.error("cloudflare.websocket-error", error, { phase: "message" });
 				console.error("[cf-sync] WebSocket-Nachricht ungültig:", error);
@@ -404,6 +412,10 @@ export const CLOUDFLARE_SYNC = (() => {
 			return true;
 		} catch (error) {
 			if (generation !== configureGeneration) return false;
+			// Eingerichtet, nur ohne Netz: kein Einrichtungsfehler. „online“ bzw. der schon geplante neue
+			// Versuch (scheduleHttpRetry, eigene Meldung) macht weiter.
+			if (core && isOffline()) { setStatus("connecting", "Offline · wartet", "Der Sync läuft weiter, sobald das Gerät wieder online ist."); return false; }
+			if (core && retryTimer) return false;
 			const e = readable(error); state.lastError = e.message; setStatus("error", "Einrichtungsfehler", e.message); return false;
 		}
 	}

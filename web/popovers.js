@@ -188,6 +188,8 @@ export function blurActive() {
 document.addEventListener("pointerdown", (e) => {
 	const o = document.getElementById("overlay");
 	if (!o || o.hidden || e.target !== o) return;
+	// Ein Tipp daneben verwarf im Karten-Editor den getippten Text; „Abbrechen“ und Escape schließen weiterhin.
+	if ([...o.querySelectorAll(".card-editor textarea")].some((t) => t.value !== t.defaultValue)) return;
 	// 🐛 FIX: Wer das Overlay belegt, hinterlegt seinen Schließweg als o._close (siehe
 	// U.confirm). Nur so kommt auch das wartende Promise zum Abschluss — vorher riss
 	// dieser Handler den Dialog aus dem DOM und der aufrufende `await` hing für immer.

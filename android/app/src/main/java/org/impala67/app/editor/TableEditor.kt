@@ -35,6 +35,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.impala67.app.study.LearningInput
 import org.impala67.app.ui.theme.Impala
 
 private val CELL_BR = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
@@ -80,6 +81,7 @@ internal fun TableEditor(id: String, rows: List<List<String>>, onChange: (List<L
                             BasicTextField(
                                 value = shown,
                                 onValueChange = { v ->
+                                    LearningInput.typed()
                                     // Enter der Bildschirmtastatur kommt als EIN neuer Zeilenumbruch: wie Enter →
                                     // Zelle darunter. Eingefügter Text mit Umbrüchen bleibt dagegen erhalten.
                                     if (isTypedNewline(shown, v)) {

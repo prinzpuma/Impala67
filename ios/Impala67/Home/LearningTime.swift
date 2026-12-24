@@ -1,4 +1,6 @@
 import SwiftUI
+import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 /// Auswertung der Lernzeit wie web/lernzeit.js (`mergedSeconds`, `totalsByDay`, `weekData`, `streakDays`)
 /// über den Rust-Kern (`learning_time.rs`), der die Tagessummen hält und nur geänderte Tage neu rechnet.
@@ -252,6 +254,37 @@ extension View {
     func learningTime(_ ctx: LearnContext) -> some View { modifier(LearningTimeModifier(ctx: ctx)) }
 }
 
+/// Meldet jede Berührung im Fenster als Eingabe. Ein `TapGesture` sieht kein Blättern: Wer eine lange Antwort oder
+/// Notiz mit dem Finger scrollte, galt nach der Frist als abwesend.
+private struct TouchWatcher: UIViewRepresentable {
+    func makeUIView(context: Context) -> WatcherView { WatcherView() }
+    func updateUIView(_ view: WatcherView, context: Context) {}
+
+    final class WatcherView: UIView {
+        private let recognizer = TouchRecognizer(target: nil, action: nil)
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            recognizer.view?.removeGestureRecognizer(recognizer)
+            window?.addGestureRecognizer(recognizer)
+        }
+    }
+
+    /// Erkennt nie etwas und hält keine andere Geste auf.
+    final class TouchRecognizer: UIGestureRecognizer {
+        override init(target: Any?, action: Selector?) {
+            super.init(target: target, action: action)
+            cancelsTouchesInView = false
+            delaysTouchesEnded = false
+        }
+
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+            LearningTracker.shared.poke()
+            state = .failed
+        }
+    }
+}
+
 private struct LearningTimeModifier: ViewModifier {
     let ctx: LearnContext
     @Environment(ImpalaStore.self) private var store
@@ -261,7 +294,10 @@ private struct LearningTimeModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .simultaneousGesture(TapGesture().onEnded { tracker.poke() })
+            .background(TouchWatcher().frame(width: 0, height: 0).allowsHitTesting(false))
+            // Tippen zählt in jedem Textfeld (Chat, Erklärung, Notiz) als Eingabe.
+            .onReceive(NotificationCenter.default.publisher(for: UITextView.textDidChangeNotification)) { _ in tracker.poke() }
+            .onReceive(NotificationCenter.default.publisher(for: UITextField.textDidChangeNotification)) { _ in tracker.poke() }
             .onContinuousHover { _ in tracker.poke() }
             .overlay(alignment: .bottomTrailing) {
                 if tracker.showsAnimal && !(tracker.pose == .badge && tracker.orbShown) {

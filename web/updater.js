@@ -237,14 +237,13 @@ window.checkAppUpdate = async function checkAppUpdate() {
 window.installAppUpdate = async function installAppUpdate(onStatus) {
 	const say = (text) => { try { if (typeof onStatus === "function") onStatus(text); } catch { /* UI geschlossen */ } };
 
-	// Ohne bekannte Zielversion (Aufruf vor der ersten Hintergrundprüfung) erst
-	// version.json fragen. Früher lief der Update-Pfad dann ohne Ziel: irgendein
-	// wartender Worker galt als Update — oder es wurde ohne neuen Worker neu
-	// geladen, und die App startete wieder im alten Stand.
-	if (!pendingUpdate) {
-		say("Suche Update…");
-		try { await window.checkAppUpdate(); } catch (error) { console.warn("PWA-Update prüfen:", error); }
-	}
+	// Immer zuerst version.json fragen: Erschien seit dem Hinweis eine weitere Version, liefert der
+	// Server nur noch deren Worker. Mit dem alten Ziel hieß es dann bei jedem Klick „noch nicht
+	// vollständig ladbar“. Ohne Antwort (oder offline aus dem Cache) gilt das zuletzt bekannte Ziel.
+	const known = pendingUpdate;
+	say("Suche Update…");
+	try { await window.checkAppUpdate(); } catch (error) { console.warn("PWA-Update prüfen:", error); }
+	pendingUpdate ??= known;
 	const expectedVersion = pendingUpdate?.version || "";
 
 	say(expectedVersion ? "Update wird geladen…" : "App wird neu geladen…");

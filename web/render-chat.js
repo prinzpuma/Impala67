@@ -34,7 +34,7 @@ function userMsgHtml(m, locked) {
 }
 
 // Lange geklebte Texte als .txt-Karte (Modell bekommt den Inhalt trotzdem als Kontext)
-const fileChipHtml = (m) => `<div class="file-chip"><span>${lead("file")}${esc(m.textFile.name)} · ${m.textFile.size} Zeichen</span><button class="btn-sm" data-filedownload="${m.mid}">Herunterladen</button></div>`;
+const fileChipHtml = (m) => `<div class="file-chip"><span>${lead("file")}${esc(m.textFile.name)} · ${m.textFile.size ?? (m.textFile.content || "").length} Zeichen</span><button class="btn-sm" data-filedownload="${m.mid}">Herunterladen</button></div>`;
 
 // Gedanken und Werkzeuge zwischen Frage und Antwort: EINE Zeile („Nachgedacht · 3 Schritte“), Antippen
 // klappt sie auf. Was zusammengehört, bestimmt der Kern (impala-ai/ablauf.rs) wie bei Android und iPad.

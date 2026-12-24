@@ -1,6 +1,7 @@
 //! Drive-Zeitplan und Datensicherheit: Hinweis „nicht gesichert“, Intervalle, Auto-Sync-Gate, Änderungs-Timer.
 
 use super::*;
+use crate::changes::Changes;
 
 // ---------------------------------------------------------------------------
 // Datensicherheit (Hinweis „nicht gesichert“)
@@ -39,7 +40,7 @@ pub fn drive_backup_view(
     drive_active: bool,
     now_ms: f64,
 ) -> DriveBackupView {
-    let inner = core.lock();
+    let inner = core.read_locked();
     let drive = inner.drive_state().unwrap_or_default().uploaded_seq.unwrap_or(0);
     let protected =
         status::protected_seq(cloudflare_uploaded_seq.is_some(), cloudflare_uploaded_seq.unwrap_or(0), drive);
@@ -176,6 +177,16 @@ impl DriveChangeTimer {
             ChangeStep::Ignore => DriveChangeStep::Ignore,
             ChangeStep::Schedule(delay_ms) => DriveChangeStep::Schedule { delay_ms },
         }
+    }
+
+    /// Wie [`Self::on_change`] für eine Änderungs-Meldung des Kerns ([`crate::ChangeListener`]). Fremdes
+    /// aus einem Sync zählt nicht: Sonst stieße jeder Durchgang gleich den nächsten an.
+    pub fn on_changes(&self, now_ms: f64, after_change_enabled: bool, changes: Changes) -> DriveChangeStep {
+        let ui_only = changes.ui && Changes { ui: false, ..changes.clone() } == Changes::default();
+        if after_change_enabled && (changes.remote || ui_only) {
+            return DriveChangeStep::Ignore;
+        }
+        self.on_change(now_ms, after_change_enabled, String::new())
     }
 
     /// Der Timer ist abgelaufen.

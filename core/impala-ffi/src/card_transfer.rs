@@ -1,9 +1,10 @@
 //! Karten-Import und -Export (TXT, CSV/TSV, Anki-Text) für native Apps (`ios/Impala67/Cards/`).
 //! UniFFI-Brücke über `impala-model::card_transfer`.
 
+use impala_model::command::{NewCard, card_deck};
 use impala_model::{ParsedCards as CoreParsedCards, PlainCard as CorePlainCard, card_transfer};
 
-use crate::ImpalaCore;
+use crate::{CoreError, ImpalaCore};
 
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct PlainCard {
@@ -95,16 +96,33 @@ impl ImpalaCore {
         self.read().model.state().active_plain_cards().into_iter().map(Into::into).collect()
     }
 
-    /// Bestehende Kartenschlüssel für Duplikaterkennung.
-    pub fn existing_card_keys(&self) -> Vec<String> {
-        self.read().model.state().existing_card_keys().into_iter().collect()
-    }
-
     /// Duplikate in den übergebenen Karten gegenüber der Datenbank zählen.
     pub fn duplicate_count(&self, cards: Vec<PlainCard>) -> u64 {
         let seen = self.read().model.state().existing_card_keys();
         let plain: Vec<CorePlainCard> = cards.into_iter().map(Into::into).collect();
         card_transfer::duplicate_count(&plain, seen) as u64
+    }
+
+    /// Eingelesene Karten anlegen (`importCards` in extras.js); liefert, wie viele neu sind. Ohne
+    /// `include_duplicates` bleibt jede vorhandene oder schon importierte Karte weg. Unter einer Sperre: Je
+    /// Karte einzeln angelegt, meldete jede eine Änderung und die App las alle Karten jedes Mal neu.
+    pub fn import_cards(&self, cards: Vec<PlainCard>, include_duplicates: bool) -> Result<u64, CoreError> {
+        let mut inner = self.lock();
+        let mut seen = inner.model.state().existing_card_keys();
+        let mut added = 0;
+        for c in cards {
+            if !seen.insert(card_transfer::card_key(&c.front, &c.back, &c.deck)) && !include_duplicates {
+                continue;
+            }
+            let deck = Some(c.deck);
+            if let Some(d) = card_deck(&deck) {
+                inner.ensure_deck(d)?;
+            }
+            let id = uuid::Uuid::new_v4().to_string();
+            inner.run_command(NewCard { id, front: c.front, back: c.back, deck, page_id: None })?;
+            added += 1;
+        }
+        Ok(added)
     }
 }
 
@@ -126,5 +144,17 @@ mod tests {
         let key = card_key("Frage 1".into(), "Antwort 1".into(), "Bio".into());
         let dup = card_duplicate_count(cards.clone(), vec![key]);
         assert_eq!(dup, 1);
+    }
+
+    #[test]
+    fn import_legt_neue_karten_an_und_ueberspringt_doppelte() {
+        let core = ImpalaCore::open_in_memory().unwrap();
+        core.create_card("Alt".into(), "1".into(), Some("Bio".into()), None).unwrap();
+        let card = |f: &str| PlainCard { front: f.into(), back: "1".into(), deck: "Bio".into() };
+        let cards = vec![card("Alt"), card("Neu"), card("Neu")];
+        assert_eq!(core.import_cards(cards.clone(), false).unwrap(), 1);
+        assert_eq!(core.active_cards().len(), 2);
+        assert_eq!(core.import_cards(cards, true).unwrap(), 3);
+        assert_eq!(core.active_cards().len(), 5);
     }
 }

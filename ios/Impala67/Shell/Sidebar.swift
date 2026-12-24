@@ -236,7 +236,7 @@ private struct SidebarTabs: View {
                     MenuItem("Neue Notiz", icon: "note") { newPage(.note) }
                     MenuItem("Neues Heft", icon: "notebook") { newPage(.heft) }
                     TemplateMenuSection(create: newPage)
-                    MenuItem("In neuem Tab öffnen…", icon: "search") { shell.sheet = .search }
+                    MenuItem("In neuem Tab öffnen…", icon: "search") { shell.searchForNewTab() }
                 } label: {
                     Icon("plus", size: 13)
                         .foregroundStyle(Impala.text2)

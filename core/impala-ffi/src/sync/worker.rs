@@ -34,7 +34,9 @@ pub(super) fn run<H: HttpClient>(
 ) {
     let publish = |client: &mut SyncClient<H, SyncAdapter<CoreHandle>>| {
         *out.status.lock().unwrap_or_else(|e| e.into_inner()) = status(client.state(), client.usage());
-        *out.conflicts.lock().unwrap_or_else(|e| e.into_inner()) = client.store_mut().take_conflicts();
+        // Dazuzählen: Eine Server-Nachricht direkt nach dem Durchgang setzte die Zahl sonst auf 0,
+        // bevor die App sie abholt.
+        *out.conflicts.lock().unwrap_or_else(|e| e.into_inner()) += client.store_mut().take_conflicts();
     };
     // Ein Durchgang zur Zeit; `stop()` gilt nur für den laufenden.
     let stop = client.stop_flag();

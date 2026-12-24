@@ -428,6 +428,7 @@ export const DRIVE = (() => {
 		if (!deferSince) deferSince = Date.now(); // [A5] Beginn des Aufschiebens merken
 		clearTimeout(autoTimer);
 		emitSyncStatus("waiting", navigator.onLine === false ? "Offline · wartet" : "Speichert…");
+		// Auch ohne 3 s Pause höchstens MAX_DEFER_MS: Dauerndes Schreiben stellte den Timer sonst endlos neu.
 		autoTimer = setTimeout(() => {
 			// Während getippt wird: weiter bündeln, in 5 s erneut prüfen — aber [A5] höchstens
 			// MAX_DEFER_MS lang. Danach wird gesynct, egal wo der Cursor gerade steht. Nach v8 ist
@@ -436,7 +437,7 @@ export const DRIVE = (() => {
 			// force: sonst prüfte autoSync das Tippen erneut und schob mit frischem Start wieder auf.
 			deferSince = 0;
 			autoSync(reason, true);
-		}, AUTO_DELAY_MS);
+		}, Math.min(AUTO_DELAY_MS, Math.max(0, deferSince + MAX_DEFER_MS - Date.now())));
 	}
 
 	function startAutoSync(onResult) {

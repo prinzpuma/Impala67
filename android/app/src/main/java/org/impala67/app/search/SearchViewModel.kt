@@ -23,6 +23,9 @@ import org.impala67.app.search.SearchText.PAGES
 import org.impala67.app.search.SearchText.RECENT
 import java.util.TimeZone
 
+/** Treffer und der Text, zu dem sie gehören: Während des Tippens hinken sie kurz hinterher. */
+data class SearchFound(val query: String, val sections: List<SearchSection>)
+
 /**
  * Treffer für die Suche (in der PWA: `gather` in search.js). Der Kern liefert die fertigen
  * Paletten-Seitentreffer (`palettePages`) und filtert die Schnell-Aktionen (`filteredActions`).
@@ -36,13 +39,13 @@ class SearchViewModel(private val store: ImpalaStore) : ViewModel() {
         query.value = text
     }
 
-    /** `null` bis zum ersten Ergebnis; sonst die Abschnitte (leer: „Nichts gefunden“). */
-    val sections: StateFlow<List<SearchSection>?> = combine(
+    /** `null` bis zum ersten Ergebnis; sonst die Abschnitte (leer: „Nichts gefunden“) samt ihrem Suchtext. */
+    val found: StateFlow<SearchFound?> = combine(
         query.debounce { if (it.isBlank()) 0L else DEBOUNCE_MS },
         // Nur Seiten und Karten, gesammelt: Ein Sync meldet Hunderte Änderungen, und jede suchte neu.
         store.changes.filter { it.everything || RELEVANT(it) }.map { }.debounce(CHANGES_MS).onStart { emit(Unit) },
     ) { text, _ -> text }
-        .mapLatest { text -> withContext(Dispatchers.IO) { load(text) } }
+        .mapLatest { text -> withContext(Dispatchers.IO) { SearchFound(text, load(text)) } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private fun load(text: String): List<SearchSection> {

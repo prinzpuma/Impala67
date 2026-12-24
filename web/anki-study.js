@@ -21,6 +21,8 @@ const pad = (id) => BUS.call("controller:badge", id) ?? "";
 function pickCard(snap, isCustom) {
 	const pinned = S.reviewCardId && S.cards[S.reviewCardId];
 	if (pinned && !pinned.trashed && !STATE.isCardArchived(pinned) && (!pinned.suspended || isCustom)) return pinned;
+	// Die offene Karte ist weg (z. B. auf einem anderen Gerät gelöscht): Die nächste kommt verdeckt.
+	if (S.reviewCardId) S.reviewShowBack = false;
 	S.reviewCardId = null;
 	let c = null;
 	if (isCustom) {
