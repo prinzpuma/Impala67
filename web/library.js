@@ -331,8 +331,9 @@ export async function exportWorkspaceZip(wsId) {
 	const walk = async (parentId, path, depth) => {
 		for (const pg of STATE.childrenOf(parentId, wsId)) {
 			let base = path + safe(pg.title), n = 2;
-			while (used.has(base)) base = path + safe(pg.title) + " (" + (n++) + ")";
-			used.add(base);
+			// Windows und macOS unterscheiden Groß/Klein nicht: „Test.md“ und „test.md“ überschrieben sich beim Entpacken.
+			while (used.has(base.toLowerCase())) base = path + safe(pg.title) + " (" + (n++) + ")";
+			used.add(base.toLowerCase());
 			const hrefs = new Map();
 			for (const ref of EXPORT_MEDIA.mediaReferences(pg.content)) {
 				const asset = await addBlobAsset(ref.id, ref.name);
