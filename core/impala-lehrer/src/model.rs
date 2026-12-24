@@ -56,7 +56,11 @@ fn opt_year<'de, D: Deserializer<'de>>(d: D) -> Result<Option<f64>, D::Error> {
 pub fn year_of(v: &Value) -> Option<f64> {
     match v {
         Value::Number(n) => n.as_f64(),
-        Value::String(s) => parse_number(s),
+        Value::String(s) => {
+            let bc = s.to_lowercase().replace(' ', "").contains("v.chr");
+            // „1905/06“ ist ein Jahreswechsel, kein Bruch.
+            parse_number(s.split('/').next().unwrap_or(s)).map(|y| if bc { -y.abs() } else { y })
+        }
         _ => None,
     }
     .filter(|y| y.is_finite() && y.abs() < 1e7)
@@ -331,6 +335,26 @@ pub enum Question {
 }
 
 impl Question {
+    /// Dieselbe Aufgabe? Eine geänderte Begründung macht keine neue Frage daraus.
+    pub fn same_task(&self, other: &Question) -> bool {
+        let bare = |q: &Question| {
+            let mut q = q.clone();
+            match &mut q {
+                Question::Choice { explain, .. }
+                | Question::Text { explain, .. }
+                | Question::Number { explain, .. }
+                | Question::Cloze { explain, .. } => explain.clear(),
+            }
+            q
+        };
+        bare(self) == bare(other)
+    }
+
+    /// Ohne KI bewertbar (alles außer Freitext).
+    pub fn auto_graded(&self) -> bool {
+        !matches!(self, Question::Text { .. })
+    }
+
     pub fn explain(&self) -> &str {
         match self {
             Question::Choice { explain, .. }

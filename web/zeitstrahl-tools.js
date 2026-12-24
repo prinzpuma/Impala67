@@ -35,7 +35,7 @@ async function editTimeline(a) {
 	if (out.error) return out;
 	const summary = { ok: true, timeline: out.timeline.title, id: out.timeline.id, created: !before, added: out.added, updated: out.updated, removed: out.removed, nodes: out.timeline.nodes.length, ...(out.warnings?.length ? { warnings: out.warnings } : {}), ...(out.story?.length ? { story_todo: out.story } : {}) };
 	if (dryRun) return { ...summary, dryRun: true };
-	await ZS_STORE.put(out.timeline);
+	if (!await ZS_STORE.put(out.timeline)) return { error: "edit_timeline: Der Zeitstrahl konnte auf diesem Gerät nicht gespeichert werden." };
 	return summary;
 }
 
@@ -47,7 +47,7 @@ async function checkLesson(a) {
 	const out = ZS_CORE.applyCheck(tl, check);
 	if (out.error) return out;
 	if (dryRun) return { ok: true, dryRun: true, node: out.node };
-	await ZS_STORE.put(out.timeline);
+	if (!await ZS_STORE.put(out.timeline)) return { error: "check_lesson: Die Bewertung konnte auf diesem Gerät nicht gespeichert werden." };
 	return { ok: true, node: out.node };
 }
 

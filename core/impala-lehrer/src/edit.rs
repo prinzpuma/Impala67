@@ -455,6 +455,24 @@ fn story_warnings(n: &Node, path: bool) -> Vec<String> {
     out
 }
 
+/// Quiz wird ausgetauscht: Die Historie zieht mit ihren Fragen um. Der Versuch bleibt, wenn alle alten Fragen
+/// noch vorn stehen (nur Begründungen geändert); ein bestandenes Quiz bleibt es auch nach neuen Varianten.
+fn keep_quiz_progress(n: &mut Node, new: &[Question]) {
+    let same_front = new.len() >= n.quiz.len() && n.quiz.iter().zip(new).all(|(a, b)| a.same_task(b));
+    if !(same_front && (new.len() == n.quiz.len() || n.progress.quiz_passed)) {
+        n.progress.quiz = None;
+        n.progress.quiz_passed = false;
+    }
+    let old = &n.quiz;
+    n.progress.seen_questions.retain_mut(|h| {
+        let to = old.get(h.index).and_then(|q| new.iter().position(|x| x.same_task(q)));
+        if let Some(i) = to {
+            h.index = i;
+        }
+        to.is_some()
+    });
+}
+
 /// Überschreibt nur die gesendeten Felder. Den Fortschritt liefert nie die Eingabe: Er bleibt,
 /// außer wenn das Quiz oder das Arbeitsblatt wechselt (dann gilt der alte Stand nicht mehr).
 fn apply_patch(n: &mut Node, p: Patch) {
@@ -495,10 +513,7 @@ fn apply_patch(n: &mut Node, p: Patch) {
         n.pretest = pt;
     }
     if let Some(q) = p.quiz {
-        if q != n.quiz {
-            n.progress.quiz = None;
-            n.progress.quiz_passed = false;
-        }
+        keep_quiz_progress(n, &q);
         n.quiz = q;
     }
     if let Some(w) = p.worksheet {

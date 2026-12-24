@@ -159,6 +159,8 @@ export function openTimelineDialog(tl, { onOpen } = {}) {
 	const kind = tl?.kind === "path" ? "path" : "history";
 	const brief = tl?.brief || {};
 	const selectedPages = new Set(brief.material_pages || []);
+	// Der Dialog kann lange offen sein: Änderungen der KI in der Zwischenzeit nicht mit dem alten Stand überschreiben.
+	const fresh = () => ZS_STORE.getSync(tl.id) || tl;
 	const wikiChecked = brief.wiki !== false;
 	const input = (name, value, attrs = "") => `<input name="${name}" value="${esc(value)}" autocomplete="off"${attrs ? " " + attrs : ""}>`;
 	const dlg = openDialog({
@@ -193,6 +195,9 @@ export function openTimelineDialog(tl, { onOpen } = {}) {
 	box.querySelector('[name="title"]').focus();
 	const val = (n) => String(box.querySelector(`[name="${n}"]`)?.value || "").trim();
 	const fields = () => {
+		// Verknüpftes, das die Liste nicht zeigt (anderer Bereich, tiefer Ordner, Archiv), bleibt verknüpft.
+		const listed = new Set([...box.querySelectorAll(".zs-mat-list input")].map((x) => x.value));
+		const hidden = [...selectedPages].filter((id) => !listed.has(id));
 		const pages = chosenPages(box);
 		return {
 			subject: val("subject"),
@@ -200,7 +205,7 @@ export function openTimelineDialog(tl, { onOpen } = {}) {
 			exam: val("exam"),
 			kind: box.querySelector('[name="kind"]:checked')?.value || "history",
 			brief: {
-				material_pages: pages.map((p) => p.id),
+				material_pages: [...pages.map((p) => p.id), ...hidden],
 				goal: val("goal"),
 				level: val("level"),
 				wiki: !!box.querySelector('[name="wiki"]')?.checked,
@@ -229,9 +234,10 @@ export function openTimelineDialog(tl, { onOpen } = {}) {
 		if (isNew && ZS_STORE.getSync(title)) { U.toast?.(`„${title}“ gibt es schon.`, "error"); return; }
 		const f = fields();
 		const edit = isNew ? { title, ...f } : { title: tl.title, new_title: title, ...f };
-		const out = ZS_CORE.applyEdit(isNew ? null : tl, edit);
+		const taken = !isNew && ZS_STORE.getSync(title);
+		if (taken && taken.id !== tl.id) { U.toast?.(`„${title}“ gibt es schon.`, "error"); return; }
+		const out = ZS_CORE.applyEdit(isNew ? null : fresh(), edit);
 		if (out.error) { U.toast?.(out.error, "error"); return; }
-		if (isNew && ZS_STORE.getSync(out.timeline.id)) { U.toast?.(`„${title}“ gibt es schon.`, "error"); return; }
 		const pages = chosenPages(box);
 		await ZS_STORE.put(out.timeline);
 		close();
@@ -293,7 +299,8 @@ export function openNodeDialog(tl, node, { onSaved, view } = {}) {
 			if (!isNew) patch.id = node.id;
 			edit = { title: tl.title, nodes: [patch] };
 		}
-		const out = ZS_CORE.applyEdit(tl, edit);
+		// Der Dialog kann lange offen sein: auf dem aktuellen Stand ändern, nicht auf dem beim Öffnen.
+		const out = ZS_CORE.applyEdit(ZS_STORE.getSync(tl.id) || tl, edit);
 		if (out.error) { U.toast?.(out.error.replace(/^edit_timeline: /, ""), "error"); return; }
 		await ZS_STORE.put(out.timeline);
 		close();

@@ -3,7 +3,7 @@
 const MAX_CSS: usize = 20_000;
 
 /// Entfernt, was Skripte nachladen oder Daten abfließen lassen könnte: `@import`, `url(` (außer
-/// `url(data:image/`, wird zu `none`), `expression(`, `javascript:`, `behavior:`, `-moz-binding`,
+/// `url(data:image/`, wird zu `none`), `image-set(` (lädt auch ohne `url(`), `expression(`, `javascript:`, `behavior:`, `-moz-binding`,
 /// jedes `<` (also auch `</style`) und Rückwärtsstriche (CSS-Escapes könnten `url(` tarnen).
 /// Wiederholt bis nichts mehr greift, damit zusammengesetzte Muster nicht durchrutschen.
 /// `:root` wird zu `&`: Das Theme steht verschachtelt in der Zeitstrahl-Welt, `:root` träfe dort nichts.
@@ -14,7 +14,7 @@ pub fn sanitize_css(css: &str) -> String {
         s = s.replace(['<', '\\'], "");
         s = strip_imports(&s);
         s = strip_urls(&s);
-        for pat in ["expression(", "javascript:", "behavior:", "-moz-binding"] {
+        for pat in ["image-set(", "expression(", "javascript:", "behavior:", "-moz-binding"] {
             s = remove_ci(&s, pat);
         }
         if s == before {

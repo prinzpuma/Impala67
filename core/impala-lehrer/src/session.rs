@@ -8,7 +8,7 @@ use crate::memory::{
     DUE_THRESHOLD, FRESH_THRESHOLD, days_elapsed, is_weak, memory_badge, parse_day, record_question_history,
     retrievability, update_memory,
 };
-use crate::model::{Node, Timeline};
+use crate::model::{Node, Question, Timeline};
 use crate::quiz::grade_question;
 
 #[derive(Debug, Clone, Serialize)]
@@ -81,7 +81,16 @@ pub fn today_plan(tl: &Timeline, now: &str) -> Value {
         }
     }
 
-    let refresh_nodes = weak_nodes.len() + due_ids.len() + fading_ids.len();
+    // Nur was die Auffrischung auch abfragen kann, sonst führte der Knopf ins Leere.
+    let refresh_nodes = tl
+        .nodes
+        .iter()
+        .enumerate()
+        .filter(|(i, n)| {
+            let badge = memory_badge(n, st[*i] == State::Mastered, now);
+            matches!(badge, Some("weak" | "due" | "fading")) && n.quiz.iter().any(Question::auto_graded)
+        })
+        .count();
     let refresh_minutes = if refresh_nodes == 0 { 0 } else { (refresh_nodes.min(5) * 2).clamp(2, 8) };
 
     let days_to_exam = if !tl.exam.is_empty() && !now.trim().is_empty() {
@@ -114,12 +123,11 @@ pub fn today_plan(tl: &Timeline, now: &str) -> Value {
 }
 
 /// Wählt aus einem Knoten-Quizpool bis zu `limit` Fragen aus:
+/// (ohne Freitext, den bewertet nur die KI im Abruf-Check der Lektion),
 /// bevorzugt noch nie gestellte, falsch beantwortete oder am längsten zurückliegende Fragen.
 fn pick_questions(n: &Node, limit: usize, now: &str) -> Vec<usize> {
-    if n.quiz.is_empty() || limit == 0 {
-        return Vec::new();
-    }
     let mut scored: Vec<(usize, u8, f64)> = (0..n.quiz.len())
+        .filter(|&qi| n.quiz[qi].auto_graded())
         .map(|qi| {
             let hist = n.progress.seen_questions.iter().find(|h| h.index == qi);
             match hist {
