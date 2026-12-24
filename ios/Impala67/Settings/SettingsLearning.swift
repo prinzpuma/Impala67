@@ -39,6 +39,7 @@ struct LearningSettingsSections: View {
                 }
                 SettingsDivider()
                 SettingsSwitchRow(item: "telemetry", isOn: $telemetry)
+                    .onChange(of: telemetry) { LearningTracker.shared.recordingChanged() }
             }
 
             // MARK: - Controller

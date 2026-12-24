@@ -160,6 +160,7 @@ final class ReviewModel {
 
     /// Karte aufdecken („Antwort zeigen“); stoppt die Denkzeit (`thinkMs`).
     func flip() {
+        LearningTracker.shared.poke() // auch per Tastatur eine Eingabe
         if !showBack {
             if revealedAt == 0 {
                 revealedAt = Date().timeIntervalSince1970
@@ -198,6 +199,7 @@ final class ReviewModel {
     private func perform(unpin: Bool = true, _ work: @escaping @Sendable (ImpalaCore) throws -> String?,
                          done: @escaping (String?) -> Void = { _ in }) {
         guard !busy else { return }
+        LearningTracker.shared.poke()
         busy = true
         loading = true
         let core = self.core

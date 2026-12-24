@@ -119,7 +119,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Startseite: aufklappbare Lernzeit-Karte mit Tagesuhr (Stunden, Fächer) und 8-Wochen-Landschaft als Tagesauswahl | ❌ | ❌ |
 | Lernanalyse (Statistik-Tab, Startseite), Wochenziel-Prognose | ✅ | ❌ |
 | Beta-Lernfunktionen / Experimente (Hinweise, Quiz, Variation, Fehler-Detektor, Pre-Testing, Wissenslücken) | ❌ Platzhalter | ❌ teilweise |
-| Pausen-Erinnerung (Logik) | prüfen | 🟡 nur Schalter |
 | Fächer: Liste in den Einstellungen, „+ Fach“-Chips | ❌ | 🟡 Zuordnung da |
 | Schulnoten | ❌ | ❌ (Kern-API vorhanden) |
 | Controller/Gamepad-Lernen | ❌ Platzhalter | ❌ |
