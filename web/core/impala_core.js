@@ -7785,7 +7785,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6398(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6400(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7823,7 +7823,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6398(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6400(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7913,7 +7913,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 211, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6342);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6344);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -7940,14 +7940,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6398(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_6398(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_6400(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_6400(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_6342(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_6344(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_6342(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_6344(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

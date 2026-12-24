@@ -135,6 +135,17 @@ fn without(v: &Value, keys: &[&str]) -> Value {
     v
 }
 
+/// Vergleichsform eines Eintrags. Ein zurückgenommenes Löschen, Aussetzen oder Archivieren hinterlässt `false`
+/// bzw. `null`, wo vorher nichts stand, und jede Rücknahme setzt den Änderungszeitpunkt einer Seite neu. Beides
+/// zählt nicht, sonst wäre die Aktion davor nie mehr rückgängig zu machen.
+fn settled(v: &Value) -> Value {
+    let mut v = without(v, &["updated"]);
+    if let Value::Object(o) = &mut v {
+        o.retain(|_, x| !matches!(x, Value::Null | Value::Bool(false)));
+    }
+    v
+}
+
 fn list<'a>(set: &'a Value, key: &str) -> &'a [Value] {
     set.get(key).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default()
 }
@@ -156,13 +167,7 @@ pub fn apply(host: &mut dyn Host, set: &Value) -> Result<(), String> {
             } else {
                 (now_of(host.model(), key, &id), after)
             };
-            // Abweichung von der PWA: Der Änderungszeitpunkt einer Seite zählt nicht. Jedes Zurücknehmen setzt
-            // ihn neu, wodurch die Aktion davor sonst nie mehr rückgängig zu machen wäre (nur ein Zeitstempel).
-            let (now, after) = if key == "pages" {
-                (without(&now, &["updated"]), without(&after, &["updated"]))
-            } else {
-                (now, after)
-            };
+            let (now, after) = if key == "heftDocs" { (now, after) } else { (settled(&now), settled(&after)) };
             if now != after {
                 return fail(
                     "Die betroffenen Daten wurden nach der KI-Aktion erneut geändert. Mache zuerst spätere Änderungen rückgängig.",
