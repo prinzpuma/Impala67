@@ -12,7 +12,7 @@ import { BACKUP } from "./backup-status.js";
 import { SETTINGS_SYNC } from "./settings-sync.js";
 import { DRIVE_SYNC_INTERVAL_OPTIONS, normalizeDriveSyncMinutes } from "./drive-sync-policy.js";
 import { SETTINGS_LAST_SECTION_KEY, SETTINGS_SECTIONS, resolveSettingsSection, valuesSnapshot, valuesAreDirty, BREAK_REMINDER_KEY } from "./settings-schema.js";
-import { renderSettingsPage, renderSettingsShell, renderSearchResults, hydrateStorageUsage, hydrateDriveStorage, refreshDriveStatusUi, refreshCloudflareStatusUi, renderSettingsModelList, localEmbeddingStatusView, refreshAiStatusUi, PROVIDER_PRESETS } from "./settings-renderer.js";
+import { renderSettingsPage, renderSettingsShell, renderSearchResults, hydrateStorageUsage, hydrateDriveStorage, hydrateTopicSuggestions, refreshDriveStatusUi, refreshCloudflareStatusUi, renderSettingsModelList, localEmbeddingStatusView, refreshAiStatusUi, PROVIDER_PRESETS } from "./settings-renderer.js";
 import { backupActionState, updateActionState } from "./settings-action-state.js";
 import { CLOUDFLARE_SYNC, DEFAULT_WORKER_URL } from "./sync-cloudflare.js";
 import { EMBEDDINGS, LOCAL_EMBED_MODEL_ID } from "./embedding.js";
@@ -264,6 +264,7 @@ export function openSettings(section, anchor) {
 	refreshSettingsDirtyState();
 	focusSettingsAnchor(anchor || legacyAnchor);
 	hydrateStorageUsage();
+	hydrateTopicSuggestions();
 	hydrateDriveStorage();
 	refreshAiStatusUi();
 	if (resolved === "sync") BACKUP.refresh();
@@ -461,8 +462,10 @@ export async function handleCfPurge() {
 		{ title: "Cloud-Daten löschen", ok: "Cloud leeren", danger: true }
 	);
 	if (!ok) return;
-	const success = await CLOUDFLARE_SYNC.purgeCloudData();
-	U.toast(success ? "Cloud-Daten wurden erfolgreich gelöscht." : "Löschen fehlgeschlagen.", success ? "success" : "error");
+	let success = false, reason = "";
+	try { success = await CLOUDFLARE_SYNC.purgeCloudData(); }
+	catch (e) { reason = " " + (e?.message || e); }
+	U.toast(success ? "Cloud-Daten wurden erfolgreich gelöscht." : "Löschen fehlgeschlagen." + reason, success ? "success" : "error");
 	refreshCloudflareStatusUi();
 }
 

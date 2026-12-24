@@ -52,6 +52,18 @@ final class ImpalaStore {
         core.setChangeListener(listener: listener)
     }
 
+    /// Als Vorlage markierte Seiten für die Auswahl bei „Neu“. Einmal je Stand der Seitenliste gelesen: Mehrere
+    /// Menüs zeigen sie, und jedes holte sonst beim Zeichnen alle Seiten auf dem Hauptthread aus dem Kern.
+    func templates() -> [PageSummary] {
+        let revision = pageMetaRevision
+        if let cached = templateCache, cached.revision == revision { return cached.list }
+        let list = core.recentPages(limit: UInt32.max).filter(\.isTemplate)
+        templateCache = (revision, list)
+        return list
+    }
+
+    @ObservationIgnored private var templateCache: (revision: Int, list: [PageSummary])?
+
     /// Zurück in der App: „Heute fällig“, Wochenzeit und Tagesartikel hängen auch an der Uhr, nicht nur an
     /// Änderungen. Ohne neues Lesen zeigte die Startseite morgens noch den Stand von gestern.
     func clockMoved() {

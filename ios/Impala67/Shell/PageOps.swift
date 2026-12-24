@@ -28,11 +28,6 @@ extension ImpalaCore {
         }
     }
 
-    /// Als Vorlage markierte Seiten für die Auswahl bei „Neu“.
-    func templates() -> [PageSummary] {
-        recentPages(limit: UInt32.max).filter(\.isTemplate)
-    }
-
     /// Seite samt Unterseiten duplizieren (Kern `duplicate_page`, gleich in PWA und Android): Kopie neben
     /// dem Original mit „(Kopie)“. Liefert ihre ID.
     func duplicate(_ pageId: String) -> String? {

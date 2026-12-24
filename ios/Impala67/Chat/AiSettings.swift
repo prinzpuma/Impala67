@@ -112,9 +112,14 @@ struct AiSettings: Equatable {
         patch(core, ["aiProviderId": providerId, "aiModel": model])
     }
 
-    /// Quellen ohne Schlüssel in die Einstellungen; Schlüssel nur in den Schlüsselbund.
-    static func saveSources(_ core: ImpalaCore, _ list: [AiSource]) {
-        patch(core, ["aiProviders": list.map { ["id": $0.id, "name": $0.name, "base": $0.base] }])
+    /// Quellen ohne Schlüssel in die Einstellungen; Schlüssel nur in den Schlüsselbund. `clearedKey`: diese Quelle
+    /// verliert ihren Schlüssel auch im Kern (`null` wie in PWA und Android) – ein mitsynchronisierter galt sonst weiter.
+    static func saveSources(_ core: ImpalaCore, _ list: [AiSource], clearedKey: String? = nil) {
+        patch(core, ["aiProviders": list.map { source in
+            var entry: [String: Any] = ["id": source.id, "name": source.name, "base": source.base]
+            if source.id == clearedKey { entry["key"] = NSNull() }
+            return entry
+        }])
     }
 
     /// Eine Quelle speichern (neu oder geändert); ein geänderter Schlüssel landet im Schlüsselbund.
@@ -123,7 +128,8 @@ struct AiSettings: Equatable {
         if old?.key != source.key { AiKeychain.set(source.key, for: source.id) }
         var list = sources
         if let i = list.firstIndex(where: { $0.id == source.id }) { list[i] = source } else { list.append(source) }
-        Self.saveSources(core, list)
+        let cleared = source.key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && old?.key.isEmpty == false
+        Self.saveSources(core, list, clearedKey: cleared ? source.id : nil)
     }
 
     func remove(_ core: ImpalaCore, _ id: String) {

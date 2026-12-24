@@ -279,6 +279,10 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
         self.state.last_synced_seq = 0;
         self.state.last_uploaded_seq = 0;
         self.state.generation = generation;
+        // Der Schnitt löscht in der Cloud auch die Dateien: neu abgleichen, sonst fehlten Bilder und PDFs
+        // den anderen Geräten bis zum nächsten Start.
+        self.synced_blob_ids.clear();
+        self.blobs_dirty = true;
         self.save().await
     }
 

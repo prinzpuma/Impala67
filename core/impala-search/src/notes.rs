@@ -37,6 +37,8 @@ struct Entry {
     title_lc: String,
     /// Bereich des Seiteninhalts in `hay` (Rücklinks suchen nur dort).
     content_lc: std::ops::Range<usize>,
+    /// Steht in [`NoteIndex::fuzzy_open`].
+    words_open: bool,
 }
 
 /// Treffer; `terms` sind bei Tippfehler-Treffern die getroffenen Wortformen (zum Markieren).
@@ -54,6 +56,9 @@ pub struct NoteIndex {
     entries: Vec<Option<Entry>>,
     slot_of: HashMap<String, usize>,
     fuzzy: FuzzyIndex,
+    /// Seiten, deren Wörter noch in `fuzzy` fehlen; erst die Suche holt sie nach. Rücklinks brauchen
+    /// sie nicht, und sonst zerlegte schon das Öffnen der ersten Seite alle Texte in Wörter.
+    fuzzy_open: Vec<String>,
 }
 
 impl NoteIndex {
@@ -87,7 +92,9 @@ impl NoteIndex {
         } else {
             format!("{}\n{}\n{}", doc.title, doc.content, doc.ocr)
         };
-        self.fuzzy.set_page(&doc.id, &raw);
+        if !slot.and_then(|s| self.entries[s].as_ref()).is_some_and(|e| e.words_open) {
+            self.fuzzy_open.push(doc.id.clone());
+        }
         // Stückweise klein geschrieben = wie lower(raw): die Trenner sind keine Buchstaben, also
         // wirkt auch die Schluss-Sigma-Regel gleich.
         let title_lc = lower(&doc.title);
@@ -97,7 +104,7 @@ impl NoteIndex {
             hay.push('\n');
             hay.push_str(&lower(&doc.ocr));
         }
-        let entry = Entry { hay, title_lc, content_lc, raw, doc };
+        let entry = Entry { hay, title_lc, content_lc, raw, doc, words_open: true };
         match slot {
             Some(s) => self.entries[s] = Some(entry),
             None => {
@@ -135,15 +142,31 @@ impl NoteIndex {
     /// Seite entfernen (gelöscht oder im Papierkorb).
     pub fn remove_page(&mut self, id: &str) {
         if let Some(s) = self.slot_of.remove(id) {
-            self.entries[s] = None;
+            if self.entries[s].take().is_some_and(|e| e.words_open) {
+                self.fuzzy_open.retain(|open| open != id);
+            }
             self.fuzzy.set_page(id, "");
         }
     }
 
-    pub fn search(&self, query: &str, include_archived: bool) -> Vec<NoteHit> {
+    /// Offene Seiten in den Tippfehler-Index aufnehmen.
+    fn index_words(&mut self) {
+        for id in std::mem::take(&mut self.fuzzy_open) {
+            if let Some(e) = self.slot_of.get(&id).and_then(|&s| self.entries[s].as_mut()) {
+                e.words_open = false;
+                self.fuzzy.set_page(&id, &e.raw);
+            }
+        }
+    }
+
+    pub fn search(&mut self, query: &str, include_archived: bool) -> Vec<NoteHit> {
         let q = lower(query);
         if q.is_empty() {
             return Vec::new();
+        }
+        let long_enough = utf16_len(js_trim(&q)) >= 3;
+        if long_enough {
+            self.index_words();
         }
         let pool: Vec<&Entry> =
             self.entries.iter().flatten().filter(|e| include_archived || !e.doc.in_archive).collect();
@@ -161,7 +184,7 @@ impl NoteIndex {
             .collect();
         exact.sort_small_by(by_rank);
         exact.truncate(MAX_HITS);
-        if exact.len() < MAX_HITS && utf16_len(js_trim(&q)) >= 3 {
+        if exact.len() < MAX_HITS && long_enough {
             let skip: Vec<&str> = exact.iter().map(|h| h.0.doc.id.as_str()).collect();
             let allowed: HashMap<&str, &Entry> =
                 pool.iter().filter(|e| !skip.contains(&e.doc.id.as_str())).map(|e| (e.doc.id.as_str(), *e)).collect();

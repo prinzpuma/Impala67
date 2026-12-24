@@ -431,6 +431,27 @@ fn foreign_generation_cut_rebuilds() {
     assert_eq!(server_events(&worker).len(), 2, "gleiche Pakete werden nicht doppelt gespeichert");
 }
 
+const U: &str = "3f2504e0-4f89-11d3-9a0c-0305e82c3301";
+
+/// Der Schnitt löscht auch die Dateien in der Cloud: A lädt seine wieder hoch, auch wenn kein Event dazukommt.
+#[test]
+fn foreign_generation_cut_restores_files() {
+    let worker = FakeWorker::new();
+    let mut a = device(&worker, "A");
+    let id = format!("img:{U}");
+    a.store_mut().add(ev("a1", "t1", "pageCreate", json!({"id": "x"})));
+    a.store_mut().pages.insert("x".into(), json!({ "content": format!("![]({id})") }));
+    a.store_mut().blobs.insert(id, LocalBlob { meta: json!({}), data: vec![7; 10] });
+    block_on(a.sync(false)).unwrap();
+    assert_eq!(worker.with(|w| w.blobs.len()), 1);
+    block_on(device(&worker, "B").reset_cloud()).unwrap();
+    assert_eq!(worker.with(|w| w.blobs.len()), 0);
+
+    block_on(a.handle_server_message(r#"{"type":"reset","generation":2}"#)).unwrap();
+    block_on(a.sync(true)).unwrap();
+    assert_eq!(worker.with(|w| w.blobs.len()), 1);
+}
+
 #[test]
 fn generation_change_seen_while_pulling() {
     let worker = FakeWorker::new();
@@ -469,7 +490,6 @@ fn missing_packet_repairs_once() {
 
 #[test]
 fn blobs_up_down_ignored_and_oversized() {
-    const U: &str = "3f2504e0-4f89-11d3-9a0c-0305e82c3301";
     let worker = FakeWorker::new();
     let mut a = device(&worker, "A");
     let mut b = device(&worker, "B");

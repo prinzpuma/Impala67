@@ -197,7 +197,8 @@ final class ShellModel {
         guard h.index > 0 else { return -1 }
         let (pages, chats) = validEntrySet(for: Array(h.entries[0..<h.index]))
         var i = h.index - 1
-        while i > 0 && !isValidEntry(h.entries[i], pages: pages, chatTitles: chats) { i -= 1 }
+        // Auch dieselbe Seite überspringen: Fiel eine gelöschte dazwischen weg, täte der Schritt sonst nichts.
+        while i > 0 && (h.entries[i] == h.entries[h.index] || !isValidEntry(h.entries[i], pages: pages, chatTitles: chats)) { i -= 1 }
         return max(i, 0)
     }
 
@@ -206,7 +207,7 @@ final class ShellModel {
         guard h.index + 1 < h.entries.count else { return -1 }
         let (pages, chats) = validEntrySet(for: Array(h.entries[(h.index + 1)...]))
         var i = h.index + 1
-        while i < h.entries.count && !isValidEntry(h.entries[i], pages: pages, chatTitles: chats) { i += 1 }
+        while i < h.entries.count && (h.entries[i] == h.entries[h.index] || !isValidEntry(h.entries[i], pages: pages, chatTitles: chats)) { i += 1 }
         return i < h.entries.count ? i : -1
     }
 
@@ -222,7 +223,7 @@ final class ShellModel {
         var fwd = false
         var j = h.index + 1
         while j < h.entries.count {
-            if isValidEntry(h.entries[j], pages: pages, chatTitles: chats) { fwd = true; break }
+            if h.entries[j] != h.entries[h.index] && isValidEntry(h.entries[j], pages: pages, chatTitles: chats) { fwd = true; break }
             j += 1
         }
         hasBackHistory = back

@@ -50,8 +50,9 @@ function saveSessionNow() {
 	const key = sessionKey();
 	if (key === savedKey) return Promise.resolve();
 	savedKey = key;
+	// Gespeichert ist genau `key`: Ein Tabwechsel während des Schreibens gälte sonst als gespeichert und ginge verloren.
 	return STATE.dispatch("uiTabsSet", { tabs: syncableTabs(), activeTabId: S.activeTabId })
-		.then(markSessionSaved, (e) => { savedKey = null; throw e; });
+		.catch((e) => { savedKey = null; throw e; });
 }
 
 function dropEvictedTab() {

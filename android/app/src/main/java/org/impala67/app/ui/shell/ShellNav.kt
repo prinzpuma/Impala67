@@ -227,13 +227,19 @@ class ShellNav(
     fun dropPages(ids: Set<String>) {
         if (ids.isEmpty()) return
         tabs.filter { it in ids }.forEach(::closeTab)
+        for (h in tabHistories.values) dropFrom(h.back, h.forward, ids)
+        dropFrom(backStack, forwardStack, ids)
+    }
+
+    /** Seiten aus einem Verlauf nehmen; steht danach zweimal dasselbe hintereinander, täte ein Schritt nichts. */
+    private fun dropFrom(back: MutableList<NavKey>, forward: MutableList<NavKey>, ids: Set<String>) {
         val gone = { key: NavKey -> key is PageRoute && key.id in ids }
-        for (h in tabHistories.values) {
-            h.back.removeAll(gone)
-            h.forward.removeAll(gone)
-        }
-        backStack.removeAll(gone)
-        forwardStack.removeAll(gone)
+        // Ohne Treffer nichts anfassen: Der sichtbare Stapel soll nicht grundlos neu zeichnen.
+        if (back.none(gone) && forward.none(gone)) return
+        back.removeAll(gone)
+        forward.removeAll(gone)
+        for (list in listOf(back, forward)) for (i in list.lastIndex downTo 1) if (list[i] == list[i - 1]) list.removeAt(i)
+        while (forward.isNotEmpty() && forward.last() == back.lastOrNull()) forward.removeAt(forward.lastIndex)
     }
 
     /** Tab an eine andere Stelle schieben (Tab-Leiste/Seitenleiste: halten und ziehen). */

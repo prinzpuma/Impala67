@@ -170,8 +170,7 @@ struct TemplateMenuSection: View {
     let create: (NewPageChoice) -> Void
 
     var body: some View {
-        let _ = store.pageMetaRevision
-        let templates = store.core.templates()
+        let templates = store.templates()
         if !templates.isEmpty {
             Section("Aus Vorlage") {
                 ForEach(templates) { t in

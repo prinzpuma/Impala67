@@ -146,7 +146,8 @@ impl Session {
         }
     }
 
-    fn to_sink(&self, event: Value) {
+    /// Eigenes, schon gespeichertes Event an den Sync melden (auch nach dem Einspielen eines Backups).
+    pub fn to_sink(&self, event: Value) {
         if let Some((_, sink)) = &self.sink {
             sink(event);
         }
