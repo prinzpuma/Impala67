@@ -71,6 +71,11 @@ impl Tools<'_> {
             create["kind"] = Value::from("heft");
         }
         self.ev("pageCreate", create)?;
+        if heft {
+            // Erste Seite gleich anlegen: Die nativen Apps zeigen ein Heft ohne Seiten leer an.
+            let page = json!({ "id": self.host.new_id() });
+            self.ev("heftOps", json!({ "pageId": id, "ops": [{ "t": "pg+", "at": 0, "page": page }] }))?;
+        }
         if let Some(props) = props.filter(|p| !p.is_null()) {
             self.ev("pageUpdate", json!({ "id": id, "patch": { "props": props } }))?;
         }
