@@ -959,6 +959,7 @@ dependencies = [
  "impala-drive",
  "impala-fach",
  "impala-heft",
+ "impala-home",
  "impala-karte",
  "impala-markdown",
  "impala-model",
@@ -982,6 +983,19 @@ dependencies = [
  "base64 0.22.1",
  "impala-shared",
  "impala-sort",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "impala-home"
+version = "0.1.0"
+dependencies = [
+ "impala-fach",
+ "impala-markdown",
+ "impala-model",
+ "impala-sort",
+ "impala-srs",
  "serde",
  "serde_json",
 ]
@@ -1129,6 +1143,7 @@ dependencies = [
  "impala-drive",
  "impala-fach",
  "impala-heft",
+ "impala-home",
  "impala-karte",
  "impala-lehrer",
  "impala-markdown",

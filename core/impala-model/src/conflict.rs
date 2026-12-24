@@ -460,7 +460,7 @@ pub enum ResolveError {
     LoserMissing,
 }
 
-const CONFLICT_PREFIX: &str = "⚠ Konflikt";
+pub(crate) const CONFLICT_PREFIX: &str = "⚠ Konflikt";
 
 fn strip_copy_prefix(mut s: &str) -> &str {
     // /^(⚠ Konflikt( \(gelöscht\/verschoben\))?:\s*)+/

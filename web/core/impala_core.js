@@ -2161,6 +2161,15 @@ export class ModelCore {
         }
     }
     /**
+     * „Weißt du's noch?“: `{ id, question, answer }` oder `null`.
+     * @param {number} now_ms
+     * @returns {any}
+     */
+    homeRecall(now_ms) {
+        const ret = wasm.modelcore_homeRecall(this.__wbg_ptr, now_ms);
+        return takeObject(ret);
+    }
+    /**
      * Gelesene Bilder übernehmen: `found` aus dem Checkpoint, `recovered` aus dem Log (beide `{ hash: data }`).
      * @param {string} targets
      * @param {string} found
@@ -2824,6 +2833,15 @@ export class ModelCore {
             wasm.__wbindgen_add_to_stack_pointer(16);
             wasm.__wbindgen_export5(deferred3_0, deferred3_1, 1);
         }
+    }
+    /**
+     * Zuletzt bearbeitete Seiten ohne Konfliktkopien: `[{ id, updated }]`; bei Heften zählen die Striche mit.
+     * @param {number} limit
+     * @returns {any}
+     */
+    recentPages(limit) {
+        const ret = wasm.modelcore_recentPages(this.__wbg_ptr, limit);
+        return takeObject(ret);
     }
     /**
      * Ein Feld eines Eintrags, das [`ModelCore::records`] auslässt (`content`).
@@ -3863,6 +3881,17 @@ export function cardStripHtml(html) {
 }
 
 /**
+ * Minuten für `open` Karten; `think_ms`: eigene Denkzeit (Median) oder 0.
+ * @param {number} open
+ * @param {number} think_ms
+ * @returns {number}
+ */
+export function cardsMinutes(open, think_ms) {
+    const ret = wasm.cardsMinutes(open, think_ms);
+    return ret >>> 0;
+}
+
+/**
  * Gebündelte Gedanken und Werkzeuge eines Verlaufs als JSON `[{ start, len, label }]`. `steps`: ein Zeichen
  * je Nachricht – `d` Gedanke, `w` Werkzeug, `f` fehlgeschlagenes Werkzeug, sonst etwas anderes.
  * @param {string} steps
@@ -4557,6 +4586,18 @@ export function fachClean(value) {
         wasm.__wbindgen_add_to_stack_pointer(16);
         wasm.__wbindgen_export5(deferred2_0, deferred2_1, 1);
     }
+}
+
+/**
+ * Nummer der Fachfarbe `--fach-N`; 0 = ohne Fach.
+ * @param {string} name
+ * @returns {number}
+ */
+export function fachColor(name) {
+    const ptr0 = passStringToWasm0(name, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.fachColor(ptr0, len0);
+    return ret;
 }
 
 /**
@@ -7750,6 +7791,53 @@ export function storageCheckText(checkpoint_copies, checkpoint_copies_bytes, dea
 }
 
 /**
+ * Hügel und Beschriftungen je Tag: `[{ minutes, name, height, tick }]`.
+ * @param {any} days
+ * @returns {any}
+ */
+export function studyLandscape(days) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.studyLandscape(retptr, addBorrowedObject(days));
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+    }
+}
+
+/**
+ * Auswertung der Tage `from..=to`: `{ total, hours, subjects, headline, facts, hint }`.
+ * @param {any} days
+ * @param {number} from
+ * @param {number} to
+ * @param {number} streak
+ * @returns {any}
+ */
+export function studySummary(days, from, to, streak) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.studySummary(retptr, addBorrowedObject(days), from, to, streak);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+    }
+}
+
+/**
  * `{ userId, authToken }` ohne PBKDF2 (KI-Anmeldung am Worker); wirft bei ungültigem Schlüssel.
  * @param {string} sync_key
  * @returns {any}
@@ -8018,7 +8106,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6585(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6646(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8056,7 +8144,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6585(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6646(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8145,8 +8233,8 @@ function __wbg_get_imports() {
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 214, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6529);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 215, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6590);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -8173,14 +8261,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6585(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_6585(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_6646(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_6646(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_6529(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_6590(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_6529(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_6590(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

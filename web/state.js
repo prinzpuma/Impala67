@@ -660,6 +660,8 @@ export const STATE = (() => {
 	const sortKeyOf = (pg) => (pg?.id ? M.sortKeyOf(String(pg.id)) : 0);
 	const trashedPages = () => pagesOf(pageMemo("trashed", () => parse(M.trashedPages())));
 	const activePages = () => pagesOf(pageMemo("active", () => parse(M.activePages())));
+	// Zuletzt bearbeitet: [{ page, updated }]; bei Heften zählen auch die Striche (stehen nicht in page.updated).
+	const recentPages = (limit) => pageMemo("recent|" + limit, () => M.recentPages(limit)).map(({ id, updated }) => ({ page: S.pages[id], updated })).filter((x) => x.page);
 	const favoritePages = () => pagesOf(pageMemo("favorites", () => parse(M.favoritePages())));
 	const archivedPages = () => pagesOf(pageMemo("archived", () => parse(M.archivedPages())));
 	const archivedPageRoots = () => pagesOf(pageMemo("archivedRoots", () => parse(M.archivedPageRoots())));
@@ -854,17 +856,19 @@ export const STATE = (() => {
 	// live: laufende, noch nicht gespeicherte Sitzung (lernzeit.js) oder null.
 	const learningTotals = (live) => M.learningTotals(live, Date.now());
 	const studyDays = (live, count) => M.studyDays(live, Date.now(), count);
+	// „Weißt du's noch?“: Karte des Tages { id, question, answer } oder null.
+	const homeRecall = () => cardMemo("recall|" + U.dayKey(), () => M.homeRecall(Date.now()));
 
 	return {
 		onChange: null, dispatch, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied, onImported, announceImported,
 		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftOpenScans, heftAdoptBackgroundOps, heftMeta, heftPreview,
 		scheduleCheckpoint, checkpointNow: persistCheckpoint, loadedSeq: () => M.loadedSeq(), loadedTime: () => M.loadedTime(), cardRevision: () => _cardRev, pageRevision: () => _pageRev, chatRevision: () => _chatRev,
 		importConflicts, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, duplicatePagePlan, pageInTree, deckInTree,
-		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, favoritePages, archivedPages, archivedPageRoots, activeCards,
+		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, recentPages, favoritePages, archivedPages, archivedPageRoots, activeCards,
 		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, searchNotes,
 		pageTexts: () => M.pageTexts(),
 		dueCards, studySnapshot, studyMore, MORE_CARDS, learningStats, thinkMedian, retentionStats, deckConfOf, renameDeck, createDeck, purgeDeck, emptyCardTrash, backlinksOf, pageHistory,
-		homeAnalysis, computeGoal, patternData, learningTotals, studyDays, activeDeckNames, cardsOverview, learnedToday, deckLabel, deckParent,
+		homeAnalysis, computeGoal, patternData, learningTotals, studyDays, homeRecall, activeDeckNames, cardsOverview, learnedToday, deckLabel, deckParent,
 		topicMap: () => parse(M.topicMap(Date.now())),
 		pageMap: () => parse(M.pageMap()),
 		libraryNotionTree: (smart = null, tag = null, query = "") => parse(M.libraryNotionTree(smart || undefined, tag || undefined, String(query || ""))),

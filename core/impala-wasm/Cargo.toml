@@ -22,6 +22,7 @@ impala-srs = { path = "../impala-srs" }
 impala-markdown = { path = "../impala-markdown" }
 impala-karte = { path = "../impala-karte" }
 impala-heft = { path = "../impala-heft" }
+impala-home = { path = "../impala-home" }
 impala-fach = { path = "../impala-fach" }
 impala-lehrer = { path = "../impala-lehrer" }
 impala-model = { path = "../impala-model" }

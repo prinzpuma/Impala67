@@ -1,0 +1,19 @@
+[package]
+name = "impala-home"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Startseite: Tagesuhr und 8-Wochen-Landschaft der Lernzeit, „Weißt du's noch?“, Fach der Lernsitzungen"
+
+[lints]
+workspace = true
+
+[dependencies]
+impala-fach = { path = "../impala-fach" }
+impala-markdown = { path = "../impala-markdown" }
+impala-model = { path = "../impala-model" }
+impala-sort = { path = "../impala-sort" }
+impala-srs = { path = "../impala-srs" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

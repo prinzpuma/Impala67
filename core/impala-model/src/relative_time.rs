@@ -30,12 +30,25 @@ pub fn relative_time(iso: &str, now_ms: i64, zone: &dyn LocalZone) -> String {
     match Timestamp(now_ms).local_days(zone) - days {
         ..=0 => format!("heute {time}"),
         1 => format!("gestern {time}"),
-        2..=6 => WEEKDAYS[(days + 3).rem_euclid(7) as usize].into(),
-        _ => {
-            let (_, m, d) = civil_from_days(days);
-            format!("{d}. {}", MONTHS[(m - 1) as usize])
-        }
+        2..=6 => weekday_name(days).into(),
+        _ => short_date(days),
     }
+}
+
+/// „8. Dez.“ für Tage seit 1970.
+pub fn short_date(days: i64) -> String {
+    let (_, m, d) = civil_from_days(days);
+    format!("{d}. {}", MONTHS[(m - 1) as usize])
+}
+
+/// Wochentag für Tage seit 1970: Montag = 0 … Sonntag = 6.
+pub fn weekday_of(days: i64) -> usize {
+    (days + 3).rem_euclid(7) as usize
+}
+
+/// „Montag“ … „Sonntag“ für Tage seit 1970.
+pub fn weekday_name(days: i64) -> &'static str {
+    WEEKDAYS[weekday_of(days)]
 }
 
 const MONTHS_LONG: [&str; 12] = [
