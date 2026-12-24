@@ -151,17 +151,21 @@ export function isValidEntry(id) {
 	return Boolean(pg && !pg.trashed);
 }
 
+// Dieselbe Seite wie die offene zählt nicht als Schritt: Fiel eine gelöschte Seite dazwischen weg
+// (A → X → A), täte „Zurück“ sonst einmal nichts.
+const isStep = (h, i) => h.entries[i] !== h.entries[h.index] && isValidEntry(h.entries[i]);
+
 export function prevValidIndex() {
 	const h = activeHistory();
 	let i = h.index - 1;
-	while (i > 0 && !isValidEntry(h.entries[i])) i--;
+	while (i > 0 && !isStep(h, i)) i--;
 	return h.index > 0 ? Math.max(i, 0) : -1;
 }
 
 export function nextValidIndex() {
 	const h = activeHistory();
 	for (let i = h.index + 1; i < h.entries.length; i++) {
-		if (isValidEntry(h.entries[i])) return i;
+		if (isStep(h, i)) return i;
 	}
 	return -1;
 }
