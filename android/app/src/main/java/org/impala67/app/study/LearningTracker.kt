@@ -1,6 +1,5 @@
 package org.impala67.app.study
 
-import kotlinx.coroutines.Dispatchers
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +28,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.settings.DevicePrefs
 import org.impala67.app.ui.shell.ChatRoute
@@ -68,58 +69,78 @@ class LearningTracker(private val store: ImpalaStore) {
     }
 
     private var current: Session? = null
+    private val saving = Mutex()
     var lastActivity = System.currentTimeMillis()
         private set
-    /** Seit wann ohne Unterbrechung gelernt wird (für die Pausen-Erinnerung). */
-    var continuousSince = 0L
-        private set
+    /** Lernzeit am Stück für die Pausen-Erinnerung; erst eine echte Pause ([REST_MS]) setzt sie zurück. */
+    private var streakMs = 0L
+    private var lastPause = 0L
+    private var reminded = false
 
     fun poke() { lastActivity = System.currentTimeMillis() }
 
+    // funktion: lernen.pausen-erinnerung
+    /** Einmal je Lernblock `true`, sobald 40 Minuten am Stück gelernt wurde. */
+    fun breakDue(): Boolean {
+        val running = current?.activeStart?.let { System.currentTimeMillis() - it.toEpochMilli() } ?: 0
+        if (reminded || streakMs + running < BREAK_MS) return false
+        reminded = true
+        return true
+    }
+
+    /** „5 Min Pause“: pausieren, danach zählt der Lernblock von vorn. */
+    fun rest() {
+        pause()
+        streakMs = 0
+        reminded = false
+    }
+
     /** Abschnitt öffnen oder fortsetzen (`openSegment`). */
-    suspend fun open(ctx: LearnContext?) {
+    fun open(ctx: LearnContext?) {
         if (ctx == null) { pause(); return }
         val now = System.currentTimeMillis()
         val s = current
-        if (s != null && s.ctx == ctx) {
-            if (s.activeStart != null) return
-            if (now - s.pausedAt <= SESSION_GAP_MS) { s.activeStart = Instant.now(); s.pausedAt = 0; if (continuousSince == 0L) continuousSince = now; return }
-        }
+        if (s != null && s.ctx == ctx && s.activeStart != null) return
         if (s != null) pause()
+        if (lastPause > 0 && now - lastPause >= REST_MS) { streakMs = 0; reminded = false }
+        if (s != null && s.ctx == ctx && now - s.pausedAt <= SESSION_GAP_MS) {
+            s.activeStart = Instant.now()
+            s.pausedAt = 0
+            return
+        }
         current = Session(UUID.randomUUID().toString(), Instant.now().toString(), ctx).also { it.activeStart = Instant.now() }
-        if (continuousSince == 0L) continuousSince = now
     }
 
     /**
      * Abschnitt schließen und die Sitzung speichern (`pauseSegment` + `persistCurrent`).
      * [atMs]: Ende des Abschnitts – beim Leerlauf rückwirkend die letzte Eingabe.
      */
-    suspend fun pause(atMs: Long = System.currentTimeMillis()) {
+    fun pause(atMs: Long = System.currentTimeMillis()) {
         val s = current ?: return
         val start = s.activeStart ?: return
         val end = Instant.ofEpochMilli(atMs).coerceAtLeast(start)
         s.segments += start.toString() to end.toString()
         s.activeStart = null
         s.pausedAt = end.toEpochMilli()
-        continuousSince = 0
+        lastPause = s.pausedAt
+        streakMs += lastPause - start.toEpochMilli()
         persist(s)
     }
 
-    private suspend fun persist(s: Session) {
+    /**
+     * Speichert in der Reichweite der App: Ein Seitenwechsel bricht den aufrufenden Effekt ab, der Abschnitt ginge
+     * sonst verloren oder die alte Ansicht überschriebe die neue. Der Reihe nach, damit der längere Stand gewinnt.
+     */
+    private fun persist(s: Session) {
         val seconds = s.segments.sumOf { (a, b) -> (Instant.parse(b).toEpochMilli() - Instant.parse(a).toEpochMilli()).coerceAtLeast(0) } / 1000
         if (seconds < 1) return
-        runCatching {
-            store.write {
-                it.saveLearningSession(
-                    LearningSessionInput(
-                        id = s.id, startedAt = s.startedAt, endedAt = s.segments.last().second,
-                        durationSeconds = seconds.toULong(),
-                        segments = s.segments.map { (a, b) -> TimeSegment(a, b) },
-                        category = s.ctx.category, subject = null, subjectSource = null, sourceId = s.ctx.sourceId,
-                    ),
-                )
-            }
-        }
+        val input = LearningSessionInput(
+            id = s.id, startedAt = s.startedAt, endedAt = s.segments.last().second,
+            durationSeconds = seconds.toULong(),
+            segments = s.segments.map { (a, b) -> TimeSegment(a, b) },
+            category = s.ctx.category, subject = null, subjectSource = null, sourceId = s.ctx.sourceId,
+        )
+        store.scope.launch { saving.withLock { runCatching { store.write { it.saveLearningSession(input) } } } }
     }
 
     companion object {
@@ -128,6 +149,8 @@ class LearningTracker(private val store: ImpalaStore) {
         /** Notizen liest man oft länger ohne Eingabe. */
         const val NOTES_IDLE_MS = 3 * 60_000L
         const val BREAK_MS = 40 * 60_000L
+        /** So lang ist die empfohlene Pause (lernzeit.js `BREAK_MS`). */
+        const val REST_MS = 5 * 60_000L
     }
 }
 
@@ -154,7 +177,7 @@ fun LearningTimeHost(store: ImpalaStore, prefs: DevicePrefs, current: NavKey, pa
         val obs = LifecycleEventObserver { _, e ->
             // Direkt pausieren, nicht über einen Zustand: Compose zeichnet ab ON_STOP nicht mehr neu, der Abschnitt
             // liefe sonst weiter und die Nacht mit gesperrtem Bildschirm zählte als Lernzeit.
-            if (e == Lifecycle.Event.ON_STOP) store.scope.launch(Dispatchers.Main.immediate) { tracker.pause() }
+            if (e == Lifecycle.Event.ON_STOP) tracker.pause()
             if (e == Lifecycle.Event.ON_START) { tracker.poke(); idle = false; showAnimal = false; resumes++ }
         }
         lifecycle.addObserver(obs)
@@ -186,7 +209,7 @@ fun LearningTimeHost(store: ImpalaStore, prefs: DevicePrefs, current: NavKey, pa
                 idle = true
                 showAnimal = true
             }
-            if (breakOn && tracker.continuousSince > 0 && now - tracker.continuousSince > LearningTracker.BREAK_MS) breakAsk = true
+            if (breakOn && tracker.breakDue()) breakAsk = true
         }
     }
     // Die Lernzeit läuft mit der ersten Eingabe sofort weiter; das Tier bleibt noch kurz sichtbar und geht dann
@@ -194,7 +217,6 @@ fun LearningTimeHost(store: ImpalaStore, prefs: DevicePrefs, current: NavKey, pa
     LaunchedEffect(idle) {
         if (!idle && showAnimal) { delay(ANIMAL_LINGER_MS); showAnimal = false }
     }
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
     Box(
         Modifier.fillMaxSize()
             .pointerInput(Unit) {
@@ -212,13 +234,12 @@ fun LearningTimeHost(store: ImpalaStore, prefs: DevicePrefs, current: NavKey, pa
         IdleAnimal(showAnimal && ctx != null && ctx?.category != "notes", pose, Modifier.align(Alignment.BottomEnd))
     }
     if (breakAsk) {
-        // Auch beim Wegtippen: Ohne neuen Beginn käme die Frage beim nächsten Takt (5 s) schon wieder.
-        val keepLearning: () -> Unit = { breakAsk = false; scope.launch { tracker.pause(); tracker.open(ctx) } }
+        val keepLearning: () -> Unit = { breakAsk = false; tracker.poke() }
         AlertDialog(
             onDismissRequest = keepLearning,
             title = { Text("Zeit für eine kurze Pause?") },
             text = { Text("Du lernst schon 40 Minuten am Stück. Eine 5-minütige Pause hilft deinem Gehirn, das Gelernte zu festigen.") },
-            confirmButton = { TextButton({ breakAsk = false; idle = true; scope.launch { tracker.pause() } }) { Text("5 Min Pause") } },
+            confirmButton = { TextButton({ breakAsk = false; idle = true; tracker.rest() }) { Text("5 Min Pause") } },
             dismissButton = { TextButton(keepLearning) { Text("Weiterlernen") } },
         )
     }

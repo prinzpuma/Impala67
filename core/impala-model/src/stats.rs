@@ -163,7 +163,8 @@ fn review_events(telemetry: &[Telemetry]) -> Vec<&Value> {
         } else if kind == "reviewUndo" {
             let undo_id = data.get("reviewId").and_then(Value::as_str);
             let idx = if let Some(target_id) = undo_id {
-                out.iter().position(|item| item.get("reviewId").and_then(Value::as_str) == Some(target_id))
+                // Von hinten: Zurückgenommen wird fast immer die letzte Bewertung, die Liste hat Zehntausende.
+                out.iter().rposition(|item| item.get("reviewId").and_then(Value::as_str) == Some(target_id))
             } else {
                 out.len().checked_sub(1)
             };

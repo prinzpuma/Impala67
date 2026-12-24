@@ -77,6 +77,9 @@ final class ChatModel {
     @ObservationIgnored private lazy var listener = RunListener(self)
     @ObservationIgnored private lazy var platform = RunPlatform(core: core)
     @ObservationIgnored private var runPageId: String?
+    /// Nachricht, die gerade bearbeitet wird: Sie und alles danach ist ausgeblendet und fällt erst mit dem Senden weg
+    /// (wie in der PWA) – sonst wäre der Verlauf schon nach dem Antippen des Stifts auf allen Geräten verloren.
+    @ObservationIgnored private var editing: String?
     private static let draftInterval: TimeInterval = 0.08
     @ObservationIgnored private var pendingDraft: String?
     @ObservationIgnored private var draftFlush: Task<Void, Never>?
@@ -125,7 +128,14 @@ final class ChatModel {
             useRag: false,
             utcOffsetMinutes: Int32(TimeZone.current.secondsFromGMT() / 60)
         )
-        makeAssistant().runAsync(request: request, listener: listener)
+        let assistant = makeAssistant()
+        if let cut = editing {
+            editing = nil
+            save { Self.before($0, cut) }
+            // Die Zusammenfassung kennt noch die alten Nachrichten.
+            assistant.forgetChatState(chatId: chatId)
+        }
+        assistant.runAsync(request: request, listener: listener)
     }
 
     /// Stopp-Knopf: bricht den Lauf ab; eine offene Rückfrage endet ohne Antwort.
@@ -150,7 +160,7 @@ final class ChatModel {
         reload()
     }
 
-    /// Stift an einer Nutzernachricht: ihr Text und ihr Anhang kommen zurück ins Feld, sie und alles danach fällt weg.
+    /// Stift an einer Nutzernachricht: ihr Text und ihr Anhang kommen zurück ins Feld, sie und alles danach fällt mit dem Senden weg.
     /// Gesperrt, solange spätere KI-Änderungen nicht rückgängig gemacht sind.
     func editFrom(_ mid: String) -> String? {
         guard !running, let i = messages.firstIndex(where: { $0.mid == mid }) else { return nil }
@@ -160,10 +170,9 @@ final class ChatModel {
         }
         let text = messages[i].content ?? ""
         if let back = ChatAttachment.restored(from: messages[i]) { attachment = back }
+        editing = mid
         messages = Array(messages[..<i])
         error = nil
-        persist()
-        assistant?.forgetChatState(chatId: chatId)
         return text
     }
 
@@ -189,11 +198,16 @@ final class ChatModel {
     private func finishRefine(_ mid: String, _ result: Result<String, Error>) {
         switch result {
         case .success(let text):
-            if let i = messages.firstIndex(where: { $0.mid == mid }) {
-                messages[i].content = text
-                messages[i].reasoning = nil
+            let refined: ([ChatMessage]) -> [ChatMessage] = { all in
+                var all = all
+                if let i = all.firstIndex(where: { $0.mid == mid }) {
+                    all[i].content = text
+                    all[i].reasoning = nil
+                }
+                return all
             }
-            persist()
+            messages = refined(messages)
+            save(refined)
         case .failure(let e):
             if let f = e as? AiFailure, case .Aborted = f {} else { show("Anpassen fehlgeschlagen: \(Self.describe(e))") }
         }
@@ -206,7 +220,8 @@ final class ChatModel {
     /// Vorhandenen Chat öffnen (nicht während eines Laufs).
     func open(_ id: String) {
         guard !running else { return }
-        if id != chatId { messages = core.chat(id: id)?.messages ?? [] }
+        if id != chatId || editing != nil { messages = core.chat(id: id)?.messages ?? [] }
+        editing = nil
         chatId = id
         error = nil
     }
@@ -216,6 +231,7 @@ final class ChatModel {
         guard !running else { return }
         chatId = Self.newId()
         messages = []
+        editing = nil
         error = nil
     }
 
@@ -223,7 +239,7 @@ final class ChatModel {
     func delete(_ ids: Set<String>) {
         let gone = ids.subtracting(running ? [chatId] : [])
         for id in gone { attempt("deleteChat", { try core.deleteChat(id: id) }) }
-        if gone.contains(chatId) { chatId = Self.newId(); messages = []; error = nil }
+        if gone.contains(chatId) { chatId = Self.newId(); messages = []; editing = nil; error = nil }
     }
 
     /// Umbenennen; leerer Titel bleibt beim alten.
@@ -359,13 +375,17 @@ final class ChatModel {
 
     private func reload() {
         guard !chatId.isEmpty, let chat = core.chat(id: chatId) else { return }
-        messages = chat.messages
+        messages = editing.map { Self.before(chat.messages, $0) } ?? chat.messages
     }
 
-    /// Gekürzten bzw. umformulierten Verlauf im Kern speichern.
-    private func persist() {
+    private static func before(_ list: [ChatMessage], _ mid: String) -> [ChatMessage] {
+        Array(list.prefix { $0.mid != mid })
+    }
+
+    /// Gekürzten bzw. umformulierten Verlauf im Kern speichern, ausgehend vom dort gespeicherten Stand.
+    private func save(_ change: ([ChatMessage]) -> [ChatMessage]) {
         guard !chatId.isEmpty, var chat = core.chat(id: chatId) else { return }
-        chat.messages = messages
+        chat.messages = change(chat.messages)
         _ = attempt("saveChat", { try core.saveChat(chat: chat) })
     }
 

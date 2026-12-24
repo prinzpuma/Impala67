@@ -4,6 +4,7 @@
 
 use std::rc::Rc;
 
+use impala_ai::chat::Sleeper;
 use impala_ai::prompt::PageContext;
 use impala_ai::{
     AgentEvent, AgentItem, AgentRequest, AgentSession, AiError, AiSettings, AnkiCard, AnkiView, CancelToken,
@@ -53,7 +54,25 @@ fn options_of(v: &Value) -> RequestOptions {
     }
 }
 
-/// Warten über `setTimeout` (Wiederholungen bei Überlast).
+/// So oft wird während des Wartens auf „Stopp“ geschaut (ms).
+const SLEEP_POLL: u64 = 200;
+
+/// Wartezeit zwischen Versuchen, die mit dem Abbruch endet (wie `abbruch::sleeper` der nativen Apps).
+fn sleeper(cancel: CancelToken) -> Sleeper {
+    Box::new(move |ms| {
+        let cancel = cancel.clone();
+        Box::pin(async move {
+            let mut left = ms;
+            while left > 0 && !cancel.is_cancelled() {
+                let step = left.min(SLEEP_POLL);
+                js_sleep(step).await;
+                left -= step;
+            }
+        })
+    })
+}
+
+/// Warten über `setTimeout`.
 fn js_sleep(ms: u64) -> SleepFuture {
     Box::pin(async move {
         let promise = Promise::new(&mut |resolve, _| {
@@ -70,10 +89,10 @@ fn js_sleep(ms: u64) -> SleepFuture {
     })
 }
 
-fn provider_for(http: &JsValue, input: &Value) -> HttpProvider<JsHttp> {
+fn provider_for(http: &JsValue, input: &Value, cancel: &CancelToken) -> HttpProvider<JsHttp> {
     let config = ChatConfig::resolve(&settings_of(&input["settings"]));
     HttpProvider::new(JsHttp(http.clone()), config, options_of(&input["options"]))
-        .with_sleep(Box::new(js_sleep))
+        .with_sleep(sleeper(cancel.clone()))
         .with_clock(Box::new(|| js_sys::Date::now() as u64))
 }
 
@@ -252,7 +271,7 @@ impl AiRun {
     /// Ergebnis: `{ text, pageContext, session }`.
     pub fn agent(&self, input: JsValue, executor: JsValue, on_event: Function) -> Promise {
         let input = value(&input);
-        let provider = provider_for(&self.http, &input);
+        let provider = provider_for(&self.http, &input, &self.cancel);
         let cancel = self.cancel.clone();
         future_to_promise(async move {
             let chat: Vec<ChatEntry> = serde_json::from_value(input["chat"].clone()).unwrap_or_default();
@@ -307,7 +326,7 @@ impl AiRun {
 
     /// Einfache Antwort ohne Werkzeuge (`input`: `{ settings, options }`).
     pub fn complete(&self, input: JsValue, prompt: String, system: Option<String>) -> Promise {
-        let provider = provider_for(&self.http, &value(&input));
+        let provider = provider_for(&self.http, &value(&input), &self.cancel);
         future_to_promise(async move {
             let text = impala_ai::chat::complete(&provider, &prompt, system.as_deref()).await.map_err(ai_error)?;
             Ok(text.into())
@@ -318,7 +337,7 @@ impl AiRun {
     /// `on_update({ type: "content"|"reasoning", text })`.
     pub fn refine(&self, input: JsValue, history: JsValue, instruction: String, on_update: Function) -> Promise {
         let input = value(&input);
-        let provider = provider_for(&self.http, &input);
+        let provider = provider_for(&self.http, &input, &self.cancel);
         let cancel = self.cancel.clone();
         future_to_promise(async move {
             // `[{ role, content }]` als Text (der Verlauf der Nachricht, die umformuliert wird).

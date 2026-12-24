@@ -70,6 +70,8 @@ export const LERNZEIT = (() => {
 		// Einstellungen über einer Lernansicht dürfen weder Lernzeit sammeln noch
 		// die Idle-Frage zeigen; S.view selbst bleibt beim Öffnen unverändert.
 		if (settingsAreOpen()) return null;
+		// „Lernanalyse“ aus (Einstellungen, Lernen): auch keine Lernzeiten aufzeichnen, wie die Apps.
+		if (!TELE.enabled()) return null;
 		if (S.view === "chat") return { category: "ai", sourceId: S.currentChatId || null, subject: subject.name, subjectSource: subject.source };
 		if (S.view === "anki" && S.ankiTab === "study") return { category: "cards", sourceId: S.ankiDeck || null, subject: subject.name, subjectSource: subject.source };
 		const page = S.currentPageId && S.pages[S.currentPageId];
@@ -80,6 +82,11 @@ export const LERNZEIT = (() => {
 
 	async function openSegment(meta = categoryNow()) {
 		if (!meta || away() || idle) return;
+		// Nach einer echten Pause (auch in einem anderen Fenster) zählt „40 Minuten am Stück“ von vorn.
+		if (tracker.hasCurrent && !tracker.isActive && Date.now() - tracker.pausedAtMs >= BREAK_MS) {
+			activeStretchMs = 0;
+			reminderShownForBlock = false;
+		}
 		const toPersist = tracker.openSegment(
 			Date.now(),
 			iso(),
@@ -142,11 +149,6 @@ export const LERNZEIT = (() => {
 		lastActivityAt = Date.now();
 		if (!idle && !stale) return;
 		idle = false;
-		// Nach einer echten Pause zählt „40 Minuten am Stück“ von vorn.
-		if (tracker.hasCurrent && Date.now() - tracker.pausedAtMs >= BREAK_MS) {
-			activeStretchMs = 0;
-			reminderShownForBlock = false;
-		}
 		leaveAnimal();
 		openSegment(categoryNow());
 	}

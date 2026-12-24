@@ -7,6 +7,7 @@
 
 use std::collections::HashMap;
 
+use impala_model::command::{Command, DeckCommand, Rule, clean_deck_name};
 use impala_model::conflict::{self, Conflict, ConflictKind, ImportContext, PageInfo, Resolution, ResolveError, Row};
 use impala_model::learning_totals::DayTotals;
 use impala_model::query::{page_history, sort_key_of};
@@ -979,6 +980,19 @@ impl ModelCore {
     pub fn is_card_archived(&self, id: &str) -> bool {
         let s = self.m.state();
         s.cards.get(id).is_some_and(|c| s.is_card_archived(c))
+    }
+
+    /// Prüft den neuen Namen eines Stapels (Umbenennen, Verschieben) nach den Regeln der nativen Apps und
+    /// liefert ihn bereinigt; Fehler mit Meldung für den Nutzer, etwa wenn der Name vergeben ist.
+    #[wasm_bindgen(js_name = checkDeckRename)]
+    pub fn check_deck_rename(&self, from: &str, to: &str) -> Result<String, JsError> {
+        let reason = |r| match r {
+            Rule::Invalid(text) => JsError::new(&text),
+            _ => JsError::new("Den Stapel gibt es nicht mehr."),
+        };
+        let to = clean_deck_name(to).map_err(reason)?;
+        DeckCommand::Rename { from: from.to_owned(), to: to.clone() }.event(self.m.state()).map_err(reason)?;
+        Ok(to)
     }
 
     #[wasm_bindgen(js_name = deckConf)]

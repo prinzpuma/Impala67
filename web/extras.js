@@ -515,7 +515,13 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 		if ((el = q("[data-exportpdf]"))) { S.topMenu = null; await exportPagePdf(el.dataset.exportpdf); render(); return; }
 		if ((el = q("[data-cardsfromhl]"))) { S.topMenu = null; await cardsFromHighlights(el.dataset.cardsfromhl); if (typeof render === "function") render(); return; }
 		if (q("[data-clozewrap]")) { clozeWrapSelection(); return; }
-		if (q("[data-clozesave]")) { await clozeSaveFromEditor(); return; }
+		if ((el = q("[data-clozesave]"))) {
+			// Doppelklick legte die Karten sonst zweimal an.
+			if (el.disabled) return;
+			el.disabled = true;
+			try { await clozeSaveFromEditor(); } finally { el.disabled = false; }
+			return;
+		}
 		// Touch: Doppel-Tipp auf der Bewertungsleiste würde sonst die nächste Karte
 		// gleich mitbewerten — nach dem ersten Tipp bis zum Re-Render sperren.
 		if ((el = q(".grades button")) && !el.disabled) {

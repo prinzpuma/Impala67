@@ -116,7 +116,7 @@ fun ChatView(
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             val a = readAttachment(context, uri)
-            if (a == null) ai.notice("Datei konnte nicht gelesen werden.") else ai.attach(a)
+            if (a == null) ai.notice("Datei konnte nicht gelesen werden (PDF ohne Text oder kein Textformat).") else ai.attach(a)
         }
     }
 
