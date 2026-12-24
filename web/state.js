@@ -703,6 +703,14 @@ export const STATE = (() => {
 	}
 	// Heute gelernte Karten eines Stapels samt Unterstapeln (ohne ausgesetzte).
 	const learnedToday = (deck) => cardsOf(parse(M.learnedToday(deck || undefined, studyDayWindow().dayStart.getTime())));
+	// Stapel samt Unterstapeln umbenennen oder verschieben. Wirft mit Meldung, wenn der Name vergeben oder ungültig
+	// ist: Sonst verschmölzen zwei Stapel unwiderruflich. Die offene Ansicht (S.ankiDeck) zieht mit.
+	async function renameDeck(from, raw) {
+		const to = M.checkDeckRename(from, raw);
+		if (to === from) return;
+		await dispatch("deckRename", { from, to });
+		if (S.ankiDeck && deckInTree(S.ankiDeck, from)) S.ankiDeck = to + S.ankiDeck.slice(from.length);
+	}
 	const deckConfOf = (deck) => cardMemo("deckConf|" + (deck || ""), () => Object.freeze(parse(M.deckConf(String(deck || "")))));
 	const pageTitles = () => activePages().map((pg) => pg.title);
 	// Titel → erste nicht gelöschte Seite (Archiv inklusive): [[Wiki-Links]] im Editor.
@@ -838,7 +846,7 @@ export const STATE = (() => {
 		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, favoritePages, archivedPages, archivedPageRoots, activeCards,
 		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, searchNotes,
 		pageTexts: () => M.pageTexts(),
-		dueCards, studySnapshot, studyMore, MORE_CARDS, learningStats, thinkMedian, retentionStats, deckConfOf, backlinksOf, pageHistory,
+		dueCards, studySnapshot, studyMore, MORE_CARDS, learningStats, thinkMedian, retentionStats, deckConfOf, renameDeck, backlinksOf, pageHistory,
 		homeAnalysis, computeGoal, patternData, learningTotals, studyDays, activeDeckNames, cardsOverview, learnedToday, deckLabel, deckParent,
 		libraryNotionTree: (smart = null, tag = null, query = "") => parse(M.libraryNotionTree(smart || undefined, tag || undefined, String(query || ""))),
 		libraryArchiveTree: (typeFilter = "all", query = "") => parse(M.libraryArchiveTree(String(typeFilter || "all"), String(query || ""))),

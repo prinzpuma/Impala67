@@ -9,7 +9,7 @@ import { S, STATE } from "./state.js";
 import { U } from "./util.js";
 import { diagramCardAt } from "./anki-diagram.js";
 import { TABS } from "./tabs.js";
-import { focusRenameInput } from "./app-sidebar-events.js";
+import { focusRenameInput, renameDeck } from "./app-sidebar-events.js";
 import { PLATFORM } from "./platform.js";
 import { closestOf } from "./app-ui.js";
 import { closeOverlay, openPromptDialog, setAnkiZen, resetStudyCard, rateAndReviewCard, showStudyAnswer } from "./app-dialogs.js";
@@ -116,11 +116,7 @@ export async function handleDeckMenuClick(e) {
 		if (deckAction.hasAttribute("data-deckrename")) {
 			if (PLATFORM.isTouch()) {
 				openPromptDialog("Stapel umbenennen", async (newName) => {
-					const trimmed = newName.trim();
-					if (trimmed && trimmed !== name) {
-						await STATE.dispatch("deckRename", { from: name, to: trimmed });
-						if (S.ankiDeck && STATE.deckInTree(S.ankiDeck, name)) S.ankiDeck = trimmed + S.ankiDeck.slice(name.length);
-					}
+					await renameDeck(name, newName);
 				}, name);
 				return true;
 			}

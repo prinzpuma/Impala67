@@ -1311,6 +1311,41 @@ export class ModelCore {
         }
     }
     /**
+     * Prüft den neuen Namen eines Stapels (Umbenennen, Verschieben) nach den Regeln der nativen Apps und
+     * liefert ihn bereinigt; Fehler mit Meldung für den Nutzer, etwa wenn der Name vergeben ist.
+     * @param {string} from
+     * @param {string} to
+     * @returns {string}
+     */
+    checkDeckRename(from, to) {
+        let deferred4_0;
+        let deferred4_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(from, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(to, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.modelcore_checkDeckRename(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            var ptr3 = r0;
+            var len3 = r1;
+            if (r3) {
+                ptr3 = 0; len3 = 0;
+                throw takeObject(r2);
+            }
+            deferred4_0 = ptr3;
+            deferred4_1 = len3;
+            return getStringFromWasm0(ptr3, len3);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export5(deferred4_0, deferred4_1, 1);
+        }
+    }
+    /**
      * @param {string} dirty
      */
     checkpointNotWritten(dirty) {
@@ -7794,7 +7829,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6420(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6426(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7832,7 +7867,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6420(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6426(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -7922,7 +7957,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 211, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6364);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6370);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -7949,14 +7984,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6420(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_6420(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_6426(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_6426(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_6364(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_6370(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_6364(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_6370(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {
