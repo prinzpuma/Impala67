@@ -1,430 +1,377 @@
 "use strict";
 
-import { S, STATE } from "./state.js";
-import { SRS } from "./srs.js";
+// Wissensgraph als Landkarte in zwei Ansichten: „Themen“ (Fach → Thema → Unterthema aus der Analyse in
+// graph-analysis.js, mit Lernstand) und „Seiten“ (Ordner und Erwähnungen). Der Kern ordnet die Karte an
+// (core/impala-karte), graph-map.js zeichnet sie; hier liegen Kopfzeile, Suche, Legende und Details.
+import { STATE, S } from "./state.js";
 import { AI } from "./ai.js";
-import { DB } from "./db.js";
-import { vectorModelKey } from "./embedding.js";
 import { TABS } from "./tabs.js";
 import { U } from "./util.js";
 import { icon } from "./icons.js";
 import { CORE } from "./rust-core.js";
+import { createGraphMap } from "./graph-map.js";
+import { analyseCards, graphAnalysisGap, graphIsStale, storedGraph } from "./graph-analysis.js";
 
-// Kompakter Wissensgraph: Embeddings ordnen Karten, das LLM benennt die
-// resultierenden Skills. Fachliche Daten synchronisieren über settingsSet;
-// die großen, jederzeit erneuerbaren Vektoren bleiben lokal in IndexedDB.
+const esc = (s) => U.esc(String(s ?? ""));
+
+const KINDS = {
+	fragile: "Auffrischen", building: "Im Aufbau", mastered: "Gelernt", discover: "Noch nicht gelernt", gap: "Lernlücke",
+	note: "Notiz", heft: "Heft",
+};
+const LEGEND = {
+	topics: [["fragile", "Auffrischen"], ["building", "Im Aufbau"], ["mastered", "Gelernt"], ["discover", "Neu"], ["gap", "Lücke"]],
+	pages: [["note", "Notizen"], ["heft", "Hefte"]],
+};
+// Reihenfolge in Listen: was als Nächstes dran ist, steht oben
+const RANK = ["fragile", "discover", "building", "gap", "mastered", "note", "heft"];
+
 export const GRAPH = (() => {
-	const VERSION = 5;
-	const OLD_KEY = "impala67GraphKI";
-	const VECTOR_PREFIX = "graph-card:";
-	let overlay = null;
-	let selectedId = null;
-	let mode = "explore";
-	let query = "";
-	let pendingLink = null;
-	let resizeObserver = null;
-	let analysing = false;
+	let overlay = null, view = null, map = null;
+	let mode = "topics", filter = null, query = "";
+	let picked = null;        // { node } | { region } als ID, damit die Auswahl eine neue Karte übersteht
+	let linking = null;       // { from, prereq }: der nächste Tipp wählt das Ziel
+	let editing = false, synth = null, analysing = false, status = null;
 
-	const activeCards = () => STATE.activeCards().filter((c) => c && String(c.front || "").trim());
-	const graph = () => S.settings.knowledgeGraph && S.settings.knowledgeGraph.v === VERSION ? S.settings.knowledgeGraph : null;
-	// Der gespeicherte Graph behält seine Zuordnungen, damit Wiederherstellen ohne
-	// Neuanalyse funktioniert. Für die Anzeige werden archivierte Karten und dadurch
-	// leere Skills/Verbindungen nur als Projektion ausgeblendet.
-	function visibleGraph() {
-		const stored = graph();
-		if (!stored) return null;
-		const skills = (stored.skills || []).map((skill) => ({
-			...skill,
-			cardIds: (skill.cardIds || []).filter((id) => {
-				const card = S.cards[id];
-				return card && !card.trashed && !STATE.isCardArchived(card);
-			}),
-		})).filter((skill) => skill.gap || skill.cardIds.length);
-		const skillIds = new Set(skills.map((skill) => skill.id));
-		const normalizedSkills = skills.map((skill) => ({
-			...skill,
-			prereqIds: (skill.prereqIds || []).filter((id) => skillIds.has(id)),
-		}));
-		const topicIds = new Set(normalizedSkills.map((skill) => skill.topicId));
-		const subjectIds = new Set(normalizedSkills.map((skill) => skill.subjectId));
-		return {
-			...stored,
-			skills: normalizedSkills,
-			topics: (stored.topics || []).filter((topic) => topicIds.has(topic.id)),
-			subjects: (stored.subjects || []).filter((subject) => subjectIds.has(subject.id)),
-			bridges: (stored.bridges || []).filter((edge) => skillIds.has(edge.a) && skillIds.has(edge.b)),
-		};
-	}
-	const deckName = (card) => String(card.deck || "Standard").trim() || "Standard";
-	const cardText = (card) => (String(card.front || "") + " — " + String(card.back || "")).replace(/\s+/g, " ").trim().slice(0, 600);
-	const toGraphCard = (c) => ({ id: c.id, deck: deckName(c), front: String(c.front || ""), back: String(c.back || ""), pageId: c.pageId || null });
-	const hash = (text) => CORE.graphHash(String(text));
+	const $ = (sel) => overlay.querySelector(sel);
+	const nodeIndex = (id) => map.nodes.findIndex((n) => n.id === id);
+	const regionIndex = (id) => map.regions.findIndex((r) => r.id === id);
+	const percent = (v) => Math.round(v * 100) + "%";
+	const count = (n, one, many) => n + " " + (n === 1 ? one : many);
+	const mark = (kind) => `<i class="graph-mark is-${kind}"></i>`;
+	const narrow = () => overlay.clientWidth < 760;
 
-	const fingerprint = (cards = activeCards()) => CORE.graphFingerprint(cards.map(toGraphCard), true);
-	const isStale = (g = graph()) => !!g && (g.sourceFingerprint !== fingerprint() || g.model !== vectorModelKey(S.settings.embedModel));
-	const skillById = (g, id) => (g && g.skills || []).find((skill) => skill.id === id) || null;
+	// ---- Karte --------------------------------------------------------------------------------------
 
-	// Erinnerungswahrscheinlichkeit jetzt (null bei neuen Karten).
-	const retrievability = (card) => SRS.retrievability(card?.srs) ?? null;
-
-	function mastery(skill) {
-		if (skill.gap) return { cards: 0, rated: 0, due: 0, value: 0, state: "gap" };
-		const cards = (skill.cardIds || []).map((id) => S.cards[id]).filter((c) => c && !c.trashed && !STATE.isCardArchived(c));
-		const rated = cards.map((card) => ({ card, r: retrievability(card) })).filter((x) => x.r != null);
-		const due = rated.filter((x) => new Date(x.card.srs.due).getTime() <= Date.now()).length;
-		const value = rated.length ? rated.reduce((sum, x) => sum + x.r, 0) / rated.length : 0;
-		let state = "discover";
-		if (rated.length) state = due || value < .7 ? "fragile" : "building";
-		if (rated.length >= 3 && !due && value >= .85) state = "mastered";
-		return { cards: cards.length, rated: rated.length, due, value, state };
+	function load(keep = false) {
+		map = mode === "topics" ? STATE.topicMap() : STATE.pageMap();
+		view.show(map, keep);
+		if (!map || (picked?.node && nodeIndex(picked.node) < 0) || (picked?.region && regionIndex(picked.region) < 0)) picked = null;
+		render();
 	}
 
-	const stateLabel = (m) => ({ gap: "Lernlücke", discover: "Noch nicht gelernt", building: "Im Aufbau", fragile: "Auffrischen", mastered: "Gelernt" })[m.state];
-
-	function setStatus(html, busy = false) {
-		const box = overlay && overlay.querySelector(".graph-status");
-		if (!box) return;
-		box.hidden = !html;
-		box.innerHTML = html || "";
-		box.classList.toggle("busy", busy);
+	function pick(next, fly = false) {
+		if (linking && next?.node) { finishLink(next.node); return; }
+		if (next?.node !== picked?.node) { editing = false; synth = null; }
+		picked = next;
+		render();
+		if (!next || !fly) return;
+		if (next.node) view.toNode(nodeIndex(next.node));
+		else view.toRegion(regionIndex(next.region));
 	}
 
-	async function vectorsFor(cards) {
-		const all = await DB.allVecs();
-		const provider = S.settings.embedProviderId || "";
-		const model = vectorModelKey(S.settings.embedModel);
-		const out = new Map();
-		const stale = [];
-		const activeIds = new Set(cards.map((card) => card.id));
-		await Promise.all(Object.keys(all).filter((key) => key.startsWith(VECTOR_PREFIX) && !activeIds.has(key.slice(VECTOR_PREFIX.length))).map((key) => DB.delVec(key)));
-		for (const card of cards) {
-			const text = cardText(card), contentHash = hash(text);
-			const rec = all[VECTOR_PREFIX + card.id];
-			if (rec && rec.kind === "knowledge-card" && rec.model === model && rec.provider === provider && rec.hash === contentHash && rec.vec) {
-				out.set(card.id, rec.vec instanceof Float32Array ? rec.vec : Float32Array.from(rec.vec));
-			} else stale.push({ card, text, contentHash });
-		}
-		for (let at = 0; at < stale.length; at += 64) {
-			const batch = stale.slice(at, at + 64);
-			setStatus("<b>Analysiere Karten</b><span>Embeddings " + Math.min(at + batch.length, stale.length) + " / " + stale.length + "</span>", true);
-			const vecs = await AI.embed(batch.map((x) => x.text));
-			await Promise.all(batch.map((item, i) => {
-				const vec = Float32Array.from(vecs[i]);
-				out.set(item.card.id, vec);
-				return DB.putVec(VECTOR_PREFIX + item.card.id, { kind: "knowledge-card", model, provider, hash: item.contentHash, vec });
-			}));
-		}
-		return out;
+	function onTap(hit) {
+		if (!hit) { if (!linking) pick(null); return; }
+		if (hit.node != null) pick({ node: map.nodes[hit.node].id }, narrow());
+		else if (!linking) pick({ region: map.regions[hit.region].id }, true);
 	}
 
-	async function taxonomyFor(graphCards) {
-		const spec = CORE.graphTaxonomyPrompt(graphCards);
-		setStatus("<b>Erkenne Fächer und Themen</b><span>Stapel sind nur Hinweise – die KI baut eine allgemeine Taxonomie.</span>", true);
-		let list;
-		try {
-			const raw = await AI.complete(spec.prompt, spec.system);
-			list = CORE.graphParseTaxonomy(raw, spec.decks);
-		} catch (error) {
-			console.warn("Graph-Taxonomie: KI-Antwort unbrauchbar, lokale Einordnung wird verwendet.", error);
-			list = spec.decks.map((deck) => CORE.graphFallbackTaxonomy(deck));
-		}
-		return new Map(list.map((item) => [item.deck, item]));
-	}
-
-	function clusterInWorker(cards, vectors, taxonomy) {
-		return new Promise((resolve, reject) => {
-			const worker = new Worker(new URL("./graph-worker.js", import.meta.url), { type: "module" });
-			const timer = setTimeout(() => { worker.terminate(); reject(new Error("Clustering dauerte zu lange.")); }, 120000);
-			worker.onmessage = (event) => {
-				clearTimeout(timer); worker.terminate();
-				if (!event.data || !event.data.ok) reject(new Error(event.data && event.data.error || "Clustering fehlgeschlagen."));
-				else resolve(event.data.groups || []);
-			};
-			worker.onerror = (event) => { clearTimeout(timer); worker.terminate(); reject(new Error(event.message || "Clustering fehlgeschlagen.")); };
-			const groups = new Map();
-			for (const card of cards) {
-				const tax = taxonomy.get(deckName(card)) || CORE.graphFallbackTaxonomy(deckName(card));
-				const key = tax.subject + "\u0000" + tax.topic;
-				if (!groups.has(key)) groups.set(key, { key, subject: tax.subject, topic: tax.topic, items: [] });
-				groups.get(key).items.push({ id: card.id, vec: vectors.get(card.id) });
-			}
-			worker.postMessage({ groups: [...groups.values()] });
-		});
-	}
-
-	async function nameClusters(group, graphCards, old, used) {
-		const clusters = group.clusters.map((c) => ({ ids: c.ids, center: c.center ? Array.from(c.center) : null }));
-		const plan = CORE.graphPlanClusters(group.subject, group.topic, clusters, graphCards, old, [...used]);
-		for (const id of plan.used) used.add(id);
-		let raw = null;
-		if (plan.prompt) {
-			setStatus("<b>Strukturiere „" + U.esc(group.subject) + " › " + U.esc(group.topic) + "“</b><span>Die KI benennt " + group.clusters.length + " Unterthemen.</span>", true);
-			raw = await AI.complete(plan.prompt.prompt, plan.prompt.system);
-		}
-		return CORE.graphApplyClusters(group.subject, group.topic, clusters, plan.matchedIds, graphCards, raw, old);
-	}
-
-	async function analyse() {
-		if (analysing) return;
-		if (!S.settings.embedModel) {
-			setStatus('<b>Embedding-Modell fehlt</b><span>Für große Sammlungen bitte unter Einstellungen → KI ein Embedding-Modell auswählen.</span>');
-			return;
-		}
-		const cards = activeCards();
-		if (cards.length < 4) { setStatus("<b>Noch zu wenig Lernstoff</b><span>Mindestens vier Karteikarten werden benötigt.</span>"); return; }
-		analysing = true;
-		try {
-			const graphCards = cards.map(toGraphCard);
-			const vectors = await vectorsFor(cards);
-			const taxonomy = await taxonomyFor(graphCards);
-			setStatus("<b>Ordne Wissen</b><span>Lokales Clustering läuft außerhalb der Oberfläche.</span>", true);
-			const groups = await clusterInWorker(cards, vectors, taxonomy);
-			const old = S.settings.knowledgeGraph || null;
-			const used = new Set();
-			const drafts = [];
-			for (const group of groups) drafts.push(...await nameClusters(group, graphCards, old, used));
-			const next = CORE.graphFinalize(
-				groups.map((group) => group.subject),
-				drafts,
-				old,
-				U.now(),
-				vectorModelKey(S.settings.embedModel),
-				CORE.graphFingerprint(graphCards, true),
-			);
-			await STATE.dispatch("settingsSet", { knowledgeGraph: next });
-			selectedId = null;
-			setStatus("<b>Themenlandkarte aktualisiert</b><span>" + next.skills.filter((skill) => !skill.gap).length + " gelernte Unterthemen · " + next.skills.filter((skill) => skill.gap).length + " mögliche Lücken · " + cards.length + " Karten.</span>");
-			render();
-		} catch (error) {
-			setStatus("<b>Analyse fehlgeschlagen</b><span>" + U.esc(String(error && error.message || error)) + "</span><button type=\"button\" class=\"btn-sm\" data-graph-analyse>Erneut versuchen</button>");
-		} finally { analysing = false; }
-	}
-
-	function levelOf(skill, g, seen = new Set()) {
-		if (seen.has(skill.id)) return 0;
-		seen.add(skill.id);
-		const parents = (skill.prereqIds || []).map((id) => skillById(g, id)).filter(Boolean);
-		return parents.length ? 1 + Math.max(...parents.map((parent) => levelOf(parent, g, new Set(seen)))) : 0;
-	}
-
-	function recommendation(g) {
-		return (g.skills || []).map((skill) => ({ skill, m: mastery(skill) })).sort((a, b) => {
-			const score = (x) => x.m.due * 100 + (x.m.state === "fragile" ? 40 : 0) + (x.m.state === "discover" ? 15 : 0) + (1 - x.m.value) * 10;
-			return score(b) - score(a);
-		})[0] || null;
-	}
-
-	function nodeHtml(skill, g, recommended) {
-		const m = mastery(skill), selected = skill.id === selectedId;
-		const subject = (g.subjects || []).find((item) => item.id === skill.subjectId);
-		const topic = (g.topics || []).find((item) => item.id === skill.topicId);
-		const dim = query && ![skill.title, skill.description, subject && subject.name, topic && topic.name].join(" ").toLowerCase().includes(query.toLowerCase());
-		return '<button type="button" class="graph-skill state-' + m.state + (selected ? " selected" : "") + (dim ? " dim" : "") + '" data-skill="' + U.esc(skill.id) + '" data-level="' + levelOf(skill, g) + '" style="--progress:' + Math.round(m.value * 100) + '%">' +
-			'<span class="graph-skill-ring"></span><span class="graph-skill-copy"><b>' + U.esc(skill.title) + '</b><small>' + stateLabel(m) + (skill.gap ? " · keine Karten" : " · " + m.cards + " Karten") + '</small></span>' +
-			(recommended && recommended.skill.id === skill.id ? '<span class="graph-next">Nächster Schritt</span>' : "") + '</button>';
-	}
-
-	function lanesHtml(g) {
-		const rec = mode === "learn" ? recommendation(g) : null;
-		return (g.subjects || []).map((subject) => {
-			const skills = g.skills.filter((skill) => skill.subjectId === subject.id);
-			const topicHtml = (g.topics || []).filter((topic) => topic.subjectId === subject.id).map((topic) => {
-				const topicSkills = skills.filter((skill) => skill.topicId === topic.id);
-				if (!topicSkills.length) return "";
-				const levels = new Map();
-				for (const skill of topicSkills) { const level = levelOf(skill, g); if (!levels.has(level)) levels.set(level, []); levels.get(level).push(skill); }
-				const rows = [...levels.entries()].sort((a, b) => b[0] - a[0]).map(([level, list]) => '<div class="graph-level" data-level="' + level + '">' + list.map((skill) => nodeHtml(skill, g, rec)).join("") + '</div>').join("");
-				const value = Math.round(topicSkills.reduce((sum, skill) => sum + mastery(skill).value, 0) / topicSkills.length * 100);
-				return '<section class="graph-topic"><header><b>' + U.esc(topic.name) + '</b><span>' + value + '%</span></header><div class="graph-levels">' + rows + '</div></section>';
-			}).join("");
-			const avg = skills.length ? Math.round(skills.reduce((sum, skill) => sum + mastery(skill).value, 0) / skills.length * 100) : 0;
-			return '<section class="graph-lane" data-subject="' + U.esc(subject.id) + '"><header><span>' + U.esc(subject.name) + '</span><small>' + avg + '%</small></header><div class="graph-topics">' + topicHtml + '</div></section>';
-		}).join("");
-	}
-
-	function inspectorHtml(g) {
-		const skill = skillById(g, selectedId);
-		if (!skill) return '<div class="graph-inspector-empty"><b>Unterthema auswählen</b><span>Tippe auf einen Knoten, um Lernstand und fachliche Verbindungen zu sehen.</span></div>';
-		const m = mastery(skill);
-		const subject = g.subjects.find((item) => item.id === skill.subjectId);
-		const topic = (g.topics || []).find((item) => item.id === skill.topicId);
-		const prereqs = (skill.prereqIds || []).map((id) => skillById(g, id)).filter(Boolean);
-		const related = (g.bridges || []).filter((edge) => edge.a === skill.id || edge.b === skill.id).map((edge) => ({ edge, skill: skillById(g, edge.a === skill.id ? edge.b : edge.a) })).filter((x) => x.skill);
-		let html = '<div class="graph-inspector-head"><span>' + U.esc(subject && subject.name || "") + (topic ? " › " + U.esc(topic.name) : "") + '</span><button type="button" class="icon-btn" data-graph-inspector-close aria-label="Details schließen">' + icon("x") + '</button></div>' +
-			'<h2>' + U.esc(skill.title) + '</h2><p>' + U.esc(skill.description || "Aus deinen Karten abgeleitetes Unterthema.") + '</p>' +
-			'<div class="graph-mastery"><div><b>' + Math.round(m.value * 100) + '%</b><span>' + stateLabel(m) + '</span></div><div><b>' + m.due + '</b><span>jetzt fällig</span></div><div><b>' + m.rated + '/' + m.cards + '</b><span>bewertet</span></div></div>' +
-			(skill.gap ? '<div class="graph-gap-note">Noch keine Karte deckt dieses Unterthema ab.</div>' : '<button type="button" class="primary graph-learn" data-graph-learn="' + U.esc(skill.id) + '">Zugehörige Karten lernen</button>');
-		if (prereqs.length) html += '<h3>Voraussetzungen</h3><div class="graph-relations">' + prereqs.map((item) => '<button type="button" class="btn-sm" data-skill="' + U.esc(item.id) + '">' + U.esc(item.title) + '</button>').join("") + '</div>';
-		if (related.length) html += '<h3>Verwandte Unterthemen</h3><div class="graph-relations">' + related.map((item) => '<button type="button" class="btn-sm" data-skill="' + U.esc(item.skill.id) + '">' + U.esc(item.skill.title) + '</button>').join("") + '</div><button type="button" class="tonal graph-synth" data-graph-synth="' + U.esc(skill.id) + '">Verbindung als Synthese-Frage</button>';
-		if (mode === "edit") {
-			html += '<div class="graph-edit"><h3>Bearbeiten</h3><label>Name<input data-graph-title value="' + U.esc(skill.title) + '"></label>' +
-				'<label>Fach › Thema<select data-graph-topic>' + (g.topics || []).map((item) => { const owner = g.subjects.find((subject2) => subject2.id === item.subjectId); return '<option value="' + U.esc(item.id) + '"' + (item.id === skill.topicId ? " selected" : "") + '>' + U.esc((owner && owner.name || "") + " › " + item.name) + '</option>'; }).join("") + '</select></label>' +
-				'<button type="button" class="primary" data-graph-save="' + U.esc(skill.id) + '">Änderungen speichern</button>' +
-				'<div class="graph-edit-links"><button type="button" class="btn-sm" data-graph-link="bridge">Unterthemen verbinden</button><button type="button" class="btn-sm" data-graph-link="prereq">Als Voraussetzung verbinden</button></div></div>';
-		}
-		return html;
-	}
+	// ---- Oberfläche ---------------------------------------------------------------------------------
 
 	function render() {
 		if (!overlay) return;
-		const g = visibleGraph();
-		const stage = overlay.querySelector(".graph-stage");
-		const inspector = overlay.querySelector(".graph-inspector");
-		if (!g || !g.skills || !g.skills.length) {
-			stage.innerHTML = '<div class="graph-empty"><span>' + icon("graph") + '</span><h2>Baue deine Themenlandkarte</h2><p>Die KI ordnet deine Karten in Fächer, Teilgebiete und verknüpfte Unterthemen.</p><button type="button" class="primary" data-graph-analyse>Jetzt analysieren</button></div>';
-			inspector.innerHTML = "";
-			return;
-		}
-		stage.innerHTML = '<svg class="graph-lines" aria-hidden="true"></svg><div class="graph-lanes">' + lanesHtml(g) + '</div>';
-		inspector.innerHTML = inspectorHtml(g);
-		overlay.classList.toggle("inspector-open", !!selectedId);
-		requestAnimationFrame(drawLines);
+		overlay.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.view === mode)));
+		$("[data-graph-analyse]").hidden = mode !== "topics" || !map;
+		$(".graph-empty").hidden = !!map;
+		$(".graph-empty").innerHTML = map ? "" : emptyHtml();
+		$(".graph-zoom").hidden = !map;
+		$(".graph-legend").innerHTML = map ? legendHtml() : "";
+		$(".graph-next").innerHTML = nextHtml();
+		$(".graph-panel").innerHTML = panelHtml();
+		$(".graph-panel").hidden = !picked;
+		overlay.classList.toggle("has-panel", !!picked);
+		renderStatus();
+		if (!map) return;
+		view.select({ node: picked?.node ? nodeIndex(picked.node) : -1, region: picked?.region ? regionIndex(picked.region) : -1 });
+		applyFilter();
 	}
 
-	function drawLines() {
-		const g = visibleGraph(), stage = overlay && overlay.querySelector(".graph-stage"), svg = stage && stage.querySelector(".graph-lines");
-		if (!g || !svg) return;
-		const base = stage.getBoundingClientRect();
-		const scrollLeft = stage.scrollLeft, scrollTop = stage.scrollTop;
-		const nodeCache = new Map();
-		const getRect = (id) => {
-			if (nodeCache.has(id)) return nodeCache.get(id);
-			const el = stage.querySelector('[data-skill="' + CSS.escape(id) + '"]');
-			const rect = el ? el.getBoundingClientRect() : null;
-			nodeCache.set(id, rect);
-			return rect;
-		};
-		const path = (a, b, cls) => {
-			const ar = getRect(a), br = getRect(b); if (!ar || !br) return "";
-			const x1 = ar.left + ar.width / 2 - base.left + scrollLeft, y1 = ar.top + ar.height / 2 - base.top + scrollTop;
-			const x2 = br.left + br.width / 2 - base.left + scrollLeft, y2 = br.top + br.height / 2 - base.top + scrollTop;
-			const mid = (y1 + y2) / 2;
-			return '<path class="' + cls + '" d="M' + x1 + ' ' + y1 + ' C' + x1 + ' ' + mid + ',' + x2 + ' ' + mid + ',' + x2 + ' ' + y2 + '"></path>';
-		};
-		let html = "";
-		for (const skill of g.skills) for (const parent of skill.prereqIds || []) html += path(parent, skill.id, "prereq");
-		for (const edge of g.bridges || []) if (mode === "learn" || selectedId === edge.a || selectedId === edge.b) html += path(edge.a, edge.b, "bridge" + (edge.gap ? " gap" : ""));
-		svg.setAttribute("width", Math.max(stage.scrollWidth, stage.clientWidth));
-		svg.setAttribute("height", Math.max(stage.scrollHeight, stage.clientHeight));
-		svg.innerHTML = html;
+	const emptyHtml = () => (mode === "topics"
+		? `<h2>Baue deine Themenlandkarte</h2><p>Die KI ordnet deine Karteikarten in Fächer und Themen. Jedes Fach wird eine Insel, und was du lernst, färbt sich ein.</p><button type="button" class="primary" data-graph-analyse>Jetzt analysieren</button>`
+		: `<h2>Noch keine Seiten</h2><p>Lege eine Notiz oder ein Heft an, dann erscheint die Seite hier.</p>`);
+
+	function legendHtml() {
+		const counts = {};
+		for (const n of map.nodes) counts[n.kind] = (counts[n.kind] || 0) + 1;
+		return LEGEND[mode].filter(([kind]) => counts[kind]).map(([kind, label]) =>
+			`<button type="button" data-kind="${kind}" aria-pressed="${filter === kind}">${mark(kind)}<span>${label}</span><small>${counts[kind]}</small></button>`).join("");
 	}
 
-	async function saveSkill(id) {
-		const g = structuredClone(graph()), skill = skillById(g, id);
-		if (!skill) return;
-		const title = String((overlay.querySelector("[data-graph-title]") || {}).value || "").trim();
-		const topicIdValue = String((overlay.querySelector("[data-graph-topic]") || {}).value || "");
-		if (title) { skill.title = title.slice(0, 60); skill.customTitle = true; }
-		const topic = (g.topics || []).find((item) => item.id === topicIdValue);
-		if (topic && (skill.topicId !== topic.id || skill.subjectId !== topic.subjectId)) {
-			skill.topicId = topic.id; skill.subjectId = topic.subjectId;
-			skill.customTopic = true; skill.customSubject = true;
+	function nextHtml() {
+		const next = map?.next != null ? map.nodes[map.next] : null;
+		if (!next || picked || linking) return "";
+		return `<button type="button" data-node="${esc(next.id)}"><span class="graph-pin">${icon("pin")}</span><span><small>Als Nächstes</small><b>${esc(next.title)}</b></span><em>${next.due ? next.due + " fällig" : KINDS[next.kind]}</em></button>`;
+	}
+
+	const nodeRow = (n) => `<button type="button" class="graph-row" data-node="${esc(n.id)}">${mark(n.kind)}<span>${esc(n.title)}</span>${n.due ? `<small>${n.due} fällig</small>` : ""}</button>`;
+	const nodeList = (title, nodes) => (nodes.length ? `<h3>${title}</h3><div class="graph-rows">${nodes.map(nodeRow).join("")}</div>` : "");
+	const byNeed = (nodes) => [...nodes].sort((a, b) => b.due - a.due || RANK.indexOf(a.kind) - RANK.indexOf(b.kind));
+	const linked = (i, kind, from, to) => map.edges.filter((e) => e.kind === kind && e[from] === i).map((e) => map.nodes[e[to]]);
+
+	function crumb(...regions) {
+		return regions.filter((r) => r?.name).map((r) => `<button type="button" class="text-link" data-region="${esc(r.id)}">${esc(r.name)}</button>`).join("<span>›</span>");
+	}
+
+	function panelHtml() {
+		if (!picked) return "";
+		const i = picked.node ? nodeIndex(picked.node) : regionIndex(picked.region);
+		const [path, body] = picked.region ? regionHtml(i) : mode === "topics" ? skillHtml(i) : pageHtml(i);
+		return `<header><nav>${path}</nav><button type="button" class="icon-btn" data-graph-unpick aria-label="Details schließen">${icon("x")}</button></header>${body}`;
+	}
+
+	const meter = (value, color) => `<div class="graph-meter" style="--value:${percent(value)};--tone:${color}"></div>`;
+
+	function regionHtml(i) {
+		const r = map.regions[i], island = r.parent == null;
+		const nodes = map.nodes.filter((n) => n.area === i || n.island === i);
+		const due = nodes.reduce((sum, n) => sum + n.due, 0);
+		let html = `<h2>${esc(r.name)}</h2>`;
+		if (mode === "topics") html += meter(r.value, `var(--fach-${r.color})`) + `<p>${percent(r.value)} sitzt${due ? ` · ${due} fällig` : ""} · ${count(r.count, "Unterthema", "Unterthemen")}</p>`;
+		else html += `<p>${count(r.count, "Seite", "Seiten")}</p>`;
+		const areas = island ? map.regions.filter((a) => a.parent === i && a.name) : [];
+		if (areas.length > 1 || (areas.length && mode === "pages")) {
+			html += `<h3>${mode === "topics" ? "Themen" : "Ordner"}</h3><div class="graph-rows">` + areas.map((a) => `<button type="button" class="graph-row" data-region="${esc(a.id)}"><span>${esc(a.name)}</span><small>${mode === "topics" ? percent(a.value) : a.count}</small></button>`).join("") + "</div>";
 		}
-		g.updated = U.now();
-		await STATE.dispatch("settingsSet", { knowledgeGraph: g });
+		if (!island || areas.length < 2) html += nodeList(mode === "topics" ? "Unterthemen" : "Seiten", mode === "topics" ? byNeed(nodes) : nodes);
+		return [island ? "" : crumb(map.regions[r.parent]), html];
+	}
+
+	function skillHtml(i) {
+		const n = map.nodes[i], before = linked(i, "prereq", "b", "a"), after = linked(i, "prereq", "a", "b");
+		const related = [...linked(i, "bridge", "a", "b"), ...linked(i, "bridge", "b", "a")];
+		let html = `<h2>${esc(n.title)}</h2>` + (n.description ? `<p>${esc(n.description)}</p>` : "");
+		html += `<div class="graph-state">${mark(n.kind)}<b>${KINDS[n.kind]}</b>${n.rated ? `<span>${percent(n.value)}</span>` : ""}</div>`;
+		if (n.kind === "gap") html += `<p>Dazu hast du noch keine Karte.</p>`;
+		else {
+			html += meter(n.value, `var(--graph-tone-${n.kind})`) + `<p>${n.due ? n.due + " fällig · " : ""}${n.rated} von ${count(n.cards, "Karte", "Karten")} gelernt</p>`;
+			html += `<button type="button" class="primary" data-graph-learn>Stapel „${esc(STATE.deckLabel(n.deck))}“ lernen</button>`;
+		}
+		html += nodeList("Voraussetzungen", before) + nodeList("Baut darauf auf", after) + nodeList("Verwandt", related);
+		if (synth?.busy) html += `<p class="graph-synth">Verbindungsfrage wird erstellt …</p>`;
+		else if (synth) html += `<div class="graph-synth"><b>${esc(synth.frage || synth.error)}</b>${synth.antwort ? `<p>${esc(synth.antwort)}</p>` : ""}${synth.frage ? `<button type="button" class="btn-sm" data-graph-keep-synth ${synth.saved ? "disabled" : ""}>${synth.saved ? "Als Karte gespeichert" : "Als Karte speichern"}</button>` : ""}</div>`;
+		else if (related.length && n.kind !== "gap") html += `<button type="button" class="tonal" data-graph-synth="${esc(related[0].id)}">Frage zu „${esc(related[0].title)}“ erstellen</button>`;
+		html += editing ? editHtml(n) : `<button type="button" class="quiet graph-edit-open" data-graph-edit>${icon("pen")}Bearbeiten</button>`;
+		return [crumb(map.regions[n.island], map.regions[n.area]), html];
+	}
+
+	function editHtml(n) {
+		const g = storedGraph(), subject = (id) => g.subjects.find((s) => s.id === id)?.name || "";
+		const options = g.topics.map((t) => `<option value="${esc(t.id)}"${t.id === map.regions[n.area].id ? " selected" : ""}>${esc(subject(t.subjectId) + " › " + t.name)}</option>`).join("");
+		return `<h3>Bearbeiten</h3><form class="graph-edit"><label>Name<input name="title" maxlength="60" value="${esc(n.title)}"></label><label>Thema<select name="topic">${options}</select></label>` +
+			`<button type="submit" class="primary">Speichern</button><div><button type="button" class="btn-sm" data-graph-link="prereq">Ist Voraussetzung für …</button><button type="button" class="btn-sm" data-graph-link="bridge">Verwandt mit …</button></div></form>`;
+	}
+
+	function pageHtml(i) {
+		const n = map.nodes[i], area = map.regions[n.area];
+		const html = `<h2>${esc(n.title)}</h2><button type="button" class="primary" data-graph-open>${n.kind === "heft" ? "Heft" : "Seite"} öffnen</button>` +
+			nodeList("Erwähnt", linked(i, "mention", "a", "b")) + nodeList("Erwähnt in", linked(i, "mention", "b", "a"));
+		return [crumb(map.regions[n.island], area), html];
+	}
+
+	// ---- Suche --------------------------------------------------------------------------------------
+
+	// Ohne Eingabe das Verzeichnis der Inseln, sonst passende Regionen und Orte
+	function results() {
+		if (!map) return [];
+		const q = query.trim().toLowerCase();
+		const regions = map.regions.filter((r) => r.name && (q ? r.name.toLowerCase().includes(q) : r.parent == null));
+		const nodes = q ? map.nodes.filter((n) => matches(n, q)) : [];
+		return [
+			...regions.slice(0, q ? 4 : 60).map((r) => `<button type="button" class="graph-row" data-region="${esc(r.id)}"><i class="graph-isle" style="background:var(--fach-${r.color})"></i><span>${esc(r.name)}</span><small>${mode === "topics" ? percent(r.value) : r.count}</small></button>`),
+			...nodes.slice(0, 12).map(nodeRow),
+		];
+	}
+	const matches = (n, q) => (n.title + " " + n.description).toLowerCase().includes(q);
+
+	function applyFilter() {
+		const q = query.trim().toLowerCase();
+		view.setFilter(!filter && !q ? null : (n) => (!filter || n.kind === filter) && (!q || matches(n, q)));
+	}
+
+	function renderResults(open) {
+		const box = $(".graph-results"), rows = open ? results() : [];
+		box.hidden = !open || !map;
+		box.innerHTML = rows.join("") || "<p>Nichts gefunden</p>";
+	}
+
+	function closeSearch() {
+		$(".graph-search input").value = query = "";
+		$(".graph-search input").blur();
+		renderResults(false);
+		applyFilter();
+	}
+
+	// ---- Meldungen ----------------------------------------------------------------------------------
+
+	function setStatus(title, text = "", { busy = false, action = "" } = {}) {
+		status = title ? { title, text, busy, action } : null;
+		renderStatus();
+	}
+	function renderStatus() {
+		if (!overlay) return;
+		const box = $(".graph-status");
+		box.hidden = !status;
+		box.classList.toggle("busy", !!status?.busy);
+		box.innerHTML = status ? `<div><b>${esc(status.title)}</b>${status.text ? `<span>${esc(status.text)}</span>` : ""}</div>${status.action}${status.busy ? "" : `<button type="button" class="icon-btn" data-graph-status-close aria-label="Meldung schließen">${icon("x")}</button>`}` : "";
+	}
+	const again = (label) => `<button type="button" class="btn-sm" data-graph-analyse>${label}</button>`;
+
+	// ---- Aktionen -----------------------------------------------------------------------------------
+
+	async function analyse() {
+		if (analysing) return;
+		const gap = graphAnalysisGap();
+		if (gap) { setStatus(...gap); return; }
+		analysing = true;
+		try {
+			const done = await analyseCards((title, text) => setStatus(title, text, { busy: true }));
+			setStatus("Landkarte aktualisiert", `${count(done.skills, "Unterthema", "Unterthemen")} aus ${done.cards} Karten${done.gaps ? `, ${count(done.gaps, "mögliche Lücke", "mögliche Lücken")}` : ""}.`);
+			if (overlay && mode === "topics") { picked = null; load(); }
+		} catch (error) {
+			setStatus("Analyse fehlgeschlagen", error?.message || error, { action: again("Erneut versuchen") });
+		} finally { analysing = false; }
+	}
+
+	async function storeGraph(next) {
+		await STATE.dispatch("settingsSet", { knowledgeGraph: next });
+		if (overlay && mode === "topics") load(true);
+	}
+
+	async function saveSkill(form) {
+		const next = CORE.graphSaveSkill(storedGraph(), picked.node, form.title.value, form.topic.value, U.now());
+		if (!next) return;
+		editing = false;
+		await storeGraph(next);
+		if (overlay && picked?.node) view.toNode(nodeIndex(picked.node));
+	}
+
+	function startLink(prereq) {
+		linking = { from: picked.node, prereq };
+		picked = null;
+		setStatus("Ziel antippen", prereq ? "Wofür ist das die Voraussetzung?" : "Womit ist das verwandt?");
 		render();
-		U.toast("Skill gespeichert", "success");
 	}
 
-	async function completeLink(targetId) {
-		if (!pendingLink || pendingLink.from === targetId) return;
-		const g = structuredClone(graph()), from = skillById(g, pendingLink.from), target = skillById(g, targetId);
-		if (!from || !target) return;
-		if (pendingLink.type === "prereq") {
-			target.prereqIds = [...new Set([...(target.prereqIds || []), from.id])];
-			target.manualPrereqIds = [...new Set([...(target.manualPrereqIds || []), from.id])];
-		} else {
-			const key = [from.id, target.id].sort().join("|");
-			if (!(g.bridges || []).some((edge) => [edge.a, edge.b].sort().join("|") === key)) g.bridges.push({ id: "bridge:" + hash(key), a: from.id, b: target.id, manual: true, score: 1 });
-		}
-		pendingLink = null; g.updated = U.now();
-		await STATE.dispatch("settingsSet", { knowledgeGraph: g });
-		selectedId = targetId; setStatus("<b>Verbindung gespeichert</b>"); render();
+	async function finishLink(target) {
+		const { from, prereq } = linking;
+		if (target === from) return;
+		const next = CORE.graphLink(storedGraph(), from, target, prereq, U.now());
+		linking = null;
+		if (!next) { setStatus("Verbindung nicht möglich", "Die beiden setzen sich sonst gegenseitig voraus."); picked = { node: from }; render(); return; }
+		setStatus(null);
+		picked = { node: target };
+		await storeGraph(next);
 	}
 
-	function learnSkill(id) {
-		const g = visibleGraph(), skill = skillById(g, id);
-		if (!skill) return;
-		const counts = new Map();
-		for (const cardId of skill.cardIds || []) {
-			const card = S.cards[cardId]; if (!card || card.trashed || STATE.isCardArchived(card)) continue;
-			const deck = deckName(card); counts.set(deck, (counts.get(deck) || 0) + 1);
-		}
-		const deck = [...counts].sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+	function learn() {
+		const deck = map.nodes[nodeIndex(picked.node)].deck;
 		S.ankiDeck = deck === "Standard" ? null : deck;
 		S.ankiTab = "study"; S.ankiFeyn = false;
 		S.reviewCardId = null; S.reviewShowBack = false;
 		close(); TABS.openView("anki");
 	}
 
-	async function synthesize(id) {
-		const g = visibleGraph(), skill = skillById(g, id);
-		const edge = (g.bridges || []).find((item) => item.a === id || item.b === id);
-		const other = edge && skillById(g, edge.a === id ? edge.b : edge.a);
-		if (!skill || !other) return;
-		setStatus("<b>Erzeuge Synthese-Frage</b><span>„" + U.esc(skill.title) + "“ × „" + U.esc(other.title) + "“</span>", true);
+	async function synthesize(otherId) {
+		const id = picked.node, title = map.nodes[nodeIndex(id)].title, other = map.nodes[nodeIndex(otherId)].title;
+		synth = { busy: true };
+		render();
+		let result;
 		try {
-			const spec = CORE.graphSynthPrompt(skill.title, other.title);
-			const raw = await AI.complete(spec.prompt, spec.system);
-			const result = CORE.graphParseSynth(raw);
-			setStatus('<b>' + U.esc(result.frage || "Synthese-Frage") + '</b><span>' + U.esc(result.antwort || "") + '</span><button type="button" class="btn-sm" data-graph-save-synth data-front="' + U.esc(result.frage || "") + '" data-back="' + U.esc(result.antwort || "") + '">Als Karte speichern</button>');
-		} catch (error) { setStatus("<b>Synthese fehlgeschlagen</b><span>" + U.esc(String(error && error.message || error)) + "</span>"); }
+			const spec = CORE.graphSynthPrompt(title, other);
+			result = CORE.graphParseSynth(await AI.complete(spec.prompt, spec.system));
+			if (!result.frage) throw new Error("Die KI hat keine Frage geliefert.");
+		} catch (error) { result = { error: "Fehlgeschlagen: " + (error?.message || error) }; }
+		if (!overlay || picked?.node !== id) return;
+		synth = result;
+		render();
+	}
+
+	async function keepSynth() {
+		const kept = synth;
+		try {
+			await STATE.dispatch("cardCreate", { id: U.uid(), front: "🧩 " + kept.frage, back: kept.antwort, deck: "Synthese" });
+			kept.saved = true;
+		} catch (error) { setStatus("Speichern fehlgeschlagen", error?.message || error); }
+		render();
 	}
 
 	function onClick(event) {
-		const target = event.target.closest && event.target.closest("button, [data-mode]");
+		const target = event.target.closest?.("button");
 		if (!target) return;
-		if (target.dataset.graphClose !== undefined) { close(); return; }
-		if (target.dataset.graphAnalyse !== undefined) { analyse(); return; }
-		if (target.dataset.mode) { mode = target.dataset.mode; pendingLink = null; overlay.querySelectorAll("[data-mode]").forEach((button) => button.classList.toggle("active", button.dataset.mode === mode)); render(); return; }
-		if (target.dataset.graphInspectorClose !== undefined) { selectedId = null; render(); return; }
-		if (target.dataset.skill) {
-			if (pendingLink) { completeLink(target.dataset.skill); return; }
-			selectedId = target.dataset.skill; render(); return;
-		}
-		if (target.dataset.graphLearn) { learnSkill(target.dataset.graphLearn); return; }
-		if (target.dataset.graphSave) { saveSkill(target.dataset.graphSave); return; }
-		if (target.dataset.graphLink) { pendingLink = { from: selectedId, type: target.dataset.graphLink }; setStatus("<b>Ziel auswählen</b><span>Tippe jetzt auf den Skill, den du verbinden möchtest.</span>"); return; }
-		if (target.dataset.graphSynth) { synthesize(target.dataset.graphSynth); return; }
-		if (target.dataset.graphSaveSynth !== undefined) {
-			STATE.dispatch("cardCreate", { id: U.uid(), front: "🧩 " + target.dataset.front, back: target.dataset.back, deck: "Synthese" })
-				.then(() => setStatus("<b>Synthese-Karte gespeichert</b>"))
-				.catch((error) => setStatus("<b>Speichern fehlgeschlagen</b><span>" + U.esc(String(error && error.message || error)) + "</span>"));
-		}
+		const d = target.dataset;
+		if (d.graphClose !== undefined) close();
+		else if (d.graphAnalyse !== undefined) analyse();
+		else if (d.view) { if (d.view !== mode) { mode = d.view; filter = picked = linking = null; closeSearch(); setStatus(null); load(); } }
+		else if (d.kind) { filter = filter === d.kind ? null : d.kind; $(".graph-legend").innerHTML = legendHtml(); applyFilter(); }
+		else if (d.zoom) d.zoom === "fit" ? view.whole() : view.zoom(d.zoom === "in" ? 1.5 : 1 / 1.5);
+		else if (d.graphUnpick !== undefined) pick(null);
+		else if (d.graphStatusClose !== undefined) { linking = null; setStatus(null); render(); }
+		else if (d.node || d.region) { if (!linking || d.node) { closeSearch(); pick(d.node ? { node: d.node } : { region: d.region }, true); } }
+		else if (d.graphOpen !== undefined) { const id = picked.node; close(); TABS.openPage(id); }
+		else if (d.graphLearn !== undefined) learn();
+		else if (d.graphEdit !== undefined) { editing = true; render(); $(".graph-edit input").focus(); }
+		else if (d.graphLink) startLink(d.graphLink === "prereq");
+		else if (d.graphSynth) synthesize(d.graphSynth);
+		else if (d.graphKeepSynth !== undefined) keepSynth();
+	}
+
+	function onKey(event) {
+		if (!overlay || event.key !== "Escape") return;
+		event.stopPropagation();
+		if (!$(".graph-results").hidden) closeSearch();
+		else if (linking) { linking = null; setStatus(null); render(); }
+		else if (picked) pick(null);
+		else close();
+	}
+
+	// ---- Öffnen und Schließen -------------------------------------------------------------------------
+
+	// Ränder, die Kopfzeile, Leiste unten und Details verdecken
+	function insets() {
+		const small = narrow(), panel = picked && !$(".graph-panel").hidden;
+		return {
+			top: (small ? 128 : 76) + (status ? 48 : 0), left: 24,
+			right: panel && !small ? 372 : 24,
+			bottom: small ? (panel ? overlay.clientHeight * 0.48 : 132) : 84,
+		};
 	}
 
 	function open() {
 		close();
 		overlay = document.createElement("div");
 		overlay.className = "graph-overlay";
-		overlay.innerHTML = '<header class="graph-head"><div class="graph-brand"><span>' + icon("graph") + '</span><div><h1>Wissensgraph</h1><small>Deine Themenlandkarte</small></div></div>' +
-			'<nav class="seg graph-modes" aria-label="Graph-Modus"><button type="button" data-mode="explore" class="active">Erkunden</button><button type="button" data-mode="learn">Lernen</button><button type="button" data-mode="edit">Bearbeiten</button></nav>' +
-			'<div class="graph-actions"><label class="search-field graph-search">' + icon("search") + '<input type="search" placeholder="Unterthemen suchen" autocomplete="off"></label><button type="button" class="icon-btn" data-graph-analyse title="Analyse aktualisieren" aria-label="Analyse aktualisieren">' + icon("sync") + '</button><button type="button" class="icon-btn" data-graph-close aria-label="Schließen">' + icon("x") + '</button></div></header>' +
-			'<div class="graph-status" hidden></div><main class="graph-shell"><div class="graph-stage"></div><aside class="graph-inspector"></aside></main>';
-		document.body.appendChild(overlay);
+		overlay.setAttribute("role", "dialog");
+		overlay.setAttribute("aria-label", "Wissensgraph");
+		overlay.innerHTML =
+			`<canvas aria-label="Landkarte; einzelne Orte erreichst du über die Suche" role="img"></canvas>` +
+			`<header class="graph-head"><div class="graph-title"><h1>Wissensgraph</h1><nav class="seg" aria-label="Ansicht"><button type="button" data-view="topics">Themen</button><button type="button" data-view="pages">Seiten</button></nav></div><div class="graph-tools">` +
+			`<div class="graph-find"><label class="search-field graph-search">${icon("search")}<input type="search" placeholder="Auf der Karte suchen" aria-label="Auf der Karte suchen" autocomplete="off"></label><div class="graph-results" hidden></div></div>` +
+			`<button type="button" class="icon-btn" data-graph-analyse title="Neu analysieren" aria-label="Neu analysieren">${icon("sync")}</button><button type="button" class="icon-btn" data-graph-close title="Schließen" aria-label="Schließen">${icon("x")}</button></div></header>` +
+			`<div class="graph-status" role="status" hidden></div><section class="graph-empty" hidden></section>` +
+			`<div class="graph-legend" role="group" aria-label="Nach Lernstand hervorheben"></div><div class="graph-next"></div>` +
+			`<div class="graph-zoom"><button type="button" class="icon-btn" data-zoom="in" aria-label="Vergrößern">${icon("plus")}</button><button type="button" class="icon-btn" data-zoom="out" aria-label="Verkleinern">${icon("minus")}</button><button type="button" class="icon-btn" data-zoom="fit" title="Ganze Karte" aria-label="Ganze Karte">${icon("expand")}</button></div>` +
+			`<aside class="graph-panel" hidden></aside>`;
+		document.body.append(overlay);
+		view = createGraphMap($("canvas"), { insets, onTap });
 		overlay.addEventListener("click", onClick);
-		overlay.querySelector(".graph-search input").addEventListener("input", (event) => { query = event.target.value || ""; render(); });
-		overlay.querySelector(".graph-stage").addEventListener("scroll", () => requestAnimationFrame(drawLines), { passive: true });
-		resizeObserver = new ResizeObserver(() => requestAnimationFrame(drawLines));
-		resizeObserver.observe(overlay.querySelector(".graph-stage"));
-		const g = graph();
-		if (g && isStale(g)) setStatus('<b>Neue Lerninhalte erkannt</b><span>Die Themenlandkarte kann kontrolliert aktualisiert werden.</span><button type="button" class="btn-sm" data-graph-analyse>Jetzt aktualisieren</button>');
-		else if (!g) {
-			const old = U.storage.getJson(OLD_KEY, null);
-			if (old && old.topics) setStatus("<b>Alter Wissensgraph erkannt</b><span>Die neue Analyse ordnet deine Karten als verknüpfte Unterthemen.</span>");
-		}
-		render();
+		overlay.addEventListener("submit", (event) => { event.preventDefault(); saveSkill(event.target.elements); });
+		const input = $(".graph-search input");
+		input.addEventListener("focus", () => renderResults(true));
+		input.addEventListener("input", () => { query = input.value; renderResults(true); applyFilter(); });
+		input.addEventListener("keydown", (event) => { if (event.key === "Enter") $(".graph-results button")?.click(); });
+		$("canvas").addEventListener("pointerdown", () => { if (!$(".graph-results").hidden) { input.blur(); renderResults(false); } });
+		if (graphIsStale()) setStatus("Neue Lerninhalte", "Die Landkarte kennt sie noch nicht.", { action: again("Neu analysieren") });
+		load();
 	}
 
 	function close() {
-		if (resizeObserver) resizeObserver.disconnect();
-		resizeObserver = null;
-		if (overlay) overlay.remove();
-		overlay = null; selectedId = null; pendingLink = null; query = ""; mode = "explore";
+		view?.destroy();
+		overlay?.remove();
+		overlay = view = map = picked = linking = filter = synth = status = null;
+		query = ""; mode = "topics"; editing = false;
 	}
 
-	document.addEventListener("click", (event) => { if (event.target.closest && event.target.closest("#btnGraph")) { event.preventDefault(); open(); } }, true);
-	document.addEventListener("keydown", (event) => { if (event.key === "Escape" && overlay) { if (selectedId) { selectedId = null; render(); } else close(); } });
+	document.addEventListener("click", (event) => { if (event.target.closest?.("#btnGraph")) { event.preventDefault(); open(); } }, true);
+	document.addEventListener("keydown", onKey);
 
 	return { open, close };
 })();

@@ -1,0 +1,122 @@
+/* ==========================================================================
+   graph.css — Wissensgraph als Landkarte (graph.js, graph-map.js).
+   Die Karte füllt die ganze Fläche; Kopfzeile, Legende, Zoom und Details schweben
+   darüber. Knöpfe, .seg, .search-field und .icon-btn kommen aus ui.css.
+   ========================================================================== */
+.graph-overlay {
+	--map-sea: var(--app-bg);
+	--map-due: color-mix(in srgb, var(--warn) 55%, var(--danger));
+	--map-gap: rgb(var(--c-purple));
+	--graph-tone-fragile: var(--map-due);
+	--graph-tone-building: var(--accent);
+	--graph-tone-mastered: var(--success);
+	--graph-tone-discover: var(--text2);
+	--graph-tone-gap: var(--map-gap);
+	--graph-edge: max(var(--space-3), env(safe-area-inset-left));
+	position: fixed; inset: 0; z-index: var(--z-graph); overflow: hidden; background: var(--map-sea); color: var(--text);
+}
+/* Kompakt hat keinen eigenen Hintergrund: Das Wasser muss trotzdem dunkler sein als das Land */
+body.density-compact .graph-overlay { --map-sea: color-mix(in srgb, #000 42%, var(--panel-solid)) }
+body.light.density-compact .graph-overlay { --map-sea: color-mix(in srgb, #000 8%, var(--panel-solid)) }
+.graph-overlay > canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab }
+.graph-overlay > canvas:active { cursor: grabbing }
+
+/* Schwebende Flächen */
+.graph-title, .graph-tools, .graph-status, .graph-legend, .graph-zoom, .graph-panel, .graph-results, .graph-next > button { border-radius: var(--radius-lg); background: var(--menu-bg); box-shadow: var(--shadow-pop) }
+
+.graph-head { position: absolute; top: max(var(--space-3), env(safe-area-inset-top)); left: var(--graph-edge); right: var(--graph-edge); z-index: 3; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); pointer-events: none }
+.graph-title, .graph-tools { display: flex; align-items: center; gap: var(--space-1); padding: var(--bar-pad); pointer-events: auto }
+.graph-title { gap: var(--space-3) }
+.graph-head h1 { margin: 0 0 0 var(--space-2); font-size: var(--text-md); font-weight: var(--weight-strong); white-space: nowrap }
+.graph-find { width: min(250px, 28vw) }
+.graph-search > input { font-size: var(--text-base) }
+.graph-results { position: absolute; top: calc(100% + var(--space-2)); right: 0; width: 330px; max-height: min(420px, 60dvh); overflow: auto; overscroll-behavior: contain; padding: var(--bar-pad) }
+.graph-results p { margin: 0; padding: var(--space-3); color: var(--text2); font-size: var(--text-sm) }
+
+.graph-status { position: absolute; top: calc(max(var(--space-3), env(safe-area-inset-top)) + 58px); left: 50%; z-index: 2; display: flex; align-items: center; gap: var(--space-3); width: max-content; max-width: calc(100% - 2 * var(--graph-edge)); padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4); transform: translateX(-50%); font-size: var(--text-sm) }
+.graph-status > div { display: flex; flex-wrap: wrap; gap: 0 var(--space-2); min-width: 0; padding: var(--space-1) 0 }
+.graph-status span { color: var(--text2) }
+.graph-status.busy { padding-right: var(--space-4) }
+.graph-status.busy::before { content: ""; flex: none; width: 14px; height: 14px; border: 2px solid var(--accent-border); border-top-color: var(--accent); border-radius: 50%; animation: graph-spin .8s linear infinite }
+@keyframes graph-spin { to { transform: rotate(360deg) } }
+
+/* Legende: hebt beim Antippen einen Lernstand hervor */
+.graph-legend { position: absolute; left: var(--graph-edge); bottom: max(var(--space-3), env(safe-area-inset-bottom)); z-index: 1; display: flex; flex-direction: column; padding: var(--bar-pad) }
+.graph-legend:empty { display: none }
+.graph-legend button { display: flex; align-items: center; gap: var(--space-2); min-height: var(--control-h); padding: 0 10px; border-radius: var(--radius-btn); background: transparent; color: var(--text); font-size: var(--text-sm); text-align: left; white-space: nowrap }
+.graph-legend button:hover:not(:disabled) { background: var(--hover) }
+.graph-legend button[aria-pressed="true"] { background: var(--selected) }
+.graph-legend small { margin-left: auto; padding-left: var(--space-2); color: var(--text2); font-size: var(--text-xs); font-variant-numeric: tabular-nums }
+
+/* Zeichen für den Lernstand, wie auf der Karte */
+.graph-mark { --tone: var(--graph-tone-discover); flex: none; width: 14px; height: 14px; border: 2.5px solid var(--tone); border-radius: 50% }
+.graph-mark.is-discover { opacity: .55 }
+.graph-mark.is-building { --tone: var(--graph-tone-building); border-color: color-mix(in srgb, var(--tone) 30%, transparent); border-top-color: var(--tone); border-right-color: var(--tone); transform: rotate(45deg) }
+.graph-mark.is-fragile { --tone: var(--graph-tone-fragile); background: radial-gradient(circle, var(--tone) 0 2.5px, transparent 3px) }
+.graph-mark.is-mastered { --tone: var(--graph-tone-mastered); background: var(--tone) }
+.graph-mark.is-gap { --tone: var(--graph-tone-gap); border-style: dashed; border-width: 2px }
+.graph-mark.is-note, .graph-mark.is-heft { border: 0; background: var(--text2) }
+.graph-mark.is-heft { width: 12px; border-radius: 3px }
+.graph-isle { flex: none; width: 14px; height: 10px; border-radius: 50% 45% 55% 40% }
+
+.graph-next { position: absolute; left: 50%; bottom: max(var(--space-3), env(safe-area-inset-bottom)); z-index: 1; max-width: min(400px, calc(100% - 420px)); transform: translateX(-50%) }
+.graph-next > button { display: flex; align-items: center; gap: var(--space-3); max-width: 100%; min-height: 52px; padding: var(--space-2) var(--space-4) var(--space-2) var(--space-3); text-align: left }
+.graph-next > button:hover:not(:disabled) { background: var(--menu-bg); box-shadow: 0 0 0 2px var(--accent-border), var(--shadow-pop) }
+.graph-next span:not(.graph-pin) { display: grid; min-width: 0 }
+.graph-next small { color: var(--text2); font-size: var(--text-xs) }
+.graph-next b { overflow: hidden; font-size: var(--text-base); text-overflow: ellipsis; white-space: nowrap }
+.graph-next em { flex: none; color: var(--graph-tone-fragile); font-size: var(--text-sm); font-style: normal; font-weight: var(--weight-strong) }
+.graph-pin { color: var(--accent); font-size: 18px }
+
+.graph-zoom { position: absolute; right: var(--graph-edge); bottom: max(var(--space-3), env(safe-area-inset-bottom)); z-index: 1; display: flex; flex-direction: column; padding: var(--bar-pad) }
+.graph-zoom[hidden] { display: none }
+
+/* Details zu Ort oder Region */
+.graph-panel { position: absolute; top: calc(max(var(--space-3), env(safe-area-inset-top)) + 58px); right: var(--graph-edge); z-index: 2; box-sizing: border-box; width: 336px; max-height: calc(100% - 58px - 2 * var(--space-3) - max(var(--space-3), env(safe-area-inset-bottom))); overflow: auto; overscroll-behavior: contain; padding: var(--space-4) }
+.graph-overlay.has-panel .graph-zoom { opacity: 0; pointer-events: none }
+.graph-panel > header { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-height: var(--icon-btn); margin: -6px -6px 0 0 }
+.graph-panel nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-1-5); min-width: 0; color: var(--text2); font-size: var(--text-xs) }
+.graph-panel h2 { margin: var(--space-1) 0 var(--space-2); font-family: var(--font-read); font-size: var(--text-lg); line-height: 1.25; overflow-wrap: anywhere }
+.graph-panel h3 { margin: var(--space-5) 0 var(--space-1); color: var(--text2); font-size: var(--text-xs); font-weight: var(--weight-strong) }
+.graph-panel p { margin: 0 0 var(--space-3); color: var(--text2); font-size: var(--text-sm); line-height: 1.5 }
+.graph-panel > button { width: 100%; min-height: var(--control-h-lg); margin-top: var(--space-1) }
+.graph-state { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-3); font-size: var(--text-sm) }
+.graph-state span { margin-left: auto; font-variant-numeric: tabular-nums }
+.graph-meter { height: 6px; margin: var(--space-2) 0; border-radius: 3px; background: linear-gradient(var(--tone), var(--tone)) 0 / var(--value) 100% no-repeat, var(--surface-active) }
+.graph-rows { display: grid; margin: 0 -10px }
+.graph-row { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: 36px; padding: var(--space-1) 10px; border-radius: var(--radius-row); background: transparent; color: var(--text); font-size: var(--text-sm); text-align: left }
+.graph-row:hover:not(:disabled) { background: var(--hover) }
+.graph-row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.graph-row > small { flex: none; margin-left: auto; color: var(--text2); font-size: var(--text-xs); font-variant-numeric: tabular-nums }
+.graph-synth { margin-top: var(--space-4); padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface); font-size: var(--text-sm); line-height: 1.45 }
+.graph-synth p { margin: var(--space-2) 0 }
+.graph-panel > .graph-edit-open { display: flex; align-items: center; gap: var(--space-2); width: auto; margin: var(--space-3) 0 0 -10px; min-height: var(--control-h); font-size: var(--text-sm) }
+.graph-edit { display: grid; gap: var(--space-3) }
+.graph-edit label { display: grid; gap: var(--space-1); color: var(--text2); font-size: var(--text-xs) }
+.graph-edit > div { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1-5) }
+.graph-edit > div > button { min-height: 44px; white-space: normal }
+
+.graph-empty { position: absolute; top: 50%; left: 50%; width: min(420px, calc(100% - 48px)); transform: translate(-50%, -50%); text-align: center }
+.graph-empty h2 { margin: 0 0 var(--space-2); font-family: var(--font-read); font-size: 24px }
+.graph-empty p { margin: 0 0 var(--space-4); color: var(--text2); line-height: 1.5 }
+
+@media (pointer: coarse) {
+	.graph-legend button, .graph-row { min-height: var(--touch-min) }
+	.graph-head .icon-btn, .graph-zoom .icon-btn, .graph-panel .icon-btn { width: var(--touch-min); height: var(--touch-min) }
+}
+/* Schmal: Legende als Zeile unter der Karte, Details als Blatt von unten */
+@media (max-width: 759px) {
+	.graph-head { flex-direction: column; align-items: stretch; gap: var(--space-2) }
+	.graph-title { justify-content: space-between }
+	.graph-find { flex: 1; width: auto }
+	.graph-results { left: 0; width: auto }
+	.graph-status { top: calc(max(var(--space-3), env(safe-area-inset-top)) + 118px); width: calc(100% - 2 * var(--graph-edge)); box-sizing: border-box }
+	.graph-legend { right: var(--graph-edge); flex-direction: row; overflow-x: auto; scrollbar-width: none }
+	.graph-next { bottom: calc(max(var(--space-3), env(safe-area-inset-bottom)) + 56px); width: calc(100% - 2 * var(--graph-edge)); max-width: none }
+	.graph-next > button { width: 100% }
+	.graph-next em { margin-left: auto }
+	.graph-zoom { display: none }
+	.graph-overlay.has-panel .graph-legend { display: none }
+	.graph-panel { top: auto; left: var(--graph-edge); bottom: max(var(--space-3), env(safe-area-inset-bottom)); width: auto; max-height: 46% }
+}
+@media (prefers-reduced-motion: reduce) { .graph-status.busy::before { animation-duration: 3s } }

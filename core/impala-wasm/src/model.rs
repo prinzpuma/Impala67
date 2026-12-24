@@ -957,6 +957,17 @@ impl ModelCore {
         text(&self.m.state().cards_overview(&o, &collapsed))
     }
 
+    /// Wissensgraph als Landkarte (`impala_karte::Map`); `null` ohne Analyse bzw. ohne Seiten.
+    #[wasm_bindgen(js_name = topicMap)]
+    pub fn topic_map(&self, now: f64) -> String {
+        text(&impala_karte::topic_map(self.m.state(), now as i64))
+    }
+
+    #[wasm_bindgen(js_name = pageMap)]
+    pub fn page_map(&self) -> String {
+        text(&impala_karte::page_map(self.m.state()))
+    }
+
     /// IDs der heute (seit `day_start`) gelernten Karten eines Stapels samt Unterstapeln.
     #[wasm_bindgen(js_name = learnedToday)]
     pub fn learned_today(&self, deck: Option<String>, day_start: f64) -> String {

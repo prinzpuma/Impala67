@@ -824,6 +824,8 @@ export const STATE = (() => {
 		pageTexts: () => M.pageTexts(),
 		dueCards, studySnapshot, studyMore, MORE_CARDS, learningStats, thinkMedian, retentionStats, deckConfOf, backlinksOf, pageHistory,
 		homeAnalysis, computeGoal, patternData, learningTotals, studyDays, activeDeckNames, cardsOverview, learnedToday, deckLabel, deckParent,
+		topicMap: () => parse(M.topicMap(Date.now())),
+		pageMap: () => parse(M.pageMap()),
 		libraryNotionTree: (smart = null, tag = null, query = "") => parse(M.libraryNotionTree(smart || undefined, tag || undefined, String(query || ""))),
 		libraryArchiveTree: (typeFilter = "all", query = "") => parse(M.libraryArchiveTree(String(typeFilter || "all"), String(query || ""))),
 		libraryGnShelf: (folderId = null, filter = "all", query = "") => parse(M.libraryGnShelf(folderId || undefined, String(filter || "all"), String(query || ""))),

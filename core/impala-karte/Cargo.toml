@@ -1,0 +1,19 @@
+[package]
+name = "impala-karte"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Wissensgraph als Landkarte: Fächer/Seiten als Inseln, Anordnung, Küstenlinien, Lernstand"
+
+[lints]
+workspace = true
+
+[dependencies]
+impala-fach = { path = "../impala-fach" }
+impala-markdown = { path = "../impala-markdown" }
+impala-model = { path = "../impala-model" }
+impala-sort = { path = "../impala-sort" }
+impala-srs = { path = "../impala-srs" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
