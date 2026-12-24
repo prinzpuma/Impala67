@@ -401,17 +401,14 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
         Ok(Some(StorageInfo { app_bytes, used_bytes: quota.used_bytes, limit_bytes: quota.limit_bytes }))
     }
 
-    /// E-Mail des Kontos (nur Anzeige): Netz- und andere Fehler ergeben `None`, nur 401 ist ein Fehler.
+    /// E-Mail des Kontos (Anzeige und Erkennen eines Kontowechsels): Netz- und andere Fehler
+    /// ergeben `None`, nur eine abgelaufene Sitzung ist ein Fehler.
     pub async fn account_email(&mut self) -> Result<Option<String>, DriveError> {
         self.take_token().await?;
-        let req = api::user_info(&self.token.borrow());
-        match self.http.send(&req).await {
-            Ok(res) if res.status == 401 => {
-                self.tokens.expired().await;
-                Err(DriveError::SessionExpired)
-            }
-            Ok(res) if res.is_success() => Ok(api::parse_user_email(&res)),
-            _ => Ok(None),
+        match self.call(api::user_info).await {
+            Ok(res) => Ok(api::parse_user_email(&res)),
+            Err(DriveError::SessionExpired) => Err(DriveError::SessionExpired),
+            Err(_) => Ok(None),
         }
     }
 
