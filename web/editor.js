@@ -96,7 +96,7 @@ export const EDITOR = (() => {
 	let crossSelJust = false; // Klick direkt nach Cross-Block-Drag darf die Auswahl nicht löschen
 	let composing = false; // IME aktiv → keine Live-Transformationen
 	let compositionEndAt = -Infinity;
-	let selRange = null; // Blockauswahl { from, to } (Indizes in blocks)
+	let selRange = null; // Blockauswahl { from, to } (Indizes in blocks) samt IDs { first, last }
 	let selAnchor = null;
 	let ctrlAArmed = false; // zweistufiges Strg+A wie in Notion
 	let lastColor = "bg:yellow"; // Strg+Shift+H = letzte Farbe erneut
@@ -585,6 +585,7 @@ export const EDITOR = (() => {
 		parts.push(["tail", '<div class="blk-tail" data-key="tail" data-btail="1"></div>']);
 		patchBlocks(parts);
 		hydrate();
+		followSelection();
 		applySelectionClasses();
 		finish();
 	}
@@ -717,13 +718,30 @@ export const EDITOR = (() => {
 
 	function selectBlocks(from, to) {
 		if (from < 0 || to < 0 || !blocks.length) { clearSelection(); return; }
-		selRange = { from: Math.min(from, to), to: Math.max(from, to) };
+		const lo = Math.min(from, to), hi = Math.max(from, to);
+		selRange = { from: lo, to: hi, first: blocks[lo]?.id, last: blocks[hi]?.id };
 		if (selAnchor == null) selAnchor = from;
 		window.getSelection()?.removeAllRanges();
 		applySelectionClasses();
 		const erster = blocks[selRange.from];
 		const el = erster && host?.querySelector(`.blk[data-blk="${erster.id}"]`);
 		if (el) scrollRectIntoView(el.getBoundingClientRect(), 8);
+	}
+
+	// Kommen über der Auswahl Blöcke dazu oder fallen weg (Sync, Blockmenü, Ziehen), wandert sie mit ihren
+	// Blöcken mit. Mit den alten Indizes träfe Entf sonst fremde Blöcke.
+	function followSelection() {
+		if (!selRange) return;
+		const from = blocks.findIndex((b) => b.id === selRange.first);
+		const to = blocks.findIndex((b) => b.id === selRange.last);
+		if (from < 0 || to - from !== selRange.to - selRange.from) {
+			selRange = null;
+			selAnchor = null;
+			return;
+		}
+		selAnchor += from - selRange.from;
+		selRange.from = from;
+		selRange.to = to;
 	}
 
 	function clearSelection() {
