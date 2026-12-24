@@ -43,7 +43,9 @@ export function loadScript(src, testGlobal) {
 			document.head.appendChild(s);
 			await new Promise((resolve, reject) => {
 				s.onload = () => { s.dataset.loaded = "1"; resolve(); };
-				s.onerror = () => reject(new Error("Netzwerk- oder Integritätsfehler beim Laden von " + src));
+				// Entfernen: Ein gescheitertes Element feuert nie wieder „load“. Jeder weitere Versuch (etwa wieder
+				// online) wartete sonst 15 s darauf und scheiterte bis zum Neuladen der App.
+				s.onerror = () => { s.remove(); reject(new Error("Netzwerk- oder Integritätsfehler beim Laden von " + src)); };
 			});
 		} else if (existing.dataset.loaded !== "1" && !(testGlobal && window[testGlobal])) {
 			await new Promise((resolve, reject) => {
@@ -79,7 +81,7 @@ export function loadStyle(href) {
 		}
 		await new Promise((resolve, reject) => {
 			l.onload = () => { l.dataset.loaded = "1"; resolve(); };
-			l.onerror = () => reject(new Error("Netzwerkfehler beim Laden von " + href));
+			l.onerror = () => { l.remove(); reject(new Error("Netzwerkfehler beim Laden von " + href)); };
 		});
 		await cacheOptionalAsset(href, "Stylesheet");
 		return true;
