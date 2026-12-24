@@ -394,7 +394,7 @@ export const AI = (() => {
 			const snapshot = STATE.studySnapshot(S.ankiDeck);
 			const { neu, learn, review } = snapshot.counts;
 			const card = S.ankiTab === "study"
-				? (S.reviewShowBack && S.cards[S.reviewCardId]) || snapshot.dueNow[0]
+				? S.cards[S.reviewCardId] || snapshot.dueNow[0]
 				: null;
 			return {
 				kind: "anki",
