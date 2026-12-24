@@ -24,7 +24,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.settings.DevicePrefs
@@ -39,6 +42,17 @@ import java.util.UUID
 
 /** Wo gerade gelernt wird (lernzeit.js `categoryNow`): Kategorie und Quelle (Seite, Stapel, Chat). */
 data class LearnContext(val category: String, val sourceId: String?)
+
+/**
+ * Tippen auf der Bildschirmtastatur: Es erzeugt weder Zeiger- noch Tastenereignisse, langes Schreiben galt deshalb
+ * als Leerlauf. Textfelder melden es hier, [LearningTimeHost] zählt es als Eingabe.
+ */
+object LearningInput {
+    private val _events = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val events: SharedFlow<Unit> = _events
+
+    fun typed() { _events.tryEmit(Unit) }
+}
 
 /**
  * Lernzeit-Erfassung (lernzeit.js): Sitzungen aus aktiven Abschnitten, nur in Chat, Kartenlernen, Heft- und
@@ -157,6 +171,7 @@ fun LearningTimeHost(store: ImpalaStore, prefs: DevicePrefs, current: NavKey, pa
             else -> null
         }
     }
+    LaunchedEffect(tracker) { LearningInput.events.collect { tracker.poke(); idle = false } }
     val active = record && !paused && !idle
     LaunchedEffect(ctx, active, resumes) { tracker.open(if (active) ctx else null) }
     // Takt alle 5 s: Leerlauf erkennen, Pausen-Erinnerung nach 40 Minuten am Stück.

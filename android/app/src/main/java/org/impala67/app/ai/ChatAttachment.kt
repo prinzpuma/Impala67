@@ -17,6 +17,8 @@ import kotlinx.coroutines.withContext
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.heft.loadHeftImages
 import org.impala67.app.heft.renderHeftPage
+import org.json.JSONObject
+import uniffi.impala_ffi.ChatMessage
 import uniffi.impala_ffi.heftExportSize
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -77,6 +79,18 @@ private fun bitmapAttachment(name: String, src: Bitmap): ChatAttachment.Image {
     val preview = Bitmap.createScaledBitmap(bmp, max(1, (bmp.width * pk).toInt()), max(1, (bmp.height * pk).toInt()), true)
     return ChatAttachment.Image(name, url, preview)
 }
+
+/** Anhang einer gesendeten Nachricht zum erneuten Senden (Nachricht bearbeiten); `null`, wenn sie keinen hat. */
+fun restoredAttachment(m: ChatMessage): ChatAttachment? = runCatching {
+    m.image?.let { url ->
+        val bytes = Base64.decode(url.substringAfter(','), Base64.DEFAULT)
+        val preview = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = 8 })
+        return@runCatching preview?.let { ChatAttachment.Image("Bild", url, it) }
+    }
+    val extra = JSONObject(m.extraJson)
+    extra.optJSONObject("pdfFile")?.let { ChatAttachment.Pdf(it.optString("name"), it.getString("content"), it.optInt("pages")) }
+        ?: extra.optJSONObject("textFile")?.let { ChatAttachment.TextFile(it.optString("name"), it.getString("content")) }
+}.getOrNull()
 
 /** PDF-Text lokal herauslesen (PWA: pdf.js); der Text geht als PDF-Kontext mit. */
 @SuppressLint("NewApi")

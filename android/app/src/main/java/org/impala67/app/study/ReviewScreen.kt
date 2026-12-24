@@ -110,7 +110,7 @@ fun ReviewScreen(store: ImpalaStore, deck: String?, onExit: () -> Unit, modifier
                     .widthIn(max = 760.dp).align(Alignment.CenterHorizontally),
             ) {
                 if (feynman && !s.showBack) {
-                    FeynmanInput(explanation, { vm.explanation.value = it }, checking, vm::check, vm::reveal)
+                    FeynmanInput(explanation, { LearningInput.typed(); vm.explanation.value = it }, checking, vm::check, vm::reveal)
                 }
                 if (s.showBack) verdict?.takeIf { it.cardId == card.id }?.let { FeynmanFeedback(it) }
             }
