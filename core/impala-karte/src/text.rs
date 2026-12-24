@@ -45,7 +45,10 @@ mod tests {
     fn hoechstens_zwei_zeilen() {
         assert_eq!(wrap("Kettenregel"), ["Kettenregel"]);
         assert_eq!(wrap("Satz über implizite Funktionen"), ["Satz über implizite", "Funktionen"]);
-        assert_eq!(wrap("Partielle Integration und Substitution im Mehrdimensionalen"), ["Partielle", "Integration und Su…"]);
+        assert_eq!(
+            wrap("Partielle Integration und Substitution im Mehrdimensionalen"),
+            ["Partielle", "Integration und Su…"]
+        );
         assert_eq!(wrap("Donaudampfschifffahrtsgesellschaft"), ["Donaudampfschifffa…"]);
         assert_eq!(wrap("  "), [""]);
     }

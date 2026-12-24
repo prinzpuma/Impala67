@@ -959,6 +959,7 @@ dependencies = [
  "impala-drive",
  "impala-fach",
  "impala-heft",
+ "impala-karte",
  "impala-markdown",
  "impala-model",
  "impala-net",

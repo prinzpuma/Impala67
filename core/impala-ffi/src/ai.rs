@@ -36,6 +36,7 @@ mod ablauf;
 mod assistant;
 mod models;
 mod types;
+pub(crate) use assistant::AiAssistant;
 pub use types::*;
 
 /// Ortszeit aus UTC-Millisekunden und Versatz (im Kern-Crate der Werkzeuge).

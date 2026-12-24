@@ -623,6 +623,12 @@ fileprivate struct FfiConverterData: FfiConverterRustBuffer {
 public protocol AiAssistantProtocol: AnyObject, Sendable {
     
     /**
+     * Alle Karten per KI in Fächer, Themen und Unterthemen ordnen und speichern (ohne Embeddings).
+     * Blockiert (Netz): aus einem Hintergrund-Thread rufen.
+     */
+    func analyseGraph(listener: GraphListener?) throws  -> GraphSummary
+    
+    /**
      * Bricht den laufenden Lauf ab (`Aborted`); eine offene Rückfrage beantwortet die Plattform mit `None`.
      */
     func cancel() 
@@ -637,6 +643,11 @@ public protocol AiAssistantProtocol: AnyObject, Sendable {
      * Zusammenfassung und freigeschaltete Werkzeuge eines Chats vergessen (neuer Gesprächsstand).
      */
     func forgetChatState(chatId: String) 
+    
+    /**
+     * Frage, die zwei Unterthemen verbindet. Blockiert (Netz).
+     */
+    func graphQuestion(skillA: String, skillB: String) throws  -> GraphQuestion
     
     /**
      * Läuft gerade ein Lauf?
@@ -735,6 +746,18 @@ public convenience init(core: ImpalaCore, options: AiOptions, platform: AiPlatfo
 
     
     /**
+     * Alle Karten per KI in Fächer, Themen und Unterthemen ordnen und speichern (ohne Embeddings).
+     * Blockiert (Netz): aus einem Hintergrund-Thread rufen.
+     */
+open func analyseGraph(listener: GraphListener?)throws  -> GraphSummary  {
+    return try  FfiConverterTypeGraphSummary_lift(try rustCallWithError(FfiConverterTypeAiFailure_lift) {
+    uniffi_impala_ffi_fn_method_aiassistant_analyse_graph(self.uniffiClonePointer(),
+        FfiConverterOptionTypeGraphListener.lower(listener),$0
+    )
+})
+}
+    
+    /**
      * Bricht den laufenden Lauf ab (`Aborted`); eine offene Rückfrage beantwortet die Plattform mit `None`.
      */
 open func cancel()  {try! rustCall() {
@@ -764,6 +787,18 @@ open func forgetChatState(chatId: String)  {try! rustCall() {
         FfiConverterString.lower(chatId),$0
     )
 }
+}
+    
+    /**
+     * Frage, die zwei Unterthemen verbindet. Blockiert (Netz).
+     */
+open func graphQuestion(skillA: String, skillB: String)throws  -> GraphQuestion  {
+    return try  FfiConverterTypeGraphQuestion_lift(try rustCallWithError(FfiConverterTypeAiFailure_lift) {
+    uniffi_impala_ffi_fn_method_aiassistant_graph_question(self.uniffiClonePointer(),
+        FfiConverterString.lower(skillA),
+        FfiConverterString.lower(skillB),$0
+    )
+})
 }
     
     /**
@@ -3294,6 +3329,188 @@ public func FfiConverterTypeDriveTokens_lower(_ value: DriveTokens) -> UnsafeMut
 
 
 
+/**
+ * Fortschritt der Analyse; kommt auf dem Thread von `analyse_graph`.
+ */
+public protocol GraphListener: AnyObject, Sendable {
+    
+    func onStatus(title: String, text: String) 
+    
+}
+/**
+ * Fortschritt der Analyse; kommt auf dem Thread von `analyse_graph`.
+ */
+open class GraphListenerImpl: GraphListener, @unchecked Sendable {
+    fileprivate let pointer: UnsafeMutableRawPointer!
+
+    /// Used to instantiate a [FFIObject] without an actual pointer, for fakes in tests, mostly.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public struct NoPointer {
+        public init() {}
+    }
+
+    // TODO: We'd like this to be `private` but for Swifty reasons,
+    // we can't implement `FfiConverter` without making this `required` and we can't
+    // make it `required` without making it `public`.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    required public init(unsafeFromRawPointer pointer: UnsafeMutableRawPointer) {
+        self.pointer = pointer
+    }
+
+    // This constructor can be used to instantiate a fake object.
+    // - Parameter noPointer: Placeholder value so we can have a constructor separate from the default empty one that may be implemented for classes extending [FFIObject].
+    //
+    // - Warning:
+    //     Any object instantiated with this constructor cannot be passed to an actual Rust-backed object. Since there isn't a backing [Pointer] the FFI lower functions will crash.
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public init(noPointer: NoPointer) {
+        self.pointer = nil
+    }
+
+#if swift(>=5.8)
+    @_documentation(visibility: private)
+#endif
+    public func uniffiClonePointer() -> UnsafeMutableRawPointer {
+        return try! rustCall { uniffi_impala_ffi_fn_clone_graphlistener(self.pointer, $0) }
+    }
+    // No primary constructor declared for this class.
+
+    deinit {
+        guard let pointer = pointer else {
+            return
+        }
+
+        try! rustCall { uniffi_impala_ffi_fn_free_graphlistener(pointer, $0) }
+    }
+
+    
+
+    
+open func onStatus(title: String, text: String)  {try! rustCall() {
+    uniffi_impala_ffi_fn_method_graphlistener_on_status(self.uniffiClonePointer(),
+        FfiConverterString.lower(title),
+        FfiConverterString.lower(text),$0
+    )
+}
+}
+    
+
+}
+
+
+// Put the implementation in a struct so we don't pollute the top-level namespace
+fileprivate struct UniffiCallbackInterfaceGraphListener {
+
+    // Create the VTable using a series of closures.
+    // Swift automatically converts these into C callback functions.
+    //
+    // This creates 1-element array, since this seems to be the only way to construct a const
+    // pointer that we can pass to the Rust code.
+    static let vtable: [UniffiVTableCallbackInterfaceGraphListener] = [UniffiVTableCallbackInterfaceGraphListener(
+        onStatus: { (
+            uniffiHandle: UInt64,
+            title: RustBuffer,
+            text: RustBuffer,
+            uniffiOutReturn: UnsafeMutableRawPointer,
+            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
+        ) in
+            let makeCall = {
+                () throws -> () in
+                guard let uniffiObj = try? FfiConverterTypeGraphListener.handleMap.get(handle: uniffiHandle) else {
+                    throw UniffiInternalError.unexpectedStaleHandle
+                }
+                return uniffiObj.onStatus(
+                     title: try FfiConverterString.lift(title),
+                     text: try FfiConverterString.lift(text)
+                )
+            }
+
+            
+            let writeReturn = { () }
+            uniffiTraitInterfaceCall(
+                callStatus: uniffiCallStatus,
+                makeCall: makeCall,
+                writeReturn: writeReturn
+            )
+        },
+        uniffiFree: { (uniffiHandle: UInt64) -> () in
+            let result = try? FfiConverterTypeGraphListener.handleMap.remove(handle: uniffiHandle)
+            if result == nil {
+                print("Uniffi callback interface GraphListener: handle missing in uniffiFree")
+            }
+        }
+    )]
+}
+
+private func uniffiCallbackInitGraphListener() {
+    uniffi_impala_ffi_fn_init_callback_vtable_graphlistener(UniffiCallbackInterfaceGraphListener.vtable)
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGraphListener: FfiConverter {
+    fileprivate static let handleMap = UniffiHandleMap<GraphListener>()
+
+    typealias FfiType = UnsafeMutableRawPointer
+    typealias SwiftType = GraphListener
+
+    public static func lift(_ pointer: UnsafeMutableRawPointer) throws -> GraphListener {
+        return GraphListenerImpl(unsafeFromRawPointer: pointer)
+    }
+
+    public static func lower(_ value: GraphListener) -> UnsafeMutableRawPointer {
+        guard let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: handleMap.insert(obj: value))) else {
+            fatalError("Cast to UnsafeMutableRawPointer failed")
+        }
+        return ptr
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphListener {
+        let v: UInt64 = try readInt(&buf)
+        // The Rust code won't compile if a pointer won't fit in a UInt64.
+        // We have to go via `UInt` because that's the thing that's the size of a pointer.
+        let ptr = UnsafeMutableRawPointer(bitPattern: UInt(truncatingIfNeeded: v))
+        if (ptr == nil) {
+            throw UniffiInternalError.unexpectedNullPointer
+        }
+        return try lift(ptr!)
+    }
+
+    public static func write(_ value: GraphListener, into buf: inout [UInt8]) {
+        // This fiddling is because `Int` is the thing that's the same size as a pointer.
+        // The Rust code won't compile if a pointer won't fit in a `UInt64`.
+        writeInt(&buf, UInt64(bitPattern: Int64(Int(bitPattern: lower(value)))))
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphListener_lift(_ pointer: UnsafeMutableRawPointer) throws -> GraphListener {
+    return try FfiConverterTypeGraphListener.lift(pointer)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphListener_lower(_ value: GraphListener) -> UnsafeMutableRawPointer {
+    return FfiConverterTypeGraphListener.lower(value)
+}
+
+
+
+
+
+
 public protocol HeftEraseGestureProtocol: AnyObject, Sendable {
     
     /**
@@ -3825,6 +4042,26 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func gradesBySubject()  -> [SubjectGrades]
     
     /**
+     * Kennt die letzte Analyse der nativen Apps den heutigen Lernstoff nicht?
+     */
+    func graphIsStale()  -> Bool
+    
+    /**
+     * Zwei Unterthemen verbinden (`prereq`: `from` ist Voraussetzung für `to`); `false`, wenn das nicht geht.
+     */
+    func graphLink(from: String, to: String, prereq: Bool) throws  -> Bool
+    
+    /**
+     * Unterthema umbenennen und einem Thema zuordnen; `false`, wenn es fehlt.
+     */
+    func graphSaveSkill(id: String, title: String, topicId: String) throws  -> Bool
+    
+    /**
+     * Alle Themen des Graphen zum Umsortieren.
+     */
+    func graphTopics()  -> [GraphTopicChoice]
+    
+    /**
      * Neue Seite an Stelle `at` (`None`: hinten) mit einem Bild von `width`×`height` Pixeln als
      * Hintergrund (PDF-Seite, Scan, Arbeitsblatt): Die Seite übernimmt das Format des Bildes
      * (`impala_heft::background::background_fit`), `ocr` ist eingebetteter Text für die Suche.
@@ -4253,11 +4490,9 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func pageHistory(id: String) throws  -> [PageVersion]
     
     /**
-     * Alle Verweise zwischen aktiven Seiten auf einmal (für den Graphen): dieselbe Regel wie
-     * `backlinks`, dazu Eltern → Kind. Jede Kante höchstens einmal; Inhalte werden nur einmal klein
-     * geschrieben. Bei vielen Seiten aus einem Hintergrund-Thread rufen.
+     * Seitenkarte aus Ordnern und Erwähnungen; `None` ohne Seiten. Aus einem Hintergrund-Thread rufen.
      */
-    func pageLinks()  -> [PageLink]
+    func pageMap()  -> GraphMap?
     
     /**
      * Brotkrumen-Pfad einer Seite (`Workspace › Eltern › …`).
@@ -4525,6 +4760,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * `utc_offset_minutes`: aktueller Versatz der Ortszeit (MEZ +60, MESZ +120) für die Tagesgrenze.
      */
     func studyQueue(deck: String?, utcOffsetMinutes: Int32, mix: Bool)  -> StudyQueue
+    
+    /**
+     * Themenkarte mit Lernstand; `None` ohne Analyse. Aus einem Hintergrund-Thread rufen.
+     */
+    func topicMap(nowMs: Int64)  -> GraphMap?
     
     /**
      * Karte in den Papierkorb.
@@ -5416,6 +5656,52 @@ open func grades() -> [GradeInfo]  {
 open func gradesBySubject() -> [SubjectGrades]  {
     return try!  FfiConverterSequenceTypeSubjectGrades.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_grades_by_subject(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * Kennt die letzte Analyse der nativen Apps den heutigen Lernstoff nicht?
+     */
+open func graphIsStale() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_graph_is_stale(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * Zwei Unterthemen verbinden (`prereq`: `from` ist Voraussetzung für `to`); `false`, wenn das nicht geht.
+     */
+open func graphLink(from: String, to: String, prereq: Bool)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_graph_link(self.uniffiClonePointer(),
+        FfiConverterString.lower(from),
+        FfiConverterString.lower(to),
+        FfiConverterBool.lower(prereq),$0
+    )
+})
+}
+    
+    /**
+     * Unterthema umbenennen und einem Thema zuordnen; `false`, wenn es fehlt.
+     */
+open func graphSaveSkill(id: String, title: String, topicId: String)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_graph_save_skill(self.uniffiClonePointer(),
+        FfiConverterString.lower(id),
+        FfiConverterString.lower(title),
+        FfiConverterString.lower(topicId),$0
+    )
+})
+}
+    
+    /**
+     * Alle Themen des Graphen zum Umsortieren.
+     */
+open func graphTopics() -> [GraphTopicChoice]  {
+    return try!  FfiConverterSequenceTypeGraphTopicChoice.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_graph_topics(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -6466,13 +6752,11 @@ open func pageHistory(id: String)throws  -> [PageVersion]  {
 }
     
     /**
-     * Alle Verweise zwischen aktiven Seiten auf einmal (für den Graphen): dieselbe Regel wie
-     * `backlinks`, dazu Eltern → Kind. Jede Kante höchstens einmal; Inhalte werden nur einmal klein
-     * geschrieben. Bei vielen Seiten aus einem Hintergrund-Thread rufen.
+     * Seitenkarte aus Ordnern und Erwähnungen; `None` ohne Seiten. Aus einem Hintergrund-Thread rufen.
      */
-open func pageLinks() -> [PageLink]  {
-    return try!  FfiConverterSequenceTypePageLink.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_method_impalacore_page_links(self.uniffiClonePointer(),$0
+open func pageMap() -> GraphMap?  {
+    return try!  FfiConverterOptionTypeGraphMap.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_page_map(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -7035,6 +7319,17 @@ open func studyQueue(deck: String?, utcOffsetMinutes: Int32, mix: Bool) -> Study
         FfiConverterOptionString.lower(deck),
         FfiConverterInt32.lower(utcOffsetMinutes),
         FfiConverterBool.lower(mix),$0
+    )
+})
+}
+    
+    /**
+     * Themenkarte mit Lernstand; `None` ohne Analyse. Aus einem Hintergrund-Thread rufen.
+     */
+open func topicMap(nowMs: Int64) -> GraphMap?  {
+    return try!  FfiConverterOptionTypeGraphMap.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_topic_map(self.uniffiClonePointer(),
+        FfiConverterInt64.lower(nowMs),$0
     )
 })
 }
@@ -14091,44 +14386,309 @@ public func FfiConverterTypeGradeInfo_lower(_ value: GradeInfo) -> RustBuffer {
 }
 
 
-public struct GraphCardInput {
-    public var id: String
-    public var deck: String
-    public var front: String
-    public var back: String
-    public var pageId: String?
+public struct GraphEdge {
+    /**
+     * Indizes in `nodes`.
+     */
+    public var a: UInt32
+    public var b: UInt32
+    public var kind: GraphLinkKind
+    /**
+     * Quadratische Kurve `x1, y1, cx, cy, x2, y2`.
+     */
+    public var path: [Float]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(id: String, deck: String, front: String, back: String, pageId: String?) {
-        self.id = id
-        self.deck = deck
-        self.front = front
-        self.back = back
-        self.pageId = pageId
+    public init(
+        /**
+         * Indizes in `nodes`.
+         */a: UInt32, b: UInt32, kind: GraphLinkKind, 
+        /**
+         * Quadratische Kurve `x1, y1, cx, cy, x2, y2`.
+         */path: [Float]) {
+        self.a = a
+        self.b = b
+        self.kind = kind
+        self.path = path
     }
 }
 
 #if compiler(>=6)
-extension GraphCardInput: Sendable {}
+extension GraphEdge: Sendable {}
 #endif
 
 
-extension GraphCardInput: Equatable, Hashable {
-    public static func ==(lhs: GraphCardInput, rhs: GraphCardInput) -> Bool {
+extension GraphEdge: Equatable, Hashable {
+    public static func ==(lhs: GraphEdge, rhs: GraphEdge) -> Bool {
+        if lhs.a != rhs.a {
+            return false
+        }
+        if lhs.b != rhs.b {
+            return false
+        }
+        if lhs.kind != rhs.kind {
+            return false
+        }
+        if lhs.path != rhs.path {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(a)
+        hasher.combine(b)
+        hasher.combine(kind)
+        hasher.combine(path)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGraphEdge: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphEdge {
+        return
+            try GraphEdge(
+                a: FfiConverterUInt32.read(from: &buf), 
+                b: FfiConverterUInt32.read(from: &buf), 
+                kind: FfiConverterTypeGraphLinkKind.read(from: &buf), 
+                path: FfiConverterSequenceFloat.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GraphEdge, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.a, into: &buf)
+        FfiConverterUInt32.write(value.b, into: &buf)
+        FfiConverterTypeGraphLinkKind.write(value.kind, into: &buf)
+        FfiConverterSequenceFloat.write(value.path, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphEdge_lift(_ buf: RustBuffer) throws -> GraphEdge {
+    return try FfiConverterTypeGraphEdge.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphEdge_lower(_ value: GraphEdge) -> RustBuffer {
+    return FfiConverterTypeGraphEdge.lower(value)
+}
+
+
+/**
+ * Landkarte in Einheiten von Bildpunkten bei Zoom 1, Ursprung oben links.
+ */
+public struct GraphMap {
+    public var regions: [GraphRegion]
+    public var nodes: [GraphNode]
+    public var edges: [GraphEdge]
+    public var width: Float
+    public var height: Float
+    /**
+     * Nächster Lernschritt (Index in `nodes`).
+     */
+    public var next: UInt32?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(regions: [GraphRegion], nodes: [GraphNode], edges: [GraphEdge], width: Float, height: Float, 
+        /**
+         * Nächster Lernschritt (Index in `nodes`).
+         */next: UInt32?) {
+        self.regions = regions
+        self.nodes = nodes
+        self.edges = edges
+        self.width = width
+        self.height = height
+        self.next = next
+    }
+}
+
+#if compiler(>=6)
+extension GraphMap: Sendable {}
+#endif
+
+
+extension GraphMap: Equatable, Hashable {
+    public static func ==(lhs: GraphMap, rhs: GraphMap) -> Bool {
+        if lhs.regions != rhs.regions {
+            return false
+        }
+        if lhs.nodes != rhs.nodes {
+            return false
+        }
+        if lhs.edges != rhs.edges {
+            return false
+        }
+        if lhs.width != rhs.width {
+            return false
+        }
+        if lhs.height != rhs.height {
+            return false
+        }
+        if lhs.next != rhs.next {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(regions)
+        hasher.combine(nodes)
+        hasher.combine(edges)
+        hasher.combine(width)
+        hasher.combine(height)
+        hasher.combine(next)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGraphMap: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphMap {
+        return
+            try GraphMap(
+                regions: FfiConverterSequenceTypeGraphRegion.read(from: &buf), 
+                nodes: FfiConverterSequenceTypeGraphNode.read(from: &buf), 
+                edges: FfiConverterSequenceTypeGraphEdge.read(from: &buf), 
+                width: FfiConverterFloat.read(from: &buf), 
+                height: FfiConverterFloat.read(from: &buf), 
+                next: FfiConverterOptionUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GraphMap, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeGraphRegion.write(value.regions, into: &buf)
+        FfiConverterSequenceTypeGraphNode.write(value.nodes, into: &buf)
+        FfiConverterSequenceTypeGraphEdge.write(value.edges, into: &buf)
+        FfiConverterFloat.write(value.width, into: &buf)
+        FfiConverterFloat.write(value.height, into: &buf)
+        FfiConverterOptionUInt32.write(value.next, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphMap_lift(_ buf: RustBuffer) throws -> GraphMap {
+    return try FfiConverterTypeGraphMap.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphMap_lower(_ value: GraphMap) -> RustBuffer {
+    return FfiConverterTypeGraphMap.lower(value)
+}
+
+
+public struct GraphNode {
+    public var id: String
+    public var title: String
+    public var lines: [String]
+    public var description: String
+    public var x: Float
+    public var y: Float
+    public var r: Float
+    public var kind: GraphKind
+    /**
+     * Indizes in `regions`.
+     */
+    public var area: UInt32
+    public var island: UInt32
+    public var value: Float
+    public var cards: UInt32
+    public var rated: UInt32
+    public var due: UInt32
+    public var deck: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, title: String, lines: [String], description: String, x: Float, y: Float, r: Float, kind: GraphKind, 
+        /**
+         * Indizes in `regions`.
+         */area: UInt32, island: UInt32, value: Float, cards: UInt32, rated: UInt32, due: UInt32, deck: String?) {
+        self.id = id
+        self.title = title
+        self.lines = lines
+        self.description = description
+        self.x = x
+        self.y = y
+        self.r = r
+        self.kind = kind
+        self.area = area
+        self.island = island
+        self.value = value
+        self.cards = cards
+        self.rated = rated
+        self.due = due
+        self.deck = deck
+    }
+}
+
+#if compiler(>=6)
+extension GraphNode: Sendable {}
+#endif
+
+
+extension GraphNode: Equatable, Hashable {
+    public static func ==(lhs: GraphNode, rhs: GraphNode) -> Bool {
         if lhs.id != rhs.id {
             return false
         }
+        if lhs.title != rhs.title {
+            return false
+        }
+        if lhs.lines != rhs.lines {
+            return false
+        }
+        if lhs.description != rhs.description {
+            return false
+        }
+        if lhs.x != rhs.x {
+            return false
+        }
+        if lhs.y != rhs.y {
+            return false
+        }
+        if lhs.r != rhs.r {
+            return false
+        }
+        if lhs.kind != rhs.kind {
+            return false
+        }
+        if lhs.area != rhs.area {
+            return false
+        }
+        if lhs.island != rhs.island {
+            return false
+        }
+        if lhs.value != rhs.value {
+            return false
+        }
+        if lhs.cards != rhs.cards {
+            return false
+        }
+        if lhs.rated != rhs.rated {
+            return false
+        }
+        if lhs.due != rhs.due {
+            return false
+        }
         if lhs.deck != rhs.deck {
-            return false
-        }
-        if lhs.front != rhs.front {
-            return false
-        }
-        if lhs.back != rhs.back {
-            return false
-        }
-        if lhs.pageId != rhs.pageId {
             return false
         }
         return true
@@ -14136,10 +14696,20 @@ extension GraphCardInput: Equatable, Hashable {
 
     public func hash(into hasher: inout Hasher) {
         hasher.combine(id)
+        hasher.combine(title)
+        hasher.combine(lines)
+        hasher.combine(description)
+        hasher.combine(x)
+        hasher.combine(y)
+        hasher.combine(r)
+        hasher.combine(kind)
+        hasher.combine(area)
+        hasher.combine(island)
+        hasher.combine(value)
+        hasher.combine(cards)
+        hasher.combine(rated)
+        hasher.combine(due)
         hasher.combine(deck)
-        hasher.combine(front)
-        hasher.combine(back)
-        hasher.combine(pageId)
     }
 }
 
@@ -14148,24 +14718,44 @@ extension GraphCardInput: Equatable, Hashable {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public struct FfiConverterTypeGraphCardInput: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphCardInput {
+public struct FfiConverterTypeGraphNode: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphNode {
         return
-            try GraphCardInput(
+            try GraphNode(
                 id: FfiConverterString.read(from: &buf), 
-                deck: FfiConverterString.read(from: &buf), 
-                front: FfiConverterString.read(from: &buf), 
-                back: FfiConverterString.read(from: &buf), 
-                pageId: FfiConverterOptionString.read(from: &buf)
+                title: FfiConverterString.read(from: &buf), 
+                lines: FfiConverterSequenceString.read(from: &buf), 
+                description: FfiConverterString.read(from: &buf), 
+                x: FfiConverterFloat.read(from: &buf), 
+                y: FfiConverterFloat.read(from: &buf), 
+                r: FfiConverterFloat.read(from: &buf), 
+                kind: FfiConverterTypeGraphKind.read(from: &buf), 
+                area: FfiConverterUInt32.read(from: &buf), 
+                island: FfiConverterUInt32.read(from: &buf), 
+                value: FfiConverterFloat.read(from: &buf), 
+                cards: FfiConverterUInt32.read(from: &buf), 
+                rated: FfiConverterUInt32.read(from: &buf), 
+                due: FfiConverterUInt32.read(from: &buf), 
+                deck: FfiConverterOptionString.read(from: &buf)
         )
     }
 
-    public static func write(_ value: GraphCardInput, into buf: inout [UInt8]) {
+    public static func write(_ value: GraphNode, into buf: inout [UInt8]) {
         FfiConverterString.write(value.id, into: &buf)
-        FfiConverterString.write(value.deck, into: &buf)
-        FfiConverterString.write(value.front, into: &buf)
-        FfiConverterString.write(value.back, into: &buf)
-        FfiConverterOptionString.write(value.pageId, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterSequenceString.write(value.lines, into: &buf)
+        FfiConverterString.write(value.description, into: &buf)
+        FfiConverterFloat.write(value.x, into: &buf)
+        FfiConverterFloat.write(value.y, into: &buf)
+        FfiConverterFloat.write(value.r, into: &buf)
+        FfiConverterTypeGraphKind.write(value.kind, into: &buf)
+        FfiConverterUInt32.write(value.area, into: &buf)
+        FfiConverterUInt32.write(value.island, into: &buf)
+        FfiConverterFloat.write(value.value, into: &buf)
+        FfiConverterUInt32.write(value.cards, into: &buf)
+        FfiConverterUInt32.write(value.rated, into: &buf)
+        FfiConverterUInt32.write(value.due, into: &buf)
+        FfiConverterOptionString.write(value.deck, into: &buf)
     }
 }
 
@@ -14173,167 +14763,19 @@ public struct FfiConverterTypeGraphCardInput: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeGraphCardInput_lift(_ buf: RustBuffer) throws -> GraphCardInput {
-    return try FfiConverterTypeGraphCardInput.lift(buf)
+public func FfiConverterTypeGraphNode_lift(_ buf: RustBuffer) throws -> GraphNode {
+    return try FfiConverterTypeGraphNode.lift(buf)
 }
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeGraphCardInput_lower(_ value: GraphCardInput) -> RustBuffer {
-    return FfiConverterTypeGraphCardInput.lower(value)
+public func FfiConverterTypeGraphNode_lower(_ value: GraphNode) -> RustBuffer {
+    return FfiConverterTypeGraphNode.lower(value)
 }
 
 
-public struct GraphGroupResult {
-    public var draftsJson: String
-    public var usedIds: [String]
-
-    // Default memberwise initializers are never public by default, so we
-    // declare one manually.
-    public init(draftsJson: String, usedIds: [String]) {
-        self.draftsJson = draftsJson
-        self.usedIds = usedIds
-    }
-}
-
-#if compiler(>=6)
-extension GraphGroupResult: Sendable {}
-#endif
-
-
-extension GraphGroupResult: Equatable, Hashable {
-    public static func ==(lhs: GraphGroupResult, rhs: GraphGroupResult) -> Bool {
-        if lhs.draftsJson != rhs.draftsJson {
-            return false
-        }
-        if lhs.usedIds != rhs.usedIds {
-            return false
-        }
-        return true
-    }
-
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(draftsJson)
-        hasher.combine(usedIds)
-    }
-}
-
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeGraphGroupResult: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphGroupResult {
-        return
-            try GraphGroupResult(
-                draftsJson: FfiConverterString.read(from: &buf), 
-                usedIds: FfiConverterSequenceString.read(from: &buf)
-        )
-    }
-
-    public static func write(_ value: GraphGroupResult, into buf: inout [UInt8]) {
-        FfiConverterString.write(value.draftsJson, into: &buf)
-        FfiConverterSequenceString.write(value.usedIds, into: &buf)
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeGraphGroupResult_lift(_ buf: RustBuffer) throws -> GraphGroupResult {
-    return try FfiConverterTypeGraphGroupResult.lift(buf)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeGraphGroupResult_lower(_ value: GraphGroupResult) -> RustBuffer {
-    return FfiConverterTypeGraphGroupResult.lower(value)
-}
-
-
-public struct GraphPromptSpec {
-    public var prompt: String
-    public var system: String
-    public var decks: [String]
-
-    // Default memberwise initializers are never public by default, so we
-    // declare one manually.
-    public init(prompt: String, system: String, decks: [String]) {
-        self.prompt = prompt
-        self.system = system
-        self.decks = decks
-    }
-}
-
-#if compiler(>=6)
-extension GraphPromptSpec: Sendable {}
-#endif
-
-
-extension GraphPromptSpec: Equatable, Hashable {
-    public static func ==(lhs: GraphPromptSpec, rhs: GraphPromptSpec) -> Bool {
-        if lhs.prompt != rhs.prompt {
-            return false
-        }
-        if lhs.system != rhs.system {
-            return false
-        }
-        if lhs.decks != rhs.decks {
-            return false
-        }
-        return true
-    }
-
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(prompt)
-        hasher.combine(system)
-        hasher.combine(decks)
-    }
-}
-
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypeGraphPromptSpec: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphPromptSpec {
-        return
-            try GraphPromptSpec(
-                prompt: FfiConverterString.read(from: &buf), 
-                system: FfiConverterString.read(from: &buf), 
-                decks: FfiConverterSequenceString.read(from: &buf)
-        )
-    }
-
-    public static func write(_ value: GraphPromptSpec, into buf: inout [UInt8]) {
-        FfiConverterString.write(value.prompt, into: &buf)
-        FfiConverterString.write(value.system, into: &buf)
-        FfiConverterSequenceString.write(value.decks, into: &buf)
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeGraphPromptSpec_lift(_ buf: RustBuffer) throws -> GraphPromptSpec {
-    return try FfiConverterTypeGraphPromptSpec.lift(buf)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypeGraphPromptSpec_lower(_ value: GraphPromptSpec) -> RustBuffer {
-    return FfiConverterTypeGraphPromptSpec.lower(value)
-}
-
-
-public struct GraphSynthQuestion {
+public struct GraphQuestion {
     public var frage: String
     public var antwort: String
 
@@ -14346,12 +14788,12 @@ public struct GraphSynthQuestion {
 }
 
 #if compiler(>=6)
-extension GraphSynthQuestion: Sendable {}
+extension GraphQuestion: Sendable {}
 #endif
 
 
-extension GraphSynthQuestion: Equatable, Hashable {
-    public static func ==(lhs: GraphSynthQuestion, rhs: GraphSynthQuestion) -> Bool {
+extension GraphQuestion: Equatable, Hashable {
+    public static func ==(lhs: GraphQuestion, rhs: GraphQuestion) -> Bool {
         if lhs.frage != rhs.frage {
             return false
         }
@@ -14372,16 +14814,16 @@ extension GraphSynthQuestion: Equatable, Hashable {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public struct FfiConverterTypeGraphSynthQuestion: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphSynthQuestion {
+public struct FfiConverterTypeGraphQuestion: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphQuestion {
         return
-            try GraphSynthQuestion(
+            try GraphQuestion(
                 frage: FfiConverterString.read(from: &buf), 
                 antwort: FfiConverterString.read(from: &buf)
         )
     }
 
-    public static func write(_ value: GraphSynthQuestion, into buf: inout [UInt8]) {
+    public static func write(_ value: GraphQuestion, into buf: inout [UInt8]) {
         FfiConverterString.write(value.frage, into: &buf)
         FfiConverterString.write(value.antwort, into: &buf)
     }
@@ -14391,55 +14833,124 @@ public struct FfiConverterTypeGraphSynthQuestion: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeGraphSynthQuestion_lift(_ buf: RustBuffer) throws -> GraphSynthQuestion {
-    return try FfiConverterTypeGraphSynthQuestion.lift(buf)
+public func FfiConverterTypeGraphQuestion_lift(_ buf: RustBuffer) throws -> GraphQuestion {
+    return try FfiConverterTypeGraphQuestion.lift(buf)
 }
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeGraphSynthQuestion_lower(_ value: GraphSynthQuestion) -> RustBuffer {
-    return FfiConverterTypeGraphSynthQuestion.lower(value)
+public func FfiConverterTypeGraphQuestion_lower(_ value: GraphQuestion) -> RustBuffer {
+    return FfiConverterTypeGraphQuestion.lower(value)
 }
 
 
-public struct GraphTaxonomy {
-    public var deck: String
-    public var subject: String
-    public var topic: String
+/**
+ * Insel (`parent` fehlt) oder Gebiet darauf; Linien als `x, y, x, y, …`, geschlossen.
+ */
+public struct GraphRegion {
+    public var id: String
+    /**
+     * Leer: Gebiet ohne Beschriftung.
+     */
+    public var name: String
+    public var parent: UInt32?
+    /**
+     * Fachfarbe 1–8, 0 = neutral.
+     */
+    public var color: UInt8
+    public var value: Float
+    public var count: UInt32
+    /**
+     * Mitte der Oberkante.
+     */
+    public var label: [Float]
+    /**
+     * `x, y, b, h`
+     */
+    public var rect: [Float]
+    public var outline: [[Float]]
+    public var contours: [[Float]]
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(deck: String, subject: String, topic: String) {
-        self.deck = deck
-        self.subject = subject
-        self.topic = topic
+    public init(id: String, 
+        /**
+         * Leer: Gebiet ohne Beschriftung.
+         */name: String, parent: UInt32?, 
+        /**
+         * Fachfarbe 1–8, 0 = neutral.
+         */color: UInt8, value: Float, count: UInt32, 
+        /**
+         * Mitte der Oberkante.
+         */label: [Float], 
+        /**
+         * `x, y, b, h`
+         */rect: [Float], outline: [[Float]], contours: [[Float]]) {
+        self.id = id
+        self.name = name
+        self.parent = parent
+        self.color = color
+        self.value = value
+        self.count = count
+        self.label = label
+        self.rect = rect
+        self.outline = outline
+        self.contours = contours
     }
 }
 
 #if compiler(>=6)
-extension GraphTaxonomy: Sendable {}
+extension GraphRegion: Sendable {}
 #endif
 
 
-extension GraphTaxonomy: Equatable, Hashable {
-    public static func ==(lhs: GraphTaxonomy, rhs: GraphTaxonomy) -> Bool {
-        if lhs.deck != rhs.deck {
+extension GraphRegion: Equatable, Hashable {
+    public static func ==(lhs: GraphRegion, rhs: GraphRegion) -> Bool {
+        if lhs.id != rhs.id {
             return false
         }
-        if lhs.subject != rhs.subject {
+        if lhs.name != rhs.name {
             return false
         }
-        if lhs.topic != rhs.topic {
+        if lhs.parent != rhs.parent {
+            return false
+        }
+        if lhs.color != rhs.color {
+            return false
+        }
+        if lhs.value != rhs.value {
+            return false
+        }
+        if lhs.count != rhs.count {
+            return false
+        }
+        if lhs.label != rhs.label {
+            return false
+        }
+        if lhs.rect != rhs.rect {
+            return false
+        }
+        if lhs.outline != rhs.outline {
+            return false
+        }
+        if lhs.contours != rhs.contours {
             return false
         }
         return true
     }
 
     public func hash(into hasher: inout Hasher) {
-        hasher.combine(deck)
-        hasher.combine(subject)
-        hasher.combine(topic)
+        hasher.combine(id)
+        hasher.combine(name)
+        hasher.combine(parent)
+        hasher.combine(color)
+        hasher.combine(value)
+        hasher.combine(count)
+        hasher.combine(label)
+        hasher.combine(rect)
+        hasher.combine(outline)
+        hasher.combine(contours)
     }
 }
 
@@ -14448,20 +14959,34 @@ extension GraphTaxonomy: Equatable, Hashable {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public struct FfiConverterTypeGraphTaxonomy: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphTaxonomy {
+public struct FfiConverterTypeGraphRegion: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphRegion {
         return
-            try GraphTaxonomy(
-                deck: FfiConverterString.read(from: &buf), 
-                subject: FfiConverterString.read(from: &buf), 
-                topic: FfiConverterString.read(from: &buf)
+            try GraphRegion(
+                id: FfiConverterString.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                parent: FfiConverterOptionUInt32.read(from: &buf), 
+                color: FfiConverterUInt8.read(from: &buf), 
+                value: FfiConverterFloat.read(from: &buf), 
+                count: FfiConverterUInt32.read(from: &buf), 
+                label: FfiConverterSequenceFloat.read(from: &buf), 
+                rect: FfiConverterSequenceFloat.read(from: &buf), 
+                outline: FfiConverterSequenceSequenceFloat.read(from: &buf), 
+                contours: FfiConverterSequenceSequenceFloat.read(from: &buf)
         )
     }
 
-    public static func write(_ value: GraphTaxonomy, into buf: inout [UInt8]) {
-        FfiConverterString.write(value.deck, into: &buf)
-        FfiConverterString.write(value.subject, into: &buf)
-        FfiConverterString.write(value.topic, into: &buf)
+    public static func write(_ value: GraphRegion, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterOptionUInt32.write(value.parent, into: &buf)
+        FfiConverterUInt8.write(value.color, into: &buf)
+        FfiConverterFloat.write(value.value, into: &buf)
+        FfiConverterUInt32.write(value.count, into: &buf)
+        FfiConverterSequenceFloat.write(value.label, into: &buf)
+        FfiConverterSequenceFloat.write(value.rect, into: &buf)
+        FfiConverterSequenceSequenceFloat.write(value.outline, into: &buf)
+        FfiConverterSequenceSequenceFloat.write(value.contours, into: &buf)
     }
 }
 
@@ -14469,15 +14994,169 @@ public struct FfiConverterTypeGraphTaxonomy: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeGraphTaxonomy_lift(_ buf: RustBuffer) throws -> GraphTaxonomy {
-    return try FfiConverterTypeGraphTaxonomy.lift(buf)
+public func FfiConverterTypeGraphRegion_lift(_ buf: RustBuffer) throws -> GraphRegion {
+    return try FfiConverterTypeGraphRegion.lift(buf)
 }
 
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-public func FfiConverterTypeGraphTaxonomy_lower(_ value: GraphTaxonomy) -> RustBuffer {
-    return FfiConverterTypeGraphTaxonomy.lower(value)
+public func FfiConverterTypeGraphRegion_lower(_ value: GraphRegion) -> RustBuffer {
+    return FfiConverterTypeGraphRegion.lower(value)
+}
+
+
+/**
+ * Ergebnis der Analyse für die Meldung danach.
+ */
+public struct GraphSummary {
+    public var cards: UInt32
+    public var skills: UInt32
+    public var gaps: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(cards: UInt32, skills: UInt32, gaps: UInt32) {
+        self.cards = cards
+        self.skills = skills
+        self.gaps = gaps
+    }
+}
+
+#if compiler(>=6)
+extension GraphSummary: Sendable {}
+#endif
+
+
+extension GraphSummary: Equatable, Hashable {
+    public static func ==(lhs: GraphSummary, rhs: GraphSummary) -> Bool {
+        if lhs.cards != rhs.cards {
+            return false
+        }
+        if lhs.skills != rhs.skills {
+            return false
+        }
+        if lhs.gaps != rhs.gaps {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(cards)
+        hasher.combine(skills)
+        hasher.combine(gaps)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGraphSummary: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphSummary {
+        return
+            try GraphSummary(
+                cards: FfiConverterUInt32.read(from: &buf), 
+                skills: FfiConverterUInt32.read(from: &buf), 
+                gaps: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GraphSummary, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.cards, into: &buf)
+        FfiConverterUInt32.write(value.skills, into: &buf)
+        FfiConverterUInt32.write(value.gaps, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphSummary_lift(_ buf: RustBuffer) throws -> GraphSummary {
+    return try FfiConverterTypeGraphSummary.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphSummary_lower(_ value: GraphSummary) -> RustBuffer {
+    return FfiConverterTypeGraphSummary.lower(value)
+}
+
+
+/**
+ * Thema zur Auswahl beim Bearbeiten, `label` = „Fach › Thema“.
+ */
+public struct GraphTopicChoice {
+    public var id: String
+    public var label: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, label: String) {
+        self.id = id
+        self.label = label
+    }
+}
+
+#if compiler(>=6)
+extension GraphTopicChoice: Sendable {}
+#endif
+
+
+extension GraphTopicChoice: Equatable, Hashable {
+    public static func ==(lhs: GraphTopicChoice, rhs: GraphTopicChoice) -> Bool {
+        if lhs.id != rhs.id {
+            return false
+        }
+        if lhs.label != rhs.label {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(label)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGraphTopicChoice: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphTopicChoice {
+        return
+            try GraphTopicChoice(
+                id: FfiConverterString.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: GraphTopicChoice, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphTopicChoice_lift(_ buf: RustBuffer) throws -> GraphTopicChoice {
+    return try FfiConverterTypeGraphTopicChoice.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphTopicChoice_lower(_ value: GraphTopicChoice) -> RustBuffer {
+    return FfiConverterTypeGraphTopicChoice.lower(value)
 }
 
 
@@ -19567,88 +20246,6 @@ public func FfiConverterTypePageDetail_lift(_ buf: RustBuffer) throws -> PageDet
 #endif
 public func FfiConverterTypePageDetail_lower(_ value: PageDetail) -> RustBuffer {
     return FfiConverterTypePageDetail.lower(value)
-}
-
-
-/**
- * Kante des Wissensgraphen: `from` erwähnt den Titel von `to` (Regel der Rückverweise) bzw. ist
- * bei `child` deren Elternseite.
- */
-public struct PageLink {
-    public var from: String
-    public var to: String
-    public var child: Bool
-
-    // Default memberwise initializers are never public by default, so we
-    // declare one manually.
-    public init(from: String, to: String, child: Bool) {
-        self.from = from
-        self.to = to
-        self.child = child
-    }
-}
-
-#if compiler(>=6)
-extension PageLink: Sendable {}
-#endif
-
-
-extension PageLink: Equatable, Hashable {
-    public static func ==(lhs: PageLink, rhs: PageLink) -> Bool {
-        if lhs.from != rhs.from {
-            return false
-        }
-        if lhs.to != rhs.to {
-            return false
-        }
-        if lhs.child != rhs.child {
-            return false
-        }
-        return true
-    }
-
-    public func hash(into hasher: inout Hasher) {
-        hasher.combine(from)
-        hasher.combine(to)
-        hasher.combine(child)
-    }
-}
-
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public struct FfiConverterTypePageLink: FfiConverterRustBuffer {
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> PageLink {
-        return
-            try PageLink(
-                from: FfiConverterString.read(from: &buf), 
-                to: FfiConverterString.read(from: &buf), 
-                child: FfiConverterBool.read(from: &buf)
-        )
-    }
-
-    public static func write(_ value: PageLink, into buf: inout [UInt8]) {
-        FfiConverterString.write(value.from, into: &buf)
-        FfiConverterString.write(value.to, into: &buf)
-        FfiConverterBool.write(value.child, into: &buf)
-    }
-}
-
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypePageLink_lift(_ buf: RustBuffer) throws -> PageLink {
-    return try FfiConverterTypePageLink.lift(buf)
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-public func FfiConverterTypePageLink_lower(_ value: PageLink) -> RustBuffer {
-    return FfiConverterTypePageLink.lower(value)
 }
 
 
@@ -25707,6 +26304,197 @@ extension EmbeddingSetup: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * Lernstand eines Unterthemas bzw. Art einer Seite.
+ */
+
+public enum GraphKind {
+    
+    case gap
+    case discover
+    case building
+    case fragile
+    case mastered
+    case note
+    case heft
+}
+
+
+#if compiler(>=6)
+extension GraphKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGraphKind: FfiConverterRustBuffer {
+    typealias SwiftType = GraphKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .gap
+        
+        case 2: return .discover
+        
+        case 3: return .building
+        
+        case 4: return .fragile
+        
+        case 5: return .mastered
+        
+        case 6: return .note
+        
+        case 7: return .heft
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: GraphKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .gap:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .discover:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .building:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .fragile:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .mastered:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .note:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .heft:
+            writeInt(&buf, Int32(7))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphKind_lift(_ buf: RustBuffer) throws -> GraphKind {
+    return try FfiConverterTypeGraphKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphKind_lower(_ value: GraphKind) -> RustBuffer {
+    return FfiConverterTypeGraphKind.lower(value)
+}
+
+
+extension GraphKind: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum GraphLinkKind {
+    
+    /**
+     * `a` ist Voraussetzung für `b`.
+     */
+    case prereq
+    case bridge
+    /**
+     * Seite `a` erwähnt Seite `b`.
+     */
+    case mention
+}
+
+
+#if compiler(>=6)
+extension GraphLinkKind: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeGraphLinkKind: FfiConverterRustBuffer {
+    typealias SwiftType = GraphLinkKind
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> GraphLinkKind {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .prereq
+        
+        case 2: return .bridge
+        
+        case 3: return .mention
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: GraphLinkKind, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .prereq:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .bridge:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .mention:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphLinkKind_lift(_ buf: RustBuffer) throws -> GraphLinkKind {
+    return try FfiConverterTypeGraphLinkKind.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeGraphLinkKind_lower(_ value: GraphLinkKind) -> RustBuffer {
+    return FfiConverterTypeGraphLinkKind.lower(value)
+}
+
+
+extension GraphLinkKind: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * Eine einzelne Änderung an einem Heft. Mehrere davon gehen als ein Event hinein
  * ([`ImpalaCore::heft_apply`]). `page` ist immer die Heftseite, nicht das Heft.
  *
@@ -28340,6 +29128,30 @@ fileprivate struct FfiConverterOptionTypeDriveProgress: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeGraphListener: FfiConverterRustBuffer {
+    typealias SwiftType = GraphListener?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeGraphListener.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeGraphListener.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeSemanticSearch: FfiConverterRustBuffer {
     typealias SwiftType = SemanticSearch?
 
@@ -28620,6 +29432,30 @@ fileprivate struct FfiConverterOptionTypeFileData: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeFileData.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeGraphMap: FfiConverterRustBuffer {
+    typealias SwiftType = GraphMap?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeGraphMap.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeGraphMap.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -30047,23 +30883,23 @@ fileprivate struct FfiConverterSequenceTypeGradeInfo: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterSequenceTypeGraphCardInput: FfiConverterRustBuffer {
-    typealias SwiftType = [GraphCardInput]
+fileprivate struct FfiConverterSequenceTypeGraphEdge: FfiConverterRustBuffer {
+    typealias SwiftType = [GraphEdge]
 
-    public static func write(_ value: [GraphCardInput], into buf: inout [UInt8]) {
+    public static func write(_ value: [GraphEdge], into buf: inout [UInt8]) {
         let len = Int32(value.count)
         writeInt(&buf, len)
         for item in value {
-            FfiConverterTypeGraphCardInput.write(item, into: &buf)
+            FfiConverterTypeGraphEdge.write(item, into: &buf)
         }
     }
 
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GraphCardInput] {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GraphEdge] {
         let len: Int32 = try readInt(&buf)
-        var seq = [GraphCardInput]()
+        var seq = [GraphEdge]()
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
-            seq.append(try FfiConverterTypeGraphCardInput.read(from: &buf))
+            seq.append(try FfiConverterTypeGraphEdge.read(from: &buf))
         }
         return seq
     }
@@ -30072,23 +30908,73 @@ fileprivate struct FfiConverterSequenceTypeGraphCardInput: FfiConverterRustBuffe
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
-fileprivate struct FfiConverterSequenceTypeGraphTaxonomy: FfiConverterRustBuffer {
-    typealias SwiftType = [GraphTaxonomy]
+fileprivate struct FfiConverterSequenceTypeGraphNode: FfiConverterRustBuffer {
+    typealias SwiftType = [GraphNode]
 
-    public static func write(_ value: [GraphTaxonomy], into buf: inout [UInt8]) {
+    public static func write(_ value: [GraphNode], into buf: inout [UInt8]) {
         let len = Int32(value.count)
         writeInt(&buf, len)
         for item in value {
-            FfiConverterTypeGraphTaxonomy.write(item, into: &buf)
+            FfiConverterTypeGraphNode.write(item, into: &buf)
         }
     }
 
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GraphTaxonomy] {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GraphNode] {
         let len: Int32 = try readInt(&buf)
-        var seq = [GraphTaxonomy]()
+        var seq = [GraphNode]()
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
-            seq.append(try FfiConverterTypeGraphTaxonomy.read(from: &buf))
+            seq.append(try FfiConverterTypeGraphNode.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeGraphRegion: FfiConverterRustBuffer {
+    typealias SwiftType = [GraphRegion]
+
+    public static func write(_ value: [GraphRegion], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeGraphRegion.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GraphRegion] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [GraphRegion]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeGraphRegion.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeGraphTopicChoice: FfiConverterRustBuffer {
+    typealias SwiftType = [GraphTopicChoice]
+
+    public static func write(_ value: [GraphTopicChoice], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeGraphTopicChoice.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [GraphTopicChoice] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [GraphTopicChoice]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeGraphTopicChoice.read(from: &buf))
         }
         return seq
     }
@@ -30664,31 +31550,6 @@ fileprivate struct FfiConverterSequenceTypeMdInlineRun: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeMdInlineRun.read(from: &buf))
-        }
-        return seq
-    }
-}
-
-#if swift(>=5.8)
-@_documentation(visibility: private)
-#endif
-fileprivate struct FfiConverterSequenceTypePageLink: FfiConverterRustBuffer {
-    typealias SwiftType = [PageLink]
-
-    public static func write(_ value: [PageLink], into buf: inout [UInt8]) {
-        let len = Int32(value.count)
-        writeInt(&buf, len)
-        for item in value {
-            FfiConverterTypePageLink.write(item, into: &buf)
-        }
-    }
-
-    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [PageLink] {
-        let len: Int32 = try readInt(&buf)
-        var seq = [PageLink]()
-        seq.reserveCapacity(Int(len))
-        for _ in 0 ..< len {
-            seq.append(try FfiConverterTypePageLink.read(from: &buf))
         }
         return seq
     }
@@ -31991,91 +32852,6 @@ public func gradeTier(grade: Double) -> UInt8  {
     )
 })
 }
-public func graphApplyGroup(subject: String, topic: String, cards: [GraphCardInput], rawLlm: String, oldJson: String?, usedIds: [String])throws  -> GraphGroupResult  {
-    return try  FfiConverterTypeGraphGroupResult_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
-    uniffi_impala_ffi_fn_func_graph_apply_group(
-        FfiConverterString.lower(subject),
-        FfiConverterString.lower(topic),
-        FfiConverterSequenceTypeGraphCardInput.lower(cards),
-        FfiConverterString.lower(rawLlm),
-        FfiConverterOptionString.lower(oldJson),
-        FfiConverterSequenceString.lower(usedIds),$0
-    )
-})
-}
-public func graphFallbackTaxonomy(deck: String) -> GraphTaxonomy  {
-    return try!  FfiConverterTypeGraphTaxonomy_lift(try! rustCall() {
-    uniffi_impala_ffi_fn_func_graph_fallback_taxonomy(
-        FfiConverterString.lower(deck),$0
-    )
-})
-}
-public func graphFinalize(subjects: [String], draftsJsonList: [String], oldJson: String?, updated: String, model: String, fingerprint: String)throws  -> String  {
-    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
-    uniffi_impala_ffi_fn_func_graph_finalize(
-        FfiConverterSequenceString.lower(subjects),
-        FfiConverterSequenceString.lower(draftsJsonList),
-        FfiConverterOptionString.lower(oldJson),
-        FfiConverterString.lower(updated),
-        FfiConverterString.lower(model),
-        FfiConverterString.lower(fingerprint),$0
-    )
-})
-}
-public func graphFingerprint(cards: [GraphCardInput], includeBack: Bool) -> String  {
-    return try!  FfiConverterString.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_func_graph_fingerprint(
-        FfiConverterSequenceTypeGraphCardInput.lower(cards),
-        FfiConverterBool.lower(includeBack),$0
-    )
-})
-}
-public func graphGroupPrompt(subject: String, topic: String, cards: [GraphCardInput]) -> GraphPromptSpec  {
-    return try!  FfiConverterTypeGraphPromptSpec_lift(try! rustCall() {
-    uniffi_impala_ffi_fn_func_graph_group_prompt(
-        FfiConverterString.lower(subject),
-        FfiConverterString.lower(topic),
-        FfiConverterSequenceTypeGraphCardInput.lower(cards),$0
-    )
-})
-}
-public func graphHash(text: String) -> String  {
-    return try!  FfiConverterString.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_func_graph_hash(
-        FfiConverterString.lower(text),$0
-    )
-})
-}
-public func graphParseSynth(raw: String)throws  -> GraphSynthQuestion  {
-    return try  FfiConverterTypeGraphSynthQuestion_lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
-    uniffi_impala_ffi_fn_func_graph_parse_synth(
-        FfiConverterString.lower(raw),$0
-    )
-})
-}
-public func graphParseTaxonomy(raw: String, decks: [String]) -> [GraphTaxonomy]  {
-    return try!  FfiConverterSequenceTypeGraphTaxonomy.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_func_graph_parse_taxonomy(
-        FfiConverterString.lower(raw),
-        FfiConverterSequenceString.lower(decks),$0
-    )
-})
-}
-public func graphSynthPrompt(skillA: String, skillB: String) -> GraphPromptSpec  {
-    return try!  FfiConverterTypeGraphPromptSpec_lift(try! rustCall() {
-    uniffi_impala_ffi_fn_func_graph_synth_prompt(
-        FfiConverterString.lower(skillA),
-        FfiConverterString.lower(skillB),$0
-    )
-})
-}
-public func graphTaxonomyPrompt(cards: [GraphCardInput]) -> GraphPromptSpec  {
-    return try!  FfiConverterTypeGraphPromptSpec_lift(try! rustCall() {
-    uniffi_impala_ffi_fn_func_graph_taxonomy_prompt(
-        FfiConverterSequenceTypeGraphCardInput.lower(cards),$0
-    )
-})
-}
 /**
  * „Gute Nacht“ / „Guten Morgen“ / „Guten Tag“ / „Guten Abend“ nach Stunde der Ortszeit.
  */
@@ -33056,36 +33832,6 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_grade_tier() != 15175) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_func_graph_apply_group() != 37380) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_func_graph_fallback_taxonomy() != 13839) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_func_graph_finalize() != 27913) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_func_graph_fingerprint() != 50688) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_func_graph_group_prompt() != 30918) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_func_graph_hash() != 36007) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_func_graph_parse_synth() != 36796) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_func_graph_parse_taxonomy() != 18114) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_func_graph_synth_prompt() != 50516) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_func_graph_taxonomy_prompt() != 4601) {
-        return InitializationResult.apiChecksumMismatch
-    }
     if (uniffi_impala_ffi_checksum_func_greeting() != 33026) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -33317,6 +34063,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_ws_ping_message() != 58841) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_aiassistant_analyse_graph() != 31369) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_aiassistant_cancel() != 4076) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -33324,6 +34073,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_aiassistant_forget_chat_state() != 62837) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_aiassistant_graph_question() != 58536) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_aiassistant_is_running() != 8208) {
@@ -33447,6 +34199,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_drivetokens_token_expired() != 14649) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_graphlistener_on_status() != 19413) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_hefterasegesture_erase_at() != 54452) {
@@ -33654,6 +34409,18 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_grades_by_subject() != 38907) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_graph_is_stale() != 24023) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_graph_link() != 37591) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_graph_save_skill() != 5572) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_graph_topics() != 22138) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_add_background_page() != 12701) {
@@ -33905,7 +34672,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_page_history() != 42129) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_page_links() != 31208) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_page_map() != 51017) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_page_path_label() != 56669) {
@@ -34055,6 +34822,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_study_queue() != 20418) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_topic_map() != 60415) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_trash_card() != 5817) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -34198,6 +34968,7 @@ private let initializationResult: InitializationResult = {
     uniffiCallbackInitDownloadListener()
     uniffiCallbackInitDriveProgress()
     uniffiCallbackInitDriveTokens()
+    uniffiCallbackInitGraphListener()
     uniffiCallbackInitSyncListener()
     uniffiCallbackInitTextEmbedder()
     return InitializationResult.ok

@@ -53,7 +53,10 @@ impl Rect {
     }
 
     fn overlaps(&self, o: &Rect, gap: f32) -> bool {
-        self.x < o.x + o.w + gap && o.x < self.x + self.w + gap && self.y < o.y + o.h + gap && o.y < self.y + self.h + gap
+        self.x < o.x + o.w + gap
+            && o.x < self.x + self.w + gap
+            && self.y < o.y + o.h + gap
+            && o.y < self.y + self.h + gap
     }
 
     fn moved(self, (dx, dy): (f32, f32)) -> Rect {
@@ -106,7 +109,8 @@ pub fn arrange(mut islands: Vec<Island>, links: &[Link]) -> Map {
     let mut area_rects: Vec<Vec<Rect>> = Vec::with_capacity(islands.len());
     for (i, island) in islands.iter_mut().enumerate() {
         let sizes: Vec<_> = island.areas.iter_mut().map(place_nodes).collect();
-        let near: Vec<_> = pairs.iter().filter(|(a, b)| a.0 == i && b.0 == i && a.1 != b.1).map(|(a, b)| (a.1, b.1)).collect();
+        let near: Vec<_> =
+            pairs.iter().filter(|(a, b)| a.0 == i && b.0 == i && a.1 != b.1).map(|(a, b)| (a.1, b.1)).collect();
         area_rects.push(pack(&sizes, AREA_GAP, &near));
     }
     let bounds: Vec<Rect> = area_rects.iter().map(|r| Rect::around(r)).collect();
@@ -117,8 +121,7 @@ pub fn arrange(mut islands: Vec<Island>, links: &[Link]) -> Map {
 
     let mut map = Map { size: [round(world.w + 2.0 * SEA), round(world.h + 2.0 * SEA)], ..Map::default() };
     for (i, island) in islands.into_iter().enumerate() {
-        let shift =
-            (slots[i].x - bounds[i].x - world.x + SEA, slots[i].y + ISLAND_HEAD - bounds[i].y - world.y + SEA);
+        let shift = (slots[i].x - bounds[i].x - world.x + SEA, slots[i].y + ISLAND_HEAD - bounds[i].y - world.y + SEA);
         let rects: Vec<Rect> = area_rects[i].iter().map(|r| r.moved(shift)).collect();
         add_island(&mut map, island, &rects);
     }
@@ -238,7 +241,8 @@ fn pack(sizes: &[(f32, f32)], gap: f32, near: &[(usize, usize)]) -> Vec<Rect> {
     for i in order {
         let (w, h) = sizes[i];
         let middle = done.first().map_or((0.0, 0.0), Rect::center);
-        let friends: Vec<(f32, f32)> = friends[i].iter().filter_map(|&f| placed[f].as_ref().map(Rect::center)).collect();
+        let friends: Vec<(f32, f32)> =
+            friends[i].iter().filter_map(|&f| placed[f].as_ref().map(Rect::center)).collect();
         let all = Rect::around(&done);
         // Die Karte soll klein und im Breitformat bleiben; dann zählt die Nähe zur Mitte und zu Verbundenen.
         let cost = |r: &Rect| {
@@ -301,7 +305,8 @@ mod tests {
 
     #[test]
     fn nichts_ueberlappt() {
-        let sizes: Vec<_> = (0..60u32).map(|i| (120.0 + (hash(&i.to_string()) % 400) as f32, 90.0 + (i * 37 % 300) as f32)).collect();
+        let sizes: Vec<_> =
+            (0..60u32).map(|i| (120.0 + (hash(&i.to_string()) % 400) as f32, 90.0 + (i * 37 % 300) as f32)).collect();
         let rects = pack(&sizes, 20.0, &[(0, 5), (3, 5)]);
         assert_eq!(rects.len(), sizes.len());
         for (i, a) in rects.iter().enumerate() {

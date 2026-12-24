@@ -49,7 +49,8 @@ pub fn page_map(state: &State) -> Option<Map> {
             single.push(root);
             continue;
         }
-        let (folders, leaves): (Vec<usize>, Vec<usize>) = children[root].iter().partition(|&&c| !children[c].is_empty());
+        let (folders, leaves): (Vec<usize>, Vec<usize>) =
+            children[root].iter().partition(|&&c| !children[c].is_empty());
         let mut areas = vec![area(Some(root), format!("{}:", pages[root].id()), String::new(), leaves)];
         for f in folders {
             areas.push(area(Some(f), pages[f].id().to_owned(), title(pages[f]), below(f, &children)));

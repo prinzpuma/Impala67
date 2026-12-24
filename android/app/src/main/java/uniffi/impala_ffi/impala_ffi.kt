@@ -705,6 +705,9 @@ internal interface UniffiCallbackInterfaceDriveTokensMethod1 : com.sun.jna.Callb
 internal interface UniffiCallbackInterfaceDriveTokensMethod2 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
 }
+internal interface UniffiCallbackInterfaceGraphListenerMethod0 : com.sun.jna.Callback {
+    fun callback(`uniffiHandle`: Long,`title`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
+}
 internal interface UniffiCallbackInterfaceSyncListenerMethod0 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`label`: RustBuffer.ByValue,`current`: Long,`total`: Long,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
 }
@@ -862,6 +865,22 @@ internal open class UniffiVTableCallbackInterfaceDriveTokens(
     }
 
 }
+@Structure.FieldOrder("onStatus", "uniffiFree")
+internal open class UniffiVTableCallbackInterfaceGraphListener(
+    @JvmField internal var `onStatus`: UniffiCallbackInterfaceGraphListenerMethod0? = null,
+    @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+) : Structure() {
+    class UniffiByValue(
+        `onStatus`: UniffiCallbackInterfaceGraphListenerMethod0? = null,
+        `uniffiFree`: UniffiCallbackInterfaceFree? = null,
+    ): UniffiVTableCallbackInterfaceGraphListener(`onStatus`,`uniffiFree`,), Structure.ByValue
+
+   internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceGraphListener) {
+        `onStatus` = other.`onStatus`
+        `uniffiFree` = other.`uniffiFree`
+    }
+
+}
 @Structure.FieldOrder("onProgress", "onSyncNeeded", "uniffiFree")
 internal open class UniffiVTableCallbackInterfaceSyncListener(
     @JvmField internal var `onProgress`: UniffiCallbackInterfaceSyncListenerMethod0? = null,
@@ -903,7 +922,6 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
     }
 
 }
-
 
 
 
@@ -1959,26 +1977,6 @@ fun uniffi_impala_ffi_checksum_func_generate_sync_key(
 ): Short
 fun uniffi_impala_ffi_checksum_func_grade_tier(
 ): Short
-fun uniffi_impala_ffi_checksum_func_graph_apply_group(
-): Short
-fun uniffi_impala_ffi_checksum_func_graph_fallback_taxonomy(
-): Short
-fun uniffi_impala_ffi_checksum_func_graph_finalize(
-): Short
-fun uniffi_impala_ffi_checksum_func_graph_fingerprint(
-): Short
-fun uniffi_impala_ffi_checksum_func_graph_group_prompt(
-): Short
-fun uniffi_impala_ffi_checksum_func_graph_hash(
-): Short
-fun uniffi_impala_ffi_checksum_func_graph_parse_synth(
-): Short
-fun uniffi_impala_ffi_checksum_func_graph_parse_taxonomy(
-): Short
-fun uniffi_impala_ffi_checksum_func_graph_synth_prompt(
-): Short
-fun uniffi_impala_ffi_checksum_func_graph_taxonomy_prompt(
-): Short
 fun uniffi_impala_ffi_checksum_func_greeting(
 ): Short
 fun uniffi_impala_ffi_checksum_func_heft_build_pdf(
@@ -2133,11 +2131,15 @@ fun uniffi_impala_ffi_checksum_func_ws_ping_interval_ms(
 ): Short
 fun uniffi_impala_ffi_checksum_func_ws_ping_message(
 ): Short
+fun uniffi_impala_ffi_checksum_method_aiassistant_analyse_graph(
+): Short
 fun uniffi_impala_ffi_checksum_method_aiassistant_cancel(
 ): Short
 fun uniffi_impala_ffi_checksum_method_aiassistant_complete(
 ): Short
 fun uniffi_impala_ffi_checksum_method_aiassistant_forget_chat_state(
+): Short
+fun uniffi_impala_ffi_checksum_method_aiassistant_graph_question(
 ): Short
 fun uniffi_impala_ffi_checksum_method_aiassistant_is_running(
 ): Short
@@ -2220,6 +2222,8 @@ fun uniffi_impala_ffi_checksum_method_drivetokens_access_token(
 fun uniffi_impala_ffi_checksum_method_drivetokens_renew_token(
 ): Short
 fun uniffi_impala_ffi_checksum_method_drivetokens_token_expired(
+): Short
+fun uniffi_impala_ffi_checksum_method_graphlistener_on_status(
 ): Short
 fun uniffi_impala_ffi_checksum_method_hefterasegesture_erase_at(
 ): Short
@@ -2358,6 +2362,14 @@ fun uniffi_impala_ffi_checksum_method_impalacore_find_page_by_title(
 fun uniffi_impala_ffi_checksum_method_impalacore_grades(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_grades_by_subject(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_graph_is_stale(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_graph_link(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_graph_save_skill(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_graph_topics(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_add_background_page(
 ): Short
@@ -2525,7 +2537,7 @@ fun uniffi_impala_ffi_checksum_method_impalacore_page_db(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_page_history(
 ): Short
-fun uniffi_impala_ffi_checksum_method_impalacore_page_links(
+fun uniffi_impala_ffi_checksum_method_impalacore_page_map(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_page_path_label(
 ): Short
@@ -2624,6 +2636,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_stored_settings(
 fun uniffi_impala_ffi_checksum_method_impalacore_study_more(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_study_queue(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_topic_map(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_trash_card(
 ): Short
@@ -2760,6 +2774,7 @@ internal interface UniffiLib : Library {
             uniffiCallbackInterfaceDownloadListener.register(lib)
             uniffiCallbackInterfaceDriveProgress.register(lib)
             uniffiCallbackInterfaceDriveTokens.register(lib)
+            uniffiCallbackInterfaceGraphListener.register(lib)
             uniffiCallbackInterfaceSyncListener.register(lib)
             uniffiCallbackInterfaceTextEmbedder.register(lib)
             // Loading of library with integrity check done.
@@ -2779,12 +2794,16 @@ fun uniffi_impala_ffi_fn_free_aiassistant(`ptr`: Pointer,uniffi_out_err: UniffiR
 ): Unit
 fun uniffi_impala_ffi_fn_constructor_aiassistant_new(`core`: Pointer,`options`: RustBuffer.ByValue,`platform`: RustBuffer.ByValue,`search`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
+fun uniffi_impala_ffi_fn_method_aiassistant_analyse_graph(`ptr`: Pointer,`listener`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_aiassistant_cancel(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 fun uniffi_impala_ffi_fn_method_aiassistant_complete(`ptr`: Pointer,`prompt`: RustBuffer.ByValue,`system`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_aiassistant_forget_chat_state(`ptr`: Pointer,`chatId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+fun uniffi_impala_ffi_fn_method_aiassistant_graph_question(`ptr`: Pointer,`skillA`: RustBuffer.ByValue,`skillB`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_aiassistant_is_running(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_impala_ffi_fn_method_aiassistant_refine(`ptr`: Pointer,`historyJson`: RustBuffer.ByValue,`instruction`: RustBuffer.ByValue,`utcOffsetMinutes`: Int,`listener`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -2926,6 +2945,14 @@ fun uniffi_impala_ffi_fn_method_drivetokens_access_token(`ptr`: Pointer,uniffi_o
 fun uniffi_impala_ffi_fn_method_drivetokens_renew_token(`ptr`: Pointer,`rejected`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_drivetokens_token_expired(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_impala_ffi_fn_clone_graphlistener(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Pointer
+fun uniffi_impala_ffi_fn_free_graphlistener(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Unit
+fun uniffi_impala_ffi_fn_init_callback_vtable_graphlistener(`vtable`: UniffiVTableCallbackInterfaceGraphListener,
+): Unit
+fun uniffi_impala_ffi_fn_method_graphlistener_on_status(`ptr`: Pointer,`title`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 fun uniffi_impala_ffi_fn_clone_hefterasegesture(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
@@ -3078,6 +3105,14 @@ fun uniffi_impala_ffi_fn_method_impalacore_find_page_by_title(`ptr`: Pointer,`ti
 fun uniffi_impala_ffi_fn_method_impalacore_grades(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_grades_by_subject(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_graph_is_stale(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_impala_ffi_fn_method_impalacore_graph_link(`ptr`: Pointer,`from`: RustBuffer.ByValue,`to`: RustBuffer.ByValue,`prereq`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_impala_ffi_fn_method_impalacore_graph_save_skill(`ptr`: Pointer,`id`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,`topicId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
+fun uniffi_impala_ffi_fn_method_impalacore_graph_topics(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_heft_add_background_page(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`at`: RustBuffer.ByValue,`bytes`: RustBuffer.ByValue,`mime`: RustBuffer.ByValue,`width`: Double,`height`: Double,`ocr`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3245,7 +3280,7 @@ fun uniffi_impala_ffi_fn_method_impalacore_page_db(`ptr`: Pointer,`id`: RustBuff
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_page_history(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_method_impalacore_page_links(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+fun uniffi_impala_ffi_fn_method_impalacore_page_map(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_page_path_label(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3344,6 +3379,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_stored_settings(`ptr`: Pointer,uniffi
 fun uniffi_impala_ffi_fn_method_impalacore_study_more(`ptr`: Pointer,`deck`: RustBuffer.ByValue,`utcOffsetMinutes`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_study_queue(`ptr`: Pointer,`deck`: RustBuffer.ByValue,`utcOffsetMinutes`: Int,`mix`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_topic_map(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_trash_card(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -3533,26 +3570,6 @@ fun uniffi_impala_ffi_fn_func_generate_sync_key(uniffi_out_err: UniffiRustCallSt
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_grade_tier(`grade`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
-fun uniffi_impala_ffi_fn_func_graph_apply_group(`subject`: RustBuffer.ByValue,`topic`: RustBuffer.ByValue,`cards`: RustBuffer.ByValue,`rawLlm`: RustBuffer.ByValue,`oldJson`: RustBuffer.ByValue,`usedIds`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_func_graph_fallback_taxonomy(`deck`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_func_graph_finalize(`subjects`: RustBuffer.ByValue,`draftsJsonList`: RustBuffer.ByValue,`oldJson`: RustBuffer.ByValue,`updated`: RustBuffer.ByValue,`model`: RustBuffer.ByValue,`fingerprint`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_func_graph_fingerprint(`cards`: RustBuffer.ByValue,`includeBack`: Byte,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_func_graph_group_prompt(`subject`: RustBuffer.ByValue,`topic`: RustBuffer.ByValue,`cards`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_func_graph_hash(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_func_graph_parse_synth(`raw`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_func_graph_parse_taxonomy(`raw`: RustBuffer.ByValue,`decks`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_func_graph_synth_prompt(`skillA`: RustBuffer.ByValue,`skillB`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_func_graph_taxonomy_prompt(`cards`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_greeting(`hour`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_build_pdf(`pages`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3971,36 +3988,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_grade_tier() != 15175.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_func_graph_apply_group() != 37380.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_func_graph_fallback_taxonomy() != 13839.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_func_graph_finalize() != 27913.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_func_graph_fingerprint() != 50688.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_func_graph_group_prompt() != 30918.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_func_graph_hash() != 36007.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_func_graph_parse_synth() != 36796.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_func_graph_parse_taxonomy() != 18114.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_func_graph_synth_prompt() != 50516.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_func_graph_taxonomy_prompt() != 4601.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_impala_ffi_checksum_func_greeting() != 33026.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4232,6 +4219,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_ws_ping_message() != 58841.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_method_aiassistant_analyse_graph() != 31369.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_method_aiassistant_cancel() != 4076.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4239,6 +4229,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_aiassistant_forget_chat_state() != 62837.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_aiassistant_graph_question() != 58536.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_aiassistant_is_running() != 8208.toShort()) {
@@ -4362,6 +4355,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_drivetokens_token_expired() != 14649.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_graphlistener_on_status() != 19413.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_hefterasegesture_erase_at() != 54452.toShort()) {
@@ -4569,6 +4565,18 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_grades_by_subject() != 38907.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_graph_is_stale() != 24023.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_graph_link() != 37591.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_graph_save_skill() != 5572.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_graph_topics() != 22138.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_add_background_page() != 12701.toShort()) {
@@ -4820,7 +4828,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_page_history() != 42129.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_page_links() != 31208.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_page_map() != 51017.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_page_path_label() != 56669.toShort()) {
@@ -4968,6 +4976,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_study_queue() != 20418.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_topic_map() != 60415.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_trash_card() != 5817.toShort()) {
@@ -5667,6 +5678,12 @@ public object FfiConverterByteArray: FfiConverterRustBuffer<ByteArray> {
 public interface AiAssistantInterface {
     
     /**
+     * Alle Karten per KI in Fächer, Themen und Unterthemen ordnen und speichern (ohne Embeddings).
+     * Blockiert (Netz): aus einem Hintergrund-Thread rufen.
+     */
+    fun `analyseGraph`(`listener`: GraphListener?): GraphSummary
+    
+    /**
      * Bricht den laufenden Lauf ab (`Aborted`); eine offene Rückfrage beantwortet die Plattform mit `None`.
      */
     fun `cancel`()
@@ -5681,6 +5698,11 @@ public interface AiAssistantInterface {
      * Zusammenfassung und freigeschaltete Werkzeuge eines Chats vergessen (neuer Gesprächsstand).
      */
     fun `forgetChatState`(`chatId`: kotlin.String)
+    
+    /**
+     * Frage, die zwei Unterthemen verbindet. Blockiert (Netz).
+     */
+    fun `graphQuestion`(`skillA`: kotlin.String, `skillB`: kotlin.String): GraphQuestion
     
     /**
      * Läuft gerade ein Lauf?
@@ -5808,6 +5830,23 @@ open class AiAssistant: Disposable, AutoCloseable, AiAssistantInterface
 
     
     /**
+     * Alle Karten per KI in Fächer, Themen und Unterthemen ordnen und speichern (ohne Embeddings).
+     * Blockiert (Netz): aus einem Hintergrund-Thread rufen.
+     */
+    @Throws(AiFailure::class)override fun `analyseGraph`(`listener`: GraphListener?): GraphSummary {
+            return FfiConverterTypeGraphSummary.lift(
+    callWithPointer {
+    uniffiRustCallWithError(AiFailure) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_aiassistant_analyse_graph(
+        it, FfiConverterOptionalTypeGraphListener.lower(`listener`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Bricht den laufenden Lauf ab (`Aborted`); eine offene Rückfrage beantwortet die Plattform mit `None`.
      */override fun `cancel`()
         = 
@@ -5849,6 +5888,22 @@ open class AiAssistant: Disposable, AutoCloseable, AiAssistantInterface
 }
     }
     
+    
+
+    
+    /**
+     * Frage, die zwei Unterthemen verbindet. Blockiert (Netz).
+     */
+    @Throws(AiFailure::class)override fun `graphQuestion`(`skillA`: kotlin.String, `skillB`: kotlin.String): GraphQuestion {
+            return FfiConverterTypeGraphQuestion.lift(
+    callWithPointer {
+    uniffiRustCallWithError(AiFailure) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_aiassistant_graph_question(
+        it, FfiConverterString.lower(`skillA`),FfiConverterString.lower(`skillB`),_status)
+}
+    }
+    )
+    }
     
 
     
@@ -9491,6 +9546,283 @@ public object FfiConverterTypeDriveTokens: FfiConverter<DriveTokens, Pointer> {
 //
 
 
+/**
+ * Fortschritt der Analyse; kommt auf dem Thread von `analyse_graph`.
+ */
+public interface GraphListener {
+    
+    fun `onStatus`(`title`: kotlin.String, `text`: kotlin.String)
+    
+    companion object
+}
+
+/**
+ * Fortschritt der Analyse; kommt auf dem Thread von `analyse_graph`.
+ */
+open class GraphListenerImpl: Disposable, AutoCloseable, GraphListener
+{
+
+    constructor(pointer: Pointer) {
+        this.pointer = pointer
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    /**
+     * This constructor can be used to instantiate a fake object. Only used for tests. Any
+     * attempt to actually use an object constructed this way will fail as there is no
+     * connected Rust object.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    constructor(noPointer: NoPointer) {
+        this.pointer = null
+        this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
+    }
+
+    protected val pointer: Pointer?
+    protected val cleanable: UniffiCleaner.Cleanable
+
+    private val wasDestroyed = AtomicBoolean(false)
+    private val callCounter = AtomicLong(1)
+
+    override fun destroy() {
+        // Only allow a single call to this method.
+        // TODO: maybe we should log a warning if called more than once?
+        if (this.wasDestroyed.compareAndSet(false, true)) {
+            // This decrement always matches the initial count of 1 given at creation time.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    @Synchronized
+    override fun close() {
+        this.destroy()
+    }
+
+    internal inline fun <R> callWithPointer(block: (ptr: Pointer) -> R): R {
+        // Check and increment the call counter, to keep the object alive.
+        // This needs a compare-and-set retry loop in case of concurrent updates.
+        do {
+            val c = this.callCounter.get()
+            if (c == 0L) {
+                throw IllegalStateException("${this.javaClass.simpleName} object has already been destroyed")
+            }
+            if (c == Long.MAX_VALUE) {
+                throw IllegalStateException("${this.javaClass.simpleName} call counter would overflow")
+            }
+        } while (! this.callCounter.compareAndSet(c, c + 1L))
+        // Now we can safely do the method call without the pointer being freed concurrently.
+        try {
+            return block(this.uniffiClonePointer())
+        } finally {
+            // This decrement always matches the increment we performed above.
+            if (this.callCounter.decrementAndGet() == 0L) {
+                cleanable.clean()
+            }
+        }
+    }
+
+    // Use a static inner class instead of a closure so as not to accidentally
+    // capture `this` as part of the cleanable's action.
+    private class UniffiCleanAction(private val pointer: Pointer?) : Runnable {
+        override fun run() {
+            pointer?.let { ptr ->
+                uniffiRustCall { status ->
+                    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_free_graphlistener(ptr, status)
+                }
+            }
+        }
+    }
+
+    fun uniffiClonePointer(): Pointer {
+        return uniffiRustCall() { status ->
+            UniffiLib.INSTANCE.uniffi_impala_ffi_fn_clone_graphlistener(pointer!!, status)
+        }
+    }
+
+    override fun `onStatus`(`title`: kotlin.String, `text`: kotlin.String)
+        = 
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_graphlistener_on_status(
+        it, FfiConverterString.lower(`title`),FfiConverterString.lower(`text`),_status)
+}
+    }
+    
+    
+
+    
+
+    
+    
+    companion object
+    
+}
+
+
+// Put the implementation in an object so we don't pollute the top-level namespace
+internal object uniffiCallbackInterfaceGraphListener {
+    internal object `onStatus`: UniffiCallbackInterfaceGraphListenerMethod0 {
+        override fun callback(`uniffiHandle`: Long,`title`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,) {
+            val uniffiObj = FfiConverterTypeGraphListener.handleMap.get(uniffiHandle)
+            val makeCall = { ->
+                uniffiObj.`onStatus`(
+                    FfiConverterString.lift(`title`),
+                    FfiConverterString.lift(`text`),
+                )
+            }
+            val writeReturn = { _: Unit -> Unit }
+            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
+        }
+    }
+
+    internal object uniffiFree: UniffiCallbackInterfaceFree {
+        override fun callback(handle: Long) {
+            FfiConverterTypeGraphListener.handleMap.remove(handle)
+        }
+    }
+
+    internal var vtable = UniffiVTableCallbackInterfaceGraphListener.UniffiByValue(
+        `onStatus`,
+        uniffiFree,
+    )
+
+    // Registers the foreign callback with the Rust side.
+    // This method is generated for each callback interface.
+    internal fun register(lib: UniffiLib) {
+        lib.uniffi_impala_ffi_fn_init_callback_vtable_graphlistener(vtable)
+    }
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGraphListener: FfiConverter<GraphListener, Pointer> {
+    internal val handleMap = UniffiHandleMap<GraphListener>()
+
+    override fun lower(value: GraphListener): Pointer {
+        return Pointer(handleMap.insert(value))
+    }
+
+    override fun lift(value: Pointer): GraphListener {
+        return GraphListenerImpl(value)
+    }
+
+    override fun read(buf: ByteBuffer): GraphListener {
+        // The Rust code always writes pointers as 8 bytes, and will
+        // fail to compile if they don't fit.
+        return lift(Pointer(buf.getLong()))
+    }
+
+    override fun allocationSize(value: GraphListener) = 8UL
+
+    override fun write(value: GraphListener, buf: ByteBuffer) {
+        // The Rust code always expects pointers written as 8 bytes,
+        // and will fail to compile if they don't fit.
+        buf.putLong(Pointer.nativeValue(lower(value)))
+    }
+}
+
+
+// This template implements a class for working with a Rust struct via a Pointer/Arc<T>
+// to the live Rust struct on the other side of the FFI.
+//
+// Each instance implements core operations for working with the Rust `Arc<T>` and the
+// Kotlin Pointer to work with the live Rust struct on the other side of the FFI.
+//
+// There's some subtlety here, because we have to be careful not to operate on a Rust
+// struct after it has been dropped, and because we must expose a public API for freeing
+// theq Kotlin wrapper object in lieu of reliable finalizers. The core requirements are:
+//
+//   * Each instance holds an opaque pointer to the underlying Rust struct.
+//     Method calls need to read this pointer from the object's state and pass it in to
+//     the Rust FFI.
+//
+//   * When an instance is no longer needed, its pointer should be passed to a
+//     special destructor function provided by the Rust FFI, which will drop the
+//     underlying Rust struct.
+//
+//   * Given an instance, calling code is expected to call the special
+//     `destroy` method in order to free it after use, either by calling it explicitly
+//     or by using a higher-level helper like the `use` method. Failing to do so risks
+//     leaking the underlying Rust struct.
+//
+//   * We can't assume that calling code will do the right thing, and must be prepared
+//     to handle Kotlin method calls executing concurrently with or even after a call to
+//     `destroy`, and to handle multiple (possibly concurrent!) calls to `destroy`.
+//
+//   * We must never allow Rust code to operate on the underlying Rust struct after
+//     the destructor has been called, and must never call the destructor more than once.
+//     Doing so may trigger memory unsafety.
+//
+//   * To mitigate many of the risks of leaking memory and use-after-free unsafety, a `Cleaner`
+//     is implemented to call the destructor when the Kotlin object becomes unreachable.
+//     This is done in a background thread. This is not a panacea, and client code should be aware that
+//      1. the thread may starve if some there are objects that have poorly performing
+//     `drop` methods or do significant work in their `drop` methods.
+//      2. the thread is shared across the whole library. This can be tuned by using `android_cleaner = true`,
+//         or `android = true` in the [`kotlin` section of the `uniffi.toml` file](https://mozilla.github.io/uniffi-rs/kotlin/configuration.html).
+//
+// If we try to implement this with mutual exclusion on access to the pointer, there is the
+// possibility of a race between a method call and a concurrent call to `destroy`:
+//
+//    * Thread A starts a method call, reads the value of the pointer, but is interrupted
+//      before it can pass the pointer over the FFI to Rust.
+//    * Thread B calls `destroy` and frees the underlying Rust struct.
+//    * Thread A resumes, passing the already-read pointer value to Rust and triggering
+//      a use-after-free.
+//
+// One possible solution would be to use a `ReadWriteLock`, with each method call taking
+// a read lock (and thus allowed to run concurrently) and the special `destroy` method
+// taking a write lock (and thus blocking on live method calls). However, we aim not to
+// generate methods with any hidden blocking semantics, and a `destroy` method that might
+// block if called incorrectly seems to meet that bar.
+//
+// So, we achieve our goals by giving each instance an associated `AtomicLong` counter to track
+// the number of in-flight method calls, and an `AtomicBoolean` flag to indicate whether `destroy`
+// has been called. These are updated according to the following rules:
+//
+//    * The initial value of the counter is 1, indicating a live object with no in-flight calls.
+//      The initial value for the flag is false.
+//
+//    * At the start of each method call, we atomically check the counter.
+//      If it is 0 then the underlying Rust struct has already been destroyed and the call is aborted.
+//      If it is nonzero them we atomically increment it by 1 and proceed with the method call.
+//
+//    * At the end of each method call, we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+//    * When `destroy` is called, we atomically flip the flag from false to true.
+//      If the flag was already true we silently fail.
+//      Otherwise we atomically decrement and check the counter.
+//      If it has reached zero then we destroy the underlying Rust struct.
+//
+// Astute readers may observe that this all sounds very similar to the way that Rust's `Arc<T>` works,
+// and indeed it is, with the addition of a flag to guard against multiple calls to `destroy`.
+//
+// The overall effect is that the underlying Rust struct is destroyed only when `destroy` has been
+// called *and* all in-flight method calls have completed, avoiding violating any of the expectations
+// of the underlying Rust code.
+//
+// This makes a cleaner a better alternative to _not_ calling `destroy()` as
+// and when the object is finished with, but the abstraction is not perfect: if the Rust object's `drop`
+// method is slow, and/or there are many objects to cleanup, and it's on a low end Android device, then the cleaner
+// thread may be starved, and the app will leak memory.
+//
+// In this case, `destroy`ing manually may be a better solution.
+//
+// The cleaner can live side by side with the manual calling of `destroy`. In the order of responsiveness, uniffi objects
+// with Rust peers are reclaimed:
+//
+// 1. By calling the `destroy` method of the object, which calls `rustObject.free()`. If that doesn't happen:
+// 2. When the object becomes unreachable, AND the Cleaner thread gets to call `rustObject.free()`. If the thread is starved then:
+// 3. The memory is reclaimed when the process terminates.
+//
+// [1] https://stackoverflow.com/questions/24376768/can-java-finalize-an-object-when-it-is-still-in-scope/24380219
+//
+
+
 public interface HeftEraseGestureInterface {
     
     /**
@@ -10141,6 +10473,26 @@ public interface ImpalaCoreInterface {
     fun `gradesBySubject`(): List<SubjectGrades>
     
     /**
+     * Kennt die letzte Analyse der nativen Apps den heutigen Lernstoff nicht?
+     */
+    fun `graphIsStale`(): kotlin.Boolean
+    
+    /**
+     * Zwei Unterthemen verbinden (`prereq`: `from` ist Voraussetzung für `to`); `false`, wenn das nicht geht.
+     */
+    fun `graphLink`(`from`: kotlin.String, `to`: kotlin.String, `prereq`: kotlin.Boolean): kotlin.Boolean
+    
+    /**
+     * Unterthema umbenennen und einem Thema zuordnen; `false`, wenn es fehlt.
+     */
+    fun `graphSaveSkill`(`id`: kotlin.String, `title`: kotlin.String, `topicId`: kotlin.String): kotlin.Boolean
+    
+    /**
+     * Alle Themen des Graphen zum Umsortieren.
+     */
+    fun `graphTopics`(): List<GraphTopicChoice>
+    
+    /**
      * Neue Seite an Stelle `at` (`None`: hinten) mit einem Bild von `width`×`height` Pixeln als
      * Hintergrund (PDF-Seite, Scan, Arbeitsblatt): Die Seite übernimmt das Format des Bildes
      * (`impala_heft::background::background_fit`), `ocr` ist eingebetteter Text für die Suche.
@@ -10569,11 +10921,9 @@ public interface ImpalaCoreInterface {
     fun `pageHistory`(`id`: kotlin.String): List<PageVersion>
     
     /**
-     * Alle Verweise zwischen aktiven Seiten auf einmal (für den Graphen): dieselbe Regel wie
-     * `backlinks`, dazu Eltern → Kind. Jede Kante höchstens einmal; Inhalte werden nur einmal klein
-     * geschrieben. Bei vielen Seiten aus einem Hintergrund-Thread rufen.
+     * Seitenkarte aus Ordnern und Erwähnungen; `None` ohne Seiten. Aus einem Hintergrund-Thread rufen.
      */
-    fun `pageLinks`(): List<PageLink>
+    fun `pageMap`(): GraphMap?
     
     /**
      * Brotkrumen-Pfad einer Seite (`Workspace › Eltern › …`).
@@ -10841,6 +11191,11 @@ public interface ImpalaCoreInterface {
      * `utc_offset_minutes`: aktueller Versatz der Ortszeit (MEZ +60, MESZ +120) für die Tagesgrenze.
      */
     fun `studyQueue`(`deck`: kotlin.String?, `utcOffsetMinutes`: kotlin.Int, `mix`: kotlin.Boolean): StudyQueue
+    
+    /**
+     * Themenkarte mit Lernstand; `None` ohne Analyse. Aus einem Hintergrund-Thread rufen.
+     */
+    fun `topicMap`(`nowMs`: kotlin.Long): GraphMap?
     
     /**
      * Karte in den Papierkorb.
@@ -12034,6 +12389,68 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     callWithPointer {
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_grades_by_subject(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Kennt die letzte Analyse der nativen Apps den heutigen Lernstoff nicht?
+     */override fun `graphIsStale`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_graph_is_stale(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Zwei Unterthemen verbinden (`prereq`: `from` ist Voraussetzung für `to`); `false`, wenn das nicht geht.
+     */
+    @Throws(CoreException::class)override fun `graphLink`(`from`: kotlin.String, `to`: kotlin.String, `prereq`: kotlin.Boolean): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_graph_link(
+        it, FfiConverterString.lower(`from`),FfiConverterString.lower(`to`),FfiConverterBoolean.lower(`prereq`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Unterthema umbenennen und einem Thema zuordnen; `false`, wenn es fehlt.
+     */
+    @Throws(CoreException::class)override fun `graphSaveSkill`(`id`: kotlin.String, `title`: kotlin.String, `topicId`: kotlin.String): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_graph_save_skill(
+        it, FfiConverterString.lower(`id`),FfiConverterString.lower(`title`),FfiConverterString.lower(`topicId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Alle Themen des Graphen zum Umsortieren.
+     */override fun `graphTopics`(): List<GraphTopicChoice> {
+            return FfiConverterSequenceTypeGraphTopicChoice.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_graph_topics(
         it, _status)
 }
     }
@@ -13346,14 +13763,12 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Alle Verweise zwischen aktiven Seiten auf einmal (für den Graphen): dieselbe Regel wie
-     * `backlinks`, dazu Eltern → Kind. Jede Kante höchstens einmal; Inhalte werden nur einmal klein
-     * geschrieben. Bei vielen Seiten aus einem Hintergrund-Thread rufen.
-     */override fun `pageLinks`(): List<PageLink> {
-            return FfiConverterSequenceTypePageLink.lift(
+     * Seitenkarte aus Ordnern und Erwähnungen; `None` ohne Seiten. Aus einem Hintergrund-Thread rufen.
+     */override fun `pageMap`(): GraphMap? {
+            return FfiConverterOptionalTypeGraphMap.lift(
     callWithPointer {
     uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_page_links(
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_page_map(
         it, _status)
 }
     }
@@ -14119,6 +14534,21 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_study_queue(
         it, FfiConverterOptionalString.lower(`deck`),FfiConverterInt.lower(`utcOffsetMinutes`),FfiConverterBoolean.lower(`mix`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Themenkarte mit Lernstand; `None` ohne Analyse. Aus einem Hintergrund-Thread rufen.
+     */override fun `topicMap`(`nowMs`: kotlin.Long): GraphMap? {
+            return FfiConverterOptionalTypeGraphMap.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_topic_map(
+        it, FfiConverterLong.lower(`nowMs`),_status)
 }
     }
     )
@@ -18681,12 +19111,17 @@ public object FfiConverterTypeGradeInfo: FfiConverterRustBuffer<GradeInfo> {
 
 
 
-data class GraphCardInput (
-    var `id`: kotlin.String, 
-    var `deck`: kotlin.String, 
-    var `front`: kotlin.String, 
-    var `back`: kotlin.String, 
-    var `pageId`: kotlin.String?
+data class GraphEdge (
+    /**
+     * Indizes in `nodes`.
+     */
+    var `a`: kotlin.UInt, 
+    var `b`: kotlin.UInt, 
+    var `kind`: GraphLinkKind, 
+    /**
+     * Quadratische Kurve `x1, y1, cx, cy, x2, y2`.
+     */
+    var `path`: List<kotlin.Float>
 ) {
     
     companion object
@@ -18695,105 +19130,175 @@ data class GraphCardInput (
 /**
  * @suppress
  */
-public object FfiConverterTypeGraphCardInput: FfiConverterRustBuffer<GraphCardInput> {
-    override fun read(buf: ByteBuffer): GraphCardInput {
-        return GraphCardInput(
+public object FfiConverterTypeGraphEdge: FfiConverterRustBuffer<GraphEdge> {
+    override fun read(buf: ByteBuffer): GraphEdge {
+        return GraphEdge(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterTypeGraphLinkKind.read(buf),
+            FfiConverterSequenceFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GraphEdge) = (
+            FfiConverterUInt.allocationSize(value.`a`) +
+            FfiConverterUInt.allocationSize(value.`b`) +
+            FfiConverterTypeGraphLinkKind.allocationSize(value.`kind`) +
+            FfiConverterSequenceFloat.allocationSize(value.`path`)
+    )
+
+    override fun write(value: GraphEdge, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`a`, buf)
+            FfiConverterUInt.write(value.`b`, buf)
+            FfiConverterTypeGraphLinkKind.write(value.`kind`, buf)
+            FfiConverterSequenceFloat.write(value.`path`, buf)
+    }
+}
+
+
+
+/**
+ * Landkarte in Einheiten von Bildpunkten bei Zoom 1, Ursprung oben links.
+ */
+data class GraphMap (
+    var `regions`: List<GraphRegion>, 
+    var `nodes`: List<GraphNode>, 
+    var `edges`: List<GraphEdge>, 
+    var `width`: kotlin.Float, 
+    var `height`: kotlin.Float, 
+    /**
+     * Nächster Lernschritt (Index in `nodes`).
+     */
+    var `next`: kotlin.UInt?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGraphMap: FfiConverterRustBuffer<GraphMap> {
+    override fun read(buf: ByteBuffer): GraphMap {
+        return GraphMap(
+            FfiConverterSequenceTypeGraphRegion.read(buf),
+            FfiConverterSequenceTypeGraphNode.read(buf),
+            FfiConverterSequenceTypeGraphEdge.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GraphMap) = (
+            FfiConverterSequenceTypeGraphRegion.allocationSize(value.`regions`) +
+            FfiConverterSequenceTypeGraphNode.allocationSize(value.`nodes`) +
+            FfiConverterSequenceTypeGraphEdge.allocationSize(value.`edges`) +
+            FfiConverterFloat.allocationSize(value.`width`) +
+            FfiConverterFloat.allocationSize(value.`height`) +
+            FfiConverterOptionalUInt.allocationSize(value.`next`)
+    )
+
+    override fun write(value: GraphMap, buf: ByteBuffer) {
+            FfiConverterSequenceTypeGraphRegion.write(value.`regions`, buf)
+            FfiConverterSequenceTypeGraphNode.write(value.`nodes`, buf)
+            FfiConverterSequenceTypeGraphEdge.write(value.`edges`, buf)
+            FfiConverterFloat.write(value.`width`, buf)
+            FfiConverterFloat.write(value.`height`, buf)
+            FfiConverterOptionalUInt.write(value.`next`, buf)
+    }
+}
+
+
+
+data class GraphNode (
+    var `id`: kotlin.String, 
+    var `title`: kotlin.String, 
+    var `lines`: List<kotlin.String>, 
+    var `description`: kotlin.String, 
+    var `x`: kotlin.Float, 
+    var `y`: kotlin.Float, 
+    var `r`: kotlin.Float, 
+    var `kind`: GraphKind, 
+    /**
+     * Indizes in `regions`.
+     */
+    var `area`: kotlin.UInt, 
+    var `island`: kotlin.UInt, 
+    var `value`: kotlin.Float, 
+    var `cards`: kotlin.UInt, 
+    var `rated`: kotlin.UInt, 
+    var `due`: kotlin.UInt, 
+    var `deck`: kotlin.String?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGraphNode: FfiConverterRustBuffer<GraphNode> {
+    override fun read(buf: ByteBuffer): GraphNode {
+        return GraphNode(
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
+            FfiConverterSequenceString.read(buf),
             FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterTypeGraphKind.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
             FfiConverterOptionalString.read(buf),
         )
     }
 
-    override fun allocationSize(value: GraphCardInput) = (
+    override fun allocationSize(value: GraphNode) = (
             FfiConverterString.allocationSize(value.`id`) +
-            FfiConverterString.allocationSize(value.`deck`) +
-            FfiConverterString.allocationSize(value.`front`) +
-            FfiConverterString.allocationSize(value.`back`) +
-            FfiConverterOptionalString.allocationSize(value.`pageId`)
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterSequenceString.allocationSize(value.`lines`) +
+            FfiConverterString.allocationSize(value.`description`) +
+            FfiConverterFloat.allocationSize(value.`x`) +
+            FfiConverterFloat.allocationSize(value.`y`) +
+            FfiConverterFloat.allocationSize(value.`r`) +
+            FfiConverterTypeGraphKind.allocationSize(value.`kind`) +
+            FfiConverterUInt.allocationSize(value.`area`) +
+            FfiConverterUInt.allocationSize(value.`island`) +
+            FfiConverterFloat.allocationSize(value.`value`) +
+            FfiConverterUInt.allocationSize(value.`cards`) +
+            FfiConverterUInt.allocationSize(value.`rated`) +
+            FfiConverterUInt.allocationSize(value.`due`) +
+            FfiConverterOptionalString.allocationSize(value.`deck`)
     )
 
-    override fun write(value: GraphCardInput, buf: ByteBuffer) {
+    override fun write(value: GraphNode, buf: ByteBuffer) {
             FfiConverterString.write(value.`id`, buf)
-            FfiConverterString.write(value.`deck`, buf)
-            FfiConverterString.write(value.`front`, buf)
-            FfiConverterString.write(value.`back`, buf)
-            FfiConverterOptionalString.write(value.`pageId`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterSequenceString.write(value.`lines`, buf)
+            FfiConverterString.write(value.`description`, buf)
+            FfiConverterFloat.write(value.`x`, buf)
+            FfiConverterFloat.write(value.`y`, buf)
+            FfiConverterFloat.write(value.`r`, buf)
+            FfiConverterTypeGraphKind.write(value.`kind`, buf)
+            FfiConverterUInt.write(value.`area`, buf)
+            FfiConverterUInt.write(value.`island`, buf)
+            FfiConverterFloat.write(value.`value`, buf)
+            FfiConverterUInt.write(value.`cards`, buf)
+            FfiConverterUInt.write(value.`rated`, buf)
+            FfiConverterUInt.write(value.`due`, buf)
+            FfiConverterOptionalString.write(value.`deck`, buf)
     }
 }
 
 
 
-data class GraphGroupResult (
-    var `draftsJson`: kotlin.String, 
-    var `usedIds`: List<kotlin.String>
-) {
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeGraphGroupResult: FfiConverterRustBuffer<GraphGroupResult> {
-    override fun read(buf: ByteBuffer): GraphGroupResult {
-        return GraphGroupResult(
-            FfiConverterString.read(buf),
-            FfiConverterSequenceString.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: GraphGroupResult) = (
-            FfiConverterString.allocationSize(value.`draftsJson`) +
-            FfiConverterSequenceString.allocationSize(value.`usedIds`)
-    )
-
-    override fun write(value: GraphGroupResult, buf: ByteBuffer) {
-            FfiConverterString.write(value.`draftsJson`, buf)
-            FfiConverterSequenceString.write(value.`usedIds`, buf)
-    }
-}
-
-
-
-data class GraphPromptSpec (
-    var `prompt`: kotlin.String, 
-    var `system`: kotlin.String, 
-    var `decks`: List<kotlin.String>
-) {
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeGraphPromptSpec: FfiConverterRustBuffer<GraphPromptSpec> {
-    override fun read(buf: ByteBuffer): GraphPromptSpec {
-        return GraphPromptSpec(
-            FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
-            FfiConverterSequenceString.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: GraphPromptSpec) = (
-            FfiConverterString.allocationSize(value.`prompt`) +
-            FfiConverterString.allocationSize(value.`system`) +
-            FfiConverterSequenceString.allocationSize(value.`decks`)
-    )
-
-    override fun write(value: GraphPromptSpec, buf: ByteBuffer) {
-            FfiConverterString.write(value.`prompt`, buf)
-            FfiConverterString.write(value.`system`, buf)
-            FfiConverterSequenceString.write(value.`decks`, buf)
-    }
-}
-
-
-
-data class GraphSynthQuestion (
+data class GraphQuestion (
     var `frage`: kotlin.String, 
     var `antwort`: kotlin.String
 ) {
@@ -18804,20 +19309,20 @@ data class GraphSynthQuestion (
 /**
  * @suppress
  */
-public object FfiConverterTypeGraphSynthQuestion: FfiConverterRustBuffer<GraphSynthQuestion> {
-    override fun read(buf: ByteBuffer): GraphSynthQuestion {
-        return GraphSynthQuestion(
+public object FfiConverterTypeGraphQuestion: FfiConverterRustBuffer<GraphQuestion> {
+    override fun read(buf: ByteBuffer): GraphQuestion {
+        return GraphQuestion(
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
         )
     }
 
-    override fun allocationSize(value: GraphSynthQuestion) = (
+    override fun allocationSize(value: GraphQuestion) = (
             FfiConverterString.allocationSize(value.`frage`) +
             FfiConverterString.allocationSize(value.`antwort`)
     )
 
-    override fun write(value: GraphSynthQuestion, buf: ByteBuffer) {
+    override fun write(value: GraphQuestion, buf: ByteBuffer) {
             FfiConverterString.write(value.`frage`, buf)
             FfiConverterString.write(value.`antwort`, buf)
     }
@@ -18825,10 +19330,32 @@ public object FfiConverterTypeGraphSynthQuestion: FfiConverterRustBuffer<GraphSy
 
 
 
-data class GraphTaxonomy (
-    var `deck`: kotlin.String, 
-    var `subject`: kotlin.String, 
-    var `topic`: kotlin.String
+/**
+ * Insel (`parent` fehlt) oder Gebiet darauf; Linien als `x, y, x, y, …`, geschlossen.
+ */
+data class GraphRegion (
+    var `id`: kotlin.String, 
+    /**
+     * Leer: Gebiet ohne Beschriftung.
+     */
+    var `name`: kotlin.String, 
+    var `parent`: kotlin.UInt?, 
+    /**
+     * Fachfarbe 1–8, 0 = neutral.
+     */
+    var `color`: kotlin.UByte, 
+    var `value`: kotlin.Float, 
+    var `count`: kotlin.UInt, 
+    /**
+     * Mitte der Oberkante.
+     */
+    var `label`: List<kotlin.Float>, 
+    /**
+     * `x, y, b, h`
+     */
+    var `rect`: List<kotlin.Float>, 
+    var `outline`: List<List<kotlin.Float>>, 
+    var `contours`: List<List<kotlin.Float>>
 ) {
     
     companion object
@@ -18837,25 +19364,120 @@ data class GraphTaxonomy (
 /**
  * @suppress
  */
-public object FfiConverterTypeGraphTaxonomy: FfiConverterRustBuffer<GraphTaxonomy> {
-    override fun read(buf: ByteBuffer): GraphTaxonomy {
-        return GraphTaxonomy(
+public object FfiConverterTypeGraphRegion: FfiConverterRustBuffer<GraphRegion> {
+    override fun read(buf: ByteBuffer): GraphRegion {
+        return GraphRegion(
             FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterOptionalUInt.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterFloat.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterSequenceFloat.read(buf),
+            FfiConverterSequenceFloat.read(buf),
+            FfiConverterSequenceSequenceFloat.read(buf),
+            FfiConverterSequenceSequenceFloat.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GraphRegion) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterOptionalUInt.allocationSize(value.`parent`) +
+            FfiConverterUByte.allocationSize(value.`color`) +
+            FfiConverterFloat.allocationSize(value.`value`) +
+            FfiConverterUInt.allocationSize(value.`count`) +
+            FfiConverterSequenceFloat.allocationSize(value.`label`) +
+            FfiConverterSequenceFloat.allocationSize(value.`rect`) +
+            FfiConverterSequenceSequenceFloat.allocationSize(value.`outline`) +
+            FfiConverterSequenceSequenceFloat.allocationSize(value.`contours`)
+    )
+
+    override fun write(value: GraphRegion, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterOptionalUInt.write(value.`parent`, buf)
+            FfiConverterUByte.write(value.`color`, buf)
+            FfiConverterFloat.write(value.`value`, buf)
+            FfiConverterUInt.write(value.`count`, buf)
+            FfiConverterSequenceFloat.write(value.`label`, buf)
+            FfiConverterSequenceFloat.write(value.`rect`, buf)
+            FfiConverterSequenceSequenceFloat.write(value.`outline`, buf)
+            FfiConverterSequenceSequenceFloat.write(value.`contours`, buf)
+    }
+}
+
+
+
+/**
+ * Ergebnis der Analyse für die Meldung danach.
+ */
+data class GraphSummary (
+    var `cards`: kotlin.UInt, 
+    var `skills`: kotlin.UInt, 
+    var `gaps`: kotlin.UInt
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGraphSummary: FfiConverterRustBuffer<GraphSummary> {
+    override fun read(buf: ByteBuffer): GraphSummary {
+        return GraphSummary(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: GraphSummary) = (
+            FfiConverterUInt.allocationSize(value.`cards`) +
+            FfiConverterUInt.allocationSize(value.`skills`) +
+            FfiConverterUInt.allocationSize(value.`gaps`)
+    )
+
+    override fun write(value: GraphSummary, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`cards`, buf)
+            FfiConverterUInt.write(value.`skills`, buf)
+            FfiConverterUInt.write(value.`gaps`, buf)
+    }
+}
+
+
+
+/**
+ * Thema zur Auswahl beim Bearbeiten, `label` = „Fach › Thema“.
+ */
+data class GraphTopicChoice (
+    var `id`: kotlin.String, 
+    var `label`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGraphTopicChoice: FfiConverterRustBuffer<GraphTopicChoice> {
+    override fun read(buf: ByteBuffer): GraphTopicChoice {
+        return GraphTopicChoice(
             FfiConverterString.read(buf),
             FfiConverterString.read(buf),
         )
     }
 
-    override fun allocationSize(value: GraphTaxonomy) = (
-            FfiConverterString.allocationSize(value.`deck`) +
-            FfiConverterString.allocationSize(value.`subject`) +
-            FfiConverterString.allocationSize(value.`topic`)
+    override fun allocationSize(value: GraphTopicChoice) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`label`)
     )
 
-    override fun write(value: GraphTaxonomy, buf: ByteBuffer) {
-            FfiConverterString.write(value.`deck`, buf)
-            FfiConverterString.write(value.`subject`, buf)
-            FfiConverterString.write(value.`topic`, buf)
+    override fun write(value: GraphTopicChoice, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`label`, buf)
     }
 }
 
@@ -21285,46 +21907,6 @@ public object FfiConverterTypePageDetail: FfiConverterRustBuffer<PageDetail> {
             FfiConverterString.write(value.`content`, buf)
             FfiConverterBoolean.write(value.`trashed`, buf)
             FfiConverterBoolean.write(value.`archived`, buf)
-    }
-}
-
-
-
-/**
- * Kante des Wissensgraphen: `from` erwähnt den Titel von `to` (Regel der Rückverweise) bzw. ist
- * bei `child` deren Elternseite.
- */
-data class PageLink (
-    var `from`: kotlin.String, 
-    var `to`: kotlin.String, 
-    var `child`: kotlin.Boolean
-) {
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypePageLink: FfiConverterRustBuffer<PageLink> {
-    override fun read(buf: ByteBuffer): PageLink {
-        return PageLink(
-            FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
-            FfiConverterBoolean.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: PageLink) = (
-            FfiConverterString.allocationSize(value.`from`) +
-            FfiConverterString.allocationSize(value.`to`) +
-            FfiConverterBoolean.allocationSize(value.`child`)
-    )
-
-    override fun write(value: PageLink, buf: ByteBuffer) {
-            FfiConverterString.write(value.`from`, buf)
-            FfiConverterString.write(value.`to`, buf)
-            FfiConverterBoolean.write(value.`child`, buf)
     }
 }
 
@@ -24669,6 +25251,81 @@ public object FfiConverterTypeEmbeddingSetup : FfiConverterRustBuffer<EmbeddingS
 
 
 /**
+ * Lernstand eines Unterthemas bzw. Art einer Seite.
+ */
+
+enum class GraphKind {
+    
+    GAP,
+    DISCOVER,
+    BUILDING,
+    FRAGILE,
+    MASTERED,
+    NOTE,
+    HEFT;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGraphKind: FfiConverterRustBuffer<GraphKind> {
+    override fun read(buf: ByteBuffer) = try {
+        GraphKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: GraphKind) = 4UL
+
+    override fun write(value: GraphKind, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+
+enum class GraphLinkKind {
+    
+    /**
+     * `a` ist Voraussetzung für `b`.
+     */
+    PREREQ,
+    BRIDGE,
+    /**
+     * Seite `a` erwähnt Seite `b`.
+     */
+    MENTION;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeGraphLinkKind: FfiConverterRustBuffer<GraphLinkKind> {
+    override fun read(buf: ByteBuffer) = try {
+        GraphLinkKind.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: GraphLinkKind) = 4UL
+
+    override fun write(value: GraphLinkKind, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
  * Eine einzelne Änderung an einem Heft. Mehrere davon gehen als ein Event hinein
  * ([`ImpalaCore::heft_apply`]). `page` ist immer die Heftseite, nicht das Heft.
  *
@@ -27558,6 +28215,38 @@ public object FfiConverterOptionalTypeDriveProgress: FfiConverterRustBuffer<Driv
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeGraphListener: FfiConverterRustBuffer<GraphListener?> {
+    override fun read(buf: ByteBuffer): GraphListener? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeGraphListener.read(buf)
+    }
+
+    override fun allocationSize(value: GraphListener?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeGraphListener.allocationSize(value)
+        }
+    }
+
+    override fun write(value: GraphListener?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeGraphListener.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeSemanticSearch: FfiConverterRustBuffer<SemanticSearch?> {
     override fun read(buf: ByteBuffer): SemanticSearch? {
         if (buf.get().toInt() == 0) {
@@ -27932,6 +28621,38 @@ public object FfiConverterOptionalTypeFileData: FfiConverterRustBuffer<FileData?
         } else {
             buf.put(1)
             FfiConverterTypeFileData.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterOptionalTypeGraphMap: FfiConverterRustBuffer<GraphMap?> {
+    override fun read(buf: ByteBuffer): GraphMap? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeGraphMap.read(buf)
+    }
+
+    override fun allocationSize(value: GraphMap?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeGraphMap.allocationSize(value)
+        }
+    }
+
+    override fun write(value: GraphMap?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeGraphMap.write(value, buf)
         }
     }
 }
@@ -29690,24 +30411,24 @@ public object FfiConverterSequenceTypeGradeInfo: FfiConverterRustBuffer<List<Gra
 /**
  * @suppress
  */
-public object FfiConverterSequenceTypeGraphCardInput: FfiConverterRustBuffer<List<GraphCardInput>> {
-    override fun read(buf: ByteBuffer): List<GraphCardInput> {
+public object FfiConverterSequenceTypeGraphEdge: FfiConverterRustBuffer<List<GraphEdge>> {
+    override fun read(buf: ByteBuffer): List<GraphEdge> {
         val len = buf.getInt()
-        return List<GraphCardInput>(len) {
-            FfiConverterTypeGraphCardInput.read(buf)
+        return List<GraphEdge>(len) {
+            FfiConverterTypeGraphEdge.read(buf)
         }
     }
 
-    override fun allocationSize(value: List<GraphCardInput>): ULong {
+    override fun allocationSize(value: List<GraphEdge>): ULong {
         val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeGraphCardInput.allocationSize(it) }.sum()
+        val sizeForItems = value.map { FfiConverterTypeGraphEdge.allocationSize(it) }.sum()
         return sizeForLength + sizeForItems
     }
 
-    override fun write(value: List<GraphCardInput>, buf: ByteBuffer) {
+    override fun write(value: List<GraphEdge>, buf: ByteBuffer) {
         buf.putInt(value.size)
         value.iterator().forEach {
-            FfiConverterTypeGraphCardInput.write(it, buf)
+            FfiConverterTypeGraphEdge.write(it, buf)
         }
     }
 }
@@ -29718,24 +30439,80 @@ public object FfiConverterSequenceTypeGraphCardInput: FfiConverterRustBuffer<Lis
 /**
  * @suppress
  */
-public object FfiConverterSequenceTypeGraphTaxonomy: FfiConverterRustBuffer<List<GraphTaxonomy>> {
-    override fun read(buf: ByteBuffer): List<GraphTaxonomy> {
+public object FfiConverterSequenceTypeGraphNode: FfiConverterRustBuffer<List<GraphNode>> {
+    override fun read(buf: ByteBuffer): List<GraphNode> {
         val len = buf.getInt()
-        return List<GraphTaxonomy>(len) {
-            FfiConverterTypeGraphTaxonomy.read(buf)
+        return List<GraphNode>(len) {
+            FfiConverterTypeGraphNode.read(buf)
         }
     }
 
-    override fun allocationSize(value: List<GraphTaxonomy>): ULong {
+    override fun allocationSize(value: List<GraphNode>): ULong {
         val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeGraphTaxonomy.allocationSize(it) }.sum()
+        val sizeForItems = value.map { FfiConverterTypeGraphNode.allocationSize(it) }.sum()
         return sizeForLength + sizeForItems
     }
 
-    override fun write(value: List<GraphTaxonomy>, buf: ByteBuffer) {
+    override fun write(value: List<GraphNode>, buf: ByteBuffer) {
         buf.putInt(value.size)
         value.iterator().forEach {
-            FfiConverterTypeGraphTaxonomy.write(it, buf)
+            FfiConverterTypeGraphNode.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeGraphRegion: FfiConverterRustBuffer<List<GraphRegion>> {
+    override fun read(buf: ByteBuffer): List<GraphRegion> {
+        val len = buf.getInt()
+        return List<GraphRegion>(len) {
+            FfiConverterTypeGraphRegion.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<GraphRegion>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeGraphRegion.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<GraphRegion>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeGraphRegion.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeGraphTopicChoice: FfiConverterRustBuffer<List<GraphTopicChoice>> {
+    override fun read(buf: ByteBuffer): List<GraphTopicChoice> {
+        val len = buf.getInt()
+        return List<GraphTopicChoice>(len) {
+            FfiConverterTypeGraphTopicChoice.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<GraphTopicChoice>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeGraphTopicChoice.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<GraphTopicChoice>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeGraphTopicChoice.write(it, buf)
         }
     }
 }
@@ -30380,34 +31157,6 @@ public object FfiConverterSequenceTypeMdInlineRun: FfiConverterRustBuffer<List<M
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeMdInlineRun.write(it, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterSequenceTypePageLink: FfiConverterRustBuffer<List<PageLink>> {
-    override fun read(buf: ByteBuffer): List<PageLink> {
-        val len = buf.getInt()
-        return List<PageLink>(len) {
-            FfiConverterTypePageLink.read(buf)
-        }
-    }
-
-    override fun allocationSize(value: List<PageLink>): ULong {
-        val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypePageLink.allocationSize(it) }.sum()
-        return sizeForLength + sizeForItems
-    }
-
-    override fun write(value: List<PageLink>, buf: ByteBuffer) {
-        buf.putInt(value.size)
-        value.iterator().forEach {
-            FfiConverterTypePageLink.write(it, buf)
         }
     }
 }
@@ -31900,99 +32649,6 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_grade_tier(
         FfiConverterDouble.lower(`grade`),_status)
-}
-    )
-    }
-    
-
-    @Throws(CoreException::class) fun `graphApplyGroup`(`subject`: kotlin.String, `topic`: kotlin.String, `cards`: List<GraphCardInput>, `rawLlm`: kotlin.String, `oldJson`: kotlin.String?, `usedIds`: List<kotlin.String>): GraphGroupResult {
-            return FfiConverterTypeGraphGroupResult.lift(
-    uniffiRustCallWithError(CoreException) { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_apply_group(
-        FfiConverterString.lower(`subject`),FfiConverterString.lower(`topic`),FfiConverterSequenceTypeGraphCardInput.lower(`cards`),FfiConverterString.lower(`rawLlm`),FfiConverterOptionalString.lower(`oldJson`),FfiConverterSequenceString.lower(`usedIds`),_status)
-}
-    )
-    }
-    
- fun `graphFallbackTaxonomy`(`deck`: kotlin.String): GraphTaxonomy {
-            return FfiConverterTypeGraphTaxonomy.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_fallback_taxonomy(
-        FfiConverterString.lower(`deck`),_status)
-}
-    )
-    }
-    
-
-    @Throws(CoreException::class) fun `graphFinalize`(`subjects`: List<kotlin.String>, `draftsJsonList`: List<kotlin.String>, `oldJson`: kotlin.String?, `updated`: kotlin.String, `model`: kotlin.String, `fingerprint`: kotlin.String): kotlin.String {
-            return FfiConverterString.lift(
-    uniffiRustCallWithError(CoreException) { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_finalize(
-        FfiConverterSequenceString.lower(`subjects`),FfiConverterSequenceString.lower(`draftsJsonList`),FfiConverterOptionalString.lower(`oldJson`),FfiConverterString.lower(`updated`),FfiConverterString.lower(`model`),FfiConverterString.lower(`fingerprint`),_status)
-}
-    )
-    }
-    
- fun `graphFingerprint`(`cards`: List<GraphCardInput>, `includeBack`: kotlin.Boolean): kotlin.String {
-            return FfiConverterString.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_fingerprint(
-        FfiConverterSequenceTypeGraphCardInput.lower(`cards`),FfiConverterBoolean.lower(`includeBack`),_status)
-}
-    )
-    }
-    
- fun `graphGroupPrompt`(`subject`: kotlin.String, `topic`: kotlin.String, `cards`: List<GraphCardInput>): GraphPromptSpec {
-            return FfiConverterTypeGraphPromptSpec.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_group_prompt(
-        FfiConverterString.lower(`subject`),FfiConverterString.lower(`topic`),FfiConverterSequenceTypeGraphCardInput.lower(`cards`),_status)
-}
-    )
-    }
-    
- fun `graphHash`(`text`: kotlin.String): kotlin.String {
-            return FfiConverterString.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_hash(
-        FfiConverterString.lower(`text`),_status)
-}
-    )
-    }
-    
-
-    @Throws(CoreException::class) fun `graphParseSynth`(`raw`: kotlin.String): GraphSynthQuestion {
-            return FfiConverterTypeGraphSynthQuestion.lift(
-    uniffiRustCallWithError(CoreException) { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_parse_synth(
-        FfiConverterString.lower(`raw`),_status)
-}
-    )
-    }
-    
- fun `graphParseTaxonomy`(`raw`: kotlin.String, `decks`: List<kotlin.String>): List<GraphTaxonomy> {
-            return FfiConverterSequenceTypeGraphTaxonomy.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_parse_taxonomy(
-        FfiConverterString.lower(`raw`),FfiConverterSequenceString.lower(`decks`),_status)
-}
-    )
-    }
-    
- fun `graphSynthPrompt`(`skillA`: kotlin.String, `skillB`: kotlin.String): GraphPromptSpec {
-            return FfiConverterTypeGraphPromptSpec.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_synth_prompt(
-        FfiConverterString.lower(`skillA`),FfiConverterString.lower(`skillB`),_status)
-}
-    )
-    }
-    
- fun `graphTaxonomyPrompt`(`cards`: List<GraphCardInput>): GraphPromptSpec {
-            return FfiConverterTypeGraphPromptSpec.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_graph_taxonomy_prompt(
-        FfiConverterSequenceTypeGraphCardInput.lower(`cards`),_status)
 }
     )
     }

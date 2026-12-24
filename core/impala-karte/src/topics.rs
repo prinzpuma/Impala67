@@ -31,7 +31,8 @@ pub fn graph_cards(state: &State) -> Vec<GraphCard> {
         .collect()
 }
 
-pub(crate) fn stored(state: &State) -> Option<KnowledgeGraph> {
+/// Gespeicherter Graph, falls sein Format passt.
+pub fn stored_graph(state: &State) -> Option<KnowledgeGraph> {
     let g: KnowledgeGraph = serde_json::from_value(state.settings.get("knowledgeGraph")?).ok()?;
     (g.v == VERSION).then_some(g)
 }
@@ -39,9 +40,8 @@ pub(crate) fn stored(state: &State) -> Option<KnowledgeGraph> {
 /// Hat sich der Lernstoff seit einer eigenen Analyse der nativen Apps geändert? Analysen der PWA
 /// lassen sich hier nicht vergleichen: Ihr Fingerabdruck enthält auch die Rückseiten.
 pub fn is_stale_native(state: &State) -> bool {
-    stored(state).is_some_and(|g| {
-        g.model == NATIVE_MODEL && g.source_fingerprint != fingerprint(&graph_cards(state), false)
-    })
+    stored_graph(state)
+        .is_some_and(|g| g.model == NATIVE_MODEL && g.source_fingerprint != fingerprint(&graph_cards(state), false))
 }
 
 struct Mastery {
@@ -98,7 +98,10 @@ fn trail<'a>(skills: &[&'a GraphSkill]) -> Vec<&'a GraphSkill> {
     while !open.is_empty() {
         // Rang: Position der jüngsten Voraussetzung + 1, ohne Voraussetzung 0; `None` = noch nicht dran.
         let rank = |s: &GraphSkill| {
-            s.prereq_ids.iter().filter(|p| inside.contains(p.as_str())).try_fold(0, |r, p| Some(r.max(place.get(p.as_str())? + 1)))
+            s.prereq_ids
+                .iter()
+                .filter(|p| inside.contains(p.as_str()))
+                .try_fold(0, |r, p| Some(r.max(place.get(p.as_str())? + 1)))
         };
         let next = open
             .iter()
@@ -134,7 +137,7 @@ pub(crate) fn color(name: &str, used: &mut [u32; 8]) -> u8 {
 /// `None`, solange es keine (aktuelle) Analyse gibt oder kein Unterthema sichtbar ist. Der gespeicherte
 /// Graph behält archivierte Karten; hier fallen sie und dadurch leere Unterthemen nur aus der Anzeige.
 pub fn topic_map(state: &State, now_ms: i64) -> Option<Map> {
-    let graph = stored(state)?;
+    let graph = stored_graph(state)?;
     let now = Timestamp::from_millis(now_ms);
     let mut nodes: HashMap<&str, Node> = HashMap::new();
     for s in &graph.skills {
@@ -148,23 +151,26 @@ pub fn topic_map(state: &State, now_ms: i64) -> Option<Map> {
             continue;
         }
         let m = mastery(if s.gap { &[] } else { &cards }, s.gap, now);
-        nodes.insert(&s.id, Node {
-            id: s.id.clone(),
-            lines: wrap(&s.title),
-            title: s.title.clone(),
-            description: s.description.clone(),
-            x: 0.0,
-            y: 0.0,
-            r: (11.0 + (m.cards as f32).sqrt() * 1.6).min(22.0),
-            kind: m.kind,
-            area: 0,
-            island: 0,
-            value: m.value,
-            cards: m.cards,
-            rated: m.rated,
-            due: m.due,
-            deck: main_deck(&cards),
-        });
+        nodes.insert(
+            &s.id,
+            Node {
+                id: s.id.clone(),
+                lines: wrap(&s.title),
+                title: s.title.clone(),
+                description: s.description.clone(),
+                x: 0.0,
+                y: 0.0,
+                r: (11.0 + (m.cards as f32).sqrt() * 1.6).min(22.0),
+                kind: m.kind,
+                area: 0,
+                island: 0,
+                value: m.value,
+                cards: m.cards,
+                rated: m.rated,
+                due: m.due,
+                deck: main_deck(&cards),
+            },
+        );
     }
     let shown: Vec<&GraphSkill> = graph.skills.iter().filter(|s| nodes.contains_key(s.id.as_str())).collect();
     let mut used = [0; 8];

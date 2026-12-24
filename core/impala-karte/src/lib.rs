@@ -13,7 +13,7 @@ mod text;
 mod topics;
 
 pub use pages::page_map;
-pub use topics::{NATIVE_MODEL, graph_cards, is_stale_native, topic_map};
+pub use topics::{NATIVE_MODEL, graph_cards, is_stale_native, stored_graph, topic_map};
 
 use serde::Serialize;
 

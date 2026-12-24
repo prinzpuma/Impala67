@@ -39,8 +39,22 @@ impl Field {
         for row in 0..rows {
             for col in 0..cols {
                 let (px, py) = (x + col as f32 * cell, y + row as f32 * cell);
-                let d = rects.iter().map(|r| distance(r, shape.round, px, py)).fold(f32::MAX, |a, b| smooth_min(a, b, shape.blend));
-                values.push(d - shape.margin + shape.wave * (noise(px / 150.0, py / 150.0, seed) + 0.4 * noise(px / 60.0, py / 60.0, seed ^ 7)));
+                let d = rects.iter().fold(f32::MAX, |d, r| {
+                    // Was weiter weg liegt als die Verschmelzung reicht, ändert nichts mehr.
+                    if apart(r, px, py) >= d + shape.blend {
+                        d
+                    } else {
+                        smooth_min(d, distance(r, shape.round, px, py), shape.blend)
+                    }
+                }) - shape.margin;
+                // Weit weg von jeder Linie zählt nur das Vorzeichen.
+                let near = d > -2.0 * shape.wave - cell * 2.0 && d < reach + 2.0 * shape.wave + cell * 2.0;
+                let wave = if near {
+                    noise(px / 150.0, py / 150.0, seed) + 0.4 * noise(px / 60.0, py / 60.0, seed ^ 7)
+                } else {
+                    0.0
+                };
+                values.push(d + shape.wave * wave);
             }
         }
         Self { x, y, cell, cols, rows, values }
@@ -117,11 +131,17 @@ pub fn round(v: f32) -> f32 {
     (v * 10.0).round() / 10.0
 }
 
+/// Untere Grenze von [`distance`], ohne Wurzel.
+fn apart(r: &Rect, px: f32, py: f32) -> f32 {
+    ((px - r.x - r.w / 2.0).abs() - r.w / 2.0).max((py - r.y - r.h / 2.0).abs() - r.h / 2.0)
+}
+
 fn distance(r: &Rect, round: f32, px: f32, py: f32) -> f32 {
     let round = round.min(r.w / 2.0).min(r.h / 2.0);
     let dx = (px - r.x - r.w / 2.0).abs() - r.w / 2.0 + round;
     let dy = (py - r.y - r.h / 2.0).abs() - r.h / 2.0 + round;
-    dx.max(0.0).hypot(dy.max(0.0)) + dx.max(dy).min(0.0) - round
+    let (ox, oy) = (dx.max(0.0), dy.max(0.0));
+    (ox * ox + oy * oy).sqrt() + dx.max(dy).min(0.0) - round
 }
 
 fn smooth_min(a: f32, b: f32, k: f32) -> f32 {

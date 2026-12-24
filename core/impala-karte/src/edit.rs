@@ -109,7 +109,10 @@ mod tests {
         let mut g = graph();
         assert!(save_skill(&mut g, "a", " Neu ", "t2", "jetzt"));
         let s = &g["skills"][0];
-        assert_eq!((&s["title"], &s["subjectId"], &s["customTopic"], &s["fremd"]), (&json!("Neu"), &json!("p"), &json!(true), &json!(true)));
+        assert_eq!(
+            (&s["title"], &s["subjectId"], &s["customTopic"], &s["fremd"]),
+            (&json!("Neu"), &json!("p"), &json!(true), &json!(true))
+        );
         assert_eq!((&g["neu"], &g["updated"]), (&json!(1), &json!("jetzt")));
         assert!(!save_skill(&mut g, "x", "X", "t1", "jetzt"));
     }

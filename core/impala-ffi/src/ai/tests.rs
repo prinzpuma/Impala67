@@ -235,3 +235,42 @@ fn ortszeit() {
     let t = local_time(0, 0);
     assert_eq!((t.year, t.month, t.day, t.weekday), (1970, 1, 1, 4));
 }
+
+/// Antwortet der Analyse des Wissensgraphen: erst Fächer, dann Unterthemen.
+struct GraphAnswers(AtomicUsize);
+
+impl HttpClient for GraphAnswers {
+    async fn send(&self, _: &Request) -> Result<Response, NetError> {
+        let answer = match self.0.fetch_add(1, Ordering::Relaxed) {
+            0 => json!({ "decks": [{ "index": 0, "subject": "Mathematik", "topic": "Analysis" }] }),
+            _ => json!({ "skills": [
+                { "title": "Grenzwerte", "cards": [0, 1] },
+                { "title": "Ableitung", "cards": [2, 3], "prerequisites": [0] },
+            ], "gaps": [{ "title": "Integral", "connectTo": [1] }] }),
+        };
+        let body = json!({ "choices": [{ "message": { "content": answer.to_string() } }] });
+        Ok(Response { status: 200, headers: Vec::new(), body: body.to_string().into_bytes() })
+    }
+}
+
+#[test]
+fn wissensgraph_analysieren_und_bearbeiten() {
+    let core = ImpalaCore::open_in_memory().unwrap();
+    let ai = AiAssistant::start(&core, GraphAnswers(AtomicUsize::new(0)), options(), None, None);
+    assert!(ai.analyse_graph(None).is_err(), "ohne Karten");
+    for i in 0..4 {
+        core.create_card(format!("Frage {i}"), "Antwort".into(), Some("Mathe".into()), None).unwrap();
+    }
+    let done = ai.analyse_graph(None).unwrap();
+    assert_eq!((done.cards, done.skills, done.gaps), (4, 2, 1));
+    assert!(!core.graph_is_stale());
+
+    let map = core.topic_map(0).unwrap();
+    let id = |title: &str| map.nodes.iter().find(|n| n.title == title).unwrap().id.clone();
+    assert!(core.graph_save_skill(id("Ableitung"), "Ableitungsregeln".into(), core.graph_topics()[0].id.clone()).unwrap());
+    assert!(!core.graph_link(id("Ableitung"), id("Grenzwerte"), true).unwrap(), "Kreis");
+    assert!(core.topic_map(0).unwrap().nodes.iter().any(|n| n.title == "Ableitungsregeln"));
+
+    core.create_card("Neu".into(), String::new(), Some("Mathe".into()), None).unwrap();
+    assert!(core.graph_is_stale());
+}
