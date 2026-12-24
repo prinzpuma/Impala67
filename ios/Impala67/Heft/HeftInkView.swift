@@ -21,12 +21,25 @@ final class HeftInkView: UIView {
 
     private struct Key: Hashable {
         let id: String
-        /// Eine Form ändert sich unter derselben ID (Ziehen an den Griffen).
+        /// Striche ändern sich unter derselben ID: Form an den Griffen gezogen, mit dem Lasso umgefärbt,
+        /// verschoben oder skaliert (auch per Rückgängig oder vom anderen Gerät).
         let shape: HeftShape?
+        let color: String
+        let size: Double
+        /// Punktzahl sowie erster, mittlerer und letzter Punkt.
+        let points: [Float]
         let a, b, c, d, tx, ty: CGFloat
         init(_ s: HeftStroke, _ t: CGAffineTransform) {
             id = s.id
             shape = s.shape
+            color = s.color
+            size = s.size
+            let n = s.points.count / 3
+            var marks: [Float] = [Float(n)]
+            if n > 0 {
+                for i in [0, n / 2, n - 1] { marks += [s.points[i * 3], s.points[i * 3 + 1]] }
+            }
+            points = marks
             a = t.a
             b = t.b
             c = t.c

@@ -102,6 +102,16 @@ extension HeftCanvas.Coordinator {
         applying = false
     }
 
+    /// Zoom statt Radieren: nichts speichern, die Seite zeigt wieder den gespeicherten Stand.
+    func eraseCancelled() {
+        flushErase()
+        guard let run = eraseRun else { return }
+        eraseRun = nil
+        let reload = run.changed || reloadAfterErase
+        reloadAfterErase = false
+        if reload { load([run.page], force: true) }
+    }
+
     /// Ende der Geste: letzte Restbewegung (< 35 % Radius) nachradieren, dann Netto-Änderung als ein
     /// Kern-Commit und ein Rückgängig-Schritt.
     func eraseEnded() {
@@ -111,6 +121,12 @@ extension HeftCanvas.Coordinator {
         flushErase()
         guard let run = eraseRun else { return }
         eraseRun = nil
+        defer {
+            if reloadAfterErase {
+                reloadAfterErase = false
+                load([run.page], force: true)
+            }
+        }
         guard run.changed else { return }
         updateInk(only: [run.page])
         let net = run.gesture.net()

@@ -121,6 +121,7 @@ extension HeftCanvas.Coordinator {
         case .image(let id):
             guard let page = objectPage[id] else { return }
             let f = frame.offsetBy(dx: -origin(of: page).x, dy: -origin(of: page).y)
+            settleStrokes()
             if attempt("heftSetImageFrame", {
                 try core.heftSetImageFrame(pageId: pageId, heftPageId: page, imageId: id,
                                            x: f.minX, y: f.minY, w: f.width, h: f.height)
@@ -132,6 +133,7 @@ extension HeftCanvas.Coordinator {
             t.x = frame.minX - o.x
             t.y = frame.minY - o.y
             t.w = frame.width
+            settleStrokes()
             if attempt("heftSetText", { try core.heftSetText(pageId: pageId, heftPageId: page, text: t) }) != nil {
                 refreshUndoState()
             }
@@ -145,6 +147,7 @@ extension HeftCanvas.Coordinator {
         switch item {
         case .image(let id):
             guard let page = objectPage[id] else { return }
+            settleStrokes()
             if attempt("heftRemoveImages", { try core.heftRemoveImages(pageId: pageId, heftPageId: page, ids: [id]) }) != nil {
                 refreshUndoState()
             }
@@ -173,6 +176,7 @@ extension HeftCanvas.Coordinator {
             return
         }
         t.text = text
+        settleStrokes()
         if attempt("heftSetText", { try core.heftSetText(pageId: pageId, heftPageId: page, text: t) }) != nil {
             refreshUndoState()
         }
@@ -181,6 +185,7 @@ extension HeftCanvas.Coordinator {
 
     func removeText(_ id: String, onPage: String? = nil) {
         guard let page = onPage ?? objectPage[id] else { return }
+        settleStrokes()
         if attempt("heftRemoveTexts", { try core.heftRemoveTexts(pageId: pageId, heftPageId: page, ids: [id]) }) != nil {
             refreshUndoState()
         }
@@ -190,6 +195,7 @@ extension HeftCanvas.Coordinator {
     func addText(_ text: String) {
         guard let target = visibleTarget() else { return }
         let c = target.point
+        settleStrokes()
         let new = attempt("heftAddText", {
             try core.heftAddText(pageId: pageId, heftPageId: target.heftPageId, text: text,
                                  x: Double(c.x) - 200, y: Double(c.y) - 30, w: 400, color: currentColor, size: 30)
@@ -269,6 +275,7 @@ extension HeftCanvas.Coordinator {
         if let id = edit.textId {
             setText(id, to: text, onPage: edit.page)
         } else if !empty {
+            settleStrokes()
             if attempt("heftAddText", {
                 try core.heftAddText(pageId: pageId, heftPageId: edit.page, text: text,
                                      x: Double(edit.origin.x), y: Double(edit.origin.y), w: Double(edit.width),

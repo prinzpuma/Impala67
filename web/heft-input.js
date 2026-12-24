@@ -146,14 +146,10 @@ export function createHeftInput(st, H) {
 		// nicht 'sel' benennen: verdeckte die Heft-Auswahl im ganzen Block
 		if (e.pointerType !== "mouse") { const domSel = window.getSelection?.(); if (domSel && !domSel.isCollapsed) domSel.removeAllRanges(); }
 		if (!st.doc) return;
-		// Zweiter Finger während eines Finger-Strichs: Das ist ein Pinch, kein Strich. Den
-		// angefangenen Strich verwerfen – sonst landeten beide Finger als Zickzack darin.
-		if (st.drawing && st.drawing.pts && !st.drawing.lasso && st.drawing.pointerType === "touch" && e.pointerType === "touch" && st.drawing.pointerId !== e.pointerId) {
-			const pi0 = st.drawing.pageIdx;
-			if (snapTimer) { clearTimeout(snapTimer); snapTimer = null; }
-			st.drawing = null;
-			setWriting(false);
-			if (!clearLiveInk(pi0)) redrawPage(pi0);
+		// Zweiter Finger, während der erste zeichnet, radiert oder eine Auswahl zieht: Das ist ein Pinch.
+		// Das Angefangene verwerfen – sonst zeichneten bzw. radierten beide Finger beim Zoomen weiter.
+		if (st.drawing && st.drawing.pointerType === "touch" && e.pointerType === "touch" && st.drawing.pointerId !== e.pointerId) {
+			cancelDrawing();
 			return;
 		}
 		const cv = e.currentTarget;
