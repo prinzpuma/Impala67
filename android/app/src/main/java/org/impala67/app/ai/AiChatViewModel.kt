@@ -297,7 +297,7 @@ class AiChatViewModel(
         _messages.update { list.take(idx) }
         _error.update { null }
         viewModelScope.launch {
-            withContext(Dispatchers.Default) { restoredAttachment(list[idx]) }?.let { a -> _attachment.update { a } }
+            withContext(Dispatchers.Default) { restoredAttachment(list[idx]) }?.let { a -> if (editing == mid) _attachment.update { a } }
         }
         return list[idx].content.orEmpty()
     }
@@ -341,6 +341,8 @@ class AiChatViewModel(
         if (_running.value) return
         viewModelScope.launch {
             val list = readMessages(id).orEmpty()
+            // Inzwischen abgeschickt: Der laufende Chat bleibt offen.
+            if (_running.value) return@launch
             editing = null
             _messages.update { list }
             _chatId.update { id }
