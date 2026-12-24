@@ -326,13 +326,19 @@ fn abfragen_und_lernen_wie_js() {
         assert_same(&Value::Object(by_title), &q["pagesByTitle"], &at("pagesByTitle"));
         let index = st.sidebar_children();
         for c in q["children"].as_array().unwrap() {
+            // Abweichung vom JS: Eine Seite, deren Elternseite nicht im Baum steht (Papierkorb, anderer
+            // Arbeitsbereich), gehört an die Wurzel; dort fehlte sie ganz. Verglichen wird der Rest.
+            let moved = |id: &str| st.pages.get(id).is_some_and(|p| p.parent() != st.tree_parent(p));
+            let expected: Vec<&Value> =
+                c["kids"].as_array().unwrap().iter().filter(|id| !moved(id.as_str().unwrap())).collect();
+            let regular = |kids: Vec<&impala_model::Page>| ids(kids.into_iter().filter(|p| !moved(p.id())));
             let kids = st.children_of(c["id"].as_str(), c["ws"].as_str(), None);
-            assert_same(&ids(kids), &c["kids"], &at(&format!("childrenOf {c}")));
+            assert_same(&regular(kids.clone()), &json!(expected), &at(&format!("childrenOf {c}")));
             // Der Index muss dieselben Listen liefern wie die Einzelabfrage.
             let ws = st.child_workspace(c["id"].as_str(), c["ws"].as_str(), None);
             let key = (c["id"].as_str().unwrap_or(""), ws);
             let via_index = index.get(&key).cloned().unwrap_or_default();
-            assert_same(&ids(via_index), &c["kids"], &at(&format!("sidebarChildren {c}")));
+            assert_same(&ids(via_index), &ids(kids), &at(&format!("sidebarChildren {c}")));
         }
         for c in q["childPages"].as_array().unwrap() {
             assert_same(&ids(st.child_pages_of(c["id"].as_str())), &c["kids"], &at("childPagesOf"));
