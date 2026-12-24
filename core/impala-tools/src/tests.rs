@@ -405,3 +405,33 @@ fn karten_und_stapel_nacheinander_zuruecknehmen() {
         assert_eq!(state.decks.keys().collect::<Vec<_>>(), ["Standard", "Bio"], "{op}");
     }
 }
+
+/// Eine einzeln gelöschte Karte bleibt im Papierkorb, wenn eine KI-Änderung am Stapel zurückgenommen wird,
+/// und eine archivierte Seite kommt samt Unterseiten in genau den alten Stand.
+#[test]
+fn ruecknahme_laesst_geloeschtes_und_archiviertes_wie_vorher() {
+    let (mut h, c) = (Mem::default(), ctx());
+    for id in ["k1", "k2"] {
+        h.dispatch("cardCreate", json!({ "id": id, "front": id, "back": "B", "deck": "Bio" })).unwrap();
+    }
+    h.dispatch("cardTrash", json!({ "id": "k1" })).unwrap();
+    for op in [json!({ "op": "deck.rename", "deck": "Bio", "to": "Chemie" }), json!({ "op": "deck.trash", "deck": "Bio" })]
+    {
+        let (_, set) = run(&mut h, &c, "change", &json!({ "operations": [op] })).unwrap();
+        undo(&mut h, &set.unwrap()).unwrap();
+        assert!(h.m.state().cards.get("k1").unwrap().is_trashed(), "{op}");
+        assert!(!h.m.state().cards.get("k2").unwrap().is_trashed(), "{op}");
+    }
+
+    let parent = h.page("Oben", None);
+    h.page("Unten", Some(&parent));
+    let mut sets = vec![];
+    for op in ["page.archive", "page.unarchive"] {
+        let ops = json!({ "operations": [{ "op": op, "title": "Oben" }] });
+        sets.push(run(&mut h, &c, "change", &ops).unwrap().1.unwrap());
+    }
+    for set in sets.iter().rev() {
+        undo(&mut h, set).unwrap();
+    }
+    assert!(h.m.state().pages.values().all(|p| !p.is_archived()));
+}
