@@ -74,10 +74,12 @@ export const EXTRAS = (() => {
 	});
 
 	// ---- Review-Undo (Sitzung): letzte Bewertung rückgängig machen ----
-	const canUndoReview = () => undoStack.length > 0;
+	// Endgültig gelöschte Karten überspringen, sonst täte der Knopf nichts.
+	const canUndoReview = () => undoStack.some((u) => S.cards[u.id]);
 	async function undoReview() {
-		const u = undoStack.pop();
-		if (!u || !S.cards[u.id]) return;
+		let u = undoStack.pop();
+		while (u && !S.cards[u.id]) u = undoStack.pop();
+		if (!u) return;
 		await STATE.dispatch("cardReviewUndo", { id: u.id, reviewId: u.reviewId, srs: u.srs, unsuspend: !u.wasSuspended });
 		// Eigene Runde: Die Bewertung hatte die Karte herausgenommen, sie kommt wieder nach vorn (wie in den nativen Apps).
 		if (Array.isArray(S.ankiCustomQueue)) S.ankiCustomQueue = [u.id, ...S.ankiCustomQueue.filter((id) => id !== u.id)];

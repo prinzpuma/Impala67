@@ -633,6 +633,9 @@ export const AI = (() => {
 		}
 	}
 
+	// Der Chat wurde gekürzt (Nachricht bearbeitet): Die Zusammenfassung kennt noch die alten Nachrichten.
+	const forgetSession = (type, runId) => chatSessions.delete(`${type}:${runId}`);
+
 	function abortActive() {
 		abortCount++;
 		for (const run of activeRuns) run.cancel();
@@ -660,7 +663,7 @@ export const AI = (() => {
 	EMBEDDINGS.setAdapter({ embed });
 
 	return {
-		complete, agent, undo, abortActive, resolveChoice, refine, http,
+		complete, agent, undo, abortActive, forgetSession, resolveChoice, refine, http,
 		ping, pingProvider, embed, listModels,
 		LOCAL_EMBEDDING_MODELS,
 		detectThinkingCapabilities, debugReport, debugClear, MODEL_PRESETS,

@@ -45,17 +45,18 @@ function start(type) {
 
 	const handleResult = (text) => {
 		if (!text) return;
-		if (S.aiBusy) {
-			toast("Die KI antwortet noch — bitte kurz warten.", "error");
-			return;
-		}
 		const full = (type || "side") === "full";
 		const input = document.getElementById(full ? "mainChatInput" : "chatInput");
 		const form = document.getElementById(full ? "mainChatForm" : "chatForm");
 		if (!input || !form) return toast("Chat-Eingabe ist nicht offen.", "error");
-		speakNextReply = true;
 		input.value = input.value.trim() ? input.value.trim() + " " + text : text;
 		input.dispatchEvent(new Event("input", { bubbles: true }));
+		// Während die KI noch antwortet, bleibt das Gesprochene im Feld stehen, statt verloren zu gehen.
+		if (S.aiBusy) {
+			toast("Die KI antwortet noch — dein Text steht im Eingabefeld.");
+			return;
+		}
+		speakNextReply = true;
 		form.requestSubmit();
 	};
 
@@ -69,7 +70,7 @@ function start(type) {
 		return false;
 	}
 
-	recognition = new Recognition();
+	const mine = recognition = new Recognition();
 	recognition.lang = "de-DE";
 	recognition.continuous = false;
 	recognition.interimResults = false;
@@ -85,7 +86,8 @@ function start(type) {
 	recognition.onerror = (event) => {
 		if (event.error !== "aborted") toast("Spracheingabe: " + event.error, "error");
 	};
-	recognition.onend = clearRecognition;
+	// Ein spätes Ende der vorigen Aufnahme darf die neue nicht abhängen.
+	recognition.onend = () => { if (recognition === mine) clearRecognition(); };
 	try {
 		recognition.start();
 		return true;
