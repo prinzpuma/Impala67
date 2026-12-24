@@ -858,7 +858,13 @@ export const DB = (() => {
 		if (blobEntries.length) {
 			const have = new Set(await allBlobKeys());
 			const missing = blobEntries.filter(([k]) => !isStateCheckpointKey(k) && !have.has(k));
-			if (missing.length) await rw("blobs", (s) => { for (const [k, v] of missing) s.put({ buf: U.b64ToBuf(v.b64), meta: v.meta }, k); });
+			if (missing.length) await rw("blobs", (s) => {
+				for (const [k, v] of missing) {
+					// Eine beschädigte Datei überspringen (wie die nativen Apps), sonst fehlten auch alle übrigen.
+					try { s.put({ buf: U.b64ToBuf(v.b64), meta: v.meta }, k); }
+					catch (e) { console.warn("[importAll] Datei übersprungen:", k, e); }
+				}
+			});
 		}
 
 		// Tiefe Kopien für Live-Replay ohne Reload, damit UI-Module den Import-Payload nicht mutieren.
