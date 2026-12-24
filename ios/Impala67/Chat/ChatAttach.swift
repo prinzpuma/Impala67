@@ -24,8 +24,9 @@ struct ChatAttachment: Identifiable {
     /// Foto bzw. Bilddatei: verkleinert auf 1600 px, JPEG.
     static func image(_ image: UIImage, name: String) -> ChatAttachment? {
         guard let (data, _) = HeftImport.jpeg(image, maxEdge: 1600) else { return nil }
+        // Vorschau aus dem verkleinerten Bild: Das Original eines Kamerafotos belegte sonst entpackt fast 200 MB.
         return ChatAttachment(kind: .image(dataURL: "data:image/jpeg;base64," + data.base64EncodedString()),
-                              name: name, preview: image)
+                              name: name, preview: UIImage(data: data))
     }
 
     /// Datei aus dem Dateiimporter: PDF als Text, Bilder als Bild, sonst als UTF-8-Text.

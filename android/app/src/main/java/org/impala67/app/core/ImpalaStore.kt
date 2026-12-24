@@ -113,6 +113,8 @@ object Touches {
     val learning: (Changes) -> Boolean = { it.learningSessions }
     val articles: (Changes) -> Boolean = { it.homeArticles }
     val settings: (Changes) -> Boolean = { it.settings }
+    /** Was heute dran ist: hängt auch an Tagesportion und Stapel-Limits, und die liegen in den Einstellungen. */
+    val study: (Changes) -> Boolean = { cards(it) || settings(it) }
     val chats: (Changes) -> Boolean = { it.chatsAll || it.chats.isNotEmpty() }
     /** Offene Tabs und Aufklapp-Zustand des Seitenbaums. */
     val ui: (Changes) -> Boolean = { it.ui }

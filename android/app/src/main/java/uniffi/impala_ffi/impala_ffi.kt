@@ -4531,7 +4531,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_delete_chat() != 42983.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_delete_deck() != 60826.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_delete_deck() != 62296.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_delete_grade() != 59289.toShort()) {
@@ -5011,7 +5011,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_trashed_cards() != 6652.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_trashed_decks() != 6072.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_trashed_decks() != 45054.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_trashed_pages() != 61887.toShort()) {
@@ -10423,8 +10423,8 @@ public interface ImpalaCoreInterface {
     fun `deleteChat`(`id`: kotlin.String)
     
     /**
-     * Stapel samt Unterstapeln und Karten endgültig löschen. Abweichung von der PWA: nur aus dem
-     * Papierkorb heraus (im Teilbaum liegt ein gelöschter Stapel).
+     * Stapel samt Unterstapeln und Karten endgültig löschen, nur aus dem Papierkorb heraus. Was
+     * inzwischen wieder aktiv darin liegt, bleibt erhalten.
      */
     fun `deleteDeck`(`name`: kotlin.String)
     
@@ -11267,7 +11267,7 @@ public interface ImpalaCoreInterface {
     fun `trashedCards`(): List<CardInfo>
     
     /**
-     * Wurzeln gelöschter Stapel-Teilbäume, neueste zuerst; `cards` zählt den ganzen Teilbaum.
+     * Wurzeln gelöschter Stapel-Teilbäume, neueste zuerst; `cards` zählt die gelöschten Karten darin.
      */
     fun `trashedDecks`(): List<DeckInfo>
     
@@ -12180,8 +12180,8 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Stapel samt Unterstapeln und Karten endgültig löschen. Abweichung von der PWA: nur aus dem
-     * Papierkorb heraus (im Teilbaum liegt ein gelöschter Stapel).
+     * Stapel samt Unterstapeln und Karten endgültig löschen, nur aus dem Papierkorb heraus. Was
+     * inzwischen wieder aktiv darin liegt, bleibt erhalten.
      */
     @Throws(CoreException::class)override fun `deleteDeck`(`name`: kotlin.String)
         = 
@@ -14685,7 +14685,7 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Wurzeln gelöschter Stapel-Teilbäume, neueste zuerst; `cards` zählt den ganzen Teilbaum.
+     * Wurzeln gelöschter Stapel-Teilbäume, neueste zuerst; `cards` zählt die gelöschten Karten darin.
      */override fun `trashedDecks`(): List<DeckInfo> {
             return FfiConverterSequenceTypeDeckInfo.lift(
     callWithPointer {

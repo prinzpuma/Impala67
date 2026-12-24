@@ -406,6 +406,42 @@ fn karten_und_stapel_nacheinander_zuruecknehmen() {
     }
 }
 
+/// Lernoptionen wandern beim Umbenennen mit und kommen beim Zurücknehmen wieder; belegte Namen (auch im
+/// Papierkorb) lehnt das Werkzeug ab, statt zwei Stapel zu verschmelzen.
+#[test]
+fn stapel_umbenennen_behaelt_optionen_und_verschmilzt_nicht() {
+    let (mut h, c) = (Mem::default(), ctx());
+    for (id, deck) in [("a", "Bio"), ("b", "Alt"), ("z", "Uni::Physik")] {
+        h.dispatch("cardCreate", json!({ "id": id, "front": id, "back": "B", "deck": deck })).unwrap();
+    }
+    h.dispatch("deckTrash", json!({ "name": "Alt" })).unwrap();
+    let conf = json!({ "Bio": { "newPerDay": 3 } });
+    h.dispatch("settingsSet", json!({ "deckConf": conf })).unwrap();
+    let rename = |to: &str| json!({ "operations": [{ "op": "deck.rename", "deck": "Bio", "to": to }] });
+    let (_, set) = run(&mut h, &c, "change", &rename("Chemie")).unwrap();
+    undo(&mut h, &set.unwrap()).unwrap();
+    assert_eq!(serde_json::to_value(&h.m.state().settings.deck_conf).unwrap(), conf);
+    for taken in ["Alt", "Uni"] {
+        let (r, _) = run(&mut h, &c, "change", &rename(taken)).unwrap();
+        assert!(r["error"].as_str().is_some_and(|e| e.contains("bereits einen Stapel")), "{r}");
+    }
+    let (r, _) = run(&mut h, &c, "inspect", &json!({ "kind": "decks" })).unwrap();
+    let names: Vec<&str> = r["decks"].as_array().unwrap().iter().map(|d| d["name"].as_str().unwrap()).collect();
+    assert_eq!(names, ["Bio", "Standard", "Uni", "Uni::Physik"], "{r}");
+}
+
+/// Eine lange Seite voller Formeln passt als JSON ins Werkzeug-Ergebnis, samt Hinweis zum Weiterlesen.
+#[test]
+fn lange_formelseite_behaelt_den_hinweis_zum_weiterlesen() {
+    let (mut h, c) = (Mem::default(), ctx());
+    let id = h.page("Formeln", None);
+    let body = "$\\frac{a}{b} \\cdot \\alpha$\n".repeat(900);
+    h.dispatch("pageUpdate", json!({ "id": id, "patch": { "content": body } })).unwrap();
+    let (r, _) = run(&mut h, &c, "inspect", &json!({ "kind": "page", "titles": ["Formeln"] })).unwrap();
+    assert!(r.to_string().encode_utf16().count() <= 12_000);
+    assert!(r["pages"][0]["content"].as_str().unwrap().contains("offset"), "{r}");
+}
+
 /// Eine einzeln gelöschte Karte bleibt im Papierkorb, wenn eine KI-Änderung am Stapel zurückgenommen wird,
 /// und eine archivierte Seite kommt samt Unterseiten in genau den alten Stand.
 #[test]

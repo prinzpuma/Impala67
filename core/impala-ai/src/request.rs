@@ -5,7 +5,7 @@ use serde_json::{Map, Value, json};
 
 use crate::error::AiError;
 use crate::js;
-use crate::message::{Message, ToolDef, normalize_for_api};
+use crate::message::{Message, Role, ToolDef, normalize_for_api};
 use crate::provider::{ChatConfig, Family, SYNC_PROTOCOL, SYNC_PROTOCOL_HEADER, ThinkingCapabilities, clean_base};
 
 /// Zugang zum Cloudflare-Worker („Impala AI“), abgeleitet aus dem Sync-Schlüssel.
@@ -47,7 +47,16 @@ pub fn chat_body(config: &ChatConfig, messages: &[Message], attempt: Attempt<'_>
     let family = config.family();
     let mut body = Map::new();
     body.insert("model".into(), Value::from(config.model.as_str()));
-    body.insert("messages".into(), normalize_for_api(messages).iter().map(Message::to_json).collect());
+    let mut messages = normalize_for_api(messages);
+    // Lange Chats beginnen nach dem Kürzen oft mit einer Antwort. Viele lokale Modelle (z. B. Gemma) lehnen
+    // das ab: „roles must alternate“.
+    if family == Family::Local {
+        let first = messages.iter().position(|m| m.role != Role::System);
+        if let Some(i) = first.filter(|i| messages[*i].role == Role::Assistant) {
+            messages.insert(i, Message::user("(Früherer Teil des Gesprächs ausgelassen.)"));
+        }
+    }
+    body.insert("messages".into(), messages.iter().map(Message::to_json).collect());
     // Gemini 3.x, OpenAI und der Worker lehnen Sampling-Regler ab; lokale Server behalten 0,4.
     if !matches!(family, Family::Google | Family::Openai | Family::Cloudflare) {
         body.insert("temperature".into(), json!(0.4));

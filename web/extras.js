@@ -471,11 +471,18 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 		ta.focus();
 		ta.setSelectionRange(res.cursor, res.cursor);
 	}
+	let clozeSaving = false; // Doppelklick legte die Karten sonst zweimal an
 	async function clozeSaveFromEditor() {
+		if (clozeSaving) return;
+		clozeSaving = true;
+		try { await saveClozeCards(); }
+		catch (err) { U.toast(err?.message || String(err), "error"); }
+		finally { clozeSaving = false; }
+	}
+	async function saveClozeCards() {
 		const front = U.el("cardFront") ? U.el("cardFront").value : "";
 		// Gleicher Stapel-Pfad wie der normale Karten-Editor (Select + optionaler neuer Name)
-		const deck = BUS.call("anki:read-card-editor-deck") || "Standard";
-		const n = await createClozeCards(front, deck, S.currentPageId);
+		const n = clozeIndexes(front).length && await createClozeCards(front, await STATE.createDeck(BUS.call("anki:read-card-editor-deck") || "Standard", true), S.currentPageId);
 		if (!n) { U.toast("Keine Lücke im Text — erst Text markieren und „Lücke einfügen“.", "error"); return; }
 		U.closeOverlay();
 		if (typeof render === "function") render();

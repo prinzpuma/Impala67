@@ -307,11 +307,15 @@ pub(crate) const TOOL_DROPPED: &str =
     r#"{"gekuerzt":true,"hinweis":"Älteres Ergebnis aus Platzgründen entfernt — bei Bedarf erneut abrufen."}"#;
 const IMAGE_DROPPED: &str = "[Bild aus Platzgründen entfernt — bei Bedarf mit view_heft_page erneut anfordern]";
 const MAX_IMAGES: usize = 2;
+/// Anfang des Begleittexts von Bildern, die die App selbst anhängt (Heftseite aus einem Werkzeug, geöffnete Heftseite).
+pub(crate) const TOOL_IMAGE: &str = "[Automatisch angehängt:";
+pub(crate) const PAGE_IMAGE: &str = "[Seitenkontext:";
 const TOOL_TOTAL: usize = 24000;
 
 /// Verlauf eines Laufs vor jedem Schritt kürzen: ältere Werkzeug-Ergebnisse über dem Budget
 /// und Bilder ersetzen, die das Modell schon gesehen hat. Ergebnisse des letzten Schritts bleiben
-/// vollständig – sonst antwortet es auf Seiten, die es nie zu lesen bekam.
+/// vollständig – sonst antwortet es auf Seiten, die es nie zu lesen bekam. Ein Bild des Nutzers bleibt immer:
+/// Anders als eine Heftseite lässt es sich nicht erneut abrufen.
 pub fn prune_run_history(messages: &mut [Message]) {
     let (mut images, mut tool_chars) = (0, 0);
     let has_tool_turns = messages.iter().any(|m| m.role == Role::Tool);
@@ -334,7 +338,8 @@ pub fn prune_run_history(messages: &mut [Message]) {
             continue;
         }
         let Some(Content::Parts(parts)) = &mut m.content else { continue };
-        if !parts.iter().any(|p| matches!(p, Part::Image(_))) {
+        let own = parts.iter().any(|p| matches!(p, Part::Text(t) if t.starts_with(TOOL_IMAGE) || t.starts_with(PAGE_IMAGE)));
+        if !own || !parts.iter().any(|p| matches!(p, Part::Image(_))) {
             continue;
         }
         let drop = (has_tool_turns && seen_by_model) || {
@@ -374,20 +379,22 @@ mod tests {
     #[test]
     fn bilder_kuerzen() {
         let mut msgs = vec![
-            Message::user_image("alt", "u1"),
+            Message::user_image("Mach Karten aus dem Foto", "u0"),
+            Message::user_image(format!("{PAGE_IMAGE} „Heft“, Seite 1 als Bild]"), "u1"),
             Message::text(Role::Assistant, "a"),
             Message::tool_result("c", "x".repeat(30000)),
             Message::text(Role::Assistant, "b"),
             Message::tool_result("d", "y".repeat(12000)),
             Message::tool_result("e", "z".repeat(12000)),
             Message::tool_result("f", "z".repeat(12000)),
-            Message::user_image("neu", "u2"),
+            Message::user_image(format!("{TOOL_IMAGE} Heftseite 2 als Bild]"), "u2"),
         ];
         prune_run_history(&mut msgs);
-        assert!(!msgs[0].content.as_ref().unwrap().has_image(), "gesehenes Bild fällt weg");
-        assert!(msgs[7].content.as_ref().unwrap().has_image(), "neues Bild bleibt");
-        assert_eq!(msgs[2].content, Some(Content::Text(TOOL_DROPPED.into())), "gesehenes Ergebnis fällt weg");
-        for m in &msgs[4..7] {
+        assert!(msgs[0].content.as_ref().unwrap().has_image(), "Foto des Nutzers bleibt");
+        assert!(!msgs[1].content.as_ref().unwrap().has_image(), "gesehenes Bild fällt weg");
+        assert!(msgs[8].content.as_ref().unwrap().has_image(), "neues Bild bleibt");
+        assert_eq!(msgs[3].content, Some(Content::Text(TOOL_DROPPED.into())), "gesehenes Ergebnis fällt weg");
+        for m in &msgs[5..8] {
             assert_ne!(m.content, Some(Content::Text(TOOL_DROPPED.into())), "ungesehenes Ergebnis bleibt");
         }
     }

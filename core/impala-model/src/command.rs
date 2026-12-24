@@ -33,7 +33,7 @@ pub use create::*;
 pub use deck::*;
 pub use heft::heft_blob;
 pub use page::*;
-pub use purge::{Purge, delete_all_cards, empty_card_trash};
+pub use purge::{Purge, delete_all_cards, empty_card_trash, purge_deck};
 pub use records::*;
 pub use review::*;
 pub use shelf::*;

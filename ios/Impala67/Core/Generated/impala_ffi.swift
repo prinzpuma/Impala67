@@ -3972,8 +3972,8 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func deleteChat(id: String) throws 
     
     /**
-     * Stapel samt Unterstapeln und Karten endgültig löschen. Abweichung von der PWA: nur aus dem
-     * Papierkorb heraus (im Teilbaum liegt ein gelöschter Stapel).
+     * Stapel samt Unterstapeln und Karten endgültig löschen, nur aus dem Papierkorb heraus. Was
+     * inzwischen wieder aktiv darin liegt, bleibt erhalten.
      */
     func deleteDeck(name: String) throws 
     
@@ -4816,7 +4816,7 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func trashedCards()  -> [CardInfo]
     
     /**
-     * Wurzeln gelöschter Stapel-Teilbäume, neueste zuerst; `cards` zählt den ganzen Teilbaum.
+     * Wurzeln gelöschter Stapel-Teilbäume, neueste zuerst; `cards` zählt die gelöschten Karten darin.
      */
     func trashedDecks()  -> [DeckInfo]
     
@@ -5505,8 +5505,8 @@ open func deleteChat(id: String)throws   {try rustCallWithError(FfiConverterType
 }
     
     /**
-     * Stapel samt Unterstapeln und Karten endgültig löschen. Abweichung von der PWA: nur aus dem
-     * Papierkorb heraus (im Teilbaum liegt ein gelöschter Stapel).
+     * Stapel samt Unterstapeln und Karten endgültig löschen, nur aus dem Papierkorb heraus. Was
+     * inzwischen wieder aktiv darin liegt, bleibt erhalten.
      */
 open func deleteDeck(name: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_delete_deck(self.uniffiClonePointer(),
@@ -7419,7 +7419,7 @@ open func trashedCards() -> [CardInfo]  {
 }
     
     /**
-     * Wurzeln gelöschter Stapel-Teilbäume, neueste zuerst; `cards` zählt den ganzen Teilbaum.
+     * Wurzeln gelöschter Stapel-Teilbäume, neueste zuerst; `cards` zählt die gelöschten Karten darin.
      */
 open func trashedDecks() -> [DeckInfo]  {
     return try!  FfiConverterSequenceTypeDeckInfo.lift(try! rustCall() {
@@ -34420,7 +34420,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_delete_chat() != 42983) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_delete_deck() != 60826) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_delete_deck() != 62296) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_delete_grade() != 59289) {
@@ -34900,7 +34900,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_trashed_cards() != 6652) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_trashed_decks() != 6072) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_trashed_decks() != 45054) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_trashed_pages() != 61887) {

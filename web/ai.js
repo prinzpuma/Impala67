@@ -486,7 +486,7 @@ export const AI = (() => {
 		const chatCfg = type === "side" ? CHAT_CONFIG.side : CHAT_CONFIG.main;
 		const target = runContext?.target || S[chatCfg.listKey];
 		const runId = runContext?.id || S[chatCfg.idKey];
-		const sessionKey = runId ? `${type}:${runId}` : "";
+		const sessionKey = String(runId || "");
 		const finishRun = PERF_PROFILER.start("ai.agent", { provider: current.providerId, model: current.model, anomalyThresholdMs: 45000 }, 0);
 
 		let steps = 0;
@@ -640,7 +640,7 @@ export const AI = (() => {
 	}
 
 	// Der Chat wurde gekürzt (Nachricht bearbeitet): Die Zusammenfassung kennt noch die alten Nachrichten.
-	const forgetSession = (type, runId) => chatSessions.delete(`${type}:${runId}`);
+	const forgetSession = (runId) => chatSessions.delete(String(runId));
 
 	function abortActive() {
 		abortCount++;

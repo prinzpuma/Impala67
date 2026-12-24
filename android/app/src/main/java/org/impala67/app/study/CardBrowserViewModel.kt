@@ -25,7 +25,7 @@ class CardBrowserViewModel(private val store: ImpalaStore, deck: String?) : View
     }
 
     /** Was im Stapel heute offen ist und wie viel über der Tagesportion wartet. */
-    val queue: StateFlow<StudyQueue?> = store.query(viewModelScope, Touches.cards) { it.studyQueue(deck, utcOffsetMinutes(), false) }
+    val queue: StateFlow<StudyQueue?> = store.query(viewModelScope, Touches.study) { it.studyQueue(deck, utcOffsetMinutes(), false) }
 
     private val _error = MutableStateFlow<String?>(null)
     val error: StateFlow<String?> = _error.asStateFlow()

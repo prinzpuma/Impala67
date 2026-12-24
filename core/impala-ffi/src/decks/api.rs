@@ -1,7 +1,7 @@
 //! Exportierte Stapel-Methoden: anlegen, umbenennen, verschieben, Einstellungen, Baum.
 
 use super::*;
-use impala_model::command::{DeckConfValues, SettingsCommand, deck_moved_name};
+use impala_model::command::{DeckConfValues, SettingsCommand, deck_moved_name, purge_deck};
 
 #[uniffi::export]
 impl ImpalaCore {
@@ -71,10 +71,12 @@ impl ImpalaCore {
         self.run_command(DeckCommand::Restore { name })
     }
 
-    /// Stapel samt Unterstapeln und Karten endgültig löschen. Abweichung von der PWA: nur aus dem
-    /// Papierkorb heraus (im Teilbaum liegt ein gelöschter Stapel).
+    /// Stapel samt Unterstapeln und Karten endgültig löschen, nur aus dem Papierkorb heraus. Was
+    /// inzwischen wieder aktiv darin liegt, bleibt erhalten.
     pub fn delete_deck(&self, name: String) -> Result<(), CoreError> {
-        self.run_command(DeckCommand::Delete { name })
+        let mut inner = self.lock();
+        let events = purge_deck(inner.model.state(), &name).map_err(rule_error)?;
+        inner.run_events(events)
     }
 
     /// Wurzeln archivierter Stapel-Teilbäume, neueste zuerst; `cards` zählt den ganzen Teilbaum.
@@ -84,11 +86,18 @@ impl ImpalaCore {
         state.archived_deck_roots().into_iter().map(|name| tree_info(state, name)).collect()
     }
 
-    /// Wurzeln gelöschter Stapel-Teilbäume, neueste zuerst; `cards` zählt den ganzen Teilbaum.
+    /// Wurzeln gelöschter Stapel-Teilbäume, neueste zuerst; `cards` zählt die gelöschten Karten darin.
     pub fn trashed_decks(&self) -> Vec<DeckInfo> {
         let inner = self.read();
         let state = inner.model.state();
-        state.trashed_deck_roots().into_iter().map(|name| tree_info(state, name)).collect()
+        state
+            .trashed_deck_roots()
+            .into_iter()
+            .map(|name| {
+                let cards = state.trashed_cards_in_deck_tree(&name);
+                DeckInfo { name, cards }
+            })
+            .collect()
     }
 
     /// Karteikarten-Übersicht in einem Aufruf: der heutige Tag und alle Stapel in Baumreihenfolge

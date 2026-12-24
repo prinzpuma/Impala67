@@ -62,9 +62,9 @@ export async function purgeOldTrash() {
 	}
 	// FIX (Verbesserung): bisher wurden nur Seiten entsorgt — Papierkorb-Stapel und
 	// -Karten sammelten sich für immer an. Stapel-Teilbäume über ihre Wurzel löschen
-	// (deckDelete entfernt Unterstapel + Karten mit), danach übrige Einzelkarten.
+	// (purgeDeck entfernt Unterstapel + Karten mit), danach übrige Einzelkarten.
 	for (const name of STATE.trashedDeckRoots()) {
-		if (isOld(S.decks[name])) await STATE.dispatch("deckDelete", { name });
+		if (isOld(S.decks[name])) await STATE.purgeDeck(name);
 	}
 	for (const c of STATE.orphanTrashedCards()) {
 		if (isOld(c)) await STATE.dispatch("cardDelete", { id: c.id });

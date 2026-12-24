@@ -259,11 +259,8 @@ export async function handlePageClick(t, e) {
 		if (!await U.confirm("Alle " + total + " Elemente im Papierkorb endgültig löschen? Das kann nicht rückgängig gemacht werden.", {
 			title: "Papierkorb leeren", ok: "Endgültig löschen", danger: true,
 		})) return true;
-		await STATE.dispatchMany([
-			...pageIds.map((id) => ["pageDelete", { id }]),
-			...deckRoots.map((name) => ["deckDelete", { name }]),
-			...cardIds.map((id) => ["cardDelete", { id }]),
-		]);
+		await STATE.dispatchMany(pageIds.map((id) => ["pageDelete", { id }]));
+		await STATE.emptyCardTrash();
 		U.toast("Papierkorb geleert.", "success");
 		return true;
 	}
@@ -297,13 +294,13 @@ export async function handlePageClick(t, e) {
 	}
 	if (t.dataset.deckpurge) {
 		const name = t.dataset.deckpurge;
-		const n = Object.values(S.cards).filter((c) => STATE.deckInTree(c.deck || "Standard", name)).length;
+		const n = Object.values(S.cards).filter((c) => c.trashed && STATE.deckInTree(c.deck || "Standard", name)).length;
 		if (await U.confirm('Stapel „' + name + '“ endgültig löschen?' +
 			(n ? " " + n + " Karte(n) werden unwiderruflich entfernt." : "") +
 			" Das kann nicht rückgängig gemacht werden.", {
 			title: "Endgültig löschen", ok: "Löschen", danger: true,
 		})) {
-			await STATE.dispatch("deckDelete", { name });
+			await STATE.purgeDeck(name);
 		}
 		return true;
 	}

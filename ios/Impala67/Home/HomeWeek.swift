@@ -172,8 +172,10 @@ struct LearningTimeSheet: View {
     }
 
     private var dayBars: [DayBar] {
-        HomeFormat.days.enumerated().map { i, name in
-            DayBar(index: i, label: name, minutes: Double(weekSeconds[safe: i] ?? 0) / 60)
+        // Einmal lesen: Jeder Zugriff übergibt alle Tagessummen an den Kern.
+        let week = weekSeconds
+        return HomeFormat.days.enumerated().map { i, name in
+            DayBar(index: i, label: name, minutes: Double(week[safe: i] ?? 0) / 60)
         }
     }
 
@@ -292,17 +294,18 @@ struct LearningTimeSheet: View {
     }
 
     private var categoriesCard: some View {
-        VStack(alignment: .leading, spacing: Space.s3) {
+        let rows = categoryRows
+        return VStack(alignment: .leading, spacing: Space.s3) {
             Text("Bereiche")
                 .font(.system(size: TextSize.sm, weight: .semibold))
                 .foregroundStyle(Impala.text)
-            if categoryRows.isEmpty {
+            if rows.isEmpty {
                 Text("In dieser Woche wurde noch keine Lernzeit erfasst.")
                     .font(.system(size: TextSize.sm))
                     .foregroundStyle(Impala.text2)
             } else {
-                let totalMin = max(1.0, categoryRows.reduce(0) { $0 + $1.minutes })
-                ForEach(categoryRows) { row in
+                let totalMin = max(1.0, rows.reduce(0) { $0 + $1.minutes })
+                ForEach(rows) { row in
                     categoryRowView(row, totalMin: totalMin)
                 }
             }

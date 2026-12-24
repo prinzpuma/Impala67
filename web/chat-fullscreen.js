@@ -39,6 +39,16 @@ const saveChat = (isSide, list, id) => list
 	? CHATS.persist(list, isSide ? "sideChatId" : "currentChatId", id)
 	: (isSide ? saveSideChat() : saveCurrentChat());
 const currentId = (isSide) => isSide ? S.sideChatId : S.currentChatId;
+// Eine geänderte Nachricht speichern. Ist die Liste zum Bearbeiten gekürzt, nur im gespeicherten Chat ersetzen:
+// Sonst schriebe sie die Kürzung fest, und alles nach der bearbeiteten Nachricht wäre weg.
+function saveMessage(isSide, list, id, msg) {
+	if (!editing.has(list)) { saveChat(isSide, list, id); return; }
+	const full = [...(CHATS.get(id)?.messages || [])];
+	const at = full.findIndex((m) => m.mid === msg.mid);
+	if (at < 0) return;
+	full[at] = msg;
+	saveChat(isSide, full, id);
+}
 const isActiveRun = (isSide, id = currentId(isSide)) => S.aiBusy
 	&& S.aiActiveChatType === (isSide ? "side" : "full") && S.aiActiveChatId === id;
 
@@ -88,8 +98,11 @@ STATE.onRemoteApplied((types) => {
 // Zum Bearbeiten gekürzte Listen: Erst das Absenden macht die Kürzung gültig. Vorher schrieb schon das Wechseln
 // des Chats den gekürzten Stand fest, und alles nach der bearbeiteten Nachricht war weg.
 const editing = new WeakSet();
-export function saveCurrentChat() { if (!editing.has(S.chat)) CHATS.persist(S.chat, "currentChatId"); }
-export function saveSideChat() { if (!editing.has(S.sideChat)) CHATS.persist(S.sideChat, "sideChatId"); }
+// Beim Umformulieren fehlt die alte Antwort in der Liste, bis die neue da ist: Auch das ist kein Stand zum Speichern.
+let refining = null;
+const savable = (list) => list !== refining && !editing.has(list);
+export function saveCurrentChat() { if (savable(S.chat)) CHATS.persist(S.chat, "currentChatId"); }
+export function saveSideChat() { if (savable(S.sideChat)) CHATS.persist(S.sideChat, "sideChatId"); }
 
 // Senden-Knopf ⇄ ⏹-Abbrechen spiegeln (app.js hält ihn beim Tippen über syncComposer aktuell)
 function updateSubmitButtons() {
@@ -135,6 +148,7 @@ export async function refineMessage(mid, mode) {
 	history.push({ role: "assistant", content: msg.content || "" });
 
 	// Alte Antwort verschwindet sofort; die neue wächst wie eine ganz normale Antwort.
+	refining = list;
 	list.splice(idx, 1);
 	setBusy(isSide, true, runId);
 
@@ -157,8 +171,10 @@ export async function refineMessage(mid, mode) {
 	// In dieselbe Sitzung einsetzen, auch wenn inzwischen ein anderer Chat sichtbar ist.
 	// Alle Felder der Originalnachricht bleiben erhalten (Karten, Undo, Anhänge, mid).
 	const target = list;
-	target.splice(Math.min(idx, target.length), 0, { ...msg, content, reasoning: refined ? (reasoning.trim() || null) : msg.reasoning, reasoningExpanded: false });
-	saveChat(isSide, target, runId);
+	const next = { ...msg, content, reasoning: refined ? (reasoning.trim() || null) : msg.reasoning, reasoningExpanded: false };
+	target.splice(Math.min(idx, target.length), 0, next);
+	refining = null;
+	saveMessage(isSide, target, runId, next);
 	repaint();
 }
 
@@ -172,7 +188,7 @@ export async function sendChatMessage(text, type) {
 	const idKey = isSide ? "sideChatId" : "currentChatId";
 	if (!S[idKey]) S[idKey] = U.uid();
 	const runId = S[idKey], target = listOf(isSide);
-	if (editing.delete(target)) AI.forgetSession(kind, runId);
+	if (editing.delete(target)) AI.forgetSession(runId);
 
 	setBusy(isSide, true, runId);
 	try {
@@ -250,7 +266,7 @@ export async function handleUndo(t) {
 	}
 	m.undone = true;
 	// In denselben Chat speichern, auch wenn inzwischen ein anderer offen ist.
-	if (!editing.has(hit.list)) saveChat(hit.isSide, hit.list, id);
+	saveMessage(hit.isSide, hit.list, id, m);
 	repaint();
 }
 
