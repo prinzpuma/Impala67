@@ -59,15 +59,20 @@ fun printableHtml(heading: String, content: String): String {
         "</style></head><body><h1>${esc(heading)}</h1>$paragraphs</body></html>"
 }
 
+/** Ladende Druckansicht: Ohne diesen Verweis darf der Speicherbereiniger sie vor `onPageFinished` abräumen. */
+private var printing: WebView? = null
+
 /** Druckdialog des Systems für [html]; die unsichtbare WebView lädt es und druckt, sobald sie fertig ist. */
 fun printPage(context: Context, jobName: String, html: String) {
     val web = WebView(context)
     web.webViewClient = object : WebViewClient() {
         override fun onPageFinished(view: WebView, url: String?) {
+            if (printing === view) printing = null
             val manager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
             manager.print(jobName, view.createPrintDocumentAdapter(jobName), PrintAttributes.Builder().build())
         }
     }
+    printing = web
     web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
 }
 
