@@ -1801,9 +1801,9 @@ public func FfiConverterTypeChangeListener_lower(_ value: ChangeListener) -> Uns
 public protocol CloudSyncProtocol: AnyObject, Sendable {
     
     /**
-     * Cloud-Speicher verdichten (`bypass_cooldown`: auch kurz nach der letzten Verdichtung).
+     * Cloud-Speicher verdichten.
      */
-    func compactCloud(bypassCooldown: Bool) throws  -> SyncReport
+    func compactCloud() throws  -> SyncReport
     
     /**
      * WebSocket-Nachricht auswerten. Läuft gerade ein Durchgang, kommt die Antwort sofort und
@@ -1918,12 +1918,11 @@ public convenience init(core: ImpalaCore, syncKey: String, workerUrl: String?, l
 
     
     /**
-     * Cloud-Speicher verdichten (`bypass_cooldown`: auch kurz nach der letzten Verdichtung).
+     * Cloud-Speicher verdichten.
      */
-open func compactCloud(bypassCooldown: Bool)throws  -> SyncReport  {
+open func compactCloud()throws  -> SyncReport  {
     return try  FfiConverterTypeSyncReport_lift(try rustCallWithError(FfiConverterTypeSyncFailure_lift) {
-    uniffi_impala_ffi_fn_method_cloudsync_compact_cloud(self.uniffiClonePointer(),
-        FfiConverterBool.lower(bypassCooldown),$0
+    uniffi_impala_ffi_fn_method_cloudsync_compact_cloud(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -34180,7 +34179,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_changelistener_on_changed() != 29886) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_cloudsync_compact_cloud() != 64072) {
+    if (uniffi_impala_ffi_checksum_method_cloudsync_compact_cloud() != 47092) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_cloudsync_handle_server_message() != 63962) {

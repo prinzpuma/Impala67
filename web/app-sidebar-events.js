@@ -44,16 +44,24 @@ async function movePageRelative(movedId, targetId, zone) {
 	if (!target || !moved || STATE.pageInTree(target.id, moved.id)) return;
 	// Geschwister des Ziels in Anzeige-Reihenfolge; neue Position = Mittelwert der
 	// Sortierschlüssel der künftigen Nachbarn (STATE.sortKeyOf).
-	const sibs = STATE.childrenOf(target.parentId || null, target.workspaceId || "default").filter((p) => p.id !== moved.id);
-	const idx = sibs.findIndex((p) => p.id === target.id);
+	// Steht das Ziel nicht bei seiner Elternseite (die liegt im Papierkorb), steht es im Baum an der Wurzel.
+	const ws = target.workspaceId || "default";
+	const listOf = (id) => STATE.childrenOf(id, ws).filter((p) => p.id !== moved.id);
+	let parentId = target.parentId || null, sibs = listOf(parentId);
+	let idx = sibs.findIndex((p) => p.id === target.id);
+	if (idx === -1 && parentId) {
+		parentId = null;
+		sibs = listOf(null);
+		idx = sibs.findIndex((p) => p.id === target.id);
+	}
 	if (idx === -1) return;
 	const pos = zone === "before" ? idx : idx + 1;
 	const prev = sibs[pos - 1], next = sibs[pos];
 	const kPrev = prev ? STATE.sortKeyOf(prev) : null;
 	const kNext = next ? STATE.sortKeyOf(next) : null;
 	const order = kPrev != null && kNext != null ? (kPrev + kNext) / 2 : kPrev != null ? kPrev + 60000 : kNext != null ? kNext - 60000 : Date.now();
-	await STATE.dispatch("pageMove", { id: moved.id, parentId: target.parentId || null, order });
-	await movePageSubtreeToWorkspace(moved.id, target.workspaceId || "default");
+	await STATE.dispatch("pageMove", { id: moved.id, parentId, order });
+	await movePageSubtreeToWorkspace(moved.id, ws);
 }
 
 async function movePageInto(movedId, targetId) {

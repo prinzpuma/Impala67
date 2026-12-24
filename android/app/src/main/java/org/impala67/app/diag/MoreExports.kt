@@ -85,13 +85,14 @@ private suspend fun markdownZip(context: Context): ByteArray {
     }
     return withContext(Dispatchers.IO) {
         val out = java.io.ByteArrayOutputStream()
+        // Windows und macOS unterscheiden Groß/Klein nicht: „Test.md“ und „test.md“ überschrieben sich beim Entpacken.
         val used = HashSet<String>()
         ZipOutputStream(out).use { z ->
             for ((page, content) in pages) {
                 val base = path(page.id)
                 var name = "$base.md"
                 var n = 2
-                while (!used.add(name)) {
+                while (!used.add(name.lowercase())) {
                     name = "$base ($n).md"
                     n++
                 }

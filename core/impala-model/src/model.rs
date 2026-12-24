@@ -504,6 +504,11 @@ impl Model {
             self.loaded_time.clone_from(&probe.t);
         }
         if !page_id.is_empty() && !ops.is_empty() {
+            // Wie der Reducer: Sonst stünde im Checkpoint der alte Zeitpunkt, und das Heft rutschte
+            // nach dem nächsten Start aus „Zuletzt bearbeitet“.
+            if let Some(pg) = self.state.pages.get_mut(page_id) {
+                pg.set("updated", Value::from(now));
+            }
             let changed = self.state.hefte.apply(impala_heft::HeftEvent::Ops { page_id: page_id.to_owned(), ops });
             if changed {
                 if let Some(cur) = self.heft_updated.get_mut(page_id) {

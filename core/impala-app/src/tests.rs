@@ -65,6 +65,21 @@ fn eigene_events_gehen_an_den_verbundenen_sync() {
 }
 
 #[test]
+fn heft_zeitpunkt_ueberlebt_checkpoint_und_neustart() {
+    let mut s = Session::open_in_memory().unwrap();
+    s.dispatch("pageCreate", json!({ "id": "h", "title": "H", "kind": "heft" })).unwrap();
+    s.dispatch("pageCreate", json!({ "id": "n", "title": "N" })).unwrap();
+    s.heft_ops("h", vec![HeftOp::PageAdd { at: None, page: "p1".into(), paper: None, height: None }]).unwrap();
+    let first = |s: &Session| s.model.recent_pages(1, |_| true).first().map(|p| p.id().to_owned());
+    assert_eq!(first(&s).as_deref(), Some("h"));
+    let Session { model, storage, .. } = &mut s;
+    model.save_checkpoint(storage).unwrap();
+    s.reload().unwrap();
+    assert!(s.load.checkpoint_used);
+    assert_eq!(first(&s).as_deref(), Some("h"));
+}
+
+#[test]
 fn verwaiste_heft_bilder_fallen_nach_der_schonfrist() {
     let mut s = Session::open_in_memory().unwrap();
     let old = |id: &str, kind: &str, payload: Value| {

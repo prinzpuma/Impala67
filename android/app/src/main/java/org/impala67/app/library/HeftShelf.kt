@@ -6,9 +6,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -53,43 +54,46 @@ internal fun HeftShelfContent(
     BoxWithConstraints(modifier.fillMaxSize()) {
         val m = remember(maxWidth, compact) { ShelfMetrics(maxWidth.value, compact) }
         val bleed = if (m.narrow) 8.dp else 14.dp
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(top = Space.s2, bottom = Space.s6)) {
-            if (shelf != null) {
-                if (shelf.entries.isEmpty()) {
-                    EmptyShelf(searching = query.isNotBlank(), inFolder = folderId != null, bleed = bleed)
-                } else {
-                    val rows = shelf.entries.chunked(m.columns)
-                    val books = shelf.entries.size % 2 == 0
-                    val decoFits = rows.last().size < m.columns
-                    Column(verticalArrangement = Arrangement.spacedBy(m.rowGap)) {
-                        rows.forEachIndexed { idx, row ->
-                            ShelfRow(
-                                store = vm.store,
-                                entries = row,
-                                m = m,
-                                bleed = bleed,
-                                compact = compact,
-                                deco = if (!m.narrow && decoFits && idx == rows.lastIndex) books else null,
-                                onOpenFolder = vm::openFolder,
-                                onFolderMenu = { folderMenu = it },
-                                onOpenPage = onOpenPage,
-                                onOptions = { options = it },
-                            )
-                        }
-                        if (!m.narrow && !decoFits) {
-                            ShelfRow(
-                                store = vm.store,
-                                entries = emptyList(),
-                                m = m,
-                                bleed = bleed,
-                                compact = compact,
-                                deco = books,
-                                onOpenFolder = vm::openFolder,
-                                onFolderMenu = { folderMenu = it },
-                                onOpenPage = onOpenPage,
-                                onOptions = { options = it },
-                            )
-                        }
+        if (shelf != null && shelf.entries.isEmpty()) {
+            EmptyShelf(searching = query.isNotBlank(), inFolder = folderId != null, bleed = bleed)
+        } else if (shelf != null) {
+            val rows = remember(shelf, m) { shelf.entries.chunked(m.columns) }
+            val books = shelf.entries.size % 2 == 0
+            val decoFits = rows.last().size < m.columns
+            // Faul: Sonst lädt das Regal beim Öffnen die Cover aller Hefte auf einmal.
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(top = Space.s2, bottom = Space.s6),
+                verticalArrangement = Arrangement.spacedBy(m.rowGap),
+            ) {
+                itemsIndexed(rows) { idx, row ->
+                    ShelfRow(
+                        store = vm.store,
+                        entries = row,
+                        m = m,
+                        bleed = bleed,
+                        compact = compact,
+                        deco = if (!m.narrow && decoFits && idx == rows.lastIndex) books else null,
+                        onOpenFolder = vm::openFolder,
+                        onFolderMenu = { folderMenu = it },
+                        onOpenPage = onOpenPage,
+                        onOptions = { options = it },
+                    )
+                }
+                if (!m.narrow && !decoFits) {
+                    item {
+                        ShelfRow(
+                            store = vm.store,
+                            entries = emptyList(),
+                            m = m,
+                            bleed = bleed,
+                            compact = compact,
+                            deco = books,
+                            onOpenFolder = vm::openFolder,
+                            onFolderMenu = { folderMenu = it },
+                            onOpenPage = onOpenPage,
+                            onOptions = { options = it },
+                        )
                     }
                 }
             }

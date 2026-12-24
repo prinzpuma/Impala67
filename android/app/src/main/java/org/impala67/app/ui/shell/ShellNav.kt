@@ -267,6 +267,13 @@ class ShellNav(
                 backStack.add(tabRoute(show))
                 saveActiveSlot()
             }
+        } else {
+            // Android hat die App im Hintergrund beendet und den Stapel wiederhergestellt: Er gehört dem
+            // sichtbaren Tab. Ohne Zuordnung ging sein Verlauf beim nächsten Tabwechsel verloren.
+            currentTab?.takeIf { it in tabs }?.let {
+                activeSlot = it
+                saveActiveSlot()
+            }
         }
     }
 

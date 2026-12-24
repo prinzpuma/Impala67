@@ -56,16 +56,16 @@ internal fun NotionTreeContent(
         return
     }
     LazyColumn(Modifier.fillMaxSize()) {
-        // Je Zeile ein Eintrag: Als ein Eintrag je Arbeitsbereich entstanden beim Öffnen alle Seiten auf einmal.
+        // Jede Zeile ein eigener Eintrag: Als ein Eintrag je Arbeitsbereich baute die Liste sofort alle Seiten auf.
         data?.sections.orEmpty().forEachIndexed { idx, sec ->
-            item(contentType = "kopf") {
-                val meta = buildString {
-                    append("${sec.pageCount} ${if (sec.pageCount == 1) "Seite" else "Seiten"}")
-                    if (sec.heftCount > 0) append(" · ${sec.heftCount} ${if (sec.heftCount == 1) "Heft" else "Hefte"}")
-                }
-                Box(Modifier.padding(top = if (idx == 0) 0.dp else 28.dp)) { TreeSectionHeader(sec.workspace.name, meta) }
+            val meta = buildString {
+                append("${sec.pageCount} ${if (sec.pageCount == 1) "Seite" else "Seiten"}")
+                if (sec.heftCount > 0) append(" · ${sec.heftCount} ${if (sec.heftCount == 1) "Heft" else "Hefte"}")
             }
-            itemsIndexed(sec.rows, contentType = { _, _ -> "zeile" }) { rIdx, row ->
+            item(key = "ws:${sec.workspace.id}", contentType = "kopf") {
+                Box(Modifier.fillMaxWidth().padding(top = if (idx == 0) 0.dp else 28.dp)) { TreeSectionHeader(sec.workspace.name, meta) }
+            }
+            itemsIndexed(sec.rows, key = { _, row -> row.page.id }, contentType = { _, _ -> "zeile" }) { rIdx, row ->
                 TreeLine(vm, row, narrow, compact, isLast = rIdx == sec.rows.lastIndex, onOpen = onOpen, onOpenRaw = onOpenRaw)
             }
         }

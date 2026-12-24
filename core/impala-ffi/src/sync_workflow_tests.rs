@@ -240,7 +240,7 @@ fn sync_generationswechsel_mit_mehr_paketen_als_altem_cursor_panict_nicht() {
 
     // 2) A verdichtet/setzt die Cloud zurück (generation -> 2) und lädt 3 getrennte Sync-Pakete hoch
     //    (max_seq = 3 > B's altem progress_start = 1).
-    sa.compact_cloud(true).unwrap();
+    sa.compact_cloud().unwrap();
     a.create_page("Neu 1".into(), "Text 1".into(), None, None).unwrap();
     sa.sync(false).unwrap();
     a.create_page("Neu 2".into(), "Text 2".into(), None, None).unwrap();

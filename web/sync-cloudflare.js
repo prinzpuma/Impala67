@@ -461,7 +461,7 @@ export const CLOUDFLARE_SYNC = (() => {
 	}
 
 	// Cloud-Kompaktierung im Kern (abgleichen, Generationsschnitt, Neuaufbau).
-	const compactCloud = (bypassCooldown = false) => exclusive((c) => c.compactCloud(!!bypassCooldown));
+	const compactCloud = () => exclusive((c) => c.compactCloud());
 
 	// Nur Events, die tatsächlich hochgeladen werden, brauchen einen Sync-Lauf. Reine UI-Events
 	// (Tab-Wechsel, Ordner auf/zu) lösten sonst jedes Mal einen Netz-Abgleich aus.

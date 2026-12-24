@@ -12,9 +12,11 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
@@ -54,10 +56,19 @@ fun <T> SettingsChoiceRow(title: String, description: String?, options: List<Pai
 @Composable
 fun SettingsTextField(label: String, stored: String, placeholder: String, supporting: String?, onCommit: (String) -> Unit) {
     var text by remember(stored) { mutableStateOf(stored) }
+    // Zuletzt gespeicherter Stand: Enter und das Schließen danach sollen nicht zweimal speichern.
+    var sent by remember(stored) { mutableStateOf(stored) }
     var wasFocused by remember { mutableStateOf(false) }
+    val currentCommit by rememberUpdatedState(onCommit)
     fun commit() {
-        if (text.trim() != stored.trim()) onCommit(text)
+        if (text.trim() == sent.trim()) return
+        sent = text
+        currentCommit(text)
     }
+    // Einstellungen geschlossen oder Bereich gewechselt, während das Feld noch den Fokus hat: Dann kommt
+    // kein Fokuswechsel mehr an, und die Eingabe ging verloren.
+    val leave by rememberUpdatedState(::commit)
+    DisposableEffect(Unit) { onDispose { leave() } }
     OutlinedTextField(
         value = text,
         onValueChange = { text = it },

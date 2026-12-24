@@ -199,3 +199,28 @@ fn anbieter_schluessel_bleibt_bei_patch_ohne_schluessel() {
     assert_eq!(m.state().settings.ai_providers.as_ref().unwrap()[1]["key"], json!("g-key"));
     assert!(s.all_events().unwrap().len() == 2);
 }
+
+#[test]
+fn seite_ohne_sichtbare_elternseite_steht_an_der_wurzel() {
+    let mut s = MemoryStorage::new();
+    let (mut m, _) = Model::load(&mut s, &t(0)).unwrap();
+    for (i, (kind, p)) in [
+        ("pageCreate", json!({ "id": "a" })),
+        ("pageCreate", json!({ "id": "b", "parentId": "a" })),
+        ("pageTrash", json!({ "id": "a" })),
+        // Unterseite einzeln wiederhergestellt; offline unter einer endgültig gelöschten Seite angelegt.
+        ("pageRestore", json!({ "id": "b" })),
+        ("pageCreate", json!({ "id": "c", "parentId": "weg" })),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        m.dispatch(&mut s, kind, p, &format!("e{i}"), &t(i as u32 + 1)).unwrap();
+    }
+    let roots = |m: &Model| m.state().children_of(None, None, None).iter().map(|p| p.id().to_owned()).collect::<Vec<_>>();
+    assert_eq!(roots(&m), ["b", "c"]);
+    // Kommt die Elternseite zurück, steht die Unterseite wieder bei ihr.
+    m.dispatch(&mut s, "pageRestore", json!({ "id": "a" }), "e9", &t(9)).unwrap();
+    assert_eq!(roots(&m), ["a", "c"]);
+    assert_eq!(m.state().children_of(Some("a"), None, None)[0].id(), "b");
+}

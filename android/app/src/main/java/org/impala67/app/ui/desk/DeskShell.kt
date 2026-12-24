@@ -124,7 +124,9 @@ fun DeskShell(
     val prefs = app.prefs
     val scope = rememberCoroutineScope()
     // Eingeklappt und Breite bleiben über Neustarts (PWA: localStorage `impala67.sidebarCollapsed`, `--sidebar-w`).
-    val collapsed by prefs.sidebarCollapsed.collectAsStateWithLifecycle(false)
+    val savedCollapsed: Boolean? by prefs.sidebarCollapsed.collectAsStateWithLifecycle(null)
+    // Erst lesen, dann zeichnen: Mit einem angenommenen „offen“ klappte die eingeklappte Leiste bei jedem Start sichtbar zu.
+    val collapsed = savedCollapsed ?: return
     val narrow = isNarrowWindow()
     val aiDocked = nav.aiPanelOpen && !narrow
     val sidebarYields = aiDocked && !fitsBothPanels()

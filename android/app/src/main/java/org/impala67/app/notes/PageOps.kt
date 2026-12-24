@@ -34,9 +34,11 @@ fun internalLink(pageId: String): String = "#$pageId"
 /** Alle Ziele für „Verschieben nach…“ (Arbeitsbereich oder Seite, ohne die Seite und ihren Unterbaum). */
 fun moveTargets(core: ImpalaCore, pageId: String): List<MoveTarget> {
     val excluded = core.pageSubtree(pageId).toSet()
+    // Alle Kinderlisten auf einmal: `childrenOf` je Knoten durchsuchte jedes Mal alle Seiten.
+    val children = core.pageChildrenIndex().associate { (it.parentId to it.workspaceId) to it.pages }
     val out = mutableListOf<MoveTarget>()
     fun walk(parentId: String?, wsId: String, depth: Int) {
-        for (p in core.childrenOf(parentId, wsId)) {
+        for (p in children[parentId to wsId].orEmpty()) {
             if (p.id in excluded) continue
             out += MoveTarget(pageTitle(p), depth, wsId, p.id)
             walk(p.id, wsId, depth + 1)

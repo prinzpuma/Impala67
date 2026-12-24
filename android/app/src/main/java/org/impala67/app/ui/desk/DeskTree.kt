@@ -42,11 +42,13 @@ internal fun dropPage(core: ImpalaCore, moved: PageSummary, target: DeskTreeItem
         is DeskTreeItem.Page -> {
             val t = target.page
             if (zone == DropZone.Into) { core.movePage(moved.id, t.id, null); return }
-            if (t.parentId == null && t.workspaceId != moved.workspaceId) core.movePageToWorkspace(moved.id, t.workspaceId)
-            val sibs = core.childrenOf(t.parentId, t.workspaceId).filter { it.id != moved.id }
-            val i = sibs.indexOfFirst { it.id == t.id }
+            // Steht das Ziel nicht bei seiner Elternseite (die liegt im Papierkorb), steht es im Baum an der Wurzel.
+            fun siblings(parent: String?) = core.childrenOf(parent, t.workspaceId).filter { it.id != moved.id }
+            val parent = t.parentId?.takeIf { p -> siblings(p).any { it.id == t.id } }
+            val i = siblings(parent).indexOfFirst { it.id == t.id }
             if (i < 0) return
-            core.movePage(moved.id, t.parentId, (if (zone == DropZone.Before) i else i + 1).toUInt())
+            if (parent == null && t.workspaceId != moved.workspaceId) core.movePageToWorkspace(moved.id, t.workspaceId)
+            core.movePage(moved.id, parent, (if (zone == DropZone.Before) i else i + 1).toUInt())
         }
         is DeskTreeItem.Empty -> core.movePageToWorkspace(moved.id, target.workspaceId)
     }

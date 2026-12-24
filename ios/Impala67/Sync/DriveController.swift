@@ -102,7 +102,8 @@ final class DriveController {
         let fetched = (try? await Task.detached { try current.accountEmail() }.value) ?? nil
         let newEmail = fetched ?? ""
         // Anderes Konto: sonst gälte alles als schon hochgeladen (siehe `reset_state`).
-        if !newEmail.isEmpty && !email.isEmpty && newEmail != email {
+        // Auch bei unbekanntem Konto: Später ließe sich der Wechsel nicht mehr erkennen, das Backup bliebe unvollständig.
+        if !email.isEmpty && newEmail != email {
             _ = try? await Task.detached { try current.resetState() }.value
         }
         email = newEmail

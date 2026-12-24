@@ -26,7 +26,7 @@ export const EXTRAS = (() => {
 	// ---- Multi-Tab: Events live zwischen Tabs abgleichen + einmalige Warnung ----
 	const TAB_ID = U.uid();
 	const bc = (typeof window !== "undefined" && !window.__DISABLE_BROADCAST__ && "BroadcastChannel" in window) ? new BroadcastChannel("impala67") : null;
-	let warned = false;
+	let warned = false; // auch: Es gibt einen anderen Tab
 	function warnMultiTab() {
 		if (warned) return;
 		warned = true;
@@ -48,7 +48,9 @@ export const EXTRAS = (() => {
 		bc.onmessage = (m) => {
 			const d = m.data || {};
 			if (d.from === TAB_ID) return;
-			if (d.kind === "event" && incoming.push(d.ev) === 1) setTimeout(applyIncoming, 30);
+			const events = d.kind === "event" ? [d.ev] : d.kind === "events" ? d.events : [];
+			if (events.length && !incoming.length) setTimeout(applyIncoming, 30);
+			for (const ev of events) incoming.push(ev);
 			if (d.kind === "hello") { bc.postMessage({ kind: "here", from: TAB_ID }); warnMultiTab(); }
 			if (d.kind === "here") warnMultiTab();
 		};
@@ -71,6 +73,10 @@ export const EXTRAS = (() => {
 	});
 	STATE.onAfterDispatch((ev) => {
 		if (bc && ev) bc.postMessage({ kind: "event", ev, from: TAB_ID });
+	});
+	// Nur mit einem zweiten Tab: Ein Erst-Sync kopierte sonst den ganzen Bestand ins Leere.
+	STATE.onImported((events) => {
+		if (bc && warned) bc.postMessage({ kind: "events", events, from: TAB_ID });
 	});
 
 	// ---- Review-Undo (Sitzung): letzte Bewertung rückgängig machen ----

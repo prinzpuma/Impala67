@@ -60,6 +60,9 @@ fun CloudflareSyncGroup(toast: (String) -> Unit) {
     var showPairing by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val busy = ui.state == CloudSyncState.CONNECTING || ui.state == CloudSyncState.SYNCING
+    // Andere URL oder anderer Schlüssel eingetippt: neu verbinden, sonst liefe der Sync still mit den alten Daten weiter.
+    val edited = url.trim() != ui.url.trim() || syncKey.trim() != ui.syncKey.trim()
+    val syncOnly = ui.active && !edited
 
     SettingsGroup(
         "Cloudflare Live-Sync",
@@ -71,20 +74,21 @@ fun CloudflareSyncGroup(toast: (String) -> Unit) {
             horizontalArrangement = Arrangement.End,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (ui.active) {
+            // Auch bei einem Fehler (Server nicht erreichbar), sonst ließe sich die Kopplung dann nicht lösen.
+            if (ui.state != CloudSyncState.DISCONNECTED) {
                 OutlinedButton(onClick = { scope.launch { cloud.disconnect() } }) { Text("Trennen") }
                 Spacer(Modifier.size(Space.s2))
             }
             Button(
                 enabled = !busy,
                 onClick = {
-                    if (ui.active) {
+                    if (syncOnly) {
                         cloud.syncNow()
                     } else {
                         scope.launch { cloud.configure(url, syncKey)?.let(toast) }
                     }
                 },
-            ) { Text(if (ui.active) "Jetzt synchronisieren" else "Verbinden") }
+            ) { Text(if (syncOnly) "Jetzt synchronisieren" else "Verbinden") }
         }
 
         ui.progress?.takeIf { ui.state == CloudSyncState.SYNCING && it.total > 0 }?.let { ProgressBlock(it) }

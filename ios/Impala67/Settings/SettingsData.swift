@@ -150,15 +150,16 @@ struct BackupSettingsSections: View {
             // Jede Seite einzeln lesen: bei großen Arbeitsbereichen nicht auf dem Hauptthread.
             let url = await Task.detached(priority: .userInitiated) { () -> URL? in
                 var exportText = "# Workspace: \(name)\n\n"
-                func append(_ parentId: String?) {
-                    for p in core.childrenOf(parentId: parentId, workspaceId: wsId) {
+                let children = PageChildren(core)
+                func append(_ pages: [PageSummary]) {
+                    for p in pages {
                         if let full = core.page(id: p.id) {
                             exportText += "## \(full.summary.title)\n\n\(full.content)\n\n---\n\n"
                         }
-                        append(p.id)
+                        append(children.of(p))
                     }
                 }
-                append(nil)
+                append(children.roots(wsId))
                 // „Mathe/Physik“: Der Schrägstrich ergäbe einen Ordner, den es nicht gibt – der Export blieb still aus.
                 let safeName = name.components(separatedBy: CharacterSet(charactersIn: " /:")).joined(separator: "-").lowercased()
                 let tempUrl = FileManager.default.temporaryDirectory.appendingPathComponent("impala67-\(safeName).md")
