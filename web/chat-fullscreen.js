@@ -231,10 +231,12 @@ export function handleDiffCardToggle(t) {
 	if (hit) RENDER.openChangePreview(hit.msg);
 }
 
+const undoing = new Set(); // mid der Änderungen, die gerade zurückgenommen werden
 export async function handleUndo(t) {
 	const hit = find(t.dataset.undo);
-	if (!hit || hit.msg.undone) return;
-	const m = hit.msg;
+	if (!hit || hit.msg.undone || undoing.has(hit.msg.mid)) return;
+	const m = hit.msg, id = currentId(hit.isSide);
+	undoing.add(m.mid);
 	try {
 		if (m.undo) await AI.undo(m.undo);
 		else if (m.created) await STATE.dispatch("pageDelete", { id: m.pageId });
@@ -243,9 +245,12 @@ export async function handleUndo(t) {
 		// FIX: schlug das Zurücksetzen fehl, galt die Änderung trotzdem als rückgängig.
 		U.toast("Rückgängig machen fehlgeschlagen: " + (e?.message || e), "error");
 		return;
+	} finally {
+		undoing.delete(m.mid);
 	}
 	m.undone = true;
-	saveChat(hit.isSide);
+	// In denselben Chat speichern, auch wenn inzwischen ein anderer offen ist.
+	if (!editing.has(hit.list)) saveChat(hit.isSide, hit.list, id);
 	repaint();
 }
 

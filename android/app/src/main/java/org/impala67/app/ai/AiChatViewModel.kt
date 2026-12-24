@@ -272,7 +272,10 @@ class AiChatViewModel(
         if (_running.value) return
         viewModelScope.launch {
             runCatching { store.write { it.undoAiChange(id, mid) } }
-                .onFailure { Log.w(TAG, "KI-Änderung konnte nicht rückgängig gemacht werden", it) }
+                .onFailure {
+                    Log.w(TAG, "KI-Änderung konnte nicht rückgängig gemacht werden", it)
+                    _notices.emit("Rückgängig machen fehlgeschlagen: ${it.message}")
+                }
             reload(id)
         }
     }
