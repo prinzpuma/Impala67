@@ -14,14 +14,17 @@ struct HomeData {
     let hasCards: Bool
     let recall: HomeRecall?
     let study: StudyTime
+    /// Lernanalyse; nil, solange es noch gar keine Lerndaten gibt.
+    let analysis: HomeAnalysis?
 
     /// Blätter in der Mappe (`HOME_SHEETS` in home-view.js).
     private static let sheetCount: UInt32 = 7
 
-    static func load(_ core: ImpalaCore) -> HomeData {
+    static func load(_ core: ImpalaCore, goalMin: Int) -> HomeData {
         let settings = HomeSettings.read(core)
         let queue = core.studyQueue(deck: nil, utcOffsetMinutes: Deck.utcOffset, mix: false)
         let open = Int(queue.new + queue.learn + queue.review)
+        let study = StudyTime.load(core)
         return HomeData(
             settings: settings,
             articles: settings.article ? core.homeArticles(limit: 30) : [],
@@ -32,7 +35,8 @@ struct HomeData {
             openMin: Int(core.cardsMinutes(open: UInt32(open))),
             hasCards: core.hasCards(),
             recall: core.homeRecall(nowMs: nowMs, zone: SystemZone.shared),
-            study: StudyTime.load(core)
+            study: study,
+            analysis: core.homeAnalysis(nowMs: nowMs, zone: SystemZone.shared, goalMin: Int32(goalMin), days: study.week, pace: study.pace)
         )
     }
 
@@ -46,11 +50,14 @@ struct StudyTime {
     let days: [StudyDayInfo]
     let land: [StudyLandDay]
     let month: StudySummary
-    /// Lernzeit der laufenden Woche in Minuten.
-    let weekMin: Double
+    /// Lernzeit der laufenden Woche (Mo–So) in Minuten.
+    let week: [Double]
+    /// Minuten pro Tag im Schnitt der letzten 14 Tage.
+    let pace: Double
     /// Lerntage in Folge.
     let streak: Int
 
+    var weekMin: Double { week.reduce(0, +) }
     var todayMin: Double { days.last?.minutes ?? 0 }
 
     static func load(_ core: ImpalaCore) -> StudyTime {
@@ -60,7 +67,8 @@ struct StudyTime {
             days: days,
             land: studyLandscape(days: days),
             month: studySummary(days: days, from: UInt32(Self.days - Self.month), to: UInt32(last), streak: 0),
-            weekMin: Double(time.week().reduce(0, +)) / 60,
+            week: time.week().map { Double($0) / 60 },
+            pace: time.pace(),
             streak: time.streakDays()
         )
     }
@@ -82,7 +90,7 @@ struct HomeMetrics {
     let top: CGFloat
     let low: CGFloat
 
-    init(size: CGSize, compact: Bool, pins: Bool, alert: Bool) {
+    init(size: CGSize, compact: Bool, pins: Bool, alert: Bool, analysis: Bool) {
         self.compact = compact
         narrow = size.width <= 700
         margin = narrow ? 20 : compact ? Space.s6 : 40
@@ -91,7 +99,7 @@ struct HomeMetrics {
         height = size.height
         left = narrow ? width : (width - gap) * 1.55 / 2.55
         right = narrow ? width : (width - gap) / 2.55
-        let free = size.height - 200 - (pins ? 56 : 0) - (alert ? 56 : 0)
+        let free = size.height - 200 - (pins ? 56 : 0) - (alert ? 56 : 0) - (analysis ? 48 + gap : 0)
         top = min(max(min(free * 0.6, size.width * 0.36), 208), 480)
         low = min(max(free * 0.4, 150), 320)
     }

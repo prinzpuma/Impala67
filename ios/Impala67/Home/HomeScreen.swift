@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Startseite wie `homeViewHtml` (home-view.js): oben die Blätter-Mappe und die Karteikarten, darunter Lernzeit und
-/// Tagesartikel. Vorlage auch `android/app/…/home/`.
+/// Tagesartikel, ganz unten die Lernanalyse. Vorlage auch `android/app/…/home/`.
 struct HomeScreen: View {
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
@@ -12,6 +12,7 @@ struct HomeScreen: View {
     @AppStorage(AppDensity.key) private var density = AppDensity.standard.rawValue
     @AppStorage("impala67_backup_snooze_until") private var backupSnoozeUntil: Double = 0
     @AppStorage("impala67HomeTimeOpen") private var timeOpen = false
+    @AppStorage("impala67HomeInsightsOpen") private var insightsOpen = false
     @State private var openArticle: String?
     @State private var backupView: DriveBackupView?
     @State private var sheet: Sheet?
@@ -28,9 +29,9 @@ struct HomeScreen: View {
     /// auf die Kern-Sperre wartet, solange Sync oder Checkpoint laufen.
     @State private var data: HomeData?
 
-    /// Neu lesen nur bei Änderungen, die die Startseite zeigt, und an einem neuen Tag.
+    /// Neu lesen nur bei Änderungen, die die Startseite zeigt, bei neuem Wochenziel und an einem neuen Tag.
     private var dataKey: [Int] {
-        [store.pagesRevision, store.cardsRevision, store.homeRevision, store.remoteRevision,
+        [store.pagesRevision, store.cardsRevision, store.homeRevision, store.remoteRevision, WeekGoal.normalized(storedGoal),
          Calendar.current.ordinality(of: .day, in: .era, for: .now) ?? 0]
     }
 
@@ -44,8 +45,8 @@ struct HomeScreen: View {
             // Kurz sammeln: Ein Sync meldet oft mehrere Änderungen hintereinander.
             if data != nil { try? await Task.sleep(for: .milliseconds(150)) }
             guard !Task.isCancelled else { return }
-            let core = store.core
-            let loaded = await Task.detached(priority: .userInitiated) { HomeData.load(core) }.value
+            let core = store.core, goal = WeekGoal.normalized(storedGoal)
+            let loaded = await Task.detached(priority: .userInitiated) { HomeData.load(core, goalMin: goal) }.value
             if !Task.isCancelled { data = loaded }
         }
     }
@@ -54,7 +55,7 @@ struct HomeScreen: View {
         GeometryReader { geo in
             let m = HomeMetrics(
                 size: geo.size, compact: density == AppDensity.compact.rawValue,
-                pins: !data.pins.isEmpty, alert: data.conflicts > 0 || backupHint != nil
+                pins: !data.pins.isEmpty, alert: data.conflicts > 0 || backupHint != nil, analysis: data.analysis != nil
             )
             ScrollView {
                 VStack(alignment: .leading, spacing: m.gap) {
@@ -63,6 +64,12 @@ struct HomeScreen: View {
                     upperRow(data, m).riseIn(1)
                     if !data.pins.isEmpty { PinRow(pins: data.pins) { shell.open($0) }.riseIn(2) }
                     lowerRow(data, m).riseIn(2)
+                    if let analysis = data.analysis {
+                        HomeAnalysisFold(analysis: analysis, m: m, open: insightsOpen, onToggle: { fold { insightsOpen.toggle() } }) {
+                            shell.openCards(.review(deck: $0))
+                        }
+                        .riseIn(3)
+                    }
                 }
                 .frame(width: m.width)
                 .padding(.top, m.compact ? Space.s4 : 26)

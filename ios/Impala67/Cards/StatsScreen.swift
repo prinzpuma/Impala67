@@ -147,13 +147,14 @@ struct LearnStats {
 }
 
 /// Statistik-Tab der Karteikarten (`ankiStatsHtml`): Satz vorn, Kennzahlen, Verlauf der letzten 30 Tage,
-/// Prognose, Lernbestand, Behalten nach Abstand, Stapel und die schwierigsten Karten.
+/// Prognose, Lernbestand, Behalten nach Abstand, Stapel, die schwierigsten Karten und die Lern-Analyse.
 struct StatsScreen: View {
     /// nil = alle Stapel.
     let deck: String?
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
     @State private var stats: LearnStats?
+    @State private var patterns: LearnPatterns?
 
     var body: some View {
         Group {
@@ -169,6 +170,11 @@ struct StatsScreen: View {
                 LearnStats(stats: core.learningStats(deck: deck, nowMs: nil, zone: SystemZone.shared))
             }.value
             if !Task.isCancelled { stats = loaded }
+        }
+        .task(id: [store.cardsRevision, store.pageMetaRevision]) {
+            let core = store.core
+            let loaded = await Task.detached(priority: .userInitiated) { LearnPatterns.load(core) }.value
+            if !Task.isCancelled { patterns = loaded }
         }
     }
 
@@ -296,6 +302,8 @@ struct StatsScreen: View {
                         }
                     }
                 }
+                // Gilt immer für alle Stapel, wie in der PWA.
+                if let patterns { LearnPatternsView(patterns: patterns) }
             }
             .padding(Space.s6)
             .frame(maxWidth: 860, alignment: .leading)
@@ -304,9 +312,24 @@ struct StatsScreen: View {
     }
 
     private func section(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {
+        StatsSection(title: title, content: content)
+    }
+}
+
+/// Abschnitt der Statistik: kleine Überschrift, darunter der Inhalt.
+struct StatsSection<Content: View>: View {
+    let title: String
+    let content: Content
+
+    init(title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
         VStack(alignment: .leading, spacing: Space.s2) {
             Text(title).font(.system(size: TextSize.xs, weight: .semibold)).foregroundStyle(Impala.text2)
-            content()
+            content
         }
     }
 }

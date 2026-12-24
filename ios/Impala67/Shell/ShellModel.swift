@@ -398,6 +398,11 @@ final class ShellModel {
         for m in tabChats.values { m.reloadIfIdle() }
     }
 
+    /// Antwortet die KI gerade in einem dieser Chats (`chatIsBusy`)? Dann lassen sie sich nicht löschen.
+    func chatsBusy(_ ids: Set<String>) -> Bool {
+        (chat.running && ids.contains(chat.chatId)) || ids.contains { tabChats[$0]?.running == true }
+    }
+
     /// Chats löschen (nicht während ihrer Antwort) und ihre Tabs schließen.
     func deleteChats(_ ids: Set<String>) {
         let gone = ids.filter { tabChats[$0]?.running != true }

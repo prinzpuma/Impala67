@@ -42,8 +42,8 @@ struct PageTree: View {
                             onAddChild: { create($0, parent: page.id, workspace: nil) }
                         )
                         // Halten öffnet das Menü, Halten und Ziehen hebt die Zeile an (System-Ziehen).
-                        .onDrag { TreeDragItem.provider(page.id) } preview: {
-                            TreeDragPreview(page: page)
+                        .onDrag { TreeDragItem.page.provider(page.id) } preview: {
+                            TreeDragPreview(title: PageStyle.title(page)) { PageIcon(page: page) }
                         }
                         .treeDrop(enabled: true, zones: true) { id, zone in
                             guard id != page.id else { return }
