@@ -56,16 +56,17 @@ internal fun NotionTreeContent(
         return
     }
     LazyColumn(Modifier.fillMaxSize()) {
-        itemsIndexed(data?.sections.orEmpty(), key = { _, s -> s.workspace.id }) { idx, sec ->
-            val meta = buildString {
-                append("${sec.pageCount} ${if (sec.pageCount == 1) "Seite" else "Seiten"}")
-                if (sec.heftCount > 0) append(" · ${sec.heftCount} ${if (sec.heftCount == 1) "Heft" else "Hefte"}")
-            }
-            Column(Modifier.fillMaxWidth().padding(top = if (idx == 0) 0.dp else 28.dp)) {
-                TreeSectionHeader(sec.workspace.name, meta)
-                sec.rows.forEachIndexed { rIdx, row ->
-                    TreeLine(vm, row, narrow, compact, isLast = rIdx == sec.rows.lastIndex, onOpen = onOpen, onOpenRaw = onOpenRaw)
+        // Je Zeile ein Eintrag: Als ein Eintrag je Arbeitsbereich entstanden beim Öffnen alle Seiten auf einmal.
+        data?.sections.orEmpty().forEachIndexed { idx, sec ->
+            item(contentType = "kopf") {
+                val meta = buildString {
+                    append("${sec.pageCount} ${if (sec.pageCount == 1) "Seite" else "Seiten"}")
+                    if (sec.heftCount > 0) append(" · ${sec.heftCount} ${if (sec.heftCount == 1) "Heft" else "Hefte"}")
                 }
+                Box(Modifier.padding(top = if (idx == 0) 0.dp else 28.dp)) { TreeSectionHeader(sec.workspace.name, meta) }
+            }
+            itemsIndexed(sec.rows, contentType = { _, _ -> "zeile" }) { rIdx, row ->
+                TreeLine(vm, row, narrow, compact, isLast = rIdx == sec.rows.lastIndex, onOpen = onOpen, onOpenRaw = onOpenRaw)
             }
         }
     }
@@ -269,4 +270,5 @@ private fun splitTreeIconTitle(p: PageSummary): Pair<String?, String> {
     return m.groupValues[1] to m.groupValues[2]
 }
 
-private val LEADING_EMOJI_RE = Regex("^([\\p{So}\\p{Cs}](?:[\\uFE0F\\u200D\\p{So}\\p{Cs}])*)+\\s+(.+)$")
+// Nur eine Wiederholung: Verschachtelt rechnete die Suche bei Titeln aus vielen Emojis ohne Leerzeichen endlos.
+private val LEADING_EMOJI_RE = Regex("^([\\p{So}\\p{Cs}][\\uFE0F\\u200D\\p{So}\\p{Cs}]*)\\s+(.+)$")
