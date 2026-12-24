@@ -257,6 +257,21 @@ pre:hover .code-copy, .code-copy:focus-visible { opacity: 1 }
 
 .md { max-width: 76ch }
 body.light .md pre { background: var(--surface-subtle) }
+/* Code-Farben im hellen Thema: Geladen wird nur das dunkle highlight.js-Theme, dessen Pastelltöne auf hellem
+   Grund kaum lesbar sind. Hier die Werte seines Gegenstücks „GitHub“ (gleich in Android und iPad). */
+body.light .hljs, body.light .hljs-subst, body.light .hljs-emphasis, body.light .hljs-strong { color: var(--text) }
+body.light :is(.hljs-doctag, .hljs-keyword, .hljs-template-tag, .hljs-template-variable, .hljs-type) { color: #d73a49 }
+body.light :is(.hljs-title, .hljs-title.class_.inherited__) { color: #6f42c1 }
+body.light :is(.hljs-attr, .hljs-attribute, .hljs-literal, .hljs-meta, .hljs-number, .hljs-operator, .hljs-variable, .hljs-selector-attr, .hljs-selector-class, .hljs-selector-id) { color: #005cc5 }
+body.light .hljs-variable.language_ { color: #d73a49 }
+body.light :is(.hljs-regexp, .hljs-string, .hljs-meta .hljs-string) { color: #032f62 }
+body.light :is(.hljs-built_in, .hljs-symbol) { color: #e36209 }
+body.light :is(.hljs-comment, .hljs-code, .hljs-formula) { color: #6a737d }
+body.light :is(.hljs-name, .hljs-quote, .hljs-selector-tag, .hljs-selector-pseudo) { color: #22863a }
+body.light .hljs-section { color: #005cc5 }
+body.light .hljs-bullet { color: #735c0f }
+body.light .hljs-addition { color: #22863a; background-color: #f0fff4 }
+body.light .hljs-deletion { color: #b31d28; background-color: #ffeef0 }
 @media (pointer: coarse) {
 	.code-copy { opacity: 1 }
 }
