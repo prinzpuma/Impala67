@@ -224,6 +224,8 @@ final class ReviewModel {
     /// Telemetrie für Lernstatistiken wie `TELE` in der PWA und `ReviewViewModel.kt` auf Android (JSON
     /// der Daten für `logTelemetry`); auf dem Hauptthread gebaut, weil sie den Zustand der Sitzung liest.
     private func reviewTelemetry(card: CardInfo, grade: Int, thinkMs: Int64, gradeMs: Int64) -> String? {
+        // „Lernanalyse aufzeichnen“ aus (Einstellungen, Lernen): nichts speichern, wie `TELE.log` der PWA.
+        guard UserDefaults.standard.object(forKey: "impala67Telemetry") as? Bool ?? true else { return nil }
         let cal = Calendar.current
         let now = Date()
         let hour = cal.component(.hour, from: now)

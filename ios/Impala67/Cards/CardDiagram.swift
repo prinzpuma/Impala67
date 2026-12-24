@@ -8,7 +8,7 @@ struct CardDiagramData {
 
     nonisolated static func load(core: ImpalaCore, revision: Int) -> CardDiagramData {
         let queue = core.studyQueue(deck: nil, utcOffsetMinutes: Deck.utcOffset, mix: false)
-        return CardDiagramData(revision: revision, cards: LearnStats.cards(json: core.learningStatsJson()),
+        return CardDiagramData(revision: revision, cards: LearnStats.cards(json: core.cardStatsJson()),
                                due: Set(queue.dueNow.map(\.id)))
     }
 }

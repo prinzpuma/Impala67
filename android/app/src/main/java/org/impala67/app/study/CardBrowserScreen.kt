@@ -106,8 +106,10 @@ fun CardBrowserScreen(
     // Nach Stapel gruppiert, darin sortiert.
     val shown = remember(found, filter, sort, now) {
         val collator = Collator.getInstance(Locale.GERMAN)
-        found.filter { filter.test(it, now) }
-            .sortedWith(Comparator<BrowserCard> { a, b -> collator.compare(a.card.deck, b.card.deck) }.then(sort.order))
+        val visible = found.filter { filter.test(it, now) }
+        // Nur die Stapelnamen nach deutscher Regel vergleichen, nicht jedes Kartenpaar: Das bremste jeden Buchstaben der Suche.
+        val place = visible.map { it.card.deck }.distinct().sortedWith(collator).withIndex().associate { it.value to it.index }
+        visible.sortedWith(compareBy<BrowserCard> { place[it.card.deck] }.then(sort.order))
     }
     val rows: List<Any> = remember(shown, deck) {
         buildList {

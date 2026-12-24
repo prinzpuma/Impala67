@@ -135,6 +135,17 @@ fn without(v: &Value, keys: &[&str]) -> Value {
     v
 }
 
+/// Vergleichsform eines Eintrags. Ein zurückgenommenes Löschen, Aussetzen oder Archivieren hinterlässt `false`
+/// bzw. `null`, wo vorher nichts stand, und jede Rücknahme setzt Zeitstempel neu (auch `created` eines wieder
+/// angelegten Stapels). Beides zählt nicht, sonst wäre die Aktion davor nie mehr rückgängig zu machen.
+fn settled(v: &Value) -> Value {
+    let mut v = without(v, &["updated", "created", "trashedAt", "archivedAt"]);
+    if let Value::Object(o) = &mut v {
+        o.retain(|_, x| !matches!(x, Value::Null | Value::Bool(false)));
+    }
+    v
+}
+
 fn list<'a>(set: &'a Value, key: &str) -> &'a [Value] {
     set.get(key).and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default()
 }
@@ -156,13 +167,7 @@ pub fn apply(host: &mut dyn Host, set: &Value) -> Result<(), String> {
             } else {
                 (now_of(host.model(), key, &id), after)
             };
-            // Abweichung von der PWA: Der Änderungszeitpunkt einer Seite zählt nicht. Jedes Zurücknehmen setzt
-            // ihn neu, wodurch die Aktion davor sonst nie mehr rückgängig zu machen wäre (nur ein Zeitstempel).
-            let (now, after) = if key == "pages" {
-                (without(&now, &["updated"]), without(&after, &["updated"]))
-            } else {
-                (now, after)
-            };
+            let (now, after) = if key == "heftDocs" { (now, after) } else { (settled(&now), settled(&after)) };
             if now != after {
                 return fail(
                     "Die betroffenen Daten wurden nach der KI-Aktion erneut geändert. Mache zuerst spätere Änderungen rückgängig.",
@@ -187,16 +192,26 @@ pub fn apply(host: &mut dyn Host, set: &Value) -> Result<(), String> {
             json!({ "id": id, "title": before["title"], "parentId": before["parentId"], "order": before["order"] }),
         )?;
     }
+    // Erst der Papierkorb: pageRestore und pageTrash wirken auf den ganzen Unterbaum. Danach bekommt jede
+    // Seite ihre alten Felder (auch das Archiv), sonst überschriebe eine Oberseite den Stand ihrer Unterseiten.
     for x in list(set, "pages") {
         let (id, Some(before)) = (str_of(&x["id"]), before_of(x)) else { continue };
         if !host.model().state().pages.contains_key(&id) {
             host.dispatch("pageCreate", before.clone())?;
         }
-        let after = x.get("after").cloned().unwrap_or(Value::Null);
+        if truthy_at(&before, "trashed") != truthy_at(&x["after"], "trashed") {
+            host.dispatch(
+                if truthy_at(&before, "trashed") { "pageTrash" } else { "pageRestore" },
+                json!({ "id": id }),
+            )?;
+        }
+    }
+    for x in list(set, "pages") {
+        let (id, Some(before)) = (str_of(&x["id"]), before_of(x)) else { continue };
         // Felder, die erst die Aktion gesetzt hat (z. B. gnFolderId, coverImg), wieder leeren:
         // pageUpdate führt nur zusammen und entfernt nichts.
         let mut patch = without(&before, &["id", "created", "updated"]);
-        if let (Value::Object(p), Some(a)) = (&mut patch, after.as_object()) {
+        if let (Value::Object(p), Some(a)) = (&mut patch, x["after"].as_object()) {
             for (k, v) in a {
                 if !v.is_null() && !p.contains_key(k) && !matches!(k.as_str(), "id" | "created" | "updated") {
                     p.insert(k.clone(), Value::Null);
@@ -204,19 +219,6 @@ pub fn apply(host: &mut dyn Host, set: &Value) -> Result<(), String> {
             }
         }
         host.dispatch("pageUpdate", json!({ "id": id, "patch": patch }))?;
-        // Nur bei echtem Papierkorb-Wechsel: pageRestore holt den ganzen Unterbaum zurück.
-        if truthy_at(&before, "trashed") != truthy_at(&after, "trashed") {
-            host.dispatch(
-                if truthy_at(&before, "trashed") { "pageTrash" } else { "pageRestore" },
-                json!({ "id": id }),
-            )?;
-        }
-        if before.get("archived") != after.get("archived") {
-            host.dispatch(
-                if truthy_at(&before, "archived") { "pageArchive" } else { "pageUnarchive" },
-                json!({ "id": id }),
-            )?;
-        }
     }
     for x in list(set, "cards") {
         let (id, Some(before)) = (str_of(&x["id"]), before_of(x)) else { continue };
@@ -227,14 +229,6 @@ pub fn apply(host: &mut dyn Host, set: &Value) -> Result<(), String> {
             "cardUpdate",
             json!({ "id": id, "patch": without(&before, &["id", "created", "trashed", "trashedAt"]) }),
         )?;
-        // cardRestore holt auch einen gelöschten Stapel zurück — daher nur bei echtem Wechsel.
-        let now_trashed = host.model().state().cards.get(&id).is_some_and(|c| c.is_trashed());
-        if truthy_at(&before, "trashed") != now_trashed {
-            host.dispatch(
-                if truthy_at(&before, "trashed") { "cardTrash" } else { "cardRestore" },
-                json!({ "id": id }),
-            )?;
-        }
     }
     for x in list(set, "cards") {
         let id = str_of(&x["id"]);
@@ -265,7 +259,19 @@ pub fn apply(host: &mut dyn Host, set: &Value) -> Result<(), String> {
         if let Some(order) = before.get("order").filter(|o| o.is_number()) {
             host.dispatch("deckReorder", json!({ "name": id, "order": order }))?;
         }
-        host.dispatch(if truthy_at(&before, "trashed") { "deckTrash" } else { "deckRestore" }, json!({ "name": id }))?;
+        let trashed = truthy_at(&before, "trashed");
+        if host.model().state().decks.get(&id).is_some_and(|d| d.is_trashed()) != trashed {
+            host.dispatch(if trashed { "deckTrash" } else { "deckRestore" }, json!({ "name": id }))?;
+        }
+    }
+    // Nach den Stapeln, denn deckRestore holt alle Karten eines Stapels zurück, auch einzeln gelöschte.
+    // cardRestore holt auch einen gelöschten Stapel zurück, daher nur bei echtem Wechsel.
+    for x in list(set, "cards") {
+        let (id, Some(before)) = (str_of(&x["id"]), before_of(x)) else { continue };
+        let trashed = truthy_at(&before, "trashed");
+        if host.model().state().cards.get(&id).is_some_and(|c| c.is_trashed()) != trashed {
+            host.dispatch(if trashed { "cardTrash" } else { "cardRestore" }, json!({ "id": id }))?;
+        }
     }
     for x in list(set, "heftDocs") {
         let id = str_of(&x["id"]);

@@ -77,13 +77,21 @@ private fun EditorBody(store: ImpalaStore, card: CardInfo?, decks: List<String>,
     var error by remember { mutableStateOf<String?>(null) }
     val target = if (deck == NEW_DECK) newDeck.trim().ifEmpty { current } else deck
 
-    fun run(block: suspend () -> Unit) = scope.launch {
-        try {
-            block()
-            onSaved()
-            onDismiss()
-        } catch (e: CoreException) {
-            error = e.reason()
+    // Doppeltipp auf „Speichern“ legte die Karte sonst zweimal an; nach Erfolg bleibt gesperrt, das Sheet schließt.
+    var busy by remember { mutableStateOf(false) }
+
+    fun run(block: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                block()
+                onSaved()
+                onDismiss()
+            } catch (e: CoreException) {
+                error = e.reason()
+                busy = false
+            }
         }
     }
 

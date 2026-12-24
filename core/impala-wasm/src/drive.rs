@@ -272,6 +272,16 @@ impl DriveCore {
         })
     }
 
+    /// Vergisst den lokalen Drive-Stand (Dateiindex, Wasserstände, Geräte-ID) nach einem Wechsel des
+    /// Google-Kontos, sonst gälte alles als schon hochgeladen. Die Daten bleiben.
+    #[wasm_bindgen(js_name = resetState)]
+    pub fn reset_state(&self) -> Promise {
+        with_backup(&self.backup, |mut b| async move {
+            let result = b.store_mut().save_state(&DriveState::default()).await;
+            (b, result.map(|()| JsValue::UNDEFINED).map_err(|e| js_sys::Error::new(&e.0).into()))
+        })
+    }
+
     /// E-Mail des Kontos (nur Anzeige) oder `null`; wirft nur bei abgelehntem Token.
     #[wasm_bindgen(js_name = accountEmail)]
     pub fn account_email(&self) -> Promise {

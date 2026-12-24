@@ -61,7 +61,7 @@ struct LearnStats {
         return ISODate.parse(s)
     }
 
-    /// Lernstand je Karte aus `learningStatsJson` (für Kartenliste und Diagramm).
+    /// Lernstand je Karte aus `cardStatsJson` (für Kartenliste und Diagramm).
     static func cards(_ o: [String: Any]) -> [Card] {
         ((o["cards"] as? [[String: Any]]) ?? []).map {
             Card(id: $0["id"] as? String ?? "", front: $0["front"] as? String ?? "",

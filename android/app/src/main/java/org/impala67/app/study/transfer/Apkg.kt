@@ -108,13 +108,19 @@ object Apkg {
     /** Liest die Notizen eines Pakets; `null`, wenn keine `collection.anki2/anki21` darin liegt (neues zstd-Format). */
     fun import(bytes: ByteArray, tmp: File): List<PlainCard>? {
         var col: ByteArray? = null
+        var legacy = false
+        var zstd = false
         ZipInputStream(bytes.inputStream()).use { zip ->
             var e = zip.nextEntry
             while (e != null) {
+                if (e.name == "collection.anki21b") zstd = true
+                if (e.name == "collection.anki21") legacy = true
                 if (e.name == "collection.anki21" || (e.name == "collection.anki2" && col == null)) col = zip.readBytes()
                 e = zip.nextEntry
             }
         }
+        // Neben `anki21b` enthält `collection.anki2` nur eine Platzhalter-Karte („Bitte Anki aktualisieren“).
+        if (zstd && !legacy) return null
         val data = col ?: return null
         tmp.writeBytes(data)
         val db = SQLiteDatabase.openDatabase(tmp.path, null, SQLiteDatabase.OPEN_READONLY)

@@ -3,9 +3,9 @@
 //! mit dem Payload der PWA (`web/app-click-anki.js`, `web/app-click-pages.js`, `web/extras.js`).
 
 pub(crate) use impala_model::command::ReviewUndo;
-use impala_model::command::{self, CardCommand};
+use impala_model::command::{self, CardCommand, Telemetry};
 use impala_storage::{Storage, Write};
-use serde_json::Value;
+use serde_json::{Map, Value};
 
 use crate::cards::{CardInfo, info, wall_now};
 use crate::{CoreError, ImpalaCore, Inner};
@@ -34,6 +34,23 @@ fn undo_stack_in(storage: &impala_storage::SqliteStorage) -> Vec<ReviewUndo> {
 impl Inner {
     fn undo_stack(&self) -> Vec<ReviewUndo> {
         undo_stack_in(&self.storage)
+    }
+
+    /// Die zuletzt gebuchte, noch rücknehmbare Bewertung.
+    pub(crate) fn last_review(&self) -> Option<ReviewUndo> {
+        self.undo_stack().pop()
+    }
+
+    /// Messwerte einer zurückgenommenen Bewertung streichen (`reviewUndo` wie in `web/telemetrie.js`); sonst
+    /// zählten Vertipper weiter in Denkzeit, Tempo und Lern-Analyse. Ohne Messwerte (Aufzeichnung aus) nichts.
+    fn undo_review_telemetry(&mut self, review_id: &str) -> Result<(), CoreError> {
+        let id_of = |t: &impala_model::Telemetry| t.extra.get("data")?.get("reviewId")?.as_str().map(str::to_owned);
+        let logged = self.model.state().telemetry.iter().rev();
+        if !logged.filter(|t| t.kind.as_deref() == Some("review")).any(|t| id_of(t).as_deref() == Some(review_id)) {
+            return Ok(());
+        }
+        let data = Map::from_iter([("reviewId".to_owned(), Value::from(review_id))]);
+        self.run_command(Telemetry { id: uuid::Uuid::new_v4().to_string(), kind: "reviewUndo".into(), data })
     }
 
     fn save_undo_stack(&mut self, stack: &[ReviewUndo]) -> Result<(), CoreError> {
@@ -169,6 +186,8 @@ impl ImpalaCore {
         };
         if let Some(u) = &found {
             inner.run_command(u.clone().command())?;
+            // Nur Auswertung: Ein Fehler hier darf die Rücknahme nicht als gescheitert melden.
+            let _ = inner.undo_review_telemetry(&u.review_id);
         }
         inner.save_undo_stack(&stack)?;
         Ok(found.map(|u| u.id))
@@ -222,12 +241,20 @@ mod tests {
         assert!(!core.can_undo_review());
         let before = core.card(b.clone()).unwrap();
         core.review_card(b.clone(), 3).unwrap();
+        let tele = json!({ "cardId": b, "reviewId": "app", "grade": 3 }).to_string();
+        core.log_telemetry("review".into(), tele).unwrap();
         assert!(core.can_undo_review());
         assert_ne!(core.card(b.clone()).unwrap().stage, before.stage);
         assert_eq!(core.undo_review().unwrap().as_deref(), Some(b.as_str()));
         let after = core.card(b.clone()).unwrap();
         assert_eq!((after.stage, after.due), (before.stage, before.due));
         assert!(core.lock().model.state().reviews.is_empty());
+        // Auch die Messwerte dazu zählen nicht mehr.
+        let logged: Vec<(String, String)> = (core.lock().model.state().telemetry.iter())
+            .map(|t| (t.kind.clone().unwrap(), t.extra["data"]["reviewId"].as_str().unwrap().to_owned()))
+            .collect();
+        assert_eq!((logged[0].0.as_str(), logged[1].0.as_str(), logged.len()), ("review", "reviewUndo", 2));
+        assert_eq!(logged[0].1, logged[1].1);
         assert!(!core.can_undo_review());
         assert_eq!(core.undo_review().unwrap(), None);
     }

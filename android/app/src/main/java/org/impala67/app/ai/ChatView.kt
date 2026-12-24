@@ -156,6 +156,8 @@ fun ChatView(
             },
         )
         val send = {
+            // Das Gesprochene steht schon im Feld; das Endergebnis schickte es ein zweites Mal.
+            dictation.cancel()
             ai.send(input, activePageId)
             input = ""
         }

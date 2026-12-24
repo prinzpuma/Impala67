@@ -62,6 +62,29 @@ function schedulePaint(isSide) {
 	requestAnimationFrame(() => { paintQueued.delete(isSide); paint(isSide); });
 }
 
+// Offene Chats folgen dem gespeicherten Stand (anderes Gerät, zweiter Tab, andere Fläche). Vorher blieb die alte
+// Fassung stehen, und schon das Wechseln des Chats schrieb sie über die neuere bzw. belebte einen gelöschten Chat.
+function followStored() {
+	let changed = false;
+	for (const isSide of [false, true]) {
+		const id = currentId(isSide);
+		if (!id || (S.aiBusy && S.aiActiveChatId === id)) continue;
+		if (S.chatSessions?.[id]?.deleted) {
+			forgetChat(id);
+			changed = true;
+			continue;
+		}
+		const list = CHATS.newer(id, listOf(isSide));
+		if (!list) continue;
+		if (isSide) S.sideChat = list; else S.chat = list;
+		changed = true;
+	}
+	return changed;
+}
+STATE.onRemoteApplied((types) => {
+	if ((types.has("chatUpsert") || types.has("chatDelete")) && followStored()) RENDER.render();
+});
+
 export function saveCurrentChat() { CHATS.persist(S.chat, "currentChatId"); }
 export function saveSideChat() { CHATS.persist(S.sideChat, "sideChatId"); }
 
@@ -174,6 +197,7 @@ export async function sendChatMessage(text, type) {
 		// „denkt nach“ stehen und ⏹ hatte keinen Lauf mehr zum Abbrechen.
 		setBusy(isSide, false);
 		saveChat(isSide, target, runId);
+		followStored();
 		repaint();
 	}
 }

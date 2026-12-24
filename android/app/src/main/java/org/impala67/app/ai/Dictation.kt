@@ -64,6 +64,13 @@ class Dictation internal constructor(private val context: Context) {
         recognizer?.stopListening()
     }
 
+    /** Aufnahme verwerfen: kein Endergebnis mehr. */
+    fun cancel() {
+        if (!listening) return
+        recognizer?.cancel()
+        listening = false
+    }
+
     internal fun release() {
         recognizer?.destroy()
         recognizer = null

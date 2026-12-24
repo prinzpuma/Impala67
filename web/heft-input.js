@@ -61,12 +61,13 @@ export function createHeftInput(st, H) {
 			if (then) then();
 		});
 	}
-	// Ausschnitt eines Lassos: Rahmen samt Eckgriffen (Radius 5,5) alter und neuer Lage, mindestens
-	// so breit wie die dickste Linie der Auswahl.
+	// Ausschnitt eines Lassos: Rahmen samt Eck- und Drehgriff (Radius 7 und Rand) alter und neuer Lage,
+	// mindestens so breit wie die dickste Linie der Auswahl. Ohne den Drehgriff blieb dessen Spur stehen.
+	const withRotateHandle = (b) => { const r = b && getLassoRotateHandle(b); return r ? { ...b, minY: Math.min(b.minY, r.y) } : b; };
 	const lassoRect = (a, b) => {
 		const d = st.drawing;
 		if (d.inkPad == null) d.inkPad = Math.max(12, ...d.strokes.map(inkMargin));
-		return grow(grow(null, a, d.inkPad), b, d.inkPad);
+		return grow(grow(null, withRotateHandle(a), d.inkPad), withRotateHandle(b), d.inkPad);
 	};
 	// Radierer-Feedback ("wo wirkt er?"): ein Ring in echter Radierer-Größe als DOM-Element
 	// im Host. Bewusst KEIN Canvas-Zeichnen — das hinterlässt Schlieren auf der Seite oder
