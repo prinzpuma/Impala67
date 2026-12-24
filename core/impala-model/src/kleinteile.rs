@@ -171,7 +171,8 @@ const RECENT_ARTICLES: usize = 7;
 const ACTIVE_NOTES: usize = 4;
 const ARCHIVED_NOTES: usize = 2;
 const MIN_TEXT: usize = 40;
-const OVERVIEW_SUBJECT: &str = "Übersicht & Organisation";
+/// Sammelseiten sind kein Artikelstoff. Anfang des Namens: „Übersicht“ (`impala-fach`), früher „Übersicht & Organisation“.
+const OVERVIEW_SUBJECT: &str = "Übersicht";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -246,7 +247,7 @@ pub fn choose_article_notes(
 
     let usable: Vec<Usable<'_>> = pool
         .iter()
-        .filter(|p| p.content_len >= MIN_TEXT && p.subject != OVERVIEW_SUBJECT)
+        .filter(|p| p.content_len >= MIN_TEXT && !p.subject.starts_with(OVERVIEW_SUBJECT))
         .map(|item| Usable { item, used: used_set.contains(item.id.as_str()) })
         .collect();
 
