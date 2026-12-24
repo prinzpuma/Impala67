@@ -474,6 +474,14 @@ const readDataUrl = (file) => new Promise((res, rej) => {
 	r.readAsDataURL(file);
 });
 
+// Große Fotos wie in den nativen Apps auf 1600 px verkleinern: Das Bild liegt im Chat, geht durch den Sync
+// und an die KI; ein Kamerafoto in voller Größe lehnen viele Modelle ab.
+async function readChatImage(file) {
+	if (file.size <= 400 * 1024) return readDataUrl(file);
+	const { fileToImageData } = await import("./heft-import.js");
+	return (await fileToImageData(file, 1600, "image/jpeg", 0.85)).src;
+}
+
 // FIX: Menü unsichtbar vermessen und je nach Platz über/unter dem Knopf platzieren.
 export function handleAttachMenuToggle(t) {
 	const m = U.el("attachMenu");
@@ -490,6 +498,8 @@ export async function handleFilePdfChange(e) {
 		// PDFs sind reine Chat-Anhänge: Text wird lokal extrahiert und erst mit der
 		// nächsten Nachricht übergeben. Es entsteht keine Seite und kein Verlaufseintrag.
 		const out = await PDFS.extractText(await U.readAsBuffer(file));
+		// Gescannte Seiten haben keinen Text: Die KI bekäme ein leeres PDF und riete den Inhalt.
+		if (!out.text.replace(/\[Seite \d+\]/g, "").trim()) throw new Error("Es enthält keinen Text (nur Bilder).");
 		setAttachment("pendingPdf", { name: file.name, content: out.text, size: file.size, pages: out.numPages }, S.attachTarget || "side");
 	} catch (err) {
 		U.toast("PDF konnte nicht gelesen werden: " + (err?.message || err), "error");
@@ -501,7 +511,7 @@ export async function handleFileImgChange(e) {
 	e.target.value = "";
 	if (!file) return;
 	try {
-		setAttachment("pendingImage", await readDataUrl(file), S.attachTarget || "side");
+		setAttachment("pendingImage", await readChatImage(file), S.attachTarget || "side");
 	} catch (err) {
 		U.toast("Bild konnte nicht gelesen werden: " + (err?.message || err), "error");
 	}
@@ -517,7 +527,7 @@ export function handlePaste(e) {
 		const file = imgItem.getAsFile();
 		if (!file) return;
 		e.preventDefault();
-		readDataUrl(file)
+		readChatImage(file)
 			.then((data) => setAttachment("pendingImage", data, target))
 			.catch((err) => U.toast("Bild konnte nicht gelesen werden: " + (err?.message || err), "error"));
 		return;
