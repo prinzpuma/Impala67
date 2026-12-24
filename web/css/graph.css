@@ -112,7 +112,7 @@ body.light.density-compact .graph-overlay { --map-sea: color-mix(in srgb, #000 8
 	.graph-results { left: 0; width: auto }
 	.graph-status { top: calc(max(var(--space-3), env(safe-area-inset-top)) + 118px); width: calc(100% - 2 * var(--graph-edge)); box-sizing: border-box }
 	.graph-legend { right: var(--graph-edge); flex-direction: row; overflow-x: auto; scrollbar-width: none }
-	.graph-next { bottom: calc(max(var(--space-3), env(safe-area-inset-bottom)) + 56px); width: calc(100% - 2 * var(--graph-edge)); max-width: none }
+	.graph-next { bottom: calc(max(var(--space-3), env(safe-area-inset-bottom)) + 64px); width: calc(100% - 2 * var(--graph-edge)); max-width: none }
 	.graph-next > button { width: 100% }
 	.graph-next em { margin-left: auto }
 	.graph-zoom { display: none }
