@@ -98,14 +98,14 @@
 .hv-goalbar { display: block; height: 5px; overflow: hidden; border-radius: var(--radius-pill); background: var(--surface-active) }
 .hv-goalbar i { display: block; height: 100%; border-radius: inherit; background: var(--accent) }
 /* zugeklappt */
-.hv-time:not([open]) > summary { display: grid; grid-template: "dial now top" 1fr "dial more top" 1fr / calc(var(--row-low) - 56px) minmax(0, 1fr) minmax(0, 1.05fr); gap: 0 28px; align-items: center; min-height: var(--row-low); padding: var(--space-5) 26px }
+.hv-time:not([open]) > summary { display: grid; grid-template: "dial now top" 1fr "dial more top" 1fr / min(calc(var(--row-low) - 56px), 15cqw) minmax(0, 1fr) minmax(0, 1.25fr); gap: 0 clamp(16px, 2.4cqw, 28px); align-items: center; min-height: var(--row-low); padding: var(--space-5) 26px }
 .hv-time:not([open]) .hv-less, .hv-time[open] :is(.hv-more, .hv-mini-dial, .hv-top-subjects, .hv-time-now > b) { display: none }
 .hv-mini-dial { grid-area: dial; display: block; width: 100% }
 .hv-time-now { grid-area: now; align-self: end; display: grid; gap: 2px; min-width: 0 }
-.hv-time-now > b { font-size: 28px; font-weight: var(--weight-strong); line-height: 1.2; letter-spacing: -.01em }
+.hv-time-now > b { font-size: clamp(20px, 2.2cqw, 28px); font-weight: var(--weight-strong); line-height: 1.2; letter-spacing: -.01em }
 .hv-time-now .hv-goalbar { margin-top: 7px }
 .hv-more { grid-area: more; align-self: start; padding-top: var(--space-3) }
-.hv-top-subjects { grid-area: top; display: grid; gap: 7px; min-width: 0; padding-left: 28px; border-left: 1px solid var(--edge-soft) }
+.hv-top-subjects { grid-area: top; display: grid; gap: 7px; min-width: 0; padding-left: clamp(16px, 2.4cqw, 28px); border-left: 1px solid var(--edge-soft) }
 .hv-top-subjects > span { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 10px; font-size: var(--text-sm) }
 .hv-top-subjects > span > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .hv-top-subjects > span > small { font-variant-numeric: tabular-nums }
