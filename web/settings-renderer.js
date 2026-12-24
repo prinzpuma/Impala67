@@ -356,10 +356,23 @@ export function refreshDriveStatusUi() {
 	if (connection) { connection.innerHTML = driveContent(); hydrateDriveStorage(); }
 }
 
-export function refreshCloudflareStatusUi() {
+// `keepInput`: Statuswechsel im Hintergrund (Wiederverbinden, Fortschritt) dürfen eine gerade getippte
+// Worker-URL oder einen Schlüssel nicht mit dem gespeicherten Stand überschreiben.
+export function refreshCloudflareStatusUi({ keepInput = false } = {}) {
 	refreshBackupStatus();
 	const connection = document.getElementById("cf-connection-status");
-	if (connection) connection.innerHTML = cloudflareContent(!!document.getElementById("cfDetails")?.open);
+	if (!connection) return;
+	const fields = keepInput ? ["inpCfUrl", "inpCfKey"].map((id) => document.getElementById(id)).filter(Boolean) : [];
+	const active = fields.find((el) => el === document.activeElement);
+	const edited = fields.filter((el) => el.value !== el.defaultValue);
+	const range = active && [active.selectionStart, active.selectionEnd];
+	connection.innerHTML = cloudflareContent(!!document.getElementById("cfDetails")?.open);
+	for (const old of edited) document.getElementById(old.id).value = old.value;
+	if (active) {
+		const el = document.getElementById(active.id);
+		el.focus({ preventScroll: true });
+		el.setSelectionRange(...range);
+	}
 }
 
 // ---------- App ----------

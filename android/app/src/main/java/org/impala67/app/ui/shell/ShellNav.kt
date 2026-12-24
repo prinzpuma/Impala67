@@ -170,6 +170,7 @@ class ShellNav(
     /** Ziel mit eigenem Tab ([tabKey]) in einem neuen Tab öffnen. */
     fun openNewTab(key: NavKey) {
         val tab = tabKey(key) ?: run { open(key); return }
+        closeSearch()
         saveActiveSlot()
         if (tab !in tabs) {
             tabs.add(tab)
@@ -186,6 +187,7 @@ class ShellNav(
 
     /** Tab antippen: in seinen eigenen Verlauf wechseln. */
     fun openTab(tab: String) {
+        closeSearch()
         if (activeSlot == tab && currentTab == tab) return
         saveActiveSlot()
         if (tab !in tabs) {
@@ -304,6 +306,7 @@ class ShellNav(
 
     /** Hauptbereich wechseln: Start bleibt unten liegen, damit „Zurück“ immer dort endet. */
     fun go(top: TopLevel) {
+        closeSearch()
         saveActiveSlot()
         activeSlot = null
         forwardStack.clear()

@@ -319,17 +319,27 @@ class CloudSyncController(
         val current = sync ?: return
         val request = Request.Builder().url(current.wsUrl()).build()
         socket = http.newWebSocket(request, object : WebSocketListener() {
+            @Volatile private var heard = true
+
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 webSocket.send(current.wsAuthMessage())
                 reconnectAttempt = 0
                 _ui.update { if (it.state == CloudSyncState.SYNCING) it else it.copy(state = CloudSyncState.CONNECTED, label = "Verbunden") }
                 pingJob?.cancel()
                 pingJob = scope.launch {
-                    while (isActive) { delay(wsPingIntervalMs().toLong()); webSocket.send(wsPingMessage()) }
+                    while (isActive) {
+                        delay(wsPingIntervalMs().toLong())
+                        // Kein Pong seit dem letzten Ping (WLAN-Wechsel): Die Leitung ist tot, OkHttp meldet das
+                        // oft erst nach vielen Minuten. So lange fehlten die Änderungen der anderen Geräte.
+                        if (!heard) { lost(webSocket); break }
+                        heard = false
+                        webSocket.send(wsPingMessage())
+                    }
                 }
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
+                heard = true
                 scope.launch(Dispatchers.IO) {
                     when (val action = runCatching { current.handleServerMessage(text) }.getOrNull()) {
                         is ServerAction.Sync -> syncNow(action.forceAll)
