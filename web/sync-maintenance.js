@@ -27,11 +27,11 @@ function writeLastCompaction(value, storage = storageOrNull()) {
 	try { storage?.setItem(LS_LAST_COMPACT, String(value)); } catch { /* gesperrter Speicher */ }
 }
 
-export async function compactCloudData(sync = CLOUDFLARE_SYNC, { storage = storageOrNull(), now = Date.now(), bypassCooldown = false } = {}) {
+export async function compactCloudData(sync = CLOUDFLARE_SYNC, { storage = storageOrNull(), now = Date.now() } = {}) {
 	if (compactPromise) return compactPromise;
 	compactPromise = (async () => {
 		if (!sync?.isConfigured?.()) throw new Error("Cloudflare-Sync ist nicht eingerichtet.");
-		const { before, after, reclaimed } = await sync.compactCloud(bypassCooldown);
+		const { before, after, reclaimed } = await sync.compactCloud();
 		writeLastCompaction(now, storage);
 		const result = { compacted: true, before, after, reclaimed };
 		if (typeof window !== "undefined" && typeof window.dispatchEvent === "function") {

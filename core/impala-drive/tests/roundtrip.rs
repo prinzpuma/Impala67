@@ -489,3 +489,22 @@ fn backup_mode_compacts_own_deltas_after_local_compaction() {
     assert!(!d.log[before..].iter().any(|l| l.starts_with("GET /drive/v3/files/")), "eigene Dateien nicht laden");
     assert!(d.files.iter().all(|f| !f.name.starts_with(DELTA_PREFIX)));
 }
+
+/// Synchronisieren-Modus: „Alle Seiten löschen“ auf diesem Gerät darf das Backup nicht durch den
+/// kleineren lokalen Stand ersetzen.
+#[test]
+fn sync_mode_keeps_backup_after_local_page_reset() {
+    let drive = Arc::new(Mutex::new(Drive::new()));
+    let mut a = device(&drive, 1);
+    for i in 0..impala_drive::COMPACT_AFTER_DELTAS {
+        add_event(&mut a, &format!("e{i}"), "pageUpdate", json!({"id": "p", "patch": {"content": i}}));
+        assert!(!sync(&mut a).compacted);
+    }
+    a.store_mut().storage.apply(vec![Write::DeleteEvent(1), Write::DeleteEvent(2)]).unwrap();
+    let mark = Write::SetMeta(impala_drive::state::KEY_LOG_RESET.into(), Some("1".into()));
+    a.store_mut().storage.apply(vec![mark]).unwrap();
+    let r = sync(&mut a);
+    assert!(r.compaction_deferred && !r.compacted);
+    let mut c = device(&drive, 9);
+    assert_eq!(sync(&mut c).imported, impala_drive::COMPACT_AFTER_DELTAS);
+}

@@ -135,9 +135,9 @@ impl CloudSync {
         Ok(report(&pass, self.take_conflicts()))
     }
 
-    /// Cloud-Speicher verdichten (`bypass_cooldown`: auch kurz nach der letzten Verdichtung).
-    pub fn compact_cloud(&self, bypass_cooldown: bool) -> Result<SyncReport, SyncFailure> {
-        let r = self.pass(|r| Cmd::Compact(bypass_cooldown, r))?;
+    /// Cloud-Speicher verdichten.
+    pub fn compact_cloud(&self) -> Result<SyncReport, SyncFailure> {
+        let r = self.pass(Cmd::Compact)?;
         Ok(report(&r.pass, self.take_conflicts()))
     }
 

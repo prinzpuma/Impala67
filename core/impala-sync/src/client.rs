@@ -178,6 +178,9 @@ pub struct SyncClient<H, S> {
     synced_blob_ids: HashSet<String>,
     pending_blob_refs: HashSet<String>,
     oversized: HashSet<String>,
+    /// Volle Quota hat schon eine Cloud-Kompaktierung ausgelöst, und seitdem gelang kein Durchgang:
+    /// Noch einmal leeren und alles neu hochladen brächte wieder dasselbe Ergebnis.
+    quota_compacted: bool,
     opaque_keys: HashMap<String, String>,
     stop: Arc<AtomicBool>,
     progress: Option<Box<dyn FnMut(Progress)>>,
@@ -201,6 +204,7 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
             synced_blob_ids: HashSet::new(),
             pending_blob_refs: HashSet::new(),
             oversized: HashSet::new(),
+            quota_compacted: false,
             opaque_keys: HashMap::new(),
             stop: Arc::new(AtomicBool::new(false)),
             progress: None,
@@ -349,31 +353,46 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
 
     /// Ein Durchgang wie `requestSync`; volle Quota löst einmal eine Cloud-Kompaktierung aus.
     pub async fn sync(&mut self, force_all: bool) -> Result<PassReport, SyncError> {
-        match self.run_pass(force_all).await {
-            Err(e) if e.is_quota() => self.compact_cloud(true).await.map(|r| r.pass).map_err(|_| e),
+        let result = match self.run_pass(force_all).await {
+            Err(e) if e.is_quota() && !self.quota_compacted => {
+                self.quota_compacted = true;
+                self.compact_cloud().await.map(|r| r.pass).map_err(|_| e)
+            }
             other => other,
+        };
+        if result.is_ok() {
+            self.quota_compacted = false;
         }
+        result
     }
 
     /// Abrufen → (bei Bedarf) Dateien → Senden → bestätigender Abruf, falls die Bestätigung
-    /// nicht lückenlos war.
+    /// nicht lückenlos war. Beim Neuaufbau der Cloud gehen die Notizen vor den Dateien hoch: Füllen
+    /// die Dateien den Speicher, fehlten sie sonst dort ganz.
     pub async fn run_pass(&mut self, force_all: bool) -> Result<PassReport, SyncError> {
         let received = self.pull().await?;
         self.check_stop()?;
-        let blobs = if self.blobs_dirty || received > 0 {
-            // Vorher zurücksetzen: Ein währenddessen eingefügtes Bild setzt es erneut.
-            self.blobs_dirty = false;
-            match self.sync_blobs().await {
-                Ok(r) => Some(r),
-                Err(e) => {
-                    self.blobs_dirty = true;
-                    return Err(e);
-                }
-            }
-        } else {
-            None
-        };
+        let notes_first = force_all || self.state.last_uploaded_seq == 0;
+        if notes_first {
+            let push = self.push_confirmed(force_all).await?;
+            self.check_stop()?;
+            let blobs = self.sync_blobs_if_due(received).await?;
+            return Ok(PassReport { received, blobs, push });
+        }
+        let blobs = self.sync_blobs_if_due(received).await;
+        // Eine Datei, die nicht durchgeht (großes PDF bei schlechtem Netz, beschädigt), darf die Notizen
+        // nicht aufhalten: Sie gehen trotzdem hoch, der Fehler wird danach gemeldet.
+        if let Err(e) = &blobs
+            && (*e == SyncError::Stopped || (e.is_quota() && !self.quota_compacted))
+        {
+            return Err(e.clone());
+        }
         self.check_stop()?;
+        let push = self.push_confirmed(force_all).await?;
+        Ok(PassReport { received, blobs: blobs?, push })
+    }
+
+    async fn push_confirmed(&mut self, force_all: bool) -> Result<PushReport, SyncError> {
         let push = self.push(force_all).await?;
         if push.uploaded {
             if !push.confirmed {
@@ -381,7 +400,18 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
             }
             self.pending_uploaded.clear();
         }
-        Ok(PassReport { received, blobs, push })
+        Ok(push)
+    }
+
+    async fn sync_blobs_if_due(&mut self, received: usize) -> Result<Option<BlobReport>, SyncError> {
+        if !self.blobs_dirty && received == 0 {
+            return Ok(None);
+        }
+        // Vorher zurücksetzen: Ein währenddessen eingefügtes Bild setzt es erneut.
+        self.blobs_dirty = false;
+        let result = self.sync_blobs().await;
+        self.blobs_dirty |= result.is_err();
+        result.map(Some)
     }
 
     /// Ein Durchgang, der alle Pakete dieser Generation noch einmal abruft: holt Events nach, die
@@ -635,6 +665,7 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
         // Wie in JS: höchstens PARALLEL_TRANSFERS Dateien gleichzeitig unterwegs.
         let total = upload.len() as u64;
         for (i, chunk) in upload.chunks(PARALLEL_TRANSFERS).enumerate() {
+            self.check_stop()?;
             self.report("Übertrage Dateien…", (i * PARALLEL_TRANSFERS) as u64, total);
             let mut ready = Vec::with_capacity(chunk.len());
             for &(key, id) in chunk {
@@ -676,23 +707,37 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
         report: &mut BlobReport,
     ) -> Result<Vec<String>, SyncError> {
         let mut downloaded_ids = Vec::new();
+        // Eine unlesbare Datei hält die übrigen nicht auf; gemeldet wird sie am Ende.
+        let mut broken = None;
         let total = download.len() as u64;
         for (i, chunk) in download.chunks(PARALLEL_TRANSFERS).enumerate() {
+            self.check_stop()?;
             self.report("Empfange Dateien…", (i * PARALLEL_TRANSFERS) as u64, total);
             let (http, endpoint) = (&self.http, &self.endpoint);
             let responses =
                 join_all(chunk.iter().map(|&key| async move { http.send(&endpoint.get_blob(key)).await })).await;
             for (&key, res) in chunk.iter().zip(responses) {
                 let res = res?;
+                // Zwischen Liste und Abruf gelöscht (ein anderes Gerät hat die Cloud geleert).
+                if res.status == 404 {
+                    continue;
+                }
                 if !res.is_success() {
                     return Err(api::response_error(&res, "Blob konnte nicht geladen werden"));
                 }
                 let iv = res.header("X-Impala-IV").unwrap_or_default();
-                let record = decrypt_blob(&self.key, iv, &res.body)?;
+                let record = match decrypt_blob(&self.key, iv, &res.body) {
+                    Ok(record) => record,
+                    Err(e) => {
+                        broken.get_or_insert(SyncError::from(e));
+                        continue;
+                    }
+                };
                 if self.opaque_key(&record.id) != key {
-                    return Err(SyncError::Protocol(
+                    broken.get_or_insert(SyncError::Protocol(
                         "Blob-ID stimmt nach Entschlüsselung nicht mit dem Server-Schlüssel überein.".into(),
                     ));
+                    continue;
                 }
                 if !is_sync_blob_id(&record.id) || !alive.is_alive(&record.id) {
                     self.state.ignored_blobs.insert(key.to_owned(), record.id);
@@ -704,10 +749,10 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
                 report.downloaded += 1;
             }
         }
-        Ok(downloaded_ids)
+        broken.map_or(Ok(downloaded_ids), Err)
     }
 
-    /// Gleicht Dateien ab: lebende lokale hoch, fehlende herunter, verwaiste ignorieren.
+    /// Gleicht Dateien ab: fehlende herunter, lebende lokale hoch, verwaiste ignorieren.
     pub async fn sync_blobs(&mut self) -> Result<BlobReport, SyncError> {
         let checked_refs: Vec<String> = self.pending_blob_refs.drain().collect();
         let alive = BlobAliveChecker::new(self.store.page_texts());
@@ -727,8 +772,6 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
             .filter(|(k, _)| !remote_set.contains(k.as_str()) && !self.oversized.contains(k))
             .map(|(k, id)| (k.as_str(), id.as_str()))
             .collect();
-        self.upload_blobs(&upload, &mut report).await?;
-
         let ignored_before = self.state.ignored_blobs.len();
         // Verworfene erst wieder laden, wenn inzwischen eine Seite auf sie verweist.
         self.state
@@ -741,11 +784,15 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
             .map(String::as_str)
             .filter(|&k| !local_keys.contains(k) && !self.state.ignored_blobs.contains_key(k))
             .collect();
-        let downloaded_ids = self.download_blobs(&download, &alive, &mut report).await?;
+        // Erst holen, dann senden: Volle Quota beim Hochladen löst einen Generationsschnitt aus, der
+        // auch die Dateien löscht, die hier noch fehlen.
+        let downloaded = self.download_blobs(&download, &alive, &mut report).await;
 
         if !download.is_empty() || self.state.ignored_blobs.len() != ignored_before {
             self.save().await?;
         }
+        self.upload_blobs(&upload, &mut report).await?;
+        let downloaded_ids = downloaded?;
         self.synced_blob_ids.extend(local.into_iter().map(|(_, id)| id).chain(downloaded_ids).chain(checked_refs));
         Ok(report)
     }
@@ -761,11 +808,11 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
 
     /// Cloud-Kompaktierung (`compactCloudData`): erst vollständig abgleichen – danach ist der
     /// lokale Stand die sichere Quelle –, dann Generationsschnitt und Neuaufbau.
-    /// Ob es Zeit dafür ist, sagt [`crate::should_compact_cloud`].
-    pub async fn compact_cloud(&mut self, bypass_cooldown: bool) -> Result<CompactReport, SyncError> {
+    /// Ob es Zeit dafür ist, sagt [`crate::should_compact_cloud`]. Nur volle Quota darf den Abgleich
+    /// davor scheitern lassen: Kam er sonst nicht durch, fehlt hier womöglich etwas, das der Schnitt löscht.
+    pub async fn compact_cloud(&mut self) -> Result<CompactReport, SyncError> {
         if let Err(e) = self.run_pass(false).await
-            && !bypass_cooldown
-            && e.status() != Some(413)
+            && !e.is_quota()
         {
             return Err(e);
         }

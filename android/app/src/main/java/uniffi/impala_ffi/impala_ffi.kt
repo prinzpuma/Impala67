@@ -2847,7 +2847,7 @@ fun uniffi_impala_ffi_fn_free_cloudsync(`ptr`: Pointer,uniffi_out_err: UniffiRus
 ): Unit
 fun uniffi_impala_ffi_fn_constructor_cloudsync_new(`core`: Pointer,`syncKey`: RustBuffer.ByValue,`workerUrl`: RustBuffer.ByValue,`listener`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
-fun uniffi_impala_ffi_fn_method_cloudsync_compact_cloud(`ptr`: Pointer,`bypassCooldown`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+fun uniffi_impala_ffi_fn_method_cloudsync_compact_cloud(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_cloudsync_handle_server_message(`ptr`: Pointer,`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -4298,7 +4298,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_changelistener_on_changed() != 29886.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_cloudsync_compact_cloud() != 64072.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_cloudsync_compact_cloud() != 47092.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_cloudsync_handle_server_message() != 63962.toShort()) {
@@ -7189,9 +7189,9 @@ public object FfiConverterTypeChangeListener: FfiConverter<ChangeListener, Point
 public interface CloudSyncInterface {
     
     /**
-     * Cloud-Speicher verdichten (`bypass_cooldown`: auch kurz nach der letzten Verdichtung).
+     * Cloud-Speicher verdichten.
      */
-    fun `compactCloud`(`bypassCooldown`: kotlin.Boolean): SyncReport
+    fun `compactCloud`(): SyncReport
     
     /**
      * WebSocket-Nachricht auswerten. Läuft gerade ein Durchgang, kommt die Antwort sofort und
@@ -7335,14 +7335,14 @@ open class CloudSync: Disposable, AutoCloseable, CloudSyncInterface
 
     
     /**
-     * Cloud-Speicher verdichten (`bypass_cooldown`: auch kurz nach der letzten Verdichtung).
+     * Cloud-Speicher verdichten.
      */
-    @Throws(SyncFailure::class)override fun `compactCloud`(`bypassCooldown`: kotlin.Boolean): SyncReport {
+    @Throws(SyncFailure::class)override fun `compactCloud`(): SyncReport {
             return FfiConverterTypeSyncReport.lift(
     callWithPointer {
     uniffiRustCallWithError(SyncFailure) { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_cloudsync_compact_cloud(
-        it, FfiConverterBoolean.lower(`bypassCooldown`),_status)
+        it, _status)
 }
     }
     )

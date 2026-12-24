@@ -9,7 +9,7 @@ pub(super) type Reply<T> = Sender<Result<T, SyncError>>;
 
 pub(crate) enum Cmd {
     Sync(bool, Reply<PassReport>),
-    Compact(bool, Reply<CompactReport>),
+    Compact(Reply<CompactReport>),
     Reset(Reply<()>),
     /// Alle Pakete der Generation noch einmal abrufen ([`CloudSync::refetch_all`]).
     Refetch(Reply<PassReport>),
@@ -54,9 +54,9 @@ pub(super) fn run<H: HttpClient>(
                 out.busy.store(false, Ordering::Release);
                 let _ = reply.send(r);
             }
-            Cmd::Compact(bypass, reply) => {
+            Cmd::Compact(reply) => {
                 stop.store(false, Ordering::Relaxed);
-                let r = block_on(client.compact_cloud(bypass));
+                let r = block_on(client.compact_cloud());
                 settle_remote(&client.store_mut().handle().0);
                 publish(&mut client);
                 out.busy.store(false, Ordering::Release);

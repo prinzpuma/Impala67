@@ -657,7 +657,7 @@ void*_Nonnull uniffi_impala_ffi_fn_constructor_cloudsync_new(void*_Nonnull core,
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_CLOUDSYNC_COMPACT_CLOUD
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_CLOUDSYNC_COMPACT_CLOUD
-RustBuffer uniffi_impala_ffi_fn_method_cloudsync_compact_cloud(void*_Nonnull ptr, int8_t bypass_cooldown, RustCallStatus *_Nonnull out_status
+RustBuffer uniffi_impala_ffi_fn_method_cloudsync_compact_cloud(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_CLOUDSYNC_HANDLE_SERVER_MESSAGE

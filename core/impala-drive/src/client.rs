@@ -329,8 +329,9 @@ impl<H: HttpClient, T: TokenSource, S: DriveStore, C: Clock> DriveBackup<H, T, S
             if delta_count >= COMPACT_AFTER_DELTAS {
                 // Der neue Snapshot entsteht aus dem lokalen Stand und ersetzt alle Deltas. Im Backup-Modus
                 // liest das Gerät fremde Deltas nicht ein – verdichtet wird dann nur, wenn es trotzdem
-                // alles kennt (über Cloudflare), sonst gingen Änderungen im Backup verloren.
-                if !backup
+                // alles kennt (über Cloudflare), sonst gingen Änderungen im Backup verloren. Ebenso nach
+                // „Alle Seiten löschen“ in jedem Modus: Der kleinere lokale Stand ersetzt das Backup nie.
+                if (!backup && trust_known)
                     || (delta_count >= self.recheck_at_deltas && self.knows_all(&mut st, &files, trust_known, on_phase).await?)
                 {
                     self.recheck_at_deltas = 0;

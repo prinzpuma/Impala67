@@ -142,10 +142,15 @@ export const STATE = (() => {
 	// + onChange (z.B. Broadcast an andere Tabs). Hook-Fehler werden geloggt, brechen dispatch aber nie ab.
 	const _dispatchHooks = { before: [], after: [] };
 	const _remoteHooks = [];
+	const _importHooks = [];
 	const onBeforeDispatch = (fn) => { _dispatchHooks.before.push(fn); };
 	const onAfterDispatch = (fn) => { _dispatchHooks.after.push(fn); };
 	// Live-Module (z.B. offenes Heft) hängen sich hier ein: fn(types: Set, events: Array).
 	const onRemoteApplied = (fn) => { _remoteHooks.push(fn); };
+	// Dieser Tab hat Events ins gemeinsame Log geholt (Sync, Drive, Backup): fn(events). Andere Tabs
+	// holen sie nicht noch einmal – ihr eigener Import hält sie für bekannt – und müssen sie so erfahren.
+	const onImported = (fn) => { _importHooks.push(fn); };
+	const announceImported = (events) => { if (events?.length) runHooks(_importHooks, "Import-Hook:", events); };
 
 	function runHooks(list, label, ...args) {
 		for (const fn of list) {
@@ -305,8 +310,11 @@ export const STATE = (() => {
 		entry.promise = run.catch((err) => { _reorder = null; console.warn("[state] Sortiertes Neuladen fehlgeschlagen:", err); });
 		return entry.promise;
 	}
-	// Der Kern wendet auch große Pakete am Stück an; Signatur bleibt für bestehende async-Aufrufer.
-	const applyRemoteEventsCooperative = async (events) => applyRemoteEvents(events);
+	// Gerade importierte Events: hier anwenden und den anderen Tabs melden.
+	const applyRemoteEventsCooperative = async (events) => {
+		announceImported(events);
+		return applyRemoteEvents(events);
+	};
 
 	// ---- Eigene Änderungen ------------------------------------------------------------------
 	function finalizeLocal(ev, touched, meta, type = ev.type) {
@@ -831,7 +839,7 @@ export const STATE = (() => {
 	const studyDays = (live, count) => M.studyDays(live, Date.now(), count);
 
 	return {
-		onChange: null, dispatch, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied,
+		onChange: null, dispatch, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied, onImported, announceImported,
 		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftOpenScans, heftAdoptBackgroundOps, heftMeta, heftPreview,
 		scheduleCheckpoint, checkpointNow: persistCheckpoint, loadedSeq: () => M.loadedSeq(), loadedTime: () => M.loadedTime(), cardRevision: () => _cardRev, pageRevision: () => _pageRev, chatRevision: () => _chatRev,
 		importConflicts, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, duplicatePagePlan, pageInTree, deckInTree,

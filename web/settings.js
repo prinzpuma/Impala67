@@ -1080,7 +1080,8 @@ export async function handleImportChange(e) {
 	if (!file) return;
 	e.target.value = "";
 	try {
-		const { added } = await DB.importAll(await U.readAsText(file));
+		const { added, importedEvents } = await DB.importAll(await U.readAsText(file));
+		STATE.announceImported(importedEvents);
 		U.toast(added + " Änderungen importiert — die App lädt neu.", "success");
 		setTimeout(() => location.reload(), 900);
 	} catch (err) {
