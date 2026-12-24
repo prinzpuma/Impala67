@@ -9,6 +9,8 @@ struct GeneralSettingsSections: View {
     @State private var homeTopics = ""
     @State private var relatedPages = true
     @State private var loaded = false
+    /// Zuletzt gelesener bzw. gespeicherter Stand; gesendet wird nur, was davon abweicht.
+    @State private var saved = (name: "", topics: "")
     /// Fächernamen für die Themen-Vorschläge; einmal im Hintergrund gelesen, nicht bei jedem Neuzeichnen.
     @State private var workspaceNames: [String] = []
 
@@ -97,6 +99,7 @@ struct GeneralSettingsSections: View {
             homeTopics = s.topics
             relatedPages = s.relatedPages
             workspaceNames = ws
+            saved = (s.name, s.topics)
             loaded = true
         }
         .onDisappear {
@@ -106,10 +109,15 @@ struct GeneralSettingsSections: View {
 
     private func saveHome() {
         guard loaded else { return }
-        AiSettings.patch(store.core, [
-            "homeUserName": homeName.trimmingCharacters(in: .whitespaces),
-            "homeArticleTopics": homeTopics.trimmingCharacters(in: .whitespaces)
-        ])
+        let name = homeName.trimmingCharacters(in: .whitespaces)
+        let topics = homeTopics.trimmingCharacters(in: .whitespaces)
+        // Sonst schriebe jedes Verlassen der Seite den alten Stand über Änderungen von anderen Geräten.
+        var patch: [String: Any] = [:]
+        if name != saved.name { patch["homeUserName"] = name }
+        if topics != saved.topics { patch["homeArticleTopics"] = topics }
+        guard !patch.isEmpty else { return }
+        AiSettings.patch(store.core, patch)
+        saved = (name, topics)
     }
 
     private var topicSuggestions: [String] {
