@@ -236,6 +236,8 @@ export function createHeftStore(st, fx) {
 	}
 	// PERF: Beim Schließen und Ausblenden ohne offene Änderung nicht das ganze Heft vergleichen.
 	const saveIfDirty = () => { if (unsaved) saveNow().catch(() => {}); };
+	// Ein offenes Textfeld steht bis zum Schließen nur im Eingabefeld: beim Verlassen der App mitspeichern.
+	const saveOnLeave = () => { if (st.pid) fx.closeTextEditor(true); saveIfDirty(); };
 	async function saveNow() {
 		clearTimeout(saveT);
 		if (!st.pid || !st.doc) return;
@@ -258,12 +260,12 @@ export function createHeftStore(st, fx) {
 
 	if (typeof document !== "undefined") {
 		document.addEventListener("visibilitychange", () => {
-			if (document.hidden) saveIfDirty();
+			if (document.hidden) saveOnLeave();
 		});
 	}
 	if (typeof window !== "undefined") {
-		window.addEventListener("pagehide", saveIfDirty);
-		window.addEventListener("freeze", saveIfDirty);
+		window.addEventListener("pagehide", saveOnLeave);
+		window.addEventListener("freeze", saveOnLeave);
 	}
 
 	async function restoreSnapshot(p, key) {
