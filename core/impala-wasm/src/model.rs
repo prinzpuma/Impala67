@@ -7,7 +7,7 @@
 
 use std::collections::HashMap;
 
-use impala_model::command::{Command, DeckCommand, Rule, clean_deck_name};
+use impala_model::command::{self, Command, DeckCommand, Rule, clean_deck_name};
 use impala_model::conflict::{self, Conflict, ConflictKind, ImportContext, PageInfo, Resolution, ResolveError, Row};
 use impala_model::learning_totals::DayTotals;
 use impala_model::query::{page_history, sort_key_of};
@@ -31,6 +31,14 @@ const NEED_ALL: &str = "need-all-events";
 
 fn parse<T: serde::de::DeserializeOwned>(json: &str) -> Result<T, JsError> {
     serde_json::from_str(json).map_err(|e| JsError::new(&format!("JSON: {e}")))
+}
+
+/// Meldung für den Nutzer, warum ein Stapel-Befehl nicht geht.
+fn deck_error(rule: Rule) -> JsError {
+    match rule {
+        Rule::Invalid(text) => JsError::new(&text),
+        _ => JsError::new("Den Stapel gibt es nicht mehr."),
+    }
 }
 
 fn text(v: &impl Serialize) -> String {
@@ -975,13 +983,36 @@ impl ModelCore {
     /// liefert ihn bereinigt; Fehler mit Meldung für den Nutzer, etwa wenn der Name vergeben ist.
     #[wasm_bindgen(js_name = checkDeckRename)]
     pub fn check_deck_rename(&self, from: &str, to: &str) -> Result<String, JsError> {
-        let reason = |r| match r {
-            Rule::Invalid(text) => JsError::new(&text),
-            _ => JsError::new("Den Stapel gibt es nicht mehr."),
-        };
-        let to = clean_deck_name(to).map_err(reason)?;
-        DeckCommand::Rename { from: from.to_owned(), to: to.clone() }.event(self.m.state()).map_err(reason)?;
+        let to = clean_deck_name(to).map_err(deck_error)?;
+        DeckCommand::Rename { from: from.to_owned(), to: to.clone() }.event(self.m.state()).map_err(deck_error)?;
         Ok(to)
+    }
+
+    /// Stapel anlegen: `{ name, events }` mit bereinigtem Namen. `for_card`: Ziel einer Karte; ein schon
+    /// vorhandener Name gilt dann genau so, und aus dem Papierkorb kommt nur der Stapel selbst zurück.
+    #[wasm_bindgen(js_name = createDeck)]
+    pub fn create_deck(&self, raw: &str, for_card: bool) -> Result<String, JsError> {
+        let state = self.m.state();
+        let known = for_card && (state.decks.get(raw).is_some() || state.cards.values().any(|c| c.deck_name() == raw));
+        let name = if known { raw.to_owned() } else { clean_deck_name(raw).map_err(deck_error)? };
+        let command = match for_card {
+            true => DeckCommand::Ensure { name: name.clone() },
+            false => DeckCommand::Create { name: name.clone() },
+        };
+        let events: Vec<_> = command.event(state).map_err(deck_error)?.into_iter().collect();
+        Ok(text(&json!({ "name": name, "events": events })))
+    }
+
+    /// Events zum endgültigen Löschen eines Stapels im Papierkorb: `[[Art, Payload], …]`.
+    #[wasm_bindgen(js_name = purgeDeck)]
+    pub fn purge_deck(&self, name: &str) -> Result<String, JsError> {
+        Ok(text(&command::purge_deck(self.m.state(), name).map_err(deck_error)?))
+    }
+
+    /// Events zum Leeren des Karten-Papierkorbs (Stapel und einzelne Karten): `[[Art, Payload], …]`.
+    #[wasm_bindgen(js_name = emptyCardTrash)]
+    pub fn empty_card_trash(&self) -> String {
+        text(&command::empty_card_trash(self.m.state()).events)
     }
 
     #[wasm_bindgen(js_name = deckConf)]

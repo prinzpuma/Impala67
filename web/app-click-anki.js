@@ -263,17 +263,16 @@ export async function handleAnkiClick(t, e) {
 		const front = ($("cardFront") || {}).value || "";
 		const back = ($("cardBack") || {}).value || "";
 		// Stapel aus Select bzw. „Neuer Stapel“-Feld (kein freies datalist mehr)
-		const deck = (RENDER_ANKI.readCardEditorDeck && RENDER_ANKI.readCardEditorDeck()) || "Standard";
+		let deck = (RENDER_ANKI.readCardEditorDeck && RENDER_ANKI.readCardEditorDeck()) || "Standard";
 		if (!front.trim()) { U.toast("Die Vorderseite darf nicht leer sein.", "error"); return true; }
 		if (deck === "__new__" || !String(deck).trim()) { U.toast("Bitte einen Stapel wählen oder einen neuen Namen eingeben.", "error"); return true; }
 		// Doppelklick legte die Karte sonst zweimal an.
 		if (t.disabled) return true;
 		t.disabled = true;
 		try {
-			// Neuen Stapel-Namen im Baum anlegen, falls noch unbekannt
-			if (deck !== "Standard" && !(S.decks || {})[deck] && !Object.values(S.cards).some((c) => (c.deck || "") === deck)) {
-				await STATE.dispatch("deckCreate", { name: deck });
-			}
+			// Neuen Stapel-Namen im Baum anlegen, falls noch unbekannt (oder im Papierkorb)
+			try { deck = await STATE.createDeck(deck, true); }
+			catch (err) { U.toast(err?.message || String(err), "error"); return true; }
 			if (t.dataset.cardeditorsave === "new") {
 				await STATE.dispatch("cardCreate", { id: U.uid(), front, back, deck });
 			} else {
@@ -306,9 +305,9 @@ export async function handleAnkiClick(t, e) {
 	if (t.dataset.decknew || t.dataset.decksub) {
 		const parent = t.dataset.decksub || "";
 		openPromptDialog(parent ? 'Name des Unterstapels von „' + parent.split("::").pop() + '“' : "Name des neuen Stapels", async (name) => {
-			const full = (parent ? parent + "::" : "") + name;
-			await STATE.dispatch("deckCreate", { name: full });
-			S.ankiDeck = full;
+			try { S.ankiDeck = await STATE.createDeck((parent ? parent + "::" : "") + name); }
+			catch (err) { U.toast(err?.message || String(err), "error"); return; }
+			render();
 		});
 		return true;
 	}

@@ -711,6 +711,15 @@ export const STATE = (() => {
 		await dispatch("deckRename", { from, to });
 		if (S.ankiDeck && deckInTree(S.ankiDeck, from)) S.ankiDeck = to + S.ankiDeck.slice(from.length);
 	}
+	// Stapel anlegen, liefert den bereinigten Namen; wirft mit Meldung bei ungültigem Namen. forCard: als Ziel einer Karte.
+	async function createDeck(raw, forCard = false) {
+		const { name, events } = parse(M.createDeck(String(raw), forCard));
+		await dispatchMany(events);
+		return name;
+	}
+	// Endgültig löschen; was inzwischen wieder aktiv in einem gelöschten Stapel liegt, bleibt (Kern: command/purge.rs).
+	const purgeDeck = (name) => dispatchMany(parse(M.purgeDeck(String(name))));
+	const emptyCardTrash = () => dispatchMany(parse(M.emptyCardTrash()));
 	const deckConfOf = (deck) => cardMemo("deckConf|" + (deck || ""), () => Object.freeze(parse(M.deckConf(String(deck || "")))));
 	const pageTitles = () => activePages().map((pg) => pg.title);
 	// Titel → erste nicht gelöschte Seite (Archiv inklusive): [[Wiki-Links]] im Editor.
@@ -846,7 +855,7 @@ export const STATE = (() => {
 		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, favoritePages, archivedPages, archivedPageRoots, activeCards,
 		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, searchNotes,
 		pageTexts: () => M.pageTexts(),
-		dueCards, studySnapshot, studyMore, MORE_CARDS, learningStats, thinkMedian, retentionStats, deckConfOf, renameDeck, backlinksOf, pageHistory,
+		dueCards, studySnapshot, studyMore, MORE_CARDS, learningStats, thinkMedian, retentionStats, deckConfOf, renameDeck, createDeck, purgeDeck, emptyCardTrash, backlinksOf, pageHistory,
 		homeAnalysis, computeGoal, patternData, learningTotals, studyDays, activeDeckNames, cardsOverview, learnedToday, deckLabel, deckParent,
 		libraryNotionTree: (smart = null, tag = null, query = "") => parse(M.libraryNotionTree(smart || undefined, tag || undefined, String(query || ""))),
 		libraryArchiveTree: (typeFilter = "all", query = "") => parse(M.libraryArchiveTree(String(typeFilter || "all"), String(query || ""))),

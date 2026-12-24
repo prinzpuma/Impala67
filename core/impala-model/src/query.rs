@@ -342,6 +342,11 @@ impl State {
         self.archived_cards().into_iter().filter(|c| !self.is_deck_archived(c.deck_name())).collect()
     }
 
+    /// Zahl der Karten im Papierkorb in einem Stapel-Teilbaum.
+    pub fn trashed_cards_in_deck_tree(&self, root: &str) -> u64 {
+        self.cards.values().filter(|c| c.is_trashed() && deck_in_tree(c.deck_name(), root)).count() as u64
+    }
+
     /// Karten im Papierkorb, die nicht schon über einen gelöschten Stapel abgedeckt sind.
     pub fn orphan_trashed_cards(&self) -> Vec<&Card> {
         self.trashed_cards()

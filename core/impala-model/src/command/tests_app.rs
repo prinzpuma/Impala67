@@ -152,6 +152,29 @@ fn massenloeschen_erst_stapel_dann_karten() {
     assert!(all[2..].iter().all(|l| l.starts_with(r#"cardDelete {"id":"c"#)));
 }
 
+/// Neuer Unterstapel und hierher verschobene Karte unter einem gelöschten Stapel überleben das Leeren.
+#[test]
+fn papierkorb_leeren_laesst_aktives_stehen() {
+    let mut st = build([
+        ("cardCreate", json!({ "id": "alt", "front": "F", "back": "B", "deck": "Bio" })),
+        ("cardCreate", json!({ "id": "zelle", "front": "F", "back": "B", "deck": "Bio::Zelle" })),
+        ("cardCreate", json!({ "id": "c3", "front": "F", "back": "B", "deck": "Mathe" })),
+        ("deckTrash", json!({ "name": "Bio" })),
+        ("cardCreate", json!({ "id": "neu", "front": "F", "back": "B", "deck": "Bio::Neu" })),
+        ("cardUpdate", json!({ "id": "c3", "patch": { "deck": "Bio" } })),
+    ]);
+    let purge = empty_card_trash(&st);
+    assert_eq!(purge.count, 1);
+    for (i, (kind, payload)) in purge.events.into_iter().enumerate() {
+        st.apply(&crate::LogEvent::new(format!("p{i}"), "2026-12-10T00:00:00.000Z", kind, payload));
+    }
+    let mut cards: Vec<&str> = st.cards.values().map(|c| c.id()).collect();
+    cards.sort_unstable();
+    assert_eq!(cards, ["c3", "neu"]);
+    assert_eq!(st.active_deck_names(None), ["Standard", "Bio", "Bio::Neu", "Mathe"]);
+    assert!(st.trashed_deck_roots().is_empty());
+}
+
 #[test]
 fn einstellungen_oberflaeche_telemetrie() {
     let st = build([
