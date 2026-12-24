@@ -180,7 +180,8 @@ fn lauf_behaelt_aenderungen_am_chat_waehrend_des_laufs() {
 
     let chat = core.chat(chat_id).unwrap();
     let roles: Vec<&str> = chat.messages.iter().map(|m| m.role.as_str()).collect();
-    assert_eq!(roles, ["user", "thought", "tool", "assistant", "edit", "user", "thought", "assistant"], "{roles:?}");
+    // „Gut.“ ist die Antwort und kein Gedankengang.
+    assert_eq!(roles, ["user", "thought", "tool", "assistant", "edit", "user", "assistant"], "{roles:?}");
     assert_eq!(chat.messages.iter().find(|m| m.role == "edit").unwrap().undone, Some(true));
 }
 

@@ -4,7 +4,7 @@
 use serde::Deserialize;
 
 use crate::js;
-use crate::message::{Content, Message, Part, Role};
+use crate::message::{Content, Message, PAGE_IMAGE, Part, Role};
 
 /// Ortszeit des Geräts (für „Heute: …“ im System-Prompt).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -219,7 +219,7 @@ pub fn page_context_image(workspace: &Workspace) -> Option<Message> {
     else {
         return None;
     };
-    Some(Message::user_image(format!("[Seitenkontext: „{title}“, Seite {} als Bild]", page_index + 1), url.as_str()))
+    Some(Message::user_image(format!("{PAGE_IMAGE} „{title}“, Seite {} als Bild]", page_index + 1), url.as_str()))
 }
 
 /// Text des Heft-Werkzeugs (`view_heft_page`).

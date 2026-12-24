@@ -10,7 +10,7 @@ use serde_json::Value;
 use crate::chat::{ChatTurn, LlmProvider};
 use crate::error::AiError;
 use crate::js;
-use crate::message::{Content, Message, Role, ToolCall, ToolDef, prune_run_history};
+use crate::message::{Content, Message, Role, TOOL_IMAGE, ToolCall, ToolDef, prune_run_history};
 use crate::prompt::{
     ChatEntry, ChatSummary, LocalTime, PageContextInfo, RagHit, ToolMode, VISION_NOTE, Workspace, cached_summary, conversation,
     heft_tool_text, history_messages, model_switch_note, page_context_image, rag_context, split_history,
@@ -327,7 +327,7 @@ impl<P: LlmProvider, E: ToolExecutor> Run<'_, P, E> {
                 }
                 let from = title.as_ref().map(|t| format!(" aus „{t}“")).unwrap_or_default();
                 pending.push(Message::user_image(
-                    format!("[Automatisch angehängt: Heftseite {} als Bild{from}]", page.page_no),
+                    format!("{TOOL_IMAGE} Heftseite {} als Bild{from}]", page.page_no),
                     content.image_url,
                 ));
                 js::object(&fields)
