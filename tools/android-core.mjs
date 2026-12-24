@@ -53,7 +53,8 @@ const allTargets = [
 ];
 // Auf GitHub (CI) oder mit --arm64-only nur arm64-v8a bauen (spart halbe Build-Zeit und ~20 MB APK).
 const arm64Only = process.argv.includes("--arm64-only") || (process.env.CI === "true" && !process.argv.includes("--with-x86_64"));
-const targets = arm64Only ? [allTargets[0]] : allTargets;
+// Mit --x86_64-only nur für den Emulator (tools/ansichten).
+const targets = process.argv.includes("--x86_64-only") ? [allTargets[1]] : arm64Only ? [allTargets[0]] : allTargets;
 run(`rustup target add ${targets.map((t) => t.rust).join(" ")}`);
 const api = 26; // = minSdk in android/app/build.gradle.kts
 const cmd = process.platform === "win32" ? ".cmd" : "";
