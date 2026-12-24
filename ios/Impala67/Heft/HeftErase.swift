@@ -9,16 +9,25 @@ final class HeftEraseRecognizer: UIGestureRecognizer {
     var isActive: () -> Bool = { false }
     var allowsTouch: (UITouch) -> Bool = { _ in false }
     private var tracked: UITouch?
+    /// Ein zweiter Finger kam dazu: Zoom statt Radieren (kein Abbruch durch das System).
+    private(set) var pinched = false
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         guard isActive() else { state = .failed; return }
-        if tracked != nil {
-            tracked = nil
+        if let tracked {
+            // Der Handballen neben dem Stift zählt nicht; nur ein zweiter Finger heißt Zoom.
+            guard tracked.type != .pencil else {
+                touches.forEach { ignore($0, for: event) }
+                return
+            }
+            self.tracked = nil
+            pinched = true
             state = .cancelled
             return
         }
         guard let touch = touches.first(where: allowsTouch) else {
-            state = .failed
+            // Nicht aufgeben: Liegt der Handballen zuerst auf, soll der Stift danach trotzdem radieren.
+            touches.forEach { ignore($0, for: event) }
             return
         }
         if (event.allTouches?.count ?? 1) > 1 && touch.type != .pencil {
@@ -48,6 +57,7 @@ final class HeftEraseRecognizer: UIGestureRecognizer {
 
     override func reset() {
         tracked = nil
+        pinched = false
         super.reset()
     }
 
@@ -66,6 +76,8 @@ final class HeftEraseLayer: UIView {
     var onBegin: (CGPoint) -> Void = { _ in }
     var onMove: (CGPoint) -> Void = { _ in }
     var onEnd: () -> Void = {}
+    /// Aus dem Radieren wurde ein Zoom: das eben Radierte zurücknehmen.
+    var onCancel: () -> Void = {}
     /// Radius in Seiteneinheiten (`eraserSize`).
     var radius: CGFloat = 16
     /// `precise` oder `stroke` (aus der Leiste, `HeftToolSetting.eraserMode`).
@@ -122,7 +134,7 @@ final class HeftEraseLayer: UIView {
             onMove(p)
         default:
             ring.path = nil
-            onEnd()
+            if g.pinched { onCancel() } else { onEnd() }
         }
     }
 

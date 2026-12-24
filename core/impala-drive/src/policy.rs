@@ -161,8 +161,10 @@ impl ChangeTimer {
         if is_ui_only(event_type) {
             return ChangeStep::Ignore;
         }
-        self.defer_since.get_or_insert(now_ms);
-        ChangeStep::Schedule(AUTO_DELAY_MS)
+        let since = *self.defer_since.get_or_insert(now_ms);
+        // Höchstens MAX_DEFER_MS: Wer ohne 3 s Pause weiterschreibt, stellte den Timer sonst endlos neu.
+        let left = (since + MAX_DEFER_MS - now_ms).max(0.0) as u64;
+        ChangeStep::Schedule(AUTO_DELAY_MS.min(left))
     }
 
     /// Der Timer ist abgelaufen.

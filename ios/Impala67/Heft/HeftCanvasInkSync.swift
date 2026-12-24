@@ -165,6 +165,7 @@ extension HeftCanvas.Coordinator {
         for (page, list) in adds where !list.isEmpty {
             flushingIds[page, default: []].formUnion(list.map(\.id))
         }
+        for (page, ids) in removes where !ids.isEmpty { flushingRemoved[page, default: []].formUnion(ids) }
         let writtenIds = adds.mapValues { Set($0.map(\.id)) }
         let (core, pageId) = (core, pageId)
         writer.async {
@@ -184,12 +185,25 @@ extension HeftCanvas.Coordinator {
                         self.flushingIds[page]?.subtract(ids)
                         if self.flushingIds[page]?.isEmpty == true { self.flushingIds[page] = nil }
                     }
+                    for (page, ids) in removes {
+                        self.flushingRemoved[page]?.subtract(ids)
+                        if self.flushingRemoved[page]?.isEmpty == true { self.flushingRemoved[page] = nil }
+                    }
                     if let undoState { self.applyUndoState(undoState) }
                 }
             }
             HeftHistory.maybeSnapshot(core: core, pageId: pageId)
         }
         for page in pages { HeftOcr.schedule(core: core, pageId: pageId, heftPageId: page) }
+    }
+
+    /// Vor einer Änderung, die direkt in den Kern geht (Bilder, Textfelder): offene Striche zuerst schreiben,
+    /// damit Rückgängig die richtige Reihenfolge hat.
+    func settleStrokes() {
+        commitPending()
+        guard !batchAdd.isEmpty || !batchRemove.isEmpty || !flushingIds.isEmpty || !flushingRemoved.isEmpty else { return }
+        flush()
+        writer.sync {}
     }
 
     func afterWrites<T>(_ op: @escaping @Sendable (ImpalaCore, String) -> T) async -> T {

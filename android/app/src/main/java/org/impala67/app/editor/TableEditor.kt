@@ -95,8 +95,9 @@ internal fun TableEditor(id: String, rows: List<List<String>>, onChange: (List<L
                                     when (e.key) {
                                         Key.Tab -> { go(r, if (e.isShiftPressed) col - 1 else col + 1); true }
                                         Key.Enter, Key.NumPadEnter -> { go(r + 1, col); true }
-                                        Key.DirectionUp -> { if (r > 0) go(r - 1, col); r > 0 }
-                                        Key.DirectionDown -> { if (r + 1 < grid.size) go(r + 1, col); r + 1 < grid.size }
+                                        // Shift+↑/↓ markiert in der Zelle.
+                                        Key.DirectionUp -> if (r > 0 && !e.isShiftPressed) { go(r - 1, col); true } else false
+                                        Key.DirectionDown -> if (r + 1 < grid.size && !e.isShiftPressed) { go(r + 1, col); true } else false
                                         Key.Backspace -> if (cell.isEmpty() && (col > 0 || r > 0)) { go(r, col - 1); true } else false
                                         else -> false
                                     }

@@ -124,6 +124,22 @@ fn scheiternde_seite_haelt_den_index_nicht_auf() {
 }
 
 #[test]
+fn leere_seiten_halten_den_index_nicht_auf() {
+    let core = ImpalaCore::open_in_memory().unwrap();
+    for _ in 0..3 {
+        let id = core.create_page("x".into(), String::new(), None, None).unwrap();
+        core.update_page(id, Some(String::new()), None).unwrap();
+    }
+    let page = core.create_page("Haustiere".into(), "Katze".into(), None, None).unwrap();
+    let search = SemanticSearch::new(core.clone(), Bag::new());
+    // Die App ruft in kleinen Stücken, bis nichts mehr offen ist: Das muss enden.
+    let runs = (0..10).take_while(|_| search.update(2).unwrap().remaining > 0).count();
+    assert!(runs < 10);
+    assert_eq!(search.pending_pages().unwrap(), 0);
+    assert_eq!(search.search("katze".into(), 1).unwrap()[0].page_id, page);
+}
+
+#[test]
 fn heft_text_wird_indexiert() {
     let core = ImpalaCore::open_in_memory().unwrap();
     let heft = core.create_heft("Skizzen".into(), None, None).unwrap();

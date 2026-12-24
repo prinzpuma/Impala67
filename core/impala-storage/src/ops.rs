@@ -76,11 +76,6 @@ pub trait StorageExt: Storage {
         self.events_after(0, None, None)
     }
 
-    /// Höchste lokale Nummer – Basis des Sync-Wasserstands.
-    fn max_seq(&self) -> Result<Seq, Error> {
-        Ok(self.log_info()?.max_seq)
-    }
-
     fn put_blob(&mut self, key: &str, blob: Blob) -> Result<(), Error> {
         self.apply(vec![Write::PutBlob(key.into(), blob)]).map(drop)
     }

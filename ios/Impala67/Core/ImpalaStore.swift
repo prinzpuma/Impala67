@@ -38,6 +38,9 @@ final class ImpalaStore {
     /// Zählt nachgelieferte Heft-Bilder (`heftBlob` aus dem Sync kann nach der Seite ankommen).
     private(set) var heftImagesRevision = 0
 
+    /// Jede Meldung des Kerns, für Abläufe ohne Ansicht (`DriveController`: „Nach jeder Änderung“).
+    @ObservationIgnored var onChanges: ((Changes) -> Void)?
+
     @ObservationIgnored private var listener: Listener?
 
     init(core: ImpalaCore) {
@@ -70,6 +73,7 @@ final class ImpalaStore {
         if c.everything || c.settings { settingsRevision += 1 }
         if c.everything || c.learningSessions || c.homeArticles || c.settings { homeRevision += 1 }
         if c.remote, !c.heftImages.isEmpty { heftImagesRevision += 1 }
+        onChanges?(c)
         if c.remote || c.everything {
             remoteTouched.note(c, at: remoteRevision + 1)
             remoteRevision += 1

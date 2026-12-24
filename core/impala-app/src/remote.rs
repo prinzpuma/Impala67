@@ -54,16 +54,26 @@ impl Session {
         let local = storage.own_events_after(unsynced_after_seq)?;
         let fresh_ids: HashSet<String> =
             prepared.fresh.iter().filter_map(|ev| ev.get("id").and_then(impala_storage::event::id_key)).collect();
+        // Die Prüfung braucht nur die Geschichte der betroffenen Seiten (wie `importAll` der PWA). Das
+        // ganze Log samt aller Heft-Bilder zu laden kostete je Portion Sekunden und viel Speicher.
+        let page_ids: HashSet<String> = prepared
+            .fresh
+            .iter()
+            .filter_map(|ev| ev.get("payload"))
+            .flat_map(|p| [p.get("id"), p.get("pageId")])
+            .filter_map(|id| id.and_then(Value::as_str).map(str::to_owned))
+            .collect();
         // Eine nicht lesbare Historie ist ein Fehler, keine leere (sonst falsche Merge-Entscheidungen);
         // dann wird nichts übernommen und der nächste Durchgang versucht es erneut.
         let mut history_err = None;
         let found = {
-            let storage: &dyn Storage = &*storage;
+            let sqlite = &*storage;
+            let storage: &dyn Storage = sqlite;
             let known = |id: &str| {
                 fresh_ids.contains(id) || storage.known_ids(&[id.to_owned()]).is_ok_and(|ids| !ids.is_empty())
             };
             let mut history = || {
-                storage.events_after(0, None, None).unwrap_or_else(|e| {
+                sqlite.events_mentioning_any(&page_ids).unwrap_or_else(|e| {
                     history_err = Some(e);
                     Vec::new()
                 })

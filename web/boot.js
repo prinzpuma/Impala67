@@ -209,7 +209,7 @@ export async function initApp() {
 		}
 	});
 	window.addEventListener("impala67:cloudflare-sync-status", () => {
-		SETTINGS.refreshCloudflareStatusUi?.();
+		SETTINGS.refreshCloudflareStatusUi?.({ keepInput: true });
 	});
 	window.addEventListener("online", () => DRIVE.refreshStatus());
 	window.addEventListener("offline", () => DRIVE.refreshStatus());

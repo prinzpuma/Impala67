@@ -25,11 +25,18 @@ final class ShellModel {
     private(set) var active: String?
     var sidebarMode: SidebarMode = .files
     var sheet: ShellSheet?
+    /// „In neuem Tab öffnen…“ im „+“-Menü: Der nächste Treffer der Suche öffnet in einem neuen Tab.
+    var searchInNewTab = false
     /// Ansicht ohne Tab statt des aktiven Tabs im Hauptbereich: [libraryTarget] oder [cardsTarget]
     /// (so auch im Verlauf), `nil` = Tab bzw. Startseite.
     private(set) var standalone: String?
     var libraryOpen: Bool { standalone == Self.libraryTarget }
     var cardsOpen: Bool { standalone == Self.cardsTarget }
+
+    func searchForNewTab() {
+        searchInNewTab = true
+        sheet = .search
+    }
 
     func openLibrary() { openStandalone(Self.libraryTarget) }
 

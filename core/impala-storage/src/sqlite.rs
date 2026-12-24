@@ -149,6 +149,29 @@ impl SqliteStorage {
         read_events(stmt.query([needle]).map_err(db)?)
     }
 
+    /// Wie [`Self::events_mentioning`] für mehrere Seiten: ein Durchlauf, geparst werden nur Treffer.
+    pub fn events_mentioning_any(&self, ids: &HashSet<String>) -> Result<Vec<Object>, Error> {
+        let needles =
+            ids.iter().map(serde_json::to_string).collect::<Result<Vec<_>, _>>().map_err(json_err)?;
+        let mut out = Vec::new();
+        if needles.is_empty() {
+            return Ok(out);
+        }
+        let conn = self.conn();
+        let mut stmt = conn
+            .prepare_cached("SELECT seq, body FROM events WHERE blob_hash IS NULL ORDER BY seq")
+            .map_err(db)?;
+        let mut rows = stmt.query([]).map_err(db)?;
+        while let Some(r) = rows.next().map_err(db)? {
+            let body: &str = r.get_ref(1).map_err(db)?.as_str().map_err(|e| Error::Backend(e.to_string()))?;
+            if needles.iter().any(|n| body.contains(n.as_str())) {
+                let seq: i64 = r.get(0).map_err(db)?;
+                out.push(with_seq(parse_object(body)?, seq as Seq));
+            }
+        }
+        Ok(out)
+    }
+
     /// Alle Vektor-Einträge als rohes JSON: Das Parsen (viele MB Zahlen) gehört dem Aufrufer, damit
     /// solange weder diese Verbindung noch die Kern-Sperre belegt ist.
     pub fn vecs_json(&self) -> Result<Vec<(String, String)>, Error> {
@@ -411,6 +434,14 @@ impl Storage for SqliteStorage {
             None => (0, String::new()),
         };
         Ok(LogInfo { count: count as u64, max_seq, last_event_id })
+    }
+
+    // Nur der Index: `log_info` zählt alle Zeilen und liest das letzte Event ganz (bei einem
+    // Heft-Bild Megabytes); der Sync fragt das je Portion mehrmals.
+    fn max_seq(&self) -> Result<Seq, Error> {
+        let max: i64 =
+            self.conn().query_row("SELECT COALESCE(MAX(seq), 0) FROM events", [], |r| r.get(0)).map_err(db)?;
+        Ok(max as Seq)
     }
 
     fn known_ids(&self, keys: &[String]) -> Result<HashSet<String>, Error> {

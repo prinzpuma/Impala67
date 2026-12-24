@@ -59,7 +59,7 @@ import {
 	scrollRectIntoView as scrollRectIn,
 	FIELD_SEL,
 } from "./editor-inline.js";
-import { createBlockKeys } from "./editor-keys.js";
+import { createBlockKeys, plainVertical } from "./editor-keys.js";
 import { diagramLang, renderDiagram } from "./diagram.js";
 import { blockHtml, codeHtml, fileViewHtml, fileErrorHtml, markShortColumns } from "./editor-html.js";
 
@@ -1020,7 +1020,7 @@ export const EDITOR = (() => {
 				}
 			}
 		}
-		if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+		if (plainVertical(e)) {
 			const b = findBlock(bid);
 			const caret = caretInfo();
 			const d = e.key === "ArrowUp" ? -1 : 1;
