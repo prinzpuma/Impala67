@@ -327,12 +327,15 @@ export async function exportWorkspaceZip(wsId) {
 		assets.set(id, asset);
 		return asset;
 	};
-	const relativeAsset = (depth, asset) => asset ? "../".repeat(depth) + "_assets/" + encodeURI(asset.name) : null;
+	// „#“, „?“ und Klammern im Dateinamen beendeten sonst den Link.
+	const assetHref = (depth, name) => "../".repeat(depth) + "_assets/" + encodeURIComponent(name).replace(/\(/g, "%28").replace(/\)/g, "%29");
+	const relativeAsset = (depth, asset) => asset ? assetHref(depth, asset.name) : null;
 	const walk = async (parentId, path, depth) => {
 		for (const pg of STATE.childrenOf(parentId, wsId)) {
 			let base = path + safe(pg.title), n = 2;
-			while (used.has(base)) base = path + safe(pg.title) + " (" + (n++) + ")";
-			used.add(base);
+			// Ohne Groß/klein: Windows und macOS überschrieben beim Entpacken sonst „Mathe.md“ mit „mathe.md“.
+			while (used.has(base.toLowerCase())) base = path + safe(pg.title) + " (" + (n++) + ")";
+			used.add(base.toLowerCase());
 			const hrefs = new Map();
 			for (const ref of EXPORT_MEDIA.mediaReferences(pg.content)) {
 				const asset = await addBlobAsset(ref.id, ref.name);
@@ -353,7 +356,7 @@ export async function exportWorkspaceZip(wsId) {
 				if (blob) {
 					const name = uniqueAssetName(safe(pg.title) + ".pdf");
 					files.push({ name: "_assets/" + name, text: new Uint8Array(await blob.arrayBuffer()) });
-					additions.push("[Heft als PDF](" + "../".repeat(depth) + "_assets/" + encodeURI(name) + ")");
+					additions.push("[Heft als PDF](" + assetHref(depth, name) + ")");
 				}
 			}
 			if (additions.length) content = additions.join("\n\n") + (content ? "\n\n" + content : "");
