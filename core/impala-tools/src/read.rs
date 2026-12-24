@@ -1,10 +1,12 @@
 //! Lesende Werkzeuge (`inspect`) und die Auswahl von Karten und Stapeln.
 
+use impala_model::command::deck_known;
 use impala_model::study::StudyOptions;
 use impala_model::tree::deck_in_tree;
 use impala_sort::SortExt;
 use impala_srs::Timestamp;
 use serde_json::{Map, Value, json};
+use std::collections::{HashMap, HashSet};
 
 use crate::{
     Res, Tools, arg, fail, full_page_path, head16, is_descendant_of, len16, lower, newest_first, num, str_of, targ,
@@ -13,6 +15,9 @@ use crate::{
 
 // ---------------------------------------------------------------------------
 // Auswahl von Karten und Stapeln
+
+/// Platz für ein Ergebnis in der Agent-Schleife (`TOOL_RESULT_MAX` in impala-ai, 12 000), etwas Luft gelassen.
+const RESULT_MAX: usize = 11_900;
 
 pub(crate) struct Selection {
     pub ids: Vec<String>,
@@ -64,12 +69,11 @@ impl Tools<'_> {
         if q.is_empty() {
             return vec![];
         }
-        let state = self.host.model().state();
-        let names: Vec<&String> =
-            state.decks.iter().filter(|(n, d)| !d.is_trashed() && !state.is_deck_archived(n)).map(|(n, _)| n).collect();
+        // Wie in der App: auch Oberstapel ohne eigenen Eintrag („Bio“, wenn es nur „Bio::Zelle“ gibt).
+        let names = self.host.model().state().active_deck_names(None);
         match names.iter().find(|n| lower(n) == q) {
-            Some(exact) => vec![(*exact).clone()],
-            None => names.into_iter().filter(|n| lower(n).contains(&q)).cloned().collect(),
+            Some(exact) => vec![exact.clone()],
+            None => names.into_iter().filter(|n| lower(n).contains(&q)).collect(),
         }
     }
 
@@ -163,13 +167,14 @@ impl Tools<'_> {
         Ok(Some(clean))
     }
 
-    /// Zielnamen freimachen (Papierkorb-Stapel gleichen Namens zurückholen).
-    pub(crate) fn free_deck_slot(&mut self, name: &str) -> Result<(), String> {
-        let Some(trashed) = self.host.model().state().decks.get(name).map(|d| d.is_trashed()) else { return Ok(()) };
-        if !trashed {
-            return fail(format!("Es gibt bereits einen Stapel „{name}“ — bitte anderen Namen wählen."));
+    /// Umbenennen und Verschieben nur auf freie Namen, auch im Papierkorb: Sonst verschmölzen zwei Stapel.
+    pub(crate) fn check_deck_slot(&self, name: &str) -> Result<(), String> {
+        let state = self.host.model().state();
+        if !deck_known(state, name) {
+            return Ok(());
         }
-        self.ev("deckRestore", json!({ "name": name }))
+        let place = if state.decks.get(name).is_some_and(|d| d.is_trashed()) { "im Papierkorb " } else { "" };
+        fail(format!("Es gibt {place}bereits einen Stapel „{name}“ — bitte anderen Namen wählen."))
     }
 
     pub(crate) fn cards_of_deck(&self, deck: &str) -> usize {
@@ -177,7 +182,11 @@ impl Tools<'_> {
     }
 
     pub(crate) fn study_options(&self) -> StudyOptions<'static> {
-        StudyOptions::with_offset(None, Timestamp::from_millis(self.ctx.now_ms), i64::from(self.ctx.utc_offset))
+        let mut opts =
+            StudyOptions::with_offset(None, Timestamp::from_millis(self.ctx.now_ms), i64::from(self.ctx.utc_offset));
+        // Dieselbe Tagesportion wie die App, sonst nennt die KI andere Zahlen als die Oberfläche.
+        opts.portion = self.host.model().state().daily_portion();
+        opts
     }
 
     // ---- Lesen
@@ -515,41 +524,28 @@ impl Tools<'_> {
 
     pub(crate) fn list_decks(&self) -> Value {
         let state = self.host.model().state();
-        let mut names: Vec<&String> =
-            state.decks.iter().filter(|(n, d)| !d.is_trashed() && !state.is_deck_archived(n)).map(|(n, _)| n).collect();
-        names.sort_small_by_key(|n| lower(n));
-        let with_today = names.len() <= 25;
-        let cards = state.active_cards();
-        let decks: Vec<Value> = names
+        let mut direct: HashMap<&str, usize> = HashMap::new();
+        for c in state.active_cards() {
+            *direct.entry(c.deck_name()).or_default() += 1;
+        }
+        let mut decks = state.cards_overview(&self.study_options(), &HashSet::new()).decks;
+        decks.sort_small_by_key(|d| lower(&d.name));
+        let decks: Vec<Value> = decks
             .iter()
-            .map(|n| {
-                let direct = cards.iter().filter(|c| c.deck_name() == n.as_str()).count();
-                let tree: Vec<_> = cards.iter().filter(|c| deck_in_tree(c.deck_name(), n)).collect();
-                let paused = tree.iter().filter(|c| c.is_suspended()).count();
-                let mut o = json!({ "name": n, "cards": direct, "cardsInclSubdecks": tree.len(), "suspended": paused });
-                o["today"] = if with_today {
-                    let mut opts = self.study_options();
-                    opts.deck = Some(n.as_str());
-                    let c = state.study_snapshot(&opts).counts;
-                    json!({ "neu": c.new, "lernen": c.learn, "wiederholen": c.review })
-                } else {
-                    Value::Null
-                };
-                o
+            .map(|d| {
+                json!({
+                    "name": d.name, "cards": direct.get(d.name.as_str()).copied().unwrap_or(0),
+                    "cardsInclSubdecks": d.total, "suspended": d.suspended,
+                    "today": { "neu": d.new, "lernen": d.learn, "wiederholen": d.review },
+                })
             })
             .collect();
-        let mut out = json!({ "decks": decks });
-        if !with_today {
-            out["note"] = Value::from(
-                "Tages-Lernstand bei sehr vielen Stapeln ausgelassen — bei Bedarf get_context oder list_due_cards nutzen.",
-            );
-        }
-        out
+        json!({ "decks": decks })
     }
 
     pub(crate) fn list_due_cards(&self) -> Value {
         let state = self.host.model().state();
-        let due = state.due_cards(&self.study_options());
+        let due: Vec<String> = state.study_snapshot(&self.study_options()).due_now;
         let list: Vec<Value> = due
             .iter()
             .take(20)
@@ -636,14 +632,23 @@ impl Tools<'_> {
                     return fail("inspect: titles fehlt für kind=page.");
                 }
                 // Mehrere Seiten teilen sich das Ergebnis-Limit der Agent-Schleife (12 000 Zeichen).
-                let max = (11000 / titles.len()).max(3000);
+                let mut max = (11000 / titles.len()).max(3000);
                 let offset = num(a, "offset").filter(|o| *o > 0.0).map(|o| o as usize);
                 let find = a.get("find").and_then(Value::as_str).filter(|f| !f.trim().is_empty());
-                let pages: Vec<Value> = titles
-                    .iter()
-                    .map(|t| self.read_page(t, max, offset, find).unwrap_or_else(|e| json!({ "error": e })))
-                    .collect();
-                Ok(json!({ "pages": pages }))
+                loop {
+                    let pages: Vec<Value> = titles
+                        .iter()
+                        .map(|t| self.read_page(t, max, offset, find).unwrap_or_else(|e| json!({ "error": e })))
+                        .collect();
+                    let out = json!({ "pages": pages });
+                    // Gezählt wird der JSON-Text: Formeln, Zeilenumbrüche und Unterseiten machen ihn länger als
+                    // den Inhalt. Darüber schnitte die Schleife das Ende samt „weiter mit offset“ ab.
+                    let over = len16(&out.to_string()).saturating_sub(RESULT_MAX);
+                    if over == 0 || max <= 500 {
+                        return Ok(out);
+                    }
+                    max = max.saturating_sub(over.div_ceil(titles.len())).min(max * 9 / 10).max(500);
+                }
             }
             "decks" => Ok(self.list_decks()),
             "library" => self.library_overview(a),

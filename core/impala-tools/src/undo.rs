@@ -18,6 +18,8 @@ pub(crate) struct Snapshot {
     pages: Option<impala_model::JsMap<impala_model::Page>>,
     cards: Option<impala_model::JsMap<impala_model::Card>>,
     decks: Option<impala_model::JsMap<impala_model::Deck>>,
+    /// Eigene Lernoptionen je Stapel: Sie ziehen beim Umbenennen und Verschieben mit.
+    deck_conf: Option<Value>,
     /// Ordner des Heft-Regals (`organize_library`).
     folders: Option<impala_model::JsMap<impala_model::GnFolder>>,
     hefte: Vec<(String, Option<HeftDoc>)>,
@@ -37,6 +39,10 @@ fn changed<T: PartialEq + serde::Serialize>(
             .map(|id| json!({ "id": id, "before": before.get(id).map(ser), "after": after.get(id).map(ser) }))
             .collect(),
     )
+}
+
+fn conf_json(state: &impala_model::State) -> Value {
+    state.settings.deck_conf.as_ref().map_or_else(|| json!({}), |c| Value::Object(c.clone()))
 }
 
 /// Heft-Vergleich ohne `rev` (der Zähler unterscheidet sich zwischen Geräten).
@@ -87,6 +93,7 @@ impl Snapshot {
             pages: need_pages.then(|| state.pages.clone()),
             cards: need_cards.then(|| state.cards.clone()),
             decks: need_decks.then(|| state.decks.clone()),
+            deck_conf: need_decks.then(|| conf_json(state)),
             folders: need_folders.then(|| state.gn_folders.clone()),
             hefte,
         }
@@ -103,13 +110,18 @@ impl Snapshot {
                 (b != a).then(|| json!({ "id": id, "before": before.as_ref().map(ser), "after": after.map(ser) }))
             })
             .collect();
-        json!({
+        let mut set = json!({
             "pages": changed(self.pages.as_ref(), &state.pages),
             "cards": changed(self.cards.as_ref(), &state.cards),
             "decks": changed(self.decks.as_ref(), &state.decks),
             "heftDocs": heft,
             "gnFolders": changed(self.folders.as_ref(), &state.gn_folders),
-        })
+        });
+        let conf = conf_json(state);
+        if let Some(before) = self.deck_conf.as_ref().filter(|b| **b != conf) {
+            set["deckConf"] = json!({ "before": before, "after": conf });
+        }
+        set
     }
 }
 
@@ -263,6 +275,10 @@ pub fn apply(host: &mut dyn Host, set: &Value) -> Result<(), String> {
         if host.model().state().decks.get(&id).is_some_and(|d| d.is_trashed()) != trashed {
             host.dispatch(if trashed { "deckTrash" } else { "deckRestore" }, json!({ "name": id }))?;
         }
+    }
+    // Seitdem geänderte Lernoptionen bleiben, wie sie sind.
+    if let Some(conf) = set.get("deckConf").filter(|c| c["after"] == conf_json(host.model().state())) {
+        host.dispatch("settingsSet", json!({ "deckConf": conf["before"] }))?;
     }
     // Nach den Stapeln, denn deckRestore holt alle Karten eines Stapels zurück, auch einzeln gelöschte.
     // cardRestore holt auch einen gelöschten Stapel zurück, daher nur bei echtem Wechsel.
