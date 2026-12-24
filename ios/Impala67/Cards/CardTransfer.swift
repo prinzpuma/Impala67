@@ -107,6 +107,8 @@ struct CardIoSheet: View {
     @State private var duplicates = false
     @State private var share: SharedFile?
     @State private var message: String?
+    /// Karten für den Export; nil = wird noch gelesen.
+    @State private var exportable: [PlainCard]?
 
     var body: some View {
         NavigationStack {
@@ -115,6 +117,12 @@ struct CardIoSheet: View {
                 case .exporting: exportSection
                 case .importing: importSection
                 }
+            }
+            // Einmal im Hintergrund lesen: Im `body` las jedes Neuzeichnen alle Karten auf dem Hauptthread.
+            .task {
+                guard mode == .exporting else { return }
+                let core = store.core
+                exportable = await Task.detached(priority: .userInitiated) { Self.activeCards(core) }.value
             }
             .navigationTitle(mode == .exporting ? "Karten exportieren" : "Karten importieren")
             .navigationBarTitleDisplayMode(.inline)
@@ -133,25 +141,31 @@ struct CardIoSheet: View {
     // MARK: Export
 
     @ViewBuilder private var exportSection: some View {
-        let cards = Self.activeCards(store.core)
+        let cards = exportable ?? []
         Section {
-            Button("Textdatei") { export(CardText.exportTxt(cards), "impala67-karten.txt") }
-            Button("CSV") { export(CardText.exportCsv(cards), "impala67-karten.csv") }
+            Button("Textdatei") { export("impala67-karten.txt") { CardText.exportTxt(cards) } }
+            Button("CSV") { export("impala67-karten.csv") { CardText.exportCsv(cards) } }
         } footer: {
-            Text(Deck.cardsText(cards.count) + " ohne Papierkorb und Archiv. Die Textdatei lässt sich bearbeiten und wieder importieren.")
+            Text((exportable.map { Deck.cardsText($0.count) } ?? "Karten") + " ohne Papierkorb und Archiv. Die Textdatei lässt sich bearbeiten und wieder importieren.")
         }
+        .disabled(exportable == nil || busy)
     }
 
-    private func export(_ text: String, _ name: String) {
-        guard let url = HeftExport.write(Data(text.utf8), name: name) else {
-            message = "Export fehlgeschlagen."
-            return
+    private func export(_ name: String, _ text: @escaping @Sendable () -> String) {
+        busy = true
+        Task {
+            let data = await Task.detached(priority: .userInitiated) { Data(text().utf8) }.value
+            busy = false
+            guard let url = HeftExport.write(data, name: name) else {
+                message = "Export fehlgeschlagen."
+                return
+            }
+            share = SharedFile(url: url)
         }
-        share = SharedFile(url: url)
     }
 
     /// Alle Karten ohne Papierkorb und Archiv.
-    static func activeCards(_ core: ImpalaCore) -> [PlainCard] {
+    nonisolated static func activeCards(_ core: ImpalaCore) -> [PlainCard] {
         core.activePlainCards()
     }
 
