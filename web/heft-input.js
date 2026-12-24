@@ -153,6 +153,8 @@ export function createHeftInput(st, H) {
 			cancelDrawing();
 			return;
 		}
+		// Der erste Finger liegt neben der Seite (oder zeichnet nicht): Auch dann gehört der zweite zum Zoom.
+		if (e.pointerType === "touch" && !e.isPrimary) { cancelPick(); return; }
 		const cv = e.currentTarget;
 		const slot = cv.closest('.heft-page-slot');
 		const pi = slot ? Number(slot.dataset.hepage) : st.idx;
@@ -164,7 +166,8 @@ export function createHeftInput(st, H) {
 		// Ein Fingertipp außerhalb beendet Auswahl UND Lasso-Modus. Der Nur-Stift-
 		// Schalter darf dagegen Verschieben/Skalieren einer Auswahl per Finger zulassen.
 		const touchLasso = lassoTouchAction(e.pointerType, st.tool, onLasso);
-		if (touchLasso === "dismiss") {
+		// Dürfen Finger zeichnen, ziehen sie auch das Lasso (wie Android und iPad): dann beginnt hier eine neue Auswahl.
+		if (touchLasso === "dismiss" && st.onlyPen) {
 			// Kurz nach dem Stift ist eine Berührung der Handballen – nicht „Lasso beenden“.
 			if (penRecently()) return;
 			st.tool = "pen"; st.expanded = true;
