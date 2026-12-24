@@ -91,15 +91,16 @@ impl<H: SessionHandle> SyncStore for SyncAdapter<H> {
             .collect()
     }
 
-    async fn import_remote(&mut self, events: Vec<Value>, unsynced_after_seq: u64) -> Result<(), StoreError> {
+    async fn import_remote(&mut self, events: Vec<Value>, unsynced_after_seq: u64) -> Result<u64, StoreError> {
         let payload = json!({ "app": "impala67", "events": events });
         let found = {
             let mut session = self.handle.write();
             let allow = session.allow_secrets();
             session.import_remote(&payload, unsynced_after_seq, "cloudflare", allow)
         };
-        self.conflicts += found.map_err(store_err)?.conflicts.len();
-        Ok(())
+        let found = found.map_err(store_err)?;
+        self.conflicts += found.conflicts.len();
+        Ok(found.imported_count as u64)
     }
 
     fn page_texts(&self) -> PageTexts {

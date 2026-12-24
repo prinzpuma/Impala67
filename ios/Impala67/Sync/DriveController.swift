@@ -160,6 +160,11 @@ final class DriveController {
             let conflicts = report.conflicts > 0 ? " · \(report.conflicts) Konflikt(e)" : ""
             needsLogin = false
             message = report.label + conflicts + clock
+            // Konto nachtragen, falls es bei der Anmeldung unbekannt blieb: Nur damit fällt ein Kontowechsel auf.
+            if email.isEmpty, let known = try? await Task.detached(operation: { try current.accountEmail() }).value {
+                email = known
+                UserDefaults.standard.set(known, forKey: Self.emailDefaults)
+            }
         } catch DriveFailure.SessionExpired {
             needsLogin = true
             message = "Pausiert – zum Weitersichern neu anmelden"

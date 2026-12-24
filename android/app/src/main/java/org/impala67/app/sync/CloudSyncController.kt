@@ -1,5 +1,6 @@
 package org.impala67.app.sync
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -77,8 +78,8 @@ class CloudSyncController(
 
     private val http = OkHttpClient()
     private val lock = Mutex()
-    private var sync: CloudSync? = null
-    private var socket: WebSocket? = null
+    @Volatile private var sync: CloudSync? = null
+    @Volatile private var socket: WebSocket? = null
     private var pingJob: Job? = null
     private var reconnectJob: Job? = null
     private var debounceJob: Job? = null
@@ -268,11 +269,15 @@ class CloudSyncController(
             val current = sync ?: continue
             _ui.update { it.copy(state = CloudSyncState.SYNCING, label = "Synchronisiere …") }
             var attempt = 0u
-            while (scope.isActive) {
+            // Gilt für alle Versuche dieses Durchgangs, nicht nur den ersten.
+            val all = forceAll.getAndSet(false)
+            // Nach „Trennen“ oder neuem Schlüssel gehört ein auslaufender Durchgang nicht mehr zur Anzeige.
+            while (sync === current) {
                 try {
                     val report = withContext(Dispatchers.IO) {
-                        Profiler.measure("cloudflare", "sync") { current.sync(forceAll.getAndSet(false)) }
+                        Profiler.measure("cloudflare", "sync") { current.sync(all) }
                     }
+                    if (sync !== current) break
                     val detail = if (report.conflicts > 0uL) "${report.conflicts} Konflikt(e) – siehe Konflikte" else "Alle Geräte auf demselben Stand"
                     _ui.update {
                         it.copy(
@@ -285,7 +290,8 @@ class CloudSyncController(
                 } catch (_: SyncFailure.Stopped) {
                     break
                 } catch (e: SyncFailure.Failed) {
-                    if (e.retryable && attempt < MAX_RETRIES && sync === current) {
+                    if (sync !== current) break
+                    if (e.retryable && attempt < MAX_RETRIES) {
                         attempt++
                         delay(syncRetryDelayMs(attempt).toLong())
                         continue
@@ -293,8 +299,14 @@ class CloudSyncController(
                     val detail = if (e.quota) "Cloud-Speicher voll – Cloud-Stand leeren oder verdichten" else e.reason
                     _ui.update { it.copy(state = CloudSyncState.ERROR, label = "Fehler", detail = detail, progress = null) }
                     break
-                } catch (e: SyncFailure) {
-                    _ui.update { it.copy(state = CloudSyncState.ERROR, label = "Fehler", detail = e.message.orEmpty(), progress = null) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Auch „object has already been destroyed“: `disconnectLocked` schließt den Kern-Sync, während
+                    // dieser Durchgang noch läuft. Ungefangen endete diese Schleife – kein Sync mehr bis zum Neustart.
+                    if (sync === current) {
+                        _ui.update { it.copy(state = CloudSyncState.ERROR, label = "Fehler", detail = e.message.orEmpty(), progress = null) }
+                    }
                     break
                 }
             }

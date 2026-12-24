@@ -75,10 +75,10 @@ impl SyncStore for JsStore {
             .unwrap_or_default()
     }
 
-    async fn import_remote(&mut self, events: Vec<Value>, unsynced_after_seq: u64) -> Result<(), StoreError> {
+    async fn import_remote(&mut self, events: Vec<Value>, unsynced_after_seq: u64) -> Result<u64, StoreError> {
         call(&self.0, "importRemote", &[to_js(&Value::Array(events)), (unsynced_after_seq as f64).into()])
             .await
-            .map(drop)
+            .map(|v| seq(&v))
             .map_err(store_err)
     }
 

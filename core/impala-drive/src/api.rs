@@ -8,7 +8,6 @@ use crate::DriveError;
 use crate::format::{DriveFile, Encoding};
 
 pub const API_BASE: &str = "https://www.googleapis.com";
-pub const USERINFO_URL: &str = "https://www.googleapis.com/oauth2/v2/userinfo";
 /// OAuth-Bereiche, die die Plattform anfordert.
 pub const SCOPE: &str = "https://www.googleapis.com/auth/drive.appdata https://www.googleapis.com/auth/userinfo.email";
 const LIST_FIELDS: &str = "nextPageToken,files(id,name,modifiedTime,size,appProperties)";
@@ -84,8 +83,10 @@ pub fn about(token: &str) -> Request {
     authed(Method::Get, format!("{API_BASE}/drive/v3/about?fields=storageQuota"), token)
 }
 
+/// Konto des Tokens über Drive selbst: Dafür reicht `drive.appdata`. Android und iPad fragen nur
+/// diesen Bereich an; Googles Userinfo-Dienst lehnte sie deshalb immer ab.
 pub fn user_info(token: &str) -> Request {
-    authed(Method::Get, USERINFO_URL.to_owned(), token)
+    authed(Method::Get, format!("{API_BASE}/drive/v3/about?fields=user(emailAddress)"), token)
 }
 
 /// Eine hochzuladende Datei. Ohne `file_id` neu im App-Ordner, sonst Inhalt ersetzen.
@@ -289,7 +290,7 @@ pub fn parse_size_page(res: &Response) -> Result<(f64, Option<String>), DriveErr
 
 pub fn parse_user_email(res: &Response) -> Option<String> {
     let v: Value = serde_json::from_slice(&res.body).ok()?;
-    next_token(&v, "email")
+    next_token(v.get("user")?, "emailAddress")
 }
 
 /// `Number(x) || 0` für Zahlen und Zahlentexte.

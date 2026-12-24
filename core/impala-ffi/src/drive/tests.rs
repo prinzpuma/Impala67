@@ -98,8 +98,10 @@ impl Drive {
                     ok(json!({"changes": list, "newStartPageToken": end.to_string()}))
                 }
             }
-            (Method::Get, "/drive/v3/about") => ok(json!({"storageQuota": {"usage": "100", "limit": "1000"}})),
-            (Method::Get, "/oauth2/v2/userinfo") => ok(json!({"email": "nutzer@example.org"})),
+            (Method::Get, "/drive/v3/about") => ok(json!({
+                "storageQuota": {"usage": "100", "limit": "1000"},
+                "user": {"emailAddress": "nutzer@example.org"},
+            })),
             (Method::Get, "/drive/v3/files") => {
                 let at = page(&q);
                 let end = (at + self.page_size).min(self.files.len());
