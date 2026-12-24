@@ -12,7 +12,7 @@ use crate::error::AiError;
 use crate::js;
 use crate::message::{Content, Message, Role, ToolCall, ToolDef, prune_run_history};
 use crate::prompt::{
-    ChatEntry, ChatSummary, LocalTime, PageContextInfo, RagHit, ToolMode, VISION_NOTE, Workspace, conversation,
+    ChatEntry, ChatSummary, LocalTime, PageContextInfo, RagHit, ToolMode, VISION_NOTE, Workspace, cached_summary, conversation,
     heft_tool_text, history_messages, model_switch_note, page_context_image, rag_context, split_history,
     summary_request, system_prompt, workspace_context,
 };
@@ -163,19 +163,19 @@ async fn summarize(
         Ok(m) => m,
         Err(cached) => return Ok(cached),
     };
-    let cached = session.summary.as_ref().filter(|c| overflow.len() >= c.count).map(|c| c.text.clone());
+    let cached = cached_summary(overflow, session.summary.as_ref());
     match provider.chat(ChatTurn { messages: &messages, tools: &[], stream: false }, &mut |_| true).await {
         Ok(msg) => {
             let text = js::trim(&msg.content).to_owned();
             if text.is_empty() {
-                return Ok(cached.unwrap_or_default());
+                return Ok(cached);
             }
             session.summary = Some(ChatSummary { count: overflow.len(), text: text.clone() });
             Ok(text)
         }
         Err(AiError::Aborted) => Err(AiError::Aborted),
         // Die bisherige Zusammenfassung bleibt gültig; ohne sie vergäße die KI den ganzen Anfang des Gesprächs.
-        Err(_) => Ok(cached.unwrap_or_default()),
+        Err(_) => Ok(cached),
     }
 }
 
