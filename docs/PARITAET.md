@@ -56,7 +56,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Seitenleiste eingeklappt merken, Breite ziehen | ✅ | 🟡 nicht gemerkt, Systemteiler |
 | Menüs (Seite, Teilen, Mehr, Modell, Stapel, Anhang) mit Untermenüs statt Zusatzdialogen, Pfeiltasten | 🟡 Seite, Teilen, Mehr (Fach-Untermenü), Modell ✅; Stapel, Anhang prüfen | 🟡 Seite, Teilen, Mehr (Fach-Untermenü) ✅; Modell anders aufgebaut; Stapel, Anhang prüfen |
 | Dialoge einheitlich: Kopf mit Titel und Schließen, Aktionen unten; zerstörende Rückfragen mit Fokus auf „Abbrechen“ | prüfen | prüfen |
-| Papierkorb: Filter Alle/Seiten/Stapel/Karten | ❌ nur Seiten | prüfen |
 | Toasts mit Farbe und Aktion (Rückgängig) | 🟡 ohne Farbe/Aktion | ❌ Aktion, 🟡 nur im Editor |
 | Escape-Kaskade, Palette mit ↑ ↓ Enter, Strg/⌘+K | 🟡 | 🟡 |
 | Befehlspalette: Präfix „Archiv · “, Gruppe „Chats“ | prüfen | 🟡 Präfix fehlt |

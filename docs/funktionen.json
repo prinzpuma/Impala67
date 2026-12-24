@@ -24,7 +24,7 @@
 		{ "id": "shell.seitenkopf", "bereich": "shell", "titel": "Seitenkopf: Breadcrumb, Rückverweise" },
 		{ "id": "shell.ansichten-ohne-tab", "bereich": "shell", "titel": "Tabs nur für Seiten, Hefte und Chats; Karteikarten, Bibliothek, Papierkorb & Co. sind Ansichten ohne Tab mit eigenem Zurück-Pfad ab Start", "pwa": ["SPECIAL_VIEWS"] },
 		{ "id": "shell.tabs-vertikal-baum", "bereich": "shell", "titel": "Vertikale Tabs: alle offenen Tabs oben als eigenes Feld, offene Seiten zusätzlich im Baum mit Punkt markiert", "pwa": ["tab-open"] },
-		{ "id": "shell.papierkorb-filter", "bereich": "shell", "titel": "Papierkorb: Filter Alle/Seiten/Stapel/Karten", "android": "❌ nur Seiten", "ios": "prüfen" },
+		{ "id": "shell.papierkorb-filter", "bereich": "shell", "titel": "Papierkorb: Filter Alle/Seiten/Stapel/Karten" },
 		{ "id": "shell.toasts", "bereich": "shell", "titel": "Toasts mit Farbe und Aktion (Rückgängig)", "android": "🟡 ohne Farbe/Aktion", "ios": "❌ Aktion, 🟡 nur im Editor" },
 		{ "id": "shell.tastatur-navigation", "bereich": "shell", "titel": "Escape-Kaskade, Palette mit ↑ ↓ Enter, Strg/⌘+K", "pwa": ["shortcuts.js"], "android": "🟡", "ios": "🟡" },
 		{ "id": "shell.palette-gruppen", "bereich": "shell", "titel": "Befehlspalette: Präfix „Archiv · “, Gruppe „Chats“", "android": "prüfen", "ios": "🟡 Präfix fehlt" },

@@ -1878,6 +1878,10 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2363,6 +2367,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_empty_card_trash(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_empty_page_trash(
 ): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_empty_trash(
+): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_export_grades_markdown(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_export_json(
@@ -2654,6 +2660,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_study_more(
 fun uniffi_impala_ffi_checksum_method_impalacore_study_queue(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_topic_map(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_trash(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_trash_card(
 ): Short
@@ -3112,6 +3120,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_empty_card_trash(`ptr`: Pointer,uniff
 ): Long
 fun uniffi_impala_ffi_fn_method_impalacore_empty_page_trash(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
+fun uniffi_impala_ffi_fn_method_impalacore_empty_trash(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Long
 fun uniffi_impala_ffi_fn_method_impalacore_export_grades_markdown(`ptr`: Pointer,`todayLabel`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_export_json(`ptr`: Pointer,`includeBlobs`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -3403,6 +3413,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_study_more(`ptr`: Pointer,`deck`: Rus
 fun uniffi_impala_ffi_fn_method_impalacore_study_queue(`ptr`: Pointer,`deck`: RustBuffer.ByValue,`utcOffsetMinutes`: Int,`mix`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_topic_map(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_trash(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_trash_card(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -4579,6 +4591,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_empty_page_trash() != 61975.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_empty_trash() != 13712.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_export_grades_markdown() != 18059.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -5015,6 +5030,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_topic_map() != 60415.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_trash() != 43127.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_trash_card() != 5817.toShort()) {
@@ -10502,6 +10520,11 @@ public interface ImpalaCoreInterface {
     fun `emptyPageTrash`(): kotlin.UInt
     
     /**
+     * Papierkorb ganz leeren: Seiten, Stapel samt Karten und einzelne Karten. Liefert die Zahl der Einträge.
+     */
+    fun `emptyTrash`(): kotlin.ULong
+    
+    /**
      * Markdown-Export aller Schulnoten (`today_label` z. B. `"07.11.2026"`).
      */
     fun `exportGradesMarkdown`(`todayLabel`: kotlin.String): kotlin.String
@@ -11270,6 +11293,8 @@ public interface ImpalaCoreInterface {
      * Themenkarte mit Lernstand; `None` ohne Analyse. Aus einem Hintergrund-Thread rufen.
      */
     fun `topicMap`(`nowMs`: kotlin.Long): GraphMap?
+    
+    fun `trash`(): Trash
     
     /**
      * Karte in den Papierkorb.
@@ -12372,6 +12397,22 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     callWithPointer {
     uniffiRustCallWithError(CoreException) { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_empty_page_trash(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Papierkorb ganz leeren: Seiten, Stapel samt Karten und einzelne Karten. Liefert die Zahl der Einträge.
+     */
+    @Throws(CoreException::class)override fun `emptyTrash`(): kotlin.ULong {
+            return FfiConverterULong.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_empty_trash(
         it, _status)
 }
     }
@@ -14660,6 +14701,18 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_topic_map(
         it, FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    override fun `trash`(): Trash {
+            return FfiConverterTypeTrash.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_trash(
+        it, _status)
 }
     }
     )
@@ -23855,6 +23908,165 @@ public object FfiConverterTypeTimeSegment: FfiConverterRustBuffer<TimeSegment> {
 
 
 /**
+ * Alles im Papierkorb, neueste zuerst. Karten gelöschter Stapel stecken nur in deren Zahl.
+ */
+data class Trash (
+    var `pages`: List<TrashedPage>, 
+    var `decks`: List<TrashedDeck>, 
+    var `cards`: List<TrashedCard>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTrash: FfiConverterRustBuffer<Trash> {
+    override fun read(buf: ByteBuffer): Trash {
+        return Trash(
+            FfiConverterSequenceTypeTrashedPage.read(buf),
+            FfiConverterSequenceTypeTrashedDeck.read(buf),
+            FfiConverterSequenceTypeTrashedCard.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: Trash) = (
+            FfiConverterSequenceTypeTrashedPage.allocationSize(value.`pages`) +
+            FfiConverterSequenceTypeTrashedDeck.allocationSize(value.`decks`) +
+            FfiConverterSequenceTypeTrashedCard.allocationSize(value.`cards`)
+    )
+
+    override fun write(value: Trash, buf: ByteBuffer) {
+            FfiConverterSequenceTypeTrashedPage.write(value.`pages`, buf)
+            FfiConverterSequenceTypeTrashedDeck.write(value.`decks`, buf)
+            FfiConverterSequenceTypeTrashedCard.write(value.`cards`, buf)
+    }
+}
+
+
+
+data class TrashedCard (
+    var `id`: kotlin.String, 
+    /**
+     * Vorderseite als eine lesbare, gekürzte Zeile; nie leer.
+     */
+    var `preview`: kotlin.String, 
+    var `deck`: kotlin.String, 
+    var `trashedAt`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTrashedCard: FfiConverterRustBuffer<TrashedCard> {
+    override fun read(buf: ByteBuffer): TrashedCard {
+        return TrashedCard(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TrashedCard) = (
+            FfiConverterString.allocationSize(value.`id`) +
+            FfiConverterString.allocationSize(value.`preview`) +
+            FfiConverterString.allocationSize(value.`deck`) +
+            FfiConverterString.allocationSize(value.`trashedAt`)
+    )
+
+    override fun write(value: TrashedCard, buf: ByteBuffer) {
+            FfiConverterString.write(value.`id`, buf)
+            FfiConverterString.write(value.`preview`, buf)
+            FfiConverterString.write(value.`deck`, buf)
+            FfiConverterString.write(value.`trashedAt`, buf)
+    }
+}
+
+
+
+data class TrashedDeck (
+    /**
+     * Voller Name der Wurzel; Unterstapel liegen mit darin.
+     */
+    var `name`: kotlin.String, 
+    /**
+     * Gelöschte Karten im ganzen Teilbaum.
+     */
+    var `cards`: kotlin.ULong, 
+    var `trashedAt`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTrashedDeck: FfiConverterRustBuffer<TrashedDeck> {
+    override fun read(buf: ByteBuffer): TrashedDeck {
+        return TrashedDeck(
+            FfiConverterString.read(buf),
+            FfiConverterULong.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TrashedDeck) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterULong.allocationSize(value.`cards`) +
+            FfiConverterString.allocationSize(value.`trashedAt`)
+    )
+
+    override fun write(value: TrashedDeck, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterULong.write(value.`cards`, buf)
+            FfiConverterString.write(value.`trashedAt`, buf)
+    }
+}
+
+
+
+data class TrashedPage (
+    var `page`: PageSummary, 
+    /**
+     * Gelöscht am (ISO); bei Altbestand die letzte Änderung.
+     */
+    var `trashedAt`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeTrashedPage: FfiConverterRustBuffer<TrashedPage> {
+    override fun read(buf: ByteBuffer): TrashedPage {
+        return TrashedPage(
+            FfiConverterTypePageSummary.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: TrashedPage) = (
+            FfiConverterTypePageSummary.allocationSize(value.`page`) +
+            FfiConverterString.allocationSize(value.`trashedAt`)
+    )
+
+    override fun write(value: TrashedPage, buf: ByteBuffer) {
+            FfiConverterTypePageSummary.write(value.`page`, buf)
+            FfiConverterString.write(value.`trashedAt`, buf)
+    }
+}
+
+
+
+/**
  * Offene Tabs: Seiten-IDs, `chat:<id>`, `nlm:main`, `anki:main`; dazu der aktive Tab.
  */
 data class UiTabs (
@@ -31974,6 +32186,90 @@ public object FfiConverterSequenceTypeTimeSegment: FfiConverterRustBuffer<List<T
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeTimeSegment.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeTrashedCard: FfiConverterRustBuffer<List<TrashedCard>> {
+    override fun read(buf: ByteBuffer): List<TrashedCard> {
+        val len = buf.getInt()
+        return List<TrashedCard>(len) {
+            FfiConverterTypeTrashedCard.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<TrashedCard>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeTrashedCard.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<TrashedCard>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeTrashedCard.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeTrashedDeck: FfiConverterRustBuffer<List<TrashedDeck>> {
+    override fun read(buf: ByteBuffer): List<TrashedDeck> {
+        val len = buf.getInt()
+        return List<TrashedDeck>(len) {
+            FfiConverterTypeTrashedDeck.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<TrashedDeck>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeTrashedDeck.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<TrashedDeck>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeTrashedDeck.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeTrashedPage: FfiConverterRustBuffer<List<TrashedPage>> {
+    override fun read(buf: ByteBuffer): List<TrashedPage> {
+        val len = buf.getInt()
+        return List<TrashedPage>(len) {
+            FfiConverterTypeTrashedPage.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<TrashedPage>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeTrashedPage.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<TrashedPage>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeTrashedPage.write(it, buf)
         }
     }
 }

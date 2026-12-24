@@ -4032,6 +4032,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func emptyPageTrash() throws  -> UInt32
     
     /**
+     * Papierkorb ganz leeren: Seiten, Stapel samt Karten und einzelne Karten. Liefert die Zahl der Einträge.
+     */
+    func emptyTrash() throws  -> UInt64
+    
+    /**
      * Markdown-Export aller Schulnoten (`today_label` z. B. `"07.11.2026"`).
      */
     func exportGradesMarkdown(todayLabel: String)  -> String
@@ -4800,6 +4805,8 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Themenkarte mit Lernstand; `None` ohne Analyse. Aus einem Hintergrund-Thread rufen.
      */
     func topicMap(nowMs: Int64)  -> GraphMap?
+    
+    func trash()  -> Trash
     
     /**
      * Karte in den Papierkorb.
@@ -5628,6 +5635,16 @@ open func emptyCardTrash()throws  -> UInt64  {
 open func emptyPageTrash()throws  -> UInt32  {
     return try  FfiConverterUInt32.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_empty_page_trash(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * Papierkorb ganz leeren: Seiten, Stapel samt Karten und einzelne Karten. Liefert die Zahl der Einträge.
+     */
+open func emptyTrash()throws  -> UInt64  {
+    return try  FfiConverterUInt64.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_empty_trash(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -7397,6 +7414,13 @@ open func topicMap(nowMs: Int64) -> GraphMap?  {
     return try!  FfiConverterOptionTypeGraphMap.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_topic_map(self.uniffiClonePointer(),
         FfiConverterInt64.lower(nowMs),$0
+    )
+})
+}
+    
+open func trash() -> Trash  {
+    return try!  FfiConverterTypeTrash_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_trash(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -24158,6 +24182,345 @@ public func FfiConverterTypeTimeSegment_lower(_ value: TimeSegment) -> RustBuffe
 
 
 /**
+ * Alles im Papierkorb, neueste zuerst. Karten gelöschter Stapel stecken nur in deren Zahl.
+ */
+public struct Trash {
+    public var pages: [TrashedPage]
+    public var decks: [TrashedDeck]
+    public var cards: [TrashedCard]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(pages: [TrashedPage], decks: [TrashedDeck], cards: [TrashedCard]) {
+        self.pages = pages
+        self.decks = decks
+        self.cards = cards
+    }
+}
+
+#if compiler(>=6)
+extension Trash: Sendable {}
+#endif
+
+
+extension Trash: Equatable, Hashable {
+    public static func ==(lhs: Trash, rhs: Trash) -> Bool {
+        if lhs.pages != rhs.pages {
+            return false
+        }
+        if lhs.decks != rhs.decks {
+            return false
+        }
+        if lhs.cards != rhs.cards {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(pages)
+        hasher.combine(decks)
+        hasher.combine(cards)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTrash: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Trash {
+        return
+            try Trash(
+                pages: FfiConverterSequenceTypeTrashedPage.read(from: &buf), 
+                decks: FfiConverterSequenceTypeTrashedDeck.read(from: &buf), 
+                cards: FfiConverterSequenceTypeTrashedCard.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Trash, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeTrashedPage.write(value.pages, into: &buf)
+        FfiConverterSequenceTypeTrashedDeck.write(value.decks, into: &buf)
+        FfiConverterSequenceTypeTrashedCard.write(value.cards, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrash_lift(_ buf: RustBuffer) throws -> Trash {
+    return try FfiConverterTypeTrash.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrash_lower(_ value: Trash) -> RustBuffer {
+    return FfiConverterTypeTrash.lower(value)
+}
+
+
+public struct TrashedCard {
+    public var id: String
+    /**
+     * Vorderseite als eine lesbare, gekürzte Zeile; nie leer.
+     */
+    public var preview: String
+    public var deck: String
+    public var trashedAt: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, 
+        /**
+         * Vorderseite als eine lesbare, gekürzte Zeile; nie leer.
+         */preview: String, deck: String, trashedAt: String) {
+        self.id = id
+        self.preview = preview
+        self.deck = deck
+        self.trashedAt = trashedAt
+    }
+}
+
+#if compiler(>=6)
+extension TrashedCard: Sendable {}
+#endif
+
+
+extension TrashedCard: Equatable, Hashable {
+    public static func ==(lhs: TrashedCard, rhs: TrashedCard) -> Bool {
+        if lhs.id != rhs.id {
+            return false
+        }
+        if lhs.preview != rhs.preview {
+            return false
+        }
+        if lhs.deck != rhs.deck {
+            return false
+        }
+        if lhs.trashedAt != rhs.trashedAt {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(preview)
+        hasher.combine(deck)
+        hasher.combine(trashedAt)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTrashedCard: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TrashedCard {
+        return
+            try TrashedCard(
+                id: FfiConverterString.read(from: &buf), 
+                preview: FfiConverterString.read(from: &buf), 
+                deck: FfiConverterString.read(from: &buf), 
+                trashedAt: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TrashedCard, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.preview, into: &buf)
+        FfiConverterString.write(value.deck, into: &buf)
+        FfiConverterString.write(value.trashedAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrashedCard_lift(_ buf: RustBuffer) throws -> TrashedCard {
+    return try FfiConverterTypeTrashedCard.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrashedCard_lower(_ value: TrashedCard) -> RustBuffer {
+    return FfiConverterTypeTrashedCard.lower(value)
+}
+
+
+public struct TrashedDeck {
+    /**
+     * Voller Name der Wurzel; Unterstapel liegen mit darin.
+     */
+    public var name: String
+    /**
+     * Gelöschte Karten im ganzen Teilbaum.
+     */
+    public var cards: UInt64
+    public var trashedAt: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Voller Name der Wurzel; Unterstapel liegen mit darin.
+         */name: String, 
+        /**
+         * Gelöschte Karten im ganzen Teilbaum.
+         */cards: UInt64, trashedAt: String) {
+        self.name = name
+        self.cards = cards
+        self.trashedAt = trashedAt
+    }
+}
+
+#if compiler(>=6)
+extension TrashedDeck: Sendable {}
+#endif
+
+
+extension TrashedDeck: Equatable, Hashable {
+    public static func ==(lhs: TrashedDeck, rhs: TrashedDeck) -> Bool {
+        if lhs.name != rhs.name {
+            return false
+        }
+        if lhs.cards != rhs.cards {
+            return false
+        }
+        if lhs.trashedAt != rhs.trashedAt {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(name)
+        hasher.combine(cards)
+        hasher.combine(trashedAt)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTrashedDeck: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TrashedDeck {
+        return
+            try TrashedDeck(
+                name: FfiConverterString.read(from: &buf), 
+                cards: FfiConverterUInt64.read(from: &buf), 
+                trashedAt: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TrashedDeck, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterUInt64.write(value.cards, into: &buf)
+        FfiConverterString.write(value.trashedAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrashedDeck_lift(_ buf: RustBuffer) throws -> TrashedDeck {
+    return try FfiConverterTypeTrashedDeck.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrashedDeck_lower(_ value: TrashedDeck) -> RustBuffer {
+    return FfiConverterTypeTrashedDeck.lower(value)
+}
+
+
+public struct TrashedPage {
+    public var page: PageSummary
+    /**
+     * Gelöscht am (ISO); bei Altbestand die letzte Änderung.
+     */
+    public var trashedAt: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(page: PageSummary, 
+        /**
+         * Gelöscht am (ISO); bei Altbestand die letzte Änderung.
+         */trashedAt: String) {
+        self.page = page
+        self.trashedAt = trashedAt
+    }
+}
+
+#if compiler(>=6)
+extension TrashedPage: Sendable {}
+#endif
+
+
+extension TrashedPage: Equatable, Hashable {
+    public static func ==(lhs: TrashedPage, rhs: TrashedPage) -> Bool {
+        if lhs.page != rhs.page {
+            return false
+        }
+        if lhs.trashedAt != rhs.trashedAt {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(page)
+        hasher.combine(trashedAt)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTrashedPage: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TrashedPage {
+        return
+            try TrashedPage(
+                page: FfiConverterTypePageSummary.read(from: &buf), 
+                trashedAt: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TrashedPage, into buf: inout [UInt8]) {
+        FfiConverterTypePageSummary.write(value.page, into: &buf)
+        FfiConverterString.write(value.trashedAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrashedPage_lift(_ buf: RustBuffer) throws -> TrashedPage {
+    return try FfiConverterTypeTrashedPage.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrashedPage_lower(_ value: TrashedPage) -> RustBuffer {
+    return FfiConverterTypeTrashedPage.lower(value)
+}
+
+
+/**
  * Offene Tabs: Seiten-IDs, `chat:<id>`, `nlm:main`, `anki:main`; dazu der aktive Tab.
  */
 public struct UiTabs {
@@ -32420,6 +32783,81 @@ fileprivate struct FfiConverterSequenceTypeTimeSegment: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeTrashedCard: FfiConverterRustBuffer {
+    typealias SwiftType = [TrashedCard]
+
+    public static func write(_ value: [TrashedCard], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTrashedCard.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TrashedCard] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TrashedCard]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTrashedCard.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeTrashedDeck: FfiConverterRustBuffer {
+    typealias SwiftType = [TrashedDeck]
+
+    public static func write(_ value: [TrashedDeck], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTrashedDeck.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TrashedDeck] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TrashedDeck]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTrashedDeck.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeTrashedPage: FfiConverterRustBuffer {
+    typealias SwiftType = [TrashedPage]
+
+    public static func write(_ value: [TrashedPage], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTrashedPage.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TrashedPage] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TrashedPage]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTrashedPage.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeWorkspaceInfo: FfiConverterRustBuffer {
     typealias SwiftType = [WorkspaceInfo]
 
@@ -34747,6 +35185,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_empty_page_trash() != 61975) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_empty_trash() != 13712) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_export_grades_markdown() != 18059) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -35183,6 +35624,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_topic_map() != 60415) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_trash() != 43127) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_trash_card() != 5817) {

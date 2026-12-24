@@ -60,6 +60,7 @@ mod sync;
 #[cfg(test)]
 mod sync_workflow_tests;
 mod telemetry;
+mod trash;
 mod ui;
 mod zone;
 
