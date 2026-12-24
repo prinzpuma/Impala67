@@ -264,6 +264,8 @@ impl Shadow {
                         }
                     }
                 }
+                // Der Update-Hinweis für ältere Apps ist kein Element: Stünde er hier, löschte ihn der nächste Vergleich.
+                HeftOp::Add { item: Item::Text(t), .. } | HeftOp::Set { item: Item::Text(t), .. } if t.is_bg_note() => {}
                 HeftOp::Add { item, .. } | HeftOp::Set { item, .. } => {
                     let Some(i) = page else { continue };
                     let items = self.pages[i].items_mut(item.kind());
