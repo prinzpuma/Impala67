@@ -1852,6 +1852,8 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2192,6 +2194,8 @@ fun uniffi_impala_ffi_checksum_method_devicezone_offset_minutes(
 fun uniffi_impala_ffi_checksum_method_downloadlistener_on_progress(
 ): Short
 fun uniffi_impala_ffi_checksum_method_drivechangetimer_on_change(
+): Short
+fun uniffi_impala_ffi_checksum_method_drivechangetimer_on_changes(
 ): Short
 fun uniffi_impala_ffi_checksum_method_drivechangetimer_on_timer(
 ): Short
@@ -2880,6 +2884,8 @@ fun uniffi_impala_ffi_fn_free_drivechangetimer(`ptr`: Pointer,uniffi_out_err: Un
 fun uniffi_impala_ffi_fn_constructor_drivechangetimer_new(uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
 fun uniffi_impala_ffi_fn_method_drivechangetimer_on_change(`ptr`: Pointer,`nowMs`: Double,`afterChangeEnabled`: Byte,`eventType`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_drivechangetimer_on_changes(`ptr`: Pointer,`nowMs`: Double,`afterChangeEnabled`: Byte,`changes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_drivechangetimer_on_timer(`ptr`: Pointer,`nowMs`: Double,`editing`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -4320,6 +4326,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_drivechangetimer_on_change() != 3536.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_drivechangetimer_on_changes() != 51854.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_drivechangetimer_on_timer() != 9500.toShort()) {
@@ -8164,6 +8173,12 @@ public interface DriveChangeTimerInterface {
     fun `onChange`(`nowMs`: kotlin.Double, `afterChangeEnabled`: kotlin.Boolean, `eventType`: kotlin.String): DriveChangeStep
     
     /**
+     * Wie [`Self::on_change`] für eine Änderungs-Meldung des Kerns ([`crate::ChangeListener`]). Fremdes
+     * aus einem Sync zählt nicht: Sonst stieße jeder Durchgang gleich den nächsten an.
+     */
+    fun `onChanges`(`nowMs`: kotlin.Double, `afterChangeEnabled`: kotlin.Boolean, `changes`: Changes): DriveChangeStep
+    
+    /**
      * Der Timer ist abgelaufen.
      */
     fun `onTimer`(`nowMs`: kotlin.Double, `editing`: kotlin.Boolean): DriveTimerStep
@@ -8272,6 +8287,22 @@ open class DriveChangeTimer: Disposable, AutoCloseable, DriveChangeTimerInterfac
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_drivechangetimer_on_change(
         it, FfiConverterDouble.lower(`nowMs`),FfiConverterBoolean.lower(`afterChangeEnabled`),FfiConverterString.lower(`eventType`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Wie [`Self::on_change`] für eine Änderungs-Meldung des Kerns ([`crate::ChangeListener`]). Fremdes
+     * aus einem Sync zählt nicht: Sonst stieße jeder Durchgang gleich den nächsten an.
+     */override fun `onChanges`(`nowMs`: kotlin.Double, `afterChangeEnabled`: kotlin.Boolean, `changes`: Changes): DriveChangeStep {
+            return FfiConverterTypeDriveChangeStep.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_drivechangetimer_on_changes(
+        it, FfiConverterDouble.lower(`nowMs`),FfiConverterBoolean.lower(`afterChangeEnabled`),FfiConverterTypeChanges.lower(`changes`),_status)
 }
     }
     )

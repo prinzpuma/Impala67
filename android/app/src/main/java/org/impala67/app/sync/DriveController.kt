@@ -26,11 +26,16 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.impala67.app.core.ImpalaStore
+import org.impala67.app.heft.HeftActivity
 import org.impala67.app.settings.DevicePrefs
+import uniffi.impala_ffi.Changes
+import uniffi.impala_ffi.DriveChangeStep
+import uniffi.impala_ffi.DriveChangeTimer
 import uniffi.impala_ffi.DriveFailure
 import uniffi.impala_ffi.DriveModeInfo
 import uniffi.impala_ffi.DriveProgress
 import uniffi.impala_ffi.DriveSync
+import uniffi.impala_ffi.DriveTimerStep
 import uniffi.impala_ffi.DriveTokens
 import java.util.concurrent.TimeUnit
 
@@ -98,7 +103,10 @@ class DriveController(
     private val lock = Mutex()
     private var drive: DriveSync? = null
     private var intervalJob: Job? = null
-    private var foreground = false
+    @Volatile private var intervalUsed = 0L
+    private val changeTimer = DriveChangeTimer()
+    private var changeJob: Job? = null
+    @Volatile private var foreground = false
 
     @Volatile private var token: String? = null
     @Volatile private var tokenAt = 0L
@@ -111,6 +119,10 @@ class DriveController(
                 lock.withLock { ensureDrive() }
                 refreshStatus()
             }
+        }
+        scope.launch {
+            val store = storeAsync.await()
+            store.changes.collect { onChanges(store, it) }
         }
     }
 
@@ -128,6 +140,7 @@ class DriveController(
     fun onBackground() {
         foreground = false
         intervalJob?.cancel()
+        changeJob?.cancel()
         val current = drive ?: return
         scope.launch(Dispatchers.IO) { runCatching { current.flushUpload() } }
     }
@@ -158,6 +171,7 @@ class DriveController(
     suspend fun logout() {
         lock.withLock {
             intervalJob?.cancel()
+            changeJob?.cancel()
             drive?.let { it.stop(); it.close() }
             drive = null
             token?.let { t -> withContext(Dispatchers.IO) { runCatching { Tasks.await(auth.clearToken(ClearTokenRequest.builder().setToken(t).build())) } } }
@@ -177,7 +191,10 @@ class DriveController(
      * „Jetzt synchronisieren“ bzw. ein Timer-Durchgang. Läuft schon einer, passiert nichts.
      * [restore]: „Aus Drive wiederherstellen“ – holt alles Fehlende, auch im Backup-Modus.
      */
-    suspend fun sync(restore: Boolean = false) {
+    suspend fun sync(restore: Boolean = false) = run(restore, storage = true)
+
+    /** [storage]: danach auch die Speicherbelegung neu abfragen (mehrere Anfragen an Drive). */
+    private suspend fun run(restore: Boolean, storage: Boolean) {
         val current = lock.withLock { ensureDrive() } ?: return
         if (_ui.value.running) return
         _ui.update { it.copy(running = true, progress = "", fraction = null, loadedBytes = 0, message = "") }
@@ -212,7 +229,7 @@ class DriveController(
         } finally {
             ticker.cancel()
             _ui.update { it.copy(running = false, progress = "", fraction = null, loadedBytes = 0) }
-            refreshStatus()
+            refreshStatus(storage)
         }
     }
 
@@ -249,12 +266,48 @@ class DriveController(
         }
     }
 
+    /**
+     * Änderung im Kern: „Nach jeder Änderung“ stellt den Bündel-Timer (Regeln im Kern), ein neues
+     * Intervall gilt sofort und nicht erst nach Ablauf des alten.
+     */
+    private fun onChanges(store: ImpalaStore, changes: Changes) {
+        if (!foreground || drive == null) return
+        if ((changes.settings || changes.everything) && intervalUsed != 0L &&
+            store.core.driveSyncIntervalMs().toLong() != intervalUsed
+        ) startInterval()
+        val step = changeTimer.onChanges(System.currentTimeMillis().toDouble(), store.core.driveSyncAfterChange(), changes)
+        when (step) {
+            DriveChangeStep.Cancel -> changeJob?.cancel()
+            DriveChangeStep.Ignore -> Unit
+            is DriveChangeStep.Schedule -> scheduleChangeSync(step.delayMs.toLong())
+        }
+    }
+
+    private fun scheduleChangeSync(firstDelayMs: Long) {
+        changeJob?.cancel()
+        changeJob = scope.launch {
+            var wait: Long? = firstDelayMs
+            while (wait != null) {
+                delay(wait)
+                val step = changeTimer.onTimer(System.currentTimeMillis().toDouble(), HeftActivity.isWriting(TYPING_IDLE_MS))
+                wait = (step as? DriveTimerStep.Wait)?.delayMs?.toLong()
+            }
+            // Eigener Auftrag: Die nächste Änderung stellt nur den Timer neu und bricht keinen Sync ab.
+            scope.launch {
+                // Läuft schon einer, hat er die Änderung vielleicht nicht mehr gelesen: danach erneut.
+                ui.first { !it.running }
+                if (foreground && !ui.value.needsLogin) run(restore = false, storage = false)
+            }
+        }
+    }
+
     private fun startInterval() {
         intervalJob?.cancel()
         intervalJob = scope.launch {
             while (isActive) {
-                delay(intervalMs())
-                if (foreground) sync()
+                delay(intervalMs().also { intervalUsed = it })
+                // Eigener Auftrag: Ein neues Intervall stellt nur den Timer neu und bricht keinen Sync ab.
+                if (foreground) scope.launch { sync() }.join()
             }
         }
     }
@@ -263,10 +316,10 @@ class DriveController(
         return storeAsync.await().write { it.driveSyncIntervalMs() }.toLong()
     }
 
-    private suspend fun refreshStatus() {
+    private suspend fun refreshStatus(withStorage: Boolean = true) {
         val current = drive ?: return
         val status = withContext(Dispatchers.IO) { runCatching { current.status() }.getOrNull() } ?: return
-        val storage = withContext(Dispatchers.IO) { runCatching { current.storageInfo() }.getOrNull() }
+        val storage = if (withStorage) withContext(Dispatchers.IO) { runCatching { current.storageInfo() }.getOrNull() } else null
         _ui.update {
             it.copy(
                 // `running` nicht übernehmen: Der Wert ist beim Schreiben schon veraltet (die
@@ -317,6 +370,8 @@ class DriveController(
         const val DRIVE_SCOPE = "https://www.googleapis.com/auth/drive.appdata"
         const val ACCOUNT_TYPE = "com.google"
         const val LOADED_TICK_MS = 1000L
+        /** So lange nach dem letzten Strich gilt das Heft noch als „wird beschrieben“. */
+        const val TYPING_IDLE_MS = 1500L
         const val AUTH_TIMEOUT_S = 30L
         /** Google-Tokens gelten eine Stunde; etwas früher still erneuern. */
         const val TOKEN_MAX_AGE_MS = 50 * 60 * 1000L

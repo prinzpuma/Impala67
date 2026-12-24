@@ -53,9 +53,17 @@ class ShellNav(
     /** Nächste Seitensuche öffnet ihr Ergebnis in einem neuen Tab („In neuem Tab öffnen…“ im „+“-Menü). */
     var searchInNewTab by mutableStateOf(false)
 
+    /** Suche weg, egal wie (Zurück-Geste, Strg+K, anderes Ziel); „in neuem Tab“ gilt nur für diese eine Suche. */
+    private fun closeSearch(): Boolean {
+        if (backStack.lastOrNull() != SearchRoute) return false
+        backStack.removeAt(backStack.lastIndex)
+        searchInNewTab = false
+        return true
+    }
+
     private fun saveActiveSlot() {
         val slot = activeSlot ?: return
-        tabHistories[slot] = TabHistory(backStack.toMutableList(), forwardStack.toMutableList())
+        tabHistories[slot] = TabHistory(backStack.filterTo(mutableListOf()) { it != SearchRoute }, forwardStack.toMutableList())
     }
 
     private fun loadStack(back: List<NavKey>, forward: List<NavKey>) {
@@ -84,6 +92,8 @@ class ShellNav(
     }
 
     fun open(key: NavKey) {
+        // Die Suche ist eine Ebene, kein Verlaufsschritt: Was über ihr aufgeht (Teilen, Shortcut), ersetzt sie.
+        if (key != SearchRoute) closeSearch()
         if (backStack.lastOrNull() == key) return
         val targetTab = tabKey(key)
         if (targetTab == null) {
@@ -263,7 +273,8 @@ class ShellNav(
         if (backStack.size <= 1) return
         val leaving = currentTab
         // Die Suche ist wie die Befehlspalette eine Ebene, kein Verlaufsschritt: „Vor“ öffnet sie nicht erneut.
-        backStack.removeLastOrNull()?.takeIf { it != SearchRoute }?.let(forwardStack::add)
+        if (closeSearch()) return
+        backStack.removeLastOrNull()?.let(forwardStack::add)
         adoptTab(leaving)
         saveActiveSlot()
     }

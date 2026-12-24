@@ -151,6 +151,10 @@ pub trait Storage {
         self.events_after(0, None, None)
     }
     fn log_info(&self) -> Result<LogInfo, Error>;
+    /// Höchste `seq` (0 bei leerem Log), ohne den Rest von [`LogInfo`] zu ermitteln.
+    fn max_seq(&self) -> Result<Seq, Error> {
+        Ok(self.log_info()?.max_seq)
+    }
     /// Welche der Schlüssel ([`crate::event::id_key`]) schon als Event-`id` vorkommen.
     fn known_ids(&self, keys: &[String]) -> Result<HashSet<String>, Error> {
         let wanted: HashSet<&str> = keys.iter().map(String::as_str).collect();

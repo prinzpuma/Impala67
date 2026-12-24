@@ -761,6 +761,11 @@ void*_Nonnull uniffi_impala_ffi_fn_constructor_drivechangetimer_new(RustCallStat
 RustBuffer uniffi_impala_ffi_fn_method_drivechangetimer_on_change(void*_Nonnull ptr, double now_ms, int8_t after_change_enabled, RustBuffer event_type, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_DRIVECHANGETIMER_ON_CHANGES
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_DRIVECHANGETIMER_ON_CHANGES
+RustBuffer uniffi_impala_ffi_fn_method_drivechangetimer_on_changes(void*_Nonnull ptr, double now_ms, int8_t after_change_enabled, RustBuffer changes, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_DRIVECHANGETIMER_ON_TIMER
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_DRIVECHANGETIMER_ON_TIMER
 RustBuffer uniffi_impala_ffi_fn_method_drivechangetimer_on_timer(void*_Nonnull ptr, double now_ms, int8_t editing, RustCallStatus *_Nonnull out_status
@@ -4096,6 +4101,12 @@ uint16_t uniffi_impala_ffi_checksum_method_downloadlistener_on_progress(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_DRIVECHANGETIMER_ON_CHANGE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_DRIVECHANGETIMER_ON_CHANGE
 uint16_t uniffi_impala_ffi_checksum_method_drivechangetimer_on_change(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_DRIVECHANGETIMER_ON_CHANGES
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_DRIVECHANGETIMER_ON_CHANGES
+uint16_t uniffi_impala_ffi_checksum_method_drivechangetimer_on_changes(void
     
 );
 #endif

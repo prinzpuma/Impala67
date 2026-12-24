@@ -403,6 +403,10 @@ export const CLOUDFLARE_SYNC = (() => {
 			return true;
 		} catch (error) {
 			if (generation !== configureGeneration) return false;
+			// Eingerichtet, nur ohne Netz: kein Einrichtungsfehler. „online“ bzw. der schon geplante neue
+			// Versuch (scheduleHttpRetry, eigene Meldung) macht weiter.
+			if (core && isOffline()) { setStatus("connecting", "Offline · wartet", "Der Sync läuft weiter, sobald das Gerät wieder online ist."); return false; }
+			if (core && retryTimer) return false;
 			const e = readable(error); state.lastError = e.message; setStatus("error", "Einrichtungsfehler", e.message); return false;
 		}
 	}

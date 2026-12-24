@@ -2419,6 +2419,12 @@ public protocol DriveChangeTimerProtocol: AnyObject, Sendable {
     func onChange(nowMs: Double, afterChangeEnabled: Bool, eventType: String)  -> DriveChangeStep
     
     /**
+     * Wie [`Self::on_change`] für eine Änderungs-Meldung des Kerns ([`crate::ChangeListener`]). Fremdes
+     * aus einem Sync zählt nicht: Sonst stieße jeder Durchgang gleich den nächsten an.
+     */
+    func onChanges(nowMs: Double, afterChangeEnabled: Bool, changes: Changes)  -> DriveChangeStep
+    
+    /**
      * Der Timer ist abgelaufen.
      */
     func onTimer(nowMs: Double, editing: Bool)  -> DriveTimerStep
@@ -2495,6 +2501,20 @@ open func onChange(nowMs: Double, afterChangeEnabled: Bool, eventType: String) -
         FfiConverterDouble.lower(nowMs),
         FfiConverterBool.lower(afterChangeEnabled),
         FfiConverterString.lower(eventType),$0
+    )
+})
+}
+    
+    /**
+     * Wie [`Self::on_change`] für eine Änderungs-Meldung des Kerns ([`crate::ChangeListener`]). Fremdes
+     * aus einem Sync zählt nicht: Sonst stieße jeder Durchgang gleich den nächsten an.
+     */
+open func onChanges(nowMs: Double, afterChangeEnabled: Bool, changes: Changes) -> DriveChangeStep  {
+    return try!  FfiConverterTypeDriveChangeStep_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_drivechangetimer_on_changes(self.uniffiClonePointer(),
+        FfiConverterDouble.lower(nowMs),
+        FfiConverterBool.lower(afterChangeEnabled),
+        FfiConverterTypeChanges_lower(changes),$0
     )
 })
 }
@@ -33405,6 +33425,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_drivechangetimer_on_change() != 3536) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_drivechangetimer_on_changes() != 51854) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_drivechangetimer_on_timer() != 9500) {

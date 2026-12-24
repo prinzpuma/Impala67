@@ -223,7 +223,8 @@ function gather(q) {
 			? STATE.activePages().filter((p) => (p.title || "").toLowerCase().includes(ql)
 				|| pagePathLabel(p).toLowerCase().includes(ql))
 			: recentPages(14)
-		).map((p) => ({ type: "page", page: p, path: pagePathLabel(p) }));
+		).sort(U.byNewest).slice(0, 50) // Ein Buchstabe trifft fast alles: Hunderte Zeilen je Tastendruck ruckeln.
+			.map((p) => ({ type: "page", page: p, path: pagePathLabel(p) }));
 		const chats = filterChatsByQuery(loadChats(), ql, false, ql ? 8 : 4);
 		if (pages.length) rows.push({ head: ql ? "Seiten" : "Zuletzt" }, ...pages);
 		if (chats.length) rows.push({ head: "Chats" }, ...chats.map((s) => ({ type: "chat", chat: s })));

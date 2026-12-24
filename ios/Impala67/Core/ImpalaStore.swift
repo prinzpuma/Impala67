@@ -35,6 +35,9 @@ final class ImpalaStore {
     /// Zählt jede fremde Änderung (Editor und Heft laden dann nach, siehe `remoteTouches`).
     private(set) var remoteRevision = 0
 
+    /// Jede Meldung des Kerns, für Abläufe ohne Ansicht (`DriveController`: „Nach jeder Änderung“).
+    @ObservationIgnored var onChanges: ((Changes) -> Void)?
+
     @ObservationIgnored private var listener: Listener?
 
     init(core: ImpalaCore) {
@@ -59,6 +62,7 @@ final class ImpalaStore {
         if c.everything || c.chatsAll || !c.chats.isEmpty { chatsRevision += 1 }
         if c.everything || c.settings { settingsRevision += 1 }
         if c.everything || c.learningSessions || c.homeArticles || c.settings { homeRevision += 1 }
+        onChanges?(c)
         if c.remote || c.everything {
             remoteTouched.note(c, at: remoteRevision + 1)
             remoteRevision += 1
