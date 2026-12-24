@@ -8,6 +8,7 @@ import { S, STATE } from "./state.js";
 import { EMBEDDINGS } from "./embedding.js";
 import { DB } from "./db.js";
 import { dot, norm } from "./vector-math.js";
+import { yieldToMain } from "./cooperative.js";
 
 export const KNOWN_SUBJECTS = Object.freeze(CORE.fachKnownSubjects());
 
@@ -202,12 +203,21 @@ export const FACH = (() => {
 		return res;
 	}
 
-	function subjectsOf(pages) {
+	// Bis zu `limit` erkannte Fächer ohne die aus `skip` (klein geschrieben), neueste Seiten zuerst.
+	// PERF: Das erste Erkennen kostet je Seite rund 0,3 ms (3000 Seiten: fast 1 s) – darum in Häppchen und ohne
+	// die Embedding-Einordnung anzustoßen, die sonst für jede unklare Seite liefe.
+	async function subjectsOf(pages, { skip = [], limit = 8 } = {}) {
 		const out = [];
-		const newest = [...pages].sort((a, b) => String(b.updated || "").localeCompare(String(a.updated || "")));
+		const newest = [...pages].sort((a, b) => ((b.updated || "") > (a.updated || "") ? 1 : (b.updated || "") < (a.updated || "") ? -1 : 0));
+		let sliceStart = performance.now();
 		for (const p of newest) {
-			const s = page(p).name;
-			if (KNOWN_SUBJECTS.includes(s) && !out.includes(s)) out.push(s);
+			const res = STATE.pageSubject(p.id, false);
+			const s = (res.source === "fallback" && getCachedSubject(p)?.name) || res.name;
+			if (KNOWN_SUBJECTS.includes(s) && !out.includes(s) && !skip.includes(s.toLowerCase()) && out.push(s) >= limit) break;
+			if (performance.now() - sliceStart > 8) {
+				await yieldToMain();
+				sliceStart = performance.now();
+			}
 		}
 		return out;
 	}
