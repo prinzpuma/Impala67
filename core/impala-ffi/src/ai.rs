@@ -6,7 +6,7 @@
 //! Der Assistent liest Anbieter und Modell aus den Einstellungen des Kerns (`aiProviders`, `aiProviderId`,
 //! `aiModel`, `thinkingEnabled`, `customInstructions`, `alwaysSendTools`; Schlüssel gehören in
 //! `aiProviders[].key`) oder aus [`AiOptions`]. Chat und Werkzeuge laufen im Kern; die Plattform liefert nur,
-//! was sie allein kann ([`AiPlatform`]: Rückfragen, Heftseite als Bild, `calculate`).
+//! was sie allein kann ([`AiPlatform`]: Rückfragen, Heftseite als Bild, Seiten von Arbeitsblättern).
 
 use std::cell::RefCell;
 use std::collections::HashMap;

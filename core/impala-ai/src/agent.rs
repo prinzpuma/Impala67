@@ -291,7 +291,7 @@ impl<P: LlmProvider, E: ToolExecutor> Run<'_, P, E> {
         let Some(undo) = undo else { return };
         let parsed = serde_json::from_str::<Value>(json).ok();
         let n = js::first_truthy([field(&parsed, "operations")]);
-        let summary = format!("{} KI-Änderung(en)", if n.is_empty() { "0" } else { &n });
+        let summary = format!("{} KI-Änderung(en)", if n.is_empty() { "1" } else { &n });
         self.edits.push(AgentItem::Change { summary, undo });
     }
 
@@ -551,14 +551,16 @@ pub async fn run_agent(
             } else {
                 args
             };
-            let (mut json, _) = run.run_tool(name, &args).await;
+            let (mut json, undo) = run.run_tool(name, &args).await;
             if is_error(&json) {
                 failed_calls.push(call_key);
                 if name == "calculate" {
                     json = error_json(&format!("{} {}", error_text(&json), crate::calc::syntax_hint()));
                 }
             }
-            run.finish_tool(call, Some(&tool_detail(name, &args, req.embed_model)), json);
+            run.finish_tool(call, Some(&tool_detail(name, &args, req.embed_model)), json.clone());
+            // Auch ein Arbeitsblatt lässt sich über die Änderungs-Karte zurücknehmen.
+            run.record_change(&json, undo);
         }
         if !pending_images.is_empty() {
             if run.messages.last().is_some_and(|m| m.role == Role::Tool) {

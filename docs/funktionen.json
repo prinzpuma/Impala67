@@ -74,7 +74,7 @@
 		{ "id": "heft.letzte-seite", "bereich": "heft", "titel": "Zuletzt angesehene Seite merken" },
 		{ "id": "heft.letzte-ansicht", "bereich": "heft", "titel": "Heft öffnet mit genau dem Ausschnitt und Zoom, mit dem man es verlassen hat", "pwa": ["impala67HeftView"], "android": "❌" },
 		{ "id": "heft.seite-an-ki", "bereich": "heft", "titel": "„Heft-Seite als Bild an KI anhängen“", "android": "prüfen", "ios": "prüfen" },
-		{ "id": "heft.arbeitsblatt", "bereich": "heft", "titel": "KI-Arbeitsblätter aus Vorlagen direkt als Heftseiten erzeugen (`create_worksheet`)", "pwa": ["worksheet.js"], "android": "❌", "ios": "❌" },
+		{ "id": "heft.arbeitsblatt", "bereich": "heft", "titel": "KI-Arbeitsblätter aus Vorlagen direkt als Heftseiten erzeugen (`create_worksheet`)", "pwa": ["worksheet.js"] },
 
 		{ "id": "lernen.zeitstrahl", "bereich": "lernen", "titel": "KI-Zeitstrahl: verzweigte Lernwelt mit Lektionen, Quiz und Arbeitsblatt-Prüfung (Opt-in, eigene Lehrer-Datenbank)", "pwa": ["zeitstrahl.js"], "android": "❌", "ios": "❌" },
 		{ "id": "lernen.aenderungskarte", "bereich": "lernen", "titel": "Änderungskarte „Änderungen anzeigen“ / Seiten-Diff", "pwa": ["diffTableHtml"], "android": "🟡", "ios": "❌" },

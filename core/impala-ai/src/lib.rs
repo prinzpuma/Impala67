@@ -23,6 +23,7 @@ pub mod papers;
 pub mod prompt;
 pub mod provider;
 pub mod quellen;
+pub mod rechnen;
 pub mod request;
 pub mod status;
 pub mod stream;

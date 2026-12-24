@@ -679,10 +679,7 @@ internal interface UniffiCallbackInterfaceAiPlatformMethod1 : com.sun.jna.Callba
     fun callback(`uniffiHandle`: Long,`pageId`: RustBuffer.ByValue,`pageIndex`: Int,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
 }
 internal interface UniffiCallbackInterfaceAiPlatformMethod2 : com.sun.jna.Callback {
-    fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
-}
-internal interface UniffiCallbackInterfaceAiPlatformMethod3 : com.sun.jna.Callback {
-    fun callback(`uniffiHandle`: Long,`name`: RustBuffer.ByValue,`argsJson`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
+    fun callback(`uniffiHandle`: Long,`html`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
 }
 internal interface UniffiCallbackInterfaceChangeListenerMethod0 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`changes`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
@@ -754,27 +751,24 @@ internal open class UniffiVTableCallbackInterfaceAiListener(
     }
 
 }
-@Structure.FieldOrder("ask", "heftPageImage", "supportedTools", "runTool", "uniffiFree")
+@Structure.FieldOrder("ask", "heftPageImage", "runPage", "uniffiFree")
 internal open class UniffiVTableCallbackInterfaceAiPlatform(
     @JvmField internal var `ask`: UniffiCallbackInterfaceAiPlatformMethod0? = null,
     @JvmField internal var `heftPageImage`: UniffiCallbackInterfaceAiPlatformMethod1? = null,
-    @JvmField internal var `supportedTools`: UniffiCallbackInterfaceAiPlatformMethod2? = null,
-    @JvmField internal var `runTool`: UniffiCallbackInterfaceAiPlatformMethod3? = null,
+    @JvmField internal var `runPage`: UniffiCallbackInterfaceAiPlatformMethod2? = null,
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
 ) : Structure() {
     class UniffiByValue(
         `ask`: UniffiCallbackInterfaceAiPlatformMethod0? = null,
         `heftPageImage`: UniffiCallbackInterfaceAiPlatformMethod1? = null,
-        `supportedTools`: UniffiCallbackInterfaceAiPlatformMethod2? = null,
-        `runTool`: UniffiCallbackInterfaceAiPlatformMethod3? = null,
+        `runPage`: UniffiCallbackInterfaceAiPlatformMethod2? = null,
         `uniffiFree`: UniffiCallbackInterfaceFree? = null,
-    ): UniffiVTableCallbackInterfaceAiPlatform(`ask`,`heftPageImage`,`supportedTools`,`runTool`,`uniffiFree`,), Structure.ByValue
+    ): UniffiVTableCallbackInterfaceAiPlatform(`ask`,`heftPageImage`,`runPage`,`uniffiFree`,), Structure.ByValue
 
    internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceAiPlatform) {
         `ask` = other.`ask`
         `heftPageImage` = other.`heftPageImage`
-        `supportedTools` = other.`supportedTools`
-        `runTool` = other.`runTool`
+        `runPage` = other.`runPage`
         `uniffiFree` = other.`uniffiFree`
     }
 
@@ -922,8 +916,6 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
     }
 
 }
-
-
 
 
 
@@ -2169,9 +2161,7 @@ fun uniffi_impala_ffi_checksum_method_aiplatform_ask(
 ): Short
 fun uniffi_impala_ffi_checksum_method_aiplatform_heft_page_image(
 ): Short
-fun uniffi_impala_ffi_checksum_method_aiplatform_supported_tools(
-): Short
-fun uniffi_impala_ffi_checksum_method_aiplatform_run_tool(
+fun uniffi_impala_ffi_checksum_method_aiplatform_run_page(
 ): Short
 fun uniffi_impala_ffi_checksum_method_changelistener_on_changed(
 ): Short
@@ -2848,9 +2838,7 @@ fun uniffi_impala_ffi_fn_method_aiplatform_ask(`ptr`: Pointer,`question`: RustBu
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_aiplatform_heft_page_image(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`pageIndex`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_method_aiplatform_supported_tools(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_method_aiplatform_run_tool(`ptr`: Pointer,`name`: RustBuffer.ByValue,`argsJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+fun uniffi_impala_ffi_fn_method_aiplatform_run_page(`ptr`: Pointer,`html`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_clone_changelistener(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
@@ -4282,10 +4270,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_aiplatform_heft_page_image() != 54261.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_aiplatform_supported_tools() != 21444.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_method_aiplatform_run_tool() != 46732.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_aiplatform_run_page() != 9456.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_changelistener_on_changed() != 29886.toShort()) {
@@ -5104,7 +5089,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_textembedder_embed() != 24667.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_constructor_aiassistant_new() != 30951.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_constructor_aiassistant_new() != 26946.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_constructor_cloudsync_new() != 32306.toShort()) {
@@ -5771,8 +5756,8 @@ open class AiAssistant: Disposable, AutoCloseable, AiAssistantInterface
         this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
     }
     /**
-     * `platform`: Rückfragen, Heftbilder, Zusatzwerkzeuge (ohne sie entfallen `ask_choice`,
-     * `view_heft_page` und `calculate`, und löschende Änderungen gelten als abgelehnt).
+     * `platform`: Rückfragen, Heftbilder, Arbeitsblätter (ohne sie entfallen `ask_choice`,
+     * `view_heft_page` und `create_worksheet`, und löschende Änderungen gelten als abgelehnt).
      * `search`: für die automatische Notizsuche und das Werkzeug „semantische Suche“.
      */
     constructor(`core`: ImpalaCore, `options`: AiOptions, `platform`: AiPlatform?, `search`: SemanticSearch?) :
@@ -6587,15 +6572,11 @@ public interface AiPlatform {
     fun `heftPageImage`(`pageId`: kotlin.String, `pageIndex`: kotlin.UInt): kotlin.String?
     
     /**
-     * Namen weiterer Werkzeuge, die [`AiPlatform::run_tool`] ausführt (`calculate`).
+     * Lädt `html` in eine unsichtbare WebView und liefert den Text, den die Seite meldet:
+     * `Impala.fertig(text)` (Android) bzw. `webkit.messageHandlers.fertig` (iPad). Zeichnet so die
+     * Seiten von Arbeitsblättern (`create_worksheet`). `None`: keine Antwort in angemessener Zeit.
      */
-    fun `supportedTools`(): List<kotlin.String>
-    
-    /**
-     * Führt eines davon aus: Argumente und Ergebnis als JSON-Text (das Ergebnis geht ans Modell;
-     * Fehler als `{"error": "…"}`). `None` = unbekannt.
-     */
-    fun `runTool`(`name`: kotlin.String, `argsJson`: kotlin.String): kotlin.String?
+    fun `runPage`(`html`: kotlin.String): kotlin.String?
     
     companion object
 }
@@ -6719,29 +6700,15 @@ open class AiPlatformImpl: Disposable, AutoCloseable, AiPlatform
 
     
     /**
-     * Namen weiterer Werkzeuge, die [`AiPlatform::run_tool`] ausführt (`calculate`).
-     */override fun `supportedTools`(): List<kotlin.String> {
-            return FfiConverterSequenceString.lift(
-    callWithPointer {
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_aiplatform_supported_tools(
-        it, _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Führt eines davon aus: Argumente und Ergebnis als JSON-Text (das Ergebnis geht ans Modell;
-     * Fehler als `{"error": "…"}`). `None` = unbekannt.
-     */override fun `runTool`(`name`: kotlin.String, `argsJson`: kotlin.String): kotlin.String? {
+     * Lädt `html` in eine unsichtbare WebView und liefert den Text, den die Seite meldet:
+     * `Impala.fertig(text)` (Android) bzw. `webkit.messageHandlers.fertig` (iPad). Zeichnet so die
+     * Seiten von Arbeitsblättern (`create_worksheet`). `None`: keine Antwort in angemessener Zeit.
+     */override fun `runPage`(`html`: kotlin.String): kotlin.String? {
             return FfiConverterOptionalString.lift(
     callWithPointer {
     uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_aiplatform_run_tool(
-        it, FfiConverterString.lower(`name`),FfiConverterString.lower(`argsJson`),_status)
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_aiplatform_run_page(
+        it, FfiConverterString.lower(`html`),_status)
 }
     }
     )
@@ -6785,24 +6752,12 @@ internal object uniffiCallbackInterfaceAiPlatform {
             uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
         }
     }
-    internal object `supportedTools`: UniffiCallbackInterfaceAiPlatformMethod2 {
-        override fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
+    internal object `runPage`: UniffiCallbackInterfaceAiPlatformMethod2 {
+        override fun callback(`uniffiHandle`: Long,`html`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
             val uniffiObj = FfiConverterTypeAiPlatform.handleMap.get(uniffiHandle)
             val makeCall = { ->
-                uniffiObj.`supportedTools`(
-                )
-            }
-            val writeReturn = { value: List<kotlin.String> -> uniffiOutReturn.setValue(FfiConverterSequenceString.lower(value)) }
-            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
-        }
-    }
-    internal object `runTool`: UniffiCallbackInterfaceAiPlatformMethod3 {
-        override fun callback(`uniffiHandle`: Long,`name`: RustBuffer.ByValue,`argsJson`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
-            val uniffiObj = FfiConverterTypeAiPlatform.handleMap.get(uniffiHandle)
-            val makeCall = { ->
-                uniffiObj.`runTool`(
-                    FfiConverterString.lift(`name`),
-                    FfiConverterString.lift(`argsJson`),
+                uniffiObj.`runPage`(
+                    FfiConverterString.lift(`html`),
                 )
             }
             val writeReturn = { value: kotlin.String? -> uniffiOutReturn.setValue(FfiConverterOptionalString.lower(value)) }
@@ -6819,8 +6774,7 @@ internal object uniffiCallbackInterfaceAiPlatform {
     internal var vtable = UniffiVTableCallbackInterfaceAiPlatform.UniffiByValue(
         `ask`,
         `heftPageImage`,
-        `supportedTools`,
-        `runTool`,
+        `runPage`,
         uniffiFree,
     )
 

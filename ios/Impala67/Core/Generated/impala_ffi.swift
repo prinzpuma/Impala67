@@ -717,8 +717,8 @@ open class AiAssistant: AiAssistantProtocol, @unchecked Sendable {
         return try! rustCall { uniffi_impala_ffi_fn_clone_aiassistant(self.pointer, $0) }
     }
     /**
-     * `platform`: Rückfragen, Heftbilder, Zusatzwerkzeuge (ohne sie entfallen `ask_choice`,
-     * `view_heft_page` und `calculate`, und löschende Änderungen gelten als abgelehnt).
+     * `platform`: Rückfragen, Heftbilder, Arbeitsblätter (ohne sie entfallen `ask_choice`,
+     * `view_heft_page` und `create_worksheet`, und löschende Änderungen gelten als abgelehnt).
      * `search`: für die automatische Notizsuche und das Werkzeug „semantische Suche“.
      */
 public convenience init(core: ImpalaCore, options: AiOptions, platform: AiPlatform?, search: SemanticSearch?) {
@@ -1313,15 +1313,11 @@ public protocol AiPlatform: AnyObject, Sendable {
     func heftPageImage(pageId: String, pageIndex: UInt32)  -> String?
     
     /**
-     * Namen weiterer Werkzeuge, die [`AiPlatform::run_tool`] ausführt (`calculate`).
+     * Lädt `html` in eine unsichtbare WebView und liefert den Text, den die Seite meldet:
+     * `Impala.fertig(text)` (Android) bzw. `webkit.messageHandlers.fertig` (iPad). Zeichnet so die
+     * Seiten von Arbeitsblättern (`create_worksheet`). `None`: keine Antwort in angemessener Zeit.
      */
-    func supportedTools()  -> [String]
-    
-    /**
-     * Führt eines davon aus: Argumente und Ergebnis als JSON-Text (das Ergebnis geht ans Modell;
-     * Fehler als `{"error": "…"}`). `None` = unbekannt.
-     */
-    func runTool(name: String, argsJson: String)  -> String?
+    func runPage(html: String)  -> String?
     
 }
 /**
@@ -1406,24 +1402,14 @@ open func heftPageImage(pageId: String, pageIndex: UInt32) -> String?  {
 }
     
     /**
-     * Namen weiterer Werkzeuge, die [`AiPlatform::run_tool`] ausführt (`calculate`).
+     * Lädt `html` in eine unsichtbare WebView und liefert den Text, den die Seite meldet:
+     * `Impala.fertig(text)` (Android) bzw. `webkit.messageHandlers.fertig` (iPad). Zeichnet so die
+     * Seiten von Arbeitsblättern (`create_worksheet`). `None`: keine Antwort in angemessener Zeit.
      */
-open func supportedTools() -> [String]  {
-    return try!  FfiConverterSequenceString.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_method_aiplatform_supported_tools(self.uniffiClonePointer(),$0
-    )
-})
-}
-    
-    /**
-     * Führt eines davon aus: Argumente und Ergebnis als JSON-Text (das Ergebnis geht ans Modell;
-     * Fehler als `{"error": "…"}`). `None` = unbekannt.
-     */
-open func runTool(name: String, argsJson: String) -> String?  {
+open func runPage(html: String) -> String?  {
     return try!  FfiConverterOptionString.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_method_aiplatform_run_tool(self.uniffiClonePointer(),
-        FfiConverterString.lower(name),
-        FfiConverterString.lower(argsJson),$0
+    uniffi_impala_ffi_fn_method_aiplatform_run_page(self.uniffiClonePointer(),
+        FfiConverterString.lower(html),$0
     )
 })
 }
@@ -1493,32 +1479,9 @@ fileprivate struct UniffiCallbackInterfaceAiPlatform {
                 writeReturn: writeReturn
             )
         },
-        supportedTools: { (
+        runPage: { (
             uniffiHandle: UInt64,
-            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
-            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
-        ) in
-            let makeCall = {
-                () throws -> [String] in
-                guard let uniffiObj = try? FfiConverterTypeAiPlatform.handleMap.get(handle: uniffiHandle) else {
-                    throw UniffiInternalError.unexpectedStaleHandle
-                }
-                return uniffiObj.supportedTools(
-                )
-            }
-
-            
-            let writeReturn = { uniffiOutReturn.pointee = FfiConverterSequenceString.lower($0) }
-            uniffiTraitInterfaceCall(
-                callStatus: uniffiCallStatus,
-                makeCall: makeCall,
-                writeReturn: writeReturn
-            )
-        },
-        runTool: { (
-            uniffiHandle: UInt64,
-            name: RustBuffer,
-            argsJson: RustBuffer,
+            html: RustBuffer,
             uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
             uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
         ) in
@@ -1527,9 +1490,8 @@ fileprivate struct UniffiCallbackInterfaceAiPlatform {
                 guard let uniffiObj = try? FfiConverterTypeAiPlatform.handleMap.get(handle: uniffiHandle) else {
                     throw UniffiInternalError.unexpectedStaleHandle
                 }
-                return uniffiObj.runTool(
-                     name: try FfiConverterString.lift(name),
-                     argsJson: try FfiConverterString.lift(argsJson)
+                return uniffiObj.runPage(
+                     html: try FfiConverterString.lift(html)
                 )
             }
 
@@ -34170,10 +34132,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_aiplatform_heft_page_image() != 54261) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_aiplatform_supported_tools() != 21444) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_method_aiplatform_run_tool() != 46732) {
+    if (uniffi_impala_ffi_checksum_method_aiplatform_run_page() != 9456) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_changelistener_on_changed() != 29886) {
@@ -34992,7 +34951,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_textembedder_embed() != 24667) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_constructor_aiassistant_new() != 30951) {
+    if (uniffi_impala_ffi_checksum_constructor_aiassistant_new() != 26946) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_constructor_cloudsync_new() != 32306) {

@@ -52,6 +52,9 @@ impl ImpalaCore {
         {
             return out.to_string();
         }
+        if name == "calculate" {
+            return impala_ai::rechnen::calculate(&args).to_string();
+        }
         if name == "search" && truthy_at(&args, "semantic") {
             return env.semantic(&query_of(&args)).to_string();
         }
