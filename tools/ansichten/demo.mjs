@@ -94,17 +94,17 @@ print(ableitung(lambda x: x ** 2, 3))
 `;
 
 add(START, "workspaceCreate", { id: "ws-privat", name: "Privat" });
-page("p-mathe", "Mathematik", { icon: "i:atom", content: "Alles zur Vorlesung Analysis 1." }, 55);
-page("p-analysis", "Analysis: Ableitungen", { parentId: "p-mathe", icon: "i:trending-up", content: ALLE_BLOECKE, tags: ["analysis"] }, 40);
+page("p-mathe", "Mathematik", { icon: "svg:atom:blue", content: "Alles zur Vorlesung Analysis 1." }, 55);
+page("p-analysis", "Analysis: Ableitungen", { parentId: "p-mathe", icon: "svg:trending-up", content: ALLE_BLOECKE, tags: ["analysis"] }, 40);
 page("p-integral", "Integralrechnung", { parentId: "p-mathe", content: "Der Hauptsatz verbindet Ableitung und Integral. Siehe [[Analysis: Ableitungen]].\n\n$$\n\\int_a^b f(x)\\,dx = F(b) - F(a)\n$$\n" }, 30);
 page("p-lina", "Lineare Algebra", { parentId: "p-mathe", content: "Vektorräume, Matrizen und Eigenwerte." }, 28);
-page("p-info", "Informatik", { icon: "i:laptop", content: "Notizen zu Algorithmen und Datenstrukturen." }, 54);
+page("p-info", "Informatik", { icon: "svg:laptop:violet", content: "Notizen zu Algorithmen und Datenstrukturen." }, 54);
 page("p-sort", "Sortierverfahren", { parentId: "p-info", content: "## Quicksort\n\nIm Mittel $O(n \\log n)$, im schlechtesten Fall $O(n^2)$.\n\n```js\nconst sortiert = zahlen.toSorted((a, b) => a - b);\n```\n\n## Mergesort\n\nImmer $O(n \\log n)$, braucht aber zusätzlichen Speicher." }, 18);
 page("p-graphen", "Graphen und Bäume", { parentId: "p-info", content: "Breitensuche, Tiefensuche und kürzeste Wege. Grundlage für [[Sortierverfahren]] mit Heaps." }, 12);
-page("p-physik", "Physik", { icon: "i:magnet", content: "Mechanik und Elektrodynamik." }, 50);
+page("p-physik", "Physik", { icon: "svg:magnet:orange", content: "Mechanik und Elektrodynamik." }, 50);
 page("p-kinematik", "Kinematik", { parentId: "p-physik", content: "Geschwindigkeit ist die Ableitung des Ortes nach der Zeit. Siehe [[Analysis: Ableitungen]]." }, 9);
 page("p-lang", "Eine Notiz mit einem wirklich sehr langen Titel, der in keine Zeile der Seitenleiste passt", { parentId: "p-physik", content: "Prüft das Kürzen langer Titel." }, 6);
-page("p-reise", "Reiseplanung Norwegen", { workspaceId: "ws-privat", icon: "i:mountain", content: "- [ ] Zelt prüfen\n- [ ] Fähre buchen" }, 15);
+page("p-reise", "Reiseplanung Norwegen", { workspaceId: "ws-privat", icon: "svg:mountain:green", content: "- [ ] Zelt prüfen\n- [ ] Fähre buchen" }, 15);
 page("p-alt", "Altes Semester", { content: "Archivierte Unterlagen." }, 58);
 page("p-weg", "Verworfener Entwurf", { content: "Liegt im Papierkorb." }, 25);
 page("p-weg2", "Doppelte Mitschrift", { content: "Liegt auch im Papierkorb." }, 24);
@@ -221,6 +221,26 @@ for (const [deck, pageId, cards] of DECKS) for (const [front, back] of cards) {
 }
 add(START + cn * MIN, "cardCreate", { id: "c-cloze", deck: "Informatik::Algorithmen", pageId: "p-graphen", front: "Ein {{c1::Heap}} liefert das kleinste Element in {{c2::konstanter}} Zeit.", back: "", type: "cloze", cloze: 1 });
 
+/* ---- Wissensgraph (Themenkarte) ---- */
+const skill = (id, subjectId, topicId, title, cardIds, prereqIds = [], more = {}) => ({ id, subjectId, topicId, title, description: `Grundlagen zu ${title}.`, cardIds, pageIds: [], prereqIds, manualPrereqIds: [], customTitle: false, customSubject: false, customTopic: false, ...more });
+add(NOW - 1 * DAY, "settingsSet", { knowledgeGraph: {
+	v: 5, updated: iso(NOW - 1 * DAY), model: "beispiel", sourceFingerprint: "beispiel",
+	subjects: [{ id: "f-m", name: "Mathematik" }, { id: "f-i", name: "Informatik" }, { id: "f-p", name: "Physik" }],
+	topics: [
+		{ id: "t-abl", subjectId: "f-m", name: "Ableitungen" }, { id: "t-ste", subjectId: "f-m", name: "Stetigkeit" }, { id: "t-la", subjectId: "f-m", name: "Lineare Algebra" },
+		{ id: "t-sort", subjectId: "f-i", name: "Sortieren" }, { id: "t-gr", subjectId: "f-i", name: "Graphen" }, { id: "t-mech", subjectId: "f-p", name: "Mechanik" },
+	],
+	skills: [
+		skill("s1", "f-m", "t-abl", "Potenzregel", ["c0"]), skill("s2", "f-m", "t-abl", "Produkt- und Kettenregel", ["c2", "c3"], ["s1"]), skill("s3", "f-m", "t-abl", "Logarithmus ableiten", ["c5"], ["s2"]),
+		skill("s4", "f-m", "t-ste", "Stetigkeit in einem Punkt", ["c1"]), skill("s5", "f-m", "t-ste", "Mittelwertsatz", ["c4"], ["s4", "s1"]),
+		skill("s6", "f-m", "t-la", "Invertierbare Matrizen", ["c6"]), skill("s7", "f-m", "t-la", "Eigenwerte und Eigenvektoren", ["c7"], ["s6"]), skill("s8", "f-m", "t-la", "Rangsatz", ["c8"], ["s6"]),
+		skill("s9", "f-i", "t-sort", "Mergesort", ["c9"]), skill("s10", "f-i", "t-sort", "Stabilität", ["c10"], ["s9"]), skill("s11", "f-i", "t-sort", "Quicksort", ["c11"], ["s9"]),
+		skill("s12", "f-i", "t-gr", "Breitensuche", ["c12"]), skill("s13", "f-i", "t-gr", "Kürzeste Wege", [], ["s12"], { gap: true }),
+		skill("s14", "f-p", "t-mech", "Kraft und Einheiten", ["c13"]), skill("s15", "f-p", "t-mech", "Newtonsche Gesetze", ["c14"], ["s14"]),
+	],
+	bridges: [{ id: "b1", a: "s1", b: "s15", score: 0.7, manual: false }],
+} });
+
 /* ---- Lernzeit ---- */
 const KINDS = [["notes", "Mathematik", "p-analysis"], ["cards", "Mathematik", "Mathematik::Analysis"], ["notebook", "Mathematik", "h-blatt"], ["notes", "Informatik", "p-sort"], ["ai", "Informatik", "chat-1"], ["notes", "Physik", "p-kinematik"]];
 for (let d = 55; d >= 0; d--) {
@@ -259,8 +279,8 @@ add(NOW - 5 * 3_600_000, "homeArticleUpsert", {
 add(NOW - 1 * DAY, "uiTreeSet", { key: "p-mathe", open: true });
 add(NOW - 1 * DAY, "uiTreeSet", { key: "p-info", open: true });
 // Zuletzt geänderte Seiten, damit „Zuletzt“ eine sinnvolle Reihenfolge hat.
-add(NOW - 90 * MIN, "pageUpdate", { id: "p-sort", patch: { icon: "i:sliders" } });
-add(NOW - 40 * MIN, "pageUpdate", { id: "p-analysis", patch: { icon: "i:trending-up" } });
+add(NOW - 90 * MIN, "pageUpdate", { id: "p-sort", patch: { icon: "svg:sliders" } });
+add(NOW - 40 * MIN, "pageUpdate", { id: "p-analysis", patch: { icon: "svg:trending-up" } });
 
 events.sort((a, b) => a.ms - b.ms || a.n - b.n);
 const out = events.map(({ ms: _ms, n: _n, ...ev }) => ev);
