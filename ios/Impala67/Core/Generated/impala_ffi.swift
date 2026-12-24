@@ -10360,6 +10360,10 @@ public struct Changes {
      */
     public var heftImages: [String]
     /**
+     * Neu eingetroffene Dateien (`img:…`, `file:…`): Bilder nachladen, die auf sie warten ([`ImpalaCore::file`]).
+     */
+    public var files: [String]
+    /**
      * Seiten, deren offene Ansicht schließen (Papierkorb, Archiv, endgültig gelöscht).
      */
     public var closedPages: [String]
@@ -10388,6 +10392,9 @@ public struct Changes {
          * Neu eingetroffene Heft-Bilder (Hash): Bilder neu zeichnen.
          */heftImages: [String], 
         /**
+         * Neu eingetroffene Dateien (`img:…`, `file:…`): Bilder nachladen, die auf sie warten ([`ImpalaCore::file`]).
+         */files: [String], 
+        /**
          * Seiten, deren offene Ansicht schließen (Papierkorb, Archiv, endgültig gelöscht).
          */closedPages: [String]) {
         self.everything = everything
@@ -10410,6 +10417,7 @@ public struct Changes {
         self.ui = ui
         self.hefte = hefte
         self.heftImages = heftImages
+        self.files = files
         self.closedPages = closedPages
     }
 }
@@ -10481,6 +10489,9 @@ extension Changes: Equatable, Hashable {
         if lhs.heftImages != rhs.heftImages {
             return false
         }
+        if lhs.files != rhs.files {
+            return false
+        }
         if lhs.closedPages != rhs.closedPages {
             return false
         }
@@ -10508,6 +10519,7 @@ extension Changes: Equatable, Hashable {
         hasher.combine(ui)
         hasher.combine(hefte)
         hasher.combine(heftImages)
+        hasher.combine(files)
         hasher.combine(closedPages)
     }
 }
@@ -10541,6 +10553,7 @@ public struct FfiConverterTypeChanges: FfiConverterRustBuffer {
                 ui: FfiConverterBool.read(from: &buf), 
                 hefte: FfiConverterSequenceString.read(from: &buf), 
                 heftImages: FfiConverterSequenceString.read(from: &buf), 
+                files: FfiConverterSequenceString.read(from: &buf), 
                 closedPages: FfiConverterSequenceString.read(from: &buf)
         )
     }
@@ -10566,6 +10579,7 @@ public struct FfiConverterTypeChanges: FfiConverterRustBuffer {
         FfiConverterBool.write(value.ui, into: &buf)
         FfiConverterSequenceString.write(value.hefte, into: &buf)
         FfiConverterSequenceString.write(value.heftImages, into: &buf)
+        FfiConverterSequenceString.write(value.files, into: &buf)
         FfiConverterSequenceString.write(value.closedPages, into: &buf)
     }
 }

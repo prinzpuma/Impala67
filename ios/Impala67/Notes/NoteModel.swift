@@ -410,7 +410,7 @@ final class NoteModel {
         if !b.keepsNewlines, added > 0 {
             if added == 1, at > 0, ns.character(at: at - 1) == 10 {
                 let before = ns.substring(to: at - 1), after = ns.substring(from: at)
-                if menu != nil, menu?.blockId == id {
+                if menuOpen(id) {
                     // Enter im offenen Menü: Eintrag übernehmen statt teilen.
                     mutate(structural: false) { list in list.mapDeep(id) { $0.withText(before + after) } }
                     selection = NSRange(location: at - 1, length: 0)

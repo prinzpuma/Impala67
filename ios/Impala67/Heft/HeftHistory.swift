@@ -76,8 +76,8 @@ enum HeftHistory {
 
     /// Stand übernehmen; der jetzige Stand kommt vorher als eigener Eintrag in den Verlauf.
     static func restore(core: ImpalaCore, pageId: String, entry: Entry) -> Bool {
-        guard let json = load(entry) else { return false }
-        snapshot(core: core, pageId: pageId)
+        // Ohne Sicherung des jetzigen Stands nicht überschreiben (z. B. Speicher voll).
+        guard let json = load(entry), snapshot(core: core, pageId: pageId) else { return false }
         return attempt("heftRestore", { try core.heftRestore(pageId: pageId, snapshot: json) }) != nil
     }
 

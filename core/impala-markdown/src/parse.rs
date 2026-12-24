@@ -218,13 +218,12 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
         // GFM-Tabelle
         if is_table_line(line) {
             let mut rows: Vec<Vec<String>> = Vec::new();
+            let table_start = i;
             while i < lines.len() && is_table_line(lines[i]) {
                 let t = trim(lines[i]);
                 let t = t.strip_prefix('|').unwrap_or(t);
                 let raw = t.strip_suffix('|').unwrap_or(t);
-                // /^[\s:|-]+$/ = Trennzeile
-                let separator = !raw.is_empty() && raw.chars().all(|c| is_ws(c) || matches!(c, ':' | '|' | '-'));
-                if !separator {
+                if !is_table_separator(raw, i - table_start) {
                     rows.push(split_cells(raw));
                 }
                 i += 1;
@@ -484,6 +483,19 @@ fn strip_quote(line: &str) -> &str {
 fn is_table_line(line: &str) -> bool {
     let t = trim(line);
     t.len() >= 2 && t.starts_with('|') && t.ends_with('|') && no_lt(&t[1..t.len() - 1])
+}
+
+/// Trennzeile unter dem Tabellenkopf (`index` = Zeile der Tabelle). Nur die zweite Zeile darf kurz sein
+/// (`|-|-|`); anderswo zählen nur echte Trennstriche (`---`). Abweichung (JS-Fehler): JS hielt jede Zeile aus
+/// Leerraum, `-` und `:` dafür – leere Zeilen und Zeilen mit „-“ in allen Zellen gingen beim Laden verloren.
+fn is_table_separator(raw: &str, index: usize) -> bool {
+    if index == 1 {
+        return raw.contains('-') && raw.chars().all(|c| is_ws(c) || matches!(c, ':' | '|' | '-'));
+    }
+    raw.split('|').all(|cell| {
+        let c = trim(cell).trim_matches(':');
+        c.len() >= 3 && c.bytes().all(|b| b == b'-')
+    })
 }
 
 /// raw.split(/(?<!\\)\|/) und je Zelle `\|` → `|`, trim

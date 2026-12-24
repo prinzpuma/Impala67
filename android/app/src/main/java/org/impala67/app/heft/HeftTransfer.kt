@@ -60,6 +60,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.heft.scan.importPages
+import org.impala67.app.heft.scan.isPdf
 import org.impala67.app.heft.scan.insertScannedPages
 import org.impala67.app.library.importPdfPage
 import org.impala67.app.library.readPickedPdf
@@ -244,8 +245,7 @@ private fun importFile(context: Context, uri: Uri): ImportFile {
         }
     }
     val label = name ?: uri.lastPathSegment ?: "Datei"
-    val pdf = context.contentResolver.getType(uri) == "application/pdf" || label.endsWith(".pdf", ignoreCase = true)
-    return ImportFile(uri, label, size, pdf)
+    return ImportFile(uri, label, size, isPdf(context, uri, label))
 }
 
 /** Ziel „Als neue Notiz-Seite(n)“ (`value="notes"`); sonst steht die Heft-ID im Ziel. */
@@ -277,14 +277,20 @@ fun HeftImportDialog(vm: HeftViewModel, uris: List<Uri>, current: Int, onDone: (
         val count = vm.store.write { it.heftPageIds(heftId).size }
         // Im offenen Heft gilt die aktuelle Seite, in anderen die letzte (heft-import.js `importFilesIntoHeft`).
         var at = pos.at(if (heftId == vm.pageId) current else max(0, count - 1), count)
+        val only = if (count == 1) vm.store.write { it.heftPageIds(heftId).singleOrNull() } else null
         var first: String? = null
         files.forEachIndexed { i, f ->
             status = "Importiere Datei ${i + 1} von ${files.size} …"
-            val scans = withContext(Dispatchers.IO) { importPages(context, f.uri) }
+            val scans = withContext(Dispatchers.IO) { importPages(context, f.uri, f.name) }
             if (scans.isEmpty()) return@forEachIndexed
             val id = vm.store.write { it.insertScannedPages(heftId, at, scans) }
             if (first == null) first = id
             at += scans.size
+        }
+        // Neues Heft (nur eine leere Seite): Die Vorlagen ersetzen diese Seite (wie heft-import.js).
+        if (first != null && only != null) vm.store.write { core ->
+            val pg = core.heftPage(heftId, only)
+            if (pg.strokes.isEmpty() && pg.images.isEmpty() && pg.texts.isEmpty()) core.heftRemovePage(heftId, only)
         }
         return first
     }

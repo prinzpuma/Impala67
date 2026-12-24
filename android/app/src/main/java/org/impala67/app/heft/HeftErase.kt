@@ -16,6 +16,7 @@ import uniffi.impala_ffi.HeftStroke
  * Die Punkte des Zugs wandern in eine Schlange, ein Hintergrund-Worker radiert im Kern über die Striche,
  * die die Seite beim Ansetzen zeigt ([strokes]), und meldet jeden Schritt sofort ([onStep]). Am Zugende
  * ([end]) kommt die Netto-Änderung in [onDone] – eine Geste, ein Event, ein Rückgängig-Schritt.
+ * [scope] überlebt die Seite: Wird sie gleich nach dem Radieren geschlossen, geht der Zug trotzdem ins Heft.
  * Schnell aufeinanderfolgende Gesten warten aufeinander, damit sich Snapshot und Commit nie überholen.
  */
 // funktion: heft.radierer-praezise
@@ -43,7 +44,7 @@ class EraseTracker(
     private fun start(): Channel<Pair<Double, Double>> {
         val queue = Channel<Pair<Double, Double>>(Channel.UNLIMITED).also { activeQueue = it }
         val prev = lastJob
-        lastJob = scope.launch {
+        lastJob = scope.launch(Dispatchers.Main.immediate) {
             prev?.join()
             val snapshot = strokes()
             val r = radius()

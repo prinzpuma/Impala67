@@ -35,6 +35,9 @@ final class ImpalaStore {
     /// Zählt jede fremde Änderung (Editor und Heft laden dann nach, siehe `remoteTouches`).
     private(set) var remoteRevision = 0
 
+    /// Zählt nachgelieferte Heft-Bilder (`heftBlob` aus dem Sync kann nach der Seite ankommen).
+    private(set) var heftImagesRevision = 0
+
     @ObservationIgnored private var listener: Listener?
 
     init(core: ImpalaCore) {
@@ -66,6 +69,7 @@ final class ImpalaStore {
         if c.everything || c.chatsAll || !c.chats.isEmpty { chatsRevision += 1 }
         if c.everything || c.settings { settingsRevision += 1 }
         if c.everything || c.learningSessions || c.homeArticles || c.settings { homeRevision += 1 }
+        if c.remote, !c.heftImages.isEmpty { heftImagesRevision += 1 }
         if c.remote || c.everything {
             remoteTouched.note(c, at: remoteRevision + 1)
             remoteRevision += 1

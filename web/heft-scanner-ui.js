@@ -5,7 +5,7 @@
 import { U } from "./util.js";
 import { confirmStack } from "./ui.js";
 import { SCANCORE } from "./heft-scan.js";
-import { buildPdf } from "./heft-export.js";
+import { buildPdf, dataUrlBytes } from "./heft-export.js";
 import { icon, lead } from "./icons.js";
 
 const { SCAN_MODES, loadImg, quadArea, isConvex, detectQuadAsync, liveCheck, processShot, blobToDataUrl } = SCANCORE;
@@ -145,7 +145,7 @@ function updateShotTile(t, sh, i, fresh) {
 		}
 	}
 }
-// buildPdf erwartet JPEG-Data-URLs (DCTDecode). Andere Formate werden auf Weiß nach JPEG gewandelt.
+// Das PDF nimmt nur JPEG (DCTDecode). Andere Formate werden auf Weiß nach JPEG gewandelt.
 async function toJpegDataUrl(blob) {
 	const img = await loadImg(blob);
 	const c = document.createElement("canvas");
@@ -1039,7 +1039,7 @@ export function createScanner(host) {
 		const pages = await collectReadyPages(owner, true);
 		if (!pages || scanUI !== owner) return;
 		try {
-			const bytes = buildPdf(pages);
+			const bytes = buildPdf(pages.map((p) => ({ bytes: dataUrlBytes(p.dataUrl), w: p.w, h: p.h })));
 			U.downloadBlob("scan-" + new Date().toISOString().slice(0, 10) + ".pdf", new Blob([bytes], { type: "application/pdf" }));
 			U.toast?.("PDF mit " + pages.length + " Seite(n) gespeichert");
 		} catch (e) {

@@ -19,13 +19,22 @@ export function dataUrlBytes(du) {
 	return u;
 }
 
-// PDF aus JPEG-Seitenbildern ({ dataUrl, w, h }), A4, zentriert (Rust-Kern).
+// PDF aus JPEG-Seitenbildern ({ bytes, w, h }), A4, zentriert (Rust-Kern).
 export function buildPdf(shots) {
-	const jpgs = shots.map((sh) => dataUrlBytes(sh.dataUrl));
+	const jpgs = shots.map((sh) => sh.bytes);
 	const all = new Uint8Array(jpgs.reduce((n, j) => n + j.length, 0));
 	let at = 0;
 	for (const j of jpgs) { all.set(j, at); at += j.length; }
 	return CORE.heftBuildPdf(all, Uint32Array.from(jpgs, (j) => j.length), Uint32Array.from(shots, (sh) => sh.w), Uint32Array.from(shots, (sh) => sh.h));
+}
+
+// Bilddatei aus dem Canvas; danach die Fläche freigeben (35 MB je 300-dpi-Seite – Safari gibt sie sonst
+// so spät zurück, dass spätere Seiten eines langen Hefts leer blieben).
+function takeImage(c, mime, quality) {
+	const bytes = dataUrlBytes(c.toDataURL(mime, quality));
+	const shot = { bytes, w: c.width, h: c.height };
+	c.width = c.height = 0;
+	return shot;
 }
 
 const nextFrame = () => typeof requestAnimationFrame === "function"
@@ -42,8 +51,7 @@ export async function pdfBlob(pageId, indices, onStatus, { loadDoc, renderCanvas
 	for (let n = 0; n < idxs.length; n++) {
 		const i = idxs[n];
 		if (onStatus) onStatus("Erzeuge Seite " + (n + 1) + " von " + idxs.length + " …");
-		const c = renderCanvas(d.pages[i], EXPORT_W);
-		shots.push({ dataUrl: c.toDataURL("image/jpeg", 0.95), w: c.width, h: c.height });
+		shots.push(takeImage(await renderCanvas(d.pages[i], EXPORT_W), "image/jpeg", 0.95));
 		await nextFrame(); // 300-dpi-Seiten sind teuer — UI zwischen den Seiten atmen lassen
 	}
 	return new Blob([buildPdf(shots)], { type: "application/pdf" });
@@ -59,8 +67,7 @@ export async function imageFiles(pageId, indices, baseName, onStatus, { loadDoc,
 	for (let n = 0; n < idxs.length; n++) {
 		const i = idxs[n];
 		if (onStatus) onStatus("Erzeuge Bild " + (n + 1) + " von " + idxs.length + " …");
-		const c = renderCanvas(d.pages[i], EXPORT_W);
-		files.push(new File([dataUrlBytes(c.toDataURL("image/png"))], baseName + "-seite-" + (i + 1) + ".png", { type: "image/png" }));
+		files.push(new File([takeImage(await renderCanvas(d.pages[i], EXPORT_W), "image/png").bytes], baseName + "-seite-" + (i + 1) + ".png", { type: "image/png" }));
 		await nextFrame();
 	}
 	return files;

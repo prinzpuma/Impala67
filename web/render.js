@@ -987,6 +987,7 @@ async function hydrateCoverEl(el) {
 	el.dataset.owned = "1";
 	const u = await DB.blobUrl(el.dataset.coverimg, "image/jpeg");
 	if (u) el.style.backgroundImage = `url('${u}')`;
+	else delete el.dataset.coverHydrated; // Datei fehlt noch: später erneut versuchen
 }
 
 function hydrateCovers(root) {
@@ -1124,4 +1125,6 @@ BUS.on("ui:render-pending-chip", (type) => renderPendingChip(type));
 BUS.on("ui:render-model-bar", () => renderModelBar());
 BUS.on("ui:render-status-dot", () => renderStatusDot());
 BUS.on("ui:hydrate-images", (root) => hydrateImages(root));
+// Der Sync lädt Dateien erst nach den Notizen, die sie zeigen: noch leere Bilder und Cover nachziehen.
+BUS.on("ui:files-arrived", () => { hydrateImages(); hydrateCovers(); });
 BUS.on("ui:hydrate-covers", (root) => hydrateCovers(root));

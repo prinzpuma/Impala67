@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -126,7 +127,8 @@ internal fun DatabaseView(store: ImpalaStore, pageId: String, onOpenPage: (Strin
         db.columns.filter { it.kind == "select" || it.kind == "status" }
             .associate { col -> col.name to db.rows.mapNotNull { it.props[col.name]?.trim()?.takeIf(String::isNotEmpty) }.distinct() }
     }
-    fun set(row: String, col: String, value: String) { scope.launch { store.write { it.setPageProp(row, col, value) } } }
+    // Über die App statt über die Ansicht: Wer beim Tippen die Seite verlässt, verliert seine Eingabe nicht.
+    fun set(row: String, col: String, value: String) { store.scope.launch { store.write { it.setPageProp(row, col, value) } } }
 
     Column(modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(if (db.rows.size == 1) "1 Eintrag" else "${db.rows.size} Einträge", color = c.text2, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp))
@@ -254,6 +256,8 @@ private fun DbInput(raw: String, kind: String, suggestions: List<String>, done: 
     var hadFocus by remember { mutableStateOf(false) }
     fun finish(v: String?) { if (!finished) { finished = true; done(v?.takeIf { it != raw }) } }
     LaunchedEffect(Unit) { focus.requestFocus() }
+    // Verlassen der Seite meldet keinen Fokusverlust mehr: dann hier abschließen.
+    DisposableEffect(Unit) { onDispose { finish(text) } }
     BasicTextField(
         text, { text = it },
         Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { if (it.isFocused) hadFocus = true else if (hadFocus) finish(text) },
