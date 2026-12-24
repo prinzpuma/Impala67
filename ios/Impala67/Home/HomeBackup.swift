@@ -20,7 +20,7 @@ struct BackupAlert: View {
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Button("Jetzt sichern", action: onBackup)
+            Button(isStale ? "Jetzt sichern" : "Sync einrichten", action: onBackup)
                 .underline()
                 .buttonStyle(.plain)
             Button("Später", action: onLater)
