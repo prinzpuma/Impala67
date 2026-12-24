@@ -104,6 +104,12 @@ impl SqliteStorage {
         Self::init(Connection::open_in_memory().map_err(db)?)
     }
 
+    /// Eigene Verbindung zur selben Datei für langes Lesen (Export); im Speicher `None`.
+    pub fn reopen(&self) -> Option<Self> {
+        let path = self.conn().path().filter(|p| !p.is_empty())?.to_owned();
+        Self::open(path).ok()
+    }
+
     fn conn(&self) -> MutexGuard<'_, Connection> {
         self.conn.lock().unwrap_or_else(|e| e.into_inner())
     }
