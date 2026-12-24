@@ -141,6 +141,7 @@ const APP_FILES = [
 	"./library.js",
 	"./cover-search.js",
 	"./export-media.js",
+	"./page-print.js",
 	"./settings.js",
 	"./settings-schema.js",
 	"./settings-ui.js",

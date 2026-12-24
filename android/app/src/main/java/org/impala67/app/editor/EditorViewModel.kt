@@ -209,6 +209,12 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
         save()
     }
 
+    /** Wie [flush], wartet aber, bis alles im Kern steht (vor dem Export der Seite). */
+    suspend fun flushAndWait() {
+        flush()
+        withContext(writer) {}
+    }
+
     override fun onCleared() = flush()
 
     // ---- Verlauf ----

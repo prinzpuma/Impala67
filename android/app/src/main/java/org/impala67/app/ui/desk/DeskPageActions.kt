@@ -51,7 +51,6 @@ import org.impala67.app.notes.markdownFileName
 import org.impala67.app.notes.markdownText
 import org.impala67.app.notes.pageTitle
 import org.impala67.app.notes.printPage
-import org.impala67.app.notes.printableHtml
 import org.impala67.app.notes.writeText
 import org.impala67.app.ui.shell.PageRoute
 import org.impala67.app.ui.shell.ShellNav
@@ -107,15 +106,16 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
 
     fun exportPdf() {
         scope.launch {
-            val d = store.write { it.page(pageId) } ?: return@launch
-            if (d.summary.kind == PageKind.HEFT) return@launch later("PDF-Export für Hefte")
-            val heading = listOf(d.summary.icon, d.summary.title).filter { it.isNotBlank() }.joinToString(" ")
-            printPage(context, d.summary.title, printableHtml(heading, d.content))
+            editor.flushAndWait()
+            val page = store.write { it.page(pageId) }?.summary ?: return@launch
+            if (page.kind == PageKind.HEFT) return@launch later("PDF-Export für Hefte")
+            printPage(context, store, pageId, page.title.ifBlank { "Unbenannt" })
         }
     }
 
     fun exportMarkdown() {
         scope.launch {
+            editor.flushAndWait()
             val d = store.write { it.page(pageId) } ?: return@launch
             pendingMarkdown = markdownText(d.summary.title, d.content)
             saveMarkdown.launch(markdownFileName(d.summary.title))

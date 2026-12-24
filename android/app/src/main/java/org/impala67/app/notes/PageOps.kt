@@ -2,10 +2,6 @@ package org.impala67.app.notes
 
 import android.content.Context
 import android.net.Uri
-import android.print.PrintAttributes
-import android.print.PrintManager
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.impala67.app.core.ImpalaStore
@@ -49,33 +45,6 @@ fun moveTargets(core: ImpalaCore, pageId: String): List<MoveTarget> {
         walk(null, ws.id, 1)
     }
     return out
-}
-
-/** Druckbares HTML mit Absätzen (Leerzeilen trennen, Zeilenumbrüche bleiben). Kein Markdown-Rendering. */
-fun printableHtml(heading: String, content: String): String {
-    fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
-    val paragraphs = content.split(Regex("\n\\s*\n")).filter { it.isNotBlank() }
-        .joinToString("") { "<p>${esc(it.trim()).replace("\n", "<br>")}</p>" }
-    return "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>" +
-        "body{font:15px/1.6 sans-serif;color:#111;margin:24px}p{margin:0 0 12px}" +
-        "</style></head><body><h1>${esc(heading)}</h1>$paragraphs</body></html>"
-}
-
-/** Ladende Druckansicht: Ohne diesen Verweis darf der Speicherbereiniger sie vor `onPageFinished` abräumen. */
-private var printing: WebView? = null
-
-/** Druckdialog des Systems für [html]; die unsichtbare WebView lädt es und druckt, sobald sie fertig ist. */
-fun printPage(context: Context, jobName: String, html: String) {
-    val web = WebView(context)
-    web.webViewClient = object : WebViewClient() {
-        override fun onPageFinished(view: WebView, url: String?) {
-            if (printing === view) printing = null
-            val manager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
-            manager.print(jobName, view.createPrintDocumentAdapter(jobName), PrintAttributes.Builder().build())
-        }
-    }
-    printing = web
-    web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
 }
 
 /** Schreibt [text] (UTF-8) in eine vom Nutzer gewählte Datei (Storage Access Framework). */

@@ -1,7 +1,6 @@
 "use strict";
 
 import { DB } from "./db.js";
-import { U } from "./util.js";
 import { CORE } from "./rust-core.js";
 
 // Gemeinsame Medienauflösung für Markdown-ZIP und Druck/PDF. Lokale Editor-
@@ -56,13 +55,4 @@ export async function loadExportAsset(id, preferredName) {
 	return { id, name, mime, data: new Uint8Array(buf) };
 }
 
-export async function inlineLocalImages(markdown) {
-	const hrefs = new Map();
-	for (const ref of mediaReferences(markdown).filter((item) => item.kind === "image")) {
-		const asset = await loadExportAsset(ref.id, ref.name);
-		if (asset) hrefs.set(ref.id, `data:${asset.mime};base64,${U.bufToB64(asset.data.buffer)}`);
-	}
-	return rewriteMediaReferences(markdown, hrefs);
-}
-
-export const EXPORT_MEDIA = { safeExportName, mediaReferences, rewriteMediaReferences, loadExportAsset, inlineLocalImages };
+export const EXPORT_MEDIA = { safeExportName, mediaReferences, rewriteMediaReferences, loadExportAsset };

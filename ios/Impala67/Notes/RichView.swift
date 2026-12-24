@@ -108,6 +108,10 @@ private let katexCSS = #"<link rel="stylesheet" href="https://cdn.jsdelivr.net/n
 private let katexJS = #"<script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous"></script>"#
 private let mermaidJS = #"<script src="https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js" integrity="sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2" crossorigin="anonymous"></script>"#
 
+/// Kopfzeilen, die KaTeX bzw. Mermaid laden (auch für das PDF).
+let katexHead = katexCSS + katexJS
+let mermaidHead = mermaidJS
+
 private func cssColor(_ c: Color, dark: Bool) -> String {
     let ui = UIColor(c).resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
     var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
@@ -138,7 +142,7 @@ private func richHTML(_ kind: RichKind, _ source: String, dark: Bool) -> String 
     var head = "", outCSS = "", render = ""
     switch kind {
     case .math:
-        head = katexCSS + katexJS
+        head = katexHead
         outCSS = "#out { padding: 6px 0; text-align: center; overflow-x: auto; } .katex { font-size: 1.15em; }"
         render = """
         if (!window.katex) return fail("Formel braucht einmal Internet zum Laden.");
@@ -147,7 +151,7 @@ private func richHTML(_ kind: RichKind, _ source: String, dark: Bool) -> String 
         catch (e) { fail("Formel-Fehler: " + e.message); }
         """
     case .inline(let size, let weight, let lineHeight):
-        head = katexCSS + katexJS
+        head = katexHead
         let colors = ["gray", "red", "orange", "yellow", "green", "blue", "purple", "pink"].map { n in
             ".c-\(n){color:\(cssColor(noteColor(n), dark: dark))}.bg-\(n){background:\(cssColor(noteColor(n).opacity(0.28), dark: dark))}"
         }.joined()
@@ -164,7 +168,7 @@ private func richHTML(_ kind: RichKind, _ source: String, dark: Bool) -> String 
         done();
         """
     case .mermaid:
-        head = mermaidJS
+        head = mermaidHead
         render = """
         if (!SRC.trim()) return fail("Leeres Diagramm");
         if (!window.mermaid) return fail("Diagramm braucht einmal Internet zum Laden.");

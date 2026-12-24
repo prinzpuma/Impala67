@@ -4527,6 +4527,14 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func pagePathLabel(pageId: String)  -> String
     
     /**
+     * Notiz als druckbares HTML-Dokument (PDF-Export) mit Formeln, Diagrammen und Bildern; `None` ohne Seite.
+     * Bilder lädt es von `media_base` + ID (prozentkodiert), `math_head`/`diagram_head` sind die Kopfzeilen für
+     * KaTeX und Mermaid. Wann gedruckt werden kann, meldet es über `Impala.ready()` (Android) bzw. den
+     * Nachrichtenkanal `ready` (iPad).
+     */
+    func pagePrintHtml(id: String, mediaBase: String, mathHead: String, diagramHead: String)  -> String?
+    
+    /**
      * Eigenschaften (`props`) einer Seite als Text.
      */
     func pageProps(id: String)  -> [String: String]
@@ -6810,6 +6818,23 @@ open func pagePathLabel(pageId: String) -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_page_path_label(self.uniffiClonePointer(),
         FfiConverterString.lower(pageId),$0
+    )
+})
+}
+    
+    /**
+     * Notiz als druckbares HTML-Dokument (PDF-Export) mit Formeln, Diagrammen und Bildern; `None` ohne Seite.
+     * Bilder lädt es von `media_base` + ID (prozentkodiert), `math_head`/`diagram_head` sind die Kopfzeilen für
+     * KaTeX und Mermaid. Wann gedruckt werden kann, meldet es über `Impala.ready()` (Android) bzw. den
+     * Nachrichtenkanal `ready` (iPad).
+     */
+open func pagePrintHtml(id: String, mediaBase: String, mathHead: String, diagramHead: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_page_print_html(self.uniffiClonePointer(),
+        FfiConverterString.lower(id),
+        FfiConverterString.lower(mediaBase),
+        FfiConverterString.lower(mathHead),
+        FfiConverterString.lower(diagramHead),$0
     )
 })
 }
@@ -35008,6 +35033,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_page_path_label() != 56669) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_page_print_html() != 23695) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_page_props() != 52506) {

@@ -1757,6 +1757,11 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_page_map(void*_Nonnull ptr, Ru
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_page_path_label(void*_Nonnull ptr, RustBuffer page_id, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_PAGE_PRINT_HTML
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_PAGE_PRINT_HTML
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_page_print_html(void*_Nonnull ptr, RustBuffer id, RustBuffer media_base, RustBuffer math_head, RustBuffer diagram_head, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_PAGE_PROPS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_PAGE_PROPS
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_page_props(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
@@ -5139,6 +5144,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_page_map(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_PAGE_PATH_LABEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_PAGE_PATH_LABEL
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_page_path_label(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_PAGE_PRINT_HTML
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_PAGE_PRINT_HTML
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_page_print_html(void
     
 );
 #endif

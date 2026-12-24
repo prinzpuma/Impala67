@@ -11,6 +11,7 @@ mod js;
 mod mime;
 mod ops;
 mod parse;
+mod print;
 mod serialize;
 mod session;
 mod slash;
@@ -23,6 +24,7 @@ pub use inline::{INLINE_COLORS, InlineKind, InlineRun, InlineStyle, inline_runs,
 pub use mime::mime_from_name;
 pub use ops::*;
 pub use parse::parse;
+pub use print::{PrintOptions, print_document};
 pub use serialize::{serialize, serialize_block};
 pub use session::{Edit, EditSession, HISTORY_LIMIT, Patch, TYPING_PAUSE_MS};
 pub use slash::{EditorTrigger, SLASH_COMMANDS, SlashCommand, editor_trigger, slash_commands};

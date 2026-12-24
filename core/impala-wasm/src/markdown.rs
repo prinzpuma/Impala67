@@ -92,6 +92,29 @@ pub fn mime_from_name(name: &str) -> String {
     impala_markdown::mime_from_name(name).unwrap_or_default().to_owned()
 }
 
+/// Notiz als druckbares HTML-Dokument. `heft_title(id)` liefert den Titel eines eingebetteten Hefts;
+/// gespeicherte Bilder tragen nur `data-media="<ID>"`.
+#[wasm_bindgen(js_name = pagePrintHtml)]
+pub fn page_print_html(
+    icon: &str,
+    title: &str,
+    content: &str,
+    math_head: &str,
+    diagram_head: &str,
+    heft_title: &Function,
+) -> String {
+    let heft = |id: &str| heft_title.call1(&JsValue::NULL, &id.into()).ok().and_then(|v| v.as_string());
+    let heading = impala_model::icon::plain_heading(icon, title);
+    let options = impala_markdown::PrintOptions {
+        heading: &heading,
+        media_base: None,
+        math_head,
+        diagram_head,
+        heft_title: &heft,
+    };
+    impala_markdown::print_document(content, &options)
+}
+
 /// Klartext eines Blocks.
 #[wasm_bindgen(js_name = mdPlainText)]
 pub fn plain_text(block: &JsValue) -> Result<String, JsError> {

@@ -39,7 +39,7 @@
 		{ "id": "ki.cover-bild", "bereich": "lernen", "titel": "KI/MCP: set_cover mit image (Motiv) sucht und speichert ein Wikipedia-Bild – Agent im Kern (ToolExecutor::cover_image), MCP der PWA über tools.js setCoverImage, iPad über run_mcp_tool", "pwa": ["tools.js"] },
 		{ "id": "editor.vorlesungsuebersicht", "bereich": "editor", "titel": "Seitenmenü: Vorlesungsübersicht", "android": "❌", "ios": "prüfen" },
 		{ "id": "editor.karten-aus-markierungen", "bereich": "editor", "titel": "Seitenmenü: „Karten aus Markierungen“", "android": "❌", "ios": "prüfen" },
-		{ "id": "editor.teilen-pdf", "bereich": "editor", "titel": "Teilen / PDF-Druck mit Markdown, Formeln, Bildern", "pwa": ["export-media.js"], "android": "🟡 nur Klartext", "ios": "prüfen" },
+		{ "id": "editor.teilen-pdf", "bereich": "editor", "titel": "Teilen / PDF-Druck mit Markdown, Formeln, Diagrammen, Bildern (Dokument im Kern: impala_markdown::print)", "pwa": ["page-print.js"] },
 		{ "id": "editor.bloecke-ziehen", "bereich": "editor", "titel": "Blöcke ziehen (⋮⋮), mit Maus über Grenzen markieren, Dateien droppen", "android": "❌", "ios": "🟡" },
 		{ "id": "editor.blockfarbe", "bereich": "editor", "titel": "Blockfarbe (Bedienung), Farbe wiederholen ⇧⌘H", "android": "❌", "ios": "🟡" },
 		{ "id": "editor.live-kuerzel", "bereich": "editor", "titel": "Live-Kürzel `---`, ` ```sprache `, `$$`" },

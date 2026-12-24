@@ -1876,6 +1876,8 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2552,6 +2554,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_page_history(
 fun uniffi_impala_ffi_checksum_method_impalacore_page_map(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_page_path_label(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_page_print_html(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_page_props(
 ): Short
@@ -3299,6 +3303,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_page_history(`ptr`: Pointer,`id`: Rus
 fun uniffi_impala_ffi_fn_method_impalacore_page_map(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_page_path_label(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_page_print_html(`ptr`: Pointer,`id`: RustBuffer.ByValue,`mediaBase`: RustBuffer.ByValue,`mathHead`: RustBuffer.ByValue,`diagramHead`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_page_props(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -4859,6 +4865,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_page_path_label() != 56669.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_page_print_html() != 23695.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_page_props() != 52506.toShort()) {
@@ -10988,6 +10997,14 @@ public interface ImpalaCoreInterface {
     fun `pagePathLabel`(`pageId`: kotlin.String): kotlin.String
     
     /**
+     * Notiz als druckbares HTML-Dokument (PDF-Export) mit Formeln, Diagrammen und Bildern; `None` ohne Seite.
+     * Bilder lädt es von `media_base` + ID (prozentkodiert), `math_head`/`diagram_head` sind die Kopfzeilen für
+     * KaTeX und Mermaid. Wann gedruckt werden kann, meldet es über `Impala.ready()` (Android) bzw. den
+     * Nachrichtenkanal `ready` (iPad).
+     */
+    fun `pagePrintHtml`(`id`: kotlin.String, `mediaBase`: kotlin.String, `mathHead`: kotlin.String, `diagramHead`: kotlin.String): kotlin.String?
+    
+    /**
      * Eigenschaften (`props`) einer Seite als Text.
      */
     fun `pageProps`(`id`: kotlin.String): Map<kotlin.String, kotlin.String>
@@ -13861,6 +13878,24 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_page_path_label(
         it, FfiConverterString.lower(`pageId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Notiz als druckbares HTML-Dokument (PDF-Export) mit Formeln, Diagrammen und Bildern; `None` ohne Seite.
+     * Bilder lädt es von `media_base` + ID (prozentkodiert), `math_head`/`diagram_head` sind die Kopfzeilen für
+     * KaTeX und Mermaid. Wann gedruckt werden kann, meldet es über `Impala.ready()` (Android) bzw. den
+     * Nachrichtenkanal `ready` (iPad).
+     */override fun `pagePrintHtml`(`id`: kotlin.String, `mediaBase`: kotlin.String, `mathHead`: kotlin.String, `diagramHead`: kotlin.String): kotlin.String? {
+            return FfiConverterOptionalString.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_page_print_html(
+        it, FfiConverterString.lower(`id`),FfiConverterString.lower(`mediaBase`),FfiConverterString.lower(`mathHead`),FfiConverterString.lower(`diagramHead`),_status)
 }
     }
     )

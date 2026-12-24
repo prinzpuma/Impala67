@@ -1,0 +1,39 @@
+@page { margin: 16mm }
+* { box-sizing: border-box }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; -webkit-text-size-adjust: 100% }
+body { margin: 0; color: #111; background: #fff; font: 15px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif; overflow-wrap: break-word }
+@media screen { body { width: 630px; margin: 32px auto } }
+h1, h2, h3 { line-height: 1.3; margin: 1.1em 0 .35em; break-after: avoid }
+h1 { font-size: 26px } h2 { font-size: 21px } h3 { font-size: 17.5px }
+h1.title { font-size: 30px; margin: 0 0 .5em }
+p { margin: 0 0 .55em; min-height: 1em }
+hr { border: 0; border-top: 1px solid #ccc; margin: 16px 0 }
+a, .link { color: #2563a8; text-decoration: underline }
+mark, .hl { border-radius: 2px }
+code { font: .9em/1.5 ui-monospace, Menlo, Consolas, "Roboto Mono", monospace; background: #f1f1f1; border-radius: 3px; padding: 0 3px }
+pre { font: 12.5px/1.55 ui-monospace, Menlo, Consolas, "Roboto Mono", monospace; background: #f5f5f5; border-radius: 6px; padding: 10px 12px; margin: 8px 0; white-space: pre-wrap; overflow-wrap: anywhere }
+blockquote { margin: 8px 0; padding: 2px 0 2px 12px; border-left: 3px solid #bbb; color: #444 }
+.li { display: flex; gap: 8px; margin: 2px 0 }
+.li > .m { flex: none; min-width: 18px; text-align: right }
+.li > .t { flex: 1; min-width: 0 }
+.li.done > .t { color: #666; text-decoration: line-through }
+.box { display: inline-block; width: 13px; height: 13px; border: 1.5px solid #666; border-radius: 3px; vertical-align: -1px; font: bold 11px/10px sans-serif; text-align: center }
+table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 14px }
+th, td { border: 1px solid #ccc; padding: 6px 9px; text-align: left; vertical-align: top }
+th { background: #f0f2f5 }
+tr, figure, .tex, .diagram, .file { break-inside: avoid }
+figure { margin: 10px 0 }
+img, svg { max-width: 100% }
+figure img { display: block; max-height: 230mm }
+figcaption { font-size: 12.5px; color: #666; padding-top: 4px }
+.tex { margin: 12px 0; text-align: center }
+.diagram { margin: 10px 0; text-align: center }
+.diagram-source { font: 12.5px/1.55 monospace; white-space: pre-wrap; margin: 10px 0 }
+.callout { border-radius: 8px; padding: 10px 14px; margin: 10px 0 }
+.callout > :last-child, .body > :last-child, .col > :last-child { margin-bottom: 0 }
+.toggle { margin: 8px 0 }
+.toggle > .sum { font-weight: 600; break-after: avoid }
+.toggle > .body { padding-left: 16px }
+.cols { display: flex; gap: 20px; margin: 8px 0 }
+.col { flex: 1; min-width: 0 }
+.file { border: 1px solid #ccc; border-radius: 6px; padding: 7px 11px; margin: 8px 0; color: #444 }
