@@ -11,6 +11,7 @@ import { hitBox, strokeBounds } from "./heft-geometry.js";
 import { drawLassoSelection } from "./heft-lasso.js";
 import { drawShapeHandles, selectedShape } from "./heft-shape.js";
 import { drawStroke } from "./heft-stroke-draw.js";
+import { drawLassoGesture } from "./heft-lasso-layer.js";
 import { createInkRenderer } from "./heft-ink-render.js";
 
 export function createHeftPaint(st, fx) {
@@ -169,7 +170,8 @@ export function createHeftPaint(st, fx) {
 	const outside = (b, r) => b && (b.maxX < r.x || b.minX > r.x + r.w || b.maxY < r.y || b.minY > r.y + r.h);
 	function renderPageTo(x, pg, pi, tileRect = null, imgOf = imgEl) {
 		renderPageUnder(x, pg, imgOf);
-		(pg.strokes || []).forEach((s) => {
+		const live = st.drawing && st.drawing.pageIdx === pi && (x.canvas === st.canvases[pi] || x.canvas === st.detailCanvases[pi]);
+		if (!live || !drawLassoGesture(x, pg.strokes || [], st.drawing)) (pg.strokes || []).forEach((s) => {
 			if (tileRect && outside(s.bbox || strokeBounds(s), tileRect)) return;
 			drawStroke(x, s);
 		});

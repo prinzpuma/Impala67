@@ -184,9 +184,15 @@ export function inlineMarkdown(node) {
 	if (!node) return "";
 	if (node.nodeType === 3 || (typeof Node !== "undefined" && node.nodeType === Node.TEXT_NODE)) return node.nodeValue || "";
 	if (node.nodeType !== 1 && (typeof Node !== "undefined" && node.nodeType !== Node.ELEMENT_NODE)) return "";
-	if (node.dataset && node.dataset.md) return node.dataset.md; // Formel-Chip
 	const t = (node.tagName || "").toLowerCase();
-	const inner = [...(node.childNodes || [])].map(inlineMarkdown).join("");
+	if (node.dataset && node.dataset.md && t !== "a") return node.dataset.md; // Formel-Chip
+	const inner = childrenMarkdown(node);
+	// Wiki-Link: Sein Text ist bearbeitbar. Was darin getippt oder gelöscht wurde, gilt; ein anderer Titel
+	// bleibt [[…]] und wird beim nächsten Zeichnen Link oder Text.
+	if (t === "a" && node.dataset?.md) {
+		const title = inner.replace(INVISIBLES_RE, "");
+		return title ? "[[" + title + "]]" : "";
+	}
 	if (t === "br") return "\n";
 	// Leere Formatierung (z. B. beim Teilen am Feldende abgeschnittenes <strong></strong>) ist kein
 	// Text: Sonst stünde im nächsten Block „****“.
@@ -206,8 +212,28 @@ export function inlineMarkdown(node) {
 		if (m) return "{bg-" + m[1] + "}" + inner + "{/}";
 		return inner;
 	}
-	if (t === "div" || t === "p") return inner + "\n";
 	return inner;
+}
+
+const isLineBox = (node) => /^(div|p)$/i.test(node.tagName || "");
+// Beim Einfügen mehrerer Zeilen macht der Browser aus der ersten Text, aus jeder weiteren ein <div>:
+// Der Umbruch gehört deshalb VOR das <div>. Ein <br> an dessen Ende bzw. direkt davor ist nur Füllung.
+function childrenMarkdown(node) {
+	let out = "", any = false, afterBox = false, afterBr = false;
+	for (const ch of node.childNodes || []) {
+		const md = inlineMarkdown(ch);
+		if (isLineBox(ch)) {
+			if (any && !afterBr) out += "\n";
+			out += md.replace(/\n$/, "");
+			any = afterBox = true; afterBr = false;
+			continue;
+		}
+		if (!md) continue;
+		if (afterBox) out += "\n";
+		out += md;
+		any = true; afterBox = false; afterBr = (ch.tagName || "").toLowerCase() === "br";
+	}
+	return out;
 }
 
 // Unsichtbare Steuerzeichen (Zero-Width-Space, -Joiner, BOM) entfernen — bewusst
@@ -216,7 +242,7 @@ export const INVISIBLES_RE = new RegExp("[" + String.fromCharCode(8203) + String
 
 export function mdFromEditable(el) {
 	if (!el) return "";
-	return [...(el.childNodes || [])].map(inlineMarkdown).join("").replace(INVISIBLES_RE, "").replace(/\n+$/, "");
+	return childrenMarkdown(el).replace(INVISIBLES_RE, "").replace(/\n+$/, "");
 }
 
 // Feldinhalt am Caret in zwei Markdown-Hälften teilen. Der Schnitt läuft über
@@ -295,7 +321,7 @@ export function visibleLength(node) {
 }
 
 // Liegt vor (dir < 0) bzw. hinter (dir > 0) dem Caret im Feld ein nicht editierbarer Chip
-// (Formel)? caretInfo().offset zählt ihn nicht mit – „Offset 0“ heißt dann nicht Blockanfang.
+// (Formel) oder ein Zeilenumbruch? caretInfo().offset zählt ihn nicht mit – „Offset 0“ heißt dann nicht Blockanfang.
 export function chipBeside(field, dir) {
 	const sel = typeof window !== "undefined" ? window.getSelection() : null;
 	if (!sel?.rangeCount || !field?.contains?.(sel.anchorNode)) return false;
@@ -304,7 +330,10 @@ export function chipBeside(field, dir) {
 	part.selectNodeContents(field);
 	if (dir < 0) part.setEnd(r.startContainer, r.startOffset);
 	else part.setStart(r.endContainer, r.endOffset);
-	return !!part.cloneContents().querySelector?.('[contenteditable="false"]');
+	const rest = part.cloneContents();
+	if (rest.querySelector?.('[contenteditable="false"]')) return true;
+	// Zeilenumbrüche zählt der Offset auch nicht mit. Dahinter ist ein einzelnes <br> nur Füllung.
+	return (rest.querySelectorAll?.("br").length || 0) > (dir < 0 ? 0 : 1);
 }
 
 export function caretInfo(hostEl) {

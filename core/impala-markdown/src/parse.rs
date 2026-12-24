@@ -60,14 +60,8 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
                 "" => "text",
                 l => l,
             };
-            i += 1;
-            let start = i;
-            let closes = |fence: &str| (start..lines.len()).find(|&k| lines[k].starts_with(fence));
-            let end = match ticks {
-                3 => closes(FENCE),
-                _ => closes(&"`".repeat(ticks)).or_else(|| closes(FENCE)),
-            }
-            .unwrap_or(lines.len());
+            let start = i + 1;
+            let end = fence_end(lines, i).unwrap_or(lines.len());
             let text = lines[start..end].join("\n");
             i = end + 1;
             push(BlockKind::Code { language: language.to_owned(), text }, uid(), &mut pending);
@@ -119,6 +113,12 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
             i += 1;
             while i < lines.len() && depth > 0 {
                 let l = lines[i];
+                // Code im Inneren als Ganzes übernehmen: Ein `</details>` oder `:::end` darin ist Text.
+                if let Some(end) = fence_end(lines, i).filter(|&e| trim(lines[e]).bytes().all(|b| b == b'`')) {
+                    buf.extend_from_slice(&lines[i..=end]);
+                    i = end + 1;
+                    continue;
+                }
                 if prefix_word(l, ":::columns", false).is_some() {
                     depth += 1;
                 }
@@ -157,6 +157,12 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
             i += 1;
             while i < lines.len() && depth > 0 {
                 let l = lines[i];
+                // Code im Inneren als Ganzes übernehmen: Ein `</details>` oder `:::end` darin ist Text.
+                if let Some(end) = fence_end(lines, i).filter(|&e| trim(lines[e]).bytes().all(|b| b == b'`')) {
+                    buf.extend_from_slice(&lines[i..=end]);
+                    i = end + 1;
+                    continue;
+                }
                 let t = trim(l);
                 if prefix_word(t, "<details", true).is_some() {
                     depth += 1;
@@ -312,6 +318,17 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
         push(BlockKind::Paragraph { text }, uid(), &mut pending);
     }
     out
+}
+
+/// Beginnt in Zeile `at` ein Code-Zaun: Zeile, die ihn schließt (fehlt sie: `None`).
+fn fence_end(lines: &[&str], at: usize) -> Option<usize> {
+    let line = lines[at].strip_prefix(FENCE)?;
+    let ticks = FENCE.len() + line.len() - line.trim_start_matches('`').len();
+    let closes = |fence: &str| (at + 1..lines.len()).find(|&k| lines[k].starts_with(fence));
+    match ticks {
+        3 => closes(FENCE),
+        _ => closes(&"`".repeat(ticks)).or_else(|| closes(FENCE)),
+    }
 }
 
 // --- Geschützte Zeilen -------------------------------------------------------------------------

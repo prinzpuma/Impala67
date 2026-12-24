@@ -135,6 +135,15 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
                 pending += pieces
             },
             onDone = { net -> vm.commitErase(heftPageId, net) },
+            onCancel = { before, net ->
+                val pieces = net.added.mapTo(HashSet()) { it.id }
+                val back = net.removed.toHashSet()
+                pieceRoots.keys.removeAll(pieces)
+                pending.removeAll { it.id in pieces }
+                // Schon gespeicherte Striche blendet `erased` wieder ein, noch nicht gezeichnete kommen zurück in die Vorschau.
+                pending += before.filter { it.id in back }
+                erased = erased - back
+            },
         )
     }
 
@@ -156,6 +165,7 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
             override fun writing(on: Boolean) = vm.setWriting(on)
             override fun eraseMove(x: Float, y: Float) { ring = Offset(x, y); tracker.move(x, y) }
             override fun eraseEnd() { ring = null; tracker.end() }
+            override fun eraseCancel() { ring = null; tracker.cancel() }
             override fun eraseHover(x: Float, y: Float) { ring = Offset(x, y) }
             override fun eraseHoverEnd() { ring = null }
             override val lasso = gesture

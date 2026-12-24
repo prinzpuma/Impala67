@@ -177,10 +177,14 @@ struct HeftCanvas: UIViewRepresentable {
         var batchRemove: [String: [String]] = [:]
         /// Strich-IDs, die gerade über `flush()` auf `writer` geschrieben werden (dürfen bei einem älteren `load()` bleiben).
         var flushingIds: [String: Set<String>] = [:]
+        /// Entfernte Strich-IDs auf dem Weg in den Kern (ein älteres `load()` darf sie nicht zurückbringen).
+        var flushingRemoved: [String: Set<String>] = [:]
         var flushTask: Task<Void, Never>?
         static let flushDelay: Duration = .milliseconds(350)
         /// Laufende präzise Radier-Geste (`HeftCanvasErase.swift`).
         var eraseRun: EraseRun?
+        /// Während der Radier-Geste kam ein neuer Stand ihrer Seite: danach neu laden.
+        var reloadAfterErase = false
         /// Kern-Schreiben und -Lesen in fester Reihenfolge im Hintergrund.
         let writer = DispatchQueue(label: "impala.heft.write", qos: .userInitiated)
         var resignObserver: NSObjectProtocol?
@@ -289,6 +293,7 @@ struct HeftCanvas: UIViewRepresentable {
             eraser.onBegin = { [weak self] p in self?.eraseBegan(p) }
             eraser.onMove = { [weak self] p in self?.eraseMoved(p) }
             eraser.onEnd = { [weak self] in self?.eraseEnded() }
+            eraser.onCancel = { [weak self] in self?.eraseCancelled() }
             textTap.addTarget(self, action: #selector(textTapped(_:)))
             textTap.isEnabled = false
             canvas.addGestureRecognizer(textTap)
