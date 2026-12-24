@@ -736,6 +736,14 @@ impl State {
                 c.set("deck", s(&format!("{to}{}", &deck[from.len()..])));
             }
         }
+        // Eigene Optionen (Tageslimits, Leech) hängen am Namen und gingen sonst verloren.
+        if let Some(conf) = self.settings.deck_conf.as_mut() {
+            let own: Vec<String> = conf.keys().filter(|k| deck_in_tree(k, from)).cloned().collect();
+            let moved: Vec<_> = own.iter().filter_map(|k| conf.remove(k).map(|v| (k, v))).collect();
+            for (k, v) in moved {
+                conf.insert(format!("{to}{}", &k[from.len()..]), v);
+            }
+        }
     }
 
     fn duplicate_deck(&mut self, ev: &LogEvent, from: &str) {
