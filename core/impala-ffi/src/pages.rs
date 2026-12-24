@@ -1,6 +1,9 @@
 //! Seiten über das Anlegen/Ändern hinaus: Verschieben, Archiv, Papierkorb, endgültig löschen,
 //! Rückverweise, Verlauf, Workspaces und Einstellungen – mit denselben Events wie die PWA.
 
+use std::collections::HashSet;
+
+use aho_corasick::AhoCorasick;
 use impala_model::command::{NewWorkspace, PageCommand, SettingsCommand};
 use impala_model::query::{page_history, sort_key_of};
 use impala_model::{LogEvent, Page};
@@ -171,25 +174,35 @@ impl ImpalaCore {
         let inner = self.read();
         let state = inner.model.state();
         let pages = state.active_pages();
-        let lower: Vec<String> = pages.iter().map(|p| p.content().to_lowercase()).collect();
-        let mut out = Vec::new();
-        for target in &pages {
-            let title = target.title();
-            if !impala_markdown::has_backlinks(title) {
-                continue;
-            }
-            let t = title.to_lowercase();
-            for (i, src) in pages.iter().enumerate() {
-                if src.id() != target.id() && lower[i].contains(&t) {
-                    out.push(PageLink { from: src.id().to_owned(), to: target.id().to_owned(), child: false });
+        let targets: Vec<usize> = (0..pages.len()).filter(|&i| impala_markdown::has_backlinks(pages[i].title())).collect();
+        // Alle Titel in einem Durchgang je Text suchen: Jeden Titel einzeln in jedem Text zu suchen dauerte bei
+        // 3000 Seiten rund 3 s. Überlappende Treffer, denn „Tor“ steckt auch in „Rotor“.
+        let Ok(titles) = AhoCorasick::new(targets.iter().map(|&i| pages[i].title().to_lowercase())) else { return Vec::new() };
+        let mut mentions: Vec<Vec<usize>> = vec![Vec::new(); targets.len()];
+        for (i, src) in pages.iter().enumerate() {
+            for hit in titles.find_overlapping_iter(&src.content().to_lowercase()) {
+                let t = hit.pattern().as_usize();
+                if targets[t] != i && mentions[t].last() != Some(&i) {
+                    mentions[t].push(i);
                 }
             }
         }
+        let link = |from: &str, to: &str, child| PageLink { from: from.to_owned(), to: to.to_owned(), child };
+        let mut out = Vec::new();
+        let mut seen: HashSet<(&str, &str)> = HashSet::new();
+        for (t, sources) in mentions.iter().enumerate() {
+            let to = pages[targets[t]].id();
+            for &i in sources {
+                seen.insert((pages[i].id(), to));
+                out.push(link(pages[i].id(), to, false));
+            }
+        }
+        let active: HashSet<&str> = pages.iter().map(|p| p.id()).collect();
         for p in &pages {
-            if let Some(parent) = p.parent().filter(|id| pages.iter().any(|q| q.id() == *id))
-                && !out.iter().any(|l| l.from == parent && l.to == p.id())
+            if let Some(parent) = p.parent().filter(|id| active.contains(id))
+                && !seen.contains(&(parent, p.id()))
             {
-                out.push(PageLink { from: parent.to_owned(), to: p.id().to_owned(), child: true });
+                out.push(link(parent, p.id(), true));
             }
         }
         out
