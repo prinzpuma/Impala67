@@ -21,6 +21,8 @@ async function saveCoverImage(img) {
 	const res = await fetch(img.full, { referrerPolicy: "no-referrer" });
 	if (!res.ok) throw new Error("Status " + res.status);
 	const type = res.headers.get("content-type") || "image/jpeg";
+	// Etwa die Anmeldeseite eines WLANs: kommt mit Status 200, ist aber kein Bild.
+	if (!type.startsWith("image/")) throw new Error("Statt des Bildes kam etwas anderes zurück.");
 	const blobId = "cover:" + U.uid();
 	await DB.putBlob(blobId, await res.arrayBuffer(), { name: img.file, type });
 	return blobId;
@@ -30,9 +32,13 @@ async function saveCoverImage(img) {
 // Formatwahl – das Cover schneidet zu, und ein passendes Format zog sonst weniger treffende Bilder vor.
 export async function coverImageFor(query) {
 	const out = await searchImages(query);
-	const img = out?.images?.[0];
-	if (!img) return { error: out?.error || "Keine Bilder gefunden." };
-	return { blobId: await saveCoverImage(img), image: { file: img.file, source: img.source, credit: img.credit || undefined } };
+	let error = out?.error || "Keine Bilder gefunden.";
+	// Lädt der beste Treffer nicht, tut es auch der nächste (wie bilder::best im Kern).
+	for (const img of (out?.images || []).slice(0, 3)) {
+		try { return { blobId: await saveCoverImage(img), image: { file: img.file, source: img.source, credit: img.credit || undefined } }; }
+		catch (e) { error = String(e?.message || e); }
+	}
+	return { error };
 }
 
 export function coverSearchHtml() {

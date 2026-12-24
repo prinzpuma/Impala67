@@ -66,7 +66,7 @@ enum Raw {
     Amount(String, Option<String>),
 }
 
-/// Zeitangabe nach Genauigkeit (11 = Tag, 10 = Monat, sonst Jahr); vor Christus angehängt.
+/// Zeitangabe nach Genauigkeit (11 = Tag, 10 = Monat, 9 = Jahr, 8 = Jahrzehnt, 7 = Jahrhundert, darunter nur ungefähr); vor Christus angehängt.
 fn date(time: &str, precision: u64) -> String {
     let bc = time.starts_with('-');
     let t = time.trim_start_matches(['+', '-']);
@@ -75,7 +75,10 @@ fn date(time: &str, precision: u64) -> String {
     let s = match precision {
         11.. => format!("{year}-{}", rest.get(..5).unwrap_or("")),
         10 => format!("{year}-{}", rest.get(..2).unwrap_or("")),
-        _ => year.to_owned(),
+        9 => year.to_owned(),
+        8 => format!("{}er Jahre", year.parse::<u64>().unwrap_or(0) / 10 * 10),
+        7 => format!("{}. Jahrhundert", year.parse::<u64>().unwrap_or(0).div_ceil(100)),
+        _ => format!("ca. {year}"),
     };
     if bc { format!("{s} v. Chr.") } else { s }
 }
@@ -260,6 +263,9 @@ mod tests {
     fn datum_genauigkeit_und_fehler() {
         assert_eq!(date("-0500-00-00T00:00:00Z", 9), "500 v. Chr.");
         assert_eq!(date("+1745-02-18T00:00:00Z", 10), "1745-02");
+        assert_eq!(date("+1850-00-00T00:00:00Z", 7), "19. Jahrhundert");
+        assert_eq!(date("+1600-00-00T00:00:00Z", 7), "16. Jahrhundert");
+        assert_eq!(date("+1895-00-00T00:00:00Z", 8), "1890er Jahre");
         let leer = fake(vec![("generator=search", 200, r#"{"batchcomplete":true}"#.into())]);
         assert!(block_on(run(&leer, &json!({ "query": "Xyzzy" })))["error"].as_str().unwrap().contains("Nichts in Wikidata"));
     }

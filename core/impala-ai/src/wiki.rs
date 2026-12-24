@@ -14,6 +14,8 @@ use crate::quellen::{clip, fetch_json, lang_of, query_of, wikimedia_get};
 const INTRO_MAX: usize = 2500;
 /// Länge eines Abschnitts (oder eines Textes ohne Abschnitte).
 const SECTION_MAX: usize = 6000;
+/// Breitere Bilder kommen verkleinert: Originale aus Commons haben oft 10 MB und mehr.
+const IMAGE_WIDTH: u32 = 1280;
 const SEARCH_LIMIT: usize = 5;
 /// So viele Abschnitte bzw. Kapitel stehen höchstens in der Liste.
 const LIST_MAX: usize = 60;
@@ -46,7 +48,7 @@ pub fn search_request(host: &str, query: &str) -> Request {
 pub fn page_request(host: &str, title: &str, books: bool) -> Request {
     let links = if books { "|links&plnamespace=0&pllimit=max" } else { "" };
     wikimedia_get(format!(
-        "{host}/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=extracts|pageimages|info|description{links}&explaintext=1&exsectionformat=wiki&piprop=original&inprop=url&titles={}",
+        "{host}/w/api.php?action=query&format=json&formatversion=2&origin=*&redirects=1&prop=extracts|pageimages|info|description{links}&explaintext=1&exsectionformat=wiki&piprop=original|thumbnail&pithumbsize={IMAGE_WIDTH}&inprop=url&titles={}",
         encode_uri_component(title)
     ))
 }
@@ -135,11 +137,57 @@ fn chapters(page: &Value, title: &str) -> Vec<String> {
         .unwrap_or_default()
 }
 
+/// Formeln lesbar machen: Der Klartext enthält je Formel erst jedes Zeichen auf einer eigenen eingerückten Zeile
+/// (MathML), dann `{\displaystyle …}`. Übrig bleibt `$…$`; sonst füllt eine Formel dutzende Zeilen der Antwort.
+fn formulas(text: &str) -> String {
+    const STARTS: [&str; 3] = ["{\\displaystyle", "{\\textstyle", "{\\scriptstyle"];
+    let mut out = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some((at, start)) = STARTS.iter().filter_map(|s| Some((rest.find(s)?, *s))).min() {
+        let mut depth = 0usize;
+        let end = rest[at..].bytes().enumerate().find_map(|(i, b)| {
+            let escaped = i > 0 && rest.as_bytes()[at + i - 1] == b'\\';
+            match b {
+                b'{' if !escaped => depth += 1,
+                b'}' if !escaped => depth -= 1,
+                _ => {}
+            }
+            (depth == 0).then_some(at + i)
+        });
+        let Some(end) = end else { break };
+        out.push_str(&rest[..at]);
+        // Eingerückte Zeilen davor sind dieselbe Formel als MathML.
+        while let Some(nl) = out.rfind('\n').filter(|&nl| out[nl + 1..].starts_with("  ")) {
+            out.truncate(nl);
+        }
+        out.push('$');
+        out.push_str(rest[at + start.len()..end].trim());
+        out.push('$');
+        rest = &rest[end + 1..];
+        // Die Leerzeile dahinter gehört noch dazu; danach geht der Satz weiter.
+        if let Some((blank, next)) = rest.strip_prefix('\n').and_then(|r| r.split_once('\n'))
+            && !blank.is_empty()
+            && blank.trim().is_empty()
+        {
+            rest = if next.starts_with('\n') { &rest[1 + blank.len()..] } else { next };
+        }
+    }
+    out.push_str(rest);
+    out
+}
+
+/// Bildadresse: das Original, bei sehr breiten Bildern die verkleinerte Fassung.
+fn image_of(page: &Value) -> Option<&str> {
+    let original = page["original"]["source"].as_str();
+    let wide = page["original"]["width"].as_u64().is_some_and(|w| w > u64::from(IMAGE_WIDTH));
+    page["thumbnail"]["source"].as_str().filter(|_| wide || original.is_none()).or(original)
+}
+
 /// Ergebnis fürs Modell aus der Seite (`query.pages[0]`) und dem gewünschten Abschnitt.
 pub fn result(site: &str, page: &Value, others: &[String], section: Option<&str>) -> Value {
     let title = page["title"].as_str().unwrap_or("");
     let url = page["fullurl"].as_str().unwrap_or("");
-    let text = page["extract"].as_str().unwrap_or("");
+    let text = formulas(page["extract"].as_str().unwrap_or(""));
     let lines: Vec<&str> = text.lines().collect();
     let secs = sections(&lines);
     let (source, kind) = if site == "wikibooks" { ("Wikibooks", "url") } else { ("Wikipedia", "wiki") };
@@ -165,7 +213,7 @@ pub fn result(site: &str, page: &Value, others: &[String], section: Option<&str>
     let intro_end = secs.first().map_or(lines.len(), |s| s.start);
     let max = if secs.is_empty() { SECTION_MAX } else { INTRO_MAX };
     let (intro, cut) = clip(&join(&lines[..intro_end]), max);
-    let image = page["original"]["source"].as_str();
+    let image = image_of(page);
     let mut hint = String::new();
     if !secs.is_empty() {
         hint.push_str("Mehr Details: erneut aufrufen mit section = Name aus sections. ");
@@ -309,6 +357,22 @@ mod tests {
         assert!(out["extract"].as_str().unwrap().chars().count() > INTRO_MAX);
         assert!(search_request("https://en.wikipedia.org", "Ohm's law & co").url.ends_with("srsearch=Ohm's%20law%20%26%20co"));
         assert!(page_request("h", "Ohmsches Gesetz", false).url.ends_with("titles=Ohmsches%20Gesetz"));
+    }
+
+    #[test]
+    fn formeln_statt_zeichensalat() {
+        let roh = "Der Widerstand \n  \n    \n      \n        R\n      \n    \n    {\\displaystyle R}\n  \n ist:\n\n  \n    \n      \n        R\n        =\n      \n    \n    {\\displaystyle R={\\frac {U}{I}}}\n  \n\n== Aufbau ==\nText";
+        assert_eq!(formulas(roh), "Der Widerstand $R$ ist:\n$R={\\frac {U}{I}}$\n\n== Aufbau ==\nText");
+        assert_eq!(formulas("offen {\\displaystyle x"), "offen {\\displaystyle x");
+        assert_eq!(formulas("A\n\n  eingerückt ohne Formel"), "A\n\n  eingerückt ohne Formel");
+    }
+
+    #[test]
+    fn breites_bild_verkleinert() {
+        let p = json!({ "original": { "source": "o", "width": 6000 }, "thumbnail": { "source": "t" } });
+        assert_eq!(image_of(&p), Some("t"));
+        let p = json!({ "original": { "source": "o", "width": 800 }, "thumbnail": { "source": "t" } });
+        assert_eq!(image_of(&p), Some("o"));
     }
 
     #[test]
