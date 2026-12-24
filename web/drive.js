@@ -26,6 +26,9 @@ export const DRIVE = (() => {
 	let syncInFlight = null; // nie zwei Syncs parallel (Sidebar-Button + Einstellungen + Auto)
 	let flushMode = false; // pagehide: Uploads mit keepalive absetzen (überleben das Schließen)
 	let accountEmail = LS.getItem("impala67_drive_email") || "";
+	// Konto, zu dem der lokale Drive-Stand (Dateiindex, Wasserstände) gehört; überdauert das Abmelden.
+	const LS_STATE_EMAIL = "impala67_drive_state_email";
+	if (accountEmail && !LS.getItem(LS_STATE_EMAIL)) LS.setItem(LS_STATE_EMAIL, accountEmail);
 	let sessionKnown = !!(LS.getItem("impala67_drive_token") || accountEmail);
 	let authState = DRIVE_AUTH_STATE.DISCONNECTED;
 	let syncUi = { state: "idle", label: "", detail: "" };
@@ -191,7 +194,13 @@ export const DRIVE = (() => {
 				return null;
 			});
 			if (!isCurrentDriveAuthRequest(generation, authGeneration)) throw new Error("Diese Anmeldung wurde bereits verworfen.");
-			if (email) saveAccountEmail(email);
+			if (email) {
+				// Anderes Konto: sonst gälte alles als schon hochgeladen, und dessen Backup bliebe leer.
+				const owner = LS.getItem(LS_STATE_EMAIL);
+				if (owner && owner !== email) await withCore((core) => core.resetState());
+				LS.setItem(LS_STATE_EMAIL, email);
+				saveAccountEmail(email);
+			}
 			setAuthState(DRIVE_AUTH_STATE.CONNECTED, { resetSync: true });
 			return { email: email || accountEmail || null };
 		} catch (error) {
@@ -396,7 +405,11 @@ export const DRIVE = (() => {
 		// [F3] Nie Remote-Events mitten in eine Eingabe spielen (überschrieb offene Seiten).
 		// background/close (force) flushen sofort — der Nutzer schaut dann nicht hin.
 		if (!force && isEditing()) { scheduleAutoSync(reason); return null; }
-		if (syncInFlight) return null; // laufender manueller Sync behält seinen eigenen UI-Flow
+		if (syncInFlight) { // laufender manueller Sync behält seinen eigenen UI-Flow
+			// Die Änderung kam vielleicht nach dem Einlesen: danach erneut sichern.
+			if (reason === "change") syncInFlight.catch(() => {}).then(() => scheduleAutoSync(reason));
+			return null;
+		}
 		try {
 			const result = await sync();
 			autoResultHandler?.(result, reason);

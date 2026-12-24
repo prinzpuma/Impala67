@@ -325,7 +325,7 @@ final class SyncController {
         socket = task
         task.resume()
         task.send(.string(current.wsAuthMessage())) { _ in }
-        if state != .syncing { state = .connected; label = "Verbunden" }
+        if state != .syncing, state != .error { state = .connecting; label = "Verbinde …" }
         pingTask?.cancel()
         pingTask = Task { [weak self, weak task] in
             while !Task.isCancelled {
@@ -347,6 +347,8 @@ final class SyncController {
                 switch result {
                 case .success(.string(let text)):
                     await self.handle(text, current)
+                    // „Verbunden“ erst mit der Antwort des Servers; vorher stand es auch ohne Netz da.
+                    if self.socket === task, self.state == .connecting { self.state = .connected; self.label = "Verbunden" }
                     self.receive(task, current)
                 case .success:
                     self.receive(task, current)

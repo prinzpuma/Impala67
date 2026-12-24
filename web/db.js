@@ -879,6 +879,8 @@ export const DB = (() => {
 	// FIX: Löschungen synchron im onsuccess anstoßen (nach einem await schließt Safari die Transaktion).
 	function clearPages() {
 		ensureOpen();
+		// KEY_LOG_RESET im Kern: Das Drive-Backup darf die Seiten beim Verdichten nicht verlieren.
+		localStorage.setItem("impala67_drive_log_reset", "1");
 		const t = db.transaction(["events", "vecs", "blobs"], "readwrite");
 		const evStore = t.objectStore("events");
 		heftBlobIndexGen++;

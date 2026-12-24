@@ -83,11 +83,13 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import org.impala67.app.settings.DevicePrefs
@@ -335,6 +337,18 @@ private fun DeskSession(store: ImpalaStore, nav: ShellNav, prefs: DevicePrefs) {
             ui.tabs.filter { t -> (t.startsWith(CHAT_TAB) && t.removePrefix(CHAT_TAB) in chats) || t in pages } to ui.activeTabId
         }
         nav.restoreSession(saved, active, startLib)
+        // Wie `closePageTabs` der PWA; nach einem Neuladen (`everything`) zählt, welche Seiten es noch gibt.
+        launch {
+            store.changes.collect { c ->
+                nav.dropPages(
+                    if (!c.everything) c.closedPages.toSet()
+                    else {
+                        val open = nav.tabs.filter { !it.startsWith(CHAT_TAB) }
+                        open.toSet() - withContext(Dispatchers.IO) { store.core.pageSummaries(open) }.map { it.id }.toSet()
+                    },
+                )
+            }
+        }
         snapshotFlow { nav.tabs.toList() to nav.currentTab }
             .debounce(350)
             .distinctUntilChanged()

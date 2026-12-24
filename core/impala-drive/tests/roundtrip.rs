@@ -458,3 +458,34 @@ fn existing_backup_device_finds_cloudflare_key() {
     let cf = r.cloudflare.expect("Cloudflare-Zugang muss gefunden werden");
     assert_eq!((cf.url.as_str(), cf.key.as_str()), ("https://cf.test", "impala-k"));
 }
+
+/// Backup-Modus: Überholte Events hat die lokale Kompaktierung gelöscht. Die eigenen Deltas galten
+/// dadurch als fremd – jeder Durchgang lud alles neu, und verdichtet wurde nie.
+#[test]
+fn backup_mode_compacts_own_deltas_after_local_compaction() {
+    let drive = Arc::new(Mutex::new(Drive::new()));
+    let mut a = device(&drive, 1);
+    a.set_options(DriveOptions { mode: DriveMode::Backup, has_cloudflare: true, ..Default::default() });
+    for i in 0..impala_drive::COMPACT_AFTER_DELTAS {
+        add_event(&mut a, &format!("e{i}"), "pageUpdate", json!({"id": "p", "patch": {"content": i}}));
+        assert!(!sync(&mut a).compacted);
+    }
+    a.store_mut().storage.apply(vec![Write::DeleteEvent(1), Write::DeleteEvent(2)]).unwrap();
+    // Seiten hier gelöscht: Das Backup behält alles.
+    let mark = |v: Option<&str>| Write::SetMeta(impala_drive::state::KEY_LOG_RESET.into(), v.map(Into::into));
+    a.store_mut().storage.apply(vec![mark(Some("1"))]).unwrap();
+    assert!(sync(&mut a).compaction_deferred);
+    a.store_mut().storage.apply(vec![mark(None)]).unwrap();
+    // Aufgeschoben: erst mit weiteren Deltas wieder prüfen.
+    assert!(sync(&mut a).compaction_deferred);
+    for i in 0..10 {
+        add_event(&mut a, &format!("n{i}"), "pageUpdate", json!({"id": "p", "patch": {"content": i}}));
+        sync(&mut a);
+    }
+    let before = drive.lock().unwrap().log.len();
+    let r = sync(&mut a);
+    assert!(r.compacted && !r.compaction_deferred);
+    let d = drive.lock().unwrap();
+    assert!(!d.log[before..].iter().any(|l| l.starts_with("GET /drive/v3/files/")), "eigene Dateien nicht laden");
+    assert!(d.files.iter().all(|f| !f.name.starts_with(DELTA_PREFIX)));
+}
