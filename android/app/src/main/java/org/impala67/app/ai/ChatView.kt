@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.impala67.app.R
+import org.impala67.app.study.LearningInput
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
@@ -173,6 +174,7 @@ fun ChatView(
                 dictation.toggle()
             },
             onInput = { next ->
+                LearningInput.typed()
                 // Langer eingefügter Text wird Anhang „geklebter-text.txt“ (chat-fullscreen.js:480).
                 val inserted = insertedText(input, next)
                 if (inserted != null && isLongPaste(inserted)) ai.attach(pastedText(inserted)) else input = next

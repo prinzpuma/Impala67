@@ -30,6 +30,8 @@ interface PageInputSink {
     fun writing(on: Boolean)
     fun eraseMove(x: Float, y: Float)
     fun eraseEnd()
+    /** Aus dem Radieren mit dem Finger wurde ein Zoom: das eben Radierte zurücknehmen. */
+    fun eraseCancel()
     /** Radierer-Ring im Schweben (S-Pen-Taste oder Radierer über dem Blatt, ohne zu radieren). */
     fun eraseHover(x: Float, y: Float)
     fun eraseHoverEnd()
@@ -312,7 +314,10 @@ class PageInput(
             MotionEvent.ACTION_CANCEL -> {
                 if (pointerId == -1) return false
                 when (mode) {
-                    Mode.ERASE -> sink.eraseEnd()
+                    Mode.ERASE -> {
+                        val i = ev.findPointerIndex(pointerId)
+                        if (i >= 0 && ev.getToolType(i) == MotionEvent.TOOL_TYPE_FINGER) sink.eraseCancel() else sink.eraseEnd()
+                    }
                     Mode.LASSO -> sink.lasso.cancel()
                     Mode.OBJ -> sink.objects.cancel()
                     Mode.INK -> {
@@ -551,6 +556,7 @@ private object NoSink : PageInputSink {
     override fun writing(on: Boolean) = Unit
     override fun eraseMove(x: Float, y: Float) = Unit
     override fun eraseEnd() = Unit
+    override fun eraseCancel() = Unit
     override fun eraseHover(x: Float, y: Float) = Unit
     override fun eraseHoverEnd() = Unit
     override val lasso: LassoGesture get() = error("keine Seite")

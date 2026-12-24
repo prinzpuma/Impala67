@@ -45,7 +45,7 @@ fun AttachmentChip(a: ChatAttachment, onRemove: () -> Unit) {
     val note = when (a) {
         is ChatAttachment.Image -> "wird mitgesendet"
         is ChatAttachment.TextFile -> "${a.content.length} Zeichen · wird als Datei angehängt"
-        is ChatAttachment.Pdf -> "${a.pages} Seiten · wird als PDF-Kontext angehängt" +
+        is ChatAttachment.Pdf -> (if (a.pages > 0) "${a.pages} Seiten · " else "") + "wird als PDF-Kontext angehängt" +
             if (a.content.isBlank()) " (kein Text erkannt)" else ""
     }
     Chip(onRemove, "Anhang entfernen") {

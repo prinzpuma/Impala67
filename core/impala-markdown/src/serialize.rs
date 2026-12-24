@@ -96,7 +96,10 @@ fn or<'a>(s: &'a str, fallback: &'a str) -> &'a str {
 fn write_block(out: &mut String, b: &Block) {
     match &b.kind {
         BlockKind::Paragraph { text } => {
-            color_meta(out, b);
+            // Ein leerer Absatz kommt beim Laden nicht zurück: Seine Farbe ginge auf den nächsten Block über.
+            if !trim(text).is_empty() {
+                color_meta(out, b);
+            }
             paragraph(out, text);
         }
         BlockKind::Other { text, .. } => {
@@ -110,7 +113,8 @@ fn write_block(out: &mut String, b: &Block) {
                 HeadingLevel::H2 => "## ",
                 HeadingLevel::H3 => "### ",
             });
-            out.push_str(text);
+            // Überschriften sind einzeilig: Der Rest käme beim Laden als eigener Block (Absatz, Liste …) zurück.
+            out.push_str(&text.replace('\n', " "));
         }
         BlockKind::List { style, indent, text } => {
             color_meta(out, b);

@@ -40,9 +40,4 @@ enum CardText {
     static func parse(_ raw: String, defaultDeck: String = Deck.standard) -> ParsedCards {
         cardParseCardText(text: raw, defaultDeck: defaultDeck)
     }
-
-    /// Gleiche Karte = gleicher Stapel, gleiche Vorder- und Rückseite (`cardKey`).
-    static func key(_ c: PlainCard) -> String {
-        cardKey(front: c.front, back: c.back, deck: c.deck)
-    }
 }

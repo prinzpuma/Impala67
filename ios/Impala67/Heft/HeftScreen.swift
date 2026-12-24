@@ -267,6 +267,7 @@ struct HeftScreen: View {
         case "after" where !pageIds.isEmpty: UInt32(index + 1)
         default: nil
         }
+        link.coordinator?.settleStrokes()
         guard let id = attempt("heftAddPage", { try store.core.heftAddPage(pageId: pageId, at: at, paper: paper?.rawValue ?? last) }) else { return }
         loadPages()
         link.coordinator?.refreshUndoState()
@@ -283,6 +284,7 @@ struct HeftScreen: View {
 
     private func setPaper(_ paper: HeftPaperKind) {
         guard let id = currentId else { return }
+        link.coordinator?.settleStrokes()
         _ = attempt("heftSetPaper", { try store.core.heftSetPaper(pageId: pageId, heftPageId: id, paper: paper.rawValue) })
         revision += 1
         link.coordinator?.refreshUndoState()
@@ -307,6 +309,7 @@ struct HeftScreen: View {
 
     /// Bild auf die aktuelle Seite; danach ist es ausgewählt (verschieben, skalieren, löschen).
     private func insertImage(_ image: UIImage) {
+        link.coordinator?.settleStrokes()
         guard let id = currentId,
               let imageId = HeftImport.insertImage(core: store.core, pageId: pageId, heftPageId: id, image: image) else { return }
         link.coordinator?.reload()
@@ -339,6 +342,7 @@ struct HeftScreen: View {
     /// Seiten im Hintergrund anlegen (ein großes PDF fror das Heft sonst ein); `work` liefert die letzte neue.
     private func run(_ status: String, _ work: @escaping @Sendable () -> String?) {
         busy = status
+        link.coordinator?.settleStrokes()
         Task {
             let last = await Task.detached(priority: .userInitiated) { work() }.value
             busy = nil

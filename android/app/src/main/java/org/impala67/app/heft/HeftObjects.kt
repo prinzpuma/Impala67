@@ -43,6 +43,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.em
+import org.impala67.app.study.LearningInput
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import uniffi.impala_ffi.HeftImage
@@ -309,7 +310,7 @@ fun HeftTextEditor(vm: HeftViewModel, edit: TextEdit, k: Float) {
     val shape = RoundedCornerShape(Radius.sm)
     BasicTextField(
         value = value,
-        onValueChange = { value = it; vm.updateDraft(it.text) },
+        onValueChange = { LearningInput.typed(); value = it; vm.updateDraft(it.text) },
         modifier = Modifier
             .offset { IntOffset((edit.x * k).roundToInt(), (edit.y * k).roundToInt()) }
             .width(with(density) { max(80f, w * k).toDp() })

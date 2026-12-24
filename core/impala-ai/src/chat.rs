@@ -266,7 +266,8 @@ impl<C: HttpClient> LlmProvider for HttpProvider<C> {
                     if is_tool_schema_error(&e, tools, tool_history) {
                         plans.truncate(i + 1);
                         plans.push(false);
-                        waits[i + 1] = 0;
+                        waits.truncate(i + 1);
+                        waits.push(0);
                     } else if compat {
                         extras = false;
                     }

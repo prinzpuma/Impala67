@@ -33,6 +33,7 @@ use crate::view::StateReads;
 use crate::{CoreError, ImpalaCore, Inner, Shared, guard};
 
 mod ablauf;
+mod abbruch;
 mod assistant;
 mod models;
 mod types;
@@ -144,7 +145,6 @@ fn resolve(inner: &mut Inner, o: &AiOptions) -> Resolved {
 type Boxed<'a, T> = Pin<Box<dyn Future<Output = T> + 'a>>;
 
 pub(crate) trait DynHttp: Send + Sync {
-    fn send<'a>(&'a self, req: &'a Request) -> Boxed<'a, Result<Response, NetError>>;
     fn send_streaming<'a>(
         &'a self,
         req: &'a Request,
@@ -153,10 +153,6 @@ pub(crate) trait DynHttp: Send + Sync {
 }
 
 impl<H: HttpClient + Send + Sync> DynHttp for H {
-    fn send<'a>(&'a self, req: &'a Request) -> Boxed<'a, Result<Response, NetError>> {
-        Box::pin(HttpClient::send(self, req))
-    }
-
     fn send_streaming<'a>(
         &'a self,
         req: &'a Request,
@@ -166,20 +162,10 @@ impl<H: HttpClient + Send + Sync> DynHttp for H {
     }
 }
 
-pub(crate) struct HttpHandle(pub(crate) Arc<dyn DynHttp>);
-
-impl HttpClient for HttpHandle {
-    async fn send(&self, req: &Request) -> Result<Response, NetError> {
-        self.0.send(req).await
-    }
-
-    async fn send_streaming(
-        &self,
-        req: &Request,
-        on_chunk: &mut dyn FnMut(&[u8]) -> bool,
-    ) -> Result<Response, NetError> {
-        self.0.send_streaming(req, on_chunk).await
-    }
+/// Netz eines Laufs: Abbruch und Leerlauf-Grenze siehe [`abbruch`].
+pub(crate) struct HttpHandle {
+    pub(crate) http: Arc<dyn DynHttp>,
+    pub(crate) cancel: CancelToken,
 }
 
 #[cfg(test)]

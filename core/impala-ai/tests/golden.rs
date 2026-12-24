@@ -120,6 +120,25 @@ fn js_exception(label: &str, mut body: Value) -> Value {
             }
         }
     }
+    // Bewusste Abweichung (prompt.rs, cached_summary): Nachrichten hinter der gespeicherten Zusammenfassung,
+    // die nicht mehr in den Verlauf passen, reisen gekürzt mit; in JS fehlten sie ganz.
+    if label == "zusammenfassung/1#0" {
+        let cases = golden("agent.json");
+        let case = cases.as_array().unwrap().iter().find(|c| c["name"] == "zusammenfassung").unwrap();
+        let gap: Vec<String> = case["runs"][1]["chatBefore"].as_array().unwrap()[7..9]
+            .iter()
+            .map(|m| {
+                let who = if m["role"] == "user" { "Nutzer" } else { "KI" };
+                let text = s(&m["content"]).split_whitespace().collect::<Vec<_>>().join(" ");
+                format!("{who}: {}", text.chars().take(600).collect::<String>())
+            })
+            .collect();
+        for m in body["messages"].as_array_mut().unwrap() {
+            if let Some(t) = m["content"].as_str().filter(|t| t.contains("Kurzfassung A")) {
+                m["content"] = Value::from(t.replace("Kurzfassung A", &format!("Kurzfassung A\n\nDanach:\n{}", gap.join("\n"))));
+            }
+        }
+    }
     body
 }
 

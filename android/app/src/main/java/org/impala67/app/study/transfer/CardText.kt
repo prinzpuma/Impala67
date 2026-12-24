@@ -37,7 +37,4 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 
     fun parse(raw: String, defaultDeck: String = "Standard"): ParsedCards =
         uniffi.impala_ffi.cardParseCardText(raw, defaultDeck)
-
-    /** Gleiche Karte = gleicher Stapel, gleiche Vorder- und Rückseite (`cardKey`). */
-    fun key(c: PlainCard): String = uniffi.impala_ffi.cardKey(c.front, c.back, c.deck)
 }

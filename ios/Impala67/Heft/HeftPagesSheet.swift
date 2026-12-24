@@ -243,6 +243,7 @@ struct HeftPagesSheet: View {
         Menu {
             ForEach(HeftPaperKind.allCases) { kind in
                 Button {
+                    writes?.settleStrokes()
                     _ = attempt("heftSetPaper", { try store.core.heftSetPaper(pageId: pageId, heftPageId: id, paper: kind.rawValue) })
                     writes?.refreshUndoState()
                     onChanged()
@@ -305,6 +306,7 @@ struct HeftPagesSheet: View {
     }
 
     private func move(_ id: String, to index: Int) {
+        writes?.settleStrokes()
         _ = attempt("heftMovePage", { try store.core.heftMovePage(pageId: pageId, heftPageId: id, to: UInt32(index)) })
         writes?.refreshUndoState()
         onChanged()

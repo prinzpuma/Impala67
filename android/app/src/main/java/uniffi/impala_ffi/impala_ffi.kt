@@ -2353,8 +2353,6 @@ fun uniffi_impala_ffi_checksum_method_impalacore_empty_card_trash(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_empty_page_trash(
 ): Short
-fun uniffi_impala_ffi_checksum_method_impalacore_existing_card_keys(
-): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_export_grades_markdown(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_export_json(
@@ -2480,6 +2478,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_home_analysis(
 fun uniffi_impala_ffi_checksum_method_impalacore_home_article(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_home_articles(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_import_cards(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_import_json(
 ): Short
@@ -3077,8 +3077,6 @@ fun uniffi_impala_ffi_fn_method_impalacore_empty_card_trash(`ptr`: Pointer,uniff
 ): Long
 fun uniffi_impala_ffi_fn_method_impalacore_empty_page_trash(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
-fun uniffi_impala_ffi_fn_method_impalacore_existing_card_keys(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_export_grades_markdown(`ptr`: Pointer,`todayLabel`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_export_json(`ptr`: Pointer,`includeBlobs`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -3205,6 +3203,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_home_article(`ptr`: Pointer,`id`: Rus
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_home_articles(`ptr`: Pointer,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_import_cards(`ptr`: Pointer,`cards`: RustBuffer.ByValue,`includeDuplicates`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): Long
 fun uniffi_impala_ffi_fn_method_impalacore_import_json(`ptr`: Pointer,`json`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_import_pdf_page(`ptr`: Pointer,`name`: RustBuffer.ByValue,`bytes`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -4568,9 +4568,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_empty_page_trash() != 61975.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_existing_card_keys() != 4883.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_export_grades_markdown() != 18059.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4758,6 +4755,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_home_articles() != 20833.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_import_cards() != 13218.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_import_json() != 63222.toShort()) {
@@ -10152,11 +10152,6 @@ public interface ImpalaCoreInterface {
     fun `emptyPageTrash`(): kotlin.UInt
     
     /**
-     * Bestehende Kartenschlüssel für Duplikaterkennung.
-     */
-    fun `existingCardKeys`(): List<kotlin.String>
-    
-    /**
      * Markdown-Export aller Schulnoten (`today_label` z. B. `"07.11.2026"`).
      */
     fun `exportGradesMarkdown`(`todayLabel`: kotlin.String): kotlin.String
@@ -10480,6 +10475,13 @@ public interface ImpalaCoreInterface {
      * Tagesartikel der Startseite, neueste zuerst (`limit` 0 = alle; die PWA zeigt 30).
      */
     fun `homeArticles`(`limit`: kotlin.UInt): List<HomeArticleInfo>
+    
+    /**
+     * Eingelesene Karten anlegen (`importCards` in extras.js); liefert, wie viele neu sind. Ohne
+     * `include_duplicates` bleibt jede vorhandene oder schon importierte Karte weg. Unter einer Sperre: Je
+     * Karte einzeln angelegt, meldete jede eine Änderung und die App las alle Karten jedes Mal neu.
+     */
+    fun `importCards`(`cards`: List<PlainCard>, `includeDuplicates`: kotlin.Boolean): kotlin.ULong
     
     /**
      * Export der PWA (oder eines anderen Geräts) einspielen; danach ist der Zustand neu geladen.
@@ -11998,21 +12000,6 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Bestehende Kartenschlüssel für Duplikaterkennung.
-     */override fun `existingCardKeys`(): List<kotlin.String> {
-            return FfiConverterSequenceString.lift(
-    callWithPointer {
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_existing_card_keys(
-        it, _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
      * Markdown-Export aller Schulnoten (`today_label` z. B. `"07.11.2026"`).
      */override fun `exportGradesMarkdown`(`todayLabel`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(
@@ -13002,6 +12989,24 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_home_articles(
         it, FfiConverterUInt.lower(`limit`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Eingelesene Karten anlegen (`importCards` in extras.js); liefert, wie viele neu sind. Ohne
+     * `include_duplicates` bleibt jede vorhandene oder schon importierte Karte weg. Unter einer Sperre: Je
+     * Karte einzeln angelegt, meldete jede eine Änderung und die App las alle Karten jedes Mal neu.
+     */
+    @Throws(CoreException::class)override fun `importCards`(`cards`: List<PlainCard>, `includeDuplicates`: kotlin.Boolean): kotlin.ULong {
+            return FfiConverterULong.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_import_cards(
+        it, FfiConverterSequenceTypePlainCard.lower(`cards`),FfiConverterBoolean.lower(`includeDuplicates`),_status)
 }
     }
     )

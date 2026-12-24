@@ -422,19 +422,31 @@ extension NoteModel {
         setTextAt(id, text, max(lineStart, caret - n))
     }
 
-    /// ↑ am Anfang bzw. ↓ am Ende: in den Nachbarblock wechseln – am Rand eines Callouts, Toggles oder
-    /// einer Spalte zum Nachbarn des Containers (vorher blieb der Caret dort stecken).
+    /// ↑ am Anfang bzw. ↓ am Ende: in das nächste Eingabefeld wechseln – über Bilder, Tabellen und Linien
+    /// hinweg, in offene Container hinein und am Rand eines Containers hinaus (vorher blieb der Caret stecken).
     private func focusNeighbor(_ id: String, _ dir: Int) {
         var at = id
         while let (sib, i) = place(at) {
-            if let n = sib[safe: i + dir] {
-                guard n.isEditable else { return }
+            let rest = dir < 0 ? Array(sib[..<i].reversed()) : Array(sib[(i + 1)...])
+            if let n = Self.nextEditable(rest, dir) {
                 activate(n.id, at: dir < 0 ? (n.text as NSString).length : 0)
                 return
             }
             guard let parent = blocks.container(of: at) else { return }
             at = parent.id
         }
+    }
+
+    /// Erstes Eingabefeld in `list` (schon in Laufrichtung sortiert); zugeklappte Toggles zählen nicht.
+    private static func nextEditable(_ list: [MdBlock], _ dir: Int) -> MdBlock? {
+        for b in list {
+            if b.isEditable { return b }
+            if case .toggle(_, false, _) = b.kind { continue }
+            for children in dir < 0 ? b.childLists.reversed() : b.childLists {
+                if let hit = nextEditable(dir < 0 ? children.reversed() : children, dir) { return hit }
+            }
+        }
+        return nil
     }
 
     // MARK: Blockmenü

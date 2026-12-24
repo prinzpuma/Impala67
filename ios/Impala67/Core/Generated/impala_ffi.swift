@@ -3816,11 +3816,6 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func emptyPageTrash() throws  -> UInt32
     
     /**
-     * Bestehende Kartenschlüssel für Duplikaterkennung.
-     */
-    func existingCardKeys()  -> [String]
-    
-    /**
      * Markdown-Export aller Schulnoten (`today_label` z. B. `"07.11.2026"`).
      */
     func exportGradesMarkdown(todayLabel: String)  -> String
@@ -4144,6 +4139,13 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Tagesartikel der Startseite, neueste zuerst (`limit` 0 = alle; die PWA zeigt 30).
      */
     func homeArticles(limit: UInt32)  -> [HomeArticleInfo]
+    
+    /**
+     * Eingelesene Karten anlegen (`importCards` in extras.js); liefert, wie viele neu sind. Ohne
+     * `include_duplicates` bleibt jede vorhandene oder schon importierte Karte weg. Unter einer Sperre: Je
+     * Karte einzeln angelegt, meldete jede eine Änderung und die App las alle Karten jedes Mal neu.
+     */
+    func importCards(cards: [PlainCard], includeDuplicates: Bool) throws  -> UInt64
     
     /**
      * Export der PWA (oder eines anderen Geräts) einspielen; danach ist der Zustand neu geladen.
@@ -5384,16 +5386,6 @@ open func emptyPageTrash()throws  -> UInt32  {
 }
     
     /**
-     * Bestehende Kartenschlüssel für Duplikaterkennung.
-     */
-open func existingCardKeys() -> [String]  {
-    return try!  FfiConverterSequenceString.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_method_impalacore_existing_card_keys(self.uniffiClonePointer(),$0
-    )
-})
-}
-    
-    /**
      * Markdown-Export aller Schulnoten (`today_label` z. B. `"07.11.2026"`).
      */
 open func exportGradesMarkdown(todayLabel: String) -> String  {
@@ -6203,6 +6195,20 @@ open func homeArticles(limit: UInt32) -> [HomeArticleInfo]  {
     return try!  FfiConverterSequenceTypeHomeArticleInfo.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_home_articles(self.uniffiClonePointer(),
         FfiConverterUInt32.lower(limit),$0
+    )
+})
+}
+    
+    /**
+     * Eingelesene Karten anlegen (`importCards` in extras.js); liefert, wie viele neu sind. Ohne
+     * `include_duplicates` bleibt jede vorhandene oder schon importierte Karte weg. Unter einer Sperre: Je
+     * Karte einzeln angelegt, meldete jede eine Änderung und die App las alle Karten jedes Mal neu.
+     */
+open func importCards(cards: [PlainCard], includeDuplicates: Bool)throws  -> UInt64  {
+    return try  FfiConverterUInt64.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_import_cards(self.uniffiClonePointer(),
+        FfiConverterSequenceTypePlainCard.lower(cards),
+        FfiConverterBool.lower(includeDuplicates),$0
     )
 })
 }
@@ -33692,9 +33698,6 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_empty_page_trash() != 61975) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_existing_card_keys() != 4883) {
-        return InitializationResult.apiChecksumMismatch
-    }
     if (uniffi_impala_ffi_checksum_method_impalacore_export_grades_markdown() != 18059) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -33882,6 +33885,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_home_articles() != 20833) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_import_cards() != 13218) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_import_json() != 63222) {

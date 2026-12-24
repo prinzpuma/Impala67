@@ -76,6 +76,9 @@ class AiChatViewModel(
     private val _thinking = MutableStateFlow("")
     val thinking: StateFlow<String> = _thinking.asStateFlow()
 
+    private val draftGate = DraftGate(viewModelScope, _draft)
+    private val thinkingGate = DraftGate(viewModelScope, _thinking)
+
     private val _tool = MutableStateFlow<String?>(null)
     val tool: StateFlow<String?> = _tool.asStateFlow()
 
@@ -138,16 +141,16 @@ class AiChatViewModel(
     }
 
     private val listener = object : AiListener {
-        override fun onDraft(text: String) = _draft.update { text }
+        override fun onDraft(text: String) = draftGate.offer(text)
 
-        override fun onThinking(text: String) = _thinking.update { text }
+        override fun onThinking(text: String) = thinkingGate.offer(text)
 
         override fun onToolStarted(name: String) = _tool.update { name }
 
         override fun onMessage(message: ChatMessage) {
             when (message.role) {
-                "assistant" -> { _draft.update { "" }; _thinking.update { "" } }
-                "thought" -> _thinking.update { "" }
+                "assistant" -> { draftGate.clear(); thinkingGate.clear() }
+                "thought" -> thinkingGate.clear()
                 "tool" -> _tool.update { null }
             }
             _messages.update { it + message }
@@ -207,8 +210,8 @@ class AiChatViewModel(
         _error.update { null }
         _messages.update { it + message(role = "user", content = prompt, image = (att as? ChatAttachment.Image)?.dataUrl) }
         _attachment.update { null }
-        _draft.update { "" }
-        _thinking.update { "" }
+        draftGate.clear()
+        thinkingGate.clear()
         _tool.update { null }
         _running.update { true }
         stopped = false
@@ -259,7 +262,7 @@ class AiChatViewModel(
     }
 
     /**
-     * Stift an einer Nutzernachricht: ihr Text kommt zurück ins Feld, sie und alles danach fällt weg.
+     * Stift an einer Nutzernachricht: ihr Text und ihr Anhang kommen zurück ins Feld, sie und alles danach fällt weg.
      * Gesperrt, solange spätere KI-Änderungen nicht rückgängig gemacht sind. Liefert den Text oder `null`.
      */
     fun editFrom(mid: String): String? {
@@ -277,6 +280,7 @@ class AiChatViewModel(
         viewModelScope.launch {
             runCatching { store.write { core -> core.chat(id)?.let { core.saveChat(it.copy(messages = kept)) } } }
             assistant?.forgetChatState(id)
+            withContext(Dispatchers.Default) { restoredAttachment(list[idx]) }?.let { a -> _attachment.update { a } }
         }
         return list[idx].content.orEmpty()
     }
@@ -292,7 +296,7 @@ class AiChatViewModel(
         }
         _running.update { true }
         _refining.update { mid }
-        _draft.update { "" }
+        draftGate.clear()
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching { assistant().refine(history.toString(), mode.prompt, utcOffset(), listener) }
@@ -366,8 +370,8 @@ class AiChatViewModel(
     }
 
     private fun finishRun() {
-        _draft.update { "" }
-        _thinking.update { "" }
+        draftGate.clear()
+        thinkingGate.clear()
         _tool.update { null }
         _running.update { false }
     }

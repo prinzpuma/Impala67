@@ -53,20 +53,37 @@ fn gap_at(text: &str, start: usize) -> Option<Gap<'_>> {
         return None;
     }
     let body_start = body_start + 2;
-    // Kürzeste Antwort, nach der `::Hinweis}}` oder `}}` folgt.
-    for (k, _) in text[body_start..].char_indices() {
-        let at = body_start + k;
+    let gap = |(answer_end, end, hint)| Gap { start, end, n, answer: &text[body_start..answer_end], hint };
+    // Formeln enthalten selbst Klammern (`$x^{2^{n}}$`): Die Lücke endet erst dort, wo ihre Klammern
+    // aufgehen. Gehen sie nie auf, gilt das erste `}}`.
+    gap_end(text, body_start, true).or_else(|| gap_end(text, body_start, false)).map(gap)
+}
+
+/// Kürzeste Antwort ab `from`, nach der `::Hinweis}}` oder `}}` folgt: (Ende der Antwort, Ende der Lücke,
+/// Hinweis). `balanced`: nur außerhalb offener Klammern der Antwort.
+fn gap_end(text: &str, from: usize, balanced: bool) -> Option<(usize, usize, Option<&str>)> {
+    let mut depth = 0u32;
+    let mut escaped = false;
+    for (k, c) in text[from..].char_indices() {
+        let at = from + k;
         let tail = &text[at..];
-        if let Some(h) = tail.strip_prefix("::") {
-            let len = h.find(['{', '}']).unwrap_or(h.len());
-            if h[len..].starts_with("}}") {
-                let hint = &h[..len];
-                return Some(Gap { start, end: at + 2 + len + 2, n, answer: &text[body_start..at], hint: Some(hint) });
+        if !balanced || depth == 0 {
+            if let Some(h) = tail.strip_prefix("::") {
+                let len = h.find(['{', '}']).unwrap_or(h.len());
+                if h[len..].starts_with("}}") {
+                    return Some((at, at + 2 + len + 2, Some(&h[..len])));
+                }
+            }
+            if tail.starts_with("}}") {
+                return Some((at, at + 2, None));
             }
         }
-        if tail.starts_with("}}") {
-            return Some(Gap { start, end: at + 2, n, answer: &text[body_start..at], hint: None });
+        match c {
+            '{' if !escaped => depth += 1,
+            '}' if !escaped => depth = depth.saturating_sub(1),
+            _ => {}
         }
+        escaped = c == '\\' && !escaped;
     }
     None
 }
@@ -309,6 +326,17 @@ mod tests {
         assert_eq!(cloze_plain("Die  {{c1::Zelle::Bio}} ist\n{{c2::klein}}."), "Die Zelle ist klein.");
         assert_eq!(mark_count("==a== und ==b==\n{{c1::x}} {{c9 kaputt"), 3);
         assert_eq!(mark_count("a = b == c"), 0);
+    }
+
+    #[test]
+    fn klammern_in_formeln_beenden_die_luecke_nicht() {
+        let answers = |t: &str| gaps(t).iter().map(|g| g.answer.to_owned()).collect::<Vec<_>>();
+        assert_eq!(answers(r"{{c1::$x^{2^{n}}$}} und {{c2::\frac{a}{b}}}"), [r"$x^{2^{n}}$", r"\frac{a}{b}"]);
+        assert_eq!(front(r"{{c1::$e^{x}$::Formel}}!", 1), "**[…Formel…]**!");
+        assert_eq!(highlights_to_cloze("==x^{2}==").as_deref(), Some("{{c1::x^{2}}}"));
+        assert_eq!(answers("{{c1::x^{2}}}"), ["x^{2}"]);
+        // Offene Klammer ohne Gegenstück: wie bisher bis zum ersten `}}`.
+        assert_eq!(answers("{{c1::a { b}} und {{c2::c}}"), ["a { b", "c"]);
     }
 
     #[test]

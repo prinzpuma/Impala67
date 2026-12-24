@@ -23,10 +23,8 @@ const saveCurrentChat = (...a) => CHAT_FULLSCREEN.saveCurrentChat(...a);
 
 const isTouch = () => PLATFORM.isTouch();
 
-export function closeOverlay() {
-	U.closeOverlay();
-	S.reviewShowBack = false;
-}
+// Die Lernkarte dahinter bleibt aufgedeckt: Sonst reagierten Leertaste und 1–4 nach „Abbrechen“ nicht mehr.
+export const closeOverlay = () => U.closeOverlay();
 
 // Startseiten-Hinweis „Jetzt sichern“: Cloudflare und Drive in einem Klick (Drive darf neu anmelden).
 export async function backupFromHome(button) {

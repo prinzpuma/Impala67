@@ -234,18 +234,7 @@ struct CardIoSheet: View {
         busy = true
         Task {
             let result = await Task.detached(priority: .userInitiated) {
-                Result<Int, Error> {
-                    var seen = Set(core.existingCardKeys())
-                    var n = 0
-                    for c in cards {
-                        let key = CardText.key(c)
-                        if !all, seen.contains(key) { continue }
-                        _ = try core.createCard(front: c.front, back: c.back, deck: c.deck, pageId: nil)
-                        seen.insert(key)
-                        n += 1
-                    }
-                    return n
-                }
+                Result { try core.importCards(cards: cards, includeDuplicates: all) }
             }.value
             busy = false
             switch result {

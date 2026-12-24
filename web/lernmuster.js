@@ -134,7 +134,10 @@ export const ANALYSE = (() => {
 	// Der ＋-Karte-Button aus den Problemzonen ist der einzige verbliebene Klick-Handler.
 	document.addEventListener("click", (e) => {
 		const t = e.target && e.target.closest ? e.target.closest("[data-anacard]") : null;
-		if (t) cardFromPage(t.getAttribute("data-anacard"));
+		if (!t || t.disabled) return;
+		// Die KI braucht Sekunden: Ein zweiter Klick legte sonst eine zweite Karte an.
+		t.disabled = true;
+		cardFromPage(t.getAttribute("data-anacard")).finally(() => { t.disabled = false; });
 	}, true);
 
 	// ---------- 6) Experimente × Bewertung (macht Phase 2 messbar) ----------
