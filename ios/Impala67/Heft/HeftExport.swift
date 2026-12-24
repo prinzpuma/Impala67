@@ -194,8 +194,11 @@ enum HeftExport {
         pageId: String,
         heftPageIds: [String]? = nil,
         baseName: String? = nil,
+        background: HeftBackground = .paper,
         onProgress: (@Sendable (String) -> Void)? = nil
     ) async -> URL? {
+        // JPEG kennt keine Transparenz (sie würde schwarz).
+        let background = background == .transparent ? HeftBackground.white : background
         let fallback = fileName(core, pageId)
         let name = cleanName(baseName ?? fallback, fallback: fallback)
         let order = core.heftPageIds(pageId: pageId)
@@ -214,7 +217,7 @@ enum HeftExport {
                 guard let page = attempt("heftPage", { try core.heftPage(pageId: pageId, heftPageId: id) }) else { return nil }
                 let size = heftExportSize(width: nil, pageHeight: page.height)
                 guard let img = renderPage(core: core, pageId: pageId, heftPageId: id,
-                                           width: CGFloat(size.width), scale: 1, background: .paper, imagePixels: 4096),
+                                           width: CGFloat(size.width), scale: 1, background: background, imagePixels: 4096),
                       let cg = img.cgImage,
                       let jpeg = img.jpegData(compressionQuality: 0.95)
                 else { return nil }
@@ -482,7 +485,7 @@ struct HeftExportSheet: View {
         status = "Wird vorbereitet …"
         exportTask = Task {
             if isPdf {
-                let url = await HeftExport.pdf(core: core, pageId: pageId, heftPageIds: ids, baseName: baseName) { s in
+                let url = await HeftExport.pdf(core: core, pageId: pageId, heftPageIds: ids, baseName: baseName, background: bg) { s in
                     Task { @MainActor in status = s }
                 }
                 guard !Task.isCancelled else { return }

@@ -78,6 +78,8 @@ struct FeynmanInput: View {
                 text = base.isEmpty ? said : base + " " + said
             }
         }
+        // Aufgedeckt, weitergeblättert oder verlassen: Das Gesprochene gehört nicht zur nächsten Karte.
+        .onDisappear { dictation.cancel() }
         .alert("Diktat", isPresented: Binding(get: { dictation.error != nil }, set: { if !$0 { dictation.error = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(dictation.error ?? "") }

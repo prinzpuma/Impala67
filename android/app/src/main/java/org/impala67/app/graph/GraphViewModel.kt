@@ -30,7 +30,7 @@ enum class GraphMode(val label: String) { EXPLORE("Erkunden"), LEARN("Lernen"), 
 
 class GraphViewModel(private val store: ImpalaStore, private val prefs: DevicePrefs) : ViewModel() {
     val view: StateFlow<GraphView?> = store.query(viewModelScope, Touches.any(Touches.settings, Touches.cards)) { core ->
-        val cards = LearnData.parse(core.learningStatsJson()).cards.filter { it.front.isNotBlank() }
+        val cards = LearnData.parse(core.cardStatsJson()).cards.filter { it.front.isNotBlank() }
         val byId = cards.associateBy { it.id }
         val settings = runCatching { JSONObject(core.settingsJson()) }.getOrDefault(JSONObject())
         val g = KnowledgeGraph.of(settings, byId)

@@ -2,6 +2,7 @@
 import { S, STATE } from "./state.js";
 import { DB } from "./db.js";
 import { U } from "./util.js";
+import { BUS } from "./event-bus.js";
 import { SETTINGS_SYNC } from "./settings-sync.js";
 import { driveSyncAfterChange, driveSyncIntervalMs } from "./drive-sync-policy.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
@@ -308,6 +309,7 @@ export const DRIVE = (() => {
 			emitSyncStatus("ok", "Cloudflare-Sync übernommen", "Notizen werden über Cloudflare geladen.");
 			return report;
 		}
+		if (report.blobsDownloaded) BUS.emit("ui:files-arrived");
 		if (report.clockWarningMinutes) {
 			U.toast("Die Geräteuhr weicht ~" + report.clockWarningMinutes + " Min von der Serverzeit ab — Sync-Konflikte werden per Zeitstempel entschieden. Bitte Datum/Uhrzeit prüfen.", "error");
 		}

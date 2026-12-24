@@ -154,7 +154,7 @@ fun DeskShell(
                 val id = ai.chatId.value
                 ai.newChat(reveal = false)
                 nav.aiPanelOpen = false
-                if (id.isEmpty()) nav.openNewChatTab() else nav.openNewTab(ChatRoute(id))
+                nav.openNewTab(ChatRoute(id))
             },
             modifier = m,
         )

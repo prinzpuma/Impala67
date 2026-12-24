@@ -141,7 +141,7 @@ fun LearningTimeHost(store: ImpalaStore, prefs: DevicePrefs, current: NavKey, pa
             // Direkt pausieren, nicht über einen Zustand: Compose zeichnet ab ON_STOP nicht mehr neu, der Abschnitt
             // liefe sonst weiter und die Nacht mit gesperrtem Bildschirm zählte als Lernzeit.
             if (e == Lifecycle.Event.ON_STOP) store.scope.launch(Dispatchers.Main.immediate) { tracker.pause() }
-            if (e == Lifecycle.Event.ON_START) { tracker.poke(); resumes++ }
+            if (e == Lifecycle.Event.ON_START) { tracker.poke(); idle = false; showAnimal = false; resumes++ }
         }
         lifecycle.addObserver(obs)
         onDispose { lifecycle.removeObserver(obs) }
@@ -203,7 +203,7 @@ fun LearningTimeHost(store: ImpalaStore, prefs: DevicePrefs, current: NavKey, pa
             onDismissRequest = keepLearning,
             title = { Text("Zeit für eine kurze Pause?") },
             text = { Text("Du lernst schon 40 Minuten am Stück. Eine 5-minütige Pause hilft deinem Gehirn, das Gelernte zu festigen.") },
-            confirmButton = { TextButton({ breakAsk = false; scope.launch { tracker.pause() } }) { Text("5 Min Pause") } },
+            confirmButton = { TextButton({ breakAsk = false; idle = true; scope.launch { tracker.pause() } }) { Text("5 Min Pause") } },
             dismissButton = { TextButton(keepLearning) { Text("Weiterlernen") } },
         )
     }

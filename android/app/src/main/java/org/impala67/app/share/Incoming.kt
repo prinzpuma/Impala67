@@ -63,7 +63,7 @@ suspend fun importSharedText(store: ImpalaStore, shared: Incoming.Text): String 
 suspend fun importSharedFiles(context: Context, store: ImpalaStore, uris: List<Uri>): String? {
     val title = withContext(Dispatchers.IO) { displayName(context, uris.first())?.substringBeforeLast('.')?.ifBlank { null } } ?: "Geteilt"
     // Erst lesen (JPEGs sind klein), damit bei unlesbaren Dateien kein leeres Heft entsteht.
-    val pages = withContext(Dispatchers.IO) { uris.flatMap { importPages(context, it) } }
+    val pages = withContext(Dispatchers.IO) { uris.flatMap { importPages(context, it, displayName(context, it)) } }
     if (pages.isEmpty()) return null
     return store.write { core ->
         val heftId = core.createHeft(title, null, null)

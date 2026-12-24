@@ -4,7 +4,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
 
-/** Karte mit Lernstand (`learningStatsJson` des Kerns). */
+/** Karte mit Lernstand (`cardStatsJson` bzw. `learningStatsJson` des Kerns). */
 data class SCard(
     val id: String,
     val front: String,

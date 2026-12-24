@@ -47,6 +47,8 @@ enum HeftImport {
     nonisolated static func importFiles(core: ImpalaCore, pageId: String, urls: [URL], at: Int?) -> String? {
         var next = at
         var last: String?
+        let before = core.heftPageIds(pageId: pageId)
+        defer { if last != nil, before.count == 1 { removeIfBlank(core: core, pageId: pageId, heftPageId: before[0]) } }
         for url in urls {
             let scoped = url.startAccessingSecurityScopedResource()
             defer { if scoped { url.stopAccessingSecurityScopedResource() } }
@@ -73,6 +75,13 @@ enum HeftImport {
         return last
     }
 
+    /// Neues Heft (nur eine leere Seite): Die Vorlagen ersetzen diese Seite (wie heft-import.js).
+    nonisolated private static func removeIfBlank(core: ImpalaCore, pageId: String, heftPageId: String) {
+        guard let pg = attempt("heftPage", { try core.heftPage(pageId: pageId, heftPageId: heftPageId) }),
+              pg.strokes.isEmpty, pg.images.isEmpty, pg.texts.isEmpty else { return }
+        _ = attempt("heftRemovePage", { try core.heftRemovePage(pageId: pageId, heftPageId: heftPageId) })
+    }
+
     /// Gescannte Seiten (VisionKit, schon entzerrt) als randlose Seiten ab `at`.
     nonisolated static func addScans(core: ImpalaCore, pageId: String, images: [UIImage], at: Int?) -> String? {
         var next = at
@@ -88,7 +97,10 @@ enum HeftImport {
 
     /// PDF-Seite weiß hinterlegt rendern, längere Seite höchstens 1800 px (höchstens dreifach vergrößert).
     nonisolated private static func render(_ page: PDFPage) -> UIImage? {
-        let box = page.bounds(for: .mediaBox)
+        // Sichtbarer Ausschnitt wie in PWA und Android. `draw` dreht gedrehte Seiten selbst, `bounds` nicht:
+        // Ohne den Tausch wären quer gescannte PDFs abgeschnitten.
+        var box = page.bounds(for: .cropBox).size
+        if page.rotation % 180 != 0 { box = CGSize(width: box.height, height: box.width) }
         guard box.width > 0, box.height > 0 else { return nil }
         let k = min(4, pageMaxEdge / max(box.width, box.height))
         let size = CGSize(width: (box.width * k).rounded(), height: (box.height * k).rounded())
@@ -100,7 +112,7 @@ enum HeftImport {
             ctx.fill(CGRect(origin: .zero, size: size))
             ctx.cgContext.translateBy(x: 0, y: size.height)
             ctx.cgContext.scaleBy(x: k, y: -k)
-            page.draw(with: .mediaBox, to: ctx.cgContext)
+            page.draw(with: .cropBox, to: ctx.cgContext)
         }
     }
 

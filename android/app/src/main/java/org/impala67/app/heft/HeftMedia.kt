@@ -40,13 +40,19 @@ fun trimHeftImageCache() {
 
 /**
  * Bilder einer Heftseite (heft.js `imgEl`), heruntergerechnet auf höchstens [maxSide] Pixel. Fehlende
- * Daten (Fremdgerät hat sie noch nicht geschickt) bleiben weg, bis die Seite neu geliefert wird.
+ * Daten (Fremdgerät hat sie noch nicht geschickt) bleiben weg, bis der Kern ihre Ankunft meldet.
  */
 @Composable
 fun rememberHeftImages(store: ImpalaStore, pageId: String, heftPageId: String?, images: List<HeftImage>, maxSide: Int): Map<String, ImageBitmap> {
     var loaded by remember(heftPageId) { mutableStateOf(emptyMap<String, ImageBitmap>()) }
     LaunchedEffect(heftPageId, images, maxSide) {
-        loaded = if (heftPageId == null) emptyMap() else loadHeftImages(store, pageId, heftPageId, images, maxSide, hardware = true)
+        if (heftPageId == null || images.isEmpty()) {
+            loaded = emptyMap()
+            return@LaunchedEffect
+        }
+        // `reads` liest einmal sofort und wieder, sobald Bilddaten nachkommen (die Seite selbst ändert sich dabei nicht).
+        store.reads({ c -> images.any { it.blobId in c.heftImages } }) {}
+            .collect { loaded = loadHeftImages(store, pageId, heftPageId, images, maxSide, hardware = true) }
     }
     return loaded
 }

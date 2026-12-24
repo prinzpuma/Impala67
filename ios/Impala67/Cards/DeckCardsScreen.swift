@@ -9,9 +9,7 @@ struct DeckCardsScreen: View {
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
     @State private var query = ""
-    @State private var allCards: [CardInfo]?
-    /// Lernstand je Karte (Abstand, Vergessen) für Filter, Sortierung und Anzeige.
-    @State private var srs: [String: LearnStats.Card] = [:]
+    @State private var allCards: [CardRow]?
     /// Was im Stapel heute offen ist und wie viel über der Tagesportion wartet.
     @State private var queue: StudyQueue?
     @State private var filter = CardFilter.all
@@ -23,7 +21,7 @@ struct DeckCardsScreen: View {
 
     private struct CardGroup: Identifiable {
         let deck: String
-        var cards: [CardInfo]
+        var cards: [CardRow]
         var id: String { deck }
     }
 
@@ -32,8 +30,8 @@ struct DeckCardsScreen: View {
         let entry = deck.flatMap { d in cards.overview?.decks.first { $0.name == d } }
         let now = Date()
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        let found = (allCards ?? []).filter { q.isEmpty || ($0.front + "\n" + $0.back).lowercased().contains(q) }
-        let shown = sort.apply(found.filter { filter.matches($0, srs[$0.id], now: now) }, srs: srs)
+        let found = (allCards ?? []).filter { q.isEmpty || $0.search.contains(q) }
+        let shown = sort.apply(found.filter { filter.matches($0, now: now) })
         let groups = grouped(shown)
         let picked = allCards?.first { $0.id == pick } ?? (wide ? groups.first?.cards.first : nil)
         VStack(spacing: 0) {
@@ -59,7 +57,7 @@ struct DeckCardsScreen: View {
                             .background { if wide { arrows(groups.flatMap(\.cards), picked: picked) } }
                     }
                     if wide, let picked {
-                        CardDetail(card: picked, srs: srs[picked.id]) { edit(picked) }
+                        CardDetail(card: picked.card, srs: picked.srs) { edit(picked.card) }
                             .background(Impala.text.opacity(0.05), in: RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
                             .frame(maxWidth: .infinity)
                             .padding(.bottom, Space.s4)
@@ -73,7 +71,7 @@ struct DeckCardsScreen: View {
         .onAppear { if pick == nil { pick = initialCard } }
         .sheet(isPresented: Binding(get: { !wide && pick != nil && picked != nil }, set: { if !$0 { pick = nil } })) {
             if let picked {
-                CardDetail(card: picked, srs: srs[picked.id]) { pick = nil; edit(picked) }
+                CardDetail(card: picked.card, srs: picked.srs) { pick = nil; edit(picked.card) }
                     .presentationDetents([.medium, .large])
                     .environment(store)
                     .environment(shell)
@@ -86,17 +84,13 @@ struct DeckCardsScreen: View {
         .task(id: "\(deck ?? "*"):\(store.cardsRevision)") {
             let core = store.core
             let deck = self.deck
-            let (loaded, states, today) = await Task.detached(priority: .userInitiated) {
-                let decks = deck.map { [$0] } ?? core.decks().map(\.name)
-                var seen = Set<String>()
-                let list = decks.flatMap { core.cardsInDeckTree(deck: $0, includeTrashed: false) }
-                    .filter { !$0.archived && seen.insert($0.id).inserted }
-                let byId = Dictionary(LearnStats.cards(json: core.learningStatsJson()).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-                return (list, byId, core.studyQueue(deck: deck, utcOffsetMinutes: Deck.utcOffset, mix: false))
+            let (loaded, today) = await Task.detached(priority: .userInitiated) {
+                let list = deck.map { core.cardsInDeckTree(deck: $0, includeTrashed: false) } ?? core.activeCards()
+                let byId = Dictionary(LearnStats.cards(json: core.cardStatsJson()).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+                return (CardRow.rows(list, srs: byId), core.studyQueue(deck: deck, utcOffsetMinutes: Deck.utcOffset, mix: false))
             }.value
             if !Task.isCancelled {
                 allCards = loaded
-                srs = states
                 queue = today
             }
         }
@@ -106,8 +100,8 @@ struct DeckCardsScreen: View {
         shell.cards.editor = CardEditorTarget(cardId: c.id, deck: c.deck)
     }
 
-    private func grouped(_ shown: [CardInfo]) -> [CardGroup] {
-        let byDeck = Dictionary(grouping: shown, by: \.deck)
+    private func grouped(_ shown: [CardRow]) -> [CardGroup] {
+        let byDeck = Dictionary(grouping: shown, by: \.card.deck)
         return byDeck.keys.sorted { $0.localizedCompare($1) == .orderedAscending }
             .map { CardGroup(deck: $0, cards: byDeck[$0] ?? []) }
     }
@@ -151,11 +145,11 @@ struct DeckCardsScreen: View {
     }
 
     /// EIN Menü für Zeigen und Sortieren.
-    private func filterMenu(_ found: [CardInfo], now: Date) -> some View {
+    private func filterMenu(_ found: [CardRow], now: Date) -> some View {
         Menu {
             Picker("Zeigen", selection: $filter) {
                 ForEach(CardFilter.allCases, id: \.self) { f in
-                    Text("\(f.label) (\(found.filter { f.matches($0, srs[$0.id], now: now) }.count))").tag(f)
+                    Text("\(f.label) (\(found.filter { f.matches($0, now: now) }.count))").tag(f)
                 }
             }
             Picker("Sortieren", selection: $sort) {
@@ -175,7 +169,7 @@ struct DeckCardsScreen: View {
         .accessibilityLabel("Filtern und sortieren")
     }
 
-    private func list(_ groups: [CardGroup], picked: CardInfo?, now: Date) -> some View {
+    private func list(_ groups: [CardGroup], picked: CardRow?, now: Date) -> some View {
         let cards = shell.cards
         return ScrollViewReader { proxy in
             List {
@@ -192,8 +186,9 @@ struct DeckCardsScreen: View {
                         .buttonStyle(.plain)
                         .cardListCell()
                     }
-                    ForEach(group.cards, id: \.id) { c in
-                        Button { pick = c.id } label: { CardListRow(card: c, selected: wide && c.id == picked?.id, now: now) }
+                    ForEach(group.cards) { row in
+                        let c = row.card
+                        Button { pick = c.id } label: { CardListRow(row: row, selected: wide && c.id == picked?.id, now: now) }
                             .buttonStyle(.plain)
                             .cardListCell()
                             .id(c.id)
@@ -234,7 +229,7 @@ struct DeckCardsScreen: View {
     }
 
     /// Pfeiltasten wählen die nächste Karte (wie in der PWA).
-    private func arrows(_ shown: [CardInfo], picked: CardInfo?) -> some View {
+    private func arrows(_ shown: [CardRow], picked: CardRow?) -> some View {
         func step(_ by: Int) {
             guard !shown.isEmpty else { return }
             let at = (shown.firstIndex { $0.id == picked?.id } ?? -1) + by

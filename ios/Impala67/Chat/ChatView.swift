@@ -136,7 +136,7 @@ private struct Composer: View {
     }
 
     var body: some View {
-        let canSend = !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let canSend = sendable
         // Beim Seitenwechsel nie die Zusammenfassung der alten Seite zeigen.
         let page = contextPage.flatMap { $0.id == activePageId ? $0 : nil }
         let heft = page.flatMap { $0.kind == .heft ? $0 : nil }
@@ -220,6 +220,8 @@ private struct Composer: View {
             }
             takeDictationRequest()
         }
+        // Ansicht weg: Mikrofon aus, der erkannte Text bleibt im Entwurf dieses Chats.
+        .onDisappear { dictation.stop() }
         // ⌥Leertaste (`ShellShortcuts`): Diktat starten/beenden wie `VOICE.toggle("side")` der PWA.
         .onChange(of: chat.dictationRequest) { takeDictationRequest() }
         .photosPicker(isPresented: $pickPhoto, selection: $photo, matching: .images)
@@ -233,7 +235,11 @@ private struct Composer: View {
         }
         .fileImporter(isPresented: $pickFile, allowedContentTypes: [.pdf, .image, .plainText, .text, .commaSeparatedText, .json, .sourceCode, .data]) { result in
             guard case .success(let url) = result else { return }
-            attach(ChatAttachment.file(url), fail: "Datei konnte nicht gelesen werden (PDF ohne Text oder kein Textformat).")
+            // Im Hintergrund: Der Text eines ganzen Skripts hielte die Oberfläche sekundenlang an.
+            Task {
+                let att = await Task.detached(priority: .userInitiated) { ChatAttachment.file(url) }.value
+                attach(att, fail: "Datei konnte nicht gelesen werden (PDF ohne Text oder kein Textformat).")
+            }
         }
         .alert("Anhang", isPresented: Binding(get: { attachError != nil || dictation.error != nil },
                                               set: { if !$0 { attachError = nil; dictation.error = nil } })) {
@@ -271,9 +277,14 @@ private struct Composer: View {
         if let att { chat.attachment = att } else { attachError = fail }
     }
 
+    /// Text oder nur ein Anhang (den Auftrag dazu ergänzt der Kern).
+    private var sendable: Bool {
+        chat.attachment != nil || !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     private func submit() {
         if dictation.listening { dictation.stop() }
-        guard !chat.running, !input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        guard !chat.running, sendable else { return }
         chat.send(input, activePageId: activePageId)
         input = ""
     }

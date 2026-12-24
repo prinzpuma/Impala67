@@ -1027,6 +1027,11 @@ int8_t uniffi_impala_ffi_fn_method_impalacore_can_undo_review(void*_Nonnull ptr,
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_card(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CARD_STATS_JSON
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CARD_STATS_JSON
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_card_stats_json(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CARD_TOTALS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CARD_TOTALS
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_card_totals(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
@@ -4323,6 +4328,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_can_undo_review(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_CARD
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_CARD
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_card(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_CARD_STATS_JSON
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_CARD_STATS_JSON
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_card_stats_json(void
     
 );
 #endif

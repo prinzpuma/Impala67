@@ -1854,6 +1854,8 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2268,6 +2270,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_backlinks(
 fun uniffi_impala_ffi_checksum_method_impalacore_can_undo_review(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_card(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_card_stats_json(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_card_totals(
 ): Short
@@ -2990,6 +2994,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_backlinks(`ptr`: Pointer,`id`: RustBu
 fun uniffi_impala_ffi_fn_method_impalacore_can_undo_review(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Byte
 fun uniffi_impala_ffi_fn_method_impalacore_card(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_card_stats_json(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_card_totals(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -4437,6 +4443,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_card() != 7297.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_card_stats_json() != 13050.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_card_totals() != 32183.toShort()) {
@@ -9922,6 +9931,12 @@ public interface ImpalaCoreInterface {
     fun `card`(`id`: kotlin.String): CardInfo?
     
     /**
+     * Wie `learning_stats_json`, aber nur `{ cards: [...] }`: Kartenliste und Diagramm lesen nach jeder
+     * Bewertung neu und brauchen den ganzen Verlauf aller Bewertungen nicht.
+     */
+    fun `cardStatsJson`(): kotlin.String
+    
+    /**
      * Alle Karten und Stapel, auch archivierte und gelöschte (Anzeige der Gefahrenzone).
      */
     fun `cardTotals`(): CardTotals
@@ -11330,6 +11345,22 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_card(
         it, FfiConverterString.lower(`id`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Wie `learning_stats_json`, aber nur `{ cards: [...] }`: Kartenliste und Diagramm lesen nach jeder
+     * Bewertung neu und brauchen den ganzen Verlauf aller Bewertungen nicht.
+     */override fun `cardStatsJson`(): kotlin.String {
+            return FfiConverterString.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_card_stats_json(
+        it, _status)
 }
     }
     )
@@ -16930,6 +16961,10 @@ data class Changes (
      */
     var `heftImages`: List<kotlin.String>, 
     /**
+     * Neu eingetroffene Dateien (`img:…`, `file:…`): Bilder nachladen, die auf sie warten ([`ImpalaCore::file`]).
+     */
+    var `files`: List<kotlin.String>, 
+    /**
      * Seiten, deren offene Ansicht schließen (Papierkorb, Archiv, endgültig gelöscht).
      */
     var `closedPages`: List<kotlin.String>
@@ -16965,6 +17000,7 @@ public object FfiConverterTypeChanges: FfiConverterRustBuffer<Changes> {
             FfiConverterSequenceString.read(buf),
             FfiConverterSequenceString.read(buf),
             FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceString.read(buf),
         )
     }
 
@@ -16989,6 +17025,7 @@ public object FfiConverterTypeChanges: FfiConverterRustBuffer<Changes> {
             FfiConverterBoolean.allocationSize(value.`ui`) +
             FfiConverterSequenceString.allocationSize(value.`hefte`) +
             FfiConverterSequenceString.allocationSize(value.`heftImages`) +
+            FfiConverterSequenceString.allocationSize(value.`files`) +
             FfiConverterSequenceString.allocationSize(value.`closedPages`)
     )
 
@@ -17013,6 +17050,7 @@ public object FfiConverterTypeChanges: FfiConverterRustBuffer<Changes> {
             FfiConverterBoolean.write(value.`ui`, buf)
             FfiConverterSequenceString.write(value.`hefte`, buf)
             FfiConverterSequenceString.write(value.`heftImages`, buf)
+            FfiConverterSequenceString.write(value.`files`, buf)
             FfiConverterSequenceString.write(value.`closedPages`, buf)
     }
 }

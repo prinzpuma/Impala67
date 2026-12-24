@@ -83,12 +83,16 @@ fun pdfPages(context: Context, uri: Uri): Sequence<ScannedPage> = sequence {
     }
 }
 
+/** PDF laut Typ oder Name; manche Dateiverwaltungen melden nur `application/octet-stream` und eine Adresse ohne Endung. */
+fun isPdf(context: Context, uri: Uri, name: String?): Boolean =
+    context.contentResolver.getType(uri) == "application/pdf" || (name ?: uri.toString()).endsWith(".pdf", ignoreCase = true)
+
 /**
  * Datei für den Heft-Import lesen (heft-import.js `importFilesIntoHeft`): eine PDF wird Seite für
  * Seite, ein Bild ein Blatt (längste Kante 1600). Unlesbares liefert eine leere Liste.
  */
-fun importPages(context: Context, uri: Uri): List<ScannedPage> =
-    if (context.contentResolver.getType(uri) == "application/pdf" || uri.toString().endsWith(".pdf", ignoreCase = true)) pdfPages(context, uri).toList()
+fun importPages(context: Context, uri: Uri, name: String? = null): List<ScannedPage> =
+    if (isPdf(context, uri, name)) pdfPages(context, uri).toList()
     else listOfNotNull(decodeScanPage(context, uri, IMPORT_MAX_EDGE))
 
 /** Längste Kante importierter Bilder und Bild-Seiten (heft-import.js `fileToImageData(f, 1600)`). */

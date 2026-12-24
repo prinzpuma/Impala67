@@ -137,8 +137,8 @@ export async function importPdf(f, at, targetDoc, {
 	try {
 		await pdfs.ensureLoaded();
 	} catch (e) {
-		if (toast) toast("PDF-Engine konnte nicht geladen werden: " + ((e && e.message) || e), "error");
-		return at;
+		// Abbrechen statt weiterlaufen: Sonst meldete der Dialog „Import abgeschlossen“ ohne eine Seite.
+		throw new Error("PDF-Engine konnte nicht geladen werden: " + ((e && e.message) || e));
 	}
 	const pdf = await pdfs.openDocument(await f.arrayBuffer());
 	try {

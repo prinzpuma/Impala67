@@ -49,9 +49,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.impala67.app.R
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.ui.components.PanelCard
@@ -124,9 +122,8 @@ private fun ImageBlock(k: MdBlockKind.Image, store: ImpalaStore?) {
     // Bilder liegen als Blob im Kern (`img:…`, auch `file:…`).
     val id = blobId(k.src)
     val bitmap by produceState<Bitmap?>(null, id, store) {
-        value = if (id == null || store == null) null else withContext(Dispatchers.IO) {
-            store.core.file(id)?.let { decodeSampled(it.bytes, 1600) }
-        }
+        value = null
+        if (id != null && store != null) value = store.awaitFile(id) { decodeSampled(it, 1600) }
     }
     val shape = RoundedCornerShape(Radius.md)
     val bmp = bitmap

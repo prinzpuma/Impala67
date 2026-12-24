@@ -370,3 +370,68 @@ fn heft_cover_ohne_banner_muster() {
     assert_eq!(r["ok"], true, "{r}");
     assert_eq!(h.m.state().pages.get(&id).unwrap().get("cover"), Some(json!("forest")));
 }
+
+/// Zwei KI-Aktionen nacheinander, dann die spätere und die frühere zurücknehmen: danach ist alles wie vorher.
+#[test]
+fn karten_und_stapel_nacheinander_zuruecknehmen() {
+    let first = json!({ "op": "card.update", "front": "Was?", "new_back": "Neu" });
+    let deck_first = json!({ "op": "deck.create", "deck": "Leer" });
+    let later = [
+        json!({ "op": "card.trash", "fronts": ["Was?"] }),
+        json!({ "op": "card.reset", "front": "Was?" }),
+        json!({ "op": "card.suspend", "fronts": ["Was?"], "suspended": true }),
+        json!({ "op": "card.move", "fronts": ["Was?"], "to": "Neu" }),
+        json!({ "op": "deck.trash", "deck": "Bio" }),
+        json!({ "op": "deck.rename", "deck": "Bio", "to": "Biologie" }),
+        json!({ "op": "deck.trash", "deck": "Leer" }),
+    ];
+    for op in later {
+        let mut h = Mem::default();
+        h.dispatch("cardCreate", json!({ "id": "k", "front": "Was?", "back": "Alt", "deck": "Bio" })).unwrap();
+        let c = ctx();
+        let mut sets = vec![];
+        for o in [&deck_first, &first, &op] {
+            let (r, set) = run(&mut h, &c, "change", &json!({ "operations": [o] })).unwrap();
+            assert_eq!(r["ok"], true, "{o}: {r}");
+            sets.push(set.unwrap());
+        }
+        for set in sets.iter().rev() {
+            undo(&mut h, set).unwrap_or_else(|e| panic!("{op}: {e}"));
+        }
+        let state = h.m.state();
+        let card = state.cards.get("k").unwrap();
+        assert!(!card.is_trashed() && !card.is_suspended() && card.deck_name() == "Bio", "{op}");
+        assert_eq!(card.get("back"), Some(json!("Alt")), "{op}");
+        assert_eq!(state.decks.keys().collect::<Vec<_>>(), ["Standard", "Bio"], "{op}");
+    }
+}
+
+/// Eine einzeln gelöschte Karte bleibt im Papierkorb, wenn eine KI-Änderung am Stapel zurückgenommen wird,
+/// und eine archivierte Seite kommt samt Unterseiten in genau den alten Stand.
+#[test]
+fn ruecknahme_laesst_geloeschtes_und_archiviertes_wie_vorher() {
+    let (mut h, c) = (Mem::default(), ctx());
+    for id in ["k1", "k2"] {
+        h.dispatch("cardCreate", json!({ "id": id, "front": id, "back": "B", "deck": "Bio" })).unwrap();
+    }
+    h.dispatch("cardTrash", json!({ "id": "k1" })).unwrap();
+    for op in [json!({ "op": "deck.rename", "deck": "Bio", "to": "Chemie" }), json!({ "op": "deck.trash", "deck": "Bio" })]
+    {
+        let (_, set) = run(&mut h, &c, "change", &json!({ "operations": [op] })).unwrap();
+        undo(&mut h, &set.unwrap()).unwrap();
+        assert!(h.m.state().cards.get("k1").unwrap().is_trashed(), "{op}");
+        assert!(!h.m.state().cards.get("k2").unwrap().is_trashed(), "{op}");
+    }
+
+    let parent = h.page("Oben", None);
+    h.page("Unten", Some(&parent));
+    let mut sets = vec![];
+    for op in ["page.archive", "page.unarchive"] {
+        let ops = json!({ "operations": [{ "op": op, "title": "Oben" }] });
+        sets.push(run(&mut h, &c, "change", &ops).unwrap().1.unwrap());
+    }
+    for set in sets.iter().rev() {
+        undo(&mut h, set).unwrap();
+    }
+    assert!(h.m.state().pages.values().all(|p| !p.is_archived()));
+}

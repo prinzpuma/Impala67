@@ -257,7 +257,7 @@ fun LiveBlock(thinking: String, draft: String, tool: String?) {
     }
 }
 
-/** Abbruch oder Fehler des Laufs; bei Fehlern der Weg zu den KI-Einstellungen. */
+/** Fehler des Laufs mit dem Weg zu den KI-Einstellungen. */
 @Composable
 fun ErrorBox(error: AiError, onOpenSettings: () -> Unit) {
     val c = Impala.colors
@@ -265,18 +265,13 @@ fun ErrorBox(error: AiError, onOpenSettings: () -> Unit) {
         Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.md)).background(c.alertBg).padding(Space.s3),
         verticalArrangement = Arrangement.spacedBy(Space.s2),
     ) {
-        if (error.aborted) {
-            if (error.partial.isNotBlank()) MarkdownView(error.partial, Modifier.fillMaxWidth())
-            Text("(Abgebrochen.)", color = c.text2, fontSize = TextSize.sm, fontStyle = FontStyle.Italic)
-        } else {
-            Text("Fehler: " + error.message, color = c.alertText, fontSize = TextSize.sm)
-            if (error.withImage) Text(
-                "Für Bilder braucht es ein Modell mit Bildverständnis (Vision).",
-                color = c.alertText, fontSize = TextSize.xs,
-            )
-            Box(Modifier.clip(RoundedCornerShape(Radius.sm)).clickable(onClick = onOpenSettings).padding(vertical = Space.s1)) {
-                Text("KI-Einstellungen öffnen", color = c.accent, fontSize = TextSize.sm, fontWeight = FontWeight.Medium)
-            }
+        Text("Fehler: " + error.message, color = c.alertText, fontSize = TextSize.sm)
+        if (error.withImage) Text(
+            "Für Bilder braucht es ein Modell mit Bildverständnis (Vision).",
+            color = c.alertText, fontSize = TextSize.xs,
+        )
+        Box(Modifier.clip(RoundedCornerShape(Radius.sm)).clickable(onClick = onOpenSettings).padding(vertical = Space.s1)) {
+            Text("KI-Einstellungen öffnen", color = c.accent, fontSize = TextSize.sm, fontWeight = FontWeight.Medium)
         }
     }
 }
