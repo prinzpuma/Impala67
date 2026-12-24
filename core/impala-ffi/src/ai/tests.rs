@@ -196,6 +196,16 @@ fn anpassen_ersetzt_das_abbruch_token_nicht_waehrend_eines_laufs() {
     drop(running);
 }
 
+/// Anbieter, der den Lauf stoppt, während seine Antwort ankommt.
+struct Stopped(Arc<Mutex<Option<Arc<AiAssistant>>>>);
+
+impl HttpClient for Stopped {
+    async fn send(&self, _: &Request) -> Result<Response, NetError> {
+        self.0.lock().unwrap().take().unwrap().cancel();
+        Ok(sse(&[json!({ "content": "Das Integral misst die Fläche." })]))
+    }
+}
+
 #[test]
 fn fehler_abbruch_und_async() {
     let core = ImpalaCore::open_in_memory().unwrap();
@@ -225,6 +235,48 @@ fn fehler_abbruch_und_async() {
         thread::sleep(std::time::Duration::from_millis(5));
     }
     assert!(events.log.lock().unwrap().iter().any(|l| l.starts_with("done:")), "{:?}", events.log.lock().unwrap());
+
+    // Nur ein Anhang ohne Text: Der Kern ergänzt den Auftrag.
+    let file = AiFile { name: "a.txt".into(), content: "Inhalt".into() };
+    let req = AiRunRequest { chat_id: "anhang".into(), text_file: Some(file), ..Default::default() };
+    ai.run(req, None).unwrap();
+    let first = core.chat("anhang".into()).unwrap().messages.remove(0);
+    assert_eq!(first.content.as_deref(), Some("Fasse die angehängte Datei zusammen."));
+
+    // Stopp während der Antwort: Die Teilantwort bleibt im Verlauf stehen.
+    let token: Arc<Mutex<Option<Arc<AiAssistant>>>> = Arc::default();
+    let ai = AiAssistant::start(&core, Stopped(token.clone()), options(), None, None);
+    *token.lock().unwrap() = Some(ai.clone());
+    let req = AiRunRequest { chat_id: "stopp".into(), text: "Erkläre das bitte.".into(), ..Default::default() };
+    assert_eq!(ai.run(req, None), Err(AiFailure::Aborted));
+    let last = core.chat("stopp".into()).unwrap().messages.pop().unwrap();
+    assert_eq!((last.role.as_str(), last.content.as_deref()), ("assistant", Some("Das Integral misst die Fläche.\n\n*(Abgebrochen.)*")));
+}
+
+/// Anbieter, dessen Verbindung hängt: Es kommt nie ein Byte.
+struct Hanging;
+
+impl HttpClient for Hanging {
+    async fn send(&self, _: &Request) -> Result<Response, NetError> {
+        thread::sleep(std::time::Duration::from_secs(20));
+        Err(NetError::Timeout)
+    }
+}
+
+#[test]
+fn stopp_beendet_eine_haengende_verbindung() {
+    let core = ImpalaCore::open_in_memory().unwrap();
+    let ai = AiAssistant::start(&core, Hanging, options(), None, None);
+    let stopper = ai.clone();
+    let start = std::time::Instant::now();
+    let t = thread::spawn(move || {
+        thread::sleep(std::time::Duration::from_millis(300));
+        stopper.cancel();
+    });
+    let req = AiRunRequest { text: "Hallo".into(), ..Default::default() };
+    assert_eq!(ai.run(req, None), Err(AiFailure::Aborted));
+    assert!(start.elapsed().as_secs() < 5, "{:?}", start.elapsed());
+    t.join().unwrap();
 }
 
 #[test]

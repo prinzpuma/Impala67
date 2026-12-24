@@ -62,8 +62,34 @@ function schedulePaint(isSide) {
 	requestAnimationFrame(() => { paintQueued.delete(isSide); paint(isSide); });
 }
 
-export function saveCurrentChat() { CHATS.persist(S.chat, "currentChatId"); }
-export function saveSideChat() { CHATS.persist(S.sideChat, "sideChatId"); }
+// Offene Chats folgen dem gespeicherten Stand (anderes Gerät, zweiter Tab, andere Fläche). Vorher blieb die alte
+// Fassung stehen, und schon das Wechseln des Chats schrieb sie über die neuere bzw. belebte einen gelöschten Chat.
+function followStored() {
+	let changed = false;
+	for (const isSide of [false, true]) {
+		const id = currentId(isSide);
+		if (!id || (S.aiBusy && S.aiActiveChatId === id)) continue;
+		if (S.chatSessions?.[id]?.deleted) {
+			forgetChat(id);
+			changed = true;
+			continue;
+		}
+		const list = CHATS.newer(id, listOf(isSide));
+		if (!list) continue;
+		if (isSide) S.sideChat = list; else S.chat = list;
+		changed = true;
+	}
+	return changed;
+}
+STATE.onRemoteApplied((types) => {
+	if ((types.has("chatUpsert") || types.has("chatDelete")) && followStored()) RENDER.render();
+});
+
+// Zum Bearbeiten gekürzte Listen: Erst das Absenden macht die Kürzung gültig. Vorher schrieb schon das Wechseln
+// des Chats den gekürzten Stand fest, und alles nach der bearbeiteten Nachricht war weg.
+const editing = new WeakSet();
+export function saveCurrentChat() { if (!editing.has(S.chat)) CHATS.persist(S.chat, "currentChatId"); }
+export function saveSideChat() { if (!editing.has(S.sideChat)) CHATS.persist(S.sideChat, "sideChatId"); }
 
 // Senden-Knopf ⇄ ⏹-Abbrechen spiegeln (app.js hält ihn beim Tippen über syncComposer aktuell)
 function updateSubmitButtons() {
@@ -146,6 +172,7 @@ export async function sendChatMessage(text, type) {
 	const idKey = isSide ? "sideChatId" : "currentChatId";
 	if (!S[idKey]) S[idKey] = U.uid();
 	const runId = S[idKey], target = listOf(isSide);
+	if (editing.delete(target)) AI.forgetSession(kind, runId);
 
 	setBusy(isSide, true, runId);
 	try {
@@ -174,6 +201,7 @@ export async function sendChatMessage(text, type) {
 		// „denkt nach“ stehen und ⏹ hatte keinen Lauf mehr zum Abbrechen.
 		setBusy(isSide, false);
 		saveChat(isSide, target, runId);
+		followStored();
 		repaint();
 	}
 }
@@ -235,8 +263,11 @@ export function handleEditUserMessage(t) {
 		U.toast("Diese Nachricht lässt sich erst bearbeiten, wenn die späteren Seitenänderungen rückgängig gemacht wurden — nutze „Rückgängig machen“ bei den Änderungs-Karten weiter unten.", "error");
 		return;
 	}
-	if (isSide) S.sideChat = list.slice(0, idx); else S.chat = list.slice(0, idx);
+	const kept = list.slice(0, idx);
+	editing.add(kept);
+	if (isSide) S.sideChat = kept; else S.chat = kept;
 	RENDER.render();
+	restoreAttachment(msg, isSide ? "side" : "full");
 	// Ziel-Composer nach dem CHAT wählen, nicht nach der Ansicht.
 	const inp = U.el(isSide ? "chatInput" : "mainChatInput");
 	if (inp) {
@@ -419,6 +450,14 @@ function setAttachment(slot, value, target) {
 	S[slot] = value;
 	S.pendingAttachmentTarget = target;
 	paintChips();
+}
+
+// Bearbeiten nimmt die Nachricht samt Anhang zurück; ohne ihn ginge die neue Fassung ohne Bild bzw. Datei raus.
+function restoreAttachment(msg, target) {
+	const file = (f) => ({ ...f, size: f.size ?? f.content.length });
+	if (msg.image) setAttachment("pendingImage", msg.image, target);
+	else if (msg.textFile?.content) setAttachment("pendingTextFile", file(msg.textFile), target);
+	else if (msg.pdfFile?.content) setAttachment("pendingPdf", file(msg.pdfFile), target);
 }
 
 const targetOf = (id) => (id === "mainChatInput" || id === "btnAttachFull" ? "full" : "side");

@@ -69,6 +69,10 @@ function getEmbeddingWorker() {
 					reject(new Error(err?.message || "Embedding Worker Fehler"));
 				}
 				embeddingWorkerPending.clear();
+				// Ein abgestürzter Worker antwortet nie mehr: Die nächste Anfrage startet einen neuen,
+				// sonst blieben Suche und Index bis zum Neuladen hängen.
+				try { embeddingWorker?.terminate(); } catch {}
+				embeddingWorker = null;
 			});
 		} catch (e) {
 			console.warn("Konnte Embedding Worker nicht starten:", e);

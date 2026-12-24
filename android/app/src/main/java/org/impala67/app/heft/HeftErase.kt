@@ -16,6 +16,8 @@ import uniffi.impala_ffi.HeftStroke
  * Die Punkte des Zugs wandern in eine Schlange, ein Hintergrund-Worker radiert im Kern über die Striche,
  * die die Seite beim Ansetzen zeigt ([strokes]), und meldet jeden Schritt sofort ([onStep]). Am Zugende
  * ([end]) kommt die Netto-Änderung in [onDone] – eine Geste, ein Event, ein Rückgängig-Schritt.
+ * Wird aus dem Zug ein Zoom ([cancel]), nimmt [onCancel] die gezeigten Schritte zurück (Stand vor dem Zug, Netto-Änderung).
+ * [scope] überlebt die Seite: Wird sie gleich nach dem Radieren geschlossen, geht der Zug trotzdem ins Heft.
  * Schnell aufeinanderfolgende Gesten warten aufeinander, damit sich Snapshot und Commit nie überholen.
  */
 // funktion: heft.radierer-praezise
@@ -26,24 +28,37 @@ class EraseTracker(
     private val mode: () -> String,
     private val onStep: (List<HeftEraseChange>) -> Unit,
     private val onDone: (HeftEraseResult) -> Unit,
+    private val onCancel: (List<HeftStroke>, HeftEraseResult) -> Unit,
 ) {
-    private var activeQueue: Channel<Pair<Double, Double>>? = null
+    /** Ein Zug: seine Punkte und ob er verworfen wurde (nur auf dem Main-Thread gelesen und gesetzt). */
+    private class Run {
+        val queue = Channel<Pair<Double, Double>>(Channel.UNLIMITED)
+        var cancelled = false
+    }
+
+    private var active: Run? = null
     private var lastJob: Job? = null
 
     fun move(x: Float, y: Float) {
-        val queue = activeQueue ?: start()
-        queue.trySend(x.toDouble() to y.toDouble())
+        val run = active ?: start()
+        run.queue.trySend(x.toDouble() to y.toDouble())
     }
 
     fun end() {
-        activeQueue?.close()
-        activeQueue = null
+        active?.queue?.close()
+        active = null
     }
 
-    private fun start(): Channel<Pair<Double, Double>> {
-        val queue = Channel<Pair<Double, Double>>(Channel.UNLIMITED).also { activeQueue = it }
+    fun cancel() {
+        active?.cancelled = true
+        end()
+    }
+
+    private fun start(): Run {
+        val run = Run().also { active = it }
+        val queue = run.queue
         val prev = lastJob
-        lastJob = scope.launch {
+        lastJob = scope.launch(Dispatchers.Main.immediate) {
             prev?.join()
             val snapshot = strokes()
             val r = radius()
@@ -67,8 +82,9 @@ class EraseTracker(
                     g.net()
                 }
             }
-            onDone(net ?: HeftEraseResult(emptyList(), emptyList()))
+            val result = net ?: HeftEraseResult(emptyList(), emptyList())
+            if (run.cancelled) onCancel(snapshot, result) else onDone(result)
         }
-        return queue
+        return run
     }
 }

@@ -259,7 +259,10 @@ export function wireSidebarEvents() {
 		endPageDrag();
 		if (!dragging) return; // reiner Tipp/Klick — der normale Seiten-Öffnen-Handler übernimmt
 		// Der Browser feuert nach dem Drag noch ein "click" auf dieselbe Zeile — einmalig unterdrücken
-		row.addEventListener("click", (ev) => { ev.preventDefault(); ev.stopPropagation(); }, { capture: true, once: true });
+		// (kommt keiner, weil woanders losgelassen wurde, darf die Sperre den nächsten echten Klick nicht schlucken).
+		const swallow = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+		row.addEventListener("click", swallow, { capture: true, once: true });
+		setTimeout(() => row.removeEventListener("click", swallow, true), 50);
 		if (target === undefined) return;
 		if (target && zone !== "into") await movePageRelative(id, target, zone);
 		else await movePageInto(id, target || null);

@@ -22,12 +22,12 @@ export const TOOLS = (() => {
 	const flatDefs = CORE.aiFlatToolDefs();
 	const sourceTools = new Set(CORE.aiSourceToolNames());
 
-	// Gerade gelernte Karte (Lern-Ansicht, render-anki.js): nach dem Aufdecken die festgepinnte
+	// Gerade gelernte Karte (Lern-Ansicht, render-anki.js): die festgepinnte
 	// (S.reviewCardId), sonst die vorderste der aktuellen Queue.
 	function currentCard() {
 		try {
 			if (S.view !== "anki" || (S.ankiTab || "decks") !== "study") return null;
-			const c = (S.reviewShowBack && S.cards[S.reviewCardId]) || STATE.studySnapshot(S.ankiDeck).dueNow[0] || null;
+			const c = S.cards[S.reviewCardId] || STATE.studySnapshot(S.ankiDeck).dueNow[0] || null;
 			if (!c) return null;
 			return {
 				front: c.front, back: c.back, deck: c.deck || "Standard", state: c.srs.state,

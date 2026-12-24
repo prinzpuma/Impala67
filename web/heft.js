@@ -299,7 +299,8 @@ export const HEFT = (() => {
 		};
 
 		scroll.addEventListener("touchstart", (ev) => {
-			const startAtEnd = ev.touches.length > 0 && atEnd();
+			// Zeichnet die Berührung (Stift, Finger, Lasso) oder zoomen zwei Finger, ist das kein Hochziehen.
+			const startAtEnd = ev.touches.length === 1 && !st.drawing && atEnd();
 			resetPull();
 			if (!startAtEnd) return;
 			pull.active = true;
@@ -309,6 +310,7 @@ export const HEFT = (() => {
 
 		scroll.addEventListener("touchmove", (ev) => {
 			if (!pull.active || !ev.touches.length) return;
+			if (st.drawing || ev.touches.length > 1) { finishPull(false); return; }
 			const dy = pull.y0 - ev.touches[0].clientY;
 			const end = (dy > 12 || pull.pulling || pull.armed) && atEnd();
 			const nextPulling = end && dy > 12;

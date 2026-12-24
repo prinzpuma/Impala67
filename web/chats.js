@@ -95,7 +95,18 @@ export const CHATS = {
 	messages(id) {
 		if (id && S.aiBusy && S.aiActiveChatId === id && S.aiActiveList) return S.aiActiveList;
 		const s = id ? this.get(id) : null;
-		return s ? structuredClone(s.messages) : [];
+		if (!s) return [];
+		prints.set(s.id, printOf(s.messages));
+		return structuredClone(s.messages);
+	},
+
+	// Neuer Stand eines offenen Chats, wenn ihn ein anderes Gerät, ein zweiter Tab oder die andere Fläche
+	// geändert hat; sonst null. Ungespeichertes in `messages` (z. B. zum Bearbeiten gekürzt) bleibt unangetastet.
+	newer(id, messages) {
+		const s = id ? this.get(id) : null;
+		const print = printOf(messages);
+		if (!s || prints.get(s.id) !== print || printOf(s.messages) === print) return null;
+		return this.messages(id);
 	},
 
 	// Upsert EINER Sitzung. localOnly: nur im Gerät sichern (laufende KI-Antwort); migrateLocal
@@ -152,6 +163,8 @@ export const CHATS = {
 		if (!known && (!fixedId || !S[idKey])) S[idKey] = s.id;
 		const print = printOf(messages);
 		if ((prints.has(s.id) ? prints.get(s.id) : printOf(s.messages)) !== print) s.updated = U.now();
+		// Hier nichts geändert, gespeichert ist aber anderes: Das ist der neuere Stand, nicht überschreiben.
+		else if (known && printOf(known.messages) !== print) return known;
 		prints.set(s.id, print);
 		s.messages = messages;
 		if (!s.title) {

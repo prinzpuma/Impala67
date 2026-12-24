@@ -29,6 +29,11 @@ final class DriveController {
     @ObservationIgnored private let store: ImpalaStore
     @ObservationIgnored private var drive: DriveSync?
     @ObservationIgnored private var intervalTask: Task<Void, Never>?
+    @ObservationIgnored private var intervalUsed: UInt64 = 0
+    @ObservationIgnored private let changeTimer = DriveChangeTimer()
+    @ObservationIgnored private var changeTask: Task<Void, Never>?
+    /// Während eines Durchgangs kam eine Änderung: danach erneut sichern.
+    @ObservationIgnored private var syncAgain = false
     @ObservationIgnored private var foreground = false
     @ObservationIgnored private var tokens: DriveTokenStore!
     @ObservationIgnored private var listener: Progress?
@@ -47,6 +52,7 @@ final class DriveController {
             ensureDrive()
             refreshStatus()
         }
+        store.onChanges = { [weak self] in self?.changed($0) }
     }
 
     // MARK: - Lebenszyklus
@@ -63,13 +69,15 @@ final class DriveController {
     func onBackground() {
         foreground = false
         intervalTask?.cancel()
+        changeTask?.cancel()
+        syncAgain = false
         guard let current = drive else { return }
-        let app = UIApplication.shared
-        // Läuft die Zeit ab, bricht `stop` das Hochladen ab; danach endet die Aufgabe unten.
-        let id = app.beginBackgroundTask(withName: "drive-flush") { current.stop() }
+        // Läuft die Zeit ab, bricht `stop` das Hochladen ab. Die Aufgabe endet dann sofort: Wer erst auf das
+        // Hochladen wartet, dessen App beendet iOS.
+        let time = BackgroundTime.begin("drive-flush") { current.stop() }
         Task.detached(priority: .utility) {
             _ = try? current.flushUpload()
-            await MainActor.run { app.endBackgroundTask(id) }
+            await time.end()
         }
     }
 
@@ -109,6 +117,8 @@ final class DriveController {
     /// „Abmelden“: Tokens verwerfen und bei Google zurückziehen; Daten auf dem Gerät und in Drive bleiben.
     func logout() async {
         intervalTask?.cancel()
+        changeTask?.cancel()
+        syncAgain = false
         drive?.stop()
         drive = nil
         let token = DriveKeychain.refreshToken ?? tokens.forget()
@@ -136,7 +146,10 @@ final class DriveController {
 
     /// „Jetzt synchronisieren“ bzw. ein Timer-Durchgang. Läuft schon einer, passiert nichts.
     /// `restore`: „Aus Drive wiederherstellen“ – holt alles Fehlende, auch im Backup-Modus.
-    func sync(restore: Bool = false) async {
+    func sync(restore: Bool = false) async { await run(restore: restore, storage: true) }
+
+    /// `storage`: danach auch die Speicherbelegung neu abfragen (mehrere Anfragen an Drive).
+    private func run(restore: Bool, storage: Bool) async {
         guard let current = ensureDrive(), !running else { return }
         running = true
         progress = ""
@@ -160,6 +173,11 @@ final class DriveController {
             let conflicts = report.conflicts > 0 ? " · \(report.conflicts) Konflikt(e)" : ""
             needsLogin = false
             message = report.label + conflicts + clock
+            // Konto nachtragen, falls es bei der Anmeldung unbekannt blieb: Nur damit fällt ein Kontowechsel auf.
+            if email.isEmpty, let known = try? await Task.detached(operation: { try current.accountEmail() }).value {
+                email = known
+                UserDefaults.standard.set(known, forKey: Self.emailDefaults)
+            }
         } catch DriveFailure.SessionExpired {
             needsLogin = true
             message = "Pausiert – zum Weitersichern neu anmelden"
@@ -174,7 +192,11 @@ final class DriveController {
         progress = ""
         fraction = nil
         loadedBytes = 0
-        refreshStatus()
+        refreshStatus(withStorage: storage)
+        if syncAgain {
+            syncAgain = false
+            scheduleChangeSync(delayMs: 0)
+        }
     }
 
     /// Wählbare Intervalle und der aktuelle Wert (`driveAutoSyncMinutes` in den Kern-Einstellungen).
@@ -187,7 +209,6 @@ final class DriveController {
                let patch = String(data: data, encoding: .utf8) {
                 attempt("updateSettings", { try store.core.updateSettings(patchJson: patch) })
             }
-            if foreground && connected { startInterval() }
         }
     }
 
@@ -203,11 +224,48 @@ final class DriveController {
         return created
     }
 
+    /// Änderung im Kern: „Nach jeder Änderung“ stellt den Bündel-Timer (Regeln im Kern), ein neues
+    /// Intervall gilt sofort und nicht erst nach Ablauf des alten.
+    private func changed(_ changes: Changes) {
+        guard foreground, connected else { return }
+        if changes.settings || changes.everything, store.core.driveSyncIntervalMs() != intervalUsed { startInterval() }
+        let enabled = store.core.driveSyncAfterChange()
+        switch changeTimer.onChanges(nowMs: Date.now.timeIntervalSince1970 * 1000, afterChangeEnabled: enabled, changes: changes) {
+        case .cancel: changeTask?.cancel()
+        case .ignore: break
+        case .schedule(let delayMs): scheduleChangeSync(delayMs: delayMs)
+        }
+    }
+
+    private func scheduleChangeSync(delayMs: UInt64) {
+        changeTask?.cancel()
+        changeTask = Task { [weak self] in
+            var wait = delayMs
+            while true {
+                try? await Task.sleep(for: .milliseconds(Int(wait)))
+                guard !Task.isCancelled, let self else { return }
+                let editing = HeftActivity.isWriting(within: 1.5)
+                guard case .wait(let next) = self.changeTimer.onTimer(nowMs: Date.now.timeIntervalSince1970 * 1000, editing: editing)
+                else { break }
+                wait = next
+            }
+            guard let self, self.foreground, self.connected, !self.needsLogin else { return }
+            if self.running {
+                // Der laufende Durchgang hat die Änderung vielleicht nicht mehr gelesen.
+                self.syncAgain = true
+            } else {
+                // Eigener Auftrag: Die nächste Änderung stellt nur den Timer neu und bricht keinen Sync ab.
+                Task { await self.run(restore: false, storage: false) }
+            }
+        }
+    }
+
     private func startInterval() {
         intervalTask?.cancel()
+        intervalUsed = store.core.driveSyncIntervalMs()
         intervalTask = Task { [weak self] in
             while !Task.isCancelled {
-                guard let ms = self.map({ $0.store.core.driveSyncIntervalMs() }) else { return }
+                guard let ms = self?.intervalUsed else { return }
                 try? await Task.sleep(for: .milliseconds(Int(ms)))
                 guard !Task.isCancelled, let self else { return }
                 if self.foreground { await self.sync() }
@@ -215,10 +273,10 @@ final class DriveController {
         }
     }
 
-    private func refreshStatus() {
+    private func refreshStatus(withStorage: Bool = true) {
         guard let current = drive else { return }
         Task {
-            let (status, info) = await Task.detached { (current.status(), try? current.storageInfo()) }.value
+            let (status, info) = await Task.detached { (current.status(), withStorage ? (try? current.storageInfo()) : nil) }.value
             // `running` nicht übernehmen: der Wert ist beim Lesen schon veraltet.
             lastOk = status.lastOk
             if let info { storage = info }

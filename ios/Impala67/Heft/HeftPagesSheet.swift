@@ -243,6 +243,7 @@ struct HeftPagesSheet: View {
         Menu {
             ForEach(HeftPaperKind.allCases) { kind in
                 Button {
+                    writes?.settleStrokes()
                     _ = attempt("heftSetPaper", { try store.core.heftSetPaper(pageId: pageId, heftPageId: id, paper: kind.rawValue) })
                     writes?.refreshUndoState()
                     onChanged()
@@ -305,6 +306,7 @@ struct HeftPagesSheet: View {
     }
 
     private func move(_ id: String, to index: Int) {
+        writes?.settleStrokes()
         _ = attempt("heftMovePage", { try store.core.heftMovePage(pageId: pageId, heftPageId: id, to: UInt32(index)) })
         writes?.refreshUndoState()
         onChanged()
@@ -313,14 +315,26 @@ struct HeftPagesSheet: View {
     private func remove(_ ids: [String]) {
         guard !ids.isEmpty else { return }
         // Alle gewählten Seiten als ein atomarer Schritt (ein Rückgängig holt alle zurück).
-        let changes = ids.map { HeftChange.removePage(page: $0) }
-        if attempt("heftRemovePages", { try store.core.heftApply(pageId: pageId, changes: changes) }) != nil {
-            for id in ids { thumbs[id] = nil }
-        }
         deleting = []
         endPicking()
-        writes?.refreshUndoState()
-        onChanged()
+        // Vorher sichern wie PWA und Android: Gelöschtes bleibt über den Verlauf wiederherstellbar.
+        let op: @Sendable (ImpalaCore, String) -> Bool = { core, pid in
+            HeftHistory.snapshot(core: core, pageId: pid)
+            let changes = ids.map { HeftChange.removePage(page: $0) }
+            return attempt("heftRemovePages", { try core.heftApply(pageId: pid, changes: changes) }) != nil
+        }
+        let core = store.core, pid = pageId
+        Task {
+            let ok: Bool
+            if let writes {
+                ok = await writes.afterWrites(op)
+            } else {
+                ok = await Task.detached(priority: .userInitiated) { op(core, pid) }.value
+            }
+            if ok { for id in ids { thumbs[id] = nil } }
+            writes?.refreshUndoState()
+            onChanged()
+        }
     }
 
     private func endPicking() {

@@ -64,6 +64,22 @@ struct ChatAttachment: Identifiable {
         return image(img, name: "Heftseite \(i + 1)")
     }
 
+    /// Anhang einer gesendeten Nachricht zum erneuten Senden (Nachricht bearbeiten); `nil`, wenn sie keinen hat.
+    static func restored(from message: ChatMessage) -> ChatAttachment? {
+        if let url = message.image {
+            let data = url.firstIndex(of: ",").flatMap { Data(base64Encoded: String(url[url.index(after: $0)...])) }
+            return ChatAttachment(kind: .image(dataURL: url), name: "Bild", preview: data.flatMap { UIImage(data: $0) })
+        }
+        let extra = (try? JSONSerialization.jsonObject(with: Data(message.extraJson.utf8))) as? [String: Any] ?? [:]
+        func file(_ key: String) -> AiFile? {
+            guard let f = extra[key] as? [String: Any], let content = f["content"] as? String else { return nil }
+            return AiFile(name: f["name"] as? String ?? "Datei", content: content)
+        }
+        if let f = file("pdfFile") { return ChatAttachment(kind: .pdf(f), name: f.name, preview: nil) }
+        if let f = file("textFile") { return ChatAttachment(kind: .text(f), name: f.name, preview: nil) }
+        return nil
+    }
+
     /// Zusatzfelder der eigenen Nachricht (`extra.pdfFile`/`textFile`), damit der Chip den Namen zeigt.
     var extraJson: String {
         let key: String

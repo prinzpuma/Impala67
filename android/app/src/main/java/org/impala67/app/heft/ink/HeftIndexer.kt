@@ -54,6 +54,7 @@ class HeftIndexer(
         private const val DEBOUNCE_MS = 15_000L
         private const val BG_START_DELAY_MS = 8_000L
         private const val BG_PAUSE_MS = 6_000L
+        private const val MAX_FAILURES = 3
         private const val WRITING_QUIET_MS = 5_000L
 
         @Volatile
@@ -92,8 +93,9 @@ class HeftIndexer(
                 delay(BG_START_DELAY_MS)
                 val tried = HashSet<String>()
                 BackgroundTextRecognizer().use { text -> HandwritingRecognizer().use { rec ->
-                    var failed = false
-                    while (!failed) {
+                    // Eine kaputte Seite überspringen; erst mehrere Fehler in Folge heißen: Erkennung geht gerade nicht.
+                    var failures = 0
+                    while (failures < MAX_FAILURES) {
                         val jobs = store.write { it.heftOcrJobs(SRC) }
                             .filter { tried.add("${it.pageId}:${it.heftPageId}:${it.contentKey}") }
                         if (jobs.isEmpty()) break
@@ -101,12 +103,12 @@ class HeftIndexer(
                             waitWhileWriting()
                             try {
                                 indexOne(store, rec, text, next.pageId, next.heftPageId)
+                                failures = 0
                             } catch (e: CancellationException) {
                                 throw e
                             } catch (e: Exception) {
                                 Log.w(TAG, "Hintergrund-Erkennung übersprungen", e)
-                                failed = true
-                                break
+                                if (++failures >= MAX_FAILURES) break
                             }
                             delay(BG_PAUSE_MS)
                         }

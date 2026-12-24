@@ -18,6 +18,7 @@ export const LERNZEIT = (() => {
 	const IDLE_MS = 60000;
 	const NOTES_IDLE_MS = 3 * 60000; // Notizen liest man oft länger ohne Eingabe
 	const SESSION_GAP_MS = 15 * 60000;
+	const BREAK_MS = 5 * 60000; // so lang ist die empfohlene Pause
 	const TICK_MS = 5000;
 	const TIMER_KEY = "impala67_lernzeit_timer_end";
 	const TIMER_MIN_KEY = "impala67_lernzeit_timer_minutes";
@@ -95,13 +96,27 @@ export const LERNZEIT = (() => {
 	function away() {
 		return document.hidden || (typeof document.hasFocus === "function" && !document.hasFocus());
 	}
+	const idleLimit = (meta = categoryNow()) => meta?.category === "notes" ? NOTES_IDLE_MS : IDLE_MS;
+	const isStale = () => Date.now() - lastActivityAt >= idleLimit();
+	// Ende des laufenden Abschnitts: jetzt, oder die letzte Eingabe, wenn die Leerlauf-Frist schon um ist.
+	// Das ist nach dem Ruhezustand der Fall: Der Takt stand still und konnte nicht pausieren.
+	function segmentEnd() {
+		return isStale() ? lastActivityAt : Date.now();
+	}
+	// Vor jedem Zurücksetzen der letzten Eingabe; true, wenn der Abschnitt dabei endete.
+	function closeStaleSegment() {
+		if (!tracker.isActive || !isStale()) return false;
+		pauseSegment(lastActivityAt);
+		return true;
+	}
 	// atMs: Ende des Abschnitts — beim Leerlauf rückwirkend die letzte Eingabe.
-	async function pauseSegment(atMs = Date.now()) {
+	async function pauseSegment(atMs = segmentEnd()) {
 		const toPersist = tracker.pauseSegment(atMs, new Date(atMs).toISOString());
 		if (toPersist) await STATE.dispatch("learningSessionUpsert", toPersist);
 	}
 	async function finishSession() {
-		const toPersist = tracker.finishSession(Date.now(), iso());
+		const atMs = segmentEnd();
+		const toPersist = tracker.finishSession(atMs, new Date(atMs).toISOString());
 		if (toPersist) await STATE.dispatch("learningSessionUpsert", toPersist);
 	}
 	async function maybeSplitSegment(meta = categoryNow()) {
@@ -123,9 +138,15 @@ export const LERNZEIT = (() => {
 	// Eingabe beendet eine Leerlauf-Pause: Lernzeit läuft sofort weiter, das Tier verabschiedet
 	// sich kurz danach (leaveAnimal), die Eingabe selbst wirkt ganz normal.
 	function poke() {
+		const stale = closeStaleSegment();
 		lastActivityAt = Date.now();
-		if (!idle) return;
+		if (!idle && !stale) return;
 		idle = false;
+		// Nach einer echten Pause zählt „40 Minuten am Stück“ von vorn.
+		if (tracker.hasCurrent && Date.now() - tracker.pausedAtMs >= BREAK_MS) {
+			activeStretchMs = 0;
+			reminderShownForBlock = false;
+		}
 		leaveAnimal();
 		openSegment(categoryNow());
 	}
@@ -209,10 +230,10 @@ export const LERNZEIT = (() => {
 			// Hintergrund oder anderes Fenster vorn: nichts zählen; zurück im Fenster beginnt
 			// die Leerlauf-Frist neu.
 			lastActiveTickAt = 0;
+			if (tracker.isActive) pauseSegment();
 			lastActivityAt = Date.now();
 			idle = false;
 			hideAnimal();
-			if (tracker.isActive) pauseSegment();
 			return;
 		}
 		if (timerEndsAt && Date.now() >= timerEndsAt) {
@@ -221,8 +242,10 @@ export const LERNZEIT = (() => {
 			localStorage.removeItem(TIMER_KEY);
 			localStorage.removeItem(TIMER_PAUSE_KEY);
 			TELE.log("timerDone", { minutes });
+			idle = true; // die nächste Eingabe setzt fort
 			pauseSegment();
 			openTimerDone(minutes);
+			return;
 		}
 		if (!meta) {
 			lastActiveTickAt = 0;
@@ -243,8 +266,7 @@ export const LERNZEIT = (() => {
 			lastActiveTickAt = 0;
 			return;
 		}
-		const idleLimit = meta.category === "notes" ? NOTES_IDLE_MS : IDLE_MS;
-		if (Date.now() - lastActivityAt >= idleLimit) {
+		if (Date.now() - lastActivityAt >= idleLimit(meta)) {
 			// Rückwirkend ab der letzten Eingabe pausieren: Leerlauf zählt nie als Lernzeit.
 			lastActiveTickAt = 0;
 			idle = true;
@@ -252,7 +274,9 @@ export const LERNZEIT = (() => {
 			showAnimal();
 			return;
 		}
-		if (tracker.hasCurrent) maybeSplitSegment(meta);
+		// Nach Fensterwechsel oder Einstellungen ist der Abschnitt nur pausiert: wieder öffnen, sonst
+		// zählte die Zeit bis zum nächsten Leerlauf oder Seitenwechsel nicht mehr.
+		if (tracker.isActive) maybeSplitSegment(meta);
 		else openSegment(meta);
 
 		// Pausen-Erinnerung: Aktive, ununterbrochene Lernzeit tracken (40 min)
@@ -339,7 +363,7 @@ export const LERNZEIT = (() => {
 
 
 	["pointerdown", "pointermove", "keydown", "wheel", "touchstart"].forEach((type) => window.addEventListener(type, poke, { passive: true }));
-	window.addEventListener("focus", () => { lastActivityAt = Date.now(); });
+	window.addEventListener("focus", () => { closeStaleSegment(); lastActivityAt = Date.now(); });
 	// Das Settings-Overlay ändert S.view nicht. Auf seine DOM-Änderung reagieren wir
 	// deshalb sofort, statt erst bis zum nächsten Fünf-Sekunden-Tick zu warten.
 	const overlay = document.getElementById("overlay");
@@ -352,6 +376,7 @@ export const LERNZEIT = (() => {
 			hideAnimal();
 			pauseSegment();
 		} else {
+			closeStaleSegment();
 			lastActivityAt = Date.now();
 			openSegment(categoryNow());
 		}
@@ -365,6 +390,7 @@ export const LERNZEIT = (() => {
 			const action = target.dataset.lzBreak;
 			U.closeOverlay();
 			if (action === "5") {
+				idle = true; // die nächste Eingabe setzt fort
 				pauseSegment();
 				activeStretchMs = 0;
 				reminderShownForBlock = false;

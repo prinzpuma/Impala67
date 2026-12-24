@@ -35,6 +35,12 @@ final class ImpalaStore {
     /// Zählt jede fremde Änderung (Editor und Heft laden dann nach, siehe `remoteTouches`).
     private(set) var remoteRevision = 0
 
+    /// Zählt nachgelieferte Heft-Bilder (`heftBlob` aus dem Sync kann nach der Seite ankommen).
+    private(set) var heftImagesRevision = 0
+
+    /// Jede Meldung des Kerns, für Abläufe ohne Ansicht (`DriveController`: „Nach jeder Änderung“).
+    @ObservationIgnored var onChanges: ((Changes) -> Void)?
+
     @ObservationIgnored private var listener: Listener?
 
     init(core: ImpalaCore) {
@@ -44,6 +50,13 @@ final class ImpalaStore {
         }
         self.listener = listener
         core.setChangeListener(listener: listener)
+    }
+
+    /// Zurück in der App: „Heute fällig“, Wochenzeit und Tagesartikel hängen auch an der Uhr, nicht nur an
+    /// Änderungen. Ohne neues Lesen zeigte die Startseite morgens noch den Stand von gestern.
+    func clockMoved() {
+        cardsRevision += 1
+        homeRevision += 1
     }
 
     private func apply(_ c: Changes) {
@@ -59,6 +72,8 @@ final class ImpalaStore {
         if c.everything || c.chatsAll || !c.chats.isEmpty { chatsRevision += 1 }
         if c.everything || c.settings { settingsRevision += 1 }
         if c.everything || c.learningSessions || c.homeArticles || c.settings { homeRevision += 1 }
+        if c.remote, !c.heftImages.isEmpty { heftImagesRevision += 1 }
+        onChanges?(c)
         if c.remote || c.everything {
             remoteTouched.note(c, at: remoteRevision + 1)
             remoteRevision += 1

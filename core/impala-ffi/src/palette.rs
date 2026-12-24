@@ -97,8 +97,8 @@ impl ImpalaCore {
                 })
                 .collect();
         }
-        let mut guard = self.lock();
-        let inner = &mut guard.session;
+        // Schnappschuss: Ein laufender Sync-Import hält die Suche nicht auf.
+        let inner = self.read();
         let hits = inner.search(ql, true);
         let state = inner.model.state();
         hits.into_iter()

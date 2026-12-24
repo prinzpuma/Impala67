@@ -442,20 +442,33 @@ fn collapse_ws(s: &str) -> String {
     out
 }
 
-/// Nachrichten für die Zusammenfassung, oder `Err(text)`, wenn die gespeicherte noch reicht.
-pub fn summary_request(overflow: &[ChatEntry], cached: Option<&ChatSummary>) -> Result<Vec<Message>, String> {
-    let cached = cached.filter(|c| overflow.len() >= c.count);
-    if let Some(c) = cached.filter(|c| overflow.len() - c.count < 4) {
-        return Err(c.text.clone());
-    }
-    let fresh = cached.map_or(overflow, |c| &overflow[c.count..]);
-    let transcript: Vec<String> = fresh
+/// Kurzfassung je Nachricht für die Zusammenfassung.
+fn transcript(items: &[ChatEntry]) -> String {
+    let lines: Vec<String> = items
         .iter()
         .map(|m| {
             let who = if m.role == "user" { "Nutzer" } else { "KI" };
             format!("{who}: {}", js::head16(&collapse_ws(&m.content), 600))
         })
         .collect();
+    lines.join("\n")
+}
+
+/// Gespeicherte Zusammenfassung samt den jüngsten Nachrichten dahinter: Die stehen weder in ihr noch im
+/// mitgeschickten Verlauf, ohne sie hätte die KI dort eine Lücke. Leer ohne passende Zusammenfassung.
+pub fn cached_summary(overflow: &[ChatEntry], cached: Option<&ChatSummary>) -> String {
+    let Some(c) = cached.filter(|c| overflow.len() >= c.count) else { return String::new() };
+    let fresh = &overflow[c.count.max(overflow.len().saturating_sub(4))..];
+    if fresh.is_empty() { c.text.clone() } else { format!("{}\n\nDanach:\n{}", c.text, transcript(fresh)) }
+}
+
+/// Nachrichten für die Zusammenfassung, oder `Err(text)`, wenn die gespeicherte noch reicht.
+pub fn summary_request(overflow: &[ChatEntry], cached: Option<&ChatSummary>) -> Result<Vec<Message>, String> {
+    let cached = cached.filter(|c| overflow.len() >= c.count);
+    if cached.is_some_and(|c| overflow.len() - c.count < 4) {
+        return Err(cached_summary(overflow, cached));
+    }
+    let fresh = cached.map_or(overflow, |c| &overflow[c.count..]);
     let intro = match cached {
         Some(c) => format!("Bisherige Zusammenfassung:\n{}\n\nNeue Nachrichten:\n", c.text),
         None => "Verlauf:\n".into(),
@@ -464,13 +477,22 @@ pub fn summary_request(overflow: &[ChatEntry], cached: Option<&ChatSummary>) -> 
         Message::system(
             "Du fasst einen Chat-Verlauf zusammen. Maximal 120 Wörter. Behalte Fakten, Namen, Entscheidungen, offene Aufgaben und Nutzer-Vorlieben. Antworte NUR mit der Zusammenfassung.",
         ),
-        Message::user(intro + &transcript.join("\n")),
+        Message::user(intro + &transcript(fresh)),
     ])
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zusammenfassung_ohne_luecke() {
+        let items: Vec<ChatEntry> = (0..7).map(|i| ChatEntry::new("user", &format!("n{i}"))).collect();
+        let c = ChatSummary { count: 5, text: "Z".into() };
+        assert_eq!(summary_request(&items, Some(&c)).unwrap_err(), "Z\n\nDanach:\nNutzer: n5\nNutzer: n6");
+        assert_eq!(summary_request(&items[..5], Some(&c)).unwrap_err(), "Z");
+        assert_eq!(cached_summary(&items[..3], Some(&c)), "");
+    }
 
     #[test]
     fn verlauf_budget() {

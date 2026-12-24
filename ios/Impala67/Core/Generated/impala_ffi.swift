@@ -2454,6 +2454,12 @@ public protocol DriveChangeTimerProtocol: AnyObject, Sendable {
     func onChange(nowMs: Double, afterChangeEnabled: Bool, eventType: String)  -> DriveChangeStep
     
     /**
+     * Wie [`Self::on_change`] für eine Änderungs-Meldung des Kerns ([`crate::ChangeListener`]). Fremdes
+     * aus einem Sync zählt nicht: Sonst stieße jeder Durchgang gleich den nächsten an.
+     */
+    func onChanges(nowMs: Double, afterChangeEnabled: Bool, changes: Changes)  -> DriveChangeStep
+    
+    /**
      * Der Timer ist abgelaufen.
      */
     func onTimer(nowMs: Double, editing: Bool)  -> DriveTimerStep
@@ -2530,6 +2536,20 @@ open func onChange(nowMs: Double, afterChangeEnabled: Bool, eventType: String) -
         FfiConverterDouble.lower(nowMs),
         FfiConverterBool.lower(afterChangeEnabled),
         FfiConverterString.lower(eventType),$0
+    )
+})
+}
+    
+    /**
+     * Wie [`Self::on_change`] für eine Änderungs-Meldung des Kerns ([`crate::ChangeListener`]). Fremdes
+     * aus einem Sync zählt nicht: Sonst stieße jeder Durchgang gleich den nächsten an.
+     */
+open func onChanges(nowMs: Double, afterChangeEnabled: Bool, changes: Changes) -> DriveChangeStep  {
+    return try!  FfiConverterTypeDriveChangeStep_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_drivechangetimer_on_changes(self.uniffiClonePointer(),
+        FfiConverterDouble.lower(nowMs),
+        FfiConverterBool.lower(afterChangeEnabled),
+        FfiConverterTypeChanges_lower(changes),$0
     )
 })
 }
@@ -3792,6 +3812,12 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func card(id: String)  -> CardInfo?
     
     /**
+     * Wie `learning_stats_json`, aber nur `{ cards: [...] }`: Kartenliste und Diagramm lesen nach jeder
+     * Bewertung neu und brauchen den ganzen Verlauf aller Bewertungen nicht.
+     */
+    func cardStatsJson()  -> String
+    
+    /**
      * Alle Karten und Stapel, auch archivierte und gelöschte (Anzeige der Gefahrenzone).
      */
     func cardTotals()  -> CardTotals
@@ -4005,11 +4031,6 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Papierkorb leeren.
      */
     func emptyPageTrash() throws  -> UInt32
-    
-    /**
-     * Bestehende Kartenschlüssel für Duplikaterkennung.
-     */
-    func existingCardKeys()  -> [String]
     
     /**
      * Markdown-Export aller Schulnoten (`today_label` z. B. `"07.11.2026"`).
@@ -4355,6 +4376,13 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Tagesartikel der Startseite, neueste zuerst (`limit` 0 = alle; die PWA zeigt 30).
      */
     func homeArticles(limit: UInt32)  -> [HomeArticleInfo]
+    
+    /**
+     * Eingelesene Karten anlegen (`importCards` in extras.js); liefert, wie viele neu sind. Ohne
+     * `include_duplicates` bleibt jede vorhandene oder schon importierte Karte weg. Unter einer Sperre: Je
+     * Karte einzeln angelegt, meldete jede eine Änderung und die App las alle Karten jedes Mal neu.
+     */
+    func importCards(cards: [PlainCard], includeDuplicates: Bool) throws  -> UInt64
     
     /**
      * Export der PWA (oder eines anderen Geräts) einspielen; danach ist der Zustand neu geladen.
@@ -5137,6 +5165,17 @@ open func card(id: String) -> CardInfo?  {
 }
     
     /**
+     * Wie `learning_stats_json`, aber nur `{ cards: [...] }`: Kartenliste und Diagramm lesen nach jeder
+     * Bewertung neu und brauchen den ganzen Verlauf aller Bewertungen nicht.
+     */
+open func cardStatsJson() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_card_stats_json(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
      * Alle Karten und Stapel, auch archivierte und gelöschte (Anzeige der Gefahrenzone).
      */
 open func cardTotals() -> CardTotals  {
@@ -5582,16 +5621,6 @@ open func emptyCardTrash()throws  -> UInt64  {
 open func emptyPageTrash()throws  -> UInt32  {
     return try  FfiConverterUInt32.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_empty_page_trash(self.uniffiClonePointer(),$0
-    )
-})
-}
-    
-    /**
-     * Bestehende Kartenschlüssel für Duplikaterkennung.
-     */
-open func existingCardKeys() -> [String]  {
-    return try!  FfiConverterSequenceString.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_method_impalacore_existing_card_keys(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -6452,6 +6481,20 @@ open func homeArticles(limit: UInt32) -> [HomeArticleInfo]  {
     return try!  FfiConverterSequenceTypeHomeArticleInfo.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_home_articles(self.uniffiClonePointer(),
         FfiConverterUInt32.lower(limit),$0
+    )
+})
+}
+    
+    /**
+     * Eingelesene Karten anlegen (`importCards` in extras.js); liefert, wie viele neu sind. Ohne
+     * `include_duplicates` bleibt jede vorhandene oder schon importierte Karte weg. Unter einer Sperre: Je
+     * Karte einzeln angelegt, meldete jede eine Änderung und die App las alle Karten jedes Mal neu.
+     */
+open func importCards(cards: [PlainCard], includeDuplicates: Bool)throws  -> UInt64  {
+    return try  FfiConverterUInt64.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_import_cards(self.uniffiClonePointer(),
+        FfiConverterSequenceTypePlainCard.lower(cards),
+        FfiConverterBool.lower(includeDuplicates),$0
     )
 })
 }
@@ -10638,6 +10681,10 @@ public struct Changes {
      */
     public var heftImages: [String]
     /**
+     * Neu eingetroffene Dateien (`img:…`, `file:…`): Bilder nachladen, die auf sie warten ([`ImpalaCore::file`]).
+     */
+    public var files: [String]
+    /**
      * Seiten, deren offene Ansicht schließen (Papierkorb, Archiv, endgültig gelöscht).
      */
     public var closedPages: [String]
@@ -10666,6 +10713,9 @@ public struct Changes {
          * Neu eingetroffene Heft-Bilder (Hash): Bilder neu zeichnen.
          */heftImages: [String], 
         /**
+         * Neu eingetroffene Dateien (`img:…`, `file:…`): Bilder nachladen, die auf sie warten ([`ImpalaCore::file`]).
+         */files: [String], 
+        /**
          * Seiten, deren offene Ansicht schließen (Papierkorb, Archiv, endgültig gelöscht).
          */closedPages: [String]) {
         self.everything = everything
@@ -10688,6 +10738,7 @@ public struct Changes {
         self.ui = ui
         self.hefte = hefte
         self.heftImages = heftImages
+        self.files = files
         self.closedPages = closedPages
     }
 }
@@ -10759,6 +10810,9 @@ extension Changes: Equatable, Hashable {
         if lhs.heftImages != rhs.heftImages {
             return false
         }
+        if lhs.files != rhs.files {
+            return false
+        }
         if lhs.closedPages != rhs.closedPages {
             return false
         }
@@ -10786,6 +10840,7 @@ extension Changes: Equatable, Hashable {
         hasher.combine(ui)
         hasher.combine(hefte)
         hasher.combine(heftImages)
+        hasher.combine(files)
         hasher.combine(closedPages)
     }
 }
@@ -10819,6 +10874,7 @@ public struct FfiConverterTypeChanges: FfiConverterRustBuffer {
                 ui: FfiConverterBool.read(from: &buf), 
                 hefte: FfiConverterSequenceString.read(from: &buf), 
                 heftImages: FfiConverterSequenceString.read(from: &buf), 
+                files: FfiConverterSequenceString.read(from: &buf), 
                 closedPages: FfiConverterSequenceString.read(from: &buf)
         )
     }
@@ -10844,6 +10900,7 @@ public struct FfiConverterTypeChanges: FfiConverterRustBuffer {
         FfiConverterBool.write(value.ui, into: &buf)
         FfiConverterSequenceString.write(value.hefte, into: &buf)
         FfiConverterSequenceString.write(value.heftImages, into: &buf)
+        FfiConverterSequenceString.write(value.files, into: &buf)
         FfiConverterSequenceString.write(value.closedPages, into: &buf)
     }
 }
@@ -34159,6 +34216,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_drivechangetimer_on_change() != 3536) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_drivechangetimer_on_changes() != 51854) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_drivechangetimer_on_timer() != 9500) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -34268,6 +34328,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_card() != 7297) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_card_stats_json() != 13050) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_card_totals() != 32183) {
@@ -34388,9 +34451,6 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_empty_page_trash() != 61975) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_method_impalacore_existing_card_keys() != 4883) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_export_grades_markdown() != 18059) {
@@ -34592,6 +34652,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_home_articles() != 20833) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_import_cards() != 13218) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_import_json() != 63222) {

@@ -20,13 +20,15 @@ const pad = (id) => BUS.call("controller:badge", id) ?? "";
 // Eigene Runden („Alle Karten“) zeigen auch ausgesetzte Karten.
 function pickCard(snap, isCustom) {
 	const pinned = S.reviewCardId && S.cards[S.reviewCardId];
-	if (pinned && !pinned.trashed && (!pinned.suspended || isCustom)) return pinned;
+	if (pinned && !pinned.trashed && !STATE.isCardArchived(pinned) && (!pinned.suspended || isCustom)) return pinned;
+	// Die offene Karte ist weg (z. B. auf einem anderen Gerät gelöscht): Die nächste kommt verdeckt.
+	if (S.reviewCardId) S.reviewShowBack = false;
 	S.reviewCardId = null;
 	let c = null;
 	if (isCustom) {
 		while (S.ankiCustomQueue.length && !c) {
 			const cand = S.cards[S.ankiCustomQueue[0]];
-			if (cand && !cand.trashed) c = cand;
+			if (cand && !cand.trashed && !STATE.isCardArchived(cand)) c = cand;
 			else S.ankiCustomQueue.shift();
 		}
 	} else c = snap.dueNow[0] || null;

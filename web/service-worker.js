@@ -192,6 +192,7 @@ const APP_FILES = [
 	"./heft-pick.js",
 	"./heft-shape.js",
 	"./heft-stroke-draw.js",
+	"./heft-lasso-layer.js",
 	"./heft-ink-render.js",
 	"./heft-ink-worker.js",
 	"./render-chat.js",

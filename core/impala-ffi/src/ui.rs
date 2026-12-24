@@ -72,7 +72,9 @@ mod tests {
         core.set_ui_tabs(tabs.clone(), active.clone()).unwrap();
         let after_first = seq();
         assert_eq!(core.ui_tabs().tabs, tabs[3..]);
-        core.set_ui_tabs(tabs, active).unwrap();
+        core.set_ui_tabs(tabs.clone(), active).unwrap();
+        // Startseite: kein aktiver Tab, der letzte bleibt gemerkt.
+        core.set_ui_tabs(tabs, None).unwrap();
         assert_eq!(seq(), after_first);
     }
 }

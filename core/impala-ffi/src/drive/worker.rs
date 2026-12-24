@@ -219,7 +219,7 @@ impl DriveSync {
     }
 
     pub fn status(&self) -> DriveStatus {
-        let state = crate::guard(&self.core).drive_state().unwrap_or_default();
+        let state = crate::changes::read(&self.core).drive_state().unwrap_or_default();
         DriveStatus {
             last_ok: state.last_ok,
             uploaded_seq: state.uploaded_seq.unwrap_or(0),

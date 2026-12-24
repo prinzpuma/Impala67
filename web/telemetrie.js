@@ -67,7 +67,7 @@ export const TELE = (() => {
 	function startSession(deck) {
 		if (session) endSession("restart");
 		expUsed = new Set();
-		session = { startedAt: Date.now(), deck: deck || null, graded: 0, lastReviewId: null,
+		session = { startedAt: Date.now(), deck: deck || null, graded: 0,
 			frontShownAt: Date.now(), revealedAt: 0, confidence: null, cardHidden: false, hiddenCount: 0, typed: false };
 		log("studyStart", { deck: deck || null, due: STATE.dueCards ? STATE.dueCards().length : null, timer: timerActive() });
 	}
@@ -120,7 +120,7 @@ export const TELE = (() => {
 		log("review", data);
 		expUsed = new Set(); // Marker gelten pro Karte
 		reviewSubs.forEach((fn) => { try { fn(data); } catch (err) { /* Abonnenten sind nie kritisch */ } });
-		if (session) Object.assign(session, { graded: session.graded + 1, lastReviewId: data.reviewId, frontShownAt: now, revealedAt: 0, confidence: null, cardHidden: false, typed: false });
+		if (session) Object.assign(session, { graded: session.graded + 1, frontShownAt: now, revealedAt: 0, confidence: null, cardHidden: false, typed: false });
 	}
 
 	// Capture-Phase: läuft VOR den app.js-Handlern (und damit vor dem Re-Render und
@@ -129,7 +129,8 @@ export const TELE = (() => {
 		"data-ankistudy": (v) => startSession(v || null),
 		"data-ankishowback": () => { if (session && !session.revealedAt) session.revealedAt = Date.now(); },
 		"data-ankigrade": (v, t) => onGrade(t.getAttribute("data-card"), v, t.getAttribute("data-review-id")),
-		"data-ankiundo": () => { if (session && session.graded > 0) session.graded--; log("reviewUndo", { reviewId: session?.lastReviewId || null }); },
+		"data-deckstudyrepeat": (v) => startSession(v || S.ankiDeck),
+		"data-deckstudyall": (v) => startSession(v || S.ankiDeck),
 		"data-ankitab": (v) => { if (session && v !== "study") endSession("nav"); },
 	};
 	// PERF (Audit 21. Juli): Selektor einmal bauen — dieser Capture-Listener läuft bei
@@ -142,6 +143,15 @@ export const TELE = (() => {
 		if (attr) ACTIONS[attr](t.getAttribute(attr), t);
 		else if (t.id === "btnTeleExport") exportDump();
 	}, true);
+
+	// Zurückgenommene Bewertung mit genau ihrer ID streichen, auch beim zweiten Rückgängig, aus den Lernoptionen
+	// oder nach dem Verlassen der Sitzung.
+	STATE.onAfterDispatch((ev) => {
+		if (ev?.type !== "cardReviewUndo") return;
+		if (session?.graded > 0) session.graded--;
+		if (session) Object.assign(session, { frontShownAt: Date.now(), revealedAt: 0, cardHidden: false, typed: false });
+		log("reviewUndo", { reviewId: ev.payload?.reviewId || null });
+	});
 
 	// Tippen/Diktieren im Feynman-Erklärfeld markieren — danach ist die gemessene Zeit
 	// Schreibzeit und darf weder als Zögern noch als Unsicherheit gedeutet werden.

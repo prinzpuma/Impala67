@@ -23,10 +23,8 @@ const saveCurrentChat = (...a) => CHAT_FULLSCREEN.saveCurrentChat(...a);
 
 const isTouch = () => PLATFORM.isTouch();
 
-export function closeOverlay() {
-	U.closeOverlay();
-	S.reviewShowBack = false;
-}
+// Die Lernkarte dahinter bleibt aufgedeckt: Sonst reagierten Leertaste und 1–4 nach „Abbrechen“ nicht mehr.
+export const closeOverlay = () => U.closeOverlay();
 
 // Startseiten-Hinweis „Jetzt sichern“: Cloudflare und Drive in einem Klick (Drive darf neu anmelden).
 export async function backupFromHome(button) {
@@ -200,20 +198,6 @@ export function showStudyAnswer(cardId) {
 	S.reviewShowBack = true;
 	renderMain();
 	return true;
-}
-
-export async function gradeStudyCard(grade) {
-	if (!inStudy() || !S.reviewShowBack) return false;
-	const c = S.cards[S.reviewCardId];
-	if (!c) return false;
-	await rateAndReviewCard(c.id, Math.max(1, Math.min(4, Number(grade) || 3)));
-	resetStudyCard(); // dispatch triggert den Render
-	return true;
-}
-
-export async function studySpaceOrEnter() {
-	if (!inStudy()) return false;
-	return S.reviewShowBack ? gradeStudyCard(3) : showStudyAnswer();
 }
 
 // Einheitlicher Einstieg für neue Chats (Sidebar, Home, „+ Tab“-Menü)

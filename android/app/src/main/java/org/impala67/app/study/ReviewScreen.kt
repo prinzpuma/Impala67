@@ -110,7 +110,7 @@ fun ReviewScreen(store: ImpalaStore, deck: String?, onExit: () -> Unit, modifier
                     .widthIn(max = 760.dp).align(Alignment.CenterHorizontally),
             ) {
                 if (feynman && !s.showBack) {
-                    FeynmanInput(explanation, { vm.explanation.value = it }, checking, vm::check, vm::reveal)
+                    FeynmanInput(explanation, { LearningInput.typed(); vm.explanation.value = it }, checking, vm::check, vm::reveal)
                 }
                 if (s.showBack) verdict?.takeIf { it.cardId == card.id }?.let { FeynmanFeedback(it) }
             }
@@ -132,7 +132,7 @@ fun ReviewScreen(store: ImpalaStore, deck: String?, onExit: () -> Unit, modifier
             }
         }
         if (editing && card != null) CardEditorSheet(store, card.id, card.deck, onDismiss = { editing = false }, onSaved = { vm.refresh(showBack = s.showBack) })
-        if (options) DeckConfigDialog(store, deck ?: card?.deck) { options = false }
+        if (options) DeckConfigDialog(store, deck ?: card?.deck) { options = false; vm.refresh(showBack = s.showBack) }
     }
     error?.let { ErrorDialog(it, vm::dismissError) }
 }

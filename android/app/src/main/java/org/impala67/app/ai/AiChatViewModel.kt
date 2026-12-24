@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import java.util.TimeZone
+import java.util.UUID
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -12,6 +13,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.conflate
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -34,8 +37,8 @@ import uniffi.impala_ffi.ChatInfo
 import uniffi.impala_ffi.ChatMessage
 import uniffi.impala_ffi.PageSummary
 
-/** Fehler eines Laufs; `aborted` = vom Nutzer gestoppt; [partial] = Teilantwort bis zum Abbruch. */
-data class AiError(val message: String, val aborted: Boolean, val partial: String = "", val withImage: Boolean = false)
+/** Fehler eines Laufs. Ein Stopp ist keiner: Den vermerkt der Kern als Antwort im Verlauf. */
+data class AiError(val message: String, val withImage: Boolean = false)
 
 /** Wie viel vom Seitentext zuletzt mitging (`Kontext: x von y Zeichen`). */
 data class ContextSent(val pageId: String, val sent: Int, val total: Int)
@@ -56,8 +59,11 @@ class AiChatViewModel(
     /** Modellwahl und Denkaufwand (Composer-Menü). */
     val models = AiModels(store, prefs, viewModelScope)
 
-    private val _chatId = MutableStateFlow("")
-    /** Offener Chat; leer = neuer Chat (seine ID kommt mit dem Ende des ersten Laufs). */
+    private val _chatId = MutableStateFlow(newId())
+    /**
+     * Offener Chat. Ein neuer Chat bekommt seine ID gleich (`startNewChat` der PWA): Der Kern legt ihn unter ihr an,
+     * so bleibt der Verlauf auch dann erreichbar, wenn schon der erste Lauf scheitert.
+     */
     val chatId: StateFlow<String> = _chatId.asStateFlow()
 
     private val _messages = MutableStateFlow<List<ChatMessage>>(emptyList())
@@ -69,6 +75,9 @@ class AiChatViewModel(
 
     private val _thinking = MutableStateFlow("")
     val thinking: StateFlow<String> = _thinking.asStateFlow()
+
+    private val draftGate = DraftGate(viewModelScope, _draft)
+    private val thinkingGate = DraftGate(viewModelScope, _thinking)
 
     private val _tool = MutableStateFlow<String?>(null)
     val tool: StateFlow<String?> = _tool.asStateFlow()
@@ -104,6 +113,8 @@ class AiChatViewModel(
 
     /** Wartet auf die Antwort einer Rückfrage (`ask`), die den Lauf-Thread blockiert. */
     @Volatile private var pendingAnswer: CompletableDeferred<String?>? = null
+    /** Stopp kam, bevor die Rückfrage wartete: Sie endet dann sofort, statt den Lauf ewig zu blockieren. */
+    @Volatile private var stopped = false
     private var assistant: AiAssistant? = null
     private var assistantKey = ""
     private var runPageId: String? = null
@@ -113,6 +124,7 @@ class AiChatViewModel(
         override fun ask(question: String, options: List<String>): String? {
             val answer = CompletableDeferred<String?>()
             pendingAnswer = answer
+            if (stopped) answer.complete(null)
             return try {
                 runBlocking { answer.await() }
             } finally {
@@ -129,16 +141,16 @@ class AiChatViewModel(
     }
 
     private val listener = object : AiListener {
-        override fun onDraft(text: String) = _draft.update { text }
+        override fun onDraft(text: String) = draftGate.offer(text)
 
-        override fun onThinking(text: String) = _thinking.update { text }
+        override fun onThinking(text: String) = thinkingGate.offer(text)
 
         override fun onToolStarted(name: String) = _tool.update { name }
 
         override fun onMessage(message: ChatMessage) {
             when (message.role) {
-                "assistant" -> { _draft.update { "" }; _thinking.update { "" } }
-                "thought" -> _thinking.update { "" }
+                "assistant" -> { draftGate.clear(); thinkingGate.clear() }
+                "thought" -> thinkingGate.clear()
                 "tool" -> _tool.update { null }
             }
             _messages.update { it + message }
@@ -155,13 +167,22 @@ class AiChatViewModel(
         }
 
         override fun onFailed(message: String, aborted: Boolean) {
-            _error.update { AiError(message, aborted, if (aborted) _draft.value else "", runHadImage) }
+            if (!aborted) _error.update { AiError(message, runHadImage) }
             finishRun()
             viewModelScope.launch { reload(_chatId.value) }
         }
     }
 
+    init {
+        // Offener Chat auf einem anderen Gerät oder in einem Tab geändert: nachladen, sonst überschriebe die nächste
+        // Bearbeitung hier den neueren Stand.
+        viewModelScope.launch {
+            store.changes.filter { it.everything || Touches.chats(it) }.conflate().collect { reload(_chatId.value) }
+        }
+    }
+
     override fun onCleared() {
+        stopped = true
         pendingAnswer?.complete(null)
         assistant?.cancel()
         assistant?.close()
@@ -189,10 +210,11 @@ class AiChatViewModel(
         _error.update { null }
         _messages.update { it + message(role = "user", content = prompt, image = (att as? ChatAttachment.Image)?.dataUrl) }
         _attachment.update { null }
-        _draft.update { "" }
-        _thinking.update { "" }
+        draftGate.clear()
+        thinkingGate.clear()
         _tool.update { null }
         _running.update { true }
+        stopped = false
         _openRequests.update { it + 1 }
         runPageId = activePageId
         runHadImage = att is ChatAttachment.Image
@@ -223,6 +245,7 @@ class AiChatViewModel(
 
     /** Stopp-Knopf: bricht den Lauf ab; eine offene Rückfrage endet ohne Antwort. */
     fun stop() {
+        stopped = true
         assistant?.cancel()
         pendingAnswer?.complete(null)
     }
@@ -230,7 +253,7 @@ class AiChatViewModel(
     /** Eine KI-Änderung (Karte `edit`) zurücknehmen. */
     fun undo(mid: String) {
         val id = _chatId.value
-        if (_running.value || id.isEmpty()) return
+        if (_running.value) return
         viewModelScope.launch {
             runCatching { store.write { it.undoAiChange(id, mid) } }
                 .onFailure { Log.w(TAG, "KI-Änderung konnte nicht rückgängig gemacht werden", it) }
@@ -239,7 +262,7 @@ class AiChatViewModel(
     }
 
     /**
-     * Stift an einer Nutzernachricht: ihr Text kommt zurück ins Feld, sie und alles danach fällt weg.
+     * Stift an einer Nutzernachricht: ihr Text und ihr Anhang kommen zurück ins Feld, sie und alles danach fällt weg.
      * Gesperrt, solange spätere KI-Änderungen nicht rückgängig gemacht sind. Liefert den Text oder `null`.
      */
     fun editFrom(mid: String): String? {
@@ -254,9 +277,10 @@ class AiChatViewModel(
         _messages.update { kept }
         _error.update { null }
         val id = _chatId.value
-        if (id.isNotEmpty()) viewModelScope.launch {
+        viewModelScope.launch {
             runCatching { store.write { core -> core.chat(id)?.let { core.saveChat(it.copy(messages = kept)) } } }
             assistant?.forgetChatState(id)
+            withContext(Dispatchers.Default) { restoredAttachment(list[idx]) }?.let { a -> _attachment.update { a } }
         }
         return list[idx].content.orEmpty()
     }
@@ -272,7 +296,7 @@ class AiChatViewModel(
         }
         _running.update { true }
         _refining.update { mid }
-        _draft.update { "" }
+        draftGate.clear()
         viewModelScope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching { assistant().refine(history.toString(), mode.prompt, utcOffset(), listener) }
@@ -281,7 +305,7 @@ class AiChatViewModel(
                 val updated = _messages.value.map { if (it.mid == mid) it.copy(content = text, reasoning = null) else it }
                 _messages.update { updated }
                 val id = _chatId.value
-                if (id.isNotEmpty()) runCatching { store.write { core -> core.chat(id)?.let { core.saveChat(it.copy(messages = updated)) } } }
+                runCatching { store.write { core -> core.chat(id)?.let { core.saveChat(it.copy(messages = updated)) } } }
             }.onFailure { e ->
                 if (e !is uniffi.impala_ffi.AiFailure.Aborted) _notices.emit("Anpassen fehlgeschlagen: ${e.message}")
             }
@@ -310,7 +334,7 @@ class AiChatViewModel(
     /** Leeren Chat beginnen (nicht während eines Laufs). [reveal]: das KI-Panel dafür aufklappen. */
     fun newChat(reveal: Boolean = true) {
         if (_running.value) return
-        _chatId.update { "" }
+        _chatId.update { newId() }
         _messages.update { emptyList() }
         _error.update { null }
         if (reveal) _openRequests.update { it + 1 }
@@ -328,7 +352,7 @@ class AiChatViewModel(
             runCatching { store.write { core -> gone.forEach(core::deleteChat) } }
                 .onFailure { Log.w(TAG, "Chat konnte nicht gelöscht werden", it) }
             if (_chatId.value in gone) {
-                _chatId.update { "" }
+                _chatId.update { newId() }
                 _messages.update { emptyList() }
                 _error.update { null }
             }
@@ -346,15 +370,17 @@ class AiChatViewModel(
     }
 
     private fun finishRun() {
-        _draft.update { "" }
-        _thinking.update { "" }
+        draftGate.clear()
+        thinkingGate.clear()
         _tool.update { null }
         _running.update { false }
     }
 
     private suspend fun reload(id: String) {
-        if (id.isEmpty() || _chatId.value != id) return
-        readMessages(id)?.let { list -> _messages.update { list } }
+        if (_running.value || _chatId.value != id) return
+        val list = readMessages(id) ?: return
+        // Inzwischen abgeschickt oder gewechselt: Der gelesene Stand kennt die neue Nachricht noch nicht.
+        if (!_running.value && _chatId.value == id) _messages.update { list }
     }
 
     private suspend fun readMessages(id: String): List<ChatMessage>? =
@@ -398,6 +424,8 @@ class AiChatViewModel(
         const val TAG = "AiChatViewModel"
         /** Linienfarbe des Papiers im Heftbild für die KI. */
         val HEFT_INK = Color(0xFF6B8CAE)
+
+        fun newId() = UUID.randomUUID().toString()
 
         fun utcOffset() = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000
     }

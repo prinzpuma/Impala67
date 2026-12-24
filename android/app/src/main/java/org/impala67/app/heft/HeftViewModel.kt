@@ -240,11 +240,14 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
 
     /** Offene Striche aus dem 350-ms-Puffer sofort schreiben (z. B. beim Weglegen der App). */
     fun flushStrokes() {
+        // Offenes Textfeld gehört dazu: Beendet das System die App im Hintergrund, wäre der Text weg.
+        closeText(commit = true)
         val pending = takeStrokeBatch() ?: return
-        commitBatchAsync(store.scope, pending, scheduleOcr = true)
+        commitBatchAsync(pending, scheduleOcr = true)
     }
 
     override fun onCleared() {
+        closeText(commit = true)
         val pending = takeStrokeBatch()
         indexer.close()
         store.scope.launch {
@@ -317,7 +320,7 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         lasso = null
         objSel = null
         val pending = takeStrokeBatch()
-        viewModelScope.launch {
+        persist {
             writes.withLock {
                 commitBatchLocked(pending, updateUndo = false)
                 runCatching {
@@ -350,7 +353,7 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         if (lasso?.heftPageId in removed) lasso = null
         if (objSel?.heftPageId in removed) objSel = null
         val pending = takeStrokeBatch()
-        viewModelScope.launch {
+        persist {
             writes.withLock {
                 commitBatchLocked(pending, updateUndo = false)
                 // Wie die PWA vorher sichern: Gelöschtes ist über den Verlauf wiederherstellbar.
@@ -474,7 +477,7 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
     fun lassoCut() {
         val sel = lasso ?: return
         val pending = takeStrokeBatch()
-        viewModelScope.launch {
+        persist {
             val cut = writes.withLock {
                 commitBatchLocked(pending, updateUndo = false)
                 val ok = runCatching { store.write { it.heftCutLasso(pageId, sel.heftPageId, sel.selection) } }
@@ -498,7 +501,7 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
     /** Inhalt der Zwischenablage auf [heftPageId] einfügen; die Auswahl wandert auf die Kopien. */
     fun lassoPaste(heftPageId: String, cx: Double? = null, cy: Double? = null) {
         val pending = takeStrokeBatch()
-        viewModelScope.launch {
+        persist {
             val next = writes.withLock {
                 commitBatchLocked(pending, updateUndo = false)
                 val res = runCatching { store.write { it.heftPasteLasso(pageId, heftPageId, cx, cy) } }
@@ -536,7 +539,7 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
     fun lassoDuplicate() {
         val sel = lasso ?: return
         val pending = takeStrokeBatch()
-        viewModelScope.launch {
+        persist {
             val next = writes.withLock {
                 commitBatchLocked(pending, updateUndo = false)
                 val res = store.write {
@@ -768,10 +771,10 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
     private fun queueStroke(change: HeftChange.AddStroke) {
         strokeBatch += change
         batchJob?.cancel()
-        batchJob = viewModelScope.launch {
+        batchJob = store.scope.launch(Dispatchers.Main.immediate) {
             delay(STROKE_BATCH_MS)
             val pending = takeStrokeBatch() ?: return@launch
-            commitBatchAsync(viewModelScope, pending, scheduleOcr = true)
+            commitBatchAsync(pending, scheduleOcr = true)
         }
     }
 
@@ -795,8 +798,16 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         return runs
     }
 
-    private fun commitBatchAsync(targetScope: CoroutineScope, pending: StrokeBatch, scheduleOcr: Boolean) {
-        targetScope.launch {
+    /**
+     * Schreiben im App-Bereich statt in `viewModelScope`: Wartet eine Änderung noch auf [writes], wenn der Tab
+     * geschlossen wird, geht sie nicht verloren. Zustand und Puffer bleiben auf dem Hauptthread.
+     */
+    private fun persist(block: suspend CoroutineScope.() -> Unit) {
+        store.scope.launch(Dispatchers.Main.immediate, block = block)
+    }
+
+    private fun commitBatchAsync(pending: StrokeBatch, scheduleOcr: Boolean) {
+        persist {
             writes.withLock { commitBatchLocked(pending, scheduleOcr) }
         }
     }
@@ -805,7 +816,7 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
         if (pending == null) return
         val succeededPages = HashSet<String>()
         for ((heftPageId, strokes) in groupStrokeRuns(pending.strokes)) {
-            val ok = runCatching {
+            runCatching {
                 store.write {
                     Profiler.measure("heft", "save") {
                         it.heftCommitStrokes(pageId, heftPageId, strokes, emptyList())
@@ -819,8 +830,8 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
             }.onFailure {
                 overlayResetRev++
                 _messages.tryEmit(it.message ?: "Änderung nicht möglich")
-            }.isSuccess
-            if (!ok) break
+            }
+            // Weiter mit den anderen Seiten: Ihre Striche gingen sonst verloren, nur weil z. B. ein Sync eine Seite gelöscht hat.
         }
         if (scheduleOcr) succeededPages.forEach(indexer::schedule)
         if (updateUndo) syncUndoNow()
@@ -831,7 +842,7 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
     /** Eine Änderung schreiben; [after] läuft nach Erfolg mit dem Ergebnis, [failed] sonst. */
     private fun write(after: suspend (HeftEdit) -> Unit = {}, failed: () -> Unit = {}, block: (ImpalaCore) -> HeftEdit) {
         val pending = takeStrokeBatch()
-        viewModelScope.launch {
+        persist {
             writes.withLock {
                 commitBatchLocked(pending, updateUndo = false)
                 runCatching { store.write(block) }
@@ -850,7 +861,7 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
     /** Rückgängig bzw. Wiederholen im zentralen Undo-Stapel des Rust-Kerns ausführen. */
     private fun stepUndo(isRedo: Boolean) {
         val pending = takeStrokeBatch()
-        viewModelScope.launch {
+        persist {
             writes.withLock {
                 commitBatchLocked(pending, updateUndo = false)
                 runCatching {

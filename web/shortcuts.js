@@ -11,10 +11,20 @@ import { SPLIT } from "./split-view.js";
 import { POPOVERS } from "./popovers.js";
 import { VOICE } from "./voice.js";
 import { toggleSidebar } from "./sidebar-toggle.js";
-import { closeOverlay, studySpaceOrEnter, showStudyAnswer, gradeStudyCard } from "./app-dialogs.js";
+import { closeOverlay } from "./app-dialogs.js";
 
 const renderSidebar = (...args) => RENDER.renderSidebar(...args);
 const renderMain = (...args) => RENDER.renderMain(...args);
+
+// Offener Dialog (#overlay oder darüberliegend): Leertaste, Enter und Ziffern gehören ihm, nicht der Lernkarte dahinter.
+const dialogOpen = () => U.el("overlay")?.hidden === false || !!document.querySelector(".stack-dialog");
+
+// Taste drückt den sichtbaren Knopf (wie controller.js): Denkzeit, Lernanalyse und Feynman-Feedback hängen am
+// Klick. Direkt bewertet fehlte jede per Tastatur gelernte Karte in der Auswertung.
+function pressStudy(selector) {
+	const button = document.querySelector(".anki-study-mode " + selector);
+	if (button && !button.disabled) button.click();
+}
 
 function isTypingTarget(el) {
 	if (!el || el === document.body) return false;
@@ -126,17 +136,19 @@ export function wireShortcuts() {
 		// Anki-Study: ␣/Enter = Antwort, bei Rückseite = Gut; 1–4 = bewerten
 		if (!e.ctrlKey && !e.metaKey && !e.altKey && !isTypingTarget(e.target)) {
 			if (S.view === "anki" && S.ankiTab === "study") {
+				if (dialogOpen()) return;
 				if (e.key === " " || e.key === "Enter") {
 					e.preventDefault();
-					if (studySpaceOrEnter) studySpaceOrEnter();
-					else if (showStudyAnswer) showStudyAnswer();
+					// Gehaltene Taste wiederholt sich: Sie deckte sonst auf, bewertete mit „Gut“ und lief so durch den Stapel.
+					if (e.repeat) return;
+					pressStudy(S.reviewShowBack ? '[data-ankigrade="3"]' : "[data-ankishowback]");
 					return;
 				}
 				if (e.key >= "1" && e.key <= "4") {
 					// Nur bei sichtbarer Antwort (sonst versehentlich bewerten)
 					if (!S.reviewShowBack) return;
 					e.preventDefault();
-					if (gradeStudyCard) gradeStudyCard(Number(e.key));
+					pressStudy('[data-ankigrade="' + e.key + '"]');
 					return;
 				}
 			}

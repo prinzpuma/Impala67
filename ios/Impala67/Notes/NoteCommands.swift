@@ -195,6 +195,10 @@ extension NoteModel {
         return m.kind == .slash ? slashItems(m.query).count : linkItems(m.query).count
     }
 
+    /// Menü am Block offen und mit Treffern. Ohne Treffer („[[xyz“) zeigt es nichts an: Dann wirken Enter,
+    /// Tab und Pfeile normal (wie PWA und Android), statt verschluckt zu werden.
+    func menuOpen(_ id: String) -> Bool { menu?.blockId == id && menuCount > 0 }
+
     func moveMenuSelection(_ d: Int) {
         let n = menuCount
         guard n > 0, var m = menu else { return }
@@ -350,15 +354,14 @@ extension NoteModel {
     /// Ob eine Taste hier etwas tut; sonst bleibt sie beim Textfeld (Cursor bewegen, Tab …).
     func wants(_ key: BlockKey, id: String, text: String) -> Bool {
         guard let b = blocks.deep(id) else { return false }
-        let menuOpen = menu?.blockId == id
         let ns = text as NSString
         let at = min(selection.location, ns.length)
         switch key {
-        case .tab: return menuOpen || b.indent > 0 || b.isCode || b.type == .bullet || b.type == .number || b.type == .todo
+        case .tab: return b.indent > 0 || b.isCode || b.type == .bullet || b.type == .number || b.type == .todo || menuOpen(id)
         case .shiftTab: return b.indent > 0 || b.isCode
         // Wie editor-keys.js: ↑ verlässt den Block nur am Textanfang, ↓ nur am Textende.
-        case .up: return menuOpen || (selection.length == 0 && at == 0)
-        case .down: return menuOpen || (selection.length == 0 && at == ns.length)
+        case .up: return (selection.length == 0 && at == 0) || menuOpen(id)
+        case .down: return (selection.length == 0 && at == ns.length) || menuOpen(id)
         case .deleteForward:
             // Wie editor-keys.js: nur Textblöcke verschmelzen, Code bleibt für sich.
             guard selection.length == 0, at == ns.length, !b.isCode,
@@ -373,17 +376,16 @@ extension NoteModel {
     }
 
     func handle(_ key: BlockKey, id: String) {
-        let menuOpen = menu?.blockId == id
         switch key {
         case .tab:
-            if menuOpen { pickMenuItem() }
+            if menuOpen(id) { pickMenuItem() }
             else if let b = blocks.deep(id), b.isCode { insertAtCaret(id, "  ") }
             else { indent(1) }
         case .shiftTab:
             if let b = blocks.deep(id), b.isCode { outdentCodeLine(id) } else { indent(-1) }
-        case .up: if menuOpen { moveMenuSelection(-1) } else { focusNeighbor(id, -1) }
-        case .down: if menuOpen { moveMenuSelection(1) } else { focusNeighbor(id, 1) }
-        case .escape: if menuOpen { dismissMenu() } else { endEditing() }
+        case .up: if menuOpen(id) { moveMenuSelection(-1) } else { focusNeighbor(id, -1) }
+        case .down: if menuOpen(id) { moveMenuSelection(1) } else { focusNeighbor(id, 1) }
+        case .escape: if menu?.blockId == id { dismissMenu() } else { endEditing() }
         case .softBreak: insertAtCaret(id, "\n")
         case .deleteForward: run(.mergeNext(id: id), on: id)
         case .format(let f): format(f)
@@ -420,19 +422,31 @@ extension NoteModel {
         setTextAt(id, text, max(lineStart, caret - n))
     }
 
-    /// ↑ am Anfang bzw. ↓ am Ende: in den Nachbarblock wechseln – am Rand eines Callouts, Toggles oder
-    /// einer Spalte zum Nachbarn des Containers (vorher blieb der Caret dort stecken).
+    /// ↑ am Anfang bzw. ↓ am Ende: in das nächste Eingabefeld wechseln – über Bilder, Tabellen und Linien
+    /// hinweg, in offene Container hinein und am Rand eines Containers hinaus (vorher blieb der Caret stecken).
     private func focusNeighbor(_ id: String, _ dir: Int) {
         var at = id
         while let (sib, i) = place(at) {
-            if let n = sib[safe: i + dir] {
-                guard n.isEditable else { return }
+            let rest = dir < 0 ? Array(sib[..<i].reversed()) : Array(sib[(i + 1)...])
+            if let n = Self.nextEditable(rest, dir) {
                 activate(n.id, at: dir < 0 ? (n.text as NSString).length : 0)
                 return
             }
             guard let parent = blocks.container(of: at) else { return }
             at = parent.id
         }
+    }
+
+    /// Erstes Eingabefeld in `list` (schon in Laufrichtung sortiert); zugeklappte Toggles zählen nicht.
+    private static func nextEditable(_ list: [MdBlock], _ dir: Int) -> MdBlock? {
+        for b in list {
+            if b.isEditable { return b }
+            if case .toggle(_, false, _) = b.kind { continue }
+            for children in dir < 0 ? b.childLists.reversed() : b.childLists {
+                if let hit = nextEditable(dir < 0 ? children.reversed() : children, dir) { return hit }
+            }
+        }
+        return nil
     }
 
     // MARK: Blockmenü

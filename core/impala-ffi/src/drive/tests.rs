@@ -98,8 +98,10 @@ impl Drive {
                     ok(json!({"changes": list, "newStartPageToken": end.to_string()}))
                 }
             }
-            (Method::Get, "/drive/v3/about") => ok(json!({"storageQuota": {"usage": "100", "limit": "1000"}})),
-            (Method::Get, "/oauth2/v2/userinfo") => ok(json!({"email": "nutzer@example.org"})),
+            (Method::Get, "/drive/v3/about") => ok(json!({
+                "storageQuota": {"usage": "100", "limit": "1000"},
+                "user": {"emailAddress": "nutzer@example.org"},
+            })),
             (Method::Get, "/drive/v3/files") => {
                 let at = page(&q);
                 let end = (at + self.page_size).min(self.files.len());
@@ -478,6 +480,18 @@ fn regeln_fuer_timer_und_anzeige() {
     assert_eq!(t.on_timer(3000.0, true), DriveTimerStep::Wait { delay_ms: 8000 });
     assert_eq!(t.on_timer(61_000.0, true), DriveTimerStep::Sync { force: true });
     assert_eq!(t.on_change(0.0, false, "x".into()), DriveChangeStep::Cancel);
+
+    // Meldungen des Kerns: nur Eigenes mit Inhalt stellt den Timer; ohne Pause höchstens eine Minute.
+    use crate::changes::Changes;
+    let ui = Changes { ui: true, ..Changes::default() };
+    let remote = Changes { remote: true, pages_all: true, ..Changes::default() };
+    let own = Changes { ui: true, pages: vec!["p".into()], ..Changes::default() };
+    assert_eq!(t.on_changes(0.0, true, ui), DriveChangeStep::Ignore);
+    assert_eq!(t.on_changes(0.0, true, remote), DriveChangeStep::Ignore);
+    assert_eq!(t.on_changes(0.0, true, own.clone()), DriveChangeStep::Schedule { delay_ms: 3000 });
+    assert_eq!(t.on_changes(59_000.0, true, own.clone()), DriveChangeStep::Schedule { delay_ms: 1000 });
+    assert_eq!(t.on_changes(70_000.0, true, own.clone()), DriveChangeStep::Schedule { delay_ms: 0 });
+    assert_eq!(t.on_changes(70_000.0, false, own), DriveChangeStep::Cancel);
 
     use DriveAutoReason::{Background, Change};
     assert_eq!(drive_auto_sync_gate(Change, false, true, true, true, false), DriveGate::Defer);

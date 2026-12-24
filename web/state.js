@@ -175,15 +175,31 @@ export const STATE = (() => {
 		if (touched.heft) _heftMeta.delete(touched.heft);
 		if (touched.blob) _heftMeta.clear();
 		if (touched.closedPages) closePageTabs(touched.closedPages);
-		if (touched.tabs) adoptTabs();
+		// Eigene Tab-Events sichern nur, was die Oberfläche schon zeigt (tabs.js).
+		if (touched.tabs && meta?.remote) adoptTabs();
 		if (!_loading) emitDomainEvents(ev, meta);
 	}
 
-	// Gespeicherte Tabs (uiTabsSet) in die Oberfläche übernehmen.
+	// Gespeicherte Tabs (uiTabsSet) in die Oberfläche übernehmen. Den aktiven Tab gibt nur der Start vor:
+	// Danach bleibt offen, was hier gerade offen ist, auch wenn ein anderes Gerät den Tab wechselt oder
+	// schließt. Sonst war ein anderer Tab markiert als angezeigt, und der nächste Klick ersetzte ihn.
+	let _tabsLoaded = false;
 	function adoptTabs() {
 		const t = parse(M.tabs());
+		const before = S.tabs || [];
 		S.tabs = t.tabs;
-		S.activeTabId = t.activeTabId;
+		if (!_tabsLoaded) {
+			_tabsLoaded = true;
+			S.activeTabId = t.activeTabId;
+			return;
+		}
+		const own = S.activeTabId;
+		if (!own || S.tabs.includes(own)) return;
+		if (String(own).startsWith("chat:") || (S.pages[own] && !S.pages[own].trashed)) {
+			S.tabs.splice(Math.max(before.indexOf(own), 0), 0, own);
+		} else {
+			S.activeTabId = null;
+		}
 	}
 
 	// Entfernte Seiten: Tabs und offene Ansicht schließen (gespeicherte Tabs schließt der Kern).

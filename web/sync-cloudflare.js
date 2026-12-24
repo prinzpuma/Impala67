@@ -58,7 +58,7 @@ const toBytes = async (raw) => {
 };
 
 export const CLOUDFLARE_SYNC = (() => {
-	let socket = null, reconnectTimer = 0, retryTimer = 0, pingTimer = 0, localTimer = 0;
+	let socket = null, socketHeard = false, reconnectTimer = 0, retryTimer = 0, pingTimer = 0, localTimer = 0;
 	let reconnectAttempts = 0, retryAttempts = 0, core = null, socketAuthenticated = false, initialized = false;
 	let configureGeneration = 0, syncPromise = null, syncAgain = false, forceAgain = false;
 
@@ -132,6 +132,14 @@ export const CLOUDFLARE_SYNC = (() => {
 				const imported = result.importedEvents || [];
 				// Offene Hefte brauchen hier keinen Flush: ihr Veröffentlichungs-Schatten folgt dem Log (heft.js).
 				if (imported.length) await STATE.applyRemoteEventsCooperative(imported);
+				// Vormerken und melden, aber den Dialog nicht mitten ins Tippen öffnen: Startseite und
+				// nächster Start führen hin.
+				const conflicts = result.conflictDetails || [];
+				if (conflicts.length) {
+					BUS.emit("ui:merge-pending-conflicts", conflicts);
+					U.toast(conflicts.length === 1 ? "Ein Sync-Konflikt wartet auf deine Entscheidung (Startseite)." : `${conflicts.length} Sync-Konflikte warten auf deine Entscheidung (Startseite).`, "error");
+				}
+				return imported.length;
 			},
 			// Für die Prüfung, welche Dateien noch gebraucht werden: der Kern liefert die Seitentexte am Stück.
 			pageTexts: () => ({ ids: Object.keys(S.pages), text: STATE.pageTexts() }),
@@ -161,6 +169,7 @@ export const CLOUDFLARE_SYNC = (() => {
 
 	async function runPass(forceAll) {
 		const finishProfile = PERF_PROFILER.start("cloudflare.sync", { forceAll: !!forceAll }, 40);
+		const current = core;
 		try {
 			state.progress = null;
 			setStatus("syncing", "Synchronisiere…", "Gleiche Änderungen ab…");
@@ -168,17 +177,19 @@ export const CLOUDFLARE_SYNC = (() => {
 			STATE.beginRemoteBatch?.();
 			let report;
 			try {
-				report = await core.sync(!!forceAll);
+				report = await current.sync(!!forceAll);
 			} finally {
 				DB.endImportBatch?.();
 				await STATE.endRemoteBatch?.();
 			}
 			refreshState();
 			reportOversized(report.blobs?.oversized);
+			if (report.blobs?.downloaded) BUS.emit("ui:files-arrived");
 			if (report.compactionSkipped) console.warn("[cf-sync] Kompaktierung übersprungen, ganzes Log hochgeladen:", report.compactionSkipped);
 			state.progress = null; state.lastError = null;
 			clearTimeout(retryTimer); retryTimer = 0; retryAttempts = 0;
-			setStatus("connected", socketAuthenticated ? "Live verbunden" : "Synchronisiert", "Aktueller Stand synchronisiert");
+			// Nach „Trennen“ oder neuem Schlüssel gehört ein auslaufender Durchgang nicht mehr zur Anzeige.
+			if (core === current) setStatus("connected", socketAuthenticated ? "Live verbunden" : "Synchronisiert", "Aktueller Stand synchronisiert");
 			finishProfile({ received: report.received, uploaded: report.uploaded, uploadAcknowledged: report.uploaded && report.confirmed });
 			// Erst nach dem Upload verdichten: überholte Schnappschüsse sind dann sicher entbehrlich.
 			// Verdichten löscht Events → gespeicherter Start-Checkpoint passt nicht mehr (Voll-Replay beim nächsten Start).
@@ -228,7 +239,7 @@ export const CLOUDFLARE_SYNC = (() => {
 				}
 				return true;
 			} catch (error) {
-				if (error?.code === "stopped") return false;
+				if (error?.code === "stopped" || !core) return false;
 				const e = readable(error);
 				e.retryable = error?.retryable;
 				PERF_PROFILER.error("cloudflare.sync-error", e, { phase: "requestSync", retryable: !!e.retryable });
@@ -305,7 +316,14 @@ export const CLOUDFLARE_SYNC = (() => {
 			socketAuthenticated = true; reconnectAttempts = 0;
 			setStatus("connected", "Live verbunden", "Echtzeit-Synchronisierung aktiv");
 			clearInterval(pingTimer);
-			pingTimer = setInterval(() => { if (socket === ws && ws.readyState === WebSocket.OPEN) ws.send(CORE.wsPingMessage()); }, CORE.wsPingIntervalMs());
+			pingTimer = setInterval(() => {
+				if (socket !== ws || ws.readyState !== WebSocket.OPEN) return;
+				// Kein Pong seit dem letzten Ping (WLAN-Wechsel, Aufwachen): Die Leitung ist tot, ein „close“ käme
+				// oft erst nach vielen Minuten. So lange fehlten hier die Änderungen der anderen Geräte.
+				if (!socketHeard) { closeSocket(); scheduleReconnect(); return; }
+				socketHeard = false;
+				ws.send(CORE.wsPingMessage());
+			}, CORE.wsPingIntervalMs());
 		}
 		if (action === "sync") requestSync(forceAll).catch(() => {});
 		else if (action === "rejected") {
@@ -327,6 +345,7 @@ export const CLOUDFLARE_SYNC = (() => {
 		});
 		ws.addEventListener("message", (event) => {
 			if (socket !== ws) return;
+			socketHeard = true;
 			onSocketMessage(ws, String(event.data)).catch((error) => {
 				PERF_PROFILER.error("cloudflare.websocket-error", error, { phase: "message" });
 				console.error("[cf-sync] WebSocket-Nachricht ungültig:", error);
@@ -393,6 +412,10 @@ export const CLOUDFLARE_SYNC = (() => {
 			return true;
 		} catch (error) {
 			if (generation !== configureGeneration) return false;
+			// Eingerichtet, nur ohne Netz: kein Einrichtungsfehler. „online“ bzw. der schon geplante neue
+			// Versuch (scheduleHttpRetry, eigene Meldung) macht weiter.
+			if (core && isOffline()) { setStatus("connecting", "Offline · wartet", "Der Sync läuft weiter, sobald das Gerät wieder online ist."); return false; }
+			if (core && retryTimer) return false;
 			const e = readable(error); state.lastError = e.message; setStatus("error", "Einrichtungsfehler", e.message); return false;
 		}
 	}

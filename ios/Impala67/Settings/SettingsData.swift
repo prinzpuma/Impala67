@@ -145,26 +145,27 @@ struct BackupSettingsSections: View {
     }
 
     private func exportWorkspace(_ wsId: String, name: String) {
+        let core = store.core
         Task {
-            var pages: [PageSummary] = []
-            func collectPages(_ parentId: String?) {
-                for p in store.core.childrenOf(parentId: parentId, workspaceId: wsId) {
-                    pages.append(p)
-                    collectPages(p.id)
+            // Jede Seite einzeln lesen: bei großen Arbeitsbereichen nicht auf dem Hauptthread.
+            let url = await Task.detached(priority: .userInitiated) { () -> URL? in
+                var exportText = "# Workspace: \(name)\n\n"
+                func append(_ parentId: String?) {
+                    for p in core.childrenOf(parentId: parentId, workspaceId: wsId) {
+                        if let full = core.page(id: p.id) {
+                            exportText += "## \(full.summary.title)\n\n\(full.content)\n\n---\n\n"
+                        }
+                        append(p.id)
+                    }
                 }
-            }
-            collectPages(nil)
-
-            var exportText = "# Workspace: \(name)\n\n"
-            for p in pages {
-                if let full = store.core.page(id: p.id) {
-                    exportText += "## \(full.summary.title)\n\n\(full.content)\n\n---\n\n"
-                }
-            }
-            let safeName = name.replacingOccurrences(of: " ", with: "-").lowercased()
-            let tempUrl = FileManager.default.temporaryDirectory.appendingPathComponent("impala67-\(safeName).md")
-            try? exportText.write(to: tempUrl, atomically: true, encoding: .utf8)
-            shareFile = SharedFile(url: tempUrl)
+                append(nil)
+                // „Mathe/Physik“: Der Schrägstrich ergäbe einen Ordner, den es nicht gibt – der Export blieb still aus.
+                let safeName = name.components(separatedBy: CharacterSet(charactersIn: " /:")).joined(separator: "-").lowercased()
+                let tempUrl = FileManager.default.temporaryDirectory.appendingPathComponent("impala67-\(safeName).md")
+                do { try exportText.write(to: tempUrl, atomically: true, encoding: .utf8) } catch { return nil }
+                return tempUrl
+            }.value
+            if let url { shareFile = SharedFile(url: url) }
         }
     }
 }
@@ -311,14 +312,15 @@ struct DangerZoneGroup: View {
 
     private func executeDanger(_ action: DangerAction) {
         switch action {
+        // Im Hintergrund: Tausende Einträge zu löschen hielt sonst die Oberfläche an.
         case .pages:
-            try? store.core.clearPages()
+            store.write("clearPages") { try $0.clearPages() }
         case .chats:
-            for c in store.core.chats() {
-                try? store.core.deleteChat(id: c.id)
+            store.write("deleteAllChats") { core in
+                for c in core.chats() { try core.deleteChat(id: c.id) }
             }
         case .cards:
-            try? store.core.deleteAllCards()
+            store.write("deleteAllCards") { _ = try $0.deleteAllCards() }
         }
         confirmDanger = nil
     }

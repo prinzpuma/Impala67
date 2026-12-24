@@ -17,6 +17,8 @@ extension HeftCanvas.Coordinator {
 
     /// Seiten neu anordnen: Papier für alle Seiten, Striche und Ebenen der geladenen Seiten neu laden.
     func relayout(_ ids: [String]) {
+        // Offenes Textfeld zuerst speichern: Danach kennt der Canvas weder seine Seite noch seinen Platz.
+        endInline()
         // Ein eben beendeter Strich wartet noch in `pending`; unten wird es geleert, er wäre sonst weg.
         commitPending()
         flush()
@@ -30,6 +32,7 @@ extension HeftCanvas.Coordinator {
         loading.removeAll()
         known.removeAll()
         eraseRun = nil
+        reloadAfterErase = false
         evictTask?.cancel()
         pending.removeAll()
         objectPages = []
@@ -140,7 +143,10 @@ extension HeftCanvas.Coordinator {
     func apply(_ datas: [HeftPageData], built: [String: Built] = [:]) {
         guard let canvas else { return }
         flushErase()
-        let fresh = datas.filter { slot[$0.id] != nil }
+        // Läuft auf der Seite gerade der Radierer, brächte dieser Stand das Radierte zurück: danach neu laden.
+        let erasing = eraseRun?.page
+        if datas.contains(where: { $0.id == erasing }) { reloadAfterErase = true }
+        let fresh = datas.filter { slot[$0.id] != nil && $0.id != erasing }
         guard !fresh.isEmpty else { return }
         let pages = Set(fresh.map(\.id))
         for d in fresh { loaded[d.id] = d }
@@ -170,7 +176,8 @@ extension HeftCanvas.Coordinator {
             let o = origin(of: d.id)
             let ready = built[d.id].flatMap { $0.origin == o ? $0.strokes : nil } ?? [:]
             var ids = Set<String>()
-            for s in d.strokes {
+            let removed = Set(batchRemove[d.id] ?? []).union(flushingRemoved[d.id] ?? [])
+            for s in d.strokes where !removed.contains(s.id) {
                 ids.insert(s.id)
                 let seed = HeftInk.seed(s.id)
                 if let k = old[seed], k.page == d.id, k.data == s, let pk = reusable[seed] {

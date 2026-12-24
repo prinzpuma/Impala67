@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.settings.DevicePrefs
 import uniffi.impala_ffi.CardInfo
+import uniffi.impala_ffi.CoreException
 import uniffi.impala_ffi.PracticeKind
 import uniffi.impala_ffi.StudyQueue
 
@@ -80,7 +81,8 @@ class ReviewViewModel(
     }
 
     private suspend fun load(unpin: Boolean = false, showBack: Boolean = false) {
-        if (unpin) pinned = null
+        // Auch dieselbe Karte beginnt dann neu (Runde mit einer Karte nach „Nochmal“): Erklärung, Prüfung, Denkzeit.
+        if (unpin) { pinned = null; shownCard = null }
         _state.value = store.write { core ->
             val queue = core.studyQueue(deck, utcOffsetMinutes(), false)
             val mode = practice
@@ -99,7 +101,7 @@ class ReviewViewModel(
             if (card?.id != shownCard) {
                 shownCard = card?.id; shownAt = System.currentTimeMillis(); revealedAt = 0
                 explanation.value = ""
-                if (verdict.value?.cardId != card?.id) verdict.value = null
+                verdict.value = null
             }
             ReviewState(
                 queue, card, ids?.size ?: (queue.new + queue.learn + queue.review).toInt(), mode, roundSize,
@@ -145,16 +147,29 @@ class ReviewViewModel(
     /** Bewertung 1 = Nochmal … 4 = Einfach. */
     fun grade(grade: Int) {
         val card = _state.value?.card ?: return
+        exclusive {
+            store.write { it.reviewCard(card.id, grade.toUByte()) }
+            logReview(card, grade)
+            // „Nochmal“ kommt am Ende der Runde wieder.
+            round?.let { it.remove(card.id); if (grade == 1) it.add(card.id) }
+            load(unpin = true)
+        }
+    }
+
+    /**
+     * Schreibende Aktion samt Nachladen; bis die nächste Karte steht, sind weitere gesperrt: Ein Doppeltipp
+     * bewertete sonst dieselbe Karte zweimal, „Noch 10“ gab 20, und Rückgängig direkt nach dem Bewerten verlor
+     * seine Karte. Lehnt der Kern ab (Karte inzwischen gelöscht), kommt der aktuelle Stand statt der alten Karte.
+     */
+    private fun exclusive(block: suspend () -> Unit) {
         if (busy) return
         busy = true
         viewModelScope.guarded(_error) {
             try {
-                store.write { it.reviewCard(card.id, grade.toUByte()) }
-                logReview(card, grade)
-                // „Nochmal“ kommt am Ende der Runde wieder.
-                round?.let { it.remove(card.id); if (grade == 1) it.add(card.id) }
-                // Bis die nächste Karte steht gesperrt: Ein Doppeltipp bewertete sonst dieselbe Karte zweimal.
-                load(unpin = true)
+                block()
+            } catch (e: CoreException) {
+                load(showBack = _state.value?.showBack == true)
+                throw e
             } finally {
                 busy = false
             }
@@ -193,30 +208,31 @@ class ReviewViewModel(
 
     /** „Noch 10“: Ziel für heute erhöhen und weiterlernen. */
     fun more() {
-        viewModelScope.guarded(_error) {
+        exclusive {
             store.write { it.studyMore(deck, utcOffsetMinutes()) }
-            refresh(unpin = true)
+            load(unpin = true)
         }
     }
 
     fun suspend() {
         val card = _state.value?.card ?: return
-        viewModelScope.guarded(_error) {
+        exclusive {
             store.write { it.setCardSuspended(card.id, true) }
             round?.remove(card.id)
-            refresh(unpin = true)
+            load(unpin = true)
         }
     }
 
     /** Letzte Bewertung zurücknehmen; die Karte kommt wieder, Rückseite verdeckt. */
     fun undo() {
-        viewModelScope.guarded(_error) {
+        exclusive {
             val id = store.write { it.undoReview() }
             if (id != null) {
                 pinned = id
+                shownCard = null
                 round?.let { it.remove(id); it.add(0, id) }
             }
-            refresh()
+            load()
         }
     }
 }

@@ -44,8 +44,8 @@ import java.io.File
 
 /** Aktive Karten (ohne Papierkorb und Archiv) für den Export, mit Lernstand für das Anki-Paket. */
 suspend fun exportCards(store: ImpalaStore): List<ApkgCard> = store.write { core ->
-    val stats = LearnData.parse(core.learningStatsJson()).cards.associateBy { it.id }
-    core.decks().flatMap { core.cardsInDeck(it.name) }.filter { !it.trashed && !it.archived }.distinctBy { it.id }.map { c ->
+    val stats = LearnData.parse(core.cardStatsJson()).cards.associateBy { it.id }
+    core.activeCards().map { c ->
         val s = stats[c.id]
         ApkgCard(PlainCard(c.front, c.back, c.deck), c.stage == CardStage.NEW, s?.due, s?.stability ?: 0.0, s?.lapses ?: 0, c.suspended)
     }
@@ -150,7 +150,7 @@ fun CardImportDialog(store: ImpalaStore, defaultDeck: String?, onToast: (String)
                 {
                     busy = true
                     scope.launch {
-                        runCatching { importCards(store, p.second.cards, withDuplicates) }
+                        runCatching { store.write { it.importCards(p.second.cards, withDuplicates) } }
                             .onSuccess { n -> onToast("$n Karten in ${p.second.cards.map { it.deck }.distinct().size} Stapel importiert."); onDismiss() }
                             .onFailure { busy = false; onToast("Import fehlgeschlagen: ${it.message}") }
                     }
@@ -160,23 +160,6 @@ fun CardImportDialog(store: ImpalaStore, defaultDeck: String?, onToast: (String)
         },
         dismissButton = { TextButton(onDismiss) { Text(if (p == null) "Schließen" else "Abbrechen") } },
     )
-}
-
-private suspend fun existingKeys(store: ImpalaStore): MutableSet<String> = store.write { core ->
-    core.existingCardKeys().toHashSet()
-}
-
-private suspend fun importCards(store: ImpalaStore, cards: List<PlainCard>, withDuplicates: Boolean): Int {
-    val known = existingKeys(store)
-    var n = 0
-    for (card in cards) {
-        val key = CardText.key(card)
-        if (!withDuplicates && key in known) continue
-        store.write { it.createCard(card.front, card.back, card.deck, null) }
-        known += key
-        n++
-    }
-    return n
 }
 
 private fun displayName(context: Context, uri: Uri): String =

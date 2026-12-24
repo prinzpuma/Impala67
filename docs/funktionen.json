@@ -89,7 +89,7 @@
 		{ "id": "lernen.karten-inhalt", "bereich": "lernen", "titel": "Karten zeigen Formeln, Bilder, Listen und Code wie Notizen, auch mitten im Satz", "pwa": ["md-html.js"] },
 		{ "id": "lernen.karten-tabs", "bereich": "lernen", "titel": "Karten eines Stapels: Liste mit Suche und Filtermenü, gewählte Karte daneben; Statistik und Archiv im Menü statt Reitern", "pwa": ["anki-cards.js"] },
 		{ "id": "lernen.vorderseite-pflicht", "bereich": "lernen", "titel": "Speichern verlangt Vorderseite", "android": "🟡", "ios": "🟡" },
-		{ "id": "lernen.selbsteinschaetzung", "bereich": "lernen", "titel": "Lernansicht: Tastatur ␣/1–4", "pwa": ["gradeStudyCard"], "android": "❌", "ios": "prüfen" },
+		{ "id": "lernen.selbsteinschaetzung", "bereich": "lernen", "titel": "Lernansicht: Tastatur ␣/1–4", "pwa": ["pressStudy"], "android": "❌", "ios": "prüfen" },
 		{ "id": "lernen.startseite-mappe", "bereich": "lernen", "titel": "Startseite: zuletzt bearbeitete Seiten als Blätter in einer Mappe, Wendekarte „Weißt du's noch?“, füllt das Fenster", "pwa": ["hv-tray", "hv-flip"], "android": "❌", "ios": "❌" },
 		{ "id": "lernen.tagesuhr", "bereich": "lernen", "titel": "Startseite: aufklappbare Lernzeit-Karte mit Tagesuhr (Stunden, Fächer) und 8-Wochen-Landschaft als Tagesauswahl", "pwa": ["home-lernzeit.js"], "android": "❌", "ios": "❌" },
 		{ "id": "lernen.lernanalyse", "bereich": "lernen", "titel": "Lernanalyse (Statistik-Tab, Startseite), Wochenziel-Prognose", "pwa": ["lernanalyse.js"], "ios": "❌" },

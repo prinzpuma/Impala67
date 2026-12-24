@@ -109,14 +109,21 @@ export const HEFT_INDEXER = (() => {
 	// Fehler (offline, CDN nicht erreichbar) lassen das Bild offen: nächster Start versucht es erneut.
 	async function indexScanImage(job) {
 		const { pageId } = job;
-		const pg = pageOf(job);
-		const isBg = pg?.bg?.id === job.imageId;
-		const im = isBg ? pg.bg : (pg?.images || []).find((x) => x.id === job.imageId);
-		if (!pg || !im) return;
+		const find = () => {
+			const pg = pageOf(job);
+			const isBg = pg?.bg?.id === job.imageId;
+			return { pg, isBg, im: isBg ? pg.bg : (pg?.images || []).find((x) => x.id === job.imageId) };
+		};
+		const ref = find().im?.ref;
+		if (!ref) return;
 		try {
-			const src = await blobData(im.ref);
+			const src = await blobData(ref);
 			if (!src) return;
 			const { text } = await SCAN_OCR.recognize(src);
+			// Die Erkennung dauert Sekunden: Seite und Bild danach neu holen. Der Stand von vorher setzte ein
+			// inzwischen verschobenes Bild zurück und holte ein gelöschtes wieder hervor.
+			const { pg, isBg, im } = find();
+			if (!im || im.ref !== ref) return;
 			// Neue Fassung nur als Kopie: Seite und Bild gehören dem Kern bzw. dem Heft-Editor.
 			const image = { ...im, ocr: text };
 			const updatedPage = isBg ? { ...pg, bg: image } : { ...pg, images: pg.images.map((x) => (x.id === im.id ? image : x)) };

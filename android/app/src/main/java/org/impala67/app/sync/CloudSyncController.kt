@@ -1,5 +1,6 @@
 package org.impala67.app.sync
 
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
@@ -77,13 +78,13 @@ class CloudSyncController(
 
     private val http = OkHttpClient()
     private val lock = Mutex()
-    private var sync: CloudSync? = null
-    private var socket: WebSocket? = null
+    @Volatile private var sync: CloudSync? = null
+    @Volatile private var socket: WebSocket? = null
     private var pingJob: Job? = null
     private var reconnectJob: Job? = null
     private var debounceJob: Job? = null
     private var reconnectAttempt = 0
-    private var foreground = false
+    @Volatile private var foreground = false
 
     /** Ein Durchgang zur Zeit; Anfragen währenddessen werden zu einem weiteren zusammengefasst. */
     private val requests = Channel<Unit>(Channel.CONFLATED)
@@ -114,7 +115,8 @@ class CloudSyncController(
     /** App im Hintergrund: WebSocket schließen (Akku); der Kern bleibt verbunden. */
     fun onBackground() {
         foreground = false
-        scope.launch { lock.withLock { closeSocket() } }
+        // Schnell wieder zurück: Das Schließen darf den Socket der sichtbaren App nicht mehr treffen.
+        scope.launch { lock.withLock { if (!foreground) closeSocket() } }
     }
 
     /**
@@ -268,11 +270,15 @@ class CloudSyncController(
             val current = sync ?: continue
             _ui.update { it.copy(state = CloudSyncState.SYNCING, label = "Synchronisiere …") }
             var attempt = 0u
-            while (scope.isActive) {
+            // Gilt für alle Versuche dieses Durchgangs, nicht nur den ersten.
+            val all = forceAll.getAndSet(false)
+            // Nach „Trennen“ oder neuem Schlüssel gehört ein auslaufender Durchgang nicht mehr zur Anzeige.
+            while (sync === current) {
                 try {
                     val report = withContext(Dispatchers.IO) {
-                        Profiler.measure("cloudflare", "sync") { current.sync(forceAll.getAndSet(false)) }
+                        Profiler.measure("cloudflare", "sync") { current.sync(all) }
                     }
+                    if (sync !== current) break
                     val detail = if (report.conflicts > 0uL) "${report.conflicts} Konflikt(e) – siehe Konflikte" else "Alle Geräte auf demselben Stand"
                     _ui.update {
                         it.copy(
@@ -285,7 +291,8 @@ class CloudSyncController(
                 } catch (_: SyncFailure.Stopped) {
                     break
                 } catch (e: SyncFailure.Failed) {
-                    if (e.retryable && attempt < MAX_RETRIES && sync === current) {
+                    if (sync !== current) break
+                    if (e.retryable && attempt < MAX_RETRIES) {
                         attempt++
                         delay(syncRetryDelayMs(attempt).toLong())
                         continue
@@ -293,8 +300,14 @@ class CloudSyncController(
                     val detail = if (e.quota) "Cloud-Speicher voll – Cloud-Stand leeren oder verdichten" else e.reason
                     _ui.update { it.copy(state = CloudSyncState.ERROR, label = "Fehler", detail = detail, progress = null) }
                     break
-                } catch (e: SyncFailure) {
-                    _ui.update { it.copy(state = CloudSyncState.ERROR, label = "Fehler", detail = e.message.orEmpty(), progress = null) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Auch „object has already been destroyed“: `disconnectLocked` schließt den Kern-Sync, während
+                    // dieser Durchgang noch läuft. Ungefangen endete diese Schleife – kein Sync mehr bis zum Neustart.
+                    if (sync === current) {
+                        _ui.update { it.copy(state = CloudSyncState.ERROR, label = "Fehler", detail = e.message.orEmpty(), progress = null) }
+                    }
                     break
                 }
             }
@@ -306,17 +319,27 @@ class CloudSyncController(
         val current = sync ?: return
         val request = Request.Builder().url(current.wsUrl()).build()
         socket = http.newWebSocket(request, object : WebSocketListener() {
+            @Volatile private var heard = true
+
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 webSocket.send(current.wsAuthMessage())
                 reconnectAttempt = 0
                 _ui.update { if (it.state == CloudSyncState.SYNCING) it else it.copy(state = CloudSyncState.CONNECTED, label = "Verbunden") }
                 pingJob?.cancel()
                 pingJob = scope.launch {
-                    while (isActive) { delay(wsPingIntervalMs().toLong()); webSocket.send(wsPingMessage()) }
+                    while (isActive) {
+                        delay(wsPingIntervalMs().toLong())
+                        // Kein Pong seit dem letzten Ping (WLAN-Wechsel): Die Leitung ist tot, OkHttp meldet das
+                        // oft erst nach vielen Minuten. So lange fehlten die Änderungen der anderen Geräte.
+                        if (!heard) { lost(webSocket); break }
+                        heard = false
+                        webSocket.send(wsPingMessage())
+                    }
                 }
             }
 
             override fun onMessage(webSocket: WebSocket, text: String) {
+                heard = true
                 scope.launch(Dispatchers.IO) {
                     when (val action = runCatching { current.handleServerMessage(text) }.getOrNull()) {
                         is ServerAction.Sync -> syncNow(action.forceAll)
@@ -328,6 +351,10 @@ class CloudSyncController(
                     }
                 }
             }
+
+            // Schließt der Server, meldet OkHttp nur das; `onClosed` kommt erst, wenn auch wir schließen.
+            // Ohne das blieb „Verbunden“ stehen, und der Live-Sync schwieg.
+            override fun onClosing(webSocket: WebSocket, code: Int, reason: String) = lost(webSocket)
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) = lost(webSocket)
 

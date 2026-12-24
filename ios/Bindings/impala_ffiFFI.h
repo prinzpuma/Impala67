@@ -786,6 +786,11 @@ void*_Nonnull uniffi_impala_ffi_fn_constructor_drivechangetimer_new(RustCallStat
 RustBuffer uniffi_impala_ffi_fn_method_drivechangetimer_on_change(void*_Nonnull ptr, double now_ms, int8_t after_change_enabled, RustBuffer event_type, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_DRIVECHANGETIMER_ON_CHANGES
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_DRIVECHANGETIMER_ON_CHANGES
+RustBuffer uniffi_impala_ffi_fn_method_drivechangetimer_on_changes(void*_Nonnull ptr, double now_ms, int8_t after_change_enabled, RustBuffer changes, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_DRIVECHANGETIMER_ON_TIMER
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_DRIVECHANGETIMER_ON_TIMER
 RustBuffer uniffi_impala_ffi_fn_method_drivechangetimer_on_timer(void*_Nonnull ptr, double now_ms, int8_t editing, RustCallStatus *_Nonnull out_status
@@ -1067,6 +1072,11 @@ int8_t uniffi_impala_ffi_fn_method_impalacore_can_undo_review(void*_Nonnull ptr,
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_card(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CARD_STATS_JSON
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CARD_STATS_JSON
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_card_stats_json(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CARD_TOTALS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_CARD_TOTALS
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_card_totals(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
@@ -1265,11 +1275,6 @@ uint64_t uniffi_impala_ffi_fn_method_impalacore_empty_card_trash(void*_Nonnull p
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EMPTY_PAGE_TRASH
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EMPTY_PAGE_TRASH
 uint32_t uniffi_impala_ffi_fn_method_impalacore_empty_page_trash(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EXISTING_CARD_KEYS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EXISTING_CARD_KEYS
-RustBuffer uniffi_impala_ffi_fn_method_impalacore_existing_card_keys(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EXPORT_GRADES_MARKDOWN
@@ -1605,6 +1610,11 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_home_article(void*_Nonnull ptr
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HOME_ARTICLES
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HOME_ARTICLES
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_home_articles(void*_Nonnull ptr, uint32_t limit, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_IMPORT_CARDS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_IMPORT_CARDS
+uint64_t uniffi_impala_ffi_fn_method_impalacore_import_cards(void*_Nonnull ptr, RustBuffer cards, int8_t include_duplicates, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_IMPORT_JSON
@@ -4071,6 +4081,12 @@ uint16_t uniffi_impala_ffi_checksum_method_drivechangetimer_on_change(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_DRIVECHANGETIMER_ON_CHANGES
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_DRIVECHANGETIMER_ON_CHANGES
+uint16_t uniffi_impala_ffi_checksum_method_drivechangetimer_on_changes(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_DRIVECHANGETIMER_ON_TIMER
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_DRIVECHANGETIMER_ON_TIMER
 uint16_t uniffi_impala_ffi_checksum_method_drivechangetimer_on_timer(void
@@ -4290,6 +4306,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_can_undo_review(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_CARD
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_CARD
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_card(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_CARD_STATS_JSON
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_CARD_STATS_JSON
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_card_stats_json(void
     
 );
 #endif
@@ -4530,12 +4552,6 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_empty_card_trash(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EMPTY_PAGE_TRASH
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EMPTY_PAGE_TRASH
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_empty_page_trash(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EXISTING_CARD_KEYS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EXISTING_CARD_KEYS
-uint16_t uniffi_impala_ffi_checksum_method_impalacore_existing_card_keys(void
     
 );
 #endif
@@ -4938,6 +4954,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_home_article(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HOME_ARTICLES
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HOME_ARTICLES
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_home_articles(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_IMPORT_CARDS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_IMPORT_CARDS
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_import_cards(void
     
 );
 #endif

@@ -20,6 +20,8 @@ pub const KEY_SECRET_SCRUB: &str = "impala67_drive_secret_scrub";
 pub const KEY_SYNCED_SEQ: &str = "impala67_drive_synced_seq";
 pub const KEY_LAST_OK: &str = "impala67_drive_last_ok";
 pub const KEY_CF_PROBED: &str = "impala67_drive_cf_probed";
+/// Gesetzt von „Alle Seiten löschen“ (`clearPages`, [`DriveState::log_reset`]); bleibt bestehen.
+pub const KEY_LOG_RESET: &str = "impala67_drive_log_reset";
 /// Altlast (vor [G2]); wird beim Speichern entfernt.
 pub const KEY_KNOWN_BLOBS: &str = "impala67_drive_known_blobs";
 
@@ -76,6 +78,9 @@ pub struct DriveState {
     pub last_ok: Option<String>,
     /// Im Backup-Modus ohne Cloudflare-Schlüssel schon nach `cfSyncKey` durchsuchte Stempel/IDs.
     pub cf_probed: Vec<String>,
+    /// Hier wurden Seiten nur lokal gelöscht: Eigene Dateien in Drive enthalten dann mehr als dieses
+    /// Gerät, und das Verdichten im Backup-Modus muss wieder jedes Event prüfen. Nur gelesen.
+    pub log_reset: bool,
 }
 
 impl DriveState {
@@ -118,10 +123,12 @@ impl DriveState {
             cf_probed: json(get(KEY_CF_PROBED))
                 .and_then(|v| v.as_array().map(|a| a.iter().filter_map(|x| x.as_str().map(str::to_owned)).collect()))
                 .unwrap_or_default(),
+            log_reset: get(KEY_LOG_RESET).as_deref() == Some("1"),
         }
     }
 
-    /// Alle Einträge (`None` = entfernen). Leere Listen/Maps entfallen.
+    /// Alle Einträge (`None` = entfernen). Leere Listen/Maps entfallen. Ohne `KEY_LOG_RESET`, damit ein
+    /// gerade laufender Durchgang die Marke nicht überschreibt.
     pub fn to_kv(&self) -> Vec<(&'static str, Option<String>)> {
         let some = |s: String| Some(s);
         vec![

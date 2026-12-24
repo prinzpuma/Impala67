@@ -24,7 +24,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation3.runtime.NavKey
+import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.launch
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.settings.DevicePrefs
@@ -39,6 +42,17 @@ import java.util.UUID
 
 /** Wo gerade gelernt wird (lernzeit.js `categoryNow`): Kategorie und Quelle (Seite, Stapel, Chat). */
 data class LearnContext(val category: String, val sourceId: String?)
+
+/**
+ * Tippen auf der Bildschirmtastatur: Es erzeugt weder Zeiger- noch Tastenereignisse, langes Schreiben galt deshalb
+ * als Leerlauf. Textfelder melden es hier, [LearningTimeHost] zählt es als Eingabe.
+ */
+object LearningInput {
+    private val _events = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    val events: SharedFlow<Unit> = _events
+
+    fun typed() { _events.tryEmit(Unit) }
+}
 
 /**
  * Lernzeit-Erfassung (lernzeit.js): Sitzungen aus aktiven Abschnitten, nur in Chat, Kartenlernen, Heft- und
@@ -141,7 +155,7 @@ fun LearningTimeHost(store: ImpalaStore, prefs: DevicePrefs, current: NavKey, pa
             // Direkt pausieren, nicht über einen Zustand: Compose zeichnet ab ON_STOP nicht mehr neu, der Abschnitt
             // liefe sonst weiter und die Nacht mit gesperrtem Bildschirm zählte als Lernzeit.
             if (e == Lifecycle.Event.ON_STOP) store.scope.launch(Dispatchers.Main.immediate) { tracker.pause() }
-            if (e == Lifecycle.Event.ON_START) { tracker.poke(); resumes++ }
+            if (e == Lifecycle.Event.ON_START) { tracker.poke(); idle = false; showAnimal = false; resumes++ }
         }
         lifecycle.addObserver(obs)
         onDispose { lifecycle.removeObserver(obs) }
@@ -157,6 +171,7 @@ fun LearningTimeHost(store: ImpalaStore, prefs: DevicePrefs, current: NavKey, pa
             else -> null
         }
     }
+    LaunchedEffect(tracker) { LearningInput.events.collect { tracker.poke(); idle = false } }
     val active = record && !paused && !idle
     LaunchedEffect(ctx, active, resumes) { tracker.open(if (active) ctx else null) }
     // Takt alle 5 s: Leerlauf erkennen, Pausen-Erinnerung nach 40 Minuten am Stück.
@@ -203,7 +218,7 @@ fun LearningTimeHost(store: ImpalaStore, prefs: DevicePrefs, current: NavKey, pa
             onDismissRequest = keepLearning,
             title = { Text("Zeit für eine kurze Pause?") },
             text = { Text("Du lernst schon 40 Minuten am Stück. Eine 5-minütige Pause hilft deinem Gehirn, das Gelernte zu festigen.") },
-            confirmButton = { TextButton({ breakAsk = false; scope.launch { tracker.pause() } }) { Text("5 Min Pause") } },
+            confirmButton = { TextButton({ breakAsk = false; idle = true; scope.launch { tracker.pause() } }) { Text("5 Min Pause") } },
             dismissButton = { TextButton(keepLearning) { Text("Weiterlernen") } },
         )
     }

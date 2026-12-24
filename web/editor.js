@@ -1,6 +1,7 @@
 "use strict";
 import { S, STATE } from "./state.js";
 import { U } from "./util.js";
+import { BUS } from "./event-bus.js";
 import { DB } from "./db.js";
 import { RAG } from "./rag.js";
 import { HEFT } from "./heft.js";
@@ -58,7 +59,7 @@ import {
 	scrollRectIntoView as scrollRectIn,
 	FIELD_SEL,
 } from "./editor-inline.js";
-import { createBlockKeys } from "./editor-keys.js";
+import { createBlockKeys, plainVertical } from "./editor-keys.js";
 import { diagramLang, renderDiagram } from "./diagram.js";
 import { blockHtml, codeHtml, fileViewHtml, fileErrorHtml, markShortColumns } from "./editor-html.js";
 
@@ -100,6 +101,9 @@ export const EDITOR = (() => {
 	let ctrlAArmed = false; // zweistufiges Strg+A wie in Notion
 	let lastColor = "bg:yellow"; // Strg+Shift+H = letzte Farbe erneut
 	let saveTimer = 0;
+	// Fehlgeschlagene Speicherungen in Folge (z. B. Speicher voll): Solange ist der Text hier der einzige Stand.
+	let saveFails = 0;
+	let foreignTimer = 0; // fremde Änderung nachholen, siehe mount()
 	// Stand, den der Editor selbst zuletzt geschrieben hat: unterscheidet EXTERNE Änderungen (Sync)
 	// von eigenen, ohne bei jedem Render die Seite zu serialisieren.
 	let lastSaved = "";
@@ -435,7 +439,11 @@ export const EDITOR = (() => {
 			if (content === pg.content) return;
 			const pid = pageId;
 			ownPending.set(pid, (ownPending.get(pid) || 0) + 1);
-			STATE.dispatch("pageUpdate", { id: pid, patch: { content }, viaEditor: true }).finally(() => {
+			STATE.dispatch("pageUpdate", { id: pid, patch: { content }, viaEditor: true }).then(() => { saveFails = 0; }, () => {
+				// Die Meldung zeigt dispatch. Hier begrenzt nachholen, sonst fehlte der Text bis zum nächsten Tippen.
+				if (pageId !== pid || ++saveFails > 3 || saveTimer) return;
+				saveTimer = setTimeout(() => { saveTimer = 0; run(); }, 3000 * saveFails);
+			}).finally(() => {
 				const n = (ownPending.get(pid) || 1) - 1;
 				if (n) ownPending.set(pid, n);
 				else ownPending.delete(pid);
@@ -590,8 +598,10 @@ export const EDITOR = (() => {
 		}
 		// blob:<uuid> = Alt-Verweis aus der früheren "notion"-DB, DB.blobUrl liest ihn weiter.
 		try {
+			const alt = img._missingAlt ?? img.alt;
 			const u = await DB.blobUrl(legacyId || src, "image/png");
-			if (u) img.src = u;
+			img._missingAlt = u ? null : alt;
+			if (u) { img.src = u; img.alt = alt; }
 			else img.alt = "Bild fehlt";
 		} catch {
 			img.alt = "Bild fehlt";
@@ -613,7 +623,7 @@ export const EDITOR = (() => {
 		if (src.startsWith("file:") || (!src.includes("/") && !src.startsWith("http"))) {
 			try {
 				const rec = await DB.getBlob(src);
-				if (!rec) { fig.innerHTML = fileErrorHtml(`Datei fehlt: ${esc(name || src)}`); return; }
+				if (!rec) { fig._missing = true; fig.innerHTML = fileErrorHtml(`Datei fehlt: ${esc(name || src)}`); return; }
 				mime = rec.meta?.type || mime;
 				if (mime === "application/pdf" || (rec.meta && PDF_EXT_RE.test(rec.meta.name))) isPdf = true;
 				if (!isPdf) {
@@ -633,6 +643,17 @@ export const EDITOR = (() => {
 			if (viewer) PDFS.mountViewer(viewer, src, { title: name });
 		}
 	}
+
+	// Der Sync lädt Dateien erst nach der Notiz: „fehlt“ gilt nur, bis er fertig ist.
+	BUS.on("ui:files-arrived", () => {
+		if (!host?.isConnected) return;
+		for (const el of host.querySelectorAll("[data-hydrated]")) {
+			if (el._missingAlt == null && !el._missing) continue;
+			delete el._missing;
+			delete el.dataset.hydrated;
+		}
+		hydrate();
+	});
 
 	function hydrate() {
 		host.querySelectorAll("img[data-imgsrc]:not([data-hydrated])").forEach(hydrateImage);
@@ -999,7 +1020,7 @@ export const EDITOR = (() => {
 				}
 			}
 		}
-		if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+		if (plainVertical(e)) {
 			const b = findBlock(bid);
 			const caret = caretInfo();
 			const d = e.key === "ArrowUp" ? -1 : 1;
@@ -1612,7 +1633,7 @@ export const EDITOR = (() => {
 			}
 		});
 
-		const flushSave = () => { if (saveTimer) save(true); };
+		const flushSave = () => { if (saveTimer || saveFails) save(true); };
 		document.addEventListener("visibilitychange", () => { if (document.hidden) flushSave(); });
 		window.addEventListener("pagehide", flushSave);
 		window.addEventListener("freeze", flushSave);
@@ -1625,11 +1646,23 @@ export const EDITOR = (() => {
 		try {
 			const pageChanged = pid !== pageId;
 			if (pageChanged && pageId) {
-				if (saveTimer) save(true);
+				if (saveTimer || saveFails) save(true);
+				saveFails = 0;
 				settleTyping();
 			}
 			const content = pg.content || "";
-			const externallyChanged = !pageChanged && content !== lastSaved && performance.now() - typedAt >= TYPING_PAUSE && !ownPending.has(pid);
+			const foreign = !pageChanged && content !== lastSaved;
+			const busy = performance.now() - typedAt < TYPING_PAUSE || ownPending.has(pid) || saveFails > 0;
+			const externallyChanged = foreign && !busy;
+			clearTimeout(foreignTimer);
+			// Nur die Tipp-Pause oder ein laufendes Speichern hält auf: später erneut prüfen. Sonst bliebe die
+			// fremde Änderung unsichtbar und das nächste Tippen überschriebe sie. Mit Ungespeichertem gewinnt
+			// ohnehin das eigene Speichern.
+			if (foreign && busy && !saveTimer && !saveFails) {
+				foreignTimer = setTimeout(() => {
+					if (host === el && el.isConnected && pageId === pid && S.pages[pid] && (S.pages[pid].content || "") !== lastSaved) mount(el, pid);
+				}, TYPING_PAUSE);
+			}
 			host = el;
 			host.classList.add("block-editor");
 			if (pageChanged || externallyChanged || !blocks.length) {

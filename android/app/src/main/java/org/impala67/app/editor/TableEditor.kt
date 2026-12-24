@@ -35,6 +35,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.impala67.app.study.LearningInput
 import org.impala67.app.ui.theme.Impala
 
 private val CELL_BR = Regex("<br\\s*/?>", RegexOption.IGNORE_CASE)
@@ -80,6 +81,7 @@ internal fun TableEditor(id: String, rows: List<List<String>>, onChange: (List<L
                             BasicTextField(
                                 value = shown,
                                 onValueChange = { v ->
+                                    LearningInput.typed()
                                     // Enter der Bildschirmtastatur kommt als EIN neuer Zeilenumbruch: wie Enter →
                                     // Zelle darunter. Eingefügter Text mit Umbrüchen bleibt dagegen erhalten.
                                     if (isTypedNewline(shown, v)) {
@@ -93,8 +95,9 @@ internal fun TableEditor(id: String, rows: List<List<String>>, onChange: (List<L
                                     when (e.key) {
                                         Key.Tab -> { go(r, if (e.isShiftPressed) col - 1 else col + 1); true }
                                         Key.Enter, Key.NumPadEnter -> { go(r + 1, col); true }
-                                        Key.DirectionUp -> { if (r > 0) go(r - 1, col); r > 0 }
-                                        Key.DirectionDown -> { if (r + 1 < grid.size) go(r + 1, col); r + 1 < grid.size }
+                                        // Shift+↑/↓ markiert in der Zelle.
+                                        Key.DirectionUp -> if (r > 0 && !e.isShiftPressed) { go(r - 1, col); true } else false
+                                        Key.DirectionDown -> if (r + 1 < grid.size && !e.isShiftPressed) { go(r + 1, col); true } else false
                                         Key.Backspace -> if (cell.isEmpty() && (col > 0 || r > 0)) { go(r, col - 1); true } else false
                                         else -> false
                                     }

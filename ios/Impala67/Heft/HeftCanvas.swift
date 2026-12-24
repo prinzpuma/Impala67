@@ -128,7 +128,7 @@ struct HeftCanvas: UIViewRepresentable {
         let eraser = HeftEraseLayer()
         let shapes = HeftShapeLayer()
         let inline = HeftInlineText()
-        var inlineEdit: (textId: String?, page: String, origin: CGPoint)?
+        var inlineEdit: (textId: String?, page: String, origin: CGPoint, width: CGFloat)?
         let textTap = UITapGestureRecognizer()
         var panDefaults: (types: [NSNumber], min: Int)?
         var lassoSeeds: Set<UInt32> = []
@@ -177,13 +177,18 @@ struct HeftCanvas: UIViewRepresentable {
         var batchRemove: [String: [String]] = [:]
         /// Strich-IDs, die gerade über `flush()` auf `writer` geschrieben werden (dürfen bei einem älteren `load()` bleiben).
         var flushingIds: [String: Set<String>] = [:]
+        /// Entfernte Strich-IDs auf dem Weg in den Kern (ein älteres `load()` darf sie nicht zurückbringen).
+        var flushingRemoved: [String: Set<String>] = [:]
         var flushTask: Task<Void, Never>?
         static let flushDelay: Duration = .milliseconds(350)
         /// Laufende präzise Radier-Geste (`HeftCanvasErase.swift`).
         var eraseRun: EraseRun?
+        /// Während der Radier-Geste kam ein neuer Stand ihrer Seite: danach neu laden.
+        var reloadAfterErase = false
         /// Kern-Schreiben und -Lesen in fester Reihenfolge im Hintergrund.
         let writer = DispatchQueue(label: "impala.heft.write", qos: .userInitiated)
         var resignObserver: NSObjectProtocol?
+        var backgroundObserver: NSObjectProtocol?
         var appliedTools: HeftToolSetting?
         var appliedDensity: AppDensity?
 
@@ -213,6 +218,8 @@ struct HeftCanvas: UIViewRepresentable {
         func stopObserving() {
             if let o = resignObserver { NotificationCenter.default.removeObserver(o) }
             resignObserver = nil
+            if let o = backgroundObserver { NotificationCenter.default.removeObserver(o) }
+            backgroundObserver = nil
         }
 
         func apply(_ s: HeftToolSetting) {
@@ -286,6 +293,7 @@ struct HeftCanvas: UIViewRepresentable {
             eraser.onBegin = { [weak self] p in self?.eraseBegan(p) }
             eraser.onMove = { [weak self] p in self?.eraseMoved(p) }
             eraser.onEnd = { [weak self] in self?.eraseEnded() }
+            eraser.onCancel = { [weak self] in self?.eraseCancelled() }
             textTap.addTarget(self, action: #selector(textTapped(_:)))
             textTap.isEnabled = false
             canvas.addGestureRecognizer(textTap)
@@ -342,6 +350,11 @@ struct HeftCanvas: UIViewRepresentable {
                 self?.commitPending()
                 self?.flush()
             } }
+            // Ein offenes Textfeld steht bis zum Schließen nur im Eingabefeld: im Hintergrund (nicht schon beim
+            // Kontrollzentrum) übernehmen, sonst wäre der Text weg, wenn das System die App beendet.
+            backgroundObserver = NotificationCenter.default.addObserver(
+                forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+            ) { [weak self] _ in MainActor.assumeIsolated { self?.endInline() } }
             DispatchQueue.main.async { [weak canvas] in canvas?.becomeFirstResponder() }
         }
     }

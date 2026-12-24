@@ -15,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -68,7 +67,6 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
     var ring by remember { mutableStateOf<Offset?>(null) }
     // Gehaltene Form während des Strichs: Umriss in Seiteneinheiten, Farbe und Dicke.
     var shapeLive by remember { mutableStateOf<ShapePreview?>(null) }
-    val scope = rememberCoroutineScope()
     val ink = Impala.colors.accent
 
     val saved = data?.strokes.orEmpty()
@@ -114,7 +112,7 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
 
     val tracker = remember(vm, heftPageId) {
         EraseTracker(
-            scope,
+            vm.store.scope,
             strokes = { visibleNow },
             radius = { vm.tools.eraserSize },
             mode = { vm.tools.eraserMode },
@@ -137,6 +135,15 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
                 pending += pieces
             },
             onDone = { net -> vm.commitErase(heftPageId, net) },
+            onCancel = { before, net ->
+                val pieces = net.added.mapTo(HashSet()) { it.id }
+                val back = net.removed.toHashSet()
+                pieceRoots.keys.removeAll(pieces)
+                pending.removeAll { it.id in pieces }
+                // Schon gespeicherte Striche blendet `erased` wieder ein, noch nicht gezeichnete kommen zurück in die Vorschau.
+                pending += before.filter { it.id in back }
+                erased = erased - back
+            },
         )
     }
 
@@ -158,6 +165,7 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
             override fun writing(on: Boolean) = vm.setWriting(on)
             override fun eraseMove(x: Float, y: Float) { ring = Offset(x, y); tracker.move(x, y) }
             override fun eraseEnd() { ring = null; tracker.end() }
+            override fun eraseCancel() { ring = null; tracker.cancel() }
             override fun eraseHover(x: Float, y: Float) { ring = Offset(x, y) }
             override fun eraseHoverEnd() { ring = null }
             override val lasso = gesture
@@ -169,6 +177,8 @@ fun HeftPageView(vm: HeftViewModel, heftPageId: String, camera: HeftCamera, targ
             }
         }
     }
+    // Seite verschwindet mitten im Zug: abschließen, sonst wartete der Radierer ewig auf weitere Punkte.
+    DisposableEffect(tracker) { onDispose { tracker.end() } }
     DisposableEffect(heftPageId, targets) {
         val target = PageTarget(sink, objects)
         targets.register(heftPageId, target)

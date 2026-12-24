@@ -39,6 +39,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.impala67.app.study.LearningInput
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import uniffi.impala_ffi.EditorTrigger
@@ -81,6 +82,7 @@ internal fun BlockTextField(block: MdBlock, a: Active, vm: EditorViewModel, menu
         BasicTextField(
             value = value,
             onValueChange = { v ->
+                LearningInput.typed()
                 val upto = v.text.substring(0, v.selection.start.coerceIn(0, v.text.length))
                 // Markdown-Kürzel nur direkt nach dem Leerzeichen-Tippen am Absatzanfang (TRANSFORMS in editor.js).
                 val typedSpace = v.selection.collapsed && v.text.length > text.length && upto.endsWith(' ')
@@ -174,7 +176,7 @@ internal fun RawBlockEditor(block: MdBlock, a: Active, vm: EditorViewModel, modi
     DisposableEffect(a.nonce) { onDispose { vm.commitRaw(block.id, base, latest) } }
     BasicTextField(
         value = value,
-        onValueChange = { value = it; vm.draftRaw(block.id, base, it.text) },
+        onValueChange = { LearningInput.typed(); value = it; vm.draftRaw(block.id, base, it.text) },
         modifier = modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(c.surfaceSubtle)
             .border(1.dp, c.accentBorder, shape).padding(12.dp)
             .focusRequester(focus)

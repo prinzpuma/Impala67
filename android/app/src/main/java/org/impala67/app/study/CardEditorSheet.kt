@@ -16,11 +16,13 @@ import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ModalBottomSheetProperties
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -58,14 +60,19 @@ fun CardEditorSheet(store: ImpalaStore, cardId: String?, defaultDeck: String?, o
         }
     }
     val data = loaded
-    ModalBottomSheet(onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Impala.colors.panel) {
-        if (data != null) EditorBody(store, data.first, data.second, defaultDeck, onDismiss, onSaved)
+    // Ein versehentliches Wischen oder Tippen daneben verwarf sonst den Text; „Abbrechen“ und Zurück schließen weiterhin.
+    var dirty by remember { mutableStateOf(false) }
+    ModalBottomSheet(
+        onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), sheetGesturesEnabled = !dirty,
+        containerColor = Impala.colors.panel, properties = ModalBottomSheetProperties(shouldDismissOnClickOutside = !dirty),
+    ) {
+        if (data != null) EditorBody(store, data.first, data.second, defaultDeck, { dirty = it }, onDismiss, onSaved)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun EditorBody(store: ImpalaStore, card: CardInfo?, decks: List<String>, defaultDeck: String?, onDismiss: () -> Unit, onSaved: () -> Unit) {
+private fun EditorBody(store: ImpalaStore, card: CardInfo?, decks: List<String>, defaultDeck: String?, onDirty: (Boolean) -> Unit, onDismiss: () -> Unit, onSaved: () -> Unit) {
     val scope = rememberCoroutineScope()
     val current = card?.deck ?: defaultDeck ?: DEFAULT_DECK
     val choices = remember { (decks + current).distinct() }
@@ -75,15 +82,25 @@ private fun EditorBody(store: ImpalaStore, card: CardInfo?, decks: List<String>,
     var front by remember { mutableStateOf(TextFieldValue(card?.front.orEmpty())) }
     var back by remember { mutableStateOf(card?.back.orEmpty()) }
     var error by remember { mutableStateOf<String?>(null) }
+    val dirty = front.text != card?.front.orEmpty() || back != card?.back.orEmpty()
+    LaunchedEffect(dirty) { onDirty(dirty) }
     val target = if (deck == NEW_DECK) newDeck.trim().ifEmpty { current } else deck
 
-    fun run(block: suspend () -> Unit) = scope.launch {
-        try {
-            block()
-            onSaved()
-            onDismiss()
-        } catch (e: CoreException) {
-            error = e.reason()
+    // Doppeltipp auf „Speichern“ legte die Karte sonst zweimal an; nach Erfolg bleibt gesperrt, das Sheet schließt.
+    var busy by remember { mutableStateOf(false) }
+
+    fun run(block: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                block()
+                onSaved()
+                onDismiss()
+            } catch (e: CoreException) {
+                error = e.reason()
+                busy = false
+            }
         }
     }
 

@@ -76,7 +76,10 @@ impl Command for UiCommand {
             UiCommand::Tabs { tabs, active } => {
                 // Erst kürzen, dann vergleichen: Sonst wäre jeder Aufruf mit zu vielen Tabs ein neues Event.
                 let tabs = &tabs[tabs.len().saturating_sub(MAX_TABS)..];
-                (state.tabs != tabs || state.active_tab_id != *active)
+                // Ohne gültigen aktiven Tab (Startseite) merkt sich der Zustand den letzten; genauso vergleichen,
+                // sonst schrieb jeder Wechsel zur Startseite ein Event und lud die Oberfläche neu.
+                let kept = active.as_ref().filter(|a| tabs.contains(a)).or(tabs.last());
+                (state.tabs != tabs || state.active_tab_id.as_ref() != kept)
                     .then(|| ("uiTabsSet", json!({ "tabs": tabs, "activeTabId": active })))
             }
             UiCommand::Tree { key, open } => Some(("uiTreeSet", json!({ "key": key, "open": open }))),

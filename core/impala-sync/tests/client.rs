@@ -200,6 +200,8 @@ struct Mem {
     blobs: HashMap<String, LocalBlob>,
     /// Was `filter_for_upload` weglässt (Event-IDs).
     local_only: HashSet<String>,
+    /// Eigene Änderung, die genau während des nächsten Imports ins Log kommt.
+    typed_during_import: Option<Value>,
 }
 
 impl Mem {
@@ -232,16 +234,21 @@ impl SyncStore for Mem {
     fn filter_for_upload(&self, events: Vec<Value>) -> Vec<Value> {
         events.into_iter().filter(|e| !self.local_only.contains(e["id"].as_str().unwrap_or(""))).collect()
     }
-    async fn import_remote(&mut self, events: Vec<Value>, _unsynced_after: u64) -> Result<(), StoreError> {
+    async fn import_remote(&mut self, events: Vec<Value>, _unsynced_after: u64) -> Result<u64, StoreError> {
         let known: HashSet<String> = self.ids().into_iter().collect();
+        let mut stored = 0;
         for ev in events {
             assert_eq!((ev["_remote"].clone(), ev["_remoteSource"].clone()), (json!(true), json!("cloudflare")));
             assert!(ev.get("seq").is_none());
             if !known.contains(ev["id"].as_str().unwrap_or("")) {
                 self.add(ev);
+                stored += 1;
             }
         }
-        Ok(())
+        if let Some(ev) = self.typed_during_import.take() {
+            self.add(ev);
+        }
+        Ok(stored)
     }
     fn page_texts(&self) -> PageTexts {
         PageTexts::from_pages(&self.pages)
@@ -287,6 +294,21 @@ fn server_events(worker: &FakeWorker) -> Vec<Value> {
 }
 
 // ---------------------------------------------------------------------------
+
+#[test]
+fn change_during_import_is_uploaded() {
+    let worker = FakeWorker::new();
+    let mut a = device(&worker, "A");
+    let mut b = device(&worker, "B");
+    a.store_mut().add(ev("a1", "2026-01-01T00:00:01Z", "pageCreate", json!({"id": "p1", "title": "Eins"})));
+    block_on(a.sync(false)).unwrap();
+
+    b.store_mut().typed_during_import =
+        Some(ev("b1", "2026-01-01T00:00:02Z", "pageUpdate", json!({"id": "p1", "patch": {"title": "Zwei"}})));
+    block_on(b.sync(false)).unwrap();
+    block_on(a.sync(false)).unwrap();
+    assert_eq!(a.store().ids(), ["a1", "b1"]);
+}
 
 #[test]
 fn two_devices_converge_without_echo() {

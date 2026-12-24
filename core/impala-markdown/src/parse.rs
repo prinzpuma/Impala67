@@ -60,14 +60,8 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
                 "" => "text",
                 l => l,
             };
-            i += 1;
-            let start = i;
-            let closes = |fence: &str| (start..lines.len()).find(|&k| lines[k].starts_with(fence));
-            let end = match ticks {
-                3 => closes(FENCE),
-                _ => closes(&"`".repeat(ticks)).or_else(|| closes(FENCE)),
-            }
-            .unwrap_or(lines.len());
+            let start = i + 1;
+            let end = fence_end(lines, i).unwrap_or(lines.len());
             let text = lines[start..end].join("\n");
             i = end + 1;
             push(BlockKind::Code { language: language.to_owned(), text }, uid(), &mut pending);
@@ -119,6 +113,12 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
             i += 1;
             while i < lines.len() && depth > 0 {
                 let l = lines[i];
+                // Code im Inneren als Ganzes übernehmen: Ein `</details>` oder `:::end` darin ist Text.
+                if let Some(end) = fence_end(lines, i).filter(|&e| trim(lines[e]).bytes().all(|b| b == b'`')) {
+                    buf.extend_from_slice(&lines[i..=end]);
+                    i = end + 1;
+                    continue;
+                }
                 if prefix_word(l, ":::columns", false).is_some() {
                     depth += 1;
                 }
@@ -157,6 +157,12 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
             i += 1;
             while i < lines.len() && depth > 0 {
                 let l = lines[i];
+                // Code im Inneren als Ganzes übernehmen: Ein `</details>` oder `:::end` darin ist Text.
+                if let Some(end) = fence_end(lines, i).filter(|&e| trim(lines[e]).bytes().all(|b| b == b'`')) {
+                    buf.extend_from_slice(&lines[i..=end]);
+                    i = end + 1;
+                    continue;
+                }
                 let t = trim(l);
                 if prefix_word(t, "<details", true).is_some() {
                     depth += 1;
@@ -218,13 +224,12 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
         // GFM-Tabelle
         if is_table_line(line) {
             let mut rows: Vec<Vec<String>> = Vec::new();
+            let table_start = i;
             while i < lines.len() && is_table_line(lines[i]) {
                 let t = trim(lines[i]);
                 let t = t.strip_prefix('|').unwrap_or(t);
                 let raw = t.strip_suffix('|').unwrap_or(t);
-                // /^[\s:|-]+$/ = Trennzeile
-                let separator = !raw.is_empty() && raw.chars().all(|c| is_ws(c) || matches!(c, ':' | '|' | '-'));
-                if !separator {
+                if !is_table_separator(raw, i - table_start) {
                     rows.push(split_cells(raw));
                 }
                 i += 1;
@@ -313,6 +318,17 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
         push(BlockKind::Paragraph { text }, uid(), &mut pending);
     }
     out
+}
+
+/// Beginnt in Zeile `at` ein Code-Zaun: Zeile, die ihn schließt (fehlt sie: `None`).
+fn fence_end(lines: &[&str], at: usize) -> Option<usize> {
+    let line = lines[at].strip_prefix(FENCE)?;
+    let ticks = FENCE.len() + line.len() - line.trim_start_matches('`').len();
+    let closes = |fence: &str| (at + 1..lines.len()).find(|&k| lines[k].starts_with(fence));
+    match ticks {
+        3 => closes(FENCE),
+        _ => closes(&"`".repeat(ticks)).or_else(|| closes(FENCE)),
+    }
 }
 
 // --- Geschützte Zeilen -------------------------------------------------------------------------
@@ -484,6 +500,19 @@ fn strip_quote(line: &str) -> &str {
 fn is_table_line(line: &str) -> bool {
     let t = trim(line);
     t.len() >= 2 && t.starts_with('|') && t.ends_with('|') && no_lt(&t[1..t.len() - 1])
+}
+
+/// Trennzeile unter dem Tabellenkopf (`index` = Zeile der Tabelle). Nur die zweite Zeile darf kurz sein
+/// (`|-|-|`); anderswo zählen nur echte Trennstriche (`---`). Abweichung (JS-Fehler): JS hielt jede Zeile aus
+/// Leerraum, `-` und `:` dafür – leere Zeilen und Zeilen mit „-“ in allen Zellen gingen beim Laden verloren.
+fn is_table_separator(raw: &str, index: usize) -> bool {
+    if index == 1 {
+        return raw.contains('-') && raw.chars().all(|c| is_ws(c) || matches!(c, ':' | '|' | '-'));
+    }
+    raw.split('|').all(|cell| {
+        let c = trim(cell).trim_matches(':');
+        c.len() >= 3 && c.bytes().all(|b| b == b'-')
+    })
 }
 
 /// raw.split(/(?<!\\)\|/) und je Zelle `\|` → `|`, trim

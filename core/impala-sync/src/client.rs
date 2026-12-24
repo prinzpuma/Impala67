@@ -86,7 +86,8 @@ pub trait SyncStore {
     }
     /// Fremdevents übernehmen (Merge mit unbestätigten lokalen Änderungen nach `unsynced_after_seq`).
     /// Jedes Event bekommt einen neuen lokalen Schlüssel; `_remote`/`_remoteSource` sind gesetzt.
-    async fn import_remote(&mut self, events: Vec<Value>, unsynced_after_seq: u64) -> Result<(), StoreError>;
+    /// Liefert, wie viele Events der Import ins Log schrieb.
+    async fn import_remote(&mut self, events: Vec<Value>, unsynced_after_seq: u64) -> Result<u64, StoreError>;
     /// Seiten-IDs und Textfelder aller Seiten für die Prüfung, welche Blobs noch verwendet werden.
     fn page_texts(&self) -> PageTexts;
     async fn blob_ids(&self) -> Result<Vec<String>, StoreError>;
@@ -466,11 +467,35 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
             return Ok(());
         }
 
-        let mut confirmed = self.state.last_uploaded_seq;
-        // In `seq`-Abschnitten: Über dem Cursor kann fast das ganze Log liegen (z. B. nach einem
-        // Drive-Import), gebraucht wird meist nur der Anfang.
         let max_seq = self.store.max_seq().await?;
-        'scan: for (lo, hi) in seq_windows(confirmed, max_seq) {
+        let confirmed = self.confirmed_up_to(self.state.last_uploaded_seq, max_seq, &server_ids).await?;
+        if confirmed > self.state.last_uploaded_seq {
+            self.state.last_uploaded_seq = confirmed;
+            self.save().await?;
+        }
+        let all_confirmed = confirmed == max_seq;
+        let stored = self.store.import_remote(candidates, self.state.last_uploaded_seq).await?;
+        if all_confirmed {
+            // Ohne unbestätigte eigene Events entstehen keine abgeleiteten Events; die
+            // importierten Fremd-Events liegen bis `max_seq` und müssen nicht erneut geprüft werden.
+            // Kamen mehr Events ins Log als importiert, hat der Nutzer währenddessen etwas geändert:
+            // Der Cursor bleibt davor stehen, sonst ginge diese Änderung nie hoch.
+            let now = self.store.max_seq().await?;
+            self.state.last_uploaded_seq = if now == max_seq + stored {
+                now
+            } else {
+                self.confirmed_up_to(max_seq, now, &server_ids).await?
+            };
+        }
+        Ok(())
+    }
+
+    /// Bis zu welcher `seq` ab `from` lückenlos nichts mehr hochzuladen ist (Fremd-Events, UI-Zustand,
+    /// lokale Seiten oder schon auf dem Server). In `seq`-Abschnitten: Über dem Cursor kann fast das
+    /// ganze Log liegen (z. B. nach einem Drive-Import), gebraucht wird meist nur der Anfang.
+    async fn confirmed_up_to(&self, from: u64, to: u64, server_ids: &HashSet<String>) -> Result<u64, SyncError> {
+        let mut confirmed = from;
+        for (lo, hi) in seq_windows(from, to) {
             for ev in self.store.events_after(lo, hi).await? {
                 let seq = count_or(ev.get("seq"), 0);
                 if seq <= confirmed {
@@ -480,25 +505,13 @@ impl<H: HttpClient, S: SyncStore> SyncClient<H, S> {
                     || !goes_to_cloud(&ev, false)
                     || id_key(&ev).is_some_and(|k| server_ids.contains(&k))
                     || self.store.filter_for_upload(vec![ev]).is_empty();
-                if ok {
-                    confirmed = seq;
-                } else {
-                    break 'scan;
+                if !ok {
+                    return Ok(confirmed);
                 }
+                confirmed = seq;
             }
         }
-        if confirmed > self.state.last_uploaded_seq {
-            self.state.last_uploaded_seq = confirmed;
-            self.save().await?;
-        }
-        let all_confirmed = confirmed == max_seq;
-        self.store.import_remote(candidates, self.state.last_uploaded_seq).await?;
-        if all_confirmed {
-            // Ohne unbestätigte eigene Events entstehen keine abgeleiteten Events; die
-            // importierten Fremd-Events liegen bis `max_seq` und müssen nicht erneut geprüft werden.
-            self.state.last_uploaded_seq = self.store.max_seq().await?;
-        }
-        Ok(())
+        Ok(confirmed)
     }
 
     async fn collect_push_events(

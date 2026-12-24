@@ -156,6 +156,10 @@ impl SemanticSearch {
         let chunks = source.as_ref().map(|(text, _)| chunk(text)).unwrap_or_default();
         let Some((_, stamp)) = source.filter(|_| !chunks.is_empty()) else {
             if previous.is_none() {
+                // Kein Text, kein Eintrag: bis zur nächsten Änderung überspringen. Sonst blieb die Seite für
+                // immer offen; genug davon füllten jeden Lauf, und spätere Seiten kamen nie dran.
+                let stamp = stamp_of(&self.core.view().model, id);
+                self.skipped.lock().unwrap_or_else(|e| e.into_inner()).insert(id.to_owned(), stamp);
                 return Ok(Outcome::Unchanged);
             }
             guard(&self.core).storage.apply(vec![Write::DeleteVec(id.to_owned())]).map_err(storage_err)?;

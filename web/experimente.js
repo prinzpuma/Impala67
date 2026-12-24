@@ -354,6 +354,7 @@ export const EXP = (() => {
 		if (!box) return;
 		const ta = box.querySelector(".exp-answer");
 		if (!ta) return;
+		if (rec && recCard === card.id) box.querySelector("[data-expfeynmic]")?.classList.add("active");
 		// Entwurf wiederherstellen (Re-Render z. B. durch Selbsteinschätzungs-Chips)
 		if (feynDraft && feynDraft.cardId !== card.id) feynDraft = null;
 		if (feynDraft && !ta.value) ta.value = feynDraft.text;
@@ -447,24 +448,43 @@ export const EXP = (() => {
 		btn.textContent = oldLabel;
 	}
 	// Diktat über die Web Speech API (läuft lokal im Browser, wie voice.js)
-	let rec = null;
+	let rec = null, recCard = null;
+	const micButton = () => document.querySelector(".exp-modal [data-expfeynmic], .feyn-inline [data-expfeynmic]");
+	// Aufnahme verwerfen, sobald das Erklär-Feld weg ist: Sonst hörte das Mikrofon nach dem Aufdecken weiter zu.
+	function dropMic() {
+		if (!rec) return;
+		const old = rec;
+		rec = null;
+		old.onresult = null;
+		try { old.abort(); } catch (err) {}
+		micButton()?.classList.remove("active");
+	}
 	function toggleMic(btn) {
 		const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 		if (!SR) { if (U.toast) U.toast("Diktat wird von diesem Browser nicht unterstützt"); return; }
 		if (rec) { try { rec.stop(); } catch (err) {} rec = null; btn.classList.remove("active"); return; }
-		const ta = btn.closest(".exp-modal, .feyn-inline").querySelector(".exp-answer");
-		rec = new SR();
+		const box = btn.closest(".exp-modal, .feyn-inline");
+		recCard = box.dataset.feyncard || null;
+		// Das Feld je Ergebnis suchen: Ein Re-Render (z. B. durch Sync) ersetzt es während der Aufnahme.
+		const field = () => (box.isConnected && (box.dataset.feyncard || null) === recCard ? box : recCard && document.querySelector('.feyn-inline[data-feyncard="' + CSS.escape(recCard) + '"]'))?.querySelector(".exp-answer");
+		const mine = rec = new SR();
+		const watch = setInterval(() => {
+			if (rec === mine && !field()) dropMic();
+			if (rec !== mine) clearInterval(watch);
+		}, 500);
 		rec.lang = "de-DE";
 		rec.continuous = true;
 		rec.interimResults = false;
 		rec.onresult = (e) => {
 			for (let i = e.resultIndex; i < e.results.length; i++) {
+				const ta = field();
 				if (!e.results[i].isFinal || !ta) continue;
 				ta.value = (ta.value + " " + e.results[i][0].transcript).trim();
 				ta.dispatchEvent(new Event("input", { bubbles: true })); // auch Diktiertes als Entwurf merken
 			}
 		};
-		rec.onend = () => { rec = null; btn.classList.remove("active"); };
+		// Ein spätes Ende der vorigen Aufnahme darf die neue nicht abhängen.
+		rec.onend = () => { if (rec && rec !== mine) return; rec = null; micButton()?.classList.remove("active"); };
 		rec.start();
 		btn.classList.add("active");
 	}
