@@ -1888,6 +1888,8 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2398,6 +2400,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_graph_link(
 fun uniffi_impala_ffi_checksum_method_impalacore_graph_save_skill(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_graph_topics(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_has_cards(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_add_background_page(
 ): Short
@@ -3156,6 +3160,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_graph_save_skill(`ptr`: Pointer,`id`:
 ): Byte
 fun uniffi_impala_ffi_fn_method_impalacore_graph_topics(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_has_cards(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 fun uniffi_impala_ffi_fn_method_impalacore_heft_add_background_page(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`at`: RustBuffer.ByValue,`bytes`: RustBuffer.ByValue,`mime`: RustBuffer.ByValue,`width`: Double,`height`: Double,`ocr`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_heft_add_image(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,`bytes`: RustBuffer.ByValue,`mime`: RustBuffer.ByValue,`x`: Double,`y`: Double,`w`: Double,`h`: Double,uniffi_out_err: UniffiRustCallStatus, 
@@ -4621,7 +4627,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_export_json() != 54264.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_favorite_pages() != 27487.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_favorite_pages() != 33369.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_file() != 41883.toShort()) {
@@ -4646,6 +4652,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_graph_topics() != 22138.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_has_cards() != 46164.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_add_background_page() != 12701.toShort()) {
@@ -10562,7 +10571,8 @@ public interface ImpalaCoreInterface {
     fun `exportJson`(`includeBlobs`: kotlin.Boolean): kotlin.String
     
     /**
-     * Angeheftete Seiten in fester Reihenfolge (nicht nach letzter Änderung, sonst springen sie).
+     * Angeheftete Seiten ohne Konfliktkopien, in fester Reihenfolge (nicht nach letzter Änderung, sonst
+     * springen sie).
      */
     fun `favoritePages`(): List<PageSummary>
     
@@ -10605,6 +10615,11 @@ public interface ImpalaCoreInterface {
      * Alle Themen des Graphen zum Umsortieren.
      */
     fun `graphTopics`(): List<GraphTopicChoice>
+    
+    /**
+     * Gibt es überhaupt Karteikarten? (Ohne sie bietet die Startseite „Karten anlegen“ an.)
+     */
+    fun `hasCards`(): kotlin.Boolean
     
     /**
      * Neue Seite an Stelle `at` (`None`: hinten) mit einem Bild von `width`×`height` Pixeln als
@@ -12490,7 +12505,8 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Angeheftete Seiten in fester Reihenfolge (nicht nach letzter Änderung, sonst springen sie).
+     * Angeheftete Seiten ohne Konfliktkopien, in fester Reihenfolge (nicht nach letzter Änderung, sonst
+     * springen sie).
      */override fun `favoritePages`(): List<PageSummary> {
             return FfiConverterSequenceTypePageSummary.lift(
     callWithPointer {
@@ -12619,6 +12635,21 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     callWithPointer {
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_graph_topics(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Gibt es überhaupt Karteikarten? (Ohne sie bietet die Startseite „Karten anlegen“ an.)
+     */override fun `hasCards`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_has_cards(
         it, _status)
 }
     }

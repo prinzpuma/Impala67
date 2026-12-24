@@ -4047,7 +4047,8 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func exportJson(includeBlobs: Bool) throws  -> String
     
     /**
-     * Angeheftete Seiten in fester Reihenfolge (nicht nach letzter Änderung, sonst springen sie).
+     * Angeheftete Seiten ohne Konfliktkopien, in fester Reihenfolge (nicht nach letzter Änderung, sonst
+     * springen sie).
      */
     func favoritePages()  -> [PageSummary]
     
@@ -4090,6 +4091,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Alle Themen des Graphen zum Umsortieren.
      */
     func graphTopics()  -> [GraphTopicChoice]
+    
+    /**
+     * Gibt es überhaupt Karteikarten? (Ohne sie bietet die Startseite „Karten anlegen“ an.)
+     */
+    func hasCards()  -> Bool
     
     /**
      * Neue Seite an Stelle `at` (`None`: hinten) mit einem Bild von `width`×`height` Pixeln als
@@ -5684,7 +5690,8 @@ open func exportJson(includeBlobs: Bool)throws  -> String  {
 }
     
     /**
-     * Angeheftete Seiten in fester Reihenfolge (nicht nach letzter Änderung, sonst springen sie).
+     * Angeheftete Seiten ohne Konfliktkopien, in fester Reihenfolge (nicht nach letzter Änderung, sonst
+     * springen sie).
      */
 open func favoritePages() -> [PageSummary]  {
     return try!  FfiConverterSequenceTypePageSummary.lift(try! rustCall() {
@@ -5777,6 +5784,16 @@ open func graphSaveSkill(id: String, title: String, topicId: String)throws  -> B
 open func graphTopics() -> [GraphTopicChoice]  {
     return try!  FfiConverterSequenceTypeGraphTopicChoice.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_graph_topics(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * Gibt es überhaupt Karteikarten? (Ohne sie bietet die Startseite „Karten anlegen“ an.)
+     */
+open func hasCards() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_has_cards(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -35729,7 +35746,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_export_json() != 54264) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_favorite_pages() != 27487) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_favorite_pages() != 33369) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_file() != 41883) {
@@ -35754,6 +35771,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_graph_topics() != 22138) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_has_cards() != 46164) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_add_background_page() != 12701) {

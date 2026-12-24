@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use impala_home::{recall, study, subjects};
+use impala_model::conflict::CONFLICT_PREFIX;
 use impala_model::learning_time::{StudyDay, StudyPhase};
 
 use crate::ImpalaCore;
@@ -171,9 +172,18 @@ impl ImpalaCore {
             .collect()
     }
 
-    /// Angeheftete Seiten in fester Reihenfolge (nicht nach letzter Änderung, sonst springen sie).
+    /// Angeheftete Seiten ohne Konfliktkopien, in fester Reihenfolge (nicht nach letzter Änderung, sonst
+    /// springen sie).
     pub fn favorite_pages(&self) -> Vec<PageSummary> {
-        crate::views::summaries(self.read().model.state().favorite_pages())
+        let inner = self.read();
+        let mut pages = inner.model.state().favorite_pages();
+        pages.retain(|p| !p.title().starts_with(CONFLICT_PREFIX));
+        crate::views::summaries(pages)
+    }
+
+    /// Gibt es überhaupt Karteikarten? (Ohne sie bietet die Startseite „Karten anlegen“ an.)
+    pub fn has_cards(&self) -> bool {
+        !self.read().model.state().active_cards().is_empty()
     }
 
     /// Karte des Tages; `None`, solange weniger als fünf Karten gelernt sind.
@@ -224,6 +234,7 @@ mod tests {
         assert_eq!(sheets[0].excerpt, ["Erste Zeile", "Zweite Zeile"]);
         assert_eq!(core.home_recall(0, zone::utc()), None);
         assert_eq!(core.cards_minutes(9), 3);
+        assert!(!core.has_cards());
 
         let (from, to) = ("2026-12-08T09:00:00.000Z".to_owned(), "2026-12-08T09:30:00.000Z".to_owned());
         core.save_learning_session(LearningSessionInput {

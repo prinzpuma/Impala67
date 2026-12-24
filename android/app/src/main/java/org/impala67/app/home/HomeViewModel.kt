@@ -2,73 +2,92 @@ package org.impala67.app.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.core.Touches
 import org.impala67.app.settings.DevicePrefs
 import org.impala67.app.study.LearningTime
+import org.impala67.app.study.SystemZone
 import org.impala67.app.study.stats.HomeAnalysis
 import org.impala67.app.study.stats.homeAnalysis
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.flowOn
-import uniffi.impala_ffi.CardInfo
-import uniffi.impala_ffi.CardStage
+import uniffi.impala_ffi.Changes
+import uniffi.impala_ffi.HomeRecall
+import uniffi.impala_ffi.HomeSheet
 import uniffi.impala_ffi.ImpalaCore
-import uniffi.impala_ffi.PageKind
-import uniffi.impala_ffi.clozeRecall
-import uniffi.impala_ffi.markdownCardText
-import uniffi.impala_ffi.markdownExcerpt
-import uniffi.impala_ffi.markdownPlainText
+import uniffi.impala_ffi.PageSummary
+import uniffi.impala_ffi.StudyDayInfo
+import uniffi.impala_ffi.StudyLandDay
+import uniffi.impala_ffi.StudySummary
 import uniffi.impala_ffi.markdownTeaser
+import uniffi.impala_ffi.studyLandscape
+import uniffi.impala_ffi.studySummary
 import java.time.LocalDate
 import java.util.TimeZone
 
 /** Sammelt die Daten der Startseite (in der PWA: `renderHome` in render.js). */
+@OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModel(private val store: ImpalaStore, private val prefs: DevicePrefs) : ViewModel() {
-    private val pages = store.query(viewModelScope, Touches.pages) { core ->
-        val active = core.recentPages(UInt.MAX_VALUE)
-        Pages(active.firstOrNull()?.let { continueItem(core, it) }, active.filter { it.favorite }.take(6), core.conflictCount().toInt())
+    /** Neu zeichnen, wenn die Uhr Begrüßung oder „vor x Min.“ ändert. */
+    private val minute = flow { while (true) { emit(System.currentTimeMillis()); delay(60_000) } }
+
+    /** Fällige Karten, Karte des Tages und Lernzeit gelten je Kalendertag: um Mitternacht neu lesen. */
+    private val today = minute.map { LocalDate.now() }.distinctUntilChanged()
+
+    private fun <T> daily(relevant: (Changes) -> Boolean, read: (ImpalaCore) -> T): Flow<T> =
+        today.flatMapLatest { store.reads(relevant, read) }
+
+    private val pages = store.query(viewModelScope, { Touches.pages(it) || it.hefte.isNotEmpty() }) { core ->
+        Pages(core.homeSheets(SHEETS), core.favoritePages().take(6), core.conflictCount().toInt())
     }
-    private val cards = store.query(viewModelScope, Touches.study) { core ->
+    private val cards = daily(Touches.study) { core ->
         val queue = core.studyQueue(null, utcOffsetMinutes(), false)
-        val all = core.activeCards()
-        Cards((queue.new + queue.review + queue.learn).toInt(), all.isNotEmpty(), recall(all))
+        val open = (queue.new + queue.review + queue.learn).toUInt()
+        Cards(open.toInt(), core.cardsMinutes(open).toInt(), core.hasCards(), core.homeRecall(System.currentTimeMillis(), zone))
     }
     private val learning = store.query(viewModelScope, Touches.learning) { LearningTime(it) }
-    private val articles = store.query(viewModelScope, Touches.any(Touches.articles, Touches.settings)) { core ->
+    private val studyDays = daily(Touches.learning) { core ->
+        val days = core.studyDays(System.currentTimeMillis(), StudyTime.DAYS.toUInt(), zone)
+        val month = studySummary(days, (StudyTime.DAYS - StudyTime.MONTH).toUInt(), StudyTime.LAST.toUInt(), 0u)
+        Study(days, studyLandscape(days), month)
+    }
+    private val articles = daily(Touches.any(Touches.articles, Touches.settings)) { core ->
         val settings = core.storedSettings()
         val name = settings.userName
         val list = if (settings.homeArticle) core.homeArticles(30u) else emptyList()
         name to list.firstOrNull()
             ?.takeIf { it.readAt == null || it.day == LocalDate.now().toString() }
-            ?.let { ArticleState(it, markdownTeaser(it.body), markdownPlainText(it.body), list.size) }
+            ?.let { ArticleState(it, markdownTeaser(it.body), list.size) }
     }
 
     /** Alle Tagesartikel, neueste zuerst (Verlauf). */
     val history: StateFlow<List<uniffi.impala_ffi.HomeArticleInfo>?> = store.query(viewModelScope, Touches.articles) { it.homeArticles(30u) }
 
-    /** Neu zeichnen, wenn die Uhr Begrüßung, Datum oder „vor x Min.“ ändert. */
-    private val minute = flow { while (true) { emit(System.currentTimeMillis()); delay(60_000) } }
-
     val state: StateFlow<HomeState?> = combine(
-        pages.filterNotNull(), cards.filterNotNull(), learning.filterNotNull(), articles.filterNotNull(),
-        combine(prefs.weekGoalMinutes, minute) { goal, _ -> goal },
-    ) { p, c, l, (name, article), goal ->
+        pages.filterNotNull(), cards,
+        combine(learning.filterNotNull(), studyDays, prefs.weekGoalMinutes) { l, s, goal ->
+            StudyTime(s.days, s.land, s.month, weekMin = l.week().sum() / 60.0, goalMin = goal, streak = l.streakDays())
+        },
+        articles, minute,
+    ) { p, c, time, (name, article), _ ->
         HomeState(
-            dateLine = HomeText.dateLine(), greeting = HomeText.greeting(), name = name,
-            conflictCount = p.conflicts, last = p.last, pins = p.pins,
-            open = c.open, hasCards = c.hasCards,
-            todaySeconds = l.seconds(LocalDate.now()), week = l.week(), goalMin = goal, streak = l.streakDays(),
-            recall = c.recall, article = article,
+            greeting = HomeText.greeting(), name = name, conflictCount = p.conflicts, sheets = p.sheets, pins = p.pins,
+            open = c.open, openMin = c.openMin, hasCards = c.hasCards, recall = c.recall, time = time, article = article,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** Lernanalyse (lernanalyse.js); `null`, solange es noch keine Lerndaten gibt. */
     val analysis: StateFlow<HomeAnalysis?> = combine(
@@ -84,35 +103,15 @@ class HomeViewModel(private val store: ImpalaStore, private val prefs: DevicePre
 
     fun markArticleRead(id: String) = viewModelScope.launch { store.write { it.markHomeArticleRead(id) } }
 
-    private data class Pages(val last: ContinueItem?, val pins: List<uniffi.impala_ffi.PageSummary>, val conflicts: Int)
-    private data class Cards(val open: Int, val hasCards: Boolean, val recall: Recall?)
+    private data class Pages(val sheets: List<HomeSheet>, val pins: List<PageSummary>, val conflicts: Int)
+    private data class Cards(val open: Int, val openMin: Int, val hasCards: Boolean, val recall: HomeRecall?)
+    private data class Study(val days: List<StudyDayInfo>, val land: List<StudyLandDay>, val month: StudySummary)
 
     private companion object {
+        /** Blätter in der Mappe (`HOME_SHEETS`). */
+        const val SHEETS = 7u
+        val zone = SystemZone()
+
         fun utcOffsetMinutes() = TimeZone.getDefault().getOffset(System.currentTimeMillis()) / 60_000
-
-        fun continueItem(core: ImpalaCore, page: uniffi.impala_ffi.PageSummary): ContinueItem {
-            val heft = page.kind == PageKind.HEFT
-            val excerpt = if (heft) emptyList() else markdownExcerpt(page.title, core.page(page.id)?.content.orEmpty())
-            return ContinueItem(page, excerpt, if (heft) core.heftPageIds(page.id).size else 0)
-        }
-
-        /** Täglich eine andere schon gelernte Karte (nur zum Aufdecken, der Lernplan bleibt unberührt). */
-        fun recall(cards: List<CardInfo>): Recall? {
-            val pool = cards.filter { !it.suspended && it.stage == CardStage.REVIEW && it.front.trim().length >= 3 }
-            if (pool.size < 5) return null
-            val offset = TimeZone.getDefault().getOffset(System.currentTimeMillis())
-            val day = (System.currentTimeMillis() + offset) / 86_400_000L
-            val start = (((day * 2654435761L) and 0xFFFFFFFFL) % pool.size).toInt()
-            for (step in pool.indices) {
-                val card = pool[(start + step) % pool.size]
-                if (markdownCardText(card.front).length < 3) continue
-                val cloze = clozeRecall(card.front)
-                val question = markdownCardText(cloze?.question ?: card.front)
-                val answer = if (cloze != null) cloze.answers.joinToString(" · ") { markdownCardText(it) }
-                else markdownCardText(card.back)
-                if (answer.isNotEmpty()) return Recall(card.id, HomeText.cut(question, 140), HomeText.cut(answer, 220))
-            }
-            return null
-        }
     }
 }

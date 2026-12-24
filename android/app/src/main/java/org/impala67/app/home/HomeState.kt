@@ -2,90 +2,67 @@ package org.impala67.app.home
 
 import org.impala67.app.study.SystemZone
 import uniffi.impala_ffi.HomeArticleInfo
-import uniffi.impala_ffi.PageKind
+import uniffi.impala_ffi.HomeRecall
+import uniffi.impala_ffi.HomeSheet
 import uniffi.impala_ffi.PageSummary
-import java.time.LocalDate
+import uniffi.impala_ffi.StudyDayInfo
+import uniffi.impala_ffi.StudyLandDay
+import uniffi.impala_ffi.StudySummary
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
-import java.util.Locale
 import kotlin.math.roundToInt
-import kotlin.math.roundToLong
 
 /** Alles, was die Startseite zeigt – fertig berechnet (wie die Daten für `homeViewHtml`). */
 data class HomeState(
-    val dateLine: String,
     val greeting: String,
     val name: String,
     val conflictCount: Int,
-    val last: ContinueItem?,
+    /** Zuletzt bearbeitete Seiten, neueste zuerst. */
+    val sheets: List<HomeSheet>,
     val pins: List<PageSummary>,
     /** Fällige Karten (neu + Wiederholung + Lernschritte). */
     val open: Int,
+    /** Geschätzte Minuten für [open] Karten. */
+    val openMin: Int,
     val hasCards: Boolean,
-    val todaySeconds: Long,
-    /** Sekunden Mo–So der laufenden Woche. */
-    val week: List<Long>,
-    val goalMin: Int,
-    val streak: Int,
-    val recall: Recall?,
+    val recall: HomeRecall?,
+    val time: StudyTime,
     val article: ArticleState?,
+)
+
+/** Lernzeit-Karte: 8 Wochen, Wochenziel und die Auswertung der letzten 4 Wochen. */
+data class StudyTime(
+    val days: List<StudyDayInfo>,
+    val land: List<StudyLandDay>,
+    val month: StudySummary,
+    val weekMin: Double,
+    val goalMin: Int,
+    /** Lerntage in Folge. */
+    val streak: Int,
 ) {
-    /** Eine Karte dauert ohne eigene Messwerte 20 s (`secPerCard` in home-view.js). */
-    val estMin get() = maxOf(1, (open * SEC_PER_CARD / 60.0).roundToInt())
-    val weekMin get() = week.sum() / 60.0
-    val goalPct get() = minOf(100, (weekMin / goalMin * 100).roundToInt())
-    val fresh get() = last == null && !hasCards
+    val todayMin get() = days.lastOrNull()?.minutes ?: 0.0
+    val goalPct get() = (weekMin / goalMin * 100).roundToInt().coerceIn(0, 100)
 
-    private companion object { const val SEC_PER_CARD = 20 }
-}
-
-data class ContinueItem(val page: PageSummary, val excerpt: List<String>, val heftPages: Int) {
-    val meta get() = when (page.kind) {
-        PageKind.HEFT -> "Heft · Seite 1" + if (heftPages > 1) " von $heftPages" else ""
-        PageKind.NOTE -> "Notiz"
+    companion object {
+        const val DAYS = 56
+        const val LAST = DAYS - 1
+        const val MONTH = 28
     }
 }
 
-/** „Weißt du's noch?“: Frage und Antwort einer schon gelernten Karte. */
-data class Recall(val cardId: String, val question: String, val answer: String)
-
 /** Tagesartikel: offen (ungelesen oder von heute) oder nur noch als Hinweis „gelesen“. */
-data class ArticleState(val article: HomeArticleInfo, val teaser: String, val bodyText: String, val count: Int) {
+data class ArticleState(val article: HomeArticleInfo, val teaser: String, val count: Int) {
     val read get() = article.readAt != null
 }
 
 /** Texte und Zeitangaben wie in home-view.js; Begrüßung, relative Zeit und Dauer aus dem Kern. */
 object HomeText {
-    private val dateLine = DateTimeFormatter.ofPattern("EEEE, d. MMMM", Locale.GERMAN)
     private val zone = SystemZone()
-    val days = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
     fun greeting(now: LocalTime = LocalTime.now()) = uniffi.impala_ffi.greeting(now.hour.toUInt())
-
-    fun dateLine(day: LocalDate = LocalDate.now()): String = day.format(dateLine)
 
     /** `when()`: „gerade eben“, „vor 5 Min.“, „heute 14:02“, „gestern …“, Wochentag, Datum. */
     fun whenText(iso: String): String = uniffi.impala_ffi.relativeTime(iso, System.currentTimeMillis(), zone)
 
     /** `dur()`: „45 Min“, „2 h“, „1 h 30“. */
-    fun dur(minutes: Double): String = uniffi.impala_ffi.formatDuration(minutes)
-
-    fun cards(n: Int) = "$n " + if (n == 1) "Karte" else "Karten"
-    fun dayCount(n: Int, singular: String = "Tag", plural: String = "Tagen") = "$n " + if (n == 1) singular else plural
-
-    /** Ein Satz, was heute zählt: Streak in Gefahr > Ziel in Reichweite > Ziel geschafft > heutige Zeit. */
-    fun nudge(s: HomeState, now: LocalTime = LocalTime.now()): String {
-        val weekSec = s.week.sum().coerceAtLeast(0L).toULong()
-        return uniffi.impala_ffi.learningTimeHomeNudgeText(
-            streak = s.streak.coerceAtLeast(0).toUInt(),
-            todaySeconds = s.todaySeconds.coerceAtLeast(0L).toULong(),
-            weekSeconds = weekSec,
-            goalMin = s.goalMin.coerceAtLeast(0).toUInt(),
-            currentHour = now.hour.coerceAtLeast(0).toUInt(),
-        )
-    }
-
-    fun title(page: PageSummary) = (if (page.icon.isNotEmpty()) page.icon + " " else "") + page.title.ifEmpty { "Ohne Titel" }
-
-    fun cut(text: String, max: Int) = if (text.length > max) text.take(max - 1) + "…" else text
+    fun dur(minutes: Double): String = uniffi.impala_ffi.formatDuration(minutes.roundToInt().toDouble())
 }

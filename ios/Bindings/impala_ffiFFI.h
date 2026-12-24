@@ -1337,6 +1337,11 @@ int8_t uniffi_impala_ffi_fn_method_impalacore_graph_save_skill(void*_Nonnull ptr
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_graph_topics(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HAS_CARDS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HAS_CARDS
+int8_t uniffi_impala_ffi_fn_method_impalacore_has_cards(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_ADD_BACKGROUND_PAGE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_HEFT_ADD_BACKGROUND_PAGE
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_heft_add_background_page(void*_Nonnull ptr, RustBuffer page_id, RustBuffer at, RustBuffer bytes, RustBuffer mime, double width, double height, RustBuffer ocr, RustCallStatus *_Nonnull out_status
@@ -4671,6 +4676,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_graph_save_skill(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_GRAPH_TOPICS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_GRAPH_TOPICS
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_graph_topics(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HAS_CARDS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_HAS_CARDS
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_has_cards(void
     
 );
 #endif
