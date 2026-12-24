@@ -247,7 +247,8 @@ class DriveController(
         val email = withContext(Dispatchers.IO) { runCatching { current.accountEmail() }.getOrNull() }.orEmpty()
         // Anderes Konto: sonst gälte alles als schon hochgeladen (siehe `reset_state`).
         val previous = prefs.driveEmail.first()
-        if (email.isNotEmpty() && previous.isNotEmpty() && email != previous) withContext(Dispatchers.IO) { current.resetState() }
+        // Auch bei unbekanntem Konto: Später ließe sich der Wechsel nicht mehr erkennen, das Backup bliebe unvollständig.
+        if (previous.isNotEmpty() && email != previous) withContext(Dispatchers.IO) { current.resetState() }
         prefs.setDriveEmail(email)
         accountEmail = email
         prefs.setDriveConnected(true)
