@@ -17,6 +17,8 @@ extension HeftCanvas.Coordinator {
 
     /// Seiten neu anordnen: Papier für alle Seiten, Striche und Ebenen der geladenen Seiten neu laden.
     func relayout(_ ids: [String]) {
+        // Offenes Textfeld zuerst speichern: Danach kennt der Canvas weder seine Seite noch seinen Platz.
+        endInline()
         // Ein eben beendeter Strich wartet noch in `pending`; unten wird es geleert, er wäre sonst weg.
         commitPending()
         flush()

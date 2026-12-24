@@ -16935,6 +16935,10 @@ data class Changes (
      */
     var `heftImages`: List<kotlin.String>, 
     /**
+     * Neu eingetroffene Dateien (`img:…`, `file:…`): Bilder nachladen, die auf sie warten ([`ImpalaCore::file`]).
+     */
+    var `files`: List<kotlin.String>, 
+    /**
      * Seiten, deren offene Ansicht schließen (Papierkorb, Archiv, endgültig gelöscht).
      */
     var `closedPages`: List<kotlin.String>
@@ -16970,6 +16974,7 @@ public object FfiConverterTypeChanges: FfiConverterRustBuffer<Changes> {
             FfiConverterSequenceString.read(buf),
             FfiConverterSequenceString.read(buf),
             FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceString.read(buf),
         )
     }
 
@@ -16994,6 +16999,7 @@ public object FfiConverterTypeChanges: FfiConverterRustBuffer<Changes> {
             FfiConverterBoolean.allocationSize(value.`ui`) +
             FfiConverterSequenceString.allocationSize(value.`hefte`) +
             FfiConverterSequenceString.allocationSize(value.`heftImages`) +
+            FfiConverterSequenceString.allocationSize(value.`files`) +
             FfiConverterSequenceString.allocationSize(value.`closedPages`)
     )
 
@@ -17018,6 +17024,7 @@ public object FfiConverterTypeChanges: FfiConverterRustBuffer<Changes> {
             FfiConverterBoolean.write(value.`ui`, buf)
             FfiConverterSequenceString.write(value.`hefte`, buf)
             FfiConverterSequenceString.write(value.`heftImages`, buf)
+            FfiConverterSequenceString.write(value.`files`, buf)
             FfiConverterSequenceString.write(value.`closedPages`, buf)
     }
 }

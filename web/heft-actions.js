@@ -300,25 +300,24 @@ export function createHeftActions(st, fx) {
 		BUS.emit("heft:start-background-scan");
 	}
 
-	async function docWithImages(pageId, imgOf) {
-		const d = pageId === st.pid && st.doc ? st.doc : await fx.load(pageId, { create: false });
-		if (!d) return null;
-		await fx.decodeImages(d.pages, imgOf);
-		return d;
-	}
-	// Export: dieselben dekodierten Bilder fürs Laden und fürs Zeichnen.
-	function exportDeps(pageId) {
-		const imgOf = fx.scratchImages();
-		return { loadDoc: (id) => docWithImages(id, imgOf), renderCanvas: (pg, w) => fx.renderPageCanvas(pg, w, -1, imgOf) };
-	}
+	// Export: Bilder erst Seite für Seite dekodieren. Vorher lagen die Scans des GANZEN Hefts gleichzeitig
+	// dekodiert im Speicher (380 PDF-Seiten: mehrere GB) – auch für den Export einer einzigen Seite.
+	const exportDeps = {
+		loadDoc: (id) => (id === st.pid && st.doc ? st.doc : fx.load(id, { create: false })),
+		renderCanvas: async (pg, w) => {
+			const imgOf = fx.scratchImages();
+			await fx.decodeImages([pg], imgOf);
+			return fx.renderPageCanvas(pg, w, -1, imgOf);
+		},
+	};
 	async function pdfBlob(pageId, indices, onStatus) {
-		return PERF_PROFILER.run("heft.export-pdf", () => exportPdfBlob(pageId, indices, onStatus, exportDeps(pageId)), { pages: indices?.length }, 100);
+		return PERF_PROFILER.run("heft.export-pdf", () => exportPdfBlob(pageId, indices, onStatus, exportDeps), { pages: indices?.length }, 100);
 	}
 	async function exportPdf(pageId, indices) {
-		return runExportPdf(pageId, indices, exportDeps(pageId));
+		return runExportPdf(pageId, indices, exportDeps);
 	}
 	async function imageFiles(pageId, indices, baseName, onStatus) {
-		return PERF_PROFILER.run("heft.export-images", () => exportImageFiles(pageId, indices, baseName, onStatus, exportDeps(pageId)), { pages: indices?.length }, 100);
+		return PERF_PROFILER.run("heft.export-images", () => exportImageFiles(pageId, indices, baseName, onStatus, exportDeps), { pages: indices?.length }, 100);
 	}
 	function openExportDialog() {
 		if (!st.pid || !st.exportSel || !st.exportSel.size) return;

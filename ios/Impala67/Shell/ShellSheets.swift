@@ -246,8 +246,9 @@ private struct TrashSheet: View {
         }
         .confirmationDialog("Papierkorb endgültig leeren?", isPresented: $confirmEmpty, titleVisibility: .visible) {
             Button("Endgültig löschen", role: .destructive) {
-                _ = attempt("emptyPageTrash", { try store.core.emptyPageTrash() })
-                _ = attempt("emptyCardTrash", { try store.core.emptyCardTrash() })
+                // Ein Event je Eintrag: bei vollem Papierkorb stand die App so lange.
+                store.write("emptyPageTrash") { _ = try $0.emptyPageTrash() }
+                store.write("emptyCardTrash") { _ = try $0.emptyCardTrash() }
             }
         }
         .confirmationDialog("Endgültig löschen?", isPresented: Binding(get: { purge != nil }, set: { if !$0 { purge = nil } }),

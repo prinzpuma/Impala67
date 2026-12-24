@@ -68,9 +68,12 @@ export function toRefImage(im) {
 }
 
 // ---- Normalisierung (Verlauf-Snapshots): fehlende IDs ergänzen, Bilder als Referenz ----
+// Alles Übrige der Seite (Hintergrund `bg`, Höhe `h`, Textquelle, Unbekanntes) bleibt stehen: Fehlte es
+// hier, löschte das Wiederherstellen eines Stands sämtliche PDF- und Scan-Seiten.
 function normalizeDoc(d) {
 	const withId = (o) => (o && o.id ? o : { ...o, id: U.uid() });
 	const pages = (d && Array.isArray(d.pages) ? d.pages : []).map((pg) => ({
+		...pg,
 		id: pg.id || U.uid(),
 		paper: pg.paper || "lined",
 		strokes: (pg.strokes || []).map(withId),

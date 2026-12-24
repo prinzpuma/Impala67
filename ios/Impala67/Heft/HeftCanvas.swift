@@ -128,7 +128,7 @@ struct HeftCanvas: UIViewRepresentable {
         let eraser = HeftEraseLayer()
         let shapes = HeftShapeLayer()
         let inline = HeftInlineText()
-        var inlineEdit: (textId: String?, page: String, origin: CGPoint)?
+        var inlineEdit: (textId: String?, page: String, origin: CGPoint, width: CGFloat)?
         let textTap = UITapGestureRecognizer()
         var panDefaults: (types: [NSNumber], min: Int)?
         var lassoSeeds: Set<UInt32> = []
@@ -184,6 +184,7 @@ struct HeftCanvas: UIViewRepresentable {
         /// Kern-Schreiben und -Lesen in fester Reihenfolge im Hintergrund.
         let writer = DispatchQueue(label: "impala.heft.write", qos: .userInitiated)
         var resignObserver: NSObjectProtocol?
+        var backgroundObserver: NSObjectProtocol?
         var appliedTools: HeftToolSetting?
         var appliedDensity: AppDensity?
 
@@ -213,6 +214,8 @@ struct HeftCanvas: UIViewRepresentable {
         func stopObserving() {
             if let o = resignObserver { NotificationCenter.default.removeObserver(o) }
             resignObserver = nil
+            if let o = backgroundObserver { NotificationCenter.default.removeObserver(o) }
+            backgroundObserver = nil
         }
 
         func apply(_ s: HeftToolSetting) {
@@ -342,6 +345,11 @@ struct HeftCanvas: UIViewRepresentable {
                 self?.commitPending()
                 self?.flush()
             } }
+            // Ein offenes Textfeld steht bis zum Schließen nur im Eingabefeld: im Hintergrund (nicht schon beim
+            // Kontrollzentrum) übernehmen, sonst wäre der Text weg, wenn das System die App beendet.
+            backgroundObserver = NotificationCenter.default.addObserver(
+                forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+            ) { [weak self] _ in MainActor.assumeIsolated { self?.endInline() } }
             DispatchQueue.main.async { [weak canvas] in canvas?.becomeFirstResponder() }
         }
     }

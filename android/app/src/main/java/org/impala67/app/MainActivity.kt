@@ -46,7 +46,10 @@ class MainActivity : ComponentActivity() {
         installSplashScreen().setKeepOnScreenCondition { !app.store.isCompleted && android.os.SystemClock.uptimeMillis() - started < SLOW_START_MS }
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) intent?.toIncoming()?.let { app.incoming.value = it }
+        // Aus „Zuletzt verwendet“ kommt der alte Intent erneut: Ein geteilter Text oder ein neues Heft
+        // entstünde sonst bei jedem Zurückkehren noch einmal.
+        val fromHistory = (intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !fromHistory) intent?.toIncoming()?.let { app.incoming.value = it }
         askNotificationsOnce(app)
         setContent {
             val mode by app.prefs.themeMode.collectAsState(ThemeMode.SYSTEM)

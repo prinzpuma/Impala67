@@ -185,7 +185,8 @@ class DriveController(
         val ticker = scope.launch(Dispatchers.IO) {
             while (isActive) {
                 delay(LOADED_TICK_MS)
-                val bytes = current.status().loadedBytes.toLong()
+                // Beim Abmelden geschlossen: Der Aufruf wirft dann.
+                val bytes = runCatching { current.status().loadedBytes.toLong() }.getOrNull() ?: break
                 _ui.update { it.copy(loadedBytes = bytes) }
             }
         }
@@ -194,6 +195,15 @@ class DriveController(
             val clock = report.clockWarningMinutes?.let { " · Geräteuhr weicht $it Minuten ab" }.orEmpty()
             val conflicts = if (report.conflicts > 0uL) " · ${report.conflicts} Konflikt(e)" else ""
             _ui.update { it.copy(needsLogin = false, message = report.label + conflicts + clock) }
+            // Konto nachtragen, falls es bei der Anmeldung unbekannt blieb: Nur damit fällt ein Kontowechsel auf.
+            if (accountEmail.isEmpty()) {
+                val known = withContext(Dispatchers.IO) { runCatching { current.accountEmail() }.getOrNull() }
+                if (!known.isNullOrEmpty()) {
+                    prefs.setDriveEmail(known)
+                    accountEmail = known
+                    _ui.update { if (it.connected) it.copy(email = known) else it }
+                }
+            }
         } catch (_: DriveFailure.SessionExpired) {
             _ui.update { it.copy(needsLogin = true, message = "Pausiert – zum Weitersichern neu anmelden") }
         } catch (_: DriveFailure.Stopped) {
@@ -255,7 +265,7 @@ class DriveController(
 
     private suspend fun refreshStatus() {
         val current = drive ?: return
-        val status = withContext(Dispatchers.IO) { current.status() }
+        val status = withContext(Dispatchers.IO) { runCatching { current.status() }.getOrNull() } ?: return
         val storage = withContext(Dispatchers.IO) { runCatching { current.storageInfo() }.getOrNull() }
         _ui.update {
             it.copy(

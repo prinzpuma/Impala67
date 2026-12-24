@@ -60,6 +60,8 @@ private struct NoteBody: View {
     @State private var frames = BlockFrames()
     @State private var dragId: String?
     @State private var dragOffset: CGFloat = 0
+    /// Fällt auch dann zurück, wenn das System das Ziehen abbricht (Scrollen, zweiter Finger); `onEnded` kommt dann nicht.
+    @GestureState private var dragging = false
     @State private var hovered: String?
     @State private var rawBlock: MdBlock?
     @State private var linkURL = ""
@@ -268,6 +270,13 @@ private struct NoteBody: View {
             }
         }
         .coordinateSpace(.named("blocks"))
+        .onChange(of: dragging) { _, on in
+            // Abgebrochen: Block zurücklegen, sonst bliebe er versetzt und kein Griff erschiene mehr.
+            if !on, dragId != nil {
+                dragId = nil
+                dragOffset = 0
+            }
+        }
         .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: model.blocks.map(\.id))
         .sensoryFeedback(.impact(weight: .light), trigger: dragId) { old, new in old == nil && new != nil }
     }
@@ -303,6 +312,7 @@ private struct NoteBody: View {
             .contextMenu { BlockMenuItems(block: b, model: model) { rawBlock = b } }
             .gesture(
                 DragGesture(minimumDistance: 3, coordinateSpace: .named("blocks"))
+                    .updating($dragging) { _, on, _ in on = true }
                     .onChanged { v in
                         dragId = b.id
                         dragOffset = v.translation.height

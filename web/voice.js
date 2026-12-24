@@ -31,7 +31,11 @@ function updateButton() {
 	});
 }
 
-function clearRecognition() {
+// Nur die laufende Aufnahme `rec` abschließen: Das späte `onend` einer schon gestoppten beendete sonst
+// die Anzeige der inzwischen neu gestarteten.
+function clearRecognition(rec) {
+	if (recognition !== rec) return;
+	recognition = null;
 	listening = false;
 	updateButton();
 }
@@ -41,7 +45,8 @@ function speechRecognitionCtor() {
 }
 
 function start(type) {
-	if (listening) return stopListening();
+	// Auch solange der Browser noch nach dem Mikrofon fragt: ein zweiter Klick startet keine zweite Aufnahme.
+	if (recognition) return stopListening();
 
 	const handleResult = (text) => {
 		if (!text) return;
@@ -70,39 +75,40 @@ function start(type) {
 		return false;
 	}
 
-	const mine = recognition = new Recognition();
-	recognition.lang = "de-DE";
-	recognition.continuous = false;
-	recognition.interimResults = false;
-	recognition.maxAlternatives = 1;
-	recognition.onstart = () => {
+	const rec = recognition = new Recognition();
+	rec.lang = "de-DE";
+	rec.continuous = false;
+	rec.interimResults = false;
+	rec.maxAlternatives = 1;
+	rec.onstart = () => {
+		if (recognition !== rec) return;
 		listening = true;
 		updateButton();
 	};
-	recognition.onresult = (event) => {
+	rec.onresult = (event) => {
 		const text = String(event.results[0][0].transcript || "").trim();
 		handleResult(text);
 	};
-	recognition.onerror = (event) => {
+	rec.onerror = (event) => {
 		if (event.error !== "aborted") toast("Spracheingabe: " + event.error, "error");
 	};
-	// Ein spätes Ende der vorigen Aufnahme darf die neue nicht abhängen.
-	recognition.onend = () => { if (recognition === mine) clearRecognition(); };
+	rec.onend = () => clearRecognition(rec);
 	try {
-		recognition.start();
+		rec.start();
 		return true;
 	} catch (err) {
-		clearRecognition();
+		clearRecognition(rec);
 		toast("Mikrofon konnte nicht gestartet werden: " + err.message, "error");
 		return false;
 	}
 }
 
 function stopListening() {
-	if (recognition) {
-		try { recognition.stop(); } catch { /* bereits beendet */ }
+	const rec = recognition;
+	if (rec) {
+		try { listening ? rec.stop() : rec.abort(); } catch { /* bereits beendet */ }
 	}
-	clearRecognition();
+	clearRecognition(rec);
 }
 
 function plainText(text) {

@@ -101,11 +101,9 @@ fun CoverImage(store: ImpalaStore, id: String, modifier: Modifier = Modifier) {
     var bmp by remember(id) { mutableStateOf(CoverImageCache.get(id)) }
     LaunchedEffect(id) {
         if (bmp != null) return@LaunchedEffect
-        val loaded = withContext(Dispatchers.IO) {
-            val data = runCatching { store.core.file(id)?.bytes }.getOrNull() ?: return@withContext null
-            decodeCoverBitmap(data, 640)?.asImageBitmap()?.also { CoverImageCache.put(id, it) }
-        }
-        if (loaded != null) bmp = loaded
+        store.awaitFile(id) { bytes ->
+            decodeCoverBitmap(bytes, 640)?.asImageBitmap()?.also { CoverImageCache.put(id, it) }
+        }?.let { bmp = it }
     }
     bmp?.let { Image(it, null, modifier, contentScale = ContentScale.Crop) }
 }

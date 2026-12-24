@@ -3,7 +3,7 @@
 //! `drive:…`, sonst dieselben Schlüssel wie `localStorage` der PWA) und mit der Konflikt-Prüfung
 //! der Sitzung beim Import (Quelle `"drive"`).
 
-use impala_drive::state::DriveState;
+use impala_drive::state::{DriveState, KEY_LOG_RESET};
 use impala_drive::{Clock, DriveStore, ImportOutcome, LocalBlob, StoreError, SystemClock};
 use impala_storage::{Blob, ExportOptions, Storage, StorageExt, Write};
 use serde_json::Value;
@@ -38,6 +38,12 @@ impl Session {
     pub fn save_drive_state(&mut self, state: &DriveState) -> Result<(), StoreError> {
         let writes = state.to_kv().into_iter().map(|(k, v)| Write::SetMeta(meta_key(k), v)).collect();
         self.storage.apply(writes).map(drop).map_err(store_err)
+    }
+
+    /// Vor dem lokalen Löschen aller Seiten: Das Drive-Backup darf sie beim Verdichten nicht verlieren.
+    pub fn mark_drive_log_reset(&mut self) -> Result<(), StoreError> {
+        let mark = Write::SetMeta(meta_key(KEY_LOG_RESET), Some("1".into()));
+        self.storage.apply(vec![mark]).map(drop).map_err(store_err)
     }
 }
 
@@ -106,7 +112,10 @@ impl<H: SessionHandle> DriveStore for DriveAdapter<H> {
 
     async fn put_blob(&mut self, id: &str, blob: LocalBlob) -> Result<(), StoreError> {
         let write = Write::PutBlob(id.to_owned(), Blob { bytes: blob.data, meta: Some(blob.meta) });
-        self.handle.write().storage.apply(vec![write]).map(drop).map_err(store_err)
+        let mut session = self.handle.write();
+        session.storage.apply(vec![write]).map_err(store_err)?;
+        session.note_file(id);
+        Ok(())
     }
 }
 

@@ -39,6 +39,7 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
@@ -96,9 +97,13 @@ fun HeftPagesGrid(
     val edge = with(LocalDensity.current) { 28.dp.toPx() }
     val step = with(LocalDensity.current) { 18.dp.toPx() }
 
+    // Die Ziehgeste einer Kachel bleibt über Neuzeichnungen bestehen (`pointerInput(id)`): Nach einem Verschieben,
+    // Löschen oder Sync rechnete sie sonst mit der alten Reihenfolge und legte die Seite falsch ab.
+    val order by rememberUpdatedState(pages)
+    val move by rememberUpdatedState(onMove)
     fun target(p: Offset): Int? {
         val visible = grid.layoutInfo.visibleItemsInfo.mapTo(HashSet()) { it.key }
-        return pages.indices.firstOrNull { i -> pages[i] in visible && tiles[pages[i]]?.contains(p) == true }
+        return order.indices.firstOrNull { i -> order[i] in visible && tiles[order[i]]?.contains(p) == true }
     }
     // Am Rand des Rasters mitscrollen (wie die Auswahlgeste der PWA: 28 px Rand, 18 px Schritt).
     val dragging = drag != null
@@ -146,7 +151,7 @@ fun HeftPagesGrid(
                             onDragStart = { o ->
                                 val p = coords()?.localToRoot(o) ?: return@detectDragGestures
                                 val tile = tiles[id] ?: return@detectDragGestures
-                                drag = PageDrag(id, i, p, p - tile.topLeft, null)
+                                drag = PageDrag(id, order.indexOf(id), p, p - tile.topLeft, null)
                             },
                             onDrag = { change, _ ->
                                 change.consume()
@@ -156,7 +161,7 @@ fun HeftPagesGrid(
                             onDragEnd = {
                                 val done = drag
                                 drag = null
-                                if (done?.target != null && done.target != done.from) onMove(done.id, done.target)
+                                if (done?.target != null && done.target != done.from) move(done.id, done.target)
                             },
                             onDragCancel = { drag = null },
                         )
