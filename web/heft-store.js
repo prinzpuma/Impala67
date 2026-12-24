@@ -314,5 +314,5 @@ export function createHeftStore(st, fx) {
 		return { ok: true };
 	}
 
-	return { scheduleAdopt, load, relinkSelection, scheduleSave, refresh, persistDoc: (pid, doc) => enqueue(() => persistDoc(pid, doc, null)), startStore, flushSave, saveNow, restoreSnapshot, restoreDoc };
+	return { scheduleAdopt, load, relinkSelection, scheduleSave, refresh, persistDoc: (pid, doc) => enqueue(() => persistDoc(pid, doc, null)), startStore, flushSave, saveNow, pendingSave: () => running, restoreSnapshot, restoreDoc };
 }

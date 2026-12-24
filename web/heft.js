@@ -436,6 +436,8 @@ export const HEFT = (() => {
 	async function previewPage(pageId, pageIdx) {
 		const i = Math.max(0, pageIdx | 0);
 		if (pageId === st.pid && st.doc) return st.doc.pages[i] || null;
+		// Eben geschlossen und noch am Speichern: Die Startseite zeigte sonst den Stand davor und merkte ihn sich.
+		await fx.pendingSave();
 		const pg = STATE.heftPage(pageId, i);
 		const refs = pushImageRefs(pg, []);
 		if (refs.length) await STATE.hydrateHeftBlobs(refs);
