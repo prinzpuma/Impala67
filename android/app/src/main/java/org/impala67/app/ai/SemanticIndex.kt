@@ -160,12 +160,13 @@ class SemanticIndex(filesDir: File, private val store: Deferred<ImpalaStore>, pr
             is EmbeddingSetup.Off -> ""
             is EmbeddingSetup.Local -> if (setup.downloaded) "local" else ""
         }
+        if (key != searchKey) drop()
+        // Immer melden, nicht nur beim Wechsel: Beim Start und nach „Modell löschen“ ist der Schlüssel schon leer.
+        if (key.isEmpty()) {
+            _state.value = if (setup is EmbeddingSetup.Local) SemanticState.NeedsModel else SemanticState.Off
+            return
+        }
         if (key != searchKey) {
-            drop()
-            if (key.isEmpty()) {
-                _state.value = if (setup is EmbeddingSetup.Local) SemanticState.NeedsModel else SemanticState.Off
-                return
-            }
             search = runCatching {
                 SemanticSearch.withLocalModel(store.core, modelDir.path)
             }.onFailure { fail(it) }.getOrNull() ?: return
