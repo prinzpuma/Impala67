@@ -9,12 +9,17 @@ struct EraseRun {
     let origin: CGPoint
     let gesture: HeftEraseGesture
     var seeds: [String: UInt32]
+    /// Striche der Seite vor der Geste, falls sie zurückgenommen wird.
+    let before: [(pk: PKStroke, known: HeftCanvas.Coordinator.Known)]
     var changed = false
     var order: [UInt32] = []
     var ink: [UInt32: (data: HeftStroke, transform: CGAffineTransform)] = [:]
     var visible: Set<UInt32> = []
     var gone: Set<UInt32> = []
     var added: [PKStroke] = []
+
+    /// Stand der Strich schon vor der Geste auf der Seite?
+    func wasThere(_ s: PKStroke) -> Bool { before.contains { $0.pk.randomSeed == s.randomSeed } }
 
     func inkList() -> [(data: HeftStroke, transform: CGAffineTransform)] { order.compactMap { ink[$0] } }
 }
@@ -31,8 +36,10 @@ extension HeftCanvas.Coordinator {
         var order: [UInt32] = []
         var ink: [UInt32: (data: HeftStroke, transform: CGAffineTransform)] = [:]
         var visible = Set<UInt32>()
+        var before: [(pk: PKStroke, known: Known)] = []
         for s in canvas.drawing.strokes {
             guard let k = known[s.randomSeed], k.page == page else { continue }
+            before.append((pk: s, known: k))
             if HeftInk.isHidden(s) {
                 order.append(s.randomSeed)
                 ink[s.randomSeed] = (data: k.data, transform: k.drawn == s.transform ? .identity : k.drawn.inverted().concatenating(s.transform))
@@ -48,7 +55,7 @@ extension HeftCanvas.Coordinator {
         guard let gesture = attempt("heftEraseGesture", { try HeftEraseGesture(strokes: data, radius: Double(eraser.radius), mode: eraser.mode) })
         else { return }
         eraseRun = EraseRun(page: page, origin: origin(of: page), gesture: gesture,
-                            seeds: seeds, order: order, ink: ink, visible: visible)
+                            seeds: seeds, before: before, order: order, ink: ink, visible: visible)
         eraseMoved(p)
     }
 
@@ -102,14 +109,24 @@ extension HeftCanvas.Coordinator {
         applying = false
     }
 
-    /// Zoom statt Radieren: nichts speichern, die Seite zeigt wieder den gespeicherten Stand.
+    /// Zoom statt Radieren oder der Stift übernimmt: nichts speichern, die Seite zeigt sofort wieder den Stand
+    /// vor der Geste (der Stift radiert gleich darauf weiter).
     func eraseCancelled() {
-        flushErase()
-        guard let run = eraseRun else { return }
+        guard let canvas, let run = eraseRun else { return }
         eraseRun = nil
-        let reload = run.changed || reloadAfterErase
-        reloadAfterErase = false
-        if reload { load([run.page], force: true) }
+        if run.changed {
+            let others = canvas.drawing.strokes.filter { known[$0.randomSeed].map { $0.page != run.page } ?? !run.wasThere($0) }
+            for (seed, k) in known where k.page == run.page { known[seed] = nil }
+            for b in run.before { known[b.pk.randomSeed] = b.known }
+            applying = true
+            canvas.drawing = PKDrawing(strokes: others + run.before.map(\.pk))
+            applying = false
+            updateInk(only: [run.page])
+        }
+        if reloadAfterErase {
+            reloadAfterErase = false
+            load([run.page], force: true)
+        }
     }
 
     /// Ende der Geste: letzte Restbewegung (< 35 % Radius) nachradieren, dann Netto-Änderung als ein

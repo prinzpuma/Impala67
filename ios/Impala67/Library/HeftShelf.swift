@@ -105,7 +105,8 @@ struct HeftShelf: View {
             }
             let books = l.entries.count % 2 == 0
             let decoFits = (rows.last?.count ?? 0) < m.columns
-            VStack(alignment: .leading, spacing: m.rowGap) {
+            // Faul: Sonst lädt das Regal beim Öffnen die Cover aller Hefte auf einmal.
+            LazyVStack(alignment: .leading, spacing: m.rowGap) {
                 ForEach(rows.indices, id: \.self) { i in
                     shelfRow(rows[i], m, deco: !m.narrow && decoFits && i == rows.count - 1 ? books : nil)
                 }

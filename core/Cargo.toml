@@ -12,6 +12,7 @@ members = [
     "impala-fach",
     "impala-ffi",
     "impala-heft",
+    "impala-karte",
     "impala-lehrer",
     "impala-markdown",
     "impala-model",
@@ -49,6 +50,10 @@ opt-level = 3
 
 # Dokument-Scanner: rechnet über alle Bildpunkte (mehrere Millionen je Seite).
 [profile.release.package.impala-scan]
+opt-level = 3
+
+# Wissensgraph: Titel in allen Seitentexten suchen, Küstenlinien rechnen.
+[profile.release.package.impala-karte]
 opt-level = 3
 
 # Inline-Markdown läuft je Textblock bei jedem Editor-Rendern.

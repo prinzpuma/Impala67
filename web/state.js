@@ -142,10 +142,15 @@ export const STATE = (() => {
 	// + onChange (z.B. Broadcast an andere Tabs). Hook-Fehler werden geloggt, brechen dispatch aber nie ab.
 	const _dispatchHooks = { before: [], after: [] };
 	const _remoteHooks = [];
+	const _importHooks = [];
 	const onBeforeDispatch = (fn) => { _dispatchHooks.before.push(fn); };
 	const onAfterDispatch = (fn) => { _dispatchHooks.after.push(fn); };
 	// Live-Module (z.B. offenes Heft) hängen sich hier ein: fn(types: Set, events: Array).
 	const onRemoteApplied = (fn) => { _remoteHooks.push(fn); };
+	// Dieser Tab hat Events ins gemeinsame Log geholt (Sync, Drive, Backup): fn(events). Andere Tabs
+	// holen sie nicht noch einmal – ihr eigener Import hält sie für bekannt – und müssen sie so erfahren.
+	const onImported = (fn) => { _importHooks.push(fn); };
+	const announceImported = (events) => { if (events?.length) runHooks(_importHooks, "Import-Hook:", events); };
 
 	function runHooks(list, label, ...args) {
 		for (const fn of list) {
@@ -305,8 +310,11 @@ export const STATE = (() => {
 		entry.promise = run.catch((err) => { _reorder = null; console.warn("[state] Sortiertes Neuladen fehlgeschlagen:", err); });
 		return entry.promise;
 	}
-	// Der Kern wendet auch große Pakete am Stück an; Signatur bleibt für bestehende async-Aufrufer.
-	const applyRemoteEventsCooperative = async (events) => applyRemoteEvents(events);
+	// Gerade importierte Events: hier anwenden und den anderen Tabs melden.
+	const applyRemoteEventsCooperative = async (events) => {
+		announceImported(events);
+		return applyRemoteEvents(events);
+	};
 
 	// ---- Eigene Änderungen ------------------------------------------------------------------
 	function finalizeLocal(ev, touched, meta, type = ev.type) {
@@ -703,6 +711,23 @@ export const STATE = (() => {
 	}
 	// Heute gelernte Karten eines Stapels samt Unterstapeln (ohne ausgesetzte).
 	const learnedToday = (deck) => cardsOf(parse(M.learnedToday(deck || undefined, studyDayWindow().dayStart.getTime())));
+	// Stapel samt Unterstapeln umbenennen oder verschieben. Wirft mit Meldung, wenn der Name vergeben oder ungültig
+	// ist: Sonst verschmölzen zwei Stapel unwiderruflich. Die offene Ansicht (S.ankiDeck) zieht mit.
+	async function renameDeck(from, raw) {
+		const to = M.checkDeckRename(from, raw);
+		if (to === from) return;
+		await dispatch("deckRename", { from, to });
+		if (S.ankiDeck && deckInTree(S.ankiDeck, from)) S.ankiDeck = to + S.ankiDeck.slice(from.length);
+	}
+	// Stapel anlegen, liefert den bereinigten Namen; wirft mit Meldung bei ungültigem Namen. forCard: als Ziel einer Karte.
+	async function createDeck(raw, forCard = false) {
+		const { name, events } = parse(M.createDeck(String(raw), forCard));
+		await dispatchMany(events);
+		return name;
+	}
+	// Endgültig löschen; was inzwischen wieder aktiv in einem gelöschten Stapel liegt, bleibt (Kern: command/purge.rs).
+	const purgeDeck = (name) => dispatchMany(parse(M.purgeDeck(String(name))));
+	const emptyCardTrash = () => dispatchMany(parse(M.emptyCardTrash()));
 	const deckConfOf = (deck) => cardMemo("deckConf|" + (deck || ""), () => Object.freeze(parse(M.deckConf(String(deck || "")))));
 	const pageTitles = () => activePages().map((pg) => pg.title);
 	// Titel → erste nicht gelöschte Seite (Archiv inklusive): [[Wiki-Links]] im Editor.
@@ -831,15 +856,17 @@ export const STATE = (() => {
 	const studyDays = (live, count) => M.studyDays(live, Date.now(), count);
 
 	return {
-		onChange: null, dispatch, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied,
+		onChange: null, dispatch, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied, onImported, announceImported,
 		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftOpenScans, heftAdoptBackgroundOps, heftMeta, heftPreview,
 		scheduleCheckpoint, checkpointNow: persistCheckpoint, loadedSeq: () => M.loadedSeq(), loadedTime: () => M.loadedTime(), cardRevision: () => _cardRev, pageRevision: () => _pageRev, chatRevision: () => _chatRev,
 		importConflicts, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, duplicatePagePlan, pageInTree, deckInTree,
 		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, favoritePages, archivedPages, archivedPageRoots, activeCards,
 		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, searchNotes,
 		pageTexts: () => M.pageTexts(),
-		dueCards, studySnapshot, studyMore, MORE_CARDS, learningStats, thinkMedian, retentionStats, deckConfOf, backlinksOf, pageHistory,
+		dueCards, studySnapshot, studyMore, MORE_CARDS, learningStats, thinkMedian, retentionStats, deckConfOf, renameDeck, createDeck, purgeDeck, emptyCardTrash, backlinksOf, pageHistory,
 		homeAnalysis, computeGoal, patternData, learningTotals, studyDays, activeDeckNames, cardsOverview, learnedToday, deckLabel, deckParent,
+		topicMap: () => parse(M.topicMap(Date.now())),
+		pageMap: () => parse(M.pageMap()),
 		libraryNotionTree: (smart = null, tag = null, query = "") => parse(M.libraryNotionTree(smart || undefined, tag || undefined, String(query || ""))),
 		libraryArchiveTree: (typeFilter = "all", query = "") => parse(M.libraryArchiveTree(String(typeFilter || "all"), String(query || ""))),
 		libraryGnShelf: (folderId = null, filter = "all", query = "") => parse(M.libraryGnShelf(folderId || undefined, String(filter || "all"), String(query || ""))),

@@ -122,6 +122,16 @@ private func jsString(_ s: String) -> String {
     return String(arr.dropFirst().dropLast()).replacingOccurrences(of: "</", with: "<\\/")
 }
 
+/// Zu breite Formeln kleiner setzen (wie Android): Die WebView nimmt keine Berührungen an, waagerecht
+/// schieben geht nicht – der rechte Teil war sonst nie zu sehen.
+private let fitWidth = """
+out.style.fontSize = "";
+if (out.scrollWidth > out.clientWidth && out.clientWidth > 0) {
+  var px = parseFloat(getComputedStyle(out).fontSize);
+  out.style.fontSize = Math.max(9, px * out.clientWidth / out.scrollWidth * 0.98) + "px";
+}
+"""
+
 private func richHTML(_ kind: RichKind, _ source: String, dark: Bool) -> String {
     let text = cssColor(Impala.text, dark: dark), text2 = cssColor(Impala.text2, dark: dark)
     let src = jsString(source)
@@ -179,13 +189,18 @@ private func richHTML(_ kind: RichKind, _ source: String, dark: Bool) -> String 
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <style>
     html, body { margin: 0; padding: 0; background: transparent; color: \(text); font-family: -apple-system, sans-serif; overflow: hidden; -webkit-text-size-adjust: 100%; }
+    #out { display: flow-root; }
     \(outCSS)
     #out svg, #out img { max-width: 100%; height: auto; }
     .msg { font-size: 13px; color: \(text2); text-align: left; }
     pre { white-space: pre-wrap; text-align: left; font-size: 13px; margin: 4px 0 0; }
     </style>\(head)</head><body><div id="out"></div><script>
     var SRC = \(src), out = document.getElementById("out");
-    function done() { window.webkit.messageHandlers.size.postMessage(Math.ceil(document.documentElement.scrollHeight)); }
+    function done() {
+      \(kind == .math ? fitWidth : "")
+      // Unterkante des Inhalts: scrollHeight des Dokuments wuchs mit der WebView mit und schrumpfte nie wieder.
+      window.webkit.messageHandlers.size.postMessage(Math.ceil(out.getBoundingClientRect().bottom));
+    }
     function fail(msg) {
       out.textContent = "";
       var m = document.createElement("div"); m.className = "msg"; m.textContent = msg; out.appendChild(m);

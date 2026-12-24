@@ -4,6 +4,7 @@ use super::*;
 
 mod prepare;
 
+use crate::changes::CoreGuard;
 use crate::view::StateReads;
 use prepare::*;
 
@@ -39,6 +40,11 @@ impl AiAssistant {
             cancel: Mutex::new(CancelToken::default()),
             busy: Mutex::new(()),
         })
+    }
+
+    #[track_caller]
+    pub(crate) fn core(&self) -> CoreGuard<'_> {
+        guard(&self.core)
     }
 
     fn prepare(&self, req: &AiRunRequest, text: &str) -> Result<Prepared, AiFailure> {

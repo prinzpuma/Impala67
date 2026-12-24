@@ -34,9 +34,11 @@ fun internalLink(pageId: String): String = "#$pageId"
 /** Alle Ziele für „Verschieben nach…“ (Arbeitsbereich oder Seite, ohne die Seite und ihren Unterbaum). */
 fun moveTargets(core: ImpalaCore, pageId: String): List<MoveTarget> {
     val excluded = core.pageSubtree(pageId).toSet()
+    // Alle Kinderlisten auf einmal: `childrenOf` je Knoten durchsuchte jedes Mal alle Seiten.
+    val children = core.pageChildrenIndex().associate { (it.parentId to it.workspaceId) to it.pages }
     val out = mutableListOf<MoveTarget>()
     fun walk(parentId: String?, wsId: String, depth: Int) {
-        for (p in core.childrenOf(parentId, wsId)) {
+        for (p in children[parentId to wsId].orEmpty()) {
             if (p.id in excluded) continue
             out += MoveTarget(pageTitle(p), depth, wsId, p.id)
             walk(p.id, wsId, depth + 1)
@@ -59,15 +61,20 @@ fun printableHtml(heading: String, content: String): String {
         "</style></head><body><h1>${esc(heading)}</h1>$paragraphs</body></html>"
 }
 
+/** Ladende Druckansicht: Ohne diesen Verweis darf der Speicherbereiniger sie vor `onPageFinished` abräumen. */
+private var printing: WebView? = null
+
 /** Druckdialog des Systems für [html]; die unsichtbare WebView lädt es und druckt, sobald sie fertig ist. */
 fun printPage(context: Context, jobName: String, html: String) {
     val web = WebView(context)
     web.webViewClient = object : WebViewClient() {
         override fun onPageFinished(view: WebView, url: String?) {
+            if (printing === view) printing = null
             val manager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
             manager.print(jobName, view.createPrintDocumentAdapter(jobName), PrintAttributes.Builder().build())
         }
     }
+    printing = web
     web.loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
 }
 

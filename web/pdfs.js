@@ -278,7 +278,25 @@ export const PDFS = (() => {
 
 			let observers = [];
 			cleanup.push(() => observers.forEach((o) => o.disconnect()));
+			// Stelle, die gerade oben steht (Seite und Anteil darin): Nach dem Zoomen geht es dort weiter,
+			// sonst spränge ein langes PDF um mehrere Seiten.
+			function readingSpot() {
+				const top = body.getBoundingClientRect().top;
+				for (const sheet of stack.children) {
+					const r = sheet.getBoundingClientRect();
+					if (r.bottom > top) return { index: Number(sheet.dataset.page) - 1, part: Math.max(0, (top - r.top) / r.height) };
+				}
+				return null;
+			}
+			function restoreSpot(spot) {
+				const sheet = spot && (spot.index || spot.part) && stack.children[spot.index];
+				if (!sheet) return;
+				const r = sheet.getBoundingClientRect();
+				body.scrollTop += r.top + spot.part * r.height - body.getBoundingClientRect().top;
+			}
+
 			function renderStack() {
+				const spot = readingSpot();
 				stack.innerHTML = "";
 				const renderedMap = new Map();
 				if (zoomLabel) zoomLabel.textContent = Math.round(curScale * 100) + "%";
@@ -334,6 +352,7 @@ export const PDFS = (() => {
 					observer.observe(sheet);
 					releaser.observe(sheet);
 				}
+				restoreSpot(spot);
 
 				async function renderPage(pageNum, sheetEl) {
 					const finish = PERF_PROFILER.start("pdf.render-page", { page: pageNum }, 50);

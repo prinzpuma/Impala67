@@ -118,6 +118,8 @@ pub fn touched(ev: &LogEvent, state: &State) -> Touched {
         k if k.starts_with("deck") => {
             t.decks = true;
             t.cards = Ids::All;
+            // Die Stapel-Optionen in den Einstellungen wandern mit.
+            t.settings = matches!(k, "deckRename" | "deckMove");
         }
         "workspaceCreate" => t.workspaces = true,
         "gnFolderCreate" | "gnFolderMove" => t.gn_folders = true,
@@ -152,7 +154,7 @@ mod tests {
         let t = touched(&LogEvent::new("e", "t", "pageUpdate", json!({ "id": "a", "patch": {} })), &s);
         assert_eq!(serde_json::to_value(&t).unwrap(), json!({ "pages": ["a"] }));
         let t = touched(&LogEvent::new("e", "t", "deckRename", json!({ "from": "a", "to": "b" })), &s);
-        assert_eq!(serde_json::to_value(&t).unwrap(), json!({ "cards": true, "decks": true }));
+        assert_eq!(serde_json::to_value(&t).unwrap(), json!({ "cards": true, "decks": true, "settings": true }));
         let t = touched(&LogEvent::new("e", "t", "pageTrash", json!({ "id": "x" })), &s);
         assert_eq!(t.closed_pages, vec!["x".to_owned()]);
     }

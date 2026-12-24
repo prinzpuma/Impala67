@@ -41,8 +41,9 @@ pub enum DeckCommand {
     Create {
         name: String,
     },
-    /// Vor einer neuen Karte (Karten-Editor der PWA): `deckCreate`, wenn es den Stapel unter genau
-    /// diesem Namen weder als Eintrag noch an einer Karte gibt (auch nicht im Papierkorb).
+    /// Vor einer neuen oder verschobenen Karte: `deckCreate`, wenn es den Stapel unter genau diesem
+    /// Namen weder als Eintrag noch an einer Karte gibt oder er im Papierkorb liegt. Dann kommt nur der
+    /// Stapel selbst zurück (die Karte wäre darin unsichtbar), seine gelöschten Karten nicht.
     Ensure {
         name: String,
     },
@@ -81,11 +82,6 @@ pub enum DeckCommand {
     Restore {
         name: String,
     },
-    /// Endgültig löschen. Abweichung von der PWA: nur aus dem Papierkorb heraus (im Teilbaum
-    /// liegt ein gelöschter Stapel).
-    Delete {
-        name: String,
-    },
 }
 
 impl Command for DeckCommand {
@@ -106,9 +102,10 @@ impl Command for DeckCommand {
                 }
             }
             DeckCommand::Ensure { name } => {
-                let exists = name == DEFAULT_DECK
-                    || state.decks.contains_key(name)
-                    || state.cards.values().any(|c| c.deck_name() == name);
+                let exists = match state.decks.get(name) {
+                    Some(deck) => !deck.is_trashed(),
+                    None => name == DEFAULT_DECK || state.cards.values().any(|c| c.deck_name() == name),
+                };
                 if exists { Ok(None) } else { named("deckCreate", name) }
             }
             DeckCommand::Rename { from, to } => {
@@ -147,12 +144,6 @@ impl Command for DeckCommand {
             DeckCommand::Unarchive { name } => known(name).and_then(|()| named("deckUnarchive", name)),
             DeckCommand::Trash { name } => known(name).and_then(|()| named("deckTrash", name)),
             DeckCommand::Restore { name } => known(name).and_then(|()| named("deckRestore", name)),
-            DeckCommand::Delete { name } => {
-                if !state.decks.iter().any(|(k, d)| d.is_trashed() && deck_in_tree(k, name)) {
-                    return invalid("Der Stapel liegt nicht im Papierkorb".into());
-                }
-                named("deckDelete", name)
-            }
         }
     }
 }

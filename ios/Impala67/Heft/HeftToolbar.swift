@@ -87,13 +87,14 @@ final class HeftTools {
     private init() {
         guard let data = UserDefaults.standard.data(forKey: Self.key),
               let s = try? JSONDecoder().decode(Saved.self, from: data) else { return }
-        color = s.color
-        size = s.size
         onlyPen = s.onlyPen
         eraserSize = s.eraserSize
         eraserMode = s.eraserMode == "stroke" ? "stroke" : "precise"
         if s.pens.count == Self.defaultPens.count { pens = s.pens }
         penSlot = pens.indices.contains(s.penSlot) ? s.penSlot : 0
+        // Start mit dem Stift-Favoriten (wie heft.js), auch wenn zuletzt der Marker eine andere Farbe hatte.
+        color = pens[penSlot].color
+        size = pens[penSlot].size
     }
 
     var setting: HeftToolSetting {
@@ -128,8 +129,8 @@ final class HeftTools {
     }
 
     func setColor(_ c: String) {
-        color = c
         if tool == .eraser { select(.pen); expanded = true }
+        color = c
         if tool == .pen { pens[penSlot] = HeftPen(color: color, size: size) }
         save()
     }
@@ -178,6 +179,12 @@ final class HeftTools {
         guard t != tool else { return }
         previous = tool
         tool = t
+        // Der Stift schreibt mit seinem Favoriten; Farbe und Dicke des Markers blieben sonst nach dem
+        // Doppeltipp am Pencil stehen, während die Leiste die Stiftfarbe zeigt.
+        if t == .pen {
+            color = pens[penSlot].color
+            size = pens[penSlot].size
+        }
     }
 
     private func save() {

@@ -301,6 +301,20 @@ fn deterministic_shuffle_in_place<T>(items: &mut [T], seed_str: &str) {
     }
 }
 
+/// Ende der Lücke: das erste `}}`, vor dem alle Klammern einer Formel geschlossen sind (`{{$e^{x}$}}`, `{{x^{2}}}`).
+fn cloze_end(after: &str) -> Option<usize> {
+    let mut depth = 0usize;
+    for (i, b) in after.bytes().enumerate() {
+        match b {
+            b'{' => depth += 1,
+            b'}' if depth > 0 => depth -= 1,
+            b'}' if after[i + 1..].starts_with('}') => return Some(i),
+            _ => {}
+        }
+    }
+    after.find("}}")
+}
+
 fn parse_cloze(raw: &str) -> (Vec<ClozePart>, Vec<String>) {
     let mut parts = Vec::new();
     let mut blanks = Vec::new();
@@ -310,7 +324,7 @@ fn parse_cloze(raw: &str) -> (Vec<ClozePart>, Vec<String>) {
             parts.push(ClozePart::Text(rest[..start].to_owned()));
         }
         let after = &rest[start + 2..];
-        let Some(end) = after.find("}}") else {
+        let Some(end) = cloze_end(after) else {
             parts.push(ClozePart::Text(rest[start..].to_owned()));
             return (parts, blanks);
         };
@@ -1655,7 +1669,29 @@ fn measure_wordbank_rows(words: &[String], max_w: f64) -> Vec<Vec<String>> {
 }
 
 fn matrix_col_count(headers: &[String], rows: &[MatrixRow]) -> usize {
-    headers.len().max(rows.first().map_or(2, |r| r.cells.len() + 1)).max(2)
+    headers.len().max(rows.iter().map(|r| r.cells.len() + 1).max().unwrap_or(2)).max(2)
+}
+
+/// Kopfzeile der Matrix: umbrochene Titel je Spalte und Höhe (einzeilig 38).
+fn matrix_header(headers: &[String], col_count: usize) -> (Vec<Vec<String>>, f64) {
+    let text_w = (INDENT_W / (col_count as f64) - 22.0) * BOLD_FIT;
+    let wrapped: Vec<Vec<String>> =
+        headers.iter().take(col_count).map(|h| wrap_lines(h, text_w, 14.5, false)).collect();
+    let lines = wrapped.iter().map(Vec::len).max().unwrap_or(1).max(1);
+    (wrapped, 17.0 + (lines as f64) * 21.0)
+}
+
+/// Fette Schrift läuft breiter, als [`est_width`] sie schätzt.
+const BOLD_FIT: f64 = 0.9;
+
+/// Breite der linken Spalte einer Zuordnung.
+const MATCH_LEFT_W: f64 = (INDENT_W - 22.0) * 0.46;
+
+/// Begriff links in einer Zuordnung, umbrochen bis vor das Antwortkästchen; dazu die Höhe (einzeilig 36).
+fn match_left(text: &str) -> (Vec<String>, f64) {
+    let lines = wrap_lines(text, (MATCH_LEFT_W - 56.0) * BOLD_FIT, 14.5, false);
+    let h = 17.0 + (lines.len() as f64) * 19.0;
+    (lines, h)
 }
 
 fn measure_block(b: &Block) -> f64 {
@@ -1679,7 +1715,7 @@ fn measure_block(b: &Block) -> f64 {
             34.0 + bank_h + 24.0 + (lines.len() as f64) * 34.0 + 16.0
         }
         Block::Zuordnung { pairs, shuffled_right, .. } => {
-            let left_h = (pairs.len() as f64) * 44.0;
+            let left_h: f64 = pairs.iter().map(|p| match_left(&p.left).1 + 8.0).sum();
             let right_col_w = (INDENT_W - 22.0) * 0.52 - 36.0;
             let right_h: f64 = shuffled_right
                 .iter()
@@ -1705,7 +1741,7 @@ fn measure_block(b: &Block) -> f64 {
                     (max_lines.max(1) as f64) * 21.0 + 22.0
                 })
                 .sum();
-            34.0 + 38.0 + body_h + 6.0
+            34.0 + matrix_header(headers, col_count).1 + body_h + 6.0
         }
         Block::TwoCol { left, right, .. } => {
             let col_w = (CONTENT_W - 20.0) / 2.0 - 32.0;
@@ -1868,30 +1904,28 @@ fn render_block_svg(svg: &mut String, y: f64, bh: f64, b: &Block, pal: Palette, 
         Block::Zuordnung { nr, title, pairs, shuffled_right, points, .. } => {
             render_task_header(svg, y, *nr, title, *points, pal);
             let col_gap = 22.0;
-            let left_w = (INDENT_W - col_gap) * 0.46;
+            let left_w = MATCH_LEFT_W;
             let right_x = INDENT_X + left_w + col_gap;
             let right_w = INDENT_W - left_w - col_gap;
 
             let mut ly = y + 36.0;
             for p in pairs {
+                let (lines, lh) = match_left(&p.left);
                 let _ = write!(
                     svg,
-                    r##"<rect x="{INDENT_X:.1}" y="{ly:.1}" width="{left_w:.1}" height="36" rx="6" fill="{SOFT_BG}" stroke="{BORDER_COLOR}" stroke-width="1"/>"##
+                    r##"<rect x="{INDENT_X:.1}" y="{ly:.1}" width="{left_w:.1}" height="{lh}" rx="6" fill="{SOFT_BG}" stroke="{BORDER_COLOR}" stroke-width="1"/>"##
                 );
-                render_rich_text(
-                    svg,
-                    INDENT_X + 12.0,
-                    ly + 23.0,
-                    TextStyle::sans(14.5, INK_DARK, 600),
-                    &format_math_cow(&p.left),
-                );
+                for (li, line) in lines.iter().enumerate() {
+                    let line_y = ly + 23.0 + (li as f64) * 19.0;
+                    render_rich_text(svg, INDENT_X + 12.0, line_y, TextStyle::sans(14.5, INK_DARK, 600), line);
+                }
                 let bx = INDENT_X + left_w - 38.0;
                 let _ = write!(
                     svg,
                     r##"<rect x="{bx:.1}" y="{:.1}" width="28" height="24" rx="4" fill="#ffffff" stroke="{BORDER_COLOR}" stroke-width="1.2"/>"##,
-                    ly + 6.0
+                    ly + (lh - 24.0) / 2.0
                 );
-                ly += 44.0;
+                ly += lh + 8.0;
             }
 
             let mut ry = y + 36.0;
@@ -1971,14 +2005,18 @@ fn render_block_svg(svg: &mut String, y: f64, bh: f64, b: &Block, pal: Palette, 
             let ty = y + 36.0;
             let col_count = matrix_col_count(headers, rows);
             let col_w = INDENT_W / (col_count as f64);
+            let (header_lines, header_h) = matrix_header(headers, col_count);
             let total_h = bh - 40.0;
             let _ = write!(
                 svg,
-                r##"<rect x="{INDENT_X:.1}" y="{ty:.1}" width="{INDENT_W:.1}" height="38" rx="6" fill="{SOFT_BG}"/><rect x="{INDENT_X:.1}" y="{ty:.1}" width="{INDENT_W:.1}" height="{total_h:.1}" rx="8" fill="none" stroke="{BORDER_COLOR}" stroke-width="1.2"/>"##
+                r##"<rect x="{INDENT_X:.1}" y="{ty:.1}" width="{INDENT_W:.1}" height="{header_h}" rx="6" fill="{SOFT_BG}"/><rect x="{INDENT_X:.1}" y="{ty:.1}" width="{INDENT_W:.1}" height="{total_h:.1}" rx="8" fill="none" stroke="{BORDER_COLOR}" stroke-width="1.2"/>"##
             );
-            for (ci, h) in headers.iter().take(col_count).enumerate() {
+            for (ci, lines) in header_lines.iter().enumerate() {
                 let cx = INDENT_X + (ci as f64) * col_w;
-                render_rich_text(svg, cx + 12.0, ty + 24.0, TextStyle::sans(14.5, INK_DARK, 700), &format_math_cow(h));
+                for (li, line) in lines.iter().enumerate() {
+                    let line_y = ty + 24.0 + (li as f64) * 21.0;
+                    render_rich_text(svg, cx + 12.0, line_y, TextStyle::sans(14.5, INK_DARK, 700), line);
+                }
             }
             for ci in 1..col_count {
                 let lx = INDENT_X + (ci as f64) * col_w;
@@ -1988,7 +2026,7 @@ fn render_block_svg(svg: &mut String, y: f64, bh: f64, b: &Block, pal: Palette, 
                     ty + total_h
                 );
             }
-            let mut ry = ty + 38.0;
+            let mut ry = ty + header_h;
             for r in rows {
                 let _ = write!(
                     svg,
@@ -2492,6 +2530,14 @@ mod tests {
         assert!(out.pages[0].svg.contains("Wortbank:"));
         assert!(out.pages[1].ocr_text.contains("Valenzband"));
         assert!(out.pages[1].ocr_text.contains("x^2 + C"));
+    }
+
+    #[test]
+    fn luecke_mit_formel_endet_erst_nach_ihren_klammern() {
+        let (parts, blanks) = parse_cloze("Es gilt {{x^{2}}} und {{$\\frac{a}{b^{2}}$}}.");
+        assert_eq!(blanks, ["x^{2}", "$\\frac{a}{b^{2}}$"]);
+        assert!(matches!(parts.last(), Some(ClozePart::Text(t)) if t == "."));
+        assert_eq!(parse_cloze("{{offen { Klammer}} Text").1, ["offen { Klammer"]);
     }
 
     #[test]

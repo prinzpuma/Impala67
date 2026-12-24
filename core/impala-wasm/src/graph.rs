@@ -126,3 +126,20 @@ pub fn graph_finalize(
     let g = graph::finalize_graph(&subjects, drafts, old.as_ref(), updated, model, fingerprint);
     to_js_val(&g)
 }
+
+/// Unterthema umbenennen bzw. verschieben: der geänderte Graph oder `undefined`, wenn es fehlt.
+#[wasm_bindgen(js_name = graphSaveSkill)]
+pub fn graph_save_skill(graph: &JsValue, id: &str, title: &str, topic_id: &str, now: &str) -> Result<JsValue, JsError> {
+    edited(graph, |g| impala_karte::edit::save_skill(g, id, title, topic_id, now))
+}
+
+/// Zwei Unterthemen verbinden: der geänderte Graph oder `undefined`, wenn das nicht geht.
+#[wasm_bindgen(js_name = graphLink)]
+pub fn graph_link(graph: &JsValue, from: &str, to: &str, prereq: bool, now: &str) -> Result<JsValue, JsError> {
+    edited(graph, |g| impala_karte::edit::link(g, from, to, prereq, now))
+}
+
+fn edited(graph: &JsValue, change: impl FnOnce(&mut serde_json::Value) -> bool) -> Result<JsValue, JsError> {
+    let mut g = crate::js::from_js(graph).map_err(|e| JsError::new(&e))?;
+    Ok(if change(&mut g) { crate::js::to_js(&g) } else { JsValue::UNDEFINED })
+}

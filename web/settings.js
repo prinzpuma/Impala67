@@ -11,8 +11,8 @@ import { DRIVE } from "./drive.js";
 import { BACKUP } from "./backup-status.js";
 import { SETTINGS_SYNC } from "./settings-sync.js";
 import { DRIVE_SYNC_INTERVAL_OPTIONS, normalizeDriveSyncMinutes } from "./drive-sync-policy.js";
-import { SETTINGS_LAST_SECTION_KEY, SETTINGS_SECTIONS, resolveSettingsSection, valuesSnapshot, valuesAreDirty, BREAK_REMINDER_KEY } from "./settings-schema.js";
-import { renderSettingsPage, renderSettingsShell, renderSearchResults, hydrateStorageUsage, hydrateDriveStorage, refreshDriveStatusUi, refreshCloudflareStatusUi, renderSettingsModelList, localEmbeddingStatusView, refreshAiStatusUi, PROVIDER_PRESETS } from "./settings-renderer.js";
+import { SETTINGS_LAST_SECTION_KEY, SETTINGS_SECTIONS, resolveSettingsSection, BREAK_REMINDER_KEY } from "./settings-schema.js";
+import { renderSettingsPage, renderSettingsShell, renderSearchResults, hydrateStorageUsage, hydrateDriveStorage, hydrateTopicSuggestions, refreshDriveStatusUi, refreshCloudflareStatusUi as renderCloudflareStatusUi, renderSettingsModelList, localEmbeddingStatusView, refreshAiStatusUi, PROVIDER_PRESETS } from "./settings-renderer.js";
 import { backupActionState, updateActionState } from "./settings-action-state.js";
 import { CLOUDFLARE_SYNC, DEFAULT_WORKER_URL } from "./sync-cloudflare.js";
 import { EMBEDDINGS, LOCAL_EMBED_MODEL_ID } from "./embedding.js";
@@ -68,7 +68,6 @@ const PROV_ACTION_SEL = "[data-provopen],[data-provpreset],[data-provtest],[data
 let _checkAiRun = 0;
 let systemThemeQuery = null;
 let systemThemeListenerInstalled = false;
-let settingsDraftInitial = "[]";
 let settingsSearchQuery = "";
 let isDownloadingLocalEmbedding = false;
 
@@ -156,15 +155,14 @@ export function setBreakReminder(enabled) {
 
 export const isBreakReminderEnabled = getBreakReminder;
 
-function explicitSettingsValues() {
-	return Array.from(document.querySelectorAll("[data-settings-explicit]"), (el, i) => ({
-		key: el.id || el.dataset.provname || el.dataset.provbase || el.dataset.provkey || String(i),
-		value: el.type === "checkbox" ? el.checked : el.value,
-	}));
-}
+// Ungespeichert ist, was vom gezeichneten Stand (`defaultValue`) abweicht. Ein gemeinsamer Schnappschuss
+// veraltete, sobald ein Teil der Seite neu gezeichnet wurde: Nach „Verbinden“ galt der Sync-Schlüssel weiter
+// als ungespeichert, und das Schließen fragte „Änderungen verwerfen?“.
+const explicitFields = () => Array.from(document.querySelectorAll("[data-settings-explicit]"));
+const isEdited = (el) => el.value !== el.defaultValue.replace(/\r\n?/g, "\n");
 
 export function hasUnsavedSettings() {
-	return valuesAreDirty(settingsDraftInitial, explicitSettingsValues());
+	return explicitFields().some(isEdited);
 }
 
 export function refreshSettingsDirtyState() {
@@ -260,10 +258,10 @@ export function openSettings(section, anchor) {
 		overlay.innerHTML = renderSettingsShell(resolved, renderSettingsPage(resolved, vm), settingsSearchQuery, vm);
 	}
 
-	settingsDraftInitial = valuesSnapshot(explicitSettingsValues());
 	refreshSettingsDirtyState();
 	focusSettingsAnchor(anchor || legacyAnchor);
 	hydrateStorageUsage();
+	hydrateTopicSuggestions();
 	hydrateDriveStorage();
 	refreshAiStatusUi();
 	if (resolved === "sync") BACKUP.refresh();
@@ -282,7 +280,14 @@ export async function navigateSettings(section, anchor) {
 	return true;
 }
 
+export function refreshCloudflareStatusUi(options) {
+	renderCloudflareStatusUi(options);
+	refreshSettingsDirtyState();
+}
+
 export async function requestCloseSettings() {
+	// Felder, die beim Verlassen speichern (Name, Themen): Escape entfernte sie sonst ohne `change`.
+	if (document.activeElement?.closest?.(".settings-modal-v2")) document.activeElement.blur();
 	if (!(await allowDiscardSettings())) return false;
 	closeOverlay();
 	return true;
@@ -461,8 +466,10 @@ export async function handleCfPurge() {
 		{ title: "Cloud-Daten löschen", ok: "Cloud leeren", danger: true }
 	);
 	if (!ok) return;
-	const success = await CLOUDFLARE_SYNC.purgeCloudData();
-	U.toast(success ? "Cloud-Daten wurden erfolgreich gelöscht." : "Löschen fehlgeschlagen.", success ? "success" : "error");
+	let success = false, reason = "";
+	try { success = await CLOUDFLARE_SYNC.purgeCloudData(); }
+	catch (e) { reason = " " + (e?.message || e); }
+	U.toast(success ? "Cloud-Daten wurden erfolgreich gelöscht." : "Löschen fehlgeschlagen." + reason, success ? "success" : "error");
 	refreshCloudflareStatusUi();
 }
 
@@ -683,7 +690,7 @@ export async function testProviderRow(id, btn) {
 	const r = await AI.pingProvider({
 		id,
 		name: rowVal(row, "[data-provname]") || id,
-		base: rowVal(row, "[data-provbase]"),
+		base: cleanBase(rowVal(row, "[data-provbase]")),
 		key: rowVal(row, "[data-provkey]"),
 	});
 	if (btn) { btn.disabled = false; btn.textContent = label; }
@@ -895,6 +902,9 @@ export async function handleDeleteLocalEmbedding() {
 const cleanBase = (raw) => String(raw || "").trim().replace(TRAILING_SLASH_RE, "").replace(ENDPOINT_SUFFIX_RE, "");
 
 export async function handleSaveSettings() {
+	// Server und Schlüssel des Live-Syncs gelten erst mit der Verbindung. „Speichern“ meldete hier Erfolg und
+	// übernahm sie nicht.
+	const connectCloudflare = [byId("inpCfUrl"), byId("inpCfKey")].some((el) => el && isEdited(el));
 	const patch = {};
 	const provRows = document.querySelectorAll("[data-provrow]");
 	if (provRows.length) {
@@ -927,9 +937,17 @@ export async function handleSaveSettings() {
 	const toolsEl = byId("inpAlwaysTools");
 	if (toolsEl) patch.alwaysSendTools = toolsEl.checked;
 
-	await STATE.dispatch("settingsSet", patch);
-	settingsDraftInitial = valuesSnapshot(explicitSettingsValues());
+	if (Object.keys(patch).length) await STATE.dispatch("settingsSet", patch);
+	for (const el of explicitFields()) {
+		if (el.id === "inpCfUrl" || el.id === "inpCfKey") continue;
+		if (el.dataset.provbase) el.value = cleanBase(el.value);
+		el.defaultValue = el.value;
+	}
 	refreshSettingsDirtyState();
+	if (connectCloudflare) {
+		await handleCfConnect();
+		if (!provRows.length) return;
+	}
 	U.toast("Einstellungen gespeichert.", "success");
 	checkAI();
 	RAG.reindexStale();
@@ -1077,7 +1095,8 @@ export async function handleImportChange(e) {
 	if (!file) return;
 	e.target.value = "";
 	try {
-		const { added } = await DB.importAll(await U.readAsText(file));
+		const { added, importedEvents } = await DB.importAll(await U.readAsText(file));
+		STATE.announceImported(importedEvents);
 		U.toast(added + " Änderungen importiert — die App lädt neu.", "success");
 		setTimeout(() => location.reload(), 900);
 	} catch (err) {

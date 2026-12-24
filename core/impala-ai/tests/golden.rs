@@ -139,6 +139,12 @@ fn js_exception(label: &str, mut body: Value) -> Value {
             }
         }
     }
+    // Bewusste Abweichung (request.rs, chat_body): Bei lokalen Modellen beginnt der Verlauf nie mit einer Antwort.
+    let local_long_chat = ["anhang-modellwechsel-rag/", "zusammenfassung/"].iter().any(|n| label.starts_with(n));
+    if local_long_chat && body["messages"][1]["role"] == "assistant" {
+        let hint = json!({ "role": "user", "content": "(Früherer Teil des Gesprächs ausgelassen.)" });
+        body["messages"].as_array_mut().unwrap().insert(1, hint);
+    }
     body
 }
 

@@ -135,10 +135,14 @@ struct RootView: View {
             .environment(shell)
             .environment(\.shellNamespace, namespace)
             .modifier(ShellShortcuts(shell: shell))
-            .sheet(item: $shell.sheet) { sheet in
+            .sheet(item: Binding(get: { shell.sheet == .graph ? nil : shell.sheet }, set: { shell.sheet = $0 })) { sheet in
                 ShellSheetView(sheet: sheet)
                     .environment(shell)
                     .navigationTransition(.zoom(sourceID: sheet.id, in: namespace))
+            }
+            // Wie in der PWA über die ganze Fläche; ohne Zoom-Übergang, dessen Wischgeste mit dem Schieben der Karte streitet.
+            .fullScreenCover(isPresented: Binding(get: { shell.sheet == .graph }, set: { if !$0, shell.sheet == .graph { shell.sheet = nil } })) {
+                GraphView(store: store, chat: shell.chat).environment(shell).tint(Impala.accent)
             }
             .onChange(of: store.uiRevision) { shell.reload() }
             // Stapel und Lernschlange einmal je Kartenänderung, im Hintergrund (Stapelbaum, Übersicht, Suche).

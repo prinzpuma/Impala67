@@ -3,18 +3,13 @@ package org.impala67.app.ui.desk
 import uniffi.impala_ffi.ImpalaCore
 import uniffi.impala_ffi.PageKind
 import uniffi.impala_ffi.PageSummary
-import uniffi.impala_ffi.WorkspaceInfo
 
 /**
  * Seitenbaum der Seitenleiste (in der PWA: `renderSidebar` in render.js): Favoriten oben, darunter je
- * Arbeitsbereich die Seiten in Benutzer-Reihenfolge (`childrenOf`). [kids] ist nach Eltern-ID
- * geschlüsselt; `null` steht für die Wurzel eines Arbeitsbereichs (Schlüssel `ws:<id>`).
+ * Arbeitsbereich die Seiten in Benutzer-Reihenfolge. Die sichtbaren Zeilen löst der Kern auf (`sidebarTreeRows`).
  */
 data class DeskTree(
-    val workspaces: List<WorkspaceInfo>,
-    val favorites: List<PageSummary>,
-    val kids: Map<String, List<PageSummary>>,
-    /** Seiten mit Datenbankansicht („Als Vorlesungsübersicht“). */
+    /** Seiten mit Datenbankansicht („Als Vorlesungsübersicht“), nur aus den sichtbaren Zeilen. */
     val dbPages: Set<String>,
     /** Aufklapp-Zustand wie `S.treeOpen` (geräteübergreifend, `uiTreeSet`). */
     val open: Map<String, Boolean>,
@@ -24,21 +19,15 @@ data class DeskTree(
 /** Wie `COLLAPSE.isCollapsed` (web/collapse.js): Seiten sind standardmäßig zu, Arbeitsbereiche offen. */
 fun DeskTree.isCollapsed(key: String): Boolean = if (key.startsWith("ws:")) open[key] == false else open[key] != true
 
-/** Schlüssel der Wurzel eines Arbeitsbereichs in [DeskTree.kids] (wie `ws:<id>` beim Einklappen). */
-fun wsKey(id: String) = "ws:$id"
-
 internal fun readDeskTree(core: ImpalaCore): DeskTree {
-    val workspaces = core.workspaces()
     val rows = core.sidebarTreeRows()
-    val kids = HashMap<String, List<PageSummary>>()
-    for (entry in core.pageChildrenIndex()) {
-        kids[entry.parentId ?: wsKey(entry.workspaceId)] = entry.pages
-    }
-    val all = core.recentPages(UInt.MAX_VALUE)
-    val favorites = all.filter { it.favorite }
-    val db = all.filter { it.kind != PageKind.HEFT && core.pageDb(it.id) != null }.mapTo(HashSet()) { it.id }
-    return DeskTree(workspaces, favorites, kids, db, core.treeOpen(), rows)
+    // Nur sichtbare Zeilen abfragen: Je Seite ein Kern-Aufruf wäre bei tausenden Seiten jede Änderung teuer.
+    val db = rows.mapNotNull { it.page }
+        .filter { it.kind != PageKind.HEFT && core.pageDb(it.id) != null }
+        .mapTo(HashSet()) { it.id }
+    return DeskTree(db, core.treeOpen(), rows)
 }
+
 /**
  * Gezogene Seite ablegen (`movePageRelative`/`movePageInto` in app-sidebar-events.js): davor/danach =
  * Geschwister des Ziels (auch in einem anderen Arbeitsbereich), Mitte = Unterseite, Arbeitsbereich-Kopf =
@@ -53,11 +42,13 @@ internal fun dropPage(core: ImpalaCore, moved: PageSummary, target: DeskTreeItem
         is DeskTreeItem.Page -> {
             val t = target.page
             if (zone == DropZone.Into) { core.movePage(moved.id, t.id, null); return }
-            if (t.parentId == null && t.workspaceId != moved.workspaceId) core.movePageToWorkspace(moved.id, t.workspaceId)
-            val sibs = core.childrenOf(t.parentId, t.workspaceId).filter { it.id != moved.id }
-            val i = sibs.indexOfFirst { it.id == t.id }
+            // Steht das Ziel nicht bei seiner Elternseite (die liegt im Papierkorb), steht es im Baum an der Wurzel.
+            fun siblings(parent: String?) = core.childrenOf(parent, t.workspaceId).filter { it.id != moved.id }
+            val parent = t.parentId?.takeIf { p -> siblings(p).any { it.id == t.id } }
+            val i = siblings(parent).indexOfFirst { it.id == t.id }
             if (i < 0) return
-            core.movePage(moved.id, t.parentId, (if (zone == DropZone.Before) i else i + 1).toUInt())
+            if (parent == null && t.workspaceId != moved.workspaceId) core.movePageToWorkspace(moved.id, t.workspaceId)
+            core.movePage(moved.id, parent, (if (zone == DropZone.Before) i else i + 1).toUInt())
         }
         is DeskTreeItem.Empty -> core.movePageToWorkspace(moved.id, target.workspaceId)
     }

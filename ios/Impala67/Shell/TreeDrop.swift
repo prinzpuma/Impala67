@@ -24,12 +24,21 @@ extension ImpalaCore {
             _ = attempt("movePage", { try self.movePage(id: moved.id, parentId: target.id, index: nil) })
             return
         }
-        if target.parentId == nil && target.workspaceId != moved.workspaceId {
+        // Steht das Ziel nicht bei seiner Elternseite (die liegt im Papierkorb), steht es im Baum an der Wurzel.
+        let siblingsOf = { (parent: String?) in
+            self.childrenOf(parentId: parent, workspaceId: target.workspaceId).filter { $0.id != moved.id }
+        }
+        var parent = target.parentId
+        var siblings = siblingsOf(parent)
+        if parent != nil && !siblings.contains(where: { $0.id == target.id }) {
+            parent = nil
+            siblings = siblingsOf(nil)
+        }
+        guard let i = siblings.firstIndex(where: { $0.id == target.id }) else { return }
+        if parent == nil && target.workspaceId != moved.workspaceId {
             _ = attempt("movePageToWorkspace", { try self.movePageToWorkspace(id: moved.id, workspaceId: target.workspaceId) })
         }
-        let siblings = childrenOf(parentId: target.parentId, workspaceId: target.workspaceId).filter { $0.id != moved.id }
-        guard let i = siblings.firstIndex(where: { $0.id == target.id }) else { return }
-        _ = attempt("movePage", { try self.movePage(id: moved.id, parentId: target.parentId, index: UInt32(zone == .before ? i : i + 1)) })
+        _ = attempt("movePage", { try self.movePage(id: moved.id, parentId: parent, index: UInt32(zone == .before ? i : i + 1)) })
     }
 
     /// Auf einen Arbeitsbereich-Kopf (oder „Keine Seiten“) ablegen = Wurzel dieses Bereichs.
@@ -148,10 +157,12 @@ struct MovePageSheet: View {
     let page: PageSummary
     @Environment(ImpalaStore.self) private var store
     @Environment(\.dismiss) private var dismiss
+    /// Einmal beim Öffnen gelesen, nicht bei jedem Zeichnen.
+    @State private var targets: [MoveTarget] = []
 
     var body: some View {
         NavigationStack {
-            List(store.core.moveTargets(for: page.id)) { t in
+            List(targets) { t in
                 Button {
                     withAnimation(.snappy(duration: 0.3)) { store.core.move(page.id, to: t) }
                     if let parent = t.pageId { store.write("setTreeOpen") { try $0.setTreeOpen(key: parent, open: true) } }
@@ -174,6 +185,7 @@ struct MovePageSheet: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Abbrechen") { dismiss() } }
             }
+            .onAppear { targets = store.core.moveTargets(for: page.id) }
         }
         .presentationDetents([.medium, .large])
     }

@@ -20,6 +20,7 @@ impala-net = { path = "../impala-net", default-features = false }
 impala-search = { path = "../impala-search", default-features = false }
 impala-srs = { path = "../impala-srs" }
 impala-markdown = { path = "../impala-markdown" }
+impala-karte = { path = "../impala-karte" }
 impala-heft = { path = "../impala-heft" }
 impala-fach = { path = "../impala-fach" }
 impala-lehrer = { path = "../impala-lehrer" }

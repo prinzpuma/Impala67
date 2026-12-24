@@ -44,16 +44,24 @@ async function movePageRelative(movedId, targetId, zone) {
 	if (!target || !moved || STATE.pageInTree(target.id, moved.id)) return;
 	// Geschwister des Ziels in Anzeige-Reihenfolge; neue Position = Mittelwert der
 	// Sortierschlüssel der künftigen Nachbarn (STATE.sortKeyOf).
-	const sibs = STATE.childrenOf(target.parentId || null, target.workspaceId || "default").filter((p) => p.id !== moved.id);
-	const idx = sibs.findIndex((p) => p.id === target.id);
+	// Steht das Ziel nicht bei seiner Elternseite (die liegt im Papierkorb), steht es im Baum an der Wurzel.
+	const ws = target.workspaceId || "default";
+	const listOf = (id) => STATE.childrenOf(id, ws).filter((p) => p.id !== moved.id);
+	let parentId = target.parentId || null, sibs = listOf(parentId);
+	let idx = sibs.findIndex((p) => p.id === target.id);
+	if (idx === -1 && parentId) {
+		parentId = null;
+		sibs = listOf(null);
+		idx = sibs.findIndex((p) => p.id === target.id);
+	}
 	if (idx === -1) return;
 	const pos = zone === "before" ? idx : idx + 1;
 	const prev = sibs[pos - 1], next = sibs[pos];
 	const kPrev = prev ? STATE.sortKeyOf(prev) : null;
 	const kNext = next ? STATE.sortKeyOf(next) : null;
 	const order = kPrev != null && kNext != null ? (kPrev + kNext) / 2 : kPrev != null ? kPrev + 60000 : kNext != null ? kNext - 60000 : Date.now();
-	await STATE.dispatch("pageMove", { id: moved.id, parentId: target.parentId || null, order });
-	await movePageSubtreeToWorkspace(moved.id, target.workspaceId || "default");
+	await STATE.dispatch("pageMove", { id: moved.id, parentId, order });
+	await movePageSubtreeToWorkspace(moved.id, ws);
 }
 
 async function movePageInto(movedId, targetId) {
@@ -73,6 +81,10 @@ export function focusRenameInput(inp) {
 	if (!inp) return;
 	inp.focus();
 	inp.select();
+}
+
+export async function renameDeck(from, to) {
+	try { await STATE.renameDeck(from, to); } catch (e) { U.toast(e?.message || String(e), "error"); }
 }
 
 export async function commitRename(input) {
@@ -95,9 +107,7 @@ export async function commitRename(input) {
 		S.renamingDeck = null;
 		if (newLabel && newLabel !== oldLabel) {
 			const prefix = from.includes("::") ? from.slice(0, from.lastIndexOf("::") + 2) : "";
-			const to = prefix + newLabel;
-			await STATE.dispatch("deckRename", { from, to });
-			if (S.ankiDeck && STATE.deckInTree(S.ankiDeck, from)) S.ankiDeck = to + S.ankiDeck.slice(from.length);
+			await renameDeck(from, prefix + newLabel);
 		}
 		render();
 	}
@@ -164,12 +174,7 @@ export function wireSidebarEvents() {
 		const targetDeck = deckRow ? deckRow.dataset.deck : "";
 		// kein Zyklus: nicht in sich selbst / eigenen Unterstapel ziehen
 		if (targetDeck !== "Standard" && !STATE.deckInTree(targetDeck, moved)) {
-			await STATE.dispatch("deckMove", { from: moved, target: targetDeck });
-			if (S.ankiDeck && STATE.deckInTree(S.ankiDeck, moved)) {
-				const label = moved.split("::").pop();
-				const newRoot = (targetDeck ? targetDeck + "::" : "") + label;
-				S.ankiDeck = newRoot + S.ankiDeck.slice(moved.length);
-			}
+			await renameDeck(moved, (targetDeck ? targetDeck + "::" : "") + moved.split("::").pop());
 		}
 	});
 

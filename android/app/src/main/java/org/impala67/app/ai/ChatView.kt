@@ -116,7 +116,7 @@ fun ChatView(
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
             val a = readAttachment(context, uri)
-            if (a == null) ai.notice("Datei konnte nicht gelesen werden.") else ai.attach(a)
+            if (a == null) ai.notice("Datei konnte nicht gelesen werden (PDF ohne Text oder kein Textformat).") else ai.attach(a)
         }
     }
 
@@ -130,7 +130,7 @@ fun ChatView(
                 contentPadding = PaddingValues(horizontal = Space.s3, vertical = Space.s2),
                 verticalArrangement = Arrangement.spacedBy(Space.s3),
             ) {
-                items(rows) { row ->
+                items(rows, key = { it.key }) { row ->
                     if (row.flow != null) FlowBlock(row.flow, row.messages) else ChatMessageItem(row.messages[0], ai, refining, running) { input = it }
                 }
                 if (running) item { LiveBlock(thinking, draft, tool) }
@@ -297,7 +297,7 @@ private fun EmptyChat(modifier: Modifier) {
 }
 
 /** Zeile des Verlaufs: eine Nachricht oder – mit [flow] als Beschriftung – gebündelte Gedanken und Werkzeuge. */
-private class ChatRowItem(val flow: String?, val messages: List<ChatMessage>)
+private class ChatRowItem(val key: String, val flow: String?, val messages: List<ChatMessage>)
 
 /** Bündelung aus dem Kern (`impala_ai::ablauf`), gleich in PWA, Android und iPad. */
 private fun chatRows(messages: List<ChatMessage>): List<ChatRowItem> {
@@ -310,12 +310,18 @@ private fun chatRows(messages: List<ChatMessage>): List<ChatRowItem> {
             }
         },
     ).associateBy { it.start.toInt() }
+    // Feste Identität je Zeile (Nachrichten-ID wie auf dem iPad): Nach dem Wechsel in einen anderen Chat oder nach
+    // „Bearbeiten“ erbte sonst eine fremde Zeile den aufgeklappten Zustand.
+    val seen = HashSet<String>()
     return buildList {
         var i = 0
         while (i < messages.size) {
+            val m = messages[i]
+            val id = m.mid?.let { "$it|${m.role}" } ?: "#$i"
+            val key = if (seen.add(id)) id else "$id#$i"
             val flow = flows[i]
             val end = i + (flow?.len?.toInt() ?: 1)
-            add(ChatRowItem(flow?.label, messages.subList(i, end)))
+            add(ChatRowItem(key, flow?.label, messages.subList(i, end)))
             i = end
         }
     }

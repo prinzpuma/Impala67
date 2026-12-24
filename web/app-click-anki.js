@@ -9,7 +9,7 @@ import { S, STATE } from "./state.js";
 import { U } from "./util.js";
 import { diagramCardAt } from "./anki-diagram.js";
 import { TABS } from "./tabs.js";
-import { focusRenameInput } from "./app-sidebar-events.js";
+import { focusRenameInput, renameDeck } from "./app-sidebar-events.js";
 import { PLATFORM } from "./platform.js";
 import { closestOf } from "./app-ui.js";
 import { closeOverlay, openPromptDialog, setAnkiZen, resetStudyCard, rateAndReviewCard, showStudyAnswer } from "./app-dialogs.js";
@@ -22,7 +22,9 @@ const renderMain = (...a) => RENDER.renderMain(...a);
 const ankiCardsOf = (...a) => RENDER_ANKI.ankiCardsOf(...a);
 const openCardEditor = (...a) => RENDER_ANKI.openCardEditor(...a);
 
-const rememberReturn = () => { if (S.ankiTab !== "study") S.ankiReturnDeck = S.view === "anki" ? S.ankiDeck : null; };
+// S.ankiTab bleibt „study“, wenn man die Ansicht mitten im Lernen verlässt: Nur zusammen mit S.view gilt es.
+const inStudy = () => S.view === "anki" && S.ankiTab === "study";
+const rememberReturn = () => { if (!inStudy()) S.ankiReturnDeck = S.view === "anki" ? S.ankiDeck : null; };
 function clearList() {
 	S.ankiSearch = "";
 	S.ankiFilter = "";
@@ -65,6 +67,8 @@ function startCustomStudy(deck, mode) {
 		S.ankiCustomQueue = cards.map((c) => c.id).sort(() => Math.random() - 0.5);
 		S.ankiCustomTitle = "Alle Karten (" + cards.length + ")";
 	}
+	// Eine neue Runde beginnt ohne Erklärpflicht; nur die direkt angehängte behält den Modus (wie die Apps).
+	if (!inStudy()) S.ankiFeyn = false;
 	S.ankiTab = "study";
 	resetStudyCard();
 	if (S.view !== "anki") openAnkiView();
@@ -112,11 +116,7 @@ export async function handleDeckMenuClick(e) {
 		if (deckAction.hasAttribute("data-deckrename")) {
 			if (PLATFORM.isTouch()) {
 				openPromptDialog("Stapel umbenennen", async (newName) => {
-					const trimmed = newName.trim();
-					if (trimmed && trimmed !== name) {
-						await STATE.dispatch("deckRename", { from: name, to: trimmed });
-						if (S.ankiDeck && STATE.deckInTree(S.ankiDeck, name)) S.ankiDeck = trimmed + S.ankiDeck.slice(name.length);
-					}
+					await renameDeck(name, newName);
 				}, name);
 				return true;
 			}
@@ -263,17 +263,23 @@ export async function handleAnkiClick(t, e) {
 		const front = ($("cardFront") || {}).value || "";
 		const back = ($("cardBack") || {}).value || "";
 		// Stapel aus Select bzw. „Neuer Stapel“-Feld (kein freies datalist mehr)
-		const deck = (RENDER_ANKI.readCardEditorDeck && RENDER_ANKI.readCardEditorDeck()) || "Standard";
+		let deck = (RENDER_ANKI.readCardEditorDeck && RENDER_ANKI.readCardEditorDeck()) || "Standard";
 		if (!front.trim()) { U.toast("Die Vorderseite darf nicht leer sein.", "error"); return true; }
 		if (deck === "__new__" || !String(deck).trim()) { U.toast("Bitte einen Stapel wählen oder einen neuen Namen eingeben.", "error"); return true; }
-		// Neuen Stapel-Namen im Baum anlegen, falls noch unbekannt
-		if (deck !== "Standard" && !(S.decks || {})[deck] && !Object.values(S.cards).some((c) => (c.deck || "") === deck)) {
-			await STATE.dispatch("deckCreate", { name: deck });
-		}
-		if (t.dataset.cardeditorsave === "new") {
-			await STATE.dispatch("cardCreate", { id: U.uid(), front, back, deck });
-		} else {
-			await STATE.dispatch("cardUpdate", { id: t.dataset.cardeditorsave, patch: { front, back, deck } });
+		// Doppelklick legte die Karte sonst zweimal an.
+		if (t.disabled) return true;
+		t.disabled = true;
+		try {
+			// Neuen Stapel-Namen im Baum anlegen, falls noch unbekannt (oder im Papierkorb)
+			try { deck = await STATE.createDeck(deck, true); }
+			catch (err) { U.toast(err?.message || String(err), "error"); return true; }
+			if (t.dataset.cardeditorsave === "new") {
+				await STATE.dispatch("cardCreate", { id: U.uid(), front, back, deck });
+			} else {
+				await STATE.dispatch("cardUpdate", { id: t.dataset.cardeditorsave, patch: { front, back, deck } });
+			}
+		} finally {
+			t.disabled = false;
 		}
 		// Bug-Fix (Karteikarten): Nicht mitten im Lernen den aktiven Stapel
 		// wechseln — ✎ Bearbeiten im Lernmodus kappte sonst die laufende
@@ -299,9 +305,9 @@ export async function handleAnkiClick(t, e) {
 	if (t.dataset.decknew || t.dataset.decksub) {
 		const parent = t.dataset.decksub || "";
 		openPromptDialog(parent ? 'Name des Unterstapels von „' + parent.split("::").pop() + '“' : "Name des neuen Stapels", async (name) => {
-			const full = (parent ? parent + "::" : "") + name;
-			await STATE.dispatch("deckCreate", { name: full });
-			S.ankiDeck = full;
+			try { S.ankiDeck = await STATE.createDeck((parent ? parent + "::" : "") + name); }
+			catch (err) { U.toast(err?.message || String(err), "error"); return; }
+			render();
 		});
 		return true;
 	}

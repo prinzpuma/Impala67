@@ -253,9 +253,14 @@ impl ImpalaCore {
 
     /// Export im Format der PWA (`exportAll`), Geheimnisse entfernt.
     pub fn export_json(&self, include_blobs: bool) -> Result<String, CoreError> {
-        let mut inner = self.lock();
-        let opts = ExportOptions { include_blobs, redact_secrets: true, exported_at: inner.clock.now() };
-        Ok(inner.storage.export_all(&opts)?)
+        let exported_at = self.lock().clock.now();
+        let opts = ExportOptions { include_blobs, redact_secrets: true, exported_at };
+        // Eigene Verbindung statt Kern-Sperre: Mit allen Dateien dauert das Sekunden, solange stünde jede Eingabe.
+        let own = self.with_storage(|st| st.reopen());
+        Ok(match own {
+            Some(st) => st.export_all(&opts)?,
+            None => self.with_storage(|st| st.export_all(&opts))?,
+        })
     }
 
     /// Export der PWA (oder eines anderen Geräts) einspielen; danach ist der Zustand neu geladen.
@@ -275,6 +280,17 @@ impl ImpalaCore {
         // Kam kein Event dazu (Sicherung schon eingespielt), bleibt der Zustand, wie er ist.
         if report.added > 0 {
             inner.reload()?;
+            // Wie eigene Änderungen hochladen: Verweise auf Dateien alle melden (gleicht die Dateien ab),
+            // vom Rest genügt ein Event für den Durchgang.
+            let (files, other): (Vec<_>, Vec<_>) = report
+                .imported
+                .into_iter()
+                .map(Value::Object)
+                .filter(|ev| !impala_sync::wire::is_ui_state(ev))
+                .partition(|ev| !impala_sync::blobs::blob_refs_in_event(ev).is_empty());
+            for ev in files.into_iter().chain(other.into_iter().next()) {
+                inner.to_sink(ev);
+            }
         }
         Ok(ImportSummary {
             added: report.added as u64,

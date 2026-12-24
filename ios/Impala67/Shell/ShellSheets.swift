@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Overlays der Shell: Suche, Papierkorb, Einstellungen, Sync-Konflikte, Wissensgraph.
+/// Overlays der Shell: Suche, Papierkorb, Einstellungen, Sync-Konflikte. Den Wissensgraphen zeigt `RootView` bildschirmfüllend.
 struct ShellSheetView: View {
     let sheet: ShellSheet
 
@@ -19,14 +19,13 @@ struct ShellSheetView: View {
                 switch sheet {
                 case .search: SearchSheet()
                 case .trash: TrashSheet()
-                case .settings: EmptyView()
+                case .settings, .graph: EmptyView()
                 case .conflicts: ConflictsSheet()
-                case .graph: GraphView()
                 }
             }
             .toolbar { ToolbarItem(placement: .cancellationAction) { CloseButton() } }
         }
-        .presentationDetents(sheet == .search || sheet == .conflicts || sheet == .graph || sheet == .trash ? [.large] : [.medium, .large])
+        .presentationDetents(sheet == .search || sheet == .conflicts || sheet == .trash ? [.large] : [.medium, .large])
     }
 }
 

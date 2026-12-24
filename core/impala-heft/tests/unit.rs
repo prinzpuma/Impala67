@@ -121,6 +121,18 @@ fn diff_ignoriert_hoehe_und_innere_punkte() {
 }
 
 #[test]
+fn schatten_uebergeht_den_hinweis_fuer_aeltere_apps() {
+    // Der Hinweis steht in keinem Element-Vergleich: Im Schatten gemerkt, löschte ihn der nächste.
+    let mut doc = HeftDoc::default();
+    doc.pages.push(HeftPage::empty("p", Paper::Grid).into());
+    let mut shadow = Shadow::of(&doc);
+    let op = HeftOp::Add { page: "p".into(), item: Item::Text(impala_heft::doc::bg_note("p")) };
+    shadow.apply_ops([&op]);
+    doc.apply_op(op);
+    assert!(diff_document(Some(&shadow), &doc).0.is_empty());
+}
+
+#[test]
 fn radierer_drosselt_kleine_schritte() {
     let mut list = vec![pen("a", &[[0.0, 0.0], [100.0, 0.0]]), pen("b", &[[0.0, 50.0], [100.0, 50.0]])];
     let mut e = StrokeEraser::new(30.0); // Drossel: 0,35 · 30 = 10,5

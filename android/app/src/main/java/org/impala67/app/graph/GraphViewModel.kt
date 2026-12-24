@@ -7,149 +7,164 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
-import org.impala67.app.ai.aiComplete
+import org.impala67.app.ai.withAssistant
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.core.Touches
 import org.impala67.app.settings.DevicePrefs
-import org.impala67.app.study.stats.LearnData
-import org.impala67.app.study.stats.SCard
-import org.json.JSONArray
-import org.json.JSONObject
-import uniffi.impala_ffi.graphFingerprint
-import uniffi.impala_ffi.graphHash
-import uniffi.impala_ffi.graphParseSynth
-import uniffi.impala_ffi.graphSynthPrompt
-import java.time.Instant
+import uniffi.impala_ffi.GraphKind
+import uniffi.impala_ffi.GraphListener
+import uniffi.impala_ffi.GraphMap
+import uniffi.impala_ffi.GraphNode
+import uniffi.impala_ffi.GraphQuestion
+import uniffi.impala_ffi.GraphTopicChoice
 
-/** Statuszeile über dem Graphen (`.graph-status`); [synth] = Frage/Antwort zum Speichern als Karte. */
-data class GraphStatus(val title: String, val text: String = "", val busy: Boolean = false, val retry: Boolean = false, val synth: Pair<String, String>? = null)
+internal enum class GraphView(val label: String) { TOPICS("Themen"), PAGES("Seiten") }
 
-data class GraphView(val graph: KnowledgeGraph?, val cards: Map<String, SCard>, val stale: Boolean)
+/** Meldung unter der Kopfzeile (`.graph-status`); [action] beschriftet den Knopf, der neu analysiert. */
+internal data class GraphStatus(val title: String, val text: String = "", val busy: Boolean = false, val action: String? = null)
 
-enum class GraphMode(val label: String) { EXPLORE("Erkunden"), LEARN("Lernen"), EDIT("Bearbeiten") }
+/** Gelesene Karte; [map] ist `null`, wenn es noch keine gibt. */
+internal data class LoadedMap(val map: GraphMap?, val topics: List<GraphTopicChoice> = emptyList(), val stale: Boolean = false)
 
-class GraphViewModel(private val store: ImpalaStore, private val prefs: DevicePrefs) : ViewModel() {
-    val view: StateFlow<GraphView?> = store.query(viewModelScope, Touches.any(Touches.settings, Touches.cards)) { core ->
-        val cards = LearnData.parse(core.cardStatsJson()).cards.filter { it.front.isNotBlank() }
-        val byId = cards.associateBy { it.id }
-        val settings = runCatching { JSONObject(core.settingsJson()) }.getOrDefault(JSONObject())
-        val g = KnowledgeGraph.of(settings, byId)
-        // Nur eigene Analysen lassen sich vergleichen; der Fingerabdruck der PWA enthält auch die Rückseiten.
-        GraphView(g, byId, g != null && g.raw.optString("model") == ANDROID_MODEL && g.raw.optString("sourceFingerprint") != fingerprint(cards))
+/** Auswahl als ID, damit sie eine neue Karte übersteht: genau eins von beiden. */
+internal data class Picked(val node: String? = null, val region: String? = null)
+
+/** Verbindungsfrage zu zwei verwandten Unterthemen. */
+internal data class Synth(val question: GraphQuestion? = null, val error: String? = null, val saved: Boolean = false) {
+    val busy get() = question == null && error == null
+}
+
+/** Zustand des Wissensgraphen (web/graph.js); Anordnung, Lernstand, Analyse und Bearbeiten liegen im Kern. */
+internal class GraphViewModel(private val store: ImpalaStore, private val prefs: DevicePrefs) : ViewModel() {
+    val topics: StateFlow<LoadedMap?> = store.query(viewModelScope, Touches.any(Touches.settings, Touches.cards)) { core ->
+        LoadedMap(core.topicMap(System.currentTimeMillis()), core.graphTopics(), core.graphIsStale())
     }
+    val pages: StateFlow<LoadedMap?> = store.query(viewModelScope, Touches.pagesMeta) { LoadedMap(it.pageMap()) }
 
-    var mode by mutableStateOf(GraphMode.EXPLORE)
+    var view by mutableStateOf(GraphView.TOPICS)
+        private set
+    var picked by mutableStateOf<Picked?>(null)
+        private set
+    var filter by mutableStateOf<GraphKind?>(null)
     var query by mutableStateOf("")
-    var selected by mutableStateOf<String?>(null)
+    var searching by mutableStateOf(false)
+    var editing by mutableStateOf(false)
+    var synth by mutableStateOf<Synth?>(null)
+        private set
     var status by mutableStateOf<GraphStatus?>(null)
-    /** Wartende Verbindung: von [selected] aus, „prereq“ oder „bridge“; der nächste Tipp wählt das Ziel. */
-    var pendingLink by mutableStateOf<Pair<String, String>?>(null)
+        private set
+    /** Wartende Verbindung (Ausgangsort, Voraussetzung?): Der nächste Tipp wählt das Ziel. */
+    var linking by mutableStateOf<Pair<String, Boolean>?>(null)
+        private set
     private var analysing = false
+    private var staleHidden = false
 
-    fun tap(id: String) {
-        val link = pendingLink
-        if (link != null) { completeLink(link, id); return }
-        selected = id
+    fun show(next: GraphView) {
+        if (next == view) return
+        view = next
+        picked = null
+        filter = null
+        dismissStatus()
+        closeSearch()
     }
 
-    fun startLink(type: String) {
-        val from = selected ?: return
-        pendingLink = from to type
-        status = GraphStatus("Ziel auswählen", "Tippe jetzt auf den Skill, den du verbinden möchtest.")
+    fun pick(next: Picked?) {
+        val from = linking
+        if (from != null && next != null) {
+            next.node?.let { finishLink(from, it) }
+            return
+        }
+        if (next?.node != picked?.node) { editing = false; synth = null }
+        picked = next
     }
 
-    private fun completeLink(link: Pair<String, String>, target: String) {
-        val (from, type) = link
-        if (from == target) return
-        pendingLink = null
-        edit { g ->
-            val skills = g.optJSONArray("skills").objects()
-            val t = skills.firstOrNull { it.optString("id") == target } ?: return@edit
-            if (type == "prereq") {
-                t.put("prereqIds", JSONArray((t.optJSONArray("prereqIds").strings() + from).distinct()))
-                t.put("manualPrereqIds", JSONArray((t.optJSONArray("manualPrereqIds").strings() + from).distinct()))
-            } else {
-                val key = listOf(from, target).sorted().joinToString("|")
-                val bridges = g.optJSONArray("bridges") ?: JSONArray().also { g.put("bridges", it) }
-                if (bridges.objects().none { listOf(it.optString("a"), it.optString("b")).sorted().joinToString("|") == key }) {
-                    bridges.put(JSONObject().put("id", "bridge:" + graphHash(key)).put("a", from).put("b", target).put("manual", true).put("score", 1))
-                }
+    fun closeSearch() { query = ""; searching = false }
+
+    /** Schließt die Meldung und bricht dabei ein begonnenes Verbinden ab. */
+    fun dismissStatus() {
+        if (status == null) staleHidden = true
+        status = null
+        linking = null
+    }
+
+    /** Laufende Meldung, sonst der Hinweis auf neue Lerninhalte. */
+    fun shownStatus(loaded: LoadedMap?): GraphStatus? = status
+        ?: GraphStatus("Neue Lerninhalte", "Die Landkarte kennt sie noch nicht.", action = "Neu analysieren").takeIf { loaded?.stale == true && !staleHidden }
+
+    fun matches(n: GraphNode): Boolean {
+        val q = query.trim()
+        return (filter == null || n.kind == filter) && (q.isEmpty() || n.title.contains(q, true) || n.description.contains(q, true))
+    }
+
+    fun analyse() {
+        if (analysing) return
+        analysing = true
+        status = GraphStatus("Analyse startet", busy = true)
+        val listener = object : GraphListener {
+            override fun onStatus(title: String, text: String) {
+                viewModelScope.launch { if (analysing) status = GraphStatus(title, text, busy = true) }
             }
         }
-        selected = target
-        status = GraphStatus("Verbindung gespeichert")
-    }
-
-    /** „Änderungen speichern“ (graph.js `saveSkill`). */
-    fun saveSkill(id: String, title: String, topicId: String?, onDone: (String) -> Unit) {
-        edit { g ->
-            val s = g.optJSONArray("skills").objects().firstOrNull { it.optString("id") == id } ?: return@edit
-            if (title.isNotBlank()) s.put("title", title.trim().take(60)).put("customTitle", true)
-            val topic = g.optJSONArray("topics").objects().firstOrNull { it.optString("id") == topicId }
-            if (topic != null && (s.optString("topicId") != topic.optString("id") || s.optString("subjectId") != topic.optString("subjectId"))) {
-                s.put("topicId", topic.optString("id")).put("subjectId", topic.optString("subjectId")).put("customTopic", true).put("customSubject", true)
-            }
-        }
-        onDone("Skill gespeichert")
-    }
-
-    /** Stapel mit den meisten Karten des Unterthemas (graph.js `learnSkill`). */
-    fun deckFor(skill: Skill, cards: Map<String, SCard>): String? =
-        skill.cardIds.mapNotNull { cards[it]?.deck }.groupingBy { it }.eachCount().maxByOrNull { it.value }?.key
-
-    /** „Verbindung als Synthese-Frage“ (graph.js `synthesize`). */
-    fun synthesize(skill: Skill, other: Skill) {
-        status = GraphStatus("Erzeuge Synthese-Frage", "„${skill.title}“ × „${other.title}“", busy = true)
         viewModelScope.launch {
-            status = runCatching {
-                val spec = graphSynthPrompt(skill.title, other.title)
-                val raw = aiComplete(store, prefs, spec.prompt, spec.system)
-                val q = graphParseSynth(raw)
-                GraphStatus(q.frage.ifEmpty { "Synthese-Frage" }, q.antwort, synth = q.frage to q.antwort)
-            }.getOrElse { GraphStatus("Synthese fehlgeschlagen", it.message.orEmpty()) }
+            val result = runCatching { withAssistant(store, prefs) { it.analyseGraph(listener) } }
+            analysing = false
+            status = result.fold({
+                picked = null
+                val gaps = if (it.gaps > 0u) ", " + count(it.gaps, "mögliche Lücke", "mögliche Lücken") else ""
+                GraphStatus("Landkarte aktualisiert", "${count(it.skills, "Unterthema", "Unterthemen")} aus ${it.cards} Karten$gaps.")
+            }, { GraphStatus("Analyse fehlgeschlagen", it.message.orEmpty(), action = "Erneut versuchen") })
         }
     }
 
-    fun saveSynth(front: String, back: String) {
+    fun saveSkill(id: String, title: String, topicId: String) {
         viewModelScope.launch {
-            runCatching { store.write { it.createCard("🧩 $front", back, "Synthese", null) } }
-                .onSuccess { status = GraphStatus("Synthese-Karte gespeichert") }
+            runCatching { store.write { it.graphSaveSkill(id, title, topicId) } }
+                .onSuccess { editing = false }
                 .onFailure { status = GraphStatus("Speichern fehlgeschlagen", it.message.orEmpty()) }
         }
     }
 
-    /** „Analyse aktualisieren“: Fächer und Unterthemen mit der KI neu ordnen ([GraphAnalysis]). */
-    fun analyse() {
-        if (analysing) return
-        val v = view.value ?: return
-        val cards = v.cards.values.toList()
-        if (cards.size < 4) { status = GraphStatus("Noch zu wenig Lernstoff", "Mindestens vier Karteikarten werden benötigt."); return }
-        analysing = true
+    fun startLink(prereq: Boolean) {
+        linking = (picked?.node ?: return) to prereq
+        picked = null
+        editing = false
+        status = GraphStatus("Ziel antippen", if (prereq) "Wofür ist das die Voraussetzung?" else "Womit ist das verwandt?")
+    }
+
+    private fun finishLink(link: Pair<String, Boolean>, target: String) {
+        val (from, prereq) = link
+        if (from == target) return
+        linking = null
         viewModelScope.launch {
-            runCatching {
-                val next = GraphAnalysis(store, prefs) { t, s -> status = GraphStatus(t, s, busy = true) }
-                    .run(cards, v.graph?.raw, fingerprint(cards))
-                store.write { it.updateSettings(JSONObject().put("knowledgeGraph", next).toString()) }
-                val skills = next.optJSONArray("skills").objects()
-                selected = null
-                status = GraphStatus(
-                    "Themenlandkarte aktualisiert",
-                    "${skills.count { !it.optBoolean("gap") }} gelernte Unterthemen · ${skills.count { it.optBoolean("gap") }} mögliche Lücken · ${cards.size} Karten.",
-                )
-            }.onFailure { status = GraphStatus("Analyse fehlgeschlagen", it.message.orEmpty(), retry = true) }
-            analysing = false
+            val linked = runCatching { store.write { it.graphLink(from, target, prereq) } }
+            picked = Picked(node = if (linked.getOrDefault(false)) target else from)
+            status = linked.fold(
+                { if (it) null else GraphStatus("Verbindung nicht möglich", "Die beiden setzen sich sonst gegenseitig voraus.") },
+                { GraphStatus("Speichern fehlgeschlagen", it.message.orEmpty()) },
+            )
         }
     }
 
-    private fun edit(change: (JSONObject) -> Unit) {
-        val g = view.value?.graph?.raw ?: return
-        val copy = JSONObject(g.toString())
-        change(copy)
-        copy.put("updated", Instant.now().toString())
-        viewModelScope.launch { runCatching { store.write { it.updateSettings(JSONObject().put("knowledgeGraph", copy).toString()) } } }
+    /** Frage, die [a] und [b] verbindet, von der KI. */
+    fun ask(a: GraphNode, b: GraphNode) {
+        synth = Synth()
+        viewModelScope.launch {
+            val answer = runCatching { withAssistant(store, prefs) { it.graphQuestion(a.title, b.title) } }
+                .fold({ Synth(it) }, { Synth(error = "Fehlgeschlagen: ${it.message.orEmpty()}") })
+            if (picked?.node == a.id) synth = answer
+        }
     }
 
-    private companion object {
-        fun fingerprint(cards: List<SCard>) = graphFingerprint(cards.map { it.toGraphInput() }, false)
+    fun keepQuestion() {
+        val kept = synth ?: return
+        val q = kept.question ?: return
+        viewModelScope.launch {
+            runCatching { store.write { it.createCard("🧩 " + q.frage, q.antwort, "Synthese", null) } }
+                .onSuccess { if (synth === kept) synth = kept.copy(saved = true) }
+                .onFailure { status = GraphStatus("Speichern fehlgeschlagen", it.message.orEmpty()) }
+        }
     }
 }
+
+internal fun count(n: UInt, one: String, many: String) = "$n " + if (n == 1u) one else many
+internal fun count(n: Int, one: String, many: String) = count(n.toUInt(), one, many)

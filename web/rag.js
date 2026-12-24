@@ -107,7 +107,7 @@ export const RAG = (() => {
 			}
 			const current = S.pages[pageId];
 			if (!current || current.trashed || current.updated !== pageUpdated) {
-				throw new Error("Seite wurde während der Indexierung geändert.");
+				throw Object.assign(new Error("Seite wurde während der Indexierung geändert."), { pageChanged: true });
 			}
 		};
 		// Gesamttext (Rust-Kern): Titel, Inhalt, PDF-Volltexte, Handschrift der Hefte.
@@ -199,6 +199,9 @@ export const RAG = (() => {
 		for (const id of ids) {
 			try { await indexPage(id); }
 			catch (e) {
+				// Kein Fehler der Quelle, nur neu anstellen. Zählte er mit, brächen zwei bearbeitete Seiten den
+				// Lauf ab, und der Rest fehlte der Suche bis zum nächsten Start.
+				if (e?.pageChanged) { queuePage(id); continue; }
 				failN++;
 				lastErr = e;
 				const msg = String(e?.message || e);

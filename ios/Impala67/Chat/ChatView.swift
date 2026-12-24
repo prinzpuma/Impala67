@@ -229,8 +229,12 @@ private struct Composer: View {
             guard let item else { return }
             photo = nil
             Task {
-                let img = (try? await item.loadTransferable(type: Data.self)).flatMap(UIImage.init(data:))
-                attach(img.flatMap { ChatAttachment.image($0, name: "Foto") }, fail: "Foto konnte nicht gelesen werden.")
+                let data = try? await item.loadTransferable(type: Data.self)
+                // Im Hintergrund: Ein großes Kamerafoto zu entpacken und zu verkleinern hielte die Oberfläche an.
+                let att = await Task.detached(priority: .userInitiated) {
+                    data.flatMap(UIImage.init(data:)).flatMap { ChatAttachment.image($0, name: "Foto") }
+                }.value
+                attach(att, fail: "Foto konnte nicht gelesen werden.")
             }
         }
         .fileImporter(isPresented: $pickFile, allowedContentTypes: [.pdf, .image, .plainText, .text, .commaSeparatedText, .json, .sourceCode, .data]) { result in

@@ -47,6 +47,8 @@ function loadJsQrFallback() {
 		script.onload = () => resolve(window.jsQR || null);
 		script.onerror = () => {
 			console.warn("[qr-scanner] jsQR-Fallback konnte nicht geladen werden.");
+			script.remove();
+			jsqrLoadingPromise = null; // der nächste Versuch (z. B. wieder online) lädt neu
 			resolve(null);
 		};
 		document.head.appendChild(script);

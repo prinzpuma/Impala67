@@ -107,6 +107,8 @@ class PageInput(
     private val identity = Matrix()
     private var current: InProgressStrokeId? = null
     private var pointerId = -1
+    /** Die laufende Geste führt ein Finger (kein Stift, keine Maus). */
+    private var fingerActive = false
     private var mode = Mode.INK
     /** Radieren wurde temporär über die gedrückte S-Pen-Seitentaste gestartet (endet beim Loslassen). */
     private var holdErase = false
@@ -197,11 +199,12 @@ class PageInput(
                 clearHover()
                 val i = ev.actionIndex
                 if (pointerId != -1) {
-                    // Stift setzt auf, während die Hand verschiebt (Handballen): der Stift gewinnt.
-                    if (mode != Mode.PAN || !isPen(ev.getToolType(i))) return true
-                    pointerId = -1
-                    mode = Mode.INK
+                    // Stift setzt auf, während ein Finger verschiebt, zeichnet, radiert oder zieht: Das war der
+                    // Handballen. Angefangenes zurücknehmen, der Stift gewinnt (heft-input.js `onDown`).
+                    if (!fingerActive || !isPen(ev.getToolType(i))) return true
+                    abort(finger = true)
                 }
+                fingerActive = ev.getToolType(i) == MotionEvent.TOOL_TYPE_FINGER
                 host.stopFling()
                 val hit = host.locate(ev.getX(i), ev.getY(i)) ?: return startPan(ev, i)
                 sink = hit.sink
@@ -313,24 +316,26 @@ class PageInput(
             }
             MotionEvent.ACTION_CANCEL -> {
                 if (pointerId == -1) return false
-                when (mode) {
-                    Mode.ERASE -> {
-                        val i = ev.findPointerIndex(pointerId)
-                        if (i >= 0 && ev.getToolType(i) == MotionEvent.TOOL_TYPE_FINGER) sink.eraseCancel() else sink.eraseEnd()
-                    }
-                    Mode.LASSO -> sink.lasso.cancel()
-                    Mode.OBJ -> sink.objects.cancel()
-                    Mode.INK -> {
-                        current?.let { running.remove(it); view.cancelStroke(it, ev) }
-                        if (snapped != null) meta?.let { sink.shapePreview(null, it.color, it.size) }
-                    }
-                    Mode.PAN, Mode.IDLE -> Unit
-                }
-                reset()
+                abort(fingerActive, ev)
                 return true
             }
         }
         return pointerId != -1
+    }
+
+    /** Laufende Geste abbrechen; Radiertes vom Finger kommt zurück, Radiertes vom Stift bleibt. */
+    private fun abort(finger: Boolean, ev: MotionEvent? = null) {
+        when (mode) {
+            Mode.ERASE -> if (finger) sink.eraseCancel() else sink.eraseEnd()
+            Mode.LASSO -> sink.lasso.cancel()
+            Mode.OBJ -> sink.objects.cancel()
+            Mode.INK -> {
+                current?.let { running.remove(it); view.cancelStroke(it, ev) }
+                if (snapped != null) meta?.let { sink.shapePreview(null, it.color, it.size) }
+            }
+            Mode.PAN, Mode.IDLE -> Unit
+        }
+        reset()
     }
 
     private fun isPen(type: Int) = type == MotionEvent.TOOL_TYPE_STYLUS || type == MotionEvent.TOOL_TYPE_ERASER
@@ -524,12 +529,8 @@ class PageInput(
     }
 
     fun dispose() {
-        view.removeCallbacks(snap)
-        cancelPick()
-        current?.let { running.remove(it); view.cancelStroke(it, null) }
-        current = null
-        meta = null
-        pts.clear()
+        // Mitten in der Geste (Drehen, Fenster verschoben): beenden, sonst blieben Leisten, Radierer und Auswahl hängen.
+        if (pointerId != -1) abort(fingerActive)
         velocity.recycle()
     }
 

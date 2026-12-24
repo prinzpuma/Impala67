@@ -55,7 +55,8 @@ export function createHeftChrome(st, fx) {
 		setPagesView(pagesHistoryHtml(st.doc.pages.length, snaps));
 		placePagesPop();
 		const cvs = owner.querySelectorAll(".heft-pop-thumb canvas");
-		snaps.forEach((s, i) => { if (cvs[i]) fx.renderBlobPreview(s.key, cvs[i]); });
+		// Nacheinander: Jede Vorschau dekodiert ihre Scans in voller Größe.
+		for (let i = 0; i < snaps.length && cvs[i]?.isConnected; i++) await fx.renderBlobPreview(snaps[i].key, cvs[i]);
 	}
 
 	const toolbarHtml = () => buildToolbarHtml({

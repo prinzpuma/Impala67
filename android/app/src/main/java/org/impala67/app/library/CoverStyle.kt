@@ -116,13 +116,20 @@ private fun decodeCoverBitmap(bytes: ByteArray, maxSide: Int): Bitmap? {
     return BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })?.upright { bytes.inputStream() }
 }
 
-/** Verkleinert ein gewähltes Bild auf max. 1600 px und kodiert es als JPEG (85 %). */
+/**
+ * Verkleinert ein gewähltes Bild auf max. 1600 px und kodiert es als JPEG (85 %). `null`, wenn es nicht lesbar ist:
+ * Cloud-Fotos ohne Netz werfen beim Öffnen, das beendete sonst die App.
+ */
 suspend fun encodeCoverJpeg(context: Context, uri: Uri): ByteArray? = withContext(Dispatchers.IO) {
-    val raw = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@withContext null
+    val raw = runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull() ?: return@withContext null
     val bmp = decodeCoverBitmap(raw, 1600) ?: return@withContext null
     val scale = min(1f, 1600f / max(bmp.width, bmp.height).coerceAtLeast(1))
     val outBmp = if (scale < 1f) Bitmap.createScaledBitmap(bmp, max(1, (bmp.width * scale).toInt()), max(1, (bmp.height * scale).toInt()), true) else bmp
-    ByteArrayOutputStream().use { out -> outBmp.compress(Bitmap.CompressFormat.JPEG, 85, out); out.toByteArray() }
+    // Durchsichtige Bilder (PNG) auf Weiß: JPEG machte die Flächen sonst schwarz.
+    val opaque = if (!outBmp.hasAlpha()) outBmp else Bitmap.createBitmap(outBmp.width, outBmp.height, Bitmap.Config.ARGB_8888).also {
+        android.graphics.Canvas(it).apply { drawColor(android.graphics.Color.WHITE); drawBitmap(outBmp, 0f, 0f, null) }
+    }
+    ByteArrayOutputStream().use { out -> opaque.compress(Bitmap.CompressFormat.JPEG, 85, out); out.toByteArray() }
 }
 
 /** Modernes GoodNotes-6-Cover: matter Farbton, dezentes Muster, feiner Buchfalz, ruhige Banderole oder randloses Foto. */

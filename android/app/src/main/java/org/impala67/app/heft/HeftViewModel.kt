@@ -298,11 +298,19 @@ class HeftViewModel(val store: ImpalaStore, val pageId: String, private val pref
 
     private val history = HeftHistory(File(historyDir, pageId))
 
+    /** Läuft schon ein Sichern? Bei großen Heften dauert es länger als die Pause zwischen zwei Strichen. */
+    private var backingUp = false
+
     /** Nach jeder Änderung: höchstens alle 10 Minuten ein Stand. */
     fun changed() {
+        if (backingUp) return
+        backingUp = true
         viewModelScope.launch {
-            if (!withContext(Dispatchers.IO) { history.due() }) return@launch
-            runCatching { backupNow() }
+            try {
+                if (withContext(Dispatchers.IO) { history.due() }) runCatching { backupNow() }
+            } finally {
+                backingUp = false
+            }
         }
     }
 

@@ -167,6 +167,10 @@ export async function importPdf(f, at, targetDoc, {
 				{ blobRef, newPage }
 			);
 			if (ocr) pg.ocrText = ocr;
+			// Fläche (bis 16 MB je Seite) und Seitendaten sofort freigeben: Safari begrenzt den Speicher
+			// aller Canvases, bei langen PDFs sammelten sie sich sonst bis zur nächsten Aufräumrunde.
+			c.width = c.height = 0;
+			p.cleanup?.();
 			targetDoc.pages.splice(at, 0, pg);
 			at++;
 		}

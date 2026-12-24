@@ -134,7 +134,8 @@ Jedes Modul exportiert ein großes Objekt (`export const HEFT = (() => { … ret
 | `lernzeit.js`, `telemetrie.js`, `lernmuster.js`, `fach.js` | Lernzeit, Statistik, Fächer-Erkennung |
 | `schulnoten.js`, `voice.js` | Noten, Sprache |
 | `experimente.js` | experimentelle Lernmodi (standardmäßig aus) |
-| `graph.js` + `graph-worker.js` | Wissensgraph (Knopf unten links; verdrahtet sich beim Import selbst an `#btnGraph`) |
+| `graph.js`, `graph-map.js` | Wissensgraph als Landkarte: Bedienung bzw. Zeichnen auf dem Canvas (Knopf unten links; verdrahtet sich beim Import selbst an `#btnGraph`). Anordnung und Lernstand: `core/impala-karte` |
+| `graph-analysis.js` + `graph-worker.js` | KI-Analyse der Karten zu Fächern, Themen und Unterthemen |
 
 ### Einstellungen
 | Datei | Aufgabe |

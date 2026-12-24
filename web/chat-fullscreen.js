@@ -39,6 +39,16 @@ const saveChat = (isSide, list, id) => list
 	? CHATS.persist(list, isSide ? "sideChatId" : "currentChatId", id)
 	: (isSide ? saveSideChat() : saveCurrentChat());
 const currentId = (isSide) => isSide ? S.sideChatId : S.currentChatId;
+// Eine geänderte Nachricht speichern. Ist die Liste zum Bearbeiten gekürzt, nur im gespeicherten Chat ersetzen:
+// Sonst schriebe sie die Kürzung fest, und alles nach der bearbeiteten Nachricht wäre weg.
+function saveMessage(isSide, list, id, msg) {
+	if (!editing.has(list)) { saveChat(isSide, list, id); return; }
+	const full = [...(CHATS.get(id)?.messages || [])];
+	const at = full.findIndex((m) => m.mid === msg.mid);
+	if (at < 0) return;
+	full[at] = msg;
+	saveChat(isSide, full, id);
+}
 const isActiveRun = (isSide, id = currentId(isSide)) => S.aiBusy
 	&& S.aiActiveChatType === (isSide ? "side" : "full") && S.aiActiveChatId === id;
 
@@ -88,8 +98,11 @@ STATE.onRemoteApplied((types) => {
 // Zum Bearbeiten gekürzte Listen: Erst das Absenden macht die Kürzung gültig. Vorher schrieb schon das Wechseln
 // des Chats den gekürzten Stand fest, und alles nach der bearbeiteten Nachricht war weg.
 const editing = new WeakSet();
-export function saveCurrentChat() { if (!editing.has(S.chat)) CHATS.persist(S.chat, "currentChatId"); }
-export function saveSideChat() { if (!editing.has(S.sideChat)) CHATS.persist(S.sideChat, "sideChatId"); }
+// Beim Umformulieren fehlt die alte Antwort in der Liste, bis die neue da ist: Auch das ist kein Stand zum Speichern.
+let refining = null;
+const savable = (list) => list !== refining && !editing.has(list);
+export function saveCurrentChat() { if (savable(S.chat)) CHATS.persist(S.chat, "currentChatId"); }
+export function saveSideChat() { if (savable(S.sideChat)) CHATS.persist(S.sideChat, "sideChatId"); }
 
 // Senden-Knopf ⇄ ⏹-Abbrechen spiegeln (app.js hält ihn beim Tippen über syncComposer aktuell)
 function updateSubmitButtons() {
@@ -135,6 +148,7 @@ export async function refineMessage(mid, mode) {
 	history.push({ role: "assistant", content: msg.content || "" });
 
 	// Alte Antwort verschwindet sofort; die neue wächst wie eine ganz normale Antwort.
+	refining = list;
 	list.splice(idx, 1);
 	setBusy(isSide, true, runId);
 
@@ -157,8 +171,10 @@ export async function refineMessage(mid, mode) {
 	// In dieselbe Sitzung einsetzen, auch wenn inzwischen ein anderer Chat sichtbar ist.
 	// Alle Felder der Originalnachricht bleiben erhalten (Karten, Undo, Anhänge, mid).
 	const target = list;
-	target.splice(Math.min(idx, target.length), 0, { ...msg, content, reasoning: refined ? (reasoning.trim() || null) : msg.reasoning, reasoningExpanded: false });
-	saveChat(isSide, target, runId);
+	const next = { ...msg, content, reasoning: refined ? (reasoning.trim() || null) : msg.reasoning, reasoningExpanded: false };
+	target.splice(Math.min(idx, target.length), 0, next);
+	refining = null;
+	saveMessage(isSide, target, runId, next);
 	repaint();
 }
 
@@ -172,7 +188,7 @@ export async function sendChatMessage(text, type) {
 	const idKey = isSide ? "sideChatId" : "currentChatId";
 	if (!S[idKey]) S[idKey] = U.uid();
 	const runId = S[idKey], target = listOf(isSide);
-	if (editing.delete(target)) AI.forgetSession(kind, runId);
+	if (editing.delete(target)) AI.forgetSession(runId);
 
 	setBusy(isSide, true, runId);
 	try {
@@ -231,10 +247,12 @@ export function handleDiffCardToggle(t) {
 	if (hit) RENDER.openChangePreview(hit.msg);
 }
 
+const undoing = new Set(); // mid der Änderungen, die gerade zurückgenommen werden
 export async function handleUndo(t) {
 	const hit = find(t.dataset.undo);
-	if (!hit || hit.msg.undone) return;
-	const m = hit.msg;
+	if (!hit || hit.msg.undone || undoing.has(hit.msg.mid)) return;
+	const m = hit.msg, id = currentId(hit.isSide);
+	undoing.add(m.mid);
 	try {
 		if (m.undo) await AI.undo(m.undo);
 		else if (m.created) await STATE.dispatch("pageDelete", { id: m.pageId });
@@ -243,9 +261,12 @@ export async function handleUndo(t) {
 		// FIX: schlug das Zurücksetzen fehl, galt die Änderung trotzdem als rückgängig.
 		U.toast("Rückgängig machen fehlgeschlagen: " + (e?.message || e), "error");
 		return;
+	} finally {
+		undoing.delete(m.mid);
 	}
 	m.undone = true;
-	saveChat(hit.isSide);
+	// In denselben Chat speichern, auch wenn inzwischen ein anderer offen ist.
+	saveMessage(hit.isSide, hit.list, id, m);
 	repaint();
 }
 
@@ -469,6 +490,14 @@ const readDataUrl = (file) => new Promise((res, rej) => {
 	r.readAsDataURL(file);
 });
 
+// Große Fotos wie in den nativen Apps auf 1600 px verkleinern: Das Bild liegt im Chat, geht durch den Sync
+// und an die KI; ein Kamerafoto in voller Größe lehnen viele Modelle ab.
+async function readChatImage(file) {
+	if (file.size <= 400 * 1024) return readDataUrl(file);
+	const { fileToImageData } = await import("./heft-import.js");
+	return (await fileToImageData(file, 1600, "image/jpeg", 0.85)).src;
+}
+
 // FIX: Menü unsichtbar vermessen und je nach Platz über/unter dem Knopf platzieren.
 export function handleAttachMenuToggle(t) {
 	const m = U.el("attachMenu");
@@ -485,6 +514,8 @@ export async function handleFilePdfChange(e) {
 		// PDFs sind reine Chat-Anhänge: Text wird lokal extrahiert und erst mit der
 		// nächsten Nachricht übergeben. Es entsteht keine Seite und kein Verlaufseintrag.
 		const out = await PDFS.extractText(await U.readAsBuffer(file));
+		// Gescannte Seiten haben keinen Text: Die KI bekäme ein leeres PDF und riete den Inhalt.
+		if (!out.text.replace(/\[Seite \d+\]/g, "").trim()) throw new Error("Es enthält keinen Text (nur Bilder).");
 		setAttachment("pendingPdf", { name: file.name, content: out.text, size: file.size, pages: out.numPages }, S.attachTarget || "side");
 	} catch (err) {
 		U.toast("PDF konnte nicht gelesen werden: " + (err?.message || err), "error");
@@ -496,7 +527,7 @@ export async function handleFileImgChange(e) {
 	e.target.value = "";
 	if (!file) return;
 	try {
-		setAttachment("pendingImage", await readDataUrl(file), S.attachTarget || "side");
+		setAttachment("pendingImage", await readChatImage(file), S.attachTarget || "side");
 	} catch (err) {
 		U.toast("Bild konnte nicht gelesen werden: " + (err?.message || err), "error");
 	}
@@ -512,7 +543,7 @@ export function handlePaste(e) {
 		const file = imgItem.getAsFile();
 		if (!file) return;
 		e.preventDefault();
-		readDataUrl(file)
+		readChatImage(file)
 			.then((data) => setAttachment("pendingImage", data, target))
 			.catch((err) => U.toast("Bild konnte nicht gelesen werden: " + (err?.message || err), "error"));
 		return;

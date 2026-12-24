@@ -29,7 +29,7 @@
 		{ "id": "shell.tastatur-navigation", "bereich": "shell", "titel": "Escape-Kaskade, Palette mit ↑ ↓ Enter, Strg/⌘+K", "pwa": ["shortcuts.js"], "android": "🟡", "ios": "🟡" },
 		{ "id": "shell.palette-gruppen", "bereich": "shell", "titel": "Befehlspalette: Präfix „Archiv · “, Gruppe „Chats“", "android": "prüfen", "ios": "🟡 Präfix fehlt" },
 		{ "id": "shell.palette-einstellungen", "bereich": "shell", "titel": "Befehlspalette: Gruppe „Einstellungen“ springt direkt zur gefundenen Einstellung; „Helles/Dunkles Design“ legt den Modus fest (auch bei „System folgen“)", "pwa": ["settingItems", "setTheme"], "android": "prüfen", "ios": "prüfen" },
-		{ "id": "shell.wissensgraph", "bereich": "shell", "titel": "Wissensgraph: Modi, Suche, Analyse", "pwa": ["graph.js"], "ios": "🟡 nur Erkunden" },
+		{ "id": "shell.wissensgraph", "bereich": "shell", "titel": "Wissensgraph als Landkarte: Themen mit Lernstand, Seiten mit Erwähnungen, Suche, Bearbeiten, KI-Analyse (Anordnung im Kern: impala_karte)", "pwa": ["graph.js", "graph-map.js"] },
 		{ "id": "shell.perf-hinweis", "bereich": "shell", "titel": "Performance-Hinweis „Einschalten“", "pwa": ["perf-hint.js"], "android": "❌", "ios": "❌" },
 		{ "id": "shell.heft-vollbild", "bereich": "shell", "titel": "Heft-Vollbild blendet Seitenleiste und Tabs aus", "android": "🟡 nur KI-Knopf", "ios": "prüfen" },
 
@@ -94,7 +94,7 @@
 		{ "id": "lernen.tagesuhr", "bereich": "lernen", "titel": "Startseite: aufklappbare Lernzeit-Karte mit Tagesuhr (Stunden, Fächer) und 8-Wochen-Landschaft als Tagesauswahl", "pwa": ["home-lernzeit.js"], "android": "❌", "ios": "❌" },
 		{ "id": "lernen.lernanalyse", "bereich": "lernen", "titel": "Lernanalyse (Statistik-Tab, Startseite), Wochenziel-Prognose", "pwa": ["lernanalyse.js"], "ios": "❌" },
 		{ "id": "lernen.experimente", "bereich": "lernen", "titel": "Beta-Lernfunktionen / Experimente (Hinweise, Quiz, Variation, Fehler-Detektor, Pre-Testing, Wissenslücken)", "pwa": ["experimente.js"], "android": "❌ Platzhalter", "ios": "❌ teilweise" },
-		{ "id": "lernen.pausen-erinnerung", "bereich": "lernen", "titel": "Pausen-Erinnerung (Logik)", "pwa": ["setBreakReminder"], "android": "prüfen", "ios": "🟡 nur Schalter" },
+		{ "id": "lernen.pausen-erinnerung", "bereich": "lernen", "titel": "Pausen-Erinnerung (Logik)", "pwa": ["setBreakReminder"] },
 		{ "id": "lernen.faecher", "bereich": "lernen", "titel": "Fächer: Liste in den Einstellungen, „+ Fach“-Chips", "pwa": ["fach.js"], "android": "❌", "ios": "🟡 Zuordnung da" },
 		{ "id": "lernen.schulnoten", "bereich": "lernen", "titel": "Schulnoten", "pwa": ["schulnoten.js"], "android": "❌", "ios": "❌ (Kern-API vorhanden)" },
 		{ "id": "lernen.controller", "bereich": "lernen", "titel": "Controller/Gamepad-Lernen", "pwa": ["controller.js"], "android": "❌ Platzhalter", "ios": "❌" },

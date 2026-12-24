@@ -53,7 +53,7 @@ suspend fun readAttachment(context: Context, uri: Uri): ChatAttachment? = withCo
         when {
             mime.startsWith("image/") -> imageAttachment(name, bytes)
             mime == "application/pdf" || name.endsWith(".pdf", true) -> pdfAttachment(context, name, bytes)
-            else -> ChatAttachment.TextFile(name, bytes.decodeToString())
+            else -> ChatAttachment.TextFile(name, bytes.decodeToString().take(MAX_CHARS))
         }
     }.getOrNull()
 }
@@ -94,7 +94,7 @@ fun restoredAttachment(m: ChatMessage): ChatAttachment? = runCatching {
 
 /** PDF-Text lokal herauslesen (PWA: pdf.js); der Text geht als PDF-Kontext mit. */
 @SuppressLint("NewApi")
-private fun pdfAttachment(context: Context, name: String, bytes: ByteArray): ChatAttachment.Pdf {
+private fun pdfAttachment(context: Context, name: String, bytes: ByteArray): ChatAttachment.Pdf? {
     val file = File.createTempFile("chat", ".pdf", context.cacheDir).apply { writeBytes(bytes) }
     try {
         val fd = android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
@@ -108,7 +108,9 @@ private fun pdfAttachment(context: Context, name: String, bytes: ByteArray): Cha
                     }
                 }
             }
-            return ChatAttachment.Pdf(name, text.toString().trim(), pdf.pageCount)
+            // Ohne Text (Scan, älteres Android) bekäme die KI ein leeres PDF und riete den Inhalt.
+            if (text.isBlank()) return null
+            return ChatAttachment.Pdf(name, text.toString().trim().take(MAX_CHARS), pdf.pageCount)
         }
     } finally {
         file.delete()
@@ -134,3 +136,6 @@ suspend fun heftPageAttachment(store: ImpalaStore, pageId: String, index: Int, i
 }
 
 private const val MAX_SIDE = 1600
+
+/** Höchstens so viele Zeichen aus Text und PDF (wie auf dem iPad): Der Inhalt liegt im Chat und geht durch den Sync. */
+private const val MAX_CHARS = 120_000

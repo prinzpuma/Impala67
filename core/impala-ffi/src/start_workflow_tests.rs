@@ -181,8 +181,12 @@ fn export_import_und_kompaktierung_ueberleben_neustart() {
 
     {
         let b = ImpalaCore::open(db_b.path.clone()).unwrap();
+        // Der verbundene Sync erfährt vom Import, sonst lüde er ihn erst beim nächsten Anlass hoch.
+        let (tx, rx) = std::sync::mpsc::channel();
+        b.lock().connect_sink(1, Box::new(move |ev| drop(tx.send(ev))));
         let summary = b.import_json(export.clone()).unwrap();
         assert!(summary.added > 0);
+        assert!(rx.try_iter().count() > 0);
         assert_eq!(summary.malformed, 0);
         assert_eq!(summary.bad_blobs, 0);
         // Zweiter Import desselben Exports ist vollständig idempotent.

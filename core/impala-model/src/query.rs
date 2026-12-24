@@ -96,8 +96,18 @@ impl State {
         self.pages.values().filter(|p| p.parent().unwrap_or("") == id).collect()
     }
 
+    /// Elternseite, unter der die Seite im Baum steht. `None`: Wurzel – auch, wenn die Elternseite
+    /// fehlt, im Papierkorb oder in einem anderen Arbeitsbereich liegt (Unterseite einzeln
+    /// wiederhergestellt, offline unter einer gelöschten Seite angelegt). Sonst stünde sie nirgends.
+    pub fn tree_parent<'a>(&'a self, page: &'a Page) -> Option<&'a str> {
+        page.parent().filter(|id| {
+            self.pages.get(id).is_some_and(|p| !p.is_trashed() && p.workspace() == page.workspace())
+        })
+    }
+
     /// Sichtbare Unterseiten in Sidebar-Reihenfolge (`childrenOf`). `workspace`: ausdrücklich
-    /// gewählter Workspace; sonst der der Elternseite, sonst `current_workspace`.
+    /// gewählter Workspace; sonst der der Elternseite, sonst `current_workspace`. Ohne `id` auch die
+    /// Seiten, deren Elternseite nicht im Baum steht ([`State::tree_parent`]).
     pub fn children_of(
         &self,
         id: Option<&str>,
@@ -109,8 +119,8 @@ impl State {
         let mut kids: Vec<&Page> = self
             .pages
             .values()
-            .filter(|p| p.parent().unwrap_or("") == id.unwrap_or(""))
             .filter(|p| !p.is_trashed() && !p.is_archived() && p.workspace() == ws)
+            .filter(|p| self.tree_parent(p) == id)
             .collect();
         sort_by_sidebar(&mut kids);
         kids
@@ -138,7 +148,7 @@ impl State {
     pub fn sidebar_children(&self) -> HashMap<(&str, &str), Vec<&Page>> {
         let mut index: HashMap<(&str, &str), Vec<&Page>> = HashMap::new();
         for p in self.pages.values().filter(|p| !p.is_trashed() && !p.is_archived()) {
-            index.entry((p.parent().unwrap_or(""), p.workspace())).or_default().push(p);
+            index.entry((self.tree_parent(p).unwrap_or(""), p.workspace())).or_default().push(p);
         }
         for kids in index.values_mut() {
             sort_by_sidebar(kids);
@@ -340,6 +350,11 @@ impl State {
     /// Einzeln archivierte Karten, deren Stapel nicht archiviert ist.
     pub fn orphan_archived_cards(&self) -> Vec<&Card> {
         self.archived_cards().into_iter().filter(|c| !self.is_deck_archived(c.deck_name())).collect()
+    }
+
+    /// Zahl der Karten im Papierkorb in einem Stapel-Teilbaum.
+    pub fn trashed_cards_in_deck_tree(&self, root: &str) -> u64 {
+        self.cards.values().filter(|c| c.is_trashed() && deck_in_tree(c.deck_name(), root)).count() as u64
     }
 
     /// Karten im Papierkorb, die nicht schon über einen gelöschten Stapel abgedeckt sind.

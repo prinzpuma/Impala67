@@ -496,10 +496,14 @@ private struct SourceRow: View {
         }
     }
 
+    /// Wie `cleanBase` in settings.js: Oft wird der ganze Endpunkt-Pfad eingefügt; mit ihm schlug jede Anfrage fehl.
     private func cleanBase(_ s: String) -> String {
         var b = s.trimmingCharacters(in: .whitespacesAndNewlines)
         while b.hasSuffix("/") { b.removeLast() }
-        return b
+        return b.replacingOccurrences(
+            of: "/(chat/completions|completions|responses|models|embeddings)$", with: "",
+            options: [.regularExpression, .caseInsensitive]
+        )
     }
 }
 

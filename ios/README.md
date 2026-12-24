@@ -30,7 +30,7 @@ ios/
    ├─ Shell/      Seitenleiste, Seitenbaum, Tab-Leiste, Suche, Papierkorb, PageOps
    ├─ Library/    Bibliothek (Notion, GoodNotes-Regal, Archiv), PDFKit-Ansicht
    ├─ Home/       Startseite, Lernzeit, Tagesartikel
-   ├─ Graph/      Wissensgraph
+   ├─ Graph/      Wissensgraph als Landkarte (gleiche Maße wie web/graph-map.js)
    ├─ Notes/      Notiz-Editor (NoteModel, BlockOps, InlineMarkdown, RichView), MarkdownView
    ├─ Cards/      Karteikarten: Stapelbaum, Übersicht, Lernen, Editor, Statistik, Import/Export
    ├─ Chat/       KI-Chat (ChatModel = Rückrufe des Rust-Assistenten), Panel, Liste

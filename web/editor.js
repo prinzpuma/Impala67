@@ -96,7 +96,7 @@ export const EDITOR = (() => {
 	let crossSelJust = false; // Klick direkt nach Cross-Block-Drag darf die Auswahl nicht löschen
 	let composing = false; // IME aktiv → keine Live-Transformationen
 	let compositionEndAt = -Infinity;
-	let selRange = null; // Blockauswahl { from, to } (Indizes in blocks)
+	let selRange = null; // Blockauswahl { from, to } (Indizes in blocks) samt IDs { first, last }
 	let selAnchor = null;
 	let ctrlAArmed = false; // zweistufiges Strg+A wie in Notion
 	let lastColor = "bg:yellow"; // Strg+Shift+H = letzte Farbe erneut
@@ -119,7 +119,7 @@ export const EDITOR = (() => {
 	let morphTpl = null;
 	let scratchDiv = null;
 
-	const ownPending = new Map(); // pageId → Zahl eigener, noch nicht angewandter pageUpdate-Dispatches
+	const ownPending = new Map(); // pageId → { n: Zahl eigener, noch nicht angewandter pageUpdate-Dispatches, content: jüngster Stand }
 	const sessions = new Map(); // pageId → EditSession, zuletzt geöffnete am Ende
 	// mount() läuft für denselben Host mehrfach. Doppelte Listener erzeugten doppelte Mutationen
 	// und eine History, die scheinbar zufällig Schritte überspringt.
@@ -436,17 +436,19 @@ export const EDITOR = (() => {
 			report(true);
 			const content = PERF_PROFILER.measure("editor.serialize", () => session.serialize(), { blocks: blocks.length }, 15);
 			lastSaved = content;
-			if (content === pg.content) return;
 			const pid = pageId;
-			ownPending.set(pid, (ownPending.get(pid) || 0) + 1);
+			const pending = ownPending.get(pid);
+			// Läuft noch ein Speichern, zählt dessen Stand: Eine eben zurückgenommene Änderung gälte sonst als
+			// „nichts zu tun“, und der ältere Stand bliebe gespeichert.
+			if (content === (pending ? pending.content : pg.content)) return;
+			ownPending.set(pid, { n: (pending?.n || 0) + 1, content });
 			STATE.dispatch("pageUpdate", { id: pid, patch: { content }, viaEditor: true }).then(() => { saveFails = 0; }, () => {
 				// Die Meldung zeigt dispatch. Hier begrenzt nachholen, sonst fehlte der Text bis zum nächsten Tippen.
 				if (pageId !== pid || ++saveFails > 3 || saveTimer) return;
 				saveTimer = setTimeout(() => { saveTimer = 0; run(); }, 3000 * saveFails);
 			}).finally(() => {
-				const n = (ownPending.get(pid) || 1) - 1;
-				if (n) ownPending.set(pid, n);
-				else ownPending.delete(pid);
+				const p = ownPending.get(pid);
+				if (p && --p.n <= 0) ownPending.delete(pid);
 			});
 			RAG.queuePage(pid);
 		};
@@ -583,6 +585,7 @@ export const EDITOR = (() => {
 		parts.push(["tail", '<div class="blk-tail" data-key="tail" data-btail="1"></div>']);
 		patchBlocks(parts);
 		hydrate();
+		followSelection();
 		applySelectionClasses();
 		finish();
 	}
@@ -715,13 +718,30 @@ export const EDITOR = (() => {
 
 	function selectBlocks(from, to) {
 		if (from < 0 || to < 0 || !blocks.length) { clearSelection(); return; }
-		selRange = { from: Math.min(from, to), to: Math.max(from, to) };
+		const lo = Math.min(from, to), hi = Math.max(from, to);
+		selRange = { from: lo, to: hi, first: blocks[lo]?.id, last: blocks[hi]?.id };
 		if (selAnchor == null) selAnchor = from;
 		window.getSelection()?.removeAllRanges();
 		applySelectionClasses();
 		const erster = blocks[selRange.from];
 		const el = erster && host?.querySelector(`.blk[data-blk="${erster.id}"]`);
 		if (el) scrollRectIntoView(el.getBoundingClientRect(), 8);
+	}
+
+	// Kommen über der Auswahl Blöcke dazu oder fallen weg (Sync, Blockmenü, Ziehen), wandert sie mit ihren
+	// Blöcken mit. Mit den alten Indizes träfe Entf sonst fremde Blöcke.
+	function followSelection() {
+		if (!selRange) return;
+		const from = blocks.findIndex((b) => b.id === selRange.first);
+		const to = blocks.findIndex((b) => b.id === selRange.last);
+		if (from < 0 || to - from !== selRange.to - selRange.from) {
+			selRange = null;
+			selAnchor = null;
+			return;
+		}
+		selAnchor += from - selRange.from;
+		selRange.from = from;
+		selRange.to = to;
 	}
 
 	function clearSelection() {
@@ -1650,7 +1670,9 @@ export const EDITOR = (() => {
 				saveFails = 0;
 				settleTyping();
 			}
-			const content = pg.content || "";
+			// Zurück auf der Seite, während ihr letztes Speichern noch läuft: mit dessen Stand weiterarbeiten.
+			// S.pages hält noch den davor; das nächste Tippen hätte die letzten Eingaben überschrieben.
+			const content = (pageChanged ? ownPending.get(pid)?.content : null) ?? (pg.content || "");
 			const foreign = !pageChanged && content !== lastSaved;
 			const busy = performance.now() - typedAt < TYPING_PAUSE || ownPending.has(pid) || saveFails > 0;
 			const externallyChanged = foreign && !busy;

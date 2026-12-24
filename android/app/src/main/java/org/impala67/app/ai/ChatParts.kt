@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontStyle
@@ -76,7 +77,7 @@ fun UserBubble(m: ChatMessage, enabled: Boolean, onEdit: () -> Unit) {
             Modifier.clip(RoundedCornerShape(Radius.lg)).background(c.bubble).padding(horizontal = Space.s3, vertical = Space.s2),
             verticalArrangement = Arrangement.spacedBy(Space.s1),
         ) {
-            m.image?.let { url -> DataUrlImage(url, Modifier.heightIn(max = 180.dp).clip(RoundedCornerShape(Radius.sm))) }
+            m.image?.let { url -> DataUrlImage(url, Modifier.heightIn(max = IMAGE_HEIGHT).clip(RoundedCornerShape(Radius.sm))) }
             file?.let { f ->
                 val pdf = extra.has("pdfFile")
                 Text((if (pdf) "PDF · " else "Datei · ") + f.optString("name"), color = c.text2, fontSize = TextSize.xs, fontWeight = FontWeight.Medium)
@@ -122,13 +123,23 @@ private fun SmallAction(icon: Int, label: String, enabled: Boolean = true, onCli
     ) { Icon(painterResource(icon), label, Modifier.size(15.dp), tint = Impala.colors.text2.copy(alpha = 0.6f)) }
 }
 
+/** Höhe eines Bildes im Verlauf. */
+private val IMAGE_HEIGHT = 180.dp
+
 /** Bild aus einer Data-URL (Anhänge). */
 @Composable
 fun DataUrlImage(url: String, modifier: Modifier = Modifier) {
+    val maxHeightPx = with(LocalDensity.current) { IMAGE_HEIGHT.roundToPx() }
     val bmp = remember(url) {
         runCatching {
             val bytes = Base64.decode(url.substringAfter(","), Base64.DEFAULT)
-            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+            // Nur so groß wie angezeigt: Ein volles 1600-px-Bild je Nachricht ließ das Blättern im Verlauf stocken.
+            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)
+            o.inSampleSize = 1
+            while (o.outHeight / (o.inSampleSize * 2) >= maxHeightPx) o.inSampleSize *= 2
+            o.inJustDecodeBounds = false
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, o)?.asImageBitmap()
         }.getOrNull()
     }
     bmp?.let { Image(it, null, modifier) }

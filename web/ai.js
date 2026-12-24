@@ -270,7 +270,13 @@ export const AI = (() => {
 
 	// Ein Kern-Lauf, der mit ⏹ abgebrochen werden kann.
 	async function withRun(task) {
-		const run = new CORE.AiRun(http);
+		// ⏹ während einer Wartezeit zwischen zwei Versuchen: keine neue Anfrage mehr beginnen.
+		const aborts = abortCount;
+		const guarded = (send) => async (req) => {
+			if (abortCount !== aborts) throw new DOMException("The run was aborted.", "AbortError");
+			return send(req);
+		};
+		const run = new CORE.AiRun({ send: guarded(http.send), open: guarded(http.open) });
 		activeRuns.add(run);
 		try { return await task(run); } finally { activeRuns.delete(run); run.free(); }
 	}
@@ -480,7 +486,7 @@ export const AI = (() => {
 		const chatCfg = type === "side" ? CHAT_CONFIG.side : CHAT_CONFIG.main;
 		const target = runContext?.target || S[chatCfg.listKey];
 		const runId = runContext?.id || S[chatCfg.idKey];
-		const sessionKey = runId ? `${type}:${runId}` : "";
+		const sessionKey = String(runId || "");
 		const finishRun = PERF_PROFILER.start("ai.agent", { provider: current.providerId, model: current.model, anomalyThresholdMs: 45000 }, 0);
 
 		let steps = 0;
@@ -634,7 +640,7 @@ export const AI = (() => {
 	}
 
 	// Der Chat wurde gekürzt (Nachricht bearbeitet): Die Zusammenfassung kennt noch die alten Nachrichten.
-	const forgetSession = (type, runId) => chatSessions.delete(`${type}:${runId}`);
+	const forgetSession = (runId) => chatSessions.delete(String(runId));
 
 	function abortActive() {
 		abortCount++;

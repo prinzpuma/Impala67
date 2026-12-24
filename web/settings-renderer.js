@@ -250,11 +250,18 @@ function renderGeneral() {
 	return UI.page("general", UI.group("Start", start) + UI.group("Notizen", notes));
 }
 
-// Erkannte Fächer der aktiven Notizen als Vorschläge zum Antippen (settings.js hängt sie an)
-function topicSuggestions() {
+// Erkannte Fächer der aktiven Notizen als Vorschläge zum Antippen (settings.js hängt sie an);
+// die Seite steht sofort, die Vorschläge folgen.
+const topicSuggestions = () => '<div id="homeTopicChips" class="settings-chips" hidden></div>';
+
+export async function hydrateTopicSuggestions() {
+	const box = document.getElementById("homeTopicChips");
+	if (!box) return;
 	const own = String(S.settings.homeArticleTopics || "").toLowerCase().split(/[,;\n]/).map((t) => t.trim());
-	const subjects = FACH.subjectsOf(STATE.activePages()).filter((s) => !own.includes(s.toLowerCase())).slice(0, 8);
-	return subjects.length ? '<div class="settings-chips">' + subjects.map((s) => '<button type="button" class="chip" data-topicadd="' + e(s) + '">' + icon("plus") + e(s) + "</button>").join("") + "</div>" : "";
+	const subjects = await FACH.subjectsOf(STATE.activePages(), { skip: own });
+	if (!box.isConnected || !subjects.length) return;
+	box.innerHTML = subjects.map((s) => '<button type="button" class="chip" data-topicadd="' + e(s) + '">' + icon("plus") + e(s) + "</button>").join("");
+	box.hidden = false;
 }
 
 // ---------- Lernen ----------

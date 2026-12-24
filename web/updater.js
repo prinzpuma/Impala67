@@ -280,9 +280,10 @@ window.applyPwaUpdate = () => window.installAppUpdate();
 
 let watcherStarted = false;
 let updateBannerEl = null;
+let dismissedVersion = ""; // mit ✕ weggeklickt: erst eine neuere Version oder der nächste Start meldet sich wieder
 
 function showUpdateNotification(latest, retry = false) {
-	if (updateBannerEl || document.getElementById("updateNotificationBanner")) return;
+	if (latest === dismissedVersion || updateBannerEl || document.getElementById("updateNotificationBanner")) return;
 	const wrap = document.createElement("div");
 	wrap.id = "updateNotificationBanner";
 	wrap.className = "toast success";
@@ -311,6 +312,7 @@ function showUpdateNotification(latest, retry = false) {
 		wrap.classList.add("hide");
 		setTimeout(() => wrap.remove(), 350);
 		updateBannerEl = null;
+		dismissedVersion = latest;
 	});
 
 	wrap.append(msg, btn, closeBtn);

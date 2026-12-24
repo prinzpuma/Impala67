@@ -426,7 +426,8 @@ impl Tools<'_> {
 
     pub(crate) fn update_flashcard(&mut self, a: &Value) -> Res {
         let deck = arg(a, "deck");
-        let Some(id) = self.find_card(&arg(a, "front"), Some(&deck).filter(|d| !d.is_empty()).map(String::as_str))
+        let deck = if deck.trim().is_empty() { None } else { Some(self.resolve_deck(&deck)?) };
+        let Some(id) = self.find_card(&arg(a, "front"), deck.as_deref())
         else {
             return fail(format!("Karte nicht gefunden: {}", arg(a, "front")));
         };
@@ -512,7 +513,7 @@ impl Tools<'_> {
         if deck_in_tree(&to, &from) {
             return fail("Der neue Name liegt innerhalb des Stapels selbst — das ergäbe einen Zyklus.");
         }
-        self.free_deck_slot(&to)?;
+        self.check_deck_slot(&to)?;
         let n = self.cards_of_deck(&from);
         self.ev("deckRename", json!({ "from": from, "to": to }))?;
         Ok(
@@ -537,7 +538,7 @@ impl Tools<'_> {
         if to == from {
             return Ok(json!({ "ok": true, "deck": from, "note": "Der Stapel liegt bereits dort." }));
         }
-        self.free_deck_slot(&to).map_err(|e| format!("Am Zielort: {e}"))?;
+        self.check_deck_slot(&to).map_err(|e| format!("Am Zielort: {e}"))?;
         self.ev("deckMove", json!({ "from": from, "target": target }))?;
         Ok(json!({ "ok": true, "from": from, "to": to }))
     }

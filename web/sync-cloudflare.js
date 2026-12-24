@@ -57,6 +57,8 @@ const toBytes = async (raw) => {
 	return raw ? new Uint8Array(raw) : null;
 };
 
+const LIVE = "Live verbunden";
+
 export const CLOUDFLARE_SYNC = (() => {
 	let socket = null, socketHeard = false, reconnectTimer = 0, retryTimer = 0, pingTimer = 0, localTimer = 0;
 	let reconnectAttempts = 0, retryAttempts = 0, core = null, socketAuthenticated = false, initialized = false;
@@ -189,7 +191,7 @@ export const CLOUDFLARE_SYNC = (() => {
 			state.progress = null; state.lastError = null;
 			clearTimeout(retryTimer); retryTimer = 0; retryAttempts = 0;
 			// Nach „Trennen“ oder neuem Schlüssel gehört ein auslaufender Durchgang nicht mehr zur Anzeige.
-			if (core === current) setStatus("connected", socketAuthenticated ? "Live verbunden" : "Synchronisiert", "Aktueller Stand synchronisiert");
+			if (core === current) setStatus("connected", socketAuthenticated ? LIVE : "Synchronisiert", "Aktueller Stand synchronisiert");
 			finishProfile({ received: report.received, uploaded: report.uploaded, uploadAcknowledged: report.uploaded && report.confirmed });
 			// Erst nach dem Upload verdichten: überholte Schnappschüsse sind dann sicher entbehrlich.
 			// Verdichten löscht Events → gespeicherter Start-Checkpoint passt nicht mehr (Voll-Replay beim nächsten Start).
@@ -301,8 +303,18 @@ export const CLOUDFLARE_SYNC = (() => {
 		try { old?.close(); } catch {}
 	}
 
+	// Verbindung weg: nicht weiter „Live verbunden“ zeigen, während nichts ankommt (wie die nativen Apps).
+	// Laufende Durchgänge und Fehler behalten ihre Meldung, ebenso „Synchronisiert“ ohne WebSocket.
+	const showOffline = () => setStatus("connecting", "Offline · wartet", "Der Sync läuft weiter, sobald das Gerät wieder online ist.");
+	const showWaiting = () => {
+		if (!core || !["connected", "connecting"].includes(state.status)) return;
+		if (isOffline()) showOffline();
+		else if (state.label === LIVE) setStatus("connecting", "Verbindung wird aufgebaut…");
+	};
+
 	function scheduleReconnect() {
 		clearTimeout(reconnectTimer);
+		showWaiting();
 		if (!state.url || !core || isOffline()) return;
 		reconnectTimer = setTimeout(connectWebSocket, CORE.reconnectDelayMs(++reconnectAttempts));
 	}
@@ -314,7 +326,7 @@ export const CLOUDFLARE_SYNC = (() => {
 		refreshState();
 		if (type === "authenticated") {
 			socketAuthenticated = true; reconnectAttempts = 0;
-			setStatus("connected", "Live verbunden", "Echtzeit-Synchronisierung aktiv");
+			setStatus("connected", LIVE, "Echtzeit-Synchronisierung aktiv");
 			clearInterval(pingTimer);
 			pingTimer = setInterval(() => {
 				if (socket !== ws || ws.readyState !== WebSocket.OPEN) return;
@@ -414,7 +426,7 @@ export const CLOUDFLARE_SYNC = (() => {
 			if (generation !== configureGeneration) return false;
 			// Eingerichtet, nur ohne Netz: kein Einrichtungsfehler. „online“ bzw. der schon geplante neue
 			// Versuch (scheduleHttpRetry, eigene Meldung) macht weiter.
-			if (core && isOffline()) { setStatus("connecting", "Offline · wartet", "Der Sync läuft weiter, sobald das Gerät wieder online ist."); return false; }
+			if (core && isOffline()) { showOffline(); return false; }
 			if (core && retryTimer) return false;
 			const e = readable(error); state.lastError = e.message; setStatus("error", "Einrichtungsfehler", e.message); return false;
 		}
@@ -449,7 +461,7 @@ export const CLOUDFLARE_SYNC = (() => {
 	}
 
 	// Cloud-Kompaktierung im Kern (abgleichen, Generationsschnitt, Neuaufbau).
-	const compactCloud = (bypassCooldown = false) => exclusive((c) => c.compactCloud(!!bypassCooldown));
+	const compactCloud = () => exclusive((c) => c.compactCloud());
 
 	// Nur Events, die tatsächlich hochgeladen werden, brauchen einen Sync-Lauf. Reine UI-Events
 	// (Tab-Wechsel, Ordner auf/zu) lösten sonst jedes Mal einen Netz-Abgleich aus.
@@ -459,7 +471,7 @@ export const CLOUDFLARE_SYNC = (() => {
 		if (initialized || SANDBOX.on) return;
 		initialized = true;
 		if (typeof window !== "undefined") {
-			window.addEventListener("offline", () => { closeSocket(); clearTimeout(localTimer); clearTimeout(reconnectTimer); });
+			window.addEventListener("offline", () => { closeSocket(); clearTimeout(localTimer); clearTimeout(reconnectTimer); showWaiting(); });
 			window.addEventListener("online", () => { clearTimeout(retryTimer); retryTimer = 0; connectWebSocket(); requestSync().catch(() => {}); });
 			window.addEventListener("visibilitychange", () => {
 				if (document.hidden) {

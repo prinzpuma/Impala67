@@ -181,10 +181,12 @@ final class NoteModel {
     private func scheduleSave() {
         guard !readOnly else { return }
         saveTask?.cancel()
-        saveTask = Task { [weak self] in
+        // Hält das Modell bis zum Speichern: Kommt ein Bild erst nach dem Verlassen der Seite an oder schlug das
+        // Speichern dabei fehl, ginge die Änderung sonst mit dem Modell verloren.
+        saveTask = Task {
             try? await Task.sleep(for: .milliseconds(450))
             guard !Task.isCancelled else { return }
-            self?.flush(wait: false)
+            flush(wait: false)
         }
     }
 
@@ -219,8 +221,7 @@ final class NoteModel {
         let save = { attempt("updatePage", { try core.updatePage(id: pageId, title: newTitle, content: md) }) != nil }
         // Nicht geschrieben: wieder als ungespeichert markieren (sonst hielte `applyRemote` den alten
         // Kern-Stand für fremd und überschriebe die Eingabe) und begrenzt erneut versuchen.
-        let failed = { [weak self] in
-            guard let self else { return }
+        let failed = { [self] in
             if let md, savedMarkdown == md { savedMarkdown = oldMarkdown; dirtyContent = true }
             if let newTitle, savedTitle == newTitle { savedTitle = oldTitle; dirtyTitle = true }
             saveFailures += 1
@@ -234,9 +235,9 @@ final class NoteModel {
         pendingWrites += 1
         Self.writer.async {
             let ok = save()
-            DispatchQueue.main.async { [weak self] in
-                self?.pendingWrites -= 1
-                if ok { self?.saveFailures = 0 } else { failed() }
+            DispatchQueue.main.async { [self] in
+                pendingWrites -= 1
+                if ok { saveFailures = 0 } else { failed() }
             }
         }
     }
@@ -280,8 +281,11 @@ final class NoteModel {
     }
 
     private func updateHistoryFlags() {
-        canUndo = editSession?.peek(redo: false) != nil
-        canRedo = editSession?.peek(redo: true) != nil
+        // Nur bei echtem Wechsel setzen: Jedes Setzen zeichnet sonst je Tastendruck den Seitenkopf neu, der dabei
+        // Arbeitsbereiche und Elternseiten aus dem Kern liest.
+        let (undo, redo) = (editSession?.peek(redo: false) != nil, editSession?.peek(redo: true) != nil)
+        if canUndo != undo { canUndo = undo }
+        if canRedo != redo { canRedo = redo }
     }
 
     /// Tastendruck oder Menübefehl am Block `id` nach den Regeln des Kerns (core/impala-markdown/src/ops.rs,

@@ -107,11 +107,6 @@ fn plain_breaks(text: &str) -> String {
     pattern::replace_all(lines, '&', nbsp, " ").unwrap_or_else(|| lines.to_owned())
 }
 
-fn is_meta(s: &str) -> bool {
-    let t = strip_noise(s);
-    t.is_empty() || is_meta_text(t)
-}
-
 fn is_answer(s: &str) -> bool {
     let t = strip_noise(s);
     js::len16(t) >= 3 && !is_meta_text(t)
@@ -163,10 +158,15 @@ pub fn strip_leaked_reasoning(text: &str) -> Split {
     // Manche Backends liefern Umbrüche als `<br>`; nur dann für die Erkennung normalisieren.
     let analysis = plain_breaks(text);
     let parts = sentences(&analysis);
-    if parts.is_empty() || !is_meta(parts[0]) {
+    // Ein Anfang ohne eigene Aussage („1.“, „Okay!“) entscheidet nichts, erst der Satz danach. (Abweichung von JS:
+    // Dort verlor eine Antwort, die mit einer nummerierten Liste beginnt, ihr „1.“ an die Denk-Box.)
+    let first = parts.iter().map(|p| strip_noise(p)).find(|t| !t.is_empty());
+    if !first.is_some_and(is_meta_text) {
         return Split { content: text.to_owned(), reasoning: String::new() };
     }
-    let Some(answer_start) = (1..parts.len()).find(|&i| is_answer(parts[i])) else {
+    let answer = (1..parts.len()).find(|&i| is_answer(parts[i]));
+    // Beginnt die Antwort mit einer Liste, gehört die erste Nummer dazu.
+    let Some(answer_start) = answer.map(|i| if i > 1 && parts[i - 1] == "1." { i - 1 } else { i }) else {
         return Split { content: String::new(), reasoning: js::trim(&analysis).to_owned() };
     };
     // Schnittstelle im Originaltext suchen, damit die Formatierung der Antwort bleibt.
@@ -251,6 +251,11 @@ mod tests {
         let s = split_think("The user wants a list. Here it is:\n- eins", false);
         assert_eq!(s.reasoning, "The user wants a list.");
         assert_eq!(s.content, "Here it is:\n- eins");
+        let liste = split_think("1. Kraft\n2. Moment", false);
+        assert_eq!((liste.content.as_str(), liste.reasoning.as_str()), ("1. Kraft\n2. Moment", ""));
+        assert_eq!(split_think("Let me list them.\n1. Kraft\n2. Moment", false).content, "1. Kraft\n2. Moment");
+        assert_eq!(split_think("Okay! Die Karte ist angelegt.", false).content, "Okay! Die Karte ist angelegt.");
+        assert_eq!(split_think("Okay.", false).content, "Okay.");
         assert_eq!(sentences("a.B c"), vec!["a.", "B c"]);
         assert_eq!(sentences("Ende. \n\nNeu"), vec!["Ende.", "Neu"]);
     }

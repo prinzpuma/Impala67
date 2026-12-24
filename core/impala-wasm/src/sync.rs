@@ -272,11 +272,11 @@ impl SyncCore {
 
     /// Cloud-Kompaktierung: abgleichen, Generationsschnitt, Neuaufbau.
     #[wasm_bindgen(js_name = compactCloud)]
-    pub fn compact_cloud(&self, bypass_cooldown: bool) -> Promise {
+    pub fn compact_cloud(&self) -> Promise {
         let (cell, deferred) = (self.client.clone(), self.deferred.clone());
         future_to_promise(async move {
             let mut client = take(&cell)?;
-            let result = client.compact_cloud(bypass_cooldown).await;
+            let result = client.compact_cloud().await;
             give_back(&cell, &deferred, client).await;
             result
                 .map(|r| {

@@ -74,8 +74,10 @@ fn stapel_befehle_byte_gleich_und_geprueft() {
         ok(r#"deckReorder {"name":"Mathe","order":2000}"#)
     );
     assert_eq!(t(DeckCommand::Archive { name: name("Mathe") }), ok(r#"deckArchive {"name":"Mathe"}"#));
-    assert!(matches!(t(DeckCommand::Delete { name: name("Mathe") }), Err(Rule::Invalid(_))));
-    assert_eq!(t(DeckCommand::Delete { name: name("Bio") }), ok(r#"deckDelete {"name":"Bio"}"#));
+    assert!(matches!(purge_deck(&s, "Mathe"), Err(Rule::Invalid(_))));
+    assert_eq!(purge_deck(&s, "Bio"), Ok(vec![("deckDelete", json!({ "name": "Bio" }))]));
+    // Karte in einen Stapel im Papierkorb: nur der Stapel selbst kommt zurück.
+    assert_eq!(t(DeckCommand::Ensure { name: name("Bio") }), ok(r#"deckCreate {"name":"Bio"}"#));
     assert_eq!(clean_deck_name(" A :: B "), Ok(name("A::B")));
     assert!(clean_deck_name("A::").is_err());
     assert_eq!(deck_moved_name("Mathe::Analysis", Some("Bio")), "Bio::Analysis");

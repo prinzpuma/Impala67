@@ -418,7 +418,7 @@ fn foreign_generation_cut_rebuilds() {
     block_on(a.sync(false)).unwrap();
     block_on(b.sync(false)).unwrap();
     b.store_mut().add(ev("b1", "t2", "pageCreate", json!({"id": "y"})));
-    block_on(b.compact_cloud(false)).unwrap();
+    block_on(b.compact_cloud()).unwrap();
     assert_eq!(worker.with(|w| w.generation), 2);
     assert_eq!(server_events(&worker).len(), 2, "B lädt den ganzen Stand neu hoch, samt Fremdevent a1");
 
@@ -429,6 +429,27 @@ fn foreign_generation_cut_rebuilds() {
     block_on(a.sync(true)).unwrap();
     assert_eq!(a.store().ids(), ["a1", "b1"]);
     assert_eq!(server_events(&worker).len(), 2, "gleiche Pakete werden nicht doppelt gespeichert");
+}
+
+const U: &str = "3f2504e0-4f89-11d3-9a0c-0305e82c3301";
+
+/// Der Schnitt löscht auch die Dateien in der Cloud: A lädt seine wieder hoch, auch wenn kein Event dazukommt.
+#[test]
+fn foreign_generation_cut_restores_files() {
+    let worker = FakeWorker::new();
+    let mut a = device(&worker, "A");
+    let id = format!("img:{U}");
+    a.store_mut().add(ev("a1", "t1", "pageCreate", json!({"id": "x"})));
+    a.store_mut().pages.insert("x".into(), json!({ "content": format!("![]({id})") }));
+    a.store_mut().blobs.insert(id, LocalBlob { meta: json!({}), data: vec![7; 10] });
+    block_on(a.sync(false)).unwrap();
+    assert_eq!(worker.with(|w| w.blobs.len()), 1);
+    block_on(device(&worker, "B").reset_cloud()).unwrap();
+    assert_eq!(worker.with(|w| w.blobs.len()), 0);
+
+    block_on(a.handle_server_message(r#"{"type":"reset","generation":2}"#)).unwrap();
+    block_on(a.sync(true)).unwrap();
+    assert_eq!(worker.with(|w| w.blobs.len()), 1);
 }
 
 #[test]
@@ -469,7 +490,6 @@ fn missing_packet_repairs_once() {
 
 #[test]
 fn blobs_up_down_ignored_and_oversized() {
-    const U: &str = "3f2504e0-4f89-11d3-9a0c-0305e82c3301";
     let worker = FakeWorker::new();
     let mut a = device(&worker, "A");
     let mut b = device(&worker, "B");
@@ -560,4 +580,51 @@ fn websocket_messages_and_stop() {
     a.stop_flag().store(true, std::sync::atomic::Ordering::Relaxed);
     assert_eq!(block_on(a.sync(false)).unwrap_err(), SyncError::Stopped);
     assert!(worker.with(|w| w.requests.is_empty()));
+}
+
+/// Eine Datei, die nicht durchgeht, hält weder die Notizen noch die übrigen Dateien auf.
+#[test]
+fn broken_file_does_not_block_notes() {
+    let worker = FakeWorker::new();
+    let mut a = device(&worker, "A");
+    let mut b = device(&worker, "B");
+    let (one, two) = (format!("img:{U}"), "file:zwei.pdf".to_owned());
+    let page = json!({ "content": format!("{one} {two}") });
+    for d in [&mut a, &mut b] {
+        d.store_mut().pages.insert("p1".into(), page.clone());
+        d.store_mut().add(ev("e0", "t0", "pageCreate", json!({"id": "p1"})));
+    }
+    block_on(b.sync(false)).unwrap();
+    for id in [&one, &two] {
+        a.store_mut().blobs.insert(id.clone(), LocalBlob { meta: json!({}), data: vec![1; 9] });
+    }
+    block_on(a.sync(false)).unwrap();
+    // Eine der beiden Dateien ist auf dem Server beschädigt.
+    worker.with(|w| w.blobs.get_mut(&blob_opaque_key(&one)).unwrap().1[0] ^= 1);
+    b.store_mut().add(ev("e1", "t1", "pageUpdate", json!({"id": "p1", "patch": {"title": "neu"}})));
+    block_on(b.handle_server_message(r#"{"type":"changed","maxSeq":0,"blob":true}"#)).unwrap();
+    assert!(matches!(block_on(b.sync(false)), Err(SyncError::Crypto(_))));
+    assert!(b.store().blobs.contains_key(&two), "die übrige Datei kam an");
+    assert!(server_events(&worker).iter().any(|e| e["id"] == "e1"), "die Notiz ging hoch");
+}
+
+/// Passen die Dateien nicht in die Cloud, stehen nach dem einen Neuaufbau trotzdem alle Notizen
+/// dort, und spätere Durchgänge leeren sie nicht immer wieder.
+#[test]
+fn files_over_quota_keep_notes_in_cloud() {
+    let worker = FakeWorker::new();
+    let mut a = device(&worker, "A");
+    a.store_mut().add(ev("e0", "t0", "pageCreate", json!({"id": "p1"})));
+    block_on(a.sync(false)).unwrap();
+    a.store_mut().pages.insert("p1".into(), json!({ "content": "file:gross.pdf" }));
+    a.store_mut().blobs.insert("file:gross.pdf".into(), LocalBlob { meta: json!({}), data: vec![1; 5000] });
+    worker.with(|w| w.quota = 3000);
+    for i in 1..4 {
+        let e = ev(&format!("e{i}"), &format!("t{i}"), "pageUpdate", json!({"id": "p1", "patch": {"content": "file:gross.pdf", "n": i}}));
+        a.store_mut().add(e.clone());
+        a.note_local_event(&e);
+        assert!(block_on(a.sync(false)).unwrap_err().is_quota());
+        assert!(server_events(&worker).iter().any(|e| e["id"] == format!("e{i}")));
+    }
+    assert_eq!(worker.with(|w| w.requests.iter().filter(|r| r.as_str() == "POST /api/reset").count()), 1);
 }

@@ -98,7 +98,9 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.impala67.app.R
@@ -156,21 +158,26 @@ fun ImpalaScanner(onInsert: (List<ScannedPage>) -> Unit, onToast: (String) -> Un
     // nie mehr als ein großes Bild gleichzeitig im Speicher – auch wenn man schnell viele Seiten aufnimmt.
     val worker = remember { Dispatchers.Default.limitedParallelism(1) }
     val process: (ScanShot) -> Unit = { s -> scope.launch(worker) { s.ensure() } }
-    val addBitmap: (Bitmap) -> Unit = { raw ->
+    // Aufnahmen, die noch nicht in [shots] stehen: „Ins Heft“ direkt nach dem Auslösen wartet auf sie.
+    val adding = remember { mutableListOf<Job>() }
+    // Das Bild wird erst auf dem Arbeits-Thread gelesen: Viele gewählte Fotos lägen sonst alle entpackt im Speicher.
+    val addShot: (() -> Bitmap?) -> Unit = { read ->
         val f = filter
-        scope.launch(worker) {
-            val shot = runCatching { ScanShot.of(raw, f) }.getOrNull() ?: return@launch
+        adding.removeAll { it.isCompleted }
+        adding += scope.launch(worker) {
+            val shot = runCatching { read()?.let { ScanShot.of(it, f) } }.getOrNull() ?: return@launch
             withContext(Dispatchers.Main) { shots += shot }
             shot.ensure()
         }
     }
     // Fertige Seiten in Reihenfolge; fehlende werden zuerst berechnet (hinter allem, was schon wartet).
     suspend fun finishedPages(): List<ScannedPage> {
+        adding.toList().joinAll()
         val list = shots.toList()
         return withContext(worker) { list.mapNotNull { it.ensure(); it.page } }
     }
     val photos = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
-        scope.launch { uris.forEach { u -> withContext(Dispatchers.IO) { decodeLarge(context, u) }?.let(addBitmap) } }
+        uris.forEach { u -> addShot { decodeLarge(context, u) } }
     }
     val pdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         if (uri != null) scope.launch {
@@ -218,7 +225,7 @@ fun ImpalaScanner(onInsert: (List<ScannedPage>) -> Unit, onToast: (String) -> Un
                         CameraPane(auto && editing == null, active = editing == null, shootRequest, onReady = { readiness = it }, onCapture = { bmp ->
                             flash = true
                             vibrate(context)
-                            addBitmap(bmp)
+                            addShot { bmp }
                             scope.launch { delay(140); flash = false }
                         }, onToast)
                     } else {

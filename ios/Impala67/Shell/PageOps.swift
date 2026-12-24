@@ -28,11 +28,6 @@ extension ImpalaCore {
         }
     }
 
-    /// Als Vorlage markierte Seiten für die Auswahl bei „Neu“.
-    func templates() -> [PageSummary] {
-        recentPages(limit: UInt32.max).filter(\.isTemplate)
-    }
-
     /// Seite samt Unterseiten duplizieren (Kern `duplicate_page`, gleich in PWA und Android): Kopie neben
     /// dem Original mit „(Kopie)“. Liefert ihre ID.
     func duplicate(_ pageId: String) -> String? {
@@ -59,16 +54,17 @@ extension ImpalaCore {
     /// Alle Ziele ohne die Seite selbst und ihren Unterbaum (`moveTargets` in PageOps.kt).
     func moveTargets(for pageId: String) -> [MoveTarget] {
         let excluded = Set(pageSubtree(id: pageId))
+        let children = PageChildren(self)
         var out: [MoveTarget] = []
-        func walk(_ parent: String?, _ ws: String, _ depth: Int) {
-            for p in childrenOf(parentId: parent, workspaceId: ws) where !excluded.contains(p.id) {
+        func walk(_ pages: [PageSummary], _ ws: String, _ depth: Int) {
+            for p in pages where !excluded.contains(p.id) {
                 out.append(MoveTarget(label: PageStyle.title(p), depth: depth, workspaceId: ws, pageId: p.id))
-                walk(p.id, ws, depth + 1)
+                walk(children.of(p), ws, depth + 1)
             }
         }
         for ws in workspaces() {
             out.append(MoveTarget(label: ws.name, depth: 0, workspaceId: ws.id, pageId: nil))
-            walk(nil, ws.id, 1)
+            walk(children.roots(ws.id), ws.id, 1)
         }
         return out
     }

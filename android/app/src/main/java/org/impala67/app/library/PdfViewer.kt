@@ -55,7 +55,12 @@ import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
 import java.io.File
+import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
+
+/** Größte gezeichnete Seite: 16 Mio. Pixel (64 MB), A4 noch mit gut 3300 Pixeln Breite. */
+private const val MAX_PIXELS = 16_000_000f
 
 /** Geöffnetes PDF: Renderer samt Seitengrößen (Punkte). Der Renderer erlaubt nur eine offene Seite zur Zeit. */
 private class OpenPdf(val file: File) {
@@ -67,8 +72,11 @@ private class OpenPdf(val file: File) {
     suspend fun render(index: Int, widthPx: Int): Bitmap = lock.withLock {
         withContext(Dispatchers.IO) {
             renderer.openPage(index).use { page ->
-                val h = (widthPx * page.height / page.width.toFloat()).roundToInt().coerceAtLeast(1)
-                Bitmap.createBitmap(widthPx.coerceAtLeast(1), h, Bitmap.Config.ARGB_8888).also {
+                // Fläche begrenzen: Bilder über 100 MB (lange, schmale Seiten, starker Zoom) beenden beim Zeichnen die App.
+                val ratio = page.height / page.width.toFloat()
+                val w = min(widthPx.toFloat(), sqrt(MAX_PIXELS / ratio)).roundToInt().coerceAtLeast(1)
+                val h = (w * ratio).roundToInt().coerceAtLeast(1)
+                Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {
                     it.eraseColor(android.graphics.Color.WHITE)
                     page.render(it, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
                 }
@@ -97,7 +105,10 @@ fun PdfViewer(store: ImpalaStore, fileId: String, title: String, onToggleFullscr
             withContext(Dispatchers.IO) { OpenPdf(file) }
         }
     }
-    DisposableEffect(pdf) { onDispose { pdf?.getOrNull()?.close() } }
+    // Als Wert festhalten: Über den Zustand gelesen, träfe das Aufräumen nach dem Laden schon das neue Dokument –
+    // es wäre sofort wieder geschlossen und alle Seiten blieben weiß.
+    val open = pdf?.getOrNull()
+    DisposableEffect(open) { onDispose { open?.close() } }
     var zoom by remember { mutableFloatStateOf(1f) }
     var fit by remember { mutableStateOf(true) }
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->

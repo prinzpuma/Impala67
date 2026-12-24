@@ -750,9 +750,32 @@ export const DB = (() => {
 	// opts (Sync): unsyncedAfterSeq, conflictCheck (STATE.importConflicts), remote, remoteSource, allowSecrets, localEvents.
 	let _importChain = Promise.resolve();
 	function importAll(json, opts) {
-		const run = _importChain.then(() => importAllNow(json, opts));
+		const run = _importChain.then(() => withImportLock(() => importAllNow(json, opts)));
 		_importChain = run.catch(() => {});
 		return run;
+	}
+
+	// Auch zwischen Tabs nacheinander: Eine Server-Nachricht erreicht alle zugleich, und jeder hielte
+	// dieselben Events noch für neu – doppelt im Log, Konfliktkopien doppelt angelegt.
+	// Hängt die Sperre an einem eingefrorenen Tab, geht es nach kurzer Zeit ohne sie weiter.
+	const IMPORT_LOCK_WAIT_MS = 5000;
+	async function withImportLock(fn) {
+		if (typeof navigator === "undefined" || !navigator.locks?.request) return fn();
+		const wait = new AbortController();
+		const timer = setTimeout(() => wait.abort(), IMPORT_LOCK_WAIT_MS);
+		let started = false;
+		try {
+			return await navigator.locks.request("impala67-import", { signal: wait.signal }, () => {
+				started = true;
+				clearTimeout(timer);
+				return fn();
+			});
+		} catch (error) {
+			if (started) throw error;
+			return fn();
+		} finally {
+			clearTimeout(timer);
+		}
 	}
 
 	async function importAllNow(json, opts = {}) {
@@ -858,7 +881,13 @@ export const DB = (() => {
 		if (blobEntries.length) {
 			const have = new Set(await allBlobKeys());
 			const missing = blobEntries.filter(([k]) => !isStateCheckpointKey(k) && !have.has(k));
-			if (missing.length) await rw("blobs", (s) => { for (const [k, v] of missing) s.put({ buf: U.b64ToBuf(v.b64), meta: v.meta }, k); });
+			if (missing.length) await rw("blobs", (s) => {
+				for (const [k, v] of missing) {
+					// Eine beschädigte Datei überspringen (wie die nativen Apps), sonst fehlten auch alle übrigen.
+					try { s.put({ buf: U.b64ToBuf(v.b64), meta: v.meta }, k); }
+					catch (e) { console.warn("[importAll] Datei übersprungen:", k, e); }
+				}
+			});
 		}
 
 		// Tiefe Kopien für Live-Replay ohne Reload, damit UI-Module den Import-Payload nicht mutieren.

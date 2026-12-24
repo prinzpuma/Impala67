@@ -83,18 +83,18 @@ export function createHeftActions(st, fx) {
 		const cur = txt ? fx.textsOf(pg).find((t2) => t2.id === txt.id) : null;
 		if (commit && cur && body.trim() && body !== cur.text) {
 			const prev = { ...cur };
-			cur.text = body; fx.recordEdit(pi, { texts: [prev] }, { texts: [cur] }); fx.scheduleSave();
+			cur.text = body; fx.recordEdit(pi, { texts: [prev] }, { texts: [cur] }); fx.scheduleSave(pageId);
 		} else if (commit && cur && !body.trim()) {
 			pg.texts = fx.textsOf(pg).filter((t2) => t2.id !== cur.id);
 			fx.recordEdit(pi, { texts: [cur] });
 			if (st.sel && st.sel.txtId === cur.id) st.sel = null;
-			fx.scheduleSave();
+			fx.scheduleSave(pageId);
 		} else if (commit && !txt && body.trim()) {
 			const t = { id: U.uid(), text: body, x: px, y: py, w: Math.max(240, Math.min(420, PAGE_W - px - 40)), h: 60, size: 30, color: st.color };
 			fx.textsOf(pg).push(t);
 			fx.recordEdit(pi, {}, { texts: [t] });
 			st.sel = { pageIdx: pi, txtId: t.id, tapAt: 0 };
-			fx.scheduleSave();
+			fx.scheduleSave(pageId);
 		}
 		fx.redrawPage(pi); fx.renderThumb(pi); fx.updateChrome();
 	}
@@ -153,7 +153,7 @@ export function createHeftActions(st, fx) {
 		const next = duplicateLassoStrokes(st.lassoSel, st.doc, fx.recordEdit);
 		if (!next) return;
 		st.lassoSel = next;
-		fx.scheduleSave(); fx.redrawPage(st.lassoSel.pageIdx); fx.renderThumb(st.lassoSel.pageIdx); fx.updateChrome();
+		fx.scheduleSave(st.doc.pages[next.pageIdx]?.id); fx.redrawPage(st.lassoSel.pageIdx); fx.renderThumb(st.lassoSel.pageIdx); fx.updateChrome();
 	}
 
 	function deleteLassoSelection() {
@@ -440,7 +440,7 @@ export function createHeftActions(st, fx) {
 			if (pg.paper !== d.hesetpaper) fx.recordOps([{ ...pg, strokes: [], images: [], texts: [] }], [{ t: "pgp", p: pg.id, paper: d.hesetpaper }]);
 			pg.paper = d.hesetpaper;
 			fx.closePop();
-			fx.redrawPage(st.idx); fx.scheduleSave(); fx.renderThumb(st.idx);
+			fx.redrawPage(st.idx); fx.scheduleSave(pg.id); fx.renderThumb(st.idx);
 		}
 		else if (d.hechat) {
 

@@ -168,6 +168,12 @@ val LightColors = ImpalaColors(
     previewBg = Color(0xFFFFFFFF),
 )
 
+/** --fach-0 … --fach-8: Farben der Fächer; 0 = ohne Fach. */
+val FachColors = listOf(
+    Color(0xFF8B8B96), Color(0xFF5A92F0), Color(0xFFE2A33C), Color(0xFFB482EA), Color(0xFF35B5A6),
+    Color(0xFFEA7291), Color(0xFF93BD4B), Color(0xFF58BFE0), Color(0xFFDC8560),
+)
+
 /** --space-*: 8-px-Raster mit Halbschritten. */
 object Space {
     val s1 = 4.dp

@@ -1,245 +1,148 @@
 import SwiftUI
 
-/// Wissensgraph (Fußleiste → Graph): Seiten als Punkte, Verweise als Linien, gezeichnet mit `Canvas`.
-/// Zwei Finger zoomen um den Mittelpunkt der Finger, Ziehen verschiebt (auf einem Punkt: zieht den Punkt),
-/// Antippen öffnet die Seite. Mit Trackpad hebt das Zeigen eine Seite samt Nachbarn hervor.
+/// Wissensgraph als Landkarte (web/graph.js), bildschirmfüllend: Kopfzeile, Suche, Legende und Details
+/// schweben über der Karte. Schmal (unter 760 pt) kommen die Details von unten.
 struct GraphView: View {
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
-    @Environment(\.dismiss) private var dismiss
-    @State private var model = GraphModel()
-    @State private var scale: CGFloat = 1
-    @State private var offset: CGSize = .zero
-    @State private var baseScale: CGFloat = 1
-    @State private var baseOffset: CGSize = .zero
-    @State private var size: CGSize = .zero
-    @State private var hovered: Int?
-    @State private var dragged: Int?
-    @State private var moved = false
-    @State private var panning = false
-    @State private var zooming = false
-    @State private var opened = 0
+    @State private var model: GraphModel
+    @State private var controlsInset: CGFloat = 0
+    @FocusState private var searching: Bool
+
+    init(store: ImpalaStore, chat: ChatModel) {
+        _model = State(initialValue: GraphModel(store: store, chat: chat))
+    }
+
+    /// Neu lesen, wenn sich die Ansicht oder ihre Daten ändern.
+    private struct Source: Equatable {
+        let mode: GraphModel.Mode
+        let revision: Int
+    }
+
+    private var open: Bool { model.node != nil || model.region != nil }
 
     var body: some View {
-        ZStack {
-            Impala.panel.ignoresSafeArea()
-            if model.loading {
-                ProgressView()
-            } else if model.nodes.isEmpty {
-                Placeholder(
-                    icon: "graph", title: "Noch keine Verbindungen",
-                    text: "Erwähne in einer Notiz den Titel einer anderen Seite (z. B. [[Titel]]) – dann erscheint hier eine Linie."
-                )
-            } else {
-                canvas
-                    .transition(.opacity)
+        GeometryReader { geo in
+            let narrow = geo.size.width < 760
+            ZStack {
+                GraphCanvas(camera: model.camera, focus: model.focus, onTap: { tap($0, narrow: narrow) })
+                    .ignoresSafeArea()
+                if model.loaded, model.map == nil { GraphEmpty(model: model) }
+                if let map = model.map { bottom(map, narrow: narrow, height: geo.size.height) }
+                top(narrow: narrow)
             }
+            .onChange(of: insets(geo, narrow: narrow), initial: true) { _, next in model.camera.insets = next }
         }
-        .overlay(alignment: .bottom) { if !model.nodes.isEmpty { footer } }
-        .animation(.smooth, value: model.loading)
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
-        .onAppear { model.load(core: store.core) }
-        .onDisappear { model.stop() }
-        .onChange(of: model.settled) { _, done in if done && !moved { fit() } }
-        .sensoryFeedback(.selection, trigger: opened)
-        .navigationTitle("Wissensgraph")
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItemGroup(placement: .primaryAction) {
-                Button { moved = false; fit() } label: { Label("Einpassen", systemImage: "arrow.up.left.and.down.right.magnifyingglass") }
-                Menu {
-                    Toggle("Unterseiten verbinden", isOn: Binding(get: { model.showChildren }, set: { model.showChildren = $0; reload() }))
-                    Toggle("Seiten ohne Verbindung", isOn: Binding(get: { model.showIsolated }, set: { model.showIsolated = $0; reload() }))
-                } label: {
-                    Label("Anzeige", systemImage: "line.3.horizontal.decrease")
-                }
-            }
+        .background(Impala.bg0.ignoresSafeArea())
+        .background(WindowControlsInset(leading: $controlsInset))
+        .foregroundStyle(Impala.text)
+        .animation(AppMotion.isReduced ? nil : .smooth(duration: 0.25), value: open)
+        .task(id: Source(mode: model.mode, revision: model.mode == .topics ? store.cardsRevision : store.pageMetaRevision)) { await model.load() }
+    }
+
+    /// Ränder, die Kopfzeile, Leiste unten und Details verdecken.
+    private func insets(_ geo: GeometryProxy, narrow: Bool) -> EdgeInsets {
+        let safe = geo.safeAreaInsets, status: CGFloat = model.shownStatus == nil ? 0 : 48
+        return EdgeInsets(
+            top: safe.top + (narrow ? 128 : 76) + status,
+            leading: safe.leading + 24,
+            bottom: safe.bottom + (narrow ? (open ? geo.size.height * 0.46 + 16 : 148) : 84),
+            trailing: safe.trailing + (open && !narrow ? 372 : 24)
+        )
+    }
+
+    private func tap(_ hit: GraphCamera.Hit, narrow: Bool) {
+        guard let map = model.map else { return }
+        searching = false
+        model.query = ""
+        switch hit {
+        case .node(let i): model.pick(.node(map.nodes[i].id), fly: narrow)
+        case .region(let i): if model.linking == nil { model.pick(.region(map.regions[i].id), fly: true) }
+        case .water: if model.linking == nil { model.pick(nil) }
         }
     }
 
-    // MARK: Zeichnen
+    private func go(_ next: GraphModel.Picked) {
+        searching = false
+        model.query = ""
+        model.pick(next, fly: true)
+    }
 
-    private var canvas: some View {
-        Canvas { ctx, canvasSize in
-            let nodes = model.nodes
-            let focus = hovered ?? dragged
-            let near = focus.map { model.neighbors[$0] } ?? []
-            let center = CGPoint(x: canvasSize.width / 2 + offset.width, y: canvasSize.height / 2 + offset.height)
-            func screen(_ p: CGPoint) -> CGPoint { CGPoint(x: center.x + p.x * scale, y: center.y + p.y * scale) }
+    private func close() { shell.sheet = nil }
 
-            // Linien: Verweise kräftiger, Unterseiten gestrichelt; beim Zeigen nur die eigenen betont.
-            var links = Path(), childLinks = Path(), hot = Path()
-            for e in model.edges {
-                let a = screen(nodes[e.a].p), b = screen(nodes[e.b].p)
-                if let focus, e.a == focus || e.b == focus {
-                    hot.move(to: a); hot.addLine(to: b)
-                } else if e.child {
-                    childLinks.move(to: a); childLinks.addLine(to: b)
+    // MARK: Oben
+
+    private func top(narrow: Bool) -> some View {
+        let layout = narrow ? AnyLayout(VStackLayout(alignment: .leading, spacing: Space.s2)) : AnyLayout(HStackLayout(alignment: .top, spacing: Space.s3))
+        return ZStack(alignment: .top) {
+            VStack(alignment: .trailing, spacing: Space.s2) {
+                layout {
+                    GraphTitle(model: model).padding(.leading, controlsInset)
+                    if !narrow { Spacer(minLength: 0) }
+                    GraphTools(model: model, searching: $searching, onFirst: { if let first = GraphResults.first(model) { go(first) } }, onClose: close)
+                        .frame(maxWidth: narrow ? .infinity : 380)
+                }
+                if narrow { status }
+                if searching, model.map != nil {
+                    GraphResults(model: model, onPick: go).frame(maxWidth: narrow ? .infinity : 340).layoutPriority(1)
+                }
+                Spacer(minLength: 0)
+            }
+            if !narrow { status.padding(.top, 60) }
+        }
+        .padding(Space.s3)
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        if let s = model.shownStatus { GraphStatusBar(status: s, model: model) }
+    }
+
+    // MARK: Unten und rechts
+
+    @ViewBuilder
+    private func bottom(_ map: GraphMap, narrow: Bool, height: CGFloat) -> some View {
+        if narrow {
+            VStack(alignment: .leading, spacing: Space.s2) {
+                Spacer(minLength: 0)
+                if open {
+                    panel(map).frame(maxHeight: height * 0.46, alignment: .bottom)
                 } else {
-                    links.move(to: a); links.addLine(to: b)
+                    if model.linking == nil { GraphNext(map: map, wide: true) { go(.node($0)) } }
+                    GraphLegend(map: map, model: model, vertical: false)
                 }
             }
-            let dim = focus == nil ? 1.0 : 0.35
-            ctx.stroke(links, with: .color(Impala.text.opacity(0.22 * dim)), lineWidth: 1)
-            ctx.stroke(childLinks, with: .color(Impala.text.opacity(0.14 * dim)), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-            ctx.stroke(hot, with: .color(Impala.accent.opacity(0.8)), lineWidth: 1.6)
-
-            // Punkte: Notizen in Akzentfarbe, Hefte grün; Größe nach Zahl der Verbindungen.
-            let r = max(0.6, min(scale, 1.6))
-            for (i, n) in nodes.enumerated() {
-                let p = screen(n.p)
-                guard p.x > -40, p.y > -40, p.x < canvasSize.width + 40, p.y < canvasSize.height + 40 else { continue }
-                let rad = GraphModel.radius(n) * r
-                let lit = focus == nil || i == focus || near.contains(i)
-                let color = n.heft ? Impala.success : Impala.accent
-                let dot = Path(ellipseIn: CGRect(x: p.x - rad, y: p.y - rad, width: rad * 2, height: rad * 2))
-                ctx.fill(dot, with: .color(color.opacity(lit ? 1 : 0.25)))
-                if i == focus {
-                    let ring = Path(ellipseIn: CGRect(x: p.x - rad - 3, y: p.y - rad - 3, width: rad * 2 + 6, height: rad * 2 + 6))
-                    ctx.stroke(ring, with: .color(color.opacity(0.35)), lineWidth: 3)
-                }
-            }
-
-            // Beschriftung: beim Zeigen die Seite und ihre Nachbarn, sonst die wichtigsten bzw. ab Zoom 1,3 alle.
-            let labelled: [Int]
-            if let focus {
-                labelled = [focus] + near
-            } else {
-                let byDegree = nodes.indices.sorted { nodes[$0].degree > nodes[$1].degree }
-                labelled = Array(byDegree.prefix(scale >= 1.3 ? 160 : scale >= 0.8 ? 40 : 12))
-            }
-            for i in labelled {
-                let n = nodes[i]
-                let p = screen(n.p)
-                guard p.x > -80, p.y > -20, p.x < canvasSize.width + 80, p.y < canvasSize.height + 20 else { continue }
-                let label = Text(String(n.title.prefix(32)))
-                    .font(.system(size: i == focus ? 13 : 11, weight: i == focus ? .semibold : .regular))
-                    .foregroundStyle(i == focus ? Impala.text : Impala.text2)
-                ctx.draw(label, at: CGPoint(x: p.x, y: p.y + GraphModel.radius(n) * r + 3), anchor: .top)
-            }
-        }
-        .contentShape(Rectangle())
-        .gesture(pan.simultaneously(with: zoom))
-        .onTapGesture(coordinateSpace: .local) { location in
-            guard let i = hit(location) else { return }
-            opened += 1
-            shell.open(model.nodes[i].id)
-            dismiss()
-        }
-        .onContinuousHover(coordinateSpace: .local) { phase in
-            switch phase {
-            case .active(let p): hovered = hit(p)
-            case .ended: hovered = nil
-            }
-        }
-        .accessibilityElement()
-        .accessibilityLabel("Wissensgraph mit \(model.nodes.count) Seiten")
-    }
-
-    private var footer: some View {
-        let name = (hovered ?? dragged).map { model.nodes[$0].title }
-        return HStack(spacing: Space.s2) {
-            Icon("graph", size: 14).foregroundStyle(Impala.accent)
-            Text(name ?? "\(model.nodes.count) Seiten · \(model.edges.count) Verbindungen")
-                .font(.system(size: TextSize.sm, weight: .medium))
-                .foregroundStyle(Impala.text)
-                .contentTransition(.numericText())
-                .lineLimit(1)
-        }
-        .padding(.horizontal, Space.s4)
-        .frame(minHeight: 40)
-        .impalaGlass()
-        .padding(.bottom, Space.s4)
-        .animation(.smooth(duration: 0.2), value: name)
-    }
-
-    // MARK: Gesten
-
-    private var pan: some Gesture {
-        DragGesture(minimumDistance: 3)
-            .onChanged { v in
-                // Beim ersten Schritt entscheiden: auf einem Punkt zieht der Punkt, sonst die Fläche.
-                if !panning {
-                    panning = true
-                    dragged = hit(v.startLocation)
-                }
-                guard !zooming else { return }
-                moved = true
-                if let i = dragged {
-                    model.drag(i, to: world(v.location))
+            .padding(Space.s3)
+        } else {
+            ZStack {
+                GraphLegend(map: map, model: model, vertical: true)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                if open {
+                    panel(map).frame(width: 336)
+                        .padding(.top, 60)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
                 } else {
-                    offset = CGSize(width: baseOffset.width + v.translation.width, height: baseOffset.height + v.translation.height)
+                    if model.linking == nil {
+                        GraphNext(map: map, wide: false) { go(.node($0)) }
+                            .frame(maxWidth: 400)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    }
+                    GraphZoom(camera: model.camera)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                 }
             }
-            .onEnded { _ in
-                if let i = dragged { model.release(i) }
-                dragged = nil
-                panning = false
-                baseOffset = offset
-            }
-    }
-
-    private var zoom: some Gesture {
-        MagnifyGesture()
-            .onChanged { v in
-                zooming = true
-                moved = true
-                let next = min(max(baseScale * v.magnification, 0.15), 5)
-                // Punkt unter den Fingern bleibt stehen.
-                let anchor = CGSize(width: v.startLocation.x - size.width / 2, height: v.startLocation.y - size.height / 2)
-                let k = next / baseScale
-                offset = CGSize(width: anchor.width - (anchor.width - baseOffset.width) * k,
-                                height: anchor.height - (anchor.height - baseOffset.height) * k)
-                scale = next
-            }
-            .onEnded { _ in
-                zooming = false
-                baseScale = scale
-                baseOffset = offset
-            }
-    }
-
-    private func world(_ p: CGPoint) -> CGPoint {
-        CGPoint(x: (p.x - size.width / 2 - offset.width) / scale, y: (p.y - size.height / 2 - offset.height) / scale)
-    }
-
-    /// Nächster Punkt im Umkreis von 22 pt (Fingerbreite).
-    private func hit(_ location: CGPoint) -> Int? {
-        let w = world(location)
-        var best: (Int, CGFloat)?
-        for (i, n) in model.nodes.enumerated() {
-            let d = hypot(n.p.x - w.x, n.p.y - w.y) * scale
-            if d <= max(22, GraphModel.radius(n) * scale + 6), d < (best?.1 ?? .infinity) { best = (i, d) }
+            .padding(Space.s3)
         }
-        return best?.0
     }
 
-    private func reload() {
-        moved = false
-        model.load(core: store.core)
-    }
-
-    /// Ausschnitt so wählen, dass alle Punkte passen; gleitet mit einer Feder dorthin.
-    private func fit() {
-        let b = model.bounds
-        guard size.width > 0, size.height > 0, !model.nodes.isEmpty else { return }
-        let target = min(min((size.width - 80) / max(b.width, 1), (size.height - 140) / max(b.height, 1)), 2.2)
-        let goalScale = max(0.15, target)
-        let goalOffset = CGSize(width: -b.midX * goalScale, height: -b.midY * goalScale)
-        let from = (scale, offset)
-        Task {
-            // Canvas-Werte animieren nicht von selbst: kurze Ausgleichskurve über ~0,45 s.
-            let steps = 27
-            for s in 1...steps {
-                let t = Double(s) / Double(steps)
-                let e = CGFloat(1 - pow(1 - t, 3))
-                scale = from.0 + (goalScale - from.0) * e
-                offset = CGSize(width: from.1.width + (goalOffset.width - from.1.width) * e,
-                                height: from.1.height + (goalOffset.height - from.1.height) * e)
-                try? await Task.sleep(for: .milliseconds(16))
-            }
-            baseScale = scale
-            baseOffset = offset
-        }
+    private func panel(_ map: GraphMap) -> some View {
+        GraphPanel(map: map, model: model, onPick: go, onStudy: { deck in
+            close()
+            shell.openCards(.review(deck: deck == "Standard" ? nil : deck))
+        }, onOpen: { id in
+            close()
+            shell.open(id)
+        })
     }
 }

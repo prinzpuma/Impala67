@@ -119,6 +119,11 @@ class AiChatViewModel(
     private var assistantKey = ""
     private var runPageId: String? = null
     private var runHadImage = false
+    /**
+     * Nachricht, die gerade bearbeitet wird: Sie und alles danach ist ausgeblendet und fällt erst mit dem Senden weg
+     * (wie in der PWA) – sonst wäre der Verlauf schon nach dem Antippen des Stifts auf allen Geräten verloren.
+     */
+    private var editing: String? = null
 
     private val platform = object : AiPlatform {
         override fun ask(question: String, options: List<String>): String? {
@@ -231,8 +236,19 @@ class AiChatViewModel(
             useRag = semantic.search != null,
             utcOffsetMinutes = utcOffset(),
         )
+        val id = _chatId.value
+        val cut = editing
         viewModelScope.launch {
-            runCatching { assistant().runAsync(request, listener) }
+            runCatching {
+                if (cut != null) {
+                    store.write { core -> core.chat(id)?.let { core.saveChat(it.copy(messages = before(it.messages, cut))) } }
+                    editing = null
+                }
+                val ai = assistant()
+                // Die Zusammenfassung kennt noch die alten Nachrichten.
+                if (cut != null) ai.forgetChatState(id)
+                ai.runAsync(request, listener)
+            }
                 .onFailure { listener.onFailed(it.message ?: "KI konnte nicht gestartet werden.", false) }
         }
     }
@@ -256,13 +272,17 @@ class AiChatViewModel(
         if (_running.value) return
         viewModelScope.launch {
             runCatching { store.write { it.undoAiChange(id, mid) } }
-                .onFailure { Log.w(TAG, "KI-Änderung konnte nicht rückgängig gemacht werden", it) }
+                .onFailure {
+                    Log.w(TAG, "KI-Änderung konnte nicht rückgängig gemacht werden", it)
+                    _notices.emit("Rückgängig machen fehlgeschlagen: ${it.message}")
+                }
             reload(id)
         }
     }
 
     /**
-     * Stift an einer Nutzernachricht: ihr Text und ihr Anhang kommen zurück ins Feld, sie und alles danach fällt weg.
+     * Stift an einer Nutzernachricht: ihr Text und ihr Anhang kommen zurück ins Feld, sie und alles danach fällt
+     * mit dem Senden weg.
      * Gesperrt, solange spätere KI-Änderungen nicht rückgängig gemacht sind. Liefert den Text oder `null`.
      */
     fun editFrom(mid: String): String? {
@@ -273,14 +293,11 @@ class AiChatViewModel(
             _notices.tryEmit("Erst die späteren Seitenänderungen rückgängig machen, dann bearbeiten.")
             return null
         }
-        val kept = list.take(idx)
-        _messages.update { kept }
+        editing = mid
+        _messages.update { list.take(idx) }
         _error.update { null }
-        val id = _chatId.value
         viewModelScope.launch {
-            runCatching { store.write { core -> core.chat(id)?.let { core.saveChat(it.copy(messages = kept)) } } }
-            assistant?.forgetChatState(id)
-            withContext(Dispatchers.Default) { restoredAttachment(list[idx]) }?.let { a -> _attachment.update { a } }
+            withContext(Dispatchers.Default) { restoredAttachment(list[idx]) }?.let { a -> if (editing == mid) _attachment.update { a } }
         }
         return list[idx].content.orEmpty()
     }
@@ -302,10 +319,10 @@ class AiChatViewModel(
                 runCatching { assistant().refine(history.toString(), mode.prompt, utcOffset(), listener) }
             }
             result.onSuccess { text ->
-                val updated = _messages.value.map { if (it.mid == mid) it.copy(content = text, reasoning = null) else it }
-                _messages.update { updated }
+                fun refined(all: List<ChatMessage>) = all.map { if (it.mid == mid) it.copy(content = text, reasoning = null) else it }
+                _messages.update(::refined)
                 val id = _chatId.value
-                runCatching { store.write { core -> core.chat(id)?.let { core.saveChat(it.copy(messages = updated)) } } }
+                runCatching { store.write { core -> core.chat(id)?.let { core.saveChat(it.copy(messages = refined(it.messages))) } } }
             }.onFailure { e ->
                 if (e !is uniffi.impala_ffi.AiFailure.Aborted) _notices.emit("Anpassen fehlgeschlagen: ${e.message}")
             }
@@ -324,6 +341,9 @@ class AiChatViewModel(
         if (_running.value) return
         viewModelScope.launch {
             val list = readMessages(id).orEmpty()
+            // Inzwischen abgeschickt: Der laufende Chat bleibt offen.
+            if (_running.value) return@launch
+            editing = null
             _messages.update { list }
             _chatId.update { id }
             _error.update { null }
@@ -334,6 +354,7 @@ class AiChatViewModel(
     /** Leeren Chat beginnen (nicht während eines Laufs). [reveal]: das KI-Panel dafür aufklappen. */
     fun newChat(reveal: Boolean = true) {
         if (_running.value) return
+        editing = null
         _chatId.update { newId() }
         _messages.update { emptyList() }
         _error.update { null }
@@ -352,6 +373,7 @@ class AiChatViewModel(
             runCatching { store.write { core -> gone.forEach(core::deleteChat) } }
                 .onFailure { Log.w(TAG, "Chat konnte nicht gelöscht werden", it) }
             if (_chatId.value in gone) {
+                editing = null
                 _chatId.update { newId() }
                 _messages.update { emptyList() }
                 _error.update { null }
@@ -380,8 +402,10 @@ class AiChatViewModel(
         if (_running.value || _chatId.value != id) return
         val list = readMessages(id) ?: return
         // Inzwischen abgeschickt oder gewechselt: Der gelesene Stand kennt die neue Nachricht noch nicht.
-        if (!_running.value && _chatId.value == id) _messages.update { list }
+        if (!_running.value && _chatId.value == id) _messages.update { editing?.let { before(list, it) } ?: list }
     }
+
+    private fun before(list: List<ChatMessage>, mid: String) = list.takeWhile { it.mid != mid }
 
     private suspend fun readMessages(id: String): List<ChatMessage>? =
         runCatching { store.write { it.chat(id) } }
