@@ -339,6 +339,10 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
         }
     }
 
+    fun setCodeLanguage(id: String, language: String) = mutate(true) { list ->
+        list.mapDeep(id) { b -> (b.kind as? MdBlockKind.Code)?.let { b.copy(kind = it.copy(language = language)) } ?: b }
+    }
+
     /** Toggle auf-/zuklappen; der Zustand wird mitgespeichert (editor.js: `b.open = !b.open`). */
     fun toggleOpen(id: String) = mutate(false) { list ->
         list.mapDeep(id) { b -> (b.kind as? MdBlockKind.Toggle)?.let { b.copy(kind = it.copy(open = !it.open)) } ?: b }

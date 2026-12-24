@@ -516,6 +516,17 @@ final class NoteModel {
         mutate(structural: false) { list in list.mapDeep(id) { b in b.toggledOpen() } }
     }
 
+    /// Sprache eines Codeblocks ändern (editor.js: leer = `text`).
+    func setCodeLanguage(_ id: String, _ language: String) {
+        let name = language.trimmingCharacters(in: .whitespacesAndNewlines)
+        mutate(structural: true) { list in
+            list.mapDeep(id) { b in
+                guard case .code(_, let text) = b.kind else { return b }
+                return b.withKind(.code(language: name.isEmpty ? "text" : name, text: text))
+            }
+        }
+    }
+
     /// Toggle-Titel ändern.
     func setToggleSummary(_ id: String, summary: String) {
         mutate(structural: false) { list in

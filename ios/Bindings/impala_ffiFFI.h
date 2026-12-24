@@ -2317,6 +2317,11 @@ RustBuffer uniffi_impala_ffi_fn_func_cloze_plain(RustBuffer text, RustCallStatus
 RustBuffer uniffi_impala_ffi_fn_func_cloze_recall(RustBuffer front, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CODE_SPANS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_CODE_SPANS
+RustBuffer uniffi_impala_ffi_fn_func_code_spans(RustBuffer language, RustBuffer text, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_COMPACT_TEXT
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_COMPACT_TEXT
 RustBuffer uniffi_impala_ffi_fn_func_compact_text(uint64_t dropped, uint64_t freed_bytes, RustCallStatus *_Nonnull out_status
@@ -3238,6 +3243,12 @@ uint16_t uniffi_impala_ffi_checksum_func_cloze_plain(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CLOZE_RECALL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CLOZE_RECALL
 uint16_t uniffi_impala_ffi_checksum_func_cloze_recall(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CODE_SPANS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_CODE_SPANS
+uint16_t uniffi_impala_ffi_checksum_func_code_spans(void
     
 );
 #endif

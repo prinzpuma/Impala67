@@ -74,8 +74,9 @@ internal fun BlockTextField(block: MdBlock, a: Active, vm: EditorViewModel, menu
         focus.requestFocus()
         keyboard?.show()
     }
-    val transformation = remember(c, isCode) {
-        if (isCode) VisualTransformation.None else InlineTransformation(InlineStyler(c, keepMarkers = true))
+    val language = (block.kind as? MdBlockKind.Code)?.language
+    val transformation = remember(c, language) {
+        if (language != null) CodeTransformation(language, c.isDark) else InlineTransformation(InlineStyler(c, keepMarkers = true))
     }
     val placeholder = placeholderFor(block)
     Box(modifier.fillMaxWidth()) {

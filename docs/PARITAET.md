@@ -76,7 +76,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Blockfarbe (Bedienung), Farbe wiederholen ⇧⌘H | ❌ | 🟡 |
 | Markdown-Zeichen ausblenden, sobald Muster vollständig | 🟡 sichtbar | 🟡 abgeblendet |
 | Formel-Popover (Block und Inline) | 🟡 | 🟡 kein Popover |
-| Code: Syntax-Hervorhebung, Sprache ändern | ❌ | ❌ |
 | Spalten umbrechen bei schmaler Breite | 🟡 | 🟡 |
 | Video/Audio, PDF inline im Block; PDF-Text beim Hochladen | 🟡 PDF-Viewer vorhanden, Rest prüfen | ❌ |
 | Heft-Block mit Vorschaubild | 🟡 | 🟡 |

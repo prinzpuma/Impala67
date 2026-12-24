@@ -1874,6 +1874,8 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1918,6 +1920,8 @@ fun uniffi_impala_ffi_checksum_func_cloze_mark_count(
 fun uniffi_impala_ffi_checksum_func_cloze_plain(
 ): Short
 fun uniffi_impala_ffi_checksum_func_cloze_recall(
+): Short
+fun uniffi_impala_ffi_checksum_func_code_spans(
 ): Short
 fun uniffi_impala_ffi_checksum_func_compact_text(
 ): Short
@@ -3520,6 +3524,8 @@ fun uniffi_impala_ffi_fn_func_cloze_plain(`text`: RustBuffer.ByValue,uniffi_out_
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_cloze_recall(`front`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_code_spans(`language`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_compact_text(`dropped`: Long,`freedBytes`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_compute_goal(`goalMin`: Int,`days`: RustBuffer.ByValue,`today`: Int,`pace`: Double,uniffi_out_err: UniffiRustCallStatus, 
@@ -3905,6 +3911,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_cloze_recall() != 52584.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_code_spans() != 47631.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_compact_text() != 24780.toShort()) {
@@ -17851,6 +17860,45 @@ public object FfiConverterTypeClozeWrap: FfiConverterRustBuffer<ClozeWrap> {
 
 
 /**
+ * Ein gefärbtes Stück Code; `start`/`end` zählen UTF-16-Einheiten wie Texte in Kotlin und Swift.
+ */
+data class CodeSpan (
+    var `start`: kotlin.UInt, 
+    var `end`: kotlin.UInt, 
+    var `tone`: CodeTone
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCodeSpan: FfiConverterRustBuffer<CodeSpan> {
+    override fun read(buf: ByteBuffer): CodeSpan {
+        return CodeSpan(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterTypeCodeTone.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CodeSpan) = (
+            FfiConverterUInt.allocationSize(value.`start`) +
+            FfiConverterUInt.allocationSize(value.`end`) +
+            FfiConverterTypeCodeTone.allocationSize(value.`tone`)
+    )
+
+    override fun write(value: CodeSpan, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`start`, buf)
+            FfiConverterUInt.write(value.`end`, buf)
+            FfiConverterTypeCodeTone.write(value.`tone`, buf)
+    }
+}
+
+
+
+/**
  * Eine angebotene Entscheidung samt Text (`impala_model::conflict_text`).
  */
 data class ConflictChoice (
@@ -24271,6 +24319,50 @@ public object FfiConverterTypeCheckpointResult: FfiConverterRustBuffer<Checkpoin
 
 
 /**
+ * Farbgruppe eines Laufs; die Farben je Hell/Dunkel legt die App fest (GitHub-Farben wie in der PWA).
+ */
+
+enum class CodeTone {
+    
+    KEYWORD,
+    TITLE,
+    CONSTANT,
+    LITERAL,
+    BUILTIN,
+    COMMENT,
+    TAG,
+    SECTION,
+    BULLET,
+    EMPHASIS,
+    STRONG,
+    ADDITION,
+    DELETION;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCodeTone: FfiConverterRustBuffer<CodeTone> {
+    override fun read(buf: ByteBuffer) = try {
+        CodeTone.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: CodeTone) = 4UL
+
+    override fun write(value: CodeTone, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
  * Entscheidung für einen Konflikt.
  */
 
@@ -30121,6 +30213,34 @@ public object FfiConverterSequenceTypeChildList: FfiConverterRustBuffer<List<Chi
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeCodeSpan: FfiConverterRustBuffer<List<CodeSpan>> {
+    override fun read(buf: ByteBuffer): List<CodeSpan> {
+        val len = buf.getInt()
+        return List<CodeSpan>(len) {
+            FfiConverterTypeCodeSpan.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<CodeSpan>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeCodeSpan.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<CodeSpan>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeCodeSpan.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeConflictChoice: FfiConverterRustBuffer<List<ConflictChoice>> {
     override fun read(buf: ByteBuffer): List<ConflictChoice> {
         val len = buf.getInt()
@@ -32351,6 +32471,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_cloze_recall(
         FfiConverterString.lower(`front`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Code eines Blocks in Farbläufe zerlegen: aufsteigend, ohne Überlappung. Unbekannte Sprache: leer.
+         */ fun `codeSpans`(`language`: kotlin.String, `text`: kotlin.String): List<CodeSpan> {
+            return FfiConverterSequenceTypeCodeSpan.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_code_spans(
+        FfiConverterString.lower(`language`),FfiConverterString.lower(`text`),_status)
 }
     )
     }

@@ -11657,6 +11657,87 @@ public func FfiConverterTypeClozeWrap_lower(_ value: ClozeWrap) -> RustBuffer {
 
 
 /**
+ * Ein gefärbtes Stück Code; `start`/`end` zählen UTF-16-Einheiten wie Texte in Kotlin und Swift.
+ */
+public struct CodeSpan {
+    public var start: UInt32
+    public var end: UInt32
+    public var tone: CodeTone
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(start: UInt32, end: UInt32, tone: CodeTone) {
+        self.start = start
+        self.end = end
+        self.tone = tone
+    }
+}
+
+#if compiler(>=6)
+extension CodeSpan: Sendable {}
+#endif
+
+
+extension CodeSpan: Equatable, Hashable {
+    public static func ==(lhs: CodeSpan, rhs: CodeSpan) -> Bool {
+        if lhs.start != rhs.start {
+            return false
+        }
+        if lhs.end != rhs.end {
+            return false
+        }
+        if lhs.tone != rhs.tone {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(start)
+        hasher.combine(end)
+        hasher.combine(tone)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCodeSpan: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CodeSpan {
+        return
+            try CodeSpan(
+                start: FfiConverterUInt32.read(from: &buf), 
+                end: FfiConverterUInt32.read(from: &buf), 
+                tone: FfiConverterTypeCodeTone.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CodeSpan, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.start, into: &buf)
+        FfiConverterUInt32.write(value.end, into: &buf)
+        FfiConverterTypeCodeTone.write(value.tone, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCodeSpan_lift(_ buf: RustBuffer) throws -> CodeSpan {
+    return try FfiConverterTypeCodeSpan.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCodeSpan_lower(_ value: CodeSpan) -> RustBuffer {
+    return FfiConverterTypeCodeSpan.lower(value)
+}
+
+
+/**
  * Eine angebotene Entscheidung samt Text (`impala_model::conflict_text`).
  */
 public struct ConflictChoice {
@@ -24863,6 +24944,156 @@ extension CheckpointResult: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * Farbgruppe eines Laufs; die Farben je Hell/Dunkel legt die App fest (GitHub-Farben wie in der PWA).
+ */
+
+public enum CodeTone {
+    
+    case keyword
+    case title
+    case constant
+    case literal
+    case builtin
+    case comment
+    case tag
+    case section
+    case bullet
+    case emphasis
+    case strong
+    case addition
+    case deletion
+}
+
+
+#if compiler(>=6)
+extension CodeTone: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCodeTone: FfiConverterRustBuffer {
+    typealias SwiftType = CodeTone
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CodeTone {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .keyword
+        
+        case 2: return .title
+        
+        case 3: return .constant
+        
+        case 4: return .literal
+        
+        case 5: return .builtin
+        
+        case 6: return .comment
+        
+        case 7: return .tag
+        
+        case 8: return .section
+        
+        case 9: return .bullet
+        
+        case 10: return .emphasis
+        
+        case 11: return .strong
+        
+        case 12: return .addition
+        
+        case 13: return .deletion
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: CodeTone, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .keyword:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .title:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .constant:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .literal:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .builtin:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .comment:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .tag:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .section:
+            writeInt(&buf, Int32(8))
+        
+        
+        case .bullet:
+            writeInt(&buf, Int32(9))
+        
+        
+        case .emphasis:
+            writeInt(&buf, Int32(10))
+        
+        
+        case .strong:
+            writeInt(&buf, Int32(11))
+        
+        
+        case .addition:
+            writeInt(&buf, Int32(12))
+        
+        
+        case .deletion:
+            writeInt(&buf, Int32(13))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCodeTone_lift(_ buf: RustBuffer) throws -> CodeTone {
+    return try FfiConverterTypeCodeTone.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCodeTone_lower(_ value: CodeTone) -> RustBuffer {
+    return FfiConverterTypeCodeTone.lower(value)
+}
+
+
+extension CodeTone: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * Entscheidung für einen Konflikt.
  */
 
@@ -30614,6 +30845,31 @@ fileprivate struct FfiConverterSequenceTypeChildList: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeCodeSpan: FfiConverterRustBuffer {
+    typealias SwiftType = [CodeSpan]
+
+    public static func write(_ value: [CodeSpan], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeCodeSpan.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [CodeSpan] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [CodeSpan]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeCodeSpan.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeConflictChoice: FfiConverterRustBuffer {
     typealias SwiftType = [ConflictChoice]
 
@@ -32577,6 +32833,17 @@ public func clozeRecall(front: String) -> ClozeRecall?  {
 })
 }
 /**
+ * Code eines Blocks in Farbläufe zerlegen: aufsteigend, ohne Überlappung. Unbekannte Sprache: leer.
+ */
+public func codeSpans(language: String, text: String) -> [CodeSpan]  {
+    return try!  FfiConverterSequenceTypeCodeSpan.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_code_spans(
+        FfiConverterString.lower(language),
+        FfiConverterString.lower(text),$0
+    )
+})
+}
+/**
  * Rückmeldung nach „Aufräumen“ (entfernte Änderungen, frei gewordener Platz in Bytes).
  */
 public func compactText(dropped: UInt64, freedBytes: UInt64) -> String  {
@@ -33793,6 +34060,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_cloze_recall() != 52584) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_code_spans() != 47631) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_compact_text() != 24780) {

@@ -198,15 +198,19 @@ private struct BlockText: View {
 }
 
 /// Eingabefeld eines Blocks, verbunden mit dem Modell.
-private struct BlockInput: View {
+struct BlockInput: View {
     let block: MdBlock
     let color: Color
     let model: NoteModel
 
+    private var codeLanguage: String? {
+        if case .code(let language, _) = block.kind { language } else { nil }
+    }
+
     var body: some View {
         let id = block.id
         BlockTextView(
-            text: block.text, font: BlockFont.of(block), color: UIColor(color), raw: block.keepsNewlines,
+            text: block.text, font: BlockFont.of(block), color: UIColor(color), raw: block.keepsNewlines, codeLanguage: codeLanguage,
             focusToken: model.focusToken, cursor: model.cursor,
             onChange: { model.edit(id, text: $0, caret: $1) },
             onSelection: { model.selection = $0 },
@@ -246,79 +250,6 @@ private struct ListMarker: View {
             .buttonStyle(.plain)
             .accessibilityLabel(checked ? "Erledigt" : "Offen")
             .sensoryFeedback(.selection, trigger: checked)
-        }
-    }
-}
-
-/// Codeblock mit Sprache und Kopier-Knopf (app.js: Haken für einen Moment nach dem Kopieren).
-/// Mermaid und SVG zeigen die Grafik; beim Bearbeiten Code mit Live-Vorschau darunter (350 ms).
-private struct CodeBlockView: View {
-    let block: MdBlock
-    let language: String
-    let text: String
-    let editing: Bool
-    let model: NoteModel
-    @State private var copied = false
-
-    var body: some View {
-        let diagram = diagramKind(language)
-        if let diagram, !editing {
-            RichBlock(kind: diagram, source: text)
-                .padding(.vertical, Space.s1)
-                .contentShape(Rectangle())
-                .onTapGesture { if !model.isReadOnly { model.activate(block.id, at: nil) } }
-        } else {
-            panel(diagram)
-        }
-    }
-
-    private func panel(_ diagram: RichKind?) -> some View {
-        let font = BlockFont.of(block)
-        return VStack(alignment: .leading, spacing: Space.s1) {
-            if !language.isEmpty || !editing {
-                HStack {
-                    Text(language).font(.system(size: TextSize.xs)).foregroundStyle(Impala.text2)
-                    Spacer()
-                    if !editing {
-                        Button {
-                            UIPasteboard.general.string = text
-                            withAnimation(.snappy) { copied = true }
-                            model.showToast("Code kopiert.")
-                        } label: {
-                            Icon(copied ? "check" : "copy", size: 14).foregroundStyle(Impala.text2)
-                                .contentTransition(.opacity)
-                                .frame(width: 26, height: 22)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Code kopieren")
-                        .sensoryFeedback(.success, trigger: copied) { _, now in now }
-                    }
-                }
-            }
-            if editing {
-                BlockInput(block: block, color: Impala.text, model: model)
-                if let diagram {
-                    RichBlock(kind: diagram, source: text, debounce: .milliseconds(350)).padding(.top, Space.s2)
-                }
-            } else {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    Text(text.isEmpty ? " " : text)
-                        .font(font.font).lineSpacing(font.lineSpacing).foregroundStyle(Impala.text)
-                        .fixedSize()
-                }
-                .contentShape(Rectangle())
-                .onTapGesture { if !model.isReadOnly { model.activate(block.id, at: nil) } }
-            }
-        }
-        .padding(.horizontal, Space.s4).padding(.vertical, 10)
-        .background(Impala.surface, in: RoundedRectangle(cornerRadius: Radius.sm))
-        .overlay(RoundedRectangle(cornerRadius: Radius.sm).strokeBorder(Impala.edgeSoft))
-        .padding(.vertical, Space.s1)
-        .task(id: copied) {
-            guard copied else { return }
-            try? await Task.sleep(for: .seconds(1.5))
-            withAnimation(.snappy) { copied = false }
         }
     }
 }

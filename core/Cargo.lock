@@ -959,6 +959,7 @@ dependencies = [
  "base64 0.22.1",
  "impala-ai",
  "impala-app",
+ "impala-code",
  "impala-crypto",
  "impala-drive",
  "impala-fach",
