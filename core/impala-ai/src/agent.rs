@@ -598,5 +598,10 @@ pub async fn refine(
     on_update: &mut dyn FnMut(StreamUpdate<'_>) -> bool,
 ) -> Result<String, AiError> {
     let messages = refine_messages(history, instruction, custom_instructions, now);
-    Ok(provider.chat(ChatTurn { messages: &messages, tools: &[], stream: true }, on_update).await?.content)
+    let text = provider.chat(ChatTurn { messages: &messages, tools: &[], stream: true }, on_update).await?.content;
+    // Eine leere Antwort darf den vorhandenen Text nicht ersetzen.
+    if text.trim().is_empty() {
+        return Err(AiError::Other("Die KI hat keinen Text geliefert.".into()));
+    }
+    Ok(text)
 }
