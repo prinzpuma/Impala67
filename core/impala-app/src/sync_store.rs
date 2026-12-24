@@ -123,6 +123,9 @@ impl<H: SessionHandle> SyncStore for SyncAdapter<H> {
 
     async fn put_blob(&mut self, id: &str, blob: LocalBlob) -> Result<(), StoreError> {
         let write = Write::PutBlob(id.to_owned(), Blob { bytes: blob.data, meta: Some(blob.meta) });
-        self.handle.write().storage.apply(vec![write]).map(drop).map_err(store_err)
+        let mut session = self.handle.write();
+        session.storage.apply(vec![write]).map_err(store_err)?;
+        session.note_file(id);
+        Ok(())
     }
 }

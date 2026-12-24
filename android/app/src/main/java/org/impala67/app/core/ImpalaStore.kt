@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
@@ -70,6 +71,15 @@ class ImpalaStore(val core: ImpalaCore, val scope: CoroutineScope) {
             // Ein Lesefehler beendet nur diese Abfrage, nicht die App.
             .catch { Log.e("Impala67", "Abfrage fehlgeschlagen", it) }
             .flowOn(Dispatchers.IO)
+
+    /**
+     * Datei (`img:…`, `file:…`) lesen und im Hintergrund mit [decode] umwandeln. Fehlt sie noch (der Sync lädt
+     * Dateien erst nach den Seiten, die sie zeigen), wartet der Aufruf, bis sie da ist.
+     */
+    suspend fun <T : Any> awaitFile(id: String, decode: (ByteArray) -> T?): T? =
+        reads({ id in it.files }) { it.file(id)?.bytes }
+            .firstOrNull { it != null }
+            ?.let { withContext(Dispatchers.IO) { decode(it) } }
 
     /** Schreibender Aufruf im Hintergrund (z. B. `store.write { it.markHomeArticleRead(id) }`). */
     suspend fun <T> write(block: (ImpalaCore) -> T): T = withContext(Dispatchers.IO) {

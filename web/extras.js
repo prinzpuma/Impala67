@@ -79,6 +79,8 @@ export const EXTRAS = (() => {
 		const u = undoStack.pop();
 		if (!u || !S.cards[u.id]) return;
 		await STATE.dispatch("cardReviewUndo", { id: u.id, reviewId: u.reviewId, srs: u.srs, unsuspend: !u.wasSuspended });
+		// Eigene Runde: Die Bewertung hatte die Karte herausgenommen, sie kommt wieder nach vorn (wie in den nativen Apps).
+		if (Array.isArray(S.ankiCustomQueue)) S.ankiCustomQueue = [u.id, ...S.ankiCustomQueue.filter((id) => id !== u.id)];
 		// Die zurückgenommene Karte kommt wieder dran, Rückseite verdeckt (wie in der Android-App).
 		S.reviewCardId = u.id;
 		S.reviewShowBack = false;
@@ -231,7 +233,8 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 
 	// ---- Minimaler ZIP-Reader (Gegenstück zu U.zip — das kann nur schreiben):
 	// Central Directory lesen; Methode 0 = gespeichert, 8 = deflate via DecompressionStream. ----
-	async function unzip(buf) {
+	// Nur Dateien, die `wanted` annimmt: Medien eines großen Stapels blieben sonst alle entpackt im Speicher.
+	async function unzip(buf, wanted) {
 		const u8 = new Uint8Array(buf);
 		const dv = new DataView(buf);
 		let eocd = -1;
@@ -251,12 +254,13 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 			const cmtLen = dv.getUint16(off + 32, true);
 			const lho = dv.getUint32(off + 42, true);
 			const name = new TextDecoder().decode(u8.subarray(off + 46, off + 46 + nameLen));
+			off += 46 + nameLen + extraLen + cmtLen;
+			if (!wanted(name)) continue;
 			// Lokaler Header hat EIGENE Name-/Extra-Längen (können vom Central Directory abweichen)
 			const dataStart = lho + 30 + dv.getUint16(lho + 26, true) + dv.getUint16(lho + 28, true);
 			const data = u8.slice(dataStart, dataStart + compSize);
 			if (method === 0) out[name] = data;
 			else if (method === 8) out[name] = new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
-			off += 46 + nameLen + extraLen + cmtLen;
 		}
 		return out;
 	}
@@ -269,8 +273,9 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 	// ---- .apkg-Import: collection.anki2/anki21 lesen, Notizen → cardCreate-Events ----
 	async function importApkgFile(file) {
 		const SQL = await loadSql();
-		const files = await unzip(await U.readAsBuffer(file));
-		const colFile = files["collection.anki21"] || files["collection.anki2"];
+		const files = await unzip(await U.readAsBuffer(file), (name) => name.startsWith("collection."));
+		// Neben anki21b liegt eine Ersatz-Sammlung mit nur einer Karte („Bitte Anki aktualisieren“): nicht die importieren.
+		const colFile = files["collection.anki21"] || (files["collection.anki21b"] ? null : files["collection.anki2"]);
 		if (!colFile) {
 			U.toast("Keine collection.anki2 im Archiv — das neue .apkg-Format (anki21b, zstd-komprimiert) wird nicht unterstützt. In Anki beim Export „Support older Anki versions“ anhaken.", "error");
 			return;

@@ -884,6 +884,14 @@ if (typeof window !== "undefined") {
 	const rerenderHome = () => { if (S.view === "home") renderMain(); };
 	window.addEventListener("lz:goal-changed", rerenderHome);
 	window.addEventListener("impala67:backup-status", rerenderHome);
+	// Fällige Karten, Wochenzeit und Tagesartikel hängen an der Uhr: Nach längerer Abwesenheit neu zeichnen,
+	// sonst zeigt die offene App morgens den Stand von gestern. Nicht im Lernmodus (dort liegt eine Karte).
+	let hiddenAt = 0;
+	document.addEventListener("visibilitychange", () => {
+		if (document.hidden) { hiddenAt = Date.now(); return; }
+		const stale = hiddenAt && Date.now() - hiddenAt > 5 * 60 * 1000;
+		if (stale && (S.view === "home" || (S.view === "anki" && S.ankiTab !== "study"))) renderMain();
+	});
 }
 
 function renderHome(main) {
@@ -979,6 +987,7 @@ async function hydrateCoverEl(el) {
 	el.dataset.owned = "1";
 	const u = await DB.blobUrl(el.dataset.coverimg, "image/jpeg");
 	if (u) el.style.backgroundImage = `url('${u}')`;
+	else delete el.dataset.coverHydrated; // Datei fehlt noch: später erneut versuchen
 }
 
 function hydrateCovers(root) {
@@ -1116,4 +1125,6 @@ BUS.on("ui:render-pending-chip", (type) => renderPendingChip(type));
 BUS.on("ui:render-model-bar", () => renderModelBar());
 BUS.on("ui:render-status-dot", () => renderStatusDot());
 BUS.on("ui:hydrate-images", (root) => hydrateImages(root));
+// Der Sync lädt Dateien erst nach den Notizen, die sie zeigen: noch leere Bilder und Cover nachziehen.
+BUS.on("ui:files-arrived", () => { hydrateImages(); hydrateCovers(); });
 BUS.on("ui:hydrate-covers", (root) => hydrateCovers(root));

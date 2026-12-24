@@ -200,12 +200,13 @@ impl ImpalaCore {
     /// auf jetzt; unveränderte Chats werden nicht erneut geschrieben.
     pub fn save_chat(&self, chat: ChatData) -> Result<String, CoreError> {
         let id = if chat.id.trim().is_empty() { uuid::Uuid::new_v4().to_string() } else { chat.id.clone() };
-        if chat.messages.is_empty() {
-            return Err(invalid("Ein Chat braucht mindestens eine Nachricht."));
-        }
         let messages: Vec<Value> = chat.messages.iter().map(message_json).collect();
         let mut inner = self.lock();
         let old = inner.chat_raw(&id);
+        // Leer nur bei einem vorhandenen Chat: Wer die erste Nachricht bearbeitet, nimmt alle zurück.
+        if messages.is_empty() && old.is_none() {
+            return Err(invalid("Ein Chat braucht mindestens eine Nachricht."));
+        }
         if let Some((title, _, _, old_messages)) = &old
             && *old_messages == messages
             && (chat.title.is_empty() || *title == chat.title)
@@ -281,6 +282,12 @@ mod tests {
         core.save_chat(saved).unwrap();
         assert_eq!(core.chat(id.clone()).unwrap().messages.len(), 2);
         assert!(seq() > before);
+
+        // Erste Nachricht bearbeiten: Der vorhandene Chat wird leer und behält Titel und ID.
+        let emptied = ChatData { messages: vec![], ..core.chat(id.clone()).unwrap() };
+        assert_eq!(core.save_chat(emptied).unwrap(), id);
+        let emptied = core.chat(id.clone()).unwrap();
+        assert_eq!((emptied.title.as_str(), emptied.messages.len()), ("Hallo Welt", 0));
 
         core.delete_chat(id.clone()).unwrap();
         assert!(core.chat(id).is_none() && core.chats().is_empty());

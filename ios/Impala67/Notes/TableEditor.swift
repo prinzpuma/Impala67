@@ -57,8 +57,9 @@ struct TableEditor: View {
     private func cell(_ g: [[String]], _ r: Int, _ c: Int) -> some View {
         let shown = g[r][c].replacingOccurrences(of: "<br\\s*/?>", with: "\n", options: [.regularExpression, .caseInsensitive])
         return TextField("", text: Binding(get: { shown }, set: { v in
-            // Enter der Bildschirmtastatur kommt als Zeilenumbruch: wie Enter → Zelle darunter.
-            if v.filter({ $0 == "\n" }).count > shown.filter({ $0 == "\n" }).count {
+            // Enter der Bildschirmtastatur kommt als EIN neuer Zeilenumbruch: wie Enter → Zelle darunter.
+            // Eingefügter Text mit Umbrüchen bleibt dagegen erhalten.
+            if Self.isTypedNewline(from: shown, to: v) {
                 go(g, r + 1, c)
             } else {
                 var next = g
@@ -78,6 +79,14 @@ struct TableEditor: View {
             go(g, r, press.modifiers.contains(.shift) ? c - 1 : c + 1)
             return .handled
         }
+    }
+
+    /// Unterscheidet sich `after` von `before` nur durch ein eingefügtes `\n` (Enter statt Einfügen)?
+    private static func isTypedNewline(from before: String, to after: String) -> Bool {
+        let (old, new) = (Array(before.unicodeScalars), Array(after.unicodeScalars))
+        guard new.count == old.count + 1 else { return false }
+        let k = old.indices.first { old[$0] != new[$0] } ?? old.count
+        return new[k] == "\n" && new[(k + 1)...].elementsEqual(old[k...])
     }
 
     private func addRow(_ g: [[String]], focusAt c: Int) {

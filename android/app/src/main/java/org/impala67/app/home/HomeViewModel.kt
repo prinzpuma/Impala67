@@ -38,7 +38,7 @@ class HomeViewModel(private val store: ImpalaStore, private val prefs: DevicePre
     }
     private val cards = store.query(viewModelScope, Touches.cards) { core ->
         val queue = core.studyQueue(null, utcOffsetMinutes(), false)
-        val all = core.decks().flatMap { core.cardsInDeck(it.name) }.filter { !it.trashed && !it.archived }
+        val all = core.activeCards()
         Cards((queue.new + queue.review + queue.learn).toInt(), all.isNotEmpty(), recall(all))
     }
     private val learning = store.query(viewModelScope, Touches.learning) { LearningTime(it) }

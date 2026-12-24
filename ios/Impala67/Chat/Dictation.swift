@@ -13,6 +13,8 @@ final class Dictation {
     var error: String?
     @ObservationIgnored var onFinal: ((String) -> Void)?
 
+    /// Zählt Start und Ende: Eine späte Mikrofon-Freigabe darf eine schon beendete Aufnahme nicht starten.
+    @ObservationIgnored private var attempt = 0
     @ObservationIgnored private let engine = AVAudioEngine()
     @ObservationIgnored private var request: SFSpeechAudioBufferRecognitionRequest?
     @ObservationIgnored private var task: SFSpeechRecognitionTask?
@@ -24,17 +26,27 @@ final class Dictation {
 
     func start() {
         guard !listening else { return }
+        attempt += 1
+        let mine = attempt
         Task {
             guard await Self.authorize() else {
                 error = "Mikrofon oder Spracherkennung nicht erlaubt (Einstellungen → Impala67)."
                 return
             }
-            begin()
+            if mine == attempt, !listening { begin() }
         }
+    }
+
+    /// Aufnahme verwerfen (Ansicht weg, nächste Karte): Mikrofon aus, kein `onFinal`.
+    func cancel() {
+        attempt += 1
+        partial = ""
+        finish(request)
     }
 
     /// Aufnahme beenden; das Endergebnis kommt danach über die Erkennung.
     func stop() {
+        attempt += 1
         guard listening else { return }
         engine.stop()
         engine.inputNode.removeTap(onBus: 0)

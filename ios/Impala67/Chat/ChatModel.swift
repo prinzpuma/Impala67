@@ -2,11 +2,9 @@ import Foundation
 import Observation
 import UIKit
 
-/// Fehler eines Laufs; `aborted` = vom Nutzer gestoppt, `partial` = Teilantwort bis zum Abbruch.
+/// Fehler eines Laufs. Ein Stopp ist keiner: Den vermerkt der Kern als Antwort im Verlauf.
 struct ChatRunError: Equatable {
     let message: String
-    let aborted: Bool
-    var partial = ""
 }
 
 /// Wie viel vom Seitentext zuletzt mitging („Kontext: x von y Zeichen“).
@@ -95,7 +93,7 @@ final class ChatModel {
     /// Schickt eine Nachricht in den offenen (oder einen neuen) Chat; `activePageId`: geöffnete Seite als Kontext.
     func send(_ text: String, activePageId: String?) {
         let prompt = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !prompt.isEmpty, !running else { return }
+        guard !prompt.isEmpty || attachment != nil, !running else { return }
         error = nil
         let att = attachment
         attachment = nil
@@ -337,9 +335,10 @@ final class ChatModel {
     }
 
     fileprivate func onFailed(_ message: String, aborted: Bool) {
-        if !aborted { Profiler.shared.error("ai-error", message, name: "ai.chat") }
-        flushDraft()
-        error = ChatRunError(message: message, aborted: aborted, partial: aborted ? draft : "")
+        if !aborted {
+            Profiler.shared.error("ai-error", message, name: "ai.chat")
+            error = ChatRunError(message: message)
+        }
         finishRun()
         reload()
     }

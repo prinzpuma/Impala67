@@ -181,6 +181,8 @@ pub struct Changes {
     pub hefte: Vec<String>,
     /// Neu eingetroffene Heft-Bilder (Hash): Bilder neu zeichnen.
     pub heft_images: Vec<String>,
+    /// Neu eingetroffene Dateien (`img:…`, `file:…`): Bilder nachladen, die auf sie warten ([`ImpalaCore::file`]).
+    pub files: Vec<String>,
     /// Seiten, deren offene Ansicht schließen (Papierkorb, Archiv, endgültig gelöscht).
     pub closed_pages: Vec<String>,
 }
@@ -208,6 +210,7 @@ impl From<impala_app::Changes> for Changes {
             ui: c.ui,
             hefte: c.hefte,
             heft_images: c.heft_images,
+            files: c.files,
             closed_pages: c.closed_pages,
         }
     }

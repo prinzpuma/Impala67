@@ -136,6 +136,8 @@ struct HeftScreen: View {
             loadPages()
             revision += 1
         }
+        // Bilddaten kamen nach der Seite an: bisher leere Stellen jetzt zeichnen.
+        .onChange(of: store.heftImagesRevision) { link.coordinator?.refreshObjects(force: true) }
         .learningTime(LearnContext(category: "notebook", sourceId: pageId))
         .sheet(isPresented: $showPages) {
             HeftPagesSheet(

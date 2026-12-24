@@ -80,7 +80,8 @@ class ReviewViewModel(
     }
 
     private suspend fun load(unpin: Boolean = false, showBack: Boolean = false) {
-        if (unpin) pinned = null
+        // Auch dieselbe Karte beginnt dann neu (Runde mit einer Karte nach „Nochmal“): Erklärung, Prüfung, Denkzeit.
+        if (unpin) { pinned = null; shownCard = null }
         _state.value = store.write { core ->
             val queue = core.studyQueue(deck, utcOffsetMinutes(), false)
             val mode = practice
@@ -99,7 +100,7 @@ class ReviewViewModel(
             if (card?.id != shownCard) {
                 shownCard = card?.id; shownAt = System.currentTimeMillis(); revealedAt = 0
                 explanation.value = ""
-                if (verdict.value?.cardId != card?.id) verdict.value = null
+                verdict.value = null
             }
             ReviewState(
                 queue, card, ids?.size ?: (queue.new + queue.learn + queue.review).toInt(), mode, roundSize,
@@ -214,6 +215,7 @@ class ReviewViewModel(
             val id = store.write { it.undoReview() }
             if (id != null) {
                 pinned = id
+                shownCard = null
                 round?.let { it.remove(id); it.add(0, id) }
             }
             refresh()

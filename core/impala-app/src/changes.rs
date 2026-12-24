@@ -36,6 +36,8 @@ pub struct Changes {
     pub hefte: Vec<String>,
     /// Neu eingetroffene Heft-Bilder (Hash).
     pub heft_images: Vec<String>,
+    /// Neu eingetroffene Dateien (`img:…`, `file:…`): Der Sync lädt sie erst nach den Seiten, die sie zeigen.
+    pub files: Vec<String>,
     /// Seiten, deren offene Ansicht schließen (Papierkorb, Archiv, endgültig gelöscht).
     pub closed_pages: Vec<String>,
 }
@@ -106,6 +108,12 @@ impl Session {
             self.model.apply_remote_one(ev);
             self.note_as(&probe, true, content);
         }
+    }
+
+    /// Datei aus dem Sync gespeichert: Ansichten, die noch auf sie warten, laden sie jetzt.
+    pub fn note_file(&mut self, id: &str) {
+        self.pending.remote = true;
+        add_one(&mut self.pending.files, Some(id.to_owned()));
     }
 
     /// Der ganze Zustand wurde neu geladen.
