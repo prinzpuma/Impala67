@@ -16,12 +16,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -42,29 +38,35 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.impala67.app.heft.Segmented
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
 
-/** Titel, Erläuterung und eine Auswahl als Segmente über die ganze Breite (`UI.segmented` der PWA). */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+/** Titel und Erläuterung links, Auswahl als Segmente rechts (`UI.segmented` der PWA); schmal untereinander. */
 @Composable
 fun <T> SettingsChoiceRow(title: String, description: String?, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s3),
-        verticalArrangement = Arrangement.spacedBy(Space.s2),
-    ) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        if (description != null) Text(description, style = MaterialTheme.typography.bodySmall, color = Impala.colors.text2)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            options.forEachIndexed { index, (value, label) ->
-                SegmentedButton(
-                    selected = value == selected,
-                    onClick = { onSelect(value) },
-                    shape = SegmentedButtonDefaults.itemShape(index = index, count = options.size),
-                    label = { Text(label) },
-                )
+    SettingsSplitRow(title, description) { m ->
+        Box(m) { Segmented(options, options.firstOrNull { it.first == selected }, { it?.second.orEmpty() }) { it?.let { o -> onSelect(o.first) } } }
+    }
+}
+
+/** `.settings-row`/`.settings-input-row`: Text links, Bedienelement rechts; unter 420 dp untereinander. */
+@Composable
+private fun SettingsSplitRow(title: String, description: String?, control: @Composable (Modifier) -> Unit) {
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s3)) {
+        val head: @Composable (Modifier) -> Unit = { m ->
+            Column(m, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(title, style = MaterialTheme.typography.bodyLarge, color = Impala.colors.text)
+                if (description != null) Text(description, style = MaterialTheme.typography.bodyMedium, color = Impala.colors.text2)
+            }
+        }
+        if (maxWidth < 420.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(Space.s2)) { head(Modifier); control(Modifier.fillMaxWidth()) }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s4)) {
+                head(Modifier.weight(0.8f)); control(Modifier.weight(1.2f))
             }
         }
     }
@@ -90,7 +92,7 @@ fun SettingsTextField(label: String, stored: String, placeholder: String, suppor
     // kein Fokuswechsel mehr an, und die Eingabe ging verloren.
     val leave by rememberUpdatedState(::commit)
     DisposableEffect(Unit) { onDispose { leave() } }
-    val field: @Composable (Modifier) -> Unit = { m ->
+    SettingsSplitRow(label, supporting) { m ->
         SettingsInput(
             text, { text = it }, placeholder,
             m.semantics { contentDescription = label }.onFocusChanged { state ->
@@ -100,22 +102,6 @@ fun SettingsTextField(label: String, stored: String, placeholder: String, suppor
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { commit() }),
         )
-    }
-    // `.settings-input-row`: Text links, Feld rechts; schmal untereinander.
-    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s3)) {
-        val head: @Composable (Modifier) -> Unit = { m ->
-            Column(m, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(label, style = MaterialTheme.typography.bodyLarge, color = Impala.colors.text)
-                if (supporting != null) Text(supporting, style = MaterialTheme.typography.bodyMedium, color = Impala.colors.text2)
-            }
-        }
-        if (maxWidth < 420.dp) {
-            Column(verticalArrangement = Arrangement.spacedBy(Space.s2)) { head(Modifier); field(Modifier.fillMaxWidth()) }
-        } else {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s4)) {
-                head(Modifier.weight(0.8f)); field(Modifier.weight(1.2f))
-            }
-        }
     }
 }
 
