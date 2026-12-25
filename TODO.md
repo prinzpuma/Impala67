@@ -23,9 +23,6 @@ Stand: 28.11.2026.
 
 ## 3. Kern und Leistung
 
-- **Texterkennung ändert das Datum**: `HeftOp::Ocr` setzt in `core/impala-model/src/reduce.rs` das `updated` der Seite. Nur
-  geöffnete Hefte rutschen so in „Zuletzt bearbeitet“ nach oben. Beim Beheben beachten: `web/rag.js` erkennt am selben Feld,
-  ob eine Seite neu eingebettet werden muss.
 - **Codequalität** (Rest der Liste vom 10.12., Details: `git show 3100b7ed^:docs/ALTLASTEN.md`):
   `SettingsSheet.swift` und `NoteEditor.swift` je Abschnitt in eigene Dateien; `worksheet.rs` (`render_block_svg`,
   `parse_worksheet`) aufteilen; Spiegeltypen der FFI-Hülle abbauen; denselben Stapel zweimal duplizieren verschmilzt beide Kopien

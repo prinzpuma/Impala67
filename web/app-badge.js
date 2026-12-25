@@ -8,6 +8,7 @@ import { STATE } from "./state.js";
 const supported = typeof navigator !== "undefined" && "setAppBadge" in navigator;
 let last = -1;
 let timer = 0;
+let seen = -1; // Kartenstand (STATE.cardRevision) der letzten Zählung
 
 function dueCount() {
 	try {
@@ -18,6 +19,7 @@ function dueCount() {
 
 function update() {
 	timer = 0;
+	seen = STATE.cardRevision();
 	const n = dueCount();
 	if (n === last) return;
 	last = n;
@@ -31,11 +33,17 @@ function schedule() {
 	if (!timer) timer = setTimeout(update, 2000);
 }
 
+// WARUM: Alle fälligen Karten durchzählen kostet bei Tausenden Karten über 100 ms. Tippen in einer
+// Notiz ändert daran nichts und ruckelte trotzdem alle paar Sekunden.
+function scheduleIfCardsChanged() {
+	if (STATE.cardRevision() !== seen) schedule();
+}
+
 export function startAppBadge() {
 	if (!supported) return;
 	update();
-	STATE.onAfterDispatch(schedule);
-	STATE.onRemoteApplied(schedule);
+	STATE.onAfterDispatch(scheduleIfCardsChanged);
+	STATE.onRemoteApplied(scheduleIfCardsChanged);
 	// Karten werden auch ohne Eingabe fällig (Tageswechsel, Lern-Schritte).
 	document.addEventListener("visibilitychange", () => { if (!document.hidden) schedule(); });
 	setInterval(schedule, 10 * 60 * 1000);

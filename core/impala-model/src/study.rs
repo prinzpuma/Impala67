@@ -110,15 +110,38 @@ fn due_ref(c: &Card) -> &Value {
     c.srs().and_then(|s| s.get("due")).unwrap_or(&Value::Null)
 }
 
-fn by_due(a: &&Card, b: &&Card) -> std::cmp::Ordering {
-    let (x, y) = (due_ref(a), due_ref(b));
-    if js::value_lt(x, y) {
-        std::cmp::Ordering::Less
-    } else if js::value_lt(y, x) {
-        std::cmp::Ordering::Greater
-    } else {
-        std::cmp::Ordering::Equal
+/// Karten samt schon gelesener Fälligkeit, sortiert: Der Vergleich läuft bei Tausenden offener Karten
+/// sehr oft und suchte `srs.due` sonst jedes Mal neu heraus.
+fn by_due<'s>(mut list: Vec<(&'s Value, &'s Card)>) -> Vec<&'s Card> {
+    list.sort_small_by(|(x, _), (y, _)| {
+        if js::value_lt(x, y) {
+            std::cmp::Ordering::Less
+        } else if js::value_lt(y, x) {
+            std::cmp::Ordering::Greater
+        } else {
+            std::cmp::Ordering::Equal
+        }
+    });
+    list.into_iter().map(|(_, c)| c).collect()
+}
+
+/// Die `n` Karten mit dem kleinsten Schlüssel, aufsteigend und bei Gleichstand in alter Reihenfolge – wie
+/// Sortieren und Kürzen, aber jeder Schlüssel wird nur einmal gerechnet und der Rest nicht geordnet.
+fn smallest<'s>(list: &[&'s Card], n: usize, key: impl Fn(&Card) -> f64) -> Vec<&'s Card> {
+    let mut best: Vec<(f64, &Card)> = Vec::with_capacity(n.min(list.len()) + 1);
+    if n == 0 {
+        return Vec::new();
     }
+    for &c in list {
+        let k = key(c);
+        if best.len() == n && best[n - 1].0.total_cmp(&k).is_le() {
+            continue;
+        }
+        let at = best.partition_point(|(b, _)| b.total_cmp(&k).is_le());
+        best.insert(at, (k, c));
+        best.truncate(n);
+    }
+    best.into_iter().map(|(_, c)| c).collect()
 }
 
 type DeckUsage<'s> = HashMap<Cow<'s, str>, f64>;
@@ -190,9 +213,10 @@ impl State {
         let ahead_iso = Value::from(now.add_millis(LEARN_AHEAD_MS).to_iso());
         let (mut learn_due, mut learn_waiting, mut reviews_raw, mut new_raw) =
             (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        let mut archived = self.archived_decks();
         for c in self.cards.values() {
             if c.is_trashed()
-                || self.is_card_archived(c)
+                || archived.has(c)
                 || c.is_suspended()
                 || !c.srs().is_some_and(js::truthy)
                 || !deck.is_none_or(|d| deck_in_tree(c.deck_name(), d))
@@ -203,22 +227,24 @@ impl State {
             match c.srs_state() {
                 Some("learning" | "relearning") => {
                     if le(d, &t_iso) {
-                        learn_due.push(c);
+                        learn_due.push((d, c));
                     } else if js::value_lt(&t_iso, d) && js::value_lt(d, &eod_iso) {
-                        learn_waiting.push(c);
+                        learn_waiting.push((d, c));
                     }
                 }
                 // Wiederholungen nach Lerntag (alles bis Tagesende), neue Karten ab ihrem Zeitpunkt.
-                Some("review") if js::value_lt(d, &eod_iso) => reviews_raw.push(c),
-                Some("new") if le(d, &t_iso) => new_raw.push(c),
+                Some("review") if js::value_lt(d, &eod_iso) => reviews_raw.push((d, c)),
+                Some("new") if le(d, &t_iso) => new_raw.push((d, c)),
                 _ => {}
             }
         }
-        learn_due.sort_small_by(by_due);
-        learn_waiting.sort_small_by(by_due);
-        reviews_raw.sort_small_by(by_due);
-        new_raw.sort_small_by(by_due);
-        PreparedStudy { ahead_iso, learn_due, learn_waiting, reviews_raw, new_raw }
+        PreparedStudy {
+            ahead_iso,
+            learn_due: by_due(learn_due),
+            learn_waiting: by_due(learn_waiting),
+            reviews_raw: by_due(reviews_raw),
+            new_raw: by_due(new_raw),
+        }
     }
 
     /// Tagesverbrauch (Lernschritte zählen nicht) und frisch bewertete Karten für die
@@ -302,21 +328,22 @@ impl State {
         new: &mut Vec<&Card>,
     ) -> usize {
         let graded = self.graded_since(o.day_start);
-        let mut left = goal.saturating_sub(self.learned_today(o.deck, o.day_start).len());
-        let mut held = 0;
+        let mut left = goal.saturating_sub(self.learned_count(&graded, o.deck));
+        let lateness = |c: &Card| {
+            let late = card_due(c).map_or(0, |d| o.now.millis() - d.millis()) as f64;
+            let stability = c.srs().and_then(|s| s.get("stability")).and_then(Value::as_f64).unwrap_or(0.0);
+            late / stability.max(0.1)
+        };
+        let picked = smallest(rev, left, lateness);
+        let mut held = rev.len() - picked.len();
+        left -= picked.len();
+        *rev = picked;
         let mut take = |list: &mut Vec<&Card>| {
             let n = list.len().min(left);
             held += list.len() - n;
             left -= n;
             list.truncate(n);
         };
-        let lateness = |c: &Card| {
-            let late = card_due(c).map_or(0, |d| o.now.millis() - d.millis()) as f64;
-            let stability = c.srs().and_then(|s| s.get("stability")).and_then(Value::as_f64).unwrap_or(0.0);
-            late / stability.max(0.1)
-        };
-        rev.sort_small_by(|a, b| lateness(a).total_cmp(&lateness(b)));
-        take(rev);
         let (mut steps, mut stale): (Vec<&Card>, Vec<&Card>) =
             learn.iter().copied().partition(|c| graded.contains(c.id()));
         take(&mut stale);
@@ -428,8 +455,9 @@ impl State {
         let ReviewUsage { used_new, used_rev, fresh } = self.collect_review_usage(o.day_start, o.now, o.overlearn_lock);
 
         let mut per_deck: HashMap<&str, Bucket> = HashMap::new();
+        let mut archived = self.archived_decks();
         for c in self.cards.values() {
-            if c.is_trashed() || self.is_card_archived(c) || c.is_suspended() || !c.srs().is_some_and(js::truthy) {
+            if c.is_trashed() || archived.has(c) || c.is_suspended() || !c.srs().is_some_and(js::truthy) {
                 continue;
             }
             let d = due_ref(c);

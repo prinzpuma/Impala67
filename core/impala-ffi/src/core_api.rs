@@ -111,19 +111,7 @@ impl ImpalaCore {
     /// Alle Seiten außerhalb von Papierkorb und Archiv, zuletzt geänderte zuerst.
     pub fn recent_pages(&self, limit: u32) -> Vec<PageSummary> {
         let inner = self.read();
-        inner
-            .model
-            .recent_pages(limit as usize, |_| true)
-            .into_iter()
-            .map(|p| {
-                let mut s = summary(p);
-                let upd = inner.model.page_updated(p);
-                if upd > s.updated.as_str() {
-                    s.updated = upd.to_owned();
-                }
-                s
-            })
-            .collect()
+        inner.model.recent_pages(limit as usize, |_| true).into_iter().map(summary).collect()
     }
 
     /// Kopfdaten (ohne Inhalt) der Seiten `ids` in dieser Reihenfolge; unbekannte und gelöschte fehlen.

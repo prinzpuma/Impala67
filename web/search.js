@@ -7,6 +7,7 @@
 
 import { CORE } from "./rust-core.js";
 import { S, STATE } from "./state.js";
+import { yieldToMain } from "./cooperative.js";
 import { U } from "./util.js";
 import { CHATS } from "./chats.js";
 import { TABS } from "./tabs.js";
@@ -46,6 +47,16 @@ export function isPaletteOpen() {
 	return !!el && !el.hidden;
 }
 
+// Suchindex in kurzen Stücken aufbauen, solange die Palette offen ist; Tippen bleibt dabei flüssig.
+let warming = null;
+function warmIndex() {
+	return warming ??= (async () => {
+		try {
+			while (isPaletteOpen() && !STATE.warmSearch()) await yieldToMain();
+		} finally { warming = null; }
+	})();
+}
+
 function openPaletteUi(mode, placeholder, opts = {}) {
 	// WARUM: Fokus vor dem Oeffnen merken. Ohne das haengt der Fokus nach Esc am body
 	// und Weitertippen im Editor ist weg.
@@ -67,6 +78,7 @@ function openPaletteUi(mode, placeholder, opts = {}) {
 		"</div>";
 	selIdx = 0;
 	renderList("");
+	if (paletteMode === "command") warmIndex();
 	const isTouch = PLATFORM.isTouch();
 	const shouldFocus = opts.focus !== undefined ? !!opts.focus : !isTouch;
 	const inp = U.el("paletteInput");
@@ -347,9 +359,13 @@ function wirePalette(el) {
 		selIdx = 0;
 		const val = e.target.value;
 		if (renderTimer) clearTimeout(renderTimer);
-		renderTimer = setTimeout(() => {
-			renderTimer = 0;
-			requestAnimationFrame(() => renderList(val));
+		const timer = renderTimer = setTimeout(async () => {
+			if (paletteMode === "command") await warmIndex().catch(() => { /* dann baut die Suche selbst fertig */ });
+			requestAnimationFrame(() => {
+				if (renderTimer !== timer) return; // inzwischen weitergetippt, Enter gedrückt oder geschlossen
+				renderTimer = 0;
+				renderList(val);
+			});
 		}, 120);
 	});
 	el.addEventListener("keydown", (e) => {

@@ -292,6 +292,38 @@ pub fn parse_ops(v: Value) -> Vec<HeftOp> {
     }
 }
 
+/// Tragen die Operationen nur erkannten Text nach (Handschrift, Scan-Bilder)? Das läuft im Hintergrund und
+/// ist keine Bearbeitung des Hefts. `doc`: Stand davor – die Erkennung schickt ein Scan-Bild samt Text
+/// ganz mit, hat es der Nutzer zugleich verschoben, ist es eine Bearbeitung.
+pub fn is_recognition_only<'d>(ops: &[HeftOp], doc: impl FnOnce() -> Option<&'d HeftDoc>) -> bool {
+    let known = |op: &HeftOp| {
+        matches!(
+            op,
+            HeftOp::Ocr { .. }
+                | HeftOp::Set { item: Item::Image(_), .. }
+                | HeftOp::PageBackground { bg: Some(_), .. }
+        )
+    };
+    if !ops.iter().any(|op| matches!(op, HeftOp::Ocr { .. })) || !ops.iter().all(known) {
+        return false;
+    }
+    if ops.iter().all(|op| matches!(op, HeftOp::Ocr { .. })) {
+        return true;
+    }
+    let Some(doc) = doc() else { return false };
+    let page = |id: &str| doc.pages.iter().find(|p| p.id == id);
+    let same = |old: Option<&Image>, new: &Image| {
+        old.is_some_and(|old| Image { ocr: None, ..old.clone() } == Image { ocr: None, ..new.clone() })
+    };
+    ops.iter().all(|op| match op {
+        HeftOp::Set { page: id, item: Item::Image(im) } => {
+            same(page(id).and_then(|p| p.images.iter().find(|x| x.id == im.id)), im)
+        }
+        HeftOp::PageBackground { page: id, bg: Some(im) } => same(page(id).and_then(|p| p.background.as_ref()), im),
+        _ => true,
+    })
+}
+
 /// Stabile Umsortierung nach `order` (erster Treffer zählt, Unbekannte hinten).
 pub(crate) fn reorder<T>(items: &mut Vec<T>, order: &[String], id: impl Fn(&T) -> &str) {
     let mut pos: HashMap<&str, usize> = HashMap::with_capacity(order.len());

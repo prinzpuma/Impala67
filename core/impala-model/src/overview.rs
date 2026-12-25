@@ -121,6 +121,16 @@ impl State {
             .collect()
     }
 
+    /// Anzahl von [`Self::learned_today`] zu schon gelesenen Bewertungen (`graded_since`).
+    pub(crate) fn learned_count(&self, graded: &HashSet<&str>, deck: Option<&str>) -> usize {
+        graded
+            .iter()
+            .filter_map(|id| self.cards.get(id))
+            .filter(|c| !c.is_trashed() && !c.is_suspended() && !self.is_card_archived(c))
+            .filter(|c| deck.is_none_or(|d| deck_in_tree(c.deck_name(), d)))
+            .count()
+    }
+
     /// Summen je Stapel samt Vorfahren und (zuletzt) über alle Karten; ein Durchlauf über die Karten.
     fn deck_stock(&self, o: &StudyOptions<'_>) -> (HashMap<&str, Stock>, Stock) {
         let graded = self.graded_since(o.day_start);

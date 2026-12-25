@@ -86,6 +86,14 @@ impl Page {
     pub fn updated(&self) -> &str {
         self.updated.as_deref().unwrap_or("")
     }
+    /// Stand für den Bedeutungs-Index: ändert sich mit jeder Bearbeitung und mit nachgetragenem
+    /// Handschrift-Text. Wie `indexStamp` in `web/rag.js`.
+    pub fn index_stamp(&self) -> String {
+        match self.extra.get("ocrAt").and_then(Value::as_str) {
+            Some(t) => format!("{}|{t}", self.updated()),
+            None => self.updated().to_owned(),
+        }
+    }
     /// `created || updated || ""`.
     pub fn created_at(&self) -> &str {
         non_empty(&self.created).or(non_empty(&self.updated)).unwrap_or("")

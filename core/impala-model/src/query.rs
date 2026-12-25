@@ -297,7 +297,8 @@ impl State {
 
     /// Aktive Karten: weder gelöscht noch selbst/über den Stapel archiviert.
     pub fn active_cards(&self) -> Vec<&Card> {
-        self.cards.values().filter(|c| !c.is_trashed() && !self.is_card_archived(c)).collect()
+        let mut archived = self.archived_decks();
+        self.cards.values().filter(|c| !c.is_trashed() && !archived.has(c)).collect()
     }
 
     /// Aktive Karten als PlainCard für Export oder Übertrag.

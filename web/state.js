@@ -663,7 +663,7 @@ export const STATE = (() => {
 	const sortKeyOf = (pg) => (pg?.id ? M.sortKeyOf(String(pg.id)) : 0);
 	const trashedPages = () => pagesOf(pageMemo("trashed", () => parse(M.trashedPages())));
 	const activePages = () => pagesOf(pageMemo("active", () => parse(M.activePages())));
-	// Zuletzt bearbeitet: [{ page, updated }]; bei Heften zählen auch die Striche (stehen nicht in page.updated).
+	// Zuletzt bearbeitet: [{ page, updated }]; bei Heften zählen auch die Striche.
 	const recentPages = (limit) => pageMemo("recent|" + limit, () => M.recentPages(limit)).map(({ id, updated }) => ({ page: S.pages[id], updated })).filter((x) => x.page);
 	const favoritePages = () => pagesOf(pageMemo("favorites", () => parse(M.favoritePages())));
 	const archivedPages = () => pagesOf(pageMemo("archived", () => parse(M.archivedPages())));
@@ -770,6 +770,15 @@ export const STATE = (() => {
 		}, { query: q.slice(0, 40) }, 15);
 	}
 
+	// Suchindex ein kurzes Stück weiter aufbauen; true = fertig. Die Befehlspalette ruft das nach dem
+	// Öffnen wiederholt auf, sonst hält die erste Suche die Oberfläche bei Tausenden Seiten lange an.
+	function warmSearch() {
+		const end = performance.now() + 8;
+		let done;
+		do done = M.warmSearch(40); while (!done && performance.now() < end);
+		return done;
+	}
+
 	// Lernwarteschlange (impala-model study.rs). Tagesgrenzen in Ortszeit rechnet JS (Kern kennt keine
 	// Zeitzone). Gemerkt bis zum nächsten Karten-Event, max. 2 s (zeitabhängige Fälligkeiten);
 	// ausdrückliches `now` umgeht den Cache.
@@ -867,7 +876,7 @@ export const STATE = (() => {
 		scheduleCheckpoint, checkpointNow: persistCheckpoint, loadedSeq: () => M.loadedSeq(), loadedTime: () => M.loadedTime(), cardRevision: () => _cardRev, pageRevision: () => _pageRev, chatRevision: () => _chatRev,
 		importConflicts, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, duplicatePagePlan, markdownExportNeeds, markdownExport, pageInTree, deckInTree,
 		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, recentPages, favoritePages, archivedPages, archivedPageRoots, activeCards,
-		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, searchNotes,
+		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, warmSearch, searchNotes,
 		pageTexts: () => M.pageTexts(),
 		dueCards, studySnapshot, studyMore, MORE_CARDS, learningStats, thinkMedian, rateCard, reviewLog, deckConfOf, renameDeck, createDeck, purgeDeck, emptyCardTrash, backlinksOf, pageHistory,
 		homeAnalysis, computeGoal, patternData, learningTotals, studyDays, homeRecall, activeDeckNames, cardsOverview, learnedToday, deckLabel, deckParent,

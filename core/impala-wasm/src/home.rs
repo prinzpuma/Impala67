@@ -39,7 +39,7 @@ impl ModelCore {
     pub fn recent_pages(&self, limit: usize) -> JsValue {
         let pages = self.m.recent_pages(limit, |_| true);
         let list: Vec<Value> =
-            pages.into_iter().map(|p| json!({ "id": p.id(), "updated": self.m.page_updated(p) })).collect();
+            pages.into_iter().map(|p| json!({ "id": p.id(), "updated": p.updated() })).collect();
         out(&list)
     }
 }

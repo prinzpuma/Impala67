@@ -224,3 +224,66 @@ fn seite_ohne_sichtbare_elternseite_steht_an_der_wurzel() {
     assert_eq!(roots(&m), ["a", "c"]);
     assert_eq!(m.state().children_of(Some("a"), None, None)[0].id(), "b");
 }
+
+#[test]
+fn texterkennung_ist_keine_bearbeitung() {
+    let mut s = MemoryStorage::new();
+    let (mut m, _) = Model::load(&mut s, &t(0)).unwrap();
+    let image = |x: u32, ocr: Option<&str>| {
+        let mut o = json!({ "id": "i", "ref": "B", "x": x });
+        if let Some(text) = ocr {
+            o["ocr"] = json!(text);
+        }
+        o
+    };
+    m.dispatch(&mut s, "pageCreate", json!({ "id": "h", "title": "Heft", "kind": "heft" }), "e1", &t(1)).unwrap();
+    let ops = json!([{ "t": "pg+", "page": { "id": "q" } }, { "t": "i+", "p": "q", "o": image(5, None) }]);
+    m.dispatch(&mut s, "heftOps", json!({ "pageId": "h", "ops": ops }), "e2", &t(2)).unwrap();
+    m.dispatch(&mut s, "pageCreate", json!({ "id": "n", "title": "Notiz" }), "e3", &t(3)).unwrap();
+    let stamp = |m: &Model| m.state().page("h").unwrap().index_stamp();
+    assert_eq!(stamp(&m), t(2));
+
+    // Nur Text und ein Scan-Bild samt Text: Datum und Reihenfolge bleiben, der Index-Stand ändert sich.
+    let ops = json!([{ "t": "i=", "p": "q", "o": image(5, Some("Satz")) }, { "t": "ocr", "p": "q", "text": "Satz" }]);
+    m.dispatch(&mut s, "heftOps", json!({ "pageId": "h", "ops": ops }), "e4", &t(4)).unwrap();
+    assert_eq!(m.state().page("h").unwrap().updated(), t(2));
+    assert_eq!(m.recent_pages(1, |_| true)[0].id(), "n");
+    assert_eq!(m.heft_meta("h").unwrap().ocr_text, "Satz");
+    let after_ocr = stamp(&m);
+    assert_ne!(after_ocr, t(2));
+
+    // Der Index-Stand übersteht den Neustart, auch über den schnellen Weg der Apps.
+    let ops = vec![impala_heft::HeftOp::from_value(json!({ "t": "ocr", "p": "q", "text": "Neu" }))];
+    m.dispatch_heft_ops(&mut s, "h", ops, "e5", &t(5)).unwrap();
+    assert_ne!(stamp(&m), after_ocr);
+    m.save_checkpoint(&mut s).unwrap();
+    let (mut m, report) = Model::load(&mut s, &t(9)).unwrap();
+    assert!(report.checkpoint_used);
+    assert_eq!((m.state().page("h").unwrap().updated().to_owned(), stamp(&m)), (t(2), format!("{}|{}", t(2), t(5))));
+
+    // Bild zugleich verschoben: eine Bearbeitung.
+    let ops = json!([{ "t": "i=", "p": "q", "o": image(9, Some("Satz")) }, { "t": "ocr", "p": "q", "text": "Satz" }]);
+    m.dispatch(&mut s, "heftOps", json!({ "pageId": "h", "ops": ops }), "e6", &t(6)).unwrap();
+    assert_eq!(m.state().page("h").unwrap().updated(), t(6));
+}
+
+#[test]
+fn suche_nach_stueckweisem_aufbau_wie_in_einem_zug() {
+    let mut m = Model::new();
+    for i in 0..30 {
+        let text = if i % 3 == 0 { "Photosynthese im Blatt" } else { "Fotosynthese und Licht" };
+        let page = json!({ "id": format!("p{i}"), "title": format!("Seite {i}"), "content": text });
+        m.apply_local(LogEvent::new(format!("e{i}"), t(i), "pageCreate", page));
+    }
+    let mut warm = impala_model::search::NoteSearch::new();
+    assert!(!warm.warm(&m, 7));
+    // Mitten im Aufbau ändert und verschwindet je eine Seite.
+    m.apply_local(LogEvent::new("x", t(40), "pageUpdate", json!({ "id": "p2", "patch": { "content": "Licht Licht" } })));
+    m.apply_local(LogEvent::new("y", t(41), "pageTrash", json!({ "id": "p20" })));
+    while !warm.warm(&m, 7) {}
+    for q in ["licht", "fotosynthese", "photosintese"] {
+        let cold = impala_model::search::NoteSearch::new().search(&m, q, true);
+        assert!(!cold.is_empty(), "{q}");
+        assert_eq!(warm.search(&m, q, true), cold, "{q}");
+    }
+}

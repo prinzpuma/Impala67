@@ -1148,6 +1148,12 @@ impl ModelCore {
         Value::Array(out).to_string()
     }
 
+    /// Suchindex vorbereiten, höchstens `limit` Seiten je Aufruf; `true`: fertig.
+    #[wasm_bindgen(js_name = warmSearch)]
+    pub fn warm_search(&mut self, limit: usize) -> bool {
+        self.search.warm(&self.m, limit)
+    }
+
     // ---- Migration --------------------------------------------------------------------------
 
     /// Fehlende Texte eines gespeicherten Konflikts aus dem Zustand ergänzen.

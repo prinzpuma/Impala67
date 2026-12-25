@@ -61,10 +61,21 @@ impl NoteSearch {
     /// Index an den Zustand angleichen. Unveränderte Seiten (gleicher Stempel, Titel, OCR-Text)
     /// werden nicht kopiert – vorher lief vor JEDER Suche eine Kopie aller Seiteninhalte.
     pub fn refresh(&mut self, model: &impl SearchSource) {
+        self.refresh_some(model, usize::MAX);
+    }
+
+    /// Index in kleinen Stücken aufbauen, solange noch niemand sucht (PWA: Der Kern läuft im Hauptthread,
+    /// und die erste Suche hielt ihn sonst bei Tausenden Seiten lange an): höchstens `limit` Seiten
+    /// je Aufruf; `true`, wenn nichts mehr offen ist.
+    pub fn warm(&mut self, model: &impl SearchSource, limit: usize) -> bool {
+        self.refresh_some(model, limit) && self.index.index_words(limit)
+    }
+
+    /// Wie [`Self::refresh`], aber höchstens `limit` geänderte Seiten; `true`: der Index ist aktuell.
+    fn refresh_some(&mut self, model: &impl SearchSource, limit: usize) -> bool {
         if self.synced == Some(model.revision()) {
-            return;
+            return true;
         }
-        self.synced = Some(model.revision());
         let state = model.state();
         let live: Vec<(&String, &crate::types::Page)> = state.pages.iter().filter(|(_, p)| !p.is_trashed()).collect();
         let ids: Vec<&str> = live.iter().map(|(id, _)| id.as_str()).collect();
@@ -83,6 +94,7 @@ impl NoteSearch {
         let known: HashSet<&str> = self.order.iter().map(String::as_str).collect();
         let added: Vec<String> = ids.iter().filter(|id| !known.contains(*id)).map(|id| (*id).to_owned()).collect();
         self.order.extend(added);
+        let mut open = limit;
         for (id, p) in live {
             let ocr = ocr_text(model, id);
             let (archived, in_archive) = (p.is_archived(), state.is_page_archived(id));
@@ -90,6 +102,11 @@ impl NoteSearch {
                 self.index.set_flags(id, archived, in_archive);
                 continue;
             }
+            // Reihenfolge bleibt: Was jetzt offen bleibt, kommt beim nächsten Mal vor allen späteren Seiten.
+            if open == 0 {
+                return false;
+            }
+            open -= 1;
             self.index.set_page(NoteDoc {
                 id: id.clone(),
                 title: p.title().to_owned(),
@@ -100,6 +117,8 @@ impl NoteSearch {
                 in_archive,
             });
         }
+        self.synced = Some(model.revision());
+        true
     }
 
     /// Rücklinks (`backlinksOf`) aus dem Index: der Inhalt jeder Seite liegt dort schon klein
