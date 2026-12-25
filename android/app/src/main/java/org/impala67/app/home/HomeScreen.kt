@@ -160,10 +160,10 @@ private fun LowerRow(
         if (timeOpen) StudyTimeCard(
             s.time, m.narrow, onClose = { timeOpen = false },
             onGoal = { vm.cycleGoal { min -> actions.toast("Wochenziel: " + HomeText.dur(min.toDouble())) } }, mod,
-        ) else StudyTimeTeaser(s.time, pageWidth, m.low, { timeOpen = true }, mod)
+        ) else StudyTimeTeaser(s.time, pageWidth, m.narrow, m.low, { timeOpen = true }, mod)
     }
     val teaser: @Composable (ArticleState, Modifier) -> Unit = { a, mod ->
-        ArticleTeaser(a, m.low, m.window, { openArticle = a.article.id }, onHistory, mod)
+        ArticleTeaser(a, if (m.narrow) 0.dp else m.low, m.window, { openArticle = a.article.id }, onHistory, mod)
     }
     if (article != null && !m.narrow && !timeOpen && !articleOpen) {
         Row(modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {

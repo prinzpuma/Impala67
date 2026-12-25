@@ -152,8 +152,8 @@ enum HomeFormat {
         greeting(hour: UInt32(Calendar.current.component(.hour, from: date)))
     }
 
-    /// `dur()`: „45 Min“, „2 h“, „1 h 30“ (Kern).
-    static func dur(_ minutes: Double) -> String { formatDuration(minutes: minutes.rounded()) }
+    /// `dur()`: „45 Min“, „2 h“, „1 h 30“ (Kern), mit geschützten Leerzeichen: Eine Dauer bricht nie um.
+    static func dur(_ minutes: Double) -> String { formatDuration(minutes: minutes.rounded()).replacingOccurrences(of: " ", with: "\u{00A0}") }
 
     /// `when()`: „gerade eben“, „vor 5 Min.“, „heute 14:02“, „gestern …“, Wochentag, Datum (Kern).
     static func whenText(_ iso: String, now: Date = .now) -> String {

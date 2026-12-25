@@ -173,7 +173,7 @@ private struct DueRow: View {
     @ViewBuilder private var button: some View {
         if data.open > 0 {
             Button(action: onStudy) {
-                Text("Lernen").font(.system(size: TextSize.base, weight: .semibold)).foregroundStyle(Impala.onAccent)
+                Text("Lernen").font(.system(size: TextSize.base, weight: .semibold)).lineLimit(1).fixedSize().foregroundStyle(Impala.onAccent)
                     .padding(.horizontal, 22).frame(minHeight: 44)
                     .background(Impala.accent, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
             }
@@ -201,6 +201,8 @@ struct TonalLabel: View {
         Text(text)
             .font(.system(size: TextSize.sm, weight: .semibold))
             .foregroundStyle(Impala.text)
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 14)
             .frame(minHeight: 40)
             .background(Impala.activeTint, in: Capsule())

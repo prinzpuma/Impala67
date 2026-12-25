@@ -47,15 +47,16 @@ struct ArticleTeaser: View {
                 ArticleTopics(article: a)
                 Text(a.title)
                     .font(Impala.readFont(size: min(max(m.height * 0.027, 17), 24), weight: .semibold))
-                    .foregroundStyle(Impala.text).lineLimit(2)
+                    .foregroundStyle(Impala.text).lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 Text(markdownTeaser(body: a.body)).font(.system(size: TextSize.sm)).foregroundStyle(Impala.text2).lineSpacing(3).lineLimit(3)
+                    .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 Text("Weiterlesen").font(.system(size: TextSize.sm, weight: .semibold)).foregroundStyle(Impala.accent)
             }
             .multilineTextAlignment(.leading)
             .padding(.horizontal, m.compact ? Space.s4 : 24)
             .padding(.vertical, m.compact ? Space.s3 : 20)
-            .frame(maxWidth: .infinity, minHeight: m.low, maxHeight: .infinity, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: m.narrow ? nil : m.low, maxHeight: .infinity, alignment: .topLeading)
             .articleSurface()
         }
         .buttonStyle(.plain)

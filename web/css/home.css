@@ -175,6 +175,7 @@
 @container (max-width: 700px) {
 	.hv-page { grid-template-columns: minmax(0, 1fr); padding-inline: var(--space-5) }
 	.hv-page > *:nth-child(n) { grid-column: 1 !important }
+	.hv-time:not([open]) > summary, .hv-article > summary { min-height: 0 }
 	.hv-deck { height: 240px }
 	.hv-deck:not(:has(.hv-flip)) { height: auto }
 	.hv-time-detail { grid-template-columns: minmax(0, 1fr); gap: var(--space-4) }

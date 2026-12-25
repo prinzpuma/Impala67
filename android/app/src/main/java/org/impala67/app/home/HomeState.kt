@@ -63,6 +63,6 @@ object HomeText {
     /** `when()`: „gerade eben“, „vor 5 Min.“, „heute 14:02“, „gestern …“, Wochentag, Datum. */
     fun whenText(iso: String): String = uniffi.impala_ffi.relativeTime(iso, System.currentTimeMillis(), zone)
 
-    /** `dur()`: „45 Min“, „2 h“, „1 h 30“. */
-    fun dur(minutes: Double): String = uniffi.impala_ffi.formatDuration(minutes.roundToInt().toDouble())
+    /** `dur()`: „45 Min“, „2 h“, „1 h 30“, mit geschützten Leerzeichen: Eine Dauer bricht nie um. */
+    fun dur(minutes: Double): String = uniffi.impala_ffi.formatDuration(minutes.roundToInt().toDouble()).replace(' ', '\u00A0')
 }

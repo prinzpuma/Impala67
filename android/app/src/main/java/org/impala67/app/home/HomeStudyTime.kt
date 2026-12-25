@@ -56,16 +56,16 @@ private val Ranges = listOf(1 to "Heute", 7 to "7 Tage", StudyTime.MONTH to "4 W
 
 /** Zugeklappte Lernzeit-Karte (home-lernzeit.js): Mini-Uhr, heutige Zeit, Wochenziel und die stärksten Fächer. */
 @Composable
-fun StudyTimeTeaser(t: StudyTime, pageWidth: Dp, minHeight: Dp, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun StudyTimeTeaser(t: StudyTime, pageWidth: Dp, narrow: Boolean, rowHeight: Dp, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val c = Impala.colors
     val small = pageWidth <= 560.dp
     val gap = (pageWidth * 0.024f).coerceIn(16.dp, 28.dp)
     Row(
         modifier.clip(RoundedCornerShape(Radius.xl)).background(c.text.copy(alpha = 0.06f)).clickable(onClickLabel = "Aufklappen", onClick = onOpen)
-            .heightIn(min = minHeight).padding(horizontal = 26.dp, vertical = if (LocalAppearance.current.compact) Space.s3 else Space.s5),
+            .heightIn(min = if (narrow) 0.dp else rowHeight).padding(horizontal = 26.dp, vertical = if (LocalAppearance.current.compact) Space.s3 else Space.s5),
         horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically,
     ) {
-        MiniDial(t.month, Modifier.size(if (small) 96.dp else minOf(minHeight - 56.dp, pageWidth * 0.15f)))
+        MiniDial(t.month, Modifier.size(if (small) 96.dp else minOf(rowHeight - 56.dp, pageWidth * 0.15f)))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Small("Lernzeit")
             Text(

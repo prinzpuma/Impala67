@@ -34,7 +34,7 @@ struct StudyTimeTeaser: View {
             .multilineTextAlignment(.leading)
             .padding(.horizontal, 26)
             .padding(.vertical, m.compact ? Space.s3 : 20)
-            .frame(maxWidth: .infinity, minHeight: m.low, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, minHeight: m.narrow ? nil : m.low, maxHeight: .infinity)
             .background(Impala.text.opacity(0.06), in: RoundedRectangle(cornerRadius: Radius.xl, style: .continuous))
             .contentShape(RoundedRectangle(cornerRadius: Radius.xl, style: .continuous))
         }

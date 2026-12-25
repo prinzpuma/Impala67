@@ -19,7 +19,8 @@ export const subjectColor = (name) => fach(CORE.fachColor(String(name || "")));
 
 let days = [], land = [], from = DAYS - MONTH, to = LAST;
 
-const dur = (min) => CORE.formatDuration(Math.round(min));
+// Geschützte Leerzeichen: Eine Dauer bricht nie um.
+const dur = (min) => CORE.formatDuration(Math.round(min)).replaceAll(" ", "\u00a0");
 
 const R0 = 50, R1 = 122;
 function wedge(r0, r1, h) {
