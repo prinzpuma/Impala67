@@ -9,7 +9,7 @@ import { U } from "./util.js";
 import { SETTINGS } from "./settings.js";
 import { TABS } from "./tabs.js";
 import { POPOVERS } from "./popovers.js";
-import { LECTURE_SCHEMA } from "./db-view.js";
+import { lectureSchema } from "./db-view.js";
 import { focusRenameInput, movePageSubtreeToWorkspace } from "./app-sidebar-events.js";
 import { PLATFORM } from "./platform.js";
 import { SPLIT } from "./split-view.js";
@@ -41,7 +41,7 @@ export async function handlePageClick(t, e) {
 		S.pageMenuOpenId = null;
 		S.topMenu = null;
 		const pg = S.pages[t.dataset.pagedb];
-		if (pg) await STATE.dispatch("pageUpdate", { id: pg.id, patch: { db: pg.db ? null : { schema: LECTURE_SCHEMA.map((c) => ({ ...c })) } } });
+		if (pg) await STATE.dispatch("pageUpdate", { id: pg.id, patch: { db: pg.db ? null : { schema: lectureSchema() } } });
 		return true;
 	}
 

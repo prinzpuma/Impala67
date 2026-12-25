@@ -5,6 +5,7 @@ use impala_model::stats::{
     Bestand, DeckRow, ForecastDay, HardCard, HeatmapCell, PeakDay, RetentionBucket, RetentionStats, SeriesDay,
     StatsData as ModelStats, StatsOptions,
 };
+use impala_model::stats_text::{self, stats_texts};
 use impala_srs::Timestamp;
 use serde_json::{Value, json};
 
@@ -137,6 +138,96 @@ impl From<HeatmapCell> for HeatmapCellRecord {
     }
 }
 
+/// Kennzahl-Kachel.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct StatsTile {
+    pub label: String,
+    pub value: String,
+    pub note: String,
+}
+
+/// Überschrift eines Abschnitts; `note` kann leer sein.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct StatsHeading {
+    pub title: String,
+    pub note: String,
+}
+
+/// Zeile der Stapel-Tabelle (gleiche Reihenfolge wie `decks`).
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct StatsDeckTexts {
+    pub name: String,
+    pub mature: String,
+    pub rate: String,
+}
+
+/// Zeile zu einer oft vergessenen Karte (gleiche Reihenfolge wie `hard`).
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct StatsHardTexts {
+    pub title: String,
+    pub note: String,
+}
+
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct StatsRetentionTexts {
+    pub label: String,
+    pub reviews: String,
+    pub correct: String,
+}
+
+/// Fertige Texte der Statistik-Seite.
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct StatsTexts {
+    pub lead: String,
+    pub tiles: Vec<StatsTile>,
+    pub year: StatsHeading,
+    pub activity: StatsHeading,
+    pub forecast: StatsHeading,
+    /// Beschriftung je Tag (gleiche Reihenfolge wie `forecast`).
+    pub forecast_days: Vec<String>,
+    pub stock: StatsHeading,
+    pub hard: StatsHeading,
+    pub hard_cards: Vec<StatsHardTexts>,
+    pub decks: StatsHeading,
+    pub deck_rows: Vec<StatsDeckTexts>,
+    pub retention: StatsHeading,
+    pub retention_rows: Vec<StatsRetentionTexts>,
+}
+
+impl From<stats_text::Heading> for StatsHeading {
+    fn from(h: stats_text::Heading) -> Self {
+        StatsHeading { title: h.title, note: h.note }
+    }
+}
+
+impl From<stats_text::StatsTexts> for StatsTexts {
+    fn from(t: stats_text::StatsTexts) -> Self {
+        let tile = |t: stats_text::Tile| StatsTile { label: t.label, value: t.value, note: t.note };
+        let hard = |c: stats_text::HardTexts| StatsHardTexts { title: c.title, note: c.note };
+        let deck = |d: stats_text::DeckTexts| StatsDeckTexts { name: d.name, mature: d.mature, rate: d.rate };
+        let row = |r: stats_text::RetentionTexts| StatsRetentionTexts {
+            label: r.label,
+            reviews: r.reviews,
+            correct: r.correct,
+        };
+        StatsTexts {
+            lead: t.lead,
+            tiles: t.tiles.into_iter().map(tile).collect(),
+            year: t.year.into(),
+            activity: t.activity.into(),
+            forecast: t.forecast.into(),
+            forecast_days: t.forecast_days,
+            stock: t.stock.into(),
+            hard: t.hard.into(),
+            hard_cards: t.hard_cards.into_iter().map(hard).collect(),
+            decks: t.decks.into(),
+            deck_rows: t.deck_rows.into_iter().map(deck).collect(),
+            retention: t.retention.into(),
+            retention_rows: t.retention_rows.into_iter().map(row).collect(),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, uniffi::Record)]
 pub struct LearningStats {
     pub reviews_all: u32,
@@ -159,10 +250,11 @@ pub struct LearningStats {
     pub think_ms: i64,
     pub retention: RetentionRecord,
     pub heatmap: Vec<HeatmapCellRecord>,
+    pub texts: StatsTexts,
 }
 
-impl From<ModelStats> for LearningStats {
-    fn from(s: ModelStats) -> Self {
+impl LearningStats {
+    fn new(s: ModelStats, texts: StatsTexts) -> Self {
         LearningStats {
             reviews_all: s.reviews_all as u32,
             last: s.last as u32,
@@ -184,6 +276,7 @@ impl From<ModelStats> for LearningStats {
             think_ms: s.think_ms,
             retention: s.retention.into(),
             heatmap: s.heatmap.into_iter().map(HeatmapCellRecord::from).collect(),
+            texts,
         }
     }
 }
@@ -224,14 +317,16 @@ impl ImpalaCore {
             .unwrap_or_else(|| Timestamp::parse_iso(&self.lock().clock.now()).unwrap_or(Timestamp(0)));
         // Rechnen nur mit der Lesesicht: Unter der Schreibsperre warteten Bewertungen und Striche darauf.
         let inner = self.read();
+        let zone = local_zone(zone);
         let options = StatsOptions {
             deck: deck.as_deref().filter(|d| !d.is_empty()),
             now,
-            zone: &local_zone(zone),
+            zone: &zone,
             think_ms: None,
         };
         let stats = inner.model.state().learning_stats(&options);
-        LearningStats::from(stats)
+        let texts = stats_texts(&stats, now, &zone);
+        LearningStats::new(stats, texts.into())
     }
 
     /// Wie `learning_stats_json`, aber nur `{ cards: [...] }`: Kartenliste und Diagramm lesen nach jeder

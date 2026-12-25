@@ -6,9 +6,9 @@
 
 use impala_srs::{LocalZone, MS_PER_DAY, MS_PER_MINUTE, Timestamp, civil_from_days};
 
-const WEEKDAYS: [&str; 7] = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+pub(crate) const WEEKDAYS: [&str; 7] = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
 /// Wie `Intl.DateTimeFormat("de-DE", { month: "short" })`.
-const MONTHS: [&str; 12] =
+pub(crate) const MONTHS: [&str; 12] =
     ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."];
 
 /// „gerade eben“, „vor 5 Min.“, „heute 14:02“, „gestern 09:15“, „Montag“, „8. Dez.“; ungültig: „“.

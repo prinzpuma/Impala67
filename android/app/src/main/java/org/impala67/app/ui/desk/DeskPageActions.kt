@@ -38,7 +38,6 @@ import org.impala67.app.R
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.core.Touches
 import org.impala67.app.editor.EditorViewModel
-import org.impala67.app.editor.LECTURE_SCHEMA
 import org.impala67.app.library.cachePdf
 import org.impala67.app.library.openPdfExternally
 import org.impala67.app.notes.CoverDialog
@@ -61,6 +60,7 @@ import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
 import uniffi.impala_ffi.PageKind
 import uniffi.impala_ffi.PageSummary
+import uniffi.impala_ffi.lectureColumns
 
 /**
  * Knöpfe rechts in der Seitenzeile über dem Editor (`.page-chrome`, `topbarActionsHtml` in render.js):
@@ -209,7 +209,7 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
                     if (page != null) MenuEntry(R.drawable.ic_i_template, if (page.isTemplate) "Vorlage entfernen" else "Als Vorlage") { closeMenu(); toggleTemplate(page) }
                     if (page?.kind != PageKind.HEFT) MenuEntry(R.drawable.ic_i_grid, if (isDb == true) "Übersicht aufheben" else "Als Vorlesungsübersicht") {
                         closeMenu()
-                        scope.launch { store.write { it.setPageDb(pageId, if (isDb == true) null else LECTURE_SCHEMA) } }
+                        scope.launch { store.write { it.setPageDb(pageId, if (isDb == true) null else lectureColumns()) } }
                     }
                     HorizontalDivider(color = c.edgeSoft)
                     SubjectEntry(subject) { panel = PageMenuPanel.SUBJECT }

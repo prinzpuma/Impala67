@@ -12491,6 +12491,115 @@ public func FfiConverterTypeDailyNote_lower(_ value: DailyNote) -> RustBuffer {
 
 
 /**
+ * Anzeige und Bedienung eines Werts (web/db-view.js).
+ */
+public struct DbCell {
+    public var width: DbWidth
+    public var readOnly: Bool
+    /**
+     * Kalender statt Textfeld.
+     */
+    public var dateField: Bool
+    /**
+     * Angezeigter Text; leer bei Auswahlwerten und leeren Feldern.
+     */
+    public var text: String
+    public var pills: [DbPill]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(width: DbWidth, readOnly: Bool, 
+        /**
+         * Kalender statt Textfeld.
+         */dateField: Bool, 
+        /**
+         * Angezeigter Text; leer bei Auswahlwerten und leeren Feldern.
+         */text: String, pills: [DbPill]) {
+        self.width = width
+        self.readOnly = readOnly
+        self.dateField = dateField
+        self.text = text
+        self.pills = pills
+    }
+}
+
+#if compiler(>=6)
+extension DbCell: Sendable {}
+#endif
+
+
+extension DbCell: Equatable, Hashable {
+    public static func ==(lhs: DbCell, rhs: DbCell) -> Bool {
+        if lhs.width != rhs.width {
+            return false
+        }
+        if lhs.readOnly != rhs.readOnly {
+            return false
+        }
+        if lhs.dateField != rhs.dateField {
+            return false
+        }
+        if lhs.text != rhs.text {
+            return false
+        }
+        if lhs.pills != rhs.pills {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(width)
+        hasher.combine(readOnly)
+        hasher.combine(dateField)
+        hasher.combine(text)
+        hasher.combine(pills)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDbCell: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DbCell {
+        return
+            try DbCell(
+                width: FfiConverterTypeDbWidth.read(from: &buf), 
+                readOnly: FfiConverterBool.read(from: &buf), 
+                dateField: FfiConverterBool.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf), 
+                pills: FfiConverterSequenceTypeDbPill.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DbCell, into buf: inout [UInt8]) {
+        FfiConverterTypeDbWidth.write(value.width, into: &buf)
+        FfiConverterBool.write(value.readOnly, into: &buf)
+        FfiConverterBool.write(value.dateField, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterSequenceTypeDbPill.write(value.pills, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDbCell_lift(_ buf: RustBuffer) throws -> DbCell {
+    return try FfiConverterTypeDbCell.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDbCell_lower(_ value: DbCell) -> RustBuffer {
+    return FfiConverterTypeDbCell.lower(value)
+}
+
+
+/**
  * Eine Spalte; `kind` ist der Notion-Typ (`title`, `text`, `number`, `date`, `select`, `status`,
  * `multi_select`, `url` …).
  */
@@ -12561,6 +12670,79 @@ public func FfiConverterTypeDbColumn_lift(_ buf: RustBuffer) throws -> DbColumn 
 #endif
 public func FfiConverterTypeDbColumn_lower(_ value: DbColumn) -> RustBuffer {
     return FfiConverterTypeDbColumn.lower(value)
+}
+
+
+/**
+ * Auswahlwert; `tone` ist ein Farbname der App-Palette (`red`, `gray`, …).
+ */
+public struct DbPill {
+    public var text: String
+    public var tone: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(text: String, tone: String) {
+        self.text = text
+        self.tone = tone
+    }
+}
+
+#if compiler(>=6)
+extension DbPill: Sendable {}
+#endif
+
+
+extension DbPill: Equatable, Hashable {
+    public static func ==(lhs: DbPill, rhs: DbPill) -> Bool {
+        if lhs.text != rhs.text {
+            return false
+        }
+        if lhs.tone != rhs.tone {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(text)
+        hasher.combine(tone)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDbPill: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DbPill {
+        return
+            try DbPill(
+                text: FfiConverterString.read(from: &buf), 
+                tone: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DbPill, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterString.write(value.tone, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDbPill_lift(_ buf: RustBuffer) throws -> DbPill {
+    return try FfiConverterTypeDbPill.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDbPill_lower(_ value: DbPill) -> RustBuffer {
+    return FfiConverterTypeDbPill.lower(value)
 }
 
 
@@ -19160,10 +19342,11 @@ public struct LearningStats {
     public var thinkMs: Int64
     public var retention: RetentionRecord
     public var heatmap: [HeatmapCellRecord]
+    public var texts: StatsTexts
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(reviewsAll: UInt32, last: UInt32, rate: Double?, trend: Int32?, avg: Double, bestand: BestandRecord, n: UInt32, faellig: UInt32, reif: UInt32, gelernt: UInt32, decks: [DeckRowRecord], series: [SeriesDayRecord], peak: PeakDayRecord, forecast: [ForecastDayRecord], streakCurrent: UInt32, streakLongest: UInt32, hard: [HardCardRecord], thinkMs: Int64, retention: RetentionRecord, heatmap: [HeatmapCellRecord]) {
+    public init(reviewsAll: UInt32, last: UInt32, rate: Double?, trend: Int32?, avg: Double, bestand: BestandRecord, n: UInt32, faellig: UInt32, reif: UInt32, gelernt: UInt32, decks: [DeckRowRecord], series: [SeriesDayRecord], peak: PeakDayRecord, forecast: [ForecastDayRecord], streakCurrent: UInt32, streakLongest: UInt32, hard: [HardCardRecord], thinkMs: Int64, retention: RetentionRecord, heatmap: [HeatmapCellRecord], texts: StatsTexts) {
         self.reviewsAll = reviewsAll
         self.last = last
         self.rate = rate
@@ -19184,6 +19367,7 @@ public struct LearningStats {
         self.thinkMs = thinkMs
         self.retention = retention
         self.heatmap = heatmap
+        self.texts = texts
     }
 }
 
@@ -19254,6 +19438,9 @@ extension LearningStats: Equatable, Hashable {
         if lhs.heatmap != rhs.heatmap {
             return false
         }
+        if lhs.texts != rhs.texts {
+            return false
+        }
         return true
     }
 
@@ -19278,6 +19465,7 @@ extension LearningStats: Equatable, Hashable {
         hasher.combine(thinkMs)
         hasher.combine(retention)
         hasher.combine(heatmap)
+        hasher.combine(texts)
     }
 }
 
@@ -19309,7 +19497,8 @@ public struct FfiConverterTypeLearningStats: FfiConverterRustBuffer {
                 hard: FfiConverterSequenceTypeHardCardRecord.read(from: &buf), 
                 thinkMs: FfiConverterInt64.read(from: &buf), 
                 retention: FfiConverterTypeRetentionRecord.read(from: &buf), 
-                heatmap: FfiConverterSequenceTypeHeatmapCellRecord.read(from: &buf)
+                heatmap: FfiConverterSequenceTypeHeatmapCellRecord.read(from: &buf), 
+                texts: FfiConverterTypeStatsTexts.read(from: &buf)
         )
     }
 
@@ -19334,6 +19523,7 @@ public struct FfiConverterTypeLearningStats: FfiConverterRustBuffer {
         FfiConverterInt64.write(value.thinkMs, into: &buf)
         FfiConverterTypeRetentionRecord.write(value.retention, into: &buf)
         FfiConverterSequenceTypeHeatmapCellRecord.write(value.heatmap, into: &buf)
+        FfiConverterTypeStatsTexts.write(value.texts, into: &buf)
     }
 }
 
@@ -23170,6 +23360,559 @@ public func FfiConverterTypeSlot_lower(_ value: Slot) -> RustBuffer {
 
 
 /**
+ * Zeile der Stapel-Tabelle (gleiche Reihenfolge wie `decks`).
+ */
+public struct StatsDeckTexts {
+    public var name: String
+    public var mature: String
+    public var rate: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, mature: String, rate: String) {
+        self.name = name
+        self.mature = mature
+        self.rate = rate
+    }
+}
+
+#if compiler(>=6)
+extension StatsDeckTexts: Sendable {}
+#endif
+
+
+extension StatsDeckTexts: Equatable, Hashable {
+    public static func ==(lhs: StatsDeckTexts, rhs: StatsDeckTexts) -> Bool {
+        if lhs.name != rhs.name {
+            return false
+        }
+        if lhs.mature != rhs.mature {
+            return false
+        }
+        if lhs.rate != rhs.rate {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(name)
+        hasher.combine(mature)
+        hasher.combine(rate)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStatsDeckTexts: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StatsDeckTexts {
+        return
+            try StatsDeckTexts(
+                name: FfiConverterString.read(from: &buf), 
+                mature: FfiConverterString.read(from: &buf), 
+                rate: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StatsDeckTexts, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.mature, into: &buf)
+        FfiConverterString.write(value.rate, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsDeckTexts_lift(_ buf: RustBuffer) throws -> StatsDeckTexts {
+    return try FfiConverterTypeStatsDeckTexts.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsDeckTexts_lower(_ value: StatsDeckTexts) -> RustBuffer {
+    return FfiConverterTypeStatsDeckTexts.lower(value)
+}
+
+
+/**
+ * Zeile zu einer oft vergessenen Karte (gleiche Reihenfolge wie `hard`).
+ */
+public struct StatsHardTexts {
+    public var title: String
+    public var note: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(title: String, note: String) {
+        self.title = title
+        self.note = note
+    }
+}
+
+#if compiler(>=6)
+extension StatsHardTexts: Sendable {}
+#endif
+
+
+extension StatsHardTexts: Equatable, Hashable {
+    public static func ==(lhs: StatsHardTexts, rhs: StatsHardTexts) -> Bool {
+        if lhs.title != rhs.title {
+            return false
+        }
+        if lhs.note != rhs.note {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(title)
+        hasher.combine(note)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStatsHardTexts: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StatsHardTexts {
+        return
+            try StatsHardTexts(
+                title: FfiConverterString.read(from: &buf), 
+                note: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StatsHardTexts, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.note, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsHardTexts_lift(_ buf: RustBuffer) throws -> StatsHardTexts {
+    return try FfiConverterTypeStatsHardTexts.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsHardTexts_lower(_ value: StatsHardTexts) -> RustBuffer {
+    return FfiConverterTypeStatsHardTexts.lower(value)
+}
+
+
+/**
+ * Überschrift eines Abschnitts; `note` kann leer sein.
+ */
+public struct StatsHeading {
+    public var title: String
+    public var note: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(title: String, note: String) {
+        self.title = title
+        self.note = note
+    }
+}
+
+#if compiler(>=6)
+extension StatsHeading: Sendable {}
+#endif
+
+
+extension StatsHeading: Equatable, Hashable {
+    public static func ==(lhs: StatsHeading, rhs: StatsHeading) -> Bool {
+        if lhs.title != rhs.title {
+            return false
+        }
+        if lhs.note != rhs.note {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(title)
+        hasher.combine(note)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStatsHeading: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StatsHeading {
+        return
+            try StatsHeading(
+                title: FfiConverterString.read(from: &buf), 
+                note: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StatsHeading, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.note, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsHeading_lift(_ buf: RustBuffer) throws -> StatsHeading {
+    return try FfiConverterTypeStatsHeading.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsHeading_lower(_ value: StatsHeading) -> RustBuffer {
+    return FfiConverterTypeStatsHeading.lower(value)
+}
+
+
+public struct StatsRetentionTexts {
+    public var label: String
+    public var reviews: String
+    public var correct: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(label: String, reviews: String, correct: String) {
+        self.label = label
+        self.reviews = reviews
+        self.correct = correct
+    }
+}
+
+#if compiler(>=6)
+extension StatsRetentionTexts: Sendable {}
+#endif
+
+
+extension StatsRetentionTexts: Equatable, Hashable {
+    public static func ==(lhs: StatsRetentionTexts, rhs: StatsRetentionTexts) -> Bool {
+        if lhs.label != rhs.label {
+            return false
+        }
+        if lhs.reviews != rhs.reviews {
+            return false
+        }
+        if lhs.correct != rhs.correct {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(label)
+        hasher.combine(reviews)
+        hasher.combine(correct)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStatsRetentionTexts: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StatsRetentionTexts {
+        return
+            try StatsRetentionTexts(
+                label: FfiConverterString.read(from: &buf), 
+                reviews: FfiConverterString.read(from: &buf), 
+                correct: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StatsRetentionTexts, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterString.write(value.reviews, into: &buf)
+        FfiConverterString.write(value.correct, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsRetentionTexts_lift(_ buf: RustBuffer) throws -> StatsRetentionTexts {
+    return try FfiConverterTypeStatsRetentionTexts.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsRetentionTexts_lower(_ value: StatsRetentionTexts) -> RustBuffer {
+    return FfiConverterTypeStatsRetentionTexts.lower(value)
+}
+
+
+/**
+ * Fertige Texte der Statistik-Seite.
+ */
+public struct StatsTexts {
+    public var lead: String
+    public var tiles: [StatsTile]
+    public var year: StatsHeading
+    public var activity: StatsHeading
+    public var forecast: StatsHeading
+    /**
+     * Beschriftung je Tag (gleiche Reihenfolge wie `forecast`).
+     */
+    public var forecastDays: [String]
+    public var stock: StatsHeading
+    public var hard: StatsHeading
+    public var hardCards: [StatsHardTexts]
+    public var decks: StatsHeading
+    public var deckRows: [StatsDeckTexts]
+    public var retention: StatsHeading
+    public var retentionRows: [StatsRetentionTexts]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(lead: String, tiles: [StatsTile], year: StatsHeading, activity: StatsHeading, forecast: StatsHeading, 
+        /**
+         * Beschriftung je Tag (gleiche Reihenfolge wie `forecast`).
+         */forecastDays: [String], stock: StatsHeading, hard: StatsHeading, hardCards: [StatsHardTexts], decks: StatsHeading, deckRows: [StatsDeckTexts], retention: StatsHeading, retentionRows: [StatsRetentionTexts]) {
+        self.lead = lead
+        self.tiles = tiles
+        self.year = year
+        self.activity = activity
+        self.forecast = forecast
+        self.forecastDays = forecastDays
+        self.stock = stock
+        self.hard = hard
+        self.hardCards = hardCards
+        self.decks = decks
+        self.deckRows = deckRows
+        self.retention = retention
+        self.retentionRows = retentionRows
+    }
+}
+
+#if compiler(>=6)
+extension StatsTexts: Sendable {}
+#endif
+
+
+extension StatsTexts: Equatable, Hashable {
+    public static func ==(lhs: StatsTexts, rhs: StatsTexts) -> Bool {
+        if lhs.lead != rhs.lead {
+            return false
+        }
+        if lhs.tiles != rhs.tiles {
+            return false
+        }
+        if lhs.year != rhs.year {
+            return false
+        }
+        if lhs.activity != rhs.activity {
+            return false
+        }
+        if lhs.forecast != rhs.forecast {
+            return false
+        }
+        if lhs.forecastDays != rhs.forecastDays {
+            return false
+        }
+        if lhs.stock != rhs.stock {
+            return false
+        }
+        if lhs.hard != rhs.hard {
+            return false
+        }
+        if lhs.hardCards != rhs.hardCards {
+            return false
+        }
+        if lhs.decks != rhs.decks {
+            return false
+        }
+        if lhs.deckRows != rhs.deckRows {
+            return false
+        }
+        if lhs.retention != rhs.retention {
+            return false
+        }
+        if lhs.retentionRows != rhs.retentionRows {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(lead)
+        hasher.combine(tiles)
+        hasher.combine(year)
+        hasher.combine(activity)
+        hasher.combine(forecast)
+        hasher.combine(forecastDays)
+        hasher.combine(stock)
+        hasher.combine(hard)
+        hasher.combine(hardCards)
+        hasher.combine(decks)
+        hasher.combine(deckRows)
+        hasher.combine(retention)
+        hasher.combine(retentionRows)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStatsTexts: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StatsTexts {
+        return
+            try StatsTexts(
+                lead: FfiConverterString.read(from: &buf), 
+                tiles: FfiConverterSequenceTypeStatsTile.read(from: &buf), 
+                year: FfiConverterTypeStatsHeading.read(from: &buf), 
+                activity: FfiConverterTypeStatsHeading.read(from: &buf), 
+                forecast: FfiConverterTypeStatsHeading.read(from: &buf), 
+                forecastDays: FfiConverterSequenceString.read(from: &buf), 
+                stock: FfiConverterTypeStatsHeading.read(from: &buf), 
+                hard: FfiConverterTypeStatsHeading.read(from: &buf), 
+                hardCards: FfiConverterSequenceTypeStatsHardTexts.read(from: &buf), 
+                decks: FfiConverterTypeStatsHeading.read(from: &buf), 
+                deckRows: FfiConverterSequenceTypeStatsDeckTexts.read(from: &buf), 
+                retention: FfiConverterTypeStatsHeading.read(from: &buf), 
+                retentionRows: FfiConverterSequenceTypeStatsRetentionTexts.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StatsTexts, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.lead, into: &buf)
+        FfiConverterSequenceTypeStatsTile.write(value.tiles, into: &buf)
+        FfiConverterTypeStatsHeading.write(value.year, into: &buf)
+        FfiConverterTypeStatsHeading.write(value.activity, into: &buf)
+        FfiConverterTypeStatsHeading.write(value.forecast, into: &buf)
+        FfiConverterSequenceString.write(value.forecastDays, into: &buf)
+        FfiConverterTypeStatsHeading.write(value.stock, into: &buf)
+        FfiConverterTypeStatsHeading.write(value.hard, into: &buf)
+        FfiConverterSequenceTypeStatsHardTexts.write(value.hardCards, into: &buf)
+        FfiConverterTypeStatsHeading.write(value.decks, into: &buf)
+        FfiConverterSequenceTypeStatsDeckTexts.write(value.deckRows, into: &buf)
+        FfiConverterTypeStatsHeading.write(value.retention, into: &buf)
+        FfiConverterSequenceTypeStatsRetentionTexts.write(value.retentionRows, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsTexts_lift(_ buf: RustBuffer) throws -> StatsTexts {
+    return try FfiConverterTypeStatsTexts.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsTexts_lower(_ value: StatsTexts) -> RustBuffer {
+    return FfiConverterTypeStatsTexts.lower(value)
+}
+
+
+/**
+ * Kennzahl-Kachel.
+ */
+public struct StatsTile {
+    public var label: String
+    public var value: String
+    public var note: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(label: String, value: String, note: String) {
+        self.label = label
+        self.value = value
+        self.note = note
+    }
+}
+
+#if compiler(>=6)
+extension StatsTile: Sendable {}
+#endif
+
+
+extension StatsTile: Equatable, Hashable {
+    public static func ==(lhs: StatsTile, rhs: StatsTile) -> Bool {
+        if lhs.label != rhs.label {
+            return false
+        }
+        if lhs.value != rhs.value {
+            return false
+        }
+        if lhs.note != rhs.note {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(label)
+        hasher.combine(value)
+        hasher.combine(note)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStatsTile: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StatsTile {
+        return
+            try StatsTile(
+                label: FfiConverterString.read(from: &buf), 
+                value: FfiConverterString.read(from: &buf), 
+                note: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StatsTile, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterString.write(value.value, into: &buf)
+        FfiConverterString.write(value.note, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsTile_lift(_ buf: RustBuffer) throws -> StatsTile {
+    return try FfiConverterTypeStatsTile.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsTile_lower(_ value: StatsTile) -> RustBuffer {
+    return FfiConverterTypeStatsTile.lower(value)
+}
+
+
+/**
  * Ergebnis von [`ImpalaCore::storage_check`]; im Normalfall alles 0.
  */
 public struct StorageCheckInfo {
@@ -25558,6 +26301,86 @@ extension CoreError: Foundation.LocalizedError {
         String(reflecting: self)
     }
 }
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Breite eines Felds im Raster: eine Spalte, zwei Spalten oder die ganze Zeile.
+ */
+
+public enum DbWidth {
+    
+    case single
+    case double
+    case full
+}
+
+
+#if compiler(>=6)
+extension DbWidth: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDbWidth: FfiConverterRustBuffer {
+    typealias SwiftType = DbWidth
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DbWidth {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .single
+        
+        case 2: return .double
+        
+        case 3: return .full
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: DbWidth, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .single:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .double:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .full:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDbWidth_lift(_ buf: RustBuffer) throws -> DbWidth {
+    return try FfiConverterTypeDbWidth.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDbWidth_lower(_ value: DbWidth) -> RustBuffer {
+    return FfiConverterTypeDbWidth.lower(value)
+}
+
+
+extension DbWidth: Equatable, Hashable {}
+
+
 
 
 
@@ -31125,6 +31948,31 @@ fileprivate struct FfiConverterSequenceTypeDbColumn: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeDbPill: FfiConverterRustBuffer {
+    typealias SwiftType = [DbPill]
+
+    public static func write(_ value: [DbPill], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeDbPill.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [DbPill] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [DbPill]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeDbPill.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeDeckEntry: FfiConverterRustBuffer {
     typealias SwiftType = [DeckEntry]
 
@@ -32400,6 +33248,106 @@ fileprivate struct FfiConverterSequenceTypeSlot: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeStatsDeckTexts: FfiConverterRustBuffer {
+    typealias SwiftType = [StatsDeckTexts]
+
+    public static func write(_ value: [StatsDeckTexts], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStatsDeckTexts.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StatsDeckTexts] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StatsDeckTexts]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStatsDeckTexts.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStatsHardTexts: FfiConverterRustBuffer {
+    typealias SwiftType = [StatsHardTexts]
+
+    public static func write(_ value: [StatsHardTexts], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStatsHardTexts.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StatsHardTexts] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StatsHardTexts]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStatsHardTexts.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStatsRetentionTexts: FfiConverterRustBuffer {
+    typealias SwiftType = [StatsRetentionTexts]
+
+    public static func write(_ value: [StatsRetentionTexts], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStatsRetentionTexts.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StatsRetentionTexts] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StatsRetentionTexts]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStatsRetentionTexts.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStatsTile: FfiConverterRustBuffer {
+    typealias SwiftType = [StatsTile]
+
+    public static func write(_ value: [StatsTile], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStatsTile.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StatsTile] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StatsTile]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStatsTile.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeStoredAiProvider: FfiConverterRustBuffer {
     typealias SwiftType = [StoredAiProvider]
 
@@ -32997,6 +33945,27 @@ public func dayGroup(iso: String, nowMs: Int64, zone: DeviceZone) -> String  {
         FfiConverterString.lower(iso),
         FfiConverterInt64.lower(nowMs),
         FfiConverterTypeDeviceZone_lower(zone),$0
+    )
+})
+}
+/**
+ * Wie der Wert `raw` in einer Spalte der Art `kind` aussieht.
+ */
+public func dbCell(kind: String, raw: String) -> DbCell  {
+    return try!  FfiConverterTypeDbCell_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_db_cell(
+        FfiConverterString.lower(kind),
+        FfiConverterString.lower(raw),$0
+    )
+})
+}
+/**
+ * Farbe eines Auswahlwerts (Vorschläge beim Tippen).
+ */
+public func dbTone(value: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_db_tone(
+        FfiConverterString.lower(value),$0
     )
 })
 }
@@ -33677,6 +34646,15 @@ public func learningTimeWeekdayIndex(nowMs: Int64, zone: DeviceZone) -> UInt32  
 })
 }
 /**
+ * Spalten für „Als Vorlesungsübersicht“ ([`ImpalaCore::set_page_db`]).
+ */
+public func lectureColumns() -> [DbColumn]  {
+    return try!  FfiConverterSequenceTypeDbColumn.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_lecture_columns($0
+    )
+})
+}
+/**
  * Stand des lokalen Modells im Verzeichnis `model_dir`.
  */
 public func localEmbeddingModel(modelDir: String) -> LocalEmbeddingModel  {
@@ -34195,6 +35173,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_day_group() != 21754) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_db_cell() != 15784) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_db_tone() != 35269) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_deck_label() != 20186) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -34376,6 +35360,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_learning_time_weekday_index() != 63472) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_lecture_columns() != 27937) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_local_embedding_model() != 46957) {

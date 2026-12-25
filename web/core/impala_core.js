@@ -2285,7 +2285,7 @@ export class ModelCore {
         }
     }
     /**
-     * Statistik-Kennzahlen (`anki-stats.js` `statsData`).
+     * Statistik-Kennzahlen samt Texten der Seite: `{ …, texts }` (`anki-stats.js`).
      * @param {string | null | undefined} deck
      * @param {number} now
      * @param {number | null} [think_ms]
@@ -4435,6 +4435,30 @@ export function dayGroup(iso, now_ms) {
         wasm.__wbindgen_add_to_stack_pointer(16);
         wasm.__wbindgen_export5(deferred2_0, deferred2_1, 1);
     }
+}
+
+/**
+ * Anzeige eines Werts: `{ width, readOnly, dateField, text, pills: [{ text, tone }] }`.
+ * @param {string} kind
+ * @param {string} raw
+ * @returns {any}
+ */
+export function dbCell(kind, raw) {
+    const ptr0 = passStringToWasm0(kind, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passStringToWasm0(raw, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len1 = WASM_VECTOR_LEN;
+    const ret = wasm.dbCell(ptr0, len0, ptr1, len1);
+    return takeObject(ret);
+}
+
+/**
+ * Spalten für „Als Vorlesungsübersicht“: `[{ name, type }]`.
+ * @returns {any}
+ */
+export function dbLectureSchema() {
+    const ret = wasm.dbLectureSchema();
+    return takeObject(ret);
 }
 
 /**
@@ -8260,7 +8284,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6656(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6679(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8298,7 +8322,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6656(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6679(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8388,7 +8412,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 218, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6600);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6623);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -8415,14 +8439,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6656(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_6656(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_6679(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_6679(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_6600(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_6623(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_6600(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_6623(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

@@ -2346,6 +2346,16 @@ RustBuffer uniffi_impala_ffi_fn_func_core_long_lock_holds(RustCallStatus *_Nonnu
 RustBuffer uniffi_impala_ffi_fn_func_day_group(RustBuffer iso, int64_t now_ms, void*_Nonnull zone, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DB_CELL
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DB_CELL
+RustBuffer uniffi_impala_ffi_fn_func_db_cell(RustBuffer kind, RustBuffer raw, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DB_TONE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DB_TONE
+RustBuffer uniffi_impala_ffi_fn_func_db_tone(RustBuffer value, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DECK_LABEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DECK_LABEL
 RustBuffer uniffi_impala_ffi_fn_func_deck_label(RustBuffer name, RustCallStatus *_Nonnull out_status
@@ -2656,6 +2666,12 @@ RustBuffer uniffi_impala_ffi_fn_func_learning_time_week_data(RustBuffer totals, 
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_LEARNING_TIME_WEEKDAY_INDEX
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_LEARNING_TIME_WEEKDAY_INDEX
 uint32_t uniffi_impala_ffi_fn_func_learning_time_weekday_index(int64_t now_ms, void*_Nonnull zone, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_LECTURE_COLUMNS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_LECTURE_COLUMNS
+RustBuffer uniffi_impala_ffi_fn_func_lecture_columns(RustCallStatus *_Nonnull out_status
+    
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_LOCAL_EMBEDDING_MODEL
@@ -3284,6 +3300,18 @@ uint16_t uniffi_impala_ffi_checksum_func_day_group(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DB_CELL
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DB_CELL
+uint16_t uniffi_impala_ffi_checksum_func_db_cell(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DB_TONE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DB_TONE
+uint16_t uniffi_impala_ffi_checksum_func_db_tone(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DECK_LABEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DECK_LABEL
 uint16_t uniffi_impala_ffi_checksum_func_deck_label(void
@@ -3647,6 +3675,12 @@ uint16_t uniffi_impala_ffi_checksum_func_learning_time_week_data(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_LEARNING_TIME_WEEKDAY_INDEX
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_LEARNING_TIME_WEEKDAY_INDEX
 uint16_t uniffi_impala_ffi_checksum_func_learning_time_weekday_index(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_LECTURE_COLUMNS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_LECTURE_COLUMNS
+uint16_t uniffi_impala_ffi_checksum_func_lecture_columns(void
     
 );
 #endif

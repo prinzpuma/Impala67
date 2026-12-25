@@ -106,7 +106,7 @@ struct PageTree: View {
             if page.kind != .heft {
                 let isDb = rows.dbPages.contains(page.id)
                 MenuItem(isDb ? "Übersicht aufheben" : "Als Vorlesungsübersicht", icon: "grid") {
-                    attempt("setPageDb", { try store.core.setPageDb(id: page.id, schema: isDb ? nil : lectureSchema) })
+                    attempt("setPageDb", { try store.core.setPageDb(id: page.id, schema: isDb ? nil : lectureColumns()) })
                 }
             }
         }

@@ -1874,6 +1874,12 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1930,6 +1936,10 @@ fun uniffi_impala_ffi_checksum_func_core_lock_holder(
 fun uniffi_impala_ffi_checksum_func_core_long_lock_holds(
 ): Short
 fun uniffi_impala_ffi_checksum_func_day_group(
+): Short
+fun uniffi_impala_ffi_checksum_func_db_cell(
+): Short
+fun uniffi_impala_ffi_checksum_func_db_tone(
 ): Short
 fun uniffi_impala_ffi_checksum_func_deck_label(
 ): Short
@@ -2052,6 +2062,8 @@ fun uniffi_impala_ffi_checksum_func_learning_time_streak_days(
 fun uniffi_impala_ffi_checksum_func_learning_time_week_data(
 ): Short
 fun uniffi_impala_ffi_checksum_func_learning_time_weekday_index(
+): Short
+fun uniffi_impala_ffi_checksum_func_lecture_columns(
 ): Short
 fun uniffi_impala_ffi_checksum_func_local_embedding_model(
 ): Short
@@ -3540,6 +3552,10 @@ fun uniffi_impala_ffi_fn_func_core_long_lock_holds(uniffi_out_err: UniffiRustCal
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_day_group(`iso`: RustBuffer.ByValue,`nowMs`: Long,`zone`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_db_cell(`kind`: RustBuffer.ByValue,`raw`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_db_tone(`value`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_deck_label(`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_deck_parent(`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3662,6 +3678,8 @@ fun uniffi_impala_ffi_fn_func_learning_time_week_data(`totals`: RustBuffer.ByVal
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_learning_time_weekday_index(`nowMs`: Long,`zone`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
+fun uniffi_impala_ffi_fn_func_lecture_columns(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_local_embedding_model(`modelDir`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_markdown_card_line(`markdown`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3937,6 +3955,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_day_group() != 21754.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_db_cell() != 15784.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_db_tone() != 35269.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_deck_label() != 20186.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4118,6 +4142,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_learning_time_weekday_index() != 63472.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_lecture_columns() != 27937.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_local_embedding_model() != 46957.toShort()) {
@@ -18292,6 +18319,59 @@ public object FfiConverterTypeDailyNote: FfiConverterRustBuffer<DailyNote> {
 
 
 /**
+ * Anzeige und Bedienung eines Werts (web/db-view.js).
+ */
+data class DbCell (
+    var `width`: DbWidth, 
+    var `readOnly`: kotlin.Boolean, 
+    /**
+     * Kalender statt Textfeld.
+     */
+    var `dateField`: kotlin.Boolean, 
+    /**
+     * Angezeigter Text; leer bei Auswahlwerten und leeren Feldern.
+     */
+    var `text`: kotlin.String, 
+    var `pills`: List<DbPill>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDbCell: FfiConverterRustBuffer<DbCell> {
+    override fun read(buf: ByteBuffer): DbCell {
+        return DbCell(
+            FfiConverterTypeDbWidth.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceTypeDbPill.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: DbCell) = (
+            FfiConverterTypeDbWidth.allocationSize(value.`width`) +
+            FfiConverterBoolean.allocationSize(value.`readOnly`) +
+            FfiConverterBoolean.allocationSize(value.`dateField`) +
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterSequenceTypeDbPill.allocationSize(value.`pills`)
+    )
+
+    override fun write(value: DbCell, buf: ByteBuffer) {
+            FfiConverterTypeDbWidth.write(value.`width`, buf)
+            FfiConverterBoolean.write(value.`readOnly`, buf)
+            FfiConverterBoolean.write(value.`dateField`, buf)
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterSequenceTypeDbPill.write(value.`pills`, buf)
+    }
+}
+
+
+
+/**
  * Eine Spalte; `kind` ist der Notion-Typ (`title`, `text`, `number`, `date`, `select`, `status`,
  * `multi_select`, `url` …).
  */
@@ -18322,6 +18402,41 @@ public object FfiConverterTypeDbColumn: FfiConverterRustBuffer<DbColumn> {
     override fun write(value: DbColumn, buf: ByteBuffer) {
             FfiConverterString.write(value.`name`, buf)
             FfiConverterString.write(value.`kind`, buf)
+    }
+}
+
+
+
+/**
+ * Auswahlwert; `tone` ist ein Farbname der App-Palette (`red`, `gray`, …).
+ */
+data class DbPill (
+    var `text`: kotlin.String, 
+    var `tone`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDbPill: FfiConverterRustBuffer<DbPill> {
+    override fun read(buf: ByteBuffer): DbPill {
+        return DbPill(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: DbPill) = (
+            FfiConverterString.allocationSize(value.`text`) +
+            FfiConverterString.allocationSize(value.`tone`)
+    )
+
+    override fun write(value: DbPill, buf: ByteBuffer) {
+            FfiConverterString.write(value.`text`, buf)
+            FfiConverterString.write(value.`tone`, buf)
     }
 }
 
@@ -21489,7 +21604,8 @@ data class LearningStats (
     var `hard`: List<HardCardRecord>, 
     var `thinkMs`: kotlin.Long, 
     var `retention`: RetentionRecord, 
-    var `heatmap`: List<HeatmapCellRecord>
+    var `heatmap`: List<HeatmapCellRecord>, 
+    var `texts`: StatsTexts
 ) {
     
     companion object
@@ -21521,6 +21637,7 @@ public object FfiConverterTypeLearningStats: FfiConverterRustBuffer<LearningStat
             FfiConverterLong.read(buf),
             FfiConverterTypeRetentionRecord.read(buf),
             FfiConverterSequenceTypeHeatmapCellRecord.read(buf),
+            FfiConverterTypeStatsTexts.read(buf),
         )
     }
 
@@ -21544,7 +21661,8 @@ public object FfiConverterTypeLearningStats: FfiConverterRustBuffer<LearningStat
             FfiConverterSequenceTypeHardCardRecord.allocationSize(value.`hard`) +
             FfiConverterLong.allocationSize(value.`thinkMs`) +
             FfiConverterTypeRetentionRecord.allocationSize(value.`retention`) +
-            FfiConverterSequenceTypeHeatmapCellRecord.allocationSize(value.`heatmap`)
+            FfiConverterSequenceTypeHeatmapCellRecord.allocationSize(value.`heatmap`) +
+            FfiConverterTypeStatsTexts.allocationSize(value.`texts`)
     )
 
     override fun write(value: LearningStats, buf: ByteBuffer) {
@@ -21568,6 +21686,7 @@ public object FfiConverterTypeLearningStats: FfiConverterRustBuffer<LearningStat
             FfiConverterLong.write(value.`thinkMs`, buf)
             FfiConverterTypeRetentionRecord.write(value.`retention`, buf)
             FfiConverterSequenceTypeHeatmapCellRecord.write(value.`heatmap`, buf)
+            FfiConverterTypeStatsTexts.write(value.`texts`, buf)
     }
 }
 
@@ -23388,6 +23507,272 @@ public object FfiConverterTypeSlot: FfiConverterRustBuffer<Slot> {
 
 
 /**
+ * Zeile der Stapel-Tabelle (gleiche Reihenfolge wie `decks`).
+ */
+data class StatsDeckTexts (
+    var `name`: kotlin.String, 
+    var `mature`: kotlin.String, 
+    var `rate`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStatsDeckTexts: FfiConverterRustBuffer<StatsDeckTexts> {
+    override fun read(buf: ByteBuffer): StatsDeckTexts {
+        return StatsDeckTexts(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StatsDeckTexts) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterString.allocationSize(value.`mature`) +
+            FfiConverterString.allocationSize(value.`rate`)
+    )
+
+    override fun write(value: StatsDeckTexts, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterString.write(value.`mature`, buf)
+            FfiConverterString.write(value.`rate`, buf)
+    }
+}
+
+
+
+/**
+ * Zeile zu einer oft vergessenen Karte (gleiche Reihenfolge wie `hard`).
+ */
+data class StatsHardTexts (
+    var `title`: kotlin.String, 
+    var `note`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStatsHardTexts: FfiConverterRustBuffer<StatsHardTexts> {
+    override fun read(buf: ByteBuffer): StatsHardTexts {
+        return StatsHardTexts(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StatsHardTexts) = (
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`note`)
+    )
+
+    override fun write(value: StatsHardTexts, buf: ByteBuffer) {
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`note`, buf)
+    }
+}
+
+
+
+/**
+ * Überschrift eines Abschnitts; `note` kann leer sein.
+ */
+data class StatsHeading (
+    var `title`: kotlin.String, 
+    var `note`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStatsHeading: FfiConverterRustBuffer<StatsHeading> {
+    override fun read(buf: ByteBuffer): StatsHeading {
+        return StatsHeading(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StatsHeading) = (
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`note`)
+    )
+
+    override fun write(value: StatsHeading, buf: ByteBuffer) {
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`note`, buf)
+    }
+}
+
+
+
+data class StatsRetentionTexts (
+    var `label`: kotlin.String, 
+    var `reviews`: kotlin.String, 
+    var `correct`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStatsRetentionTexts: FfiConverterRustBuffer<StatsRetentionTexts> {
+    override fun read(buf: ByteBuffer): StatsRetentionTexts {
+        return StatsRetentionTexts(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StatsRetentionTexts) = (
+            FfiConverterString.allocationSize(value.`label`) +
+            FfiConverterString.allocationSize(value.`reviews`) +
+            FfiConverterString.allocationSize(value.`correct`)
+    )
+
+    override fun write(value: StatsRetentionTexts, buf: ByteBuffer) {
+            FfiConverterString.write(value.`label`, buf)
+            FfiConverterString.write(value.`reviews`, buf)
+            FfiConverterString.write(value.`correct`, buf)
+    }
+}
+
+
+
+/**
+ * Fertige Texte der Statistik-Seite.
+ */
+data class StatsTexts (
+    var `lead`: kotlin.String, 
+    var `tiles`: List<StatsTile>, 
+    var `year`: StatsHeading, 
+    var `activity`: StatsHeading, 
+    var `forecast`: StatsHeading, 
+    /**
+     * Beschriftung je Tag (gleiche Reihenfolge wie `forecast`).
+     */
+    var `forecastDays`: List<kotlin.String>, 
+    var `stock`: StatsHeading, 
+    var `hard`: StatsHeading, 
+    var `hardCards`: List<StatsHardTexts>, 
+    var `decks`: StatsHeading, 
+    var `deckRows`: List<StatsDeckTexts>, 
+    var `retention`: StatsHeading, 
+    var `retentionRows`: List<StatsRetentionTexts>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStatsTexts: FfiConverterRustBuffer<StatsTexts> {
+    override fun read(buf: ByteBuffer): StatsTexts {
+        return StatsTexts(
+            FfiConverterString.read(buf),
+            FfiConverterSequenceTypeStatsTile.read(buf),
+            FfiConverterTypeStatsHeading.read(buf),
+            FfiConverterTypeStatsHeading.read(buf),
+            FfiConverterTypeStatsHeading.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterTypeStatsHeading.read(buf),
+            FfiConverterTypeStatsHeading.read(buf),
+            FfiConverterSequenceTypeStatsHardTexts.read(buf),
+            FfiConverterTypeStatsHeading.read(buf),
+            FfiConverterSequenceTypeStatsDeckTexts.read(buf),
+            FfiConverterTypeStatsHeading.read(buf),
+            FfiConverterSequenceTypeStatsRetentionTexts.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StatsTexts) = (
+            FfiConverterString.allocationSize(value.`lead`) +
+            FfiConverterSequenceTypeStatsTile.allocationSize(value.`tiles`) +
+            FfiConverterTypeStatsHeading.allocationSize(value.`year`) +
+            FfiConverterTypeStatsHeading.allocationSize(value.`activity`) +
+            FfiConverterTypeStatsHeading.allocationSize(value.`forecast`) +
+            FfiConverterSequenceString.allocationSize(value.`forecastDays`) +
+            FfiConverterTypeStatsHeading.allocationSize(value.`stock`) +
+            FfiConverterTypeStatsHeading.allocationSize(value.`hard`) +
+            FfiConverterSequenceTypeStatsHardTexts.allocationSize(value.`hardCards`) +
+            FfiConverterTypeStatsHeading.allocationSize(value.`decks`) +
+            FfiConverterSequenceTypeStatsDeckTexts.allocationSize(value.`deckRows`) +
+            FfiConverterTypeStatsHeading.allocationSize(value.`retention`) +
+            FfiConverterSequenceTypeStatsRetentionTexts.allocationSize(value.`retentionRows`)
+    )
+
+    override fun write(value: StatsTexts, buf: ByteBuffer) {
+            FfiConverterString.write(value.`lead`, buf)
+            FfiConverterSequenceTypeStatsTile.write(value.`tiles`, buf)
+            FfiConverterTypeStatsHeading.write(value.`year`, buf)
+            FfiConverterTypeStatsHeading.write(value.`activity`, buf)
+            FfiConverterTypeStatsHeading.write(value.`forecast`, buf)
+            FfiConverterSequenceString.write(value.`forecastDays`, buf)
+            FfiConverterTypeStatsHeading.write(value.`stock`, buf)
+            FfiConverterTypeStatsHeading.write(value.`hard`, buf)
+            FfiConverterSequenceTypeStatsHardTexts.write(value.`hardCards`, buf)
+            FfiConverterTypeStatsHeading.write(value.`decks`, buf)
+            FfiConverterSequenceTypeStatsDeckTexts.write(value.`deckRows`, buf)
+            FfiConverterTypeStatsHeading.write(value.`retention`, buf)
+            FfiConverterSequenceTypeStatsRetentionTexts.write(value.`retentionRows`, buf)
+    }
+}
+
+
+
+/**
+ * Kennzahl-Kachel.
+ */
+data class StatsTile (
+    var `label`: kotlin.String, 
+    var `value`: kotlin.String, 
+    var `note`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStatsTile: FfiConverterRustBuffer<StatsTile> {
+    override fun read(buf: ByteBuffer): StatsTile {
+        return StatsTile(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StatsTile) = (
+            FfiConverterString.allocationSize(value.`label`) +
+            FfiConverterString.allocationSize(value.`value`) +
+            FfiConverterString.allocationSize(value.`note`)
+    )
+
+    override fun write(value: StatsTile, buf: ByteBuffer) {
+            FfiConverterString.write(value.`label`, buf)
+            FfiConverterString.write(value.`value`, buf)
+            FfiConverterString.write(value.`note`, buf)
+    }
+}
+
+
+
+/**
  * Ergebnis von [`ImpalaCore::storage_check`]; im Normalfall alles 0.
  */
 data class StorageCheckInfo (
@@ -24731,6 +25116,40 @@ public object FfiConverterTypeCoreError : FfiConverterRustBuffer<CoreException> 
     }
 
 }
+
+
+
+/**
+ * Breite eines Felds im Raster: eine Spalte, zwei Spalten oder die ganze Zeile.
+ */
+
+enum class DbWidth {
+    
+    SINGLE,
+    DOUBLE,
+    FULL;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDbWidth: FfiConverterRustBuffer<DbWidth> {
+    override fun read(buf: ByteBuffer) = try {
+        DbWidth.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: DbWidth) = 4UL
+
+    override fun write(value: DbWidth, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
 
 
 
@@ -30521,6 +30940,34 @@ public object FfiConverterSequenceTypeDbColumn: FfiConverterRustBuffer<List<DbCo
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeDbPill: FfiConverterRustBuffer<List<DbPill>> {
+    override fun read(buf: ByteBuffer): List<DbPill> {
+        val len = buf.getInt()
+        return List<DbPill>(len) {
+            FfiConverterTypeDbPill.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<DbPill>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeDbPill.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<DbPill>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeDbPill.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeDeckEntry: FfiConverterRustBuffer<List<DeckEntry>> {
     override fun read(buf: ByteBuffer): List<DeckEntry> {
         val len = buf.getInt()
@@ -31949,6 +32396,118 @@ public object FfiConverterSequenceTypeSlot: FfiConverterRustBuffer<List<Slot>> {
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeStatsDeckTexts: FfiConverterRustBuffer<List<StatsDeckTexts>> {
+    override fun read(buf: ByteBuffer): List<StatsDeckTexts> {
+        val len = buf.getInt()
+        return List<StatsDeckTexts>(len) {
+            FfiConverterTypeStatsDeckTexts.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<StatsDeckTexts>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeStatsDeckTexts.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<StatsDeckTexts>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeStatsDeckTexts.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeStatsHardTexts: FfiConverterRustBuffer<List<StatsHardTexts>> {
+    override fun read(buf: ByteBuffer): List<StatsHardTexts> {
+        val len = buf.getInt()
+        return List<StatsHardTexts>(len) {
+            FfiConverterTypeStatsHardTexts.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<StatsHardTexts>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeStatsHardTexts.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<StatsHardTexts>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeStatsHardTexts.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeStatsRetentionTexts: FfiConverterRustBuffer<List<StatsRetentionTexts>> {
+    override fun read(buf: ByteBuffer): List<StatsRetentionTexts> {
+        val len = buf.getInt()
+        return List<StatsRetentionTexts>(len) {
+            FfiConverterTypeStatsRetentionTexts.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<StatsRetentionTexts>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeStatsRetentionTexts.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<StatsRetentionTexts>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeStatsRetentionTexts.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeStatsTile: FfiConverterRustBuffer<List<StatsTile>> {
+    override fun read(buf: ByteBuffer): List<StatsTile> {
+        val len = buf.getInt()
+        return List<StatsTile>(len) {
+            FfiConverterTypeStatsTile.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<StatsTile>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeStatsTile.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<StatsTile>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeStatsTile.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeStoredAiProvider: FfiConverterRustBuffer<List<StoredAiProvider>> {
     override fun read(buf: ByteBuffer): List<StoredAiProvider> {
         val len = buf.getInt()
@@ -32659,6 +33218,30 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Wie der Wert `raw` in einer Spalte der Art `kind` aussieht.
+         */ fun `dbCell`(`kind`: kotlin.String, `raw`: kotlin.String): DbCell {
+            return FfiConverterTypeDbCell.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_db_cell(
+        FfiConverterString.lower(`kind`),FfiConverterString.lower(`raw`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Farbe eines Auswahlwerts (Vorschläge beim Tippen).
+         */ fun `dbTone`(`value`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_db_tone(
+        FfiConverterString.lower(`value`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Kurzname eines Stapels („Mathe::Analysis“ → „Analysis“).
          */ fun `deckLabel`(`name`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(
@@ -33361,6 +33944,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_learning_time_weekday_index(
         FfiConverterLong.lower(`nowMs`),FfiConverterTypeDeviceZone.lower(`zone`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Spalten für „Als Vorlesungsübersicht“ ([`ImpalaCore::set_page_db`]).
+         */ fun `lectureColumns`(): List<DbColumn> {
+            return FfiConverterSequenceTypeDbColumn.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_lecture_columns(
+        _status)
 }
     )
     }

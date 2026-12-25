@@ -4,6 +4,7 @@
 use std::collections::HashMap;
 
 use impala_model::command::{self, PageCommand, prop_text};
+use impala_model::db_view::{self, LECTURE_COLUMNS, Width};
 use serde_json::Value;
 
 use crate::{CoreError, ImpalaCore};
@@ -14,6 +15,62 @@ use crate::{CoreError, ImpalaCore};
 pub struct DbColumn {
     pub name: String,
     pub kind: String,
+}
+
+/// Breite eines Felds im Raster: eine Spalte, zwei Spalten oder die ganze Zeile.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum DbWidth {
+    Single,
+    Double,
+    Full,
+}
+
+/// Auswahlwert; `tone` ist ein Farbname der App-Palette (`red`, `gray`, …).
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct DbPill {
+    pub text: String,
+    pub tone: String,
+}
+
+/// Anzeige und Bedienung eines Werts (web/db-view.js).
+#[derive(Debug, Clone, PartialEq, uniffi::Record)]
+pub struct DbCell {
+    pub width: DbWidth,
+    pub read_only: bool,
+    /// Kalender statt Textfeld.
+    pub date_field: bool,
+    /// Angezeigter Text; leer bei Auswahlwerten und leeren Feldern.
+    pub text: String,
+    pub pills: Vec<DbPill>,
+}
+
+/// Wie der Wert `raw` in einer Spalte der Art `kind` aussieht.
+#[uniffi::export]
+pub fn db_cell(kind: String, raw: String) -> DbCell {
+    let c = db_view::cell(&kind, &raw);
+    DbCell {
+        width: match c.width {
+            Width::Single => DbWidth::Single,
+            Width::Double => DbWidth::Double,
+            Width::Full => DbWidth::Full,
+        },
+        read_only: c.read_only,
+        date_field: c.date_field,
+        text: c.text,
+        pills: c.pills.into_iter().map(|(text, tone)| DbPill { text, tone: tone.to_owned() }).collect(),
+    }
+}
+
+/// Farbe eines Auswahlwerts (Vorschläge beim Tippen).
+#[uniffi::export]
+pub fn db_tone(value: String) -> String {
+    db_view::tone(&value).to_owned()
+}
+
+/// Spalten für „Als Vorlesungsübersicht“ ([`ImpalaCore::set_page_db`]).
+#[uniffi::export]
+pub fn lecture_columns() -> Vec<DbColumn> {
+    LECTURE_COLUMNS.iter().map(|(name, kind)| DbColumn { name: (*name).into(), kind: (*kind).into() }).collect()
 }
 
 #[uniffi::export]

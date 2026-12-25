@@ -45,6 +45,14 @@ fn text(v: &impl Serialize) -> String {
     serde_json::to_string(v).unwrap_or_else(|_| "null".into())
 }
 
+/// Kennzahlen und daneben ihre Texte.
+#[derive(Serialize)]
+struct WithTexts {
+    #[serde(flatten)]
+    stats: impala_model::stats::StatsData,
+    texts: impala_model::stats_text::StatsTexts,
+}
+
 fn seq_of(v: Option<&Value>) -> u64 {
     impala_storage::js::seq_of(v)
 }
@@ -1079,18 +1087,20 @@ impl ModelCore {
         .to_string()
     }
 
-    /// Statistik-Kennzahlen (`anki-stats.js` `statsData`).
+    /// Statistik-Kennzahlen samt Texten der Seite: `{ …, texts }` (`anki-stats.js`).
     #[wasm_bindgen(js_name = learningStats)]
     pub fn learning_stats(&self, deck: Option<String>, now: f64, think_ms: Option<f64>) -> String {
         let now_ts = Timestamp::from_millis(now as i64);
+        let zone = crate::js::browser_zone();
         let options = impala_model::stats::StatsOptions {
             deck: deck.as_deref().filter(|d| !d.is_empty()),
             now: now_ts,
-            zone: &crate::js::browser_zone(),
+            zone: &zone,
             think_ms: think_ms.map(|ms| ms as i64),
         };
         let stats = self.m.state().learning_stats(&options);
-        text(&stats)
+        let texts = impala_model::stats_text::stats_texts(&stats, now_ts, &zone);
+        text(&WithTexts { stats, texts })
     }
 
     /// Denkzeit-Median aus der Telemetrie (`telemetrie.js` `thinkMedian`).

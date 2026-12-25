@@ -34,8 +34,8 @@ import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
+import uniffi.impala_ffi.markdownCardLine
 import java.time.LocalDate
-import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 /** Statistik-Tab der Karteikarten (anki-stats.js `statsPageHtml` + lernmuster.js `statsHtml`). */
@@ -48,18 +48,16 @@ fun StatsScreen(store: ImpalaStore, prefs: DevicePrefs, deck: String?, onToast: 
     val c = Impala.colors
     val v = view ?: return
     val d = v.stats
+    val t = d.texts
     val today = LocalDate.now()
     Box(modifier.fillMaxSize().background(c.panel), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 860.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(Space.s5)) {
-            Text(d.lead, color = c.text, fontSize = TextSize.md)
+            Text(t.lead, color = c.text, fontSize = TextSize.md)
             Row(Modifier.fillMaxWidth().padding(top = Space.s3), horizontalArrangement = Arrangement.spacedBy(Space.s2)) {
-                Kpi("Trefferquote", d.rate?.let(::pct) ?: "—", d.trendNote)
-                Kpi("Wiederholungen", "${d.last}", "Ø " + String.format(Locale.GERMAN, "%.1f", d.avg) + " pro Tag")
-                Kpi("Reife Karten", "${d.reif}", "Intervall ab 3 Wochen · von ${d.gelernt} gelernten")
-                Kpi("Denkzeit", if (d.thinkMs > 0) String.format(Locale.GERMAN, "%.1f s", d.thinkMs / 1000.0) else "—", "Median pro Karte")
+                t.tiles.forEach { Kpi(it.label, it.value, it.note) }
             }
             if (d.n > 0) {
-                Section("Lernbestand", "${d.n} Karten, nach Stand")
+                Section(t.stock.title, t.stock.note)
                 StackBar(
                     listOf(
                         Triple("Neu", d.bestand.neu, c.accent),
@@ -69,45 +67,38 @@ fun StatsScreen(store: ImpalaStore, prefs: DevicePrefs, deck: String?, onToast: 
                     ),
                 )
             }
-            val short = DateTimeFormatter.ofPattern("d. MMM", Locale.GERMAN)
-            Section("Wiederholungen — letzte 30 Tage", d.peak?.let { "Spitze: ${it.n} am ${it.day.format(short)}." }.orEmpty())
+            Section(t.activity.title, t.activity.note)
             BarChart(d.series.map { it.n.toFloat() }, d.series.map { "${it.day.dayOfMonth}" })
-            Section("Prognose — nächste 7 Tage", "Fällige Karten pro Tag. „Heute“ enthält auch alles Überfällige.")
-            BarChart(d.forecast.map { it.n.toFloat() }, d.forecast.map { it.label }, top = d.forecast.map { "${it.n}" })
+            Section(t.forecast.title, t.forecast.note)
+            BarChart(d.forecast.map { it.toFloat() }, t.forecastDays, top = d.forecast.map { "$it" })
             if (d.decks.size >= 2) {
-                Section("Stapel", "Trefferquote der letzten 30 Tage; ab $MIN_N Abfragen pro Stapel.")
+                Section(t.decks.title, t.decks.note)
                 SimpleTable(
-                    listOf("Stapel", "Karten", "Fällig", "Reif", "Trefferquote"),
-                    d.decks.map { listOf(it.name, "${it.n}", "${it.due}", if (it.n > 0) "${it.reif * 100 / it.n} %" else "—", "") },
+                    listOf("Stapel", "Karten", "Fällig", "Sicher", "Trefferquote"),
+                    d.decks.zip(t.deckRows) { r, row -> listOf(row.name, "${r.n}", "${r.due}", row.mature, "") },
                 ) { r, _ ->
                     val rate = d.decks[r].rate
-                    if (rate == null) Text("—", color = c.text2, fontSize = TextSize.sm) else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (rate == null) Text(t.deckRows[r].rate, color = c.text2, fontSize = TextSize.sm) else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         Meter(rate, Modifier.weight(1f))
-                        Text(pct(rate), color = c.text, fontSize = TextSize.xs)
+                        Text(t.deckRows[r].rate, color = c.text, fontSize = TextSize.xs)
                     }
                 }
             }
             if (d.hard.isNotEmpty()) {
-                Section("Schwierigste Karten", "Am häufigsten vergessen. Ein Klick öffnet die Karte zum Bearbeiten.")
-                d.hard.forEach { card ->
-                    val front = uniffi.impala_ffi.markdownCardLine(uniffi.impala_ffi.clozePlain(card.front))
+                Section(t.hard.title, t.hard.note)
+                d.hard.zip(t.hardCards).forEach { (card, text) ->
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text(front.ifEmpty { "Ohne Vorderseite" }, color = c.text, fontSize = TextSize.sm, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text("${card.deck} · ${card.lapses}× vergessen · Intervall ${maxOf(1, card.stability.toInt())} T", color = c.text2, fontSize = TextSize.xs)
+                            Text(markdownCardLine(text.title), color = c.text, fontSize = TextSize.sm, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(text.note, color = c.text2, fontSize = TextSize.xs)
                         }
-                        TextButton({ editing = card.id to card.deck }) { Text("Bearbeiten") }
+                        TextButton({ editing = card }) { Text("Bearbeiten") }
                     }
                 }
             }
-            Section("Behalten nach Wiederholungsabstand", "Wie oft eine Karte richtig war, wenn sie nach etwa so vielen Tagen wieder auftauchte.")
-            val rt = d.retention
-            SimpleTable(
-                listOf("Abstand", "Wiederholungen", "Richtig"),
-                listOf("ca. 1 Tag" to rt.day1, "ca. 3 Tage" to rt.day3, "ca. 7 Tage" to rt.day7, "ca. 14 Tage" to rt.day14)
-                    .map { (l, b) -> listOf(l, "${b.n}", b.rate?.let(::pct) ?: "—") },
-            )
-            Section("Aktivität — letzte 12 Monate", "Serie: " + plural(d.streakCurrent, "Tag", "Tage") + " aktuell · längste " + plural(d.streakLongest, "Tag", "Tage") + ".")
+            Section(t.retention.title, t.retention.note)
+            SimpleTable(listOf("Abstand", "Wiederholungen", "Richtig"), t.retentionRows.map { listOf(it.label, it.reviews, it.correct) })
+            Section(t.year.title, t.year.note)
             Heatmap(d.perDay, today)
             Patterns(v, busy) { id -> vm.cardFromPage(id, onToast) }
         }

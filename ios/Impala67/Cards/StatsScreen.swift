@@ -10,49 +10,19 @@ struct LearnStats {
         let due: Date?
         let suspended: Bool
     }
-    struct DeckRow: Identifiable { let name: String; let n, due, reif: Int; let rate: Double?; var id: String { name } }
     struct Day: Identifiable { let day: Date; let n: Int; var id: Date { day } }
     struct Forecast: Identifiable { let label: String; let n: Int; var id: String { label } }
-    struct Bucket: Identifiable { let label: String; let n: Int; let rate: Double?; var id: String { label } }
     struct Stock: Identifiable { let label: String; let n: Int; var id: String { label } }
 
-    static let minN = 10
-
-    let reviewsAll: Int
-    let last: Int
-    let rate: Double?
-    let trend: Int?
-    let avg: Double
     let bestand: [Stock]
-    let n: Int
-    let reif: Int
-    let decks: [DeckRow]
+    let decks: [DeckRowRecord]
     let series: [Day]
     let forecast: [Forecast]
-    let streakCurrent: Int
-    let streakLongest: Int
     /// Wiederholungen je Tag (Tagesbeginn) für die Aktivitäts-Heatmap.
     let perDay: [Date: Int]
-    let hard: [Card]
-    let retention: [Bucket]
-    /// Median der eigenen Denkzeit (letzte 300 Reviews, ab 12 Werten), sonst 0 (`TELE.thinkMedian`).
-    let thinkMs: Int64
-
-    var lead: String {
-        if reviewsAll == 0 { return "Noch keine Wiederholungen — sobald du lernst, füllt sich diese Seite." }
-        if last == 0 { return "In den letzten 30 Tagen hast du nichts wiederholt." }
-        var text = "In den letzten 30 Tagen \(last) " + (last == 1 ? "Wiederholung" : "Wiederholungen")
-            + (rate.map { ", " + Self.pct($0) + " davon richtig" } ?? "") + "."
-        if let trend, abs(trend) >= 3 { text += " Das sind \(abs(trend)) Punkte " + (trend > 0 ? "mehr" : "weniger") + " als in den 30 Tagen davor." }
-        return text
-    }
-
-    var trendNote: String {
-        guard rate != nil else { return "ab \(Self.minN) Abfragen" }
-        guard let trend else { return "vorher zu wenig Daten" }
-        if trend == 0 { return "wie in den 30 Tagen davor" }
-        return (trend > 0 ? "↑ " : "↓ ") + "\(abs(trend)) Punkte ggü. davor"
-    }
+    let hard: [HardCardRecord]
+    /// Alle Sätze und Beschriftungen, fertig aus dem Kern.
+    let texts: StatsTexts
 
     static func pct(_ x: Double) -> String { "\(Int((x * 100).rounded())) %" }
 
@@ -76,64 +46,25 @@ struct LearnStats {
         cards((try? JSONSerialization.jsonObject(with: Data(json.utf8))) as? [String: Any] ?? [:])
     }
 
-    init(stats: LearningStats, now: Date = Date(), calendar cal: Calendar = .current) {
-        reviewsAll = Int(stats.reviewsAll)
-        last = Int(stats.last)
-        rate = stats.rate
-        trend = stats.trend.map { Int($0) }
-        avg = stats.avg
+    init(stats: LearningStats, calendar cal: Calendar = .current) {
+        texts = stats.texts
         bestand = [
             Stock(label: "Neu", n: Int(stats.bestand.neu)),
             Stock(label: "Lernen", n: Int(stats.bestand.lernen)),
             Stock(label: "Wiederholen", n: Int(stats.bestand.wiederholen)),
             Stock(label: "Ausgesetzt", n: Int(stats.bestand.ausgesetzt)),
         ]
-        n = Int(stats.n)
-        reif = Int(stats.reif)
-        decks = stats.decks.map {
-            DeckRow(name: $0.name, n: Int($0.n), due: Int($0.due), reif: Int($0.reif), rate: $0.rate)
-        }
+        decks = stats.decks
+        hard = stats.hard
+        forecast = zip(stats.forecast, stats.texts.forecastDays).map { Forecast(label: $1, n: Int($0.n)) }
 
         let dateFmt = DateFormatter()
         dateFmt.dateFormat = "yyyy-MM-dd"
         dateFmt.timeZone = cal.timeZone
-
         series = stats.series.compactMap { s in
             guard let d = dateFmt.date(from: s.date) else { return nil }
             return Day(day: d, n: Int(s.n))
         }
-
-        let weekday = DateFormatter()
-        weekday.locale = Locale(identifier: "de_DE")
-        weekday.dateFormat = "EE"
-        let today = cal.startOfDay(for: now)
-
-        forecast = stats.forecast.map { f in
-            let offset = Int(f.dayOffset)
-            let label: String
-            if offset == 0 {
-                label = "Heute"
-            } else if let d = cal.date(byAdding: .day, value: offset, to: today) {
-                label = weekday.string(from: d)
-            } else {
-                label = "+\(offset)T"
-            }
-            return Forecast(label: label, n: Int(f.n))
-        }
-
-        streakCurrent = Int(stats.streakCurrent)
-        streakLongest = Int(stats.streakLongest)
-        hard = stats.hard.map {
-            Card(id: $0.id, front: $0.front, deck: $0.deck, state: "review", stability: $0.stability, lapses: Int($0.lapses), due: nil, suspended: false)
-        }
-
-        retention = [
-            Bucket(label: "1 Tag", n: Int(stats.retention.day1.n), rate: stats.retention.day1.rate),
-            Bucket(label: "3 Tage", n: Int(stats.retention.day3.n), rate: stats.retention.day3.rate),
-            Bucket(label: "1 Woche", n: Int(stats.retention.day7.n), rate: stats.retention.day7.rate),
-            Bucket(label: "2 Wochen", n: Int(stats.retention.day14.n), rate: stats.retention.day14.rate),
-        ]
-
         var perDayMap: [Date: Int] = [:]
         for cell in stats.heatmap {
             if let d = dateFmt.date(from: cell.date) {
@@ -142,7 +73,6 @@ struct LearnStats {
             }
         }
         perDay = perDayMap
-        thinkMs = stats.thinkMs
     }
 }
 
@@ -173,7 +103,8 @@ struct StatsScreen: View {
     }
 
     private func content(_ d: LearnStats) -> some View {
-        ScrollView {
+        let t = d.texts
+        return ScrollView {
             VStack(alignment: .leading, spacing: Space.s6) {
                 HStack(spacing: Space.s2) {
                     Button { withAnimation(.smooth) { shell.cards.view = .decks } } label: {
@@ -184,20 +115,14 @@ struct StatsScreen: View {
                     Icon("chart", size: 24).foregroundStyle(Impala.text2)
                     Text(deck.map { "Statistik: " + Deck.label($0) } ?? "Statistik").font(.system(size: TextSize.xl, weight: .bold, design: .rounded)).foregroundStyle(Impala.text)
                 }
-                Text(d.lead).font(.system(size: TextSize.lg)).foregroundStyle(Impala.text)
+                Text(t.lead).font(.system(size: TextSize.lg)).foregroundStyle(Impala.text)
                 HStack(alignment: .top, spacing: Space.s3) {
-                    StatCard(label: "Trefferquote", value: d.rate.map(LearnStats.pct) ?? "–", note: d.trendNote, tone: .plain, action: nil)
-                    if d.thinkMs > 0 {
-                        StatCard(label: "Denkzeit", value: String(format: "%.1f s", Double(d.thinkMs) / 1000.0).replacingOccurrences(of: ".", with: ","),
-                                 note: "Median pro Karte", tone: .plain, action: nil)
+                    ForEach(t.tiles, id: \.label) {
+                        StatCard(label: $0.label, value: $0.value, note: $0.note, tone: .plain, action: nil)
                     }
-                    StatCard(label: "Pro Tag", value: String(format: "%.1f", d.avg).replacingOccurrences(of: ".", with: ","),
-                             note: "Wiederholungen im Schnitt", tone: .plain, action: nil)
-                    StatCard(label: "Serie", value: d.streakCurrent == 1 ? "1 Tag" : "\(d.streakCurrent) Tage",
-                             note: "längste: \(d.streakLongest)", tone: .plain, action: nil)
-                    StatCard(label: "Reif", value: "\(d.reif)", note: "von \(d.n) Karten (≥ 21 Tage)", tone: .plain, action: nil)
                 }
-                section("Wiederholungen — letzte 30 Tage") {
+                section(t.activity.title) {
+                    note(t.activity)
                     Chart(d.series) { day in
                         BarMark(x: .value("Tag", day.day, unit: .day), y: .value("Wiederholungen", day.n))
                             .foregroundStyle(Impala.accent)
@@ -217,7 +142,8 @@ struct StatsScreen: View {
                     }
                     .frame(height: 180)
                 }
-                section("Prognose — nächste 7 Tage") {
+                section(t.forecast.title) {
+                    note(t.forecast)
                     Chart(d.forecast) { f in
                         BarMark(x: .value("Tag", f.label), y: .value("Fällig", f.n))
                             .foregroundStyle(Impala.accent.opacity(0.85))
@@ -228,7 +154,7 @@ struct StatsScreen: View {
                     }
                     .frame(height: 140)
                 }
-                section("Lernbestand") {
+                section(t.stock.title) {
                     Chart(d.bestand) { b in
                         BarMark(x: .value("Karten", b.n), y: .value("Bestand", "Karten"), stacking: .normalized)
                             .foregroundStyle(by: .value("Stand", b.label))
@@ -244,35 +170,35 @@ struct StatsScreen: View {
                         }
                     }
                 }
-                section("Behalten nach Wiederholungsabstand") {
+                section(t.retention.title) {
+                    note(t.retention)
                     HStack(alignment: .top, spacing: Space.s3) {
-                        ForEach(d.retention) { b in
-                            StatCard(label: b.label, value: b.rate.map(LearnStats.pct) ?? "–",
-                                     note: b.n == 1 ? "1 Abfrage" : "\(b.n) Abfragen", tone: .plain, action: nil)
+                        ForEach(t.retentionRows, id: \.label) {
+                            StatCard(label: $0.label, value: $0.correct, note: $0.reviews == "1" ? "1 Wiederholung" : "\($0.reviews) Wiederholungen",
+                                     tone: .plain, action: nil)
                         }
                     }
                 }
-                section("Aktivität — letzte 12 Monate") {
+                section(t.year.title) {
+                    note(t.year)
                     ActivityHeatmap(perDay: d.perDay)
-                    Text("Serie: \(d.streakCurrent == 1 ? "1 Tag" : "\(d.streakCurrent) Tage") aktuell · längste \(d.streakLongest == 1 ? "1 Tag" : "\(d.streakLongest) Tage")")
-                        .font(.system(size: TextSize.sm))
-                        .foregroundStyle(Impala.text2)
                 }
-                if !d.decks.isEmpty {
-                    section("Stapel") {
+                if d.decks.count >= 2 {
+                    section(t.decks.title) {
+                        note(t.decks)
                         Grid(alignment: .leading, horizontalSpacing: Space.s4, verticalSpacing: Space.s2) {
                             GridRow {
-                                ForEach(["Stapel", "Karten", "Fällig", "Reif", "Quote"], id: \.self) {
+                                ForEach(["Stapel", "Karten", "Fällig", "Sicher", "Trefferquote"], id: \.self) {
                                     Text($0).font(.system(size: TextSize.xs, weight: .semibold)).foregroundStyle(Impala.text2)
                                 }
                             }
-                            ForEach(d.decks) { r in
+                            ForEach(Array(zip(d.decks, t.deckRows).enumerated()), id: \.offset) { _, row in
                                 GridRow {
-                                    Text(r.name).lineLimit(1)
-                                    Text("\(r.n)").monospacedDigit()
-                                    Text("\(r.due)").monospacedDigit()
-                                    Text("\(r.reif)").monospacedDigit()
-                                    Text(r.rate.map(LearnStats.pct) ?? "–").monospacedDigit()
+                                    Text(row.1.name).lineLimit(1)
+                                    Text("\(row.0.n)").monospacedDigit()
+                                    Text("\(row.0.due)").monospacedDigit()
+                                    Text(row.1.mature).monospacedDigit()
+                                    Text(row.1.rate).monospacedDigit()
                                 }
                                 .font(.system(size: TextSize.sm))
                                 .foregroundStyle(Impala.text)
@@ -281,14 +207,15 @@ struct StatsScreen: View {
                     }
                 }
                 if !d.hard.isEmpty {
-                    section("Schwierigste Karten") {
-                        ForEach(d.hard, id: \.id) { c in
+                    section(t.hard.title) {
+                        note(t.hard)
+                        ForEach(Array(zip(d.hard, t.hardCards)), id: \.0.id) { c, text in
                             Button { shell.cards.editor = CardEditorTarget(cardId: c.id, deck: c.deck) } label: {
-                                HStack {
-                                    Text(markdownCardLine(markdown: c.front)).lineLimit(1).foregroundStyle(Impala.text)
-                                    Spacer()
-                                    Text("\(c.lapses)× vergessen").foregroundStyle(Impala.danger)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(markdownCardLine(markdown: text.title)).lineLimit(1).foregroundStyle(Impala.text)
+                                    Text(text.note).lineLimit(1).foregroundStyle(Impala.text2)
                                 }
+                                .frame(maxWidth: .infinity, alignment: .leading)
                                 .font(.system(size: TextSize.sm))
                                 .contentShape(Rectangle())
                             }
@@ -301,6 +228,11 @@ struct StatsScreen: View {
             .frame(maxWidth: 860, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
+    }
+
+    @ViewBuilder
+    private func note(_ h: StatsHeading) -> some View {
+        if !h.note.isEmpty { Text(h.note).font(.system(size: TextSize.sm)).foregroundStyle(Impala.text2) }
     }
 
     private func section(_ title: String, @ViewBuilder _ content: () -> some View) -> some View {

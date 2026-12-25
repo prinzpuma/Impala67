@@ -7,6 +7,7 @@ mod ai_tools;
 mod analysis;
 mod card_transfer;
 mod clock;
+mod db_view;
 mod drive;
 mod edit_session;
 mod fach;
