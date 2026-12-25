@@ -86,7 +86,7 @@ function writeBindings() {
 run("cargo build -p impala-ffi --lib", core);
 const lib = { win32: "impala_ffi.dll", darwin: "libimpala_ffi.dylib" }[process.platform] || "libimpala_ffi.so";
 const out = fs.mkdtempSync(path.join(os.tmpdir(), "impala-bindgen-"));
-run(`cargo run -q -p impala-ffi --bin uniffi-bindgen -- generate --library ${JSON.stringify(path.join(core, "target", "debug", lib))} --language kotlin --out-dir ${JSON.stringify(out)} --no-format`, core);
+run(`cargo run -q -p impala-ffi --bin uniffi-bindgen -- generate ${JSON.stringify(path.join(core, "target", "debug", lib))} --language kotlin --out-dir ${JSON.stringify(out)} --no-format`, core);
 const target = path.join(root, "android", "app", "src", "main", "java", "uniffi", "impala_ffi", "impala_ffi.kt");
 fs.copyFileSync(path.join(out, "uniffi", "impala_ffi", "impala_ffi.kt"), target);
 fs.rmSync(out, { recursive: true, force: true });

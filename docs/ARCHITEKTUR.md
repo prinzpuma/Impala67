@@ -39,7 +39,7 @@ Diese Datei beschreibt, **wie die PWA gebaut ist**. Kern und native Apps: `docs/
 
 `index.html` → `main.js` → `boot.js:initApp()`
 
-1. `index.html`: Fehler-Fänger, Darstellung vorab (Theme), CDN-Bibliotheken (DOMPurify, marked), Service-Worker-Registrierung.
+1. `index.html`: Fehler-Fänger, Darstellung vorab (Theme), CDN-Bibliothek (DOMPurify für SVG-Zeichnungen), Service-Worker-Registrierung.
 2. `main.js`: importiert **alle** Module und legt die Modul-Objekte für die MCP-Auswertung (`impala_eval`) und die Konsole auf `window`. Fachmodule importieren direkt.
 3. `boot.js:initApp`: `DB.open` → `STATE.load` (JS liest Checkpoint + Rest-Events aus IndexedDB, der Rust-Kern spielt ab) → Migrationen → `TABS.restoreSession` → `APP.wireEvents` → erstes `render()`.
 4. Danach im Hintergrund: Cloudflare-Sync, Drive-Auto-Sync, MCP-Bridge, Update-Watcher, Heft-OCR-Indexer, Prefetch optionaler Module.

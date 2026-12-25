@@ -225,7 +225,6 @@ const APP_FILES = [
 // Nutzerabhaengige OCR-/Transformers-Dateien bleiben echtes On-Demand-Material.
 const CDN_FILES = [
 	"https://cdn.jsdelivr.net/npm/dompurify@3.4.16/dist/purify.min.js",
-	"https://cdn.jsdelivr.net/npm/marked@18.1.1/lib/marked.umd.js",
 ];
 
 // Installation: App-Dateien verpflichtend, CDN-Dateien best effort vorab cachen.

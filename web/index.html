@@ -88,13 +88,11 @@ window.addEventListener("pageshow", resetTransientUiLayers);
 <!-- Favicon & Touch-Icon -->
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon.svg">
-<!-- CDN-Bibliotheken: Leichtgewichtige Basis (Markdown-Rendering + DOM-Sanitizing; Google-Login lädt boot.js im Leerlauf).
+<!-- CDN-Bibliotheken: Nur DOMPurify (reinigt SVG-Zeichnungen; Google-Login lädt boot.js im Leerlauf).
      Fest versionierte Zusatzmodule werden nach dem Start im Leerlauf offline gecacht und erst
      bei Nutzung ausgeführt; OCR-/KI-Dateien bleiben bedarfsgesteuert (siehe optional-modules.js). -->
-<!-- Beide Basismodule werden vor main.js benötigt, müssen aber den HTML-Parser nicht
-     blockieren. defer macht den Startbildschirm sofort aufbaubar und wahrt die Reihenfolge. -->
+<!-- defer: Der Startbildschirm baut sich sofort auf. -->
 <script src="https://cdn.jsdelivr.net/npm/dompurify@3.4.16/dist/purify.min.js" integrity="sha384-a7SzOxErzJ3ZpQz0zJ32d67dSitNzPcbfybc/ykU9KJhMgZkwqfSxlhhdJRS+XGL" crossorigin="anonymous" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/marked@18.1.1/lib/marked.umd.js" integrity="sha384-rATToyt6602Jnq8c7w8HZwmyOUgPL7mzxX01FBWoV48ns/EgkakGozpES+PnaYOI" crossorigin="anonymous" defer></script>
 </head>
 <body class="panel-collapsed">
 <!-- Handy im Hochformat: Die PWA hat keine eigene Handy-Oberfläche (dafür gibt es die Android-App).
