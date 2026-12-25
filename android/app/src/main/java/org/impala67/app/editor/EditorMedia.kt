@@ -18,7 +18,6 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import androidx.lifecycle.viewModelScope
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -84,18 +83,18 @@ private suspend fun storeUri(context: Context, store: ImpalaStore, uri: Uri): Md
 /** Blob-ID eines Medienverweises: `img:…` oder `file:…`. */
 internal fun blobId(src: String): String? = src.takeIf { it.startsWith("img:") || it.startsWith("file:") }
 
-/**
- * Dateiblock antippen: Blob in den Cache schreiben und mit der passenden App des Geräts öffnen
- * (`hydrateFileBlock` zeigt Video/Audio/PDF in der Seite). Liefert eine Meldung, wenn es nicht geht.
- */
-internal suspend fun openBlob(context: Context, store: ImpalaStore, src: String, name: String): String? {
-    val id = blobId(src) ?: return "Datei nicht verfügbar"
-    val data = store.write { it.file(id) } ?: return "Datei wird geladen…"
-    val file = withContext(Dispatchers.IO) {
-        val dir = File(context.cacheDir, "files").apply { mkdirs() }
-        File(dir, uniffi.impala_ffi.safeFileName(name.ifBlank { data.name }, "Datei")).apply { writeBytes(data.bytes) }
+/** Datei mit der passenden App des Geräts öffnen. Liefert eine Meldung, wenn es nicht geht. */
+internal suspend fun openFile(context: Context, store: ImpalaStore, src: String, name: String): String? {
+    val info = store.write { it.mediaInfo(src, name) } ?: return "Datei wird geladen…"
+    val id = info.fileId
+    val uri = if (id == null) {
+        if (!isWebAddress(src)) return "Datei nicht verfügbar"
+        Uri.parse(src)
+    } else {
+        val file = runCatching { cachedFile(context, store, id, info, name) }.getOrNull() ?: return "Datei nicht verfügbar"
+        FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
     }
-    val uri = FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
-    val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, data.mime.ifBlank { "*/*" }).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    val intent = Intent(Intent.ACTION_VIEW).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    if (id == null) intent.setData(uri) else intent.setDataAndType(uri, info.mime.ifBlank { "*/*" })
     return try { context.startActivity(intent); null } catch (e: ActivityNotFoundException) { "Keine App zum Öffnen gefunden." }
 }

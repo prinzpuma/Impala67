@@ -24,6 +24,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -81,6 +83,10 @@ fun EditorScreen(
         )
     }
     val numbers = remember(vm.blocks) { listNumbers(vm.blocks) }
+    val list = rememberLazyListState()
+    val drag = rememberBlockDrag(vm, list)
+    val playback = rememberMediaPlayback()
+    LaunchedEffect(vm.blocks) { playback.current?.let { if (vm.loaded && !vm.blocks.containsDeep(it)) playback.stop() } }
 
     Box(modifier.fillMaxSize().imePadding()) {
         when {
@@ -93,8 +99,8 @@ fun EditorScreen(
                     Breadcrumbs(head, vm.title, onOpenPage, Modifier.weight(1f))
                     chromeActions()
                 }
-                LazyColumn(
-                    Modifier.widthIn(max = 760.dp).fillMaxWidth().weight(1f), rememberLazyListState(),
+                CompositionLocalProvider(LocalMediaPlayback provides playback) { LazyColumn(
+                    Modifier.widthIn(max = 760.dp).fillMaxWidth().weight(1f).dragArea(drag), list,
                     contentPadding = PaddingValues(start = 4.dp, end = 20.dp, top = if (narrow) 20.dp else 56.dp, bottom = 180.dp),
                 ) {
                     item(key = "head") {
@@ -107,8 +113,8 @@ fun EditorScreen(
                     }
                     itemsIndexed(vm.blocks, key = { _, b -> b.id }) { i, b ->
                         val raw = active?.takeIf { it.mode == EditMode.Raw && it.id == b.id }
-                        Row(Modifier.padding(vertical = 1.dp)) {
-                            BlockGutter(b, vm, menus, onToast)
+                        Row(Modifier.then(drag.line(b.id, i == vm.blocks.lastIndex, c.accent)).then(drag.fade(b.id)).padding(vertical = 1.dp)) {
+                            BlockGutter(b, vm, menus, drag, onToast)
                             Box(Modifier.weight(1f)) {
                                 if (raw != null) RawBlockEditor(b, raw, vm) else ReadBlock(b, ctx, numbers[b.id], i == 0)
                             }
@@ -120,7 +126,7 @@ fun EditorScreen(
                     item(key = "tail") {
                         Box(Modifier.fillMaxWidth().heightIn(min = 160.dp).clickable(indication = null, interactionSource = null) { vm.focusEnd() })
                     }
-                }
+                } }
             }
         }
         AnimatedVisibility(
