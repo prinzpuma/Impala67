@@ -1,6 +1,7 @@
 package org.impala67.app.heft.scan
 
 import org.impala67.app.core.upright
+import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -10,6 +11,8 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
+import android.os.Build
+import android.os.ext.SdkExtensions
 import java.io.ByteArrayOutputStream
 import kotlin.math.max
 import kotlin.math.min
@@ -20,8 +23,15 @@ import org.impala67.app.heft.HeftPage
 const val SCAN_MAX_EDGE = 1800
 const val SCAN_JPEG_QUALITY = 78
 
-/** Eine gescannte Seite als JPEG mit den Maßen in Pixeln. */
-class ScannedPage(val jpeg: ByteArray, val width: Int, val height: Int)
+/** Kante und Qualität gerenderter PDF-Seiten (heft-import.js `PDF_PAGE_MAX_EDGE`, `PDF_JPEG_QUALITY`). */
+private const val PDF_MAX_EDGE = 2400
+private const val PDF_JPEG_QUALITY = 82
+
+/** Ab so vielen Zeichen gilt eingebetteter PDF-Text als Text der Seite (heft-import.js `importPdf`). */
+private const val PDF_TEXT_MIN = 20
+
+/** Eine gescannte Seite als JPEG mit den Maßen in Pixeln; [text]: eingebetteter Text einer PDF-Seite. */
+class ScannedPage(val jpeg: ByteArray, val width: Int, val height: Int, val text: String? = null)
 
 /**
  * Liest eine Scan-Datei und skaliert sie wie `fileToImageData` in der PWA. Die Größe wird
@@ -56,13 +66,26 @@ fun decodeScanPage(context: Context, uri: Uri, maxEdge: Int = SCAN_MAX_EDGE): Sc
     return result
 }
 
-private fun jpegPage(bitmap: Bitmap): ScannedPage {
+private fun jpegPage(bitmap: Bitmap, quality: Int = SCAN_JPEG_QUALITY, text: String? = null): ScannedPage {
     val out = ByteArrayOutputStream()
-    bitmap.compress(Bitmap.CompressFormat.JPEG, SCAN_JPEG_QUALITY, out)
-    return ScannedPage(out.toByteArray(), bitmap.width, bitmap.height)
+    bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
+    return ScannedPage(out.toByteArray(), bitmap.width, bitmap.height, text)
 }
 
-/** PDF-Seiten einzeln als JPEG (längste Kante [SCAN_MAX_EDGE]); es liegt immer nur ein Bitmap im Speicher. */
+/** Text lesen kann der `PdfRenderer` erst mit der SDK-Erweiterung 13 (Android 15). */
+fun pdfTextSupported() =
+    Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13
+
+/** Eingebetteter Text wie `cleanOcrText` (scan-ocr.js); `null`, wenn zu wenig da ist – dann liest ihn die Texterkennung. */
+@SuppressLint("NewApi")
+private fun pageText(page: PdfRenderer.Page): String? {
+    if (!pdfTextSupported()) return null
+    val raw = runCatching { page.textContents.joinToString("\n") { it.text } }.getOrNull() ?: return null
+    return raw.lines().map { it.trim().replace(Regex("\\s+"), " ") }.filter { it.isNotEmpty() }.joinToString("\n")
+        .takeIf { it.length >= PDF_TEXT_MIN }
+}
+
+/** PDF-Seiten einzeln als JPEG (längste Kante [PDF_MAX_EDGE]) samt Text; es liegt immer nur ein Bitmap im Speicher. */
 fun pdfPages(context: Context, uri: Uri): Sequence<ScannedPage> = sequence {
     val fd = context.contentResolver.openFileDescriptor(uri, "r") ?: return@sequence
     fd.use {
@@ -70,12 +93,13 @@ fun pdfPages(context: Context, uri: Uri): Sequence<ScannedPage> = sequence {
         renderer.use {
             for (i in 0 until renderer.pageCount) {
                 val page = renderer.openPage(i)
-                val k = SCAN_MAX_EDGE / max(page.width, page.height).toFloat()
+                val k = min(4f, PDF_MAX_EDGE / max(page.width, page.height).toFloat())
                 val bmp = Bitmap.createBitmap((page.width * k).roundToInt(), (page.height * k).roundToInt(), Bitmap.Config.ARGB_8888)
                 bmp.eraseColor(Color.WHITE)
                 page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                val text = pageText(page)
                 page.close()
-                val scanned = jpegPage(bmp)
+                val scanned = jpegPage(bmp, PDF_JPEG_QUALITY, text)
                 bmp.recycle()
                 yield(scanned)
             }

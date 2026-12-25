@@ -39,6 +39,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -78,6 +80,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.ink.authoring.InProgressStrokesView
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import org.impala67.app.ui.theme.Impala
@@ -117,7 +120,15 @@ private val GHOST_H = 52.dp
  * Bildschirm-x = tx + Spalten-x · z, Bildschirm-y = Spalten-y · z.
  */
 @Stable
-class HeftCamera(val lazy: LazyListState) {
+class HeftCamera(val lazy: LazyListState, start: HeftView? = null) {
+    /** Ansicht, die beim nächsten Legen der Seiten gelten soll (Öffnen, neue Passbreite). */
+    private var pending = start
+    /** Abstand über der ersten Seite in Grundpixeln (Innenabstand der Liste). */
+    private var padTop = 0
+
+    /** Bisher gescrollte Grundpixel; nur der Unterschied zweier Stände zählt ([back]). */
+    private var scrolled = 0f
+
     var z by mutableFloatStateOf(1f)
         private set
     private var rawTx by mutableFloatStateOf(0f)
@@ -138,11 +149,58 @@ class HeftCamera(val lazy: LazyListState) {
     /** Waagerechter Versatz: schmaler als die Ansicht mittig, sonst bündig an den Rändern begrenzt. */
     val tx: Float get() = clampTx(rawTx, z)
 
-    fun layout(viewW: Float, viewH: Float, baseW: Float, colW: Float) {
+    /** Neue Maße. Ändert sich die Passbreite (Drehen, Fenster), bleibt die Bildmitte stehen (heft-viewport.js `layout`). */
+    fun layout(viewW: Float, viewH: Float, baseW: Float, colW: Float, padTop: Int) = Snapshot.withoutReadObservation {
+        if (this.baseW != baseW && pending == null) pending = centerView()
+        this.padTop = padTop
         this.viewW = viewW
         this.viewH = viewH
         this.baseW = baseW
         this.colW = colW
+    }
+
+    private fun centerView(): HeftView? {
+        val info = lazy.layoutInfo
+        val mid = viewH / 2
+        val item = info.visibleItemsInfo.lastOrNull { it.key != ADD_KEY && (it.offset + info.beforeContentPadding) * z <= mid }
+        return view((item ?: info.visibleItemsInfo.firstOrNull())?.index ?: return null)
+    }
+
+    /** Aktueller Ausschnitt, bezogen auf Seite [page]; `null`, solange sie nicht gelegt ist. */
+    fun view(page: Int): HeftView? {
+        if (pending != null) return null
+        val info = lazy.layoutInfo
+        val item = info.visibleItemsInfo.firstOrNull { it.index == page && it.key != ADD_KEY } ?: return null
+        val r = pageRect(item, info.beforeContentPadding)
+        return HeftView(page, (viewW / 2 - r.left) / r.width, (viewH / 2 - r.top) / r.height, z)
+    }
+
+    /** Vorgemerkte Ansicht anwenden (heft-viewport.js `restoreAnchor`), sobald Seiten und ihre Höhen da sind. */
+    fun applyPending(pages: List<String>) {
+        val v = pending ?: return
+        pending = null
+        val id = pages.getOrNull(v.page) ?: return
+        z = v.zoom.coerceIn(MIN, MAX)
+        settled = z
+        rawTx = clampTx(viewW / 2 - ((colW - baseW) / 2 + v.fx * baseW) * z, z)
+        // Oberkante der Seite in Grundpixeln, sodass ihr Punkt `fy` in der Bildmitte liegt; Anfang und Ende begrenzt die Liste.
+        val top = viewH / 2 / z - v.fy * baseW / HeftPage.ratio(pageHeight(id))
+        lazy.requestScrollToItem(v.page, (padTop - top).roundToInt())
+    }
+
+    private fun scrollBy(d: Float) = lazy.dispatchRawDelta(d).also { scrolled += it }
+
+    /** Stand der Kamera für [back]. */
+    class Pose(val z: Float, val tx: Float, val scrolled: Float)
+
+    fun pose() = Pose(z, tx, scrolled)
+
+    /** Zurück zu [p]: Die Bewegung seither war der Handballen. */
+    fun back(p: Pose) {
+        z = p.z
+        settled = p.z
+        rawTx = p.tx
+        if (scrolled != p.scrolled) scrollBy(p.scrolled - scrolled)
     }
 
     private fun clampTx(x: Float, z: Float): Float {
@@ -154,7 +212,7 @@ class HeftCamera(val lazy: LazyListState) {
     fun pan(d: Offset): Offset {
         val old = tx
         rawTx = clampTx(old + d.x, z)
-        val used = lazy.dispatchRawDelta(-d.y / z)
+        val used = scrollBy(-d.y / z)
         return Offset(rawTx - old, -used * z)
     }
 
@@ -166,7 +224,7 @@ class HeftCamera(val lazy: LazyListState) {
         val dy = c.y / z - to.y / nz
         rawTx = clampTx(to.x - colX * nz, nz)
         z = nz
-        lazy.dispatchRawDelta(dy)
+        scrollBy(dy)
     }
 
     /**
@@ -285,6 +343,9 @@ fun HeftViewport(
     val context = LocalContext.current
     val wheelStep = remember(context) { android.view.ViewConfiguration.get(context).scaledVerticalScrollFactor }
     val flingJob = remember { arrayOfNulls<Job>(1) }
+    val wheelJob = remember { arrayOfNulls<Job>(1) }
+    // Ansicht vor der laufenden Berührung, falls sie sich als Handballen herausstellt.
+    var beforeTouch by remember { mutableStateOf<HeftCamera.Pose?>(null) }
     val host = remember(camera, targets) {
         object : PageInputHost {
             override fun locate(x: Float, y: Float): PageHit? {
@@ -328,7 +389,9 @@ fun HeftViewport(
         // Höhe je Seite aus einem Kern-Aufruf (alle Seiten), nicht aus den geladenen Seiten.
         val heights by vm.pageHeights.collectAsState()
         camera.pageHeight = { id -> heights?.get(id) ?: HeftPage.HEIGHT }
-        camera.layout(viewW, viewH, baseW, colW)
+        camera.layout(viewW, viewH, baseW, colW, with(density) { top.roundToPx() })
+        // Läuft vor dem Messen der Liste, das Heft erscheint also gleich im richtigen Ausschnitt.
+        SideEffect { if (pages.isNotEmpty() && heights != null) camera.applyPending(pages) }
         LaunchedEffect(viewW) { camera.settle() }
 
         // Doppeltipp: weich auf ca. 2,2× bzw. zurück auf Passbreite (heft-viewport.js `animateZoom`).
@@ -343,9 +406,23 @@ fun HeftViewport(
             }
         }
 
+        // Strg/⌘ + Mausrad zoomt; die Auflösungen ziehen nach, wenn das Rad steht (heft-gestures.js `onWheelZoom`).
+        fun wheelZoom(c: Offset, zoom: Float) {
+            flingJob[0]?.cancel()
+            camera.transform(c, Offset.Zero, zoom)
+            wheelJob[0]?.cancel()
+            wheelJob[0] = scope.launch { delay(160); camera.settle() }
+        }
+
         val gestures = rememberUpdatedState(HeftGestureCallbacks(
             transform = { c, pan, zoom -> flingJob[0]?.cancel(); camera.transform(c, pan, zoom) },
             transformEnd = camera::settle,
+            touchStart = { beforeTouch = camera.pose() },
+            palmUndo = {
+                flingJob[0]?.cancel()
+                beforeTouch?.let(camera::back)
+                beforeTouch = null
+            },
             doubleTap = { zoomTo(it) },
             undo = { vm.undo() },
             redo = { vm.redo() },
@@ -366,7 +443,7 @@ fun HeftViewport(
                     // Nur wenn der Finger blättert; zeichnet er, erkennt `PageInput` das Halten.
                     vm.tools.onlyPen && vm.tools.tool != HeftTool.LASSO && vm.tools.tool != HeftTool.LASER
                 }
-                .heftWheel(wheelStep) { camera.pan(it) },
+                .heftWheel(wheelStep, pan = { camera.pan(it) }, zoom = ::wheelZoom),
         ) {
             LazyColumn(
                 Modifier.layout { measurable, c ->
