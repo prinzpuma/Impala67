@@ -2,9 +2,25 @@ name: Ansichten
 
 # Startet Android- und iPad-App mit erfundenen Beispieldaten im Emulator bzw. Simulator und macht Bilder aller
 # Hauptansichten (tools/ansichten), zum Vergleich mit der PWA. Ergebnis: Artefakte „ansichten-android/-ipad“.
+# Mit „art: leistung“ messen beide Apps stattdessen Start, Scrollen, Tippen und Öffnen mit sehr vielen Daten
+# (tools/leistung), mit „art: startprofil“ entsteht das Startprofil der Android-App. Ergebnis: Protokoll.
 on:
   workflow_dispatch:
     inputs:
+      art:
+        description: 'Was laufen soll'
+        type: choice
+        options: [bilder, leistung, startprofil]
+        default: bilder
+      geraet:
+        description: 'Auf welchem Gerät'
+        type: choice
+        options: [beide, android, ipad]
+        default: beide
+      profil:
+        description: 'Leistung: auch zeigen, wo die Zeit bleibt (Android; verfälscht die Werte etwas)'
+        type: boolean
+        default: false
       nur:
         description: 'Nur Ansichten, deren Name das enthält (mit Komma getrennt), z. B. „home,heft“'
         default: ''
@@ -14,18 +30,22 @@ on:
         default: false
 
 concurrency:
-  group: ansichten-${{ github.ref }}
+  group: ansichten-${{ github.ref }}-${{ inputs.art }}-${{ inputs.geraet }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 env:
+  ART: ${{ inputs.art }}
+  # Lesbare Funktionsnamen des Kerns in der Messung.
+  CARGO_PROFILE_NATIVE_STRIP: ${{ inputs.art == 'leistung' && 'none' || 'symbols' }}
   NUR: ${{ inputs.nur }}
   INS_LOG: ${{ inputs.log && '--log' || '' }}
 
 jobs:
   android:
+    if: inputs.geraet != 'ipad'
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     steps:
@@ -48,11 +68,11 @@ jobs:
         run: node tools/android-core.mjs --newest-ndk --x86_64-only
       - name: Beispieldaten anlegen
         run: |
-          node tools/ansichten/demo.mjs demo.json
+          if [ "$ART" = bilder ]; then node tools/ansichten/demo.mjs demo.json; else node tools/leistung/daten.mjs demo.json; fi
           cd core && cargo run -q -p impala-ffi --example demo_db -- ../demo.json ../demo.db
-      - name: Debug-APK bauen
+      - name: APK bauen
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug -PabiFilters=x86_64 --no-daemon --warning-mode=summary
+        run: chmod +x gradlew && ./gradlew ${{ inputs.art == 'bilder' && 'assembleDebug' || 'assembleMessung' }} -PabiFilters=x86_64 --no-daemon --warning-mode=summary
       - name: Emulator starten
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -61,20 +81,33 @@ jobs:
           echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n ansichten -k 'system-images;android-36;google_apis;x86_64' -d pixel_tablet
           nohup "$ANDROID_HOME/emulator/emulator" -avd ansichten -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > emulator.log 2>&1 &
           timeout 300 adb wait-for-device shell 'while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 2; done' || { cat emulator.log; exit 1; }
+      - name: Leistung messen
+        if: inputs.art == 'leistung'
+        timeout-minutes: 35
+        run: node tools/leistung/android.mjs --apk android/app/build/outputs/apk/messung/app-messung.apk --db demo.db --nur "$NUR" --profil ${{ inputs.profil && 'ja' || 'nein' }}
+      - name: Startprofil aufnehmen
+        if: inputs.art == 'startprofil'
+        timeout-minutes: 30
+        run: |
+          mkdir -p bilder
+          node tools/leistung/android.mjs --apk android/app/build/outputs/apk/messung/app-messung.apk --db demo.db --startprofil bilder/baseline-prof.txt
+          echo "STARTPROFIL"; gzip -9c bilder/baseline-prof.txt | base64 -w 4000; echo "ENDE"
       - name: Bilder machen
+        if: inputs.art == 'bilder'
         timeout-minutes: 30
         run: node tools/ansichten/android.mjs --apk android/app/build/outputs/apk/debug/app-debug.apk --db demo.db --ziel bilder --nur "$NUR"
       - name: Bilder verkleinern
-        if: always()
+        if: always() && inputs.art == 'bilder'
         run: npm install --no-save --ignore-scripts=false sharp > /dev/null && node tools/ansichten/verkleinern.mjs bilder $INS_LOG
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && inputs.art != 'leistung'
         with:
           name: ansichten-android
           path: bilder
           retention-days: 7
 
   ipad:
+    if: inputs.geraet != 'android' && inputs.art != 'startprofil'
     runs-on: macos-26
     timeout-minutes: 60
     steps:
@@ -90,7 +123,7 @@ jobs:
         run: node tools/ios-core.mjs --simulator
       - name: Beispieldaten anlegen
         run: |
-          node tools/ansichten/demo.mjs demo.json
+          if [ "$ART" = bilder ]; then node tools/ansichten/demo.mjs demo.json; else node tools/leistung/daten.mjs demo.json; fi
           cd core && cargo run -q -p impala-ffi --example demo_db -- ../demo.json ../demo.db
       - name: Neuestes Xcode wählen und Simulator starten
         run: |
@@ -105,19 +138,27 @@ jobs:
         # Mindestversion nur hier gesenkt: Der Runner hat noch keinen Simulator mit iPadOS 27.
         run: |
           brew install xcodegen && xcodegen generate
-          xcodebuild -project Impala67.xcodeproj -scheme Impala67 -configuration Debug -sdk iphonesimulator \
+          xcodebuild -project Impala67.xcodeproj -scheme Impala67 -configuration ${{ inputs.art == 'bilder' && 'Debug' || 'Release' }} -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build IPHONEOS_DEPLOYMENT_TARGET=26.0 CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Leistung messen
+        if: inputs.art == 'leistung'
+        timeout-minutes: 30
+        run: |
+          npm install --no-save ws > /dev/null
+          xcrun simctl bootstatus "$UDID" -b
+          node tools/leistung/ios.mjs --app ios/build/Build/Products/Release-iphonesimulator/Impala67.app --db demo.db --nur "$NUR"
       - name: Bilder machen
+        if: inputs.art == 'bilder'
         timeout-minutes: 30
         run: |
           npm install --no-save --ignore-scripts=false sharp ws > /dev/null
           xcrun simctl bootstatus "$UDID" -b
           node tools/ansichten/ios.mjs --app ios/build/Build/Products/Debug-iphonesimulator/Impala67.app --db demo.db --ziel bilder --nur "$NUR"
       - name: Bilder verkleinern
-        if: always()
+        if: always() && inputs.art == 'bilder'
         run: node tools/ansichten/verkleinern.mjs bilder $INS_LOG
       - uses: actions/upload-artifact@v7
-        if: always()
+        if: always() && inputs.art != 'leistung'
         with:
           name: ansichten-ipad
           path: bilder

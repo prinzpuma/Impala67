@@ -1,0 +1,88 @@
+// Leistung der iPad-App im Simulator (macOS), mit den Daten aus daten.mjs. Bedient wird über die Entwickler-Bridge;
+// die Hänger des Hauptthreads meldet der Profiler der App, wo die Zeit bleibt, zeigt „sample“ von macOS.
+// Aufruf: node tools/leistung/ios.mjs --app <Impala67.app> --db <impala67.db> [--nur notiz,heft]
+import { execFileSync, spawn } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+import { BRIDGE_URL, call, closeBridge, forget, PKG, sim, tap } from "../ansichten/bridge.mjs";
+import { only, option, runViews, sleep } from "../ansichten/gemeinsam.mjs";
+
+const db = option("db");
+sim("install", "booted", option("app"));
+function seedDatabase() {
+	const files = path.join(sim("get_app_container", "booted", PKG, "data").trim(), "Library", "Application Support");
+	fs.mkdirSync(files, { recursive: true });
+	for (const suffix of ["", "-wal", "-shm"]) fs.rmSync(path.join(files, `impala67.db${suffix}`), { force: true });
+	fs.copyFileSync(db, path.join(files, "impala67.db"));
+}
+let pid = "";
+async function start() {
+	try { sim("terminate", "booted", PKG); } catch { /* lief nicht */ }
+	forget();
+	const began = Date.now();
+	pid = sim("launch", "booted", PKG, "-impala67DevBridgeURL", BRIDGE_URL, "-impala67PerformanceProfiler", "YES", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE").match(/\d+/)[0];
+	await call("ping");
+	const ready = Date.now() - began;
+	await sleep(4000);
+	return ready;
+}
+
+/** Aufrufbaum des Hauptthreads: nur Zeilen aus der App mit mindestens `min` Messpunkten (1 Punkt = 1 ms). */
+function hot(file, min = 40) {
+	const lines = fs.readFileSync(file, "utf8").split("\n");
+	const from = lines.findIndex((l) => /DispatchQueue_1: com\.apple\.main-thread/.test(l));
+	const to = lines.findIndex((l, i) => i > from && /^ {4}\d+ Thread_/.test(l));
+	const seen = new Map();
+	for (const l of lines.slice(from, to)) {
+		const m = l.match(/^[ +!:|]*(\d+) (.+?) {2}\(in (Impala67[^)]*)\)/);
+		if (m && Number(m[1]) >= min) seen.set(m[2], Math.max(seen.get(m[2]) || 0, Number(m[1])));
+	}
+	return [...seen].slice(0, 40).map(([n, c]) => `   ${c} ms  ${n.slice(0, 200)}`).join("\n");
+}
+async function measure(name, act, settle = 3000) {
+	await call("impala_get_performance_trace", { clear: true });
+	const file = `/tmp/mess-${process.pid}.txt`;
+	const probe = spawn("sample", [pid, "6", "1", "-mayDie", "-file", file], { stdio: "ignore" });
+	const done = new Promise((resolve) => probe.on("exit", resolve));
+	await sleep(400);
+	await act();
+	await sleep(settle);
+	await done;
+	const trace = await call("impala_get_performance_trace", {});
+	const list = trace.records || trace.entries || trace.anomalies || [];
+	console.log(`MESSWERT ${JSON.stringify({ name, eintraege: list.length ? list : trace }).slice(0, 2500)}`);
+	const top = hot(file);
+	if (top) console.log(top);
+}
+const ui = (action, target) => call("impala_run_ui_action", { action, target });
+const opens = (name, id) => measure(name, () => ui("open_page", id));
+const scrolls = (name) => measure(name, async () => { for (let i = 0; i < 4; i++) { await ui("scroll_down"); await sleep(400); } }, 500);
+const typing = async (name) => {
+	await call("impala_tap", { x: 700, y: 420 });
+	await sleep(1200);
+	await measure(name, async () => { for (const c of "messwert") { await call("impala_type", { text: c }); await sleep(150); } }, 1000);
+};
+const views = [
+	["start", async () => { const all = []; for (let i = 0; i < 5; i++) all.push(await start()); console.log(`MESSWERT ${JSON.stringify({ name: "Start bis zur Antwort der App", ms: all })}`); }],
+	["home", async () => scrolls("Startseite scrollen")],
+	["notiz-mittel", async () => { await opens("Notiz (120 Blöcke) öffnen", "m-mittel"); await scrolls("Notiz (120 Blöcke) scrollen"); await typing("Notiz (120 Blöcke) tippen"); }],
+	["notiz-lang", async () => { await opens("Notiz (1.000 Blöcke) öffnen", "m-lang"); await scrolls("Notiz (1.000 Blöcke) scrollen"); await typing("Notiz (1.000 Blöcke) tippen"); }],
+	["heft", async () => { await opens("Heft öffnen", "m-heft"); await scrolls("Heft scrollen"); }],
+	["pdf", async () => { await opens("PDF öffnen", "m-pdf"); await scrolls("PDF scrollen"); }],
+	["karten", async () => measure("Karteikarten öffnen", () => tap("Karteikarten"))],
+	["bibliothek", async () => measure("Bibliothek öffnen", () => tap("Bibliothek"))],
+	["graph", async () => measure("Wissensgraph öffnen", () => tap("Wissensgraph"))],
+	["chats", async () => measure("Chats öffnen", () => tap("Chats"))],
+	["suche", async () => { await measure("Suche öffnen", () => ui("search_ui")); await measure("Suche tippen", async () => { for (const c of "energie") { await call("impala_type", { text: c }); await sleep(150); } }); }],
+	["einstellungen", async () => measure("Einstellungen öffnen", () => tap("Einstellungen"))],
+];
+try {
+	seedDatabase();
+	execFileSync("sleep", ["1"]);
+	await start();
+	await sleep(8000);
+	const wanted = only();
+	await runViews(views, { only: wanted.length ? wanted : undefined, shot: async () => {}, reset: start });
+} finally {
+	closeBridge();
+}
