@@ -40,45 +40,22 @@ import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.TextSize
 import uniffi.impala_ffi.PageSummary
+import uniffi.impala_ffi.heftCoverLook
 import java.io.ByteArrayOutputStream
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 
-/** Individuelles Heft-Cover aus der ID (`coverLook` in `web/library.js`, FNV-1a 32-bit unsigned). */
+/** Individuelles Heft-Cover aus der ID; Farbton, Muster und Band rechnet der Kern (wie `coverLook` der PWA). */
 class CoverLook(p: PageSummary) {
-    val top: Color
-    val bottom: Color
-    val pattern: Int
-    val band: Boolean
+    private val look = heftCoverLook(p.id, p.title, p.cover)
+    val top: Color = shade(5)
+    val bottom: Color = shade(-6)
+    val pattern: Int = look.pattern.toInt()
+    val band: Boolean = look.band
 
-    init {
-        val s = p.id.ifEmpty { p.title }
-        var h = 2166136261u
-        for (ch in s) h = (h xor ch.code.toUInt()) * 16777619u
-        val preset = p.cover.takeIf { it.isNotEmpty() }
-        val hue: Int
-        val sat: Int
-        val light: Int
-        if (preset == "mono") {
-            hue = 220
-            sat = 6
-            light = 22 + ((h shr 10) % 8u).toInt()
-        } else {
-            val base = HUES[preset]
-            hue = if (base != null) base + (h % 29u).toInt() - 14 else ((h * 47u) % 360u).toInt()
-            sat = 20 + ((h shr 6) % 14u).toInt()
-            light = 28 + ((h shr 10) % 10u).toInt()
-        }
-        top = hslToColor(hue.toFloat(), sat / 100f, ((light + 5) / 100f).coerceIn(0f, 1f))
-        bottom = hslToColor(hue.toFloat(), sat / 100f, ((light - 6) / 100f).coerceIn(0f, 1f))
-        pattern = ((h shr 14) % 5u).toInt()
-        band = ((h shr 21) % 3u) == 0u
-    }
-
-    private companion object {
-        val HUES = mapOf("sunset" to 18, "ocean" to 214, "forest" to 148, "grape" to 282)
-    }
+    private fun shade(delta: Int) =
+        hslToColor(look.hue.toFloat(), look.saturation.toInt() / 100f, ((look.lightness.toInt() + delta) / 100f).coerceIn(0f, 1f))
 }
 
 fun hslToColor(h: Float, s: Float, l: Float): Color {

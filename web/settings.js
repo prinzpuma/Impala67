@@ -14,7 +14,7 @@ import { DRIVE_SYNC_INTERVAL_OPTIONS, normalizeDriveSyncMinutes } from "./drive-
 import { SETTINGS_LAST_SECTION_KEY, SETTINGS_SECTIONS, resolveSettingsSection, BREAK_REMINDER_KEY } from "./settings-schema.js";
 import { renderSettingsPage, renderSettingsShell, renderSearchResults, hydrateStorageUsage, hydrateDriveStorage, hydrateTopicSuggestions, refreshDriveStatusUi, refreshCloudflareStatusUi as renderCloudflareStatusUi, renderSettingsModelList, localEmbeddingStatusView, refreshAiStatusUi, PROVIDER_PRESETS } from "./settings-renderer.js";
 import { backupActionState, updateActionState } from "./settings-action-state.js";
-import { CLOUDFLARE_SYNC, DEFAULT_WORKER_URL } from "./sync-cloudflare.js";
+import { CLOUDFLARE_SYNC } from "./sync-cloudflare.js";
 import { EMBEDDINGS, LOCAL_EMBED_MODEL_ID } from "./embedding.js";
 import { openStackDialog, confirmStack } from "./ui.js";
 
@@ -58,8 +58,6 @@ const APPEARANCE_KEYS = {
 // Standard: Theme vom Betriebssystem übernehmen. Nur ein explizites "0" schaltet das ab, so
 // bekommen auch Installationen ohne gespeicherten Schlüssel den sinnvollen Standard.
 const SYSTEM_THEME_KEY = "impala67FollowSystemTheme";
-const TRAILING_SLASH_RE = /\/+$/;
-const ENDPOINT_SUFFIX_RE = /\/(chat\/completions|completions|responses|models|embeddings)$/i;
 const PROV_ACTION_SEL = "[data-provopen],[data-provpreset],[data-provtest],[data-provsave],[data-provdel],[data-provfixbase]";
 
 // FIX: Intervall, visibilitychange und „Speichern“ können sich bei checkAI() überlappen; ein
@@ -741,7 +739,7 @@ export async function handleAddProvider(presetId) {
 	const preset = PROVIDER_PRESETS.find((p) => p.id === presetId);
 	if (preset && providers.some((p) => p.id === preset.id)) return void openProviderCard(preset.id);
 	const entry = preset
-		? { id: preset.id, name: preset.name, base: preset.base || DEFAULT_WORKER_URL, key: "" }
+		? { id: preset.id, name: preset.name, base: preset.base, key: "" }
 		: { id: U.uid(), name: "Neue Quelle", base: "", key: "" };
 	providers.push(entry);
 	await STATE.dispatch("settingsSet", { aiProviders: providers, ...(entry.id === "local" ? { aiProviderId: "local" } : {}) });
@@ -896,9 +894,7 @@ export async function handleDeleteLocalEmbedding() {
 	}
 }
 
-// FIX: Server-URL normalisieren — Nutzer kleben oft komplette Endpunkt-Pfade (…/chat/completions,
-// …/models) oder Slash-Enden ein; ai.js hängt bewusst nichts an und schneidet nichts ab.
-const cleanBase = (raw) => String(raw || "").trim().replace(TRAILING_SLASH_RE, "").replace(ENDPOINT_SUFFIX_RE, "");
+const cleanBase = (raw) => CORE.aiCleanBase(String(raw || ""));
 
 export async function handleSaveSettings() {
 	// Server und Schlüssel des Live-Syncs gelten erst mit der Verbindung. „Speichern“ meldete hier Erfolg und

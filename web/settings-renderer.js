@@ -116,12 +116,7 @@ function aiModelsGroup() {
 }
 
 // Fertige Anbieter zum Hinzufügen (Impala AI = eigener Cloudflare-Worker über den Sync-Schlüssel).
-export const PROVIDER_PRESETS = [
-	{ id: "cloudflare", name: "Impala AI" },
-	{ id: "google", name: "Google Gemini", base: "https://generativelanguage.googleapis.com/v1beta/openai" },
-	{ id: "openai", name: "OpenAI", base: "https://api.openai.com/v1" },
-	{ id: "local", name: "Lokal (LM Studio)", base: "http://localhost:1234/v1" },
-];
+export const PROVIDER_PRESETS = CORE.aiProviderPresets();
 
 function providerCard(provider, activeId, openId) {
 	const id = provider.id;

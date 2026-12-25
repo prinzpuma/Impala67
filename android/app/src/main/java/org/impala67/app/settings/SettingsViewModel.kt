@@ -19,6 +19,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import uniffi.impala_ffi.AiModel
 import uniffi.impala_ffi.AiPing
+import uniffi.impala_ffi.aiCleanBase
 import uniffi.impala_ffi.compactText
 
 /** Gefundene Modelle aller Quellen (`S.availableModels`); [error] nur, wenn alle Quellen scheitern. */
@@ -93,7 +94,7 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
 
     /** Eine Quelle speichern (`handleSaveSettings`); ein geleerter Schlüssel wird entfernt. */
     fun saveProvider(changed: AiProvider) = editProviders("Quelle gespeichert.") { list ->
-        val clean = changed.copy(name = changed.name.trim().ifEmpty { changed.id }, base = cleanBase(changed.base))
+        val clean = changed.copy(name = changed.name.trim().ifEmpty { changed.id }, base = aiCleanBase(changed.base))
         list.map { if (it.id == changed.id) clean else it }
     }
 
@@ -122,7 +123,7 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
     }
 
     /** „Verbindung testen“ mit den noch ungespeicherten Feldwerten. */
-    suspend fun ping(base: String, key: String): AiPing = store.write { it.aiPingProvider(cleanBase(base), key.trim()) }
+    suspend fun ping(base: String, key: String): AiPing = store.write { it.aiPingProvider(aiCleanBase(base), key.trim()) }
 
     private fun editProviders(done: String?, change: (List<AiProvider>) -> List<AiProvider>) {
         val list = values.value?.providers ?: return
@@ -210,11 +211,6 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
     }
 
     private companion object {
-        /** Wie `cleanBase` in settings.js: Nutzer kleben oft ganze Endpunkt-Pfade oder Slash-Enden ein. */
-        val ENDPOINT = Regex("/(chat/completions|completions|responses|models|embeddings)$", RegexOption.IGNORE_CASE)
-
-        fun cleanBase(raw: String) = raw.trim().trimEnd('/').replace(ENDPOINT, "")
-
         /**
          * Quellen als Patch. Ein leerer Schlüssel geht als `null` hinaus (der Kern entfernt ihn ausdrücklich);
          * nur neue Voreinstellungen schicken `""`, das einen vorhandenen Schlüssel nicht anrührt.

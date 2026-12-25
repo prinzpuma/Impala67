@@ -1886,6 +1886,16 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1901,11 +1911,17 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 // when the library is loaded.
 internal interface IntegrityCheckingUniffiLib : Library {
     // Integrity check functions only
-    fun uniffi_impala_ffi_checksum_func_ai_source_state(
+    fun uniffi_impala_ffi_checksum_func_ai_clean_base(
+): Short
+fun uniffi_impala_ffi_checksum_func_ai_provider_presets(
+): Short
+fun uniffi_impala_ffi_checksum_func_ai_source_state(
 ): Short
 fun uniffi_impala_ffi_checksum_func_ai_status(
 ): Short
 fun uniffi_impala_ffi_checksum_func_blocks_to_markdown(
+): Short
+fun uniffi_impala_ffi_checksum_func_card_ai_prompt(
 ): Short
 fun uniffi_impala_ffi_checksum_func_card_duplicate_count(
 ): Short
@@ -1922,6 +1938,8 @@ fun uniffi_impala_ffi_checksum_func_card_parse_impala_txt(
 fun uniffi_impala_ffi_checksum_func_card_parse_table_cards(
 ): Short
 fun uniffi_impala_ffi_checksum_func_card_strip_html(
+): Short
+fun uniffi_impala_ffi_checksum_func_card_txt_example(
 ): Short
 fun uniffi_impala_ffi_checksum_func_chat_flows(
 ): Short
@@ -2002,6 +2020,8 @@ fun uniffi_impala_ffi_checksum_func_grade_tier(
 fun uniffi_impala_ffi_checksum_func_greeting(
 ): Short
 fun uniffi_impala_ffi_checksum_func_heft_build_pdf(
+): Short
+fun uniffi_impala_ffi_checksum_func_heft_cover_look(
 ): Short
 fun uniffi_impala_ffi_checksum_func_heft_drag_object(
 ): Short
@@ -3522,11 +3542,17 @@ fun uniffi_impala_ffi_fn_method_textembedder_provider_id(`ptr`: Pointer,uniffi_o
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_textembedder_embed(`ptr`: Pointer,`texts`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_ai_clean_base(`raw`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_ai_provider_presets(uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_ai_source_state(`source`: RustBuffer.ByValue,`syncKey`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_ai_status(`source`: RustBuffer.ByValue,`model`: RustBuffer.ByValue,`online`: RustBuffer.ByValue,`syncKey`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_blocks_to_markdown(`blocks`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_card_ai_prompt(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_card_duplicate_count(`cards`: RustBuffer.ByValue,`seenKeys`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
@@ -3543,6 +3569,8 @@ fun uniffi_impala_ffi_fn_func_card_parse_impala_txt(`text`: RustBuffer.ByValue,`
 fun uniffi_impala_ffi_fn_func_card_parse_table_cards(`text`: RustBuffer.ByValue,`defaultDeck`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_card_strip_html(`html`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_card_txt_example(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_chat_flows(`steps`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3623,6 +3651,8 @@ fun uniffi_impala_ffi_fn_func_grade_tier(`grade`: Double,uniffi_out_err: UniffiR
 fun uniffi_impala_ffi_fn_func_greeting(`hour`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_build_pdf(`pages`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_heft_cover_look(`id`: RustBuffer.ByValue,`title`: RustBuffer.ByValue,`cover`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_heft_drag_object(`orig`: RustBuffer.ByValue,`kind`: RustBuffer.ByValue,`grip`: RustBuffer.ByValue,`dx`: Double,`dy`: Double,`pageHeight`: Double,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3910,6 +3940,12 @@ private fun uniffiCheckContractApiVersion(lib: IntegrityCheckingUniffiLib) {
 }
 @Suppress("UNUSED_PARAMETER")
 private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
+    if (lib.uniffi_impala_ffi_checksum_func_ai_clean_base() != 56096.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_ai_provider_presets() != 13079.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_ai_source_state() != 56236.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -3917,6 +3953,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_blocks_to_markdown() != 45823.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_card_ai_prompt() != 1561.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_card_duplicate_count() != 52385.toShort()) {
@@ -3941,6 +3980,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_card_strip_html() != 53707.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_card_txt_example() != 6845.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_chat_flows() != 25437.toShort()) {
@@ -4061,6 +4103,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_heft_build_pdf() != 18652.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_heft_cover_look() != 32826.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_heft_drag_object() != 38793.toShort()) {
@@ -19981,6 +20026,53 @@ public object FfiConverterTypeHeatmapCellRecord: FfiConverterRustBuffer<HeatmapC
 
 
 /**
+ * Aussehen eines Heft-Covers im Regal: HSL-Grundton (Grad, Prozent, Prozent), Muster 0…4, Gummiband.
+ */
+data class HeftCoverLook (
+    var `hue`: kotlin.UInt, 
+    var `saturation`: kotlin.UInt, 
+    var `lightness`: kotlin.UInt, 
+    var `pattern`: kotlin.UInt, 
+    var `band`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHeftCoverLook: FfiConverterRustBuffer<HeftCoverLook> {
+    override fun read(buf: ByteBuffer): HeftCoverLook {
+        return HeftCoverLook(
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: HeftCoverLook) = (
+            FfiConverterUInt.allocationSize(value.`hue`) +
+            FfiConverterUInt.allocationSize(value.`saturation`) +
+            FfiConverterUInt.allocationSize(value.`lightness`) +
+            FfiConverterUInt.allocationSize(value.`pattern`) +
+            FfiConverterBoolean.allocationSize(value.`band`)
+    )
+
+    override fun write(value: HeftCoverLook, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`hue`, buf)
+            FfiConverterUInt.write(value.`saturation`, buf)
+            FfiConverterUInt.write(value.`lightness`, buf)
+            FfiConverterUInt.write(value.`pattern`, buf)
+            FfiConverterBoolean.write(value.`band`, buf)
+    }
+}
+
+
+
+/**
  * Ergebnis einer Änderung.
  */
 data class HeftEdit (
@@ -33455,6 +33547,30 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     }
 }
         /**
+         * Eingegebene Server-Adresse einer KI-Quelle ohne Endpunkt-Pfad und Schrägstrich am Ende.
+         */ fun `aiCleanBase`(`raw`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_ai_clean_base(
+        FfiConverterString.lower(`raw`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Voreingestellte KI-Quellen zum Hinzufügen (ohne Schlüssel).
+         */ fun `aiProviderPresets`(): List<StoredAiProvider> {
+            return FfiConverterSequenceTypeStoredAiProvider.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_ai_provider_presets(
+        _status)
+}
+    )
+    }
+    
+
+        /**
          * Zustandspunkt und Satz einer Quelle; `sync_key`: Cloudflare-Sync-Schlüssel eingerichtet.
          */ fun `aiSourceState`(`source`: AiStatusSource, `syncKey`: kotlin.Boolean): AiSourceState {
             return FfiConverterTypeAiSourceState.lift(
@@ -33486,6 +33602,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_blocks_to_markdown(
         FfiConverterSequenceTypeMdBlock.lower(`blocks`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Anweisung für eine andere KI, Karten im Textformat zu schreiben.
+         */ fun `cardAiPrompt`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_card_ai_prompt(
+        _status)
 }
     )
     }
@@ -33582,6 +33710,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_card_strip_html(
         FfiConverterString.lower(`html`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Beispiel des Textformats („TXT-Format anzeigen“).
+         */ fun `cardTxtExample`(): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_card_txt_example(
+        _status)
 }
     )
     }
@@ -34064,6 +34204,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCallWithError(CoreException) { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_heft_build_pdf(
         FfiConverterSequenceTypeHeftPdfPage.lower(`pages`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Ruhiges Cover je Heft: gleiche ID, gleiches Cover – auf jedem Gerät.
+         */ fun `heftCoverLook`(`id`: kotlin.String, `title`: kotlin.String, `cover`: kotlin.String): HeftCoverLook {
+            return FfiConverterTypeHeftCoverLook.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_heft_cover_look(
+        FfiConverterString.lower(`id`),FfiConverterString.lower(`title`),FfiConverterString.lower(`cover`),_status)
 }
     )
     }

@@ -49,7 +49,7 @@ pub use prompt::{
 };
 pub use provider::{
     AiSettings, ChatConfig, DEFAULT_WORKER_URL, Family, LOCAL_MODEL_PREFIX, MODEL_PRESETS, Provider,
-    ThinkingCapabilities, default_providers,
+    ThinkingCapabilities, default_providers, server_base,
 };
 pub use request::{CloudflareAuth, RequestOptions};
 pub use stream::{StreamParser, StreamUpdate};

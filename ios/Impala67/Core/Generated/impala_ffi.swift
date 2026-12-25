@@ -15913,6 +15913,103 @@ public func FfiConverterTypeHeatmapCellRecord_lower(_ value: HeatmapCellRecord) 
 
 
 /**
+ * Aussehen eines Heft-Covers im Regal: HSL-Grundton (Grad, Prozent, Prozent), Muster 0…4, Gummiband.
+ */
+public struct HeftCoverLook {
+    public var hue: UInt32
+    public var saturation: UInt32
+    public var lightness: UInt32
+    public var pattern: UInt32
+    public var band: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(hue: UInt32, saturation: UInt32, lightness: UInt32, pattern: UInt32, band: Bool) {
+        self.hue = hue
+        self.saturation = saturation
+        self.lightness = lightness
+        self.pattern = pattern
+        self.band = band
+    }
+}
+
+#if compiler(>=6)
+extension HeftCoverLook: Sendable {}
+#endif
+
+
+extension HeftCoverLook: Equatable, Hashable {
+    public static func ==(lhs: HeftCoverLook, rhs: HeftCoverLook) -> Bool {
+        if lhs.hue != rhs.hue {
+            return false
+        }
+        if lhs.saturation != rhs.saturation {
+            return false
+        }
+        if lhs.lightness != rhs.lightness {
+            return false
+        }
+        if lhs.pattern != rhs.pattern {
+            return false
+        }
+        if lhs.band != rhs.band {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(hue)
+        hasher.combine(saturation)
+        hasher.combine(lightness)
+        hasher.combine(pattern)
+        hasher.combine(band)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHeftCoverLook: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HeftCoverLook {
+        return
+            try HeftCoverLook(
+                hue: FfiConverterUInt32.read(from: &buf), 
+                saturation: FfiConverterUInt32.read(from: &buf), 
+                lightness: FfiConverterUInt32.read(from: &buf), 
+                pattern: FfiConverterUInt32.read(from: &buf), 
+                band: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HeftCoverLook, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.hue, into: &buf)
+        FfiConverterUInt32.write(value.saturation, into: &buf)
+        FfiConverterUInt32.write(value.lightness, into: &buf)
+        FfiConverterUInt32.write(value.pattern, into: &buf)
+        FfiConverterBool.write(value.band, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftCoverLook_lift(_ buf: RustBuffer) throws -> HeftCoverLook {
+    return try FfiConverterTypeHeftCoverLook.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftCoverLook_lower(_ value: HeftCoverLook) -> RustBuffer {
+    return FfiConverterTypeHeftCoverLook.lower(value)
+}
+
+
+/**
  * Ergebnis einer Änderung.
  */
 public struct HeftEdit {
@@ -34387,6 +34484,25 @@ fileprivate struct FfiConverterDictionaryStringString: FfiConverterRustBuffer {
     }
 }
 /**
+ * Eingegebene Server-Adresse einer KI-Quelle ohne Endpunkt-Pfad und Schrägstrich am Ende.
+ */
+public func aiCleanBase(raw: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_ai_clean_base(
+        FfiConverterString.lower(raw),$0
+    )
+})
+}
+/**
+ * Voreingestellte KI-Quellen zum Hinzufügen (ohne Schlüssel).
+ */
+public func aiProviderPresets() -> [StoredAiProvider]  {
+    return try!  FfiConverterSequenceTypeStoredAiProvider.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_ai_provider_presets($0
+    )
+})
+}
+/**
  * Zustandspunkt und Satz einer Quelle; `sync_key`: Cloudflare-Sync-Schlüssel eingerichtet.
  */
 public func aiSourceState(source: AiStatusSource, syncKey: Bool) -> AiSourceState  {
@@ -34418,6 +34534,15 @@ public func blocksToMarkdown(blocks: [MdBlock]) -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_blocks_to_markdown(
         FfiConverterSequenceTypeMdBlock.lower(blocks),$0
+    )
+})
+}
+/**
+ * Anweisung für eine andere KI, Karten im Textformat zu schreiben.
+ */
+public func cardAiPrompt() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_card_ai_prompt($0
     )
 })
 }
@@ -34504,6 +34629,15 @@ public func cardStripHtml(html: String) -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_card_strip_html(
         FfiConverterString.lower(html),$0
+    )
+})
+}
+/**
+ * Beispiel des Textformats („TXT-Format anzeigen“).
+ */
+public func cardTxtExample() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_card_txt_example($0
     )
 })
 }
@@ -34932,6 +35066,18 @@ public func heftBuildPdf(pages: [HeftPdfPage])throws  -> Data  {
     return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_func_heft_build_pdf(
         FfiConverterSequenceTypeHeftPdfPage.lower(pages),$0
+    )
+})
+}
+/**
+ * Ruhiges Cover je Heft: gleiche ID, gleiches Cover – auf jedem Gerät.
+ */
+public func heftCoverLook(id: String, title: String, cover: String) -> HeftCoverLook  {
+    return try!  FfiConverterTypeHeftCoverLook_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_heft_cover_look(
+        FfiConverterString.lower(id),
+        FfiConverterString.lower(title),
+        FfiConverterString.lower(cover),$0
     )
 })
 }
@@ -35808,6 +35954,12 @@ private let initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_ai_clean_base() != 56096) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_ai_provider_presets() != 13079) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_ai_source_state() != 56236) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -35815,6 +35967,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_blocks_to_markdown() != 45823) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_card_ai_prompt() != 1561) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_card_duplicate_count() != 52385) {
@@ -35839,6 +35994,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_card_strip_html() != 53707) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_card_txt_example() != 6845) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_chat_flows() != 25437) {
@@ -35959,6 +36117,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_heft_build_pdf() != 18652) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_heft_cover_look() != 32826) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_heft_drag_object() != 38793) {

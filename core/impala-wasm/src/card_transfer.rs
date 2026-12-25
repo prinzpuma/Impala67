@@ -60,6 +60,18 @@ fn keys_from(v: &JsValue) -> HashSet<String> {
     }
 }
 
+/// Beispiel des Textformats („TXT-Format anzeigen“).
+#[wasm_bindgen(js_name = cardTxtExample)]
+pub fn txt_example() -> String {
+    impala_model::card_transfer::TXT_EXAMPLE.to_owned()
+}
+
+/// Anweisung für eine andere KI, Karten im Textformat zu schreiben.
+#[wasm_bindgen(js_name = cardAiPrompt)]
+pub fn ai_prompt() -> String {
+    impala_model::card_transfer::ai_card_prompt()
+}
+
 /// Impala-TXT-Format schreiben (`impala67-karten.txt`).
 #[wasm_bindgen(js_name = cardExportTxt)]
 pub fn export_txt(cards: &JsValue) -> Result<String, JsError> {

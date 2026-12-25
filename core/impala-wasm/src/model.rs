@@ -1332,6 +1332,15 @@ pub fn default_cover_js(title: &str, id: &str) -> String {
     impala_model::library::default_cover(title, id).to_owned()
 }
 
+/// Cover eines Hefts im Regal: `{ hue, saturation, lightness, pattern, band }`.
+#[wasm_bindgen(js_name = coverLook)]
+pub fn cover_look_js(id: &str, title: &str, cover: &str) -> JsValue {
+    let l = impala_model::library::cover_look(id, title, cover);
+    to_js(&json!({
+        "hue": l.hue, "saturation": l.saturation, "lightness": l.lightness, "pattern": l.pattern, "band": l.band,
+    }))
+}
+
 #[wasm_bindgen(js_name = folderTone)]
 pub fn folder_tone_js(key: &str) -> String {
     impala_model::library::folder_tone(key).to_owned()

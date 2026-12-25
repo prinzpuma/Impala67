@@ -229,6 +229,11 @@ fn hash_sep(parts: &[impl AsRef<str>], sep: &str) -> String {
     to_base36(h)
 }
 
+/// FNV-1a (32-Bit) über UTF-16-Code-Units.
+pub(crate) fn fnv1a(text: &str) -> u32 {
+    fnv1a_str(FNV_OFFSET, text)
+}
+
 /// FNV-1a (32-Bit) über UTF-16-Code-Units, Basis-36 – identisch zu JS `hash` und Kotlin `graphHash`.
 pub fn graph_hash(text: &str) -> String {
     to_base36(fnv1a_str(FNV_OFFSET, text))
