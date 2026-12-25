@@ -92,6 +92,12 @@ pub fn mime_from_name(name: &str) -> String {
     impala_markdown::mime_from_name(name).unwrap_or_default().to_owned()
 }
 
+/// Freies Markdown (Chat, Karten, Verlauf) als sicheres HTML.
+#[wasm_bindgen(js_name = mdHtml)]
+pub fn html(md: &str) -> String {
+    impala_markdown::html(md)
+}
+
 /// Notiz als druckbares HTML-Dokument. `heft_title(id)` liefert den Titel eines eingebetteten Hefts;
 /// gespeicherte Bilder tragen nur `data-media="<ID>"`.
 #[wasm_bindgen(js_name = pagePrintHtml)]

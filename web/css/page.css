@@ -74,6 +74,15 @@
 .md table { border-collapse: collapse }
 .md th, .md td { border: 1px solid var(--edge); padding: var(--space-1) 10px }
 .md img { max-width: 100%; border-radius: var(--radius-md); display: block; margin: var(--space-1-5) 0 }
+.md .md-todo { list-style: none; margin-left: -1.4em }
+.md .md-callout { margin: 0.5em 0; padding: var(--space-3) var(--space-4); border: 1px solid var(--surface-hover); border-radius: var(--radius-lg) }
+.md .md-callout > :first-child { margin-top: 0 }
+.md .md-callout > :last-child { margin-bottom: 0 }
+.md details { margin: 0.5em 0 }
+.md summary { cursor: pointer }
+.md .md-cols { display: flex; flex-wrap: wrap; gap: var(--space-4) }
+.md .md-cols > div { flex: 1; min-width: 12em }
+.md .md-file { color: var(--text2) }
 /* Icon-Auswahl: Farbleiste oben + 8-spaltiges SVG-Raster */
 .icon-colors { display: flex; align-items: center; gap: 8px; margin-bottom: var(--space-3); flex-wrap: wrap }
 .icon-color-btn {

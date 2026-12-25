@@ -361,7 +361,8 @@ function wireEvents() {
 		const a = closestOf(e, "a");
 		if (a) {
 			const href = a.getAttribute("href") || "";
-			const rawId = href.replace(/^(#|\/)/, "");
+			// [[Titel]] in Chat, Karten und Verlauf (U.md): Seite erst beim Klick nachschlagen.
+			const rawId = a.dataset.wiki ? STATE.pagesByTitle().get(a.dataset.wiki)?.id || "" : href.replace(/^(#|\/)/, "");
 			const id = S.pages[rawId] ? rawId : rawId.replace(/-/g, "");
 			if (S.pages[id]) {
 				e.preventDefault();

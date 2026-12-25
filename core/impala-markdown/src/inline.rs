@@ -202,6 +202,32 @@ fn delimited(s: &str, at: usize, open: &str, close: &str, stop: impl Fn(char) ->
     (b > a && s[b..].starts_with(close)).then_some((a, b, b + close.len()))
 }
 
+/// `**fett mit *kursivem* Teil**`: einzelne Sterne im Inhalt sind erlaubt, solange sie paarig stehen.
+fn bold_around_italic(s: &str, at: usize) -> Option<(usize, usize, usize)> {
+    let a = at + s[at..].strip_prefix("**").map(|_| 2)?;
+    if s[a..].starts_with(char::is_whitespace) {
+        return None;
+    }
+    let (mut i, mut open) = (a, false);
+    while let Some(k) = s[i..].find('*') {
+        i += k;
+        let stars = s[i..].bytes().take_while(|&b| b == b'*').count();
+        // `*kursiv***`: Der erste Stern schließt kursiv, die beiden anderen fett.
+        let single = stars == 1 || (stars == 3 && open);
+        if single {
+            open = !open;
+            i += 1;
+        }
+        if stars >= 2 && !open {
+            return (i > a && !s[..i].ends_with(char::is_whitespace)).then_some((a, i, i + 2));
+        }
+        if !single {
+            return None;
+        }
+    }
+    None
+}
+
 /// `open` + kürzester Inhalt (auch leer) + `close`.
 fn lazy(s: &str, at: usize, open: &str, close: &str) -> Option<(usize, usize, usize)> {
     if !s[at..].starts_with(open) {
@@ -228,7 +254,7 @@ fn rule_at(s: &str, at: usize, seg: usize) -> Option<(usize, Hit)> {
     if let Some((a, b, e)) = delimited(s, at, "***", "***", |c| c == '*') {
         return Some((e, Hit::Wrap(Wrap::BoldItalic, a, b)));
     }
-    if let Some((a, b, e)) = delimited(s, at, "**", "**", |c| c == '*') {
+    if let Some((a, b, e)) = delimited(s, at, "**", "**", |c| c == '*').or_else(|| bold_around_italic(s, at)) {
         return Some((e, Hit::Wrap(Wrap::Bold, a, b)));
     }
     if let Some((a, b, e)) = delimited(s, at, "~~", "~~", |c| c == '~') {
@@ -239,6 +265,9 @@ fn rule_at(s: &str, at: usize, seg: usize) -> Option<(usize, Hit)> {
     }
     if !matches!(prev_char(s, at, seg), Some('*' | '\\'))
         && let Some((a, b, e)) = delimited(s, at, "*", "*", |c| c == '*' || c == '\n')
+        // „5 * 3 * 2“ ist Rechnen, nicht kursiv.
+        && !s[a..b].starts_with(char::is_whitespace)
+        && !s[a..b].ends_with(char::is_whitespace)
     {
         return Some((e, Hit::Wrap(Wrap::Italic, a, b)));
     }
@@ -311,6 +340,15 @@ fn paren_math_at(s: &str, at: usize) -> Option<(usize, Hit)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sterne() {
+        assert_eq!(show("5 * 3 * 2"), ["t:5 * 3 * 2"]);
+        assert_eq!(show("**a *b* c**"), ["m:**", "t:a ", "m:*", "t:b", "m:*", "t: c", "m:**"]);
+        assert_eq!(show("**a *b***"), ["m:**", "t:a ", "m:*", "t:b", "m:*", "m:**"]);
+        assert_eq!(show("2 ** a*b ** c"), ["t:2 ** a*b ** c"]);
+        assert_eq!(show("**offen *b* c"), ["t:**offen ", "m:*", "t:b", "m:*", "t: c"]);
+    }
 
     /// Läufe als „Art:Text“ zum Vergleichen.
     fn show(text: &str) -> Vec<String> {
