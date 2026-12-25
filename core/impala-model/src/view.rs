@@ -46,11 +46,11 @@ impl ModelView {
     }
 }
 
-pub(crate) fn recent_pages<'a>(
-    state: &'a State,
+pub(crate) fn recent_pages(
+    state: &State,
     limit: usize,
     keep: impl Fn(&Page) -> bool,
-) -> Vec<&'a Page> {
+) -> Vec<&Page> {
     let mut pages: Vec<&Page> = state
         .active_pages()
         .into_iter()
