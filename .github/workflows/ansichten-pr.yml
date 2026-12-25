@@ -23,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { pr: 20, nur: home-lernzeit }
+          - { pr: 20, nur: 'home-' }
           - { pr: 21, nur: ki-arbeitsblatt }
     env:
       NUR: ${{ matrix.nur }}
@@ -90,7 +90,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { pr: 20, nur: home-lernzeit }
+          - { pr: 20, nur: 'home-' }
           - { pr: 21, nur: ki-arbeitsblatt }
     env:
       NUR: ${{ matrix.nur }}

@@ -111,6 +111,7 @@ const worksheet = async () => {
 const views = (prefix) => [
 	["home", async () => {}],
 	["home-unten", down],
+	["home-karte", async () => { await tap("Weißt du's noch?"); await sleep(1000); }],
 	["home-lernzeit", async () => { await tap("Lernzeit"); await sleep(1500); await down(); }],
 	["notiz", async () => page("p-analysis")],
 	["notiz-mitte", async () => { await page("p-analysis"); await down(); }],
