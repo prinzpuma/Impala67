@@ -138,6 +138,9 @@ mod tests {
             assert_eq!((r.id.as_str(), r.answer.as_str()), ("c", "sin · cos"));
             assert!(r.question.starts_with("Ableitung von"));
         }
+        let card = |back: &str| serde_json::from_value(json!({ "id": "m", "front": "Laufzeit von Mergesort?", "back": back })).unwrap();
+        assert_eq!(texts(&card(r"$O(n \log n)$ in jedem Fall")).unwrap().answer, "O(n log n) in jedem Fall");
+        assert_eq!(texts(&card(r"$$x_1 > \frac{a}{2}$$")).unwrap().answer, "x₁ > a/2");
         assert_eq!(cut("äöü ".repeat(50), 10), "äöü äöü ä…");
     }
 }

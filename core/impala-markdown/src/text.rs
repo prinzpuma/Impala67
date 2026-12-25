@@ -129,11 +129,11 @@ fn replace_tags(s: &str, with: &str) -> String {
     out
 }
 
-/// Klartext einer Karte (Startseite „Weißt du's noch?“): Bilder und HTML raus, Formeln als „…“.
+/// Klartext einer Karte (Startseite „Weißt du's noch?“): Bilder und HTML raus, Formeln als lesbare
+/// Textzeile (`tex_text`) – oft sind sie gerade die Antwort.
 pub fn card_text(md: &str) -> String {
     let no_images = replace_images(md);
     let no_tags = replace_tags(&no_images, " ");
-    // /\$\$?[^$]*\$\$?/g → "…"
     let mut out = String::with_capacity(no_tags.len());
     let s = no_tags.as_str();
     let mut k = 0;
@@ -141,14 +141,16 @@ pub fn card_text(md: &str) -> String {
         if c == '$'
             && let Some(end) = dollar_math_end(s, k)
         {
-            out.push('…');
+            out.push_str(&crate::tex::tex_text(s[k..end].trim_matches('$')));
             k = end;
             continue;
         }
-        out.push(c);
+        // Markdown-Zeichen nur außerhalb der Formeln: Dort sind „>“ und „_“ Inhalt.
+        if !matches!(c, '*' | '_' | '`' | '#' | '>' | '~') {
+            out.push(c);
+        }
         k += c.len_utf8();
     }
-    out.retain(|c| !matches!(c, '*' | '_' | '`' | '#' | '>' | '~'));
     trim(&collapse_ws(&out)).to_owned()
 }
 
