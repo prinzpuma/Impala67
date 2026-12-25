@@ -1934,6 +1934,11 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_save_home_article(void*_Nonnul
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_save_learning_session(void*_Nonnull ptr, RustBuffer input, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SAVE_PAGE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SAVE_PAGE
+int8_t uniffi_impala_ffi_fn_method_impalacore_save_page(void*_Nonnull ptr, RustBuffer id, RustBuffer title, RustBuffer content, RustBuffer base, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SEARCH
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_SEARCH
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_search(void*_Nonnull ptr, RustBuffer query, int8_t include_archived, RustCallStatus *_Nonnull out_status
@@ -2219,9 +2224,9 @@ void*_Nonnull uniffi_impala_ffi_fn_constructor_semanticsearch_new(void*_Nonnull 
 void*_Nonnull uniffi_impala_ffi_fn_constructor_semanticsearch_with_local_model(void*_Nonnull core, RustBuffer model_dir, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_SEMANTICSEARCH_INDEX_PAGE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_SEMANTICSEARCH_INDEX_PAGE
-int8_t uniffi_impala_ffi_fn_method_semanticsearch_index_page(void*_Nonnull ptr, RustBuffer page_id, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_SEMANTICSEARCH_PDFS_WITHOUT_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_SEMANTICSEARCH_PDFS_WITHOUT_TEXT
+RustBuffer uniffi_impala_ffi_fn_method_semanticsearch_pdfs_without_text(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_SEMANTICSEARCH_PENDING_PAGES
@@ -2244,9 +2249,9 @@ int8_t uniffi_impala_ffi_fn_method_semanticsearch_release_idle_model(void*_Nonnu
 RustBuffer uniffi_impala_ffi_fn_method_semanticsearch_search(void*_Nonnull ptr, RustBuffer query, uint32_t k, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_SEMANTICSEARCH_STORE_PDF_TEXT
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_SEMANTICSEARCH_STORE_PDF_TEXT
-void uniffi_impala_ffi_fn_method_semanticsearch_store_pdf_text(void*_Nonnull ptr, RustBuffer file_id, RustBuffer text, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_SEMANTICSEARCH_STORE_PDF_PAGES
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_SEMANTICSEARCH_STORE_PDF_PAGES
+void uniffi_impala_ffi_fn_method_semanticsearch_store_pdf_pages(void*_Nonnull ptr, RustBuffer file_id, RustBuffer pages, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_SEMANTICSEARCH_UPDATE
@@ -5600,6 +5605,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_save_learning_session(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SAVE_PAGE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SAVE_PAGE
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_save_page(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SEARCH
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_SEARCH
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_search(void
@@ -5900,9 +5911,9 @@ uint16_t uniffi_impala_ffi_checksum_method_mdeditsession_step(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_SEMANTICSEARCH_INDEX_PAGE
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_SEMANTICSEARCH_INDEX_PAGE
-uint16_t uniffi_impala_ffi_checksum_method_semanticsearch_index_page(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_SEMANTICSEARCH_PDFS_WITHOUT_TEXT
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_SEMANTICSEARCH_PDFS_WITHOUT_TEXT
+uint16_t uniffi_impala_ffi_checksum_method_semanticsearch_pdfs_without_text(void
     
 );
 #endif
@@ -5930,9 +5941,9 @@ uint16_t uniffi_impala_ffi_checksum_method_semanticsearch_search(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_SEMANTICSEARCH_STORE_PDF_TEXT
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_SEMANTICSEARCH_STORE_PDF_TEXT
-uint16_t uniffi_impala_ffi_checksum_method_semanticsearch_store_pdf_text(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_SEMANTICSEARCH_STORE_PDF_PAGES
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_SEMANTICSEARCH_STORE_PDF_PAGES
+uint16_t uniffi_impala_ffi_checksum_method_semanticsearch_store_pdf_pages(void
     
 );
 #endif

@@ -107,6 +107,9 @@ export const EDITOR = (() => {
 	// Stand, den der Editor selbst zuletzt geschrieben hat: unterscheidet EXTERNE Änderungen (Sync)
 	// von eigenen, ohne bei jedem Render die Seite zu serialisieren.
 	let lastSaved = "";
+	// Ausgangsstand für das Speichern: Weicht der gespeicherte Text davon ab, kam etwas Fremdes dazu, und der
+	// Kern führt zusammen. Eigenes Objekt je geladenem Stand, weil Speichern über Seitenwechsel hinweg läuft.
+	let source = { base: "" };
 	let session = null; // EditSession der offenen Seite
 	let sent = []; // JSON je oberstem Block, wie ihn die Sitzung kennt
 	let typedAt = -Infinity; // letzte Texteingabe, solange ihr Verlaufsschritt offen ist
@@ -119,7 +122,7 @@ export const EDITOR = (() => {
 	let morphTpl = null;
 	let scratchDiv = null;
 
-	const ownPending = new Map(); // pageId → { n: Zahl eigener, noch nicht angewandter pageUpdate-Dispatches, content: jüngster Stand }
+	const ownPending = new Map(); // pageId → { n: Zahl eigener, noch nicht angewandter pageUpdate-Dispatches, content: jüngster Stand, source }
 	const sessions = new Map(); // pageId → EditSession, zuletzt geöffnete am Ende
 	// mount() läuft für denselben Host mehrfach. Doppelte Listener erzeugten doppelte Mutationen
 	// und eine History, die scheinbar zufällig Schritte überspringt.
@@ -441,8 +444,21 @@ export const EDITOR = (() => {
 			// Läuft noch ein Speichern, zählt dessen Stand: Eine eben zurückgenommene Änderung gälte sonst als
 			// „nichts zu tun“, und der ältere Stand bliebe gespeichert.
 			if (content === (pending ? pending.content : pg.content)) return;
-			ownPending.set(pid, { n: (pending?.n || 0) + 1, content });
-			STATE.dispatch("pageUpdate", { id: pid, patch: { content }, viaEditor: true }).then(() => { saveFails = 0; }, () => {
+			const from = source;
+			let base;
+			ownPending.set(pid, { n: (pending?.n || 0) + 1, content, source: from });
+			STATE.dispatchBuilt((core) => {
+				base = from.base;
+				const events = JSON.parse(core.pageSave(pid, content, base, U.uid()));
+				from.base = content;
+				if (events.some(([type]) => type === "pageCreate")) U.toast("Zeitgleich geändert: Die andere Fassung liegt als „⚠ Konflikt“ neben der Seite.");
+				return events.map(([type, payload]) => [type, type === "pageUpdate" ? { ...payload, viaEditor: true } : payload]);
+			}).then(() => {
+				saveFails = 0;
+				// Mit Fremdem zusammengeführt: nach der Tipp-Pause anzeigen.
+				if (pageId === pid && host?.isConnected && S.pages[pid] && (S.pages[pid].content || "") !== content) mount(host, pid);
+			}, () => {
+				if (base !== undefined) from.base = base;
 				// Die Meldung zeigt dispatch. Hier begrenzt nachholen, sonst fehlte der Text bis zum nächsten Tippen.
 				if (pageId !== pid || ++saveFails > 3 || saveTimer) return;
 				saveTimer = setTimeout(() => { saveTimer = 0; run(); }, 3000 * saveFails);
@@ -792,8 +808,8 @@ export const EDITOR = (() => {
 		await DB.putBlob(blobId, buf, { type: mime, name: file.name });
 		if (isPdf) {
 			try {
-				const { text } = await PDFS.extractText(buf.slice(0));
-				if (text) await DB.putBlob(`pdftext:${blobId}`, new TextEncoder().encode(text).buffer, { name: `${file.name}.txt`, type: "text/plain" });
+				const { text, numPages } = await PDFS.extractText(buf.slice(0));
+				if (text) await DB.putBlob(`pdftext:${blobId}`, new TextEncoder().encode(text).buffer, { name: `${file.name}.txt`, type: "text/plain", pages: numPages });
 			} catch (e) {
 				console.warn("PDF-Textextraktion fehlgeschlagen:", e);
 			}
@@ -1673,8 +1689,8 @@ export const EDITOR = (() => {
 			const externallyChanged = foreign && !busy;
 			clearTimeout(foreignTimer);
 			// Nur die Tipp-Pause oder ein laufendes Speichern hält auf: später erneut prüfen. Sonst bliebe die
-			// fremde Änderung unsichtbar und das nächste Tippen überschriebe sie. Mit Ungespeichertem gewinnt
-			// ohnehin das eigene Speichern.
+			// fremde Änderung unsichtbar und das nächste Tippen überschriebe sie. Ungespeichertes
+			// führt das Speichern mit ihr zusammen.
 			if (foreign && busy && !saveTimer && !saveFails) {
 				foreignTimer = setTimeout(() => {
 					if (host === el && el.isConnected && pageId === pid && S.pages[pid] && (S.pages[pid].content || "") !== lastSaved) mount(el, pid);
@@ -1695,6 +1711,7 @@ export const EDITOR = (() => {
 				}
 				bustCtxIdx();
 				lastSaved = content;
+				source = (pageChanged && ownPending.get(pid)?.source) || { base: content };
 				openSession(pid);
 			}
 			render();
