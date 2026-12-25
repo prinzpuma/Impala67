@@ -197,6 +197,11 @@ export async function initApp() {
 			console.info(`Impala67 Startzeit (lokal): Gesamt (inkl. Navigation/HTML) = ${totalMs} ms (App-Init = ${appMs} ms)`);
 		} catch (e) { /* ignore */ }
 	}
+	// Seitentexte für Rückverweise und Suche in Leerlaufpausen vorbereiten (nur, wenn der Browser welche meldet).
+	if (typeof requestIdleCallback === "function") {
+		const warm = () => { if (!STATE.warmNotes()) requestIdleCallback(warm); };
+		requestIdleCallback(warm);
+	}
 	SETTINGS.checkAI();
 	// Nach erfolgreicher früherer Google-Anmeldung sofort Drive abgleichen.
 	// Ohne gespeicherte Sitzung bleibt der Lauf still und öffnet kein Login-Popup.

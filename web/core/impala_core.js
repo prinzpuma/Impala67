@@ -3352,6 +3352,16 @@ export class ModelCore {
         }
     }
     /**
+     * Nur die Seitentexte des Index vorbereiten (reicht für `backlinksOf`), höchstens `limit` Seiten je
+     * Aufruf; `true`: fertig.
+     * @param {number} limit
+     * @returns {boolean}
+     */
+    warmNotes(limit) {
+        const ret = wasm.modelcore_warmNotes(this.__wbg_ptr, limit);
+        return ret !== 0;
+    }
+    /**
      * Suchindex vorbereiten, höchstens `limit` Seiten je Aufruf; `true`: fertig.
      * @param {number} limit
      * @returns {boolean}
@@ -8634,7 +8644,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_7262(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_7263(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8672,7 +8682,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_7262(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_7263(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8762,7 +8772,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 233, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_7206);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_7207);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -8789,14 +8799,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_7262(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_7262(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_7263(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_7263(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_7206(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_7207(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_7206(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_7207(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

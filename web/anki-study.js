@@ -79,7 +79,7 @@ function restHtml(snap, isCustom) {
 			actions: UI.button("Weiter, wenn fällig", { variant: "primary", attrs: { "data-ankiwaitrefresh": "1" } }) + UI.button("Zu den Stapeln", { attrs: { "data-ankideckopen": "" } }),
 		};
 	} else {
-		const { today, decks } = STATE.cardsOverview([]);
+		const { today, decks } = STATE.cardsOverview();
 		const d = deck ? decks.find((x) => x.name === deck) : null;
 		const learned = d ? d.learnedToday : today.learned;
 		const next = nextDay(d ? d.nextInDays : today.nextInDays);

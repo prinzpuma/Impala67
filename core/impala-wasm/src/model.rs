@@ -1154,6 +1154,13 @@ impl ModelCore {
         Value::Array(out).to_string()
     }
 
+    /// Nur die Seitentexte des Index vorbereiten (reicht für `backlinksOf`), höchstens `limit` Seiten je
+    /// Aufruf; `true`: fertig.
+    #[wasm_bindgen(js_name = warmNotes)]
+    pub fn warm_notes(&mut self, limit: usize) -> bool {
+        self.search.refresh_some(&self.m, limit)
+    }
+
     /// Suchindex vorbereiten, höchstens `limit` Seiten je Aufruf; `true`: fertig.
     #[wasm_bindgen(js_name = warmSearch)]
     pub fn warm_search(&mut self, limit: usize) -> bool {

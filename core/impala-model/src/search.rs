@@ -72,7 +72,7 @@ impl NoteSearch {
     }
 
     /// Wie [`Self::refresh`], aber höchstens `limit` geänderte Seiten; `true`: der Index ist aktuell.
-    fn refresh_some(&mut self, model: &impl SearchSource, limit: usize) -> bool {
+    pub fn refresh_some(&mut self, model: &impl SearchSource, limit: usize) -> bool {
         if self.synced == Some(model.revision()) {
             return true;
         }
