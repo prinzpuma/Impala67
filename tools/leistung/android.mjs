@@ -130,7 +130,7 @@ const views = [
 		await tapMeasured("Lernen starten", "Lernen");
 		await tapMeasured("Antwort zeigen", "Antwort zeigen");
 	}],
-	["coach", async () => tapMeasured("KI-Coach öffnen", "KI-Coach öffnen")],
+	["coach", async () => tapMeasured("KI-Coach öffnen", "Frag deinen KI-Coach…")],
 	["bibliothek", async () => { await tapMeasured("Bibliothek öffnen", "Bibliothek"); await scrolling("Bibliothek scrollen"); }],
 	["graph", async () => tapMeasured("Wissensgraph öffnen", "Wissensgraph", 5000)],
 	["chats", async () => tapMeasured("Chats öffnen", "Chats")],
