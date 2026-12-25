@@ -22,7 +22,7 @@ const run = (cmd, cwd = root) => {
 run("cargo build -p impala-ffi --lib", core);
 const lib = { win32: "impala_ffi.dll", darwin: "libimpala_ffi.dylib" }[process.platform] || "libimpala_ffi.so";
 const out = fs.mkdtempSync(path.join(os.tmpdir(), "impala-bindgen-"));
-run(`cargo run -q -p impala-ffi --bin uniffi-bindgen -- generate --library ${JSON.stringify(path.join(core, "target", "debug", lib))} --language swift --out-dir ${JSON.stringify(out)} --no-format`, core);
+run(`cargo run -q -p impala-ffi --bin uniffi-bindgen -- generate ${JSON.stringify(path.join(core, "target", "debug", lib))} --language swift --out-dir ${JSON.stringify(out)} --no-format`, core);
 const swiftDir = path.join(ios, "Impala67", "Core", "Generated");
 const headerDir = path.join(ios, "Bindings");
 fs.mkdirSync(swiftDir, { recursive: true });

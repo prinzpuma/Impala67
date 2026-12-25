@@ -105,9 +105,9 @@ function chatLiveParts(historyList) {
 // Grenze = Zeilenanfang nach einer Leerzeile, an dem getrenntes Parsen dasselbe ergibt:
 // nicht in Code-/Formelblock, nicht eingerückt, kein Listenpunkt (sonst würden lockere
 // Listen oder Fortsetzungsabsätze zerrissen). Nur vollständige Zeilen zählen.
-// Rohes HTML (<details> …) kann über Leerzeilen reichen, ein Linkverweis „[1]: url“ wirkt
-// auf frühere Absätze zurück — dann -1: diese Antwort wie bisher am Stück rendern.
-const SPLIT_UNSAFE = /^ {0,3}(?:<|\[[^\]]+\]:)/;
+// Rohes HTML (<details> …) und Spalten können über Leerzeilen reichen — dann -1: diese Antwort
+// am Stück rendern.
+const SPLIT_UNSAFE = /^ {0,3}(?:<|:::)/;
 const LIST_START = /^(?:[-*+]|\d{1,9}[.)])(?:\s|$)/;
 const FENCE_START = /^ {0,3}(`{3,}|~{3,})/;
 function stableMdEnd(text, from) {

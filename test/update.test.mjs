@@ -311,21 +311,26 @@ test("Vorversion-Cache-Auswahl ordnet -dev.N numerisch (dev.10 > dev.2)", async 
 });
 
 test("CDN-Dateien werden bei Delta-Update aus dem Vorversion-Cache übernommen (ohne HTML-Gift)", async () => {
-	const serverFiles = buildServerFiles();
-	const mocks = makeMocks({ serverFiles, manifest: buildManifest(serverFiles) });
-	const entries = previousCacheEntries();
-	entries.push([CDN_FILES[0], new Response("// cached-cdn-0", { headers: { "content-type": "text/javascript" } })]);
-	// Zweite CDN-Datei ist mit HTML vergiftet — muss neu aus dem Netz geholt werden.
-	entries.push([CDN_FILES[1], new Response("<html>portal</html>", { headers: { "content-type": "text/html" } })]);
-	mocks.addStore("impala67-v0.0.9", entries);
+	const url = CDN_FILES[0];
+	for (const { name, body, type, fetched, stored } of [
+		{ name: "saubere Datei wird übernommen", body: "// cached-cdn-0", type: "text/javascript", fetched: [], stored: "// cached-cdn-0" },
+		{ name: "mit HTML vergiftete Datei wird neu geladen", body: "<html>portal</html>", type: "text/html", fetched: [url], stored: "// cdn-lib" },
+	]) {
+		const serverFiles = buildServerFiles();
+		const mocks = makeMocks({ serverFiles, manifest: buildManifest(serverFiles) });
+		const entries = previousCacheEntries();
+		entries.push([url, new Response(body, { headers: { "content-type": type } })]);
+		mocks.addStore("impala67-v0.0.9", entries);
 
-	const { handlers } = loadServiceWorker(mocks);
-	await runInstall(handlers);
+		const { handlers } = loadServiceWorker(mocks);
+		await runInstall(handlers);
 
-	const cdnFetches = mocks.fetchLog.filter((f) => f.host !== "app.test").map((f) => f.href);
-	assert.deepEqual(cdnFetches, [CDN_FILES[1]], "saubere CDN-Datei übernommen, vergiftete neu geladen");
-	assert.equal(await storedText(mocks, CACHE_NAME, CDN_FILES[0]), "// cached-cdn-0");
-	assert.equal(await storedText(mocks, CACHE_NAME, CDN_FILES[1]), "// cdn-lib");
+		const cdnFetches = mocks.fetchLog
+			.filter((f) => f.host !== "app.test" && f.href === url)
+			.map((f) => f.href);
+		assert.deepEqual(cdnFetches, fetched, name);
+		assert.equal(await storedText(mocks, CACHE_NAME, url), stored, name);
+	}
 });
 
 test("Kaputtes oder HTML-Manifest fällt sauber auf Voll-Download zurück", async () => {
