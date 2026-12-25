@@ -45,11 +45,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.impala67.app.R
 import org.impala67.app.core.ImpalaStore
-import org.impala67.app.home.HomeText
+import org.impala67.app.notes.formatDate
+import org.impala67.app.notes.pageIconRes
+import org.impala67.app.notes.pageIconTint
+import org.impala67.app.notes.pageTitle
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
-import uniffi.impala_ffi.PageKind
 
 /**
  * Befehls-Menü der PWA (Strg+K, search.js) als Vollbild: Suchfeld oben, darunter Seiten mit
@@ -186,22 +188,18 @@ private fun PageRowItem(row: SearchRow.Page, query: String, onClick: () -> Unit)
     ListItem(
         supportingContent = if (row.snippet.isEmpty()) null else snippet(row.snippet, query),
         leadingContent = {
-            if (page.icon.isNotBlank()) Text(page.icon, fontSize = TextSize.md)
-            else Icon(
-                painterResource(if (page.kind == PageKind.HEFT) R.drawable.ic_i_notebook else R.drawable.ic_i_note),
-                null, Modifier.size(18.dp), tint = c.text2,
-            )
+            Icon(painterResource(pageIconRes(page)), null, Modifier.size(18.dp), tint = pageIconTint(page, c))
         },
         trailingContent = {
             Text(
-                (if (row.archived) "Archiv · " else "") + HomeText.whenText(page.updated),
+                (if (row.archived) "Archiv · " else "") + formatDate(page.updated),
                 fontSize = TextSize.xs2, color = c.text2,
             )
         },
         colors = ListItemDefaults.colors(containerColor = c.panel),
         modifier = Modifier.clickable(onClick = onClick),
     ) {
-        Text(highlight(page.title, query, c.tint3), fontSize = TextSize.base, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(highlight(pageTitle(page), query, c.tint3), fontSize = TextSize.base, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

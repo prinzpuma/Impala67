@@ -1,6 +1,7 @@
 package org.impala67.app.editor
 
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +18,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
@@ -30,6 +32,9 @@ private const val INLINE_TAG = "androidx.compose.foundation.text.inlineContent"
 private val mathSizes = mutableStateMapOf<Pair<Int, String>, Pair<Float, Float>>()
 
 private const val MIN_MATH_PX = 9
+
+/** KaTeX steht mittig zur Zeile etwas zu hoch: Anteil der Schriftgröße bis zur Grundlinie des Texts. */
+private const val BASELINE_SHIFT = 0.17f
 
 /**
  * Text mit Inline-Formeln (`$…$`, `\(…\)`) wie in der PWA als KaTeX gesetzt (editor-inline.js
@@ -58,7 +63,7 @@ internal fun MathText(text: AnnotatedString, modifier: Modifier = Modifier, styl
         InlineTextContent(Placeholder((w / fontScale).sp, (h / fontScale).sp, PlaceholderVerticalAlign.TextCenter)) {
             // Je Formel und Größe eine eigene WebView, sonst landete die Messung unter dem alten Schlüssel.
             key(size) {
-                InlineMathView(tex, px, onSize = { nw, nh -> if (mathSizes[size] != (nw to nh)) mathSizes[size] = nw to nh }, Modifier.fillMaxSize())
+                InlineMathView(tex, px, onSize = { nw, nh -> if (mathSizes[size] != (nw to nh)) mathSizes[size] = nw to nh }, Modifier.fillMaxSize().offset(y = (px * BASELINE_SHIFT).dp))
             }
         }
     }

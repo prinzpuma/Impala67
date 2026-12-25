@@ -179,7 +179,11 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
                 MenuEntry(R.drawable.ic_i_link, "Internen Link kopieren") { shareOpen = false; copyLink() }
             }
         }
-        SmallButton(R.drawable.ic_i_star, if (favorite) "Aus Favoriten entfernen" else "Zu Favoriten hinzufügen", active = favorite) { toggleFavorite() }
+        // Favorit: gefüllter Stern in Bernstein (`.fav-active` in page.css).
+        SmallButton(
+            if (favorite) R.drawable.ic_i_star_fill else R.drawable.ic_i_star,
+            if (favorite) "Aus Favoriten entfernen" else "Zu Favoriten hinzufügen", tint = if (favorite) c.warn else null,
+        ) { toggleFavorite() }
         Box {
             SmallButton(R.drawable.ic_i_dots, "Weitere Optionen") { menuOpen = true }
             // Gleiche Punkte und Gruppen wie `moreMenuHtml` + `pageMenuGroups` in render.js.

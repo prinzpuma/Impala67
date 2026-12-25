@@ -105,8 +105,13 @@ fun pageIconTint(
     fallback: Color = c.text2,
 ): Color = iconColorTint(resolvedPageIcon(page, isDb, hasKids).color, c, fallback)
 
-private val DATE_FORMAT = DateTimeFormatter.ofPattern("d. MMM yyyy, HH:mm", Locale.GERMAN)
+private val DATE_FORMAT = DateTimeFormatter.ofPattern("dd.MM.yy", Locale.GERMAN)
+private val DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("d. MMM yyyy, HH:mm", Locale.GERMAN)
 
 /** Datum in Ortszeit (wie `U.fmtDate`); unlesbare Werte ergeben einen leeren Text. */
 fun formatDate(iso: String): String =
     runCatching { DATE_FORMAT.format(Instant.parse(iso).atZone(ZoneId.systemDefault())) }.getOrDefault("")
+
+/** Datum mit Uhrzeit (Seitenverlauf). */
+fun formatDateTime(iso: String): String =
+    runCatching { DATE_TIME_FORMAT.format(Instant.parse(iso).atZone(ZoneId.systemDefault())) }.getOrDefault("")

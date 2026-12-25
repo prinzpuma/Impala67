@@ -76,7 +76,7 @@ fun EditorScreen(
             selectedId = selectedId,
             editingId = editingId,
             onTap = vm::tap, onEditRaw = vm::editRaw, onToggleTodo = vm::toggleTodo, onToggleOpen = vm::toggleOpen,
-            onTableEdit = vm::setTable,
+            onTableEdit = vm::setTable, note = true,
             editSlot = { block, style, mod -> vm.active?.takeIf { it.id == block.id }?.let { BlockTextField(block, it, vm, menus, style, mod) } },
         )
     }

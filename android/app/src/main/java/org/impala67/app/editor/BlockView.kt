@@ -119,11 +119,13 @@ internal fun ReadBlock(block: MdBlock, ctx: ReadContext, number: Int?, first: Bo
             }
             is MdBlockKind.ListItem -> ListRow(block, k, ctx, editing, number)
             is MdBlockKind.Quote -> {
-                val bar = c.text
+                // `.blk-quote`: Akzent-Balken links, leicht getönte Fläche, rechts runde Ecken.
+                val bar = c.accent
                 TextBlock(
                     block, ctx, editing,
-                    Modifier.padding(start = 3.dp).drawBehind { drawRect(bar, size = Size(3.dp.toPx(), size.height)) }
-                        .padding(start = 14.dp, top = 2.dp, bottom = 2.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(topEnd = Radius.sm, bottomEnd = Radius.sm))
+                        .background(c.text.copy(alpha = 0.06f)).drawBehind { drawRect(bar, size = Size(3.dp.toPx(), size.height)) }
+                        .padding(start = 17.dp, top = 6.dp, end = 14.dp, bottom = 6.dp),
                 )
             }
             is MdBlockKind.Code -> CodeBlock(block, k, ctx, editing)
@@ -140,7 +142,7 @@ private fun TextBlock(block: MdBlock, ctx: ReadContext, editing: Boolean, modifi
     if (editing) {
         ctx.editSlot?.invoke(block, style, modifier)
     } else {
-        val styler = remember(c, ctx.onLink) { InlineStyler(c, keepMarkers = false, onLink = ctx.onLink) }
+        val styler = remember(c, ctx.onLink) { InlineStyler(c, keepMarkers = false, linkColor = ctx.linkColor(c), onLink = ctx.onLink) }
         val text = block.text()
         if (text.isEmpty()) {
             Text(placeholderFor(block).ifEmpty { " " }, modifier, style = style.copy(color = c.text2.copy(alpha = 0.45f)))
@@ -168,8 +170,8 @@ private fun ListRow(block: MdBlock, k: MdBlockKind.ListItem, ctx: ReadContext, e
             MdListStyle.Bullet -> Box(Modifier.width(24.dp).heightIn(min = lineBox), contentAlignment = Alignment.Center) {
                 Text("•", color = c.text, fontSize = 16.sp * ctx.scale)
             }
-            MdListStyle.Number -> Box(Modifier.width(28.dp * ctx.scale).heightIn(min = lineBox).padding(end = 2.dp), contentAlignment = Alignment.CenterEnd) {
-                Text("${number ?: 1}.", color = c.text, fontSize = 15.sp * ctx.scale, textAlign = TextAlign.End)
+            MdListStyle.Number -> Box(Modifier.width(28.dp * ctx.scale).padding(top = 3.dp, end = 2.dp), contentAlignment = Alignment.TopEnd) {
+                Text("${number ?: 1}.", style = textStyleFor(block, c, ctx.base).copy(textAlign = TextAlign.End, fontFeatureSettings = "tnum"), softWrap = false)
             }
         }
         Box(Modifier.weight(1f)) { TextBlock(block, ctx, editing, Modifier.padding(vertical = 3.dp, horizontal = 2.dp)) }

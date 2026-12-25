@@ -88,6 +88,8 @@ data class DeskTreeActions(
     val drop: (PageSummary, Drop) -> Unit,
 )
 
+private const val FAV_MARK = "★ "
+
 /** Abschnittskopf (`.ws-head`): Einklapp-Pfeil, Name, „+“ für eine neue Seite im Arbeitsbereich. Ziel beim Ziehen. */
 @Composable
 fun DeskTreeHead(item: DeskTreeItem.Head, collapsed: Boolean, drag: TreeDrag, onToggle: () -> Unit, onNew: (String) -> Unit) {
@@ -100,8 +102,11 @@ fun DeskTreeHead(item: DeskTreeItem.Head, collapsed: Boolean, drag: TreeDrag, on
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (item.collapseKey != null) Chevron(open = !collapsed, onToggle)
+        // Favoriten-Kopf: Stern als Symbol (`ws-icon`), nicht als Zeichen aus dem Kern-Titel.
+        val favorites = item.title.startsWith(FAV_MARK)
+        if (favorites) Icon(painterResource(R.drawable.ic_i_star), null, Modifier.padding(start = 2.dp, end = 2.dp).size(12.dp), tint = c.text2)
         Text(
-            item.title, Modifier.weight(1f).padding(start = 2.dp), color = c.text2,
+            item.title.removePrefix(FAV_MARK), Modifier.weight(1f).padding(start = 2.dp), color = c.text2,
             fontSize = TextSize.xs, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         item.workspaceId?.let { ws -> RowButton(R.drawable.ic_i_plus, "Neue Seite in ${item.title}") { onNew(ws) } }

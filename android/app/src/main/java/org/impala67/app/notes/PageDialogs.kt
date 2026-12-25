@@ -120,7 +120,7 @@ fun HistoryDialog(store: ImpalaStore, pageId: String, onDismiss: () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text(formatDate(v.time), Modifier.weight(1f), color = c.text, fontSize = TextSize.sm)
+                            Text(formatDateTime(v.time), Modifier.weight(1f), color = c.text, fontSize = TextSize.sm)
                             if (i == 0) Text("aktuell", color = c.text2, fontSize = TextSize.xs)
                         }
                     }

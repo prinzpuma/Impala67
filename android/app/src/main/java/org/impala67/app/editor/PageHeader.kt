@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -34,7 +35,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.impala67.app.R
-import org.impala67.app.ui.components.TintButton
 import org.impala67.app.notes.pageIconRes
 import org.impala67.app.notes.pageIconTint
 import org.impala67.app.notes.pageTitle
@@ -133,9 +133,13 @@ internal fun PageTitleBlock(
 private fun Backlinks(links: List<PageSummary>, onOpenPage: (String) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.padding(bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        TintButton(onClick = { open = !open }, strong = false, height = 36.dp) {
-            Icon(painterResource(R.drawable.ic_i_backlink), null, Modifier.size(16.dp).padding(end = 0.dp))
-            Text("  ${links.size} Rückverweise", fontSize = 13.sp)
+        // Leiser Knopf ohne Fläche (`button.quiet.btn-sm`)
+        Row(
+            Modifier.clip(CircleShape).clickable { open = !open }.heightIn(min = 32.dp).padding(horizontal = 4.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(painterResource(R.drawable.ic_i_backlink), null, Modifier.size(14.dp), tint = Impala.colors.text2)
+            Text("${links.size} Rückverweise", color = Impala.colors.text2, fontSize = 13.sp)
         }
         if (open) {
             Row(Modifier.horizontalScroll(rememberScrollState())) {

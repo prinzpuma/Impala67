@@ -40,6 +40,11 @@ class SettingsViewModel(private val store: ImpalaStore, private val prefs: Devic
         DataCounts(core.chats().size, totals.cards.toInt(), totals.decks.toInt())
     }
 
+    /** Erkannte Fächer als Vorschläge unter „Themen“ (`hydrateTopicSuggestions` in settings-renderer.js). */
+    val topicSuggestions: StateFlow<List<String>?> = store.query(viewModelScope, Touches.any(Touches.settings, Touches.pagesMeta)) { core ->
+        core.topicSuggestions(core.storedSettings().homeTopics)
+    }
+
     /** Rückmeldungen für die Snackbar der Shell (z. B. „Name gespeichert.“). */
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
     val messages: SharedFlow<String> = _messages
