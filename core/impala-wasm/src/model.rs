@@ -701,6 +701,12 @@ impl ModelCore {
         self.m.state().hefte.get(page_id).map(|d| text(&impala_heft::doc::DocView(d)))
     }
 
+    /// Wie [`Self::heft_doc`], aber ohne die Striche der Seiten (schnelles Öffnen; Seiten einzeln nachladen).
+    #[wasm_bindgen(js_name = heftHeads)]
+    pub fn heft_heads(&self, page_id: &str) -> Option<String> {
+        self.m.state().hefte.get(page_id).map(|d| text(&impala_heft::doc::HeadsView(d)))
+    }
+
     /// Operationen, die seitenfüllende Bilder älterer Importe zum Seitenhintergrund machen
     /// (`null`, wenn nichts zu tun ist).
     #[wasm_bindgen(js_name = heftAdoptBackgroundOps)]

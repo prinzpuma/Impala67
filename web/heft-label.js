@@ -26,10 +26,9 @@ export const HEFT_LABEL = (() => {
 	}
 
 	function getPage(pageId, pageIdx) {
-		const doc = STATE.heftDoc(pageId);
-		const pg = doc?.pages?.[pageIdx];
+		const pg = STATE.heftPage(pageId, pageIdx);
 		if (!pg) throw new Error(`Heftseite nicht gefunden: ${pageId}, Seite ${pageIdx + 1}`);
-		return { doc, pg, strokes: filterInkStrokes(pg.strokes || []) };
+		return { pg, strokes: filterInkStrokes(pg.strokes || []) };
 	}
 
 	// base: fertig gezeichnete Seite der App (Hintergrund/PDF-Vorlage, Bilder, Textboxen, Striche).

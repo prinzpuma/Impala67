@@ -677,13 +677,15 @@ impl HeftPage {
         self.background.iter().chain(&self.images)
     }
 
-    /// Gespeicherte Form (`note`: mit Update-Hinweis in `texts`) oder Ansicht ([`PageView`]).
-    fn write<S: Serializer>(&self, s: S, note: bool) -> Result<S::Ok, S::Error> {
+    /// Gespeicherte Form (`note`: mit Update-Hinweis in `texts`) oder Ansicht ([`PageView`]), `strokes`: mit Strichen.
+    fn write<S: Serializer>(&self, s: S, note: bool, strokes: bool) -> Result<S::Ok, S::Error> {
         let mut w = ObjWriter::new(s.serialize_map(None)?);
         w.id(&self.id)?;
         w.field("paper", &self.paper)?;
         w.opt_num("h", self.height)?;
-        w.list("strokes", &self.strokes, &self.extra)?;
+        if strokes {
+            w.list("strokes", &self.strokes, &self.extra)?;
+        }
         w.list("images", &self.images, &self.extra)?;
         if note && let Some(n) = &self.bg_note {
             let mut texts = Vec::with_capacity(self.texts.len() + 1);
@@ -708,7 +710,7 @@ impl HeftPage {
 
 impl Serialize for HeftPage {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        self.write(s, true)
+        self.write(s, true, true)
     }
 }
 
@@ -747,19 +749,39 @@ pub struct DocView<'a>(pub &'a HeftDoc);
 
 impl Serialize for PageView<'_> {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        self.0.write(s, false)
+        self.0.write(s, false, true)
+    }
+}
+
+/// Heft für die Oberfläche ohne die Striche seiner Seiten.
+pub struct HeadsView<'a>(pub &'a HeftDoc);
+struct HeadView<'a>(&'a HeftPage);
+
+impl Serialize for HeadView<'_> {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.0.write(s, false, false)
+    }
+}
+
+impl HeftDoc {
+    fn write_view<S: Serializer>(&self, s: S, pages: &[impl Serialize]) -> Result<S::Ok, S::Error> {
+        let mut w = ObjWriter::new(s.serialize_map(None)?);
+        w.field("v", &JsNum(self.v))?;
+        w.field("rev", &self.rev)?;
+        w.list("pages", pages, &self.extra)?;
+        w.finish(&self.extra)
     }
 }
 
 impl Serialize for DocView<'_> {
     fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        let d = self.0;
-        let mut w = ObjWriter::new(s.serialize_map(None)?);
-        w.field("v", &JsNum(d.v))?;
-        w.field("rev", &d.rev)?;
-        let pages: Vec<PageView> = d.pages.iter().map(|p| PageView(p)).collect();
-        w.list("pages", &pages, &d.extra)?;
-        w.finish(&d.extra)
+        self.0.write_view(s, &self.0.pages.iter().map(|p| PageView(p)).collect::<Vec<_>>())
+    }
+}
+
+impl Serialize for HeadsView<'_> {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self.0.write_view(s, &self.0.pages.iter().map(|p| HeadView(p)).collect::<Vec<_>>())
     }
 }
 

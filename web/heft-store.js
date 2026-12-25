@@ -8,6 +8,7 @@ import { U } from "./util.js";
 import { documentShadow, diffDocument, diffChangedPages, applyOpsToShadow } from "./heft-document-core.js";
 import { persistReferencedBlobs, maybeSnapshot, restoreSnapshot as runRestoreSnapshot } from "./heft-storage.js";
 import { lassoSelectionBounds } from "./heft-lasso.js";
+import { openLazyDoc, touchedPages } from "./heft-lazy-pages.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
 import { BUS } from "./event-bus.js";
 
@@ -62,7 +63,7 @@ export function createHeftStore(st, fx) {
 		if (!st.pid || !st.doc || !published[st.pid]) return;
 		PERF_PROFILER.measure("heft.remote-apply", () => {
 			if (unsaved || running) {
-				const pending = diffDocument(published[st.pid], st.doc).ops;
+				const pending = diffChangedPages(published[st.pid], st.doc, touchedPages(st.doc)).ops;
 				for (const event of events) if (event?.payload?.pageId === st.pid) advanceShadow(st.pid, event);
 				const d = STATE.heftPreview(st.pid, pending);
 				if (d) showDoc(d);
@@ -79,7 +80,7 @@ export function createHeftStore(st, fx) {
 				showDoc({ ...st.doc, pages }, hit);
 				return;
 			}
-			const d = STATE.heftDoc(st.pid);
+			const d = openLazyDoc(st.pid);
 			if (d) showDoc(d);
 		}, { events: events.length }, 16);
 	}
@@ -101,20 +102,20 @@ export function createHeftStore(st, fx) {
 		if (refs.length || !meta) {
 			await PERF_PROFILER.run("heft.hydrate-images", () => STATE.hydrateHeftBlobs(refs.length ? refs : null), { images: refs.length }, 16);
 		}
-		let d = PERF_PROFILER.measure("heft.fetch", () => STATE.heftDoc(p), { pages: meta?.pages }, 16);
+		let d = PERF_PROFILER.measure("heft.fetch", () => openLazyDoc(p), { pages: meta?.pages }, 16);
 		if (!d || !d.pages.length) {
 			// Eine Vorschau (create: false) legt keine Seite an: Kam ein Heft per Sync an, bevor seine
 			// Seiten da waren, hätte es sonst eine überzählige leere Seite VOR den echten.
 			if (!create) return null;
 			await STATE.dispatch("heftOps", { pageId: p, ops: [{ t: "pg+", at: 0, page: { id: U.uid(), paper: "lined" } }] }, { origin: EDITOR });
-			d = STATE.heftDoc(p);
+			d = openLazyDoc(p);
 		}
 		if (!d) return null;
 		// Wer das Heft öffnet, übernimmt ältere PDF-Seiten und Scans (seitenfüllendes Bild) als Hintergrund.
 		const adopt = create && STATE.heftAdoptBackgroundOps(p);
 		if (adopt) {
 			await STATE.dispatch("heftOps", { pageId: p, ops: adopt }, { origin: EDITOR });
-			d = STATE.heftDoc(p);
+			d = openLazyDoc(p);
 		}
 		docs[p] = d;
 		// Schatten des Log-Stands direkt im Kern (die frisch geholte Kopie ist genau dieser Stand).
@@ -222,7 +223,7 @@ export function createHeftStore(st, fx) {
 	// die Hänger kurz nach dem Absetzen des Stifts (Trace: touchend bis 1,4 s).
 	async function persistDoc(savePid, saveDoc, changed) {
 		const pages = saveDoc?.pages?.length;
-		const { ops } = PERF_PROFILER.measure("heft.save-diff", () => diffChangedPages(published[savePid] || STATE.heftShadow(savePid), saveDoc, changed), { pages, changed: changed ? changed.size : pages }, 16);
+		const { ops } = PERF_PROFILER.measure("heft.save-diff", () => diffChangedPages(published[savePid] || STATE.heftShadow(savePid), saveDoc, touchedPages(saveDoc, changed)), { pages, changed: changed ? changed.size : pages }, 16);
 		if (!ops.length) return;
 		await PERF_PROFILER.run("heft.save-blobs", () => persistReferencedBlobs(saveDoc), {}, 16);
 		fx.dropThumbs(savePid);
@@ -233,7 +234,7 @@ export function createHeftStore(st, fx) {
 		// darf nicht weiter in der Suche stehen – heft-indexer.js leert ihn.
 		const strokePages = new Set(ops.filter((op) => op.t === "s+" || op.t === "s-" || op.t === "s=").map((op) => op.p));
 		for (const pg of saveDoc.pages) if (strokePages.has(pg.id) && !pg.strokes?.length) BUS.emit("heft:strokes-cleared", { pageId: savePid, page: pg });
-		await PERF_PROFILER.run("heft.snapshot", () => maybeSnapshot(savePid, saveDoc), {}, 30);
+		await PERF_PROFILER.run("heft.snapshot", () => maybeSnapshot(savePid, pages), {}, 30);
 	}
 
 	// Neues Heft öffnen: Arbeitskopien anderer Hefte freigeben (nur das geöffnete bleibt im Speicher).

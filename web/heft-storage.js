@@ -119,11 +119,12 @@ export async function writeSnapshot(p, buf, rev) {
 	verLast[p] = t;
 }
 
-export async function maybeSnapshot(p, d) {
+/** Nach dem Speichern: gespeicherter Stand als Text direkt aus dem Kern, ohne alle Seiten in die Oberfläche zu holen. */
+export async function maybeSnapshot(p, pageCount) {
 	try {
 		if (!verLast[p]) { const s = await listSnapshots(p); verLast[p] = s.length ? s[0].t : 0; }
 		if (Date.now() - verLast[p] < VER_GAP) return; // gedrosselt: max. alle 10 Min.
-		await writeSnapshot(p, encodeDoc(d), ((d && d.pages) || []).length);
+		await writeSnapshot(p, enc.encode(STATE.heftText(p)).buffer, pageCount || 0);
 		await pruneSnapshots(p);
 	} catch (e) { console.warn("Heft: Verlauf-Snapshot fehlgeschlagen", e); }
 }

@@ -535,6 +535,9 @@ export const STATE = (() => {
 
 	// ---- Hefte (nur gezielte Abfragen, keine Kopie aller Hefte) --------------------------------
 	const heftDoc = (pageId) => parseOrNull(pageId ? M.heftDoc(String(pageId)) : undefined);
+	const heftText = (pageId) => M.heftDoc(String(pageId)) || "{}";
+	// Wie heftDoc, aber ohne die Striche: Die holt heft-lazy-pages.js seitenweise.
+	const heftHeads = (pageId) => parseOrNull(M.heftHeads(String(pageId)));
 	const heftPage = (pageId, index) => parseOrNull(M.heftPage(String(pageId), Math.max(0, index | 0)));
 	const heftPageById = (pageId, key) => parseOrNull(M.heftPageById(String(pageId), String(key)));
 	const heftPageIds = (pageId) => parseOrNull(M.heftPageIds(String(pageId)));
@@ -880,7 +883,7 @@ export const STATE = (() => {
 
 	return {
 		onChange: null, dispatch, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied, onImported, announceImported,
-		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftOpenScans, heftAdoptBackgroundOps, heftMeta, heftPreview,
+		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftText, heftHeads, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftOpenScans, heftAdoptBackgroundOps, heftMeta, heftPreview,
 		scheduleCheckpoint, checkpointNow: persistCheckpoint, loadedSeq: () => M.loadedSeq(), loadedTime: () => M.loadedTime(), cardRevision: () => _cardRev, pageRevision: () => _pageRev, chatRevision: () => _chatRev,
 		importConflicts, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, duplicatePagePlan, markdownExportNeeds, markdownExport, pageInTree, deckInTree,
 		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, recentPages, favoritePages, archivedPages, archivedPageRoots, activeCards,

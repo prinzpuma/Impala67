@@ -201,6 +201,7 @@ const APP_FILES = [
 	"./heft-chrome.js",
 	"./heft-actions.js",
 	"./heft-document-core.js",
+	"./heft-lazy-pages.js",
 	"./heft-storage.js",
 	"./heft-geometry.js",
 	"./heft-lasso.js",
