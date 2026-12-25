@@ -3,7 +3,6 @@ package org.impala67.app.editor
 import org.impala67.app.core.upright
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -32,7 +31,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,14 +40,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
 import org.impala67.app.R
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.ui.components.PanelCard
@@ -73,7 +69,7 @@ internal fun ComplexBlock(block: MdBlock, ctx: ReadContext) {
             when (val k = block.kind) {
                 is MdBlockKind.Image -> ImageBlock(k, ctx.store)
                 is MdBlockKind.Heft -> LinkCard(R.drawable.ic_i_notebook, "Heft") { ctx.onOpenPage?.invoke(k.heftId) }
-                is MdBlockKind.File -> FileBlock(k, ctx.store)
+                is MdBlockKind.File -> FileBlock(block.id, k, ctx)
                 is MdBlockKind.Math -> RichBlock(RichKind.Math, k.text, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), fontPx = MATH_PX * ctx.scale)
                 is MdBlockKind.Table -> ctx.onTableEdit?.let { edit -> TableEditor(block.id, k.rows) { edit(block.id, it) } } ?: TableBlock(k.rows, ctx)
                 is MdBlockKind.Callout -> CalloutBlock(k, ctx)
@@ -104,20 +100,8 @@ private fun LinkCard(icon: Int, label: String, onClick: () -> Unit) {
     }
 }
 
-/** Datei/Medium: Antippen öffnet die Datei mit einer App des Geräts. */
 @Composable
-private fun FileBlock(k: MdBlockKind.File, store: ImpalaStore?) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    LinkCard(R.drawable.ic_i_paperclip, k.name.ifEmpty { "Datei" }) {
-        if (store != null) scope.launch {
-            openBlob(context, store, k.src, k.name)?.let { Toast.makeText(context, it, Toast.LENGTH_SHORT).show() }
-        }
-    }
-}
-
-@Composable
-private fun ImageBlock(k: MdBlockKind.Image, store: ImpalaStore?) {
+internal fun ImageBlock(k: MdBlockKind.Image, store: ImpalaStore?) {
     val c = Impala.colors
     // Bilder liegen als Blob im Kern (`img:…`, auch `file:…`).
     val id = blobId(k.src)

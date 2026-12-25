@@ -99,6 +99,8 @@ dependencies {
     implementation(libs.androidx.camera.camera2)
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.compose)
+    // Video und Audio im Notizblock (editor/MediaPlayback.kt)
+    implementation(libs.androidx.media3.exoplayer)
     implementation(libs.mlkit.digital.ink)
     // Text von Seitenhintergründen (Scans, PDF-Seiten); Modell über Google Play, nicht in der APK.
     implementation(libs.mlkit.text.recognition)

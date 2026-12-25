@@ -24,6 +24,7 @@ play-services-auth = "21.4.0"
 ink = "1.0.0"
 graphics-core = "1.1.0-beta01"
 camera = "1.6.2"
+media3 = "1.11.1"
 pdf-viewer = "1.0.0-beta01"
 mlkit-document-scanner = "16.0.0"
 mlkit-digital-ink = "19.0.0"
@@ -71,6 +72,7 @@ androidx-graphics-core = { module = "androidx.graphics:graphics-core", version.r
 androidx-camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camera" }
 androidx-camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camera" }
 androidx-camera-compose = { module = "androidx.camera:camera-compose", version.ref = "camera" }
+androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
 androidx-pdf-viewer-fragment = { module = "androidx.pdf:pdf-viewer-fragment", version.ref = "pdf-viewer" }
 mlkit-document-scanner = { module = "com.google.android.gms:play-services-mlkit-document-scanner", version.ref = "mlkit-document-scanner" }
 mlkit-digital-ink = { module = "com.google.mlkit:digital-ink-recognition", version.ref = "mlkit-digital-ink" }

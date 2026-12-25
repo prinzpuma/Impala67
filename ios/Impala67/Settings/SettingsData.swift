@@ -67,30 +67,7 @@ struct BackupSettingsSections: View {
                 SettingsRow(title: "Status", description: message)
             }
             SettingsDivider()
-            SettingsRow(
-                item: "export-markdown"
-            ) {
-                let workspaces = store.core.workspaces()
-                Menu {
-                    ForEach(workspaces, id: \.id) { ws in
-                        Button(ws.name) {
-                            exportWorkspace(ws.id, name: ws.name)
-                        }
-                    }
-                } label: {
-                    Text("Exportieren")
-                        .font(.system(size: TextSize.xs, weight: .semibold))
-                        .foregroundStyle(Impala.text)
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 6)
-                        .frame(minHeight: 32)
-                        .background(Impala.surface, in: RoundedRectangle(cornerRadius: Radius.sm))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: Radius.sm)
-                                .strokeBorder(Impala.edgeSoft, lineWidth: 1)
-                        )
-                }
-            }
+            MarkdownExportRow()
         }
         .fileImporter(
             isPresented: $showImport,
@@ -141,32 +118,6 @@ struct BackupSettingsSections: View {
             } catch {
                 message = "Import-Fehler: \(error.localizedDescription)"
             }
-        }
-    }
-
-    private func exportWorkspace(_ wsId: String, name: String) {
-        let core = store.core
-        Task {
-            // Jede Seite einzeln lesen: bei großen Arbeitsbereichen nicht auf dem Hauptthread.
-            let url = await Task.detached(priority: .userInitiated) { () -> URL? in
-                var exportText = "# Workspace: \(name)\n\n"
-                let children = PageChildren(core)
-                func append(_ pages: [PageSummary]) {
-                    for p in pages {
-                        if let full = core.page(id: p.id) {
-                            exportText += "## \(full.summary.title)\n\n\(full.content)\n\n---\n\n"
-                        }
-                        append(children.of(p))
-                    }
-                }
-                append(children.roots(wsId))
-                // „Mathe/Physik“: Der Schrägstrich ergäbe einen Ordner, den es nicht gibt – der Export blieb still aus.
-                let safeName = name.components(separatedBy: CharacterSet(charactersIn: " /:")).joined(separator: "-").lowercased()
-                let tempUrl = FileManager.default.temporaryDirectory.appendingPathComponent("impala67-\(safeName).md")
-                do { try exportText.write(to: tempUrl, atomically: true, encoding: .utf8) } catch { return nil }
-                return tempUrl
-            }.value
-            if let url { shareFile = SharedFile(url: url) }
         }
     }
 }

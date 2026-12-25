@@ -169,12 +169,14 @@ fn zufaellige_befehle_bleiben_synchron() {
             }
             let id = all.swap_remove(rnd(all.len()));
             let line = |k: usize| ["", "x", "yz"][k].to_owned();
-            let cmd = match rnd(8) {
+            let other = (rnd(4) > 0).then(|| all.first().cloned()).flatten();
+            let cmd = match rnd(9) {
                 0 | 1 => EditCommand::Split { id, lines: vec![line(rnd(3)), line(rnd(3))], tail: 0 },
                 2 | 3 => EditCommand::Backspace { id },
                 4 => EditCommand::MergeNext { id },
                 5 => EditCommand::Move { id, delta: if rnd(2) == 0 { 1 } else { -1 } },
                 6 => EditCommand::Duplicate { id },
+                7 => EditCommand::Place { id, before: other },
                 _ => EditCommand::Delete { id },
             };
             if a.run(cmd, f64::from(step) * 1000.0).patch.is_some() {

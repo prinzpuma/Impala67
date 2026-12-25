@@ -25,6 +25,15 @@ const MIME_EXT: &[(&str, &str)] = &[
     ("avif", "image/avif"),
 ];
 
+/// Nur für den Export: Endungen, die [`mime_from_name`] nicht kennt (dort bliebe der Typ sonst geraten).
+const TEXT_EXT: &[(&str, &str)] = &[("txt", "text/plain"), ("md", "text/markdown")];
+
+/// Endung (ohne Punkt) zu einem MIME-Typ, z. B. `mp4`; `None`, wenn unbekannt.
+pub fn extension_for(mime: &str) -> Option<&'static str> {
+    let mime = mime.split(';').next().unwrap_or_default().trim().to_ascii_lowercase();
+    MIME_EXT.iter().chain(TEXT_EXT).find(|(_, m)| *m == mime).map(|(e, _)| *e)
+}
+
 /// Wie JS `/\.([a-z0-9]+)(?:[?#].*)?$/` auf dem kleingeschriebenen Namen: der erste Punkt, nach
 /// dem nur noch Endung (+ optional `?…`/`#…`) folgt, entscheidet – unbekannte Endung ⇒ `None`.
 pub fn mime_from_name(name: &str) -> Option<&'static str> {
