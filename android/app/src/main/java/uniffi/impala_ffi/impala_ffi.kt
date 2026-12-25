@@ -3340,8 +3340,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_restore_deck(`ptr`: Pointer,`name`: R
 ): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_restore_page(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
-fun uniffi_impala_ffi_fn_method_impalacore_review_card(`ptr`: Pointer,`cardId`: RustBuffer.ByValue,`grade`: Byte,uniffi_out_err: UniffiRustCallStatus, 
-): Unit
+fun uniffi_impala_ffi_fn_method_impalacore_review_card(`ptr`: Pointer,`cardId`: RustBuffer.ByValue,`grade`: Byte,`measure`: RustBuffer.ByValue,`record`: Byte,`utcOffsetMinutes`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_review_preview(`ptr`: Pointer,`cardId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_run_mcp_tool(`ptr`: Pointer,`name`: RustBuffer.ByValue,`argsJson`: RustBuffer.ByValue,`utcOffsetMinutes`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -4831,7 +4831,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_load_info() != 7430.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_log_telemetry() != 44470.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_log_telemetry() != 14766.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_mark_home_article_read() != 55290.toShort()) {
@@ -4927,7 +4927,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_restore_page() != 9933.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_review_card() != 23804.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_review_card() != 57174.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_review_preview() != 8984.toShort()) {
@@ -10939,7 +10939,7 @@ public interface ImpalaCoreInterface {
     fun `loadInfo`(): LoadInfo
     
     /**
-     * Telemetrie-Eintrag der Art `kind` (z. B. `review`, `expEvent`); `data_json` ist ein JSON-Objekt.
+     * Telemetrie-Eintrag der Art `kind` (z. B. `expEvent`); `data_json` ist ein JSON-Objekt.
      */
     fun `logTelemetry`(`kind`: kotlin.String, `dataJson`: kotlin.String)
     
@@ -11110,9 +11110,11 @@ public interface ImpalaCoreInterface {
     fun `restorePage`(`id`: kotlin.String)
     
     /**
-     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`.
+     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`, dazu mit
+     * `record` (Einstellung „Lernanalyse aufzeichnen“) die Messwerte. Liefert höchstens einen Hinweis
+     * zum Anzeigen (ehrlich bewerten, Pause machen).
      */
-    fun `reviewCard`(`cardId`: kotlin.String, `grade`: kotlin.UByte)
+    fun `reviewCard`(`cardId`: kotlin.String, `grade`: kotlin.UByte, `measure`: CardMeasure, `record`: kotlin.Boolean, `utcOffsetMinutes`: kotlin.Int): kotlin.String?
     
     /**
      * Intervall-Texte der vier Antwort-Knöpfe (Nochmal, Schwer, Gut, Einfach), z. B. „10 Min“.
@@ -13677,7 +13679,7 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Telemetrie-Eintrag der Art `kind` (z. B. `review`, `expEvent`); `data_json` ist ein JSON-Objekt.
+     * Telemetrie-Eintrag der Art `kind` (z. B. `expEvent`); `data_json` ist ein JSON-Objekt.
      */
     @Throws(CoreException::class)override fun `logTelemetry`(`kind`: kotlin.String, `dataJson`: kotlin.String)
         = 
@@ -14172,17 +14174,20 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`.
+     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`, dazu mit
+     * `record` (Einstellung „Lernanalyse aufzeichnen“) die Messwerte. Liefert höchstens einen Hinweis
+     * zum Anzeigen (ehrlich bewerten, Pause machen).
      */
-    @Throws(CoreException::class)override fun `reviewCard`(`cardId`: kotlin.String, `grade`: kotlin.UByte)
-        = 
+    @Throws(CoreException::class)override fun `reviewCard`(`cardId`: kotlin.String, `grade`: kotlin.UByte, `measure`: CardMeasure, `record`: kotlin.Boolean, `utcOffsetMinutes`: kotlin.Int): kotlin.String? {
+            return FfiConverterOptionalString.lift(
     callWithPointer {
     uniffiRustCallWithError(CoreException) { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_review_card(
-        it, FfiConverterString.lower(`cardId`),FfiConverterUByte.lower(`grade`),_status)
+        it, FfiConverterString.lower(`cardId`),FfiConverterUByte.lower(`grade`),FfiConverterTypeCardMeasure.lower(`measure`),FfiConverterBoolean.lower(`record`),FfiConverterInt.lower(`utcOffsetMinutes`),_status)
 }
     }
-    
+    )
+    }
     
 
     
@@ -17228,6 +17233,75 @@ public object FfiConverterTypeCardInfo: FfiConverterRustBuffer<CardInfo> {
             FfiConverterUInt.write(value.`reps`, buf)
             FfiConverterBoolean.write(value.`archived`, buf)
             FfiConverterBoolean.write(value.`trashed`, buf)
+    }
+}
+
+
+
+/**
+ * Was die App zu einer Bewertung misst.
+ */
+data class CardMeasure (
+    /**
+     * Frage bis „Antwort zeigen“ in Millisekunden.
+     */
+    var `thinkMs`: kotlin.Long, 
+    /**
+     * „Antwort zeigen“ bis zur Note in Millisekunden.
+     */
+    var `gradeMs`: kotlin.Long, 
+    /**
+     * Wievielte Karte der Sitzung, ab 0 (Rückgängig zählt zurück).
+     */
+    var `pos`: kotlin.UInt, 
+    /**
+     * Erklärung getippt oder diktiert.
+     */
+    var `typed`: kotlin.Boolean, 
+    /**
+     * App während der Karte verlassen.
+     */
+    var `distracted`: kotlin.Boolean, 
+    /**
+     * Auf der Karte benutzte Lernhilfen, z. B. `feynman`.
+     */
+    var `exp`: List<kotlin.String>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeCardMeasure: FfiConverterRustBuffer<CardMeasure> {
+    override fun read(buf: ByteBuffer): CardMeasure {
+        return CardMeasure(
+            FfiConverterLong.read(buf),
+            FfiConverterLong.read(buf),
+            FfiConverterUInt.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterBoolean.read(buf),
+            FfiConverterSequenceString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: CardMeasure) = (
+            FfiConverterLong.allocationSize(value.`thinkMs`) +
+            FfiConverterLong.allocationSize(value.`gradeMs`) +
+            FfiConverterUInt.allocationSize(value.`pos`) +
+            FfiConverterBoolean.allocationSize(value.`typed`) +
+            FfiConverterBoolean.allocationSize(value.`distracted`) +
+            FfiConverterSequenceString.allocationSize(value.`exp`)
+    )
+
+    override fun write(value: CardMeasure, buf: ByteBuffer) {
+            FfiConverterLong.write(value.`thinkMs`, buf)
+            FfiConverterLong.write(value.`gradeMs`, buf)
+            FfiConverterUInt.write(value.`pos`, buf)
+            FfiConverterBoolean.write(value.`typed`, buf)
+            FfiConverterBoolean.write(value.`distracted`, buf)
+            FfiConverterSequenceString.write(value.`exp`, buf)
     }
 }
 

@@ -4451,7 +4451,7 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func loadInfo()  -> LoadInfo
     
     /**
-     * Telemetrie-Eintrag der Art `kind` (z. B. `review`, `expEvent`); `data_json` ist ein JSON-Objekt.
+     * Telemetrie-Eintrag der Art `kind` (z. B. `expEvent`); `data_json` ist ein JSON-Objekt.
      */
     func logTelemetry(kind: String, dataJson: String) throws 
     
@@ -4622,9 +4622,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func restorePage(id: String) throws 
     
     /**
-     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`.
+     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`, dazu mit
+     * `record` (Einstellung „Lernanalyse aufzeichnen“) die Messwerte. Liefert höchstens einen Hinweis
+     * zum Anzeigen (ehrlich bewerten, Pause machen).
      */
-    func reviewCard(cardId: String, grade: UInt8) throws 
+    func reviewCard(cardId: String, grade: UInt8, measure: CardMeasure, record: Bool, utcOffsetMinutes: Int32) throws  -> String?
     
     /**
      * Intervall-Texte der vier Antwort-Knöpfe (Nochmal, Schwer, Gut, Einfach), z. B. „10 Min“.
@@ -6657,7 +6659,7 @@ open func loadInfo() -> LoadInfo  {
 }
     
     /**
-     * Telemetrie-Eintrag der Art `kind` (z. B. `review`, `expEvent`); `data_json` ist ein JSON-Objekt.
+     * Telemetrie-Eintrag der Art `kind` (z. B. `expEvent`); `data_json` ist ein JSON-Objekt.
      */
 open func logTelemetry(kind: String, dataJson: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_log_telemetry(self.uniffiClonePointer(),
@@ -7017,14 +7019,20 @@ open func restorePage(id: String)throws   {try rustCallWithError(FfiConverterTyp
 }
     
     /**
-     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`.
+     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`, dazu mit
+     * `record` (Einstellung „Lernanalyse aufzeichnen“) die Messwerte. Liefert höchstens einen Hinweis
+     * zum Anzeigen (ehrlich bewerten, Pause machen).
      */
-open func reviewCard(cardId: String, grade: UInt8)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+open func reviewCard(cardId: String, grade: UInt8, measure: CardMeasure, record: Bool, utcOffsetMinutes: Int32)throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_review_card(self.uniffiClonePointer(),
         FfiConverterString.lower(cardId),
-        FfiConverterUInt8.lower(grade),$0
+        FfiConverterUInt8.lower(grade),
+        FfiConverterTypeCardMeasure_lower(measure),
+        FfiConverterBool.lower(record),
+        FfiConverterInt32.lower(utcOffsetMinutes),$0
     )
-}
+})
 }
     
     /**
@@ -10314,6 +10322,147 @@ public func FfiConverterTypeCardInfo_lift(_ buf: RustBuffer) throws -> CardInfo 
 #endif
 public func FfiConverterTypeCardInfo_lower(_ value: CardInfo) -> RustBuffer {
     return FfiConverterTypeCardInfo.lower(value)
+}
+
+
+/**
+ * Was die App zu einer Bewertung misst.
+ */
+public struct CardMeasure {
+    /**
+     * Frage bis „Antwort zeigen“ in Millisekunden.
+     */
+    public var thinkMs: Int64
+    /**
+     * „Antwort zeigen“ bis zur Note in Millisekunden.
+     */
+    public var gradeMs: Int64
+    /**
+     * Wievielte Karte der Sitzung, ab 0 (Rückgängig zählt zurück).
+     */
+    public var pos: UInt32
+    /**
+     * Erklärung getippt oder diktiert.
+     */
+    public var typed: Bool
+    /**
+     * App während der Karte verlassen.
+     */
+    public var distracted: Bool
+    /**
+     * Auf der Karte benutzte Lernhilfen, z. B. `feynman`.
+     */
+    public var exp: [String]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Frage bis „Antwort zeigen“ in Millisekunden.
+         */thinkMs: Int64, 
+        /**
+         * „Antwort zeigen“ bis zur Note in Millisekunden.
+         */gradeMs: Int64, 
+        /**
+         * Wievielte Karte der Sitzung, ab 0 (Rückgängig zählt zurück).
+         */pos: UInt32, 
+        /**
+         * Erklärung getippt oder diktiert.
+         */typed: Bool, 
+        /**
+         * App während der Karte verlassen.
+         */distracted: Bool, 
+        /**
+         * Auf der Karte benutzte Lernhilfen, z. B. `feynman`.
+         */exp: [String]) {
+        self.thinkMs = thinkMs
+        self.gradeMs = gradeMs
+        self.pos = pos
+        self.typed = typed
+        self.distracted = distracted
+        self.exp = exp
+    }
+}
+
+#if compiler(>=6)
+extension CardMeasure: Sendable {}
+#endif
+
+
+extension CardMeasure: Equatable, Hashable {
+    public static func ==(lhs: CardMeasure, rhs: CardMeasure) -> Bool {
+        if lhs.thinkMs != rhs.thinkMs {
+            return false
+        }
+        if lhs.gradeMs != rhs.gradeMs {
+            return false
+        }
+        if lhs.pos != rhs.pos {
+            return false
+        }
+        if lhs.typed != rhs.typed {
+            return false
+        }
+        if lhs.distracted != rhs.distracted {
+            return false
+        }
+        if lhs.exp != rhs.exp {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(thinkMs)
+        hasher.combine(gradeMs)
+        hasher.combine(pos)
+        hasher.combine(typed)
+        hasher.combine(distracted)
+        hasher.combine(exp)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCardMeasure: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CardMeasure {
+        return
+            try CardMeasure(
+                thinkMs: FfiConverterInt64.read(from: &buf), 
+                gradeMs: FfiConverterInt64.read(from: &buf), 
+                pos: FfiConverterUInt32.read(from: &buf), 
+                typed: FfiConverterBool.read(from: &buf), 
+                distracted: FfiConverterBool.read(from: &buf), 
+                exp: FfiConverterSequenceString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CardMeasure, into buf: inout [UInt8]) {
+        FfiConverterInt64.write(value.thinkMs, into: &buf)
+        FfiConverterInt64.write(value.gradeMs, into: &buf)
+        FfiConverterUInt32.write(value.pos, into: &buf)
+        FfiConverterBool.write(value.typed, into: &buf)
+        FfiConverterBool.write(value.distracted, into: &buf)
+        FfiConverterSequenceString.write(value.exp, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCardMeasure_lift(_ buf: RustBuffer) throws -> CardMeasure {
+    return try FfiConverterTypeCardMeasure.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCardMeasure_lower(_ value: CardMeasure) -> RustBuffer {
+    return FfiConverterTypeCardMeasure.lower(value)
 }
 
 
@@ -34940,7 +35089,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_load_info() != 7430) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_log_telemetry() != 44470) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_log_telemetry() != 14766) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_mark_home_article_read() != 55290) {
@@ -35036,7 +35185,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_restore_page() != 9933) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_review_card() != 23804) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_review_card() != 57174) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_review_preview() != 8984) {

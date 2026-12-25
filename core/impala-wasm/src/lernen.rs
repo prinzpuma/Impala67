@@ -1,11 +1,15 @@
 //! KI-Aufgaben rund ums Kartenlernen (`impala_ai::lernen`): Feynman-Prüfung, Karte aus einer Notiz und
-//! JSON aus KI-Antworten.
+//! JSON aus KI-Antworten; dazu Bewerten, Messwerte und Hinweise (`impala_model::study_log`).
 
 use impala_ai::lernen::{self, Prompt};
-use serde_json::json;
+use impala_model::command::{Command, ReviewCommand};
+use impala_model::study_log::{self, ReviewMeasure};
+use impala_srs::Timestamp;
+use serde_json::{Value, json};
 use wasm_bindgen::prelude::*;
 
-use crate::js::to_js;
+use crate::js::{from_js, to_js};
+use crate::model::ModelCore;
 
 fn prompt_js(p: &Prompt) -> JsValue {
     to_js(&json!({ "system": p.system, "prompt": p.prompt }))
@@ -51,4 +55,65 @@ pub fn note_card_prompt(title: &str, content: &str) -> JsValue {
 pub fn note_card(title: &str, raw: Option<String>) -> JsValue {
     let c = lernen::note_card(title, raw.as_deref());
     to_js(&json!({ "front": c.front, "back": c.back, "deck": lernen::PROBLEM_DECK }))
+}
+
+fn invalid(e: impl std::fmt::Display) -> JsError {
+    JsError::new(&e.to_string())
+}
+
+#[wasm_bindgen]
+impl ModelCore {
+    /// Inhalt des `cardReview`-Events zu einer Bewertung 1…4; `fuzz` gleichverteilt in [0, 1).
+    #[wasm_bindgen(js_name = rateCard)]
+    pub fn rate_card(&self, id: &str, grade: u8, review_id: &str, now_ms: f64, fuzz: f64) -> Result<JsValue, JsError> {
+        let now = Timestamp::from_millis(now_ms as i64);
+        let rate = ReviewCommand::Rate { id: id.into(), grade, now, fuzz, review_id: review_id.into() };
+        let event = rate.event(self.m.state()).map_err(|e| invalid(format!("{e:?}")))?;
+        Ok(event.map_or(JsValue::NULL, |(_, payload)| to_js(&payload)))
+    }
+
+    /// Messwerte einer Bewertung für die Telemetrie, gelesen **vor** dem `cardReview`; `null` ohne Karte.
+    #[wasm_bindgen(js_name = reviewLog)]
+    pub fn review_log(
+        &self,
+        id: &str,
+        grade: u8,
+        review_id: &str,
+        measure: &JsValue,
+        now_ms: f64,
+    ) -> Result<JsValue, JsError> {
+        let (m, now) = (measure_of(measure)?, Timestamp::from_millis(now_ms as i64));
+        let log = self.m.state().review_log(id, grade, review_id, &m, now, &crate::js::browser_zone());
+        Ok(log.map_or(JsValue::NULL, |o| to_js(&Value::Object(o))))
+    }
+}
+
+fn measure_of(v: &JsValue) -> Result<ReviewMeasure, JsError> {
+    serde_json::from_value(from_js(v).map_err(invalid)?).map_err(invalid)
+}
+
+/// Hinweise während des Lernens (ehrlich bewerten, Pause machen).
+#[wasm_bindgen(js_name = StudyHints)]
+#[derive(Default)]
+pub struct WasmStudyHints(study_log::StudyHints);
+
+#[wasm_bindgen(js_class = StudyHints)]
+impl WasmStudyHints {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Nach jeder Bewertung; `median` ist die eigene Denkzeit (`thinkMedian`). Text oder `undefined`.
+    #[wasm_bindgen(js_name = onReview)]
+    pub fn on_review(
+        &mut self,
+        grade: u8,
+        measure: &JsValue,
+        median: f64,
+        now_ms: f64,
+    ) -> Result<Option<String>, JsError> {
+        let now = Timestamp::from_millis(now_ms as i64);
+        Ok(self.0.on_review(grade, &measure_of(measure)?, median as i64, now))
+    }
 }

@@ -68,9 +68,9 @@ fn run_workflow(core: &ImpalaCore) {
         .unwrap();
     let c2 = core.create_card("Ableitung von x²".into(), "2x".into(), Some("Mathe::Analysis".into()), None).unwrap();
     ok(core.update_card(c1.clone(), None, Some("Fläche unter der Kurve".into()), None));
-    ok(core.review_card(c1.clone(), 3));
+    ok(core.review_card(c1.clone(), 3, Default::default(), false, 0).map(|_| ()));
     core.undo_review().unwrap();
-    ok(core.review_card(c2.clone(), 4));
+    ok(core.review_card(c2.clone(), 4, Default::default(), false, 0).map(|_| ()));
     ok(core.set_card_suspended(c2.clone(), true));
     ok(core.set_card_suspended(c2.clone(), false));
     ok(core.reset_card(c2.clone()));

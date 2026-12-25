@@ -284,7 +284,7 @@ mod tests {
         assert_eq!(bio_stats.n, 0);
 
         // Karte bewerten
-        core.review_card(card_id, 3).unwrap();
+        core.review_card(card_id, 3, Default::default(), false, 0).unwrap();
         let after_review = core.learning_stats(None, None, Arc::new(crate::zone::Fixed(60)));
         assert_eq!(after_review.reviews_all, 1);
         assert_eq!(after_review.bestand.neu, 0);

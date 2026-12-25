@@ -19,18 +19,18 @@ fn karten_anlegen_lernen_bewerten() {
     assert_eq!(core.study_queue(Some("Mathe".into()), 60, false).due_now[0].id, a);
 
     assert_eq!(core.review_preview(b.clone()).unwrap().len(), 4);
-    core.review_card(b.clone(), 3).unwrap();
+    core.review_card(b.clone(), 3, Default::default(), false, 0).unwrap();
     let card = core.card(b.clone()).unwrap();
     assert_ne!(card.stage, CardStage::New);
     assert!(card.due > wall_now().to_iso());
     // Zweite Bewertung kennt die erste (Abstand in Tagen).
-    core.review_card(b.clone(), 1).unwrap();
+    core.review_card(b.clone(), 1, Default::default(), false, 0).unwrap();
     let inner = core.lock();
     let reviews = &inner.model.state().reviews;
     assert_eq!(reviews.len(), 2);
     assert!(reviews[1].interval_days.is_some());
     drop(inner);
-    assert!(matches!(core.review_card(b.clone(), 5), Err(CoreError::Invalid { .. })));
+    assert!(matches!(core.review_card(b.clone(), 5, Default::default(), false, 0), Err(CoreError::Invalid { .. })));
 
     core.update_card(a.clone(), None, Some("vier".into()), Some("Mathe".into())).unwrap();
     let card = core.card(a.clone()).unwrap();
@@ -55,7 +55,7 @@ fn tagesportion_noch_zehn_und_uebungsrunden() {
     assert_eq!(first.reps, 0);
 
     core.set_daily_portion(1).unwrap();
-    core.review_card(first.id.clone(), 4).unwrap();
+    core.review_card(first.id.clone(), 4, Default::default(), false, 0).unwrap();
     assert_eq!(core.card(first.id.clone()).unwrap().reps, 1);
     let q = core.study_queue(bio(), 60, false);
     assert!(q.done && q.due_now.is_empty() && q.held_back == 14, "{q:?}");

@@ -2826,6 +2826,34 @@ export class ModelCore {
         }
     }
     /**
+     * Inhalt des `cardReview`-Events zu einer Bewertung 1…4; `fuzz` gleichverteilt in [0, 1).
+     * @param {string} id
+     * @param {number} grade
+     * @param {string} review_id
+     * @param {number} now_ms
+     * @param {number} fuzz
+     * @returns {any}
+     */
+    rateCard(id, grade, review_id, now_ms, fuzz) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(review_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.modelcore_rateCard(retptr, this.__wbg_ptr, ptr0, len0, grade, ptr1, len1, now_ms, fuzz);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            if (r2) {
+                throw takeObject(r1);
+            }
+            return takeObject(r0);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * Ein Feld eines Eintrags, das [`ModelCore::records`] auslässt (`content`).
      * @param {string} kind
      * @param {string} id
@@ -2908,34 +2936,32 @@ export class ModelCore {
         return ret !== 0;
     }
     /**
-     * Retention-Kennzahlen nach Wiederholungsabstand (`telemetrie.js` `retentionStatsForReviews`).
-     * @param {string | null} [review_ids_json]
-     * @returns {string}
+     * Messwerte einer Bewertung für die Telemetrie, gelesen **vor** dem `cardReview`; `null` ohne Karte.
+     * @param {string} id
+     * @param {number} grade
+     * @param {string} review_id
+     * @param {any} measure
+     * @param {number} now_ms
+     * @returns {any}
      */
-    retentionStats(review_ids_json) {
-        let deferred3_0;
-        let deferred3_1;
+    reviewLog(id, grade, review_id, measure, now_ms) {
         try {
             const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-            var ptr0 = isLikeNone(review_ids_json) ? 0 : passStringToWasm0(review_ids_json, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-            var len0 = WASM_VECTOR_LEN;
-            wasm.modelcore_retentionStats(retptr, this.__wbg_ptr, ptr0, len0);
+            const ptr0 = passStringToWasm0(id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(review_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            wasm.modelcore_reviewLog(retptr, this.__wbg_ptr, ptr0, len0, grade, ptr1, len1, addBorrowedObject(measure), now_ms);
             var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
             var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
             var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-            var ptr2 = r0;
-            var len2 = r1;
-            if (r3) {
-                ptr2 = 0; len2 = 0;
-                throw takeObject(r2);
+            if (r2) {
+                throw takeObject(r1);
             }
-            deferred3_0 = ptr2;
-            deferred3_1 = len2;
-            return getStringFromWasm0(ptr2, len2);
+            return takeObject(r0);
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
-            wasm.__wbindgen_export5(deferred3_0, deferred3_1, 1);
+            heap[stack_pointer++] = undefined;
         }
     }
     /**
@@ -3400,6 +3426,59 @@ export class ScanResult {
     }
 }
 if (Symbol.dispose) ScanResult.prototype[Symbol.dispose] = ScanResult.prototype.free;
+
+/**
+ * Hinweise während des Lernens (ehrlich bewerten, Pause machen).
+ */
+export class StudyHints {
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        StudyHintsFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_studyhints_free(ptr, 0);
+    }
+    constructor() {
+        const ret = wasm.studyhints_new();
+        this.__wbg_ptr = ret;
+        StudyHintsFinalization.register(this, this.__wbg_ptr, this);
+        return this;
+    }
+    /**
+     * Nach jeder Bewertung; `median` ist die eigene Denkzeit (`thinkMedian`). Text oder `undefined`.
+     * @param {number} grade
+     * @param {any} measure
+     * @param {number} median
+     * @param {number} now_ms
+     * @returns {string | undefined}
+     */
+    onReview(grade, measure, median, now_ms) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            wasm.studyhints_onReview(retptr, this.__wbg_ptr, grade, addBorrowedObject(measure), median, now_ms);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            let v1;
+            if (r0 !== 0) {
+                v1 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export5(r0, r1 * 1, 1);
+            }
+            return v1;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            heap[stack_pointer++] = undefined;
+        }
+    }
+}
+if (Symbol.dispose) StudyHints.prototype[Symbol.dispose] = StudyHints.prototype.free;
 
 /**
  * Ein Konto: neue Zugangsdaten = neues `SyncCore`. Ein Durchgang zur Zeit (JS reiht ein).
@@ -8181,7 +8260,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6622(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6656(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8219,7 +8298,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6622(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6656(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8308,8 +8387,8 @@ function __wbg_get_imports() {
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 215, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6566);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 218, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6600);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -8336,14 +8415,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6622(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_6622(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_6656(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_6656(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_6566(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_6600(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_6566(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_6600(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {
@@ -8390,6 +8469,9 @@ const RagIndexFinalization = (typeof FinalizationRegistry === 'undefined')
 const ScanResultFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_scanresult_free(ptr, 1));
+const StudyHintsFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_studyhints_free(ptr, 1));
 const SyncCoreFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_synccore_free(ptr, 1));

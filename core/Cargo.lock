@@ -1021,6 +1021,7 @@ dependencies = [
 name = "impala-model"
 version = "0.1.0"
 dependencies = [
+ "impala-fach",
  "impala-heft",
  "impala-markdown",
  "impala-search",

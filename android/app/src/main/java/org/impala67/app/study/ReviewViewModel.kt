@@ -9,6 +9,7 @@ import kotlinx.coroutines.launch
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.settings.DevicePrefs
 import uniffi.impala_ffi.CardInfo
+import uniffi.impala_ffi.CardMeasure
 import uniffi.impala_ffi.CoreException
 import uniffi.impala_ffi.PracticeKind
 import uniffi.impala_ffi.StudyQueue
@@ -57,7 +58,6 @@ class ReviewViewModel(
     val explanation = MutableStateFlow("")
     val checking = MutableStateFlow(false)
     val verdict = MutableStateFlow<FeynmanVerdict?>(null)
-    private val hints = StudyHints()
 
     private var pinned: String? = null
     /** Runde außer der Reihe (`S.ankiCustomQueue`): übrige Karten-IDs; `null` = noch nicht geladen. */
@@ -70,6 +70,7 @@ class ReviewViewModel(
     private var shownAt = 0L
     private var revealedAt = 0L
     private var graded = 0
+    private var leftApp = false
 
     init { refresh() }
 
@@ -99,7 +100,7 @@ class ReviewViewModel(
             val entry = overview?.decks?.find { it.name == deck }
             pinned = card?.id
             if (card?.id != shownCard) {
-                shownCard = card?.id; shownAt = System.currentTimeMillis(); revealedAt = 0
+                shownCard = card?.id; shownAt = System.currentTimeMillis(); revealedAt = 0; leftApp = false
                 explanation.value = ""
                 verdict.value = null
             }
@@ -119,37 +120,29 @@ class ReviewViewModel(
         _state.value = _state.value?.takeIf { it.card != null }?.copy(showBack = true)
     }
 
-    /** `review`-Telemetrie wie `TELE` in der PWA: Denkzeit, Bewertungszeit, Position, Uhrzeit (nur wenn aufzeichnen an). */
-    private suspend fun logReview(card: CardInfo, grade: Int) {
+    /** Zeiten und Lernhilfen zur angezeigten Karte; Auswertung, Telemetrie und Hinweise macht der Kern. */
+    private fun measure(card: CardInfo): CardMeasure {
         val now = System.currentTimeMillis()
         val revealed = if (revealedAt > 0) revealedAt else now
-        val clamp = { ms: Long -> ms.coerceIn(0, 300_000) }
-        val typed = feynman && explanation.value.isNotBlank()
-        hints.onReview(grade, clamp(revealed - shownAt), graded, typed)?.let { hint.value = it }
-        if (!telemetry()) { graded++; return }
-        val at = java.time.LocalDateTime.now()
-        runCatching {
-            store.logTelemetry(
-                "review",
-                mapOf(
-                    "reviewId" to java.util.UUID.randomUUID().toString(), "cardId" to card.id, "deck" to card.deck,
-                    "grade" to grade, "thinkMs" to clamp(revealed - shownAt), "gradeMs" to clamp(now - revealed),
-                    "pos" to graded, "hour" to at.hour, "dow" to at.dayOfWeek.value % 7, "typed" to typed,
-                    "distracted" to false, "timer" to false,
-                    // Auf dieser Karte benutzte Experimente (`TELE.mark`): Feynman-Prüfung.
-                    "exp" to if (verdict.value?.cardId == card.id) listOf("feynman") else null,
-                ),
-            )
-        }
-        graded++
+        return CardMeasure(
+            thinkMs = revealed - shownAt, gradeMs = now - revealed, pos = graded.toUInt(),
+            typed = feynman && explanation.value.isNotBlank(), distracted = leftApp,
+            // Auf dieser Karte benutzte Experimente (`TELE.mark`): Feynman-Prüfung.
+            exp = if (verdict.value?.cardId == card.id) listOf("feynman") else emptyList(),
+        )
     }
+
+    /** App während der Karte verlassen: Die Denkzeit zählt dann nicht. */
+    fun leftApp() { leftApp = true }
 
     /** Bewertung 1 = Nochmal … 4 = Einfach. */
     fun grade(grade: Int) {
         val card = _state.value?.card ?: return
         exclusive {
-            store.write { it.reviewCard(card.id, grade.toUByte()) }
-            logReview(card, grade)
+            val measured = measure(card)
+            store.write { it.reviewCard(card.id, grade.toUByte(), measured, telemetry(), utcOffsetMinutes()) }
+                ?.let { hint.value = it }
+            graded++
             // „Nochmal“ kommt am Ende der Runde wieder.
             round?.let { it.remove(card.id); if (grade == 1) it.add(card.id) }
             load(unpin = true)
@@ -228,6 +221,7 @@ class ReviewViewModel(
         exclusive {
             val id = store.write { it.undoReview() }
             if (id != null) {
+                if (graded > 0) graded--
                 pinned = id
                 shownCard = null
                 round?.let { it.remove(id); it.add(0, id) }

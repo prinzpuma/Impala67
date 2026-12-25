@@ -1099,18 +1099,6 @@ impl ModelCore {
         self.m.state().think_median() as f64
     }
 
-    /// Retention-Kennzahlen nach Wiederholungsabstand (`telemetrie.js` `retentionStatsForReviews`).
-    #[wasm_bindgen(js_name = retentionStats)]
-    pub fn retention_stats(&self, review_ids_json: Option<String>) -> Result<String, JsError> {
-        let ids: Option<Vec<String>> = match review_ids_json {
-            Some(s) if !s.is_empty() => Some(strings(parse(&s)?)),
-            _ => None,
-        };
-        let ids_ref: Option<Vec<&str>> = ids.as_ref().map(|v| v.iter().map(String::as_str).collect());
-        let stats = self.m.state().retention_stats(ids_ref.as_deref());
-        Ok(text(&stats))
-    }
-
     /// Seitensuche: `[{ id, score, terms, snippet }]`.
     #[wasm_bindgen(js_name = searchNotes)]
     pub fn search_notes(&mut self, query: &str, include_archived: bool) -> String {

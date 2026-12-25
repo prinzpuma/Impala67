@@ -2,48 +2,23 @@
 
 import { S, STATE } from "./state.js";
 import { U } from "./util.js";
-import { FACH } from "./fach.js";
 
 // telemetrie.js — Lern-Telemetrie v4 (4. August 2026: Fach + verzögerte Retention)
 // Neu in v3 (DRY): TELE.mark(feature) — experimente.js markiert Nutzung pro Karte,
-// sie landet als exp-Array im review-Event; TELE.onReview(fn) liefert fertige
-// Review-Daten an Abonnenten (lernmuster.js) statt einer zweiten Zustandsmaschine.
+// sie landet als exp-Array im review-Event; TELE.onReview(fn) liefert die
+// Messwerte an Abonnenten (lernmuster.js) statt einer zweiten Zustandsmaschine.
 // Grundsätze unverändert:
 // 1. Alles läuft über das bestehende Event-Log (STATE.dispatch "teleEvent") und synct über Drive.
 // 2. KEINE Hooks in fremden Modulen: ein Capture-Click-Listener beobachtet die
 //    data-Attribute des Lernmodus (render-anki.js) — app.js, srs.js & Co. bleiben unangetastet.
-// 3. Öffentliche API: TELE.log / TELE.mark / TELE.onReview / TELE.reviewEvents / TELE.passRate /
-//    TELE.thinkMedian / TELE.exportDump
-//    (Nutzer: lernzeit.js, render.js, experimente.js, lernmuster.js; #btnTeleExport aus settings.js wird weiter HIER behandelt).
-//    thinkMedian ist NICHT tot: lernmuster.js nutzt es als Schwelle für den Ehrlichkeits-Hinweis.
+// 3. Öffentliche API: TELE.log / TELE.mark / TELE.onReview / TELE.thinkMedian / TELE.exportDump
+//    (Nutzer: lernzeit.js, experimente.js, lernmuster.js; #btnTeleExport aus settings.js wird weiter HIER behandelt).
+//    Inhalt des review-Events und alle Auswertungen rechnet der Kern (impala-model study_log.rs, stats.rs, analysis.rs).
 // 4. Telemetrie darf den UI-Fluss NIE stören: fire-and-forget, alle Fehler werden geschluckt.
 
 export const TELE = (() => {
-	const clamp = (ms) => Math.min(300000, Math.max(0, ms)); // AFK-Schutz: > 5 min sind keine Lernzeit
 	// bewusst über localStorage statt Import — vermeidet einen Zyklus mit lernzeit.js
 	const timerActive = () => Number(localStorage.getItem("impala67_lernzeit_timer_end") || 0) > Date.now();
-
-	const median = (list) => {
-		if (!list.length) return 0;
-		const s = [...list].sort((a, b) => a - b), m = s.length >> 1;
-		return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-	};
-	// ⏱ Persönliche Denkzeit-Basis: jede Karte wird mit dem EIGENEN Median verglichen (letzte
-	// 300 Bewertungen ohne getippte Feynman-Karten, 0 bei zu wenig Daten). Rechnet der Kern.
-	const thinkMedian = () => STATE.thinkMedian();
-	// Selbsteinschätzung automatisch (25. Juli): „Wie sicher bist du?“ muss niemand mehr
-	// anklicken — zügige Antworten saßen sicher, sehr zögerliche waren geraten. Nur wenn
-	// genug eigene Daten vorliegen UND die Zeit nicht durch Tippen oder einen App-Wechsel
-	// verfälscht ist (im Feynman-Modus misst die Uhr Schreibarbeit, kein Zögern).
-	function autoConfidence(thinkMs, ctx) {
-		const med = thinkMedian();
-		if (!med || !Number.isFinite(thinkMs) || thinkMs <= 0) return null;
-		if (ctx && (ctx.typed || ctx.distracted)) return null;
-		if (thinkMs <= med * 0.6) return "sure";
-		if (thinkMs >= med * 2.5) return "guess";
-		if (thinkMs >= med * 1.4) return "unsure";
-		return null;
-	}
 
 	// Einstellung „Lernanalyse“: gilt für Bewertungen hier und für die Lernzeit (lernzeit.js).
 	const enabled = () => localStorage.getItem("impala67Telemetry") !== "off";
@@ -58,7 +33,7 @@ export const TELE = (() => {
 	// (experimente.js ruft mark()); onGrade hängt sie als exp-Array ans review-Event.
 	let expUsed = new Set();
 	const mark = (feature) => { if (feature) expUsed.add(String(feature)); };
-	// Abonnenten bekommen die fertigen review-Daten (lernmuster.js: Ehrlichkeits-/Pausen-Hinweise) —
+	// Abonnenten bekommen Messwerte und Note (lernmuster.js: Ehrlichkeits-/Pausen-Hinweise) —
 	// DRY: keine zweite Zustandsmaschine über dieselben Buttons in anderen Modulen.
 	const reviewSubs = [];
 	const onReview = (fn) => { if (typeof fn === "function") reviewSubs.push(fn); };
@@ -70,7 +45,7 @@ export const TELE = (() => {
 		if (session) endSession("restart");
 		expUsed = new Set();
 		session = { startedAt: Date.now(), deck: deck || null, graded: 0,
-			frontShownAt: Date.now(), revealedAt: 0, confidence: null, cardHidden: false, hiddenCount: 0, typed: false };
+			frontShownAt: Date.now(), revealedAt: 0, cardHidden: false, hiddenCount: 0, typed: false };
 		log("studyStart", { deck: deck || null, due: STATE.dueCards ? STATE.dueCards().length : null, timer: timerActive() });
 	}
 	function endSession(reason) {
@@ -79,50 +54,31 @@ export const TELE = (() => {
 			durationMs: Date.now() - session.startedAt, distractions: session.hiddenCount, reason: reason || "leave" });
 		session = null;
 	}
-	function previousReview(cardId, now) {
-		let previous = null;
-		for (const item of S.reviews || []) {
-			if (!item || item.cardId !== cardId || item.grade <= 0) continue;
-			const t = new Date(item.t).getTime();
-			if (Number.isFinite(t) && t < now && (!previous || t > new Date(previous.t).getTime())) previous = item;
-		}
-		return previous;
-	}
 	function onGrade(cardId, grade, renderedReviewId) {
 		if (!cardId) return;
 		const now = Date.now();
-		const card = S.cards[cardId] || {};
-		const srs = card.srs || {}; // Capture-Phase: srs ist hier noch der Stand VOR der Bewertung
-		const previous = previousReview(cardId, now);
-		const subject = FACH.card(card);
-		const base = session || { frontShownAt: now, revealedAt: 0, graded: 0, confidence: null, cardHidden: false, typed: false };
+		const base = session || { frontShownAt: now, revealedAt: 0, graded: 0, cardHidden: false, typed: false };
 		const revealed = base.revealedAt || now;
-		const d = new Date();
-		const thinkMs = clamp(revealed - base.frontShownAt);
-		// Getippt/diktiert (Feynman-Erklärfeld) → die Uhr maß Schreibarbeit, keine Denkpause.
-		const typed = !!base.typed || !!S.ankiFeyn || expUsed.has("feynman");
-		const data = {
-			reviewId: renderedReviewId || U.uid(), cardId, subject: subject.name, subjectSource: subject.source,
-			deck: card.deck || "Standard", grade: Number(grade) || 0,
-			state: srs.state || null, reps: srs.reps || 0, lapses: srs.lapses || 0,
-			first: srs.state === "new", learning: srs.state === "learning" || srs.state === "relearning",
-			dueAt: srs.due || null, previousReviewAt: previous?.t || null,
-			intervalDays: previous ? Math.max(0, (now - new Date(previous.t).getTime()) / 864e5) : null,
-			thinkMs, // Denkzeit: Frage → „Antwort zeigen“
-			gradeMs: clamp(now - revealed), // Bewertungszeit: „Antwort zeigen“ → Note
+		const measure = {
+			grade: Number(grade) || 0,
+			thinkMs: revealed - base.frontShownAt, // Denkzeit: Frage → „Antwort zeigen“
+			gradeMs: now - revealed, // Bewertungszeit: „Antwort zeigen“ → Note
 			pos: base.graded, // wievielte Karte der Sitzung (Ermüdungs-Analyse)
-			hour: d.getHours(), dow: d.getDay(),
-			confidence: base.confidence, // "sure" | "unsure" | "guess" | null (manuelle Chips, jetzt optional)
-			confidenceAuto: base.confidence ? null : autoConfidence(thinkMs, { typed, distracted: base.cardHidden }), // aus der Antwortzeit erkannt
-			typed, // Erklärung getippt/diktiert → Denkzeit NICHT als Zögern lesen
+			// Getippt/diktiert (Feynman-Erklärfeld) → die Uhr maß Schreibarbeit, keine Denkpause.
+			typed: !!base.typed || !!S.ankiFeyn || expUsed.has("feynman"),
 			distracted: base.cardHidden, // App während dieser Karte verlassen?
 			timer: timerActive(),
-			exp: expUsed.size ? [...expUsed] : null, // 🧪 auf dieser Karte benutzte Experimente (TELE.mark)
+			exp: [...expUsed], // 🧪 auf dieser Karte benutzte Experimente (TELE.mark)
 		};
-		log("review", data);
+		const median = STATE.thinkMedian(); // vor dieser Bewertung
+		// Fach, Lernstand, Abstand und Selbsteinschätzung ergänzt der Kern (Stand VOR der Bewertung, Capture-Phase).
+		if (enabled()) {
+			const data = STATE.reviewLog(cardId, measure.grade, renderedReviewId || U.uid(), measure);
+			if (data) log("review", data);
+		}
 		expUsed = new Set(); // Marker gelten pro Karte
-		reviewSubs.forEach((fn) => { try { fn(data); } catch (err) { /* Abonnenten sind nie kritisch */ } });
-		if (session) Object.assign(session, { graded: session.graded + 1, frontShownAt: now, revealedAt: 0, confidence: null, cardHidden: false, typed: false });
+		reviewSubs.forEach((fn) => { try { fn(measure, median); } catch (err) { /* Abonnenten sind nie kritisch */ } });
+		if (session) Object.assign(session, { graded: session.graded + 1, frontShownAt: now, revealedAt: 0, cardHidden: false, typed: false });
 	}
 
 	// Capture-Phase: läuft VOR den app.js-Handlern (und damit vor dem Re-Render und
@@ -171,108 +127,6 @@ export const TELE = (() => {
 	});
 	window.addEventListener("pagehide", () => endSession("close"));
 
-	// ---------- Auswertung ----------
-	// EINE Definition von „gültige Bewertung“ und „Erfolgsquote“ für alle Auswertungen —
-	// lernmuster.js hatte beides nachgebaut, die Quoten konnten dadurch auseinanderlaufen.
-	// Ein Undo nimmt die zuletzt gebuchte Bewertung zurück; ihr review-Event bleibt im
-	// Log stehen (append-only) und wurde bisher in JEDER Quote weiter mitgezählt.
-	const reviewEvents = () => {
-		const out = [];
-		for (const e of S.telemetry || []) {
-			if (!e || !e.data) continue;
-			if (e.kind === "review" && e.data.grade > 0) out.push(e);
-			else if (e.kind === "reviewUndo") {
-				const index = e.data.reviewId ? out.findLastIndex((item) => item.data.reviewId === e.data.reviewId) : out.length - 1;
-				if (index >= 0) out.splice(index, 1);
-			} // Fallback für alte Undo-Ereignisse bleibt chronologisch
-		}
-		return out;
-	};
-	const passRate = (list) => (list.length ? list.filter((e) => e.data.grade > 1).length / list.length : 0);
-	const localDayKey = (value) => U.dayKey(value);
-	function reviewSubject(review) {
-		if (review?.subject) return String(review.subject).trim().slice(0, 80) || FACH.DEFAULT_SUBJECT;
-		return FACH.card(S.cards[review?.cardId])?.name || FACH.deck(review?.deck).name;
-	}
-	function reviewRows() {
-		const sorted = (S.reviews || []).filter((review) => review && review.grade > 0)
-			.slice().sort((a, b) => (String(a.t) < String(b.t) ? -1 : (String(a.t) > String(b.t) ? 1 : 0)));
-		const previous = new Map();
-		return sorted.map((review) => {
-			const prev = previous.get(review.cardId);
-			const at = new Date(review.t).getTime();
-			const storedGap = Number(review.intervalDays);
-			const gapDays = Number.isFinite(storedGap) && storedGap >= 0
-				? storedGap
-				: (prev && Number.isFinite(at - prev.at) ? Math.max(0, (at - prev.at) / 864e5) : null);
-			previous.set(review.cardId, { at, t: review.t });
-			return { ...review, subject: reviewSubject(review), gapDays };
-		});
-	}
-	function retentionBucket(rows, targetDays) {
-		const min = targetDays === 1 ? 0.5 : targetDays * 0.6;
-		const max = targetDays === 1 ? 2 : targetDays * 1.6;
-		const eligible = rows.filter((row) => !row.first && !row.learning && Number.isFinite(row.gapDays) && row.gapDays >= min && row.gapDays <= max);
-		return { n: eligible.length, rate: eligible.length ? eligible.filter((row) => row.grade > 1).length / eligible.length : null };
-	}
-	function retentionStats(rows) {
-		return { day1: retentionBucket(rows, 1), day3: retentionBucket(rows, 3), day7: retentionBucket(rows, 7), day14: retentionBucket(rows, 14) };
-	}
-	function subjectStats(rows) {
-		const groups = {};
-		for (const row of rows) (groups[row.subject] ||= []).push(row);
-		return Object.entries(groups).map(([subject, list]) => ({
-			subject, reviews: list.length,
-			passRate: list.length ? list.filter((row) => row.grade > 1).length / list.length : null,
-			retention: retentionStats(list),
-		})).sort((a, b) => b.reviews - a.reviews);
-	}
-	function retentionStatsForReviews(reviews) {
-		if (typeof STATE !== "undefined" && typeof STATE.retentionStats === "function") {
-			const ids = (reviews || []).map((review) => review && review.id).filter(Boolean);
-			const stats = STATE.retentionStats(ids);
-			if (stats) return stats;
-		}
-		const ids = new Set((reviews || []).map((review) => review && review.id).filter(Boolean));
-		return retentionStats(reviewRows().filter((review) => ids.has(review.id)));
-	}
-
-	// Kompakte, markup-freie Auswertung für frei wählbare Zeiträume. So können
-	// Lernzeit und Karten-Erfolg im selben Dashboard erscheinen, ohne dass
-	// render.js dieselbe Telemetrie-Logik erneut implementiert.
-	function rangeStats(from, to) {
-		const start = new Date(from).getTime(), end = new Date(to).getTime();
-		const fromIso = Number.isFinite(start) ? new Date(start).toISOString() : "";
-		const toIso = Number.isFinite(end) ? new Date(end).toISOString() : "";
-		const inRange = fromIso && toIso
-			? (value) => value >= fromIso && value < toIso
-			: (value) => {
-				const t = new Date(value).getTime();
-				return Number.isFinite(t) && t >= start && t < end;
-			};
-		// S.reviews reicht weiter zurück als die später eingeführte Telemetrie und
-		// entfernt Undos bereits im Reducer. Denkzeit/Fokus kommen ergänzend aus
-		// den detailreicheren Telemetrie-Events.
-		const rows = reviewRows();
-		const reviews = rows.filter((r) => inRange(r.t));
-		const detailed = reviewEvents().filter((e) => inRange(e.t));
-		const timed = detailed.filter((e) => !e.data.typed && !e.data.distracted && Number.isFinite(e.data.thinkMs) && e.data.thinkMs > 400 && e.data.thinkMs < 120000);
-		const byDay = {};
-		for (const review of reviews) byDay[localDayKey(review.t)] = (byDay[localDayKey(review.t)] || 0) + 1;
-		const focusLosses = (S.telemetry || []).filter((e) => e && e.kind === "focusLoss" && inRange(e.t)).length;
-		const timerReviews = detailed.filter((e) => e.data.timer).length;
-		return {
-			reviews: reviews.length,
-			passRate: reviews.length ? reviews.filter((r) => r.grade > 1).length / reviews.length : null,
-			medianThinkMs: timed.length ? median(timed.map((e) => e.data.thinkMs)) : null,
-			byDay,
-			focusLosses,
-			timerReviews,
-			retention: retentionStats(reviews),
-			bySubject: subjectStats(reviews),
-		};
-	}
-
 	// ---------- Export (Einstellungen → Backup) ----------
 	// Rohdaten als JSON für eigene Auswertungen (Tabellenkalkulation, Python, …).
 	function exportDump() {
@@ -293,5 +147,8 @@ export const TELE = (() => {
 		U.toast("Lerndaten exportiert.", "success");
 	}
 
-	return { enabled, log, mark, onReview, reviewEvents, passRate, thinkMedian, rangeStats, retentionStatsForReviews, exportDump };
+	// Persönliche Denkzeit-Basis (letzte 300 Bewertungen, 0 bei zu wenig Daten) aus dem Kern.
+	const thinkMedian = () => STATE.thinkMedian();
+
+	return { enabled, log, mark, onReview, thinkMedian, exportDump };
 })();

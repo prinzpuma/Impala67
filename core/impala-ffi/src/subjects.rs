@@ -1,9 +1,6 @@
 //! Fächer der Seiten (`impala-fach`): erkanntes Fach, festlegen und Katalog – wie der Fach-Dialog der PWA.
 
-use impala_fach::{PageFacts, Pages};
 use impala_model::command::{PageCommand, truthy_text};
-use impala_model::{Page, State};
-use serde_json::Value;
 
 use crate::{CoreError, ImpalaCore};
 
@@ -18,48 +15,6 @@ pub struct PageSubject {
     pub chosen: Option<String>,
     /// Was die Erkennung ohne festgelegten Wert ergäbe („Automatisch (erkannt: …)“).
     pub automatic: String,
-}
-
-fn js_text(v: &Value) -> String {
-    match v {
-        Value::String(s) => s.clone(),
-        Value::Null => "null".into(),
-        Value::Array(_) | Value::Object(_) => "[object Object]".into(),
-        other => other.to_string(),
-    }
-}
-
-fn facts(p: &Page) -> PageFacts {
-    PageFacts {
-        id: p.id().to_owned(),
-        title: p.title().to_owned(),
-        content: p.content().to_owned(),
-        subject: truthy_text(p.extra.get("subject")),
-        tags: p
-            .extra
-            .get("tags")
-            .and_then(Value::as_array)
-            .map(|a| a.iter().map(js_text).collect())
-            .unwrap_or_default(),
-        parent: p.parent().map(str::to_owned),
-        workspace: p.workspace().to_owned(),
-        trashed: p.is_trashed(),
-    }
-}
-
-/// Seiten des Datenmodells für die Erkennung.
-struct ModelPages<'a>(&'a State);
-
-impl Pages for ModelPages<'_> {
-    fn page(&self, id: &str) -> Option<PageFacts> {
-        self.0.pages.get(id).map(facts)
-    }
-    fn children(&self, id: &str) -> Vec<PageFacts> {
-        self.0.child_pages_of(Some(id)).into_iter().map(facts).collect()
-    }
-    fn workspace_name(&self, id: &str) -> Option<String> {
-        self.0.workspaces.get(id).and_then(|w| w.name.clone())
-    }
 }
 
 /// Die echten Fächer der Auswahl (ohne „Übersicht“ und „Sonstiges“).
@@ -86,12 +41,10 @@ impl ImpalaCore {
     pub fn page_subject(&self, id: String) -> Option<PageSubject> {
         let inner = self.read();
         let state = inner.model.state();
-        let page = state.pages.get(&id)?;
-        let pages = ModelPages(state);
-        let own = facts(page);
-        let effective = impala_fach::page_subject(&pages, &own);
-        let chosen = own.subject.as_deref().map(|s| impala_fach::clean(s).to_owned());
-        let automatic = impala_fach::page_subject(&pages, &PageFacts { subject: None, ..own }).name.to_owned();
+        let own = truthy_text(state.pages.get(&id)?.extra.get("subject"));
+        let effective = state.page_subject(&id, false);
+        let chosen = own.map(|s| impala_fach::clean(&s).to_owned());
+        let automatic = state.page_subject(&id, true).name.to_owned();
         Some(PageSubject {
             name: effective.name.to_owned(),
             source: effective.source.as_str().to_owned(),

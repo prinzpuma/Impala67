@@ -272,6 +272,8 @@
       "deck": "Mathe",
       "first": true,
       "learning": false,
+      "subject": "Mathematik",
+      "subjectSource": "deck-root",
       "dueAt": "<zeit>",
       "previousReviewAt": null,
       "intervalDays": null
@@ -314,6 +316,8 @@
       "deck": "Mathe::Analysis",
       "first": true,
       "learning": false,
+      "subject": "Mathematik",
+      "subjectSource": "deck-root",
       "dueAt": "<zeit>",
       "previousReviewAt": null,
       "intervalDays": null
