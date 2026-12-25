@@ -1,7 +1,6 @@
 package org.impala67.app.notes
 
 import androidx.compose.ui.graphics.Color
-import org.impala67.app.R
 import org.impala67.app.ui.theme.ImpalaColors
 import uniffi.impala_ffi.PageKind
 import uniffi.impala_ffi.PageSummary
@@ -30,55 +29,6 @@ fun resolvedPageIcon(page: PageSummary, isDb: Boolean = false, hasKids: Boolean 
         isDaily = false,
         hasKids = hasKids,
     )
-
-/** Drawable-Ressource zu einem Symbolnamen aus `web/icons.svg`. */
-fun iconDrawable(name: String): Int = when (name) {
-    "file" -> R.drawable.ic_i_file
-    "notebook" -> R.drawable.ic_i_notebook
-    "folder" -> R.drawable.ic_i_folder
-    "book" -> R.drawable.ic_i_book
-    "book-open" -> R.drawable.ic_i_book_open
-    "library" -> R.drawable.ic_i_library
-    "graduation" -> R.drawable.ic_i_graduation
-    "laptop" -> R.drawable.ic_i_laptop
-    "zap" -> R.drawable.ic_i_zap
-    "plug" -> R.drawable.ic_i_plug
-    "ruler" -> R.drawable.ic_i_ruler
-    "flask" -> R.drawable.ic_i_flask
-    "atom" -> R.drawable.ic_i_atom
-    "layers" -> R.drawable.ic_i_layers
-    "gear" -> R.drawable.ic_i_gear
-    "magnet" -> R.drawable.ic_i_magnet
-    "brain" -> R.drawable.ic_i_brain
-    "bulb" -> R.drawable.ic_i_bulb
-    "flame" -> R.drawable.ic_i_flame
-    "target" -> R.drawable.ic_i_target
-    "star" -> R.drawable.ic_i_star
-    "sparkles" -> R.drawable.ic_i_sparkles
-    "rocket" -> R.drawable.ic_i_rocket
-    "cards" -> R.drawable.ic_i_cards
-    "calendar" -> R.drawable.ic_i_calendar
-    "clock" -> R.drawable.ic_i_clock
-    "chart" -> R.drawable.ic_i_chart
-    "trending-up" -> R.drawable.ic_i_trending_up
-    "grid" -> R.drawable.ic_i_grid
-    "link" -> R.drawable.ic_i_link
-    "film" -> R.drawable.ic_i_film
-    "headphones" -> R.drawable.ic_i_headphones
-    "camera" -> R.drawable.ic_i_camera
-    "cart" -> R.drawable.ic_i_cart
-    "battery-low" -> R.drawable.ic_i_battery_low
-    "pin" -> R.drawable.ic_i_pin
-    "lock" -> R.drawable.ic_i_lock
-    "coffee" -> R.drawable.ic_i_coffee
-    "sprout" -> R.drawable.ic_i_sprout
-    "mountain" -> R.drawable.ic_i_mountain
-    "party" -> R.drawable.ic_i_party
-    "palette" -> R.drawable.ic_i_palette
-    "gamepad" -> R.drawable.ic_i_gamepad
-    "hand" -> R.drawable.ic_i_hand
-    else -> R.drawable.ic_i_note
-}
 
 /** Icon-Farbe passend zu Dark- und Lightmode (`tokens.css` `--ic-*`, gedämpft). */
 fun iconColorTint(colorName: String, c: ImpalaColors, fallback: Color = c.text2): Color = when (colorName) {

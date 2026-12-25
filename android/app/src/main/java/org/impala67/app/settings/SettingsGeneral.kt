@@ -53,7 +53,7 @@ private fun TopicChips(subjects: List<String>, onAdd: (String) -> Unit) {
     if (subjects.isEmpty()) return
     val c = Impala.colors
     FlowRow(
-        Modifier.padding(start = Space.s4, end = Space.s4, bottom = Space.s3),
+        Modifier.padding(horizontal = Space.s4, vertical = Space.s3),
         horizontalArrangement = Arrangement.spacedBy(Space.s1_5), verticalArrangement = Arrangement.spacedBy(Space.s1_5),
     ) {
         subjects.forEach { name ->

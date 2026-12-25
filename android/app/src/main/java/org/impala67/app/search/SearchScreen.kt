@@ -65,6 +65,7 @@ import org.impala67.app.ui.theme.TextSize
 fun SearchScreen(
     store: ImpalaStore,
     onOpenPage: (String) -> Unit,
+    onOpenChat: (String) -> Unit,
     onAction: (String) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -81,6 +82,7 @@ fun SearchScreen(
 
     fun run(row: SearchRow) = when (row) {
         is SearchRow.Page -> onOpenPage(row.page.id)
+        is SearchRow.Chat -> onOpenChat(row.chat.id)
         is SearchRow.Action -> onAction(row.id)
     }
 
@@ -145,6 +147,7 @@ fun SearchScreen(
                         Box(mark) {
                             when (row) {
                                 is SearchRow.Page -> PageRowItem(row, query) { run(row) }
+                                is SearchRow.Chat -> ChatRowItem(row, query) { run(row) }
                                 is SearchRow.Action -> ActionRowItem(row, query) { run(row) }
                             }
                         }
@@ -157,6 +160,7 @@ fun SearchScreen(
 
 private fun rowKey(row: SearchRow): String = when (row) {
     is SearchRow.Page -> "p-" + row.page.id
+    is SearchRow.Chat -> "c-" + row.chat.id
     is SearchRow.Action -> "a-" + row.id
 }
 
@@ -211,6 +215,20 @@ private fun snippet(raw: String, query: String): @Composable () -> Unit = {
         highlight(raw, query, Impala.colors.tint3), fontSize = TextSize.sm, color = Impala.colors.text2,
         maxLines = 2, overflow = TextOverflow.Ellipsis,
     )
+}
+
+/** Chatzeile (Symbol, Titel, Datum); Treffer im Verlauf zählen auch, wenn der Titel nicht passt. */
+@Composable
+private fun ChatRowItem(row: SearchRow.Chat, query: String, onClick: () -> Unit) {
+    val c = Impala.colors
+    ListItem(
+        leadingContent = { Icon(painterResource(R.drawable.ic_i_sparkles), null, Modifier.size(18.dp), tint = c.text2) },
+        trailingContent = { Text(formatDate(row.chat.updated), fontSize = TextSize.xs2, color = c.text2) },
+        colors = ListItemDefaults.colors(containerColor = c.panel),
+        modifier = Modifier.clickable(onClick = onClick),
+    ) {
+        Text(highlight(row.chat.title.ifEmpty { "Chat" }, query, c.tint3), fontSize = TextSize.base, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 /** Aktionszeile (Symbol, Bezeichnung, „Aktion“). */

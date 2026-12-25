@@ -39,7 +39,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import org.impala67.app.R
-import org.impala67.app.ui.components.PanelCard
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Space
 
@@ -47,9 +46,9 @@ import org.impala67.app.ui.theme.Space
 @Composable
 fun SettingsGroup(title: String, footnote: String? = null, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(bottom = Space.s6), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
-        Text(title, style = MaterialTheme.typography.titleSmall, color = Impala.colors.text2, modifier = Modifier.padding(horizontal = Space.s1))
-        PanelCard(Modifier.fillMaxWidth()) { content() }
-        footnote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Impala.colors.text2, modifier = Modifier.padding(horizontal = Space.s1)) }
+        Text(title, style = MaterialTheme.typography.titleSmall, color = Impala.colors.text2, modifier = Modifier.padding(horizontal = Space.s4))
+        SettingsCard(content = content)
+        footnote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = Impala.colors.text2, modifier = Modifier.padding(horizontal = Space.s4)) }
     }
 }
 
@@ -57,7 +56,7 @@ fun SettingsGroup(title: String, footnote: String? = null, content: @Composable 
 @Composable
 fun SettingsDisclosure(title: String, description: String, content: @Composable () -> Unit) {
     var open by rememberSaveable(title) { mutableStateOf(false) }
-    PanelCard(Modifier.fillMaxWidth().padding(bottom = Space.s4)) {
+    SettingsCard(Modifier.padding(bottom = Space.s4)) {
         ListItem(
             modifier = Modifier.clickable(role = Role.Button, onClickLabel = if (open) "Zuklappen" else "Aufklappen") { open = !open },
             supportingContent = { Text(description) },

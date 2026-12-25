@@ -116,11 +116,7 @@ fun DeskSidebar(store: ImpalaStore, nav: ShellNav, current: NavKey, ai: AiChatVi
         Box(Modifier.weight(1f)) {
             when (shownMode) {
                 SidebarMode.Files -> PageTree(store, nav, tabsInSidebar)
-                SidebarMode.Chats -> ChatList(ai, onOpenTab = { id ->
-                    // Ein Chat lebt nur an einer Stelle: das Panel gibt ihn an den Tab ab.
-                    if (ai.chatId.value == id) ai.newChat(reveal = false)
-                    nav.openNewTab(ChatRoute(id))
-                })
+                SidebarMode.Chats -> ChatList(ai, onOpenTab = nav::openChatTab)
                 SidebarMode.Cards -> DeskDecks(store, nav, current)
             }
         }

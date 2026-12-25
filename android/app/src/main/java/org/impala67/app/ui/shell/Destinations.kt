@@ -87,6 +87,7 @@ fun EntryProviderScope<NavKey>.appEntries(nav: ShellNav, store: ImpalaStore, pre
                 nav.back()
                 if (newTab) nav.openNewTab(id) else nav.open(PageRoute(id))
             },
+            onOpenChat = { id -> nav.searchInNewTab = false; nav.back(); nav.openChatTab(id) },
             onAction = { nav.searchInNewTab = false; nav.back(); nav.action(it) },
             onClose = { nav.searchInNewTab = false; nav.back() },
         )

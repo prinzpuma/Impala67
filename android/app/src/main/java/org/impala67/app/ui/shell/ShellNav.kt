@@ -182,6 +182,15 @@ class ShellNav(
         loadStack(h.back, h.forward)
     }
 
+    /** Gibt das KI-Panel einen Chat ab, bevor er in einem eigenen Tab aufgeht (setzt `DeskShell`). */
+    var releaseChat: (String) -> Unit = {}
+
+    /** Bestehenden Chat im eigenen Tab öffnen; ein Chat lebt nur an einer Stelle. */
+    fun openChatTab(id: String) {
+        releaseChat(id)
+        openNewTab(ChatRoute(id))
+    }
+
     /** Neuen Chat in einem eigenen Tab beginnen (`startNewChat({ newTab: true })`); die ID vergibt die App. */
     fun openNewChatTab() = openNewTab(ChatRoute(java.util.UUID.randomUUID().toString()))
 
