@@ -21,7 +21,10 @@ async function start() {
 	forget();
 	const began = Date.now();
 	pid = sim("launch", "booted", PKG, "-impala67DevBridgeURL", BRIDGE_URL, "-impala67PerformanceProfiler", "YES", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE").match(/\d+/)[0];
-	await call("ping");
+	// Bis der Kern offen ist, antwortet die App mit einem Fehler.
+	for (let i = 0; ; i++) {
+		try { await call("impala_get_performance_trace", {}); break; } catch (e) { if (i > 300) throw e; await sleep(50); }
+	}
 	const ready = Date.now() - began;
 	await sleep(4000);
 	return ready;
@@ -42,7 +45,9 @@ function hot(file, min = 40) {
 async function measure(name, act, settle = 3000) {
 	await call("impala_get_performance_trace", { clear: true });
 	const file = `/tmp/mess-${process.pid}.txt`;
-	const probe = spawn("sample", [pid, "6", "1", "-mayDie", "-file", file], { stdio: "ignore" });
+	const probe = spawn("sample", [pid, "6", "1", "-mayDie", "-file", file], { stdio: ["ignore", "pipe", "pipe"] });
+	let said = "";
+	for (const out of [probe.stdout, probe.stderr]) out.on("data", (d) => { said += d; });
 	const done = new Promise((resolve) => probe.on("exit", resolve));
 	await sleep(400);
 	await act();
@@ -51,8 +56,8 @@ async function measure(name, act, settle = 3000) {
 	const trace = await call("impala_get_performance_trace", {});
 	const list = trace.records || trace.entries || trace.anomalies || [];
 	console.log(`MESSWERT ${JSON.stringify({ name, eintraege: list.length ? list : trace }).slice(0, 2500)}`);
-	const top = hot(file);
-	if (top) console.log(top);
+	console.log(fs.existsSync(file) ? hot(file) : `   (sample: ${said.trim().slice(0, 400)})`);
+	fs.rmSync(file, { force: true });
 }
 const ui = (action, target) => call("impala_run_ui_action", { action, target });
 const opens = (name, id) => measure(name, () => ui("open_page", id));

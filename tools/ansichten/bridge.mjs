@@ -29,7 +29,7 @@ export async function call(tool, args = {}) {
 	const callId = ++calls;
 	const result = await new Promise((resolve, reject) => {
 		open.set(callId, resolve);
-		setTimeout(() => reject(new Error(`${tool}: keine Antwort`)), 20_000);
+		setTimeout(() => reject(new Error(`${tool}: keine Antwort`)), 60_000);
 		socket.send(JSON.stringify({ callId, tool, args }));
 	});
 	if (result?.error) throw new Error(result.error);

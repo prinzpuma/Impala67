@@ -1,16 +1,20 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-/// Bildschirm-Rahmen der Blöcke (Zeilen-Positionen fürs Ziehen; ändert keine Ansicht).
+/// Rahmen der geladenen Blöcke (Zeilen-Positionen fürs Ziehen; ändert keine Ansicht).
 private final class BlockFrames {
     var rects: [String: CGRect] = [:]
 }
 
 /// Blöcke einer Notiz untereinander, mit Griff zum Verschieben, Ablegen von Dateien und Mehrfachauswahl.
+/// Nur die Blöcke im sichtbaren Bereich sind geladen: Alle auf einmal hielten lange Notizen sekundenlang an.
+/// Der Griff liegt deshalb über der Liste, sonst bräche das Ziehen ab, sobald seine Zeile aus dem Bild läuft.
 // funktion: editor.bloecke-ziehen
 struct NoteBlockList: View {
     let model: NoteModel
     let scroll: NoteScroll
+    /// Holt einen Block ins Bild, der noch nicht geladen ist.
+    let reveal: (String) -> Void
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || AppMotion.isReduced }
     @State private var frames = BlockFrames()
@@ -30,17 +34,19 @@ struct NoteBlockList: View {
     /// werden nie zum Eingabefeld.
     @State private var touched: String?
     @State private var rawBlock: MdBlock?
+    /// Rahmen der Blöcke, neben denen gerade ein Griff steht.
+    @State private var gripRects: [String: CGRect] = [:]
+    /// Die Zeile des gezogenen Blocks ist aus dem Bild gelaufen; dann zeigt die Ebene darüber eine Kopie.
+    @State private var dragLost = false
 
     var body: some View {
         let numbers = model.listNumbers
-        return VStack(alignment: .leading, spacing: 2) {
+        return LazyVStack(alignment: .leading, spacing: 2) {
             ForEach(Array(model.blocks.enumerated()), id: \.element.id) { i, b in
                 BlockRow(block: b, number: numbers[b.id], first: i == 0, model: model)
                     .equatable()
                     .overlay(alignment: .topLeading) {
-                        if dragId == b.id || (dragId == nil && showsGutter(b.id)) {
-                            blockGutter(b).offset(x: -48)
-                        } else if dragId == nil {
+                        if dragId == nil {
                             // Tipp auf den Rand neben dem Block holt den Griff.
                             Color.clear.frame(width: 48).contentShape(Rectangle())
                                 .onTapGesture { touched = b.id }
@@ -65,10 +71,14 @@ struct NoteBlockList: View {
                         }
                     }
                     .simultaneousGesture(TapGesture().onEnded { touched = b.id })
-                    .onHover { inside in
-                        if inside { hovered = b.id } else if hovered == b.id { hovered = nil }
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("blocks")) } action: { rect in
+                        frames.rects[b.id] = rect
+                        if gripRects[b.id] != nil || gripIds.contains(b.id) { gripRects[b.id] = rect }
                     }
-                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .named("blocks")) } action: { frames.rects[b.id] = $0 }
+                    .onAppear { if dragId == b.id { dragLost = false } }
+                    .onDisappear {
+                        if dragId == b.id { dragLost = true } else { frames.rects[b.id] = nil }
+                    }
                     .offset(y: dragId == b.id ? dragOffset : 0)
                     .scaleEffect(dragId == b.id ? 1.01 : 1, anchor: .leading)
                     .shadow(color: .black.opacity(dragId == b.id ? 0.12 : 0), radius: 10, y: 4)
@@ -76,7 +86,23 @@ struct NoteBlockList: View {
                     .transition(.opacity.combined(with: .offset(y: -6)))
             }
         }
+        .overlay(alignment: .topLeading) { grips }
         .coordinateSpace(.named("blocks"))
+        .onContinuousHover(coordinateSpace: .named("blocks")) { phase in
+            var id: String?
+            if case .active(let p) = phase { id = frames.rects.first { $0.value.minY <= p.y && p.y <= $0.value.maxY }?.key }
+            if hovered != id { hovered = id }
+        }
+        .onChange(of: gripIds, initial: true) { _, ids in
+            gripRects = frames.rects.filter { ids.contains($0.key) }
+        }
+        .task(id: model.focusToken) {
+            // Ein neuer oder wiederhergestellter Block kann außerhalb des Bildes liegen: Erst laden, sonst
+            // gäbe es kein Eingabefeld.
+            guard let id = model.activeId, model.blocks.contains(where: { $0.id == id }) else { return }
+            try? await Task.sleep(for: .milliseconds(60))
+            if !Task.isCancelled, frames.rects[id] == nil { reveal(id) }
+        }
         .overlay(alignment: .topLeading) {
             if let y = lineY {
                 Capsule().fill(Impala.accent).frame(height: 2).offset(y: y - 1).allowsHitTesting(false)
@@ -105,6 +131,29 @@ struct NoteBlockList: View {
         .sheet(item: $rawBlock) { b in
             RawMarkdownSheet(text: model.rawOf(b)) { model.commitRaw(b.id, markdown: $0) }
         }
+    }
+
+    /// Griffe (und beim Ziehen über den Bildrand die Kopie des Blocks) über der Liste.
+    @ViewBuilder private var grips: some View {
+        ForEach(gripIds, id: \.self) { id in
+            if let rect = gripRects[id], let b = model.blocks.first(where: { $0.id == id }) {
+                let y = rect.minY + (dragId == id ? dragOffset : 0)
+                if dragId == id, dragLost {
+                    BlockRow(block: b, number: model.listNumbers[id], first: false, model: model)
+                        .frame(width: rect.width)
+                        .offset(y: y)
+                        .allowsHitTesting(false)
+                }
+                blockGutter(b).offset(x: -48, y: y)
+            }
+        }
+    }
+
+    /// Blöcke mit Griff: der gezogene, sonst der aktive bzw. zuletzt angetippte und der unter dem Zeiger.
+    private var gripIds: [String] {
+        if let dragId { return [dragId] }
+        let main = model.activeId ?? touched
+        return [main, hovered == main ? nil : hovered].compactMap { $0 }
     }
 
     /// Griff links am Block: „+“ fügt darunter einen Absatz mit „/“ ein, „⋮⋮“ verschiebt oder öffnet das Menü.
@@ -155,10 +204,6 @@ struct NoteBlockList: View {
             .accessibilityLabel("Blockmenü")
     }
 
-    private func showsGutter(_ id: String) -> Bool {
-        model.activeId == id || hovered == id || (model.activeId == nil && touched == id)
-    }
-
     /// Lücke an der Höhe `y`: vor dem ersten Block, dessen Mitte darunter liegt.
     private func gapIndex(at y: CGFloat, without id: String? = nil) -> Int {
         model.blocks.firstIndex { $0.id != id && (frames.rects[$0.id]?.midY ?? 0) > y } ?? model.blocks.count
@@ -191,6 +236,7 @@ struct NoteBlockList: View {
         fingerDy = 0
         scrolled = 0
         gap = nil
+        dragLost = false
     }
 
     /// Abgelegte Dateien kommen in die Lücke unter dem Finger.
