@@ -118,6 +118,7 @@ const views = (prefix, narrow) => {
 		["wissensgraph", async () => { await nav("Wissensgraph"); await sleep(2500); }],
 		["papierkorb", async () => nav("Papierkorb")],
 		["einstellungen", async () => nav("Einstellungen")],
+		...["Darstellung", "KI", "Sync & Backup", "App"].map((part) => [`einst-${part.split(" ")[0].toLowerCase()}`, async () => { await nav("Einstellungen"); await tap(part, { last: true }); }]),
 		["suche", async () => nav("Suchen")],
 		["ki-arbeitsblatt", worksheet],
 		["ki-arbeitsblatt-heft", async () => { await worksheet(); await start(); await nav("Suchen"); await tap("Übung: Ableitungen"); await sleep(2500); }],

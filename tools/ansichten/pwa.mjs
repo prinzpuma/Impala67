@@ -83,6 +83,7 @@ async function run(prefix, width, height, dark, pick = /./) {
 		["wissensgraph", async () => { await click("Wissensgraph"); await sleep(2500); }],
 		["papierkorb", async () => click("Papierkorb")],
 		["einstellungen", async () => click("Einstellungen")],
+		...["Darstellung", "KI", "Sync & Backup", "App"].map((part) => [`einst-${part.split(" ")[0].toLowerCase()}`, async () => { await click("Einstellungen"); await click(part); }]),
 		["suche", async () => click("Suchen")],
 	].filter(([n]) => pick.test(n)).map(([n, f]) => [`${prefix}-${n}`, f]);
 	await runViews(views, {

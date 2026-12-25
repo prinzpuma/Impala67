@@ -125,6 +125,7 @@ const views = (prefix) => [
 	["wissensgraph", async () => { await nav("Wissensgraph"); await sleep(2500); }],
 	["papierkorb", async () => nav("Papierkorb")],
 	["einstellungen", async () => nav("Einstellungen")],
+	...["Darstellung", "KI", "Sync & Backup", "App"].map((part) => [`einst-${part.split(" ")[0].toLowerCase()}`, async () => { await nav("Einstellungen"); await tap(part); }]),
 	["suche", async () => { await call("impala_run_ui_action", { action: "search_ui" }); await sleep(1200); }],
 	["ki-arbeitsblatt", worksheet],
 	["ki-arbeitsblatt-heft", async () => { await worksheet(); await call("impala_run_ui_action", { action: "search_ui" }); await sleep(1200); await tap("Übung: Ableitungen"); await sleep(2500); }],
