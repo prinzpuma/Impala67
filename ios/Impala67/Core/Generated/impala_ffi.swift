@@ -4794,6 +4794,12 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func topicMap(nowMs: Int64)  -> GraphMap?
     
     /**
+     * Themen-Vorschläge der Einstellungen („+ Mathematik“, `subjectsOf` in web/fach.js): bis zu acht erkannte
+     * Fächer der aktiven Seiten, neueste zuerst, ohne die schon eingetragenen (`topics`, mit Komma getrennt).
+     */
+    func topicSuggestions(topics: String)  -> [String]
+    
+    /**
      * Karte in den Papierkorb.
      */
     func trashCard(id: String) throws 
@@ -7372,6 +7378,18 @@ open func topicMap(nowMs: Int64) -> GraphMap?  {
     return try!  FfiConverterOptionTypeGraphMap.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_topic_map(self.uniffiClonePointer(),
         FfiConverterInt64.lower(nowMs),$0
+    )
+})
+}
+    
+    /**
+     * Themen-Vorschläge der Einstellungen („+ Mathematik“, `subjectsOf` in web/fach.js): bis zu acht erkannte
+     * Fächer der aktiven Seiten, neueste zuerst, ohne die schon eingetragenen (`topics`, mit Komma getrennt).
+     */
+open func topicSuggestions(topics: String) -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_topic_suggestions(self.uniffiClonePointer(),
+        FfiConverterString.lower(topics),$0
     )
 })
 }
@@ -34885,6 +34903,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_topic_map() != 60415) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_topic_suggestions() != 11437) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_trash_card() != 5817) {

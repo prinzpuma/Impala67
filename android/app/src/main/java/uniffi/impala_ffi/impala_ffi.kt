@@ -1874,6 +1874,8 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2647,6 +2649,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_study_queue(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_topic_map(
 ): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_topic_suggestions(
+): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_trash_card(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_trash_deck(
@@ -3393,6 +3397,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_study_more(`ptr`: Pointer,`deck`: Rus
 fun uniffi_impala_ffi_fn_method_impalacore_study_queue(`ptr`: Pointer,`deck`: RustBuffer.ByValue,`utcOffsetMinutes`: Int,`mix`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_topic_map(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_topic_suggestions(`ptr`: Pointer,`topics`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_trash_card(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -4997,6 +5003,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_topic_map() != 60415.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_topic_suggestions() != 11437.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_trash_card() != 5817.toShort()) {
@@ -11246,6 +11255,12 @@ public interface ImpalaCoreInterface {
     fun `topicMap`(`nowMs`: kotlin.Long): GraphMap?
     
     /**
+     * Themen-Vorschläge der Einstellungen („+ Mathematik“, `subjectsOf` in web/fach.js): bis zu acht erkannte
+     * Fächer der aktiven Seiten, neueste zuerst, ohne die schon eingetragenen (`topics`, mit Komma getrennt).
+     */
+    fun `topicSuggestions`(`topics`: kotlin.String): List<kotlin.String>
+    
+    /**
      * Karte in den Papierkorb.
      */
     fun `trashCard`(`id`: kotlin.String)
@@ -14616,6 +14631,22 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_topic_map(
         it, FfiConverterLong.lower(`nowMs`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Themen-Vorschläge der Einstellungen („+ Mathematik“, `subjectsOf` in web/fach.js): bis zu acht erkannte
+     * Fächer der aktiven Seiten, neueste zuerst, ohne die schon eingetragenen (`topics`, mit Komma getrennt).
+     */override fun `topicSuggestions`(`topics`: kotlin.String): List<kotlin.String> {
+            return FfiConverterSequenceString.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_topic_suggestions(
+        it, FfiConverterString.lower(`topics`),_status)
 }
     }
     )

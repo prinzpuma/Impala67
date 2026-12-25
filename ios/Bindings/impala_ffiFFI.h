@@ -2002,6 +2002,11 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_study_queue(void*_Nonnull ptr,
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_topic_map(void*_Nonnull ptr, int64_t now_ms, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_TOPIC_SUGGESTIONS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_TOPIC_SUGGESTIONS
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_topic_suggestions(void*_Nonnull ptr, RustBuffer topics, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_TRASH_CARD
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_TRASH_CARD
 void uniffi_impala_ffi_fn_method_impalacore_trash_card(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
@@ -5422,6 +5427,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_study_queue(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_TOPIC_MAP
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_TOPIC_MAP
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_topic_map(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_TOPIC_SUGGESTIONS
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_TOPIC_SUGGESTIONS
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_topic_suggestions(void
     
 );
 #endif
