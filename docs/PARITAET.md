@@ -91,17 +91,13 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Radierer wie GoodNotes: präzise schneidet nur die überfahrene Stelle aus dem Strich, ganze Bahn ohne Lücken, Ring in echter Größe | ✅ | 🟡 am Gerät prüfen |
 | Radierer-Menü: Präzise / Strich (ganze Striche), gemerkt | ✅ | 🟡 am Gerät prüfen |
 | Gehaltener Strich wird zur Form und lässt sich noch beim Halten ziehen; Form antippen: verschieben, an Punkten ziehen, drehen, duplizieren, löschen | 🟡 am Gerät prüfen | 🟡 am Gerät prüfen |
-| Entf/Rücktaste löscht Lasso-Auswahl | ✅ | 🟡 nur Leiste |
-| Optionsleiste verschiebbar (⠿) | ❌ | prüfen |
-| Seitenübersicht: Wischen wählt mehrere, Auto-Scroll, Export/Import aus Auswahl | 🟡 | ❌ |
-| PDF-Export aus dem Seitenkopf/Teilen-Menü | 🟡 Dialog da, Kopf-Menü Stub | ✅ |
-| ⋯-Menü im Heft: Favorit, Icon, Cover, Duplizieren, Verlauf | ❌ | 🟡 |
-| Mausrad/Trackpad blättert, Strg/⌘ zoomt | ❌ | ❌ |
-| Handballen-Rücknahme (350 ms), zweiter Finger bricht Strich ab | ❌ | prüfen |
-| Seitenhintergrund (PDF-Seite, Arbeitsblatt): liegt fest, nicht auswählbar; ältere Apps zeigen „bitte aktualisieren“ | 🟡 Scans als Hintergrund, kein PDF-Import ins Heft | ✅ |
-| Import-Dialog mit Ziel und Position; PDF-Text übernehmen | 🟡 | 🟡 |
-| Heft öffnet mit genau dem Ausschnitt und Zoom, mit dem man es verlassen hat | ❌ | ✅ |
-| „Heft-Seite als Bild an KI anhängen“ | prüfen | prüfen |
+| Entf/Rücktaste löscht Lasso-Auswahl | ✅ | 🟡 am Gerät prüfen |
+| Optionsleiste verschiebbar (⠿) | 🟡 am Gerät prüfen | 🟡 am Gerät prüfen |
+| Seitenübersicht: Wischen wählt mehrere, Auto-Scroll, Export/Import aus Auswahl | 🟡 am Gerät prüfen | 🟡 am Gerät prüfen |
+| Mausrad/Trackpad blättert, Strg/⌘ zoomt | 🟡 am Gerät prüfen | 🟡 Blättern und Trackpad-Zoom vom System; Strg/⌘ + Rad fehlt |
+| Handballen-Rücknahme (350 ms), zweiter Finger bricht Strich ab | 🟡 am Gerät prüfen | 🟡 zweiter Finger und Handballen ja, Rücknahme der Ansicht (350 ms) nicht gefunden |
+| Import-Dialog mit Ziel und Position; PDF-Text übernehmen | 🟡 PDF-Text ab Android 15, sonst Texterkennung | 🟡 am Gerät prüfen |
+| Heft öffnet mit genau dem Ausschnitt und Zoom, mit dem man es verlassen hat | 🟡 am Gerät prüfen | ✅ |
 | KI-Arbeitsblätter aus Vorlagen direkt als Heftseiten erzeugen (`create_worksheet`) | ❌ | ❌ |
 
 ## 4. KI-Chat & Karteikarten

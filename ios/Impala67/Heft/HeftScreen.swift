@@ -26,6 +26,9 @@ struct HeftScreen: View {
     @State private var showCamera = false
     @State private var showScanner = false
     @State private var showImporter = false
+    @State private var importing: HeftImportRequest?
+    /// Platz der Optionsleiste unter der Werkzeug-Pille.
+    @State private var trayHome = CGPoint.zero
     @State private var busy: String?
     @State private var currentPaper: String?
     @State private var showAdd = false
@@ -102,6 +105,10 @@ struct HeftScreen: View {
                     pageNav
                     Spacer(minLength: 0)
                     HeftToolPill(tools: tools, link: link)
+                        .onGeometryChange(for: CGPoint.self) { geo in
+                            let f = geo.frame(in: .named(heftSpace))
+                            return CGPoint(x: f.midX, y: f.minY + 48 + Space.s2)
+                        } action: { trayHome = $0 }
                     Spacer(minLength: 0)
                     corner
                 }
@@ -112,7 +119,10 @@ struct HeftScreen: View {
             .padding(Space.s3)
             .animation(.snappy, value: link.selection)
             .animation(.snappy, value: link.lassoCount > 0 || link.canPaste)
+            HeftTray(tools: tools, home: trayHome)
         }
+        .coordinateSpace(.named(heftSpace))
+        .background { deleteKeys }
         .clipped()
         // Angezeigte Seite als Kontext für die KI (Seitenbild, `view_heft_page`) und Startseite beim
         // nächsten Öffnen (wie `rememberPos` der PWA).
@@ -177,8 +187,45 @@ struct HeftScreen: View {
         }
         .fileImporter(isPresented: $showImporter, allowedContentTypes: [.pdf, .image], allowsMultipleSelection: true) { result in
             guard case .success(let urls) = result else { return }
-            let core = store.core, id = pageId, at = index + 1
-            run("Importiere …") { HeftImport.importFiles(core: core, pageId: id, urls: urls, at: at) }
+            guard !urls.isEmpty else { return }
+            afterPanel { importing = HeftImportRequest(urls: urls) }
+        }
+        .sheet(item: $importing) { req in
+            HeftImportSheet(pageId: pageId, currentId: currentId, urls: req.urls,
+                            onStart: { link.coordinator?.settleStrokes() },
+                            onDone: { last in
+                                if let last { pagesAdded(last) }
+                                note("Import abgeschlossen")
+                            })
+                .presentationSizing(.form)
+        }
+    }
+
+    // funktion: heft.lasso-loeschen
+    /// Entf und Rücktaste löschen die Auswahl (Lasso, Bild, Textfeld oder Form), wie heft-actions.js. In
+    /// Textfeldern gehört die Taste dem Text.
+    @ViewBuilder private var deleteKeys: some View {
+        if link.lassoCount > 0 || link.selection != nil {
+            Group {
+                Button("", action: deleteMarked).keyboardShortcut(.delete, modifiers: [])
+                Button("", action: deleteMarked).keyboardShortcut(.deleteForward, modifiers: [])
+            }
+            .opacity(0)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+    }
+
+    private func deleteMarked() {
+        if link.lassoCount > 0 { link.coordinator?.lassoDelete() } else { link.coordinator?.deleteSelection() }
+    }
+
+    /// Kurze Meldung in der Leiste.
+    private func note(_ text: String) {
+        busy = text
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            if busy == text { busy = nil }
         }
     }
 
