@@ -506,6 +506,9 @@ export function handleAttachMenuToggle(t) {
 	POPOVERS.toggleElement(m, t, { prefer: "above", gap: 4 });
 }
 
+// So viel PDF-Text geht mit einer Nachricht mit (wie `MAX_CHARS` in den Apps).
+const MAX_PDF_CHARS = 120_000;
+
 export async function handleFilePdfChange(e) {
 	const file = e.target.files?.[0];
 	e.target.value = "";
@@ -516,7 +519,7 @@ export async function handleFilePdfChange(e) {
 		const out = await PDFS.extractText(await U.readAsBuffer(file));
 		// Gescannte Seiten haben keinen Text: Die KI bekäme ein leeres PDF und riete den Inhalt.
 		if (!out.text.replace(/\[Seite \d+\]/g, "").trim()) throw new Error("Es enthält keinen Text (nur Bilder).");
-		setAttachment("pendingPdf", { name: file.name, content: out.text, size: file.size, pages: out.numPages }, S.attachTarget || "side");
+		setAttachment("pendingPdf", { name: file.name, content: out.text.slice(0, MAX_PDF_CHARS), size: file.size, pages: out.numPages }, S.attachTarget || "side");
 	} catch (err) {
 		U.toast("PDF konnte nicht gelesen werden: " + (err?.message || err), "error");
 	}

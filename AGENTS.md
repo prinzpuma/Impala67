@@ -46,7 +46,7 @@ Vor jeder Änderung klären, wo sie landen muss:
 - **Native Apps**: `android/` (Kotlin/Compose, Regeln: `android/PORTING.md`), `ios/` (SwiftUI/PencilKit, Stand: `ios/README.md`), Parität beider Apps: `docs/PARITAET.md`, gemeinsame Brücke `core/impala-ffi`
 - **Offline & Cache**: `web/service-worker.js`, `web/updater.js`, `web/version.json`
 - **Doku**: `docs/ARCHITEKTUR.md`, `docs/NATIV-PLAN.md`, `docs/PARITAET.md`, `docs/IPAD-TESTAUFTRAG.md` (Testberichte nur, solange offen). Nennt ein Kommentar einen gelöschten Plan (`docs/FFI-ZIELBILD.md`, `docs/KI-LEHRERMODUS-PLAN.md`, `docs/ALTLASTEN.md`): `git show 3100b7ed^:<pfad>`
-- **Veröffentlichung**: `.github/workflows/release.yml` (manuelles Release mit Android-APK), `deploy-pwa.yml` (PWA bei jedem Push), `android-check.yml` (Debug-Bau), `ios-build.yml` (unsignierte IPA); Versionen aus `.github/scripts/version-from-tags.mjs`, gesetzt über `.github/scripts/set-version.mjs`
+- **Veröffentlichung**: `.github/workflows/release.yml` (manuelles Release mit Android-APK), `deploy-pwa.yml` (PWA bei jedem Push), `android-check.yml` (Debug-Bau), `core-test.yml` (Rust-Tests), `ios-build.yml` (unsignierte IPA); Versionen aus `.github/scripts/version-from-tags.mjs`, gesetzt über `.github/scripts/set-version.mjs`
 - **Backlog**: `TODO.md`
 
 ## 4. Code-Qualität und Sicherheit
@@ -66,7 +66,7 @@ Vor jeder Änderung klären, wo sie landen muss:
 - **Antwort = Abschluss-Box**: Am Ende einer Aufgabe nur die Zusammenfassungs-Box der App (Claude Code: `wrap_up`) als Antwort nutzen, kein zusätzlicher Fließtext. Gibt es keine Box, höchstens wenige Sätze. Ausführlich nur, wenn der Nutzer ausdrücklich eine Erklärung will.
 - **Kommunikation**: Kurz und verständlich antworten. Änderungen so beschreiben, wie sie sich für Bedienung, Verhalten oder Nutzen der App auswirken. Keine langen Code-Blöcke im Chat wiederholen.
 - **Kontext sparen**: Dateien über 300 Zeilen nicht komplett laden, sondern mit `rg` und Zeilenausschnitten arbeiten. `.ignore` blendet erzeugte Dateien und Golden-Daten aus der Suche aus (`rg --no-ignore` sucht trotzdem darin).
-- **Prüfen vor dem Commit**: `npm run check:changed` wählt anhand der Änderungen die passenden Prüfungen (JS, geänderte Rust-Crates, Parität) und meldet nur Fehler ausführlich. Die CI führt keine Rust-Tests aus – das ist hier die einzige Kontrolle.
+- **Prüfen vor dem Commit**: `npm run check:changed` wählt anhand der Änderungen die passenden Prüfungen (JS, geänderte Rust-Crates, Parität) und meldet nur Fehler ausführlich. Alle Rust-Tests laufen zusätzlich in der CI (`core-test.yml`), Clippy nur hier.
 - **Testen je Version**:
   - **PWA**: Einzeltest `node --test test/<name>.test.mjs` (ai, editor, heft, state, sync, update), Live-Prüfung über die MCP-Bridge; Browser-Tests (`npm run test:e2e`) nur bei Sync-, Anmelde- oder Update-Änderungen.
   - **Kern**: `cd core && cargo test -p <crate>` und `cargo clippy -p <crate> --all-targets -- -D warnings`.

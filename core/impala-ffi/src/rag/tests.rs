@@ -150,3 +150,29 @@ fn heft_text_wird_indexiert() {
     assert_eq!(r.indexed, 1);
     assert_eq!(search.search("skizzen".into(), 1).unwrap()[0].page_id, heft);
 }
+
+#[test]
+fn pdf_text_auch_hinter_seite_40_wird_gefunden() {
+    let core = ImpalaCore::open_in_memory().unwrap();
+    let page = core.import_pdf_page("Skript.pdf".into(), vec![1]).unwrap();
+    let search = SemanticSearch::new(core.clone(), Bag::new());
+    search.update(0).unwrap();
+    let ids = search.pdfs_without_text().unwrap();
+    assert_eq!(ids.len(), 1);
+    assert!(search.pdfs_without_text().unwrap().is_empty());
+
+    // Alte PWA-Fassung: nach 40 Seiten abgeschnitten. Kommt als Blob an und gilt als unvollständig.
+    let old: Vec<String> = (1..=40).map(|i| format!("[Seite {i}] Hund")).collect();
+    let blob = Blob { bytes: old.join("\n\n").into_bytes(), meta: Some(json!({ "type": "text/plain" })) };
+    guard(&core.shared()).storage.apply(vec![Write::PutBlob(pdf_text_key(&ids[0]), blob)]).unwrap();
+    let after_restart = SemanticSearch::new(core, Bag::new());
+    assert_eq!(after_restart.pdfs_without_text().unwrap(), ids);
+
+    let mut pages = vec!["Hund ".repeat(300); 199];
+    pages.push("Katze".into());
+    after_restart.store_pdf_pages(ids[0].clone(), pages).unwrap();
+    assert_eq!(after_restart.update(0).unwrap().indexed, 1);
+    let hit = &after_restart.search("katze".into(), 1).unwrap()[0];
+    assert_eq!(hit.page_id, page);
+    assert!(hit.snippet.contains("[Seite 200]"));
+}

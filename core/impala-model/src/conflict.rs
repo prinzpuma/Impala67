@@ -17,6 +17,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::js::{self, Object};
+use crate::command::conflict_copy_title;
 use crate::merge::{Merge3, merge3};
 use crate::record::record;
 use crate::types::{Page, State};
@@ -332,10 +333,9 @@ pub fn detect_import_conflicts(fresh: &mut Vec<Object>, ctx: ImportContext) -> I
         c.set("conflictPageId", json!(conflict_page_id));
         c.set("eventId", json!(format!("conflict-{loser_id}")));
         out.conflicts.push(c);
-        let stamp = js::head16(ev_time(loser), 16).replacen('T', " ", 1);
         let payload = json!({
             "id": conflict_page_id,
-            "title": format!("⚠ Konflikt: {} — Stand {stamp}", js::to_string(&title)),
+            "title": conflict_copy_title(&js::to_string(&title), ev_time(loser)),
             "content": content_of(loser),
             "parentId": js::or_null(pi.parent_id.as_ref()),
             "workspaceId": js::or_str(pi.workspace_id.as_ref(), "default"),

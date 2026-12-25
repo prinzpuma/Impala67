@@ -351,3 +351,30 @@ fn regal_und_chats_byte_gleich_und_geprueft() {
     );
     assert_eq!(derived_chat_title(&[]), "Neuer Chat");
 }
+
+#[test]
+fn speichern_aus_dem_editor_behaelt_fremde_aenderungen() {
+    let s = build([("pageCreate", json!({ "id": "p", "title": "A", "content": "eins\n\nmitte\n\nzwei FREMD" }))]);
+    let save = |mine: &str, base: &str| {
+        let save = PageSave {
+            id: "p".into(),
+            title: None,
+            content: Some(mine.into()),
+            base: base.into(),
+            copy_id: "k".into(),
+        };
+        save.events(&s).unwrap()
+    };
+    let update = |content: &str| ("pageUpdate", json!({ "id": "p", "patch": { "content": content } }));
+    // Nichts Fremdes: der Text des Editors.
+    assert_eq!(save("eins neu\n\nmitte\n\nzwei FREMD", "eins\n\nmitte\n\nzwei FREMD"), [update("eins neu\n\nmitte\n\nzwei FREMD")]);
+    // Fremde Änderung an anderer Stelle: beides.
+    assert_eq!(save("eins neu\n\nmitte\n\nzwei", "eins\n\nmitte\n\nzwei"), [update("eins neu\n\nmitte\n\nzwei FREMD")]);
+    // Hier nichts geändert: der fremde Stand bleibt, kein Event.
+    assert_eq!(save("eins\n\nmitte\n\nzwei", "eins\n\nmitte\n\nzwei"), []);
+    // Dieselbe Zeile: der Editor gilt, der fremde Stand wird vorher als Kopie gesichert.
+    let out = save("eins\n\nmitte\n\nzwei HIER", "eins\n\nmitte\n\nzwei");
+    assert_eq!(out[0].0, "pageCreate");
+    assert_eq!(out[0].1["content"], "eins\n\nmitte\n\nzwei FREMD");
+    assert_eq!(out[1], update("eins\n\nmitte\n\nzwei HIER"));
+}

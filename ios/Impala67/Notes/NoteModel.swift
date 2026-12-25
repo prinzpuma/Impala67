@@ -60,6 +60,12 @@ final class NoteModel {
     }
     @ObservationIgnored private var savedTitle = ""
     @ObservationIgnored private var savedMarkdown = ""
+    /// Ausgangsstand fürs Speichern (`savePage`); nur auf `writer` lesen und schreiben.
+    private final class Source: @unchecked Sendable {
+        var markdown: String
+        init(_ markdown: String) { self.markdown = markdown }
+    }
+    @ObservationIgnored private var source = Source("")
     /// Zählt jeden neuen gespeicherten bzw. übernommenen Inhalt. Der Seitenkopf zählt daran die Markierungen
     /// nach, statt bei jedem Speichern die ganze Seite aus dem Kern zu lesen.
     private(set) var savedRevision = 0
@@ -121,6 +127,7 @@ final class NoteModel {
         title = loaded.title
         savedTitle = title
         savedMarkdown = loaded.content
+        source = Source(loaded.content)
         blocks = loaded.blocks
     }
 
@@ -136,8 +143,8 @@ final class NoteModel {
 
     /// Fremde Änderung (Sync, KI): nur übernehmen, wenn hier nichts ungespeichert ist und gerade niemand
     /// tippt. Liegt nichts Ungespeichertes vor (nur Schreiben läuft noch bzw. Tipp-Pause zu kurz), nach der
-    /// Pause erneut prüfen – es kommt kein zweites Ereignis, die Änderung bliebe sonst unsichtbar. Mit
-    /// Ungespeichertem gewinnt ohnehin das nächste Speichern, dessen Ereignis hier wieder ankommt.
+    /// Pause erneut prüfen – es kommt kein zweites Ereignis, die Änderung bliebe sonst unsichtbar. Ungespeichertes
+    /// führt das nächste Speichern mit ihr zusammen (`savePage`), dessen Ereignis hier wieder ankommt.
     func applyRemote() {
         guard !readOnly else { return }
         guard !dirtyTitle, !dirtyContent, pendingWrites == 0, Date().timeIntervalSince(lastEdit) > 1.5 else {
@@ -158,6 +165,7 @@ final class NoteModel {
         }
         if page.content != savedMarkdown {
             savedMarkdown = page.content
+            source = Source(page.content)
             savedRevision += 1
             numbersCache = nil
             // Fremder Stand: kein Rückgängig-Schritt – „Rückgängig“ machte sonst die Änderung des anderen Geräts weg.
@@ -219,8 +227,15 @@ final class NoteModel {
             if wait { Self.writer.sync {} }
             return
         }
-        let (core, pageId) = (core, pageId)
-        let save = { attempt("updatePage", { try core.updatePage(id: pageId, title: newTitle, content: md) }) != nil }
+        let (core, pageId, source) = (core, pageId, source)
+        // nil: nicht geschrieben; true: mit einer fremden Änderung zusammengeführt.
+        let save = { () -> Bool? in
+            let merged = attempt("savePage", {
+                try core.savePage(id: pageId, title: newTitle, content: md, base: source.markdown)
+            })
+            if merged != nil, let md { source.markdown = md }
+            return merged
+        }
         // Nicht geschrieben: wieder als ungespeichert markieren (sonst hielte `applyRemote` den alten
         // Kern-Stand für fremd und überschriebe die Eingabe) und begrenzt erneut versuchen.
         let failed = { [self] in
@@ -231,15 +246,19 @@ final class NoteModel {
             if saveFailures <= 5 { scheduleSave() }
         }
         if wait {
-            if Self.writer.sync(execute: save) { saveFailures = 0 } else { failed() }
+            guard let merged = Self.writer.sync(execute: save) else { return failed() }
+            saveFailures = 0
+            if merged { applyRemote() }
             return
         }
         pendingWrites += 1
         Self.writer.async {
-            let ok = save()
+            let merged = save()
             DispatchQueue.main.async { [self] in
                 pendingWrites -= 1
-                if ok { saveFailures = 0 } else { failed() }
+                guard let merged else { return failed() }
+                saveFailures = 0
+                if merged { applyRemote() }
             }
         }
     }

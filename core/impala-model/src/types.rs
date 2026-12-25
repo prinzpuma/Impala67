@@ -87,12 +87,19 @@ impl Page {
         self.updated.as_deref().unwrap_or("")
     }
     /// Stand für den Bedeutungs-Index: ändert sich mit jeder Bearbeitung und mit nachgetragenem
-    /// Handschrift-Text. Wie `indexStamp` in `web/rag.js`.
+    /// Handschrift-Text. `|pdf2`: PDFs stehen seither vollständig im Index, ältere Einträge gelten als
+    /// veraltet. Wie `indexStamp` in `web/rag.js`.
     pub fn index_stamp(&self) -> String {
-        match self.extra.get("ocrAt").and_then(Value::as_str) {
-            Some(t) => format!("{}|{t}", self.updated()),
-            None => self.updated().to_owned(),
+        let mut stamp = self.updated().to_owned();
+        if let Some(t) = self.extra.get("ocrAt").and_then(Value::as_str) {
+            stamp.push('|');
+            stamp.push_str(t);
         }
+        let own_pdf = self.extra.get("pdfId").is_some_and(crate::js::truthy);
+        if own_pdf || self.content().contains(":::file") {
+            stamp.push_str("|pdf2");
+        }
+        stamp
     }
     /// `created || updated || ""`.
     pub fn created_at(&self) -> &str {

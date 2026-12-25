@@ -15,6 +15,7 @@ use impala_model::search::NoteSearch;
 use impala_model::study::StudyOptions;
 use impala_model::tree::deck_in_tree;
 use impala_model::types::Page;
+use impala_model::command::PageSave;
 use impala_model::{CheckpointSave, LogEvent, Merge3, Model, merge3, touched};
 use impala_sort::SortExt;
 use impala_srs::Timestamp;
@@ -385,6 +386,15 @@ impl ModelCore {
     pub fn local_event(kind: &str, payload: &str, id: &str, now: &str) -> Result<String, JsError> {
         let payload: Value = if payload.is_empty() { Value::Null } else { parse(payload)? };
         Ok(Value::Object(Model::local_event(kind, payload, id, now).to_object()).to_string())
+    }
+
+    /// Text aus dem Editor speichern: `[[art, payload], …]` in Schreibreihenfolge. Fremde Änderungen
+    /// seit `base` sind darin zusammengeführt bzw. als Konfliktkopie `copy_id` gesichert.
+    #[wasm_bindgen(js_name = pageSave)]
+    pub fn page_save(&self, id: String, content: String, base: String, copy_id: String) -> String {
+        let save = PageSave { id, title: None, content: Some(content), base, copy_id };
+        // Seite inzwischen gelöscht: nichts zu speichern.
+        serde_json::json!(save.events(self.m.state()).unwrap_or_default()).to_string()
     }
 
     /// Eigene, gespeicherte Änderung anwenden. Liefert, was sie berührt hat.

@@ -351,6 +351,11 @@ export const STATE = (() => {
 	}
 	// meta (optional, nicht gespeichert): { origin } — Erzeuger (z.B. Heft-Editor mit eigener Arbeitskopie).
 	const dispatch = (type, payload, meta) => enqueue(() => dispatchOne(type, payload, meta));
+	// Events, die vom Stand beim Schreiben abhängen: `build(M)` läuft erst, wenn alles davor angewandt ist,
+	// und liefert [[type, payload], …].
+	const dispatchBuilt = (build) => enqueue(async () => {
+		for (const [type, payload] of build(M)) await dispatchOne(type, payload);
+	});
 
 	// Kern-Aufrufe, die selbst Events anwenden (KI-Werkzeuge, impala-tools): run(M, stamp) liefert JSON
 	// mit events: [{ ev, touched }], damit spätere Operationen frühere sehen. Bei Speicherfehler lädt
@@ -879,7 +884,7 @@ export const STATE = (() => {
 	const homeRecall = () => cardMemo("recall|" + U.dayKey(), () => M.homeRecall(Date.now()));
 
 	return {
-		onChange: null, dispatch, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied, onImported, announceImported,
+		onChange: null, dispatch, dispatchBuilt, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied, onImported, announceImported,
 		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftOpenScans, heftAdoptBackgroundOps, heftMeta, heftPreview,
 		scheduleCheckpoint, checkpointNow: persistCheckpoint, loadedSeq: () => M.loadedSeq(), loadedTime: () => M.loadedTime(), cardRevision: () => _cardRev, pageRevision: () => _pageRev, chatRevision: () => _chatRev,
 		importConflicts, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, duplicatePagePlan, markdownExportNeeds, markdownExport, pageInTree, deckInTree,

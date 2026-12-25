@@ -15,7 +15,8 @@ export const RAG = (() => {
 	const EMBEDDING_BATCH_SIZE = 4;
 	// Stand einer Seite im Index, wie `Page::index_stamp` im Kern: Nachgetragener Handschrift-Text ist keine
 	// Bearbeitung (pg.updated bleibt), gehört aber in den Index.
-	const indexStamp = (pg) => (pg.ocrAt ? pg.updated + "|" + pg.ocrAt : pg.updated);
+	// „|pdf2“: PDFs stehen seither vollständig im Index, ältere Einträge gelten als veraltet.
+	const indexStamp = (pg) => pg.updated + (pg.ocrAt ? "|" + pg.ocrAt : "") + (pg.pdfId || String(pg.content || "").includes(":::file") ? "|pdf2" : "");
 	const yieldToBrowser = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 	const enabled = () => !!S.settings.embedModel;
@@ -78,7 +79,9 @@ export const RAG = (() => {
 	// einmalig nachextrahiert. `onlyPdf`: eingebettete Dateien nur, wenn sie PDFs sind.
 	async function pdfText(id, onlyPdf) {
 		let rec = await DB.getBlob("pdftext:" + id);
-		if (!rec) {
+		// Früher las die App nur die ersten 40 Seiten: solche Texte einmal neu auslesen.
+		const old = rec?.buf && !rec.meta?.pages ? new TextDecoder().decode(rec.buf) : "";
+		if (!rec || (old.includes("[Seite 40]") && !old.includes("[Seite 41]"))) {
 			const pdf = await DB.getBlob(id);
 			if (pdf && (!onlyPdf || CORE.ragIsPdf(pdf.meta?.type, pdf.meta?.name))) {
 				// Nur fuer die einmalige Alt-PDF-Migration laden. Ein statischer
@@ -86,7 +89,7 @@ export const RAG = (() => {
 				const { PDFS } = await import("./pdfs.js");
 				const ex = await PDFS.extractText(pdf.buf.slice(0));
 				if (ex && ex.text) {
-					await DB.putBlob("pdftext:" + id, new TextEncoder().encode(ex.text).buffer, { type: "text/plain" });
+					await DB.putBlob("pdftext:" + id, new TextEncoder().encode(ex.text).buffer, { type: "text/plain", pages: ex.numPages });
 					rec = await DB.getBlob("pdftext:" + id);
 				}
 			}

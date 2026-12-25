@@ -1,7 +1,6 @@
 package org.impala67.app.ai
 
 import org.impala67.app.core.upright
-import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -15,7 +14,6 @@ import kotlinx.coroutines.withContext
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.heft.loadHeftImages
 import org.impala67.app.heft.renderHeftPage
-import org.impala67.app.heft.scan.pdfTextSupported
 import org.json.JSONObject
 import uniffi.impala_ffi.ChatMessage
 import uniffi.impala_ffi.heftExportSize
@@ -92,20 +90,14 @@ fun restoredAttachment(m: ChatMessage): ChatAttachment? = runCatching {
 }.getOrNull()
 
 /** PDF-Text lokal herauslesen (PWA: pdf.js); der Text geht als PDF-Kontext mit. */
-@SuppressLint("NewApi")
 private fun pdfAttachment(context: Context, name: String, bytes: ByteArray): ChatAttachment.Pdf? {
     val file = File.createTempFile("chat", ".pdf", context.cacheDir).apply { writeBytes(bytes) }
     try {
         val fd = android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
         PdfRenderer(fd).use { pdf ->
             val text = StringBuilder()
-            if (pdfTextSupported()) {
-                for (i in 0 until pdf.pageCount) {
-                    pdf.openPage(i).use { page ->
-                        val pageText = page.textContents.joinToString("\n") { it.text }
-                        if (pageText.isNotBlank()) text.append("--- Seite ${i + 1} ---\n").append(pageText.trim()).append("\n\n")
-                    }
-                }
+            pdfPageTexts(pdf)?.forEachIndexed { i, pageText ->
+                if (pageText.isNotEmpty()) text.append("--- Seite ${i + 1} ---\n").append(pageText).append("\n\n")
             }
             // Ohne Text (Scan, älteres Android) bekäme die KI ein leeres PDF und riete den Inhalt.
             if (text.isBlank()) return null

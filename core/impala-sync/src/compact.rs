@@ -22,7 +22,10 @@ use impala_sort::SortExt;
 
 use crate::event::{Body, Event, Patch, Snapshot};
 
+/// Seitenverlauf: So viele jüngste Stände bleiben immer. Davor bleibt je Stunde des letzten
+/// Bearbeitungstags und je Tag der jüngste Stand, für [`KEEP_CONTENT_DAYS`] Bearbeitungstage.
 pub const KEEP_CONTENT_VERSIONS: usize = 10;
+pub const KEEP_CONTENT_DAYS: usize = 30;
 pub const ARTICLE_KEEP: usize = 30;
 
 /// Welche Bilder die Kompaktierung behält, wenn der aktuelle Heft-Zustand bekannt ist.
@@ -60,13 +63,13 @@ pub fn compact_with(events: &[Event], blobs: Option<&BlobKeep>) -> Vec<usize> {
             Body::HomeArticleUpsert(snapshot) => snapshot.is_some() && snapshots.is_kept_article(i),
             Body::PageUpdate(Some(u)) => {
                 !deleted.page_after(&u.id, &ev.t)
-                    && u.patch.as_ref().is_none_or(|p| patches.keeps(Target::Page(&u.id), p))
+                    && u.patch.as_ref().is_none_or(|p| patches.keeps(Target::Page(&u.id), p, &ev.t))
             }
             Body::CardUpdate(Some(u)) => {
                 !deleted.card_after(&u.id, &ev.t)
-                    && u.patch.as_ref().is_none_or(|p| patches.keeps(Target::Card(&u.id), p))
+                    && u.patch.as_ref().is_none_or(|p| patches.keeps(Target::Card(&u.id), p, &ev.t))
             }
-            Body::SettingsSet(keys) => patches.keeps_keys(Target::Settings, keys, false),
+            Body::SettingsSet(keys) => patches.keeps_keys(Target::Settings, keys, None),
             _ => true,
         };
         if kept {
@@ -228,30 +231,60 @@ enum Target<'a> {
     Settings,
 }
 
-/// Rückwärts gesehene Patch-Felder je Ziel und gezählte Inhalts-Stände je Seite.
+/// Behaltene Inhalts-Stände einer Seite, vom jüngsten rückwärts. Hängt nur an den Zeiten der Events,
+/// nicht an der Uhr: Alle Geräte behalten dieselben, auch bei wiederholtem Lauf.
+#[derive(Default)]
+struct History<'a> {
+    kept: usize,
+    /// Tag des jüngsten Stands.
+    newest_day: &'a str,
+    /// Tag und Stunde bzw. Tag des zuletzt behaltenen Stands.
+    slot: &'a str,
+    day: &'a str,
+    days: usize,
+}
+
+impl<'a> History<'a> {
+    fn keeps(&mut self, t: &'a str) -> bool {
+        // `2026-12-25T18:03:…`: Tag und Stunde sind Anfänge der Zeit.
+        let day = t.get(..10).unwrap_or(t);
+        if self.kept == 0 {
+            self.newest_day = day;
+        }
+        let slot = if day == self.newest_day { t.get(..13).unwrap_or(t) } else { day };
+        let new_day = day != self.day;
+        let first_in_slot = slot != self.slot && (!new_day || self.days < KEEP_CONTENT_DAYS);
+        if self.kept >= KEEP_CONTENT_VERSIONS && !first_in_slot {
+            return false;
+        }
+        self.kept += 1;
+        self.slot = slot;
+        if new_day {
+            self.day = day;
+            self.days += 1;
+        }
+        true
+    }
+}
+
+/// Rückwärts gesehene Patch-Felder je Ziel und behaltene Inhalts-Stände je Seite.
 #[derive(Default)]
 struct Patches<'a> {
     covered: Map<Target<'a>, Set<&'a str>>,
-    content_kept: Map<&'a str, usize>,
+    history: Map<&'a str, History<'a>>,
 }
 
 impl<'a> Patches<'a> {
-    fn keeps(&mut self, target: Target<'a>, patch: &'a Patch) -> bool {
-        self.keeps_keys(target, &patch.keys, patch.has_content)
+    fn keeps(&mut self, target: Target<'a>, patch: &'a Patch, t: &'a str) -> bool {
+        self.keeps_keys(target, &patch.keys, patch.has_content.then_some(t))
     }
 
     /// Ein Patch bleibt, wenn er mindestens ein noch nicht überschriebenes Feld setzt
-    /// (oder ein geschützter Inhalts-Stand ist). Ein leerer Patch bleibt immer.
-    fn keeps_keys(&mut self, target: Target<'a>, keys: &'a [String], has_content: bool) -> bool {
+    /// (oder zum Seitenverlauf gehört, `content_at`: Zeit des Inhalts-Stands). Ein leerer Patch bleibt immer.
+    fn keeps_keys(&mut self, target: Target<'a>, keys: &'a [String], content_at: Option<&'a str>) -> bool {
         let seen = self.covered.entry(target).or_default();
-        let protected = match target {
-            Target::Page(id) if has_content => {
-                let n = self.content_kept.entry(id).or_default();
-                *n < KEEP_CONTENT_VERSIONS && {
-                    *n += 1;
-                    true
-                }
-            }
+        let protected = match (target, content_at) {
+            (Target::Page(id), Some(t)) => self.history.entry(id).or_default().keeps(t),
             _ => false,
         };
         if !protected && !keys.is_empty() && keys.iter().all(|k| seen.contains(k.as_str())) {

@@ -56,7 +56,7 @@ sealed interface SemanticState {
  * des lokalen Modells (Bekko a8m, ca. 165 MB) nach `filesDir/embedding/` anstoßen.
  */
 @OptIn(FlowPreview::class)
-class SemanticIndex(filesDir: File, private val store: Deferred<ImpalaStore>, private val scope: CoroutineScope) {
+class SemanticIndex(filesDir: File, private val cacheDir: File, private val store: Deferred<ImpalaStore>, private val scope: CoroutineScope) {
     private val modelDir = File(filesDir, "embedding/bekko-a8m")
 
     private val _state = MutableStateFlow<SemanticState>(SemanticState.Off)
@@ -173,6 +173,7 @@ class SemanticIndex(filesDir: File, private val store: Deferred<ImpalaStore>, pr
             searchKey = key
         }
         val s = search ?: return
+        runCatching { indexPdfTexts(store, s, cacheDir) }.onFailure { Log.w(TAG, "PDF-Texte", it) }
         // In Schritten, damit der Fortschritt sichtbar ist und neue Änderungen bald drankommen.
         while (true) {
             val report = runCatching { s.update(PAGES_PER_STEP) }.onFailure { fail(it) }.getOrNull() ?: return
