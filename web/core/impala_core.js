@@ -3820,6 +3820,20 @@ export function aiToolDefs() {
 }
 
 /**
+ * Datensicherheit: `{ level, since, needsHint, snoozeMs }`.
+ * @param {boolean} has_channel
+ * @param {string | null | undefined} unsafe_since
+ * @param {number} now_ms
+ * @returns {any}
+ */
+export function backupView(has_channel, unsafe_since, now_ms) {
+    var ptr0 = isLikeNone(unsafe_since) ? 0 : passStringToWasm0(unsafe_since, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    var len0 = WASM_VECTOR_LEN;
+    const ret = wasm.backupView(has_channel, ptr0, len0, now_ms);
+    return takeObject(ret);
+}
+
+/**
  * Zählt Duplikate innerhalb der Karten und gegenüber bestehenden Schlüsseln/Karten.
  * @param {any} cards
  * @param {any} existing
@@ -4634,6 +4648,40 @@ export function displayPageTitle(title) {
 }
 
 /**
+ * Drive-Block der Einstellungen: `{ tone, title, detail, action, button }` aus
+ * `{ hasClient, connected, needsLogin, email, lastOk, stale }`.
+ * @param {any} input
+ * @returns {any}
+ */
+export function driveAccountView(input) {
+    const ret = wasm.driveAccountView(addHeapObject(input));
+    return takeObject(ret);
+}
+
+/**
+ * Anmeldezustand: `connected`, `renewal-required` oder `disconnected`.
+ * @param {boolean} token_valid
+ * @param {boolean} session_known
+ * @returns {string}
+ */
+export function driveAuthState(token_valid, session_known) {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.driveAuthState(retptr, token_valid, session_known);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred1_0 = r0;
+        deferred1_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export5(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
  * Geltender Drive-Modus (`backup` | `sync`) aus `cfSyncKey` und `driveMode` der Einstellungen.
  * @param {string} cf_sync_key
  * @param {string} setting
@@ -4670,6 +4718,16 @@ export function driveModeSelectable(cf_sync_key) {
     const len0 = WASM_VECTOR_LEN;
     const ret = wasm.driveModeSelectable(ptr0, len0);
     return ret !== 0;
+}
+
+/**
+ * `{ state, label, detail }` aus `{ authState, syncState, online, email, label, detail }`.
+ * @param {any} input
+ * @returns {any}
+ */
+export function driveStatusView(input) {
+    const ret = wasm.driveStatusView(addHeapObject(input));
+    return takeObject(ret);
 }
 
 /**
@@ -8039,6 +8097,19 @@ export function syncAuth(sync_key) {
 }
 
 /**
+ * Hauptknopf des Live-Syncs: `{ action, label, disabled }`.
+ * @param {string} status
+ * @param {boolean} configured
+ * @returns {any}
+ */
+export function syncButton(status, configured) {
+    const ptr0 = passStringToWasm0(status, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.syncButton(ptr0, len0, configured);
+    return takeObject(ret);
+}
+
+/**
  * Wartezeit vor dem n-ten HTTP-Wiederholversuch.
  * @param {number} attempt
  * @returns {number}
@@ -8046,6 +8117,19 @@ export function syncAuth(sync_key) {
 export function syncRetryDelayMs(attempt) {
     const ret = wasm.syncRetryDelayMs(attempt);
     return ret;
+}
+
+/**
+ * `{ status, label, detail }` zum Stand des Live-Syncs; `data`: `{ delayMs, live, conflicts, message }`.
+ * @param {string} phase
+ * @param {any} data
+ * @returns {any}
+ */
+export function syncStatusView(phase, data) {
+    const ptr0 = passStringToWasm0(phase, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.syncStatusView(ptr0, len0, addHeapObject(data));
+    return takeObject(ret);
 }
 
 /**
@@ -8284,7 +8368,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6679(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6699(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8322,7 +8406,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6679(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6699(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8411,8 +8495,8 @@ function __wbg_get_imports() {
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 218, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6623);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 219, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6643);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -8439,14 +8523,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6679(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_6679(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_6699(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_6699(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_6623(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_6643(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_6623(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_6643(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

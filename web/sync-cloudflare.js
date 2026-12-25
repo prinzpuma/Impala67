@@ -65,9 +65,7 @@ export const CLOUDFLARE_SYNC = (() => {
 	let configureGeneration = 0, syncPromise = null, syncAgain = false, forceAgain = false;
 
 	let state = {
-		status: "disconnected",
-		label: "Nicht eingerichtet",
-		detail: "Verbinde einen Cloudflare-Sync-Server",
+		...CORE.syncStatusView("not-configured", {}),
 		url: LS.getItem(LS_URL) || DEFAULT_WORKER_URL,
 		syncKey: LS.getItem(LS_KEY) || "",
 		lastSyncedSeq: 0,
@@ -83,7 +81,8 @@ export const CLOUDFLARE_SYNC = (() => {
 			window.dispatchEvent(new CustomEvent("impala67:cloudflare-sync-status", { detail: { ...state } }));
 		}
 	};
-	const setStatus = (status, label, detail = label) => { Object.assign(state, { status, label, detail }); emit(); };
+	// Stand der Verbindung; Text und Farbe dazu kommen aus dem Kern (`impala_sync::status`).
+	const setPhase = (phase, data = {}) => { Object.assign(state, CORE.syncStatusView(phase, data)); emit(); };
 	const setProgress = (label, current, total) => {
 		const previous = state.progress;
 		state.progress = total > 0 ? { label, current, total, percent: Math.round((current / total) * 100) } : null;
@@ -174,7 +173,7 @@ export const CLOUDFLARE_SYNC = (() => {
 		const current = core;
 		try {
 			state.progress = null;
-			setStatus("syncing", "Synchronisiere…", "Gleiche Änderungen ab…");
+			setPhase("syncing");
 			DB.beginImportBatch?.();
 			STATE.beginRemoteBatch?.();
 			let report;
@@ -191,7 +190,7 @@ export const CLOUDFLARE_SYNC = (() => {
 			state.progress = null; state.lastError = null;
 			clearTimeout(retryTimer); retryTimer = 0; retryAttempts = 0;
 			// Nach „Trennen“ oder neuem Schlüssel gehört ein auslaufender Durchgang nicht mehr zur Anzeige.
-			if (core === current) setStatus("connected", socketAuthenticated ? LIVE : "Synchronisiert", "Aktueller Stand synchronisiert");
+			if (core === current) setPhase("synced", { live: socketAuthenticated });
 			finishProfile({ received: report.received, uploaded: report.uploaded, uploadAcknowledged: report.uploaded && report.confirmed });
 			// Erst nach dem Upload verdichten: überholte Schnappschüsse sind dann sicher entbehrlich.
 			// Verdichten löscht Events → gespeicherter Start-Checkpoint passt nicht mehr (Voll-Replay beim nächsten Start).
@@ -209,7 +208,7 @@ export const CLOUDFLARE_SYNC = (() => {
 		if (!error?.retryable || !state.url || !core || isOffline()) return false;
 		clearTimeout(retryTimer);
 		const delay = CORE.syncRetryDelayMs(retryAttempts++);
-		setStatus("syncing", "Verbindung unterbrochen", `Sync wird in ${Math.max(1, Math.ceil(delay / 1000))} s fortgesetzt.`);
+		setPhase("retrying", { delayMs: delay });
 		retryTimer = setTimeout(() => {
 			retryTimer = 0;
 			requestSync().then(() => connectWebSocket()).catch(() => {});
@@ -246,7 +245,7 @@ export const CLOUDFLARE_SYNC = (() => {
 				e.retryable = error?.retryable;
 				PERF_PROFILER.error("cloudflare.sync-error", e, { phase: "requestSync", retryable: !!e.retryable });
 				state.lastError = e.message;
-				if (!scheduleHttpRetry(e)) setStatus("error", "Sync-Fehler", e.message);
+				if (!scheduleHttpRetry(e)) setPhase("failed", { message: e.message });
 				throw e;
 			} finally { syncPromise = null; }
 		})();
@@ -305,11 +304,11 @@ export const CLOUDFLARE_SYNC = (() => {
 
 	// Verbindung weg: nicht weiter „Live verbunden“ zeigen, während nichts ankommt (wie die nativen Apps).
 	// Laufende Durchgänge und Fehler behalten ihre Meldung, ebenso „Synchronisiert“ ohne WebSocket.
-	const showOffline = () => setStatus("connecting", "Offline · wartet", "Der Sync läuft weiter, sobald das Gerät wieder online ist.");
+	const showOffline = () => setPhase("offline");
 	const showWaiting = () => {
 		if (!core || !["connected", "connecting"].includes(state.status)) return;
 		if (isOffline()) showOffline();
-		else if (state.label === LIVE) setStatus("connecting", "Verbindung wird aufgebaut…");
+		else if (state.label === LIVE) setPhase("connecting");
 	};
 
 	function scheduleReconnect() {
@@ -326,7 +325,7 @@ export const CLOUDFLARE_SYNC = (() => {
 		refreshState();
 		if (type === "authenticated") {
 			socketAuthenticated = true; reconnectAttempts = 0;
-			setStatus("connected", LIVE, "Echtzeit-Synchronisierung aktiv");
+			setPhase("live");
 			clearInterval(pingTimer);
 			pingTimer = setInterval(() => {
 				if (socket !== ws || ws.readyState !== WebSocket.OPEN) return;
@@ -339,7 +338,7 @@ export const CLOUDFLARE_SYNC = (() => {
 		}
 		if (action === "sync") requestSync(forceAll).catch(() => {});
 		else if (action === "rejected") {
-			state.lastError = message || "Nicht autorisiert"; setStatus("error", "Nicht autorisiert", state.lastError); closeSocket();
+			state.lastError = message || "Nicht autorisiert"; setPhase("rejected", { message: state.lastError }); closeSocket();
 		}
 	}
 
@@ -399,16 +398,16 @@ export const CLOUDFLARE_SYNC = (() => {
 
 	async function configure(url, syncKey) {
 		const cleanUrl = String(url || "").trim().replace(/\/+$/, ""), cleanKey = String(syncKey || "").trim();
-		if (SANDBOX.on) { setStatus("disconnected", "Spielwiese", "In der Benchmark-Spielwiese ist der Sync aus."); return false; }
+		if (SANDBOX.on) { Object.assign(state, { status: "disconnected", label: "Spielwiese", detail: "In der Benchmark-Spielwiese ist der Sync aus." }); emit(); return false; }
 		const generation = ++configureGeneration;
 		await stopCurrent();
 		if (generation !== configureGeneration) return false;
 		state.url = cleanUrl; state.syncKey = cleanKey;
 		cleanUrl ? LS.setItem(LS_URL, cleanUrl) : LS.removeItem(LS_URL);
 		cleanKey ? LS.setItem(LS_KEY, cleanKey) : LS.removeItem(LS_KEY);
-		if (!cleanUrl || !cleanKey) { setStatus("disconnected", "Nicht eingerichtet", "URL oder Sync-Schlüssel fehlt."); return false; }
+		if (!cleanUrl || !cleanKey) { setPhase("not-configured"); return false; }
 		try {
-			setStatus("connecting", "Verbindung wird aufgebaut…");
+			setPhase("connecting");
 			const id = CORE.syncAuth(cleanKey).userId;
 			const derived = await deriveKeyInWorker(cleanKey);
 			if (generation !== configureGeneration) return false;
@@ -428,7 +427,7 @@ export const CLOUDFLARE_SYNC = (() => {
 			// Versuch (scheduleHttpRetry, eigene Meldung) macht weiter.
 			if (core && isOffline()) { showOffline(); return false; }
 			if (core && retryTimer) return false;
-			const e = readable(error); state.lastError = e.message; setStatus("error", "Einrichtungsfehler", e.message); return false;
+			const e = readable(error); state.lastError = e.message; setPhase("setup-failed", { message: e.message }); return false;
 		}
 	}
 
@@ -437,7 +436,7 @@ export const CLOUDFLARE_SYNC = (() => {
 		void stopCurrent();
 		// Der Schlüssel muss mit weg: init() verband sich sonst beim nächsten Start still wieder.
 		state.syncKey = ""; LS.removeItem(LS_KEY);
-		setStatus("disconnected", "Getrennt");
+		setPhase("disconnected");
 	}
 
 	// Belegt den Platz des Durchgangs: Der Kern führt immer nur einen Ablauf zur Zeit aus.
@@ -495,7 +494,7 @@ export const CLOUDFLARE_SYNC = (() => {
 			try { await migrateLocalV4(); }
 			catch (error) {
 				PERF_PROFILER.error("cloudflare.migration-error", error, { phase: "init" });
-				state.lastError = error?.message || String(error); setStatus("error", "Migration fehlgeschlagen", state.lastError); return;
+				state.lastError = error?.message || String(error); setPhase("setup-failed", { message: "Migration fehlgeschlagen: " + state.lastError }); return;
 			}
 			if (state.url && state.syncKey) configure(state.url, state.syncKey).catch(() => {});
 		})();

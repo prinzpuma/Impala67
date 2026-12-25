@@ -38,12 +38,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
 import org.impala67.app.ImpalaApp
-import org.impala67.app.sync.CloudSyncState
 import org.impala67.app.sync.CloudSyncUi
 import org.impala67.app.sync.SyncProgress
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Space
+import uniffi.impala_ffi.SyncUiState
 import uniffi.impala_ffi.parseSyncPairing
+import uniffi.impala_ffi.syncUiButton
 
 /**
  * Cloudflare Live-Sync (settings-renderer.js `cloudflareContent`). Der Ablauf liegt im Rust-Kern;
@@ -60,10 +61,14 @@ fun CloudflareSyncGroup(toast: (String) -> Unit) {
     var confirmPurge by remember { mutableStateOf(false) }
     var showPairing by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val busy = ui.state == CloudSyncState.CONNECTING || ui.state == CloudSyncState.SYNCING
+    val busy = ui.state == SyncUiState.CONNECTING || ui.state == SyncUiState.SYNCING
     // Andere URL oder anderer Schlüssel eingetippt: neu verbinden, sonst liefe der Sync still mit den alten Daten weiter.
     val edited = url.trim() != ui.url.trim() || syncKey.trim() != ui.syncKey.trim()
     val syncOnly = ui.active && !edited
+    // Leer bis der Kern geladen ist: `ui.label` kommt aus derselben Quelle.
+    val button = remember(ui.state, ui.label.isEmpty(), edited, syncKey.isBlank()) {
+        if (ui.label.isEmpty()) null else syncUiButton(if (edited) SyncUiState.DISCONNECTED else ui.state, syncKey.isNotBlank())
+    }
 
     SettingsGroup(
         "Cloudflare Live-Sync",
@@ -76,12 +81,12 @@ fun CloudflareSyncGroup(toast: (String) -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // Auch bei einem Fehler (Server nicht erreichbar), sonst ließe sich die Kopplung dann nicht lösen.
-            if (ui.state != CloudSyncState.DISCONNECTED) {
+            if (ui.state != SyncUiState.DISCONNECTED) {
                 OutlinedButton(onClick = { scope.launch { cloud.disconnect() } }) { Text("Trennen") }
                 Spacer(Modifier.size(Space.s2))
             }
             Button(
-                enabled = !busy,
+                enabled = !busy && button != null,
                 onClick = {
                     if (syncOnly) {
                         cloud.syncNow()
@@ -89,10 +94,10 @@ fun CloudflareSyncGroup(toast: (String) -> Unit) {
                         scope.launch { cloud.configure(url, syncKey)?.let(toast) }
                     }
                 },
-            ) { Text(if (syncOnly) "Jetzt synchronisieren" else "Verbinden") }
+            ) { Text(button?.label.orEmpty()) }
         }
 
-        ui.progress?.takeIf { ui.state == CloudSyncState.SYNCING && it.total > 0 }?.let { ProgressBlock(it) }
+        ui.progress?.takeIf { ui.state == SyncUiState.SYNCING && it.total > 0 }?.let { ProgressBlock(it) }
 
         OutlinedTextField(
             value = url,
@@ -194,10 +199,10 @@ fun CloudflareSyncGroup(toast: (String) -> Unit) {
 @Composable
 private fun StatusBlock(ui: CloudSyncUi) {
     val dot: Color = when (ui.state) {
-        CloudSyncState.CONNECTED -> Impala.colors.accent
-        CloudSyncState.CONNECTING, CloudSyncState.SYNCING -> Impala.colors.warn
-        CloudSyncState.ERROR -> MaterialTheme.colorScheme.error
-        CloudSyncState.DISCONNECTED -> Impala.colors.text2
+        SyncUiState.CONNECTED -> Impala.colors.accent
+        SyncUiState.CONNECTING, SyncUiState.SYNCING -> Impala.colors.warn
+        SyncUiState.ERROR -> MaterialTheme.colorScheme.error
+        SyncUiState.DISCONNECTED -> Impala.colors.text2
     }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s3),

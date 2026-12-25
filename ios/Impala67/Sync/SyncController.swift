@@ -7,11 +7,13 @@ import Observation
 /// beim Zurückkehren holt ein Durchgang alles nach.
 @MainActor @Observable
 final class SyncController {
-    enum State { case disconnected, connecting, connected, syncing, error }
+    typealias State = SyncUiState
 
-    private(set) var state: State = .disconnected
-    private(set) var label = "Nicht verbunden"
-    private(set) var detail = "Echtzeit-Sync über WebSockets mit Ende-zu-Ende-Verschlüsselung"
+    /// Zustand und Texte zum Stand der Verbindung (Kern, wie PWA und Android).
+    private var view = syncUiView(phase: .notConfigured)
+    var state: State { view.state }
+    var label: String { view.label }
+    var detail: String { view.detail }
     /// Fortschritt des laufenden Durchgangs (Etappe, Anteil 0…1).
     private(set) var progress: (label: String, fraction: Double)?
     private(set) var usage = ""
@@ -29,6 +31,8 @@ final class SyncController {
     @ObservationIgnored private let store: ImpalaStore
     @ObservationIgnored private var sync: CloudSync?
     @ObservationIgnored private var socket: URLSessionWebSocketTask?
+    /// Der Server hat auf diesem WebSocket geantwortet; erst dann steht „Live verbunden“ da.
+    @ObservationIgnored private var live = false
     /// Seit dem letzten Ping kam eine Nachricht (Pong).
     @ObservationIgnored private var heard = true
     @ObservationIgnored private var pingTask: Task<Void, Never>?
@@ -107,8 +111,20 @@ final class SyncController {
     func disconnect() {
         disconnectInternal()
         deviceKey = ""
-        state = .disconnected
-        label = "Getrennt"
+        show(.disconnected)
+    }
+
+    /// Hauptknopf: verbindet neu, falls WebSocket oder Kern-Sync fehlen, und gleicht ab.
+    func reconnectAndSync() {
+        Task {
+            await connect(key: deviceKey, url: settings.url)
+            syncNow()
+        }
+    }
+
+    /// Neuer Stand; Fortschritt gehört nur zum laufenden Durchgang.
+    private func show(_ phase: SyncUiPhase) {
+        view = syncUiView(phase: phase)
         progress = nil
     }
 
@@ -141,13 +157,10 @@ final class SyncController {
     /// die die PWA zeigt, das iPad nicht). Löscht nichts. Liefert die Meldung für die Anzeige.
     func refetchAll() async -> String {
         guard let sync else { return "Bitte zuerst verbinden." }
-        state = .syncing
-        label = "Rufe alles neu ab …"
+        show(.syncing)
         do {
             let r = try await Task.detached { try sync.refetchAll() }.value
-            state = socket != nil ? .connected : .connecting
-            label = socket != nil ? "Verbunden" : "Synchronisiert"
-            progress = nil
+            show(.synced(live: live, conflicts: r.sync.conflicts))
             let message = r.added > 0
                 ? "\(r.added) fehlende Änderungen nachgeholt (von \(r.fetched) abgerufenen)."
                 : "Nichts gefehlt: alle \(r.fetched) Änderungen vom Server waren schon da."
@@ -231,9 +244,7 @@ final class SyncController {
     }
 
     private func createSync(key: String, url: String) async -> String? {
-        state = .connecting
-        label = "Verbinde …"
-        progress = nil
+        show(.connecting)
         let core = store.core
         let listener = self.listener
         do {
@@ -251,9 +262,7 @@ final class SyncController {
             let message = Self.message(error)
             guard !Task.isCancelled else { return message }
             Profiler.shared.error("sync-error", message, name: "cloudflare.configure")
-            state = .error
-            label = "Fehler"
-            detail = message
+            show(.setupFailed(reason: message))
             return message
         }
     }
@@ -274,8 +283,7 @@ final class SyncController {
         defer { running = false }
         while pending, let current = sync {
             pending = false
-            state = .syncing
-            label = "Synchronisiere …"
+            show(.syncing)
             var attempt: UInt32 = 0
             // Gilt für alle Versuche dieses Durchgangs, nicht nur den ersten.
             let all = forceAll
@@ -289,23 +297,23 @@ final class SyncController {
                         return try current.sync(forceAll: all)
                     }.value
                     guard sync === current else { break }
-                    state = socket != nil ? .connected : .connecting
-                    label = socket != nil ? "Verbunden" : "Synchronisiert"
-                    detail = report.conflicts > 0 ? "\(report.conflicts) Konflikt(e) – siehe Konflikte" : "Alle Geräte auf demselben Stand"
-                    progress = nil
+                    show(.synced(live: live, conflicts: report.conflicts))
                     usage = current.status().usageText
                     passes += 1
                     break
                 } catch SyncFailure.Stopped {
                     break
-                } catch let SyncFailure.Failed(reason, _, retryable, quota) {
+                } catch let SyncFailure.Failed(reason, status, retryable, quota) {
                     guard sync === current else { break }
                     if retryable && attempt < Self.maxRetries {
                         attempt += 1
-                        try? await Task.sleep(for: .milliseconds(Int(syncRetryDelayMs(attempt: attempt))))
+                        let wait = syncRetryDelayMs(attempt: attempt)
+                        show(.retrying(delayMs: wait))
+                        try? await Task.sleep(for: .milliseconds(Int(wait)))
+                        if sync === current { show(.syncing) }
                         continue
                     }
-                    fail(quota ? "Cloud-Speicher voll – Cloud-Stand leeren oder verdichten" : reason)
+                    fail(reason, unreachable: retryable && status == nil, quota: quota)
                     passes += 1
                     break
                 } catch {
@@ -318,12 +326,9 @@ final class SyncController {
         }
     }
 
-    private func fail(_ message: String) {
+    private func fail(_ message: String, unreachable: Bool = false, quota: Bool = false) {
         Profiler.shared.error("sync-error", message, name: "cloudflare.sync")
-        state = .error
-        label = "Fehler"
-        detail = message
-        progress = nil
+        show(.failed(reason: message, unreachable: unreachable, quota: quota))
     }
 
     private func openSocket() {
@@ -333,7 +338,7 @@ final class SyncController {
         heard = true
         task.resume()
         task.send(.string(current.wsAuthMessage())) { _ in }
-        if state != .syncing, state != .error { state = .connecting; label = "Verbinde …" }
+        if state != .syncing, state != .error { show(.connecting) }
         pingTask?.cancel()
         pingTask = Task { [weak self, weak task] in
             while !Task.isCancelled {
@@ -359,8 +364,11 @@ final class SyncController {
                 switch result {
                 case .success(.string(let text)):
                     await self.handle(text, current)
-                    // „Verbunden“ erst mit der Antwort des Servers; vorher stand es auch ohne Netz da.
-                    if self.socket === task, self.state == .connecting { self.state = .connected; self.label = "Verbunden" }
+                    // „Live verbunden“ erst mit der Antwort des Servers; vorher stand es auch ohne Netz da.
+                    if self.socket === task, !self.live {
+                        self.live = true
+                        if self.state != .syncing { self.show(.live) }
+                    }
                     self.receive(task, current)
                 case .success:
                     self.receive(task, current)
@@ -376,9 +384,7 @@ final class SyncController {
         switch action {
         case .sync(let all): syncNow(all: all)
         case .rejected(let message):
-            state = .error
-            label = "Abgewiesen"
-            detail = message
+            show(.rejected(reason: message))
             closeSocket()
         case .nothing, nil: break
         }
@@ -389,7 +395,7 @@ final class SyncController {
         guard socket === task else { return }
         closeSocket()
         guard foreground, sync != nil else { return }
-        if state != .error { state = .connecting; label = "Verbinde …" }
+        if state != .error, state != .syncing { show(.connecting) }
         reconnectAttempt += 1
         let delay = syncReconnectDelayMs(attempt: reconnectAttempt)
         reconnectTask?.cancel()
@@ -405,6 +411,7 @@ final class SyncController {
         pingTask?.cancel()
         socket?.cancel(with: .normalClosure, reason: nil)
         socket = nil
+        live = false
     }
 
     fileprivate func progressed(_ label: String, _ current: UInt64, _ total: UInt64) {

@@ -31,16 +31,16 @@ import uniffi.impala_ffi.CloudSync
 import uniffi.impala_ffi.ServerAction
 import uniffi.impala_ffi.SyncFailure
 import uniffi.impala_ffi.SyncListener
+import uniffi.impala_ffi.SyncUiPhase
+import uniffi.impala_ffi.SyncUiState
 import uniffi.impala_ffi.formatSyncUsage
 import uniffi.impala_ffi.generateSyncKey
 import uniffi.impala_ffi.syncReconnectDelayMs
 import uniffi.impala_ffi.syncRetryDelayMs
+import uniffi.impala_ffi.syncUiView
 import uniffi.impala_ffi.wsPingIntervalMs
 import uniffi.impala_ffi.wsPingMessage
 import java.util.concurrent.atomic.AtomicBoolean
-
-/** Verbindungszustand wie `status` in web/sync-cloudflare.js. */
-enum class CloudSyncState { DISCONNECTED, CONNECTING, CONNECTED, SYNCING, ERROR }
 
 /** Fortschritt eines Durchgangs (Etappe, z. B. Abrufen/Senden/Dateien). */
 data class SyncProgress(val label: String, val current: Long, val total: Long) {
@@ -49,9 +49,10 @@ data class SyncProgress(val label: String, val current: Long, val total: Long) {
 
 /** Alles, was die Einstellungen über den Cloudflare-Sync zeigen. */
 data class CloudSyncUi(
-    val state: CloudSyncState = CloudSyncState.DISCONNECTED,
-    val label: String = "Nicht verbunden",
-    val detail: String = "Echtzeit-Sync über WebSockets mit Ende-zu-Ende-Verschlüsselung",
+    /** Zustand und Texte aus dem Kern (`syncUiView`), leer bis zum ersten Lesen. */
+    val state: SyncUiState = SyncUiState.DISCONNECTED,
+    val label: String = "",
+    val detail: String = "",
     val progress: SyncProgress? = null,
     /** Leer bis zum ersten Lesen (der Kern lädt im Hintergrund, nicht im Hauptthread). */
     val usage: String = "",
@@ -60,7 +61,7 @@ data class CloudSyncUi(
     val syncKey: String = "",
 ) {
     val configured: Boolean get() = syncKey.isNotBlank()
-    val active: Boolean get() = state != CloudSyncState.DISCONNECTED && state != CloudSyncState.ERROR
+    val active: Boolean get() = state != SyncUiState.DISCONNECTED && state != SyncUiState.ERROR
 }
 
 /**
@@ -80,6 +81,8 @@ class CloudSyncController(
     private val lock = Mutex()
     @Volatile private var sync: CloudSync? = null
     @Volatile private var socket: WebSocket? = null
+    /** Der Server hat auf diesem WebSocket geantwortet; erst dann steht „Live verbunden“ da. */
+    @Volatile private var live = false
     private var pingJob: Job? = null
     private var reconnectJob: Job? = null
     private var debounceJob: Job? = null
@@ -98,6 +101,7 @@ class CloudSyncController(
         scope.launch {
             val store = storeAsync.await()
             _ui.update { if (it.usage.isEmpty()) it.copy(usage = formatSyncUsage(0.0)) else it }
+            _ui.update { if (it.label.isEmpty()) it.showing(SyncUiPhase.NotConfigured) else it }
             refreshSettings(store)
             store.changes.collect { if (it.everything || it.settings) refreshSettings(store) }
         }
@@ -143,7 +147,7 @@ class CloudSyncController(
     suspend fun disconnect() {
         lock.withLock { disconnectLocked() }
         prefs.setCfSyncKey("")
-        _ui.update { it.copy(state = CloudSyncState.DISCONNECTED, label = "Getrennt", progress = null) }
+        show(SyncUiPhase.Disconnected)
     }
 
     /**
@@ -158,7 +162,7 @@ class CloudSyncController(
         if (error != null) return false
         syncNow()
         return withTimeoutOrNull(BACKGROUND_PASS_TIMEOUT_MS) { passes.first { it > before } } != null &&
-            _ui.value.state != CloudSyncState.ERROR
+            _ui.value.state != SyncUiState.ERROR
     }
 
     /** Durchgang jetzt (z. B. „Jetzt synchronisieren“ oder nach einer Server-Nachricht). */
@@ -189,6 +193,17 @@ class CloudSyncController(
     }
 
     // --- intern ---
+
+    /** Neuer Stand; Fortschritt gehört nur zum laufenden Durchgang. */
+    private fun show(phase: SyncUiPhase) = _ui.update { it.showing(phase) }
+
+    private fun CloudSyncUi.showing(phase: SyncUiPhase): CloudSyncUi {
+        val view = syncUiView(phase)
+        return copy(state = view.state, label = view.label, detail = view.detail, progress = null)
+    }
+
+    private fun failed(reason: String, unreachable: Boolean = false, quota: Boolean = false) =
+        show(SyncUiPhase.Failed(reason, unreachable, quota))
 
     private suspend fun refreshSettings(store: ImpalaStore) {
         val s = runCatching { store.write { it.storedSettings() } }.getOrNull() ?: return
@@ -221,15 +236,15 @@ class CloudSyncController(
             if (foreground && socket == null) openSocket()
             return null
         }
-        _ui.update { it.copy(state = CloudSyncState.CONNECTING, label = "Verbinde …", progress = null) }
         val store = storeAsync.await()
+        show(SyncUiPhase.Connecting)
         val created = try {
             withContext(Dispatchers.IO) {
                 CloudSync(store.core, key, (url ?: store.core.storedSettings().cfUrl).ifBlank { null }, listener)
             }
         } catch (e: SyncFailure) {
             val message = e.message ?: "Ungültiger Sync-Schlüssel."
-            _ui.update { it.copy(state = CloudSyncState.ERROR, label = "Fehler", detail = message) }
+            show(SyncUiPhase.SetupFailed(message))
             return message
         }
         sync = created
@@ -268,7 +283,7 @@ class CloudSyncController(
     private suspend fun runPasses() {
         for (ignored in requests) {
             val current = sync ?: continue
-            _ui.update { it.copy(state = CloudSyncState.SYNCING, label = "Synchronisiere …") }
+            show(SyncUiPhase.Syncing)
             var attempt = 0u
             // Gilt für alle Versuche dieses Durchgangs, nicht nur den ersten.
             val all = forceAll.getAndSet(false)
@@ -279,14 +294,8 @@ class CloudSyncController(
                         Profiler.measure("cloudflare", "sync") { current.sync(all) }
                     }
                     if (sync !== current) break
-                    val detail = if (report.conflicts > 0uL) "${report.conflicts} Konflikt(e) – siehe Konflikte" else "Alle Geräte auf demselben Stand"
-                    _ui.update {
-                        it.copy(
-                            state = if (socket != null) CloudSyncState.CONNECTED else CloudSyncState.CONNECTING,
-                            label = if (socket != null) "Verbunden" else "Synchronisiert",
-                            detail = detail, progress = null, usage = current.status().usageText,
-                        )
-                    }
+                    val usage = current.status().usageText
+                    _ui.update { it.showing(SyncUiPhase.Synced(live, report.conflicts)).copy(usage = usage) }
                     break
                 } catch (_: SyncFailure.Stopped) {
                     break
@@ -294,20 +303,20 @@ class CloudSyncController(
                     if (sync !== current) break
                     if (e.retryable && attempt < MAX_RETRIES) {
                         attempt++
-                        delay(syncRetryDelayMs(attempt).toLong())
+                        val wait = syncRetryDelayMs(attempt)
+                        show(SyncUiPhase.Retrying(wait))
+                        delay(wait.toLong())
+                        if (sync === current) show(SyncUiPhase.Syncing)
                         continue
                     }
-                    val detail = if (e.quota) "Cloud-Speicher voll – Cloud-Stand leeren oder verdichten" else e.reason
-                    _ui.update { it.copy(state = CloudSyncState.ERROR, label = "Fehler", detail = detail, progress = null) }
+                    failed(e.reason, unreachable = e.retryable && e.status == null, quota = e.quota)
                     break
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
                     // Auch „object has already been destroyed“: `disconnectLocked` schließt den Kern-Sync, während
                     // dieser Durchgang noch läuft. Ungefangen endete diese Schleife – kein Sync mehr bis zum Neustart.
-                    if (sync === current) {
-                        _ui.update { it.copy(state = CloudSyncState.ERROR, label = "Fehler", detail = e.message.orEmpty(), progress = null) }
-                    }
+                    if (sync === current) failed(e.message.orEmpty())
                     break
                 }
             }
@@ -317,14 +326,13 @@ class CloudSyncController(
 
     private fun openSocket() {
         val current = sync ?: return
+        _ui.update { if (it.state == SyncUiState.SYNCING || it.state == SyncUiState.ERROR) it else it.showing(SyncUiPhase.Connecting) }
         val request = Request.Builder().url(current.wsUrl()).build()
         socket = http.newWebSocket(request, object : WebSocketListener() {
             @Volatile private var heard = true
 
             override fun onOpen(webSocket: WebSocket, response: Response) {
                 webSocket.send(current.wsAuthMessage())
-                reconnectAttempt = 0
-                _ui.update { if (it.state == CloudSyncState.SYNCING) it else it.copy(state = CloudSyncState.CONNECTED, label = "Verbunden") }
                 pingJob?.cancel()
                 pingJob = scope.launch {
                     while (isActive) {
@@ -344,10 +352,16 @@ class CloudSyncController(
                     when (val action = runCatching { current.handleServerMessage(text) }.getOrNull()) {
                         is ServerAction.Sync -> syncNow(action.forceAll)
                         is ServerAction.Rejected -> {
-                            _ui.update { it.copy(state = CloudSyncState.ERROR, label = "Abgewiesen", detail = action.message) }
+                            show(SyncUiPhase.Rejected(action.message))
                             lock.withLock { if (socket === webSocket) closeSocket() }
+                            return@launch
                         }
                         else -> Unit
+                    }
+                    if (!live && socket === webSocket) {
+                        live = true
+                        reconnectAttempt = 0
+                        _ui.update { if (it.state == SyncUiState.SYNCING) it else it.showing(SyncUiPhase.Live) }
                     }
                 }
             }
@@ -369,7 +383,7 @@ class CloudSyncController(
                 if (socket !== webSocket) return@launch
                 closeSocket()
                 if (!foreground || sync == null) return@launch
-                _ui.update { if (it.state == CloudSyncState.ERROR) it else it.copy(state = CloudSyncState.CONNECTING, label = "Verbinde …") }
+                _ui.update { if (it.state == SyncUiState.ERROR || it.state == SyncUiState.SYNCING) it else it.showing(SyncUiPhase.Connecting) }
                 reconnectJob?.cancel()
                 reconnectJob = scope.launch {
                     delay(syncReconnectDelayMs((++reconnectAttempt).toUInt()).toLong())
@@ -383,6 +397,7 @@ class CloudSyncController(
         pingJob?.cancel()
         socket?.close(1000, null)
         socket = null
+        live = false
     }
 
     private companion object {

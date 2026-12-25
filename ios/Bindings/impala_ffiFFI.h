@@ -2382,6 +2382,11 @@ RustBuffer uniffi_impala_ffi_fn_func_display_page_title(RustBuffer title, RustCa
 void uniffi_impala_ffi_fn_func_download_local_embedding_model(RustBuffer model_dir, void*_Nonnull listener, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_ACCOUNT_VIEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_ACCOUNT_VIEW
+RustBuffer uniffi_impala_ffi_fn_func_drive_account_view(int8_t has_client, int8_t connected, int8_t needs_login, RustBuffer email, RustBuffer last_ok, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_ACTION_STATE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_DRIVE_ACTION_STATE
 RustBuffer uniffi_impala_ffi_fn_func_drive_action_state(int8_t has_client, int8_t connected, int8_t needs_login, RustCallStatus *_Nonnull out_status
@@ -2872,6 +2877,16 @@ uint64_t uniffi_impala_ffi_fn_func_sync_reconnect_delay_ms(uint32_t attempt, Rus
 uint64_t uniffi_impala_ffi_fn_func_sync_retry_delay_ms(uint32_t attempt, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_UI_BUTTON
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_UI_BUTTON
+RustBuffer uniffi_impala_ffi_fn_func_sync_ui_button(RustBuffer state, int8_t configured, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_UI_VIEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_UI_VIEW
+RustBuffer uniffi_impala_ffi_fn_func_sync_ui_view(RustBuffer phase, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_TOOL_LABEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_TOOL_LABEL
 RustBuffer uniffi_impala_ffi_fn_func_tool_label(RustBuffer name, RustCallStatus *_Nonnull out_status
@@ -3339,6 +3354,12 @@ uint16_t uniffi_impala_ffi_checksum_func_display_page_title(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DOWNLOAD_LOCAL_EMBEDDING_MODEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DOWNLOAD_LOCAL_EMBEDDING_MODEL
 uint16_t uniffi_impala_ffi_checksum_func_download_local_embedding_model(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DRIVE_ACCOUNT_VIEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_DRIVE_ACCOUNT_VIEW
+uint16_t uniffi_impala_ffi_checksum_func_drive_account_view(void
     
 );
 #endif
@@ -3915,6 +3936,18 @@ uint16_t uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_RETRY_DELAY_MS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_RETRY_DELAY_MS
 uint16_t uniffi_impala_ffi_checksum_func_sync_retry_delay_ms(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_UI_BUTTON
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_UI_BUTTON
+uint16_t uniffi_impala_ffi_checksum_func_sync_ui_button(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_UI_VIEW
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_UI_VIEW
+uint16_t uniffi_impala_ffi_checksum_func_sync_ui_view(void
     
 );
 #endif

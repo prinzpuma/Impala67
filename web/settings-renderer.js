@@ -15,7 +15,7 @@ import { DRIVE_SYNC_INTERVAL_OPTIONS, driveSyncAfterChange, normalizeDriveSyncMi
 import { SETTINGS_SECTIONS, searchSettings, settingsItem } from "./settings-schema.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
 import { isLocalDev, mcpBridgeEnabled } from "./mcp-bridge-flag.js";
-import { backupActionState, backupOverviewState, cloudflareActionState, driveActionState, updateActionState } from "./settings-action-state.js";
+import { backupActionState, backupOverviewState, updateActionState } from "./settings-action-state.js";
 import * as UI from "./settings-ui.js";
 import { menuItem, iconButton } from "./ui.js";
 import { LOCAL_EMBED_MODEL_ID } from "./embedding.js";
@@ -45,7 +45,6 @@ const hasSyncKey = () => !!(cloudflareSession().syncKey || S.settings.cfSyncKey)
 
 // Abgelaufene Google-Anmeldung ist der Normalfall (Web-Token hält eine Stunde). Gewarnt wird erst,
 // wenn backup-status.js wirklich Ungesichertes meldet, das älter als einen Tag ist.
-const backupTone = () => (BACKUP.view().level === "stale" ? "warn" : "idle");
 const driveLastOk = (session) => (session.lastOkAt ? "Zuletzt gesichert " + U.fmtDate(session.lastOkAt) : "Pausiert");
 const cfLive = (cf = cloudflareSession()) => ["connected", "syncing", "connecting"].includes(cf.status);
 
@@ -280,16 +279,13 @@ function renderLearning(vm) {
 // ---------- Sync & Backup ----------
 function driveContent() {
 	const session = driveSession();
-	const action = driveActionState({ hasClient: hasDriveClient(), ...session });
-	const tone = session.connected ? "ok" : session.needsLogin ? backupTone() : !hasDriveClient() ? "warn" : "idle";
-	const title = session.connected ? "Verbunden" : session.needsLogin ? "Pausiert" : hasDriveClient() ? "Nicht verbunden" : "Einrichtung erforderlich";
-	const lastOk = session.lastOkAt ? "Zuletzt gesichert " + U.fmtDate(session.lastOkAt) : "";
-	const description = session.connected ? [session.email || "Google Drive", lastOk].filter(Boolean).join(" · ")
-		: session.needsLogin ? [lastOk, "Google meldet dich nach einer Stunde ab – ein Tipp sichert weiter"].filter(Boolean).join(" · ")
-			: hasDriveClient() ? "Google öffnet erst nach deinem Klick ein Anmeldefenster" : "Trag unten eine Google Client-ID ein";
+	const view = CORE.driveAccountView({
+		hasClient: hasDriveClient(), connected: session.connected, needsLogin: session.needsLogin, email: session.email || "",
+		lastOk: session.lastOkAt ? U.fmtDate(session.lastOkAt) : "", stale: BACKUP.view().level === "stale",
+	});
 	const storage = session.connected ? '<small id="driveStorageInfo">Speicher wird ermittelt …</small>' : "";
-	return UI.status(tone, title, description,
-		UI.button(action.label, { id: "btnDrivePrimaryAction", variant: session.connected ? "" : "primary" }) + (session.connected || session.needsLogin ? UI.button("Abmelden", { id: "btnDriveLogout", variant: "quiet" }) : ""),
+	return UI.status(view.tone, view.title, view.detail,
+		UI.button(view.button, { id: "btnDrivePrimaryAction", variant: session.connected ? "" : "primary" }) + (session.connected || session.needsLogin ? UI.button("Abmelden", { id: "btnDriveLogout", variant: "quiet" }) : ""),
 		{ extra: storage });
 }
 
@@ -297,7 +293,7 @@ function driveContent() {
 function cloudflareContent(open = false) {
 	const cf = cloudflareSession();
 	const configured = hasCloudflareConfig(cf);
-	const primary = cloudflareActionState({ status: cf.status, configured });
+	const primary = CORE.syncButton(cf.status || "disconnected", configured);
 	const tone = cf.status === "connected" ? "ok" : cf.status === "syncing" || cf.status === "connecting" ? "busy" : cf.status === "error" ? "bad" : "idle";
 	const progress = cf.status === "syncing" && cf.progress && cf.progress.total > 0
 		? '<span class="settings-progress-label"><span>' + e(cf.progress.label || "Synchronisiere …") + "</span><span>" + cf.progress.percent + " %</span></span>" + UI.progress("", cf.progress.percent)

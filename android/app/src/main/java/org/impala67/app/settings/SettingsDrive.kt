@@ -41,6 +41,9 @@ import org.impala67.app.sync.DriveConnect
 import org.impala67.app.sync.DriveUi
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Space
+import uniffi.impala_ffi.DriveTone
+import uniffi.impala_ffi.driveAccountView
+import uniffi.impala_ffi.driveActionState
 import uniffi.impala_ffi.driveSyncIntervalOptions
 import java.time.Instant
 import java.time.OffsetDateTime
@@ -58,11 +61,7 @@ fun DriveSyncGroup(vm: SettingsViewModel, toast: (String) -> Unit) {
     val ui by drive.ui.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val live = ui.connected && !ui.needsLogin
-    val label = when {
-        ui.needsLogin -> "Neu anmelden"
-        !ui.connected -> "Mit Google verbinden"
-        else -> "Jetzt synchronisieren"
-    }
+    val label = remember(ui.connected, ui.needsLogin) { driveActionState(true, ui.connected, ui.needsLogin).label }
 
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
         scope.launch { toastConnect(drive.completeConsent(result.data), toast) }
@@ -228,21 +227,13 @@ private fun toastConnect(result: DriveConnect, toast: (String) -> Unit) {
 /** Statuspunkt, Titel und Beschreibung (Muster von `StatusBlock` in SettingsCloudflare.kt). */
 @Composable
 private fun DriveStatusBlock(ui: DriveUi) {
-    val dot: Color = when {
-        ui.connected && !ui.needsLogin -> Impala.colors.accent
-        ui.needsLogin -> Impala.colors.warn
-        else -> Impala.colors.text2
+    val view = remember(ui.connected, ui.needsLogin, ui.email, ui.lastOk) {
+        driveAccountView(true, ui.connected, ui.needsLogin, ui.email, formatSaved(ui.lastOk).orEmpty())
     }
-    val title = when {
-        ui.connected && !ui.needsLogin -> "Verbunden"
-        ui.needsLogin -> "Pausiert"
-        else -> "Nicht verbunden"
-    }
-    val saved = formatSaved(ui.lastOk)?.let { "Zuletzt gesichert $it" }
-    val detail = when {
-        ui.connected && !ui.needsLogin -> listOfNotNull(ui.email.ifBlank { "Google Drive" }, saved).joinToString(" · ")
-        ui.needsLogin -> listOfNotNull(saved, "Zum Weitersichern neu anmelden").joinToString(" · ")
-        else -> "Google öffnet erst nach deinem Klick ein Anmeldefenster"
+    val dot: Color = when (view.tone) {
+        DriveTone.OK -> Impala.colors.accent
+        DriveTone.WARN -> Impala.colors.warn
+        DriveTone.IDLE -> Impala.colors.text2
     }
     Row(
         Modifier.fillMaxWidth().padding(horizontal = Space.s4, vertical = Space.s3),
@@ -250,8 +241,8 @@ private fun DriveStatusBlock(ui: DriveUi) {
     ) {
         Box(Modifier.padding(top = 6.dp).size(10.dp).clip(CircleShape).background(dot))
         Column(Modifier.padding(start = Space.s3).weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = Impala.colors.text2)
+            Text(view.title, style = MaterialTheme.typography.titleSmall)
+            Text(view.detail, style = MaterialTheme.typography.bodySmall, color = Impala.colors.text2)
         }
     }
 }

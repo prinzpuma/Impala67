@@ -23,6 +23,7 @@ mod model;
 mod scan;
 mod search;
 mod srs;
+mod status;
 mod sync;
 
 use impala_sync::{Field, JsLike, Kind};

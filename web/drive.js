@@ -6,7 +6,7 @@ import { BUS } from "./event-bus.js";
 import { SETTINGS_SYNC } from "./settings-sync.js";
 import { driveSyncAfterChange, driveSyncIntervalMs } from "./drive-sync-policy.js";
 import { PERF_PROFILER } from "./performance-profiler.js";
-import { DRIVE_AUTH_STATE, driveAuthState, driveStatusView, isCurrentDriveAuthRequest } from "./drive-status.js";
+import { DRIVE_AUTH_STATE, isCurrentDriveAuthRequest } from "./drive-status.js";
 import { CORE } from "./rust-core.js";
 import { DEFAULT_WORKER_URL } from "./sync-cloudflare.js";
 import { SANDBOX } from "./sandbox.js";
@@ -53,16 +53,13 @@ export const DRIVE = (() => {
 	function refreshAuthStateFromStorage() {
 		if (authState === DRIVE_AUTH_STATE.CONNECTING) return;
 		if (validSavedToken()) sessionKnown = true;
-		authState = driveAuthState({
-			tokenValid: !!validSavedToken(),
-			sessionKnown,
-		});
+		authState = CORE.driveAuthState(!!validSavedToken(), !!sessionKnown);
 	}
 	refreshAuthStateFromStorage();
 
 	function status() {
 		refreshAuthStateFromStorage();
-		const view = driveStatusView({
+		const view = CORE.driveStatusView({
 			authState,
 			syncState: syncUi.state,
 			online: navigator.onLine !== false,

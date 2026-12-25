@@ -7,6 +7,7 @@
 //! - [`packet`]: Chunking nach UTF-8-Bytes, Paket-IDs, Verschlüsselung, Upload-Körper.
 //! - [`api`]: Anfragen an den Worker und Auswertung seiner Antworten.
 //! - [`pairing`]: Kopplungs-Link für weitere Geräte.
+//! - [`status`]: Statuszeile und Knopf der Einstellungen.
 //! - [`client`]: ein ganzer Sync-Durchgang über [`impala_net::HttpClient`] und [`SyncStore`].
 
 pub mod api;
@@ -20,6 +21,7 @@ mod js;
 pub mod packet;
 pub mod pairing;
 pub mod schedule;
+pub mod status;
 pub mod wire;
 
 pub use api::{DEFAULT_WORKER_URL, Endpoint, ServerMessage, acknowledged_upload_cursor};
@@ -37,6 +39,7 @@ pub use packet::{
 };
 pub use pairing::{PWA_URL, Pairing, pairing_link, parse_pairing};
 pub use schedule::{reconnect_delay_ms, retry_delay_ms, should_compact_cloud};
+pub use status::{SyncAction, SyncButton, SyncPhase, SyncView, sync_button, sync_view};
 pub use wire::{
     CLOUD_SYNC_PROTOCOL, CLOUD_SYNC_PROTOCOL_HEADER, Transport, heft_baseline_event, heft_baseline_ops,
     prepare_cloud_events, prepare_incoming_cloud_events, prune_for_upload, should_upload_to,

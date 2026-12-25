@@ -2,27 +2,20 @@
 // Cloudflare-Sync und Drive-Backup merken sich jeweils, bis zu welcher lokalen Seq alles
 // hochgeladen ist. Was darüber liegt und von diesem Gerät stammt, existiert nur hier.
 // Die Anmeldung bei Google ist dabei nur ein Detail — entscheidend ist, wie alt das Ungesicherte ist.
+import { CORE } from "./rust-core.js";
 import { DB } from "./db.js";
 import { CLOUDFLARE_SYNC } from "./sync-cloudflare.js";
 import { DRIVE } from "./drive.js";
 
-export const BACKUP_STALE_MS = 24 * 3600e3;
-// Wer bewusst ohne Sync arbeitet, wird seltener erinnert als bei einem hängenden Sync.
-const SNOOZE_MS = { stale: 3 * 24 * 3600e3, local: 14 * 24 * 3600e3 };
 const SNOOZE_KEY = "impala67_backup_snooze_until";
 const SCAN_CHUNK = 500;
 
-// Rein: safe = nichts Ungesichertes · pending = frisch, wird gleich mitgenommen ·
-// stale = Sync eingerichtet, hängt aber hinterher · local = gar kein Sync, Daten nur hier
-export function backupView({ hasChannel = false, unsafeSince = null, now = Date.now() } = {}) {
-	const since = unsafeSince ? Date.parse(unsafeSince) : NaN;
-	if (!Number.isFinite(since)) return { level: "safe", since: null };
-	if (now - since < BACKUP_STALE_MS) return { level: "pending", since: unsafeSince };
-	return { level: hasChannel ? "stale" : "local", since: unsafeSince };
-}
+// safe = nichts Ungesichertes · pending = frisch, wird gleich mitgenommen · stale = Sync eingerichtet,
+// hängt aber hinterher · local = gar kein Sync, Daten nur hier. Regeln im Kern (`impala_drive::status`).
+const backupView = (hasChannel, unsafeSince) => CORE.backupView(hasChannel, unsafeSince ?? undefined, Date.now());
 
 const LS = typeof localStorage !== "undefined" ? localStorage : { getItem: () => null, setItem() {}, removeItem() {} };
-let current = { level: "safe", since: null };
+let current = backupView(false, null);
 let refreshing = null;
 
 function channels() {
@@ -52,7 +45,7 @@ async function firstUnsafeAt(protectedSeq) {
 async function compute() {
 	if (!DB.isOpen()) return current;
 	const ch = channels();
-	const next = backupView({ hasChannel: ch.cfActive || ch.driveActive, unsafeSince: await firstUnsafeAt(ch.protectedSeq) });
+	const next = backupView(ch.cfActive || ch.driveActive, await firstUnsafeAt(ch.protectedSeq));
 	next.cloudflare = ch.cfActive;
 	next.drive = ch.driveActive;
 	const changed = next.level !== current.level || next.since !== current.since || next.drive !== current.drive || next.cloudflare !== current.cloudflare;
@@ -83,8 +76,8 @@ export const BACKUP = {
 	view: () => current,
 	refresh,
 	// Hinweis auf der Startseite nur bei echtem Handlungsbedarf und nicht direkt nach „Später“
-	homeHint: () => ((current.level === "stale" || current.level === "local") && !snoozed() ? current : null),
-	snooze: () => { LS.setItem(SNOOZE_KEY, String(Date.now() + (SNOOZE_MS[current.level] || SNOOZE_MS.stale))); window.dispatchEvent(new CustomEvent("impala67:backup-status", { detail: current })); },
+	homeHint: () => (current.needsHint && !snoozed() ? current : null),
+	snooze: () => { LS.setItem(SNOOZE_KEY, String(Date.now() + current.snoozeMs)); window.dispatchEvent(new CustomEvent("impala67:backup-status", { detail: current })); },
 	// Ein bewusster Klick: Cloudflare sofort abgleichen, Drive bei Bedarf neu anmelden (Popup erlaubt).
 	async backupNow() {
 		const ch = channels();

@@ -13386,6 +13386,84 @@ public func FfiConverterTypeDeckRowRecord_lower(_ value: DeckRowRecord) -> RustB
 }
 
 
+public struct DriveAccountView {
+    public var tone: DriveTone
+    public var title: String
+    public var detail: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(tone: DriveTone, title: String, detail: String) {
+        self.tone = tone
+        self.title = title
+        self.detail = detail
+    }
+}
+
+#if compiler(>=6)
+extension DriveAccountView: Sendable {}
+#endif
+
+
+extension DriveAccountView: Equatable, Hashable {
+    public static func ==(lhs: DriveAccountView, rhs: DriveAccountView) -> Bool {
+        if lhs.tone != rhs.tone {
+            return false
+        }
+        if lhs.title != rhs.title {
+            return false
+        }
+        if lhs.detail != rhs.detail {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(tone)
+        hasher.combine(title)
+        hasher.combine(detail)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDriveAccountView: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DriveAccountView {
+        return
+            try DriveAccountView(
+                tone: FfiConverterTypeDriveTone.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                detail: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DriveAccountView, into buf: inout [UInt8]) {
+        FfiConverterTypeDriveTone.write(value.tone, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.detail, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDriveAccountView_lift(_ buf: RustBuffer) throws -> DriveAccountView {
+    return try FfiConverterTypeDriveAccountView.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDriveAccountView_lower(_ value: DriveAccountView) -> RustBuffer {
+    return FfiConverterTypeDriveAccountView.lower(value)
+}
+
+
 public struct DriveActionView {
     public var action: DriveButton
     public var label: String
@@ -25061,6 +25139,162 @@ public func FfiConverterTypeSyncStatus_lower(_ value: SyncStatus) -> RustBuffer 
 }
 
 
+public struct SyncUiButton {
+    public var action: SyncUiAction
+    public var label: String
+    public var enabled: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(action: SyncUiAction, label: String, enabled: Bool) {
+        self.action = action
+        self.label = label
+        self.enabled = enabled
+    }
+}
+
+#if compiler(>=6)
+extension SyncUiButton: Sendable {}
+#endif
+
+
+extension SyncUiButton: Equatable, Hashable {
+    public static func ==(lhs: SyncUiButton, rhs: SyncUiButton) -> Bool {
+        if lhs.action != rhs.action {
+            return false
+        }
+        if lhs.label != rhs.label {
+            return false
+        }
+        if lhs.enabled != rhs.enabled {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(action)
+        hasher.combine(label)
+        hasher.combine(enabled)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSyncUiButton: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SyncUiButton {
+        return
+            try SyncUiButton(
+                action: FfiConverterTypeSyncUiAction.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf), 
+                enabled: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SyncUiButton, into buf: inout [UInt8]) {
+        FfiConverterTypeSyncUiAction.write(value.action, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterBool.write(value.enabled, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiButton_lift(_ buf: RustBuffer) throws -> SyncUiButton {
+    return try FfiConverterTypeSyncUiButton.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiButton_lower(_ value: SyncUiButton) -> RustBuffer {
+    return FfiConverterTypeSyncUiButton.lower(value)
+}
+
+
+public struct SyncUiView {
+    public var state: SyncUiState
+    public var label: String
+    public var detail: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(state: SyncUiState, label: String, detail: String) {
+        self.state = state
+        self.label = label
+        self.detail = detail
+    }
+}
+
+#if compiler(>=6)
+extension SyncUiView: Sendable {}
+#endif
+
+
+extension SyncUiView: Equatable, Hashable {
+    public static func ==(lhs: SyncUiView, rhs: SyncUiView) -> Bool {
+        if lhs.state != rhs.state {
+            return false
+        }
+        if lhs.label != rhs.label {
+            return false
+        }
+        if lhs.detail != rhs.detail {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(state)
+        hasher.combine(label)
+        hasher.combine(detail)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSyncUiView: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SyncUiView {
+        return
+            try SyncUiView(
+                state: FfiConverterTypeSyncUiState.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf), 
+                detail: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SyncUiView, into buf: inout [UInt8]) {
+        FfiConverterTypeSyncUiState.write(value.state, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterString.write(value.detail, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiView_lift(_ buf: RustBuffer) throws -> SyncUiView {
+    return try FfiConverterTypeSyncUiView.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiView_lower(_ value: SyncUiView) -> RustBuffer {
+    return FfiConverterTypeSyncUiView.lower(value)
+}
+
+
 public struct TimeSegment {
     public var startedAt: String
     public var endedAt: String
@@ -27183,6 +27417,83 @@ public func FfiConverterTypeDriveTimerStep_lower(_ value: DriveTimerStep) -> Rus
 
 
 extension DriveTimerStep: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum DriveTone {
+    
+    case ok
+    case warn
+    case idle
+}
+
+
+#if compiler(>=6)
+extension DriveTone: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDriveTone: FfiConverterRustBuffer {
+    typealias SwiftType = DriveTone
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DriveTone {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .ok
+        
+        case 2: return .warn
+        
+        case 3: return .idle
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: DriveTone, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .ok:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .warn:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .idle:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDriveTone_lift(_ buf: RustBuffer) throws -> DriveTone {
+    return try FfiConverterTypeDriveTone.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDriveTone_lower(_ value: DriveTone) -> RustBuffer {
+    return FfiConverterTypeDriveTone.lower(value)
+}
+
+
+extension DriveTone: Equatable, Hashable {}
 
 
 
@@ -30025,6 +30336,358 @@ extension SyncFailure: Foundation.LocalizedError {
         String(reflecting: self)
     }
 }
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum SyncUiAction {
+    
+    /**
+     * Verbindungsdaten fehlen.
+     */
+    case setup
+    case connect
+    case sync
+}
+
+
+#if compiler(>=6)
+extension SyncUiAction: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSyncUiAction: FfiConverterRustBuffer {
+    typealias SwiftType = SyncUiAction
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SyncUiAction {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .setup
+        
+        case 2: return .connect
+        
+        case 3: return .sync
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: SyncUiAction, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .setup:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .connect:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .sync:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiAction_lift(_ buf: RustBuffer) throws -> SyncUiAction {
+    return try FfiConverterTypeSyncUiAction.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiAction_lower(_ value: SyncUiAction) -> RustBuffer {
+    return FfiConverterTypeSyncUiAction.lower(value)
+}
+
+
+extension SyncUiAction: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Was der Live-Sync gerade tut.
+ */
+
+public enum SyncUiPhase {
+    
+    /**
+     * Noch keine Verbindungsdaten.
+     */
+    case notConfigured
+    /**
+     * Von Hand getrennt.
+     */
+    case disconnected
+    case connecting
+    /**
+     * Das Gerät hat kein Netz.
+     */
+    case offline
+    case syncing
+    /**
+     * Durchgang gescheitert, der nächste Versuch läuft nach `delay_ms`.
+     */
+    case retrying(delayMs: UInt64
+    )
+    /**
+     * Durchgang fertig; `live`: Der WebSocket ist angemeldet.
+     */
+    case synced(live: Bool, conflicts: UInt64
+    )
+    /**
+     * WebSocket angemeldet, ohne neuen Durchgang.
+     */
+    case live
+    /**
+     * `unreachable`: keine Antwort vom Server; `quota`: Cloud-Speicher voll.
+     */
+    case failed(reason: String, unreachable: Bool, quota: Bool
+    )
+    /**
+     * Schlüssel oder Server beim Einrichten abgelehnt.
+     */
+    case setupFailed(reason: String
+    )
+    /**
+     * Der Server weist den WebSocket ab.
+     */
+    case rejected(reason: String
+    )
+}
+
+
+#if compiler(>=6)
+extension SyncUiPhase: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSyncUiPhase: FfiConverterRustBuffer {
+    typealias SwiftType = SyncUiPhase
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SyncUiPhase {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .notConfigured
+        
+        case 2: return .disconnected
+        
+        case 3: return .connecting
+        
+        case 4: return .offline
+        
+        case 5: return .syncing
+        
+        case 6: return .retrying(delayMs: try FfiConverterUInt64.read(from: &buf)
+        )
+        
+        case 7: return .synced(live: try FfiConverterBool.read(from: &buf), conflicts: try FfiConverterUInt64.read(from: &buf)
+        )
+        
+        case 8: return .live
+        
+        case 9: return .failed(reason: try FfiConverterString.read(from: &buf), unreachable: try FfiConverterBool.read(from: &buf), quota: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 10: return .setupFailed(reason: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 11: return .rejected(reason: try FfiConverterString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: SyncUiPhase, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .notConfigured:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .disconnected:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .connecting:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .offline:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .syncing:
+            writeInt(&buf, Int32(5))
+        
+        
+        case let .retrying(delayMs):
+            writeInt(&buf, Int32(6))
+            FfiConverterUInt64.write(delayMs, into: &buf)
+            
+        
+        case let .synced(live,conflicts):
+            writeInt(&buf, Int32(7))
+            FfiConverterBool.write(live, into: &buf)
+            FfiConverterUInt64.write(conflicts, into: &buf)
+            
+        
+        case .live:
+            writeInt(&buf, Int32(8))
+        
+        
+        case let .failed(reason,unreachable,quota):
+            writeInt(&buf, Int32(9))
+            FfiConverterString.write(reason, into: &buf)
+            FfiConverterBool.write(unreachable, into: &buf)
+            FfiConverterBool.write(quota, into: &buf)
+            
+        
+        case let .setupFailed(reason):
+            writeInt(&buf, Int32(10))
+            FfiConverterString.write(reason, into: &buf)
+            
+        
+        case let .rejected(reason):
+            writeInt(&buf, Int32(11))
+            FfiConverterString.write(reason, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiPhase_lift(_ buf: RustBuffer) throws -> SyncUiPhase {
+    return try FfiConverterTypeSyncUiPhase.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiPhase_lower(_ value: SyncUiPhase) -> RustBuffer {
+    return FfiConverterTypeSyncUiPhase.lower(value)
+}
+
+
+extension SyncUiPhase: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum SyncUiState {
+    
+    case disconnected
+    case connecting
+    case connected
+    case syncing
+    case error
+}
+
+
+#if compiler(>=6)
+extension SyncUiState: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSyncUiState: FfiConverterRustBuffer {
+    typealias SwiftType = SyncUiState
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SyncUiState {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .disconnected
+        
+        case 2: return .connecting
+        
+        case 3: return .connected
+        
+        case 4: return .syncing
+        
+        case 5: return .error
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: SyncUiState, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .disconnected:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .connecting:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .connected:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .syncing:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .error:
+            writeInt(&buf, Int32(5))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiState_lift(_ buf: RustBuffer) throws -> SyncUiState {
+    return try FfiConverterTypeSyncUiState.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiState_lower(_ value: SyncUiState) -> RustBuffer {
+    return FfiConverterTypeSyncUiState.lower(value)
+}
+
+
+extension SyncUiState: Equatable, Hashable {}
+
+
 
 
 
@@ -34017,6 +34680,20 @@ public func downloadLocalEmbeddingModel(modelDir: String, listener: DownloadList
 }
 }
 /**
+ * Drive-Block der Einstellungen; `last_ok`: fertig formatierter Zeitpunkt der letzten Sicherung, sonst leer.
+ */
+public func driveAccountView(hasClient: Bool, connected: Bool, needsLogin: Bool, email: String, lastOk: String) -> DriveAccountView  {
+    return try!  FfiConverterTypeDriveAccountView_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_drive_account_view(
+        FfiConverterBool.lower(hasClient),
+        FfiConverterBool.lower(connected),
+        FfiConverterBool.lower(needsLogin),
+        FfiConverterString.lower(email),
+        FfiConverterString.lower(lastOk),$0
+    )
+})
+}
+/**
  * Hauptknopf der Drive-Einstellungen.
  */
 public func driveActionState(hasClient: Bool, connected: Bool, needsLogin: Bool) -> DriveActionView  {
@@ -35060,6 +35737,27 @@ public func syncRetryDelayMs(attempt: UInt32) -> UInt64  {
 })
 }
 /**
+ * Hauptknopf der Sync-Einstellungen; `configured`: Server und Schlüssel sind eingetragen.
+ */
+public func syncUiButton(state: SyncUiState, configured: Bool) -> SyncUiButton  {
+    return try!  FfiConverterTypeSyncUiButton_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_sync_ui_button(
+        FfiConverterTypeSyncUiState_lower(state),
+        FfiConverterBool.lower(configured),$0
+    )
+})
+}
+/**
+ * Punkt, Zeile und Beschreibung zum Stand des Live-Syncs.
+ */
+public func syncUiView(phase: SyncUiPhase) -> SyncUiView  {
+    return try!  FfiConverterTypeSyncUiView_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_sync_ui_view(
+        FfiConverterTypeSyncUiPhase_lower(phase),$0
+    )
+})
+}
+/**
  * Klartext zu einem Werkzeugnamen („Seite gelesen“).
  */
 public func toolLabel(name: String) -> String  {
@@ -35192,6 +35890,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_download_local_embedding_model() != 22098) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_drive_account_view() != 13434) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_drive_action_state() != 56501) {
@@ -35480,6 +36181,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_sync_retry_delay_ms() != 52390) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_sync_ui_button() != 9237) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_sync_ui_view() != 17217) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_tool_label() != 19411) {

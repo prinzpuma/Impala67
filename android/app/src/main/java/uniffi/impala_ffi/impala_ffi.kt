@@ -1880,6 +1880,12 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1950,6 +1956,8 @@ fun uniffi_impala_ffi_checksum_func_default_subject(
 fun uniffi_impala_ffi_checksum_func_display_page_title(
 ): Short
 fun uniffi_impala_ffi_checksum_func_download_local_embedding_model(
+): Short
+fun uniffi_impala_ffi_checksum_func_drive_account_view(
 ): Short
 fun uniffi_impala_ffi_checksum_func_drive_action_state(
 ): Short
@@ -2142,6 +2150,10 @@ fun uniffi_impala_ffi_checksum_func_sync_pairing_link(
 fun uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms(
 ): Short
 fun uniffi_impala_ffi_checksum_func_sync_retry_delay_ms(
+): Short
+fun uniffi_impala_ffi_checksum_func_sync_ui_button(
+): Short
+fun uniffi_impala_ffi_checksum_func_sync_ui_view(
 ): Short
 fun uniffi_impala_ffi_checksum_func_tool_label(
 ): Short
@@ -3566,6 +3578,8 @@ fun uniffi_impala_ffi_fn_func_display_page_title(`title`: RustBuffer.ByValue,uni
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_download_local_embedding_model(`modelDir`: RustBuffer.ByValue,`listener`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+fun uniffi_impala_ffi_fn_func_drive_account_view(`hasClient`: Byte,`connected`: Byte,`needsLogin`: Byte,`email`: RustBuffer.ByValue,`lastOk`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_drive_action_state(`hasClient`: Byte,`connected`: Byte,`needsLogin`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_drive_auth_state(`tokenValid`: Byte,`sessionKnown`: Byte,uniffi_out_err: UniffiRustCallStatus, 
@@ -3758,6 +3772,10 @@ fun uniffi_impala_ffi_fn_func_sync_reconnect_delay_ms(`attempt`: Int,uniffi_out_
 ): Long
 fun uniffi_impala_ffi_fn_func_sync_retry_delay_ms(`attempt`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
+fun uniffi_impala_ffi_fn_func_sync_ui_button(`state`: RustBuffer.ByValue,`configured`: Byte,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_sync_ui_view(`phase`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_tool_label(`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_wrap_cloze(`text`: RustBuffer.ByValue,`selectionStart`: Int,`selectionEnd`: Int,uniffi_out_err: UniffiRustCallStatus, 
@@ -3974,6 +3992,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_download_local_embedding_model() != 22098.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_drive_account_view() != 13434.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_drive_action_state() != 56501.toShort()) {
@@ -4262,6 +4283,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_sync_retry_delay_ms() != 52390.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_sync_ui_button() != 9237.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_sync_ui_view() != 17217.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_func_tool_label() != 19411.toShort()) {
@@ -18753,6 +18780,42 @@ public object FfiConverterTypeDeckRowRecord: FfiConverterRustBuffer<DeckRowRecor
 
 
 
+data class DriveAccountView (
+    var `tone`: DriveTone, 
+    var `title`: kotlin.String, 
+    var `detail`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDriveAccountView: FfiConverterRustBuffer<DriveAccountView> {
+    override fun read(buf: ByteBuffer): DriveAccountView {
+        return DriveAccountView(
+            FfiConverterTypeDriveTone.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: DriveAccountView) = (
+            FfiConverterTypeDriveTone.allocationSize(value.`tone`) +
+            FfiConverterString.allocationSize(value.`title`) +
+            FfiConverterString.allocationSize(value.`detail`)
+    )
+
+    override fun write(value: DriveAccountView, buf: ByteBuffer) {
+            FfiConverterTypeDriveTone.write(value.`tone`, buf)
+            FfiConverterString.write(value.`title`, buf)
+            FfiConverterString.write(value.`detail`, buf)
+    }
+}
+
+
+
 data class DriveActionView (
     var `action`: DriveButton, 
     var `label`: kotlin.String
@@ -24324,6 +24387,78 @@ public object FfiConverterTypeSyncStatus: FfiConverterRustBuffer<SyncStatus> {
 
 
 
+data class SyncUiButton (
+    var `action`: SyncUiAction, 
+    var `label`: kotlin.String, 
+    var `enabled`: kotlin.Boolean
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSyncUiButton: FfiConverterRustBuffer<SyncUiButton> {
+    override fun read(buf: ByteBuffer): SyncUiButton {
+        return SyncUiButton(
+            FfiConverterTypeSyncUiAction.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterBoolean.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SyncUiButton) = (
+            FfiConverterTypeSyncUiAction.allocationSize(value.`action`) +
+            FfiConverterString.allocationSize(value.`label`) +
+            FfiConverterBoolean.allocationSize(value.`enabled`)
+    )
+
+    override fun write(value: SyncUiButton, buf: ByteBuffer) {
+            FfiConverterTypeSyncUiAction.write(value.`action`, buf)
+            FfiConverterString.write(value.`label`, buf)
+            FfiConverterBoolean.write(value.`enabled`, buf)
+    }
+}
+
+
+
+data class SyncUiView (
+    var `state`: SyncUiState, 
+    var `label`: kotlin.String, 
+    var `detail`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSyncUiView: FfiConverterRustBuffer<SyncUiView> {
+    override fun read(buf: ByteBuffer): SyncUiView {
+        return SyncUiView(
+            FfiConverterTypeSyncUiState.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SyncUiView) = (
+            FfiConverterTypeSyncUiState.allocationSize(value.`state`) +
+            FfiConverterString.allocationSize(value.`label`) +
+            FfiConverterString.allocationSize(value.`detail`)
+    )
+
+    override fun write(value: SyncUiView, buf: ByteBuffer) {
+            FfiConverterTypeSyncUiState.write(value.`state`, buf)
+            FfiConverterString.write(value.`label`, buf)
+            FfiConverterString.write(value.`detail`, buf)
+    }
+}
+
+
+
 data class TimeSegment (
     var `startedAt`: kotlin.String, 
     var `endedAt`: kotlin.String
@@ -25698,6 +25833,37 @@ public object FfiConverterTypeDriveTimerStep : FfiConverterRustBuffer<DriveTimer
                 Unit
             }
         }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+
+enum class DriveTone {
+    
+    OK,
+    WARN,
+    IDLE;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeDriveTone: FfiConverterRustBuffer<DriveTone> {
+    override fun read(buf: ByteBuffer) = try {
+        DriveTone.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: DriveTone) = 4UL
+
+    override fun write(value: DriveTone, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
     }
 }
 
@@ -28485,6 +28651,329 @@ public object FfiConverterTypeSyncFailure : FfiConverterRustBuffer<SyncFailure> 
     }
 
 }
+
+
+
+
+enum class SyncUiAction {
+    
+    /**
+     * Verbindungsdaten fehlen.
+     */
+    SETUP,
+    CONNECT,
+    SYNC;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSyncUiAction: FfiConverterRustBuffer<SyncUiAction> {
+    override fun read(buf: ByteBuffer) = try {
+        SyncUiAction.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: SyncUiAction) = 4UL
+
+    override fun write(value: SyncUiAction, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
+
+
+
+/**
+ * Was der Live-Sync gerade tut.
+ */
+sealed class SyncUiPhase {
+    
+    /**
+     * Noch keine Verbindungsdaten.
+     */
+    object NotConfigured : SyncUiPhase()
+    
+    
+    /**
+     * Von Hand getrennt.
+     */
+    object Disconnected : SyncUiPhase()
+    
+    
+    object Connecting : SyncUiPhase()
+    
+    
+    /**
+     * Das Gerät hat kein Netz.
+     */
+    object Offline : SyncUiPhase()
+    
+    
+    object Syncing : SyncUiPhase()
+    
+    
+    /**
+     * Durchgang gescheitert, der nächste Versuch läuft nach `delay_ms`.
+     */
+    data class Retrying(
+        val `delayMs`: kotlin.ULong) : SyncUiPhase() {
+        companion object
+    }
+    
+    /**
+     * Durchgang fertig; `live`: Der WebSocket ist angemeldet.
+     */
+    data class Synced(
+        val `live`: kotlin.Boolean, 
+        val `conflicts`: kotlin.ULong) : SyncUiPhase() {
+        companion object
+    }
+    
+    /**
+     * WebSocket angemeldet, ohne neuen Durchgang.
+     */
+    object Live : SyncUiPhase()
+    
+    
+    /**
+     * `unreachable`: keine Antwort vom Server; `quota`: Cloud-Speicher voll.
+     */
+    data class Failed(
+        val `reason`: kotlin.String, 
+        val `unreachable`: kotlin.Boolean, 
+        val `quota`: kotlin.Boolean) : SyncUiPhase() {
+        companion object
+    }
+    
+    /**
+     * Schlüssel oder Server beim Einrichten abgelehnt.
+     */
+    data class SetupFailed(
+        val `reason`: kotlin.String) : SyncUiPhase() {
+        companion object
+    }
+    
+    /**
+     * Der Server weist den WebSocket ab.
+     */
+    data class Rejected(
+        val `reason`: kotlin.String) : SyncUiPhase() {
+        companion object
+    }
+    
+
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSyncUiPhase : FfiConverterRustBuffer<SyncUiPhase>{
+    override fun read(buf: ByteBuffer): SyncUiPhase {
+        return when(buf.getInt()) {
+            1 -> SyncUiPhase.NotConfigured
+            2 -> SyncUiPhase.Disconnected
+            3 -> SyncUiPhase.Connecting
+            4 -> SyncUiPhase.Offline
+            5 -> SyncUiPhase.Syncing
+            6 -> SyncUiPhase.Retrying(
+                FfiConverterULong.read(buf),
+                )
+            7 -> SyncUiPhase.Synced(
+                FfiConverterBoolean.read(buf),
+                FfiConverterULong.read(buf),
+                )
+            8 -> SyncUiPhase.Live
+            9 -> SyncUiPhase.Failed(
+                FfiConverterString.read(buf),
+                FfiConverterBoolean.read(buf),
+                FfiConverterBoolean.read(buf),
+                )
+            10 -> SyncUiPhase.SetupFailed(
+                FfiConverterString.read(buf),
+                )
+            11 -> SyncUiPhase.Rejected(
+                FfiConverterString.read(buf),
+                )
+            else -> throw RuntimeException("invalid enum value, something is very wrong!!")
+        }
+    }
+
+    override fun allocationSize(value: SyncUiPhase) = when(value) {
+        is SyncUiPhase.NotConfigured -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is SyncUiPhase.Disconnected -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is SyncUiPhase.Connecting -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is SyncUiPhase.Offline -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is SyncUiPhase.Syncing -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is SyncUiPhase.Retrying -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterULong.allocationSize(value.`delayMs`)
+            )
+        }
+        is SyncUiPhase.Synced -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterBoolean.allocationSize(value.`live`)
+                + FfiConverterULong.allocationSize(value.`conflicts`)
+            )
+        }
+        is SyncUiPhase.Live -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+            )
+        }
+        is SyncUiPhase.Failed -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`reason`)
+                + FfiConverterBoolean.allocationSize(value.`unreachable`)
+                + FfiConverterBoolean.allocationSize(value.`quota`)
+            )
+        }
+        is SyncUiPhase.SetupFailed -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`reason`)
+            )
+        }
+        is SyncUiPhase.Rejected -> {
+            // Add the size for the Int that specifies the variant plus the size needed for all fields
+            (
+                4UL
+                + FfiConverterString.allocationSize(value.`reason`)
+            )
+        }
+    }
+
+    override fun write(value: SyncUiPhase, buf: ByteBuffer) {
+        when(value) {
+            is SyncUiPhase.NotConfigured -> {
+                buf.putInt(1)
+                Unit
+            }
+            is SyncUiPhase.Disconnected -> {
+                buf.putInt(2)
+                Unit
+            }
+            is SyncUiPhase.Connecting -> {
+                buf.putInt(3)
+                Unit
+            }
+            is SyncUiPhase.Offline -> {
+                buf.putInt(4)
+                Unit
+            }
+            is SyncUiPhase.Syncing -> {
+                buf.putInt(5)
+                Unit
+            }
+            is SyncUiPhase.Retrying -> {
+                buf.putInt(6)
+                FfiConverterULong.write(value.`delayMs`, buf)
+                Unit
+            }
+            is SyncUiPhase.Synced -> {
+                buf.putInt(7)
+                FfiConverterBoolean.write(value.`live`, buf)
+                FfiConverterULong.write(value.`conflicts`, buf)
+                Unit
+            }
+            is SyncUiPhase.Live -> {
+                buf.putInt(8)
+                Unit
+            }
+            is SyncUiPhase.Failed -> {
+                buf.putInt(9)
+                FfiConverterString.write(value.`reason`, buf)
+                FfiConverterBoolean.write(value.`unreachable`, buf)
+                FfiConverterBoolean.write(value.`quota`, buf)
+                Unit
+            }
+            is SyncUiPhase.SetupFailed -> {
+                buf.putInt(10)
+                FfiConverterString.write(value.`reason`, buf)
+                Unit
+            }
+            is SyncUiPhase.Rejected -> {
+                buf.putInt(11)
+                FfiConverterString.write(value.`reason`, buf)
+                Unit
+            }
+        }.let { /* this makes the `when` an expression, which ensures it is exhaustive */ }
+    }
+}
+
+
+
+
+
+
+enum class SyncUiState {
+    
+    DISCONNECTED,
+    CONNECTING,
+    CONNECTED,
+    SYNCING,
+    ERROR;
+    companion object
+}
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSyncUiState: FfiConverterRustBuffer<SyncUiState> {
+    override fun read(buf: ByteBuffer) = try {
+        SyncUiState.values()[buf.getInt() - 1]
+    } catch (e: IndexOutOfBoundsException) {
+        throw RuntimeException("invalid enum value, something is very wrong!!", e)
+    }
+
+    override fun allocationSize(value: SyncUiState) = 4UL
+
+    override fun write(value: SyncUiState, buf: ByteBuffer) {
+        buf.putInt(value.ordinal + 1)
+    }
+}
+
+
 
 
 
@@ -33300,6 +33789,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Drive-Block der Einstellungen; `last_ok`: fertig formatierter Zeitpunkt der letzten Sicherung, sonst leer.
+         */ fun `driveAccountView`(`hasClient`: kotlin.Boolean, `connected`: kotlin.Boolean, `needsLogin`: kotlin.Boolean, `email`: kotlin.String, `lastOk`: kotlin.String): DriveAccountView {
+            return FfiConverterTypeDriveAccountView.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_drive_account_view(
+        FfiConverterBoolean.lower(`hasClient`),FfiConverterBoolean.lower(`connected`),FfiConverterBoolean.lower(`needsLogin`),FfiConverterString.lower(`email`),FfiConverterString.lower(`lastOk`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Hauptknopf der Drive-Einstellungen.
          */ fun `driveActionState`(`hasClient`: kotlin.Boolean, `connected`: kotlin.Boolean, `needsLogin`: kotlin.Boolean): DriveActionView {
             return FfiConverterTypeDriveActionView.lift(
@@ -34412,6 +34913,30 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_sync_retry_delay_ms(
         FfiConverterUInt.lower(`attempt`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Hauptknopf der Sync-Einstellungen; `configured`: Server und Schlüssel sind eingetragen.
+         */ fun `syncUiButton`(`state`: SyncUiState, `configured`: kotlin.Boolean): SyncUiButton {
+            return FfiConverterTypeSyncUiButton.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_sync_ui_button(
+        FfiConverterTypeSyncUiState.lower(`state`),FfiConverterBoolean.lower(`configured`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Punkt, Zeile und Beschreibung zum Stand des Live-Syncs.
+         */ fun `syncUiView`(`phase`: SyncUiPhase): SyncUiView {
+            return FfiConverterTypeSyncUiView.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_sync_ui_view(
+        FfiConverterTypeSyncUiPhase.lower(`phase`),_status)
 }
     )
     }
