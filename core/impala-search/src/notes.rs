@@ -149,14 +149,16 @@ impl NoteIndex {
         }
     }
 
-    /// Offene Seiten in den Tippfehler-Index aufnehmen.
-    fn index_words(&mut self) {
-        for id in std::mem::take(&mut self.fuzzy_open) {
+    /// Höchstens `limit` offene Seiten in den Tippfehler-Index aufnehmen; `true`: keine mehr offen.
+    pub fn index_words(&mut self, limit: usize) -> bool {
+        let now = limit.min(self.fuzzy_open.len());
+        for id in self.fuzzy_open.drain(..now).collect::<Vec<_>>() {
             if let Some(e) = self.slot_of.get(&id).and_then(|&s| self.entries[s].as_mut()) {
                 e.words_open = false;
                 self.fuzzy.set_page(&id, &e.raw);
             }
         }
+        self.fuzzy_open.is_empty()
     }
 
     pub fn search(&mut self, query: &str, include_archived: bool) -> Vec<NoteHit> {
@@ -166,7 +168,7 @@ impl NoteIndex {
         }
         let long_enough = utf16_len(js_trim(&q)) >= 3;
         if long_enough {
-            self.index_words();
+            self.index_words(usize::MAX);
         }
         let pool: Vec<&Entry> =
             self.entries.iter().flatten().filter(|e| include_archived || !e.doc.in_archive).collect();

@@ -13,6 +13,9 @@ export const RAG = (() => {
 	const queue = new Set();
 	let timer = null;
 	const EMBEDDING_BATCH_SIZE = 4;
+	// Stand einer Seite im Index, wie `Page::index_stamp` im Kern: Nachgetragener Handschrift-Text ist keine
+	// Bearbeitung (pg.updated bleibt), gehört aber in den Index.
+	const indexStamp = (pg) => (pg.ocrAt ? pg.updated + "|" + pg.ocrAt : pg.updated);
 	const yieldToBrowser = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 	const enabled = () => !!S.settings.embedModel;
@@ -100,13 +103,13 @@ export const RAG = (() => {
 		const pg = S.pages[pageId];
 		// Gelöschte (Papierkorb-)Seiten aus dem Index entfernen statt sie zu indexieren
 		if (!pg || pg.trashed) { await dropIndex(pageId); return; }
-		const pageUpdated = pg.updated;
+		const pageUpdated = indexStamp(pg);
 		const assertCurrent = () => {
 			if (!sameEmbeddingIdentity(identity, embeddingIdentity())) {
 				throw new Error("Embedding-Konfiguration wurde während der Indexierung geändert.");
 			}
 			const current = S.pages[pageId];
-			if (!current || current.trashed || current.updated !== pageUpdated) {
+			if (!current || current.trashed || indexStamp(current) !== pageUpdated) {
 				throw Object.assign(new Error("Seite wurde während der Indexierung geändert."), { pageChanged: true });
 			}
 		};
@@ -232,7 +235,7 @@ export const RAG = (() => {
 		for (const pg of Object.values(S.pages)) {
 			if (pg.trashed) continue;
 			const v = vecs[pg.id];
-			if (!v || v.updated !== pg.updated || v.model !== model || v.providerId !== providerId) queuePage(pg.id);
+			if (!v || v.updated !== indexStamp(pg) || v.model !== model || v.providerId !== providerId) queuePage(pg.id);
 		}
 	}
 

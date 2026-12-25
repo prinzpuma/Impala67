@@ -108,11 +108,9 @@ fn source_of(core: &Shared, id: &str) -> Option<(String, String)> {
     Some((text, stamp_of(&view.model, id)))
 }
 
-/// Stand einer Seite für die Veraltet-Prüfung: bei Heften der Zeitpunkt des letzten Heft-Events.
+/// Stand einer Seite für die Veraltet-Prüfung.
 fn stamp_of(model: &ModelView, id: &str) -> String {
-    let Some(pg) = model.state().pages.get(id) else { return String::new() };
-    let heft = if pg.is_heft() { model.heft_updated(id) } else { None };
-    heft.unwrap_or_else(|| pg.updated()).to_owned()
+    model.state().pages.get(id).map(|p| p.index_stamp()).unwrap_or_default()
 }
 
 fn record_of(v: Value) -> Option<VecRecord> {

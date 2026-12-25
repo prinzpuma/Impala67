@@ -256,7 +256,7 @@ impl Model {
         if js::lt(&self.loaded_time, &ev.t) {
             self.loaded_time.clone_from(&ev.t);
         }
-        let t = is_heft_content_event(&ev).then(|| ev.t.clone());
+        let t = matches!(ev.kind.as_str(), "heftOps" | "heftSnap").then(|| ev.t.clone());
         let live = (!loading).then_some(Live { current_chat_id: self.current_chat_id.as_deref() });
         let fx = self.state.apply_owned(ev, live);
         if let Some((hash, len)) = &fx.blob {
@@ -506,9 +506,7 @@ impl Model {
         if !page_id.is_empty() && !ops.is_empty() {
             // Wie der Reducer: Sonst stünde im Checkpoint der alte Zeitpunkt, und das Heft rutschte
             // nach dem nächsten Start aus „Zuletzt bearbeitet“.
-            if let Some(pg) = self.state.pages.get_mut(page_id) {
-                pg.set("updated", Value::from(now));
-            }
+            self.state.note_heft_change(page_id, &ops, now);
             let changed = self.state.hefte.apply(impala_heft::HeftEvent::Ops { page_id: page_id.to_owned(), ops });
             if changed {
                 if let Some(cur) = self.heft_updated.get_mut(page_id) {
@@ -799,20 +797,15 @@ impl Model {
         Ok(true)
     }
 
-    /// Effektiver Änderungszeitpunkt einer Seite: bei Heften das Maximum aus Seiten-`updated` und `heft_updated`.
-    pub fn page_updated<'a>(&'a self, page: &'a Page) -> &'a str {
-        crate::view::page_updated(&self.heft_updated, page)
-    }
-
     /// „Zuletzt bearbeitet“, siehe [`ModelView::recent_pages`].
     pub fn recent_pages(&self, limit: usize, keep: impl Fn(&Page) -> bool) -> Vec<&Page> {
-        crate::view::recent_pages(&self.state, &self.heft_updated, limit, keep)
+        crate::view::recent_pages(&self.state, limit, keep)
     }
 
     /// Schnappschuss zum Lesen: kostet nur Zählerstände (der Zustand ist geteilt, siehe
     /// [`State`]) und bleibt unverändert, während das Modell weiterläuft.
     pub fn view(&self) -> ModelView {
-        ModelView::new(self.state.clone(), self.heft_updated.clone(), self.revision, self.replay_ordered)
+        ModelView::new(self.state.clone(), self.revision, self.replay_ordered)
     }
 
     /// Kennzahlen eines Hefts (`S.heftMeta[pageId]`).
@@ -893,27 +886,6 @@ fn take_str_or_empty(v: Option<Value>) -> String {
 fn take_order_times(v: Value) -> Option<OrderTimes> {
     let Value::Object(o) = v else { return None };
     Some(o.into_iter().map(|(k, v)| (k, take_str_or_empty(Some(v)))).collect())
-}
-
-/// `true`, wenn das Heft-Event eine echte Nutzeränderung enthält (nicht nur Hintergrund-OCR).
-fn is_heft_content_event(ev: &LogEvent) -> bool {
-    match ev.kind.as_str() {
-        "heftSnap" => true,
-        "heftOps" => {
-            let Some(ops) = ev.payload.get("ops").and_then(Value::as_array) else { return true };
-            ops.iter().any(|op| {
-                let kind = op.get("op").and_then(Value::as_str).unwrap_or("");
-                if kind == "ocr" {
-                    return false;
-                }
-                if kind == "pgb" && op.get("bg").and_then(|b| b.get("ocr")).and_then(Value::as_str).is_some() {
-                    return false;
-                }
-                true
-            })
-        }
-        _ => false,
-    }
 }
 
 /// `eventLogInfoOf` über das sortierte Log: Event mit der höchsten `seq` (bei Gleichstand das letzte).

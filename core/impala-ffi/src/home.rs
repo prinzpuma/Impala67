@@ -157,8 +157,7 @@ impl ImpalaCore {
             .recent_pages(limit as usize, |_| true)
             .into_iter()
             .map(|p| {
-                let mut page = summary(p);
-                page.updated = inner.model.page_updated(p).to_owned();
+                let page = summary(p);
                 let subject = subjects::known_page_subject(state, p.id()).unwrap_or_default();
                 let text = page.kind == PageKind::Note && page.pdf_id.is_none();
                 HomeSheet {

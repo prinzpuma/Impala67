@@ -128,6 +128,16 @@ impl State {
         self.apply_event(ev, Event::parse(&ev.kind, &ev.payload), Some(live))
     }
 
+    /// Zeitpunkt einer Heft-Änderung an der Seite vermerken, bevor `ops` angewandt werden. Nachgetragener
+    /// Text der Erkennung ist keine Bearbeitung: Er zählt getrennt (`ocrAt`), sonst rutschte jedes geöffnete
+    /// Heft in „Zuletzt bearbeitet“ nach oben. Der Bedeutungs-Index braucht ihn ([`Page::index_stamp`]).
+    pub(crate) fn note_heft_change(&mut self, page_id: &str, ops: &[impala_heft::HeftOp], t: &str) {
+        let recognized = impala_heft::is_recognition_only(ops, || self.hefte.get(page_id));
+        if let Some(pg) = self.pages.get_mut(page_id) {
+            pg.set(if recognized { "ocrAt" } else { "updated" }, s(t));
+        }
+    }
+
     /// Wendet ein schon gedeutetes Event an.
     pub fn apply_event(&mut self, ev: &LogEvent, event: Event, live: Option<Live>) -> Effects {
         let t = ev.t.as_str();
@@ -135,9 +145,8 @@ impl State {
         if let Event::Heft(Some(h)) = event {
             match &h {
                 HeftEvent::Ops { page_id, .. } | HeftEvent::Snap { page_id, .. } => {
-                    if let Some(pg) = self.pages.get_mut(page_id) {
-                        pg.set("updated", s(t));
-                    }
+                    let ops = if let HeftEvent::Ops { ops, .. } = &h { ops.as_slice() } else { &[] };
+                    self.note_heft_change(page_id, ops, t);
                     fx.heft_page = Some(page_id.clone());
                 }
                 HeftEvent::Blob { hash, data } => fx.blob = Some((hash.clone(), js::len16(data))),

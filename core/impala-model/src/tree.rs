@@ -121,6 +121,31 @@ impl DeckConf {
     }
 }
 
+/// Siehe [`State::archived_decks`].
+pub(crate) struct ArchivedDecks<'s> {
+    state: &'s State,
+    known: HashMap<&'s str, bool>,
+    /// Karten eines Stapels stehen meist hintereinander.
+    last: Option<(&'s str, bool)>,
+}
+
+impl<'s> ArchivedDecks<'s> {
+    pub(crate) fn has(&mut self, card: &'s Card) -> bool {
+        if card.is_archived() {
+            return true;
+        }
+        let deck = card.deck_name();
+        if let Some((name, archived)) = self.last
+            && name == deck
+        {
+            return archived;
+        }
+        let archived = *self.known.entry(deck).or_insert_with(|| self.state.is_deck_archived(deck));
+        self.last = Some((deck, archived));
+        archived
+    }
+}
+
 impl State {
     /// Eine Regel für Seiten-Zugehörigkeit und Zyklus-Schutz (`pageInTree`): liegt `page`
     /// (oder eine ihrer Elternseiten) bei `root`? Kaputte Ketten über 10 000 Stufen gelten als ja.
@@ -208,6 +233,11 @@ impl State {
 
     pub fn is_card_archived(&self, card: &Card) -> bool {
         card.is_archived() || self.is_deck_archived(card.deck_name())
+    }
+
+    /// [`Self::is_card_archived`] für viele Karten: Jeder Stapel wird nur einmal nachgeschlagen.
+    pub(crate) fn archived_decks(&self) -> ArchivedDecks<'_> {
+        ArchivedDecks { state: self, known: HashMap::new(), last: None }
     }
 
     /// Karten-IDs eines Stapel-Teilbaums; ohne `include_trashed` nur aktive.
