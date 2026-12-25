@@ -20,7 +20,7 @@ async function start() {
 	try { sim("terminate", "booted", PKG); } catch { /* lief nicht */ }
 	forget();
 	const began = Date.now();
-	pid = sim("launch", "booted", PKG, "-impala67DevBridgeURL", BRIDGE_URL, "-impala67PerformanceProfiler", "YES", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE").match(/\d+/)[0];
+	pid = sim("launch", "booted", PKG, "-impala67DevBridgeURL", BRIDGE_URL, "-impala67PerformanceProfiler", "YES", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE").match(/: (\d+)/)[1];
 	// Bis der Kern offen ist, antwortet die App mit einem Fehler.
 	for (let i = 0; ; i++) {
 		try { await call("impala_get_performance_trace", {}); break; } catch (e) { if (i > 300) throw e; await sleep(50); }
@@ -62,10 +62,22 @@ async function measure(name, act, settle = 3000) {
 const ui = (action, target) => call("impala_run_ui_action", { action, target });
 const opens = (name, id) => measure(name, () => ui("open_page", id));
 const scrolls = (name) => measure(name, async () => { for (let i = 0; i < 4; i++) { await ui("scroll_down"); await sleep(400); } }, 500);
+/** Einen Textblock antippen, bis ein Eingabefeld offen ist. */
+async function focusText() {
+	const { elements } = await call("impala_ui_tree", { limit: 800 });
+	const hits = elements.filter((e) => e.frame[0] > 350 && e.frame[1] > 150 && e.frame[1] < 700 && e.label.length > 30);
+	for (const e of hits.slice(0, 8)) {
+		await call("impala_tap", { index: e.index });
+		await sleep(700);
+		try { await call("impala_type", { text: "x" }); return; } catch { /* kein Textblock */ }
+	}
+	throw new Error(`Kein Textblock nimmt den Tipp an: ${hits.map((e) => `${e.traits} ${e.label.slice(0, 40)}`).join(" | ")}`);
+}
 const typing = async (name) => {
-	await call("impala_tap", { x: 700, y: 420 });
-	await sleep(1200);
+	await focusText();
 	await measure(name, async () => { for (const c of "messwert") { await call("impala_type", { text: c }); await sleep(150); } }, 1000);
+	// Neue Blöcke bis unter den Bildrand: Das Eingabefeld muss jedes Mal mitkommen.
+	await measure(name.replace("tippen", "20 Blöcke anfügen"), async () => { for (let i = 0; i < 20; i++) { await call("impala_type", { text: `Zeile ${i}`, submit: true }); await sleep(250); } }, 1000);
 };
 const views = [
 	["start", async () => { const all = []; for (let i = 0; i < 5; i++) all.push(await start()); console.log(`MESSWERT ${JSON.stringify({ name: "Start bis zur Antwort der App", ms: all })}`); }],
