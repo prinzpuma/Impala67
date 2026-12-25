@@ -202,8 +202,8 @@ impl AiAssistant {
 
 #[uniffi::export]
 impl AiAssistant {
-    /// `platform`: Rückfragen, Heftbilder, Zusatzwerkzeuge (ohne sie entfallen `ask_choice`,
-    /// `view_heft_page` und `calculate`, und löschende Änderungen gelten als abgelehnt).
+    /// `platform`: Rückfragen, Heftbilder, Arbeitsblätter (ohne sie entfallen `ask_choice`,
+    /// `view_heft_page` und `create_worksheet`, und löschende Änderungen gelten als abgelehnt).
     /// `search`: für die automatische Notizsuche und das Werkzeug „semantische Suche“.
     #[uniffi::constructor]
     pub fn new(

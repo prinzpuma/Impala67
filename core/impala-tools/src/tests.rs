@@ -124,7 +124,7 @@ fn ordnerfilter_pfade_und_duplikat_schutz() {
     .unwrap();
     let (r, _) = run_flat(&mut h, &c, "list_pages", &json!({ "query": "Blatt 5" })).unwrap();
     assert_eq!(r["pages"][0]["hasPdf"], true, "{r}");
-    assert_eq!(r["pages"][0]["pageCount"], 1, "{r}");
+    assert_eq!(r["pages"][0]["pageCount"], 2, "{r}");
     let (r, _) = run_flat(&mut h, &c, "read_pages", &json!({ "ids": [heft.1] })).unwrap();
     assert_eq!(r["pages"][0]["hasPdf"], true, "{r}");
     // Teil-Treffer in der Suche

@@ -309,14 +309,7 @@ typedef void (*UniffiCallbackInterfaceAiPlatformMethod1)(uint64_t, RustBuffer, u
 #endif
 #ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_AI_PLATFORM_METHOD2
 #define UNIFFI_FFIDEF_CALLBACK_INTERFACE_AI_PLATFORM_METHOD2
-typedef void (*UniffiCallbackInterfaceAiPlatformMethod2)(uint64_t, RustBuffer* _Nonnull, 
-        RustCallStatus *_Nonnull uniffiCallStatus
-    );
-
-#endif
-#ifndef UNIFFI_FFIDEF_CALLBACK_INTERFACE_AI_PLATFORM_METHOD3
-#define UNIFFI_FFIDEF_CALLBACK_INTERFACE_AI_PLATFORM_METHOD3
-typedef void (*UniffiCallbackInterfaceAiPlatformMethod3)(uint64_t, RustBuffer, RustBuffer, RustBuffer* _Nonnull, 
+typedef void (*UniffiCallbackInterfaceAiPlatformMethod2)(uint64_t, RustBuffer, RustBuffer* _Nonnull, 
         RustCallStatus *_Nonnull uniffiCallStatus
     );
 
@@ -430,8 +423,7 @@ typedef struct UniffiVTableCallbackInterfaceAiListener {
 typedef struct UniffiVTableCallbackInterfaceAiPlatform {
     UniffiCallbackInterfaceAiPlatformMethod0 _Nonnull ask;
     UniffiCallbackInterfaceAiPlatformMethod1 _Nonnull heftPageImage;
-    UniffiCallbackInterfaceAiPlatformMethod2 _Nonnull supportedTools;
-    UniffiCallbackInterfaceAiPlatformMethod3 _Nonnull runTool;
+    UniffiCallbackInterfaceAiPlatformMethod2 _Nonnull runPage;
     UniffiCallbackInterfaceFree _Nonnull uniffiFree;
 } UniffiVTableCallbackInterfaceAiPlatform;
 
@@ -635,14 +627,9 @@ RustBuffer uniffi_impala_ffi_fn_method_aiplatform_ask(void*_Nonnull ptr, RustBuf
 RustBuffer uniffi_impala_ffi_fn_method_aiplatform_heft_page_image(void*_Nonnull ptr, RustBuffer page_id, uint32_t page_index, RustCallStatus *_Nonnull out_status
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIPLATFORM_SUPPORTED_TOOLS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIPLATFORM_SUPPORTED_TOOLS
-RustBuffer uniffi_impala_ffi_fn_method_aiplatform_supported_tools(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIPLATFORM_RUN_TOOL
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIPLATFORM_RUN_TOOL
-RustBuffer uniffi_impala_ffi_fn_method_aiplatform_run_tool(void*_Nonnull ptr, RustBuffer name, RustBuffer args_json, RustCallStatus *_Nonnull out_status
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIPLATFORM_RUN_PAGE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIPLATFORM_RUN_PAGE
+RustBuffer uniffi_impala_ffi_fn_method_aiplatform_run_page(void*_Nonnull ptr, RustBuffer html, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_CLONE_CHANGELISTENER
@@ -4037,15 +4024,9 @@ uint16_t uniffi_impala_ffi_checksum_method_aiplatform_heft_page_image(void
     
 );
 #endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIPLATFORM_SUPPORTED_TOOLS
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIPLATFORM_SUPPORTED_TOOLS
-uint16_t uniffi_impala_ffi_checksum_method_aiplatform_supported_tools(void
-    
-);
-#endif
-#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIPLATFORM_RUN_TOOL
-#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIPLATFORM_RUN_TOOL
-uint16_t uniffi_impala_ffi_checksum_method_aiplatform_run_tool(void
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIPLATFORM_RUN_PAGE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIPLATFORM_RUN_PAGE
+uint16_t uniffi_impala_ffi_checksum_method_aiplatform_run_page(void
     
 );
 #endif

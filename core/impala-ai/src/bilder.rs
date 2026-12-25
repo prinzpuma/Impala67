@@ -7,7 +7,7 @@ use impala_net::{HttpClient, join_all};
 use serde_json::{Value, json};
 
 use crate::js::encode_uri_component;
-use crate::quellen::{fetch_json, lang_of, query_of, wikimedia_get};
+use crate::quellen::{fetch_json, lang_of, plain, query_of, wikimedia_get};
 
 /// Größe des gespeicherten Covers und der Vorschau: Wikimedia liefert Vorschaubilder nur in festen
 /// Stufen (u. a. 500, 1920) zuverlässig aus.
@@ -17,6 +17,8 @@ const ARTICLE_LIMIT: usize = 10;
 const COMMONS_LIMIT: usize = 30;
 /// Kleinere Fotos sehen als breites Cover verwaschen aus.
 const MIN_WIDTH: u64 = 800;
+/// So viele Treffer versucht [`best`], bis sich einer laden lässt.
+const BEST_TRIES: usize = 3;
 const PHOTO_EXT: [&str; 4] = [".jpg", ".jpeg", ".png", ".webp"];
 
 /// Hauptbilder der besten Wikipedia-Artikel (nur frei lizenzierte).
@@ -55,21 +57,6 @@ fn file_key(name: &str) -> String {
 fn is_photo(name: &str) -> bool {
     let n = name.to_lowercase();
     PHOTO_EXT.iter().any(|e| n.ends_with(e))
-}
-
-/// HTML aus Commons-Metadaten (Urheber als Link) zu Klartext.
-fn plain(html: &str) -> String {
-    let mut out = String::new();
-    let mut in_tag = false;
-    for c in html.chars() {
-        match c {
-            '<' => in_tag = true,
-            '>' => in_tag = false,
-            c if !in_tag => out.push(c),
-            _ => {}
-        }
-    }
-    out.replace("&amp;", "&").replace("&nbsp;", " ").split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// Treffer nach Suchrang (`index`), weil `generator=search` sie ungeordnet liefert.
@@ -177,8 +164,11 @@ pub fn start_query(title: &str) -> String {
             _ => {}
         }
     }
-    let rest = out.trim_start_matches(|c: char| c.is_whitespace() || c.is_ascii_digit() || ".:)-–".contains(c));
-    rest.split_whitespace().collect::<Vec<_>>().join(" ")
+    let words: Vec<&str> = out.split_whitespace().collect();
+    // Nur eigenständige Nummern („3.2“, „4)“, „1 –“) fallen weg; „3D-Druck“ und „1984“ bleiben ganz.
+    let skip = words.iter().take_while(|w| w.chars().all(|c| c.is_ascii_digit() || ".:)-–".contains(c))).count();
+    let rest = if skip == words.len() { &words[..] } else { &words[skip..] };
+    if rest.is_empty() { title.trim_matches(|c: char| c.is_whitespace() || "()".contains(c)).to_owned() } else { rest.join(" ") }
 }
 
 /// Gewähltes Bild herunterladen (`full` eines Treffers) → Bytes und MIME-Typ fürs lokale Cover.
@@ -192,8 +182,12 @@ pub async fn download(http: &impl HttpClient, url: &str) -> Result<(Vec<u8>, Str
         .iter()
         .find(|(k, _)| k.eq_ignore_ascii_case("content-type"))
         .map(|(_, v)| v.split(';').next().unwrap_or("").trim().to_owned())
-        .filter(|m| m.starts_with("image/"))
+        .filter(|m| !m.is_empty())
         .unwrap_or_else(|| "image/jpeg".into());
+    // Etwa die Anmeldeseite eines WLANs: kommt mit Status 200, ist aber kein Bild.
+    if !mime.starts_with("image/") || res.body.is_empty() {
+        return Err("Statt des Bildes kam etwas anderes zurück – Netzverbindung prüfen.".into());
+    }
     Ok((res.body, mime))
 }
 
@@ -202,11 +196,15 @@ pub async fn download(http: &impl HttpClient, url: &str) -> Result<(Vec<u8>, Str
 /// → (Treffer wie in [`run`], Bytes, MIME-Typ).
 pub async fn best(http: &impl HttpClient, query: &str) -> Result<(Value, Vec<u8>, String), String> {
     let out = run(http, &json!({ "query": query })).await;
-    let Some(img) = out["images"].get(0).cloned() else {
-        return Err(out["error"].as_str().unwrap_or("Keine Bilder gefunden.").to_owned());
-    };
-    let (bytes, mime) = download(http, img["full"].as_str().unwrap_or("")).await?;
-    Ok((img, bytes, mime))
+    let mut error = out["error"].as_str().unwrap_or("Keine Bilder gefunden.").to_owned();
+    // Lädt der beste Treffer nicht, tut es auch der nächste.
+    for img in out["images"].as_array().into_iter().flatten().take(BEST_TRIES) {
+        match download(http, img["full"].as_str().unwrap_or("")).await {
+            Ok((bytes, mime)) => return Ok((img.clone(), bytes, mime)),
+            Err(e) => error = e,
+        }
+    }
+    Err(error)
 }
 
 #[cfg(test)]
@@ -225,6 +223,9 @@ mod tests {
         assert_eq!(resize(orig, 500), orig);
         assert_eq!(plain("<a href=\"x\">Max &amp; Moritz</a>"), "Max & Moritz");
         assert_eq!(start_query("3.2 Transistoren (Wdh.) im  Detail"), "Transistoren im Detail");
+        assert_eq!(start_query("1 – 3D-Druck"), "3D-Druck");
+        assert_eq!(start_query("1984"), "1984");
+        assert_eq!(start_query("(Notizen)"), "Notizen");
     }
 
     #[test]

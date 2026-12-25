@@ -19,6 +19,12 @@ fn err(e: String) -> JsError {
     JsError::new(&e)
 }
 
+/// Sicherung einspielen: Plan, welche Zeitstrahlen zu speichern sind und welche lokal neuer sind.
+#[wasm_bindgen(js_name = lehrerPlanImport)]
+pub fn lehrer_plan_import(existing: &JsValue, file: &JsValue, force: bool, now: &str) -> Result<JsValue, JsError> {
+    impala_lehrer::plan_import(&value(existing)?, &value(file)?, force, now).map(out).map_err(err)
+}
+
 /// `edit_timeline`: `tl` = `null` legt einen neuen Zeitstrahl an. Liefert
 /// `{ timeline, added, updated, removed }`.
 #[wasm_bindgen(js_name = lehrerApplyEdit)]

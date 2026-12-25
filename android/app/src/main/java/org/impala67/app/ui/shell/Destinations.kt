@@ -1,5 +1,6 @@
 package org.impala67.app.ui.shell
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -94,7 +95,8 @@ fun EntryProviderScope<NavKey>.appEntries(nav: ShellNav, store: ImpalaStore, pre
     // Chat im eigenen Tab: eigener Verlauf, getrennt vom KI-Panel – ein Chat lebt nur an einer Stelle.
     entry<ChatRoute> { route ->
         val semantic = semanticIndex()
-        ChatView(viewModel { AiChatViewModel(store, prefs, semantic).also { it.open(route.id) } }, activePageId = null, onOpenSettings = { nav.action("settings") })
+        val app = LocalContext.current.applicationContext
+        ChatView(viewModel { AiChatViewModel(app, store, prefs, semantic).also { it.open(route.id) } }, activePageId = null, onOpenSettings = { nav.action("settings") })
     }
     entry<ConflictsRoute> { ConflictsScreen(store, onDone = nav::back) }
 }

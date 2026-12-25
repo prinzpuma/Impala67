@@ -106,7 +106,11 @@ fn grade_one(index: usize, q: &Question, answer: &Value) -> GradeItem {
                 let diff = (a - want).abs();
                 match (tol, tol_rel) {
                     (None, None) => diff <= 0.01 * want.abs() + f64::EPSILON * want.abs().max(1.0),
-                    _ => tol.is_some_and(|t| diff <= t) || tol_rel.is_some_and(|r| diff <= r * want.abs()),
+                    _ => {
+                        // 1,6 liegt bei 1,5 ± 0,1 noch in der Toleranz, auch wenn die Differenz 0,10000000000000009 ist.
+                        let slack = 1e-9 * want.abs().max(a.abs());
+                        tol.is_some_and(|t| diff <= t + slack) || tol_rel.is_some_and(|r| diff <= r * want.abs() + slack)
+                    }
                 }
             });
             let mut shown = fmt_num(*want);
@@ -241,6 +245,7 @@ pub fn apply_check(tl: &Value, check: &Value, now: &str) -> Result<CheckOut, Str
             ));
         };
         att.results.resize(total, QResult::default());
+        let was_open = att.results.iter().any(|r| r.correct.is_none());
         for item in list {
             let idx = item.get("index").and_then(Value::as_u64).map(|x| x as usize);
             let (Some(idx), Some(ok)) = (idx.filter(|&x| x < total), item.get("correct").and_then(Value::as_bool))
@@ -257,6 +262,18 @@ pub fn apply_check(tl: &Value, check: &Value, now: &str) -> Result<CheckOut, Str
         }
         let flags: Vec<Option<bool>> = att.results.iter().map(|r| r.correct).collect();
         n.progress.quiz_passed = passes(&flags);
+        // Mit Freitext-Fragen steht das Ergebnis erst jetzt fest: Erinnerungsstand wie beim Auto-Quiz fortschreiben.
+        if was_open && flags.iter().all(Option::is_some) {
+            for (k, q) in n.quiz.iter().enumerate() {
+                if let (Question::Text { .. }, Some(ok)) = (q, flags[k]) {
+                    record_question_history(&mut n.progress.seen_questions, k, ok, "", now);
+                }
+            }
+            let seen = &n.progress.seen_questions;
+            let conf = |k: usize| seen.iter().find(|h| h.index == k).map_or("", |h| h.last_confidence.as_str());
+            let pairs: Vec<(bool, &str)> = flags.iter().enumerate().map(|(k, f)| (*f == Some(true), conf(k))).collect();
+            n.progress.memory = Some(update_memory(n.progress.memory.as_ref(), &pairs, now));
+        }
     }
     if let Some(ws) = check.get("worksheet").filter(|v| !v.is_null()) {
         let status = ws

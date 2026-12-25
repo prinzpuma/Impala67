@@ -679,10 +679,7 @@ internal interface UniffiCallbackInterfaceAiPlatformMethod1 : com.sun.jna.Callba
     fun callback(`uniffiHandle`: Long,`pageId`: RustBuffer.ByValue,`pageIndex`: Int,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
 }
 internal interface UniffiCallbackInterfaceAiPlatformMethod2 : com.sun.jna.Callback {
-    fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
-}
-internal interface UniffiCallbackInterfaceAiPlatformMethod3 : com.sun.jna.Callback {
-    fun callback(`uniffiHandle`: Long,`name`: RustBuffer.ByValue,`argsJson`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
+    fun callback(`uniffiHandle`: Long,`html`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,)
 }
 internal interface UniffiCallbackInterfaceChangeListenerMethod0 : com.sun.jna.Callback {
     fun callback(`uniffiHandle`: Long,`changes`: RustBuffer.ByValue,`uniffiOutReturn`: Pointer,uniffiCallStatus: UniffiRustCallStatus,)
@@ -754,27 +751,24 @@ internal open class UniffiVTableCallbackInterfaceAiListener(
     }
 
 }
-@Structure.FieldOrder("ask", "heftPageImage", "supportedTools", "runTool", "uniffiFree")
+@Structure.FieldOrder("ask", "heftPageImage", "runPage", "uniffiFree")
 internal open class UniffiVTableCallbackInterfaceAiPlatform(
     @JvmField internal var `ask`: UniffiCallbackInterfaceAiPlatformMethod0? = null,
     @JvmField internal var `heftPageImage`: UniffiCallbackInterfaceAiPlatformMethod1? = null,
-    @JvmField internal var `supportedTools`: UniffiCallbackInterfaceAiPlatformMethod2? = null,
-    @JvmField internal var `runTool`: UniffiCallbackInterfaceAiPlatformMethod3? = null,
+    @JvmField internal var `runPage`: UniffiCallbackInterfaceAiPlatformMethod2? = null,
     @JvmField internal var `uniffiFree`: UniffiCallbackInterfaceFree? = null,
 ) : Structure() {
     class UniffiByValue(
         `ask`: UniffiCallbackInterfaceAiPlatformMethod0? = null,
         `heftPageImage`: UniffiCallbackInterfaceAiPlatformMethod1? = null,
-        `supportedTools`: UniffiCallbackInterfaceAiPlatformMethod2? = null,
-        `runTool`: UniffiCallbackInterfaceAiPlatformMethod3? = null,
+        `runPage`: UniffiCallbackInterfaceAiPlatformMethod2? = null,
         `uniffiFree`: UniffiCallbackInterfaceFree? = null,
-    ): UniffiVTableCallbackInterfaceAiPlatform(`ask`,`heftPageImage`,`supportedTools`,`runTool`,`uniffiFree`,), Structure.ByValue
+    ): UniffiVTableCallbackInterfaceAiPlatform(`ask`,`heftPageImage`,`runPage`,`uniffiFree`,), Structure.ByValue
 
    internal fun uniffiSetValue(other: UniffiVTableCallbackInterfaceAiPlatform) {
         `ask` = other.`ask`
         `heftPageImage` = other.`heftPageImage`
-        `supportedTools` = other.`supportedTools`
-        `runTool` = other.`runTool`
+        `runPage` = other.`runPage`
         `uniffiFree` = other.`uniffiFree`
     }
 
@@ -1872,24 +1866,6 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -1934,8 +1910,6 @@ fun uniffi_impala_ffi_checksum_func_cloze_mark_count(
 fun uniffi_impala_ffi_checksum_func_cloze_plain(
 ): Short
 fun uniffi_impala_ffi_checksum_func_cloze_recall(
-): Short
-fun uniffi_impala_ffi_checksum_func_code_spans(
 ): Short
 fun uniffi_impala_ffi_checksum_func_compact_text(
 ): Short
@@ -2187,9 +2161,7 @@ fun uniffi_impala_ffi_checksum_method_aiplatform_ask(
 ): Short
 fun uniffi_impala_ffi_checksum_method_aiplatform_heft_page_image(
 ): Short
-fun uniffi_impala_ffi_checksum_method_aiplatform_supported_tools(
-): Short
-fun uniffi_impala_ffi_checksum_method_aiplatform_run_tool(
+fun uniffi_impala_ffi_checksum_method_aiplatform_run_page(
 ): Short
 fun uniffi_impala_ffi_checksum_method_changelistener_on_changed(
 ): Short
@@ -2321,8 +2293,6 @@ fun uniffi_impala_ffi_checksum_method_impalacore_conflict_count(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_conflicts(
 ): Short
-fun uniffi_impala_ffi_checksum_method_impalacore_copy_file(
-): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_cover_image_search(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_cover_search_start(
@@ -2377,13 +2347,9 @@ fun uniffi_impala_ffi_checksum_method_impalacore_empty_card_trash(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_empty_page_trash(
 ): Short
-fun uniffi_impala_ffi_checksum_method_impalacore_empty_trash(
-): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_export_grades_markdown(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_export_json(
-): Short
-fun uniffi_impala_ffi_checksum_method_impalacore_export_markdown_zip(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_file(
 ): Short
@@ -2549,10 +2515,6 @@ fun uniffi_impala_ffi_checksum_method_impalacore_log_telemetry(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_mark_home_article_read(
 ): Short
-fun uniffi_impala_ffi_checksum_method_impalacore_markdown_export_hefte(
-): Short
-fun uniffi_impala_ffi_checksum_method_impalacore_media_info(
-): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_move_deck(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_move_page(
@@ -2576,8 +2538,6 @@ fun uniffi_impala_ffi_checksum_method_impalacore_page_history(
 fun uniffi_impala_ffi_checksum_method_impalacore_page_map(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_page_path_label(
-): Short
-fun uniffi_impala_ffi_checksum_method_impalacore_page_print_html(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_page_props(
 ): Short
@@ -2676,8 +2636,6 @@ fun uniffi_impala_ffi_checksum_method_impalacore_study_more(
 fun uniffi_impala_ffi_checksum_method_impalacore_study_queue(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_topic_map(
-): Short
-fun uniffi_impala_ffi_checksum_method_impalacore_trash(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_trash_card(
 ): Short
@@ -2880,9 +2838,7 @@ fun uniffi_impala_ffi_fn_method_aiplatform_ask(`ptr`: Pointer,`question`: RustBu
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_aiplatform_heft_page_image(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`pageIndex`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_method_aiplatform_supported_tools(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_method_aiplatform_run_tool(`ptr`: Pointer,`name`: RustBuffer.ByValue,`argsJson`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+fun uniffi_impala_ffi_fn_method_aiplatform_run_page(`ptr`: Pointer,`html`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_clone_changelistener(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Pointer
@@ -3082,8 +3038,6 @@ fun uniffi_impala_ffi_fn_method_impalacore_conflict_count(`ptr`: Pointer,uniffi_
 ): Int
 fun uniffi_impala_ffi_fn_method_impalacore_conflicts(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_method_impalacore_copy_file(`ptr`: Pointer,`id`: RustBuffer.ByValue,`path`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Byte
 fun uniffi_impala_ffi_fn_method_impalacore_cover_image_search(`ptr`: Pointer,`query`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_cover_search_start(`ptr`: Pointer,`title`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3138,14 +3092,10 @@ fun uniffi_impala_ffi_fn_method_impalacore_empty_card_trash(`ptr`: Pointer,uniff
 ): Long
 fun uniffi_impala_ffi_fn_method_impalacore_empty_page_trash(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Int
-fun uniffi_impala_ffi_fn_method_impalacore_empty_trash(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
-): Long
 fun uniffi_impala_ffi_fn_method_impalacore_export_grades_markdown(`ptr`: Pointer,`todayLabel`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_export_json(`ptr`: Pointer,`includeBlobs`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_method_impalacore_export_markdown_zip(`ptr`: Pointer,`workspaceId`: RustBuffer.ByValue,`path`: RustBuffer.ByValue,`hefte`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): Byte
 fun uniffi_impala_ffi_fn_method_impalacore_file(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_find_page_by_title(`ptr`: Pointer,`title`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3310,10 +3260,6 @@ fun uniffi_impala_ffi_fn_method_impalacore_log_telemetry(`ptr`: Pointer,`kind`: 
 ): Unit
 fun uniffi_impala_ffi_fn_method_impalacore_mark_home_article_read(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
-fun uniffi_impala_ffi_fn_method_impalacore_markdown_export_hefte(`ptr`: Pointer,`workspaceId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_method_impalacore_media_info(`ptr`: Pointer,`src`: RustBuffer.ByValue,`name`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_move_deck(`ptr`: Pointer,`name`: RustBuffer.ByValue,`target`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_move_page(`ptr`: Pointer,`id`: RustBuffer.ByValue,`parentId`: RustBuffer.ByValue,`index`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3337,8 +3283,6 @@ fun uniffi_impala_ffi_fn_method_impalacore_page_history(`ptr`: Pointer,`id`: Rus
 fun uniffi_impala_ffi_fn_method_impalacore_page_map(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_page_path_label(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_method_impalacore_page_print_html(`ptr`: Pointer,`id`: RustBuffer.ByValue,`mediaBase`: RustBuffer.ByValue,`mathHead`: RustBuffer.ByValue,`diagramHead`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_page_props(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3437,8 +3381,6 @@ fun uniffi_impala_ffi_fn_method_impalacore_study_more(`ptr`: Pointer,`deck`: Rus
 fun uniffi_impala_ffi_fn_method_impalacore_study_queue(`ptr`: Pointer,`deck`: RustBuffer.ByValue,`utcOffsetMinutes`: Int,`mix`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_topic_map(`ptr`: Pointer,`nowMs`: Long,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_method_impalacore_trash(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_trash_card(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -3565,8 +3507,6 @@ fun uniffi_impala_ffi_fn_func_cloze_mark_count(`content`: RustBuffer.ByValue,uni
 fun uniffi_impala_ffi_fn_func_cloze_plain(`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_cloze_recall(`front`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
-): RustBuffer.ByValue
-fun uniffi_impala_ffi_fn_func_code_spans(`language`: RustBuffer.ByValue,`text`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_compact_text(`dropped`: Long,`freedBytes`: Long,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
@@ -3955,9 +3895,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_cloze_recall() != 52584.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_func_code_spans() != 47631.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_impala_ffi_checksum_func_compact_text() != 24780.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4333,10 +4270,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_aiplatform_heft_page_image() != 54261.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_aiplatform_supported_tools() != 21444.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_method_aiplatform_run_tool() != 46732.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_method_aiplatform_run_page() != 9456.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_changelistener_on_changed() != 29886.toShort()) {
@@ -4534,9 +4468,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_conflicts() != 39670.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_copy_file() != 18522.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_cover_image_search() != 19556.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4618,16 +4549,10 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_empty_page_trash() != 61975.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_empty_trash() != 13712.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_export_grades_markdown() != 18059.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_export_json() != 54264.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_export_markdown_zip() != 10639.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_file() != 41883.toShort()) {
@@ -4876,12 +4801,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_mark_home_article_read() != 55290.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_markdown_export_hefte() != 52075.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_media_info() != 39489.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_move_deck() != 43545.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4916,9 +4835,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_page_path_label() != 56669.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_page_print_html() != 23695.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_page_props() != 52506.toShort()) {
@@ -5068,9 +4984,6 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_topic_map() != 60415.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_method_impalacore_trash() != 43127.toShort()) {
-        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
-    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_trash_card() != 5817.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -5176,7 +5089,7 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_textembedder_embed() != 24667.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
-    if (lib.uniffi_impala_ffi_checksum_constructor_aiassistant_new() != 30951.toShort()) {
+    if (lib.uniffi_impala_ffi_checksum_constructor_aiassistant_new() != 26946.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_constructor_cloudsync_new() != 32306.toShort()) {
@@ -5843,8 +5756,8 @@ open class AiAssistant: Disposable, AutoCloseable, AiAssistantInterface
         this.cleanable = UniffiLib.CLEANER.register(this, UniffiCleanAction(pointer))
     }
     /**
-     * `platform`: Rückfragen, Heftbilder, Zusatzwerkzeuge (ohne sie entfallen `ask_choice`,
-     * `view_heft_page` und `calculate`, und löschende Änderungen gelten als abgelehnt).
+     * `platform`: Rückfragen, Heftbilder, Arbeitsblätter (ohne sie entfallen `ask_choice`,
+     * `view_heft_page` und `create_worksheet`, und löschende Änderungen gelten als abgelehnt).
      * `search`: für die automatische Notizsuche und das Werkzeug „semantische Suche“.
      */
     constructor(`core`: ImpalaCore, `options`: AiOptions, `platform`: AiPlatform?, `search`: SemanticSearch?) :
@@ -6659,15 +6572,11 @@ public interface AiPlatform {
     fun `heftPageImage`(`pageId`: kotlin.String, `pageIndex`: kotlin.UInt): kotlin.String?
     
     /**
-     * Namen weiterer Werkzeuge, die [`AiPlatform::run_tool`] ausführt (`calculate`).
+     * Lädt `html` in eine unsichtbare WebView und liefert den Text, den die Seite meldet:
+     * `Impala.fertig(text)` (Android) bzw. `webkit.messageHandlers.fertig` (iPad). Zeichnet so die
+     * Seiten von Arbeitsblättern (`create_worksheet`). `None`: keine Antwort in angemessener Zeit.
      */
-    fun `supportedTools`(): List<kotlin.String>
-    
-    /**
-     * Führt eines davon aus: Argumente und Ergebnis als JSON-Text (das Ergebnis geht ans Modell;
-     * Fehler als `{"error": "…"}`). `None` = unbekannt.
-     */
-    fun `runTool`(`name`: kotlin.String, `argsJson`: kotlin.String): kotlin.String?
+    fun `runPage`(`html`: kotlin.String): kotlin.String?
     
     companion object
 }
@@ -6791,29 +6700,15 @@ open class AiPlatformImpl: Disposable, AutoCloseable, AiPlatform
 
     
     /**
-     * Namen weiterer Werkzeuge, die [`AiPlatform::run_tool`] ausführt (`calculate`).
-     */override fun `supportedTools`(): List<kotlin.String> {
-            return FfiConverterSequenceString.lift(
-    callWithPointer {
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_aiplatform_supported_tools(
-        it, _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Führt eines davon aus: Argumente und Ergebnis als JSON-Text (das Ergebnis geht ans Modell;
-     * Fehler als `{"error": "…"}`). `None` = unbekannt.
-     */override fun `runTool`(`name`: kotlin.String, `argsJson`: kotlin.String): kotlin.String? {
+     * Lädt `html` in eine unsichtbare WebView und liefert den Text, den die Seite meldet:
+     * `Impala.fertig(text)` (Android) bzw. `webkit.messageHandlers.fertig` (iPad). Zeichnet so die
+     * Seiten von Arbeitsblättern (`create_worksheet`). `None`: keine Antwort in angemessener Zeit.
+     */override fun `runPage`(`html`: kotlin.String): kotlin.String? {
             return FfiConverterOptionalString.lift(
     callWithPointer {
     uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_aiplatform_run_tool(
-        it, FfiConverterString.lower(`name`),FfiConverterString.lower(`argsJson`),_status)
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_aiplatform_run_page(
+        it, FfiConverterString.lower(`html`),_status)
 }
     }
     )
@@ -6857,24 +6752,12 @@ internal object uniffiCallbackInterfaceAiPlatform {
             uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
         }
     }
-    internal object `supportedTools`: UniffiCallbackInterfaceAiPlatformMethod2 {
-        override fun callback(`uniffiHandle`: Long,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
+    internal object `runPage`: UniffiCallbackInterfaceAiPlatformMethod2 {
+        override fun callback(`uniffiHandle`: Long,`html`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
             val uniffiObj = FfiConverterTypeAiPlatform.handleMap.get(uniffiHandle)
             val makeCall = { ->
-                uniffiObj.`supportedTools`(
-                )
-            }
-            val writeReturn = { value: List<kotlin.String> -> uniffiOutReturn.setValue(FfiConverterSequenceString.lower(value)) }
-            uniffiTraitInterfaceCall(uniffiCallStatus, makeCall, writeReturn)
-        }
-    }
-    internal object `runTool`: UniffiCallbackInterfaceAiPlatformMethod3 {
-        override fun callback(`uniffiHandle`: Long,`name`: RustBuffer.ByValue,`argsJson`: RustBuffer.ByValue,`uniffiOutReturn`: RustBuffer,uniffiCallStatus: UniffiRustCallStatus,) {
-            val uniffiObj = FfiConverterTypeAiPlatform.handleMap.get(uniffiHandle)
-            val makeCall = { ->
-                uniffiObj.`runTool`(
-                    FfiConverterString.lift(`name`),
-                    FfiConverterString.lift(`argsJson`),
+                uniffiObj.`runPage`(
+                    FfiConverterString.lift(`html`),
                 )
             }
             val writeReturn = { value: kotlin.String? -> uniffiOutReturn.setValue(FfiConverterOptionalString.lower(value)) }
@@ -6891,8 +6774,7 @@ internal object uniffiCallbackInterfaceAiPlatform {
     internal var vtable = UniffiVTableCallbackInterfaceAiPlatform.UniffiByValue(
         `ask`,
         `heftPageImage`,
-        `supportedTools`,
-        `runTool`,
+        `runPage`,
         uniffiFree,
     )
 
@@ -10411,12 +10293,6 @@ public interface ImpalaCoreInterface {
     fun `conflicts`(): List<ConflictInfo>
     
     /**
-     * Gespeicherte Datei nach `path` schreiben, ohne die Bytes an die App zu geben (Videos); `false`, wenn
-     * es sie noch nicht gibt.
-     */
-    fun `copyFile`(`id`: kotlin.String, `path`: kotlin.String): kotlin.Boolean
-    
-    /**
      * Freie Cover-Bilder zum Suchbegriff, Artikelbilder zuerst. Fehler (kein Netz, keine Treffer)
      * als verständlicher Text in `Invalid`.
      */
@@ -10562,11 +10438,6 @@ public interface ImpalaCoreInterface {
     fun `emptyPageTrash`(): kotlin.UInt
     
     /**
-     * Papierkorb ganz leeren: Seiten, Stapel samt Karten und einzelne Karten. Liefert die Zahl der Einträge.
-     */
-    fun `emptyTrash`(): kotlin.ULong
-    
-    /**
      * Markdown-Export aller Schulnoten (`today_label` z. B. `"07.11.2026"`).
      */
     fun `exportGradesMarkdown`(`todayLabel`: kotlin.String): kotlin.String
@@ -10575,12 +10446,6 @@ public interface ImpalaCoreInterface {
      * Export im Format der PWA (`exportAll`), Geheimnisse entfernt.
      */
     fun `exportJson`(`includeBlobs`: kotlin.Boolean): kotlin.String
-    
-    /**
-     * Alle Notizen eines Arbeitsbereichs als ZIP nach `path`: je Seite eine `.md` im Ordner ihrer Elternseite,
-     * Bilder, Videos, PDFs und Hefte unter `_assets/`. `false`, wenn der Bereich keine Seiten hat.
-     */
-    fun `exportMarkdownZip`(`workspaceId`: kotlin.String, `path`: kotlin.String, `hefte`: List<HeftPdfFile>): kotlin.Boolean
     
     /**
      * Gespeichertes Bild bzw. Datei (`img:…`, `file:…`); `None`, solange es noch nicht geladen ist.
@@ -11005,17 +10870,6 @@ public interface ImpalaCoreInterface {
     fun `markHomeArticleRead`(`id`: kotlin.String)
     
     /**
-     * Hefte, die in [`ImpalaCore::export_markdown_zip`] gehören: Die App zeichnet sie vorher als PDF.
-     */
-    fun `markdownExportHefte`(`workspaceId`: kotlin.String): List<kotlin.String>
-    
-    /**
-     * Typ und Größe eines Medienblocks; `None`, solange die gespeicherte Datei noch fehlt (Sync lädt sie
-     * nach der Notiz).
-     */
-    fun `mediaInfo`(`src`: kotlin.String, `name`: kotlin.String): MediaInfo?
-    
-    /**
      * Stapel samt Unterstapeln unter `target` hängen (`None`: nach oben). Liefert den neuen Namen.
      */
     fun `moveDeck`(`name`: kotlin.String, `target`: kotlin.String?): kotlin.String
@@ -11077,14 +10931,6 @@ public interface ImpalaCoreInterface {
      * Brotkrumen-Pfad einer Seite (`Workspace › Eltern › …`).
      */
     fun `pagePathLabel`(`pageId`: kotlin.String): kotlin.String
-    
-    /**
-     * Notiz als druckbares HTML-Dokument (PDF-Export) mit Formeln, Diagrammen und Bildern; `None` ohne Seite.
-     * Bilder lädt es von `media_base` + ID (prozentkodiert), `math_head`/`diagram_head` sind die Kopfzeilen für
-     * KaTeX und Mermaid. Wann gedruckt werden kann, meldet es über `Impala.ready()` (Android) bzw. den
-     * Nachrichtenkanal `ready` (iPad).
-     */
-    fun `pagePrintHtml`(`id`: kotlin.String, `mediaBase`: kotlin.String, `mathHead`: kotlin.String, `diagramHead`: kotlin.String): kotlin.String?
     
     /**
      * Eigenschaften (`props`) einer Seite als Text.
@@ -11352,8 +11198,6 @@ public interface ImpalaCoreInterface {
      * Themenkarte mit Lernstand; `None` ohne Analyse. Aus einem Hintergrund-Thread rufen.
      */
     fun `topicMap`(`nowMs`: kotlin.Long): GraphMap?
-    
-    fun `trash`(): Trash
     
     /**
      * Karte in den Papierkorb.
@@ -12038,23 +11882,6 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Gespeicherte Datei nach `path` schreiben, ohne die Bytes an die App zu geben (Videos); `false`, wenn
-     * es sie noch nicht gibt.
-     */
-    @Throws(CoreException::class)override fun `copyFile`(`id`: kotlin.String, `path`: kotlin.String): kotlin.Boolean {
-            return FfiConverterBoolean.lift(
-    callWithPointer {
-    uniffiRustCallWithError(CoreException) { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_copy_file(
-        it, FfiConverterString.lower(`id`),FfiConverterString.lower(`path`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
      * Freie Cover-Bilder zum Suchbegriff, Artikelbilder zuerst. Fehler (kein Netz, keine Treffer)
      * als verständlicher Text in `Invalid`.
      */
@@ -12482,22 +12309,6 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Papierkorb ganz leeren: Seiten, Stapel samt Karten und einzelne Karten. Liefert die Zahl der Einträge.
-     */
-    @Throws(CoreException::class)override fun `emptyTrash`(): kotlin.ULong {
-            return FfiConverterULong.lift(
-    callWithPointer {
-    uniffiRustCallWithError(CoreException) { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_empty_trash(
-        it, _status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
      * Markdown-Export aller Schulnoten (`today_label` z. B. `"07.11.2026"`).
      */override fun `exportGradesMarkdown`(`todayLabel`: kotlin.String): kotlin.String {
             return FfiConverterString.lift(
@@ -12521,23 +12332,6 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCallWithError(CoreException) { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_export_json(
         it, FfiConverterBoolean.lower(`includeBlobs`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Alle Notizen eines Arbeitsbereichs als ZIP nach `path`: je Seite eine `.md` im Ordner ihrer Elternseite,
-     * Bilder, Videos, PDFs und Hefte unter `_assets/`. `false`, wenn der Bereich keine Seiten hat.
-     */
-    @Throws(CoreException::class)override fun `exportMarkdownZip`(`workspaceId`: kotlin.String, `path`: kotlin.String, `hefte`: List<HeftPdfFile>): kotlin.Boolean {
-            return FfiConverterBoolean.lift(
-    callWithPointer {
-    uniffiRustCallWithError(CoreException) { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_export_markdown_zip(
-        it, FfiConverterString.lower(`workspaceId`),FfiConverterString.lower(`path`),FfiConverterSequenceTypeHeftPdfFile.lower(`hefte`),_status)
 }
     }
     )
@@ -13834,38 +13628,6 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
-     * Hefte, die in [`ImpalaCore::export_markdown_zip`] gehören: Die App zeichnet sie vorher als PDF.
-     */override fun `markdownExportHefte`(`workspaceId`: kotlin.String): List<kotlin.String> {
-            return FfiConverterSequenceString.lift(
-    callWithPointer {
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_markdown_export_hefte(
-        it, FfiConverterString.lower(`workspaceId`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Typ und Größe eines Medienblocks; `None`, solange die gespeicherte Datei noch fehlt (Sync lädt sie
-     * nach der Notiz).
-     */
-    @Throws(CoreException::class)override fun `mediaInfo`(`src`: kotlin.String, `name`: kotlin.String): MediaInfo? {
-            return FfiConverterOptionalTypeMediaInfo.lift(
-    callWithPointer {
-    uniffiRustCallWithError(CoreException) { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_media_info(
-        it, FfiConverterString.lower(`src`),FfiConverterString.lower(`name`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
      * Stapel samt Unterstapeln unter `target` hängen (`None`: nach oben). Liefert den neuen Namen.
      */
     @Throws(CoreException::class)override fun `moveDeck`(`name`: kotlin.String, `target`: kotlin.String?): kotlin.String {
@@ -14044,24 +13806,6 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_page_path_label(
         it, FfiConverterString.lower(`pageId`),_status)
-}
-    }
-    )
-    }
-    
-
-    
-    /**
-     * Notiz als druckbares HTML-Dokument (PDF-Export) mit Formeln, Diagrammen und Bildern; `None` ohne Seite.
-     * Bilder lädt es von `media_base` + ID (prozentkodiert), `math_head`/`diagram_head` sind die Kopfzeilen für
-     * KaTeX und Mermaid. Wann gedruckt werden kann, meldet es über `Impala.ready()` (Android) bzw. den
-     * Nachrichtenkanal `ready` (iPad).
-     */override fun `pagePrintHtml`(`id`: kotlin.String, `mediaBase`: kotlin.String, `mathHead`: kotlin.String, `diagramHead`: kotlin.String): kotlin.String? {
-            return FfiConverterOptionalString.lift(
-    callWithPointer {
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_page_print_html(
-        it, FfiConverterString.lower(`id`),FfiConverterString.lower(`mediaBase`),FfiConverterString.lower(`mathHead`),FfiConverterString.lower(`diagramHead`),_status)
 }
     }
     )
@@ -14826,18 +14570,6 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_topic_map(
         it, FfiConverterLong.lower(`nowMs`),_status)
-}
-    }
-    )
-    }
-    
-
-    override fun `trash`(): Trash {
-            return FfiConverterTypeTrash.lift(
-    callWithPointer {
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_trash(
-        it, _status)
 }
     }
     )
@@ -18073,45 +17805,6 @@ public object FfiConverterTypeClozeWrap: FfiConverterRustBuffer<ClozeWrap> {
 
 
 /**
- * Ein gefärbtes Stück Code; `start`/`end` zählen UTF-16-Einheiten wie Texte in Kotlin und Swift.
- */
-data class CodeSpan (
-    var `start`: kotlin.UInt, 
-    var `end`: kotlin.UInt, 
-    var `tone`: CodeTone
-) {
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeCodeSpan: FfiConverterRustBuffer<CodeSpan> {
-    override fun read(buf: ByteBuffer): CodeSpan {
-        return CodeSpan(
-            FfiConverterUInt.read(buf),
-            FfiConverterUInt.read(buf),
-            FfiConverterTypeCodeTone.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: CodeSpan) = (
-            FfiConverterUInt.allocationSize(value.`start`) +
-            FfiConverterUInt.allocationSize(value.`end`) +
-            FfiConverterTypeCodeTone.allocationSize(value.`tone`)
-    )
-
-    override fun write(value: CodeSpan, buf: ByteBuffer) {
-            FfiConverterUInt.write(value.`start`, buf)
-            FfiConverterUInt.write(value.`end`, buf)
-            FfiConverterTypeCodeTone.write(value.`tone`, buf)
-    }
-}
-
-
-
-/**
  * Eine angebotene Entscheidung samt Text (`impala_model::conflict_text`).
  */
 data class ConflictChoice (
@@ -20528,41 +20221,6 @@ public object FfiConverterTypeHeftPageData: FfiConverterRustBuffer<HeftPageData>
 
 
 /**
- * Ein Heft, das die App für den Export schon als PDF gezeichnet hat.
- */
-data class HeftPdfFile (
-    var `pageId`: kotlin.String, 
-    var `path`: kotlin.String
-) {
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeHeftPdfFile: FfiConverterRustBuffer<HeftPdfFile> {
-    override fun read(buf: ByteBuffer): HeftPdfFile {
-        return HeftPdfFile(
-            FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: HeftPdfFile) = (
-            FfiConverterString.allocationSize(value.`pageId`) +
-            FfiConverterString.allocationSize(value.`path`)
-    )
-
-    override fun write(value: HeftPdfFile, buf: ByteBuffer) {
-            FfiConverterString.write(value.`pageId`, buf)
-            FfiConverterString.write(value.`path`, buf)
-    }
-}
-
-
-
-/**
  * Ein gerendertes Seitenbild für [`heft_build_pdf`].
  */
 data class HeftPdfPage (
@@ -22190,54 +21848,6 @@ public object FfiConverterTypeMdWrapResult: FfiConverterRustBuffer<MdWrapResult>
     override fun write(value: MdWrapResult, buf: ByteBuffer) {
             FfiConverterString.write(value.`text`, buf)
             FfiConverterUInt.write(value.`caret`, buf)
-    }
-}
-
-
-
-/**
- * Was ein Dateiblock zeigen soll (`hydrateFileBlock` der PWA).
- */
-data class MediaInfo (
-    /**
-     * ID im Speicher (für [`ImpalaCore::copy_file`]); `None` bei einer Web-Adresse.
-     */
-    var `fileId`: kotlin.String?, 
-    /**
-     * MIME-Typ, leer, wenn unbekannt.
-     */
-    var `mime`: kotlin.String, 
-    /**
-     * Größe in Bytes; 0 bei einer Web-Adresse.
-     */
-    var `size`: kotlin.ULong
-) {
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeMediaInfo: FfiConverterRustBuffer<MediaInfo> {
-    override fun read(buf: ByteBuffer): MediaInfo {
-        return MediaInfo(
-            FfiConverterOptionalString.read(buf),
-            FfiConverterString.read(buf),
-            FfiConverterULong.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: MediaInfo) = (
-            FfiConverterOptionalString.allocationSize(value.`fileId`) +
-            FfiConverterString.allocationSize(value.`mime`) +
-            FfiConverterULong.allocationSize(value.`size`)
-    )
-
-    override fun write(value: MediaInfo, buf: ByteBuffer) {
-            FfiConverterOptionalString.write(value.`fileId`, buf)
-            FfiConverterString.write(value.`mime`, buf)
-            FfiConverterULong.write(value.`size`, buf)
     }
 }
 
@@ -24116,165 +23726,6 @@ public object FfiConverterTypeTimeSegment: FfiConverterRustBuffer<TimeSegment> {
 
 
 /**
- * Alles im Papierkorb, neueste zuerst. Karten gelöschter Stapel stecken nur in deren Zahl.
- */
-data class Trash (
-    var `pages`: List<TrashedPage>, 
-    var `decks`: List<TrashedDeck>, 
-    var `cards`: List<TrashedCard>
-) {
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeTrash: FfiConverterRustBuffer<Trash> {
-    override fun read(buf: ByteBuffer): Trash {
-        return Trash(
-            FfiConverterSequenceTypeTrashedPage.read(buf),
-            FfiConverterSequenceTypeTrashedDeck.read(buf),
-            FfiConverterSequenceTypeTrashedCard.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: Trash) = (
-            FfiConverterSequenceTypeTrashedPage.allocationSize(value.`pages`) +
-            FfiConverterSequenceTypeTrashedDeck.allocationSize(value.`decks`) +
-            FfiConverterSequenceTypeTrashedCard.allocationSize(value.`cards`)
-    )
-
-    override fun write(value: Trash, buf: ByteBuffer) {
-            FfiConverterSequenceTypeTrashedPage.write(value.`pages`, buf)
-            FfiConverterSequenceTypeTrashedDeck.write(value.`decks`, buf)
-            FfiConverterSequenceTypeTrashedCard.write(value.`cards`, buf)
-    }
-}
-
-
-
-data class TrashedCard (
-    var `id`: kotlin.String, 
-    /**
-     * Vorderseite als eine lesbare, gekürzte Zeile; nie leer.
-     */
-    var `preview`: kotlin.String, 
-    var `deck`: kotlin.String, 
-    var `trashedAt`: kotlin.String
-) {
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeTrashedCard: FfiConverterRustBuffer<TrashedCard> {
-    override fun read(buf: ByteBuffer): TrashedCard {
-        return TrashedCard(
-            FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
-            FfiConverterString.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: TrashedCard) = (
-            FfiConverterString.allocationSize(value.`id`) +
-            FfiConverterString.allocationSize(value.`preview`) +
-            FfiConverterString.allocationSize(value.`deck`) +
-            FfiConverterString.allocationSize(value.`trashedAt`)
-    )
-
-    override fun write(value: TrashedCard, buf: ByteBuffer) {
-            FfiConverterString.write(value.`id`, buf)
-            FfiConverterString.write(value.`preview`, buf)
-            FfiConverterString.write(value.`deck`, buf)
-            FfiConverterString.write(value.`trashedAt`, buf)
-    }
-}
-
-
-
-data class TrashedDeck (
-    /**
-     * Voller Name der Wurzel; Unterstapel liegen mit darin.
-     */
-    var `name`: kotlin.String, 
-    /**
-     * Gelöschte Karten im ganzen Teilbaum.
-     */
-    var `cards`: kotlin.ULong, 
-    var `trashedAt`: kotlin.String
-) {
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeTrashedDeck: FfiConverterRustBuffer<TrashedDeck> {
-    override fun read(buf: ByteBuffer): TrashedDeck {
-        return TrashedDeck(
-            FfiConverterString.read(buf),
-            FfiConverterULong.read(buf),
-            FfiConverterString.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: TrashedDeck) = (
-            FfiConverterString.allocationSize(value.`name`) +
-            FfiConverterULong.allocationSize(value.`cards`) +
-            FfiConverterString.allocationSize(value.`trashedAt`)
-    )
-
-    override fun write(value: TrashedDeck, buf: ByteBuffer) {
-            FfiConverterString.write(value.`name`, buf)
-            FfiConverterULong.write(value.`cards`, buf)
-            FfiConverterString.write(value.`trashedAt`, buf)
-    }
-}
-
-
-
-data class TrashedPage (
-    var `page`: PageSummary, 
-    /**
-     * Gelöscht am (ISO); bei Altbestand die letzte Änderung.
-     */
-    var `trashedAt`: kotlin.String
-) {
-    
-    companion object
-}
-
-/**
- * @suppress
- */
-public object FfiConverterTypeTrashedPage: FfiConverterRustBuffer<TrashedPage> {
-    override fun read(buf: ByteBuffer): TrashedPage {
-        return TrashedPage(
-            FfiConverterTypePageSummary.read(buf),
-            FfiConverterString.read(buf),
-        )
-    }
-
-    override fun allocationSize(value: TrashedPage) = (
-            FfiConverterTypePageSummary.allocationSize(value.`page`) +
-            FfiConverterString.allocationSize(value.`trashedAt`)
-    )
-
-    override fun write(value: TrashedPage, buf: ByteBuffer) {
-            FfiConverterTypePageSummary.write(value.`page`, buf)
-            FfiConverterString.write(value.`trashedAt`, buf)
-    }
-}
-
-
-
-/**
  * Offene Tabs: Seiten-IDs, `chat:<id>`, `nlm:main`, `anki:main`; dazu der aktive Tab.
  */
 data class UiTabs (
@@ -24765,50 +24216,6 @@ public object FfiConverterTypeCheckpointResult: FfiConverterRustBuffer<Checkpoin
     override fun allocationSize(value: CheckpointResult) = 4UL
 
     override fun write(value: CheckpointResult, buf: ByteBuffer) {
-        buf.putInt(value.ordinal + 1)
-    }
-}
-
-
-
-
-
-/**
- * Farbgruppe eines Laufs; die Farben je Hell/Dunkel legt die App fest (GitHub-Farben wie in der PWA).
- */
-
-enum class CodeTone {
-    
-    KEYWORD,
-    TITLE,
-    CONSTANT,
-    LITERAL,
-    BUILTIN,
-    COMMENT,
-    TAG,
-    SECTION,
-    BULLET,
-    EMPHASIS,
-    STRONG,
-    ADDITION,
-    DELETION;
-    companion object
-}
-
-
-/**
- * @suppress
- */
-public object FfiConverterTypeCodeTone: FfiConverterRustBuffer<CodeTone> {
-    override fun read(buf: ByteBuffer) = try {
-        CodeTone.values()[buf.getInt() - 1]
-    } catch (e: IndexOutOfBoundsException) {
-        throw RuntimeException("invalid enum value, something is very wrong!!", e)
-    }
-
-    override fun allocationSize(value: CodeTone) = 4UL
-
-    override fun write(value: CodeTone, buf: ByteBuffer) {
         buf.putInt(value.ordinal + 1)
     }
 }
@@ -27362,15 +26769,6 @@ sealed class MdCommand {
         companion object
     }
     
-    /**
-     * Vor den Nachbarn `before` setzen, ohne ihn ans Ende (Ziehen am Griff).
-     */
-    data class Place(
-        val `id`: kotlin.String, 
-        val `before`: kotlin.String?) : MdCommand() {
-        companion object
-    }
-    
     data class Duplicate(
         val `id`: kotlin.String) : MdCommand() {
         companion object
@@ -27411,14 +26809,10 @@ public object FfiConverterTypeMdCommand : FfiConverterRustBuffer<MdCommand>{
                 FfiConverterString.read(buf),
                 FfiConverterInt.read(buf),
                 )
-            6 -> MdCommand.Place(
-                FfiConverterString.read(buf),
-                FfiConverterOptionalString.read(buf),
-                )
-            7 -> MdCommand.Duplicate(
+            6 -> MdCommand.Duplicate(
                 FfiConverterString.read(buf),
                 )
-            8 -> MdCommand.Delete(
+            7 -> MdCommand.Delete(
                 FfiConverterString.read(buf),
                 )
             else -> throw RuntimeException("invalid enum value, something is very wrong!!")
@@ -27463,14 +26857,6 @@ public object FfiConverterTypeMdCommand : FfiConverterRustBuffer<MdCommand>{
                 4UL
                 + FfiConverterString.allocationSize(value.`id`)
                 + FfiConverterInt.allocationSize(value.`delta`)
-            )
-        }
-        is MdCommand.Place -> {
-            // Add the size for the Int that specifies the variant plus the size needed for all fields
-            (
-                4UL
-                + FfiConverterString.allocationSize(value.`id`)
-                + FfiConverterOptionalString.allocationSize(value.`before`)
             )
         }
         is MdCommand.Duplicate -> {
@@ -27520,19 +26906,13 @@ public object FfiConverterTypeMdCommand : FfiConverterRustBuffer<MdCommand>{
                 FfiConverterInt.write(value.`delta`, buf)
                 Unit
             }
-            is MdCommand.Place -> {
-                buf.putInt(6)
-                FfiConverterString.write(value.`id`, buf)
-                FfiConverterOptionalString.write(value.`before`, buf)
-                Unit
-            }
             is MdCommand.Duplicate -> {
-                buf.putInt(7)
+                buf.putInt(6)
                 FfiConverterString.write(value.`id`, buf)
                 Unit
             }
             is MdCommand.Delete -> {
-                buf.putInt(8)
+                buf.putInt(7)
                 FfiConverterString.write(value.`id`, buf)
                 Unit
             }
@@ -29759,38 +29139,6 @@ public object FfiConverterOptionalTypeMdShortcutResult: FfiConverterRustBuffer<M
 /**
  * @suppress
  */
-public object FfiConverterOptionalTypeMediaInfo: FfiConverterRustBuffer<MediaInfo?> {
-    override fun read(buf: ByteBuffer): MediaInfo? {
-        if (buf.get().toInt() == 0) {
-            return null
-        }
-        return FfiConverterTypeMediaInfo.read(buf)
-    }
-
-    override fun allocationSize(value: MediaInfo?): ULong {
-        if (value == null) {
-            return 1UL
-        } else {
-            return 1UL + FfiConverterTypeMediaInfo.allocationSize(value)
-        }
-    }
-
-    override fun write(value: MediaInfo?, buf: ByteBuffer) {
-        if (value == null) {
-            buf.put(0)
-        } else {
-            buf.put(1)
-            FfiConverterTypeMediaInfo.write(value, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
 public object FfiConverterOptionalTypePageDetail: FfiConverterRustBuffer<PageDetail?> {
     override fun read(buf: ByteBuffer): PageDetail? {
         if (buf.get().toInt() == 0) {
@@ -30727,34 +30075,6 @@ public object FfiConverterSequenceTypeChildList: FfiConverterRustBuffer<List<Chi
 /**
  * @suppress
  */
-public object FfiConverterSequenceTypeCodeSpan: FfiConverterRustBuffer<List<CodeSpan>> {
-    override fun read(buf: ByteBuffer): List<CodeSpan> {
-        val len = buf.getInt()
-        return List<CodeSpan>(len) {
-            FfiConverterTypeCodeSpan.read(buf)
-        }
-    }
-
-    override fun allocationSize(value: List<CodeSpan>): ULong {
-        val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeCodeSpan.allocationSize(it) }.sum()
-        return sizeForLength + sizeForItems
-    }
-
-    override fun write(value: List<CodeSpan>, buf: ByteBuffer) {
-        buf.putInt(value.size)
-        value.iterator().forEach {
-            FfiConverterTypeCodeSpan.write(it, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
 public object FfiConverterSequenceTypeConflictChoice: FfiConverterRustBuffer<List<ConflictChoice>> {
     override fun read(buf: ByteBuffer): List<ConflictChoice> {
         val len = buf.getInt()
@@ -31473,34 +30793,6 @@ public object FfiConverterSequenceTypeHeftOcrJob: FfiConverterRustBuffer<List<He
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeHeftOcrJob.write(it, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterSequenceTypeHeftPdfFile: FfiConverterRustBuffer<List<HeftPdfFile>> {
-    override fun read(buf: ByteBuffer): List<HeftPdfFile> {
-        val len = buf.getInt()
-        return List<HeftPdfFile>(len) {
-            FfiConverterTypeHeftPdfFile.read(buf)
-        }
-    }
-
-    override fun allocationSize(value: List<HeftPdfFile>): ULong {
-        val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeHeftPdfFile.allocationSize(it) }.sum()
-        return sizeForLength + sizeForItems
-    }
-
-    override fun write(value: List<HeftPdfFile>, buf: ByteBuffer) {
-        buf.putInt(value.size)
-        value.iterator().forEach {
-            FfiConverterTypeHeftPdfFile.write(it, buf)
         }
     }
 }
@@ -32491,90 +31783,6 @@ public object FfiConverterSequenceTypeTimeSegment: FfiConverterRustBuffer<List<T
 /**
  * @suppress
  */
-public object FfiConverterSequenceTypeTrashedCard: FfiConverterRustBuffer<List<TrashedCard>> {
-    override fun read(buf: ByteBuffer): List<TrashedCard> {
-        val len = buf.getInt()
-        return List<TrashedCard>(len) {
-            FfiConverterTypeTrashedCard.read(buf)
-        }
-    }
-
-    override fun allocationSize(value: List<TrashedCard>): ULong {
-        val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeTrashedCard.allocationSize(it) }.sum()
-        return sizeForLength + sizeForItems
-    }
-
-    override fun write(value: List<TrashedCard>, buf: ByteBuffer) {
-        buf.putInt(value.size)
-        value.iterator().forEach {
-            FfiConverterTypeTrashedCard.write(it, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterSequenceTypeTrashedDeck: FfiConverterRustBuffer<List<TrashedDeck>> {
-    override fun read(buf: ByteBuffer): List<TrashedDeck> {
-        val len = buf.getInt()
-        return List<TrashedDeck>(len) {
-            FfiConverterTypeTrashedDeck.read(buf)
-        }
-    }
-
-    override fun allocationSize(value: List<TrashedDeck>): ULong {
-        val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeTrashedDeck.allocationSize(it) }.sum()
-        return sizeForLength + sizeForItems
-    }
-
-    override fun write(value: List<TrashedDeck>, buf: ByteBuffer) {
-        buf.putInt(value.size)
-        value.iterator().forEach {
-            FfiConverterTypeTrashedDeck.write(it, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
-public object FfiConverterSequenceTypeTrashedPage: FfiConverterRustBuffer<List<TrashedPage>> {
-    override fun read(buf: ByteBuffer): List<TrashedPage> {
-        val len = buf.getInt()
-        return List<TrashedPage>(len) {
-            FfiConverterTypeTrashedPage.read(buf)
-        }
-    }
-
-    override fun allocationSize(value: List<TrashedPage>): ULong {
-        val sizeForLength = 4UL
-        val sizeForItems = value.map { FfiConverterTypeTrashedPage.allocationSize(it) }.sum()
-        return sizeForLength + sizeForItems
-    }
-
-    override fun write(value: List<TrashedPage>, buf: ByteBuffer) {
-        buf.putInt(value.size)
-        value.iterator().forEach {
-            FfiConverterTypeTrashedPage.write(it, buf)
-        }
-    }
-}
-
-
-
-
-/**
- * @suppress
- */
 public object FfiConverterSequenceTypeWorkspaceInfo: FfiConverterRustBuffer<List<WorkspaceInfo>> {
     override fun read(buf: ByteBuffer): List<WorkspaceInfo> {
         val len = buf.getInt()
@@ -33097,18 +32305,6 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_cloze_recall(
         FfiConverterString.lower(`front`),_status)
-}
-    )
-    }
-    
-
-        /**
-         * Code eines Blocks in Farbläufe zerlegen: aufsteigend, ohne Überlappung. Unbekannte Sprache: leer.
-         */ fun `codeSpans`(`language`: kotlin.String, `text`: kotlin.String): List<CodeSpan> {
-            return FfiConverterSequenceTypeCodeSpan.lift(
-    uniffiRustCall() { _status ->
-    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_code_spans(
-        FfiConverterString.lower(`language`),FfiConverterString.lower(`text`),_status)
 }
     )
     }

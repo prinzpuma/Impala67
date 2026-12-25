@@ -85,10 +85,14 @@ pub fn memory_badge(n: &Node, mastered: bool, now: &str) -> Option<&'static str>
     }
 }
 
+/// Unter dieser Stabilität (Tage) gilt ein mehrfach vergessener Knoten noch als wacklig.
+const SHAKY_STABILITY: f64 = 2.0;
+
 /// Schwachstelle: wiederholte Fehlkonzepte („sicher + falsch“) oder ≥ 2 Lapses bei niedrigem Stand.
+/// Die Lapses zählen nie zurück; ohne den Blick auf die Stabilität bliebe ein Knoten für immer schwach.
 pub fn is_weak(n: &Node) -> bool {
     if let Some(mem) = &n.progress.memory
-        && (mem.misconceptions > 0 || mem.lapses >= 2)
+        && (mem.misconceptions > 0 || (mem.lapses >= 2 && mem.stability < SHAKY_STABILITY))
     {
         return true;
     }

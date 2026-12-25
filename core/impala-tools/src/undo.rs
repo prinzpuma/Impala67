@@ -155,7 +155,18 @@ fn settled(v: &Value) -> Value {
     if let Value::Object(o) = &mut v {
         o.retain(|_, x| !matches!(x, Value::Null | Value::Bool(false)));
     }
+    plain_numbers(&mut v);
     v
+}
+
+/// Der Satz lief in der PWA durch JavaScript: Aus `3.0` wurde dort `3`, gemeint ist dieselbe Zahl.
+fn plain_numbers(v: &mut Value) {
+    match v {
+        Value::Number(n) => *v = n.as_f64().map_or(Value::Null, |x| json!(x)),
+        Value::Array(a) => a.iter_mut().for_each(plain_numbers),
+        Value::Object(o) => o.values_mut().for_each(plain_numbers),
+        _ => {}
+    }
 }
 
 fn list<'a>(set: &'a Value, key: &str) -> &'a [Value] {
@@ -163,8 +174,9 @@ fn list<'a>(set: &'a Value, key: &str) -> &'a [Value] {
 }
 
 /// Vergleichsform eines Hefts: nur die Seiten (`rev` und `v` unterscheiden sich zwischen Geräten).
+/// Über das Dokument gelesen, weil der Satz in der PWA durch JavaScript lief und `2600.0` dort `2600` wird.
 fn heft_value(v: &Value) -> Value {
-    if v.is_null() { Value::Null } else { json!({ "pages": v.get("pages") }) }
+    if v.is_null() { Value::Null } else { heft_json(Some(&HeftDoc::from_value(v.clone()))) }
 }
 
 /// Änderungs-Satz zurückspielen (wie `undo` in `web/tools.js`); scheitert, wenn die Daten seitdem
