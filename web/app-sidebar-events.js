@@ -129,6 +129,8 @@ export function wireSidebarEvents() {
 	// Stapel (Decks): unverändertes HTML5 Drag & Drop
 	let deckDragId = null, deckDropZone = null;
 	document.addEventListener("dragstart", (e) => {
+		// Der Block-Griff im Editor ist selbst ein ziehbarer Knopf; sein Ziehen gehört web/editor.js.
+		if (closestOf(e, "[data-bhandle]")) return;
 		if (closestOf(e, "button, input, a, .page-menu, .row-add, .row-chevron")) { e.preventDefault(); return; }
 		const deckRow = closestOf(e, "[data-deck]");
 		if (deckRow) { deckDragId = deckRow.dataset.deck; e.dataTransfer.effectAllowed = "move"; }
