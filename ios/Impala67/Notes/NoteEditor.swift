@@ -63,8 +63,12 @@ private struct NoteBody: View {
     @AppStorage(AppDensity.key) private var density = AppDensity.standard.rawValue
 
     var body: some View {
+        ScrollViewReader { proxy in note(proxy) }
+    }
+
+    private func note(_ proxy: ScrollViewProxy) -> some View {
         let editing = model.activeId != nil
-        ScrollView {
+        return ScrollView {
             VStack(alignment: .leading, spacing: density == AppDensity.compact.rawValue ? Space.s2 : Space.s3) {
                 PageChrome(model: model, onPickIcon: { showIconPicker = true }, onPickCover: { showCoverPicker = true })
                 ArchivedBanner(pageId: model.pageId) { model.showToast($0, style: .success) }
@@ -99,7 +103,7 @@ private struct NoteBody: View {
                 BacklinksChip(pageId: model.pageId)
                 // Datenbank-Seite: Unterseiten als Karten vor den Blöcken (render.js `dbViewHtml`).
                 if isDbPage { DatabaseView(pageId: model.pageId) }
-                NoteBlockList(model: model, scroll: scroll)
+                NoteBlockList(model: model, scroll: scroll) { proxy.scrollTo($0) }
                     .riseIn(1)
                 ChildPagesList(pageId: model.pageId, blocks: model.blocks)
                 RelatedPagesRow(pageId: model.pageId)

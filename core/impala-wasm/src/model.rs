@@ -711,6 +711,12 @@ impl ModelCore {
         self.m.state().hefte.get(page_id).map(|d| text(&impala_heft::doc::DocView(d)))
     }
 
+    /// Wie [`Self::heft_doc`], aber ohne die Striche der Seiten (schnelles Öffnen; Seiten einzeln nachladen).
+    #[wasm_bindgen(js_name = heftHeads)]
+    pub fn heft_heads(&self, page_id: &str) -> Option<String> {
+        self.m.state().hefte.get(page_id).map(|d| text(&impala_heft::doc::HeadsView(d)))
+    }
+
     /// Operationen, die seitenfüllende Bilder älterer Importe zum Seitenhintergrund machen
     /// (`null`, wenn nichts zu tun ist).
     #[wasm_bindgen(js_name = heftAdoptBackgroundOps)]
@@ -1156,6 +1162,13 @@ impl ModelCore {
             .map(|h| json!({ "id": h.id, "score": h.score, "terms": h.terms, "snippet": h.snippet }))
             .collect();
         Value::Array(out).to_string()
+    }
+
+    /// Nur die Seitentexte des Index vorbereiten (reicht für `backlinksOf`), höchstens `limit` Seiten je
+    /// Aufruf; `true`: fertig.
+    #[wasm_bindgen(js_name = warmNotes)]
+    pub fn warm_notes(&mut self, limit: usize) -> bool {
+        self.search.refresh_some(&self.m, limit)
     }
 
     /// Suchindex vorbereiten, höchstens `limit` Seiten je Aufruf; `true`: fertig.

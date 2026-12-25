@@ -73,5 +73,6 @@ class ImpalaApp : Application() {
         super.onTrimMemory(level)
         if (semanticInitialized) semantic.releaseModel()
         org.impala67.app.heft.trimHeftImageCache()
+        org.impala67.app.editor.MathImages.trim()
     }
 }

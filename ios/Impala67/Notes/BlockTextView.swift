@@ -64,11 +64,7 @@ struct BlockTextView: UIViewRepresentable {
         if c.focusToken != focusToken {
             c.focusToken = focusToken
             let target = cursor
-            DispatchQueue.main.async {
-                v.becomeFirstResponder()
-                let len = (v.text as NSString).length
-                v.selectedRange = NSRange(location: min(target ?? len, len), length: 0)
-            }
+            DispatchQueue.main.async { v.focus(at: target) }
         }
     }
 
@@ -122,6 +118,25 @@ final class BlockUITextView: UITextView {
     var wants: ((BlockKey, String) -> Bool)?
     var onKey: ((BlockKey) -> Void)?
     var onPasteImages: (([(data: Data, mime: String)]) -> Void)?
+    private var focusLater: (() -> Void)?
+
+    /// Fokus mit dem Cursor an `position` (nil: ans Ende). Eine neue Zeile hängt oft noch nicht im Fenster;
+    /// dann nimmt UIKit den Fokus nicht an, und er folgt beim Einhängen.
+    func focus(at position: Int?) {
+        guard window != nil else {
+            focusLater = { [weak self] in self?.focus(at: position) }
+            return
+        }
+        focusLater = nil
+        becomeFirstResponder()
+        let len = (text as NSString).length
+        selectedRange = NSRange(location: min(position ?? len, len), length: 0)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        if window != nil, let focusLater { DispatchQueue.main.async(execute: focusLater) }
+    }
 
     /// Nur Bilder in der Zwischenablage: als Bildblöcke einfügen (PNG bleibt PNG, sonst JPEG).
     override func paste(_ sender: Any?) {

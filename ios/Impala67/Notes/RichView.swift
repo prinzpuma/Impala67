@@ -23,33 +23,114 @@ func diagramKind(_ language: String) -> RichKind? {
 
 /// Formel, Diagramm oder SVG als Grafik. Nimmt keine Berührungen an, damit ein Tipp wie bei jedem
 /// Block die Bearbeitung öffnet. `debounce` verzögert das Neuzeichnen beim Tippen (Live-Vorschau).
+/// Formeln kommen als Bild aus `RichSnapshots`, Diagramme und SVG haben eine eigene WebView.
 struct RichBlock: View {
     let kind: RichKind
     let source: String
     var debounce: Duration = .zero
     @Environment(\.colorScheme) private var scheme
     @State private var shown: String?
-    @State private var height: CGFloat = 0
+    @State private var failed = false
 
     var body: some View {
-        let html = richHTML(kind, shown ?? source, dark: scheme == .dark)
-        RichWebView(html: html) { h in
-            if abs(h - height) > 0.5 { height = h }
+        let text = shown ?? source
+        Group {
+            if let style = RichStyle.css(kind, dark: scheme == .dark), !failed {
+                RichImage(source: text, math: kind == .math, style: style, minHeight: kind.minHeight) { failed = true }
+            } else {
+                RichLive(kind: kind, source: text)
+            }
         }
-        .frame(height: max(height, minHeight))
-        .frame(maxWidth: .infinity)
         .task(id: source) {
             if debounce > .zero, shown != nil { try? await Task.sleep(for: debounce) }
             if !Task.isCancelled { shown = source }
         }
     }
+}
 
-    private var minHeight: CGFloat {
-        switch kind {
+private extension RichKind {
+    var minHeight: CGFloat {
+        switch self {
         case .math: 44
         case .inline(_, _, let lh): lh
         case .mermaid, .svg: 60
         }
+    }
+}
+
+/// Farben und Schrift für `RichSnapshots` als CSS-Angaben.
+enum RichStyle {
+    static let colorNames = ["gray", "red", "orange", "yellow", "green", "blue", "purple", "pink"]
+
+    /// nil: Diese Art zeichnet eine eigene WebView.
+    static func css(_ kind: RichKind, dark: Bool) -> String? {
+        let base = "--text:\(cssColor(Impala.text, dark: dark));--text2:\(cssColor(Impala.text2, dark: dark));"
+        switch kind {
+        case .mermaid, .svg: return nil
+        case .math: return base
+        case .inline(let size, let weight, let lineHeight):
+            let colors = colorNames.map { n in
+                "--\(n):\(cssColor(noteColor(n), dark: dark));--bg-\(n):\(cssColor(noteColor(n).opacity(0.28), dark: dark));"
+            }.joined()
+            return base + "--accent:\(cssColor(Impala.accent, dark: dark));" + colors
+                + "font:\(weight) \(size)px/\(lineHeight)px Literata, -apple-system, system-ui, sans-serif;"
+        }
+    }
+}
+
+/// Bild aus `RichSnapshots`; beim Tippen bleibt das alte stehen, bis das neue fertig ist.
+private struct RichImage: View {
+    let source: String
+    let math: Bool
+    let style: String
+    let minHeight: CGFloat
+    let onFail: () -> Void
+    @State private var width = 0
+    @State private var image: UIImage?
+
+    var body: some View {
+        let w = width > 0 ? width : RichSnapshots.shared.lastWidth(source)
+        let key = RichKey(source: source, math: math, style: style, width: w)
+        let ready = w > 0 ? RichSnapshots.shared.cached(key) ?? image : nil
+        ZStack(alignment: .topLeading) {
+            if let ready { Image(uiImage: ready).accessibilityLabel(spoken) }
+        }
+        .frame(maxWidth: .infinity, minHeight: ready == nil ? minHeight : 0, alignment: .topLeading)
+        .onGeometryChange(for: Int.self) { Int($0.size.width) } action: { new in
+            guard new > 0 else { return }
+            width = new
+            RichSnapshots.shared.remember(width: new, for: source)
+        }
+        .task(id: key) {
+            guard width > 0 else { return }
+            let result = await RichSnapshots.shared.image(key)
+            guard !Task.isCancelled else { return }
+            if let result { image = result } else { onFail() }
+        }
+    }
+
+    /// Text für VoiceOver: die Formel selbst bzw. der Textblock ohne HTML.
+    private var spoken: String {
+        guard !math else { return source }
+        return source.replacingOccurrences(of: "<[^>]*>", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">")
+            .replacingOccurrences(of: "&quot;", with: "\"").replacingOccurrences(of: "&amp;", with: "&")
+    }
+}
+
+/// Eigene WebView: Diagramme, SVG und was `RichSnapshots` nicht als Bild liefern kann.
+private struct RichLive: View {
+    let kind: RichKind
+    let source: String
+    @Environment(\.colorScheme) private var scheme
+    @State private var height: CGFloat = 0
+
+    var body: some View {
+        RichWebView(html: richHTML(kind, source, dark: scheme == .dark)) { h in
+            if abs(h - height) > 0.5 { height = h }
+        }
+        .frame(height: max(height, kind.minHeight))
+        .frame(maxWidth: .infinity)
     }
 }
 
@@ -120,7 +201,7 @@ private func cssColor(_ c: Color, dark: Bool) -> String {
 }
 
 /// Leseschrift als `@font-face`: Eine WebView sieht die mitgelieferten Schriften der App nicht.
-private let literataFace = ["Literata": "normal", "Literata-Italic": "italic"].compactMap { (file, style) -> String? in
+let literataFace = ["Literata": "normal", "Literata-Italic": "italic"].compactMap { (file, style) -> String? in
     guard let url = Bundle.main.url(forResource: file, withExtension: "ttf"), let data = try? Data(contentsOf: url) else { return nil }
     return "@font-face { font-family: Literata; font-style: \(style); font-weight: 400 900; src: url(data:font/ttf;base64,\(data.base64EncodedString())); }"
 }.joined(separator: "\n")
@@ -158,7 +239,7 @@ private func richHTML(_ kind: RichKind, _ source: String, dark: Bool) -> String 
         """
     case .inline(let size, let weight, let lineHeight):
         head = katexHead
-        let colors = ["gray", "red", "orange", "yellow", "green", "blue", "purple", "pink"].map { n in
+        let colors = RichStyle.colorNames.map { n in
             ".c-\(n){color:\(cssColor(noteColor(n), dark: dark))}.bg-\(n){background:\(cssColor(noteColor(n).opacity(0.28), dark: dark))}"
         }.joined()
         outCSS = """

@@ -46,7 +46,7 @@ ios/
 - **Kern-Aufrufe** über `attempt("name", { try core.…() })` statt `try?`, damit Fehler im Profiler landen.
 - **Notiz-Editor**: Der Kern zerlegt und schreibt Blöcke (`markdownToBlocks`/`blocksToMarkdown` → `updatePage`, 600 ms
   nach dem Tippen); die App kennt nur Bedien-Operationen. Eingabefeld ist `UITextView` (meldet Rücktaste am Anfang,
-  Auswahl, Tastenkürzel). KaTeX/Mermaid/SVG über eine WebView mit denselben CDN-Versionen und Prüfsummen wie die PWA.
+  Auswahl, Tastenkürzel). Formeln (KaTeX) als Bilder aus einer gemeinsamen WebView (`Notes/RichSnapshots.swift`), Mermaid/SVG je über eine eigene, mit denselben CDN-Versionen und Prüfsummen wie die PWA.
 - **Heft**: PencilKit zeichnet nur; gespeichert wird ausschließlich das Strichformat des Kerns (`pen`/`marker`,
   CSS-Farbe, Breite, `[x, y, druck, …]`). `HeftCanvas` vergleicht die Zeichnung mit dem letzten Stand
   (`PKStroke.randomSeed`) und ruft `heftAddStroke`/`heftRemoveStrokes`/`heftMoveStrokes`. Papier als Vektor-Ebene

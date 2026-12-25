@@ -90,7 +90,7 @@ function treeHtml(decks, parent) {
 }
 
 export function ankiOverviewHtml() {
-	const { today, decks } = STATE.cardsOverview([]);
+	const { today, decks } = STATE.cardsOverview();
 	const total = decks.reduce((n, d) => n + (d.depth ? 0 : d.total), 0);
 	const tree = treeHtml(decks, null);
 	return dayHtml(today, total, decks.length > 0) +
@@ -109,9 +109,20 @@ export function ankiOverviewHtml() {
 }
 
 // ---------- Seitenleiste ----------
+// Baum in Anzeigereihenfolge ohne das, was unter eingeklappten Stapeln liegt.
+function visibleDecks(decks) {
+	let closed = Infinity;
+	return decks.flatMap((d) => {
+		if (d.depth > closed) return [];
+		const collapsed = d.hasKids && COLLAPSE.isCollapsed("deck:" + d.name);
+		closed = collapsed ? d.depth : Infinity;
+		return [{ ...d, collapsed }];
+	});
+}
+
 export function deckTreeHtml() {
 	return PERF_PROFILER.measure("anki.deck-tree", () => {
-		const { decks } = STATE.cardsOverview(STATE.activeDeckNames().filter((n) => COLLAPSE.isCollapsed("deck:" + n)));
+		const decks = visibleDecks(STATE.cardsOverview().decks);
 		const rows = decks.map((d) => {
 			const name = esc(d.name);
 			return '<div class="row deck-tree-row' + (S.ankiDeck === d.name ? " active" : "") + '" draggable="true" data-deck="' + name + '" data-deckopen="' + name + '" style="--row-depth:' + d.depth + '">' +

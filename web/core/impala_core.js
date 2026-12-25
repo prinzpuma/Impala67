@@ -1920,6 +1920,29 @@ export class ModelCore {
         }
     }
     /**
+     * Wie [`Self::heft_doc`], aber ohne die Striche der Seiten (schnelles Öffnen; Seiten einzeln nachladen).
+     * @param {string} page_id
+     * @returns {string | undefined}
+     */
+    heftHeads(page_id) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(page_id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.modelcore_heftHeads(retptr, this.__wbg_ptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            let v2;
+            if (r0 !== 0) {
+                v2 = getStringFromWasm0(r0, r1);
+                wasm.__wbindgen_export5(r0, r1 * 1, 1);
+            }
+            return v2;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+        }
+    }
+    /**
      * Seiten-IDs aller Hefte mit Inhalt.
      * @returns {string}
      */
@@ -3360,6 +3383,16 @@ export class ModelCore {
             wasm.__wbindgen_add_to_stack_pointer(16);
             wasm.__wbindgen_export5(deferred1_0, deferred1_1, 1);
         }
+    }
+    /**
+     * Nur die Seitentexte des Index vorbereiten (reicht für `backlinksOf`), höchstens `limit` Seiten je
+     * Aufruf; `true`: fertig.
+     * @param {number} limit
+     * @returns {boolean}
+     */
+    warmNotes(limit) {
+        const ret = wasm.modelcore_warmNotes(this.__wbg_ptr, limit);
+        return ret !== 0;
     }
     /**
      * Suchindex vorbereiten, höchstens `limit` Seiten je Aufruf; `true`: fertig.
@@ -8668,7 +8701,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_7288(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_7290(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8706,7 +8739,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_7288(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_7290(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8796,7 +8829,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 233, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_7232);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_7234);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -8823,14 +8856,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_7288(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_7288(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_7290(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_7290(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_7232(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_7234(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_7232(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_7234(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

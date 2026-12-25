@@ -66,6 +66,15 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+        // Für tools/leistung: wie ein Release übersetzt, aber messbar und mit unveränderten Klassennamen (Startprofil).
+        create("messung") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            isMinifyEnabled = false
+            isShrinkResources = false
+            isProfileable = true
+            matchingFallbacks += "release"
+        }
     }
 
     packaging {
@@ -88,6 +97,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
+    // WebView im Hintergrund starten (editor/MathImages.kt)
+    implementation(libs.androidx.webkit)
     implementation(libs.okhttp)
     implementation(libs.play.services.auth)
 

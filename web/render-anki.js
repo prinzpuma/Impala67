@@ -41,7 +41,7 @@ const ankiStudyOpen = (deck) => !STATE.studySnapshot(deck).done;
 // Kopf aller Seiten außer Start und Lernen: zurück, Titel und beim Stapel dessen Aktionen.
 function headHtml(tab) {
 	const deck = tab === "archive" ? null : S.ankiDeck;
-	const d = deck ? STATE.cardsOverview([]).decks.find((x) => x.name === deck) : null;
+	const d = deck ? STATE.cardsOverview().decks.find((x) => x.name === deck) : null;
 	const cards = tab === "decks" || tab === "browser";
 	const snap = d && cards ? STATE.studySnapshot(deck) : null;
 	const total = d ? d.total : STATE.activeCards().length;
@@ -69,7 +69,7 @@ function renderAnki(main) {
 		const fills = tab === "browser" || (tab === "decks" && S.ankiDeck);
 		const animate = isStudy ? studyMotion(main) : null;
 		const openMenu = !isStudy && S.deckMenuLocation === "main" && S.deckMenuOpenName;
-		const menuDeck = openMenu && STATE.cardsOverview([]).decks.find((d) => d.name === openMenu);
+		const menuDeck = openMenu && STATE.cardsOverview().decks.find((d) => d.name === openMenu);
 		U.morph(main, '<div class="library anki' + (isStudy ? " anki-study-mode" : fills ? " is-cards" : tab === "decks" ? " is-home" : "") + '">' +
 			(isStudy ? ankiStudyHtml() : '<div class="anki-page">' + pageHtml(tab) + "</div>") + (menuDeck ? deckMenuHtml(menuDeck) : "") + "</div>");
 		paintCards(main);

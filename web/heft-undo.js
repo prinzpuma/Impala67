@@ -25,10 +25,14 @@ function itemOps(pageId, before, after) {
 	return ops;
 }
 
-// Ausschnitt des Dokuments, den der Kern für `ops` braucht: bei Seiten-Operationen alle Seiten, sonst
+// Ausschnitt des Dokuments, den der Kern für `ops` braucht: bei Seiten-Operationen alle Seiten (die nicht
+// genannten nur als ID), sonst
 // je berührter Seite nur die berührten Elemente (eine volle Seite über die WASM-Grenze wäre zu teuer).
 function scope(doc, ops) {
-	if (ops.some((op) => STRUCTURAL.has(op.t))) return { doc: { pages: doc.pages }, touched: null };
+	if (ops.some((op) => STRUCTURAL.has(op.t))) {
+		const named = new Set(ops.map((op) => op.p).filter(Boolean));
+		return { doc: { pages: doc.pages.map((pg) => (named.has(pg.id) ? pg : { id: pg.id })) }, touched: null, named };
+	}
 	const touched = new Map();
 	for (const op of ops) {
 		const ids = touched.get(op.p) || touched.set(op.p, { s: new Set(), i: new Set(), x: new Set() }).get(op.p);
@@ -96,11 +100,14 @@ export function createHeftUndo(limit = MAX) {
 			if (!stack || !doc) return null;
 			const peekOps = stack.peek(!!isRedo);
 			if (!peekOps?.length) return null;
-			const { doc: part, touched } = scope(doc, peekOps);
+			const { doc: part, touched, named } = scope(doc, peekOps);
 			const nextStep = isRedo ? stack.redo(part) : stack.undo(part);
 			if (!nextStep || !nextStep.ops?.length) return null;
 			const result = CORE.heftApplyOps(part, nextStep.ops);
-			if (!touched || nextStep.structural) return { pages: result, structural: true, pageIds: null };
+			if (!touched) {
+				const same = new Map(doc.pages.filter((pg) => !named.has(pg.id)).map((pg) => [pg.id, pg]));
+				return { pages: result.map((pg) => same.get(pg.id) || pg), structural: true, pageIds: null };
+			}
 			const byId = new Map(result.map((pg) => [pg.id, pg]));
 			const pages = doc.pages.map((pg) => {
 				const next = byId.get(pg.id);

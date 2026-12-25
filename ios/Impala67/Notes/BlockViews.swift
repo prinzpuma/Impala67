@@ -176,6 +176,7 @@ private struct BlockText: View {
                 .opacity(block.isChecked ? 0.6 : 1)
                 .contentShape(Rectangle())
                 .onTapGesture { if !model.isReadOnly { model.activate(block.id, at: nil) } }
+                .editAction(!model.isReadOnly) { model.activate(block.id, at: nil) }
         } else {
             Group {
                 if block.text.isEmpty {
@@ -196,6 +197,7 @@ private struct BlockText: View {
             .contentShape(Rectangle())
             // Gleichzeitig, damit Links im Text antippbar bleiben.
             .simultaneousGesture(TapGesture().onEnded { if !model.isReadOnly { model.activate(block.id, at: nil) } })
+            .editAction(!model.isReadOnly) { model.activate(block.id, at: nil) }
         }
     }
 }
@@ -391,6 +393,13 @@ private struct ToggleBlock: View {
                     .transition(.opacity.combined(with: .offset(y: -6)))
             }
         }
+    }
+}
+
+private extension View {
+    /// Bearbeiten auch ohne Finger: VoiceOver und die Entwickler-Bridge lösen den Block direkt aus.
+    @ViewBuilder func editAction(_ on: Bool, _ action: @escaping () -> Void) -> some View {
+        if on { accessibilityAction(.default, action) } else { self }
     }
 }
 

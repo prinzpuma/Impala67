@@ -58,7 +58,8 @@ function paint(now) {
 	frame = 0;
 	if (!view?.cv.isConnected) return;
 	const { g, w, h, colors, start, dpr, font } = view;
-	const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+	// Tausende Striche je Bild neu zu zeichnen ruckelt: dann gleich in voller Länge.
+	const still = bars.length > 3000 || matchMedia("(prefers-reduced-motion: reduce)").matches;
 	const mid = (h - LABEL_H) / 2;
 	let more = false;
 	g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -75,8 +76,17 @@ function paint(now) {
 		if (Math.abs(len - b.len) > 0.2 || Math.abs(alpha - b.alpha) > 0.01) more = true;
 		const half = Math.max(0, b.len - b.width) / 2;
 		g.globalAlpha = b.alpha * (isHot || b.lit ? 1 : 0.32);
-		g.strokeStyle = b.lit && !isHot ? colors.accent : colors.text;
-		g.lineWidth = isHot ? b.width + 2 : b.width;
+		const color = b.lit && !isHot ? colors.accent : colors.text;
+		const width = isHot ? b.width + 2 : b.width;
+		// Bei sehr vielen Karten sind die Striche nur einen Pixel breit: Runde Enden sieht man dort nicht,
+		// ein Rechteck zeichnet aber um ein Vielfaches schneller.
+		if (width < 1.5) {
+			g.fillStyle = color;
+			g.fillRect(b.x - width / 2, mid - half - width / 2, width, 2 * half + width);
+			continue;
+		}
+		g.strokeStyle = color;
+		g.lineWidth = width;
 		g.beginPath();
 		g.moveTo(b.x, mid - half);
 		g.lineTo(b.x, mid + half + 0.01);
@@ -110,7 +120,7 @@ export function mountDiagram(main) {
 	if (!w || !h) return;
 	const dpr = devicePixelRatio || 1;
 	const style = getComputedStyle(box);
-	const tops = STATE.cardsOverview([]).decks.filter((d) => !d.depth && d.total);
+	const tops = STATE.cardsOverview().decks.filter((d) => !d.depth && d.total);
 	cv.width = Math.round(w * dpr);
 	cv.height = Math.round(h * dpr);
 	hot = focus = null;

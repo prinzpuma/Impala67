@@ -9,17 +9,29 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.activity.compose.LocalActivity
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import kotlinx.coroutines.delay
@@ -53,11 +65,17 @@ internal const val MERMAID_HEAD = """<script src="$MERMAID_JS" integrity="$MERMA
 internal const val MATH_PX = 16f
 
 /**
- * Formel, Mermaid oder SVG als Grafik. Die WebView nimmt keine Berührungen an, damit ein Tipp wie bei
+ * Formel, Mermaid oder SVG als Grafik. Sie nimmt keine Berührungen an, damit ein Tipp wie bei
  * jedem Block die Bearbeitung öffnet. [debounceMs] verzögert das Neuzeichnen beim Tippen (Live-Vorschau).
  */
 @Composable
 internal fun RichBlock(kind: RichKind, source: String, modifier: Modifier = Modifier, debounceMs: Long = 0, fontPx: Float = MATH_PX) {
+    if (kind == RichKind.Math) MathBlock(source, modifier, debounceMs, fontPx) else WebBlock(kind, source, modifier, debounceMs, fontPx)
+}
+
+/** Eigene WebView für Diagramme und SVG (und für Formeln, die [MathImages] nicht als Bild setzen kann). */
+@Composable
+private fun WebBlock(kind: RichKind, source: String, modifier: Modifier, debounceMs: Long, fontPx: Float) {
     val c = Impala.colors
     val shown by produceState(source, source) { if (debounceMs > 0) delay(debounceMs); value = source }
     val html = remember(kind, shown, fontPx, c.text, c.text2, c.isDark) { richHtml(kind, shown, fontPx, c.text, c.text2, c.isDark) }
@@ -70,17 +88,65 @@ internal fun RichBlock(kind: RichKind, source: String, modifier: Modifier = Modi
     )
 }
 
+/** Fertiges Bild der Formel; `null`, solange es entsteht. [failed]: geht nur als einzelne WebView. */
+@Composable
+private fun rememberMath(key: MathKey?, failed: () -> Unit): MathImage? {
+    val activity = LocalActivity.current
+    val loaded by produceState<MathImage?>(null, key) {
+        if (key == null || MathImages.peek(key) != null) return@produceState
+        val image = activity?.let { MathImages.load(it, key) }
+        if (image == null) failed() else value = image
+    }
+    return key?.let(MathImages::peek) ?: loaded
+}
+
+/** Breite (dp) des zuletzt gezeigten Formelblocks: So passt das Bild beim Scrollen schon im ersten Durchgang. */
+private var lastMathWidth = 0
+
+/** Formelblock `$$…$$`; beim Tippen bleibt das alte Bild stehen, bis das neue fertig ist. */
+@Composable
+private fun MathBlock(source: String, modifier: Modifier, debounceMs: Long, fontPx: Float) {
+    val c = Impala.colors
+    val density = LocalDensity.current
+    val shown by produceState(source, source) { if (debounceMs > 0) delay(debounceMs); value = source }
+    var width by remember { mutableIntStateOf(lastMathWidth) }
+    var failed by remember(shown) { mutableStateOf(false) }
+    if (failed) {
+        WebBlock(RichKind.Math, shown, modifier, 0, fontPx)
+        return
+    }
+    val key = if (width == 0) null else MathKey(shown, true, fontPx, c.text.toArgb(), c.text2.toArgb(), width, density.density, density.fontScale)
+    val math = rememberMath(key) { failed = true }
+    Box(
+        modifier.fillMaxWidth()
+            .onSizeChanged { width = (it.width / density.density).toInt(); lastMathWidth = width }
+            .heightIn(min = if (math == null) 56.dp else 0.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (math != null) Image(math.image, shown, Modifier.size(math.width.dp, math.height.dp), contentScale = ContentScale.FillBounds)
+    }
+}
+
 /** Inline-Formel `$…$` im Fließtext; meldet ihre Größe (dp), damit der Platzhalter im Text passt. */
 @Composable
 internal fun InlineMathView(source: String, fontPx: Int, onSize: (Float, Float) -> Unit, modifier: Modifier = Modifier) {
     val c = Impala.colors
-    val html = remember(source, fontPx, c.text, c.text2, c.isDark) { richHtml(RichKind.InlineMath, source, fontPx.toFloat(), c.text, c.text2, c.isDark) }
-    AndroidView(
-        factory = { ctx -> PassiveWebView(ctx, onSize) },
-        update = { it.show(html) },
-        onRelease = { it.destroy() },
-        modifier = modifier,
-    )
+    val density = LocalDensity.current
+    var failed by remember { mutableStateOf(false) }
+    if (failed) {
+        val html = remember(source, fontPx, c.text, c.text2, c.isDark) { richHtml(RichKind.InlineMath, source, fontPx.toFloat(), c.text, c.text2, c.isDark) }
+        AndroidView(
+            factory = { ctx -> PassiveWebView(ctx, onSize) },
+            update = { it.show(html) },
+            onRelease = { it.destroy() },
+            modifier = modifier,
+        )
+        return
+    }
+    val key = MathKey(source, false, fontPx.toFloat(), c.text.toArgb(), c.text2.toArgb(), 0, density.density, density.fontScale)
+    val math = rememberMath(key) { failed = true } ?: return
+    LaunchedEffect(math) { onSize(math.width, math.height) }
+    Image(math.image, source, modifier, alignment = Alignment.TopStart, contentScale = ContentScale.None)
 }
 
 /** WebView ohne Navigation, Datei- und Inhaltszugriff; meldet ihre Größe über `Impala.size`. */

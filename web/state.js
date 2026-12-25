@@ -540,6 +540,9 @@ export const STATE = (() => {
 
 	// ---- Hefte (nur gezielte Abfragen, keine Kopie aller Hefte) --------------------------------
 	const heftDoc = (pageId) => parseOrNull(pageId ? M.heftDoc(String(pageId)) : undefined);
+	const heftText = (pageId) => M.heftDoc(String(pageId)) || "{}";
+	// Wie heftDoc, aber ohne die Striche: Die holt heft-lazy-pages.js seitenweise.
+	const heftHeads = (pageId) => parseOrNull(M.heftHeads(String(pageId)));
 	const heftPage = (pageId, index) => parseOrNull(M.heftPage(String(pageId), Math.max(0, index | 0)));
 	const heftPageById = (pageId, key) => parseOrNull(M.heftPageById(String(pageId), String(key)));
 	const heftPageIds = (pageId) => parseOrNull(M.heftPageIds(String(pageId)));
@@ -713,10 +716,11 @@ export const STATE = (() => {
 		_snapCache.map.clear();
 	}
 	// Karteikarten-Übersicht aus dem Kern (impala-model overview.rs): { today, decks }.
-	function cardsOverview(collapsed = []) {
-		return snapCached("overview|" + collapsed.join("\u0000"), () => PERF_PROFILER.measure("anki.overview", () => {
+	// Immer der ganze Baum: Die Rechnung läuft über alle Karten, Einklappen (anki-overview.js) blendet nur aus.
+	function cardsOverview() {
+		return snapCached("overview", () => PERF_PROFILER.measure("anki.overview", () => {
 			const { t, dayStart, eod } = studyDayWindow();
-			return Object.freeze(parse(M.cardsOverview(JSON.stringify(collapsed), t.getTime(), dayStart.getTime(), eod.getTime(), OVERLEARN_LOCK, studyTarget(null, dayStart))));
+			return Object.freeze(parse(M.cardsOverview("[]", t.getTime(), dayStart.getTime(), eod.getTime(), OVERLEARN_LOCK, studyTarget(null, dayStart))));
 		}, {}, 15));
 	}
 	// Heute gelernte Karten eines Stapels samt Unterstapeln (ohne ausgesetzte).
@@ -783,6 +787,10 @@ export const STATE = (() => {
 		do done = M.warmSearch(40); while (!done && performance.now() < end);
 		return done;
 	}
+
+	// Dasselbe nach dem Start, ohne dass jemand sucht, aber nur Seitentexte und Rückverweise: Das Öffnen der
+	// ersten Notiz wartet sonst darauf. true = fertig.
+	const warmNotes = () => M.warmNotes(300);
 
 	// Lernwarteschlange (impala-model study.rs). Tagesgrenzen in Ortszeit rechnet JS (Kern kennt keine
 	// Zeitzone). Gemerkt bis zum nächsten Karten-Event, max. 2 s (zeitabhängige Fälligkeiten);
@@ -885,11 +893,11 @@ export const STATE = (() => {
 
 	return {
 		onChange: null, dispatch, dispatchBuilt, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied, onImported, announceImported,
-		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftOpenScans, heftAdoptBackgroundOps, heftMeta, heftPreview,
+		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftText, heftHeads, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftOpenScans, heftAdoptBackgroundOps, heftMeta, heftPreview,
 		scheduleCheckpoint, checkpointNow: persistCheckpoint, loadedSeq: () => M.loadedSeq(), loadedTime: () => M.loadedTime(), cardRevision: () => _cardRev, pageRevision: () => _pageRev, chatRevision: () => _chatRev,
 		importConflicts, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, duplicatePagePlan, markdownExportNeeds, markdownExport, pageInTree, deckInTree,
 		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, recentPages, favoritePages, archivedPages, archivedPageRoots, activeCards,
-		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, warmSearch, searchNotes,
+		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, warmSearch, warmNotes, searchNotes,
 		pageTexts: () => M.pageTexts(),
 		dueCards, studySnapshot, studyMore, MORE_CARDS, learningStats, thinkMedian, rateCard, reviewPreview, adaptPlan, reviewLog, deckConfOf, renameDeck, createDeck, purgeDeck, emptyCardTrash, backlinksOf, pageHistory,
 		homeAnalysis, computeGoal, patternData, learningTotals, studyDays, homeRecall, activeDeckNames, cardsOverview, learnedToday, deckLabel, deckParent,
