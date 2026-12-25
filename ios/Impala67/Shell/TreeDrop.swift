@@ -5,12 +5,19 @@ import UniformTypeIdentifiers
 /// davor/danach, Mitte hinein.
 enum DropZone { case before, after, into }
 
-/// Ziehobjekt einer Baumzeile: Text mit Präfix, damit fremder Text (aus anderen Apps) nichts verschiebt.
-enum TreeDragItem {
-    static let prefix = "impala-page:"
+/// Ziehobjekt einer Baumzeile (Seite oder Stapel): Text mit Präfix, damit fremder Text (aus anderen Apps) nichts
+/// verschiebt und eine Seite nie im Stapelbaum landet.
+enum TreeDragItem: String {
+    case page = "impala-page:"
+    case deck = "impala-deck:"
 
-    static func provider(_ pageId: String) -> NSItemProvider {
-        NSItemProvider(object: (prefix + pageId) as NSString)
+    func provider(_ id: String) -> NSItemProvider {
+        NSItemProvider(object: (rawValue + id) as NSString)
+    }
+
+    /// ID bzw. Stapelname aus dem gezogenen Text, wenn er von dieser Art ist.
+    func id(in text: String) -> String? {
+        text.hasPrefix(rawValue) ? String(text.dropFirst(rawValue.count)) : nil
     }
 }
 
@@ -51,13 +58,14 @@ extension ImpalaCore {
 }
 
 extension View {
-    /// Ablageziel im Seitenbaum. `zones: false` kennt nur „hinein“ (Köpfe, leere Bereiche).
-    func treeDrop(enabled: Bool, zones: Bool, perform: @escaping (String, DropZone) -> Void) -> some View {
-        modifier(TreeDropTarget(enabled: enabled, zones: zones, perform: perform))
+    /// Ablageziel im Seiten- oder Stapelbaum. `zones: false` kennt nur „hinein“ (Köpfe, leere Bereiche).
+    func treeDrop(_ item: TreeDragItem = .page, enabled: Bool, zones: Bool, perform: @escaping (String, DropZone) -> Void) -> some View {
+        modifier(TreeDropTarget(item: item, enabled: enabled, zones: zones, perform: perform))
     }
 }
 
 private struct TreeDropTarget: ViewModifier {
+    let item: TreeDragItem
     let enabled: Bool
     let zones: Bool
     let perform: (String, DropZone) -> Void
@@ -69,7 +77,7 @@ private struct TreeDropTarget: ViewModifier {
             content
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height = $0 }
                 .overlay { DropMark(zone: zone).animation(.snappy(duration: 0.18), value: zone) }
-                .onDrop(of: [.text], delegate: TreeDropDelegate(zones: zones, height: height, zone: $zone, perform: perform))
+                .onDrop(of: [.text], delegate: TreeDropDelegate(item: item, zones: zones, height: height, zone: $zone, perform: perform))
         } else {
             content
         }
@@ -77,6 +85,7 @@ private struct TreeDropTarget: ViewModifier {
 }
 
 private struct TreeDropDelegate: DropDelegate {
+    let item: TreeDragItem
     let zones: Bool
     let height: CGFloat
     @Binding var zone: DropZone?
@@ -104,12 +113,10 @@ private struct TreeDropDelegate: DropDelegate {
         let z = zoneAt(info)
         zone = nil
         guard let provider = info.itemProviders(for: [.text]).first else { return false }
-        let perform = perform
+        let perform = perform, item = item
         _ = provider.loadObject(ofClass: NSString.self) { object, _ in
             guard let ns = object as? NSString else { return }
-            let text = ns as String
-            guard text.hasPrefix(TreeDragItem.prefix) else { return }
-            let id = String(text.dropFirst(TreeDragItem.prefix.count))
+            guard let id = item.id(in: ns as String) else { return }
             DispatchQueue.main.async { perform(id, z) }
         }
         return true
@@ -134,13 +141,14 @@ private struct DropMark: View {
 }
 
 /// Vorschau am Finger beim Ziehen: Symbol und Titel als kleine Karte.
-struct TreeDragPreview: View {
-    let page: PageSummary
+struct TreeDragPreview<Lead: View>: View {
+    let title: String
+    @ViewBuilder let lead: Lead
 
     var body: some View {
         HStack(spacing: Space.s2) {
-            PageIcon(page: page).foregroundStyle(Impala.text2)
-            Text(PageStyle.title(page)).lineLimit(1)
+            lead.foregroundStyle(Impala.text2)
+            Text(title).lineLimit(1)
         }
         .font(.system(size: TextSize.sm, weight: .medium))
         .foregroundStyle(Impala.text)

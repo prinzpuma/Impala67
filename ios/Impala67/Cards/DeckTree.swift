@@ -2,11 +2,12 @@ import SwiftUI
 
 /// Stapelbaum der Seitenleiste (Pille „Karten“, `deckTreeHtml` der PWA, `DeskDecks.kt`): Unterstapel
 /// eingerückt und einklappbar, Zähler für heute offene Karten. Antippen lernt den
-/// Stapel, Halten öffnet das Stapelmenü (`deckMenuHtml`).
+/// Stapel, Halten öffnet das Stapelmenü (`deckMenuHtml`), Halten und Ziehen ordnet (`DeckDrop.swift`).
 struct DeckTree: View {
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
     @Namespace private var highlight
+    @State private var drops = 0
 
     var body: some View {
         let cards = shell.cards
@@ -64,15 +65,26 @@ struct DeckTree: View {
                         onOpen: { shell.openCards(.review(deck: e.name)) },
                         onToggle: { withAnimation(.snappy(duration: 0.28)) { cards.toggle(e, store: store) } }
                     ) { DeckMenuItems(name: e.name, sidebar: true) }
+                        .onDrag { TreeDragItem.deck.provider(e.name) } preview: {
+                            TreeDragPreview(title: e.label) { Icon("layers", size: 14) }
+                        }
+                        .treeDrop(.deck, enabled: true, zones: true) { moved, zone in drop(moved, onto: e.name, zone) }
                 }
             }
             .animation(.snappy(duration: 0.28), value: entries.map(\.id))
             .animation(.smooth(duration: 0.3), value: activeDeck)
         }
         .scrollIndicators(.hidden)
+        // Freie Fläche und Kopf: oberste Ebene. Zeilen liegen davor und nehmen ihre Ablage selbst an.
+        .treeDrop(.deck, enabled: true, zones: false) { moved, _ in drop(moved, onto: nil, .into) }
+        .sensoryFeedback(.impact(weight: .medium), trigger: drops)
+    }
+
+    private func drop(_ moved: String, onto target: String?, _ zone: DropZone) {
+        let done = withAnimation(.snappy(duration: 0.3)) { shell.cards.drop(moved, onto: target, zone: zone, core: store.core) }
+        if done { drops += 1 }
     }
 }
-
 
 /// Stapelzeile (`.deck-tree-row`) wie die Seitenzeilen (`TreeRowLayout`), aktiv getönt.
 private struct DeckTreeRow<MenuContent: View>: View {
@@ -241,13 +253,7 @@ struct DeckDialogsModifier: ViewModifier {
             case .rename(let from):
                 let parent = Deck.parent(from)
                 let to = try core.renameDeck(from: from, to: parent.isEmpty ? name : parent + Deck.sep + name)
-                // Offene Ansicht folgt dem neuen Namen.
-                switch cards.view {
-                case .review(let d?, let practice) where d == from: cards.view = .review(deck: to, practice: practice)
-                case .stats(let d?) where d == from: cards.view = .stats(deck: to)
-                case .browse(let d?, _) where d == from: cards.view = .browse(deck: to)
-                default: break
-                }
+                cards.follow(from: from, to: to)
             case .trash: break
             }
         }

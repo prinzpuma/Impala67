@@ -1,5 +1,14 @@
 import SwiftUI
 
+/// JSON-Objekt aus einer KI-Antwort, auch mit Text oder Codezaun drumherum; leer, wenn keines drinsteht.
+enum AiJson {
+    static func object(in raw: String) -> [String: Any] {
+        guard let a = raw.firstIndex(of: "{"), let b = raw.lastIndex(of: "}"), a < b,
+              let obj = try? JSONSerialization.jsonObject(with: Data(raw[a...b].utf8)) as? [String: Any] else { return [:] }
+        return obj
+    }
+}
+
 /// Ergebnis der KI-Prüfung (experimente.js `checkFeynman`, `Feynman.kt`): Rubrik und vorgeschlagene Note 1–4.
 struct FeynmanVerdict: Equatable {
     let cardId: String
@@ -22,11 +31,7 @@ struct FeynmanVerdict: Equatable {
                 + "\nnote: 1=Nochmal, 2=Schwer, 3=Gut, 4=Einfach.",
             system: "Du bist ein knapper, präziser Lern-Coach. Antworte auf Deutsch."
         )
-        let json: [String: Any] = {
-            guard let a = raw.firstIndex(of: "{"), let b = raw.lastIndex(of: "}"), a < b,
-                  let obj = try? JSONSerialization.jsonObject(with: Data(raw[a...b].utf8)) as? [String: Any] else { return [:] }
-            return obj
-        }()
+        let json = AiJson.object(in: raw)
         func list(_ key: String) -> [String] {
             ((json[key] as? [Any]) ?? []).map { "\($0)" }.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
         }

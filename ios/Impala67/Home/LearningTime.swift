@@ -16,6 +16,16 @@ struct LearningTime {
         learningTimeWeekData(totals: totals, nowMs: nowMs, weekOffset: 0, zone: SystemZone.shared).map { Int($0) }
     }
 
+    /// Tempo: Minuten pro Tag im Schnitt der 14 Tage vor heute (`pace` in lernanalyse.js).
+    func pace(calendar: Calendar = .current) -> Double {
+        let now = Date(timeIntervalSince1970: Double(nowMs) / 1000)
+        let seconds = (1...14).reduce(UInt64(0)) { sum, i in
+            guard let day = calendar.date(byAdding: .day, value: -i, to: now) else { return sum }
+            return sum + (totals[ISODate.today(day)] ?? 0)
+        }
+        return Double(seconds) / 60 / 14
+    }
+
     /// Aufeinanderfolgende Tage mit ≥ 5 Minuten; ein noch leerer heutiger Tag bricht die Serie nicht.
     func streakDays() -> Int { Int(learningTimeStreakDays(totals: totals, nowMs: nowMs, zone: SystemZone.shared)) }
 }
