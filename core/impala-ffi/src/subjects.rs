@@ -60,12 +60,11 @@ impl ImpalaCore {
         let known = impala_fach::known_subjects();
         let inner = self.read();
         let state = inner.model.state();
-        let pages = ModelPages(state);
         let mut newest = state.active_pages();
         newest.sort_by(|a, b| b.updated().cmp(a.updated()));
         let mut out: Vec<String> = Vec::new();
         for page in newest {
-            let name = impala_fach::page_subject(&pages, &facts(page)).name;
+            let name = state.page_subject(page.id(), false).name;
             if known.contains(&name) && !out.iter().any(|s| s == name) && !own.contains(&name.to_lowercase()) {
                 out.push(name.to_owned());
                 if out.len() == 8 {

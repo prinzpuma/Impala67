@@ -2161,6 +2161,15 @@ export class ModelCore {
         }
     }
     /**
+     * „Weißt du's noch?“: `{ id, question, answer }` oder `null`.
+     * @param {number} now_ms
+     * @returns {any}
+     */
+    homeRecall(now_ms) {
+        const ret = wasm.modelcore_homeRecall(this.__wbg_ptr, now_ms);
+        return takeObject(ret);
+    }
+    /**
      * Gelesene Bilder übernehmen: `found` aus dem Checkpoint, `recovered` aus dem Log (beide `{ hash: data }`).
      * @param {string} targets
      * @param {string} found
@@ -2569,6 +2578,68 @@ export class ModelCore {
         }
     }
     /**
+     * Was [`ModelCore::markdown_export`] vorab braucht: `{ files, hefte }` (IDs der Dateien bzw. der Hefte,
+     * die als PDF hineinkommen).
+     * @param {string} workspace
+     * @returns {string}
+     */
+    markdownExportNeeds(workspace) {
+        let deferred2_0;
+        let deferred2_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(workspace, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.modelcore_markdownExportNeeds(retptr, this.__wbg_ptr, ptr0, len0);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            deferred2_0 = r0;
+            deferred2_1 = r1;
+            return getStringFromWasm0(r0, r1);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export5(deferred2_0, deferred2_1, 1);
+        }
+    }
+    /**
+     * Notizen eines Arbeitsbereichs als Dateien für ein ZIP: `[{ path, text | file | heft }]`. `files`:
+     * `{ id: { name, mime } }` der vorhandenen Dateien (JSON), `hefte`: IDs mit fertigem PDF.
+     * @param {string} workspace
+     * @param {string} files
+     * @param {string[]} hefte
+     * @returns {string}
+     */
+    markdownExport(workspace, files, hefte) {
+        let deferred5_0;
+        let deferred5_1;
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(workspace, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            const ptr1 = passStringToWasm0(files, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len1 = WASM_VECTOR_LEN;
+            const ptr2 = passArrayJsValueToWasm0(hefte, wasm.__wbindgen_export);
+            const len2 = WASM_VECTOR_LEN;
+            wasm.modelcore_markdownExport(retptr, this.__wbg_ptr, ptr0, len0, ptr1, len1, ptr2, len2);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            var ptr4 = r0;
+            var len4 = r1;
+            if (r3) {
+                ptr4 = 0; len4 = 0;
+                throw takeObject(r2);
+            }
+            deferred5_0 = ptr4;
+            deferred5_1 = len4;
+            return getStringFromWasm0(ptr4, len4);
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
+            wasm.__wbindgen_export5(deferred5_0, deferred5_1, 1);
+        }
+    }
+    /**
      * @param {string} local_json
      * @param {string} now
      * @returns {string}
@@ -2852,6 +2923,15 @@ export class ModelCore {
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
         }
+    }
+    /**
+     * Zuletzt bearbeitete Seiten ohne Konfliktkopien: `[{ id, updated }]`; bei Heften zählen die Striche mit.
+     * @param {number} limit
+     * @returns {any}
+     */
+    recentPages(limit) {
+        const ret = wasm.modelcore_recentPages(this.__wbg_ptr, limit);
+        return takeObject(ret);
     }
     /**
      * Ein Feld eines Eintrags, das [`ModelCore::records`] auslässt (`content`).
@@ -4064,6 +4144,17 @@ export function cardTxtExample() {
 }
 
 /**
+ * Minuten für `open` Karten; `think_ms`: eigene Denkzeit (Median) oder 0.
+ * @param {number} open
+ * @param {number} think_ms
+ * @returns {number}
+ */
+export function cardsMinutes(open, think_ms) {
+    const ret = wasm.cardsMinutes(open, think_ms);
+    return ret >>> 0;
+}
+
+/**
  * Gebündelte Gedanken und Werkzeuge eines Verlaufs als JSON `[{ start, len, label }]`. `steps`: ein Zeichen
  * je Nachricht – `d` Gedanke, `w` Werkzeug, `f` fehlgeschlagenes Werkzeug, sonst etwas anderes.
  * @param {string} steps
@@ -4844,6 +4935,18 @@ export function fachClean(value) {
         wasm.__wbindgen_add_to_stack_pointer(16);
         wasm.__wbindgen_export5(deferred2_0, deferred2_1, 1);
     }
+}
+
+/**
+ * Nummer der Fachfarbe `--fach-N`; 0 = ohne Fach.
+ * @param {string} name
+ * @returns {number}
+ */
+export function fachColor(name) {
+    const ptr0 = passStringToWasm0(name, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.fachColor(ptr0, len0);
+    return ret;
 }
 
 /**
@@ -7393,6 +7496,45 @@ export function pageHistory(events, id) {
 }
 
 /**
+ * Notiz als druckbares HTML-Dokument. `heft_title(id)` liefert den Titel eines eingebetteten Hefts;
+ * gespeicherte Bilder tragen nur `data-media="<ID>"`.
+ * @param {string} icon
+ * @param {string} title
+ * @param {string} content
+ * @param {string} math_head
+ * @param {string} diagram_head
+ * @param {Function} heft_title
+ * @returns {string}
+ */
+export function pagePrintHtml(icon, title, content, math_head, diagram_head, heft_title) {
+    let deferred6_0;
+    let deferred6_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(icon, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(title, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passStringToWasm0(content, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len2 = WASM_VECTOR_LEN;
+        const ptr3 = passStringToWasm0(math_head, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len3 = WASM_VECTOR_LEN;
+        const ptr4 = passStringToWasm0(diagram_head, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len4 = WASM_VECTOR_LEN;
+        wasm.pagePrintHtml(retptr, ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4, addBorrowedObject(heft_title));
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred6_0 = r0;
+        deferred6_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+        wasm.__wbindgen_export5(deferred6_0, deferred6_1, 1);
+    }
+}
+
+/**
  * Kopplungs-Link für ein weiteres Gerät; `base` ist die Adresse der App ohne `#…`.
  * @param {string} base
  * @param {string} url
@@ -8167,6 +8309,53 @@ export function storageCheckText(checkpoint_copies, checkpoint_copies_bytes, dea
 }
 
 /**
+ * Hügel und Beschriftungen je Tag: `[{ minutes, name, height, tick }]`.
+ * @param {any} days
+ * @returns {any}
+ */
+export function studyLandscape(days) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.studyLandscape(retptr, addBorrowedObject(days));
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+    }
+}
+
+/**
+ * Auswertung der Tage `from..=to`: `{ total, hours, subjects, headline, facts, hint }`.
+ * @param {any} days
+ * @param {number} from
+ * @param {number} to
+ * @param {number} streak
+ * @returns {any}
+ */
+export function studySummary(days, from, to, streak) {
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.studySummary(retptr, addBorrowedObject(days), from, to, streak);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+        if (r2) {
+            throw takeObject(r1);
+        }
+        return takeObject(r0);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        heap[stack_pointer++] = undefined;
+    }
+}
+
+/**
  * `{ userId, authToken }` ohne PBKDF2 (KI-Anmeldung am Worker); wirft bei ungültigem Schlüssel.
  * @param {string} sync_key
  * @returns {any}
@@ -8461,7 +8650,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6705(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6763(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8499,7 +8688,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6705(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6763(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8589,7 +8778,7 @@ function __wbg_get_imports() {
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
             // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 219, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6649);
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6707);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -8616,14 +8805,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6705(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_6705(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_6763(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_6763(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_6649(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_6707(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_6649(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_6707(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {
