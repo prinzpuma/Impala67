@@ -21,6 +21,11 @@ on:
         description: 'Leistung: auch zeigen, wo die Zeit bleibt (Android; verfälscht die Werte etwas)'
         type: boolean
         default: false
+      menge:
+        description: 'Leistung: Datenmenge (1 = sehr viel, 0.1 = normal)'
+        type: choice
+        options: ['1', '0.1']
+        default: '1'
       nur:
         description: 'Nur Ansichten, deren Name das enthält (mit Komma getrennt), z. B. „home,heft“'
         default: ''
@@ -30,7 +35,7 @@ on:
         default: false
 
 concurrency:
-  group: ansichten-${{ github.ref }}-${{ inputs.art }}-${{ inputs.geraet }}-${{ inputs.nur }}
+  group: ansichten-${{ github.ref }}-${{ inputs.art }}-${{ inputs.geraet }}-${{ inputs.menge }}-${{ inputs.nur }}
   cancel-in-progress: true
 
 permissions:
@@ -68,7 +73,7 @@ jobs:
         run: node tools/android-core.mjs --newest-ndk --x86_64-only
       - name: Beispieldaten anlegen
         run: |
-          if [ "$ART" = bilder ]; then node tools/ansichten/demo.mjs demo.json; else node tools/leistung/daten.mjs demo.json; fi
+          if [ "$ART" = bilder ]; then node tools/ansichten/demo.mjs demo.json; else node tools/leistung/daten.mjs demo.json ${{ inputs.menge }}; fi
           cd core && cargo run -q -p impala-ffi --example demo_db -- ../demo.json ../demo.db
       - name: APK bauen
         working-directory: android
@@ -123,7 +128,7 @@ jobs:
         run: node tools/ios-core.mjs --simulator
       - name: Beispieldaten anlegen
         run: |
-          if [ "$ART" = bilder ]; then node tools/ansichten/demo.mjs demo.json; else node tools/leistung/daten.mjs demo.json; fi
+          if [ "$ART" = bilder ]; then node tools/ansichten/demo.mjs demo.json; else node tools/leistung/daten.mjs demo.json ${{ inputs.menge }}; fi
           cd core && cargo run -q -p impala-ffi --example demo_db -- ../demo.json ../demo.db
       - name: Neuestes Xcode wählen und Simulator starten
         run: |

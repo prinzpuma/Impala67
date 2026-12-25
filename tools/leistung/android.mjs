@@ -125,6 +125,12 @@ const views = [
 	}],
 	["pdf", async () => { await tapMeasured("PDF öffnen", "Messskript PDF", 4000); await scrolling("PDF scrollen"); }],
 	["karten", async () => { await tapMeasured("Karteikarten öffnen", "Karteikarten", 3500); await scrolling("Karteikarten scrollen"); }],
+	["lernen", async () => {
+		await tap("Karteikarten", { wait: 3000 });
+		await tapMeasured("Lernen starten", "Lernen");
+		await tapMeasured("Antwort zeigen", "Antwort zeigen");
+	}],
+	["coach", async () => tapMeasured("KI-Coach öffnen", "KI-Coach öffnen")],
 	["bibliothek", async () => { await tapMeasured("Bibliothek öffnen", "Bibliothek"); await scrolling("Bibliothek scrollen"); }],
 	["graph", async () => tapMeasured("Wissensgraph öffnen", "Wissensgraph", 5000)],
 	["chats", async () => tapMeasured("Chats öffnen", "Chats")],
