@@ -82,9 +82,8 @@ fun LibraryScreen(
         val narrow = maxWidth < 640.dp
         val padH = if (narrow) (if (compact) 12.dp else 16.dp) else (maxWidth * 0.045f).coerceIn(28.dp, 72.dp)
         val padTop = if (narrow) (if (compact) 14.dp else 20.dp) else (if (compact) 24.dp else 36.dp)
-        val padBottom = if (narrow) 32.dp else 48.dp
 
-        Column(Modifier.fillMaxSize().padding(horizontal = padH).padding(top = padTop, bottom = padBottom)) {
+        Column(Modifier.fillMaxSize().padding(horizontal = padH).padding(top = padTop)) {
             LibraryHeader(
                 mode = vm.mode,
                 onModeChange = { next ->

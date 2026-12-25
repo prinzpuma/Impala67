@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -49,6 +50,7 @@ import org.impala67.app.notes.formatDate
 import org.impala67.app.notes.pageIconRes
 import org.impala67.app.notes.pageIconTint
 import org.impala67.app.notes.pageTitle
+import org.impala67.app.ui.desk.AiButtonSpace
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
@@ -134,7 +136,7 @@ fun SearchScreen(
 
         val list = sections
         if (list != null) {
-            LazyColumn(Modifier.fillMaxSize(), state = listState) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = AiButtonSpace)) {
                 if (list.isEmpty()) item { EmptyHint() }
                 list.forEach { section ->
                     item(key = "h-" + section.title) { SectionHead(section.title) }
