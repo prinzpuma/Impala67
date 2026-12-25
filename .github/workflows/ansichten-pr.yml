@@ -1,5 +1,6 @@
 name: Ansichten PR
 
+
 # Startet Android- und iPad-App mit erfundenen Beispieldaten im Emulator bzw. Simulator und macht Bilder aller
 # Hauptansichten (tools/ansichten), zum Vergleich mit der PWA. Ergebnis: Artefakte „ansichten-android/-ipad“.
 on:
@@ -22,7 +23,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { pr: 20, nur: home }
+          - { pr: 20, nur: home-lernzeit }
           - { pr: 21, nur: ki-arbeitsblatt }
     env:
       NUR: ${{ matrix.nur }}
@@ -89,7 +90,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { pr: 20, nur: home }
+          - { pr: 20, nur: home-lernzeit }
           - { pr: 21, nur: ki-arbeitsblatt }
     env:
       NUR: ${{ matrix.nur }}

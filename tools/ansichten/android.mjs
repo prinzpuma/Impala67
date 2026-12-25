@@ -90,7 +90,7 @@ sh("settings put system accelerometer_rotation 0");
 
 /** `narrow`: Telefon hochkant, die Seitenleiste liegt über dem Inhalt und geht mit dem Knopf oben links auf. */
 const views = (prefix, narrow) => {
-	const side = async () => { if (narrow) await tap("Linke Spalte ein-/ausklappen"); };
+	const side = async () => { if (narrow) await tap(sees("☰") ? "☰" : "Linke Spalte ein-/ausklappen"); };
 	const nav = async (label) => { await side(); await tap(label); await sleep(900); };
 	const pageFromTree = async (title) => { await side(); await tap(title); await sleep(1500); };
 	const worksheet = async () => {

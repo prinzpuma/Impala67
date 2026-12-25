@@ -99,7 +99,10 @@ const nav = async (label) => { await tap(label); await sleep(1000); };
 const down = async () => { await call("impala_run_ui_action", { action: "scroll_down" }); await sleep(1500); };
 const worksheet = async () => {
 	try { await tap("KI-Coach öffnen"); } catch { /* Panel ist schon offen */ }
-	await tap("Frag deinen KI-Coach…");
+	// Das leere Eingabefeld trägt keinen Namen: Es liegt gleich über „Anhängen“.
+	const { elements } = await call("impala_ui_tree", { limit: 800 });
+	const [x, y] = elements.find((e) => e.label === "Anhängen").frame;
+	await call("impala_tap", { x: x + 80, y: y - 16 });
 	await call("impala_type", { text: "Erstelle ein Arbeitsblatt zu Ableitungen" });
 	await sleep(500);
 	await tap("Senden");
@@ -108,7 +111,7 @@ const worksheet = async () => {
 const views = (prefix) => [
 	["home", async () => {}],
 	["home-unten", down],
-	["home-lernzeit", async () => { await tap("Aufklappen"); await sleep(1500); await down(); }],
+	["home-lernzeit", async () => { await tap("Lernzeit"); await sleep(1500); await down(); }],
 	["notiz", async () => page("p-analysis")],
 	["notiz-mitte", async () => { await page("p-analysis"); await down(); }],
 	["notiz-unten", async () => { await page("p-analysis"); await down(); await down(); await down(); }],
