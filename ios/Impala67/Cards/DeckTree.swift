@@ -15,9 +15,13 @@ struct DeckTree: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 2) {
-                    Text("Stapel")
-                        .font(.system(size: TextSize.xs, weight: .semibold))
-                        .foregroundStyle(Impala.text2)
+                    Button { shell.openCards(.decks) } label: {
+                        Text("Alle Stapel")
+                            .font(.system(size: TextSize.xs, weight: .semibold))
+                            .foregroundStyle(Impala.text2)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                     Spacer(minLength: 0)
                     Button { cards.dialog = .new } label: {
                         Icon("plus", size: 14)
@@ -50,7 +54,7 @@ struct DeckTree: View {
                 .padding(.bottom, Space.s1)
                 // Keine eigene „Übersicht“-Zeile (die PWA hat keine): die Pille „Karten“ öffnet die Übersicht.
                 if entries.isEmpty {
-                    Text("Noch keine Stapel")
+                    Text("Noch keine Stapel. Mit + legst du einen an.")
                         .font(.system(size: TextSize.sm))
                         .foregroundStyle(Impala.text2)
                         .padding(.leading, Space.s2)
@@ -94,7 +98,7 @@ private struct DeckTreeRow<MenuContent: View>: View {
                 .foregroundStyle(active ? Impala.text : Impala.text2)
                 .lineLimit(1)
             Spacer(minLength: 0)
-            if entry.today > 0 { CountBadge(value: entry.today, color: Impala.accent) }
+            if entry.today > 0 { DeckCount(value: entry.today) }
         }
         .padding(.trailing, 4)
         .treeRowLayout(depth: Int(entry.depth))
@@ -113,21 +117,17 @@ private struct DeckTreeRow<MenuContent: View>: View {
     }
 }
 
-/// Zähler-Pille (`.deck-badge`): leichte Tönung, Zahl zählt weich (`numericText`).
-struct CountBadge: View {
+/// Zähler (`.deck-count`): heute offene Karten als schlichte Zahl, zählt weich (`numericText`).
+private struct DeckCount: View {
     let value: UInt64
-    let color: Color
 
     var body: some View {
         Text("\(value)")
-            .font(.system(size: 11, weight: .semibold))
+            .font(.system(size: TextSize.xs, weight: .semibold))
             .monospacedDigit()
             .contentTransition(.numericText(value: Double(value)))
-            .foregroundStyle(color)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 1)
-            .frame(minWidth: 18)
-            .background(color.opacity(0.14), in: Capsule())
+            .foregroundStyle(Impala.accent)
+            .padding(.horizontal, 6)
             .animation(.snappy, value: value)
     }
 }

@@ -28,7 +28,7 @@ struct HeftToolSetting: Equatable {
     var pkTool: any PKTool {
         switch tool {
         case .pen: return PKInkingTool(.pen, color: UIColor(css: color), width: size)
-        case .marker: return PKInkingTool(.marker, color: UIColor(css: color), width: size * 3)
+        case .marker: return PKInkingTool(.marker, color: UIColor(css: color).withAlphaComponent(HeftInk.markerAlpha), width: size * 3)
         case .eraser: return PKEraserTool(.vector, width: eraserSize * 2)
         case .lasso, .laser, .text: return PKLassoTool()
         }

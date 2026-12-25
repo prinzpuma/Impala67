@@ -113,7 +113,7 @@ struct TreeRow<Actions: View>: View {
             if showCaretSlot {
                 caret
             }
-            PageGlyph(page: page, emoji: split.emoji, compact: isCompact)
+            PageGlyph(page: page, emoji: split.emoji, compact: isCompact, hasKids: hasKids)
             Text(split.title)
                 .font(.system(size: TextSize.base, weight: depth == 0 ? .semibold : .medium))
                 .foregroundStyle(Impala.text)
@@ -215,6 +215,7 @@ struct PageGlyph: View {
     let page: PageSummary
     let emoji: String?
     let compact: Bool
+    var hasKids = false
 
     var body: some View {
         let radius: CGFloat = compact ? 0 : Radius.sm
@@ -230,8 +231,7 @@ struct PageGlyph: View {
                 Text(emoji)
                     .font(.system(size: TextSize.md))
             } else {
-                Icon(isHeft ? "notebook" : page.pdfId != nil ? "file" : "note", size: 15)
-                    .foregroundStyle(isHeft ? Impala.accent : Impala.text2)
+                PageIcon(page: page, size: 15, hasKids: hasKids, defaultColor: isHeft ? Impala.accent : Impala.text2)
             }
         }
         .frame(width: 30, height: 30)

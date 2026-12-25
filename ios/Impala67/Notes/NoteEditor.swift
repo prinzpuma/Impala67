@@ -91,7 +91,7 @@ private struct NoteBody: View {
                         Button { showCoverPicker = true } label: {
                             HStack(spacing: Space.s1) {
                                 Icon("image", size: 14)
-                                Text("Cover hinzufügen").font(.system(size: TextSize.xs, weight: .medium))
+                                Text("Cover").font(.system(size: TextSize.xs, weight: .medium))
                             }
                             .foregroundStyle(Impala.text2.opacity(0.45))
                             .padding(.vertical, 2)
@@ -736,10 +736,11 @@ private struct PageChrome: View {
 
                 // 2. Favoriten-Stern wie render.js:761
                 Button(action: toggleFavorite) {
-                    Icon("star", size: 15)
-                        .foregroundStyle(isFavorite ? Impala.accent : Impala.text2)
+                    // Favorit: gefüllter Stern in Bernstein (`.fav-active` in page.css).
+                    Icon(isFavorite ? "star-fill" : "star", size: 15)
+                        .foregroundStyle(isFavorite ? Impala.warn : Impala.text2)
                         .frame(width: 30, height: 30)
-                        .background(isFavorite ? Impala.activeTint : Impala.surface.opacity(0.6), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+                        .background(Impala.surface.opacity(0.6), in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -1007,13 +1008,10 @@ private struct Breadcrumbs: View {
         Button {
             open(p.id)
         } label: {
-            HStack(spacing: 4) {
-                PageIcon(page: p, size: 12)
-                Text(PageStyle.title(p))
-                    .lineLimit(1)
-            }
-            .font(.system(size: TextSize.sm))
-            .foregroundStyle(Impala.text2)
+            Text(PageStyle.title(p))
+                .lineLimit(1)
+                .font(.system(size: TextSize.sm))
+                .foregroundStyle(Impala.text2)
         }
         .buttonStyle(.plain)
         .hoverEffect(.highlight)

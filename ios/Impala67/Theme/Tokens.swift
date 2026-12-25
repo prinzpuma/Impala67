@@ -54,11 +54,33 @@ enum Impala {
     static let paper = Color(uiColor: UIColor(hex: 0xFBF8F1))
 
     /// Leseschrift Literata für Notizen, Karteikarten und Titel (`--font-read` / `--font-display`).
-    static func readFont(size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        .custom("Literata", size: size).weight(weight)
+    static func readFont(size: CGFloat, weight: Font.Weight = .regular, italic: Bool = false) -> Font {
+        let ui: UIFont.Weight = switch weight {
+        case .medium: .medium
+        case .semibold: .semibold
+        case .bold: .bold
+        default: .regular
+        }
+        return Font(readUIFont(size: size, weight: ui, italic: italic) as CTFont)
     }
 
-    static func readUIFont(size: CGFloat, weight: UIFont.Weight = .regular) -> UIFont {
+    /// Literata ist eine variable Schrift ohne benannte Schnitte: Über das Gewicht allein findet das System
+    /// keinen fetten Schnitt und zeichnet Titel mager. Darum die Achse `wght` direkt setzen.
+    static func readUIFont(size: CGFloat, weight: UIFont.Weight = .regular, italic: Bool = false) -> UIFont {
+        if weight != .regular || italic {
+            let wght: CGFloat = switch weight {
+            case .medium: 500
+            case .semibold: 600
+            case .bold: 700
+            default: 400
+            }
+            let variation = UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String)
+            let desc = UIFontDescriptor(fontAttributes: [
+                .name: italic ? "Literata-Italic" : "Literata-Regular",
+                variation: [0x7767_6874: wght],
+            ])
+            return UIFont(descriptor: desc, size: size)
+        }
         let desc = UIFontDescriptor(fontAttributes: [
             .family: "Literata",
             .traits: [UIFontDescriptor.TraitKey.weight: weight],

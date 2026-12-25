@@ -52,7 +52,7 @@ enum HeftInk {
         let color = UIColor(css: s.color)
         // Dieselbe Tinte wie beim Schreiben (Apples Füller bzw. Marker), damit ein gespeicherter Strich genauso
         // aussieht wie frisch geschrieben. Formen: gleichmäßige Linie.
-        let alpha = hidden ? hiddenAlpha : 1
+        let alpha = hidden ? hiddenAlpha : marker ? markerAlpha : 1
         let ink = PKInk(marker ? .marker : pen ? .pen : .monoline, color: color.withAlphaComponent(alpha))
         let w = CGFloat(marker ? s.size * 3 : s.size)
         var points: [PKStrokePoint] = []

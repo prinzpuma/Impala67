@@ -152,7 +152,7 @@ private func richHTML(_ kind: RichKind, _ source: String, dark: Bool) -> String 
             ".c-\(n){color:\(cssColor(noteColor(n), dark: dark))}.bg-\(n){background:\(cssColor(noteColor(n).opacity(0.28), dark: dark))}"
         }.joined()
         outCSS = """
-        #out { font: \(weight) \(size)px/\(lineHeight)px -apple-system, system-ui, sans-serif; text-align: left; }
+        #out { font: \(weight) \(size)px/\(lineHeight)px Literata, -apple-system, system-ui, sans-serif; text-align: left; }
         code { font-family: ui-monospace, monospace; font-size: 0.92em; color: \(cssColor(noteColor("red"), dark: dark)); }
         .a { color: \(cssColor(Impala.accent, dark: dark)); } .katex { font-size: 1.05em; } \(colors)
         """

@@ -123,6 +123,14 @@ struct ChatList: View {
 
     /// „vor 5 Minuten“ aus dem ISO-Zeitstempel des Kerns.
     static func when(_ iso: String) -> String {
-        ISODate.parse(iso)?.formatted(.relative(presentation: .named)) ?? ""
+        ISODate.parse(iso)?.formatted(.relative(presentation: .named).locale(german)) ?? ""
     }
+
+    /// Kurzes Datum in Listen wie `U.fmtDate` der PWA („30.10.26“).
+    static func date(_ iso: String) -> String {
+        ISODate.parse(iso)?.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year(.twoDigits).locale(german)) ?? ""
+    }
+
+    /// Die App spricht immer Deutsch, auch auf einem englisch eingestellten iPad.
+    private static let german = Locale(identifier: "de_DE")
 }
