@@ -69,7 +69,7 @@ internal fun TableEditor(id: String, rows: List<List<String>>, onChange: (List<L
     }
 
     Column(Modifier.padding(vertical = 4.dp)) {
-        TableGrid(grid.size, cols) { r, col ->
+        TableGrid(grid, cols) { r, col ->
             val here = r to col
             val cell = grid[r][col]
             // Formeln, Links und Formate stehen gesetzt da; zum Feld mit Rohtext wird die Zelle beim Antippen.

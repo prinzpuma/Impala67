@@ -151,7 +151,7 @@ private fun decodeSampled(bytes: ByteArray, maxSide: Int): Bitmap? {
 private fun TableBlock(rows: List<List<String>>, ctx: ReadContext) {
     val c = Impala.colors
     val styler = remember(c, ctx.onLink) { InlineStyler(c, keepMarkers = false, linkColor = ctx.linkColor(c), onLink = ctx.onLink) }
-    TableGrid(rows.size, rows.maxOfOrNull { it.size } ?: 0) { r, col ->
+    TableGrid(rows, rows.maxOfOrNull { it.size } ?: 0) { r, col ->
         val cell = rows[r].getOrElse(col) { "" }
         MathText(remember(styler, cell) { styler.build(cell.replace(BR, "\n")) }, style = tableCellStyle(c, r == 0))
     }

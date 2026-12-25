@@ -22,6 +22,7 @@ sealed interface SearchRow {
     data class Action(val id: String, val label: String, @DrawableRes val icon: Int) : SearchRow
 }
 
+// funktion: shell.palette-gruppen
 data class SearchSection(val title: String, val rows: List<SearchRow>)
 
 /** Texte und Aktionen der Suche (wörtlich aus search.js; Filter/Ausschnitt/Hervorhebung im Rust-Kern). */

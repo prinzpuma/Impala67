@@ -38,6 +38,7 @@ struct CloseButton: View {
 
 /// Befehls-Menü wie die PWA (`web/search.js`): ohne Suchtext „Zuletzt bearbeitet“ (6), Chats (3) und
 /// Aktionen; mit Suchtext Seiten (Volltext, auch Archiv), Chats (Titel oder Inhalt, 5) und passende Aktionen.
+// funktion: shell.palette-gruppen
 private struct SearchSheet: View {
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
