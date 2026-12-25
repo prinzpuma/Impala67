@@ -140,6 +140,76 @@ pub fn action_state(has_client: bool, connected: bool, needs_login: bool) -> (Dr
     }
 }
 
+/// Punkt vor dem Drive-Block der Einstellungen.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Tone {
+    Ok,
+    Warn,
+    Idle,
+}
+
+impl Tone {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Tone::Ok => "ok",
+            Tone::Warn => "warn",
+            Tone::Idle => "idle",
+        }
+    }
+}
+
+/// Stand der Drive-Anmeldung für die Einstellungen.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct Account<'a> {
+    /// Client-ID vorhanden.
+    pub has_client: bool,
+    pub connected: bool,
+    pub needs_login: bool,
+    pub email: &'a str,
+    /// Fertig formatierter Zeitpunkt der letzten Sicherung, sonst leer.
+    pub last_ok: &'a str,
+    /// Ungesichertes liegt schon länger nur auf diesem Gerät.
+    pub stale: bool,
+    /// Die Plattform erneuert die Anmeldung still (Apps); im Browser hält sie nur eine Stunde.
+    pub silent_renewal: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AccountView {
+    pub tone: Tone,
+    pub title: &'static str,
+    pub detail: String,
+}
+
+/// `driveContent`: Titel und Beschreibung des Drive-Blocks.
+pub fn account_view(a: &Account) -> AccountView {
+    let saved = if a.last_ok.is_empty() { String::new() } else { format!("Zuletzt gesichert {}", a.last_ok) };
+    let join = |parts: [&str; 2]| parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" · ");
+    let (tone, title, detail) = if a.needs_login {
+        // Im Browser der Normalfall nach einer Stunde, in den Apps muss wirklich jemand handeln.
+        let tone = if a.silent_renewal || a.stale { Tone::Warn } else { Tone::Idle };
+        let hint = if a.silent_renewal {
+            "Google verlangt eine neue Anmeldung – ein Tipp sichert weiter"
+        } else {
+            "Google meldet dich nach einer Stunde ab – ein Tipp sichert weiter"
+        };
+        (tone, "Pausiert", join([&saved, hint]))
+    } else if a.connected {
+        (Tone::Ok, "Verbunden", join([if a.email.is_empty() { "Google Drive" } else { a.email }, &saved]))
+    } else if a.has_client {
+        (Tone::Idle, "Nicht verbunden", "Google öffnet erst nach deinem Klick ein Anmeldefenster".to_owned())
+    } else {
+        // Die Apps bringen ihre Client-ID mit; nur im Browser lässt sie sich eintragen.
+        let detail = if a.silent_renewal {
+            "In dieser App-Version fehlt die Google Client-ID"
+        } else {
+            "Trag unten eine Google Client-ID ein"
+        };
+        (Tone::Warn, "Einrichtung erforderlich", detail.to_owned())
+    };
+    AccountView { tone, title, detail }
+}
+
 // ---- Datensicherheit (backup-status.js) ---------------------------------------------
 
 /// Ab diesem Alter gilt Ungesichertes als liegengeblieben.
@@ -270,6 +340,18 @@ mod tests {
         assert_eq!(first_unsafe_at(&evs, 6), None);
         assert_eq!(protected_seq(false, 9, 4), 4);
         assert_eq!(protected_seq(true, 9, 4), 9);
+    }
+
+    #[test]
+    fn account() {
+        let base = Account { has_client: true, last_ok: "24.12.26", ..Account::default() };
+        assert_eq!(account_view(&base).title, "Nicht verbunden");
+        let v = account_view(&Account { connected: true, ..base });
+        assert_eq!((v.tone, v.detail.as_str()), (Tone::Ok, "Google Drive · Zuletzt gesichert 24.12.26"));
+        let paused = Account { connected: true, needs_login: true, ..base };
+        assert_eq!((account_view(&paused).tone, account_view(&paused).title), (Tone::Idle, "Pausiert"));
+        assert_eq!(account_view(&Account { silent_renewal: true, ..paused }).tone, Tone::Warn);
+        assert_eq!(account_view(&Account::default()).title, "Einrichtung erforderlich");
     }
 
     #[test]

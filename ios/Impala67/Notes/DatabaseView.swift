@@ -1,46 +1,5 @@
 import SwiftUI
 
-/// Spalten für „Als Vorlesungsübersicht“ (`LECTURE_SCHEMA` in web/db-view.js); die erste Zahlenspalte ist die Laufnummer.
-let lectureSchema: [DbColumn] = [
-    DbColumn(name: "Thema", kind: "title"), DbColumn(name: "Nr", kind: "number"), DbColumn(name: "Datum", kind: "date"),
-    DbColumn(name: "Schwierigkeit", kind: "select"), DbColumn(name: "Status", kind: "select"),
-    DbColumn(name: "Klausurrelevanz", kind: "select"), DbColumn(name: "Themen", kind: "multi_select"),
-    DbColumn(name: "Folien", kind: "text"),
-]
-
-private let readOnlyKinds: Set<String> = [
-    "formula", "rollup", "created_time", "last_edited_time", "created_by", "last_edited_by",
-    "people", "relation", "files", "button", "unique_id", "verification",
-]
-private let pillKinds: Set<String> = ["select", "status", "multi_select"]
-private let wideKinds: Set<String> = ["text", "rich_text", "url", "email"]
-
-// Bekannte Stufen bekommen eine sprechende Farbe, alles andere eine stabile aus dem Namen (db-view.js `tone`).
-private let toneByValue: [String: String] = [
-    "leicht": "green", "niedrig": "green", "gering": "green", "erledigt": "green", "fertig": "green",
-    "done": "green", "zusammengefasst": "green", "bestanden": "green",
-    "mittel": "yellow", "in arbeit": "yellow", "in bearbeitung": "yellow", "in progress": "yellow", "teilweise": "yellow",
-    "schwer": "orange", "hoch": "orange", "wichtig": "orange",
-    "sehr schwer": "red", "sehr hoch": "red", "offen": "red", "nicht begonnen": "gray", "not started": "gray",
-]
-private let tones = ["blue", "purple", "pink", "green", "orange", "yellow", "red", "gray"]
-
-private func tone(_ v: String) -> String {
-    if let known = toneByValue[v.lowercased()] { return known }
-    // Wie `(h * 31 + ch.charCodeAt(0)) | 0` über die Zeichen der PWA – gleiche Farbe auf allen Geräten.
-    var h: Int32 = 0
-    for scalar in v.unicodeScalars { h = h &* 31 &+ Int32(String(scalar).utf16.first ?? 0) }
-    return tones[Int(h.magnitude % UInt32(tones.count))]
-}
-
-private func pillValues(_ kind: String, _ v: String) -> [String] {
-    (kind == "multi_select" ? v.components(separatedBy: ",") : [v])
-        .map { $0.trimmingCharacters(in: .whitespaces) }
-        .filter { !$0.isEmpty }
-}
-
-private func isIsoDate(_ s: String) -> Bool { s.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil }
-
 private let isoDay: DateFormatter = {
     let f = DateFormatter()
     f.calendar = Calendar(identifier: .gregorian)
@@ -48,12 +7,6 @@ private let isoDay: DateFormatter = {
     f.dateFormat = "yyyy-MM-dd"
     return f
 }()
-
-/// Deutsches Datum wie `toLocaleDateString("de-DE", { day, month: "short", year })`.
-private func deDate(_ iso: String) -> String {
-    guard let d = isoDay.date(from: iso) else { return iso }
-    return d.formatted(.dateTime.day().month(.abbreviated).year().locale(Locale(identifier: "de_DE")))
-}
 
 private struct DbRow: Identifiable {
     let page: PageSummary
@@ -193,8 +146,10 @@ private struct DbItem: View {
             if !db.columns.isEmpty {
                 SpanGrid(minCell: 124) {
                     ForEach(db.columns, id: \.name) { col in
-                        DbField(rowId: row.page.id, col: col, raw: row.props[col.name] ?? "", suggestions: suggestions[col.name] ?? [])
-                            .layoutValue(key: SpanKey.self, value: col.kind == "multi_select" ? Int.max : wideKinds.contains(col.kind) ? 2 : 1)
+                        let raw = row.props[col.name] ?? ""
+                        let cell = dbCell(kind: col.kind, raw: raw)
+                        DbField(rowId: row.page.id, col: col, raw: raw, cell: cell, suggestions: suggestions[col.name] ?? [])
+                            .layoutValue(key: SpanKey.self, value: cell.width == .full ? Int.max : cell.width == .double ? 2 : 1)
                     }
                 }
             }
@@ -212,6 +167,7 @@ private struct DbField: View {
     let rowId: String
     let col: DbColumn
     let raw: String
+    let cell: DbCell
     let suggestions: [String]
     @State private var editing = false
     @State private var text = ""
@@ -219,9 +175,6 @@ private struct DbField: View {
     @State private var day = Date()
     @FocusState private var focused: Bool
 
-    private var readOnly: Bool { readOnlyKinds.contains(col.kind) }
-    // Nur echte ISO-Tage als Datumsfeld; Bereiche/Freitext bleiben Text, sonst gingen sie verloren.
-    private var isDate: Bool { col.kind == "date" && (raw.isEmpty || isIsoDate(raw)) }
     private var isSelect: Bool { col.kind == "select" || col.kind == "status" }
 
     var body: some View {
@@ -239,8 +192,8 @@ private struct DbField: View {
 
     @ViewBuilder
     private var value: some View {
-        if readOnly {
-            DbShow(kind: col.kind, raw: raw, readOnly: true).padding(.horizontal, 6)
+        if cell.readOnly {
+            DbShow(raw: raw, cell: cell).padding(.horizontal, 6)
         } else if editing {
             TextField("", text: $text)
                 .font(.system(size: TextSize.base))
@@ -257,7 +210,7 @@ private struct DbField: View {
                 .onDisappear(perform: finish)
                 .padding(.horizontal, 8).padding(.vertical, 5)
                 .impalaGlass(in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous), tint: Impala.accent.opacity(0.12))
-        } else if isDate {
+        } else if cell.dateField {
             Button {
                 day = isoDay.date(from: raw) ?? Date()
                 picking = true
@@ -283,7 +236,7 @@ private struct DbField: View {
     }
 
     private var tappable: some View {
-        DbShow(kind: col.kind, raw: raw, readOnly: false)
+        DbShow(raw: raw, cell: cell)
             .padding(.horizontal, 6).padding(.vertical, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
             .contentShape(RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
@@ -341,30 +294,26 @@ private struct DbField: View {
 
 /// Anzeige eines Werts: Pillen, deutsches Datum oder Text; leer „–“ (`showHtml`).
 private struct DbShow: View {
-    let kind: String
     let raw: String
-    let readOnly: Bool
+    let cell: DbCell
 
     var body: some View {
         if raw.isEmpty {
             Text("–").font(.system(size: TextSize.base)).foregroundStyle(Impala.text2.opacity(0.45))
-        } else if pillKinds.contains(kind) {
+        } else if cell.text.isEmpty {
             SpanGrid(minCell: 0, spacing: 4) {
-                ForEach(pillValues(kind, raw), id: \.self) { v in
-                    // Mehrfachauswahl (Themen o. Ä.) bleibt neutral grau – Farbe nur, wo sie eine Stufe bedeutet.
-                    let c = noteColor(kind == "multi_select" ? "gray" : tone(v))
-                    Text(v)
+                ForEach(Array(cell.pills.enumerated()), id: \.offset) { _, pill in
+                    let c = noteColor(pill.tone)
+                    Text(pill.text)
                         .font(.system(size: TextSize.xs, weight: .semibold))
                         .foregroundStyle(c)
                         .lineLimit(1)
                         .padding(.horizontal, 8).padding(.vertical, 2)
-                        .impalaGlass(in: Capsule(), tint: c.opacity(kind == "multi_select" ? 0.12 : 0.28))
+                        .impalaGlass(in: Capsule(), tint: c.opacity(pill.tone == "gray" ? 0.12 : 0.28))
                 }
             }
-        } else if kind == "date", isIsoDate(raw) {
-            Text(deDate(raw)).font(.system(size: TextSize.base)).foregroundStyle(Impala.text)
         } else {
-            Text(raw).font(.system(size: TextSize.base)).foregroundStyle(readOnly ? Impala.text2 : Impala.text)
+            Text(cell.text).font(.system(size: TextSize.base)).foregroundStyle(cell.readOnly ? Impala.text2 : Impala.text)
         }
     }
 }

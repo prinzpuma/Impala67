@@ -1,8 +1,6 @@
 //! Fächer der Seiten (`impala-fach`): erkanntes Fach, festlegen und Katalog – wie der Fach-Dialog der PWA.
 
-use impala_fach::PageFacts;
-use impala_home::subjects::{ModelPages, facts};
-use impala_model::command::PageCommand;
+use impala_model::command::{PageCommand, truthy_text};
 
 use crate::{CoreError, ImpalaCore};
 
@@ -43,12 +41,10 @@ impl ImpalaCore {
     pub fn page_subject(&self, id: String) -> Option<PageSubject> {
         let inner = self.read();
         let state = inner.model.state();
-        let page = state.pages.get(&id)?;
-        let pages = ModelPages(state);
-        let own = facts(page);
-        let effective = impala_fach::page_subject(&pages, &own);
-        let chosen = own.subject.as_deref().map(|s| impala_fach::clean(s).to_owned());
-        let automatic = impala_fach::page_subject(&pages, &PageFacts { subject: None, ..own }).name.to_owned();
+        let own = truthy_text(state.pages.get(&id)?.extra.get("subject"));
+        let effective = state.page_subject(&id, false);
+        let chosen = own.map(|s| impala_fach::clean(&s).to_owned());
+        let automatic = state.page_subject(&id, true).name.to_owned();
         Some(PageSubject {
             name: effective.name.to_owned(),
             source: effective.source.as_str().to_owned(),

@@ -39,10 +39,12 @@ final class ReviewModel {
     private(set) var checking = false
     private(set) var verdict: FeynmanVerdict?
 
-    /// Zuletzt gemessene Denkzeit (Frage → Aufdecken) in Millisekunden.
-    private(set) var thinkMs: Int64 = 0
-    /// Zuletzt gemessene Bewertungszeit (Aufdecken → Bewertung) in Millisekunden.
-    private(set) var gradeMs: Int64 = 0
+    /// Hinweis des Kerns zur letzten Bewertung (ehrlich bewerten, Pause); blendet sich selbst aus.
+    private(set) var hint: String?
+    @ObservationIgnored private var hintTask: Task<Void, Never>?
+    /// Wievielte Karte der Sitzung (Rückgängig zählt zurück).
+    @ObservationIgnored private var position = 0
+    @ObservationIgnored private var leftApp = false
 
     @ObservationIgnored private var pinned: String?
     @ObservationIgnored private var busy = false
@@ -142,6 +144,7 @@ final class ReviewModel {
         if unpin || next?.id != shownCardId {
             shownCardId = next?.id
             shownAt = Date().timeIntervalSince1970
+            leftApp = false
             revealedAt = 0
             showBack = false
             feynText = ""
@@ -158,7 +161,7 @@ final class ReviewModel {
         nextInDays = loaded.nextInDays
     }
 
-    /// Karte aufdecken („Antwort zeigen“); stoppt die Denkzeit (`thinkMs`).
+    /// Karte aufdecken („Antwort zeigen“); stoppt die Denkzeit.
     func flip() {
         LearningTracker.shared.poke() // auch per Tastatur eine Eingabe
         if !showBack {
@@ -173,30 +176,38 @@ final class ReviewModel {
     /// der Hauptthread sonst während eines Syncs wartet. Bis die nächste Karte da ist, sperrt `loading`.
     func grade(_ grade: Int) {
         guard let card, showBack, !busy, !loading else { return }
-        let now = Date().timeIntervalSince1970
-        let revealed = revealedAt > 0 ? revealedAt : now
-        let think = max(0, min(300_000, Int64(((revealed - shownAt) * 1000).rounded())))
-        let gradeTime = max(0, min(300_000, Int64(((now - revealed) * 1000).rounded())))
-        self.thinkMs = think
-        self.gradeMs = gradeTime
-        let tele = reviewTelemetry(card: card, grade: grade, thinkMs: think, gradeMs: gradeTime)
+        let measured = measure(card), record = recording, offset = Deck.utcOffset
         let id = card.id
         perform {
-            try $0.reviewCard(cardId: id, grade: UInt8(grade))
-            if let tele { try? $0.logTelemetry(kind: "review", dataJson: tele) }
-            return nil
+            Outcome(hint: try $0.reviewCard(cardId: id, grade: UInt8(grade), measure: measured, record: record, utcOffsetMinutes: offset))
         } done: { [weak self] _ in
             self?.lastGrade = grade
             self?.graded += 1
+            self?.position += 1
             // „Nochmal“ kommt am Ende der Runde wieder.
             self?.round?.removeAll { $0 == id }
             if grade == 1 { self?.round?.append(id) }
         }
     }
 
+    /// Ergebnis eines Kern-Aufrufs: Karte, die danach liegen soll (Rückgängig), und ein Hinweis zum Anzeigen.
+    private struct Outcome: Sendable {
+        var pin: String?
+        var hint: String?
+    }
+
+    private func show(_ text: String) {
+        hint = text
+        hintTask?.cancel()
+        hintTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled { self?.hint = nil }
+        }
+    }
+
     /// Kern-Aufruf im Hintergrund, danach neu lesen. `work` liefert optional die Karte, die danach
     /// liegen soll (Rückgängig); sonst kommt mit `unpin` die nächste fällige, ohne bleibt die angezeigte.
-    private func perform(unpin: Bool = true, _ work: @escaping @Sendable (ImpalaCore) throws -> String?,
+    private func perform(unpin: Bool = true, _ work: @escaping @Sendable (ImpalaCore) throws -> Outcome,
                          done: @escaping (String?) -> Void = { _ in }) {
         guard !busy else { return }
         LearningTracker.shared.poke()
@@ -207,8 +218,10 @@ final class ReviewModel {
             let result = await Task.detached(priority: .userInitiated) { Result { try work(core) } }.value
             busy = false
             switch result {
-            case .success(let pin):
+            case .success(let outcome):
+                let pin = outcome.pin
                 done(pin)
+                if let text = outcome.hint { show(text) }
                 if let pin {
                     // Alte Karte bleibt bis zum Ergebnis stehen; `shownCardId = nil` setzt die Seite beim Anwenden zurück.
                     pinned = pin
@@ -223,36 +236,21 @@ final class ReviewModel {
         }
     }
 
-    /// Telemetrie für Lernstatistiken wie `TELE` in der PWA und `ReviewViewModel.kt` auf Android (JSON
-    /// der Daten für `logTelemetry`); auf dem Hauptthread gebaut, weil sie den Zustand der Sitzung liest.
-    private func reviewTelemetry(card: CardInfo, grade: Int, thinkMs: Int64, gradeMs: Int64) -> String? {
-        // „Lernanalyse aufzeichnen“ aus (Einstellungen, Lernen): nichts speichern, wie `TELE.log` der PWA.
-        guard UserDefaults.standard.object(forKey: "impala67Telemetry") as? Bool ?? true else { return nil }
-        let cal = Calendar.current
-        let now = Date()
-        let hour = cal.component(.hour, from: now)
-        let dow = cal.component(.weekday, from: now) - 1
-        let typed = !feynText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        var data: [String: Any] = [
-            "reviewId": UUID().uuidString.lowercased(),
-            "cardId": card.id,
-            "deck": card.deck,
-            "grade": grade,
-            "thinkMs": thinkMs,
-            "gradeMs": gradeMs,
-            "pos": graded,
-            "hour": hour,
-            "dow": dow,
-            "typed": typed,
-            "distracted": false,
-            "timer": false,
-        ]
-        if verdict?.cardId == card.id {
-            data["exp"] = ["feynman"]
-        }
-        guard let json = try? JSONSerialization.data(withJSONObject: data) else { return nil }
-        return String(data: json, encoding: .utf8)
+    /// Zeiten und Lernhilfen zur angezeigten Karte; Auswertung, Telemetrie und Hinweise macht der Kern.
+    private func measure(_ card: CardInfo) -> CardMeasure {
+        let now = Date().timeIntervalSince1970
+        let revealed = revealedAt > 0 ? revealedAt : now
+        return CardMeasure(
+            thinkMs: Int64(((revealed - shownAt) * 1000).rounded()), gradeMs: Int64(((now - revealed) * 1000).rounded()),
+            pos: UInt32(position), typed: !feynText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            distracted: leftApp, exp: verdict?.cardId == card.id ? ["feynman"] : [])
     }
+
+    /// App während der Karte verlassen: Die Denkzeit zählt dann nicht.
+    func leaveApp() { leftApp = true }
+
+    /// „Lernanalyse aufzeichnen“ (Einstellungen, Lernen); aus: nichts speichern, wie `TELE.log` der PWA.
+    private var recording: Bool { UserDefaults.standard.object(forKey: "impala67Telemetry") as? Bool ?? true }
 
     /// Erklärung von der KI prüfen lassen, danach aufdecken (die Note wählt weiter der Lernende).
     func checkFeynman(chat: ChatModel) {
@@ -267,6 +265,7 @@ final class ReviewModel {
             defer { checking = false }
             do {
                 let v = try await FeynmanVerdict.check(chat: chat, card: card, explanation: text)
+                logFeynman(v)
                 guard self.card?.id == card.id else { return }
                 verdict = v
                 flip()
@@ -276,10 +275,19 @@ final class ReviewModel {
         }
     }
 
+    /// `TELE.log("expEvent", …)` wie experimente.js `trackCard("feynman", …)`.
+    private func logFeynman(_ v: FeynmanVerdict) {
+        guard recording, let json = try? JSONSerialization.data(withJSONObject: [
+            "feature": "feynman", "cardId": v.cardId, "note": Int(v.result.grade),
+        ] as [String: Any]) else { return }
+        let core = self.core, text = String(decoding: json, as: UTF8.self)
+        Task.detached(priority: .utility) { try? core.logTelemetry(kind: "expEvent", dataJson: text) }
+    }
+
     func suspend() {
         guard let card, !loading else { return }
         let id = card.id
-        perform { try $0.setCardSuspended(id: id, suspended: true); return nil } done: { [weak self] _ in
+        perform { try $0.setCardSuspended(id: id, suspended: true); return Outcome() } done: { [weak self] _ in
             self?.round?.removeAll { $0 == id }
         }
     }
@@ -288,10 +296,12 @@ final class ReviewModel {
     func undo() {
         guard !loading else { return }
         // Nichts zurückzunehmen (`nil`): nur neu lesen, die angezeigte Karte bleibt.
-        perform(unpin: false) { try $0.undoReview() } done: { [weak self] id in
-            guard let id, self?.round != nil else { return }
-            self?.round?.removeAll { $0 == id }
-            self?.round?.insert(id, at: 0)
+        perform(unpin: false) { Outcome(pin: try $0.undoReview()) } done: { [weak self] id in
+            guard let self, let id else { return }
+            position = max(0, position - 1)
+            guard round != nil else { return }
+            round?.removeAll { $0 == id }
+            round?.insert(id, at: 0)
         }
     }
 
@@ -305,6 +315,6 @@ final class ReviewModel {
     /// „Noch 10“: Ziel für heute erhöhen und weiterlernen.
     func more() {
         let deck = self.deck, offset = Deck.utcOffset
-        perform { try $0.studyMore(deck: deck, utcOffsetMinutes: offset); return nil }
+        perform { try $0.studyMore(deck: deck, utcOffsetMinutes: offset); return Outcome() }
     }
 }

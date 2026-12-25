@@ -222,7 +222,7 @@ class DriveController(
                 }
             }
         } catch (_: DriveFailure.SessionExpired) {
-            _ui.update { it.copy(needsLogin = true, message = "Pausiert – zum Weitersichern neu anmelden") }
+            _ui.update { it.copy(needsLogin = true) }
         } catch (_: DriveFailure.Stopped) {
         } catch (e: DriveFailure.Failed) {
             _ui.update { it.copy(message = if (e.offline) "Offline · wartet" else e.reason) }

@@ -8,6 +8,7 @@
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write;
 
+use impala_shared::json_object;
 use indexmap::IndexMap;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -228,6 +229,11 @@ fn hash_sep(parts: &[impl AsRef<str>], sep: &str) -> String {
     to_base36(h)
 }
 
+/// FNV-1a (32-Bit) über UTF-16-Code-Units.
+pub(crate) fn fnv1a(text: &str) -> u32 {
+    fnv1a_str(FNV_OFFSET, text)
+}
+
 /// FNV-1a (32-Bit) über UTF-16-Code-Units, Basis-36 – identisch zu JS `hash` und Kotlin `graphHash`.
 pub fn graph_hash(text: &str) -> String {
     to_base36(fnv1a_str(FNV_OFFSET, text))
@@ -406,16 +412,9 @@ pub fn fallback_taxonomy(deck: &str) -> DeckTaxonomy {
     DeckTaxonomy { deck: deck.to_owned(), subject, topic }
 }
 
-/// Schneidet das äußere JSON-Objekt `{...}` aus einer KI-Antwort aus.
-pub fn extract_json_object(raw: &str) -> Option<&str> {
-    let start = raw.find('{')?;
-    let end = raw.rfind('}')?;
-    (end >= start).then(|| &raw[start..=end])
-}
-
 fn parse_json_object<T: DeserializeOwned>(raw: &str) -> Result<T, String> {
-    let json_str = extract_json_object(raw).ok_or_else(|| "Die KI lieferte kein JSON.".to_owned())?;
-    serde_json::from_str(json_str).map_err(|e| format!("Ungültiges JSON: {e}"))
+    let v = json_object(raw).ok_or_else(|| "Die KI lieferte kein lesbares JSON.".to_owned())?;
+    serde_json::from_value(v).map_err(|e| format!("Ungültiges JSON: {e}"))
 }
 
 /// Baut den KI-Prompt für die allgemeine Fächer-/Themen-Taxonomie aller Stapel.
@@ -467,9 +466,7 @@ struct TaxRespItem {
 /// Parst die Taxonomie-Antwort der KI; fehlende oder unlesbare Stapel fallen auf [`fallback_taxonomy`] zurück.
 pub fn parse_taxonomy_response(raw: &str, decks: &[String]) -> Vec<DeckTaxonomy> {
     let mut mapped: HashMap<&str, DeckTaxonomy> = HashMap::new();
-    if let Some(json_str) = extract_json_object(raw)
-        && let Ok(parsed) = serde_json::from_str::<TaxResp>(json_str)
-    {
+    if let Ok(parsed) = parse_json_object::<TaxResp>(raw) {
         for item in parsed.decks {
             if let Some(deck) = item.index.and_then(|i| decks.get(i)) {
                 let subject = normalize_subject(truncate_chars(item.subject.trim(), 50));

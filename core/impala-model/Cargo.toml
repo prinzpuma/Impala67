@@ -11,6 +11,7 @@ workspace = true
 
 [dependencies]
 impala-sort = { path = "../impala-sort" }
+impala-fach = { path = "../impala-fach" }
 impala-heft = { path = "../impala-heft" }
 impala-shared = { path = "../impala-shared" }
 impala-markdown = { path = "../impala-markdown" }

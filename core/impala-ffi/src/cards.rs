@@ -108,6 +108,29 @@ fn fuzz_sample() -> f64 {
 }
 
 impl Inner {
+    /// Karte bewerten: neuer Lernstand als `cardReview`, Stand davor fürs „Rückgängig“ merken.
+    pub(crate) fn rate_card(
+        &mut self,
+        card_id: &str,
+        grade: u8,
+        now: Timestamp,
+        review_id: &str,
+    ) -> Result<(), CoreError> {
+        let (id, review_id) = (card_id.to_owned(), review_id.to_owned());
+        let rate =
+            ReviewCommand::Rate { id: id.clone(), grade, now, fuzz: fuzz_sample(), review_id: review_id.clone() };
+        let event = self.command_event(&rate)?;
+        // Stand vor der Bewertung für „Rückgängig“ (wie `undoStack` in `web/extras.js`).
+        let card = self.card(card_id)?;
+        let srs = stored_srs(card, now).map_err(rule_error)?;
+        let undo = crate::card_ops::ReviewUndo { id, review_id, srs, was_suspended: card.is_suspended() };
+        self.run_events(event)?;
+        // Die Bewertung steht. Ein Fehler beim Merken fürs „Rückgängig“ darf sie nicht als
+        // gescheitert melden (die Oberfläche bewertete sonst ein zweites Mal); es fehlt nur der Eintrag.
+        let _ = self.push_review_undo(undo);
+        Ok(())
+    }
+
     /// Neuer Stapel-Name wird erst angelegt (wie der Karten-Editor der PWA).
     pub(crate) fn ensure_deck(&mut self, deck: &str) -> Result<(), CoreError> {
         self.run_command(DeckCommand::Ensure { name: deck.to_owned() })
@@ -189,29 +212,6 @@ impl ImpalaCore {
         let inner = self.read();
         let now = wall_now();
         Ok(card_srs(inner.card(&card_id)?, now).map_err(rule_error)?.preview(now).to_vec())
-    }
-
-    /// Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`.
-    pub fn review_card(&self, card_id: String, grade: u8) -> Result<(), CoreError> {
-        let mut inner = self.lock();
-        let now = wall_now();
-        let review_id = uuid::Uuid::new_v4().to_string();
-        let rate =
-            ReviewCommand::Rate { id: card_id.clone(), grade, now, fuzz: fuzz_sample(), review_id: review_id.clone() };
-        let event = inner.command_event(&rate)?;
-        // Stand vor der Bewertung für „Rückgängig“ (wie `undoStack` in `web/extras.js`).
-        let card = inner.card(&card_id)?;
-        let undo = crate::card_ops::ReviewUndo {
-            id: card_id.clone(),
-            review_id,
-            srs: stored_srs(card, now).map_err(rule_error)?,
-            was_suspended: card.is_suspended(),
-        };
-        inner.run_events(event)?;
-        // Die Bewertung steht. Ein Fehler beim Merken fürs „Rückgängig“ darf sie nicht als
-        // gescheitert melden (die Oberfläche bewertete sonst ein zweites Mal); es fehlt nur der Eintrag.
-        let _ = inner.push_review_undo(undo);
-        Ok(())
     }
 
     /// Neue Karte; liefert ihre ID. Ohne `deck`: „Standard“.

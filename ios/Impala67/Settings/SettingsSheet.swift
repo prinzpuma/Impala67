@@ -960,8 +960,10 @@ private struct CloudflareSection: View {
                 trailing: {
                     if sync.isPaired {
                         HStack(spacing: Space.s2) {
-                            Button("Synchronisieren") { sync.syncNow() }
+                            let primary = syncUiButton(state: sync.state, configured: true)
+                            Button(primary.label) { sync.reconnectAndSync() }
                                 .settingsButton(.primary)
+                                .disabled(!primary.enabled)
                             Button("Trennen", role: .destructive) { sync.disconnect() }
                                 .settingsButton(.danger)
                         }

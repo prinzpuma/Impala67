@@ -825,11 +825,10 @@ export const STATE = (() => {
 		));
 	}
 	const thinkMedian = () => (typeof M?.thinkMedian === "function" ? M.thinkMedian() : 0);
-	function retentionStats(reviewIds = null) {
-		return typeof M?.retentionStats === "function"
-			? parse(M.retentionStats(Array.isArray(reviewIds) ? JSON.stringify(reviewIds) : null))
-			: null;
-	}
+	// Bewertung als cardReview-Payload und ihre Messwerte (vor dem Dispatch lesen).
+	const rateCard = (id, grade, reviewId) => M.rateCard(id, grade, reviewId, Date.now(), Math.random());
+	const reviewLog = (id, grade, reviewId, measure) => M.reviewLog(id, grade, reviewId, measure, Date.now());
+
 
 	// Seitenverlauf aus dem Log (append-only, also vollständig). Nur Events dieser Seite gehen in den Kern.
 	async function pageHistory(pageId) {
@@ -870,7 +869,7 @@ export const STATE = (() => {
 		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, recentPages, favoritePages, archivedPages, archivedPageRoots, activeCards,
 		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, searchNotes,
 		pageTexts: () => M.pageTexts(),
-		dueCards, studySnapshot, studyMore, MORE_CARDS, learningStats, thinkMedian, retentionStats, deckConfOf, renameDeck, createDeck, purgeDeck, emptyCardTrash, backlinksOf, pageHistory,
+		dueCards, studySnapshot, studyMore, MORE_CARDS, learningStats, thinkMedian, rateCard, reviewLog, deckConfOf, renameDeck, createDeck, purgeDeck, emptyCardTrash, backlinksOf, pageHistory,
 		homeAnalysis, computeGoal, patternData, learningTotals, studyDays, homeRecall, activeDeckNames, cardsOverview, learnedToday, deckLabel, deckParent,
 		topicMap: () => parse(M.topicMap(Date.now())),
 		pageMap: () => parse(M.pageMap()),

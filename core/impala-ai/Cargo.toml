@@ -16,6 +16,7 @@ default = ["client"]
 client = ["impala-net/client"]
 
 [dependencies]
+impala-shared = { path = "../impala-shared" }
 impala-net = { path = "../impala-net", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

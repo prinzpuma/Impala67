@@ -126,6 +126,18 @@ impl ImpalaCore {
     }
 }
 
+/// Beispiel des Textformats („TXT-Format anzeigen“).
+#[uniffi::export]
+pub fn card_txt_example() -> String {
+    card_transfer::TXT_EXAMPLE.to_owned()
+}
+
+/// Anweisung für eine andere KI, Karten im Textformat zu schreiben.
+#[uniffi::export]
+pub fn card_ai_prompt() -> String {
+    card_transfer::ai_card_prompt()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

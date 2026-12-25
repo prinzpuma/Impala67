@@ -13,30 +13,11 @@ struct LearnPatterns {
             titles: Dictionary(pages.map { ($0.id, $0.title) }, uniquingKeysWith: { first, _ in first })
         )
     }
-
-    /// „＋ Karte“ (lernmuster.js `cardFromPage`): Die KI schreibt eine Abruf-Karte zur schwierigsten Kernidee, ohne
-    /// KI entsteht eine Standardkarte; sie landet im Stapel „Problemzonen“.
-    @MainActor
-    static func makeCard(pageId: String, core: ImpalaCore, chat: ChatModel) async throws {
-        guard let page = core.page(id: pageId) else { return }
-        let title = page.summary.title
-        var front = "Erkläre die Kernaussagen von „\(title)“ aus dem Gedächtnis."
-        var back = "Selbst prüfen: Seite öffnen und mit der eigenen Erklärung vergleichen."
-        let raw = try? await chat.complete(
-            "Erstelle aus dieser Notiz GENAU EINE Karteikarte zur schwierigsten Kernidee. Antworte NUR als JSON "
-                + #"{"front":"…","back":"…"}."# + "\n\n\(title)\n\n\(page.content.prefix(6000))",
-            system: "Du bist ein präziser Karteikarten-Autor. Antworte NUR mit gültigem JSON."
-        )
-        let json = AiJson.object(in: raw ?? "")
-        if let f = json["front"] as? String, let b = json["back"] as? String, !f.isEmpty, !b.isEmpty { front = f; back = b }
-        _ = try core.createCard(front: front, back: back, deck: "Problemzonen", pageId: pageId)
-    }
 }
 
 /// „Lern-Analyse“ unten im Statistik-Tab (lernmuster.js `statsHtml`): Beobachtungen, keine Regeln.
 struct LearnPatternsView: View {
     let patterns: LearnPatterns
-    @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
     /// Seite, für die gerade eine Karte entsteht.
     @State private var making: String?
@@ -139,10 +120,10 @@ struct LearnPatternsView: View {
     private func makeCard(_ pageId: String) {
         guard making == nil else { return }
         making = pageId
-        let core = store.core, chat = shell.chat, cards = shell.cards
+        let chat = shell.chat, cards = shell.cards
         Task {
             do {
-                try await LearnPatterns.makeCard(pageId: pageId, core: core, chat: chat)
+                _ = try await chat.background { try $0.cardFromPage(pageId: pageId) }
                 made.insert(pageId)
             } catch {
                 cards.error = CardsModel.reason(error)

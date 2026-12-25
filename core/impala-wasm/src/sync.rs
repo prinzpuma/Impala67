@@ -370,6 +370,18 @@ impl SyncCore {
     }
 }
 
+/// Kopplungs-Link für ein weiteres Gerät; `base` ist die Adresse der App ohne `#…`.
+#[wasm_bindgen(js_name = pairingLink)]
+pub fn pairing_link(base: &str, url: &str, key: &str) -> String {
+    impala_sync::pairing_link(base, url, key)
+}
+
+/// `{ url, key }` aus Kopplungs-Link, JSON oder Base64, sonst `null`.
+#[wasm_bindgen(js_name = parsePairing)]
+pub fn parse_pairing(scanned: &str) -> JsValue {
+    impala_sync::parse_pairing(scanned).map_or(JsValue::NULL, |p| to_js(&json!({ "url": p.url, "key": p.key })))
+}
+
 /// Neuer Sync-Schlüssel (`impala-xxxx-…`).
 #[wasm_bindgen(js_name = generateSyncKey)]
 pub fn generate_sync_key() -> Result<String, JsError> {

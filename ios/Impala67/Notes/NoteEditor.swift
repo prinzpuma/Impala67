@@ -632,7 +632,7 @@ private struct PageChrome: View {
                         MenuItem("Duplizieren", icon: "copy") { duplicate() }
                         MenuItem(summary?.isTemplate == true ? "Vorlage entfernen" : "Als Vorlage", icon: "template") { toggleTemplate() }
                         MenuItem(isDb ? "Übersicht aufheben" : "Als Vorlesungsübersicht", icon: "grid") {
-                            attempt("setPageDb", { try store.core.setPageDb(id: model.pageId, schema: isDb ? nil : lectureSchema) })
+                            attempt("setPageDb", { try store.core.setPageDb(id: model.pageId, schema: isDb ? nil : lectureColumns()) })
                         }
                     }
                     Section {

@@ -28,18 +28,10 @@ export function folderTone(key) {
 
 // Jedes Heft bekommt ein ruhiges, modernes Cover im GoodNotes-6-Stil: gedämpfte, edle Farbtöne
 // (kein grelles Bonbon-Bunt), feine Leinen-/Papier-Struktur, ruhiger Titel. Gleiche ID = gleiches Cover.
-const COVER_HUES = { sunset: 18, ocean: 214, forest: 148, grape: 282 };
-const COVER_PATTERNS = 5;
 function coverLook(pg) {
-	const s = String(pg.id || pg.title || "");
-	let h = 2166136261;
-	for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0;
-	const preset = pg.cover || null;
-	const hue = preset === "mono" ? 220 : (preset in COVER_HUES ? COVER_HUES[preset] + (h % 29) - 14 : (h * 47) % 360);
-	const sat = preset === "mono" ? 6 : 20 + ((h >>> 6) % 14);
-	const light = preset === "mono" ? 22 + ((h >>> 10) % 8) : 28 + ((h >>> 10) % 10);
-	return "gen pat-" + ((h >>> 14) % COVER_PATTERNS) + ((h >>> 21) % 3 === 0 ? " band" : "") +
-		'" style="--ch:' + hue + ";--cs:" + sat + "%;--cl:" + light + "%";
+	const look = CORE.coverLook(String(pg.id || ""), String(pg.title || ""), String(pg.cover || ""));
+	return "gen pat-" + look.pattern + (look.band ? " band" : "") +
+		'" style="--ch:' + look.hue + ";--cs:" + look.saturation + "%;--cl:" + look.lightness + "%";
 }
 
 // Modernes Notizbuch-Cover (GoodNotes-6-Stil): feiner Buchfalz, ruhige typografische Fläche oder randloses Foto.

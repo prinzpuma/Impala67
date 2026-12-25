@@ -149,3 +149,44 @@ pub fn drive_action_state(has_client: bool, connected: bool, needs_login: bool) 
     };
     DriveActionView { action, label: label.to_owned() }
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Enum)]
+pub enum DriveTone {
+    Ok,
+    Warn,
+    Idle,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
+pub struct DriveAccountView {
+    pub tone: DriveTone,
+    pub title: String,
+    pub detail: String,
+}
+
+/// Drive-Block der Einstellungen; `last_ok`: fertig formatierter Zeitpunkt der letzten Sicherung, sonst leer.
+#[uniffi::export]
+pub fn drive_account_view(
+    has_client: bool,
+    connected: bool,
+    needs_login: bool,
+    email: String,
+    last_ok: String,
+) -> DriveAccountView {
+    let account = status::Account {
+        has_client,
+        connected,
+        needs_login,
+        email: &email,
+        last_ok: &last_ok,
+        stale: false,
+        silent_renewal: true,
+    };
+    let v = status::account_view(&account);
+    let tone = match v.tone {
+        status::Tone::Ok => DriveTone::Ok,
+        status::Tone::Warn => DriveTone::Warn,
+        status::Tone::Idle => DriveTone::Idle,
+    };
+    DriveAccountView { tone, title: v.title.to_owned(), detail: v.detail }
+}

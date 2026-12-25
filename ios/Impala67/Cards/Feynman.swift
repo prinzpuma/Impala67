@@ -1,43 +1,17 @@
 import SwiftUI
 
-/// JSON-Objekt aus einer KI-Antwort, auch mit Text oder Codezaun drumherum; leer, wenn keines drinsteht.
-enum AiJson {
-    static func object(in raw: String) -> [String: Any] {
-        guard let a = raw.firstIndex(of: "{"), let b = raw.lastIndex(of: "}"), a < b,
-              let obj = try? JSONSerialization.jsonObject(with: Data(raw[a...b].utf8)) as? [String: Any] else { return [:] }
-        return obj
-    }
-}
-
-/// Ergebnis der KI-Prüfung (experimente.js `checkFeynman`, `Feynman.kt`): Rubrik und vorgeschlagene Note 1–4.
+/// Ergebnis der KI-Prüfung zur Karte `cardId`.
 struct FeynmanVerdict: Equatable {
     let cardId: String
-    let hit: [String]
-    let missing: [String]
-    let wrong: [String]
-    let comment: String
-    let note: Int
+    let result: FeynmanResult
 
-    static let gradeNames = [1: "Nochmal", 2: "Schwer", 3: "Gut", 4: "Einfach"]
-
-    /// Erklärung gegen die Rückseite prüfen lassen (gleicher Prompt wie die PWA). Wirft bei KI-Fehlern.
+    /// Erklärung gegen die Rückseite prüfen lassen (Anfrage und Auswertung im Kern). Wirft bei KI-Fehlern.
     @MainActor
     static func check(chat: ChatModel, card: CardInfo, explanation: String) async throws -> FeynmanVerdict {
-        let raw = try await chat.complete(
-            "Karteikarte:\nFrage: \(card.front)\nMusterantwort: \(card.back)\n\nErklärung des Lernenden:\n"
-                + explanation.trimmingCharacters(in: .whitespacesAndNewlines)
-                + "\n\nBewerte die Erklärung als Rubrik. Antworte NUR als JSON:\n"
-                + #"{"getroffen":["Kernpunkt …"],"fehlend":["…"],"falsch":["…"],"note":3,"kommentar":"1–2 Sätze"}"#
-                + "\nnote: 1=Nochmal, 2=Schwer, 3=Gut, 4=Einfach.",
-            system: "Du bist ein knapper, präziser Lern-Coach. Antworte auf Deutsch."
-        )
-        let json = AiJson.object(in: raw)
-        func list(_ key: String) -> [String] {
-            ((json[key] as? [Any]) ?? []).map { "\($0)" }.filter { !$0.trimmingCharacters(in: .whitespaces).isEmpty }
+        let result = try await chat.background {
+            try $0.checkFeynman(front: card.front, back: card.back, explanation: explanation)
         }
-        let n = (json["note"] as? NSNumber)?.intValue ?? Int("\(json["note"] ?? "")") ?? 3
-        return FeynmanVerdict(cardId: card.id, hit: list("getroffen"), missing: list("fehlend"), wrong: list("falsch"),
-                              comment: (json["kommentar"] as? String) ?? "", note: (1...4).contains(n) ? n : 3)
+        return FeynmanVerdict(cardId: card.id, result: result)
     }
 }
 
@@ -93,7 +67,7 @@ struct FeynmanInput: View {
 
 /// Rubrik der KI über den Bewertungen (experimente.js `verdictHtml`).
 struct FeynmanFeedback: View {
-    let verdict: FeynmanVerdict
+    let verdict: FeynmanResult
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -101,7 +75,7 @@ struct FeynmanFeedback: View {
             ForEach(verdict.missing, id: \.self) { Text("! fehlt: " + $0).foregroundStyle(Impala.warn) }
             ForEach(verdict.wrong, id: \.self) { Text("✗ " + $0).foregroundStyle(Impala.danger) }
             if !verdict.comment.isEmpty { Text(verdict.comment).foregroundStyle(Impala.text) }
-            Text("KI-Vorschlag: „\(FeynmanVerdict.gradeNames[verdict.note] ?? "Gut")“ — bestätige mit den Bewertungs-Buttons. Die Entscheidung bleibt bei dir.")
+            Text(verdict.suggestion)
                 .fontWeight(.semibold)
                 .foregroundStyle(Impala.text)
         }

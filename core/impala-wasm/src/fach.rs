@@ -1,6 +1,5 @@
 //! WASM-Anbindung für `impala-fach`: Fach-Erkennung für Seiten, Stapel und Karten in der PWA.
 
-use impala_home::subjects::{ModelPages, facts};
 use serde_json::json;
 use wasm_bindgen::prelude::*;
 
@@ -41,25 +40,11 @@ pub fn fach_deck_subject(deck: &str) -> JsValue {
 impl ModelCore {
     #[wasm_bindgen(js_name = pageSubject)]
     pub fn page_subject_js(&self, id: &str, ignore_manual: bool) -> JsValue {
-        let state = self.m.state();
-        let Some(page) = state.pages.get(id) else {
-            return subject_js(impala_fach::Subject {
-                name: impala_fach::DEFAULT_SUBJECT,
-                source: impala_fach::Source::Fallback,
-            });
-        };
-        let pages = ModelPages(state);
-        let mut own = facts(page);
-        if ignore_manual {
-            own.subject = None;
-        }
-        subject_js(impala_fach::page_subject(&pages, &own))
+        subject_js(self.m.state().page_subject(id, ignore_manual))
     }
 
     #[wasm_bindgen(js_name = cardSubject)]
     pub fn card_subject_js(&self, deck: &str, page_id: Option<String>) -> JsValue {
-        let state = self.m.state();
-        let pages = ModelPages(state);
-        subject_js(impala_fach::card_subject(&pages, deck, page_id.as_deref()))
+        subject_js(impala_fach::card_subject(self.m.state(), deck, page_id.as_deref()))
     }
 }

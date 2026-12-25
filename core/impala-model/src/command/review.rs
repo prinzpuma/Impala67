@@ -5,7 +5,7 @@ use impala_srs::{Fuzz, Rating, Srs, Timestamp};
 use serde_json::{Value, json};
 
 use super::{Command, Out, Rule};
-use crate::types::{Card, State};
+use crate::types::{Card, Review, State};
 
 /// Lernstand einer Karte; fehlt `due` oder ist er unlesbar (Altdaten), gilt sie ab `now` als fällig.
 pub fn card_srs(card: &Card, now: Timestamp) -> Result<Srs, Rule> {
@@ -23,6 +23,15 @@ pub fn stored_srs(card: &Card, now: Timestamp) -> Result<Value, Rule> {
     match card.srs().filter(|v| !v.is_null()) {
         Some(v) => Ok(v.clone()),
         None => serde_json::to_value(card_srs(card, now)?).map_err(|e| Rule::Invalid(e.to_string())),
+    }
+}
+
+impl State {
+    /// Zeitpunkt der letzten Bewertung einer Karte und wie viele Tage sie bis `now` her ist.
+    pub(crate) fn last_review(&self, card_id: &str, now: Timestamp) -> (Option<&str>, Option<f64>) {
+        let of_card = |r: &&Review| r.card_id.as_deref() == Some(card_id) && r.grade.is_some_and(|g| g > 0.0);
+        let last = self.reviews.iter().filter(of_card).map(Review::t).max();
+        (last, last.and_then(Timestamp::parse_iso).map(|t| now.days_since(t).max(0.0)))
     }
 }
 
@@ -46,14 +55,8 @@ impl Command for ReviewCommand {
                 let card = state.cards.get(id).ok_or_else(|| Rule::not_found("card", id))?;
                 let srs = card_srs(card, *now)?.rate(Rating::from_grade(f64::from(*grade)), *now, Fuzz::Sample(*fuzz));
                 let stage = card.srs_state();
-                let previous = state
-                    .reviews
-                    .iter()
-                    .filter(|r| r.card_id.as_deref() == Some(id.as_str()) && r.grade.is_some_and(|g| g > 0.0))
-                    .max_by(|a, b| a.t().cmp(b.t()))
-                    .map(|r| r.t().to_owned());
-                let interval_days =
-                    previous.as_deref().and_then(Timestamp::parse_iso).map(|t| now.days_since(t).max(0.0));
+                let subject = state.card_subject(card);
+                let (previous, interval_days) = state.last_review(id, *now);
                 let payload = json!({
                     "id": id,
                     "srs": serde_json::to_value(&srs).map_err(|e| Rule::Invalid(e.to_string()))?,
@@ -62,6 +65,8 @@ impl Command for ReviewCommand {
                     "deck": card.deck_name(),
                     "first": !matches!(stage, Some("learning" | "review" | "relearning")),
                     "learning": matches!(stage, Some("learning" | "relearning")),
+                    "subject": subject.name,
+                    "subjectSource": subject.source.as_str(),
                     "dueAt": card.srs_due(),
                     "previousReviewAt": previous,
                     "intervalDays": interval_days,

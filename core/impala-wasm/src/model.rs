@@ -45,6 +45,14 @@ fn text(v: &impl Serialize) -> String {
     serde_json::to_string(v).unwrap_or_else(|_| "null".into())
 }
 
+/// Kennzahlen und daneben ihre Texte.
+#[derive(Serialize)]
+struct WithTexts {
+    #[serde(flatten)]
+    stats: impala_model::stats::StatsData,
+    texts: impala_model::stats_text::StatsTexts,
+}
+
 fn seq_of(v: Option<&Value>) -> u64 {
     impala_storage::js::seq_of(v)
 }
@@ -1107,36 +1115,26 @@ impl ModelCore {
         .to_string()
     }
 
-    /// Statistik-Kennzahlen (`anki-stats.js` `statsData`).
+    /// Statistik-Kennzahlen samt Texten der Seite: `{ …, texts }` (`anki-stats.js`).
     #[wasm_bindgen(js_name = learningStats)]
     pub fn learning_stats(&self, deck: Option<String>, now: f64, think_ms: Option<f64>) -> String {
         let now_ts = Timestamp::from_millis(now as i64);
+        let zone = crate::js::browser_zone();
         let options = impala_model::stats::StatsOptions {
             deck: deck.as_deref().filter(|d| !d.is_empty()),
             now: now_ts,
-            zone: &crate::js::browser_zone(),
+            zone: &zone,
             think_ms: think_ms.map(|ms| ms as i64),
         };
         let stats = self.m.state().learning_stats(&options);
-        text(&stats)
+        let texts = impala_model::stats_text::stats_texts(&stats, now_ts, &zone);
+        text(&WithTexts { stats, texts })
     }
 
     /// Denkzeit-Median aus der Telemetrie (`telemetrie.js` `thinkMedian`).
     #[wasm_bindgen(js_name = thinkMedian)]
     pub fn think_median(&self) -> f64 {
         self.m.state().think_median() as f64
-    }
-
-    /// Retention-Kennzahlen nach Wiederholungsabstand (`telemetrie.js` `retentionStatsForReviews`).
-    #[wasm_bindgen(js_name = retentionStats)]
-    pub fn retention_stats(&self, review_ids_json: Option<String>) -> Result<String, JsError> {
-        let ids: Option<Vec<String>> = match review_ids_json {
-            Some(s) if !s.is_empty() => Some(strings(parse(&s)?)),
-            _ => None,
-        };
-        let ids_ref: Option<Vec<&str>> = ids.as_ref().map(|v| v.iter().map(String::as_str).collect());
-        let stats = self.m.state().retention_stats(ids_ref.as_deref());
-        Ok(text(&stats))
     }
 
     /// Seitensuche: `[{ id, score, terms, snippet }]`.
@@ -1360,6 +1358,15 @@ impl ModelCore {
 #[wasm_bindgen(js_name = defaultCover)]
 pub fn default_cover_js(title: &str, id: &str) -> String {
     impala_model::library::default_cover(title, id).to_owned()
+}
+
+/// Cover eines Hefts im Regal: `{ hue, saturation, lightness, pattern, band }`.
+#[wasm_bindgen(js_name = coverLook)]
+pub fn cover_look_js(id: &str, title: &str, cover: &str) -> JsValue {
+    let l = impala_model::library::cover_look(id, title, cover);
+    to_js(&json!({
+        "hue": l.hue, "saturation": l.saturation, "lightness": l.lightness, "pattern": l.pattern, "band": l.band,
+    }))
 }
 
 #[wasm_bindgen(js_name = folderTone)]
