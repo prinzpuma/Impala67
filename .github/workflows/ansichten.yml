@@ -12,9 +12,6 @@ on:
         description: 'Bilder auch ins Protokoll schreiben (für Cloud-Sitzungen)'
         type: boolean
         default: false
-  push:
-    branches: ['claude/project-thread-fesedl']
-    paths: ['android/**', 'ios/**', 'core/**', 'tools/ansichten/**', '.github/workflows/ansichten.yml']
 
 concurrency:
   group: ansichten-${{ github.ref }}
@@ -25,7 +22,7 @@ permissions:
 
 env:
   NUR: ${{ inputs.nur }}
-  INS_LOG: ${{ (github.event_name == 'push' || inputs.log) && '--log' || '' }}
+  INS_LOG: ${{ inputs.log && '--log' || '' }}
 
 jobs:
   android:
