@@ -46,6 +46,7 @@ import org.impala67.app.R
 import org.impala67.app.ui.components.TintButton
 import org.impala67.app.ui.components.TintLabel
 import org.impala67.app.ui.components.riseIn
+import org.impala67.app.ui.desk.AiButtonSpace
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.LocalAppearance
 import org.impala67.app.ui.theme.Space
@@ -100,7 +101,7 @@ fun HomeScreen(vm: HomeViewModel, actions: HomeActions, modifier: Modifier = Mod
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                 .padding(horizontal = if (m.narrow) Space.s5 else if (compact) Space.s6 else 40.dp)
-                .padding(top = if (compact) Space.s4 else 26.dp, bottom = Space.s8),
+                .padding(top = if (compact) Space.s4 else 26.dp, bottom = AiButtonSpace),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Column(Modifier.widthIn(max = 1320.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
