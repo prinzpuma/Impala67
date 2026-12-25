@@ -3,7 +3,6 @@
 import "./sandbox.js"; // zuerst: erkennt die Benchmark-Spielwiese, bevor andere Module localStorage beschreiben
 import { U } from "./util.js";
 import { DB } from "./db.js";
-import { SRS } from "./srs.js";
 import { S, STATE } from "./state.js";
 import { TOOLS } from "./tools.js";
 import { AI } from "./ai.js";
@@ -45,7 +44,7 @@ import "./motion.js";
 // MCP-Live-Bridge und Konsolen-Inspektion (impala_eval).
 // Neue Module sollen direkt importieren statt weitere Einträge hier anzulegen.
 Object.assign(window, {
-	U, DB, SRS, S, STATE, TOOLS, AI, RAG, DRIVE, PDFS, EDITOR, RENDER,
+	U, DB, S, STATE, TOOLS, AI, RAG, DRIVE, PDFS, EDITOR, RENDER,
 	RENDER_ANKI, APP, EXTRAS, COLLAPSE, CHATS, SETTINGS, LIBRARY,
 	TABS, SEARCH, SHORTCUTS, CHAT_FULLSCREEN, BOOT, POPOVERS, HEFT, VOICE,
 	LERNZEIT, SCHULNOTEN, EXP, GRAPH, ANALYSE, CONTROLLER, CLOUDFLARE_SYNC,

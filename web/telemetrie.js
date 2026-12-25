@@ -10,7 +10,7 @@ import { U } from "./util.js";
 // Grundsätze unverändert:
 // 1. Alles läuft über das bestehende Event-Log (STATE.dispatch "teleEvent") und synct über Drive.
 // 2. KEINE Hooks in fremden Modulen: ein Capture-Click-Listener beobachtet die
-//    data-Attribute des Lernmodus (render-anki.js) — app.js, srs.js & Co. bleiben unangetastet.
+//    data-Attribute des Lernmodus (render-anki.js) — app.js & Co. bleiben unangetastet.
 // 3. Öffentliche API: TELE.log / TELE.mark / TELE.onReview / TELE.thinkMedian / TELE.exportDump
 //    (Nutzer: lernzeit.js, experimente.js, lernmuster.js; #btnTeleExport aus settings.js wird weiter HIER behandelt).
 //    Inhalt des review-Events und alle Auswertungen rechnet der Kern (impala-model study_log.rs, stats.rs, analysis.rs).

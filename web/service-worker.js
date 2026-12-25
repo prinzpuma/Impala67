@@ -77,7 +77,6 @@ const APP_FILES = [
 	"./db.js",
 	"./cooperative.js",
 	"./checkpoint-scheduler.js",
-	"./srs.js",
 	"./event-bus.js",
 	"./state.js",
 	"./state-views.js",
