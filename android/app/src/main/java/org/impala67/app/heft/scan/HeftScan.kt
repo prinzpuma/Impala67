@@ -72,7 +72,7 @@ fun rememberDocumentScan(onScanned: (List<ScannedPage>) -> Unit, onError: (Strin
 fun ImpalaCore.insertScannedPages(pageId: String, at: Int, scans: List<ScannedPage>): String? {
     var first: String? = null
     scans.forEachIndexed { i, scan ->
-        val heftPageId = heftAddBackgroundPage(pageId, (at + i).toUInt(), scan.jpeg, "image/jpeg", scan.width.toDouble(), scan.height.toDouble(), null)
+        val heftPageId = heftAddBackgroundPage(pageId, (at + i).toUInt(), scan.jpeg, "image/jpeg", scan.width.toDouble(), scan.height.toDouble(), scan.text)
         if (first == null) first = heftPageId
     }
     return first

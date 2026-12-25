@@ -7,15 +7,23 @@ import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.calculateCentroidSize
 import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.PointerType
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.isCtrlPressed
+import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import kotlin.math.abs
+import kotlin.math.exp
 import kotlin.math.max
 
 /** Rückmeldungen der Finger-Gesten an das Heft. */
@@ -24,6 +32,10 @@ class HeftGestureCallbacks(
     val transform: (centroid: Offset, pan: Offset, zoom: Float) -> Unit,
     /** Pinch fertig (die Zoomstufe steht, Auflösungen dürfen nachziehen). */
     val transformEnd: () -> Unit,
+    /** Neue Finger-Berührung: Ansicht merken. */
+    val touchStart: () -> Unit,
+    /** Der Stift setzte kurz nach der Berührung auf, sie war der Handballen: gemerkte Ansicht zurückholen. */
+    val palmUndo: () -> Unit,
     /** Doppeltipp mit einem Finger (heft-viewport.js: auf ca. 2,2× bzw. zurück auf Passbreite). */
     val doubleTap: (Offset) -> Unit,
     /** Zwei-Finger-Doppeltipp. */
@@ -33,6 +45,9 @@ class HeftGestureCallbacks(
     /** Einfinger-Gesten erlaubt (nur, wenn der Finger nicht zeichnet). */
     val fingerFree: () -> Boolean,
 )
+
+/** Setzt der Stift so kurz nach einer Berührung auf, war sie die Hand (heft-gestures.js `PALM_UNDO_MS`). */
+private const val PALM_UNDO_MS = 350L
 
 /**
  * Finger-Gesten des Hefts (heft-viewport.js): Pinch mit zwei Fingern zoomt und verschiebt live (Stift
@@ -46,11 +61,24 @@ fun Modifier.heftGestures(callbacks: State<HeftGestureCallbacks>): Modifier = po
     var lastTap = 0L
     var tapAt = Offset.Zero
     var lastTwoTap = 0L
+    // Beginn der letzten Finger-Berührung; 0, sobald der Stift sie abgelöst hat.
+    var touchAt = 0L
+    // funktion: heft.handballen
+    fun penTakesOver(at: Long) {
+        if (touchAt > 0L && at - touchAt < PALM_UNDO_MS) callbacks.value.palmUndo()
+        touchAt = 0L
+    }
     val slop = viewConfiguration.touchSlop
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         val touch = down.type == PointerType.Touch
         val startedAt = down.uptimeMillis
+        if (touch) {
+            touchAt = startedAt
+            callbacks.value.touchStart()
+        } else if (down.type.isPen) {
+            penTakesOver(startedAt)
+        }
         var endedAt = startedAt
         var maxCount = 1
         var travel = 0f
@@ -61,6 +89,8 @@ fun Modifier.heftGestures(callbacks: State<HeftGestureCallbacks>): Modifier = po
         do {
             val event = awaitPointerEvent(PointerEventPass.Initial)
             val touches = event.changes.filter { it.pressed && it.type == PointerType.Touch }
+            // Vor der Stift-Ebene: Sie sucht die Seite unter dem Stift schon in der zurückgeholten Ansicht.
+            event.changes.firstOrNull { it.type.isPen && it.changedToDownIgnoreConsumed() }?.let { penTakesOver(it.uptimeMillis) }
             val penDown = event.changes.any { it.pressed && it.type != PointerType.Touch }
             maxCount = max(maxCount, touches.size)
             travel += event.calculatePan().getDistance()
@@ -107,18 +137,33 @@ fun Modifier.heftGestures(callbacks: State<HeftGestureCallbacks>): Modifier = po
     }
 }
 
+private val PointerType.isPen get() = this == PointerType.Stylus || this == PointerType.Eraser
+
+/** Zoom je Raste des Mausrads: `exp(-deltaY · 0,0022)` in heft-gestures.js bei rund 100 px je Raste. */
+private const val WHEEL_ZOOM = 0.22f
+
 /**
- * Mausrad und Touchpad verschieben das Heft (Berührungen verschiebt die Stift-Ebene, `PageInput`).
- * [pan] bekommt die Bewegung in Bildschirmpixeln (wie ein Finger: positiv = Inhalt nach rechts/unten).
+ * Mausrad und Touchpad verschieben das Heft (Berührungen verschiebt die Stift-Ebene, `PageInput`), mit
+ * Strg/⌘ zoomen sie. [pan] bekommt die Bewegung in Bildschirmpixeln (wie ein Finger: positiv = Inhalt nach
+ * rechts/unten), [zoom] den Zeiger und den Faktor.
  */
-fun Modifier.heftWheel(wheelStep: Float, pan: (Offset) -> Unit): Modifier = pointerInput(Unit) {
+// funktion: heft.mausrad-zoom
+fun Modifier.heftWheel(wheelStep: Float, pan: (Offset) -> Unit, zoom: (at: Offset, factor: Float) -> Unit): Modifier = composed {
+    val onPan by rememberUpdatedState(pan)
+    val onZoom by rememberUpdatedState(zoom)
+    pointerInput(wheelStep) { awaitWheel(wheelStep, { onPan(it) }, { at, k -> onZoom(at, k) }) }
+}
+
+private suspend fun PointerInputScope.awaitWheel(wheelStep: Float, pan: (Offset) -> Unit, zoom: (Offset, Float) -> Unit) {
     awaitPointerEventScope {
         while (true) {
             val event = awaitPointerEvent()
             if (event.type != PointerEventType.Scroll || event.changes.any { it.isConsumed }) continue
             val d = event.changes.fold(Offset.Zero) { a, c -> a + c.scrollDelta }
             if (d == Offset.Zero) continue
-            pan(-d * wheelStep)
+            val keys = event.keyboardModifiers
+            if (keys.isCtrlPressed || keys.isMetaPressed) zoom(event.changes.first().position, exp(-d.y * WHEEL_ZOOM))
+            else pan(-d * wheelStep)
             event.changes.forEach { it.consume() }
         }
     }

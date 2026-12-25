@@ -50,7 +50,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -93,7 +96,8 @@ fun HeftScreen(
     val pages = ids.orEmpty()
     val snackbar = remember { SnackbarHostState() }
     val lazy = rememberLazyListState(HeftLastPage[pageId])
-    val camera = remember(lazy) { HeftCamera(lazy) }
+    // Ausschnitt und Zoom vom letzten Mal; gilt nur, wenn er zur gemerkten Seite gehört (heft.js `mount`).
+    val camera = remember(lazy) { HeftCamera(lazy, start = HeftLastView[pageId]?.takeIf { it.page == HeftLastPage[pageId] }) }
     val scope = rememberCoroutineScope()
     val narrow = isNarrowWindow()
     var focus by remember { mutableStateOf<String?>(null) }
@@ -101,9 +105,7 @@ fun HeftScreen(
     var insertPos by remember { mutableStateOf(InsertPos.AFTER) }
 
     LaunchedEffect(vm) { vm.messages.collect { snackbar.showSnackbar(it) } }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { vm.flushStrokes() }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.syncClipboard() }
-    DisposableEffect(vm) { onDispose { vm.flushStrokes() } }
     LaunchedEffect(pages, focus) {
         val at = pages.indexOf(focus)
         if (at >= 0) { lazy.animateScrollToItem(at); focus = null }
@@ -112,12 +114,23 @@ fun HeftScreen(
     val current by remember {
         derivedStateOf {
             val info = lazy.layoutInfo
+            // Noch nichts gelegt (Heft lädt): die gemerkte Seite gilt weiter.
+            if (info.totalItemsCount == 0) return@derivedStateOf lazy.firstVisibleItemIndex
             val mid = (info.viewportStartOffset + info.viewportEndOffset) / 2
             val at = info.visibleItemsInfo.firstOrNull { mid in it.offset until it.offset + it.size }?.index ?: lazy.firstVisibleItemIndex
             min(at, max(0, info.totalItemsCount - 2))
         }
     }
     LaunchedEffect(current) { HeftLastPage[pageId] = current }
+    // Beim Verlassen (auch in den Hintergrund) Seite und Ausschnitt merken (heft.js `rememberPos`, `rememberView`).
+    fun leave() {
+        vm.flushStrokes()
+        val view = camera.view(current) ?: return
+        HeftLastPage[pageId] = view.page
+        HeftLastView[pageId] = view
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { leave() }
+    DisposableEffect(vm) { onDispose { leave() } }
     val currentId = pages.getOrNull(current)
     val currentData by remember(currentId) { currentId?.let(vm::page) ?: MutableStateFlow<HeftPageData?>(null) }.collectAsStateWithLifecycle()
     val googleScan = rememberDocumentScan(
@@ -216,6 +229,8 @@ fun HeftScreen(
 
             // Leisten über dem Heft; beim Schreiben treten sie zurück.
             HeftChrome(vm) {
+                var toolbar by remember { mutableStateOf<Offset?>(null) }
+                val measured = Modifier.onGloballyPositioned { val r = it.boundsInRoot(); toolbar = Offset(r.center.x, r.bottom) }
                 Column(
                     Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 10.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -238,13 +253,15 @@ fun HeftScreen(
                             HeftCornerPages({ showPages = true })
                         }
                         Box(Modifier.weight(1f), contentAlignment = Alignment.TopCenter) {
-                            if (!narrow) HeftToolbar(vm, media = media)
+                            if (!narrow) HeftToolbar(vm, media = media, modifier = measured)
                         }
                         HeftCornerActions(pageActions, onAi ?: {}, Modifier.padding(top = 4.dp))
                     }
                     // Schmales Fenster: Neben den Ecken-Knöpfen ist kein Platz, die Werkzeuge stehen darunter.
-                    if (narrow) HeftToolbar(vm, media = media)
+                    if (narrow) HeftToolbar(vm, media = media, modifier = measured)
                 }
+
+                HeftTray(vm, home = { toolbar })
 
                 val showPastePill = vm.tools.tool == HeftTool.LASSO && vm.hasClipboard
                 AnimatedVisibility(

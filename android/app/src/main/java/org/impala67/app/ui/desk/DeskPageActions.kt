@@ -63,8 +63,8 @@ import uniffi.impala_ffi.PageSummary
 
 /**
  * Knöpfe rechts in der Seitenzeile über dem Editor (`.page-chrome`, `topbarActionsHtml` in render.js):
- * Teilen-Menü, Favoriten-Stern und ⋯ (mit Untermenü „Fach“). Was es nativ noch nicht gibt, meldet
- * ein Hinweis; Menüpunkte, Reihenfolge und Gruppen wie in der PWA.
+ * Teilen-Menü, Favoriten-Stern und ⋯ (mit Untermenü „Fach“). Nur für Notizen: Hefte
+ * haben wie in der PWA keine Seitenzeile. Menüpunkte, Reihenfolge und Gruppen wie in der PWA.
  */
 @Composable
 fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boolean) {
@@ -85,7 +85,6 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
     var moving by remember { mutableStateOf<PageSummary?>(null) }
     var pendingMarkdown by remember { mutableStateOf<String?>(null) }
     var pendingPdf by remember { mutableStateOf<String?>(null) }
-    val later: (String) -> Unit = { nav.toast("$it folgt mit einem der nächsten Module.") }
     val saveMarkdown = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")) { uri ->
         val text = pendingMarkdown
         pendingMarkdown = null
@@ -108,7 +107,6 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
         scope.launch {
             editor.flushAndWait()
             val page = store.write { it.page(pageId) }?.summary ?: return@launch
-            if (page.kind == PageKind.HEFT) return@launch later("PDF-Export für Hefte")
             printPage(context, store, pageId, page.title.ifBlank { "Unbenannt" })
         }
     }

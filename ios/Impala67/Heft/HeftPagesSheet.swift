@@ -6,7 +6,7 @@ func seitenZahl(_ n: Int) -> String { "\(n) " + (n == 1 ? "Seite" : "Seiten") }
 /// Seitenübersicht des Hefts (heft-pages-ui.js, Android `HeftPagesSheet`/`HeftPagesGrid`): Raster mit
 /// Vorschaubildern, die aktive Seite umrandet. Antippen springt zur Seite, Ziehen sortiert um
 /// (`heftMovePage`), Halten öffnet Papier und Löschen, „Auswählen“ teilt oder löscht mehrere Seiten auf
-/// einmal. Teilen (Export, Link) sitzt hier wie in der PWA und GoodNotes, nicht in der Heft-Leiste.
+/// einmal; seitliches Wischen wählt dabei alle überstrichenen Seiten. Teilen (Export, Link) sitzt hier wie in der PWA und GoodNotes, nicht in der Heft-Leiste.
 /// Am Ende „Neue Seite“ (Tippen: Papier der letzten Seite, Halten: Papier wählen).
 struct HeftPagesSheet: View {
     @Environment(ImpalaStore.self) private var store
@@ -45,6 +45,11 @@ struct HeftPagesSheet: View {
     }
 
     private static let tileWidth: CGFloat = 150
+    private static let space = "heftPages"
+    /// Wischen im Auswahlmodus: Lage der Kacheln, wählen oder abwählen, schon überstrichene Seiten.
+    @State private var tiles = HeftTileFrames()
+    @State private var sweepOn = true
+    @State private var swept: Set<String> = []
 
     var body: some View {
         NavigationStack {
@@ -79,6 +84,8 @@ struct HeftPagesSheet: View {
                     .animation(.smooth(duration: 0.3), value: pageIds)
                 }
             }
+            .coordinateSpace(.named(Self.space))
+            .gesture(HeftPageSweep(enabled: picking, onStart: sweepStart, onMove: sweepMove))
             .background(Impala.panel)
             .navigationTitle("Seiten")
             .navigationSubtitle(picking ? "\(selected.count) ausgewählt" : seitenZahl(pageIds.count))
@@ -199,6 +206,8 @@ struct HeftPagesSheet: View {
             if on { dropTarget = id } else if dropTarget == id { dropTarget = nil }
         }
         .contextMenu { if !picking { menu(id) } }
+        .onGeometryChange(for: CGRect.self) { $0.frame(in: .named(Self.space)) } action: { tiles.rects[id] = $0 }
+        .onDisappear { tiles.rects[id] = nil }
     }
 
     private func thumbnail(_ id: String, highlighted: Bool) -> some View {
@@ -335,6 +344,19 @@ struct HeftPagesSheet: View {
             writes?.refreshUndoState()
             onChanged()
         }
+    }
+
+    /// Die erste Seite bestimmt, ob das Wischen wählt oder abwählt.
+    private func sweepStart(_ p: CGPoint) {
+        swept = []
+        guard let id = tiles.page(at: p) else { return }
+        sweepOn = !selected.contains(id)
+        sweepMove(p)
+    }
+
+    private func sweepMove(_ p: CGPoint) {
+        guard let id = tiles.page(at: p), pageIds.contains(id), swept.insert(id).inserted else { return }
+        if sweepOn { selected.insert(id) } else { selected.remove(id) }
     }
 
     private func endPicking() {
