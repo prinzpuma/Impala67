@@ -30,17 +30,19 @@ async function start() {
 	return ready;
 }
 
-/** Aufrufbaum des Hauptthreads: nur Zeilen aus der App mit mindestens `min` Messpunkten (1 Punkt = 1 ms). */
-function hot(file, min = 40) {
+/** Aufrufbaum des Hauptthreads: Stellen, unter denen viele Messpunkte liegen (1 Punkt etwa 1 ms), App zuerst. */
+function hot(file, min = 60) {
 	const lines = fs.readFileSync(file, "utf8").split("\n");
-	const from = lines.findIndex((l) => /DispatchQueue_1: com\.apple\.main-thread/.test(l));
-	const to = lines.findIndex((l, i) => i > from && /^ {4}\d+ Thread_/.test(l));
+	const from = lines.findIndex((l) => /com\.apple\.main-thread/.test(l));
+	const next = lines.findIndex((l, i) => i > from && /^ {4}\d+ Thread_/.test(l));
 	const seen = new Map();
-	for (const l of lines.slice(from, to)) {
-		const m = l.match(/^[ +!:|]*(\d+) (.+?) {2}\(in (Impala67[^)]*)\)/);
-		if (m && Number(m[1]) >= min) seen.set(m[2], Math.max(seen.get(m[2]) || 0, Number(m[1])));
+	for (const l of lines.slice(from + 1, next < 0 ? undefined : next)) {
+		const m = l.match(/^[ +!:|]*?(\d+) (.+?) {2}\(in ([^)]+)\)/);
+		if (m && Number(m[1]) >= min) seen.set(`${m[3]}: ${m[2]}`, Math.max(seen.get(`${m[3]}: ${m[2]}`) || 0, Number(m[1])));
 	}
-	return [...seen].slice(0, 40).map(([n, c]) => `   ${c} ms  ${n.slice(0, 200)}`).join("\n");
+	const all = [...seen].filter(([n]) => !/RunLoop|_main$|: (main|start)$|UIApplicationMain|GSEventRun/.test(n));
+	const own = all.filter(([n]) => n.startsWith("Impala67"));
+	return [...own.slice(0, 30), ...all.filter((x) => !own.includes(x)).slice(0, 40)].map(([n, c]) => `   ${c} ms  ${n.slice(0, 200)}`).join("\n");
 }
 async function measure(name, act, settle = 3000) {
 	await call("impala_get_performance_trace", { clear: true });
@@ -65,13 +67,13 @@ const scrolls = (name) => measure(name, async () => { for (let i = 0; i < 4; i++
 /** Einen Textblock antippen, bis ein Eingabefeld offen ist. */
 async function focusText() {
 	const { elements } = await call("impala_ui_tree", { limit: 800 });
-	const hits = elements.filter((e) => e.frame[0] > 350 && e.frame[1] > 150 && e.frame[1] < 700 && e.label.length > 30);
+	const hits = elements.filter((e) => !e.traits.includes("button") && e.frame[1] > 150 && e.frame[1] < 700 && e.label.length > 30);
 	for (const e of hits.slice(0, 8)) {
 		await call("impala_tap", { index: e.index });
 		await sleep(700);
 		try { await call("impala_type", { text: "x" }); return; } catch { /* kein Textblock */ }
 	}
-	throw new Error(`Kein Textblock nimmt den Tipp an: ${hits.map((e) => `${e.traits} ${e.label.slice(0, 40)}`).join(" | ")}`);
+	throw new Error(`Kein Textblock nimmt den Tipp an: ${(hits.length ? hits : elements).map((e) => `${e.traits} ${e.frame} ${e.label.slice(0, 30)}`).join(" | ")}`);
 }
 const typing = async (name) => {
 	await focusText();
