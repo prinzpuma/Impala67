@@ -1,6 +1,7 @@
 import Foundation
 import NaturalLanguage
 import Observation
+import PDFKit
 
 /// Vektoren von Apples Satz-Embedding (`NLEmbedding.sentenceEmbedding`, Deutsch): fest im System, ohne
 /// Download, für Satz-Ähnlichkeit gebaut. Statt Bekko (165 MB) der PWA; die Vektoren bleiben auf dem
@@ -61,6 +62,21 @@ enum SemanticIndex {
         return (report.indexed > 0 || report.removed > 0, report.remaining == 0)
     }
 
+    /// PDFs ohne Volltext auslesen, damit Suche und KI ihren Inhalt finden (PWA: `web/pdfs.js`). Im Hintergrund
+    /// aufrufen.
+    static func readPdfTexts(_ core: ImpalaCore) {
+        guard let search = shared(core),
+              let ids = attempt("pdfsWithoutText", { try search.pdfsWithoutText() }) else { return }
+        for id in ids {
+            autoreleasepool {
+                guard let file = attempt("file", { try core.file(id: id) }) ?? nil,
+                      let doc = PDFDocument(data: file.bytes), !doc.isLocked else { return }
+                let pages = (0..<doc.pageCount).map { i in autoreleasepool { doc.page(at: i)?.string ?? "" } }
+                attempt("storePdfPages", { try search.storePdfPages(fileId: id, pages: pages) })
+            }
+        }
+    }
+
     /// Seiten, die noch eingebettet werden müssen; `nil` = Modell fehlt.
     static func pending(_ core: ImpalaCore) -> Int? {
         guard let search = shared(core) else { return nil }
@@ -96,6 +112,7 @@ final class SemanticStatus {
         running = true
         repeat {
             again = false
+            await Task.detached(priority: .utility) { SemanticIndex.readPdfTexts(core) }.value
             // Je Stück hochzählen: „Verwandt“ und der Zähler in den Einstellungen folgen dem Fortschritt.
             for _ in 0..<1000 {
                 let step = await Task.detached(priority: .utility) { SemanticIndex.updateChunk(core) }.value

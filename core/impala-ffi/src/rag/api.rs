@@ -33,6 +33,7 @@ impl SemanticSearch {
             cache: Mutex::new(Cache { index: None, queries: QueryCache::default() }),
             run: Mutex::new(()),
             skipped: Mutex::new(HashMap::new()),
+            checked_pdfs: Mutex::default(),
         };
         Ok(Arc::new(search))
     }
@@ -97,27 +98,51 @@ impl SemanticSearch {
         if !failed.is_empty() {
             // Das Einbetten geht, nur diese Seiten nicht: bis zu ihrer nächsten Änderung überspringen.
             let view = self.core.view();
+            let texts = pdf_text_ids(&self.core)?;
             let mut skipped = self.skipped.lock().unwrap_or_else(|e| e.into_inner());
             for (id, _) in failed {
-                skipped.insert(id.clone(), stamp_of(&view.model, id));
+                skipped.insert(id.clone(), stamp_of(&view.model, id, &texts));
             }
         }
         report.remaining = stale.len().saturating_sub(limit) as u32;
         Ok(report)
     }
 
-    /// Eine Seite sofort neu indexieren (z. B. nach `store_pdf_text`). `true`, wenn geschrieben.
-    pub fn index_page(&self, page_id: String) -> Result<bool, SearchFailure> {
-        let _run = self.run.lock().unwrap_or_else(|e| e.into_inner());
-        Ok(matches!(self.index_one(&page_id)?, Outcome::Indexed(_)))
+    /// PDFs auf diesem Gerät, deren Volltext fehlt oder nach 40 Seiten abbricht (ältere PWA-Fassung).
+    /// Die App liest sie aus und ruft [`Self::store_pdf_pages`]; je Datei nur einmal bis zum Neustart.
+    pub fn pdfs_without_text(&self) -> Result<Vec<String>, SearchFailure> {
+        let mut checked = self.checked_pdfs.lock().unwrap_or_else(|e| e.into_inner());
+        let mut out = Vec::new();
+        let view = self.core.view();
+        for pg in view.model.state().pages.values().filter(|p| !p.is_trashed()) {
+            let own = pdf_id_of(pg);
+            for id in inline_file_ids(pg.content(), own.as_deref()).into_iter().chain(own.clone()) {
+                if checked.contains(&id) {
+                    continue;
+                }
+                let Some(file) = self.core.with_storage(|st| st.blob_info(&id)).map_err(storage_err)? else {
+                    continue; // noch nicht geladen: später erneut prüfen
+                };
+                checked.insert(id.clone());
+                let meta = |k: &str| file.meta.as_ref().and_then(|m| m.get(k)).and_then(Value::as_str);
+                let pdf = own.as_ref() == Some(&id) || is_pdf(meta("type"), meta("name"));
+                if pdf && self.lacks_pdf_text(&id)? {
+                    out.push(id);
+                }
+            }
+        }
+        Ok(out)
     }
 
-    /// Volltext einer PDF (Datei-ID `file:…`) speichern; er fließt beim nächsten Indexieren der Seite ein.
-    pub fn store_pdf_text(&self, file_id: String, text: String) -> Result<(), SearchFailure> {
-        let blob = Blob { bytes: text.into_bytes(), meta: Some(json!({ "type": "text/plain" })) };
+    /// Volltext einer PDF (Datei-ID `file:…`) seitenweise speichern, im Format der PWA (`web/pdfs.js`).
+    /// Beim nächsten `update` kommt er in den Index.
+    pub fn store_pdf_pages(&self, file_id: String, pages: Vec<String>) -> Result<(), SearchFailure> {
+        let text: Vec<String> = pages.iter().enumerate().map(|(i, t)| format!("[Seite {}] {t}", i + 1)).collect();
+        let meta = json!({ "type": "text/plain", "pages": pages.len() });
+        let blob = Blob { bytes: text.join("\n\n").into_bytes(), meta: Some(meta) };
         guard(&self.core)
             .storage
-            .apply(vec![Write::PutBlob(format!("pdftext:{file_id}"), blob)])
+            .apply(vec![Write::PutBlob(pdf_text_key(&file_id), blob)])
             .map(drop)
             .map_err(storage_err)
     }

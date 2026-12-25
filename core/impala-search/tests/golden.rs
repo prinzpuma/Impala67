@@ -189,8 +189,9 @@ fn chunking_like_rag_js() {
             assert_eq!(text.matches("Eingebettet zwei").count(), 1);
             continue;
         }
-        assert_eq!(got, want, "Chunks von {id}");
-        total += got.len();
+        // Abweichung (bewusst): JS hörte nach 80 Abschnitten auf, lange PDFs fehlten dadurch im Index.
+        assert_eq!(&got[..got.len().min(80)], want, "Chunks von {id}");
+        total += want.len();
     }
     assert_eq!(total as u64, g["round1"]["embedded"].as_u64().unwrap() - 1, "alle Chunks eingebettet (ohne {})", "c11");
 }

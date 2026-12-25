@@ -10,11 +10,10 @@ use crate::text::{is_js_space, js_trim, slice_utf16, tail_utf16, utf16_len};
 
 pub const CHUNK_SIZE: usize = 800;
 pub const CHUNK_OVERLAP: usize = 120;
-/// Höchstens so viele Chunks je Seite (großzügig, damit PDF-Volltext hineinpasst).
-pub const MAX_CHUNKS: usize = 80;
-/// Zeichen PDF-Volltext der Seiten-PDF (`pdfId`) bzw. je eingebetteter PDF.
-pub const PDF_TEXT_LIMIT: usize = 60_000;
-pub const INLINE_PDF_TEXT_LIMIT: usize = 40_000;
+/// Höchstens so viele Chunks je Seite: Ein Skript mit einigen hundert Seiten passt ganz hinein.
+pub const MAX_CHUNKS: usize = 900;
+/// Zeichen Volltext je PDF.
+pub const PDF_TEXT_LIMIT: usize = 600_000;
 
 /// Chunks mit den Standardgrößen der App.
 pub fn chunk(text: &str) -> Vec<String> {
@@ -168,7 +167,7 @@ pub fn index_text(src: &IndexSource) -> String {
     }
     for pdf in &src.inline_pdf_texts {
         text.push_str("\n\n");
-        text.push_str(slice_utf16(pdf, 0, INLINE_PDF_TEXT_LIMIT));
+        text.push_str(slice_utf16(pdf, 0, PDF_TEXT_LIMIT));
     }
     if !src.heft_pages.is_empty() {
         let blocks: Vec<String> = src
