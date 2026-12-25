@@ -103,7 +103,7 @@ const views = (prefix, narrow) => {
 	return [
 		["home", async () => {}],
 		["home-unten", async () => { await scroll(); }],
-		["home-lernzeit", async () => { await tap("Aufklappen"); await sleep(1500); }],
+		["home-lernzeit", async () => { if (narrow) await scroll(); await tap("Aufklappen"); await sleep(1500); }],
 		...(narrow ? [["seitenleiste", side]] : []),
 		["notiz", async () => pageFromTree("Analysis: Ableitungen")],
 		["notiz-mitte", async () => { await pageFromTree("Analysis: Ableitungen"); await scroll(); }],
