@@ -15,11 +15,13 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import org.impala67.app.editor.MathImages
 import org.impala67.app.settings.AccentColor
 import org.impala67.app.settings.Density
 import org.impala67.app.settings.FontScale
@@ -80,6 +82,8 @@ class MainActivity : ComponentActivity() {
             ) {
                 val store by produceState<Result<ImpalaStore>?>(null) { value = runCatching { app.store.await() } }
                 val result = store
+                // Erst wenn die App steht: Der Start selbst braucht keine WebView.
+                LaunchedEffect(result != null) { if (result != null) runCatching { MathImages.warmUp(app) } }
                 when {
                     result == null -> StartWaiting()
                     result.isFailure -> StartError(result.exceptionOrNull())

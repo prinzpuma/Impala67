@@ -97,6 +97,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
+    // WebView im Hintergrund starten (editor/MathImages.kt)
+    implementation(libs.androidx.webkit)
     implementation(libs.okhttp)
     implementation(libs.play.services.auth)
 

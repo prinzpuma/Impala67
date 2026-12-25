@@ -71,11 +71,11 @@ async function measure(name, act, settle = 2500) {
 	const row = { name, bilder: list.length, "längster Hänger": Math.round(longest), "Arbeit max": p(1), "95 %": p(0.95), "50 %": p(0.5), "über 32 ms": list.filter((f) => f.wait + f.work > 32).length, "letztes Bild nach": Math.round((list.at(-1)?.end ?? began) - began) };
 	results.push(row);
 	console.log(`MESSWERT ${JSON.stringify(row)}`);
-	if (profile) hot(name);
+	if (profile) hot(name, pid);
 }
 /** Teuerste Stellen auf dem Hauptthread, eigene Klassen und Kern zuerst. */
-function hot(name) {
-	const report = sh(`simpleperf report -i ${PERF} --children --sort symbol --percent-limit 1.5 2>/dev/null | cut -c1-230`).split("\n");
+function hot(name, pid) {
+	const report = sh(`simpleperf report -i ${PERF} --tids ${pid} --children --sort symbol --percent-limit 1.5 2>/dev/null | cut -c1-230`).split("\n");
 	const own = report.filter((l) => /org\.impala67|uniffi|impala_/.test(l)).slice(0, 45);
 	const rest = report.filter((l) => /%/.test(l) && !own.includes(l)).slice(0, 45);
 	console.log(`-- ${name}: eigener Code (mit Aufgerufenem, allein)\n${own.join("\n")}\n-- ${name}: übriger Code\n${rest.join("\n")}`);
@@ -102,8 +102,14 @@ const typing = async (name) => {
 };
 const views = [
 	["start", async () => {
-		for (const mode of ["verify", "speed-profile", "speed"]) {
-			sh(`cmd package compile -f -m ${mode} ${PKG}`);
+		// „mitgeliefert“: wie nach dem Installieren, nur mit dem Startprofil aus der APK (ohne Gelerntes vom Gerät).
+		for (const mode of ["verify", "mitgeliefert", "speed"]) {
+			if (mode === "mitgeliefert") {
+				sh(`am force-stop ${PKG}; pm art clear-app-profiles ${PKG}`);
+				sh(`am broadcast --include-stopped-packages -a androidx.profileinstaller.action.INSTALL_PROFILE -n ${PKG}/androidx.profileinstaller.ProfileInstallReceiver`);
+				await sleep(3000);
+			}
+			sh(`cmd package compile -f -m ${mode === "mitgeliefert" ? "speed-profile" : mode} ${PKG}`);
 			const times = [];
 			for (let i = 0; i < 6; i++) { times.push(launch()); await sleep(3000); }
 			console.log(`MESSWERT ${JSON.stringify({ name: `Start (${mode})`, erstesBild: times })}`);

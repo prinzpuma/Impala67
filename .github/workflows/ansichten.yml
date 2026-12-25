@@ -30,7 +30,7 @@ on:
         default: false
 
 concurrency:
-  group: ansichten-${{ github.ref }}-${{ inputs.art }}-${{ inputs.geraet }}
+  group: ansichten-${{ github.ref }}-${{ inputs.art }}-${{ inputs.geraet }}-${{ inputs.nur }}
   cancel-in-progress: true
 
 permissions:

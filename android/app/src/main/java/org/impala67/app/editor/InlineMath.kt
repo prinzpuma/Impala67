@@ -61,7 +61,7 @@ internal fun MathText(text: AnnotatedString, modifier: Modifier = Modifier, styl
         val size = px to tex
         val (w, h) = mathSizes[size] ?: ((tex.length * 0.55f * px).coerceIn(12f, lineWidth.coerceAtLeast(12f)) to px * 1.25f)
         InlineTextContent(Placeholder((w / fontScale).sp, (h / fontScale).sp, PlaceholderVerticalAlign.TextCenter)) {
-            // Je Formel und Größe eine eigene WebView, sonst landete die Messung unter dem alten Schlüssel.
+            // Je Formel und Größe ein eigener Zustand, sonst landete die Messung unter dem alten Schlüssel.
             key(size) {
                 InlineMathView(tex, px, onSize = { nw, nh -> if (mathSizes[size] != (nw to nh)) mathSizes[size] = nw to nh }, Modifier.fillMaxSize().offset(y = (px * BASELINE_SHIFT).dp))
             }
