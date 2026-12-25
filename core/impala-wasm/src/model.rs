@@ -831,6 +831,34 @@ impl ModelCore {
         text(&plan.map(|(root, payloads)| json!({ "id": root, "payloads": payloads })))
     }
 
+    /// Was [`ModelCore::markdown_export`] vorab braucht: `{ files, hefte }` (IDs der Dateien bzw. der Hefte,
+    /// die als PDF hineinkommen).
+    #[wasm_bindgen(js_name = markdownExportNeeds)]
+    pub fn markdown_export_needs(&self, workspace: &str) -> String {
+        use impala_model::markdown_export::{file_ids, heft_ids};
+        let state = self.m.state();
+        text(&json!({ "files": file_ids(state, workspace), "hefte": heft_ids(state, workspace) }))
+    }
+
+    /// Notizen eines Arbeitsbereichs als Dateien für ein ZIP: `[{ path, text | file | heft }]`. `files`:
+    /// `{ id: { name, mime } }` der vorhandenen Dateien (JSON), `hefte`: IDs mit fertigem PDF.
+    #[wasm_bindgen(js_name = markdownExport)]
+    pub fn markdown_export(&self, workspace: &str, files: &str, hefte: Vec<String>) -> Result<String, JsError> {
+        use impala_model::markdown_export::{FileInfo, Source, workspace_entries};
+        let files: HashMap<String, Value> = parse(files)?;
+        let info = |id: &str| {
+            let field = |v: &Value, key: &str| v.get(key).and_then(Value::as_str).unwrap_or_default().to_owned();
+            files.get(id).map(|v| FileInfo { name: field(v, "name"), mime: field(v, "mime") })
+        };
+        let entries = workspace_entries(self.m.state(), workspace, &info, &|id| hefte.iter().any(|h| h == id));
+        let list = entries.into_iter().map(|e| match e.source {
+            Source::Text(text) => json!({ "path": e.path, "text": text }),
+            Source::File(id) => json!({ "path": e.path, "file": id }),
+            Source::Heft(id) => json!({ "path": e.path, "heft": id }),
+        });
+        Ok(text(&list.collect::<Vec<_>>()))
+    }
+
     #[wasm_bindgen(js_name = childrenOf)]
     pub fn children_of(&self, id: Option<String>, workspace: Option<String>, current: Option<String>) -> String {
         ids_of(self.m.state().children_of(id.as_deref(), workspace.as_deref(), current.as_deref()))

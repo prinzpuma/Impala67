@@ -21,6 +21,7 @@ path = "src/bin/uniffi-bindgen.rs"
 
 [dependencies]
 base64 = "0.22"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
 impala-ai = { path = "../impala-ai" }
 impala-app = { path = "../impala-app" }
 impala-code = { path = "../impala-code" }

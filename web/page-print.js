@@ -5,7 +5,7 @@
 import { U } from "./util.js";
 import { S } from "./state.js";
 import { CORE } from "./rust-core.js";
-import { EXPORT_MEDIA } from "./export-media.js";
+import { DB } from "./db.js";
 import { OPTIONAL_MODULE_URLS, OPTIONAL_MODULE_INTEGRITY } from "./optional-modules.js";
 
 const verified = (url) => ` integrity="${OPTIONAL_MODULE_INTEGRITY[url]}" crossorigin="anonymous"`;
@@ -28,8 +28,9 @@ async function withMedia(html, urls) {
 	const sources = new Map();
 	for (const [, id] of html.matchAll(attr)) {
 		if (sources.has(id)) continue;
-		const asset = await EXPORT_MEDIA.loadExportAsset(id);
-		sources.set(id, asset ? URL.createObjectURL(new Blob([asset.data], { type: asset.mime })) : "");
+		const rec = await DB.getBlob(id);
+		const buf = rec && (rec.buf || rec.data);
+		sources.set(id, buf?.byteLength ? URL.createObjectURL(new Blob([buf], { type: rec.meta?.type || "application/octet-stream" })) : "");
 	}
 	urls.push(...[...sources.values()].filter(Boolean));
 	return html.replace(attr, (_all, id) => ` src="${sources.get(id)}"`);

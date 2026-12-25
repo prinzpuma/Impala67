@@ -7,7 +7,6 @@ import { DB } from "./db.js";
 import { BUS } from "./event-bus.js";
 import { TABS } from "./tabs.js";
 import { HEFT } from "./heft.js";
-import { EXPORT_MEDIA } from "./export-media.js";
 import { icon, lead, pageIcon } from "./icons.js";
 import { PLATFORM } from "./platform.js";
 import { CORE } from "./rust-core.js";
@@ -303,70 +302,29 @@ function renderNotionTree(main) {
 	hydrateCovers(main);
 }
 
+// Welche Datei wo im ZIP liegt, entscheidet der Kern (gleich in allen Apps); hier nur Bytes holen und packen.
 export async function exportWorkspaceZip(wsId) {
-	const ws = S.workspaces[wsId];
-	const safe = (s) => EXPORT_MEDIA.safeExportName(s || "Ohne Titel", "Seite");
-	const files = [];
-	const used = new Set();
-	const assets = new Map();
-	const usedAssetNames = new Set();
-	const uniqueAssetName = (raw) => {
-		const dot = raw.lastIndexOf("."), stem = dot > 0 ? raw.slice(0, dot) : raw, ext = dot > 0 ? raw.slice(dot) : "";
-		let name = raw, n = 2;
-		while (usedAssetNames.has(name.toLowerCase())) name = stem + " (" + (n++) + ")" + ext;
-		usedAssetNames.add(name.toLowerCase());
-		return name;
-	};
-	const addBlobAsset = async (id, preferredName) => {
-		if (!id) return null;
-		if (assets.has(id)) return assets.get(id);
-		const asset = await EXPORT_MEDIA.loadExportAsset(id, preferredName);
-		if (!asset) { assets.set(id, null); return null; }
-		asset.name = uniqueAssetName(asset.name);
-		files.push({ name: "_assets/" + asset.name, text: asset.data });
-		assets.set(id, asset);
-		return asset;
-	};
-	// „#“, „?“ und Klammern im Dateinamen beendeten sonst den Link.
-	const assetHref = (depth, name) => "../".repeat(depth) + "_assets/" + encodeURIComponent(name).replace(/\(/g, "%28").replace(/\)/g, "%29");
-	const relativeAsset = (depth, asset) => asset ? assetHref(depth, asset.name) : null;
-	const walk = async (parentId, path, depth) => {
-		for (const pg of STATE.childrenOf(parentId, wsId)) {
-			let base = path + safe(pg.title), n = 2;
-			// Ohne Groß/klein: Windows und macOS überschrieben beim Entpacken sonst „Mathe.md“ mit „mathe.md“.
-			while (used.has(base.toLowerCase())) base = path + safe(pg.title) + " (" + (n++) + ")";
-			used.add(base.toLowerCase());
-			const hrefs = new Map();
-			for (const ref of EXPORT_MEDIA.mediaReferences(pg.content)) {
-				const asset = await addBlobAsset(ref.id, ref.name);
-				if (asset) hrefs.set(ref.id, relativeAsset(depth, asset));
-			}
-			let content = EXPORT_MEDIA.rewriteMediaReferences(pg.content || "", hrefs);
-			const additions = [];
-			if (pg.coverImg) {
-				const cover = await addBlobAsset(pg.coverImg, safe(pg.title) + " Cover");
-				if (cover) additions.push("![Cover](" + relativeAsset(depth, cover) + ")");
-			}
-			if (pg.pdfId) {
-				const pdf = await addBlobAsset(pg.pdfId, safe(pg.title) + ".pdf");
-				if (pdf) additions.push("[Original-PDF](" + relativeAsset(depth, pdf) + ")");
-			}
-			if (pg.kind === "heft") {
-				const blob = await HEFT.pdfBlob(pg.id);
-				if (blob) {
-					const name = uniqueAssetName(safe(pg.title) + ".pdf");
-					files.push({ name: "_assets/" + name, text: new Uint8Array(await blob.arrayBuffer()) });
-					additions.push("[Heft als PDF](" + assetHref(depth, name) + ")");
-				}
-			}
-			if (additions.length) content = additions.join("\n\n") + (content ? "\n\n" + content : "");
-			files.push({ name: base + ".md", text: "# " + pg.title + "\n\n" + content });
-			await walk(pg.id, base + "/", depth + 1);
-		}
-	};
-	await walk(null, "", 0);
+	const needs = STATE.markdownExportNeeds(wsId);
+	const known = {};
+	const data = new Map();
+	for (const id of needs.files) {
+		const rec = await DB.getBlob(id);
+		const buf = rec && (rec.buf || rec.data);
+		if (!buf?.byteLength) continue;
+		data.set(id, buf);
+		known[id] = { name: rec.meta?.name || "", mime: rec.meta?.type || "" };
+	}
+	const hefte = [];
+	for (const id of needs.hefte) {
+		const pdf = await HEFT.pdfBlob(id);
+		if (!pdf) continue;
+		data.set(id, await pdf.arrayBuffer());
+		hefte.push(id);
+	}
+	const files = STATE.markdownExport(wsId, known, hefte)
+		.map(({ path, text, file, heft }) => ({ name: path, text: text ?? data.get(file || heft) }));
 	if (!files.length) { U.toast("Dieser Ordner hat keine Seiten."); return; }
-	U.downloadBlob(safe(ws ? ws.name : "Ordner") + ".zip", U.zip(files));
+	U.downloadBlob(CORE.safeFileName(S.workspaces[wsId]?.name, "Ordner") + ".zip", U.zip(files));
 }
 
 // U.morph lässt das fokussierte Suchfeld samt Cursor stehen (vorher baute innerHTML die

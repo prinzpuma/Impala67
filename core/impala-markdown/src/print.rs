@@ -196,7 +196,7 @@ impl Writer<'_> {
                 if !svg.contains("xmlns=") {
                     svg.insert_str(4, " xmlns=\"http://www.w3.org/2000/svg\"");
                 }
-                let data = percent(&svg);
+                let data = percent_encode(&svg);
                 _ = write!(
                     self.html,
                     "<div class=\"diagram\"><img alt=\"\" src=\"data:image/svg+xml;charset=utf-8,{data}\"></div>"
@@ -216,7 +216,7 @@ impl Writer<'_> {
             // Altformat `blob:<uuid>` ist unter der bloßen UUID gespeichert.
             let id = src.strip_prefix("blob:").unwrap_or(src);
             match self.options.media_base {
-                Some(base) => format!("src=\"{}\"", esc(&format!("{base}{}", percent(id)))),
+                Some(base) => format!("src=\"{}\"", esc(&format!("{base}{}", percent_encode(id)))),
                 None => format!("data-media=\"{}\"", esc(id)),
             }
         } else if ["https:", "http:", "data:image/"].iter().any(|p| lower.starts_with(p)) {
@@ -293,7 +293,7 @@ fn esc(s: &str) -> String {
 }
 
 /// Wie JS `encodeURIComponent`, nur strenger (auch `!'()*`).
-fn percent(s: &str) -> String {
+pub fn percent_encode(s: &str) -> String {
     let mut out = String::with_capacity(s.len() * 2);
     for b in s.bytes() {
         if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) {

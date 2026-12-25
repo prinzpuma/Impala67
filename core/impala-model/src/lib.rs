@@ -23,6 +23,7 @@ pub mod learning_time;
 pub mod learning_totals;
 pub mod library;
 pub mod merge;
+pub mod markdown_export;
 pub mod migrate;
 pub mod model;
 pub mod order;

@@ -33,6 +33,29 @@ impl Blob {
     }
 }
 
+/// Was über einen Blob bekannt ist, ohne ihn zu lesen.
+#[derive(Debug, Clone, PartialEq)]
+pub struct BlobInfo {
+    pub size: u64,
+    pub meta: Option<Value>,
+}
+
+impl BlobInfo {
+    /// MIME-Typ aus `meta.type` (leer, wenn unbekannt).
+    pub fn mime(&self) -> &str {
+        self.text("type")
+    }
+
+    /// Dateiname aus `meta.name` (leer, wenn unbekannt).
+    pub fn name(&self) -> &str {
+        self.text("name")
+    }
+
+    fn text(&self, key: &str) -> &str {
+        self.meta.as_ref().and_then(|m| m.get(key)).and_then(Value::as_str).unwrap_or("")
+    }
+}
+
 /// Wo ein Checkpoint liegt: aktuell (`__impala67_state_checkpoint_v2__`) oder Alt-Format 1 (`…_v1__`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum CheckpointSlot {
@@ -170,6 +193,10 @@ pub trait Storage {
     }
 
     fn blob(&self, key: &str) -> Result<Option<Blob>, Error>;
+    /// Größe und Metadaten eines Blobs, ohne die Bytes zu lesen (Videos).
+    fn blob_info(&self, key: &str) -> Result<Option<BlobInfo>, Error> {
+        Ok(self.blob(key)?.map(|b| BlobInfo { size: b.bytes.len() as u64, meta: b.meta }))
+    }
     /// Alle Blob-Schlüssel, aufsteigend sortiert. Checkpoint-Einträge zählen nicht dazu.
     fn blob_keys(&self) -> Result<Vec<String>, Error>;
 

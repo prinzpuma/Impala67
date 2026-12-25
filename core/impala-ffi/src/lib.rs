@@ -42,6 +42,7 @@ mod heft_shape_edit;
 mod heft_workflow_tests;
 mod icon;
 mod markdown;
+mod media;
 mod page_meta;
 mod pages;
 mod palette;
@@ -62,6 +63,7 @@ mod sync_workflow_tests;
 mod telemetry;
 mod trash;
 mod ui;
+mod zip;
 mod zone;
 
 mod core_api;

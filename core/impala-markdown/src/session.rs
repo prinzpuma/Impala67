@@ -99,8 +99,15 @@ impl EditSession {
         let Some(top) = self.blocks.iter().position(|b| b.contains(cmd.id())) else {
             return Edit { patch: None, focus: None };
         };
-        // Kein Befehl reicht über die direkten Nachbarn hinaus: Nur dieses Fenster wird kopiert.
-        let window = top.saturating_sub(1)..(top + 2).min(self.blocks.len());
+        // Nur `Place` reicht über die direkten Nachbarn hinaus: Kopiert wird bloß das betroffene Fenster.
+        let window = match cmd {
+            EditCommand::Place { before: Some(id), .. } => {
+                let to = self.blocks.iter().position(|b| b.contains(id)).unwrap_or(top);
+                top.min(to)..top.max(to) + 1
+            }
+            EditCommand::Place { before: None, .. } => top..self.blocks.len(),
+            _ => top.saturating_sub(1)..(top + 2).min(self.blocks.len()),
+        };
         let mut work: Vec<Block> = self.blocks[window.clone()].iter().map(|b| b.as_ref().clone()).collect();
         let outcome = apply(&mut work, cmd, uid);
         if !outcome.changed {

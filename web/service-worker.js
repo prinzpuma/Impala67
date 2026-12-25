@@ -140,7 +140,6 @@ const APP_FILES = [
 	"./conflict-ui.js",
 	"./library.js",
 	"./cover-search.js",
-	"./export-media.js",
 	"./page-print.js",
 	"./settings.js",
 	"./settings-schema.js",

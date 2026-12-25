@@ -1556,12 +1556,7 @@ export const EDITOR = (() => {
 			if (!dst || dst.parent || dst.block.id === src.block.id) return;
 			const r = over.getBoundingClientRect();
 			const before = e.clientY < r.top + r.height / 2;
-			mutate(() => {
-				const [moved] = blocks.splice(src.index, 1);
-				let di = blocks.findIndex((x) => x.id === dst.block.id);
-				if (!before) di++;
-				blocks.splice(di, 0, moved);
-			});
+			command({ op: "place", id: src.block.id, before: before ? dst.block.id : blocks[dst.index + 1]?.id ?? null });
 		});
 
 		host.addEventListener("dragend", () => { dragBid = null; clearDropMarks(); });

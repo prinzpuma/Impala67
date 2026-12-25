@@ -7,7 +7,6 @@ import { S, STATE } from "./state.js";
 import { BUS } from "./event-bus.js";
 import { HEFT } from "./heft.js";
 import { printPage } from "./page-print.js";
-import { EXPORT_MEDIA } from "./export-media.js";
 import { OPTIONAL_MODULE_URLS } from "./optional-modules.js";
 import { CORE } from "./rust-core.js";
 // extras.js — Ausbau-Modul, läuft bewusst NACH app.js:
@@ -476,7 +475,7 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 	function exportPageMd(pageId) {
 		const pg = S.pages[pageId];
 		if (!pg) return;
-		const safe = EXPORT_MEDIA.safeExportName(pg.title, "Seite");
+		const safe = CORE.safeFileName(pg.title || undefined, "Seite");
 		U.downloadText(safe + ".md", "# " + pg.title + "\n\n" + (pg.content || ""));
 	}
 

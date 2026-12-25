@@ -649,6 +649,9 @@ export const STATE = (() => {
 	// Seite samt Unterseiten duplizieren (Kern): { id, payloads } der `pageCreate`-Events oder null.
 	const duplicatePagePlan = (id, parentId, wsId, newId) =>
 		parse(M.duplicatePagePlan(String(id), parentId ?? undefined, wsId || undefined, newId));
+	// Markdown-Export eines Arbeitsbereichs (Kern): vorab nötige IDs { files, hefte }, dann [{ path, text | file | heft }].
+	const markdownExportNeeds = (wsId) => parse(M.markdownExportNeeds(String(wsId)));
+	const markdownExport = (wsId, files, hefte) => parse(M.markdownExport(String(wsId), JSON.stringify(files), hefte));
 	const pageInTree = (pageId, rootId) => M.pageInTree(pageId || undefined, String(rootId));
 	const deckInTree = (deck, root) => !!root && CORE.deckInTree(String(deck || ""), String(root));
 	const isDeckArchived = (name) => M.isDeckArchived(String(name || ""));
@@ -859,7 +862,7 @@ export const STATE = (() => {
 		onChange: null, dispatch, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied, onImported, announceImported,
 		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftOpenScans, heftAdoptBackgroundOps, heftMeta, heftPreview,
 		scheduleCheckpoint, checkpointNow: persistCheckpoint, loadedSeq: () => M.loadedSeq(), loadedTime: () => M.loadedTime(), cardRevision: () => _cardRev, pageRevision: () => _pageRev, chatRevision: () => _chatRev,
-		importConflicts, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, duplicatePagePlan, pageInTree, deckInTree,
+		importConflicts, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, duplicatePagePlan, markdownExportNeeds, markdownExport, pageInTree, deckInTree,
 		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, favoritePages, archivedPages, archivedPageRoots, activeCards,
 		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, searchNotes,
 		pageTexts: () => M.pageTexts(),
