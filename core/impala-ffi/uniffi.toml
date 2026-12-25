@@ -1,0 +1,5 @@
+# Einstellungen der erzeugten Bindings (npm run build:android-core / build:ios-core).
+
+[bindings.kotlin]
+# Ohne das nutzt der erzeugte Code `Reference.reachabilityFence` (erst ab Android 9, API 28); minSdk ist 26.
+java_8_compatible = true
