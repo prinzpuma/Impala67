@@ -14,7 +14,8 @@ struct BlockTextView: UIViewRepresentable {
     let raw: Bool
     /// Sprache eines Codeblocks für die Farben, sonst nil.
     let codeLanguage: String?
-    let focusToken: Int
+    /// nil: Der Block ist nicht mehr aktiv (Feld verschwindet gleich) und darf den Fokus nicht zurückholen.
+    let focusToken: Int?
     let cursor: Int?
     let onChange: (String, Int) -> Void
     let onSelection: (NSRange) -> Void
@@ -61,10 +62,12 @@ struct BlockTextView: UIViewRepresentable {
         v.smartQuotesType = raw ? .no : .default
         v.smartDashesType = raw ? .no : .default
         v.autocapitalizationType = raw ? .none : .sentences
-        if c.focusToken != focusToken {
+        if let focusToken, c.focusToken != focusToken {
             c.focusToken = focusToken
             let target = cursor
-            DispatchQueue.main.async { v.focus(at: target) }
+            DispatchQueue.main.async { [weak v, weak c] in
+                if c?.parent.focusToken == focusToken { v?.focus(at: target) }
+            }
         }
     }
 
