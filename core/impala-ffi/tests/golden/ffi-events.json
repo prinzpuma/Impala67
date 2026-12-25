@@ -259,13 +259,20 @@
       "id": "<id:7>",
       "srs": {
         "state": "learning",
-        "stability": 3.173,
-        "difficulty": 5.282434422319005,
+        "stability": 4.777724742889404,
+        "difficulty": 3.530724287033081,
         "due": "<zeit>",
         "reps": 1,
         "lapses": 0,
         "step": 1,
-        "last": "<zeit>"
+        "last": "<zeit>",
+        "fsrs7": {
+          "slow": 3.9221,
+          "fast": 3.13768,
+          "difficulty": 3.530724,
+          "weights": 875909572,
+          "at": "<zeit>"
+        }
       },
       "grade": 3,
       "reviewId": "<id:9>",
@@ -303,13 +310,20 @@
       "id": "<id:8>",
       "srs": {
         "state": "review",
-        "stability": 15.69105,
-        "difficulty": 3.2245015893713678,
+        "stability": 53.86939239501953,
+        "difficulty": 1.0,
         "due": "<zeit>",
         "reps": 1,
         "lapses": 0,
         "step": 0,
-        "last": "<zeit>"
+        "last": "<zeit>",
+        "fsrs7": {
+          "slow": 11.7841,
+          "fast": 9.427279,
+          "difficulty": 1.0,
+          "weights": 875909572,
+          "at": "<zeit>"
+        }
       },
       "grade": 4,
       "reviewId": "<id:10>",

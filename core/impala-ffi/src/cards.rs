@@ -4,7 +4,7 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use impala_model::Card;
-use impala_model::command::{CardCommand, DeckCommand, NewCard, ReviewCommand, card_deck, card_srs, stored_srs};
+use impala_model::command::{CardCommand, DeckCommand, NewCard, ReviewCommand, card_deck, stored_srs};
 use impala_srs::Timestamp;
 use serde_json::Value;
 
@@ -209,9 +209,7 @@ impl ImpalaCore {
 
     /// Intervall-Texte der vier Antwort-Knöpfe (Nochmal, Schwer, Gut, Einfach), z. B. „10 Min“.
     pub fn review_preview(&self, card_id: String) -> Result<Vec<String>, CoreError> {
-        let inner = self.read();
-        let now = wall_now();
-        Ok(card_srs(inner.card(&card_id)?, now).map_err(rule_error)?.preview(now).to_vec())
+        Ok(self.read().model.state().review_preview(&card_id, wall_now()).map_err(rule_error)?.to_vec())
     }
 
     /// Neue Karte; liefert ihre ID. Ohne `deck`: „Standard“.

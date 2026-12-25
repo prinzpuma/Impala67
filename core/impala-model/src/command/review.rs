@@ -1,7 +1,8 @@
 //! Karte bewerten und Bewertung zurücknehmen wie `rateAndReviewCard` (`web/app-dialogs.js`) und
 //! `undoStack` (`web/extras.js`): ein `cardReview` mit dem neuen Lernstand bzw. ein `cardReviewUndo`.
 
-use impala_srs::{Fuzz, Rating, Srs, Timestamp};
+use impala_sort::SortExt;
+use impala_srs::{Answer, Fuzz, Plan, Rating, SETTINGS_KEY, Srs, Timestamp, Weights};
 use serde_json::{Value, json};
 
 use super::{Command, Out, Rule};
@@ -33,6 +34,71 @@ impl State {
         let last = self.reviews.iter().filter(of_card).map(Review::t).max();
         (last, last.and_then(Timestamp::parse_iso).map(|t| now.days_since(t).max(0.0)))
     }
+
+    /// Lernplan mit den synchronisierten persönlichen Gewichten (sonst Standard).
+    pub fn plan(&self) -> Plan {
+        Plan::from_settings(self.settings.extra.get(SETTINGS_KEY))
+    }
+
+    /// Intervall-Texte der vier Antwort-Knöpfe (Nochmal, Schwer, Gut, Einfach).
+    pub fn review_preview(&self, card_id: &str, now: Timestamp) -> Result<[String; 4], Rule> {
+        let card = self.cards.get(card_id).ok_or_else(|| Rule::not_found("card", card_id))?;
+        let srs = card_srs(card, now)?;
+        Ok(srs.preview(&self.plan(), || self.history(card_id, srs.reps), now))
+    }
+
+    /// Antworten einer Karte ab ihrer ersten Bewertung. Leer, wenn das Protokoll weniger als die
+    /// `reps` gezählten Bewertungen kennt (importierte oder sehr alte Karten).
+    fn history(&self, card_id: &str, reps: u32) -> Vec<Answer> {
+        let of_card = self.reviews.iter().filter(|r| r.card_id.as_deref() == Some(card_id));
+        let mut all: Vec<(Answer, bool)> = of_card.filter_map(answer).collect();
+        all.sort_small_by_key(|(a, _)| a.at);
+        // Rückwärts, weil „Zurücksetzen“ neu beginnt. Zwei Geräte ohne Netz können dieselbe neue
+        // Karte beide zum ersten Mal bewertet haben, dann zählt der frühere Anfang.
+        let complete = |&i: &usize| all[i].1 && all.len() - i >= reps as usize;
+        match (0..all.len()).rev().find(complete) {
+            Some(start) => all[start..].iter().map(|(a, _)| *a).collect(),
+            None => Vec::new(),
+        }
+    }
+
+    /// Persönliche Gewichte neu rechnen, wenn seit dem letzten Mal genug Bewertungen dazukamen:
+    /// `settingsSet` für alle Geräte. Etwa 0,1 s bei 10.000 Bewertungen, also nicht beim Tippen
+    /// oder Bewerten aufrufen; nicht fällig kostet nichts.
+    pub fn adapt_plan(&self) -> Option<Out> {
+        let old = self.settings.extra.get(SETTINGS_KEY).and_then(Weights::from_value);
+        let reviews = self.reviews.len();
+        if old.is_some_and(|o| reviews < o.reviews + (o.reviews / 5).max(100)) {
+            return None;
+        }
+        let mut cards: std::collections::BTreeMap<&str, Vec<(Answer, bool)>> = Default::default();
+        for r in self.reviews.iter() {
+            if let (Some(id), Some(a)) = (r.card_id.as_deref(), answer(r)) {
+                cards.entry(id).or_default().push(a);
+            }
+        }
+        let mut histories: Vec<Vec<Answer>> = Vec::with_capacity(cards.len());
+        for mut all in cards.into_values() {
+            all.sort_small_by_key(|(a, _)| a.at);
+            // Verlauf ohne bekannten Anfang sagt nichts über die ersten Abstände.
+            let known = all.iter().position(|(_, first)| *first).unwrap_or(all.len());
+            for (i, (a, first)) in all[known..].iter().enumerate() {
+                match histories.last_mut() {
+                    Some(h) if i > 0 && !first => h.push(*a),
+                    _ => histories.push(vec![*a]),
+                }
+            }
+        }
+        let weights = Weights { w: impala_srs::fit(&histories)?, reviews };
+        Some(("settingsSet", json!({ SETTINGS_KEY: weights.to_value() })))
+    }
+}
+
+/// Antwort aus einem Protokoll-Eintrag und ob sie die erste der Karte war.
+fn answer(r: &Review) -> Option<(Answer, bool)> {
+    let grade = r.grade.filter(|g| *g > 0.0)?;
+    let at = Timestamp::parse_iso(r.t())?;
+    Some((Answer { at, rating: Rating::from_grade(grade) }, r.first == Some(true)))
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -53,7 +119,10 @@ impl Command for ReviewCommand {
                     return Err(Rule::Invalid(format!("Bewertung {grade} ist nicht 1…4")));
                 }
                 let card = state.cards.get(id).ok_or_else(|| Rule::not_found("card", id))?;
-                let srs = card_srs(card, *now)?.rate(Rating::from_grade(f64::from(*grade)), *now, Fuzz::Sample(*fuzz));
+                let before = card_srs(card, *now)?;
+                let history = || state.history(id, before.reps);
+                let rating = Rating::from_grade(f64::from(*grade));
+                let srs = before.rate(&state.plan(), history, rating, *now, Fuzz::Sample(*fuzz));
                 let stage = card.srs_state();
                 let subject = state.card_subject(card);
                 let (previous, interval_days) = state.last_review(id, *now);

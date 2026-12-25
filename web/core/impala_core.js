@@ -991,6 +991,14 @@ export class ModelCore {
         }
     }
     /**
+     * Lernplan an neue Bewertungen anpassen: Payload für `settingsSet`, `null` wenn nicht fällig.
+     * @returns {any}
+     */
+    adaptPlan() {
+        const ret = wasm.modelcore_adaptPlan(this.__wbg_ptr);
+        return takeObject(ret);
+    }
+    /**
      * Werkzeug ausführen (`inspect`, `change` oder flach wie `read_pages`): JSON
      * `{ result, undo, events: [{ ev, touched }] }`; `result: null` = kein Kern-Werkzeug.
      * @param {string} name
@@ -3042,6 +3050,32 @@ export class ModelCore {
         } finally {
             wasm.__wbindgen_add_to_stack_pointer(16);
             heap[stack_pointer++] = undefined;
+        }
+    }
+    /**
+     * Intervall-Texte der vier Antwort-Knöpfe (Nochmal, Schwer, Gut, Einfach).
+     * @param {string} id
+     * @param {number} now_ms
+     * @returns {string[]}
+     */
+    reviewPreview(id, now_ms) {
+        try {
+            const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+            const ptr0 = passStringToWasm0(id, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+            const len0 = WASM_VECTOR_LEN;
+            wasm.modelcore_reviewPreview(retptr, this.__wbg_ptr, ptr0, len0, now_ms);
+            var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+            var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+            var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
+            var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
+            if (r3) {
+                throw takeObject(r2);
+            }
+            var v2 = getArrayJsValueFromWasm0(r0, r1);
+            wasm.__wbindgen_export5(r0, r1 * 4, 4);
+            return v2;
+        } finally {
+            wasm.__wbindgen_add_to_stack_pointer(16);
         }
     }
     /**
@@ -8231,88 +8265,6 @@ export function sortChatSessions(list_json) {
 }
 
 /**
- * Neue Karte, fällig ab `t` (ISO-Zeitpunkt des Events; unlesbar ⇒ jetzt).
- * @param {string} t
- * @returns {any}
- */
-export function srsNewCard(t) {
-    const ptr0 = passStringToWasm0(t, wasm.__wbindgen_export, wasm.__wbindgen_export2);
-    const len0 = WASM_VECTOR_LEN;
-    const ret = wasm.srsNewCard(ptr0, len0);
-    return takeObject(ret);
-}
-
-/**
- * Intervall-Texte der vier Antwort-Knöpfe (Nochmal, Schwer, Gut, Einfach).
- * @param {any} card
- * @param {number} now_ms
- * @returns {string[]}
- */
-export function srsPreview(card, now_ms) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.srsPreview(retptr, addBorrowedObject(card), now_ms);
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-        var r3 = getDataViewMemory0().getInt32(retptr + 4 * 3, true);
-        if (r3) {
-            throw takeObject(r2);
-        }
-        var v1 = getArrayJsValueFromWasm0(r0, r1);
-        wasm.__wbindgen_export5(r0, r1 * 4, 4);
-        return v1;
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-        heap[stack_pointer++] = undefined;
-    }
-}
-
-/**
- * Lernstand nach einer Bewertung (`grade` 1…4). `fuzz`: Zufallszahl in [0, 1) oder ohne Fuzz.
- * @param {any} card
- * @param {number} grade
- * @param {number} now_ms
- * @param {number | null} [fuzz]
- * @returns {any}
- */
-export function srsRate(card, grade, now_ms, fuzz) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.srsRate(retptr, addBorrowedObject(card), grade, now_ms, !isLikeNone(fuzz), isLikeNone(fuzz) ? 0 : fuzz);
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
-        var r2 = getDataViewMemory0().getInt32(retptr + 4 * 2, true);
-        if (r2) {
-            throw takeObject(r1);
-        }
-        return takeObject(r0);
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-        heap[stack_pointer++] = undefined;
-    }
-}
-
-/**
- * Abrufwahrscheinlichkeit jetzt; `undefined` bei neuen oder unlesbaren Karten.
- * @param {any} card
- * @param {number} now_ms
- * @returns {number | undefined}
- */
-export function srsRetrievability(card, now_ms) {
-    try {
-        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.srsRetrievability(retptr, addBorrowedObject(card), now_ms);
-        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
-        var r2 = getDataViewMemory0().getFloat64(retptr + 8 * 1, true);
-        return r0 === 0 ? undefined : r2;
-    } finally {
-        wasm.__wbindgen_add_to_stack_pointer(16);
-        heap[stack_pointer++] = undefined;
-    }
-}
-
-/**
  * Zeile „Speicher-Kontrolle“ (Einstellungen → Lokaler Speicher) aus dem Ergebnis von
  * `DB.storageCheck()`; Wortlaut wie in den nativen Apps (`impala_storage::StorageCheck::text`).
  * @param {number} checkpoint_copies
@@ -8683,7 +8635,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6787(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_7277(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8721,7 +8673,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6787(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_7277(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8810,8 +8762,8 @@ function __wbg_get_imports() {
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 218, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6731);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 233, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_7221);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -8838,14 +8790,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6787(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_6787(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_7277(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_7277(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_6731(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_7221(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_6731(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_7221(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

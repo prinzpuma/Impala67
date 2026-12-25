@@ -72,6 +72,19 @@ impl ModelCore {
         Ok(event.map_or(JsValue::NULL, |(_, payload)| to_js(&payload)))
     }
 
+    /// Intervall-Texte der vier Antwort-Knöpfe (Nochmal, Schwer, Gut, Einfach).
+    #[wasm_bindgen(js_name = reviewPreview)]
+    pub fn review_preview(&self, id: &str, now_ms: f64) -> Result<Vec<String>, JsError> {
+        let texts = self.m.state().review_preview(id, Timestamp::from_millis(now_ms as i64));
+        Ok(texts.map_err(|e| invalid(format!("{e:?}")))?.to_vec())
+    }
+
+    /// Lernplan an neue Bewertungen anpassen: Payload für `settingsSet`, `null` wenn nicht fällig.
+    #[wasm_bindgen(js_name = adaptPlan)]
+    pub fn adapt_plan(&self) -> JsValue {
+        self.m.state().adapt_plan().map_or(JsValue::NULL, |(_, payload)| to_js(&payload))
+    }
+
     /// Messwerte einer Bewertung für die Telemetrie, gelesen **vor** dem `cardReview`; `null` ohne Karte.
     #[wasm_bindgen(js_name = reviewLog)]
     pub fn review_log(

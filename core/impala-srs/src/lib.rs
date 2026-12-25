@@ -1,18 +1,18 @@
-//! FSRS-Wiederholungsplanung der Karteikarten (Verhalten wie web/srs.js): FSRS-5 mit
-//! Standardgewichten, Anki-Lernschritte (1 Min/10 Min, Neu-Lernen 10 Min) und Anki-Fuzz.
+//! Wiederholungsplanung der Karteikarten: FSRS-7 (Crate `fsrs`) mit Standard- oder persönlichen
+//! Gewichten ([`Plan`], [`fit`]), Anki-Lernschritte (1 Min/10 Min, Neu-Lernen 10 Min) und Anki-Fuzz.
 //!
 //! Der Kartenzustand [`Srs`] hat dieselbe JSON-Form wie `card.srs` im JS (Events `cardReview`,
-//! IndexedDB); unbekannte Zusatzfelder alter Karten bleiben erhalten.
+//! IndexedDB) plus `fsrs7`; unbekannte Zusatzfelder alter Karten bleiben erhalten.
 
 pub mod cloze;
-mod fsrs;
+mod fit;
+mod math;
+mod plan;
 mod time;
 
-pub use fsrs::retrievability;
-use fsrs::{
-    MAX_INTERVAL_DAYS, MIN_STABILITY, forget_stability, fuzz_days, init_difficulty, init_stability, js_round,
-    next_difficulty, next_interval, or, recall_stability, short_term_stability,
-};
+pub use fit::fit;
+use math::{MAX_INTERVAL_DAYS, MIN_STABILITY, fuzz_days, js_round, or, power_curve};
+pub use plan::{Answer, Memory, Plan, SETTINGS_KEY, Weights};
 use serde::{Deserialize, Deserializer, Serialize};
 use serde_json::{Map, Value};
 pub use time::{
@@ -117,6 +117,9 @@ pub struct Srs {
     /// Letzte Bewertung; fehlt bei neuen und manchen Altkarten (unlesbar ⇒ fehlt).
     #[serde(default, deserialize_with = "lenient_time")]
     pub last: Option<Timestamp>,
+    /// FSRS-7-Zustand; ältere Apps lassen ihn beim Bewerten veraltet stehen ([`Plan::stored`]).
+    #[serde(default, deserialize_with = "lenient_memory", skip_serializing_if = "Option::is_none")]
+    pub fsrs7: Option<Memory>,
     /// Fremde Felder alter Versionen (z. B. `ease`, `interval`) – bleiben unverändert.
     #[serde(flatten)]
     pub extra: Map<String, Value>,
@@ -137,36 +140,56 @@ impl Srs {
             lapses: 0,
             step: 0,
             last: None,
+            fsrs7: None,
             extra: Map::new(),
         }
     }
 
     /// Neuer Zustand nach einer Bewertung zum Zeitpunkt `now`. `reps` zählt jede Bewertung,
-    /// `lapses` jedes Vergessen einer Wiederholungskarte.
-    pub fn rate(&self, rating: Rating, now: Timestamp, fuzz: Fuzz) -> Srs {
-        let g = rating.grade();
+    /// `lapses` jedes Vergessen einer Wiederholungskarte. `history`: siehe [`Plan::memory`].
+    pub fn rate(
+        &self,
+        plan: &Plan,
+        history: impl FnOnce() -> Vec<Answer>,
+        rating: Rating,
+        now: Timestamp,
+        fuzz: Fuzz,
+    ) -> Srs {
+        let next = self.next(plan, history, now);
+        self.answered(plan, next, rating, now, fuzz)
+    }
+
+    fn next(&self, plan: &Plan, history: impl FnOnce() -> Vec<Answer>, now: Timestamp) -> Next {
+        if self.state == CardState::New {
+            return plan.next(None, 0.0);
+        }
+        let (memory, at) = plan.memory(self, history)?;
+        // Altkarten ohne `last`: Abstand unbekannt, wie sofort wiederholt.
+        let elapsed_days = if self.last.is_some() { now.days_since(at) } else { 0.0 };
+        plan.next(Some(memory), elapsed_days)
+    }
+
+    fn answered(&self, plan: &Plan, next: Next, rating: Rating, now: Timestamp, fuzz: Fuzz) -> Srs {
         let mut s = self.clone();
-        // Neue Stabilität mit der Schwierigkeit VOR dieser Bewertung (wie ts-fsrs/py-fsrs)
-        let prev_difficulty = or(self.difficulty, 5.0);
-        let elapsed_days = self.last.map_or(0.0, |l| now.days_since(l));
         s.reps = s.reps.saturating_add(1);
         s.last = Some(now);
-
-        if self.state == CardState::New {
+        // Ohne Ergebnis (unlesbare Zahlen) bleibt der alte Stand, nur die Fälligkeit rückt weiter.
+        s.stability = self.known_stability();
+        s.fsrs7 = None;
+        if let Some(next) = next {
+            let (memory, days) = next[usize::from(rating.grade()) - 1];
+            s.stability = MIN_STABILITY.max(days);
+            s.difficulty = f64::from(memory.difficulty);
+            s.fsrs7 = Some(plan.save(memory, now));
+        }
+        if s.state == CardState::New {
             s.state = CardState::Learning;
             s.step = 0;
-            s.stability = init_stability(g);
-            s.difficulty = init_difficulty(g);
-        } else {
-            s.difficulty = next_difficulty(prev_difficulty, g);
         }
 
         match s.state {
             CardState::Learning | CardState::Relearning => {
                 let steps: &[f64] = if s.state == CardState::Relearning { &RELEARN_STEPS } else { &LEARN_STEPS };
-                if self.state != CardState::New {
-                    s.stability = short_term_stability(or(s.stability, init_stability(g)), g);
-                }
                 // Anki-Lernschritte: Nochmal → Schritt 0; Schwer → bei Schritt 0 Mittel aus
                 // den ersten zwei Schritten (nur ein Schritt: 1,5×), sonst Schritt wiederholen;
                 // Gut → nächster Schritt bzw. graduieren; Einfach → sofort graduieren.
@@ -195,19 +218,12 @@ impl Srs {
                 }
             }
             CardState::Review | CardState::New if rating == Rating::Again => {
-                let r = retrievability(elapsed_days, s.stability);
                 s.lapses = s.lapses.saturating_add(1);
                 s.state = CardState::Relearning;
                 s.step = 0;
-                s.stability = forget_stability(prev_difficulty, s.stability, r);
                 s.due = after_minutes(now, RELEARN_STEPS[0]);
             }
-            CardState::Review | CardState::New => {
-                let s0 = MIN_STABILITY.max(or(s.stability, init_stability(g)));
-                let r = retrievability(elapsed_days, s0);
-                s.stability = recall_stability(prev_difficulty, s0, r, g);
-                s.due = after_days(now, next_interval(s.stability), fuzz);
-            }
+            CardState::Review | CardState::New => s.due = after_days(now, s.interval_days(), fuzz),
         }
         s
     }
@@ -215,28 +231,47 @@ impl Srs {
     fn graduate(&mut self, now: Timestamp, fuzz: Fuzz) {
         self.state = CardState::Review;
         self.step = 0;
-        self.due = after_days(now, next_interval(self.stability), fuzz);
+        self.due = after_days(now, self.interval_days(), fuzz);
+    }
+
+    /// Ganze Tage bis zur nächsten Wiederholung.
+    fn interval_days(&self) -> i64 {
+        (js_round(self.stability) as i64).clamp(1, MAX_INTERVAL_DAYS)
+    }
+
+    /// Tage bis 90 %, auch bei Altkarten ohne brauchbaren Wert.
+    fn known_stability(&self) -> f64 {
+        MIN_STABILITY.max(or(self.stability, 0.5))
     }
 
     /// Intervall-Vorschau für die vier Antwort-Knöpfe (ohne Fuzz), z. B. `["1 Min", "6 Min", "10 Min", "16 Tage"]`.
-    pub fn preview(&self, now: Timestamp) -> [String; 4] {
-        Rating::ALL.map(|r| format_interval((self.rate(r, now, Fuzz::Off).due.millis() - now.millis()) as f64))
+    pub fn preview(&self, plan: &Plan, history: impl FnOnce() -> Vec<Answer>, now: Timestamp) -> [String; 4] {
+        let next = self.next(plan, history, now);
+        Rating::ALL
+            .map(|r| format_interval((self.answered(plan, next, r, now, Fuzz::Off).due.millis() - now.millis()) as f64))
     }
 
-    /// Abrufwahrscheinlichkeit jetzt (Wissenslandkarte, graph.js); `None` bei neuen Karten.
+    /// Abrufwahrscheinlichkeit jetzt (Wissenslandkarte); `None` bei neuen Karten.
     /// Ohne `last` (Altkarten) aus der Fälligkeit zurückgerechnet.
-    pub fn retrievability_at(&self, now: Timestamp) -> Option<f64> {
+    pub fn retrievability_at(&self, plan: &Plan, now: Timestamp) -> Option<f64> {
         if self.state == CardState::New {
             return None;
         }
-        let stability = MIN_STABILITY.max(or(self.stability, 0.5));
+        let stability = self.known_stability();
         let elapsed = match self.last {
             Some(l) => now.days_since(l),
             None => stability - self.due.days_since(now),
         };
-        Some(retrievability(elapsed.max(0.0), stability))
+        let elapsed = elapsed.max(0.0);
+        Some(match plan.stored(self) {
+            Some(memory) => plan.retrievability(memory, elapsed),
+            None => power_curve(elapsed, stability),
+        })
     }
 }
+
+/// Zustand und Tage bis 90 % je Antwort; `None` nur bei unlesbaren Zahlen.
+type Next = Option<[(fsrs::MemoryState, f64); 4]>;
 
 fn after_minutes(now: Timestamp, minutes: f64) -> Timestamp {
     let m = 0.0167_f64.max(or(minutes, 1.0));
@@ -296,6 +331,10 @@ fn lenient_time<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Timestamp>, D:
     Ok(Value::deserialize(d)?.as_str().and_then(Timestamp::parse_iso))
 }
 
+fn lenient_memory<'de, D: Deserializer<'de>>(d: D) -> Result<Option<Memory>, D::Error> {
+    Ok(serde_json::from_value(Value::deserialize(d)?).ok())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -304,20 +343,119 @@ mod tests {
         Timestamp::parse_iso(s).unwrap()
     }
 
+    fn standard() -> Plan {
+        Plan::from_settings(None)
+    }
+
     #[test]
-    fn neue_karte_einfach_ergibt_16_tage() {
+    fn neue_karte_nach_fsrs7() {
         let now = t("2026-01-01T00:00:00.000Z");
-        let c = Srs::new(now).rate(Rating::Easy, now, Fuzz::Off);
+        let c = Srs::new(now).rate(&standard(), Vec::new, Rating::Easy, now, Fuzz::Off);
         assert_eq!(c.state, CardState::Review);
-        assert_eq!(c.due, now.add_millis(16 * MS_PER_DAY));
-        assert_eq!(Srs::new(now).preview(now), ["1 Min", "6 Min", "10 Min", "16 Tage"].map(String::from));
+        // Referenz der Crate: 53,87 Tage nach „Einfach“.
+        assert_eq!(c.due, now.add_millis(54 * MS_PER_DAY));
+        let texts = Srs::new(now).preview(&standard(), Vec::new, now);
+        assert_eq!(texts, ["1 Min", "6 Min", "10 Min", "2 Mon."].map(String::from));
+    }
+
+    /// Umstieg: Fälligkeit und „Tage bis 90 %“ einer alten Karte bleiben, erst die nächste
+    /// Bewertung rechnet neu – aus dem Protokoll, sonst aus der Stabilität.
+    #[test]
+    fn alte_karte_steigt_ohne_verlust_um() {
+        let old: Srs = serde_json::from_str(
+            r#"{"state":"review","stability":20,"difficulty":5,"due":"2026-01-21T00:00:00.000Z","reps":3,"last":"2026-01-01T00:00:00.000Z"}"#,
+        )
+        .unwrap();
+        assert!(serde_json::to_value(&old).unwrap().get("fsrs7").is_none());
+        let (memory, at) = standard().memory(&old, Vec::new).unwrap();
+        assert_eq!(Some(at), old.last);
+        assert!((standard().retrievability(memory, 20.0) - 0.9).abs() < 1e-3);
+        assert!((old.retrievability_at(&standard(), old.due).unwrap() - 0.9).abs() < 1e-9);
+        let next = old.rate(&standard(), Vec::new, Rating::Good, old.due, Fuzz::Off);
+        assert!(next.stability > 20.0 && next.reps == 4, "{next:?}");
+    }
+
+    /// Eine ältere App lässt `fsrs7` stehen und schreibt nur ihren FSRS-5-Stand: Das Protokoll
+    /// liefert dann denselben Zustand, als hätte dieses Gerät alles selbst gerechnet.
+    #[test]
+    fn stand_einer_aelteren_app_wird_nachgerechnet() {
+        let plan = standard();
+        let mut card = Srs::new(t("2026-01-01T00:00:00.000Z"));
+        let mut answers = Vec::new();
+        for (at, rating) in [
+            ("2026-01-01T00:00:00.000Z", Rating::Good),
+            ("2026-01-01T00:10:00.000Z", Rating::Good),
+            ("2026-01-05T08:00:00.000Z", Rating::Again),
+            ("2026-01-05T08:10:00.000Z", Rating::Good),
+            ("2026-01-08T09:00:00.000Z", Rating::Hard),
+        ] {
+            card = card.rate(&plan, Vec::new, rating, t(at), Fuzz::Off);
+            answers.push(Answer { at: t(at), rating });
+        }
+        let stale = card.rate(&plan, Vec::new, Rating::Good, t("2026-01-01T00:00:00.000Z"), Fuzz::Off).fsrs7;
+        let from_old_app = Srs { fsrs7: stale, stability: 3.0, ..card.clone() };
+        assert!(plan.stored(&card).is_some() && plan.stored(&from_old_app).is_none());
+        let now = t("2026-01-15T09:00:00.000Z");
+        let [a, b] = [&card, &from_old_app].map(|c| c.rate(&plan, || answers.clone(), Rating::Good, now, Fuzz::Off));
+        assert_eq!(a.due, b.due);
+        assert!((a.stability - b.stability).abs() < 1e-2, "{a:?} {b:?}");
+        // Gespeichert und wieder gelesen gilt der Zustand weiter.
+        let again: Srs = serde_json::from_str(&serde_json::to_string(&a).unwrap()).unwrap();
+        assert_eq!(again, a);
+        assert!(plan.stored(&again).is_some());
+    }
+
+    /// Wer deutlich mehr vergisst als der Durchschnitt, bekommt kürzere Abstände; zu wenige
+    /// Antworten ändern nichts.
+    #[test]
+    fn persoenliche_gewichte_folgen_den_eigenen_antworten() {
+        let start = t("2025-01-01T08:00:00.000Z");
+        let mut x = 7u32;
+        let mut random = || {
+            x ^= x << 13;
+            x ^= x >> 17;
+            x ^= x << 5;
+            f64::from(x) / f64::from(u32::MAX)
+        };
+        let mut learner = |known: f64, cards: i64| -> Vec<Vec<Answer>> {
+            let one = |i: i64| {
+                let mut at = start.add_millis(i * MS_PER_DAY / 2);
+                let mut days = 1.0;
+                let mut h = vec![Answer { at, rating: Rating::Good }];
+                for _ in 0..5 {
+                    at = at.add_millis((days * MS_PER_DAY as f64) as i64);
+                    let knows = random() < known;
+                    h.push(Answer { at, rating: if knows { Rating::Good } else { Rating::Again } });
+                    days = if knows { days * 2.5 } else { 1.0 };
+                }
+                h
+            };
+            (0..cards).map(one).collect()
+        };
+        let histories = learner(0.65, 400);
+        assert_eq!(fit(&histories[..20]), None);
+        let w = Weights { w: fit(&histories).unwrap(), reviews: 2400 };
+        let saved = w.to_value();
+        let own = Plan::from_settings(Some(&saved));
+        let easy = |p: &Plan| Srs::new(start).rate(p, Vec::new, Rating::Easy, start, Fuzz::Off).stability;
+        assert!(easy(&own) < easy(&standard()) * 0.7, "{} {}", easy(&own), easy(&standard()));
+        assert_eq!(Weights::from_value(&saved).unwrap().to_value(), saved);
+        // Fast alles gewusst: keine Abstände von Jahrzehnten, dann lieber der Standard.
+        let w = fit(&learner(0.995, 800)).unwrap();
+        let sure = Plan::from_settings(Some(&Weights { w, reviews: 4800 }.to_value()));
+        assert!(easy(&sure) <= easy(&standard()) * 5.0);
+        // Unlesbares fällt auf den Standard zurück.
+        assert_eq!(easy(&Plan::from_settings(Some(&serde_json::json!({ "w": [1], "reviews": 5 })))), easy(&standard()));
     }
 
     #[test]
     fn unbekannter_zustand_gilt_als_review_und_zusatzfelder_bleiben() {
-        let c: Srs = serde_json::from_str(r#"{"state":"alt","due":"2026-01-01T00:00:00.000Z","ease":2500}"#).unwrap();
+        let c: Srs =
+            serde_json::from_str(r#"{"state":"alt","due":"2026-01-01T00:00:00.000Z","ease":2500,"fsrs7":"x"}"#)
+                .unwrap();
         assert_eq!(c.state, CardState::Review);
-        let json = serde_json::to_value(c.rate(Rating::Good, t("2026-01-02T00:00:00.000Z"), Fuzz::Off)).unwrap();
+        let next = c.rate(&standard(), Vec::new, Rating::Good, t("2026-01-02T00:00:00.000Z"), Fuzz::Off);
+        let json = serde_json::to_value(next).unwrap();
         assert_eq!(json["ease"], 2500);
         assert_eq!(json["state"], "review");
         assert!(serde_json::from_str::<Srs>(r#"{"state":"new","due":"gestern"}"#).is_err());

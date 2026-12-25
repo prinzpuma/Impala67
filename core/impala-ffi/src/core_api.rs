@@ -168,6 +168,11 @@ impl ImpalaCore {
     /// während die Oberfläche bedient wird. Fehler beim Verdichten sind harmlos und werden übersprungen.
     pub fn save_checkpoint(&self) -> Result<CheckpointResult, CoreError> {
         let _ = self.lock().compact_local(false);
+        // Lernplan an neue Bewertungen anpassen, wenn fällig: rechnen unter der Lesesperre.
+        let adapted = self.read_locked().model.state().adapt_plan();
+        if let Some(event) = adapted {
+            self.lock().run_events([event])?;
+        }
         // Prüfen und Serialisieren (bei einem großen geänderten Heft der teure Teil) unter der
         // Lesesperre: Die Oberfläche liest derweil weiter. Geschrieben wird danach exklusiv; hat
         // sich dazwischen etwas geändert, bereitet `commit_checkpoint` neu vor.
