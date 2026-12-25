@@ -11,13 +11,36 @@ pub(crate) const FENCE: &str = "```";
 /// Parst Markdown in Blöcke. `uid` liefert neue Block-IDs, in derselben Reihenfolge wie im JS
 /// (Kinder vor dem umschließenden Block).
 pub fn parse(md: &str, uid: &mut dyn FnMut() -> String) -> Vec<Block> {
+    parse_with(md, &mut Cx { uid, written: Vec::new() })
+}
+
+/// Wie [`parse`], dazu je nummeriertem Punkt die Nummer aus dem Text (Block-ID, Nummer): Eine von Code
+/// unterbrochene Liste zählt in der Anzeige so weiter, wie sie geschrieben ist.
+pub(crate) fn parse_numbered(md: &str, uid: &mut dyn FnMut() -> String) -> (Vec<Block>, Vec<(String, u32)>) {
+    let mut cx = Cx { uid, written: Vec::new() };
+    let blocks = parse_with(md, &mut cx);
+    (blocks, cx.written)
+}
+
+struct Cx<'a> {
+    uid: &'a mut dyn FnMut() -> String,
+    written: Vec<(String, u32)>,
+}
+
+impl Cx<'_> {
+    fn uid(&mut self) -> String {
+        (self.uid)()
+    }
+}
+
+fn parse_with(md: &str, cx: &mut Cx) -> Vec<Block> {
     let norm: Cow<'_, str> = if md.contains('\r') {
         Cow::Owned(md.replace("\r\n", "\n").replace('\r', "\n"))
     } else {
         Cow::Borrowed(md)
     };
     let lines: Vec<&str> = norm.split('\n').collect();
-    parse_lines(&lines, uid)
+    parse_lines(&lines, cx)
 }
 
 struct Color<'a> {
@@ -25,7 +48,7 @@ struct Color<'a> {
     bg: Option<&'a str>,
 }
 
-fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
+fn parse_lines(lines: &[&str], cx: &mut Cx) -> Vec<Block> {
     let mut out = Vec::new();
     let mut pending: Option<Color> = None;
     let mut i = 0;
@@ -64,7 +87,7 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
             let end = fence_end(lines, i).unwrap_or(lines.len());
             let text = lines[start..end].join("\n");
             i = end + 1;
-            push(BlockKind::Code { language: language.to_owned(), text }, uid(), &mut pending);
+            push(BlockKind::Code { language: language.to_owned(), text }, cx.uid(), &mut pending);
             continue;
         }
 
@@ -87,20 +110,20 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
                 }
             }
             let text = trim(&buf.join("\n")).to_owned();
-            push(BlockKind::Math { text }, uid(), &mut pending);
+            push(BlockKind::Math { text }, cx.uid(), &mut pending);
             continue;
         }
 
         // /^:::heft\s+(\S+)/
         if let Some(heft_id) = heft(line) {
-            push(BlockKind::Heft { heft_id: heft_id.to_owned() }, uid(), &mut pending);
+            push(BlockKind::Heft { heft_id: heft_id.to_owned() }, cx.uid(), &mut pending);
             i += 1;
             continue;
         }
 
         // /^:::file\s+(\S+)(?:\s+(.*))?$/
         if let Some((src, name)) = file(line) {
-            push(BlockKind::File { src: src.to_owned(), name: name.to_owned() }, uid(), &mut pending);
+            push(BlockKind::File { src: src.to_owned(), name: name.to_owned() }, cx.uid(), &mut pending);
             i += 1;
             continue;
         }
@@ -130,7 +153,7 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
                     }
                 }
                 if depth == 1 && prefix_word(l, ":::split", false).is_some() {
-                    cols.push(parse_lines(&buf, uid));
+                    cols.push(parse_lines(&buf, cx));
                     buf.clear();
                     i += 1;
                     continue;
@@ -138,13 +161,13 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
                 buf.push(l);
                 i += 1;
             }
-            cols.push(parse_lines(&buf, uid));
+            cols.push(parse_lines(&buf, cx));
             for c in cols.iter_mut() {
                 if c.is_empty() {
-                    c.push(empty_paragraph(uid));
+                    c.push(empty_paragraph(cx));
                 }
             }
-            push(BlockKind::Columns { columns: cols }, uid(), &mut pending);
+            push(BlockKind::Columns { columns: cols }, cx.uid(), &mut pending);
             continue;
         }
 
@@ -185,12 +208,12 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
                 buf.push(l);
                 i += 1;
             }
-            let mut children = parse_lines(&buf, uid);
+            let mut children = parse_lines(&buf, cx);
             if children.is_empty() {
-                children.push(empty_paragraph(uid));
+                children.push(empty_paragraph(cx));
             }
             let summary = summary.to_owned();
-            push(BlockKind::Toggle { summary, open, children }, uid(), &mut pending);
+            push(BlockKind::Toggle { summary, open, children }, cx.uid(), &mut pending);
             continue;
         }
 
@@ -202,11 +225,11 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
                 buf.push(strip_quote(lines[i]));
                 i += 1;
             }
-            let mut children = parse_lines(&buf, uid);
+            let mut children = parse_lines(&buf, cx);
             if children.is_empty() {
-                children.push(empty_paragraph(uid));
+                children.push(empty_paragraph(cx));
             }
-            push(BlockKind::Callout { color: color.to_ascii_lowercase(), children }, uid(), &mut pending);
+            push(BlockKind::Callout { color: color.to_ascii_lowercase(), children }, cx.uid(), &mut pending);
             continue;
         }
 
@@ -217,7 +240,7 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
                 buf.push(unescape(strip_quote(lines[i]), &quote_opens));
                 i += 1;
             }
-            push(BlockKind::Quote { text: buf.join("\n") }, uid(), &mut pending);
+            push(BlockKind::Quote { text: buf.join("\n") }, cx.uid(), &mut pending);
             continue;
         }
 
@@ -241,12 +264,12 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
             if rows.is_empty() {
                 rows = vec![vec![String::new(); 2]; 2];
             }
-            push(BlockKind::Table { rows }, uid(), &mut pending);
+            push(BlockKind::Table { rows }, cx.uid(), &mut pending);
             continue;
         }
 
         if is_divider(line) {
-            push(BlockKind::Divider, uid(), &mut pending);
+            push(BlockKind::Divider, cx.uid(), &mut pending);
             i += 1;
             continue;
         }
@@ -259,14 +282,14 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
             } else {
                 BlockKind::Image { alt: alt.to_owned(), src: src.to_owned() }
             };
-            push(kind, uid(), &mut pending);
+            push(kind, cx.uid(), &mut pending);
             i += 1;
             continue;
         }
 
         // /^(#{1,3})\s+(.*)$/
         if let Some((level, text)) = heading(line) {
-            push(BlockKind::Heading { level, text: text.to_owned() }, uid(), &mut pending);
+            push(BlockKind::Heading { level, text: text.to_owned() }, cx.uid(), &mut pending);
             i += 1;
             continue;
         }
@@ -299,7 +322,11 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
                 None => (ListStyle::Number, Cow::Borrowed(item.rest)),
             };
             let kind = BlockKind::List { style, indent, text: first.into_owned() + &cont };
-            push(kind, uid(), &mut pending);
+            let id = cx.uid();
+            if let Some(n) = item.number {
+                cx.written.push((id.clone(), n));
+            }
+            push(kind, id, &mut pending);
             continue;
         }
 
@@ -315,7 +342,7 @@ fn parse_lines(lines: &[&str], uid: &mut dyn FnMut() -> String) -> Vec<Block> {
             .map(|(k, l)| unescape(l, if k == 0 { &opens_block } else { &starts_block }))
             .collect::<Vec<_>>()
             .join("\n");
-        push(BlockKind::Paragraph { text }, uid(), &mut pending);
+        push(BlockKind::Paragraph { text }, cx.uid(), &mut pending);
     }
     out
 }
@@ -424,8 +451,8 @@ pub(crate) fn quote_opens(line: &str) -> bool {
     callout_head(&format!(">{line}")).is_some()
 }
 
-fn empty_paragraph(uid: &mut dyn FnMut() -> String) -> Block {
-    Block::new(uid(), BlockKind::Paragraph { text: String::new() })
+fn empty_paragraph(cx: &mut Cx) -> Block {
+    Block::new(cx.uid(), BlockKind::Paragraph { text: String::new() })
 }
 
 /// /^<!--@c:([a-z]+)?(?:;bg:([a-z]+))?-->$/
@@ -577,6 +604,8 @@ fn heading(line: &str) -> Option<(HeadingLevel, &str)> {
 struct ListItem<'a> {
     lead: &'a str,
     bullet: bool,
+    /// Geschriebene Nummer eines nummerierten Punkts.
+    number: Option<u32>,
     rest: &'a str,
 }
 
@@ -593,7 +622,12 @@ fn list_item(line: &str) -> Option<ListItem<'_>> {
     let body = trim_start(line);
     let (bullet, after) = marker(body)?;
     let rest = trim_start(after);
-    (rest.len() < after.len() && no_lt(rest)).then(|| ListItem { lead: &line[..line.len() - body.len()], bullet, rest })
+    (rest.len() < after.len() && no_lt(rest)).then(|| ListItem {
+        lead: &line[..line.len() - body.len()],
+        bullet,
+        number: if bullet { None } else { body[..body.len() - after.len() - 1].parse().ok() },
+        rest,
+    })
 }
 
 /// /^([-*+]|\d+[.)])\s/

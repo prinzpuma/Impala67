@@ -2,10 +2,12 @@
 //! (Klartext, Vorschauen, Wiki-/Seitenlinks, Backlink-Regel).
 //!
 //! Maßstab ist web/editor-markdown.js: `serialize(parse(md))` ergibt dasselbe wie im JS
-//! (Golden-Tests in `tests/`). HTML-Rendering bleibt in der PWA (`marked`).
+//! (Golden-Tests in `tests/`). [`html`] macht daraus die Anzeige der PWA (Chat, Karten, Verlauf).
 
 mod block;
 mod card;
+mod display;
+mod html;
 mod inline;
 mod js;
 mod media;
@@ -21,6 +23,7 @@ mod text;
 
 pub use block::{Block, BlockKind, HeadingLevel, ListStyle};
 pub use card::{card_blocks, card_line};
+pub use html::html;
 pub use inline::{INLINE_COLORS, InlineKind, InlineRun, InlineStyle, inline_runs, is_safe_href};
 pub use media::{MediaRef, media_refs, rewrite_media};
 pub use mime::{extension_for, mime_from_name};

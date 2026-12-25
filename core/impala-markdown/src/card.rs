@@ -3,6 +3,7 @@
 //! wird die Karte dafür zurechtgelegt. Nur zur Anzeige – gespeichert wird immer der Originaltext.
 
 use crate::block::Block;
+use crate::display::{emphasis, plain_lines};
 use crate::js::{collapse_ws, find_ci, trim};
 use crate::parse::{FENCE, image, parse};
 use crate::tex::{script, tex_text};
@@ -18,7 +19,7 @@ pub fn card_blocks(md: &str, uid: &mut dyn FnMut() -> String) -> Vec<Block> {
 pub fn card_line(md: &str) -> String {
     let mut out = String::with_capacity(md.len());
     let mut text = String::new();
-    for part in Parts(&lay_out(md)) {
+    for part in Parts::new(&lay_out(md)) {
         let shown = match part {
             Part::Text(t) | Part::Code(t) => {
                 text.push_str(t);
@@ -50,25 +51,42 @@ enum Part<'a> {
 }
 
 /// Zerlegt Markdown lückenlos; Formeln und Bilder zählen in Code nicht.
-struct Parts<'a>(&'a str);
+struct Parts<'a> {
+    rest: &'a str,
+    /// Steht `rest` am Zeilenanfang? Nur dort beginnt ein Code-Zaun.
+    line_start: bool,
+}
+
+impl<'a> Parts<'a> {
+    fn new(s: &'a str) -> Self {
+        Parts { rest: s, line_start: true }
+    }
+
+    fn advance(&mut self, len: usize) -> &'a str {
+        let (done, rest) = self.rest.split_at(len);
+        self.line_start = done.ends_with('\n');
+        self.rest = rest;
+        done
+    }
+}
 
 impl<'a> Iterator for Parts<'a> {
     type Item = Part<'a>;
 
     fn next(&mut self) -> Option<Part<'a>> {
-        let s = self.0;
+        let s = self.rest;
         if s.is_empty() {
             return None;
         }
         let mut at = 0;
         while let Some(i) = s[at..].find(['`', '$', '\\', '!']) {
             at += i;
-            if let Some((part, len)) = special(&s[at..]) {
+            let line_start = if at == 0 { self.line_start } else { s[..at].ends_with('\n') };
+            if let Some((part, len)) = special(&s[at..], line_start) {
                 if at > 0 {
-                    self.0 = &s[at..];
-                    return Some(Part::Text(&s[..at]));
+                    return Some(Part::Text(self.advance(at)));
                 }
-                self.0 = &s[len..];
+                self.advance(len);
                 return Some(part);
             }
             // `\$` und `\\` sind Text: das maskierte Zeichen überspringen.
@@ -77,14 +95,14 @@ impl<'a> Iterator for Parts<'a> {
                 at += s[at..].chars().next().map_or(0, char::len_utf8);
             }
         }
-        self.0 = "";
-        Some(Part::Text(s))
+        Some(Part::Text(self.advance(s.len())))
     }
 }
 
-fn special(s: &str) -> Option<(Part<'_>, usize)> {
-    if s.starts_with(FENCE) {
-        let end = s[3..].find("\n```").map_or(s.len(), |i| i + 7);
+fn special(s: &str, line_start: bool) -> Option<(Part<'_>, usize)> {
+    if line_start && s.starts_with(FENCE) {
+        let ticks = s.len() - s.trim_start_matches('`').len();
+        let end = s[ticks..].find(&format!("\n{}", &s[..ticks])).map_or(s.len(), |i| 2 * ticks + i + 1);
         return Some((Part::Code(&s[..end]), end));
     }
     if let Some(rest) = s.strip_prefix('`') {
@@ -122,12 +140,12 @@ fn special(s: &str) -> Option<(Part<'_>, usize)> {
 }
 
 /// Abgesetzte Formeln und Bilder auf eigene Zeilen, HTML in Markdown.
-fn lay_out(md: &str) -> String {
+pub(crate) fn lay_out(md: &str) -> String {
     let mut out = String::with_capacity(md.len() + 16);
     // Nach einem Block auf eigener Zeile geht der Satz auf der nächsten weiter.
     let mut broke = false;
-    let md = md.replace("\r\n", "\n");
-    for part in Parts(&md) {
+    let md = plain_lines(&md.replace("\r\n", "\n"));
+    for part in Parts::new(&md) {
         let line = out.rsplit('\n').next().unwrap_or("").trim_start();
         // In Tabellenzellen und Zitaten gibt es keine eigene Zeile.
         let bound = !broke && line.starts_with(['|', '>']);
@@ -138,7 +156,7 @@ fn lay_out(md: &str) -> String {
         };
         match (own_line, part) {
             (Some(_), Part::Math { tex, .. }) if bound => {
-                out.push_str(&format!("${}$", collapse_ws(trim(tex))));
+                out.push_str(&in_row(&format!("${}$", collapse_ws(trim(tex))), line));
             }
             (Some(block), _) if !bound => {
                 let kept = out.trim_end_matches([' ', '\t']).len();
@@ -151,8 +169,9 @@ fn lay_out(md: &str) -> String {
             }
             (_, part) => {
                 let text = match part {
-                    Part::Text(t) => html_to_markdown(t),
-                    Part::Code(raw) | Part::Image(raw) | Part::Math { raw, .. } => raw.to_owned(),
+                    Part::Math { raw, .. } => in_row(raw, line),
+                    Part::Text(t) => emphasis(&html_to_markdown(t)),
+                    Part::Code(raw) | Part::Image(raw) => raw.to_owned(),
                 };
                 let text = if broke { text.trim_start_matches([' ', '\t']) } else { &text };
                 if text.is_empty() {
@@ -167,6 +186,11 @@ fn lay_out(md: &str) -> String {
         }
     }
     out
+}
+
+/// Formel in einer Tabellenzeile: Der Strich in `$|x|$` trennt keine Zellen.
+fn in_row(math: &str, line: &str) -> String {
+    if line.starts_with('|') { math.replace('|', "\\|") } else { math.to_owned() }
 }
 
 /// Einfaches HTML (Importe, KI-Text) als Markdown. Was der Block-Parser selbst kennt (`<u>`,
@@ -199,18 +223,39 @@ fn html_to_markdown(s: &str) -> String {
 
 fn tag(s: &str, cell: bool) -> Option<(String, usize)> {
     let inner = s.strip_prefix('<')?;
+    // Kommentare zeigt niemand an; `<!--@c:…-->` ist die Farbe des nächsten Blocks.
+    if inner.starts_with("!--") && !inner.starts_with("!--@c:") {
+        return Some((String::new(), s.find("-->")? + 3));
+    }
     let end = inner.find('>')?;
     let body = &inner[..end];
     let name = body.trim_start_matches('/');
     let name = name[..name.find(|c: char| !c.is_ascii_alphanumeric()).unwrap_or(name.len())].to_ascii_lowercase();
     let len = end + 2;
+    let closing = body.starts_with('/');
     let text = match name.as_str() {
         // Zeilenumbrüche in Zellen löst die Tabelle selbst auf.
         "br" if cell => return None,
-        "br" | "p" | "div" => "\n".to_owned(),
+        "p" | "div" | "ul" | "ol" if cell => String::new(),
+        "br" | "p" | "div" | "ul" | "ol" => "\n".to_owned(),
+        "li" => if closing { "" } else { "\n- " }.to_owned(),
+        "tr" => if closing { "" } else { "\n|" }.to_owned(),
+        "td" | "th" => if closing { "|" } else { "" }.to_owned(),
+        "hr" => "\n---\n".to_owned(),
+        "h1" | "h2" | "h3" | "h4" | "h5" | "h6" if closing => "\n".to_owned(),
+        "h1" | "h2" | "h3" => format!("\n{} ", "#".repeat(usize::from(name.as_bytes()[1] - b'0'))),
+        "h4" | "h5" | "h6" => "\n### ".to_owned(),
+        "s" | "del" | "strike" => "~~".to_owned(),
+        "mark" => "==".to_owned(),
+        "kbd" | "code" => "`".to_owned(),
+        "table" | "tbody" | "thead" => "\n".to_owned(),
+        "a" if !closing => {
+            let close = find_ci(s, "</a>", len)?;
+            return Some((format!("[{}]({})", &s[len..close], attribute(body, "href")?), close + 4));
+        }
         "b" | "strong" => "**".to_owned(),
         "i" | "em" => "*".to_owned(),
-        "sub" | "sup" if !body.starts_with('/') => {
+        "sub" | "sup" if !closing => {
             let close = find_ci(s, &format!("</{name}>"), len)?;
             return Some((script(&s[len..close], name == "sup"), close + name.len() + 3));
         }
