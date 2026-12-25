@@ -93,7 +93,7 @@ print(ableitung(lambda x: x ** 2, 3))
 :::end
 `;
 
-add(START, "workspaceCreate", { id: "ws-privat", name: "Privat" });
+add(START, "workspaceCreate", { id: "ws-privat", name: "Freizeit" });
 page("p-mathe", "Mathematik", { icon: "svg:atom:blue", content: "Alles zur Vorlesung Analysis 1." }, 55);
 page("p-analysis", "Analysis: Ableitungen", { parentId: "p-mathe", icon: "svg:trending-up", content: ALLE_BLOECKE, tags: ["analysis"] }, 40);
 page("p-integral", "Integralrechnung", { parentId: "p-mathe", content: "Der Hauptsatz verbindet Ableitung und Integral. Siehe [[Analysis: Ableitungen]].\n\n$$\n\\int_a^b f(x)\\,dx = F(b) - F(a)\n$$\n" }, 30);

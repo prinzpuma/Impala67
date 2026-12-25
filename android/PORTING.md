@@ -113,6 +113,9 @@ Emulator: AVDs `impala_phone` (Pixel 9) und `impala_tablet` (Pixel Tablet), API 
 Dunkel: `adb shell cmd uimode night yes`. Screenshots mit `adb shell screencap` + `adb pull` und
 neben die PWA (gleiche Breite) legen.
 
+Ohne eigenes Gerät: Der Workflow „Ansichten“ (`ansichten.yml`, von Hand starten) macht Bilder aller Hauptansichten von
+Android und iPad mit erfundenen Daten (`tools/ansichten`); `node tools/ansichten/pwa.mjs` macht die der PWA dazu.
+
 ## 7. Native Bausteine (Auswahl)
 
 | PWA | Android |
