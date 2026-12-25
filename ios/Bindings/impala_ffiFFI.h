@@ -1142,6 +1142,11 @@ uint32_t uniffi_impala_ffi_fn_method_impalacore_conflict_count(void*_Nonnull ptr
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_conflicts(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_COPY_FILE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_COPY_FILE
+int8_t uniffi_impala_ffi_fn_method_impalacore_copy_file(void*_Nonnull ptr, RustBuffer id, RustBuffer path, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_COVER_IMAGE_SEARCH
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_COVER_IMAGE_SEARCH
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_cover_image_search(void*_Nonnull ptr, RustBuffer query, RustCallStatus *_Nonnull out_status
@@ -1290,6 +1295,11 @@ RustBuffer uniffi_impala_ffi_fn_method_impalacore_export_grades_markdown(void*_N
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EXPORT_JSON
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EXPORT_JSON
 RustBuffer uniffi_impala_ffi_fn_method_impalacore_export_json(void*_Nonnull ptr, int8_t include_blobs, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EXPORT_MARKDOWN_ZIP
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_EXPORT_MARKDOWN_ZIP
+int8_t uniffi_impala_ffi_fn_method_impalacore_export_markdown_zip(void*_Nonnull ptr, RustBuffer workspace_id, RustBuffer path, RustBuffer hefte, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_FILE
@@ -1700,6 +1710,16 @@ void uniffi_impala_ffi_fn_method_impalacore_log_telemetry(void*_Nonnull ptr, Rus
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_MARK_HOME_ARTICLE_READ
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_MARK_HOME_ARTICLE_READ
 void uniffi_impala_ffi_fn_method_impalacore_mark_home_article_read(void*_Nonnull ptr, RustBuffer id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_MARKDOWN_EXPORT_HEFTE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_MARKDOWN_EXPORT_HEFTE
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_markdown_export_hefte(void*_Nonnull ptr, RustBuffer workspace_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_MEDIA_INFO
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_MEDIA_INFO
+RustBuffer uniffi_impala_ffi_fn_method_impalacore_media_info(void*_Nonnull ptr, RustBuffer src, RustBuffer name, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_IMPALACORE_MOVE_DECK
@@ -4419,6 +4439,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_conflicts(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_COPY_FILE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_COPY_FILE
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_copy_file(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_COVER_IMAGE_SEARCH
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_COVER_IMAGE_SEARCH
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_cover_image_search(void
@@ -4596,6 +4622,12 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_export_grades_markdown(voi
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EXPORT_JSON
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EXPORT_JSON
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_export_json(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EXPORT_MARKDOWN_ZIP
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_EXPORT_MARKDOWN_ZIP
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_export_markdown_zip(void
     
 );
 #endif
@@ -5088,6 +5120,18 @@ uint16_t uniffi_impala_ffi_checksum_method_impalacore_log_telemetry(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_MARK_HOME_ARTICLE_READ
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_MARK_HOME_ARTICLE_READ
 uint16_t uniffi_impala_ffi_checksum_method_impalacore_mark_home_article_read(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_MARKDOWN_EXPORT_HEFTE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_MARKDOWN_EXPORT_HEFTE
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_markdown_export_hefte(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_MEDIA_INFO
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_IMPALACORE_MEDIA_INFO
+uint16_t uniffi_impala_ffi_checksum_method_impalacore_media_info(void
     
 );
 #endif

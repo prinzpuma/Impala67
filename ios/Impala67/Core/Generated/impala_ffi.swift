@@ -3887,6 +3887,12 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func conflicts()  -> [ConflictInfo]
     
     /**
+     * Gespeicherte Datei nach `path` schreiben, ohne die Bytes an die App zu geben (Videos); `false`, wenn
+     * es sie noch nicht gibt.
+     */
+    func copyFile(id: String, path: String) throws  -> Bool
+    
+    /**
      * Freie Cover-Bilder zum Suchbegriff, Artikelbilder zuerst. Fehler (kein Netz, keine Treffer)
      * als verständlicher Text in `Invalid`.
      */
@@ -4045,6 +4051,12 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Export im Format der PWA (`exportAll`), Geheimnisse entfernt.
      */
     func exportJson(includeBlobs: Bool) throws  -> String
+    
+    /**
+     * Alle Notizen eines Arbeitsbereichs als ZIP nach `path`: je Seite eine `.md` im Ordner ihrer Elternseite,
+     * Bilder, Videos, PDFs und Hefte unter `_assets/`. `false`, wenn der Bereich keine Seiten hat.
+     */
+    func exportMarkdownZip(workspaceId: String, path: String, hefte: [HeftPdfFile]) throws  -> Bool
     
     /**
      * Gespeichertes Bild bzw. Datei (`img:…`, `file:…`); `None`, solange es noch nicht geladen ist.
@@ -4467,6 +4479,17 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * `readAt` und `updated`).
      */
     func markHomeArticleRead(id: String) throws 
+    
+    /**
+     * Hefte, die in [`ImpalaCore::export_markdown_zip`] gehören: Die App zeichnet sie vorher als PDF.
+     */
+    func markdownExportHefte(workspaceId: String)  -> [String]
+    
+    /**
+     * Typ und Größe eines Medienblocks; `None`, solange die gespeicherte Datei noch fehlt (Sync lädt sie
+     * nach der Notiz).
+     */
+    func mediaInfo(src: String, name: String) throws  -> MediaInfo?
     
     /**
      * Stapel samt Unterstapeln unter `target` hängen (`None`: nach oben). Liefert den neuen Namen.
@@ -5334,6 +5357,19 @@ open func conflicts() -> [ConflictInfo]  {
 }
     
     /**
+     * Gespeicherte Datei nach `path` schreiben, ohne die Bytes an die App zu geben (Videos); `false`, wenn
+     * es sie noch nicht gibt.
+     */
+open func copyFile(id: String, path: String)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_copy_file(self.uniffiClonePointer(),
+        FfiConverterString.lower(id),
+        FfiConverterString.lower(path),$0
+    )
+})
+}
+    
+    /**
      * Freie Cover-Bilder zum Suchbegriff, Artikelbilder zuerst. Fehler (kein Netz, keine Treffer)
      * als verständlicher Text in `Invalid`.
      */
@@ -5667,6 +5703,20 @@ open func exportJson(includeBlobs: Bool)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_export_json(self.uniffiClonePointer(),
         FfiConverterBool.lower(includeBlobs),$0
+    )
+})
+}
+    
+    /**
+     * Alle Notizen eines Arbeitsbereichs als ZIP nach `path`: je Seite eine `.md` im Ordner ihrer Elternseite,
+     * Bilder, Videos, PDFs und Hefte unter `_assets/`. `false`, wenn der Bereich keine Seiten hat.
+     */
+open func exportMarkdownZip(workspaceId: String, path: String, hefte: [HeftPdfFile])throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_export_markdown_zip(self.uniffiClonePointer(),
+        FfiConverterString.lower(workspaceId),
+        FfiConverterString.lower(path),
+        FfiConverterSequenceTypeHeftPdfFile.lower(hefte),$0
     )
 })
 }
@@ -6703,6 +6753,30 @@ open func markHomeArticleRead(id: String)throws   {try rustCallWithError(FfiConv
         FfiConverterString.lower(id),$0
     )
 }
+}
+    
+    /**
+     * Hefte, die in [`ImpalaCore::export_markdown_zip`] gehören: Die App zeichnet sie vorher als PDF.
+     */
+open func markdownExportHefte(workspaceId: String) -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_markdown_export_hefte(self.uniffiClonePointer(),
+        FfiConverterString.lower(workspaceId),$0
+    )
+})
+}
+    
+    /**
+     * Typ und Größe eines Medienblocks; `None`, solange die gespeicherte Datei noch fehlt (Sync lädt sie
+     * nach der Notiz).
+     */
+open func mediaInfo(src: String, name: String)throws  -> MediaInfo?  {
+    return try  FfiConverterOptionTypeMediaInfo.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_media_info(self.uniffiClonePointer(),
+        FfiConverterString.lower(src),
+        FfiConverterString.lower(name),$0
+    )
+})
 }
     
     /**
@@ -16834,6 +16908,79 @@ public func FfiConverterTypeHeftPageData_lower(_ value: HeftPageData) -> RustBuf
 
 
 /**
+ * Ein Heft, das die App für den Export schon als PDF gezeichnet hat.
+ */
+public struct HeftPdfFile {
+    public var pageId: String
+    public var path: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(pageId: String, path: String) {
+        self.pageId = pageId
+        self.path = path
+    }
+}
+
+#if compiler(>=6)
+extension HeftPdfFile: Sendable {}
+#endif
+
+
+extension HeftPdfFile: Equatable, Hashable {
+    public static func ==(lhs: HeftPdfFile, rhs: HeftPdfFile) -> Bool {
+        if lhs.pageId != rhs.pageId {
+            return false
+        }
+        if lhs.path != rhs.path {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(pageId)
+        hasher.combine(path)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHeftPdfFile: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HeftPdfFile {
+        return
+            try HeftPdfFile(
+                pageId: FfiConverterString.read(from: &buf), 
+                path: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HeftPdfFile, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.pageId, into: &buf)
+        FfiConverterString.write(value.path, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftPdfFile_lift(_ buf: RustBuffer) throws -> HeftPdfFile {
+    return try FfiConverterTypeHeftPdfFile.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftPdfFile_lower(_ value: HeftPdfFile) -> RustBuffer {
+    return FfiConverterTypeHeftPdfFile.lower(value)
+}
+
+
+/**
  * Ein gerendertes Seitenbild für [`heft_build_pdf`].
  */
 public struct HeftPdfPage {
@@ -20249,6 +20396,105 @@ public func FfiConverterTypeMdWrapResult_lift(_ buf: RustBuffer) throws -> MdWra
 #endif
 public func FfiConverterTypeMdWrapResult_lower(_ value: MdWrapResult) -> RustBuffer {
     return FfiConverterTypeMdWrapResult.lower(value)
+}
+
+
+/**
+ * Was ein Dateiblock zeigen soll (`hydrateFileBlock` der PWA).
+ */
+public struct MediaInfo {
+    /**
+     * ID im Speicher (für [`ImpalaCore::copy_file`]); `None` bei einer Web-Adresse.
+     */
+    public var fileId: String?
+    /**
+     * MIME-Typ, leer, wenn unbekannt.
+     */
+    public var mime: String
+    /**
+     * Größe in Bytes; 0 bei einer Web-Adresse.
+     */
+    public var size: UInt64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * ID im Speicher (für [`ImpalaCore::copy_file`]); `None` bei einer Web-Adresse.
+         */fileId: String?, 
+        /**
+         * MIME-Typ, leer, wenn unbekannt.
+         */mime: String, 
+        /**
+         * Größe in Bytes; 0 bei einer Web-Adresse.
+         */size: UInt64) {
+        self.fileId = fileId
+        self.mime = mime
+        self.size = size
+    }
+}
+
+#if compiler(>=6)
+extension MediaInfo: Sendable {}
+#endif
+
+
+extension MediaInfo: Equatable, Hashable {
+    public static func ==(lhs: MediaInfo, rhs: MediaInfo) -> Bool {
+        if lhs.fileId != rhs.fileId {
+            return false
+        }
+        if lhs.mime != rhs.mime {
+            return false
+        }
+        if lhs.size != rhs.size {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(fileId)
+        hasher.combine(mime)
+        hasher.combine(size)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMediaInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MediaInfo {
+        return
+            try MediaInfo(
+                fileId: FfiConverterOptionString.read(from: &buf), 
+                mime: FfiConverterString.read(from: &buf), 
+                size: FfiConverterUInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: MediaInfo, into buf: inout [UInt8]) {
+        FfiConverterOptionString.write(value.fileId, into: &buf)
+        FfiConverterString.write(value.mime, into: &buf)
+        FfiConverterUInt64.write(value.size, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMediaInfo_lift(_ buf: RustBuffer) throws -> MediaInfo {
+    return try FfiConverterTypeMediaInfo.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMediaInfo_lower(_ value: MediaInfo) -> RustBuffer {
+    return FfiConverterTypeMediaInfo.lower(value)
 }
 
 
@@ -28310,6 +28556,11 @@ public enum MdCommand {
      */
     case move(id: String, delta: Int32
     )
+    /**
+     * Vor den Nachbarn `before` setzen, ohne ihn ans Ende (Ziehen am Griff).
+     */
+    case place(id: String, before: String?
+    )
     case duplicate(id: String
     )
     case delete(id: String
@@ -28346,10 +28597,13 @@ public struct FfiConverterTypeMdCommand: FfiConverterRustBuffer {
         case 5: return .move(id: try FfiConverterString.read(from: &buf), delta: try FfiConverterInt32.read(from: &buf)
         )
         
-        case 6: return .duplicate(id: try FfiConverterString.read(from: &buf)
+        case 6: return .place(id: try FfiConverterString.read(from: &buf), before: try FfiConverterOptionString.read(from: &buf)
         )
         
-        case 7: return .delete(id: try FfiConverterString.read(from: &buf)
+        case 7: return .duplicate(id: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 8: return .delete(id: try FfiConverterString.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
@@ -28389,13 +28643,19 @@ public struct FfiConverterTypeMdCommand: FfiConverterRustBuffer {
             FfiConverterInt32.write(delta, into: &buf)
             
         
-        case let .duplicate(id):
+        case let .place(id,before):
             writeInt(&buf, Int32(6))
+            FfiConverterString.write(id, into: &buf)
+            FfiConverterOptionString.write(before, into: &buf)
+            
+        
+        case let .duplicate(id):
+            writeInt(&buf, Int32(7))
             FfiConverterString.write(id, into: &buf)
             
         
         case let .delete(id):
-            writeInt(&buf, Int32(7))
+            writeInt(&buf, Int32(8))
             FfiConverterString.write(id, into: &buf)
             
         }
@@ -30475,6 +30735,30 @@ fileprivate struct FfiConverterOptionTypeMdShortcutResult: FfiConverterRustBuffe
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeMediaInfo: FfiConverterRustBuffer {
+    typealias SwiftType = MediaInfo?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeMediaInfo.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeMediaInfo.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypePageDetail: FfiConverterRustBuffer {
     typealias SwiftType = PageDetail?
 
@@ -31900,6 +32184,31 @@ fileprivate struct FfiConverterSequenceTypeHeftOcrJob: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeHeftOcrJob.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHeftPdfFile: FfiConverterRustBuffer {
+    typealias SwiftType = [HeftPdfFile]
+
+    public static func write(_ value: [HeftPdfFile], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHeftPdfFile.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HeftPdfFile] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HeftPdfFile]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHeftPdfFile.read(from: &buf))
         }
         return seq
     }
@@ -35104,6 +35413,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_conflicts() != 39670) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_copy_file() != 18522) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_cover_image_search() != 19556) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -35192,6 +35504,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_export_json() != 54264) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_export_markdown_zip() != 10639) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_file() != 41883) {
@@ -35438,6 +35753,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_mark_home_article_read() != 55290) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_markdown_export_hefte() != 52075) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_media_info() != 39489) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_move_deck() != 43545) {
