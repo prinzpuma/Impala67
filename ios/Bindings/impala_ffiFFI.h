@@ -522,6 +522,16 @@ RustBuffer uniffi_impala_ffi_fn_method_aiassistant_analyse_graph(void*_Nonnull p
 void uniffi_impala_ffi_fn_method_aiassistant_cancel(void*_Nonnull ptr, RustCallStatus *_Nonnull out_status
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIASSISTANT_CARD_FROM_PAGE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIASSISTANT_CARD_FROM_PAGE
+RustBuffer uniffi_impala_ffi_fn_method_aiassistant_card_from_page(void*_Nonnull ptr, RustBuffer page_id, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIASSISTANT_CHECK_FEYNMAN
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIASSISTANT_CHECK_FEYNMAN
+RustBuffer uniffi_impala_ffi_fn_method_aiassistant_check_feynman(void*_Nonnull ptr, RustBuffer front, RustBuffer back, RustBuffer explanation, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIASSISTANT_COMPLETE
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_METHOD_AIASSISTANT_COMPLETE
 RustBuffer uniffi_impala_ffi_fn_method_aiassistant_complete(void*_Nonnull ptr, RustBuffer prompt, RustBuffer system, RustCallStatus *_Nonnull out_status
@@ -2739,6 +2749,11 @@ RustBuffer uniffi_impala_ffi_fn_func_overview_subject(RustCallStatus *_Nonnull o
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_PARSE_SYNC_PAIRING
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_PARSE_SYNC_PAIRING
+RustBuffer uniffi_impala_ffi_fn_func_parse_sync_pairing(RustBuffer scanned, RustCallStatus *_Nonnull out_status
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_PICK_ARTICLE_TOPIC
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_PICK_ARTICLE_TOPIC
 RustBuffer uniffi_impala_ffi_fn_func_pick_article_topic(RustBuffer topics_raw, RustBuffer history_first_topics, RustCallStatus *_Nonnull out_status
@@ -2824,6 +2839,11 @@ RustBuffer uniffi_impala_ffi_fn_func_settings_sections(RustBuffer platform, Rust
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SLASH_COMMANDS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SLASH_COMMANDS
 RustBuffer uniffi_impala_ffi_fn_func_slash_commands(RustBuffer query, RustCallStatus *_Nonnull out_status
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_PAIRING_LINK
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_PAIRING_LINK
+RustBuffer uniffi_impala_ffi_fn_func_sync_pairing_link(RustBuffer url, RustBuffer key, RustCallStatus *_Nonnull out_status
 );
 #endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_FN_FUNC_SYNC_RECONNECT_DELAY_MS
@@ -3738,6 +3758,12 @@ uint16_t uniffi_impala_ffi_checksum_func_overview_subject(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_PARSE_SYNC_PAIRING
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_PARSE_SYNC_PAIRING
+uint16_t uniffi_impala_ffi_checksum_func_parse_sync_pairing(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_PICK_ARTICLE_TOPIC
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_PICK_ARTICLE_TOPIC
 uint16_t uniffi_impala_ffi_checksum_func_pick_article_topic(void
@@ -3840,6 +3866,12 @@ uint16_t uniffi_impala_ffi_checksum_func_slash_commands(void
     
 );
 #endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_PAIRING_LINK
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_PAIRING_LINK
+uint16_t uniffi_impala_ffi_checksum_func_sync_pairing_link(void
+    
+);
+#endif
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_RECONNECT_DELAY_MS
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_FUNC_SYNC_RECONNECT_DELAY_MS
 uint16_t uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms(void
@@ -3885,6 +3917,18 @@ uint16_t uniffi_impala_ffi_checksum_method_aiassistant_analyse_graph(void
 #ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIASSISTANT_CANCEL
 #define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIASSISTANT_CANCEL
 uint16_t uniffi_impala_ffi_checksum_method_aiassistant_cancel(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIASSISTANT_CARD_FROM_PAGE
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIASSISTANT_CARD_FROM_PAGE
+uint16_t uniffi_impala_ffi_checksum_method_aiassistant_card_from_page(void
+    
+);
+#endif
+#ifndef UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIASSISTANT_CHECK_FEYNMAN
+#define UNIFFI_FFIDEF_UNIFFI_IMPALA_FFI_CHECKSUM_METHOD_AIASSISTANT_CHECK_FEYNMAN
+uint16_t uniffi_impala_ffi_checksum_method_aiassistant_check_feynman(void
     
 );
 #endif

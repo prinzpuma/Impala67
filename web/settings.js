@@ -378,8 +378,7 @@ export async function handleCfPairing() {
 	const key = cf.syncKey || byId("inpCfKey")?.value.trim();
 	if (!url || !key) return void U.toast("Bitte zuerst eine Worker-URL und einen Sync-Schlüssel eintragen.", "warn");
 
-	const payload = btoa(unescape(encodeURIComponent(JSON.stringify({ url, key }))));
-	const pairingLink = `${location.origin}${location.pathname}#cf-pair=${payload}`;
+	const pairingLink = CORE.pairingLink(location.origin + location.pathname, url, key);
 	// PERF: QR-Erzeugung/-Scanner (~25 KB) erst beim Koppeln laden, nicht bei jedem Start.
 	const { generateQrSvg } = await import("./qrcode.js");
 	const dlg = openStackDialog({

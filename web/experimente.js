@@ -9,6 +9,7 @@ import { icon, lead } from "./icons.js";
 import { BUS } from "./event-bus.js";
 import { openStackDialog } from "./ui.js";
 import * as SUI from "./settings-ui.js";
+import { CORE } from "./rust-core.js";
 
 // experimente.js — 🧪 Experimentelle KI-Lernmodi (Phase 2 aus „kommt noch“)
 // ---------------------------------------------------------------------------
@@ -55,14 +56,9 @@ export const EXP = (() => {
 	const track = (feature, data) => { try { TELE.log("expEvent", Object.assign({ feature }, data || {})); } catch (err) { /* Telemetrie ist nie kritisch */ } };
 	const trackCard = (feature, data) => { try { TELE.mark(feature); } catch (err) {} track(feature, data); };
 
-	function parseJson(raw) {
-		try {
-			const m = String(raw || "").match(/\{[\s\S]*\}/);
-			return m ? JSON.parse(m[0]) : null;
-		} catch (e) { return null; }
-	}
+	const parseJson = (raw) => CORE.aiJson(String(raw || ""));
 	async function ask(prompt, system) {
-		const out = await AI.complete(prompt, system || "Du bist ein knapper, präziser Lern-Coach. Antworte auf Deutsch.");
+		const out = await AI.complete(prompt, system || CORE.aiCoach());
 		return String(out || "").trim();
 	}
 	// Aktuelle Lernkarte — dieselbe Quelle wie render-anki.js
@@ -424,17 +420,20 @@ export const EXP = (() => {
 		const oldLabel = btn.textContent;
 		btn.textContent = "Prüfe …";
 		try {
-			const raw = await ask("Karteikarte:\nFrage: " + card.front + "\nMusterantwort: " + card.back +
-				"\n\nErklärung des Lernenden:\n" + txt.trim() +
-				'\n\nBewerte die Erklärung als Rubrik. Antworte NUR als JSON:\n{"getroffen":["Kernpunkt …"],"fehlend":["…"],"falsch":["…"],"note":3,"kommentar":"1–2 Sätze"}\nnote: 1=Nochmal, 2=Schwer, 3=Gut, 4=Einfach.');
-			const j = parseJson(raw) || {};
-			const li = (arr, ic) => (Array.isArray(arr) ? arr : []).map((x) => "<li>" + ic + " " + U.esc(String(x)) + "</li>").join("");
-			const names = { 1: "Nochmal", 2: "Schwer", 3: "Gut", 4: "Einfach" };
-			const note = names[j.note] ? Number(j.note) : 3;
-			const rubric = "<ul>" + li(j.getroffen, icon("check-circle", "i-ok")) + li(j.fehlend, icon("alert", "i-warn") + " fehlt:") + li(j.falsch, icon("x-circle", "i-bad")) + "</ul>" +
-				"<p>" + U.esc(String(j.kommentar || "")) + "</p>";
+			const { system, prompt } = CORE.feynmanPrompt(card.front, card.back, txt);
+			const v = CORE.feynmanVerdict(await ask(prompt, system));
+			if (!v) {
+				wrap.querySelector(".exp-feynout").innerHTML = '<p class="hint">Die KI-Antwort war nicht lesbar — bitte noch einmal prüfen.</p>';
+				btn.disabled = false;
+				btn.textContent = oldLabel;
+				return;
+			}
+			const li = (list, ic) => list.map((x) => "<li>" + ic + " " + U.esc(x) + "</li>").join("");
+			const note = v.grade;
+			const rubric = "<ul>" + li(v.hit, icon("check-circle", "i-ok")) + li(v.missing, icon("alert", "i-warn") + " fehlt:") + li(v.wrong, icon("x-circle", "i-bad")) + "</ul>" +
+				"<p>" + U.esc(v.comment) + "</p>";
 			trackCard("feynman", { cardId: card.id, note });
-			const verdictHtml = rubric + "<p><b>KI-Vorschlag: „" + names[note] + "“</b> — bestätige mit den Bewertungs-Buttons. Die Entscheidung bleibt bei dir.</p>";
+			const verdictHtml = rubric + "<p><b>" + U.esc(v.suggestion) + "</b></p>";
 			if (inline) {
 				// Lernmodus: Feedback wandert auf die Rückseite (enhance() rendert es
 				// über den Bewertungs-Buttons) — Karte automatisch aufdecken.
@@ -637,7 +636,8 @@ export const EXP = (() => {
 				track("wissensluecken", { pageId: pg.id || null });
 				const raw = await ask("Notiz „" + (pg.title || title) + "“:\n" + String(pg.content || "").slice(0, 8000) +
 					'\n\nFinde Fachbegriffe, die verwendet, aber NIRGENDS in der Notiz definiert oder erklärt werden. Antworte NUR als JSON: {"begriffe":[{"begriff":"…","kontext":"kurzes Zitat","vorschlag":"Ein-Satz-Erklärung"}]}');
-				const j = parseJson(raw) || {};
+				const j = parseJson(raw);
+				if (!j) return { error: "Die KI-Antwort war nicht lesbar. Bitte noch einmal versuchen." }; // sonst hieße es „keine Lücken“
 				return {
 					seite: pg.title || title,
 					unerklaerte_begriffe: j.begriffe || [],

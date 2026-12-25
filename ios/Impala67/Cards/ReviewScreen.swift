@@ -127,7 +127,7 @@ private struct StudySheet: View {
                         }
                     }
                     if model.showBack, let v = model.verdict, v.cardId == card.id {
-                        FeynmanFeedback(verdict: v)
+                        FeynmanFeedback(verdict: v.result)
                     }
                 }
                 .padding(.horizontal, geo.size.width < 560 ? Space.s6 : 44)

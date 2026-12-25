@@ -1,4 +1,5 @@
 "use strict";
+import { CORE } from "./rust-core.js";
 import { U } from "./util.js";
 import { DB } from "./db.js";
 import { S, STATE } from "./state.js";
@@ -104,7 +105,7 @@ export const PDFS = (() => {
 				'Antworte NUR als JSON: {"title":"...","parent_title":"...oder null","summary":"...","tags":["..."]}\n\n' +
 				"PDF-Auszug:\n" + text.slice(0, 14000);
 			const raw = await BUS.call("ai:complete", prompt, "Du bist ein präziser Bibliothekar. Antworte NUR mit gültigem JSON.");
-			meta = JSON.parse((raw.match(/\{[\s\S]*\}/) || ["{}"])[0]);
+			meta = CORE.aiJson(raw);
 		} catch (e) {
 			console.warn("KI-Ingest fehlgeschlagen:", e);
 		}

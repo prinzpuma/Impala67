@@ -191,7 +191,7 @@ class ReviewViewModel(
                     if (_state.value?.card?.id == card.id) reveal()
                     // `TELE.log("expEvent", …)` wie experimente.js `trackCard("feynman", …)`.
                     if (telemetry()) runCatching {
-                        store.logTelemetry("expEvent", mapOf("feature" to "feynman", "cardId" to card.id, "note" to v.note))
+                        store.logTelemetry("expEvent", mapOf("feature" to "feynman", "cardId" to card.id, "note" to v.result.grade.toInt()))
                     }
                 }
                 .onFailure { hint.value = "KI nicht erreichbar — später erneut versuchen." }

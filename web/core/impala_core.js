@@ -3562,11 +3562,44 @@ export function aiChatConfig(settings) {
 }
 
 /**
+ * Rolle für kurze Lern-Aufgaben (Systemprompt).
+ * @returns {string}
+ */
+export function aiCoach() {
+    let deferred1_0;
+    let deferred1_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        wasm.aiCoach(retptr);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred1_0 = r0;
+        deferred1_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export5(deferred1_0, deferred1_1, 1);
+    }
+}
+
+/**
  * Flache Werkzeug-Definitionen (`search`, `read_pages`, `edit_page` …), gleiche Form wie [`ai_tool_defs`].
  * @returns {any}
  */
 export function aiFlatToolDefs() {
     const ret = wasm.aiFlatToolDefs();
+    return takeObject(ret);
+}
+
+/**
+ * Erstes JSON-Objekt einer KI-Antwort, `null`, wenn keins lesbar ist.
+ * @param {string} raw
+ * @returns {any}
+ */
+export function aiJson(raw) {
+    const ptr0 = passStringToWasm0(raw, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.aiJson(ptr0, len0);
     return takeObject(ret);
 }
 
@@ -4599,6 +4632,36 @@ export function fachResolveSubject(value) {
     } finally {
         wasm.__wbindgen_add_to_stack_pointer(16);
     }
+}
+
+/**
+ * Anfrage der Feynman-Prüfung: `{ system, prompt }`.
+ * @param {string} front
+ * @param {string} back
+ * @param {string} explanation
+ * @returns {any}
+ */
+export function feynmanPrompt(front, back, explanation) {
+    const ptr0 = passStringToWasm0(front, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passStringToWasm0(back, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len1 = WASM_VECTOR_LEN;
+    const ptr2 = passStringToWasm0(explanation, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len2 = WASM_VECTOR_LEN;
+    const ret = wasm.feynmanPrompt(ptr0, len0, ptr1, len1, ptr2, len2);
+    return takeObject(ret);
+}
+
+/**
+ * Rubrik `{ hit, missing, wrong, comment, grade, suggestion }`, `null` bei unbrauchbarer Antwort.
+ * @param {string} raw
+ * @returns {any}
+ */
+export function feynmanVerdict(raw) {
+    const ptr0 = passStringToWasm0(raw, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.feynmanVerdict(ptr0, len0);
+    return takeObject(ret);
 }
 
 /**
@@ -7011,6 +7074,36 @@ export function normalizeChatSession(raw_json, now) {
 }
 
 /**
+ * Karte aus der KI-Antwort (ohne Antwort: Abruf-Karte zur Seite): `{ front, back, deck }`.
+ * @param {string} title
+ * @param {string | null} [raw]
+ * @returns {any}
+ */
+export function noteCard(title, raw) {
+    const ptr0 = passStringToWasm0(title, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    var ptr1 = isLikeNone(raw) ? 0 : passStringToWasm0(raw, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    var len1 = WASM_VECTOR_LEN;
+    const ret = wasm.noteCard(ptr0, len0, ptr1, len1);
+    return takeObject(ret);
+}
+
+/**
+ * Anfrage für eine Karte aus einer Notiz: `{ system, prompt }`.
+ * @param {string} title
+ * @param {string} content
+ * @returns {any}
+ */
+export function noteCardPrompt(title, content) {
+    const ptr0 = passStringToWasm0(title, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ptr1 = passStringToWasm0(content, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len1 = WASM_VECTOR_LEN;
+    const ret = wasm.noteCardPrompt(ptr0, len0, ptr1, len1);
+    return takeObject(ret);
+}
+
+/**
  * Seitenverlauf aus dem Log (`[{ t, title, content }]`).
  * @param {string} events
  * @param {string} id
@@ -7043,6 +7136,48 @@ export function pageHistory(events, id) {
         wasm.__wbindgen_add_to_stack_pointer(16);
         wasm.__wbindgen_export5(deferred4_0, deferred4_1, 1);
     }
+}
+
+/**
+ * Kopplungs-Link für ein weiteres Gerät; `base` ist die Adresse der App ohne `#…`.
+ * @param {string} base
+ * @param {string} url
+ * @param {string} key
+ * @returns {string}
+ */
+export function pairingLink(base, url, key) {
+    let deferred4_0;
+    let deferred4_1;
+    try {
+        const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
+        const ptr0 = passStringToWasm0(base, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passStringToWasm0(url, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passStringToWasm0(key, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+        const len2 = WASM_VECTOR_LEN;
+        wasm.pairingLink(retptr, ptr0, len0, ptr1, len1, ptr2, len2);
+        var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
+        var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
+        deferred4_0 = r0;
+        deferred4_1 = r1;
+        return getStringFromWasm0(r0, r1);
+    } finally {
+        wasm.__wbindgen_add_to_stack_pointer(16);
+        wasm.__wbindgen_export5(deferred4_0, deferred4_1, 1);
+    }
+}
+
+/**
+ * `{ url, key }` aus Kopplungs-Link, JSON oder Base64, sonst `null`.
+ * @param {string} scanned
+ * @returns {any}
+ */
+export function parsePairing(scanned) {
+    const ptr0 = passStringToWasm0(scanned, wasm.__wbindgen_export, wasm.__wbindgen_export2);
+    const len0 = WASM_VECTOR_LEN;
+    const ret = wasm.parsePairing(ptr0, len0);
+    return takeObject(ret);
 }
 
 /**
@@ -8046,7 +8181,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6617(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6622(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8084,7 +8219,7 @@ function __wbg_get_imports() {
                     const a = state0.a;
                     state0.a = 0;
                     try {
-                        return __wasm_bindgen_func_elem_6617(a, state0.b, arg0, arg1);
+                        return __wasm_bindgen_func_elem_6622(a, state0.b, arg0, arg1);
                     } finally {
                         state0.a = a;
                     }
@@ -8173,8 +8308,8 @@ function __wbg_get_imports() {
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 213, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6561);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 215, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, __wasm_bindgen_func_elem_6566);
             return addHeapObject(ret);
         },
         __wbindgen_generic_0000000000000002: function(arg0) {
@@ -8201,14 +8336,14 @@ function __wbg_get_imports() {
     };
 }
 
-function __wasm_bindgen_func_elem_6617(arg0, arg1, arg2, arg3) {
-    wasm.__wasm_bindgen_func_elem_6617(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
+function __wasm_bindgen_func_elem_6622(arg0, arg1, arg2, arg3) {
+    wasm.__wasm_bindgen_func_elem_6622(arg0, arg1, addHeapObject(arg2), addHeapObject(arg3));
 }
 
-function __wasm_bindgen_func_elem_6561(arg0, arg1, arg2) {
+function __wasm_bindgen_func_elem_6566(arg0, arg1, arg2) {
     try {
         const retptr = wasm.__wbindgen_add_to_stack_pointer(-16);
-        wasm.__wasm_bindgen_func_elem_6561(retptr, arg0, arg1, addHeapObject(arg2));
+        wasm.__wasm_bindgen_func_elem_6566(retptr, arg0, arg1, addHeapObject(arg2));
         var r0 = getDataViewMemory0().getInt32(retptr + 4 * 0, true);
         var r1 = getDataViewMemory0().getInt32(retptr + 4 * 1, true);
         if (r1) {

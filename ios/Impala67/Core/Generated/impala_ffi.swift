@@ -634,6 +634,17 @@ public protocol AiAssistantProtocol: AnyObject, Sendable {
     func cancel() 
     
     /**
+     * „＋ Karte“ in den Problemzonen: legt eine Karte zur schwierigsten Kernidee der Seite an, ohne KI eine
+     * Abruf-Karte. Liefert die Karten-ID. Blockiert (Netz).
+     */
+    func cardFromPage(pageId: String) throws  -> String
+    
+    /**
+     * Vergleicht die Erklärung des Lernenden mit der Rückseite der Karte. Blockiert (Netz).
+     */
+    func checkFeynman(front: String, back: String, explanation: String) throws  -> FeynmanResult
+    
+    /**
      * Einfache Antwort ohne Werkzeuge und ohne Chat (`AI.complete` der PWA: Wissensgraph, Notebook,
      * Karten aus Problemzonen). Blockiert (Netz): aus einem Hintergrund-Thread rufen.
      */
@@ -764,6 +775,31 @@ open func cancel()  {try! rustCall() {
     uniffi_impala_ffi_fn_method_aiassistant_cancel(self.uniffiClonePointer(),$0
     )
 }
+}
+    
+    /**
+     * „＋ Karte“ in den Problemzonen: legt eine Karte zur schwierigsten Kernidee der Seite an, ohne KI eine
+     * Abruf-Karte. Liefert die Karten-ID. Blockiert (Netz).
+     */
+open func cardFromPage(pageId: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_aiassistant_card_from_page(self.uniffiClonePointer(),
+        FfiConverterString.lower(pageId),$0
+    )
+})
+}
+    
+    /**
+     * Vergleicht die Erklärung des Lernenden mit der Rückseite der Karte. Blockiert (Netz).
+     */
+open func checkFeynman(front: String, back: String, explanation: String)throws  -> FeynmanResult  {
+    return try  FfiConverterTypeFeynmanResult_lift(try rustCallWithError(FfiConverterTypeAiFailure_lift) {
+    uniffi_impala_ffi_fn_method_aiassistant_check_feynman(self.uniffiClonePointer(),
+        FfiConverterString.lower(front),
+        FfiConverterString.lower(back),
+        FfiConverterString.lower(explanation),$0
+    )
+})
 }
     
     /**
@@ -13988,6 +14024,123 @@ public func FfiConverterTypeExpRow_lower(_ value: ExpRow) -> RustBuffer {
 }
 
 
+/**
+ * Ergebnis der Feynman-Prüfung: Rubrik und vorgeschlagene Note.
+ */
+public struct FeynmanResult {
+    public var hit: [String]
+    public var missing: [String]
+    public var wrong: [String]
+    public var comment: String
+    /**
+     * 1 = „Nochmal“ … 4 = „Einfach“.
+     */
+    public var grade: UInt8
+    /**
+     * Schlusssatz mit der vorgeschlagenen Note.
+     */
+    public var suggestion: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(hit: [String], missing: [String], wrong: [String], comment: String, 
+        /**
+         * 1 = „Nochmal“ … 4 = „Einfach“.
+         */grade: UInt8, 
+        /**
+         * Schlusssatz mit der vorgeschlagenen Note.
+         */suggestion: String) {
+        self.hit = hit
+        self.missing = missing
+        self.wrong = wrong
+        self.comment = comment
+        self.grade = grade
+        self.suggestion = suggestion
+    }
+}
+
+#if compiler(>=6)
+extension FeynmanResult: Sendable {}
+#endif
+
+
+extension FeynmanResult: Equatable, Hashable {
+    public static func ==(lhs: FeynmanResult, rhs: FeynmanResult) -> Bool {
+        if lhs.hit != rhs.hit {
+            return false
+        }
+        if lhs.missing != rhs.missing {
+            return false
+        }
+        if lhs.wrong != rhs.wrong {
+            return false
+        }
+        if lhs.comment != rhs.comment {
+            return false
+        }
+        if lhs.grade != rhs.grade {
+            return false
+        }
+        if lhs.suggestion != rhs.suggestion {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(hit)
+        hasher.combine(missing)
+        hasher.combine(wrong)
+        hasher.combine(comment)
+        hasher.combine(grade)
+        hasher.combine(suggestion)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFeynmanResult: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FeynmanResult {
+        return
+            try FeynmanResult(
+                hit: FfiConverterSequenceString.read(from: &buf), 
+                missing: FfiConverterSequenceString.read(from: &buf), 
+                wrong: FfiConverterSequenceString.read(from: &buf), 
+                comment: FfiConverterString.read(from: &buf), 
+                grade: FfiConverterUInt8.read(from: &buf), 
+                suggestion: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FeynmanResult, into buf: inout [UInt8]) {
+        FfiConverterSequenceString.write(value.hit, into: &buf)
+        FfiConverterSequenceString.write(value.missing, into: &buf)
+        FfiConverterSequenceString.write(value.wrong, into: &buf)
+        FfiConverterString.write(value.comment, into: &buf)
+        FfiConverterUInt8.write(value.grade, into: &buf)
+        FfiConverterString.write(value.suggestion, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFeynmanResult_lift(_ buf: RustBuffer) throws -> FeynmanResult {
+    return try FfiConverterTypeFeynmanResult.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFeynmanResult_lower(_ value: FeynmanResult) -> RustBuffer {
+    return FfiConverterTypeFeynmanResult.lower(value)
+}
+
+
 public struct FileData {
     public var bytes: Data
     /**
@@ -23697,6 +23850,79 @@ public func FfiConverterTypeSubjects_lower(_ value: Subjects) -> RustBuffer {
 }
 
 
+/**
+ * Verbindungsdaten aus einem Kopplungs-Link oder QR-Code.
+ */
+public struct SyncPairing {
+    public var url: String
+    public var key: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(url: String, key: String) {
+        self.url = url
+        self.key = key
+    }
+}
+
+#if compiler(>=6)
+extension SyncPairing: Sendable {}
+#endif
+
+
+extension SyncPairing: Equatable, Hashable {
+    public static func ==(lhs: SyncPairing, rhs: SyncPairing) -> Bool {
+        if lhs.url != rhs.url {
+            return false
+        }
+        if lhs.key != rhs.key {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(url)
+        hasher.combine(key)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSyncPairing: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SyncPairing {
+        return
+            try SyncPairing(
+                url: FfiConverterString.read(from: &buf), 
+                key: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SyncPairing, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.url, into: &buf)
+        FfiConverterString.write(value.key, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncPairing_lift(_ buf: RustBuffer) throws -> SyncPairing {
+    return try FfiConverterTypeSyncPairing.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncPairing_lower(_ value: SyncPairing) -> RustBuffer {
+    return FfiConverterTypeSyncPairing.lower(value)
+}
+
+
 public struct SyncReport {
     /**
      * Abgerufene Fremd-Events.
@@ -29938,6 +30164,30 @@ fileprivate struct FfiConverterOptionTypeSubjectRow: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeSyncPairing: FfiConverterRustBuffer {
+    typealias SwiftType = SyncPairing?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeSyncPairing.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeSyncPairing.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeAiStatusAction: FfiConverterRustBuffer {
     typealias SwiftType = AiStatusAction?
 
@@ -33461,6 +33711,16 @@ public func overviewSubject() -> String  {
 })
 }
 /**
+ * Liest Kopplungs-Link, rohes JSON oder nur die Base64-Daten; `None`, wenn URL oder Schlüssel fehlen.
+ */
+public func parseSyncPairing(scanned: String) -> SyncPairing?  {
+    return try!  FfiConverterOptionTypeSyncPairing.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_parse_sync_pairing(
+        FfiConverterString.lower(scanned),$0
+    )
+})
+}
+/**
  * Eigenes Thema für den Tagesartikel wählen.
  */
 public func pickArticleTopic(topicsRaw: String, historyFirstTopics: [String]) -> String?  {
@@ -33638,6 +33898,17 @@ public func slashCommands(query: String) -> [SlashCommand]  {
     return try!  FfiConverterSequenceTypeSlashCommand.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_slash_commands(
         FfiConverterString.lower(query),$0
+    )
+})
+}
+/**
+ * Kopplungs-Link (auf die veröffentlichte PWA) für ein weiteres Gerät.
+ */
+public func syncPairingLink(url: String, key: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_sync_pairing_link(
+        FfiConverterString.lower(url),
+        FfiConverterString.lower(key),$0
     )
 })
 }
@@ -34012,6 +34283,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_overview_subject() != 28504) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_parse_sync_pairing() != 48315) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_pick_article_topic() != 28913) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -34063,6 +34337,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_slash_commands() != 12554) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_sync_pairing_link() != 3670) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms() != 27487) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -34085,6 +34362,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_aiassistant_cancel() != 4076) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_aiassistant_card_from_page() != 50527) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_aiassistant_check_feynman() != 32154) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_aiassistant_complete() != 21233) {

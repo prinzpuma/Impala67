@@ -116,7 +116,7 @@ fun ReviewScreen(store: ImpalaStore, deck: String?, onExit: () -> Unit, modifier
                 if (feynman && !s.showBack) {
                     FeynmanInput(explanation, { LearningInput.typed(); vm.explanation.value = it }, checking, vm::check, vm::reveal)
                 }
-                if (s.showBack) verdict?.takeIf { it.cardId == card.id }?.let { FeynmanFeedback(it) }
+                if (s.showBack) verdict?.takeIf { it.cardId == card.id }?.let { FeynmanFeedback(it.result) }
             }
             Box(
                 Modifier.padding(horizontal = Space.s4).padding(bottom = Space.s3).widthIn(max = 760.dp).fillMaxWidth()

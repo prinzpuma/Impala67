@@ -35,6 +35,7 @@ use crate::{CoreError, ImpalaCore, Inner, Shared, guard};
 mod ablauf;
 mod abbruch;
 mod assistant;
+mod lernen;
 mod models;
 mod types;
 pub(crate) use assistant::AiAssistant;

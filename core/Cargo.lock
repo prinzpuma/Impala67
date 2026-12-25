@@ -893,6 +893,7 @@ name = "impala-ai"
 version = "0.1.0"
 dependencies = [
  "impala-net",
+ "impala-shared",
  "regex",
  "serde",
  "serde_json",
@@ -1101,6 +1102,7 @@ dependencies = [
 name = "impala-sync"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "impala-crypto",
  "impala-net",
  "impala-sort",
@@ -1136,6 +1138,7 @@ dependencies = [
  "impala-net",
  "impala-scan",
  "impala-search",
+ "impala-shared",
  "impala-sort",
  "impala-srs",
  "impala-storage",

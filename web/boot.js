@@ -1,5 +1,6 @@
 "use strict";
 
+import { CORE } from "./rust-core.js";
 import { S, STATE } from "./state.js";
 import { U } from "./util.js";
 import { DB } from "./db.js";
@@ -221,8 +222,12 @@ export async function initApp() {
 		if (!hash || !hash.startsWith("#cf-pair=")) return false;
 		const clearHash = () => history.replaceState?.(history.state, "", location.pathname + location.search);
 		try {
-			const decoded = JSON.parse(decodeURIComponent(escape(atob(hash.slice(9)))));
-			if (!decoded.url || !decoded.key) return false;
+			const decoded = CORE.parsePairing(hash);
+			if (!decoded) {
+				clearHash();
+				U.toast("Der Kopplungs-Link ist unvollständig. Kopiere ihn auf dem anderen Gerät noch einmal.", "warn");
+				return false;
+			}
 			const cf = CLOUDFLARE_SYNC.status();
 			if (cf.url === decoded.url && cf.syncKey === decoded.key) { clearHash(); return true; }
 			let host = String(decoded.url);

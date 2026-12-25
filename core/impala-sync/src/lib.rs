@@ -6,6 +6,7 @@
 //! - [`wire`]: Wire-Events (ohne lokale Metadaten, Echo-Unterdrückung je Transport), Envelopes.
 //! - [`packet`]: Chunking nach UTF-8-Bytes, Paket-IDs, Verschlüsselung, Upload-Körper.
 //! - [`api`]: Anfragen an den Worker und Auswertung seiner Antworten.
+//! - [`pairing`]: Kopplungs-Link für weitere Geräte.
 //! - [`client`]: ein ganzer Sync-Durchgang über [`impala_net::HttpClient`] und [`SyncStore`].
 
 pub mod api;
@@ -17,6 +18,7 @@ pub mod event;
 pub mod files;
 mod js;
 pub mod packet;
+pub mod pairing;
 pub mod schedule;
 pub mod wire;
 
@@ -33,6 +35,7 @@ pub use js::{JsonValue, compact_values};
 pub use packet::{
     ChunkLimits, OutgoingPacket, WireEvent, build_packets, chunk_cloud_events, open_packets, upload_bodies,
 };
+pub use pairing::{PWA_URL, Pairing, pairing_link, parse_pairing};
 pub use schedule::{reconnect_delay_ms, retry_delay_ms, should_compact_cloud};
 pub use wire::{
     CLOUD_SYNC_PROTOCOL, CLOUD_SYNC_PROTOCOL_HEADER, Transport, heft_baseline_event, heft_baseline_ops,

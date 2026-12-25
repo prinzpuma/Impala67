@@ -27,9 +27,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import org.impala67.app.R
-import org.impala67.app.ai.aiComplete
-import org.impala67.app.ai.jsonIn
 import org.impala67.app.ai.rememberDictation
+import org.impala67.app.ai.withAssistant
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.settings.DevicePrefs
 import org.impala67.app.ui.components.TintButton
@@ -38,37 +37,15 @@ import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
-import org.json.JSONArray
-import org.json.JSONObject
 import uniffi.impala_ffi.CardInfo
+import uniffi.impala_ffi.FeynmanResult
 
-/** Ergebnis der KI-Prüfung (experimente.js `checkFeynman`): Rubrik und vorgeschlagene Note 1–4. */
-data class FeynmanVerdict(
-    val cardId: String,
-    val hit: List<String>,
-    val missing: List<String>,
-    val wrong: List<String>,
-    val comment: String,
-    val note: Int,
-)
+/** Ergebnis der KI-Prüfung zur Karte [cardId]. */
+data class FeynmanVerdict(val cardId: String, val result: FeynmanResult)
 
-private val GRADE_NAMES = mapOf(1 to "Nochmal", 2 to "Schwer", 3 to "Gut", 4 to "Einfach")
-
-/** Erklärung gegen die Rückseite prüfen lassen (gleicher Prompt wie die PWA). Wirft bei KI-Fehlern. */
-suspend fun checkFeynman(store: ImpalaStore, prefs: DevicePrefs, card: CardInfo, explanation: String): FeynmanVerdict {
-    val raw = aiComplete(
-        store, prefs,
-        "Karteikarte:\nFrage: ${card.front}\nMusterantwort: ${card.back}\n\nErklärung des Lernenden:\n${explanation.trim()}" +
-            "\n\nBewerte die Erklärung als Rubrik. Antworte NUR als JSON:\n" +
-            """{"getroffen":["Kernpunkt …"],"fehlend":["…"],"falsch":["…"],"note":3,"kommentar":"1–2 Sätze"}""" +
-            "\nnote: 1=Nochmal, 2=Schwer, 3=Gut, 4=Einfach.",
-        "Du bist ein knapper, präziser Lern-Coach. Antworte auf Deutsch.",
-    )
-    val j = runCatching { JSONObject(jsonIn(raw) ?: "{}") }.getOrDefault(JSONObject())
-    fun list(key: String) = (j.optJSONArray(key) ?: JSONArray()).let { a -> List(a.length()) { a.optString(it) }.filter { it.isNotBlank() } }
-    val note = j.optInt("note", 3).takeIf { it in 1..4 } ?: 3
-    return FeynmanVerdict(card.id, list("getroffen"), list("fehlend"), list("falsch"), j.optString("kommentar"), note)
-}
+/** Erklärung gegen die Rückseite prüfen lassen (Anfrage und Auswertung im Kern). Wirft bei KI-Fehlern. */
+suspend fun checkFeynman(store: ImpalaStore, prefs: DevicePrefs, card: CardInfo, explanation: String): FeynmanVerdict =
+    FeynmanVerdict(card.id, withAssistant(store, prefs) { it.checkFeynman(card.front, card.back, explanation) })
 
 /**
  * Erklär-Feld im Feynman-Lernmodus (render-anki.js `.feyn-inline`): tippen oder diktieren, Strg+Enter
@@ -104,7 +81,7 @@ fun FeynmanInput(text: String, onText: (String) -> Unit, checking: Boolean, onCh
 
 /** Rubrik der KI über den Bewertungs-Buttons (experimente.js `verdictHtml`). */
 @Composable
-fun FeynmanFeedback(v: FeynmanVerdict) {
+fun FeynmanFeedback(v: FeynmanResult) {
     val c = Impala.colors
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(Radius.md)).background(c.surfaceSubtle).padding(Space.s3),
@@ -115,7 +92,7 @@ fun FeynmanFeedback(v: FeynmanVerdict) {
         v.wrong.forEach { Text("✗ $it", color = c.danger, fontSize = TextSize.sm) }
         if (v.comment.isNotBlank()) Text(v.comment, color = c.text, fontSize = TextSize.sm)
         Text(
-            "KI-Vorschlag: „${GRADE_NAMES[v.note]}“ — bestätige mit den Bewertungs-Buttons. Die Entscheidung bleibt bei dir.",
+            v.suggestion,
             color = c.text, fontSize = TextSize.sm, fontWeight = FontWeight.SemiBold,
         )
     }

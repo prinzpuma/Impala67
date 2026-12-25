@@ -7,6 +7,7 @@ import { AI } from "./ai.js";
 import { TELE } from "./telemetrie.js";
 import { ankiSec } from "./anki-stats.js";
 import { lead } from "./icons.js";
+import { CORE } from "./rust-core.js";
 
 // lernmuster.js — 📈 Lern-Analyse
 // Wertet die gesammelte Telemetrie über den Rust-Kern (core/impala-model/src/analysis.rs) aus
@@ -83,18 +84,14 @@ export const ANALYSE = (() => {
 	async function cardFromPage(pageId) {
 		const pg = S.pages[pageId];
 		if (!pg) return;
-		let front = "Erkläre die Kernaussagen von „" + pg.title + "“ aus dem Gedächtnis.";
-		let back = "Selbst prüfen: Seite öffnen und mit der eigenen Erklärung vergleichen.";
+		let raw;
 		try {
-			const raw = await AI.complete(
-				'Erstelle aus dieser Notiz GENAU EINE Karteikarte zur schwierigsten Kernidee. Antworte NUR als JSON {"front":"…","back":"…"}.\n\n' +
-				pg.title + "\n\n" + String(pg.content || "").slice(0, 6000),
-				"Du bist ein präziser Karteikarten-Autor. Antworte NUR mit gültigem JSON.");
-			const j = JSON.parse((raw.match(/\{[\s\S]*\}/) || ["{}"])[0]);
-			if (j.front && j.back) { front = j.front; back = j.back; }
-		} catch (err) { PERF_PROFILER.error("analyse-card-ai-error", err); /* Fallback-Karte reicht */ }
-		await STATE.dispatch("cardCreate", { id: U.uid(), front, back, pageId, deck: "Problemzonen" });
-		U.toast("Karte in „Problemzonen“ angelegt.", "success");
+			const { system, prompt } = CORE.noteCardPrompt(pg.title, String(pg.content || ""));
+			raw = await AI.complete(prompt, system);
+		} catch (err) { PERF_PROFILER.error("analyse-card-ai-error", err); /* Der Kern macht eine Abruf-Karte daraus */ }
+		const { front, back, deck } = CORE.noteCard(pg.title, raw);
+		await STATE.dispatch("cardCreate", { id: U.uid(), front, back, pageId, deck });
+		U.toast("Karte in „" + deck + "“ angelegt.", "success");
 	}
 
 	// ---------- 4) Ehrlichkeits-Hinweis + 5) Pausen-Hinweis ----------

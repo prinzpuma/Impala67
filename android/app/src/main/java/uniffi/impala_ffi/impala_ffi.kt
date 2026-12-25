@@ -1866,6 +1866,14 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2081,6 +2089,8 @@ fun uniffi_impala_ffi_checksum_func_merge_texts(
 ): Short
 fun uniffi_impala_ffi_checksum_func_overview_subject(
 ): Short
+fun uniffi_impala_ffi_checksum_func_parse_sync_pairing(
+): Short
 fun uniffi_impala_ffi_checksum_func_pick_article_topic(
 ): Short
 fun uniffi_impala_ffi_checksum_func_picker_icons(
@@ -2115,6 +2125,8 @@ fun uniffi_impala_ffi_checksum_func_settings_sections(
 ): Short
 fun uniffi_impala_ffi_checksum_func_slash_commands(
 ): Short
+fun uniffi_impala_ffi_checksum_func_sync_pairing_link(
+): Short
 fun uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms(
 ): Short
 fun uniffi_impala_ffi_checksum_func_sync_retry_delay_ms(
@@ -2130,6 +2142,10 @@ fun uniffi_impala_ffi_checksum_func_ws_ping_message(
 fun uniffi_impala_ffi_checksum_method_aiassistant_analyse_graph(
 ): Short
 fun uniffi_impala_ffi_checksum_method_aiassistant_cancel(
+): Short
+fun uniffi_impala_ffi_checksum_method_aiassistant_card_from_page(
+): Short
+fun uniffi_impala_ffi_checksum_method_aiassistant_check_feynman(
 ): Short
 fun uniffi_impala_ffi_checksum_method_aiassistant_complete(
 ): Short
@@ -2796,6 +2812,10 @@ fun uniffi_impala_ffi_fn_method_aiassistant_analyse_graph(`ptr`: Pointer,`listen
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_aiassistant_cancel(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
+fun uniffi_impala_ffi_fn_method_aiassistant_card_from_page(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_aiassistant_check_feynman(`ptr`: Pointer,`front`: RustBuffer.ByValue,`back`: RustBuffer.ByValue,`explanation`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_aiassistant_complete(`ptr`: Pointer,`prompt`: RustBuffer.ByValue,`system`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_aiassistant_forget_chat_state(`ptr`: Pointer,`chatId`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3678,6 +3698,8 @@ fun uniffi_impala_ffi_fn_func_merge_texts(`base`: RustBuffer.ByValue,`mine`: Rus
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_overview_subject(uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_parse_sync_pairing(`scanned`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_pick_article_topic(`topicsRaw`: RustBuffer.ByValue,`historyFirstTopics`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_picker_icons(uniffi_out_err: UniffiRustCallStatus, 
@@ -3711,6 +3733,8 @@ fun uniffi_impala_ffi_fn_func_settings_items(`platform`: RustBuffer.ByValue,unif
 fun uniffi_impala_ffi_fn_func_settings_sections(`platform`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_slash_commands(`query`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_sync_pairing_link(`url`: RustBuffer.ByValue,`key`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_sync_reconnect_delay_ms(`attempt`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
@@ -4150,6 +4174,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_overview_subject() != 28504.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_parse_sync_pairing() != 48315.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_pick_article_topic() != 28913.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4201,6 +4228,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_slash_commands() != 12554.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_sync_pairing_link() != 3670.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms() != 27487.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4223,6 +4253,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_aiassistant_cancel() != 4076.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_aiassistant_card_from_page() != 50527.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_aiassistant_check_feynman() != 32154.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_aiassistant_complete() != 21233.toShort()) {
@@ -5692,6 +5728,17 @@ public interface AiAssistantInterface {
     fun `cancel`()
     
     /**
+     * „＋ Karte“ in den Problemzonen: legt eine Karte zur schwierigsten Kernidee der Seite an, ohne KI eine
+     * Abruf-Karte. Liefert die Karten-ID. Blockiert (Netz).
+     */
+    fun `cardFromPage`(`pageId`: kotlin.String): kotlin.String
+    
+    /**
+     * Vergleicht die Erklärung des Lernenden mit der Rückseite der Karte. Blockiert (Netz).
+     */
+    fun `checkFeynman`(`front`: kotlin.String, `back`: kotlin.String, `explanation`: kotlin.String): FeynmanResult
+    
+    /**
      * Einfache Antwort ohne Werkzeuge und ohne Chat (`AI.complete` der PWA: Wissensgraph, Notebook,
      * Karten aus Problemzonen). Blockiert (Netz): aus einem Hintergrund-Thread rufen.
      */
@@ -5860,6 +5907,39 @@ open class AiAssistant: Disposable, AutoCloseable, AiAssistantInterface
 }
     }
     
+    
+
+    
+    /**
+     * „＋ Karte“ in den Problemzonen: legt eine Karte zur schwierigsten Kernidee der Seite an, ohne KI eine
+     * Abruf-Karte. Liefert die Karten-ID. Blockiert (Netz).
+     */
+    @Throws(CoreException::class)override fun `cardFromPage`(`pageId`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    callWithPointer {
+    uniffiRustCallWithError(CoreException) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_aiassistant_card_from_page(
+        it, FfiConverterString.lower(`pageId`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Vergleicht die Erklärung des Lernenden mit der Rückseite der Karte. Blockiert (Netz).
+     */
+    @Throws(AiFailure::class)override fun `checkFeynman`(`front`: kotlin.String, `back`: kotlin.String, `explanation`: kotlin.String): FeynmanResult {
+            return FfiConverterTypeFeynmanResult.lift(
+    callWithPointer {
+    uniffiRustCallWithError(AiFailure) { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_aiassistant_check_feynman(
+        it, FfiConverterString.lower(`front`),FfiConverterString.lower(`back`),FfiConverterString.lower(`explanation`),_status)
+}
+    }
+    )
+    }
     
 
     
@@ -18943,6 +19023,63 @@ public object FfiConverterTypeExpRow: FfiConverterRustBuffer<ExpRow> {
 
 
 
+/**
+ * Ergebnis der Feynman-Prüfung: Rubrik und vorgeschlagene Note.
+ */
+data class FeynmanResult (
+    var `hit`: List<kotlin.String>, 
+    var `missing`: List<kotlin.String>, 
+    var `wrong`: List<kotlin.String>, 
+    var `comment`: kotlin.String, 
+    /**
+     * 1 = „Nochmal“ … 4 = „Einfach“.
+     */
+    var `grade`: kotlin.UByte, 
+    /**
+     * Schlusssatz mit der vorgeschlagenen Note.
+     */
+    var `suggestion`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeFeynmanResult: FfiConverterRustBuffer<FeynmanResult> {
+    override fun read(buf: ByteBuffer): FeynmanResult {
+        return FeynmanResult(
+            FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: FeynmanResult) = (
+            FfiConverterSequenceString.allocationSize(value.`hit`) +
+            FfiConverterSequenceString.allocationSize(value.`missing`) +
+            FfiConverterSequenceString.allocationSize(value.`wrong`) +
+            FfiConverterString.allocationSize(value.`comment`) +
+            FfiConverterUByte.allocationSize(value.`grade`) +
+            FfiConverterString.allocationSize(value.`suggestion`)
+    )
+
+    override fun write(value: FeynmanResult, buf: ByteBuffer) {
+            FfiConverterSequenceString.write(value.`hit`, buf)
+            FfiConverterSequenceString.write(value.`missing`, buf)
+            FfiConverterSequenceString.write(value.`wrong`, buf)
+            FfiConverterString.write(value.`comment`, buf)
+            FfiConverterUByte.write(value.`grade`, buf)
+            FfiConverterString.write(value.`suggestion`, buf)
+    }
+}
+
+
+
 data class FileData (
     var `bytes`: kotlin.ByteArray, 
     /**
@@ -23571,6 +23708,41 @@ public object FfiConverterTypeSubjects: FfiConverterRustBuffer<Subjects> {
             FfiConverterSequenceTypeSubjectRow.write(value.`rows`, buf)
             FfiConverterOptionalTypeSubjectRow.write(value.`worst`, buf)
             FfiConverterString.write(value.`text`, buf)
+    }
+}
+
+
+
+/**
+ * Verbindungsdaten aus einem Kopplungs-Link oder QR-Code.
+ */
+data class SyncPairing (
+    var `url`: kotlin.String, 
+    var `key`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeSyncPairing: FfiConverterRustBuffer<SyncPairing> {
+    override fun read(buf: ByteBuffer): SyncPairing {
+        return SyncPairing(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: SyncPairing) = (
+            FfiConverterString.allocationSize(value.`url`) +
+            FfiConverterString.allocationSize(value.`key`)
+    )
+
+    override fun write(value: SyncPairing, buf: ByteBuffer) {
+            FfiConverterString.write(value.`url`, buf)
+            FfiConverterString.write(value.`key`, buf)
     }
 }
 
@@ -29299,6 +29471,38 @@ public object FfiConverterOptionalTypeSubjectRow: FfiConverterRustBuffer<Subject
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeSyncPairing: FfiConverterRustBuffer<SyncPairing?> {
+    override fun read(buf: ByteBuffer): SyncPairing? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeSyncPairing.read(buf)
+    }
+
+    override fun allocationSize(value: SyncPairing?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeSyncPairing.allocationSize(value)
+        }
+    }
+
+    override fun write(value: SyncPairing?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeSyncPairing.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeAiStatusAction: FfiConverterRustBuffer<AiStatusAction?> {
     override fun read(buf: ByteBuffer): AiStatusAction? {
         if (buf.get().toInt() == 0) {
@@ -33299,6 +33503,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     
 
         /**
+         * Liest Kopplungs-Link, rohes JSON oder nur die Base64-Daten; `None`, wenn URL oder Schlüssel fehlen.
+         */ fun `parseSyncPairing`(`scanned`: kotlin.String): SyncPairing? {
+            return FfiConverterOptionalTypeSyncPairing.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_parse_sync_pairing(
+        FfiConverterString.lower(`scanned`),_status)
+}
+    )
+    }
+    
+
+        /**
          * Eigenes Thema für den Tagesartikel wählen.
          */ fun `pickArticleTopic`(`topicsRaw`: kotlin.String, `historyFirstTopics`: List<kotlin.String>): kotlin.String? {
             return FfiConverterOptionalString.lift(
@@ -33491,6 +33707,18 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_slash_commands(
         FfiConverterString.lower(`query`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Kopplungs-Link (auf die veröffentlichte PWA) für ein weiteres Gerät.
+         */ fun `syncPairingLink`(`url`: kotlin.String, `key`: kotlin.String): kotlin.String {
+            return FfiConverterString.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_sync_pairing_link(
+        FfiConverterString.lower(`url`),FfiConverterString.lower(`key`),_status)
 }
     )
     }

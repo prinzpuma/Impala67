@@ -15,6 +15,7 @@ mod heft;
 mod icon;
 mod js;
 mod learning_time;
+mod lernen;
 mod lehrer;
 mod markdown;
 mod model;
