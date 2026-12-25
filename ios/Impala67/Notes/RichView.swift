@@ -219,6 +219,8 @@ private func richHTML(_ kind: RichKind, _ source: String, dark: Bool) -> String 
       done();
     }
     new ResizeObserver(done).observe(document.body);
+    // KaTeX-Schriften kommen oft nach dem ersten Messen und machen die Formel breiter, ohne dass body wächst.
+    document.fonts.addEventListener("loadingdone", done);
     window.addEventListener("load", function () {
     \(render)
     });
