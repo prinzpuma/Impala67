@@ -52,6 +52,7 @@ private struct NoteBody: View {
     @Environment(ShellModel.self) private var shell
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || AppMotion.isReduced }
+    @State private var scroll = NoteScroll()
     @State private var linkURL = ""
     @State private var photos: [PhotosPickerItem] = []
     @State private var showIconPicker = false
@@ -98,7 +99,7 @@ private struct NoteBody: View {
                 BacklinksChip(pageId: model.pageId)
                 // Datenbank-Seite: Unterseiten als Karten vor den Blöcken (render.js `dbViewHtml`).
                 if isDbPage { DatabaseView(pageId: model.pageId) }
-                NoteBlockList(model: model)
+                NoteBlockList(model: model, scroll: scroll)
                     .riseIn(1)
                 ChildPagesList(pageId: model.pageId, blocks: model.blocks)
                 RelatedPagesRow(pageId: model.pageId)
@@ -114,6 +115,7 @@ private struct NoteBody: View {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
+        .tracked(by: scroll)
         .task(id: "\(model.pageId):\(store.pageMetaRevision)") {
             let (core, id) = (store.core, model.pageId)
             let (db, summary) = await Task.detached(priority: .userInitiated) {
@@ -125,15 +127,12 @@ private struct NoteBody: View {
                 withAnimation(.snappy) { cover = (s.cover, s.coverImg) }
             }
         }
-        // Bilder aus anderen Apps hineinziehen: hinter den aktiven Block bzw. ans Ende.
-        .onDrop(of: [.image], isTargeted: nil) { providers in
+        // Dateien aus anderen Apps neben den Blöcken abgelegt: hinter den aktiven Block bzw. ans Ende. Auf den
+        // Blöcken selbst nimmt `NoteBlockList` sie an der Stelle unter dem Finger.
+        .onDrop(of: [.item], delegate: FileDropDelegate { providers in
             let after = model.activeId
-            Task {
-                let images = await Self.loadImages(providers)
-                await model.insertImages(images, after: after)
-            }
-            return true
-        }
+            Task { await model.insertFiles(DroppedFile.load(providers), after: after) }
+        })
         .background(Impala.panel)
         .safeAreaInset(edge: .bottom) {
             if model.isPicking {
@@ -241,24 +240,6 @@ private struct NoteBody: View {
             model.showToast("Datei konnte nicht gelesen werden.", style: .error)
             return
         }
-    }
-
-    /// Gezogene Bilder lesen: PNG und JPEG unverändert, alles andere (HEIC …) als JPEG.
-    private static func loadImages(_ providers: [NSItemProvider]) async -> [(data: Data, mime: String)] {
-        var out: [(data: Data, mime: String)] = []
-        for p in providers {
-            let png = p.hasItemConformingToTypeIdentifier(UTType.png.identifier)
-            let jpeg = p.hasItemConformingToTypeIdentifier(UTType.jpeg.identifier)
-            let type = png ? UTType.png : jpeg ? UTType.jpeg : UTType.image
-            let data: Data? = await withCheckedContinuation { c in
-                _ = p.loadDataRepresentation(forTypeIdentifier: type.identifier) { d, _ in c.resume(returning: d) }
-            }
-            guard let data else { continue }
-            if png { out.append((data, "image/png")) }
-            else if jpeg { out.append((data, "image/jpeg")) }
-            else if let j = UIImage(data: data)?.jpegData(compressionQuality: 0.85) { out.append((j, "image/jpeg")) }
-        }
-        return out
     }
 
     private func importPhotos(_ items: [PhotosPickerItem]) async {

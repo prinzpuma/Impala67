@@ -457,17 +457,9 @@ extension NoteModel {
         if activeId == id { activate(id, at: caret) }
     }
 
-    /// Block vor die Stelle `target` seiner Liste setzen (0…count; Ziehen mit dem Griff).
-    func move(_ id: String, to target: Int) {
-        guard let (sib, i) = place(id) else { return }
-        let t = min(max(target, 0), sib.count)
-        guard t != i, t != i + 1 else { return }
-        mutateSiblings(of: id) { list in
-            var l = list
-            let b = l.remove(at: i)
-            l.insert(b, at: t > i ? t - 1 : t)
-            return l
-        }
+    /// Block vor seinen Nachbarn `before` setzen, ohne ihn ans Ende (Ziehen mit dem Griff).
+    func move(_ id: String, before: String?) {
+        run(.place(id: id, before: before), on: id, moveFocus: false)
         if activeId == id { activate(id, at: caret) }
     }
 
@@ -526,7 +518,10 @@ extension NoteModel {
             : .file(src: fileId, name: name)
         let nb = MdBlock.make(kind)
         let after = mediaAfter
+        let first = mediaFirst
+        mediaFirst = false
         mutate(structural: true) { all in
+            if first { return [nb] + all }
             guard let after, all.deep(after) != nil else { return all + [nb] }
             return all.withSiblings(of: after) { list in
                 guard let i = list.firstIndex(where: { $0.id == after }) else { return list + [nb] }
@@ -546,18 +541,30 @@ extension NoteModel {
         endEditing()
     }
 
-    /// Bilder aus der Zwischenablage oder per Drag & Drop hinter `after` einfügen (ohne: am Ende), als
-    /// PNG bzw. JPEG wie beim Foto-Import. Ein leerer Absatz an der Stelle wird durch das Bild ersetzt.
+    /// Bilder aus der Zwischenablage hinter `id` einfügen, als PNG bzw. JPEG wie beim Foto-Import.
     func insertImages(_ images: [(data: Data, mime: String)], after id: String?) async {
-        mediaAfter = id ?? blocks.last?.id
-        var n = 0
-        for (i, im) in images.enumerated() {
+        await insertFiles(images.enumerated().map { i, im in
             let ext = im.mime == "image/png" ? "png" : "jpg"
-            if await addMedia(im.data, mime: im.mime, name: images.count > 1 ? "Bild \(i + 1).\(ext)" : "Bild.\(ext)") { n += 1 }
+            return DroppedFile(data: im.data, mime: im.mime, name: images.count > 1 ? "Bild \(i + 1).\(ext)" : "Bild.\(ext)")
+        }, after: id)
+    }
+
+    /// Dateien hinter `id` einfügen (ohne: am Ende, mit `first`: am Anfang der Seite). Ein leerer Absatz an der
+    /// Stelle wird durch die erste Datei ersetzt.
+    func insertFiles(_ files: [DroppedFile], after id: String?, first: Bool = false) async {
+        mediaAfter = id ?? blocks.last?.id
+        mediaFirst = first
+        var n = 0
+        for f in files {
+            if await addMedia(f.data, mime: f.mime, name: f.name) { n += 1 }
         }
         mediaAfter = nil
+        mediaFirst = false
         if let a = activeId, blocks.deep(a) == nil { endEditing() }
-        if n > 0 { showToast(n == 1 ? "Bild eingefügt" : "\(n) Bilder eingefügt", style: .success) } else { showToast("Bild konnte nicht eingefügt werden.", style: .error) }
+        let images = !files.isEmpty && files.allSatisfy { $0.mime.hasPrefix("image/") }
+        if n == 0 { showToast(images ? "Bild konnte nicht eingefügt werden." : "Datei konnte nicht gelesen werden.", style: .error) }
+        else if images { showToast(n == 1 ? "Bild eingefügt" : "\(n) Bilder eingefügt", style: .success) }
+        else { showToast(n == 1 ? "Datei eingefügt" : "\(n) Dateien eingefügt", style: .success) }
     }
 
     /// Slash „Heft“: neues Heft als Unterseite anlegen und dahinter einbetten.

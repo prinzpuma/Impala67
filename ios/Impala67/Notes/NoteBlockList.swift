@@ -1,21 +1,34 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 /// Bildschirm-Rahmen der Blöcke (Zeilen-Positionen fürs Ziehen; ändert keine Ansicht).
 private final class BlockFrames {
     var rects: [String: CGRect] = [:]
 }
 
-/// Blöcke einer Notiz untereinander, mit Griff zum Verschieben und Mehrfachauswahl.
+/// Blöcke einer Notiz untereinander, mit Griff zum Verschieben, Ablegen von Dateien und Mehrfachauswahl.
+// funktion: editor.bloecke-ziehen
 struct NoteBlockList: View {
     let model: NoteModel
+    let scroll: NoteScroll
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
     private var reduceMotion: Bool { systemReduceMotion || AppMotion.isReduced }
     @State private var frames = BlockFrames()
     @State private var dragId: String?
-    @State private var dragOffset: CGFloat = 0
+    /// Weg des Fingers auf dem Bildschirm und seither gescrollte Strecke.
+    @State private var fingerDy: CGFloat = 0
+    @State private var scrolled: CGFloat = 0
+    @State private var fingerY: CGFloat = 0
+    @State private var scrollStart: CGFloat = 0
+    private var dragOffset: CGFloat { fingerDy + scrolled }
+    /// Lücke, in die der gezogene Block oder die gezogene Datei kommt (0…Anzahl der Blöcke).
+    @State private var gap: Int?
     /// Fällt auch dann zurück, wenn das System das Ziehen abbricht (Scrollen, zweiter Finger); `onEnded` kommt dann nicht.
     @GestureState private var dragging = false
     @State private var hovered: String?
+    /// Zuletzt angetippter Block: Mit dem Finger gibt es kein Darüberfahren, und Bilder, Dateien oder Linien
+    /// werden nie zum Eingabefeld.
+    @State private var touched: String?
     @State private var rawBlock: MdBlock?
 
     var body: some View {
@@ -25,8 +38,14 @@ struct NoteBlockList: View {
                 BlockRow(block: b, number: numbers[b.id], first: i == 0, model: model)
                     .equatable()
                     .overlay(alignment: .topLeading) {
-                        if dragId == b.id || (dragId == nil && (model.activeId == b.id || hovered == b.id)) {
+                        if dragId == b.id || (dragId == nil && showsGutter(b.id)) {
                             blockGutter(b).offset(x: -48)
+                        } else if dragId == nil {
+                            // Tipp auf den Rand neben dem Block holt den Griff.
+                            Color.clear.frame(width: 48).contentShape(Rectangle())
+                                .onTapGesture { touched = b.id }
+                                .offset(x: -48)
+                                .accessibilityHidden(true)
                         }
                     }
                     .overlay {
@@ -45,6 +64,7 @@ struct NoteBlockList: View {
                                 .accessibilityAddTraits(on ? .isSelected : [])
                         }
                     }
+                    .simultaneousGesture(TapGesture().onEnded { touched = b.id })
                     .onHover { inside in
                         if inside { hovered = b.id } else if hovered == b.id { hovered = nil }
                     }
@@ -57,11 +77,27 @@ struct NoteBlockList: View {
             }
         }
         .coordinateSpace(.named("blocks"))
+        .overlay(alignment: .topLeading) {
+            if let y = lineY {
+                Capsule().fill(Impala.accent).frame(height: 2).offset(y: y - 1).allowsHitTesting(false)
+            }
+        }
+        .onDrop(of: [.item], delegate: FileDropDelegate(aim: { point in
+            let next = point.map { gapIndex(at: $0.y) }
+            if gap != next { gap = next }
+        }, take: insert))
         .onChange(of: dragging) { _, on in
             // Abgebrochen: Block zurücklegen, sonst bliebe er versetzt und kein Griff erschiene mehr.
-            if !on, dragId != nil {
-                dragId = nil
-                dragOffset = 0
+            if !on, dragId != nil { endDrag() }
+        }
+        .task(id: dragId) {
+            while !Task.isCancelled, dragId != nil {
+                scroll.follow(fingerY)
+                if scrolled != scroll.offset - scrollStart {
+                    scrolled = scroll.offset - scrollStart
+                    aim()
+                }
+                try? await Task.sleep(for: .milliseconds(16))
             }
         }
         .animation(reduceMotion ? nil : .snappy(duration: 0.28), value: model.blocks.map(\.id))
@@ -101,25 +137,66 @@ struct NoteBlockList: View {
             .hoverEffect(.highlight)
             .contextMenu { BlockMenuItems(block: b, model: model) { rawBlock = b } }
             .gesture(
-                DragGesture(minimumDistance: 3, coordinateSpace: .named("blocks"))
+                // Bildschirmkoordinaten: Die Blöcke wandern beim Mitscrollen unter dem Finger weg.
+                DragGesture(minimumDistance: 3, coordinateSpace: .global)
                     .updating($dragging) { _, on, _ in on = true }
                     .onChanged { v in
-                        dragId = b.id
-                        dragOffset = v.translation.height
+                        if dragId != b.id {
+                            scrollStart = scroll.offset
+                            scrolled = 0
+                            dragId = b.id
+                        }
+                        fingerDy = v.translation.height
+                        fingerY = v.location.y
+                        aim()
                     }
-                    .onEnded { v in drop(b.id, by: v.translation.height) }
+                    .onEnded { _ in drop(b.id) }
             )
             .accessibilityLabel("Blockmenü")
     }
 
-    /// Losgelassen: vor den ersten Block setzen, dessen Mitte unter der neuen Mitte liegt.
-    private func drop(_ id: String, by dy: CGFloat) {
-        let y = (frames.rects[id]?.midY ?? 0) + dy
-        let target = model.blocks.firstIndex { $0.id != id && (frames.rects[$0.id]?.midY ?? 0) > y } ?? model.blocks.count
+    private func showsGutter(_ id: String) -> Bool {
+        model.activeId == id || hovered == id || (model.activeId == nil && touched == id)
+    }
+
+    /// Lücke an der Höhe `y`: vor dem ersten Block, dessen Mitte darunter liegt.
+    private func gapIndex(at y: CGFloat, without id: String? = nil) -> Int {
+        model.blocks.firstIndex { $0.id != id && (frames.rects[$0.id]?.midY ?? 0) > y } ?? model.blocks.count
+    }
+
+    /// Gezogener Block: Es zählt seine Mitte. Neben sich selbst bleibt er, wo er ist (keine Linie).
+    private func aim() {
+        guard let id = dragId, let from = model.blocks.firstIndex(where: { $0.id == id }) else { return }
+        let to = gapIndex(at: (frames.rects[id]?.midY ?? 0) + dragOffset, without: id)
+        let next = to == from || to == from + 1 ? nil : to
+        if gap != next { gap = next }
+    }
+
+    private var lineY: CGFloat? {
+        guard let gap else { return nil }
+        if let b = model.blocks[safe: gap] { return frames.rects[b.id].map { $0.minY - 1 } }
+        return model.blocks.last.flatMap { frames.rects[$0.id] }.map { $0.maxY + 1 }
+    }
+
+    private func drop(_ id: String) {
         withAnimation(reduceMotion ? nil : .spring(duration: 0.35, bounce: 0.2)) {
-            model.move(id, to: target)
-            dragId = nil
-            dragOffset = 0
+            if let gap { model.move(id, before: model.blocks[safe: gap]?.id) }
+            endDrag()
         }
+        touched = id
+    }
+
+    private func endDrag() {
+        dragId = nil
+        fingerDy = 0
+        scrolled = 0
+        gap = nil
+    }
+
+    /// Abgelegte Dateien kommen in die Lücke unter dem Finger.
+    private func insert(_ providers: [NSItemProvider]) {
+        let at = gap ?? model.blocks.count
+        let after = at > 0 ? model.blocks[safe: at - 1]?.id : nil
+        Task { await model.insertFiles(DroppedFile.load(providers), after: after, first: at == 0) }
     }
 }

@@ -1,4 +1,3 @@
-import QuickLook
 import SwiftUI
 import UIKit
 
@@ -294,7 +293,7 @@ private struct ComplexBlockView: View {
         case .heft(let heftId):
             LinkCard(icon: "notebook", label: "Heft") { shell.open(heftId) }
         case .file(let src, let name):
-            FileCard(src: src, name: name)
+            FileBlockView(src: src, name: name)
         case .callout(let color, let children):
             let tone = noteColor(color)
             HStack(alignment: .top, spacing: 10) {
@@ -419,7 +418,7 @@ private struct TableBlock: View {
 }
 
 /// Bild aus dem Kern (`img:…`) oder aus dem Netz.
-private struct NoteImage: View {
+struct NoteImage: View {
     let alt: String
     let src: String
     @Environment(ImpalaStore.self) private var store
@@ -464,26 +463,7 @@ private struct NoteImage: View {
     }
 }
 
-/// Datei aus dem Kern: Antippen zeigt sie in der Vorschau (Quick Look).
-private struct FileCard: View {
-    let src: String
-    let name: String
-    @Environment(ImpalaStore.self) private var store
-    @State private var preview: URL?
-
-    var body: some View {
-        LinkCard(icon: "paperclip", label: name.isEmpty ? "Datei" : name) {
-            guard let id = blobId(src), let file = attempt("file", { try store.core.file(id: id) }) ?? nil else { return }
-            // Namen mit „/“ ergäben sonst einen Ordner, den es nicht gibt: Die Datei ließe sich nicht öffnen.
-            let fileName = safeFileName(title: name.isEmpty ? file.name : name, fallback: "Datei")
-            let url = FileManager.default.temporaryDirectory.appending(path: fileName)
-            if (try? file.bytes.write(to: url)) != nil { preview = url }
-        }
-        .quickLookPreview($preview)
-    }
-}
-
-private struct LinkCard: View {
+struct LinkCard: View {
     let icon: String
     let label: String
     let action: () -> Void

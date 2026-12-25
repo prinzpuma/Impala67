@@ -36,6 +36,8 @@ final class NoteModel {
     /// Dateiauswahl für Bild/PDF/Datei ist offen; neue Blöcke folgen hinter `mediaAfter`.
     var mediaRequest: MediaKind?
     @ObservationIgnored var mediaAfter: String?
+    /// Die nächste Datei kommt an den Anfang der Seite (Ablegen über dem ersten Block).
+    @ObservationIgnored var mediaFirst = false
     /// Art der Meldung; färbt den Rand wie `.toast.success` / `.toast.error` der PWA.
     enum ToastStyle: Equatable { case info, success, error }
 
