@@ -12,6 +12,7 @@ mod edit_session;
 mod fach;
 mod graph;
 mod heft;
+mod home;
 mod icon;
 mod js;
 mod learning_time;

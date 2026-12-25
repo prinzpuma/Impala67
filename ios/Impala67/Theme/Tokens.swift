@@ -27,6 +27,7 @@ enum Impala {
     static var sidebar: Color { dynamic(light: 0xEFEDE8) { ($0.sidebarHex, 1) } }
     static var surface: Color { dynamic(light: 0x3C321E, lightAlpha: 0.06) { ($0.surfaceHex, $0.surfaceAlpha) } }
     static var surfaceHover: Color { dynamic(light: 0x3C321E, lightAlpha: 0.08) { ($0.surfaceHex, $0.surfaceHoverAlpha) } }
+    static var surfaceActive: Color { dynamic(light: 0x3C321E, lightAlpha: 0.14) { ($0.surfaceHex, $0.surfaceActiveAlpha) } }
     static var surfaceSubtle: Color { dynamic(light: 0x3C321E, lightAlpha: 0.04) { ($0.surfaceHex, 0.04) } }
     /// --accent-soft: dezente Akzentfläche (Heft-Kachel, Heft-Marke).
     static var accentSoft: Color { accent.opacity(0.14) }
@@ -167,6 +168,7 @@ enum AppDarkStyle: String, CaseIterable, Identifiable {
     var surfaceAlpha: CGFloat { self == .oled ? 0.06 : 0.055 }
 
     var surfaceHoverAlpha: CGFloat { self == .oled ? 0.085 : 0.08 }
+    var surfaceActiveAlpha: CGFloat { self == .oled ? 0.15 : 0.14 }
 
     var edgeHex: UInt32 {
         switch self {
@@ -384,6 +386,7 @@ enum Radius {
     static let sm: CGFloat = 10
     static let md: CGFloat = 12
     static let lg: CGFloat = 16
+    static let xl: CGFloat = 22
     /// Eckenradius einer Heftseite: Komfortabel wie `--radius-xs` (6), Kompakt eckig (0) wie in der PWA.
     static var page: CGFloat { AppDensity.current.isCompact ? 0 : xs }
 }

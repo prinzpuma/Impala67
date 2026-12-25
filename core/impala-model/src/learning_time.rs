@@ -227,7 +227,7 @@ const PHASE_JOIN_MS: i64 = 5 * 60 * 1000;
 const DAY_MS: i64 = 86_400_000;
 
 /// Zusammenhängende Lernphase eines Tages; `start`/`end` in Minuten seit Mitternacht (Ortszeit).
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StudyPhase {
     pub start: f64,
     pub end: f64,
@@ -236,7 +236,7 @@ pub struct StudyPhase {
     pub subject: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StudyDay {
     pub day: String,
     pub minutes: f64,

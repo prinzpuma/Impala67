@@ -3839,6 +3839,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func cardsInDeckTree(deck: String, includeTrashed: Bool)  -> [CardInfo]
     
     /**
+     * Minuten für `open` Karten, geschätzt aus der eigenen Denkzeit.
+     */
+    func cardsMinutes(`open`: UInt32)  -> UInt32
+    
+    /**
      * Karteikarten-Übersicht in einem Aufruf: der heutige Tag und alle Stapel in Baumreihenfolge
      * („Standard“ zuerst, dann manuell, dann alphabetisch). Einklappen: `flatten_decks`.
      * `utc_offset_minutes` wie bei `study_queue`.
@@ -4042,6 +4047,12 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func exportJson(includeBlobs: Bool) throws  -> String
     
     /**
+     * Angeheftete Seiten ohne Konfliktkopien, in fester Reihenfolge (nicht nach letzter Änderung, sonst
+     * springen sie).
+     */
+    func favoritePages()  -> [PageSummary]
+    
+    /**
      * Gespeichertes Bild bzw. Datei (`img:…`, `file:…`); `None`, solange es noch nicht geladen ist.
      */
     func file(id: String) throws  -> FileData?
@@ -4080,6 +4091,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Alle Themen des Graphen zum Umsortieren.
      */
     func graphTopics()  -> [GraphTopicChoice]
+    
+    /**
+     * Gibt es überhaupt Karteikarten? (Ohne sie bietet die Startseite „Karten anlegen“ an.)
+     */
+    func hasCards()  -> Bool
     
     /**
      * Neue Seite an Stelle `at` (`None`: hinten) mit einem Bild von `width`×`height` Pixeln als
@@ -4375,6 +4391,16 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Tagesartikel der Startseite, neueste zuerst (`limit` 0 = alle; die PWA zeigt 30).
      */
     func homeArticles(limit: UInt32)  -> [HomeArticleInfo]
+    
+    /**
+     * Karte des Tages; `None`, solange weniger als fünf Karten gelernt sind.
+     */
+    func homeRecall(nowMs: Int64, zone: DeviceZone)  -> HomeRecall?
+    
+    /**
+     * Zuletzt bearbeitete Seiten als Blätter, neueste zuerst.
+     */
+    func homeSheets(limit: UInt32)  -> [HomeSheet]
     
     /**
      * Eingelesene Karten anlegen (`importCards` in extras.js); liefert, wie viele neu sind. Ohne
@@ -4774,6 +4800,12 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Synchronisierte Einstellungen mit Standardwerten für alles, was nicht gespeichert ist.
      */
     func storedSettings()  -> StoredSettings
+    
+    /**
+     * Lernphasen der letzten `count` Tage (letzter = heute). Sitzungen ohne Fach bekommen das ihrer
+     * Seite oder ihres Stapels.
+     */
+    func studyDays(nowMs: Int64, count: UInt32, zone: DeviceZone)  -> [StudyDayInfo]
     
     /**
      * „Noch 10“: heute zehn Karten über das schon Gelernte hinaus, je Stapel (`None`: alle) und nur
@@ -5222,6 +5254,17 @@ open func cardsInDeckTree(deck: String, includeTrashed: Bool) -> [CardInfo]  {
 }
     
     /**
+     * Minuten für `open` Karten, geschätzt aus der eigenen Denkzeit.
+     */
+open func cardsMinutes(`open`: UInt32) -> UInt32  {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_cards_minutes(self.uniffiClonePointer(),
+        FfiConverterUInt32.lower(`open`),$0
+    )
+})
+}
+    
+    /**
      * Karteikarten-Übersicht in einem Aufruf: der heutige Tag und alle Stapel in Baumreihenfolge
      * („Standard“ zuerst, dann manuell, dann alphabetisch). Einklappen: `flatten_decks`.
      * `utc_offset_minutes` wie bei `study_queue`.
@@ -5647,6 +5690,17 @@ open func exportJson(includeBlobs: Bool)throws  -> String  {
 }
     
     /**
+     * Angeheftete Seiten ohne Konfliktkopien, in fester Reihenfolge (nicht nach letzter Änderung, sonst
+     * springen sie).
+     */
+open func favoritePages() -> [PageSummary]  {
+    return try!  FfiConverterSequenceTypePageSummary.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_favorite_pages(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
      * Gespeichertes Bild bzw. Datei (`img:…`, `file:…`); `None`, solange es noch nicht geladen ist.
      */
 open func file(id: String)throws  -> FileData?  {
@@ -5730,6 +5784,16 @@ open func graphSaveSkill(id: String, title: String, topicId: String)throws  -> B
 open func graphTopics() -> [GraphTopicChoice]  {
     return try!  FfiConverterSequenceTypeGraphTopicChoice.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_graph_topics(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * Gibt es überhaupt Karteikarten? (Ohne sie bietet die Startseite „Karten anlegen“ an.)
+     */
+open func hasCards() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_has_cards(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -6479,6 +6543,29 @@ open func homeArticle(id: String) -> HomeArticleInfo?  {
 open func homeArticles(limit: UInt32) -> [HomeArticleInfo]  {
     return try!  FfiConverterSequenceTypeHomeArticleInfo.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_home_articles(self.uniffiClonePointer(),
+        FfiConverterUInt32.lower(limit),$0
+    )
+})
+}
+    
+    /**
+     * Karte des Tages; `None`, solange weniger als fünf Karten gelernt sind.
+     */
+open func homeRecall(nowMs: Int64, zone: DeviceZone) -> HomeRecall?  {
+    return try!  FfiConverterOptionTypeHomeRecall.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_home_recall(self.uniffiClonePointer(),
+        FfiConverterInt64.lower(nowMs),
+        FfiConverterTypeDeviceZone_lower(zone),$0
+    )
+})
+}
+    
+    /**
+     * Zuletzt bearbeitete Seiten als Blätter, neueste zuerst.
+     */
+open func homeSheets(limit: UInt32) -> [HomeSheet]  {
+    return try!  FfiConverterSequenceTypeHomeSheet.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_home_sheets(self.uniffiClonePointer(),
         FfiConverterUInt32.lower(limit),$0
     )
 })
@@ -7334,6 +7421,20 @@ open func storageCheck()throws  -> StorageCheckInfo  {
 open func storedSettings() -> StoredSettings  {
     return try!  FfiConverterTypeStoredSettings_lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_stored_settings(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * Lernphasen der letzten `count` Tage (letzter = heute). Sitzungen ohne Fach bekommen das ihrer
+     * Seite oder ihres Stapels.
+     */
+open func studyDays(nowMs: Int64, count: UInt32, zone: DeviceZone) -> [StudyDayInfo]  {
+    return try!  FfiConverterSequenceTypeStudyDayInfo.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_study_days(self.uniffiClonePointer(),
+        FfiConverterInt64.lower(nowMs),
+        FfiConverterUInt32.lower(count),
+        FfiConverterTypeDeviceZone_lower(zone),$0
     )
 })
 }
@@ -18325,6 +18426,214 @@ public func FfiConverterTypeHomeArticleInput_lower(_ value: HomeArticleInput) ->
 }
 
 
+/**
+ * „Weißt du's noch?“: Karte des Tages, auf allen Geräten dieselbe.
+ */
+public struct HomeRecall {
+    public var cardId: String
+    public var question: String
+    public var answer: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(cardId: String, question: String, answer: String) {
+        self.cardId = cardId
+        self.question = question
+        self.answer = answer
+    }
+}
+
+#if compiler(>=6)
+extension HomeRecall: Sendable {}
+#endif
+
+
+extension HomeRecall: Equatable, Hashable {
+    public static func ==(lhs: HomeRecall, rhs: HomeRecall) -> Bool {
+        if lhs.cardId != rhs.cardId {
+            return false
+        }
+        if lhs.question != rhs.question {
+            return false
+        }
+        if lhs.answer != rhs.answer {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(cardId)
+        hasher.combine(question)
+        hasher.combine(answer)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHomeRecall: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HomeRecall {
+        return
+            try HomeRecall(
+                cardId: FfiConverterString.read(from: &buf), 
+                question: FfiConverterString.read(from: &buf), 
+                answer: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HomeRecall, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.cardId, into: &buf)
+        FfiConverterString.write(value.question, into: &buf)
+        FfiConverterString.write(value.answer, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHomeRecall_lift(_ buf: RustBuffer) throws -> HomeRecall {
+    return try FfiConverterTypeHomeRecall.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHomeRecall_lower(_ value: HomeRecall) -> RustBuffer {
+    return FfiConverterTypeHomeRecall.lower(value)
+}
+
+
+/**
+ * Ein Blatt der Mappe: zuletzt bearbeitete Seite mit allem, was darauf steht.
+ */
+public struct HomeSheet {
+    /**
+     * `updated` zählt bei Heften auch die Striche.
+     */
+    public var page: PageSummary
+    /**
+     * Erkanntes Fach; leer ohne.
+     */
+    public var subject: String
+    /**
+     * Fachfarbe 0–8 (0 = ohne Fach).
+     */
+    public var color: UInt8
+    /**
+     * Erste Textzeilen einer Notiz; leer bei Heft, PDF und leerer Seite.
+     */
+    public var excerpt: [String]
+    /**
+     * Seiten des Hefts, sonst 0.
+     */
+    public var heftPages: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * `updated` zählt bei Heften auch die Striche.
+         */page: PageSummary, 
+        /**
+         * Erkanntes Fach; leer ohne.
+         */subject: String, 
+        /**
+         * Fachfarbe 0–8 (0 = ohne Fach).
+         */color: UInt8, 
+        /**
+         * Erste Textzeilen einer Notiz; leer bei Heft, PDF und leerer Seite.
+         */excerpt: [String], 
+        /**
+         * Seiten des Hefts, sonst 0.
+         */heftPages: UInt32) {
+        self.page = page
+        self.subject = subject
+        self.color = color
+        self.excerpt = excerpt
+        self.heftPages = heftPages
+    }
+}
+
+#if compiler(>=6)
+extension HomeSheet: Sendable {}
+#endif
+
+
+extension HomeSheet: Equatable, Hashable {
+    public static func ==(lhs: HomeSheet, rhs: HomeSheet) -> Bool {
+        if lhs.page != rhs.page {
+            return false
+        }
+        if lhs.subject != rhs.subject {
+            return false
+        }
+        if lhs.color != rhs.color {
+            return false
+        }
+        if lhs.excerpt != rhs.excerpt {
+            return false
+        }
+        if lhs.heftPages != rhs.heftPages {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(page)
+        hasher.combine(subject)
+        hasher.combine(color)
+        hasher.combine(excerpt)
+        hasher.combine(heftPages)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHomeSheet: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HomeSheet {
+        return
+            try HomeSheet(
+                page: FfiConverterTypePageSummary.read(from: &buf), 
+                subject: FfiConverterString.read(from: &buf), 
+                color: FfiConverterUInt8.read(from: &buf), 
+                excerpt: FfiConverterSequenceString.read(from: &buf), 
+                heftPages: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HomeSheet, into buf: inout [UInt8]) {
+        FfiConverterTypePageSummary.write(value.page, into: &buf)
+        FfiConverterString.write(value.subject, into: &buf)
+        FfiConverterUInt8.write(value.color, into: &buf)
+        FfiConverterSequenceString.write(value.excerpt, into: &buf)
+        FfiConverterUInt32.write(value.heftPages, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHomeSheet_lift(_ buf: RustBuffer) throws -> HomeSheet {
+    return try FfiConverterTypeHomeSheet.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHomeSheet_lower(_ value: HomeSheet) -> RustBuffer {
+    return FfiConverterTypeHomeSheet.lower(value)
+}
+
+
 public struct HourRate {
     public var hour: Int32
     public var n: Int32
@@ -23322,6 +23631,429 @@ public func FfiConverterTypeStoredSettings_lower(_ value: StoredSettings) -> Rus
 }
 
 
+public struct StudyDayInfo {
+    /**
+     * `JJJJ-MM-TT`
+     */
+    public var day: String
+    public var minutes: Double
+    public var phases: [StudyPhaseInfo]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * `JJJJ-MM-TT`
+         */day: String, minutes: Double, phases: [StudyPhaseInfo]) {
+        self.day = day
+        self.minutes = minutes
+        self.phases = phases
+    }
+}
+
+#if compiler(>=6)
+extension StudyDayInfo: Sendable {}
+#endif
+
+
+extension StudyDayInfo: Equatable, Hashable {
+    public static func ==(lhs: StudyDayInfo, rhs: StudyDayInfo) -> Bool {
+        if lhs.day != rhs.day {
+            return false
+        }
+        if lhs.minutes != rhs.minutes {
+            return false
+        }
+        if lhs.phases != rhs.phases {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(day)
+        hasher.combine(minutes)
+        hasher.combine(phases)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStudyDayInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StudyDayInfo {
+        return
+            try StudyDayInfo(
+                day: FfiConverterString.read(from: &buf), 
+                minutes: FfiConverterDouble.read(from: &buf), 
+                phases: FfiConverterSequenceTypeStudyPhaseInfo.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StudyDayInfo, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.day, into: &buf)
+        FfiConverterDouble.write(value.minutes, into: &buf)
+        FfiConverterSequenceTypeStudyPhaseInfo.write(value.phases, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyDayInfo_lift(_ buf: RustBuffer) throws -> StudyDayInfo {
+    return try FfiConverterTypeStudyDayInfo.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyDayInfo_lower(_ value: StudyDayInfo) -> RustBuffer {
+    return FfiConverterTypeStudyDayInfo.lower(value)
+}
+
+
+/**
+ * „**3** von 28 Tagen gelernt“: Wert (fett) und Text dahinter.
+ */
+public struct StudyFact {
+    public var value: String
+    public var text: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(value: String, text: String) {
+        self.value = value
+        self.text = text
+    }
+}
+
+#if compiler(>=6)
+extension StudyFact: Sendable {}
+#endif
+
+
+extension StudyFact: Equatable, Hashable {
+    public static func ==(lhs: StudyFact, rhs: StudyFact) -> Bool {
+        if lhs.value != rhs.value {
+            return false
+        }
+        if lhs.text != rhs.text {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(value)
+        hasher.combine(text)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStudyFact: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StudyFact {
+        return
+            try StudyFact(
+                value: FfiConverterString.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StudyFact, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.value, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyFact_lift(_ buf: RustBuffer) throws -> StudyFact {
+    return try FfiConverterTypeStudyFact.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyFact_lower(_ value: StudyFact) -> RustBuffer {
+    return FfiConverterTypeStudyFact.lower(value)
+}
+
+
+public struct StudyHour {
+    public var minutes: Double
+    public var parts: [StudyRayPart]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(minutes: Double, parts: [StudyRayPart]) {
+        self.minutes = minutes
+        self.parts = parts
+    }
+}
+
+#if compiler(>=6)
+extension StudyHour: Sendable {}
+#endif
+
+
+extension StudyHour: Equatable, Hashable {
+    public static func ==(lhs: StudyHour, rhs: StudyHour) -> Bool {
+        if lhs.minutes != rhs.minutes {
+            return false
+        }
+        if lhs.parts != rhs.parts {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(minutes)
+        hasher.combine(parts)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStudyHour: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StudyHour {
+        return
+            try StudyHour(
+                minutes: FfiConverterDouble.read(from: &buf), 
+                parts: FfiConverterSequenceTypeStudyRayPart.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StudyHour, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.minutes, into: &buf)
+        FfiConverterSequenceTypeStudyRayPart.write(value.parts, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyHour_lift(_ buf: RustBuffer) throws -> StudyHour {
+    return try FfiConverterTypeStudyHour.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyHour_lower(_ value: StudyHour) -> RustBuffer {
+    return FfiConverterTypeStudyHour.lower(value)
+}
+
+
+/**
+ * Ein Tag der 8-Wochen-Landschaft.
+ */
+public struct StudyLandDay {
+    public var minutes: Double
+    /**
+     * „Heute“ oder „Montag, 3. Nov.“
+     */
+    public var name: String
+    /**
+     * Höhe des Hügels in Prozent.
+     */
+    public var height: Double
+    /**
+     * Beschriftung der Achse, meist leer.
+     */
+    public var tick: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(minutes: Double, 
+        /**
+         * „Heute“ oder „Montag, 3. Nov.“
+         */name: String, 
+        /**
+         * Höhe des Hügels in Prozent.
+         */height: Double, 
+        /**
+         * Beschriftung der Achse, meist leer.
+         */tick: String) {
+        self.minutes = minutes
+        self.name = name
+        self.height = height
+        self.tick = tick
+    }
+}
+
+#if compiler(>=6)
+extension StudyLandDay: Sendable {}
+#endif
+
+
+extension StudyLandDay: Equatable, Hashable {
+    public static func ==(lhs: StudyLandDay, rhs: StudyLandDay) -> Bool {
+        if lhs.minutes != rhs.minutes {
+            return false
+        }
+        if lhs.name != rhs.name {
+            return false
+        }
+        if lhs.height != rhs.height {
+            return false
+        }
+        if lhs.tick != rhs.tick {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(minutes)
+        hasher.combine(name)
+        hasher.combine(height)
+        hasher.combine(tick)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStudyLandDay: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StudyLandDay {
+        return
+            try StudyLandDay(
+                minutes: FfiConverterDouble.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                height: FfiConverterDouble.read(from: &buf), 
+                tick: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StudyLandDay, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.minutes, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterDouble.write(value.height, into: &buf)
+        FfiConverterString.write(value.tick, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyLandDay_lift(_ buf: RustBuffer) throws -> StudyLandDay {
+    return try FfiConverterTypeStudyLandDay.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyLandDay_lower(_ value: StudyLandDay) -> RustBuffer {
+    return FfiConverterTypeStudyLandDay.lower(value)
+}
+
+
+/**
+ * Zusammenhängende Lernphase; `start`/`end` in Minuten seit Mitternacht (Ortszeit).
+ */
+public struct StudyPhaseInfo {
+    public var start: Double
+    public var end: Double
+    public var minutes: Double
+    public var subject: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(start: Double, end: Double, minutes: Double, subject: String?) {
+        self.start = start
+        self.end = end
+        self.minutes = minutes
+        self.subject = subject
+    }
+}
+
+#if compiler(>=6)
+extension StudyPhaseInfo: Sendable {}
+#endif
+
+
+extension StudyPhaseInfo: Equatable, Hashable {
+    public static func ==(lhs: StudyPhaseInfo, rhs: StudyPhaseInfo) -> Bool {
+        if lhs.start != rhs.start {
+            return false
+        }
+        if lhs.end != rhs.end {
+            return false
+        }
+        if lhs.minutes != rhs.minutes {
+            return false
+        }
+        if lhs.subject != rhs.subject {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(start)
+        hasher.combine(end)
+        hasher.combine(minutes)
+        hasher.combine(subject)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStudyPhaseInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StudyPhaseInfo {
+        return
+            try StudyPhaseInfo(
+                start: FfiConverterDouble.read(from: &buf), 
+                end: FfiConverterDouble.read(from: &buf), 
+                minutes: FfiConverterDouble.read(from: &buf), 
+                subject: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StudyPhaseInfo, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.start, into: &buf)
+        FfiConverterDouble.write(value.end, into: &buf)
+        FfiConverterDouble.write(value.minutes, into: &buf)
+        FfiConverterOptionString.write(value.subject, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyPhaseInfo_lift(_ buf: RustBuffer) throws -> StudyPhaseInfo {
+    return try FfiConverterTypeStudyPhaseInfo.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyPhaseInfo_lower(_ value: StudyPhaseInfo) -> RustBuffer {
+    return FfiConverterTypeStudyPhaseInfo.lower(value)
+}
+
+
 public struct StudyQueue {
     /**
      * Jetzt zu lernen, in Lernreihenfolge (die erste Karte zeigen).
@@ -23467,6 +24199,306 @@ public func FfiConverterTypeStudyQueue_lift(_ buf: RustBuffer) throws -> StudyQu
 #endif
 public func FfiConverterTypeStudyQueue_lower(_ value: StudyQueue) -> RustBuffer {
     return FfiConverterTypeStudyQueue.lower(value)
+}
+
+
+/**
+ * Abschnitt eines Strahls der Tagesuhr, von/bis als Anteil (0 innen, 1 außen).
+ */
+public struct StudyRayPart {
+    /**
+     * Stelle in `StudySummary.subjects`.
+     */
+    public var subject: UInt32
+    public var inner: Double
+    public var outer: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Stelle in `StudySummary.subjects`.
+         */subject: UInt32, inner: Double, outer: Double) {
+        self.subject = subject
+        self.inner = inner
+        self.outer = outer
+    }
+}
+
+#if compiler(>=6)
+extension StudyRayPart: Sendable {}
+#endif
+
+
+extension StudyRayPart: Equatable, Hashable {
+    public static func ==(lhs: StudyRayPart, rhs: StudyRayPart) -> Bool {
+        if lhs.subject != rhs.subject {
+            return false
+        }
+        if lhs.inner != rhs.inner {
+            return false
+        }
+        if lhs.outer != rhs.outer {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(subject)
+        hasher.combine(inner)
+        hasher.combine(outer)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStudyRayPart: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StudyRayPart {
+        return
+            try StudyRayPart(
+                subject: FfiConverterUInt32.read(from: &buf), 
+                inner: FfiConverterDouble.read(from: &buf), 
+                outer: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StudyRayPart, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.subject, into: &buf)
+        FfiConverterDouble.write(value.inner, into: &buf)
+        FfiConverterDouble.write(value.outer, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyRayPart_lift(_ buf: RustBuffer) throws -> StudyRayPart {
+    return try FfiConverterTypeStudyRayPart.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyRayPart_lower(_ value: StudyRayPart) -> RustBuffer {
+    return FfiConverterTypeStudyRayPart.lower(value)
+}
+
+
+public struct StudySubject {
+    public var name: String
+    /**
+     * Fachfarbe 0–8 (0 = ohne Fach).
+     */
+    public var color: UInt8
+    public var minutes: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, 
+        /**
+         * Fachfarbe 0–8 (0 = ohne Fach).
+         */color: UInt8, minutes: Double) {
+        self.name = name
+        self.color = color
+        self.minutes = minutes
+    }
+}
+
+#if compiler(>=6)
+extension StudySubject: Sendable {}
+#endif
+
+
+extension StudySubject: Equatable, Hashable {
+    public static func ==(lhs: StudySubject, rhs: StudySubject) -> Bool {
+        if lhs.name != rhs.name {
+            return false
+        }
+        if lhs.color != rhs.color {
+            return false
+        }
+        if lhs.minutes != rhs.minutes {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(name)
+        hasher.combine(color)
+        hasher.combine(minutes)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStudySubject: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StudySubject {
+        return
+            try StudySubject(
+                name: FfiConverterString.read(from: &buf), 
+                color: FfiConverterUInt8.read(from: &buf), 
+                minutes: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StudySubject, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterUInt8.write(value.color, into: &buf)
+        FfiConverterDouble.write(value.minutes, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudySubject_lift(_ buf: RustBuffer) throws -> StudySubject {
+    return try FfiConverterTypeStudySubject.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudySubject_lower(_ value: StudySubject) -> RustBuffer {
+    return FfiConverterTypeStudySubject.lower(value)
+}
+
+
+/**
+ * Auswertung eines Zeitraums der Lernzeit-Karte.
+ */
+public struct StudySummary {
+    /**
+     * Lernzeit in Minuten.
+     */
+    public var total: Double
+    /**
+     * 24 Stunden ab Mitternacht.
+     */
+    public var hours: [StudyHour]
+    /**
+     * Längste Zeit zuerst.
+     */
+    public var subjects: [StudySubject]
+    public var headline: String
+    public var facts: [StudyFact]
+    /**
+     * Satz über der Landschaft, solange nichts berührt wird.
+     */
+    public var hint: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Lernzeit in Minuten.
+         */total: Double, 
+        /**
+         * 24 Stunden ab Mitternacht.
+         */hours: [StudyHour], 
+        /**
+         * Längste Zeit zuerst.
+         */subjects: [StudySubject], headline: String, facts: [StudyFact], 
+        /**
+         * Satz über der Landschaft, solange nichts berührt wird.
+         */hint: String) {
+        self.total = total
+        self.hours = hours
+        self.subjects = subjects
+        self.headline = headline
+        self.facts = facts
+        self.hint = hint
+    }
+}
+
+#if compiler(>=6)
+extension StudySummary: Sendable {}
+#endif
+
+
+extension StudySummary: Equatable, Hashable {
+    public static func ==(lhs: StudySummary, rhs: StudySummary) -> Bool {
+        if lhs.total != rhs.total {
+            return false
+        }
+        if lhs.hours != rhs.hours {
+            return false
+        }
+        if lhs.subjects != rhs.subjects {
+            return false
+        }
+        if lhs.headline != rhs.headline {
+            return false
+        }
+        if lhs.facts != rhs.facts {
+            return false
+        }
+        if lhs.hint != rhs.hint {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(total)
+        hasher.combine(hours)
+        hasher.combine(subjects)
+        hasher.combine(headline)
+        hasher.combine(facts)
+        hasher.combine(hint)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStudySummary: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StudySummary {
+        return
+            try StudySummary(
+                total: FfiConverterDouble.read(from: &buf), 
+                hours: FfiConverterSequenceTypeStudyHour.read(from: &buf), 
+                subjects: FfiConverterSequenceTypeStudySubject.read(from: &buf), 
+                headline: FfiConverterString.read(from: &buf), 
+                facts: FfiConverterSequenceTypeStudyFact.read(from: &buf), 
+                hint: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StudySummary, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.total, into: &buf)
+        FfiConverterSequenceTypeStudyHour.write(value.hours, into: &buf)
+        FfiConverterSequenceTypeStudySubject.write(value.subjects, into: &buf)
+        FfiConverterString.write(value.headline, into: &buf)
+        FfiConverterSequenceTypeStudyFact.write(value.facts, into: &buf)
+        FfiConverterString.write(value.hint, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudySummary_lift(_ buf: RustBuffer) throws -> StudySummary {
+    return try FfiConverterTypeStudySummary.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudySummary_lower(_ value: StudySummary) -> RustBuffer {
+    return FfiConverterTypeStudySummary.lower(value)
 }
 
 
@@ -29760,6 +30792,30 @@ fileprivate struct FfiConverterOptionTypeHomeArticleInfo: FfiConverterRustBuffer
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeHomeRecall: FfiConverterRustBuffer {
+    typealias SwiftType = HomeRecall?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHomeRecall.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHomeRecall.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeLearningSessionInfo: FfiConverterRustBuffer {
     typealias SwiftType = LearningSessionInfo?
 
@@ -31464,6 +32520,31 @@ fileprivate struct FfiConverterSequenceTypeHomeArticleInfo: FfiConverterRustBuff
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeHomeSheet: FfiConverterRustBuffer {
+    typealias SwiftType = [HomeSheet]
+
+    public static func write(_ value: [HomeSheet], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHomeSheet.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HomeSheet] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HomeSheet]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHomeSheet.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeHourRate: FfiConverterRustBuffer {
     typealias SwiftType = [HourRate]
 
@@ -32056,6 +33137,181 @@ fileprivate struct FfiConverterSequenceTypeStoredAiProvider: FfiConverterRustBuf
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeStoredAiProvider.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStudyDayInfo: FfiConverterRustBuffer {
+    typealias SwiftType = [StudyDayInfo]
+
+    public static func write(_ value: [StudyDayInfo], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStudyDayInfo.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StudyDayInfo] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StudyDayInfo]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStudyDayInfo.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStudyFact: FfiConverterRustBuffer {
+    typealias SwiftType = [StudyFact]
+
+    public static func write(_ value: [StudyFact], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStudyFact.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StudyFact] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StudyFact]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStudyFact.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStudyHour: FfiConverterRustBuffer {
+    typealias SwiftType = [StudyHour]
+
+    public static func write(_ value: [StudyHour], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStudyHour.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StudyHour] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StudyHour]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStudyHour.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStudyLandDay: FfiConverterRustBuffer {
+    typealias SwiftType = [StudyLandDay]
+
+    public static func write(_ value: [StudyLandDay], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStudyLandDay.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StudyLandDay] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StudyLandDay]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStudyLandDay.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStudyPhaseInfo: FfiConverterRustBuffer {
+    typealias SwiftType = [StudyPhaseInfo]
+
+    public static func write(_ value: [StudyPhaseInfo], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStudyPhaseInfo.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StudyPhaseInfo] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StudyPhaseInfo]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStudyPhaseInfo.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStudyRayPart: FfiConverterRustBuffer {
+    typealias SwiftType = [StudyRayPart]
+
+    public static func write(_ value: [StudyRayPart], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStudyRayPart.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StudyRayPart] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StudyRayPart]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStudyRayPart.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStudySubject: FfiConverterRustBuffer {
+    typealias SwiftType = [StudySubject]
+
+    public static func write(_ value: [StudySubject], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStudySubject.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StudySubject] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StudySubject]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStudySubject.read(from: &buf))
         }
         return seq
     }
@@ -33680,6 +34936,29 @@ public func slashCommands(query: String) -> [SlashCommand]  {
 })
 }
 /**
+ * Hügel und Beschriftungen der Landschaft, je Tag einer.
+ */
+public func studyLandscape(days: [StudyDayInfo]) -> [StudyLandDay]  {
+    return try!  FfiConverterSequenceTypeStudyLandDay.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_study_landscape(
+        FfiConverterSequenceTypeStudyDayInfo.lower(days),$0
+    )
+})
+}
+/**
+ * Auswertung der Tage `from..=to` (Stellen in `days`); `streak`: Lerntage in Folge.
+ */
+public func studySummary(days: [StudyDayInfo], from: UInt32, to: UInt32, streak: UInt32) -> StudySummary  {
+    return try!  FfiConverterTypeStudySummary_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_study_summary(
+        FfiConverterSequenceTypeStudyDayInfo.lower(days),
+        FfiConverterUInt32.lower(from),
+        FfiConverterUInt32.lower(to),
+        FfiConverterUInt32.lower(streak),$0
+    )
+})
+}
+/**
  * Wartezeit vor dem n-ten WebSocket-Neuaufbau (ab 1, mit Streuung).
  */
 public func syncReconnectDelayMs(attempt: UInt32) -> UInt64  {
@@ -34101,6 +35380,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_slash_commands() != 12554) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_study_landscape() != 55256) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_study_summary() != 45097) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms() != 27487) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -34344,6 +35629,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_cards_in_deck_tree() != 51692) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_cards_minutes() != 7881) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_cards_overview() != 2495) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -34458,6 +35746,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_export_json() != 54264) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_favorite_pages() != 33369) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_file() != 41883) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -34480,6 +35771,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_graph_topics() != 22138) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_has_cards() != 46164) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_add_background_page() != 12701) {
@@ -34651,6 +35945,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_home_articles() != 20833) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_home_recall() != 51950) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_home_sheets() != 27606) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_import_cards() != 13218) {
@@ -34876,6 +36176,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_stored_settings() != 5324) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_study_days() != 49552) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_study_more() != 6393) {

@@ -1874,6 +1874,22 @@ internal open class UniffiVTableCallbackInterfaceTextEmbedder(
 
 
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 // For large crates we prevent `MethodTooLargeException` (see #2340)
 // N.B. the name of the extension is very misleading, since it is 
 // rather `InterfaceTooLargeException`, caused by too many methods 
@@ -2123,6 +2139,10 @@ fun uniffi_impala_ffi_checksum_func_settings_sections(
 ): Short
 fun uniffi_impala_ffi_checksum_func_slash_commands(
 ): Short
+fun uniffi_impala_ffi_checksum_func_study_landscape(
+): Short
+fun uniffi_impala_ffi_checksum_func_study_summary(
+): Short
 fun uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms(
 ): Short
 fun uniffi_impala_ffi_checksum_func_sync_retry_delay_ms(
@@ -2285,6 +2305,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_cards_in_deck(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_cards_in_deck_tree(
 ): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_cards_minutes(
+): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_cards_overview(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_chat(
@@ -2361,6 +2383,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_export_grades_markdown(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_export_json(
 ): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_favorite_pages(
+): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_file(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_find_page_by_title(
@@ -2376,6 +2400,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_graph_link(
 fun uniffi_impala_ffi_checksum_method_impalacore_graph_save_skill(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_graph_topics(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_has_cards(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_heft_add_background_page(
 ): Short
@@ -2490,6 +2516,10 @@ fun uniffi_impala_ffi_checksum_method_impalacore_home_analysis(
 fun uniffi_impala_ffi_checksum_method_impalacore_home_article(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_home_articles(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_home_recall(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_home_sheets(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_import_cards(
 ): Short
@@ -2640,6 +2670,8 @@ fun uniffi_impala_ffi_checksum_method_impalacore_sidebar_tree_rows(
 fun uniffi_impala_ffi_checksum_method_impalacore_storage_check(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_stored_settings(
+): Short
+fun uniffi_impala_ffi_checksum_method_impalacore_study_days(
 ): Short
 fun uniffi_impala_ffi_checksum_method_impalacore_study_more(
 ): Short
@@ -3032,6 +3064,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_cards_in_deck(`ptr`: Pointer,`deck`: 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_cards_in_deck_tree(`ptr`: Pointer,`deck`: RustBuffer.ByValue,`includeTrashed`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_cards_minutes(`ptr`: Pointer,`open`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): Int
 fun uniffi_impala_ffi_fn_method_impalacore_cards_overview(`ptr`: Pointer,`utcOffsetMinutes`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_chat(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3108,6 +3142,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_export_grades_markdown(`ptr`: Pointer
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_export_json(`ptr`: Pointer,`includeBlobs`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_favorite_pages(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_file(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_find_page_by_title(`ptr`: Pointer,`title`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
@@ -3124,6 +3160,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_graph_save_skill(`ptr`: Pointer,`id`:
 ): Byte
 fun uniffi_impala_ffi_fn_method_impalacore_graph_topics(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_has_cards(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): Byte
 fun uniffi_impala_ffi_fn_method_impalacore_heft_add_background_page(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`at`: RustBuffer.ByValue,`bytes`: RustBuffer.ByValue,`mime`: RustBuffer.ByValue,`width`: Double,`height`: Double,`ocr`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_heft_add_image(`ptr`: Pointer,`pageId`: RustBuffer.ByValue,`heftPageId`: RustBuffer.ByValue,`bytes`: RustBuffer.ByValue,`mime`: RustBuffer.ByValue,`x`: Double,`y`: Double,`w`: Double,`h`: Double,uniffi_out_err: UniffiRustCallStatus, 
@@ -3237,6 +3275,10 @@ fun uniffi_impala_ffi_fn_method_impalacore_home_analysis(`ptr`: Pointer,`nowMs`:
 fun uniffi_impala_ffi_fn_method_impalacore_home_article(`ptr`: Pointer,`id`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_home_articles(`ptr`: Pointer,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_home_recall(`ptr`: Pointer,`nowMs`: Long,`zone`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_home_sheets(`ptr`: Pointer,`limit`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_import_cards(`ptr`: Pointer,`cards`: RustBuffer.ByValue,`includeDuplicates`: Byte,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
@@ -3387,6 +3429,8 @@ fun uniffi_impala_ffi_fn_method_impalacore_sidebar_tree_rows(`ptr`: Pointer,unif
 fun uniffi_impala_ffi_fn_method_impalacore_storage_check(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_stored_settings(`ptr`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_method_impalacore_study_days(`ptr`: Pointer,`nowMs`: Long,`count`: Int,`zone`: Pointer,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_method_impalacore_study_more(`ptr`: Pointer,`deck`: RustBuffer.ByValue,`utcOffsetMinutes`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Unit
@@ -3723,6 +3767,10 @@ fun uniffi_impala_ffi_fn_func_settings_items(`platform`: RustBuffer.ByValue,unif
 fun uniffi_impala_ffi_fn_func_settings_sections(`platform`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_slash_commands(`query`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_study_landscape(`days`: RustBuffer.ByValue,uniffi_out_err: UniffiRustCallStatus, 
+): RustBuffer.ByValue
+fun uniffi_impala_ffi_fn_func_study_summary(`days`: RustBuffer.ByValue,`from`: Int,`to`: Int,`streak`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): RustBuffer.ByValue
 fun uniffi_impala_ffi_fn_func_sync_reconnect_delay_ms(`attempt`: Int,uniffi_out_err: UniffiRustCallStatus, 
 ): Long
@@ -4213,6 +4261,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_func_slash_commands() != 12554.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_func_study_landscape() != 55256.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_func_study_summary() != 45097.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms() != 27487.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4456,6 +4510,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_cards_in_deck_tree() != 51692.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_cards_minutes() != 7881.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_cards_overview() != 2495.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4570,6 +4627,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_export_json() != 54264.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_favorite_pages() != 33369.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_file() != 41883.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
@@ -4592,6 +4652,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_graph_topics() != 22138.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_has_cards() != 46164.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_heft_add_background_page() != 12701.toShort()) {
@@ -4763,6 +4826,12 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_home_articles() != 20833.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_home_recall() != 51950.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_home_sheets() != 27606.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_import_cards() != 13218.toShort()) {
@@ -4988,6 +5057,9 @@ private fun uniffiCheckApiChecksums(lib: IntegrityCheckingUniffiLib) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_stored_settings() != 5324.toShort()) {
+        throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
+    }
+    if (lib.uniffi_impala_ffi_checksum_method_impalacore_study_days() != 49552.toShort()) {
         throw RuntimeException("UniFFI API checksum mismatch: try cleaning and rebuilding your project")
     }
     if (lib.uniffi_impala_ffi_checksum_method_impalacore_study_more() != 6393.toShort()) {
@@ -10291,6 +10363,11 @@ public interface ImpalaCoreInterface {
     fun `cardsInDeckTree`(`deck`: kotlin.String, `includeTrashed`: kotlin.Boolean): List<CardInfo>
     
     /**
+     * Minuten für `open` Karten, geschätzt aus der eigenen Denkzeit.
+     */
+    fun `cardsMinutes`(`open`: kotlin.UInt): kotlin.UInt
+    
+    /**
      * Karteikarten-Übersicht in einem Aufruf: der heutige Tag und alle Stapel in Baumreihenfolge
      * („Standard“ zuerst, dann manuell, dann alphabetisch). Einklappen: `flatten_decks`.
      * `utc_offset_minutes` wie bei `study_queue`.
@@ -10494,6 +10571,12 @@ public interface ImpalaCoreInterface {
     fun `exportJson`(`includeBlobs`: kotlin.Boolean): kotlin.String
     
     /**
+     * Angeheftete Seiten ohne Konfliktkopien, in fester Reihenfolge (nicht nach letzter Änderung, sonst
+     * springen sie).
+     */
+    fun `favoritePages`(): List<PageSummary>
+    
+    /**
      * Gespeichertes Bild bzw. Datei (`img:…`, `file:…`); `None`, solange es noch nicht geladen ist.
      */
     fun `file`(`id`: kotlin.String): FileData?
@@ -10532,6 +10615,11 @@ public interface ImpalaCoreInterface {
      * Alle Themen des Graphen zum Umsortieren.
      */
     fun `graphTopics`(): List<GraphTopicChoice>
+    
+    /**
+     * Gibt es überhaupt Karteikarten? (Ohne sie bietet die Startseite „Karten anlegen“ an.)
+     */
+    fun `hasCards`(): kotlin.Boolean
     
     /**
      * Neue Seite an Stelle `at` (`None`: hinten) mit einem Bild von `width`×`height` Pixeln als
@@ -10827,6 +10915,16 @@ public interface ImpalaCoreInterface {
      * Tagesartikel der Startseite, neueste zuerst (`limit` 0 = alle; die PWA zeigt 30).
      */
     fun `homeArticles`(`limit`: kotlin.UInt): List<HomeArticleInfo>
+    
+    /**
+     * Karte des Tages; `None`, solange weniger als fünf Karten gelernt sind.
+     */
+    fun `homeRecall`(`nowMs`: kotlin.Long, `zone`: DeviceZone): HomeRecall?
+    
+    /**
+     * Zuletzt bearbeitete Seiten als Blätter, neueste zuerst.
+     */
+    fun `homeSheets`(`limit`: kotlin.UInt): List<HomeSheet>
     
     /**
      * Eingelesene Karten anlegen (`importCards` in extras.js); liefert, wie viele neu sind. Ohne
@@ -11226,6 +11324,12 @@ public interface ImpalaCoreInterface {
      * Synchronisierte Einstellungen mit Standardwerten für alles, was nicht gespeichert ist.
      */
     fun `storedSettings`(): StoredSettings
+    
+    /**
+     * Lernphasen der letzten `count` Tage (letzter = heute). Sitzungen ohne Fach bekommen das ihrer
+     * Seite oder ihres Stapels.
+     */
+    fun `studyDays`(`nowMs`: kotlin.Long, `count`: kotlin.UInt, `zone`: DeviceZone): List<StudyDayInfo>
     
     /**
      * „Noch 10“: heute zehn Karten über das schon Gelernte hinaus, je Stapel (`None`: alle) und nur
@@ -11781,6 +11885,21 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_cards_in_deck_tree(
         it, FfiConverterString.lower(`deck`),FfiConverterBoolean.lower(`includeTrashed`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Minuten für `open` Karten, geschätzt aus der eigenen Denkzeit.
+     */override fun `cardsMinutes`(`open`: kotlin.UInt): kotlin.UInt {
+            return FfiConverterUInt.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_cards_minutes(
+        it, FfiConverterUInt.lower(`open`),_status)
 }
     }
     )
@@ -12386,6 +12505,22 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
 
     
     /**
+     * Angeheftete Seiten ohne Konfliktkopien, in fester Reihenfolge (nicht nach letzter Änderung, sonst
+     * springen sie).
+     */override fun `favoritePages`(): List<PageSummary> {
+            return FfiConverterSequenceTypePageSummary.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_favorite_pages(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
      * Gespeichertes Bild bzw. Datei (`img:…`, `file:…`); `None`, solange es noch nicht geladen ist.
      */
     @Throws(CoreException::class)override fun `file`(`id`: kotlin.String): FileData? {
@@ -12500,6 +12635,21 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     callWithPointer {
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_graph_topics(
+        it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Gibt es überhaupt Karteikarten? (Ohne sie bietet die Startseite „Karten anlegen“ an.)
+     */override fun `hasCards`(): kotlin.Boolean {
+            return FfiConverterBoolean.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_has_cards(
         it, _status)
 }
     }
@@ -13405,6 +13555,36 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     callWithPointer {
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_home_articles(
+        it, FfiConverterUInt.lower(`limit`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Karte des Tages; `None`, solange weniger als fünf Karten gelernt sind.
+     */override fun `homeRecall`(`nowMs`: kotlin.Long, `zone`: DeviceZone): HomeRecall? {
+            return FfiConverterOptionalTypeHomeRecall.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_home_recall(
+        it, FfiConverterLong.lower(`nowMs`),FfiConverterTypeDeviceZone.lower(`zone`),_status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Zuletzt bearbeitete Seiten als Blätter, neueste zuerst.
+     */override fun `homeSheets`(`limit`: kotlin.UInt): List<HomeSheet> {
+            return FfiConverterSequenceTypeHomeSheet.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_home_sheets(
         it, FfiConverterUInt.lower(`limit`),_status)
 }
     }
@@ -14568,6 +14748,22 @@ open class ImpalaCore: Disposable, AutoCloseable, ImpalaCoreInterface
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_stored_settings(
         it, _status)
+}
+    }
+    )
+    }
+    
+
+    
+    /**
+     * Lernphasen der letzten `count` Tage (letzter = heute). Sitzungen ohne Fach bekommen das ihrer
+     * Seite oder ihres Stapels.
+     */override fun `studyDays`(`nowMs`: kotlin.Long, `count`: kotlin.UInt, `zone`: DeviceZone): List<StudyDayInfo> {
+            return FfiConverterSequenceTypeStudyDayInfo.lift(
+    callWithPointer {
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_method_impalacore_study_days(
+        it, FfiConverterLong.lower(`nowMs`),FfiConverterUInt.lower(`count`),FfiConverterTypeDeviceZone.lower(`zone`),_status)
 }
     }
     )
@@ -21041,6 +21237,107 @@ public object FfiConverterTypeHomeArticleInput: FfiConverterRustBuffer<HomeArtic
 
 
 
+/**
+ * „Weißt du's noch?“: Karte des Tages, auf allen Geräten dieselbe.
+ */
+data class HomeRecall (
+    var `cardId`: kotlin.String, 
+    var `question`: kotlin.String, 
+    var `answer`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHomeRecall: FfiConverterRustBuffer<HomeRecall> {
+    override fun read(buf: ByteBuffer): HomeRecall {
+        return HomeRecall(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: HomeRecall) = (
+            FfiConverterString.allocationSize(value.`cardId`) +
+            FfiConverterString.allocationSize(value.`question`) +
+            FfiConverterString.allocationSize(value.`answer`)
+    )
+
+    override fun write(value: HomeRecall, buf: ByteBuffer) {
+            FfiConverterString.write(value.`cardId`, buf)
+            FfiConverterString.write(value.`question`, buf)
+            FfiConverterString.write(value.`answer`, buf)
+    }
+}
+
+
+
+/**
+ * Ein Blatt der Mappe: zuletzt bearbeitete Seite mit allem, was darauf steht.
+ */
+data class HomeSheet (
+    /**
+     * `updated` zählt bei Heften auch die Striche.
+     */
+    var `page`: PageSummary, 
+    /**
+     * Erkanntes Fach; leer ohne.
+     */
+    var `subject`: kotlin.String, 
+    /**
+     * Fachfarbe 0–8 (0 = ohne Fach).
+     */
+    var `color`: kotlin.UByte, 
+    /**
+     * Erste Textzeilen einer Notiz; leer bei Heft, PDF und leerer Seite.
+     */
+    var `excerpt`: List<kotlin.String>, 
+    /**
+     * Seiten des Hefts, sonst 0.
+     */
+    var `heftPages`: kotlin.UInt
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeHomeSheet: FfiConverterRustBuffer<HomeSheet> {
+    override fun read(buf: ByteBuffer): HomeSheet {
+        return HomeSheet(
+            FfiConverterTypePageSummary.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterSequenceString.read(buf),
+            FfiConverterUInt.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: HomeSheet) = (
+            FfiConverterTypePageSummary.allocationSize(value.`page`) +
+            FfiConverterString.allocationSize(value.`subject`) +
+            FfiConverterUByte.allocationSize(value.`color`) +
+            FfiConverterSequenceString.allocationSize(value.`excerpt`) +
+            FfiConverterUInt.allocationSize(value.`heftPages`)
+    )
+
+    override fun write(value: HomeSheet, buf: ByteBuffer) {
+            FfiConverterTypePageSummary.write(value.`page`, buf)
+            FfiConverterString.write(value.`subject`, buf)
+            FfiConverterUByte.write(value.`color`, buf)
+            FfiConverterSequenceString.write(value.`excerpt`, buf)
+            FfiConverterUInt.write(value.`heftPages`, buf)
+    }
+}
+
+
+
 data class HourRate (
     var `hour`: kotlin.Int, 
     var `n`: kotlin.Int, 
@@ -23426,6 +23723,207 @@ public object FfiConverterTypeStoredSettings: FfiConverterRustBuffer<StoredSetti
 
 
 
+data class StudyDayInfo (
+    /**
+     * `JJJJ-MM-TT`
+     */
+    var `day`: kotlin.String, 
+    var `minutes`: kotlin.Double, 
+    var `phases`: List<StudyPhaseInfo>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStudyDayInfo: FfiConverterRustBuffer<StudyDayInfo> {
+    override fun read(buf: ByteBuffer): StudyDayInfo {
+        return StudyDayInfo(
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterSequenceTypeStudyPhaseInfo.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StudyDayInfo) = (
+            FfiConverterString.allocationSize(value.`day`) +
+            FfiConverterDouble.allocationSize(value.`minutes`) +
+            FfiConverterSequenceTypeStudyPhaseInfo.allocationSize(value.`phases`)
+    )
+
+    override fun write(value: StudyDayInfo, buf: ByteBuffer) {
+            FfiConverterString.write(value.`day`, buf)
+            FfiConverterDouble.write(value.`minutes`, buf)
+            FfiConverterSequenceTypeStudyPhaseInfo.write(value.`phases`, buf)
+    }
+}
+
+
+
+/**
+ * „**3** von 28 Tagen gelernt“: Wert (fett) und Text dahinter.
+ */
+data class StudyFact (
+    var `value`: kotlin.String, 
+    var `text`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStudyFact: FfiConverterRustBuffer<StudyFact> {
+    override fun read(buf: ByteBuffer): StudyFact {
+        return StudyFact(
+            FfiConverterString.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StudyFact) = (
+            FfiConverterString.allocationSize(value.`value`) +
+            FfiConverterString.allocationSize(value.`text`)
+    )
+
+    override fun write(value: StudyFact, buf: ByteBuffer) {
+            FfiConverterString.write(value.`value`, buf)
+            FfiConverterString.write(value.`text`, buf)
+    }
+}
+
+
+
+data class StudyHour (
+    var `minutes`: kotlin.Double, 
+    var `parts`: List<StudyRayPart>
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStudyHour: FfiConverterRustBuffer<StudyHour> {
+    override fun read(buf: ByteBuffer): StudyHour {
+        return StudyHour(
+            FfiConverterDouble.read(buf),
+            FfiConverterSequenceTypeStudyRayPart.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StudyHour) = (
+            FfiConverterDouble.allocationSize(value.`minutes`) +
+            FfiConverterSequenceTypeStudyRayPart.allocationSize(value.`parts`)
+    )
+
+    override fun write(value: StudyHour, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`minutes`, buf)
+            FfiConverterSequenceTypeStudyRayPart.write(value.`parts`, buf)
+    }
+}
+
+
+
+/**
+ * Ein Tag der 8-Wochen-Landschaft.
+ */
+data class StudyLandDay (
+    var `minutes`: kotlin.Double, 
+    /**
+     * „Heute“ oder „Montag, 3. Nov.“
+     */
+    var `name`: kotlin.String, 
+    /**
+     * Höhe des Hügels in Prozent.
+     */
+    var `height`: kotlin.Double, 
+    /**
+     * Beschriftung der Achse, meist leer.
+     */
+    var `tick`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStudyLandDay: FfiConverterRustBuffer<StudyLandDay> {
+    override fun read(buf: ByteBuffer): StudyLandDay {
+        return StudyLandDay(
+            FfiConverterDouble.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StudyLandDay) = (
+            FfiConverterDouble.allocationSize(value.`minutes`) +
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterDouble.allocationSize(value.`height`) +
+            FfiConverterString.allocationSize(value.`tick`)
+    )
+
+    override fun write(value: StudyLandDay, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`minutes`, buf)
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterDouble.write(value.`height`, buf)
+            FfiConverterString.write(value.`tick`, buf)
+    }
+}
+
+
+
+/**
+ * Zusammenhängende Lernphase; `start`/`end` in Minuten seit Mitternacht (Ortszeit).
+ */
+data class StudyPhaseInfo (
+    var `start`: kotlin.Double, 
+    var `end`: kotlin.Double, 
+    var `minutes`: kotlin.Double, 
+    var `subject`: kotlin.String?
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStudyPhaseInfo: FfiConverterRustBuffer<StudyPhaseInfo> {
+    override fun read(buf: ByteBuffer): StudyPhaseInfo {
+        return StudyPhaseInfo(
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterOptionalString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StudyPhaseInfo) = (
+            FfiConverterDouble.allocationSize(value.`start`) +
+            FfiConverterDouble.allocationSize(value.`end`) +
+            FfiConverterDouble.allocationSize(value.`minutes`) +
+            FfiConverterOptionalString.allocationSize(value.`subject`)
+    )
+
+    override fun write(value: StudyPhaseInfo, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`start`, buf)
+            FfiConverterDouble.write(value.`end`, buf)
+            FfiConverterDouble.write(value.`minutes`, buf)
+            FfiConverterOptionalString.write(value.`subject`, buf)
+    }
+}
+
+
+
 data class StudyQueue (
     /**
      * Jetzt zu lernen, in Lernreihenfolge (die erste Karte zeigen).
@@ -23492,6 +23990,150 @@ public object FfiConverterTypeStudyQueue: FfiConverterRustBuffer<StudyQueue> {
             FfiConverterBoolean.write(value.`finishedForNow`, buf)
             FfiConverterBoolean.write(value.`done`, buf)
             FfiConverterULong.write(value.`heldBack`, buf)
+    }
+}
+
+
+
+/**
+ * Abschnitt eines Strahls der Tagesuhr, von/bis als Anteil (0 innen, 1 außen).
+ */
+data class StudyRayPart (
+    /**
+     * Stelle in `StudySummary.subjects`.
+     */
+    var `subject`: kotlin.UInt, 
+    var `inner`: kotlin.Double, 
+    var `outer`: kotlin.Double
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStudyRayPart: FfiConverterRustBuffer<StudyRayPart> {
+    override fun read(buf: ByteBuffer): StudyRayPart {
+        return StudyRayPart(
+            FfiConverterUInt.read(buf),
+            FfiConverterDouble.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StudyRayPart) = (
+            FfiConverterUInt.allocationSize(value.`subject`) +
+            FfiConverterDouble.allocationSize(value.`inner`) +
+            FfiConverterDouble.allocationSize(value.`outer`)
+    )
+
+    override fun write(value: StudyRayPart, buf: ByteBuffer) {
+            FfiConverterUInt.write(value.`subject`, buf)
+            FfiConverterDouble.write(value.`inner`, buf)
+            FfiConverterDouble.write(value.`outer`, buf)
+    }
+}
+
+
+
+data class StudySubject (
+    var `name`: kotlin.String, 
+    /**
+     * Fachfarbe 0–8 (0 = ohne Fach).
+     */
+    var `color`: kotlin.UByte, 
+    var `minutes`: kotlin.Double
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStudySubject: FfiConverterRustBuffer<StudySubject> {
+    override fun read(buf: ByteBuffer): StudySubject {
+        return StudySubject(
+            FfiConverterString.read(buf),
+            FfiConverterUByte.read(buf),
+            FfiConverterDouble.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StudySubject) = (
+            FfiConverterString.allocationSize(value.`name`) +
+            FfiConverterUByte.allocationSize(value.`color`) +
+            FfiConverterDouble.allocationSize(value.`minutes`)
+    )
+
+    override fun write(value: StudySubject, buf: ByteBuffer) {
+            FfiConverterString.write(value.`name`, buf)
+            FfiConverterUByte.write(value.`color`, buf)
+            FfiConverterDouble.write(value.`minutes`, buf)
+    }
+}
+
+
+
+/**
+ * Auswertung eines Zeitraums der Lernzeit-Karte.
+ */
+data class StudySummary (
+    /**
+     * Lernzeit in Minuten.
+     */
+    var `total`: kotlin.Double, 
+    /**
+     * 24 Stunden ab Mitternacht.
+     */
+    var `hours`: List<StudyHour>, 
+    /**
+     * Längste Zeit zuerst.
+     */
+    var `subjects`: List<StudySubject>, 
+    var `headline`: kotlin.String, 
+    var `facts`: List<StudyFact>, 
+    /**
+     * Satz über der Landschaft, solange nichts berührt wird.
+     */
+    var `hint`: kotlin.String
+) {
+    
+    companion object
+}
+
+/**
+ * @suppress
+ */
+public object FfiConverterTypeStudySummary: FfiConverterRustBuffer<StudySummary> {
+    override fun read(buf: ByteBuffer): StudySummary {
+        return StudySummary(
+            FfiConverterDouble.read(buf),
+            FfiConverterSequenceTypeStudyHour.read(buf),
+            FfiConverterSequenceTypeStudySubject.read(buf),
+            FfiConverterString.read(buf),
+            FfiConverterSequenceTypeStudyFact.read(buf),
+            FfiConverterString.read(buf),
+        )
+    }
+
+    override fun allocationSize(value: StudySummary) = (
+            FfiConverterDouble.allocationSize(value.`total`) +
+            FfiConverterSequenceTypeStudyHour.allocationSize(value.`hours`) +
+            FfiConverterSequenceTypeStudySubject.allocationSize(value.`subjects`) +
+            FfiConverterString.allocationSize(value.`headline`) +
+            FfiConverterSequenceTypeStudyFact.allocationSize(value.`facts`) +
+            FfiConverterString.allocationSize(value.`hint`)
+    )
+
+    override fun write(value: StudySummary, buf: ByteBuffer) {
+            FfiConverterDouble.write(value.`total`, buf)
+            FfiConverterSequenceTypeStudyHour.write(value.`hours`, buf)
+            FfiConverterSequenceTypeStudySubject.write(value.`subjects`, buf)
+            FfiConverterString.write(value.`headline`, buf)
+            FfiConverterSequenceTypeStudyFact.write(value.`facts`, buf)
+            FfiConverterString.write(value.`hint`, buf)
     }
 }
 
@@ -29057,6 +29699,38 @@ public object FfiConverterOptionalTypeHomeArticleInfo: FfiConverterRustBuffer<Ho
 /**
  * @suppress
  */
+public object FfiConverterOptionalTypeHomeRecall: FfiConverterRustBuffer<HomeRecall?> {
+    override fun read(buf: ByteBuffer): HomeRecall? {
+        if (buf.get().toInt() == 0) {
+            return null
+        }
+        return FfiConverterTypeHomeRecall.read(buf)
+    }
+
+    override fun allocationSize(value: HomeRecall?): ULong {
+        if (value == null) {
+            return 1UL
+        } else {
+            return 1UL + FfiConverterTypeHomeRecall.allocationSize(value)
+        }
+    }
+
+    override fun write(value: HomeRecall?, buf: ByteBuffer) {
+        if (value == null) {
+            buf.put(0)
+        } else {
+            buf.put(1)
+            FfiConverterTypeHomeRecall.write(value, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterOptionalTypeLearningSessionInfo: FfiConverterRustBuffer<LearningSessionInfo?> {
     override fun read(buf: ByteBuffer): LearningSessionInfo? {
         if (buf.get().toInt() == 0) {
@@ -31073,6 +31747,34 @@ public object FfiConverterSequenceTypeHomeArticleInfo: FfiConverterRustBuffer<Li
 /**
  * @suppress
  */
+public object FfiConverterSequenceTypeHomeSheet: FfiConverterRustBuffer<List<HomeSheet>> {
+    override fun read(buf: ByteBuffer): List<HomeSheet> {
+        val len = buf.getInt()
+        return List<HomeSheet>(len) {
+            FfiConverterTypeHomeSheet.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<HomeSheet>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeHomeSheet.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<HomeSheet>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeHomeSheet.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
 public object FfiConverterSequenceTypeHourRate: FfiConverterRustBuffer<List<HourRate>> {
     override fun read(buf: ByteBuffer): List<HourRate> {
         val len = buf.getInt()
@@ -31735,6 +32437,202 @@ public object FfiConverterSequenceTypeStoredAiProvider: FfiConverterRustBuffer<L
         buf.putInt(value.size)
         value.iterator().forEach {
             FfiConverterTypeStoredAiProvider.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeStudyDayInfo: FfiConverterRustBuffer<List<StudyDayInfo>> {
+    override fun read(buf: ByteBuffer): List<StudyDayInfo> {
+        val len = buf.getInt()
+        return List<StudyDayInfo>(len) {
+            FfiConverterTypeStudyDayInfo.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<StudyDayInfo>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeStudyDayInfo.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<StudyDayInfo>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeStudyDayInfo.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeStudyFact: FfiConverterRustBuffer<List<StudyFact>> {
+    override fun read(buf: ByteBuffer): List<StudyFact> {
+        val len = buf.getInt()
+        return List<StudyFact>(len) {
+            FfiConverterTypeStudyFact.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<StudyFact>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeStudyFact.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<StudyFact>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeStudyFact.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeStudyHour: FfiConverterRustBuffer<List<StudyHour>> {
+    override fun read(buf: ByteBuffer): List<StudyHour> {
+        val len = buf.getInt()
+        return List<StudyHour>(len) {
+            FfiConverterTypeStudyHour.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<StudyHour>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeStudyHour.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<StudyHour>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeStudyHour.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeStudyLandDay: FfiConverterRustBuffer<List<StudyLandDay>> {
+    override fun read(buf: ByteBuffer): List<StudyLandDay> {
+        val len = buf.getInt()
+        return List<StudyLandDay>(len) {
+            FfiConverterTypeStudyLandDay.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<StudyLandDay>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeStudyLandDay.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<StudyLandDay>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeStudyLandDay.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeStudyPhaseInfo: FfiConverterRustBuffer<List<StudyPhaseInfo>> {
+    override fun read(buf: ByteBuffer): List<StudyPhaseInfo> {
+        val len = buf.getInt()
+        return List<StudyPhaseInfo>(len) {
+            FfiConverterTypeStudyPhaseInfo.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<StudyPhaseInfo>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeStudyPhaseInfo.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<StudyPhaseInfo>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeStudyPhaseInfo.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeStudyRayPart: FfiConverterRustBuffer<List<StudyRayPart>> {
+    override fun read(buf: ByteBuffer): List<StudyRayPart> {
+        val len = buf.getInt()
+        return List<StudyRayPart>(len) {
+            FfiConverterTypeStudyRayPart.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<StudyRayPart>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeStudyRayPart.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<StudyRayPart>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeStudyRayPart.write(it, buf)
+        }
+    }
+}
+
+
+
+
+/**
+ * @suppress
+ */
+public object FfiConverterSequenceTypeStudySubject: FfiConverterRustBuffer<List<StudySubject>> {
+    override fun read(buf: ByteBuffer): List<StudySubject> {
+        val len = buf.getInt()
+        return List<StudySubject>(len) {
+            FfiConverterTypeStudySubject.read(buf)
+        }
+    }
+
+    override fun allocationSize(value: List<StudySubject>): ULong {
+        val sizeForLength = 4UL
+        val sizeForItems = value.map { FfiConverterTypeStudySubject.allocationSize(it) }.sum()
+        return sizeForLength + sizeForItems
+    }
+
+    override fun write(value: List<StudySubject>, buf: ByteBuffer) {
+        buf.putInt(value.size)
+        value.iterator().forEach {
+            FfiConverterTypeStudySubject.write(it, buf)
         }
     }
 }
@@ -33537,6 +34435,30 @@ public object FfiConverterMapStringString: FfiConverterRustBuffer<Map<kotlin.Str
     uniffiRustCall() { _status ->
     UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_slash_commands(
         FfiConverterString.lower(`query`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Hügel und Beschriftungen der Landschaft, je Tag einer.
+         */ fun `studyLandscape`(`days`: List<StudyDayInfo>): List<StudyLandDay> {
+            return FfiConverterSequenceTypeStudyLandDay.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_study_landscape(
+        FfiConverterSequenceTypeStudyDayInfo.lower(`days`),_status)
+}
+    )
+    }
+    
+
+        /**
+         * Auswertung der Tage `from..=to` (Stellen in `days`); `streak`: Lerntage in Folge.
+         */ fun `studySummary`(`days`: List<StudyDayInfo>, `from`: kotlin.UInt, `to`: kotlin.UInt, `streak`: kotlin.UInt): StudySummary {
+            return FfiConverterTypeStudySummary.lift(
+    uniffiRustCall() { _status ->
+    UniffiLib.INSTANCE.uniffi_impala_ffi_fn_func_study_summary(
+        FfiConverterSequenceTypeStudyDayInfo.lower(`days`),FfiConverterUInt.lower(`from`),FfiConverterUInt.lower(`to`),FfiConverterUInt.lower(`streak`),_status)
 }
     )
     }

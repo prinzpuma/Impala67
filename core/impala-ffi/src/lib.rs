@@ -40,6 +40,7 @@ mod heft_object_edit;
 mod heft_shape_edit;
 #[cfg(test)]
 mod heft_workflow_tests;
+mod home;
 mod icon;
 mod markdown;
 mod page_meta;

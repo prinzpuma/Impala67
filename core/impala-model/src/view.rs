@@ -9,6 +9,7 @@ use std::collections::HashMap;
 
 use impala_shared::Shared;
 
+use crate::conflict::CONFLICT_PREFIX;
 use crate::types::{Page, State};
 
 /// Unveränderlicher Stand des Modells; `clone()` und Erzeugen kosten nur Zählerstände.
@@ -81,7 +82,8 @@ pub(crate) fn recent_pages<'a>(
     let mut pages: Vec<&Page> = state
         .active_pages()
         .into_iter()
-        .filter(|p| !p.id().starts_with("conflictpg-") && !p.truthy("isConflict") && keep(p))
+        // Am Titel, nicht an der ID: „Beide behalten“ benennt die Kopie um, danach ist sie eine normale Seite.
+        .filter(|p| !p.title().starts_with(CONFLICT_PREFIX) && keep(p))
         .collect();
     pages.sort_by(|a, b| page_updated(heft_updated, b).cmp(page_updated(heft_updated, a)));
     pages.truncate(limit);

@@ -1,25 +1,26 @@
 import SwiftUI
 
-/// Startseite wie `homeViewHtml` (home-view.js): Datum, „+ Neue Seite“ und „Startseite anpassen“, Begrüßung
-/// mit Namen und dem Satz zu Karten und Lernzeit, „Weitermachen“, angeheftete Seiten, rechts „Heute fällig“
-/// und „Diese Woche gelernt“, darunter der Tagesartikel. Vorlage auch `android/app/…/home/`.
+/// Startseite wie `homeViewHtml` (home-view.js): oben die Blätter-Mappe und die Karteikarten, darunter Lernzeit und
+/// Tagesartikel. Vorlage auch `android/app/…/home/`.
 struct HomeScreen: View {
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
     @Environment(SyncController.self) private var sync: SyncController?
     @Environment(DriveController.self) private var drive: DriveController?
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.shellNamespace) private var zoom
     @AppStorage(WeekGoal.key) private var storedGoal = 300
+    @AppStorage(AppDensity.key) private var density = AppDensity.standard.rawValue
     @AppStorage("impala67_backup_snooze_until") private var backupSnoozeUntil: Double = 0
+    @AppStorage("impala67HomeTimeOpen") private var timeOpen = false
+    @State private var openArticle: String?
     @State private var backupView: DriveBackupView?
-    /// „Weißt du's noch?“: geht alle Karten durch, daher nur bei Kartenänderungen neu (`.task(id:)`).
-    @State private var recall: Recall?
-    @State private var sheet: HomeSheet?
+    @State private var sheet: Sheet?
+    /// Zählt je Minute: Begrüßung, „vor 5 Min.“ und der Tageswechsel hängen an der Uhr.
+    @State private var minute = 0
     private var writer: HomeArticleWriter { .shared }
 
-    private enum HomeSheet: String, Identifiable {
-        case customize, history, learningTime
+    private enum Sheet: String, Identifiable {
+        case customize, history
         var id: String { rawValue }
     }
 
@@ -27,12 +28,14 @@ struct HomeScreen: View {
     /// auf die Kern-Sperre wartet, solange Sync oder Checkpoint laufen.
     @State private var data: HomeData?
 
-    /// Neu lesen nur bei Änderungen, die die Startseite zeigt (nicht bei jedem Strich im Heft).
+    /// Neu lesen nur bei Änderungen, die die Startseite zeigt, und an einem neuen Tag.
     private var dataKey: [Int] {
-        [store.pagesRevision, store.cardsRevision, store.homeRevision, store.remoteRevision]
+        [store.pagesRevision, store.cardsRevision, store.homeRevision, store.remoteRevision,
+         Calendar.current.ordinality(of: .day, in: .era, for: .now) ?? 0]
     }
 
     var body: some View {
+        let _ = minute
         Group {
             if let data { content(data) } else { Impala.panel }
         }
@@ -48,163 +51,33 @@ struct HomeScreen: View {
     }
 
     private func content(_ data: HomeData) -> some View {
-        let settings = data.settings
-        let time = data.time
-        let week = time.week()
-        let streak = time.streakDays()
-        let goal = WeekGoal.normalized(storedGoal)
-        let nudge = HomeFormat.nudge(streak: streak, todaySeconds: time.seconds(.now), weekMin: Double(week.reduce(0, +)) / 60, goalMin: goal)
-        let articles = data.articles
-        let conflicts = data.conflicts
-        let last = data.recent.first
-        let pins = data.recent.filter(\.favorite).prefix(6)
-        let open = data.open
-        let hasCards = data.hasCards
-        // Ohne eigene Messwerte 20 s je Karte (`secPerCard` in home-view.js), mindestens 1 Minute.
-        let estMin = max(1, Int((Double(open) * 20 / 60).rounded()))
-        return ScrollView {
-            VStack(alignment: .leading, spacing: Space.s6) {
-                HStack {
-                    Text(Date.now.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "de_DE"))))
-                        .font(.system(size: TextSize.sm, weight: .medium))
-                        .foregroundStyle(Impala.text2)
-                    Spacer()
-                    Menu {
-                        MenuItem("Notiz", icon: "note") { create(.note) }
-                        MenuItem("Heft", icon: "notebook") { create(.heft) }
-                        TemplateMenuSection(create: create)
-                    } label: {
-                        Text("+ Neue Seite")
-                            .font(.system(size: TextSize.sm, weight: .semibold))
-                            .foregroundStyle(Impala.accent)
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 36)
-                            .background(Impala.accent.opacity(0.09), in: Capsule())
-                            .overlay(Capsule().stroke(Impala.accent.opacity(0.36), lineWidth: 1))
-                    }
-                    Button { sheet = .customize } label: {
-                        Icon("gear", size: 17).foregroundStyle(Impala.text2).frame(width: 36, height: 36).contentShape(Circle())
-                    }
-                    .buttonStyle(.plain)
-                    .hoverEffect(.highlight)
-                    .accessibilityLabel("Startseite anpassen")
+        GeometryReader { geo in
+            let m = HomeMetrics(
+                size: geo.size, compact: density == AppDensity.compact.rawValue,
+                pins: !data.pins.isEmpty, alert: data.conflicts > 0 || backupHint != nil
+            )
+            ScrollView {
+                VStack(alignment: .leading, spacing: m.gap) {
+                    head(data, m).riseIn(0)
+                    alerts(data)
+                    upperRow(data, m).riseIn(1)
+                    if !data.pins.isEmpty { PinRow(pins: data.pins) { shell.open($0) }.riseIn(2) }
+                    lowerRow(data, m).riseIn(2)
                 }
-                .riseIn(0)
-                if conflicts > 0 {
-                    ConflictAlert(count: conflicts) { shell.sheet = .conflicts }
-                        .zoomSource(ShellSheet.conflicts, zoom)
-                        .riseIn(1)
-                        .transition(.opacity.combined(with: .move(edge: .top)))
-                }
-                if let backupView, backupView.needsHint, Date().timeIntervalSince1970 * 1000 >= backupSnoozeUntil {
-                    BackupAlert(
-                        view: backupView,
-                        onBackup: {
-                            if backupView.level == .stale {
-                                sync?.syncNow()
-                                if drive?.connected == true { Task { await drive?.sync() } }
-                            }
-                            shell.sheet = .settings
-                        },
-                        onLater: {
-                            let snoozeDuration = backupView.snoozeMs > 0 ? backupView.snoozeMs : 3 * 86_400_000
-                            backupSnoozeUntil = Date().timeIntervalSince1970 * 1000 + snoozeDuration
-                        }
-                    )
-                    .riseIn(1)
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-                }
-                VStack(alignment: .leading, spacing: Space.s2) {
-                    Text("\(HomeFormat.greet())\(settings.name.isEmpty ? "" : ", " + settings.name).")
-                        .font(.system(size: TextSize.xl, weight: .bold, design: .rounded))
-                        .foregroundStyle(Impala.text)
-                    lead(fresh: last == nil && !hasCards, open: open, hasCards: hasCards, estMin: estMin, nudge: nudge)
-                        .font(.system(size: TextSize.md))
-                        .foregroundStyle(Impala.text2)
-                }
-                .riseIn(1)
-                let hero = Group {
-                    if let last {
-                        Button { shell.open(last.id) } label: {
-                            ContinueCard(
-                                page: last,
-                                excerpt: data.continueExcerpt,
-                                heftPageIds: data.continueHeftPageIds,
-                                wide: sizeClass == .regular
-                            )
-                        }
-                        .pressable()
-                        .riseIn(2)
-                    } else {
-                        Button { create(.note) } label: {
-                            EmptyContinueCard(wide: sizeClass == .regular)
-                        }
-                        .pressable()
-                        .riseIn(2)
-                    }
-                }
-                let stats = VStack(spacing: Space.s4) {
-                    dueCard(open: open, hasCards: hasCards, estMin: estMin)
-                    WeekStat(
-                        week: week,
-                        goalMin: goal,
-                        streak: streak,
-                        onOpenDetail: { sheet = .learningTime }
-                    ) { storedGoal = WeekGoal.next(after: goal) }
-                }
-                .riseIn(3)
-                // `.hv-grid`: breit zwei Spalten (Weitermachen + Kennzahlen rechts auf gleicher Höhe),
-                // schmal untereinander; angeheftete Seiten und Rückblick darunter über die volle Breite.
-                if sizeClass == .regular {
-                    HStack(alignment: .top, spacing: Space.s4) {
-                        hero.frame(maxWidth: .infinity, alignment: .leading)
-                        stats.frame(width: 280)
-                    }
-                } else {
-                    hero
-                    stats
-                }
-                if !pins.isEmpty {
-                    FlowRow(pins: Array(pins)) { shell.open($0) }
-                        .riseIn(3)
-                }
-                if let recall {
-                    RecallCard(recall: recall) {
-                        shell.openCards(.review(deck: recall.deck.isEmpty ? nil : recall.deck))
-                    }
-                    .riseIn(3)
-                }
-                ArticleSection(
-                    articles: articles, writer: writer,
-                    onRetry: { writer.retry(core: store.core, chat: shell.chat) },
-                    onHistory: { sheet = .history }
-                )
-                .riseIn(4)
+                .frame(width: m.width)
+                .padding(.top, m.compact ? Space.s4 : 26)
+                .padding(.bottom, 32)
+                .frame(maxWidth: .infinity)
+                .animation(.smooth, value: data.conflicts)
+                .animation(.smooth, value: backupHint?.level)
+                .animation(.smooth, value: writer.phase == .busy)
             }
-            .padding(Space.s6)
-            .animation(.smooth, value: conflicts)
-            .animation(.smooth, value: backupView?.needsHint)
-            .animation(.smooth, value: backupSnoozeUntil)
-            .animation(.smooth, value: writer.phase == .busy)
-            .frame(maxWidth: 860, alignment: .leading)
-            .frame(maxWidth: .infinity)
         }
         .background(Impala.panel)
         .sheet(item: $sheet) { s in
             switch s {
             case .customize: HomeCustomizeSheet().environment(store)
             case .history: ArticleHistorySheet().environment(store).environment(shell)
-            case .learningTime:
-                LearningTimeSheet(
-                    core: store.core,
-                    time: data.time,
-                    goalMin: goal,
-                    onSetGoal: { storedGoal = $0 },
-                    onOpenStats: {
-                        sheet = nil
-                        shell.openCards(.stats(deck: nil))
-                    }
-                )
             }
         }
         .task {
@@ -214,17 +87,132 @@ struct HomeScreen: View {
             while !Task.isCancelled {
                 await refreshBackupStatus()
                 try? await Task.sleep(for: .seconds(60))
+                minute += 1
             }
-        }
-        .task(id: store.cardsRevision) {
-            let core = store.core
-            let next = await Task.detached(priority: .utility) { HomeRecall.current(core: core) }.value
-            if !Task.isCancelled { recall = next }
         }
         // Nicht bei jeder Änderung (jeder Strich, jeder Buchstabe): Minutentakt und Sync-/Drive-Wechsel reichen.
         .onChange(of: sync?.state) { _, _ in Task { await refreshBackupStatus() } }
         .onChange(of: drive?.connected) { _, _ in Task { await refreshBackupStatus() } }
         .onChange(of: drive?.running) { _, _ in Task { await refreshBackupStatus() } }
+    }
+
+    // MARK: Abschnitte
+
+    private func head(_ data: HomeData, _ m: HomeMetrics) -> some View {
+        HStack(spacing: Space.s1) {
+            Text("\(HomeFormat.greet())\(data.settings.name.isEmpty ? "" : ", " + data.settings.name).")
+                .font(.system(size: m.compact ? 22 : 26, weight: .semibold))
+                .kerning(-0.26)
+                .foregroundStyle(Impala.text)
+            Spacer(minLength: Space.s4)
+            newPageMenu { TonalLabel("+ Neue Seite") }
+            Button { sheet = .customize } label: {
+                Icon("gear", size: 17).foregroundStyle(Impala.text2).frame(width: 44, height: 44).contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .hoverEffect(.highlight)
+            .accessibilityLabel("Startseite anpassen")
+        }
+    }
+
+    @ViewBuilder
+    private func alerts(_ data: HomeData) -> some View {
+        if data.conflicts > 0 {
+            ConflictAlert(count: data.conflicts) { shell.sheet = .conflicts }
+                .zoomSource(ShellSheet.conflicts, zoom)
+                .riseIn(1)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+        }
+        if let view = backupHint {
+            BackupAlert(
+                view: view,
+                onBackup: {
+                    if view.level == .stale {
+                        sync?.syncNow()
+                        if drive?.connected == true { Task { await drive?.sync() } }
+                    }
+                    shell.sheet = .settings
+                },
+                onLater: {
+                    let snooze = view.snoozeMs > 0 ? view.snoozeMs : 3 * 86_400_000
+                    backupSnoozeUntil = Date().timeIntervalSince1970 * 1000 + snooze
+                }
+            )
+            .riseIn(1)
+            .transition(.opacity.combined(with: .move(edge: .top)))
+        }
+    }
+
+    /// Mappe und Karteikarten, breit nebeneinander.
+    private func upperRow(_ data: HomeData, _ m: HomeMetrics) -> some View {
+        let layout = m.narrow ? AnyLayout(VStackLayout(spacing: m.gap)) : AnyLayout(HStackLayout(alignment: .top, spacing: m.gap))
+        return layout {
+            if data.sheets.isEmpty {
+                newPageMenu { EmptyTray(width: m.left, height: m.top) }
+            } else {
+                HomeTray(sheets: data.sheets, width: m.left, height: m.top, compact: m.compact) { shell.open($0) }
+            }
+            HomeDeck(data: data, m: m, onStudy: { shell.openCards(.review(deck: nil)) }) {
+                shell.cards.editor = CardEditorTarget(cardId: nil, deck: nil)
+            }
+        }
+    }
+
+    /// Lernzeit und Tagesartikel: nebeneinander, solange beide zugeklappt sind; aufgeklappt über die ganze Breite.
+    private func lowerRow(_ data: HomeData, _ m: HomeMetrics) -> some View {
+        let visible = ArticleTeaser.isVisible(data.articles, writer)
+        let reading = HomeArticleWriter.current(data.articles).flatMap { $0.readAt == nil && $0.id == openArticle ? $0 : nil }
+        let beside = visible && !m.narrow && !timeOpen && reading == nil
+        let layout = beside ? AnyLayout(HStackLayout(alignment: .top, spacing: m.gap)) : AnyLayout(VStackLayout(spacing: m.gap))
+        let goal = WeekGoal.normalized(storedGoal)
+        return layout {
+            Group {
+                if timeOpen {
+                    StudyTimeCard(time: data.study, goalMin: goal, m: m, onClose: { fold { timeOpen = false } }) { storedGoal = WeekGoal.next(after: goal) }
+                } else {
+                    StudyTimeTeaser(time: data.study, goalMin: goal, m: m) { fold { timeOpen = true } }
+                }
+            }
+            .frame(width: beside ? m.left : m.width)
+            if let reading {
+                ArticleCard(article: reading, count: data.articles.count, onClose: { fold { openArticle = nil } }) { sheet = .history }
+            } else if visible {
+                ArticleTeaser(
+                    articles: data.articles, writer: writer, m: m,
+                    onOpen: { fold { openArticle = HomeArticleWriter.current(data.articles)?.id } },
+                    onRetry: { writer.retry(core: store.core, chat: shell.chat) },
+                    onHistory: { sheet = .history }
+                )
+                .frame(width: beside ? m.right : m.width)
+            }
+        }
+        // Gleich hohe Karten: Die Reihe ist so hoch wie die höhere, beide füllen sie.
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    // MARK: Bedienung
+
+    private func newPageMenu<L: View>(@ViewBuilder label: () -> L) -> some View {
+        Menu {
+            MenuItem("Notiz", icon: "note") { create(.note) }
+            MenuItem("Heft", icon: "notebook") { create(.heft) }
+            TemplateMenuSection(create: create)
+        } label: { label() }
+            .buttonStyle(.plain)
+    }
+
+    private func create(_ choice: NewPageChoice) {
+        if let id = store.core.createNew(choice, parent: nil, workspace: nil) { shell.openNewTab(id) }
+    }
+
+    private func fold(_ change: () -> Void) {
+        if AppMotion.isReduced { change() } else { withAnimation(.snappy(duration: 0.3), change) }
+    }
+
+    /// Backup-Hinweis, falls gerade einer fällig und nicht auf „Später“ gestellt ist.
+    private var backupHint: DriveBackupView? {
+        guard let backupView, backupView.needsHint, Date().timeIntervalSince1970 * 1000 >= backupSnoozeUntil else { return nil }
+        return backupView
     }
 
     private func refreshBackupStatus() async {
@@ -236,94 +224,6 @@ struct HomeScreen: View {
             driveBackupView(core: core, cloudflareUploadedSeq: cfSeq, driveActive: driveActive, nowMs: nowMs)
         }.value
         self.backupView = v
-    }
-
-    /// Satz nach der Begrüßung (`sum` in home-view.js); die Kartenzahl startet das Lernen.
-    @ViewBuilder
-    private func lead(fresh: Bool, open: Int, hasCards: Bool, estMin: Int, nudge: String) -> some View {
-        if fresh {
-            Text("Leg deine erste Seite an. Sobald du lernst, füllt sich diese Seite.")
-        } else if open > 0 {
-            // Ein Text, damit der Satz samt Lernzeit-Hinweis umbricht; die Kartenzahl ist ein Link.
-            let cards: AttributedString = {
-                var a = AttributedString(Deck.cardsText(open))
-                a.link = URL(string: "impala://home/cards")
-                a.swiftUI.foregroundColor = Impala.accent
-                a.swiftUI.underlineStyle = .single
-                return a
-            }()
-            Text(cards + AttributedString(" \(open == 1 ? "wartet" : "warten"), etwa \(estMin) \(estMin == 1 ? "Minute" : "Minuten").\(nudge)"))
-                .environment(\.openURL, OpenURLAction { _ in
-                    shell.openCards(.review(deck: nil))
-                    return .handled
-                })
-        } else {
-            Text((hasCards ? "Für heute ist alles gelernt." : "Noch keine Karteikarten angelegt.") + nudge)
-        }
-    }
-
-    /// „Heute fällig“ (`.hv-cards`): fällig → Lernen starten, alles gelernt, oder Karten anlegen.
-    private func dueCard(open: Int, hasCards: Bool, estMin: Int) -> some View {
-        Group {
-            if open > 0 {
-                StatCard(label: "Heute fällig", value: Deck.cardsText(open), note: "etwa \(estMin) Min · Lernen starten", tone: .due) {
-                    shell.openCards(.review(deck: nil))
-                }
-            } else if hasCards {
-                StatCard(label: "Heute fällig", value: "Alles gelernt", note: "Morgen geht's weiter", tone: .done) {
-                    shell.openCards(.decks)
-                }
-            } else {
-                StatCard(label: "Heute fällig", value: "Keine Karten", note: "Karten anlegen", tone: .plain) {
-                    shell.cards.editor = CardEditorTarget(cardId: nil, deck: nil)
-                }
-            }
-        }
-    }
-
-    private func create(_ choice: NewPageChoice) {
-        if let id = store.core.createNew(choice, parent: nil, workspace: nil) { shell.openNewTab(id) }
-    }
-}
-
-/// Was die Startseite aus dem Kern liest (ein Hintergrund-Aufruf statt sechs im `body`).
-struct HomeData {
-    let settings: HomeSettings
-    let time: LearningTime
-    let articles: [HomeArticleInfo]
-    let conflicts: Int
-    let recent: [PageSummary]
-    let continueExcerpt: [String]
-    let continueHeftPageIds: [String]
-    /// Heute offene Karten (neu + lernen + wiederholen).
-    let open: Int
-    let hasCards: Bool
-
-    static func load(_ core: ImpalaCore) -> HomeData {
-        let settings = HomeSettings.read(core)
-        let study = core.studyQueue(deck: nil, utcOffsetMinutes: Deck.utcOffset, mix: false)
-        let recent = core.recentPages(limit: 40)
-        var continueExcerpt: [String] = []
-        var continueHeftPageIds: [String] = []
-        if let first = recent.first {
-            if first.kind == .heft {
-                continueHeftPageIds = core.heftPageIds(pageId: first.id)
-            } else if first.pdfId == nil {
-                let content = core.page(id: first.id)?.content ?? ""
-                continueExcerpt = markdownExcerpt(title: first.title, content: content)
-            }
-        }
-        return HomeData(
-            settings: settings,
-            time: LearningTime(core),
-            articles: settings.article ? core.homeArticles(limit: 30) : [],
-            conflicts: Int(core.conflictCount()),
-            recent: recent,
-            continueExcerpt: continueExcerpt,
-            continueHeftPageIds: continueHeftPageIds,
-            open: Int(study.new + study.learn + study.review),
-            hasCards: core.cardTotals().cards > 0
-        )
     }
 }
 
@@ -350,7 +250,7 @@ private struct ConflictAlert: View {
 }
 
 /// `.hv-pins`: angeheftete Seiten als Pillen.
-private struct FlowRow: View {
+private struct PinRow: View {
     let pins: [PageSummary]
     let open: (String) -> Void
 
@@ -359,11 +259,10 @@ private struct FlowRow: View {
             HStack(spacing: Space.s2) {
                 ForEach(pins) { p in
                     Button { open(p.id) } label: {
-                        Text(PageStyle.title(p))
-                            .font(.system(size: TextSize.sm, weight: .medium))
-                            .foregroundStyle(Impala.text)
-                            .padding(.horizontal, 14)
-                            .frame(minHeight: 34)
+                        PageLabel(page: p, size: TextSize.sm, weight: .medium)
+                            .padding(.horizontal, Space.s3)
+                            .frame(maxWidth: 220, minHeight: 40)
+                            .fixedSize(horizontal: true, vertical: false)
                             .background(Impala.accent.opacity(0.09), in: Capsule())
                     }
                     .pressable()
@@ -371,5 +270,6 @@ private struct FlowRow: View {
             }
         }
         .scrollIndicators(.hidden)
+        .accessibilityLabel("Angeheftet")
     }
 }

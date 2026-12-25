@@ -106,12 +106,14 @@ impl DayTotals {
 }
 
 /// [`study_days`] direkt aus den gespeicherten Sitzungen; ältere als der Zeitraum fallen vorab weg.
+/// `subject_of` ergänzt das Fach, wo die Sitzung keines hat.
 pub fn recent_study_days(
     sessions: &JsMap<LearningSession>,
     live: Option<&LearningSessionData>,
     now_ms: i64,
     count: u32,
     zone: &dyn LocalZone,
+    mut subject_of: impl FnMut(&LearningSessionData) -> Option<String>,
 ) -> Vec<StudyDay> {
     let since = Timestamp(now_ms - (i64::from(count) + 1) * DAY_MS).to_iso();
     let recent: Vec<LearningSessionData> = sessions
@@ -122,6 +124,12 @@ pub fn recent_study_days(
             end.unwrap_or_default() >= since.as_str()
         })
         .map(LearningSessionData::from)
+        .map(|mut s| {
+            if s.subject.as_deref().is_none_or(str::is_empty) {
+                s.subject = subject_of(&s);
+            }
+            s
+        })
         .collect();
     study_days(&recent, live, now_ms, count, zone)
 }

@@ -6,55 +6,18 @@ import UIKit.UIGestureRecognizerSubclass
 /// über den Rust-Kern (`learning_time.rs`), der die Tagessummen hält und nur geänderte Tage neu rechnet.
 struct LearningTime {
     /// Sekunden je Kalendertag (lokal, Schlüssel `JJJJ-MM-TT`), nach Beginn der Sitzung.
-    private let totals: [String: Int]
-    private let calendar: Calendar
+    private let totals: [String: UInt64]
+    private let nowMs = Int64(Date.now.timeIntervalSince1970 * 1000)
 
-    init(_ core: ImpalaCore, calendar: Calendar = .monday) {
-        self.calendar = calendar
-        let rawTotals = core.learningTotals(nowMs: Int64(Date.now.timeIntervalSince1970 * 1000), zone: SystemZone.shared)
-        self.totals = rawTotals.mapValues { Int($0) }
-    }
+    init(_ core: ImpalaCore) { totals = core.learningTotals(nowMs: nowMs, zone: SystemZone.shared) }
 
-    func seconds(_ day: Date) -> Int { totals[Self.key(day, calendar)] ?? 0 }
-
-    /// Die 7 Tage der laufenden Woche (Mo–So).
-    func week(_ today: Date = .now) -> [Int] {
-        week(offset: 0, today: today)
-    }
-
-    /// Die 7 Tage einer Woche relativ zur aktuellen (`offset = 0`: diese Woche, `-1`: letzte Woche).
-    func week(offset: Int, today: Date = .now) -> [Int] {
-        let ms = Int64(today.timeIntervalSince1970 * 1000)
-        let raw = learningTimeWeekData(totals: totals.mapValues { UInt64($0) }, nowMs: ms, weekOffset: Int32(offset), zone: SystemZone.shared)
-        return raw.map { Int($0) }
+    /// Sekunden der 7 Tage der laufenden Woche (Mo–So).
+    func week() -> [Int] {
+        learningTimeWeekData(totals: totals, nowMs: nowMs, weekOffset: 0, zone: SystemZone.shared).map { Int($0) }
     }
 
     /// Aufeinanderfolgende Tage mit ≥ 5 Minuten; ein noch leerer heutiger Tag bricht die Serie nicht.
-    func streakDays(_ today: Date = .now) -> Int {
-        let ms = Int64(today.timeIntervalSince1970 * 1000)
-        return Int(learningTimeStreakDays(totals: totals.mapValues { UInt64($0) }, nowMs: ms, zone: SystemZone.shared))
-    }
-
-    /// Montag als 0, Sonntag als 6.
-    static func weekdayIndex(_ date: Date = .now) -> Int {
-        let ms = Int64(date.timeIntervalSince1970 * 1000)
-        return Int(learningTimeWeekdayIndex(nowMs: ms, zone: SystemZone.shared))
-    }
-
-    private static func key(_ date: Date, _ calendar: Calendar) -> String {
-        let c = calendar.dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
-    }
-}
-
-extension Calendar {
-    /// Gregorianisch, Woche ab Montag, lokale Zeitzone (wie `weekData` der PWA).
-    static var monday: Calendar {
-        var c = Calendar(identifier: .gregorian)
-        c.firstWeekday = 2
-        c.timeZone = .current
-        return c
-    }
+    func streakDays() -> Int { Int(learningTimeStreakDays(totals: totals, nowMs: nowMs, zone: SystemZone.shared)) }
 }
 
 /// ISO-Zeitpunkte wie `toISOString()` der PWA (mit Millisekunden, UTC).

@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -22,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LoadingIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,14 +35,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.LinkAnnotation
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLinkStyles
-import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.withLink
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import org.impala67.app.R
@@ -49,8 +47,10 @@ import org.impala67.app.ui.components.TintButton
 import org.impala67.app.ui.components.TintLabel
 import org.impala67.app.ui.components.riseIn
 import org.impala67.app.ui.theme.Impala
+import org.impala67.app.ui.theme.LocalAppearance
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
+import uniffi.impala_ffi.PageSummary
 
 /** Was die Startseite auslöst; die Shell entscheidet, wohin es geht. */
 data class HomeActions(
@@ -67,43 +67,50 @@ data class HomeActions(
     val syncSettings: () -> Unit = settings,
 )
 
+/** Maße der Startseite (home.css): Die Seite füllt das Fenster, obere Reihe 60 %, untere 40 % der freien Höhe. */
+private class HomeMetrics(width: Dp, val window: Dp, pins: Boolean, alert: Boolean) {
+    /** Eine Spalte (Container-Query 700 px). */
+    val narrow = width <= 700.dp
+    private val free = window - 200.dp - (if (pins) 56.dp else 0.dp) - (if (alert) 56.dp else 0.dp)
+    val top = minOf(free * 0.6f, width * 0.36f).coerceIn(208.dp, 480.dp)
+    val low = (free * 0.4f).coerceIn(150.dp, 320.dp)
+}
+
 /**
- * Startseite (web/home-view.js + home.css): Begrüßungssatz als Bedienung, darunter Weitermachen und
- * zwei Kennzahlen, die Lernanalyse (lernanalyse.js) und der Tagesartikel.
+ * Startseite (web/home-view.js + home.css): oben die Blätter-Mappe und die Karteikarten, darunter Lernzeit
+ * und Tagesartikel, unten die Lernanalyse (lernanalyse.js).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun HomeScreen(vm: HomeViewModel, actions: HomeActions, modifier: Modifier = Modifier) {
     val state by vm.state.collectAsStateWithLifecycle()
     val history by vm.history.collectAsStateWithLifecycle()
+    val analysis by vm.analysis.collectAsStateWithLifecycle()
     var showHistory by rememberSaveable { mutableStateOf(false) }
     val s = state
     if (s == null) {
         Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { LoadingIndicator() }
         return
     }
+    val compact = LocalAppearance.current.compact
     BoxWithConstraints(modifier.fillMaxSize().background(Impala.colors.panel)) {
-        val width = when {
-            maxWidth < 520.dp -> HomeWidth.Narrow
-            maxWidth < 760.dp -> HomeWidth.Medium
-            else -> HomeWidth.Wide
-        }
-        val narrow = width == HomeWidth.Narrow
+        val m = HomeMetrics(maxWidth, maxHeight, s.pins.isNotEmpty(), s.conflictCount > 0)
+        val gap = if (compact) Space.s3 else Space.s4
+        val pageWidth = minOf(maxWidth, 1400.dp)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                .padding(horizontal = if (narrow) Space.s5 else 40.dp)
-                .padding(top = if (narrow) Space.s4 else 56.dp, bottom = if (narrow) 48.dp else 80.dp),
+                .padding(horizontal = if (m.narrow) Space.s5 else if (compact) Space.s6 else 40.dp)
+                .padding(top = if (compact) Space.s4 else 26.dp, bottom = Space.s8),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(Modifier.widthIn(max = 800.dp).fillMaxWidth()) {
-                TopRow(s, actions, Modifier.riseIn(0))
+            Column(Modifier.widthIn(max = 1320.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(gap)) {
+                TopRow(s, compact, actions, Modifier.riseIn(0))
                 if (s.conflictCount > 0) ConflictAlert(s.conflictCount, actions.conflicts, Modifier.riseIn(1))
                 BackupAlert(actions.syncSettings, actions.toast, Modifier.riseIn(1))
-                Lead(s, narrow, actions.study, Modifier.padding(top = Space.s6).riseIn(1))
-                Grid(s, width, actions, vm, Modifier.padding(top = 40.dp).riseIn(2))
-                val analysis by vm.analysis.collectAsStateWithLifecycle()
-                analysis?.let { HomeAnalysisCard(it, narrow, actions.study, actions.studyDeck ?: { actions.study() }, Modifier.padding(top = Space.s6)) }
-                s.article?.let { ArticleCard(it, width, actions.openPage, { vm.markArticleRead(it.article.id) }, { showHistory = true }) }
+                UpperRow(s, m, gap, actions, Modifier.riseIn(1))
+                if (s.pins.isNotEmpty()) Pins(s.pins, actions.openPage, Modifier.riseIn(2))
+                LowerRow(s, m, gap, pageWidth, actions, vm, { showHistory = true }, Modifier.riseIn(2))
+                analysis?.let { HomeAnalysisCard(it, m.narrow, actions.study, actions.studyDeck ?: { actions.study() }, Modifier.riseIn(3)) }
             }
         }
     }
@@ -112,9 +119,13 @@ fun HomeScreen(vm: HomeViewModel, actions: HomeActions, modifier: Modifier = Mod
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun TopRow(s: HomeState, actions: HomeActions, modifier: Modifier) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s4)) {
-        Text(s.dateLine, fontSize = TextSize.sm, color = Impala.colors.text2, modifier = Modifier.weight(1f))
+private fun TopRow(s: HomeState, compact: Boolean, actions: HomeActions, modifier: Modifier) {
+    Row(modifier.fillMaxWidth(), Arrangement.spacedBy(Space.s4), Alignment.CenterVertically) {
+        Text(
+            s.greeting + (if (s.name.isNotEmpty()) ", " + s.name else "") + ".", Modifier.weight(1f),
+            color = Impala.colors.text, fontSize = if (compact) 22.sp else 26.sp, lineHeight = if (compact) 28.sp else 33.sp,
+            fontWeight = FontWeight.SemiBold, letterSpacing = (-0.01).em,
+        )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s1)) {
             TintButton(actions.newPage) { TintLabel("+ Neue Seite") }
             IconButton(actions.settings, shapes = IconButtonDefaults.shapes()) {
@@ -124,12 +135,72 @@ private fun TopRow(s: HomeState, actions: HomeActions, modifier: Modifier) {
     }
 }
 
+/** Mappe und Karteikarten, breit nebeneinander (1,55 : 1). */
+@Composable
+private fun UpperRow(s: HomeState, m: HomeMetrics, gap: Dp, actions: HomeActions, modifier: Modifier) {
+    if (m.narrow) Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
+        HomeTray(s.sheets, m.top, actions.openPage, actions.newPage, actions.heftThumbnail, Modifier.fillMaxWidth())
+        HomeDeck(s, if (s.recall == null) 0.dp else 240.dp, m.window, actions.study, Modifier.fillMaxWidth())
+    } else Row(modifier, horizontalArrangement = Arrangement.spacedBy(gap)) {
+        HomeTray(s.sheets, m.top, actions.openPage, actions.newPage, actions.heftThumbnail, Modifier.weight(1.55f))
+        HomeDeck(s, m.top, m.window, actions.study, Modifier.weight(1f))
+    }
+}
+
+/** Lernzeit und Tagesartikel: nebeneinander, solange beide zugeklappt sind; aufgeklappt über die ganze Breite. */
+@Composable
+private fun LowerRow(
+    s: HomeState, m: HomeMetrics, gap: Dp, pageWidth: Dp, actions: HomeActions, vm: HomeViewModel, onHistory: () -> Unit, modifier: Modifier,
+) {
+    var timeOpen by rememberSaveable { mutableStateOf(false) }
+    var openArticle by rememberSaveable { mutableStateOf<String?>(null) }
+    val article = s.article
+    val articleOpen = article != null && !article.read && openArticle == article.article.id
+    val time: @Composable (Modifier) -> Unit = { mod ->
+        if (timeOpen) StudyTimeCard(
+            s.time, m.narrow, onClose = { timeOpen = false },
+            onGoal = { vm.cycleGoal { min -> actions.toast("Wochenziel: " + HomeText.dur(min.toDouble())) } }, mod,
+        ) else StudyTimeTeaser(s.time, pageWidth, m.narrow, m.low, { timeOpen = true }, mod)
+    }
+    val teaser: @Composable (ArticleState, Modifier) -> Unit = { a, mod ->
+        ArticleTeaser(a, if (m.narrow) 0.dp else m.low, m.window, { openArticle = a.article.id }, onHistory, mod)
+    }
+    if (article != null && !m.narrow && !timeOpen && !articleOpen) {
+        Row(modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(gap)) {
+            time(Modifier.weight(1.55f).fillMaxHeight())
+            teaser(article, Modifier.weight(1f).fillMaxHeight())
+        }
+        return
+    }
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(gap)) {
+        time(Modifier.fillMaxWidth())
+        when {
+            article == null -> {}
+            articleOpen -> ArticleCard(
+                article, { openArticle = null }, actions.openPage, { vm.markArticleRead(article.article.id) }, onHistory,
+            )
+            else -> teaser(article, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+/** Angeheftete Seiten (`.hv-pins`): Chips mit gekürztem Titel. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Pins(pages: List<PageSummary>, onOpen: (String) -> Unit, modifier: Modifier) {
+    FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(Space.s2), verticalArrangement = Arrangement.spacedBy(Space.s2)) {
+        pages.forEach { page ->
+            TintButton({ onOpen(page.id) }, Modifier.widthIn(max = 220.dp), strong = false) { PageLabel(page, TextSize.sm, FontWeight.Medium) }
+        }
+    }
+}
+
 /** `.hv-alert`: nur bei echtem Handlungsbedarf. */
 @Composable
 private fun ConflictAlert(count: Int, onSolve: () -> Unit, modifier: Modifier) {
     val c = Impala.colors
     Row(
-        modifier.padding(top = Space.s4).fillMaxWidth().clip(CircleShape).background(c.alertBg).padding(start = Space.s4, end = Space.s1),
+        modifier.fillMaxWidth().clip(CircleShape).background(c.alertBg).padding(start = Space.s4, end = Space.s1),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -137,66 +208,5 @@ private fun ConflictAlert(count: Int, onSolve: () -> Unit, modifier: Modifier) {
             fontSize = TextSize.sm, color = c.alertText, modifier = Modifier.weight(1f).padding(vertical = Space.s2),
         )
         TextButton(onSolve) { Text("Lösen", fontSize = TextSize.sm, color = c.alertText, textDecoration = TextDecoration.Underline) }
-    }
-}
-
-/** Begrüßung + ein Satz, was heute zählt; „N Karten“ ist selbst der Knopf zum Lernen. */
-@Composable
-private fun Lead(s: HomeState, narrow: Boolean, onStudy: () -> Unit, modifier: Modifier) {
-    val c = Impala.colors
-    val text = buildAnnotatedString {
-        withStyle(SpanStyle(color = c.text)) { append(s.greeting + (if (s.name.isNotEmpty()) ", " + s.name else "") + ".") }
-        append(" ")
-        when {
-            s.fresh -> append("Leg deine erste Seite an. Sobald du lernst, füllt sich diese Seite.")
-            s.open > 0 -> {
-                val link = LinkAnnotation.Clickable("cards", TextLinkStyles(SpanStyle(color = c.text, textDecoration = TextDecoration.Underline))) { onStudy() }
-                withLink(link) { append(HomeText.cards(s.open)) }
-                append(" ${if (s.open == 1) "wartet" else "warten"}, etwa ${s.estMin} ${if (s.estMin == 1) "Minute" else "Minuten"}.")
-            }
-            s.hasCards -> append("Für heute ist alles gelernt.")
-            else -> append("Noch keine Karteikarten angelegt.")
-        }
-        if (!s.fresh) append(HomeText.nudge(s))
-    }
-    Text(
-        text, modifier.widthIn(max = 720.dp), color = c.text2,
-        style = MaterialTheme.typography.headlineMedium.copy(fontSize = if (narrow) 24.sp else 28.sp),
-    )
-}
-
-/** `.hv-grid`: breit Weitermachen links, Kennzahlen rechts gestapelt; mittel Kennzahlen nebeneinander. */
-@Composable
-private fun Grid(s: HomeState, width: HomeWidth, actions: HomeActions, vm: HomeViewModel, modifier: Modifier) {
-    val main: @Composable (Modifier) -> Unit = { m ->
-        Column(m, verticalArrangement = Arrangement.spacedBy(Space.s4)) {
-            ContinueCard(s.last, width, actions.openPage, actions.newPage, actions.heftThumbnail)
-            Pins(s.pins, actions.openPage)
-            s.recall?.let { RecallCard(it) }
-        }
-    }
-    val cycleGoal = { vm.cycleGoal { min -> actions.toast("Wochenziel: " + HomeText.dur(min.toDouble())) } }
-    when (width) {
-        HomeWidth.Wide -> Row(modifier, horizontalArrangement = Arrangement.spacedBy(40.dp)) {
-            main(Modifier.weight(1.35f))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.s4)) {
-                CardsStat(s, Modifier.fillMaxWidth(), actions.study)
-                WeekStat(s, Modifier.fillMaxWidth()) { cycleGoal() }
-            }
-        }
-        HomeWidth.Medium -> Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.s6)) {
-            main(Modifier.fillMaxWidth())
-            Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(Space.s4)) {
-                CardsStat(s, Modifier.weight(1f).fillMaxHeight(), actions.study)
-                WeekStat(s, Modifier.weight(1f).fillMaxHeight()) { cycleGoal() }
-            }
-        }
-        HomeWidth.Narrow -> Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.s6)) {
-            main(Modifier.fillMaxWidth())
-            Column(verticalArrangement = Arrangement.spacedBy(Space.s4)) {
-                CardsStat(s, Modifier.fillMaxWidth(), actions.study)
-                WeekStat(s, Modifier.fillMaxWidth()) { cycleGoal() }
-            }
-        }
     }
 }

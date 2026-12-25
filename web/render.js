@@ -897,11 +897,11 @@ if (typeof window !== "undefined") {
 function renderHome(main) {
 	// Scroll-Anker: als Funktion übergeben, weil .home beim Rebuild ersetzt werden kann.
 	const restoreScroll = U.scrollAnchor(() => main.querySelector(".home") || main);
-	const nonConflict = STATE.activePages().filter((p) => !isConflictPage(p));
+	const activePages = () => STATE.activePages().filter((p) => !isConflictPage(p));
 	// Fach nur, wenn es wirklich erkannt ist (sonst käme der Arbeitsbereich als „Fach“ aufs Blatt).
-	const sheets = nonConflict.slice().sort(U.byNewest).slice(0, HOME_SHEETS).map((page) => {
+	const sheets = STATE.recentPages(HOME_SHEETS).map(({ page, updated }) => {
 		const name = STATE.pageSubject(page.id)?.name;
-		return { page, subject: KNOWN_SUBJECTS.includes(name) ? name : "" };
+		return { page, updated, subject: KNOWN_SUBJECTS.includes(name) ? name : "" };
 	});
 	const now = new Date();
 	const lzTotals = LERNZEIT.totalsByDay?.() || null;
@@ -915,7 +915,8 @@ function renderHome(main) {
 		sheets,
 		favPages: STATE.favoritePages().filter((p) => !isConflictPage(p)),
 		study: STATE.studySnapshot(null).counts,
-		cards: STATE.activeCards(),
+		recall: STATE.homeRecall(),
+		hasCards: STATE.activeCards().length > 0,
 		weekSeconds: LERNZEIT.weekData(0, lzTotals).reduce((sum, x) => sum + x.seconds, 0),
 		goalMin: LERNZEIT.weekGoalMinutes(),
 		streak: lz.streakDays || 0,
@@ -923,7 +924,7 @@ function renderHome(main) {
 		analysisHtml: la ? '<section class="la">' + homeFold("insights", la.summary, la.body, false) + "</section>" : "",
 		articleHtml: HOME_ARTICLE.homeHtml(),
 	});
-	HOME_ARTICLE.ensure(() => nonConflict);
+	HOME_ARTICLE.ensure(activePages);
 	if (main._lastHomeHtml === homeHtml && main.querySelector(".home")) return;
 	U.morph(main, homeHtml);
 	main._lastHomeHtml = homeHtml;
