@@ -1,0 +1,14 @@
+# Startprofil: Diesen Code übersetzt Android schon beim Installieren statt erst nach und nach beim Benutzen.
+# Compose und die übrigen androidx-Teile bringen eigene Profile mit; hier steht, was keines hat.
+# Muster statt einzelner Methoden, damit Umbauten das Profil nicht veralten lassen.
+# Messen: Workflow „Ansichten“, art „leistung“, nur „start“.
+HSPLorg/impala67/app/**->**(**)**
+Lorg/impala67/app/**;
+HPLuniffi/impala_ffi/**->**(**)**
+Luniffi/impala_ffi/**;
+HSPLcom/sun/jna/**->**(**)**
+Lcom/sun/jna/**;
+HSPLkotlinx/coroutines/**->**(**)**
+Lkotlinx/coroutines/**;
+HSPLkotlinx/serialization/**->**(**)**
+HSPLkotlin/**->**(**)**
