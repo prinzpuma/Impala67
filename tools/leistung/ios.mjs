@@ -75,11 +75,24 @@ async function focusText() {
 	}
 	throw new Error(`Kein Textblock nimmt den Tipp an: ${(hits.length ? hits : elements).map((e) => `${e.traits} ${e.frame} ${e.label.slice(0, 30)}`).join(" | ")}`);
 }
+/** Zeile mit Enter; wartet höchstens 5 s, bis das Eingabefeld der neuen Zeile da ist. */
+async function typeSoon(text, i) {
+	const began = Date.now();
+	for (;;) {
+		try { await call("impala_type", { text, submit: true }); break; } catch (e) {
+			if (Date.now() - began < 5000) { await sleep(50); continue; }
+			const { elements } = await call("impala_ui_tree", { limit: 800 });
+			throw new Error(`Nach Zeile ${i}: ${e.message} ${elements.map((x) => `${x.traits} ${x.frame} ${(x.label || x.value || "").slice(0, 30)}`).join(" | ").slice(0, 3000)}`);
+		}
+	}
+	console.log(`   Zeile ${i}: Eingabefeld nach ${Date.now() - began} ms`);
+	await sleep(150);
+}
 const typing = async (name) => {
 	await focusText();
 	await measure(name, async () => { for (const c of "messwert") { await call("impala_type", { text: c }); await sleep(150); } }, 1000);
 	// Neue Blöcke bis unter den Bildrand: Das Eingabefeld muss jedes Mal mitkommen.
-	await measure(name.replace("tippen", "20 Blöcke anfügen"), async () => { for (let i = 0; i < 20; i++) { await call("impala_type", { text: `Zeile ${i}`, submit: true }); await sleep(250); } }, 1000);
+	await measure(name.replace("tippen", "20 Blöcke anfügen"), async () => { for (let i = 0; i < 20; i++) { await typeSoon(`Zeile ${i}`, i); } }, 1000);
 };
 const views = [
 	["start", async () => { const all = []; for (let i = 0; i < 5; i++) all.push(await start()); console.log(`MESSWERT ${JSON.stringify({ name: "Start bis zur Antwort der App", ms: all })}`); }],
