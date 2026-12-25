@@ -6,7 +6,6 @@ import { BUS } from "./event-bus.js";
 import { moreButton, nextDay, plural } from "./anki-overview.js";
 import { EXTRAS } from "./extras.js";
 import { icon, lead } from "./icons.js";
-import { SRS } from "./srs.js";
 import { S, STATE } from "./state.js";
 import { UI } from "./ui.js";
 import { U } from "./util.js";
@@ -110,10 +109,10 @@ export function ankiStudyHtml() {
 	const c = pickCard(snap, isCustom);
 	if (!c) return restHtml(snap, isCustom);
 	const back = S.reviewShowBack;
-	const pv = SRS.preview(c.srs);
+	const pv = STATE.reviewPreview(c.id);
 	const sheet = '<div class="study-sheet"><div class="card-face front md">' + U.md(c.front) + "</div>" + (back ? '<div class="card-face back md">' + U.md(c.back) + "</div>" : "") + "</div>";
 	const dock = back
-		? '<div class="grades">' + GRADES.map(([g, label, key]) => '<button type="button" data-ankigrade="' + g + '" data-card="' + c.id + '" data-review-id="' + U.uid() + '"><span class="grade-name">' + label + '</span><span class="grade-ivl">' + pv[g] + '</span><kbd class="grade-key">' + key + "</kbd>" + pad("g" + g) + "</button>").join("") + "</div>"
+		? '<div class="grades">' + GRADES.map(([g, label, key]) => '<button type="button" data-ankigrade="' + g + '" data-card="' + c.id + '" data-review-id="' + U.uid() + '"><span class="grade-name">' + label + '</span><span class="grade-ivl">' + pv[g - 1] + '</span><kbd class="grade-key">' + key + "</kbd>" + pad("g" + g) + "</button>").join("") + "</div>"
 		: S.ankiFeyn ? feynHtml(c)
 			: '<div class="modal-actions study-reveal"><button type="button" class="primary study-show" data-ankishowback="1" data-card="' + c.id + '">Antwort zeigen' + pad("show") + "</button></div>";
 	return topHtml(c, cardsLeft(snap, isCustom)) + '<div class="study-card' + (back ? " revealed" : "") + '" data-cardid="' + c.id + '">' + sheet + dock + "</div>";

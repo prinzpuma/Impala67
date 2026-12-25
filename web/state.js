@@ -836,6 +836,14 @@ export const STATE = (() => {
 	const thinkMedian = () => (typeof M?.thinkMedian === "function" ? M.thinkMedian() : 0);
 	// Bewertung als cardReview-Payload und ihre Messwerte (vor dem Dispatch lesen).
 	const rateCard = (id, grade, reviewId) => M.rateCard(id, grade, reviewId, Date.now(), Math.random());
+	// Texte der vier Antwort-Knöpfe ("10 Min", "3 Tage", "2 Mon."): Nochmal, Schwer, Gut, Einfach.
+	const reviewPreview = (id) => M.reviewPreview(id, Date.now());
+	// Lernplan (FSRS-7) an die eigenen Antworten anpassen, sobald genug neue da sind. Die Gewichte
+	// gehen als Einstellung an alle Geräte.
+	async function adaptPlan() {
+		const patch = M.adaptPlan();
+		if (patch) await dispatch("settingsSet", patch);
+	}
 	const reviewLog = (id, grade, reviewId, measure) => M.reviewLog(id, grade, reviewId, measure, Date.now());
 
 
@@ -878,7 +886,7 @@ export const STATE = (() => {
 		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, recentPages, favoritePages, archivedPages, archivedPageRoots, activeCards,
 		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, warmSearch, searchNotes,
 		pageTexts: () => M.pageTexts(),
-		dueCards, studySnapshot, studyMore, MORE_CARDS, learningStats, thinkMedian, rateCard, reviewLog, deckConfOf, renameDeck, createDeck, purgeDeck, emptyCardTrash, backlinksOf, pageHistory,
+		dueCards, studySnapshot, studyMore, MORE_CARDS, learningStats, thinkMedian, rateCard, reviewPreview, adaptPlan, reviewLog, deckConfOf, renameDeck, createDeck, purgeDeck, emptyCardTrash, backlinksOf, pageHistory,
 		homeAnalysis, computeGoal, patternData, learningTotals, studyDays, homeRecall, activeDeckNames, cardsOverview, learnedToday, deckLabel, deckParent,
 		topicMap: () => parse(M.topicMap(Date.now())),
 		pageMap: () => parse(M.pageMap()),

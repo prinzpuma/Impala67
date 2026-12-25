@@ -51,7 +51,7 @@ Ein Crate je Fachgebiet, Sitzung der nativen Apps in `impala-app`, Regeln: `core
 | `impala-scan` | Dokument-Scanner (Erkennung, Entzerrung) |
 | `impala-search` | Chunking, Vektorsuche, RAG-Ranking, Unscharf-Suche |
 | `impala-markdown` | Markdown ↔ Blöcke, Text-Helfer, Tastenregeln (`ops.rs`) und Verlauf (`session.rs`) des Editors |
-| `impala-srs` | FSRS-5 |
+| `impala-srs` | Lernplan der Karteikarten: FSRS-7 mit persönlichen Gewichten (Einstellung `fsrs7`), Lückentexte |
 | `impala-fach` | Fach-Erkennung (nutzt bisher nur die iPad-App) |
 | `impala-ai` | Anbieter, Stream-Parser, Agent-Schleife |
 | `impala-net` | `HttpClient`-Trait, ureq-Standard, `block_on`, `join_all` |

@@ -9,7 +9,6 @@ if (typeof window === "undefined") {
 import { EventBus } from "../web/event-bus.js";
 import { FACH, KNOWN_SUBJECTS, resolveSubject } from "../web/fach.js";
 import { S, STATE } from "../web/state.js";
-import { SRS } from "../web/srs.js";
 const { cmpSemver } = await import("../web/updater.js");
 
 // ==========================================
@@ -90,29 +89,39 @@ test("Fach: Ordner vor Titel, Übersicht und festgelegtes Fach", () => {
 });
 
 // ==========================================
-// 3. SRS (SPACED REPETITION) FSRS-5 LOGIK
+// 3. SRS (SPACED REPETITION) FSRS-7 LOGIK
 // ==========================================
 test("SRS: Karten-Initialisierung und Intervall-Progression", () => {
-	const now = new Date("2026-09-01T12:00:00Z");
-	const card = SRS.newCard(now.toISOString());
-	assert.equal(card.state, "new");
-	assert.equal(card.reps, 0);
-	assert.equal(card.lapses, 0);
+	const ev = (type, payload) => ({ id: "srs-" + Math.random(), t: "2026-09-01T12:00:00.000Z", device: "test", type, payload });
+	// Bewerten wie die App: Payload aus dem Kern, dann als Event anwenden.
+	const rate = (grade) => {
+		STATE.applyRemoteEvents([ev("cardReview", STATE.rateCard("srs-c", grade, "srs-r" + Math.random()))]);
+		return S.cards["srs-c"].srs;
+	};
+	STATE.applyRemoteEvents([ev("cardCreate", { id: "srs-c", front: "F", back: "B" })]);
+	try {
+		const card = S.cards["srs-c"].srs;
+		assert.equal(card.state, "new");
+		assert.equal(card.reps, 0);
+		assert.equal(card.lapses, 0);
+		assert.deepEqual(Array.from(STATE.reviewPreview("srs-c")), ["1 Min", "6 Min", "10 Min", "2 Mon."]);
 
-	// Erste Bewertung mit "Gut" (grade 3) versetzt Karte in "learning"
-	const rated1 = SRS.rate(card, 3, now);
-	assert.equal(rated1.state, "learning");
-	assert.equal(rated1.reps, 1);
-	assert.ok(new Date(rated1.due) >= now);
+		// Erste Bewertung mit "Gut" (grade 3) versetzt Karte in "learning"
+		const learning = rate(3);
+		assert.equal(learning.state, "learning");
+		assert.equal(learning.reps, 1);
+		assert.ok(learning.fsrs7);
 
-	// Sofortiges Graduieren mit "Einfach" (grade 4)
-	const reviewCard = SRS.rate(card, 4, now);
-	assert.equal(reviewCard.state, "review");
+		// Sofortiges Graduieren mit "Einfach" (grade 4)
+		assert.equal(rate(4).state, "review");
 
-	// Vergessen einer gelernten Karte (grade 1 im Review-Zustand) erzeugt einen Lapse
-	const lapsed = SRS.rate(reviewCard, 1, now);
-	assert.equal(lapsed.lapses, 1);
-	assert.equal(lapsed.state, "relearning");
+		// Vergessen einer gelernten Karte (grade 1 im Review-Zustand) erzeugt einen Lapse
+		const lapsed = rate(1);
+		assert.equal(lapsed.lapses, 1);
+		assert.equal(lapsed.state, "relearning");
+	} finally {
+		STATE.applyRemoteEvents([ev("cardDelete", { id: "srs-c" })]);
+	}
 });
 
 // ==========================================

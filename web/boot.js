@@ -314,6 +314,7 @@ export async function initApp() {
 	// Nur lokal gesicherte Chats (abgebrochene Antwort) ins Event-Log übernehmen. Erst jetzt, weil
 	// dafür alle Chats eingelesen werden; die Chat-Liste zeigt den lokalen Stand auch vorher schon.
 	scheduleIdle(() => CHATS.migrateLocal().catch((e) => console.warn("[boot] Lokale Chats nicht übernommen:", e)));
+	scheduleIdle(() => STATE.adaptPlan().catch((e) => console.warn("[boot] Lernplan nicht angepasst:", e)));
 	scheduleIdle(() => {
 		RAG.reindexStale();
 		try { HEFT_INDEXER.startBackgroundScan(); } catch (e) { console.warn("Heft-Indexer Start übersprungen:", e); }

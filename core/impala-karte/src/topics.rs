@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 
 use impala_model::graph::{GraphCard, GraphSkill, KnowledgeGraph, fingerprint};
 use impala_model::{Card, State};
-use impala_srs::Timestamp;
+use impala_srs::{Plan, Timestamp};
 
 use crate::layout::{Area, Island, Link, arrange};
 use crate::text::wrap;
@@ -52,12 +52,12 @@ struct Mastery {
     kind: Kind,
 }
 
-fn mastery(cards: &[&Card], gap: bool, now: Timestamp) -> Mastery {
+fn mastery(cards: &[&Card], gap: bool, plan: &Plan, now: Timestamp) -> Mastery {
     let recall: Vec<(f64, bool)> = cards
         .iter()
         .filter_map(|c| {
             let srs = c.srs_typed()?;
-            Some((srs.retrievability_at(now)?, srs.due.millis() <= now.millis()))
+            Some((srs.retrievability_at(plan, now)?, srs.due.millis() <= now.millis()))
         })
         .collect();
     let due = recall.iter().filter(|(_, due)| *due).count();
@@ -139,6 +139,7 @@ pub(crate) fn color(name: &str, used: &mut [u32; 8]) -> u8 {
 pub fn topic_map(state: &State, now_ms: i64) -> Option<Map> {
     let graph = stored_graph(state)?;
     let now = Timestamp::from_millis(now_ms);
+    let plan = state.plan();
     let mut nodes: HashMap<&str, Node> = HashMap::new();
     for s in &graph.skills {
         let cards: Vec<&Card> = s
@@ -150,7 +151,7 @@ pub fn topic_map(state: &State, now_ms: i64) -> Option<Map> {
         if !s.gap && cards.is_empty() {
             continue;
         }
-        let m = mastery(if s.gap { &[] } else { &cards }, s.gap, now);
+        let m = mastery(if s.gap { &[] } else { &cards }, s.gap, &plan, now);
         nodes.insert(
             &s.id,
             Node {
