@@ -36,6 +36,8 @@ final class NoteModel {
     /// Dateiauswahl für Bild/PDF/Datei ist offen; neue Blöcke folgen hinter `mediaAfter`.
     var mediaRequest: MediaKind?
     @ObservationIgnored var mediaAfter: String?
+    /// Die nächste Datei kommt an den Anfang der Seite (Ablegen über dem ersten Block).
+    @ObservationIgnored var mediaFirst = false
     /// Art der Meldung; färbt den Rand wie `.toast.success` / `.toast.error` der PWA.
     enum ToastStyle: Equatable { case info, success, error }
 
@@ -514,6 +516,17 @@ final class NoteModel {
     /// Toggle auf-/zuklappen; der Zustand wird mitgespeichert (editor.js: `b.open = !b.open`).
     func toggleOpen(_ id: String) {
         mutate(structural: false) { list in list.mapDeep(id) { b in b.toggledOpen() } }
+    }
+
+    /// Sprache eines Codeblocks ändern (editor.js: leer = `text`).
+    func setCodeLanguage(_ id: String, _ language: String) {
+        let name = language.trimmingCharacters(in: .whitespacesAndNewlines)
+        mutate(structural: true) { list in
+            list.mapDeep(id) { b in
+                guard case .code(_, let text) = b.kind else { return b }
+                return b.withKind(.code(language: name.isEmpty ? "text" : name, text: text))
+            }
+        }
     }
 
     /// Toggle-Titel ändern.

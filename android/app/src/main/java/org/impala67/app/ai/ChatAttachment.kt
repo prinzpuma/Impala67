@@ -7,8 +7,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.pdf.PdfRenderer
 import android.net.Uri
-import android.os.Build
-import android.os.ext.SdkExtensions
 import android.provider.OpenableColumns
 import android.util.Base64
 import androidx.compose.ui.graphics.Color
@@ -17,6 +15,7 @@ import kotlinx.coroutines.withContext
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.heft.loadHeftImages
 import org.impala67.app.heft.renderHeftPage
+import org.impala67.app.heft.scan.pdfTextSupported
 import org.json.JSONObject
 import uniffi.impala_ffi.ChatMessage
 import uniffi.impala_ffi.heftExportSize
@@ -116,10 +115,6 @@ private fun pdfAttachment(context: Context, name: String, bytes: ByteArray): Cha
         file.delete()
     }
 }
-
-/** Texterkennung im `PdfRenderer` gibt es erst mit der SDK-Erweiterung 13 (Android 15). */
-private fun pdfTextSupported() =
-    Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && SdkExtensions.getExtensionVersion(Build.VERSION_CODES.S) >= 13
 
 /** Heftseite [index] als Bild (`attachHeft` bzw. `view_heft_page`). */
 suspend fun heftPageAttachment(store: ImpalaStore, pageId: String, index: Int, ink: Color): ChatAttachment.Image? {

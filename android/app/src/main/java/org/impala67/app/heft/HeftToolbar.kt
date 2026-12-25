@@ -2,15 +2,11 @@ package org.impala67.app.heft
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,7 +18,6 @@ import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -33,7 +28,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -47,7 +41,6 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -70,8 +63,7 @@ import kotlin.math.roundToInt
 
 /** Kapsel der Werkzeugleiste (`.heft-pill`, radius-lg) und Knöpfe darin (radius-md) – konzentrisch gerundet. */
 private val CapsuleShape = RoundedCornerShape(18.dp)
-private val ButtonShape = RoundedCornerShape(12.dp)
-private val TrayShape = RoundedCornerShape(16.dp)
+internal val ButtonShape = RoundedCornerShape(12.dp)
 
 /** Halten des Radierer-Knopfs (heft.js `onHostPointerDown`): ab 380 ms vorübergehend radieren. */
 private const val ERASER_HOLD_MS = 380L
@@ -89,37 +81,27 @@ fun Modifier.heftFloat(shape: Shape = CircleShape, border: Boolean = true): Modi
 }
 
 /** Durchmesser des Farbpunkts für eine Strichdicke (heft-toolbar-ui.js `dotPx`). */
-private fun dotDp(size: Double): Dp = (2 + size * 1.6).coerceIn(4.0, 12.0).roundToInt().dp
+internal fun dotDp(size: Double): Dp = (2 + size * 1.6).coerceIn(4.0, 12.0).roundToInt().dp
 
 /**
- * Werkzeugleiste oben mittig (heft-toolbar-ui.js `toolbarHtml`) mit der Optionsleiste direkt darunter:
- * drei Stift-Favoriten und Marker | Radierer (halten = kurz radieren) | Lasso, Laser | Bilder (Menü) |
+ * Werkzeugleiste oben mittig (heft-toolbar-ui.js `toolbarHtml`); die Optionsleiste schwebt
+ * als [HeftTray] darunter: drei Stift-Favoriten und Marker | Radierer (halten = kurz radieren) | Lasso, Laser | Bilder (Menü) |
  * Rückgängig, Wiederholen | Einklappen. Ein zweiter Tipp auf das aktive Werkzeug öffnet die Optionen.
  */
 @Composable
 fun HeftToolbar(vm: HeftViewModel, media: HeftMediaActions, modifier: Modifier = Modifier) {
     val motion = MaterialTheme.motionScheme
-    val t = vm.tools
-    Column(modifier, Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
-        AnimatedContent(
-            targetState = t.collapsed,
-            transitionSpec = {
-                (fadeIn(motion.defaultEffectsSpec()) + scaleIn(initialScale = 0.9f))
-                    .togetherWith(fadeOut(motion.fastEffectsSpec()) + scaleOut(targetScale = 0.9f))
-            },
-            contentAlignment = Alignment.TopCenter,
-            label = "heft-toolbar",
-        ) { collapsed ->
-            if (collapsed) MiniCapsule(vm) else FullCapsule(vm, media)
-        }
-        AnimatedVisibility(
-            visible = t.expanded && !t.collapsed && t.tool.hasOptions,
-            enter = fadeIn(MaterialTheme.motionScheme.defaultEffectsSpec()) + expandVertically(expandFrom = Alignment.Top),
-            exit = fadeOut(MaterialTheme.motionScheme.fastEffectsSpec()) + shrinkVertically(shrinkTowards = Alignment.Top),
-            label = "heft-tray",
-        ) {
-            HeftOptions(vm)
-        }
+    AnimatedContent(
+        targetState = vm.tools.collapsed,
+        modifier = modifier,
+        transitionSpec = {
+            (fadeIn(motion.defaultEffectsSpec()) + scaleIn(initialScale = 0.9f))
+                .togetherWith(fadeOut(motion.fastEffectsSpec()) + scaleOut(targetScale = 0.9f))
+        },
+        contentAlignment = Alignment.TopCenter,
+        label = "heft-toolbar",
+    ) { collapsed ->
+        if (collapsed) MiniCapsule(vm) else FullCapsule(vm, media)
     }
 }
 
@@ -208,66 +190,6 @@ private fun MiniCapsule(vm: HeftViewModel) {
 }
 
 /**
- * Optionen des aktiven Werkzeugs (`.heft-tray`): Strichstärken als Punkte | Farben | „Nur Stift zeichnet“ /
- * „Finger dürfen zeichnen“; beim Radierer drei Balken (Klein, Mittel, Groß).
- */
-@Composable
-fun HeftOptions(vm: HeftViewModel, modifier: Modifier = Modifier) {
-    val t = vm.tools
-    val cell = 32.dp
-    Row(
-        modifier.heftFloat(TrayShape).horizontalScroll(rememberScrollState()).padding(horizontal = 6.dp, vertical = 5.dp),
-        Arrangement.spacedBy(2.dp),
-        Alignment.CenterVertically,
-    ) {
-        if (t.tool == HeftTool.ERASER) {
-            HeftPalette.eraser.forEach { (label, value) ->
-                SizeButton("Radierer: $label", t.eraserSize == value, cell, { vm.setSize(value) }) { color ->
-                    Box(Modifier.width(16.dp).height(maxOf(2, (value / 5).roundToInt()).dp).clip(CircleShape).background(color))
-                }
-            }
-            Sep(tray = true)
-            HeftPalette.eraserModes.forEach { (mode, label, hint) ->
-                ModeButton(label, hint, t.eraserMode == mode, cell) { vm.setEraserMode(mode) }
-            }
-        } else {
-            val pen = HeftPalette.color(t.color)
-            HeftPalette.sizes.forEach { (label, value) ->
-                SizeButton("Strich: $label", t.size == value, cell, { vm.setSize(value) }) { _ ->
-                    Box(Modifier.size(dotDp(value)).clip(CircleShape).background(pen))
-                }
-            }
-            Sep(tray = true)
-            HeftPalette.colors.forEach { css -> Swatch(css, t.color.equals(css, ignoreCase = true), cell) { vm.setColor(css) } }
-            Sep(tray = true)
-            SizeButton(if (t.onlyPen) "Nur Stift zeichnet" else "Finger dürfen zeichnen", t.onlyPen, cell, vm::toggleOnlyPen) { color ->
-                Icon(painterResource(if (t.onlyPen) R.drawable.ic_i_pen else R.drawable.ic_i_hand), null, Modifier.size(17.dp), color)
-            }
-        }
-    }
-}
-
-/** `.heft-swatch`: Farbfeld; aktiv größer mit Akzent-Ring und kleiner Lücke. */
-@Composable
-private fun Swatch(css: String, on: Boolean, cell: Dp, onClick: () -> Unit) {
-    val c = Impala.colors
-    val ring by animateColorAsState(if (on) c.accent else Color.Transparent, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "ring")
-    val scale by animateFloatAsState(if (on) 1f else 0.82f, MaterialTheme.motionScheme.fastSpatialSpec(), label = "swatch")
-    Box(
-        Modifier.size(cell).clip(CircleShape)
-            .clickable(role = Role.Button, onClickLabel = "Farbe") { onClick() }
-            .semantics { contentDescription = "Farbe $css" },
-        Alignment.Center,
-    ) {
-        Box(Modifier.size(cell - 4.dp).border(2.dp, ring, CircleShape))
-        Box(
-            Modifier.size(cell - 10.dp).scale(scale).clip(CircleShape).background(HeftPalette.color(css))
-                .border(1.dp, c.text.copy(alpha = 0.12f), CircleShape),
-        )
-    }
-}
-
-/**
  * `.heft-main`: Knopf der Kapsel; aktiv in Akzent-Tönung (Laser in Rot), offen (Optionen sichtbar)
  * kräftiger. Farben gleiten über das Expressive-MotionScheme, Drücken federt. [onHold] meldet
  * gedrückt halten (ab 380 ms) und Loslassen; ein Tipp nach dem Halten zählt nicht.
@@ -337,36 +259,10 @@ private fun ToolButton(
     }
 }
 
-/** `.heft-size`: Knopf im Tray; aktiv mit Akzent-Tönung. */
-@Composable
-private fun SizeButton(label: String, active: Boolean, cell: Dp, onClick: () -> Unit, content: @Composable (Color) -> Unit) {
-    val c = Impala.colors
-    val bg by animateColorAsState(if (active) c.tint3 else Color.Transparent, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "size-bg")
-    Box(
-        Modifier.size(cell).clip(ButtonShape).background(bg)
-            .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
-        Alignment.Center,
-    ) { content(if (active) c.accent else c.text2) }
-}
-
-/** `.heft-mode`: Textknopf im Radierer-Menü (Präzise / Strich). */
-@Composable
-private fun ModeButton(label: String, hint: String, active: Boolean, cell: Dp, onClick: () -> Unit) {
-    val c = Impala.colors
-    val bg by animateColorAsState(if (active) c.tint3 else Color.Transparent, MaterialTheme.motionScheme.defaultEffectsSpec(), label = "mode-bg")
-    Box(
-        Modifier.height(cell).clip(ButtonShape).background(bg)
-            .clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = hint }
-            .padding(horizontal = 8.dp),
-        Alignment.Center,
-    ) { Text(label, color = if (active) c.accent else c.text2, style = MaterialTheme.typography.labelMedium) }
-}
-
 /** `.heft-sep`: feiner senkrechter Trenner. */
 @Composable
-private fun Sep(tray: Boolean = false) {
-    val color = if (tray) Impala.colors.surfaceActive else Impala.colors.edge
-    Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(18.dp).background(color))
+private fun Sep() {
+    Box(Modifier.padding(horizontal = 4.dp).width(1.dp).height(18.dp).background(Impala.colors.edge))
 }
 
 /** `.heft-penfav-dot`: Farbpunkt in Stiftdicke mit Ring in Menüfarbe. */

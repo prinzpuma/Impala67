@@ -335,6 +335,8 @@ final class DevBridge {
             let hadSheet = shell.sheet != nil
             shell.goBack()
             return ["ok": true, "closedSheet": hadSheet]
+        case "scroll_down":
+            return scrollDown()
         case "dismiss":
             // Sheet der Shell schließen, sonst den obersten von UIKit/SwiftUI gezeigten Dialog.
             if shell.sheet != nil {
@@ -350,6 +352,22 @@ final class DevBridge {
         default:
             return ["error": "Unbekannte UI-Aktion: \(action)"]
         }
+    }
+
+    /// Größten senkrecht scrollbaren Bereich um 80 % seiner Höhe weiterschieben (für Bilder langer Seiten).
+    private func scrollDown() -> [String: Any] {
+        func scrollViews(_ v: UIView) -> [UIScrollView] {
+            ((v as? UIScrollView).map { [$0] } ?? []) + v.subviews.flatMap(scrollViews)
+        }
+        let all = Self.windows().last { $0.isKeyWindow }.map(scrollViews) ?? []
+        let area = { (s: UIScrollView) in s.bounds.width * s.bounds.height }
+        guard let s = all.filter({ $0.contentSize.height > $0.bounds.height + 1 }).max(by: { area($0) < area($1) }) else {
+            return ["ok": false, "note": "Nichts zu scrollen."]
+        }
+        let end = s.contentSize.height + s.adjustedContentInset.bottom - s.bounds.height
+        let y = min(s.contentOffset.y + s.bounds.height * 0.8, end)
+        s.setContentOffset(CGPoint(x: s.contentOffset.x, y: y), animated: false)
+        return ["ok": true, "atEnd": y >= end - 1]
     }
 
     // MARK: Bedienelemente (Accessibility-Baum, wie VoiceOver ihn sieht)

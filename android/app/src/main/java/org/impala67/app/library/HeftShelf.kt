@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -30,6 +31,7 @@ import org.impala67.app.R
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.notes.formatDate
 import org.impala67.app.notes.pageTitle
+import org.impala67.app.ui.desk.AiButtonSpace
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
@@ -63,7 +65,7 @@ internal fun HeftShelfContent(
             // Faul: Sonst lädt das Regal beim Öffnen die Cover aller Hefte auf einmal.
             LazyColumn(
                 Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(top = Space.s2, bottom = Space.s6),
+                contentPadding = PaddingValues(top = Space.s2, bottom = AiButtonSpace),
                 verticalArrangement = Arrangement.spacedBy(m.rowGap),
             ) {
                 itemsIndexed(rows) { idx, row ->

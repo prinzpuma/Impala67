@@ -55,13 +55,8 @@ struct AiSettings: Equatable {
     /// Sync-Schlüssel für „Impala AI“ (Cloudflare-Worker).
     var syncKey: String
 
-    /// Schnell-Schaltflächen „Quelle hinzufügen“ (extras.js `data-provpreset`), zugleich die Voreinstellung.
-    static let presets: [(label: String, source: AiSource)] = [
-        ("Impala AI", AiSource(id: "cloudflare", name: "Impala AI", base: "https://impala67-sync.joshuagayer1.workers.dev", key: "")),
-        ("LM Studio", AiSource(id: "local", name: "Lokal (LM Studio)", base: "http://localhost:1234/v1", key: "")),
-        ("Gemini", AiSource(id: "google", name: "Google Gemini", base: "https://generativelanguage.googleapis.com/v1beta/openai", key: "")),
-        ("OpenAI", AiSource(id: "openai", name: "OpenAI", base: "https://api.openai.com/v1", key: "")),
-    ]
+    /// Quellen zum Hinzufügen, zugleich die Voreinstellung.
+    static let presets: [AiSource] = aiProviderPresets().map { AiSource(id: $0.id, name: $0.name, base: $0.base, key: "") }
 
     static func read(_ core: ImpalaCore) -> AiSettings {
         let s = core.storedSettings()
@@ -69,7 +64,7 @@ struct AiSettings: Equatable {
             AiSource(id: $0.id, name: $0.name, base: $0.base, key: AiKeychain.key($0.id) ?? $0.key)
         }
         if sources.isEmpty {
-            sources = presets.map { var p = $0.source; p.key = AiKeychain.key(p.id) ?? ""; return p }
+            sources = presets.map { var p = $0; p.key = AiKeychain.key(p.id) ?? ""; return p }
         }
         return AiSettings(
             sources: sources,

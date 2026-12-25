@@ -221,6 +221,13 @@ pub fn display_page_title(title: &str) -> String {
     if rest.is_empty() { title.to_string() } else { rest.to_string() }
 }
 
+/// Überschrift einer Seite als reiner Text (Druck): Emoji-Icon und Titel, ohne `svg:`-Symbol.
+pub fn plain_heading(icon: &str, title: &str) -> String {
+    let icon = if icon.starts_with("svg:") { "" } else { icon.trim() };
+    let title = if title.trim().is_empty() { "Unbenannt" } else { title.trim() };
+    if icon.is_empty() { title.to_owned() } else { format!("{icon} {title}") }
+}
+
 /// Löst Icon-Name und Farbe einer Seite einheitlich für PWA, Android und iPad auf.
 pub fn resolve_page_icon(
     raw_icon: &str,
@@ -308,5 +315,7 @@ mod tests {
         );
         assert_eq!(format_page_icon("zap", "orange"), "svg:zap:orange");
         assert_eq!(format_page_icon("zap", ""), "svg:zap");
+        assert_eq!(plain_heading("svg:zap:orange", "Mathe"), "Mathe");
+        assert_eq!(plain_heading("🔥", " "), "🔥 Unbenannt");
     }
 }

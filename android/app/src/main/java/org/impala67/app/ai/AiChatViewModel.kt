@@ -1,5 +1,6 @@
 package org.impala67.app.ai
 
+import android.content.Context
 import android.util.Log
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
@@ -49,6 +50,8 @@ data class ContextSent(val pageId: String, val sent: Int, val total: Int)
  * Fremd-Threads, deshalb nur über [MutableStateFlow.update]. Ein Lauf zur Zeit (wie `Busy` im Kern).
  */
 class AiChatViewModel(
+    /** Anwendung, keine Activity: Das ViewModel überlebt sie. */
+    private val app: Context,
     private val store: ImpalaStore,
     private val prefs: DevicePrefs,
     private val semantic: SemanticIndex,
@@ -141,8 +144,9 @@ class AiChatViewModel(
             runCatching { heftPageAttachment(store, pageId, pageIndex.toInt(), HEFT_INK)?.dataUrl }.getOrNull()
         }
 
-        override fun supportedTools(): List<String> = emptyList()
-        override fun runTool(name: String, argsJson: String): String? = null
+        override fun runPage(html: String): String? = runBlocking {
+            runCatching { pageResult(app, html) }.onFailure { Log.w(TAG, "Seite konnte nicht gezeichnet werden", it) }.getOrNull()
+        }
     }
 
     private val listener = object : AiListener {

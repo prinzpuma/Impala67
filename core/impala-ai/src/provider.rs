@@ -44,6 +44,18 @@ pub fn default_providers() -> Vec<Provider> {
     ]
 }
 
+/// Eingegebene Server-Adresse bereinigen: Oft wird der ganze Endpunkt-Pfad (…/chat/completions, …/models)
+/// oder ein Schrägstrich am Ende mitkopiert.
+pub fn server_base(raw: &str) -> String {
+    const ENDPOINTS: [&str; 5] = ["/chat/completions", "/completions", "/responses", "/models", "/embeddings"];
+    let base = raw.trim().trim_end_matches('/');
+    let cut = ENDPOINTS.iter().find_map(|e| {
+        let at = base.len().checked_sub(e.len())?;
+        base.get(at..).is_some_and(|tail| tail.eq_ignore_ascii_case(e)).then_some(at)
+    });
+    base[..cut.unwrap_or(base.len())].to_owned()
+}
+
 /// Vorschläge im Modell-Menü.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct ModelPreset {
@@ -313,6 +325,15 @@ impl ThinkingCapabilities {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn server_base_strips_endpoints() {
+        assert_eq!(server_base(" https://x.de/v1/Chat/Completions// "), "https://x.de/v1");
+        assert_eq!(server_base("https://x.de/v1/models"), "https://x.de/v1");
+        assert_eq!(server_base("http://ü/completions"), "http://ü");
+        assert_eq!(server_base("https://x.de/v1/"), "https://x.de/v1");
+        assert_eq!(server_base("é"), "é");
+    }
 
     fn p(id: &str, name: &str, base: &str) -> Provider {
         Provider::new(id, name, base)

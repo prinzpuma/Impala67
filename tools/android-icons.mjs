@@ -8,6 +8,8 @@ const root = path.resolve(import.meta.dirname, "..");
 const sprite = fs.readFileSync(path.join(root, "web", "icons.svg"), "utf8");
 const outDir = path.join(root, "android", "app", "src", "main", "res", "drawable");
 const STROKE = 1.75;
+// Zusätzlich gefüllt (`.i-fill` in base.css): Favoriten-Stern im Seitenkopf.
+const FILLED = ["star"];
 
 const attrs = (s) => Object.fromEntries([...s.matchAll(/([\w-]+)="([^"]*)"/g)].map((m) => [m[1], m[2]]));
 const n = (v, d = 0) => (v === undefined ? d : Number(v));
@@ -29,17 +31,26 @@ function toPath(tag, a) {
 	return null;
 }
 
-function drawable(viewBox, body) {
+// `transform="rotate(grad x y)"` als <group>, sonst lägen gedrehte Formen (atom) unverdreht übereinander.
+function rotated(line, transform) {
+	if (!transform) return line;
+	const m = /^rotate\(([-\d.]+)[ ,]+([-\d.]+)[ ,]+([-\d.]+)\)$/.exec(transform);
+	if (!m) throw new Error(`transform nicht unterstützt: ${transform}`);
+	return `    <group android:rotation="${m[1]}" android:pivotX="${m[2]}" android:pivotY="${m[3]}">\n    ${line}\n    </group>`;
+}
+
+function drawable(viewBox, body, fill = false) {
 	const [, , vw, vh] = viewBox.split(/\s+/).map(Number);
 	const paths = [...body.matchAll(/<(path|rect|circle|ellipse)\b([^>]*?)\/?>/g)].map(([, tag, raw]) => {
 		const a = attrs(raw), d = toPath(tag, a);
 		if (!d) return "";
-		const filled = a.fill === "currentColor";
+		const filled = fill || a.fill === "currentColor";
 		const stroked = a.stroke !== "none";
-		return `    <path android:pathData="${d}"` +
+		const line = `    <path android:pathData="${d}"` +
 			(filled ? ' android:fillColor="#FFFFFFFF"' : "") +
 			(stroked ? ` android:strokeColor="#FFFFFFFF" android:strokeWidth="${STROKE}" android:strokeLineCap="round" android:strokeLineJoin="round"` : "") +
 			" />";
+		return rotated(line, a.transform);
 	}).filter(Boolean);
 	return '<?xml version="1.0" encoding="utf-8"?>\n<!-- Erzeugt von tools/android-icons.mjs aus web/icons.svg – nicht von Hand ändern. -->\n' +
 		`<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="${vw}" android:viewportHeight="${vh}">\n` +
@@ -51,6 +62,7 @@ for (const f of fs.readdirSync(outDir)) if (/^ic_i_.*\.xml$/.test(f)) fs.rmSync(
 let count = 0;
 for (const [, id, viewBox, body] of sprite.matchAll(/<symbol id="([^"]+)" viewBox="([^"]+)">([\s\S]*?)<\/symbol>/g)) {
 	fs.writeFileSync(path.join(outDir, `ic_i_${id.replace(/-/g, "_")}.xml`), drawable(viewBox, body));
+	if (FILLED.includes(id)) fs.writeFileSync(path.join(outDir, `ic_i_${id}_fill.xml`), drawable(viewBox, body, true));
 	count++;
 }
 console.log(`${count} Icons nach ${path.relative(root, outDir)} geschrieben.`);

@@ -893,6 +893,7 @@ name = "impala-ai"
 version = "0.1.0"
 dependencies = [
  "impala-net",
+ "impala-shared",
  "regex",
  "serde",
  "serde_json",
@@ -912,6 +913,10 @@ dependencies = [
  "serde_json",
  "uuid",
 ]
+
+[[package]]
+name = "impala-code"
+version = "0.1.0"
 
 [[package]]
 name = "impala-crypto"
@@ -953,12 +958,15 @@ name = "impala-ffi"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",
+ "flate2",
  "impala-ai",
  "impala-app",
+ "impala-code",
  "impala-crypto",
  "impala-drive",
  "impala-fach",
  "impala-heft",
+ "impala-home",
  "impala-karte",
  "impala-markdown",
  "impala-model",
@@ -982,6 +990,19 @@ dependencies = [
  "base64 0.22.1",
  "impala-shared",
  "impala-sort",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "impala-home"
+version = "0.1.0"
+dependencies = [
+ "impala-fach",
+ "impala-markdown",
+ "impala-model",
+ "impala-sort",
+ "impala-srs",
  "serde",
  "serde_json",
 ]
@@ -1020,6 +1041,7 @@ dependencies = [
 name = "impala-model"
 version = "0.1.0"
 dependencies = [
+ "impala-fach",
  "impala-heft",
  "impala-markdown",
  "impala-search",
@@ -1101,6 +1123,7 @@ dependencies = [
 name = "impala-sync"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "impala-crypto",
  "impala-net",
  "impala-sort",
@@ -1129,6 +1152,7 @@ dependencies = [
  "impala-drive",
  "impala-fach",
  "impala-heft",
+ "impala-home",
  "impala-karte",
  "impala-lehrer",
  "impala-markdown",
@@ -1136,6 +1160,7 @@ dependencies = [
  "impala-net",
  "impala-scan",
  "impala-search",
+ "impala-shared",
  "impala-sort",
  "impala-srs",
  "impala-storage",

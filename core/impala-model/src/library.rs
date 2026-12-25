@@ -37,6 +37,35 @@ pub fn resolved_cover(cover: &str, title: &str, id: &str) -> String {
     if COVER_PRESETS.contains(&cover) { cover.to_owned() } else { default_cover(title, id).to_owned() }
 }
 
+/// Aussehen eines Heft-Covers im Regal: HSL-Grundton (Grad, Prozent, Prozent), Muster 0…4, Gummiband.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CoverLook {
+    pub hue: u32,
+    pub saturation: u32,
+    pub lightness: u32,
+    pub pattern: u32,
+    pub band: bool,
+}
+
+/// Ruhiges Cover je Heft (`coverLook`): Gleiche ID, gleiches Cover – auf jedem Gerät. Die gewählte Farbe
+/// gibt den Ton vor, die ID variiert ihn leicht.
+pub fn cover_look(id: &str, title: &str, cover: &str) -> CoverLook {
+    let h = crate::graph::fnv1a(if id.is_empty() { title } else { id });
+    let near = |base: u32| base + h % 29 - 14;
+    let hue = match cover {
+        "mono" => 220,
+        "sunset" => near(18),
+        "ocean" => near(214),
+        "forest" => near(148),
+        "grape" => near(282),
+        // In 64 Bit: Bei 32 Bit liefe das Produkt über, und die Farbe wiche ab.
+        _ => (u64::from(h) * 47 % 360) as u32,
+    };
+    let (saturation, lightness) =
+        if cover == "mono" { (6, 22 + (h >> 10) % 8) } else { (20 + (h >> 6) % 14, 28 + (h >> 10) % 10) };
+    CoverLook { hue, saturation, lightness, pattern: (h >> 14) % 5, band: (h >> 21).is_multiple_of(3) }
+}
+
 /// Farbton eines Ordners im GoodNotes-Regal (`folderTone` in `web/library.js`).
 pub fn folder_tone(key: &str) -> &'static str {
     let idx = (utf16_hash(key) as usize) % FOLDER_TONES.len();
@@ -648,6 +677,26 @@ pub fn sidebar_tree_rows(state: &State) -> Vec<SidebarTreeRowData> {
     }
 
     rows
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Werte aus `coverLook` der PWA (vor dem Umzug in den Kern).
+    #[test]
+    fn cover_look_like_pwa() {
+        for (id, cover, want) in [
+            ("abc", "", (277, 28, 34, 1, true)),
+            ("heft-1", "ocean", (218, 30, 30, 2, false)),
+            ("üx", "mono", (220, 6, 26, 0, false)),
+            ("m3k9z", "aurora", (219, 26, 30, 0, false)),
+        ] {
+            let l = cover_look(id, "", cover);
+            assert_eq!((l.hue, l.saturation, l.lightness, l.pattern, l.band), want, "{id}");
+        }
+        assert_eq!(cover_look("", "abc", ""), cover_look("abc", "x", ""));
+    }
 }
 
 #[cfg(test)]

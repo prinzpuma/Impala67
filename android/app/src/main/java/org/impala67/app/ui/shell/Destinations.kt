@@ -1,5 +1,6 @@
 package org.impala67.app.ui.shell
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation3.runtime.EntryProviderScope
 import androidx.navigation3.runtime.NavKey
@@ -67,7 +68,7 @@ fun EntryProviderScope<NavKey>.appEntries(nav: ShellNav, store: ImpalaStore, pre
         )
     }
     entry<StatsRoute> { StatsScreen(store, prefs, it.deck, onToast = nav::toast) }
-    entry<TrashRoute> { TrashScreen(store, onOpenPage = { nav.open(PageRoute(it)) }) }
+    entry<TrashRoute> { TrashScreen(store, onToast = nav::toast) }
     entry<ArchiveRoute> { ArchiveScreen(store, onOpenPage = { nav.open(PageRoute(it)) }) }
     entry<LibraryRoute> { LibraryScreen(store, onOpenPage = { nav.open(PageRoute(it)) }, onToast = nav::toast, onOpenPdf = { id, t -> nav.open(PdfRoute(id, t)) }) }
     entry<GraphRoute> {
@@ -87,6 +88,7 @@ fun EntryProviderScope<NavKey>.appEntries(nav: ShellNav, store: ImpalaStore, pre
                 nav.back()
                 if (newTab) nav.openNewTab(id) else nav.open(PageRoute(id))
             },
+            onOpenChat = { id -> nav.searchInNewTab = false; nav.back(); nav.openChatTab(id) },
             onAction = { nav.searchInNewTab = false; nav.back(); nav.action(it) },
             onClose = { nav.searchInNewTab = false; nav.back() },
         )
@@ -94,7 +96,8 @@ fun EntryProviderScope<NavKey>.appEntries(nav: ShellNav, store: ImpalaStore, pre
     // Chat im eigenen Tab: eigener Verlauf, getrennt vom KI-Panel – ein Chat lebt nur an einer Stelle.
     entry<ChatRoute> { route ->
         val semantic = semanticIndex()
-        ChatView(viewModel { AiChatViewModel(store, prefs, semantic).also { it.open(route.id) } }, activePageId = null, onOpenSettings = { nav.action("settings") })
+        val app = LocalContext.current.applicationContext
+        ChatView(viewModel { AiChatViewModel(app, store, prefs, semantic).also { it.open(route.id) } }, activePageId = null, onOpenSettings = { nav.action("settings") })
     }
     entry<ConflictsRoute> { ConflictsScreen(store, onDone = nav::back) }
 }

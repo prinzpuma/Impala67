@@ -1,7 +1,6 @@
 //! Lernzeit-Logik (`web/lernzeit.js`, `web/home-view.js`) für die PWA als WASM.
 
 use impala_model::learning_time::{self, LearningSessionData};
-use impala_model::learning_totals::recent_study_days;
 use serde_json::Value;
 use wasm_bindgen::prelude::*;
 
@@ -17,7 +16,7 @@ pub fn lz_merged_seconds(sessions: &JsValue) -> Result<f64, JsError> {
 }
 
 /// Laufende Sitzung des Trackers (`currentAsSession`) oder keine.
-fn live_session(live: &JsValue) -> Option<LearningSessionData> {
+pub(crate) fn live_session(live: &JsValue) -> Option<LearningSessionData> {
     if live.is_null() || live.is_undefined() {
         return None;
     }
@@ -33,15 +32,6 @@ impl ModelCore {
         let sessions = &self.m.state().learning_sessions;
         let totals = self.day_totals.read(sessions, live.as_ref(), now_ms as i64, &browser_zone());
         to_js(&serde_json::to_value(totals).unwrap_or(Value::Null))
-    }
-
-    /// Lernphasen der letzten `count` Tage: `[{ day, minutes, phases: [{ start, end, minutes, subject }] }]`.
-    #[wasm_bindgen(js_name = studyDays)]
-    pub fn study_days(&self, live: &JsValue, now_ms: f64, count: u32) -> JsValue {
-        let live = live_session(live);
-        let sessions = &self.m.state().learning_sessions;
-        let days = recent_study_days(sessions, live.as_ref(), now_ms as i64, count, &browser_zone());
-        to_js(&serde_json::to_value(days).unwrap_or(Value::Null))
     }
 }
 

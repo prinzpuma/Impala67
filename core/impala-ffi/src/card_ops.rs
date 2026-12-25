@@ -36,11 +36,6 @@ impl Inner {
         undo_stack_in(&self.storage)
     }
 
-    /// Die zuletzt gebuchte, noch rücknehmbare Bewertung.
-    pub(crate) fn last_review(&self) -> Option<ReviewUndo> {
-        self.undo_stack().pop()
-    }
-
     /// Messwerte einer zurückgenommenen Bewertung streichen (`reviewUndo` wie in `web/telemetrie.js`); sonst
     /// zählten Vertipper weiter in Denkzeit, Tempo und Lern-Analyse. Ohne Messwerte (Aufzeichnung aus) nichts.
     fn undo_review_telemetry(&mut self, review_id: &str) -> Result<(), CoreError> {
@@ -197,6 +192,7 @@ impl ImpalaCore {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::telemetry::CardMeasure;
     use serde_json::json;
 
     fn core_with_cards() -> (std::sync::Arc<ImpalaCore>, String, String) {
@@ -240,9 +236,7 @@ mod tests {
         let (core, _a, b) = core_with_cards();
         assert!(!core.can_undo_review());
         let before = core.card(b.clone()).unwrap();
-        core.review_card(b.clone(), 3).unwrap();
-        let tele = json!({ "cardId": b, "reviewId": "app", "grade": 3 }).to_string();
-        core.log_telemetry("review".into(), tele).unwrap();
+        assert_eq!(core.review_card(b.clone(), 3, CardMeasure::default(), true, 60).unwrap(), None);
         assert!(core.can_undo_review());
         assert_ne!(core.card(b.clone()).unwrap().stage, before.stage);
         assert_eq!(core.undo_review().unwrap().as_deref(), Some(b.as_str()));
@@ -268,8 +262,8 @@ mod tests {
             let core = ImpalaCore::open(path.clone()).unwrap();
             let a = core.create_card("A".into(), "a".into(), None, None).unwrap();
             let b = core.create_card("B".into(), "b".into(), None, None).unwrap();
-            core.review_card(a.clone(), 3).unwrap();
-            core.review_card(b.clone(), 3).unwrap();
+            core.review_card(a.clone(), 3, CardMeasure::default(), false, 0).unwrap();
+            core.review_card(b.clone(), 3, CardMeasure::default(), false, 0).unwrap();
             (a, b)
         };
         let core = ImpalaCore::open(path).unwrap();

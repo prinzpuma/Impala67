@@ -33,6 +33,11 @@ pub enum MdCommand {
         id: String,
         delta: i32,
     },
+    /// Vor den Nachbarn `before` setzen, ohne ihn ans Ende (Ziehen am Griff).
+    Place {
+        id: String,
+        before: Option<String>,
+    },
     Duplicate {
         id: String,
     },
@@ -86,6 +91,7 @@ impl From<MdCommand> for EditCommand {
             MdCommand::MergeNext { id } => EditCommand::MergeNext { id },
             MdCommand::Indent { id, delta } => EditCommand::Indent { id, delta },
             MdCommand::Move { id, delta } => EditCommand::Move { id, delta },
+            MdCommand::Place { id, before } => EditCommand::Place { id, before },
             MdCommand::Duplicate { id } => EditCommand::Duplicate { id },
             MdCommand::Delete { id } => EditCommand::Delete { id },
         }

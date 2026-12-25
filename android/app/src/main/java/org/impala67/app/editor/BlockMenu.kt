@@ -40,6 +40,7 @@ import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.TextSize
 import uniffi.impala_ffi.MdBlock
 import uniffi.impala_ffi.MdBlockKind
+import uniffi.impala_ffi.MdCommand
 
 /** Farben des Blockmenüs (COLORS in editor-menus.js). */
 private val COLORS = listOf("gray", "red", "orange", "yellow", "green", "blue", "purple", "pink")
@@ -49,28 +50,36 @@ internal val GUTTER = 48.dp
 
 /**
  * Griff links am Block (`.blk-gutter`): „+“ legt darunter einen Absatz mit Slash-Menü an, „⋮⋮“ öffnet das
- * Blockmenü. Sichtbar am aktiven Block (in der PWA bei Hover/Fokus) und solange das Menü offen ist.
+ * Blockmenü und verschiebt den Block beim Ziehen. Sichtbar am aktiven Block (in der PWA bei Hover/Fokus) und
+ * solange das Menü offen ist; sonst wählt ein Tipp auf die Stelle den Block aus, und langes Drücken zieht ihn.
+ * So sind auch Dateien, Hefte und Toggles erreichbar, bei denen ein Tipp etwas anderes tut.
  */
+// funktion: editor.bloecke-ziehen
 @Composable
-internal fun BlockGutter(block: MdBlock, vm: EditorViewModel, menus: EditorMenus, onToast: (String) -> Unit) {
+internal fun BlockGutter(block: MdBlock, vm: EditorViewModel, menus: EditorMenus, drag: BlockDrag, onToast: (String) -> Unit) {
     val c = Impala.colors
     var menu by remember { mutableStateOf(false) }
     val shown = menu || vm.active?.id == block.id
-    Row(Modifier.width(GUTTER).padding(top = 4.dp).alpha(if (shown) 1f else 0f), horizontalArrangement = Arrangement.End) {
+    val hidden = if (shown) Modifier else Modifier
+        .clickable(null, null, onClickLabel = "Block auswählen") { vm.activate(block.id, EditMode.Select, 0) }
+        .dragHandle(drag, block.id, direct = false)
+    Row(Modifier.width(GUTTER).then(hidden).padding(top = 4.dp).alpha(if (shown || drag.dragged == block.id) 1f else 0f), horizontalArrangement = Arrangement.End) {
         GutterButton(shown, "Block darunter einfügen", { vm.insertSlashBelow(block.id, menus) }) {
             Icon(painterResource(R.drawable.ic_i_plus), null, Modifier.size(15.dp), tint = c.text2)
         }
         Box {
-            GutterButton(shown, "Blockmenü", { menu = true }) { Text("⋮⋮", color = c.text2, fontSize = TextSize.xs, fontWeight = FontWeight.Bold) }
+            GutterButton(shown, "Blockmenü, ziehen zum Verschieben", { menu = true }, if (shown) Modifier.dragHandle(drag, block.id, direct = true) else Modifier) {
+                Text("⋮⋮", color = c.text2, fontSize = TextSize.xs, fontWeight = FontWeight.Bold)
+            }
             BlockMenu(menu, { menu = false }, block, vm, onToast)
         }
     }
 }
 
 @Composable
-private fun GutterButton(enabled: Boolean, label: String, onClick: () -> Unit, content: @Composable () -> Unit) {
+private fun GutterButton(enabled: Boolean, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(
-        Modifier.size(24.dp, 28.dp).clip(RoundedCornerShape(Radius.xs)).clickable(enabled = enabled, onClickLabel = label, onClick = onClick),
+        Modifier.size(24.dp, 28.dp).clip(RoundedCornerShape(Radius.xs)).clickable(enabled = enabled, onClickLabel = label, onClick = onClick).then(modifier),
         contentAlignment = Alignment.Center,
     ) { content() }
 }
@@ -103,6 +112,9 @@ private fun BlockMenu(open: Boolean, onDismiss: () -> Unit, block: MdBlock, vm: 
         }
         HorizontalDivider(Modifier.padding(vertical = 4.dp), color = c.edgeSoft)
         Item("Duplizieren", "Strg+D") { onDismiss(); vm.duplicateBlock(block.id) }
+        // Für alle, die nicht ziehen können (TalkBack, Tastatur); wie im Blockmenü der iPad-App.
+        if (vm.blocks.firstOrNull()?.id != block.id) Item("Nach oben") { onDismiss(); vm.run(MdCommand.Move(block.id, -1), moveFocus = false) }
+        if (vm.blocks.lastOrNull()?.id != block.id) Item("Nach unten") { onDismiss(); vm.run(MdCommand.Move(block.id, 1), moveFocus = false) }
         Item("Als Markdown kopieren") {
             onDismiss()
             scope.launch {

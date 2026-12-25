@@ -88,7 +88,38 @@ pub fn parse_number(s: &str) -> Option<f64> {
         (None, Some(_)) if dots > 1 => run.replace('.', ""),
         _ => run,
     };
-    format!("{sign}{run}{exp}").parse::<f64>().ok().filter(|x| x.is_finite())
+    let x = format!("{sign}{run}{exp}").parse::<f64>().ok()?;
+    let rest: String = b[i + exp.chars().count()..].iter().collect();
+    Some(if exp.is_empty() { x * factor_after(&rest) } else { x }).filter(|x| x.is_finite())
+}
+
+/// Rechenschreibweise direkt hinter der Zahl: „3·10^8“, „2 * 10⁻³“ oder ein Bruch „3/4“; sonst 1.
+fn factor_after(rest: &str) -> f64 {
+    let t = rest.trim_start();
+    let int = |s: &str| {
+        let end = s.char_indices().find(|&(i, c)| !(c.is_ascii_digit() || i == 0 && matches!(c, '-' | '+')));
+        s[..end.map_or(s.len(), |(i, _)| i)].parse::<i32>().ok()
+    };
+    if let Some(den) = t.strip_prefix('/').and_then(|d| int(d.trim_start())).filter(|d| *d > 0) {
+        return 1.0 / f64::from(den);
+    }
+    let Some(power) = t
+        .strip_prefix(['·', '*', '×', '⋅', 'x'])
+        .and_then(|p| p.trim_start().strip_prefix("10"))
+    else {
+        return 1.0;
+    };
+    let plain: String = power
+        .chars()
+        .map(|c| match "⁰¹²³⁴⁵⁶⁷⁸⁹".chars().position(|h| h == c) {
+            Some(d) => char::from(b'0' + d as u8),
+            None if c == '⁻' => '-',
+            None => c,
+        })
+        .collect();
+    let raised = plain != power || plain.starts_with('^');
+    let exp = plain.trim_start_matches('^').trim_start_matches(['(', '{', ' ']);
+    if raised { int(exp).map_or(1.0, |e| 10f64.powi(e)) } else { 1.0 }
 }
 
 /// Vergleichsform für Lückentext-Antworten: getrimmt, Leerräume zusammengefasst, kleingeschrieben.

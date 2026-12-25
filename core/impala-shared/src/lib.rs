@@ -8,6 +8,11 @@
 //!
 //! Ohne Schnappschuss (PWA, Tests) gibt es nie eine zweite Kopie: `make_mut` ändert dann an Ort
 //! und Stelle, das Verhalten bleibt gleich.
+//!
+//! [`json_object`]: JSON aus einer KI-Antwort lesen.
+
+mod ki_json;
+pub use ki_json::json_object;
 
 use std::fmt;
 use std::ops::{Deref, DerefMut};

@@ -649,6 +649,9 @@ export const STATE = (() => {
 	// Seite samt Unterseiten duplizieren (Kern): { id, payloads } der `pageCreate`-Events oder null.
 	const duplicatePagePlan = (id, parentId, wsId, newId) =>
 		parse(M.duplicatePagePlan(String(id), parentId ?? undefined, wsId || undefined, newId));
+	// Markdown-Export eines Arbeitsbereichs (Kern): vorab nötige IDs { files, hefte }, dann [{ path, text | file | heft }].
+	const markdownExportNeeds = (wsId) => parse(M.markdownExportNeeds(String(wsId)));
+	const markdownExport = (wsId, files, hefte) => parse(M.markdownExport(String(wsId), JSON.stringify(files), hefte));
 	const pageInTree = (pageId, rootId) => M.pageInTree(pageId || undefined, String(rootId));
 	const deckInTree = (deck, root) => !!root && CORE.deckInTree(String(deck || ""), String(root));
 	const isDeckArchived = (name) => M.isDeckArchived(String(name || ""));
@@ -660,6 +663,8 @@ export const STATE = (() => {
 	const sortKeyOf = (pg) => (pg?.id ? M.sortKeyOf(String(pg.id)) : 0);
 	const trashedPages = () => pagesOf(pageMemo("trashed", () => parse(M.trashedPages())));
 	const activePages = () => pagesOf(pageMemo("active", () => parse(M.activePages())));
+	// Zuletzt bearbeitet: [{ page, updated }]; bei Heften zählen auch die Striche (stehen nicht in page.updated).
+	const recentPages = (limit) => pageMemo("recent|" + limit, () => M.recentPages(limit)).map(({ id, updated }) => ({ page: S.pages[id], updated })).filter((x) => x.page);
 	const favoritePages = () => pagesOf(pageMemo("favorites", () => parse(M.favoritePages())));
 	const archivedPages = () => pagesOf(pageMemo("archived", () => parse(M.archivedPages())));
 	const archivedPageRoots = () => pagesOf(pageMemo("archivedRoots", () => parse(M.archivedPageRoots())));
@@ -820,11 +825,10 @@ export const STATE = (() => {
 		));
 	}
 	const thinkMedian = () => (typeof M?.thinkMedian === "function" ? M.thinkMedian() : 0);
-	function retentionStats(reviewIds = null) {
-		return typeof M?.retentionStats === "function"
-			? parse(M.retentionStats(Array.isArray(reviewIds) ? JSON.stringify(reviewIds) : null))
-			: null;
-	}
+	// Bewertung als cardReview-Payload und ihre Messwerte (vor dem Dispatch lesen).
+	const rateCard = (id, grade, reviewId) => M.rateCard(id, grade, reviewId, Date.now(), Math.random());
+	const reviewLog = (id, grade, reviewId, measure) => M.reviewLog(id, grade, reviewId, measure, Date.now());
+
 
 	// Seitenverlauf aus dem Log (append-only, also vollständig). Nur Events dieser Seite gehen in den Kern.
 	async function pageHistory(pageId) {
@@ -854,17 +858,19 @@ export const STATE = (() => {
 	// live: laufende, noch nicht gespeicherte Sitzung (lernzeit.js) oder null.
 	const learningTotals = (live) => M.learningTotals(live, Date.now());
 	const studyDays = (live, count) => M.studyDays(live, Date.now(), count);
+	// „Weißt du's noch?“: Karte des Tages { id, question, answer } oder null.
+	const homeRecall = () => cardMemo("recall|" + U.dayKey(), () => M.homeRecall(Date.now()));
 
 	return {
 		onChange: null, dispatch, dispatchMany, commitCoreEvents, applyRemoteEvents, applyRemoteEventsCooperative, beginRemoteBatch, endRemoteBatch, onBeforeDispatch, onAfterDispatch, onRemoteApplied, onImported, announceImported,
 		load, hydrateHeftBlobs, hasHeftBlob, heftBlob, releaseHeftBlobs, heftDoc, heftShadow, heftPage, heftPageById, heftPageIds, heftIds, heftImageRefs, heftOpenScans, heftAdoptBackgroundOps, heftMeta, heftPreview,
 		scheduleCheckpoint, checkpointNow: persistCheckpoint, loadedSeq: () => M.loadedSeq(), loadedTime: () => M.loadedTime(), cardRevision: () => _cardRev, pageRevision: () => _pageRev, chatRevision: () => _chatRev,
-		importConflicts, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, duplicatePagePlan, pageInTree, deckInTree,
-		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, favoritePages, archivedPages, archivedPageRoots, activeCards,
+		importConflicts, conflictWithTexts, conflictResolve, childPagesOf, childrenOf, pageSubtreeIds, duplicatePagePlan, markdownExportNeeds, markdownExport, pageInTree, deckInTree,
+		isDeckArchived, isCardArchived, isPageArchived, sortKeyOf, trashedPages, activePages, recentPages, favoritePages, archivedPages, archivedPageRoots, activeCards,
 		archivedDeckRoots, orphanArchivedCards, trashedDeckRoots, orphanTrashedCards, pageTitles, pagesByTitle, findPage, pageLabel, searchNotes,
 		pageTexts: () => M.pageTexts(),
-		dueCards, studySnapshot, studyMore, MORE_CARDS, learningStats, thinkMedian, retentionStats, deckConfOf, renameDeck, createDeck, purgeDeck, emptyCardTrash, backlinksOf, pageHistory,
-		homeAnalysis, computeGoal, patternData, learningTotals, studyDays, activeDeckNames, cardsOverview, learnedToday, deckLabel, deckParent,
+		dueCards, studySnapshot, studyMore, MORE_CARDS, learningStats, thinkMedian, rateCard, reviewLog, deckConfOf, renameDeck, createDeck, purgeDeck, emptyCardTrash, backlinksOf, pageHistory,
+		homeAnalysis, computeGoal, patternData, learningTotals, studyDays, homeRecall, activeDeckNames, cardsOverview, learnedToday, deckLabel, deckParent,
 		topicMap: () => parse(M.topicMap(Date.now())),
 		pageMap: () => parse(M.pageMap()),
 		libraryNotionTree: (smart = null, tag = null, query = "") => parse(M.libraryNotionTree(smart || undefined, tag || undefined, String(query || ""))),

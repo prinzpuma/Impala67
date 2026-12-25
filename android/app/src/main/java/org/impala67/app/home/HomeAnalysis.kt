@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import org.impala67.app.study.stats.Goal
 import org.impala67.app.study.stats.HomeAnalysis
 import org.impala67.app.study.stats.Meter
-import org.impala67.app.ui.components.PanelCard
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
@@ -50,9 +50,9 @@ private val DAYS = listOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 fun HomeAnalysisCard(a: HomeAnalysis, narrow: Boolean, onStudy: () -> Unit, onStudyDeck: (String) -> Unit, modifier: Modifier = Modifier) {
     val c = Impala.colors
     var open by rememberSaveable { mutableStateOf(false) }
-    PanelCard(modifier.fillMaxWidth(), padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 22.dp, vertical = 16.dp)) {
-        Row(Modifier.fillMaxWidth().clickable { open = !open }, verticalAlignment = Alignment.CenterVertically) {
-            Text(a.headline, Modifier.weight(1f), color = c.text, fontSize = TextSize.base)
+    Column(modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().clickable { open = !open }.heightIn(min = 48.dp), Arrangement.spacedBy(Space.s2), Alignment.CenterVertically) {
+            Text(a.headline, Modifier.weight(1f), color = c.text, fontSize = TextSize.md)
             a.action?.let { label ->
                 TextButton({ a.actionDeck?.let(onStudyDeck) ?: onStudy() }) { Text(label, color = c.accent, fontSize = TextSize.sm) }
             }

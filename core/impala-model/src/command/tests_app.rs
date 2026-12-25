@@ -109,7 +109,7 @@ fn bewerten_und_zuruecknehmen() {
     let card = st.cards.get("c1").unwrap();
     let srs = card_srs(card, now).unwrap().rate(Rating::from_grade(3.0), now, Fuzz::Sample(0.5));
     let expected = format!(
-        r#"cardReview {{"id":"c1","srs":{},"grade":3,"reviewId":"r1","deck":"Bio","first":true,"learning":false,"dueAt":{},"previousReviewAt":null,"intervalDays":null}}"#,
+        r#"cardReview {{"id":"c1","srs":{},"grade":3,"reviewId":"r1","deck":"Bio","first":true,"learning":false,"subject":"Biologie","subjectSource":"deck-root","dueAt":{},"previousReviewAt":null,"intervalDays":null}}"#,
         serde_json::to_string(&srs).unwrap(),
         serde_json::to_string(&card.srs_due()).unwrap(),
     );

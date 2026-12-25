@@ -8,7 +8,7 @@ import { ZS_STORE, ZS_CORE } from "./zeitstrahl-store.js";
 import { overviewHtml, attachOverview, focusNext, orderedNodes, eraStyleOf, fmtYear, examInfo, STATE_LABEL, LAYOUTS } from "./zeitstrahl-graph.js";
 import { openTimelineDialog, openNodeDialog, sendAi, skeletonPrompt, fillPrompt, downloadJson } from "./zeitstrahl-dialogs.js";
 import { openOnboarding } from "./zeitstrahl-onboarding.js";
-import { openLightbox, openSourcePreview, lessonEditorHtml, wireLessonEditor } from "./zeitstrahl-edit.js";
+import { openLightbox, openSourcePreview, lessonEditorHtml, wireLessonEditor, lessonEditorDirty } from "./zeitstrahl-edit.js";
 import { confidenceHtml, refreshHtml, submitRefresh, readInput } from "./zeitstrahl-refresh.js";
 import { decorateLesson } from "./zeitstrahl-lesson.js";
 
@@ -373,18 +373,21 @@ function render(main) {
 	const node = tl && ui.node ? nodeOf(tl, ui.node) : null;
 	if (ui.node && !node) ui.node = null;
 	// Nur bei echten Änderungen neu aufbauen – sonst gingen Eingaben im Quiz bei jedem App-Render verloren.
-	const key = tl ? `${tl.id}|${tl.updated}|${node?.id || ""}|${ui.phase || ""}|${ui.pretestResult ? "pt" : ""}|${ui.refresh ? "ref" : ""}|${ui.refreshOutcome ? "ro" : ""}|${ui.editing ? "ed" : ""}|${ui.layout}` : `home|${ZS_STORE.all().map((t) => t.id + t.updated).join(",")}`;
+	// Beim Bearbeiten zählt auch ein neuer Stand nicht (KI, zweiter Tab): Der Editor verlöre sonst den getippten Text.
+	const key = tl ? `${tl.id}|${ui.editing && node ? "" : tl.updated}|${node?.id || ""}|${ui.phase || ""}|${ui.pretestResult ? "pt" : ""}|${ui.refresh ? "ref" : ""}|${ui.refreshOutcome ? "ro" : ""}|${ui.editing ? "ed" : ""}|${ui.layout}` : `home|${ZS_STORE.all().map((t) => t.id + t.updated).join(",")}`;
 	if (main.dataset.zsKey === key && main.querySelector(".zs-world")) return;
 	// Gleiche Übersicht neu aufgebaut (Daten geändert): Scrollstand halten.
 	const sameOverview = !!tl && !node && !ui.refresh && main.dataset.zsTl === tl.id && main.dataset.zsLayout === ui.layout && !!main.querySelector(".zs-world.is-graph");
 	const scrollPos = sameOverview ? { t: scroller(main).scrollTop, l: main.querySelector("[data-zsreel]")?.scrollLeft || 0 } : null;
 	// Gleiche Lektion neu aufgebaut (Quiz geprüft, KI hat bewertet): Lesestelle und Eingaben behalten.
 	const sameLesson = !!node && main.dataset.zsNode === node.id && !!main.querySelector(".zs-lesson");
-	const keep = sameLesson ? { top: scroller(main).scrollTop, inputs: snapshotInputs(main) } : null;
+	const sameRefresh = !!ui.refresh && main.dataset.zsRef === tl?.id;
+	const keep = sameLesson || sameRefresh ? { top: scroller(main).scrollTop, inputs: snapshotInputs(main) } : null;
 	main.dataset.zsKey = key;
 	main.dataset.zsNode = node?.id || "";
 	main.dataset.zsTl = tl?.id || "";
 	main.dataset.zsLayout = node ? "" : ui.layout;
+	main.dataset.zsRef = ui.refresh ? tl?.id || "" : "";
 	if (!tl) { main.innerHTML = `<div class="zs-world is-home" data-key="zs">${homeHtml()}</div>`; main.scrollTop = 0; return; }
 	const v = ZS_CORE.view(tl);
 	const acc = String(tl.theme?.accent || "");
@@ -398,7 +401,9 @@ function render(main) {
 		themeStyle(tl) + bodyHtml + `</div>`;
 	if (ui.refresh) {
 		U.renderMath?.(main.querySelector(".zs-lesson"));
-		scroller(main).scrollTop = 0;
+		// Antworten bleiben neben der Auswertung stehen; mit dem Ergebnis geht es nach oben zur Zusammenfassung.
+		if (keep) restoreInputs(main, keep.inputs);
+		scroller(main).scrollTop = keep && !ui.refreshOutcome ? keep.top : 0;
 		return;
 	}
 	if (node) {
@@ -570,7 +575,9 @@ async function markDone(done) {
 }
 
 /** Öffnet einen Zeitstrahl (null = Übersicht; undefined = aktuellen behalten) und optional eine Lektion. */
-function open(tlId, nodeId) {
+async function open(tlId, nodeId) {
+	if (ui.editing && lessonEditorDirty(document.getElementById("main"))
+		&& !await U.confirm("Deine Änderungen an dieser Lektion sind noch nicht gespeichert. Trotzdem wechseln?", { title: "Änderungen verwerfen?", ok: "Verwerfen", danger: true })) return;
 	if (tlId !== undefined) { ui.tl = tlId; ui.treeFilter = ""; }
 	ui.node = nodeId || null;
 	ui.editing = false;
@@ -591,9 +598,19 @@ function importBackup() {
 		const file = inp.files?.[0];
 		if (!file) return;
 		const text = await file.text();
-		const res = await ZS_STORE.importJson(text);
+		let res = await ZS_STORE.importJson(text);
 		if (res.error) { U.toast?.(res.error, "error"); return; }
-		U.toast?.(`Importiert: ${res.added} neu, ${res.updated} aktualisiert.`, "success");
+		let { added, updated } = res;
+		if (res.older.length) {
+			const names = res.older.map((t) => `„${t}“`).join(", ");
+			const ok = await U.confirm(`${names}: Dein Stand hier ist neuer als der in der Datei. Durch den alten Stand ersetzen? Dein Fortschritt seitdem geht dabei verloren.`, { title: "Älteres Backup", ok: "Ersetzen", cancel: "Neueren behalten", danger: true });
+			if (ok) {
+				res = await ZS_STORE.importJson(text, { force: true });
+				if (res.error) { U.toast?.(res.error, "error"); return; }
+				added += res.added; updated += res.updated;
+			}
+		}
+		U.toast?.(added || updated ? `Importiert: ${added} neu, ${updated} aktualisiert.` : "Nichts zu importieren – dein Stand ist aktuell.", "success");
 	};
 	inp.click();
 }
@@ -661,7 +678,12 @@ if (typeof document !== "undefined") {
 			void sendAi(`Im Zeitstrahl „${tl.title}“ ist die Lektion „${n.title}“ als Schwachstelle markiert (Fehlkonzept oder wiederholt gescheitert). Lies sie mit read_timeline (node) und erstelle entweder 3–4 gezielte Übungsfragen im quiz-Pool oder eine kurze klärende Zwischenlektion per edit_timeline.`);
 			return;
 		}
-		if (d.zsedtoggle) { ui.editing = !ui.editing; rerender(); return; }
+		if (d.zsedtoggle) {
+			// „Fertig“ übernimmt den Text; verwerfen geht über „Abbrechen“ im Editor.
+			const save = ui.editing && document.querySelector('#main [data-zsed="save"]');
+			if (save) { save.click(); return; }
+			ui.editing = !ui.editing; rerender(); return;
+		}
 		if (d.zsnode) return open(undefined, d.zsnode);
 		if (d.zsback) return open(undefined, null);
 		if (d.zsedit) return edit(d.zsedit);

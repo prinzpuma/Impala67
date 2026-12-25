@@ -513,3 +513,83 @@ fn fsrs_verblassen_konfidenz_pretest_und_auffrischung() {
     let v_after = view_at(&out.timeline, "2026-06-25T12:06:00Z");
     assert_eq!(v_after["nodes"][0]["memory_state"], "fresh");
 }
+
+#[test]
+fn import_schuetzt_neueren_lernstand() {
+    let alt = json!({ "id": "zs-a", "title": "A", "updated": "2026-01-01T00:00:00Z", "nodes": [] });
+    let neu = json!({ "id": "zs-a", "title": "A", "updated": "2026-02-01T00:00:00Z", "nodes": [{ "id": "n", "title": "N" }] });
+    let datei = |t: &Value| json!({ "v": 1, "timelines": [t] });
+    let p = plan_import(&json!([neu]), &datei(&alt), false, T1).unwrap();
+    assert!(p.put.is_empty());
+    assert_eq!(p.older, vec!["A"]);
+    let p = plan_import(&json!([neu]), &datei(&alt), true, T1).unwrap();
+    assert_eq!((p.put.len(), p.updated), (1, 1));
+    let p = plan_import(&json!([alt]), &datei(&neu), false, T1).unwrap();
+    assert_eq!((p.put.len(), p.updated, p.older.len()), (1, 1, 0));
+    let p = plan_import(&json!([neu]), &datei(&neu), false, T1).unwrap();
+    assert_eq!((p.put.len(), p.same), (0, 1));
+    // Ohne id trifft der Titel; ohne Zeit gilt die Datei als älter; das Theme wird bereinigt.
+    let p = plan_import(&json!([neu]), &json!({ "title": "a" }), false, T1).unwrap();
+    assert_eq!(p.older, vec!["A"]);
+    let p = plan_import(&json!([]), &json!({ "title": "Übung", "theme": { "css": "a{background:url(https://x)}" } }), false, T1).unwrap();
+    assert_eq!(p.put[0]["id"], "zs-uebung");
+    assert!(!p.put[0]["theme"]["css"].as_str().unwrap().contains("https"));
+    assert!(plan_import(&json!([]), &json!({ "x": 1 }), false, T1).is_err());
+}
+
+#[test]
+fn zahlen_in_rechenschreibweise_und_v_chr() {
+    use crate::text::parse_number;
+    let nah = |s: &str, x: f64| assert!((parse_number(s).unwrap() - x).abs() < 1e-9 * x.abs().max(1e-3), "{s}: {:?}", parse_number(s));
+    nah("3·10^8 m/s", 3e8);
+    nah("3 * 10^(-3)", 3e-3);
+    nah("2,5×10⁻³ A", 2.5e-3);
+    nah("3/4", 0.75);
+    nah("5 m/s", 5.0);
+    nah("2 x 10", 2.0);
+    nah("4e3 V", 4000.0);
+    assert_eq!(crate::model::year_of(&json!("350 v. Chr.")), Some(-350.0));
+    assert_eq!(crate::model::year_of(&json!("1905/06")), Some(1905.0));
+    // 1,6 liegt bei 1,5 ± 0,1 in der Toleranz.
+    let t = edit(None, json!({ "title": "T", "nodes": [{ "title": "K", "quiz": [{ "type": "number", "q": "?", "answer": 1.5, "tol": 0.1 }] }] })).timeline;
+    assert!(record_quiz(&t, "k", &json!(["1,6"]), T1).unwrap().grade.passed);
+}
+
+#[test]
+fn neue_varianten_und_freitext_erhalten_den_lernstand() {
+    let f = |q: &str, a: i32| json!({ "type": "number", "q": q, "answer": a });
+    let t = edit(None, json!({ "title": "T", "nodes": [{ "title": "K", "quiz": [f("A", 1), f("B", 2)] }] })).timeline;
+    let t = record_quiz(&t, "k", &json!([1, 2]), T1).unwrap().timeline;
+    // Fragen angehängt: Lektion bleibt geschafft.
+    let t2 = edit(Some(t.clone()), json!({ "title": "T", "nodes": [{ "id": "k", "quiz": [f("A", 1), f("B", 2), f("C", 3)] }] })).timeline;
+    assert_eq!(view(&t2)["nodes"][0]["state"], "mastered");
+    // Umsortiert: Die Historie folgt ihrer Frage, der Versuch gilt nicht mehr.
+    let t3 = edit(Some(t), json!({ "title": "T", "nodes": [{ "id": "k", "quiz": [f("C", 3), f("B", 2)] }] })).timeline;
+    let p = &node(&t3, "k")["progress"];
+    assert_eq!(p["quiz_passed"], false);
+    assert_eq!(p["seen_questions"].as_array().unwrap().len(), 1);
+    assert_eq!(p["seen_questions"][0]["index"], 1);
+
+    // Freitext: Erst die Bewertung der KI schreibt den Erinnerungsstand fort, danach verblasst die Lektion.
+    let t = edit(None, json!({ "title": "T", "nodes": [{ "title": "K", "quiz": [f("A", 1), { "type": "text", "q": "Warum?", "solution": "x" }] }] })).timeline;
+    let t = record_quiz(&t, "k", &json!([1, "weil"]), "2026-06-01T00:00:00Z").unwrap().timeline;
+    assert_eq!(node(&t, "k")["progress"]["memory"], Value::Null);
+    let t = apply_check(&t, &json!({ "node": "k", "quiz": [{ "index": 1, "correct": true }] }), "2026-06-01T00:00:00Z").unwrap().timeline;
+    let v = view_at(&t, "2026-07-10T00:00:00Z");
+    assert_eq!(v["nodes"][0]["memory_state"], "due");
+    assert_eq!(v["today"]["refresh_nodes"], 1);
+    let s = build_refresh_session(&t, "2026-07-10T00:00:00Z", 6).unwrap();
+    assert_eq!((s.items.len(), s.items[0].question_index), (1, 0));
+}
+
+#[test]
+fn schwachstelle_verschwindet_nach_erfolgen() {
+    let mut t = edit(None, json!({ "title": "T", "nodes": [{ "title": "K", "quiz": [{ "type": "number", "q": "A", "answer": 1 }] }] })).timeline;
+    for (tag, a) in [(1, 9), (2, 9), (3, 1), (4, 1), (5, 1)] {
+        t = record_quiz(&t, "k", &json!([a]), &format!("2026-06-0{tag}T00:00:00Z")).unwrap().timeline;
+        if tag == 2 {
+            assert_eq!(view_at(&t, "2026-06-02T00:00:00Z")["nodes"][0]["weak"], true);
+        }
+    }
+    assert_eq!(view_at(&t, "2026-06-05T00:00:00Z")["nodes"][0]["weak"], false);
+}

@@ -17,6 +17,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.dp
+
+/** Platz unter Listen, damit sich ihre letzte Zeile über den KI-Knopf (42 dp, 22 dp vom Rand) schieben lässt. */
+internal val AiButtonSpace = 72.dp
 
 /** Unter dieser Fensterbreite (Telefon hochkant) passen Seitenleiste und KI-Panel nicht neben den Inhalt. */
 private const val NARROW_MAX_WIDTH_DP = 600

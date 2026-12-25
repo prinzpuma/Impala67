@@ -634,6 +634,17 @@ public protocol AiAssistantProtocol: AnyObject, Sendable {
     func cancel() 
     
     /**
+     * „＋ Karte“ in den Problemzonen: legt eine Karte zur schwierigsten Kernidee der Seite an, ohne KI eine
+     * Abruf-Karte. Liefert die Karten-ID. Blockiert (Netz).
+     */
+    func cardFromPage(pageId: String) throws  -> String
+    
+    /**
+     * Vergleicht die Erklärung des Lernenden mit der Rückseite der Karte. Blockiert (Netz).
+     */
+    func checkFeynman(front: String, back: String, explanation: String) throws  -> FeynmanResult
+    
+    /**
      * Einfache Antwort ohne Werkzeuge und ohne Chat (`AI.complete` der PWA: Wissensgraph, Notebook,
      * Karten aus Problemzonen). Blockiert (Netz): aus einem Hintergrund-Thread rufen.
      */
@@ -717,8 +728,8 @@ open class AiAssistant: AiAssistantProtocol, @unchecked Sendable {
         return try! rustCall { uniffi_impala_ffi_fn_clone_aiassistant(self.pointer, $0) }
     }
     /**
-     * `platform`: Rückfragen, Heftbilder, Zusatzwerkzeuge (ohne sie entfallen `ask_choice`,
-     * `view_heft_page` und `calculate`, und löschende Änderungen gelten als abgelehnt).
+     * `platform`: Rückfragen, Heftbilder, Arbeitsblätter (ohne sie entfallen `ask_choice`,
+     * `view_heft_page` und `create_worksheet`, und löschende Änderungen gelten als abgelehnt).
      * `search`: für die automatische Notizsuche und das Werkzeug „semantische Suche“.
      */
 public convenience init(core: ImpalaCore, options: AiOptions, platform: AiPlatform?, search: SemanticSearch?) {
@@ -764,6 +775,31 @@ open func cancel()  {try! rustCall() {
     uniffi_impala_ffi_fn_method_aiassistant_cancel(self.uniffiClonePointer(),$0
     )
 }
+}
+    
+    /**
+     * „＋ Karte“ in den Problemzonen: legt eine Karte zur schwierigsten Kernidee der Seite an, ohne KI eine
+     * Abruf-Karte. Liefert die Karten-ID. Blockiert (Netz).
+     */
+open func cardFromPage(pageId: String)throws  -> String  {
+    return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_aiassistant_card_from_page(self.uniffiClonePointer(),
+        FfiConverterString.lower(pageId),$0
+    )
+})
+}
+    
+    /**
+     * Vergleicht die Erklärung des Lernenden mit der Rückseite der Karte. Blockiert (Netz).
+     */
+open func checkFeynman(front: String, back: String, explanation: String)throws  -> FeynmanResult  {
+    return try  FfiConverterTypeFeynmanResult_lift(try rustCallWithError(FfiConverterTypeAiFailure_lift) {
+    uniffi_impala_ffi_fn_method_aiassistant_check_feynman(self.uniffiClonePointer(),
+        FfiConverterString.lower(front),
+        FfiConverterString.lower(back),
+        FfiConverterString.lower(explanation),$0
+    )
+})
 }
     
     /**
@@ -1313,15 +1349,11 @@ public protocol AiPlatform: AnyObject, Sendable {
     func heftPageImage(pageId: String, pageIndex: UInt32)  -> String?
     
     /**
-     * Namen weiterer Werkzeuge, die [`AiPlatform::run_tool`] ausführt (`calculate`).
+     * Lädt `html` in eine unsichtbare WebView und liefert den Text, den die Seite meldet:
+     * `Impala.fertig(text)` (Android) bzw. `webkit.messageHandlers.fertig` (iPad). Zeichnet so die
+     * Seiten von Arbeitsblättern (`create_worksheet`). `None`: keine Antwort in angemessener Zeit.
      */
-    func supportedTools()  -> [String]
-    
-    /**
-     * Führt eines davon aus: Argumente und Ergebnis als JSON-Text (das Ergebnis geht ans Modell;
-     * Fehler als `{"error": "…"}`). `None` = unbekannt.
-     */
-    func runTool(name: String, argsJson: String)  -> String?
+    func runPage(html: String)  -> String?
     
 }
 /**
@@ -1406,24 +1438,14 @@ open func heftPageImage(pageId: String, pageIndex: UInt32) -> String?  {
 }
     
     /**
-     * Namen weiterer Werkzeuge, die [`AiPlatform::run_tool`] ausführt (`calculate`).
+     * Lädt `html` in eine unsichtbare WebView und liefert den Text, den die Seite meldet:
+     * `Impala.fertig(text)` (Android) bzw. `webkit.messageHandlers.fertig` (iPad). Zeichnet so die
+     * Seiten von Arbeitsblättern (`create_worksheet`). `None`: keine Antwort in angemessener Zeit.
      */
-open func supportedTools() -> [String]  {
-    return try!  FfiConverterSequenceString.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_method_aiplatform_supported_tools(self.uniffiClonePointer(),$0
-    )
-})
-}
-    
-    /**
-     * Führt eines davon aus: Argumente und Ergebnis als JSON-Text (das Ergebnis geht ans Modell;
-     * Fehler als `{"error": "…"}`). `None` = unbekannt.
-     */
-open func runTool(name: String, argsJson: String) -> String?  {
+open func runPage(html: String) -> String?  {
     return try!  FfiConverterOptionString.lift(try! rustCall() {
-    uniffi_impala_ffi_fn_method_aiplatform_run_tool(self.uniffiClonePointer(),
-        FfiConverterString.lower(name),
-        FfiConverterString.lower(argsJson),$0
+    uniffi_impala_ffi_fn_method_aiplatform_run_page(self.uniffiClonePointer(),
+        FfiConverterString.lower(html),$0
     )
 })
 }
@@ -1493,32 +1515,9 @@ fileprivate struct UniffiCallbackInterfaceAiPlatform {
                 writeReturn: writeReturn
             )
         },
-        supportedTools: { (
+        runPage: { (
             uniffiHandle: UInt64,
-            uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
-            uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
-        ) in
-            let makeCall = {
-                () throws -> [String] in
-                guard let uniffiObj = try? FfiConverterTypeAiPlatform.handleMap.get(handle: uniffiHandle) else {
-                    throw UniffiInternalError.unexpectedStaleHandle
-                }
-                return uniffiObj.supportedTools(
-                )
-            }
-
-            
-            let writeReturn = { uniffiOutReturn.pointee = FfiConverterSequenceString.lower($0) }
-            uniffiTraitInterfaceCall(
-                callStatus: uniffiCallStatus,
-                makeCall: makeCall,
-                writeReturn: writeReturn
-            )
-        },
-        runTool: { (
-            uniffiHandle: UInt64,
-            name: RustBuffer,
-            argsJson: RustBuffer,
+            html: RustBuffer,
             uniffiOutReturn: UnsafeMutablePointer<RustBuffer>,
             uniffiCallStatus: UnsafeMutablePointer<RustCallStatus>
         ) in
@@ -1527,9 +1526,8 @@ fileprivate struct UniffiCallbackInterfaceAiPlatform {
                 guard let uniffiObj = try? FfiConverterTypeAiPlatform.handleMap.get(handle: uniffiHandle) else {
                     throw UniffiInternalError.unexpectedStaleHandle
                 }
-                return uniffiObj.runTool(
-                     name: try FfiConverterString.lift(name),
-                     argsJson: try FfiConverterString.lift(argsJson)
+                return uniffiObj.runPage(
+                     html: try FfiConverterString.lift(html)
                 )
             }
 
@@ -3839,6 +3837,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func cardsInDeckTree(deck: String, includeTrashed: Bool)  -> [CardInfo]
     
     /**
+     * Minuten für `open` Karten, geschätzt aus der eigenen Denkzeit.
+     */
+    func cardsMinutes(`open`: UInt32)  -> UInt32
+    
+    /**
      * Karteikarten-Übersicht in einem Aufruf: der heutige Tag und alle Stapel in Baumreihenfolge
      * („Standard“ zuerst, dann manuell, dann alphabetisch). Einklappen: `flatten_decks`.
      * `utc_offset_minutes` wie bei `study_queue`.
@@ -3885,6 +3888,12 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Offene Konflikte in Anzeigereihenfolge (ältere Vormerkungen zuerst).
      */
     func conflicts()  -> [ConflictInfo]
+    
+    /**
+     * Gespeicherte Datei nach `path` schreiben, ohne die Bytes an die App zu geben (Videos); `false`, wenn
+     * es sie noch nicht gibt.
+     */
+    func copyFile(id: String, path: String) throws  -> Bool
     
     /**
      * Freie Cover-Bilder zum Suchbegriff, Artikelbilder zuerst. Fehler (kein Netz, keine Treffer)
@@ -4032,6 +4041,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func emptyPageTrash() throws  -> UInt32
     
     /**
+     * Papierkorb ganz leeren: Seiten, Stapel samt Karten und einzelne Karten. Liefert die Zahl der Einträge.
+     */
+    func emptyTrash() throws  -> UInt64
+    
+    /**
      * Markdown-Export aller Schulnoten (`today_label` z. B. `"07.11.2026"`).
      */
     func exportGradesMarkdown(todayLabel: String)  -> String
@@ -4040,6 +4054,18 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Export im Format der PWA (`exportAll`), Geheimnisse entfernt.
      */
     func exportJson(includeBlobs: Bool) throws  -> String
+    
+    /**
+     * Alle Notizen eines Arbeitsbereichs als ZIP nach `path`: je Seite eine `.md` im Ordner ihrer Elternseite,
+     * Bilder, Videos, PDFs und Hefte unter `_assets/`. `false`, wenn der Bereich keine Seiten hat.
+     */
+    func exportMarkdownZip(workspaceId: String, path: String, hefte: [HeftPdfFile]) throws  -> Bool
+    
+    /**
+     * Angeheftete Seiten ohne Konfliktkopien, in fester Reihenfolge (nicht nach letzter Änderung, sonst
+     * springen sie).
+     */
+    func favoritePages()  -> [PageSummary]
     
     /**
      * Gespeichertes Bild bzw. Datei (`img:…`, `file:…`); `None`, solange es noch nicht geladen ist.
@@ -4080,6 +4106,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Alle Themen des Graphen zum Umsortieren.
      */
     func graphTopics()  -> [GraphTopicChoice]
+    
+    /**
+     * Gibt es überhaupt Karteikarten? (Ohne sie bietet die Startseite „Karten anlegen“ an.)
+     */
+    func hasCards()  -> Bool
     
     /**
      * Neue Seite an Stelle `at` (`None`: hinten) mit einem Bild von `width`×`height` Pixeln als
@@ -4377,6 +4408,16 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func homeArticles(limit: UInt32)  -> [HomeArticleInfo]
     
     /**
+     * Karte des Tages; `None`, solange weniger als fünf Karten gelernt sind.
+     */
+    func homeRecall(nowMs: Int64, zone: DeviceZone)  -> HomeRecall?
+    
+    /**
+     * Zuletzt bearbeitete Seiten als Blätter, neueste zuerst.
+     */
+    func homeSheets(limit: UInt32)  -> [HomeSheet]
+    
+    /**
      * Eingelesene Karten anlegen (`importCards` in extras.js); liefert, wie viele neu sind. Ohne
      * `include_duplicates` bleibt jede vorhandene oder schon importierte Karte weg. Unter einer Sperre: Je
      * Karte einzeln angelegt, meldete jede eine Änderung und die App las alle Karten jedes Mal neu.
@@ -4453,7 +4494,7 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func loadInfo()  -> LoadInfo
     
     /**
-     * Telemetrie-Eintrag der Art `kind` (z. B. `review`, `expEvent`); `data_json` ist ein JSON-Objekt.
+     * Telemetrie-Eintrag der Art `kind` (z. B. `expEvent`); `data_json` ist ein JSON-Objekt.
      */
     func logTelemetry(kind: String, dataJson: String) throws 
     
@@ -4462,6 +4503,17 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * `readAt` und `updated`).
      */
     func markHomeArticleRead(id: String) throws 
+    
+    /**
+     * Hefte, die in [`ImpalaCore::export_markdown_zip`] gehören: Die App zeichnet sie vorher als PDF.
+     */
+    func markdownExportHefte(workspaceId: String)  -> [String]
+    
+    /**
+     * Typ und Größe eines Medienblocks; `None`, solange die gespeicherte Datei noch fehlt (Sync lädt sie
+     * nach der Notiz).
+     */
+    func mediaInfo(src: String, name: String) throws  -> MediaInfo?
     
     /**
      * Stapel samt Unterstapeln unter `target` hängen (`None`: nach oben). Liefert den neuen Namen.
@@ -4525,6 +4577,14 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Brotkrumen-Pfad einer Seite (`Workspace › Eltern › …`).
      */
     func pagePathLabel(pageId: String)  -> String
+    
+    /**
+     * Notiz als druckbares HTML-Dokument (PDF-Export) mit Formeln, Diagrammen und Bildern; `None` ohne Seite.
+     * Bilder lädt es von `media_base` + ID (prozentkodiert), `math_head`/`diagram_head` sind die Kopfzeilen für
+     * KaTeX und Mermaid. Wann gedruckt werden kann, meldet es über `Impala.ready()` (Android) bzw. den
+     * Nachrichtenkanal `ready` (iPad).
+     */
+    func pagePrintHtml(id: String, mediaBase: String, mathHead: String, diagramHead: String)  -> String?
     
     /**
      * Eigenschaften (`props`) einer Seite als Text.
@@ -4624,9 +4684,11 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func restorePage(id: String) throws 
     
     /**
-     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`.
+     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`, dazu mit
+     * `record` (Einstellung „Lernanalyse aufzeichnen“) die Messwerte. Liefert höchstens einen Hinweis
+     * zum Anzeigen (ehrlich bewerten, Pause machen).
      */
-    func reviewCard(cardId: String, grade: UInt8) throws 
+    func reviewCard(cardId: String, grade: UInt8, measure: CardMeasure, record: Bool, utcOffsetMinutes: Int32) throws  -> String?
     
     /**
      * Intervall-Texte der vier Antwort-Knöpfe (Nochmal, Schwer, Gut, Einfach), z. B. „10 Min“.
@@ -4776,6 +4838,12 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
     func storedSettings()  -> StoredSettings
     
     /**
+     * Lernphasen der letzten `count` Tage (letzter = heute). Sitzungen ohne Fach bekommen das ihrer
+     * Seite oder ihres Stapels.
+     */
+    func studyDays(nowMs: Int64, count: UInt32, zone: DeviceZone)  -> [StudyDayInfo]
+    
+    /**
      * „Noch 10“: heute zehn Karten über das schon Gelernte hinaus, je Stapel (`None`: alle) und nur
      * auf diesem Gerät. Danach `study_queue` neu lesen.
      */
@@ -4792,6 +4860,14 @@ public protocol ImpalaCoreProtocol: AnyObject, Sendable {
      * Themenkarte mit Lernstand; `None` ohne Analyse. Aus einem Hintergrund-Thread rufen.
      */
     func topicMap(nowMs: Int64)  -> GraphMap?
+    
+    /**
+     * Themen-Vorschläge der Einstellungen („+ Mathematik“, `subjectsOf` in web/fach.js): bis zu acht erkannte
+     * Fächer der aktiven Seiten, neueste zuerst, ohne die schon eingetragenen (`topics`, mit Komma getrennt).
+     */
+    func topicSuggestions(topics: String)  -> [String]
+    
+    func trash()  -> Trash
     
     /**
      * Karte in den Papierkorb.
@@ -5222,6 +5298,17 @@ open func cardsInDeckTree(deck: String, includeTrashed: Bool) -> [CardInfo]  {
 }
     
     /**
+     * Minuten für `open` Karten, geschätzt aus der eigenen Denkzeit.
+     */
+open func cardsMinutes(`open`: UInt32) -> UInt32  {
+    return try!  FfiConverterUInt32.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_cards_minutes(self.uniffiClonePointer(),
+        FfiConverterUInt32.lower(`open`),$0
+    )
+})
+}
+    
+    /**
      * Karteikarten-Übersicht in einem Aufruf: der heutige Tag und alle Stapel in Baumreihenfolge
      * („Standard“ zuerst, dann manuell, dann alphabetisch). Einklappen: `flatten_decks`.
      * `utc_offset_minutes` wie bei `study_queue`.
@@ -5314,6 +5401,19 @@ open func conflictCount() -> UInt32  {
 open func conflicts() -> [ConflictInfo]  {
     return try!  FfiConverterSequenceTypeConflictInfo.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_conflicts(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * Gespeicherte Datei nach `path` schreiben, ohne die Bytes an die App zu geben (Videos); `false`, wenn
+     * es sie noch nicht gibt.
+     */
+open func copyFile(id: String, path: String)throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_copy_file(self.uniffiClonePointer(),
+        FfiConverterString.lower(id),
+        FfiConverterString.lower(path),$0
     )
 })
 }
@@ -5625,6 +5725,16 @@ open func emptyPageTrash()throws  -> UInt32  {
 }
     
     /**
+     * Papierkorb ganz leeren: Seiten, Stapel samt Karten und einzelne Karten. Liefert die Zahl der Einträge.
+     */
+open func emptyTrash()throws  -> UInt64  {
+    return try  FfiConverterUInt64.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_empty_trash(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
      * Markdown-Export aller Schulnoten (`today_label` z. B. `"07.11.2026"`).
      */
 open func exportGradesMarkdown(todayLabel: String) -> String  {
@@ -5642,6 +5752,31 @@ open func exportJson(includeBlobs: Bool)throws  -> String  {
     return try  FfiConverterString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_export_json(self.uniffiClonePointer(),
         FfiConverterBool.lower(includeBlobs),$0
+    )
+})
+}
+    
+    /**
+     * Alle Notizen eines Arbeitsbereichs als ZIP nach `path`: je Seite eine `.md` im Ordner ihrer Elternseite,
+     * Bilder, Videos, PDFs und Hefte unter `_assets/`. `false`, wenn der Bereich keine Seiten hat.
+     */
+open func exportMarkdownZip(workspaceId: String, path: String, hefte: [HeftPdfFile])throws  -> Bool  {
+    return try  FfiConverterBool.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_export_markdown_zip(self.uniffiClonePointer(),
+        FfiConverterString.lower(workspaceId),
+        FfiConverterString.lower(path),
+        FfiConverterSequenceTypeHeftPdfFile.lower(hefte),$0
+    )
+})
+}
+    
+    /**
+     * Angeheftete Seiten ohne Konfliktkopien, in fester Reihenfolge (nicht nach letzter Änderung, sonst
+     * springen sie).
+     */
+open func favoritePages() -> [PageSummary]  {
+    return try!  FfiConverterSequenceTypePageSummary.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_favorite_pages(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -5730,6 +5865,16 @@ open func graphSaveSkill(id: String, title: String, topicId: String)throws  -> B
 open func graphTopics() -> [GraphTopicChoice]  {
     return try!  FfiConverterSequenceTypeGraphTopicChoice.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_graph_topics(self.uniffiClonePointer(),$0
+    )
+})
+}
+    
+    /**
+     * Gibt es überhaupt Karteikarten? (Ohne sie bietet die Startseite „Karten anlegen“ an.)
+     */
+open func hasCards() -> Bool  {
+    return try!  FfiConverterBool.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_has_cards(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -6485,6 +6630,29 @@ open func homeArticles(limit: UInt32) -> [HomeArticleInfo]  {
 }
     
     /**
+     * Karte des Tages; `None`, solange weniger als fünf Karten gelernt sind.
+     */
+open func homeRecall(nowMs: Int64, zone: DeviceZone) -> HomeRecall?  {
+    return try!  FfiConverterOptionTypeHomeRecall.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_home_recall(self.uniffiClonePointer(),
+        FfiConverterInt64.lower(nowMs),
+        FfiConverterTypeDeviceZone_lower(zone),$0
+    )
+})
+}
+    
+    /**
+     * Zuletzt bearbeitete Seiten als Blätter, neueste zuerst.
+     */
+open func homeSheets(limit: UInt32) -> [HomeSheet]  {
+    return try!  FfiConverterSequenceTypeHomeSheet.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_home_sheets(self.uniffiClonePointer(),
+        FfiConverterUInt32.lower(limit),$0
+    )
+})
+}
+    
+    /**
      * Eingelesene Karten anlegen (`importCards` in extras.js); liefert, wie viele neu sind. Ohne
      * `include_duplicates` bleibt jede vorhandene oder schon importierte Karte weg. Unter einer Sperre: Je
      * Karte einzeln angelegt, meldete jede eine Änderung und die App las alle Karten jedes Mal neu.
@@ -6659,7 +6827,7 @@ open func loadInfo() -> LoadInfo  {
 }
     
     /**
-     * Telemetrie-Eintrag der Art `kind` (z. B. `review`, `expEvent`); `data_json` ist ein JSON-Objekt.
+     * Telemetrie-Eintrag der Art `kind` (z. B. `expEvent`); `data_json` ist ein JSON-Objekt.
      */
 open func logTelemetry(kind: String, dataJson: String)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_log_telemetry(self.uniffiClonePointer(),
@@ -6678,6 +6846,30 @@ open func markHomeArticleRead(id: String)throws   {try rustCallWithError(FfiConv
         FfiConverterString.lower(id),$0
     )
 }
+}
+    
+    /**
+     * Hefte, die in [`ImpalaCore::export_markdown_zip`] gehören: Die App zeichnet sie vorher als PDF.
+     */
+open func markdownExportHefte(workspaceId: String) -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_markdown_export_hefte(self.uniffiClonePointer(),
+        FfiConverterString.lower(workspaceId),$0
+    )
+})
+}
+    
+    /**
+     * Typ und Größe eines Medienblocks; `None`, solange die gespeicherte Datei noch fehlt (Sync lädt sie
+     * nach der Notiz).
+     */
+open func mediaInfo(src: String, name: String)throws  -> MediaInfo?  {
+    return try  FfiConverterOptionTypeMediaInfo.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
+    uniffi_impala_ffi_fn_method_impalacore_media_info(self.uniffiClonePointer(),
+        FfiConverterString.lower(src),
+        FfiConverterString.lower(name),$0
+    )
+})
 }
     
     /**
@@ -6810,6 +7002,23 @@ open func pagePathLabel(pageId: String) -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_page_path_label(self.uniffiClonePointer(),
         FfiConverterString.lower(pageId),$0
+    )
+})
+}
+    
+    /**
+     * Notiz als druckbares HTML-Dokument (PDF-Export) mit Formeln, Diagrammen und Bildern; `None` ohne Seite.
+     * Bilder lädt es von `media_base` + ID (prozentkodiert), `math_head`/`diagram_head` sind die Kopfzeilen für
+     * KaTeX und Mermaid. Wann gedruckt werden kann, meldet es über `Impala.ready()` (Android) bzw. den
+     * Nachrichtenkanal `ready` (iPad).
+     */
+open func pagePrintHtml(id: String, mediaBase: String, mathHead: String, diagramHead: String) -> String?  {
+    return try!  FfiConverterOptionString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_page_print_html(self.uniffiClonePointer(),
+        FfiConverterString.lower(id),
+        FfiConverterString.lower(mediaBase),
+        FfiConverterString.lower(mathHead),
+        FfiConverterString.lower(diagramHead),$0
     )
 })
 }
@@ -7019,14 +7228,20 @@ open func restorePage(id: String)throws   {try rustCallWithError(FfiConverterTyp
 }
     
     /**
-     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`.
+     * Karte bewerten (`grade` 1 = Nochmal … 4 = Einfach): neuer Lernstand als `cardReview`, dazu mit
+     * `record` (Einstellung „Lernanalyse aufzeichnen“) die Messwerte. Liefert höchstens einen Hinweis
+     * zum Anzeigen (ehrlich bewerten, Pause machen).
      */
-open func reviewCard(cardId: String, grade: UInt8)throws   {try rustCallWithError(FfiConverterTypeCoreError_lift) {
+open func reviewCard(cardId: String, grade: UInt8, measure: CardMeasure, record: Bool, utcOffsetMinutes: Int32)throws  -> String?  {
+    return try  FfiConverterOptionString.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_method_impalacore_review_card(self.uniffiClonePointer(),
         FfiConverterString.lower(cardId),
-        FfiConverterUInt8.lower(grade),$0
+        FfiConverterUInt8.lower(grade),
+        FfiConverterTypeCardMeasure_lower(measure),
+        FfiConverterBool.lower(record),
+        FfiConverterInt32.lower(utcOffsetMinutes),$0
     )
-}
+})
 }
     
     /**
@@ -7339,6 +7554,20 @@ open func storedSettings() -> StoredSettings  {
 }
     
     /**
+     * Lernphasen der letzten `count` Tage (letzter = heute). Sitzungen ohne Fach bekommen das ihrer
+     * Seite oder ihres Stapels.
+     */
+open func studyDays(nowMs: Int64, count: UInt32, zone: DeviceZone) -> [StudyDayInfo]  {
+    return try!  FfiConverterSequenceTypeStudyDayInfo.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_study_days(self.uniffiClonePointer(),
+        FfiConverterInt64.lower(nowMs),
+        FfiConverterUInt32.lower(count),
+        FfiConverterTypeDeviceZone_lower(zone),$0
+    )
+})
+}
+    
+    /**
      * „Noch 10“: heute zehn Karten über das schon Gelernte hinaus, je Stapel (`None`: alle) und nur
      * auf diesem Gerät. Danach `study_queue` neu lesen.
      */
@@ -7372,6 +7601,25 @@ open func topicMap(nowMs: Int64) -> GraphMap?  {
     return try!  FfiConverterOptionTypeGraphMap.lift(try! rustCall() {
     uniffi_impala_ffi_fn_method_impalacore_topic_map(self.uniffiClonePointer(),
         FfiConverterInt64.lower(nowMs),$0
+    )
+})
+}
+    
+    /**
+     * Themen-Vorschläge der Einstellungen („+ Mathematik“, `subjectsOf` in web/fach.js): bis zu acht erkannte
+     * Fächer der aktiven Seiten, neueste zuerst, ohne die schon eingetragenen (`topics`, mit Komma getrennt).
+     */
+open func topicSuggestions(topics: String) -> [String]  {
+    return try!  FfiConverterSequenceString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_topic_suggestions(self.uniffiClonePointer(),
+        FfiConverterString.lower(topics),$0
+    )
+})
+}
+    
+open func trash() -> Trash  {
+    return try!  FfiConverterTypeTrash_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_method_impalacore_trash(self.uniffiClonePointer(),$0
     )
 })
 }
@@ -10319,6 +10567,147 @@ public func FfiConverterTypeCardInfo_lower(_ value: CardInfo) -> RustBuffer {
 }
 
 
+/**
+ * Was die App zu einer Bewertung misst.
+ */
+public struct CardMeasure {
+    /**
+     * Frage bis „Antwort zeigen“ in Millisekunden.
+     */
+    public var thinkMs: Int64
+    /**
+     * „Antwort zeigen“ bis zur Note in Millisekunden.
+     */
+    public var gradeMs: Int64
+    /**
+     * Wievielte Karte der Sitzung, ab 0 (Rückgängig zählt zurück).
+     */
+    public var pos: UInt32
+    /**
+     * Erklärung getippt oder diktiert.
+     */
+    public var typed: Bool
+    /**
+     * App während der Karte verlassen.
+     */
+    public var distracted: Bool
+    /**
+     * Auf der Karte benutzte Lernhilfen, z. B. `feynman`.
+     */
+    public var exp: [String]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Frage bis „Antwort zeigen“ in Millisekunden.
+         */thinkMs: Int64, 
+        /**
+         * „Antwort zeigen“ bis zur Note in Millisekunden.
+         */gradeMs: Int64, 
+        /**
+         * Wievielte Karte der Sitzung, ab 0 (Rückgängig zählt zurück).
+         */pos: UInt32, 
+        /**
+         * Erklärung getippt oder diktiert.
+         */typed: Bool, 
+        /**
+         * App während der Karte verlassen.
+         */distracted: Bool, 
+        /**
+         * Auf der Karte benutzte Lernhilfen, z. B. `feynman`.
+         */exp: [String]) {
+        self.thinkMs = thinkMs
+        self.gradeMs = gradeMs
+        self.pos = pos
+        self.typed = typed
+        self.distracted = distracted
+        self.exp = exp
+    }
+}
+
+#if compiler(>=6)
+extension CardMeasure: Sendable {}
+#endif
+
+
+extension CardMeasure: Equatable, Hashable {
+    public static func ==(lhs: CardMeasure, rhs: CardMeasure) -> Bool {
+        if lhs.thinkMs != rhs.thinkMs {
+            return false
+        }
+        if lhs.gradeMs != rhs.gradeMs {
+            return false
+        }
+        if lhs.pos != rhs.pos {
+            return false
+        }
+        if lhs.typed != rhs.typed {
+            return false
+        }
+        if lhs.distracted != rhs.distracted {
+            return false
+        }
+        if lhs.exp != rhs.exp {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(thinkMs)
+        hasher.combine(gradeMs)
+        hasher.combine(pos)
+        hasher.combine(typed)
+        hasher.combine(distracted)
+        hasher.combine(exp)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCardMeasure: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CardMeasure {
+        return
+            try CardMeasure(
+                thinkMs: FfiConverterInt64.read(from: &buf), 
+                gradeMs: FfiConverterInt64.read(from: &buf), 
+                pos: FfiConverterUInt32.read(from: &buf), 
+                typed: FfiConverterBool.read(from: &buf), 
+                distracted: FfiConverterBool.read(from: &buf), 
+                exp: FfiConverterSequenceString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CardMeasure, into buf: inout [UInt8]) {
+        FfiConverterInt64.write(value.thinkMs, into: &buf)
+        FfiConverterInt64.write(value.gradeMs, into: &buf)
+        FfiConverterUInt32.write(value.pos, into: &buf)
+        FfiConverterBool.write(value.typed, into: &buf)
+        FfiConverterBool.write(value.distracted, into: &buf)
+        FfiConverterSequenceString.write(value.exp, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCardMeasure_lift(_ buf: RustBuffer) throws -> CardMeasure {
+    return try FfiConverterTypeCardMeasure.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCardMeasure_lower(_ value: CardMeasure) -> RustBuffer {
+    return FfiConverterTypeCardMeasure.lower(value)
+}
+
+
 public struct CardTotals {
     public var cards: UInt64
     public var decks: UInt64
@@ -11657,6 +12046,87 @@ public func FfiConverterTypeClozeWrap_lower(_ value: ClozeWrap) -> RustBuffer {
 
 
 /**
+ * Ein gefärbtes Stück Code; `start`/`end` zählen UTF-16-Einheiten wie Texte in Kotlin und Swift.
+ */
+public struct CodeSpan {
+    public var start: UInt32
+    public var end: UInt32
+    public var tone: CodeTone
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(start: UInt32, end: UInt32, tone: CodeTone) {
+        self.start = start
+        self.end = end
+        self.tone = tone
+    }
+}
+
+#if compiler(>=6)
+extension CodeSpan: Sendable {}
+#endif
+
+
+extension CodeSpan: Equatable, Hashable {
+    public static func ==(lhs: CodeSpan, rhs: CodeSpan) -> Bool {
+        if lhs.start != rhs.start {
+            return false
+        }
+        if lhs.end != rhs.end {
+            return false
+        }
+        if lhs.tone != rhs.tone {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(start)
+        hasher.combine(end)
+        hasher.combine(tone)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCodeSpan: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CodeSpan {
+        return
+            try CodeSpan(
+                start: FfiConverterUInt32.read(from: &buf), 
+                end: FfiConverterUInt32.read(from: &buf), 
+                tone: FfiConverterTypeCodeTone.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: CodeSpan, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.start, into: &buf)
+        FfiConverterUInt32.write(value.end, into: &buf)
+        FfiConverterTypeCodeTone.write(value.tone, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCodeSpan_lift(_ buf: RustBuffer) throws -> CodeSpan {
+    return try FfiConverterTypeCodeSpan.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCodeSpan_lower(_ value: CodeSpan) -> RustBuffer {
+    return FfiConverterTypeCodeSpan.lower(value)
+}
+
+
+/**
  * Eine angebotene Entscheidung samt Text (`impala_model::conflict_text`).
  */
 public struct ConflictChoice {
@@ -12344,6 +12814,115 @@ public func FfiConverterTypeDailyNote_lower(_ value: DailyNote) -> RustBuffer {
 
 
 /**
+ * Anzeige und Bedienung eines Werts (web/db-view.js).
+ */
+public struct DbCell {
+    public var width: DbWidth
+    public var readOnly: Bool
+    /**
+     * Kalender statt Textfeld.
+     */
+    public var dateField: Bool
+    /**
+     * Angezeigter Text; leer bei Auswahlwerten und leeren Feldern.
+     */
+    public var text: String
+    public var pills: [DbPill]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(width: DbWidth, readOnly: Bool, 
+        /**
+         * Kalender statt Textfeld.
+         */dateField: Bool, 
+        /**
+         * Angezeigter Text; leer bei Auswahlwerten und leeren Feldern.
+         */text: String, pills: [DbPill]) {
+        self.width = width
+        self.readOnly = readOnly
+        self.dateField = dateField
+        self.text = text
+        self.pills = pills
+    }
+}
+
+#if compiler(>=6)
+extension DbCell: Sendable {}
+#endif
+
+
+extension DbCell: Equatable, Hashable {
+    public static func ==(lhs: DbCell, rhs: DbCell) -> Bool {
+        if lhs.width != rhs.width {
+            return false
+        }
+        if lhs.readOnly != rhs.readOnly {
+            return false
+        }
+        if lhs.dateField != rhs.dateField {
+            return false
+        }
+        if lhs.text != rhs.text {
+            return false
+        }
+        if lhs.pills != rhs.pills {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(width)
+        hasher.combine(readOnly)
+        hasher.combine(dateField)
+        hasher.combine(text)
+        hasher.combine(pills)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDbCell: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DbCell {
+        return
+            try DbCell(
+                width: FfiConverterTypeDbWidth.read(from: &buf), 
+                readOnly: FfiConverterBool.read(from: &buf), 
+                dateField: FfiConverterBool.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf), 
+                pills: FfiConverterSequenceTypeDbPill.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DbCell, into buf: inout [UInt8]) {
+        FfiConverterTypeDbWidth.write(value.width, into: &buf)
+        FfiConverterBool.write(value.readOnly, into: &buf)
+        FfiConverterBool.write(value.dateField, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterSequenceTypeDbPill.write(value.pills, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDbCell_lift(_ buf: RustBuffer) throws -> DbCell {
+    return try FfiConverterTypeDbCell.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDbCell_lower(_ value: DbCell) -> RustBuffer {
+    return FfiConverterTypeDbCell.lower(value)
+}
+
+
+/**
  * Eine Spalte; `kind` ist der Notion-Typ (`title`, `text`, `number`, `date`, `select`, `status`,
  * `multi_select`, `url` …).
  */
@@ -12414,6 +12993,79 @@ public func FfiConverterTypeDbColumn_lift(_ buf: RustBuffer) throws -> DbColumn 
 #endif
 public func FfiConverterTypeDbColumn_lower(_ value: DbColumn) -> RustBuffer {
     return FfiConverterTypeDbColumn.lower(value)
+}
+
+
+/**
+ * Auswahlwert; `tone` ist ein Farbname der App-Palette (`red`, `gray`, …).
+ */
+public struct DbPill {
+    public var text: String
+    public var tone: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(text: String, tone: String) {
+        self.text = text
+        self.tone = tone
+    }
+}
+
+#if compiler(>=6)
+extension DbPill: Sendable {}
+#endif
+
+
+extension DbPill: Equatable, Hashable {
+    public static func ==(lhs: DbPill, rhs: DbPill) -> Bool {
+        if lhs.text != rhs.text {
+            return false
+        }
+        if lhs.tone != rhs.tone {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(text)
+        hasher.combine(tone)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDbPill: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DbPill {
+        return
+            try DbPill(
+                text: FfiConverterString.read(from: &buf), 
+                tone: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DbPill, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.text, into: &buf)
+        FfiConverterString.write(value.tone, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDbPill_lift(_ buf: RustBuffer) throws -> DbPill {
+    return try FfiConverterTypeDbPill.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDbPill_lower(_ value: DbPill) -> RustBuffer {
+    return FfiConverterTypeDbPill.lower(value)
 }
 
 
@@ -13054,6 +13706,84 @@ public func FfiConverterTypeDeckRowRecord_lift(_ buf: RustBuffer) throws -> Deck
 #endif
 public func FfiConverterTypeDeckRowRecord_lower(_ value: DeckRowRecord) -> RustBuffer {
     return FfiConverterTypeDeckRowRecord.lower(value)
+}
+
+
+public struct DriveAccountView {
+    public var tone: DriveTone
+    public var title: String
+    public var detail: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(tone: DriveTone, title: String, detail: String) {
+        self.tone = tone
+        self.title = title
+        self.detail = detail
+    }
+}
+
+#if compiler(>=6)
+extension DriveAccountView: Sendable {}
+#endif
+
+
+extension DriveAccountView: Equatable, Hashable {
+    public static func ==(lhs: DriveAccountView, rhs: DriveAccountView) -> Bool {
+        if lhs.tone != rhs.tone {
+            return false
+        }
+        if lhs.title != rhs.title {
+            return false
+        }
+        if lhs.detail != rhs.detail {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(tone)
+        hasher.combine(title)
+        hasher.combine(detail)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDriveAccountView: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DriveAccountView {
+        return
+            try DriveAccountView(
+                tone: FfiConverterTypeDriveTone.read(from: &buf), 
+                title: FfiConverterString.read(from: &buf), 
+                detail: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: DriveAccountView, into buf: inout [UInt8]) {
+        FfiConverterTypeDriveTone.write(value.tone, into: &buf)
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.detail, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDriveAccountView_lift(_ buf: RustBuffer) throws -> DriveAccountView {
+    return try FfiConverterTypeDriveAccountView.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDriveAccountView_lower(_ value: DriveAccountView) -> RustBuffer {
+    return FfiConverterTypeDriveAccountView.lower(value)
 }
 
 
@@ -14023,6 +14753,123 @@ public func FfiConverterTypeExpRow_lift(_ buf: RustBuffer) throws -> ExpRow {
 #endif
 public func FfiConverterTypeExpRow_lower(_ value: ExpRow) -> RustBuffer {
     return FfiConverterTypeExpRow.lower(value)
+}
+
+
+/**
+ * Ergebnis der Feynman-Prüfung: Rubrik und vorgeschlagene Note.
+ */
+public struct FeynmanResult {
+    public var hit: [String]
+    public var missing: [String]
+    public var wrong: [String]
+    public var comment: String
+    /**
+     * 1 = „Nochmal“ … 4 = „Einfach“.
+     */
+    public var grade: UInt8
+    /**
+     * Schlusssatz mit der vorgeschlagenen Note.
+     */
+    public var suggestion: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(hit: [String], missing: [String], wrong: [String], comment: String, 
+        /**
+         * 1 = „Nochmal“ … 4 = „Einfach“.
+         */grade: UInt8, 
+        /**
+         * Schlusssatz mit der vorgeschlagenen Note.
+         */suggestion: String) {
+        self.hit = hit
+        self.missing = missing
+        self.wrong = wrong
+        self.comment = comment
+        self.grade = grade
+        self.suggestion = suggestion
+    }
+}
+
+#if compiler(>=6)
+extension FeynmanResult: Sendable {}
+#endif
+
+
+extension FeynmanResult: Equatable, Hashable {
+    public static func ==(lhs: FeynmanResult, rhs: FeynmanResult) -> Bool {
+        if lhs.hit != rhs.hit {
+            return false
+        }
+        if lhs.missing != rhs.missing {
+            return false
+        }
+        if lhs.wrong != rhs.wrong {
+            return false
+        }
+        if lhs.comment != rhs.comment {
+            return false
+        }
+        if lhs.grade != rhs.grade {
+            return false
+        }
+        if lhs.suggestion != rhs.suggestion {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(hit)
+        hasher.combine(missing)
+        hasher.combine(wrong)
+        hasher.combine(comment)
+        hasher.combine(grade)
+        hasher.combine(suggestion)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeFeynmanResult: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> FeynmanResult {
+        return
+            try FeynmanResult(
+                hit: FfiConverterSequenceString.read(from: &buf), 
+                missing: FfiConverterSequenceString.read(from: &buf), 
+                wrong: FfiConverterSequenceString.read(from: &buf), 
+                comment: FfiConverterString.read(from: &buf), 
+                grade: FfiConverterUInt8.read(from: &buf), 
+                suggestion: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: FeynmanResult, into buf: inout [UInt8]) {
+        FfiConverterSequenceString.write(value.hit, into: &buf)
+        FfiConverterSequenceString.write(value.missing, into: &buf)
+        FfiConverterSequenceString.write(value.wrong, into: &buf)
+        FfiConverterString.write(value.comment, into: &buf)
+        FfiConverterUInt8.write(value.grade, into: &buf)
+        FfiConverterString.write(value.suggestion, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFeynmanResult_lift(_ buf: RustBuffer) throws -> FeynmanResult {
+    return try FfiConverterTypeFeynmanResult.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeFeynmanResult_lower(_ value: FeynmanResult) -> RustBuffer {
+    return FfiConverterTypeFeynmanResult.lower(value)
 }
 
 
@@ -15389,6 +16236,103 @@ public func FfiConverterTypeHeatmapCellRecord_lower(_ value: HeatmapCellRecord) 
 
 
 /**
+ * Aussehen eines Heft-Covers im Regal: HSL-Grundton (Grad, Prozent, Prozent), Muster 0…4, Gummiband.
+ */
+public struct HeftCoverLook {
+    public var hue: UInt32
+    public var saturation: UInt32
+    public var lightness: UInt32
+    public var pattern: UInt32
+    public var band: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(hue: UInt32, saturation: UInt32, lightness: UInt32, pattern: UInt32, band: Bool) {
+        self.hue = hue
+        self.saturation = saturation
+        self.lightness = lightness
+        self.pattern = pattern
+        self.band = band
+    }
+}
+
+#if compiler(>=6)
+extension HeftCoverLook: Sendable {}
+#endif
+
+
+extension HeftCoverLook: Equatable, Hashable {
+    public static func ==(lhs: HeftCoverLook, rhs: HeftCoverLook) -> Bool {
+        if lhs.hue != rhs.hue {
+            return false
+        }
+        if lhs.saturation != rhs.saturation {
+            return false
+        }
+        if lhs.lightness != rhs.lightness {
+            return false
+        }
+        if lhs.pattern != rhs.pattern {
+            return false
+        }
+        if lhs.band != rhs.band {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(hue)
+        hasher.combine(saturation)
+        hasher.combine(lightness)
+        hasher.combine(pattern)
+        hasher.combine(band)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHeftCoverLook: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HeftCoverLook {
+        return
+            try HeftCoverLook(
+                hue: FfiConverterUInt32.read(from: &buf), 
+                saturation: FfiConverterUInt32.read(from: &buf), 
+                lightness: FfiConverterUInt32.read(from: &buf), 
+                pattern: FfiConverterUInt32.read(from: &buf), 
+                band: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HeftCoverLook, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.hue, into: &buf)
+        FfiConverterUInt32.write(value.saturation, into: &buf)
+        FfiConverterUInt32.write(value.lightness, into: &buf)
+        FfiConverterUInt32.write(value.pattern, into: &buf)
+        FfiConverterBool.write(value.band, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftCoverLook_lift(_ buf: RustBuffer) throws -> HeftCoverLook {
+    return try FfiConverterTypeHeftCoverLook.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftCoverLook_lower(_ value: HeftCoverLook) -> RustBuffer {
+    return FfiConverterTypeHeftCoverLook.lower(value)
+}
+
+
+/**
  * Ergebnis einer Änderung.
  */
 public struct HeftEdit {
@@ -16700,6 +17644,79 @@ public func FfiConverterTypeHeftPageData_lift(_ buf: RustBuffer) throws -> HeftP
 #endif
 public func FfiConverterTypeHeftPageData_lower(_ value: HeftPageData) -> RustBuffer {
     return FfiConverterTypeHeftPageData.lower(value)
+}
+
+
+/**
+ * Ein Heft, das die App für den Export schon als PDF gezeichnet hat.
+ */
+public struct HeftPdfFile {
+    public var pageId: String
+    public var path: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(pageId: String, path: String) {
+        self.pageId = pageId
+        self.path = path
+    }
+}
+
+#if compiler(>=6)
+extension HeftPdfFile: Sendable {}
+#endif
+
+
+extension HeftPdfFile: Equatable, Hashable {
+    public static func ==(lhs: HeftPdfFile, rhs: HeftPdfFile) -> Bool {
+        if lhs.pageId != rhs.pageId {
+            return false
+        }
+        if lhs.path != rhs.path {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(pageId)
+        hasher.combine(path)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHeftPdfFile: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HeftPdfFile {
+        return
+            try HeftPdfFile(
+                pageId: FfiConverterString.read(from: &buf), 
+                path: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HeftPdfFile, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.pageId, into: &buf)
+        FfiConverterString.write(value.path, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftPdfFile_lift(_ buf: RustBuffer) throws -> HeftPdfFile {
+    return try FfiConverterTypeHeftPdfFile.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHeftPdfFile_lower(_ value: HeftPdfFile) -> RustBuffer {
+    return FfiConverterTypeHeftPdfFile.lower(value)
 }
 
 
@@ -18325,6 +19342,214 @@ public func FfiConverterTypeHomeArticleInput_lower(_ value: HomeArticleInput) ->
 }
 
 
+/**
+ * „Weißt du's noch?“: Karte des Tages, auf allen Geräten dieselbe.
+ */
+public struct HomeRecall {
+    public var cardId: String
+    public var question: String
+    public var answer: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(cardId: String, question: String, answer: String) {
+        self.cardId = cardId
+        self.question = question
+        self.answer = answer
+    }
+}
+
+#if compiler(>=6)
+extension HomeRecall: Sendable {}
+#endif
+
+
+extension HomeRecall: Equatable, Hashable {
+    public static func ==(lhs: HomeRecall, rhs: HomeRecall) -> Bool {
+        if lhs.cardId != rhs.cardId {
+            return false
+        }
+        if lhs.question != rhs.question {
+            return false
+        }
+        if lhs.answer != rhs.answer {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(cardId)
+        hasher.combine(question)
+        hasher.combine(answer)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHomeRecall: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HomeRecall {
+        return
+            try HomeRecall(
+                cardId: FfiConverterString.read(from: &buf), 
+                question: FfiConverterString.read(from: &buf), 
+                answer: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HomeRecall, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.cardId, into: &buf)
+        FfiConverterString.write(value.question, into: &buf)
+        FfiConverterString.write(value.answer, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHomeRecall_lift(_ buf: RustBuffer) throws -> HomeRecall {
+    return try FfiConverterTypeHomeRecall.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHomeRecall_lower(_ value: HomeRecall) -> RustBuffer {
+    return FfiConverterTypeHomeRecall.lower(value)
+}
+
+
+/**
+ * Ein Blatt der Mappe: zuletzt bearbeitete Seite mit allem, was darauf steht.
+ */
+public struct HomeSheet {
+    /**
+     * `updated` zählt bei Heften auch die Striche.
+     */
+    public var page: PageSummary
+    /**
+     * Erkanntes Fach; leer ohne.
+     */
+    public var subject: String
+    /**
+     * Fachfarbe 0–8 (0 = ohne Fach).
+     */
+    public var color: UInt8
+    /**
+     * Erste Textzeilen einer Notiz; leer bei Heft, PDF und leerer Seite.
+     */
+    public var excerpt: [String]
+    /**
+     * Seiten des Hefts, sonst 0.
+     */
+    public var heftPages: UInt32
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * `updated` zählt bei Heften auch die Striche.
+         */page: PageSummary, 
+        /**
+         * Erkanntes Fach; leer ohne.
+         */subject: String, 
+        /**
+         * Fachfarbe 0–8 (0 = ohne Fach).
+         */color: UInt8, 
+        /**
+         * Erste Textzeilen einer Notiz; leer bei Heft, PDF und leerer Seite.
+         */excerpt: [String], 
+        /**
+         * Seiten des Hefts, sonst 0.
+         */heftPages: UInt32) {
+        self.page = page
+        self.subject = subject
+        self.color = color
+        self.excerpt = excerpt
+        self.heftPages = heftPages
+    }
+}
+
+#if compiler(>=6)
+extension HomeSheet: Sendable {}
+#endif
+
+
+extension HomeSheet: Equatable, Hashable {
+    public static func ==(lhs: HomeSheet, rhs: HomeSheet) -> Bool {
+        if lhs.page != rhs.page {
+            return false
+        }
+        if lhs.subject != rhs.subject {
+            return false
+        }
+        if lhs.color != rhs.color {
+            return false
+        }
+        if lhs.excerpt != rhs.excerpt {
+            return false
+        }
+        if lhs.heftPages != rhs.heftPages {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(page)
+        hasher.combine(subject)
+        hasher.combine(color)
+        hasher.combine(excerpt)
+        hasher.combine(heftPages)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeHomeSheet: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> HomeSheet {
+        return
+            try HomeSheet(
+                page: FfiConverterTypePageSummary.read(from: &buf), 
+                subject: FfiConverterString.read(from: &buf), 
+                color: FfiConverterUInt8.read(from: &buf), 
+                excerpt: FfiConverterSequenceString.read(from: &buf), 
+                heftPages: FfiConverterUInt32.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: HomeSheet, into buf: inout [UInt8]) {
+        FfiConverterTypePageSummary.write(value.page, into: &buf)
+        FfiConverterString.write(value.subject, into: &buf)
+        FfiConverterUInt8.write(value.color, into: &buf)
+        FfiConverterSequenceString.write(value.excerpt, into: &buf)
+        FfiConverterUInt32.write(value.heftPages, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHomeSheet_lift(_ buf: RustBuffer) throws -> HomeSheet {
+    return try FfiConverterTypeHomeSheet.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeHomeSheet_lower(_ value: HomeSheet) -> RustBuffer {
+    return FfiConverterTypeHomeSheet.lower(value)
+}
+
+
 public struct HourRate {
     public var hour: Int32
     public var n: Int32
@@ -18896,10 +20121,11 @@ public struct LearningStats {
     public var thinkMs: Int64
     public var retention: RetentionRecord
     public var heatmap: [HeatmapCellRecord]
+    public var texts: StatsTexts
 
     // Default memberwise initializers are never public by default, so we
     // declare one manually.
-    public init(reviewsAll: UInt32, last: UInt32, rate: Double?, trend: Int32?, avg: Double, bestand: BestandRecord, n: UInt32, faellig: UInt32, reif: UInt32, gelernt: UInt32, decks: [DeckRowRecord], series: [SeriesDayRecord], peak: PeakDayRecord, forecast: [ForecastDayRecord], streakCurrent: UInt32, streakLongest: UInt32, hard: [HardCardRecord], thinkMs: Int64, retention: RetentionRecord, heatmap: [HeatmapCellRecord]) {
+    public init(reviewsAll: UInt32, last: UInt32, rate: Double?, trend: Int32?, avg: Double, bestand: BestandRecord, n: UInt32, faellig: UInt32, reif: UInt32, gelernt: UInt32, decks: [DeckRowRecord], series: [SeriesDayRecord], peak: PeakDayRecord, forecast: [ForecastDayRecord], streakCurrent: UInt32, streakLongest: UInt32, hard: [HardCardRecord], thinkMs: Int64, retention: RetentionRecord, heatmap: [HeatmapCellRecord], texts: StatsTexts) {
         self.reviewsAll = reviewsAll
         self.last = last
         self.rate = rate
@@ -18920,6 +20146,7 @@ public struct LearningStats {
         self.thinkMs = thinkMs
         self.retention = retention
         self.heatmap = heatmap
+        self.texts = texts
     }
 }
 
@@ -18990,6 +20217,9 @@ extension LearningStats: Equatable, Hashable {
         if lhs.heatmap != rhs.heatmap {
             return false
         }
+        if lhs.texts != rhs.texts {
+            return false
+        }
         return true
     }
 
@@ -19014,6 +20244,7 @@ extension LearningStats: Equatable, Hashable {
         hasher.combine(thinkMs)
         hasher.combine(retention)
         hasher.combine(heatmap)
+        hasher.combine(texts)
     }
 }
 
@@ -19045,7 +20276,8 @@ public struct FfiConverterTypeLearningStats: FfiConverterRustBuffer {
                 hard: FfiConverterSequenceTypeHardCardRecord.read(from: &buf), 
                 thinkMs: FfiConverterInt64.read(from: &buf), 
                 retention: FfiConverterTypeRetentionRecord.read(from: &buf), 
-                heatmap: FfiConverterSequenceTypeHeatmapCellRecord.read(from: &buf)
+                heatmap: FfiConverterSequenceTypeHeatmapCellRecord.read(from: &buf), 
+                texts: FfiConverterTypeStatsTexts.read(from: &buf)
         )
     }
 
@@ -19070,6 +20302,7 @@ public struct FfiConverterTypeLearningStats: FfiConverterRustBuffer {
         FfiConverterInt64.write(value.thinkMs, into: &buf)
         FfiConverterTypeRetentionRecord.write(value.retention, into: &buf)
         FfiConverterSequenceTypeHeatmapCellRecord.write(value.heatmap, into: &buf)
+        FfiConverterTypeStatsTexts.write(value.texts, into: &buf)
     }
 }
 
@@ -20119,6 +21352,105 @@ public func FfiConverterTypeMdWrapResult_lift(_ buf: RustBuffer) throws -> MdWra
 #endif
 public func FfiConverterTypeMdWrapResult_lower(_ value: MdWrapResult) -> RustBuffer {
     return FfiConverterTypeMdWrapResult.lower(value)
+}
+
+
+/**
+ * Was ein Dateiblock zeigen soll (`hydrateFileBlock` der PWA).
+ */
+public struct MediaInfo {
+    /**
+     * ID im Speicher (für [`ImpalaCore::copy_file`]); `None` bei einer Web-Adresse.
+     */
+    public var fileId: String?
+    /**
+     * MIME-Typ, leer, wenn unbekannt.
+     */
+    public var mime: String
+    /**
+     * Größe in Bytes; 0 bei einer Web-Adresse.
+     */
+    public var size: UInt64
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * ID im Speicher (für [`ImpalaCore::copy_file`]); `None` bei einer Web-Adresse.
+         */fileId: String?, 
+        /**
+         * MIME-Typ, leer, wenn unbekannt.
+         */mime: String, 
+        /**
+         * Größe in Bytes; 0 bei einer Web-Adresse.
+         */size: UInt64) {
+        self.fileId = fileId
+        self.mime = mime
+        self.size = size
+    }
+}
+
+#if compiler(>=6)
+extension MediaInfo: Sendable {}
+#endif
+
+
+extension MediaInfo: Equatable, Hashable {
+    public static func ==(lhs: MediaInfo, rhs: MediaInfo) -> Bool {
+        if lhs.fileId != rhs.fileId {
+            return false
+        }
+        if lhs.mime != rhs.mime {
+            return false
+        }
+        if lhs.size != rhs.size {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(fileId)
+        hasher.combine(mime)
+        hasher.combine(size)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeMediaInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> MediaInfo {
+        return
+            try MediaInfo(
+                fileId: FfiConverterOptionString.read(from: &buf), 
+                mime: FfiConverterString.read(from: &buf), 
+                size: FfiConverterUInt64.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: MediaInfo, into buf: inout [UInt8]) {
+        FfiConverterOptionString.write(value.fileId, into: &buf)
+        FfiConverterString.write(value.mime, into: &buf)
+        FfiConverterUInt64.write(value.size, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMediaInfo_lift(_ buf: RustBuffer) throws -> MediaInfo {
+    return try FfiConverterTypeMediaInfo.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeMediaInfo_lower(_ value: MediaInfo) -> RustBuffer {
+    return FfiConverterTypeMediaInfo.lower(value)
 }
 
 
@@ -22906,6 +24238,559 @@ public func FfiConverterTypeSlot_lower(_ value: Slot) -> RustBuffer {
 
 
 /**
+ * Zeile der Stapel-Tabelle (gleiche Reihenfolge wie `decks`).
+ */
+public struct StatsDeckTexts {
+    public var name: String
+    public var mature: String
+    public var rate: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, mature: String, rate: String) {
+        self.name = name
+        self.mature = mature
+        self.rate = rate
+    }
+}
+
+#if compiler(>=6)
+extension StatsDeckTexts: Sendable {}
+#endif
+
+
+extension StatsDeckTexts: Equatable, Hashable {
+    public static func ==(lhs: StatsDeckTexts, rhs: StatsDeckTexts) -> Bool {
+        if lhs.name != rhs.name {
+            return false
+        }
+        if lhs.mature != rhs.mature {
+            return false
+        }
+        if lhs.rate != rhs.rate {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(name)
+        hasher.combine(mature)
+        hasher.combine(rate)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStatsDeckTexts: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StatsDeckTexts {
+        return
+            try StatsDeckTexts(
+                name: FfiConverterString.read(from: &buf), 
+                mature: FfiConverterString.read(from: &buf), 
+                rate: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StatsDeckTexts, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterString.write(value.mature, into: &buf)
+        FfiConverterString.write(value.rate, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsDeckTexts_lift(_ buf: RustBuffer) throws -> StatsDeckTexts {
+    return try FfiConverterTypeStatsDeckTexts.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsDeckTexts_lower(_ value: StatsDeckTexts) -> RustBuffer {
+    return FfiConverterTypeStatsDeckTexts.lower(value)
+}
+
+
+/**
+ * Zeile zu einer oft vergessenen Karte (gleiche Reihenfolge wie `hard`).
+ */
+public struct StatsHardTexts {
+    public var title: String
+    public var note: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(title: String, note: String) {
+        self.title = title
+        self.note = note
+    }
+}
+
+#if compiler(>=6)
+extension StatsHardTexts: Sendable {}
+#endif
+
+
+extension StatsHardTexts: Equatable, Hashable {
+    public static func ==(lhs: StatsHardTexts, rhs: StatsHardTexts) -> Bool {
+        if lhs.title != rhs.title {
+            return false
+        }
+        if lhs.note != rhs.note {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(title)
+        hasher.combine(note)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStatsHardTexts: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StatsHardTexts {
+        return
+            try StatsHardTexts(
+                title: FfiConverterString.read(from: &buf), 
+                note: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StatsHardTexts, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.note, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsHardTexts_lift(_ buf: RustBuffer) throws -> StatsHardTexts {
+    return try FfiConverterTypeStatsHardTexts.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsHardTexts_lower(_ value: StatsHardTexts) -> RustBuffer {
+    return FfiConverterTypeStatsHardTexts.lower(value)
+}
+
+
+/**
+ * Überschrift eines Abschnitts; `note` kann leer sein.
+ */
+public struct StatsHeading {
+    public var title: String
+    public var note: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(title: String, note: String) {
+        self.title = title
+        self.note = note
+    }
+}
+
+#if compiler(>=6)
+extension StatsHeading: Sendable {}
+#endif
+
+
+extension StatsHeading: Equatable, Hashable {
+    public static func ==(lhs: StatsHeading, rhs: StatsHeading) -> Bool {
+        if lhs.title != rhs.title {
+            return false
+        }
+        if lhs.note != rhs.note {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(title)
+        hasher.combine(note)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStatsHeading: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StatsHeading {
+        return
+            try StatsHeading(
+                title: FfiConverterString.read(from: &buf), 
+                note: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StatsHeading, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.title, into: &buf)
+        FfiConverterString.write(value.note, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsHeading_lift(_ buf: RustBuffer) throws -> StatsHeading {
+    return try FfiConverterTypeStatsHeading.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsHeading_lower(_ value: StatsHeading) -> RustBuffer {
+    return FfiConverterTypeStatsHeading.lower(value)
+}
+
+
+public struct StatsRetentionTexts {
+    public var label: String
+    public var reviews: String
+    public var correct: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(label: String, reviews: String, correct: String) {
+        self.label = label
+        self.reviews = reviews
+        self.correct = correct
+    }
+}
+
+#if compiler(>=6)
+extension StatsRetentionTexts: Sendable {}
+#endif
+
+
+extension StatsRetentionTexts: Equatable, Hashable {
+    public static func ==(lhs: StatsRetentionTexts, rhs: StatsRetentionTexts) -> Bool {
+        if lhs.label != rhs.label {
+            return false
+        }
+        if lhs.reviews != rhs.reviews {
+            return false
+        }
+        if lhs.correct != rhs.correct {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(label)
+        hasher.combine(reviews)
+        hasher.combine(correct)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStatsRetentionTexts: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StatsRetentionTexts {
+        return
+            try StatsRetentionTexts(
+                label: FfiConverterString.read(from: &buf), 
+                reviews: FfiConverterString.read(from: &buf), 
+                correct: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StatsRetentionTexts, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterString.write(value.reviews, into: &buf)
+        FfiConverterString.write(value.correct, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsRetentionTexts_lift(_ buf: RustBuffer) throws -> StatsRetentionTexts {
+    return try FfiConverterTypeStatsRetentionTexts.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsRetentionTexts_lower(_ value: StatsRetentionTexts) -> RustBuffer {
+    return FfiConverterTypeStatsRetentionTexts.lower(value)
+}
+
+
+/**
+ * Fertige Texte der Statistik-Seite.
+ */
+public struct StatsTexts {
+    public var lead: String
+    public var tiles: [StatsTile]
+    public var year: StatsHeading
+    public var activity: StatsHeading
+    public var forecast: StatsHeading
+    /**
+     * Beschriftung je Tag (gleiche Reihenfolge wie `forecast`).
+     */
+    public var forecastDays: [String]
+    public var stock: StatsHeading
+    public var hard: StatsHeading
+    public var hardCards: [StatsHardTexts]
+    public var decks: StatsHeading
+    public var deckRows: [StatsDeckTexts]
+    public var retention: StatsHeading
+    public var retentionRows: [StatsRetentionTexts]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(lead: String, tiles: [StatsTile], year: StatsHeading, activity: StatsHeading, forecast: StatsHeading, 
+        /**
+         * Beschriftung je Tag (gleiche Reihenfolge wie `forecast`).
+         */forecastDays: [String], stock: StatsHeading, hard: StatsHeading, hardCards: [StatsHardTexts], decks: StatsHeading, deckRows: [StatsDeckTexts], retention: StatsHeading, retentionRows: [StatsRetentionTexts]) {
+        self.lead = lead
+        self.tiles = tiles
+        self.year = year
+        self.activity = activity
+        self.forecast = forecast
+        self.forecastDays = forecastDays
+        self.stock = stock
+        self.hard = hard
+        self.hardCards = hardCards
+        self.decks = decks
+        self.deckRows = deckRows
+        self.retention = retention
+        self.retentionRows = retentionRows
+    }
+}
+
+#if compiler(>=6)
+extension StatsTexts: Sendable {}
+#endif
+
+
+extension StatsTexts: Equatable, Hashable {
+    public static func ==(lhs: StatsTexts, rhs: StatsTexts) -> Bool {
+        if lhs.lead != rhs.lead {
+            return false
+        }
+        if lhs.tiles != rhs.tiles {
+            return false
+        }
+        if lhs.year != rhs.year {
+            return false
+        }
+        if lhs.activity != rhs.activity {
+            return false
+        }
+        if lhs.forecast != rhs.forecast {
+            return false
+        }
+        if lhs.forecastDays != rhs.forecastDays {
+            return false
+        }
+        if lhs.stock != rhs.stock {
+            return false
+        }
+        if lhs.hard != rhs.hard {
+            return false
+        }
+        if lhs.hardCards != rhs.hardCards {
+            return false
+        }
+        if lhs.decks != rhs.decks {
+            return false
+        }
+        if lhs.deckRows != rhs.deckRows {
+            return false
+        }
+        if lhs.retention != rhs.retention {
+            return false
+        }
+        if lhs.retentionRows != rhs.retentionRows {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(lead)
+        hasher.combine(tiles)
+        hasher.combine(year)
+        hasher.combine(activity)
+        hasher.combine(forecast)
+        hasher.combine(forecastDays)
+        hasher.combine(stock)
+        hasher.combine(hard)
+        hasher.combine(hardCards)
+        hasher.combine(decks)
+        hasher.combine(deckRows)
+        hasher.combine(retention)
+        hasher.combine(retentionRows)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStatsTexts: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StatsTexts {
+        return
+            try StatsTexts(
+                lead: FfiConverterString.read(from: &buf), 
+                tiles: FfiConverterSequenceTypeStatsTile.read(from: &buf), 
+                year: FfiConverterTypeStatsHeading.read(from: &buf), 
+                activity: FfiConverterTypeStatsHeading.read(from: &buf), 
+                forecast: FfiConverterTypeStatsHeading.read(from: &buf), 
+                forecastDays: FfiConverterSequenceString.read(from: &buf), 
+                stock: FfiConverterTypeStatsHeading.read(from: &buf), 
+                hard: FfiConverterTypeStatsHeading.read(from: &buf), 
+                hardCards: FfiConverterSequenceTypeStatsHardTexts.read(from: &buf), 
+                decks: FfiConverterTypeStatsHeading.read(from: &buf), 
+                deckRows: FfiConverterSequenceTypeStatsDeckTexts.read(from: &buf), 
+                retention: FfiConverterTypeStatsHeading.read(from: &buf), 
+                retentionRows: FfiConverterSequenceTypeStatsRetentionTexts.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StatsTexts, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.lead, into: &buf)
+        FfiConverterSequenceTypeStatsTile.write(value.tiles, into: &buf)
+        FfiConverterTypeStatsHeading.write(value.year, into: &buf)
+        FfiConverterTypeStatsHeading.write(value.activity, into: &buf)
+        FfiConverterTypeStatsHeading.write(value.forecast, into: &buf)
+        FfiConverterSequenceString.write(value.forecastDays, into: &buf)
+        FfiConverterTypeStatsHeading.write(value.stock, into: &buf)
+        FfiConverterTypeStatsHeading.write(value.hard, into: &buf)
+        FfiConverterSequenceTypeStatsHardTexts.write(value.hardCards, into: &buf)
+        FfiConverterTypeStatsHeading.write(value.decks, into: &buf)
+        FfiConverterSequenceTypeStatsDeckTexts.write(value.deckRows, into: &buf)
+        FfiConverterTypeStatsHeading.write(value.retention, into: &buf)
+        FfiConverterSequenceTypeStatsRetentionTexts.write(value.retentionRows, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsTexts_lift(_ buf: RustBuffer) throws -> StatsTexts {
+    return try FfiConverterTypeStatsTexts.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsTexts_lower(_ value: StatsTexts) -> RustBuffer {
+    return FfiConverterTypeStatsTexts.lower(value)
+}
+
+
+/**
+ * Kennzahl-Kachel.
+ */
+public struct StatsTile {
+    public var label: String
+    public var value: String
+    public var note: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(label: String, value: String, note: String) {
+        self.label = label
+        self.value = value
+        self.note = note
+    }
+}
+
+#if compiler(>=6)
+extension StatsTile: Sendable {}
+#endif
+
+
+extension StatsTile: Equatable, Hashable {
+    public static func ==(lhs: StatsTile, rhs: StatsTile) -> Bool {
+        if lhs.label != rhs.label {
+            return false
+        }
+        if lhs.value != rhs.value {
+            return false
+        }
+        if lhs.note != rhs.note {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(label)
+        hasher.combine(value)
+        hasher.combine(note)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStatsTile: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StatsTile {
+        return
+            try StatsTile(
+                label: FfiConverterString.read(from: &buf), 
+                value: FfiConverterString.read(from: &buf), 
+                note: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StatsTile, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterString.write(value.value, into: &buf)
+        FfiConverterString.write(value.note, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsTile_lift(_ buf: RustBuffer) throws -> StatsTile {
+    return try FfiConverterTypeStatsTile.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStatsTile_lower(_ value: StatsTile) -> RustBuffer {
+    return FfiConverterTypeStatsTile.lower(value)
+}
+
+
+/**
  * Ergebnis von [`ImpalaCore::storage_check`]; im Normalfall alles 0.
  */
 public struct StorageCheckInfo {
@@ -23322,6 +25207,429 @@ public func FfiConverterTypeStoredSettings_lower(_ value: StoredSettings) -> Rus
 }
 
 
+public struct StudyDayInfo {
+    /**
+     * `JJJJ-MM-TT`
+     */
+    public var day: String
+    public var minutes: Double
+    public var phases: [StudyPhaseInfo]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * `JJJJ-MM-TT`
+         */day: String, minutes: Double, phases: [StudyPhaseInfo]) {
+        self.day = day
+        self.minutes = minutes
+        self.phases = phases
+    }
+}
+
+#if compiler(>=6)
+extension StudyDayInfo: Sendable {}
+#endif
+
+
+extension StudyDayInfo: Equatable, Hashable {
+    public static func ==(lhs: StudyDayInfo, rhs: StudyDayInfo) -> Bool {
+        if lhs.day != rhs.day {
+            return false
+        }
+        if lhs.minutes != rhs.minutes {
+            return false
+        }
+        if lhs.phases != rhs.phases {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(day)
+        hasher.combine(minutes)
+        hasher.combine(phases)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStudyDayInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StudyDayInfo {
+        return
+            try StudyDayInfo(
+                day: FfiConverterString.read(from: &buf), 
+                minutes: FfiConverterDouble.read(from: &buf), 
+                phases: FfiConverterSequenceTypeStudyPhaseInfo.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StudyDayInfo, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.day, into: &buf)
+        FfiConverterDouble.write(value.minutes, into: &buf)
+        FfiConverterSequenceTypeStudyPhaseInfo.write(value.phases, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyDayInfo_lift(_ buf: RustBuffer) throws -> StudyDayInfo {
+    return try FfiConverterTypeStudyDayInfo.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyDayInfo_lower(_ value: StudyDayInfo) -> RustBuffer {
+    return FfiConverterTypeStudyDayInfo.lower(value)
+}
+
+
+/**
+ * „**3** von 28 Tagen gelernt“: Wert (fett) und Text dahinter.
+ */
+public struct StudyFact {
+    public var value: String
+    public var text: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(value: String, text: String) {
+        self.value = value
+        self.text = text
+    }
+}
+
+#if compiler(>=6)
+extension StudyFact: Sendable {}
+#endif
+
+
+extension StudyFact: Equatable, Hashable {
+    public static func ==(lhs: StudyFact, rhs: StudyFact) -> Bool {
+        if lhs.value != rhs.value {
+            return false
+        }
+        if lhs.text != rhs.text {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(value)
+        hasher.combine(text)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStudyFact: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StudyFact {
+        return
+            try StudyFact(
+                value: FfiConverterString.read(from: &buf), 
+                text: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StudyFact, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.value, into: &buf)
+        FfiConverterString.write(value.text, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyFact_lift(_ buf: RustBuffer) throws -> StudyFact {
+    return try FfiConverterTypeStudyFact.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyFact_lower(_ value: StudyFact) -> RustBuffer {
+    return FfiConverterTypeStudyFact.lower(value)
+}
+
+
+public struct StudyHour {
+    public var minutes: Double
+    public var parts: [StudyRayPart]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(minutes: Double, parts: [StudyRayPart]) {
+        self.minutes = minutes
+        self.parts = parts
+    }
+}
+
+#if compiler(>=6)
+extension StudyHour: Sendable {}
+#endif
+
+
+extension StudyHour: Equatable, Hashable {
+    public static func ==(lhs: StudyHour, rhs: StudyHour) -> Bool {
+        if lhs.minutes != rhs.minutes {
+            return false
+        }
+        if lhs.parts != rhs.parts {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(minutes)
+        hasher.combine(parts)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStudyHour: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StudyHour {
+        return
+            try StudyHour(
+                minutes: FfiConverterDouble.read(from: &buf), 
+                parts: FfiConverterSequenceTypeStudyRayPart.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StudyHour, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.minutes, into: &buf)
+        FfiConverterSequenceTypeStudyRayPart.write(value.parts, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyHour_lift(_ buf: RustBuffer) throws -> StudyHour {
+    return try FfiConverterTypeStudyHour.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyHour_lower(_ value: StudyHour) -> RustBuffer {
+    return FfiConverterTypeStudyHour.lower(value)
+}
+
+
+/**
+ * Ein Tag der 8-Wochen-Landschaft.
+ */
+public struct StudyLandDay {
+    public var minutes: Double
+    /**
+     * „Heute“ oder „Montag, 3. Nov.“
+     */
+    public var name: String
+    /**
+     * Höhe des Hügels in Prozent.
+     */
+    public var height: Double
+    /**
+     * Beschriftung der Achse, meist leer.
+     */
+    public var tick: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(minutes: Double, 
+        /**
+         * „Heute“ oder „Montag, 3. Nov.“
+         */name: String, 
+        /**
+         * Höhe des Hügels in Prozent.
+         */height: Double, 
+        /**
+         * Beschriftung der Achse, meist leer.
+         */tick: String) {
+        self.minutes = minutes
+        self.name = name
+        self.height = height
+        self.tick = tick
+    }
+}
+
+#if compiler(>=6)
+extension StudyLandDay: Sendable {}
+#endif
+
+
+extension StudyLandDay: Equatable, Hashable {
+    public static func ==(lhs: StudyLandDay, rhs: StudyLandDay) -> Bool {
+        if lhs.minutes != rhs.minutes {
+            return false
+        }
+        if lhs.name != rhs.name {
+            return false
+        }
+        if lhs.height != rhs.height {
+            return false
+        }
+        if lhs.tick != rhs.tick {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(minutes)
+        hasher.combine(name)
+        hasher.combine(height)
+        hasher.combine(tick)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStudyLandDay: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StudyLandDay {
+        return
+            try StudyLandDay(
+                minutes: FfiConverterDouble.read(from: &buf), 
+                name: FfiConverterString.read(from: &buf), 
+                height: FfiConverterDouble.read(from: &buf), 
+                tick: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StudyLandDay, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.minutes, into: &buf)
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterDouble.write(value.height, into: &buf)
+        FfiConverterString.write(value.tick, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyLandDay_lift(_ buf: RustBuffer) throws -> StudyLandDay {
+    return try FfiConverterTypeStudyLandDay.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyLandDay_lower(_ value: StudyLandDay) -> RustBuffer {
+    return FfiConverterTypeStudyLandDay.lower(value)
+}
+
+
+/**
+ * Zusammenhängende Lernphase; `start`/`end` in Minuten seit Mitternacht (Ortszeit).
+ */
+public struct StudyPhaseInfo {
+    public var start: Double
+    public var end: Double
+    public var minutes: Double
+    public var subject: String?
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(start: Double, end: Double, minutes: Double, subject: String?) {
+        self.start = start
+        self.end = end
+        self.minutes = minutes
+        self.subject = subject
+    }
+}
+
+#if compiler(>=6)
+extension StudyPhaseInfo: Sendable {}
+#endif
+
+
+extension StudyPhaseInfo: Equatable, Hashable {
+    public static func ==(lhs: StudyPhaseInfo, rhs: StudyPhaseInfo) -> Bool {
+        if lhs.start != rhs.start {
+            return false
+        }
+        if lhs.end != rhs.end {
+            return false
+        }
+        if lhs.minutes != rhs.minutes {
+            return false
+        }
+        if lhs.subject != rhs.subject {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(start)
+        hasher.combine(end)
+        hasher.combine(minutes)
+        hasher.combine(subject)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStudyPhaseInfo: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StudyPhaseInfo {
+        return
+            try StudyPhaseInfo(
+                start: FfiConverterDouble.read(from: &buf), 
+                end: FfiConverterDouble.read(from: &buf), 
+                minutes: FfiConverterDouble.read(from: &buf), 
+                subject: FfiConverterOptionString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StudyPhaseInfo, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.start, into: &buf)
+        FfiConverterDouble.write(value.end, into: &buf)
+        FfiConverterDouble.write(value.minutes, into: &buf)
+        FfiConverterOptionString.write(value.subject, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyPhaseInfo_lift(_ buf: RustBuffer) throws -> StudyPhaseInfo {
+    return try FfiConverterTypeStudyPhaseInfo.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyPhaseInfo_lower(_ value: StudyPhaseInfo) -> RustBuffer {
+    return FfiConverterTypeStudyPhaseInfo.lower(value)
+}
+
+
 public struct StudyQueue {
     /**
      * Jetzt zu lernen, in Lernreihenfolge (die erste Karte zeigen).
@@ -23467,6 +25775,306 @@ public func FfiConverterTypeStudyQueue_lift(_ buf: RustBuffer) throws -> StudyQu
 #endif
 public func FfiConverterTypeStudyQueue_lower(_ value: StudyQueue) -> RustBuffer {
     return FfiConverterTypeStudyQueue.lower(value)
+}
+
+
+/**
+ * Abschnitt eines Strahls der Tagesuhr, von/bis als Anteil (0 innen, 1 außen).
+ */
+public struct StudyRayPart {
+    /**
+     * Stelle in `StudySummary.subjects`.
+     */
+    public var subject: UInt32
+    public var inner: Double
+    public var outer: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Stelle in `StudySummary.subjects`.
+         */subject: UInt32, inner: Double, outer: Double) {
+        self.subject = subject
+        self.inner = inner
+        self.outer = outer
+    }
+}
+
+#if compiler(>=6)
+extension StudyRayPart: Sendable {}
+#endif
+
+
+extension StudyRayPart: Equatable, Hashable {
+    public static func ==(lhs: StudyRayPart, rhs: StudyRayPart) -> Bool {
+        if lhs.subject != rhs.subject {
+            return false
+        }
+        if lhs.inner != rhs.inner {
+            return false
+        }
+        if lhs.outer != rhs.outer {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(subject)
+        hasher.combine(inner)
+        hasher.combine(outer)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStudyRayPart: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StudyRayPart {
+        return
+            try StudyRayPart(
+                subject: FfiConverterUInt32.read(from: &buf), 
+                inner: FfiConverterDouble.read(from: &buf), 
+                outer: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StudyRayPart, into buf: inout [UInt8]) {
+        FfiConverterUInt32.write(value.subject, into: &buf)
+        FfiConverterDouble.write(value.inner, into: &buf)
+        FfiConverterDouble.write(value.outer, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyRayPart_lift(_ buf: RustBuffer) throws -> StudyRayPart {
+    return try FfiConverterTypeStudyRayPart.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudyRayPart_lower(_ value: StudyRayPart) -> RustBuffer {
+    return FfiConverterTypeStudyRayPart.lower(value)
+}
+
+
+public struct StudySubject {
+    public var name: String
+    /**
+     * Fachfarbe 0–8 (0 = ohne Fach).
+     */
+    public var color: UInt8
+    public var minutes: Double
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(name: String, 
+        /**
+         * Fachfarbe 0–8 (0 = ohne Fach).
+         */color: UInt8, minutes: Double) {
+        self.name = name
+        self.color = color
+        self.minutes = minutes
+    }
+}
+
+#if compiler(>=6)
+extension StudySubject: Sendable {}
+#endif
+
+
+extension StudySubject: Equatable, Hashable {
+    public static func ==(lhs: StudySubject, rhs: StudySubject) -> Bool {
+        if lhs.name != rhs.name {
+            return false
+        }
+        if lhs.color != rhs.color {
+            return false
+        }
+        if lhs.minutes != rhs.minutes {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(name)
+        hasher.combine(color)
+        hasher.combine(minutes)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStudySubject: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StudySubject {
+        return
+            try StudySubject(
+                name: FfiConverterString.read(from: &buf), 
+                color: FfiConverterUInt8.read(from: &buf), 
+                minutes: FfiConverterDouble.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StudySubject, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterUInt8.write(value.color, into: &buf)
+        FfiConverterDouble.write(value.minutes, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudySubject_lift(_ buf: RustBuffer) throws -> StudySubject {
+    return try FfiConverterTypeStudySubject.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudySubject_lower(_ value: StudySubject) -> RustBuffer {
+    return FfiConverterTypeStudySubject.lower(value)
+}
+
+
+/**
+ * Auswertung eines Zeitraums der Lernzeit-Karte.
+ */
+public struct StudySummary {
+    /**
+     * Lernzeit in Minuten.
+     */
+    public var total: Double
+    /**
+     * 24 Stunden ab Mitternacht.
+     */
+    public var hours: [StudyHour]
+    /**
+     * Längste Zeit zuerst.
+     */
+    public var subjects: [StudySubject]
+    public var headline: String
+    public var facts: [StudyFact]
+    /**
+     * Satz über der Landschaft, solange nichts berührt wird.
+     */
+    public var hint: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Lernzeit in Minuten.
+         */total: Double, 
+        /**
+         * 24 Stunden ab Mitternacht.
+         */hours: [StudyHour], 
+        /**
+         * Längste Zeit zuerst.
+         */subjects: [StudySubject], headline: String, facts: [StudyFact], 
+        /**
+         * Satz über der Landschaft, solange nichts berührt wird.
+         */hint: String) {
+        self.total = total
+        self.hours = hours
+        self.subjects = subjects
+        self.headline = headline
+        self.facts = facts
+        self.hint = hint
+    }
+}
+
+#if compiler(>=6)
+extension StudySummary: Sendable {}
+#endif
+
+
+extension StudySummary: Equatable, Hashable {
+    public static func ==(lhs: StudySummary, rhs: StudySummary) -> Bool {
+        if lhs.total != rhs.total {
+            return false
+        }
+        if lhs.hours != rhs.hours {
+            return false
+        }
+        if lhs.subjects != rhs.subjects {
+            return false
+        }
+        if lhs.headline != rhs.headline {
+            return false
+        }
+        if lhs.facts != rhs.facts {
+            return false
+        }
+        if lhs.hint != rhs.hint {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(total)
+        hasher.combine(hours)
+        hasher.combine(subjects)
+        hasher.combine(headline)
+        hasher.combine(facts)
+        hasher.combine(hint)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeStudySummary: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> StudySummary {
+        return
+            try StudySummary(
+                total: FfiConverterDouble.read(from: &buf), 
+                hours: FfiConverterSequenceTypeStudyHour.read(from: &buf), 
+                subjects: FfiConverterSequenceTypeStudySubject.read(from: &buf), 
+                headline: FfiConverterString.read(from: &buf), 
+                facts: FfiConverterSequenceTypeStudyFact.read(from: &buf), 
+                hint: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: StudySummary, into buf: inout [UInt8]) {
+        FfiConverterDouble.write(value.total, into: &buf)
+        FfiConverterSequenceTypeStudyHour.write(value.hours, into: &buf)
+        FfiConverterSequenceTypeStudySubject.write(value.subjects, into: &buf)
+        FfiConverterString.write(value.headline, into: &buf)
+        FfiConverterSequenceTypeStudyFact.write(value.facts, into: &buf)
+        FfiConverterString.write(value.hint, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudySummary_lift(_ buf: RustBuffer) throws -> StudySummary {
+    return try FfiConverterTypeStudySummary.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeStudySummary_lower(_ value: StudySummary) -> RustBuffer {
+    return FfiConverterTypeStudySummary.lower(value)
 }
 
 
@@ -23735,6 +26343,79 @@ public func FfiConverterTypeSubjects_lower(_ value: Subjects) -> RustBuffer {
 }
 
 
+/**
+ * Verbindungsdaten aus einem Kopplungs-Link oder QR-Code.
+ */
+public struct SyncPairing {
+    public var url: String
+    public var key: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(url: String, key: String) {
+        self.url = url
+        self.key = key
+    }
+}
+
+#if compiler(>=6)
+extension SyncPairing: Sendable {}
+#endif
+
+
+extension SyncPairing: Equatable, Hashable {
+    public static func ==(lhs: SyncPairing, rhs: SyncPairing) -> Bool {
+        if lhs.url != rhs.url {
+            return false
+        }
+        if lhs.key != rhs.key {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(url)
+        hasher.combine(key)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSyncPairing: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SyncPairing {
+        return
+            try SyncPairing(
+                url: FfiConverterString.read(from: &buf), 
+                key: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SyncPairing, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.url, into: &buf)
+        FfiConverterString.write(value.key, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncPairing_lift(_ buf: RustBuffer) throws -> SyncPairing {
+    return try FfiConverterTypeSyncPairing.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncPairing_lower(_ value: SyncPairing) -> RustBuffer {
+    return FfiConverterTypeSyncPairing.lower(value)
+}
+
+
 public struct SyncReport {
     /**
      * Abgerufene Fremd-Events.
@@ -23981,6 +26662,162 @@ public func FfiConverterTypeSyncStatus_lower(_ value: SyncStatus) -> RustBuffer 
 }
 
 
+public struct SyncUiButton {
+    public var action: SyncUiAction
+    public var label: String
+    public var enabled: Bool
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(action: SyncUiAction, label: String, enabled: Bool) {
+        self.action = action
+        self.label = label
+        self.enabled = enabled
+    }
+}
+
+#if compiler(>=6)
+extension SyncUiButton: Sendable {}
+#endif
+
+
+extension SyncUiButton: Equatable, Hashable {
+    public static func ==(lhs: SyncUiButton, rhs: SyncUiButton) -> Bool {
+        if lhs.action != rhs.action {
+            return false
+        }
+        if lhs.label != rhs.label {
+            return false
+        }
+        if lhs.enabled != rhs.enabled {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(action)
+        hasher.combine(label)
+        hasher.combine(enabled)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSyncUiButton: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SyncUiButton {
+        return
+            try SyncUiButton(
+                action: FfiConverterTypeSyncUiAction.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf), 
+                enabled: FfiConverterBool.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SyncUiButton, into buf: inout [UInt8]) {
+        FfiConverterTypeSyncUiAction.write(value.action, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterBool.write(value.enabled, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiButton_lift(_ buf: RustBuffer) throws -> SyncUiButton {
+    return try FfiConverterTypeSyncUiButton.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiButton_lower(_ value: SyncUiButton) -> RustBuffer {
+    return FfiConverterTypeSyncUiButton.lower(value)
+}
+
+
+public struct SyncUiView {
+    public var state: SyncUiState
+    public var label: String
+    public var detail: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(state: SyncUiState, label: String, detail: String) {
+        self.state = state
+        self.label = label
+        self.detail = detail
+    }
+}
+
+#if compiler(>=6)
+extension SyncUiView: Sendable {}
+#endif
+
+
+extension SyncUiView: Equatable, Hashable {
+    public static func ==(lhs: SyncUiView, rhs: SyncUiView) -> Bool {
+        if lhs.state != rhs.state {
+            return false
+        }
+        if lhs.label != rhs.label {
+            return false
+        }
+        if lhs.detail != rhs.detail {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(state)
+        hasher.combine(label)
+        hasher.combine(detail)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSyncUiView: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SyncUiView {
+        return
+            try SyncUiView(
+                state: FfiConverterTypeSyncUiState.read(from: &buf), 
+                label: FfiConverterString.read(from: &buf), 
+                detail: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: SyncUiView, into buf: inout [UInt8]) {
+        FfiConverterTypeSyncUiState.write(value.state, into: &buf)
+        FfiConverterString.write(value.label, into: &buf)
+        FfiConverterString.write(value.detail, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiView_lift(_ buf: RustBuffer) throws -> SyncUiView {
+    return try FfiConverterTypeSyncUiView.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiView_lower(_ value: SyncUiView) -> RustBuffer {
+    return FfiConverterTypeSyncUiView.lower(value)
+}
+
+
 public struct TimeSegment {
     public var startedAt: String
     public var endedAt: String
@@ -24048,6 +26885,345 @@ public func FfiConverterTypeTimeSegment_lift(_ buf: RustBuffer) throws -> TimeSe
 #endif
 public func FfiConverterTypeTimeSegment_lower(_ value: TimeSegment) -> RustBuffer {
     return FfiConverterTypeTimeSegment.lower(value)
+}
+
+
+/**
+ * Alles im Papierkorb, neueste zuerst. Karten gelöschter Stapel stecken nur in deren Zahl.
+ */
+public struct Trash {
+    public var pages: [TrashedPage]
+    public var decks: [TrashedDeck]
+    public var cards: [TrashedCard]
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(pages: [TrashedPage], decks: [TrashedDeck], cards: [TrashedCard]) {
+        self.pages = pages
+        self.decks = decks
+        self.cards = cards
+    }
+}
+
+#if compiler(>=6)
+extension Trash: Sendable {}
+#endif
+
+
+extension Trash: Equatable, Hashable {
+    public static func ==(lhs: Trash, rhs: Trash) -> Bool {
+        if lhs.pages != rhs.pages {
+            return false
+        }
+        if lhs.decks != rhs.decks {
+            return false
+        }
+        if lhs.cards != rhs.cards {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(pages)
+        hasher.combine(decks)
+        hasher.combine(cards)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTrash: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> Trash {
+        return
+            try Trash(
+                pages: FfiConverterSequenceTypeTrashedPage.read(from: &buf), 
+                decks: FfiConverterSequenceTypeTrashedDeck.read(from: &buf), 
+                cards: FfiConverterSequenceTypeTrashedCard.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: Trash, into buf: inout [UInt8]) {
+        FfiConverterSequenceTypeTrashedPage.write(value.pages, into: &buf)
+        FfiConverterSequenceTypeTrashedDeck.write(value.decks, into: &buf)
+        FfiConverterSequenceTypeTrashedCard.write(value.cards, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrash_lift(_ buf: RustBuffer) throws -> Trash {
+    return try FfiConverterTypeTrash.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrash_lower(_ value: Trash) -> RustBuffer {
+    return FfiConverterTypeTrash.lower(value)
+}
+
+
+public struct TrashedCard {
+    public var id: String
+    /**
+     * Vorderseite als eine lesbare, gekürzte Zeile; nie leer.
+     */
+    public var preview: String
+    public var deck: String
+    public var trashedAt: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(id: String, 
+        /**
+         * Vorderseite als eine lesbare, gekürzte Zeile; nie leer.
+         */preview: String, deck: String, trashedAt: String) {
+        self.id = id
+        self.preview = preview
+        self.deck = deck
+        self.trashedAt = trashedAt
+    }
+}
+
+#if compiler(>=6)
+extension TrashedCard: Sendable {}
+#endif
+
+
+extension TrashedCard: Equatable, Hashable {
+    public static func ==(lhs: TrashedCard, rhs: TrashedCard) -> Bool {
+        if lhs.id != rhs.id {
+            return false
+        }
+        if lhs.preview != rhs.preview {
+            return false
+        }
+        if lhs.deck != rhs.deck {
+            return false
+        }
+        if lhs.trashedAt != rhs.trashedAt {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(id)
+        hasher.combine(preview)
+        hasher.combine(deck)
+        hasher.combine(trashedAt)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTrashedCard: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TrashedCard {
+        return
+            try TrashedCard(
+                id: FfiConverterString.read(from: &buf), 
+                preview: FfiConverterString.read(from: &buf), 
+                deck: FfiConverterString.read(from: &buf), 
+                trashedAt: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TrashedCard, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.id, into: &buf)
+        FfiConverterString.write(value.preview, into: &buf)
+        FfiConverterString.write(value.deck, into: &buf)
+        FfiConverterString.write(value.trashedAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrashedCard_lift(_ buf: RustBuffer) throws -> TrashedCard {
+    return try FfiConverterTypeTrashedCard.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrashedCard_lower(_ value: TrashedCard) -> RustBuffer {
+    return FfiConverterTypeTrashedCard.lower(value)
+}
+
+
+public struct TrashedDeck {
+    /**
+     * Voller Name der Wurzel; Unterstapel liegen mit darin.
+     */
+    public var name: String
+    /**
+     * Gelöschte Karten im ganzen Teilbaum.
+     */
+    public var cards: UInt64
+    public var trashedAt: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(
+        /**
+         * Voller Name der Wurzel; Unterstapel liegen mit darin.
+         */name: String, 
+        /**
+         * Gelöschte Karten im ganzen Teilbaum.
+         */cards: UInt64, trashedAt: String) {
+        self.name = name
+        self.cards = cards
+        self.trashedAt = trashedAt
+    }
+}
+
+#if compiler(>=6)
+extension TrashedDeck: Sendable {}
+#endif
+
+
+extension TrashedDeck: Equatable, Hashable {
+    public static func ==(lhs: TrashedDeck, rhs: TrashedDeck) -> Bool {
+        if lhs.name != rhs.name {
+            return false
+        }
+        if lhs.cards != rhs.cards {
+            return false
+        }
+        if lhs.trashedAt != rhs.trashedAt {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(name)
+        hasher.combine(cards)
+        hasher.combine(trashedAt)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTrashedDeck: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TrashedDeck {
+        return
+            try TrashedDeck(
+                name: FfiConverterString.read(from: &buf), 
+                cards: FfiConverterUInt64.read(from: &buf), 
+                trashedAt: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TrashedDeck, into buf: inout [UInt8]) {
+        FfiConverterString.write(value.name, into: &buf)
+        FfiConverterUInt64.write(value.cards, into: &buf)
+        FfiConverterString.write(value.trashedAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrashedDeck_lift(_ buf: RustBuffer) throws -> TrashedDeck {
+    return try FfiConverterTypeTrashedDeck.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrashedDeck_lower(_ value: TrashedDeck) -> RustBuffer {
+    return FfiConverterTypeTrashedDeck.lower(value)
+}
+
+
+public struct TrashedPage {
+    public var page: PageSummary
+    /**
+     * Gelöscht am (ISO); bei Altbestand die letzte Änderung.
+     */
+    public var trashedAt: String
+
+    // Default memberwise initializers are never public by default, so we
+    // declare one manually.
+    public init(page: PageSummary, 
+        /**
+         * Gelöscht am (ISO); bei Altbestand die letzte Änderung.
+         */trashedAt: String) {
+        self.page = page
+        self.trashedAt = trashedAt
+    }
+}
+
+#if compiler(>=6)
+extension TrashedPage: Sendable {}
+#endif
+
+
+extension TrashedPage: Equatable, Hashable {
+    public static func ==(lhs: TrashedPage, rhs: TrashedPage) -> Bool {
+        if lhs.page != rhs.page {
+            return false
+        }
+        if lhs.trashedAt != rhs.trashedAt {
+            return false
+        }
+        return true
+    }
+
+    public func hash(into hasher: inout Hasher) {
+        hasher.combine(page)
+        hasher.combine(trashedAt)
+    }
+}
+
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeTrashedPage: FfiConverterRustBuffer {
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> TrashedPage {
+        return
+            try TrashedPage(
+                page: FfiConverterTypePageSummary.read(from: &buf), 
+                trashedAt: FfiConverterString.read(from: &buf)
+        )
+    }
+
+    public static func write(_ value: TrashedPage, into buf: inout [UInt8]) {
+        FfiConverterTypePageSummary.write(value.page, into: &buf)
+        FfiConverterString.write(value.trashedAt, into: &buf)
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrashedPage_lift(_ buf: RustBuffer) throws -> TrashedPage {
+    return try FfiConverterTypeTrashedPage.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeTrashedPage_lower(_ value: TrashedPage) -> RustBuffer {
+    return FfiConverterTypeTrashedPage.lower(value)
 }
 
 
@@ -24863,6 +28039,156 @@ extension CheckpointResult: Equatable, Hashable {}
 // Note that we don't yet support `indirect` for enums.
 // See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
 /**
+ * Farbgruppe eines Laufs; die Farben je Hell/Dunkel legt die App fest (GitHub-Farben wie in der PWA).
+ */
+
+public enum CodeTone {
+    
+    case keyword
+    case title
+    case constant
+    case literal
+    case builtin
+    case comment
+    case tag
+    case section
+    case bullet
+    case emphasis
+    case strong
+    case addition
+    case deletion
+}
+
+
+#if compiler(>=6)
+extension CodeTone: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeCodeTone: FfiConverterRustBuffer {
+    typealias SwiftType = CodeTone
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> CodeTone {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .keyword
+        
+        case 2: return .title
+        
+        case 3: return .constant
+        
+        case 4: return .literal
+        
+        case 5: return .builtin
+        
+        case 6: return .comment
+        
+        case 7: return .tag
+        
+        case 8: return .section
+        
+        case 9: return .bullet
+        
+        case 10: return .emphasis
+        
+        case 11: return .strong
+        
+        case 12: return .addition
+        
+        case 13: return .deletion
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: CodeTone, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .keyword:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .title:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .constant:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .literal:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .builtin:
+            writeInt(&buf, Int32(5))
+        
+        
+        case .comment:
+            writeInt(&buf, Int32(6))
+        
+        
+        case .tag:
+            writeInt(&buf, Int32(7))
+        
+        
+        case .section:
+            writeInt(&buf, Int32(8))
+        
+        
+        case .bullet:
+            writeInt(&buf, Int32(9))
+        
+        
+        case .emphasis:
+            writeInt(&buf, Int32(10))
+        
+        
+        case .strong:
+            writeInt(&buf, Int32(11))
+        
+        
+        case .addition:
+            writeInt(&buf, Int32(12))
+        
+        
+        case .deletion:
+            writeInt(&buf, Int32(13))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCodeTone_lift(_ buf: RustBuffer) throws -> CodeTone {
+    return try FfiConverterTypeCodeTone.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeCodeTone_lower(_ value: CodeTone) -> RustBuffer {
+    return FfiConverterTypeCodeTone.lower(value)
+}
+
+
+extension CodeTone: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
  * Entscheidung für einen Konflikt.
  */
 
@@ -25221,6 +28547,86 @@ extension CoreError: Foundation.LocalizedError {
         String(reflecting: self)
     }
 }
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Breite eines Felds im Raster: eine Spalte, zwei Spalten oder die ganze Zeile.
+ */
+
+public enum DbWidth {
+    
+    case single
+    case double
+    case full
+}
+
+
+#if compiler(>=6)
+extension DbWidth: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDbWidth: FfiConverterRustBuffer {
+    typealias SwiftType = DbWidth
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DbWidth {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .single
+        
+        case 2: return .double
+        
+        case 3: return .full
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: DbWidth, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .single:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .double:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .full:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDbWidth_lift(_ buf: RustBuffer) throws -> DbWidth {
+    return try FfiConverterTypeDbWidth.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDbWidth_lower(_ value: DbWidth) -> RustBuffer {
+    return FfiConverterTypeDbWidth.lower(value)
+}
+
+
+extension DbWidth: Equatable, Hashable {}
+
+
 
 
 
@@ -26023,6 +29429,83 @@ public func FfiConverterTypeDriveTimerStep_lower(_ value: DriveTimerStep) -> Rus
 
 
 extension DriveTimerStep: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum DriveTone {
+    
+    case ok
+    case warn
+    case idle
+}
+
+
+#if compiler(>=6)
+extension DriveTone: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeDriveTone: FfiConverterRustBuffer {
+    typealias SwiftType = DriveTone
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> DriveTone {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .ok
+        
+        case 2: return .warn
+        
+        case 3: return .idle
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: DriveTone, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .ok:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .warn:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .idle:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDriveTone_lift(_ buf: RustBuffer) throws -> DriveTone {
+    return try FfiConverterTypeDriveTone.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeDriveTone_lower(_ value: DriveTone) -> RustBuffer {
+    return FfiConverterTypeDriveTone.lower(value)
+}
+
+
+extension DriveTone: Equatable, Hashable {}
 
 
 
@@ -27691,6 +31174,11 @@ public enum MdCommand {
      */
     case move(id: String, delta: Int32
     )
+    /**
+     * Vor den Nachbarn `before` setzen, ohne ihn ans Ende (Ziehen am Griff).
+     */
+    case place(id: String, before: String?
+    )
     case duplicate(id: String
     )
     case delete(id: String
@@ -27727,10 +31215,13 @@ public struct FfiConverterTypeMdCommand: FfiConverterRustBuffer {
         case 5: return .move(id: try FfiConverterString.read(from: &buf), delta: try FfiConverterInt32.read(from: &buf)
         )
         
-        case 6: return .duplicate(id: try FfiConverterString.read(from: &buf)
+        case 6: return .place(id: try FfiConverterString.read(from: &buf), before: try FfiConverterOptionString.read(from: &buf)
         )
         
-        case 7: return .delete(id: try FfiConverterString.read(from: &buf)
+        case 7: return .duplicate(id: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 8: return .delete(id: try FfiConverterString.read(from: &buf)
         )
         
         default: throw UniffiInternalError.unexpectedEnumCase
@@ -27770,13 +31261,19 @@ public struct FfiConverterTypeMdCommand: FfiConverterRustBuffer {
             FfiConverterInt32.write(delta, into: &buf)
             
         
-        case let .duplicate(id):
+        case let .place(id,before):
             writeInt(&buf, Int32(6))
+            FfiConverterString.write(id, into: &buf)
+            FfiConverterOptionString.write(before, into: &buf)
+            
+        
+        case let .duplicate(id):
+            writeInt(&buf, Int32(7))
             FfiConverterString.write(id, into: &buf)
             
         
         case let .delete(id):
-            writeInt(&buf, Int32(7))
+            writeInt(&buf, Int32(8))
             FfiConverterString.write(id, into: &buf)
             
         }
@@ -28869,6 +32366,358 @@ extension SyncFailure: Foundation.LocalizedError {
 
 
 
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum SyncUiAction {
+    
+    /**
+     * Verbindungsdaten fehlen.
+     */
+    case setup
+    case connect
+    case sync
+}
+
+
+#if compiler(>=6)
+extension SyncUiAction: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSyncUiAction: FfiConverterRustBuffer {
+    typealias SwiftType = SyncUiAction
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SyncUiAction {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .setup
+        
+        case 2: return .connect
+        
+        case 3: return .sync
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: SyncUiAction, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .setup:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .connect:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .sync:
+            writeInt(&buf, Int32(3))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiAction_lift(_ buf: RustBuffer) throws -> SyncUiAction {
+    return try FfiConverterTypeSyncUiAction.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiAction_lower(_ value: SyncUiAction) -> RustBuffer {
+    return FfiConverterTypeSyncUiAction.lower(value)
+}
+
+
+extension SyncUiAction: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+/**
+ * Was der Live-Sync gerade tut.
+ */
+
+public enum SyncUiPhase {
+    
+    /**
+     * Noch keine Verbindungsdaten.
+     */
+    case notConfigured
+    /**
+     * Von Hand getrennt.
+     */
+    case disconnected
+    case connecting
+    /**
+     * Das Gerät hat kein Netz.
+     */
+    case offline
+    case syncing
+    /**
+     * Durchgang gescheitert, der nächste Versuch läuft nach `delay_ms`.
+     */
+    case retrying(delayMs: UInt64
+    )
+    /**
+     * Durchgang fertig; `live`: Der WebSocket ist angemeldet.
+     */
+    case synced(live: Bool, conflicts: UInt64
+    )
+    /**
+     * WebSocket angemeldet, ohne neuen Durchgang.
+     */
+    case live
+    /**
+     * `unreachable`: keine Antwort vom Server; `quota`: Cloud-Speicher voll.
+     */
+    case failed(reason: String, unreachable: Bool, quota: Bool
+    )
+    /**
+     * Schlüssel oder Server beim Einrichten abgelehnt.
+     */
+    case setupFailed(reason: String
+    )
+    /**
+     * Der Server weist den WebSocket ab.
+     */
+    case rejected(reason: String
+    )
+}
+
+
+#if compiler(>=6)
+extension SyncUiPhase: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSyncUiPhase: FfiConverterRustBuffer {
+    typealias SwiftType = SyncUiPhase
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SyncUiPhase {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .notConfigured
+        
+        case 2: return .disconnected
+        
+        case 3: return .connecting
+        
+        case 4: return .offline
+        
+        case 5: return .syncing
+        
+        case 6: return .retrying(delayMs: try FfiConverterUInt64.read(from: &buf)
+        )
+        
+        case 7: return .synced(live: try FfiConverterBool.read(from: &buf), conflicts: try FfiConverterUInt64.read(from: &buf)
+        )
+        
+        case 8: return .live
+        
+        case 9: return .failed(reason: try FfiConverterString.read(from: &buf), unreachable: try FfiConverterBool.read(from: &buf), quota: try FfiConverterBool.read(from: &buf)
+        )
+        
+        case 10: return .setupFailed(reason: try FfiConverterString.read(from: &buf)
+        )
+        
+        case 11: return .rejected(reason: try FfiConverterString.read(from: &buf)
+        )
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: SyncUiPhase, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .notConfigured:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .disconnected:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .connecting:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .offline:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .syncing:
+            writeInt(&buf, Int32(5))
+        
+        
+        case let .retrying(delayMs):
+            writeInt(&buf, Int32(6))
+            FfiConverterUInt64.write(delayMs, into: &buf)
+            
+        
+        case let .synced(live,conflicts):
+            writeInt(&buf, Int32(7))
+            FfiConverterBool.write(live, into: &buf)
+            FfiConverterUInt64.write(conflicts, into: &buf)
+            
+        
+        case .live:
+            writeInt(&buf, Int32(8))
+        
+        
+        case let .failed(reason,unreachable,quota):
+            writeInt(&buf, Int32(9))
+            FfiConverterString.write(reason, into: &buf)
+            FfiConverterBool.write(unreachable, into: &buf)
+            FfiConverterBool.write(quota, into: &buf)
+            
+        
+        case let .setupFailed(reason):
+            writeInt(&buf, Int32(10))
+            FfiConverterString.write(reason, into: &buf)
+            
+        
+        case let .rejected(reason):
+            writeInt(&buf, Int32(11))
+            FfiConverterString.write(reason, into: &buf)
+            
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiPhase_lift(_ buf: RustBuffer) throws -> SyncUiPhase {
+    return try FfiConverterTypeSyncUiPhase.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiPhase_lower(_ value: SyncUiPhase) -> RustBuffer {
+    return FfiConverterTypeSyncUiPhase.lower(value)
+}
+
+
+extension SyncUiPhase: Equatable, Hashable {}
+
+
+
+
+
+
+// Note that we don't yet support `indirect` for enums.
+// See https://github.com/mozilla/uniffi-rs/issues/396 for further discussion.
+
+public enum SyncUiState {
+    
+    case disconnected
+    case connecting
+    case connected
+    case syncing
+    case error
+}
+
+
+#if compiler(>=6)
+extension SyncUiState: Sendable {}
+#endif
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public struct FfiConverterTypeSyncUiState: FfiConverterRustBuffer {
+    typealias SwiftType = SyncUiState
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SyncUiState {
+        let variant: Int32 = try readInt(&buf)
+        switch variant {
+        
+        case 1: return .disconnected
+        
+        case 2: return .connecting
+        
+        case 3: return .connected
+        
+        case 4: return .syncing
+        
+        case 5: return .error
+        
+        default: throw UniffiInternalError.unexpectedEnumCase
+        }
+    }
+
+    public static func write(_ value: SyncUiState, into buf: inout [UInt8]) {
+        switch value {
+        
+        
+        case .disconnected:
+            writeInt(&buf, Int32(1))
+        
+        
+        case .connecting:
+            writeInt(&buf, Int32(2))
+        
+        
+        case .connected:
+            writeInt(&buf, Int32(3))
+        
+        
+        case .syncing:
+            writeInt(&buf, Int32(4))
+        
+        
+        case .error:
+            writeInt(&buf, Int32(5))
+        
+        }
+    }
+}
+
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiState_lift(_ buf: RustBuffer) throws -> SyncUiState {
+    return try FfiConverterTypeSyncUiState.lift(buf)
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+public func FfiConverterTypeSyncUiState_lower(_ value: SyncUiState) -> RustBuffer {
+    return FfiConverterTypeSyncUiState.lower(value)
+}
+
+
+extension SyncUiState: Equatable, Hashable {}
+
+
+
+
+
+
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
@@ -29760,6 +33609,30 @@ fileprivate struct FfiConverterOptionTypeHomeArticleInfo: FfiConverterRustBuffer
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterOptionTypeHomeRecall: FfiConverterRustBuffer {
+    typealias SwiftType = HomeRecall?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeHomeRecall.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeHomeRecall.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterOptionTypeLearningSessionInfo: FfiConverterRustBuffer {
     typealias SwiftType = LearningSessionInfo?
 
@@ -29848,6 +33721,30 @@ fileprivate struct FfiConverterOptionTypeMdShortcutResult: FfiConverterRustBuffe
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeMdShortcutResult.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeMediaInfo: FfiConverterRustBuffer {
+    typealias SwiftType = MediaInfo?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeMediaInfo.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeMediaInfo.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -29968,6 +33865,30 @@ fileprivate struct FfiConverterOptionTypeSubjectRow: FfiConverterRustBuffer {
         switch try readInt(&buf) as Int8 {
         case 0: return nil
         case 1: return try FfiConverterTypeSubjectRow.read(from: &buf)
+        default: throw UniffiInternalError.unexpectedOptionalTag
+        }
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterOptionTypeSyncPairing: FfiConverterRustBuffer {
+    typealias SwiftType = SyncPairing?
+
+    public static func write(_ value: SwiftType, into buf: inout [UInt8]) {
+        guard let value = value else {
+            writeInt(&buf, Int8(0))
+            return
+        }
+        writeInt(&buf, Int8(1))
+        FfiConverterTypeSyncPairing.write(value, into: &buf)
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> SwiftType {
+        switch try readInt(&buf) as Int8 {
+        case 0: return nil
+        case 1: return try FfiConverterTypeSyncPairing.read(from: &buf)
         default: throw UniffiInternalError.unexpectedOptionalTag
         }
     }
@@ -30614,6 +34535,31 @@ fileprivate struct FfiConverterSequenceTypeChildList: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeCodeSpan: FfiConverterRustBuffer {
+    typealias SwiftType = [CodeSpan]
+
+    public static func write(_ value: [CodeSpan], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeCodeSpan.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [CodeSpan] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [CodeSpan]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeCodeSpan.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeConflictChoice: FfiConverterRustBuffer {
     typealias SwiftType = [ConflictChoice]
 
@@ -30756,6 +34702,31 @@ fileprivate struct FfiConverterSequenceTypeDbColumn: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeDbColumn.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeDbPill: FfiConverterRustBuffer {
+    typealias SwiftType = [DbPill]
+
+    public static func write(_ value: [DbPill], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeDbPill.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [DbPill] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [DbPill]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeDbPill.read(from: &buf))
         }
         return seq
     }
@@ -31264,6 +35235,31 @@ fileprivate struct FfiConverterSequenceTypeHeftOcrJob: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeHeftPdfFile: FfiConverterRustBuffer {
+    typealias SwiftType = [HeftPdfFile]
+
+    public static func write(_ value: [HeftPdfFile], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHeftPdfFile.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HeftPdfFile] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HeftPdfFile]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHeftPdfFile.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeHeftPdfPage: FfiConverterRustBuffer {
     typealias SwiftType = [HeftPdfPage]
 
@@ -31456,6 +35452,31 @@ fileprivate struct FfiConverterSequenceTypeHomeArticleInfo: FfiConverterRustBuff
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeHomeArticleInfo.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeHomeSheet: FfiConverterRustBuffer {
+    typealias SwiftType = [HomeSheet]
+
+    public static func write(_ value: [HomeSheet], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeHomeSheet.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [HomeSheet] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [HomeSheet]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeHomeSheet.read(from: &buf))
         }
         return seq
     }
@@ -32039,6 +36060,106 @@ fileprivate struct FfiConverterSequenceTypeSlot: FfiConverterRustBuffer {
 #if swift(>=5.8)
 @_documentation(visibility: private)
 #endif
+fileprivate struct FfiConverterSequenceTypeStatsDeckTexts: FfiConverterRustBuffer {
+    typealias SwiftType = [StatsDeckTexts]
+
+    public static func write(_ value: [StatsDeckTexts], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStatsDeckTexts.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StatsDeckTexts] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StatsDeckTexts]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStatsDeckTexts.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStatsHardTexts: FfiConverterRustBuffer {
+    typealias SwiftType = [StatsHardTexts]
+
+    public static func write(_ value: [StatsHardTexts], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStatsHardTexts.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StatsHardTexts] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StatsHardTexts]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStatsHardTexts.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStatsRetentionTexts: FfiConverterRustBuffer {
+    typealias SwiftType = [StatsRetentionTexts]
+
+    public static func write(_ value: [StatsRetentionTexts], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStatsRetentionTexts.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StatsRetentionTexts] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StatsRetentionTexts]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStatsRetentionTexts.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStatsTile: FfiConverterRustBuffer {
+    typealias SwiftType = [StatsTile]
+
+    public static func write(_ value: [StatsTile], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStatsTile.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StatsTile] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StatsTile]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStatsTile.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
 fileprivate struct FfiConverterSequenceTypeStoredAiProvider: FfiConverterRustBuffer {
     typealias SwiftType = [StoredAiProvider]
 
@@ -32056,6 +36177,181 @@ fileprivate struct FfiConverterSequenceTypeStoredAiProvider: FfiConverterRustBuf
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeStoredAiProvider.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStudyDayInfo: FfiConverterRustBuffer {
+    typealias SwiftType = [StudyDayInfo]
+
+    public static func write(_ value: [StudyDayInfo], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStudyDayInfo.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StudyDayInfo] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StudyDayInfo]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStudyDayInfo.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStudyFact: FfiConverterRustBuffer {
+    typealias SwiftType = [StudyFact]
+
+    public static func write(_ value: [StudyFact], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStudyFact.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StudyFact] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StudyFact]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStudyFact.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStudyHour: FfiConverterRustBuffer {
+    typealias SwiftType = [StudyHour]
+
+    public static func write(_ value: [StudyHour], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStudyHour.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StudyHour] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StudyHour]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStudyHour.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStudyLandDay: FfiConverterRustBuffer {
+    typealias SwiftType = [StudyLandDay]
+
+    public static func write(_ value: [StudyLandDay], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStudyLandDay.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StudyLandDay] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StudyLandDay]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStudyLandDay.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStudyPhaseInfo: FfiConverterRustBuffer {
+    typealias SwiftType = [StudyPhaseInfo]
+
+    public static func write(_ value: [StudyPhaseInfo], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStudyPhaseInfo.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StudyPhaseInfo] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StudyPhaseInfo]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStudyPhaseInfo.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStudyRayPart: FfiConverterRustBuffer {
+    typealias SwiftType = [StudyRayPart]
+
+    public static func write(_ value: [StudyRayPart], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStudyRayPart.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StudyRayPart] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StudyRayPart]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStudyRayPart.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeStudySubject: FfiConverterRustBuffer {
+    typealias SwiftType = [StudySubject]
+
+    public static func write(_ value: [StudySubject], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeStudySubject.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [StudySubject] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [StudySubject]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeStudySubject.read(from: &buf))
         }
         return seq
     }
@@ -32131,6 +36427,81 @@ fileprivate struct FfiConverterSequenceTypeTimeSegment: FfiConverterRustBuffer {
         seq.reserveCapacity(Int(len))
         for _ in 0 ..< len {
             seq.append(try FfiConverterTypeTimeSegment.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeTrashedCard: FfiConverterRustBuffer {
+    typealias SwiftType = [TrashedCard]
+
+    public static func write(_ value: [TrashedCard], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTrashedCard.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TrashedCard] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TrashedCard]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTrashedCard.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeTrashedDeck: FfiConverterRustBuffer {
+    typealias SwiftType = [TrashedDeck]
+
+    public static func write(_ value: [TrashedDeck], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTrashedDeck.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TrashedDeck] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TrashedDeck]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTrashedDeck.read(from: &buf))
+        }
+        return seq
+    }
+}
+
+#if swift(>=5.8)
+@_documentation(visibility: private)
+#endif
+fileprivate struct FfiConverterSequenceTypeTrashedPage: FfiConverterRustBuffer {
+    typealias SwiftType = [TrashedPage]
+
+    public static func write(_ value: [TrashedPage], into buf: inout [UInt8]) {
+        let len = Int32(value.count)
+        writeInt(&buf, len)
+        for item in value {
+            FfiConverterTypeTrashedPage.write(item, into: &buf)
+        }
+    }
+
+    public static func read(from buf: inout (data: Data, offset: Data.Index)) throws -> [TrashedPage] {
+        let len: Int32 = try readInt(&buf)
+        var seq = [TrashedPage]()
+        seq.reserveCapacity(Int(len))
+        for _ in 0 ..< len {
+            seq.append(try FfiConverterTypeTrashedPage.read(from: &buf))
         }
         return seq
     }
@@ -32415,6 +36786,25 @@ fileprivate struct FfiConverterDictionaryStringString: FfiConverterRustBuffer {
     }
 }
 /**
+ * Eingegebene Server-Adresse einer KI-Quelle ohne Endpunkt-Pfad und Schrägstrich am Ende.
+ */
+public func aiCleanBase(raw: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_ai_clean_base(
+        FfiConverterString.lower(raw),$0
+    )
+})
+}
+/**
+ * Voreingestellte KI-Quellen zum Hinzufügen (ohne Schlüssel).
+ */
+public func aiProviderPresets() -> [StoredAiProvider]  {
+    return try!  FfiConverterSequenceTypeStoredAiProvider.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_ai_provider_presets($0
+    )
+})
+}
+/**
  * Zustandspunkt und Satz einer Quelle; `sync_key`: Cloudflare-Sync-Schlüssel eingerichtet.
  */
 public func aiSourceState(source: AiStatusSource, syncKey: Bool) -> AiSourceState  {
@@ -32446,6 +36836,15 @@ public func blocksToMarkdown(blocks: [MdBlock]) -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_blocks_to_markdown(
         FfiConverterSequenceTypeMdBlock.lower(blocks),$0
+    )
+})
+}
+/**
+ * Anweisung für eine andere KI, Karten im Textformat zu schreiben.
+ */
+public func cardAiPrompt() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_card_ai_prompt($0
     )
 })
 }
@@ -32536,6 +36935,15 @@ public func cardStripHtml(html: String) -> String  {
 })
 }
 /**
+ * Beispiel des Textformats („TXT-Format anzeigen“).
+ */
+public func cardTxtExample() -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_card_txt_example($0
+    )
+})
+}
+/**
  * Bündelt einen Verlauf; `steps` hat einen Eintrag je Nachricht.
  */
 public func chatFlows(steps: [ChatStep]) -> [ChatFlow]  {
@@ -32573,6 +36981,17 @@ public func clozeRecall(front: String) -> ClozeRecall?  {
     return try!  FfiConverterOptionTypeClozeRecall.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_cloze_recall(
         FfiConverterString.lower(front),$0
+    )
+})
+}
+/**
+ * Code eines Blocks in Farbläufe zerlegen: aufsteigend, ohne Überlappung. Unbekannte Sprache: leer.
+ */
+public func codeSpans(language: String, text: String) -> [CodeSpan]  {
+    return try!  FfiConverterSequenceTypeCodeSpan.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_code_spans(
+        FfiConverterString.lower(language),
+        FfiConverterString.lower(text),$0
     )
 })
 }
@@ -32640,6 +37059,27 @@ public func dayGroup(iso: String, nowMs: Int64, zone: DeviceZone) -> String  {
 })
 }
 /**
+ * Wie der Wert `raw` in einer Spalte der Art `kind` aussieht.
+ */
+public func dbCell(kind: String, raw: String) -> DbCell  {
+    return try!  FfiConverterTypeDbCell_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_db_cell(
+        FfiConverterString.lower(kind),
+        FfiConverterString.lower(raw),$0
+    )
+})
+}
+/**
+ * Farbe eines Auswahlwerts (Vorschläge beim Tippen).
+ */
+public func dbTone(value: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_db_tone(
+        FfiConverterString.lower(value),$0
+    )
+})
+}
+/**
  * Kurzname eines Stapels („Mathe::Analysis“ → „Analysis“).
  */
 public func deckLabel(name: String) -> String  {
@@ -32685,6 +37125,20 @@ public func downloadLocalEmbeddingModel(modelDir: String, listener: DownloadList
         FfiConverterTypeDownloadListener_lower(listener),$0
     )
 }
+}
+/**
+ * Drive-Block der Einstellungen; `last_ok`: fertig formatierter Zeitpunkt der letzten Sicherung, sonst leer.
+ */
+public func driveAccountView(hasClient: Bool, connected: Bool, needsLogin: Bool, email: String, lastOk: String) -> DriveAccountView  {
+    return try!  FfiConverterTypeDriveAccountView_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_drive_account_view(
+        FfiConverterBool.lower(hasClient),
+        FfiConverterBool.lower(connected),
+        FfiConverterBool.lower(needsLogin),
+        FfiConverterString.lower(email),
+        FfiConverterString.lower(lastOk),$0
+    )
+})
 }
 /**
  * Hauptknopf der Drive-Einstellungen.
@@ -32925,6 +37379,18 @@ public func heftBuildPdf(pages: [HeftPdfPage])throws  -> Data  {
     return try  FfiConverterData.lift(try rustCallWithError(FfiConverterTypeCoreError_lift) {
     uniffi_impala_ffi_fn_func_heft_build_pdf(
         FfiConverterSequenceTypeHeftPdfPage.lower(pages),$0
+    )
+})
+}
+/**
+ * Ruhiges Cover je Heft: gleiche ID, gleiches Cover – auf jedem Gerät.
+ */
+public func heftCoverLook(id: String, title: String, cover: String) -> HeftCoverLook  {
+    return try!  FfiConverterTypeHeftCoverLook_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_heft_cover_look(
+        FfiConverterString.lower(id),
+        FfiConverterString.lower(title),
+        FfiConverterString.lower(cover),$0
     )
 })
 }
@@ -33316,6 +37782,15 @@ public func learningTimeWeekdayIndex(nowMs: Int64, zone: DeviceZone) -> UInt32  
 })
 }
 /**
+ * Spalten für „Als Vorlesungsübersicht“ ([`ImpalaCore::set_page_db`]).
+ */
+public func lectureColumns() -> [DbColumn]  {
+    return try!  FfiConverterSequenceTypeDbColumn.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_lecture_columns($0
+    )
+})
+}
+/**
  * Stand des lokalen Modells im Verzeichnis `model_dir`.
  */
 public func localEmbeddingModel(modelDir: String) -> LocalEmbeddingModel  {
@@ -33495,6 +37970,16 @@ public func mergeTexts(base: String, mine: String, theirs: String) -> String?  {
 public func overviewSubject() -> String  {
     return try!  FfiConverterString.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_overview_subject($0
+    )
+})
+}
+/**
+ * Liest Kopplungs-Link, rohes JSON oder nur die Base64-Daten; `None`, wenn URL oder Schlüssel fehlen.
+ */
+public func parseSyncPairing(scanned: String) -> SyncPairing?  {
+    return try!  FfiConverterOptionTypeSyncPairing.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_parse_sync_pairing(
+        FfiConverterString.lower(scanned),$0
     )
 })
 }
@@ -33680,6 +38165,40 @@ public func slashCommands(query: String) -> [SlashCommand]  {
 })
 }
 /**
+ * Hügel und Beschriftungen der Landschaft, je Tag einer.
+ */
+public func studyLandscape(days: [StudyDayInfo]) -> [StudyLandDay]  {
+    return try!  FfiConverterSequenceTypeStudyLandDay.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_study_landscape(
+        FfiConverterSequenceTypeStudyDayInfo.lower(days),$0
+    )
+})
+}
+/**
+ * Auswertung der Tage `from..=to` (Stellen in `days`); `streak`: Lerntage in Folge.
+ */
+public func studySummary(days: [StudyDayInfo], from: UInt32, to: UInt32, streak: UInt32) -> StudySummary  {
+    return try!  FfiConverterTypeStudySummary_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_study_summary(
+        FfiConverterSequenceTypeStudyDayInfo.lower(days),
+        FfiConverterUInt32.lower(from),
+        FfiConverterUInt32.lower(to),
+        FfiConverterUInt32.lower(streak),$0
+    )
+})
+}
+/**
+ * Kopplungs-Link (auf die veröffentlichte PWA) für ein weiteres Gerät.
+ */
+public func syncPairingLink(url: String, key: String) -> String  {
+    return try!  FfiConverterString.lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_sync_pairing_link(
+        FfiConverterString.lower(url),
+        FfiConverterString.lower(key),$0
+    )
+})
+}
+/**
  * Wartezeit vor dem n-ten WebSocket-Neuaufbau (ab 1, mit Streuung).
  */
 public func syncReconnectDelayMs(attempt: UInt32) -> UInt64  {
@@ -33696,6 +38215,27 @@ public func syncRetryDelayMs(attempt: UInt32) -> UInt64  {
     return try!  FfiConverterUInt64.lift(try! rustCall() {
     uniffi_impala_ffi_fn_func_sync_retry_delay_ms(
         FfiConverterUInt32.lower(attempt),$0
+    )
+})
+}
+/**
+ * Hauptknopf der Sync-Einstellungen; `configured`: Server und Schlüssel sind eingetragen.
+ */
+public func syncUiButton(state: SyncUiState, configured: Bool) -> SyncUiButton  {
+    return try!  FfiConverterTypeSyncUiButton_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_sync_ui_button(
+        FfiConverterTypeSyncUiState_lower(state),
+        FfiConverterBool.lower(configured),$0
+    )
+})
+}
+/**
+ * Punkt, Zeile und Beschreibung zum Stand des Live-Syncs.
+ */
+public func syncUiView(phase: SyncUiPhase) -> SyncUiView  {
+    return try!  FfiConverterTypeSyncUiView_lift(try! rustCall() {
+    uniffi_impala_ffi_fn_func_sync_ui_view(
+        FfiConverterTypeSyncUiPhase_lower(phase),$0
     )
 })
 }
@@ -33750,6 +38290,12 @@ private let initializationResult: InitializationResult = {
     if bindings_contract_version != scaffolding_contract_version {
         return InitializationResult.contractVersionMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_ai_clean_base() != 56096) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_ai_provider_presets() != 13079) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_ai_source_state() != 56236) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -33757,6 +38303,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_blocks_to_markdown() != 45823) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_card_ai_prompt() != 1561) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_card_duplicate_count() != 52385) {
@@ -33783,6 +38332,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_card_strip_html() != 53707) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_card_txt_example() != 6845) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_chat_flows() != 25437) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -33793,6 +38345,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_cloze_recall() != 52584) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_code_spans() != 47631) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_compact_text() != 24780) {
@@ -33813,6 +38368,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_day_group() != 21754) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_db_cell() != 15784) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_db_tone() != 35269) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_deck_label() != 20186) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -33826,6 +38387,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_download_local_embedding_model() != 22098) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_drive_account_view() != 13434) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_drive_action_state() != 56501) {
@@ -33892,6 +38456,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_heft_build_pdf() != 18652) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_heft_cover_look() != 32826) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_heft_drag_object() != 38793) {
@@ -33996,6 +38563,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_learning_time_weekday_index() != 63472) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_lecture_columns() != 27937) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_local_embedding_model() != 46957) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -34050,6 +38620,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_overview_subject() != 28504) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_parse_sync_pairing() != 48315) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_pick_article_topic() != 28913) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -34101,10 +38674,25 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_func_slash_commands() != 12554) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_func_study_landscape() != 55256) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_study_summary() != 45097) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_sync_pairing_link() != 3670) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_func_sync_reconnect_delay_ms() != 27487) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_sync_retry_delay_ms() != 52390) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_sync_ui_button() != 9237) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_func_sync_ui_view() != 17217) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_func_tool_label() != 19411) {
@@ -34123,6 +38711,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_aiassistant_cancel() != 4076) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_aiassistant_card_from_page() != 50527) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_aiassistant_check_feynman() != 32154) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_aiassistant_complete() != 21233) {
@@ -34170,10 +38764,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_aiplatform_heft_page_image() != 54261) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_aiplatform_supported_tools() != 21444) {
-        return InitializationResult.apiChecksumMismatch
-    }
-    if (uniffi_impala_ffi_checksum_method_aiplatform_run_tool() != 46732) {
+    if (uniffi_impala_ffi_checksum_method_aiplatform_run_page() != 9456) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_changelistener_on_changed() != 29886) {
@@ -34344,6 +38935,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_cards_in_deck_tree() != 51692) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_cards_minutes() != 7881) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_cards_overview() != 2495) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -34369,6 +38963,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_conflicts() != 39670) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_copy_file() != 18522) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_cover_image_search() != 19556) {
@@ -34452,10 +39049,19 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_empty_page_trash() != 61975) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_empty_trash() != 13712) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_export_grades_markdown() != 18059) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_export_json() != 54264) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_export_markdown_zip() != 10639) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_favorite_pages() != 33369) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_file() != 41883) {
@@ -34480,6 +39086,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_graph_topics() != 22138) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_has_cards() != 46164) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_heft_add_background_page() != 12701) {
@@ -34653,6 +39262,12 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_home_articles() != 20833) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_home_recall() != 51950) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_home_sheets() != 27606) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_import_cards() != 13218) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -34698,10 +39313,16 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_load_info() != 7430) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_log_telemetry() != 44470) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_log_telemetry() != 14766) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_mark_home_article_read() != 55290) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_markdown_export_hefte() != 52075) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_media_info() != 39489) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_move_deck() != 43545) {
@@ -34738,6 +39359,9 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_page_path_label() != 56669) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_page_print_html() != 23695) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_page_props() != 52506) {
@@ -34794,7 +39418,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_restore_page() != 9933) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_method_impalacore_review_card() != 23804) {
+    if (uniffi_impala_ffi_checksum_method_impalacore_review_card() != 57174) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_review_preview() != 8984) {
@@ -34878,6 +39502,9 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_impalacore_stored_settings() != 5324) {
         return InitializationResult.apiChecksumMismatch
     }
+    if (uniffi_impala_ffi_checksum_method_impalacore_study_days() != 49552) {
+        return InitializationResult.apiChecksumMismatch
+    }
     if (uniffi_impala_ffi_checksum_method_impalacore_study_more() != 6393) {
         return InitializationResult.apiChecksumMismatch
     }
@@ -34885,6 +39512,12 @@ private let initializationResult: InitializationResult = {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_topic_map() != 60415) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_topic_suggestions() != 11437) {
+        return InitializationResult.apiChecksumMismatch
+    }
+    if (uniffi_impala_ffi_checksum_method_impalacore_trash() != 43127) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_method_impalacore_trash_card() != 5817) {
@@ -34992,7 +39625,7 @@ private let initializationResult: InitializationResult = {
     if (uniffi_impala_ffi_checksum_method_textembedder_embed() != 24667) {
         return InitializationResult.apiChecksumMismatch
     }
-    if (uniffi_impala_ffi_checksum_constructor_aiassistant_new() != 30951) {
+    if (uniffi_impala_ffi_checksum_constructor_aiassistant_new() != 26946) {
         return InitializationResult.apiChecksumMismatch
     }
     if (uniffi_impala_ffi_checksum_constructor_cloudsync_new() != 32306) {

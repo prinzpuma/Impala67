@@ -72,21 +72,21 @@ function quizEditorRow(q, i) {
 	const corr = type === "choice" ? (q.correct || [0]).join(", ") : "";
 	let fields = "";
 	if (type === "choice") {
-		fields = `<label>Frage<input data-qf="q" value="${esc(q.q || "")}" placeholder="Fragetext …"></label>` +
+		fields = `<label>Frage<textarea data-qf="q" rows="2" placeholder="Fragetext …">${esc(q.q || "")}</textarea></label>` +
 			`<label>Antworten (eine pro Zeile)<textarea data-qf="options" rows="3">${esc(opts)}</textarea></label>` +
 			`<label>Richtige Position(en), ab 0 (z. B. 0 oder 0, 2)<input data-qf="correct" value="${esc(corr)}"></label>`;
 	} else if (type === "number") {
-		fields = `<label>Frage<input data-qf="q" value="${esc(q.q || "")}" placeholder="Rechenaufgabe …"></label>` +
+		fields = `<label>Frage<textarea data-qf="q" rows="2" placeholder="Rechenaufgabe …">${esc(q.q || "")}</textarea></label>` +
 			`<div class="zs-dlg-grid three"><label>Ergebnis<input data-qf="answer" value="${esc(q.answer ?? "")}"></label>` +
 			`<label>Toleranz (abs.)<input data-qf="tol" value="${esc(q.tol ?? "")}" placeholder="optional"></label>` +
 			`<label>Einheit<input data-qf="unit" value="${esc(q.unit || "")}" placeholder="z. B. V, Ω"></label></div>`;
 	} else if (type === "cloze") {
 		fields = `<label>Lückentext (Lücken in {{Antwort|Alternative}})<textarea data-qf="text" rows="2">${esc(q.text || "")}</textarea></label>`;
 	} else {
-		fields = `<label>Frage<input data-qf="q" value="${esc(q.q || "")}" placeholder="Offene Verständnisfrage …"></label>` +
+		fields = `<label>Frage<textarea data-qf="q" rows="2" placeholder="Offene Verständnisfrage …">${esc(q.q || "")}</textarea></label>` +
 			`<label>Musterlösung (für KI-Bewertung)<textarea data-qf="solution" rows="2">${esc(q.solution || "")}</textarea></label>`;
 	}
-	return `<li class="zs-qe-item" data-qe="${i}" data-qtype="${esc(type)}">` +
+	return `<li class="zs-qe-item" data-qe="${i}" data-qtype="${esc(type)}"${type === "number" && q.tol_rel != null ? ` data-tolrel="${esc(q.tol_rel)}"` : ""}>` +
 		`<div class="zs-qe-head"><span class="zs-q-no">${i + 1}</span>` +
 		`<select data-qf="type"><option value="choice"${type === "choice" ? " selected" : ""}>Auswahl</option><option value="number"${type === "number" ? " selected" : ""}>Zahl</option><option value="cloze"${type === "cloze" ? " selected" : ""}>Lückentext</option><option value="text"${type === "text" ? " selected" : ""}>Freitext</option></select>` +
 		`<button type="button" class="icon-btn" data-qe-del="${i}" aria-label="Frage entfernen">${icon("trash")}</button></div>` +
@@ -122,6 +122,7 @@ function readQuizFromDom(ed) {
 		} else if (type === "number") {
 			const q = { type, q: val("q"), answer: val("answer"), unit: val("unit"), explain };
 			if (val("tol") !== "") q.tol = val("tol");
+			else if (li.dataset.tolrel) q.tol_rel = Number(li.dataset.tolrel);
 			out.push(q);
 		} else if (type === "cloze") {
 			out.push({ type, text: val("text"), explain });
@@ -132,9 +133,29 @@ function readQuizFromDom(ed) {
 	return out;
 }
 
+/** Ungespeicherte Änderungen im offenen Lektions-Editor? */
+export function lessonEditorDirty(root) {
+	const ed = root?.querySelector?.("[data-zseditor]");
+	return !!ed?._opened && Object.keys(lessonChanges(ed)).length > 0;
+}
+
+const readLesson = (ed) => ({
+	summary: ed.querySelector('[name="ed-summary"]')?.value.trim() ?? "",
+	body: ed.querySelector('[name="ed-body"]').value,
+	quiz: readQuizFromDom(ed),
+});
+
+// Nur was seit dem Öffnen geändert wurde: Unberührtes überschreibt weder neue Texte der KI noch setzt es das Quiz zurück.
+function lessonChanges(ed) {
+	const cur = readLesson(ed), old = ed._opened, patch = {};
+	for (const k of Object.keys(cur)) if (JSON.stringify(cur[k]) !== JSON.stringify(old[k])) patch[k] = cur[k];
+	return patch;
+}
+
 export function wireLessonEditor(root, tl, node, { onDone }) {
 	const ed = root.querySelector("[data-zseditor]");
 	if (!ed) return;
+	ed._opened = readLesson(ed);
 	const list = ed.querySelector(".zs-qe-list");
 	const bodyTa = ed.querySelector('[name="ed-body"]');
 	const preview = ed.querySelector(".zs-ed-preview");
@@ -162,19 +183,17 @@ export function wireLessonEditor(root, tl, node, { onDone }) {
 		if (act === "addq") {
 			const idx = list.children.length;
 			list.insertAdjacentHTML("beforeend", quizEditorRow({ type: "choice", q: "", options: ["Option A", "Option B"], correct: [0] }, idx));
-			list.lastElementChild?.querySelector("input")?.focus();
+			list.lastElementChild?.querySelector('[data-qf="q"]')?.focus();
 			return;
 		}
 		if (act === "save") {
-			const patch = {
-				id: node.id,
-				summary: ed.querySelector('[name="ed-summary"]')?.value.trim() ?? "",
-				body: bodyTa.value,
-				quiz: readQuizFromDom(ed),
-			};
-			const out = ZS_CORE.applyEdit(tl, { title: tl.title, nodes: [patch] });
+			const patch = lessonChanges(ed);
+			if (!Object.keys(patch).length) { onDone?.(false); return; }
+			const cur = ZS_STORE.getSync(tl.id);
+			if (!cur?.nodes?.some((n) => n.id === node.id)) { U.toast?.("Diese Lektion wurde inzwischen gelöscht.", "error"); return; }
+			const out = ZS_CORE.applyEdit(cur, { title: cur.title, nodes: [{ id: node.id, ...patch }] });
 			if (out.error) { U.toast?.(out.error.replace(/^edit_timeline: /, ""), "error"); return; }
-			await ZS_STORE.put(out.timeline);
+			if (!await ZS_STORE.put(out.timeline)) return;
 			U.toast?.("Lektion gespeichert.", "success");
 			onDone?.(true);
 		}

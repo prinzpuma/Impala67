@@ -51,15 +51,11 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Dialoge als Sheet ≤ 600 px | 🟡 Mitten-Dialoge | ⚪ System |
 | Umbenennen direkt in der Zeile | ✅ | 🟡 Alert |
 | „Aus Archiv holen“ im Seitenmenü | 🟡 nur Archiv-Ansicht | 🟡 nur Bibliothek |
-| Stapel / Tabs per Ziehen ordnen | ✅ | 🟡 Tabs ✅, Stapel ❌ |
-| Chat-Verlauf: Mehrfachauswahl | ✅ | ❌ |
 | Seitenleiste eingeklappt merken, Breite ziehen | ✅ | 🟡 nicht gemerkt, Systemteiler |
 | Menüs (Seite, Teilen, Mehr, Modell, Stapel, Anhang) mit Untermenüs statt Zusatzdialogen, Pfeiltasten | 🟡 Seite, Teilen, Mehr (Fach-Untermenü), Modell ✅; Stapel, Anhang prüfen | 🟡 Seite, Teilen, Mehr (Fach-Untermenü) ✅; Modell anders aufgebaut; Stapel, Anhang prüfen |
 | Dialoge einheitlich: Kopf mit Titel und Schließen, Aktionen unten; zerstörende Rückfragen mit Fokus auf „Abbrechen“ | prüfen | prüfen |
-| Papierkorb: Filter Alle/Seiten/Stapel/Karten | ❌ nur Seiten | prüfen |
 | Toasts mit Farbe und Aktion (Rückgängig) | 🟡 ohne Farbe/Aktion | ❌ Aktion, 🟡 nur im Editor |
 | Escape-Kaskade, Palette mit ↑ ↓ Enter, Strg/⌘+K | 🟡 | 🟡 |
-| Befehlspalette: Präfix „Archiv · “, Gruppe „Chats“ | prüfen | 🟡 Präfix fehlt |
 | Befehlspalette: Gruppe „Einstellungen“ springt direkt zur gefundenen Einstellung; „Helles/Dunkles Design“ legt den Modus fest (auch bei „System folgen“) | prüfen | prüfen |
 | Performance-Hinweis „Einschalten“ | ❌ | ❌ |
 | Heft-Vollbild blendet Seitenleiste und Tabs aus | 🟡 nur KI-Knopf | prüfen |
@@ -71,18 +67,19 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Seiten-Cover im Editor (anzeigen, ändern, eigenes Bild) | 🟡 Dialog mit eigenem Bild und Bildsuche, Cover über dem Titel fehlt | ✅ |
 | Seitenmenü: Vorlesungsübersicht | ❌ | prüfen |
 | Seitenmenü: „Karten aus Markierungen“ | ❌ | prüfen |
-| Teilen / PDF-Druck mit Markdown, Formeln, Bildern | 🟡 nur Klartext | prüfen |
-| Blöcke ziehen (⋮⋮), mit Maus über Grenzen markieren, Dateien droppen | ❌ | 🟡 |
+| Blöcke am Griff ziehen (⋮⋮) | 🟡 am Gerät prüfen | 🟡 am Gerät prüfen |
+| Dateien aus anderen Apps an die Stelle in der Notiz ziehen | ❌ | 🟡 am Gerät prüfen |
+| Mit der Maus über Blockgrenzen markieren | ❌ | 🟡 mehrere Blöcke nur per Antippen |
 | Blockfarbe (Bedienung), Farbe wiederholen ⇧⌘H | ❌ | 🟡 |
 | Markdown-Zeichen ausblenden, sobald Muster vollständig | 🟡 sichtbar | 🟡 abgeblendet |
 | Formel-Popover (Block und Inline) | 🟡 | 🟡 kein Popover |
-| Code: Syntax-Hervorhebung, Sprache ändern | ❌ | ❌ |
 | Spalten umbrechen bei schmaler Breite | 🟡 | 🟡 |
-| Video/Audio, PDF inline im Block; PDF-Text beim Hochladen | 🟡 PDF-Viewer vorhanden, Rest prüfen | ❌ |
+| Video und Audio im Block abspielen | 🟡 am Gerät prüfen | 🟡 am Gerät prüfen |
+| PDF inline im Block; PDF-Text beim Hochladen | 🟡 PDF öffnet in anderer App | 🟡 PDF öffnet in der Vorschau |
 | Heft-Block mit Vorschaubild | 🟡 | 🟡 |
 | Blockauswahl- und Toggle-Tasten | ❌ | ✅ |
 | PDF aus der Zwischenablage mit Zielwahl | ❌ | prüfen |
-| Markdown-ZIP mit Medien | ❌ | 🟡 nur `.md` |
+| Markdown-ZIP mit Medien und Heften | 🟡 am Gerät prüfen | 🟡 am Gerät prüfen |
 
 ## 3. Heft
 
@@ -91,18 +88,13 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Radierer wie GoodNotes: präzise schneidet nur die überfahrene Stelle aus dem Strich, ganze Bahn ohne Lücken, Ring in echter Größe | ✅ | 🟡 am Gerät prüfen |
 | Radierer-Menü: Präzise / Strich (ganze Striche), gemerkt | ✅ | 🟡 am Gerät prüfen |
 | Gehaltener Strich wird zur Form und lässt sich noch beim Halten ziehen; Form antippen: verschieben, an Punkten ziehen, drehen, duplizieren, löschen | 🟡 am Gerät prüfen | 🟡 am Gerät prüfen |
-| Entf/Rücktaste löscht Lasso-Auswahl | ✅ | 🟡 nur Leiste |
-| Optionsleiste verschiebbar (⠿) | ❌ | prüfen |
-| Seitenübersicht: Wischen wählt mehrere, Auto-Scroll, Export/Import aus Auswahl | 🟡 | ❌ |
-| PDF-Export aus dem Seitenkopf/Teilen-Menü | 🟡 Dialog da, Kopf-Menü Stub | ✅ |
-| ⋯-Menü im Heft: Favorit, Icon, Cover, Duplizieren, Verlauf | ❌ | 🟡 |
-| Mausrad/Trackpad blättert, Strg/⌘ zoomt | ❌ | ❌ |
-| Handballen-Rücknahme (350 ms), zweiter Finger bricht Strich ab | ❌ | prüfen |
-| Seitenhintergrund (PDF-Seite, Arbeitsblatt): liegt fest, nicht auswählbar; ältere Apps zeigen „bitte aktualisieren“ | 🟡 Scans als Hintergrund, kein PDF-Import ins Heft | ✅ |
-| Import-Dialog mit Ziel und Position; PDF-Text übernehmen | 🟡 | 🟡 |
-| Heft öffnet mit genau dem Ausschnitt und Zoom, mit dem man es verlassen hat | ❌ | ✅ |
-| „Heft-Seite als Bild an KI anhängen“ | prüfen | prüfen |
-| KI-Arbeitsblätter aus Vorlagen direkt als Heftseiten erzeugen (`create_worksheet`) | ❌ | ❌ |
+| Entf/Rücktaste löscht Lasso-Auswahl | ✅ | 🟡 am Gerät prüfen |
+| Optionsleiste verschiebbar (⠿) | 🟡 am Gerät prüfen | 🟡 am Gerät prüfen |
+| Seitenübersicht: Wischen wählt mehrere, Auto-Scroll, Export/Import aus Auswahl | 🟡 am Gerät prüfen | 🟡 am Gerät prüfen |
+| Mausrad/Trackpad blättert, Strg/⌘ zoomt | 🟡 am Gerät prüfen | 🟡 Blättern und Trackpad-Zoom vom System; Strg/⌘ + Rad fehlt |
+| Handballen-Rücknahme (350 ms), zweiter Finger bricht Strich ab | 🟡 am Gerät prüfen | 🟡 zweiter Finger und Handballen ja, Rücknahme der Ansicht (350 ms) nicht gefunden |
+| Import-Dialog mit Ziel und Position; PDF-Text übernehmen | 🟡 PDF-Text ab Android 15, sonst Texterkennung | 🟡 am Gerät prüfen |
+| Heft öffnet mit genau dem Ausschnitt und Zoom, mit dem man es verlassen hat | 🟡 am Gerät prüfen | ✅ |
 
 ## 4. KI-Chat & Karteikarten
 
@@ -114,9 +106,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Modellwahl: Favoriten ★, Denkaufwand Automatisch/Reduziert | prüfen | ❌ |
 | Speichern verlangt Vorderseite | 🟡 | 🟡 |
 | Lernansicht: Tastatur ␣/1–4 | ❌ | prüfen |
-| Startseite: zuletzt bearbeitete Seiten als Blätter in einer Mappe, Wendekarte „Weißt du's noch?“, füllt das Fenster | ❌ | ❌ |
-| Startseite: aufklappbare Lernzeit-Karte mit Tagesuhr (Stunden, Fächer) und 8-Wochen-Landschaft als Tagesauswahl | ❌ | ❌ |
-| Lernanalyse (Statistik-Tab, Startseite), Wochenziel-Prognose | ✅ | ❌ |
 | Beta-Lernfunktionen / Experimente (Hinweise, Quiz, Variation, Fehler-Detektor, Pre-Testing, Wissenslücken) | ❌ Platzhalter | ❌ teilweise |
 | Fächer: Liste in den Einstellungen, „+ Fach“-Chips | ❌ | 🟡 Zuordnung da |
 | Schulnoten | ❌ | ❌ (Kern-API vorhanden) |

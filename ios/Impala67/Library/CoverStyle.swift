@@ -18,47 +18,21 @@ enum HeftCover {
     }
 }
 
-/// Je Heft eigenes Cover wie `coverLook` in web/library.js (FNV-1a 32-Bit):
-/// gedämpfte Farbtöne, feine Muster (0…4) und optionales Gummiband. Gleiche ID = gleiches Cover.
+/// Je Heft eigenes Cover: Farbton, Muster (0…4) und Gummiband rechnet der Kern (wie `coverLook` der PWA).
+/// Gleiche ID = gleiches Cover.
 struct CoverLook {
     let top: Color
     let bottom: Color
     let pattern: Int
     let band: Bool
 
-    private static let hues: [String: Int] = [
-        "sunset": 18,
-        "ocean": 214,
-        "forest": 148,
-        "grape": 282,
-    ]
-
     init(_ p: PageSummary) {
-        let s = p.id.isEmpty ? p.title : p.id
-        var h: UInt32 = 2166136261
-        for c in s.utf16 {
-            h = (h ^ UInt32(c)) &* 16777619
-        }
-        let hue: Int
-        let sat: Int
-        let light: Int
-        if p.cover == "mono" {
-            hue = 220
-            sat = 6
-            light = 22 + Int((h &>> 10) % 8)
-        } else {
-            if let base = Self.hues[p.cover] {
-                hue = base + Int(h % 29) - 14
-            } else {
-                hue = Int((h &* 47) % 360)
-            }
-            sat = 20 + Int((h &>> 6) % 14)
-            light = 28 + Int((h &>> 10) % 10)
-        }
-        top = Shelf.hsl(Double(hue), Double(sat) / 100, Double(light + 5) / 100)
-        bottom = Shelf.hsl(Double(hue), Double(sat) / 100, Double(light - 6) / 100)
-        pattern = Int((h &>> 14) % 5)
-        band = (h &>> 21) % 3 == 0
+        let look = heftCoverLook(id: p.id, title: p.title, cover: p.cover)
+        let hue = Double(look.hue), saturation = Double(look.saturation) / 100, light = Double(look.lightness)
+        top = Shelf.hsl(hue, saturation, (light + 5) / 100)
+        bottom = Shelf.hsl(hue, saturation, (light - 6) / 100)
+        pattern = Int(look.pattern)
+        band = look.band
     }
 }
 

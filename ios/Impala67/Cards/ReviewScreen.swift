@@ -26,6 +26,7 @@ private struct ReviewBody: View {
     @Bindable var model: ReviewModel
     @Environment(ShellModel.self) private var shell
     @Environment(\.accessibilityReduceMotion) private var systemReduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     private var reduceMotion: Bool { systemReduceMotion || AppMotion.isReduced }
 
     var body: some View {
@@ -57,6 +58,21 @@ private struct ReviewBody: View {
         .sensoryFeedback(trigger: model.graded) { _, _ in
             model.lastGrade == 1 ? SensoryFeedback.warning : SensoryFeedback.impact(flexibility: .solid, intensity: 0.7)
         }
+        // funktion: lernen.hinweise
+        .overlay(alignment: .top) {
+            if let hint = model.hint {
+                Text(hint)
+                    .font(.system(size: TextSize.base))
+                    .foregroundStyle(Impala.text)
+                    .padding(.horizontal, Space.s4).padding(.vertical, 10)
+                    .impalaGlass()
+                    .padding(.horizontal, Space.s4).padding(.top, 52)
+                    .transition(.opacity)
+                    .allowsHitTesting(false)
+            }
+        }
+        .animation(.smooth(duration: 0.25), value: model.hint)
+        .onChange(of: scenePhase) { _, phase in if phase == .background { model.leaveApp() } }
         .alert("Das hat nicht geklappt", isPresented: Binding(get: { model.error != nil }, set: { if !$0 { model.error = nil } })) {
             Button("OK", role: .cancel) {}
         } message: { Text(model.error ?? "") }
@@ -127,7 +143,7 @@ private struct StudySheet: View {
                         }
                     }
                     if model.showBack, let v = model.verdict, v.cardId == card.id {
-                        FeynmanFeedback(verdict: v)
+                        FeynmanFeedback(verdict: v.result)
                     }
                 }
                 .padding(.horizontal, geo.size.width < 560 ? Space.s6 : 44)

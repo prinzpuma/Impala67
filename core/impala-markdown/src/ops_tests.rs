@@ -258,6 +258,14 @@ fn einruecken_nur_unter_einem_listenpunkt() {
 fn verschieben_duplizieren_loeschen() {
     assert_eq!(run(&mut page("a\n\nb"), EditCommand::Move { id: "a2".into(), delta: -1 }).0, "b\n\na");
     assert_eq!(run(&mut page("a\n\nb"), EditCommand::Move { id: "a2".into(), delta: 1 }).0, "a\n\nb");
+    let place = |id: &str, before: Option<&str>| {
+        run(&mut page("a\n\nb\n\nc"), EditCommand::Place { id: id.into(), before: before.map(str::to_owned) }).0
+    };
+    assert_eq!(place("a1", None), "b\n\nc\n\na");
+    assert_eq!(place("a1", Some("a3")), "b\n\na\n\nc");
+    assert_eq!(place("a3", Some("a1")), "c\n\na\n\nb");
+    assert_eq!(place("a2", Some("a3")), "a\n\nb\n\nc");
+    assert_eq!(place("a2", Some("fehlt")), "a\n\nb\n\nc");
     let mut p = page("> [!blue]\n> eins");
     let id = p[0].id.clone();
     run(&mut p, EditCommand::Duplicate { id });

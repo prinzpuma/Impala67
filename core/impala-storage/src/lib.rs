@@ -29,7 +29,7 @@ pub use memory::MemoryStorage;
 pub use ops::{Compacted, StorageExt};
 #[cfg(feature = "sqlite")]
 pub use sqlite::SqliteStorage;
-pub use storage::{Blob, CheckpointRecord, CheckpointSlot, PartKind, Storage, Write};
+pub use storage::{Blob, BlobInfo, CheckpointRecord, CheckpointSlot, PartKind, Storage, Write};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Error {

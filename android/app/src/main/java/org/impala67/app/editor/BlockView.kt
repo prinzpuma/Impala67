@@ -1,10 +1,8 @@
 package org.impala67.app.editor
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,24 +12,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.AnnotatedString
-import kotlinx.coroutines.delay
-import org.impala67.app.R
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -119,11 +105,13 @@ internal fun ReadBlock(block: MdBlock, ctx: ReadContext, number: Int?, first: Bo
             }
             is MdBlockKind.ListItem -> ListRow(block, k, ctx, editing, number)
             is MdBlockKind.Quote -> {
-                val bar = c.text
+                // `.blk-quote`: Akzent-Balken links, leicht getönte Fläche, rechts runde Ecken.
+                val bar = c.accent
                 TextBlock(
                     block, ctx, editing,
-                    Modifier.padding(start = 3.dp).drawBehind { drawRect(bar, size = Size(3.dp.toPx(), size.height)) }
-                        .padding(start = 14.dp, top = 2.dp, bottom = 2.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(topEnd = Radius.sm, bottomEnd = Radius.sm))
+                        .background(c.text.copy(alpha = 0.06f)).drawBehind { drawRect(bar, size = Size(3.dp.toPx(), size.height)) }
+                        .padding(start = 17.dp, top = 6.dp, end = 14.dp, bottom = 6.dp),
                 )
             }
             is MdBlockKind.Code -> CodeBlock(block, k, ctx, editing)
@@ -140,7 +128,7 @@ private fun TextBlock(block: MdBlock, ctx: ReadContext, editing: Boolean, modifi
     if (editing) {
         ctx.editSlot?.invoke(block, style, modifier)
     } else {
-        val styler = remember(c, ctx.onLink) { InlineStyler(c, keepMarkers = false, onLink = ctx.onLink) }
+        val styler = remember(c, ctx.onLink) { InlineStyler(c, keepMarkers = false, linkColor = ctx.linkColor(c), onLink = ctx.onLink) }
         val text = block.text()
         if (text.isEmpty()) {
             Text(placeholderFor(block).ifEmpty { " " }, modifier, style = style.copy(color = c.text2.copy(alpha = 0.45f)))
@@ -168,55 +156,11 @@ private fun ListRow(block: MdBlock, k: MdBlockKind.ListItem, ctx: ReadContext, e
             MdListStyle.Bullet -> Box(Modifier.width(24.dp).heightIn(min = lineBox), contentAlignment = Alignment.Center) {
                 Text("•", color = c.text, fontSize = 16.sp * ctx.scale)
             }
-            MdListStyle.Number -> Box(Modifier.width(28.dp * ctx.scale).heightIn(min = lineBox).padding(end = 2.dp), contentAlignment = Alignment.CenterEnd) {
-                Text("${number ?: 1}.", color = c.text, fontSize = 15.sp * ctx.scale, textAlign = TextAlign.End)
+            MdListStyle.Number -> Box(Modifier.width(28.dp * ctx.scale).padding(top = 3.dp, end = 2.dp), contentAlignment = Alignment.TopEnd) {
+                Text("${number ?: 1}.", style = textStyleFor(block, c, ctx.base).copy(textAlign = TextAlign.End, fontFeatureSettings = "tnum"), softWrap = false)
             }
         }
         Box(Modifier.weight(1f)) { TextBlock(block, ctx, editing, Modifier.padding(vertical = 3.dp, horizontal = 2.dp)) }
-    }
-}
-
-@Composable
-private fun CodeBlock(block: MdBlock, k: MdBlockKind.Code, ctx: ReadContext, editing: Boolean) {
-    val c = Impala.colors
-    val diagram = diagramKind(k.language)
-    // Diagramme zeigen die Grafik; beim Bearbeiten Code mit Live-Vorschau darunter (350 ms wie die PWA).
-    if (diagram != null && !editing) {
-        RichBlock(diagram, k.text, Modifier.padding(vertical = 4.dp))
-        return
-    }
-    val shape = RoundedCornerShape(Radius.sm)
-    Column(
-        Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(shape).background(c.surfaceSubtle).border(1.dp, c.edgeSoft, shape)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-    ) {
-        if (!editing) {
-            // Kopier-Knopf am Codeblock (app.js:374–385): Haken für einen Moment, Toast „Code kopiert.“
-            val clipboard = LocalClipboardManager.current
-            val context = LocalContext.current
-            var copied by remember { mutableStateOf(false) }
-            LaunchedEffect(copied) { if (copied) { delay(1500); copied = false } }
-            Row(Modifier.fillMaxWidth().padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(k.language, Modifier.weight(1f), color = c.text2, fontSize = 12.sp)
-                Icon(
-                    painterResource(if (copied) R.drawable.ic_i_check else R.drawable.ic_i_copy),
-                    "Code kopieren",
-                    Modifier.size(22.dp).clip(RoundedCornerShape(Radius.xs)).clickable {
-                        clipboard.setText(AnnotatedString(k.text))
-                        copied = true
-                        Toast.makeText(context, "Code kopiert.", Toast.LENGTH_SHORT).show()
-                    }.padding(4.dp),
-                    tint = c.text2,
-                )
-            }
-        } else if (k.language.isNotEmpty()) Text(k.language, color = c.text2, fontSize = 12.sp, modifier = Modifier.padding(bottom = 4.dp))
-        if (editing) {
-            ctx.editSlot?.invoke(block, textStyleFor(block, c), Modifier.fillMaxWidth())
-            if (diagram != null) RichBlock(diagram, k.text, Modifier.padding(top = 8.dp), debounceMs = 350)
-        } else {
-            val text = k.text.ifEmpty { " " }
-            Text(text, Modifier.horizontalScroll(rememberScrollState()), style = textStyleFor(block, c, ctx.base), softWrap = false)
-        }
     }
 }
 

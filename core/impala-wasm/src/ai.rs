@@ -546,6 +546,19 @@ pub fn ai_ping_provider(http: JsValue, provider: JsValue, providers: JsValue, sy
     })
 }
 
+/// Voreingestellte KI-Quellen: `[{ id, name, base }]`.
+#[wasm_bindgen(js_name = aiProviderPresets)]
+pub fn ai_provider_presets() -> JsValue {
+    let presets = impala_ai::default_providers().into_iter();
+    to_js(&presets.map(|p| json!({ "id": p.id, "name": p.name, "base": p.base })).collect())
+}
+
+/// Eingegebene Server-Adresse ohne Endpunkt-Pfad und Schrägstrich am Ende.
+#[wasm_bindgen(js_name = aiCleanBase)]
+pub fn ai_clean_base(raw: &str) -> String {
+    impala_ai::server_base(raw)
+}
+
 /// Modell-Vorschläge der Einstellungen: `[{ value, label, provider }]`.
 #[wasm_bindgen(js_name = aiModelPresets)]
 pub fn ai_model_presets() -> JsValue {

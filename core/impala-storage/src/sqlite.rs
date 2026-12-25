@@ -14,7 +14,7 @@ use serde_json::Value;
 use crate::{Error, StorageCheck};
 use crate::event::{LogInfo, Object, Seq, id_key, is_own};
 use crate::memory::with_seq;
-use crate::storage::{Blob, CheckpointSlot, PartKind, Storage, Write};
+use crate::storage::{Blob, BlobInfo, CheckpointSlot, PartKind, Storage, Write};
 
 /// Migrationen in Reihenfolge; Index + 1 = Schema-Version danach. Nie ändern, nur anhängen.
 const MIGRATIONS: &[&str] = &[
@@ -471,6 +471,17 @@ impl Storage for SqliteStorage {
         let Some((bytes, meta)) = row else { return Ok(None) };
         let meta = meta.map(|m| serde_json::from_str::<Value>(&m)).transpose().map_err(json_err)?;
         Ok(Some(Blob { bytes, meta }))
+    }
+
+    fn blob_info(&self, key: &str) -> Result<Option<BlobInfo>, Error> {
+        let row: Option<(i64, Option<String>)> = self
+            .conn()
+            .prepare_cached("SELECT length(bytes), meta FROM blobs WHERE key = ?1")
+            .and_then(|mut s| s.query_row([key], |r| Ok((r.get(0)?, r.get(1)?))).optional())
+            .map_err(db)?;
+        let Some((size, meta)) = row else { return Ok(None) };
+        let meta = meta.map(|m| serde_json::from_str::<Value>(&m)).transpose().map_err(json_err)?;
+        Ok(Some(BlobInfo { size: size.max(0) as u64, meta }))
     }
 
     fn blob_keys(&self) -> Result<Vec<String>, Error> {

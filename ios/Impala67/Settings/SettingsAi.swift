@@ -346,11 +346,11 @@ private struct AiSourcesSection: View {
                     }
                     .settingsButton(.primary)
 
-                    ForEach(Array(AiSettings.presets.enumerated()), id: \.offset) { _, preset in
-                        Button(preset.label) {
-                            var p = preset.source
-                            if s.sources.contains(where: { $0.id == p.id }) { p.id += "-\(UUID().uuidString.prefix(4).lowercased())" }
-                            s.save(store.core, p)
+                    // Nur, was noch fehlt (settings-renderer.js `aiSourcesGroup`).
+                    ForEach(AiSettings.presets.filter { p in !s.sources.contains { $0.id == p.id } }) { preset in
+                        Button(preset.name) {
+                            s.save(store.core, preset)
+                            if preset.id == "local" { AiSettings.patch(store.core, ["aiProviderId": "local"]) }
                         }
                         .settingsButton(.secondary)
                     }
@@ -438,7 +438,7 @@ private struct SourceRow: View {
                     s.save(store.core, AiSource(
                         id: source.id,
                         name: name.trimmingCharacters(in: .whitespaces),
-                        base: cleanBase(base),
+                        base: aiCleanBase(raw: base),
                         key: key
                     ))
                     shell.chat.refreshModels(force: true)
@@ -480,7 +480,7 @@ private struct SourceRow: View {
         testing = true
         status = nil
         let core = store.core
-        let b = cleanBase(base)
+        let b = aiCleanBase(raw: base)
         let k = key.trimmingCharacters(in: .whitespacesAndNewlines)
         Task.detached {
             let r = core.aiPingProvider(base: b, key: k)
@@ -494,16 +494,6 @@ private struct SourceRow: View {
                 }
             }
         }
-    }
-
-    /// Wie `cleanBase` in settings.js: Oft wird der ganze Endpunkt-Pfad eingefügt; mit ihm schlug jede Anfrage fehl.
-    private func cleanBase(_ s: String) -> String {
-        var b = s.trimmingCharacters(in: .whitespacesAndNewlines)
-        while b.hasSuffix("/") { b.removeLast() }
-        return b.replacingOccurrences(
-            of: "/(chat/completions|completions|responses|models|embeddings)$", with: "",
-            options: [.regularExpression, .caseInsensitive]
-        )
     }
 }
 

@@ -181,7 +181,6 @@ final class DriveController {
             }
         } catch DriveFailure.SessionExpired {
             needsLogin = true
-            message = "Pausiert – zum Weitersichern neu anmelden"
         } catch DriveFailure.Stopped {
         } catch let DriveFailure.Failed(reason, _, offline) {
             message = offline ? "Offline · wartet" : reason

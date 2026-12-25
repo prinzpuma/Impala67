@@ -28,7 +28,7 @@ struct HeftToolSetting: Equatable {
     var pkTool: any PKTool {
         switch tool {
         case .pen: return PKInkingTool(.pen, color: UIColor(css: color), width: size)
-        case .marker: return PKInkingTool(.marker, color: UIColor(css: color), width: size * 3)
+        case .marker: return PKInkingTool(.marker, color: UIColor(css: color).withAlphaComponent(HeftInk.markerAlpha), width: size * 3)
         case .eraser: return PKEraserTool(.vector, width: eraserSize * 2)
         case .lasso, .laser, .text: return PKLassoTool()
         }
@@ -68,6 +68,10 @@ final class HeftTools {
     var expanded = false
     /// Leiste eingeklappt (`chromeMin` der PWA): nur aktuelles Werkzeug.
     var collapsed = false
+    /// Verschobene Optionsleiste, nur für diese Sitzung; `nil` = unter der Werkzeug-Pille.
+    var trayPos: HeftTrayPos?
+    /// Optionsleiste sichtbar: nur Stift, Marker und Radierer haben Optionen.
+    var showsTray: Bool { expanded && !collapsed && (tool == .pen || tool == .marker || tool == .eraser) }
     /// Werkzeug vor dem letzten Wechsel (Pencil: „Zum vorherigen Werkzeug“, Radierer umschalten).
     @ObservationIgnored private var previous: HeftTool = .pen
 
@@ -194,7 +198,7 @@ final class HeftTools {
 }
 
 /// Werkzeug-Pille der Heft-Ansicht (`heft-float`/`heft-pill` der PWA) in Liquid Glass, so hoch wie die
-/// Leisten daneben (48 pt). Darunter bei Bedarf die Optionen (`heft-tray`).
+/// Leisten daneben (48 pt). Die Optionen darunter (`heft-tray`) zeichnet `HeftTray`.
 struct HeftToolPill: View {
     let tools: HeftTools
     let link: HeftCanvasLink
@@ -218,8 +222,9 @@ struct HeftToolPill: View {
                 .frame(height: 48)
                 .impalaGlass(interactive: true)
             }
-            if !tools.collapsed && tools.expanded && tools.tool != .lasso && tools.tool != .laser && tools.tool != .text {
-                tray.transition(.move(edge: .top).combined(with: .opacity))
+            // Platz für die Optionsleiste (HeftTray), solange sie an ihrem Platz unter der Pille steht.
+            if tools.showsTray && tools.trayPos == nil {
+                Color.clear.frame(width: 1, height: 48).allowsHitTesting(false)
             }
         }
         .animation(.snappy, value: tools.expanded)
@@ -290,64 +295,10 @@ struct HeftToolPill: View {
     private var sep: some View {
         Rectangle().fill(Impala.edgeSoft).frame(width: 1, height: 22).padding(.horizontal, 2)
     }
-
-    // MARK: Optionen
-
-    @ViewBuilder private var tray: some View {
-        HStack(spacing: 2) {
-            if tools.tool == .eraser {
-                ForEach(HeftTools.eraserSizes, id: \.value) { z in
-                    ToolButton(active: tools.eraserSize == z.value, label: "Radierer: \(z.label)",
-                               action: { tools.setEraserSize(z.value) }) {
-                        Capsule().fill(Impala.text).frame(width: 18, height: max(2, (z.value / 5).rounded()))
-                    }
-                }
-                sep
-                ForEach(HeftTools.eraserModes, id: \.mode) { m in
-                    ToolButton(active: tools.eraserMode == m.mode, label: m.hint, action: { tools.setEraserMode(m.mode) }) {
-                        Text(m.label).font(.caption.weight(.semibold)).padding(.horizontal, 10)
-                    }
-                }
-            } else {
-                ForEach(HeftTools.sizes, id: \.value) { s in
-                    ToolButton(active: tools.size == s.value, label: "Strich: \(s.label)", action: { tools.setSize(s.value) }) {
-                        Circle().fill(Color(uiColor: UIColor(css: tools.color))).frame(width: dot(s.value), height: dot(s.value))
-                    }
-                }
-                sep
-                ForEach(HeftPalette.colors, id: \.css) { c in
-                    let on = tools.color == c.css
-                    Button { tools.setColor(c.css) } label: {
-                        Circle()
-                            .fill(Color(uiColor: UIColor(css: c.css)))
-                            .frame(width: 24, height: 24)
-                            .padding(3)
-                            .overlay(Circle().stroke(on ? Impala.accent : .clear, lineWidth: 2))
-                            .frame(width: 36, height: 40)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(c.name)
-                    .accessibilityAddTraits(on ? .isSelected : [])
-                }
-                sep
-                ToolButton(active: tools.onlyPen, label: tools.onlyPen ? "Nur Stift zeichnet" : "Finger dürfen zeichnen",
-                           action: { tools.toggleOnlyPen() }) {
-                    Icon(tools.onlyPen ? "pen-tool" : "hand", size: 17)
-                }
-            }
-        }
-        .padding(.horizontal, Space.s1)
-        .frame(height: 48)
-        .impalaGlass(interactive: true)
-    }
-
-    /// Punktgröße für eine Strichbreite (wie `dotPx` der PWA, gut sichtbar).
-    private func dot(_ size: CGFloat) -> CGFloat { min(18, 5 + size * 2) }
 }
 
 /// Knopf der Pille: 40 × 40, aktiv mit Akzent-Hintergrund wie `.heft-main.active`.
-private struct ToolButton<Label: View>: View {
+struct ToolButton<Label: View>: View {
     let active: Bool
     let label: String
     let action: () -> Void

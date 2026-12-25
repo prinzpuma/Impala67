@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -45,11 +46,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import org.impala67.app.R
 import org.impala67.app.core.ImpalaStore
-import org.impala67.app.home.HomeText
+import org.impala67.app.notes.formatDate
+import org.impala67.app.notes.pageIconRes
+import org.impala67.app.notes.pageIconTint
+import org.impala67.app.notes.pageTitle
+import org.impala67.app.ui.desk.AiButtonSpace
 import org.impala67.app.ui.theme.Impala
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
-import uniffi.impala_ffi.PageKind
 
 /**
  * Befehls-Menü der PWA (Strg+K, search.js) als Vollbild: Suchfeld oben, darunter Seiten mit
@@ -61,6 +65,7 @@ import uniffi.impala_ffi.PageKind
 fun SearchScreen(
     store: ImpalaStore,
     onOpenPage: (String) -> Unit,
+    onOpenChat: (String) -> Unit,
     onAction: (String) -> Unit,
     onClose: () -> Unit,
 ) {
@@ -77,6 +82,7 @@ fun SearchScreen(
 
     fun run(row: SearchRow) = when (row) {
         is SearchRow.Page -> onOpenPage(row.page.id)
+        is SearchRow.Chat -> onOpenChat(row.chat.id)
         is SearchRow.Action -> onAction(row.id)
     }
 
@@ -132,7 +138,7 @@ fun SearchScreen(
 
         val list = sections
         if (list != null) {
-            LazyColumn(Modifier.fillMaxSize(), state = listState) {
+            LazyColumn(Modifier.fillMaxSize(), state = listState, contentPadding = PaddingValues(bottom = AiButtonSpace)) {
                 if (list.isEmpty()) item { EmptyHint() }
                 list.forEach { section ->
                     item(key = "h-" + section.title) { SectionHead(section.title) }
@@ -141,6 +147,7 @@ fun SearchScreen(
                         Box(mark) {
                             when (row) {
                                 is SearchRow.Page -> PageRowItem(row, query) { run(row) }
+                                is SearchRow.Chat -> ChatRowItem(row, query) { run(row) }
                                 is SearchRow.Action -> ActionRowItem(row, query) { run(row) }
                             }
                         }
@@ -153,6 +160,7 @@ fun SearchScreen(
 
 private fun rowKey(row: SearchRow): String = when (row) {
     is SearchRow.Page -> "p-" + row.page.id
+    is SearchRow.Chat -> "c-" + row.chat.id
     is SearchRow.Action -> "a-" + row.id
 }
 
@@ -186,22 +194,18 @@ private fun PageRowItem(row: SearchRow.Page, query: String, onClick: () -> Unit)
     ListItem(
         supportingContent = if (row.snippet.isEmpty()) null else snippet(row.snippet, query),
         leadingContent = {
-            if (page.icon.isNotBlank()) Text(page.icon, fontSize = TextSize.md)
-            else Icon(
-                painterResource(if (page.kind == PageKind.HEFT) R.drawable.ic_i_notebook else R.drawable.ic_i_note),
-                null, Modifier.size(18.dp), tint = c.text2,
-            )
+            Icon(painterResource(pageIconRes(page)), null, Modifier.size(18.dp), tint = pageIconTint(page, c))
         },
         trailingContent = {
             Text(
-                (if (row.archived) "Archiv · " else "") + HomeText.whenText(page.updated),
+                (if (row.archived) "Archiv · " else "") + formatDate(page.updated),
                 fontSize = TextSize.xs2, color = c.text2,
             )
         },
         colors = ListItemDefaults.colors(containerColor = c.panel),
         modifier = Modifier.clickable(onClick = onClick),
     ) {
-        Text(highlight(page.title, query, c.tint3), fontSize = TextSize.base, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(highlight(pageTitle(page), query, c.tint3), fontSize = TextSize.base, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -211,6 +215,20 @@ private fun snippet(raw: String, query: String): @Composable () -> Unit = {
         highlight(raw, query, Impala.colors.tint3), fontSize = TextSize.sm, color = Impala.colors.text2,
         maxLines = 2, overflow = TextOverflow.Ellipsis,
     )
+}
+
+/** Chatzeile (Symbol, Titel, Datum); Treffer im Verlauf zählen auch, wenn der Titel nicht passt. */
+@Composable
+private fun ChatRowItem(row: SearchRow.Chat, query: String, onClick: () -> Unit) {
+    val c = Impala.colors
+    ListItem(
+        leadingContent = { Icon(painterResource(R.drawable.ic_i_sparkles), null, Modifier.size(18.dp), tint = c.text2) },
+        trailingContent = { Text(formatDate(row.chat.updated), fontSize = TextSize.xs2, color = c.text2) },
+        colors = ListItemDefaults.colors(containerColor = c.panel),
+        modifier = Modifier.clickable(onClick = onClick),
+    ) {
+        Text(highlight(row.chat.title.ifEmpty { "Chat" }, query, c.tint3), fontSize = TextSize.base, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
 }
 
 /** Aktionszeile (Symbol, Bezeichnung, „Aktion“). */

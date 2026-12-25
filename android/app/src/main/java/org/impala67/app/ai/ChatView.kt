@@ -52,6 +52,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.launch
@@ -248,7 +249,8 @@ private fun Composer(
                 AttachMenu(attachMenu, heftOpen, { attachMenu = false }, onFiles, onHeft)
             }
             Spacer(Modifier.size(Space.s1))
-            Box {
+            // Nimmt den freien Platz: Ein langer Modellname wird gekürzt, statt den Senden-Knopf zusammenzudrücken.
+            Box(Modifier.weight(1f)) {
                 Row(
                     Modifier.clip(CircleShape).clickable { modelMenu = true; ai.models.refresh() }
                         .padding(horizontal = Space.s2, vertical = Space.s1),
@@ -256,11 +258,10 @@ private fun Composer(
                     horizontalArrangement = Arrangement.spacedBy(Space.s1),
                 ) {
                     Icon(painterResource(R.drawable.ic_i_model), "Modell: ${choice?.label.orEmpty()}", Modifier.size(14.dp), tint = c.text2)
-                    Text(choice?.label.orEmpty(), color = c.text2, fontSize = TextSize.xs, fontWeight = FontWeight.Medium, maxLines = 1)
+                    Text(choice?.label.orEmpty(), color = c.text2, fontSize = TextSize.xs, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 ModelMenu(ai.models, modelMenu) { modelMenu = false }
             }
-            Spacer(Modifier.weight(1f))
             RoundButton(
                 if (listening) R.drawable.ic_i_stop else R.drawable.ic_i_mic,
                 if (listening) "Spracheingabe beenden" else "Spracheingabe starten (Alt+Leertaste)",

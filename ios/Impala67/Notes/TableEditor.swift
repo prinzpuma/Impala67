@@ -25,18 +25,7 @@ struct TableEditor: View {
     var body: some View {
         let g = grid
         VStack(alignment: .leading, spacing: Space.s1) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                Grid(alignment: .topLeading, horizontalSpacing: 0, verticalSpacing: 0) {
-                    ForEach(g.indices, id: \.self) { r in
-                        GridRow {
-                            ForEach(g[r].indices, id: \.self) { c in
-                                cell(g, r, c)
-                            }
-                        }
-                    }
-                }
-                .overlay(Rectangle().strokeBorder(Impala.edge))
-            }
+            TableGrid(rowCount: g.count, cols: cols) { r, c in cell(g, r, c) }
             HStack(spacing: Space.s1) {
                 Button("+ Zeile") { addRow(g, focusAt: 0) }
                 Button("+ Spalte") {
@@ -67,14 +56,9 @@ struct TableEditor: View {
                 onChange(next)
             }
         }), axis: .vertical)
-        .font(.system(size: TextSize.base, weight: r == 0 ? .semibold : .regular))
+        .font(Impala.readFont(size: 14, weight: r == 0 ? .semibold : .regular))
         .foregroundStyle(Impala.text)
         .focused($focus, equals: Cell(r: r, c: c))
-        .padding(.horizontal, 10).padding(.vertical, 6)
-        .frame(width: 150, alignment: .topLeading)
-        .frame(maxHeight: .infinity, alignment: .topLeading)
-        .background(r == 0 ? Impala.surface : Color.clear)
-        .border(Impala.edge, width: 0.5)
         .onKeyPress(.tab, phases: .down) { press in
             go(g, r, press.modifiers.contains(.shift) ? c - 1 : c + 1)
             return .handled

@@ -123,6 +123,23 @@ impl ImpalaCore {
     }
 }
 
+/// Aussehen eines Heft-Covers im Regal: HSL-Grundton (Grad, Prozent, Prozent), Muster 0…4, Gummiband.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, uniffi::Record)]
+pub struct HeftCoverLook {
+    pub hue: u32,
+    pub saturation: u32,
+    pub lightness: u32,
+    pub pattern: u32,
+    pub band: bool,
+}
+
+/// Ruhiges Cover je Heft: gleiche ID, gleiches Cover – auf jedem Gerät.
+#[uniffi::export]
+pub fn heft_cover_look(id: String, title: String, cover: String) -> HeftCoverLook {
+    let l = impala_model::library::cover_look(&id, &title, &cover);
+    HeftCoverLook { hue: l.hue, saturation: l.saturation, lightness: l.lightness, pattern: l.pattern, band: l.band }
+}
+
 #[cfg(test)]
 mod tests;
 

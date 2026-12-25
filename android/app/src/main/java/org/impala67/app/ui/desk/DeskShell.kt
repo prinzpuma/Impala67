@@ -136,7 +136,8 @@ fun DeskShell(
     var dragWidth by remember { mutableStateOf<Dp?>(null) }
     val tabsInSidebar by prefs.tabsInSidebar.collectAsStateWithLifecycle(false)
     val tabStyle by prefs.tabStyle.collectAsStateWithLifecycle(TabStyle.KOPF)
-    val ai: AiChatViewModel = viewModel { AiChatViewModel(store, prefs, app.semantic) }
+    val ai: AiChatViewModel = viewModel { AiChatViewModel(app, store, prefs, app.semantic) }
+    LaunchedEffect(ai) { nav.releaseChat = { id -> if (ai.chatId.value == id) ai.newChat(reveal = false) } }
     // Chat aus der Seitenleiste oder ein neuer Chat klappt das KI-Panel auf.
     val openRequest by ai.openRequests.collectAsStateWithLifecycle()
     LaunchedEffect(openRequest) { if (openRequest > 0) nav.aiPanelOpen = true }

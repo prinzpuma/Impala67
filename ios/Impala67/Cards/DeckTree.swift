@@ -2,11 +2,12 @@ import SwiftUI
 
 /// Stapelbaum der Seitenleiste (Pille „Karten“, `deckTreeHtml` der PWA, `DeskDecks.kt`): Unterstapel
 /// eingerückt und einklappbar, Zähler für heute offene Karten. Antippen lernt den
-/// Stapel, Halten öffnet das Stapelmenü (`deckMenuHtml`).
+/// Stapel, Halten öffnet das Stapelmenü (`deckMenuHtml`), Halten und Ziehen ordnet (`DeckDrop.swift`).
 struct DeckTree: View {
     @Environment(ImpalaStore.self) private var store
     @Environment(ShellModel.self) private var shell
     @Namespace private var highlight
+    @State private var drops = 0
 
     var body: some View {
         let cards = shell.cards
@@ -15,9 +16,13 @@ struct DeckTree: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 2) {
-                    Text("Stapel")
-                        .font(.system(size: TextSize.xs, weight: .semibold))
-                        .foregroundStyle(Impala.text2)
+                    Button { shell.openCards(.decks) } label: {
+                        Text("Alle Stapel")
+                            .font(.system(size: TextSize.xs, weight: .semibold))
+                            .foregroundStyle(Impala.text2)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                     Spacer(minLength: 0)
                     Button { cards.dialog = .new } label: {
                         Icon("plus", size: 14)
@@ -50,7 +55,7 @@ struct DeckTree: View {
                 .padding(.bottom, Space.s1)
                 // Keine eigene „Übersicht“-Zeile (die PWA hat keine): die Pille „Karten“ öffnet die Übersicht.
                 if entries.isEmpty {
-                    Text("Noch keine Stapel")
+                    Text("Noch keine Stapel. Mit + legst du einen an.")
                         .font(.system(size: TextSize.sm))
                         .foregroundStyle(Impala.text2)
                         .padding(.leading, Space.s2)
@@ -64,15 +69,26 @@ struct DeckTree: View {
                         onOpen: { shell.openCards(.review(deck: e.name)) },
                         onToggle: { withAnimation(.snappy(duration: 0.28)) { cards.toggle(e, store: store) } }
                     ) { DeckMenuItems(name: e.name, sidebar: true) }
+                        .onDrag { TreeDragItem.deck.provider(e.name) } preview: {
+                            TreeDragPreview(title: e.label) { Icon("layers", size: 14) }
+                        }
+                        .treeDrop(.deck, enabled: true, zones: true) { moved, zone in drop(moved, onto: e.name, zone) }
                 }
             }
             .animation(.snappy(duration: 0.28), value: entries.map(\.id))
             .animation(.smooth(duration: 0.3), value: activeDeck)
         }
         .scrollIndicators(.hidden)
+        // Freie Fläche und Kopf: oberste Ebene. Zeilen liegen davor und nehmen ihre Ablage selbst an.
+        .treeDrop(.deck, enabled: true, zones: false) { moved, _ in drop(moved, onto: nil, .into) }
+        .sensoryFeedback(.impact(weight: .medium), trigger: drops)
+    }
+
+    private func drop(_ moved: String, onto target: String?, _ zone: DropZone) {
+        let done = withAnimation(.snappy(duration: 0.3)) { shell.cards.drop(moved, onto: target, zone: zone, core: store.core) }
+        if done { drops += 1 }
     }
 }
-
 
 /// Stapelzeile (`.deck-tree-row`) wie die Seitenzeilen (`TreeRowLayout`), aktiv getönt.
 private struct DeckTreeRow<MenuContent: View>: View {
@@ -94,7 +110,7 @@ private struct DeckTreeRow<MenuContent: View>: View {
                 .foregroundStyle(active ? Impala.text : Impala.text2)
                 .lineLimit(1)
             Spacer(minLength: 0)
-            if entry.today > 0 { CountBadge(value: entry.today, color: Impala.accent) }
+            if entry.today > 0 { DeckCount(value: entry.today) }
         }
         .padding(.trailing, 4)
         .treeRowLayout(depth: Int(entry.depth))
@@ -113,21 +129,17 @@ private struct DeckTreeRow<MenuContent: View>: View {
     }
 }
 
-/// Zähler-Pille (`.deck-badge`): leichte Tönung, Zahl zählt weich (`numericText`).
-struct CountBadge: View {
+/// Zähler (`.deck-count`): heute offene Karten als schlichte Zahl, zählt weich (`numericText`).
+private struct DeckCount: View {
     let value: UInt64
-    let color: Color
 
     var body: some View {
         Text("\(value)")
-            .font(.system(size: 11, weight: .semibold))
+            .font(.system(size: TextSize.xs, weight: .semibold))
             .monospacedDigit()
             .contentTransition(.numericText(value: Double(value)))
-            .foregroundStyle(color)
-            .padding(.horizontal, 5)
-            .padding(.vertical, 1)
-            .frame(minWidth: 18)
-            .background(color.opacity(0.14), in: Capsule())
+            .foregroundStyle(Impala.accent)
+            .padding(.horizontal, 6)
             .animation(.snappy, value: value)
     }
 }
@@ -241,13 +253,7 @@ struct DeckDialogsModifier: ViewModifier {
             case .rename(let from):
                 let parent = Deck.parent(from)
                 let to = try core.renameDeck(from: from, to: parent.isEmpty ? name : parent + Deck.sep + name)
-                // Offene Ansicht folgt dem neuen Namen.
-                switch cards.view {
-                case .review(let d?, let practice) where d == from: cards.view = .review(deck: to, practice: practice)
-                case .stats(let d?) where d == from: cards.view = .stats(deck: to)
-                case .browse(let d?, _) where d == from: cards.view = .browse(deck: to)
-                default: break
-                }
+                cards.follow(from: from, to: to)
             case .trash: break
             }
         }

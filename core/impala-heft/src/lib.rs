@@ -21,6 +21,7 @@ pub mod pages;
 pub mod shape_edit;
 pub mod undo;
 pub mod worksheet;
+pub mod worksheet_page;
 
 pub use diff::{Shadow, diff_document, diff_pages};
 pub use doc::{

@@ -297,7 +297,7 @@ private struct HeftCard: View {
                 .lineLimit(2)
                 .padding(.top, Shelf.ledge + 10)
 
-            Text(ChatList.when(page.updated))
+            Text(ChatList.date(page.updated))
                 .font(.system(size: TextSize.xs).monospacedDigit())
                 .foregroundStyle(Impala.text2.opacity(0.7))
                 .lineLimit(1)

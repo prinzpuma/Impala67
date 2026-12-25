@@ -130,6 +130,7 @@ fun HeftPagesSheet(
             selected = selected,
             picking = picking,
             onTap = { id -> if (picking) toggle(id) else onJump(id) },
+            onSelect = { id, on -> selected = if (on) selected + id else selected - id },
             onAdd = { scope.launch { onJump(vm.addPage(null, vm.lastPaper())) } },
             onMove = vm::movePage,
             modifier = Modifier.weight(1f, fill = false),

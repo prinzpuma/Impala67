@@ -23,6 +23,9 @@ Stand: 28.11.2026.
 
 ## 3. Kern und Leistung
 
+- **Texterkennung ändert das Datum**: `HeftOp::Ocr` setzt in `core/impala-model/src/reduce.rs` das `updated` der Seite. Nur
+  geöffnete Hefte rutschen so in „Zuletzt bearbeitet“ nach oben. Beim Beheben beachten: `web/rag.js` erkennt am selben Feld,
+  ob eine Seite neu eingebettet werden muss.
 - **Codequalität** (Rest der Liste vom 10.12., Details: `git show 3100b7ed^:docs/ALTLASTEN.md`):
   `SettingsSheet.swift` und `NoteEditor.swift` je Abschnitt in eigene Dateien; `worksheet.rs` (`render_block_svg`,
   `parse_worksheet`) aufteilen; Spiegeltypen der FFI-Hülle abbauen; denselben Stapel zweimal duplizieren verschmilzt beide Kopien
@@ -30,8 +33,7 @@ Stand: 28.11.2026.
 
 - **In den Kern umziehen** (Analyse 08.12., doppelt in iPad und Android zuerst; erledigt: KI-Status, Seite duplizieren,
   Sync-Konflikt-Texte, relative Zeiten/Begrüßung, Slash-Katalog, Inline-Markdown der Apps, Dateinamen, Einstellungskatalog und typisierte Einstellungen):
-  Cloudflare-Kopplungslink, Feynman-Prüfung (Prompt, JSON, Note), Inline-Markdown der PWA, Statistik-Leitsatz, Übersichtskacheln Sync/Backup, Review-Telemetrie, Datenbank-Werte/Farben; danach Android-Graph/Lernauswertung/Lern-Hinweise, Tagesartikel-Prompt, Sync-Statustexte,
-  KI-Karten-Prompt.
+  Inline-Markdown der PWA, Übersichtskacheln Sync/Backup, danach Android-Graph/Lernauswertung, Tagesartikel-Prompt.
 
 - Bekko-Embedding mit tract Ende-zu-Ende prüfen; `ort`-Feature oder Plattform-Erkenner statt tract.
 

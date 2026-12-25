@@ -76,8 +76,20 @@ pub fn known_subjects() -> Vec<&'static str> {
     catalog().rules.iter().map(|r| r.name.as_str()).collect()
 }
 
-fn is_known(name: &str) -> bool {
+/// Echtes Fach (nicht „Übersicht“, „Sonstiges“ oder ein unbekannter Name)?
+pub fn is_known(name: &str) -> bool {
     catalog().rules.iter().any(|r| r.name == name)
+}
+
+/// Fachfarbe `--fach-1` … `--fach-8` in allen Versionen: die Studienfächer fest, alle übrigen reihum;
+/// 0 = ohne Fach.
+pub fn subject_color(name: &str) -> u8 {
+    const FIXED: [&str; 6] = ["Mathematik", "Physik", "Elektrotechnik", "Maschinenbau", "Informatik", "Chemie"];
+    if let Some(i) = FIXED.iter().position(|f| *f == name) {
+        return i as u8 + 1;
+    }
+    let mut others = catalog().rules.iter().map(|r| r.name.as_str()).filter(|n| !FIXED.contains(n));
+    others.position(|n| n == name).map_or(0, |i| ((i + 6) % 8) as u8 + 1)
 }
 
 /// Punkte je Fach, absteigend (bei Gleichstand Katalog-Reihenfolge).

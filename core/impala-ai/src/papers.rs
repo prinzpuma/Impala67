@@ -7,7 +7,7 @@ use impala_net::{HttpClient, Method, Request};
 use serde_json::{Value, json};
 
 use crate::js::encode_uri_component;
-use crate::quellen::{clip, fetch_json, query_of};
+use crate::quellen::{clip, fetch_json, plain, query_of};
 
 const LIMIT: usize = 5;
 const ABSTRACT_MAX: usize = 700;
@@ -46,9 +46,9 @@ fn paper(w: &Value) -> Value {
     if authors.len() > AUTHORS_MAX {
         names.push_str(" u. a.");
     }
-    let (abs, _) = clip(&abstract_text(&w["abstract_inverted_index"]), ABSTRACT_MAX);
+    let (abs, _) = clip(&plain(&abstract_text(&w["abstract_inverted_index"])), ABSTRACT_MAX);
     json!({
-        "title": w["title"].as_str().unwrap_or(""),
+        "title": plain(w["title"].as_str().unwrap_or("")),
         "year": w["publication_year"],
         "authors": names,
         "venue": w["primary_location"]["source"]["display_name"],
@@ -65,7 +65,7 @@ pub async fn run(http: &impl HttpClient, args: &Value) -> Value {
         Ok(q) => q,
         Err(e) => return e,
     };
-    let year_from = args.get("year_from").and_then(|y| y.as_u64().or_else(|| y.as_str()?.trim().parse().ok()));
+    let year_from = args.get("year_from").and_then(|y| y.as_f64().filter(|y| *y >= 1.0).map(|y| y as u64).or_else(|| y.as_str()?.trim().parse().ok()));
     let v = match fetch_json(http, &search_request(&query, year_from), "OpenAlex").await {
         Ok(v) => v,
         Err(e) => return e,

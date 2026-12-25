@@ -38,7 +38,6 @@ import org.impala67.app.R
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.core.Touches
 import org.impala67.app.editor.EditorViewModel
-import org.impala67.app.editor.LECTURE_SCHEMA
 import org.impala67.app.library.cachePdf
 import org.impala67.app.library.openPdfExternally
 import org.impala67.app.notes.CoverDialog
@@ -51,7 +50,6 @@ import org.impala67.app.notes.markdownFileName
 import org.impala67.app.notes.markdownText
 import org.impala67.app.notes.pageTitle
 import org.impala67.app.notes.printPage
-import org.impala67.app.notes.printableHtml
 import org.impala67.app.notes.writeText
 import org.impala67.app.ui.shell.PageRoute
 import org.impala67.app.ui.shell.ShellNav
@@ -61,11 +59,12 @@ import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
 import uniffi.impala_ffi.PageKind
 import uniffi.impala_ffi.PageSummary
+import uniffi.impala_ffi.lectureColumns
 
 /**
  * Knöpfe rechts in der Seitenzeile über dem Editor (`.page-chrome`, `topbarActionsHtml` in render.js):
- * Teilen-Menü, Favoriten-Stern und ⋯ (mit Untermenü „Fach“). Was es nativ noch nicht gibt, meldet
- * ein Hinweis; Menüpunkte, Reihenfolge und Gruppen wie in der PWA.
+ * Teilen-Menü, Favoriten-Stern und ⋯ (mit Untermenü „Fach“). Nur für Notizen: Hefte
+ * haben wie in der PWA keine Seitenzeile. Menüpunkte, Reihenfolge und Gruppen wie in der PWA.
  */
 @Composable
 fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boolean) {
@@ -86,7 +85,6 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
     var moving by remember { mutableStateOf<PageSummary?>(null) }
     var pendingMarkdown by remember { mutableStateOf<String?>(null) }
     var pendingPdf by remember { mutableStateOf<String?>(null) }
-    val later: (String) -> Unit = { nav.toast("$it folgt mit einem der nächsten Module.") }
     val saveMarkdown = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/markdown")) { uri ->
         val text = pendingMarkdown
         pendingMarkdown = null
@@ -107,15 +105,15 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
 
     fun exportPdf() {
         scope.launch {
-            val d = store.write { it.page(pageId) } ?: return@launch
-            if (d.summary.kind == PageKind.HEFT) return@launch later("PDF-Export für Hefte")
-            val heading = listOf(d.summary.icon, d.summary.title).filter { it.isNotBlank() }.joinToString(" ")
-            printPage(context, d.summary.title, printableHtml(heading, d.content))
+            editor.flushAndWait()
+            val page = store.write { it.page(pageId) }?.summary ?: return@launch
+            printPage(context, store, pageId, page.title.ifBlank { "Unbenannt" })
         }
     }
 
     fun exportMarkdown() {
         scope.launch {
+            editor.flushAndWait()
             val d = store.write { it.page(pageId) } ?: return@launch
             pendingMarkdown = markdownText(d.summary.title, d.content)
             saveMarkdown.launch(markdownFileName(d.summary.title))
@@ -179,7 +177,11 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
                 MenuEntry(R.drawable.ic_i_link, "Internen Link kopieren") { shareOpen = false; copyLink() }
             }
         }
-        SmallButton(R.drawable.ic_i_star, if (favorite) "Aus Favoriten entfernen" else "Zu Favoriten hinzufügen", active = favorite) { toggleFavorite() }
+        // Favorit: gefüllter Stern in Bernstein (`.fav-active` in page.css).
+        SmallButton(
+            if (favorite) R.drawable.ic_i_star_fill else R.drawable.ic_i_star,
+            if (favorite) "Aus Favoriten entfernen" else "Zu Favoriten hinzufügen", tint = if (favorite) c.warn else null,
+        ) { toggleFavorite() }
         Box {
             SmallButton(R.drawable.ic_i_dots, "Weitere Optionen") { menuOpen = true }
             // Gleiche Punkte und Gruppen wie `moreMenuHtml` + `pageMenuGroups` in render.js.
@@ -209,7 +211,7 @@ fun PageActions(store: ImpalaStore, nav: ShellNav, pageId: String, favorite: Boo
                     if (page != null) MenuEntry(R.drawable.ic_i_template, if (page.isTemplate) "Vorlage entfernen" else "Als Vorlage") { closeMenu(); toggleTemplate(page) }
                     if (page?.kind != PageKind.HEFT) MenuEntry(R.drawable.ic_i_grid, if (isDb == true) "Übersicht aufheben" else "Als Vorlesungsübersicht") {
                         closeMenu()
-                        scope.launch { store.write { it.setPageDb(pageId, if (isDb == true) null else LECTURE_SCHEMA) } }
+                        scope.launch { store.write { it.setPageDb(pageId, if (isDb == true) null else lectureColumns()) } }
                     }
                     HorizontalDivider(color = c.edgeSoft)
                     SubjectEntry(subject) { panel = PageMenuPanel.SUBJECT }

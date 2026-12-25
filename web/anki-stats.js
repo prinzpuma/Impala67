@@ -1,21 +1,17 @@
 "use strict";
 // anki-stats.js — Statistik-Tab der Karteikarten.
 // Reine Auswertung: Eingaben sind Kennzahlen aus dem Rust-Kern (STATE.learningStats),
-// Ausgabe ist Markup. Styles: css/anki.css („Statistik“).
+// samt fertiger Texte (`d.texts`, impala-model stats_text.rs), Ausgabe ist Markup. Styles: css/anki.css („Statistik“).
 import { U } from "./util.js";
-import { CORE } from "./rust-core.js";
-
-const MIN_N = 10; // darunter zeigen wir keine Trefferquote, nur einen Strich — zu wenig Daten
 
 const esc = (s) => U.esc(s);
-const pct = (x) => Math.round(x * 100) + " %";
-const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
 
 // Kennzahl-Karte und Abschnittstitel: auch Übersicht und Archiv (render-anki.js) nutzen diese Form.
 export function statHtml({ label, value, note = "", tag = "div", cls = "", valueCls = "", attrs = "" }) {
 	return "<" + tag + ' class="anki-stat ' + cls + '"' + (attrs ? " " + attrs : "") + "><small>" + label + '</small><b class="' + valueCls + '">' + value + "</b>" +
 		(note ? "<span>" + note + "</span>" : "") + "</" + tag + ">";
 }
+const sec = (h) => ankiSec(esc(h.title), esc(h.note));
 export function ankiSec(title, note = "") {
 	return '<div class="anki-sec"><h2>' + title + "</h2>" + (note ? '<p class="anki-note">' + note + "</p>" : "") + "</div>";
 }
@@ -32,33 +28,14 @@ const shortDate = (k) => {
 
 // ---------- Markup ----------
 
-function leadText(d) {
-	if (!d.reviewsAll) return "Noch keine Wiederholungen. Sobald du lernst, füllt sich diese Seite.";
-	const lastN = typeof d.last === "number" ? d.last : (d.last?.length || 0);
-	if (!lastN) return "In den letzten 30 Tagen hast du nichts wiederholt.";
-	let text = plural(lastN, "Wiederholung", "Wiederholungen") + " in den letzten 30 Tagen" + (d.rate !== null && d.rate !== undefined ? ", " + pct(d.rate) + " davon richtig" : "") + ".";
-	if (d.trend !== null && d.trend !== undefined && Math.abs(d.trend) >= 3) text += " Das sind " + Math.abs(d.trend) + " Punkte " + (d.trend > 0 ? "mehr" : "weniger") + " als in den 30 Tagen davor.";
-	return text;
-}
-
-function kpisHtml(d) {
-	const lastN = typeof d.last === "number" ? d.last : (d.last?.length || 0);
-	const trendNote = d.rate === null || d.rate === undefined ? "ab " + MIN_N + " Abfragen"
-		: d.trend === null || d.trend === undefined ? "vorher zu wenig Daten"
-			: d.trend === 0 ? "wie in den 30 Tagen davor"
-				: (d.trend > 0 ? "↑ " : "↓ ") + Math.abs(d.trend) + " Punkte ggü. davor";
-	return statHtml({ label: "Trefferquote", value: d.rate === null || d.rate === undefined ? "—" : pct(d.rate), note: trendNote }) +
-		statHtml({ label: "Wiederholungen", value: lastN, note: "Ø " + (d.avg || 0).toFixed(1) + " pro Tag" }) +
-		statHtml({ label: "Sicher", value: d.reif || 0, note: "von " + (d.gelernt || 0) + " gelernten, Abstand ab 3 Wochen" }) +
-		statHtml({ label: "Denkzeit", value: d.thinkMs ? (d.thinkMs / 1000).toFixed(1) + " s" : "—", note: "Median pro Karte" });
-}
+const kpisHtml = (d) => d.texts.tiles.map((k) => statHtml({ label: esc(k.label), value: esc(k.value), note: esc(k.note) })).join("");
 
 function bestandHtml(d) {
 	if (!d.n) return "";
 	const parts = [["neu", "Neu"], ["lernen", "Lernen"], ["wiederholen", "Wiederholen"], ["ausgesetzt", "Ausgesetzt"]];
 	const bar = parts.filter(([k]) => d.bestand?.[k]).map(([k, l]) => '<i class="st-' + k + '" style="flex:' + d.bestand[k] + '" title="' + l + ": " + d.bestand[k] + '"></i>').join("");
 	const legend = parts.map(([k, l]) => '<span><i class="st-' + k + '"></i>' + l + " <b>" + (d.bestand?.[k] || 0) + "</b></span>").join("");
-	return ankiSec("Alle " + d.n + " Karten") +
+	return sec(d.texts.stock) +
 		'<div class="anki-stack">' + bar + '</div><div class="anki-legend">' + legend + "</div>";
 }
 
@@ -69,95 +46,56 @@ function activityHtml(d) {
 		const key = s.date || s.k || "";
 		return '<div class="bar-wrap" title="' + shortDate(key) + ": " + s.n + '"><div class="bar" style="height:' + Math.round(s.n / max * 100) + '%"></div><div class="bar-label">' + Number(key.slice(8)) + "</div></div>";
 	}).join("");
-	const peakKey = d.peak?.date || d.peak?.k || "";
-	const note = d.peak?.n ? "Spitze: " + d.peak.n + " am " + shortDate(peakKey) : "";
-	return ankiSec("Letzte 30 Tage", note) + '<div class="bar-chart">' + bars + "</div>";
+	return sec(d.texts.activity) + '<div class="bar-chart">' + bars + "</div>";
 }
 
-function forecastHtml(d, now = new Date()) {
-	if (!d.forecast || !d.forecast.length) return "";
-	const t = now instanceof Date ? now : new Date(now);
+function forecastHtml(d) {
+	if (!d.forecast?.length) return "";
 	const max = Math.max(1, ...d.forecast.map((x) => x.n));
 	const bars = d.forecast.map((x, i) => {
-		let label = x.label;
-		if (!label) {
-			const offset = x.dayOffset ?? i;
-			if (offset === 0) {
-				label = "Heute";
-			} else {
-				const dayDate = new Date(t.getFullYear(), t.getMonth(), t.getDate() + offset);
-				label = dayDate.toLocaleDateString("de-DE", { weekday: "short" });
-			}
-		}
+		const label = d.texts.forecastDays[i];
 		return '<div class="bar-wrap" title="' + label + ": " + x.n + '"><div class="bar" style="height:' + Math.round(x.n / max * 100) + '%"></div><div class="bar-label"><b>' + x.n + "</b>" + label + "</div></div>";
 	}).join("");
-	return ankiSec("Nächste 7 Tage", "Heute zählt auch Überfälliges mit.") + '<div class="bar-chart forecast">' + bars + "</div>";
+	return sec(d.texts.forecast) + '<div class="bar-chart forecast">' + bars + "</div>";
 }
 
 function decksHtml(d) {
 	if (!d.decks || d.decks.length < 2) return "";
-	const rows = d.decks.map((r) => {
-		const reifPct = r.n ? Math.round(r.reif / r.n * 100) + " %" : "—";
-		const rateCell = r.rate === null || r.rate === undefined ? "—" : '<span class="anki-meter"><i style="width:' + Math.round(r.rate * 100) + '%"></i></span>' + pct(r.rate);
-		return "<tr><td>" + esc(r.name.split("::").join(" / ")) + "</td><td>" + r.n + "</td><td>" + r.due + "</td><td>" + reifPct + "</td><td>" + rateCell + "</td></tr>";
+	const rows = d.decks.map((r, i) => {
+		const t = d.texts.deckRows[i];
+		const meter = r.rate == null ? "" : '<span class="anki-meter"><i style="width:' + Math.round(r.rate * 100) + '%"></i></span>';
+		return "<tr><td>" + esc(t.name) + "</td><td>" + r.n + "</td><td>" + r.due + "</td><td>" + t.mature + "</td><td>" + meter + t.rate + "</td></tr>";
 	}).join("");
-	return ankiSec("Stapel", "Trefferquote der letzten 30 Tage, ab " + MIN_N + " Abfragen pro Stapel.") +
+	return sec(d.texts.decks) +
 		'<table class="lib-table anki-decks"><thead><tr><th>Stapel</th><th>Karten</th><th>Fällig</th><th>Sicher</th><th>Trefferquote</th></tr></thead><tbody>' + rows + "</tbody></table>";
 }
 
 function hardHtml(d) {
 	if (!d.hard || !d.hard.length) return "";
-	const rows = d.hard.map((c) => {
-		const rawFront = c.front || "";
-		const front = CORE.clozePlain(String(rawFront));
-		const cut = front.length > 110 ? front.slice(0, 109) + "…" : front;
-		const lapses = c.lapses ?? c.srs?.lapses ?? 0;
-		const stab = c.stability ?? c.srs?.stability ?? 0;
-		return '<div class="anki-row"><span><b>' + esc(cut || "Ohne Vorderseite") + "</b><small>" + esc((c.deck || "Standard").split("::").join(" / ")) + ", " +
-			lapses + "-mal vergessen, Abstand " + plural(Math.max(1, Math.round(stab)), "Tag", "Tage") + "</small></span>" +
+	const rows = d.hard.map((c, i) => {
+		const t = d.texts.hardCards[i];
+		return '<div class="anki-row"><span><b>' + esc(t.title) + "</b><small>" + esc(t.note) + "</small></span>" +
 			'<button class="btn-sm" data-ankiedit="' + esc(c.id) + '">Bearbeiten</button></div>';
 	}).join("");
-	return ankiSec("Am häufigsten vergessen", "Oft hilft es, die Frage einfacher zu stellen oder die Karte zu teilen.") + '<div class="anki-rows">' + rows + "</div>";
+	return sec(d.texts.hard) + '<div class="anki-rows">' + rows + "</div>";
 }
 
 function retentionHtml(d) {
-	if (!d.retention) return "";
-	const row = (label, bucket) => "<tr><td>" + label + "</td><td>" + (bucket?.n || 0) + "</td><td>" + (bucket?.rate === null || bucket?.rate === undefined ? "—" : Math.round(bucket.rate * 100) + " %") + "</td></tr>";
-	return ankiSec("Behalten nach Wiederholungsabstand", "Wie oft eine Karte richtig war, wenn sie nach etwa so vielen Tagen wieder auftauchte.") +
-		'<table class="lib-table retention-table"><thead><tr><th>Abstand</th><th>Wiederholungen</th><th>Richtig</th></tr></thead><tbody>' +
-		row("ca. 1 Tag", d.retention.day1) + row("ca. 3 Tage", d.retention.day3) + row("ca. 7 Tage", d.retention.day7) + row("ca. 14 Tage", d.retention.day14) +
-		"</tbody></table>";
+	const rows = d.texts.retentionRows.map((r) => "<tr><td>" + r.label + "</td><td>" + r.reviews + "</td><td>" + r.correct + "</td></tr>").join("");
+	return sec(d.texts.retention) +
+		'<table class="lib-table retention-table"><thead><tr><th>Abstand</th><th>Wiederholungen</th><th>Richtig</th></tr></thead><tbody>' + rows + "</tbody></table>";
 }
 
 // GitHub-artige Heatmap: 53 Wochen × 7 Tage, Farbstufe = Wiederholungen pro Tag
-function heatmapHtml(d, now = new Date()) {
-	const t = now instanceof Date ? now : new Date(now);
-	let cells = "";
-	if (Array.isArray(d.heatmap) && d.heatmap.length) {
-		for (const cell of d.heatmap) {
-			cells += '<div class="heat-cell l' + cell.level + '" title="' + cell.date + ": " + cell.n + ' Wiederholungen"></div>';
-		}
-	} else if (d.perDay) {
-		const end = new Date(t.getFullYear(), t.getMonth(), t.getDate());
-		const start = new Date(end);
-		start.setDate(start.getDate() - 364 - ((end.getDay() + 6) % 7));
-		for (let x = new Date(start); x <= end; x.setDate(x.getDate() + 1)) {
-			const k = U.dayKey(x);
-			const n = d.perDay[k] || 0;
-			const lvl = n === 0 ? 0 : n < 5 ? 1 : n < 15 ? 2 : n < 30 ? 3 : 4;
-			cells += '<div class="heat-cell l' + lvl + '" title="' + k + ": " + n + ' Wiederholungen"></div>';
-		}
-	}
-	const streakCurrent = d.streakCurrent ?? d.streak?.current ?? 0;
-	const streakLongest = d.streakLongest ?? d.streak?.longest ?? 0;
-	const note = plural(streakCurrent, "Tag", "Tage") + " in Folge, Rekord: " + plural(streakLongest, "Tag", "Tage") + ".";
-	return ankiSec("Das letzte Jahr", note) + '<div class="heatmap-wrap"><div class="heatmap">' + cells + "</div></div>";
+function heatmapHtml(d) {
+	const cells = d.heatmap.map((c) => '<div class="heat-cell l' + c.level + '" title="' + c.date + ": " + c.n + ' Wiederholungen"></div>').join("");
+	return sec(d.texts.year) + '<div class="heatmap-wrap"><div class="heatmap">' + cells + "</div></div>";
 }
 
 // Seite zusammensetzen. analyseHtml ist die bestehende Lern-Analyse (lernmuster.js) — Beobachtungen, keine Regeln.
-export function statsPageHtml(d, analyseHtml = "", now = new Date()) {
-	return '<p class="anki-lead">' + leadText(d) + "</p>" + heatmapHtml(d, now) +
+export function statsPageHtml(d, analyseHtml = "") {
+	return '<p class="anki-lead">' + esc(d.texts.lead) + "</p>" + heatmapHtml(d) +
 		'<div class="anki-kpis">' + kpisHtml(d) + "</div>" +
-		'<div class="anki-pair"><section>' + activityHtml(d) + "</section><section>" + forecastHtml(d, now) + "</section></div>" +
+		'<div class="anki-pair"><section>' + activityHtml(d) + "</section><section>" + forecastHtml(d) + "</section></div>" +
 		bestandHtml(d) + hardHtml(d) + decksHtml(d) + retentionHtml(d) + analyseHtml;
 }

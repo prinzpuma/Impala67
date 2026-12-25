@@ -349,6 +349,11 @@ pub enum EditCommand {
         id: String,
         delta: i32,
     },
+    /// In der eigenen Liste vor den Nachbarn `before` setzen, ohne ihn ans Ende (Ziehen am Griff).
+    Place {
+        id: String,
+        before: Option<String>,
+    },
     Duplicate {
         id: String,
     },
@@ -365,6 +370,7 @@ impl EditCommand {
             | EditCommand::MergeNext { id }
             | EditCommand::Indent { id, .. }
             | EditCommand::Move { id, .. }
+            | EditCommand::Place { id, .. }
             | EditCommand::Duplicate { id }
             | EditCommand::Delete { id } => id,
         }
@@ -454,6 +460,22 @@ pub fn apply(root: &mut Vec<Block>, cmd: &EditCommand, uid: NewId) -> Outcome {
                 return Outcome::NOTHING;
             }
             list.swap(place.index, target as usize);
+            Outcome::changed()
+        }
+        EditCommand::Place { before, .. } => {
+            let (list, from) = (list_at(root, &place.path), place.index);
+            let to = match before {
+                None => list.len(),
+                Some(id) => match list.iter().position(|b| b.id == *id) {
+                    Some(to) => to,
+                    None => return Outcome::NOTHING,
+                },
+            };
+            if to == from || to == from + 1 {
+                return Outcome::NOTHING;
+            }
+            let block = list.remove(from);
+            list.insert(if to > from { to - 1 } else { to }, block);
             Outcome::changed()
         }
         EditCommand::Duplicate { .. } => {

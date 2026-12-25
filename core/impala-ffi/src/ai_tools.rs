@@ -1,7 +1,7 @@
 //! KI-Werkzeuge der nativen Apps. `inspect` und `change` (samt Rückgängig) führt das Kern-Crate
 //! `impala-tools` aus – dieselbe Implementierung wie in der PWA, angebunden an die Sitzung
-//! (`impala_tools::Host` für `impala_app::Session`); hier nur, was nur die Plattform kann (`calculate`, Heftseite als Bild,
-//! Rückfragen, Bedeutungssuche) über [`AiPlatform`].
+//! (`impala_tools::Host` für `impala_app::Session`); gerechnet (`calculate`) wird in `impala_ai::rechnen`. Hier nur, was die
+//! Plattform braucht (Heftseite als Bild, Rückfragen, Arbeitsblätter, Bedeutungssuche) über [`AiPlatform`].
 
 use std::cell::RefCell;
 use std::sync::Arc;
@@ -16,6 +16,7 @@ use crate::rag::SemanticSearch;
 use crate::{CoreError, ImpalaCore, Shared, guard, invalid, not_found};
 
 mod api;
+mod arbeitsblatt;
 
 fn wall_ms() -> i64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64)
@@ -114,13 +115,9 @@ impl Env<'_> {
                 // `change` schreibt: Sperre mit Änderungsmeldung, damit die Oberfläche sofort nachzieht.
                 impala_tools::run(&mut guard(self.core).session, &ctx, name, a).unwrap_or((Value::Null, None))
             }
-            other => {
-                let text = self.platform.and_then(|p| p.run_tool(other.to_owned(), a.to_string()));
-                match text {
-                    Some(t) => (serde_json::from_str(&t).unwrap_or_else(|_| json!({ "result": t })), None),
-                    None => (error_value(&format!("Werkzeug nicht verfügbar: {other}")), None),
-                }
-            }
+            "calculate" => (impala_ai::rechnen::calculate(a), None),
+            "create_worksheet" => self.create_worksheet(a).unwrap_or_else(|e| (error_value(&e), None)),
+            other => (error_value(&format!("Werkzeug nicht verfügbar: {other}")), None),
         }
     }
 

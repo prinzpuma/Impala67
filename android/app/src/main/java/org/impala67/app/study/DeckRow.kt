@@ -91,7 +91,7 @@ fun DeckRow(e: DeckEntry, onOpen: () -> Unit, onStudy: () -> Unit, onToggle: () 
                 )
             }
         } else {
-            Box(Modifier.width(if (sub) 48.dp else Space.s3))
+            Box(Modifier.width(48.dp))
         }
         Column(Modifier.weight(1f).padding(end = Space.s2)) {
             Text(

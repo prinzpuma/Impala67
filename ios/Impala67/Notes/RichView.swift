@@ -108,12 +108,22 @@ private let katexCSS = #"<link rel="stylesheet" href="https://cdn.jsdelivr.net/n
 private let katexJS = #"<script src="https://cdn.jsdelivr.net/npm/katex@0.19.0/dist/katex.min.js" integrity="sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY1F19xl20WlfTYgguB4VcNdxYk" crossorigin="anonymous"></script>"#
 private let mermaidJS = #"<script src="https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js" integrity="sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2" crossorigin="anonymous"></script>"#
 
+/// Kopfzeilen, die KaTeX bzw. Mermaid laden (auch für das PDF).
+let katexHead = katexCSS + katexJS
+let mermaidHead = mermaidJS
+
 private func cssColor(_ c: Color, dark: Bool) -> String {
     let ui = UIColor(c).resolvedColor(with: UITraitCollection(userInterfaceStyle: dark ? .dark : .light))
     var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
     ui.getRed(&r, green: &g, blue: &b, alpha: &a)
     return String(format: "rgba(%d,%d,%d,%.3f)", Int(r * 255), Int(g * 255), Int(b * 255), a)
 }
+
+/// Leseschrift als `@font-face`: Eine WebView sieht die mitgelieferten Schriften der App nicht.
+private let literataFace = ["Literata": "normal", "Literata-Italic": "italic"].compactMap { (file, style) -> String? in
+    guard let url = Bundle.main.url(forResource: file, withExtension: "ttf"), let data = try? Data(contentsOf: url) else { return nil }
+    return "@font-face { font-family: Literata; font-style: \(style); font-weight: 400 900; src: url(data:font/ttf;base64,\(data.base64EncodedString())); }"
+}.joined(separator: "\n")
 
 /// JSON-Zeichenkette für das Skript; maskiert auch „</“, damit das Skript nicht vorzeitig endet.
 private func jsString(_ s: String) -> String {
@@ -138,7 +148,7 @@ private func richHTML(_ kind: RichKind, _ source: String, dark: Bool) -> String 
     var head = "", outCSS = "", render = ""
     switch kind {
     case .math:
-        head = katexCSS + katexJS
+        head = katexHead
         outCSS = "#out { padding: 6px 0; text-align: center; overflow-x: auto; } .katex { font-size: 1.15em; }"
         render = """
         if (!window.katex) return fail("Formel braucht einmal Internet zum Laden.");
@@ -147,12 +157,13 @@ private func richHTML(_ kind: RichKind, _ source: String, dark: Bool) -> String 
         catch (e) { fail("Formel-Fehler: " + e.message); }
         """
     case .inline(let size, let weight, let lineHeight):
-        head = katexCSS + katexJS
+        head = katexHead
         let colors = ["gray", "red", "orange", "yellow", "green", "blue", "purple", "pink"].map { n in
             ".c-\(n){color:\(cssColor(noteColor(n), dark: dark))}.bg-\(n){background:\(cssColor(noteColor(n).opacity(0.28), dark: dark))}"
         }.joined()
         outCSS = """
-        #out { font: \(weight) \(size)px/\(lineHeight)px -apple-system, system-ui, sans-serif; text-align: left; }
+        \(literataFace)
+        #out { font: \(weight) \(size)px/\(lineHeight)px Literata, -apple-system, system-ui, sans-serif; text-align: left; }
         code { font-family: ui-monospace, monospace; font-size: 0.92em; color: \(cssColor(noteColor("red"), dark: dark)); }
         .a { color: \(cssColor(Impala.accent, dark: dark)); } .katex { font-size: 1.05em; } \(colors)
         """
@@ -164,7 +175,7 @@ private func richHTML(_ kind: RichKind, _ source: String, dark: Bool) -> String 
         done();
         """
     case .mermaid:
-        head = mermaidJS
+        head = mermaidHead
         render = """
         if (!SRC.trim()) return fail("Leeres Diagramm");
         if (!window.mermaid) return fail("Diagramm braucht einmal Internet zum Laden.");

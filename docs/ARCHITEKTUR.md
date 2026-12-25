@@ -131,6 +131,7 @@ Jedes Modul exportiert ein großes Objekt (`export const HEFT = (() => { … ret
 | `rag.js`, `rag-ranking.js`, `rag-worker.js`, `embedding.js`, `embedding-worker.js` | Semantische Suche |
 | `srs.js` | Hülle um FSRS im Rust-Kern |
 | `extras.js` | Lückentext, CSV/Anki-Import/Export, Seiten-PDF, Multi-Tab |
+| `page-print.js` | Notiz drucken / als PDF: Druckfenster mit dem Dokument aus dem Kern (`impala_markdown::print`, gleich in Android und iPad) |
 | `lernzeit.js`, `telemetrie.js`, `lernmuster.js`, `fach.js` | Lernzeit, Statistik, Fächer-Erkennung |
 | `schulnoten.js`, `voice.js` | Noten, Sprache |
 | `experimente.js` | experimentelle Lernmodi (standardmäßig aus) |

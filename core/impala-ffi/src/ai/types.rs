@@ -136,9 +136,8 @@ pub trait AiPlatform: Send + Sync {
     fn ask(&self, question: String, options: Vec<String>) -> Option<String>;
     /// Heftseite als Bild (Data-URL, z. B. PNG) für `view_heft_page`; `None` = nicht möglich.
     fn heft_page_image(&self, page_id: String, page_index: u32) -> Option<String>;
-    /// Namen weiterer Werkzeuge, die [`AiPlatform::run_tool`] ausführt (`calculate`).
-    fn supported_tools(&self) -> Vec<String>;
-    /// Führt eines davon aus: Argumente und Ergebnis als JSON-Text (das Ergebnis geht ans Modell;
-    /// Fehler als `{"error": "…"}`). `None` = unbekannt.
-    fn run_tool(&self, name: String, args_json: String) -> Option<String>;
+    /// Lädt `html` in eine unsichtbare WebView und liefert den Text, den die Seite meldet:
+    /// `Impala.fertig(text)` (Android) bzw. `webkit.messageHandlers.fertig` (iPad). Zeichnet so die
+    /// Seiten von Arbeitsblättern (`create_worksheet`). `None`: keine Antwort in angemessener Zeit.
+    fn run_page(&self, html: String) -> Option<String>;
 }

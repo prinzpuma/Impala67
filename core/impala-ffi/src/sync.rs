@@ -24,6 +24,7 @@ use crate::changes::CoreHandle;
 use crate::{ImpalaCore, Shared};
 
 mod helpers;
+mod status_ui;
 mod types;
 mod worker;
 pub use types::*;

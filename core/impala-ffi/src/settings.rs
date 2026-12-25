@@ -91,6 +91,21 @@ pub struct StoredAiProvider {
     pub key: String,
 }
 
+/// Voreingestellte KI-Quellen zum Hinzufügen (ohne Schlüssel).
+#[uniffi::export]
+pub fn ai_provider_presets() -> Vec<StoredAiProvider> {
+    impala_ai::default_providers()
+        .into_iter()
+        .map(|p| StoredAiProvider { id: p.id, name: p.name, base: p.base, key: p.key })
+        .collect()
+}
+
+/// Eingegebene Server-Adresse einer KI-Quelle ohne Endpunkt-Pfad und Schrägstrich am Ende.
+#[uniffi::export]
+pub fn ai_clean_base(raw: String) -> String {
+    impala_ai::server_base(&raw)
+}
+
 /// Die synchronisierten Einstellungen. Geändert wird über `update_settings`.
 #[derive(Debug, Clone, PartialEq, Eq, uniffi::Record)]
 pub struct StoredSettings {

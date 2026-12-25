@@ -75,6 +75,8 @@ ios/
 - **MCP-Bridge (WLAN)** (`App/DevBridge.swift`): Adresse aus `node mcp/lan-setup.mjs` eintragen; Werkzeuge Diagnose,
   Trace, Seiten, Suche, UI-Aktionen, `impala_screenshot`, `impala_ui_tree`, `impala_tap`, `impala_type`. Kein `impala_eval`.
   Ablauf: `docs/IPAD-TESTAUFTRAG.md`.
+- **Bilder aller Ansichten** ohne Mac: Workflow „Ansichten“ (`ansichten.yml`) startet die App mit erfundenen Daten im
+  Simulator und bedient sie über die Bridge (`tools/ansichten/ios.mjs`).
 - **App-Icon**: `npm run ios:app-icon` rendert `web/icon.svg` (Chrome/Edge über puppeteer-core, notfalls `CHROME_BIN`)
   als 1024×1024-PNG nach `Assets.xcassets/AppIcon.appiconset`.
 

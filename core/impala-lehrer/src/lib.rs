@@ -7,6 +7,7 @@
 
 mod css;
 mod edit;
+mod import;
 mod layout;
 mod memory;
 mod model;
@@ -19,6 +20,7 @@ mod tests;
 
 pub use css::sanitize_css;
 pub use edit::{EditOut, apply_edit};
+pub use import::{ImportPlan, plan_import};
 pub use layout::{describe, list_entry, view, view_at};
 pub use model::{Brief, MemoryState, Node, Question, Timeline};
 pub use quiz::{CheckOut, Grade, PretestOut, RecordOut, apply_check, record_pretest, record_quiz, record_quiz_with_confidence};

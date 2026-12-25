@@ -11,8 +11,8 @@ struct GeneralSettingsSections: View {
     @State private var loaded = false
     /// Zuletzt gelesener bzw. gespeicherter Stand; gesendet wird nur, was davon abweicht.
     @State private var saved = (name: "", topics: "")
-    /// Fächernamen für die Themen-Vorschläge; einmal im Hintergrund gelesen, nicht bei jedem Neuzeichnen.
-    @State private var workspaceNames: [String] = []
+    /// Erkannte Fächer als Themen-Vorschläge (Kern `topicSuggestions`), im Hintergrund gelesen.
+    @State private var topicSuggestions: [String] = []
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -48,7 +48,7 @@ struct GeneralSettingsSections: View {
                         if !topicSuggestions.isEmpty {
                             ScrollView(.horizontal, showsIndicators: false) {
                                 HStack(spacing: 6) {
-                                    ForEach(topicSuggestions.prefix(6), id: \.self) { s in
+                                    ForEach(topicSuggestions, id: \.self) { s in
                                         Button {
                                             let trimmed = homeTopics.trimmingCharacters(in: .whitespaces)
                                             homeTopics = trimmed.isEmpty ? s : "\(trimmed), \(s)"
@@ -90,17 +90,21 @@ struct GeneralSettingsSections: View {
         // auf dem Hauptthread.
         .task {
             let core = store.core
-            let (s, ws) = await Task.detached(priority: .userInitiated) {
-                (HomeSettings.read(core), core.workspaces().map(\.name))
+            let s = await Task.detached(priority: .userInitiated) {
+                HomeSettings.read(core)
             }.value
             guard !Task.isCancelled else { return }
             homeName = s.name
             homeArticle = s.article
             homeTopics = s.topics
             relatedPages = s.relatedPages
-            workspaceNames = ws
             saved = (s.name, s.topics)
             loaded = true
+        }
+        .task(id: saved.topics) {
+            let (core, topics) = (store.core, saved.topics)
+            let next = await Task.detached(priority: .utility) { core.topicSuggestions(topics: topics) }.value
+            if !Task.isCancelled { topicSuggestions = next }
         }
         .onDisappear {
             saveHome()
@@ -118,10 +122,5 @@ struct GeneralSettingsSections: View {
         guard !patch.isEmpty else { return }
         AiSettings.patch(store.core, patch)
         saved = (name, topics)
-    }
-
-    private var topicSuggestions: [String] {
-        let own = Set(homeTopics.components(separatedBy: CharacterSet(charactersIn: ",;\n")).map { $0.trimmingCharacters(in: .whitespaces).lowercased() })
-        return workspaceNames.filter { !own.contains($0.lowercased()) && !$0.isEmpty }
     }
 }

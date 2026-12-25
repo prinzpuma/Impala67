@@ -477,7 +477,7 @@ private final class RunListener: AiListener, @unchecked Sendable {
 }
 
 /// Was nur die App kann (`AiPlatform`): Rückfragen beantworten lassen (blockiert den Lauf-Thread bis
-/// zur Antwort) und Heftseiten als Bild liefern. Zusatzwerkzeuge (`calculate`) gibt es nicht.
+/// zur Antwort), Heftseiten als Bild liefern und Arbeitsblätter zeichnen.
 private final class RunPlatform: AiPlatform, @unchecked Sendable {
     private let core: ImpalaCore
     private let lock = NSLock()
@@ -533,6 +533,5 @@ private final class RunPlatform: AiPlatform, @unchecked Sendable {
         return Thread.isMainThread ? render() : DispatchQueue.main.sync(execute: render)
     }
 
-    func supportedTools() -> [String] { [] }
-    func runTool(name: String, argsJson: String) -> String? { nil }
+    func runPage(html: String) -> String? { PageRunner.run(html) }
 }

@@ -33,6 +33,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -50,6 +53,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
@@ -71,11 +75,39 @@ private val TileShape = RoundedCornerShape(Radius.xs)
 /** Laufendes Ziehen einer Seite: Zeiger in Wurzelkoordinaten, Griffpunkt in der Kachel, Ziel-Index. */
 private data class PageDrag(val id: String, val from: Int, val pointer: Offset, val grab: Offset, val target: Int?)
 
+/** Laufendes Wischen im Auswahlmodus: wählen oder abwählen ([on]), Zeiger in Wurzelkoordinaten, schon überstrichene Seiten. */
+private class PageSweep(val on: Boolean, var pointer: Offset) {
+    val seen = HashSet<String>()
+}
+
+/** Seitlich begonnenes Wischen (heft-chrome.js `pageSelectGesture`); danach folgt es dem Finger in jede Richtung. */
+private fun Modifier.pageSweep(onStart: (Offset) -> Unit, onMove: (Offset) -> Unit, onEnd: () -> Unit): Modifier = pointerInput(Unit) {
+    awaitEachGesture {
+        val down = awaitFirstDown(requireUnconsumed = false)
+        val first = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
+        try {
+            onStart(down.position)
+            onMove(first.position)
+            while (true) {
+                // Vor dem Raster und den Kacheln, damit weder Scrollen noch Antippen dazwischenkommt.
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: break
+                change.consume()
+                if (!change.pressed) break
+                onMove(change.position)
+            }
+        } finally {
+            onEnd()
+        }
+    }
+}
+
 /**
  * Raster aller Seiten (heft-pages-ui.js `pagesGridHtml`): Miniaturen mit Nummer, die aktive Seite
  * umrandet. Am Griff ⠿ lässt sich eine Seite auf eine andere ziehen ([onMove], Ziel gestrichelt).
- * Im Auswahlmodus zeigt ein Haken die gewählten Seiten; am Ende „Neue Seite“.
+ * Im Auswahlmodus zeigt ein Haken die gewählten Seiten. Dort wählt seitliches Wischen alle überstrichenen Seiten
+ * wie die erste ([onSelect]); senkrecht scrollt weiter. Am Ende „Neue Seite“.
  */
+// funktion: heft.seitenuebersicht-auswahl
 @Composable
 fun HeftPagesGrid(
     vm: HeftViewModel,
@@ -84,6 +116,7 @@ fun HeftPagesGrid(
     selected: Set<String>,
     picking: Boolean,
     onTap: (String) -> Unit,
+    onSelect: (id: String, on: Boolean) -> Unit,
     onAdd: () -> Unit,
     onMove: (id: String, to: Int) -> Unit,
     modifier: Modifier = Modifier,
@@ -101,19 +134,29 @@ fun HeftPagesGrid(
     // Löschen oder Sync rechnete sie sonst mit der alten Reihenfolge und legte die Seite falsch ab.
     val order by rememberUpdatedState(pages)
     val move by rememberUpdatedState(onMove)
+    val marked by rememberUpdatedState(selected)
+    val select by rememberUpdatedState(onSelect)
+    var sweep by remember { mutableStateOf<PageSweep?>(null) }
     fun target(p: Offset): Int? {
         val visible = grid.layoutInfo.visibleItemsInfo.mapTo(HashSet()) { it.key }
         return order.indices.firstOrNull { i -> order[i] in visible && tiles[order[i]]?.contains(p) == true }
     }
+    fun sweepTo(p: Offset) {
+        val s = sweep ?: return
+        s.pointer = p
+        val id = target(p)?.let(order::getOrNull) ?: return
+        if (s.seen.add(id)) select(id, s.on)
+    }
     // Am Rand des Rasters mitscrollen (wie die Auswahlgeste der PWA: 28 px Rand, 18 px Schritt).
-    val dragging = drag != null
+    val dragging = drag != null || sweep != null
     LaunchedEffect(dragging) {
         while (dragging) {
-            val p = drag?.pointer ?: break
+            val p = drag?.pointer ?: sweep?.pointer ?: break
             val dy = when { p.y < area.top + edge -> -step; p.y > area.bottom - edge -> step; else -> 0f }
             if (dy != 0f) {
                 grid.scrollBy(dy)
                 drag = drag?.let { it.copy(target = target(it.pointer)) }
+                sweepTo(p)
             }
             delay(16)
         }
@@ -122,7 +165,20 @@ fun HeftPagesGrid(
     LazyVerticalGrid(
         columns = columns?.let { GridCells.Fixed(it) } ?: GridCells.Adaptive(minSize = 110.dp),
         state = grid,
-        modifier = modifier.onGloballyPositioned { area = it.boundsInRoot() },
+        modifier = modifier.onGloballyPositioned { area = it.boundsInRoot() }
+            .then(
+                if (!picking) Modifier
+                else Modifier.pageSweep(
+                    onStart = { o ->
+                        target(area.topLeft + o)?.let(order::getOrNull)?.let { id ->
+                            sweep = PageSweep(on = id !in marked, pointer = area.topLeft + o)
+                            sweepTo(area.topLeft + o)
+                        }
+                    },
+                    onMove = { sweepTo(area.topLeft + it) },
+                    onEnd = { sweep = null },
+                ),
+            ),
         // `.heft-pop-grid`: 16 / 22 / 30 px Innenabstand, 26 × 18 px Lücken (Nummer steht in der Lücke).
         contentPadding = PaddingValues(start = 22.dp, top = 16.dp, end = 22.dp, bottom = 30.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),

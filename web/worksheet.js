@@ -139,7 +139,8 @@ export async function createWorksheet(args = {}, {
 		const { HEFT } = await loadHeft();
 		if (HEFT?.openDoc?.(pageId)) await HEFT.saveNow();
 
-		const existingPages = (HEFT?.openDoc?.(pageId) || state.heftDoc(pageId))?.pages || [];
+		const before = state.heftDoc(pageId) || null;
+		const existingPages = (HEFT?.openDoc?.(pageId) || before)?.pages || [];
 		const blankStarter = existingPages.length === 1 && isBlankHeftPage(existingPages[0]) ? existingPages[0] : null;
 		let insertAt = existingPages.length;
 		const ops = [];
@@ -167,6 +168,8 @@ export async function createWorksheet(args = {}, {
 			ops.push({ t: "pg-", p: blankStarter.id });
 		}
 		await state.dispatch("heftOps", { pageId, ops });
+		// Mit dem Heftinhalt im Änderungs-Satz verweigert „Rückgängig“, sobald auf dem Blatt geschrieben wurde.
+		undo = { ...undo, heftDocs: [{ id: pageId, before: hasTargetHeft ? before : null, after: state.heftDoc(pageId) }] };
 		renderUi();
 
 		const out = {
@@ -179,7 +182,7 @@ export async function createWorksheet(args = {}, {
 			totalPoints: rendered.totalPoints,
 			open_page: targetTitle,
 		};
-		if (undo) Object.defineProperty(out, "_undo", { value: undo, enumerable: false });
+		Object.defineProperty(out, "_undo", { value: undo, enumerable: false });
 		return out;
 	} catch (err) {
 		if (undo && undoTool) {

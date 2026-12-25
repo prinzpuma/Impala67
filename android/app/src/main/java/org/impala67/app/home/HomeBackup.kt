@@ -62,7 +62,7 @@ fun BackupAlert(onSetup: () -> Unit, onToast: (String) -> Unit, modifier: Modifi
     if (!v.needsHint || snoozeUntil > System.currentTimeMillis()) return
     val stale = v.level == DriveBackupLevel.STALE
     Row(
-        modifier.padding(top = Space.s4).fillMaxWidth().clip(CircleShape).background(c.alertBg).padding(start = Space.s4, end = Space.s1),
+        modifier.fillMaxWidth().clip(CircleShape).background(c.alertBg).padding(start = Space.s4, end = Space.s1),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

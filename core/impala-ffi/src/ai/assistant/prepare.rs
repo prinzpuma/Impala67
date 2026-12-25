@@ -34,14 +34,12 @@ pub(super) fn user_message(req: &AiRunRequest, text: &str) -> Value {
     let mid = uuid::Uuid::new_v4().to_string();
     chat_message::user(&mid, text, req.image.as_deref(), file(&req.text_file), file(&req.pdf_file))
 }
-/// Werkzeuge, die dieser Lauf anbieten kann: Rückfragen und Heftbilder brauchen die Plattform.
+/// Werkzeuge, die dieser Lauf anbieten kann: Rückfragen, Heftbilder und Arbeitsblätter brauchen die Plattform.
 pub(super) fn tool_defs(platform: Option<&Arc<dyn AiPlatform>>) -> Vec<ToolDef> {
-    let extra = platform.map(|p| p.supported_tools()).unwrap_or_default();
     flat_tools()
         .iter()
         .filter(|t| match t.name.as_str() {
-            "ask_choice" | "view_heft_page" => platform.is_some(),
-            "calculate" => extra.contains(&t.name),
+            "ask_choice" | "view_heft_page" | "create_worksheet" => platform.is_some(),
             _ => true,
         })
         .cloned()

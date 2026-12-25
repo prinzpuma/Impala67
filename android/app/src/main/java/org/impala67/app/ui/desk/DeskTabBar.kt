@@ -194,13 +194,13 @@ internal fun ReorderableTabs(nav: ShellNav, horizontal: Boolean = true, chip: @C
     }
 }
 
-/** ☰ wie `#btnSidebarToggle` der PWA (das Icon-Set hat kein Menü-Symbol). */
+/** `#btnSidebarToggle` der PWA. */
 @Composable
 private fun SidebarToggle(onClick: () -> Unit) {
     Box(
-        Modifier.size(32.dp).clip(RoundedCornerShape(Radius.sm)).clickable(onClickLabel = "Linke Spalte ein-/ausklappen", onClick = onClick),
+        Modifier.size(32.dp).clip(RoundedCornerShape(Radius.sm)).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
-    ) { Text("☰", color = Impala.colors.text2, fontSize = TextSize.base) }
+    ) { Icon(painterResource(R.drawable.ic_i_sidebar), "Linke Spalte ein-/ausklappen", Modifier.size(16.dp), tint = Impala.colors.text2) }
 }
 
 @Composable
@@ -249,13 +249,13 @@ internal fun TabIcon(info: TabInfo, active: Boolean) {
 }
 
 @Composable
-internal fun SmallButton(icon: Int, label: String, enabled: Boolean = true, size: Int = 32, active: Boolean = false, danger: Boolean = false, onClick: () -> Unit) {
+internal fun SmallButton(icon: Int, label: String, enabled: Boolean = true, size: Int = 32, active: Boolean = false, danger: Boolean = false, tint: Color? = null, onClick: () -> Unit) {
     val c = Impala.colors
     Box(
         Modifier.size(size.dp).clip(RoundedCornerShape(Radius.sm)).clickable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        val tint = if (!enabled) c.text2.copy(alpha = 0.3f) else if (active) c.accent else if (danger) c.danger else c.text2
-        Icon(painterResource(icon), label, Modifier.size((size / 2).dp), tint = tint)
+        val shown = tint ?: if (!enabled) c.text2.copy(alpha = 0.3f) else if (active) c.accent else if (danger) c.danger else c.text2
+        Icon(painterResource(icon), label, Modifier.size((size / 2).dp), tint = shown)
     }
 }

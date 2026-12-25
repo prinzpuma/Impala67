@@ -44,7 +44,6 @@ import org.impala67.app.ai.AiChatViewModel
 import org.impala67.app.ai.ChatList
 import org.impala67.app.core.ImpalaStore
 import org.impala67.app.core.Touches
-import org.impala67.app.editor.LECTURE_SCHEMA
 import org.impala67.app.notes.MovePageDialog
 import org.impala67.app.notes.duplicatePage
 import org.impala67.app.study.reason
@@ -59,6 +58,7 @@ import org.impala67.app.ui.theme.Radius
 import org.impala67.app.ui.theme.Space
 import org.impala67.app.ui.theme.TextSize
 import uniffi.impala_ffi.PageSummary
+import uniffi.impala_ffi.lectureColumns
 
 /** Bereiche der Leiste oben links (`.topbar-tabs`: `#btnHome`, `#btnChatTab`, `#btnAnki`). */
 private val NAV_ITEMS = listOf(
@@ -116,11 +116,7 @@ fun DeskSidebar(store: ImpalaStore, nav: ShellNav, current: NavKey, ai: AiChatVi
         Box(Modifier.weight(1f)) {
             when (shownMode) {
                 SidebarMode.Files -> PageTree(store, nav, tabsInSidebar)
-                SidebarMode.Chats -> ChatList(ai, onOpenTab = { id ->
-                    // Ein Chat lebt nur an einer Stelle: das Panel gibt ihn an den Tab ab.
-                    if (ai.chatId.value == id) ai.newChat(reveal = false)
-                    nav.openNewTab(ChatRoute(id))
-                })
+                SidebarMode.Chats -> ChatList(ai, onOpenTab = nav::openChatTab)
                 SidebarMode.Cards -> DeskDecks(store, nav, current)
             }
         }
@@ -194,7 +190,7 @@ private fun PageTree(store: ImpalaStore, nav: ShellNav, tabsInSidebar: Boolean) 
         },
         favorite = { p -> scope.launch { store.write { it.setPageFavorite(p.id, !p.favorite) } } },
         template = { p -> scope.launch { store.write { it.setPageTemplate(p.id, !p.isTemplate) } } },
-        lectureDb = { p, on -> scope.launch { store.write { it.setPageDb(p.id, if (on) LECTURE_SCHEMA else null) } } },
+        lectureDb = { p, on -> scope.launch { store.write { it.setPageDb(p.id, if (on) lectureColumns() else null) } } },
         archive = { p -> nav.closeTab(p.id); scope.launch { store.write { it.archivePage(p.id) } } },
         trash = { p -> nav.closeTab(p.id); scope.launch { store.write { it.trashPage(p.id) } } },
         duplicate = { p -> scope.launch { duplicatePage(store, p.id)?.let { nav.open(PageRoute(it)) } } },

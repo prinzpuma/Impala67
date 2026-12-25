@@ -11,6 +11,29 @@ use serde_json::Value;
 
 pub const TXT_HEADER: &str = "# Impala67-Karteikarten v1";
 
+/// Beispiel des Textformats („TXT-Format anzeigen“).
+pub const TXT_EXAMPLE: &str = "# Impala67-Karteikarten v1
+
+@stapel Biologie::Zellbiologie
+@frage
+Welche Aufgabe haben Mitochondrien?
+@antwort
+Sie erzeugen den Großteil des ATP durch Zellatmung.
+---";
+
+/// Anweisung für eine andere KI, Karten im Textformat zu schreiben („KI-Anweisung kopieren“).
+pub fn ai_card_prompt() -> String {
+    format!(
+        "Erstelle eine UTF-8-Textdatei mit Karteikarten im Impala67-Format.
+Nutze für jede Themengruppe \"@stapel Eltern::Unterstapel\". Schreibe jede Karte als
+\"@frage\", danach die Frage, dann \"@antwort\" und danach die Antwort. Frage und
+Antwort dürfen mehrere Zeilen und Markdown enthalten. Trenne Karten mit \"---\".
+Gib ausschließlich den Inhalt der Textdatei aus.
+
+{TXT_EXAMPLE}"
+    )
+}
+
 fn deserialize_lenient_string<'de, D>(deserializer: D) -> Result<String, D::Error>
 where
     D: serde::Deserializer<'de>,

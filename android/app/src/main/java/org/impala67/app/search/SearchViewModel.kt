@@ -42,7 +42,7 @@ class SearchViewModel(private val store: ImpalaStore) : ViewModel() {
     /** `null` bis zum ersten Ergebnis; sonst die Abschnitte (leer: „Nichts gefunden“) samt ihrem Suchtext. */
     val found: StateFlow<SearchFound?> = combine(
         query.debounce { if (it.isBlank()) 0L else DEBOUNCE_MS },
-        // Nur Seiten und Karten, gesammelt: Ein Sync meldet Hunderte Änderungen, und jede suchte neu.
+        // Nur Seiten, Chats und Karten, gesammelt: Ein Sync meldet Hunderte Änderungen, und jede suchte neu.
         store.changes.filter { it.everything || RELEVANT(it) }.map { }.debounce(CHANGES_MS).onStart { emit(Unit) },
     ) { text, _ -> text }
         .mapLatest { text -> withContext(Dispatchers.IO) { SearchFound(text, load(text)) } }
@@ -58,10 +58,13 @@ class SearchViewModel(private val store: ImpalaStore) : ViewModel() {
         val pages = core.palettePages(ql, RECENT_LIMIT).map { hit ->
             SearchRow.Page(hit.summary, hit.archived, hit.snippet)
         }
+        // Ohne Suchtext die letzten drei, sonst Titel- und Inhaltstreffer (search.js).
+        val chats = core.paletteChats(ql, true, if (ql.isEmpty()) 3u else 5u).map(SearchRow::Chat)
         val actions = SearchText.filteredActions(due, ql)
 
         return buildList {
             if (pages.isNotEmpty()) add(SearchSection(if (ql.isEmpty()) RECENT else PAGES, pages))
+            if (chats.isNotEmpty()) add(SearchSection(SearchText.CHATS, chats))
             if (actions.isNotEmpty()) add(SearchSection(ACTIONS, actions))
         }
     }
@@ -69,7 +72,7 @@ class SearchViewModel(private val store: ImpalaStore) : ViewModel() {
     private companion object {
         const val DEBOUNCE_MS = 150L
         const val CHANGES_MS = 300L
-        val RELEVANT = Touches.any(Touches.pages, Touches.cards)
+        val RELEVANT = Touches.any(Touches.pages, Touches.cards, Touches.chats)
         const val RECENT_LIMIT = 6u
     }
 }

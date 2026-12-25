@@ -15,6 +15,7 @@ struct DriveSections: View {
 
     var body: some View {
         let _ = store.settingsRevision
+        let view = self.view
 
         // MARK: - Google Drive Status
         SettingsCardGroup(
@@ -22,9 +23,9 @@ struct DriveSections: View {
             footnote: "Drive nutzt den privaten App-Speicher. Anmelde-Tokens bleiben immer auf dem Gerät."
         ) {
             SettingsRow(
-                title: title,
-                description: detail,
-                leading: { StatusIndicator(tone: statusTone) },
+                title: view.title,
+                description: view.detail,
+                leading: { StatusIndicator(tone: tone(view)) },
                 trailing: {
                     HStack(spacing: Space.s2) {
                         Button {
@@ -178,29 +179,23 @@ struct DriveSections: View {
         if minutes != 0, minutes != drive.intervalMinutes { drive.intervalMinutes = minutes }
     }
 
-    private var title: String {
-        if drive.connected && !drive.needsLogin { return "Verbunden" }
-        return drive.needsLogin ? "Pausiert" : "Nicht verbunden"
-    }
-
-    private var detail: String {
-        let saved = Self.saved(drive.lastOk).map { "Zuletzt gesichert \($0)" }
-        if drive.connected && !drive.needsLogin {
-            return [drive.email.isEmpty ? "Google Drive" : drive.email, saved].compactMap { $0 }.joined(separator: " · ")
-        }
-        if drive.needsLogin { return [saved, "Zum Weitersichern neu anmelden"].compactMap { $0 }.joined(separator: " · ") }
-        return "Google öffnet erst nach deinem Klick ein Anmeldefenster"
+    /// Titel, Beschreibung und Punkt aus dem Kern (wie PWA und Android).
+    private var view: DriveAccountView {
+        driveAccountView(hasClient: drive.hasClient, connected: drive.connected, needsLogin: drive.needsLogin,
+                         email: drive.email, lastOk: Self.saved(drive.lastOk) ?? "")
     }
 
     private var buttonLabel: String {
-        if drive.needsLogin { return "Neu anmelden" }
-        return drive.connected ? "Jetzt synchronisieren" : "Mit Google verbinden"
+        driveActionState(hasClient: drive.hasClient, connected: drive.connected, needsLogin: drive.needsLogin).label
     }
 
-    private var statusTone: StatusTone {
+    private func tone(_ view: DriveAccountView) -> StatusTone {
         if drive.running { return .syncing }
-        if drive.needsLogin { return .warn }
-        return drive.connected ? .ok : .idle
+        switch view.tone {
+        case .ok: return .ok
+        case .warn: return .warn
+        case .idle: return .idle
+        }
     }
 
     private func action() {

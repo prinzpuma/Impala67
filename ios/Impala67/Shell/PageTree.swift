@@ -42,8 +42,8 @@ struct PageTree: View {
                             onAddChild: { create($0, parent: page.id, workspace: nil) }
                         )
                         // Halten öffnet das Menü, Halten und Ziehen hebt die Zeile an (System-Ziehen).
-                        .onDrag { TreeDragItem.provider(page.id) } preview: {
-                            TreeDragPreview(page: page)
+                        .onDrag { TreeDragItem.page.provider(page.id) } preview: {
+                            TreeDragPreview(title: PageStyle.title(page)) { PageIcon(page: page) }
                         }
                         .treeDrop(enabled: true, zones: true) { id, zone in
                             guard id != page.id else { return }
@@ -106,7 +106,7 @@ struct PageTree: View {
             if page.kind != .heft {
                 let isDb = rows.dbPages.contains(page.id)
                 MenuItem(isDb ? "Übersicht aufheben" : "Als Vorlesungsübersicht", icon: "grid") {
-                    attempt("setPageDb", { try store.core.setPageDb(id: page.id, schema: isDb ? nil : lectureSchema) })
+                    attempt("setPageDb", { try store.core.setPageDb(id: page.id, schema: isDb ? nil : lectureColumns()) })
                 }
             }
         }
@@ -191,7 +191,9 @@ private struct TreeHead<Trailing: View>: View {
     var body: some View {
         HStack(spacing: 2) {
             if let collapsed { Chevron(open: !collapsed, action: onToggle) }
-            Text(title)
+            // Favoriten-Kopf: Stern als Symbol (`ws-icon`), nicht als Zeichen aus dem Kern-Titel.
+            if title.hasPrefix("★ ") { Icon("star", size: 12).foregroundStyle(Impala.text2) }
+            Text(title.hasPrefix("★ ") ? String(title.dropFirst(2)) : title)
                 .font(.system(size: TextSize.xs, weight: .semibold))
                 .foregroundStyle(Impala.text2)
                 .lineLimit(1)

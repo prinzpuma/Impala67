@@ -133,7 +133,9 @@ fn lesen_und_karten_werkzeuge() {
     // Mehrdeutig/unbekannt → Fehlertexte für das Modell.
     let (r, _) = run(&mut e, "change", json!({ "operations": [{ "op": "deck.trash", "deck": "gibts-nicht" }] }));
     assert!(r["error"].as_str().unwrap().contains("Stapel nicht gefunden"), "{r}");
-    let (r, _) = run(&mut e, "calculate", json!({ "expression": "1+1" }));
+    let (r, _) = run(&mut e, "calculate", json!({ "expression": "a = 2; a + 1" }));
+    assert_eq!(r["result"], "3");
+    let (r, _) = run(&mut e, "gibts_nicht", json!({}));
     assert!(r["error"].as_str().unwrap().contains("nicht verfügbar"));
 }
 
@@ -206,4 +208,72 @@ fn list_pages_ordner_pfad_und_duplikat_schutz() {
         ]}),
     );
     assert_eq!(r["ok"], true, "{r}");
+}
+
+/// Plattform, deren WebView jede Seite „zeichnet“ (oder scheitert).
+struct Screen {
+    works: bool,
+    pages: std::sync::Mutex<Vec<String>>,
+}
+
+impl AiPlatform for Screen {
+    fn ask(&self, _: String, _: Vec<String>) -> Option<String> {
+        None
+    }
+    fn heft_page_image(&self, _: String, _: u32) -> Option<String> {
+        None
+    }
+    fn run_page(&self, html: String) -> Option<String> {
+        let mut pages = self.pages.lock().unwrap();
+        pages.push(html);
+        self.works.then(|| format!("data:image/webp;base64,AAA{}", pages.len()))
+    }
+}
+
+#[test]
+fn arbeitsblatt_als_neues_heft_anhaengen_und_zuruecknehmen() {
+    let core = ImpalaCore::open_in_memory().unwrap();
+    core.create_page("Physik".into(), String::new(), None, None).unwrap();
+    let screen = Arc::new(Screen { works: true, pages: Default::default() });
+    let platform: Arc<dyn AiPlatform> = screen.clone();
+    let (transcript, notify) = (RefCell::new(vec![]), |_: &Value| {});
+    let mut e = Env { platform: Some(&platform), ..env(&core.inner, &transcript, &notify) };
+    let blocks = json!([{ "type": "rechenbox", "prompt": "Berechne $U = R \\cdot I$.", "solution": "12 V" }]);
+
+    let args = json!({ "title": "Ohmsches Gesetz", "parent": "Physik", "blocks": blocks, "include_solutions": true });
+    let (dry, undo) = run(&mut e, "create_worksheet", json!({ "dry_run": true, "title": "Test", "blocks": blocks }));
+    assert!(dry["dryRun"] == true && undo.is_none() && screen.pages.lock().unwrap().is_empty(), "{dry}");
+
+    // Neues Heft: Die leere Startseite weicht, jede Seite trägt Bild und Text.
+    let (res, first) = run(&mut e, "create_worksheet", args.clone());
+    assert_eq!((&res["ok"], &res["pagesAdded"], &res["pageCount"]), (&json!(true), &json!(2), &json!(2)), "{res}");
+    let id = res["id"].as_str().unwrap().to_owned();
+    assert_eq!(core.page(id.clone()).unwrap().summary.title, "Ohmsches Gesetz");
+    let ids = core.heft_page_ids(id.clone());
+    let page = core.heft_page(id.clone(), ids[0].clone()).unwrap();
+    assert!(page.images.iter().any(|i| i.background), "{page:?}");
+    let doc = guard(&core.inner).model.state().hefte.get(&id).unwrap().clone();
+    assert!(doc.pages[0].ocr_text.contains("Berechne") && doc.pages[1].ocr_text.contains("12 V"));
+
+    // Anhängen über den Titel; Rückgängig stellt genau den Stand davor her.
+    let append = json!({ "title": "Mehr", "heft": "ohmsches gesetz", "blocks": blocks });
+    let (res, second) = run(&mut e, "create_worksheet", append);
+    assert_eq!((&res["id"], &res["pageCount"]), (&json!(id), &json!(3)), "{res}");
+    let first = first.unwrap().to_string();
+    assert!(core.undo_ai_changes(first.clone()).is_err(), "das Heft hat sich seitdem geändert");
+    core.undo_ai_changes(second.unwrap().to_string()).unwrap();
+    assert_eq!(core.heft_page_ids(id.clone()), ids);
+    core.undo_ai_changes(first).unwrap();
+    assert!(core.page(id).is_none());
+
+    // Fehler: unbekanntes Heft, kein Heft, Bild gescheitert (dann bleibt auch kein leeres Heft).
+    for (heft, part) in [("Fehlt", "nicht gefunden"), ("Physik", "nicht gefunden")] {
+        let (res, _) = run(&mut e, "create_worksheet", json!({ "title": "X", "heft": heft, "blocks": blocks }));
+        assert!(res["error"].as_str().unwrap().contains(part), "{res}");
+    }
+    let platform: Arc<dyn AiPlatform> = Arc::new(Screen { works: false, pages: Default::default() });
+    let mut e = Env { platform: Some(&platform), ..env(&core.inner, &transcript, &notify) };
+    let (res, undo) = run(&mut e, "create_worksheet", args);
+    assert!(res["error"].as_str().unwrap().contains("nicht gezeichnet") && undo.is_none(), "{res}");
+    assert_eq!(core.children_of(None, None).len(), 1);
 }

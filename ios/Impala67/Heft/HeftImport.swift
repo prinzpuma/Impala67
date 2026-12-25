@@ -75,6 +75,24 @@ enum HeftImport {
         return last
     }
 
+    /// „Als neue Notiz-Seite(n)“: je PDF eine Seite (`import_pdf_page` im Kern). Liefert die letzte neue
+    /// Seite, `nil`, sobald eine Datei nicht lesbar war.
+    nonisolated static func importNotes(core: ImpalaCore, urls: [URL]) -> String? {
+        var last: String?
+        var ok = true
+        for url in urls {
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            if let data = try? Data(contentsOf: url),
+               let id = attempt("importPdf", { try core.importPdf(name: url.lastPathComponent, bytes: data) }) {
+                last = id
+            } else {
+                ok = false
+            }
+        }
+        return ok ? last : nil
+    }
+
     /// Neues Heft (nur eine leere Seite): Die Vorlagen ersetzen diese Seite (wie heft-import.js).
     nonisolated private static func removeIfBlank(core: ImpalaCore, pageId: String, heftPageId: String) {
         guard let pg = attempt("heftPage", { try core.heftPage(pageId: pageId, heftPageId: heftPageId) }),

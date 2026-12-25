@@ -105,6 +105,16 @@ internal fun List<MdBlock>.mapDeep(id: String, f: (MdBlock) -> MdBlock): List<Md
     }
 }
 
+/** Steckt der Block mit [id] in der Liste, auch in Callout, Toggle oder Spalten? */
+internal fun List<MdBlock>.containsDeep(id: String): Boolean = any { b ->
+    b.id == id || when (val k = b.kind) {
+        is MdBlockKind.Callout -> k.children.containsDeep(id)
+        is MdBlockKind.Toggle -> k.children.containsDeep(id)
+        is MdBlockKind.Columns -> k.columns.any { it.containsDeep(id) }
+        else -> false
+    }
+}
+
 /** Laufende Nummern nummerierter Listen je Ebene (wie `listNums` in editor.js). */
 internal fun listNumbers(blocks: List<MdBlock>): Map<String, Int> =
     mdListNumbers(blocks).mapValues { it.value.toInt() }

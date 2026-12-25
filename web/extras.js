@@ -6,7 +6,7 @@ import { UI } from "./ui.js";
 import { S, STATE } from "./state.js";
 import { BUS } from "./event-bus.js";
 import { HEFT } from "./heft.js";
-import { EXPORT_MEDIA } from "./export-media.js";
+import { printPage } from "./page-print.js";
 import { OPTIONAL_MODULE_URLS } from "./optional-modules.js";
 import { CORE } from "./rust-core.js";
 // extras.js — Ausbau-Modul, läuft bewusst NACH app.js:
@@ -126,21 +126,6 @@ export const EXTRAS = (() => {
 	// ---- Text-/CSV-Export und -Import ---------------------------------------
 	// TXT ist das menschen- und KI-freundliche Hauptformat. CSV/TSV bleibt als
 	// kompakter Austauschweg (auch für Anki-Text-Exporte) vollständig erhalten.
-	const TXT_HEADER = "# Impala67-Karteikarten v1";
-	const AI_CARD_PROMPT = `Erstelle eine UTF-8-Textdatei mit Karteikarten im Impala67-Format.
-Nutze für jede Themengruppe \"@stapel Eltern::Unterstapel\". Schreibe jede Karte als
-\"@frage\", danach die Frage, dann \"@antwort\" und danach die Antwort. Frage und
-Antwort dürfen mehrere Zeilen und Markdown enthalten. Trenne Karten mit \"---\".
-Gib ausschließlich den Inhalt der Textdatei aus.
-
-${TXT_HEADER}
-
-@stapel Biologie::Zellbiologie
-@frage
-Welche Aufgabe haben Mitochondrien?
-@antwort
-Sie erzeugen den Großteil des ATP durch Zellatmung.
----`;
 	function exportTxt() {
 		U.downloadText("impala67-karten.txt", CORE.cardExportTxt(STATE.activeCards()));
 	}
@@ -420,22 +405,21 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 				title: "Karten importieren", size: "", focus: false,
 				body: '<div class="kk-choices">' + choice("btnPickImport", "download", "Datei wählen", "Text, CSV oder Anki-Paket (.apkg, ohne Medien)") +
 					choice("btnCopyCardPrompt", "sparkles", "Von einer KI schreiben lassen", "Kopiert eine Anweisung. Die Antwort speicherst du als Textdatei und wählst sie hier.") + "</div>" +
-					'<details class="anki-import-details"><summary>TXT-Format anzeigen</summary><pre class="anki-import-format">' + U.esc(AI_CARD_PROMPT.split("\n\n").slice(1).join("\n\n")) + '</pre></details>',
+					'<details class="anki-import-details"><summary>TXT-Format anzeigen</summary><pre class="anki-import-format">' + U.esc(CORE.cardTxtExample()) + '</pre></details>',
 				actions: [{ label: "Schließen", close: true }],
 			});
 			U.el("btnPickImport").addEventListener("click", () => pickCardImport());
 			U.el("btnCopyCardPrompt").addEventListener("click", () => {
-				(navigator.clipboard ? navigator.clipboard.writeText(AI_CARD_PROMPT) : Promise.reject()).then(
+				(navigator.clipboard ? navigator.clipboard.writeText(CORE.cardAiPrompt()) : Promise.reject()).then(
 					() => U.toast("KI-Anweisung kopiert.", "success"),
-					() => prompt("KI-Anweisung (mit Strg+C kopieren):", AI_CARD_PROMPT));
+					() => prompt("KI-Anweisung (mit Strg+C kopieren):", CORE.cardAiPrompt()));
 			});
 		}
 	}
 
 	// ---- Seite als PDF exportieren ----
 	// Hefte: echte PDF-Datei direkt aus den Heftseiten (heft.js) — kein Druckfenster.
-	// Notiz-Seiten: Druckfenster mit gerendertem Markdown; schließt sich nach dem
-	// Drucken selbst und hat sichtbare Knöpfe (vorher hing man dort ohne Ausweg fest).
+	// Notiz-Seiten: Druckfenster (page-print.js).
 	async function exportPagePdf(pageId) {
 		const pg = S.pages[pageId];
 		if (!pg) return;
@@ -443,29 +427,7 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 			HEFT.exportPdf(pageId).catch((e) => { console.warn("Heft-PDF fehlgeschlagen:", e); U.toast("PDF-Export fehlgeschlagen", "error"); });
 			return;
 		}
-		const w = window.open("", "_blank");
-		if (!w) { U.toast("Popup blockiert — bitte für diese Seite erlauben.", "error"); return; }
-		w.document.write('<!DOCTYPE html><html><body style="font:15px system-ui;padding:32px">PDF wird vorbereitet …</body></html>');
-		w.document.close();
-		try {
-			const printable = document.createElement("div");
-			printable.innerHTML = U.md(await EXPORT_MEDIA.inlineLocalImages(pg.content || ""));
-			if (U.hasMathDelimiters(printable) && !(await U.ensureKatex())) throw new Error("KaTeX konnte nicht geladen werden.");
-			await U.renderMath(printable);
-		w.document.open();
-		w.document.write("<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>" + U.esc(pg.title) + "</title>" +
-			'<link rel="stylesheet" href="' + OPTIONAL_MODULE_URLS.katexCss + '">' +
-			"<style>body{font:15px/1.6 -apple-system,'Segoe UI',Roboto,sans-serif;color:#111;max-width:760px;margin:40px auto;padding:0 24px}h1{margin-top:0}pre{background:#f5f5f5;padding:10px;border-radius:6px;overflow:auto}mark{background:#ffe58a}img{max-width:100%}blockquote{border-left:3px solid #ccc;margin-left:0;padding-left:12px;color:#555}" +
-			".pdf-bar{position:fixed;top:10px;right:10px;display:flex;gap:8px}.pdf-bar button{font:13px -apple-system,'Segoe UI',sans-serif;padding:7px 12px;border:1px solid #ccc;border-radius:8px;background:#fff;cursor:pointer}@media print{.pdf-bar{display:none}}</style>" +
-			"</head><body><div class=\"pdf-bar\"><button onclick=\"window.print()\">Drucken / PDF</button><button onclick=\"window.close()\">Schließen</button></div>" +
-			"<h1>" + U.esc((pg.icon ? pg.icon + " " : "") + pg.title) + "</h1>" + printable.innerHTML + "</body></html>");
-		w.document.close();
-		w.onafterprint = () => { try { w.close(); } catch (e) { /* egal */ } };
-		setTimeout(() => { try { w.focus(); w.print(); } catch (e) { console.warn(e); } }, 800);
-		} catch (error) {
-			try { w.close(); } catch { /* egal */ }
-			U.toast("PDF konnte nicht vorbereitet werden: " + (error?.message || error), "error");
-		}
+		await printPage(pg);
 	}
 
 	// ---- Cloze-Hilfen für den Karten-Editor (render.js openCardEditor) ----
@@ -498,7 +460,7 @@ Sie erzeugen den Großteil des ATP durch Zellatmung.
 	function exportPageMd(pageId) {
 		const pg = S.pages[pageId];
 		if (!pg) return;
-		const safe = EXPORT_MEDIA.safeExportName(pg.title, "Seite");
+		const safe = CORE.safeFileName(pg.title || undefined, "Seite");
 		U.downloadText(safe + ".md", "# " + pg.title + "\n\n" + (pg.content || ""));
 	}
 

@@ -27,6 +27,7 @@ enum Impala {
     static var sidebar: Color { dynamic(light: 0xEFEDE8) { ($0.sidebarHex, 1) } }
     static var surface: Color { dynamic(light: 0x3C321E, lightAlpha: 0.06) { ($0.surfaceHex, $0.surfaceAlpha) } }
     static var surfaceHover: Color { dynamic(light: 0x3C321E, lightAlpha: 0.08) { ($0.surfaceHex, $0.surfaceHoverAlpha) } }
+    static var surfaceActive: Color { dynamic(light: 0x3C321E, lightAlpha: 0.14) { ($0.surfaceHex, $0.surfaceActiveAlpha) } }
     static var surfaceSubtle: Color { dynamic(light: 0x3C321E, lightAlpha: 0.04) { ($0.surfaceHex, 0.04) } }
     /// --accent-soft: dezente Akzentfläche (Heft-Kachel, Heft-Marke).
     static var accentSoft: Color { accent.opacity(0.14) }
@@ -54,11 +55,33 @@ enum Impala {
     static let paper = Color(uiColor: UIColor(hex: 0xFBF8F1))
 
     /// Leseschrift Literata für Notizen, Karteikarten und Titel (`--font-read` / `--font-display`).
-    static func readFont(size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        .custom("Literata", size: size).weight(weight)
+    static func readFont(size: CGFloat, weight: Font.Weight = .regular, italic: Bool = false) -> Font {
+        let ui: UIFont.Weight = switch weight {
+        case .medium: .medium
+        case .semibold: .semibold
+        case .bold: .bold
+        default: .regular
+        }
+        return Font(readUIFont(size: size, weight: ui, italic: italic) as CTFont)
     }
 
-    static func readUIFont(size: CGFloat, weight: UIFont.Weight = .regular) -> UIFont {
+    /// Literata ist eine variable Schrift ohne benannte Schnitte: Über das Gewicht allein findet das System
+    /// keinen fetten Schnitt und zeichnet Titel mager. Darum die Achse `wght` direkt setzen.
+    static func readUIFont(size: CGFloat, weight: UIFont.Weight = .regular, italic: Bool = false) -> UIFont {
+        if weight != .regular || italic {
+            let wght: CGFloat = switch weight {
+            case .medium: 500
+            case .semibold: 600
+            case .bold: 700
+            default: 400
+            }
+            let variation = UIFontDescriptor.AttributeName(rawValue: kCTFontVariationAttribute as String)
+            let desc = UIFontDescriptor(fontAttributes: [
+                .name: italic ? "Literata-Italic" : "Literata-Regular",
+                variation: [0x7767_6874: wght],
+            ])
+            return UIFont(descriptor: desc, size: size)
+        }
         let desc = UIFontDescriptor(fontAttributes: [
             .family: "Literata",
             .traits: [UIFontDescriptor.TraitKey.weight: weight],
@@ -167,6 +190,7 @@ enum AppDarkStyle: String, CaseIterable, Identifiable {
     var surfaceAlpha: CGFloat { self == .oled ? 0.06 : 0.055 }
 
     var surfaceHoverAlpha: CGFloat { self == .oled ? 0.085 : 0.08 }
+    var surfaceActiveAlpha: CGFloat { self == .oled ? 0.15 : 0.14 }
 
     var edgeHex: UInt32 {
         switch self {
@@ -384,6 +408,7 @@ enum Radius {
     static let sm: CGFloat = 10
     static let md: CGFloat = 12
     static let lg: CGFloat = 16
+    static let xl: CGFloat = 22
     /// Eckenradius einer Heftseite: Komfortabel wie `--radius-xs` (6), Kompakt eckig (0) wie in der PWA.
     static var page: CGFloat { AppDensity.current.isCompact ? 0 : xs }
 }

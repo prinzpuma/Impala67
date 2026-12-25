@@ -17,11 +17,13 @@ impala-sync = { path = "../impala-sync" }
 impala-crypto = { path = "../impala-crypto", default-features = false }
 impala-drive = { path = "../impala-drive", default-features = false }
 impala-net = { path = "../impala-net", default-features = false }
+impala-shared = { path = "../impala-shared" }
 impala-search = { path = "../impala-search", default-features = false }
 impala-srs = { path = "../impala-srs" }
 impala-markdown = { path = "../impala-markdown" }
 impala-karte = { path = "../impala-karte" }
 impala-heft = { path = "../impala-heft" }
+impala-home = { path = "../impala-home" }
 impala-fach = { path = "../impala-fach" }
 impala-lehrer = { path = "../impala-lehrer" }
 impala-model = { path = "../impala-model" }

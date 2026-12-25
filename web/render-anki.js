@@ -113,7 +113,7 @@ function ankiArchiveHtml() {
 function ankiStatsHtml() {
 	const now = new Date();
 	const analyse = ANALYSE ? ANALYSE.statsHtml() : "";
-	return statsPageHtml(STATE.learningStats(S.ankiDeck, now), analyse, now);
+	return statsPageHtml(STATE.learningStats(S.ankiDeck, now), analyse);
 }
 
 export const RENDER_ANKI = {
