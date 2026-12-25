@@ -63,7 +63,7 @@ pub fn cover_look(id: &str, title: &str, cover: &str) -> CoverLook {
     };
     let (saturation, lightness) =
         if cover == "mono" { (6, 22 + (h >> 10) % 8) } else { (20 + (h >> 6) % 14, 28 + (h >> 10) % 10) };
-    CoverLook { hue, saturation, lightness, pattern: (h >> 14) % 5, band: (h >> 21) % 3 == 0 }
+    CoverLook { hue, saturation, lightness, pattern: (h >> 14) % 5, band: (h >> 21).is_multiple_of(3) }
 }
 
 /// Farbton eines Ordners im GoodNotes-Regal (`folderTone` in `web/library.js`).
