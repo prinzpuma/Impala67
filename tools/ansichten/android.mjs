@@ -103,7 +103,7 @@ const views = (prefix, narrow) => {
 	return [
 		["home", async () => {}],
 		["home-unten", async () => { await scroll(); }],
-		["home-lernzeit", async () => { if (narrow) await scroll(); await tap("Aufklappen"); await sleep(1500); }],
+		["home-lernzeit", async () => { if (narrow) await scroll(); await tap("Aufklappen"); await sleep(1500); await scroll(narrow ? 0.3 : 0.5); }],
 		...(narrow ? [["seitenleiste", side]] : []),
 		["notiz", async () => pageFromTree("Analysis: Ableitungen")],
 		["notiz-mitte", async () => { await pageFromTree("Analysis: Ableitungen"); await scroll(); }],
@@ -119,7 +119,7 @@ const views = (prefix, narrow) => {
 		["einstellungen", async () => nav("Einstellungen")],
 		["suche", async () => nav("Suchen")],
 		["ki-arbeitsblatt", worksheet],
-		["ki-arbeitsblatt-heft", async () => { await worksheet(); await start(); await pageFromTree("Übung: Ableitungen"); }],
+		["ki-arbeitsblatt-heft", async () => { await worksheet(); await start(); await nav("Suchen"); await tap("Übung: Ableitungen"); await sleep(2500); }],
 	].map(([name, open]) => [`${prefix}-${name}`, open]);
 };
 

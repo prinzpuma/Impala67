@@ -70,6 +70,7 @@ async function run(prefix, width, height, dark, pick = /./) {
 	const views = [
 		["home", async () => {}],
 		["home-unten", async () => scroll(1)],
+		["home-lernzeit", async () => { await page.evaluate(() => document.querySelector(".hv-time > summary")?.click()); await sleep(1200); await scroll(0.5); }],
 		["notiz", async () => open("p-analysis")],
 		["notiz-mitte", async () => { await open("p-analysis"); await scroll(1); }],
 		["notiz-unten", async () => { await open("p-analysis"); await scroll(3); }],

@@ -108,7 +108,7 @@ const worksheet = async () => {
 const views = (prefix) => [
 	["home", async () => {}],
 	["home-unten", down],
-	["home-lernzeit", async () => { await tap("Aufklappen"); await sleep(1500); }],
+	["home-lernzeit", async () => { await tap("Aufklappen"); await sleep(1500); await down(); }],
 	["notiz", async () => page("p-analysis")],
 	["notiz-mitte", async () => { await page("p-analysis"); await down(); }],
 	["notiz-unten", async () => { await page("p-analysis"); await down(); await down(); await down(); }],
@@ -123,7 +123,7 @@ const views = (prefix) => [
 	["einstellungen", async () => nav("Einstellungen")],
 	["suche", async () => { await call("impala_run_ui_action", { action: "search_ui" }); await sleep(1200); }],
 	["ki-arbeitsblatt", worksheet],
-	["ki-arbeitsblatt-heft", async () => { await worksheet(); await tap("Übung: Ableitungen"); await sleep(2500); }],
+	["ki-arbeitsblatt-heft", async () => { await worksheet(); await call("impala_run_ui_action", { action: "search_ui" }); await sleep(1200); await tap("Übung: Ableitungen"); await sleep(2500); }],
 ].map(([name, open]) => [`${prefix}-${name}`, open]);
 
 const ki = startKi();
