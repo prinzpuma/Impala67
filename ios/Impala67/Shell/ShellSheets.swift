@@ -181,6 +181,7 @@ private struct SearchSheet: View {
     }
 }
 /// Papierkorb: wiederherstellen oder endgültig löschen.
+// funktion: shell.papierkorb-filter
 private struct TrashSheet: View {
     private enum TrashFilter: String, CaseIterable, Identifiable {
         case all = "Alle"
@@ -192,7 +193,7 @@ private struct TrashSheet: View {
 
     /// Endgültig zu löschendes Element (Rückfrage wie `data-deckpurge`/`data-cardpurge` der PWA).
     private enum Purge: Identifiable {
-        case page(PageSummary), deck(DeckInfo), card(CardInfo)
+        case page(PageSummary), deck(TrashedDeck), card(TrashedCard)
         var id: String {
             switch self {
             case .page(let p): "p:" + p.id
@@ -206,16 +207,16 @@ private struct TrashSheet: View {
     @State private var filter: TrashFilter = .all
     @State private var confirmEmpty = false
     @State private var purge: Purge?
-    @State private var pages: [PageSummary] = []
-    @State private var decks: [DeckInfo] = []
-    @State private var cards: [CardInfo] = []
+    @State private var pages: [TrashedPage] = []
+    @State private var decks: [TrashedDeck] = []
+    @State private var cards: [TrashedCard] = []
 
     var body: some View {
         let total = pages.count + decks.count + cards.count
+        let filter = shownFilter
         let showPages = (filter == .all || filter == .pages) && !pages.isEmpty
         let showDecks = (filter == .all || filter == .decks) && !decks.isEmpty
         let showCards = (filter == .all || filter == .cards) && !cards.isEmpty
-        let isEmpty = !showPages && !showDecks && !showCards
         let hasAnyTrash = total > 0
 
         ScrollView {
@@ -232,8 +233,7 @@ private struct TrashSheet: View {
                     showPages: showPages,
                     showDecks: showDecks,
                     showCards: showCards,
-                    isEmpty: isEmpty,
-                    hasAnyTrash: hasAnyTrash
+                    isEmpty: !hasAnyTrash
                 )
             }
             .padding(Space.s4)
@@ -248,14 +248,15 @@ private struct TrashSheet: View {
                 }
             }
         }
-        .confirmationDialog("Papierkorb endgültig leeren?", isPresented: $confirmEmpty, titleVisibility: .visible) {
+        .confirmationDialog("Papierkorb leeren", isPresented: $confirmEmpty, titleVisibility: .visible) {
             Button("Endgültig löschen", role: .destructive) {
                 // Ein Event je Eintrag: bei vollem Papierkorb stand die App so lange.
-                store.write("emptyPageTrash") { _ = try $0.emptyPageTrash() }
-                store.write("emptyCardTrash") { _ = try $0.emptyCardTrash() }
+                store.write("emptyTrash") { _ = try $0.emptyTrash() }
             }
+        } message: {
+            Text((total == 1 ? "Das eine Element" : "Alle \(total) Elemente") + " im Papierkorb endgültig löschen? Das kann nicht rückgängig gemacht werden.")
         }
-        .confirmationDialog("Endgültig löschen?", isPresented: Binding(get: { purge != nil }, set: { if !$0 { purge = nil } }),
+        .confirmationDialog("Endgültig löschen", isPresented: Binding(get: { purge != nil }, set: { if !$0 { purge = nil } }),
                             titleVisibility: .visible, presenting: purge) { p in
             Button("Löschen", role: .destructive) {
                 switch p {
@@ -267,11 +268,11 @@ private struct TrashSheet: View {
         } message: { p in
             switch p {
             case .page(let pg):
-                Text("Seite „\(PageStyle.title(pg))“ wird unwiderruflich entfernt.")
+                Text("„\(PageStyle.title(pg))“ endgültig löschen? Das kann nicht rückgängig gemacht werden.")
             case .deck(let d):
-                Text("Stapel „\(Deck.label(d.name))“" + (d.cards > 0 ? " samt \(Deck.cardsText(Int(d.cards)))" : "") + " wird unwiderruflich entfernt.")
-            case .card:
-                Text("Die Karte wird unwiderruflich entfernt.")
+                Text("Stapel „\(Deck.label(d.name))“ endgültig löschen?" + (d.cards > 0 ? " \(Deck.cardsText(Int(d.cards))) \(d.cards == 1 ? "wird" : "werden") unwiderruflich entfernt." : "") + " Das kann nicht rückgängig gemacht werden.")
+            case .card(let c):
+                Text("Karte „\(c.preview)“ endgültig löschen? Das kann nicht rückgängig gemacht werden.")
             }
         }
         .task(id: "\(store.pageMetaRevision):\(store.cardsRevision)") {
@@ -291,22 +292,23 @@ private struct TrashSheet: View {
     }
 
     @ViewBuilder
-    private func trashContent(showPages: Bool, showDecks: Bool, showCards: Bool, isEmpty: Bool, hasAnyTrash: Bool) -> some View {
+    private func trashContent(showPages: Bool, showDecks: Bool, showCards: Bool, isEmpty: Bool) -> some View {
         if isEmpty {
             Placeholder(
                 icon: "trash",
-                title: hasAnyTrash ? "Keine Einträge in diesem Filter." : "Der Papierkorb ist leer.",
-                text: hasAnyTrash ? "Wähle oben einen anderen Filter." : "Gelöschte Seiten, Stapel und Karten landen hier."
+                title: "Der Papierkorb ist leer.",
+                text: "Gelöschte Seiten, Stapel und Karten landen hier."
             )
             .padding(.vertical, Space.s6)
         } else {
             if showPages {
                 trashSection("Seiten") {
-                    ForEach(Array(pages.enumerated()), id: \.element.id) { idx, p in
+                    ForEach(Array(pages.enumerated()), id: \.element.page.id) { idx, entry in
+                        let p = entry.page
                         if idx > 0 { Divider().overlay(Impala.edgeSoft) }
                         trashRow(
                             title: PageStyle.title(p),
-                            subtitle: p.kind == .heft ? "Heft" : (p.pdfId != nil ? "PDF" : "Notiz"),
+                            subtitle: (p.kind == .heft ? "Heft" : (p.pdfId != nil ? "PDF" : "Notiz")) + deleted(entry.trashedAt),
                             icon: { PageIcon(page: p, size: 16).foregroundStyle(Impala.text2) },
                             onRestore: { attempt("restorePage", { try store.core.restorePage(id: p.id) }) },
                             onDelete: { purge = .page(p) }
@@ -321,7 +323,7 @@ private struct TrashSheet: View {
                         if idx > 0 { Divider().overlay(Impala.edgeSoft) }
                         trashRow(
                             title: Deck.label(d.name),
-                            subtitle: d.cards > 0 ? Deck.cardsText(Int(d.cards)) : "Stapel",
+                            subtitle: (d.cards > 0 ? Deck.cardsText(Int(d.cards)) : "Stapel") + deleted(d.trashedAt),
                             icon: { Icon("cards", size: 16).foregroundStyle(Impala.text2) },
                             onRestore: { attempt("restoreDeck", { try store.core.restoreDeck(name: d.name) }) },
                             onDelete: { purge = .deck(d) }
@@ -334,10 +336,9 @@ private struct TrashSheet: View {
                 trashSection("Karten") {
                     ForEach(Array(cards.enumerated()), id: \.element.id) { idx, c in
                         if idx > 0 { Divider().overlay(Impala.edgeSoft) }
-                        let preview = markdownPlainText(markdown: c.front).trimmingCharacters(in: .whitespacesAndNewlines)
                         trashRow(
-                            title: preview.isEmpty ? "(leer)" : preview,
-                            subtitle: Deck.label(c.deck),
+                            title: c.preview,
+                            subtitle: Deck.label(c.deck) + deleted(c.trashedAt),
                             icon: { Icon("cards", size: 16).foregroundStyle(Impala.text2) },
                             onRestore: { attempt("restoreCard", { try store.core.restoreCard(id: c.id) }) },
                             onDelete: { purge = .card(c) }
@@ -350,27 +351,29 @@ private struct TrashSheet: View {
 
     private func loadTrash() async {
         let core = store.core
-        let sep = Deck.sep
-        let loaded = await Task.detached(priority: .userInitiated) { () -> ([PageSummary], [DeckInfo], [CardInfo]) in
-            let p = core.trashedPages()
-            let d = core.trashedDecks()
-            let deckNames = d.map(\.name)
-            let c = core.trashedCards().filter { card in
-                !deckNames.contains { name in
-                    card.deck == name || card.deck.hasPrefix(name + sep)
-                }
-            }
-            return (p, d, c)
-        }.value
+        let trash = await Task.detached(priority: .userInitiated) { core.trash() }.value
         if !Task.isCancelled {
-            pages = loaded.0
-            decks = loaded.1
-            cards = loaded.2
+            pages = trash.pages
+            decks = trash.decks
+            cards = trash.cards
         }
     }
 
+    /// Letzter Eintrag der gewählten Gruppe weg: wieder alles zeigen statt einer leeren Liste.
+    private var shownFilter: TrashFilter {
+        switch filter {
+        case .pages where pages.isEmpty, .decks where decks.isEmpty, .cards where cards.isEmpty: .all
+        default: filter
+        }
+    }
+
+    private func deleted(_ iso: String) -> String {
+        guard let date = ISODate.parse(iso) else { return "" }
+        return " · gelöscht " + date.formatted(.dateTime.day().month(.abbreviated).year().hour().minute().locale(Locale(identifier: "de_DE")))
+    }
+
     private func filterChip(_ item: TrashFilter, count: Int) -> some View {
-        let active = filter == item
+        let active = shownFilter == item
         return Button { withAnimation(.snappy) { filter = item } } label: {
             Text("\(item.rawValue) (\(count))")
                 .font(.system(size: TextSize.xs, weight: active ? .semibold : .medium))

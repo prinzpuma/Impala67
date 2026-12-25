@@ -44,6 +44,11 @@ private const val KATEX_JS_SRI = "sha384-QFFtAGzvvj+bfgCGxXJlNZZR1nXEZgvG8tDLCCY
 private const val MERMAID_JS = "https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js"
 private const val MERMAID_JS_SRI = "sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2"
 
+/** Kopfzeilen, die KaTeX bzw. Mermaid laden (auch für die Druckansicht). */
+internal const val KATEX_HEAD = """<link rel="stylesheet" href="$KATEX_CSS" integrity="$KATEX_CSS_SRI" crossorigin="anonymous">
+<script src="$KATEX_JS" integrity="$KATEX_JS_SRI" crossorigin="anonymous"></script>"""
+internal const val MERMAID_HEAD = """<script src="$MERMAID_JS" integrity="$MERMAID_JS_SRI" crossorigin="anonymous"></script>"""
+
 /** Schriftgröße der Formeln neben Notiztext (CSS-Pixel; die WebView rechnet die Systemschriftgröße selbst ein). */
 internal const val MATH_PX = 16f
 
@@ -126,9 +131,8 @@ private fun css(c: Color) = String.format("#%06X", c.toArgb() and 0xFFFFFF)
 private fun richHtml(kind: RichKind, source: String, fontPx: Float, text: Color, text2: Color, dark: Boolean): String {
     val src = JSONObject.quote(source) // maskiert auch „</“, das Skript kann nicht vorzeitig enden
     val head = when (kind) {
-        RichKind.Math, RichKind.InlineMath -> """<link rel="stylesheet" href="$KATEX_CSS" integrity="$KATEX_CSS_SRI" crossorigin="anonymous">
-<script src="$KATEX_JS" integrity="$KATEX_JS_SRI" crossorigin="anonymous"></script>"""
-        RichKind.Mermaid -> """<script src="$MERMAID_JS" integrity="$MERMAID_JS_SRI" crossorigin="anonymous"></script>"""
+        RichKind.Math, RichKind.InlineMath -> KATEX_HEAD
+        RichKind.Mermaid -> MERMAID_HEAD
         RichKind.Svg -> ""
     }
     val render = when (kind) {

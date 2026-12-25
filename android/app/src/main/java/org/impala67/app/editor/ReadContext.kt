@@ -27,6 +27,8 @@ internal class ReadContext(
     val onToggleOpen: ((String) -> Unit)? = null,
     /** Tabellenzellen direkt bearbeiten (editor-table.js): neue Zeilen des Blocks mit dieser ID. */
     val onTableEdit: ((String, List<List<String>>) -> Unit)? = null,
+    /** Sprache des Codeblocks mit dieser ID ändern (auch verschachtelt, wie die PWA). */
+    val onCodeLanguage: ((String, String) -> Unit)? = null,
     /** Schrift des Fließtexts, wenn sie nicht die der Notizen ist (Karteikarten); alles andere wächst mit. */
     val base: TextStyle? = null,
     val editSlot: (@Composable (MdBlock, TextStyle, Modifier) -> Unit)? = null,
@@ -35,7 +37,7 @@ internal class ReadContext(
     val scale: Float = if (base == null) 1f else base.fontSize.value / NOTE_TEXT_SP
 
     /** Kinder (Callout, Toggle, Spalten) sind in der Anzeige nur lesbar; bearbeitet wird der Elternblock. */
-    fun forChildren() = ReadContext(store, onLink, onOpenPage, onToggleOpen = onToggleOpen, base = base)
+    fun forChildren() = ReadContext(store, onLink, onOpenPage, onToggleOpen = onToggleOpen, onCodeLanguage = onCodeLanguage, base = base)
 }
 
 /**

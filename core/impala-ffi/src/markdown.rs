@@ -4,6 +4,7 @@
 
 use impala_markdown::{Block, BlockKind, HeadingLevel, ListStyle};
 
+mod code;
 mod editor;
 mod session;
 

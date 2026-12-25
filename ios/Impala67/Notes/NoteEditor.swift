@@ -846,16 +846,13 @@ private struct PageChrome: View {
 
     private func exportPdf() {
         model.flush()
-        let page = store.core.page(id: model.pageId)
-        let title = model.title.trimmingCharacters(in: .whitespaces)
-        let content = page?.content ?? blocksToMarkdown(blocks: model.blocks)
-        let icon = summary?.icon ?? page?.summary.icon
-        let heading = [icon, title].compactMap { $0?.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.joined(separator: " ")
-        let html = printableHtml(heading: heading.isEmpty ? "Unbenannt" : heading, content: content)
-        if let url = renderPdfFile(title: title, html: html) {
-            shareItem = ShareItem(items: [url])
-        } else {
-            model.showToast("PDF konnte nicht erstellt werden.", style: .error)
+        model.showToast("PDF wird vorbereitet …")
+        Task {
+            if let url = await NotePdf.file(core: store.core, pageId: model.pageId, title: model.title) {
+                shareItem = ShareItem(items: [url])
+            } else {
+                model.showToast("PDF konnte nicht erstellt werden.", style: .error)
+            }
         }
     }
 
@@ -1139,50 +1136,6 @@ private struct BarIcon: View {
 private struct ShareItem: Identifiable, @unchecked Sendable {
     let id = UUID()
     let items: [Any]
-}
-
-/// Druckbares HTML mit Absätzen (wie PageOps.kt in Android).
-private func printableHtml(heading: String, content: String) -> String {
-    func esc(_ s: String) -> String {
-        s.replacingOccurrences(of: "&", with: "&amp;")
-         .replacingOccurrences(of: "<", with: "&lt;")
-         .replacingOccurrences(of: ">", with: "&gt;")
-    }
-    let paragraphs = content.components(separatedBy: "\n\n")
-        .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-        .filter { !$0.isEmpty }
-        .map { "<p>\(esc($0).replacingOccurrences(of: "\n", with: "<br>"))</p>" }
-        .joined()
-    return "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><style>" +
-        "body{font:15px/1.6 -apple-system,BlinkMacSystemFont,sans-serif;color:#111;margin:24px}p{margin:0 0 12px}h1{margin:0 0 16px;font-size:24px}" +
-        "</style></head><body><h1>\(esc(heading))</h1>\(paragraphs)</body></html>"
-}
-
-/// PDF aus druckbarem HTML rendern (DIN A4).
-@MainActor
-private func renderPdfFile(title: String, html: String) -> URL? {
-    let printFormatter = UIMarkupTextPrintFormatter(markupText: html)
-    let renderer = UIPrintPageRenderer()
-    renderer.addPrintFormatter(printFormatter, startingAtPageAt: 0)
-    let paperRect = CGRect(x: 0, y: 0, width: 595.2, height: 841.8)
-    let printableRect = paperRect.insetBy(dx: 36, dy: 36)
-    renderer.setValue(paperRect, forKey: "paperRect")
-    renderer.setValue(printableRect, forKey: "printableRect")
-    let pdfData = NSMutableData()
-    UIGraphicsBeginPDFContextToData(pdfData, paperRect, nil)
-    for i in 0..<renderer.numberOfPages {
-        UIGraphicsBeginPDFPage()
-        renderer.drawPage(at: i, in: UIGraphicsGetPDFContextBounds())
-    }
-    UIGraphicsEndPDFContext()
-    let fileName = safeFileName(title: title, fallback: "Dokument") + ".pdf"
-    let url = FileManager.default.temporaryDirectory.appendingPathComponent(fileName)
-    do {
-        try (pdfData as Data).write(to: url, options: .atomic)
-        return url
-    } catch {
-        return nil
-    }
 }
 
 /// Zahl für „Karten aus Markierungen (n)“ wie `moreMenuHtml` und `highlightCount` in DeskPageActions.kt:

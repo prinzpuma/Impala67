@@ -914,6 +914,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "impala-code"
+version = "0.1.0"
+
+[[package]]
 name = "impala-crypto"
 version = "0.1.0"
 dependencies = [
@@ -955,6 +959,7 @@ dependencies = [
  "base64 0.22.1",
  "impala-ai",
  "impala-app",
+ "impala-code",
  "impala-crypto",
  "impala-drive",
  "impala-fach",

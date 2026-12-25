@@ -54,7 +54,6 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Seitenleiste eingeklappt merken, Breite ziehen | ✅ | 🟡 nicht gemerkt, Systemteiler |
 | Menüs (Seite, Teilen, Mehr, Modell, Stapel, Anhang) mit Untermenüs statt Zusatzdialogen, Pfeiltasten | 🟡 Seite, Teilen, Mehr (Fach-Untermenü), Modell ✅; Stapel, Anhang prüfen | 🟡 Seite, Teilen, Mehr (Fach-Untermenü) ✅; Modell anders aufgebaut; Stapel, Anhang prüfen |
 | Dialoge einheitlich: Kopf mit Titel und Schließen, Aktionen unten; zerstörende Rückfragen mit Fokus auf „Abbrechen“ | prüfen | prüfen |
-| Papierkorb: Filter Alle/Seiten/Stapel/Karten | ❌ nur Seiten | prüfen |
 | Toasts mit Farbe und Aktion (Rückgängig) | 🟡 ohne Farbe/Aktion | ❌ Aktion, 🟡 nur im Editor |
 | Escape-Kaskade, Palette mit ↑ ↓ Enter, Strg/⌘+K | 🟡 | 🟡 |
 | Befehlspalette: Präfix „Archiv · “, Gruppe „Chats“ | prüfen | 🟡 Präfix fehlt |
@@ -69,12 +68,10 @@ Notiz-Speichern in eigener Warteschlange (P8), ferne Heftseiten entladen (P9), B
 | Seiten-Cover im Editor (anzeigen, ändern, eigenes Bild) | 🟡 Dialog mit eigenem Bild und Bildsuche, Cover über dem Titel fehlt | ✅ |
 | Seitenmenü: Vorlesungsübersicht | ❌ | prüfen |
 | Seitenmenü: „Karten aus Markierungen“ | ❌ | prüfen |
-| Teilen / PDF-Druck mit Markdown, Formeln, Bildern | 🟡 nur Klartext | prüfen |
 | Blöcke ziehen (⋮⋮), mit Maus über Grenzen markieren, Dateien droppen | ❌ | 🟡 |
 | Blockfarbe (Bedienung), Farbe wiederholen ⇧⌘H | ❌ | 🟡 |
 | Markdown-Zeichen ausblenden, sobald Muster vollständig | 🟡 sichtbar | 🟡 abgeblendet |
 | Formel-Popover (Block und Inline) | 🟡 | 🟡 kein Popover |
-| Code: Syntax-Hervorhebung, Sprache ändern | ❌ | ❌ |
 | Spalten umbrechen bei schmaler Breite | 🟡 | 🟡 |
 | Video/Audio, PDF inline im Block; PDF-Text beim Hochladen | 🟡 PDF-Viewer vorhanden, Rest prüfen | ❌ |
 | Heft-Block mit Vorschaubild | 🟡 | 🟡 |

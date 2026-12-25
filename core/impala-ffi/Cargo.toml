@@ -23,6 +23,7 @@ path = "src/bin/uniffi-bindgen.rs"
 base64 = "0.22"
 impala-ai = { path = "../impala-ai" }
 impala-app = { path = "../impala-app" }
+impala-code = { path = "../impala-code" }
 impala-crypto = { path = "../impala-crypto" }
 impala-drive = { path = "../impala-drive" }
 impala-fach = { path = "../impala-fach" }

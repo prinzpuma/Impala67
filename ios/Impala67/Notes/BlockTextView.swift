@@ -5,13 +5,15 @@ import UniformTypeIdentifiers
 /// Eingabefeld des aktiven Blocks. `UITextView`, weil SwiftUI weder die Rücktaste am Anfang noch Auswahl
 /// und Tastenkürzel meldet; wächst mit dem Text (kein eigenes Scrollen). Enter landet als Zeilenumbruch
 /// im Text – das Teilen übernimmt `NoteModel.edit`. Inline-Markdown wird live formatiert (Marker
-/// abgeblendet), Code und Formeln bleiben roh.
+/// abgeblendet), Code nach seiner Sprache gefärbt, Formeln bleiben roh.
 struct BlockTextView: UIViewRepresentable {
     let text: String
     let font: BlockFont
     let color: UIColor
-    /// Code und Formeln: keine Autokorrektur, keine typografischen Anführungszeichen, keine Formatierung.
+    /// Code und Formeln: keine Autokorrektur, keine typografischen Anführungszeichen, kein Inline-Markdown.
     let raw: Bool
+    /// Sprache eines Codeblocks für die Farben, sonst nil.
+    let codeLanguage: String?
     let focusToken: Int
     let cursor: Int?
     let onChange: (String, Int) -> Void
@@ -46,7 +48,7 @@ struct BlockTextView: UIViewRepresentable {
         let c = context.coordinator
         c.parent = self
         // Neu setzen nur bei anderem Text oder anderer Schrift – sonst stört es Autokorrektur und Diktat.
-        let style = "\(font.size)|\(font.weight.rawValue)|\(font.mono)|\(raw)"
+        let style = "\(font.size)|\(font.weight.rawValue)|\(font.mono)|\(raw)|\(codeLanguage ?? "")"
         if v.text != text || c.style != style {
             let selection = v.selectedRange
             v.attributedText = NSAttributedString(string: text, attributes: baseAttributes)
@@ -90,7 +92,12 @@ struct BlockTextView: UIViewRepresentable {
         init(_ parent: BlockTextView) { self.parent = parent }
 
         func restyle(_ tv: UITextView) {
-            guard !parent.raw, tv.markedTextRange == nil else { return }
+            guard tv.markedTextRange == nil else { return }
+            if let language = parent.codeLanguage {
+                styleCode(tv.textStorage, language: language, base: parent.baseAttributes, font: parent.font)
+                return
+            }
+            guard !parent.raw else { return }
             styleInline(tv.textStorage, base: parent.baseAttributes, font: parent.font)
         }
 

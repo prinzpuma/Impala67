@@ -209,6 +209,12 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
         save()
     }
 
+    /** Wie [flush], wartet aber, bis alles im Kern steht (vor dem Export der Seite). */
+    suspend fun flushAndWait() {
+        flush()
+        withContext(writer) {}
+    }
+
     override fun onCleared() = flush()
 
     // ---- Verlauf ----
@@ -337,6 +343,10 @@ internal class EditorViewModel(internal val store: ImpalaStore, internal val pag
             val style = (b.kind as? MdBlockKind.ListItem)?.style
             if (b.id == id && style is uniffi.impala_ffi.MdListStyle.Todo) b.withChecked(!style.checked) else b
         }
+    }
+
+    fun setCodeLanguage(id: String, language: String) = mutate(true) { list ->
+        list.mapDeep(id) { b -> (b.kind as? MdBlockKind.Code)?.let { b.copy(kind = it.copy(language = language)) } ?: b }
     }
 
     /** Toggle auf-/zuklappen; der Zustand wird mitgespeichert (editor.js: `b.open = !b.open`). */
